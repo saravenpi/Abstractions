@@ -159,3 +159,27 @@ pub fn grass_up(world: &mut World, _: &mut Notes, frame: u32) -> Act {
         _ => Act::Wait,
     }
 }
+
+/// Stands on the ground 100 m west of the spot of thick turf and looks at it: the blades near the feet must
+/// merge into the carpet with no ring where they end, and gusts must roll on over the carpet beyond.
+pub fn grass_far(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    match frame {
+        1 => {
+            world.resource_mut::<Lower>().0 = 0.0;
+            let Some(spot) = grass_spot(world) else {
+                return Act::Fail("no turf near the wake point".into());
+            };
+            let terrain = world.resource::<Terrain>().clone();
+            let east = spot.normalize().cross(DVec3::Y).normalize_or(DVec3::X);
+            let feet = ground_under(&terrain, spot - east * 100.0);
+            stand(world, feet, spot, -0.06);
+            Act::Wait
+        }
+        150 => {
+            hygiene(world, "24-grass-far");
+            Act::Wait
+        }
+        160 => Act::Shoot("24-grass-far".into()),
+        _ => Act::Wait,
+    }
+}

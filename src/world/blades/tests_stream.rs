@@ -9,8 +9,9 @@ use bevy::prelude::*;
 
 use super::fade::reach;
 use super::tiles::{Eye, Meadow, Spot, Tile, seen};
-use super::tune::{FLIGHTS, LANDS};
+use super::tune::{Density, FLIGHTS, LANDS};
 use crate::render::GameCamera;
+use crate::settings::GrassDensity;
 use crate::space::{Anchor, Shift, rebased};
 use crate::universe::Universe;
 use crate::world::Terrain;
@@ -24,6 +25,9 @@ const FPS: f32 = 30.0;
 
 /// Metres from the camera within which every band whose blades stand must be held.
 const NEAR: f32 = 25.0;
+
+/// The density of the densest step of the setting, which builds the most bands.
+const HIGH: Density = Density::of(GrassDensity::High);
 
 /// Runs one frame of the meadow for a camera at `eye`, building the bands the way `tend` does, at most
 /// [`LANDS`] landed and started a frame and [`FLIGHTS`] at once, each landing [`LATE`] frames after its start.
@@ -71,11 +75,12 @@ fn walk(speed: f32, seconds: f32) -> usize {
     let mut worst = 0;
     for now in 0..fill + frames {
         let walked = now.saturating_sub(fill) as f32 / FPS * speed;
-        let eye = Eye::new(Vec2::new(5.0, 3.0) + ahead * walked, 1.7);
-        let wanted = frame(&mut meadow, eye, &mut building, now);
+        let camera = Eye::new(Vec2::new(5.0, 3.0) + ahead * walked, 1.7, HIGH);
+        let wanted = frame(&mut meadow, camera, &mut building, now);
+        let standing = |band: usize| reach(band, camera.density).unwrap_or(0.0);
         let bare = wanted
             .iter()
-            .filter(|(away, (_, band))| *away < NEAR && *away < reach(*band));
+            .filter(|(away, (_, band))| *away < NEAR && *away < standing(*band));
         let missing = bare
             .filter(|(_, spot)| !meadow.tiles.contains_key(spot))
             .count();
@@ -141,7 +146,7 @@ fn eye_of(world: &mut World) -> Vec3 {
 /// Holds in `meadow` every band a camera at `at` wants, each with an entity of `world`.
 fn fill(meadow: &mut Meadow, world: &mut World, at: Vec3) {
     let (mut wanted, mut gone) = (Vec::new(), Vec::new());
-    meadow.plan(Eye::new(at.xz(), 1.7), &mut wanted, &mut gone);
+    meadow.plan(Eye::new(at.xz(), 1.7, HIGH), &mut wanted, &mut gone);
     for (_, spot) in wanted {
         let tile = Tile {
             entity: Some(world.spawn_empty().id()),
@@ -195,7 +200,7 @@ fn a_rebase_keeps_the_bands() {
         stale.distance(before)
     );
     let (mut wanted, mut gone) = (Vec::new(), Vec::new());
-    meadow.plan(Eye::new(after.xz(), 1.7), &mut wanted, &mut gone);
+    meadow.plan(Eye::new(after.xz(), 1.7, HIGH), &mut wanted, &mut gone);
     assert!(
         gone.is_empty() && wanted.is_empty(),
         "{} dropped, {} wanted",

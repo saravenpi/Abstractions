@@ -79,13 +79,12 @@ fn props_clear_their_ground() {
     assert_eq!(roots, all.roots());
 }
 
-/// A dense tile builds in under 2 ms.
+/// A dense tile builds in under 2 ms for every 3,200 blades it holds, the budget of the tiles of 0.13.0.
 #[test]
 fn blades_are_cheap() {
     let _book = hold();
     let terrain = view(&[0, 2, 5]);
     let (key, carpet, _) = turfed(&terrain).expect("a turfed tile");
-    let ground = Ground::read(&terrain, key);
     let once = || {
         let start = Instant::now();
         let ground = Ground::read(&terrain, key);
@@ -95,14 +94,14 @@ fn blades_are_cheap() {
         (start.elapsed().as_secs_f64(), n)
     };
     let best = (0..5).map(|_| once().0).fold(f64::MAX, f64::min);
-    println!(
-        "dense tile of {} blades: {:.2} ms",
-        grow((&terrain, &ground), key, &carpet, ALL, &|_| false)
-            .0
-            .len(),
+    let held = once().1;
+    println!("dense tile of {held} blades: {:.2} ms", best * 1e3);
+    let budget = 2e-3 * held.max(3200) as f64 / 3200.0;
+    assert!(
+        best < budget,
+        "a dense tile of {held} blades took {:.2} ms",
         best * 1e3
     );
-    assert!(best < 2e-3, "a dense tile took {:.2} ms", best * 1e3);
 }
 
 /// A prop that cannot reach the tile changes nothing: the blades grown clear of the footprints that reach
@@ -134,14 +133,16 @@ fn reaching_keeps_the_blades() {
     assert_eq!(full.roots(), filtered.roots());
 }
 
-/// The baked carpet noise stays in 0 to 1 and repeats every 256 metres, as the shader noise does.
+/// The baked carpet noise keeps its share in 0 to 1 and its gain within that of the speckle and the drift of
+/// tone, and repeats every 256 metres, as the shader noise does.
 #[test]
 fn the_tint_repeats() {
     let spots = (0..50).map(|n| Vec2::new(n as f32 * 5.3, n as f32 * 2.9 + 0.4));
+    let (low, high) = (0.84 * 0.88, 1.16 * 1.12);
     for p in spots {
-        let (share, speckle) = tint(p);
-        assert!((0.0..=1.0).contains(&share) && (0.0..=1.0).contains(&speckle));
+        let (share, gain) = tint(p);
+        assert!((0.0..=1.0).contains(&share) && (low - 1e-4..=high + 1e-4).contains(&gain));
         let (again, same) = tint(p + Vec2::new(256.0, 256.0));
-        assert!((share - again).abs() < 1e-3 && speckle == same);
+        assert!((share - again).abs() < 1e-3 && (gain - same).abs() < 1e-3);
     }
 }

@@ -1,5 +1,5 @@
 //! The ground of one tile of blades: the heights and the open grass at its grid points, and the surface the
-//! finest terrain mesh draws between them.
+//! finest terrain mesh draws between them, with its slope.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -69,5 +69,17 @@ impl Ground {
             true => h(0, 0) + a * (h(1, 0) - h(0, 0)) + b * (h(0, 1) - h(0, 0)),
             false => h(1, 1) + (1.0 - a) * (h(0, 1) - h(1, 1)) + (1.0 - b) * (h(1, 0) - h(1, 1)),
         })
+    }
+
+    /// Returns the normal of the triangle of the finest terrain mesh at `u`, in cells from the corner of the
+    /// tile, in the axes of the tile: x along the chart x, y up and z along the chart z.
+    pub fn normal(&self, u: Vec2) -> Vec3 {
+        let (i, j) = ((u.x as usize).min(CELLS - 1), (u.y as usize).min(CELLS - 1));
+        let h = |x: usize, z: usize| self.heights[i + x][j + z];
+        let (dx, dz) = match u.x - i as f32 + u.y - j as f32 <= 1.0 {
+            true => (h(1, 0) - h(0, 0), h(0, 1) - h(0, 0)),
+            false => (h(1, 1) - h(0, 1), h(1, 1) - h(1, 0)),
+        };
+        Vec3::new(-dx, GRID_STEP, -dz).normalize()
     }
 }

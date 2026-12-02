@@ -1,12 +1,16 @@
-//! The twin of the carpet noise of `turf.wesl`: the share of the second species and the speckle at one spot.
+//! The twin of the carpet noise of `turf.wesl`: the share of the second species, and the gain of the speckle
+//! and of the slow drift of tone over tens of metres, at one spot.
 //!
 //! A tile bakes both into the colour of each blade, so the blade shader mixes two colours instead of reading
-//! nine hashes at every corner. The ground shader still reads the noise itself: both must give one value.
+//! thirteen hashes at every corner. The ground shader still reads the noise itself: both must give one value.
 
 use bevy::prelude::*;
 
 /// Metres after which the turf noise repeats, as `PERIOD` in `turf.wesl`.
 const PERIOD: f32 = 256.0;
+
+/// Metres across a cell of the slow drift of tone, as `DRIFT` in `turf.wesl`.
+pub const DRIFT: f32 = 32.0;
 
 /// Returns the hash of lattice cell `c`, 0 to 1, as `hash` in `turf.wesl`.
 fn hash(c: IVec2) -> f32 {
@@ -47,11 +51,12 @@ fn lattice(p: Vec2, cell: f32) -> f32 {
     )
 }
 
-/// Returns the share of the second species and the speckle of the carpet at wrapped chart position `p`:
-/// the `t` and the `speckle` of `carpet` in `turf.wesl`.
+/// Returns the share of the second species and the gain of the carpet at wrapped chart position `p`: the `t`
+/// of `carpet` in `turf.wesl`, and the factor its speckle and its drift of tone give the colour.
 pub fn tint(p: Vec2) -> (f32, f32) {
     let clump = lattice(p, 8.0) * 0.65 + lattice(p, 2.0) * 0.35;
     let cells = (p * 4.0).floor().as_ivec2();
     let speckle = hash(wrapped(cells, (PERIOD * 4.0) as i32));
-    (smooth(0.35, 0.65, clump), speckle)
+    let gain = (0.84 + 0.32 * speckle) * (0.88 + 0.24 * lattice(p, DRIFT));
+    (smooth(0.35, 0.65, clump), gain)
 }

@@ -20,6 +20,11 @@ use crate::render::{CloudShade, PlaceLight, PlaceLit, PlaceUniform, SeasonLight,
 
 pub use season::season_map;
 
+/// Texel of the light texture that holds the wind gusts over the turf, after the open sea: how far the gusts
+/// have drifted along the two chart axes in metres, wrapped to the period of the turf, and how strong they
+/// blow. The `GUST_AT` of `turf.wesl`; the blades write it.
+pub const GUST_AT: usize = PlaceUniform::FIELDS + CloudShade::TEXELS + OFFING_TEXELS;
+
 /// The material every mesh of the world shares: terrain near and far, props, grass and buildings.
 pub type GroundMaterial = ExtendedMaterial<StandardMaterial, Daylit>;
 
@@ -66,17 +71,17 @@ pub fn texels(place: &PlaceUniform) -> [u8; PlaceUniform::BYTES] {
 /// Builds the texture that carries the light block to the ground shader, all zero: no light of
 /// a place and no cloud shadow, so the ground is lit as the standard material lights it. After
 /// the fields of the block it holds the patch of cloud shadow, then the look of the open sea, which the
-/// sea writes.
+/// sea writes, then the gusts over the turf at [`GUST_AT`], which the blades write.
 pub fn place_map() -> Image {
     let size = Extent3d {
-        width: (PlaceUniform::FIELDS + CloudShade::TEXELS + OFFING_TEXELS) as u32,
+        width: (GUST_AT + 1) as u32,
         height: 1,
         depth_or_array_layers: 1,
     };
     Image::new(
         size,
         TextureDimension::D2,
-        vec![0; PlaceUniform::BYTES + 16 * (CloudShade::TEXELS + OFFING_TEXELS)],
+        vec![0; PlaceUniform::BYTES + 16 * (CloudShade::TEXELS + OFFING_TEXELS + 1)],
         TextureFormat::Rgba32Float,
         RenderAssetUsages::default(),
     )

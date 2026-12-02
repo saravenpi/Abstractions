@@ -1,5 +1,6 @@
 //! The material of the blades and the look of the turf both the blades and the ground read: the colours,
-//! height, density and stiffness of the ground cover of the planet, and the wind that bends the blades.
+//! height, density and stiffness of the ground cover of the planet, how thick the grass density setting asks
+//! the blades to stand, the wind that bends the blades and the season that tints them as it tints the ground.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
@@ -9,6 +10,7 @@ use bevy::render::render_resource::{
 };
 use bevy::shader::ShaderRef;
 
+use super::tune::Density;
 use crate::world::scatter::Turf;
 
 /// The material of the blades: the standard lit material, its vertex shader growing each blade.
@@ -21,13 +23,14 @@ pub struct TurfUniform {
     pub low: Vec4,
     /// Linear RGB of the next one, and how stiffly its blades stand in `w`, 0 to 1.
     pub high: Vec4,
-    /// Height of a grown blade in metres, the density of the carpet from 0 to 1, then unused.
+    /// Height of a grown blade in metres, the density of the carpet from 0 to 1, then the [`Density`] of the
+    /// blades: the highest rank that stands and the share that stands far off.
     pub shape: Vec4,
 }
 
 impl TurfUniform {
-    /// Returns the block of `turf`, or the block of bare ground without one.
-    pub fn of(turf: Option<&Turf>) -> Self {
+    /// Returns the block of `turf` with blades as thick as `density`, or the block of bare ground without one.
+    pub fn of(turf: Option<&Turf>, density: Density) -> Self {
         let Some(turf) = turf else {
             return Self::default();
         };
@@ -35,7 +38,7 @@ impl TurfUniform {
         Self {
             low: low.extend(1.0),
             high: high.extend(turf.stiffness),
-            shape: Vec4::new(turf.height, turf.density, 0.0, 0.0),
+            shape: Vec4::new(turf.height, turf.density, density.cap, density.far),
         }
     }
 }
@@ -54,6 +57,9 @@ pub struct Blades {
     /// mesh again, as a changed material would make it.
     #[texture(102, filterable = false)]
     pub wind: Handle<Image>,
+    /// The season of the planet under the camera, shared with the ground material.
+    #[texture(103, filterable = false)]
+    pub season: Handle<Image>,
 }
 
 impl MaterialExtension for Blades {
@@ -62,7 +68,7 @@ impl MaterialExtension for Blades {
         "embedded://abstractions/world/blades/blades.wesl".into()
     }
 
-    /// Points at the shader that lights the blades as the ground is lit.
+    /// Points at the shader that lights and tints the blades as the ground is lit and tinted.
     fn fragment_shader() -> ShaderRef {
         "embedded://abstractions/world/blades/blades.wesl".into()
     }
@@ -104,8 +110,13 @@ pub fn wind_texel(velocity: Vec3, strength: f32) -> [u8; 16] {
     bytes
 }
 
-/// Returns the blade material over the light texture `place` and the wind texture `wind`.
-pub fn blade_material(place: Handle<Image>, wind: Handle<Image>) -> BladeMaterial {
+/// Returns the blade material over the light texture `place`, the wind texture `wind` and the season texture
+/// `season`.
+pub fn blade_material(
+    place: Handle<Image>,
+    wind: Handle<Image>,
+    season: Handle<Image>,
+) -> BladeMaterial {
     let base = StandardMaterial {
         base_color: Color::WHITE,
         perceptual_roughness: 0.95,
@@ -118,6 +129,7 @@ pub fn blade_material(place: Handle<Image>, wind: Handle<Image>) -> BladeMateria
         place,
         turf: TurfUniform::default(),
         wind,
+        season,
     };
     ExtendedMaterial { base, extension }
 }

@@ -11,25 +11,38 @@ import bevy_pbr::render::clustered_forward::{
 import bevy_pbr::render::view_transformations::position_world_to_clip;
 import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;
 import bevy_pbr::render::pbr_functions::main_pass_post_lighting_processing;
+import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
 import bevy_pbr::render::pbr_lighting::{EnvBRDFApprox, F_AB, getDistanceAttenuation};
 import bevy_pbr::render::shadows::fetch_directional_shadow;
-import package::render::daylight::{cloud_shade, place_from, light_of};
-import package::world::turf::{Turf, cover};
+import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, light_of};
+import package::render::season::{look_at, season_from, tinted};
+import package::world::turf::{Turf, SHEEN, cover, gust, spot};
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
 @group(constants::MATERIAL_BIND_GROUP) @binding(102) var wind_map: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(103) var season_map: texture_2d<f32>;
 
-// Radius in metres within which every blade stands; past it the share kept falls with the square of the
-// distance. END is the distance in metres past which none stands, FADE the metres before END over which
-// every blade shrinks to nothing, SOFT the share of its keep over which a blade the distance thins out
-// shrinks away, and SHORT the height of the farthest blades as a share of the nearest. `fade.rs` mirrors
-// these and `tune.rs` holds the same values.
-const FULL: f32 = 9.0;
+// The share of the blades kept is the cap of the density in `turf.shape.z` near the camera, then its far
+// share in `turf.shape.w` times the square of REACH over the distance. END is the distance in metres past
+// which none stands, FADE the metres before END over which every blade shrinks to nothing, SOFT the share
+// of its keep over which a blade the distance thins out shrinks away, and SHORT the height of the farthest
+// blades as a share of the nearest. From BLEND_FROM to BLEND_TO metres a blade takes on the look of the
+// ground under it: the carpet colour without its root-to-tip shading and its clump tint, the normal of
+// the ground leant to the local up by LEVEL as `ground.wesl` leans it (its SOFT), and no fold. Its width
+// on screen grows from WIDE_NEAR to WIDE_FAR pixels at least as the blades thin out, and a gust bends it
+// by GUST_PUSH more. `fade.rs` mirrors these and `tune.rs` holds the same values.
+const REACH: f32 = 6.2;
 const END: f32 = 50.0;
 const FADE: f32 = 12.0;
 const SOFT: f32 = 0.3;
 const SHORT: f32 = 0.6;
+const BLEND_FROM: f32 = 8.0;
+const BLEND_TO: f32 = 38.0;
+const LEVEL: f32 = 0.6;
+const WIDE_NEAR: f32 = 1.2;
+const WIDE_FAR: f32 = 1.6;
+const GUST_PUSH: f32 = 0.5;
 
 // A blade is lit as a rough diffuse sheet that leans to the local up: the lights of the scene with the
 // shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, the light of the place of the planet the way `relit` adds it, and the
@@ -38,35 +51,35 @@ const SHORT: f32 = 0.6;
 //
 // A blade is a strip that narrows to a point: its corners carry how far up the blade they stand in the `y`
 // of their first uv, 0 at the root and 1 at the tip, and which edge they are in its `x`. The strip follows a
-// curve that leans further the higher it goes, by the wind and by a lean of its own, in a direction and by
-// an amount drawn from its seed. Its two halves are lit as the two sides of a fold along its midrib: FOLD is
-// how far each half turns from the local up, as the tangent of its angle.
+// curve that leans further the higher it goes, by the wind and by the lean its clump gives it, held in the
+// `xy` of its tangent along the chart axes, with its height and width in `zw`. Its two halves are lit as the
+// two sides of a fold along its midrib: FOLD is how far each half turns from the local up, as the tangent of
+// its angle. The vertex normal is the normal of the ground under it.
 const PI: f32 = 3.14159265;
-const TAU: f32 = 6.2831853;
 const FOLD: f32 = 0.35;
 
 fn kept(distance: f32) -> f32 {
-    let r = FULL / max(distance, FULL);
-    return r * r;
+    let r = REACH / max(distance, 0.01);
+    return min(turf.shape.z, turf.shape.w * r * r);
 }
 
 fn grown(rank: f32, keep: f32, distance: f32) -> f32 {
     let thin = saturate((1.0 - rank / keep) / SOFT);
     let end = 1.0 - smoothstep(END - FADE, END, distance);
-    return thin * end * mix(1.0, SHORT, smoothstep(FULL, END, distance));
+    return thin * end * mix(1.0, SHORT, smoothstep(BLEND_FROM, END, distance));
 }
 
 fn pixel(distance: f32) -> f32 {
     return 2.0 * distance / (view.clip_from_view[1][1] * max(view.viewport.w, 1.0));
 }
 
-fn bend(root: vec3<f32>, up: vec3<f32>, seed: f32) -> vec3<f32> {
+fn bend(root: vec3<f32>, up: vec3<f32>, seed: f32, blow: f32) -> vec3<f32> {
     let wind = textureLoad(wind_map, vec2<i32>(0, 0), 0);
     let flat = wind.xyz - up * dot(wind.xyz, up);
     let speed = length(flat);
     let along = select(vec3<f32>(0.0), flat / max(speed, 1e-4), speed > 1e-4);
     let wave = sin(globals.time * (1.6 + 0.8 * seed) + dot(root.xz, along.xz) * 0.35 + seed * 6.283);
-    let push = (0.04 * speed + 0.35 * wind.w) * (0.65 + 0.35 * wave);
+    let push = (0.04 * speed + 0.35 * wind.w) * (0.65 + 0.35 * wave) + GUST_PUSH * blow;
     let limp = 1.0 - turf.high.a * 0.7;
     return along * min(push * limp, 0.9);
 }
@@ -93,26 +106,31 @@ fn vertex(packed: Vertex) -> VertexOutput {
         out.position = vec4<f32>(0.0, 0.0, 0.0, 1.0);
         return out;
     }
-    let height = turf.shape.x * (0.55 + 0.9 * seed) * (0.6 + 0.4 * thick) * grow;
+    let far = smoothstep(BLEND_FROM, BLEND_TO, distance);
+    let height = turf.shape.x * v.tangent.z * (0.6 + 0.4 * thick) * grow;
     let across = cross(up, to_eye);
     let side = select(vec3<f32>(1.0, 0.0, 0.0), across / max(length(across), 1e-4), length(across) > 1e-4);
-    let width = max(height * 0.08, pixel(distance) * 1.2 * saturate(grow * 3.0));
+    let wide = mix(WIDE_NEAR, WIDE_FAR, far);
+    let width = max(height * 0.08 * v.tangent.w, pixel(distance) * wide * saturate(grow * 3.0));
     let t = v.uv.y;
-    let east = normalize((model * vec4<f32>(1.0, 0.0, 0.0, 0.0)).xyz);
-    let turn = TAU * fract(seed * 61.0);
-    let tilt = (east * cos(turn) + cross(up, east) * sin(turn)) * (0.08 + 0.34 * fract(seed * 29.0));
-    let lean = bend(root, up, seed) + tilt;
+    let east = (model * vec4<f32>(1.0, 0.0, 0.0, 0.0)).xyz;
+    let ahead = (model * vec4<f32>(0.0, 0.0, 1.0, 0.0)).xyz;
+    let blow = gust(place_map, spot(v.uv_b));
+    let lean = bend(root, up, seed, blow) + east * v.tangent.x + ahead * v.tangent.y;
     let spine = root + (up * (t - 0.35 * dot(lean, lean) * t * t) + lean * (t * t)) * height;
     let at = spine + side * (v.uv.x * width * 0.5 * (1.0 - t * t));
-    let tone = 0.5 + 0.6 * t;
-    let hue = fract(seed * 17.0) - 0.5;
+    let tone = mix(0.5 + 0.6 * t, 1.0, far);
+    let hue = (fract(seed * 17.0) - 0.5) * (1.0 - far);
     let dry = vec3<f32>(1.0 + 0.24 * hue, 1.0, 1.0 - 0.3 * hue);
-    let carpet = mix(turf.low.rgb, turf.high.rgb, v.color.z) * (0.84 + 0.32 * v.color.w);
-    let colour = carpet * dry * tone * (0.9 + 0.2 * seed);
+    let carpet = mix(turf.low.rgb, turf.high.rgb, v.color.z) * v.color.w;
+    let clump = mix(0.9 + 0.2 * seed, 1.0, far);
+    let colour = carpet * dry * tone * clump * (1.0 + SHEEN * blow * thick);
+    let ground = normalize((model * vec4<f32>(v.normal, 0.0)).xyz);
+    let level = normalize(mix(ground, up, LEVEL * thick));
     out.world_position = vec4<f32>(at, 1.0);
     out.position = position_world_to_clip(at);
-    out.world_normal = up;
-    out.uv = v.uv;
+    out.world_normal = normalize(mix(up, level, far));
+    out.uv = vec2<f32>(v.uv.x * (1.0 - far), v.uv.y);
     out.uv_b = v.uv_b;
     out.color = vec4<f32>(colour, 1.0);
     return out;
@@ -154,12 +172,17 @@ fn lamps(world: vec3<f32>, up: vec3<f32>, frag: vec2<f32>, view_z: f32, ortho: b
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var pbr_input = pbr_input_from_standard_material(in, is_front);
-    let base = in.color.rgb;
+    let place = place_from(place_map);
+    var base = in.color.rgb;
+    let season = season_from(season_map);
+    if (season.axis.w > 0.0 && place.centre.w > 0.0) {
+        let dir = normalize(in.world_position.xyz - place.centre.xyz);
+        base = tinted(base, look_at(season, dir, altitude_at(place, in.world_position.xyz)));
+    }
     let stand = normalize(in.world_normal);
     let wide = cross(stand, pbr_input.V);
     let crease = clamp(in.uv.x * 3.0, -1.0, 1.0) * FOLD;
     let up = normalize(stand + wide / max(length(wide), 1e-4) * crease);
-    let place = place_from(place_map);
     let view_z = dot(vec4<f32>(
         view.view_from_world[0].z,
         view.view_from_world[1].z,
@@ -182,6 +205,11 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let soft = EnvBRDFApprox(base, F_AB(1.0, facing));
     let lit = max(view.exposure * (base * sun * (1.0 / PI) + soft * sky), vec3<f32>(0.0));
     var out: FragmentOutput;
-    out.color = main_pass_post_lighting_processing(pbr_input, vec4<f32>(lit, 1.0));
+    out.color = vec4<f32>(lit, 1.0);
+    if ((pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) != 0u) {
+        out.color = aerial(out.color, in.world_position.xyz, place);
+        pbr_input.material.flags = pbr_input.material.flags & ~STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
+    }
+    out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

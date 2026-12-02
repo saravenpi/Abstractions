@@ -14,14 +14,6 @@ pub const FINE: f32 = 2.0;
 /// already holds, which costs no height sample.
 pub const COARSE: f32 = 125.0;
 
-/// Slope angle in degrees from the horizontal above which ground is rock, the `ROCK_SLOPE` of 1 in
-/// `surface.rs`.
-pub const ROCK_ANGLE: f32 = 45.0;
-
-/// Width in degrees of the band around [`ROCK_ANGLE`] over which a coarse cell turns from ground to rock by
-/// a smooth step, so a hillside of small cliffs reads as a rock-tinted slope from afar and not as grass.
-pub const ROCK_BAND: f32 = 20.0;
-
 /// Levels above the leaves from which a coarse node has half and a quarter of the cells per side.
 /// A node of the quadtree lies 2 to 4.8 of its widths from the eye, so a cell of 32 per side
 /// covers 2 to 4 pixels of the 360 rows of the game image whatever the level. Four levels up a

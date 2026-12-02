@@ -64,6 +64,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer an animal that leaves one player's view is handed to the player who still sees it at once, without the pause it had before, and animals far from every other player are sent three times a second instead of ten.
 - On planets of real size the tree line, bare rock and lasting snow now stand where the summer is cold enough, from the lapse rate of the air: high near the equator and low near the poles. Before, they stood at fixed heights of 30, 38 and 56 m above the sea, so the high plains inside the continents were painted as rock and snow. Small worlds keep their old heights.
 - The map and the planet seen from orbit paint the same kinds of land as the ground underfoot.
+- Mountains read like mountains: bare rock comes out on steep faces and fades in above the rock line instead of starting at one height, pale scree lies at the foot of crags at its natural angle, snow keeps to ledges and hollows near the snow line and slides off the faces, and the sea darkens the wet foot of a beach. Wide plains change value a little over a few kilometres instead of reading as one flat paint.
 
 ### Fixed
 

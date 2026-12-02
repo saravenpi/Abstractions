@@ -3,6 +3,7 @@
 mod colour;
 mod life;
 mod paint;
+mod strata;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -10,10 +11,14 @@ mod tests_colour;
 #[cfg(test)]
 mod tests_paint;
 #[cfg(test)]
+mod tests_strata;
+#[cfg(test)]
 mod tests_thrive;
 pub(in crate::world) mod thrive;
+mod tune;
 
-pub use colour::{Reading, Verdure};
+pub use colour::{Carpet, Reading, Verdure};
+pub use strata::rock_share;
 
 use super::SEA_LEVEL;
 use super::biome::Biome;
@@ -109,12 +114,8 @@ impl Lands {
                 false => bare_bed(height),
             };
         }
-        let hot = !matches!(
-            self.class,
-            PlanetClass::Ocean | PlanetClass::Island | PlanetClass::Ice
-        );
         match land_under(height, slope, biome, lines) {
-            Surface::Snow if hot => Surface::Rock,
+            Surface::Snow if !self.snows() => Surface::Rock,
             surface => surface,
         }
     }

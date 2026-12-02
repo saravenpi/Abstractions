@@ -71,21 +71,39 @@ impl Verdure {
     }
 }
 
+/// Lays the ground cover over the sRGB colour of open ground of a surface: the carpet of turf a mesh bakes
+/// into its grass, or nothing for a reader that draws the bare ground.
+pub type Carpet<'a> = &'a dyn Fn((f32, f32, f32), Surface) -> (f32, f32, f32);
+
 impl Lands {
     /// Returns the sRGB colour of the ground at `reading` in the biome `base`, tinted by the biome `near`
     /// dithered across a border when that biome covers it the same way, and the surface that colour is of.
     /// A channel `bed` above the sea takes the place of the surface. Where the `locale` of the place is known
-    /// its tracts paint the open ground, sand and rock, and the heights its climate gives draw the surface;
-    /// a small world keeps the tuned heights of each biome, and the legacy plane its palette too.
+    /// its tracts paint the open ground, sand and rock, the heights its climate gives draw the surface, and
+    /// rock, scree and snow are laid over the open ground by their shares, see [`super::strata`]; a small
+    /// world keeps the tuned heights of each biome, and the legacy plane its palette too.
     ///
     /// The surface always follows `base`: a dithered biome that would turn sand into grass or grass into
     /// rock would leave single triangles of the wrong surface on a border.
     pub fn colour(
         self,
         reading: Reading,
-        [base, near]: [Biome; 2],
+        biomes: [Biome; 2],
         locale: Option<&Locale>,
         bed: Option<Surface>,
+    ) -> ((f32, f32, f32), Surface) {
+        self.colour_with(reading, biomes, (locale, bed), &|rgb, _| rgb)
+    }
+
+    /// Returns the colour and the surface of the ground as [`Lands::colour`] does, at the place `locale`
+    /// with the channel `bed`, `carpet` laying the ground cover over the open ground before anything else is
+    /// laid over it.
+    pub fn colour_with(
+        self,
+        reading: Reading,
+        [base, near]: [Biome; 2],
+        (locale, bed): (Option<&Locale>, Option<Surface>),
+        carpet: Carpet,
     ) -> ((f32, f32, f32), Surface) {
         let Reading { height, slope } = reading;
         let climatic = locale.filter(|l| l.lines != Lines::of(l.family));
@@ -98,9 +116,11 @@ impl Lands {
             true => near,
             false => base,
         };
-        let rgb = match locale {
-            Some(l) => self.rgb_in(surface, tint, height, &l.blend),
-            None => self.rgb(surface, tint, height),
+        let strata = locale.and_then(|l| self.strata(reading, surface, (l, base, lines(base))));
+        let rgb = match (locale, strata) {
+            (Some(l), Some(strata)) => self.layered(&strata, tint, (height, l), carpet),
+            (Some(l), None) => carpet(self.rgb_in(surface, tint, height, &l.blend), surface),
+            (None, _) => carpet(self.rgb(surface, tint, height), surface),
         };
         (rgb, surface)
     }

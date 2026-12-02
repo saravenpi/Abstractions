@@ -4,6 +4,7 @@
 //! steps it with a [`Drive`] and the ground height, and copies [`Motion::pose`] onto the parts.
 
 pub mod brace;
+mod carry;
 pub mod chain;
 pub mod feet;
 pub mod frame;
@@ -22,6 +23,7 @@ pub mod song;
 pub mod spring;
 pub mod stance;
 pub mod strand;
+pub mod tread;
 pub mod tune;
 pub mod turn;
 pub mod walk;
@@ -60,6 +62,8 @@ mod tests_idle;
 mod tests_ik;
 #[cfg(test)]
 mod tests_joined;
+#[cfg(test)]
+mod tests_legs;
 #[cfg(test)]
 mod tests_plans;
 #[cfg(test)]

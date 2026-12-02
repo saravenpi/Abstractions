@@ -6,13 +6,14 @@ use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::beast::{Beast, Part};
+use super::chase::{STILL_VEL, chase};
 use super::mind::Mind;
 use super::motion::root::{wrap, yaw_of};
 use super::motion::spring::Follow;
 use super::motion::{Drive, Motion};
 use super::place::Spot;
 use super::senses::{Focus, Stance};
-use super::steer::{Pace, cruise};
+use super::steer::Pace;
 use super::tune::{DRIFT, REACH};
 use super::want::{self, From, Lead, Want};
 use crate::life::body::{Body, Locomotion};
@@ -30,15 +31,6 @@ const SNAP_DIST: f32 = 6.0;
 
 /// Planet-frame error (metres) above which a snapped follower also refreshes its tangent spot.
 const RESITE_DIST: f32 = 20.0;
-
-/// Proportional tracking gain (`1 / s`) added on top of snapshot velocity feedforward.
-const TRACK_GAIN: f32 = 5.0;
-
-/// Error (metres) below which a nearly stopped follower rests without creeping.
-const STILL_GAP: f32 = 0.08;
-
-/// Speed (metres per second) below which a stationary creature aligns toward its synced heading.
-const STILL_VEL: f32 = 0.05;
 
 /// Authoritative remote snapshot of one living creature on the current planet.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -98,26 +90,16 @@ fn grounded(locomotion: Locomotion) -> bool {
     )
 }
 
-/// Re-anchors `beast` onto a fresh tangent frame under where it currently stands.
-pub(super) fn refit(
-    terrain: &Terrain,
-    (beast, placed): (&mut Beast, &mut Placed),
-    species: &Species,
-) {
+/// Re-anchors `beast` onto a fresh tangent frame under where it currently stands, carrying its motion
+/// over so that no foot, chain or clock of it moves on the planet.
+pub(super) fn refit(terrain: &Terrain, (beast, placed): (&mut Beast, &mut Placed)) {
     let radius = terrain.globe().radius();
     let old = beast.spot;
     let here = old.planet(beast.motion.root.at);
-    let ahead = old.rot * (beast.motion.root.turn * Vec3::NEG_Z).as_dvec3();
     let spot = Spot::at(here.normalize(), radius);
-    let facing = (spot.rot.inverse() * ahead)
-        .as_vec3()
-        .with_y(0.0)
-        .normalize_or(Vec3::NEG_Z);
-    let aloft = matches!(species.body.locomotion, Locomotion::Fly | Locomotion::Swarm);
-    let lift = if aloft { cruise(&species.body) } else { 0.0 };
-    let at = Vec3::new(0.0, spot.ground(terrain, Vec2::ZERO) + lift, 0.0);
+    let turn = (spot.rot.inverse() * old.rot).as_quat();
+    beast.motion.carry(|p| spot.local(old.planet(p)), turn);
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
-    beast.motion = Motion::new(&species.body, at, facing, seed);
     beast.mood.threat = spot.local(old.planet(beast.mood.threat));
     let moved = |f: Focus| Focus {
         at: spot.local(old.planet(f.at)),
@@ -236,7 +218,10 @@ fn snap_follower(
     };
 }
 
-/// Drives a follower creature's procedural rig toward `target` and poses its child parts.
+/// Drives a follower creature's procedural rig toward `target` and poses its child parts. A follower
+/// that walked far from its frame has it laid again under it, as an owned animal does. While the
+/// owner stands, the follower keeps the owner's heading and only shuffles onto its place, so a small
+/// error never turns the whole body around.
 pub(super) fn follow(
     (terrain, chunks, heights): (&Terrain, Option<&Chunks>, &super::ground::Heights),
     (beast, placed): (&mut Beast, &mut Placed),
@@ -252,6 +237,14 @@ pub(super) fn follow(
     );
     beast.wits.stance = target.stance;
     beast.mood.alarm = target.excite;
+    let close = beast
+        .spot
+        .planet(beast.motion.root.at)
+        .distance(goal_planet)
+        <= f64::from(SNAP_DIST);
+    if close && beast.motion.root.at.xz().length() > DRIFT {
+        refit(terrain, (beast, placed));
+    }
     let is_ground = grounded(species.body.locomotion);
     let goal_local = beast.spot.local(goal_planet);
     let err = goal_local - beast.motion.root.at;
@@ -282,17 +275,7 @@ pub(super) fn follow(
         } else {
             vel_local.length()
         };
-        let desired = if gap < STILL_GAP && vel_mag < STILL_VEL {
-            Vec3::ZERO
-        } else {
-            let combined = vel_local + err * TRACK_GAIN;
-            let raw = if is_ground {
-                combined.with_y(0.0)
-            } else {
-                combined
-            };
-            raw.clamp_length_max((pace.top * 2.0).max(8.0))
-        };
+        let desired = chase(vel_local, err, (gap, vel_mag), (pace.top, is_ground));
         let drive = Drive {
             velocity: desired,
             look: Some(beast.motion.root.at + fwd_local * 4.0),
@@ -303,10 +286,10 @@ pub(super) fn follow(
         let slant = spot.slant(terrain, beast.motion.root.at.xz());
         let drawn = |x: f32, z: f32| heights.drawn(terrain, chunks, x, z);
         let ground = |p: Vec2| spot.ground_near(terrain, (&slant, p), drawn);
+        let was = beast.motion.root.yaw.at;
         beast.motion.step(&species.body, &drive, &ground, dt);
-        if desired.xz().length() <= STILL_VEL && gap <= STILL_GAP {
-            let cur = beast.motion.root.yaw.at;
-            let next = cur + wrap(yaw_of(fwd_local) - cur) * (1.0 - (-6.0 * dt).exp());
+        if vel_mag <= STILL_VEL {
+            let next = was + wrap(yaw_of(fwd_local) - was) * (1.0 - (-6.0 * dt).exp());
             beast.motion.root.yaw = Follow::new(next, 0.0);
         }
     }

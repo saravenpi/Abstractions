@@ -38,6 +38,10 @@ pub const MOST: usize = 48;
 /// foot, leg solvers and chains.
 pub const NEAR: f32 = 40.0;
 
+/// Metres past [`NEAR`] an animal in full detail keeps it, so one at the edge does not switch between
+/// planted and sketched feet every frame as the robot sways.
+pub const NEAR_SLACK: f32 = 8.0;
+
 /// Most herds marked at once.
 pub const MARKS: usize = 3;
 

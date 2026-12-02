@@ -99,7 +99,7 @@ pub use tune::RETELL;
 use crate::screens::{in_control, playing};
 
 /// Registers the harm of blows: before the scan, so a kill leaves the scan's wants at once. The attacks
-/// run after the senses set the stances and before the walk, the flinches after the walk posed the
+/// run after the senses set the stances and before the walk, the flinches before the walk poses the
 /// parts, the collapse and the carving beside them, and the carcasses laid on the ground after the collapse.
 pub(super) fn plugin(app: &mut App) {
     let scan = super::scan::scan;
@@ -130,7 +130,7 @@ pub(super) fn plugin(app: &mut App) {
             wave::spread.run_if(any_with_component::<wave::Wave>),
             boss_fx::tick_projectiles.run_if(any_with_component::<boss_fx::BossProjectile>),
             gesture::gesture
-                .after(walk)
+                .before(walk)
                 .run_if(any_with_component::<gesture::Flinch>),
             slump::slump
                 .after(walk)

@@ -7,8 +7,8 @@ use bevy::prelude::*;
 use super::beast::Beast;
 use super::rig::app;
 use super::stage::{robot, run, staying};
-use super::tune::{MOST, NEAR};
-use super::walk::walk;
+use super::tune::{MOST, NEAR, NEAR_SLACK};
+use super::walk::{close, walk};
 use super::want::Lead;
 use crate::life::body::Locomotion;
 use crate::world::Terrain;
@@ -99,4 +99,16 @@ fn cached_ground_is_the_drawn_ground() {
             assert!(gap < 1e-3, "round {round}: {gap} m at {x}, {z}");
         }
     }
+}
+
+/// An animal keeps full detail a few metres past where it gets it, so one at the edge does not swap its
+/// planted feet for sketched ones every frame as the robot sways.
+#[test]
+fn full_detail_holds_past_its_edge() {
+    let edge = f64::from(NEAR + 2.0);
+    assert!(close(edge - 0.1, 2.0, false));
+    assert!(!close(edge + 0.1, 2.0, false));
+    assert!(close(edge + 0.1, 2.0, true));
+    assert!(close(edge + f64::from(NEAR_SLACK) - 0.1, 2.0, true));
+    assert!(!close(edge + f64::from(NEAR_SLACK) + 0.1, 2.0, true));
 }

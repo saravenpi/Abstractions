@@ -64,13 +64,14 @@ impl Brace {
 }
 
 /// Returns the root every part of `body` in `m` hangs from: the drawn root raised by the call it
-/// makes, then held as its brace holds it. The pose and the chains both start from it, so a crouch or
-/// a rear carries the neck and the tail with the torso.
+/// makes and pushed by the blow it flinches from, then held as its brace holds it. The pose and the
+/// chains both start from it, so a crouch, a rear or a flinch carries the neck and the tail with the
+/// torso, while the legs reach from the moved hips to the feet that stay planted.
 pub fn held(m: &Motion, body: &Body) -> Place {
     let song = m.song.as_ref().filter(|s| s.live());
     let raise = song.map_or(0.0, |s| s.raise(body.height));
-    m.brace
-        .placed((m.root.place + Vec3::Y * raise, m.root.turn), body.height)
+    let root = m.root.place + Vec3::Y * raise + m.push;
+    m.brace.placed((root, m.root.turn), body.height)
 }
 
 /// Returns the point front leg `leg` of `m` reaches for, `foot` being where it stands and `reach` its

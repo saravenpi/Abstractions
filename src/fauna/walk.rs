@@ -13,7 +13,7 @@ use super::motion::Detail;
 use super::senses::tune::ROBOT_KG;
 use super::steer::{Aim, Pace};
 use super::sync::RemoteFauna;
-use super::tune::{DRIFT, MAX_STEP, NEAR, STAND_OFF, STRIKE_SHARE};
+use super::tune::{DRIFT, MAX_STEP, NEAR, NEAR_SLACK, STAND_OFF, STRIKE_SHARE};
 use super::urge::{Minds, Place};
 use super::{
     CaveBound, Frozen, Kind,
@@ -153,6 +153,14 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     }
 }
 
+/// Returns whether an animal `length` metres long, `metres` from the nearest robot, is near enough for
+/// full detail: within [`NEAR`] past its length, or [`NEAR_SLACK`] further when it was `kept` in full
+/// detail, so that one at the edge does not switch every frame.
+pub(super) fn close(metres: f64, length: f32, kept: bool) -> bool {
+    let edge = NEAR + length + NEAR_SLACK * f32::from(u8::from(kept));
+    metres < f64::from(edge)
+}
+
 /// Returns where `beast` of `species` should go this frame, in its frame: its den when it has one.
 fn aim(ctx: &Ctx, beast: &Beast, species: &Species) -> Aim {
     let radius = ctx.terrain.globe().radius();
@@ -191,7 +199,8 @@ fn pace(ctx: &Ctx, beast: &Beast, species: &Species) -> Pace {
             .total_cmp(&b.distance_squared(here))
     };
     let nearest = ctx.robots.iter().copied().min_by(dist).unwrap_or(here);
-    let near = here.distance(nearest) < f64::from(NEAR + species.body.length);
+    let kept = beast.motion.detail == Some(Detail::Full);
+    let near = close(here.distance(nearest), species.body.length, kept);
     let globe = ctx.terrain.globe();
     let level = globe.radius() + f64::from(globe.sea_level());
     let rise = beast.spot.rise(beast.motion.root.at.xz(), level);
@@ -275,7 +284,7 @@ fn step(
         }
         beast.motion.root.at.y = c.floor_y;
     } else if beast.motion.root.at.xz().length() > DRIFT {
-        super::sync::refit(ctx.terrain, (beast, placed), species);
+        super::sync::refit(ctx.terrain, (beast, placed));
     }
     for (part, (at, turn, scale)) in beast.parts.iter().zip(beast.motion.pose(&species.body)) {
         if let Some(mut t) = part.and_then(|p| parts.get_mut(p).ok()) {

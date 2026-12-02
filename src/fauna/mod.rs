@@ -11,6 +11,7 @@ mod attack;
 mod beast;
 pub mod bleed;
 mod bulk;
+mod chase;
 mod collide;
 mod cover;
 mod detail;
@@ -51,6 +52,8 @@ mod tests_boss;
 mod tests_collide;
 #[cfg(test)]
 mod tests_detail;
+#[cfg(test)]
+mod tests_follow;
 #[cfg(test)]
 mod tests_ground;
 #[cfg(test)]

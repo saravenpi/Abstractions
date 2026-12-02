@@ -95,6 +95,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A guest on a server keeps the field guide: the animals you met are still named when you leave and join again. Each player's guide stays on their own machine, one per server world. Before, a guest's guide was empty at every join.
 - Two servers that run the same seed no longer share one journey on a guest's machine. A journey from before is still read.
 - In multiplayer a bite, a swipe or a charge of an animal starts for every player at the same moment: the player who sees the animal first decides its attacks. The globs of a spit fly the same arc on every machine, whatever the frame rate.
+- Animal legs no longer go wild. An animal about 40 m away no longer flickers its legs between two ways of walking. A hit animal flinches from its hips while its feet stay on the ground, instead of sliding its feet along and into it. After an animal is moved without walking, its legs no longer stretch across the ground: each foot is set back under it. Animals that walk far no longer snap their legs, neck and tail back to rest every 120 m. In multiplayer, an animal standing still no longer jitters or spins on the spot, and a small animal no longer races to catch up.
 
 ## [0.13.0] - 2026-11-25
 

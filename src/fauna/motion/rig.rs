@@ -120,6 +120,8 @@ pub struct Motion {
     pub song: Option<Song>,
     /// How it holds itself for an attack.
     pub brace: Brace,
+    /// Metres a blow pushes the hips off the feet now: the body moves, the planted feet stay.
+    pub push: Vec3,
     /// Tuning from the body's mass.
     pub tune: Tune,
     /// Detail of the last step, none before the first.
@@ -187,6 +189,7 @@ impl Motion {
             beat: Beat::new(seed),
             song: None,
             brace: Brace::default(),
+            push: Vec3::ZERO,
             tune: Tune::of_body(body),
             detail: None,
             time: Rng::new(child(seed, TIME_KEY)).unit() as f32 * WRAP,

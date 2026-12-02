@@ -22,7 +22,7 @@ pub struct Foot {
     /// Where the foot is.
     pub at: Vec3,
     /// Where the swing started.
-    from: Vec3,
+    pub(super) from: Vec3,
     /// Where the swing lands.
     pub to: Vec3,
     /// Progress of the swing, 0 to 1.

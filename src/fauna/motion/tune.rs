@@ -93,3 +93,8 @@ impl Tune {
 /// them is drawn again at another level. Its legs stretch for those few frames instead of the body
 /// dropping at once.
 pub const EASE: f32 = 1.0;
+
+/// Hip heights from its rest point past which a foot is lost: the body was moved under it, by a
+/// teleport, a network correction or a cave wall, and it is set down under the hip at once instead of
+/// swinging across the ground.
+pub const LOST: f32 = 1.5;

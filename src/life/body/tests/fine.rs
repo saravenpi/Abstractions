@@ -40,7 +40,8 @@ fn tissue(kind: TissueKind, pattern: Pattern) -> Tissue {
     }
 }
 
-/// Returns a species number `index` with `body` and `role`, of hide and bone, in a mild country.
+/// Returns a species number `index` with `body` and `role`, of hide, bone and gland, so every part has
+/// its tissue, in a mild country.
 fn species(body: &Body, role: &Role, index: u16) -> Species {
     Species {
         id: SpeciesId { planet: 7, index },
@@ -59,6 +60,7 @@ fn species(body: &Body, role: &Role, index: u16) -> Species {
         tissues: vec![
             tissue(TissueKind::Hide, Pattern::Stripes),
             tissue(TissueKind::Bone, Pattern::Plain),
+            tissue(TissueKind::Gland, Pattern::Plain),
         ],
         signature: TissueKind::Hide,
         glow: None,
@@ -93,7 +95,7 @@ fn every_part_gets_a_whole_skin_within_its_budget() {
         let species = species(body, role, index % 97);
         let mut total = 0;
         for part in 0..body.parts.len() {
-            let skin = skin(&species, part).expect("every part has a tissue, eyes too");
+            let skin = skin(&species, part).expect("every part has a tissue");
             let corners = skin.points.len();
             let lists = [
                 skin.normals.len(),
@@ -192,5 +194,11 @@ fn the_covering_follows_the_tissue_and_the_country() {
         .parts
         .iter()
         .position(|p| p.kind == PartKind::Eye);
+    grazer.tissues.truncate(2);
     assert_eq!(eye.and_then(|i| wear(&grazer, i)), Some(Cover::Eye));
+    let drawn = eye.and_then(|i| skin(&grazer, i));
+    assert!(
+        drawn.is_some(),
+        "an eye whose tissue is missing is not drawn"
+    );
 }

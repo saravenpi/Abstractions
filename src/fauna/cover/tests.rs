@@ -39,8 +39,9 @@ fn the_maps_fill_their_texture_and_all_its_levels() {
 
 #[test]
 fn scales_have_relief() {
-    let heights: Vec<f32> = (0..SIDE)
-        .map(|i| height(Cover::Scales, 0.3, i as f32 / SIDE as f32))
+    let share = |i: usize| (i as f32 + 0.5) / SIDE as f32;
+    let heights: Vec<f32> = (0..SIDE * SIDE)
+        .map(|i| height(Cover::Scales, share(i % SIDE), share(i / SIDE)))
         .collect();
     let low = heights.iter().copied().fold(f32::MAX, f32::min);
     let high = heights.iter().copied().fold(f32::MIN, f32::max);

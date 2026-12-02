@@ -43,7 +43,7 @@ fn scales(u: f32, v: f32) -> f32 {
             let dx = x - (column + step as f32 + 0.5 + shift);
             let dy = y - (row as f32 + 0.5);
             let edge = (dx / 0.6).powi(2) + ((dy - 0.3) / 0.9).powi(2);
-            let lift = 0.55 + 0.45 * ((dy + 0.6) / 1.5).clamp(0.0, 1.0);
+            let lift = 0.3 + 0.7 * ((dy + 0.6) / 1.5).clamp(0.0, 1.0);
             best = best.max(lift * (1.0 - edge).max(0.0).powf(0.35));
         }
     }

@@ -12,10 +12,12 @@ use super::node::Node;
 /// The id of the root: the landing.
 pub const ROOT: &str = "awake";
 
-/// The lists of the tree: the root and the survive branch first, then the other branches.
-static TREE: [&[Node]; 4] = [
+/// The lists of the tree: the root and the survive branch first, then the other branches. The
+/// survive nodes made from hide come after the creatures branch, which holds the hunt they need.
+static TREE: [&[Node]; 5] = [
     &survive::NODES,
     &creatures::NODES,
+    &survive::FROM_HIDE,
     &fly::NODES,
     &friends::NODES,
 ];

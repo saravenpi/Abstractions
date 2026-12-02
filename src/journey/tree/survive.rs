@@ -10,7 +10,7 @@ use crate::ui::Icon;
 const B: Branch = Branch::Survive;
 
 /// The landing, then the survive branch, each node after its parent.
-pub const NODES: [Node; 16] = [
+pub const NODES: [Node; 15] = [
     Node::new(
         B,
         [ROOT, "Awake", "Your robot woke on its home planet."],
@@ -136,11 +136,14 @@ pub const NODES: [Node; 16] = [
         &["armor"],
         (Deed::Armor, 4),
     ),
-    Node::new(
-        B,
-        ["backpack", "More room", "Wear a backpack sewn from hide."],
-        Icon::Pack,
-        &["workbench", "first_cut"],
-        (Deed::Bag, 1),
-    ),
 ];
+
+/// The survive nodes that also need a hunt, read after the creatures branch so every need comes
+/// first. On the screen they still hang from the workbench, their first need.
+pub const FROM_HIDE: [Node; 1] = [Node::new(
+    B,
+    ["backpack", "More room", "Wear a backpack sewn from hide."],
+    Icon::Pack,
+    &["workbench", "first_cut"],
+    (Deed::Bag, 1),
+)];

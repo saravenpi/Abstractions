@@ -62,7 +62,10 @@ impl Deed<'_> {
         let name = piece.map(Armor::name);
         self.bench.note = match name {
             Some(name) if self.pack.equip_armor_from_slot(from) => format!("Equipped {name}."),
-            _ => format!("That is not armor for the {}.", slot.label().to_lowercase()),
+            _ => format!(
+                "That is not armour for the {}.",
+                slot.label().to_lowercase()
+            ),
         };
     }
 
@@ -82,7 +85,7 @@ impl Deed<'_> {
         };
         self.bench.note = match done {
             true => format!("Unequipped {name}."),
-            false => "That slot is taken: drop the armor on an empty one.".to_string(),
+            false => "That slot is taken: drop the armour on an empty one.".to_string(),
         };
     }
 

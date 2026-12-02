@@ -50,7 +50,7 @@ impl Category {
             Category::Craftable => "Craftable",
             Category::Basics => "Basics",
             Category::Weapons => "Weapons",
-            Category::Armor => "Armor",
+            Category::Armor => "Armour",
             Category::Base => "Base",
             Category::Tools => "Tools",
         }
@@ -166,7 +166,7 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         IngredientNeed::Exact(Stuff::Bullet(_) | Stuff::Round(..)) => {
             "Make it in the Weapons tab".to_string()
         }
-        IngredientNeed::Exact(Stuff::Backpack(_)) => "Make it in the Armor tab".to_string(),
+        IngredientNeed::Exact(Stuff::Backpack(_)) => "Make it in the Armour tab".to_string(),
         IngredientNeed::AnyHide => "Skin a dead animal with a cutting tool".to_string(),
         IngredientNeed::Exact(Stuff::Tissue { .. }) => "Hunt creatures for parts".to_string(),
         IngredientNeed::AnyMineral { hint, .. } | IngredientNeed::AnyPart { hint, .. } => {
@@ -461,7 +461,7 @@ const CATALOG: &[Blueprint] = &[
         category: Category::Armor,
         inputs: &[Ingredient {
             need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
+                label: "Armour ore (best tier used)",
                 allowed: ARMOR_PLATES,
                 hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
             },
@@ -475,11 +475,11 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_chestplate",
         name: "Mineral Chestplate",
-        summary: "Heavy torso, arm, and wing armor forged from your strongest carried mineral.",
+        summary: "Heavy torso, arm, and wing armour forged from your strongest carried mineral.",
         category: Category::Armor,
         inputs: &[Ingredient {
             need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
+                label: "Armour ore (best tier used)",
                 allowed: ARMOR_PLATES,
                 hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
             },
@@ -497,7 +497,7 @@ const CATALOG: &[Blueprint] = &[
         category: Category::Armor,
         inputs: &[Ingredient {
             need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
+                label: "Armour ore (best tier used)",
                 allowed: ARMOR_PLATES,
                 hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
             },
@@ -515,7 +515,7 @@ const CATALOG: &[Blueprint] = &[
         category: Category::Armor,
         inputs: &[Ingredient {
             need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
+                label: "Armour ore (best tier used)",
                 allowed: ARMOR_PLATES,
                 hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
             },
@@ -534,7 +534,7 @@ const CATALOG: &[Blueprint] = &[
         inputs: &[
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
+                    label: "Armour ore (best tier used)",
                     allowed: ARMOR_PLATES,
                     hint: "Mine higher-tier ores up to Lonsdaleite",
                 },
@@ -566,7 +566,7 @@ const CATALOG: &[Blueprint] = &[
         inputs: &[
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
+                    label: "Armour ore (best tier used)",
                     allowed: ARMOR_PLATES,
                     hint: "Mine higher-tier ores up to Lonsdaleite",
                 },
@@ -593,12 +593,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "aegis_greaves",
         name: "Aegis Shielded Greaves",
-        summary: "Shield-linked leg armor projecting an electric cyan field around the lower frame.",
+        summary: "Shield-linked leg armour projecting an electric cyan field around the lower frame.",
         category: Category::Armor,
         inputs: &[
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
+                    label: "Armour ore (best tier used)",
                     allowed: ARMOR_PLATES,
                     hint: "Mine higher-tier ores up to Lonsdaleite",
                 },
@@ -625,12 +625,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "aegis_boots",
         name: "Aegis Shielded Boots",
-        summary: "Shield-grounded booster boots completing the rechargeable Aegis armor set.",
+        summary: "Shield-grounded booster boots completing the rechargeable Aegis armour set.",
         category: Category::Armor,
         inputs: &[
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
+                    label: "Armour ore (best tier used)",
                     allowed: ARMOR_PLATES,
                     hint: "Mine higher-tier ores up to Lonsdaleite",
                 },

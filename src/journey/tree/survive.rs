@@ -120,7 +120,7 @@ pub const NODES: [Node; 15] = [
     ),
     Node::new(
         B,
-        ["armor", "Plated", "Wear a piece of armor."],
+        ["armor", "Plated", "Wear a piece of armour."],
         Icon::Shield,
         &["workbench"],
         (Deed::Armor, 1),
@@ -130,7 +130,7 @@ pub const NODES: [Node; 15] = [
         [
             "full_armor",
             "Head to toe",
-            "Wear armor on your head, chest, legs and feet.",
+            "Wear armour on your head, chest, legs and feet.",
         ],
         Icon::User,
         &["armor"],

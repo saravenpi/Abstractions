@@ -6,9 +6,9 @@
 //! [Chest]  |  robot |  [Back]
 //! [Legs ]  |        |
 //! [Boots]  +--------+
-//! Health   [######]  100 %
+//! Health   [######]  100%
 //! Shield   [###---]  460 / 920 J
-//! Armor    [####--]  52 %
+//! Armour   [####--]  52%
 //! Slots    [##----]  7 / 24
 //! ```
 //!
@@ -82,12 +82,12 @@ impl Reading {
         };
         let (used, room) = self.slots;
         let health = self.health as f32;
-        rows.spawn(stat("Health", health / 100.0, format!("{} %", self.health)));
+        rows.spawn(stat("Health", health / 100.0, format!("{}%", self.health)));
         rows.spawn(stat("Shield", share(now as f32, most as f32), charge));
         rows.spawn(stat(
-            "Armor",
+            "Armour",
             self.armor as f32 / 100.0,
-            format!("{} %", self.armor),
+            format!("{}%", self.armor),
         ));
         rows.spawn(stat(
             "Slots",

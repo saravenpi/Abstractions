@@ -68,7 +68,7 @@ pub fn landed(
         if damage > before {
             let left = ((1.0 - damage) * 100.0).round().max(0.0);
             let toast = Toast::note(Icon::ShipDamaged, "Hard landing");
-            let toast = toast.with_detail(format!("Ship frame at {left} %"));
+            let toast = toast.with_detail(format!("Ship frame at {left}%"));
             toasts.write(toast.weighing(Weight::Warn));
         }
     }

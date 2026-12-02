@@ -98,9 +98,9 @@ pub fn inspect_slot(
     let Some(entry) = pack.grid.get(idx).and_then(|s| s.as_ref()) else {
         parent.spawn(label(
             if idx < BAR_SLOTS {
-                format!("Hotbar slot #{} (empty)", idx + 1)
+                format!("Hotbar slot {} (empty)", idx + 1)
             } else {
-                format!("Pack slot #{} (empty)", idx - BAR_SLOTS + 1)
+                format!("Pack slot {} (empty)", idx - BAR_SLOTS + 1)
             },
             Role::Body,
             Tone::Muted,
@@ -114,7 +114,7 @@ pub fn inspect_slot(
                 return;
             };
             let slot_tag = if idx < BAR_SLOTS {
-                format!("Hotbar slot #{}", idx + 1)
+                format!("Hotbar slot {}", idx + 1)
             } else {
                 "Pack storage".to_string()
             };

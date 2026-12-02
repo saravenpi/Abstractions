@@ -100,7 +100,7 @@ fn the_bars_read_the_numbers() {
         "{bars:?}"
     );
     assert_eq!(bars[0].value, "0.80 m");
-    assert_eq!(bars[2].value, "50 %");
+    assert_eq!(bars[2].value, "50%");
     assert_eq!(gauges(&numbers, Intent::Crush)[2].label, "Impact");
 }
 

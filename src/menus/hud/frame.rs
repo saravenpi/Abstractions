@@ -95,10 +95,10 @@ impl View {
         ["", "Recharging"][usize::from(self.recharging)]
     }
 
-    /// Returns the armor line, "Armor 82 %", or nothing without armor.
+    /// Returns the armour line, "Armour 82%", or nothing without armour.
     pub fn armor_line(&self) -> String {
         self.armor.map_or_else(String::new, |stopped| {
-            format!("Armor {}", percent(f64::from(stopped)))
+            format!("Armour {}", percent(f64::from(stopped)))
         })
     }
 }

@@ -33,7 +33,7 @@ fn blocked(prop: &PlacedProp, pack: &Pack) -> Option<String> {
         .filter(|item| item.kind == ITEM_ARMOR);
     let free = pack.grid.iter().filter(|slot| slot.is_none()).count();
     let short = armor.count().saturating_sub(free);
-    (short > 0).then(|| format!("Free {short} pack slots first: armor cannot lie on the ground"))
+    (short > 0).then(|| format!("Free {short} pack slots first: armour cannot lie on the ground"))
 }
 
 /// Asks to break the placed prop `id` for the carrier of `pack`, or says why it stays. Alone the

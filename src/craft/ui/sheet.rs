@@ -82,7 +82,7 @@ pub fn gauges(sheet: &Sheet, intent: Intent) -> [Gauge; 4] {
         Gauge {
             label: bite(intent),
             share: depth,
-            value: format!("{} %", fixed(depth * 100.0, 0)),
+            value: format!("{}%", fixed(depth * 100.0, 0)),
         },
         Gauge {
             label: "Swing",

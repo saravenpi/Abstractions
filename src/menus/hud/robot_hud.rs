@@ -6,10 +6,10 @@
 //!
 //! ```text
 //!   figure        ten tracks, filled in TEXT, WARN under half, DANGER under a quarter
-//! ! Left arm 22 % the worst part, under half; the icon under a quarter
+//! ! Left arm 22%  the worst part, under half; the icon under a quarter
 //! Shield [###--]  Recharging
 //! Stamina [#----] Winded
-//! Armor 82 %
+//! Armour 82%
 //! ```
 
 mod figure;

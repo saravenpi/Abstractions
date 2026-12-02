@@ -90,7 +90,7 @@ pub struct Scene {
 /// Returns the load in words: the mass carried against what the frame carries here, and the pace.
 pub fn status(burden: &Burden) -> String {
     format!(
-        "{} of {} kg carried, pace {} %",
+        "{} of {} kg carried, pace {}%",
         fixed(burden.load, 1),
         fixed(burden.capacity, 1),
         fixed(burden.pace * 100.0, 0)

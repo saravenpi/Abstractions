@@ -19,8 +19,9 @@ use super::Chunks;
 use super::grow::path_of;
 use super::nodes::Node;
 use super::pace::Pace;
+use super::reach::Reach;
 use super::scene::Scene;
-use super::spawn::Spawner;
+use crate::world::Terrain;
 use crate::world::globe::ChunkId;
 use crate::world::globe::quadtree::{Changes, Path, Tree, children, parent};
 
@@ -132,7 +133,12 @@ impl Chunks {
 /// Moves the morph of every coarse node towards the factor the focus gives it. Once every node is
 /// at rest nothing is worked out again until the focus moves by [`STILL`] metres or a node appears,
 /// goes, splits or merges.
-pub fn morph(mut chunks: ResMut<Chunks>, scene: Scene, spawner: Spawner, mut drawn: Morphed) {
+pub fn morph(
+    mut chunks: ResMut<Chunks>,
+    scene: Scene,
+    (terrain, reach): (Res<Terrain>, Option<Res<Reach>>),
+    mut drawn: Morphed,
+) {
     let Some(at) = scene.at().filter(|_| !chunks.far.active()) else {
         return;
     };
@@ -140,7 +146,8 @@ pub fn morph(mut chunks: ResMut<Chunks>, scene: Scene, spawner: Spawner, mut dra
     if chunks.nodes.rested == Some(key) {
         return;
     }
-    let path = path_of(&chunks, &spawner, at, &spawner.reach());
+    let reach = reach.as_deref().copied().unwrap_or(Reach::of(None));
+    let path = path_of(&chunks, &terrain, at, &reach);
     let delta = scene.delta() as f32;
     let chunks = &mut *chunks;
     let tree = &chunks.tree;

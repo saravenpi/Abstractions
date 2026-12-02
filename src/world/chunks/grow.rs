@@ -9,6 +9,7 @@ use super::reach::Reach;
 use super::scene::Scene;
 use super::sight::Height;
 use super::spawn::Spawner;
+use crate::world::Terrain;
 use crate::world::globe::ChunkId;
 use crate::world::globe::quadtree::{Changes, Path, View, children, select_along, splits};
 
@@ -62,8 +63,8 @@ impl Chunks {
 /// mountain as near its nodes as one on a plain. New ground only splits down to the leaves within the detail
 /// radius the pace of the focus leaves. A deck has no detail radius: its nodes split by their
 /// width alone.
-pub(super) fn path_of(chunks: &Chunks, spawner: &Spawner, at: DVec3, reach: &Reach) -> Path {
-    let globe = spawner.terrain.globe();
+pub(super) fn path_of(chunks: &Chunks, terrain: &Terrain, at: DVec3, reach: &Reach) -> Path {
+    let globe = terrain.globe();
     let mut view = View {
         focus: at,
         radius: globe.radius(),
@@ -103,7 +104,7 @@ pub fn grow(
         return;
     };
     let reach = spawner.reach();
-    let path = path_of(&chunks, &spawner, at, &reach);
+    let path = path_of(&chunks, &spawner.terrain, at, &reach);
     let stretch = chunks.stretch;
     let spawned = chunks
         .nodes

@@ -32,6 +32,8 @@ mod tests_crown;
 #[cfg(test)]
 mod tests_joined;
 #[cfg(test)]
+mod tests_opaque;
+#[cfg(test)]
 mod tests_sway;
 mod trunk;
 

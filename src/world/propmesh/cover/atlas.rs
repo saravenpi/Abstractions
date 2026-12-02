@@ -12,7 +12,7 @@ const BAND: f32 = 0.125;
 const TILE: f32 = 0.25;
 
 /// Leaf tiles in one row.
-const ACROSS: usize = 4;
+pub const ACROSS: usize = 4;
 
 /// Texels kept clear inside the edge of a leaf tile, so a smaller level never reads its neighbour.
 const MARGIN: f32 = 2.0;

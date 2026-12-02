@@ -7,7 +7,8 @@ use bevy::prelude::*;
 
 use super::bodies::Bodies;
 use super::kind::{Kind, Matter};
-use super::pick::{Rotor, blow, loud, origin, reach, size};
+use super::pick::{blow, loud, origin, reach, size};
+use super::rotor::Rotor;
 use super::strike::Strike;
 use super::tune::{FOOT_REACH, GUARD_SHARE, HAND_REACH, PERSON_KG};
 use super::{far, send};

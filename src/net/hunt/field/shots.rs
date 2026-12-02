@@ -117,8 +117,7 @@ pub fn receive(
         if let Some(ev) = from_wire(shot, &anchor) {
             sounds.write(Gunshot {
                 at: ev.origin,
-                rifle: ev.kind.stats().two_handed,
-                family: ev.kind.family(),
+                kind: ev.kind,
             });
             fired.write(ev);
         }

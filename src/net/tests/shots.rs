@@ -83,8 +83,7 @@ fn shot_relay_transforms_frames_and_skips_self() {
     assert!(replayed[0].origin.distance(shot.origin) < 1e-3);
     assert!(replayed[0].dir.distance(shot.dir) < 1e-3);
     assert_eq!(kept::<Gunshot>(&app).len(), 1);
-    assert!(kept::<Gunshot>(&app)[0].rifle);
-    assert_eq!(kept::<Gunshot>(&app)[0].family, shot.kind.family());
+    assert_eq!(kept::<Gunshot>(&app)[0].kind, shot.kind);
 }
 
 /// Held firearms encode as `[0xFF, kind, barrel]`, every kind of the 0.14 catalogue included, and

@@ -55,7 +55,7 @@ fn strikes_pack_and_unpack() {
             heft: (i % 3) as u8,
             size: 0.3 + 0.27 * i as f32,
             variant: (i % 4) as u8,
-            ..Strike::of(kind, matter, i as f32 / 26.0)
+            ..Strike::of(kind, matter, i as f32 / (Kind::ALL.len() - 1) as f32)
         };
         let back = Strike::unpack(strike.pack()).expect("packed");
         assert_eq!((back.kind, back.matter), (kind, matter));

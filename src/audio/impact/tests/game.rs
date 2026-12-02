@@ -7,11 +7,13 @@ use super::super::fight::{after, first};
 use super::super::ground::knock;
 use super::super::guns::reload;
 use super::super::kind::{Kind, Matter};
-use super::super::pick::{Rotor, blow, heft_of, kind_of};
+use super::super::pick::{blow, heft_of, kind_of};
+use super::super::rotor::Rotor;
 use super::super::strike::Strike;
 use super::super::tune::RELOAD_END;
 use super::samples;
 use crate::combat::{Blow, Hit, Weight};
+use crate::craft::gun::GunKind;
 
 /// Every kind of blow, in the order of the shared contract.
 const BLOWS: [Blow; 8] = [
@@ -115,13 +117,20 @@ fn a_soft_tool_clanks_on_hard_stone() {
     assert_eq!(knock(1, 4), Kind::Clank);
 }
 
-/// A reload sounds as it starts and as it ends, by family, once each, and not when broken off.
+/// A reload sounds as it starts and as it ends, by the kind of gun, once each, and not when broken
+/// off; a bow nocks as it starts and makes no sound at its end.
 #[test]
 fn a_reload_sounds_at_its_start_and_its_end() {
-    assert_eq!(reload(true, (0.0, 1.9)), Some(Kind::Bolt));
-    assert_eq!(reload(false, (0.0, 1.3)), Some(Kind::Ramrod));
-    assert_eq!(reload(true, (1.2, 1.18)), None);
-    assert_eq!(reload(true, (0.5 * RELOAD_END, 0.0)), Some(Kind::Load));
-    assert_eq!(reload(true, (1.0, 0.0)), None);
-    assert_eq!(reload(true, (0.0, 0.0)), None);
+    let rifle = GunKind::MineralRifle;
+    assert_eq!(reload(rifle, (0.0, 1.9)), Some(Kind::Bolt));
+    assert_eq!(
+        reload(GunKind::FlintlockPistol, (0.0, 1.3)),
+        Some(Kind::Ramrod)
+    );
+    assert_eq!(reload(rifle, (1.2, 1.18)), None);
+    assert_eq!(reload(rifle, (0.5 * RELOAD_END, 0.0)), Some(Kind::Load));
+    assert_eq!(reload(rifle, (1.0, 0.0)), None);
+    assert_eq!(reload(rifle, (0.0, 0.0)), None);
+    assert_eq!(reload(GunKind::Bow, (0.0, 1.0)), Some(Kind::Nock));
+    assert_eq!(reload(GunKind::Bow, (0.5 * RELOAD_END, 0.0)), None);
 }

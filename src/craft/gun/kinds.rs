@@ -184,9 +184,8 @@ const STATS: [GunStats; 7] = [
 ];
 
 impl GunKind {
-    /// Returns the weapon family of this gun, shared by the movesets of the animation and the
-    /// gunshot sounds: 8 sidearm, 9 rifle (the burst carbine too), 10 shotgun, 11 charge beam,
-    /// 12 launcher, 13 bow.
+    /// Returns the weapon family of this gun, the moveset of its animation: 8 sidearm, 9 rifle
+    /// (the burst carbine too), 10 shotgun, 11 charge beam, 12 launcher, 13 bow.
     pub const fn family(self) -> u8 {
         match self {
             GunKind::FlintlockPistol => 8,

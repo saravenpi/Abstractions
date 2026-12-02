@@ -3,15 +3,16 @@
 
 use bevy::prelude::*;
 
+use super::super::arsenal::{casing, report};
 use super::super::boss::of_special;
 use super::super::ground::{Footfall, footfall};
-use super::super::guns::shot;
 use super::super::kind::{Kind, Matter};
 use super::super::pick::{loud, reach, size};
 use super::super::strike::Strike;
 use super::super::tune::{FOOT_MIN_KG, HAND_REACH, REPORT_REACH};
 use super::{RATE, samples};
 use crate::audio::spatial::{Between, Listener, Origin, spot};
+use crate::craft::gun::GunKind;
 use crate::fauna::BossSpecial;
 
 /// Returns how loud a source of `reach` is to ears `metres` away in the air of home.
@@ -63,9 +64,9 @@ fn a_stomp_carries_farther_than_a_step() {
 /// The far report of a gun carries much farther than its casing.
 #[test]
 fn a_report_carries_farther_than_a_casing() {
-    let (report, casing) = shot(true);
-    assert_eq!(report.kind, Kind::Report);
-    assert!(casing.is_some() && shot(false).1.is_none());
+    let far = report(GunKind::MineralRifle).expect("a rifle reports");
+    assert_eq!(far.kind, Kind::Report);
+    assert!(casing(GunKind::MineralRifle).is_some() && casing(GunKind::FlintlockPistol).is_none());
     assert!(heard_at(REPORT_REACH, 300.0) > 10.0 * heard_at(HAND_REACH, 300.0));
 }
 

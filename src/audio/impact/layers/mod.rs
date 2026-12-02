@@ -6,6 +6,7 @@
 //! and the variant and the jitter move the pitch and the timing a little. Nothing is allocated: this
 //! runs on the audio thread.
 
+mod arms;
 mod blows;
 mod fight;
 mod ground;
@@ -54,7 +55,7 @@ impl Layers {
 type Recipe = fn(&mut Layers, Matter);
 
 /// The recipe of each kind, in the order of [`Kind::ALL`].
-const RECIPES: [Recipe; 27] = [
+const RECIPES: [Recipe; Kind::ALL.len()] = [
     blows::slash,
     blows::pierce,
     blows::blunt,
@@ -82,6 +83,14 @@ const RECIPES: [Recipe; 27] = [
     ground::quake,
     ground::stampede,
     ground::spew,
+    arms::twang,
+    arms::nock,
+    arms::zap,
+    arms::cell,
+    arms::tube,
+    arms::slide,
+    arms::magazine,
+    arms::breech,
 ];
 
 /// Returns the low layer a blow of `heft` adds under its body: none for a light blow, a short sub

@@ -40,7 +40,7 @@ pub fn warned(stance: Stance, near: bool, held: f32, dt: f32) -> (Stance, f32) {
         _ => (held - dt).max(0.0),
     };
     match stance {
-        Stance::Threaten if held >= WARN => (Stance::Attack, held),
+        Stance::Threaten if near && held >= WARN => (Stance::Attack, held),
         other => (other, held),
     }
 }

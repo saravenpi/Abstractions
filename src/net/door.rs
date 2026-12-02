@@ -58,7 +58,8 @@ pub(super) fn plugin(app: &mut App) {
                 .after(Receive)
                 .run_if(linked)
                 .run_if(on_message::<FromServer>),
-            send.run_if(linked).run_if(resource_changed::<Door>),
+            send.run_if(linked)
+                .run_if(resource_exists_and_changed::<Door>),
         )
             .chain()
             .run_if(door),

@@ -27,7 +27,7 @@ use crate::player::{Interact, Verb};
 use crate::space::{Anchor, Location, up};
 use crate::world::Terrain;
 use crate::world::rocks::tune::QUARRY_MAX;
-use crate::world::rocks::{Rock, RockId, RockTaken, Taken, mineral_of};
+use crate::world::rocks::{Rock, RockId, RockTaken, Taken};
 use crate::world::trees::Tree;
 
 /// Non-rock harvest target for the knap swing animation.
@@ -75,10 +75,10 @@ pub struct Knocked {
     pub at: Vec3,
 }
 
-/// Returns the stone the rock `rock` is made of, the one its look shows, or nothing for a rock that
-/// gives no stone to knap.
+/// Returns the stone the rock `rock` gives: the ore of a cave node, the one its look shows, or nothing
+/// for a rock that gives no stone to knap.
 pub fn stone_of(rock: &Rock) -> Option<Mineral> {
-    mineral_of(rock.plant)
+    rock.stone()
 }
 
 /// Multiplier for rock breaking and digging: `Intent::Crush` (pickaxe/hammer) boosts speed and yield.

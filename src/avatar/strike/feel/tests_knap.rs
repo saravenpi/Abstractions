@@ -32,6 +32,7 @@ fn rock() -> Rock {
         at: Vec3::ZERO,
         mid: Vec3::Y * 0.45,
         left: 1.0,
+        stone: None,
     }
 }
 

@@ -18,6 +18,7 @@ fn rock(id: u64, scale: f32) -> Rock {
         at: Vec3::ZERO,
         mid: Vec3::Y * 0.45,
         left: 1.0,
+        stone: None,
     }
 }
 
@@ -63,6 +64,26 @@ fn a_rock_gives_the_stone_it_looks_like() {
             let got = pack.stacks.first().map(|stack| stack.stuff);
             assert_eq!(got, want.map(Stuff::Mineral), "{plant:?}");
         }
+    }
+}
+
+/// A mineral node of a cave gives the ore it carries, not the basalt its plain look would give, and
+/// is quarried in the same ledger as a rock of the surface.
+#[test]
+fn a_cave_node_gives_its_ore() {
+    for ore in [Mineral::Cobaltite, Mineral::Lonsdaleite, Mineral::Quartz] {
+        let node = Rock {
+            plant: ore.plant(),
+            stone: Some(ore),
+            ..rock(40 + ore as u64, 1.0)
+        };
+        assert_eq!(stone_of(&node), Some(ore));
+        let (mut pack, mut taken) = (Pack::default(), Taken::default());
+        let hit = take(Some(node), 25.0, (&mut pack, &mut taken));
+        assert!(hit.is_some_and(|(id, _)| id == node.id), "{ore:?}");
+        let got = pack.stacks.first().map(|stack| stack.stuff);
+        assert_eq!(got, Some(Stuff::Mineral(ore)));
+        assert!(taken.left(node.id) < 1.0);
     }
 }
 

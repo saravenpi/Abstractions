@@ -6,8 +6,9 @@ use std::f32::consts::{PI, TAU};
 
 use bevy::prelude::*;
 
+use super::buf::ShellBuf;
 use super::kind::Mouth;
-use super::mesh::{ShellBuf, push_tri, rock_color};
+use super::mesh::rock_color;
 use super::mouth::Rim;
 use super::plan::CavePlan;
 use crate::universe::hash::{Rng, child};
@@ -39,8 +40,8 @@ fn add_boulder(buf: &mut ShellBuf, center: Vec3, radii: Vec3, col: [f32; 4], see
     let (top, bot) = (center + Vec3::Y * radii.y, center - Vec3::Y * radii.y * 0.7);
     for k in 0..6 {
         let (a, b) = (ring[k], ring[(k + 1) % 6]);
-        push_tri(buf, (a, b, top), (a + b + top) / 3.0 - center, col);
-        push_tri(buf, (b, a, bot), (a + b + bot) / 3.0 - center, col);
+        buf.push_tri((a, b, top), (a + b + top) / 3.0 - center, col);
+        buf.push_tri((b, a, bot), (a + b + bot) / 3.0 - center, col);
     }
 }
 

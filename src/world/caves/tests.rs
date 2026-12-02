@@ -6,8 +6,11 @@ use bevy::prelude::*;
 
 use super::mesh::build_cave_shell;
 use super::mouth::rim;
+use super::ore::Ores;
 use super::plan::{CavePlan, build_plan, portal_in_cell};
+use super::ring::RING_SIDES;
 use super::shape::Shape;
+use super::station::stations;
 use crate::world::mesh::{Frame, GRID_POINTS, Lod, chunk_heights, chunk_mesh};
 use crate::world::{CHUNK_SIZE, Terrain};
 
@@ -24,7 +27,8 @@ fn first_cave(terrain: &Terrain) -> CavePlan {
 }
 
 /// Same terrain seed produces identical cave portal, kind, mouth, biome, spine, and alcove geometry,
-/// with as many alcoves as the shape of its kind allows.
+/// with as many alcoves as the shape of its kind allows: all of them on a spine long enough to hold
+/// their openings, each leaving from a node with a node either side.
 #[test]
 fn deterministic_generation() {
     let a = first_cave(&Terrain::new(42));
@@ -33,7 +37,12 @@ fn deterministic_generation() {
     assert!(a.entry_radius >= 3.6 && a.entry_radius <= 5.2);
     let (fewest, more) = Shape::of(a.kind).alcoves;
     let count = a.alcoves.len() as u32;
-    assert!(count >= fewest && count <= fewest + more, "{count} alcoves");
+    assert!(count <= fewest + more, "{count} alcoves");
+    assert!(count >= fewest || a.main_spine.len() < 7, "{count} alcoves");
+    for alcove in &a.alcoves {
+        assert!(alcove.from >= 2 && alcove.from + 2 < a.main_spine.len());
+        assert_eq!(alcove.spine.len(), 4);
+    }
 }
 
 /// Every tunnel and alcove segment stays within walkable slope limits (<= 28 degrees).
@@ -96,12 +105,16 @@ fn portal_hole_removes_surface_triangles() {
     assert_eq!(mid.count_vertices(), (nm * nm * 2 + nm * 8) * 3);
 }
 
-/// Merged cave shell mesh has finite vertices, unit normals, and inward-facing tunnel walls.
+/// The merged cave shell has finite vertices and unit normals, and the smooth normals of the rings of
+/// its main tube, its first vertices, point into the tube.
 #[test]
 fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
-    let (terrain, plan) = (Terrain::new(42), first_cave(&Terrain::new(42)));
-    let lip = rim(&terrain, &plan, &Frame::at(&terrain, plan.entry_xz));
-    let (mesh, _collider) = build_cave_shell(&plan, &lip);
+    let terrain = Terrain::new(42);
+    let plan = first_cave(&terrain);
+    let frame = Frame::at(&terrain, plan.entry_xz);
+    let lip = rim(&terrain, &plan, &frame);
+    let shell = build_cave_shell(&plan, &lip, &Ores::new(terrain.globe(), &frame, &plan));
+    let mesh = shell.mesh;
     let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
         panic!("missing positions");
@@ -113,20 +126,16 @@ fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
     assert!(pos.len() >= 900, "too few shell vertices: {}", pos.len());
     assert!(pos.iter().all(|p| p.iter().all(|v| v.is_finite())));
     assert!(norm.iter().all(|n| Vec3::from(*n).length() > 0.9));
-    let mut inward = 0usize;
-    let main_tris = (plan.main_spine.len() - 1) * 14 * 2;
-    for t in 0..main_tris {
-        let base = t * 3;
-        let center =
-            (Vec3::from(pos[base]) + Vec3::from(pos[base + 1]) + Vec3::from(pos[base + 2])) / 3.0;
-        let spine_k = (t / 28).min(plan.main_spine.len() - 2);
-        let seg_mid = (plan.main_spine[spine_k].pos + plan.main_spine[spine_k + 1].pos) * 0.5;
-        if Vec3::from(norm[base]).dot(seg_mid - center) > 0.0 {
-            inward += 1;
-        }
-    }
+    let rings = stations(&plan.main_spine);
+    let total = rings.len() * RING_SIDES;
+    let inward = (0..total)
+        .filter(|v| {
+            let centre = rings[v / RING_SIDES].node.pos;
+            Vec3::from(norm[*v]).dot(centre - Vec3::from(pos[*v])) > 0.0
+        })
+        .count();
     assert!(
-        inward * 10 >= main_tris * 9,
-        "expected inward normals: {inward}/{main_tris}"
+        inward * 20 >= total * 19,
+        "inward normals: {inward}/{total}"
     );
 }

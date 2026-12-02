@@ -12,14 +12,17 @@ use crate::world::mesh::{Frame, Span};
 /// the longest tunnel, chamber and alcove end to end, a lava tube's being the longest.
 const REACH: f32 = 130.0;
 
-/// Metres past the walls of a cave still counted as inside it: the rock the rings bulge into.
+/// Metres past the walls of a cave still counted as inside it.
 const SLACK: f32 = 1.0;
+
+/// Factor on the radius of a ring for the most its rock is pushed out, see [`super::ring`].
+const BULGE: f32 = 1.15;
 
 /// Returns true when frame position `p` lies within the tube between spine nodes `a` and `b`.
 fn within(a: SpineNode, b: SpineNode, p: Vec3) -> bool {
     let along = b.pos - a.pos;
     let t = ((p - a.pos).dot(along) / along.length_squared().max(1e-6)).clamp(0.0, 1.0);
-    let wide = |node: SpineNode| node.rx.max(node.ry);
+    let wide = |node: SpineNode| node.rx.max(node.ry) * BULGE;
     p.distance(a.pos + along * t) <= wide(a) + (wide(b) - wide(a)) * t + SLACK
 }
 

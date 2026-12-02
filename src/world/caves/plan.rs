@@ -99,11 +99,15 @@ pub struct SpineNode {
     pub ry: f32,
 }
 
-/// Side alcove branching off the main cavern chamber.
+/// Side alcove branching off the main tube, square to it, through an opening in its wall.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaveAlcove {
-    /// Spine nodes from chamber wall to alcove tip.
+    /// Spine nodes from just past the wall of the main tube to the rounded end of the alcove.
     pub spine: Vec<SpineNode>,
+    /// Index of the node of the main spine the alcove leaves from.
+    pub from: usize,
+    /// True when it leaves to the right of the way in, false to the left.
+    pub right: bool,
 }
 
 /// Full deterministic layout of one cave: portal, main tunnel/chamber spine, and side alcoves.

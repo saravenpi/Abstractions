@@ -26,6 +26,7 @@ fn rocks_list(props: &[Placement], key: u64, rig: &Rig, taken: &Taken) -> Vec<Ro
                 scale: p.scale,
                 at,
                 mid: at + rot * Vec3::Y * (height * 0.5),
+                stone: None,
             })
         })
         .collect()

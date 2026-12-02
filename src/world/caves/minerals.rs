@@ -1,20 +1,24 @@
-//! Mineable underground cave mineral crystal and ore boulder nodes sampled from deep planet veins:
-//! built in the task that builds the cave, spawned once the quarry ledger says what is left.
-
-use std::f32::consts::TAU;
+//! The mineral nodes of a cave: crystal clusters and ore lumps growing out of its walls, floor and roof
+//! where its veins run, see [`super::ore`]. Built in the task that builds the cave, spawned once the
+//! quarry ledger says what is left. Each carries a [`Rock`], so the pick breaks it up exactly as it
+//! breaks a rock of the surface, and the [`Taken`] ledger keeps what was mined in the world file.
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use super::ActiveCaves;
+use super::ore::Site;
 use super::plan::CavePlan;
-use super::props::build_node_mesh;
+use super::props::{build_node_mesh, node_material};
 use crate::universe::hash::{Rng, child};
-use crate::world::mesh::Frame;
-use crate::world::rocks::{Mineral, Rock, RockId, RockTaken, Taken, mined_vein};
-use crate::world::{Globe, NOT_ANIMALS};
+use crate::world::NOT_ANIMALS;
+use crate::world::rocks::{Mineral, Rock, RockId, RockTaken, Taken};
 
 /// Salt for deterministic cave mineral [`RockId`] values.
 const NODE_SALT: u64 = 0x04E5_CA7E_9911_3301;
+
+/// Metres a node sinks into the wall it grows from, so its foot never floats.
+const SINK: f32 = 0.12;
 
 /// One quarryable underground mineral boulder or crystal node inside a cave.
 #[derive(Component, Debug, Clone, Copy)]
@@ -25,75 +29,66 @@ pub struct CaveMineralNode {
     pub base_scale: f32,
 }
 
-/// Computes 4 to 8 deterministic `(local_pos, depth)` sites inside the main chamber and alcoves.
-fn node_spots(plan: &CavePlan) -> Vec<(Vec3, f32)> {
-    let mut rng = Rng::new(child(plan.seed, 0x70DE));
-    let count = 4 + rng.below(5) as usize;
-    let mut spots = Vec::with_capacity(count);
-    for k in 0..count {
-        if k < plan.alcoves.len()
-            && let Some(tip) = plan.alcoves[k].spine.last()
-        {
-            spots.push((
-                Vec3::new(tip.pos.x, tip.pos.y - tip.ry * 0.40, tip.pos.z),
-                6.5 + rng.unit() as f32 * 2.5,
-            ));
-        } else {
-            let a = TAU * k as f32 / count as f32 + rng.unit() as f32 * 0.4;
-            let dist = plan.chamber_radius * (0.58 + rng.unit() as f32 * 0.28);
-            let p = Vec3::new(
-                plan.chamber_center.x + a.cos() * dist,
-                plan.chamber_floor_y,
-                plan.chamber_center.z + a.sin() * dist,
-            );
-            spots.push((p, 4.0 + rng.unit() as f32 * 4.8));
-        }
-    }
-    spots
-}
-
 /// A mineral node of a cave, built off the main thread, waiting for the quarry ledger to say how much
 /// of it is left.
 pub struct NodeBuilt {
     /// Stable identifier in the quarry ledger.
     id: RockId,
-    /// Position in the cave frame.
+    /// Position of its foot in the cave frame.
     local: Vec3,
-    /// Deep mineral it yields.
+    /// Its turn from growing up to growing into the cave.
+    turn: Quat,
+    /// The mineral it yields.
     mineral: Mineral,
     /// Full scale before quarrying.
     base_scale: f32,
-    /// Its crystal cluster.
+    /// Its crystal cluster or ore lump.
     mesh: Mesh,
 }
 
-/// Builds the 4 to 8 deep mineral nodes of `plan`, whose cave lies in `frame` on `globe`: their
-/// minerals from the veins at their depth, and their meshes. Pure: it runs in the building task.
-pub fn build_nodes(plan: &CavePlan, (globe, frame): (&Globe, &Frame)) -> Vec<NodeBuilt> {
-    let spots = node_spots(plan).into_iter().enumerate();
-    spots
-        .map(|(idx, (local, depth))| {
+/// Builds the mineral nodes of `plan` at `sites`: bigger the deeper they grow. Pure: it runs in the
+/// building task.
+pub fn build_nodes(plan: &CavePlan, sites: Vec<Site>) -> Vec<NodeBuilt> {
+    let sites = sites.into_iter().enumerate();
+    sites
+        .map(|(idx, site)| {
             let id = RockId(child(plan.seed ^ NODE_SALT, idx as u64));
-            let world = frame.origin + frame.rot * local.as_dvec3();
-            let mineral =
-                mined_vein(globe.record(), globe.seed(), world, depth).unwrap_or(Mineral::Quartz);
+            let deep = (site.depth / 20.0).min(0.6);
             NodeBuilt {
                 id,
-                local,
-                mineral,
-                base_scale: 0.85 + Rng::new(id.0).unit() as f32 * 0.55,
-                mesh: build_node_mesh(mineral, id.0),
+                local: site.pos - site.inward * SINK,
+                turn: Quat::from_rotation_arc(Vec3::Y, site.inward),
+                mineral: site.mineral,
+                base_scale: 0.7 + Rng::new(id.0).unit() as f32 * 0.5 + deep,
+                mesh: build_node_mesh(site.mineral, id.0),
             }
         })
         .collect()
 }
 
+/// Returns the rock a node built as `node` is mined as, `left` of its mass left, at `scale`.
+fn rock_of(node: &NodeBuilt, left: f32, scale: f32) -> Rock {
+    Rock {
+        id: node.id,
+        plant: node.mineral.plant(),
+        scale,
+        at: node.local,
+        mid: node.local + node.turn * Vec3::Y * (0.5 * scale),
+        left,
+        stone: Some(node.mineral),
+    }
+}
+
 /// Spawns the mineral `nodes` of a cave as children of `root`, each shrunk to what `taken` says is
-/// left of it, and none that was quarried away.
+/// left of it, and none that was quarried away. Crystals take a glowing material of their tone.
 pub fn spawn_cave_minerals(
     commands: &mut Commands,
     nodes: Vec<NodeBuilt>,
-    (meshes, material): (&mut Assets<Mesh>, &Handle<StandardMaterial>),
+    (meshes, active, materials): (
+        &mut Assets<Mesh>,
+        &mut ActiveCaves,
+        &mut Assets<StandardMaterial>,
+    ),
     (taken, root): (&Taken, Entity),
 ) {
     for node in nodes {
@@ -102,25 +97,20 @@ pub fn spawn_cave_minerals(
             continue;
         }
         let scale = node.base_scale * left.cbrt();
-        let rock = Rock {
-            id: node.id,
-            plant: node.mineral.plant(),
-            scale,
-            at: node.local,
-            mid: node.local + Vec3::Y * (0.55 * scale),
-            left,
-        };
+        let rock = rock_of(&node, left, scale);
+        let shape = vec![(Vec3::Y * 0.5, Quat::IDENTITY, Collider::sphere(0.55))];
+        let place = Transform::from_translation(node.local).with_rotation(node.turn);
         commands.spawn((
+            MeshMaterial3d(node_material(active, materials, node.mineral)),
             Mesh3d(meshes.add(node.mesh)),
-            MeshMaterial3d(material.clone()),
             RigidBody::Static,
-            Collider::sphere(0.65 * scale),
+            Collider::compound(shape),
             CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL),
             CaveMineralNode {
                 rock,
                 base_scale: node.base_scale,
             },
-            Transform::from_translation(node.local).with_scale(Vec3::splat(scale)),
+            place.with_scale(Vec3::splat(scale)),
             ChildOf(root),
         ));
     }

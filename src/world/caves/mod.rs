@@ -2,6 +2,9 @@
 //! and the slope for its mouth, a merged shell and trimesh collider built off the main thread,
 //! bioluminescent flora, pooled natural lighting, deep mineral nodes, and cave fauna streaming.
 
+mod alcove;
+mod branch;
+mod buf;
 mod build;
 mod details;
 mod entrance;
@@ -10,16 +13,19 @@ pub mod flora;
 pub mod kind;
 mod layout;
 mod lights;
-pub mod mesh;
+mod mesh;
 mod minerals;
 pub mod mouth;
+mod ore;
 pub mod plan;
 pub mod props;
 #[cfg(test)]
 mod rig;
+mod ring;
 mod shape;
 mod shelter;
 mod site;
+mod station;
 mod stream;
 #[cfg(test)]
 mod tests;
@@ -30,9 +36,14 @@ mod tests_kind;
 #[cfg(test)]
 mod tests_mouth;
 #[cfg(test)]
+mod tests_ore;
+#[cfg(test)]
 mod tests_shape;
 #[cfg(test)]
 mod tests_shelter;
+#[cfg(test)]
+mod tests_smooth;
+mod tube;
 mod tune;
 
 use std::collections::HashMap;
@@ -42,6 +53,7 @@ use bevy::prelude::*;
 use bevy::tasks::Task;
 
 use build::{Built, speck};
+pub use minerals::CaveMineralNode;
 pub use plan::{CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, caves_near};
 pub use shelter::{inside, keep_rim};
 
@@ -49,7 +61,7 @@ use crate::render::Warm;
 use crate::screens::Screen;
 use crate::universe::BodyId;
 use crate::world::mesh::Frame as ChunkFrame;
-use crate::world::rocks::RockTaken;
+use crate::world::rocks::{Mineral, RockTaken};
 
 /// One currently streamed cave instance in the world.
 struct LoadedCave {
@@ -78,8 +90,10 @@ pub struct ActiveCaves {
     scanned: Option<DVec3>,
     /// Shared subterranean rock material using vertex colours.
     shell_mat: Option<Handle<StandardMaterial>>,
-    /// Shared mineral crystal material using vertex colours.
+    /// Shared mineral ore material using vertex colours.
     mineral_mat: Option<Handle<StandardMaterial>>,
+    /// Glowing material of the crystals of each mineral, made once.
+    glows: HashMap<Mineral, Handle<StandardMaterial>>,
 }
 
 /// Clears active cave tracking when returning to the title screen: the caves still building are
@@ -101,7 +115,7 @@ fn warm(
 ) {
     let (shell, mineral) = props::shared_materials(&mut active, &mut materials);
     let mesh = meshes.add(speck());
-    let glow = materials.add(flora::glow_material(LinearRgba::WHITE));
+    let glow = materials.add(props::glow_material(LinearRgba::WHITE));
     warm.add(mesh.clone(), shell);
     warm.add(mesh.clone(), mineral);
     warm.add(mesh, glow);

@@ -1,5 +1,6 @@
-//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, fungal caps and crystal
-//! spires. Its lights are in [`super::lights`].
+//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, fungal caps, crystal
+//! spires and the glowing tide pool of a sea cave. Its lights are in [`super::lights`], its material
+//! is [`super::props::glow_material`].
 
 use std::f32::consts::TAU;
 
@@ -7,6 +8,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan, SpineNode};
 use crate::universe::hash::{Rng, child};
 
@@ -165,6 +167,30 @@ fn add_node_flora(
     }
 }
 
+/// Adds the glowing tide pool of a sea cave on the floor of its chamber, as plankton glows in sea caves:
+/// a disc laid on the slope of the floor a hand over it, its rim sinking under the rising sides of the
+/// trough. Other kinds have none.
+fn add_pool(buf: &mut FloraBuf, plan: &CavePlan, col: [f32; 4]) {
+    let spine = &plan.main_spine;
+    if plan.kind != CaveKind::Sea || spine.len() < 3 {
+        return;
+    }
+    let k = spine.len() - 3;
+    let (a, b) = (spine[k.saturating_sub(1)].pos, spine[k + 1].pos);
+    let run = Vec2::new(b.x - a.x, b.z - a.z);
+    let grade = run.normalize_or_zero() * ((b.y - a.y) / run.length().max(1.0));
+    let centre = plan.chamber_center.with_y(plan.chamber_floor_y + 0.05);
+    let radius = plan.chamber_radius * 0.4;
+    let at = |turn: f32| {
+        let d = Vec2::from_angle(turn) * radius;
+        centre + Vec3::new(d.x, grade.dot(d), d.y)
+    };
+    for s in 0..16 {
+        let (p, q) = (at(TAU * s as f32 / 16.0), at(TAU * (s + 1) as f32 / 16.0));
+        push_tri(buf, centre, q, p, col);
+    }
+}
+
 /// Returns the two vertex colours and the glow of the flora of `plan`, `accent` being the colour of
 /// the deep vein its crystals take.
 fn palette(plan: &CavePlan, accent: [f32; 3]) -> ([f32; 4], [f32; 4], LinearRgba) {
@@ -198,17 +224,13 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba)
         let lip = first.pos
             + Vec3::new(across.x * reach, 0.0, across.y * reach)
             + Vec3::Y * (first.ry * (1.0 - side * side).sqrt());
-        add_vine(
-            &mut buf,
-            lip,
-            1.4 + (k % 3) as f32 * 0.4,
-            c1,
-            child(plan.seed, 0xE00 + k as u64),
-        );
+        let seed = child(plan.seed, 0xE00 + k as u64);
+        add_vine(&mut buf, lip, 1.4 + (k % 3) as f32 * 0.4, c1, seed);
     }
     for (i, &node) in plan.main_spine.iter().enumerate().skip(2) {
         add_node_flora(&mut buf, plan.biome, (node, i, plan.seed), (c1, c2));
     }
+    add_pool(&mut buf, plan, c1);
     let count = buf.positions.len() as u32;
     let mesh = Mesh::new(
         PrimitiveTopology::TriangleList,
@@ -219,16 +241,4 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
     .with_inserted_indices(Indices::U32((0..count).collect()));
     (mesh, emissive)
-}
-
-/// Returns the material of cave flora glowing `emissive`: two-sided, so a leaf shows from both faces.
-/// Every cave flora material shares one pipeline, which the warm-up compiles.
-pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
-    StandardMaterial {
-        base_color: Color::WHITE,
-        emissive,
-        perceptual_roughness: 0.45,
-        cull_mode: None,
-        ..default()
-    }
 }

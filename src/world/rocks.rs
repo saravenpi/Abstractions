@@ -23,7 +23,7 @@ use bevy::prelude::*;
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::save::{load, store};
 pub use self::stand::Stand;
-pub use self::stone::{Mineral, mineral_of};
+pub use self::stone::{Mineral, STONE_TONES, mineral_of};
 pub use self::taken::{Quarry, Taken};
 pub use self::veins::mined_vein;
 pub use super::propmesh::Plant;
@@ -62,9 +62,18 @@ pub struct Rock {
     pub mid: Vec3,
     /// The share of its mass it had left when it was drawn, from 0 to 1.
     pub left: f32,
+    /// The ore it yields when its look names no stone, as a cave mineral node does; nothing for a
+    /// rock prop, whose stone is the one its plant shows.
+    pub stone: Option<Mineral>,
 }
 
 impl Rock {
+    /// Returns the stone a blow breaks off the rock: its own ore, or the stone its look shows, or
+    /// nothing for a prop that gives no stone.
+    pub fn stone(&self) -> Option<Mineral> {
+        self.stone.or_else(|| mineral_of(self.plant))
+    }
+
     /// Returns the mass in kilograms of the rock at the size it is drawn, when its stone weighs
     /// `density` kilograms per cubic metre. The rock fills the ellipsoid inscribed in its collider, which is a cylinder.
     pub fn mass(&self, density: f32) -> f32 {

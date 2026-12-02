@@ -5,11 +5,14 @@
 
 mod atlas;
 mod bake;
+mod coverage;
 mod leafage;
 mod relief;
 mod sway;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_coverage;
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor};
@@ -22,10 +25,8 @@ pub use sway::{LeafMaterial, plugin};
 
 use crate::world::ground::{Daylit, GroundMaterial};
 use crate::world::props::PropAssets;
+use coverage::CUTOFF;
 use sway::Swaying;
-
-/// Opacity of the tint under which a leaf is cut away.
-const CUTOFF: f32 = 0.4;
 
 /// Share of the light that falls on the back of a leaf and shows through it.
 const THROUGH: f32 = 0.35;

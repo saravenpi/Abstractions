@@ -1,12 +1,14 @@
 //! Baking the plant atlas into the three maps a material reads: a tint that darkens the hollows and is clear
 //! off the leaves, a normal map of the relief and a roughness map, each with its smaller levels so the detail
-//! does not shimmer from a distance. The maps are baked once, by the first thread that asks.
+//! does not shimmer from a distance, the leaves of the tint as full in each as in the finest. The maps are
+//! baked once, by the first thread that asks.
 
 use std::sync::OnceLock;
 
 use bevy::math::Vec3;
 
 use super::atlas::{SIDE, Spot, spot};
+use super::coverage::{goals, keep};
 use super::leafage::leaf;
 use super::relief::bark;
 
@@ -121,14 +123,20 @@ fn halve(texels: &[u8], side: usize) -> Vec<u8> {
         .collect()
 }
 
-/// Returns `texels`, a level [`SIDE`] wide, followed by its smaller levels, [`LEVELS`] in all.
-fn chain(texels: Vec<u8>) -> Vec<u8> {
+/// Returns `texels`, a level [`SIDE`] wide, followed by its smaller levels, [`LEVELS`] in all. Each level is
+/// the mean of the one before; with `cut`, the leaf tiles of each smaller level keep the share of texels
+/// drawn of the finest, see [`keep`].
+fn chain(texels: Vec<u8>, cut: bool) -> Vec<u8> {
+    let shares = cut.then(|| goals(&texels, SIDE));
     let mut all = texels.clone();
     let (mut level, mut side) = (texels, SIDE);
     for _ in 1..LEVELS {
         level = halve(&level, side);
         side /= 2;
-        all.extend(&level);
+        match &shares {
+            Some(shares) => all.extend(keep(&level, side, shares)),
+            None => all.extend(&level),
+        }
     }
     all
 }
@@ -147,11 +155,11 @@ pub fn maps() -> &'static Maps {
                 level.extend(bytes);
             }
         }
-        let [tint, normal, rough] = levels.map(chain);
+        let [tint, normal, rough] = levels;
         Maps {
-            tint,
-            normal,
-            rough,
+            tint: chain(tint, true),
+            normal: chain(normal, false),
+            rough: chain(rough, false),
         }
     })
 }

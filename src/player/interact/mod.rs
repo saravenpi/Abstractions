@@ -13,7 +13,7 @@ pub use plugin::{Interacting, interacting};
 use bevy::prelude::*;
 
 /// Number of actions that can be offered.
-const VERBS: usize = 8;
+const VERBS: usize = 9;
 
 /// An action a key does to what the robot looks at or stands by.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -34,11 +34,14 @@ pub enum Verb {
     Stone,
     /// Patch a damaged part of the robot.
     Mend,
+    /// Move from the passenger seat of a ship to its empty pilot seat.
+    Helm,
 }
 
 impl Verb {
     /// Every action, the one the prompt prefers first. The six that share the interact key
-    /// come first, so the one of them that is kept is also the one the line shows.
+    /// come first, so the one of them that is kept is also the one the line shows. Taking the
+    /// pilot seat has a key of its own and comes last, so it keeps no other action from its key.
     pub const ALL: [Verb; VERBS] = [
         Verb::Pull,
         Verb::Carve,
@@ -48,6 +51,7 @@ impl Verb {
         Verb::Leave,
         Verb::Stone,
         Verb::Mend,
+        Verb::Helm,
     ];
 }
 

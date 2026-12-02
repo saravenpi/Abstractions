@@ -112,7 +112,7 @@ pub fn shine(
         };
         let mood = Mood {
             day,
-            seated: cockpit.pilot.is_some(),
+            seated: cockpit.crewed(),
             landed: cockpit.read.lamps[Lamp::Landed as usize],
             hatch: cockpit.open,
             heat: if own { entry } else { (0.0, Vec3::ZERO) },

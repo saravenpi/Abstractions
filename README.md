@@ -31,7 +31,7 @@ On foot:
 | T held | Draw the spear in hand back; let go to throw it. A thrown spear is marked on the compass, the map and over the world until you pick it up |
 | H | Break a piece off the rock you look at: you get the stone it looks like (basalt, flint, obsidian or ice) |
 | U | Patch the worst hurt part of the robot with what you carry. Near the base every part mends itself |
-| F | Board the ship. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground |
+| F | Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground |
 | Look down + W | Dive while swimming |
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | Esc | Pause menu, or back |
@@ -49,7 +49,7 @@ In the ship:
 | R | Bring the view back to the nose |
 | X | Cut the throttle |
 | Z | Flight assist on or off |
-| J | Warp drive, away from a planet's gravity. Above the air of a planet, where the warp drive is locked, it starts and stops the orbital cruise: a fast flight around the planet at the height you hold. Shift and Ctrl set its speed, Q and E turn, Space and C change the height |
+| J | Warp drive, away from a planet's gravity. As a passenger of a ship whose pilot left, take the pilot seat. Above the air of a planet, where the warp drive is locked, it starts and stops the orbital cruise: a fast flight around the planet at the height you hold. Shift and Ctrl set its speed, Q and E turn, Space and C change the height |
 | M or Tab | Map. Wheel to zoom, drag to pan, double click to go in, Back or Backspace to go out. A trackpad scroll and a pinch also zoom; W A S D, and the arrows with the pointer on the map, also pan. 0 recentres. Click selects. The card of the selected place gives its chance of life, or what lives there once you have landed, and its Go button sets the course there and engages the autopilot. Enter also presses Go, and right click opens a menu, on the map or on a search result, pin or player in the side panel. The path under the Back button jumps to any level above. Esc lets go of the selection, then closes the map. Select your home planet and press Go ("Fly home") to fly home: above it the ship turns onto the course, cruises to the base and glides down into the air, handing back to you a few kilometres short of it for you to land. Pitch up or press J to take the glide back. In the air far from the base it climbs out first; from farther away it sets the course home and cruises on arrival |
 | G | Go: engage the autopilot on the course. The line at the bottom of the screen says when it cannot, and why |
 | V | First or third person |

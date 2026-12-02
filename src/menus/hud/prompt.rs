@@ -1,12 +1,14 @@
 //! The one prompt line, bottom centre above the hotbar: a key and what it does. One row, the
 //! highest wins: a warning or block sentence, what was just picked up, a running course or orbital
 //! cruise, one ready to go, the action a key does now to what the robot looks at or stands by
-//! ([`crate::player::Interact`]: pull, cut, take, board, leave, break stone, mend), or nothing.
+//! ([`crate::player::Interact`]: pull, cut, take, board, leave, break stone, mend, take the
+//! pilot seat), or nothing. A passenger flies no course, so the line shows none.
 
 use bevy::prelude::*;
 
 use super::context::{Context, Element, Where};
 use super::course::{Course, words, yielded};
+use super::crew::{Crew, named};
 use super::cruise::{merge, read};
 use super::fade::gate;
 use super::glide::{Bodies, mine, spoken};
@@ -15,15 +17,11 @@ use crate::craft::pack::{Notice, PICK_KEY};
 use crate::home::Base;
 use crate::player::{Interact, Offer, Verb};
 use crate::settings::{Keymap, Labels, Persistent, Settings};
-use crate::ship::{Hatch, Orbital};
+use crate::ship::Orbital;
 use crate::space::{Location, Travel};
 use crate::ui::{KEY_GAP, text, theme};
 use crate::universe::Universe;
 use crate::wind::Thickness;
-
-/// What the line says while the pilot of a landed ship cannot step out yet: the ground beside
-/// the hatch has no collider.
-pub const UNREADY: &str = "Ground not ready.";
 
 /// Marks the prompt row.
 #[derive(Component)]
@@ -77,8 +75,10 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
         Verb::Take => (keys.ship.board, format!("Take the {thing}{weight}")),
         Verb::Open if thing == "workshop" => (keys.ship.board, "Open workshop".to_string()),
         Verb::Open => (keys.ship.board, format!("Open {thing}, H breaks it")),
-        Verb::Board => (keys.ship.board, "Board".to_string()),
+        Verb::Board if thing.is_empty() => (keys.ship.board, "Board".to_string()),
+        Verb::Board => (keys.ship.board, format!("Board as {thing}")),
         Verb::Leave => (keys.ship.board, "Leave the ship".to_string()),
+        Verb::Helm => (keys.ship.warp, "Take the pilot seat".to_string()),
         Verb::Stone => (
             PICK_KEY,
             match thing {
@@ -135,7 +135,7 @@ pub(super) fn line() -> impl Bundle {
 pub(super) struct Reach<'w, 's> {
     location: Option<Res<'w, Location>>,
     interact: Option<Res<'w, Interact>>,
-    hatch: Option<Res<'w, Hatch>>,
+    crew: Crew<'w>,
     settings: Res<'w, Persistent<Settings>>,
     labels: Labels<'w>,
     destination: Res<'w, Destination>,
@@ -167,7 +167,8 @@ impl Reach<'_, '_> {
         let air = self.air.as_deref().map_or(1.0, |air| air.0);
         let (block, wings) = spoken(mine(&self.players), air, keys.jump, self.now.0);
         let chosen = self.interact.as_deref().and_then(Interact::chosen);
-        let act = wings.or_else(|| chosen.map(|offer| offered(offer, keys)));
+        let helm = || self.labels.get().label(keys.ship.warp);
+        let act = wings.or_else(|| chosen.map(|offer| named(offer, offered(offer, keys), helm)));
         State {
             block,
             act,
@@ -187,20 +188,17 @@ impl Reach<'_, '_> {
         let picked = self.notice.as_deref().and_then(Notice::shown);
         state.notice = picked.map(|words| (PICK_KEY, words.to_string()));
         let seated = self.location.as_deref().map(|at| at.travel) == Some(Travel::InShip);
+        let flying = !self.crew.riding();
         let told = self
             .course()
+            .filter(|_| flying)
             .map(|course| words(&course, seated, &Keys::of(keys, &self.labels.get())));
         let found = (self.location.as_deref(), self.base.as_deref());
         let set = self.destination.0.is_some();
-        let cruise = read(self.orbital.as_deref(), found, set, keys);
+        let cruise = read(self.orbital.as_deref().filter(|_| flying), found, set, keys);
         let (block, running, ready) = merge(cruise, told.unwrap_or_default(), keys.engage);
-        let waiting = self
-            .hatch
-            .as_deref()
-            .is_some_and(|hatch| hatch.waiting && seated);
-        let unready = || waiting.then(|| UNREADY.to_string());
         let block = yielded(block, seated, state.act.is_some());
-        state.block = state.block.or(block).or_else(unready);
+        state.block = state.block.or(block).or_else(|| self.crew.block(seated));
         (state.running, state.ready) = (running, ready);
         state
     }

@@ -11,6 +11,7 @@ use super::skim::Band;
 use super::{Note, Orbital, Pending};
 use crate::computer::{Destination, Homeward, Target};
 use crate::home::Base;
+use crate::ship::board::{Fleet, piloting};
 use crate::ship::body::Ship;
 use crate::ship::pilot::Autopilot;
 use crate::space::Frame;
@@ -119,9 +120,14 @@ pub(super) fn apply(
 }
 
 /// Takes the home base as the target to cruise to when Fly home on the map asks for it on or above its
-/// planet. Without a known base there is nothing to cruise to.
-pub fn on_homeward(event: On<Homeward>, base: Option<Res<Base>>, mut orbital: ResMut<Orbital>) {
-    let Some(base) = base.filter(|base| base.body == event.0) else {
+/// planet. Without a known base there is nothing to cruise to, and a passenger cruises nowhere.
+pub fn on_homeward(
+    event: On<Homeward>,
+    (base, fleet): (Option<Res<Base>>, Option<Res<Fleet>>),
+    mut orbital: ResMut<Orbital>,
+) {
+    let riding = !piloting(fleet);
+    let Some(base) = base.filter(|base| base.body == event.0 && !riding) else {
         return;
     };
     orbital.pending = Some(Pending {

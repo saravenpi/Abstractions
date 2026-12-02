@@ -1,6 +1,6 @@
 //! The pilot in the seat of the ship: the pose that sits the body in the cockpit, its hands on
 //! the real stick and throttle, and where the body is put so that its neck is the pivot the
-//! first person view turns on.
+//! first person view turns on. The passenger behind sits the same way, hands on the thighs.
 //!
 //! The pose is plain joint angles like every other. The arms are solved for where the grips
 //! are, so they may reach across the chest, farther than the limits of the blended poses.
@@ -13,6 +13,8 @@ mod tests;
 mod tests_app;
 #[cfg(test)]
 mod tests_feet;
+#[cfg(test)]
+mod tests_lap;
 
 use std::f32::consts::PI;
 
@@ -35,6 +37,11 @@ const LEGS: (f32, f32, f32) = (1.45, 0.945, 0.505);
 /// From the wrist to the middle of the palm, which closes on a grip.
 const PALM: f32 = 0.045;
 
+/// Where the palms of a passenger rest, the left then the right, in the axes of the hull as if
+/// the body sat in the pilot seat, in metres: on top of the thighs, halfway to the knees. The
+/// passenger seat is the pilot seat moved, so the same places hold there.
+const LAP: [Vec3; 2] = [Vec3::new(-0.12, 0.21, -1.3), Vec3::new(0.12, 0.21, -1.3)];
+
 /// Returns the pose of the trunk and the legs in the seat, arms hanging.
 pub fn rest() -> Pose {
     Pose::default()
@@ -55,6 +62,12 @@ pub fn offset() -> Vec3 {
 /// the left hand on the throttle, the right hand on the stick.
 pub fn held(levers: &Levers) -> [Vec3; 2] {
     levers.grips().map(|grip| grip - SEAT.as_vec3() - offset())
+}
+
+/// Returns where the hands of a passenger rest, in the frame of the root of the body: on the
+/// thighs, the left hand then the right. A passenger holds no control.
+pub fn lap() -> [Vec3; 2] {
+    LAP.map(|palm| palm - SEAT.as_vec3() - offset())
 }
 
 /// Returns the swing of the shoulder, the lift of the arm to the side and the bend of the

@@ -1,6 +1,7 @@
-//! Helper conversions and server event application for shared ship ownership sync.
+//! Helper conversions for shared ship ownership sync: the local ship turned into a track, and a
+//! track turned into the state the local ship takes.
 
-use abstractions_net::wire::{self, ShipBody, ShipEvent};
+use abstractions_net::wire::{self, ShipBody};
 use bevy::prelude::*;
 
 use super::bodies::{Bodies, star_of};
@@ -8,7 +9,7 @@ use super::draw::drop_puppet;
 use super::frame::{Place, Pose};
 use super::store::Tracked;
 use super::track::{Remotes, Track};
-use crate::ship::{BoardGrant, Fleet, Ship, SwapShip};
+use crate::ship::{Ship, SwapShip};
 use crate::sim::PlayerId;
 use crate::space::Frame;
 use crate::universe::Universe;
@@ -73,7 +74,7 @@ pub(super) fn seed_track(
 }
 
 /// Builds `SwapShip` in a surface or target game frame from a remote `Track<ShipBody>`.
-fn extract_swap(
+pub(super) fn extract_swap(
     ship_id: PlayerId,
     track: &mut Track<ShipBody>,
     bodies: &mut Bodies,
@@ -112,96 +113,5 @@ fn extract_swap(
         damage: f64::from(state.damage),
         landed: state.landed,
         headlight: state.headlight,
-    }
-}
-
-/// Handles a server `Boarded` notification for local boarding, ship swapping or yielding.
-fn handle_boarded(
-    (ship, pilot): (PlayerId, PlayerId),
-    (commands, remotes, bodies): (&mut Commands, &mut Remotes, &mut Bodies),
-    fleet: &mut Fleet,
-    ctx: &Context<'_>,
-) {
-    let Some(you) = ctx.you else {
-        return;
-    };
-    if pilot == you {
-        fleet.pending_board = None;
-        if fleet.active == Some(ship) {
-            fleet.granted = Some(BoardGrant::Current(ship));
-            return;
-        }
-        if let (Some(old), Some(local_ship)) = (fleet.active, ctx.local_ship) {
-            seed_track(old, local_ship, (commands, remotes, bodies), ctx);
-        }
-        fleet.active = Some(ship);
-        fleet.yield_local = false;
-        let grant = remotes
-            .ships
-            .remove(&ship)
-            .map_or(BoardGrant::Current(ship), |mut track| {
-                let swap = extract_swap(ship, &mut track, bodies, ctx);
-                drop_puppet(commands, &mut track);
-                BoardGrant::Remote(Box::new(swap))
-            });
-        fleet.granted = Some(grant);
-        return;
-    }
-    if fleet.active == Some(ship) {
-        if let Some(local_ship) = ctx.local_ship {
-            seed_track(ship, local_ship, (commands, remotes, bodies), ctx);
-        }
-        fleet.active = None;
-        fleet.yield_local = true;
-    }
-}
-
-/// Applies one server `ShipEvent` to `remotes` and optional `fleet`.
-pub(super) fn apply_event(
-    event: &ShipEvent,
-    (commands, remotes, bodies): (&mut Commands, &mut Remotes, &mut Bodies),
-    mut fleet: Option<&mut Fleet>,
-    ctx: &Context<'_>,
-) {
-    match event {
-        ShipEvent::World(list) => {
-            remotes.pilots.clear();
-            for item in list {
-                remotes.pilots.insert(item.ship, item.pilot);
-            }
-            if let (Some(you), Some(fleet)) = (ctx.you, fleet.as_deref_mut())
-                && fleet.active == Some(you)
-                && remotes.pilot_of(you).is_some_and(|p| p != you)
-            {
-                if let Some(local_ship) = ctx.local_ship {
-                    seed_track(you, local_ship, (commands, remotes, bodies), ctx);
-                }
-                fleet.active = None;
-                fleet.yield_local = true;
-            }
-        }
-        ShipEvent::Boarded { ship, pilot } => {
-            remotes.pilots.retain(|_, p| *p != *pilot);
-            remotes.pilots.insert(*ship, *pilot);
-            if let Some(fleet) = fleet {
-                handle_boarded((*ship, *pilot), (commands, remotes, bodies), fleet, ctx);
-            }
-        }
-        ShipEvent::Left { ship, pilot } => {
-            if remotes.pilots.get(ship) == Some(pilot) {
-                remotes.pilots.remove(ship);
-            }
-        }
-        ShipEvent::Denied(ship) => {
-            if let Some(fleet) = fleet.filter(|f| f.pending_board == Some(*ship)) {
-                fleet.pending_board = None;
-            }
-        }
-        ShipEvent::Gone(ship) => {
-            remotes.pilots.remove(ship);
-            if let Some(mut track) = remotes.ships.remove(ship) {
-                drop_puppet(commands, &mut track);
-            }
-        }
     }
 }

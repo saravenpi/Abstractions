@@ -6,17 +6,22 @@
 //! ship flies at, the frame of a star in deep space) and sends what is due in one batch.
 //! Drawing keeps a jitter buffer per player and kind, samples it at universe time, moves the
 //! sample from its wire frame into the frame of the render anchor and writes the puppet.
+//! A ship has two seats: the server says who sits in which, a seated robot hangs from its seat
+//! of the hull, and the ship a passenger rides is copied into the ship of this machine.
 
 mod bodies;
 mod draw;
 mod fleet;
+mod fleet_seats;
 mod fleet_sync;
 mod forget;
 mod frame;
 mod held;
 mod rate;
 mod rebase;
+mod ride;
 mod robot;
+mod seats;
 mod send;
 mod store;
 mod swing;
@@ -44,9 +49,11 @@ use crate::ship::{self, ShipSet};
 pub struct Remote;
 
 /// Registers what runs each frame of a session: the records that arrived, the players who
-/// went, then the puppets once the anchor of the frame is set.
+/// went, the copy of the ship a passenger rides once the flight is stepped, then the puppets
+/// once the anchor of the frame is set.
 fn frame(app: &mut App) {
     let drawn = (
+        draw::berths,
         draw::robots.run_if(resource_exists::<avatar::Looks>),
         draw::ships.run_if(resource_exists::<ship::Looks>),
         draw::companions.run_if(resource_exists::<Assets<Image>>),
@@ -63,9 +70,13 @@ fn frame(app: &mut App) {
         .chain()
         .after(Receive)
         .before(ShipSet::Input);
+    let ridden = ride::mirror
+        .run_if(ride::riding)
+        .after(ShipSet::Flight)
+        .before(ShipSet::Place);
     app.add_systems(
         Update,
-        (heard, fleet::act.after(ShipSet::Input), placed)
+        (heard, fleet::act.after(ShipSet::Input), ridden, placed)
             .chain()
             .distributive_run_if(resource_exists::<Link>),
     );

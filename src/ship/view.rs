@@ -1,11 +1,13 @@
-//! The ship as the camera rig sees it: the seat the body sits in and the target the rig
-//! follows. The shake of the view is in `brace`.
+//! The ship as the camera rig sees it: the seat the body sits in, the pilot seat or the
+//! passenger seat, and the target the rig follows. The shake of the view is in `brace`.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::board::Fleet;
 use super::body::Ship;
+use super::cockpit::TANDEM;
 use super::telemetry::{ShipTelemetry, WarpState};
 use crate::player::Player;
 use crate::render::{GameCamera, smoothstep};
@@ -37,9 +39,21 @@ pub struct Cockpit<'w> {
     anchor: Res<'w, Anchor>,
     /// The instruments.
     telemetry: Res<'w, ShipTelemetry>,
+    /// Which seat the player sits in, in a session.
+    fleet: Option<Res<'w, Fleet>>,
 }
 
 impl Cockpit<'_> {
+    /// Returns where the eyes of the player sit from the eyes of the pilot, in body axes: at
+    /// them in the pilot seat, [`TANDEM`] behind in the passenger seat.
+    fn seat(&self) -> Vec3 {
+        let fleet = self.fleet.as_deref();
+        match fleet.is_some_and(|fleet| fleet.riding.is_some()) {
+            true => TANDEM,
+            false => Vec3::ZERO,
+        }
+    }
+
     /// Returns how near a surface the ship flies, as the local up scaled from 1 low in an
     /// atmosphere to 0 high above it or in open space.
     fn ground(&self, at: Vec3) -> Vec3 {
@@ -63,8 +77,9 @@ impl Cockpit<'_> {
     }
 }
 
-/// Seats the player body in the pilot seat, turned with the hull, and tells the camera rig to
-/// follow the ship. The rig places the camera; the body only carries it.
+/// Seats the player body in its seat, the pilot seat or the passenger seat behind it, turned
+/// with the hull, and tells the camera rig to follow the ship from there. The rig places the
+/// camera; the body only carries it.
 pub fn carry(
     cockpit: Cockpit,
     ship: Single<(&Ship, &Placed)>,
@@ -75,7 +90,8 @@ pub fn carry(
     let anchor = &*cockpit.anchor;
     let rot = anchor.rotation_to_render(placed.rot);
     let centre = anchor.to_render(placed.pos);
-    body.translation = anchor.to_render(placed.pos + placed.rot * SEAT);
+    let seat = cockpit.seat();
+    body.translation = anchor.to_render(placed.pos + placed.rot * (SEAT + seat.as_dvec3()));
     body.rotation = rot;
     let spin = (anchor.rotation * placed.rot * ship.spin).as_vec3();
     *target = Target {
@@ -87,6 +103,7 @@ pub fn carry(
         ground: cockpit.ground(centre),
         radius: HULL_RADIUS,
         kind: Kind::Ship,
+        seat,
         ..Target::default()
     };
 }

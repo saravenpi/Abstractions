@@ -1,12 +1,14 @@
 //! The robots of the other players: a puppet of the shared robot look each, posed from the
-//! blend of its two records around now, laying trails of its own. A robot seated in its ship
-//! sits in the seat of the puppet of that ship, hands on its controls, carried by the hull
-//! instead of placed; it stands up where its records put it. Seated in a ship not drawn here,
-//! it is hidden.
+//! blend of its two records around now, laying trails of its own. A robot seated in a ship
+//! sits in its seat of the hull that stands for that ship here, the pilot seat or the passenger
+//! seat, carried by the hull instead of placed; it stands up where its records put it. Seated
+//! in a ship not drawn here, it is hidden.
+
+use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::ship::Seat;
+use super::seat::Cabins;
 use super::{Eye, Sight, drop_puppet, seen, shown, visible};
 use crate::avatar::{self, AvatarPose, Marked, Mode, Stock};
 use crate::gear::Wake;
@@ -14,9 +16,9 @@ use crate::net::state::Remote;
 use crate::net::state::robot::blend;
 use crate::net::state::track::{Remotes, Track};
 use crate::screens::Screen;
-use crate::ship::cockpit::Cockpit;
+use crate::sim::PlayerId;
 use crate::space::Placed;
-use abstractions_net::wire::RobotBody;
+use abstractions_net::wire::{RobotBody, Seat, ShipBody};
 
 /// The robot puppets.
 type Puppets<'w, 's> = Query<
@@ -26,17 +28,14 @@ type Puppets<'w, 's> = Query<
         Option<&'static mut Placed>,
         &'static mut AvatarPose,
         &'static mut Visibility,
-        Has<ChildOf>,
+        Option<&'static ChildOf>,
     ),
     With<Remote>,
 >;
 
-/// The seats of the ship puppets, with the cockpit of each hull.
-type Seats<'w, 's> = Query<'w, 's, (&'static Seat, &'static mut Cockpit)>;
-
-/// The ship a robot may sit in: the puppet of its hull when one is drawn, and whether its
-/// player flies a ship at all.
-type Ride = (Option<Entity>, bool);
+/// The ship a robot may sit in: the hull that stands for it here when one is drawn, whether
+/// its player has a ship to sit in at all, and the seat it holds there.
+type Ride = (Option<Entity>, bool, Seat);
 
 /// What spawning a robot puppet needs.
 type Spawner<'w, 's> = (Commands<'w, 's>, Stock<'w>, Res<'w, avatar::Looks>);
@@ -53,20 +52,12 @@ fn spawn((commands, stock, looks): &mut Spawner, eye: &Eye, placed: Placed) -> E
     root
 }
 
-/// Sits the robot `entity` in `seat`, the seat of the hull whose cockpit is `cockpit`. Its
+/// Sits the robot `entity`, which hangs from `parent`, in the seat `anchor` of a hull. Its
 /// pose is no longer placed: the hull carries it.
-fn sit(
-    commands: &mut Commands,
-    entity: Entity,
-    (seat, cockpit): (&Seat, &mut Cockpit),
-    sitting: bool,
-) {
-    if !sitting {
-        let at = (ChildOf(seat.0), Transform::IDENTITY);
+fn sit(commands: &mut Commands, entity: Entity, anchor: Entity, parent: Option<Entity>) {
+    if parent != Some(anchor) {
+        let at = (ChildOf(anchor), Transform::IDENTITY);
         commands.entity(entity).remove::<Placed>().insert(at);
-    }
-    if cockpit.pilot != Some(seat.0) {
-        cockpit.pilot = Some(seat.0);
     }
 }
 
@@ -87,11 +78,11 @@ fn stand(
 
 /// Draws one robot of `track`, which may sit in the ship of `ride`.
 fn draw(
-    (spawner, puppets, seats): (&mut Spawner, &mut Puppets, &mut Seats),
+    (spawner, puppets, cabins): (&mut Spawner, &mut Puppets, &mut Cabins),
     sight: &mut Sight,
     eye: &Eye,
     track: &mut Track<RobotBody>,
-    (hull, aboard): Ride,
+    (hull, aboard, seat): Ride,
 ) {
     let Some((view, placed)) = sight.locate(track, eye) else {
         return;
@@ -100,55 +91,64 @@ fn draw(
         track.puppet = Some(spawn(spawner, eye, placed));
         return;
     };
-    let Ok((at, mut pose, mut shown, sitting)) = puppets.get_mut(entity) else {
+    let Ok((at, mut pose, mut shown, parent)) = puppets.get_mut(entity) else {
         track.puppet = None;
         return;
     };
     *pose = blend(&view, &mut track.stride);
     let seated = pose.mode == Mode::Seated;
-    let mut ship = hull.and_then(|hull| seats.get_mut(hull).ok());
-    match ship.as_mut().filter(|_| seated) {
-        Some((seat, cockpit)) => sit(&mut spawner.0, entity, (seat, cockpit), sitting),
-        None => {
-            stand(&mut spawner.0, entity, (at, sitting), placed);
-            if let Some((_, cockpit)) = ship.as_mut().filter(|(_, c)| c.pilot.is_some()) {
-                cockpit.pilot = None;
-            }
-        }
+    let parent = parent.map(ChildOf::parent);
+    let anchor = hull
+        .filter(|_| seated)
+        .and_then(|hull| cabins.sit(hull, seat));
+    match anchor {
+        Some(anchor) => sit(&mut spawner.0, entity, anchor, parent),
+        None => stand(&mut spawner.0, entity, (at, parent.is_some()), placed),
     }
     let (_, far) = seen(eye, &placed);
-    shown.set_if_neq(visible(far, aboard && seated && ship.is_none()));
+    shown.set_if_neq(visible(far, aboard && seated && anchor.is_none()));
+}
+
+/// Returns the ship `player` may sit in, among the `seats` the server told and the `ships`
+/// kept: the one it holds a seat of, else its own, in the pilot seat.
+fn ride(
+    cabins: &Cabins,
+    seats: Option<(PlayerId, Seat)>,
+    ships: &HashMap<PlayerId, Track<ShipBody>>,
+    player: PlayerId,
+) -> Ride {
+    let (owner, seat) = seats.unwrap_or((player, Seat::Pilot));
+    let hull = cabins.hull(ships, owner);
+    (hull, hull.is_some() || ships.contains_key(&owner), seat)
 }
 
 /// Draws the robot of every other player at the body this player is at, and takes away the
-/// puppets of the others.
+/// puppets of the others. `order` is the list of the players, kept between frames.
 pub fn robots(
     mut spawner: Spawner,
     mut sight: Sight,
     mut remotes: ResMut<Remotes>,
-    (mut puppets, mut seats): (Puppets, Seats),
+    (mut puppets, mut cabins): (Puppets, Cabins),
+    mut order: Local<Vec<PlayerId>>,
 ) {
     let Some(eye) = sight.eye() else {
         return;
     };
-    let Remotes {
-        robots,
-        ships,
-        pilots,
-        ..
-    } = &mut *remotes;
-    for (player, track) in robots.iter_mut() {
+    cabins.sweep();
+    order.clear();
+    order.extend(remotes.robots.keys().copied());
+    for &player in order.iter() {
+        let seats = remotes.seat_of(player);
+        let Remotes { robots, ships, .. } = &mut *remotes;
+        let Some(track) = robots.get_mut(&player) else {
+            continue;
+        };
         if !shown(track.frame, eye.body) {
             drop_puppet(&mut spawner.0, track);
             continue;
         }
-        let ship_id = pilots
-            .iter()
-            .find_map(|(ship, pilot)| (*pilot == *player).then_some(*ship))
-            .unwrap_or(*player);
-        let ship = ships.get(&ship_id);
-        let ride = (ship.and_then(|ship| ship.puppet), ship.is_some());
-        let parts = (&mut spawner, &mut puppets, &mut seats);
-        draw(parts, &mut sight, &eye, track, ride);
+        let berth = ride(&cabins, seats, ships, player);
+        let parts = (&mut spawner, &mut puppets, &mut cabins);
+        draw(parts, &mut sight, &eye, track, berth);
     }
 }

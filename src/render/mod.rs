@@ -32,6 +32,7 @@ mod moons;
 mod murk;
 mod nearby;
 mod observer;
+mod outline;
 mod palette;
 mod pixelate;
 pub mod ranges;
@@ -118,6 +119,7 @@ pub use lighting::{Moon, Sun, reach};
 pub use lowres::{Fit, LowRes, window_changed};
 pub use murk::{Murk, Swell, Waterline, murk};
 pub use observer::Observer;
+pub use outline::{Outlined, Silhouette};
 pub use palette::Palette;
 pub use pixelate::Pixelate;
 pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
@@ -198,6 +200,7 @@ pub(super) fn plugin(app: &mut App) {
     app.insert_resource(RenderAssetBytesPerFrame::new(UPLOAD_BYTES))
         .add_plugins((
             pixelate::plugin,
+            outline::plugin,
             murk::pass,
             lowres::plugin,
             ranges::plugin,

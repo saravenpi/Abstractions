@@ -1,23 +1,26 @@
-//! Pause menu: freezes physics while open in single player. In a session the world goes on, the
+//! Pause page: the entries, and the controls of where the player is. It freezes physics while
+//! open in single player. In a session the world goes on, the
 //! entries follow the session and the menu is built again when the session changes.
 
 use avian3d::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
-use super::pause_hud::{corner_text, saved_label, show_saved, world_corner};
+use super::options::controls_here;
+use super::pause_hud::{
+    controls_column, corner_text, entries_column, foot, head, show_saved, state_line,
+};
 use super::recall::{Entry, LastEntry};
 use super::{Menu, Nav};
 use crate::net::{CloseLan, LeaveSession, OpenToLan, Session, in_session};
 use crate::saves::ActiveWorld;
 use crate::screens::Screen;
-use crate::ui::{Icon, Tone, column, footer, heading, hints, item, panel, root, theme};
+use crate::settings::{Labels, Persistent, Settings};
+use crate::space::{Location, Travel};
+use crate::ui::{Blurred, Icon, Tone, item, page_body, page_frame, theme};
 use crate::world::WorldSeed;
-
-/// Grid columns of the column of entries: room for the longest, "Save and quit the game", with its
-/// icon and its chevron (344 pixels of the 368).
-const COLUMNS: u32 = 5;
 
 /// A pause entry that talks to the network.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,40 +81,46 @@ pub(super) fn entries(session: &Session) -> Vec<(Icon, &'static str, Does)> {
     ]
 }
 
-/// What the pause menu shows besides its entries.
-type Corner<'w> = (Option<Res<'w, WorldSeed>>, Option<Res<'w, ActiveWorld>>);
+/// What the pause page reads besides the session: the world, where the player is, and the
+/// keys as the settings and the keyboard layout print them.
+#[derive(SystemParam)]
+struct Around<'w> {
+    seed: Option<Res<'w, WorldSeed>>,
+    active: Option<Res<'w, ActiveWorld>>,
+    location: Option<Res<'w, Location>>,
+    settings: Res<'w, Persistent<Settings>>,
+    labels: Labels<'w>,
+}
 
-/// Spawns the pause menu over the blurred game, with the world or the session in the corner,
-/// and focuses the entry used last. A pause menu already open is replaced.
+/// Spawns the pause page over the blurred game: the entries on the left, under the line that
+/// names the world or the session, and on the right the controls of where the player is, on
+/// foot or in the ship. The entry used last takes the focus. A pause page already open is
+/// replaced.
 fn spawn(
     mut commands: Commands,
     session: Res<Session>,
-    (seed, active): Corner,
+    around: Around,
     last: Res<LastEntry>,
     open: Query<Entity, With<PauseRoot>>,
 ) {
     for root in &open {
         commands.entity(root).despawn();
     }
-    let corner = corner_text(&session, active.as_deref(), seed.as_deref());
-    let menu = commands
-        .spawn((
-            PauseRoot,
-            DespawnOnExit(Menu::Pause),
-            root(),
-            children![
-                footer(hints(&[("Resume", "Esc")])),
-                world_corner(corner),
-                saved_label()
-            ],
-        ))
-        .id();
-    let card = commands
-        .spawn((panel(), ChildOf(menu), children![heading("Paused")]))
-        .id();
-    let items = commands
-        .spawn((column(px(theme::span(COLUMNS)), 0.0), ChildOf(card)))
-        .id();
+    let frame = (page_frame(theme::SCRIM), Blurred);
+    let root = (PauseRoot, DespawnOnExit(Menu::Pause), frame);
+    let root = commands.spawn(root).id();
+    commands.spawn((head(), ChildOf(root)));
+    let body = (page_body(FlexDirection::Row), ChildOf(root));
+    let body = commands.spawn(body).id();
+    commands.spawn((foot(), ChildOf(root)));
+    let items = commands.spawn((entries_column(), ChildOf(body))).id();
+    let corner = corner_text(&session, around.active.as_deref(), around.seed.as_deref());
+    if !corner.is_empty() {
+        commands.spawn((state_line(corner), ChildOf(items)));
+    }
+    let seated = around.location.as_deref().map(|at| at.travel) == Some(Travel::InShip);
+    let keys = controls_here(seated, &around.settings, &around.labels.get());
+    commands.spawn((controls_column(keys), ChildOf(body)));
     add_entries(&mut commands, items, &session, last.of(Menu::Pause, 0));
 }
 

@@ -41,6 +41,7 @@ pub(super) use field::{Bind, Field};
 #[cfg(test)]
 pub(super) use preview::{GROUNDS, HEIGHT};
 pub(super) use rebind::capturing;
+pub(super) use reference::controls_here;
 
 use crate::ui::Icon;
 

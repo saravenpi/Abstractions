@@ -6,9 +6,11 @@ use bevy::prelude::*;
 
 use super::Tab;
 use super::field::{Bind, Field};
+use super::format::display;
 use super::pages::page;
 use super::rows::value;
-use crate::ui::{Icon, Tone, cell, entry, rows, section, sign, text, theme};
+use crate::settings::{KeyLabels, Settings};
+use crate::ui::{Icon, Tone, cell, entry, icon_slot, rows, section, sign, text, theme};
 
 /// One line: what is done, and the key that does it.
 fn line(key: impl Bundle, action: &str) -> impl Bundle {
@@ -74,4 +76,61 @@ pub fn help(active: Tab) -> impl Bundle {
         section(Icon::ShipParked, "In the ship", ship),
     ];
     page(Tab::Help, active, content)
+}
+
+/// One line of the pause page: what is done, which wraps in a narrow column, and its key as it
+/// is printed now.
+fn here_line(key: String, action: &'static str) -> impl Bundle {
+    let node = Node {
+        width: percent(100),
+        min_height: px(theme::LINE_SMALL),
+        flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        justify_content: JustifyContent::SpaceBetween,
+        column_gap: px(theme::S3),
+        padding: UiRect::horizontal(px(theme::INSET)),
+        ..default()
+    };
+    let named = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::ICON_GAP),
+        min_width: px(0),
+        ..default()
+    };
+    let said = (
+        named,
+        children![
+            icon_slot(None, Tone::Muted),
+            text(action, theme::FONT_SMALL, theme::TEXT_2)
+        ],
+    );
+    let printed = (
+        text(key, theme::FONT_SMALL, theme::TEXT),
+        TextLayout::no_wrap(),
+    );
+    (node, children![said, cell(theme::VALUE_WIDTH, printed)])
+}
+
+/// The controls of where the player is, for the pause page: the keys in the ship while
+/// `seated`, those on foot otherwise, each as `settings` and `labels` print it now.
+pub fn controls_here(seated: bool, settings: &Settings, labels: &KeyLabels) -> impl Bundle {
+    let (symbol, title, fixed_lines, binds): (Icon, &str, &'static [_], &'static [Bind]) =
+        match seated {
+            true => (
+                Icon::ShipParked,
+                "Controls in the ship",
+                &SHIP_FIXED,
+                &Bind::SHIP,
+            ),
+            false => (sign::ON_FOOT, "Controls on foot", &FOOT_FIXED, &Bind::FOOT),
+        };
+    let fixed_keys = fixed_lines
+        .iter()
+        .map(|(key, action)| (key.to_string(), *action));
+    let bound_keys = binds
+        .iter()
+        .map(|bind| (display(settings, labels, Field::Key(*bind)), bind.label()));
+    let all: Vec<(String, &'static str)> = fixed_keys.chain(bound_keys).collect();
+    let lines = SpawnIter(all.into_iter().map(|(key, action)| here_line(key, action)));
+    section(symbol, title, (rows(), Children::spawn(lines)))
 }

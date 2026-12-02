@@ -1,6 +1,7 @@
 //! Menu overlays: main, worlds, new world, multiplayer, settings, update, pause and players, and
 //! the in-game HUD.
 
+mod board;
 mod hud;
 mod main_menu;
 mod multiplayer;

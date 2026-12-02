@@ -15,7 +15,13 @@ use crate::ui::crosshair::Part;
 use crate::ui::{ICON_FONT, Page, Thumb, theme};
 
 /// The pages built on the page skeleton.
-pub(super) const PAGES: [Menu; 2] = [Menu::Worlds, Menu::Settings];
+pub(super) const PAGES: [Menu; 5] = [
+    Menu::Worlds,
+    Menu::Settings,
+    Menu::Main,
+    Menu::Pause,
+    Menu::Players,
+];
 
 /// The spacing scale, with nothing.
 const SCALE: [f32; 7] = [0.0, 4.0, 8.0, 16.0, 24.0, 32.0, 48.0];

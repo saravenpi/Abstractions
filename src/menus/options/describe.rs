@@ -53,6 +53,7 @@ fn describe_play(field: Field) -> &'static str {
         Field::SmallLife => "Swarms, flutterers, glows and crawlers near you. Off draws none.",
         Field::ReduceMotion => "Stills the sweeps, the fades and the shakes of the interface.",
         Field::Hitstop => "The short freeze when a blow lands. Zero turns it off.",
+        Field::Flashes => "Reduced draws no white flash over the picture in a fight.",
         _ => "",
     }
 }

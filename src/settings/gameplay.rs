@@ -116,6 +116,8 @@ pub struct Gameplay {
     pub quest_tracker: bool,
     /// How much small life is drawn around the player.
     pub small_life: SmallLife,
+    /// How bright the flashes of a fight are.
+    pub flashes: super::Flashes,
 }
 
 impl Default for Gameplay {
@@ -131,6 +133,7 @@ impl Default for Gameplay {
             toasts: super::Toasts::All,
             quest_tracker: true,
             small_life: SmallLife::Full,
+            flashes: super::Flashes::Full,
         }
     }
 }

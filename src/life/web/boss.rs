@@ -1,4 +1,6 @@
-//! Boss titans and cave-adapted subterranean species promoted from a planet's food web.
+//! The largest animals of a planet and its cave-adapted species, picked from its food web. The
+//! largest animal is one of its kind like any other: it gets its name and its plain epithet from the
+//! same naming as every species, and no title.
 
 use super::super::body::{self, Locomotion};
 use super::super::chem::Setting;
@@ -7,25 +9,21 @@ use super::super::{Activity, Guild, Habitat, Plan, Rung, Species, history};
 use crate::universe::STANDARD_GRAVITY;
 use crate::universe::hash::{Rng, child};
 
-/// Child stream seed for boss and cave designation.
+/// Child stream seed for picking the largest animals and the cave species.
 const STREAM: u64 = 0x424F_5353;
 
-/// Dread epithets bestowed upon promoted apex boss titans.
-const EPITHETS: [&str; 4] = [
-    "the dread colossus",
-    "the apex titan",
-    "the iron juggernaut",
-    "the abyssal stalker",
-];
+/// Size of the draw each largest animal once took from the stream for a title. The draw is still
+/// taken and thrown away, so the animals picked after it stay the ones older worlds have.
+const SPARE: u32 = 4;
 
-/// Skeletal flyer archetype index avoided by land titans.
+/// Skeletal flyer archetype index avoided by the largest land animals.
 const FLYER: u8 = 3;
 
 /// Maximum standing height in metres of a cave-adapted species so it clears cavern ceilings.
 const CAVE_HEIGHT: f32 = 3.2;
 
-/// Promotes one apex predator boss (plus an optional colossus juggernaut on rich skeletal worlds)
-/// and designates one or two compact subterranean cave species on worlds at or above `Rung::Shelled`.
+/// Makes one top predator the largest animal of the planet (and, on rich skeletal worlds, one heavy
+/// plant eater too) and designates one or two compact subterranean cave species on worlds at or above `Rung::Shelled`.
 pub(super) fn promote(species: &mut [Species], planet: u64, setting: &Setting) {
     if setting.rung < Rung::Shelled {
         return;
@@ -48,7 +46,7 @@ pub(super) fn promote(species: &mut [Species], planet: u64, setting: &Setting) {
     }
 }
 
-/// Returns the best candidate index for a boss promotion: an apex land predator when `predator` is
+/// Returns the best candidate index for the largest animal: a top land predator when `predator` is
 /// true, or the heaviest remaining land consumer otherwise.
 fn pick_boss(species: &[Species], predator: bool) -> Option<usize> {
     let score = |s: &Species| {
@@ -107,8 +105,8 @@ fn rebuild_body(sp: &mut Species, seed: u64, mass: f32, setting: &Setting) {
     sp.body = built;
 }
 
-/// Crowns `sp` as a solitary towering boss titan with hardened dark tissues, bioluminescent accents
-/// and a dread epithet.
+/// Makes `sp` the largest animal of the planet: a very heavy body that lives alone, with hardened
+/// dark tissues and a warning glow.
 fn crown(sp: &mut Species, planet: u64, setting: &Setting, rng: &mut Rng) {
     let heavy = (STANDARD_GRAVITY as f32 / setting.world.gravity.max(1.0))
         .powi(3)
@@ -127,11 +125,13 @@ fn crown(sp: &mut Species, planet: u64, setting: &Setting, rng: &mut Rng) {
     rebuild_body(sp, seed, mass, setting);
     sp.history.group_min = 1;
     sp.history.group_max = 1;
-    style_boss(sp, setting, rng);
+    style_boss(sp, setting);
+    rng.below(SPARE);
 }
 
-/// Applies boss tissue hardening, menacing dark/apex colouration, bioluminescent glow and epithet.
-fn style_boss(sp: &mut Species, setting: &Setting, rng: &mut Rng) {
+/// Hardens and darkens the tissues of `sp` and gives it a warning glow. Its epithet is left for the
+/// naming of the species, which gives it a plain one.
+fn style_boss(sp: &mut Species, setting: &Setting) {
     for t in &mut sp.tissues {
         t.hardness = (t.hardness + 1.5).min(10.0);
         t.toughness = (t.toughness + 0.2).min(1.0);
@@ -157,7 +157,6 @@ fn style_boss(sp: &mut Species, setting: &Setting, rng: &mut Rng) {
     if let Some(last) = sp.tissues.last_mut() {
         last.glow = 0.9;
     }
-    sp.epithet = EPITHETS[rng.below(EPITHETS.len() as u32) as usize].to_string();
 }
 
 /// Adapts `sp` for subterranean caves: compact scale fitting under 3.2 m ceilings, dark-adapted

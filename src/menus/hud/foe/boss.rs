@@ -4,6 +4,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use crate::avatar::strike::Mark;
+use crate::fauna::guide::seen::{STRANGER, Seen};
 use crate::fauna::{Beast, BossMind, Live};
 use crate::life::Life;
 use crate::player::Player;
@@ -53,7 +54,7 @@ pub(super) struct TrailState {
 struct Shown {
     /// Entity of the boss.
     entity: Entity,
-    /// Header string: name, epithet and length in metres.
+    /// Header string: the name of its kind, or "Unknown animal" until the species is learned.
     header: String,
     /// Current HP share in `0..=1`.
     hp: f32,
@@ -68,6 +69,7 @@ struct Shown {
 pub(super) struct BossRead<'w, 's> {
     time: Res<'w, Time>,
     mark: Res<'w, Mark>,
+    seen: Option<Res<'w, Seen>>,
     terrain: Option<Res<'w, Terrain>>,
     anchor: Option<Res<'w, Anchor>>,
     player: Query<'w, 's, &'static Transform, With<Player>>,
@@ -150,12 +152,8 @@ fn pick(read: &BossRead, life: &Life) -> Option<Shown> {
     }
     let (_, entity, beast, mind) = best?;
     let sp = life.species.get(usize::from(beast.index))?;
-    let header = format!(
-        "{}  ·  {}  ·  {} M",
-        sp.name.to_uppercase(),
-        sp.epithet.to_uppercase(),
-        sp.body.length.round() as u32
-    );
+    let seen = read.seen.as_deref();
+    let header = seen.map_or(STRANGER, |seen| seen.called(sp)).to_string();
     Some(Shown {
         entity,
         header,

@@ -71,7 +71,7 @@ fn header() -> impl Bundle {
     );
     let phase = (BossPhase, badge, BorderColor::all(EMBER));
     let tag = (
-        text("PHASE II", theme::FONT_SMALL, EMBER),
+        text("Wounded", theme::FONT_SMALL, EMBER),
         TextLayout::no_wrap(),
     );
     (head, children![title, (phase, children![tag])])

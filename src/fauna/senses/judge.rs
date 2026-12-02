@@ -134,6 +134,17 @@ fn weigh(
     (stance, Some(Focus { at, aware }))
 }
 
+/// Returns `weighed` with the place the animal last sensed its threat, `last`, kept while it is less
+/// aware of it than it was: a threat it no longer sees, hears or smells stays where it was last, so a
+/// hunter goes to that place and a grazer flees from it, until the meter runs out.
+pub fn recalled(last: Option<Focus>, weighed: (Stance, Option<Focus>)) -> (Stance, Option<Focus>) {
+    let kept = match (last, weighed.1) {
+        (Some(old), Some(new)) if new.aware < old.aware => Some(Focus { at: old.at, ..new }),
+        (_, focus) => focus,
+    };
+    (weighed.0, kept)
+}
+
 /// Senses the threats of `beast` of `species` and sets its stance, adding its herd to `raised` when
 /// it is the lookout and flees, and its blood to `blood` when wounded.
 pub fn judge(
@@ -163,6 +174,7 @@ pub fn judge(
     let moods = (ctx.grace, beast.wits.provoked > 0.0);
     let me = me(species, (herd, slot), beast.wits.health.share(), moods);
     let weighed = weigh(ctx, (&senser, me, species.body.height), best, &ground);
+    let weighed = recalled(beast.wits.focus, weighed);
     let (stance, focus) = if species.boss {
         weighed
     } else {

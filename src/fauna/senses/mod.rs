@@ -25,6 +25,8 @@ mod tests_crouch;
 #[cfg(test)]
 mod tests_phase;
 #[cfg(test)]
+mod tests_recall;
+#[cfg(test)]
 mod tests_stance;
 pub mod tune;
 

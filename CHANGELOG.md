@@ -50,6 +50,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The workshop of the base is the workbench in the workshop bay of the habitat, where it was the bench under the canopy. The interact key opens it within 6 m of the bench, as before.
 - Rain, snow, dust and falling leaves stop at the roof and the walls of the habitat, and no grass grows under it. No cave opens within 24 m of it.
 - Multiplayer protocol 8: the door of the home base is a new message between the game and the server. A 0.14 game and a server built before this change do not share the door.
+- Animals look where they go. Each one weighs twelve ways around it a few times a second and takes the best one that is safe: it goes round rocks, trees, the base and other animals instead of pushing against them, walks along a cliff or a shore instead of over it, keeps out of water deeper than it wades, and keeps clear of cave mouths. A fleeing animal still runs away from you, by the nearest way that does not end in a fall. Heavy animals turn slowly and light ones fast. An animal that makes no headway tries one side, then the other, then backs off, then gives up and rests before it tries again. Swimmers keep between the bed and the surface. Animals far from every player think less often, so the cost stays what it was.
+- An animal that loses sight, sound and scent of you remembers where it last sensed you: a hunter goes to that place and searches it, and a grazer keeps fleeing from it, until its awareness runs out.
+- In multiplayer an animal that leaves one player's view is handed to the player who still sees it at once, without the pause it had before, and animals far from every other player are sent three times a second instead of ten.
 
 ### Fixed
 

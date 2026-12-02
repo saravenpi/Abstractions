@@ -10,7 +10,6 @@ use super::quest::{CHAIN, current, place, skip, title};
 use super::tree;
 use crate::settings::{KeyLabels, Keymap};
 use crate::ui::Role;
-use crate::ui::theme;
 
 /// Marks the achievement of the step at `at` of the chain as done.
 fn meet(progress: &mut Progress, at: usize) {

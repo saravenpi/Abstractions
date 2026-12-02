@@ -7,7 +7,7 @@ use super::ROOM;
 use super::aim::Around;
 use crate::menus::hud::context::{Element, Where};
 use crate::menus::hud::needle::{WIDTH, fade, slot};
-use crate::ui::{Role, text, theme};
+use crate::ui::{Role, text};
 
 /// Marks the room of the north mark, centred on its place on the bar.
 #[derive(Component)]

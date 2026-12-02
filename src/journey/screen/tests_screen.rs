@@ -13,7 +13,7 @@ use super::{Pan, View};
 use crate::journey::deed::Deed;
 use crate::journey::progress::Progress;
 use crate::journey::tree;
-use crate::ui::{EmptyState, ICON_FONT, Legend, Page, Role, Selected, Zone, theme};
+use crate::ui::{EmptyState, ICON_FONT, Legend, Page, Role, Selected, Zone};
 
 /// Returns an app with the page spawned and drawn once, for an empty journey.
 fn app() -> App {

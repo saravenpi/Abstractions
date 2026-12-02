@@ -33,6 +33,7 @@ pub const ASCENT: f32 = 1.1;
 pub const DESCENT: f32 = 0.3;
 
 /// Height of the capitals of Undefined Medium, as a share of the font size.
+#[cfg(test)]
 pub const CAPITAL: f32 = 0.7;
 
 /// What a text is on its screen. It sets the size and the line height. A text in a `ui::Line`

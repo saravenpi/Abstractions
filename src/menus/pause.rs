@@ -102,7 +102,8 @@ fn spawn(
             children![
                 footer(hints(&[("Resume", "Esc")])),
                 world_corner(corner),
-                saved_label()
+                saved_label(),
+                crate::journey::pause_line()
             ],
         ))
         .id();

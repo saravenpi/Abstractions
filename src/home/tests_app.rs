@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::Base;
 use super::glow::Glow;
-use super::spawn::{Home, Lamp};
+use super::spawn::{Home, Inside, Lamp};
 use super::tests::{homeworld, planet};
 use crate::space::{Anchor, Frame};
 use crate::universe::{BodyId, Universe};
@@ -17,12 +17,12 @@ use crate::world::SpawnPoint;
 const SEED: u64 = 7;
 
 /// Returns the number of entities that carry the component `C`.
-fn count<C: Component>(world: &mut World) -> usize {
+pub(super) fn count<C: Component>(world: &mut World) -> usize {
     world.query::<&C>().iter(world).count()
 }
 
 /// Runs frames until `done` holds. Fails after two minutes.
-fn wait(app: &mut App, what: &str, done: impl Fn(&mut World) -> bool) {
+pub(super) fn wait(app: &mut App, what: &str, done: impl Fn(&mut World) -> bool) {
     let start = Instant::now();
     while !done(app.world_mut()) {
         assert!(
@@ -35,7 +35,7 @@ fn wait(app: &mut App, what: &str, done: impl Fn(&mut World) -> bool) {
 }
 
 /// Returns an app with the home planet streamed, the base systems and no base yet.
-fn world() -> App {
+pub(super) fn world() -> App {
     let mut app = App::new();
     let universe = Universe::new(SEED);
     app.add_plugins(MinimalPlugins)
@@ -48,7 +48,7 @@ fn world() -> App {
 }
 
 /// Anchors the render origin on the base centre and puts the focus `away` metres east of it.
-fn focus(app: &mut App, away: f32) {
+pub(super) fn focus(app: &mut App, away: f32) {
     let base = *app.world().resource::<Base>();
     app.insert_resource(Anchor {
         frame: Frame::Surface(base.body),
@@ -67,10 +67,12 @@ fn assert_whole(world: &mut World) {
     let (_, transform, _, children) = roots.single(world).expect("one base");
     assert!(transform.translation.length() < 1e-3);
     assert!(transform.rotation.angle_between(Quat::IDENTITY) < 1e-4);
-    assert_eq!(children.len(), 1 + Glow::ALL.len() + 3);
-    assert_eq!(count::<Lamp>(world), 3);
-    assert_eq!(count::<PointLight>(world), 3);
+    assert_eq!(children.len(), 2 + Glow::ALL.len() + 6 + 3);
+    assert_eq!(count::<Lamp>(world), 10);
+    assert_eq!(count::<PointLight>(world), 10);
     assert_eq!(count::<Glow>(world), Glow::ALL.len());
+    let mut rooms = world.query::<(&Inside, &Children)>();
+    assert_eq!(rooms.single(world).expect("one inside").1.len(), 4);
 }
 
 /// Streams another planet of the home system, then the home planet again.

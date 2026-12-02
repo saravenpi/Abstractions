@@ -1,11 +1,12 @@
-//! The path: flat slabs from the pad round the end of the container to the hatch and the station.
+//! The path: flat slabs from the foot of the ramp, round the east end of the habitat and north to
+//! the landing pad.
 
 use bevy::prelude::*;
 
-use super::container::DOOR;
 use super::draft::Draft;
 use super::paint::DECK;
-use super::tune::{CONTAINER, PAD, PAD_HALF, STATION, Spot};
+use super::tune::Spot;
+use super::yard::plinth;
 
 /// Length and width of a slab in metres.
 const SLAB: Vec2 = Vec2::new(1.1, 0.8);
@@ -13,25 +14,14 @@ const SLAB: Vec2 = Vec2::new(1.1, 0.8);
 /// Distance in metres between the centres of two slabs.
 const PACE: f32 = 1.7;
 
-/// Height in metres of a slab above the highest ground under it, and its depth below the lowest.
-const SET: (f32, f32) = (0.04, 0.15);
-
-/// Distance in metres from the pad centre to the first slab.
-const START: f32 = PAD_HALF + 4.0;
-
-/// Adds one level slab centred `at`, east and south of the base centre, turned by `yaw`.
-fn slab(draft: &mut Draft, at: Vec2, yaw: f32) {
-    let half = SLAB * 0.5;
-    let corners =
-        [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, z)| Vec2::new(x, z) * half);
-    draft.stand(Spot { at, yaw }, &corners, SET.0);
-    let low = draft.lowest(&corners) - SET.1;
-    draft.deck(
-        Vec3::new(-half.x, low, -half.y),
-        Vec3::new(half.x, 0.0, half.y),
-        DECK,
-    );
-}
+/// The corners of the path, east and south of the base centre: past the foot of the ramp, the turn
+/// beyond the east end of the habitat, the turn level with the pad, and the edge of the pad.
+pub const WAY: [Vec2; 4] = [
+    Vec2::new(-10.5, 20.4),
+    Vec2::new(-2.5, 20.4),
+    Vec2::new(-2.5, -14.0),
+    Vec2::new(8.6, -14.0),
+];
 
 /// Adds slabs from `from` up to, but not on, `to`.
 fn run(draft: &mut Draft, from: Vec2, to: Vec2) {
@@ -39,18 +29,14 @@ fn run(draft: &mut Draft, from: Vec2, to: Vec2) {
     let count = (way.length() / PACE).round().max(1.0) as u32;
     let yaw = (-way.y).atan2(way.x);
     for k in 0..count {
-        slab(draft, from + way * (k as f32 / count as f32), yaw);
+        let at = from + way * (k as f32 / count as f32);
+        plinth(draft, Spot { at, yaw }, SLAB * 0.5, DECK);
     }
 }
 
-/// Draws the path: from the pad to the free end of the container, along its front to the
-/// hatch, and on to the station.
+/// Draws the path along its corners.
 pub fn build(draft: &mut Draft) {
-    let corner = CONTAINER.point(Vec2::new(4.4, 2.6));
-    let hatch = CONTAINER.point(Vec2::new(DOOR.x, 3.0));
-    let dock = STATION.point(Vec2::new(0.4, 2.6));
-    let start = PAD.at + (corner - PAD.at).normalize() * START;
-    run(draft, start, corner);
-    run(draft, corner, hatch);
-    run(draft, hatch, dock);
+    for pair in WAY.windows(2) {
+        run(draft, pair[0], pair[1]);
+    }
 }

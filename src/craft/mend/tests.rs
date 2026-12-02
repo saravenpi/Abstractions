@@ -1,10 +1,11 @@
-//! Tests of mending: the grammar of a field patch, the cap on it and the bay of the base.
+//! Tests of mending: the grammar of a field patch, the cap on it and the reach of the repair station.
 
+use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::base::inside;
 use super::field::{patch, supply};
-use super::tune::{BAY, PATCH_CAP};
+use super::station::at_station;
+use super::tune::PATCH_CAP;
 use crate::condition::{Condition, Part};
 use crate::craft::matter::Class;
 use crate::craft::pack::Pack;
@@ -49,26 +50,42 @@ fn no_material_no_patch() {
     assert_eq!(patch(&mut body, &mut Pack::default()), None);
 }
 
-/// The bay is a circle around the base on its own planet.
+/// Where the cradle of the repair station stands in the frame of a base at the origin with +x east
+/// and +z south: 6.8 m west and 6.2 m south of its centre, as `home::tune::REPAIR` says.
+const CRADLE: Vec3 = Vec3::new(-6.8, 0.0, 6.2);
+
+/// The repair station reaches a robot in its cradle and nowhere else: not a step beside it, not at
+/// the centre of the base, not anywhere in the 18 m circle that used to mend by standing near, not
+/// on the roof above the cradle and not while the anchor is the flat frame of space.
 #[test]
-fn the_bay_is_around_the_base() {
+fn the_station_reaches_only_its_cradle() {
     let base = Base {
         body: BodyId::default(),
-        centre: bevy::math::DVec3::ZERO,
-        up: bevy::math::DVec3::Y,
-        east: bevy::math::DVec3::X,
-        north: bevy::math::DVec3::NEG_Z,
-        wake: bevy::math::DVec3::ZERO,
-        pad: bevy::math::DVec3::ZERO,
-        heading: bevy::math::DVec3::X,
-        door: bevy::math::DVec3::ZERO,
+        centre: DVec3::ZERO,
+        up: DVec3::Y,
+        east: DVec3::X,
+        north: DVec3::NEG_Z,
+        wake: DVec3::ZERO,
+        pad: DVec3::ZERO,
+        heading: DVec3::X,
+        door: DVec3::ZERO,
     };
     let anchor = Anchor {
         frame: Frame::Surface(base.body),
-        origin: bevy::math::DVec3::ZERO,
-        rotation: bevy::math::DQuat::IDENTITY,
+        origin: DVec3::ZERO,
+        rotation: DQuat::IDENTITY,
         flat: false,
     };
-    assert!(inside(&anchor, &base, Vec3::new(BAY - 1.0, 0.0, 0.0)));
-    assert!(!inside(&anchor, &base, Vec3::new(BAY + 1.0, 0.0, 0.0)));
+    assert!(
+        [Vec3::ZERO, Vec3::X * 0.8].map(|by| at_station(&anchor, &base, CRADLE + by)) == [true; 2]
+    );
+    for away in [Vec3::X * 2.0, Vec3::Z * -2.0, Vec3::Y * 4.0, -CRADLE] {
+        assert!(!at_station(&anchor, &base, CRADLE + away), "{away}");
+    }
+    for ring in 0..36 {
+        let at = Quat::from_rotation_y(ring as f32 * 0.1745) * Vec3::X * 12.0;
+        assert!(!at_station(&anchor, &base, at), "{at}");
+    }
+    let flat = true;
+    assert!(!at_station(&Anchor { flat, ..anchor }, &base, CRADLE));
 }

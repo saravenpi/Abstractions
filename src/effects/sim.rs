@@ -12,6 +12,7 @@ use super::respawn::{Spawn, respawn};
 use super::rng::Rng;
 use super::sense::Sensed;
 use super::sink::fall;
+use crate::home::Base;
 use crate::render::{DayClock, daylight, smoothstep};
 use crate::space::Anchor;
 use crate::view::Target;
@@ -35,11 +36,13 @@ pub struct Env<'w> {
     pool: Res<'w, Pool>,
     rng: ResMut<'w, Rng>,
     target: Option<Res<'w, Target>>,
+    base: Option<Res<'w, Base>>,
 }
 
-/// Returns true when the particle left the box around the camera, hit the ground or left the
-/// water. The box and the heights follow the local vertical.
-fn gone(particle: &Particle, position: Vec3, ground: &Ground) -> bool {
+/// Returns true when the particle left the box around the camera, hit the ground, left the
+/// water or came under the roof of the habitat of the home base, where no weather falls. The box
+/// and the heights follow the local vertical.
+fn gone(particle: &Particle, position: Vec3, ground: &Ground, env: &Env) -> bool {
     let off = ground.span(ground.eye.at, position);
     let outside = off.x.abs() > HALF_WIDTH
         || off.z.abs() > HALF_WIDTH
@@ -50,7 +53,8 @@ fn gone(particle: &Particle, position: Vec3, ground: &Ground) -> bool {
         true => level > SEA_LEVEL,
         false => level < particle.floor,
     };
-    outside || ended
+    let indoors = env.base.as_deref();
+    outside || ended || indoors.is_some_and(|base| base.shelters(&env.anchor, position))
 }
 
 /// Returns the draw scale of a particle from its size and fades.
@@ -166,7 +170,7 @@ pub fn step(
     for (mut particle, mut transform, mut mesh, mut material) in &mut particles {
         let due = !particle.primed
             || particle.age >= particle.life
-            || gone(&particle, transform.translation, &ground);
+            || gone(&particle, transform.translation, &ground, &env);
         if !due {
             advance(&mut particle, &mut transform, &env);
         } else if budget > 0 {

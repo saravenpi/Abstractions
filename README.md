@@ -31,8 +31,8 @@ On foot:
 | Left mouse, right mouse | Swing the held tool or stab with a spear, guard |
 | T held | Draw the spear in hand back; let go to throw it. A thrown spear is marked on the compass, the map and over the world until you pick it up |
 | H | Break a piece off the rock you look at: you get the stone it looks like (basalt, flint, obsidian or ice) |
-| U | Patch the worst hurt part of the robot with what you carry. Near the base every part mends itself |
-| F | Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground |
+| U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |
+| F | Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground. At the home base: open or close the door of the habitat from either side, and start or stop the repair station while you stand in its cradle, in the repair bay |
 | Look down + W | Dive while swimming |
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | Esc | Pause menu, or back |

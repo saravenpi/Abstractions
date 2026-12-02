@@ -2,7 +2,7 @@
 
 use super::soup::Rgb;
 
-/// Light metal of the container walls and the canopy.
+/// Light metal of the walls of the habitat and of the canopy.
 pub const HULL: Rgb = [0.8, 0.82, 0.84];
 
 /// Slightly darker metal of the bevels.
@@ -11,7 +11,7 @@ pub const BEVEL: Rgb = [0.66, 0.69, 0.72];
 /// Metal of the end frames, the roof fittings and the bench.
 pub const TRIM: Rgb = [0.56, 0.6, 0.65];
 
-/// Pale metal of the hatch.
+/// Pale metal of the door leaf.
 pub const HATCH: Rgb = [0.88, 0.89, 0.9];
 
 /// Dark metal of legs, seams, masts and cables.
@@ -31,3 +31,21 @@ pub const MARK: Rgb = [0.55, 0.57, 0.6];
 
 /// Pale yellow of the edge markings of the pad.
 pub const EDGE: Rgb = [0.9, 0.8, 0.4];
+
+/// Dark grey of the floor of the habitat.
+pub const FLOOR: Rgb = [0.3, 0.32, 0.35];
+
+/// Deep blue of the cells of a solar panel.
+pub const SOLAR: Rgb = [0.07, 0.11, 0.3];
+
+/// Off-white of the storage tanks.
+pub const TANK: Rgb = [0.86, 0.87, 0.85];
+
+/// Yellow of the hazard marks around the door and the repair cradle.
+pub const HAZARD: Rgb = [0.92, 0.72, 0.12];
+
+/// Rust red of the cushions.
+pub const SEAT: Rgb = [0.6, 0.22, 0.14];
+
+/// Pale wood of the top of the workbench.
+pub const WOOD: Rgb = [0.56, 0.4, 0.22];

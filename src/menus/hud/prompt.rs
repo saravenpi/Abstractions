@@ -1,7 +1,7 @@
 //! The one prompt line, bottom centre above the hotbar: a key and what it does. One row, the
 //! highest wins: a warning or block sentence, a running course or orbital cruise, one ready to
 //! go, the action a key does now to what the robot looks at or stands by
-//! ([`crate::player::Interact`]: pull, cut, take, board, leave, break stone, mend, take the
+//! ([`crate::player::Interact`]: pull, cut, take, door, repair, board, leave, break stone, mend, take the
 //! pilot seat), or nothing. A passenger flies no course, so the line shows none. A thing with two
 //! actions shows two hints side by side, each with its key. `said` holds what the line says.
 

@@ -76,7 +76,8 @@ fn the_course_words_follow_the_route() {
 }
 
 /// Every action a key does names itself and what it acts on, with the key bound to it: the
-/// interact key for the five that share it, the pick key for stone, the mend key for a patch.
+/// interact key for those that share it, the door and the repair station of the home base in the
+/// words they offer, the pick key for stone, the mend key for a patch.
 #[test]
 fn every_offered_action_names_its_key_and_its_thing() {
     let mut keys = Keymap::default();
@@ -99,6 +100,9 @@ fn every_offered_action_names_its_key_and_its_thing() {
         said(Verb::Take, "flint javelin"),
         row(KeyCode::KeyT, "Take the flint javelin")
     );
+    for (verb, thing) in [(Verb::Door, "Close door"), (Verb::Repair, "Repair")] {
+        assert_eq!(said(verb, thing), row(KeyCode::KeyT, thing));
+    }
     assert_eq!(said(Verb::Board, ""), row(KeyCode::KeyT, "Board"));
     assert_eq!(said(Verb::Leave, ""), row(KeyCode::KeyT, "Leave the ship"));
     assert_eq!(said(Verb::Stone, ""), row(KeyCode::KeyH, "Break off stone"));

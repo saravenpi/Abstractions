@@ -1,5 +1,6 @@
-//! Tests that every part of the base is solid where it is drawn: no lit triangle large enough to run into
-//! lies farther from a solid box, or higher above the ground, than a body is wide.
+//! Tests that every part of the base is solid where it is drawn: no lit triangle large enough to run into,
+//! outside or in the rooms, and no pane of glass lies farther from a solid box, or higher above the ground,
+//! than a body is wide.
 
 use bevy::math::Affine3A;
 use bevy::prelude::*;
@@ -12,15 +13,17 @@ use super::spawn::solid;
 use super::tests::base;
 
 /// On twelve worlds, every lit triangle of the base that is neither a rod nor a cable lies within reach of
-/// a solid box, or on the ground: the container with its vent, dish and legs, the station with its canopy,
-/// posts, bench, crate and mast, the corner posts of the pad and the slabs of the path.
+/// a solid box, or on the ground: the habitat with its walls, panes, roof and furniture, the station with
+/// its canopy, posts, bench and crate, the mast, the panels, the tanks, the lamp posts of the pad and the
+/// slabs of the path.
 #[test]
 fn every_part_of_the_base_is_solid_where_drawn() {
     for seed in 1..=12 {
         let (base, globe) = base(seed);
         let lot = base.lot(&globe);
         let plan = plan(&lot);
-        let tris = triangles(&plan.lit);
+        let meshes = [&plan.lit, &plan.inside, &plan.glass];
+        let tris: Vec<[Vec3; 3]> = meshes.into_iter().flat_map(triangles).collect();
         let grounded = |p: Vec3| p.y <= lot.crest(p.x, p.z) + NEAR;
         let found = bare(&tris, &solid(&plan.blocks), |_, p| grounded(p));
         let (lo, hi) = found

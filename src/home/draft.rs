@@ -4,10 +4,21 @@ use bevy::math::Affine3A;
 use bevy::prelude::*;
 
 use super::block::{Block, FLUSH};
-use super::glow::Glow;
+use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
 use super::soup::Soup;
 use super::tune::Spot;
+
+/// Which mesh of the base a piece is drawn into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layer {
+    /// The shell and everything outside: drawn from as far as the base is.
+    Shell,
+    /// The furniture of the rooms: drawn only near the habitat.
+    Inside,
+    /// The panes of the windows, which the eye sees through.
+    Glass,
+}
 
 /// The base while it is drawn. Pieces draw in the frame set by [`Draft::stand`]; everything is
 /// kept in the frame of the base.
@@ -16,10 +27,14 @@ pub struct Draft<'a> {
     pub(super) lot: &'a Lot,
     /// Pose of the piece being drawn, in the frame of the base.
     pub(super) pose: Affine3A,
-    /// Everything lit by the sun and the lamps.
+    /// The shell of the habitat and everything outside it, lit by the sun and the lamps.
     pub lit: Soup,
+    /// The furniture of the rooms of the habitat.
+    pub inside: Soup,
+    /// The panes of the windows.
+    pub glass: Soup,
     /// The glowing parts, one soup per [`Glow`].
-    pub glows: [Soup; 6],
+    pub glows: [Soup; GLOWS],
     /// Boxes nothing passes through, in the frame of the base: one for each box and bar drawn lit that is
     /// large enough to run into and stands clear of the ground.
     pub blocks: Vec<Block>,
@@ -38,6 +53,8 @@ impl<'a> Draft<'a> {
             lot,
             pose: Affine3A::IDENTITY,
             lit: Soup::default(),
+            inside: Soup::default(),
+            glass: Soup::default(),
             glows: Default::default(),
             blocks: Vec::new(),
             feet: Vec::new(),
@@ -78,12 +95,17 @@ impl<'a> Draft<'a> {
         top - self.lowest(&corners.map(|c| c.xz())) > FLUSH.0
     }
 
-    /// Adds what `paint` draws in the frame of the piece to the lit part of the base, and makes every box
-    /// and bar of it solid that is large enough to run into and rises clear of the ground.
-    pub fn draw(&mut self, paint: impl FnOnce(&mut Soup)) {
+    /// Adds what `paint` draws in the frame of the piece to the mesh of `layer`, and makes every box and
+    /// bar of it solid that is large enough to run into and rises clear of the ground.
+    pub fn paint(&mut self, layer: Layer, paint: impl FnOnce(&mut Soup)) {
         let mut soup = Soup::default();
         paint(&mut soup);
-        self.lit.merge(&soup, self.pose);
+        let into = match layer {
+            Layer::Shell => &mut self.lit,
+            Layer::Inside => &mut self.inside,
+            Layer::Glass => &mut self.glass,
+        };
+        into.merge(&soup, self.pose);
         let solid = soup.boxes().iter().filter(|b| b.bulky() && self.proud(b));
         let moved: Vec<Block> = solid.map(|block| block.moved(self.pose)).collect();
         self.blocks.extend(moved);

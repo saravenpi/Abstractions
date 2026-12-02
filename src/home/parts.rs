@@ -2,15 +2,35 @@
 
 use bevy::prelude::*;
 
-use super::draft::Draft;
+use super::draft::{Draft, Layer};
 use super::glow::Glow;
-use super::soup::Rgb;
+use super::soup::{Rgb, Soup};
 use super::tune::SINK;
 
 /// Colour of a glowing part before its material tints it.
 pub const WHITE: Rgb = [1.0, 1.0, 1.0];
 
+/// Thickness in metres of a pane of glass.
+pub const PANE: f32 = 0.06;
+
 impl Draft<'_> {
+    /// Adds what `paint` draws in the frame of the piece to the shell of the base, solid where it is
+    /// large enough to run into.
+    pub fn draw(&mut self, paint: impl FnOnce(&mut Soup)) {
+        self.paint(Layer::Shell, paint);
+    }
+
+    /// Adds what `paint` draws in the frame of the piece to the furniture of the rooms, solid where it
+    /// is large enough to run into.
+    pub fn furnish(&mut self, paint: impl FnOnce(&mut Soup)) {
+        self.paint(Layer::Inside, paint);
+    }
+
+    /// Adds a solid pane of glass between two corners of the piece.
+    pub fn glaze(&mut self, lo: Vec3, hi: Vec3) {
+        self.paint(Layer::Glass, |soup| soup.slab(lo, hi, WHITE));
+    }
+
     /// Adds a leg of half width `half` under the point `at` of the piece, from the height `top`
     /// down to the ground and a little below it, and records where it meets the ground.
     pub fn leg(&mut self, at: Vec2, top: f32, half: f32, rgb: Rgb) {

@@ -52,6 +52,7 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
         Verb::Pull => (keys.ship.board, format!("Pull out the {thing}")),
         Verb::Carve => (keys.ship.board, format!("Cut the {thing}{weight}")),
         Verb::Take => (keys.ship.board, format!("Take the {thing}{weight}")),
+        Verb::Door | Verb::Repair => (keys.ship.board, thing.to_string()),
         Verb::Open => (keys.ship.board, format!("Open {thing}")),
         Verb::Board if thing.is_empty() => (keys.ship.board, "Board".to_string()),
         Verb::Board => (keys.ship.board, format!("Board as {thing}")),

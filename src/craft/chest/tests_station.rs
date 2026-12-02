@@ -20,9 +20,9 @@ use crate::saves::WorldSave;
 use crate::space::{Anchor, Frame, Placed};
 use crate::universe::BodyId;
 
-/// Where the bench of the workshop stands in the frame of [`base`]: 22.4 m west and 3.1 m south
-/// of its centre.
-const WORKSHOP: Vec3 = Vec3::new(-22.4, 0.0, 3.1);
+/// Where the bench of the workshop stands in the frame of [`base`]: 17.6 m west and 8 m south
+/// of its centre, in the workshop bay of the habitat.
+const WORKSHOP: Vec3 = Vec3::new(-17.6, 0.0, 8.0);
 
 /// Returns a base at the centre of the test frame, on the default planet, +x east and +z south.
 fn base() -> Base {

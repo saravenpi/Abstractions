@@ -1,13 +1,14 @@
-//! The life of the base: lights that follow the day, the beacon seen from afar, and an operator
-//! who notices the robot at the hatch.
+//! The life of the base: lights that follow the day, the beacon seen from afar, a door that notices
+//! the robot, a repair station that glows while it works, and rooms that are drawn only from near.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::base::Base;
 use super::glow::{Glow, Mood};
-use super::spawn::{Home, Lamp, Sight};
-use super::tune::{BEACON_GROWTH, NOTICE};
+use super::rooms::Bay;
+use super::spawn::{Home, Inside, Lamp, Sight};
+use super::tune::{BEACON_GROWTH, INSIDE_SIGHT, NOTICE};
 use super::works::Works;
 use crate::render::{DayClock, daylight, reach};
 use crate::world::StreamAnchor;
@@ -16,7 +17,7 @@ use crate::world::StreamAnchor;
 const STEP: f32 = 0.01;
 
 /// Returns the notice level after `dt` seconds: it rises to 1 while the robot is `near` the
-/// hatch and falls back to 0 after it leaves.
+/// door and falls back to 0 after it leaves. The lights of the repair station rise and fall the same way.
 pub fn noticed(level: f32, near: bool, dt: f32) -> f32 {
     let step = dt.max(0.0) / NOTICE.1;
     (level + if near { step } else { -step }).clamp(0.0, 1.0)
@@ -28,14 +29,37 @@ pub fn swell(distance: f32) -> f32 {
     (distance / BEACON_GROWTH.0).clamp(1.0, BEACON_GROWTH.1)
 }
 
-/// Lets the operator notice the robot: the level rises while the focus stands near the hatch.
-pub fn notice(time: Res<Time>, base: Res<Base>, sight: Sight, mut home: Single<&mut Home>) {
+/// Lets the base notice the robot: the level rises while the focus stands near the door. The level of
+/// the repair station rises while it works.
+pub fn notice(
+    (time, base, bay): (Res<Time>, Res<Base>, Res<Bay>),
+    sight: Sight,
+    mut home: Single<&mut Home>,
+) {
     let near = sight
         .distance(&base, base.door)
         .is_some_and(|d| d < NOTICE.0);
     let level = noticed(home.notice, near, time.delta_secs());
     if level != home.notice {
         home.notice = level;
+    }
+    let repair = noticed(home.repair, bay.working, time.delta_secs());
+    if repair != home.repair {
+        home.repair = repair;
+    }
+}
+
+/// Shows the furniture and the lights of the rooms while the focus is near the door, and hides them
+/// when it is farther than it came: from afar the habitat is its shell.
+pub fn inside(base: Res<Base>, sight: Sight, mut rooms: Query<&mut Visibility, With<Inside>>) {
+    let distance = sight.distance(&base, base.door);
+    for mut shown in &mut rooms {
+        let wanted = match distance {
+            Some(near) if near < INSIDE_SIGHT.0 => Visibility::Inherited,
+            Some(band) if band <= INSIDE_SIGHT.1 => *shown,
+            _ => Visibility::Hidden,
+        };
+        shown.set_if_neq(wanted);
     }
 }
 
@@ -59,6 +83,7 @@ impl Skies<'_> {
             seconds: self.time.elapsed_secs(),
             night: 1.0 - day,
             notice: home.notice,
+            repair: home.repair,
         }
     }
 }

@@ -10,6 +10,7 @@ mod climb;
 mod controller;
 mod crouch;
 mod dive;
+mod door;
 mod env;
 mod eyes;
 mod flight;
@@ -114,5 +115,16 @@ pub(super) fn plugin(app: &mut App) {
             camera::plugin,
             eyes::plugin,
             wake::plugin,
-        ));
+        ))
+        .add_systems(
+            Update,
+            (
+                door::hold.run_if(crate::screens::playing),
+                door::press.run_if(crate::screens::in_control),
+            )
+                .chain()
+                .run_if(resource_exists::<crate::home::Base>)
+                .run_if(resource_exists::<crate::home::Door>)
+                .run_if(resource_exists::<crate::space::Anchor>),
+        );
 }

@@ -1,5 +1,6 @@
 //! The landing pad: a marked deck that follows the ground, so a ship resting on the terrain
-//! rests on the pad, with a skirt and four corner lights.
+//! rests on the pad, with a skirt, a ring and an arrow that show where the ship stands and which
+//! way its nose points, and lights at its corners and along its edges.
 
 use bevy::prelude::*;
 
@@ -10,7 +11,7 @@ use super::soup::Rgb;
 use super::tune::{PAD, PAD_HALF, PAD_LIFT, SINK};
 
 /// Cells along each side of the pad: a narrow marked strip at both ends and wide cells between.
-pub const CELLS: usize = 10;
+pub const CELLS: usize = 12;
 
 /// Width in metres of the marked strip along the edge.
 const PANEL: f32 = 0.4;
@@ -28,12 +29,18 @@ fn line(i: usize) -> f32 {
     }
 }
 
-/// Returns the colour of cell `(i, j)`: dashed markings along the edge and a paler centre.
+/// Returns the colour of cell `(i, j)`: dashed markings along the edge, a square ring where the ship
+/// stands, a paler centre and an arrow from it toward the nose of the ship.
 fn tone(i: usize, j: usize) -> Rgb {
     let rim = |k: usize| k == 0 || k == CELLS - 1;
     let middle = |k: usize| k == CELLS / 2 || k + 1 == CELLS / 2;
-    match (rim(i) || rim(j), middle(i) && middle(j)) {
-        (true, _) if (i + j).is_multiple_of(2) => EDGE,
+    let ring = |k: usize| k == 2 || k == CELLS - 3;
+    let within = |k: usize| (2..CELLS - 2).contains(&k);
+    let dashed = (rim(i) || rim(j)) && (i + j).is_multiple_of(2);
+    let ringed = (ring(i) && within(j)) || (ring(j) && within(i));
+    let arrow = middle(i) && (3..CELLS / 2 + 1).contains(&j);
+    match (dashed || ringed, arrow) {
+        (true, _) => EDGE,
         (false, true) => MARK,
         _ => DECK,
     }
@@ -73,11 +80,15 @@ fn skirt(draft: &mut Draft, grid: &[Vec<Vec3>]) {
     });
 }
 
-/// Adds the four dim lights on short posts just beyond the corners.
+/// Adds the dim lights on short posts just beyond the edge: one at each corner and two along each side.
 fn corners(draft: &mut Draft) {
-    let reach = PAD_HALF + CORNER.1;
-    for (x, z) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-        let at = Vec2::new(x, z) * reach;
+    let (reach, part) = (PAD_HALF + CORNER.1, PAD_HALF * 0.5);
+    let spots = [-1.0, 1.0].into_iter().flat_map(|side| {
+        let along = [-reach, -part, part, reach].map(move |at| Vec2::new(at, side * reach));
+        let across = [-part, part].map(move |at| Vec2::new(side * reach, at));
+        along.into_iter().chain(across)
+    });
+    for at in spots {
         let top = draft.ground(at) + CORNER.0;
         draft.leg(at, top, 0.06, DARK);
         let (lo, hi) = (at - Vec2::splat(0.09), at + Vec2::splat(0.09));

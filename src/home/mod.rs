@@ -1,4 +1,5 @@
-//! The home base on the home planet: the control container, the station and the landing pad.
+//! The home base on the home planet: the habitat the robot lives in, its yard, the station and the
+//! landing pad.
 //!
 //! [`Base`] says where it is. The rest draws it once per world, spawns it while the player is
 //! near it on the home planet, and gives it a little life.
@@ -6,13 +7,15 @@
 mod base;
 mod block;
 mod cables;
+mod cast;
 mod choose;
-mod container;
+mod door;
 mod draft;
 mod far;
 mod found;
 mod glow;
 mod ground;
+mod habitat;
 mod lights;
 mod lot;
 mod pad;
@@ -20,12 +23,15 @@ mod paint;
 mod parts;
 mod path;
 mod plan;
+mod rooms;
+mod shapes;
 mod site;
 mod soup;
 mod spawn;
 mod station;
 mod tune;
 mod works;
+mod yard;
 
 #[cfg(test)]
 mod cover;
@@ -38,19 +44,27 @@ mod tests_app;
 #[cfg(test)]
 mod tests_cover;
 #[cfg(test)]
+mod tests_door;
+#[cfg(test)]
 mod tests_found;
 #[cfg(test)]
 mod tests_ground;
 #[cfg(test)]
 mod tests_home;
 #[cfg(test)]
+mod tests_live;
+#[cfg(test)]
 mod tests_points;
+#[cfg(test)]
+mod tests_rooms;
 #[cfg(test)]
 mod tests_solid;
 #[cfg(test)]
 mod tests_sun;
 
 pub use base::Base;
+pub use door::Door;
+pub use rooms::Bay;
 pub use tune::{FOOTPRINT, PAD_HALF, PAD_LIFT};
 pub use works::Works;
 
@@ -60,10 +74,12 @@ use crate::render::Warm;
 use crate::screens::Screen;
 use crate::universe::Universe;
 
-/// Forgets the base of the world that ended, with any work still running for it.
+/// Forgets the base of the world that ended, with any work still running for it, and shuts its door.
 fn forget(mut commands: Commands, mut works: ResMut<works::Works>) {
     *works = works::Works::default();
     commands.remove_resource::<Base>();
+    commands.insert_resource(Door::default());
+    commands.insert_resource(Bay::default());
 }
 
 /// Run condition: a world exists and its base is not known yet.
@@ -78,14 +94,23 @@ fn raised(base: Option<Res<Base>>, homes: Query<(), With<spawn::Home>>) -> bool 
 
 /// Registers the systems that find, build, spawn and light the base.
 fn systems(app: &mut App) {
-    app.init_resource::<works::Works>().add_systems(
+    app.init_resource::<works::Works>()
+        .init_resource::<Door>()
+        .init_resource::<Bay>();
+    app.add_systems(
         Update,
         (
             works::locate.run_if(unfound),
             (works::prepare, spawn::tend)
                 .chain()
                 .run_if(resource_exists::<Base>),
-            (lights::notice, lights::glow, lights::beacon)
+            (
+                lights::notice,
+                lights::glow,
+                lights::beacon,
+                lights::inside,
+                door::slide,
+            )
                 .chain()
                 .run_if(raised),
             (

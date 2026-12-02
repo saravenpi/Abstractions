@@ -47,6 +47,7 @@ impl Host for Room {
             ClientMsg::Tree(tree) => self.tree_fell(conn, tree, out),
             ClientMsg::Dig(dig) => self.dig(conn, dig, out),
             ClientMsg::Shot(shot) => self.shot(conn, shot, out),
+            ClientMsg::Door(open) => self.door(conn, open, out),
         }
     }
 

@@ -108,6 +108,26 @@ fn shot_relay_is_ephemeral_and_stamped() {
     assert!(!room.changed());
 }
 
+/// The door of the home base is shared: the others hear a change once, the one who made it hears
+/// nothing, a player who joins while it is open is told, and it is not saved.
+#[test]
+fn the_door_is_shared_and_told_on_join() {
+    let (mut room, ada, bob, mut out) = pair();
+    room.saved();
+    room.message(ada, ClientMsg::Door(true), 101.0, &mut out);
+    room.message(ada, ClientMsg::Door(true), 101.1, &mut out);
+    assert_eq!(messages(&out, bob), [ServerMsg::Door(true)]);
+    assert!(messages(&out, ada).is_empty());
+    assert!(!room.changed());
+    let cyd = join(&mut room, 3, hello("Cyd", 3), 102.0, &mut out);
+    assert!(messages(&out, cyd).contains(&ServerMsg::Door(true)));
+    out.clear();
+    room.message(bob, ClientMsg::Door(false), 103.0, &mut out);
+    assert_eq!(messages(&out, ada), [ServerMsg::Door(false)]);
+    let dee = join(&mut room, 4, hello("Dee", 4), 104.0, &mut out);
+    assert!(!messages(&out, dee).contains(&ServerMsg::Door(true)));
+}
+
 /// Joining players receive placed props, felled trees, and digs split into protocol chunks.
 #[test]
 fn join_receives_chunked_snapshots() {

@@ -4,7 +4,7 @@ use bevy::math::Affine3A;
 use bevy::prelude::*;
 
 /// Radius in metres of the ground the base keeps for itself, from its centre.
-pub const FOOTPRINT: f64 = 32.0;
+pub const FOOTPRINT: f64 = 45.0;
 
 /// Distance in metres kept between the footprint and any edge of a cube face of the globe.
 pub const EDGE_CLEAR: f64 = 150.0;
@@ -17,11 +17,24 @@ pub const DRY: f32 = 1.5;
 
 /// Largest difference in metres between the highest and the lowest ground under the footprint:
 /// the slope limit of a site.
-pub const MAX_RELIEF: f32 = 6.0;
+pub const MAX_RELIEF: f32 = 8.5;
 
 /// Largest difference in metres between the highest and the lowest ground under the landing pad.
 /// Where no site within reach keeps both limits, the search allows twice as much.
 pub const PAD_RELIEF: f32 = 1.5;
+
+/// Largest difference in metres between the highest and the lowest ground under the habitat, on the
+/// disc of [`HABITAT_GROUND`], so its floor is never far above the foot of its ramp. Where no site
+/// within reach keeps the limits, the search allows twice as much.
+pub const HABITAT_RELIEF: f32 = 1.5;
+
+/// The disc of ground under the habitat, its porch and the longest ramp: its centre east and south
+/// of the base centre, and its radius in metres.
+pub const HABITAT_GROUND: (Vec2, f32) = (Vec2::new(-10.5, 10.5), 11.5);
+
+/// The square of ground under the habitat and its porch where nothing grows: its centre east and
+/// south of the base centre, and half the length of its side in metres.
+pub const FLOOR: (Vec2, f32) = (Vec2::new(-12.0, 9.0), 9.0);
 
 /// Distance in metres from the terrain spawn to the nearest candidate site, the step between
 /// candidates and the number of rings searched.
@@ -52,12 +65,12 @@ pub const SIGHT: (f64, f64) = (3000.0, 3600.0);
 pub const SINK: f32 = 0.35;
 
 /// Half length of a side of the square landing pad, in metres.
-pub const PAD_HALF: f32 = 8.0;
+pub const PAD_HALF: f32 = 10.0;
 
 /// Height in metres of the pad surface above the ground it follows.
 pub const PAD_LIFT: f32 = 0.05;
 
-/// Distance in metres from the hatch within which the operator notices the robot, and the
+/// Distance in metres from the door within which the base notices the robot, and the
 /// seconds the lights take to answer.
 pub const NOTICE: (f64, f32) = (6.0, 1.2);
 
@@ -102,23 +115,53 @@ pub const CENTRE: Spot = Spot {
     yaw: 0.0,
 };
 
-/// The container. Its hatch looks along its own +z.
-pub const CONTAINER: Spot = Spot {
-    at: Vec2::new(-16.0, 6.0),
-    yaw: -0.5,
+/// The habitat. Its door looks along its own +z, which is the south of the base.
+pub const HABITAT: Spot = Spot {
+    at: Vec2::new(-12.0, 8.0),
+    yaw: 0.0,
 };
 
-/// The station, beside the container on the side away from the pad.
+/// The station: the service canopy beside the landing pad, on the side of the habitat.
 pub const STATION: Spot = Spot {
-    at: Vec2::new(-22.4, 3.1),
-    yaw: -0.5,
+    at: Vec2::new(2.5, -8.5),
+    yaw: 0.0,
 };
 
 /// The landing pad. A ship parked on it points its nose along the pad's own -z.
 pub const PAD: Spot = Spot {
-    at: Vec2::new(17.5, -8.5),
-    yaw: 0.9,
+    at: Vec2::new(18.0, -14.0),
+    yaw: 0.0,
 };
 
-/// Where the robot wakes, right and back of the container origin: in front of the hatch.
-pub const WAKE: Vec2 = Vec2::new(-0.9, 9.0);
+/// Where the robot wakes, east and south of the base centre: in front of the door, past the ramp.
+pub const WAKE: Vec2 = Vec2::new(-10.5, 21.5);
+
+/// Where the workbench of the workshop bay stands, east and south of the base centre.
+pub const WORKSHOP: Vec2 = Vec2::new(-17.6, 8.0);
+
+/// Where the robot stands in the cradle of the repair station, east and south of the base centre,
+/// and the distance in metres from it, along the ground, within which the station reaches the robot.
+pub const REPAIR: (Vec2, f64) = (Vec2::new(-6.8, 6.2), 1.1);
+
+/// Distance in metres from the door within which the inside of the habitat is drawn and lit, and
+/// beyond which it is hidden.
+pub const INSIDE_SIGHT: (f64, f64) = (70.0, 90.0);
+
+/// Mass of the door leaf per square metre of its face, in kilograms: two skins of sheet metal on a
+/// frame.
+pub const DOOR_AREAL: f32 = 40.0;
+
+/// Force in newtons of the motor that slides the door leaf: it pushes for the first half of the way
+/// and brakes for the second.
+pub const DOOR_FORCE: f32 = 250.0;
+
+/// Share of its way the door leaf must have slid for a body to pass: from there the doorway is free.
+pub const DOOR_PASS: f32 = 0.6;
+
+/// Distance in metres from the middle of the door within which the robot can reach its switch, and
+/// half the depth in metres of the doorway a body holds the door open from.
+pub const DOOR_REACH: (f64, f64) = (2.6, 0.9);
+
+/// Radius in metres of the body of a robot, which keeps the door open while it is this close to the
+/// side of the doorway.
+pub const BODY: f32 = 0.35;

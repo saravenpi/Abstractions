@@ -1,5 +1,5 @@
-//! Tests of what the robot of this machine owns when another player stands in the world: the bay
-//! of the base mends it, and its fall leaves its own cache. The other player is drawn the way a
+//! Tests of what the robot of this machine owns when another player stands in the world: the repair
+//! station of the base mends it, and its fall leaves its own cache. The other player is drawn the way a
 //! session draws it: a body with a pose and no player of this machine.
 
 use std::time::Duration;
@@ -13,7 +13,7 @@ use super::fall::Left;
 use super::stage::pack;
 use crate::avatar::{Avatar, AvatarPose};
 use crate::condition::{Condition, Part};
-use crate::home::Base;
+use crate::home::{Base, Bay};
 use crate::player::Player;
 use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
@@ -51,6 +51,7 @@ fn app(local: Vec3, other: Vec3) -> App {
         .insert_resource(base())
         .insert_resource(hurt)
         .insert_resource(time)
+        .insert_resource(Bay { working: true })
         .insert_resource(pack())
         .init_resource::<Left>();
     let world = app.world_mut();
@@ -63,28 +64,48 @@ fn app(local: Vec3, other: Vec3) -> App {
     app
 }
 
-/// The bay mends the robot of this machine that stands in it, with another player in the bay too;
-/// with the local robot outside and only the other player inside, it mends nothing: each machine
-/// mends its own robot.
+/// Where the cradle of the repair station stands in the frame of the [`base`].
+const CRADLE: Vec3 = Vec3::new(-6.8, 0.0, 6.2);
+
+/// The working repair station mends the robot of this machine that stands in its cradle, with another
+/// player beside it. With the local robot two metres from the base centre, where the old zone
+/// mended it, and only the other player in the cradle, it mends nothing and stops: each machine
+/// mends its own robot, and only at the station. This replaces the test of the zone around the base.
 #[test]
-fn the_bay_mends_the_local_robot_with_another_player_present() {
-    let mut inside = app(Vec3::new(2.0, 0.0, 0.0), Vec3::new(-2.0, 0.0, 0.0));
+fn the_station_mends_the_local_robot_with_another_player_present() {
+    let mut inside = app(CRADLE, CRADLE + Vec3::X * 0.6);
     let before = inside.world().resource::<Condition>().of(Part::ArmL);
     let tend = super::mend::tend;
     inside
         .world_mut()
         .run_system_once(tend)
-        .expect("the bay runs");
+        .expect("the station runs");
     assert!(inside.world().resource::<Condition>().of(Part::ArmL) > before);
-    let mut outside = app(Vec3::new(500.0, 0.0, 0.0), Vec3::new(-2.0, 0.0, 0.0));
+    assert!(inside.world().resource::<Bay>().working);
+    let mut outside = app(Vec3::new(2.0, 0.0, 0.0), CRADLE);
     outside
         .world_mut()
         .run_system_once(tend)
-        .expect("the bay runs");
+        .expect("the station runs");
     assert_eq!(
         outside.world().resource::<Condition>().of(Part::ArmL),
         before
     );
+    assert!(!outside.world().resource::<Bay>().working);
+}
+
+/// A station that was not started mends nothing, even with the hurt robot in its cradle: standing
+/// there is not enough, the robot has to ask.
+#[test]
+fn a_station_at_rest_mends_nothing() {
+    let mut app = app(CRADLE, Vec3::new(-90.0, 0.0, 0.0));
+    app.insert_resource(Bay::default());
+    let before = app.world().resource::<Condition>().of(Part::ArmL);
+    let tend = super::mend::tend;
+    app.world_mut()
+        .run_system_once(tend)
+        .expect("the station runs");
+    assert_eq!(app.world().resource::<Condition>().of(Part::ArmL), before);
 }
 
 /// A robot that is destroyed with another player in the world leaves its own cache where it fell,

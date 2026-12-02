@@ -3,6 +3,7 @@
 //! toast said twice is said once.
 
 use crate::ui::Toast;
+use crate::ui::units::fixed;
 
 /// A title read as a gain.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -33,10 +34,10 @@ pub fn split(title: &str) -> Option<Gain<'_>> {
 
 /// Returns the title of `gain`, such as `Flint +0.4 kg`.
 pub fn title(gain: &Gain) -> String {
-    let (name, amount, places) = (gain.name, gain.amount, gain.places);
+    let (name, amount) = (gain.name, fixed(gain.amount, gain.places));
     match gain.unit {
-        "" => format!("{name} +{amount:.places$}"),
-        unit => format!("{name} +{amount:.places$} {unit}"),
+        "" => format!("{name} +{amount}"),
+        unit => format!("{name} +{amount} {unit}"),
     }
 }
 
@@ -50,16 +51,16 @@ fn summed<'a>(old: &Gain<'a>, new: &Gain<'a>) -> Option<Gain<'a>> {
 }
 
 /// Returns the one toast that says both `old` and `new`, or nothing when they are not the same
-/// thing: two gains of one thing with the same icon and weight add up, and a toast repeated word
-/// for word stays as it is.
+/// thing: two gains of one thing with the same icon and weight add up, even when they are word
+/// for word the same, and any other toast repeated word for word stays as it is.
 pub fn merged(old: &Toast, new: &Toast) -> Option<Toast> {
     if old.icon != new.icon || old.weight != new.weight {
         return None;
     }
-    if old == new {
-        return Some(old.clone());
-    }
-    let sum = summed(&split(&old.title)?, &split(&new.title)?)?;
+    let gains = split(&old.title).zip(split(&new.title));
+    let Some(sum) = gains.and_then(|(before, after)| summed(&before, &after)) else {
+        return (old == new).then(|| old.clone());
+    };
     Some(Toast {
         title: title(&sum),
         detail: new.detail.clone().or_else(|| old.detail.clone()),

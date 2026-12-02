@@ -23,12 +23,15 @@ struct Read {
     uv: [Option<Vec<[f32; 2]>>; 2],
     /// The morph target.
     morphs: Option<Vec<MorphAttributes>>,
+    /// The relief the node keeps for its children.
+    relief: Option<Relief>,
 }
 
 impl Read {
-    /// Builds the mesh of node `id`, with the shape of its parent when `over` is given, and reads it.
-    fn of(terrain: &Terrain, over: Option<&Terrain>, id: ChunkId) -> Self {
-        let mesh = morphing_mesh(terrain, over, id);
+    /// Builds the mesh of node `id`, with the shape of its parent when `over`, the relief of that
+    /// parent, is given, and reads it.
+    fn of(terrain: &Terrain, over: Option<&Relief>, id: ChunkId) -> Self {
+        let (mesh, relief) = morphing_mesh(terrain, over, id);
         let threes = |attribute: MeshVertexAttribute| -> Vec<Vec3> {
             let values = mesh.attribute(attribute).and_then(|a| a.as_float3());
             let values = values.expect("a float3 attribute");
@@ -44,6 +47,7 @@ impl Read {
             normal: threes(Mesh::ATTRIBUTE_NORMAL),
             uv: [twos(Mesh::ATTRIBUTE_UV_0), twos(Mesh::ATTRIBUTE_UV_1)],
             morphs: mesh.morph_targets().cloned(),
+            relief,
         }
     }
 
@@ -97,10 +101,8 @@ fn inside(tri: [DVec3; 3], p: DVec3) -> bool {
 fn a_node_at_factor_1_is_drawn_as_its_parent() {
     let terrain = view(&globe(), Face::PosY);
     let (id, up) = pair(&terrain);
-    let (own, over) = (
-        Read::of(&terrain, Some(&terrain), id),
-        Read::of(&terrain, None, up),
-    );
+    let over = Read::of(&terrain, None, up);
+    let own = Read::of(&terrain, over.relief.as_ref(), id);
     let (n, across) = (cells_of(&terrain, id), cells_of(&terrain, up));
     let ratio = n / (across / 2);
     assert!(ratio >= 2, "{n} cells under {across}");
@@ -132,10 +134,8 @@ fn a_node_at_factor_1_is_drawn_as_its_parent() {
 fn a_vertex_at_factor_1_is_the_vertex_of_the_parent() {
     let terrain = view(&globe(), Face::PosY);
     let (id, up) = pair(&terrain);
-    let (own, over) = (
-        Read::of(&terrain, Some(&terrain), id),
-        Read::of(&terrain, None, up),
-    );
+    let over = Read::of(&terrain, None, up);
+    let own = Read::of(&terrain, over.relief.as_ref(), id);
     let (n, across) = (cells_of(&terrain, id), cells_of(&terrain, up));
     let ratio = n / (across / 2);
     let morphs = own.morphs.as_ref().expect("the node has a morph target");
@@ -160,8 +160,9 @@ fn a_vertex_at_factor_1_is_the_vertex_of_the_parent() {
     assert!(skirts.iter().any(|skirt| skirt.position != Vec3::ZERO));
 }
 
-/// A whole face has no parent, and a leaf is drawn on the very grid of its parent: neither has a
-/// morph target nor a second uv set, and a node built without its parent has none either.
+/// A whole face has no parent, and a leaf is drawn on the very grid of its parent, which keeps no
+/// relief for it: neither has a morph target nor a second uv set, and a node built without the
+/// relief of its parent has none either.
 #[test]
 fn a_node_with_nothing_to_morph_to_has_no_morph_target() {
     let terrain = view(&globe(), Face::PosY);
@@ -176,10 +177,17 @@ fn a_node_with_nothing_to_morph_to_has_no_morph_target() {
         y: 0,
         ..id
     };
-    for (node, over) in [(leaf, true), (face, true), (id, false)] {
-        let read = Read::of(&terrain, over.then_some(&terrain), node);
+    let above = parent(leaf).expect("a leaf has a parent");
+    let above = Read::of(&terrain, None, above);
+    assert!(
+        above.relief.is_none(),
+        "the parent of a leaf keeps a relief"
+    );
+    for node in [leaf, face, id] {
+        let read = Read::of(&terrain, above.relief.as_ref(), node);
         assert!(read.morphs.is_none(), "{node:?} has a morph target");
         assert!(read.uv[1].is_none(), "{node:?} has a second uv set");
         assert!(read.uv[0].is_some());
     }
+    assert!(Read::of(&terrain, None, face).relief.is_some());
 }

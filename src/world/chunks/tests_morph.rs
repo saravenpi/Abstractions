@@ -8,6 +8,7 @@ use super::Chunks;
 use super::horizon::Bounds;
 use super::morph::{MORPH_SECONDS, STEPS, eased, step};
 use super::nodes::Node;
+use super::pace::Pace;
 use crate::world::colormap;
 use crate::world::globe::quadtree::{Changes, children, leaf_at};
 use crate::world::shapes::srgb;
@@ -21,6 +22,7 @@ fn node(morph: Option<f32>) -> Node {
         beyond: false,
         shadowless: true,
         morph,
+        relief: None,
     }
 }
 
@@ -100,6 +102,25 @@ fn a_merge_waits_for_the_children_on_the_screen() {
     let mut changes = asked.clone();
     assert!(!chunks.hold(&mut changes));
     assert_eq!(changes, asked);
+}
+
+/// Under a focus that flies fast no merge waits, so the room it frees goes to the ground ahead.
+#[test]
+fn a_fast_focus_holds_no_merge_back() {
+    let up = leaf_at(DVec3::Y, 3);
+    let asked = Changes {
+        merges: vec![up],
+        ..default()
+    };
+    let mut chunks = Chunks::default();
+    chunks.nodes.live.insert(children(up)[0], node(Some(0.3)));
+    assert!(chunks.hold(&mut asked.clone()));
+    for pace in [Pace::Fast, Pace::Rush] {
+        chunks.motion.pace = pace;
+        let mut changes = asked.clone();
+        assert!(!chunks.hold(&mut changes));
+        assert_eq!(changes, asked);
+    }
 }
 
 /// The colour the ground shader works out from the second uv set of a morphing mesh is the texel

@@ -127,6 +127,7 @@ fn fading_node_is_not_hidden_by_horizon() {
         beyond: false,
         shadowless: false,
         morph: None,
+        relief: None,
     };
     for way in [Some(Way::Hide), Some(Way::Leave)] {
         let mut queue = CommandQueue::default();

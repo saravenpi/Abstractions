@@ -2,6 +2,7 @@
 //! while finer nodes cover it.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, block_on, futures_lite::future::poll_once};
@@ -13,6 +14,7 @@ use super::spawn::Spawner;
 use super::stretch::Stretch;
 use crate::world::globe::ChunkId;
 use crate::world::globe::quadtree::{Path, parent};
+use crate::world::mesh::Relief;
 
 /// Most coarse node tasks running at the same time.
 const MAX_BUILDING: usize = 16;
@@ -35,6 +37,8 @@ pub struct Node {
     /// How far it is drawn in the shape of its parent, from 0 to 1, or nothing when its mesh has
     /// no such shape to morph to.
     pub morph: Option<f32>,
+    /// What it drew, kept while it lives when its children morph to it.
+    pub relief: Option<Arc<Relief>>,
 }
 
 impl Node {
@@ -92,14 +96,16 @@ impl Nodes {
     }
 
     /// Starts tasks for the nodes of `wanted`, in order, while there is room. Each node is built
-    /// with the shape its parent draws, read in the view of that parent.
+    /// with the shape its parent draws, taken from the relief that parent kept. A node whose parent
+    /// kept none is built without, and does not morph.
     pub(super) fn start(&mut self, wanted: Vec<ChunkId>, spawner: &Spawner) {
         let pool = AsyncComputeTaskPool::get();
         let room = MAX_BUILDING.saturating_sub(self.building.len());
         for id in wanted.into_iter().take(room) {
             let terrain = spawner.view(id);
-            let over = parent(id).map(|up| spawner.view(up));
-            let task = pool.spawn(async move { coarse(&terrain, over.as_ref(), id) });
+            let above = parent(id).and_then(|up| self.live.get(&up));
+            let over = above.and_then(|node| node.relief.clone());
+            let task = pool.spawn(async move { coarse(&terrain, over.as_deref(), id) });
             self.building.insert(id, task);
         }
     }

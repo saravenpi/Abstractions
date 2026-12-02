@@ -140,6 +140,7 @@ impl Spawner<'_> {
             beyond: false,
             shadowless: true,
             morph: data.morphs.then_some(1.0),
+            relief: data.relief,
         }
     }
 }

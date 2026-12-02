@@ -8,10 +8,37 @@
 
 use bevy::prelude::*;
 
+use super::frame::Frame;
+use super::patch::Patch;
 use crate::world::shapes::FlatMesh;
 
 /// A triangle of a grid: its cell `(i, j)` and which of the two triangles of the cell it is.
 pub type Tri = (usize, usize, usize);
+
+/// What a node drew: its ground as its mesh shows it, kept so that its children can morph to it
+/// without reading the planet again.
+pub struct Relief {
+    /// The frame the vertices are stored in.
+    pub(super) frame: Frame,
+    /// Cells along one side of the node.
+    pub(super) cells: usize,
+    /// The vertices, vertex `(i, j)` at index `i * (cells + 1) + j`.
+    pub(super) points: Vec<Vec3>,
+    /// The colours of the two triangles of every cell, cell `(i, j)` at `i * cells + j`.
+    pub(super) colours: Vec<[[f32; 4]; 2]>,
+}
+
+impl Relief {
+    /// Returns the relief of a node drawn from `patch` in `frame` with the cell colours `colours`.
+    pub(super) fn of(frame: &Frame, patch: &Patch, colours: Vec<[[f32; 4]; 2]>) -> Self {
+        Self {
+            frame: *frame,
+            cells: patch.cells(),
+            points: patch.positions().to_vec(),
+            colours,
+        }
+    }
+}
 
 /// The quarter of its parent that covers a node, as the parent draws it, in the frame of the node.
 pub struct Morph {

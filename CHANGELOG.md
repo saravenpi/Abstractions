@@ -125,6 +125,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
 - Guns kept in a chest or lying on the ground since 0.13 show again and are no longer lost when you move them.
+- In multiplayer, an animal killed with the shotgun or an explosive round dies for every player, not only for the shooter.
 
 ## [0.13.0] - 2026-11-25
 

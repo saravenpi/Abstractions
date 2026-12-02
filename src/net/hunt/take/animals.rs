@@ -58,7 +58,11 @@ pub fn broke(land: &mut Land, location: &Location, (animal, part): (AnimalKey, u
 }
 
 /// Keeps the carcass `carcass` in the list of carcasses and, when it lies on this body, lays it.
+/// A kill of the same animal this machine sent is heard, and is not sent again.
 pub fn killed(land: &mut Land, location: &Location, carcass: Lying) {
+    land.hunted
+        .unheard
+        .retain(|(kill, _)| kill.animal != carcass.animal);
     let others = |c: &Lying| c.animal != carcass.animal;
     land.hunted.lying.retain(others);
     land.hunted.lying.push(carcass.clone());

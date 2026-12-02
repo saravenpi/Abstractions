@@ -12,16 +12,27 @@ const JOULES_MAX: f32 = 1.0e6;
 /// Kinds of round the game numbers: a dose of a larger number is dropped.
 const LOADS_MAX: u8 = 8;
 
+/// Returns true when `act` changes the world for good: a kill, a carve, a drop or a take.
+fn lasting(act: &Act) -> bool {
+    matches!(
+        act,
+        Act::Kill(_) | Act::Carve { .. } | Act::Drop(_) | Act::Take { .. }
+    )
+}
+
 impl Room {
     /// Takes the hunting act of the player on `conn`, unless the player is not in or sent too
-    /// many this second.
+    /// many this second. A kill, a carve, a drop or a take is never held to the count: each
+    /// changes the world for good and is checked on its own, and a burst of pellets must not
+    /// push it out.
     pub(in crate::room) fn hunt(&mut self, conn: ConnId, act: Act, now: f64, out: &mut Outbox) {
         let me = self
             .seat_of(conn)
             .and_then(|slot| self.seats[slot].as_ref())
             .map(|seat| seat.info.id);
+        let lasting = lasting(&act);
         let open = self.conns.get_mut(&conn);
-        let allowed = open.is_some_and(|open| open.hunt.allow(now, HUNTS_PER_SECOND));
+        let allowed = open.is_some_and(|open| lasting || open.hunt.allow(now, HUNTS_PER_SECOND));
         let (Some(me), true) = (me, allowed) else {
             return;
         };

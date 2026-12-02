@@ -26,10 +26,12 @@ use super::tune::{
 use crate::render::smoothstep as smooth;
 
 /// Rate per second at which the asked flight path angle rides the path while a pitch key is
-/// held at flying speed, so the nose stays on the path the wing turns. Slower it lets go, as
-/// the air lets go of the body: under [`LIMIT_SPEED`] a stalled body does not whip round after
-/// a path that points nowhere.
-const RIDE_RATE: f32 = 20.0;
+/// held at flying speed, so the nose stays on the path the wing turns. The nose trails a
+/// turning path by the turn rate over this rate, and the wing loses that much of the angle of
+/// attack the key asks for: a sixtieth of a second of turn, where the 20 per second before it
+/// cost a fifth of the lift at 40 m/s. Slower it lets go, as the air lets go of the body:
+/// under [`LIMIT_SPEED`] a stalled body does not whip round after a path that points nowhere.
+const RIDE_RATE: f32 = 60.0;
 
 /// Returns the flight path angle of the best glide of the spread wing, in radians: about 13
 /// degrees down, a glide of `(dorsal - nose) / (2 * sqrt(dorsal * nose))` to one.

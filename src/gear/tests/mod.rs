@@ -12,6 +12,7 @@ mod jet;
 mod loops;
 mod measure;
 mod pilot;
+mod pitch;
 mod rate;
 mod rolls;
 mod sense;

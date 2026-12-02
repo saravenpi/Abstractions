@@ -134,7 +134,8 @@ pub const ROLL_RATE: f32 = 3.0;
 
 /// Rate in radians per second at which a held back key turns the flight path toward the back
 /// of the body, as far as the wing may pull: a loop in a few seconds, given the speed. A glide
-/// needs about 70 m/s for a loop, about the fastest dive, so loops want the boosters.
+/// needs about 70 m/s for a loop, about the fastest dive, so loops want the boosters. The
+/// forward key turns the path toward the belly at the rate the back key reaches.
 pub const PULL_TURN: f32 = 2.0;
 
 /// Share of the self-level the flight path angle gets while the wing flies clear of the stall,

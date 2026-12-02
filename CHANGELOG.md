@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

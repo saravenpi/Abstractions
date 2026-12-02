@@ -18,7 +18,7 @@ pub struct GearInput {
     /// Whether the boot boosters are held on.
     pub boost: bool,
     /// Pitch stick from -1 (dive, or forward with the boots alone) to 1 (pull toward the back of
-    /// the body, or back). On the wings it is a rate, not an attitude.
+    /// the body, or back). On the wings it is a rate, not an attitude, the same both ways.
     pub pitch: f32,
     /// Roll stick from -1 (left) to 1 (right): on the wings a roll rate. With the boots alone it
     /// strafes.

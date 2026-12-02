@@ -36,6 +36,11 @@ pub(super) const STEEP: (f32, f32) = (0.2, 0.5);
 /// How far the back faces the sky between which the trim carries the weight: none on the back.
 const CARRY: (f32, f32) = (0.0, 0.3);
 
+/// How far the back faces the sky between which the forward key pushes the wing past no lift:
+/// not at all with the nose within 6 degrees of straight down or on the back, in full up to 66
+/// degrees down.
+const PUSH: (f32, f32) = (0.1, 0.4);
+
 /// The attitude the gear steers toward.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Aim {
@@ -103,9 +108,12 @@ fn lead(state: &FlightState, input: &GearInput) -> f32 {
 /// back, and the pull that turns the flight path onto the asked angle within [`PATH_TIME`]. The
 /// back key pulls what turns the path toward the back at [`PULL_TURN`], as far as [`lead`], the
 /// most the wing may take: too slow, the wing stalls before the path comes round. The forward
-/// key unloads the wing
-/// to no lift at all, so the weight alone curves the path down into a dive, as steep as the
-/// vertical and never past it. Upside down a pull still turns the path toward the back.
+/// key mirrors it: it pushes the wing to the lift that turns the path toward the belly as fast
+/// as the back key would turn it toward the back at this speed, so both keys have the same
+/// authority, and never less than no lift at all. The push fades over [`PUSH`] as the nose
+/// nears straight down, where the weight alone curves the path, so a dive runs as steep as the
+/// vertical and never past it. Upside down a pull still turns the path toward the back, and
+/// the forward key only unloads the wing.
 fn pull(state: &FlightState, input: &GearInput) -> f32 {
     let speed = state.velocity.length();
     let level = state.velocity.with_y(0.0).length() / speed.max(1e-3);
@@ -117,10 +125,12 @@ fn pull(state: &FlightState, input: &GearInput) -> f32 {
     let trim = (input.gravity * load / slope).min(TRIM_MAX) + lift;
     let (stick, most) = (input.pitch.clamp(-1.0, 1.0), lead(state, input));
     let back = (state.frame() * Vec3::Y).y;
-    let turning = (speed * PULL_TURN + input.gravity * back) / slope;
+    let weight = input.gravity * back / slope;
+    let up = (speed * PULL_TURN / slope + weight).clamp(0.0, most);
+    let down = (2.0 * weight - up).min(0.0) * smooth(PUSH.0, PUSH.1, back);
     let keyed = match stick >= 0.0 {
-        true => trim.lerp(turning.clamp(0.0, most), stick),
-        false => trim.lerp(0.0, -stick),
+        true => trim.lerp(up, stick),
+        false => trim.lerp(down, -stick),
     };
     (keyed * state.spread()).clamp(-AOA_MIN, most)
 }

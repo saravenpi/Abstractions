@@ -67,6 +67,7 @@ impl Bare<'_, '_, '_> {
         Some(Ground {
             normal: Vec3::Y,
             gap: gap.max(0.0),
+            under: None,
         })
     }
 

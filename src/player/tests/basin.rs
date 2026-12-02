@@ -117,6 +117,7 @@ fn a_dry_basin_is_ground_and_a_filled_one_is_a_sea() {
     let flat = Some(Ground {
         normal: Vec3::Y,
         gap: 0.0,
+        under: None,
     });
     for (record, wet) in classes() {
         let mut body = Basin::on(record);

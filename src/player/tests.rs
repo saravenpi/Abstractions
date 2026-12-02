@@ -22,6 +22,7 @@ mod lead;
 mod lost;
 mod opener;
 mod respread;
+mod riding;
 mod sends;
 mod slopes;
 mod spawn;

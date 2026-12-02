@@ -1,5 +1,6 @@
 //! The ships of the other players: a hull dressed from the shared ship look, with no flight
-//! state, no physics and no helm. The legs follow the gear of the records, the stick and the
+//! state and no helm. It is a [`Deck`]: its collider follows its pose on every frame and a body
+//! that stands on it is carried by it. The legs follow the gear of the records, the stick and the
 //! lever what the pilot holds, the gear lever and the warp switch its gear and its drive, the
 //! instruments its speed, its drive and its gear. The engine
 //! glow and the exhaust, of a material of its own, follow its throttle, boost and warp drive.
@@ -14,7 +15,7 @@ use crate::net::state::track::{Remotes, Track};
 use crate::screens::Screen;
 use crate::ship::cockpit::{Cockpit, Lamp, Levers, Readings, Seen};
 use crate::ship::{self, Engine, Leg, SEAT, level_of, reach, top_speed};
-use crate::space::Placed;
+use crate::space::{Deck, Placed};
 
 /// Rank of the engine glow among the skins of the shared ship look.
 const GLOW: usize = 4;
@@ -61,6 +62,7 @@ fn spawn((commands, looks, materials): &mut Spawner, eye: &Eye, placed: Placed) 
         Engine::new(glow.clone()),
         RigidBody::Kinematic,
         ship::airframe(),
+        Deck::default(),
         ship::OtherHull,
         DespawnOnEnter(Screen::Title),
     );

@@ -10,6 +10,7 @@ mod climb;
 mod controller;
 mod crouch;
 mod dive;
+mod env;
 mod eyes;
 mod flight;
 mod floor;
@@ -21,6 +22,7 @@ mod keys;
 mod lead;
 mod lost;
 mod motion;
+pub mod ride;
 mod sea;
 mod seat;
 mod spawn;
@@ -42,6 +44,7 @@ pub use controller::Motion;
 pub use floor::Floor;
 pub use interact::{Interact, Interacting, Offer, Verb, interacting};
 pub use keys::Squared;
+pub use ride::Ride;
 pub use sea::above_sea;
 pub use seat::{place, seat};
 pub use spread::Spread;
@@ -67,7 +70,7 @@ use crate::sim::PlayerId;
 /// [`Intents`] it moves by. The camera, marked [`crate::render::GameCamera`], is a child of the
 /// local body that the camera rig places every frame.
 #[derive(Component, Debug, Default, Clone, Copy)]
-#[require(PlayerId, Intents)]
+#[require(PlayerId, Intents, Ride)]
 pub struct Player;
 
 /// When the player systems run, in `Update`.

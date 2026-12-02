@@ -14,30 +14,37 @@ use crate::craft::stage::{earth, pack};
 use crate::saves::WorldSave;
 use crate::universe::BodyId;
 
+/// Returns a stack of `count` placeable props of `kind`, as the pack holds it.
+fn placeable(kind: PlaceableKind, count: u16) -> SlotEntry {
+    SlotEntry::Stack {
+        stuff: Stuff::Placeable(kind),
+        material: kind.material(),
+        count,
+    }
+}
+
+/// Places the prop held in `inv` on the home body of `world`, at `dir` turned by `yaw`.
+fn place(inv: &mut Pack, world: &mut ChestWorld, dir: [f32; 3], yaw: f32) -> Option<PlaceableKind> {
+    place_prop(inv, world, BodyId::default(), dir, yaw)
+}
+
+/// Returns the counts in the first two slots of chest `id`.
+fn first_two(world: &ChestWorld, id: u64) -> (Option<u16>, Option<u16>) {
+    let prop = world.chests.find(id).expect("chest");
+    let count = |slot: usize| prop.slots[slot].as_ref().map(|i| i.count);
+    (count(0), count(1))
+}
+
 /// Places a local chest and a remote torch, verifying pack consumption and ask queueing.
 #[test]
 fn place_chest_and_torch() {
     let mut inv = Pack::default();
-    inv.grid[0] = Some(SlotEntry::Stack {
-        stuff: Stuff::Placeable(PlaceableKind::Chest),
-        material: PlaceableKind::Chest.material(),
-        count: 2,
-    });
-    inv.grid[1] = Some(SlotEntry::Stack {
-        stuff: Stuff::Placeable(PlaceableKind::Torch),
-        material: PlaceableKind::Torch.material(),
-        count: 1,
-    });
+    inv.grid[0] = Some(placeable(PlaceableKind::Chest, 2));
+    inv.grid[1] = Some(placeable(PlaceableKind::Torch, 1));
     inv.sync_views();
     let mut world = ChestWorld::default();
     assert_eq!(
-        place_prop(
-            &mut inv,
-            &mut world,
-            BodyId::default(),
-            [0.0, 1.0, 0.0],
-            0.5
-        ),
+        place(&mut inv, &mut world, [0.0, 1.0, 0.0], 0.5),
         Some(PlaceableKind::Chest)
     );
     assert_eq!(
@@ -48,13 +55,7 @@ fn place_chest_and_torch() {
     world.remote = true;
     inv.bar.held = 1;
     assert_eq!(
-        place_prop(
-            &mut inv,
-            &mut world,
-            BodyId::default(),
-            [1.0, 0.0, 0.0],
-            1.2
-        ),
+        place(&mut inv, &mut world, [1.0, 0.0, 0.0], 1.2),
         Some(PlaceableKind::Torch)
     );
     assert!(matches!(
@@ -101,18 +102,16 @@ fn codec_round_trip() {
 #[test]
 fn transfer_split_quick_stack_sort() {
     let mut world = ChestWorld::default();
+    let at = [0.0, 1.0, 0.0];
     let id = world
         .chests
-        .place(BodyId::default(), [0.0, 1.0, 0.0], 0.0, NetKind::Chest)
-        .expect("chest")
-        .id;
+        .place(BodyId::default(), at, 0.0, NetKind::Chest);
+    let id = id.expect("chest").id;
     let mut inv = Pack::default();
     let plank = Stuff::Wood(WoodKind::Plank);
     inv.add_stack(plank, WoodKind::Plank.material(), 40);
-    let mut open = OpenChest {
-        id: Some(id),
-        selected: None,
-    };
+    let mut open = OpenChest::default();
+    open.id = Some(id);
     assert!(ui_ops::click_slot(
         &mut world,
         &mut inv,
@@ -127,26 +126,12 @@ fn transfer_split_quick_stack_sort() {
         &mut open,
         ChestCursor::Chest(0)
     ));
-    let prop = world.chests.find(id).expect("chest");
-    assert_eq!(
-        (
-            prop.slots[0].as_ref().map(|i| i.count),
-            prop.slots[1].as_ref().map(|i| i.count)
-        ),
-        (Some(20), Some(20))
-    );
+    assert_eq!(first_two(&world, id), (Some(20), Some(20)));
     inv.add_stack(plank, WoodKind::Plank.material(), 30);
     assert!(ui_ops::quick_stack_all(&mut world, &mut inv, id));
     assert_eq!(inv.count_of(&plank), 0);
     world.emit(ChestAct::Sort { id });
-    let sorted = world.chests.find(id).expect("chest");
-    assert_eq!(
-        (
-            sorted.slots[0].as_ref().map(|i| i.count),
-            sorted.slots[1].as_ref().map(|i| i.count)
-        ),
-        (Some(64), Some(6))
-    );
+    assert_eq!(first_two(&world, id), (Some(64), Some(6)));
 }
 
 /// [`WorldSave`] with placed chests and torches round-trips through TOML unchanged.

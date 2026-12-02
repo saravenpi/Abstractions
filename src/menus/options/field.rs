@@ -51,6 +51,7 @@ pub enum Field {
     CrosshairSize,
     CrosshairColour,
     Toasts,
+    SmallLife,
     Key(Bind),
 }
 
@@ -98,10 +99,11 @@ fn step_graphics(g: &mut Graphics, field: Field, dir: i32) {
     }
 }
 
-/// Steps a camera setting: the two views switch between first and third person, the comfort
-/// options flip.
-fn step_view(view: &mut ViewPrefs, field: Field) {
+/// Steps a camera setting by `dir`: the two views switch between first and third person, the
+/// comfort options flip, the speed effects move by tenths.
+fn step_view(view: &mut ViewPrefs, field: Field, dir: i32) {
     match field {
+        Field::SpeedFx => view.speed_fx = bump_tenths(view.speed_fx, dir, 0.0, 1.0),
         Field::ViewFoot => view.on_foot = view.on_foot.toggled(),
         Field::ViewShip => view.ship = view.ship.toggled(),
         Field::HeadBob => view.head_bob = !view.head_bob,
@@ -119,7 +121,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         &mut settings.gameplay,
     );
     step_graphics(&mut settings.graphics, field, dir);
-    step_view(&mut settings.view, field);
+    step_view(&mut settings.view, field, dir);
     match field {
         Field::Sensitivity => c.mouse_sensitivity = bump_tenths(c.mouse_sensitivity, dir, 0.1, 3.0),
         Field::InvertY => c.invert_y = !c.invert_y,
@@ -137,10 +139,8 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::CrosshairSize => play.crosshair.size = play.crosshair.resized(dir),
         Field::CrosshairColour => play.crosshair.colour = play.crosshair.colour.moved(dir),
         Field::Toasts => play.toasts = play.toasts.moved(dir),
+        Field::SmallLife => play.small_life = play.small_life.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
-        Field::SpeedFx => {
-            settings.view.speed_fx = bump_tenths(settings.view.speed_fx, dir, 0.0, 1.0);
-        }
         _ => {}
     }
 }

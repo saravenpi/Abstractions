@@ -45,7 +45,7 @@ mod toasts;
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
 pub use crosshair::{Crosshair, CrosshairColour};
-pub use gameplay::{Gameplay, InterfaceSize};
+pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 #[cfg(test)]
 pub(crate) use layout::plugin as key_labels;
 pub use layout::{KeyLabels, LABEL_CHARS, Labels, Layout};

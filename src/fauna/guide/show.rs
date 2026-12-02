@@ -9,7 +9,7 @@ use super::icons::{of_label, sign};
 use super::open::Shelf;
 use super::seen::Seen;
 use super::view::{Called, Facts, Kind, Mark, Sign, Slot, Subtitle, Tally, Title};
-use crate::ui::{Selected, Tone, caps, icon_sized, text, theme};
+use crate::ui::{Role, Selected, Tone, caps, icon_sized, text, theme};
 use crate::world::Terrain;
 
 /// Returns `words` cut to `most` characters, ending in two dots when cut.
@@ -101,9 +101,8 @@ fn line(gap: f32) -> Node {
 /// Spawns one fact under `parent`: its icon, its muted label on the left and its value at the
 /// right end, cut to `most` characters across.
 fn fact(parent: &mut ChildSpawnerCommands, (name, value): (&str, &str), most: usize) {
-    let small = |words: String, color: Color| {
-        (text(words, theme::FONT_SMALL, color), TextLayout::no_wrap())
-    };
+    let small =
+        |words: String, color: Color| (text(words, Role::Small, color), TextLayout::no_wrap());
     let grow = Node {
         flex_grow: 1.0,
         ..default()
@@ -131,7 +130,7 @@ pub(crate) fn rows(parent: &mut ChildSpawnerCommands, card: &Card, most: usize) 
             }
             Row::Fact(name, value) => fact(parent, (name, value), most),
             Row::Note(words) => {
-                parent.spawn(text(words.clone(), theme::FONT_SMALL, theme::TEXT_2));
+                parent.spawn(text(words.clone(), Role::Small, theme::TEXT_2));
             }
         }
     }

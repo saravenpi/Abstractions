@@ -1,5 +1,6 @@
 //! Tests of the turns: a group of three never has more than one attacker at a time, each gets its
-//! turn, the waiting ones circle on a ring and feint, and one that attacked backs off.
+//! turn, the waiting ones circle on a ring and feint, one that attacked backs off, and an attack
+//! steered by another machine holds the turn.
 
 use bevy::prelude::*;
 
@@ -18,6 +19,7 @@ fn seat(index: u32, dist: f32) -> Seat {
         dist,
         length: 1.0,
         engaged: true,
+        elsewhere: false,
         attack: None,
         at: Vec3::new(0.0, 0.0, -dist),
         seed: index as f32 / 3.0,
@@ -116,4 +118,22 @@ fn a_turn_held_too_long_is_given_up() {
     pair[0].engaged = false;
     share(&mut pair, DT);
     assert_eq!(pair[0].stand, Stand::default());
+}
+
+/// An animal that attacks a robot for another machine holds the turn on it here: the animals this
+/// machine steers wait on their ring until it stops, then one takes the turn.
+#[test]
+fn an_attack_steered_elsewhere_holds_the_turn() {
+    let mut seats = [seat(0, 2.0), seat(1, 3.0), seat(2, 4.0)];
+    seats[0].engaged = false;
+    seats[0].elsewhere = true;
+    seats[0].attack = Some((false, false));
+    for _ in 0..30 {
+        share(&mut seats, DT);
+        assert!(seats[1..].iter().all(|s| !s.stand.turn), "{seats:?}");
+    }
+    seats[0].elsewhere = false;
+    seats[0].attack = None;
+    share(&mut seats, DT);
+    assert_eq!(seats[1..].iter().filter(|s| s.stand.turn).count(), 1);
 }

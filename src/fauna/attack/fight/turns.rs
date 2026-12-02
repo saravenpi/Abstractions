@@ -3,6 +3,11 @@
 //! feinting, and an animal that attacked gives its turn up and backs off before it asks again. The
 //! one that waited longest, the nearer on a tie, takes the next turn. A turn held for [`PATIENCE`]
 //! seconds without an attack is given up, so a blocked animal never holds the others back.
+//!
+//! In a session each machine shares the turns of the animals it steers. An animal another machine
+//! steers holds a turn on its robot here while it attacks, so two machines that steer one pack
+//! rarely send two attackers at one robot. The one it goes for is the robot nearest it here, and
+//! two machines can still each grant a turn in the moment before they hear of the other's attack.
 
 use bevy::prelude::*;
 
@@ -24,6 +29,8 @@ pub struct Seat {
     pub length: f32,
     /// True when this machine steers it, it fights and it is aware of the robot.
     pub engaged: bool,
+    /// True when another machine steers it and it attacks: it holds a turn on its robot here too.
+    pub elsewhere: bool,
     /// The attack it makes, if any: true for one that runs at the robot, and true once it is late
     /// enough in its wind-up to be committed.
     pub attack: Option<(bool, bool)>,
@@ -75,13 +82,14 @@ fn ready(seat: &Seat) -> bool {
 }
 
 /// Gives the free turns on each robot to the animals that waited longest for them, the nearer first.
+/// An animal that attacks for another machine holds one of them.
 fn grant(seats: &mut [Seat]) {
     let rank = |s: &Seat| s.stand.wait - NEARER * s.dist;
     for i in 0..seats.len() {
         let foe = seats[i].foe;
         let held = seats
             .iter()
-            .filter(|s| s.engaged && s.foe == foe && s.stand.turn);
+            .filter(|s| s.foe == foe && ((s.engaged && s.stand.turn) || s.elsewhere));
         if !ready(&seats[i]) || held.count() >= ATTACKERS {
             continue;
         }

@@ -11,6 +11,7 @@ This document has three parts: the audit of what the code does today, the system
 - One grid. Every block is a whole number of grid columns wide. Every text of a page starts on one of two vertical lines: the icon line or the label line.
 - Flush left, ragged right. Nothing is centred on a page. Values start on a shared left line, they are not centred between their buttons and not pushed to the right edge.
 - Hierarchy comes from size, tone and space. Three sizes at most on a screen. `TEXT` for what matters, `TEXT_2` for what supports it. Spaced capitals for section titles. No rule, no box, no ornament.
+- Black and white frosted glass (owner direction of 2026-12-02, replacing "no rounded corners"). No blue and no hue in chrome. Buttons are pills, containers are rounded, panels are glass over the blurred game. No borders anywhere: no decorative border, outline or edge line around a card, a panel, a button or a field. A ring is allowed only where it does a job nothing else can do, named in the allow-list of `src/menus/tests/rules.rs`. See 1.2.1.
 - Space says what belongs together. A title is nearer to its content than to the block above it. This is the one rule for every title in the game.
 - An icon is a word, not an ornament. One concept, one icon, on every screen, and its name in words beside it.
 
@@ -33,6 +34,40 @@ This document has three parts: the audit of what the code does today, the system
 | `VALUE_WIDTH` | 168 | The value column: 14 glyphs of body text |
 | `VALUE_CLUSTER` | 224 = `span(3) + S3` | The value zone of a row: the value column and the room of two step buttons |
 | `FONT_SMALL`, `FONT_BODY`, `FONT_HEADING`, `FONT_TITLE` | 16, 20, 32, 72 | The type scale |
+
+### 1.2.1 Shape, glass and tone (`src/ui/theme.rs`, `src/ui/theme/tone.rs`)
+
+Shape tokens, on the spacing scale:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `RADIUS_S` | `S2` = 8 | A row, a field, a slot, a tile |
+| `RADIUS_M` | `S3` = 16 | A card, a tooltip, a toast |
+| `RADIUS_L` | `S4` = 24 | A panel, a dialog |
+| `RADIUS_PILL` | 999 | Every button: its ends are half circles |
+
+What stays square: the game picture, the minimap and map pictures, the title pictures, meters and thin rules. They are pictures and measures, not containers. A radius is written `BorderRadius::all(px(theme::RADIUS_M))` on one line; `ui::rules_tests::every_radius_is_a_token` reads the code.
+
+The surface ramp, from the back to the front. Fills are white at a small alpha, laid one over the other:
+
+| Step | Token | Value | Use |
+| --- | --- | --- | --- |
+| Backdrop | `TINT`, `SCRIM` | 0.92 | The blurred game behind a full screen keeps 8 percent of its light |
+| Panel on the blur | `GLASS` | white 3 percent | `ui::glass()`: a panel or a dialog, `RADIUS_L`, padding `S4` |
+| Panel on the live world | `PANEL` | near black 62 percent | Where nothing is blurred: main menu, title, tooltip, a note on the map |
+| Raised | `GLASS_RAISED` | white 2 percent | `ui::glass_card()`: a card on a panel, `RADIUS_M`, padding `S3`. Also a field and a slot at rest |
+| Hover | `HOVER` | white 5 percent | The control under the pointer |
+| Focus | `FOCUS` | white 10 percent | The control that holds the keyboard focus. A menu entry also shows its chevron |
+| Selected | `SELECT` | white 14 percent | The chosen row, tab or tile. Its dimmed texts go to `TEXT` |
+| Pressed | `PRESSED` | white 16 percent | A control while it is held down |
+| Primary | `PRIMARY`, `ACCENT` | white 64 percent, white | The primary action: a white pill, `INK` text, `INK_2` for its key. Full white while current |
+| Disabled | none | | No fill, text in `TEXT_OFF` |
+
+Glass has no edge line. Its depth comes from the blur, the tint and the tone step between a panel and a card. The blur shader clips to the rounded corners of its node.
+
+Contrast, worked out in linear light and held by `src/ui/tests_tone.rs`. On a card on a panel, `TEXT` keeps 10.5 to 1 over a black scene and 5.9 over a pure white one, `TEXT_2` 7.8 and 4.5. On a hovered, focused, selected and pressed control there, `TEXT` keeps 7.1, 5.4, 4.5 and 4.1 over black and 4.7, 3.9, 3.5 and 3.3 over pure white. `INK` on the primary action keeps 13 to 1 or more, `INK_2` 4.6. The focused control stands 2.2 to 1 from the glass around it over black and 1.5 over white.
+
+The course has no colour of its own: `ACCENT` is white. It is told from home, the ship and the pins by its `Go` icon on the compass, the map, the charts and the marker over the world, by ranking first where two marks meet, and by its name on the map. Pins keep `PIN`, friends their colour.
 
 ### 1.3 The grid
 
@@ -69,7 +104,7 @@ y = 0
 - The back action lives in the footer zone, first, on every page: icon, a word for what Escape does there ("Back", "Resume", "Cancel"), and "Esc". A page has no other Back button.
 - The status of a page (a count, "Saved") lives at the right end of the heading zone.
 - The legend is `ui::legend` from `map-ui`: label first in `TEXT`, key after it in `TEXT_2`, `KEY_GAP` = S3 between them and `HINT_GAP` = S5 between hints.
-- Fill by context: a page over the blurred game is `SCRIM` on `Blurred` and its content has no panel. A panel over the live world outside the HUD is `PANEL`, a big panel over the blur is `PANEL_BLUR`, a panel over a slide of the title screen is `PANEL`. The in-game HUD has no panel (owner decision of 2026-11-21): its texts and icons carry `HUD_SHADOW`, warnings `HUD_SHADOW_WARN`, see 2.3.
+- Fill by context: a page over the blurred game is `SCRIM` on `Blurred` and its content has no panel. A panel over the live world outside the HUD is `PANEL`, a big panel over the blur is `GLASS` (`ui::glass()`), a panel over a slide of the title screen is `PANEL`. The in-game HUD has no panel (owner decision of 2026-11-21): its texts and icons carry `HUD_SHADOW`, warnings `HUD_SHADOW_WARN`, see 2.3.
 
 ### 1.5 Section titles (`ui::section`)
 
@@ -114,8 +149,8 @@ All in `src/ui`. A screen file names content. It sets no pixel.
 | Section | `sections`, `groups`, `section`, `section_title`, `rows` | 1.5 | Title 16 capitals `TEXT_2`, icon `TEXT_2` |
 | Menu entry | `item(icon, label, tone)` | Full width of its column, 32 high, padding `INSET` by `S1`, icon slot, chevron when current | 20, `Tone` |
 | Settings row | `row_with(group, name, value)` with `entry(icon, label, ..)` and a `VALUE_CLUSTER` zone | 32 high, padding `INSET`, name left, value zone right, `S3` between | Name 20 `TEXT_2`, value 20 `TEXT`, "Off" `TEXT_2` |
-| Row states | `Look`, `Selected` | Rest: no fill. Current (focus or pointer): `HOVER`. Chosen: `SELECT` | Dimmed texts go to `TEXT` on the current and the chosen row |
-| Action | `action(icon, label, key, tone)` | 32 high, padding `INSET`, sizes to content, pointer only | 16. `Tone::Accent` primary, `Plain`, `Danger` for a destructive one. Key in `TEXT_2` |
+| Row states | `Look`, `Selected`, `Primary` | Rest: no fill. Pointer: `HOVER`. Focus: `FOCUS`. Chosen: `SELECT`. Held: `PRESSED`. Primary: `PRIMARY`, `ACCENT` while current | Dimmed texts go to `TEXT` on the current and the chosen row. Texts of a primary action are `INK` |
+| Action | `action(icon, label, key, tone)` | A pill 32 high, padding `INSET`, sizes to content, pointer only | 16. `Tone::Accent` makes it the primary action: white fill, `INK` label, `INK_2` key. `Plain`, `Danger` for a destructive one, key in `TEXT_2` |
 | Action bar | `strip()` | A row of actions, `S3` apart, `S4` above it | |
 | Table | `table_head`, `table_row`, `head`, `cell` | Cells are `span(n)` wide, a gutter apart. Head 28 high, row 32 or `ROW_TALL` | Head 16 capitals `TEXT_2`, words only |
 | List | `scroll_area(children)` from `map-ui` | Takes the height left, bar in the gutter | Bar `TEXT_2` |
@@ -228,7 +263,7 @@ Glyphs the subset lacks, by Material Symbols name. Rows that need them keep an e
 
 | Test | File | Holds |
 | --- | --- | --- |
-| `every_node_is_on_the_scale_and_plain` | `src/menus/tests/rules.rs` | Paddings, margins and gaps on the scale, positions and sizes on the 4 grid, no border, radius, outline or shadow |
+| `every_node_is_on_the_scale_and_plain` | `src/menus/tests/rules.rs` | Paddings, margins and gaps on the scale, positions and sizes on the 4 grid, corners square or on a radius token, no border, no shadow, no outline outside the allow-list `ring` |
 | `every_text_is_on_the_type_scale` | same | Sizes 16, 20, 32, 72, three at most per page, icons at 24 |
 | `every_colour_is_a_token` | `src/menus/tests/rules_colour.rs` | Fills and text colours are theme tokens |
 | `every_page_has_the_same_skeleton` | `src/menus/tests/rules_page.rs` | Edge `S5` on all sides, the three zones in order with the same measures, so headings and footers sit at the same place |
@@ -325,7 +360,7 @@ The table is the audit of 2026-11-20. Since the owner decision of 2026-11-21 no 
 | Pack | Card | Title 20, subtitle 16, group title with 8 above and 0 below | Title rule | break: a group title is nearer to the block above than to its content |
 | Pack | Footer | 27.2 high | 4 grid | break |
 | Guide | Same layout constants | `EDGE` 24, `HEAD` 73.6, `FOOT` 27.2 | | break, owned by `map-ui` |
-| Map | Side panel | 384 wide, padding 24, gap 16, `PANEL_BLUR`, flush to the top, right and bottom of the window | Screen edge | break, owned by `map-ui` |
+| Map | Side panel | 384 wide, padding 24, gap 16, `GLASS`, flush to the top, right and bottom of the window | Screen edge | break, owned by `map-ui` |
 | Map | Words over the picture | Padding 32, lines 19.2 high | | 19.2 off the grid, owned by `map-ui` |
 
 ### 2.5 Screens

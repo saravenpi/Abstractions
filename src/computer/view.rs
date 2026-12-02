@@ -1,9 +1,8 @@
 //! Static layout of the map screen: two translucent panels inside the margins of the screen,
 //! over the blurred game. The panel of the map is on the left, with the path of the levels over
 //! its top left corner and the progress of the route over its bottom. The side panel on the
-//! right holds the search box with its results, the head of the card of the selected result
-//! with its Go button, then what scrolls, the facts, the pins and the players, and at its foot
-//! the keys of the map.
+//! right holds the search box, one list in groups (here, the pins, the players, the places),
+//! the details of the one selection with its Go button, and at its foot the keys of the map.
 //!
 //! The game keeps running under the screen. Every button of the screen is for the pointer
 //! only: hovering one lights it and never moves the keyboard focus, which stays on the
@@ -67,10 +66,9 @@ pub struct SearchBox;
 #[derive(Component)]
 pub(super) struct SearchText;
 
-/// The panel on the right, in the order of what matters: the search with its results, the head
-/// of the card with the name of the selected place and its Go button, then what scrolls under
-/// them, the facts, the pins and the players, and at the foot the keys. The search, the head
-/// and the keys always show whole.
+/// The panel on the right: the search, the one list of what can be selected, in groups, which
+/// scrolls, the details of the one selection with its one action, and at the foot the keys.
+/// The search and the keys always show whole.
 fn side() -> impl Bundle {
     let node = Node {
         width: px(SIDE),
@@ -87,8 +85,8 @@ fn side() -> impl Bundle {
         BackgroundColor(theme::PANEL_BLUR),
         children![
             super::results::search(),
-            super::readout::card(),
             super::section::body(),
+            super::section::details(),
             super::section::legend()
         ],
     )

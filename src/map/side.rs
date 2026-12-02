@@ -1,6 +1,6 @@
-//! The pins and the players in the side panel of the map. A pin is a row with its icon, its
-//! name and how far it is; the selected one shows what it does and three buttons with their
-//! words: Go, Rename and Remove. A player can be looked at.
+//! The pins and the players in the list of the side panel of the map. A pin is a row with its
+//! icon, its name and how far it is; the selected one has its card in the details of the panel,
+//! with three buttons and their words: Go, Rename and Remove. A player can be looked at.
 
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
@@ -8,7 +8,7 @@ use bevy::ui::RelativeCursorPosition;
 use super::pins_draw::glyph;
 use super::side_act::RENAME_KEY;
 use super::side_buttons::{button, go_button};
-use crate::computer::{LIST_ROW, PIN_FOOT, heading, heading_row, row_node};
+use crate::computer::{LIST_ROW, heading, heading_row, row_node};
 use crate::ui::{Icon, Selected, Tip, Tone, column, frame, label, text, theme};
 
 /// Pins listed at most: every pin a player can keep.
@@ -51,6 +51,14 @@ pub struct PinHint;
 /// The row of the three buttons of the selected pin, hidden while none is selected.
 #[derive(Component)]
 pub struct PinActions;
+
+/// Marks the card of the selected pin in the details of the panel.
+#[derive(Component)]
+pub struct PinCard;
+
+/// Marks the name of the selected pin on its card.
+#[derive(Component)]
+pub struct PinTitle;
 
 /// The row of the player at this index of the list of friends, hidden past its end.
 #[derive(Component, Debug, Clone, Copy)]
@@ -105,14 +113,33 @@ fn pin(index: usize) -> impl Bundle {
     )
 }
 
-/// The foot of the pins: the line that says what the selected pin does, and under it the row of
-/// its three buttons, hidden while no pin is selected.
-fn foot() -> impl Bundle {
+/// The name of the selected pin on its card, after the icon of a pin.
+fn pin_name() -> impl Bundle {
     let node = Node {
+        height: px(theme::ICON),
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S2),
+        overflow: Overflow::clip(),
+        ..default()
+    };
+    let title = (
+        PinTitle,
+        text("", theme::FONT_BODY, theme::TEXT),
+        TextLayout::no_wrap(),
+    );
+    let named = children![glyph(Icon::MapPin, theme::ICON, theme::PIN), title];
+    (node, named)
+}
+
+/// The card of the selected pin, in the details of the panel: its name, then its three buttons,
+/// Go first. Hidden while no pin is selected.
+pub fn pin_card() -> impl Bundle {
+    let node = Node {
+        display: Display::None,
         width: percent(100),
-        min_height: px(PIN_FOOT),
         flex_direction: FlexDirection::Column,
-        row_gap: px(theme::GAP_XS),
+        flex_shrink: 0.0,
+        row_gap: px(theme::S2),
         ..default()
     };
     let actions = Node {
@@ -127,19 +154,21 @@ fn foot() -> impl Bundle {
         button(Do::Rename, ("Rename", RENAME_KEY), "Type a new name"),
         button(Do::Remove, ("Remove", "Del"), "Forget this pin"),
     ];
-    let said = (PinHint, text("", theme::FONT_SMALL, theme::TEXT_2));
-    (node, children![said, (PinActions, actions, buttons)])
+    let parts = children![pin_name(), (PinActions, actions, buttons)];
+    (PinCard, node, parts)
 }
 
-/// The pins: their heading over the pool of rows, and under them their foot.
+/// The pins: their heading over the pool of rows, and under them the line that says what the
+/// selected pin does, or how to drop the first one.
 pub fn pins() -> impl Bundle {
     let rows = Children::spawn(SpawnIter((0..PINS).map(pin)));
+    let said = (PinHint, text("", theme::FONT_SMALL, theme::TEXT_2));
     (
         column(percent(100), 0.0),
         children![
             (heading_row(), children![heading(Icon::MapPin, "Pins")]),
             (column(percent(100), 0.0), rows),
-            foot(),
+            said,
         ],
     )
 }

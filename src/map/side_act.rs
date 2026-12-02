@@ -14,6 +14,7 @@ use super::surface::Surface;
 use crate::computer::{Board, Go, Tab, Target, Typing};
 use crate::menus::{MarkerKind, MarkerPlace, Markers, Resolver};
 use crate::saves::Pin;
+use crate::settings::{Keymap, Persistent, Settings};
 use crate::space::Anchor;
 use crate::universe::BodyId;
 
@@ -155,10 +156,19 @@ pub(super) fn on_activate(event: On<Activate>, roles: Query<Role>, mut desk: Des
 /// The key that renames the selected pin.
 pub(super) const RENAME_KEY: KeyCode = KeyCode::KeyR;
 
-/// Renames the selected pin on its key and removes it on Delete, unless a search or a name is typed.
-pub(super) fn pin_keys(keys: Res<ButtonInput<KeyCode>>, mut desk: Desk) {
+/// Goes to the selected pin on the Go key and on Enter, renames it on its key and removes it on
+/// Delete, unless a search or a name is typed.
+pub(super) fn pin_keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    settings: Option<Res<Persistent<Settings>>>,
+    mut desk: Desk,
+) {
     if !desk.typing.is_off() {
         return;
+    }
+    let go = settings.map_or(Keymap::default().engage, |held| held.controls.keys.engage);
+    if keys.just_pressed(go) || keys.just_pressed(KeyCode::Enter) {
+        desk.pin(Do::Go);
     }
     if keys.just_pressed(RENAME_KEY) {
         desk.pin(Do::Rename);

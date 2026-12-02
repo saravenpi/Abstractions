@@ -142,13 +142,15 @@ impl Desk<'_, '_> {
 /// Sends the ship to the row under the cursor on Enter and presses Go on the engage key of the
 /// settings, which stops a route that is flown; on the home planet Go flies home. Enter also works
 /// while a search is typed; nothing does while a pin is named, and the other keys type into a
-/// search.
+/// search. While a pin is the selection both keys are the map's, which goes to the pin.
 fn action_keys(
     keys: Res<ButtonInput<KeyCode>>,
     (settings, typing): (Res<Persistent<Settings>>, Res<Typing>),
+    pins: Option<Res<crate::map::Places>>,
     mut desk: Desk,
 ) {
-    if matches!(*typing, Typing::Name(..)) {
+    let pinned = typing.is_off() && pins.is_some_and(|pins| pins.selected.is_some());
+    if matches!(*typing, Typing::Name(..)) || pinned {
         return;
     }
     let off = typing.is_off();

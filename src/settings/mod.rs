@@ -10,6 +10,7 @@ mod crosshair;
 mod flashes;
 mod gameplay;
 mod grass;
+mod indicators;
 mod layout;
 mod lighting;
 mod markers;
@@ -29,6 +30,8 @@ mod tests_cloud_shade;
 mod tests_combat;
 #[cfg(test)]
 mod tests_crosshair;
+#[cfg(test)]
+mod tests_indicators;
 #[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
@@ -58,6 +61,7 @@ pub use crosshair::{Crosshair, CrosshairColour};
 pub use flashes::Flashes;
 pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 pub use grass::GrassDensity;
+pub use indicators::HitIndicators;
 #[cfg(test)]
 pub(crate) use layout::plugin as key_labels;
 pub use layout::{KeyLabels, LABEL_CHARS, Labels, Layout};

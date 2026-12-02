@@ -125,6 +125,8 @@ pub struct Gameplay {
     pub flashes: super::Flashes,
     /// How strongly the thing the crosshair aims at is outlined.
     pub outline: super::Outline,
+    /// How strongly the HUD shows the blows the robot takes.
+    pub hit_indicators: super::HitIndicators,
 }
 
 impl Default for Gameplay {
@@ -144,6 +146,7 @@ impl Default for Gameplay {
             shake: Shake::Low,
             flashes: super::Flashes::Full,
             outline: super::Outline::Subtle,
+            hit_indicators: super::HitIndicators::Full,
         }
     }
 }

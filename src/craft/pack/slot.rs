@@ -74,7 +74,7 @@ pub mod serde_equipped {
 pub mod serde_grid {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-    use super::{COLUMNS, MAX_SLOTS, PlacedSlot, STACK_MAX, SlotEntry, TOTAL_SLOTS};
+    use super::{COLUMNS, MAX_SLOTS, PlacedSlot, SlotEntry, TOTAL_SLOTS};
 
     /// Writes only occupied slots as `PlacedSlot` entries.
     pub fn serialize<S: Serializer>(grid: &[Option<SlotEntry>], to: S) -> Result<S::Ok, S::Error> {

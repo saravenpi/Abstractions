@@ -53,7 +53,7 @@ fn target(app: &mut App) -> (Entity, u8, Entity) {
     let life = globe.life().expect("a living planet");
     let world = app.world_mut();
     let mut beasts = world.query::<(Entity, &Beast)>();
-    let found = beasts
+    let mut found = beasts
         .iter(world)
         .filter(|(_, b)| matches!(b.lead, Lead::Herd { .. }));
     found

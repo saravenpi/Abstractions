@@ -8,10 +8,10 @@ use crate::life::body::fine::Cover;
 use crate::universe::hash::child;
 
 /// Scales across and rows of scales down one repeat. The rows are staggered, so their number is even.
-const SCALES: (f32, f32) = (8.0, 10.0);
+const SCALES: (f32, f32) = (4.0, 4.0);
 
 /// Cells of creased skin across and down one repeat.
-const CELLS: i32 = 10;
+const CELLS: i32 = 5;
 
 /// Returns a number from 0 to 1 for the knot `at` of a lattice that repeats every `period` knots.
 fn knot(salt: u64, at: (i32, i32), period: (i32, i32)) -> f32 {

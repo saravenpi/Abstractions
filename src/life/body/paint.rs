@@ -57,7 +57,7 @@ fn grain(face: &Face, salt: u64) -> f32 {
 }
 
 /// Returns a small brightness change per face, so that flat facets read apart.
-fn jitter(face: &Face) -> f32 {
+pub(super) fn jitter(face: &Face) -> f32 {
     1.0 + (grain(face, 0x51DE) - 0.5) * 0.1
 }
 

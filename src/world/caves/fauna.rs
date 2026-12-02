@@ -6,7 +6,7 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::plan::{CaveId, CavePlan};
-use crate::fauna::mesh::fine_mesh;
+use crate::fauna::mesh::bare_mesh;
 use crate::fauna::motion::{Detail, Drive, Motion};
 use crate::fauna::{CaveBound, Creature, Part};
 use crate::life::{Guild, Life, Species};
@@ -90,7 +90,7 @@ fn spawn_parts(
         .zip(motion.pose(&species.body))
         .enumerate()
         .map(|(index, (_, (translation, rotation, scale)))| {
-            let mesh = meshes.add(fine_mesh(species, index)?);
+            let mesh = meshes.add(bare_mesh(species, index)?);
             let tf = Transform {
                 translation,
                 rotation,

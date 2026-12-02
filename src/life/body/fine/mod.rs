@@ -6,19 +6,26 @@
 mod antler;
 mod coat;
 mod eye;
+mod far;
 mod forms;
+mod fur;
 mod horn;
+mod marks;
 mod math;
 mod mouth;
 mod pipe;
+mod rows;
 mod sheet;
 mod skin;
 pub(super) mod skull;
 mod snout;
 mod socket;
 mod teeth;
+mod tune;
 
 pub use coat::{Cover, accent, cover, tissue};
+pub use far::far;
+pub use fur::{PLAIN, layer, strand};
 pub use sheet::Skin;
 
 use super::paint::soup_toned;
@@ -62,12 +69,25 @@ impl<'a> Look<'a> {
 }
 
 /// Returns the near skin of part `index` of `species` in the frame of the part, or nothing for a part
-/// with no tissue. The part that eyes sit on carries their lids.
+/// with no tissue. The part that eyes sit on carries their lids, and a furred part its shells of fur.
 pub fn skin(species: &Species, index: usize) -> Option<Skin> {
+    dress(species, index, true)
+}
+
+/// Returns the near skin of part `index` of `species` without shells of fur, for a body drawn with a
+/// material that cannot cut them into clumps.
+pub fn bare(species: &Species, index: usize) -> Option<Skin> {
+    dress(species, index, false)
+}
+
+/// Returns the near skin of part `index` of `species`, with the shells of its fur when `shells` says
+/// so. On a furred part, what is not fur reads the plain row of the fur texture.
+fn dress(species: &Species, index: usize, shells: bool) -> Option<Skin> {
     let part = species.body.parts.get(index)?;
     let tissue = tissue(species, part)?;
     let look = Look::of(species);
-    let coat = coat::Coat::of(&look, part, tissue);
+    let mut coat = coat::Coat::of(&look, index, tissue);
+    coat.shells = shells;
     let mut skin = match (part.kind, part.shape) {
         (PartKind::Crystal, _) => Skin::facets(&soup_toned(part, tissue, accent(species, part))),
         (PartKind::Eye, _) => eye::ball(&look, index),
@@ -78,6 +98,10 @@ pub fn skin(species: &Species, index: usize) -> Option<Skin> {
         _ => forms::plain(&look, part, &coat),
     };
     socket::lids(&look, index, &coat, &mut skin);
+    if coat.furred() {
+        let plain = skin.furred.min(skin.uvs.len());
+        skin.uvs[plain..].fill([0.0, PLAIN]);
+    }
     Some(skin)
 }
 

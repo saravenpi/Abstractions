@@ -150,3 +150,10 @@ pub const FINE_PER_LENGTH: f32 = 4.0;
 /// Share of its near distance past which an animal drawn fine goes back to its plain meshes, so one
 /// at the edge does not flicker between the two.
 pub const FINE_SLACK: f32 = 1.2;
+
+/// Brightness of the roots of fur, as a share of that of its tips.
+pub const FUR_ROOT: f32 = 0.5;
+
+/// Times as bright the material of fur is than its texture, so a coat with dark roots is as bright on
+/// average as the plain animal drawn from afar.
+pub const FUR_LIFT: f32 = 1.25;

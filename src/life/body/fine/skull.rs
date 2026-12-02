@@ -6,6 +6,7 @@ use bevy::math::{Vec2, Vec3};
 
 use super::Look;
 use super::coat::Coat;
+use super::fur::grow;
 use super::math::{ease, lerp};
 use super::pipe::oval;
 use super::sheet::Skin;
@@ -115,8 +116,11 @@ pub fn head(look: &Look, index: usize, coat: &Coat) -> Skin {
     let parts = &look.species.body.parts;
     let skull = Skull::of(look.species.role.guild, parts[index].size);
     let mut skin = Skin::default();
-    let first = skin.tube(&skull.rings(), look.tile);
+    let first = skin.tube(&skull.rings(), coat.tile(look));
     skin.paint(first, |p, n| coat.tone(p, n));
+    if coat.furred() {
+        grow(&mut skin, look, &parts[index], coat.up);
+    }
     let jaws = parts
         .iter()
         .filter(|p| p.kind == PartKind::Jaw && p.parent.map(usize::from) == Some(index));

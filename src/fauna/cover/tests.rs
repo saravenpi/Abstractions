@@ -1,10 +1,12 @@
 //! Tests of the coverings: every relief stays in range and tiles, the maps have the size of their
-//! texture with all its levels, and scales stand higher than the folds between them.
+//! texture with all its levels, scales stand higher than the folds between them, no baked tint is one
+//! flat grey, and the fur texture thins out with height and matches the coordinates of the shells.
 
 use super::bake::{SIDE, chain, maps};
 use super::finish;
+use super::fur::{ROWS, WIDE, texels};
 use super::relief::height;
-use crate::life::body::fine::Cover;
+use crate::life::body::fine::{Cover, PLAIN, layer};
 
 #[test]
 fn every_relief_stays_in_range_and_tiles() {
@@ -46,4 +48,46 @@ fn scales_have_relief() {
     let low = heights.iter().copied().fold(f32::MAX, f32::min);
     let high = heights.iter().copied().fold(f32::MIN, f32::max);
     assert!(high - low > 0.3, "scales are flat: {low} to {high}");
+}
+
+/// Returns the spread of the first channel of `texels`, four bytes each, in byte levels.
+fn spread(texels: &[u8]) -> f32 {
+    let tints: Vec<f32> = texels.chunks_exact(4).map(|t| f32::from(t[0])).collect();
+    let mean = tints.iter().sum::<f32>() / tints.len() as f32;
+    let square = |t: &f32| (t - mean) * (t - mean);
+    (tints.iter().map(square).sum::<f32>() / tints.len() as f32).sqrt()
+}
+
+#[test]
+fn no_baked_tint_is_one_flat_grey() {
+    for cover in [Cover::Scales, Cover::Skin] {
+        let spread = spread(&maps(cover, &finish(cover)).tint);
+        assert!(spread > 6.0, "{cover:?} is flat: {spread} levels");
+    }
+    let fur = spread(&texels()[..4 * WIDE * (ROWS - 1)]);
+    assert!(fur > 6.0, "fur is flat: {fur} levels");
+}
+
+#[test]
+fn the_fur_texture_thins_out_with_height_and_fits_the_shells() {
+    let fur = texels();
+    assert_eq!(fur.len(), 4 * WIDE * ROWS);
+    let whole = |row: usize| {
+        let texels = fur[4 * WIDE * row..4 * WIDE * (row + 1)].chunks_exact(4);
+        texels.filter(|t| t[3] == 255).count()
+    };
+    assert_eq!(whole(0), WIDE, "the skin under the coat is whole");
+    assert_eq!(whole(ROWS - 1), WIDE, "what is not fur is whole");
+    for row in 1..ROWS - 1 {
+        assert!(whole(row) <= whole(row - 1), "row {row} is fuller");
+    }
+    assert!(
+        whole(ROWS - 2) < WIDE / 4,
+        "the tips are as full as the roots"
+    );
+    assert!(whole(ROWS / 2) > 0, "no strand reaches half the height");
+    let middle = |row: usize| (row as f32 + 0.5) / ROWS as f32;
+    assert!((layer(0.0) - middle(0)).abs() < 1e-6);
+    assert!((layer(1.0) - middle(ROWS - 2)).abs() < 1e-6);
+    assert!((PLAIN - middle(ROWS - 1)).abs() < 1e-6);
 }

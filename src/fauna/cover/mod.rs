@@ -1,8 +1,10 @@
-//! Coverings: the material of each kind of surface an animal has near the camera. Fur, scales, bare
-//! skin, shell, horn and wet tissue each get a relief baked once into a tint, a normal map and a
-//! roughness map that repeat over the body; the colours stay in the mesh. An eye is plain and glossy.
+//! Coverings: the material of each kind of surface an animal has near the camera. Fur is shells cut
+//! into clumps by the fur texture. Scales, bare skin, shell, horn and wet tissue each get a relief
+//! baked once into a tint, a normal map and a roughness map that repeat over the body; the colours and
+//! the large marks stay in the mesh. An eye is plain and glossy.
 
 mod bake;
+mod fur;
 mod relief;
 #[cfg(test)]
 mod tests;
@@ -27,8 +29,8 @@ pub struct Finish {
 pub fn finish(cover: Cover) -> Finish {
     let (depth, shade, rough) = match cover {
         Cover::Fur => (2.0, 0.35, [0.95, 0.8]),
-        Cover::Scales => (3.0, 0.4, [0.75, 0.42]),
-        Cover::Skin => (2.5, 0.3, [0.85, 0.65]),
+        Cover::Scales => (3.0, 0.55, [0.7, 0.3]),
+        Cover::Skin => (2.5, 0.4, [0.85, 0.6]),
         Cover::Shell => (2.0, 0.25, [0.55, 0.3]),
         Cover::Horn => (1.5, 0.25, [0.6, 0.4]),
         Cover::Slick | Cover::Eye => (0.6, 0.05, [0.3, 0.2]),
@@ -63,6 +65,9 @@ impl Covers {
 /// Returns the material of `cover` with its maps added to `images`. The tint of the maps is made up
 /// for, so a surface is as bright on average as the plain material drawn from afar.
 fn material(cover: Cover, images: &mut Assets<Image>) -> StandardMaterial {
+    if cover == Cover::Fur {
+        return fur::material(images);
+    }
     if cover == Cover::Eye {
         return StandardMaterial {
             perceptual_roughness: 0.1,

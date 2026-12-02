@@ -8,6 +8,7 @@ use bevy::ui::{BoxShadow, Outline};
 
 use super::app;
 use super::flow::open;
+use super::look::shaped;
 use crate::menus::Menu;
 use crate::menus::options::{SettingsTab, Tab};
 use crate::ui::crosshair::Part;
@@ -74,17 +75,28 @@ fn on_grid(value: Val) -> bool {
     }
 }
 
-/// Whether `entity` has no outline and casts no shadow. A piece of the crosshair picture may have
-/// its black edge: the picture is the player's, not chrome.
+/// Returns the job the ring of `entity` does, if it may have one. This is the whole list of
+/// rings and lines the interface allows: each does a job nothing else can do. No card, panel,
+/// button or field is on it: a surface is told from the next by fill, tone, blur and space.
+/// The keyboard focus is not on it either: it is shown by the `FOCUS` fill.
+fn ring(world: &World, entity: Entity) -> Option<&'static str> {
+    world
+        .get::<Part>(entity)
+        .map(|_| "the edge of the Edged white crosshair keeps it in sight on a white sky")
+}
+
+/// Whether `entity` has no outline and casts no shadow. A ring is allowed only where [`ring`]
+/// names its job.
 fn flat(world: &World, entity: Entity) -> bool {
-    let edged = world.get::<Outline>(entity).is_some() && world.get::<Part>(entity).is_none();
+    let edged = world.get::<Outline>(entity).is_some() && ring(world, entity).is_none();
     let shadowed = world.get::<BoxShadow>(entity).is_some();
     !edged && !shadowed && world.get::<TextShadow>(entity).is_none()
 }
 
 /// Every padding, margin and gap is on the spacing scale, every position and size on the 4
-/// pixel grid, and no node has a border, a rounded corner, an outline or a shadow: a page keeps
-/// its panel, and the HUD shadow is for the in-game HUD alone. The scroll thumb moves freely,
+/// pixel grid, every corner is square or rounded by a radius token, and no node has a border,
+/// an outline or a shadow: a page keeps its panel, and the HUD shadow is for the in-game HUD
+/// alone. The scroll thumb moves freely,
 /// and the pieces of the crosshair picture have the size the player gave them.
 #[test]
 fn every_node_is_on_the_scale_and_plain() {
@@ -110,7 +122,7 @@ fn every_node_is_on_the_scale_and_plain() {
                 "{menu:?} {node:?}"
             );
             assert_eq!(node.border, UiRect::DEFAULT, "{menu:?}");
-            assert_eq!(node.border_radius, BorderRadius::ZERO, "{menu:?}");
+            assert!(shaped(node), "{menu:?} {node:?}");
             assert!(flat(world, *entity), "{menu:?} {node:?}");
         }
     });

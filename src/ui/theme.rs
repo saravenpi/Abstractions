@@ -1,13 +1,17 @@
-//! Colour tokens, type scale and spacing scale shared by every menu and screen.
+//! Type scale, spacing scale and shape tokens shared by every menu and screen. The colour
+//! tokens live in `theme/tone.rs` and are read through this module: `theme::TEXT`.
 //!
-//! The owner's direction of 2026-11-20: square corners everywhere, no borders, the Undefined
-//! font only and never bold, translucent panels, one restrained accent system. Hierarchy comes
-//! from size, tone, space and the one accent. Separate things with space, tone and translucency.
+//! The owner's direction of 2026-12-02: a black and white interface of frosted glass, close to
+//! muse, the owner's own design system. Buttons are pills, containers are rounded, the Undefined
+//! font only and never bold. No border around a card, a panel, a button or a field: surfaces
+//! are told apart by fill, tone, blur and space.
 //!
 //! Sizes are logical pixels at the 1280 by 720 reference. `UiScale` (see `ui::camera`) scales
 //! the whole interface with the window height, so a layout is designed once.
 
-use bevy::prelude::*;
+mod tone;
+
+pub use tone::*;
 
 /// Title screen text size.
 pub const FONT_TITLE: f32 = 72.0;
@@ -102,79 +106,11 @@ pub const EDGE: f32 = S5;
 /// Thickness of thin rules drawn as filled nodes. Not a border.
 pub const LINE: f32 = 1.0;
 
-/// Share of the light of the blurred game that the backdrop of a menu removes.
-///
-/// It is set so that white text keeps a contrast of 4.5 to 1 over a pure white sky.
-pub const TINT: f32 = 0.82;
-
-/// Dark neutral background of screens with nothing behind them: title, loading, boot.
-pub const BACKGROUND: Color = Color::srgb(0.03, 0.03, 0.03);
-/// Backdrop of a menu when the blurred game is not available: the same darkening, without blur.
-pub const SCRIM: Color = Color::srgba(0.0, 0.0, 0.0, TINT);
-/// Primary text.
-pub const TEXT: Color = Color::srgb(1.0, 1.0, 1.0);
-/// Secondary text and labels: white at 72 percent.
-pub const TEXT_2: Color = Color::srgba(1.0, 1.0, 1.0, 0.72);
-/// Disabled text only: white at 45 percent. It never carries information alone.
-pub const TEXT_OFF: Color = Color::srgba(1.0, 1.0, 1.0, 0.45);
-/// Text on an accent fill.
-pub const INK: Color = Color::srgb(0.02, 0.03, 0.04);
-/// Fill of a panel over the live world outside the HUD: the main menu, the title, a tooltip, a
-/// note on the map. A light dark tint at 62 percent: over a pure white sky, the worst case,
-/// `TEXT` keeps 5.8 to 1, `TEXT_2` 3.9 to 1, `PIN` 4.3 to 1 and `ACCENT` 3.2 to 1. The in-game
-/// HUD has no panel: its text carries [`HUD_SHADOW`].
-pub const PANEL: Color = Color::srgba(0.02, 0.025, 0.035, 0.62);
-/// Fill of a big blurred panel, laid over the `Blurred` backdrop.
-pub const PANEL_BLUR: Color = Color::srgba(0.04, 0.05, 0.07, 0.55);
-/// Row under the pointer or the keyboard focus.
-pub const HOVER: Color = Color::srgba(1.0, 1.0, 1.0, 0.10);
-/// Chosen row: the accent at 20 percent. A 4 pixel bar of [`ACCENT`] marks its left edge.
-pub const SELECT: Color = Color::srgba(0.40, 0.80, 1.0, 0.20);
-/// The one accent: the primary action, selection, the course line and its compass marker.
-pub const ACCENT: Color = Color::srgb(0.40, 0.80, 1.0);
-/// Pins: waypoints and favourites, one kind.
-pub const PIN: Color = Color::srgb(1.0, 0.86, 0.35);
-/// A blocked course, weather and heat warnings, frame integrity under 50 percent.
-pub const WARN: Color = Color::srgb(1.0, 0.60, 0.25);
-/// Frame integrity under 25 percent, a broken part.
-pub const DANGER: Color = Color::srgb(1.0, 0.40, 0.38);
-
-/// Dividing lines.
-pub const HAIRLINE: Color = Color::srgba(1.0, 1.0, 1.0, 0.25);
-/// Crosshair dot.
-pub const CROSSHAIR: Color = Color::srgba(1.0, 1.0, 1.0, 0.8);
-
-/// Shadow of every text and icon of the in-game HUD, which has no panel: the dark tint of the
-/// panels at 50 percent, [`HUD_SHADOW_REACH`] physical pixel down and to the right of each glyph.
-/// Its dark pixels beside each stroke are the backdrop of the text there. Over a sky of 0.8,
-/// the brightest the tonemapper gave in the shots so far, `TEXT` keeps 5.4 to 1, `PIN` 4 to 1
-/// and `ACCENT` 3 to 1; over a pure white sky `TEXT` keeps 3.8 to 1 and over black 20 to 1.
-/// `TEXT_2` would keep only 3.7 to 1 at 0.8, so HUD text is `TEXT`.
-pub const HUD_SHADOW: Color = Color::srgba(0.02, 0.025, 0.035, 0.5);
-/// Shadow of HUD text in `WARN` or `DANGER`: the same tint at 70 percent, since a light colour
-/// gains little from a faint dark edge. Over a sky of 0.8 `WARN` keeps 4.7 to 1 and `DANGER`
-/// 3.5 to 1; over a pure white sky 3.7 and 2.7 to 1. On [`HUD_SHADOW`] `DANGER` would keep 1.9.
-pub const HUD_SHADOW_WARN: Color = Color::srgba(0.02, 0.025, 0.035, 0.7);
-/// Physical pixels the HUD shadow lies down and to the right of its glyph per logical pixel of
-/// the interface, rounded down: one at the 720 pixel reference and at 1080, two from 1440.
-pub const HUD_SHADOW_REACH: f32 = 1.0;
-/// Most physical pixels the HUD shadow ever lies from its glyph, at any window and scale.
-pub const HUD_SHADOW_MOST: f32 = 2.0;
-/// Fill of a hotbar slot that holds a tool: a very light dark tint, so the white silhouette of
-/// the tool reads and the bar does not take the player out of the game.
-pub const SLOT_FULL: Color = Color::srgba(0.02, 0.025, 0.035, 0.24);
-/// Fill of a hotbar slot that holds nothing: half the tint of a full one.
-pub const SLOT_EMPTY: Color = Color::srgba(0.02, 0.025, 0.035, 0.12);
-
-/// Every translucent backdrop that lets the game show through.
-pub const TRANSLUCENT: [Color; 9] = [
-    SCRIM,
-    PANEL,
-    PANEL_BLUR,
-    HOVER,
-    SELECT,
-    HUD_SHADOW,
-    HUD_SHADOW_WARN,
-    SLOT_FULL,
-    SLOT_EMPTY,
-];
+/// Corner radius of a row, a field, a slot and a tile: [`S2`].
+pub const RADIUS_S: f32 = S2;
+/// Corner radius of a card, a tooltip and a toast: [`S3`].
+pub const RADIUS_M: f32 = S3;
+/// Corner radius of a panel and a dialog: [`S4`].
+pub const RADIUS_L: f32 = S4;
+/// Corner radius of every button: more than half of any control, so its ends are half circles.
+pub const RADIUS_PILL: f32 = 999.0;

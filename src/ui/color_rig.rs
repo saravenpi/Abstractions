@@ -1,5 +1,5 @@
 //! Test rig: contrast of text on a fill, the panel or the HUD shadow, over a sky of a given
-//! brightness.
+//! brightness, mixed in sRGB. `glass_rig` mixes in linear light.
 
 use bevy::prelude::*;
 

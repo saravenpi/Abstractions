@@ -1,5 +1,5 @@
-//! Look tests inside the app: no node is rounded, and menus fall back to a plain dark veil
-//! where the blurred backdrop is not available.
+//! Look tests inside the app: every corner radius is a token and the menu entries are pills,
+//! and menus fall back to a plain dark veil where the blurred backdrop is not available.
 
 use bevy::prelude::*;
 
@@ -18,20 +18,46 @@ const MENUS: [Menu; 5] = [
     Menu::Pause,
 ];
 
-/// No node of any menu has a border radius.
+/// The corner radii a node may have: none for what stays square, and the four tokens.
+const RADII: [f32; 5] = [
+    0.0,
+    theme::RADIUS_S,
+    theme::RADIUS_M,
+    theme::RADIUS_L,
+    theme::RADIUS_PILL,
+];
+
+/// Returns the one circular radius the four corners of `node` share, if they share one.
+fn even(node: &Node) -> Option<Val> {
+    let radius = node.border_radius;
+    let corners = [radius.top_right, radius.bottom_right, radius.bottom_left];
+    let first = radius.top_left;
+    let same = corners.into_iter().all(|corner| corner == first);
+    (same && first.x == first.y).then_some(first.x)
+}
+
+/// Whether the corners of `node` are square or rounded by one token of the theme.
+pub(super) fn shaped(node: &Node) -> bool {
+    even(node).is_some_and(|radius| RADII.iter().any(|token| radius == Val::Px(*token)))
+}
+
+/// Every node of every menu is square or rounded by a token of the theme, and the entries of
+/// the menus are pills.
 #[test]
-fn no_node_is_rounded() {
-    let mut app = app("square");
-    let mut seen = 0;
+fn every_radius_is_a_token() {
+    let mut app = app("shapes");
+    let (mut seen, mut pills) = (0, 0);
     for menu in MENUS {
         open(&mut app, menu);
         let mut nodes = app.world_mut().query::<&Node>();
         for node in nodes.iter(app.world()) {
-            assert_eq!(node.border_radius, BorderRadius::ZERO, "{menu:?}");
+            assert!(shaped(node), "{menu:?} {node:?}");
+            pills += usize::from(even(node) == Some(Val::Px(theme::RADIUS_PILL)));
             seen += 1;
         }
     }
     assert!(seen > 200, "only {seen} nodes were checked");
+    assert!(pills >= MENUS.len(), "only {pills} pills were seen");
 }
 
 /// Without a renderer there is no blur material, and every menu keeps its dark veil, except

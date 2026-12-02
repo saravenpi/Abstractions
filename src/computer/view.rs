@@ -84,7 +84,7 @@ fn side() -> impl Bundle {
     };
     (
         node,
-        BackgroundColor(theme::PANEL_BLUR),
+        BackgroundColor(theme::GLASS),
         children![
             super::results::search(),
             super::readout::card(),
@@ -189,7 +189,7 @@ fn area() -> impl Bundle {
             overflow: Overflow::clip(),
             ..default()
         },
-        BackgroundColor(theme::PANEL_BLUR),
+        BackgroundColor(theme::GLASS),
         children![field(), crate::map::veil(), words()],
     )
 }

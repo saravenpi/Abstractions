@@ -13,6 +13,9 @@ mod font;
 #[cfg(test)]
 mod font_rig;
 mod fps;
+mod glass;
+#[cfg(test)]
+mod glass_rig;
 mod icon;
 #[cfg(test)]
 mod icon_tests;
@@ -42,6 +45,8 @@ mod style;
 mod table;
 #[cfg(test)]
 mod tests_panel;
+#[cfg(test)]
+mod tests_tone;
 pub mod theme;
 #[cfg(test)]
 mod theme_tests;
@@ -55,6 +60,7 @@ pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
 pub use chrome::{action, back, heading, notice, strip};
 pub use focus::move_focus;
+pub use glass::{glass, glass_card};
 pub use icon::{ICON_FONT, ICONS_VERSION, Icon, icon, icon_sized, icon_slot};
 pub use item::{entry, frame, item, item_with, label, link, step_button};
 pub use key_line::{KeyLine, KeySlot, bound, key_label, key_text};
@@ -78,7 +84,7 @@ pub use shade::hud_shadow;
 pub use shade::{OverWorld, Unshaded, reach};
 pub use sound::Cancels;
 pub use state::{EmptyState, NoticeRow, empty_state, notice_row};
-pub use style::{Filled, Look, Selected, Tone};
+pub use style::{Filled, Look, Primary, Selected, Tone};
 pub use table::{cell, head, row_with, table_head, table_row, value_cell};
 pub use tile::{TallRow, Tile, card, line, row_tall};
 pub use toast::{Toast, Weight};

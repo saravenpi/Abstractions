@@ -15,6 +15,7 @@ mod mix;
 mod music;
 mod pause;
 mod planet;
+mod queue;
 mod render;
 mod render_fauna;
 mod render_space;

@@ -51,21 +51,55 @@ fn publish(scene: Res<AudioScene>, settings: Res<Persistent<Settings>>, bridge: 
     bridge.0.publish(&scene, &settings.audio);
 }
 
+/// A cue to cross this frame: how much it matters, the cue, and how it reaches the ears.
+pub(super) type Pending = (f32, AudioCue, Spot);
+
+/// Returns how much `cue` heard as `spot` matters when the queue to the audio thread is full: the
+/// interface first, then the louder.
+pub(super) fn rank(cue: AudioCue, spot: &Spot) -> f32 {
+    match cue.is_interface() {
+        true => f32::INFINITY,
+        false => spot.air + spot.body,
+    }
+}
+
+/// Pushes `pending` to the audio thread through `shared`, the one that matters most first, and
+/// returns how many found the queue full and were lost.
+pub(super) fn send(pending: &mut [Pending], shared: &Shared) -> usize {
+    pending.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+    pending
+        .iter()
+        .filter(|(_, cue, spot)| !shared.push(*cue, spot))
+        .count()
+}
+
 /// Queues the cues written this frame: the flat ones as they are, and each sound of the world
-/// with how it reaches the listener from where it starts.
+/// with how it reaches the listener from where it starts. A sound under the floor of hearing even
+/// with nothing in its way is dropped before the ground between is read. When the queue is full,
+/// the interface and the louder sounds go first and the quietest are lost.
 fn forward(
     (mut cues, mut sounds): (MessageReader<AudioCue>, MessageReader<Sound>),
     (listener, ground): (Res<Listener>, Ground),
     bridge: Res<Bridge>,
+    mut pending: Local<Vec<Pending>>,
 ) {
-    for cue in cues.read() {
-        bridge.0.push(*cue, &Spot::FLAT);
-    }
+    pending.clear();
+    pending.extend(
+        cues.read()
+            .map(|cue| (rank(*cue, &Spot::FLAT), *cue, Spot::FLAT)),
+    );
     for sound in sounds.read() {
-        let between = ground.between(&listener, sound.from);
-        bridge
-            .0
-            .push(sound.cue, &spot(&listener, sound.from, between));
+        let open = ground.open(sound.from);
+        if !spot(&listener, sound.from, open).heard() {
+            continue;
+        }
+        let between = ground.hide(&listener, sound.from, open);
+        let heard = spot(&listener, sound.from, between);
+        pending.push((rank(sound.cue, &heard), sound.cue, heard));
+    }
+    let lost = send(&mut pending, &bridge.0);
+    if lost > 0 {
+        debug!("{lost} sounds lost to a full audio queue, the quietest of this frame");
     }
 }
 

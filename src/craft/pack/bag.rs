@@ -42,7 +42,9 @@ impl Pack {
     }
 
     /// Returns this pack wearing `bag` in place of what it wore, the old backpack stowed as an
-    /// item, or why it cannot: the rows that go must be empty and the old backpack needs a slot.
+    /// item, or why it cannot: the rows that go must be empty and the old backpack needs a slot. The
+    /// views are synced before the old backpack is stowed, so a grid left empty is not refilled from
+    /// a stale view of the backpack just put on.
     fn refit(mut self, bag: Option<Bag>) -> Result<Self, Kept> {
         let old = std::mem::replace(&mut self.backpack, bag);
         let left = slots(bag);
@@ -50,6 +52,7 @@ impl Pack {
             return Err(Kept::Loaded);
         }
         self.grid.resize(left, None);
+        self.sync_views();
         if let Some(old) = old
             && self.add_stack(Stuff::Backpack(old), old.material(), 1) == 0
         {

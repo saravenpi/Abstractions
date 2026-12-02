@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use bevy::tasks::{Task, TaskPool, TaskPoolBuilder, block_on, futures_lite::future::poll_once};
 
 use super::Cropped;
-use super::clear::{blocked, footprints, reaching};
+use super::clear::{blocked, footprints, holes, reaching};
 use super::fade::ranks;
 use super::ground::Ground;
 use super::tile::grow;
@@ -131,8 +131,9 @@ pub fn land(g: &mut Grower) {
     }
 }
 
-/// Starts building the nearest of the `wanted` bands, at most [`LANDS`] a frame and [`FLIGHTS`] at once.
-/// A band where no ground cover grows is settled bare at once.
+/// Starts building the nearest of the `wanted` bands, at most [`LANDS`] a frame and [`FLIGHTS`] at once,
+/// clear of the props, the cropped patches and the holes dug near each. A band where no ground cover grows
+/// is settled bare at once.
 pub fn fly(g: &mut Grower, wanted: &[(f32, Spot)], near: &mut Vec<(DVec3, f32)>) {
     let mut starts = 0;
     for &(_, spot) in wanted {
@@ -149,8 +150,14 @@ pub fn fly(g: &mut Grower, wanted: &[(f32, Spot)], near: &mut Vec<(DVec3, f32)>)
             continue;
         };
         let centre = (key.as_vec2() + 0.5) * TILE;
-        footprints(&g.chunks, g.terrain.embed(centre.x, 0.0, centre.y), near);
-        let around = (near.clone(), g.cropped.0.clone());
+        let at = g.terrain.embed(centre.x, 0.0, centre.y);
+        footprints(&g.chunks, at, near);
+        let mut bare = g.cropped.0.clone();
+        if let (Some(digs), Some(planet)) = (g.digs.as_deref(), g.planet.as_deref()) {
+            let radius = g.terrain.globe().radius();
+            holes(digs.all(), planet.body, (at.normalize(), radius), &mut bare);
+        }
+        let around = (near.clone(), bare);
         let flight = Flight::start(&g.terrain, carpet, spot, around);
         g.meadow.flights.insert(spot, flight);
         starts += 1;

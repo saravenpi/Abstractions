@@ -23,10 +23,11 @@ use crate::settings::{Persistent, Settings};
 use crate::space::Anchor;
 use crate::world::canopy::Canopy;
 use crate::world::chunks::Sited;
+use crate::world::digs::Digs;
 use crate::world::focus::Frames;
 use crate::world::globe::Chart;
 use crate::world::scatter::Carpet;
-use crate::world::{CHUNK_SIZE, Terrain};
+use crate::world::{CHUNK_SIZE, Planet, Terrain};
 
 /// One band of one tile: the tile's key, its low corner over [`TILE`] in whole tiles from the origin of the
 /// view, and the index of the band in [`super::tune::BANDS`].
@@ -71,6 +72,10 @@ pub struct Grower<'w, 's> {
     transforms: TransformHelper<'w, 's>,
     pub(super) chunks: Query<'w, 's, (&'static Sited, &'static Canopy)>,
     settings: Option<Res<'w, Persistent<Settings>>>,
+    /// The holes dug on every planet, none before a world is loaded.
+    pub(super) digs: Option<Res<'w, Digs>>,
+    /// The planet the blades grow on.
+    pub(super) planet: Option<Res<'w, Planet>>,
 }
 
 /// Returns the chunk that holds the middle of tile `key`.

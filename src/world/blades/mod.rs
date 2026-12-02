@@ -32,6 +32,7 @@ use bevy::time::common_conditions::on_timer;
 
 pub use material::{BladeMaterial, TurfUniform};
 
+use super::digs::TerrainDug;
 use super::props::PropAssets;
 use super::scatter::{Flora, turf_of};
 use super::{GroundMaterial, Terrain};
@@ -40,6 +41,7 @@ use crate::screens::playing;
 use crate::settings::{GrassDensity, Persistent, Settings};
 use crate::space::Anchor;
 use crate::wind::Wind;
+use clear::redig;
 use gust::gust;
 use material::{blade_material, wind_map, wind_texel};
 use tiles::{Meadow, tend};
@@ -149,7 +151,12 @@ pub(super) fn plugin(app: &mut App) {
         )
         .add_systems(
             Update,
-            (look.run_if(on_timer(LOOK)), tend)
+            (
+                look.run_if(on_timer(LOOK)),
+                redig.run_if(on_message::<TerrainDug>),
+                tend,
+            )
+                .chain()
                 .run_if(playing)
                 .run_if(resource_exists::<BladeAssets>.and_then(resource_exists::<Anchor>)),
         )
@@ -167,6 +174,8 @@ pub(super) fn plugin(app: &mut App) {
 mod tests_clump;
 #[cfg(test)]
 mod tests_cost;
+#[cfg(test)]
+mod tests_dug;
 #[cfg(test)]
 mod tests_fade;
 #[cfg(test)]

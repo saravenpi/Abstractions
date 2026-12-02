@@ -129,6 +129,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Rivers show from the air as dark wet lines in their valleys, and no longer pop in as you come down.
 - A river bed no longer climbs over a hill: the valley cuts through it.
 - Trees of one kind are no longer clones: each kind grows three different individuals at every age, and every tree leans a little its own way.
+- Grass no longer floats over a hole you dug.
 
 ## [0.13.0] - 2026-11-25
 

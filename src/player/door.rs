@@ -4,15 +4,12 @@
 
 use bevy::prelude::*;
 
+use super::wake::Others;
 use super::{Interact, Player, Verb};
 use crate::audio::AudioCue;
-use crate::avatar::Avatar;
 use crate::home::{Base, Door};
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
-
-/// The robots of the other players of a session: puppets with no parent.
-type Others = (With<Avatar>, Without<ChildOf>, Without<Player>);
 
 /// Returns true when the anchor is on the round ground of the planet of `base`, where its points
 /// can be read.

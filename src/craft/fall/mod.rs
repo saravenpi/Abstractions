@@ -1,6 +1,6 @@
 //! The fall of the robot: a body whose head or torso is gone is destroyed. The robot wakes in a
-//! spare body at the home base, whole again, and the gear it carried waits where it fell until it
-//! comes back for it.
+//! spare body at the home base, on the pad of the repair station inside the habitat, whole again,
+//! and the gear it carried waits where it fell until it comes back for it.
 
 mod cache;
 mod health;
@@ -17,7 +17,7 @@ use super::Pack;
 use crate::avatar::hurt::Scars;
 use crate::condition::Condition;
 use crate::home::Base;
-use crate::player::{Player, place};
+use crate::player::{Others, Player, berth};
 use crate::screens::playing;
 use crate::space::{Anchor, Frame};
 
@@ -47,13 +47,14 @@ pub fn leave(left: &mut Left, pack: &mut Pack, (body, at): (crate::universe::Bod
 }
 
 /// Replaces a destroyed robot with a spare one: the gear it carried goes into the cache where it
-/// fell, every part is whole again, and the body stands at the wake point of the base when the
-/// planet it fell on is the one the base stands on.
+/// fell, every part is whole again, and the body stands on the pad of the repair station of the
+/// base, or beside it when another player stands there, when the planet it fell on is the one the
+/// base stands on.
 pub(crate) fn wake(
     mut commands: Commands,
     (mut condition, mut pack, mut left): (ResMut<Condition>, ResMut<Pack>, ResMut<Left>),
     (anchor, base): (Res<Anchor>, Option<Res<Base>>),
-    player: Query<&Transform, With<Player>>,
+    (player, others): (Query<&Transform, With<Player>>, Query<&Transform, Others>),
 ) {
     if let (Ok(body), Frame::Surface(planet)) = (player.single(), anchor.frame) {
         leave(
@@ -66,9 +67,8 @@ pub(crate) fn wake(
     let Some(base) = base.filter(|base| anchor.frame == Frame::Surface(base.body)) else {
         return;
     };
-    let feet = anchor.to_render(base.wake);
-    let toward = (anchor.rotation * base.look()).as_vec3();
-    commands.queue(move |world: &mut World| place(world, feet, toward));
+    let others = others.iter().map(|at| at.translation);
+    berth(&mut commands, (&anchor, &base), others);
 }
 
 /// Registers the fall, the cache and the way back to it.

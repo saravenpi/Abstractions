@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use bevy::prelude::*;
 
 pub use super::tile::Tile;
+use crate::life::Life;
 use crate::universe::STANDARD_GRAVITY;
 use crate::world::globe::{Face, Globe};
 
@@ -92,4 +93,21 @@ pub fn tiles(dry: usize, want: usize) -> Vec<(Zone, Tile)> {
         })
     };
     globes().into_iter().flat_map(each).flatten().collect()
+}
+
+/// Returns the 5,000 m globe of the lush test seed of `gravity` carrying `life`.
+pub fn lush(gravity: f64, life: Option<Life>) -> Arc<Globe> {
+    Arc::new(Globe::new(LUSH, 5000.0, gravity).with_life(life))
+}
+
+/// Returns chunks spread over every face of `globe`, four chunks apart over a block of about 1.5 km, each
+/// with some land.
+pub fn spread(globe: &Arc<Globe>) -> Vec<Tile> {
+    let block = (0..6).flat_map(|i| (0..6).map(move |j| IVec2::new(i * 4 - 12, j * 4 - 12)));
+    let all: Vec<IVec2> = block.collect();
+    Face::ALL
+        .into_iter()
+        .flat_map(|face| all.iter().map(move |&c| Tile::new(globe, face, c)))
+        .filter(|t| t.dry() >= 10)
+        .collect()
 }

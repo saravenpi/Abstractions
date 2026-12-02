@@ -3,7 +3,9 @@
 use bevy::prelude::*;
 
 use super::Placement;
+use super::tune::{CLOSE, PASS};
 use crate::world::propmesh::{Plant, TREES};
+use crate::world::props::footprint;
 use crate::world::{SEA_LEVEL, Terrain};
 
 /// Room a tree of scale one keeps around its trunk, in meters.
@@ -56,6 +58,20 @@ pub fn room(p: &Placement) -> f32 {
         LOW_ROOM
     };
     base * p.scale
+}
+
+/// Returns the room big prop `p` keeps on a planet with forests, where the forest is `dense` from 0 to 1, or
+/// its [`room`] on one without: a tree gives up room in a forest, but never so much that less than [`PASS`]
+/// metres are left between its bark and the bark of its neighbour.
+pub fn room_in(p: &Placement, dense: Option<f32>) -> f32 {
+    let Some(dense) = dense else {
+        return room(p);
+    };
+    let kept = room(p) * (1.0 - CLOSE * dense.clamp(0.0, 1.0));
+    match (p.plant as usize) < TREES {
+        true => kept.max(footprint(p) + PASS * 0.5),
+        false => kept,
+    }
 }
 
 /// Returns true when a big prop at `spot` keeping `room` stands closer to an already placed one than their two

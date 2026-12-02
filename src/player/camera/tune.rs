@@ -47,8 +47,10 @@ pub const LOCK_CONE: f32 = 0.5;
 /// closed in a second is `1 - exp(-LOCK_RATE)`.
 pub const LOCK_RATE: f32 = 4.0;
 
-/// Height above the root of an animal the lock looks at, in metres.
-pub const LOCK_HEIGHT: f32 = 0.8;
+/// Least height above the root of an animal the lock looks at, in metres: it looks at the hips of
+/// one that stands, which puts the middle of a small animal too near the ground to see.
+pub const LOCK_HEIGHT: f32 = 0.3;
 
-/// Turn of the mouse in one frame that breaks the lock, in radians: a deliberate flick.
-pub const LOCK_FLICK: f32 = 0.12;
+/// Speed of a turn of the mouse that breaks the lock, in radians per second: a deliberate flick,
+/// 0.12 radians in a frame at 60 frames per second, the same flick at any frame rate.
+pub const LOCK_FLICK: f32 = 7.2;

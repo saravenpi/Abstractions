@@ -141,6 +141,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Poison and fire wear large animals down slower: a long string of fire rounds no longer burns a boss out on its own.
 - In multiplayer, a melee blow on another robot lands where the blade passes through its body, even on a fast swing, hits as hard as the move it is (heavy blows more), and pauses and shakes like a blow on an animal.
 - A dodged animal blow no longer clangs or throws sparks off the robot, and a blow that lands is heard once instead of twice.
+- Lock-on aims at the middle of the animal by its size instead of a fixed 0.8 m, so a big boss is no longer locked at the knees, and the flick that breaks the lock is the same at any frame rate.
 
 ## [0.13.0] - 2026-11-25
 

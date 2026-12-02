@@ -41,6 +41,21 @@ fn a_living_world_holds_many_tracts() {
     }
 }
 
+/// No tract covers more than two fifths of the land of a world like the Earth, on seeds 1, 7 and 42:
+/// the steppe keeps to its dry band and the land stays varied.
+#[test]
+fn no_tract_covers_most_of_the_land() {
+    for seed in [1, 7, 42] {
+        let survey = earth(seed).survey(2500);
+        for (tract, share) in &survey {
+            assert!(
+                *share <= 0.4,
+                "seed {seed}: {tract:?} covers {share}: {survey:?}"
+            );
+        }
+    }
+}
+
 /// Where a range stands upwind the air has rained out: on three seeds some land lies in a deep rain shadow,
 /// and there the wetness is under half of what the climate alone gives.
 #[test]

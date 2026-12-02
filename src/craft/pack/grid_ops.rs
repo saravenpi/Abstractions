@@ -1,6 +1,6 @@
 //! Slot grid operations: adding, draining, swapping, splitting, quick-moving, and sorting slots.
 
-use super::slot::{BAR_SLOTS, GRID_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
+use super::slot::{BAR_SLOTS, STACK_MAX, SlotEntry};
 use super::{Item, Pack};
 use crate::craft::armor::Armor;
 use crate::craft::gun::{Gun, GunKind};
@@ -14,7 +14,7 @@ fn sort_key(pack: &Pack, entry: &SlotEntry) -> (u8, String) {
         SlotEntry::Armor(id) => (2, pack.armor(id).map_or_else(String::new, Armor::name)),
         SlotEntry::Stack { stuff, .. } => {
             let group = match stuff {
-                Stuff::Placeable(_) => 3,
+                Stuff::Placeable(_) | Stuff::Backpack(_) => 3,
                 Stuff::Bullet(_) => 4,
                 Stuff::Charge(_) => 5,
                 Stuff::Wood(_) => 6,
@@ -27,7 +27,7 @@ fn sort_key(pack: &Pack, entry: &SlotEntry) -> (u8, String) {
 }
 
 impl Pack {
-    /// Returns the total discrete item count of `stuff` across all 30 slots.
+    /// Returns the total discrete item count of `stuff` across every slot.
     pub fn count_of(&self, stuff: &Stuff) -> u32 {
         self.grid
             .iter()
@@ -77,7 +77,7 @@ impl Pack {
                 }
             }
         }
-        for idx in (BAR_SLOTS..TOTAL_SLOTS).chain(0..BAR_SLOTS) {
+        for idx in self.stowing() {
             if count == 0 {
                 break;
             }
@@ -101,7 +101,7 @@ impl Pack {
         if self.count_of(stuff) < u32::from(want) {
             return false;
         }
-        for idx in (BAR_SLOTS..TOTAL_SLOTS).chain(0..BAR_SLOTS) {
+        for idx in self.stowing() {
             if want == 0 {
                 break;
             }
@@ -125,7 +125,7 @@ impl Pack {
     /// Keeps a newly crafted firearm in the first free hotbar or pack slot and returns its id.
     pub fn keep_gun(&mut self, kind: GunKind, barrel: Mineral) -> Option<u32> {
         self.ensure_grid();
-        let slot = (0..TOTAL_SLOTS).find(|&i| self.grid[i].is_none())?;
+        let slot = self.grid.iter().position(Option::is_none)?;
         let id = self.next;
         self.next = self.next.wrapping_add(1);
         self.guns.push(Gun::new(id, kind, barrel));
@@ -137,7 +137,7 @@ impl Pack {
     /// Swaps or merges slot `from` into slot `to`, returning true when anything changed.
     pub fn swap_slots(&mut self, from: usize, to: usize) -> bool {
         self.ensure_grid();
-        if from >= TOTAL_SLOTS || to >= TOTAL_SLOTS || from == to {
+        if from >= self.capacity() || to >= self.capacity() || from == to {
             return false;
         }
         if let (
@@ -206,14 +206,14 @@ impl Pack {
         }
     }
 
-    /// Quick-moves slot `from` between the hotbar (`0..6`) and pack grid (`6..30`).
+    /// Quick-moves slot `from` between the hotbar (`0..6`) and the pack grid after it.
     pub fn quick_move(&mut self, from: usize) -> bool {
         self.ensure_grid();
         let Some(entry) = self.grid.get(from).copied().flatten() else {
             return false;
         };
         let range: Vec<usize> = if from < BAR_SLOTS {
-            (BAR_SLOTS..TOTAL_SLOTS).collect()
+            (BAR_SLOTS..self.capacity()).collect()
         } else {
             (0..BAR_SLOTS).collect()
         };
@@ -259,10 +259,10 @@ impl Pack {
         true
     }
 
-    /// Merges matching stacks in the 24-slot pack grid (`6..30`) and sorts them by item category.
+    /// Merges matching stacks in the pack grid after the hotbar and sorts them by item category.
     pub fn sort_grid(&mut self) {
         self.ensure_grid();
-        let mut raw: Vec<SlotEntry> = self.grid[BAR_SLOTS..TOTAL_SLOTS]
+        let mut raw: Vec<SlotEntry> = self.grid[BAR_SLOTS..]
             .iter_mut()
             .filter_map(Option::take)
             .collect();
@@ -302,7 +302,8 @@ impl Pack {
             }
         }
         merged.sort_by_key(|a| sort_key(self, a));
-        for (idx, item) in merged.into_iter().take(GRID_SLOTS).enumerate() {
+        let room = self.capacity() - BAR_SLOTS;
+        for (idx, item) in merged.into_iter().take(room).enumerate() {
             self.grid[BAR_SLOTS + idx] = Some(item);
         }
         self.sync_views();

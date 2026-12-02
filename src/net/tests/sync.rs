@@ -119,6 +119,27 @@ fn chest_relay_applies_events() {
     );
 }
 
+/// A break the server credits to this player keeps the prop aside to be spilled here; a break by
+/// someone else only removes it, so the content of a chest comes out once.
+#[test]
+fn chest_break_spills_for_the_breaker_only() {
+    let (mut app, script) = joined("chest-break");
+    let props = vec![
+        sample_prop(7, BodyId::default()),
+        sample_prop(8, BodyId::default()),
+    ];
+    push(&script, ClientEvent::Message(ServerMsg::Chests(props)));
+    for (id, by) in [(7, PlayerId(3)), (8, PlayerId(1))] {
+        let broken = ChestEvent::Broken { id, by };
+        push(&script, ClientEvent::Message(ServerMsg::Chest(broken)));
+    }
+    run(&mut app, 2);
+    let world = app.world().resource::<ChestWorld>();
+    assert!(world.chests.props.is_empty());
+    let mine: Vec<u64> = world.broken.iter().map(|prop| prop.id).collect();
+    assert_eq!(mine, [7]);
+}
+
 /// Felled trees send once per tree and remote tree falls update `Felled` without echoing back.
 #[test]
 fn tree_relay_avoids_echo_loop() {

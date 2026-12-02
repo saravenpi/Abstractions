@@ -1,4 +1,4 @@
-//! The 24+6 slot grid: six hotbar slots (`0..6`) and a 6x4 pack grid (`6..30`), stacking materials up to 64.
+//! The slots: a hotbar (`0..6`), a 6x4 grid (`6..30`), then backpack rows. Stacks go up to 64.
 
 use serde::{Deserialize, Serialize};
 
@@ -9,11 +9,17 @@ use crate::craft::matter::{Material, Stuff};
 /// Number of hotbar slots at the front of the grid (`0..6`).
 pub const BAR_SLOTS: usize = 6;
 
-/// Number of storage slots in the 6x4 pack grid (`6..30`).
+/// Number of storage slots in the 6x4 pack grid (`6..30`) of a robot that wears no backpack.
 pub const GRID_SLOTS: usize = 24;
 
-/// Total inventory slots held in [`Pack::grid`].
+/// Slots of [`Pack::grid`] without a backpack. [`Pack::capacity`] counts the backpack rows too.
 pub const TOTAL_SLOTS: usize = BAR_SLOTS + GRID_SLOTS;
+
+/// Slots in one row of the pack grid.
+pub const COLUMNS: usize = 6;
+
+/// Most slots [`Pack::grid`] ever holds: the largest backpack worn.
+pub const MAX_SLOTS: usize = TOTAL_SLOTS + crate::craft::matter::Bag::MOST_ROWS * COLUMNS;
 
 /// Maximum discrete items in one stack slot, matching the grid style.
 pub const STACK_MAX: u16 = 64;
@@ -41,7 +47,7 @@ pub enum SlotEntry {
 /// Sparse slot representation so TOML never serializes null elements.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct PlacedSlot {
-    /// Zero-based slot index in `0..TOTAL_SLOTS`.
+    /// Zero-based slot index in `0..MAX_SLOTS`.
     pub slot: u8,
     /// Item or stack stored at `slot`.
     pub entry: SlotEntry,
@@ -64,17 +70,14 @@ pub mod serde_equipped {
     }
 }
 
-/// Sparse TOML-safe serializer for `[Option<SlotEntry>; TOTAL_SLOTS]`.
+/// Sparse TOML-safe serializer for the slots of [`super::Pack::grid`].
 pub mod serde_grid {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-    use super::{PlacedSlot, STACK_MAX, SlotEntry, TOTAL_SLOTS};
+    use super::{COLUMNS, MAX_SLOTS, PlacedSlot, STACK_MAX, SlotEntry, TOTAL_SLOTS};
 
     /// Writes only occupied slots as `PlacedSlot` entries.
-    pub fn serialize<S: Serializer>(
-        grid: &[Option<SlotEntry>; TOTAL_SLOTS],
-        to: S,
-    ) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(grid: &[Option<SlotEntry>], to: S) -> Result<S::Ok, S::Error> {
         let sparse: Vec<PlacedSlot> = grid
             .iter()
             .enumerate()
@@ -88,15 +91,19 @@ pub mod serde_grid {
         sparse.serialize(to)
     }
 
-    /// Reads sparse slot entries back into `[Option<SlotEntry>; TOTAL_SLOTS]`.
+    /// Reads sparse slot entries back into the slots: the 30 of a bare robot, and whole rows after
+    /// them as far as the entries reach, which a backpack was worn for.
     pub fn deserialize<'de, D: Deserializer<'de>>(
         from: D,
-    ) -> Result<[Option<SlotEntry>; TOTAL_SLOTS], D::Error> {
+    ) -> Result<Vec<Option<SlotEntry>>, D::Error> {
         let sparse = Vec::<PlacedSlot>::deserialize(from)?;
-        let mut grid = [None; TOTAL_SLOTS];
+        let last = sparse.iter().map(|placed| usize::from(placed.slot)).max();
+        let reach = last.map_or(0, |last| last + 1).min(MAX_SLOTS);
+        let extra = reach.saturating_sub(TOTAL_SLOTS).div_ceil(COLUMNS);
+        let mut grid = vec![None; TOTAL_SLOTS + extra * COLUMNS];
         for placed in sparse {
             let idx = usize::from(placed.slot);
-            if idx < TOTAL_SLOTS {
+            if idx < grid.len() {
                 grid[idx] = Some(match placed.entry {
                     SlotEntry::Stack {
                         stuff,
@@ -122,8 +129,10 @@ pub(super) fn units_from_mass(stuff: &Stuff, mass: f32) -> u16 {
 }
 
 impl Pack {
-    /// Migrates legacy `items` and `stacks` TOML data into `grid[0..30]` when `grid` is empty.
+    /// Gives the grid the rows of the worn backpack, and migrates legacy `items` and `stacks` TOML
+    /// data into `grid[0..30]` when `grid` is empty.
     pub fn ensure_grid(&mut self) {
+        self.grow();
         let empty = self.grid.iter().all(Option::is_none);
         if !empty || (self.items.is_empty() && self.guns.is_empty() && self.stacks.is_empty()) {
             return;
@@ -166,8 +175,7 @@ impl Pack {
                 continue;
             }
             let mut left = units_from_mass(&stack.stuff, stack.mass);
-            let slots = (BAR_SLOTS..TOTAL_SLOTS).chain(0..BAR_SLOTS);
-            for idx in slots {
+            for idx in self.stowing() {
                 if left == 0 {
                     break;
                 }

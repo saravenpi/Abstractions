@@ -8,31 +8,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Solar eclipses happen for real. When a moon or a planet passes in front of the star, the body covers its disc, and the sunlight, the glare and the daylight of the sky drop by the share of the disc it hides. At totality the sky goes as dark as night, the stars come out and the corona shows around the star. A moon that passes behind its planet goes dark by the same rule, with a soft edge the width of the star.
+- Craftable workbench: place it like a chest, craft every recipe within 5 m of it, and break it with `H` to carry it on. It is saved with the world and shared in multiplayer.
+- Worn armor now shows on the robot: every Mineral Plate and Aegis piece is a set of plates on the head, chest, legs or boots in the colour of its mineral, with a cyan trim on shielded pieces, on your own body and on other players.
+- Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
+- Mouse drag and drop in the pack and the chest: drag an item between the pack grid, the hotbar, the armor slots and the chest grid to move, merge or swap it, and drag with the right button to carry half a stack. The pack screen now shows the robot itself, turning slowly, with its armor slots beside the body parts they cover, a backpack slot, and its health, shield and armor.
+- The pack screen has a backpack slot beside the robot: drop a backpack on it to wear it, and click it or drag it back to the pack to take it off. The robot on the screen wears your armor and your backpack.
 
 ### Changed
 
 - On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
+- Far terrain now slides smoothly between levels of detail as you climb away from a planet or come back down: each piece of ground blends its shape, light and colour into the coarser one with distance, where it used to jump from one size of polygon to the next.
+- Animals near the robot are drawn with smooth bodies and real anatomy: eyeballs with an iris and a pupil shaped by their diet under lids, placed forward on hunters and on the sides of grazers; curved, ridged horns and branching antlers; jaws with teeth, gums and a tongue, hooked beaks, lips and nostrils; and fur, scales, bare skin, shell or horn as surface relief picked from their tissue and climate. Far animals keep their plain meshes.
+- Crafting needs a station: the workshop under the canopy of the home base, or a placed workbench. The interact key opens the workshop there. Away from both, the hands still make planks, sticks, charcoal, torches, the workbench itself, and tools with a head of stone, bone or wood; any other recipe says a workshop or a workbench is needed.
+- Multiplayer protocol 8: a workbench is a new kind of placed prop, so a 0.14 game and a 0.13 server or game cannot play together. Worlds saved by 0.13 load unchanged.
+- Multiplayer protocol 8: the vitals record carries what each robot wears. Clients and servers on protocol 7 no longer connect.
 
 ### Fixed
 
 - The sun no longer shows a black centre. A planet or a moon that passed between you and the star, its night side toward you, was drawn as a black dot at least a pixel wide, most of the width of the star, for as long as it crossed the disc. A body that shows its night side is now drawn at its true size.
-### Fixed
-
 - Attacks land only where something you see reaches you. A creature strikes when the part that carries the blow (jaw, horn, paw, tail), as drawn in its pose, touches the robot, and it walks up until its drawn body reaches. Bosses no longer hit from afar: a Seismic Slam sends a ring that follows the ground and strikes where it passes a robot standing on it, a Rampage Charge strikes what the body runs into, and Bio Barrage bolts are aimed, fall with gravity and strike what the ball touches. Creature bodies collide along their drawn length, and hunters close in on their prey before it falls.
-### Fixed
-
 - Going underground: the game no longer puts you back on the surface when you walk into a cave or stand in a hole you dug. The ground under you is what you stand on, and a save made in a cave resumes in it. Only a body with nothing under it is still brought back.
 - Cave mouths are closed: each mouth is a hole cut in the ground with a full rock wall joined to its rim and a walkable ramp down to the tunnel, so you can no longer see or fall under the map there. No grass or trees stand over the hole, and digging beside a mouth leaves its rim in place.
-### Changed
-
-- Far terrain now slides smoothly between levels of detail as you climb away from a planet or come back down: each piece of ground blends its shape, light and colour into the coarser one with distance, where it used to jump from one size of polygon to the next.
-### Fixed
-
 - The sea is one sea at every distance: the dark disc of water under the player with a lighter sea around it is gone, the far sea keeps the deep blue of the near one, and its waves, foam and glints fade with distance.
 - Flying fast over a sea no longer shows the bare sea bed or half-loaded ground where water should be, and deep water no longer turns transparent while the ground under it loads: the sea reads its depth from the height of the planet, not from what is drawn below.
-### Changed
-
-- Animals near the robot are drawn with smooth bodies and real anatomy: eyeballs with an iris and a pupil shaped by their diet under lids, placed forward on hunters and on the sides of grazers; curved, ridged horns and branching antlers; jaws with teeth, gums and a tongue, hooked beaks, lips and nostrils; and fur, scales, bare skin, shell or horn as surface relief picked from their tissue and climate. Far animals keep their plain meshes.
+- A placed chest, torch or workbench now breaks with the strike key `H` (the middle mouse button still works) and the prompt names it. The chest comes back as an item with everything it held, so it can be moved. In multiplayer only the player who broke it gets the drops, and armor in the chest goes to that player's pack.
+- The chest screen frees the mouse cursor, so both of its grids take clicks and drags, and Escape closes it without opening the pause menu.
+- In the chest screen the keys shown on Quick Stack (`Q`) and Sort (`R`) now do what their buttons do.
 
 ## [0.13.0] - 2026-11-25
 

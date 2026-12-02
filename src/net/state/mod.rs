@@ -51,6 +51,7 @@ fn frame(app: &mut App) {
         draw::ships.run_if(resource_exists::<ship::Looks>),
         draw::companions.run_if(resource_exists::<Assets<Image>>),
         draw::wounds.run_if(track::kept),
+        draw::outfits.run_if(track::kept),
         draw::swings.run_if(track::kept),
     );
     let placed = drawn

@@ -6,24 +6,25 @@
 use bevy::math::Vec2;
 
 use super::bench::INTENTS;
+use super::blocks::{APART, DETAIL, PACK};
 use super::cards::WORDS;
 use super::detail::BAR_LABEL;
+use super::figure::FIGURE;
 use super::glyph::{CARD, ROW};
 use super::intent;
 use super::keys::{MAKE_LEGEND, PACK_LEGEND};
 use super::rows::{FACT, NAME as ROW_NAME, WEAR};
 use super::slots::NAME;
-use super::view::{DETAIL, PACK};
 use crate::settings::InterfaceSize;
 use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, STAT_METER, theme, ui_scale};
 
 /// Returns the width in pixels of `chars` glyphs of text of `size`.
-fn wide(chars: usize, size: f32) -> f32 {
+pub(super) fn wide(chars: usize, size: f32) -> f32 {
     chars as f32 * size * theme::GLYPH_ASPECT
 }
 
 /// Every window and interface size the game supports, as the logical size it lays out at.
-fn layouts() -> Vec<Vec2> {
+pub(super) fn layouts() -> Vec<Vec2> {
     let windows = [
         Vec2::new(960.0, 540.0),
         Vec2::new(1280.0, 720.0),
@@ -109,8 +110,9 @@ fn header_needs() -> f32 {
     tabs + theme::GUTTER + wide(load.len(), theme::FONT_SMALL)
 }
 
-/// The tabs and the load fit across the heading, the workshop and the pack each fit the width on
-/// their own tab, and so do the six hotbar slots and the footer.
+/// The tabs and the load fit across the heading, the workshop fits the width on its tab, and so
+/// do the six hotbar slots and the footer. On the Pack tab the figure of the robot and the grid
+/// fit side by side a clear gap apart; `tests_blocks` checks the rest of that tab.
 #[test]
 fn the_panes_fit_every_width() {
     let words = wide(1, theme::FONT_SMALL) + wide(NAME, theme::FONT_SMALL);
@@ -127,7 +129,7 @@ fn the_panes_fit_every_width() {
         let inner = window.x - 2.0 * theme::EDGE;
         assert!(header_needs() <= inner, "{window}: heading");
         assert!(workshop_needs() <= inner, "{window}: workshop");
-        assert!(PACK + theme::GUTTER + DETAIL <= inner, "{window}: pack");
+        assert!(FIGURE + APART + PACK <= inner, "{window}: pack");
         assert!(
             wide(ROW_NAME, theme::FONT_BODY) <= row_room,
             "{window}: row name"

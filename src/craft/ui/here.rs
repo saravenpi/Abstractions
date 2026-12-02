@@ -1,10 +1,12 @@
 //! Where the robot stands, as the workshop reads it: the place a tool is used on, the planet that
-//! decides the treatments, and the life that names the tissues.
+//! decides the treatments, the life that names the tissues, and the station in reach.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use crate::craft::build::Place;
+use crate::craft::build::station::Station;
+use crate::craft::chest::Near;
 use crate::life::Life;
 use crate::space::Location;
 use crate::universe::{PlanetSpec, Universe};
@@ -25,6 +27,8 @@ pub struct Here<'w> {
     location: Option<Res<'w, Location>>,
     /// Its ground and life.
     terrain: Option<Res<'w, Terrain>>,
+    /// The station the robot stands at.
+    near: Option<Res<'w, Near>>,
 }
 
 impl Here<'_> {
@@ -32,6 +36,11 @@ impl Here<'_> {
     pub fn planet(&self) -> Option<PlanetSpec> {
         let (universe, location) = (self.universe.as_deref()?, self.location.as_deref()?);
         Some(universe.planet(location.body))
+    }
+
+    /// Returns the workshop or the workbench in reach, or nothing away from every station.
+    pub fn station(&self) -> Option<Station> {
+        self.near.as_deref().and_then(|near| near.station)
     }
 
     /// Returns the place a tool is used on here.

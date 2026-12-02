@@ -77,6 +77,7 @@ fn stack_signature(stuff: &Stuff) -> String {
             Stuff::Charge(_) => "propellant".to_string(),
             Stuff::Bullet(_) => "ammunition".to_string(),
             Stuff::Placeable(_) => "placeable".to_string(),
+            Stuff::Backpack(_) => "backpack".to_string(),
             Stuff::Mineral(_) => "stone".to_string(),
             Stuff::Tissue { .. } => unreachable!(),
         };

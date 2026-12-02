@@ -41,12 +41,15 @@ impl Deed<'_> {
         self.lines().get(self.bench.cursor).map(|line| line.what)
     }
 
-    /// Runs `press`.
+    /// Runs `press`, or says why it cannot be done here: see [`Deed::barred`].
     pub fn press(&mut self, press: Press) {
+        if let Some(why) = self.barred(press) {
+            self.bench.note = why.to_string();
+            return;
+        }
         let (intent, pick) = (self.bench.intent, self.bench.pick);
         match press {
             Press::Pane(pane) => self.bench.pane = pane,
-            Press::GridSlot(at) => self.click_grid_slot(at),
             Press::SortPack => self.sort_pack(),
             Press::Category(cat) => self.pick_category(cat),
             Press::Recipe(idx) => self.bench.recipe_idx = idx,

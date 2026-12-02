@@ -4,6 +4,7 @@
 use super::bench::Pane;
 use super::click::Press;
 use super::keys::{MAKE_BINDS, binds, moves};
+use super::open::first_pane;
 
 /// Every action of each pane has a word and a key name on its button, and its own key.
 #[test]
@@ -55,4 +56,11 @@ fn every_move_is_in_the_legend() {
             );
         }
     }
+}
+
+/// The screen opens on the pack, and on the workshop when the interact key asked at a station.
+#[test]
+fn the_interact_key_at_a_station_opens_the_workshop_tab() {
+    assert_eq!(first_pane(false), Pane::Pack);
+    assert_eq!(first_pane(true), Pane::Workshop);
 }

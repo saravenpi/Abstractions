@@ -7,7 +7,7 @@
 use bevy::math::DVec3;
 use serde::{Deserialize, Serialize};
 
-use super::{Item, Pack, SlotEntry, TOTAL_SLOTS};
+use super::{Item, Pack, SlotEntry};
 use crate::universe::BodyId;
 
 /// A tool taken out of the pack, with the hotbar slot it stood in.
@@ -59,7 +59,7 @@ impl Pack {
         let id = item.id;
         self.out.retain(|out| out.item.id != id);
         self.items.push(item);
-        match slot.filter(|s| *s < TOTAL_SLOTS && self.grid[*s].is_none()) {
+        match slot.filter(|s| self.grid.get(*s).is_some_and(Option::is_none)) {
             Some(slot) => self.grid[slot] = Some(SlotEntry::Tool(id)),
             None => {
                 if let Some(free) = self.grid.iter_mut().find(|s| s.is_none()) {

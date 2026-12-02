@@ -21,7 +21,7 @@ pub fn made_note(name: &str, slot: Option<usize>) -> String {
 
 impl Deed<'_> {
     /// Returns the focused proposal after its swaps, if the pack can make it.
-    fn chosen(&self) -> Option<Proposal> {
+    pub(super) fn chosen(&self) -> Option<Proposal> {
         let stock = self.pack.stock();
         offer(&self.bench, &stock, &self.here.place())
             .ok()

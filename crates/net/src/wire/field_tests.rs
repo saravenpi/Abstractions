@@ -45,17 +45,18 @@ fn sixteen_robots_fit_one_datagram() {
     assert_eq!(batches.len(), 1, "{} bytes", batches[0].len());
 }
 
-/// A vitals body takes 11 bytes, comes back within the packing error, and is refused at any
-/// other length.
+/// A vitals body takes 16 bytes, comes back within the packing error with what the robot wears
+/// kept byte for byte, and is refused at any other length.
 #[test]
 fn a_vitals_body_comes_back() {
     let sent = VitalsBody {
         harm: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0],
         heat: 0.35,
+        wear: [0, 0x97, 1, 24, 3],
     };
     let mut bytes = Vec::new();
     sent.encode(&Frame::Around(planet()), &mut bytes);
-    assert_eq!(bytes.len(), 11);
+    assert_eq!(bytes.len(), 16);
     let got = VitalsBody::decode(&Frame::Around(planet()), &bytes).unwrap();
     assert!(
         got.harm
@@ -65,7 +66,9 @@ fn a_vitals_body_comes_back() {
     );
     assert_eq!((got.harm[0], got.harm[9]), (0.0, 1.0));
     assert!((got.heat - sent.heat).abs() < 0.002);
-    assert!(VitalsBody::decode(&Frame::Around(planet()), &bytes[..10]).is_none());
+    assert_eq!(got.wear, sent.wear);
+    assert!(VitalsBody::decode(&Frame::Around(planet()), &bytes[..15]).is_none());
+    assert!(VitalsBody::decode(&Frame::Around(planet()), &bytes[..11]).is_none());
     bytes.push(0);
     assert!(VitalsBody::decode(&Frame::Around(planet()), &bytes).is_none());
 }

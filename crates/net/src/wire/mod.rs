@@ -91,11 +91,11 @@ pub use robot::{
 };
 pub use ship::{ShipBody, WARP_ACTIVE, WARP_OFF, WARP_SPOOLING};
 pub use stream::{CLIENT_MESSAGE_MAX, MESSAGE_MAX, StreamError, decode, encode};
-pub use vitals::{HARM_PARTS, VitalsBody};
+pub use vitals::{HARM_PARTS, VitalsBody, WEAR_BYTES};
 
 /// Version of the protocol. A player and a server must hold the same number to play together.
 /// Raise it whenever bytes on the wire change meaning.
-pub const PROTOCOL: u16 = 7;
+pub const PROTOCOL: u16 = 8;
 
 /// Default UDP port of the game.
 pub const GAME_PORT: u16 = 24650;

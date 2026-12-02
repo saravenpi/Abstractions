@@ -11,7 +11,7 @@ use super::spacing::{crowded, ground, rock, room_in, sunk};
 use super::woods::limits;
 use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
-use crate::world::propmesh::grown::tris;
+use crate::world::propmesh::grown::tris as prop_tris;
 use crate::world::propmesh::{Plant, VARIANTS};
 use crate::world::{Biome, CHUNK_SIZE, SEA_LEVEL, Surface};
 
@@ -180,7 +180,7 @@ pub fn pass(ctx: &Ctx, rng: &mut ChaCha8Rng, tries: usize, big: bool) -> Vec<Pla
             continue;
         }
         spent += if big {
-            tris(placement.variant)
+            prop_tris(placement.variant)
         } else {
             cost(&placement)
         };

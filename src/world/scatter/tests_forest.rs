@@ -8,6 +8,7 @@ use super::*;
 use crate::life::flora::fixture::garden;
 use crate::world::propmesh::grown::{look, tris};
 use crate::world::props::footprint;
+use bevy::math::DVec3;
 
 /// Most triangles one grown plant of the big props has.
 const ONE_PROP: usize = 330;
@@ -66,7 +67,7 @@ fn forest_trees_leave_room_and_chunks_keep_their_budget() {
 fn heights(gravity: f64) -> Vec<f32> {
     let reference = crate::world::propmesh::grown::habit(0).reference;
     let mut all: Vec<f32> = chunks(
-        &globe(gravity, Some(garden(9, &[0], vec![]))),
+        &lush(gravity, Some(garden(9, &[0], vec![]))),
         Zone::Centre,
         15,
         8,

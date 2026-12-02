@@ -11,7 +11,7 @@ use crate::universe::Universe;
 use crate::world::{Terrain, WorldReady};
 
 /// Puts a world in the app with the player seated in the ship, and starts playing.
-fn seated(tag: &str) -> App {
+pub(super) fn seated(tag: &str) -> App {
     let mut app = app(tag);
     let (universe, terrain) = (Universe::new(7), Terrain::new(7));
     app.insert_resource(Anchor::surface(universe.home(), &terrain, Vec3::ZERO))

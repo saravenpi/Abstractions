@@ -7,6 +7,7 @@ use std::sync::Arc;
 use bevy::math::DVec3;
 
 use super::Resolver;
+use crate::computer::{Target, ship_position, target_position};
 use crate::menus::MarkerPlace;
 use crate::space::Frame;
 use crate::universe::{PlanetSpec, Universe};
@@ -119,4 +120,43 @@ fn a_part_left_out_only_costs_the_answers_that_need_it() {
     assert!(bare.in_universe(place).is_none());
     let unlinked = Resolver::on(Some(Frame::System(spec.id.star)));
     assert_eq!(unlinked.on_ground(MarkerPlace::Anchor(offset)), None);
+}
+
+/// The 3D map and the HUD put a pin at one point. From orbit, a quarter of a day into the spin,
+/// the place the map draws the pin at in the universe is the star plus the point the HUD aims
+/// at in the frame of the star: the map turns the pin with the planet as the HUD does.
+#[test]
+fn the_map_puts_a_pin_where_the_hud_aims() {
+    let (universe, planet, spec) = home();
+    let time = spec.day_seconds * 0.25;
+    let place = MarkerPlace::Body(spec.id, DVec3::X * spec.radius);
+    let orbit = resolver((&universe, &planet), Frame::System(spec.id.star), time);
+    let hud = orbit.in_anchor(place).expect("the HUD aims at the pin");
+    let map = orbit.in_universe(place).expect("the map places the pin");
+    let star = universe.star_position(spec.id.star).expect("the star");
+    let seen = map - star;
+    assert!(seen.distance(hud) < 1.0, "{seen} {hud}");
+    let ground = resolver((&universe, &planet), Frame::Surface(spec.id), time);
+    let walked = ground.in_universe(place).expect("the map from the ground");
+    assert!(
+        walked.distance(map) < 1.0,
+        "the frame of the reader changes nothing"
+    );
+}
+
+/// The course mark of the 3D map ends where the course does. On the ground a quarter of a day
+/// into the spin, the course marker is written as the HUD writes it: the eye plus the way to
+/// the target turned into the axes of the ground. Read back in the universe, it is the target.
+#[test]
+fn the_course_mark_stands_on_its_target() {
+    let (universe, planet, spec) = home();
+    let time = spec.day_seconds * 0.25;
+    let ground = resolver((&universe, &planet), Frame::Surface(spec.id), time);
+    let eye = DVec3::Y * (spec.radius + 2.0);
+    let from = ship_position(&universe, Frame::Surface(spec.id), eye, time).expect("the eye");
+    let target = Target::Star(spec.id.star);
+    let to = target_position(&universe, target, time).expect("the star");
+    let mark = MarkerPlace::Anchor(eye + ground.turned(to - from));
+    let drawn = ground.in_universe(mark).expect("the course mark");
+    assert!(drawn.distance(to) < 1.0, "{}", drawn.distance(to));
 }

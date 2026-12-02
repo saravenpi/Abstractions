@@ -98,7 +98,7 @@ type Source<'w, 's> = (Res<'w, Markers>, Option<Res<'w, Anchor>>, Me<'w, 's>);
 /// where they stand, home and the ship where the resolver puts their marker.
 fn place(here: Here, (markers, anchor, me): &Source) -> Option<(BodyId, DVec3)> {
     let Some(kind) = here.kind() else {
-        return me.spot();
+        return me.over();
     };
     let marker = markers.0.iter().find(|marker| marker.kind == kind)?;
     let frame = anchor.as_deref().map(|anchor| anchor.frame);
@@ -133,7 +133,7 @@ pub(super) fn write(
     let Some(universe) = universe else {
         return;
     };
-    let me = source.2.spot();
+    let me = source.2.over();
     for (HereFar(here), mut text) in &mut texts {
         let words = said(*here, place(*here, &source), me, &universe);
         if text.0 != words {

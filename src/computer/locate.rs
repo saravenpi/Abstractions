@@ -4,18 +4,26 @@ use bevy::math::DVec3;
 
 use super::route::Target;
 use crate::space::{Frame, UniPos};
-use crate::universe::{BodyId, GalaxyId, StarId, Universe, system_reach};
+use crate::universe::{BodyId, GalaxyId, StarId, Universe, system_reach, turn};
 
-/// Returns the universe position of the point `at` of `frame` at `time` seconds.
-///
-/// On a planet the spin of the planet is ignored, which moves the result by less than its diameter.
+/// Returns the universe position of the point `at` of `frame` at `time` seconds. On a planet
+/// the point turns with it: see [`body_point`].
 pub fn ship_position(universe: &Universe, frame: Frame, at: DVec3, time: f64) -> Option<UniPos> {
-    let (star, offset) = match frame {
-        Frame::Surface(body) => (body.star, universe.planet_position(body, time) + at),
-        Frame::System(star) => (star, at),
-        Frame::Galaxy(id) => return Some(universe.galaxy(id)?.locate(at)),
-    };
-    Some(universe.star_position(star)? + offset)
+    match frame {
+        Frame::Surface(body) => body_point(universe, body, at, time),
+        Frame::System(star) => Some(universe.star_position(star)? + at),
+        Frame::Galaxy(id) => Some(universe.galaxy(id)?.locate(at)),
+    }
+}
+
+/// Returns the universe position of the point `at` of the turning frame of `body`, in metres
+/// from its centre, at `time` seconds: the point turned by the spin of the body and moved to its
+/// place on its orbit. Every chart, the HUD and the map place a point of a planet through it,
+/// so they never disagree about where it is.
+pub fn body_point(universe: &Universe, body: BodyId, at: DVec3, time: f64) -> Option<UniPos> {
+    let spec = universe.planet(body);
+    let offset = spec.position(time) + turn(spec.day_seconds, time) * at;
+    Some(universe.star_position(body.star)? + offset)
 }
 
 /// Returns the universe position of the centre of `target` at `time` seconds.

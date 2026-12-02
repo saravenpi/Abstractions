@@ -124,6 +124,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
+- On the 3D map, pins, home and the course mark stand where they really are, turned with their planet, at the place the HUD points at. In orbit, the map of the planet below shows you and your ship.
 
 ## [0.13.0] - 2026-11-25
 

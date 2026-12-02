@@ -5,10 +5,12 @@
 //! written.
 
 use bevy::ecs::system::SystemParam;
+use bevy::math::DVec2;
 use bevy::prelude::*;
 
+use super::geo::copy_near;
 use super::level::Level;
-use super::pins::{DOT, GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins, pixel};
+use super::pins::{DOT, GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
 use super::surface::Surface;
 use crate::computer::{GLYPH, clear_of_bands};
 use crate::computer::{MapView, SIZE};
@@ -181,5 +183,14 @@ pub(super) fn draw(
         if let Some(name) = wanted.filter(|name| text.0 != *name) {
             text.0 = name.to_string();
         }
+    }
+}
+
+/// Returns the pixel of the map the chart point `at` is drawn at on the level shown: on a
+/// planet, its copy nearest the longitude the lens looks at.
+pub(super) fn pixel(level: Level, (surface, view): (&Surface, &MapView), at: DVec2) -> Vec2 {
+    match level {
+        Level::Chart => view.lens.to_map(at.as_vec2()),
+        Level::Planet(_) => surface.lens.to_map(copy_near(at, surface.lens.centre.x)),
     }
 }

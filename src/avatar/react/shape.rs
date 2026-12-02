@@ -74,7 +74,8 @@ impl React {
         other.rank() >= self.kind.rank() || self.age > rise + hold
     }
 
-    /// Returns how far in it is, 0 to 1: eased in over its rise, held, eased out to nothing.
+    /// Returns how far in it is, 0 to 1: eased in over its rise, held, eased out to nothing, and
+    /// exactly nothing once it is over.
     pub fn depth(&self) -> f32 {
         let [rise, hold, fall] = self.kind.envelope();
         let ease = |k: f32| {
@@ -84,6 +85,7 @@ impl React {
         match self.age {
             t if t < rise => ease(t / rise.max(f32::EPSILON)),
             t if t < rise + hold => 1.0,
+            t if t >= self.time() => 0.0,
             t => ease(1.0 - (t - rise - hold) / fall.max(f32::EPSILON)),
         }
     }

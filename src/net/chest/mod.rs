@@ -50,14 +50,18 @@ pub(crate) fn apply_event(chests: &mut Chests, event: ChestEvent) {
     }
 }
 
-/// Applies placed chest snapshots and live events received from the server this frame.
-fn receive(mut from: MessageReader<FromServer>, mut chests: ResMut<ChestWorld>) {
+/// Applies placed chest snapshots and live events received from the server this frame. A prop this
+/// player broke is kept aside with its content, to be spilled at the feet of this player only.
+fn receive(mut from: MessageReader<FromServer>, link: Res<Link>, mut chests: ResMut<ChestWorld>) {
     for FromServer(msg) in from.read() {
         match msg {
             ServerMsg::Chests(batch) => {
                 for prop in batch {
                     chests.chests.told(prop.clone());
                 }
+            }
+            ServerMsg::Chest(ChestEvent::Broken { id, by }) => {
+                chests.broke(*id, link.you == Some(*by));
             }
             ServerMsg::Chest(ev) => apply_event(&mut chests.chests, ev.clone()),
             _ => {}

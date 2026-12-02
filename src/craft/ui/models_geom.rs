@@ -288,6 +288,16 @@ fn supply_tris(item: ItemPreview) -> Vec<Tri> {
                 [0.98, 0.52, 0.08],
             );
         }
+        ItemPreview::Placeable(PlaceableKind::Workbench) => {
+            out.extend(
+                crate::craft::chest::bench_tris()
+                    .into_iter()
+                    .map(|tri| Tri {
+                        v: tri.v.map(|v| v * 0.5),
+                        color: tri.color,
+                    }),
+            );
+        }
         _ => {}
     }
     out

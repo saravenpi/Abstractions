@@ -21,6 +21,7 @@ mod click;
 mod deeds;
 mod deeds_grid;
 mod detail;
+mod gate;
 mod glyph;
 mod grid;
 mod grid_detail;
@@ -54,6 +55,8 @@ mod tests_detail;
 mod tests_drop;
 #[cfg(test)]
 mod tests_fit;
+#[cfg(test)]
+mod tests_gate;
 #[cfg(test)]
 mod tests_hotbar;
 #[cfg(test)]
@@ -96,7 +99,9 @@ pub fn shown(state: Option<Res<State<Workshop>>>) -> bool {
 /// Registers the open screen: its keys first, then its drawing when what it shows changes, and the
 /// clicks on its buttons.
 fn screen(app: &mut App) {
-    let changed = resource_changed::<Bench>.or_else(resource_changed::<Pack>);
+    let changed = resource_changed::<Bench>
+        .or_else(resource_changed::<Pack>)
+        .or_else(resource_exists_and_changed::<crate::craft::chest::Near>);
     app.add_systems(OnEnter(Workshop::Open), open::enter)
         .add_observer(click::on_activate)
         .add_systems(

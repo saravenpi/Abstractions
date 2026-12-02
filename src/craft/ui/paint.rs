@@ -12,6 +12,7 @@ use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{cards, catalog_panel, catalog_ui, grid, grid_detail, intent, slots, tiles};
 use crate::craft::build::Place;
 use crate::craft::build::catalog::Category;
+use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::units::fixed;
 use crate::ui::{Icon, Tone, action, hints, legend, meter, notice_row, text, theme};
@@ -60,7 +61,7 @@ fn load_bar(parent: &mut ChildSpawnerCommands, burden: &Burden) {
 fn fill(
     parent: &mut ChildSpawnerCommands,
     holder: Holder,
-    (shown, pack, bench, place): (&Scene, &Pack, &Bench, &Place),
+    (shown, pack, bench, place, station): (&Scene, &Pack, &Bench, &Place, Option<Station>),
 ) {
     match holder {
         Holder::Tabs => tiles::tabs(parent, bench.pane),
@@ -76,7 +77,13 @@ fn fill(
             );
         }
         Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),
-        Holder::Categories => catalog_ui::categories(parent, bench.category),
+        Holder::Categories => {
+            catalog_ui::categories(parent, bench.category);
+            if station.is_none() {
+                let words = text(AWAY, theme::FONT_SMALL, theme::WARN);
+                parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
+            }
+        }
         Holder::Intents => tiles::intents(parent, bench.intent),
         Holder::Cards => {
             if bench.category == Category::Tools {
@@ -91,7 +98,7 @@ fn fill(
                         ..default()
                     })
                     .with_children(|row| {
-                        catalog_ui::recipe_list(row, pack, bench);
+                        catalog_ui::recipe_list(row, pack, (bench, station));
                         catalog_panel::recipe_inspector(row, pack, bench);
                     });
             }
@@ -134,7 +141,8 @@ pub(super) fn draw(
     for (entity, holder) in &holders {
         let mut held = commands.entity(entity);
         held.despawn_children();
-        held.with_children(|parent| fill(parent, *holder, (&shown, &pack, &bench, &place)));
+        let seen = (&shown, &*pack, &*bench, &place, here.station());
+        held.with_children(|parent| fill(parent, *holder, seen));
     }
 }
 

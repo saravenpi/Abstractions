@@ -46,6 +46,12 @@ fn protocol_7_client_chest_messages_come_back() {
         yaw: 1.0,
         kind: PlaceableKind::Torch,
     }));
+    check_wire(ClientMsg::Chest(ChestAct::Place {
+        body,
+        dir,
+        yaw: 1.0,
+        kind: PlaceableKind::Workbench,
+    }));
     check_wire(ClientMsg::Chest(ChestAct::Break { id: 7 }));
     check_wire(ClientMsg::Chest(ChestAct::SetSlot {
         id: 7,
@@ -150,4 +156,19 @@ fn protocol_7_variants_sit_at_the_end_and_pack_defaults() {
     let bytes = encode(&ClientMsg::Record(full.clone())).unwrap();
     let (got, _) = decode::<ClientMsg>(&bytes, bytes.len()).unwrap().unwrap();
     assert_eq!(got, ClientMsg::Record(full));
+}
+
+/// Protocol 8 adds the workbench after the chest and the torch: their tags do not move, so the
+/// chests file of an older server still reads.
+#[test]
+fn protocol_8_workbench_tag_comes_after_the_older_kinds() {
+    let tag = |kind: PlaceableKind| encode(&kind).unwrap().last().copied();
+    assert_eq!(tag(PlaceableKind::Chest), Some(0));
+    assert_eq!(tag(PlaceableKind::Torch), Some(1));
+    assert_eq!(tag(PlaceableKind::Workbench), Some(2));
+    check_wire(ServerMsg::Chest(ChestEvent::Placed(PlacedProp {
+        kind: PlaceableKind::Workbench,
+        slots: Vec::new(),
+        ..sample_prop()
+    })));
 }

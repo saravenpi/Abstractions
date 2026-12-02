@@ -184,7 +184,13 @@ fn workshop_pane() -> impl Bundle {
         Tabbed(Pane::Workshop),
         node,
         children![
-            (Holder::Categories, Node::default()),
+            (
+                Holder::Categories,
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    ..default()
+                }
+            ),
             intent_row(),
             explain_line(),
             cards_area(),

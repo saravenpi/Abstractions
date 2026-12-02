@@ -8,6 +8,7 @@ use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category, catalog};
 use crate::craft::build::catalog_craft::max_craftable;
+use crate::craft::build::station::{Station, refused};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, Selected, Tone, empty_state, frame, label, text, theme};
@@ -83,15 +84,15 @@ pub fn categories(parent: &mut ChildSpawnerCommands, active: Category) {
 fn recipe_row(
     list_idx: usize,
     bp: &Blueprint,
-    (pack, chosen, selected): (&Pack, Mineral, bool),
+    (pack, chosen, selected, locked): (&Pack, Mineral, bool, bool),
 ) -> impl Bundle {
     let max_n = max_craftable(bp, pack, chosen);
-    let badge_text = if max_n > 0 {
-        format!("Ready ({max_n})")
-    } else {
-        "Missing".to_string()
+    let badge_text = match (locked, max_n) {
+        (true, _) => "Needs a workbench".to_string(),
+        (false, 0) => "Missing".to_string(),
+        (false, _) => format!("Ready ({max_n})"),
     };
-    let badge_color = if max_n > 0 {
+    let badge_color = if max_n > 0 && !locked {
         theme::ACCENT
     } else {
         theme::WARN
@@ -134,8 +135,13 @@ fn recipe_row(
     )
 }
 
-/// Spawns the scrollable recipe selector list on the left side of the Crafting Workshop.
-pub fn recipe_list(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench) {
+/// Spawns the scrollable recipe selector list on the left side of the Crafting Workshop. With no
+/// `station` in reach, a recipe that is not made by hand says it needs a workbench.
+pub fn recipe_list(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (bench, station): (&Bench, Option<Station>),
+) {
     let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
     if recipes.is_empty() {
         parent.spawn(empty_state(
@@ -155,7 +161,9 @@ pub fn recipe_list(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench
     };
     parent.spawn(col).with_children(|list| {
         for (i, bp) in recipes.iter().enumerate() {
-            list.spawn(recipe_row(i, bp, (pack, bench.bullet_mineral, i == active)));
+            let locked = refused(bp, station).is_some();
+            let shown = (pack, bench.bullet_mineral, i == active, locked);
+            list.spawn(recipe_row(i, bp, shown));
         }
     });
 }

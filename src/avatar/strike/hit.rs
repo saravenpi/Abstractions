@@ -1,9 +1,10 @@
-//! Hits: the swept tool against the bounds of a creature part, and the blow it lands.
+//! Hits: the swept tool against the hurtbox of a creature part, and the blow it lands.
 
 use bevy::prelude::*;
 
 use super::outcome::Outcome;
-use super::tune::{SAMPLES, SWEET_FLOOR};
+use super::tune::SWEET_FLOOR;
+use crate::combat::{Capsule, Contact, sweep};
 use crate::craft::build::{Blow, Intent};
 
 /// The head of the tool that struck, as the sound and the harm read it.
@@ -51,31 +52,6 @@ pub struct Bounds {
     pub half: Vec3,
 }
 
-/// Returns the share along the segment `from` → `to` at which it first enters `bounds` grown by
-/// `pad` on every side, or nothing when it misses (the slab test,
-/// https://en.wikipedia.org/wiki/Slab_method).
-pub fn enter(from: Vec3, to: Vec3, bounds: &Bounds, pad: Vec3) -> Option<f32> {
-    let (low, high) = (
-        bounds.centre - bounds.half - pad,
-        bounds.centre + bounds.half + pad,
-    );
-    let way = to - from;
-    let (mut near, mut far) = (0.0_f32, 1.0_f32);
-    for axis in 0..3 {
-        let (o, d) = (from[axis], way[axis]);
-        if d.abs() < 1e-9 {
-            if o < low[axis] || o > high[axis] {
-                return None;
-            }
-            continue;
-        }
-        let (a, b) = ((low[axis] - o) / d, (high[axis] - o) / d);
-        near = near.max(a.min(b));
-        far = far.min(a.max(b));
-    }
-    (near <= far).then_some(near)
-}
-
 /// Returns the share of the energy a blow keeps when it lands `radius` metres from the hand on a
 /// tool whose head sits at `head` metres: all of it at the head, falling to [`SWEET_FLOOR`] at the
 /// grip and past the tip.
@@ -93,26 +69,20 @@ pub fn radius(grip: Vec3, tip: Vec3, point: Vec3) -> f32 {
 }
 
 /// Returns where the blade swept from `was` to `now` (each a grip and a tip, in render space) first
-/// touches a part of `bounds` placed by `part`, or else where the blade `now` lies in it, or
-/// nothing. The sweep is tested at the head and at points down the blade, so a part the shaft
-/// passes through between two frames is met too. The paths are tested in the frame of the part,
-/// padded by `pad` metres.
+/// comes within `pad` of the hurtbox of a part of `bounds` placed by `part`: the capsule that fills
+/// its box, followed along the arc the blade turned through, so a fast swing at a low frame rate
+/// meets what it passed through and a blade that passes a centimetre clear of the skin misses.
 pub fn touch(
     was: [Vec3; 2],
     now: [Vec3; 2],
     part: &GlobalTransform,
     bounds: &Bounds,
     pad: f32,
-) -> Option<Vec3> {
-    let inverse = part.affine().inverse();
-    let scale = part.scale().abs().max(Vec3::splat(1e-3));
-    let local = |p: Vec3| inverse.transform_point3(p);
-    let pad = Vec3::splat(pad) / scale;
-    let swept = SAMPLES.into_iter().find_map(|share| {
-        let (from, to) = (was[0].lerp(was[1], share), now[0].lerp(now[1], share));
-        enter(local(from), local(to), bounds, pad).map(|s| from.lerp(to, s))
-    });
-    swept.or_else(|| {
-        enter(local(now[0]), local(now[1]), bounds, pad).map(|s| now[0].lerp(now[1], s))
-    })
+) -> Option<Contact> {
+    sweep(
+        was,
+        now,
+        &Capsule::boxed(part, bounds.centre, bounds.half),
+        pad,
+    )
 }

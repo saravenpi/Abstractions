@@ -1,13 +1,13 @@
-//! Tests of hits: the sweep meets a part's box in its own frame, the sweet spot, the blow and the
+//! Tests of hits: the sweep meets the hurtbox of a part, the sweet spot, the blow and the
 //! kickback, and the hitstop frames.
 
 use bevy::prelude::*;
 
-use super::hit::{Bounds, enter, radius, sweet, touch};
+use super::hit::{Bounds, radius, sweet, touch};
 use super::recoil::{gain, steady};
 use super::sense::landed;
 use super::stage::{blade, club};
-use super::stop::{Hitstop, frames};
+use super::stop::{Hitstop, seconds};
 use super::tune::{KICK, SWEET_FLOOR};
 
 /// A unit box at the origin.
@@ -16,31 +16,24 @@ const BOX: Bounds = Bounds {
     half: Vec3::splat(0.5),
 };
 
-/// A segment through the box enters at its face, one beside it misses, and padding catches it.
+/// A blade swept through the hurtbox of a part meets it at its skin; one that passes a centimetre
+/// clear of the skin misses, and one a centimetre inside it meets it.
 #[test]
-fn the_slab_test_finds_the_face() {
-    let at = enter(
-        Vec3::new(-2.0, 0.0, 0.0),
-        Vec3::new(2.0, 0.0, 0.0),
-        &BOX,
-        Vec3::ZERO,
-    );
-    assert!((at.expect("goes through") - 0.375).abs() < 1e-5);
-    let beside = (Vec3::new(-2.0, 0.7, 0.0), Vec3::new(2.0, 0.7, 0.0));
-    assert_eq!(enter(beside.0, beside.1, &BOX, Vec3::ZERO), None);
-    assert!(enter(beside.0, beside.1, &BOX, Vec3::splat(0.25)).is_some());
-    assert_eq!(
-        enter(
-            Vec3::new(-2.0, 0.0, 0.0),
-            Vec3::new(-1.0, 0.0, 0.0),
-            &BOX,
-            Vec3::ZERO
-        ),
-        None
-    );
+fn the_sweep_meets_the_skin_and_misses_beside_it() {
+    let part = GlobalTransform::IDENTITY;
+    let pad = 0.02;
+    let across = |y: f32| {
+        let was = [Vec3::new(-2.0, y, 0.0), Vec3::new(-2.0, y, 1.0)];
+        let now = [Vec3::new(2.0, y, 0.0), Vec3::new(2.0, y, 1.0)];
+        touch(was, now, &part, &BOX, pad)
+    };
+    let met = across(0.0).expect("goes through");
+    assert!((met.at.length() - 0.5).abs() < 1e-3, "{:?}", met.at);
+    assert!(across(0.5 + pad + 0.01).is_none());
+    assert!(across(0.5 + pad - 0.01).is_some());
 }
 
-/// The sweep is tested in the frame of a moved, turned and stretched part.
+/// The sweep is tested against the hurtbox of a moved, turned and stretched part.
 #[test]
 fn the_sweep_meets_a_placed_part() {
     let part = GlobalTransform::from(
@@ -53,8 +46,8 @@ fn the_sweep_meets_a_placed_part() {
     let now = [grip, Vec3::new(6.0, 1.0, 2.0)];
     assert!(touch(was, now, &part, &BOX, 0.0).is_none());
     let deep = [grip, Vec3::new(5.0, 1.0, 0.0)];
-    let at = touch(was, deep, &part, &BOX, 0.0).expect("the head reaches into it");
-    assert!(at.distance(Vec3::new(5.0, 1.0, 0.0)) < 1.5);
+    let met = touch(was, deep, &part, &BOX, 0.0).expect("the head reaches into it");
+    assert!(met.at.distance(Vec3::new(5.0, 1.0, 0.0)) < 1.5);
 }
 
 /// The head is the sweet spot: all the energy there, less towards the grip, never under the floor.
@@ -86,12 +79,12 @@ fn a_blow_carries_the_swing() {
     assert!((0.0..=KICK).contains(&light));
 }
 
-/// The hitstop lasts 3 + 0.4·√E frames, from 3 to 12.
+/// The hitstop is the pause of the weight of the blow: longer for more energy, from 4 to 11 frames.
 #[test]
 fn the_hitstop_grows_with_energy() {
-    assert_eq!(frames(0.0), 3.0);
-    assert!((frames(100.0) - 7.0).abs() < 1e-5);
-    assert_eq!(frames(10_000.0), 12.0);
+    assert!((seconds(0.0) - 4.0 / 60.0).abs() < 1e-6);
+    assert!(seconds(0.0) < seconds(150.0) && seconds(150.0) < seconds(10_000.0));
+    assert!((seconds(10_000.0) - 11.0 / 60.0).abs() < 1e-6);
 }
 
 /// A blow kicks the camera along its direction, by more for more energy, and the kick is gone when

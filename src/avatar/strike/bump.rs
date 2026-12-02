@@ -18,16 +18,27 @@ use super::sense::landed;
 use super::solid::{Land, Meets, Solids, Touch};
 use super::tune::{BOUNCE, GLANCE, GROUND, REBOUND, SAMPLES, STAGGER};
 use crate::audio::{Body, Impact, Outer};
+use crate::combat::sweep::{blade_at, steps};
 
 /// Returns where the blade that moved from `was` to `now`, grip and tip in render space, first
-/// meets `solids`, and how far through the move it does, 0 at `was` to 1 at `now`: the path of
-/// each point of [`SAMPLES`] along the blade is swept, and the earliest contact wins.
+/// meets `solids`, and how far through the move it does, 0 at `was` to 1 at `now`. The move is cut
+/// into steps along the arc the blade turned through, by [`blade_at`], and in each step the path
+/// of each point of [`SAMPLES`] along the blade is swept; the earliest contact wins.
 pub fn swept(solids: &impl Meets, (was, now): ([Vec3; 2], [Vec3; 2])) -> Option<Touch> {
     let point = |blade: [Vec3; 2], s: f32| blade[0].lerp(blade[1], s);
-    SAMPLES
-        .iter()
-        .filter_map(|s| solids.meet(point(was, *s), point(now, *s)))
-        .min_by(|a, b| a.share.total_cmp(&b.share))
+    let n = steps(was, now);
+    (0..n).find_map(|k| {
+        let (s0, s1) = (k as f32 / n as f32, (k + 1) as f32 / n as f32);
+        let (a, b) = (blade_at(was, now, s0), blade_at(was, now, s1));
+        SAMPLES
+            .iter()
+            .filter_map(|s| solids.meet(point(a, *s), point(b, *s)))
+            .min_by(|x, y| x.share.total_cmp(&y.share))
+            .map(|touch| Touch {
+                share: s0 + (s1 - s0) * touch.share,
+                ..touch
+            })
+    })
 }
 
 /// Returns the act of a swing timed by `timing` that met the world `share` of the way through its

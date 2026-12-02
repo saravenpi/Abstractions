@@ -82,13 +82,6 @@ pub const SPINE: f32 = 0.35;
 /// Share of the energy a blow keeps when it lands at the grip, unitless: the sweet spot is the head.
 pub const SWEET_FLOOR: f32 = 0.3;
 
-/// Hitstop frames: the least, the gain per square root joule, and the most (Smash scales it by
-/// damage, https://www.ssbwiki.com/Hitlag).
-pub const STOP: [f32; 3] = [3.0, 0.4, 12.0];
-
-/// Frame rate the hitstop frames count at, in frames per second.
-pub const STOP_FPS: f32 = 60.0;
-
 /// Shake of the struck animal at the start of a hitstop, in metres; it falls to 0 by its end.
 pub const SHAKE: f32 = 0.03;
 
@@ -171,9 +164,9 @@ pub const STRAY_NEAR: f32 = 60.0;
 /// Metres above its noted place a tool put back in the world falls from.
 pub const STRAY_LIFT: f32 = 1.0;
 
-/// Least padding of the swept tool against the bounds of a part, in metres: a blade that passes
-/// within this of a small animal meets it.
-pub const REACH_PAD: f32 = 0.08;
+/// Least half thickness of the swept tool against the hurtbox of a part, in metres: the edge of a
+/// thin blade. 0.08 until 0.14, which let a blade strike from a hand's width of air.
+pub const REACH_PAD: f32 = 0.02;
 
 /// Shares along the blade from the grip at which its sweep between two frames is tested, the head
 /// first.

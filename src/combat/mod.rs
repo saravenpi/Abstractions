@@ -3,8 +3,28 @@
 //!
 //! The strike of the robot, the attacks of animals, the animation, the effects, the sounds and the
 //! network all read and write these messages, so none of them imports another to learn of a hit.
+//!
+//! Beside the vocabulary it holds the rules every side shares: the capsules of hurtboxes and the
+//! sweep of a blade against them ([`shape`], [`sweep`]), poise ([`poise`]), and the weight of a
+//! blow with the hit-stop it brings ([`stop`]).
+
+pub mod poise;
+pub mod shape;
+pub mod stop;
+pub mod sweep;
+pub mod tune;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod tests_stop;
 
 use bevy::prelude::*;
+
+pub use poise::Poise;
+pub use shape::Capsule;
+pub use stop::{lengthen, pause_of};
+pub use sweep::{Contact, sweep};
 
 /// How hard a blow lands, for reactions, hit-stop and effects.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -111,10 +131,12 @@ pub struct HitStop {
     pub left: f32,
 }
 
-/// Registers the combat messages and the hit-stop clock.
+/// Registers the combat messages and the hit-stop clock, which real time runs down. The hits of a
+/// frame start it from `crate::avatar::hurt`, which reads the hitstop setting.
 pub(super) fn plugin(app: &mut App) {
     app.add_message::<Hit>()
         .add_message::<Swing>()
         .add_message::<Evade>()
-        .init_resource::<HitStop>();
+        .init_resource::<HitStop>()
+        .add_systems(Update, stop::tick.run_if(stop::stopped));
 }

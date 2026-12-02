@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, so both of its grids take clicks and drags, and Escape closes it without opening the pause menu.
 - In the chest screen the keys shown on Quick Stack (`Q`) and Sort (`R`) now do what their buttons do.
 - Standing on a ship that flies: a robot on the hull, a wing or the roof of a friend's ship in multiplayer is carried by it, through its turns and its climbs, and walks on it as on the ground, where it used to be left behind as the hull slid away under it. What holds it is the grip of its boots: a pilot who accelerates or turns hard slides it along the deck, and the wind of a fast flight in thick air pushes it back and off, from about 170 km/h at sea level at home, while in thin air or in space only the acceleration counts. A robot that jumps, steps off or is blown off keeps the speed of the ship.
+- The game no longer freezes during the first climb of a session, about a hundred metres above the ground and again when far ground first comes into view. The shaders a high camera needs are now prepared behind the boot screen, which lasts about half a second longer.
 
 ## [0.13.0] - 2026-11-25
 

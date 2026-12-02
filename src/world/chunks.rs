@@ -70,6 +70,7 @@ mod tests_shadow;
 #[cfg(test)]
 mod tests_stream;
 mod turf;
+mod warm;
 mod work;
 
 use std::collections::HashMap;
@@ -112,6 +113,7 @@ use super::globe::quadtree::Tree;
 use super::globe::{ChunkId, Face};
 use super::ground::GroundMaterial;
 use super::props::PropAssets;
+use crate::render::Warm;
 
 /// Finished chunks turned into entities per frame once the world is ready, at the default render
 /// distance and the time budget allowing.
@@ -204,8 +206,14 @@ pub fn setup_assets(
     mut commands: Commands,
     mut mats: ResMut<Assets<GroundMaterial>>,
     mut images: ResMut<Assets<Image>>,
+    warm: Option<ResMut<Warm>>,
+    meshes: Option<ResMut<Assets<Mesh>>>,
 ) {
-    commands.insert_resource(PropAssets::new(&mut mats, &mut images));
+    let assets = PropAssets::new(&mut mats, &mut images);
+    if let (Some(mut warm), Some(mut meshes)) = (warm, meshes) {
+        warm::nodes(&mut warm, &mut meshes, &assets.material);
+    }
+    commands.insert_resource(assets);
 }
 
 /// Drops every chunk of the planet that was streamed before the planet changed.

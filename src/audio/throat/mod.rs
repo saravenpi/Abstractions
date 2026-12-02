@@ -10,7 +10,8 @@
 //! A pool of a few voices sounds the calls. Contact calls take turns: no more than [`tune::CHORUS`] at
 //! once, and an animal does not start over another of its species that has just begun, so a dawn
 //! chorus is a scene of answers and not a wall of noise. Alarms, threats and cries of pain never wait:
-//! with no voice free they take the place of the quietest contact call.
+//! with no voice free they take the place of the contact call the ears hear least, or of an urgent
+//! call quieter than themselves, which fades out in a few milliseconds before it gives way.
 
 mod folds;
 mod notes;
@@ -20,6 +21,9 @@ mod shape;
 mod tract;
 pub mod tune;
 mod voice;
+
+#[cfg(test)]
+mod tests;
 
 pub(super) use plan::{Plan, plan};
 #[cfg(test)]
@@ -42,6 +46,8 @@ pub struct Throats {
     voices: [Throat; THROATS],
     /// The voice print of the species each voice sounds, and whether its call is urgent.
     who: [(u8, bool); THROATS],
+    /// How loud the ears hear each voice at its peak: its gain through the air and the body.
+    loud: [f32; THROATS],
     /// Source of the variations.
     rand: Rand,
 }
@@ -58,24 +64,27 @@ impl Throats {
                 )
             }),
             who: [(0, false); THROATS],
+            loud: [0.0; THROATS],
             rand: Rand::new(SEED, 0),
         }
     }
 
-    /// Returns the quietest voice sounding a call that can wait, if any.
-    fn steal(&self) -> Option<usize> {
+    /// Returns the voice a call heard as `loud` may take: the call that can wait which the ears hear
+    /// least, else the urgent call quieter than it which they hear least. A voice already handing
+    /// over is not taken twice.
+    fn steal(&self, loud: f32) -> Option<usize> {
+        let rank = |i: &usize| (self.who[*i].1, self.loud[*i]);
         (0..THROATS)
-            .filter(|i| !self.voices[*i].idle() && !self.who[*i].1)
+            .filter(|i| !self.voices[*i].idle() && !self.voices[*i].handing())
+            .filter(|i| !self.who[*i].1 || self.loud[*i] < loud)
             .min_by(|a, b| {
-                self.voices[*a]
-                    .plan
-                    .gain
-                    .total_cmp(&self.voices[*b].plan.gain)
+                let ((x, p), (y, q)) = (rank(a), rank(b));
+                x.cmp(&y).then(p.total_cmp(&q))
             })
     }
 
-    /// Returns the voice `call` may take, or nothing when it must let others finish.
-    fn slot(&self, call: &Call) -> Option<usize> {
+    /// Returns the voice `call`, heard as `loud`, may take, or nothing when it must let others finish.
+    fn slot(&self, call: &Call, loud: f32) -> Option<usize> {
         let pressing = urgent(call.cry);
         let live = |i: &usize| !self.voices[*i].idle();
         if !pressing {
@@ -92,18 +101,20 @@ impl Throats {
             }
         }
         let free = self.voices.iter().position(Throat::idle);
-        free.or_else(|| if pressing { self.steal() } else { None })
+        free.or_else(|| if pressing { self.steal(loud) } else { None })
     }
 
     /// Starts `call` heard as `spot` says, if a voice can take it.
     pub fn play(&mut self, call: Call, spot: &Spot) {
-        let Some(i) = self.slot(&call) else {
+        let plan = plan(&call, &mut self.rand);
+        let loud = plan.gain * (spot.air + spot.body);
+        let Some(i) = self.slot(&call, loud) else {
             return;
         };
-        let plan = plan(&call, &mut self.rand);
         let seed = self.rand.unit();
-        self.voices[i].start(plan, spot, seed);
+        self.voices[i].take(plan, spot, seed);
         self.who[i] = (call.voice.print, urgent(call.cry));
+        self.loud[i] = loud;
     }
 
     /// Returns true while any animal calls.

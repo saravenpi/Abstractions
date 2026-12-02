@@ -21,6 +21,9 @@ pub const BODY_RMS: f32 = 0.4;
 /// Seconds the level follower of a voice takes to hear a change of its root mean square.
 pub const FOLLOW: f32 = 0.03;
 
+/// Seconds a voice taken for another call takes to fade out: long enough to leave no click.
+pub const HAND: f32 = 0.008;
+
 /// Share of the glottal period the folds take to open, and to close: the Rosenberg pulse.
 pub const OPEN: (f32, f32) = (0.45, 0.18);
 

@@ -35,6 +35,13 @@ pub fn offset(pan: Vec2, zoom: f32) -> Vec2 {
     -(pan * zoom).round()
 }
 
+/// Run condition: the selection, the zoom or the journey changed since the last check. Both
+/// are read every time, so a change of one never hides a change of the other until a later
+/// frame, where it would draw the picture again for nothing.
+pub(super) fn stale(view: Res<View>, progress: Res<Progress>) -> bool {
+    view.is_changed() || progress.is_changed()
+}
+
 /// The parts of the page that are drawn again.
 type Parts<'w, 's> = (
     Single<'w, 's, Entity, With<Middle>>,

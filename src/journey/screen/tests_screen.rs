@@ -1,5 +1,5 @@
 //! Tests of the drawn screen: the page has its three zones, every node is drawn once and one is
-//! selected, nothing has a border or a rounded corner, the texts are on the type scale, the
+//! selected, nothing has a border, an outline or a shadow, the texts are on the type scale, the
 //! picture slides when panned, and a first visit is met with words.
 
 use bevy::prelude::*;
@@ -8,7 +8,7 @@ use bevy::ui::RelativeCursorPosition;
 
 use super::canvas::Cell;
 use super::page::{Close, Picture, spawn};
-use super::paint::{Content, Tally, offset, redraw, slide};
+use super::paint::{Content, Tally, offset, redraw, slide, stale};
 use super::{Pan, View};
 use crate::journey::deed::Deed;
 use crate::journey::progress::Progress;
@@ -24,11 +24,7 @@ fn app() -> App {
         .add_systems(Startup, |mut commands: Commands| spawn(&mut commands))
         .add_systems(
             Update,
-            (
-                redraw.run_if(resource_changed::<View>.or_else(resource_changed::<Progress>)),
-                slide.run_if(resource_changed::<Pan>),
-            )
-                .chain(),
+            (redraw.run_if(stale), slide.run_if(resource_changed::<Pan>)).chain(),
         );
     app.update();
     app
@@ -79,17 +75,18 @@ fn every_node_is_drawn_once() {
     }
 }
 
-/// Nothing on the screen has a border, an outline or a rounded corner: states and selection
-/// are told by fill.
+/// Nothing on the screen has a border, an outline or a shadow: states and selection are told
+/// by fill. Every node carries a `BorderColor`, which Bevy requires, so it must stay the clear
+/// default.
 #[test]
 fn nothing_has_a_border() {
     let mut app = app();
     assert_eq!(count::<Outline>(&mut app), 0);
-    assert_eq!(count::<BorderColor>(&mut app), 0);
     assert_eq!(count::<BoxShadow>(&mut app), 0);
-    let mut nodes = app.world_mut().query::<&Node>();
-    for node in nodes.iter(app.world()) {
+    let mut nodes = app.world_mut().query::<(&Node, &BorderColor)>();
+    for (node, border) in nodes.iter(app.world()) {
         assert_eq!(node.border, UiRect::DEFAULT);
+        assert_eq!(*border, BorderColor::DEFAULT);
     }
 }
 

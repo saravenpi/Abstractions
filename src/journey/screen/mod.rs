@@ -28,8 +28,6 @@ mod tests_shape;
 
 use bevy::prelude::*;
 
-use super::progress::Progress;
-
 /// Whether the journey screen is open. The game keeps running under it.
 #[derive(States, Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Journey {
@@ -77,14 +75,13 @@ pub struct Pan(pub Vec2);
 
 /// Registers the journey screen.
 pub(super) fn plugin(app: &mut App) {
-    let redraw = resource_changed::<View>.or_else(resource_changed::<Progress>);
     let open = (
         hands::select,
         hands::zoom,
         hands::acts,
         hands::moves,
         hands::pointer,
-        paint::redraw.run_if(redraw),
+        paint::redraw.run_if(paint::stale),
         paint::slide.run_if(resource_changed::<Pan>),
     );
     let toggle = crate::screens::playing.pipe(open::toggle);

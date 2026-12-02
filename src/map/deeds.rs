@@ -92,6 +92,7 @@ fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
         width: percent(100),
         column_gap: px(theme::ICON_GAP),
         padding: UiRect::axes(px(theme::S3), px(theme::S1)),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     let line = (Line(Role::Body), node);

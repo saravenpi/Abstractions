@@ -4,9 +4,11 @@ mod crew;
 mod fleet;
 mod hatch;
 mod spot;
+#[cfg(test)]
+mod tests_aim;
 
 pub use fleet::{BoardGrant, Fleet, SwapShip, piloting};
-pub use hatch::{Hatch, near_hatch};
+pub use hatch::{Hatch, aimable, near_hatch};
 
 use avian3d::prelude::ColliderDisabled;
 use bevy::ecs::system::SystemParam;
@@ -21,7 +23,7 @@ use super::hold::idle;
 use super::pilot::Autopilot;
 use super::sky::Skies;
 use crate::computer::Computer;
-use crate::player::{EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
+use crate::player::{Aimed, EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Location, Placed, Travel};
@@ -68,6 +70,8 @@ pub struct Dock<'w, 's> {
     pub(super) terrain: Option<Res<'w, Terrain>>,
     /// Online fleet ownership and boarding handshake state.
     fleet: Option<ResMut<'w, Fleet>>,
+    /// The thing the robot aims at: the local ship is boarded only while it is aimed at.
+    aim: Res<'w, Aimed>,
 }
 
 /// Returns true when the player on foot stands close enough to the landed ship to board it.
@@ -138,8 +142,8 @@ pub fn board(
         .is_none_or(|f| !f.online || f.active.is_some());
     let near_local = owned && docked && in_reach(&dock, &ship, &placed, player.translation);
     if dock.location.travel == Travel::OnFoot {
-        *dock.spot = None;
-        embark(&mut dock, &mut commands, near_local && !busy, busy);
+        let local = (near_local && !busy).then_some(entity);
+        embark(&mut dock, &mut commands, local, busy);
         return;
     }
     if !busy {
@@ -183,11 +187,14 @@ fn disembark(
     }
 }
 
-/// Offers boarding to the player on foot: the local ship when `near_local`, else in a session
-/// the remote ship in reach, unless the board computer is open and the player `busy`. It seats
-/// the player at once out of a session, and asks the server for a seat in one. At a ship whose
-/// two seats are taken it only says so.
-fn embark(dock: &mut Dock, commands: &mut Commands, near_local: bool, busy: bool) {
+/// Offers boarding to the player on foot: the `local` ship in reach once aimed at, else in a
+/// session the remote ship in reach, unless the board computer is open and the player `busy`. It
+/// seats the player at once out of a session, and asks the server for a seat in one. At a ship
+/// whose two seats are taken it only says so. The hatch reads near the local ship aimed at or not,
+/// and no spot to step out at is kept.
+fn embark(dock: &mut Dock, commands: &mut Commands, local: Option<Entity>, busy: bool) {
+    *dock.spot = None;
+    let near_local = local.is_some();
     let fleet = dock.fleet.as_deref();
     let berth = fleet.map_or_else(Berth::default, |fleet| fleet.berth(near_local));
     let near = near_local || (!busy && berth.online && berth.target.is_some());
@@ -195,7 +202,7 @@ fn embark(dock: &mut Dock, commands: &mut Commands, near_local: bool, busy: bool
         full: !near && !busy && berth.full,
         ..Hatch::near(near)
     });
-    if !near {
+    if !near || local.is_some_and(|hull| !dock.aim.is(hull)) {
         return;
     }
     dock.interact.offer(Verb::Board, berth.seat);

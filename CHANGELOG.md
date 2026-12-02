@@ -49,6 +49,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Heavy animals raise dust where they step, more the heavier they are. A boss stomp lays a ring of dust on the ground, opens cracks that fade, and throws chunks of the ground. The globs of a boss spit glow, trail a streak of themselves and splash in a star and a ring where they land.
 - A "Flashes" setting at the end of the Motion section of the Accessibility tab: Full or Reduced. Reduced draws no white flash over the picture in a fight and dims the marks of blows. Full never flashes more than three times a second.
 - The habitat is furnished and lived in. The workshop bay has a pegboard of tools, a task lamp and a part in the vise on the bench, bins of parts under it, a stool and a marked work zone. The hall has a galley with a counter, a sink, a water dispenser and mugs, a radio on the console, a round table with a stool, and a grow rack of planters under their lights beside the door. The repair bay has crates of spare parts under the window, and a rest corner with a blanket on the couch, a shelf, a reading lamp, a rug and a potted plant. Pipes and a cable tray run under the ceiling, and yellow guide lines on the floor lead from the door to the workbench and to the repair station. Every room keeps a path at least 1.2 m wide.
+- Settings, Accessibility, Outline: Off, Subtle or Strong. The thing you aim at and can use gets a thin, soft white halo about one game pixel wide at Subtle and two at Strong, at any distance. Off keeps only the prompt line.
 
 ### Changed
 
@@ -100,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Forests are darker and less green from the air, and grassland a little warmer, so woods, open grass, dry ground and sand stand apart as masses of value instead of one bright green.
 - Multiplayer protocol 8: an attack of an animal carries the number of its move, 0 to 8. The six attacks from before keep their numbers 0 to 5; the snap, the rake and the grab are 6, 7 and 8. A game from before this change plays a told snap, rake or grab as nothing.
 - A new game starts inside the habitat, standing on the round pad of the repair station with the door shut, looking through the passage into the hall. The pad is now round, with a hazard ring and lights that brighten while it mends you. After a fall the spare body wakes there too. In multiplayer a player who wakes while another stands on the pad wakes beside it, or inside the door. Saved games still resume where you were.
+- You use things by aiming at them. The crosshair picks the nearest thing you can use within about 2.5 m of the robot, and never one behind a wall: the workbench of the habitat, a placed workbench or chest, the door, the repair station, things on the ground, a thrown javelin, a carcass to cut and the landed ship (about 3.5 m). The distance zones are gone: the workshop no longer opens from outside the habitat through its west wall, and a placed workbench no longer works from 5 m away. Repair still needs the robot in the cradle, aimed at the station.
 
 ### Fixed
 

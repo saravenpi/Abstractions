@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::{Piece, furnish};
 use crate::home::draft::Draft;
+use crate::home::fixture::{Fitting, Fixture};
 use crate::home::glow::Glow;
 use crate::home::paint::{BEVEL, CRATE, DARK, EDGE, HATCH, HAZARD, PANEL, SEAT, TRIM, WOOD};
 use crate::home::soup::Rgb;
@@ -111,6 +112,11 @@ fn boards(draft: &mut Draft) {
             );
         }
     });
+}
+
+/// Returns the workbench as the robot uses it: outlined and aimed at by its pieces.
+pub fn fitting() -> Fitting {
+    Fitting::of(Fixture::Workshop, &BENCH, &BENCH)
 }
 
 /// Draws the furniture of the workshop bay, with the lit screen of the machine and the task lamp.

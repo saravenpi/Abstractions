@@ -18,16 +18,17 @@ use crate::fauna::herds::Herds;
 use crate::fauna::want::Lead;
 use crate::life::body::hung;
 use crate::life::{Life, Species};
-use crate::player::{Interact, Player, Verb};
+use crate::player::{Aimed, Interact, Player, Verb};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
 use crate::world::Terrain;
 
 /// What reads the key and the view: the camera, the local robot whose reach the cut is, the keys,
-/// their bindings, the action the interact key does and the tool in the hand.
+/// their bindings, the action the interact key does, the tool in the hand and the thing aimed at.
 #[derive(SystemParam)]
 pub struct Eyes<'w, 's> {
+    aim: Res<'w, Aimed>,
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     robots: Query<'w, 's, (&'static GlobalTransform, &'static PlayerId), With<Player>>,
     keys: Res<'w, ButtonInput<KeyCode>>,
@@ -125,7 +126,7 @@ fn knife(species: &Species, index: usize, at: Vec3) -> Impact {
     impact(species, index, (at, CARVE.0, true), edge)
 }
 
-/// Offers to cut the part of the carcass the robot looks at, and cuts it when the interact key goes
+/// Offers to cut the part of the carcass the robot aims at, and cuts it when the interact key goes
 /// down while the prompt names that cut. The part leaves the body at once with all that hangs on it;
 /// in a session their tissue enters the pack once the server gives it to this player.
 pub fn carve(
@@ -138,8 +139,8 @@ pub fn carve(
     let (Ok(eye), Some(life)) = (eyes.camera.single().copied(), globe.life()) else {
         return;
     };
-    let Some(Target { part, body, index }) = target((&eye, eyes.robot()), (&parts, &dead), life)
-    else {
+    let seen = target((&eye, eyes.robot()), (&parts, &dead), life);
+    let Some(Target { part, body, index }) = seen.filter(|seen| eyes.aim.is(seen.part)) else {
         return;
     };
     let Ok(mut beast) = dead.get_mut(body) else {

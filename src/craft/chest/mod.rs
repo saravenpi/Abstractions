@@ -133,18 +133,20 @@ pub struct OpenChest {
     pub selected: Option<ChestCursor>,
 }
 
-/// Registers the stations: the sweep that finds the one in reach, and the interact key that opens
-/// the workshop screen there. A chest under the crosshair is offered after, so it wins the key.
-/// Also spills the props this player broke, whoever settled the break.
+/// Registers the stations: the sweep that finds the one aimed at, whenever the aim changes and
+/// now and then besides, and the interact key that opens the workshop screen there. Also spills
+/// the props this player broke, whoever settled the break.
 fn stations(app: &mut App) {
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
     let standing = in_control.and_then(on_foot).and_then(station::at_station);
+    let aimed = resource_exists_and_changed::<crate::player::Aimed>;
+    app.add_observer(station::aimable);
     app.init_resource::<Near>().add_systems(
         Update,
         (
             station::sense
-                .run_if(sweep)
-                .run_if(resource_exists::<Anchor>),
+                .run_if(sweep.or_else(aimed))
+                .run_if(resource_exists::<crate::player::Aimed>),
             station::offer.run_if(standing),
         )
             .chain()

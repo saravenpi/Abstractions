@@ -43,7 +43,7 @@ mod tests_cursor;
 pub use asks::{Intents, SLING};
 pub use controller::Motion;
 pub use floor::Floor;
-pub use interact::{Interact, Interacting, Offer, Verb, interacting};
+pub use interact::{Aimable, Aimed, Interact, Interacting, Offer, Verb, interacting};
 pub use keys::Squared;
 pub use ride::Ride;
 pub use sea::above_sea;
@@ -101,6 +101,25 @@ pub fn local<T>(players: impl IntoIterator<Item = (PlayerId, T)>) -> Option<T> {
         .find_map(|(id, item)| (id == PlayerId::LOCAL).then_some(item))
 }
 
+/// Registers the aim: the fixtures of the habitat made things to aim at, and before the systems of
+/// each frame read it, the thing the robot aims at while on foot with the keys, or nothing.
+fn aim(app: &mut App) {
+    use crate::screens::in_control;
+    use crate::space::on_foot;
+    let physics = resource_exists::<avian3d::collider_tree::ColliderTrees>;
+    app.add_observer(interact::fixture).add_systems(
+        PreUpdate,
+        (
+            interact::target
+                .run_if(in_control.and_then(on_foot))
+                .run_if(physics),
+            interact::forget
+                .run_if(not(in_control.and_then(on_foot)))
+                .run_if(interact::aiming),
+        ),
+    );
+}
+
 /// Registers the player systems.
 pub(super) fn plugin(app: &mut App) {
     interacting(app);
@@ -128,4 +147,5 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(resource_exists::<crate::home::Door>)
                 .run_if(resource_exists::<crate::space::Anchor>),
         );
+    aim(app);
 }

@@ -9,11 +9,11 @@ use avian3d::prelude::*;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::tune::{DRAW, HEAP_SIDE, THIN};
+use super::tune::{DRAW, HEAP_SIDE, REACH, THIN};
 use super::{Ground, Thing, codec};
 use crate::avatar::strike::{Kit, blocks, kit, tool};
 use crate::craft::matter::Stuff;
-use crate::player::Player;
+use crate::player::{Aimable, Player, Verb};
 use crate::screens::Screen;
 use crate::space::{Anchor, Frame, Placed};
 use crate::universe::BodyId;
@@ -84,6 +84,7 @@ fn raise(commands: &mut Commands, kit: &Kit, (lying, thing): (&Lying, Thing), an
     let solid = (RigidBody::Static, Collider::cuboid(size.x, size.y, size.z));
     let marks = (
         lies,
+        Aimable::new(Verb::Take).within(REACH),
         Name::new("On the ground"),
         DespawnOnExit(Screen::Gameplay),
     );

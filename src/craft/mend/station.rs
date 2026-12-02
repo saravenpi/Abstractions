@@ -6,10 +6,13 @@ use bevy::prelude::*;
 
 use super::tune::STATION_RATE;
 use crate::condition::{Condition, Part};
-use crate::home::{Base, Bay};
-use crate::player::{Interact, Player, Verb};
+use crate::home::{Base, Bay, Fixture};
+use crate::player::{Aimed, Interact, Player, Verb};
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
+
+/// The thing aimed at and the fixtures of the habitat.
+type Aim<'w, 's> = (Res<'w, Aimed>, Query<'w, 's, &'static Fixture>);
 
 /// The body of the robot of this machine.
 type Robot<'w, 's> = Query<'w, 's, &'static Transform, With<Player>>;
@@ -41,16 +44,20 @@ pub fn tend(
     }
 }
 
-/// Offers to start the repair station while a hurt robot stands in its cradle, or to stop it while it
-/// works, and does it when the interact key is pressed.
+/// Offers to start the repair station while a hurt robot stands in its cradle and aims at the
+/// station, or to stop it while it works, and does it when the interact key is pressed.
 pub fn press(
     (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
-    (anchor, base): (Res<Anchor>, Res<Base>),
+    (anchor, base, aim): (Res<Anchor>, Res<Base>, Aim),
     (player, condition): (Robot, Res<Condition>),
     (mut interact, mut bay): (ResMut<Interact>, ResMut<Bay>),
 ) {
     let here = |body: &Transform| at_station(&anchor, &base, body.translation);
-    if !player.single().is_ok_and(here) || (condition.intact() && !bay.working) {
+    let station = aim.0.entity.and_then(|thing| aim.1.get(thing).ok());
+    if station != Some(&Fixture::Cradle) || !player.single().is_ok_and(here) {
+        return;
+    }
+    if condition.intact() && !bay.working {
         return;
     }
     let thing = if bay.working { "Stop repair" } else { "Repair" };

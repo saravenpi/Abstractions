@@ -1,10 +1,12 @@
 //! The finished plan of the base: its meshes and everything the spawner and the tests need.
 
+use bevy::math::Affine3A;
 use bevy::prelude::*;
 
 use super::block::{Block, pruned};
 use super::door::{Hinge, LEAF};
 use super::draft::Draft;
+use super::fixture::Fitting;
 use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
 use super::paint::{DARK, HATCH, HAZARD};
@@ -29,6 +31,10 @@ pub struct Plan {
     pub lamps: Vec<(Glow, Vec3)>,
     /// Where the leaf of the door hangs.
     pub hinge: Hinge,
+    /// The fixtures drawn in the furniture, in the frame of the habitat.
+    pub fittings: [Fitting; 2],
+    /// Pose of the habitat in the frame of the base.
+    pub habitat: Affine3A,
 }
 
 /// Returns the leaf of the door as drawn, around its own centre: a pale panel with a dark band, a
@@ -69,7 +75,7 @@ pub fn draw(lot: &Lot) -> Draft<'_> {
 /// Draws the whole base on `lot` and turns it into meshes. Heavy enough to stay off the main
 /// thread.
 pub fn plan(lot: &Lot) -> Plan {
-    let draft = draw(lot);
+    let (draft, pose) = (draw(lot), habitat::pose(lot));
     Plan {
         lit: draft.lit.into_mesh(),
         inside: draft.inside.into_mesh(),
@@ -78,6 +84,8 @@ pub fn plan(lot: &Lot) -> Plan {
         glows: draft.glows.map(|soup| soup.into_mesh()),
         blocks: pruned(draft.blocks),
         lamps: draft.lamps,
-        hinge: Hinge::on(habitat::pose(lot)),
+        hinge: Hinge::on(pose),
+        fittings: habitat::fittings(),
+        habitat: pose,
     }
 }

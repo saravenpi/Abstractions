@@ -1,6 +1,6 @@
 //! Tests of the stations in the world: the workshop of the home base and a placed workbench are
-//! found in reach and nothing is away from them, a workbench is placed from the pack, and it
-//! survives a save and a load.
+//! found when aimed at, the workshop only from inside the habitat, a workbench is placed from the
+//! pack, and it survives a save and a load.
 
 use abstractions_net::chest::{PlaceableKind as NetKind, valid_prop};
 use bevy::ecs::system::RunSystemOnce;
@@ -9,20 +9,17 @@ use bevy::prelude::*;
 
 use super::place::place_prop;
 use super::show::PropEntity;
-use super::station::sense;
+use super::station::{aimable, sense};
 use super::{ChestWorld, Near, bench_tris};
-use crate::craft::build::station::{BENCH_REACH, Station, WORKSHOP_REACH};
+use crate::craft::build::station::Station;
 use crate::craft::matter::{PlaceableKind, Stuff};
 use crate::craft::pack::{Pack, SlotEntry};
-use crate::home::Base;
-use crate::player::Player;
+use crate::craft::ui::Workshop;
+use crate::home::{Base, Fixture};
+use crate::player::{Aimable, Aimed, Player, Verb};
 use crate::saves::WorldSave;
-use crate::space::{Anchor, Frame, Placed};
+use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
-
-/// Where the bench of the workshop stands in the frame of [`base`]: 17.6 m west and 8 m south
-/// of its centre, in the workshop bay of the habitat.
-const WORKSHOP: Vec3 = Vec3::new(-17.6, 0.0, 8.0);
 
 /// Returns a base at the centre of the test frame, on the default planet, +x east and +z south.
 fn base() -> Base {
@@ -39,9 +36,18 @@ fn base() -> Base {
     }
 }
 
-/// Returns the station found for a robot standing at `robot` on the planet of the [`base`], with
-/// a workbench placed at each of `benches`.
-fn found(robot: Vec3, benches: &[Vec3]) -> Option<Station> {
+/// Returns a point under the roof of the habitat of [`base`], at the height of a body, and one
+/// ten metres out of its front wall at the same height.
+fn inside_and_out() -> (Vec3, Vec3) {
+    let base = base();
+    let inside = base.home() - base.up * 2.5;
+    let out = inside + base.turn() * DVec3::Z * 10.0;
+    (inside.as_vec3(), out.as_vec3())
+}
+
+/// Returns the station found for a robot standing at `robot` that aims at a thing made of `thing`,
+/// with the workshop screen `open` or not.
+fn found(robot: Vec3, thing: impl Bundle, open: bool) -> Option<Station> {
     let mut world = World::new();
     world.insert_resource(Anchor {
         frame: Frame::Surface(BodyId::default()),
@@ -50,76 +56,63 @@ fn found(robot: Vec3, benches: &[Vec3]) -> Option<Station> {
         flat: false,
     });
     world.insert_resource(base());
-    world.init_resource::<Near>();
+    world.insert_resource(State::new(match open {
+        true => Workshop::Open,
+        false => Workshop::Closed,
+    }));
+    world.insert_resource(Near {
+        station: open.then_some(Station::Workbench),
+        asked: false,
+    });
     world.spawn((Player, Transform::from_translation(robot)));
-    for (at, bench) in benches.iter().enumerate() {
-        let prop = PropEntity {
-            id: at as u64 + 1,
-            kind: NetKind::Workbench,
-        };
-        let placed = Placed {
-            pos: bench.as_dvec3(),
-            rot: DQuat::IDENTITY,
-        };
-        world.spawn((prop, placed));
-    }
+    let aimed = world.spawn(thing).id();
+    world.insert_resource(Aimed {
+        entity: Some(aimed),
+    });
     world.run_system_once(sense).expect("the sweep ran");
     world.resource::<Near>().station
 }
 
-/// Away from the workshop and from every workbench no station is in reach; beside the bench of
-/// the home base the workshop is, and a step past its reach it is not.
+/// The workshop of the home base is a station when the robot aims at its bench from inside the
+/// habitat, and not from outside it, even through a window within reach.
 #[test]
-fn the_home_workshop_is_a_station_within_its_reach() {
+fn the_home_workshop_opens_only_from_inside() {
+    let (inside, out) = inside_and_out();
+    assert_eq!(
+        found(inside, Fixture::Workshop, false),
+        Some(Station::Workshop)
+    );
+    assert_eq!(found(out, Fixture::Workshop, false), None);
+    assert_eq!(found(inside, Fixture::Door, false), None);
+}
+
+/// A placed workbench aimed at is a station wherever it stands; a chest or a torch aimed at is not.
+/// A placed chest and workbench are things to aim at, which open them, and a torch is not.
+#[test]
+fn an_aimed_workbench_is_a_station_and_a_chest_is_not() {
+    let prop = |kind| PropEntity { id: 1, kind };
     let far = Vec3::new(400.0, 0.0, 0.0);
-    assert_eq!(found(far, &[]), None);
-    assert_eq!(found(Vec3::ZERO, &[]), None);
-    assert_eq!(found(WORKSHOP, &[]), Some(Station::Workshop));
-    let edge = WORKSHOP_REACH as f32;
-    let inside = WORKSHOP + Vec3::X * (edge - 0.5);
-    let outside = WORKSHOP + Vec3::X * (edge + 0.5);
-    assert_eq!(found(inside, &[]), Some(Station::Workshop));
-    assert_eq!(found(outside, &[]), None);
-    assert_eq!(found(WORKSHOP + Vec3::Y * 80.0, &[]), None);
-}
-
-/// Far from home, a placed workbench is a station within its reach and not past it.
-#[test]
-fn a_placed_workbench_is_a_station_within_its_reach() {
-    let robot = Vec3::new(400.0, 0.0, 0.0);
-    let reach = BENCH_REACH as f32;
-    let near = robot + Vec3::Z * (reach - 0.5);
-    let past = robot + Vec3::Z * (reach + 0.5);
-    assert_eq!(found(robot, &[past]), None);
-    assert_eq!(found(robot, &[past, near]), Some(Station::Workbench));
-}
-
-/// A chest in reach is not a station: only a workbench is.
-#[test]
-fn a_chest_is_not_a_station() {
+    let bench = found(far, prop(NetKind::Workbench), false);
+    assert_eq!(bench, Some(Station::Workbench));
+    assert_eq!(found(far, prop(NetKind::Chest), false), None);
+    assert_eq!(found(far, prop(NetKind::Torch), false), None);
     let mut world = World::new();
-    world.insert_resource(Anchor {
-        frame: Frame::Surface(BodyId::default()),
-        origin: DVec3::ZERO,
-        rotation: DQuat::IDENTITY,
-        flat: false,
-    });
-    world.insert_resource(Near {
-        station: Some(Station::Workbench),
-        asked: false,
-    });
-    world.spawn((Player, Transform::default()));
-    let chest = PropEntity {
-        id: 1,
-        kind: NetKind::Chest,
-    };
-    let placed = Placed {
-        pos: DVec3::X,
-        rot: DQuat::IDENTITY,
-    };
-    world.spawn((chest, placed));
-    world.run_system_once(sense).expect("the sweep ran");
-    assert_eq!(world.resource::<Near>().station, None);
+    world.add_observer(aimable);
+    let kinds = [NetKind::Chest, NetKind::Workbench, NetKind::Torch];
+    let props = kinds.map(|kind| world.spawn(prop(kind)).id());
+    world.flush();
+    let verbs = props.map(|prop| world.get::<Aimable>(prop).map(|aim| aim.verb));
+    assert_eq!(verbs, [Some(Verb::Open), Some(Verb::Open), None]);
+}
+
+/// Aiming at nothing is no station, and while the workshop screen is open the station it was
+/// opened at stays, whatever the aim.
+#[test]
+fn the_station_holds_while_the_screen_is_open() {
+    let far = Vec3::new(400.0, 0.0, 0.0);
+    assert_eq!(found(far, Transform::IDENTITY, false), None);
+    let held = found(far, Transform::IDENTITY, true);
+    assert_eq!(held, Some(Station::Workbench));
 }
 
 /// A held workbench is placed from the pack like a chest, with no storage, and has a mesh.

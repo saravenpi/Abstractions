@@ -8,9 +8,11 @@ use bevy::prelude::*;
 use super::base::Base;
 use super::block::Block;
 use super::door::{Barrier, LEAF, Leaf};
+use super::fixture::Fixture;
 use super::glow::Glow;
 use super::tune::SIGHT;
 use super::works::{Kit, Works};
+use crate::render::Silhouette;
 use crate::screens::Screen;
 use crate::space::{Anchor, Clock, Placed};
 use crate::universe::Universe;
@@ -126,7 +128,7 @@ fn lamp(glow: Glow, at: Vec3) -> impl Bundle {
 fn doorway(root: &mut ChildSpawnerCommands, kit: &Kit) {
     let shut = Transform::from_translation(kit.hinge.shut).with_rotation(kit.hinge.rot);
     let leaf = (Mesh3d(kit.leaf.clone()), MeshMaterial3d(kit.paint.clone()));
-    root.spawn((Leaf, leaf, shut));
+    root.spawn((Leaf, Fixture::Door, leaf, shut));
     root.spawn((Barrier, Collider::cuboid(LEAF.x, LEAF.y, LEAF.z), shut));
 }
 
@@ -156,6 +158,10 @@ fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
         .with_children(|rooms| {
             for (glow, at) in kit.lamps.iter().filter(|lamp| lamp.0.indoor()) {
                 rooms.spawn(lamp(*glow, *at));
+            }
+            for (fixture, mesh, aim) in &kit.fittings {
+                let outline = Silhouette(mesh.clone());
+                rooms.spawn((*fixture, outline, *aim, kit.habitat, Visibility::Inherited));
             }
         });
 }

@@ -1,11 +1,9 @@
 //! Tests of the station rule: which recipes the hands make anywhere, which need a workshop or a
-//! workbench, and when a station is in reach.
-
-use bevy::math::DVec3;
+//! workbench, and what a station opens.
 
 use super::catalog::{HAND, catalog};
 use super::catalog_craft::craft_blueprint;
-use super::station::{BENCH_REACH, NEEDED, Station, in_reach, knapped, refused, refused_tool};
+use super::station::{NEEDED, Station, knapped, refused, refused_tool};
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::Pack;
 
@@ -63,17 +61,4 @@ fn stone_tools_are_knapped_by_hand_and_ore_tools_are_not() {
     assert_eq!(refused_tool(&stone(Mineral::Ironstone), None), Some(NEEDED));
     let bench = Some(Station::Workbench);
     assert_eq!(refused_tool(&stone(Mineral::Ironstone), bench), None);
-}
-
-/// The workshop is in reach when the robot stands at home; a workbench is within its reach and
-/// not a step past it; with neither, no station is.
-#[test]
-fn a_station_is_in_reach_only_close_to_it() {
-    let me = DVec3::new(10.0, 0.0, 0.0);
-    let near = me + DVec3::X * (BENCH_REACH - 0.5);
-    let far = me + DVec3::X * (BENCH_REACH + 1.0);
-    assert_eq!(in_reach(me, false, [DVec3::ZERO; 0]), None);
-    assert_eq!(in_reach(me, false, [far]), None);
-    assert_eq!(in_reach(me, false, [far, near]), Some(Station::Workbench));
-    assert_eq!(in_reach(me, true, [near]), Some(Station::Workshop));
 }

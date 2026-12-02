@@ -20,10 +20,12 @@ pub struct Interacting;
 
 impl Plugin for Interacting {
     fn build(&self, app: &mut App) {
-        app.init_resource::<Interact>().add_systems(
-            PreUpdate,
-            settle.run_if(resource_exists_and_changed::<Interact>),
-        );
+        app.init_resource::<Interact>()
+            .init_resource::<super::Aimed>()
+            .add_systems(
+                PreUpdate,
+                settle.run_if(resource_exists_and_changed::<Interact>),
+            );
     }
 }
 

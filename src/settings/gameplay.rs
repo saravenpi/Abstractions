@@ -123,6 +123,8 @@ pub struct Gameplay {
     pub shake: Shake,
     /// How bright the flashes of a fight are.
     pub flashes: super::Flashes,
+    /// How strongly the thing the crosshair aims at is outlined.
+    pub outline: super::Outline,
 }
 
 impl Default for Gameplay {
@@ -141,6 +143,7 @@ impl Default for Gameplay {
             combat: super::Combat::Normal,
             shake: Shake::Low,
             flashes: super::Flashes::Full,
+            outline: super::Outline::Subtle,
         }
     }
 }

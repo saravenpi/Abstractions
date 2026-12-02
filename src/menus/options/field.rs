@@ -56,6 +56,7 @@ pub enum Field {
     Combat,
     ScreenShake,
     Flashes,
+    Outline,
     Key(Bind),
 }
 
@@ -148,6 +149,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::Combat => play.combat = play.combat.moved(dir),
         Field::ScreenShake => play.shake = play.shake.moved(dir),
         Field::Flashes => play.flashes = play.flashes.moved(dir),
+        Field::Outline => play.outline = play.outline.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         _ => {}
     }

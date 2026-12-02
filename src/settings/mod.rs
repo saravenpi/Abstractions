@@ -14,6 +14,7 @@ mod layout;
 mod lighting;
 mod markers;
 mod model;
+mod outline;
 mod prefs;
 mod reflect;
 mod servers;
@@ -34,6 +35,8 @@ mod tests_keys;
 mod tests_lighting;
 #[cfg(test)]
 mod tests_markers;
+#[cfg(test)]
+mod tests_outline;
 #[cfg(test)]
 mod tests_prefs;
 #[cfg(test)]
@@ -61,6 +64,7 @@ pub use layout::{KeyLabels, LABEL_CHARS, Labels, Layout};
 pub use lighting::{Lighting, Quality};
 pub use markers::WorldMarkers;
 pub use model::{Controls, Graphics, Keymap, Settings, WorldPrefs, render_step};
+pub use outline::Outline;
 pub use reflect::Reflections;
 pub use servers::{SavedServer, default_servers};
 pub use shadows::{ShadowDetail, ShadowReach};

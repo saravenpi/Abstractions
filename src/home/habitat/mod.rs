@@ -23,6 +23,7 @@ use bevy::math::Affine3A;
 use bevy::prelude::*;
 
 use super::draft::Draft;
+use super::fixture::Fitting;
 use super::lot::Lot;
 use super::soup::Rgb;
 use super::tune::HABITAT;
@@ -90,6 +91,12 @@ pub fn furnish(draft: &mut Draft, pieces: &[Piece]) {
 /// Returns the pose of the habitat on `lot`, in the frame of the base.
 pub fn pose(lot: &Lot) -> Affine3A {
     lot.stand(HABITAT, &FEET, CLEAR)
+}
+
+/// Returns the fixtures drawn in the furniture, in the frame of the habitat: the workbench and the
+/// repair station.
+pub fn fittings() -> [Fitting; 2] {
+    [workshop::fitting(), repair::fitting()]
 }
 
 /// Draws the habitat at its spot: the shell, the porch, the roof, the three rooms and what runs through

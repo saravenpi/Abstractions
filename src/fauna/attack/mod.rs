@@ -57,6 +57,8 @@ pub mod tune;
 mod wave;
 
 #[cfg(test)]
+mod tests_aim;
+#[cfg(test)]
 mod tests_attack;
 #[cfg(test)]
 mod tests_blow;
@@ -113,12 +115,12 @@ use crate::screens::{in_control, playing};
 /// run after the senses set the stances and before the walk, the flinches after the walk posed the
 /// parts, the collapse and the carving beside them, and the carcasses laid on the ground after the collapse.
 pub(super) fn plugin(app: &mut App) {
-    let scan = super::scan::scan;
-    let walk = super::walk::walk;
+    let (scan, walk) = (super::scan::scan, super::walk::walk);
     crate::player::interacting(app);
     phases(app);
     tread::plugin(app);
     app.init_resource::<Grit>();
+    app.add_observer(raise::aimable);
     app.add_message::<BossSlain>().add_systems(
         Update,
         (

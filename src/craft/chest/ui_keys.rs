@@ -1,12 +1,11 @@
 //! The actions of the chest screen, Quick Stack and Sort: each runs from its button and from the
 //! key the button shows, through one function.
 
-use abstractions_net::wire::ChestAct;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
 use super::ui::ChestPress;
-use super::{ChestScreen, ChestWorld, OpenChest, ui_ops};
+use super::{ChestScreen, ChestWorld, OpenChest, stack, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::pack::Pack;
 
@@ -36,7 +35,7 @@ pub(super) fn run(
             ui_ops::quick_stack_all(world, pack, id);
         }
         (ChestPress::Sort, Some(id)) => {
-            world.emit(ChestAct::Sort { id });
+            stack::sort(world, id);
             open.selected = None;
         }
         _ => {}

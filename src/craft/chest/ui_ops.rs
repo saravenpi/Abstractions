@@ -1,10 +1,10 @@
 //! Pure dual-grid chest and pack slot operations: swap, merge, split, Shift-transfer, and
 //! quick-stack.
 
-use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK, STACK_MAX};
+use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK};
 use abstractions_net::wire::ChestAct;
 
-use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_drag};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, stack, ui_drag};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 
 /// Clears `pack.grid[idx]`, pruning any unreferenced tool or firearm record from `pack`.
@@ -36,16 +36,14 @@ fn remove_pack_entry(pack: &mut Pack, idx: usize) -> Option<SlotEntry> {
 /// Deposits `item` into chest `id`, filling partial matching stacks first then an empty slot.
 pub fn put_chest_item(world: &mut ChestWorld, id: u64, mut item: ChestItem) -> Option<ChestItem> {
     let slots = world.chests.find(id)?.slots.clone();
+    let most = stack::cap(&item);
     for (i, cell) in slots.iter().enumerate() {
         let Some(dst) = cell.as_ref().filter(|d| {
-            item.kind == ITEM_STACK
-                && d.kind == ITEM_STACK
-                && d.data == item.data
-                && d.count < STACK_MAX
+            item.kind == ITEM_STACK && d.kind == ITEM_STACK && d.data == item.data && d.count < most
         }) else {
             continue;
         };
-        let add = item.count.min(STACK_MAX - dst.count);
+        let add = item.count.min(most - dst.count);
         let next = ChestItem {
             kind: ITEM_STACK,
             count: dst.count + add,
@@ -85,9 +83,9 @@ pub(super) fn swap_chest_slots(world: &mut ChestWorld, id: u64, from: usize, to:
         && a.kind == ITEM_STACK
         && b.kind == ITEM_STACK
         && a.data == b.data
-        && b.count < STACK_MAX
+        && b.count < stack::cap(b)
     {
-        let add = a.count.min(STACK_MAX - b.count);
+        let add = a.count.min(stack::cap(b) - b.count);
         b.count += add;
         a.count -= add;
         world.emit(ChestAct::SetSlot {
@@ -145,8 +143,9 @@ pub(super) fn swap_cross(
         } else {
             (&mut pi, &mut ci)
         };
-        if dst.count < STACK_MAX {
-            let add = src.count.min(STACK_MAX - dst.count);
+        let most = stack::cap(dst);
+        if dst.count < most {
+            let add = src.count.min(most - dst.count);
             dst.count += add;
             src.count -= add;
             world.emit(ChestAct::SetSlot {

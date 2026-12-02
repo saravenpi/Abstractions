@@ -126,6 +126,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
 - Guns kept in a chest or lying on the ground since 0.13 show again and are no longer lost when you move them.
 - In multiplayer, an animal killed with the shotgun or an explosive round dies for every player, not only for the shooter.
+- Special rounds stack in a chest as they do in the pack, so sorting or moving them no longer loses any on the next load.
 
 ## [0.13.0] - 2026-11-25
 

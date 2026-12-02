@@ -3,7 +3,7 @@
 
 use abstractions_net::chest::{
     CHEST_ITEM_BYTES, ChestItem, ITEM_ARMOR, ITEM_GUN, ITEM_STACK, ITEM_TOOL,
-    PlaceableKind as NetKind, STACK_MAX, valid_item,
+    PlaceableKind as NetKind, valid_item,
 };
 use abstractions_net::wire::{decode, encode};
 use serde::Serialize;
@@ -56,7 +56,7 @@ pub fn encode_slot(entry: &SlotEntry, pack: &Pack) -> Option<ChestItem> {
             count,
         } => ChestItem {
             kind: ITEM_STACK,
-            count: count.clamp(1, STACK_MAX),
+            count: count.clamp(1, stuff.stack()),
             data: write(&(stuff, material))?,
         },
         SlotEntry::Tool(id) => {
@@ -95,7 +95,7 @@ pub fn decode_to_pack(item: &ChestItem, pack: &mut Pack) -> Option<SlotEntry> {
     match item.kind {
         ITEM_STACK => {
             let (stuff, material): (Stuff, Material) = read(&item.data)?;
-            let count = item.count.clamp(1, STACK_MAX);
+            let count = item.count.clamp(1, stuff.stack());
             Some(SlotEntry::Stack {
                 stuff,
                 material,

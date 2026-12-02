@@ -7,6 +7,7 @@ mod open;
 mod place;
 mod save;
 mod show;
+mod stack;
 mod station;
 #[cfg(test)]
 mod tests;
@@ -16,6 +17,8 @@ mod tests_break;
 mod tests_drag;
 #[cfg(test)]
 mod tests_keys;
+#[cfg(test)]
+mod tests_stack;
 #[cfg(test)]
 mod tests_station;
 mod ui;
@@ -101,7 +104,7 @@ impl ChestWorld {
                 let _ = self.chests.set_slot(id, slot, item);
             }
             ChestAct::Sort { id } => {
-                let _ = self.chests.sort_slots(id);
+                let _ = self.chests.sort_slots(id, stack::cap);
             }
         }
     }

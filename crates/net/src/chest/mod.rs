@@ -4,10 +4,12 @@ pub mod rule;
 mod slots;
 #[cfg(test)]
 mod slots_tests;
+mod sort;
 #[cfg(test)]
 mod tests;
 
 pub use rule::{valid_dir, valid_item, valid_prop};
+pub use sort::sorted;
 
 use serde::{Deserialize, Serialize};
 

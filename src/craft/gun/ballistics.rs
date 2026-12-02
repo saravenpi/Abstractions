@@ -2,24 +2,22 @@
 //! energy times the share the tissue it struck takes of its load; a piercing round flies on through
 //! a small animal, and an explosive round or a shell bursts where it stops ([`super::boom`]).
 
-use abstractions_net::wire::Blow as Told;
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::BulletTracer;
 use super::boom::{Boom, boom, spray, struck};
 use super::load::Load;
 use super::load::tissue::bite;
 use super::load::tune::{PIERCE_GAP, PIERCE_KEEP, PIERCE_KG};
+use super::{BulletTracer, RobotStruck};
 use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Hit, Land, Meets, Outcome, Solids, Tip};
 use crate::craft::build::{Blow, Intent, Mode};
 use crate::craft::matter::{Mineral, bullet_mass};
 use crate::fauna::{Beast, Live};
-use crate::net::{Link, Remote, Remotes, hooks};
+use crate::net::{Remote, Remotes};
 use crate::space::{Anchor, up};
 
 /// Radius around a remote robot centre matched by bullet segments, in metres.
@@ -49,8 +47,8 @@ pub struct TraceHits<'w, 's> {
     pub(super) hits: MessageWriter<'w, Hit>,
     /// Remote players tracked in a networked session.
     pub(super) remotes: Option<Res<'w, Remotes>>,
-    /// Network link used to send PvP hits.
-    pub(super) link: Option<ResMut<'w, Link>>,
+    /// The blows on the robots of the others, which the session tells them.
+    pub(super) robots: MessageWriter<'w, RobotStruck>,
     /// Remote robot puppet transforms.
     pub(super) puppets: Query<'w, 's, &'static GlobalTransform, With<Remote>>,
     /// What a burst, the flecks of a special round and the dust of an explosion write.
@@ -123,40 +121,31 @@ fn fauna_hit(
     Some((at, mass.unwrap_or(f32::MAX)))
 }
 
-/// Checks segment `seg` against remote player puppets and sends a network blow if struck.
+/// Checks segment `seg` against remote player puppets and writes the blow on the one struck.
 fn pvp_hit(
     tracer: &BulletTracer,
     seg: [Vec3; 2],
     anchor: Option<&Anchor>,
     hits: &mut TraceHits,
 ) -> bool {
-    let (Some(anchor), Some(remotes), Some(link)) =
-        (anchor, hits.remotes.as_deref(), hits.link.as_deref_mut())
-    else {
+    let (Some(_), Some(remotes)) = (anchor, hits.remotes.as_deref()) else {
         return false;
     };
-    let Some(told) = remotes.robots.iter().find_map(|(victim, track)| {
-        let body = hits.puppets.get(track.puppet?).ok()?;
-        let at = puppet_reach(seg, body.translation())?;
-        let normal = up(anchor, body.translation())
-            .as_dvec3()
-            .normalize_or(DVec3::Y);
-        let turn = DQuat::from_rotation_arc(DVec3::Y, normal)
-            .as_quat()
-            .inverse();
-        let dir = tracer.vel.normalize_or(Vec3::NEG_Z);
-        Some(Told {
+    let Some(struck) = remotes.robots.iter().find_map(|(victim, track)| {
+        let body = hits.puppets.get(track.puppet?).ok()?.translation();
+        Some(RobotStruck {
             victim: *victim,
-            at: (turn * (at - body.translation())).to_array(),
+            body,
+            at: puppet_reach(seg, body)?,
+            dir: tracer.vel.normalize_or(Vec3::NEG_Z),
             joules: bullet_energy(tracer.damage, tracer.ammo),
             cut: true,
-            dir: (turn * dir).to_array(),
             momentum: bullet_mass(tracer.ammo) * tracer.vel.length(),
         })
     }) else {
         return false;
     };
-    hooks::send_blow(link, told);
+    hits.robots.write(struck);
     true
 }
 

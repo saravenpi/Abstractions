@@ -31,7 +31,7 @@ use bevy::transform::TransformSystems;
 pub use kinds::{Ammo, GunKind, KINDS};
 pub use load::{LOADS, Load, fits};
 pub use spec::{Gun, GunStats};
-pub use state::{BulletTracer, GunState, MuzzleFlash, ShotFired};
+pub use state::{BulletTracer, GunState, MuzzleFlash, RobotStruck, ShotFired};
 
 use crate::screens::{in_control, playing};
 use crate::view::ViewSet;
@@ -40,6 +40,7 @@ use crate::view::ViewSet;
 pub fn plugin(app: &mut App) {
     app.init_resource::<GunState>()
         .add_message::<ShotFired>()
+        .add_message::<RobotStruck>()
         .add_message::<crate::audio::Gunshot>()
         .add_message::<crate::effects::Fling>()
         .add_message::<crate::avatar::strike::Hit>()

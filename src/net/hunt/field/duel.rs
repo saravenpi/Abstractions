@@ -8,7 +8,7 @@ use bevy::math::Vec2;
 use bevy::prelude::*;
 
 use super::codec::struck_of;
-use super::hits::upright;
+use super::hits::net_axes;
 use super::tune::BODY_RADIUS;
 use crate::audio::{Body, Impact, Outer};
 use crate::avatar::hurt::{Reel, capacity, impulse, reel};
@@ -68,22 +68,22 @@ fn blow_of(
     (victim, anchor, body): (PlayerId, &Anchor, &GlobalTransform),
 ) -> Told {
     let (hit, _) = landed(held, now, at);
-    let turn = upright(anchor, body.translation()).inverse();
     let tool = mass(&held.build.pieces()).max(f32::EPSILON);
     Told {
         victim,
-        at: (turn * (at - body.translation())).to_array(),
+        at: net_axes(anchor, body.translation(), at - body.translation()),
         joules: hit.energy,
         cut: hit.mode != Mode::Blunt,
-        dir: (turn * along).to_array(),
+        dir: net_axes(anchor, body.translation(), along),
         momentum: (2.0 * tool * hit.energy).sqrt(),
     }
 }
 
-/// Returns the stagger the blow `told` gives the puppet at `body`.
-fn stagger(told: &Told, body: &GlobalTransform) -> Option<Reel> {
-    let local = body.rotation().inverse() * Vec3::from(told.dir);
-    let speed = impulse(told.momentum, ROBOT_KG);
+/// Returns the stagger a blow of `momentum` going `along`, in render space, gives the puppet at
+/// `body`.
+fn stagger(along: Vec3, momentum: f32, body: &GlobalTransform) -> Option<Reel> {
+    let local = body.rotation().inverse() * along;
+    let speed = impulse(momentum, ROBOT_KG);
     reel(speed, capacity(0.0, false), Vec2::new(local.x, -local.z))
 }
 
@@ -107,7 +107,7 @@ pub fn duel(
         let along = (now[1] - strike.blade[1][1]).normalize_or_zero();
         let told = blow_of(held, (now, along, at), (victim, &anchor, &body));
         sounds.write(ring(held, &told, at));
-        if let Some(reel) = stagger(&told, &body) {
+        if let Some(reel) = stagger(along, told.momentum, &body) {
             commands.entity(puppet).insert(reel);
         }
         hooks::send_blow(&mut link, told);

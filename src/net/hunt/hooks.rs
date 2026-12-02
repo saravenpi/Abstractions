@@ -2,9 +2,10 @@
 //! server, and what comes back waits in [`Echoes`] for the system that plays it. Nothing here reads
 //! a game type, so a branch connects its own with one line.
 //!
-//! - [`send_blow`] and [`Echoes::blows`]: a blow on a robot. The sender is [`super::field`]'s duel,
-//!   where a swing enters the puppet of another player; the victim writes the blow it reads from
-//!   the echoes as an `avatar::blow::Blow`, which harms, shoves and staggers it.
+//! - [`send_blow`] and [`Echoes::blows`]: a blow on a robot. The senders are [`super::field`]'s duel,
+//!   where a swing enters the puppet of another player, and its relay of the rounds and bursts that
+//!   strike one; the victim writes the blow it reads from the echoes as an `avatar::blow::Blow`,
+//!   which harms, shoves and staggers it.
 //! - [`send_wound`], [`send_plug`], [`Echoes::wounds`], [`Echoes::plugs`]: wounds of animals, from
 //!   `fauna::bleed`.
 //! - [`send_impact`] and [`Echoes::impacts`]: the `Impact` message, for sound and chips.

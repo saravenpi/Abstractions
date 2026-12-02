@@ -1,12 +1,17 @@
-//! The blows of the others on the robot of this player: each arrives as the blow of an animal does,
-//! in render space, so the harm, the shove and the stagger run the same code.
+//! The blows between robots and the axes they travel in. The blows of the others on the robot of this
+//! player each arrive as the blow of an animal does, in render space, so the harm, the shove and the
+//! stagger run the same code. The blows the rounds and the bursts of this machine land on the others
+//! go out in the axes of the network, as a swing's do.
 
+use abstractions_net::wire::Blow as Told;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
 use crate::avatar::Own;
 use crate::avatar::blow::Blow;
-use crate::net::hunt::hooks::Echoes;
+use crate::craft::gun::RobotStruck;
+use crate::net::hunt::hooks::{self, Echoes};
+use crate::net::link::Link;
 use crate::player::Player;
 use crate::space::{Anchor, up};
 
@@ -14,6 +19,32 @@ use crate::space::{Anchor, up};
 pub fn upright(anchor: &Anchor, at: Vec3) -> Quat {
     let normal = up(anchor, at).as_dvec3().normalize_or(DVec3::Y);
     DQuat::from_rotation_arc(DVec3::Y, normal).as_quat()
+}
+
+/// Returns `dir`, given in render space at `at`, in the axes of the network, whose Y is the local up
+/// there. Every blow sent to another player goes through it.
+pub fn net_axes(anchor: &Anchor, at: Vec3, dir: Vec3) -> [f32; 3] {
+    (upright(anchor, at).inverse() * dir).to_array()
+}
+
+/// Returns the round or the burst `blow` as the network tells it, in the axes of the body it struck.
+pub fn told(anchor: &Anchor, blow: &RobotStruck) -> Told {
+    Told {
+        victim: blow.victim,
+        at: net_axes(anchor, blow.body, blow.at - blow.body),
+        joules: blow.joules,
+        cut: blow.cut,
+        dir: net_axes(anchor, blow.body, blow.dir),
+        momentum: blow.momentum,
+    }
+}
+
+/// Tells the server the blows the rounds and the bursts of this machine landed on the robots of the
+/// others.
+pub fn relay(mut struck: MessageReader<RobotStruck>, anchor: Res<Anchor>, mut link: ResMut<Link>) {
+    for blow in struck.read() {
+        hooks::send_blow(&mut link, told(&anchor, blow));
+    }
 }
 
 /// Lets the blows the others landed on this robot hurt and push it.

@@ -127,21 +127,22 @@ pub fn push_prism(
     }
 }
 
-/// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.
-pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
-    let tris = gun_tris(kind, barrel);
-    let count = tris.len() * 3;
-    let mut pos = Vec::with_capacity(count);
-    let mut norm = Vec::with_capacity(count);
-    let mut col = Vec::with_capacity(count);
+/// Converts flat-shaded triangles into a vertex-colored Bevy [`Mesh`].
+pub fn tris_mesh(tris: &[Tri]) -> Mesh {
+    let n = tris.len() * 3;
+    let (mut pos, mut norm, mut col) = (
+        Vec::with_capacity(n),
+        Vec::with_capacity(n),
+        Vec::with_capacity(n),
+    );
     for tri in tris {
-        let n = (tri.v[1] - tri.v[0])
+        let normal = (tri.v[1] - tri.v[0])
             .cross(tri.v[2] - tri.v[0])
             .normalize_or(Vec3::Y);
         let rgba = [tri.color[0], tri.color[1], tri.color[2], 1.0];
         for v in tri.v {
             pos.push(v.to_array());
-            norm.push(n.to_array());
+            norm.push(normal.to_array());
             col.push(rgba);
         }
     }
@@ -152,5 +153,10 @@ pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, norm)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col)
-    .with_inserted_indices(Indices::U32((0..count as u32).collect()))
+    .with_inserted_indices(Indices::U32((0..n as u32).collect()))
+}
+
+/// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.
+pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
+    tris_mesh(&gun_tris(kind, barrel))
 }

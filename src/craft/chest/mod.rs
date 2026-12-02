@@ -5,6 +5,7 @@ mod breaking;
 pub mod codec;
 mod open;
 mod place;
+mod prop_mesh;
 mod save;
 mod show;
 mod station;

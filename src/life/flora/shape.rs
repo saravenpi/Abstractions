@@ -4,7 +4,8 @@
 use crate::life::{Life, Reaction, Solvent, Species, TissueKind, World};
 
 /// Typical height in metres of each architecture at the gravity of Earth in still air, in architecture order.
-const BASE: [f32; 8] = [7.0, 0.9, 0.06, 2.2, 0.6, 3.5, 5.0, 2.6];
+/// A tree of middling productivity stands 16 m there and the best 21 m, before its species and its age.
+const BASE: [f32; 8] = [18.0, 0.9, 0.06, 2.2, 0.6, 3.5, 5.0, 2.6];
 
 /// Surface gravity of Earth in metres per second squared, the gravity the base heights are for.
 const EARTH_G: f32 = 9.81;
@@ -29,6 +30,9 @@ const THORN: f32 = 4.0;
 pub struct Form {
     /// Typical adult height in metres.
     pub height: f32,
+    /// Girth of its trunks and stems against those of a plant as tall on a world like Earth in still air:
+    /// stouter under more gravity and in stronger wind, more slender under less.
+    pub stout: f32,
     /// Canopy layers, 1 (ground) to 4 (ground, shrub, canopy and emergent).
     pub layers: u8,
     /// Leaf size, about 0.15 (scales) to 1.4 (broad leaves).
@@ -84,6 +88,15 @@ fn height(arch: u8, world: &World, wind: f32, productivity: f32, cold: bool) -> 
     BASE[usize::from(arch.min(7))] * pull / (1.0 + 0.5 * load) * (0.6 + 0.6 * productivity) * chill
 }
 
+/// Returns how much stouter than on a world like Earth in still air the stems of a plant of the same height
+/// stand on `world` in a wind of `wind` metres per second: a stem that holds itself up against its own
+/// weight thickens with the square root of the gravity, and a little with the load of the wind.
+fn stoutness(world: &World, wind: f32) -> f32 {
+    let weight = (world.gravity.max(0.5) / EARTH_G).sqrt().clamp(0.5, 2.0);
+    let load = world.pressure.max(0.0) * (wind / GALE).powi(2);
+    weight * (1.0 + 0.15 * load.min(2.0))
+}
+
 /// Returns true when an accent tissue of `species` is hard enough to show as thorns, or bites.
 fn armed(species: &Species) -> bool {
     species
@@ -103,6 +116,7 @@ pub fn form(life: &Life, species: &Species, world: &World, wind: f32) -> Form {
     let broad = (0.35 + 0.8 * moisture - 0.3 * (world.flux - 1.0)).clamp(0.15, 1.4);
     Form {
         height: height(arch, world, wind, rich, cold),
+        stout: stoutness(world, wind),
         layers: 1 + (rich * 3.0).round() as u8,
         leaf: if cold { broad.min(0.3) } else { broad },
         needles: cold,

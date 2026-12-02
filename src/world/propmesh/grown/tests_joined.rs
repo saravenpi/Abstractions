@@ -161,6 +161,7 @@ pub(crate) fn drawn(rng: &mut Rng, arch: u8, variant: u8) -> Look {
     let colour = |i: usize, c| (unit[i] < 0.7).then_some(c);
     let form = Form {
         height: 3.0,
+        stout: 1.0,
         layers: 1 + (unit[0] * 3.99) as u8,
         leaf: 0.15 + 1.25 * unit[1],
         needles: arch == 0 && flag(2),

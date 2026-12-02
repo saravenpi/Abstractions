@@ -12,6 +12,8 @@ mod shape;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_crown;
+#[cfg(test)]
 mod tests_kind;
 
 pub use colour::Paint;
@@ -61,6 +63,40 @@ pub struct Dials {
     pub paint: Paint,
     /// The species of the group it draws, which sets its size, proportions and tint.
     pub kind: Kind,
+}
+
+/// Size of a plant at each age against the typical height of its species: young, grown and old.
+const STATURE: [f32; 3] = [0.68, 0.96, 1.2];
+
+/// How much of its full crown a plant carries at each age: young, grown and old.
+const CROWNED: [f32; 3] = [0.75, 1.0, 0.92];
+
+impl Dials {
+    /// Returns how dense the foliage of the species is, from 0 (an open crown the sky shows through) to 1 (a
+    /// full crown that reads as one mass). It follows the biology of the group: the canopy layers its
+    /// productivity gives it, which is light times water times warmth, and the size of its leaves, which
+    /// follows the water; wax and spines, the marks of dry ground, open it. The leaves per cluster of the
+    /// species move it either way, so kin of one group differ.
+    pub fn foliage(&self) -> f32 {
+        let (form, kind) = (&self.form, &self.kind);
+        let rich = (f32::from(form.layers.clamp(1, 4)) - 1.0) / 3.0;
+        let leafy = (f32::from(kind.leaves.clamp(3, 9)) - 3.0) / 6.0;
+        let broad = form.leaf.clamp(0.15, 1.4) / 1.4;
+        let dry = 0.25 * f32::from(u8::from(form.wax)) + 0.2 * f32::from(u8::from(form.spines));
+        (0.55 * rich + 0.3 * leafy + 0.25 * broad - dry).clamp(0.0, 1.0)
+    }
+
+    /// Returns how dense the crown of one plant of the species is at `age` (0 young, 1 grown, 2 old), from 0
+    /// to 1: a young plant has not filled its crown yet and an old one has lost a little of it.
+    pub fn crown(&self, age: u8) -> f32 {
+        self.foliage() * CROWNED[usize::from(age.min(2))]
+    }
+
+    /// Returns the height in metres a plant of the species typically stands at `age`: 0 young, 1 grown, 2
+    /// old.
+    pub fn stature(&self, age: u8) -> f32 {
+        self.form.height * STATURE[usize::from(age.min(2))]
+    }
 }
 
 /// Returns the stage of the year at `latitude` radians when the planet is `season` of the way round its

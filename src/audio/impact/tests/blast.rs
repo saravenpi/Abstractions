@@ -3,9 +3,9 @@
 
 use bevy::prelude::*;
 
-use super::super::guns::{blast, blasts};
+use super::super::guns::{blasts, boom};
 use super::super::kind::{Kind, Matter};
-use super::super::pick::Rotor;
+use super::super::rotor::Rotor;
 use crate::audio::{AudioCue, Origin, Sound};
 use crate::effects::{Quake, Shock};
 
@@ -23,7 +23,7 @@ fn quake(shock: Shock, at: Vec3) -> Quake {
 /// A blast is a boom in the soil, deeper for a wider one.
 #[test]
 fn a_wider_blast_booms_deeper() {
-    let (small, wide) = (blast(1.0), blast(5.0));
+    let (small, wide) = (boom(1.0), boom(5.0));
     assert_eq!((wide.kind, wide.matter), (Kind::Blast, Matter::Soil));
     assert!(wide.size > small.size);
 }

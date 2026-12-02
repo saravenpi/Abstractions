@@ -102,6 +102,7 @@ impl Lands {
     ///
     /// Without a sea the old sea bed is dry land. A liquid that is not the water of home has a bare floor,
     /// and the hot classes have no snow.
+    #[cfg(test)]
     pub fn surface(self, height: f32, slope: f32, biome: Biome) -> Surface {
         self.surface_under(height, slope, biome, Lines::of(biome))
     }

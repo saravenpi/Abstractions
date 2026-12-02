@@ -88,7 +88,7 @@ pub fn reloads(
 }
 
 /// Returns the boom of an explosion `radius` metres wide: a blast in the soil, deeper the wider.
-pub fn blast(radius: f32) -> Strike {
+pub fn boom(radius: f32) -> Strike {
     Strike {
         size: radius.clamp(SIZES.0, SIZES.1),
         ..Strike::of(Kind::Blast, Matter::Soil, 1.0)
@@ -104,6 +104,6 @@ pub fn blasts(
 ) {
     for quake in quakes.read().filter(|quake| quake.shock == Shock::Blast) {
         let from = far(quake.at, REPORT_REACH);
-        send(&mut sounds, rotor.turn(blast(quake.size)), from);
+        send(&mut sounds, rotor.turn(boom(quake.size)), from);
     }
 }

@@ -38,6 +38,7 @@ pub(super) struct Body {
     pub buf: ShellBuf,
     /// How many of its first triangles are the smooth walls of its tubes and their domes: the collars
     /// of the alcoves and the mouth follow.
+    #[cfg(test)]
     pub smooth: usize,
     /// Where its mineral nodes grow.
     pub sites: Vec<Site>,
@@ -114,6 +115,7 @@ pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
         skin(&mut buf, tube, &|_, _| false);
         close(&mut buf, tube, cave);
     }
+    #[cfg(test)]
     let smooth = buf.triangles().len();
     for (tube, window) in &alcoves {
         join(&mut buf, &main, tube, *window);
@@ -124,7 +126,12 @@ pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
     let tubes: Vec<&Tube> = once(&main).chain(alcoves.iter().map(|(t, _)| t)).collect();
     paint(&mut buf, &tubes, ores);
     let sites = sites(&buf, &tubes, (ores, plan));
-    Body { buf, smooth, sites }
+    Body {
+        buf,
+        #[cfg(test)]
+        smooth,
+        sites,
+    }
 }
 
 /// Builds ONE merged cave shell mesh, with smooth inward normals and vertex colours, its trimesh

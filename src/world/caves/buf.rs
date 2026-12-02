@@ -41,6 +41,7 @@ impl ShellBuf {
     }
 
     /// Returns the triangles pushed so far.
+    #[cfg(test)]
     pub fn triangles(&self) -> &[[u32; 3]] {
         &self.triangles
     }

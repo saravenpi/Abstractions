@@ -9,6 +9,7 @@ fn grown(life: &crate::life::Life, i: usize, stage: Stage) -> Look {
     Look {
         dials: of(life, i, stage),
         variant: 1,
+        kin: 0,
     }
 }
 

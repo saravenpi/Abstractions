@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 
 use super::Thing;
 use crate::craft::build::{Place, Recipe};
-use crate::craft::gun::Gun;
+use crate::craft::gun::legacy;
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{Item, Stack, called, noun};
 use crate::sim::PlayerId;
@@ -72,7 +72,7 @@ pub fn thing(lying: &Lying) -> Option<Thing> {
             }))
         }
         GUN => {
-            let mut gun: Gun = read(&lying.item)?;
+            let mut gun = legacy::read(&lying.item, LYING_BYTES)?;
             gun.id = 0;
             Some(Thing::Gun(gun))
         }

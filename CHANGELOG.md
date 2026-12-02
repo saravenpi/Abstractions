@@ -139,6 +139,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A blade that glances off shell no longer snaps off the horn or plate it glanced from.
 - A click made during a blow starts the next one only within 0.2 s; an old click no longer fires a blow out of nowhere. A dodge drops it and breaks off a blow you were winding up, and you cannot swing or guard while the dodge makes you untouchable.
 - Poison and fire wear large animals down slower: a long string of fire rounds no longer burns a boss out on its own.
+- In multiplayer, a melee blow on another robot lands where the blade passes through its body, even on a fast swing, hits as hard as the move it is (heavy blows more), and pauses and shakes like a blow on an animal.
 
 ## [0.13.0] - 2026-11-25
 

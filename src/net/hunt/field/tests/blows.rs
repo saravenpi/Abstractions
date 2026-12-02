@@ -1,13 +1,14 @@
-//! The blows between robots: the blow a victim takes in and the swing that reaches a body.
+//! The blows between robots: the blow a victim takes in and the swing that meets a body.
 
 use abstractions_net::log::PlayerId as Wired;
 use abstractions_net::wire::Blow as Told;
 use bevy::prelude::*;
 
-use super::super::duel::reach;
+use super::super::duel::meet;
 use super::rig::{app, written};
 use crate::avatar::Avatar;
 use crate::avatar::blow::Blow;
+use crate::combat::Capsule;
 use crate::net::hunt::Echoes;
 use crate::player::Player;
 use crate::sim::PlayerId;
@@ -43,12 +44,21 @@ fn a_blow_on_this_robot_is_written_as_a_blow() {
     assert!(blow.dir.distance(Vec3::NEG_Z) < 1e-3);
 }
 
-/// A blade enters the body of a robot where it passes nearest to its middle, and misses it past the
-/// radius of the body.
+/// A blade that sweeps through a plate between two frames meets it where it first touches its
+/// skin, though neither pose touches it; a sweep that passes beside it misses.
 #[test]
-fn a_blade_reaches_the_body_it_passes_through() {
-    let blade = [Vec3::new(0.0, 0.0, 2.0), Vec3::new(0.0, 0.0, 0.5)];
-    let hit = reach(blade, Vec3::new(0.3, 0.0, 0.0));
-    assert!(hit.is_some_and(|at| at.distance(Vec3::new(0.0, 0.0, 0.5)) < 1e-4));
-    assert!(reach(blade, Vec3::new(2.0, 0.0, 0.0)).is_none());
+fn a_blade_meets_the_plate_it_swept_through() {
+    let plate = Capsule {
+        from: Vec3::new(0.0, 0.0, 0.0),
+        to: Vec3::new(0.0, 1.0, 0.0),
+        radius: 0.2,
+    };
+    let was = [Vec3::new(-1.0, 0.5, 1.0), Vec3::new(-1.0, 0.5, 0.0)];
+    let now = [Vec3::new(1.0, 0.5, 1.0), Vec3::new(1.0, 0.5, 0.0)];
+    let met = meet(&[plate], (was, now), 0.02).expect("the sweep meets the plate");
+    assert!(met.share > 0.0 && met.share < 0.5, "{met:?}");
+    assert!(met.at.x < 0.0 && (met.at.y - 0.5).abs() < 1e-3, "{met:?}");
+    let beside = [was[0] + Vec3::Y * 2.0, was[1] + Vec3::Y * 2.0];
+    let above = [now[0] + Vec3::Y * 2.0, now[1] + Vec3::Y * 2.0];
+    assert!(meet(&[plate], (beside, above), 0.02).is_none());
 }

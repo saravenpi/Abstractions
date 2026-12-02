@@ -51,6 +51,7 @@ mod wing;
 #[cfg(test)]
 mod tests;
 
+pub use animate::Anim;
 pub use dust::{Soil, soil};
 pub use input::AvatarPose;
 pub use looks::Looks;

@@ -2,7 +2,7 @@
 
 use bevy::math::{Quat, Vec2, Vec3};
 
-use super::brace::{Brace, held};
+use super::brace::{Brace, held, jolted};
 use super::frame::{Kind, Role, chains};
 use super::ik::unit;
 use super::look::aim;
@@ -133,7 +133,7 @@ pub fn bend(m: &mut Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32, dt: f32) 
         let spring = spring(m, kind);
         let down = root.1 * Vec3::NEG_Y;
         let base = rest.get(1).map_or(down, |&next| unit(next - rest[0], down));
-        braced(&m.brace, (kind, chain), &mut rest, root.1);
+        braced(&jolted(m, body.height), (kind, chain), &mut rest, root.1);
         let Some(strand) = m.strands.get_mut(index) else {
             continue;
         };

@@ -63,14 +63,19 @@ impl Brace {
     }
 }
 
+/// Returns the brace of `m`, for a body of hip height `height`, with the jolt of its last blow on
+/// top while it lasts.
+pub fn jolted(m: &Motion, height: f32) -> Brace {
+    m.jolt.map_or(m.brace, |jolt| jolt.over(m.brace, height))
+}
+
 /// Returns the root every part of `body` in `m` hangs from: the drawn root raised by the call it
-/// makes, then held as its brace holds it. The pose and the chains both start from it, so a crouch or
-/// a rear carries the neck and the tail with the torso.
+/// makes, then held as its brace and the jolt of a blow hold it. The pose and the chains both start
+/// from it, so a crouch, a rear or a buckle carries the neck and the tail with the torso.
 pub fn held(m: &Motion, body: &Body) -> Place {
     let song = m.song.as_ref().filter(|s| s.live());
     let raise = song.map_or(0.0, |s| s.raise(body.height));
-    m.brace
-        .placed((m.root.place + Vec3::Y * raise, m.root.turn), body.height)
+    jolted(m, body.height).placed((m.root.place + Vec3::Y * raise, m.root.turn), body.height)
 }
 
 /// Returns the point front leg `leg` of `m` reaches for, `foot` being where it stands and `reach` its

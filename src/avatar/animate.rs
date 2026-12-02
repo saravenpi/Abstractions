@@ -11,6 +11,7 @@ use super::hurt::limp::{limp, on_feet};
 use super::neck::Neck;
 use super::own::Own;
 use super::pose::Pose;
+use super::react::React;
 use super::rig::{SEGS, Seg, locals};
 use super::strike::Layer;
 use super::touch::tune::RISE_SECONDS;
@@ -140,11 +141,12 @@ type Posed = (
         Option<&'static Layer>,
         Option<&'static Wounded>,
         Option<&'static Reel>,
+        Option<&'static React>,
     ),
 );
 
-/// Poses every body from its own input, with the strike layer laid over it: every segment turns in
-/// its joint, nothing else moves.
+/// Poses every body from its own input, with the strike layer, the stagger and the reaction to a
+/// blow laid over it: every segment turns in its joint, nothing else moves.
 pub fn animate(
     (time, own, hurt): (Res<Time>, Own, Option<Res<Condition>>),
     mut bodies: Query<Posed>,
@@ -152,10 +154,12 @@ pub fn animate(
 ) {
     let dt = time.delta_secs().min(MAX_DT);
     let mine = own.body().map(|(_, body)| body);
-    for (body, mut anim, input, skeleton, (layer, wounded, reel)) in &mut bodies {
+    for (body, mut anim, input, skeleton, (layer, wounded, reel, react)) in &mut bodies {
         let pose = anim.step(input, dt);
         anim.pose = layer.map_or(pose, |layer| layer.apply(pose));
         anim.pose = reel.map_or(anim.pose, |reel| reel.apply(anim.pose));
+        let fallen = reel.is_some_and(|reel| reel.fall);
+        anim.pose = react.map_or(anim.pose, |react| react.apply(anim.pose, fallen));
         let own = hurt.as_deref().filter(|_| mine == Some(body));
         let hurt = wounded.map(|wounded| &wounded.0).or(own);
         if let Some(hurt) = hurt.filter(|_| on_feet(input.mode)) {

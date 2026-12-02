@@ -35,6 +35,7 @@ mod outfit;
 mod own;
 mod pose;
 mod puffs;
+pub mod react;
 mod rig;
 mod seated;
 mod show;
@@ -188,6 +189,7 @@ fn systems(app: &mut App) {
     seated::systems(app);
     strike::plugin(app);
     hurt::plugin(app);
+    react::plugin(app);
 }
 
 /// Registers the avatar, which calm water mirrors: its input, its visibility setting and the

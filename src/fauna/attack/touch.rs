@@ -1,54 +1,21 @@
 //! Contact: whether a drawn part of an animal touches a robot. Each part is a rod, a segment with a
-//! thickness, laid where the pose of the body draws its mesh, and the robot is the rod of its
-//! capsule. A blow lands only when the two are within a hand of each other, so nothing strikes from
-//! where the body shows nothing.
+//! thickness, laid where the pose of the body draws its mesh, and the robot is the rods of the
+//! plates of its drawn body as it is posed, its hurtboxes. A blow lands only when the two are within
+//! a hand of each other, so nothing strikes from where the body shows nothing.
 
 use bevy::math::Vec3;
+
+pub use crate::combat::shape::{apart, nearest};
+use crate::combat::{Blow, Capsule};
 
 use super::kinds::Kind;
 use crate::fauna::motion::Placed;
 use crate::life::body::{Body, Leg, Part, PartKind, ShapeKind};
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
 
-/// A segment with a thickness: the room a drawn part or a standing robot fills.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Rod {
-    /// One end of its axis.
-    pub from: Vec3,
-    /// The other end of its axis.
-    pub to: Vec3,
-    /// Metres from its axis to its skin.
-    pub radius: f32,
-}
-
-/// Returns `n` over `d` kept between 0 and 1, and 0 when `d` is nothing.
-fn share(n: f32, d: f32) -> f32 {
-    if d > 1e-9 {
-        (n / d).clamp(0.0, 1.0)
-    } else {
-        0.0
-    }
-}
-
-/// Returns the points of the segments `(p, q)` and `(r, s)` nearest each other, the one on the first
-/// segment first.
-pub fn nearest((p, q): (Vec3, Vec3), (r, s): (Vec3, Vec3)) -> (Vec3, Vec3) {
-    let (u, v, w) = (q - p, s - r, p - r);
-    let (a, e, f) = (u.length_squared(), v.length_squared(), v.dot(w));
-    let (b, c) = (u.dot(v), u.dot(w));
-    let first = share(b * f - c * e, a * e - b * b);
-    let free = if e > 1e-9 { (b * first + f) / e } else { 0.0 };
-    let t = free.clamp(0.0, 1.0);
-    let kept = e > 1e-9 && (0.0..=1.0).contains(&free);
-    let on = if kept { first } else { share(b * t - c, a) };
-    (p + u * on, r + v * t)
-}
-
-/// Returns the metres of air between the rods `a` and `b`, negative when they overlap.
-pub fn apart(a: &Rod, b: &Rod) -> f32 {
-    let (on_a, on_b) = nearest((a.from, a.to), (b.from, b.to));
-    on_a.distance(on_b) - a.radius - b.radius
-}
+/// A segment with a thickness: the room a drawn part or a standing robot fills, the capsule every
+/// side of a fight shares.
+pub type Rod = Capsule;
 
 /// Returns the rod of a robot standing upright along +Y with the middle of its body at `at`.
 pub fn standing(at: Vec3) -> Rod {
@@ -120,12 +87,49 @@ pub fn carries(kind: Kind, body: &Body, index: usize) -> bool {
 }
 
 /// Returns the least air in metres between the parts of `body` that `strikes` keeps, drawn as `pose`,
-/// and a robot whose middle is at `robot`, in the frame of the pose. It is infinite with no such part.
-pub fn gap(body: &Body, pose: &[Placed], robot: Vec3, strikes: impl Fn(usize) -> bool) -> f32 {
-    let target = standing(robot);
+/// and the hurtboxes `target` of a robot, in the frame of the pose. It is infinite with no such part.
+pub fn gap_to(
+    body: &Body,
+    pose: &[Placed],
+    target: &[Rod],
+    strikes: impl Fn(usize) -> bool,
+) -> f32 {
     let parts = body.parts.iter().zip(pose).enumerate();
     parts
         .filter(|&(i, _)| strikes(i))
-        .map(|(_, (part, placed))| apart(&rod(part, *placed), &target))
+        .flat_map(|(_, (part, placed))| {
+            let rod = rod(part, *placed);
+            target.iter().map(move |hurt| apart(&rod, hurt))
+        })
         .fold(f32::INFINITY, f32::min)
+}
+
+/// Returns the least air in metres between the parts of `body` that `strikes` keeps, drawn as `pose`,
+/// and a robot standing upright whose middle is at `robot`, in the frame of the pose: the robot as
+/// its capsule, for a robot whose drawn body is not at hand.
+pub fn gap(body: &Body, pose: &[Placed], robot: Vec3, strikes: impl Fn(usize) -> bool) -> f32 {
+    gap_to(body, pose, &[standing(robot)], strikes)
+}
+
+/// Returns `boxes`, when there are, with each end moved by `into`: the hurtboxes of a robot in
+/// render space carried into the frame of an animal.
+pub fn framed<const N: usize>(
+    boxes: Option<&[Rod; N]>,
+    into: impl Fn(Vec3) -> Vec3,
+) -> Option<[Rod; N]> {
+    Some(boxes?.map(|b| Rod {
+        from: into(b.from),
+        to: into(b.to),
+        radius: b.radius,
+    }))
+}
+
+/// Returns the kind of blow an attack of `kind` lands: jaws bite, a forelimb claws, the rest strike
+/// with the mass of the body.
+pub fn blow_of(kind: Kind) -> Blow {
+    match kind {
+        Kind::Bite | Kind::Lunge => Blow::Bite,
+        Kind::Swipe => Blow::Claw,
+        Kind::Charge | Kind::Sweep | Kind::Trample => Blow::Blunt,
+    }
 }

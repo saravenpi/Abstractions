@@ -15,11 +15,13 @@ use super::kinds::Kind;
 use super::ring::heard;
 use super::span::Drawn;
 use super::timing::Attacking;
-use super::touch::{carries, gap};
+use super::touch::{Rod, blow_of, carries, framed, gap_to, standing};
 use super::tune::{CONTACT, SPREAD, STRIKE};
 use crate::audio::Impact;
 use crate::avatar::Avatar;
 use crate::avatar::blow::Blow;
+use crate::avatar::hurt::Hurtboxes;
+use crate::avatar::hurt::plates::PLATES;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::senses::Stance;
@@ -47,6 +49,7 @@ pub struct Fight<'w, 's> {
     remote: Option<Res<'w, RemoteFauna>>,
     blows: MessageWriter<'w, Blow>,
     sounds: MessageWriter<'w, Impact>,
+    hurt: Hurtboxes<'w, 's>,
 }
 
 /// Returns how far the target lies in the horizontal plane of `beast` and the unit way it faces.
@@ -69,10 +72,10 @@ fn height(kind: Kind, height: f32) -> f32 {
     }
 }
 
-/// Returns the blow of `attack` by an animal of `species` on `foe` under `gravity`. A dash arrives at
-/// the speed its run so far allows, the other attacks at the speed their part is thrown at. The
-/// energy and the momentum are those the robot takes as a free body: see [`joules`].
-fn landing(attack: &Attacking, species: &Species, foe: &Foe, gravity: f32) -> Blow {
+/// Returns the blow of `attack` by the animal `by` of `species` on `foe` under `gravity`. A dash
+/// arrives at the speed its run so far allows, the other attacks at the speed their part is thrown
+/// at. The energy and the momentum are those the robot takes as a free body: see [`joules`].
+fn landing(by: Entity, attack: &Attacking, species: &Species, foe: &Foe, gravity: f32) -> Blow {
     let (kind, body) = (attack.kind, &species.body);
     let speed = if kind.dashes() {
         let run = species.history.speed * (attack.t - attack.wind).max(0.0);
@@ -87,6 +90,8 @@ fn landing(attack: &Attacking, species: &Species, foe: &Foe, gravity: f32) -> Bl
         cut: kind.cuts(),
         dir: foe.away,
         momentum: meets(kind, species.history.mass) * speed,
+        by: Some(by),
+        kind: blow_of(kind),
     }
 }
 
@@ -121,21 +126,29 @@ fn open(
 }
 
 /// Returns true when a part that carries an attack of `kind`, as the body of `beast` is drawn now,
-/// is within a hand of `foe`. A broken part carries nothing.
-fn touching(kind: Kind, (beast, species): (&Beast, &Species), foe: &Foe) -> bool {
+/// is within a hand of the hurtboxes `hurt` of the robot, or of the capsule of `foe` without them.
+/// A broken part carries nothing.
+fn touching(
+    kind: Kind,
+    (beast, species): (&Beast, &Species),
+    foe: &Foe,
+    hurt: Option<&[Rod]>,
+) -> bool {
     let body = &species.body;
     let pose = beast.motion.pose(body);
     let strikes = |i: usize| carries(kind, body, i) && !beast.wits.broken.has(i);
-    gap(body, &pose, foe.local, strikes) <= CONTACT
+    let whole = [standing(foe.local)];
+    gap_to(body, &pose, hurt.unwrap_or(&whole), strikes) <= CONTACT
 }
 
-/// Moves the attack on `dt` seconds under `gravity`: a dash drives the body forward at its top speed,
-/// through its velocity so that its legs run and the walk carries it, and the blow lands once, when
-/// the part that carries it touches the robot.
+/// Moves the attack of the animal `by` on `dt` seconds under `gravity`: a dash drives the body
+/// forward at its top speed, through its velocity so that its legs run and the walk carries it, and
+/// the blow lands once, when the part that carries it touches the robot: the hurtboxes `hurt` of the
+/// local robot, in the frame of the animal, or the capsule of another.
 fn advance(
-    (beast, attack): (&mut Beast, &mut Attacking),
+    (by, beast, attack): (Entity, &mut Beast, &mut Attacking),
     species: &Species,
-    (foe, local, dt, gravity): (&Foe, bool, f32, f32),
+    ((foe, hurt), local, dt, gravity): ((&Foe, Option<&[Rod]>), bool, f32, f32),
     (blows, sounds): (&mut MessageWriter<Blow>, &mut MessageWriter<Impact>),
 ) {
     attack.t += dt;
@@ -145,9 +158,9 @@ fn advance(
         beast.motion.root.vel.at = Vec3::new(run.x, 0.0, run.y);
         beast.motion.root.vel.vel = Vec3::ZERO;
     }
-    if !attack.struck && attack.lands() && touching(attack.kind, (beast, species), foe) {
+    if !attack.struck && attack.lands() && touching(attack.kind, (beast, species), foe, hurt) {
         attack.struck = true;
-        let blow = landing(attack, species, foe, gravity);
+        let blow = landing(by, attack, species, foe, gravity);
         sounds.write(heard(attack.kind, species, &blow));
         if local {
             blows.write(blow);
@@ -155,8 +168,14 @@ fn advance(
     }
 }
 
-/// Returns the target `foe` of an attacking `beast`, and whether it is the local robot.
-fn target(f: &Fight, beast: &Beast, (robot, here): (&Transform, DVec3)) -> (Foe, bool) {
+/// Returns the target `foe` of an attacking `beast`, whether it is the local robot, and when it
+/// is, its hurtboxes `boxes` carried into the frame of the animal.
+fn target(
+    f: &Fight,
+    beast: &Beast,
+    (robot, here): (&Transform, DVec3),
+    boxes: Option<&[Rod; PLATES]>,
+) -> (Foe, bool, Option<[Rod; PLATES]>) {
     let aim = beast.wits.focus.map_or_else(
         || beast.spot.planet(beast.motion.root.at),
         |focus| beast.spot.planet(focus.at),
@@ -171,7 +190,10 @@ fn target(f: &Fight, beast: &Beast, (robot, here): (&Transform, DVec3)) -> (Foe,
                 .total_cmp(&b.1.distance_squared(aim))
         })
         .unwrap_or((robot, here, true));
-    (foe_of(&f.anchor, beast, (picked, pos)), local)
+    let hurt = framed(boxes.filter(|_| local), |p| {
+        beast.spot.local(f.anchor.to_frame(p))
+    });
+    (foe_of(&f.anchor, beast, (picked, pos)), local, hurt)
 }
 
 /// Filter of the animals that can act: not dead and not held still.
@@ -193,7 +215,7 @@ pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>) {
         return;
     };
     let (gravity, dt) = (globe.gravity() as f32, f.time.delta_secs().min(MAX_STEP));
-    let here = f.anchor.to_frame(robot.translation);
+    let (here, boxes) = (f.anchor.to_frame(robot.translation), f.hurt.local());
     for (entity, mut beast, going, mind) in &mut beasts {
         let Some(sp) = life.species.get(usize::from(beast.index)) else {
             continue;
@@ -204,14 +226,14 @@ pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>) {
                 hold(&mut beast, None, (sp.body.length, Vec3::ZERO));
             }
             Some(mut a) => {
-                let (foe, local) = target(&f, &beast, (robot, here));
-                let args = (&foe, local, dt, gravity);
+                let (foe, local, hurt) = target(&f, &beast, (robot, here), boxes.as_ref());
+                let args = ((&foe, hurt.as_ref().map(|h| &h[..])), local, dt, gravity);
                 let out = (&mut f.blows, &mut f.sounds);
-                advance((&mut *beast, &mut *a), sp, args, out);
+                advance((entity, &mut *beast, &mut *a), sp, args, out);
                 hold(&mut beast, Some(&a), (sp.body.length, foe.local));
             }
             None => {
-                let (foe, _) = target(&f, &beast, (robot, here));
+                let (foe, ..) = target(&f, &beast, (robot, here), None);
                 hold(&mut beast, None, (sp.body.length, foe.local));
                 let told = (&foe, gravity, f.remote.as_deref());
                 open(&mut f.commands, (entity, &*beast, mind), sp, told);

@@ -87,8 +87,8 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 pub use attack::{
-    Attacking, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Kind, RETELL,
-    boss_hear, slay,
+    Attacking, Battered, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Kind,
+    RETELL, boss_hear, slay,
 };
 pub use beast::{Beast, Part};
 pub use bulk::{bulk, capsule};

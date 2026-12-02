@@ -96,7 +96,8 @@ impl<'a> Draft<'a> {
     }
 
     /// Adds what `paint` draws in the frame of the piece to the mesh of `layer`, and makes every box and
-    /// bar of it solid that is large enough to run into and rises clear of the ground.
+    /// bar of it solid that is large enough to run into and rises clear of the ground, at least
+    /// [`super::block::SKIN`] thick.
     pub fn paint(&mut self, layer: Layer, paint: impl FnOnce(&mut Soup)) {
         let mut soup = Soup::default();
         paint(&mut soup);
@@ -107,7 +108,9 @@ impl<'a> Draft<'a> {
         };
         into.merge(&soup, self.pose);
         let solid = soup.boxes().iter().filter(|b| b.bulky() && self.proud(b));
-        let moved: Vec<Block> = solid.map(|block| block.moved(self.pose)).collect();
+        let moved: Vec<Block> = solid
+            .map(|block| block.thickened().moved(self.pose))
+            .collect();
         self.blocks.extend(moved);
     }
 

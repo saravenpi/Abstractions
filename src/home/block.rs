@@ -9,6 +9,10 @@ use bevy::prelude::*;
 /// thinner bars are cables, rods and the legs of furniture.
 pub const BULK: (f32, f32) = (0.3, 0.1);
 
+/// Thinnest side in metres of a solid box: a thinner drawn panel, shelf or tray is solid this thick, so
+/// a body moving fast does not pass through it in one step.
+pub const SKIN: f32 = 0.06;
+
 /// Height in metres above the lowest ground under it up to which a drawn box is carried by the ground
 /// itself, like the slabs of the path, and distance by which a box may stick out of a larger one and still
 /// be left to it.
@@ -60,6 +64,14 @@ impl Block {
         let mut sides = self.size.to_array();
         sides.sort_by(f32::total_cmp);
         sides[2] >= BULK.0 && sides[1] >= BULK.1
+    }
+
+    /// Returns the box grown about its centre so that no side is shorter than [`SKIN`].
+    pub fn thickened(self) -> Self {
+        Self {
+            size: self.size.max(Vec3::splat(SKIN)),
+            ..self
+        }
     }
 
     /// Returns the eight corners of the box.

@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::super::fight::{after, first};
+use super::super::fight::{after, first, merge, parried};
 use super::super::ground::knock;
 use super::super::guns::reload;
 use super::super::kind::{Kind, Matter};
@@ -133,4 +133,50 @@ fn a_reload_sounds_at_its_start_and_its_end() {
     assert_eq!(reload(rifle, (0.0, 0.0)), None);
     assert_eq!(reload(GunKind::Bow, (0.0, 1.0)), Some(Kind::Nock));
     assert_eq!(reload(GunKind::Bow, (0.5 * RELOAD_END, 0.0)), None);
+}
+
+/// The eight pellets of one shot on one body merge into one strike of their summed energy, which
+/// kills if any of them did; a pellet on another body stays apart.
+#[test]
+fn pellets_on_one_body_merge() {
+    let body = Entity::from_raw_u32(7).expect("an entity");
+    let pellet = Hit {
+        on: body,
+        ..hit(Blow::Shot, Weight::Light, 11.0)
+    };
+    let mut pellets = vec![pellet; 7];
+    pellets.push(Hit {
+        killed: true,
+        weight: Weight::Heavy,
+        ..pellet
+    });
+    pellets.push(hit(Blow::Shot, Weight::Light, 11.0));
+    let mut merged = Vec::new();
+    merge(pellets.iter(), &mut merged);
+    assert_eq!(merged.len(), 2);
+    assert!((merged[0].joules - 88.0).abs() < 1e-3);
+    assert!(merged[0].killed && merged[0].weight == Weight::Heavy);
+    assert_eq!(after(&merged[0], Matter::Hide, 1.0).count(), 1);
+}
+
+/// A guarded hit whose blow was parried plays no clank over the clang of the parry; a block does.
+#[test]
+fn a_parry_clangs_once() {
+    let (robot, beast) = (
+        Entity::from_raw_u32(1).expect("an entity"),
+        Entity::from_raw_u32(2).expect("an entity"),
+    );
+    let guarded = Hit {
+        by: beast,
+        on: robot,
+        guarded: true,
+        ..hit(Blow::Claw, Weight::Heavy, 300.0)
+    };
+    assert!(parried(&guarded, &[(robot, beast)]));
+    assert!(!parried(&guarded, &[]));
+    let open = Hit {
+        guarded: false,
+        ..guarded
+    };
+    assert!(!parried(&open, &[(robot, beast)]));
 }

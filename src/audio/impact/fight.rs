@@ -47,19 +47,52 @@ pub fn after(hit: &Hit, matter: Matter, size: f32) -> impl Iterator<Item = Strik
         })
 }
 
+/// Writes into `out` the hits of one frame, those on the same body by the same kind of blow and
+/// guard merged into one: the pellets of a shot, the hits of one sweep. Their energy adds up, the
+/// heaviest weight counts, and a guard broken or a kill by any of them counts.
+pub fn merge<'a>(hits: impl Iterator<Item = &'a Hit>, out: &mut Vec<Hit>) {
+    out.clear();
+    for hit in hits {
+        let same = |m: &&mut Hit| (m.on, m.blow, m.guarded) == (hit.on, hit.blow, hit.guarded);
+        match out.iter_mut().find(same) {
+            Some(merged) => {
+                merged.joules += hit.joules;
+                merged.weight = merged.weight.max(hit.weight);
+                merged.broke |= hit.broke;
+                merged.killed |= hit.killed;
+            }
+            None => out.push(*hit),
+        }
+    }
+}
+
+/// Returns true for a hit a guard took as it parried the blow: the clang of the parry is its sound,
+/// so the clank of the guard is not played over it. `parries` holds who parried and whose blow.
+pub fn parried(hit: &Hit, parries: &[(Entity, Entity)]) -> bool {
+    hit.guarded && parries.contains(&(hit.on, hit.by))
+}
+
 /// Plays every blow that landed, from where it landed: the first strike, then what follows it.
+/// The hits of one frame on one body merge into one strike, so the pellets of a shot sound as one.
 pub fn hits(
-    mut hits: MessageReader<Hit>,
+    (mut hits, mut evades): (MessageReader<Hit>, MessageReader<Evade>),
     bodies: Bodies,
     (listener, mut rotor): (Res<Listener>, ResMut<Rotor>),
+    (mut merged, mut parries): (Local<Vec<Hit>>, Local<Vec<(Entity, Entity)>>),
     mut sounds: MessageWriter<Sound>,
 ) {
-    for hit in hits.read() {
+    parries.clear();
+    parries.extend(evades.read().filter_map(|evade| match evade {
+        Evade::Parry { by, against } => Some((*by, *against)),
+        Evade::Dodge { .. } => None,
+    }));
+    merge(hits.read(), &mut merged);
+    for hit in merged.iter() {
         let matter = bodies.matter(hit.on);
         let mass = bodies.species(hit.on).map_or(PERSON_KG, |s| s.history.mass);
         let from = origin(&listener, hit.at, reach(hit.joules));
-        send(&mut sounds, rotor.turn(first(hit, matter)), from);
-        for strike in after(hit, matter, size(mass)) {
+        let blow = (!parried(hit, &parries)).then(|| first(hit, matter));
+        for strike in blow.into_iter().chain(after(hit, matter, size(mass))) {
             send(&mut sounds, rotor.turn(strike), from);
         }
     }

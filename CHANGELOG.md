@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Mouse drag and drop in the pack and the chest: drag an item between the pack grid, the hotbar, the armor slots and the chest grid to move, merge or swap it, and drag with the right button to carry half a stack. The pack screen now shows the robot itself, turning slowly, with its armor slots beside the body parts they cover, a backpack slot, and its health, shield and armor.
+
+### Fixed
+
+- The chest screen frees the mouse cursor, so both of its grids take clicks and drags, and Escape closes it without opening the pause menu.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

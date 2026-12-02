@@ -10,10 +10,10 @@ use crate::craft::build::catalog::Category;
 use crate::craft::build::catalog_craft::{craft_blueprint, max_craftable};
 use crate::craft::ground::{Thing, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::{BAR_SLOTS, SlotEntry, TOTAL_SLOTS};
+use crate::craft::pack::{BAR_SLOTS, SlotEntry};
 
 impl Deed<'_> {
-    /// Handles left-clicking a slot (`0..30`): Shift quick-moves, else selects or swaps/merges.
+    /// Handles left-clicking a slot of the pack: Shift quick-moves, else selects or swaps/merges.
     pub fn click_grid_slot(&mut self, at: usize) {
         self.bench.pane = Pane::Pack;
         let shift = self
@@ -67,7 +67,8 @@ impl Deed<'_> {
         let Some(split) = self.pack.split_slot(at) else {
             return;
         };
-        let free = (BAR_SLOTS..TOTAL_SLOTS)
+        let slots = self.pack.grid.len();
+        let free = (BAR_SLOTS..slots)
             .chain(0..BAR_SLOTS)
             .find(|&i| i != at && self.pack.grid[i].is_none());
         if let Some(dst) = free {
@@ -88,7 +89,7 @@ impl Deed<'_> {
         }
     }
 
-    /// Sorts and compacts all stacks inside the 24-slot pack grid.
+    /// Sorts and compacts all stacks inside the pack grid.
     pub fn sort_pack(&mut self) {
         self.pack.sort_grid();
         self.bench.picked_slot = None;

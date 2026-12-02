@@ -1,4 +1,4 @@
-//! Draws the open screen from the bench and the pack: 6x4 pack grid, categorized Crafting Workshop,
+//! Draws the open screen from the bench and the pack: the worn slots, the pack grid, the Workshop,
 //! 3D previews, hotbar slots, and tool solver cards.
 
 use bevy::prelude::*;
@@ -9,7 +9,7 @@ use super::here::Here;
 use super::keys::{Bind, MAKE_BINDS, PACK_BINDS, moves};
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
-use super::{cards, catalog_panel, catalog_ui, grid, grid_detail, intent, slots, tiles};
+use super::{cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, slots, tiles};
 use crate::craft::build::Place;
 use crate::craft::build::catalog::Category;
 use crate::craft::pack::{Burden, Pack};
@@ -62,19 +62,13 @@ fn fill(
     holder: Holder,
     (shown, pack, bench, place): (&Scene, &Pack, &Bench, &Place),
 ) {
+    let at = bench.selected_slot;
     match holder {
         Holder::Tabs => tiles::tabs(parent, bench.pane),
         Holder::Load => load_bar(parent, &shown.burden),
+        Holder::Worn => figure::worn(parent, pack),
         Holder::List => grid::pack_grid(parent, pack, bench, place),
-        Holder::Detail => {
-            grid_detail::inspect_slot(
-                parent,
-                pack,
-                bench.selected_slot,
-                place,
-                shown.detail.as_ref(),
-            );
-        }
+        Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
         Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),
         Holder::Categories => catalog_ui::categories(parent, bench.category),
         Holder::Intents => tiles::intents(parent, bench.intent),

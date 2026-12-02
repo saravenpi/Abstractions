@@ -1,282 +1,183 @@
-//! 24-slot 6x4 pack grid widget with 3D item previews, stack counts, gun ammo, and wear bars.
+//! The grid of the pack and the cell every item sits in: on the pack grid, on the armor slots and
+//! in a chest. A cell is a [`Spot`] the mouse drags from and drops on.
+//!
+//! The grid draws as many cells as [`Pack::capacity`] says, six to a row, so a pack that grows
+//! gets its new rows with no change here.
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui_widgets::Button;
 
 use super::bench::Bench;
-use super::click::{ArmorPress, Press};
+use super::drag::Spot;
 use super::glyph::wear_bar;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
-use crate::condition::{PARTS, Part};
-use crate::craft::armor::ArmorSlot;
 use crate::craft::build::Place;
-use crate::craft::pack::{BAR_SLOTS, GRID_SLOTS, Pack, SlotEntry};
-use crate::ui::{Icon, empty_state, label, text, theme};
+use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::ui::{Filled, Icon, Look, Selected, empty_state, text, theme};
 
-/// Width and height in pixels of one square grid cell (`56 + 10 + 6 * 56 + 5 * 6 = 432 <= 448`).
+/// Width and height in pixels of one cell.
 pub const CELL: f32 = 56.0;
 
-/// Grid columns of the 24-slot pack panel.
-const COLS: usize = 6;
+/// Cells in a row of the grid.
+pub const COLS: usize = 6;
 
-/// Electric cyan accent used for shielded Aegis armor badges.
-const CYAN: Color = Color::srgb(0.220, 0.851, 1.0);
+/// Pixels between two cells of the grid.
+pub const GAP: f32 = theme::S2;
 
-/// Returns badge text `(label, color)` drawn in the bottom-right corner of an occupied cell.
-fn badge_overlay(pack: &Pack, entry: &SlotEntry) -> Option<(String, Color)> {
+/// Width in pixels of the grid: its cells and the gaps between them.
+pub const GRID: f32 = COLS as f32 * CELL + (COLS as f32 - 1.0) * GAP;
+
+/// What the mouse does on the grid, in words, under it.
+const HINT: &str =
+    "Drag moves an item. Right drag takes half a stack. Shift click sends it to the hotbar.";
+
+/// What a cell shows.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Face {
+    /// The picture of the item.
+    pub preview: Option<ItemPreview>,
+    /// The words in the corner and their colour: a count, the rounds loaded, a defense.
+    pub badge: Option<(String, Color)>,
+    /// How worn a tool is, from 0 to 1.
+    pub wear: Option<f32>,
+    /// The word an empty cell shows, such as the body part of an armor slot.
+    pub tag: Option<&'static str>,
+}
+
+/// Returns the words in the corner of the cell of `entry` and their colour.
+fn badge(pack: &Pack, entry: &SlotEntry) -> Option<(String, Color)> {
     match *entry {
         SlotEntry::Stack { count, .. } => Some((format!("{count}"), theme::TEXT)),
         SlotEntry::Gun(id) => {
             let gun = pack.gun(id)?;
-            let cap = gun.kind.stats().capacity;
-            let color = if gun.loaded == 0 {
-                theme::WARN
-            } else {
-                theme::ACCENT
-            };
-            Some((format!("{}/{cap}", gun.loaded), color))
+            let color = [theme::ACCENT, theme::WARN][usize::from(gun.loaded == 0)];
+            let rounds = format!("{}/{}", gun.loaded, gun.kind.stats().capacity);
+            Some((rounds, color))
         }
         SlotEntry::Tool(_) => None,
         SlotEntry::Armor(id) => {
-            let armor = pack.armor(id)?;
-            let color = if armor.shielded { CYAN } else { theme::ACCENT };
-            Some((
-                format!("{}%", (armor.defense() * 100.0).round() as u32),
-                color,
-            ))
+            let defense = (pack.armor(id)?.defense() * 100.0).round() as u32;
+            Some((format!("{defense}%"), theme::ACCENT))
         }
     }
 }
 
-/// Spawns one equipped armor slot cell (`HEAD`, `CHEST`, `LEGS`, `BOOTS`) that unequips on click.
-fn armor_cell(pack: &Pack, slot: ArmorSlot) -> impl Bundle {
-    let worn = pack.equipped_armor(slot);
-    let preview = worn.map(|a| ItemPreview::Armor {
-        slot: a.slot,
-        mineral: a.mineral,
-        shielded: a.shielded,
-    });
-    let badge = worn.map(|a| {
-        let color = if a.shielded { CYAN } else { theme::ACCENT };
-        (format!("{}%", (a.defense() * 100.0).round() as u32), color)
-    });
-    let fill = if worn.is_some() {
-        theme::SLOT_FULL
-    } else {
-        theme::SLOT_EMPTY
-    };
-    let tag = slot.label();
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| {
-        if let Some(p) = preview {
-            cell.spawn(preview_badge(p, CELL - 16.0, false));
-        } else {
-            cell.spawn((text(tag, 11.0, theme::TEXT_2), TextLayout::no_wrap()));
-        }
-        if let Some((words, color)) = badge {
-            cell.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    right: px(3),
-                    bottom: px(2),
-                    ..default()
-                },
-                text(words, 11.0, color),
-                TextLayout::no_wrap(),
-            ));
-        }
-    });
-    (
-        Button,
-        Hovered::default(),
-        ArmorPress(slot),
-        Node {
-            width: px(CELL),
-            height: px(CELL),
-            align_items: AlignItems::Center,
-            justify_content: JustifyContent::Center,
-            ..default()
-        },
-        BackgroundColor(fill),
-        Children::spawn(spawn),
-    )
-}
-
-/// Spawns one square inventory cell (`size x size`) for `entry` with 3D thumbnail and overlays.
-pub fn slot_cell(
-    pack: &Pack,
-    entry: Option<&SlotEntry>,
-    place: &Place,
-    (size, selected, picked): (f32, bool, bool),
-    press: Press,
-) -> impl Bundle {
-    let preview = entry.and_then(|e| ItemPreview::from_slot(pack, e));
-    let overlay = entry.and_then(|e| badge_overlay(pack, e));
-    let tool_wear = entry.and_then(|e| match *e {
-        SlotEntry::Tool(id) => pack.item(id).map(|it| it.worn(place).0),
+/// Returns what the cell of `entry` shows: its picture, its corner words and the wear of a tool
+/// used at `place`. An empty slot shows nothing.
+pub fn face(pack: &Pack, entry: Option<&SlotEntry>, place: &Place) -> Face {
+    let wear = entry.and_then(|entry| match *entry {
+        SlotEntry::Tool(id) => pack.item(id).map(|item| item.worn(place).0),
         _ => None,
     });
-    let fill = if picked {
-        Color::srgba(1.0, 0.86, 0.35, 0.22)
-    } else if selected {
-        theme::SELECT
-    } else if entry.is_some() {
-        theme::SLOT_FULL
-    } else {
-        theme::SLOT_EMPTY
+    Face {
+        preview: entry.and_then(|entry| ItemPreview::from_slot(pack, entry)),
+        badge: entry.and_then(|entry| badge(pack, entry)),
+        wear,
+        tag: None,
+    }
+}
+
+/// Spawns what `face` shows inside a cell, with the accent bar of a `chosen` one.
+fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
+    let corner = |left: Val, right: Val, bottom: Val| Node {
+        position_type: PositionType::Absolute,
+        left,
+        right,
+        bottom,
+        ..default()
     };
-    let bar_color = if picked {
-        theme::PIN
-    } else if selected {
-        theme::ACCENT
-    } else {
-        Color::NONE
+    if chosen {
+        let bar = Node {
+            width: px(theme::S1),
+            top: px(0),
+            ..corner(px(0), auto(), px(0))
+        };
+        cell.spawn((bar, BackgroundColor(theme::ACCENT)));
+    }
+    if let Some(item) = face.preview {
+        cell.spawn(preview_badge(item, CELL - theme::S3, false));
+    } else if let Some(tag) = face.tag {
+        cell.spawn(text(tag, theme::FONT_SMALL, theme::TEXT_2));
+    }
+    if let Some((words, color)) = face.badge {
+        let words = text(words, theme::FONT_SMALL, color);
+        let at = corner(auto(), px(theme::S1), px(0));
+        cell.spawn((at, words, TextLayout::no_wrap()));
+    }
+    if let Some(worn) = face.wear {
+        let at = corner(px(theme::S1), auto(), px(theme::S1));
+        cell.spawn((at, children![wear_bar(CELL - theme::S2, worn)]));
+    }
+}
+
+/// A cell at `spot` that shows `face`: a square on a faint fill, tinted under the pointer and
+/// while `chosen`. The mouse drags from it and drops on it.
+pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
+    let node = Node {
+        width: px(CELL),
+        height: px(CELL),
+        flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        justify_content: JustifyContent::Center,
+        ..default()
     };
-    let thumb = size - 16.0;
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| {
-        if selected || picked {
-            cell.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    left: px(0),
-                    top: px(0),
-                    bottom: px(0),
-                    width: px(3),
-                    ..default()
-                },
-                BackgroundColor(bar_color),
-            ));
-        }
-        if let Some(p) = preview {
-            cell.spawn(preview_badge(p, thumb, false));
-        }
-        if let Some((words, color)) = overlay {
-            cell.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    right: px(4),
-                    bottom: px(2),
-                    ..default()
-                },
-                text(words, theme::FONT_SMALL, color),
-                TextLayout::no_wrap(),
-            ));
-        }
-        if let Some(worn) = tool_wear {
-            cell.spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    bottom: px(3),
-                    ..default()
-                },
-                wear_bar((size - 12.0).max(20.0), worn),
-            ));
-        }
-    });
+    let look = (Hovered::default(), Look::default(), Filled);
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
     (
-        Button,
-        Hovered::default(),
-        press,
-        Node {
-            width: px(size),
-            height: px(size),
-            align_items: AlignItems::Center,
-            justify_content: JustifyContent::Center,
-            ..default()
-        },
-        BackgroundColor(fill),
+        spot,
+        look,
+        Selected(chosen),
+        BackgroundColor(theme::HOVER),
+        node,
         Children::spawn(spawn),
     )
 }
 
-/// Renders the 4-slot vertical Armor Column beside the 6x4 pack storage grid (`grid[6..30]`).
+/// A bare spot at `spot` for a cell that draws itself, such as a slot of the hotbar: the mouse
+/// drags from it and drops on it, and it is tinted under the pointer.
+pub fn bare(spot: Spot) -> impl Bundle {
+    let look = (Hovered::default(), Look::default());
+    (spot, look, BackgroundColor(Color::NONE))
+}
+
+/// Returns the pack slot the arrow keys reach from slot `at` by `down` rows and `side` columns in
+/// a grid of `capacity` slots, wrapping around at its edges.
+pub fn stepped(at: usize, (down, side): (isize, isize), capacity: usize) -> usize {
+    let cols = COLS as isize;
+    let rows = capacity.div_ceil(COLS).max(1) as isize;
+    let offset = at.saturating_sub(BAR_SLOTS) as isize;
+    let row = (offset / cols + down).rem_euclid(rows);
+    let col = (offset % cols + side).rem_euclid(cols);
+    BAR_SLOTS + ((row * cols + col) as usize).min(capacity.saturating_sub(1))
+}
+
+/// Spawns the grid of the pack under `parent`: one cell per storage slot, then what the mouse
+/// does there, or why the pack is empty.
 pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, place: &Place) {
-    let row_node = Node {
-        flex_direction: FlexDirection::Row,
-        align_items: AlignItems::FlexStart,
-        column_gap: px(10.0),
-        ..default()
-    };
-    let armor_col = Node {
-        flex_direction: FlexDirection::Column,
-        row_gap: px(6.0),
-        ..default()
-    };
-    let grid_node = Node {
+    let grid = Node {
         display: Display::Grid,
         grid_template_columns: RepeatedGridTrack::px(COLS as u16, CELL),
-        column_gap: px(6.0),
-        row_gap: px(6.0),
+        column_gap: px(GAP),
+        row_gap: px(GAP),
+        margin: UiRect::bottom(px(theme::S2)),
         ..default()
     };
-    parent.spawn(row_node).with_children(|row| {
-        row.spawn(armor_col).with_children(|col| {
-            for slot in ArmorSlot::ALL {
-                col.spawn(armor_cell(pack, slot));
-            }
-        });
-        row.spawn(grid_node).with_children(|grid| {
-            for offset in 0..GRID_SLOTS {
-                let slot_idx = BAR_SLOTS + offset;
-                let selected = bench.selected_slot == Some(slot_idx);
-                let picked = bench.picked_slot == Some(slot_idx);
-                grid.spawn(slot_cell(
-                    pack,
-                    pack.grid[slot_idx].as_ref(),
-                    place,
-                    (CELL, selected, picked),
-                    Press::GridSlot(slot_idx),
-                ));
-            }
-        });
+    let slots = BAR_SLOTS..BAR_SLOTS + pack.capacity();
+    parent.spawn(grid).with_children(|grid| {
+        for at in slots {
+            let chosen = bench.selected_slot == Some(at) || bench.picked_slot == Some(at);
+            let shown = face(pack, pack.grid[at].as_ref(), place);
+            grid.spawn(cell(Spot::Pack(at), shown, chosen));
+        }
     });
-    let avg_def = Part::ALL
-        .into_iter()
-        .map(|p| pack.defense_for(p))
-        .sum::<f32>()
-        / PARTS as f32;
-    let shield_max = pack.total_shield_max();
-    parent.spawn((
-        Node {
-            margin: UiRect::top(px(theme::S2)),
-            ..default()
-        },
-        text(
-            format!(
-                "DEF {}% · SHD {} J",
-                (avg_def * 100.0).round() as u32,
-                shield_max.round() as u32
-            ),
-            theme::FONT_SMALL,
-            if shield_max > 0.0 {
-                CYAN
-            } else {
-                theme::TEXT_2
-            },
-        ),
-    ));
-    if pack.grid[BAR_SLOTS..].iter().all(Option::is_none)
-        && pack.items.is_empty()
-        && pack.guns.is_empty()
-        && pack.armors.is_empty()
-    {
+    if pack.grid.iter().all(Option::is_none) && pack.armors.is_empty() {
         parent.spawn(empty_state(
             Icon::Pack,
-            "Pack slots empty",
-            "Break rocks, chop trees, or dig ground with H to gather minerals and wood.",
+            "The pack is empty",
+            "Break rocks, chop trees or dig the ground with H to gather minerals and wood.",
         ));
         return;
     }
-    parent.spawn((
-        Node {
-            margin: UiRect::top(px(theme::S1)),
-            ..default()
-        },
-        label(
-            "Click swap/equip  Right-click split  Shift-click move to bar",
-            theme::FONT_SMALL,
-            crate::ui::Tone::Muted,
-        ),
-    ));
+    parent.spawn(text(HINT, theme::FONT_SMALL, theme::TEXT_2));
 }

@@ -9,6 +9,7 @@ mod load;
 mod make;
 mod notice;
 mod pick;
+mod room;
 mod save;
 mod slot;
 mod slots;

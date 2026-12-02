@@ -7,7 +7,10 @@ mod save;
 mod show;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_drag;
 mod ui;
+mod ui_drag;
 mod ui_ops;
 
 use std::time::Duration;
@@ -18,6 +21,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 use crate::craft::pack::Pack;
+use crate::craft::ui::drag::{self, Pointed};
 use crate::saves::ActiveWorld;
 use crate::screens::in_control;
 use crate::space::{Anchor, on_foot};
@@ -98,6 +102,14 @@ pub struct OpenChest {
     pub selected: Option<ChestCursor>,
 }
 
+/// Registers the mouse on the cells of the chest screen: what a click or a drop did there is run
+/// once the drag told it, before the screen is drawn again.
+fn mouse(app: &mut App) {
+    let acted = in_state(ChestScreen::Open).and_then(on_message::<Pointed>);
+    let pointed = ui::pointed.after(drag::track).before(ui::paint);
+    app.add_systems(Update, pointed.run_if(acted));
+}
+
 /// Registers placed chests, flickering torches, dual-grid storage UI, and save hooks.
 pub fn plugin(app: &mut App) {
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
@@ -122,7 +134,6 @@ pub fn plugin(app: &mut App) {
                 place::break_prop.run_if(prop_near.clone()),
                 open::aim_and_open.run_if(prop_near),
                 open::close.run_if(open.clone()),
-                ui::on_right_click.run_if(open.clone()),
                 ui::paint.run_if(open.and_then(ui_dirty)),
                 show::sync
                     .run_if(sweep.or_else(resource_changed::<ChestWorld>))
@@ -134,4 +145,5 @@ pub fn plugin(app: &mut App) {
             )
                 .chain(),
         );
+    mouse(app);
 }

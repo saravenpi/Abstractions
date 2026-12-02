@@ -25,6 +25,8 @@ mod succulent;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_joined;
+#[cfg(test)]
 mod tests_sway;
 mod trunk;
 

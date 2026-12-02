@@ -22,17 +22,19 @@ const GROUND: f32 = 0.05;
 const SLOPE: f32 = 0.5;
 
 /// One part of a mesh: triangles joined by shared corners, and their bounds.
-struct Part {
+pub(crate) struct Part {
     /// Its triangles.
     tris: Vec<[Vec3; 3]>,
     /// Least corner of its bounds.
     low: Vec3,
     /// Greatest corner of its bounds.
     high: Vec3,
+    /// Whether it wraps a space a point can be inside. A thin sheet, such as a leaf card, does not.
+    solid: bool,
 }
 
-/// Splits `tris` into parts of triangles that share a corner.
-fn parts(tris: &[[Vec3; 3]]) -> Vec<Part> {
+/// Splits `tris` into parts of triangles that share a corner, each `solid` or a thin sheet.
+pub(crate) fn parts(tris: &[[Vec3; 3]], solid: bool) -> Vec<Part> {
     let mut root: Vec<usize> = (0..tris.len()).collect();
     let find = |root: &mut Vec<usize>, mut i: usize| {
         while root[i] != i {
@@ -54,14 +56,13 @@ fn parts(tris: &[[Vec3; 3]]) -> Vec<Part> {
     for (i, t) in tris.iter().enumerate() {
         out.entry(find(&mut root, i)).or_default().push(*t);
     }
-    out.into_values()
-        .map(|tris| {
-            let corners: Vec<Vec3> = tris.iter().flatten().copied().collect();
-            let low = corners.iter().fold(Vec3::MAX, |a, &b| a.min(b));
-            let high = corners.iter().fold(Vec3::MIN, |a, &b| a.max(b));
-            Part { tris, low, high }
-        })
-        .collect()
+    let part = |tris: Vec<[Vec3; 3]>| Part {
+        low: tris.iter().flatten().fold(Vec3::MAX, |a, &b| a.min(b)),
+        high: tris.iter().flatten().fold(Vec3::MIN, |a, &b| a.max(b)),
+        tris,
+        solid,
+    };
+    out.into_values().map(part).collect()
 }
 
 /// Returns the distance from `p` to triangle `t`.
@@ -93,7 +94,7 @@ fn winding(p: Vec3, tris: &[[Vec3; 3]]) -> f32 {
 }
 
 /// Returns true when part `a` touches part `b`: a point on a triangle of `a` lies within [`GAP`] of `b`
-/// or inside it.
+/// or, when `b` is solid, inside it.
 fn touch(a: &Part, b: &Part) -> bool {
     if (a.low - b.high).max_element() > GAP || (b.low - a.high).max_element() > GAP {
         return false;
@@ -106,13 +107,14 @@ fn touch(a: &Part, b: &Part) -> bool {
     });
     points
         .filter(|p| p.cmpge(b.low - GAP).all() && p.cmple(b.high + GAP).all())
-        .any(|p| b.tris.iter().any(|&t| distance(p, t) < GAP) || winding(p, &b.tris) > 0.5)
+        .any(|p| {
+            b.tris.iter().any(|&t| distance(p, t) < GAP) || (b.solid && winding(p, &b.tris) > 0.5)
+        })
 }
 
-/// Returns the bounds of every part of `look` that neither stands on the ground nor reaches it through the
+/// Returns the bounds of every part of `parts` that neither stands on the ground nor reaches it through the
 /// parts it touches.
-fn floating(look: &Look) -> Vec<(Vec3, Vec3)> {
-    let parts = parts(&triangles(&build(look).into_mesh()));
+pub(crate) fn floating(parts: &[Part]) -> Vec<(Vec3, Vec3)> {
     let stands = |p: &Part| {
         let mut all = p.tris.iter().flatten();
         all.any(|v| v.y < GROUND - SLOPE * Vec2::new(v.x, v.z).length())
@@ -153,7 +155,7 @@ fn species(rng: &mut Rng) -> Kind {
 
 /// Returns the look of architecture `arch` at age `variant` with a species, a form and a paint drawn from
 /// `rng`.
-fn drawn(rng: &mut Rng, arch: u8, variant: u8) -> Look {
+pub(crate) fn drawn(rng: &mut Rng, arch: u8, variant: u8) -> Look {
     let unit: [f32; 12] = std::array::from_fn(|_| rng.unit() as f32);
     let flag = |i: usize| unit[i] < 0.5;
     let colour = |i: usize, c| (unit[i] < 0.7).then_some(c);
@@ -199,7 +201,7 @@ fn no_part_floats() {
         .into_iter()
         .chain(species)
         .filter_map(|look| {
-            let loose = floating(&look);
+            let loose = floating(&parts(&triangles(&build(&look).into_mesh()), true));
             (!loose.is_empty()).then(|| {
                 format!(
                     "arch {} age {}: {loose:?}\n  {look:?}",

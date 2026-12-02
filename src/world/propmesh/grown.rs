@@ -12,9 +12,9 @@ mod low;
 mod rosette;
 mod tall;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 #[cfg(test)]
-mod tests_joined;
+pub(super) mod tests_joined;
 mod tree;
 
 pub(in crate::world::propmesh) use book::soup;

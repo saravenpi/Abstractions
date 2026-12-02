@@ -1,6 +1,7 @@
 //! The spreading tree and the weeping tree: a bole that forks into boughs by the golden angle, each bough
 //! bending up to the light and forking into three branches, each branch carrying tufts of leaves along it
-//! and at its tip. A weeping tree hangs strands of leaves from every tip; a bare one ends in twigs.
+//! and at its tip. A weeping tree hangs strands of leaves from every tip, each on a thin withe; a bare one
+//! ends in twigs.
 
 use bevy::prelude::*;
 
@@ -15,6 +16,9 @@ pub const GOLDEN: f32 = 2.399_963;
 /// Radius in metres of a bough at its tip and of a branch at its foot.
 const BRANCH: f32 = 0.03;
 
+/// Radii in metres of the withe of a strand, at its foot and at its tip.
+const WITHE: (f32, f32) = (0.008, 0.004);
+
 /// Returns the path of bough number `k` of `g`, which leaves the trunk at `from` towards `out`, `length`
 /// metres long: it sags a little, then turns up to the light, or down where the species droops.
 fn bough(g: &Grower, from: Vec3, (out, length): (Vec3, f32), k: u32) -> [Vec3; 4] {
@@ -28,13 +32,18 @@ fn bough(g: &Grower, from: Vec3, (out, length): (Vec3, f32), k: u32) -> [Vec3; 4
     ]
 }
 
-/// Hangs a strand of leaf cards number `i` from `tip`, `length` metres down, swaying a little outwards.
+/// Hangs strand number `i` from `tip`, `length` metres down and a little outwards: a thin withe of wood
+/// with the foot of a leaf card on it at every step, so no card hangs in the air and the wind, which leaves
+/// wood still, never pulls a card off it.
 fn strand(g: &mut Grower, tip: Vec3, (i, length): (u32, f32)) {
     let size = g.recipe.leaf_size;
     let out = Vec3::new(tip.x, 0.0, tip.z).normalize_or(Vec3::X);
-    for step in 0..(length / (size * 0.8)).ceil() as u32 {
+    let steps = (length / (size * 0.8)).ceil() as u32;
+    let foot = |step: u32| tip + (out * 0.05 - Vec3::Y * size * 0.8) * step as f32;
+    g.limb(&[tip, foot(steps)], WITHE, 3);
+    for step in 0..steps {
         let n = i * 8 + step;
-        let from = tip - Vec3::Y * size * 0.8 * step as f32 + out * 0.05 * step as f32;
+        let from = foot(step);
         g.spray(
             from,
             Vec3::NEG_Y + out * 0.15 * g.rand(n + 40),
@@ -66,7 +75,7 @@ fn finish(g: &mut Grower, tip: Vec3, dir: Vec3, i: u32) {
 }
 
 /// Adds the three branches of bough number `k` of `g`, whose path is `path`, with their leaves, and pushes
-/// onto `spots` where a flower opens at each tip.
+/// onto `spots` the tip of each, where a flower opens.
 fn branches(g: &mut Grower, path: &[Vec3; 4], k: u32, spots: &mut Vec<(Vec3, Vec3)>) {
     let ahead = (path[3] - path[1]).normalize_or(Vec3::Y);
     let side = ahead.cross(Vec3::Y).normalize_or(Vec3::X);
@@ -85,7 +94,7 @@ fn branches(g: &mut Grower, path: &[Vec3; 4], k: u32, spots: &mut Vec<(Vec3, Vec
         g.tuft(mid, dir, (i * 3 + 1, count));
         g.tuft(from, dir + Vec3::Y, (i * 3 + 2, count / 2));
         finish(g, tip, dir, i);
-        spots.push((tip + Vec3::Y * 0.1, (dir + Vec3::Y).normalize()));
+        spots.push((tip, (dir + Vec3::Y).normalize()));
     }
 }
 

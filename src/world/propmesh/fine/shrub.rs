@@ -7,12 +7,12 @@ use bevy::prelude::*;
 use super::bloom::dress;
 use super::broad::GOLDEN;
 use super::grower::Grower;
-use super::pipe::{Card, ball, card};
+use super::pipe::{Card, Pipe, Skin, ball, card, tube};
 use super::trunk::BURIED;
 use crate::world::propmesh::cover::Leaf;
 
-/// Adds stem number `s` of the shrub `g` with its fork and its leaves, and returns where a flower opens on
-/// it.
+/// Adds stem number `s` of the shrub `g` with its fork and its leaves, and returns the tip of its fork,
+/// where a flower opens, and the direction it opens in.
 fn shoot(g: &mut Grower, s: u32) -> (Vec3, Vec3) {
     let r = g.recipe;
     let out = Grower::round(s as f32 * GOLDEN + 0.3 * g.rand(s + 3), 0.0);
@@ -28,7 +28,7 @@ fn shoot(g: &mut Grower, s: u32) -> (Vec3, Vec3) {
     g.tuft(mid, out + Vec3::Y, (s * 3, count));
     g.tuft(tip, out + Vec3::Y, (s * 3 + 1, count));
     g.tuft(fork, side + Vec3::Y, (s * 3 + 2, count));
-    (fork + Vec3::Y * 0.05, (side + Vec3::Y * 2.0).normalize())
+    (fork, (side + Vec3::Y * 2.0).normalize())
 }
 
 /// Builds a shrub: two more stems than its species forks, with berries or flowers on its side shoots.
@@ -58,15 +58,25 @@ fn strap(g: &mut Grower, heart: Vec3, (k, count): (u32, u32)) {
     card(&mut g.leaf, &leaf);
 }
 
-/// Returns the heart of the rosette `g`: just under the ground, or on top of the short leaning trunk it
-/// builds when its recipe has a bole.
+/// Returns the heart of the rosette `g`: just under the ground, or inside the top of the short leaning trunk
+/// it builds when its recipe has a bole. A low cone closes the trunk over the heart, so the straps grow out
+/// of wood and not out of a hole.
 fn heart(g: &mut Grower) -> Vec3 {
     if g.recipe.bole <= 0.0 {
-        return Vec3::NEG_Y * 0.04;
+        return Vec3::NEG_Y * 0.06;
     }
     let top = g.recipe.axis * g.recipe.bole + Vec3::Y * 0.1;
     let foot = Vec3::NEG_Y * BURIED * 0.6;
-    g.limb(&[foot, foot.lerp(top, 0.5), top], (0.1, 0.075), 8);
+    let lean = (top - foot).normalize_or(Vec3::Y);
+    let pipe = Pipe {
+        path: &[foot, foot.lerp(top, 0.5), top, top + lean * 0.04],
+        radii: &[0.1, 0.0875, 0.075, 0.004],
+        sides: 8,
+        skin: Skin::Bark(g.recipe.bark),
+        colour: g.recipe.stem,
+        ribs: (0, 0.0, 0),
+    };
+    tube(&mut g.wood, &pipe);
     top
 }
 

@@ -1,5 +1,6 @@
 //! The trunk of a near tree: round, gently swayed, tapering, and flared into root lobes where it meets the
-//! ground. It starts half a metre under the ground so that a slope never shows its underside.
+//! ground. It starts half a metre under the ground so that a slope never shows its underside, and a low cone
+//! closes its top, so a bough that leaves its top grows out of wood and not out of a hole.
 
 use std::f32::consts::PI;
 
@@ -45,7 +46,7 @@ pub fn girth_at(g: &Grower, share: f32, tip: f32) -> f32 {
 
 /// Adds the trunk of `g` along its axis, `tall` metres above the ground and `tip` metres in radius at its
 /// top, and returns the middles of its rings. Above the flare its radius is the girth of the recipe, the
-/// radius of its collider.
+/// radius of its collider. One more ring, which the returned path leaves out, closes its top.
 pub fn trunk(g: &mut Grower, tall: f32, tip: f32) -> Vec<Vec3> {
     let (axis, length) = (g.recipe.axis, tall + BURIED);
     let sway = Vec3::new(g.rand(11), 0.0, g.rand(12)) * 0.015 * tall;
@@ -58,9 +59,16 @@ pub fn trunk(g: &mut Grower, tall: f32, tip: f32) -> Vec<Vec3> {
             let above = (path[i].y + 0.1).max(0.0);
             girth_at(g, share(i), tip) * (1.0 + FLARE * (-above / FALL).exp())
         })
+        .chain([tip * 0.05])
+        .collect();
+    let end = (path[SPANS] - path[SPANS - 1]).normalize_or(axis);
+    let rings: Vec<Vec3> = path
+        .iter()
+        .copied()
+        .chain([path[SPANS] + end * tip * 0.6])
         .collect();
     let pipe = Pipe {
-        path: &path,
+        path: &rings,
         radii: &radii,
         sides: ROUND,
         skin: Skin::Bark(g.recipe.bark),

@@ -1,5 +1,6 @@
 //! The stalk and cap: a smooth leaning stalk under round caps, one per canopy layer, with shorter stalks
-//! splayed beside it. A cap is turned like a bowl upside down: a hollow underside, a rim and a dome.
+//! splayed beside it. A cap is turned like a bowl upside down: a hollow underside, a rim and a dome. Every
+//! cap is threaded on its stalk, and its flower opens on its rim.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -35,8 +36,8 @@ fn cap(g: &mut Grower, at: Vec3, up: Vec3, (wide, tall, neck): (f32, f32, f32)) 
 }
 
 /// Adds stalk number `s` of `g`: the leading one upright and full height, the others shorter, thinner and
-/// splayed beside it, and returns its top and its radius there.
-fn shoot(g: &mut Grower, s: u32) -> (Vec3, f32) {
+/// splayed beside it, and returns the middles of its rings and its radius at its top.
+fn shoot(g: &mut Grower, s: u32) -> ([Vec3; 4], f32) {
     let r = g.recipe;
     let lead = s == 0;
     let side = Grower::round(s as f32 * 2.6 + g.rand(s + 44), 0.0) * 0.9 * r.girth;
@@ -58,25 +59,35 @@ fn shoot(g: &mut Grower, s: u32) -> (Vec3, f32) {
         top,
     ];
     g.limb(&path, (girth, girth * 0.75), ROUND);
-    (top, girth * 0.75)
+    (path, girth * 0.75)
+}
+
+/// Returns the middle of the stalk whose rings are `path`, about `down` metres under its top, and the unit
+/// direction the stalk grows in there: where a cap sits on the stalk itself, however it leans and bows.
+fn seat(path: &[Vec3; 4], down: f32) -> (Vec3, Vec3) {
+    let share = 1.0 - down / path[0].distance(path[3]).max(1e-3);
+    let f = share.clamp(0.0, 1.0) * 3.0;
+    let i = (f as usize).min(2);
+    let up = (path[i + 1] - path[i]).normalize_or(Vec3::Y);
+    (path[i].lerp(path[i + 1], f - i as f32), up)
 }
 
 /// Builds a stalk and cap: the leading stalk under one cap per layer, each smaller than the one under it, a
-/// cap on every other stalk, flowers on the rims and fruit beneath.
+/// cap on every other stalk, a flower on the rim of each cap and a fruit that hangs from the same spot.
 pub fn stalk(g: &mut Grower) {
     let r = g.recipe;
     g.heart = Vec3::Y * r.height;
     let mut spots = Vec::new();
     for s in 0..r.arms.max(1) {
-        let (top, neck) = shoot(g, s);
-        let up = (top - Vec3::NEG_Y * BURIED).normalize_or(Vec3::Y);
+        let (path, neck) = shoot(g, s);
         let tiers = if s == 0 { r.layers } else { 1 };
         for t in 0..tiers {
             let wide = r.reach * (1.0 - 0.19 * t as f32) * if s == 0 { 1.0 } else { 0.7 };
-            let at = top - up * 0.75 * t as f32 - Vec3::Y * 0.5 * r.bole * r.droop;
+            let (at, up) = seat(&path, 0.75 * t as f32 + 0.5 * r.bole * r.droop);
             cap(g, at, up, (wide, r.bole, neck));
-            let rim = Grower::round(g.rand(s * 4 + t + 20) * 3.0, 0.0) * wide * 0.85;
-            spots.push((at + rim, (rim.normalize_or(Vec3::Y) + Vec3::Y).normalize()));
+            let (turn, (u, v)) = (g.rand(s * 4 + t + 20) * 3.0, up.any_orthonormal_pair());
+            let rim = (u * turn.cos() + v * turn.sin()) * wide * 0.98;
+            spots.push((at + rim, (rim.normalize_or(Vec3::Y) + up).normalize()));
         }
     }
     dress(g, &spots, 0.14);

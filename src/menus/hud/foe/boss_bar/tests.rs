@@ -6,7 +6,7 @@ use bevy::text::{FontSize, LineBreak};
 
 use super::super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail, BossWarn};
 use super::{TOP, WIDTH, bar};
-use crate::ui::{METER, theme};
+use crate::ui::{METER, Role, theme};
 
 /// Returns the size in pixels, the colour and the words of the one text marked `T`.
 fn written<T: Component>(world: &mut World) -> (f32, Color, String) {
@@ -52,11 +52,11 @@ fn the_bar_says_its_state_in_words() {
     let mut world = World::new();
     world.spawn(bar());
     let (size, colour, _) = written::<BossTitle>(&mut world);
-    assert_eq!((size, colour), (theme::FONT_BODY, theme::TEXT));
+    assert_eq!((size, colour), (Role::Body.size(), theme::TEXT));
     let phase = written::<BossPhase>(&mut world);
-    assert_eq!(phase, (theme::FONT_SMALL, theme::TEXT, "Wounded".into()));
+    assert_eq!(phase, (Role::Small.size(), theme::TEXT, "Wounded".into()));
     let (size, colour, _) = written::<BossWarn>(&mut world);
-    assert_eq!((size, colour), (theme::FONT_SMALL, theme::WARN));
+    assert_eq!((size, colour), (Role::Small.size(), theme::WARN));
     let mut hidden = world.query_filtered::<&Node, Or<(With<BossPhase>, With<BossWarn>)>>();
     assert_eq!(hidden.iter(&world).count(), 2);
     assert!(

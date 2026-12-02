@@ -14,7 +14,7 @@ use bevy::ui_widgets::Activate;
 
 use super::{Menu, Nav, Trail};
 use crate::ui::{
-    Cancels, Icon, Question, Skin, back, button, column, dialog, glass, hints, legend, page,
+    Cancels, Icon, Question, Role, Skin, back, button, column, dialog, glass, hints, legend, page,
     page_body, page_foot, page_head, page_status, page_title, scroll_area, sections, text, theme,
 };
 
@@ -78,7 +78,7 @@ fn pane(bright: bool) -> impl Bundle {
         surfaces::feedback(),
     ];
     let panel = (glass(), children![(sections(), all)]);
-    let said = text(name, theme::FONT_SMALL, theme::TEXT_2);
+    let said = text(name, Role::Small, theme::TEXT_2);
     let veiled = (
         veil(),
         BackgroundColor(theme::SCRIM),

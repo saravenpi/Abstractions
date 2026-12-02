@@ -10,7 +10,7 @@ use crate::menus::Menu;
 use crate::net::{Lobby, RefreshLobby};
 use crate::settings::{Persistent, Settings};
 use crate::ui::{
-    Icon, Tone, caps, cell, column, footer, heading, hints, icon, label, notice, panel, root,
+    Icon, Role, Tone, caps, cell, column, footer, heading, hints, icon, label, notice, panel, root,
     scroller, table_row, text, theme, yielding,
 };
 
@@ -44,14 +44,11 @@ pub(super) struct Hint;
 
 /// One row: the icon of its section, the name with the address under it, and the status.
 fn row(index: usize, symbol: Icon) -> impl Bundle {
-    let small = move |part: Part| (label("", theme::FONT_SMALL, Tone::Muted), Cell(index, part));
+    let small = move |part: Part| (label("", Role::Small, Tone::Muted), Cell(index, part));
     let name = (
         column(percent(100), 0.0),
         children![
-            (
-                label("", theme::FONT_BODY, Tone::Plain),
-                Cell(index, Part::Name)
-            ),
+            (label("", Role::Body, Tone::Plain), Cell(index, Part::Name)),
             small(Part::Address)
         ],
     );
@@ -83,7 +80,7 @@ fn caption(content: &str) -> impl Bundle {
 /// A muted line in place of an empty section.
 fn empty(content: &str) -> impl Bundle {
     (
-        text(content, theme::FONT_SMALL, theme::TEXT_2),
+        text(content, Role::Small, theme::TEXT_2),
         Node {
             margin: UiRect::all(px(theme::GAP_S)),
             ..default()

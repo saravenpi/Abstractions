@@ -8,11 +8,11 @@ use bevy::ui::{BoxShadow, Outline};
 
 use super::app;
 use super::flow::open;
-use super::look::shaped;
+use super::look::{shaped, spaces};
 use crate::menus::Menu;
 use crate::menus::options::{SettingsTab, Tab};
 use crate::ui::crosshair::Part;
-use crate::ui::{ICON_FONT, Page, Thumb, theme};
+use crate::ui::{ICON_FONT, Page, Role, Thumb, theme};
 
 /// The pages built on the page skeleton.
 pub(super) const PAGES: [Menu; 5] = [
@@ -111,8 +111,7 @@ fn every_node_is_on_the_scale_and_plain() {
             let Some(node) = world.get::<Node>(*entity) else {
                 continue;
             };
-            let sides = |rect: UiRect| [rect.left, rect.right, rect.top, rect.bottom];
-            let spaces = [sides(node.padding), sides(node.margin)].concat();
+            let spaces = spaces(world, *entity, node);
             assert!(spaces.into_iter().all(spaced), "{menu:?} {node:?}");
             assert!(spaced(node.row_gap) && spaced(node.column_gap), "{menu:?}");
             let painted = world.get::<Part>(*entity).is_some();
@@ -134,8 +133,8 @@ fn every_node_is_on_the_scale_and_plain() {
     });
 }
 
-/// Every text is on the type scale, a page shows at most three sizes, and an icon is drawn on
-/// its 24 pixel grid.
+/// Every text is on the type scale and has the role that sets its size, a page shows at most
+/// three sizes, and an icon is drawn on its 24 pixel grid.
 #[test]
 fn every_text_is_on_the_type_scale() {
     each_page("type", |world, found, menu| {
@@ -152,6 +151,8 @@ fn every_text_is_on_the_type_scale() {
                 continue;
             }
             assert!(TYPE.contains(&size), "{menu:?}: {size}");
+            let role = world.get::<Role>(*entity).map(|role| role.size());
+            assert_eq!(role, Some(size), "{menu:?}: a text made without ui::text");
             if !sizes.contains(&size) {
                 sizes.push(size);
             }

@@ -8,7 +8,7 @@ use super::Nav;
 use crate::net::Session;
 use crate::saves::{ActiveWorld, SavedFlash};
 use crate::ui::{
-    Cancels, back, hints, legend, page_foot, page_head, page_status, page_title, scroll_area,
+    Cancels, Role, back, hints, legend, page_foot, page_head, page_status, page_title, scroll_area,
     sections, text, theme,
 };
 use crate::world::WorldSeed;
@@ -69,7 +69,7 @@ pub fn state_line(content: String) -> impl Bundle {
         margin: UiRect::bottom(px(theme::S3)),
         ..default()
     };
-    (text(content, theme::FONT_SMALL, theme::TEXT_2), node)
+    (text(content, Role::Small, theme::TEXT_2), node)
 }
 
 /// The column of the controls of where the player is: `keys`, a section, scrolling in the

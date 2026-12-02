@@ -13,7 +13,7 @@ use super::names::short;
 use super::{SettingsTab, Tab};
 use crate::menus::Menu;
 use crate::settings::{KeyLabels, Keymap, Labels, Persistent, Settings, render_step};
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 use crate::world::RENDER_STEPS;
 
 /// Marks the text of the hint line.
@@ -24,7 +24,7 @@ pub struct HintLine;
 pub fn line() -> impl Bundle {
     (
         HintLine,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         Node {
             margin: UiRect::new(px(theme::INSET), px(0), px(theme::S3), px(0)),
             min_height: px(theme::LINE_SMALL),

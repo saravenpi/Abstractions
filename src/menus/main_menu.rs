@@ -10,8 +10,8 @@ use super::update::{check_item, offer};
 use super::{Menu, Nav};
 use crate::saves::{SaveDir, Starter, WorldEntry, list};
 use crate::ui::{
-    Icon, Tone, hints, icon, item, item_with, label, legend, page_body, page_foot, page_frame,
-    page_head, page_title, theme, words,
+    Icon, Line, Role, Tone, hints, icon, item, item_with, label, legend, page_body, page_foot,
+    page_frame, page_head, page_title, theme,
 };
 
 /// Resumes the world stored in this component.
@@ -33,30 +33,20 @@ const HINTS: [(&str, &str); 2] = [("Choose", "Up Down"), ("Open", "Enter")];
 /// Position of the "Check for updates" entry. Quit is the one after it.
 const CHECK: usize = ENTRIES.len() + 1;
 
-/// The Continue item: its icon, its label and the muted name of the world it resumes. The two
-/// texts differ in size and stand on one baseline; the icon is centred on them.
+/// The Continue item: its icon, its label and the muted name of the world it resumes, on one
+/// line of body text.
 fn continue_item(name: &str) -> impl Bundle {
-    item_with(
-        0,
-        (
-            Node {
-                align_items: AlignItems::Center,
-                column_gap: px(theme::GAP_S),
-                overflow: Overflow::clip(),
-                ..default()
-            },
-            children![
-                icon(Icon::Play, Tone::Plain),
-                (
-                    words(),
-                    children![
-                        label("Continue", theme::FONT_BODY, Tone::Plain),
-                        label(name, theme::FONT_SMALL, Tone::Muted),
-                    ],
-                ),
-            ],
-        ),
-    )
+    let node = Node {
+        column_gap: px(theme::GAP_S),
+        overflow: Overflow::clip(),
+        ..default()
+    };
+    let pieces = children![
+        icon(Icon::Play, Tone::Plain),
+        label("Continue", Role::Body, Tone::Plain),
+        label(name, Role::Small, Tone::Muted),
+    ];
+    item_with(0, (Line(Role::Body), node, pieces))
 }
 
 /// Spawns the page root with its heading and returns the root. It has no veil: the title

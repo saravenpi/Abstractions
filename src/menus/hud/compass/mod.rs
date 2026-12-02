@@ -53,7 +53,7 @@ use crate::fauna::Nearby;
 use crate::menus::MarkerKind;
 use crate::screens::Screen;
 use crate::ship::ShipSet;
-use crate::ui::{ICON_FONT, text, theme};
+use crate::ui::{Icon, Role, picture, text, theme};
 
 /// Run condition: the herds drawn moved, or where the player is changed what the HUD shows: the herd
 /// markers follow the animals every frame they move.
@@ -116,16 +116,10 @@ fn head(slot: usize) -> impl Bundle {
             ..default()
         },
         children![
-            (
-                Glyph(slot),
-                Text::default(),
-                TextFont::from_font_size(MARK).with_font(ICON_FONT),
-                TextLayout::no_wrap(),
-                TextColor(Color::WHITE),
-            ),
+            (Glyph(slot), picture(None::<Icon>, Color::WHITE, MARK),),
             (
                 Count(slot),
-                text("", theme::FONT_SMALL, theme::TEXT),
+                text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap(),
             ),
         ],
@@ -149,7 +143,7 @@ fn pin(slot: usize) -> impl Bundle {
             head(slot),
             (
                 Far(slot),
-                text("", theme::FONT_SMALL, theme::TEXT),
+                text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap(),
             ),
         ],

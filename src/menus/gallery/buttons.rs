@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::strip;
 use crate::ui::{
-    Face, Icon, Look, Skin, button, button_large, column, icon_button, ink_tone, key_button,
+    Face, Icon, Look, Role, Skin, button, button_large, column, icon_button, ink_tone, key_button,
     section, surface, text, text_tone, theme,
 };
 
@@ -61,7 +61,7 @@ fn swatch(name: &'static str, fill: Color, ink: Color) -> impl Bundle {
         border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
-    let said = text(name, theme::FONT_SMALL, ink);
+    let said = text(name, Role::Small, ink);
     (node, BackgroundColor(fill), children![said])
 }
 

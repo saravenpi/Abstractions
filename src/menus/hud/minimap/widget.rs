@@ -11,7 +11,7 @@ use bevy::ui::widget::NodeImageMode;
 use crate::computer::{arrow, spot};
 use crate::menus::hud::context::Element;
 use crate::menus::hud::fade::gate;
-use crate::ui::{Blurred, Icon, Tone, Unshaded, icon_sized, text, theme};
+use crate::ui::{Blurred, Icon, Role, Tone, Unshaded, icon_sized, text, theme};
 
 /// Side of the map in pixels in a window 1080 pixels high. It grows and shrinks with the
 /// height of the window.
@@ -90,7 +90,7 @@ fn caption() -> impl Bundle {
     (
         Caption,
         node,
-        text("", theme::FONT_SMALL, theme::TEXT),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }
@@ -127,7 +127,7 @@ fn square() -> Node {
 /// the chart and the marks, none of which casts a shadow.
 fn picture() -> impl Bundle {
     let symbol = |symbol: Icon| icon_sized(symbol, Tone::Plain, MARK);
-    let north = text("N", theme::FONT_SMALL, theme::TEXT);
+    let north = text("N", Role::Small, theme::TEXT);
     (
         Unshaded,
         square(),

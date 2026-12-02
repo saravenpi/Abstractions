@@ -10,7 +10,7 @@ use super::format::display;
 use super::pages::page;
 use super::rows::value;
 use crate::settings::{KeyLabels, Settings};
-use crate::ui::{Icon, Tone, cell, entry, icon_slot, rows, section, sign, text, theme};
+use crate::ui::{Icon, Role, Tone, cell, entry, icon_slot, rows, section, sign, text, theme};
 
 /// One line: what is done, and the key that does it.
 fn line(key: impl Bundle, action: &str) -> impl Bundle {
@@ -24,18 +24,18 @@ fn line(key: impl Bundle, action: &str) -> impl Bundle {
         padding: UiRect::horizontal(px(theme::INSET)),
         ..default()
     };
-    let said = entry(None::<Icon>, action, theme::FONT_SMALL, Tone::Muted);
+    let said = entry(None::<Icon>, action, Role::Small, Tone::Muted);
     (node, children![said, cell(theme::VALUE_CLUSTER, key)])
 }
 
 /// One line for a rebindable action, whose key follows the settings.
 fn bound(bind: Bind) -> impl Bundle {
-    line(value(Field::Key(bind), theme::FONT_SMALL), bind.label())
+    line(value(Field::Key(bind), Role::Small), bind.label())
 }
 
 /// One line for something that cannot be rebound.
 fn fixed(key: &str, action: &str) -> impl Bundle {
-    line(text(key, theme::FONT_SMALL, theme::TEXT), action)
+    line(text(key, Role::Small, theme::TEXT), action)
 }
 
 /// What the mouse and held keys do on foot, which no row can rebind.
@@ -101,13 +101,10 @@ fn here_line(key: String, action: &'static str) -> impl Bundle {
         named,
         children![
             icon_slot(None, Tone::Muted),
-            text(action, theme::FONT_SMALL, theme::TEXT_2)
+            text(action, Role::Small, theme::TEXT_2)
         ],
     );
-    let printed = (
-        text(key, theme::FONT_SMALL, theme::TEXT),
-        TextLayout::no_wrap(),
-    );
+    let printed = (text(key, Role::Small, theme::TEXT), TextLayout::no_wrap());
     (node, children![said, cell(theme::VALUE_WIDTH, printed)])
 }
 

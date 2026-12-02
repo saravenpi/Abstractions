@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use crate::space::Location;
-use crate::ui::{caps, text, theme};
+use crate::ui::{Role, caps, text, theme};
 use crate::universe::{BodyId, Universe};
 
 /// Seconds the banner stays on screen.
@@ -60,7 +60,7 @@ pub(super) fn block() -> impl Bundle {
         },
         Pickable::IGNORE,
         children![
-            (PlanetName, text("", theme::FONT_HEADING, Color::NONE)),
+            (PlanetName, text("", Role::Heading, Color::NONE)),
             (SystemName, caps("")),
         ],
     )

@@ -7,7 +7,7 @@ use super::ROOM;
 use super::aim::Around;
 use crate::menus::hud::context::{Element, Where};
 use crate::menus::hud::needle::{WIDTH, fade, slot};
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 
 /// Marks the room of the north mark, centred on its place on the bar.
 #[derive(Component)]
@@ -33,7 +33,7 @@ pub(super) fn mark() -> impl Bundle {
         },
         children![(
             Letter,
-            text("N", theme::FONT_SMALL, Color::WHITE),
+            text("N", Role::Small, Color::WHITE),
             TextLayout::no_wrap()
         )],
     )

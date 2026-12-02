@@ -9,7 +9,7 @@ use crate::menus::{Menu, Nav, Trail};
 use crate::net::{LeaveSession, Session, SessionEnded};
 use crate::screens::Screen;
 use crate::ui::{
-    Cancels, Icon, Tone, column, footer, heading, hints, item, panel, root, text, theme,
+    Cancels, Icon, Role, Tone, column, footer, heading, hints, item, panel, root, text, theme,
 };
 
 /// Returns the line of the joining screen: "Connecting to <address>".
@@ -25,7 +25,7 @@ fn waiting_line() -> impl Bundle {
     (
         text(
             "Waiting for the server to answer",
-            theme::FONT_SMALL,
+            Role::Small,
             theme::TEXT_2,
         ),
         Node {
@@ -43,7 +43,7 @@ fn spawn(mut commands: Commands, session: Res<Session>) {
         Cancels,
         AutoFocus,
     );
-    let line = text(connecting(&session), theme::FONT_HEADING, theme::TEXT);
+    let line = text(connecting(&session), Role::Heading, theme::TEXT);
     let entries = (column(px(theme::MENU_WIDTH), 0.0), children![cancel]);
     commands.spawn((
         DespawnOnExit(Menu::Joining),

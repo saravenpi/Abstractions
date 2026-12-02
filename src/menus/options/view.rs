@@ -15,7 +15,7 @@ use super::{SettingsTab, Tab, access, hint, preview, reference};
 use crate::menus::{Menu, Nav};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::{
-    Cancels, Scroller, Selected, TipText, Tone, back, entry, hints, item_with, legend, page,
+    Cancels, Role, Scroller, Selected, TipText, Tone, back, entry, hints, item_with, legend, page,
     page_body, page_foot, page_head, page_title, scroll_area, theme,
 };
 
@@ -36,7 +36,7 @@ pub(super) const ROWS: u32 = 8;
 fn tab_item(tab: Tab, active: Tab) -> impl Bundle {
     let (symbol, name) = tab.face();
     (
-        item_with(0, entry(symbol, name, theme::FONT_BODY, Tone::Plain)),
+        item_with(0, entry(symbol, name, Role::Body, Tone::Plain)),
         Selected(tab == active),
         SettingsAction::Tab(tab),
     )

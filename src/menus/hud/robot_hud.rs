@@ -19,7 +19,7 @@ use super::fade::gate;
 use super::frame::{View, tone};
 use crate::condition::{Condition, Part, Shield};
 use crate::craft::Pack;
-use crate::ui::{Icon, METER, Tone, icon_sized, text, theme};
+use crate::ui::{Icon, METER, Role, Tone, icon_sized, text, theme};
 
 /// Width of the shield meter, in pixels: two columns of the grid.
 const SHIELD_METER: f32 = theme::span(2);
@@ -72,7 +72,7 @@ fn line(piece: Piece) -> impl Bundle {
 fn words(words: Words, content: &str) -> impl Bundle {
     (
         words,
-        text(content, theme::FONT_SMALL, theme::TEXT),
+        text(content, Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }
@@ -98,7 +98,7 @@ fn shield_row() -> impl Bundle {
         line(Piece::ShieldRow),
         children![
             (
-                text("Shield", theme::FONT_SMALL, theme::TEXT),
+                text("Shield", Role::Small, theme::TEXT),
                 TextLayout::no_wrap()
             ),
             track,

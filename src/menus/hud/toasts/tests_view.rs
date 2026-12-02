@@ -10,7 +10,7 @@ use super::look::{Kind, colour, surface};
 use super::stack::Stack;
 use super::view::{Chip, Piece, draw, layer};
 use crate::settings::{Persistent, Settings};
-use crate::ui::{Icon, Toast, Weight, motion, theme};
+use crate::ui::{Icon, Role, Toast, Weight, motion, theme};
 
 /// Returns an app that holds the chips and a stack showing `toasts`, each `age` seconds old, with
 /// the reduce motion setting at `calm`.
@@ -84,7 +84,7 @@ fn a_toast_shows_one_chip_with_its_words() {
         (title.as_str(), tint, shown),
         ("Iron ore +3", theme::TEXT, true)
     );
-    assert_eq!(size, FontSize::Px(theme::FONT_SMALL));
+    assert_eq!(size, FontSize::Px(Role::Small.size()));
     assert!(!piece(&mut app, 0, Kind::Detail).3);
 }
 
@@ -99,16 +99,16 @@ fn a_rare_toast_is_larger_and_a_warning_is_tinted() {
     let mut app = app("two", &[warn, great], (motion::TOAST_IN, false));
     let (title, tint, size, _) = piece(&mut app, 0, Kind::Title);
     assert_eq!((title.as_str(), tint), ("Pack full", theme::WARN));
-    assert_eq!(size, FontSize::Px(theme::FONT_SMALL));
+    assert_eq!(size, FontSize::Px(Role::Small.size()));
     let (detail, tint, _, shown) = piece(&mut app, 0, Kind::Detail);
     assert_eq!((detail.as_str(), shown), ("Drop something", true));
     assert_eq!(tint, colour(Kind::Detail, Weight::Warn));
     assert_eq!(piece(&mut app, 0, Kind::Icon).1, theme::WARN);
     let (title, tint, size, _) = piece(&mut app, 1, Kind::Title);
     assert_eq!((title.as_str(), tint), ("Kepler 4 b", theme::TEXT));
-    assert_eq!(size, FontSize::Px(theme::FONT_BODY));
+    assert_eq!(size, FontSize::Px(Role::Body.size()));
     assert_eq!(piece(&mut app, 1, Kind::Icon).2, FontSize::Px(theme::ICON));
-    assert!(theme::FONT_BODY > theme::FONT_SMALL && theme::ICON > theme::ICON_SMALL);
+    assert!(Role::Body.size() > Role::Small.size() && theme::ICON > theme::ICON_SMALL);
 }
 
 /// A toast that enters is faint and slides in from the edge; with reduce motion it only fades.

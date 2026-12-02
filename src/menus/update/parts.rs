@@ -6,7 +6,7 @@ use bevy::ui::ComputedNode;
 
 use super::UpdateAction;
 use crate::menus::Nav;
-use crate::ui::{Cancels, Icon, Scroller, Tone, item, notice, text, theme};
+use crate::ui::{Cancels, Icon, Role, Scroller, Tone, item, notice, text, theme};
 
 /// Width of the update menu's content.
 pub const WIDTH: f32 = theme::MENU_WIDTH * 2.0;
@@ -29,12 +29,12 @@ pub struct Notice;
 
 /// The large line that names a page.
 pub fn title(content: impl Into<String>) -> impl Bundle {
-    text(content, theme::FONT_HEADING, theme::TEXT)
+    text(content, Role::Heading, theme::TEXT)
 }
 
 /// A paragraph of dimmed body text, which wraps inside the page.
 pub fn para(content: impl Into<String>) -> impl Bundle {
-    text(content, theme::FONT_BODY, theme::TEXT_2)
+    text(content, Role::Body, theme::TEXT_2)
 }
 
 /// The empty line a failed restart or a failed opening writes into.

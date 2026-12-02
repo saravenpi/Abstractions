@@ -144,7 +144,7 @@ pub use map::{ChartLayer, Field, SIZE, Sheet, body, field, frame, name, ring, sh
 pub use moons::{MOON_STEP, MOON_ZOOM, is_moon, seen};
 pub use open::Computer;
 pub use orbits::satellites;
-pub use pointer::{DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aimed, selected};
+pub use pointer::{DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aimed, selected, tap};
 pub use readout::PlaceCard;
 pub use reveal::{HOME_NEIGHBOURS, REVEAL_CELLS, REVEAL_LY};
 pub use rim::{APART, home_row, rank, rim, spread};

@@ -47,6 +47,7 @@ mod side_show;
 #[cfg(test)]
 mod side_tests;
 mod sight;
+mod space;
 mod spots;
 mod surface;
 #[cfg(test)]
@@ -64,6 +65,7 @@ pub use pins::pin_layer;
 pub use places::Places;
 pub use planet::planet_layer;
 pub use side::{PINS, PLAYERS, pin_card, pins, players};
+pub use space::{flat_chart, space_layer};
 pub use surface::Surface;
 
 use bevy::prelude::*;
@@ -95,6 +97,19 @@ fn planet_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSyste
         .run_if(on_planet)
 }
 
+/// The systems that write the side panel: the one selection, its card, the lists and the Go
+/// card.
+fn side_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    (
+        choice::one,
+        choice::cards,
+        side_show::write,
+        here::write,
+        deeds::write,
+    )
+        .chain()
+}
+
 /// Registers the systems of the open screen: the flat map of a planet, the way between the
 /// levels, the markers, the side panel and the fade.
 fn screen(app: &mut App) {
@@ -102,20 +117,21 @@ fn screen(app: &mut App) {
         surface::enter.run_if(resource_changed::<Level>),
         planet_systems(),
         nav::systems(),
+        space::systems(),
         (pins::collect, pins_draw::draw),
-        (planet::show, planet::picture, planet::veil, planet::say),
-        (caption::caption_text, caption::coords_text),
         (
-            choice::one,
-            choice::cards,
-            side_show::write,
-            here::write,
-            deeds::write,
+            planet::show,
+            planet::picture,
+            planet::veil,
+            planet::say,
+            space::show,
         ),
+        (caption::caption_text, caption::coords_text),
+        side_systems(),
         fade::fade,
     );
     let after = (MarkerSet::Show, crate::computer::Input);
-    app.add_systems(OnEnter(Computer::Open), level::open)
+    app.add_systems(OnEnter(Computer::Open), (level::open, space::fresh))
         .add_observer(side_act::on_activate)
         .add_observer(here::on_activate)
         .add_systems(
@@ -130,6 +146,8 @@ fn resources(app: &mut App) {
         .init_resource::<Surface>()
         .init_resource::<pins::Pins>()
         .init_resource::<Places>()
+        .init_resource::<space::Orbit>()
+        .init_resource::<space::Spots>()
         .add_message::<WaypointChanged>();
 }
 

@@ -66,7 +66,12 @@ pub fn field() -> impl Bundle {
             flex_shrink: 0.0,
             ..default()
         },
-        children![crate::map::planet_layer(), chart, crate::map::pin_layer()],
+        children![
+            crate::map::planet_layer(),
+            chart,
+            crate::map::space_layer(),
+            crate::map::pin_layer()
+        ],
     )
 }
 

@@ -109,8 +109,8 @@ pub const LEGEND: [(&str, &str); 11] = [
     ("Turn", "Drag"),
     ("Pan", "WASD"),
     ("Centre", "0"),
-    ("North", "N"),
-    ("Flat", "V"),
+    ("Top", "O"),
+    ("Flat", "P"),
     ("Back", "Bksp"),
     ("Close", "Esc"),
 ];

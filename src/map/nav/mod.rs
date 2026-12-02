@@ -7,6 +7,7 @@ mod bar;
 mod go;
 
 pub use bar::path;
+pub(super) use go::Nav;
 
 use bevy::prelude::*;
 

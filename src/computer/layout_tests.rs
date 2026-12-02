@@ -33,7 +33,7 @@ fn the_legend_fits_its_lines() {
     assert!(LEGEND.iter().all(|pair| hint(*pair) <= ROOM));
     let keys: Vec<&str> = LEGEND.iter().map(|(_, key)| *key).collect();
     let wanted = [
-        "Click", "B", "Wheel", "R-click", "Drag", "WASD", "0", "N", "V", "Bksp", "Esc",
+        "Click", "B", "Wheel", "R-click", "Drag", "WASD", "0", "O", "P", "Bksp", "Esc",
     ];
     assert_eq!(keys, wanted);
     assert!(LEGEND.iter().all(|(words, _)| !words.contains('[')));

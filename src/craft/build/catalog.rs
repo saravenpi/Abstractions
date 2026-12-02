@@ -2,7 +2,7 @@
 
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
-use crate::craft::matter::{ChargeKind, Material, Mineral, PlaceableKind, Stuff, WoodKind};
+use crate::craft::matter::{Bag, ChargeKind, Material, Mineral, PlaceableKind, Stuff, WoodKind};
 
 /// Filter tabs shown at the top of the Crafting Workshop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -16,7 +16,7 @@ pub enum Category {
     Basics,
     /// Firearms and mineral ammunition.
     Weapons,
-    /// Wearable mineral plate and shielded Aegis armor sets.
+    /// Wearable mineral plate and shielded Aegis armor sets, and hide backpacks.
     Armor,
     /// Placeable storage chests, torches and workbenches.
     Base,
@@ -68,6 +68,8 @@ pub enum IngredientNeed {
     AnyCharge,
     /// Whichever mineral is currently selected in the bullet mineral selector.
     ChosenMineral,
+    /// Hide skinned from any animal, of any grade.
+    AnyHide,
 }
 
 /// One ingredient row of a recipe: requirement and unit count per craft.
@@ -126,6 +128,7 @@ pub(super) fn output_material(stuff: &Stuff) -> Material {
         Stuff::Wood(w) => w.material(),
         Stuff::Charge(c) => c.material(),
         Stuff::Placeable(p) => p.material(),
+        Stuff::Backpack(bag) => bag.material(),
         Stuff::Tissue { .. } => WoodKind::Log.material(),
     }
 }
@@ -142,6 +145,8 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         }
         IngredientNeed::Exact(Stuff::Placeable(_)) => "Craft in Base tab".to_string(),
         IngredientNeed::Exact(Stuff::Bullet(_)) => "Craft in Weapons tab".to_string(),
+        IngredientNeed::Exact(Stuff::Backpack(_)) => "Craft in Armor tab".to_string(),
+        IngredientNeed::AnyHide => "Skin a dead animal with a cutting tool".to_string(),
         IngredientNeed::Exact(Stuff::Tissue { .. }) => "Hunt creatures for parts".to_string(),
         IngredientNeed::AnyMineral { hint, .. } => hint.to_string(),
     }
@@ -199,7 +204,7 @@ impl Blueprint {
     }
 }
 
-/// All 19 explicit crafting recipes ordered by category progression.
+/// All 22 explicit crafting recipes ordered by category progression.
 const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "planks",
@@ -624,6 +629,64 @@ const CATALOG: &[Blueprint] = &[
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Boots,
             shielded: true,
+        },
+    },
+    Blueprint {
+        id: "bag_satchel",
+        name: "Hide Satchel",
+        summary: "Small backpack sewn from hide. Worn on the back, it adds one row of 6 slots.",
+        category: Category::Armor,
+        inputs: &[Ingredient {
+            need: IngredientNeed::AnyHide,
+            count: 4,
+        }],
+        output: BlueprintOutput::Stack {
+            stuff: Stuff::Backpack(Bag::Satchel),
+            count: 1,
+        },
+    },
+    Blueprint {
+        id: "bag_rucksack",
+        name: "Hide Rucksack",
+        summary: "A satchel grown into a rucksack. Worn on the back, it adds two rows of 6 slots.",
+        category: Category::Armor,
+        inputs: &[
+            Ingredient {
+                need: IngredientNeed::Exact(Stuff::Backpack(Bag::Satchel)),
+                count: 1,
+            },
+            Ingredient {
+                need: IngredientNeed::AnyHide,
+                count: 6,
+            },
+        ],
+        output: BlueprintOutput::Stack {
+            stuff: Stuff::Backpack(Bag::Rucksack),
+            count: 1,
+        },
+    },
+    Blueprint {
+        id: "bag_expedition",
+        name: "Expedition Pack",
+        summary: "Framed pack with a bedroll and side pockets. It adds three rows of 6 slots.",
+        category: Category::Armor,
+        inputs: &[
+            Ingredient {
+                need: IngredientNeed::Exact(Stuff::Backpack(Bag::Rucksack)),
+                count: 1,
+            },
+            Ingredient {
+                need: IngredientNeed::AnyHide,
+                count: 8,
+            },
+            Ingredient {
+                need: IngredientNeed::Exact(Stuff::Wood(WoodKind::Stick)),
+                count: 4,
+            },
+        ],
+        output: BlueprintOutput::Stack {
+            stuff: Stuff::Backpack(Bag::Expedition),
+            count: 1,
         },
     },
 ];

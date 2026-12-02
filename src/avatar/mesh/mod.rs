@@ -1,21 +1,29 @@
-//! The meshes of the body, built in code: one per segment at each level of detail, and the few
-//! parts that glow or stretch.
+//! The meshes of the body, built in code: one per segment at each level of detail, the few
+//! parts that glow or stretch, and what the body wears: armor and a backpack.
 
+mod armor;
 mod arms;
+mod bag;
 mod chest;
 mod head;
 mod hips;
 mod legs;
+mod tones;
 
 #[cfg(test)]
 mod tests_fit;
 #[cfg(test)]
 mod tests_piece;
+#[cfg(test)]
+mod tests_worn;
 
 pub use crate::skin::{Detail, Soup};
+pub use armor::armor;
+pub use bag::bag;
 pub use head::SCREEN_FRONT;
 #[cfg(test)]
 pub use tests_piece::held;
+pub use tones::Tones;
 
 use std::f32::consts::TAU;
 

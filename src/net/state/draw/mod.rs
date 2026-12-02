@@ -8,6 +8,7 @@ mod companion;
 #[cfg(test)]
 mod companion_tests;
 mod glow;
+mod outfit;
 mod robot;
 mod ship;
 mod swings;
@@ -15,6 +16,7 @@ mod wounds;
 
 pub use companion::companions;
 pub use glow::{burning, glows};
+pub use outfit::outfits;
 pub use robot::robots;
 pub use ship::ships;
 pub use swings::swings;

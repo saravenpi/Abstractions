@@ -1,8 +1,10 @@
-//! The pack: a 24-slot grid plus 6 hotbar slots (stacks up to 64), tools, and firearms.
+//! The pack: a 24-slot grid, 6 hotbar slots (stacks up to 64), backpack rows, tools and firearms.
 
+mod bag;
 mod bar;
 mod grid_ops;
 mod item;
+mod kept;
 mod kit;
 mod lend;
 mod load;
@@ -18,6 +20,8 @@ mod words;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_bag;
+#[cfg(test)]
 mod tests_kit;
 #[cfg(test)]
 mod tests_knock;
@@ -28,6 +32,7 @@ mod tests_pick;
 
 pub use bar::{Bar, SLOTS};
 pub use item::Item;
+pub use kept::Kept;
 pub(crate) use kit::{kit, unkitted};
 pub use lend::{Lent, Out};
 pub use load::{Burden, capacity, pace};
@@ -39,7 +44,7 @@ pub(crate) use pick::dig::handle_dig;
 pub use pick::{Forage, Foraged, HarvestTarget, Knock, Knocked};
 pub(crate) use pick::{gather, split};
 pub(crate) use save::{load, store, weigh};
-pub use slot::{BAR_SLOTS, GRID_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
+pub use slot::{BAR_SLOTS, COLUMNS, GRID_SLOTS, MAX_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
 pub use tune::PICK_KEY;
 pub use words::{called, mineral_name, noun};
 
@@ -49,7 +54,7 @@ use serde::{Deserialize, Serialize};
 use crate::craft::armor::Armor;
 use crate::craft::build::{Recipe, Stock};
 use crate::craft::gun::Gun;
-use crate::craft::matter::{Material, Stuff, WoodKind};
+use crate::craft::matter::{Bag, Material, Stuff, WoodKind};
 use slot::units_from_mass;
 use tune::CRUMB;
 
@@ -64,7 +69,7 @@ pub struct Stack {
     pub mass: f32,
 }
 
-/// Everything the robot carries: 6 hotbar slots and 24 pack slots plus tool/firearm storage.
+/// Everything the robot carries: 6 hotbar slots, 24 pack slots, backpack rows, tools and firearms.
 #[derive(Resource, Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Pack {
@@ -82,9 +87,12 @@ pub struct Pack {
     pub stacks: Vec<Stack>,
     /// The hotbar selection (`held` index and tool-id slots synced from `grid[0..6]`).
     pub bar: Bar,
-    /// Sparse-serialized 30-slot grid (`0..6` hotbar, `6..30` 6x4 pack grid).
+    /// The backpack worn on the back, which adds its rows to `grid`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backpack: Option<Bag>,
+    /// Sparse slots: `0..6` hotbar, `6..30` pack grid, then the backpack rows.
     #[serde(with = "slot::serde_grid")]
-    pub grid: [Option<SlotEntry>; TOTAL_SLOTS],
+    pub grid: Vec<Option<SlotEntry>>,
     /// The id the next made tool or gun gets.
     pub next: u32,
     /// The tools that are out in the world: thrown and not picked up yet.
@@ -102,7 +110,8 @@ impl Default for Pack {
             equipped: [None; 4],
             stacks: Vec::new(),
             bar: Bar::default(),
-            grid: [None; TOTAL_SLOTS],
+            backpack: None,
+            grid: vec![None; TOTAL_SLOTS],
             next: 0,
             out: Vec::new(),
             kitted: false,
@@ -111,12 +120,13 @@ impl Default for Pack {
 }
 
 impl Pack {
-    /// Returns the total mass carried in kilograms, summing tools, guns, armor, and discrete stacks.
+    /// Returns the total mass carried in kilograms: tools, guns, armor, the worn backpack and stacks.
     pub fn mass(&self) -> f32 {
         let tools: f32 = self.items.iter().map(Item::mass).sum();
         let guns: f32 = self.guns.iter().map(Gun::mass).sum();
         let armors: f32 = self.armors.iter().map(|a| a.slot.mass_kg()).sum();
-        tools + guns + armors + self.stacks.iter().map(|s| s.mass).sum::<f32>()
+        let worn = armors + self.backpack.map_or(0.0, Bag::unit_mass);
+        tools + guns + worn + self.stacks.iter().map(|s| s.mass).sum::<f32>()
     }
 
     /// Adds up to `stack.mass` kilograms within `room` into discrete grid slots, returning added kg.
@@ -162,7 +172,7 @@ impl Pack {
             recipe,
             materials,
         });
-        if let Some(slot) = (0..TOTAL_SLOTS).find(|&i| self.grid[i].is_none()) {
+        if let Some(slot) = self.grid.iter().position(Option::is_none) {
             self.grid[slot] = Some(SlotEntry::Tool(id));
         }
         self.sync_views();

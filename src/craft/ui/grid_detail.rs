@@ -21,6 +21,7 @@ fn stack_hint(stuff: &Stuff) -> String {
         Stuff::Charge(_) => "Propellant combined with minerals for bullets".to_string(),
         Stuff::Bullet(_) => "Press R with pistol or rifle held to load".to_string(),
         Stuff::Placeable(_) => "Hold in hotbar and press Interact/Click to place".to_string(),
+        Stuff::Backpack(_) => "Click in the pack to wear it and gain rows of slots".to_string(),
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
     }
 }

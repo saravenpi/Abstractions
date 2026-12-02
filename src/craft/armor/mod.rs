@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use crate::condition::{Part, Shield};
 use crate::craft::matter::Mineral;
-use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, TOTAL_SLOTS};
+use crate::craft::pack::{Pack, SlotEntry};
 
 impl Pack {
     /// Returns the armor currently equipped in `slot`, if any.
@@ -40,9 +40,7 @@ impl Pack {
     /// Creates a new armor piece in the first free pack or hotbar slot and returns its id.
     pub fn add_armor(&mut self, slot: ArmorSlot, mineral: Mineral, shielded: bool) -> Option<u32> {
         self.ensure_grid();
-        let free = (BAR_SLOTS..TOTAL_SLOTS)
-            .chain(0..BAR_SLOTS)
-            .find(|&i| self.grid[i].is_none())?;
+        let free = self.free_slot()?;
         let id = self.next;
         self.next = self.next.wrapping_add(1);
         self.armors.push(Armor {
@@ -78,10 +76,7 @@ impl Pack {
         let Some(id) = self.equipped[slot as usize] else {
             return false;
         };
-        let Some(free) = (BAR_SLOTS..TOTAL_SLOTS)
-            .chain(0..BAR_SLOTS)
-            .find(|&i| self.grid[i].is_none())
-        else {
+        let Some(free) = self.free_slot() else {
             return false;
         };
         self.equipped[slot as usize] = None;

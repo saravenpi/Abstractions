@@ -50,6 +50,7 @@ impl ItemPreview {
             Stuff::Charge(c) => ItemPreview::Charge(c),
             Stuff::Bullet(m) => ItemPreview::Bullet(m),
             Stuff::Placeable(p) => ItemPreview::Placeable(p),
+            Stuff::Backpack(_) => ItemPreview::Tissue(Class::Hide),
             Stuff::Tissue { class, .. } => ItemPreview::Tissue(class),
         }
     }

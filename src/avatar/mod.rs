@@ -4,7 +4,8 @@
 //! stored heading, stays upright along the local up and follows every rebase for free. Its only
 //! input is [`AvatarPose`]: one system fills what the player controller already tells
 //! ([`AvatarSet::Fill`]), anything ordered after it may overwrite the result, and
-//! [`AvatarSet::Animate`] turns it into joint angles. [`Shown`] chooses how much of the body is drawn.
+//! [`AvatarSet::Animate`] turns it into joint angles. [`Shown`] chooses how much of the body is drawn,
+//! and [`Outfit`] what it wears: armor on its segments and a backpack on its back.
 
 mod air;
 mod animate;
@@ -30,6 +31,7 @@ mod looks;
 mod marks;
 mod mesh;
 mod neck;
+mod outfit;
 mod own;
 mod pose;
 mod puffs;
@@ -52,6 +54,7 @@ pub use dust::{Soil, soil};
 pub use input::AvatarPose;
 pub use looks::Looks;
 pub use marks::{Marked, Marks};
+pub use outfit::Outfit;
 pub use own::Own;
 pub use show::Shown;
 pub use spawn::{Stock, puppet, studio};
@@ -168,6 +171,8 @@ fn systems(app: &mut App) {
             Update,
             (
                 (spawn::spawn, puffs::spawn),
+                outfit::don.run_if(outfit::donned),
+                outfit::fit.run_if(resource_exists::<Looks>),
                 animate::animate,
                 marks::mark,
                 (kick::kick, kick::fly).chain().run_if(puffs::ready),
@@ -175,6 +180,7 @@ fn systems(app: &mut App) {
                 fx::boots,
                 fx::face,
                 show::show,
+                outfit::stow.run_if(any_with_component::<outfit::Piece>),
             )
                 .chain()
                 .in_set(AvatarSet::Animate),

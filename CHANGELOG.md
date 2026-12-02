@@ -9,12 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Solar eclipses happen for real. When a moon or a planet passes in front of the star, the body covers its disc, and the sunlight, the glare and the daylight of the sky drop by the share of the disc it hides. At totality the sky goes as dark as night, the stars come out and the corona shows around the star. A moon that passes behind its planet goes dark by the same rule, with a soft edge the width of the star.
 - Craftable workbench: place it like a chest, craft every recipe within 5 m of it, and break it with `H` to carry it on. It is saved with the world and shared in multiplayer.
+- Worn armor now shows on the robot: every Mineral Plate and Aegis piece is a set of plates on the head, chest, legs or boots in the colour of its mineral, with a cyan trim on shielded pieces, on your own body and on other players.
+- Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
 
 ### Changed
 
 - On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
 - Crafting needs a station: the workshop under the canopy of the home base, or a placed workbench. The interact key opens the workshop there. Away from both, the hands still make planks, sticks, charcoal, torches, the workbench itself, and tools with a head of stone, bone or wood; any other recipe says a workshop or a workbench is needed.
 - Multiplayer protocol 8: a workbench is a new kind of placed prop, so a 0.14 game and a 0.13 server or game cannot play together. Worlds saved by 0.13 load unchanged.
+- Multiplayer protocol 8: the vitals record carries what each robot wears. Clients and servers on protocol 7 no longer connect.
 
 ### Fixed
 

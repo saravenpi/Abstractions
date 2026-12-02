@@ -5,9 +5,11 @@
 //! network all read and write these messages, so none of them imports another to learn of a hit.
 //!
 //! Beside the vocabulary it holds the rules every side shares: the capsules of hurtboxes and the
-//! sweep of a blade against them ([`shape`], [`sweep`]), poise ([`poise`]), and the weight of a
-//! blow with the hit-stop it brings ([`stop`]).
+//! sweep of a blade against them ([`shape`], [`sweep`]), poise ([`poise`]), the ailments a special
+//! round leaves in an animal ([`ail`]), and the weight of a blow with the hit-stop it brings
+//! ([`stop`]).
 
+pub mod ail;
 pub mod poise;
 pub mod shape;
 pub mod stop;
@@ -17,10 +19,13 @@ pub mod tune;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_ail;
+#[cfg(test)]
 mod tests_stop;
 
 use bevy::prelude::*;
 
+pub use ail::Ailing;
 pub use poise::Poise;
 pub use shape::Capsule;
 pub use stop::{lengthen, pause_of};

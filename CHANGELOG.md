@@ -101,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the wingsuit the forward key pushes the nose down as hard as the back key pulls it up.
 - Caves sit at new places in every world. A robot saved inside an old cave is set on the ground above it.
 - Multiplayer protocol 8: a 0.14 game cannot play with a 0.13 game or server. Worlds saved by 0.13 load unchanged.
+- A jump pressed just before landing (up to 0.12 s) jumps on landing instead of opening the wingsuit.
 
 ### Fixed
 
@@ -124,6 +125,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
+- Walking up and down slopes keeps the same speed at any frame rate: a little slower uphill, a little faster downhill.
+- Jumps are never cut short near the ground, and landing needs a real touch: the robot no longer snaps down from mid-air.
+- Slopes steeper than 50 degrees make the robot slide down on its feet, at most 8 m/s, instead of flickering between falling and standing.
+- The robot no longer gets stuck falling in a V-shaped crease, catches on the seam between ground chunks, or steps up onto a cave ceiling.
+- Crouching lowers the robot's capsule, so it fits under low roofs and stays down until there is room to stand.
+- The robot's feet stand on the real ground on slopes and steps: no floating downhill foot or buried uphill foot.
+- Animals stay on the ground over hills, fall off ledges instead of sliding down through the air, and no longer walk through rocks.
 
 ## [0.13.0] - 2026-11-25
 

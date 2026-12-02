@@ -156,8 +156,8 @@ fn the_corner_has_no_border_and_no_box() {
     assert_eq!(root.map(|(_, fill)| fill.0), Some(Color::NONE));
 }
 
-/// Every text and icon of the corner is 16 pixels, every text is in `TEXT`, and the three lines that change are there:
-/// the worst part, the shield and the armor, in words.
+/// Every text and icon of the corner is 16 pixels, every text is in `TEXT`, and the four lines that change are there:
+/// the worst part, the shield, the stamina and the armor, in words.
 #[test]
 fn the_corner_writes_16_pixel_text_in_words() {
     let mut world = World::new();
@@ -174,12 +174,14 @@ fn the_corner_writes_16_pixel_text_in_words() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 4);
+    assert_eq!(seen, 6);
     let mut words = world.query::<&Words>();
     let kinds: Vec<Words> = words.iter(&world).copied().collect();
-    for kind in [Words::Worst, Words::Shield, Words::Armor] {
+    for kind in [Words::Worst, Words::Shield, Words::Stamina, Words::Armor] {
         assert!(kinds.contains(&kind), "{kind:?}");
     }
     let mut names = world.query::<&Text>();
-    assert!(names.iter(&world).any(|text| text.0 == "Shield"));
+    for name in ["Shield", "Stamina"] {
+        assert!(names.iter(&world).any(|text| text.0 == name), "{name}");
+    }
 }

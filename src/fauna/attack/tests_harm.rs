@@ -58,6 +58,7 @@ fn a_blow_hurts_and_a_big_one_kills() {
     let (mut app, herd) = app(true);
     assert!(herd.is_some());
     app.add_message::<Hit>()
+        .add_message::<crate::combat::Hit>()
         .add_message::<Harvest>()
         .add_systems(Update, harm);
     run(&mut app, 3.0, 1.0 / 30.0);

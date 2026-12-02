@@ -72,7 +72,12 @@ fn assert_whole(world: &mut World) {
     assert_eq!(count::<PointLight>(world), 10);
     assert_eq!(count::<Glow>(world), Glow::ALL.len());
     let mut rooms = world.query::<(&Inside, &Children)>();
-    assert_eq!(rooms.single(world).expect("one inside").1.len(), 4);
+    let inside = rooms.single(world).expect("one inside").1.len();
+    assert_eq!(
+        inside,
+        4 + 2,
+        "the four lamps of the rooms, the bench and the station"
+    );
 }
 
 /// Streams another planet of the home system, then the home planet again.

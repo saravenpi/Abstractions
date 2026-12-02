@@ -134,10 +134,11 @@ pub use course::{
 };
 pub use draw::side;
 pub use go::Go;
-pub use hand::{Hand, to_map, turn};
+pub use hand::{Hand, KEY_ZOOM, swipe, to_map, turn, zoom_keys};
 pub use home::{arranged, beacon, homes, homeward, pinned, tab_of, toward};
 pub use labels::{keep, priority, room, scale_bar};
 pub use layout::{GLYPH, LIST_ROW, ROOM, clear_of_bands};
+pub use legend::{NorthArrow, ScaleBar, ScaleText};
 pub use lens::{Lens, MAX_ZOOM};
 pub use locate::{body_point, here, ship_position, target_position, whereabouts};
 pub use map::{ChartLayer, Field, SIZE, Sheet, body, field, frame, name, ring, ship, spot};

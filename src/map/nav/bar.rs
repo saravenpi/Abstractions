@@ -1,6 +1,6 @@
 //! The path over the map: the levels from the universe down to the one shown, each a button
-//! that jumps to its level but the last. It is the only way to change level besides a double
-//! click into a place. Backspace goes up one level.
+//! that jumps to its level but the last. Backspace goes up one level, to the part of the path
+//! before the last.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -68,7 +68,7 @@ pub(super) fn write(
     let (Some(universe), Some(row)) = (universe, rows.iter().next()) else {
         return;
     };
-    let here = nav.here().place;
+    let here = nav.here();
     if *last == Some((here, row)) {
         return;
     }
@@ -84,10 +84,13 @@ pub(super) fn write(
         });
 }
 
-/// Goes back on Backspace, unless something is typed.
+/// The key that goes up one level.
+pub const BACK_KEY: KeyCode = KeyCode::Backspace;
+
+/// Goes up one level on [`BACK_KEY`], unless something is typed.
 pub(super) fn back_key(keys: Res<ButtonInput<KeyCode>>, typing: Res<Typing>, mut nav: Nav) {
-    if keys.just_pressed(KeyCode::Backspace) && typing.is_off() {
-        nav.back();
+    if keys.just_pressed(BACK_KEY) && typing.is_off() {
+        nav.up();
     }
 }
 

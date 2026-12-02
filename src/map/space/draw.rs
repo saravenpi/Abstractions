@@ -1,13 +1,16 @@
-//! Drawing the rows of the chart in the 3D view: each star, planet, moon and galaxy a ball at
-//! its place in the universe, at its true size once that is larger than its mark, and the
-//! names that fit beside them. Only what changed is written.
+//! Drawing the rows of the chart in the 3D view: each star, planet, moon and galaxy a round
+//! ball at its place in the universe, at its true size once that is larger than its mark, and
+//! the names that fit beside them. The ball under the pointer grows a step and shows its name;
+//! the selected ball grows more and its name sits on the selection fill. The rows of a level
+//! fade as the zoom carries the camera out of it. Only what changed is written.
 
 use bevy::prelude::*;
 
 use super::layer::{Ball, Label};
+use super::look::{CHOSEN, round, tag, tone};
 use super::orbit::Orbit;
 use super::tune::{EDGE, LABELS};
-use crate::computer::{Board, Dot, GLYPH, MapView, SIZE, selected, side, spot};
+use crate::computer::{Board, Dot, GLYPH, MapView, SIZE, selected, side};
 use crate::ui::Role;
 use crate::ui::theme;
 
@@ -36,16 +39,6 @@ pub fn hide(node: &mut Mut<Node>) {
     }
 }
 
-/// Returns the colour of a row: the selected one in the accent, a place the player has been
-/// to in the primary text colour, any other in the secondary one.
-fn tone(chosen: bool, visited: bool) -> Color {
-    match (chosen, visited) {
-        (true, _) => theme::ACCENT,
-        (_, true) => theme::TEXT,
-        _ => theme::TEXT_2,
-    }
-}
-
 /// What the rows are drawn from: the camera, the rows, and the pointer and the selection.
 type Seen<'w> = (Res<'w, Orbit>, Res<'w, Board>, Res<'w, MapView>);
 
@@ -60,6 +53,7 @@ pub(super) fn balls(
         return;
     }
     let (scale, chosen) = (unit(view.side), selected(&board, &view));
+    let shown = orbit.eye.fade(orbit.leave);
     spots.0.clear();
     for (Ball(index), mut node, mut fill) in &mut balls {
         let line = board.lines.get(*index);
@@ -69,16 +63,18 @@ pub(super) fn balls(
             hide(&mut node);
             continue;
         };
-        let lit = chosen == Some(*index) || view.hover == Some(Dot::Row(*index));
+        let picked = chosen == Some(*index);
+        let lit = picked || view.hover == Some(Dot::Row(*index));
         let world = board.worlds.get(*index).and_then(Option::as_ref);
         let real = world.map_or(0.0, |planet| planet.radius * per) as f32 * scale;
-        let radius = real
-            .max(0.5 * side(line.target, lit))
-            .min(view.side.max(SIZE));
-        let placed = spot(point, Vec2::splat(-radius), Vec2::splat(2.0 * radius));
-        node.set_if_neq(placed);
-        fill.set_if_neq(BackgroundColor(tone(chosen == Some(*index), line.visited)));
-        spots.0.push((*index, point, radius));
+        let mark = 0.5 * side(line.target, lit) * [1.0, CHOSEN][usize::from(picked)];
+        let radius = real.max(mark).min(view.side.max(SIZE));
+        node.set_if_neq(round(point, radius));
+        let tint = tone(line, board.tab, shown);
+        fill.set_if_neq(BackgroundColor(tint));
+        if tint.alpha() > 0.0 {
+            spots.0.push((*index, point, radius));
+        }
     }
 }
 
@@ -115,7 +111,7 @@ pub(super) fn names(
     spots: Res<Spots>,
     board: Res<Board>,
     view: Res<MapView>,
-    mut labels: Query<(&Label, &mut Node, &mut Text, &mut TextColor)>,
+    mut labels: Query<(&Label, &mut Node, &mut Text, &mut BackgroundColor)>,
     mut chars: Local<Vec<usize>>,
 ) {
     if !spots.is_changed() {
@@ -129,24 +125,18 @@ pub(super) fn names(
         _ => None,
     });
     let kept = named(&spots.0, [chosen, hover], &chars, unit(view.side));
-    for (Label(index), mut node, mut text, mut color) in &mut labels {
+    for (Label(index), mut node, mut text, mut fill) in &mut labels {
         let Some((row, point, radius)) = kept.get(*index).copied() else {
             hide(&mut node);
             continue;
         };
-        let corner = Vec2::new(radius + theme::S1, -0.5 * Role::Small.line());
-        let placed = Node {
-            width: auto(),
-            height: auto(),
-            ..spot(point, corner, Vec2::ZERO)
-        };
-        node.set_if_neq(placed);
+        node.set_if_neq(tag(point, radius));
         let line = &board.lines[row];
         if text.0 != line.title {
             text.0.clone_from(&line.title);
         }
-        let tint = [theme::TEXT, theme::ACCENT][usize::from(chosen == Some(row))];
-        color.set_if_neq(TextColor(tint));
+        let tint = [Color::NONE, theme::SELECT][usize::from(chosen == Some(row))];
+        fill.set_if_neq(BackgroundColor(tint));
     }
 }
 

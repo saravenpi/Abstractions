@@ -209,7 +209,11 @@ pub(super) fn plugin(app: &mut App) {
             super::readout::write,
             (super::pointer::plot, super::glide::ease).chain(),
             super::draw::draw,
-            (super::glide::slide, super::glide::rule, super::rim::place),
+            (
+                super::glide::slide,
+                super::glide::rule.run_if(crate::map::flat_chart),
+                super::rim::place,
+            ),
             (super::arrow::turn, super::hover::light),
             super::chrome::fit,
         )

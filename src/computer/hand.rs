@@ -1,8 +1,9 @@
-//! What the hands do to the map besides clicking: the wheel, the trackpad and the pinch.
+//! What the hands do to the map besides clicking: the wheel, the trackpad, the pinch and the
+//! zoom keys, the same on every level.
 //!
-//! The wheel zooms, by lines or by the pixels of a trackpad or a smooth wheel, and so does a
-//! pinch; a drag pans. The zoom stays inside the level shown: a double click goes into a place,
-//! and Back comes out of it.
+//! The wheel of a mouse turns by lines and zooms, and so do a pinch and the zoom keys. A
+//! trackpad or a smooth wheel scrolls by pixels, a swipe of two fingers, and pans, as a map
+//! does. A drag pans too.
 
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
@@ -11,8 +12,16 @@ use bevy::prelude::*;
 use super::map::SIZE;
 use super::pointer::ZOOM_STEP;
 
-/// Pixels of a trackpad or smooth wheel scroll that zoom as much as one line of the wheel.
-pub const PIXELS_PER_NOTCH: f32 = 100.0;
+/// Notches of the wheel a zoom key is worth each second it is held.
+pub const KEY_ZOOM: f32 = 6.0;
+
+/// The keys that zoom, each with the way it zooms: closer for plus, farther for minus.
+pub const ZOOM_KEYS: [(KeyCode, f32); 4] = [
+    (KeyCode::Equal, 1.0),
+    (KeyCode::NumpadAdd, 1.0),
+    (KeyCode::Minus, -1.0),
+    (KeyCode::NumpadSubtract, -1.0),
+];
 
 /// What the hands did to the map lately: how fast it drifts after a drag and the pinch of
 /// this frame.
@@ -24,13 +33,30 @@ pub struct Hand {
     pub pinch: f32,
 }
 
-/// Returns the notches the wheel turned this frame, closer when positive. A mouse wheel gives
-/// lines; a trackpad or a smooth wheel gives pixels, of which [`PIXELS_PER_NOTCH`] make one.
+/// Returns the notches the wheel of a mouse turned this frame, closer when positive. A scroll
+/// by pixels is a swipe, which pans: see [`swipe`].
 pub fn turn(scroll: &AccumulatedMouseScroll) -> f32 {
     match scroll.unit {
         MouseScrollUnit::Line => scroll.delta.y,
-        MouseScrollUnit::Pixel => scroll.delta.y / PIXELS_PER_NOTCH,
+        MouseScrollUnit::Pixel => 0.0,
     }
+}
+
+/// Returns the pixels of the screen a swipe of two fingers moved the picture by this frame, or
+/// nothing for the wheel of a mouse.
+pub fn swipe(scroll: &AccumulatedMouseScroll) -> Vec2 {
+    match scroll.unit {
+        MouseScrollUnit::Line => Vec2::ZERO,
+        MouseScrollUnit::Pixel => scroll.delta,
+    }
+}
+
+/// Returns the notches the zoom keys held turn in `dt` seconds, unless something is typed.
+pub fn zoom_keys(keys: &ButtonInput<KeyCode>, free: bool, dt: f32) -> f32 {
+    let held = ZOOM_KEYS
+        .iter()
+        .filter(|(key, _)| free && keys.pressed(*key));
+    held.map(|(_, way)| way).sum::<f32>() * KEY_ZOOM * dt
 }
 
 /// Returns the map pixels that `pixels` of the screen are on a map `side` pixels high.

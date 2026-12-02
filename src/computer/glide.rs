@@ -37,8 +37,8 @@ pub(super) fn slide(view: Res<MapView>, mut sheets: Query<&mut Node, With<Sheet>
     }
 }
 
-/// Writes the scale of the map when the zoom, the size of the map or the chart changed: a
-/// round distance and a bar of that length.
+/// Writes the scale of the flat chart when the zoom, the size of the map or the chart changed,
+/// or another view wrote it: a round distance and a bar of that length.
 pub(super) fn rule(
     view: Res<MapView>,
     fresh: Query<(), Added<ScaleText>>,
@@ -47,7 +47,8 @@ pub(super) fn rule(
     mut last: Local<(f32, Option<f64>)>,
 ) {
     let now = (view.lens.zoom * view.side, view.span);
-    if *last == now && fresh.is_empty() {
+    let written = texts.iter_mut().any(|text| text.is_changed());
+    if *last == now && fresh.is_empty() && !written {
         return;
     }
     *last = now;

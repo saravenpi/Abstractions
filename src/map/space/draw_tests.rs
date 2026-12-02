@@ -12,7 +12,7 @@ use crate::map::level::Level;
 use crate::map::pins::PinLayer;
 use crate::map::space::eye::Eye;
 use crate::map::space::layer::{Ball, Mark, SpaceLayer, show, space_layer};
-use crate::map::space::marks::marks;
+use crate::map::space::marks::{Marked, marks};
 use crate::map::space::orbit::Orbit;
 use crate::map::space::rig::system;
 use crate::map::space::tune::{BALLS, LABELS};
@@ -49,6 +49,7 @@ fn rig() -> App {
         .init_resource::<MapView>()
         .init_resource::<Spots>()
         .init_resource::<Markers>()
+        .init_resource::<Marked>()
         .insert_resource(above())
         .insert_resource(board)
         .add_systems(Update, (balls, names, marks, show).chain());

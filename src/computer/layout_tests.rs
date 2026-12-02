@@ -1,9 +1,11 @@
 //! Tests of the measures of the map screen: the legend of the keys and the grid.
 
 use super::{
-    BETWEEN, EDGE, GLYPH, LEGEND, LEGEND_LINES, LINE_CHARS, LIST_ROW, MARGIN, PAD, ROOM, ROW,
-    SECTION_GAP, SIDE,
+    BETWEEN, EDGE, GLYPH, LEGEND_LINES, LINE_CHARS, LIST_ROW, MARGIN, PAD, ROOM, ROW, SECTION_GAP,
+    SIDE,
 };
+use crate::map::{CONTROLS, Mode, legend_keys};
+use crate::settings::{KeyLabels, Keymap};
 use crate::ui::{HINT_GAP, KEY_GAP};
 
 /// Returns the width in pixels of one hint of the legend: its label, the gap and its key.
@@ -25,18 +27,23 @@ fn lines(legend: &[(&str, &str)], room: f32) -> usize {
     count
 }
 
-/// The legend of the keys fits the lines the panel keeps for it, each hint fits one line, and it
-/// names every key no control of the screen shows: Go and the search carry their own.
+/// The legend of the keys of each view of the map fits the lines the panel keeps for it, under
+/// the default bindings, and each hint fits one line.
 #[test]
 fn the_legend_fits_its_lines() {
-    assert!(lines(&LEGEND, ROOM) <= LEGEND_LINES, "{LEGEND:?}");
-    assert!(LEGEND.iter().all(|pair| hint(*pair) <= ROOM));
-    let keys: Vec<&str> = LEGEND.iter().map(|(_, key)| *key).collect();
-    let wanted = [
-        "Click", "B", "Wheel", "R-click", "Drag", "WASD", "0", "O", "P", "Bksp", "Esc",
-    ];
-    assert_eq!(keys, wanted);
-    assert!(LEGEND.iter().all(|(words, _)| !words.contains('[')));
+    let (map, labels) = (Keymap::default(), KeyLabels::default());
+    for mode in [Mode::Space, Mode::Flat, Mode::Planet] {
+        let shown = CONTROLS.iter().filter(|control| control.3.contains(&mode));
+        let said: Vec<(&str, String)> = shown
+            .map(|control| (control.0, legend_keys(control).words(&map, &labels)))
+            .collect();
+        let pairs: Vec<(&str, &str)> = said
+            .iter()
+            .map(|(words, key)| (*words, key.as_str()))
+            .collect();
+        assert!(lines(&pairs, ROOM) <= LEGEND_LINES, "{mode:?}: {pairs:?}");
+        assert!(pairs.iter().all(|pair| hint(*pair) <= ROOM));
+    }
     assert_eq!(LINE_CHARS, (ROOM / GLYPH) as usize);
 }
 

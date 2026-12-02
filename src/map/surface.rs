@@ -9,6 +9,7 @@ use super::me::Me;
 use super::planet::Tile;
 use super::sight::Sight;
 use crate::computer::{Hand, SIZE};
+use crate::universe::BodyId;
 
 /// How fast the lens closes the gap to its goal, per second, as on the charts.
 const EASE: f32 = 12.0;
@@ -40,8 +41,12 @@ pub struct Surface {
     pub focus: Option<DVec3>,
     /// The selected marker, by its place in the list of drawn markers.
     pub chosen: Option<usize>,
-    /// The lens the next planet opened is looked through, when Back returns to it.
+    /// The lens the next planet opened is looked through, when the zoom goes into it.
     pub again: Option<Sight>,
+    /// Where the pointer was when the right button went down on the map, until it is let go.
+    pub right: Option<Vec2>,
+    /// The planet the map just came out of, which the 3D view of its system frames.
+    pub left: Option<BodyId>,
 }
 
 /// Marks the sheet the flat map is drawn on, which the lens moves and sizes.
@@ -49,7 +54,7 @@ pub struct Surface {
 pub struct PlanetSheet;
 
 /// Looks at the planet anew when the map opens one: where a list asked, on the player on it,
-/// or at the whole planet, or as it was looked at when Back returns to it. Any level shown anew
+/// or at the whole planet, or as the zoom of the 3D view asked going into it. Any level shown anew
 /// starts still.
 pub(super) fn enter(
     level: Res<Level>,

@@ -5,26 +5,32 @@
 //! The view draws the rows of the chart of the board computer, so the list, the search, the
 //! selection and the course are the ones of the flat chart, which one key brings back.
 //! Everything is a node of the interface placed by the perspective of the camera: a body is a
-//! flat square at its place in the universe, at its true size once that is larger than its
+//! round ball at its place in the universe, at its true size once that is larger than its
 //! mark, an orbit and the course are rows of points. No camera of the engine and no shader
 //! are involved, so the view costs nothing while the map is closed.
 
+#[cfg(test)]
+mod back_tests;
 mod draw;
 mod eye;
 mod hand;
 mod layer;
 mod lines;
+mod look;
 mod marks;
 mod mode;
 mod orbit;
+mod reach;
 #[cfg(test)]
 mod rig;
 mod shift;
+mod toward;
 mod tune;
 
 pub use draw::Spots;
 pub use layer::{show, space_layer};
-pub use mode::{flat_chart, fresh, in_space};
+pub use marks::Marked;
+pub use mode::{FLAT_KEY, TOP_KEY, flat_chart, fresh, in_space};
 pub use orbit::Orbit;
 
 use bevy::ecs::system::ScheduleSystem;
@@ -35,7 +41,15 @@ use super::level::charting;
 /// The systems of the 3D view, in the order of one frame: its keys, the hands, the camera and
 /// the level it shows, then the picture.
 pub(super) fn systems() -> impl IntoScheduleConfigs<ScheduleSystem, ()> {
-    let hands = (hand::aim, hand::press, hand::pan, hand::zoom).chain();
+    let hands = (
+        hand::aim,
+        hand::press,
+        reach::click,
+        hand::swing,
+        hand::pan,
+        hand::zoom,
+    )
+        .chain();
     let camera = (
         orbit::frame,
         orbit::follow,

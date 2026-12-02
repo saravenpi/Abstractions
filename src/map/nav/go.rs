@@ -1,10 +1,10 @@
 //! Moving between the levels: showing a level, going into a place once the map eased onto it,
-//! and going back.
+//! and going up one level.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::{DIVE_TIME, Look, Place, Stop, Trail};
+use super::{DIVE_TIME, Place, Stop, Trail};
 use crate::computer::{Board, Lens, MapView, Tab, Target};
 use crate::map::level::Level;
 use crate::map::surface::Surface;
@@ -21,84 +21,72 @@ pub struct Nav<'w> {
     view: ResMut<'w, MapView>,
     /// The flat map of a planet.
     surface: ResMut<'w, Surface>,
-    /// The levels shown before.
+    /// The place the map eases onto before it goes into it.
     trail: ResMut<'w, Trail>,
     /// Where the player is, whose star a chart with nothing inside shows.
     location: Option<Res<'w, Location>>,
 }
 
 impl Nav<'_> {
-    /// Returns the level shown now and how it is looked at.
-    pub fn here(&self) -> Stop {
+    /// Returns the level shown now.
+    pub fn here(&self) -> Place {
         let ship = self
             .location
             .as_ref()
             .map(|at| at.body.star)
             .unwrap_or_default();
         let chart = (self.board.tab, self.board.inside);
-        let place = Place::shown(*self.level, chart, ship);
-        let lens = match *self.level {
-            Level::Chart => Look::Chart(self.view.goal),
-            Level::Planet(_) => Look::Planet(self.surface.goal),
-        };
-        Stop {
-            place,
-            lens: Some(lens),
-        }
+        Place::shown(*self.level, chart, ship)
     }
 
-    /// Shows the chart of `tab` on `inside` through `lens`, with nothing pointed at or picked.
-    fn chart(&mut self, (tab, inside): (Tab, Option<Target>), lens: Lens, same: bool) {
+    /// Shows the chart of `tab` on `inside` whole, with nothing pointed at or picked.
+    fn chart(&mut self, (tab, inside): (Tab, Option<Target>), same: bool) {
         if *self.level != Level::Chart {
             *self.level = Level::Chart;
         }
         if !same {
             self.board.open(tab, inside);
         }
-        let view = &mut *self.view;
+        let (view, lens) = (&mut *self.view, Lens::default());
         (view.tab, view.lens, view.goal, view.cursor) = (tab, lens, lens, 0);
         (view.hover, view.clicked, view.into) = (None, None, None);
         (view.picked, view.marked) = (false, false);
     }
 
-    /// Shows the level of `stop`, looked at as it was, or as it opens.
+    /// Shows the level of `stop`. A planet opens as its lens says, or as it opens; a chart
+    /// opens whole. Coming out of a planet keeps it, so the 3D view of its system frames it.
     pub fn go(&mut self, stop: Stop) {
-        let same = self.here().place == stop.place;
-        let (lens, sight) = match stop.lens {
-            Some(Look::Chart(lens)) => (lens, None),
-            Some(Look::Planet(sight)) => (Lens::default(), Some(sight)),
-            None => (Lens::default(), None),
+        let same = self.here() == stop.place;
+        let left = match *self.level {
+            Level::Planet(body) if !same => Some(body),
+            _ => None,
         };
+        self.surface.left = left;
         match stop.place {
-            Place::Planet(_) if same => self.surface.goal = sight.unwrap_or(self.surface.goal),
+            Place::Planet(_) if same => self.surface.goal = stop.lens.unwrap_or(self.surface.goal),
             Place::Planet(body) => {
-                self.surface.again = sight;
+                self.surface.again = stop.lens;
                 *self.level = Level::Planet(body);
             }
-            Place::Universe => self.chart((Tab::Universe, None), lens, same),
-            Place::Galaxy(galaxy) => {
-                self.chart((Tab::Galaxy, Some(Target::Galaxy(galaxy))), lens, same)
-            }
-            Place::System(star) => self.chart((Tab::System, Some(Target::Star(star))), lens, same),
+            Place::Universe => self.chart((Tab::Universe, None), same),
+            Place::Galaxy(galaxy) => self.chart((Tab::Galaxy, Some(Target::Galaxy(galaxy))), same),
+            Place::System(star) => self.chart((Tab::System, Some(Target::Star(star))), same),
         }
     }
 
-    /// Goes into `place` and keeps the level shown now to come back to. Nothing happens when
-    /// it is the level shown.
+    /// Goes into `place`, as it opens. Nothing happens when it is the level shown.
     pub fn enter(&mut self, place: Place) {
-        let here = self.here();
-        if here.place != place {
-            self.trail.stops.push(here);
+        if self.here() != place {
             self.go(Stop { place, lens: None });
         }
     }
 
-    /// Goes back to the level shown before, or else to the level around this one.
-    pub fn back(&mut self) {
-        let here = self.here().place;
-        if let Some(stop) = self.trail.back(here) {
+    /// Goes up one level, to the level around the one shown, as the path over the map reads.
+    /// Nothing happens at the universe.
+    pub fn up(&mut self) {
+        if let Some(place) = self.here().parent() {
             self.trail.pending = None;
-            self.go(stop);
+            self.go(Stop { place, lens: None });
         }
     }
 }
@@ -108,7 +96,7 @@ impl Nav<'_> {
 pub(super) fn descend(time: Res<Time>, mut nav: Nav) {
     if let Some(target) = nav.view.into.take() {
         let place = Place::of(target);
-        if place != nav.here().place {
+        if place != nav.here() {
             nav.trail.pending = Some((place, DIVE_TIME));
         }
     }

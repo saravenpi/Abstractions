@@ -1,9 +1,12 @@
 //! The fade between two levels of the map: a veil of the panel colour over the map that clears
-//! in a moment whenever the level or the chart changes, so one level fades into the next.
+//! in a moment whenever the level or the chart changes, so one level fades into the next. The
+//! 3D view needs no veil between its charts: its camera goes on through the change, and the
+//! rows of the level left fade on their own.
 
 use bevy::prelude::*;
 
 use super::level::Level;
+use super::space::Orbit;
 use crate::computer::{Board, Tab, Target};
 use crate::ui::{motion, theme};
 
@@ -33,15 +36,19 @@ pub fn shade(since: f32) -> f32 {
 /// The level shown and the chart: its tab and what it charts.
 type Shown = (Level, Tab, Option<Target>);
 
-/// Tints the veil when the level or the chart changes, then clears it over [`FADE`] seconds.
+/// Tints the veil when the level or the chart changes, then clears it over [`FADE`] seconds,
+/// except from one chart to another in the 3D view.
 pub(super) fn fade(
     (time, level, board): (Res<Time>, Res<Level>, Res<Board>),
+    orbit: Option<Res<Orbit>>,
     mut veils: Query<&mut BackgroundColor, With<Veil>>,
     mut state: Local<(Option<Shown>, f32)>,
 ) {
     let now = Some((*level, board.tab, board.inside));
     if state.0 != now {
-        *state = (now, 0.0);
+        let charts = state.0.is_some_and(|(was, ..)| was == Level::Chart) && *level == Level::Chart;
+        let glide = charts && orbit.is_some_and(|orbit| orbit.on);
+        *state = (now, [0.0, FADE][usize::from(glide)]);
     }
     if state.1 > FADE {
         return;

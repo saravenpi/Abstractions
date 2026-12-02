@@ -5,12 +5,13 @@
 use bevy::prelude::*;
 
 use super::eye::Eye;
-use super::tune::{ALONE, FARTHEST, FRAME, GALAXY, INSIDE, SYSTEM};
+use super::tune::{ALONE, BACK, FARTHEST, FRAME, GALAXY, INSIDE, SYSTEM};
 use crate::computer::{Board, Line, MapView, Tab, Target, selected};
 use crate::map::level::Level;
-use crate::map::nav::Place;
+use crate::map::nav::{Place, Stop};
+use crate::map::surface::Surface;
 use crate::space::Location;
-use crate::universe::{Universe, system_reach};
+use crate::universe::{BodyId, Universe, system_reach};
 
 /// The 3D view of space.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -23,14 +24,17 @@ pub struct Orbit {
     pub goal: Eye,
     /// The level the camera was framed for, or nothing when it must be framed anew.
     pub shown: Option<Place>,
-    /// The level the zoom asks for, taken the same frame.
-    pub want: Option<Place>,
+    /// The level the zoom asks for and how it opens, taken the same frame.
+    pub want: Option<Stop>,
     /// The row the focus follows, until the picture is moved by hand.
     pub led: Option<Target>,
     /// The selection last seen, to tell when it changes.
     pub last: Option<Target>,
     /// Where the pointer was last seen with the right button held on the map.
     pub held: Option<Vec2>,
+    /// Metres from its focus past which the camera leaves the level shown, which its rows fade
+    /// toward, or nothing for the universe.
+    pub leave: Option<f64>,
 }
 
 impl Default for Orbit {
@@ -45,6 +49,7 @@ impl Default for Orbit {
             led: None,
             last: None,
             held: None,
+            leave: None,
         }
     }
 }
@@ -94,24 +99,49 @@ pub fn framed(board: &Board, eye: Eye, leave: Option<f64>) -> Eye {
     }
 }
 
+/// Returns the camera that looks at the planet `body` of `board` from [`BACK`] of its radii,
+/// or nothing when the chart has no such row.
+pub fn beside(board: &Board, eye: Eye, body: BodyId) -> Option<Eye> {
+    let index = board
+        .lines
+        .iter()
+        .position(|line| line.target == Target::Body(body))?;
+    let radius = board.worlds.get(index)?.as_ref()?.radius;
+    Some(Eye {
+        focus: board.lines[index].at,
+        dist: BACK * radius,
+        ..eye
+    })
+}
+
 /// What says which level the chart shows.
 type Shown<'w> = (Res<'w, Board>, Option<Res<'w, Location>>);
 
 /// Frames the chart when its level is not the one the camera was framed for, once its rows
-/// are there. A view not framed yet starts on its goal.
+/// are there: beside the planet the map just came out of, when it is a row of this system, or
+/// else the whole level. A view not framed yet, or back from a planet, starts on its goal.
 pub(super) fn frame(
     (board, location): Shown,
     universe: Option<Res<Universe>>,
+    mut surface: ResMut<Surface>,
     mut orbit: ResMut<Orbit>,
 ) {
     let place = place(&board, location.as_deref());
-    if orbit.shown == Some(place) || board.stale || board.lines.is_empty() {
+    let back = surface
+        .left
+        .filter(|body| place == Place::System(body.star));
+    if (orbit.shown == Some(place) && back.is_none()) || board.stale || board.lines.is_empty() {
         return;
     }
+    surface.left = None;
     let leave = universe.and_then(|universe| span(place, &universe));
-    orbit.goal = framed(&board, orbit.goal, leave.map(|(_, leave)| leave));
+    let near = back.and_then(|body| beside(&board, orbit.goal, body));
+    orbit.goal = near.unwrap_or_else(|| framed(&board, orbit.goal, leave.map(|(_, leave)| leave)));
     orbit.shown = Some(place);
-    if orbit.eye.dist <= 0.0 {
+    if let Some(body) = back {
+        orbit.led = Some(Target::Body(body));
+    }
+    if orbit.eye.dist <= 0.0 || near.is_some() {
         orbit.eye = orbit.goal;
     }
 }

@@ -8,9 +8,14 @@ use super::orbit::Orbit;
 use super::tune::{BALLS, COURSE, LABELS, MARKS, POINT, RING_POINTS, RINGS};
 use crate::computer::ChartLayer;
 use crate::map::level::Level;
-use crate::map::pins::GLYPH_SIZE;
 use crate::map::pins::PinLayer;
+use crate::map::pins::{GLYPH_SIZE, NAME_GAP};
 use crate::ui::{Icon, Role, picture, text, theme};
+
+/// Returns the colour of the points of an orbit: faint, behind the balls.
+pub fn faint() -> Color {
+    theme::TEXT_2.with_alpha(0.4)
+}
 
 /// Marks the layer of the 3D view, hidden while the map shows a flat chart or a planet.
 #[derive(Component)]
@@ -28,9 +33,18 @@ pub struct RingDot(pub usize);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct CourseDot(pub usize);
 
-/// One marker: the ship at 0, then the markers of the game in their order.
+/// One marker: the ship at 0, then the markers of the game in their order. The node sits on
+/// the point of the marker; its icon and its name hang from it.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Mark(pub usize);
+
+/// The icon of the marker of the same index.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct MarkIcon(pub usize);
+
+/// The name of the marker of the same index, to the right of its icon.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct MarkName(pub usize);
 
 /// One name, of the row it is given each time the names are laid out.
 #[derive(Component, Debug, Clone, Copy)]
@@ -66,22 +80,44 @@ fn square(part: impl Component, color: Color) -> impl Bundle {
     (part, side, BackgroundColor(color))
 }
 
-/// One hidden marker, drawn as an icon.
+/// One hidden marker: its icon centred on its point and its name to the right.
 fn mark(index: usize) -> impl Bundle {
-    let icon = picture(Icon::ShipParked, theme::TEXT, GLYPH_SIZE);
-    (Mark(index), hidden(), icon)
+    let at = |left: f32, top: f32| Node {
+        position_type: PositionType::Absolute,
+        left: px(left),
+        top: px(top),
+        ..default()
+    };
+    let half = -0.5 * GLYPH_SIZE;
+    let icon = (
+        MarkIcon(index),
+        Node {
+            width: px(GLYPH_SIZE),
+            height: px(GLYPH_SIZE),
+            ..at(half, half)
+        },
+        picture(Icon::ShipParked, theme::TEXT, GLYPH_SIZE),
+    );
+    let words = text("", Role::Small, theme::TEXT_2);
+    let name = (
+        MarkName(index),
+        at(NAME_GAP, -0.5 * Role::Small.line()),
+        words,
+        TextLayout::no_wrap(),
+    );
+    (Mark(index), hidden(), children![icon, name])
 }
 
-/// One hidden name.
+/// One hidden name of a row, on a fill that only the selected row shows.
 fn label(index: usize) -> impl Bundle {
     let words = text("", Role::Small, theme::TEXT);
-    (Label(index), hidden(), words, TextLayout::no_wrap())
+    let fill = BackgroundColor(Color::NONE);
+    (Label(index), hidden(), words, fill, TextLayout::no_wrap())
 }
 
 /// The layer of the 3D view over the whole map, with its pools of hidden nodes.
 pub fn space_layer() -> impl Bundle {
-    let faint = theme::TEXT_2.with_alpha(0.4);
-    let rings = (0..RINGS * RING_POINTS).map(move |index| square(RingDot(index), faint));
+    let rings = (0..RINGS * RING_POINTS).map(|index| square(RingDot(index), faint()));
     let course = (0..COURSE).map(|index| square(CourseDot(index), theme::ACCENT));
     let balls = (0..BALLS).map(|index| square(Ball(index), theme::TEXT));
     let pools = children![

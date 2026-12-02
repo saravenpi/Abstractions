@@ -125,6 +125,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
+- The sun and the moon glint on the sea again, and Settings, Graphics, Sea glint turns that on and off.
 
 ## [0.13.0] - 2026-11-25
 

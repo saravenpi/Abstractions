@@ -9,6 +9,7 @@ use crate::render::cloudshade::{CloudShade, fixed};
 use crate::render::moonlight::{Moonlight, STARLIGHT};
 use crate::render::sun::SunDir;
 use crate::render::vantage::{LocalSystem, Vantage};
+use crate::settings::{Persistent, Settings};
 
 /// Linear grey of the ground of a place whose body is not known, a mean land albedo.
 const GROUND: f32 = 0.2;
@@ -65,11 +66,22 @@ pub fn sun_share(cast: f32, altitude: f32, band: (f32, f32)) -> f32 {
     cast + (1.0 - cast) * above
 }
 
+/// Returns `place` with the glint of the sun and the moon on the sea on when `on`, off when not:
+/// the w of its `eye_sun`, which the sea shader multiplies both glints by.
+pub fn glinting(place: PlaceUniform, on: bool) -> PlaceUniform {
+    let eye_sun = place.eye_sun.truncate().extend(f32::from(u8::from(on)));
+    PlaceUniform { eye_sun, ..place }
+}
+
 /// Works out the light of the planet under the camera for this frame, once the camera, the star
-/// and the moon are tracked.
+/// and the moon are tracked, with the sea glint the settings ask for (on without settings).
 pub fn place_light(
     place: (Res<Vantage>, Res<LocalSystem>, Res<SunDir>),
-    (moon, shade): (Res<Moonlight>, Res<CloudShade>),
+    (moon, shade, settings): (
+        Res<Moonlight>,
+        Res<CloudShade>,
+        Option<Res<Persistent<Settings>>>,
+    ),
     mut light: ResMut<PlaceLight>,
 ) {
     let (vantage, local, sun) = place;
@@ -91,5 +103,6 @@ pub fn place_light(
             ground,
         )
     });
-    light.set_if_neq(PlaceLight(block));
+    let on = settings.is_none_or(|settings| settings.graphics.lighting.water_glint);
+    light.set_if_neq(PlaceLight(glinting(block, on)));
 }

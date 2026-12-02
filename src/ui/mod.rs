@@ -45,6 +45,7 @@ pub mod theme;
 #[cfg(test)]
 mod theme_tests;
 mod tile;
+mod toast;
 mod tooltip;
 pub mod units;
 mod widgets;
@@ -79,6 +80,7 @@ pub use state::{EmptyState, NoticeRow, empty_state, notice_row};
 pub use style::{Filled, Look, Selected, Tone};
 pub use table::{cell, head, row_with, table_head, table_row, value_cell};
 pub use tile::{TallRow, Tile, card, line, row_tall};
+pub use toast::{Toast, Weight};
 pub use tooltip::{Tip, TipText};
 pub use widgets::{Overlay, caps, column, panel, root, root_on, rule, text, yielding};
 
@@ -109,6 +111,7 @@ fn overlay(app: &mut App) {
 pub(super) fn plugin(app: &mut App) {
     overlay(app);
     app.add_plugins((backdrop::plugin, shade::plugin))
+        .add_message::<Toast>()
         .add_observer(sound::activated)
         .add_systems(
             Update,

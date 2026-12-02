@@ -6,11 +6,14 @@ use bevy::prelude::*;
 
 use super::Tab;
 use super::field::{Bind, Field};
+use super::fixed::{FOOT_KEYS, named};
 use super::format::display;
 use super::pages::page;
 use super::rows::value;
 use crate::settings::{KeyLabels, Settings};
-use crate::ui::{Icon, Role, Tone, cell, entry, icon_slot, rows, section, sign, text, theme};
+use crate::ui::{
+    Icon, Role, Tone, cell, entry, icon_slot, key_label, rows, section, sign, text, theme,
+};
 
 /// One line: what is done, and the key that does it.
 fn line(key: impl Bundle, action: &str) -> impl Bundle {
@@ -38,11 +41,16 @@ fn fixed(key: &str, action: &str) -> impl Bundle {
     line(text(key, Role::Small, theme::TEXT), action)
 }
 
+/// One line for keys that cannot be rebound, named as the layout of the player prints them.
+fn kept((keys, action): (&'static [KeyCode], &'static str)) -> impl Bundle {
+    line(key_label(named(keys), Role::Small, theme::TEXT), action)
+}
+
 /// What the mouse and held keys do on foot, which no row can rebind.
-const FOOT_FIXED: [(&str, &str); 8] = [
+pub(super) const FOOT_FIXED: [(&str, &str); 8] = [
     ("Mouse", "Look around"),
-    ("Left mouse", "Swing, stab"),
-    ("Right mouse", "Guard, parry"),
+    ("Left mouse", "Swing, stab, fire"),
+    ("Right mouse", "Guard, parry, aim"),
     ("Middle mouse", "Lock on"),
     ("Wheel", "Zoom camera"),
     ("Jump in air", "Spread or fold"),
@@ -54,14 +62,20 @@ const FOOT_FIXED: [(&str, &str); 8] = [
 pub(super) const SHIP_FIXED: [(&str, &str); 2] =
     [("Mouse", "Look around"), ("Wheel", "Zoom camera")];
 
-/// The lines of one half of the reference: the fixed lines, the rebindable ones, then the two
-/// keys that work everywhere.
-fn lines(
-    fixed_lines: &'static [(&'static str, &'static str)],
-    binds: &'static [Bind],
-) -> impl Bundle {
+/// The keys of one half of the reference: the mouse and held keys, the keys that cannot be
+/// rebound, then the actions.
+type Half = (
+    &'static [(&'static str, &'static str)],
+    &'static [(&'static [KeyCode], &'static str)],
+    &'static [Bind],
+);
+
+/// The lines of one half of the reference: the fixed lines, the kept keys, the rebindable ones,
+/// then the two keys that work everywhere.
+fn lines((fixed_lines, keys, binds): Half) -> impl Bundle {
     Children::spawn((
         SpawnIter(fixed_lines.iter().map(|(key, action)| fixed(key, action))),
+        SpawnIter(keys.iter().copied().map(kept)),
         SpawnIter(binds.iter().copied().map(bound)),
         Spawn(fixed("F1", "Hide interface")),
         Spawn(fixed("Esc", "Pause, go back")),
@@ -70,8 +84,8 @@ fn lines(
 
 /// Help tab: the controls on foot, then those of the ship.
 pub fn help(active: Tab) -> impl Bundle {
-    let foot = (rows(), lines(&FOOT_FIXED, &Bind::FOOT));
-    let ship = (rows(), lines(&SHIP_FIXED, &Bind::SHIP));
+    let foot = (rows(), lines((&FOOT_FIXED, &FOOT_KEYS, &Bind::FOOT)));
+    let ship = (rows(), lines((&SHIP_FIXED, &[], &Bind::SHIP)));
     let content = children![
         section(sign::ON_FOOT, "On foot", foot),
         section(Icon::ShipParked, "In the ship", ship),
@@ -112,23 +126,29 @@ fn here_line(key: String, action: &'static str) -> impl Bundle {
 /// The controls of where the player is, for the pause page: the keys in the ship while
 /// `seated`, those on foot otherwise, each as `settings` and `labels` print it now.
 pub fn controls_here(seated: bool, settings: &Settings, labels: &KeyLabels) -> impl Bundle {
-    let (symbol, title, fixed_lines, binds): (Icon, &str, &'static [_], &'static [Bind]) =
-        match seated {
-            true => (
-                Icon::ShipParked,
-                "Controls in the ship",
-                &SHIP_FIXED,
-                &Bind::SHIP,
-            ),
-            false => (sign::ON_FOOT, "Controls on foot", &FOOT_FIXED, &Bind::FOOT),
-        };
+    let (symbol, title, (fixed_lines, keys, binds)): (Icon, &str, Half) = match seated {
+        true => (
+            Icon::ShipParked,
+            "Controls in the ship",
+            (&SHIP_FIXED, &[], &Bind::SHIP),
+        ),
+        false => (
+            sign::ON_FOOT,
+            "Controls on foot",
+            (&FOOT_FIXED, &FOOT_KEYS, &Bind::FOOT),
+        ),
+    };
     let fixed_keys = fixed_lines
         .iter()
         .map(|(key, action)| (key.to_string(), *action));
+    let kept_keys = keys.iter().map(|(keys, action)| {
+        let printed = named(*keys).words(&settings.controls.keys, labels);
+        (printed, *action)
+    });
     let bound_keys = binds
         .iter()
         .map(|bind| (display(settings, labels, Field::Key(*bind)), bind.label()));
-    let all: Vec<(String, &'static str)> = fixed_keys.chain(bound_keys).collect();
+    let all: Vec<(String, &'static str)> = fixed_keys.chain(kept_keys).chain(bound_keys).collect();
     let lines = SpawnIter(all.into_iter().map(|(key, action)| here_line(key, action)));
     section(symbol, title, (rows(), Children::spawn(lines)))
 }

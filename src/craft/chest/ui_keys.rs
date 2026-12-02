@@ -14,7 +14,7 @@ use crate::craft::pack::Pack;
 pub(super) const STACK_KEY: KeyCode = KeyCode::KeyQ;
 
 /// Key of Sort, as its button shows it.
-pub(super) const SORT_KEY: KeyCode = KeyCode::KeyR;
+pub(super) const SORT_KEY: KeyCode = KeyCode::KeyS;
 
 /// What an action of the chest screen changes: the chests, the pack and the open chest.
 type Stores<'w> = (

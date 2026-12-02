@@ -61,7 +61,7 @@ pub(super) fn spawn(mut commands: Commands) {
             ),
             (
                 ChestPress::Sort,
-                action(Icon::Workshop, "Sort", SORT_KEY, Tone::Plain)
+                action(Icon::Shuffle, "Sort", SORT_KEY, Tone::Plain)
             ),
         ],
     );

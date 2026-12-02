@@ -2,6 +2,7 @@
 
 use bevy::prelude::KeyCode;
 
+use super::fixed::clashes;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
@@ -220,9 +221,12 @@ pub fn conflicts(keys: &Keymap) -> Vec<(Bind, Bind)> {
     pairs
 }
 
-/// Returns true when `bind` shares its key with another action of the same group.
+/// Returns true when `bind` shares its key with another action of the same group, or sits on a
+/// key that no setting moves.
 pub fn conflicted(keys: &Keymap, bind: Bind) -> bool {
-    conflicts(keys)
-        .iter()
-        .any(|(first, second)| *first == bind || *second == bind)
+    let fixed = clashes(keys).iter().any(|(on, _)| *on == bind);
+    fixed
+        || conflicts(keys)
+            .iter()
+            .any(|(first, second)| *first == bind || *second == bind)
 }

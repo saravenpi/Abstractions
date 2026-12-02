@@ -103,6 +103,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Multiplayer protocol 8: a 0.14 game cannot play with a 0.13 game or server. Worlds saved by 0.13 load unchanged.
 - The animal you lock on to carries a white mark over its name. A boss shows its name and health only in the bar at the top, and the planet banner waits while that bar shows.
 - Sprinting or swinging shows only a slim stamina meter at the bottom left, and the robot condition corner fades in and out instead of popping.
+- The wings key is `G` instead of `R`, so `R` only reloads the held gun. A settings file that kept the wings on `R` moves them to `G`.
+- The key check of the settings marks an action put on a key the game keeps for itself (1 to 6, `H`, `R`, `Y`, `F1`), and the Reference tab and the pause page list those keys and what the mouse does with a gun.
+- Sort is `S` with the same icon in the chest as in the pack.
 
 ### Fixed
 

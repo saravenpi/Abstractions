@@ -7,6 +7,7 @@ mod binds;
 mod describe;
 mod field;
 mod fight;
+mod fixed;
 mod format;
 mod hint;
 mod icons;

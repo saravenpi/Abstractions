@@ -10,7 +10,7 @@ use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
 use super::tread::{plant, sketch};
-use super::tune::EASE;
+use super::tune::{EASE, THUD};
 use crate::life::body::Body;
 
 /// Seconds a body eases onto newly seated or handoff feet before leg reach snaps cleanly.
@@ -56,6 +56,17 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
     }
 }
 
+/// Kicks the body of `m` on legs `leg` long down when a foot landed in this step: a body of full
+/// [`super::tune::Tune::heft`] sinks about [`THUD`] hip heights on the leg that takes its weight, and the
+/// spring that holds it over its feet, at twice the root frequency, brings it back up.
+fn thud(m: &mut Motion, leg: f32) {
+    if m.falls == 0 {
+        return;
+    }
+    let omega = 2.0 * TAU * m.tune.f;
+    m.root.hold.vel.x -= 2.0 * THUD * leg * omega * m.tune.heft();
+}
+
 /// Returns the height the body of `m` on legs of `body` is held at, held at `hold`, so that every planted
 /// foot stays in reach of its hip, and clamps the hold spring's position and upward velocity when it
 /// lowers the body. While it eases onto feet set down anew it lowers by no more than [`EASE`] hip heights
@@ -87,7 +98,8 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let vel = travel(m, drive, true, dt);
     let base = ride(m, ground);
     let speed = vel.length();
-    m.clock.advance(speed * dt, speed, drive.gravity, leg);
+    m.clock
+        .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());
     let stride = stride(m, vel, leg, drive.gravity);
     let walking = ramp(0.0, 0.3 * (drive.gravity.max(0.1) * leg).sqrt(), speed);
     let target = match drive.detail {
@@ -101,6 +113,7 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
             attitude(&m.feet, m.root.at, heading(m)).with_x(base)
         }
     };
+    thud(m, leg);
     let was = m.root.hold.at.x;
     let mut hold = m.root.hold.step(&m.tune.body(), target, dt);
     if drive.detail == Detail::Full {

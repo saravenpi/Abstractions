@@ -1,5 +1,6 @@
 //! Species tuning from mass: heavy bodies lumber on slow, well damped springs, small ones twitch.
 
+use super::gait::ramp;
 use super::spring::Spring;
 use crate::life::body::Body;
 
@@ -86,6 +87,18 @@ impl Tune {
     pub fn breath(&self) -> f32 {
         (0.75 * self.mass.powf(-0.26)).clamp(0.1, 3.0)
     }
+
+    /// Returns how heavy the body treads, 0 at [`HEFT`]`[0]` kilograms or less to 1 at [`HEFT`]`[1]` or
+    /// more, on a log scale: how deep its body drops on each footfall.
+    pub fn heft(&self) -> f32 {
+        ramp(HEFT[0].log10(), HEFT[1].log10(), self.mass.log10())
+    }
+
+    /// Returns how far the body is from ever leaving the ground, 0 at [`LUMBER`]`[0]` kilograms or less
+    /// to 1 at [`LUMBER`]`[1]` or more, on a log scale: a body that lumbers never gallops.
+    pub fn lumber(&self) -> f32 {
+        ramp(LUMBER[0].log10(), LUMBER[1].log10(), self.mass.log10())
+    }
 }
 
 /// Hip heights per second a body lowers at onto the reach of its legs once its feet were set down
@@ -94,7 +107,26 @@ impl Tune {
 /// dropping at once.
 pub const EASE: f32 = 1.0;
 
+/// Kilograms over which a body treads heavily, from none at the first to full at the second: under 50 kg
+/// a footfall is not felt, and an elephant of several tonnes sinks on every step.
+pub const HEFT: [f32; 2] = [50.0, 4000.0];
+
+/// Kilograms over which a body stops galloping, from the first to the second. Elephants never leave the
+/// ground: they keep two feet down even at their fastest and stiffen their walk into an amble.
+pub const LUMBER: [f32; 2] = [1000.0, 4000.0];
+
+/// Hip heights a body of full [`Tune::heft`] sinks at each footfall, as its leg takes its weight and
+/// the spring that holds it over its feet brings it back.
+pub const THUD: f32 = 0.035;
+
 /// Hip heights from its rest point past which a foot is lost: the body was moved under it, by a
 /// teleport, a network correction or a cave wall, and it is set down under the hip at once instead of
 /// swinging across the ground.
 pub const LOST: f32 = 1.5;
+
+/// Share of a stride the duty factor of a body that lumbers stays above: two feet down at all times.
+pub const LUMBER_DUTY: f32 = 0.55;
+
+/// Kilograms from which an animal's footfalls are told as [`super::footfall::Footfall`] messages: a
+/// lighter step makes no sound worth playing.
+pub const FOOTFALL_KG: f32 = 50.0;

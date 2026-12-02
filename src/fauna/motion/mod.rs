@@ -1,12 +1,14 @@
 //! Procedural motion on rigid parts: springs, gaits, feet, limb solvers and chains.
 //!
-//! Pure: plain data and `bevy::math`, no ECS. The runtime keeps one [`Motion`] per individual,
-//! steps it with a [`Drive`] and the ground height, and copies [`Motion::pose`] onto the parts.
+//! Pure: plain data and `bevy::math`, no ECS, but for [`footfall`], which tells the feet that landed.
+//! The runtime keeps one [`Motion`] per individual, steps it with a [`Drive`] and the ground height, and
+//! copies [`Motion::pose`] onto the parts.
 
 pub mod brace;
 mod carry;
 pub mod chain;
 pub mod feet;
+pub mod footfall;
 pub mod frame;
 pub mod gait;
 pub mod idle;
@@ -28,6 +30,7 @@ pub mod tune;
 pub mod turn;
 pub mod walk;
 
+pub use footfall::Footfall;
 pub use pose::Placed;
 pub use rig::{Detail, Drive, Motion};
 pub use song::Song;
@@ -54,6 +57,8 @@ mod tests_flee;
 mod tests_gait;
 #[cfg(test)]
 mod tests_ground;
+#[cfg(test)]
+mod tests_heavy;
 #[cfg(test)]
 mod tests_hill;
 #[cfg(test)]

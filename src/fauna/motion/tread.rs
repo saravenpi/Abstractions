@@ -1,4 +1,4 @@
-//! Treading: every foot of a walking body stepped for one frame, near or far.
+//! Treading: every foot of a walking body stepped for one frame, near or far, and the feet that landed.
 //!
 //! A foot found far from under its hip was left behind by a body moved without walking: a teleport, a
 //! network correction, a cave wall. It is set down under the hip at once. Swinging it there would draw
@@ -13,6 +13,13 @@ use super::root::heading;
 use super::tune::LOST;
 use super::walk::{HANDOFF, cue};
 use crate::life::body::Body;
+
+/// Marks foot `i` of `m` as landed in this step when it is planted now and was not, `was`.
+fn fell(m: &mut Motion, i: usize, was: bool) {
+    if !was && i < 64 && m.feet.get(i).is_some_and(|f| f.planted) {
+        m.falls |= 1u64 << i;
+    }
+}
 
 /// Steps every foot of `m` over `ground`: few feet at a time step out of phase while `slow`. Feet that
 /// were sketched far away are planted where they stand first, and the body eases onto them.
@@ -51,6 +58,7 @@ fn tread(
     let mut up = m.feet.iter().filter(|f| !f.planted).count();
     for i in 0..m.feet.len() {
         let cue = cue(m, body, i, slow && up < most);
+        let was = m.feet[i].planted;
         let gone = (m.feet[i].at - cue.rest).with_y(0.0).length() > lost;
         if gone {
             m.feet[i] = Foot::new(on(ground, cue.rest.x, cue.rest.z));
@@ -58,6 +66,7 @@ fn tread(
         } else if m.feet[i].step(&cue, stride, ground, dt) {
             up += 1;
         }
+        fell(m, i, was || gone);
     }
 }
 
@@ -67,6 +76,8 @@ pub fn sketch(m: &mut Motion, body: &Body, stride: &Stride, ground: &dyn Fn(Vec2
     let length = m.clock.stride;
     for i in 0..m.feet.len() {
         let cue = cue(m, body, i, false);
+        let was = m.feet[i].planted;
         m.feet[i].sketch(&cue, stride, (ground, dir), length);
+        fell(m, i, was);
     }
 }

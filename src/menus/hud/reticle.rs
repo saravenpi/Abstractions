@@ -1,6 +1,11 @@
 //! The reticle: four ticks around the crosshair while a tool is drawn, closing in and lit when an
 //! animal is within its reach; a hit mark at the four corners after a blow, bright for a clean one
-//! and dim for a glance. The names and health of animals over their heads are [`super::foe`]. A swing that meets nothing shows nothing: its whoosh says it.
+//! and dim for a glance. Both are drawn at the size and in the colour of the crosshair options.
+//! The names and health of animals over their heads are [`super::foe`]. A swing that meets
+//! nothing shows nothing: its whoosh says it.
+
+#[cfg(test)]
+mod tests;
 
 use bevy::prelude::*;
 
@@ -8,129 +13,112 @@ use super::context::Element;
 use super::fade::gate;
 use crate::avatar::strike::{Mark, Outcome, Sight};
 use crate::player::Squared;
-use crate::ui::theme;
+use crate::settings::{Crosshair, CrosshairColour, Persistent, Settings};
+use crate::ui::crosshair::{Painted, Part, centre, drawn, edge, tone};
 
-/// Thickness and length of a tick, in pixels.
-const TICK: (f32, f32) = (2.0, 8.0);
+/// The settings, or nothing in a rig that has none.
+type Saved<'w> = Option<Res<'w, Persistent<Settings>>>;
 
-/// Pixels from the centre to a tick with nothing in reach, and with an animal in reach.
-const GAP: (f32, f32) = (16.0, 8.0);
+/// The pieces of the reticle over the world: not those of the preview on the settings page.
+type Pieces<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static Part,
+        &'static mut Node,
+        &'static mut BackgroundColor,
+        &'static mut Outline,
+    ),
+    Without<Painted>,
+>;
 
-/// Side of a corner of the hit mark, and its pixels from the centre along each axis.
-const CORNER: (f32, f32) = (4.0, 12.0);
-
-/// Marks tick `0` up, `1` right, `2` down, `3` left.
-#[derive(Component)]
-pub(super) struct Tick(usize);
-
-/// Marks a corner of the hit mark.
-#[derive(Component)]
-pub(super) struct Corner;
-
-/// Returns the left, top, width and height of tick `k` at `gap` pixels from the centre.
-pub fn tick(k: usize, gap: f32) -> [f32; 4] {
-    let (thin, long) = TICK;
-    match k {
-        0 => [-thin / 2.0, -gap - long, thin, long],
-        1 => [gap, -thin / 2.0, long, thin],
-        2 => [-thin / 2.0, gap, thin, long],
-        _ => [-gap - long, -thin / 2.0, long, thin],
-    }
+/// Returns the crosshair options of `saved`, the defaults in a rig without settings.
+fn look(saved: &Saved) -> Crosshair {
+    saved
+        .as_ref()
+        .map_or_else(Crosshair::default, |settings| settings.gameplay.crosshair)
 }
 
-/// Returns a node at `left`, `top` from the centre of `width` by `height` pixels.
-fn at([left, top, width, height]: [f32; 4]) -> Node {
-    Node {
-        position_type: PositionType::Absolute,
-        left: px(left),
-        top: px(top),
-        width: px(width),
-        height: px(height),
-        ..default()
-    }
-}
-
-/// Returns the reticle: a point at the centre of the screen holding the ticks, the corners of the
-/// hit mark and the strip of the animal fought.
+/// Returns the reticle: a point at the centre of the screen holding the ticks, hidden, and the
+/// corners of the hit mark, clear. [`aim`] and [`strike`] give them their size and colour.
 pub(super) fn layer() -> impl Bundle {
-    let centre = Node {
-        position_type: PositionType::Absolute,
-        left: percent(50),
-        top: percent(50),
-        width: px(0),
-        height: px(0),
-        ..default()
+    let piece = |part: Part| (part, drawn(part, Crosshair::default(), false));
+    let hide = |(part, (node, fill, line)): (Part, (Node, BackgroundColor, Outline))| {
+        let node = Node {
+            display: Display::None,
+            ..node
+        };
+        (part, node, fill, line)
     };
-    let hidden = |k: usize| Node {
-        display: Display::None,
-        ..at(tick(k, GAP.0))
+    let clear = |(part, (node, _, line)): (Part, (Node, BackgroundColor, Outline))| {
+        (part, node, BackgroundColor(Color::NONE), line)
     };
-    let ticks = (0..4).map(move |k| (Tick(k), hidden(k), BackgroundColor(theme::TEXT_2)));
-    let (side, out) = CORNER;
-    let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
-        .into_iter()
-        .map(move |(x, y)| {
-            let place = [x * out - side / 2.0, y * out - side / 2.0, side, side];
-            (Corner, at(place), BackgroundColor(Color::NONE))
-        });
+    let ticks = (0..4).map(Part::Tick).map(piece).map(hide);
+    let corners = (0..4).map(Part::Corner).map(piece).map(clear);
     (
         gate(Element::Reticle),
-        centre,
+        centre(),
         Pickable::IGNORE,
         Children::spawn((SpawnIter(ticks), SpawnIter(corners))),
     )
 }
 
 /// Shows the ticks while a tool is drawn, closed in and lit when an animal is within its reach.
-pub(super) fn aim(
-    (sight, squared): (Res<Sight>, Res<Squared>),
-    mut ticks: Query<(&Tick, &mut Node, &mut BackgroundColor)>,
-) {
-    let gap = [GAP.0, GAP.1][usize::from(sight.reach)];
-    let tone = [theme::TEXT_2, theme::TEXT][usize::from(sight.reach)];
+pub(super) fn aim((sight, squared): (Res<Sight>, Res<Squared>), saved: Saved, mut pieces: Pieces) {
+    let look = look(&saved);
     let display = [Display::None, Display::Flex][usize::from(squared.drawn)];
-    for (tick_of, mut node, mut back) in &mut ticks {
-        let place = at(tick(tick_of.0, gap));
-        if node.left != place.left || node.top != place.top || node.display != display {
-            *node = Node { display, ..place };
+    for (part, mut node, mut back, mut line) in &mut pieces {
+        if !matches!(part, Part::Tick(_)) {
+            continue;
         }
-        back.set_if_neq(BackgroundColor(tone));
+        let (place, fill, edged) = drawn(*part, look, sight.reach);
+        node.set_if_neq(Node { display, ..place });
+        back.set_if_neq(fill);
+        line.set_if_neq(edged);
     }
 }
 
-/// Returns the colour of the hit mark of a blow that came to `outcome`, faded to `left` of it.
-pub fn marked(outcome: Outcome, left: f32) -> Color {
+/// Returns the colour of the hit mark of a blow that came to `outcome` on a crosshair in
+/// `colour`, faded to `left` of it.
+pub fn marked(colour: CrosshairColour, outcome: Outcome, left: f32) -> Color {
     let whole = match outcome {
-        Outcome::Clean | Outcome::Stopped => theme::TEXT,
-        Outcome::Deflected => theme::TEXT_2,
+        Outcome::Clean | Outcome::Stopped => tone(colour, true),
+        Outcome::Deflected => tone(colour, false),
         Outcome::Miss => Color::NONE,
     };
     whole.with_alpha(whole.alpha() * left.clamp(0.0, 1.0))
 }
 
 /// Shows the hit mark of the last blow at the corners.
-pub(super) fn strike(mark: Res<Mark>, mut corners: Query<&mut BackgroundColor, With<Corner>>) {
-    let tone = mark
+pub(super) fn strike(mark: Res<Mark>, saved: Saved, mut pieces: Pieces) {
+    let look = look(&saved);
+    let fill = mark
         .shown()
-        .map_or(Color::NONE, |(o, left)| marked(o, left));
-    for mut back in &mut corners {
-        back.set_if_neq(BackgroundColor(tone));
+        .map_or(Color::NONE, |(o, left)| marked(look.colour, o, left));
+    for (part, mut node, mut back, mut line) in &mut pieces {
+        if !matches!(part, Part::Corner(_)) {
+            continue;
+        }
+        node.set_if_neq(drawn(*part, look, false).0);
+        back.set_if_neq(BackgroundColor(fill));
+        line.set_if_neq(edge(look.colour, fill));
     }
 }
 
-/// Registers the reticle: its ticks and its marks follow the sight and the blows while the player
-/// controls the game.
+/// Registers the reticle: its ticks and its marks follow the sight, the blows and the crosshair
+/// options while the player controls the game.
 pub(super) fn plugin(app: &mut App) {
     let aimed =
         resource_exists_and_changed::<Sight>.or_else(resource_exists_and_changed::<Squared>);
+    let chosen = resource_exists_and_changed::<Persistent<Settings>>;
     app.init_resource::<Sight>()
         .init_resource::<Mark>()
         .init_resource::<Squared>()
         .add_systems(
             Update,
             (
-                aim.run_if(aimed),
-                strike.run_if(resource_exists_and_changed::<Mark>),
+                aim.run_if(aimed.or_else(chosen)),
+                strike.run_if(resource_exists_and_changed::<Mark>.or_else(chosen)),
             )
                 .in_set(super::Step::Playing),
         );

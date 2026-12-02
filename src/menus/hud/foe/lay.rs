@@ -64,14 +64,20 @@ fn name_box((left, bottom): (f32, f32), screen: Vec2) -> Rect {
 
 /// Lays the animals of `found` into `labels`, one strip each in the pool of [`SLOTS`]: the keen
 /// ones first, then the nearest, those past [`FAR`] left out, a name that a label laid before
-/// covers left out while its bar shows. Unused strips are emptied. `taken` keeps the names laid.
-pub fn lay(found: &mut [Found], screen: Vec2, labels: &mut [Option<Label>], taken: &mut Vec<Rect>) {
+/// covers left out while its bar shows, each strip `clear` pixels off the crosshair. Unused strips
+/// are emptied. `taken` keeps the names laid.
+pub fn lay(
+    found: &mut [Found],
+    (screen, clear): (Vec2, f32),
+    labels: &mut [Option<Label>],
+    taken: &mut Vec<Rect>,
+) {
     found.sort_unstable_by(|a, b| b.keen.cmp(&a.keen).then(a.distance.total_cmp(&b.distance)));
     taken.clear();
     labels.iter_mut().for_each(|label| *label = None);
     let shown = found.iter().filter(|f| faint(f.distance, f.keen) > 0.0);
     for (slot, found) in shown.take(SLOTS.min(labels.len())).enumerate() {
-        let at = hung(found.pos, screen);
+        let at = hung(found.pos, screen, clear);
         let name = name_box(at, screen);
         let named = !taken.iter().any(|other| !other.intersect(name).is_empty());
         if named {

@@ -1,6 +1,8 @@
 //! Full-page game states: title, loading, the wake-up boot screen and gameplay.
 
 mod boot;
+#[cfg(test)]
+mod crosshair_tests;
 mod gameplay;
 #[cfg(test)]
 mod hide_tests;

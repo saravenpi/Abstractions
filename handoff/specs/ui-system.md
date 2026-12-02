@@ -181,6 +181,7 @@ Vocabulary used by the converted screens:
 | Bloom (borrowed) | `Radial` | `flare` |
 | Hitstop (borrowed, wants `front_hand`) | `Pause` | `pause` |
 | Interface size (borrowed, wants `format_size`) | `Zoom` | `zoom_in` |
+| The crosshair (borrowed, wants `point_scan`) | `Zone` | `target` |
 | The pack | `Pack` | `backpack` |
 | The workshop, a made tool | `Workshop` | `construction` |
 | Cut, pierce, crush, throw | `Cut`, `Pierce`, `Crush`, `Throw` | `content_cut`, `push_pin`, `hardware`, `sports_handball` |
@@ -236,6 +237,8 @@ Glyphs the subset lacks, by Material Symbols name. Rows that need them keep an e
 | `spans_sit_on_the_grid`, `the_space_above_a_title_is_larger_than_the_space_below`, `a_concept_maps_to_one_icon` | `src/ui/rules_tests.rs` | The grid, the title gaps, one glyph per icon and one entry per borrowed concept |
 
 The walking tests run on the pages listed in `PAGES` of `rules.rs`. A page joins the list when it is converted.
+
+The crosshair picture is exempt, as the map picture is. Its colour and its size are an accessibility choice of the player (`settings::Crosshair`), not chrome: the colours offered are named in `src/ui/crosshair/paint.rs`, outside the theme, and nothing else may use them. The preview on the General tab marks its nodes `ui::crosshair::Painted`, which the colour test skips, and its pieces carry `ui::crosshair::Part`, which the grid and outline checks skip: a piece is 2 to 6 pixels thick by the size chosen, and the edged white has a black edge of 1 pixel, drawn as an `Outline`.
 
 ## 2. Audit of the code before the conversion
 

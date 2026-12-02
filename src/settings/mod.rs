@@ -5,6 +5,7 @@
 
 mod apply;
 mod audio;
+mod crosshair;
 mod gameplay;
 mod layout;
 mod lighting;
@@ -19,6 +20,8 @@ mod ship_keys;
 mod tests;
 #[cfg(test)]
 mod tests_cloud_shade;
+#[cfg(test)]
+mod tests_crosshair;
 #[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
@@ -40,6 +43,7 @@ mod tests_view;
 
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
+pub use crosshair::{Crosshair, CrosshairColour};
 pub use gameplay::{Gameplay, InterfaceSize};
 #[cfg(test)]
 pub(crate) use layout::plugin as key_labels;

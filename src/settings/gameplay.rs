@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::crosshair::Crosshair;
+
 /// How large the interface is drawn, as a share of the size its window gives it.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum InterfaceSize {
@@ -64,6 +66,8 @@ pub struct Gameplay {
     /// True to calm the interface: the pictures of the title screen do not drift and change
     /// with a short fade.
     pub reduce_motion: bool,
+    /// The size and the colour of the crosshair.
+    pub crosshair: Crosshair,
 }
 
 impl Default for Gameplay {
@@ -75,6 +79,7 @@ impl Default for Gameplay {
             blood: true,
             interface: InterfaceSize::Normal,
             reduce_motion: false,
+            crosshair: Crosshair::default(),
         }
     }
 }

@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::rules::each_page;
+use crate::ui::crosshair::Painted;
 use crate::ui::theme;
 
 /// Returns `color` as its four sRGB channels, so that two ways to write one colour compare equal.
@@ -42,11 +43,15 @@ fn known(tokens: &[Color], color: Color) -> bool {
         .any(|token| channels(*token) == channels(color))
 }
 
-/// Every fill and every text colour is a token of the theme.
+/// Every fill and every text colour is a token of the theme. The crosshair picture is exempt, as
+/// the map picture is: its grounds and the colour the player chose are not chrome.
 #[test]
 fn every_colour_is_a_token() {
     each_page("tokens", |world, found, menu| {
-        for entity in found {
+        let chrome = found
+            .iter()
+            .filter(|entity| world.get::<Painted>(**entity).is_none());
+        for entity in chrome {
             if let Some(fill) = world.get::<BackgroundColor>(*entity) {
                 assert!(known(&FILLS, fill.0), "{menu:?}: fill {:?}", fill.0);
             }

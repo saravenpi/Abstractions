@@ -28,9 +28,9 @@ mod tests_track;
 
 pub use lay::{FAR, Found, Label, lay};
 pub use pick::looked;
-#[cfg(test)]
-pub use place::hung;
 pub use place::over;
+#[cfg(test)]
+pub use place::{clear, hung};
 
 use bevy::prelude::*;
 
@@ -43,7 +43,7 @@ use crate::space::{Anchor, Placed};
 use crate::ui::{OverWorld, text, theme};
 use crate::world::Terrain;
 use draw::{Strips, write};
-use place::{Bounds, Lens, rooted, sight, top};
+use place::{Bounds, Lens, kept, rooted, sight, top};
 
 /// Width of the health bar and its height, in pixels.
 const BAR: (f32, f32) = (64.0, 4.0);
@@ -222,7 +222,7 @@ pub(super) fn show(
                 (&beasts, &parts, anchor.as_deref()),
                 mark.victim,
             );
-            lay(found, screen, labels, taken);
+            lay(found, (screen, kept(&lens)), labels, taken);
         }
         None => labels.iter_mut().for_each(|label| *label = None),
     }

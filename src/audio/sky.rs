@@ -7,16 +7,23 @@ use super::cue::AudioCue;
 use super::scene::AudioScene;
 use super::spatial::tune::{THUNDER, THUNDER_RISE};
 use super::spatial::{Listener, Origin, Sound};
+use crate::effects::Buzz;
 use crate::screens::Screen;
 use crate::space::Clock;
 use crate::universe::hash::child;
 use crate::weather::{Forecast, THUNDER_SECONDS, Weather, thunder};
 
-/// Writes the rain and the dust of the weather at the camera into the scene.
-fn sense_weather(weather: Option<Res<Weather>>, mut scene: ResMut<AudioScene>) {
+/// Writes the rain and the dust of the weather at the camera into the scene, and how loud the
+/// small life around it is.
+fn sense_weather(
+    weather: Option<Res<Weather>>,
+    buzz: Option<Res<Buzz>>,
+    mut scene: ResMut<AudioScene>,
+) {
     let sky = weather.as_deref().copied().unwrap_or_default();
-    if (scene.rain, scene.dust) != (sky.rain, sky.dust) {
-        (scene.rain, scene.dust) = (sky.rain, sky.dust);
+    let chirr = buzz.map_or(0.0, |buzz| buzz.0);
+    if (scene.rain, scene.dust, scene.chirr) != (sky.rain, sky.dust, chirr) {
+        (scene.rain, scene.dust, scene.chirr) = (sky.rain, sky.dust, chirr);
     }
 }
 

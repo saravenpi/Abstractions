@@ -64,10 +64,12 @@ pub enum Param {
     Mono,
     /// Level of the sounds of the world: 0 while the game is paused, 1 otherwise.
     World,
+    /// How loud the small life around the listener is.
+    Chirr,
 }
 
 /// Number of [`Param`] values.
-pub const PARAMS: usize = 26;
+pub const PARAMS: usize = 27;
 
 impl Param {
     /// Every parameter, in index order.
@@ -98,6 +100,7 @@ impl Param {
         Param::Reduced,
         Param::Mono,
         Param::World,
+        Param::Chirr,
     ];
 }
 

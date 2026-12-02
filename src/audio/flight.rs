@@ -19,15 +19,20 @@ impl Shared {
         }
     }
 
-    /// Stores what the air carries: the wind, the shore, the rain and the dust, as loud as the air
-    /// of the planet carries them and none of the rain and dust in space, where `outside` is 0,
-    /// and how the air around the listener takes the high end with distance.
+    /// Stores what the air carries: the wind, the shore, the rain, the dust and the small life, as
+    /// loud as the air of the planet carries them and none of the last three in space, where
+    /// `outside` is 0, and how the air around the listener takes the high end with distance.
     pub(super) fn publish_air(&self, scene: &AudioScene, outside: f32) {
         let air = scene.air;
         self.set(Param::Wind, unit(scene.wind * scene.altitude_fade * air));
         self.set(Param::Shore, unit(scene.shore * air));
         self.set(Param::ShoreSide, unit(0.5 + 0.5 * scene.shore_side));
-        for (param, level) in [(Param::Rain, scene.rain), (Param::Dust, scene.dust)] {
+        let carried = [
+            (Param::Rain, scene.rain),
+            (Param::Dust, scene.dust),
+            (Param::Chirr, scene.chirr),
+        ];
+        for (param, level) in carried {
             self.set(param, unit(level * scene.altitude_fade * air * outside));
         }
         self.set(Param::AirFar, scene.absorb.far);

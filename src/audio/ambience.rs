@@ -1,4 +1,5 @@
-//! The air around the listener: wind, sea wash, rain, blowing dust and the drone under water.
+//! The air around the listener: wind, sea wash, rain, blowing dust, the small life singing and the
+//! drone under water.
 
 use super::dsp::filter::{Lag, Svf, pole};
 use super::dsp::osc::{Phasor, sine};
@@ -23,6 +24,18 @@ pub const HULL_LEVEL: f32 = 0.25;
 
 /// Level of the dust hiss at its thickest.
 pub const DUST_LEVEL: f32 = 0.2;
+
+/// Level of the small life singing at its fullest: a faint bed under the wind of a still meadow.
+pub const CHIRR_LEVEL: f32 = 0.05;
+
+/// Centre in hertz of the singing of small life: crickets and cicadas of home sing between 3 and 7 kHz.
+const CHIRR_HZ: f32 = 4600.0;
+
+/// Pulses per second of the singing by night, a trill, and by day, a buzz.
+const TRILL: (f32, f32) = (12.0, 40.0);
+
+/// Seconds of one call of the singing and the pause after it.
+const CALL_SECONDS: f32 = 2.6;
 
 /// Centre in hertz of the rain patter in the open and of its drum on the hull.
 const RAIN_HZ: (f32, f32) = (2600.0, 650.0);
@@ -80,6 +93,10 @@ pub struct AirCtl {
     pub rain: f32,
     /// How much dust blows past.
     pub dust: f32,
+    /// How loud the small life around is.
+    pub chirr: f32,
+    /// Daylight, which sets whether small life trills or buzzes.
+    pub day: f32,
 }
 
 /// The ambience voices.
@@ -105,6 +122,14 @@ pub struct Air {
     gust: Phasor,
     /// The wave cycle.
     wave: Phasor,
+    /// Colour of the singing of small life, left and right.
+    chirr: [Svf; 2],
+    /// The pulses of the singing.
+    trill: Phasor,
+    /// The calls of the singing.
+    call: Phasor,
+    /// Level of the singing now, from its pulses and its calls.
+    gate: f32,
     /// Sample rate in hertz.
     rate: f32,
 }
@@ -129,8 +154,21 @@ impl Air {
             noise: [Noise::new(0x1F2E_3D4C), Noise::new(0x7A6B_5C4D)],
             gust: Phasor(0.0),
             wave: Phasor(0.0),
+            chirr: [Svf::default(); 2],
+            trill: Phasor(0.0),
+            call: Phasor(0.0),
+            gate: 0.0,
             rate,
         }
+    }
+
+    /// Moves the pulses and the calls of the singing on by `dt` seconds: faster by day, and a call
+    /// sings for half its cycle.
+    fn sing(&mut self, ctl: &AirCtl, dt: f32) {
+        let rate = TRILL.0 + (TRILL.1 - TRILL.0) * ctl.day;
+        let pulse = 0.5 + 0.5 * sine(self.trill.tick(dt * rate));
+        let call = (2.0 * sine(self.call.tick(dt / CALL_SECONDS))).clamp(0.0, 1.0);
+        self.gate = pulse * pulse * call;
     }
 
     /// Retunes the filters. Call it every `dt` seconds, a few hundred times per second.
@@ -147,7 +185,9 @@ impl Air {
             let patter = RAIN_HZ.0 + (RAIN_HZ.1 - RAIN_HZ.0) * ctl.cabin;
             self.rain[side].tune(patter * lean, 1.2, self.rate);
             self.dust[side].tune(DUST_HZ * lean, 0.8, self.rate);
+            self.chirr[side].tune(CHIRR_HZ * (1.0 + 0.04 * side as f32), 6.0, self.rate);
         }
+        self.sing(ctl, dt);
         self.deep.tune(130.0, 0.8, self.rate);
         let closed = ctl.submerged.max(CABIN_MUFFLE * ctl.cabin);
         self.k = pole(OPEN_HZ * (MUFFLED_HZ / OPEN_HZ).powf(closed), self.rate);
@@ -176,7 +216,8 @@ impl Air {
             let (low, band) = self.wind[side].run(raw[side]);
             let wash = surge(self.wave.0 + 0.31 * side as f32) * sea[side];
             let (weather, hull) = self.weather(side, raw[1 - side], ctl);
-            let open = (low + 0.5 * band) * blow + self.sea[side].low(raw[1 - side]) * wash;
+            let song = self.chirr[side].band(raw[side]) * self.gate * ctl.chirr * CHIRR_LEVEL;
+            let open = (low + 0.5 * band) * blow + self.sea[side].low(raw[1 - side]) * wash + song;
             let heard = self.muffle[side].to((open + weather) * outside, self.k);
             out[side] = heard + hull * outside + drone;
         }

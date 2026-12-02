@@ -3,13 +3,11 @@
 use bevy::prelude::*;
 
 use super::controller::Motion;
+use crate::space::footing::COYOTE;
 
 /// Upward speed of a jump in metres per second: it rises 1.11 m under standard gravity, as far as
 /// the 7 m/s jump did under the 22 m/s squared the robot was first tuned for.
 pub(super) const JUMP_SPEED: f32 = 4.6735;
-
-/// Seconds after leaving the ground during which a jump still works.
-const COYOTE_TIME: f32 = 0.12;
 
 /// Fastest allowed fall speed.
 const TERMINAL_SPEED: f32 = 50.0;
@@ -43,20 +41,21 @@ pub(super) fn approach(current: Vec3, target: Vec3, rate: f32, dt: f32) -> Vec3 
 }
 
 /// Returns the vertical speed on land under `gravity`, in meters per second squared, with a jump
-/// of `leap` of its speed, and updates the coyote timer.
+/// of `leap` of its speed, and updates the coyote timer. A jump spends the jump that waited for
+/// the ground, see [`crate::space::footing::BUFFER`].
 pub(super) fn land_vertical(
     motion: &mut Motion,
     intent: &Intent,
     (gravity, leap): (f32, f32),
     dt: f32,
 ) -> f32 {
-    motion.coyote = if motion.grounded {
-        COYOTE_TIME
+    motion.feet.coyote = if motion.grounded {
+        COYOTE
     } else {
-        motion.coyote - dt
+        motion.feet.coyote - dt
     };
-    if intent.jump && motion.coyote > 0.0 {
-        motion.coyote = 0.0;
+    if intent.jump && motion.feet.coyote > 0.0 {
+        (motion.feet.coyote, motion.feet.buffer) = (0.0, 0.0);
         motion.grounded = false;
         return JUMP_SPEED * leap;
     }
@@ -94,7 +93,10 @@ mod tests {
             steer: false,
         };
         let mut airborne = Motion {
-            coyote: -1.0,
+            feet: crate::player::motion::Feet {
+                coyote: -1.0,
+                ..default()
+            },
             ..default()
         };
         assert!(land_vertical(&mut airborne, &intent, (22.0, 1.0), 0.016) < JUMP_SPEED);

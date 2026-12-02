@@ -1,7 +1,11 @@
-//! Crouching: how far the body is down, how slowly it walks there and how far its eyes drop.
+//! Crouching: how far the body is down, how slowly it walks there, how far its eyes drop, and
+//! the shorter capsule it fits under a low roof with.
+
+use avian3d::prelude::*;
+use bevy::prelude::*;
 
 use super::controller::Motion;
-use super::{BODY_LENGTH, BODY_RADIUS};
+use super::{BODY_LENGTH, BODY_RADIUS, Player};
 use crate::gear::Gear;
 
 /// Seconds the body takes to go all the way down or all the way up.
@@ -38,4 +42,46 @@ pub(super) fn pace(amount: f32) -> f32 {
 /// Returns how many metres the eyes of a body `amount` down sit under their standing height.
 pub(super) fn drop(amount: f32) -> f32 {
     EYE_SHARE * (BODY_LENGTH + 2.0 * BODY_RADIUS) * amount
+}
+
+/// Returns the capsule of a body standing, or `low` crouched: as much shorter as the eyes drop,
+/// its soles where they were, so it passes under a roof lower than it stands.
+pub(super) fn shape(low: bool) -> Collider {
+    let shrink = drop(1.0);
+    match low {
+        false => Collider::capsule(BODY_RADIUS, BODY_LENGTH),
+        true => Collider::compound(vec![(
+            Vec3::NEG_Y * (0.5 * shrink),
+            Quat::IDENTITY,
+            Collider::capsule(BODY_RADIUS, BODY_LENGTH - shrink),
+        )]),
+    }
+}
+
+/// Gives a body that crouches the low capsule and one that stands the tall one, and keeps a low
+/// body down while the tall one has no room above it: one shape cast a frame, while it is low.
+pub(super) fn fit(
+    query: SpatialQuery,
+    mut commands: Commands,
+    mut bodies: Query<(Entity, &Transform, &Collider, &mut Motion), With<Player>>,
+) {
+    for (entity, transform, collider, mut motion) in &mut bodies {
+        let low = collider.shape().as_compound().is_some();
+        let filter = SpatialQueryFilter::from_excluded_entities([entity]);
+        let config = ShapeCastConfig {
+            ignore_origin_penetration: true,
+            ..ShapeCastConfig::from_max_distance(drop(1.0))
+        };
+        let up = Dir3::new(transform.rotation * Vec3::Y).unwrap_or(Dir3::Y);
+        let at = (transform.translation, transform.rotation);
+        let roofed = low
+            && query
+                .cast_shape(collider, at.0, at.1, up, &config, &filter)
+                .is_some();
+        motion.feet.stooped = roofed;
+        let want = motion.crouch > 0.0 || roofed;
+        if want != low {
+            commands.entity(entity).insert(shape(want));
+        }
+    }
 }

@@ -116,7 +116,7 @@ fn body(home: DVec3, pose: &Pose, at: Transform) -> impl Bundle {
         DespawnOnEnter(Screen::Title),
         RigidBody::Kinematic,
         CustomPositionIntegration,
-        Collider::capsule(BODY_RADIUS, BODY_LENGTH),
+        super::crouch::shape(false),
         at,
         Visibility::default(),
     )

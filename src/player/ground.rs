@@ -6,12 +6,15 @@ use avian3d::prelude::*;
 use bevy::prelude::*;
 
 use super::{BODY_LENGTH, BODY_RADIUS};
+use crate::space::footing;
 
-/// Smallest surface normal height that counts as walkable ground (about 50 degrees).
-pub(super) const MIN_GROUND_NORMAL: f32 = 0.64;
+/// Smallest surface normal height that counts as walkable ground (about 50 degrees), see
+/// [`footing::WALKABLE`].
+pub(super) const MIN_GROUND_NORMAL: f32 = footing::WALKABLE;
 
-/// Longest distance below the capsule at which the body still sticks to the ground.
-pub(super) const SNAP_DISTANCE: f32 = 0.4;
+/// Shortest distance below the capsule at which the body still sticks to the ground, see
+/// [`footing::SNAP`].
+pub(super) const SNAP_DISTANCE: f32 = footing::SNAP;
 
 /// Upward speed above which the body is considered to be leaving the ground.
 pub(super) const RISING_SPEED: f32 = 0.5;
@@ -30,17 +33,18 @@ pub(super) struct Ground {
     pub(super) under: Option<Entity>,
 }
 
-/// Casts the capsule down the local vertical and returns the nearest surface within snap range.
+/// Casts the capsule down the local vertical and returns the nearest surface within `reach`
+/// metres, at least [`SNAP_DISTANCE`].
 ///
 /// When the capsule rests on an edge too steep to stand on, such as the nose of a stair step
 /// it walks down from, the ground straight under its centre gives the normal instead.
 /// `tilt` turns the upright frame of the body into render space.
 pub(super) fn probe(
     query: &SpatialQuery,
-    collider: &Collider,
-    transform: &Transform,
+    (collider, transform): (&Collider, &Transform),
     tilt: Quat,
     filter: &SpatialQueryFilter,
+    reach: f32,
 ) -> Option<Ground> {
     let down = Dir3::new(tilt * Vec3::NEG_Y).unwrap_or(Dir3::NEG_Y);
     let hit = query.cast_shape(
@@ -48,12 +52,12 @@ pub(super) fn probe(
         transform.translation,
         transform.rotation,
         down,
-        &ShapeCastConfig::from_max_distance(SNAP_DISTANCE),
+        &ShapeCastConfig::from_max_distance(reach.max(SNAP_DISTANCE)),
         filter,
     )?;
     let normal = tilt.inverse() * hit.normal1;
     let normal = if normal.y < MIN_GROUND_NORMAL || hit.distance <= 1e-4 {
-        let reach = BODY_LENGTH * 0.5 + BODY_RADIUS + SNAP_DISTANCE;
+        let reach = BODY_LENGTH * 0.5 + BODY_RADIUS + reach.max(SNAP_DISTANCE);
         query
             .cast_ray(transform.translation, down, reach, true, filter)
             .map(|ray| tilt.inverse() * ray.normal)
@@ -69,9 +73,11 @@ pub(super) fn probe(
     })
 }
 
-/// Keeps the ground only when it is flat enough to stand on and the body is not rising.
-pub(super) fn walkable(ground: Option<Ground>, rising: bool) -> Option<Ground> {
-    ground.filter(|ground| !rising && ground.normal.y >= MIN_GROUND_NORMAL)
+/// Keeps the ground only when it is flat enough to stand on and the body is not rising. Ground the
+/// body `held` on the last step holds it a few degrees steeper, see [`footing::least`].
+pub(super) fn walkable(ground: Option<Ground>, rising: bool, held: bool) -> Option<Ground> {
+    let least = footing::least(held);
+    ground.filter(|ground| !rising && ground.normal.y >= least)
 }
 
 /// Projects a horizontal velocity onto the ground plane and keeps its speed.
@@ -115,17 +121,18 @@ pub(super) fn guard_slide(hit: &mut MoveAndSlideHitData, up: Vec3, grounded: boo
     }
 }
 
-/// Returns `at` pulled down to [`SKIN`] above walkable ground when a downward cast finds it
-/// within snap range, or `None` when the body is already on it or over a drop.
+/// Returns `at` pulled down to [`SKIN`] above ground that holds a body when a downward cast finds
+/// it within `reach` metres, or `None` when the body is already on it or over a drop.
 pub(super) fn snap(
     query: &SpatialQuery,
     (collider, at, rot): (&Collider, Vec3, Quat),
     tilt: Quat,
     filter: &SpatialQueryFilter,
+    reach: f32,
 ) -> Option<Vec3> {
     let pose = Transform::from_translation(at).with_rotation(rot);
-    let ground = probe(query, collider, &pose, tilt, filter)
-        .filter(|g| g.normal.y >= MIN_GROUND_NORMAL && g.gap > SKIN)?;
+    let ground = probe(query, (collider, &pose), tilt, filter, reach)
+        .filter(|g| g.normal.y >= footing::least(true) && g.gap > SKIN && g.gap <= reach)?;
     let down = (tilt * Vec3::NEG_Y).normalize_or(Vec3::NEG_Y);
     Some(at + down * (ground.gap - SKIN))
 }
@@ -159,9 +166,15 @@ mod tests {
             gap: 0.0,
             under: None,
         };
-        assert!(walkable(Some(flat), false).is_some());
-        assert!(walkable(Some(flat), true).is_none());
-        assert!(walkable(Some(steep), false).is_none());
+        assert!(walkable(Some(flat), false, false).is_some());
+        assert!(walkable(Some(flat), true, true).is_none());
+        assert!(walkable(Some(steep), false, false).is_none());
+        let edge = Ground {
+            normal: Vec3::new(0.79, 0.61, 0.0).normalize(),
+            ..flat
+        };
+        assert!(walkable(Some(edge), false, false).is_none());
+        assert!(walkable(Some(edge), false, true).is_some());
         assert_eq!(snap_velocity(flat.gap, 0.016), 0.0);
         assert!(snap_velocity(0.3, 0.016) < -10.0);
     }

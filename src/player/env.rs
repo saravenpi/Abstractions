@@ -24,6 +24,48 @@ use crate::world::{Chunks, Terrain};
 /// Longest simulated frame, to survive hitches.
 const MAX_DT: f32 = 0.05;
 
+/// Least normal height of a steep face that can make a crease the body stands in: a vertical
+/// wall makes none.
+const FACE: f32 = 0.05;
+
+/// Cosine under which two faces a move met count as two faces and not one.
+const TWO_FACES: f32 = 0.98;
+
+/// Where a move left a body and what it met on the way.
+pub(super) struct Moved {
+    /// Where the move left it, and the velocity it kept.
+    pub(super) out: MoveAndSlideOutput,
+    /// Whether it met a riser too steep to stand on that it might step onto: never a roof.
+    pub(super) steep: bool,
+    /// The normal, in render space, of the walkable crease between two steep faces it met.
+    pub(super) crease: Option<Vec3>,
+}
+
+/// Records `normal`, of height `rise` along the up, among the steep `faces` a move met, keeping
+/// at most two that differ, and returns how many it keeps.
+fn faced(faces: &mut [Vec3; 2], met: usize, (normal, rise): (Vec3, f32)) -> usize {
+    let face = (FACE..MIN_GROUND_NORMAL).contains(&rise);
+    let new = faces[..met].iter().all(|f| f.dot(normal) < TWO_FACES);
+    match face && new && met < 2 {
+        true => {
+            faces[met] = normal;
+            met + 1
+        }
+        false => met,
+    }
+}
+
+/// Returns the ground normal of the crease two steep `faces` make, when `met` is two and the line
+/// they meet on is no steeper than walkable ground: the `up` square to that line.
+fn crease(faces: [Vec3; 2], met: usize, up: Vec3) -> Option<Vec3> {
+    let line = faces[0]
+        .cross(faces[1])
+        .try_normalize()
+        .filter(|_| met == 2)?;
+    let normal = (up - line * line.dot(up)).try_normalize()?;
+    (normal.dot(up) >= MIN_GROUND_NORMAL).then_some(normal)
+}
+
 /// Services the controller needs besides the player query.
 #[derive(SystemParam)]
 pub(super) struct Env<'w, 's> {
@@ -56,14 +98,16 @@ impl<'w, 's> Env<'w, 's> {
         }
     }
 
-    /// Returns ground under a body via downward shape cast or bare terrain fallback.
+    /// Returns ground under a body within `reach` metres via downward shape cast or bare terrain
+    /// fallback.
     pub(super) fn ground(
         &self,
         (collider, at): (&Collider, &Transform),
         tilt: Quat,
         filter: &SpatialQueryFilter,
+        reach: f32,
     ) -> Option<Ground> {
-        probe(&self.query, collider, at, tilt, filter)
+        probe(&self.query, (collider, at), tilt, filter, reach)
             .or_else(|| self.bare((collider, at.rotation)).ground(at.translation))
     }
 
@@ -111,27 +155,29 @@ impl<'w, 's> Env<'w, 's> {
     }
 
     /// Moves a body at `from` by `velocity`, given in render axes, for `dt` seconds, sliding
-    /// along what it meets, and over bare ground never under it. Also returns whether it met
-    /// something too steep to stand on.
+    /// along what it meets as `config` says, and over bare ground never under it. Also tells
+    /// whether it met a riser too steep to stand on, and the crease of two steep faces it met.
     pub(super) fn moved(
         &self,
         (collider, from): (&Collider, &Transform),
         (velocity, dt): (Vec3, f32),
         on_foot: Option<bool>,
-        filter: &SpatialQueryFilter,
-    ) -> (MoveAndSlideOutput, bool) {
+        (filter, config): (&SpatialQueryFilter, &MoveAndSlideConfig),
+    ) -> Moved {
         let up = from.rotation * Vec3::Y;
-        let mut steep = false;
+        let (mut steep, mut faces, mut met) = (false, [Vec3::ZERO; 2], 0);
         let mut out = self.slide.move_and_slide(
             collider,
             from.translation,
             from.rotation,
             velocity,
             Duration::from_secs_f32(dt),
-            &MoveAndSlideConfig::default(),
+            config,
             filter,
             |mut hit| {
-                steep |= hit.normal.dot(up) < MIN_GROUND_NORMAL;
+                let (normal, rise) = (**hit.normal, hit.normal.dot(up));
+                steep |= (0.0..MIN_GROUND_NORMAL).contains(&rise);
+                met = faced(&mut faces, met, (normal, rise));
                 if let Some(grounded) = on_foot {
                     guard_slide(&mut hit, up, grounded);
                 }
@@ -140,6 +186,7 @@ impl<'w, 's> Env<'w, 's> {
         );
         self.bare((collider, from.rotation))
             .keep(from.translation, &mut out);
-        (out, steep)
+        let crease = crease(faces, met, up);
+        Moved { out, steep, crease }
     }
 }

@@ -88,7 +88,7 @@ impl Decks<'_, '_> {
     /// gear off: from then on its velocity is counted against the deck.
     fn board(&self, ride: &mut Ride, motion: &mut Motion, (footing, rider): (&Footing, &Rider)) {
         let against = motion.velocity - footing.carried;
-        let lands = walkable(rider.floor, against.y > RISING_SPEED).is_some();
+        let lands = walkable(rider.floor, against.y > RISING_SPEED, motion.grounded).is_some();
         let held = lands && footing.grip > 0.0;
         let hold = self.hold(footing.deck, rider.pose.1.translation, footing.carried);
         if let Some(hold) = hold.filter(|_| held) {

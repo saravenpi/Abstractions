@@ -9,9 +9,10 @@ use bevy::prelude::*;
 
 use super::ground::{MIN_GROUND_NORMAL, SKIN};
 use super::{BODY_LENGTH, BODY_RADIUS};
+use crate::space::footing;
 
-/// Highest step the body climbs, in metres above its soles.
-pub(super) const STEP_UP: f32 = 0.35;
+/// Highest step the body climbs, in metres above the ground it stands on, see [`footing::STEP`].
+pub(super) const STEP_UP: f32 = footing::STEP;
 
 /// Shortest forward move of a step-up, so the soles end over the step and not on its edge.
 const REACH: f32 = 0.2;
@@ -80,10 +81,12 @@ impl<'a, 'w, 's> Reach<'a, 'w, 's> {
 
     /// Returns where the body stands after climbing from `at`, where move and slide left it,
     /// when it was wished to move by `wished` from `from` and lost motion on the way: on the
-    /// top of a step at most [`STEP_UP`] above its soles that is flat enough to stand on.
+    /// top of a step at most [`STEP_UP`] above the ground under it, its soles standing `gap`
+    /// metres over that ground, that is flat enough to stand on. On a slope the soles of the
+    /// capsule stand off the ground, and the step is measured from the ground, not from them.
     ///
     /// All vectors are in render space.
-    pub(super) fn climb(&self, (from, at): (Vec3, Vec3), wished: Vec3) -> Option<Vec3> {
+    pub(super) fn climb(&self, (from, at): (Vec3, Vec3), wished: Vec3, gap: f32) -> Option<Vec3> {
         let up = self.tilt * Vec3::Y;
         let went = at - from;
         let lost = (wished - went).reject_from_normalized(up);
@@ -96,7 +99,7 @@ impl<'a, 'w, 's> Reach<'a, 'w, 's> {
         let hit = self
             .cast(raised + ahead, -up, rise)
             .filter(|_| ahead.length() > MIN_LOST)?;
-        let top = up.dot(hit.point1 - at) + SOLES;
+        let top = up.dot(hit.point1 - at) + SOLES + gap.max(0.0);
         let flat = (self.tilt.inverse() * hit.normal1).y >= MIN_GROUND_NORMAL;
         let drop = (hit.distance - SKIN).max(0.0);
         (flat && top > 0.0 && top <= STEP_UP).then_some(raised + ahead - up * drop)

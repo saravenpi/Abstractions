@@ -137,12 +137,8 @@ pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lo
     fill(&mut mesh, &patch, (style, turf), &|i, j| {
         let mut cell = dithered(terrain, &span, (i, j), thick);
         if let Some(p) = portal {
-            let hole_r = p.entry_radius * 0.92;
-            let o = span.chart(i, j, 0.0);
-            cell.hole = [
-                (o + Vec2::splat(step / 3.0)).distance(p.entry_xz) < hole_r,
-                (o + Vec2::splat(step * 2.0 / 3.0)).distance(p.entry_xz) < hole_r,
-            ];
+            let origin = coord.as_vec2() * CHUNK_SIZE;
+            cell.hole = [p.cuts(origin, step, (i, j)); 2];
         }
         cell
     });

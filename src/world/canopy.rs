@@ -7,6 +7,7 @@
 use bevy::prelude::*;
 
 use super::Terrain;
+use super::caves::plan::portal_in_chunk;
 use super::lands::thrive::climate_at;
 use super::propmesh::grown::{Look, habit, look};
 use super::props::footprint;
@@ -30,6 +31,9 @@ const CROWN: f32 = 0.35;
 
 /// Narrowest crown radius in metres.
 const NARROW: f32 = 0.6;
+
+/// Metres past the hole of a cave mouth its bare ground reaches: the rim the hole is cut along.
+const MOUTH_ROOM: f32 = 1.5;
 
 /// What falls from one plant.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -128,8 +132,22 @@ fn crown(p: &Placement, rig: &Rig, year: (Stage, f32), tall: bool) -> Crown {
     }
 }
 
+/// Returns the ground the mouth of the cave of chunk `coord` takes, if it has one, as a crown with a foot
+/// and nothing else: no blade of grass stands over the hole or on its rim.
+fn mouth(terrain: &Terrain, coord: IVec2, rig: &Rig) -> Option<Crown> {
+    let portal = portal_in_chunk(terrain, coord)?;
+    let local = portal.entry_xz - chunk_center(coord);
+    Some(Crown {
+        at: (rig.embed)(Vec3::new(local.x, portal.entry_y, local.y)),
+        height: 0.0,
+        reach: 0.0,
+        foot: portal.hole() + MOUTH_ROOM,
+        shed: None,
+    })
+}
+
 /// Returns the canopy of chunk `coord` of `terrain` from its big `props` and its small `grass`, placed
-/// through `rig`: every big prop, and the first small plants in flower.
+/// through `rig`: every big prop, the first small plants in flower, and the mouth of its cave.
 pub fn canopy_on(
     terrain: &Terrain,
     coord: IVec2,
@@ -144,7 +162,7 @@ pub fn canopy_on(
         .map(|p| crown(p, rig, year, false))
         .filter(|c| c.shed.is_some())
         .take(SMALL_MOST);
-    Canopy(big.chain(small).collect())
+    Canopy(big.chain(small).chain(mouth(terrain, coord, rig)).collect())
 }
 
 #[cfg(test)]

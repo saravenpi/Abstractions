@@ -1,13 +1,23 @@
 //! Procedural subterranean caves: deterministic planner, merged shell + trimesh collider,
 //! bioluminescent flora, pooled natural lighting, deep mineral nodes, and cave fauna streaming.
 
+mod details;
 pub mod fauna;
 pub mod flora;
+mod layout;
 pub mod mesh;
+pub mod mouth;
 pub mod plan;
 pub mod props;
 #[cfg(test)]
+mod rig;
+mod shelter;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_mouth;
+#[cfg(test)]
+mod tests_shelter;
 
 use std::collections::HashMap;
 
@@ -19,6 +29,7 @@ use bevy::prelude::*;
 pub use plan::{
     CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, cave_portal_at, caves_near,
 };
+pub use shelter::{inside, keep_rim};
 
 use crate::player::Player;
 use crate::screens::Screen;
@@ -89,36 +100,6 @@ struct CaveStream<'w, 's> {
     materials: ResMut<'w, Assets<StandardMaterial>>,
 }
 
-/// Returns shared cave rock and mineral materials, initializing them once.
-fn shared_materials(
-    active: &mut ActiveCaves,
-    materials: &mut Assets<StandardMaterial>,
-) -> (Handle<StandardMaterial>, Handle<StandardMaterial>) {
-    let shell = active
-        .shell_mat
-        .get_or_insert_with(|| {
-            materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                perceptual_roughness: 0.92,
-                ..default()
-            })
-        })
-        .clone();
-    let mineral = active
-        .mineral_mat
-        .get_or_insert_with(|| {
-            materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                emissive: LinearRgba::rgb(0.18, 0.22, 0.26),
-                perceptual_roughness: 0.35,
-                metallic: 0.25,
-                ..default()
-            })
-        })
-        .clone();
-    (shell, mineral)
-}
-
 /// Despawns all loaded caves and clears the active map.
 fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
     for (_, cave) in active.loaded.drain() {
@@ -134,8 +115,9 @@ fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
 fn spawn_cave(s: &mut CaveStream, terrain: &Terrain, plan: CavePlan) -> LoadedCave {
     let frame = ChunkFrame::at(terrain, plan.entry_xz);
     let entry_planet = terrain.embed(plan.entry_xz.x, plan.entry_y, plan.entry_xz.y);
-    let (shell_mat, mineral_mat) = shared_materials(&mut s.active, &mut s.materials);
-    let (shell_mesh, collider) = mesh::build_cave_shell(&plan);
+    let (shell_mat, mineral_mat) = props::shared_materials(&mut s.active, &mut s.materials);
+    let rim = mouth::rim(terrain, &plan, &frame);
+    let (shell_mesh, collider) = mesh::build_cave_shell(&plan, &rim);
     let (flora_mesh, flora_mat) =
         flora::build_flora_mesh(&plan, props::cave_accent(terrain.globe(), &frame, &plan));
     let (shell_h, flora_h, flora_m) = (
@@ -267,7 +249,9 @@ fn clear_caves(mut active: ResMut<ActiveCaves>) {
     active.planet = None;
 }
 
-/// Registers procedural cave streaming, lighting, mineral syncing, and cave fauna systems.
+/// Registers procedural cave streaming, lighting, mineral syncing, and cave fauna systems. The
+/// caves stream while the world loads too: a body resumed in a cave finds its floor there when play
+/// begins.
 pub fn plugin(app: &mut App) {
     app.init_resource::<ActiveCaves>()
         .add_systems(OnEnter(Screen::Title), clear_caves)
@@ -276,11 +260,14 @@ pub fn plugin(app: &mut App) {
             (
                 stream_caves
                     .run_if(resource_exists::<Assets<Mesh>>)
-                    .run_if(resource_exists::<Assets<StandardMaterial>>),
-                flora::pulse_cave_lights,
-                props::sync_taken_nodes.run_if(on_message::<RockTaken>),
-                fauna::step_cave_fauna,
-            )
-                .run_if(in_state(Screen::Gameplay)),
+                    .run_if(resource_exists::<Assets<StandardMaterial>>)
+                    .run_if(in_state(Screen::Gameplay).or_else(in_state(Screen::Loading))),
+                (
+                    flora::pulse_cave_lights,
+                    props::sync_taken_nodes.run_if(on_message::<RockTaken>),
+                    fauna::step_cave_fauna,
+                )
+                    .run_if(in_state(Screen::Gameplay)),
+            ),
         );
 }

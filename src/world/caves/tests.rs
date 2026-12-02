@@ -5,8 +5,9 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::mesh::build_cave_shell;
+use super::mouth::rim;
 use super::plan::{CavePlan, build_plan, portal_in_cell};
-use crate::world::mesh::{GRID_POINTS, Lod, chunk_heights, chunk_mesh};
+use crate::world::mesh::{Frame, GRID_POINTS, Lod, chunk_heights, chunk_mesh};
 use crate::world::{CHUNK_SIZE, Terrain};
 
 /// Finds a deterministic cave plan on `terrain` by scanning nearby 320 m cells.
@@ -94,8 +95,9 @@ fn portal_hole_removes_surface_triangles() {
 /// Merged cave shell mesh has finite vertices, unit normals, and inward-facing tunnel walls.
 #[test]
 fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
-    let plan = first_cave(&Terrain::new(42));
-    let (mesh, _collider) = build_cave_shell(&plan);
+    let (terrain, plan) = (Terrain::new(42), first_cave(&Terrain::new(42)));
+    let lip = rim(&terrain, &plan, &Frame::at(&terrain, plan.entry_xz));
+    let (mesh, _collider) = build_cave_shell(&plan, &lip);
     let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
         panic!("missing positions");

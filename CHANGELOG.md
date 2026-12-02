@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Going underground: the game no longer puts you back on the surface when you walk into a cave or stand in a hole you dug. The ground under you is what you stand on, and a save made in a cave resumes in it. Only a body with nothing under it is still brought back.
+- Cave mouths are closed: each mouth is a hole cut in the ground with a full rock wall joined to its rim and a walkable ramp down to the tunnel, so you can no longer see or fall under the map there. No grass or trees stand over the hole, and digging beside a mouth leaves its rim in place.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

@@ -119,9 +119,5 @@ pub const LYING: f32 = 1.4;
 /// Drop of the pelvis at the deepest of a stagger, in metres.
 pub const KNEES: f32 = 0.06;
 
-/// Share of the direction of a blow along the side of the robot from which a guard on that side
-/// counts as meeting it, unitless.
-pub const GUARD_COS: f32 = 0.3;
-
 /// Fastest impulse the robot is shoved at, in metres per second.
 pub const SHOVE_MAX: f32 = 8.0;

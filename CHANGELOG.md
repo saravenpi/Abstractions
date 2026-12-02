@@ -133,6 +133,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Your own heavy blow no longer flashes the red warning glint over your robot.
 - Staggering the boss, parrying it, or stunning it or putting it to sleep with a round ends its combo and its attack, and it rests before the next combo: that is your opening. A stunned or sleeping animal of a pack no longer takes its turn to attack.
 - The Combat setting also sets how long a pack waits between attacks, and a change of it applies at once to the poise of animals already struck.
+- A blow your guard blocks from the front, high or low, no longer knocks the robot down: it pushes as little as it harms.
 
 ## [0.13.0] - 2026-11-25
 

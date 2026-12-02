@@ -29,6 +29,7 @@ pub fn of(field: Field) -> Option<Icon> {
         Field::Hitstop => sign::HITSTOP,
         Field::WorldMarkers => Icon::MapPin,
         Field::Interface => sign::INTERFACE_SIZE,
+        Field::CrosshairSize | Field::CrosshairColour => sign::CROSSHAIR,
         _ => return None,
     };
     Some(icon)

@@ -11,7 +11,7 @@ use super::names::{key_label, key_name};
 use super::pages::{self, Page, display_for};
 use super::rebind::Rebinding;
 use super::rows::Value;
-use super::{SettingsTab, Tab, hint, preview, reference};
+use super::{SettingsTab, Tab, access, hint, preview, reference};
 use crate::menus::{Menu, Nav};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::{
@@ -77,6 +77,7 @@ fn sheet(active: Tab) -> impl Bundle {
         pages::ship(active),
         pages::audio(active),
         pages::general(active),
+        access::access(active),
         reference::help(active),
     ];
     (node, children![scroll_area(all), hint::line()])

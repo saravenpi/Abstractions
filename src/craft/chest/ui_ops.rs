@@ -1,14 +1,16 @@
-//! Pure dual-grid chest and pack slot operations: swap, merge, split, Shift-transfer, and
-//! quick-stack.
+//! Pure dual-grid chest and pack slot operations: swap, merge, click and quick-stack. Shift-transfer
+//! and split are in [`super::ui_move`].
 
-use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK, STACK_MAX};
+use abstractions_net::chest::{ChestItem, ITEM_STACK, STACK_MAX};
 use abstractions_net::wire::ChestAct;
 
+use super::ui_move::shift_transfer;
+pub(super) use super::ui_move::split_slot;
 use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_drag};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 
 /// Clears `pack.grid[idx]`, pruning any unreferenced tool or firearm record from `pack`.
-fn remove_pack_entry(pack: &mut Pack, idx: usize) -> Option<SlotEntry> {
+pub(super) fn remove_pack_entry(pack: &mut Pack, idx: usize) -> Option<SlotEntry> {
     let entry = pack.grid.get_mut(idx)?.take()?;
     match entry {
         SlotEntry::Tool(id)
@@ -33,6 +35,15 @@ fn remove_pack_entry(pack: &mut Pack, idx: usize) -> Option<SlotEntry> {
     Some(entry)
 }
 
+/// Sets slot `slot` of chest `id` to `item` through [`ChestAct::SetSlot`].
+pub(super) fn set(world: &mut ChestWorld, id: u64, slot: usize, item: Option<ChestItem>) {
+    world.emit(ChestAct::SetSlot {
+        id,
+        slot: slot as u8,
+        item,
+    });
+}
+
 /// Deposits `item` into chest `id`, filling partial matching stacks first then an empty slot.
 pub fn put_chest_item(world: &mut ChestWorld, id: u64, mut item: ChestItem) -> Option<ChestItem> {
     let slots = world.chests.find(id)?.slots.clone();
@@ -52,21 +63,13 @@ pub fn put_chest_item(world: &mut ChestWorld, id: u64, mut item: ChestItem) -> O
             data: dst.data.clone(),
         };
         item.count -= add;
-        world.emit(ChestAct::SetSlot {
-            id,
-            slot: i as u8,
-            item: Some(next),
-        });
+        set(world, id, i, Some(next));
         if item.count == 0 {
             return None;
         }
     }
     if let Some(empty) = slots.iter().position(Option::is_none) {
-        world.emit(ChestAct::SetSlot {
-            id,
-            slot: empty as u8,
-            item: Some(item),
-        });
+        set(world, id, empty, Some(item));
         return None;
     }
     Some(item)
@@ -90,28 +93,43 @@ pub(super) fn swap_chest_slots(world: &mut ChestWorld, id: u64, from: usize, to:
         let add = a.count.min(STACK_MAX - b.count);
         b.count += add;
         a.count -= add;
-        world.emit(ChestAct::SetSlot {
-            id,
-            slot: to as u8,
-            item: Some(b.clone()),
-        });
-        world.emit(ChestAct::SetSlot {
-            id,
-            slot: from as u8,
-            item: (a.count > 0).then(|| a.clone()),
-        });
+        set(world, id, to, Some(b.clone()));
+        set(world, id, from, (a.count > 0).then(|| a.clone()));
         return true;
     }
-    world.emit(ChestAct::SetSlot {
-        id,
-        slot: from as u8,
-        item: dst,
-    });
-    world.emit(ChestAct::SetSlot {
-        id,
-        slot: to as u8,
-        item: src,
-    });
+    set(world, id, from, dst);
+    set(world, id, to, src);
+    true
+}
+
+/// Merges the stack `ci` of chest slot `c_idx` with the stack `pi` of pack slot `p_idx`, into the
+/// pack when `to_pack`. Returns false, changing nothing, when they do not stack or the target is
+/// full.
+fn merge_cross(
+    (world, pack, id): (&mut ChestWorld, &mut Pack, u64),
+    (c_idx, p_idx): (usize, usize),
+    (mut ci, mut pi): (ChestItem, ChestItem),
+    to_pack: bool,
+) -> bool {
+    if ci.kind != ITEM_STACK || pi.kind != ITEM_STACK || ci.data != pi.data {
+        return false;
+    }
+    let (src, dst) = if to_pack {
+        (&mut ci, &mut pi)
+    } else {
+        (&mut pi, &mut ci)
+    };
+    if dst.count >= STACK_MAX {
+        return false;
+    }
+    let add = src.count.min(STACK_MAX - dst.count);
+    dst.count += add;
+    src.count -= add;
+    set(world, id, c_idx, (ci.count > 0).then_some(ci));
+    pack.grid[p_idx] = (pi.count > 0)
+        .then(|| codec::decode_to_pack(&pi, pack))
+        .flatten();
+    pack.sync_views();
     true
 }
 
@@ -135,119 +153,18 @@ pub(super) fn swap_cross(
         return false;
     }
     let p_item = pack.grid[p_idx].and_then(|e| codec::encode_slot(&e, pack));
-    if let (Some(mut ci), Some(mut pi)) = (c_item.clone(), p_item.clone())
-        && ci.kind == ITEM_STACK
-        && pi.kind == ITEM_STACK
-        && ci.data == pi.data
+    if let (Some(ci), Some(pi)) = (c_item.clone(), p_item.clone())
+        && merge_cross((world, pack, id), (c_idx, p_idx), (ci, pi), to_pack)
     {
-        let (src, dst) = if to_pack {
-            (&mut ci, &mut pi)
-        } else {
-            (&mut pi, &mut ci)
-        };
-        if dst.count < STACK_MAX {
-            let add = src.count.min(STACK_MAX - dst.count);
-            dst.count += add;
-            src.count -= add;
-            world.emit(ChestAct::SetSlot {
-                id,
-                slot: c_idx as u8,
-                item: (ci.count > 0).then_some(ci),
-            });
-            pack.grid[p_idx] = (pi.count > 0)
-                .then(|| codec::decode_to_pack(&pi, pack))
-                .flatten();
-            pack.sync_views();
-            return true;
-        }
+        return true;
     }
     let _ = remove_pack_entry(pack, p_idx);
     pack.grid[p_idx] = c_item
         .as_ref()
         .and_then(|item| codec::decode_to_pack(item, pack));
     pack.sync_views();
-    world.emit(ChestAct::SetSlot {
-        id,
-        slot: c_idx as u8,
-        item: p_item,
-    });
+    set(world, id, c_idx, p_item);
     true
-}
-
-/// Instantly moves the item at `from` across containers (chest <-> pack).
-pub fn shift_transfer(world: &mut ChestWorld, pack: &mut Pack, id: u64, from: ChestCursor) -> bool {
-    match from {
-        ChestCursor::Chest(idx) => {
-            let Some(item) = world
-                .chests
-                .find(id)
-                .and_then(|p| p.slots.get(idx))
-                .and_then(Option::as_ref)
-                .cloned()
-            else {
-                return false;
-            };
-            if item.kind == ITEM_STACK {
-                let Some(SlotEntry::Stack {
-                    stuff,
-                    material,
-                    count,
-                }) = codec::decode_to_pack(&item, pack)
-                else {
-                    return false;
-                };
-                let added = pack.add_stack(stuff, material, count);
-                if added == 0 {
-                    return false;
-                }
-                let rem = (count > added).then(|| ChestItem {
-                    kind: ITEM_STACK,
-                    count: count - added,
-                    data: item.data,
-                });
-                world.emit(ChestAct::SetSlot {
-                    id,
-                    slot: idx as u8,
-                    item: rem,
-                });
-                return true;
-            }
-            let Some(free) = (BAR_SLOTS..pack.grid.len())
-                .chain(0..BAR_SLOTS)
-                .find(|&i| pack.grid[i].is_none())
-            else {
-                return false;
-            };
-            pack.grid[free] = codec::decode_to_pack(&item, pack);
-            pack.sync_views();
-            world.emit(ChestAct::SetSlot {
-                id,
-                slot: idx as u8,
-                item: None,
-            });
-            true
-        }
-        ChestCursor::Pack(idx) => {
-            let Some(encoded) = pack
-                .grid
-                .get(idx)
-                .copied()
-                .flatten()
-                .and_then(|e| codec::encode_slot(&e, pack))
-            else {
-                return false;
-            };
-            let before = encoded.count;
-            let rem = put_chest_item(world, id, encoded);
-            if rem.as_ref().is_some_and(|r| r.count >= before) {
-                return false;
-            }
-            let _ = remove_pack_entry(pack, idx);
-            pack.grid[idx] = rem.as_ref().and_then(|r| codec::decode_to_pack(r, pack));
-            pack.sync_views();
-            true
-        }
-    }
 }
 
 /// Handles left-clicking `target`: Shift transfers immediately; otherwise selects or swaps/merges.
@@ -278,69 +195,6 @@ pub fn click_slot(
     };
     open.selected = has.then_some(target);
     false
-}
-
-/// Right-click splits a stack at `target` in half into the first empty slot of the same container.
-pub fn split_slot(
-    world: &mut ChestWorld,
-    pack: &mut Pack,
-    open: &mut OpenChest,
-    target: ChestCursor,
-) -> bool {
-    let Some(id) = open.id else { return false };
-    open.selected = None;
-    match target {
-        ChestCursor::Chest(idx) => {
-            let Some(slots) = world.chests.find(id).map(|p| p.slots.clone()) else {
-                return false;
-            };
-            let Some(item) = slots
-                .get(idx)
-                .and_then(Option::as_ref)
-                .filter(|i| i.kind == ITEM_STACK && i.count > 1)
-            else {
-                return false;
-            };
-            let Some(free) = (0..CHEST_SLOTS).find(|&i| i != idx && slots.get(i) == Some(&None))
-            else {
-                return false;
-            };
-            let half = item.count.div_ceil(2);
-            world.emit(ChestAct::SetSlot {
-                id,
-                slot: idx as u8,
-                item: Some(ChestItem {
-                    kind: ITEM_STACK,
-                    count: item.count - half,
-                    data: item.data.clone(),
-                }),
-            });
-            world.emit(ChestAct::SetSlot {
-                id,
-                slot: free as u8,
-                item: Some(ChestItem {
-                    kind: ITEM_STACK,
-                    count: half,
-                    data: item.data.clone(),
-                }),
-            });
-            true
-        }
-        ChestCursor::Pack(idx) => {
-            let Some(free) = (BAR_SLOTS..pack.grid.len())
-                .chain(0..BAR_SLOTS)
-                .find(|&i| i != idx && pack.grid[i].is_none())
-            else {
-                return false;
-            };
-            let Some(split) = pack.split_slot(idx) else {
-                return false;
-            };
-            pack.grid[free] = Some(split);
-            pack.sync_views();
-            true
-        }
-    }
 }
 
 /// Deposits matching stackable items from the pack grid, behind the hotbar, into chest `id`.

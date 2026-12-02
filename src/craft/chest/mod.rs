@@ -22,6 +22,7 @@ mod tests_station;
 mod ui;
 mod ui_drag;
 mod ui_keys;
+mod ui_move;
 mod ui_ops;
 
 use std::time::Duration;

@@ -17,6 +17,21 @@ pub const TOOLTIP_DELAY: f32 = 0.4;
 pub const SLIDE: f32 = 12.0;
 /// Seconds of the cross-fade between two pictures of the title slideshow, at the end of [`SLIDE`].
 pub const SLIDE_FADE: f32 = 1.5;
+/// Seconds a toast takes to enter: it fades in and slides [`TOAST_SLIDE`] pixels to its place.
+pub const TOAST_IN: f32 = 0.16;
+/// Seconds a toast takes to fade out once its hold is over.
+pub const TOAST_OUT: f32 = 0.24;
+/// Distance in pixels a toast slides in from, on the side of the screen edge. Reduce motion sets
+/// it to nothing: the toast only fades.
+pub const TOAST_SLIDE: f32 = 16.0;
+/// Seconds an ordinary toast holds between its entry and its exit.
+pub const TOAST_NOTE: f32 = 2.5;
+/// Seconds a toast for something the player worked for holds.
+pub const TOAST_GOOD: f32 = 3.5;
+/// Seconds a toast the player should act on holds.
+pub const TOAST_WARN: f32 = 5.0;
+/// Seconds a toast for something rare holds.
+pub const TOAST_GREAT: f32 = 6.0;
 
 /// Returns `t` eased out: fast at the start, slow at the end. `t` is clamped to 0 to 1.
 pub fn ease_out(t: f32) -> f32 {

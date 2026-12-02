@@ -50,6 +50,7 @@ pub enum Field {
     ReduceMotion,
     CrosshairSize,
     CrosshairColour,
+    Toasts,
     Key(Bind),
 }
 
@@ -135,6 +136,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::ReduceMotion => play.reduce_motion = !play.reduce_motion,
         Field::CrosshairSize => play.crosshair.size = play.crosshair.resized(dir),
         Field::CrosshairColour => play.crosshair.colour = play.crosshair.colour.moved(dir),
+        Field::Toasts => play.toasts = play.toasts.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         Field::SpeedFx => {
             settings.view.speed_fx = bump_tenths(settings.view.speed_fx, dir, 0.0, 1.0);

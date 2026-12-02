@@ -43,6 +43,7 @@ pub fn describe_general(field: Field) -> &'static str {
         Field::WorldMarkers => "Minimal keeps the course, the active pin and friends.",
         Field::CrosshairSize => "Shown over sky, water and a cave. The usual size is 100%.",
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",
+        Field::Toasts => "Important keeps warnings, achievements and discoveries.",
         _ => "",
     }
 }

@@ -40,6 +40,7 @@ mod tests_servers;
 mod tests_ship_keys;
 #[cfg(test)]
 mod tests_view;
+mod toasts;
 
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
@@ -55,6 +56,7 @@ pub use reflect::Reflections;
 pub use servers::{SavedServer, default_servers};
 pub use shadows::{ShadowDetail, ShadowReach};
 pub use ship_keys::ShipKeys;
+pub use toasts::Toasts;
 
 use bevy::prelude::*;
 use bevy_persistent::StorageFormat;

@@ -1,13 +1,12 @@
-//! The in-game HUD: flight instruments in the ship, the one prompt line, the location and
-//! presence banner, the compass that points at every marker, the coordinates and climate
-//! lines, the minimap and the markers over the world. Everything hides behind menus and the
-//! computer.
+//! The in-game HUD: flight instruments in the ship, the one prompt line, the banner of places,
+//! the toasts, the compass that points at every marker, the coordinates and climate lines, the
+//! minimap and the markers over the world. Everything hides behind menus and the computer.
 //!
 //! What shows is one rule: `context::shown` maps where the player is to the elements that
 //! mean something there, and every element asks it. One edge margin, `theme::EDGE`, frames
 //! the screen: top left the place, top centre the compass, top right the minimap, bottom left
-//! the instruments and frame, bottom centre the prompt line. Nothing of the HUD sits on a
-//! panel: its texts and icons carry the HUD shadow of `ui::shade`, and start at the margin.
+//! the instruments and frame, bottom centre the prompt line, the toasts at the right edge above
+//! it. Nothing but a toast lies on a fill: texts and icons carry the HUD shadow of `ui::shade`.
 
 mod banner;
 mod climate;
@@ -36,8 +35,6 @@ mod switch;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_banner;
-#[cfg(test)]
 mod tests_climate;
 #[cfg(test)]
 mod tests_context;
@@ -65,6 +62,7 @@ mod tests_shown;
 mod tests_size;
 #[cfg(test)]
 mod tests_status;
+mod toasts;
 mod units;
 
 pub use climate::HudWeather;
@@ -138,7 +136,8 @@ fn spawn(mut commands: Commands) {
             onscreen::layer(),
             reticle::layer(),
             foe::layer(),
-            snow::screen()
+            snow::screen(),
+            toasts::layer()
         ],
     ));
 }
@@ -178,7 +177,7 @@ enum Step {
     Context,
     /// The elements read the world while the player controls the game.
     Playing,
-    /// The banner announces and fades.
+    /// The banner fades.
     Banner,
     /// Elements that entered or left their context fade.
     Fade,
@@ -227,9 +226,7 @@ fn steps(app: &mut App) {
     )
     .add_systems(
         Update,
-        (banner::announce, banner::fade.run_if(banner::showing))
-            .chain()
-            .in_set(Step::Banner),
+        banner::fade.run_if(banner::showing).in_set(Step::Banner),
     )
     .add_systems(Update, fade::step.in_set(Step::Fade));
 }
@@ -241,9 +238,9 @@ pub(super) fn plugin(app: &mut App) {
     compass::plugin(app);
     reticle::plugin(app);
     foe::plugin(app);
+    toasts::plugin(app);
     hurt(app);
     app.init_resource::<banner::Banner>()
-        .add_message::<crate::craft::ground::Note>()
         .init_resource::<context::Where>()
         .add_plugins((minimap::plugin, onscreen::plugin))
         .add_systems(OnEnter(Screen::Gameplay), spawn);

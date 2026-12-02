@@ -68,6 +68,8 @@ pub struct Gameplay {
     pub reduce_motion: bool,
     /// The size and the colour of the crosshair.
     pub crosshair: Crosshair,
+    /// Which toasts show, the short messages that say something happened.
+    pub toasts: super::Toasts,
 }
 
 impl Default for Gameplay {
@@ -80,6 +82,7 @@ impl Default for Gameplay {
             interface: InterfaceSize::Normal,
             reduce_motion: false,
             crosshair: Crosshair::default(),
+            toasts: super::Toasts::All,
         }
     }
 }

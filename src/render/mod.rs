@@ -40,6 +40,7 @@ mod scatter;
 mod season;
 mod seasons;
 mod shade;
+mod shelter;
 mod sky;
 mod skylight;
 mod starfield;
@@ -91,6 +92,8 @@ mod tests_season;
 #[cfg(test)]
 mod tests_seasons;
 #[cfg(test)]
+mod tests_shelter;
+#[cfg(test)]
 mod tests_sky;
 #[cfg(test)]
 mod tests_skylight;
@@ -123,6 +126,7 @@ pub use outline::{Outlined, Silhouette};
 pub use palette::Palette;
 pub use pixelate::Pixelate;
 pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
+pub use shelter::Shelter;
 pub use starfield::Starfield;
 pub use sun::SunDir;
 pub use vantage::{LocalSystem, Vantage};

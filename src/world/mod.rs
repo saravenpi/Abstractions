@@ -37,6 +37,7 @@ mod tests_enter;
 #[cfg(test)]
 mod tests_footing;
 pub mod trees;
+mod underground;
 
 pub use biome::{Biome, Blend, Locale, Look, Tract, ground_rgb};
 pub use blades::{BladeAssets, BladeMaterial, Cropped, TurfUniform, turf_at};
@@ -207,7 +208,12 @@ pub(super) fn plugin(app: &mut App) {
             ),
         )
         .add_systems(OnEnter(Screen::Title), end_world);
-    app.add_plugins((ground::plugin, blades::plugin, caves::plugin));
+    app.add_plugins((
+        ground::plugin,
+        blades::plugin,
+        caves::plugin,
+        underground::plugin,
+    ));
     stream_systems(app);
     chunks::near_looks(app);
     app.add_systems(

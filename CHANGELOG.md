@@ -131,6 +131,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Trees of one kind are no longer clones: each kind grows three different individuals at every age, and every tree leans a little its own way.
 - Grass no longer floats over a hole you dug.
 - Trees and bushes on distant hillsides no longer float over the ground.
+- Caves grow dark as you go down: the light of the sky fades over a second and a half, so cave lights and glowing life stand out.
 
 ## [0.13.0] - 2026-11-25
 

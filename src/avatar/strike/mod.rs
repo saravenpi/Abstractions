@@ -35,6 +35,7 @@ mod recoil;
 mod ribbon;
 pub mod sense;
 mod shape;
+mod shape_long;
 mod shape_mesh;
 mod show;
 mod solid;
@@ -55,6 +56,8 @@ mod wear;
 mod stage;
 #[cfg(test)]
 mod tests_act;
+#[cfg(test)]
+mod tests_arms;
 #[cfg(test)]
 mod tests_bump;
 #[cfg(test)]

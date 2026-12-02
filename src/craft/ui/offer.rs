@@ -43,13 +43,7 @@ pub fn offer(bench: &Bench, stock: &[Stock], place: &Place) -> Result<Offer, Why
 
 /// Returns the name of `proposal`: its head material from `stock` and the word for its shape.
 pub fn title(proposal: &Proposal, stock: &[Stock]) -> String {
-    let build = &proposal.build;
-    let total = crate::craft::build::mass(&build.pieces()).max(f32::EPSILON);
-    let word = noun(
-        proposal.design.intent,
-        build.head.mass / total,
-        build.reach(),
-    );
+    let word = noun(proposal.design.intent, &proposal.build);
     let head = stock.get(usize::from(proposal.design.of[1]));
     format!("{} {word}", head.map_or("bare", |s| called(&s.stuff)))
 }

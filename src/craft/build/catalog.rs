@@ -1,5 +1,9 @@
 //! Explicit categorized crafting catalog with clear ingredient requirements and gathering hints.
 
+use std::sync::LazyLock;
+
+use super::Figure;
+use super::catalog_arms::ARMS;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{Bag, ChargeKind, Material, Mineral, PlaceableKind, Stuff, WoodKind};
@@ -95,6 +99,8 @@ pub enum BlueprintOutput {
     ChosenBullet(u16),
     /// Crafted flintlock pistol or mineral rifle with barrel matching primary ore used.
     Firearm(GunKind),
+    /// A hand weapon of the catalogue, its head of the best head mineral used.
+    Melee(Figure),
     /// Crafted mineral plate or shielded Aegis armor piece forged from the highest-tier carried ore.
     Armor {
         /// Body slot the crafted piece equips into.
@@ -691,7 +697,10 @@ const CATALOG: &[Blueprint] = &[
     },
 ];
 
+/// Every blueprint: the main catalogue, then the weapons of the catalogue of arms.
+static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, ARMS].concat());
+
 /// Returns all explicit blueprints in the Crafting Workshop catalog.
 pub fn catalog() -> &'static [Blueprint] {
-    CATALOG
+    &ALL
 }

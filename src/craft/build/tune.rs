@@ -91,6 +91,10 @@ pub const SHAFT_LENGTHS: [[f32; 3]; 4] = [
     [1.0, 1.2, 1.4],
 ];
 
+/// Shaft length from which an edge on a haft is a glaive, in metres: longer than any blade the
+/// solver makes.
+pub const POLE: f32 = 1.2;
+
 /// Grip length the solver uses, in metres.
 pub const GRIP: f32 = 0.12;
 

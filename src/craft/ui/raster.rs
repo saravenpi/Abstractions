@@ -9,6 +9,7 @@ use std::f32::consts::FRAC_1_SQRT_2;
 
 use bevy::color::ColorToPacked;
 
+use super::raster_long::{GREAT, glaive, great, maul};
 use crate::craft::build::{Figure, Look};
 use crate::ui::theme;
 
@@ -27,11 +28,11 @@ const SPAN: [f32; 4] = [0.55, 0.7, 0.85, 1.0];
 /// Where a pixel centre lies on a tool, in shares of the picture: `back`, the distance from the
 /// tip back along the shaft, and `side`, the distance across it, positive toward the bottom right.
 #[derive(Debug, Clone, Copy)]
-struct Spot {
+pub(super) struct Spot {
     /// From the tip back along the shaft.
-    back: f32,
+    pub(super) back: f32,
     /// Across the shaft.
-    side: f32,
+    pub(super) side: f32,
 }
 
 /// Returns whether `at` is on a leaf point `long` and at most `wide` on each side, sharp at the
@@ -96,6 +97,9 @@ fn head(figure: Figure, at: Spot, half: f32, length: f32) -> bool {
         Figure::Axe => axe(at),
         Figure::Hammer => hammer(at),
         Figure::Club => (0.0..=0.5).contains(&t) && v.abs() <= half + 0.09 * (1.0 - t / 0.5),
+        Figure::Greatsword => great(at, length),
+        Figure::Glaive => glaive(at, half),
+        Figure::Maul => maul(at),
     }
 }
 
@@ -112,8 +116,10 @@ fn ink(look: &Look, figure: Figure, at: Spot, half: f32) -> Option<u8> {
         Figure::Knife => 0.52 * length,
         Figure::Spear => 0.15,
         Figure::Javelin => 0.09,
-        Figure::Axe | Figure::Hammer => 0.06,
+        Figure::Axe | Figure::Hammer | Figure::Maul => 0.06,
         Figure::Club => 0.0,
+        Figure::Greatsword => GREAT * length,
+        Figure::Glaive => 0.2,
     };
     let shaft = (start..=length).contains(&at.back) && at.side.abs() <= half;
     shaft.then(|| look.shaft.alpha())

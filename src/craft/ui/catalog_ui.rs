@@ -6,10 +6,12 @@ use super::bench::Bench;
 use super::click::Press;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
+use crate::craft::arms::form_of;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category, catalog};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::station::{Station, refused};
-use crate::craft::matter::Mineral;
+use crate::craft::build::{Figure, Look};
+use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, Role, Selected, Tone, empty_state, frame, icon_sized, label, theme};
 
@@ -36,12 +38,27 @@ pub fn output_preview(bp: &Blueprint, chosen: Mineral) -> ItemPreview {
         BlueprintOutput::Stack { stuff, .. } => ItemPreview::from_stuff(&stuff),
         BlueprintOutput::ChosenBullet(_) => ItemPreview::Bullet(chosen),
         BlueprintOutput::Firearm(kind) => ItemPreview::Gun(kind, chosen),
+        BlueprintOutput::Melee(figure) => melee(figure, chosen),
         BlueprintOutput::Armor { slot, shielded } => ItemPreview::Armor {
             slot,
             mineral: chosen,
             shielded,
         },
     }
+}
+
+/// Returns the preview of a hand weapon of `figure` with a head of `chosen`, or the bare mineral
+/// when the catalogue has no such weapon.
+fn melee(figure: Figure, chosen: Mineral) -> ItemPreview {
+    let Some(form) = form_of(figure) else {
+        return ItemPreview::Mineral(chosen);
+    };
+    let head = Stuff::Mineral(chosen);
+    let shaft = Stuff::Wood(WoodKind::Stick);
+    form.build(chosen)
+        .map_or(ItemPreview::Mineral(chosen), |build| {
+            ItemPreview::Tool(Look::of(&build, form.intent, Some(&head), Some(&shaft)))
+        })
 }
 
 /// Spawns the six category tabs (`All`, `Craftable`, `Basics`, `Weapons`, `Base`, `Tools`).

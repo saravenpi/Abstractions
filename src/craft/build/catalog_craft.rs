@@ -221,6 +221,11 @@ pub fn craft_blueprint(
             *pack = staged;
             Ok(format!("Made {} {}.", n, bp.name))
         }
+        BlueprintOutput::Melee(figure) => {
+            crate::craft::arms::make(&mut staged, figure, barrel, n)?;
+            *pack = staged;
+            Ok(format!("Made {} {}.", n, bp.name))
+        }
         BlueprintOutput::Armor { slot, shielded } => {
             for _ in 0..n {
                 staged

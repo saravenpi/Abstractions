@@ -35,6 +35,21 @@ fn unpack(q: u8, range: [f32; 2]) -> f32 {
     range[0] + f32::from(q.min(254)) / 254.0 * (range[1] - range[0])
 }
 
+/// The sizes of a build in metres and kilograms, before they are packed into a [`Design`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sizes {
+    /// Grip length behind the hand, 0.10 to 0.15 m.
+    pub grip: f32,
+    /// Shaft length from the hand to the head, 0.2 to 1.4 m.
+    pub length: f32,
+    /// Shaft diameter, within [`BORE`].
+    pub bore: f32,
+    /// Head mass, 0.05 to 2 kg.
+    pub head: f32,
+    /// Counterweight mass at the butt, 0.05 to 2 kg, or nothing.
+    pub counter: Option<f32>,
+}
+
 /// The shape of a build, its sizes as bytes and its materials as indices into a material list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Design {
@@ -70,6 +85,21 @@ impl Design {
             counter: NONE,
             hands: Hands::One,
             of: [of[0], of[1], of[2], NONE],
+        }
+    }
+
+    /// Returns a design for `intent` of `sizes`, held in `hands`, its shaft, head, binding and
+    /// counterweight made of the materials at `of`.
+    pub fn sized(intent: Intent, sizes: Sizes, hands: Hands, of: [u8; 4]) -> Self {
+        Self {
+            intent,
+            grip: pack(sizes.grip, GRIPS),
+            length: pack(sizes.length, LENGTHS),
+            bore: pack(sizes.bore, BORE),
+            head: pack(sizes.head, MASSES),
+            counter: sizes.counter.map_or(NONE, |kg| pack(kg, MASSES)),
+            hands,
+            of,
         }
     }
 

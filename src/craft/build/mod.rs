@@ -7,6 +7,7 @@
 
 mod blow;
 pub mod catalog;
+mod catalog_arms;
 pub mod catalog_craft;
 mod hit;
 mod inertia;
@@ -45,7 +46,7 @@ pub use hit::{Blow, Layer, Mode, Strike, reference, strike};
 pub use inertia::{Piece, balance, inertia, mass, moment};
 pub use look::{Figure, Look, Tint};
 pub use part::{Build, Form, Head, Shaft, Weight};
-pub use recipe::{Design, Recipe};
+pub use recipe::{Design, Recipe, Sizes};
 pub use solve::{Proposal, Proposals, Stock, assess, solve};
 pub use swing::{Swing, swing, tip_speed};
 pub use throw::{Throw, throw};

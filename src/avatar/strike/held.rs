@@ -5,7 +5,10 @@ use bevy::prelude::*;
 use super::act::Strike;
 use super::layer::Layer;
 use super::tune::{HEAVY_HEAD, LIGHT, PARRY, PARRY_LIGHT};
-use crate::craft::build::{Build, Form, Intent, Place, Recipe, Swing, Throw, mass, swing, throw};
+use crate::craft::arms::{Family, moveset_of};
+use crate::craft::build::{
+    Build, Figure, Form, Intent, Place, Recipe, Swing, Throw, mass, swing, throw,
+};
 
 /// How a build is swung, from its shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -96,5 +99,12 @@ impl Held {
     pub fn counter(&self) -> f32 {
         let weight = self.build.counterweight.map_or(0.0, |w| w.mass);
         weight / (weight + self.build.head.mass).max(f32::EPSILON)
+    }
+
+    /// Returns the animation family this tool plays, from the figure its build reads as: 1 knife,
+    /// 2 sword, 3 greatsword, 4 spear, 5 axe, 6 hammer, see `crate::craft::arms::WEAPONS`.
+    pub fn moveset(&self) -> u8 {
+        let figure = Figure::of(self.recipe.design.intent, &self.build);
+        moveset_of(Family::Hand(figure))
     }
 }

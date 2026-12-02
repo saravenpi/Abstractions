@@ -1,6 +1,6 @@
 //! Words for the pack: the plain names of materials, wood, ammo, placeables, and tool shapes.
 
-use crate::craft::build::{Figure, Intent};
+use crate::craft::build::{Build, Figure, Intent};
 use crate::craft::matter::{Mineral, Stuff};
 
 /// Returns the lowercase name of `mineral`.
@@ -76,7 +76,7 @@ fn bullet_label(mineral: Mineral) -> &'static str {
     }
 }
 
-/// Returns the word for a tool of `intent` whose head holds `share` of its mass, `reach` metres long.
-pub fn noun(intent: Intent, share: f32, reach: f32) -> &'static str {
-    Figure::of(intent, share, reach).word()
+/// Returns the word for a tool of `intent` built as `build`.
+pub fn noun(intent: Intent, build: &Build) -> &'static str {
+    Figure::of(intent, build).word()
 }

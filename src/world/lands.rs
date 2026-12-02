@@ -17,7 +17,8 @@ mod tests_thrive;
 pub(in crate::world) mod thrive;
 mod tune;
 
-pub use colour::{Carpet, Reading, Verdure};
+pub use colour::{Reading, Verdure};
+#[cfg(test)]
 pub use strata::rock_share;
 
 use super::SEA_LEVEL;

@@ -168,7 +168,8 @@ pub fn step_tracers(
             .as_deref()
             .map_or(Vec3::Y, |a| up(a, tracer.pos));
         let prev = tracer.pos;
-        tracer.vel += -tracer.drop * up_dir * dt;
+        let fall = tracer.drop * up_dir * dt;
+        tracer.vel -= fall;
         let next = prev + tracer.vel * dt;
         (tracer.prev, tracer.pos) = (prev, next);
         tracer.life -= dt;

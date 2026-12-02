@@ -52,6 +52,31 @@ pub struct Bounds {
     pub half: Vec3,
 }
 
+/// Returns the share along the segment `from` → `to` at which it first enters `bounds` grown by
+/// `pad` on every side, or nothing when it misses (the slab test,
+/// https://en.wikipedia.org/wiki/Slab_method).
+pub fn enter(from: Vec3, to: Vec3, bounds: &Bounds, pad: Vec3) -> Option<f32> {
+    let (low, high) = (
+        bounds.centre - bounds.half - pad,
+        bounds.centre + bounds.half + pad,
+    );
+    let way = to - from;
+    let (mut near, mut far) = (0.0_f32, 1.0_f32);
+    for axis in 0..3 {
+        let (o, d) = (from[axis], way[axis]);
+        if d.abs() < 1e-9 {
+            if o < low[axis] || o > high[axis] {
+                return None;
+            }
+            continue;
+        }
+        let (a, b) = ((low[axis] - o) / d, (high[axis] - o) / d);
+        near = near.max(a.min(b));
+        far = far.min(a.max(b));
+    }
+    (near <= far).then_some(near)
+}
+
 /// Returns the share of the energy a blow keeps when it lands `radius` metres from the hand on a
 /// tool whose head sits at `head` metres: all of it at the head, falling to [`SWEET_FLOOR`] at the
 /// grip and past the tip.

@@ -1,12 +1,14 @@
 //! Tests of the title slideshow as numbers: it advances after the slide time, the two pictures
-//! always share the whole view, it wraps after the last, and it drifts without ever uncovering
-//! the window.
+//! always share the whole view, it wraps after the last, and every picture of the set is a
+//! picture of the game, pixel for pixel, that covers the window.
 
-use bevy::math::Vec2;
+use bevy::asset::RenderAssetUsages;
+use bevy::image::{CompressedImageFormats, Image, ImageSampler, ImageType};
+use bevy::math::{UVec2, Vec2};
 
 use super::slides::Slideshow;
-use super::title::cover;
-use crate::ui::motion::{LEVEL_FADE, SLIDE, SLIDE_DRIFT, SLIDE_FADE};
+use super::title::{SLIDES, cover};
+use crate::ui::motion::{LEVEL_FADE, SLIDE, SLIDE_FADE};
 
 /// Seconds of one step of the tests.
 const STEP: f32 = 0.25;
@@ -74,41 +76,33 @@ fn the_slideshow_wraps_after_the_last() {
     assert_eq!((alone.slide, alone.next(1), alone.turn), (0, 0, 1));
 }
 
-/// A picture is never still and never smaller than the window: its scale moves every moment
-/// between 1 and 1 plus the drift, and it does not jump when it becomes the one shown.
+/// Every file of the set is read as a picture at least as wide as a 16 by 9 window, with the
+/// 360 rows the game drew it in and no more, and stays small in the binary. So one pixel of the
+/// file is one pixel of the game and none is shipped for nothing.
 #[test]
-fn a_picture_drifts_and_never_jumps() {
-    let mut show = Slideshow::starting(0, 3);
-    let mut before = show.zooms();
-    for _ in 0..(3.0 * SLIDE / 0.05) as u32 {
-        let turn = show.turn;
-        show.tick(0.05, 3);
-        let now = show.zooms();
-        let came = if show.turn == turn {
-            before.0
-        } else {
-            before.1
-        };
-        assert!((1.0..=1.0 + SLIDE_DRIFT).contains(&now.0), "{now:?}");
+fn every_slide_is_a_picture_of_the_game_pixel_for_pixel() {
+    for (index, file) in SLIDES.into_iter().enumerate() {
+        let (kind, formats) = (ImageType::Extension("png"), CompressedImageFormats::NONE);
+        let (sampler, usage) = (ImageSampler::nearest(), RenderAssetUsages::RENDER_WORLD);
+        let read = Image::from_buffer(file, kind, formats, true, sampler, usage);
+        let size = read.map(|image| image.size()).unwrap_or(UVec2::ZERO);
+        assert_eq!(size.y, 360, "slide {index} is {size}");
+        assert!(size.x * 9 >= size.y * 16, "slide {index} is {size}");
         assert!(
-            now.0 != came && (now.0 - came).abs() < 1.0e-3,
-            "{came} {now:?}"
+            file.len() <= 96 * 1024,
+            "slide {index}: {} bytes",
+            file.len()
         );
-        before = now;
     }
-    let fresh = Slideshow::starting(0, 3).zooms();
-    assert!((fresh.1 - 1.0 - SLIDE_DRIFT).abs() < 1.0e-6 && fresh.0 < fresh.1);
 }
 
-/// With "Reduce motion" a picture never drifts, the fade is short, and the two pictures
-/// still share the whole view.
+/// With "Reduce motion" the fade is short, and the two pictures still share the whole view.
 #[test]
-fn reduced_motion_stops_the_drift_and_shortens_the_fade() {
+fn reduced_motion_shortens_the_fade() {
     let mut show = Slideshow::starting(0, 3);
     show.calm = true;
     while show.turn < 2 {
         let (shown, next) = show.weights();
-        assert_eq!(show.zooms(), (1.0, 1.0));
         assert!((shown + next - 1.0).abs() < 1.0e-6, "{shown} {next}");
         assert_eq!(
             next > 0.0,
@@ -122,8 +116,8 @@ fn reduced_motion_stops_the_drift_and_shortens_the_fade() {
     assert!(show.calm && show.slide == 2);
 }
 
-/// Every picture of the set covers every window the title tests check, at every scale of its
-/// drift: the scale grows it about its middle, so it only ever covers more.
+/// A picture of either shape of the set covers every window the title tests check and more,
+/// and keeps its shape: it is never stretched.
 #[test]
 fn every_slide_covers_every_window() {
     let sizes = [
@@ -132,15 +126,20 @@ fn every_slide_covers_every_window() {
         Vec2::new(1000.0, 500.0),
         Vec2::new(960.0, 540.0),
         Vec2::new(1280.0, 720.0),
+        Vec2::new(3440.0, 1440.0),
         Vec2::new(3840.0, 2160.0),
     ];
-    for (size, aspect) in sizes.into_iter().flat_map(|s| [(s, 16.0 / 9.0), (s, 2.15)]) {
+    for (size, aspect) in sizes
+        .into_iter()
+        .flat_map(|s| [(s, 16.0 / 9.0), (s, 860.0 / 360.0)])
+    {
         let (shown, corner) = cover(size, aspect);
-        for scale in [1.0, 1.0 + 0.5 * SLIDE_DRIFT, 1.0 + SLIDE_DRIFT] {
-            let middle = corner + shown * 0.5;
-            let (low, high) = (middle - shown * 0.5 * scale, middle + shown * 0.5 * scale);
-            assert!(low.x <= 1.0e-3 && low.y <= 1.0e-3, "{size} {aspect} {low}");
-            assert!(high.x >= size.x - 1.0e-3 && high.y >= size.y - 1.0e-3);
-        }
+        let far = corner + shown;
+        assert!(
+            (shown.x / shown.y - aspect).abs() < 1.0e-3,
+            "{size} {shown}"
+        );
+        assert!(corner.x <= 1.0e-3 && corner.y <= 1.0e-3, "{size} {corner}");
+        assert!(far.x >= size.x - 1.0e-3 && far.y >= size.y - 1.0e-3);
     }
 }

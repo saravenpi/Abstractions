@@ -1,5 +1,6 @@
 //! Title screen: a slideshow of pictures of the game filling the window behind the main menu, and
-//! the version label under it. Each picture drifts slowly and the next one fades in over it.
+//! the version label under it. A picture holds still, each of its pixels sharp as in the game, and
+//! the next one fades in over it.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -14,11 +15,15 @@ use crate::menus::Menu;
 use crate::ui::{root_on, text, theme};
 
 /// The title pictures, in the order they show. The set is this list: add a file to
-/// `assets/images/title` and a line here. Each is a PNG in 256 colours, 1280 by 720 pixels.
-pub const SLIDES: [&[u8]; 1] = [include_bytes!("../../assets/images/title/01.png")];
+/// `assets/images/title` and a line here. Each is a PNG in 256 colours of 860 by 360 pixels: one
+/// pixel of the file is one pixel of the game, so no file holds more than the game drew.
+pub const SLIDES: [&[u8]; 2] = [
+    include_bytes!("../../assets/images/title/01.png"),
+    include_bytes!("../../assets/images/title/02.png"),
+];
 
 /// Share of the height a picture loses at its top when the window is wider than it, as the
-/// website frames it: the horizon and the robot stay in view.
+/// website frames it: the horizon, the robot and the nose of the ship stay in view.
 const FOCUS: f32 = 0.62;
 
 /// One of the two layers of the slideshow, and the picture it holds.
@@ -35,11 +40,7 @@ pub struct Picture {
 pub struct Incoming;
 
 /// What the slideshow writes of a layer.
-type Layer = (
-    &'static mut Picture,
-    &'static mut ImageNode,
-    &'static mut UiTransform,
-);
+type Layer = (&'static mut Picture, &'static mut ImageNode);
 
 /// Returns the size and the top-left corner, in pixels, of a picture of width over height
 /// `aspect` that covers a window of `size`: as small as it can be while it fills the window,
@@ -82,7 +83,7 @@ fn layer() -> impl Bundle {
         position_type: PositionType::Absolute,
         ..default()
     };
-    (empty, node, ImageNode::default(), UiTransform::IDENTITY)
+    (empty, node, ImageNode::default())
 }
 
 /// The version label in the bottom-right corner, on a strip so it reads over any picture.
@@ -102,7 +103,8 @@ fn version() -> impl Bundle {
 }
 
 /// Returns picture `slide` and its texture: the one `held` when it is that picture, else the
-/// file decoded now. The texture lives in the renderer only, so no copy of it stays in memory.
+/// file decoded now, sampled to the nearest pixel so the pixels of the game stay sharp at any
+/// size. The texture lives in the renderer only, so no copy of it stays in memory.
 /// A file that cannot be read gives the empty texture, once, and the background shows.
 fn fetch(
     slide: usize,
@@ -114,7 +116,7 @@ fn fetch(
         return (*held, texture.clone());
     }
     let (kind, formats) = (ImageType::Extension("png"), CompressedImageFormats::NONE);
-    let (sampler, usage) = (ImageSampler::linear(), RenderAssetUsages::RENDER_WORLD);
+    let (sampler, usage) = (ImageSampler::nearest(), RenderAssetUsages::RENDER_WORLD);
     let file = SLIDES[slide % SLIDES.len()];
     let read = Image::from_buffer(file, kind, formats, true, sampler, usage).ok();
     let shape = |image: &Image| image.width() as f32 / image.height().max(1) as f32;
@@ -126,7 +128,7 @@ fn fetch(
 /// Shows the slideshow on its two layers: the back one holds the picture shown and takes it from
 /// the front one when the turn changes, the front one holds the next picture while it fades in.
 /// A picture is decoded once, when its fade begins, and freed when no layer holds it: two are
-/// in memory at most. Both drift by their scale, which costs no layout.
+/// in memory at most.
 fn paint(
     show: Res<Slideshow>,
     mut images: ResMut<Assets<Image>>,
@@ -141,13 +143,9 @@ fn paint(
     if show.fading() && front.0.slide != next {
         (*front.0, front.1.image) = fetch(next, &back.0, &back.1.image, &mut images);
     }
-    let ((_, incoming), (shown, entering)) = (show.weights(), show.zooms());
-    back.2.scale = Vec2::splat(shown);
+    let (_, incoming) = show.weights();
     if front.1.color.alpha() != incoming {
         front.1.color.set_alpha(incoming);
-    }
-    if show.fading() {
-        front.2.scale = Vec2::splat(entering);
     }
 }
 

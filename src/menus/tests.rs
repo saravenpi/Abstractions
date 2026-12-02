@@ -82,6 +82,11 @@ fn stubs(app: &mut App, dir: &std::path::Path) {
 /// Builds a headless app with the screens, the menus, the UI and the board computer, at sixty
 /// frames per second. It starts on the main menu.
 fn app(tag: &str) -> App {
+    started(tag, |_| {})
+}
+
+/// Builds the app of [`app`], with `prepare` run on it before the plugins of the game are added.
+fn started(tag: &str, prepare: impl FnOnce(&mut App)) -> App {
     let mut app = App::new();
     app.add_plugins((
         MinimalPlugins,
@@ -91,6 +96,7 @@ fn app(tag: &str) -> App {
         InputFocusPlugin,
     ));
     stubs(&mut app, &scratch(tag));
+    prepare(&mut app);
     app.add_plugins((
         crate::screens::plugin,
         crate::menus::plugin,

@@ -1,22 +1,21 @@
-//! The slideshow of the title screen as numbers: which picture shows, when the next fades in
-//! over it, and how each drifts while it shows.
+//! The slideshow of the title screen as numbers: which picture shows and when the next fades in
+//! over it.
 
 use bevy::prelude::*;
 
 use crate::settings::{Persistent, Settings};
-use crate::ui::motion::{LEVEL_FADE, SLIDE, SLIDE_DRIFT, SLIDE_FADE, ease_out};
+use crate::ui::motion::{LEVEL_FADE, SLIDE, SLIDE_FADE, ease_out};
 
 /// Where the slideshow is. It exists only while the title screen shows.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct Slideshow {
     /// Index of the picture shown.
     pub slide: usize,
-    /// Pictures shown before this one since the title screen opened. Its parity gives the way
-    /// the picture drifts: in on even turns, out on odd ones.
+    /// Pictures shown before this one since the title screen opened.
     pub turn: u32,
     /// Seconds this picture has been the one shown, from 0 to [`SLIDE`].
     pub clock: f32,
-    /// True with the "Reduce motion" setting: no drift, and a short fade.
+    /// True with the "Reduce motion" setting: a short fade.
     pub calm: bool,
 }
 
@@ -68,28 +67,6 @@ impl Slideshow {
     pub fn weights(&self) -> (f32, f32) {
         let incoming = ease_out((self.clock - (SLIDE - self.fade())) / self.fade());
         (1.0 - incoming, incoming)
-    }
-
-    /// Returns the scale of the picture shown and of the next one: 1 for both when calm. A
-    /// picture goes from 1 to 1 + [`SLIDE_DRIFT`] over its whole time on screen on an even turn,
-    /// and back on an odd one, so it never jumps where two meet and never uncovers the window.
-    pub fn zooms(&self) -> (f32, f32) {
-        if self.calm {
-            return (1.0, 1.0);
-        }
-        let zoom = |turn: u32, age: f32| {
-            let along = (age / (SLIDE + SLIDE_FADE)).clamp(0.0, 1.0);
-            let grown = match turn.is_multiple_of(2) {
-                true => along,
-                false => 1.0 - along,
-            };
-            1.0 + SLIDE_DRIFT * grown
-        };
-        let begun = self.clock - (SLIDE - SLIDE_FADE);
-        (
-            zoom(self.turn, self.clock + SLIDE_FADE),
-            zoom(self.turn.wrapping_add(1), begun),
-        )
     }
 }
 

@@ -1,9 +1,11 @@
 //! Tests of the title slideshow in the app: it runs on the title screen with two layers and at
-//! most two pictures in memory, and nothing of it is left once the game is played.
+//! most two pictures in memory, its pictures keep their pixels sharp, and nothing of it is left
+//! once the game is played.
 
 use std::time::Duration;
 
 use bevy::asset::AssetPlugin;
+use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
@@ -71,4 +73,28 @@ fn nothing_of_the_slideshow_exists_in_gameplay() {
     (0..3).for_each(|_| app.update());
     assert!(!app.world().contains_resource::<Slideshow>());
     assert_eq!((layers.iter(app.world()).count(), images(&app)), (0, 0));
+}
+
+/// The picture shown is sampled to the nearest pixel, like the image of the game, and its layer
+/// is not scaled: a pixel of the picture is a sharp square at any window size, and it holds
+/// still.
+#[test]
+fn the_picture_shown_keeps_its_pixels_sharp() {
+    let mut app = app();
+    (0..3).for_each(|_| app.update());
+    let mut layers = app
+        .world_mut()
+        .query::<(&Picture, &ImageNode, &UiTransform)>();
+    let held: Vec<(Handle<Image>, Vec2)> = layers
+        .iter(app.world())
+        .filter(|layer| layer.0.slide < SLIDES.len())
+        .map(|layer| (layer.1.image.clone(), layer.2.scale))
+        .collect();
+    let [(texture, scale)] = held.as_slice() else {
+        panic!("one picture shows, found {}", held.len());
+    };
+    let images = app.world().resource::<Assets<Image>>();
+    let image = images.get(texture).expect("the picture shown is decoded");
+    assert_eq!(image.sampler, ImageSampler::nearest());
+    assert_eq!(*scale, Vec2::ONE);
 }

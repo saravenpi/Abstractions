@@ -103,16 +103,17 @@ fn the_tracker_writes_the_current_step() {
 }
 
 /// The tracker is a HUD element: under a root over the world, with no panel behind it, no
-/// border, and every text of it at the small size.
+/// border, and every text of it at the small size. Every node carries a `BackgroundColor`,
+/// which Bevy requires, so a panel is a fill that is not the clear default.
 #[test]
 fn the_tracker_follows_the_hud_rules() {
     let mut app = app("rules", true);
     let world = app.world_mut();
-    let mut roots =
-        world.query_filtered::<Has<BackgroundColor>, (With<Tracker>, With<OverWorld>)>();
-    assert_eq!(roots.iter(world).collect::<Vec<_>>(), [false]);
+    let mut roots = world.query_filtered::<Entity, (With<Tracker>, With<OverWorld>)>();
+    assert_eq!(roots.iter(world).count(), 1);
     let mut fills = world.query::<&BackgroundColor>();
-    assert_eq!(fills.iter(world).count(), 0, "the tracker has no panel");
+    let clear = |fill: &BackgroundColor| *fill == BackgroundColor::DEFAULT;
+    assert!(fills.iter(world).all(clear), "the tracker has no panel");
     let mut fonts = world.query::<&TextFont>();
     let px = |font: &TextFont| match font.font_size {
         FontSize::Px(size) => size,

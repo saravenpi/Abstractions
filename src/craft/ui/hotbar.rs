@@ -1,7 +1,8 @@
 //! The hotbar: six slots at the bottom centre of the game, black and white, the held one
 //! lit and marked by the accent bar along its foot, each with its number in its top left corner,
 //! the 24 pixel icon of its tool in its middle and a thin wear bar under the icon. The slots keep a very light fill, so a full slot and an empty one
-//! read apart; the numbers carry the HUD shadow.
+//! read apart; the numbers carry the HUD shadow. Beside a held gun that fires special rounds, a line
+//! names the rounds loaded, the ones picked next, and the key that picks them.
 
 use bevy::prelude::*;
 
@@ -9,11 +10,14 @@ use super::glyph::{HUD, wear_bar};
 use super::here::Here;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
+use crate::craft::gun::load::round_name;
+use crate::craft::gun::reload::LOAD_KEY;
+use crate::craft::gun::{LOADS, Load, fits};
 use crate::craft::pack::{Pack, SLOTS, SlotEntry};
 use crate::player::Squared;
 use crate::screens::{Screen, in_control};
 use crate::space::on_foot;
-use crate::ui::{OverWorld, Role, text, theme};
+use crate::ui::{OverWorld, Role, key_hint, text, theme};
 
 /// Side in pixels of one slot, which is also the height of the hotbar the prompt line stands above.
 pub const SIDE: f32 = 56.0;
@@ -41,6 +45,7 @@ fn spawn(mut commands: Commands) {
         bottom: px(theme::EDGE),
         width: percent(100),
         justify_content: JustifyContent::Center,
+        align_items: AlignItems::Center,
         column_gap: px(theme::S2),
         ..default()
     };
@@ -146,7 +151,25 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
     (node, BackgroundColor(back), Children::spawn(spawn))
 }
 
-/// Draws the slots again when the pack changes or the held item is drawn or slung.
+/// Returns the line beside the slots that names the rounds in the held gun, in plain words, and
+/// the one picked for the next reload when it differs: "poison bullets", or "bullets, fire bullets
+/// next". A gun that fires only its plain round has none.
+pub fn rounds_line(pack: &Pack) -> Option<String> {
+    let gun = pack.held_gun()?;
+    let ammo = gun.kind.stats().ammo;
+    LOADS
+        .iter()
+        .any(|load| *load != Load::Plain && fits(gun.kind, *load))
+        .then_some(())?;
+    let now = round_name(ammo, gun.load);
+    Some(match gun.pick == gun.load {
+        true => format!("{now}s"),
+        false => format!("{now}s, {}s next", round_name(ammo, gun.pick)),
+    })
+}
+
+/// Draws the slots again when the pack changes or the held item is drawn or slung, with the line
+/// of the rounds of the held gun and the key that picks the next.
 fn fill(
     (pack, squared): (Res<Pack>, Res<Squared>),
     here: Here,
@@ -172,9 +195,13 @@ fn fill(
         let slots: Vec<_> = (0..SLOTS)
             .map(|at| slot(at, resolve(at), (at == pack.bar.held, squared.drawn)))
             .collect();
+        let rounds = rounds_line(&pack);
         commands.entity(bar).with_children(|parent| {
             for one in slots {
                 parent.spawn(one);
+            }
+            if let Some(words) = rounds {
+                parent.spawn(key_hint(words, LOAD_KEY));
             }
         });
     }

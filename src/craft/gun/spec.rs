@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::kinds::{Ammo, GunKind};
+use super::load::Load;
 use crate::craft::matter::Mineral;
 
 /// Ballistic and handling profile of one firearm kind.
@@ -53,6 +54,12 @@ pub struct Gun {
     pub ammo: Option<Mineral>,
     /// Cumulative wear from 0 (new) to 1 (fouled/worn).
     pub wear: f32,
+    /// Kind of the rounds loaded, when any are.
+    #[serde(default)]
+    pub load: Load,
+    /// Kind of round the player picked: the next reload loads it.
+    #[serde(default)]
+    pub pick: Load,
 }
 
 impl Gun {
@@ -65,6 +72,8 @@ impl Gun {
             loaded: 0,
             ammo: None,
             wear: 0.0,
+            load: Load::Plain,
+            pick: Load::Plain,
         }
     }
 

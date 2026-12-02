@@ -1,6 +1,6 @@
 //! Slot grid operations: adding, draining, swapping, splitting, quick-moving, and sorting slots.
 
-use super::slot::{BAR_SLOTS, STACK_MAX, SlotEntry};
+use super::slot::{BAR_SLOTS, SlotEntry};
 use super::{Item, Pack};
 use crate::craft::armor::Armor;
 use crate::craft::gun::{Gun, GunKind};
@@ -15,7 +15,7 @@ fn sort_key(pack: &Pack, entry: &SlotEntry) -> (u8, String) {
         SlotEntry::Stack { stuff, .. } => {
             let group = match stuff {
                 Stuff::Placeable(_) | Stuff::Backpack(_) => 3,
-                Stuff::Bullet(_) => 4,
+                Stuff::Bullet(_) | Stuff::Round(..) => 4,
                 Stuff::Charge(_) => 5,
                 Stuff::Wood(_) => 6,
                 Stuff::Mineral(_) => 7,
@@ -46,10 +46,10 @@ impl Pack {
         self.grid
             .iter()
             .map(|slot| match *slot {
-                None => u32::from(STACK_MAX),
+                None => u32::from(stuff.stack()),
                 Some(SlotEntry::Stack {
                     stuff: s, count, ..
-                }) if s == *stuff => u32::from(STACK_MAX.saturating_sub(count)),
+                }) if s == *stuff => u32::from(stuff.stack().saturating_sub(count)),
                 _ => 0,
             })
             .sum()
@@ -67,9 +67,9 @@ impl Pack {
                 ..
             } = slot
                 && *s == stuff
-                && *has < STACK_MAX
+                && *has < stuff.stack()
             {
-                let add = count.min(STACK_MAX - *has);
+                let add = count.min(stuff.stack() - *has);
                 *has += add;
                 count -= add;
                 if count == 0 {
@@ -82,7 +82,7 @@ impl Pack {
                 break;
             }
             if self.grid[idx].is_none() {
-                let put = count.min(STACK_MAX);
+                let put = count.min(stuff.stack());
                 self.grid[idx] = Some(SlotEntry::Stack {
                     stuff,
                     material,
@@ -153,9 +153,9 @@ impl Pack {
             }),
         ) = (self.grid[from], self.grid[to])
             && a == b
-            && cb < STACK_MAX
+            && cb < b.stack()
         {
-            let move_n = ca.min(STACK_MAX - cb);
+            let move_n = ca.min(b.stack() - cb);
             self.grid[to] = Some(SlotEntry::Stack {
                 stuff: b,
                 material: mb,
@@ -230,9 +230,9 @@ impl Pack {
                     ..
                 }) = &mut self.grid[dst]
                     && *s == stuff
-                    && *has < STACK_MAX
+                    && *has < stuff.stack()
                 {
-                    let add = count.min(STACK_MAX - *has);
+                    let add = count.min(stuff.stack() - *has);
                     *has += add;
                     count -= add;
                     if count == 0 {
@@ -281,15 +281,15 @@ impl Pack {
                             ..
                         } = existing
                             && *s == stuff
-                            && *has < STACK_MAX
+                            && *has < stuff.stack()
                         {
-                            let add = count.min(STACK_MAX - *has);
+                            let add = count.min(stuff.stack() - *has);
                             *has += add;
                             count -= add;
                         }
                     }
                     while count > 0 {
-                        let put = count.min(STACK_MAX);
+                        let put = count.min(stuff.stack());
                         merged.push(SlotEntry::Stack {
                             stuff,
                             material,

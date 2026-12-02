@@ -14,7 +14,7 @@ use crate::life::body::PartKind;
 pub fn outer(class: Option<Class>, kind: PartKind) -> Outer {
     match class {
         None => Outer::Flesh,
-        Some(Class::Hide | Class::Wood | Class::Resin) => Outer::Hide,
+        Some(Class::Hide | Class::Wood | Class::Resin | Class::Gland) => Outer::Hide,
         Some(Class::Cuticle) => Outer::Shell,
         Some(Class::Keratin) if kind == PartKind::Plate => Outer::Plate,
         Some(Class::Keratin | Class::Antler) => Outer::Horn,

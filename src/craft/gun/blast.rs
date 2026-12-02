@@ -1,9 +1,11 @@
-//! The blast of a launcher shell: where it stops, every animal with a part inside the radius takes
-//! one blunt blow at its nearest part, weaker with the square of the share of the radius it is
-//! from the centre.
+//! The blast of a launcher shell or an explosive round: where it stops, every animal with a part
+//! inside the radius takes one blunt blow at its nearest part, weaker with the square of the share
+//! of the radius it is from the centre. A shell of poison, fire or shock carries its load to each.
 
 use bevy::prelude::*;
 
+use super::load::Load;
+use super::load::tune::BURST_SHARE;
 use super::tune::BLAST_JOULES;
 use crate::avatar::strike::sense::Parts;
 use crate::avatar::strike::{Hit, Outcome, Tip};
@@ -27,11 +29,18 @@ fn keep(near: &mut [Option<Near>; MOST], found: Near) {
     }
 }
 
-/// Returns the blunt blow a blast of `radius` metres lands `distance` metres from its centre.
-pub fn blast_blow(distance: f32, radius: f32) -> Blow {
+/// Returns the blunt blow a blast of a round of `load` and `radius` metres lands `distance` metres
+/// from its centre: the full blast of a shell, [`BURST_SHARE`] of it for an explosive bullet or
+/// arrow.
+pub fn blast_blow(distance: f32, radius: f32, load: Load) -> Blow {
     let fall = (1.0 - distance / radius.max(f32::EPSILON)).clamp(0.0, 1.0);
+    let share = if load == Load::Explosive {
+        BURST_SHARE
+    } else {
+        1.0
+    };
     Blow {
-        energy: BLAST_JOULES * fall * fall,
+        energy: BLAST_JOULES * share * fall * fall,
         mode: Mode::Blunt,
         width: 0.2,
         area: 0.04,
@@ -39,11 +48,12 @@ pub fn blast_blow(distance: f32, radius: f32) -> Blow {
     }
 }
 
-/// Strikes every living animal with a part within `radius` of `at`, as blows by `by`.
+/// Strikes every living animal with a part within `radius` of `at`, as blows by `by` of a round of
+/// `load`.
 pub fn burst(
     (parts, creatures): (&Parts, &Query<(), Live>),
     at: Vec3,
-    (radius, by): (f32, Entity),
+    (radius, by, load): (f32, Entity, Load),
     hits: &mut MessageWriter<Hit>,
 ) {
     let mut near: [Option<Near>; MOST] = [None; MOST];
@@ -62,13 +72,14 @@ pub fn burst(
             part,
             at: centre,
             along: (centre - at).normalize_or(Vec3::Y),
-            blow: blast_blow(distance, radius),
+            blow: blast_blow(distance, radius, load),
             intent: Intent::Crush,
             tip: Tip {
                 stiffness: 30.0,
                 mass: 0.5,
             },
             outcome: Outcome::Clean,
+            load,
         });
     }
 }

@@ -75,7 +75,7 @@ fn stack_signature(stuff: &Stuff) -> String {
         return match stuff {
             Stuff::Wood(_) => "wood".to_string(),
             Stuff::Charge(_) => "propellant".to_string(),
-            Stuff::Bullet(_) => "ammunition".to_string(),
+            Stuff::Bullet(_) | Stuff::Round(..) => "ammunition".to_string(),
             Stuff::Placeable(_) => "placeable".to_string(),
             Stuff::Backpack(_) => "backpack".to_string(),
             Stuff::Mineral(_) => "stone".to_string(),

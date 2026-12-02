@@ -5,40 +5,38 @@ use crate::craft::gun::Gun;
 use crate::craft::matter::{ChargeKind, Class, Grade, Mineral, Stuff, Treatments};
 use crate::craft::pack::{Pack, SlotEntry};
 
-/// Returns every stack of hide carried in `pack`: its stuff and how many units it holds.
-fn hides(pack: &Pack) -> Vec<(Stuff, u16)> {
-    let hide = |entry: &SlotEntry| match *entry {
-        SlotEntry::Stack { stuff, count, .. } => {
-            let skin = matches!(
-                stuff,
-                Stuff::Tissue {
-                    class: Class::Hide,
-                    ..
-                }
-            );
-            skin.then_some((stuff, count))
-        }
+/// Returns every stack of a part of one of `classes` carried in `pack`, from any animal: its stuff
+/// and how many units it holds.
+fn parts(pack: &Pack, classes: &[Class]) -> Vec<(Stuff, u16)> {
+    let part = |entry: &SlotEntry| match *entry {
+        SlotEntry::Stack {
+            stuff: stuff @ Stuff::Tissue { class, .. },
+            count,
+            ..
+        } => classes.contains(&class).then_some((stuff, count)),
         _ => None,
     };
-    pack.grid.iter().flatten().filter_map(hide).collect()
+    pack.grid.iter().flatten().filter_map(part).collect()
 }
 
-/// Returns a hide of no animal, which stands for the ingredient while the pack carries none.
-fn any_hide() -> Stuff {
+/// Returns a part of `class` of no animal, which stands for the ingredient while the pack carries
+/// none.
+fn no_part(class: Class) -> Stuff {
     Stuff::Tissue {
         planet: 0,
         species: 0,
         tissue: 0,
-        class: Class::Hide,
+        class,
         grade: Grade::Good,
         treated: Treatments::default(),
     }
 }
 
-/// Takes `want` units of hide out of `pack`, from any animal, and returns whether it held enough.
-fn take_hides(pack: &mut Pack, want: u16) -> bool {
+/// Takes `want` units of parts of `classes` out of `pack`, from any animal, and returns whether it
+/// held enough.
+fn take_parts(pack: &mut Pack, classes: &[Class], want: u16) -> bool {
     let mut rem = want;
-    for (stuff, count) in hides(pack) {
+    for (stuff, count) in parts(pack, classes) {
         let take = count.min(rem);
         if take > 0 && pack.take_count(&stuff, take) {
             rem -= take;
@@ -60,7 +58,14 @@ pub fn ingredient_have(pack: &Pack, need: &IngredientNeed, chosen: Mineral) -> u
             .iter()
             .map(|&m| pack.count_of(&Stuff::Mineral(m)))
             .sum(),
-        IngredientNeed::AnyHide => hides(pack).iter().map(|(_, n)| u32::from(*n)).sum(),
+        IngredientNeed::AnyHide => parts(pack, &[Class::Hide])
+            .iter()
+            .map(|(_, n)| u32::from(*n))
+            .sum(),
+        IngredientNeed::AnyPart { classes, .. } => parts(pack, classes)
+            .iter()
+            .map(|(_, n)| u32::from(*n))
+            .sum(),
     }
 }
 
@@ -90,11 +95,15 @@ pub fn ingredient_sample(need: &IngredientNeed, pack: &Pack, chosen: Mineral) ->
             (label.to_string(), Stuff::Mineral(best))
         }
         IngredientNeed::AnyHide => {
-            let carried = hides(pack).first().map(|(stuff, _)| *stuff);
+            let carried = parts(pack, &[Class::Hide]).first().map(|(stuff, _)| *stuff);
             (
                 "hide (any animal)".to_string(),
-                carried.unwrap_or_else(any_hide),
+                carried.unwrap_or(no_part(Class::Hide)),
             )
+        }
+        IngredientNeed::AnyPart { label, classes, .. } => {
+            let carried = parts(pack, classes).first().map(|(stuff, _)| *stuff);
+            (label.to_string(), carried.unwrap_or(no_part(classes[0])))
         }
     }
 }
@@ -142,7 +151,12 @@ fn consume_need(
             }
             (rem == 0).then_some(primary)
         }
-        IngredientNeed::AnyHide => take_hides(pack, want).then_some(Mineral::Ironstone),
+        IngredientNeed::AnyHide => {
+            take_parts(pack, &[Class::Hide], want).then_some(Mineral::Ironstone)
+        }
+        IngredientNeed::AnyPart { classes, .. } => {
+            take_parts(pack, classes, want).then_some(Mineral::Ironstone)
+        }
     }
 }
 

@@ -32,7 +32,7 @@ pub enum GunKind {
 }
 
 /// What a firearm is loaded with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Ammo {
     /// Mineral bullets of any stone.
     Bullet,

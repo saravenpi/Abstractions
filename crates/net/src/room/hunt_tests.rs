@@ -125,3 +125,25 @@ fn a_later_player_finds_the_hunt() {
     let dan = join(&mut fresh, 1, hello("Dan", 4), 100.0, &mut empty);
     assert!(events(&empty, dan).is_empty());
 }
+
+/// A dose reaches the others and not its sender; a dose on a part or of a kind that does not exist
+/// is dropped, and the server keeps nothing of it.
+#[test]
+fn a_dose_reaches_the_others() {
+    let (mut room, ada, bob, mut out) = pair();
+    let dose = |part, load| Act::Dose {
+        animal: animal(0),
+        part,
+        load,
+    };
+    act(&mut room, ada, dose(2, 3), (101.0, &mut out));
+    act(&mut room, ada, dose(64, 3), (101.0, &mut out));
+    act(&mut room, ada, dose(2, 200), (101.0, &mut out));
+    let told = Event::Dose {
+        animal: animal(0),
+        part: 2,
+        load: 3,
+    };
+    assert_eq!(events(&out, bob), [told]);
+    assert!(events(&out, ada).is_empty());
+}

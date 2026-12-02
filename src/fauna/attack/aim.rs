@@ -79,7 +79,7 @@ fn aimed(
 pub fn worth(species: &Species, index: usize) -> bool {
     let part = species.body.parts.get(index);
     let tissue = part.and_then(|p| species.tissues.get(usize::from(p.tissue)).map(|t| (t, p)));
-    tissue.is_some_and(|(t, p)| Class::of(t.kind, p.kind).is_some())
+    tissue.is_some_and(|(t, p)| Class::taken(t.kind, p.kind).is_some())
 }
 
 /// Returns the part of a carcass that an eye at `eye` looks at and that is worth cutting, among the

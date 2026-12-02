@@ -112,7 +112,7 @@ pub mod serde_grid {
                     } => SlotEntry::Stack {
                         stuff,
                         material,
-                        count: count.clamp(1, STACK_MAX),
+                        count: count.clamp(1, stuff.stack()),
                     },
                     other => other,
                 });

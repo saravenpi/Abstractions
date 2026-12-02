@@ -1,13 +1,17 @@
-//! Craftable mineral firearms, ballistics, ADS zoom, and firing state.
+//! Craftable mineral firearms, the kinds of round they load, ballistics, ADS zoom, and firing
+//! state.
 
 pub mod ads;
 pub mod ballistics;
 mod blast;
+mod boom;
 pub mod fire;
 mod forge;
 mod forge_parts;
 pub mod kinds;
+pub mod load;
 pub mod mesh;
+pub mod reload;
 pub mod shoot;
 pub mod spec;
 pub mod state;
@@ -17,12 +21,15 @@ pub mod tune;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_reload;
+#[cfg(test)]
 mod tests_trigger;
 
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
 pub use kinds::{Ammo, GunKind, KINDS};
+pub use load::{LOADS, Load, fits};
 pub use spec::{Gun, GunStats};
 pub use state::{BulletTracer, GunState, MuzzleFlash, ShotFired};
 
@@ -36,6 +43,8 @@ pub fn plugin(app: &mut App) {
         .add_message::<crate::audio::Gunshot>()
         .add_message::<crate::effects::Fling>()
         .add_message::<crate::avatar::strike::Hit>()
+        .add_message::<crate::avatar::blow::Blow>()
+        .add_message::<crate::effects::Quake>()
         .add_systems(
             Update,
             (

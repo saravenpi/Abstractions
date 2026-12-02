@@ -1,10 +1,11 @@
-//! Ambient effects: drifting particles and the small life around the player, and the marks of a
-//! fight.
+//! Ambient effects: drifting particles and the small life around the player, the marks of a
+//! fight and the marks of an ailing animal.
 //!
 //! Everything here lives in render space around the camera of a planet. Heights are read along
 //! the local vertical through the anchor, never from render `y`, and the pooled entities are
 //! marked `Rebased` so an anchor rebase leaves them where they were on the planet.
 
+mod ail;
 mod bugs;
 mod combat;
 mod disc;
@@ -54,22 +55,28 @@ pub struct Sight;
 
 /// Registers the ambient particle pool and its systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((water::plugin, fleck::plugin, bugs::plugin, combat::plugin))
-        .init_resource::<rng::Rng>()
-        .init_resource::<sense::Sensed>()
-        .init_resource::<eye::Eye>()
-        .add_systems(Startup, pool::build)
-        .add_systems(OnEnter(Screen::Gameplay), pool::spawn)
-        .add_systems(
-            Update,
-            (
-                eye::watch.in_set(Sight),
-                sense::sense,
-                shed::gather.run_if(on_timer(GATHER)),
-                sim::step,
-            )
-                .chain()
-                .run_if(playing)
-                .run_if(eye::grounded),
-        );
+    app.add_plugins((
+        water::plugin,
+        fleck::plugin,
+        bugs::plugin,
+        combat::plugin,
+        ail::plugin,
+    ))
+    .init_resource::<rng::Rng>()
+    .init_resource::<sense::Sensed>()
+    .init_resource::<eye::Eye>()
+    .add_systems(Startup, pool::build)
+    .add_systems(OnEnter(Screen::Gameplay), pool::spawn)
+    .add_systems(
+        Update,
+        (
+            eye::watch.in_set(Sight),
+            sense::sense,
+            shed::gather.run_if(on_timer(GATHER)),
+            sim::step,
+        )
+            .chain()
+            .run_if(playing)
+            .run_if(eye::grounded),
+    );
 }

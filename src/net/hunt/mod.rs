@@ -107,6 +107,7 @@ fn waiting(hunted: Res<Hunted>, location: Option<Res<Location>>) -> bool {
 /// Registers the hunt of a session. Every system waits for a link, so single player runs none.
 pub fn plugin(app: &mut App) {
     app.add_message::<Hit>()
+        .add_message::<crate::fauna::Dosed>()
         .init_resource::<Hunted>()
         .init_resource::<Echoes>()
         .add_systems(

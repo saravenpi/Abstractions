@@ -1,9 +1,12 @@
-//! Tracer spawning: each fired round becomes a glowing bolt, stretched to the look of its kind,
-//! flying at the speed and with the drop of its gun and the power of its draw.
+//! Tracer spawning: each fired round becomes a glowing bolt, stretched to the look of its kind and
+//! glowing the colour of its load, flying at the speed and with the drop of its gun and the power
+//! of its draw.
 
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
+use super::load::Load;
+use super::load::tune::BURST_RADIUS;
 use super::tune::{BULLET_DROP, FLIGHT, LOB_DROP};
 use super::{Ammo, BulletTracer, GunKind, ShotFired};
 use crate::avatar::Own;
@@ -19,6 +22,22 @@ fn bolt(kind: GunKind) -> Vec3 {
         GunKind::Bow => Vec3::new(0.7, 0.7, 2.2),
         _ => Vec3::ONE,
     }
+}
+
+/// Returns the radius of the burst of a round of `load` for `ammo` from a gun whose own blast is
+/// `own` metres: a shell keeps its own, an explosive bullet or arrow bursts, other rounds do not.
+fn blast(own: f32, ammo: Ammo, load: Load) -> f32 {
+    match (load, ammo) {
+        (Load::Explosive, Ammo::Arrow) => BURST_RADIUS[1],
+        (Load::Explosive, _) => BURST_RADIUS[0],
+        _ => own,
+    }
+}
+
+/// Returns the linear RGB colour a tracer of `shot` glows: the colour of its load, or of its stone
+/// for a plain round.
+fn glow(shot: &ShotFired) -> [f32; 3] {
+    shot.load.hint().unwrap_or(STONE_TONES[shot.ammo as usize])
 }
 
 /// Builds and spawns a single tracer entity for `shot`.
@@ -39,8 +58,9 @@ fn spawn_one(
         life: FLIGHT,
         damage: stats.damage * power,
         ammo: shot.ammo,
+        load: shot.load,
         shooter: shot.local.then_some(shooter).flatten(),
-        blast: stats.blast,
+        blast: blast(stats.blast, stats.ammo, shot.load),
         drop: if lob { LOB_DROP } else { BULLET_DROP },
         local: shot.local,
     };
@@ -64,7 +84,7 @@ pub fn spawn_tracers(
         let mesh = bolt
             .get_or_insert_with(|| meshes.add(Cuboid::new(0.024, 0.024, 0.36)))
             .clone();
-        let rgb = STONE_TONES[shot.ammo as usize];
+        let rgb = glow(shot);
         let emissive = LinearRgba::rgb(rgb[0] * 4.5 + 1.4, rgb[1] * 4.5 + 1.0, rgb[2] * 4.5 + 0.6);
         let mat = materials.add(StandardMaterial {
             base_color: Color::linear_rgb(rgb[0], rgb[1], rgb[2]),

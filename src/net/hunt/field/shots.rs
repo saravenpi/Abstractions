@@ -1,15 +1,21 @@
 //! Firearm shot relay in a session: local shots convert to the planet frame and go to the server,
-//! and remote shots on the same body replay tracer visuals and gunshot audio.
+//! and remote shots on the same body replay tracer visuals, in the colour of their kind of round,
+//! and gunshot audio.
 
 use abstractions_net::wire::{ClientMsg, ServerMsg, Shot};
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use crate::audio::Gunshot;
-use crate::craft::gun::{GunKind, KINDS, ShotFired};
+use crate::craft::gun::{GunKind, KINDS, Load, ShotFired};
 use crate::craft::matter::Mineral;
 use crate::net::link::{FromServer, Link};
 use crate::space::{Anchor, Frame};
+
+/// Bits of the ammo byte of a [`Shot`] below the load: the mineral of the round takes the five low
+/// bits, as there are fewer than 32 minerals, and the kind of round the three high ones. A plain
+/// round keeps the byte protocol 8 always sent.
+pub const LOAD_SHIFT: u8 = 5;
 
 /// Encodes a firearm chassis kind into its wire tag, its place in [`KINDS`]: `0` pistol, `1`
 /// rifle, `2` shotgun, `3` burst carbine, `4` charge beam, `5` launcher, `6` bow.
@@ -54,7 +60,7 @@ pub fn to_wire(shot: &ShotFired, anchor: &Anchor) -> Option<Shot> {
         dir,
         kind: gun_kind_code(shot.kind),
         barrel: mineral_code(shot.barrel),
-        ammo: mineral_code(shot.ammo),
+        ammo: mineral_code(shot.ammo) | shot.load.code() << LOAD_SHIFT,
     })
 }
 
@@ -76,7 +82,8 @@ pub fn from_wire(shot: &Shot, anchor: &Anchor) -> Option<ShotFired> {
         dir,
         kind: gun_kind_of(shot.kind),
         barrel: mineral_of(shot.barrel),
-        ammo: mineral_of(shot.ammo),
+        ammo: mineral_of(shot.ammo & ((1 << LOAD_SHIFT) - 1)),
+        load: Load::of_code(shot.ammo >> LOAD_SHIFT),
         local: false,
         power: 1.0,
     })

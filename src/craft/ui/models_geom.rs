@@ -393,6 +393,14 @@ fn tissue_tris(class: Class) -> Vec<Tri> {
             8,
             [0.84, 0.56, 0.14],
         ),
+        Class::Gland => push_prism(
+            &mut out,
+            Vec3::new(0.0, -0.12, 0.0),
+            Vec3::new(0.0, 0.12, 0.0),
+            (0.16, 0.1),
+            8,
+            [0.72, 0.46, 0.5],
+        ),
     }
     out
 }

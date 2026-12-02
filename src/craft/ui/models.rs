@@ -49,6 +49,7 @@ impl ItemPreview {
             Stuff::Wood(w) => ItemPreview::Wood(w),
             Stuff::Charge(c) => ItemPreview::Charge(c),
             Stuff::Bullet(m) => ItemPreview::Bullet(m),
+            Stuff::Round(_, load) => ItemPreview::Bullet(load.core().unwrap_or(Mineral::Basalt)),
             Stuff::Placeable(p) => ItemPreview::Placeable(p),
             Stuff::Backpack(_) => ItemPreview::Tissue(Class::Hide),
             Stuff::Tissue { class, .. } => ItemPreview::Tissue(class),

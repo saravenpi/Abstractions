@@ -101,6 +101,7 @@ fn hit(
             mass: held.build.head.mass,
         },
         outcome: Outcome::Clean,
+        load: crate::craft::gun::Load::Plain,
     }
 }
 

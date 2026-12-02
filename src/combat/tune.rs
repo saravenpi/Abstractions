@@ -67,3 +67,18 @@ pub const DODGE_IFRAMES: [f32; 2] = [0.0, 0.3];
 
 /// Speed a dodge pushes the robot at, in metres per second.
 pub const DODGE_SPEED: f32 = 7.0;
+
+/// Share of its full health a poisoned animal loses each second, unitless: 14 seconds of poison
+/// take 21 percent. Monster Hunter World poison takes 80 to 130 points over 18 to 25 seconds from
+/// a monster of a few thousand (https://monsterhunterworld.wiki.fextralife.com/Poison).
+pub const POISON_DRAIN: f32 = 0.015;
+
+/// Share of its full health a burning animal loses each second, unitless: 6 seconds of fire take
+/// 21 percent, as fast as poison is slow.
+pub const BURN_DRAIN: f32 = 0.035;
+
+/// Share of its top speed a sleeping animal keeps, unitless.
+pub const SLEEP_PACE: f32 = 0.45;
+
+/// Share of its top speed a poisoned animal keeps, unitless.
+pub const POISON_PACE: f32 = 0.85;

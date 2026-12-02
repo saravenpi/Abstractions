@@ -62,7 +62,7 @@ type Struck = (
 /// whether it killed.
 fn told(hit: &Hit, broke: bool, killed: bool) -> combat::Hit {
     let blow = match (hit.item, hit.intent) {
-        (u32::MAX, _) => combat::Blow::Shot,
+        (u32::MAX, intent) => hit.load.blow(intent == Intent::Crush),
         (_, Intent::Cut) => combat::Blow::Slash,
         (_, Intent::Pierce | Intent::Throw) => combat::Blow::Pierce,
         (_, Intent::Crush) => combat::Blow::Blunt,

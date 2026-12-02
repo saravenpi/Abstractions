@@ -93,6 +93,8 @@ fn every_act_comes_back_at_its_size() {
         part: 2,
     };
     size(&ClientMsg::Hunt(broke));
+    let (animal, part, load) = (animal(), 7, 3);
+    assert!(size(&ClientMsg::Hunt(Act::Dose { animal, part, load })) <= 36);
 }
 
 /// Every event of a server comes back, and a carcass stays within its documented size.
@@ -116,6 +118,8 @@ fn every_event_comes_back_at_its_size() {
     };
     size(&ServerMsg::Hunt(carved));
     size(&ServerMsg::Hunt(Event::Stuck(spear())));
+    let (animal, part, load) = (animal(), 7, 3);
+    assert!(size(&ServerMsg::Hunt(Event::Dose { animal, part, load })) <= 36);
 }
 
 /// Every other event of a server comes back, the state of the hunt after joining included.

@@ -6,6 +6,7 @@ use super::outcome::Outcome;
 use super::tune::SWEET_FLOOR;
 use crate::combat::{Capsule, Contact, sweep};
 use crate::craft::build::{Blow, Intent};
+use crate::craft::gun::Load;
 
 /// The head of the tool that struck, as the sound and the harm read it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,6 +42,8 @@ pub struct Hit {
     pub tip: Tip,
     /// What the swing came to: clean, glanced off or stopped.
     pub outcome: Outcome,
+    /// The kind of round that struck, plain for every blow that is not a round of a gun.
+    pub load: Load,
 }
 
 /// A box in its own frame: a part's bounds.

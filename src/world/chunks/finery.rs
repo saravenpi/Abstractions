@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use bevy::tasks::{block_on, futures_lite::future::poll_once};
 
 use super::build::render_only;
+use super::dither::redither;
 use super::fine::{Refined, Refining};
 use super::spawn::Spawner;
 use crate::world::blades::BladeAssets;
@@ -94,7 +95,9 @@ pub fn dress_props(
 }
 
 /// Keeps the leaves of every near look in step with their props: they fade in and out by the same range,
-/// and cast a shadow while their props do.
+/// and cast a shadow while their props do. A range that comes or goes redraws the leaves through
+/// [`redither`], since Bevy picks the dithered pipeline only when a mesh changes: leaves left on it with no
+/// range would discard every pixel, and leaves left off it would never fade.
 pub fn match_leaves(
     mut commands: Commands,
     dressed: Query<(&Refined, Worn)>,
@@ -104,12 +107,12 @@ pub fn match_leaves(
         let Some((child, Ok((held, was)))) = refined.leaves.map(|e| (e, leaves.get(e))) else {
             continue;
         };
+        if held.is_some() != range.is_some() {
+            redither(&mut commands, child, range.cloned());
+        } else if let Some(range) = range.filter(|_| held != range) {
+            commands.entity(child).try_insert(range.clone());
+        }
         let mut leaf = commands.entity(child);
-        match range.filter(|_| held != range) {
-            Some(range) => leaf.try_insert(range.clone()),
-            None if held.is_some() && range.is_none() => leaf.try_remove::<VisibilityRange>(),
-            None => &mut leaf,
-        };
         match (dark, was) {
             (true, false) => leaf.try_insert(NotShadowCaster),
             (false, true) => leaf.try_remove::<NotShadowCaster>(),
@@ -117,3 +120,7 @@ pub fn match_leaves(
         };
     }
 }
+
+#[cfg(test)]
+#[path = "tests_finery.rs"]
+mod tests;

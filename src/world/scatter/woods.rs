@@ -11,12 +11,13 @@ use super::forest::{Forest, Site, forest};
 use super::grow::{Flora, growth};
 use super::pass::{Ctx, Ground};
 use super::sampler::Sampler;
+use super::tracts::room_at;
 use super::tune::{AIRLESS, CLOSURE, FOREST_CAP, PROP_TRIS, SALTS, SPANS};
 use super::{BIG_CAP, SMALL_CAP, TRI_BUDGET};
 use crate::climate::Climate;
-use crate::world::Terrain;
 use crate::world::globe::Reserve;
 use crate::world::lands::thrive::climate_at;
+use crate::world::{Lines, Terrain};
 
 /// The tree architecture: trunk and branches.
 const TREE: u8 = 0;
@@ -58,13 +59,13 @@ impl Woods {
     }
 
     /// Returns the forest at chart position `w` of `terrain` in the climate `air`, `rise` metres above the
-    /// sea on ground of `slope` whose plant cover is `soil`.
+    /// sea on ground of `slope` whose plant cover is `soil`, where the tracts let the shares `room` stand.
     pub fn at(
         &self,
         terrain: &Terrain,
         w: Vec2,
         air: Option<&Climate>,
-        ground: [f32; 3],
+        (ground, room): ([f32; 3], [f32; 2]),
     ) -> Forest {
         let p = terrain.embed(w.x, 0.0, w.y);
         let read = |i: usize| self.noise[i].get((p / SPANS[i]).to_array()) as f32;
@@ -79,6 +80,7 @@ impl Woods {
             lush: self.lush,
             noise: [read(0), read(1)],
             home: self.home(terrain, w),
+            room,
         })
     }
 }
@@ -86,7 +88,8 @@ impl Woods {
 /// Returns the share of the ground the crowns of the forest shade at chart position `w` of `terrain`, from 0
 /// (open sky) to 1, read from the forest field and not from the trees that stand: the same wherever it is
 /// asked, chunk loaded or not. It reads the plant species of the planet, two noises, the climate and the
-/// ground there: cheap enough per patch of grass or per insect, too dear per blade.
+/// ground there, and the tracts and the tree line of the place: cheap enough per patch of grass or per
+/// insect, too dear per blade.
 pub fn canopy_shade(terrain: &Terrain, w: Vec2) -> f32 {
     let Some(flora) = Flora::of(terrain, w) else {
         return 0.0;
@@ -97,9 +100,11 @@ pub fn canopy_shade(terrain: &Terrain, w: Vec2) -> f32 {
     let air = climate_at(terrain, w);
     let wet = air.as_ref().map_or(0.5, |a| a.moisture.min(1.2));
     let soil = Sampler::new(terrain, flora.patchiness).at(terrain, w, wet)[0];
-    let rise = terrain.height(w.x, w.y) - terrain.globe().sea_level();
+    let height = terrain.height(w.x, w.y);
+    let rise = height - terrain.globe().sea_level();
+    let room = room_at(terrain, w, height);
     woods
-        .at(terrain, w, air.as_ref(), [rise, 0.0, soil])
+        .at(terrain, w, air.as_ref(), ([rise, 0.0, soil], room))
         .density
         * CLOSURE
 }
@@ -126,7 +131,12 @@ impl Ctx<'_> {
         let air = self.air.as_ref().map(|a| a.at(w));
         let soil = self.cover.as_ref().map_or(1.0, |c| c.at(w)[0]);
         let rise = at.height - self.terrain.globe().sea_level();
-        woods.at(self.terrain, w, air, [rise, at.slope, soil])
+        let lines = self.lines.unwrap_or_else(|| Lines::of(at.biome));
+        let room = self
+            .tracts
+            .as_ref()
+            .map_or([1.0; 2], |t| t.at(w, at.height, lines));
+        woods.at(self.terrain, w, air, ([rise, at.slope, soil], room))
     }
 
     /// Returns the forest density at chart position `w`, 0 where the floor is too deep for anything.

@@ -5,7 +5,8 @@
 //! reads it from the annual mean climate of the chunk, and a finer climate model only has to fill a site.
 //! A forest needs water, warmth, gentle ground above the shore and a planet whose plant cover holds; its
 //! regions follow a slow noise cut at a level the lushness of the planet sets, eased so the edges are soft,
-//! and a faster noise opens glades in it. Nothing grows near the home base.
+//! and a faster noise opens glades in it, as far as the tracts of the place let a forest stand: none on
+//! tundra, a few trees on savanna. Nothing grows near the home base.
 
 use super::tune::{
     BANDS, CHILL, CUT, DAMP, EDGE, GLADE, HOME, HOME_TREES, RAIN, SCORCH, STEEP, STRAND, THIRST,
@@ -65,6 +66,9 @@ pub struct Site {
     pub noise: [f32; 2],
     /// Metres from the reserved ground of the home base, infinite where there is none.
     pub home: f32,
+    /// Share of the forest density and of the lone trees of open ground the tracts of the place and its tree
+    /// line let stand, each 0 to 1: none on tundra or over the tree line, a few on savanna and steppe.
+    pub room: [f32; 2],
 }
 
 /// The forest at one place.
@@ -120,7 +124,7 @@ fn ground(site: &Site) -> f32 {
 }
 
 /// Returns the forest at `site`: its density from its region, its glades, its climate and its ground, its
-/// kind from its climate, and the chance its trees get.
+/// kind from its climate, and the chance its trees get, as far as the tracts there let them stand.
 pub fn forest(site: &Site) -> Forest {
     let level = 0.5 + 0.5 * site.noise[0] + RAIN * (site.moisture.min(1.5) - DAMP);
     let cut = CUT.0 - CUT.1 * site.lush.clamp(0.0, 1.0);
@@ -128,8 +132,9 @@ pub fn forest(site: &Site) -> Forest {
     let glade = ease(GLADE.0, GLADE.1, site.noise[1]);
     let wood = kind(site.temperature, site.moisture);
     let away = ease(HOME.0, HOME.1, site.home);
-    let density = region * glade * climate(site) * ground(site) * away * wood.fill();
-    let lone = ease(HOME_TREES.0, HOME_TREES.1, site.home);
+    let [room, lone_room] = site.room.map(|r| r.clamp(0.0, 1.0));
+    let density = region * glade * climate(site) * ground(site) * away * wood.fill() * room;
+    let lone = ease(HOME_TREES.0, HOME_TREES.1, site.home) * lone_room;
     Forest {
         density,
         wood,

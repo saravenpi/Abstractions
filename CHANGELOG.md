@@ -124,6 +124,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
+- Forests grow as high as the ground stays green: trees no longer stop a few dozen metres above the sea, and ice rocks no longer lie on summer meadows.
+- Forests follow the land: savanna keeps a few scattered trees, the steppe only lone ones, tundra and alpine meadows none, and trees thin out and stop at the tree line.
 
 ## [0.13.0] - 2026-11-25
 

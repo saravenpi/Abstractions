@@ -45,10 +45,10 @@ impl Ctx<'_> {
 
     /// Returns the ground at chart position `w`, or nothing where the floor is too deep for anything. On a
     /// globe a channel bed above the sea covers the ground as the terrain mesh paints it, so nothing grows
-    /// in a river.
+    /// in a river. The tree, rock and snow heights are the ones the ground is painted with.
     pub(super) fn look(&self, w: Vec2) -> Option<Ground> {
         let (x, z) = (w.x, w.y);
-        let (deep, lands) = (deep(self.terrain), self.terrain.globe().lands());
+        let deep = deep(self.terrain);
         let Some(relief) = &self.relief else {
             let height = self.terrain.height(x, z);
             return (height >= deep).then(|| Ground {
@@ -67,7 +67,7 @@ impl Ctx<'_> {
                 .flatten();
             let surface = match pond {
                 true => Surface::Pond,
-                false => bed.unwrap_or_else(|| lands.surface(height, slope, biome)),
+                false => bed.unwrap_or_else(|| self.cover_at(height, slope, biome)),
             };
             Ground {
                 height,

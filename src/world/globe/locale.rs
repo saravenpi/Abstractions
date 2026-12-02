@@ -122,14 +122,13 @@ impl Globe {
     }
 
     /// Returns the tree, rock and snow heights in unit direction `dir`, read from the region grid as the
-    /// locale reads them, for the surface of the near ground.
-    pub(in crate::world) fn lines_in(&self, dir: DVec3, biome: Biome) -> Lines {
-        if self.relief.high().is_none() {
-            return Lines::of(biome);
-        }
+    /// locale reads them, for the surface of the near ground and for the plants on it. Nothing on a small
+    /// world shaped by its local ground, whose heights are the tuned metres of [`Lines::of`] its biome.
+    pub(in crate::world) fn lines_in(&self, dir: DVec3) -> Option<Lines> {
+        self.relief.high()?;
         let spot = self.spot(dir);
         let air = climate::at(&self.setting, &spot, MEAN_SEASON);
-        self.lines(&spot, self.warmth(dir, &spot, &air).1, biome)
+        Some(self.lines(&spot, self.warmth(dir, &spot, &air).1, Biome::Meadow))
     }
 
     /// Returns the slow fields at the lattice point nearest unit direction `dir`, remembered per thread.

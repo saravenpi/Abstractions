@@ -45,6 +45,8 @@ mod tests_frozen;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]
+mod tests_lines;
+#[cfg(test)]
 mod tests_mean;
 #[cfg(test)]
 mod tests_metric;
@@ -58,6 +60,7 @@ mod tests_root;
 mod tests_sphere;
 #[cfg(test)]
 pub(crate) mod tile;
+mod tracts;
 mod tune;
 mod turf;
 mod woods;

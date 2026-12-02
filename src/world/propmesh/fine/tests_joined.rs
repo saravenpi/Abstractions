@@ -89,3 +89,16 @@ fn no_part_floats() {
         bad.join("\n")
     );
 }
+
+/// Every near look has wood, so the near wood mesh of a chunk is never empty: a rosette that stores no water,
+/// has no trunk and neither flowers nor fruits used to be straps alone, and a chunk that grew nothing else
+/// handed the renderer a mesh with no vertices.
+#[test]
+fn every_near_look_has_wood() {
+    let bare: Vec<Recipe> = homes()
+        .into_iter()
+        .chain(grown())
+        .filter(|recipe| grow(*recipe).wood.tris() == 0)
+        .collect();
+    assert!(bare.is_empty(), "near looks without wood: {bare:?}");
+}

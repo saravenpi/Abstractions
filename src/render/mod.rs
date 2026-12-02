@@ -22,6 +22,8 @@ mod galaxy_light;
 mod glare;
 mod glow;
 mod heat;
+#[cfg(feature = "dev")]
+mod hollow;
 mod layers;
 mod lighting;
 mod lowres;
@@ -201,4 +203,6 @@ pub(super) fn plugin(app: &mut App) {
             ranges::plugin,
             sky,
         ));
+    #[cfg(feature = "dev")]
+    app.add_plugins(hollow::plugin);
 }

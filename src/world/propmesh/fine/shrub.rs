@@ -11,6 +11,10 @@ use super::pipe::{Card, Pipe, Skin, ball, card, tube};
 use super::trunk::BURIED;
 use crate::world::propmesh::cover::Leaf;
 
+/// Radius in metres of the crown of a rosette that neither stores water nor stands on a trunk: the bud at
+/// the ground its straps unfurl from, under the ground but for its top.
+const CROWN: f32 = 0.05;
+
 /// Adds stem number `s` of the shrub `g` with its fork and its leaves, and returns the tip of its fork,
 /// where a flower opens, and the direction it opens in.
 fn shoot(g: &mut Grower, s: u32) -> (Vec3, Vec3) {
@@ -80,8 +84,22 @@ fn heart(g: &mut Grower) -> Vec3 {
     top
 }
 
-/// Builds a rosette: its straps, a swollen heart where it stores water, and a flower spike with flowers up
-/// its top third while it flowers or fruits.
+/// Adds the body the straps of the rosette `g` grow from at `heart`: a swollen heart where it stores water,
+/// or the small crown of a rosette that stores none and has no trunk. A rosette so always has wood, and the
+/// near wood of a chunk that grows nothing else is never an empty mesh.
+fn core(g: &mut Grower, heart: Vec3) {
+    let r = g.recipe;
+    let body = r.leaves.unwrap_or(r.stem);
+    if r.girth > 0.0 {
+        let middle = heart + Vec3::Y * r.girth * 0.5;
+        ball(&mut g.wood, middle, (r.girth, Vec3::Y), body);
+    } else if g.wood.tris() == 0 {
+        ball(&mut g.wood, heart, (CROWN, Vec3::Y), body);
+    }
+}
+
+/// Builds a rosette: its straps, the body they grow from, and a flower spike with flowers up its top third
+/// while it flowers or fruits.
 pub fn rosette(g: &mut Grower) {
     let r = g.recipe;
     let heart = heart(g);
@@ -89,15 +107,7 @@ pub fn rosette(g: &mut Grower) {
     for k in 0..r.arms {
         strap(g, heart, (k, r.arms));
     }
-    if r.girth > 0.0 {
-        let body = r.leaves.unwrap_or(r.stem);
-        ball(
-            &mut g.wood,
-            heart + Vec3::Y * r.girth * 0.5,
-            (r.girth, Vec3::Y),
-            body,
-        );
-    }
+    core(g, heart);
     if r.flowers.is_none() && r.fruit.is_none() {
         return;
     }

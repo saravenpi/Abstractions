@@ -14,11 +14,11 @@ use super::grow::{Flora, Grower};
 use super::pass::{Ctx, Ground, size};
 use super::stand::{lift, stands};
 use super::stature::{age, scale};
-use super::tune::UNDERGROWTH;
+use super::tune::{LEAN, UNDERGROWTH};
 use crate::life::Habitat;
 use crate::life::flora::KELP;
 use crate::world::Surface;
-use crate::world::propmesh::grown::{grown, tris};
+use crate::world::propmesh::grown::{KIN, grown, tris};
 use crate::world::propmesh::{BIG, Plant, VARIANTS};
 use crate::world::props::small_tris;
 
@@ -78,6 +78,18 @@ fn wooded(g: &Grower, forest: &Forest) -> f32 {
         0 => forest.trees,
         1 => 1.0 + UNDERGROWTH * forest.density,
         _ => 1.0,
+    }
+}
+
+/// Returns the lean of a new plant of species `g` drawn from `rng`, rise over run: a tree stands a few
+/// degrees off the vertical, each its own way, every other plant straight.
+fn lean(rng: &mut ChaCha8Rng, g: &Grower) -> Vec2 {
+    match g.arch {
+        0 => {
+            Vec2::from_angle(rng.random_range(0.0..std::f32::consts::TAU))
+                * rng.random_range(LEAN.0..LEAN.1)
+        }
+        _ => Vec2::ZERO,
     }
 }
 
@@ -173,7 +185,8 @@ impl Flora {
                 let age = age(rng);
                 let gravity = ctx.terrain.globe().gravity() as f32;
                 let grown = scale(g, rng, (depth, gravity), (age, &forest))?;
-                (g.habit.carrier, grown, g.looks[age], Vec2::ZERO)
+                let kin = rng.random_range(0..KIN);
+                (g.habit.carrier, grown, g.looks[age][kin], lean(rng, g))
             }
         };
         Some(Placement {

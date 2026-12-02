@@ -43,6 +43,8 @@ mod tests_forest;
 #[cfg(test)]
 mod tests_frozen;
 #[cfg(test)]
+mod tests_kin;
+#[cfg(test)]
 mod tests_life;
 #[cfg(test)]
 mod tests_lines;

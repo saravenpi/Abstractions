@@ -41,16 +41,12 @@ pub struct Kit {
 impl Kit {
     /// Returns an empty kit for `look`.
     pub fn new(look: &Look) -> Self {
-        let arch = u32::from(look.dials.architecture);
-        let rank = u32::from(look.dials.kind.rank);
         Self {
             mesh: FlatMesh::default(),
             dials: look.dials,
             age: look.variant.min(OLD),
             grow: GROW[usize::from(look.variant.min(OLD))],
-            seed: (u32::from(look.variant) + 1).wrapping_mul(0x9E37_79B9)
-                ^ arch.wrapping_mul(0x85EB_CA6B)
-                ^ (rank + 1).wrapping_mul(0xC2B2_AE35),
+            seed: look.seed(),
         }
     }
 

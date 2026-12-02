@@ -53,10 +53,7 @@ pub fn tree(height: f32, dense: bool, age: u8) -> Look {
         paint: PAINT,
         kind,
     };
-    Look {
-        dials,
-        variant: age,
-    }
+    Look::first(dials, age)
 }
 
 /// Returns the triangles of `sheet`.

@@ -45,7 +45,10 @@ fn kinds_of(tile: &Tile) -> Vec<(u8, u16)> {
             .into_iter()
             .filter(|(p, _)| grown(p.variant))
             .map(|(p, _)| {
-                let group = flora.growers.iter().find(|g| g.looks.contains(&p.variant));
+                let group = flora
+                    .growers
+                    .iter()
+                    .find(|g| g.looks.iter().flatten().any(|v| *v == p.variant));
                 group.map(|g| (g.arch, p.variant))
             })
             .collect();

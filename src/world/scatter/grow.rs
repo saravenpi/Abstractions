@@ -17,7 +17,7 @@ use crate::world::canopy::stage_at;
 use crate::world::globe::{Chart, Globe};
 use crate::world::lands::thrive::climate_on;
 use crate::world::propmesh::BIG;
-use crate::world::propmesh::grown::{AGES, Habit, Look, habit, page};
+use crate::world::propmesh::grown::{AGES, Habit, KIN, Look, habit, page};
 
 /// Chance per try of a group of each architecture on its best ground, before productivity.
 const CHANCE: [f32; 8] = [0.35, 0.12, 0.5, 0.12, 0.12, 0.15, 0.3, 0.12];
@@ -52,8 +52,9 @@ pub struct Grower {
     pub habit: Habit,
     /// Where in the patch noise of its group it grows best, 0 to 1.
     pub niche: f32,
-    /// Placement variant of its look at each age.
-    pub looks: [u16; AGES],
+    /// Placement variant of the look of each individual at each age: [`KIN`] of them for a tree, the
+    /// same one repeated for any other plant.
+    pub looks: [[u16; KIN]; AGES],
 }
 
 impl Grower {
@@ -136,9 +137,14 @@ fn grower(
         habit: habit(arch),
         niche: kind.niche,
         looks: std::array::from_fn(|age| {
-            page(Look {
-                dials,
-                variant: age as u8,
+            let first = page(Look::first(dials, age as u8));
+            std::array::from_fn(|kin| match (kin, arch) {
+                (0, _) | (_, 1..) => first,
+                _ => page(Look {
+                    dials,
+                    variant: age as u8,
+                    kin: kin as u8,
+                }),
             })
         }),
     }

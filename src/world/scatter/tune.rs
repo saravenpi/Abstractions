@@ -79,6 +79,9 @@ pub const FOREST_CAP: usize = 80;
 /// forest chunk costs at most 1.2 times the 13,000 of a full chunk of open land before forests.
 pub const PROP_TRIS: usize = 16_000;
 
+/// Least and most lean of a tree off the vertical, rise over run: 1 to 3 degrees, each tree its own way.
+pub const LEAN: (f32, f32) = (0.017, 0.052);
+
 /// Share of the room a tree keeps round its trunk that it gives up in a dense forest, unitless.
 pub const CLOSE: f32 = 0.45;
 

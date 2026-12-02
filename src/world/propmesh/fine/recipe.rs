@@ -106,9 +106,7 @@ pub fn jitter(seed: u32, i: u32) -> f32 {
 /// and the middle of every other range.
 fn plain(look: &Look) -> Recipe {
     let (d, age) = (look.dials, look.variant.min(2));
-    let seed = (u32::from(look.variant) + 1).wrapping_mul(0x9E37_79B9)
-        ^ u32::from(d.architecture).wrapping_mul(0x85EB_CA6B)
-        ^ (u32::from(d.kind.rank) + 1).wrapping_mul(0xC2B2_AE35);
+    let seed = look.seed();
     let (turn, (sin, cos)) = (jitter(seed, 60) * PI, d.kind.lean.sin_cos());
     Recipe {
         habit: Habit::Spreading,

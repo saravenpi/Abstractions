@@ -83,3 +83,24 @@ Nothing here was compiled or run: see the report of the branch.
 - The search still filters places only.
 - The path over the map still exists beside the list.
 - Clustering: names that would overlap are left out by rank, marks are not merged.
+
+## 5. Against the map requirements of `ui-review-0.14.md` (section 4)
+
+Read after the code was written. What this branch covers, and what it does not.
+
+| Requirement | State |
+| --- | --- |
+| M2 one selection | Partly: a place or a pin, never both. `computer/hold.rs` and the cursor of the list are kept |
+| M6 complete legend | Partly: every key and gesture is named, but the legend is fixed, in the side panel, and does not follow the selection |
+| S1 orbit around a pivot | Partly: left drag turns, right drag slides in the plane, no roll, pitch held between 3 and 90 degrees. The zoom is on the focus, not on the pointer, and a free pivot draws no cross |
+| S2 back to me, north up | Partly: `0` frames the chart again, `O` looks from above with north up. No key eases onto the player |
+| S4 continuous zoom | Universe, galaxy, system and into the flat map of a planet. The wheel on the flat map still stops at the whole planet: Backspace goes out |
+| S7 labels never overlap | Own rule in `space::draw::named`: selected, hovered, then the order of the rows. `computer/labels.rs` is not reused |
+| S9 one route | The course is a row of `ACCENT` points. A blocked course is not dashed |
+| S14 opens on me | As before: the ground on a planet, the system in space |
+| S15 eased camera | Eased at 12 per second. `Reduce motion` is not read |
+| S16 keyboard alone | `+`, `-`, W A S D, arrows in the list, Enter. No key turns the view |
+| S17 flat key | `P` shows the flat chart of today, `O` the 3D view from straight above |
+| S19 distances on rows | The Here rows and the pins. Place rows keep their line of facts |
+
+Not covered: M1 (the map as the page, edge to edge), M3 (a card only while something is selected), M4 (the list as a drawer with filters), M5 (global search), M7, S3 (reference plane and drop lines), S5 (moons only of the selected planet), S6 (marks by state), S8 (trail), S10 (the 3D view is to scale, so inner planets sit close to their star until the player zooms; the review asks for the logarithmic spacing), S11 (orientation mark), S12 (filters), S13 (pins at every level, more than eight), S18 (inertia after a turn), and all of 4.5 (globe, edge arrows, explored share).

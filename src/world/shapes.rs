@@ -1,6 +1,7 @@
 //! A flat-shaded triangle soup builder shared by terrain and props, colored through the lookup texture.
 
 use bevy::asset::RenderAssetUsages;
+use bevy::mesh::morph::MorphAttributes;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
@@ -27,6 +28,7 @@ pub struct FlatMesh {
     normals: Vec<[f32; 3]>,
     uvs: Vec<[f32; 2]>,
     turf: Vec<[f32; 2]>,
+    morphs: Vec<MorphAttributes>,
 }
 
 impl FlatMesh {
@@ -54,15 +56,39 @@ impl FlatMesh {
         self.turf.extend(uvs);
     }
 
-    /// Converts the triangles into a Bevy mesh, with the turf coordinates when any triangle has them.
-    pub fn into_mesh(mut self) -> Mesh {
-        let turfed = !self.turf.is_empty();
-        self.turf.resize(self.positions.len(), [0.0; 2]);
-        let mesh = textured_mesh(self.positions, self.normals, self.uvs);
-        match turfed {
-            true => mesh.with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, self.turf),
-            false => mesh,
+    /// Gives the last vertices added, one per shift of `shifts`, the shape they morph to: each moves by
+    /// its shift, they all turn to the normal `normal` when one is given, and they take `color`. The
+    /// shifts and the turns are the one morph target of the mesh. The colour is the texel the second uv
+    /// set points at, which the ground shader reads for a mesh with a morph target instead of the turf.
+    pub fn morph(&mut self, shifts: &[Vec3], normal: Option<Vec3>, color: [f32; 4]) {
+        let from = self.positions.len().saturating_sub(shifts.len());
+        self.morphs.resize(from, MorphAttributes::default());
+        self.turf.resize(from, [0.0; 2]);
+        for (shift, own) in shifts.iter().zip(&self.normals[from..]) {
+            let turn = normal.map_or(Vec3::ZERO, |to| to - Vec3::from(*own));
+            self.morphs
+                .push(MorphAttributes::new(*shift, turn, Vec3::ZERO));
         }
+        self.turf.extend(shifts.iter().map(|_| colormap::uv(color)));
+    }
+
+    /// Converts the triangles into a Bevy mesh, with the second uv set when any triangle has turf
+    /// coordinates or a morphed colour, and with the morph target when any vertex has one.
+    pub fn into_mesh(mut self) -> Mesh {
+        let count = self.positions.len();
+        let turfed = !self.turf.is_empty();
+        self.turf.resize(count, [0.0; 2]);
+        if !self.morphs.is_empty() {
+            self.morphs.resize(count, MorphAttributes::default());
+        }
+        let mut mesh = textured_mesh(self.positions, self.normals, self.uvs);
+        if turfed {
+            mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, self.turf);
+        }
+        if !self.morphs.is_empty() {
+            mesh.set_morph_targets(self.morphs);
+        }
+        mesh
     }
 }
 

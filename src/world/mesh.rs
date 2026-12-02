@@ -1,10 +1,12 @@
 //! Flat-shaded terrain meshes: detail chunks and coarse quadtree nodes, stored in their own frame on the globe.
 
 mod bands;
+mod coarser;
 mod cover;
 mod frame;
 mod lattice;
 mod lod;
+mod morph;
 mod node;
 mod patch;
 mod read;
@@ -22,6 +24,8 @@ mod tests_edges;
 #[cfg(test)]
 mod tests_globe;
 #[cfg(test)]
+mod tests_morph;
+#[cfg(test)]
 mod tests_read;
 #[cfg(test)]
 mod tests_seams;
@@ -32,9 +36,12 @@ mod tune;
 
 use bevy::prelude::*;
 
+pub use self::coarser::morphing_mesh;
+#[cfg(test)]
+pub use self::coarser::node_mesh;
 pub use self::frame::Frame;
 pub use self::lod::{Lod, ring_distance, subsample};
-pub use self::node::{cells_of, fill_node, node_cells, node_frame, node_mesh};
+pub use self::node::{cells_of, fill_node, node_cells, node_frame};
 pub use self::patch::Patch;
 use self::read::scale;
 pub use self::rings::Rings;
@@ -73,8 +80,10 @@ pub(super) fn dithered(
     cover: Option<&dyn Fn(Vec2) -> f32>,
 ) -> Cell {
     let centre = span.chart(i, j, 0.5);
+    let named = [i + span.first[0], j + span.first[1]];
     let near = |half: usize| {
-        let jitter = |salt: usize| (tone(i + salt, j, half) - 1.0) / 0.08 * DITHER_REACH;
+        let jitter =
+            |salt: usize| (tone(named[0] + salt, named[1], half) - 1.0) / 0.08 * DITHER_REACH;
         centre + Vec2::new(jitter(7919), jitter(104_729))
     };
     let near = [centre, near(0), near(1)];

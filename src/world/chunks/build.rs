@@ -14,7 +14,9 @@ use crate::world::canopy::Canopy;
 use crate::world::canopy::canopy_on;
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
-use crate::world::mesh::{Frame, Lod, cells_of, chunk_heights, chunk_patch, node_frame, node_mesh};
+use crate::world::mesh::{
+    Frame, Lod, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
+};
 #[cfg(test)]
 use crate::world::mesh::{chunk_mesh, subsample};
 #[cfg(test)]
@@ -50,6 +52,8 @@ pub struct NodeData {
     pub(super) frame: Frame,
     pub(super) bounds: Bounds,
     pub(super) aabb: Option<Aabb>,
+    /// Whether the mesh carries the shape of the parent of the node as a morph target.
+    pub(super) morphs: bool,
 }
 
 /// Drops the CPU copy of a mesh once it is uploaded to the GPU.
@@ -58,16 +62,33 @@ pub fn render_only(mut mesh: Mesh) -> Mesh {
     mesh
 }
 
-/// Builds the terrain-only mesh of quadtree node `id`.
+/// Returns the farthest in metres a vertex of `mesh` moves to take the shape of its morph target.
+fn swell(mesh: &Mesh) -> f32 {
+    let shifts = mesh.morph_targets().into_iter().flatten();
+    shifts
+        .map(|shift| shift.position.length())
+        .fold(0.0, f32::max)
+}
+
+/// Builds the terrain-only mesh of quadtree node `id`, which morphs to the shape its parent draws
+/// when `over` is given. Its box and its bounds hold it at every step of the morph.
 ///
-/// `terrain` must be the face chart view of the face of the node.
-pub fn coarse(terrain: &Terrain, id: ChunkId) -> NodeData {
-    let (mesh, frame) = (node_mesh(terrain, id), node_frame(terrain, id));
-    let bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
-    let aabb = mesh.get_aabb();
+/// `terrain` must be the face chart view of the face of the node, and `over` the one its parent is
+/// built in.
+pub fn coarse(terrain: &Terrain, over: Option<&Terrain>, id: ChunkId) -> NodeData {
+    let (mesh, frame) = (morphing_mesh(terrain, over, id), node_frame(terrain, id));
+    let reach = swell(&mesh);
+    let mut bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
+    bounds.radii.0 -= f64::from(reach);
+    bounds.radii.1 += f64::from(reach);
+    let aabb = mesh.get_aabb().map(|aabb| Aabb {
+        half_extents: aabb.half_extents + Vec3A::splat(reach),
+        ..aabb
+    });
     NodeData {
         bounds,
         aabb,
+        morphs: mesh.has_morph_targets(),
         mesh: render_only(mesh),
         frame,
     }

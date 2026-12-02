@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Far terrain now slides smoothly between levels of detail as you climb away from a planet or come back down: each piece of ground blends its shape, light and colour into the coarser one with distance, where it used to jump from one size of polygon to the next.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

@@ -4,7 +4,8 @@ use std::f64::consts::FRAC_PI_2;
 
 use bevy::math::DVec3;
 
-use super::{MERGE, SPLIT};
+use super::morph::factor;
+use super::{MERGE, SPLIT, parent};
 use crate::world::globe::{ChunkId, Face};
 
 /// Share of its width that a node reaches from its middle towards a corner, rounded up.
@@ -51,10 +52,23 @@ impl View {
         (id.dir(0.5, 0.5) * self.radius).distance(self.focus)
     }
 
-    /// Returns the distance under which `id` splits.
-    fn range(&self, id: ChunkId) -> f64 {
+    /// Returns the range of `id`: the distance in metres under which it splits.
+    ///
+    /// It is the distance at which the node is `1 / split` radians wide to the focus, so every
+    /// node on the screen keeps its cells under one size in pixels: a screen-space error. The
+    /// distance is the straight line from the focus, which grows without a step as the focus
+    /// climbs. Within the detail reach every node splits whatever its size.
+    pub fn range(&self, id: ChunkId) -> f64 {
         let arc = self.arc(id.level);
         (arc * self.split).max(self.reach + arc * HALF_DIAGONAL)
+    }
+
+    /// Returns the morph factor of `id`: how far it has taken the shape its parent draws, by the
+    /// [`factor`] of the distance from the focus to that parent within the range of the parent. It
+    /// is 1 from where the parent splits to where it merges, so neither changes anything on the
+    /// screen. A whole face has no parent and keeps its shape.
+    pub fn morph(&self, id: ChunkId) -> f32 {
+        parent(id).map_or(0.0, |up| factor(self.distance(up), self.range(up)))
     }
 
     /// Returns true when the leaf `id`, `near` metres from where detail is wanted, should split.

@@ -62,6 +62,7 @@ impl FarView {
                     frame,
                     bounds,
                     aabb,
+                    morphs: false,
                 },
             ));
             self.task = None;

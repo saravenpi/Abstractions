@@ -4,11 +4,12 @@
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
 use super::hold::hold;
+use super::mind::stand::keep;
 use super::motion::{Detail, Drive, Motion};
 use super::react::{Act, Mood};
 use super::shore::shore;
 use super::shove::aside;
-use super::tune::{APPROACH_SPEED, BRAKE, FLEE_SPEED, GUARD, LOOK, PULL, RUSH, SETTLE};
+use super::tune::{FLEE_SPEED, GUARD, LOOK, PULL, SETTLE};
 use crate::life::body::{Body, Locomotion};
 
 /// Where an animal should be and how fast its herd goes, in the animal's frame.
@@ -67,23 +68,10 @@ fn graze(motion: &Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32) -> Vec3 {
     ahead.with_y(ground(ahead.xz()))
 }
 
-/// Returns the velocity that takes a body going as `pace` allows from a threat `gap` away, flat in
-/// its frame, to within its strike: a stalking walk while far, a run once within [`RUSH`] metres,
-/// slowing by [`BRAKE`] over the last metres so that it stops where its attack reaches instead of
-/// running through the robot.
-fn close(gap: Vec3, pace: &Pace) -> Vec3 {
-    let metres = gap.length();
-    if metres <= pace.strike {
-        return Vec3::ZERO;
-    }
-    let share = if metres < RUSH { 1.0 } else { APPROACH_SPEED };
-    let speed = (pace.top * share).min(BRAKE * (metres - pace.strike));
-    gap.normalize_or_zero() * speed
-}
-
 /// Returns the velocity and the look of `motion` for `body` doing what `mood` calls for, `towards`
 /// being the velocity that keeps it on its herd place. An animal that stands its ground goes for a
-/// threat that comes within [`GUARD`] metres of its strike; one that attacks closes to its strike.
+/// threat that comes within [`GUARD`] metres of its strike; one in a fight keeps where its stand says
+/// (see [`keep`]), and looks at the place its attack is committed to once it is.
 fn motive(
     (motion, body): (&Motion, &Body),
     (towards, mood): (Vec3, &Mood),
@@ -92,13 +80,15 @@ fn motive(
 ) -> (Vec3, Option<Vec3>) {
     let at = motion.root.at;
     let gap = (mood.threat - at).with_y(0.0);
-    let look = Some(mood.threat);
+    let look = Some(mood.stand.aim.unwrap_or(mood.threat));
     match mood.act() {
         Act::Graze if towards.length() < 0.3 => (towards, Some(graze(motion, body, ground))),
         Act::Graze => (towards, None),
         Act::Alert => (towards * 0.2, look),
-        Act::Threaten if gap.length() > pace.strike + GUARD => (Vec3::ZERO, look),
-        Act::Threaten | Act::Approach => (close(gap, pace), look),
+        Act::Threaten if gap.length() > pace.strike + GUARD && !mood.stand.chase => {
+            (Vec3::ZERO, look)
+        }
+        Act::Threaten | Act::Approach => (keep(gap, pace, &mood.stand), look),
         Act::Flee => (-gap.normalize_or(Vec3::NEG_X) * pace.top * FLEE_SPEED, look),
     }
 }

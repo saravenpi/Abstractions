@@ -17,6 +17,7 @@ use super::{Attacking, Dead};
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
 use crate::avatar::{Avatar, AvatarPose};
+use crate::combat::{Phase, Swing};
 use crate::condition::tune::{BLUNT, CUT, PLATE};
 use crate::condition::{Condition, Part};
 use crate::fauna::beast::Beast;
@@ -101,7 +102,9 @@ fn fight(app: &mut App, seconds: f32) {
 fn an_animal_strikes_the_local_robot_with_another_player_near() {
     let (mut app, herd) = app_of(true, bites);
     assert!(herd.is_some(), "no herd of a species that bites");
-    app.add_message::<Blow>().add_message::<Impact>();
+    app.add_message::<Blow>()
+        .add_message::<Impact>()
+        .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let (target, animal) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
@@ -122,6 +125,9 @@ fn an_animal_strikes_the_local_robot_with_another_player_near() {
         assert!(blow.joules > 0.0 && blow.momentum > 0.0, "{blow:?}");
         assert!(blow.at.distance(target) <= SPREAD + 0.05, "{blow:?}");
     }
+    let swings: Vec<Swing> = world.resource_mut::<Messages<Swing>>().drain().collect();
+    let told = |phase: Phase| swings.iter().any(|s| s.phase == phase);
+    assert!(told(Phase::Windup) && told(Phase::Active), "{swings:?}");
 }
 
 /// A blow that lands lowers the robot's frame where it strikes by its energy over the plate of that part,
@@ -130,7 +136,9 @@ fn an_animal_strikes_the_local_robot_with_another_player_near() {
 #[test]
 fn a_landed_blow_lowers_the_frame() {
     let (mut app, _) = app_of(true, bites);
-    app.add_message::<Blow>().add_message::<Impact>();
+    app.add_message::<Blow>()
+        .add_message::<Impact>()
+        .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let (target, _) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
@@ -158,7 +166,9 @@ fn a_landed_blow_lowers_the_frame() {
 #[test]
 fn an_attacking_animal_hits_a_remote_player_without_hurting_local() {
     let (mut app, _) = app_of(true, bites);
-    app.add_message::<Blow>().add_message::<Impact>();
+    app.add_message::<Blow>()
+        .add_message::<Impact>()
+        .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let (target, animal) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
@@ -191,7 +201,9 @@ fn an_attacking_animal_hits_a_remote_player_without_hurting_local() {
 #[test]
 fn a_bite_one_metre_short_of_the_robot_lands_nothing() {
     let (mut app, _) = app_of(true, bites);
-    app.add_message::<Blow>().add_message::<Impact>();
+    app.add_message::<Blow>()
+        .add_message::<Impact>()
+        .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let (target, _) = provoke(&mut app, 1.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();

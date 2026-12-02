@@ -1,12 +1,12 @@
 //! The state of the largest animal of a planet in a fight: how hurt it is, when it may attack again,
-//! and the attack it is making.
+//! the attack it is making and where it is in its combo.
 
 use bevy::prelude::*;
 
 pub use super::boss_special::{Beat, BossSpecial};
-
-/// Seconds between two attacks of an animal that is not badly hurt.
-const BASE_CD: f32 = 7.5;
+use super::fight::plan::Plan;
+use super::fight::tune::COMBO_REST;
+use crate::combat::Phase;
 
 /// The fight of one of the largest animals of a planet, on each of them as it is drawn.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -37,6 +37,10 @@ pub struct BossMind {
     pub echo: f32,
     /// True once the animal growled for this attack.
     pub voiced: bool,
+    /// Where it is in its combos, and the way it has seen the robot move.
+    pub plan: Plan,
+    /// The phase of the attack last told to the animation, the effects and the sounds.
+    pub said: Option<Phase>,
 }
 
 impl BossMind {
@@ -44,7 +48,7 @@ impl BossMind {
     pub fn new() -> Self {
         Self {
             phase: 1,
-            special_cd: 4.5,
+            special_cd: COMBO_REST.0,
             active: None,
             timer: 0.0,
             target_dir: Vec3::NEG_Z,
@@ -55,26 +59,29 @@ impl BossMind {
             foe: None,
             echo: 0.0,
             voiced: false,
+            plan: Plan::default(),
+            said: None,
         }
     }
 
-    /// Marks the animal wounded when `hp_share` is under a half, which shortens the wait before its
-    /// next attack by 30%, and returns true on the frame it happens.
+    /// Marks the animal wounded when `hp_share` is under a half, which brings its next combo closer,
+    /// and returns true on the frame it happens, once.
     pub fn check_enrage(&mut self, hp_share: f32) -> bool {
         if self.phase == 1 && hp_share < 0.5 {
             self.phase = 2;
-            self.special_cd *= 0.7;
+            self.special_cd = self.special_cd.min(self.cooldown());
             return true;
         }
         false
     }
 
-    /// Returns the seconds between two attacks: 30% fewer once it is wounded.
+    /// Returns the seconds between two combos at the Normal level of the "Combat" setting: fewer
+    /// once it is wounded.
     pub fn cooldown(&self) -> f32 {
         if self.phase >= 2 {
-            BASE_CD * 0.7
+            COMBO_REST.1
         } else {
-            BASE_CD
+            COMBO_REST.0
         }
     }
 
@@ -100,13 +107,15 @@ impl BossMind {
         self.foe = None;
         self.echo = 0.0;
         self.voiced = false;
+        self.said = None;
     }
 
-    /// Ends the attack and starts the wait before the next.
-    pub fn finish(&mut self) {
+    /// Ends the attack and starts the wait before the next, stretched by `grit`: the beat of the next
+    /// step of its combo, or the rest between two combos after the last.
+    pub fn finish(&mut self, grit: f32) {
         self.active = None;
         self.timer = 0.0;
-        self.special_cd = self.cooldown();
+        self.special_cd = grit * self.plan.next().map_or(self.cooldown(), |(_, wait)| wait);
     }
 }
 

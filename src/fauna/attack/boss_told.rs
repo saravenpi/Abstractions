@@ -41,6 +41,8 @@ pub struct BossTold {
     /// True when this machine follows the animal: another machine steers it, and what that machine
     /// tells wins over an attack this machine began while it still thought it steered the animal.
     pub follows: bool,
+    /// The share the wind-up takes at the level of the "Combat" setting of this player.
+    pub grit: f32,
 }
 
 /// Returns true when `mind` is already in the attack `told`: the same one, begun within [`SAME`]
@@ -56,7 +58,7 @@ fn same(mind: &BossMind, told: &BossTold) -> bool {
 /// machines that both began one before they knew who steers the animal end in the same attack, the
 /// one of the machine that steers it, which is the player of the lowest number.
 pub fn boss_hear(mind: &mut BossMind, beast: &Beast, species: &Species, told: &BossTold) -> bool {
-    let beat = told.special.beat(species, told.gravity);
+    let beat = told.special.beat(species, told.gravity).paced(told.grit);
     let kept = mind.active.is_some() && (!told.follows || same(mind, told));
     if kept || told.late >= beat.wind + beat.strike {
         return false;

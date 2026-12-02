@@ -1,22 +1,19 @@
 //! The attacks of animals, for everyone: the client that steers an animal starts its attacks and says
-//! which one starts, and the others start the same one, so the wind-up and the lunge play in step.
+//! which move starts, and the others start the same one, so the wind-up and the lunge play in step. A
+//! move told while another plays replaces it: the largest animal cuts its moves short to string them
+//! into combos.
 
 use abstractions_net::wire::Attack;
 use bevy::prelude::*;
 
 use super::tune::ATTACK_LATE;
-use crate::fauna::{Attacking, Beast, Creature, Dead, Kind, Lead};
+use crate::fauna::{Attacking, Beast, Creature, Dead, Grit, Lead, Move};
 use crate::net::hunt::Hunted;
 use crate::net::hunt::blows::key_of;
 use crate::net::hunt::hooks::{self, Echoes};
 use crate::net::link::Link;
 use crate::space::{Clock, Location};
 use crate::world::Terrain;
-
-/// Returns the number of an attack on the network: its position in [`Kind::ORDER`].
-fn code(kind: Kind) -> u8 {
-    Kind::ORDER.iter().position(|k| *k == kind).unwrap_or(0) as u8
-}
 
 /// Run condition: some animal began an attack this frame.
 pub fn began(started: Query<(), Added<Attacking>>) -> bool {
@@ -40,7 +37,7 @@ pub fn send(
         }
         let attack = Attack {
             animal: key_of(&location, creature),
-            kind: code(attacking.kind),
+            kind: attacking.mv.code(),
             target: Some(you),
             started: clock.seconds,
         };
@@ -48,40 +45,49 @@ pub fn send(
     }
 }
 
-/// Returns the attack `told` makes an animal of `beast` begin on this machine, `now` seconds into the
-/// universe, or nothing when the attack is unknown or too late.
-fn begin(told: &Attack, (beast, terrain): (&Beast, &Terrain), now: f64) -> Option<Attacking> {
+/// Returns the move `told` makes an animal of `beast` begin on this machine, `now` seconds into the
+/// universe, its wind-up stretched by `grit`, or nothing when the move is unknown or too late.
+fn begin(
+    told: &Attack,
+    (beast, terrain): (&Beast, &Terrain),
+    (now, grit): (f64, f32),
+) -> Option<Attacking> {
     let globe = terrain.globe();
     let species = globe.life()?.species.get(usize::from(beast.index))?;
     let late = now - told.started;
-    let kind = Kind::ORDER
-        .get(usize::from(told.kind))
-        .copied()
-        .filter(|_| late < ATTACK_LATE)?;
-    let mut attack = Attacking::begin(kind, species.body.length, globe.gravity() as f32);
+    let mv = Move::of_code(told.kind).filter(|_| late < ATTACK_LATE)?;
+    let maker = (species.body.length, species.boss);
+    let mut attack = Attacking::of(mv, maker, (globe.gravity() as f32, grit));
     attack.t = late.max(0.0) as f32;
     Some(attack)
 }
 
-/// The animals drawn here that are alive and not attacking.
-type Idle<'w, 's> = Query<'w, 's, (Entity, &'static Beast), (Without<Attacking>, Without<Dead>)>;
+/// The animals drawn here that are alive, and whether each is attacking.
+type Living<'w, 's> = Query<'w, 's, (Entity, &'static Beast, Has<Attacking>), Without<Dead>>;
 
-/// Starts the attacks the others told on the animals drawn here, which are not already attacking.
+/// Starts the attacks the others told on the animals drawn here, in place of any they play.
 pub fn play(
     (mut echoes, mut hunted): (ResMut<Echoes>, ResMut<Hunted>),
     (location, clock, terrain): (Res<Location>, Res<Clock>, Res<Terrain>),
-    beasts: Idle,
+    (beasts, grit): (Living, Option<Res<Grit>>),
     mut commands: Commands,
 ) {
+    let grit = grit.as_deref().map_or(1.0, |grit| grit.0);
     for told in std::mem::take(&mut echoes.attacks) {
         let (herd, slot) = (told.animal.herd, told.animal.slot);
-        let drawn = |(_, b): &(Entity, &Beast)| matches!(b.lead, Lead::Herd { id, slot: s } if id == herd && s == slot);
-        let found = beasts.iter().find(drawn);
-        let begun = found.and_then(|(e, b)| Some((e, begin(&told, (b, &terrain), clock.seconds)?)));
-        let Some((entity, attack)) = begun.filter(|_| told.animal.body == location.body) else {
+        let drawn =
+            |b: &Beast| matches!(b.lead, Lead::Herd { id, slot: s } if id == herd && s == slot);
+        let found = beasts.iter().find(|(_, b, _)| drawn(b));
+        let begun = found.and_then(|(e, b, was)| {
+            Some((e, was, begin(&told, (b, &terrain), (clock.seconds, grit))?))
+        });
+        let Some((entity, was, attack)) = begun.filter(|_| told.animal.body == location.body)
+        else {
             continue;
         };
         commands.entity(entity).insert(attack);
-        hooks::keep(&mut hunted.played.attacks, entity);
+        if !was {
+            hooks::keep(&mut hunted.played.attacks, entity);
+        }
     }
 }

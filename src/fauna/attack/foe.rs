@@ -1,6 +1,6 @@
 //! The robot as an animal that fights it sees it.
 
-use bevy::math::DVec3;
+use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use crate::fauna::beast::Beast;
@@ -17,6 +17,16 @@ pub struct Foe {
     pub up: Vec3,
     /// The unit way from the animal to it along the ground, in render space: the way its blows push.
     pub away: Vec3,
+}
+
+/// Returns how far a robot whose middle is at `local` in the frame of `beast` lies in its horizontal
+/// plane, and the unit way the animal faces.
+pub fn shape(beast: &Beast, local: Vec3) -> (Vec2, Vec2) {
+    let facing = (beast.motion.root.turn * Vec3::NEG_Z).xz();
+    (
+        (local - beast.motion.root.at).xz(),
+        facing.normalize_or_zero(),
+    )
 }
 
 /// Returns the robot at `robot`, whose place in the frame of the anchor is `here`, as the animal `beast`

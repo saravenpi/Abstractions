@@ -1,28 +1,27 @@
-//! The fight of the largest animal of a planet: when it starts one of its three attacks, which one,
-//! and how the attack runs through its wind-up, its strike and its rest. The body makes the gesture of
+//! The fight of the largest animal of a planet: its combos (see `super::boss_plan`), and how each of
+//! its own attacks runs through its wind-up, its strike and its rest. The body makes the gesture of
 //! the attack all along, and stands where it is while it winds up and rests, so the player reads the
 //! attack off the animal itself.
 
 use bevy::ecs::system::SystemParam;
-use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
 use super::Dead;
 use super::boss_acts::{fire_spit, step_stomp};
-use super::boss_arc::range;
 use super::boss_charge::{slow, step_charge};
 use super::boss_foe::{Foes, growl};
 pub use super::boss_mind::{BossMind, BossSpecial};
+use super::boss_plan::{next, said, stand};
 use super::brace::dip;
+use super::fight::Rhythm;
+use super::fight::tune::CUT_REST;
 use super::timing::Attacking;
-use super::tune::{CHARGE_FAR, SPIT_NEAR, WAVE_REACH};
 use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
 use crate::effects::Fling;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
-use crate::fauna::senses::Stance;
 use crate::fauna::tune::MAX_STEP;
 use crate::life::{Rung, Species};
 use crate::settings::{Persistent, Settings};
@@ -33,7 +32,7 @@ use crate::world::Terrain;
 /// What the attacks of the largest animals read and write.
 #[derive(SystemParam)]
 pub struct BossCtx<'w, 's> {
-    /// Spawns the ring of dust of a stomp and the globs of a spit.
+    /// Spawns the ring of dust of a stomp and the globs of a spit, and starts its moves.
     pub(super) commands: Commands<'w, 's>,
     /// Frame clock.
     time: Res<'w, Time>,
@@ -59,6 +58,8 @@ pub struct BossCtx<'w, 's> {
     pub(super) air: Option<Res<'w, Thickness>>,
     /// The settings, for the one that asks for less motion.
     pub(super) settings: Option<Res<'w, Persistent<Settings>>>,
+    /// The swings it tells, and how hard the fights of this player are.
+    pub(super) rhythm: Rhythm<'w>,
 }
 
 impl BossCtx<'_, '_> {
@@ -87,35 +88,26 @@ pub(super) struct Scene {
     pub(super) owned: bool,
     /// Seconds of the frame.
     pub(super) dt: f32,
-    /// True when the animal is making an ordinary attack.
-    attacking: bool,
 }
 
 /// Living, unfrozen animals.
 type Alive = (Without<Dead>, Without<Frozen>);
 
-/// One of the largest animals, its mind, and whether it is making an ordinary attack.
-type Boss = (&'static mut Beast, &'static mut BossMind, Has<Attacking>);
+/// One of the largest animals, its mind, and the move it is making.
+type Boss = (
+    Entity,
+    &'static mut Beast,
+    &'static mut BossMind,
+    Option<&'static Attacking>,
+);
 
-/// Returns the attack an animal `length` metres long starts on a robot `dist` metres off along the
-/// ground, among those its body is `able` to make: a stomp when its ring of dust reaches the robot, a
-/// charge within a run, a spit within the range of its spit, or nothing.
-pub fn pick_special(
-    dist: f32,
-    length: f32,
-    able: impl Fn(BossSpecial) -> bool,
-) -> Option<BossSpecial> {
-    let near = dist <= WAVE_REACH * length;
-    let wanted = [
-        (near, BossSpecial::Stomp),
-        (!near && dist <= CHARGE_FAR + length, BossSpecial::Charge),
-        (dist <= SPIT_NEAR * range(length), BossSpecial::Spit),
-    ];
-    let mut fit = wanted
-        .into_iter()
-        .filter(|&(fits, special)| fits && able(special));
-    fit.next().map(|(_, special)| special)
-}
+/// One of the largest animals as a frame moves it: its entity, its body, its mind and its move.
+pub(super) type Fighting<'a> = (
+    Entity,
+    &'a mut Beast,
+    &'a mut BossMind,
+    Option<&'a Attacking>,
+);
 
 /// Runs one frame of the fight of every living animal that has one, after the ordinary attacks, so
 /// the gesture of its attack holds the body.
@@ -126,7 +118,7 @@ pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
     };
     let dt = ctx.time.delta_secs().min(MAX_STEP);
     let robot_planet = ctx.anchor.to_frame(robot_render);
-    for (mut beast, mut mind, attacking) in &mut bosses {
+    for (entity, mut beast, mut mind, attacking) in &mut bosses {
         let Some(species) = life.species.get(usize::from(beast.index)) else {
             continue;
         };
@@ -142,59 +134,48 @@ pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
             foe: (foe, beast.spot.local(ctx.anchor.to_frame(at))),
             owned: ctx.foes.steers(beast.lead.key()),
             dt,
-            attacking,
         };
-        drive(&mut ctx, (&mut *beast, &mut *mind), species, &scene);
+        let fighting = (entity, &mut *beast, &mut *mind, attacking);
+        drive(&mut ctx, fighting, species, &scene);
         pose(&mut beast, &mind, (species.body.length, scene.foe.1));
     }
 }
 
-/// Moves the fight of one animal of `species` on a frame: it waits and starts an attack, or runs the
-/// one it is in, and growls as it starts one and when it is first badly hurt.
+/// Moves the fight of one animal of `species` on a frame: it runs the attack it is in, or goes on with
+/// its combo, and growls as it starts an attack and when it is first badly hurt. Then it takes the
+/// stand its fight asks.
 fn drive(
     ctx: &mut BossCtx,
-    (beast, mind): (&mut Beast, &mut BossMind),
+    (entity, beast, mind, attacking): Fighting,
     species: &Species,
     scene: &Scene,
 ) {
-    let was = mind.active;
     let hurt = mind.check_enrage(beast.wits.health.share());
-    if was.is_none() {
-        maybe_start(&mut *mind, &*beast, species, scene);
+    mind.plan.watch(scene.foe.1, scene.dt);
+    if mind.active.is_some() {
+        step_special(ctx, (entity, &mut *beast, &mut *mind), species, scene);
     } else {
-        step_special(ctx, (&mut *beast, &mut *mind), species, scene);
+        next(
+            ctx,
+            (entity, &mut *beast, &mut *mind, attacking),
+            species,
+            scene,
+        );
     }
     if hurt || (mind.active.is_some() && !mind.voiced) {
         mind.voiced = true;
-        growl(ctx, &*beast, species, scene.rung);
+        growl(ctx, beast, species, scene.rung);
     }
+    stand((beast, species.body.length), mind, attacking, scene);
 }
 
-/// Counts down the wait and, on the machine that steers the animal, starts an attack when it is
-/// engaged, makes no ordinary attack and its body has one that fits how far the robot it goes for is.
-/// The other machines start the attack when they are told of it ([`super::boss_told::boss_hear`]).
-fn maybe_start(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) {
-    mind.special_cd = (mind.special_cd - scene.dt).max(0.0);
-    let gap = scene.foe.1 - beast.motion.root.at;
-    let (dist, length) = (gap.xz().length(), species.body.length);
-    let engaged = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
-    if !scene.owned || scene.attacking || !engaged || mind.special_cd > 0.0 {
-        return;
-    }
-    let able = |special: BossSpecial| special.can(species, beast.wits.broken);
-    if let Some(special) = pick_special(dist, length, able) {
-        let way = gap.with_y(0.0).normalize_or(Vec3::NEG_Z);
-        mind.begin(special, way, special.beat(species, scene.gravity));
-        mind.foe = scene.foe.0;
-    }
-}
-
-/// Moves the attack of the animal on a frame. Outside the run of a charge its feet bring it to a
-/// stop and keep it there. A stomp strikes as its feet come down, a charge as it runs, and a spit
-/// leaves the mouth once, when the head is thrown; the attack ends when its rest is over.
+/// Moves the attack of the animal `entity` on a frame and tells each of its phases. Outside the run
+/// of a charge its feet bring it to a stop and keep it there. A stomp strikes as its feet come down, a
+/// charge as it runs, and a spit leaves the mouth once, when the head is thrown; the attack ends when
+/// its rest is over, or after [`CUT_REST`] of it when its combo goes on.
 fn step_special(
     ctx: &mut BossCtx,
-    (beast, mind): (&mut Beast, &mut BossMind),
+    (entity, beast, mind): (Entity, &mut Beast, &mut BossMind),
     species: &Species,
     scene: &Scene,
 ) {
@@ -208,6 +189,7 @@ fn step_special(
         beast.motion.root.vel.at = slow(beast.motion.root.vel.at, scene.gravity, scene.dt);
         beast.motion.root.vel.vel = Vec3::ZERO;
     }
+    ctx.rhythm.tell(said(entity, mind, special));
     let thrown = t >= beat.wind + beat.strike && !mind.sent;
     match special {
         BossSpecial::Stomp => step_stomp(ctx, (&*beast, &mut *mind), species, scene),
@@ -217,8 +199,13 @@ fn step_special(
         BossSpecial::Spit if thrown => fire_spit(ctx, (&*beast, &mut *mind), species, scene),
         _ => {}
     }
-    if t >= beat.length() {
-        mind.finish();
+    let rest = if mind.plan.combo.is_some() {
+        CUT_REST
+    } else {
+        1.0
+    };
+    if t >= beat.wind + beat.strike + rest * beat.rest {
+        mind.finish(ctx.rhythm.grit());
     }
 }
 

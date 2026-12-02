@@ -13,8 +13,7 @@ use bevy::math::{Vec3, Vec3Swizzles};
 use super::kinds::Kind;
 use super::timing::Attacking;
 use super::tune::{
-    COMMIT, CROUCH, DRAW_BACK, DUCK, FLANK, HEAD_DOWN, LASH, OFF_BALANCE, PAW, REAR, RECOVER,
-    STAMP, WEIGHT,
+    COMMIT, CROUCH, DRAW_BACK, DUCK, FLANK, HEAD_DOWN, LASH, OFF_BALANCE, PAW, REAR, STAMP, WEIGHT,
 };
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
@@ -44,16 +43,13 @@ pub fn spans(t: f32, (wind, blow, recover): (f32, f32, f32)) -> (f32, f32) {
     }
 }
 
-/// Returns [`spans`] for an attack of `wind` seconds of wind-up and `blow` of blow, whose recovery
-/// lasts [`RECOVER`] wind-ups.
-pub fn phases(t: f32, wind: f32, blow: f32) -> (f32, f32) {
-    spans(t, (wind, blow, RECOVER * wind.max(f32::EPSILON)))
-}
-
-/// Returns the brace of an animal of body length `length` metres making `attack`: see [`shaped`].
+/// Returns the brace of an animal of body length `length` metres making `attack`: see [`shaped`]. The
+/// wind-up of a second blow draws the striking part back from where the first left it, so the pose
+/// never jumps.
 pub fn brace(attack: &Attacking, length: f32) -> Brace {
-    let spans = phases(attack.t, attack.wind, attack.blow());
-    shaped(attack.kind, spans, length)
+    let (load, thrown) = spans(attack.t, (attack.wind, attack.active, attack.recover));
+    let kept = attack.carry * (1.0 - attack.t / attack.wind.max(f32::EPSILON)).max(0.0);
+    shaped(attack.kind, (load, thrown.max(kept)), length)
 }
 
 /// Returns the brace of a body `length` metres long in an attack of `kind`, `load` wound up and

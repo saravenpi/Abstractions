@@ -199,7 +199,9 @@ fn pace(ctx: &Ctx, beast: &Beast, species: &Species) -> Pace {
     let body = &species.body;
     Pace {
         gravity: globe.gravity() as f32,
-        top: species.history.speed * beast.wits.health.pace() * beast.wits.broken.pace(body),
+        top: super::attack::top(species, globe.gravity() as f32)
+            * beast.wits.health.pace()
+            * beast.wits.broken.pace(body),
         detail: if near { Detail::Full } else { Detail::Cheap },
         strike: strike(beast, species),
         sea,

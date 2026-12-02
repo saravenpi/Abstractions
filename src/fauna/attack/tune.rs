@@ -150,16 +150,12 @@ pub const SLAM: (f32, f32) = (420.0, 320.0);
 /// Share of the shake of a stomp left at the far end of its ring, unitless.
 pub const WAVE_LEFT: f32 = 0.25;
 
-/// Longest wind-up in seconds the largest animal of a planet takes as the base of its three attacks:
-/// the Froude wind-up of its body ([`super::timing::wind`]) is kept under it, so a fight stays readable
-/// on a world of low gravity.
-pub const SLOWEST: f32 = 2.0;
-
 /// Wind-up and rest of a stomp, in wind-ups of the body: it rears, then stands over its feet.
 pub const STOMP: (f32, f32) = (1.2, 1.0);
 
-/// Shortest and longest seconds the reared front of a body takes to fall on its forefeet.
-pub const FALL: (f32, f32) = (0.2, 0.9);
+/// Shortest and longest seconds the reared front of a body takes to come down on its forefeet: a big
+/// body drives them down faster than it would fall.
+pub const FALL: (f32, f32) = (0.2, 0.55);
 
 /// Wind-up and rest of a charge, in wind-ups of the body: it lowers its head and scrapes, then stands
 /// winded.
@@ -173,7 +169,7 @@ pub const CHARGE_FAR: f32 = 28.0;
 
 /// Most radians per second a charging body turns, at any speed: under it the turn is the one the
 /// grip of its feet allows, [`GRIP`] of the gravity over its speed.
-pub const TURN_MOST: f32 = 0.9;
+pub const TURN_MOST: f32 = 1.4;
 
 /// Metres per second under which a body that touches the robot in a charge only leans on it.
 pub const RAM_SLOW: f32 = 1.0;

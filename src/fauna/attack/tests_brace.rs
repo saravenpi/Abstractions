@@ -3,7 +3,7 @@
 
 use bevy::math::{Quat, Vec3};
 
-use super::brace::{brace, phases};
+use super::brace::{brace, spans};
 use super::kinds::Kind;
 use super::timing::Attacking;
 use super::tune::RECOVER;
@@ -62,7 +62,7 @@ fn the_phases_stay_within_range() {
     let mut last = (0.0, 0.0);
     for step in 0..400 {
         let t = step as f32 * 0.005;
-        let (load, thrown) = phases(t, wind, blow);
+        let (load, thrown) = spans(t, (wind, blow, RECOVER * wind));
         assert!((0.0..=1.0).contains(&load) && (0.0..=1.0).contains(&thrown));
         assert!((load - last.0).abs() < 0.1 && (thrown - last.1).abs() < 0.1);
         last = (load, thrown);

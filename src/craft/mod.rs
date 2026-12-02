@@ -7,6 +7,7 @@
 //! hotbar.
 
 pub mod armor;
+pub mod arms;
 pub mod build;
 pub mod chest;
 pub mod fall;

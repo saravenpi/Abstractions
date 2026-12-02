@@ -4,8 +4,9 @@ use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
+use super::shape_long::{glaive, great, maul};
 use super::shape_mesh::FormMesh;
-use crate::craft::build::{Build, Figure, Form, mass};
+use crate::craft::build::{Build, Figure, Form, Intent};
 
 /// One oriented geometric piece of a drawn 3D tool.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -22,23 +23,20 @@ pub struct Part {
     pub paint: usize,
 }
 
-/// Returns the tool figure of `build`, using the same thresholds as the 2D icon rasterizer.
+/// Returns the tool figure of `build`, from the intent its head and counterweight serve, with the
+/// thresholds of [`Figure::of`] that the icons use.
 pub fn figure(build: &Build) -> Figure {
-    let total = mass(&build.pieces()).max(f32::EPSILON);
-    let share = build.head.mass / total;
-    match build.head.form {
-        Form::Edge if share > 0.6 => Figure::Axe,
-        Form::Edge if build.reach() < 0.5 => Figure::Knife,
-        Form::Edge => Figure::Blade,
-        Form::Mass if share > 0.6 => Figure::Hammer,
-        Form::Mass => Figure::Club,
-        Form::Point if build.counterweight.is_some() => Figure::Javelin,
-        Form::Point => Figure::Spear,
-    }
+    let intent = match build.head.form {
+        Form::Edge => Intent::Cut,
+        Form::Mass => Intent::Crush,
+        Form::Point if build.counterweight.is_some() => Intent::Throw,
+        Form::Point => Intent::Pierce,
+    };
+    Figure::of(intent, build)
 }
 
 /// Returns a rod spanning `from` to `to` along +Y with diameter `width`.
-fn rod(from: f32, to: f32, width: f32, paint: usize) -> Part {
+pub(super) fn rod(from: f32, to: f32, width: f32, paint: usize) -> Part {
     let height = (to - from).abs().max(1e-3);
     Part {
         mesh: FormMesh::Rod,
@@ -49,7 +47,8 @@ fn rod(from: f32, to: f32, width: f32, paint: usize) -> Part {
     }
 }
 
-/// Returns the parts of an axe: full haft, dark binding collar, poll and sideways flared bit.
+/// Returns the parts of an axe: full haft, dark binding collar, poll and sideways flared bit, the
+/// top of the bit at the reach.
 fn axe(build: &Build, shift: f32) -> Vec<Part> {
     let (len, grip, bore) = (build.shaft.length, build.grip, build.shaft.diameter);
     let size = build.head.size();
@@ -58,8 +57,8 @@ fn axe(build: &Build, shift: f32) -> Vec<Part> {
     let thick = (size * 0.16).max(bore * 1.2).max(0.025);
     let top = (len + bit_h * 0.34).min(build.reach());
     let neck = shift + len;
-    let poll_w = bore * 1.6;
-    let neck_x = bore * 0.45;
+    let (poll_w, neck_x) = (bore * 1.6, bore * 0.45);
+    let peak = shift + build.reach() - bit_h * 0.5;
     vec![
         rod(shift - grip, shift + top - 0.01, bore, 0),
         rod(neck - bit_h * 0.35, neck - bit_h * 0.18, bore * 1.45, 2),
@@ -72,7 +71,7 @@ fn axe(build: &Build, shift: f32) -> Vec<Part> {
         },
         Part {
             mesh: FormMesh::AxeBit,
-            at: Vec3::new(neck_x + bit_x * 0.5, neck - bit_h * 0.06, 0.0),
+            at: Vec3::new(neck_x + bit_x * 0.5, peak, 0.0),
             size: Vec3::new(bit_x, bit_h, thick),
             rot: Quat::IDENTITY,
             paint: 1,
@@ -230,8 +229,12 @@ pub fn parts(build: &Build, shift: f32) -> Vec<Part> {
         Figure::Spear => spear(build, shift, false),
         Figure::Javelin => spear(build, shift, true),
         Figure::Club => club(build, shift),
+        Figure::Greatsword => great(build, shift),
+        Figure::Glaive => glaive(build, shift),
+        Figure::Maul => maul(build, shift),
     };
-    if let Some(weight) = build.counterweight.filter(|_| kind != Figure::Blade) {
+    let pommel = matches!(kind, Figure::Blade | Figure::Greatsword);
+    if let Some(weight) = build.counterweight.filter(|_| !pommel) {
         let side = (weight.mass / weight.material.density).cbrt();
         out.push(Part {
             mesh: FormMesh::Cube,

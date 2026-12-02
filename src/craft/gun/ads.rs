@@ -12,23 +12,9 @@ pub const FLASH_LIFE: f32 = 0.07;
 /// Peak luminous intensity of a spawned muzzle flash light.
 pub const FLASH_INTENSITY: f32 = 16_000.0;
 
-/// Fractional FOV reduction when fully aimed down sights with a pistol.
-const PISTOL_ZOOM: f32 = 0.22;
-
-/// Fractional FOV reduction when fully aimed down sights with a rifle.
-const RIFLE_ZOOM: f32 = 0.38;
-
-/// Returns the maximum FOV zoom reduction factor for firearm `kind`.
-pub fn ads_factor(kind: GunKind) -> f32 {
-    match kind {
-        GunKind::FlintlockPistol => PISTOL_ZOOM,
-        GunKind::MineralRifle => RIFLE_ZOOM,
-    }
-}
-
 /// Returns the perspective FOV multiplier at `ads` blend (`0..=1`) for `kind`.
 pub fn ads_fov_scale(ads: f32, kind: GunKind) -> f32 {
-    1.0 - ads.clamp(0.0, 1.0) * ads_factor(kind)
+    1.0 - ads.clamp(0.0, 1.0) * kind.zoom()
 }
 
 /// Smoothly interpolates `current` ADS blend toward `1.0` when `aiming`, else `0.0`, over `dt` seconds.

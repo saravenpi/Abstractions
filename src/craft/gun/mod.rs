@@ -2,18 +2,28 @@
 
 pub mod ads;
 pub mod ballistics;
+mod blast;
 pub mod fire;
+mod forge;
+mod forge_parts;
+pub mod kinds;
 pub mod mesh;
+pub mod shoot;
 pub mod spec;
 pub mod state;
+pub mod trigger;
+pub mod tune;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_trigger;
 
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
-pub use spec::{Gun, GunKind, GunStats};
+pub use kinds::{Ammo, GunKind, KINDS};
+pub use spec::{Gun, GunStats};
 pub use state::{BulletTracer, GunState, MuzzleFlash, ShotFired};
 
 use crate::screens::{in_control, playing};
@@ -32,7 +42,7 @@ pub fn plugin(app: &mut App) {
                 fire::fire.run_if(in_control).after(ViewSet::Rig),
                 ads::decay.run_if(playing),
                 ads::ads_fov.after(ViewSet::Rig).run_if(playing),
-                ballistics::spawn_tracers
+                shoot::spawn_tracers
                     .after(fire::fire)
                     .run_if(on_message::<ShotFired>)
                     .run_if(resource_exists::<Assets<Mesh>>)

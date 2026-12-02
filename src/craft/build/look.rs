@@ -2,7 +2,8 @@
 //! its head tells its kind, the length of its shaft and the tint of each material are the second
 //! cue. Two tools with one look draw one picture.
 
-use super::{Build, Intent};
+use super::tune::POLE;
+use super::{Build, Hands, Intent, mass};
 use crate::craft::matter::{Class, Stuff};
 
 /// The kind of a tool as its head shows it, and the word it is called by.
@@ -22,11 +23,17 @@ pub enum Figure {
     Club,
     /// A heavy block across the shaft.
     Hammer,
+    /// A long two-handed blade with a wide guard.
+    Greatsword,
+    /// A single-edged blade on a long two-handed haft.
+    Glaive,
+    /// A heavy two-handed block on a long haft.
+    Maul,
 }
 
 impl Figure {
     /// Every figure.
-    pub const ALL: [Figure; 7] = [
+    pub const ALL: [Figure; 10] = [
         Figure::Knife,
         Figure::Blade,
         Figure::Axe,
@@ -34,19 +41,40 @@ impl Figure {
         Figure::Javelin,
         Figure::Club,
         Figure::Hammer,
+        Figure::Greatsword,
+        Figure::Glaive,
+        Figure::Maul,
     ];
 
-    /// Returns the figure of a tool for `intent` whose head holds `share` of its mass, `reach`
-    /// metres long.
-    pub fn of(intent: Intent, share: f32, reach: f32) -> Figure {
+    /// Returns the figure of `build` made for `intent`: a head over 60 percent of the mass is an axe
+    /// or a hammer, a maul when it takes both hands; an edge on a haft of [`POLE`] or more is a
+    /// glaive, one under half a metre of reach a knife, a two-handed one a greatsword.
+    pub fn of(intent: Intent, build: &Build) -> Figure {
+        let share = build.head.mass / mass(&build.pieces()).max(f32::EPSILON);
+        let two = build.hands == Hands::Two;
         match intent {
-            Intent::Cut if share > 0.6 => Figure::Axe,
-            Intent::Cut if reach < 0.5 => Figure::Knife,
-            Intent::Cut => Figure::Blade,
+            Intent::Cut => Self::edge(share, two, build),
             Intent::Pierce => Figure::Spear,
+            Intent::Crush if share > 0.6 && two => Figure::Maul,
             Intent::Crush if share > 0.6 => Figure::Hammer,
             Intent::Crush => Figure::Club,
             Intent::Throw => Figure::Javelin,
+        }
+    }
+
+    /// Returns the figure of an edged `build` whose head holds `share` of its mass, held in both
+    /// hands when `two`.
+    fn edge(share: f32, two: bool, build: &Build) -> Figure {
+        if share > 0.6 {
+            Figure::Axe
+        } else if build.shaft.length >= POLE {
+            Figure::Glaive
+        } else if build.reach() < 0.5 {
+            Figure::Knife
+        } else if two {
+            Figure::Greatsword
+        } else {
+            Figure::Blade
         }
     }
 
@@ -60,6 +88,9 @@ impl Figure {
             Figure::Javelin => "javelin",
             Figure::Club => "club",
             Figure::Hammer => "hammer",
+            Figure::Greatsword => "greatsword",
+            Figure::Glaive => "glaive",
+            Figure::Maul => "maul",
         }
     }
 }
@@ -129,11 +160,10 @@ const LENGTHS: [f32; 3] = [0.5, 0.8, 1.1];
 impl Look {
     /// Returns the look of `build` used for `intent`, its head of `head` and its shaft of `shaft`.
     pub fn of(build: &Build, intent: Intent, head: Option<&Stuff>, shaft: Option<&Stuff>) -> Look {
-        let total = super::mass(&build.pieces()).max(f32::EPSILON);
         let reach = build.reach();
         Look {
             intent,
-            figure: Some(Figure::of(intent, build.head.mass / total, reach)),
+            figure: Some(Figure::of(intent, build)),
             length: LENGTHS.iter().filter(|from| reach >= **from).count() as u8,
             head: head.map_or(Tint::Stone, Tint::of),
             shaft: shaft.map_or(Tint::Wood, Tint::of),
@@ -156,7 +186,7 @@ impl Look {
         let figure = self.figure.map_or(0, |f| f as u16 + 1);
         let fields = [
             (self.intent as u16, 2),
-            (figure, 3),
+            (figure, 4),
             (u16::from(self.length.min(3)), 2),
             (self.head as u16, 2),
             (self.shaft as u16, 2),

@@ -6,25 +6,23 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use crate::audio::Gunshot;
-use crate::craft::gun::{GunKind, ShotFired};
+use crate::craft::gun::{GunKind, KINDS, ShotFired};
 use crate::craft::matter::Mineral;
 use crate::net::link::{FromServer, Link};
 use crate::space::{Anchor, Frame};
 
-/// Encodes a firearm chassis kind into its wire tag (`0` pistol, `1` rifle).
+/// Encodes a firearm chassis kind into its wire tag, its place in [`KINDS`]: `0` pistol, `1`
+/// rifle, `2` shotgun, `3` burst carbine, `4` charge beam, `5` launcher, `6` bow.
 pub fn gun_kind_code(kind: GunKind) -> u8 {
-    match kind {
-        GunKind::FlintlockPistol => 0,
-        GunKind::MineralRifle => 1,
-    }
+    KINDS.iter().position(|k| *k == kind).unwrap_or(0) as u8
 }
 
 /// Decodes a wire firearm kind tag, falling back to pistol for unknown values.
 pub fn gun_kind_of(code: u8) -> GunKind {
-    match code {
-        1 => GunKind::MineralRifle,
-        _ => GunKind::FlintlockPistol,
-    }
+    KINDS
+        .get(usize::from(code))
+        .copied()
+        .unwrap_or(GunKind::FlintlockPistol)
 }
 
 /// Encodes a mineral as its stable index in [`Mineral::ALL`].
@@ -80,6 +78,7 @@ pub fn from_wire(shot: &Shot, anchor: &Anchor) -> Option<ShotFired> {
         barrel: mineral_of(shot.barrel),
         ammo: mineral_of(shot.ammo),
         local: false,
+        power: 1.0,
     })
 }
 
@@ -111,7 +110,8 @@ pub fn receive(
         if let Some(ev) = from_wire(shot, &anchor) {
             sounds.write(Gunshot {
                 at: ev.origin,
-                rifle: ev.kind == GunKind::MineralRifle,
+                rifle: ev.kind.stats().two_handed,
+                family: ev.kind.family(),
             });
             fired.write(ev);
         }

@@ -1,7 +1,8 @@
-//! Firearm data specifications: flintlock pistol and mineral rifle state kept in the pack.
+//! Firearm data specifications: the handling profile of a chassis and the gun kept in the pack.
 
 use serde::{Deserialize, Serialize};
 
+use super::kinds::{Ammo, GunKind};
 use crate::craft::matter::Mineral;
 
 /// Ballistic and handling profile of one firearm kind.
@@ -11,51 +12,30 @@ pub struct GunStats {
     pub capacity: u8,
     /// True when the firearm is gripped with both hands.
     pub two_handed: bool,
-    /// Muzzle velocity in metres per second.
+    /// Muzzle velocity in metres per second, at full draw or charge.
     pub speed: f32,
-    /// Base damage per direct hit before mineral bullet modifiers.
+    /// Base damage per projectile before mineral modifiers, at full draw or charge.
     pub damage: f32,
-    /// Seconds between shots in the magazine.
+    /// Seconds between trigger pulls, or between bursts.
     pub cadence: f32,
     /// Seconds to reload from the pack.
     pub reload: f32,
     /// Empty mass in kilograms before barrel density scaling.
     pub base_mass: f32,
-}
-
-/// Kind of craftable firearm.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum GunKind {
-    /// Starter one-handed single-shot mineral flintlock pistol.
-    FlintlockPistol,
-    /// Two-handed four-round bolt-action mineral rifle with crystal sights.
-    MineralRifle,
-}
-
-impl GunKind {
-    /// Returns the ballistic and physical stats of `self`.
-    pub fn stats(self) -> GunStats {
-        match self {
-            GunKind::FlintlockPistol => GunStats {
-                capacity: 1,
-                two_handed: false,
-                speed: 110.0,
-                damage: 38.0,
-                cadence: 0.45,
-                reload: 1.3,
-                base_mass: 1.35,
-            },
-            GunKind::MineralRifle => GunStats {
-                capacity: 4,
-                two_handed: true,
-                speed: 185.0,
-                damage: 72.0,
-                cadence: 0.55,
-                reload: 1.9,
-                base_mass: 3.10,
-            },
-        }
-    }
+    /// Projectiles one round throws: more than one is a spread of pellets.
+    pub pellets: u8,
+    /// Rounds one trigger pull fires, [`super::tune::BURST_GAP`] apart.
+    pub burst: u8,
+    /// Half-angle of the hip-fire cone, in radians.
+    pub spread: f32,
+    /// Recoil impulse given to the recoil spring, unitless (the rifle is 1).
+    pub kick: f32,
+    /// Seconds of holding the trigger to reach full draw or charge, or 0 for a plain trigger.
+    pub charge: f32,
+    /// Radius of the blast where the projectile stops, in metres, or 0 for none.
+    pub blast: f32,
+    /// What the gun is loaded with.
+    pub ammo: Ammo,
 }
 
 /// One crafted firearm in the player's pack or on the ground.
@@ -63,7 +43,7 @@ impl GunKind {
 pub struct Gun {
     /// Pack-unique id matching crafted tool ids.
     pub id: u32,
-    /// Pistol or rifle chassis.
+    /// The chassis.
     pub kind: GunKind,
     /// Primary mineral forged into the barrel.
     pub barrel: Mineral,
@@ -94,7 +74,7 @@ impl Gun {
         self.kind.stats().base_mass * (0.7 + 0.3 * ratio)
     }
 
-    /// Returns a human-readable item name.
+    /// Returns a human-readable item name: the barrel mineral and the chassis, or the bow alone.
     pub fn name(&self) -> String {
         let m = match self.barrel {
             Mineral::Basalt => "basalt",
@@ -112,11 +92,13 @@ impl Gun {
             Mineral::Osmium => "osmium",
             Mineral::Moissanite => "carbide",
             Mineral::Lonsdaleite => "lonsdaleite",
+            Mineral::Quartz => "quartz",
+            Mineral::Amethyst => "amethyst",
             _ => "mineral",
         };
         match self.kind {
-            GunKind::FlintlockPistol => format!("{m} pistol"),
-            GunKind::MineralRifle => format!("{m} rifle"),
+            GunKind::Bow => "bow".to_string(),
+            kind => format!("{m} {}", kind.word()),
         }
     }
 }

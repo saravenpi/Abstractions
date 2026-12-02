@@ -1,4 +1,5 @@
-//! Procedural 3D triangle geometry for flintlock pistols, mineral rifles, and shared item meshes.
+//! Procedural 3D triangle geometry for flintlock pistols, mineral rifles, and shared item meshes;
+//! the other firearms are forged in `forge`.
 
 use std::f32::consts::TAU;
 
@@ -7,8 +8,8 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::GunKind;
+pub use super::forge::{gun_tris, muzzle};
 use crate::craft::matter::Mineral;
-use crate::craft::pack::tune::STONE_TONES;
 
 /// Flat-shaded linear-RGB triangle in local object space.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -91,7 +92,7 @@ pub fn push_prism(
 }
 
 /// Builds 3D geometry for a compact single-shot flintlock mineral pistol.
-fn pistol_tris(metal: [f32; 3]) -> Vec<Tri> {
+pub(super) fn pistol_tris(metal: [f32; 3]) -> Vec<Tri> {
     let mut out = Vec::with_capacity(96);
     let wood = [0.22, 0.11, 0.05];
     let brass = [0.68, 0.50, 0.14];
@@ -148,7 +149,7 @@ fn pistol_tris(metal: [f32; 3]) -> Vec<Tri> {
 }
 
 /// Builds 3D geometry for a long four-round bolt-action mineral rifle with crystal sights.
-fn rifle_tris(metal: [f32; 3]) -> Vec<Tri> {
+pub(super) fn rifle_tris(metal: [f32; 3]) -> Vec<Tri> {
     let mut out = Vec::with_capacity(128);
     let wood = [0.26, 0.13, 0.06];
     let brass = [0.72, 0.54, 0.16];
@@ -206,20 +207,6 @@ fn rifle_tris(metal: [f32; 3]) -> Vec<Tri> {
         sight,
     );
     out
-}
-
-/// Returns flat-shaded triangles representing firearm `(kind, barrel)`.
-pub fn gun_tris(kind: GunKind, barrel: Mineral) -> Vec<Tri> {
-    let base = STONE_TONES[barrel as usize];
-    let metal = [
-        (base[0] * 0.75 + 0.14).min(0.95),
-        (base[1] * 0.75 + 0.14).min(0.95),
-        (base[2] * 0.75 + 0.15).min(0.95),
-    ];
-    match kind {
-        GunKind::FlintlockPistol => pistol_tris(metal),
-        GunKind::MineralRifle => rifle_tris(metal),
-    }
 }
 
 /// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.

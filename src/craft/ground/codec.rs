@@ -6,8 +6,8 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use super::Thing;
-use crate::craft::build::{Place, Recipe, mass};
-use crate::craft::gun::{Gun, GunKind};
+use crate::craft::build::{Place, Recipe};
+use crate::craft::gun::Gun;
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{Item, Stack, called, noun};
 use crate::sim::PlayerId;
@@ -89,13 +89,9 @@ pub fn thing(lying: &Lying) -> Option<Thing> {
 pub fn word(thing: &Thing) -> &'static str {
     match thing {
         Thing::Heap(stack) => called(&stack.stuff),
-        Thing::Gun(gun) => match gun.kind {
-            GunKind::FlintlockPistol => "pistol",
-            GunKind::MineralRifle => "rifle",
-        },
-        Thing::Tool(item) => item.build().map_or("tool", |build| {
-            let share = build.head.mass / mass(&build.pieces()).max(f32::EPSILON);
-            noun(item.intent(), share, build.reach())
-        }),
+        Thing::Gun(gun) => gun.kind.word(),
+        Thing::Tool(item) => item
+            .build()
+            .map_or("tool", |build| noun(item.intent(), &build)),
     }
 }

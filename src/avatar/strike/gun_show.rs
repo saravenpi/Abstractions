@@ -10,7 +10,7 @@ use super::super::rig::{Seg, globals};
 use super::super::show::Shown;
 use super::tune::HAND_GRIP;
 use crate::craft::Pack;
-use crate::craft::gun::mesh::gun_mesh;
+use crate::craft::gun::mesh::{gun_mesh, muzzle};
 use crate::craft::gun::{GunKind, GunState};
 use crate::craft::matter::Mineral;
 use crate::render::GameCamera;
@@ -97,10 +97,7 @@ pub struct PlaceView<'w, 's> {
 
 /// Returns the barrel muzzle tip offset in local firearm space.
 pub fn muzzle_offset(kind: GunKind) -> Vec3 {
-    match kind {
-        GunKind::FlintlockPistol => Vec3::new(0.0, 0.032, -0.26),
-        GunKind::MineralRifle => Vec3::new(0.0, 0.040, -0.48),
-    }
+    muzzle(kind)
 }
 
 /// Returns the camera-space transform for a firearm held in first person.

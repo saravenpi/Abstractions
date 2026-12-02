@@ -1,0 +1,81 @@
+//! Form tests: every hand weapon builds from every head mineral, reads as its figure, holds
+//! together, and has stats in range; every gun's stats are in range.
+
+use super::{FORMS, HEADS, Tier, hand, ranged};
+use crate::craft::build::{Figure, Place, lives, swing};
+use crate::craft::gun::KINDS;
+use crate::craft::matter::Mineral;
+
+/// Least blows the head socket, the counterweight socket and the shaft of a catalogue weapon last.
+const LEAST_BLOWS: f32 = 100.0;
+
+/// Returns the home world: Earth gravity and sea-level air.
+fn earth() -> Place {
+    Place {
+        gravity: 9.81,
+        air: 1.225,
+    }
+}
+
+/// Every form builds from every head mineral and reads as its figure.
+#[test]
+fn every_form_builds_as_its_figure() {
+    for form in &FORMS {
+        for head in HEADS {
+            let build = form.build(head).expect("the form builds");
+            assert_eq!(Figure::of(form.intent, &build), form.figure, "{head:?}");
+            assert_eq!(build.hands, form.hands);
+        }
+    }
+}
+
+/// No catalogue weapon breaks its sockets or its shaft within a hundred blows on its home world.
+#[test]
+fn every_form_holds_together() {
+    for form in &FORMS {
+        for tier in Tier::ALL {
+            let build = form.build(tier.sample()).expect("the form builds");
+            let life = lives(&build, &swing(&build, &earth()));
+            for joint in [0, 1, 3] {
+                assert!(
+                    life[joint] >= LEAST_BLOWS,
+                    "{:?} joint {joint}",
+                    form.figure
+                );
+            }
+        }
+    }
+}
+
+/// Hand weapon stats lie in human ranges: 0.1 to 4 kg, 0.2 to 1.5 m, 5 to 400 J, 3 to 40 m/s.
+#[test]
+fn hand_stats_are_in_range() {
+    for form in &FORMS {
+        let stats = hand(form, Mineral::Flint, &earth()).expect("the stats");
+        let name = form.figure.word();
+        assert!((0.1..4.0).contains(&stats.mass), "{name} {}", stats.mass);
+        assert!((0.2..1.5).contains(&stats.reach), "{name} {}", stats.reach);
+        assert!(
+            (5.0..400.0).contains(&stats.joules),
+            "{name} {}",
+            stats.joules
+        );
+        assert!((3.0..40.0).contains(&stats.speed), "{name} {}", stats.speed);
+        assert!(stats.stamina > 0.0 && stats.stamina < 50.0, "{name}");
+        assert!(stats.poise > 0.0, "{name}");
+    }
+}
+
+/// Gun stats are in range: every round flies at least 50 m and every gun weighs 0.5 to 6 kg.
+#[test]
+fn gun_stats_are_in_range() {
+    for kind in KINDS {
+        let stats = ranged(kind, Mineral::Ironstone);
+        assert!(stats.joules > 0.0, "{kind:?}");
+        assert!(stats.reach >= 50.0, "{kind:?} {}", stats.reach);
+        assert!((0.5..6.0).contains(&stats.mass), "{kind:?}");
+        let gun = kind.stats();
+        assert!(gun.capacity >= 1 && gun.reload > 0.0 && gun.cadence > 0.0);
+        assert!(gun.pellets >= 1 && gun.burst >= 1, "{kind:?}");
+    }
+}

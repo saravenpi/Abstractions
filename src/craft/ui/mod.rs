@@ -46,11 +46,13 @@ mod lines;
 mod make;
 pub mod models;
 mod models_geom;
+mod models_long;
 mod offer;
 mod open;
 mod paint;
 mod point;
 mod raster;
+mod raster_long;
 mod reason;
 pub mod render3d;
 #[cfg(test)]

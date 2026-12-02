@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 
 use super::models::ItemPreview;
+use super::models_long::long_head;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::{Figure, Look, Tint};
 use crate::craft::gun::mesh::{Tri, gun_tris, push_box, push_prism};
@@ -135,6 +136,7 @@ fn tool_tris(look: Look) -> Vec<Tri> {
                 head,
             );
         }
+        long => long_head(&mut out, long, b, head),
     }
     out
 }

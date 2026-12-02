@@ -47,8 +47,7 @@ impl Item {
         let Some(build) = self.build() else {
             return "broken pieces".to_string();
         };
-        let share = build.head.mass / mass(&build.pieces()).max(f32::EPSILON);
-        let word = noun(self.intent(), share, build.reach());
+        let word = noun(self.intent(), &build);
         format!("{} {word}", self.part(1).map_or("bare", called))
     }
 

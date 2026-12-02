@@ -9,6 +9,8 @@
 mod blood;
 mod cues;
 mod feel;
+mod flight;
+mod followed;
 mod health;
 mod judge;
 mod meter;
@@ -23,6 +25,8 @@ mod tests_blood;
 mod tests_cost;
 #[cfg(test)]
 mod tests_crouch;
+#[cfg(test)]
+mod tests_flight;
 #[cfg(test)]
 mod tests_phase;
 #[cfg(test)]
@@ -78,6 +82,8 @@ pub struct Wits {
     pub provoked: f32,
     /// The ways around it as it last weighed them: which one it goes and whether it is stuck.
     pub mind: Mind,
+    /// Seconds it has warned a threat that stays close, before it attacks.
+    pub warned: f32,
 }
 
 impl Wits {
@@ -94,6 +100,7 @@ impl Wits {
             broken: Broken::default(),
             provoked: 0.0,
             mind: Mind::default(),
+            warned: 0.0,
         }
     }
 

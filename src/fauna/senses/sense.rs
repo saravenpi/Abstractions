@@ -9,7 +9,8 @@ use bevy::prelude::*;
 use super::Blood;
 use super::cues::loudness;
 use super::feel::Threat;
-use super::judge::{Ctx, judge};
+use super::followed::judged;
+use super::judge::Ctx;
 use super::shots::Shots;
 use super::tune::{GRACE, JUMP, ROBOT_KG, SENSE_EVERY, WALK};
 use crate::audio::Gunshot;
@@ -18,6 +19,7 @@ use crate::fauna::beast::Beast;
 use crate::fauna::gate::footing;
 use crate::fauna::ground::Heights;
 use crate::fauna::herds::Herds;
+use crate::fauna::sync::RemoteFauna;
 use crate::fauna::tune::MAX_STEP;
 use crate::fauna::want::Lead;
 use crate::life::Life;
@@ -41,6 +43,7 @@ pub struct Sense<'w, 's> {
     blood: ResMut<'w, Blood>,
     day: Option<Res<'w, DayClock>>,
     fired: Option<Res<'w, Messages<Gunshot>>>,
+    remote: Option<Res<'w, RemoteFauna>>,
     robot: Query<'w, 's, (Entity, &'static Transform), With<Player>>,
     pose: Query<'w, 's, (&'static ChildOf, &'static AvatarPose), With<Avatar>>,
     remotes: Remotes<'w, 's>,
@@ -99,11 +102,8 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
         let species = life.species.get(usize::from(beast.index));
         let alive = !matches!(beast.lead, Lead::Carcass { .. }) && turn(entity, scratch.frame);
         if let Some(species) = species.filter(|_| alive) {
-            judge(
-                &ctx,
-                (&mut beast, species),
-                (&mut scratch.raised, &mut s.blood),
-            );
+            let out = (&mut scratch.raised, &mut s.blood);
+            judged(&ctx, (&mut beast, species), out, s.remote.as_deref());
         }
     }
 }

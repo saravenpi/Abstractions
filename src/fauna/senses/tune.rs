@@ -158,3 +158,19 @@ pub const SHOT_NEAR: f64 = 6.0;
 
 /// Seconds a shot rings: long enough for every animal to sense once while it does.
 pub const SHOT_RINGS: f32 = 0.5;
+
+/// Metres from which the boldest animal flees what alarms it.
+pub const FLIGHT_NEAR: f32 = 12.0;
+
+/// Metres a small plant eater adds to [`FLIGHT_NEAR`]: the shyer the guild and the lighter the body,
+/// the farther off it flees.
+pub const FLIGHT_SHY: f32 = 40.0;
+
+/// Kilograms at which the size of an animal halves what its shyness adds to its flight distance.
+pub const FLIGHT_KG: f32 = 400.0;
+
+/// Seconds an animal that stands its ground warns a robot that stays close before it attacks.
+pub const WARN: f32 = 3.0;
+
+/// Metres, and body lengths on top, within which a robot is close to an animal that warns it.
+pub const STAND: (f32, f32) = (4.0, 2.5);

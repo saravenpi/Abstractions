@@ -98,6 +98,7 @@ fn blow(body: Entity, victim: Entity) -> (Hit, Impact) {
             mass: held.build.head.mass,
         },
         outcome: Outcome::Clean,
+        load: crate::craft::gun::Load::Plain,
     };
     (hit, sound(tip, energy.energy, hit.tip))
 }

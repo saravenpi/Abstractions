@@ -2,7 +2,7 @@
 
 use super::ads::{ads_fov_scale, ads_step};
 use super::ballistics::bullet_energy;
-use super::fire::{consume_round, finish_reload};
+use super::reload::{consume_round, finish_reload};
 use super::{Gun, GunKind, GunState};
 use crate::craft::Pack;
 use crate::craft::matter::{Mineral, Stuff};

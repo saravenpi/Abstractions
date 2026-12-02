@@ -7,6 +7,7 @@
 
 mod blow;
 pub mod catalog;
+mod catalog_ammo;
 mod catalog_arms;
 pub mod catalog_craft;
 mod hit;
@@ -24,6 +25,8 @@ mod why;
 
 #[cfg(test)]
 mod rig;
+#[cfg(test)]
+mod tests_ammo;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]

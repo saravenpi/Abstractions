@@ -11,7 +11,7 @@ use super::rig::{push, run, sent};
 use super::sync::joined;
 use crate::audio::Gunshot;
 use crate::avatar::strike::RemoteGun;
-use crate::craft::gun::{Gun, GunKind, ShotFired};
+use crate::craft::gun::{Gun, GunKind, Load, ShotFired};
 use crate::craft::matter::Mineral;
 use crate::net::hunt::item::{GUN_TAG, pack_gun, unpack_gun};
 use crate::space::{Anchor, Frame};
@@ -46,6 +46,7 @@ fn sample_shot() -> ShotFired {
         kind: GunKind::MineralRifle,
         barrel: Mineral::Cobaltite,
         ammo: Mineral::Galena,
+        load: Load::Poison,
         local: true,
         power: 1.0,
     }
@@ -78,6 +79,7 @@ fn shot_relay_transforms_frames_and_skips_self() {
         (replayed[0].kind, replayed[0].barrel, replayed[0].ammo),
         (shot.kind, shot.barrel, shot.ammo)
     );
+    assert_eq!(replayed[0].load, Load::Poison, "the load rides on the wire");
     assert!(replayed[0].origin.distance(shot.origin) < 1e-3);
     assert!(replayed[0].dir.distance(shot.dir) < 1e-3);
     assert_eq!(kept::<Gunshot>(&app).len(), 1);
@@ -115,4 +117,31 @@ fn held_gun_tag_codec_round_trips() {
     let shotgun = unpack_gun(&[GUN_TAG, 2, 0]).map(|gun| gun.kind);
     assert_eq!(shotgun, Some(GunKind::Shotgun));
     assert_eq!(unpack_gun(&[GUN_TAG, 0, 99]), None);
+}
+
+/// The ammo byte carries the stone in its five low bits and the kind of round in the three high
+/// ones; a plain round sends the byte protocol 8 always sent.
+#[test]
+fn the_ammo_byte_carries_the_kind_of_round() {
+    use crate::net::hunt::field::shots::{LOAD_SHIFT, mineral_code};
+    assert!(
+        Mineral::ALL.len() <= 1 << LOAD_SHIFT,
+        "every stone fits the low bits"
+    );
+    let anchor = rotated_anchor(BodyId::default());
+    let plain = ShotFired {
+        load: Load::Plain,
+        ..sample_shot()
+    };
+    let wire = crate::net::hunt::field::shots::to_wire(&plain, &anchor).expect("on a surface");
+    assert_eq!(wire.ammo, mineral_code(Mineral::Galena));
+    for load in crate::craft::gun::LOADS {
+        let shot = ShotFired {
+            load,
+            ..sample_shot()
+        };
+        let wire = crate::net::hunt::field::shots::to_wire(&shot, &anchor).expect("on a surface");
+        let back = crate::net::hunt::field::shots::from_wire(&wire, &anchor).expect("same body");
+        assert_eq!((back.ammo, back.load), (Mineral::Galena, load));
+    }
 }

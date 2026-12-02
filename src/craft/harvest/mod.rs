@@ -58,7 +58,7 @@ pub fn need(class: Class) -> Intent {
     match class {
         Class::Hide | Class::Keratin | Class::Wood => Intent::Cut,
         Class::Bone | Class::Antler | Class::Cuticle | Class::Glass => Intent::Crush,
-        Class::Resin => Intent::Pierce,
+        Class::Resin | Class::Gland => Intent::Pierce,
     }
 }
 
@@ -90,12 +90,12 @@ pub fn fit(class: Class, hardness: f32, tool: Option<Tool>, kill: Grade) -> (f32
 }
 
 /// Returns what `cut` gives from `life` on the planet of terrain seed `planet` with `tool`, or
-/// nothing for a part that is not there or too soft to build with (gel, glands).
+/// nothing for a part that is not there or too soft to take (gel). A gland is drawn out whole.
 pub fn harvest(life: &Life, planet: u64, cut: Cut, tool: Option<Tool>) -> Option<Stack> {
     let species = life.species.get(usize::from(cut.species))?;
     let part = species.body.parts.get(usize::from(cut.part))?;
     let tissue = species.tissues.get(usize::from(part.tissue))?;
-    let class = Class::of(tissue.kind, part.kind)?;
+    let class = Class::taken(tissue.kind, part.kind)?;
     let fresh = material(class, tissue, cut.kill)?;
     let (share, grade) = fit(class, fresh.hardness, tool, cut.kill);
     let skin = if class == Class::Hide { SKIN } else { 1.0 };

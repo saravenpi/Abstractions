@@ -3,10 +3,13 @@
 use std::sync::LazyLock;
 
 use super::Figure;
+use super::catalog_ammo::ROUNDS;
 use super::catalog_arms::ARMS;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
-use crate::craft::matter::{Bag, ChargeKind, Material, Mineral, PlaceableKind, Stuff, WoodKind};
+use crate::craft::matter::{
+    Bag, ChargeKind, Class, Material, Mineral, PlaceableKind, Stuff, WoodKind,
+};
 
 /// Filter tabs shown at the top of the Crafting Workshop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -74,6 +77,15 @@ pub enum IngredientNeed {
     ChosenMineral,
     /// Hide skinned from any animal, of any grade.
     AnyHide,
+    /// A part of any animal of one of `classes`, of any grade.
+    AnyPart {
+        /// Human-readable group name shown on the checklist.
+        label: &'static str,
+        /// Acceptable classes, the first shown while the pack carries none.
+        classes: &'static [Class],
+        /// Gathering hint when the player carries none.
+        hint: &'static str,
+    },
 }
 
 /// One ingredient row of a recipe: requirement and unit count per craft.
@@ -131,6 +143,7 @@ pub struct Blueprint {
 pub(super) fn output_material(stuff: &Stuff) -> Material {
     match *stuff {
         Stuff::Mineral(m) | Stuff::Bullet(m) => m.material(),
+        Stuff::Round(_, load) => load.core().unwrap_or(Mineral::Basalt).material(),
         Stuff::Wood(w) => w.material(),
         Stuff::Charge(c) => c.material(),
         Stuff::Placeable(p) => p.material(),
@@ -150,11 +163,15 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
             "Make Spark or Brimstone Powder in the Basics tab".to_string()
         }
         IngredientNeed::Exact(Stuff::Placeable(_)) => "Make it in the Base tab".to_string(),
-        IngredientNeed::Exact(Stuff::Bullet(_)) => "Make it in the Weapons tab".to_string(),
+        IngredientNeed::Exact(Stuff::Bullet(_) | Stuff::Round(..)) => {
+            "Make it in the Weapons tab".to_string()
+        }
         IngredientNeed::Exact(Stuff::Backpack(_)) => "Make it in the Armor tab".to_string(),
         IngredientNeed::AnyHide => "Skin a dead animal with a cutting tool".to_string(),
         IngredientNeed::Exact(Stuff::Tissue { .. }) => "Hunt creatures for parts".to_string(),
-        IngredientNeed::AnyMineral { hint, .. } => hint.to_string(),
+        IngredientNeed::AnyMineral { hint, .. } | IngredientNeed::AnyPart { hint, .. } => {
+            hint.to_string()
+        }
     }
 }
 
@@ -697,8 +714,9 @@ const CATALOG: &[Blueprint] = &[
     },
 ];
 
-/// Every blueprint: the main catalogue, then the weapons of the catalogue of arms.
-static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, ARMS].concat());
+/// Every blueprint: the main catalogue, the weapons of the catalogue of arms, then the special
+/// rounds.
+static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, ARMS, ROUNDS].concat());
 
 /// Returns all explicit blueprints in the Crafting Workshop catalog.
 pub fn catalog() -> &'static [Blueprint] {

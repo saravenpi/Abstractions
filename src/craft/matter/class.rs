@@ -25,11 +25,13 @@ pub enum Class {
     Glass,
     /// Resin, as glue.
     Resin,
+    /// A gland drawn out whole: its venom, oil or charge, for special rounds.
+    Gland,
 }
 
 impl Class {
     /// Every class, in a stable order.
-    pub const ALL: [Class; 8] = [
+    pub const ALL: [Class; 9] = [
         Class::Bone,
         Class::Antler,
         Class::Keratin,
@@ -38,6 +40,7 @@ impl Class {
         Class::Wood,
         Class::Glass,
         Class::Resin,
+        Class::Gland,
     ];
 
     /// Returns the class a tissue of `kind` harvested from a part of `part` gives, or nothing for
@@ -57,6 +60,13 @@ impl Class {
         }
     }
 
+    /// Returns the class a part of tissue `kind` and shape `part` gives when it is cut from a
+    /// carcass: what [`Class::of`] builds with, and a gland drawn out whole, which builds nothing
+    /// but loads special rounds.
+    pub fn taken(kind: TissueKind, part: PartKind) -> Option<Class> {
+        Class::of(kind, part).or((kind == TissueKind::Gland).then_some(Class::Gland))
+    }
+
     /// Returns the plain name of the class, as explanations print it.
     pub fn name(self) -> &'static str {
         match self {
@@ -68,6 +78,7 @@ impl Class {
             Class::Wood => "wood",
             Class::Glass => "glass",
             Class::Resin => "resin",
+            Class::Gland => "gland",
         }
     }
 
@@ -80,6 +91,7 @@ impl Class {
             Class::Wood => TissueKind::Fibre,
             Class::Glass => TissueKind::Crystal,
             Class::Resin => TissueKind::Resin,
+            Class::Gland => TissueKind::Gland,
         }
     }
 
@@ -93,7 +105,7 @@ impl Class {
     /// https://en.wikipedia.org/wiki/Fracture_toughness. Hide (K_IC = √(E·J) with a tearing energy J
     /// near 20 kJ/m²), wood, resin, cuticle strength and every density and conductivity are our
     /// estimates. Hardness is the home hardness of the kind in [`crate::life::tissue::HOME`], except
-    /// keratin, which is horn at about 2.5.
+    /// keratin, which is horn at about 2.5, and the gland, soft tissue as hide is at about 0.5.
     pub fn anchor(self) -> Material {
         let [
             density,
@@ -111,6 +123,7 @@ impl Class {
             Class::Wood => [600.0, 10.0, 80.0, 5.0, 2.0, 0.15],
             Class::Glass => [2400.0, 70.0, 70.0, 0.75, 7.0, 1.2],
             Class::Resin => [1100.0, 2.0, 40.0, 0.5, 2.5, 0.2],
+            Class::Gland => [1050.0, 0.002, 1.0, 0.1, 0.5, 0.5],
         };
         Material {
             density,

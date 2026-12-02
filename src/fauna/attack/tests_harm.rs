@@ -36,6 +36,7 @@ fn hit(victim: Entity, energy: f32) -> Hit {
             mass: 0.3,
         },
         outcome: Outcome::Clean,
+        load: crate::craft::gun::Load::Plain,
     }
 }
 

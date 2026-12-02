@@ -2,7 +2,7 @@
 //! the cone of fire, rounds from cells, shells and sticks, and the fall of a blast.
 
 use super::blast::blast_blow;
-use super::fire::{consume_round, find_ammo, finish_reload};
+use super::reload::{consume_round, find_ammo, finish_reload};
 use super::trigger::{Finger, cone, power, pull};
 use super::{Ammo, Gun, GunKind, GunState, KINDS};
 use crate::craft::Pack;
@@ -97,12 +97,16 @@ fn every_gun_loads_its_own_round() {
     }
 }
 
-/// A blast is strongest at its heart and fades to nothing at its edge.
+/// A blast is strongest at its heart and fades to nothing at its edge; the burst of an explosive
+/// bullet carries a share of a shell's.
 #[test]
 fn a_blast_fades_with_distance() {
-    let heart = blast_blow(0.0, 3.5).energy;
-    let half = blast_blow(1.75, 3.5).energy;
+    let shell = super::Load::Plain;
+    let heart = blast_blow(0.0, 3.5, shell).energy;
+    let half = blast_blow(1.75, 3.5, shell).energy;
     assert!(heart > half && half > 0.0);
-    assert_eq!(blast_blow(3.5, 3.5).energy, 0.0);
-    assert_eq!(blast_blow(9.0, 3.5).energy, 0.0);
+    assert_eq!(blast_blow(3.5, 3.5, shell).energy, 0.0);
+    assert_eq!(blast_blow(9.0, 3.5, shell).energy, 0.0);
+    let bullet = blast_blow(0.0, 1.5, super::Load::Explosive).energy;
+    assert!(bullet > 0.0 && bullet < heart);
 }

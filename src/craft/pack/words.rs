@@ -1,6 +1,7 @@
 //! Words for the pack: the plain names of materials, wood, ammo, placeables, and tool shapes.
 
 use crate::craft::build::{Build, Figure, Intent};
+use crate::craft::gun::load::round_name;
 use crate::craft::matter::{Mineral, Stuff};
 
 /// Returns the lowercase name of `mineral`.
@@ -43,6 +44,7 @@ pub fn called(stuff: &Stuff) -> &'static str {
         Stuff::Placeable(placeable) => placeable.name(),
         Stuff::Backpack(bag) => bag.name(),
         Stuff::Bullet(m) => bullet_label(*m),
+        Stuff::Round(ammo, load) => round_name(*ammo, *load),
     }
 }
 

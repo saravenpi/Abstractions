@@ -1,10 +1,13 @@
-//! Stuff: a compact reference to one carried material, bullet, powder, wood, placeable or backpack.
+//! Stuff: a compact reference to one carried material, bullet, special round, powder, wood,
+//! placeable or backpack.
 
 use serde::{Deserialize, Serialize};
 
 use super::tune::GRADE;
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Material, Mineral, Treatments, material};
+use crate::craft::gun::{Ammo, Load};
+use crate::craft::pack::STACK_MAX;
 use crate::life::Tissue;
 
 /// Mass in kilograms of one discrete mineral chunk or harvested tissue unit in the slot grid.
@@ -93,6 +96,8 @@ pub enum Stuff {
     Placeable(PlaceableKind),
     /// A backpack sewn from hide, worn on the back to carry more.
     Backpack(Bag),
+    /// A special round for guns of an ammo: piercing, explosive, poison, fire, sleep or shock.
+    Round(Ammo, Load),
 }
 
 impl Stuff {
@@ -105,6 +110,7 @@ impl Stuff {
             Stuff::Bullet(mineral) => Some(mineral.material()),
             Stuff::Placeable(placeable) => Some(placeable.material()),
             Stuff::Backpack(bag) => Some(bag.material()),
+            Stuff::Round(_, load) => load.core().map(Mineral::material),
             Stuff::Tissue {
                 class,
                 grade,
@@ -122,7 +128,20 @@ impl Stuff {
             Stuff::Bullet(mineral) => bullet_mass(mineral),
             Stuff::Placeable(placeable) => placeable.unit_mass(),
             Stuff::Backpack(bag) => bag.unit_mass(),
+            Stuff::Round(Ammo::Arrow, _) => WoodKind::Stick.unit_mass(),
+            Stuff::Round(Ammo::Shell, _) => ChargeKind::BrimstonePowder.unit_mass(),
+            Stuff::Round(Ammo::Cell, _) => UNIT_MASS,
+            Stuff::Round(Ammo::Bullet, load) => bullet_mass(load.core().unwrap_or(Mineral::Basalt)),
             Stuff::Mineral(_) | Stuff::Tissue { .. } => UNIT_MASS,
+        }
+    }
+
+    /// Returns how many of this stuff one slot of the pack holds: a special round fewer than
+    /// [`STACK_MAX`], by its load.
+    pub fn stack(&self) -> u16 {
+        match *self {
+            Stuff::Round(_, load) => load.stack().min(STACK_MAX),
+            _ => STACK_MAX,
         }
     }
 }

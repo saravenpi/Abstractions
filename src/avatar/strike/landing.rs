@@ -32,6 +32,7 @@ pub fn arrival(spear: &Spear, (victim, part, at): (Entity, Entity, Vec3)) -> Hit
             mass: spear.item.build.head.mass,
         },
         outcome: Outcome::Clean,
+        load: crate::craft::gun::Load::Plain,
     }
 }
 

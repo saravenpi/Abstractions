@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::GunKind;
+use super::{GunKind, Load};
 use crate::craft::matter::Mineral;
 
 /// Local player's active firearm state: cooldown, reload timer, ADS blend, recoil spring, and muzzle.
@@ -41,6 +41,8 @@ pub struct ShotFired {
     pub barrel: Mineral,
     /// Mineral of the discharged bullet.
     pub ammo: Mineral,
+    /// Kind of the round.
+    pub load: Load,
     /// True when fired by the local player.
     pub local: bool,
     /// Share of a full draw or charge the round left with, 1 for a plain trigger.
@@ -62,6 +64,8 @@ pub struct BulletTracer {
     pub damage: f32,
     /// Mineral the bullet was cast from.
     pub ammo: Mineral,
+    /// Kind of the round.
+    pub load: Load,
     /// Shooter entity excluded from solid raycasts, if known.
     pub shooter: Option<Entity>,
     /// Radius of the blast where it stops, in metres, or 0 for none.

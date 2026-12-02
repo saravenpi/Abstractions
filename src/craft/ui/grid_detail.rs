@@ -10,7 +10,8 @@ use super::render3d::preview_badge;
 use super::sheet::{blows, gauges, sheet};
 use super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
 use crate::craft::build::Place;
-use crate::craft::gun::fire::RELOAD_KEY;
+use crate::craft::gun::load::round_hint;
+use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
 use crate::ui::units::fixed;
@@ -24,6 +25,7 @@ fn stack_hint(stuff: &Stuff) -> String {
         Stuff::Wood(_) => "Used for planks, chests, sticks and weapon stocks".to_string(),
         Stuff::Charge(_) => "Propellant combined with minerals for bullets".to_string(),
         Stuff::Bullet(_) => "Loads a pistol or a rifle".to_string(),
+        Stuff::Round(ammo, load) => round_hint(ammo, load),
         Stuff::Placeable(_) => "Placed from the hotbar where the robot looks".to_string(),
         Stuff::Backpack(_) => "Worn, it adds rows of slots".to_string(),
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
@@ -34,6 +36,7 @@ fn stack_hint(stuff: &Stuff) -> String {
 fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
     match *stuff {
         Stuff::Bullet(_) => vec![("Load the held gun", RELOAD_KEY.into())],
+        Stuff::Round(..) => vec![("Pick it for the held gun", LOAD_KEY.into())],
         Stuff::Placeable(_) => vec![("Place the held one", "Right click".into())],
         Stuff::Backpack(_) => vec![("Wear", "Click".into())],
         _ => Vec::new(),
@@ -171,8 +174,11 @@ pub fn inspect_slot(
                 crate::ui::units::duration(f64::from(st.reload)),
             ));
             let shoot: [Hint; 2] = [("Shoot", "Click".into()), ("Aim", "Right click".into())];
-            let reload: Hint = ("Reload", RELOAD_KEY.into());
-            hint_row(parent, shoot.into_iter().chain([reload]).collect());
+            let reload: [Hint; 2] = [
+                ("Reload", RELOAD_KEY.into()),
+                ("Next round", LOAD_KEY.into()),
+            ];
+            hint_row(parent, shoot.into_iter().chain(reload).collect());
         }
         SlotEntry::Armor(id) => {
             let Some(armor) = pack.armor(id) else { return };

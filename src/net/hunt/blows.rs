@@ -1,4 +1,5 @@
-//! The blows of this machine's robot on animals, and the parts they break, sent to the server.
+//! The blows of this machine's robot on animals, the ailments its rounds leave and the parts they
+//! break, sent to the server.
 
 use abstractions_net::wire::{self, Act, AnimalKey, ClientMsg};
 use bevy::prelude::*;
@@ -23,8 +24,8 @@ pub fn key_of(location: &Location, creature: &Creature) -> AnimalKey {
     }
 }
 
-/// Tells the server of each blow that landed on a part of an animal, and watches the animal for a
-/// part that breaks.
+/// Tells the server of each blow that landed on a part of an animal, with the dose of a round of
+/// poison, fire, sleep or shock, and watches the animal for a part that breaks.
 pub fn hits(
     mut blows: MessageReader<Hit>,
     (mut link, mut hunted): (ResMut<Link>, ResMut<Hunted>),
@@ -48,6 +49,10 @@ pub fn hits(
             blunt: hit.intent == Intent::Crush,
         };
         link.send(ClientMsg::Hunt(Act::Hit(blow)));
+        if hit.load.ails() {
+            let (animal, part, load) = (blow.animal, blow.part, hit.load.code());
+            link.send(ClientMsg::Hunt(Act::Dose { animal, part, load }));
+        }
         hunted.victims.push((hit.victim, WATCH));
     }
 }

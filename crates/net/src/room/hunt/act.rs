@@ -9,6 +9,9 @@ use crate::wire::{Act, AnimalKey, Event, Hit, Kill, PARTS_MAX, ServerMsg};
 /// Most joules a blow may carry on the wire. A larger number is held to it.
 const JOULES_MAX: f32 = 1.0e6;
 
+/// Kinds of round the game numbers: a dose of a larger number is dropped.
+const LOADS_MAX: u8 = 8;
+
 impl Room {
     /// Takes the hunting act of the player on `conn`, unless the player is not in or sent too
     /// many this second.
@@ -39,6 +42,7 @@ impl Room {
             Act::Rock(rock) => self.rock(conn, rock, out),
             Act::Drop(lying) => self.dropped(conn, (me, clock), lying, out),
             Act::Take { id, mass } => self.picked(conn, me, (id, mass), out),
+            Act::Dose { animal, part, load } => self.dosed(conn, (animal, part, load), out),
         }
     }
 
@@ -54,6 +58,16 @@ impl Room {
         };
         self.hunting.strike(hit.animal, by, clock);
         self.send_others(conn, &ServerMsg::Hunt(Event::Hit { by, hit }), out);
+    }
+
+    /// Tells the others that a round of kind `load` struck `part` of `animal`, while it lives. The
+    /// server keeps nothing of it: an ailment lasts seconds, and a player who joins later sees none.
+    fn dosed(&mut self, conn: ConnId, (animal, part, load): (AnimalKey, u8, u8), out: &mut Outbox) {
+        if part >= PARTS_MAX || load >= LOADS_MAX || self.hunting.dead(&animal) {
+            return;
+        }
+        let msg = ServerMsg::Hunt(Event::Dose { animal, part, load });
+        self.send_others(conn, &msg, out);
     }
 
     /// Notes that `part` of `animal` broke, and tells the others when it was whole.

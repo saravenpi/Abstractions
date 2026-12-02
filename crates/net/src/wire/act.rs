@@ -67,6 +67,15 @@ pub enum Act {
         /// Most kilograms of a heap the player can carry; a tool is taken whole.
         mass: f32,
     },
+    /// A special round left an ailment in a part of an animal: poison, fire, sleep or shock.
+    Dose {
+        /// The animal.
+        animal: AnimalKey,
+        /// Index of the part struck, whose tissue decides how much of the dose takes.
+        part: u8,
+        /// The kind of round, as the game numbers it: 3 poison, 4 fire, 5 sleep, 6 shock.
+        load: u8,
+    },
 }
 
 /// Everything about hunting a player needs when joining.
@@ -183,5 +192,14 @@ pub enum Event {
         part: u8,
         /// True when the part is this player's.
         granted: bool,
+    },
+    /// A special round of another player left an ailment in a part of an animal.
+    Dose {
+        /// The animal.
+        animal: AnimalKey,
+        /// Index of the part struck.
+        part: u8,
+        /// The kind of round, as the game numbers it.
+        load: u8,
     },
 }

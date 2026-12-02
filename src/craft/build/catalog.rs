@@ -138,7 +138,7 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
     match *need {
         IngredientNeed::Exact(Stuff::Mineral(m)) => m.where_found().to_string(),
         IngredientNeed::ChosenMineral => chosen.where_found().to_string(),
-        IngredientNeed::Exact(Stuff::Wood(WoodKind::Log)) => "Chop trees with H".to_string(),
+        IngredientNeed::Exact(Stuff::Wood(WoodKind::Log)) => "Chop trees".to_string(),
         IngredientNeed::Exact(Stuff::Wood(_)) => "Craft in Basics tab".to_string(),
         IngredientNeed::Exact(Stuff::Charge(_)) | IngredientNeed::AnyCharge => {
             "Craft Spark or Brimstone Powder in Basics".to_string()

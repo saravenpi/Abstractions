@@ -3,7 +3,7 @@
 use bevy::prelude::KeyCode;
 
 use super::course::{CANCEL, Course, words};
-use super::prompt::{State, choose, offered};
+use super::prompt::{State, beside, choose, offered};
 use crate::computer::{Block, Keys, RouteStatus};
 use crate::player::{Offer, Verb};
 use crate::settings::{KeyLabels, Keymap, Layout};
@@ -15,12 +15,14 @@ fn full() -> State {
         notice: Some((KeyCode::KeyH, "Flint 1.2 kg".to_string())),
         running: Some((KeyCode::KeyG, "Warping to Mars".to_string())),
         ready: Some((KeyCode::KeyG, "Go to Mars".to_string())),
-        act: Some((KeyCode::KeyF, "Board".to_string())),
+        act: Some((KeyCode::KeyF, "Open chest".to_string())),
+        also: Some((KeyCode::KeyH, "Break".to_string())),
     }
 }
 
 /// A block beats the notice of what was just picked up, which beats a running course, which beats a
-/// course ready, which beats the action of a key; with nothing, there is no row.
+/// course ready, which beats the action of a key; with nothing, there is no row. The second hint
+/// shows only beside the action of a key.
 #[test]
 fn the_priority_order_holds() {
     let mut state = full();
@@ -40,13 +42,15 @@ fn the_priority_order_holds() {
         choose(&state),
         Some((Some(KeyCode::KeyG), "Go to Mars".to_string()))
     );
+    assert_eq!(beside(&state), None);
     state.ready = None;
     assert_eq!(
         choose(&state),
-        Some((Some(KeyCode::KeyF), "Board".to_string()))
+        Some((Some(KeyCode::KeyF), "Open chest".to_string()))
     );
+    assert_eq!(beside(&state), Some((KeyCode::KeyH, "Break".to_string())));
     state.act = None;
-    assert_eq!(choose(&state), None);
+    assert_eq!((choose(&state), beside(&state)), (None, None));
 }
 
 /// The course words: ready, running, blocked, and on foot a sentence that says how to board.

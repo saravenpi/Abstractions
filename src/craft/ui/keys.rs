@@ -10,9 +10,12 @@ use super::click::Press;
 use super::deeds::Deed;
 use super::grid::stepped;
 use crate::craft::build::catalog::Category;
-use crate::craft::pack::BAR_SLOTS;
+use crate::craft::pack::{BAR_SLOTS, PICK_KEY};
 use crate::craft::wield::pressed;
-use crate::ui::Icon;
+use crate::ui::{HINT_GAP, Icon, KeyLine, Legend, key_hint, theme};
+
+/// One hint of a legend: what a key or a gesture of the mouse does, then the line that names it.
+pub type Hint = (&'static str, KeyLine);
 
 /// One action of a pane: what it does, how its button shows it, and its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,6 +119,33 @@ pub fn moves(pane: Pane) -> &'static [(&'static str, &'static str)] {
         Pane::Pack => &PACK_LEGEND,
         Pane::Workshop => &MAKE_LEGEND,
     }
+}
+
+/// A row of hints that wraps: each of `hints` says what a key or a gesture of the mouse does, then
+/// names it. A key is named as the keyboard layout of the player prints it.
+pub fn legend(hints: Vec<Hint>) -> impl Bundle {
+    let row = Node {
+        align_items: AlignItems::Center,
+        flex_wrap: FlexWrap::Wrap,
+        column_gap: px(HINT_GAP),
+        row_gap: px(theme::S1),
+        ..default()
+    };
+    let pairs = hints.into_iter().map(|(words, key)| key_hint(words, key));
+    (Legend, row, Children::spawn(SpawnIter(pairs)))
+}
+
+/// The hint under an empty state that says to go and gather: the key that breaks stone off a
+/// rock, chops a tree and digs the ground, in line with the words of the empty state.
+pub fn gather() -> impl Bundle {
+    let node = Node {
+        padding: UiRect::left(px(theme::INSET + theme::ICON + theme::ICON_GAP)),
+        ..default()
+    };
+    (
+        node,
+        children![legend(vec![("Break, chop or dig", PICK_KEY.into())])],
+    )
 }
 
 /// Returns the sum of the moves of the keys pressed this frame among `moves`.

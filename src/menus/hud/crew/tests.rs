@@ -1,10 +1,10 @@
 //! Tests of the two seats on the prompt line: the seat boarding gives is named, the key that
-//! takes the pilot seat is shown, and a full ship says so.
+//! takes the pilot seat is a hint of its own beside the hint of leaving, and a full ship says so.
 
 use bevy::prelude::KeyCode;
 
-use super::{FULL, named};
-use crate::menus::hud::prompt::{State, choose, offered};
+use super::FULL;
+use crate::menus::hud::prompt::{State, beside, choose, offered, other};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -40,19 +40,25 @@ fn boarding_names_the_seat() {
     );
 }
 
-/// A passenger of a landed ship whose pilot left reads how to leave and the key that takes the
-/// pilot seat on one row; any other row is shown as it is.
+/// A passenger of a landed ship whose pilot left reads two hints side by side: leaving on the
+/// board key, and taking the pilot seat on the key bound to it, with no key typed in the words.
+/// Leaving any other ship is one hint.
 #[test]
-fn leaving_shows_the_key_of_the_pilot_seat() {
-    let keys = Keymap::default();
-    let label = || "J".to_string();
+fn leaving_shows_the_pilot_seat_as_a_second_hint() {
+    let mut keys = Keymap::default();
+    (keys.ship.board, keys.ship.warp) = (KeyCode::KeyT, KeyCode::KeyU);
     let leave = offer(Verb::Leave, "helm");
-    let (key, words) = named(leave, offered(leave, &keys), label);
-    assert_eq!(key, keys.ship.board);
-    assert_eq!(words, "Leave the ship, J takes the pilot seat");
-    let plain = offer(Verb::Leave, "");
-    let row = offered(plain, &keys);
-    assert_eq!(named(plain, row.clone(), label), row);
+    let row = |key, words: &str| (key, words.to_string());
+    assert_eq!(offered(leave, &keys), row(KeyCode::KeyT, "Leave the ship"));
+    let seat = other(leave, &keys);
+    assert_eq!(seat, Some(row(KeyCode::KeyU, "Take the pilot seat")));
+    let state = State {
+        act: Some(offered(leave, &keys)),
+        also: seat.clone(),
+        ..State::default()
+    };
+    assert_eq!(beside(&state), seat);
+    assert_eq!(other(offer(Verb::Leave, ""), &keys), None);
 }
 
 /// The sentence of a full ship is a block: it has no key and takes the line.

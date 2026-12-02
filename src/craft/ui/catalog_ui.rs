@@ -147,8 +147,9 @@ pub fn recipe_list(
         parent.spawn(empty_state(
             Icon::Pack,
             "Nothing craftable yet",
-            "Break rocks, chop trees, or dig terrain with H, or switch to All to view recipes.",
+            "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
         ));
+        parent.spawn(super::keys::gather());
         return;
     }
     let active = bench.recipe_idx.min(recipes.len() - 1);

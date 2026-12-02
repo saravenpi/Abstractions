@@ -1,6 +1,7 @@
 //! The two seats of a ship on the prompt line: the sentences that say why the board key or the
-//! leave key does nothing, the key a passenger takes the empty pilot seat with, and whether the
-//! player rides as a passenger, who flies no course.
+//! leave key does nothing, and whether the player rides as a passenger, who flies no course. The
+//! hint of the key a passenger takes the empty pilot seat with is in `prompt`, beside the hint
+//! of leaving.
 
 #[cfg(test)]
 mod tests;
@@ -8,7 +9,6 @@ mod tests;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::player::{Offer, Verb};
 use crate::ship::{Fleet, Hatch};
 
 /// What the line says while the pilot of a landed ship cannot step out yet: the ground beside
@@ -44,19 +44,5 @@ impl Crew<'_> {
             false => hatch.full.then_some(FULL),
         };
         sentence.map(str::to_string)
-    }
-}
-
-/// Returns the row of `offer`, whose key and words are `row`, as the line shows it. A passenger
-/// who may leave the landed ship and may also take its empty pilot seat reads both: the words
-/// of leaving, then the key that takes the pilot seat, whose label `helm` gives.
-pub(super) fn named(
-    offer: Offer,
-    (key, words): (KeyCode, String),
-    helm: impl Fn() -> String,
-) -> (KeyCode, String) {
-    match (offer.verb, offer.thing) {
-        (Verb::Leave, "helm") => (key, format!("{words}, {} takes the pilot seat", helm())),
-        _ => (key, words),
     }
 }

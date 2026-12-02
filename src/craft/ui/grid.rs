@@ -176,8 +176,9 @@ pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, 
         parent.spawn(empty_state(
             Icon::Pack,
             "The pack is empty",
-            "Break rocks, chop trees or dig the ground with H to gather minerals and wood.",
+            "Break rocks, chop trees or dig the ground to gather minerals and wood.",
         ));
+        parent.spawn(super::keys::gather());
         return;
     }
     parent.spawn(text(HINT, theme::FONT_SMALL, theme::TEXT_2));

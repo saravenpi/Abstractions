@@ -1,11 +1,15 @@
 //! The layout of one cave from its portal: the first ring past the mouth, the walkable tunnel, the
-//! grand chamber and the side alcoves, all kept under the ground that is really over them.
+//! chamber and the side alcoves in the [`Shape`] of its kind, all kept under the ground that is really
+//! over them and above the sea.
 
 use bevy::prelude::*;
 
-use super::plan::{CAVE_CELL, CaveAlcove, CavePlan, CavePortal, SpineNode, portal_in_cell};
+use super::kind::Mouth;
+use super::plan::{CaveAlcove, CavePlan, CavePortal, SpineNode};
+use super::shape::Shape;
+use super::tune::DRY;
 use crate::universe::hash::{Rng, child};
-use crate::world::Terrain;
+use crate::world::{SEA_LEVEL, Terrain};
 
 /// Tangent of the maximum walkable tunnel slope (25 degrees, strictly under 26 degrees).
 const MAX_SLOPE_TAN: f32 = 0.4663;
@@ -16,14 +20,28 @@ const CEILING_CLEARANCE: f32 = 2.6;
 /// Metres of rock kept between the roof of the first ring of a tunnel and the ground over it.
 const BROW: f32 = 0.6;
 
+/// Smallest half-height in metres of a tunnel ring: under it the robot no longer stands up inside.
+const LOW_ROOF: f32 = 1.8;
+
+/// Depth of the walkable floor under the centre of a ring, as a share of its half-height.
+const FLOOR: f32 = 0.42;
+
 /// Tangent of the slope of the ramp from the back of the hole down to the first ring (about 24 degrees).
 const MOUTH_SLOPE: f32 = 0.45;
 
-/// Picks the initial tunnel yaw among 8 seeded directions that maximizes minimum overburden.
-fn best_yaw(view: &Terrain, entry: Vec2, seed: u64) -> f32 {
-    let base = Rng::new(child(seed, 0xD12)).unit() as f32 * std::f32::consts::TAU;
+/// Picks the yaw of the tunnel of `portal` that keeps the most ground over it: into the hill for a
+/// cliff mouth, among the way up and the two eighths of a turn beside it; any of eight ways otherwise.
+fn best_yaw(view: &Terrain, portal: &CavePortal) -> f32 {
+    let entry = portal.entry_xz;
+    let (base, ways) = match portal.mouth {
+        Mouth::Cliff => (portal.uphill - std::f32::consts::FRAC_PI_4, 3),
+        _ => (
+            Rng::new(child(portal.seed, 0xD12)).unit() as f32 * std::f32::consts::TAU,
+            8,
+        ),
+    };
     let mut best = (f32::NEG_INFINITY, base);
-    for k in 0..8 {
+    for k in 0..ways {
         let yaw = base + k as f32 * std::f32::consts::FRAC_PI_4;
         let dir = Vec2::new(yaw.cos(), yaw.sin());
         let min_h = [16.0_f32, 34.0, 54.0, 76.0]
@@ -76,7 +94,8 @@ fn step_node(
     let desired = prev.pos.y - horiz * drop_tan;
     let ny = desired
         .min(surf - CEILING_CLEARANCE - ry)
-        .clamp(prev.pos.y - max_drop, prev.pos.y + max_drop * 0.25);
+        .clamp(prev.pos.y - max_drop, prev.pos.y + max_drop * 0.25)
+        .max(SEA_LEVEL + DRY + FLOOR * ry);
     SpineNode {
         pos: Vec3::new(nx, ny, nz),
         rx,
@@ -116,101 +135,112 @@ fn build_alcove(view: &Terrain, start: SpineNode, entry: Vec2, yaw: f32, seed: u
     CaveAlcove { spine }
 }
 
-/// Builds the full walkable tunnel, grand cavern chamber, and alcoves for `portal`.
+/// Extends `spine` from the mouth through the tunnel of `shape`, turning `yaw` as it goes, until the
+/// ground over it grows too thin. Returns the last yaw.
+fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<SpineNode>) -> f32 {
+    let mut rng = Rng::new(child(portal.seed, 0x51A));
+    let mut yaw = best_yaw(view, portal);
+    spine.push(first_node(view, portal, yaw));
+    for k in 1..=shape.steps {
+        yaw += (k as f32 * 0.7 + rng.unit() as f32).sin() * shape.wiggle;
+        let rx = portal.entry_radius * shape.wide * (0.88 + rng.unit() as f32 * 0.24);
+        let ry = (rx * shape.tall).clamp(shape.height.0, shape.height.1);
+        let slope = if k <= 3 {
+            shape.drop + 0.08
+        } else {
+            shape.drop
+        };
+        let next = step_node(
+            view,
+            spine[k - 1],
+            portal.entry_xz,
+            (yaw, shape.stride, rx, ry),
+            slope,
+        );
+        if k >= 2 && thin(view, portal, next) {
+            break;
+        }
+        spine.push(next);
+    }
+    yaw
+}
+
+/// Returns true when the ground over `node` is too thin for it: its roof had to come down under
+/// [`LOW_ROOF`], or still breaks into the ceiling clearance under the ground.
+fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
+    let surf = view.height(
+        portal.entry_xz.x + node.pos.x,
+        portal.entry_xz.y + node.pos.z,
+    );
+    node.ry < LOW_ROOF || node.pos.y + node.ry > surf - CEILING_CLEARANCE + 0.05
+}
+
+/// Extends `spine` with the chamber of `shape`, swelling and closing again along `yaw`, and returns
+/// its half-width.
+fn chamber(
+    view: &Terrain,
+    portal: &CavePortal,
+    shape: &Shape,
+    (yaw, spine): (f32, &mut Vec<SpineNode>),
+) -> f32 {
+    let mut rng = Rng::new(child(portal.seed, 0xC4A));
+    let ch_rx = shape.chamber.0 + rng.unit() as f32 * shape.chamber.1;
+    let ch_ry = shape.vault.0 + rng.unit() as f32 * shape.vault.1;
+    for k in 1..=6 {
+        let swell = (k as f32 / 6.0 * std::f32::consts::PI).sin().max(0.28);
+        let size = (
+            (ch_rx * swell).max(shape.chamber.0.min(3.2)),
+            (ch_ry * swell).max(2.6),
+        );
+        let prev = *spine.last().expect("a spine starts at the mouth");
+        let next = step_node(
+            view,
+            prev,
+            portal.entry_xz,
+            (yaw, 5.2, size.0, size.1),
+            0.08,
+        );
+        if thin(view, portal, next) {
+            break;
+        }
+        spine.push(next);
+    }
+    ch_rx
+}
+
+/// Builds the full walkable tunnel, chamber and alcoves for `portal`, in the shape of its kind.
 ///
 /// The cave is laid out in the metric view around its entrance, whose offsets are the metres of the
 /// cave frame, so the ground it keeps clear of is the ground really over it anywhere on a cube face.
 pub fn build_plan(terrain: &Terrain, portal: CavePortal) -> CavePlan {
     let terrain = &terrain.around(portal.entry_xz.x, portal.entry_xz.y);
-    let mut rng = Rng::new(child(portal.seed, 0x51A));
-    let mut yaw = best_yaw(terrain, portal.entry_xz, portal.seed);
-    let mut spine = vec![first_node(terrain, &portal, yaw)];
-    for k in 1..=10 {
-        yaw += (k as f32 * 0.7 + rng.unit() as f32).sin() * 0.22;
-        let rx = portal.entry_radius * (0.86 + rng.unit() as f32 * 0.24);
-        let ry = (rx * 0.82).clamp(2.8, 4.4);
-        let slope = if k <= 3 { 0.42 } else { 0.34 };
-        let next = step_node(
-            terrain,
-            *spine.last().unwrap(),
-            portal.entry_xz,
-            (yaw, 4.8, rx, ry),
-            slope,
-        );
-        let surf = terrain.height(
-            portal.entry_xz.x + next.pos.x,
-            portal.entry_xz.y + next.pos.z,
-        );
-        if k >= 2 && next.pos.y + next.ry >= surf - CEILING_CLEARANCE {
-            break;
-        }
-        spine.push(next);
-    }
-    let (ch_rx, ch_ry) = (6.2 + rng.unit() as f32 * 4.4, 3.6 + rng.unit() as f32 * 2.2);
-    for k in 1..=6 {
-        let swell = (k as f32 / 6.0 * std::f32::consts::PI).sin().max(0.28);
-        let prev = *spine.last().unwrap();
-        let next = step_node(
-            terrain,
-            prev,
-            portal.entry_xz,
-            (yaw, 5.2, (ch_rx * swell).max(3.2), (ch_ry * swell).max(2.6)),
-            0.08,
-        );
-        let surf = terrain.height(
-            portal.entry_xz.x + next.pos.x,
-            portal.entry_xz.y + next.pos.z,
-        );
-        if next.pos.y + next.ry >= surf - CEILING_CLEARANCE {
-            break;
-        }
-        spine.push(next);
-    }
+    let shape = Shape::of(portal.kind);
+    let mut spine = Vec::with_capacity(shape.steps + 7);
+    let yaw = tunnel(terrain, &portal, &shape, &mut spine);
+    let ch_rx = chamber(terrain, &portal, &shape, (yaw, &mut spine));
     let mid = spine[spine.len().saturating_sub(3).min(spine.len() - 1)];
-    let alcoves = (0..1 + rng.below(2) as usize)
+    let count = shape.alcoves.0 + Rng::new(child(portal.seed, 0xA1C)).below(shape.alcoves.1 + 1);
+    let alcoves = (0..count as usize)
         .map(|a| {
-            build_alcove(
-                terrain,
-                mid,
-                portal.entry_xz,
-                yaw + if a == 0 { 1.25 } else { -1.25 },
-                child(portal.seed, 0xA10 + a as u64),
-            )
+            let turn = if a % 2 == 0 { 1.25 } else { -1.25 };
+            let seed = child(portal.seed, 0xA10 + a as u64);
+            build_alcove(terrain, mid, portal.entry_xz, yaw + turn, seed)
         })
         .collect();
     CavePlan {
         id: portal.id,
         seed: portal.seed,
         biome: portal.biome,
+        kind: portal.kind,
+        mouth: portal.mouth,
         entry_xz: portal.entry_xz,
         entry_y: portal.entry_y,
         entry_radius: portal.entry_radius,
         main_spine: spine,
         alcoves,
         chamber_center: mid.pos,
-        chamber_floor_y: mid.pos.y - mid.ry * 0.42,
+        chamber_floor_y: mid.pos.y - mid.ry * FLOOR,
         chamber_ceiling_y: mid.pos.y + mid.ry * 0.92,
         chamber_radius: ch_rx * 0.85,
     }
-}
-
-/// Returns all full cave plans whose surface portal lies within `radius` metres of `chart_xz`.
-pub fn caves_near(terrain: &Terrain, chart_xz: Vec2, radius: f32) -> Vec<CavePlan> {
-    let min = ((chart_xz - Vec2::splat(radius)) / CAVE_CELL)
-        .floor()
-        .as_ivec2();
-    let max = ((chart_xz + Vec2::splat(radius)) / CAVE_CELL)
-        .floor()
-        .as_ivec2();
-    let mut out = Vec::new();
-    for cx in min.x..=max.x {
-        for cz in min.y..=max.y {
-            if let Some(portal) = portal_in_cell(terrain, IVec2::new(cx, cz))
-                && portal.entry_xz.distance(chart_xz) <= radius
-            {
-                out.push(build_plan(terrain, portal));
-            }
-        }
-    }
-    out
 }

@@ -5,9 +5,10 @@ use avian3d::prelude::*;
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
+use super::kind::{CaveKind, Mouth};
 use super::mesh::build_cave_shell;
 use super::mouth::{Rim, rim};
-use super::plan::{CavePlan, build_plan, portal_in_cell};
+use super::plan::{CavePlan, CavePortal, build_plan, portal_in_cell};
 use crate::world::mesh::{Frame, Lod, chunk_heights, chunk_mesh};
 use crate::world::{CHUNK_SIZE, Terrain};
 
@@ -21,16 +22,35 @@ pub(super) const WELL_INSIDE: f32 = 2.3;
 /// A triangle as its three corners.
 pub(super) type Tri = [Vec3; 3];
 
-/// Returns the first caves of `terrain`, at most `most`, found by scanning its 320 m cells.
-pub(super) fn caves(terrain: &Terrain, most: usize) -> Vec<CavePlan> {
+/// Returns the first cave portals of `terrain`, at most `most`, found by scanning its 320 m cells.
+pub(super) fn portals(terrain: &Terrain, most: usize) -> Vec<CavePortal> {
     let cells = (-8..=8).flat_map(|x| (-8..=8).map(move |z| IVec2::new(x, z)));
-    let found: Vec<CavePlan> = cells
+    let found: Vec<CavePortal> = cells
         .filter_map(|cell| portal_in_cell(terrain, cell))
         .take(most)
-        .map(|portal| build_plan(terrain, portal))
         .collect();
     assert!(!found.is_empty(), "no cave in the scanned cells");
     found
+}
+
+/// Returns the first caves of `terrain`, at most `most`, found by scanning its 320 m cells.
+pub(super) fn caves(terrain: &Terrain, most: usize) -> Vec<CavePlan> {
+    let found = portals(terrain, most).into_iter();
+    found.map(|portal| build_plan(terrain, portal)).collect()
+}
+
+/// Returns the cave of the first portal of `terrain` built again as a cave of `kind` opening by
+/// `mouth`, whatever the ground there would choose: every shape on the same ground.
+pub(super) fn forced(terrain: &Terrain, kind: CaveKind, mouth: Mouth) -> CavePlan {
+    let portal = portals(terrain, 1)[0];
+    build_plan(
+        terrain,
+        CavePortal {
+            kind,
+            mouth,
+            ..portal
+        },
+    )
 }
 
 /// Returns the triangles of `mesh`, a triangle list drawn in vertex order.

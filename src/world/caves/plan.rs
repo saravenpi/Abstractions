@@ -1,21 +1,19 @@
-//! Deterministic procedural cave network planner keyed by planet seed and 320 m surface cells.
+//! Deterministic procedural cave planner keyed by planet seed and 320 m surface cells: one portal per
+//! cell at most, its kind read from the ground and its mouth from the slope.
 
 use bevy::prelude::*;
 
-pub use super::layout::{build_plan, caves_near};
-use crate::universe::PlanetClass;
+use super::kind::{CaveKind, Mouth, biome_for, mouth_for, pick};
+pub use super::layout::build_plan;
+pub use super::site::{caves_near, portals_near};
+use super::site::{ground, steepest};
+use super::tune::SPAWN_CHANCE;
 use crate::universe::hash::{Rng, child};
 use crate::world::globe::Chart;
-use crate::world::{CHUNK_SIZE, SEA_LEVEL, Terrain};
+use crate::world::{CHUNK_SIZE, Terrain};
 
 /// Width of one cave spatial cell in chart metres (divides `BLOCK = 3840 m` and `CHUNK_SIZE = 64 m`).
 pub const CAVE_CELL: f32 = 320.0;
-
-/// Minimum surface height above sea level for a cave entrance.
-const MIN_SURFACE_Y: f32 = 8.0;
-
-/// Share of dry land cells that spawn a cave entrance.
-const SPAWN_CHANCE: f64 = 0.40;
 
 /// Metres the hole cut in the ground reaches past the entrance radius: room for the ramp down.
 const HOLE_MARGIN: f32 = 1.5;
@@ -23,7 +21,7 @@ const HOLE_MARGIN: f32 = 1.5;
 /// Salt mixed into planet seed for cave generation.
 const CAVE_SALT: u64 = 0xCA7E_5EED_91A3_4B21;
 
-/// Subterranean theme assigned to a cave from its planet class and seed.
+/// The glowing life of a cave, from its kind and whether its planet lives, see [`biome_for`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CaveBiome {
     /// Hanging glowing leaf vines, ceiling moss mats, and cyan/emerald glow.
@@ -60,6 +58,12 @@ pub struct CavePortal {
     pub biome: CaveBiome,
     /// Deterministic seed of this cave.
     pub seed: u64,
+    /// What shapes the cave.
+    pub kind: CaveKind,
+    /// How it opens to the surface.
+    pub mouth: Mouth,
+    /// Yaw in radians, from the chart x axis toward z, of the way up the ground at the entrance.
+    pub uphill: f32,
 }
 
 impl CavePortal {
@@ -111,6 +115,10 @@ pub struct CavePlan {
     pub seed: u64,
     /// Cave biome theme.
     pub biome: CaveBiome,
+    /// What shapes the cave.
+    pub kind: CaveKind,
+    /// How it opens to the surface.
+    pub mouth: Mouth,
     /// Entrance center in caller's chart coordinates.
     pub entry_xz: Vec2,
     /// Entrance ground height in metres above sea level.
@@ -144,7 +152,9 @@ impl CavePlan {
     }
 }
 
-/// Returns the cave portal in 320 m spatial `cell` of `terrain`, or nothing when the cell has no cave.
+/// Returns the cave portal in 320 m spatial `cell` of `terrain`, or nothing when the cell has no cave:
+/// the dice of the cell skip it, no place in it is open, or the ground there cannot hold a mouth of the
+/// kind it makes. The mouth opens at the steepest open place of the cell, see [`super::site`].
 pub fn portal_in_cell(terrain: &Terrain, cell: IVec2) -> Option<CavePortal> {
     let globe = terrain.globe();
     let home = globe.has_ground().then(|| terrain.home(cell, CAVE_CELL))?;
@@ -156,49 +166,26 @@ pub fn portal_in_cell(terrain: &Terrain, cell: IVec2) -> Option<CavePortal> {
         (u64::from(face) << 56) ^ ((home.id.x as u32 as u64) << 28) ^ (home.id.y as u32 as u64);
     let seed = child(terrain.seed() ^ CAVE_SALT, key);
     let mut rng = Rng::new(seed);
-    let (cx, cz) = (rng.below(5) as i32, rng.below(5) as i32);
-    if rng.unit() > SPAWN_CHANCE || (face == 0 && home.id == IVec2::ZERO && cx == 0 && cz == 0) {
-        return None;
-    }
-    let entry_radius = 3.6 + rng.unit() as f32 * 1.6;
-    let off = Vec2::new(
-        cx as f32 * CHUNK_SIZE + 20.0 + rng.unit() as f32 * 24.0,
-        cz as f32 * CHUNK_SIZE + 20.0 + rng.unit() as f32 * 24.0,
-    );
-    let local = home.cell.as_vec2() * CAVE_CELL + off;
-    let entry_y = home.view.height(local.x, local.y);
-    let pos = home.view.embed(local.x, entry_y, local.y);
-    let ok = entry_y > SEA_LEVEL + MIN_SURFACE_Y
-        && !home.view.pond_at(local.x, local.y)
-        && !home.view.river_at(local.x, local.y)
-        && !globe.on_pad(pos, 24.0)
-        && !globe.reserve().is_some_and(|r| r.covers(pos, 32.0));
-    let biome = match (globe.record().class, rng.below(3)) {
-        (PlanetClass::Ice | PlanetClass::Barren | PlanetClass::Lava, 0 | 1)
-        | (PlanetClass::Desert, 1) => CaveBiome::CrystalSpire,
-        (PlanetClass::Island | PlanetClass::Ocean, 0) | (_, 0) => CaveBiome::BioluminescentGrotto,
-        (_, 1) => CaveBiome::CrystalSpire,
-        _ => CaveBiome::MycelialDepths,
-    };
-    ok.then_some(CavePortal {
+    let entry_radius = (rng.unit() <= SPAWN_CHANCE).then(|| 3.6 + rng.unit() as f32 * 1.6)?;
+    let guard = face == 0 && home.id == IVec2::ZERO;
+    let site = steepest(&home.view, home.cell, guard, &mut rng)?;
+    let kind = pick(globe.record().class, &ground(&home.view, &site), rng.unit());
+    let mouth = mouth_for(kind, site.slope)?;
+    Some(CavePortal {
         id: CaveId {
             face,
             cell_x: home.id.x,
             cell_z: home.id.y,
         },
-        entry_xz: local + home.offset,
-        entry_y,
+        entry_xz: site.local + home.offset,
+        entry_y: site.height,
         entry_radius,
-        biome,
+        biome: biome_for(kind, globe.life().is_some(), rng.unit()),
         seed,
+        kind,
+        mouth,
+        uphill: site.uphill,
     })
-}
-
-/// Fast O(1) lookup returning the cave portal containing `chart_xz`, if any.
-pub fn cave_portal_at(terrain: &Terrain, chart_xz: Vec2) -> Option<CavePortal> {
-    let cell = (chart_xz / CAVE_CELL).floor().as_ivec2();
-    let portal = portal_in_cell(terrain, cell)?;
-    (portal.entry_xz.distance(chart_xz) <= portal.entry_radius).then_some(portal)
 }
 
 /// Fast O(1) lookup returning the cave portal lying inside 64 m chunk `coord`, if any.

@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::mesh::build_cave_shell;
 use super::mouth::rim;
 use super::plan::{CavePlan, build_plan, portal_in_cell};
+use super::shape::Shape;
 use crate::world::mesh::{Frame, GRID_POINTS, Lod, chunk_heights, chunk_mesh};
 use crate::world::{CHUNK_SIZE, Terrain};
 
@@ -22,14 +23,17 @@ fn first_cave(terrain: &Terrain) -> CavePlan {
     panic!("expected at least one cave within scanned dry land cells");
 }
 
-/// Same terrain seed produces identical cave portal, biome, spine, and alcove geometry.
+/// Same terrain seed produces identical cave portal, kind, mouth, biome, spine, and alcove geometry,
+/// with as many alcoves as the shape of its kind allows.
 #[test]
 fn deterministic_generation() {
     let a = first_cave(&Terrain::new(42));
     let b = first_cave(&Terrain::new(42));
     assert_eq!(a, b);
     assert!(a.entry_radius >= 3.6 && a.entry_radius <= 5.2);
-    assert!(!a.alcoves.is_empty());
+    let (fewest, more) = Shape::of(a.kind).alcoves;
+    let count = a.alcoves.len() as u32;
+    assert!(count >= fewest && count <= fewest + more, "{count} alcoves");
 }
 
 /// Every tunnel and alcove segment stays within walkable slope limits (<= 28 degrees).

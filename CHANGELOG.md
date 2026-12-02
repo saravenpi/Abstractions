@@ -30,6 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The borders between kinds of land are gradients: the colour of the ground blends from one to the next over the width of the climate change, with no line.
 - Small life around you. Swarms of midges hang in the air at dusk, flutterers visit flowers by day, glows flash at night in wet or warm places and in caves, crawlers walk the ground, striders skate on shallows and rivers, and flies gather on a carcass half a minute after it falls. How many come depends on warmth, rain, plants, the hour, the season and the height. Barren, frozen and airless worlds have none. They scatter when the robot comes close, circle lamps at night, and hide from rain and strong wind. Each planet colours them after its own small animals. Players standing together see the same groups in the same places. A quiet insect song joins the ambience where they are many: it trills at night and buzzes by day.
 - A "Small life" setting at the end of the General tab: Full, Few or Off. Few draws half the groups, and every group seen at Few is also seen at Full.
+- Six kinds of cave, each from the ground it opens in. Karst caves in wet ground wind down to a tall pale chamber with columns where stalactites met stalagmites. Lava tubes on volcanoes, lava fields and molten or airless basin floors run long, wide and low in black rock under a dim ember light. Ice caves where it freezes have blue walls hung with long icicles and a cool bright light. Sea caves cut level into coastal cliffs and stay above the sea. Crevices in steep or bare dry rock are slots far taller than wide. Crystal grottos keep the cave the game first had.
+- Cave mouths open where the ground allows: in the side of a steep slope under an overhanging brow, with the way in running into the hill; under a rock arch on a middling slope; or as a sinkhole ringed with rubble on fairly flat ground, for karst, lava tube skylights and ice shafts only. A cell no longer opens a hole in flat ground for any other kind.
 
 ### Changed
 
@@ -72,6 +74,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On planets of real size the tree line, bare rock and lasting snow now stand where the summer is cold enough, from the lapse rate of the air: high near the equator and low near the poles. Before, they stood at fixed heights of 30, 38 and 56 m above the sea, so the high plains inside the continents were painted as rock and snow. Small worlds keep their old heights.
 - The map and the planet seen from orbit paint the same kinds of land as the ground underfoot.
 - Living worlds have more small animals, and you meet them more often. More species are built on a shell or as a swarm. Shelled species no longer grow into plant-eating giants, and swarms are never rebuilt on a skeleton. Swarms travel in groups of 6 to 16 instead of 20 to 60, so one swarm no longer fills every animal slot near you. Small species live in more groups per square kilometre. Animals shorter than 30 cm are drawn within 60 m of you, so their slots go to the ones near enough to see.
+- Caves sit at new places in every world, opened at the steepest open spot of their area, with new shapes. Worlds saved before still load: a robot saved inside an old cave is set on the ground above it.
 
 ### Fixed
 
@@ -95,6 +98,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A guest on a server keeps the field guide: the animals you met are still named when you leave and join again. Each player's guide stays on their own machine, one per server world. Before, a guest's guide was empty at every join.
 - Two servers that run the same seed no longer share one journey on a guest's machine. A journey from before is still read.
 - In multiplayer a bite, a swipe or a charge of an animal starts for every player at the same moment: the player who sees the animal first decides its attacks. The globs of a spit fly the same arc on every machine, whatever the frame rate.
+- Walking up to or into a cave no longer stutters. The cave is now built in the background, its collider included, and put in the world in one light step; its materials are compiled during the loading screen, so the first look into a mouth compiles nothing; and the game no longer works out every nearby cave again on every frame.
 
 ## [0.13.0] - 2026-11-25
 

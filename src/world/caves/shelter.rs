@@ -9,8 +9,8 @@ use crate::world::Terrain;
 use crate::world::mesh::{Frame, Span};
 
 /// Metres from a place within which the entrance of a cave that could reach it lies: longer than
-/// the longest tunnel, chamber and alcove end to end.
-const REACH: f32 = 110.0;
+/// the longest tunnel, chamber and alcove end to end, a lava tube's being the longest.
+const REACH: f32 = 130.0;
 
 /// Metres past the walls of a cave still counted as inside it: the rock the rings bulge into.
 const SLACK: f32 = 1.0;

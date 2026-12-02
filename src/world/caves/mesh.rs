@@ -9,8 +9,9 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::details::add_details;
+use super::kind::CaveKind;
 use super::mouth::{Rim, throat, wall};
-use super::plan::{CaveBiome, CavePlan, SpineNode};
+use super::plan::{CavePlan, SpineNode};
 use crate::universe::hash::child;
 
 /// Number of vertices around each tunnel or cavern cross-section ring.
@@ -37,12 +38,16 @@ pub(super) struct ShellBuf {
     col_tris: Vec<[u32; 3]>,
 }
 
-/// Returns subterranean linear RGBA rock colour for `biome` at `pos` and ring vertical factor `sy`.
-pub(super) fn rock_color(biome: CaveBiome, pos: Vec3, seed: u64, sy: f32) -> [f32; 4] {
-    let base = match biome {
-        CaveBiome::BioluminescentGrotto => [0.16, 0.21, 0.23],
-        CaveBiome::CrystalSpire => [0.18, 0.17, 0.23],
-        CaveBiome::MycelialDepths => [0.22, 0.18, 0.15],
+/// Returns the linear RGBA colour of the rock of a cave of `kind` at `pos` and ring vertical factor
+/// `sy`: pale limestone, black basalt, blue ice, dark wet sea rock, red sandstone or grotto slate.
+pub(super) fn rock_color(kind: CaveKind, pos: Vec3, seed: u64, sy: f32) -> [f32; 4] {
+    let base = match kind {
+        CaveKind::Karst => [0.31, 0.29, 0.25],
+        CaveKind::LavaTube => [0.09, 0.08, 0.08],
+        CaveKind::Ice => [0.52, 0.64, 0.72],
+        CaveKind::Sea => [0.14, 0.18, 0.18],
+        CaveKind::Crevice => [0.32, 0.19, 0.13],
+        CaveKind::Grotto => [0.18, 0.17, 0.23],
     };
     let wave = (pos.x * 0.37 + pos.y * 0.53 + pos.z * 0.41 + (seed % 97) as f32).sin();
     let ao = if sy < -0.2 {
@@ -114,13 +119,13 @@ fn skin(
     buf: &mut ShellBuf,
     (a, b): (&Ring, &Ring),
     mid: Option<Vec3>,
-    (biome, seed): (CaveBiome, u64),
+    (kind, seed): (CaveKind, u64),
 ) {
     for s in 0..RING_SIDES {
         let t = (s + 1) % RING_SIDES;
         let (p, q, r, w) = (a[s], a[t], b[s], b[t]);
         let rise = (TAU * s as f32 / RING_SIDES as f32).sin();
-        let col = rock_color(biome, (p + w) * 0.5, seed, rise);
+        let col = rock_color(kind, (p + w) * 0.5, seed, rise);
         for tri in [(p, q, w), (p, w, r)] {
             let wound = (tri.1 - tri.0).cross(tri.2 - tri.0);
             let hint = mid.map_or(wound, |mid| mid - (p + q + r + w) * 0.25);
@@ -134,16 +139,16 @@ fn skin(
 fn extrude_spine(
     buf: &mut ShellBuf,
     spine: &[SpineNode],
-    biome: CaveBiome,
+    kind: CaveKind,
     seed: u64,
 ) -> Option<Ring> {
     let rings = spine_rings(spine, seed);
     for k in 0..rings.len().saturating_sub(1) {
         let mid = (spine[k].pos + spine[k + 1].pos) * 0.5;
-        skin(buf, (&rings[k], &rings[k + 1]), Some(mid), (biome, seed));
+        skin(buf, (&rings[k], &rings[k + 1]), Some(mid), (kind, seed));
     }
     if let (Some(last), Some(ring)) = (spine.last(), rings.last()) {
-        let col = rock_color(biome, last.pos, seed, 0.0);
+        let col = rock_color(kind, last.pos, seed, 0.0);
         let hint = spine[spine.len().saturating_sub(2)].pos - last.pos;
         for s in 0..RING_SIDES {
             push_tri(
@@ -169,22 +174,22 @@ fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Ring) {
     let over = Vec3::Y * (plan.entry_y + FUNNEL);
     for [a, b, c] in wall(rim, &lip, plan.forward()) {
         let middle = (a + b + c) / 3.0;
-        let col = rock_color(plan.biome, middle, plan.seed, 0.2);
+        let col = rock_color(plan.kind, middle, plan.seed, 0.2);
         push_tri(buf, (a, b, c), over - middle, col);
     }
-    skin(buf, (&lip, first), None, (plan.biome, plan.seed));
+    skin(buf, (&lip, first), None, (plan.kind, plan.seed));
 }
 
 /// Builds ONE merged cave shell mesh (with inward normals and vertex colours) and its trimesh
 /// collider, joined to the ground along `rim`, the rim of the hole its mouth cuts.
 pub fn build_cave_shell(plan: &CavePlan, rim: &Rim) -> (Mesh, Collider) {
     let mut buf = ShellBuf::default();
-    let first = extrude_spine(&mut buf, &plan.main_spine, plan.biome, plan.seed);
+    let first = extrude_spine(&mut buf, &plan.main_spine, plan.kind, plan.seed);
     for (idx, alcove) in plan.alcoves.iter().enumerate() {
         extrude_spine(
             &mut buf,
             &alcove.spine,
-            plan.biome,
+            plan.kind,
             child(plan.seed, 0xA00 + idx as u64),
         );
     }

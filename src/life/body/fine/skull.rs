@@ -74,6 +74,29 @@ impl Skull {
         heart + Vec3::new(half.x * curve(turn.cos()), half.y * curve(turn.sin()), 0.0)
     }
 
+    /// Returns how full the skull is at `p`, in the frame of the head: 1 on its middle line, 0 on its
+    /// surface, negative outside it.
+    fn fill(&self, p: Vec3) -> f32 {
+        let t = (0.5 * (p.z / self.half.z.max(1e-4) + 1.0)).clamp(0.0, 1.0);
+        let (heart, half) = self.section(t);
+        let half = half.max(Vec2::splat(1e-5));
+        let wide = ((p.x - heart.x).abs() / half.x).powf(self.power);
+        let tall = ((p.y - heart.y).abs() / half.y).powf(self.power);
+        1.0 - (wide + tall).powf(1.0 / self.power)
+    }
+
+    /// Returns about how deep in metres `p` lies under the surface of the skull, in the frame of the
+    /// head, negative outside it: how full the skull is there over how fast that falls. What grows
+    /// from a head is seated with it, so a horn, an eye or a beak holds on the near skull as well as
+    /// on the plain head drawn from afar.
+    pub fn depth(&self, p: Vec3) -> f32 {
+        let step = 0.01 * self.half.min_element().max(1e-4);
+        let fall =
+            |axis: Vec3| (self.fill(p + axis * step) - self.fill(p - axis * step)) / (2.0 * step);
+        let slope = Vec3::new(fall(Vec3::X), fall(Vec3::Y), fall(Vec3::Z)).length();
+        self.fill(p) / slope.max(1.0 / self.half.max_element().max(1e-4))
+    }
+
     /// Returns the rings of the skull, the muzzle first.
     fn rings(&self) -> Vec<Vec<Vec3>> {
         let ring = |&t: &f32| {

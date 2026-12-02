@@ -37,7 +37,7 @@ pub fn lips(skull: &Skull, look: &Look, coat: &Coat, skin: &mut Skin) {
 }
 
 /// Adds the upper teeth of `skull` to `skin`: five on each side of the snout, the second a long fang,
-/// pointing down and hooked back.
+/// pointing down and hooked back, each rooted inside the skull so its open root never shows.
 pub fn fangs(skull: &Skull, look: &Look, skin: &mut Skin) {
     let row = Row {
         axis: Vec3::NEG_Y,
@@ -47,7 +47,7 @@ pub fn fangs(skull: &Skull, look: &Look, skin: &mut Skin) {
     };
     let spots = [-1.0, 1.0 - PI].into_iter().flat_map(|turn: f32| {
         (0..5).map(move |i| {
-            let root = skull.at(0.07 + 0.075 * i as f32, turn) + Vec3::Y * 0.04 * skull.half.y;
+            let root = skull.at(0.07 + 0.075 * i as f32, turn) + Vec3::Y * 0.12 * skull.half.y;
             (root, skull.half.y * if i == 1 { 0.72 } else { 0.32 })
         })
     });

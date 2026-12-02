@@ -59,6 +59,8 @@ mod tests_idle;
 #[cfg(test)]
 mod tests_ik;
 #[cfg(test)]
+mod tests_joined;
+#[cfg(test)]
 mod tests_plans;
 #[cfg(test)]
 mod tests_pursuit;

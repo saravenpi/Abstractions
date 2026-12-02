@@ -8,6 +8,7 @@ use super::ik::unit;
 use super::look::aim;
 use super::rest::carry;
 use super::rig::{Detail, Motion};
+use super::song::Song;
 use super::spring::Spring;
 use super::strand::Pull;
 use super::tune::{DRAW_IN, THROW, THROW_DIP};
@@ -102,12 +103,32 @@ fn braced(brace: &Brace, (kind, chain): (Kind, &Chain), rest: &mut [Vec3], turn:
     }
 }
 
+/// Returns how far the root of `chain` of `body` moves with the part it hangs from when that part
+/// squashes in `m`, on a body turned `turn`: a tentacle follows the rim of its bell, as the pose
+/// moves every other socket of a part that squashes.
+fn ride(m: &Motion, body: &Body, chain: &Chain, turn: Quat) -> Vec3 {
+    let first = chain.parts.first().map(|&p| usize::from(p));
+    let part = first.and_then(|p| body.parts.get(p));
+    let host = part.and_then(|part| part.parent.map(usize::from));
+    let (Some(part), Some(host)) = (part, host) else {
+        return Vec3::ZERO;
+    };
+    if m.frame.roles.get(host) != Some(&Role::Squash) {
+        return Vec3::ZERO;
+    }
+    let song = m.song.as_ref().filter(|s| s.live());
+    let scale = m.beat.squash * song.map_or(Vec3::ONE, Song::squash);
+    turn * (m.frame.rest[host].1 * (part.socket * (scale - Vec3::ONE)))
+}
+
 /// Moves every chain of `body` in `m` after its body by `dt` seconds, over `ground`.
 pub fn bend(m: &mut Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
     let root = held(m, body);
     let crawls = body.locomotion == Locomotion::Slither && m.detail == Some(Detail::Full);
     for (index, (kind, chain)) in chains(body).into_iter().enumerate() {
         let mut rest = m.frame.joints(chain, root);
+        let moved = ride(m, body, chain, root.1);
+        rest.iter_mut().for_each(|joint| *joint += moved);
         let (sway, phase) = sway(m, body, kind, index);
         let spring = spring(m, kind);
         let down = root.1 * Vec3::NEG_Y;

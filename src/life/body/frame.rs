@@ -35,6 +35,22 @@ pub fn frames(parts: &[Part]) -> Vec<(Vec3, Quat)> {
     out
 }
 
+/// Returns the parts that leave a body with part `index`, one bit per part index: itself and all that
+/// hangs on it, down to the last part. Parts come parents first, so one pass finds them. A part cut
+/// from a body takes these with it, so nothing stays in the air where it hung.
+pub fn hung(parts: &[Part], index: usize) -> u64 {
+    if index >= parts.len().min(64) {
+        return 0;
+    }
+    let mut mask = 1u64 << index;
+    for (i, part) in parts.iter().enumerate().take(64).skip(index + 1) {
+        if part.parent.is_some_and(|p| mask >> p.min(63) & 1 == 1) {
+            mask |= 1 << i;
+        }
+    }
+    mask
+}
+
 /// Returns the two far points of a part along the body axis, in the body frame at rest.
 fn ends(part: &Part, (at, turn): (Vec3, Quat)) -> [Vec3; 2] {
     match part.shape.hangs() {

@@ -59,10 +59,11 @@ pub fn depth(part: &Part, p: Vec3) -> f32 {
     }
 }
 
-/// Returns the point of `part` its sockets are pulled towards: its centre, or the axis of a taper.
-fn core(part: &Part, p: Vec3) -> Vec3 {
+/// Returns the point of `part` its sockets are pulled towards: its centre, or the axis of a taper or
+/// a spike.
+pub(super) fn core(part: &Part, p: Vec3) -> Vec3 {
     match part.shape {
-        ShapeKind::Taper => Vec3::new(0.0, p.y.clamp(-part.size.y, 0.0), 0.0),
+        ShapeKind::Taper | ShapeKind::Spike => Vec3::new(0.0, p.y.clamp(-part.size.y, 0.0), 0.0),
         _ => Vec3::ZERO,
     }
 }

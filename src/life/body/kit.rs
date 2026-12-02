@@ -1,8 +1,14 @@
 //! The kit a body is assembled with: parts placed parents first, mirrored pairs, chains and features.
 
+pub(super) mod seat;
+
+use bevy::math::Vec3;
+
+use self::seat::seated;
 use super::frame::mirror;
 use super::sink::{limb, root, sink};
 use super::{Body, Chain, Feature, FeatureKind, Locomotion, Part, PartKind};
+use crate::life::Guild;
 
 /// Most parts in one body, so that every individual stays cheap to draw and to move.
 pub const MAX_PARTS: usize = 24;
@@ -20,11 +26,13 @@ pub struct Kit {
     pub body: Body,
     /// Most parts this body may hold.
     pub cap: usize,
+    /// How the species eats, which shapes the skull its head parts are seated in.
+    pub guild: Guild,
 }
 
 impl Kit {
-    /// Returns an empty kit that holds at most `cap` parts.
-    pub fn new(cap: usize) -> Self {
+    /// Returns an empty kit that holds at most `cap` parts, for a species that eats as `guild`.
+    pub fn new(cap: usize, guild: Guild) -> Self {
         let body = Body {
             parts: Vec::new(),
             legs: Vec::new(),
@@ -38,7 +46,7 @@ impl Kit {
             height: 0.0,
             features: Vec::new(),
         };
-        Self { body, cap }
+        Self { body, cap, guild }
     }
 
     /// Returns whether `count` more parts fit under the cap.
@@ -46,16 +54,22 @@ impl Kit {
         self.body.parts.len() + count <= self.cap
     }
 
-    /// Adds `part` under `parent` and returns its index. The root of a neck, tail, wing or fin grown
-    /// from a part of another kind is sunk inside that part by its own radius; legs sink their hips
-    /// before they are posed, in `leg`.
+    /// Returns where the socket of `part` lies under `parent`. The root of a neck, tail, wing or fin
+    /// grown from a part of another kind is sunk inside that part by its own radius; legs sink their
+    /// hips before they are posed, in `leg`. Anything else is seated in the part as it is drawn, so it
+    /// never hangs beside it.
+    fn socket(&self, parent: Option<u8>, part: &Part) -> Vec3 {
+        match parent.and_then(|p| self.body.parts.get(usize::from(p))) {
+            Some(host) if grows(part, host) => sink(host, part.socket, root(part)),
+            Some(host) if !limb(part.kind) => seated(host, part, self.guild),
+            _ => part.socket,
+        }
+    }
+
+    /// Adds `part` under `parent`, its socket joined to it, and returns its index.
     pub fn add(&mut self, parent: Option<u8>, part: Part) -> u8 {
         let index = self.body.parts.len() as u8;
-        let host = parent.and_then(|p| self.body.parts.get(usize::from(p)));
-        let socket = match host {
-            Some(host) if grows(&part, host) => sink(host, part.socket, root(&part)),
-            _ => part.socket,
-        };
+        let socket = self.socket(parent, &part);
         self.body.parts.push(Part {
             parent,
             socket,
@@ -65,9 +79,15 @@ impl Kit {
     }
 
     /// Adds `right`, a part on the right side, and its mirrored twin on the left under `parents`
-    /// (left parent, right parent). Returns the indices, left first.
+    /// (left parent, right parent). The right one is joined to its parent first and the left one
+    /// mirrors it, so the two match. Returns the indices, left first.
     pub fn pair(&mut self, parents: [u8; 2], right: Part) -> [u8; 2] {
-        let right = Part { side: 1, ..right };
+        let socket = self.socket(Some(parents[1]), &right);
+        let right = Part {
+            side: 1,
+            socket,
+            ..right
+        };
         let left = self.add(Some(parents[0]), mirror(right));
         [left, self.add(Some(parents[1]), right)]
     }

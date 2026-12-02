@@ -1,6 +1,7 @@
 //! The pose of a body: every part's place, rotation and scale in the local frame.
 //!
-//! Parts are placed parents first. A part hangs from where its parent is now, then the motion
+//! Parts are placed parents first. A part hangs from where its parent is now, on the surface of a
+//! parent that squashes, then the motion
 //! that owns it moves it: legs reach their feet, chain parts lie along their strands, the head
 //! looks, wings flap, antennae flick, and the torso breathes, and swells with a breath held for a
 //! spit. A calling body lifts its head, drops its jaw and pumps its chest on every note, and rises
@@ -12,7 +13,7 @@ use super::brace::{held, pawed};
 use super::frame::Role;
 use super::ik::{three_bone, two_bone, unit};
 use super::look::tilt;
-use super::rest::{Place, carry};
+use super::rest::{Place, carry, ridden};
 use super::rig::Motion;
 use super::song::{JAW, Song};
 use crate::life::body::{Body, Knee, Locomotion};
@@ -47,11 +48,12 @@ impl Motion {
             }
         };
         for (i, part) in body.parts.iter().enumerate() {
-            let parent = part.parent.and_then(|p| placed.get(usize::from(p)));
-            let base = carry(
-                parent.map_or(root, |&(at, turn, _)| (at, turn)),
-                (part.socket, part.rest),
-            );
+            let parent = part.parent.map(usize::from).filter(|&p| p < placed.len());
+            let (host, socket) = parent.map_or((root, part.socket), |p| {
+                let (at, turn, scale) = placed[p];
+                ((at, turn), ridden(self.frame.roles[p], scale, part.socket))
+            });
+            let base = carry(host, (socket, part.rest));
             placed.push(self.place(body, i, base, limbs));
         }
         placed

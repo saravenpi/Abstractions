@@ -42,7 +42,7 @@ fn tissue(kind: TissueKind, pattern: Pattern) -> Tissue {
 
 /// Returns a species number `index` with `body` and `role`, of hide, bone and gland, so every part has
 /// its tissue, in a mild country.
-fn species(body: &Body, role: &Role, index: u16) -> Species {
+pub fn species(body: &Body, role: &Role, index: u16) -> Species {
     Species {
         id: SpeciesId { planet: 7, index },
         name: String::new(),

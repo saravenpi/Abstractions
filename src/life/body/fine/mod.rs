@@ -13,7 +13,7 @@ mod mouth;
 mod pipe;
 mod sheet;
 mod skin;
-mod skull;
+pub(super) mod skull;
 mod snout;
 mod socket;
 mod teeth;

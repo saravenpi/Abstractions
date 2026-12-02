@@ -1,12 +1,12 @@
 //! Carving: the interact key cuts the part of a carcass the robot looks at within its reach, with a
-//! tool or bare hands, when the prompt names that cut and what it gives. The tool rule of the harvest decides what it gives, and the part is gone from the body
-//! for everyone who sees it.
+//! tool or bare hands, when the prompt names that cut and what it gives. The tool rule of the harvest
+//! decides what it gives, and the part is gone from the body for everyone who sees it, with all that
+//! hung on it: each of those pieces is harvested as a cut of its own.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::aim::{Carcasses, Parts, Target, named, target};
-use super::slay::Carved;
+use super::aim::{Carcasses, Parts, Target, named, target, worth};
 use super::tune::CARVE;
 use crate::audio::{Body, Impact};
 use crate::craft::Held;
@@ -16,6 +16,7 @@ use crate::fauna::beast::Beast;
 use crate::fauna::bleed::impact;
 use crate::fauna::herds::Herds;
 use crate::fauna::want::Lead;
+use crate::life::body::hung;
 use crate::life::{Life, Species};
 use crate::player::{Interact, Player, Verb};
 use crate::render::GameCamera;
@@ -55,38 +56,55 @@ impl Eyes<'_, '_> {
     }
 }
 
-/// Returns the grade of the kill of the carcass `lead` of `herds`, poor when it is not recorded.
-fn kill(herds: &Herds, lead: Lead) -> Grade {
-    let Lead::Carcass { key, .. } = lead else {
-        return Grade::Poor;
+/// Returns the cut of part `part` of a carcass `lead` of `herds`, of the species numbered `species`,
+/// graded by how it was killed: poor when the kill is not recorded.
+fn cut_of(herds: &Herds, lead: Lead, (species, part): (u16, usize)) -> Cut {
+    let found = match lead {
+        Lead::Carcass { key, .. } => herds.carved.iter().find(|c| c.key == key),
+        _ => None,
     };
-    herds
-        .carved
-        .iter()
-        .find(|c| c.key == key)
-        .map_or(Grade::Poor, |c| c.kill)
+    Cut {
+        species,
+        part: part as u8,
+        kill: found.map_or(Grade::Poor, |c| c.kill),
+    }
 }
 
-/// Records that part `index` of the carcass `lead` was taken.
-fn note(herds: &mut Herds, lead: Lead, index: usize) {
+/// Records that the parts of `mask`, a bit for each part index, of the carcass `lead` were taken.
+fn note(herds: &mut Herds, lead: Lead, mask: u64) {
     let Lead::Carcass { key, .. } = lead else {
         return;
     };
-    let mark = |c: &mut Carved| c.taken |= 1 << index.min(63);
-    herds
-        .carved
-        .iter_mut()
-        .filter(|c| c.key == key)
-        .for_each(mark);
+    let held = herds.carved.iter_mut().filter(|c| c.key == key);
+    held.for_each(|c| c.taken |= mask);
 }
 
-/// Returns the cut of part `index` of the carcass `beast`, graded by how it was killed.
-fn cut_of(herds: &Herds, beast: &Beast, index: usize) -> Cut {
-    Cut {
-        species: beast.index,
-        part: index as u8,
-        kill: kill(herds, beast.lead),
+/// Takes part `index` of the carcass `beast` of `species` off its body with all that hangs on it,
+/// so a cut neck does not leave its head in the air, and asks for the tissue of each piece worth
+/// taking: at once alone, or once the server gives it in a session, where it waits in `claims`.
+fn take(
+    (commands, asks): (&mut Commands, &mut MessageWriter<Harvest>),
+    (herds, mut claims): (&mut Herds, Option<&mut Claims>),
+    (beast, species): (&mut Beast, &Species),
+    index: usize,
+) {
+    let (lead, of) = (beast.lead, beast.index);
+    let gone = hung(&species.body.parts, index);
+    for (i, slot) in beast.parts.iter_mut().enumerate().take(64) {
+        if gone >> i & 1 == 0 {
+            continue;
+        }
+        let Some(part) = slot.take() else {
+            continue;
+        };
+        commands.entity(part).despawn();
+        let cut = cut_of(herds, lead, (of, i));
+        let granted = worth(species, i).then(|| claim(claims.as_deref_mut(), lead, (i, cut)));
+        if let Some(cut) = granted.flatten() {
+            asks.write(Harvest(cut));
+        }
     }
+    note(herds, lead, gone);
 }
 
 /// Returns the cut to harvest now: at once alone, or nothing in a session, where it waits in
@@ -108,8 +126,8 @@ fn knife(species: &Species, index: usize, at: Vec3) -> Impact {
 }
 
 /// Offers to cut the part of the carcass the robot looks at, and cuts it when the interact key goes
-/// down while the prompt names that cut. The part leaves the body at once; in a session its tissue
-/// enters the pack once the server gives it to this player.
+/// down while the prompt names that cut. The part leaves the body at once with all that hangs on it;
+/// in a session their tissue enters the pack once the server gives it to this player.
 pub fn carve(
     mut eyes: Eyes,
     (mut herds, terrain, mut claims): (ResMut<Herds>, Res<Terrain>, Option<ResMut<Claims>>),
@@ -130,7 +148,7 @@ pub fn carve(
     let Some(species) = life.species.get(usize::from(beast.index)) else {
         return;
     };
-    let cut = cut_of(&herds, &beast, index);
+    let cut = cut_of(&herds, beast.lead, (beast.index, index));
     if !eyes.offer((life, terrain.seed()), (species, cut)) {
         return;
     }
@@ -138,10 +156,11 @@ pub fn carve(
         .get(part)
         .map_or(eye.translation(), |p| p.1.translation());
     sounds.write(knife(species, index, at));
-    if let Some(cut) = claim(claims.as_deref_mut(), beast.lead, (index, cut)) {
-        asks.write(Harvest(cut));
-    }
-    note(&mut herds, beast.lead, index);
-    commands.entity(part).despawn();
-    beast.parts[index] = None;
+    let held = (&mut *herds, claims.as_deref_mut());
+    take(
+        (&mut commands, &mut asks),
+        held,
+        (&mut *beast, species),
+        index,
+    );
 }

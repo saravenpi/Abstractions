@@ -4,9 +4,10 @@
 //! sideways step or the slope a body leans on never sends it under the body or across the other feet.
 //! A foot lands at least its shin and its neighbour's shin, with room, behind the foot ahead of it on
 //! the same side. When its stride carries it further, as a hind foot overreaches a fore foot at speed,
-//! it passes beside that foot, outside it, as a trotting horse's hind feet do. Knees that point
-//! forward or back bend a little out, so the knees of the fore and hind legs of one side, which point
-//! at each other, pass beside each other too.
+//! it passes beside that foot, outside it and as far ahead as its stride carries it, as a trotting
+//! horse's hind feet do. A hind knee that points forward bends wide out and an elbow that points back
+//! stays tucked, so the knees of the fore and hind legs of one side, which point at each other, pass
+//! beside each other too.
 
 use bevy::math::Vec3;
 
@@ -34,16 +35,19 @@ pub struct Lane {
 
 impl Lane {
     /// Returns the landing point `p` kept in the lane: moved out to it from the midline, then back
-    /// behind the foot ahead, or out beside it when it reaches well past it.
+    /// behind the foot ahead when it would land on it, or out beside it, where its stride put it,
+    /// when it reaches well past it. A foot that passes is never held back: it would land short and
+    /// stretch out of reach of its hip before its stance ends.
     pub fn keep(&self, p: Vec3) -> Vec3 {
         let side = (p - self.mid).dot(self.out);
         let p = p + self.out * (self.lane - side).max(0.0);
-        let Some((front, gap)) = self.front else {
+        let Some((front, gap)) = self.front.filter(|&(_, gap)| gap > 0.0) else {
             return p;
         };
         let past = (p - front).dot(self.fwd) + gap;
-        let wide = gap * ramp(2.0 * gap, 3.0 * gap, past);
-        p - self.fwd * past.clamp(0.0, 2.0 * gap) + self.out * wide
+        let beside = ramp(2.0 * gap, 3.0 * gap, past);
+        let back = past.clamp(0.0, 2.0 * gap) * (1.0 - beside);
+        p - self.fwd * back + self.out * gap * beside
     }
 
     /// Returns whether a foot at `p` has drifted into the inner half of its lane, toward the midline:

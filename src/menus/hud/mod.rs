@@ -213,7 +213,8 @@ fn steps(app: &mut App) {
         Update,
         banner::fade.run_if(banner::showing).in_set(Step::Banner),
     )
-    .add_systems(Update, fade::step.in_set(Step::Fade));
+    .add_systems(Update, fade::step.in_set(Step::Fade))
+    .add_observer(fade::track);
 }
 
 /// Registers the HUD systems.

@@ -17,6 +17,7 @@ mod pages;
 mod preview;
 mod rebind;
 mod reference;
+mod reset;
 #[cfg(test)]
 mod rig;
 mod rows;
@@ -32,6 +33,8 @@ mod tests_describe;
 mod tests_fixed;
 #[cfg(test)]
 mod tests_lights;
+#[cfg(test)]
+mod tests_reset;
 #[cfg(test)]
 mod tests_size;
 #[cfg(test)]

@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::Tab;
 use super::field::{Bind, Field};
+use super::reset::ship_only;
 use super::rows::{binding, reset, stepper, toggle};
 use crate::ui::{Icon, rows, section, sections};
 
@@ -49,9 +50,13 @@ fn light() -> impl Bundle {
     ]
 }
 
-/// Graphics tab: how far and how wide the view is, the light, the sky and the window.
+/// Graphics tab: how far, how wide and how dense the view is, the light, the sky and the window.
 pub fn graphics(active: Tab) -> impl Bundle {
-    let view = children![stepper("Render distance", Field::RenderDistance)];
+    let view = children![
+        stepper("Render distance", Field::RenderDistance),
+        stepper("Field of view", Field::Fov),
+        stepper("Grass density", Field::GrassDensity),
+    ];
     let sky = children![
         toggle("Clouds", Field::Clouds),
         toggle("Cloud shadows", Field::CloudShadows),
@@ -62,10 +67,10 @@ pub fn graphics(active: Tab) -> impl Bundle {
         toggle("Vsync", Field::Vsync),
         toggle("Fullscreen", Field::Fullscreen),
         toggle("Show FPS", Field::ShowFps),
-        stepper("Grass density", Field::GrassDensity),
+        reset(Tab::Graphics),
     ];
     let content = children![
-        section(Icon::Eye, "View", (rows(), view)),
+        section(Icon::Distance, "View", (rows(), view)),
         section(Icon::Light, "Light", (rows(), light())),
         section(Icon::Cloudy, "Sky and sea", (rows(), sky)),
         section(Icon::Monitor, "Display", (rows(), display)),
@@ -73,7 +78,7 @@ pub fn graphics(active: Tab) -> impl Bundle {
     page(Tab::Graphics, active, content)
 }
 
-/// Controls tab: the mouse, the camera, the keys used on foot and the row that resets the keys.
+/// Controls tab: the mouse, the camera, the keys used on foot and the row that resets the tab.
 pub fn controls(active: Tab) -> impl Bundle {
     let mouse = children![
         stepper("Mouse sensitivity", Field::Sensitivity),
@@ -86,11 +91,11 @@ pub fn controls(active: Tab) -> impl Bundle {
     ];
     let keys = Children::spawn((
         SpawnIter(Bind::FOOT.into_iter().map(binding)),
-        Spawn(reset()),
+        Spawn(reset(Tab::Controls)),
     ));
     let content = children![
         section(Icon::Mouse, "Mouse", (rows(), mouse)),
-        section(Icon::Eye, "Camera", (rows(), camera)),
+        section(Icon::Compass, "Camera", (rows(), camera)),
         section(Icon::Keyboard, "Keys on foot", (rows(), keys)),
     ];
     page(Tab::Controls, active, content)
@@ -98,11 +103,7 @@ pub fn controls(active: Tab) -> impl Bundle {
 
 /// Ship tab: the keys used while seated. Boarding and the view key are on the controls tab.
 pub fn ship(active: Tab) -> impl Bundle {
-    let shared = [Bind::Board, Bind::View];
-    let seated = Bind::SHIP
-        .into_iter()
-        .filter(move |bind| !shared.contains(bind));
-    let keys = Children::spawn((SpawnIter(seated.map(binding)), Spawn(reset())));
+    let keys = Children::spawn((SpawnIter(ship_only().map(binding)), Spawn(reset(Tab::Ship))));
     let content = children![section(Icon::Keyboard, "Keys in the ship", (rows(), keys))];
     page(Tab::Ship, active, content)
 }
@@ -113,7 +114,8 @@ pub fn general(active: Tab) -> impl Bundle {
         toggle("Check for updates", Field::CheckUpdates),
         toggle("Blood", Field::Blood),
         stepper("Small life", Field::SmallLife),
-        stepper("Combat", Field::Combat),
+        stepper("Fight difficulty", Field::Combat),
+        reset(Tab::General),
     ];
     let content = children![section(Icon::Planet, "Game", (rows(), game))];
     page(Tab::General, active, content)
@@ -126,12 +128,18 @@ pub fn audio(active: Tab) -> impl Bundle {
         stepper("Music", Field::Music),
         stepper("Effects", Field::Effects),
     ];
-    let output = children![stepper("Dynamic range", Field::Range)];
-    let voices = children![stepper("Companion voice", Field::CompanionVoice)];
+    let output = children![
+        stepper("Dynamic range", Field::Range),
+        toggle("Mono", Field::Mono),
+    ];
+    let voices = children![
+        stepper("Companion voice", Field::CompanionVoice),
+        reset(Tab::Audio),
+    ];
     let content = children![
         section(Icon::Volume, "Volume", (rows(), volume)),
-        section(Icon::Volume, "Output", (rows(), output)),
-        section(Icon::Volume, "Voices", (rows(), voices)),
+        section(Icon::Settings, "Output", (rows(), output)),
+        section(Icon::User, "Voices", (rows(), voices)),
     ];
     page(Tab::Audio, active, content)
 }

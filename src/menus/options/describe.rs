@@ -50,6 +50,7 @@ fn describe_play(field: Field) -> &'static str {
         Field::CrosshairSize => "Shown over sky, water and a cave. The usual size is 100%.",
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",
         Field::Toasts => "Important keeps warnings, achievements and discoveries.",
+        Field::QuestTracker => "The current quest step and what to do, at the left of the view.",
         Field::SmallLife => "Swarms, flutterers, glows and crawlers near you. Off draws none.",
         Field::Combat => "How hard blows land on you and how soon animals stagger.",
         Field::Outline => "A soft halo around what you aim at. Off keeps the prompt line.",

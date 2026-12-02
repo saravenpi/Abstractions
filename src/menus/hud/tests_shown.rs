@@ -18,7 +18,7 @@ fn exactly(context: Context, want: &[Element]) {
 fn the_body_shows_the_ground_elements() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker,
     ];
     exactly(
         Context::OnFoot,
@@ -41,7 +41,7 @@ fn the_body_shows_the_ground_elements() {
 fn the_ship_near_the_ground_shows_its_rows() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker,
     ];
     let helm = [Throttle, Assist, Gear, Headlight];
     exactly(Context::ShipLanded, &[&ground[..], &helm[..]].concat());
@@ -52,11 +52,13 @@ fn the_ship_near_the_ground_shows_its_rows() {
     );
 }
 
-/// In space the ship shows no ground element, and in warp almost nothing.
+/// In space the ship shows no ground element, and in warp almost nothing: not even the quest
+/// tracker.
 #[test]
 fn the_ship_in_space_shows_its_engine_and_course() {
     use Element::*;
-    let base = [Compass, Integrity, Prompt, Markers];
+    let warp = [Compass, Integrity, Prompt, Markers];
+    let base = [&warp[..], &[Tracker]].concat();
     exactly(
         Context::ShipOrbit,
         &[&base[..], &[Altitude, Speed, Throttle, Assist, Apsides]].concat(),
@@ -69,7 +71,7 @@ fn the_ship_in_space_shows_its_engine_and_course() {
         Context::ShipBetween,
         &[&base[..], &[Speed, Throttle, Assist]].concat(),
     );
-    exactly(Context::Warp, &[&base[..], &[Speed, Spool]].concat());
+    exactly(Context::Warp, &[&warp[..], &[Speed, Spool]].concat());
     exactly(Context::Menu, &[]);
 }
 

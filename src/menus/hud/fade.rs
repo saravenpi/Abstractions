@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use super::context::{Element, Where};
+use crate::journey::hud::Body;
 use crate::ui::motion;
 
 /// Makes the root of an element fade with its context.
@@ -26,6 +27,12 @@ pub(super) struct Gate {
 /// that speaks only when it has news sets it, and fades in and out like the rest.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Quiet(pub bool);
+
+/// Gives the body of the quest tracker the gate of its element as it is spawned: the journey
+/// hides the tracker by its setting, the HUD by the context.
+pub(super) fn track(add: On<Add<Body>>, mut commands: Commands) {
+    commands.entity(add.entity).insert(gate(Element::Tracker));
+}
 
 /// Returns a gate for `element`, closed until its context shows it.
 pub(super) const fn gate(element: Element) -> Gate {

@@ -5,13 +5,15 @@
 #
 # Carousel: <slot>.png for each slot listed below becomes
 #   shots/<slot>.webp and shots/<slot>.jpg at 1280x720.
+#   An optional <slot>.txt beside the PNG holds the alt text (one sentence) and
+#   replaces the one in index.html.
 # Hero: hero-NN.png (hero-01.png, hero-02.png, ...) becomes
-#   hero/NN-1280.webp, NN-1280.jpg, NN-1920.webp, NN-1920.jpg.
+#   hero/NN-960.webp, NN-960.jpg, NN-1920.webp, NN-1920.jpg.
 #   An optional hero-NN.txt beside the PNG holds the alt text (one sentence).
 #   The script then rewrites the SLIDES array in hero.js and the first slide in
 #   index.html between their hero marker comments, from every hero/NN-1920.webp
 #   present, so nothing is edited by hand.
-#   A source narrower than 1920 px gets a copy of the 1280 file as the 1920
+#   A source narrower than 1920 px gets a copy of the 960 file as the 1920
 #   variant, so the srcset never points at a missing file.
 # Missing PNGs are skipped. The ?v= of every picture is set from a checksum of
 # its file, so browsers and nginx never serve a replaced picture from cache.
@@ -44,8 +46,8 @@ edit() {
 }
 
 encode() {
-	$im "$1" -resize "${2}x" -strip -interlace Plane -quality "$quality" "$3.jpg"
-	$im "$1" -resize "${2}x" -strip -quality "$quality" -define webp:method=6 "$3.webp"
+	$im "$1" -filter Box -resize "${2}x" -strip -interlace Plane -quality "$4" "$3.jpg"
+	$im "$1" -filter Box -resize "${2}x" -strip -quality "$4" -define webp:method=6 "$3.webp"
 }
 
 mkdir -p "$site/shots" "$site/hero"
@@ -64,6 +66,10 @@ for slot in $slots; do
 	$im "$png" -resize 1280x720^ -gravity center -extent 1280x720 -strip -quality "$quality" -define webp:method=6 "$out.webp"
 	v=$(sum "$out.webp")
 	edit "s#(shots/$slot\.(webp|jpg))\?v=[^\" ]*#\1?v=$v#g" "$site/index.html"
+	if [ -f "$src/$slot.txt" ]; then
+		alt=$(tr '\n' ' ' < "$src/$slot.txt" | sed -E 's/ +$//; s/&/\&amp;/g; s/</\&lt;/g; s/"/\&quot;/g; s/[\\&#]/\\&/g')
+		edit "s#(src=\"shots/$slot\.jpg[^>]* alt=\")[^\"]*#\1$alt#" "$site/index.html"
+	fi
 	echo "wrote  $slot  v=$v"
 	count=$((count + 1))
 done
@@ -74,13 +80,13 @@ for png in "$src"/hero-[0-9][0-9].png; do
 	n=${n#hero-}
 	width=$($im "$png" -format '%w' info:)
 	out="$site/hero/$n"
-	encode "$png" 1280 "$out-1280"
+	encode "$png" 960 "$out-960" 88
 	if [ "$width" -ge 1920 ]; then
-		encode "$png" 1920 "$out-1920"
+		encode "$png" 1920 "$out-1920" "$quality"
 	else
-		cp "$out-1280.jpg" "$out-1920.jpg"
-		cp "$out-1280.webp" "$out-1920.webp"
-		echo "note   hero-$n is $width px wide: the 1920 variant is a copy of the 1280 one"
+		cp "$out-960.jpg" "$out-1920.jpg"
+		cp "$out-960.webp" "$out-1920.webp"
+		echo "note   hero-$n is $width px wide: the 1920 variant is a copy of the 960 one"
 	fi
 	[ -f "${png%.png}.txt" ] && cp "${png%.png}.txt" "$out.txt"
 	echo "wrote  hero/$n"
@@ -115,16 +121,16 @@ for n in $ids; do
 	alt=$(alt_of "$n")
 	printf '    { base: "hero/%s", v: "%s", alt: "%s" },\n' "$n" "$v" "$(printf '%s' "$alt" | sed 's/\\/\\\\/g; s/"/\\"/g')" >> "$tmp/js"
 	if [ "$n" = "$first" ]; then
-		size=$($im "$site/hero/$n-1280.jpg" -format '%w %h' info:)
+		size=$($im "$site/hero/$n-960.jpg" -format '%w %h' info:)
 		w=${size% *}
 		h=${size#* }
 		hal=$(printf '%s' "$alt" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/"/\&quot;/g')
-		sw="hero/$n-1280.webp?v=$v 1280w, hero/$n-1920.webp?v=$v 1920w"
-		sj="hero/$n-1280.jpg?v=$v 1280w, hero/$n-1920.jpg?v=$v 1920w"
+		sw="hero/$n-960.webp?v=$v 960w, hero/$n-1920.webp?v=$v 1920w"
+		sj="hero/$n-960.jpg?v=$v 960w, hero/$n-1920.jpg?v=$v 1920w"
 		go=""
 		[ "$total" -ge 2 ] && go=" go"
 		printf '<link rel="preload" as="image" type="image/webp" imagesrcset="%s" imagesizes="100vw" fetchpriority="high">\n' "$sw" > "$tmp/head"
-		printf '      <figure class="layer on%s">\n        <picture><source type="image/webp" srcset="%s" sizes="100vw"><img src="hero/%s-1280.jpg?v=%s" srcset="%s" sizes="100vw" width="%s" height="%s" alt="%s" fetchpriority="high" decoding="async"></picture>\n      </figure>\n' "$go" "$sw" "$n" "$v" "$sj" "$w" "$h" "$hal" > "$tmp/body"
+		printf '      <figure class="layer on%s">\n        <picture><source type="image/webp" srcset="%s" sizes="100vw"><img src="hero/%s-960.jpg?v=%s" srcset="%s" sizes="100vw" width="%s" height="%s" alt="%s" fetchpriority="high" decoding="async"></picture>\n      </figure>\n' "$go" "$sw" "$n" "$v" "$sj" "$w" "$h" "$hal" > "$tmp/body"
 	fi
 done
 inject "$site/index.html" "<!-- hero-head:start -->" "<!-- hero-head:end -->" "$tmp/head"

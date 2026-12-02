@@ -13,21 +13,24 @@
 <meta property="og:title" content="Abstractions, a gigantic universe, and every world is its own">
 <meta property="og:description" content="Wake up as a small robot on a living planet, with a ship and a universe to cross. Free for Linux, Windows and macOS.">
 <meta property="og:url" content="https://abstractions.facile.studio/">
-<meta property="og:image" content="https://abstractions.facile.studio/og.png?v=6">
+<meta property="og:image" content="https://abstractions.facile.studio/og.png?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A white square, the title Abstractions and the line A gigantic universe, and every world is its own, on a black card.">
+<meta property="og:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://abstractions.facile.studio/og.png?v=7">
+<meta name="twitter:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'%3E%3Crect width='100' height='100'/%3E%3Crect x='29' y='29' width='42' height='42' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="alternate icon" type="image/png" sizes="96x96" href="favicon.png?v=1">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
 <link rel="preload" href="fonts/undefined-medium.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <!-- hero-head:start -->
+<link rel="preload" as="image" type="image/webp" imagesrcset="hero/01-960.webp?v=1416894639 960w, hero/01-1920.webp?v=1416894639 1920w" imagesizes="100vw" fetchpriority="high">
 <!-- hero-head:end -->
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="app.js?v=5" defer></script>
 <script src="reveal.js?v=1" defer></script>
-<script src="hero.js?v=2" defer></script>
+<script src="hero.js?v=3" defer></script>
 <script src="carousel.js?v=3" defer></script>
 </head>
 <body>
@@ -43,6 +46,9 @@
   <section class="hero wrap" aria-labelledby="name">
     <div class="show" id="show">
       <!-- hero:start -->
+      <figure class="layer on go">
+        <picture><source type="image/webp" srcset="hero/01-960.webp?v=1416894639 960w, hero/01-1920.webp?v=1416894639 1920w" sizes="100vw"><img src="hero/01-960.jpg?v=1416894639" srcset="hero/01-960.jpg?v=1416894639 960w, hero/01-1920.jpg?v=1416894639 1920w" sizes="100vw" width="960" height="528" alt="The robot stands on a dune with its back to us, right under a low sun, and its companion floats beside it over a dark plain." fetchpriority="high" decoding="async"></picture>
+      </figure>
       <!-- hero:end -->
     </div>
     <h1 id="name">Abstractions</h1>
@@ -93,7 +99,7 @@
     </div>
     <div class="track" tabindex="0" role="group" aria-labelledby="shots-title">
       <figure class="shot" id="shot-1">
-        <picture><source type="image/webp" srcset="shots/01-home.webp?v=1266679379"><img src="shots/01-home.jpg?v=1266679379" width="1280" height="720" alt="The robot stands in front of its base on a green hillside: a grey cabin, a solar shelter and the ship on its pad, under a pink sky." decoding="async"></picture>
+        <picture><source type="image/webp" srcset="shots/01-home.webp?v=1266679379"><img src="shots/01-home.jpg?v=1266679379" width="1280" height="720" alt="The robot stands in front of its base on a green hillside: a grey cabin, a solar shelter and the ship on its pad, under a pink sky." loading="lazy" decoding="async"></picture>
         <figcaption><span>01</span> At the home base</figcaption>
       </figure>
       <figure class="shot" id="shot-2">

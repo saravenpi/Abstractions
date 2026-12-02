@@ -1,11 +1,14 @@
 (function () {
   const SLIDES = [
     // hero:start
+    { base: "hero/01", v: "1416894639", alt: "The robot stands on a dune with its back to us, right under a low sun, and its companion floats beside it over a dark plain." },
+    { base: "hero/02", v: "3702759066", alt: "The nose of the ship seen from the cockpit, flying low over a dark sea toward the setting sun, which lays a bright streak on the water." },
+    { base: "hero/03", v: "1049290629", alt: "The robot and its floating companion look out from a dune at sunset, with a ridge to the left and long shadows across the sand." },
     // hero:end
   ];
   const HOLD = 6000;
   const FADE = 1500;
-  const SIZES = [1280, 1920];
+  const SIZES = [960, 1920];
 
   const show = document.getElementById("show");
   if (!show || SLIDES.length < 2) return;

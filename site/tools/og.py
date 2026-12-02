@@ -1,6 +1,6 @@
-"""Render site/og.png, the white square and the title on black, and report the text contrast.
+"""Render site/og.png, the mark and the title over the first hero picture, and report the text contrast.
 
-Needs ImageMagick 7 (`magick`) and fontTools with brotli. Run from anywhere:
+Needs ImageMagick 7 (`magick`) with WebP and a FreeType that reads woff2. Run from anywhere, after shots.sh:
     python3 site/tools/og.py
 """
 
@@ -9,9 +9,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
-
 SITE = Path(__file__).resolve().parent.parent
+FONT = SITE / "fonts" / "undefined-medium.woff2"
+PICTURE = SITE / "hero" / "01-1920.webp"
 WIDTH, HEIGHT = 1200, 630
 MARGIN = 72
 TITLE = "ABSTRACTIONS"
@@ -28,21 +28,12 @@ def magick(*args):
     return subprocess.run(["magick", *args], check=True, capture_output=True).stdout
 
 
-def font_file(folder):
-    """Decompress the site's woff2 font into a TrueType file ImageMagick can read."""
-    font = TTFont(SITE / "fonts" / "undefined-medium.woff2")
-    font.flavor = None
-    path = Path(folder) / "undefined-medium.ttf"
-    font.save(path)
-    return path
-
-
 def layout():
     """Return the mark box and the baseline and box of each text line."""
     title_cap = round(TITLE_SIZE * CAP)
     sub_cap = round(SUBTITLE_SIZE * CAP)
-    sub_base = HEIGHT - MARGIN
-    title_base = sub_base - sub_cap - 44
+    title_base = MARGIN + title_cap
+    sub_base = title_base + 44 + sub_cap
     mark = (MARGIN, title_base - title_cap, title_cap, title_cap)
     title_x = MARGIN + title_cap + 36
     title = (title_x, title_base, (title_x, title_base - title_cap, round(len(TITLE) * TITLE_SIZE * ADVANCE), title_cap))
@@ -51,8 +42,12 @@ def layout():
 
 
 def background(out):
-    """Write a plain black card."""
-    magick("-size", f"{WIDTH}x{HEIGHT}", "xc:black", str(out))
+    """Write the hero picture cut to the card, with the sky behind the text darkened."""
+    magick(
+        str(PICTURE), "-gravity", "south", "-crop", f"{WIDTH * 8 // 5}x{HEIGHT * 8 // 5}+0+0", "+repage",
+        "-filter", "Box", "-resize", f"{WIDTH}x{HEIGHT}!",
+        "(", "-size", f"{WIDTH}x{HEIGHT}", "gradient:rgba(0,0,0,0.6)-rgba(0,0,0,0)", ")", "-composite", str(out),
+    )
 
 
 def luminance(path, box):
@@ -82,16 +77,15 @@ def main():
     """Build og.png and print the worst and mean contrast of each text line."""
     mark, title, subtitle = layout()
     with tempfile.TemporaryDirectory() as folder:
-        font = font_file(folder)
         base = Path(folder) / "base.png"
         background(base)
         mx, my, mw, mh = mark
         magick(
             str(base), "-fill", "white", "-draw", f"rectangle {mx},{my} {mx + mw - 1},{my + mh - 1}",
-            "-font", str(font), "-kerning", "0",
+            "-font", str(FONT), "-kerning", "0",
             "-pointsize", str(TITLE_SIZE), "-annotate", f"+{title[0]}+{title[1]}", TITLE,
             "-fill", SUBTITLE_COLOR, "-pointsize", str(SUBTITLE_SIZE), "-annotate", f"+{subtitle[0]}+{subtitle[1]}", SUBTITLE,
-            "-strip", "-define", "png:compression-level=9", str(SITE / "og.png"),
+            "-strip", "-dither", "None", "-colors", "256", "-define", "png:compression-level=9", str(SITE / "og.png"),
         )
         for name, color, box in (("title", "#ffffff", title[2]), ("subtitle", SUBTITLE_COLOR, subtitle[2])):
             worst, mean = luminance(base, box)

@@ -32,10 +32,15 @@ pub const CHARGE_RANGE: f32 = 8.0;
 /// Half the angle in radians in front of the animal in which it charges.
 pub const CHARGE_CONE: f32 = 0.45;
 
-/// Share of the reach beyond which a blow whiffs.
-pub const SLACK: f32 = 1.15;
+/// Metres of air between the part that strikes and the body it strikes under which the blow lands:
+/// the width of a hand, so a blow lands only where the drawn body reaches.
+pub const CONTACT: f32 = 0.15;
 
-/// Metres past the body a bite reaches.
+/// Seconds after the blow is thrown in which it still lands: a neck and a tail lag on their springs
+/// and arrive a little after the beat.
+pub const FOLLOW: f32 = 0.12;
+
+/// Metres past half the body a bite is taken to travel in its blow, which sets its speed.
 pub const MOUTH: f32 = 0.5;
 
 /// Share of the weight of a running body its feet can push with on soil, unitless: the friction of
@@ -118,3 +123,42 @@ pub const STAMP: [f32; 2] = [0.5, 0.25];
 
 /// Radians a tail sweep cocks the tail to one side in the wind-up and sweeps it through to the other.
 pub const LASH: f32 = 0.45;
+
+/// Body lengths from the boss the wave of a seismic slam runs before it dies.
+pub const WAVE_REACH: f32 = 1.35;
+
+/// Metres per second the wave of a seismic slam runs over the ground.
+pub const WAVE_SPEED: f32 = 14.0;
+
+/// Metres from the crest of the wave to each of its two feet on the ground.
+pub const WAVE_WIDTH: f32 = 0.9;
+
+/// Metres the crest of the wave stands over the ground: a robot whose soles are higher is passed
+/// under and takes nothing.
+pub const WAVE_HIGH: f32 = 0.4;
+
+/// Metres the whole wave is lifted off the ground it lies on, so the two do not flicker.
+pub const WAVE_LIFT: f32 = 0.06;
+
+/// Segments around the ring of the wave: each of its vertices is laid on the ground under it.
+pub const WAVE_SIDES: usize = 96;
+
+/// Energy in joules and momentum in kilogram metres per second of the wave of a seismic slam.
+pub const SLAM: (f32, f32) = (420.0, 320.0);
+
+/// Energy in joules and momentum in kilogram metres per second of the body of a charging boss.
+pub const RAM: (f32, f32) = (520.0, 420.0);
+
+/// Share of its top speed a boss charges at, seconds the charge runs, and seconds it stands open
+/// after it.
+pub const RAMPAGE: (f32, f32, f32) = (1.45, 1.5, 1.4);
+
+/// Seconds a boss stays in its slam and in its barrage after the wave or the bolts left it.
+pub const AFTER: f32 = 0.5;
+
+/// Radius in metres of a bolt of a barrage, metres per second it flies along the ground, and seconds
+/// it lives when it meets nothing.
+pub const BOLT: (f32, f32, f32) = (0.32, 24.0, 6.0);
+
+/// Radians between two bolts of one barrage.
+pub const BOLT_FAN: f32 = 0.16;

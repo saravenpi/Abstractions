@@ -3,8 +3,9 @@
 //!
 //! A marker on the planet the player stands on, or given in the anchor frame, is aimed at
 //! directly. The home base is aimed at from above its planet too, turned with the planet; away
-//! from it, the next place on the way home stands for it. Any other marker on another body is
-//! aimed at through the centre of that body plus its offset.
+//! from it, the next place on the way home stands for it. Any other marker on the streamed planet
+//! is aimed at the same way, turned with the planet, from the ground and from orbit alike. A
+//! marker on a body that is not streamed is aimed at through the centre of that body.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::{DQuat, DVec3};
@@ -118,7 +119,10 @@ impl Around<'_> {
             MarkerPlace::Body(body, at) if marker.kind == MarkerKind::Home => {
                 return self.orbiting(eye, body, at);
             }
-            MarkerPlace::Body(body, at) => return self.remote(eye, Target::Body(body), at),
+            MarkerPlace::Body(body, at) => {
+                let turned = self.orbiting(eye, body, at);
+                return turned.or_else(|| self.remote(eye, Target::Body(body), at));
+            }
             MarkerPlace::Star(star, at) => return self.remote(eye, Target::Star(star), at),
         };
         let offset = at - eye.at;
@@ -126,7 +130,7 @@ impl Around<'_> {
     }
 
     /// Returns the offset to the point `at` in the frame of `target`, measured from its centre
-    /// without its spin, which is close enough from another body or star, and its length.
+    /// without its spin, which is close enough from another system, and its length.
     fn remote(&self, eye: &Eye, target: Target, at: DVec3) -> Option<(DVec3, f64)> {
         let (universe, clock) = self.sky.as_ref()?;
         let from = ship_position(universe, eye.anchor.frame, eye.at, clock.seconds)?;

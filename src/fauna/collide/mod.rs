@@ -2,17 +2,17 @@
 //! standing robots. Runs after `walk` and `wing::clear` inside `Posed`, before `bulk_up`.
 
 pub(in crate::fauna) mod math;
+mod shift;
 mod solid;
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
+use bevy::math::{DVec3, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
-use self::math::{
-    Actor, Parts, SOLID_NEAR, apply_shift, capsule_span, push_from_robot, separate_pair,
-    strip_inward,
-};
+use self::math::{Actor, Parts, SOLID_NEAR, push_from_robot, separate_pair, strip_inward};
+use self::shift::apply_shift;
+use super::attack::Drawn;
 use super::beast::{Beast, Part};
 use super::sync::RemoteFauna;
 use super::tune::MAX_STEP;
@@ -112,19 +112,8 @@ fn gather(surround: &Surround, beasts: &Beasts, species: &[Species], scratch: &m
         let Some(spec) = species.get(usize::from(beast.index)) else {
             continue;
         };
-        let pos = beast.spot.planet(beast.motion.root.at);
-        let (rad, r_min, r_max) = capsule_span(pos, &spec.body);
-        scratch.actors.push(Actor {
-            entity,
-            species: usize::from(beast.index),
-            shift: Vec2::ZERO,
-            pos,
-            rad,
-            r_min,
-            r_max,
-            mass: spec.history.mass.max(1.0),
-            spot: beast.spot,
-        });
+        let kind = (usize::from(beast.index), spec);
+        scratch.actors.push(Actor::of(entity, beast, kind));
     }
 }
 
@@ -151,14 +140,15 @@ fn separate_beasts(scratch: &mut Scratch, beasts: &mut Beasts) {
 /// Accumulates creature separation against all standing local and remote robots.
 fn separate_robots(scratch: &mut Scratch, species: &[Species], beasts: &mut Beasts) {
     for actor in &mut scratch.actors {
-        let body = &species[actor.species].body;
+        let spec = &species[actor.species];
         let Ok((_, mut beast, _)) = beasts.get_mut(actor.entity) else {
             continue;
         };
         let facing = (beast.motion.root.turn * Vec3::NEG_Z).xz();
+        let shape = (&spec.body, Drawn::of(&beast, spec).spine());
         for &robot in &scratch.robots {
             let at = beast.motion.root.at + Vec3::new(actor.shift.x, 0.0, actor.shift.y);
-            if let Some(push) = push_from_robot(&beast.spot, (at, facing), body, robot) {
+            if let Some(push) = push_from_robot(&beast.spot, (at, facing), shape, robot) {
                 actor.shift += push;
                 strip_inward(&mut beast.motion.root.vel.at, push);
             }

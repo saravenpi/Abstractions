@@ -1,0 +1,80 @@
+//! The shared setup of the cave tests: the first caves of a world, the triangles of a shell and of
+//! the ground around its mouth, and what a ray dropped on its collider finds.
+
+use avian3d::prelude::*;
+use bevy::mesh::VertexAttributeValues;
+use bevy::prelude::*;
+
+use super::mesh::build_cave_shell;
+use super::mouth::{Rim, rim};
+use super::plan::{CavePlan, build_plan, portal_in_cell};
+use crate::world::mesh::{Frame, Lod, chunk_heights, chunk_mesh};
+use crate::world::{CHUNK_SIZE, Terrain};
+
+/// Metres within which two vertices are the same one: far over the rounding of two frames, far
+/// under the 2 m grid.
+const SAME: f32 = 2e-3;
+
+/// Metres inside the hole radius within which every place is inside the rim, whatever its steps.
+pub(super) const WELL_INSIDE: f32 = 2.3;
+
+/// A triangle as its three corners.
+pub(super) type Tri = [Vec3; 3];
+
+/// Returns the first caves of `terrain`, at most `most`, found by scanning its 320 m cells.
+pub(super) fn caves(terrain: &Terrain, most: usize) -> Vec<CavePlan> {
+    let cells = (-8..=8).flat_map(|x| (-8..=8).map(move |z| IVec2::new(x, z)));
+    let found: Vec<CavePlan> = cells
+        .filter_map(|cell| portal_in_cell(terrain, cell))
+        .take(most)
+        .map(|portal| build_plan(terrain, portal))
+        .collect();
+    assert!(!found.is_empty(), "no cave in the scanned cells");
+    found
+}
+
+/// Returns the triangles of `mesh`, a triangle list drawn in vertex order.
+pub(super) fn triangles(mesh: &Mesh) -> Vec<Tri> {
+    let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+    else {
+        panic!("missing positions");
+    };
+    let corners = pos.chunks_exact(3);
+    corners
+        .map(|t| [t[0], t[1], t[2]].map(Vec3::from))
+        .collect()
+}
+
+/// Returns the triangles of the finest ground mesh of the chunk of the mouth of `plan`, in `cave`,
+/// the frame of the cave: those within reach of the mouth.
+pub(super) fn ground(terrain: &Terrain, plan: &CavePlan, cave: &Frame) -> Vec<Tri> {
+    let coord = (plan.entry_xz / CHUNK_SIZE).floor().as_ivec2();
+    let heights = chunk_heights(terrain, coord, 1);
+    let mesh = chunk_mesh(terrain, coord, &heights, Lod::Near);
+    let chunk = Frame::at(terrain, (coord.as_vec2() + Vec2::splat(0.5)) * CHUNK_SIZE);
+    let carried = |v: Vec3| cave.local(chunk.origin + chunk.rot * v.as_dvec3());
+    let reach = plan.hole() + 6.0;
+    let near = |t: &Tri| t.iter().any(|v| Vec2::new(v.x, v.z).length() < reach);
+    let all = triangles(&mesh).into_iter().map(|t| t.map(carried));
+    all.filter(near).collect()
+}
+
+/// Returns how many of `tris` have an edge from `a` to `b`, either way round.
+pub(super) fn sharing(tris: &[Tri], a: Vec3, b: Vec3) -> usize {
+    let has = |t: &Tri, p: Vec3| t.iter().any(|v| v.distance(p) < SAME);
+    tris.iter().filter(|t| has(t, a) && has(t, b)).count()
+}
+
+/// Returns the rim of the mouth of `plan` and the shell built on it: its triangles and its collider.
+pub(super) fn shell(terrain: &Terrain, plan: &CavePlan) -> (Rim, Vec<Tri>, Collider) {
+    let frame = Frame::at(terrain, plan.entry_xz);
+    let lip = rim(terrain, plan, &frame);
+    let (mesh, collider) = build_cave_shell(plan, &lip);
+    (lip, triangles(&mesh), collider)
+}
+
+/// Returns the height of the first face of `collider` under frame position `from`, if any.
+pub(super) fn under(collider: &Collider, from: Vec3) -> Option<f32> {
+    let hit = collider.cast_ray(Vec3::ZERO, Quat::IDENTITY, from, Vec3::NEG_Y, 40.0, true);
+    hit.map(|(far, _)| from.y - far)
+}

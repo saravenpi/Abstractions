@@ -12,7 +12,7 @@ use super::horizon::Bounds;
 use super::spawn::Spawner;
 use super::stretch::Stretch;
 use crate::world::globe::ChunkId;
-use crate::world::globe::quadtree::Path;
+use crate::world::globe::quadtree::{Path, parent};
 
 /// Most coarse node tasks running at the same time.
 const MAX_BUILDING: usize = 16;
@@ -32,6 +32,9 @@ pub struct Node {
     pub beyond: bool,
     /// Whether it is too far from the focus to cast or receive a shadow.
     pub shadowless: bool,
+    /// How far it is drawn in the shape of its parent, from 0 to 1, or nothing when its mesh has
+    /// no such shape to morph to.
+    pub morph: Option<f32>,
 }
 
 impl Node {
@@ -53,6 +56,9 @@ pub struct Nodes {
     pub live: HashMap<ChunkId, Node>,
     /// Nodes being generated.
     pub(super) building: HashMap<ChunkId, Task<NodeData>>,
+    /// What the morph of every node was last found at rest for, see [`super::morph`]: nothing
+    /// moves again until it changes.
+    pub(super) rested: Option<(IVec3, u64)>,
 }
 
 impl Nodes {
@@ -85,13 +91,15 @@ impl Nodes {
         self.building.is_empty()
     }
 
-    /// Starts tasks for the nodes of `wanted`, in order, while there is room.
+    /// Starts tasks for the nodes of `wanted`, in order, while there is room. Each node is built
+    /// with the shape its parent draws, read in the view of that parent.
     pub(super) fn start(&mut self, wanted: Vec<ChunkId>, spawner: &Spawner) {
         let pool = AsyncComputeTaskPool::get();
         let room = MAX_BUILDING.saturating_sub(self.building.len());
         for id in wanted.into_iter().take(room) {
             let terrain = spawner.view(id);
-            let task = pool.spawn(async move { coarse(&terrain, id) });
+            let over = parent(id).map(|up| spawner.view(up));
+            let task = pool.spawn(async move { coarse(&terrain, over.as_ref(), id) });
             self.building.insert(id, task);
         }
     }

@@ -24,7 +24,8 @@ fn grab_cursor(mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
     set_cursor(&mut cursor, true);
 }
 
-/// Releases the cursor everywhere else, and while the board computer or the field guide is open.
+/// Releases the cursor everywhere else, and while a screen that needs the pointer is open: the
+/// board computer, the field guide, the pack or a chest.
 fn release_cursor(mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
     set_cursor(&mut cursor, false);
 }
@@ -33,7 +34,8 @@ fn release_cursor(mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
 pub(super) fn plugin(app: &mut App) {
     let pointing = in_state(Computer::Open)
         .or_else(crate::fauna::guide::shown)
-        .or_else(crate::craft::ui::shown);
+        .or_else(crate::craft::ui::shown)
+        .or_else(crate::craft::chest::shown);
     app.add_systems(
         Update,
         (

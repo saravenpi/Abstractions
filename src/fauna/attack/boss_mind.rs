@@ -1,40 +1,11 @@
-//! Multi-phase boss state and special-attack descriptors.
+//! Multi-phase boss state: its phase, its cooldown and the special it is making.
 
 use bevy::prelude::*;
 
+pub use super::boss_special::BossSpecial;
+
 /// Base seconds between boss special attacks in Phase 1.
 const BASE_CD: f32 = 7.5;
-
-/// Special attack a boss titan can telegraph and unleash.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BossSpecial {
-    /// Windup warning ring followed by a ground shockwave dodged by jumping over 1.1 m.
-    SeismicSlam,
-    /// Brief telegraph followed by a 1.45x sprint charge and a 1.4 s recovery punish window.
-    RampageCharge,
-    /// Windup followed by 3 (Phase 1) or 5 (Phase 2) arcing bioluminescent projectiles.
-    BioBarrage,
-}
-
-impl BossSpecial {
-    /// Returns the uppercase HUD callout label for this special attack.
-    pub fn label(self) -> &'static str {
-        match self {
-            BossSpecial::SeismicSlam => "SEISMIC SLAM",
-            BossSpecial::RampageCharge => "RAMPAGE CHARGE",
-            BossSpecial::BioBarrage => "BIO BARRAGE",
-        }
-    }
-
-    /// Returns the telegraph windup duration in seconds before impact or launch.
-    pub fn windup(self) -> f32 {
-        match self {
-            BossSpecial::SeismicSlam => 1.15,
-            BossSpecial::RampageCharge => 0.9,
-            BossSpecial::BioBarrage => 0.85,
-        }
-    }
-}
 
 /// Multi-phase combat state attached to every spawned boss beast.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -49,8 +20,8 @@ pub struct BossMind {
     pub timer: f32,
     /// Locked horizontal direction of the active special in the beast's local frame.
     pub target_dir: Vec3,
-    /// Origin of the active special in the beast's local frame.
-    pub origin: Vec3,
+    /// True once the active special sent its wave or its bolts, or its charge struck.
+    pub landed: bool,
 }
 
 impl BossMind {
@@ -62,7 +33,7 @@ impl BossMind {
             active: None,
             timer: 0.0,
             target_dir: Vec3::NEG_Z,
-            origin: Vec3::ZERO,
+            landed: false,
         }
     }
 
@@ -94,6 +65,21 @@ impl BossMind {
     /// Returns the active special while it is still inside its telegraph windup window.
     pub fn winding(&self) -> Option<BossSpecial> {
         self.active.filter(|s| self.timer < s.windup())
+    }
+
+    /// Starts `special` along the unit `way` in the beast's local frame.
+    pub fn begin(&mut self, special: BossSpecial, way: Vec3) {
+        self.active = Some(special);
+        self.timer = 0.0;
+        self.target_dir = way;
+        self.landed = false;
+    }
+
+    /// Ends the active special and arms the cooldown of the phase.
+    pub fn finish(&mut self) {
+        self.active = None;
+        self.timer = 0.0;
+        self.special_cd = self.cooldown();
     }
 }
 

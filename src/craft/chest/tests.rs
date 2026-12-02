@@ -1,13 +1,12 @@
-//! Unit tests for placed chests, torches, codec round-trips, dual-grid UI ops, break spill,
-//! and world save persistence.
+//! Unit tests for placed chests, torches, codec round-trips, dual-grid UI ops, and world save
+//! persistence. Breaking is tested in `tests_break`, the workbench in `tests_station`.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use abstractions_net::wire::ChestAct;
 
-use super::place::{break_placed, place_prop};
+use super::place::place_prop;
 use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_ops};
 use crate::craft::build::{Intent, solve};
-use crate::craft::ground::Shed;
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
@@ -148,29 +147,6 @@ fn transfer_split_quick_stack_sort() {
         ),
         (Some(64), Some(6))
     );
-}
-
-/// Breaking a chest spills every stored item plus the chest placeable into [`Shed`].
-#[test]
-fn break_spills_contents_and_prop() {
-    let mut world = ChestWorld::default();
-    let id = world
-        .chests
-        .place(BodyId::default(), [0.0, 1.0, 0.0], 0.0, NetKind::Chest)
-        .expect("chest")
-        .id;
-    let inv = Pack::default();
-    let entry = SlotEntry::Stack {
-        stuff: Stuff::Wood(WoodKind::Charcoal),
-        material: WoodKind::Charcoal.material(),
-        count: 5,
-    };
-    let item = codec::encode_slot(&entry, &inv).expect("encoded");
-    assert!(world.chests.set_slot(id, 0, Some(item)));
-    let mut shed = Shed::default();
-    assert!(break_placed(id, &mut world, &mut shed));
-    assert!(world.chests.find(id).is_none());
-    assert_eq!(shed.0.len(), 2);
 }
 
 /// [`WorldSave`] with placed chests and torches round-trips through TOML unchanged.

@@ -1,23 +1,40 @@
-//! Placeable shared chests, flickering torches, and the dual-grid chest storage overlay.
+//! Placeable shared chests, flickering torches, workbenches, and the dual-grid chest storage
+//! overlay.
 
+mod breaking;
 pub mod codec;
 mod open;
 mod place;
 mod save;
 mod show;
+mod station;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_break;
+#[cfg(test)]
+mod tests_drag;
+#[cfg(test)]
+mod tests_keys;
+#[cfg(test)]
+mod tests_station;
 mod ui;
+mod ui_drag;
+mod ui_keys;
 mod ui_ops;
 
 use std::time::Duration;
 
-use abstractions_net::chest::Chests;
+pub use breaking::{break_placed, spill};
+pub use station::{Near, bench_tris};
+
+use abstractions_net::chest::{Chests, PlacedProp};
 use abstractions_net::wire::ChestAct;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 use crate::craft::pack::Pack;
+use crate::craft::ui::drag::{self, Pointed};
 use crate::saves::ActiveWorld;
 use crate::screens::in_control;
 use crate::space::{Anchor, on_foot};
@@ -58,6 +75,8 @@ pub struct ChestWorld {
     pub remote: bool,
     /// Outgoing actions queued for the network layer to send and drain.
     pub asks: Vec<ChestAct>,
+    /// Props this player broke, taken out of the world and not spilled on the ground yet.
+    pub broken: Vec<PlacedProp>,
 }
 
 impl ChestWorld {
@@ -76,9 +95,7 @@ impl ChestWorld {
             } => {
                 let _ = self.chests.place(body, dir, yaw, kind);
             }
-            ChestAct::Break { id } => {
-                let _ = self.chests.remove(id);
-            }
+            ChestAct::Break { id } => self.broke(id, true),
             ChestAct::SetSlot { id, slot, item } => {
                 let _ = self.chests.set_slot(id, slot, item);
             }
@@ -87,6 +104,23 @@ impl ChestWorld {
             }
         }
     }
+}
+
+impl ChestWorld {
+    /// Takes the prop `id` out of the world once its break is settled, here or by the server. When
+    /// `mine`, this player broke it: the prop waits in [`Self::broken`] to be spilled at its feet.
+    pub fn broke(&mut self, id: u64, mine: bool) {
+        if let Some(prop) = self.chests.remove(id)
+            && mine
+        {
+            self.broken.push(prop);
+        }
+    }
+}
+
+/// Run condition: a prop this player broke waits to be spilled.
+fn unspilled(world: Res<ChestWorld>) -> bool {
+    !world.broken.is_empty()
 }
 
 /// Currently inspected chest and selected slot cursor while [`ChestScreen::Open`].
@@ -98,8 +132,40 @@ pub struct OpenChest {
     pub selected: Option<ChestCursor>,
 }
 
+/// Registers the stations: the sweep that finds the one in reach, and the interact key that opens
+/// the workshop screen there. A chest under the crosshair is offered after, so it wins the key.
+/// Also spills the props this player broke, whoever settled the break.
+fn stations(app: &mut App) {
+    let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
+    let standing = in_control.and_then(on_foot).and_then(station::at_station);
+    app.init_resource::<Near>().add_systems(
+        Update,
+        (
+            station::sense
+                .run_if(sweep)
+                .run_if(resource_exists::<Anchor>),
+            station::offer.run_if(standing),
+        )
+            .chain()
+            .before(open::aim_and_open),
+    );
+    app.add_systems(Update, breaking::settle.run_if(unspilled));
+}
+
+/// Registers the mouse on the cells of the chest screen and the keys of its actions: what a click
+/// or a drop did there is run once the drag told it, Quick Stack and Sort on their keys, all
+/// before the screen is drawn again.
+fn mouse(app: &mut App) {
+    let acted = in_state(ChestScreen::Open).and_then(on_message::<Pointed>);
+    let pointed = ui::pointed.after(drag::track).before(ui::paint);
+    let keyed = in_state(ChestScreen::Open).and_then(ui_keys::asked);
+    let keys = ui_keys::keys.after(open::close).before(ui::paint);
+    app.add_systems(Update, (pointed.run_if(acted), keys.run_if(keyed)));
+}
+
 /// Registers placed chests, flickering torches, dual-grid storage UI, and save hooks.
 pub fn plugin(app: &mut App) {
+    stations(app);
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
     let ui_dirty = resource_changed::<ChestWorld>
         .or_else(resource_changed::<Pack>)
@@ -113,16 +179,15 @@ pub fn plugin(app: &mut App) {
         .init_resource::<OpenChest>()
         .add_systems(OnEnter(ChestScreen::Open), ui::spawn)
         .add_systems(OnExit(ChestScreen::Open), open::clear)
-        .add_observer(ui::on_activate)
+        .add_observer(ui_keys::on_activate)
         .add_systems(
             Update,
             (
                 save::load.run_if(resource_added::<ActiveWorld>),
                 place::place.run_if(in_control.and_then(on_foot)),
-                place::break_prop.run_if(prop_near.clone()),
+                breaking::break_prop.run_if(prop_near.clone()),
                 open::aim_and_open.run_if(prop_near),
                 open::close.run_if(open.clone()),
-                ui::on_right_click.run_if(open.clone()),
                 ui::paint.run_if(open.and_then(ui_dirty)),
                 show::sync
                     .run_if(sweep.or_else(resource_changed::<ChestWorld>))
@@ -134,4 +199,5 @@ pub fn plugin(app: &mut App) {
             )
                 .chain(),
         );
+    mouse(app);
 }

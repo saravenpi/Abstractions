@@ -8,6 +8,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::ChestWorld;
+use super::station::bench_tris;
 use crate::craft::gun::mesh::{Tri, push_box, push_prism};
 use crate::player::Player;
 use crate::screens::Screen;
@@ -25,7 +26,7 @@ const TORCH_LUMENS: f32 = 3800.0;
 pub struct PropEntity {
     /// World prop identifier from [`PlacedProp::id`].
     pub id: u64,
-    /// Whether this entity is a chest or a torch.
+    /// Whether this entity is a chest, a torch or a workbench.
     pub kind: PlaceableKind,
 }
 
@@ -43,6 +44,8 @@ pub(super) struct PropAssets {
     chest: Handle<Mesh>,
     /// Wooden pole mesh with iron collar and ember head (`0.85` m tall).
     torch: Handle<Mesh>,
+    /// Workbench mesh: a plank top on four legs with a shelf and a vise (`1.10 x 0.85 x 0.60` m).
+    bench: Handle<Mesh>,
     /// Vertex-colored matte material.
     mat: Handle<StandardMaterial>,
 }
@@ -159,7 +162,7 @@ fn prop_pose(prop: &PlacedProp, anchor: &Anchor, terrain: &Terrain) -> (DVec3, D
     let up = if anchor.flat { DVec3::Y } else { dir };
     let half_h = match prop.kind {
         PlaceableKind::Chest => 0.24,
-        PlaceableKind::Torch => 0.425,
+        PlaceableKind::Torch | PlaceableKind::Workbench => 0.425,
     };
     let rot = DQuat::from_rotation_arc(DVec3::Y, up) * DQuat::from_rotation_y(f64::from(prop.yaw));
     (base + up * half_h, rot)
@@ -186,6 +189,11 @@ fn spawn_prop(
             assets.torch.clone(),
             Collider::cuboid(0.14, 0.85, 0.14),
             "Placed torch",
+        ),
+        PlaceableKind::Workbench => (
+            assets.bench.clone(),
+            Collider::cuboid(1.10, 0.85, 0.60),
+            "Placed workbench",
         ),
     };
     let root = commands
@@ -229,6 +237,7 @@ fn make_assets(meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMateria
     PropAssets {
         chest: meshes.add(chest_mesh()),
         torch: meshes.add(torch_mesh()),
+        bench: meshes.add(tris_to_mesh(&bench_tris())),
         mat: materials.add(StandardMaterial {
             base_color: Color::WHITE,
             perceptual_roughness: 0.78,

@@ -1,10 +1,14 @@
 //! Tests of hunts as drawn: hunters close in on the timeline of a hunt, the kill leaves a carcass
 //! where it fell, and scavengers come to it.
 
+use bevy::math::DVec3;
+
+use super::lead::{Goal, close_in};
 use super::rig::{SEED, kill, planet};
 use super::stage::{run, stage, staying};
 use super::tune::VISIT_DELAY;
 use super::want::{Lead, drawn};
+use crate::life::hunt::{Hunt, Outcome};
 use crate::life::{Guild, Species};
 
 /// Returns true when `s` eats carcasses and has a body to draw.
@@ -44,4 +48,60 @@ fn hunts_show_on_the_timeline() {
         !scavengers || visits > 0,
         "no scavenger came to the carcass"
     );
+}
+
+/// Returns a hunt in which herd 7 kills member 2 of herd 9 at unit direction `to`: it stalks from
+/// 100 s, chases from 120 s, kills at 130 s and feeds until 190 s.
+fn kill_at(to: DVec3) -> Hunt {
+    Hunt {
+        hunter: 7,
+        prey: 9,
+        hunter_species: 0,
+        prey_species: 1,
+        start: 100.0,
+        stalk: 20.0,
+        chase: 10.0,
+        feed: 60.0,
+        back: 30.0,
+        outcome: Outcome::Kill { slot: 2, at: to },
+        from: DVec3::Y,
+        to,
+    }
+}
+
+/// The hunters of a kill close in on it: each is drawn at its own side of the kill, its mouth on it,
+/// from the end of the chase and while they feed, where its place in the herd is metres away. The
+/// hunters of another herd, and of a hunt the prey gets away from, keep their places.
+#[test]
+fn the_hunters_of_a_kill_close_in_on_it() {
+    let radius = 6.0e6;
+    let to = DVec3::new(0.0, 1.0, 1e-5).normalize();
+    let hunt = kill_at(to);
+    let place = Goal {
+        dir: DVec3::new(2e-6, 1.0, 0.0).normalize(),
+        flow: DVec3::ZERO,
+        excite: 1.0,
+    };
+    let off = |goal: Goal| goal.dir.distance(to) * radius;
+    assert!(off(place) > 50.0, "the place in the herd is on the kill");
+    let at =
+        |time: f64, hunt: Hunt, id: u64| close_in(place, &[hunt], (id, 3), 1.2, (time, radius));
+    assert_eq!(at(119.0, hunt, 7), place, "closed in while it stalks");
+    assert!(
+        (off(at(130.0, hunt, 7)) - 1.2).abs() < 0.05,
+        "not on the kill"
+    );
+    assert!(
+        (off(at(170.0, hunt, 7)) - 1.2).abs() < 0.05,
+        "left the kill"
+    );
+    assert_eq!(at(191.0, hunt, 7), place, "still on the kill after feeding");
+    assert_eq!(at(130.0, hunt, 8), place, "another herd closed in");
+    let fled = Hunt {
+        outcome: Outcome::Escape,
+        ..hunt
+    };
+    assert_eq!(at(130.0, fled, 7), place, "closed in on prey that got away");
+    let other = close_in(place, &[hunt], (7, 4), 1.2, (130.0, radius));
+    assert!(other.dir.distance(at(130.0, hunt, 7).dir) * radius > 1e-3);
 }

@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::glow::{lamp, lit};
 use super::mesh::part_mesh_toned;
 use crate::life::Life;
+use crate::life::body::fine::{accent, tissue};
 
 /// Meshes of the species of one planet, by species then part, and their shared material.
 #[derive(Resource, Default)]
@@ -15,7 +16,8 @@ pub struct Looks {
     planet: u64,
     /// The material every part is drawn with: its colours are in the mesh.
     skin: Option<Handle<StandardMaterial>>,
-    /// Meshes by species index, then part index, made once; `None` for a part with no tissue.
+    /// Meshes by species index, then part index, made once; `None` for a part with no tissue. An eye
+    /// whose tissue its species lacks takes the last one, so it is drawn.
     meshes: Vec<Option<Vec<Option<Handle<Mesh>>>>>,
     /// Glowing materials by species index, made with its meshes; `None` for a species that does
     /// not glow.
@@ -84,21 +86,10 @@ impl Looks {
             self.lamps[usize::from(index)] = lamp(s, materials);
         }
         slot.get_or_insert_with(|| {
-            let accent = |tissue: u8| {
-                s.tissues
-                    .iter()
-                    .enumerate()
-                    .find(|(idx, _)| *idx != usize::from(tissue))
-                    .map(|(_, t)| t)
-            };
             s.body
                 .parts
                 .iter()
-                .map(|p| {
-                    s.tissues
-                        .get(usize::from(p.tissue))
-                        .map(|t| meshes.add(part_mesh_toned(p, t, accent(p.tissue))))
-                })
+                .map(|p| tissue(s, p).map(|t| meshes.add(part_mesh_toned(p, t, accent(s, p)))))
                 .collect()
         })
     }

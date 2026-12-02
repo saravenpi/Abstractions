@@ -4,8 +4,8 @@
 use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK, STACK_MAX};
 use abstractions_net::wire::ChestAct;
 
-use super::{ChestCursor, ChestWorld, OpenChest, codec};
-use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, TOTAL_SLOTS};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_drag};
+use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 
 /// Clears `pack.grid[idx]`, pruning any unreferenced tool or firearm record from `pack`.
 fn remove_pack_entry(pack: &mut Pack, idx: usize) -> Option<SlotEntry> {
@@ -73,7 +73,7 @@ pub fn put_chest_item(world: &mut ChestWorld, id: u64, mut item: ChestItem) -> O
 }
 
 /// Swaps or merges two slots inside chest `id` via [`ChestAct::SetSlot`].
-fn swap_chest_slots(world: &mut ChestWorld, id: u64, from: usize, to: usize) -> bool {
+pub(super) fn swap_chest_slots(world: &mut ChestWorld, id: u64, from: usize, to: usize) -> bool {
     let Some(slots) = world.chests.find(id).map(|p| p.slots.clone()) else {
         return false;
     };
@@ -116,7 +116,7 @@ fn swap_chest_slots(world: &mut ChestWorld, id: u64, from: usize, to: usize) -> 
 }
 
 /// Swaps or merges between chest slot `c_idx` and pack slot `p_idx`.
-fn swap_cross(
+pub(super) fn swap_cross(
     world: &mut ChestWorld,
     pack: &mut Pack,
     id: u64,
@@ -131,7 +131,7 @@ fn swap_cross(
     else {
         return false;
     };
-    if p_idx >= TOTAL_SLOTS {
+    if p_idx >= pack.grid.len() {
         return false;
     }
     let p_item = pack.grid[p_idx].and_then(|e| codec::encode_slot(&e, pack));
@@ -212,7 +212,7 @@ pub fn shift_transfer(world: &mut ChestWorld, pack: &mut Pack, id: u64, from: Ch
                 });
                 return true;
             }
-            let Some(free) = (BAR_SLOTS..TOTAL_SLOTS)
+            let Some(free) = (BAR_SLOTS..pack.grid.len())
                 .chain(0..BAR_SLOTS)
                 .find(|&i| pack.grid[i].is_none())
             else {
@@ -266,17 +266,7 @@ pub fn click_slot(
         return shift_transfer(world, pack, id, target);
     }
     if let Some(from) = open.selected.take() {
-        return match (from, target) {
-            (a, b) if a == b => false,
-            (ChestCursor::Chest(a), ChestCursor::Chest(b)) => swap_chest_slots(world, id, a, b),
-            (ChestCursor::Pack(a), ChestCursor::Pack(b)) => pack.swap_slots(a, b),
-            (ChestCursor::Chest(c), ChestCursor::Pack(p)) => {
-                swap_cross(world, pack, id, (c, p), true)
-            }
-            (ChestCursor::Pack(p), ChestCursor::Chest(c)) => {
-                swap_cross(world, pack, id, (c, p), false)
-            }
-        };
+        return ui_drag::move_slot(world, pack, id, (from, target));
     }
     let has = match target {
         ChestCursor::Chest(i) => world
@@ -337,7 +327,7 @@ pub fn split_slot(
             true
         }
         ChestCursor::Pack(idx) => {
-            let Some(free) = (BAR_SLOTS..TOTAL_SLOTS)
+            let Some(free) = (BAR_SLOTS..pack.grid.len())
                 .chain(0..BAR_SLOTS)
                 .find(|&i| i != idx && pack.grid[i].is_none())
             else {
@@ -353,13 +343,13 @@ pub fn split_slot(
     }
 }
 
-/// Deposits matching stackable items from the 24-slot pack grid (`6..30`) into chest `id`.
+/// Deposits matching stackable items from the pack grid, behind the hotbar, into chest `id`.
 pub fn quick_stack_all(world: &mut ChestWorld, pack: &mut Pack, id: u64) -> bool {
     let Some(existing) = world.chests.find(id).map(|p| p.slots.clone()) else {
         return false;
     };
     let mut changed = false;
-    for idx in BAR_SLOTS..TOTAL_SLOTS {
+    for idx in BAR_SLOTS..pack.grid.len() {
         let Some(entry @ SlotEntry::Stack { .. }) = pack.grid[idx] else {
             continue;
         };

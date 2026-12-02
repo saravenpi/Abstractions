@@ -1,5 +1,5 @@
 //! The bulk of the animals near the robot: a drawn living animal within [`BULK_NEAR`] of the robot gets a
-//! kinematic capsule the size of its body, on the layer of the animals, so the body of the player and
+//! kinematic capsule from its drawn rump to its drawn nose, on the layer of the animals, so the body of the player and
 //! the ship meet it instead of walking through it. Farther animals and carcasses have none, which keeps
 //! the physics to the few the player can touch.
 
@@ -10,9 +10,11 @@ use bevy::camera::primitives::Aabb;
 use bevy::prelude::*;
 
 use super::Dead;
+use super::attack::Drawn;
 use super::beast::{Beast, Part};
 use super::motion::Motion;
 use super::tune::BULK_NEAR;
+use crate::life::Species;
 use crate::life::body::{Body, Locomotion};
 use crate::player::Player;
 use crate::screens::playing;
@@ -47,53 +49,56 @@ pub fn capsule(length: f32, height: f32) -> (f32, f32) {
     (radius, (length - 2.0 * radius).max(0.0))
 }
 
-/// Returns the physics of the body of an animal `length` long with hips `height` high: a kinematic
-/// capsule along its length on the layer of the animals.
-pub fn bulk(length: f32, height: f32) -> impl Bundle {
-    let (radius, long) = capsule(length, height);
+/// Returns the physics of the body of an animal whose capsule has the `spine` of
+/// [`Drawn::spine`]: a kinematic capsule from its drawn rump to its drawn nose, on the layer of the
+/// animals.
+pub fn bulk((front, back, radius): (f32, f32, f32)) -> impl Bundle {
     (
         RigidBody::Kinematic,
-        Collider::capsule(radius, long),
+        Collider::capsule(radius, front + back),
         CollisionLayers::new(ANIMALS, LayerMask::ALL),
     )
 }
 
 /// Returns where the capsule of `body` lies in the frame of its animal moving as `motion`: along its
-/// heading, at the height of its hips over its drawn origin on the ground, or on its drawn origin for a
-/// body that flies, swims or floats, whose origin is the body itself.
-fn torso(motion: &Motion, body: &Body) -> Transform {
+/// heading, midway between its drawn rump and nose as `spine` gives them, at the height of its hips
+/// over its drawn origin on the ground, or on its drawn origin for a body that flies, swims or floats,
+/// whose origin is the body itself.
+fn torso(motion: &Motion, body: &Body, (front, back, _): (f32, f32, f32)) -> Transform {
     let grounded = matches!(
         body.locomotion,
         Locomotion::Walk | Locomotion::Slither | Locomotion::Ooze | Locomotion::Tumble
     );
     let lift = [0.0, body.height.max(0.05)][usize::from(grounded)];
+    let middle = Vec3::new(0.0, lift, -0.5 * (front - back));
     Transform {
-        translation: motion.root.place + motion.root.turn * Vec3::Y * lift,
+        translation: motion.root.place + motion.root.turn * middle,
         rotation: motion.root.turn * Quat::from_rotation_x(FRAC_PI_2),
         scale: Vec3::ONE,
     }
 }
 
-/// Gives the animal `entity`, drawn as `beast` with `body`, the capsule it should have when `near` the
-/// robot, moves the one it has with it, or takes it away.
+/// Gives the animal `entity`, drawn as `beast` of `species`, the capsule it should have when `near`
+/// the robot, moves the one it has with it, or takes it away.
 fn fit(
     commands: &mut Commands,
     (entity, beast, bulk): (Entity, &Beast, Option<&Bulk>),
-    (body, near): (&Body, bool),
+    (species, near): (&Species, bool),
     shapes: &mut Shapes,
 ) {
+    let body = &species.body;
     match (near, bulk) {
         (true, None) => {
-            let place = torso(&beast.motion, body);
+            let spine = Drawn::of(beast, species).spine();
+            let place = torso(&beast.motion, body, spine);
             let shape = (Shape, place, ChildOf(entity));
-            let child = commands
-                .spawn((shape, self::bulk(body.length, body.height)))
-                .id();
+            let child = commands.spawn((shape, self::bulk(spine))).id();
             commands.entity(entity).insert(Bulk(child));
         }
         (true, Some(bulk)) => {
             if let Ok(mut place) = shapes.get_mut(bulk.0) {
-                place.set_if_neq(torso(&beast.motion, body));
+                let spine = Drawn::of(beast, species).spine();
+                place.set_if_neq(torso(&beast.motion, body, spine));
             }
         }
         (false, Some(bulk)) => {
@@ -158,7 +163,7 @@ pub fn bulk_up(
             fit(
                 &mut commands,
                 (entity, beast, bulk),
-                (&species.body, near),
+                (species, near),
                 &mut shapes,
             );
         }

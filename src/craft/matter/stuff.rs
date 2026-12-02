@@ -1,10 +1,10 @@
-//! Stuff: a compact reference to one carried material, bullet, powder, wood, or placeable item.
+//! Stuff: a compact reference to one carried material, bullet, powder, wood, placeable or backpack.
 
 use serde::{Deserialize, Serialize};
 
 use super::tune::GRADE;
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
-use super::{Class, Material, Mineral, Treatments, material};
+use super::{Bag, Class, Material, Mineral, Treatments, material};
 use crate::life::Tissue;
 
 /// Mass in kilograms of one discrete mineral chunk or harvested tissue unit in the slot grid.
@@ -91,6 +91,8 @@ pub enum Stuff {
     Bullet(Mineral),
     /// A craftable world object such as a chest or torch.
     Placeable(PlaceableKind),
+    /// A backpack sewn from hide, worn on the back to carry more.
+    Backpack(Bag),
 }
 
 impl Stuff {
@@ -102,6 +104,7 @@ impl Stuff {
             Stuff::Charge(charge) => Some(charge.material()),
             Stuff::Bullet(mineral) => Some(mineral.material()),
             Stuff::Placeable(placeable) => Some(placeable.material()),
+            Stuff::Backpack(bag) => Some(bag.material()),
             Stuff::Tissue {
                 class,
                 grade,
@@ -118,6 +121,7 @@ impl Stuff {
             Stuff::Charge(charge) => charge.unit_mass(),
             Stuff::Bullet(mineral) => bullet_mass(mineral),
             Stuff::Placeable(placeable) => placeable.unit_mass(),
+            Stuff::Backpack(bag) => bag.unit_mass(),
             Stuff::Mineral(_) | Stuff::Tissue { .. } => UNIT_MASS,
         }
     }

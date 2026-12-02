@@ -22,7 +22,9 @@ fn walked(animal: bool) -> f32 {
     if animal {
         let across = Transform::from_xyz(0.0, FLOOR + ANIMAL.1, -AHEAD)
             .with_rotation(Quat::from_rotation_z(FRAC_PI_2));
-        app.world_mut().spawn((bulk(ANIMAL.0, ANIMAL.1), across));
+        let (radius, long) = capsule(ANIMAL.0, ANIMAL.1);
+        let body = bulk((0.5 * long, 0.5 * long, radius));
+        app.world_mut().spawn((body, across));
     }
     let seen = walk(&mut app, 1.0, 90);
     let (transform, _, _) = seen.last().copied().expect("frames");

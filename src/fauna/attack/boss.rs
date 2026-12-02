@@ -1,20 +1,25 @@
-//! Multi-phase boss AI and special attacks: seismic slams, rampage charges and bioluminescent
-//! barrages, with a Phase 2 enrage below 50% health.
+//! Multi-phase boss AI: when a boss starts a special, which one, and how it runs through its windup,
+//! its blow and its rest, with a Phase 2 enrage below 50% health. The body makes the gesture of the
+//! special all along, so the player reads it off the boss itself.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
 use super::Dead;
-use super::boss_fx::{rumble, spawn_barrage, spawn_ring};
+use super::boss_acts::{fire_barrage, fire_slam, step_charge};
+use super::boss_fx::rumble;
 pub use super::boss_mind::{BossMind, BossSpecial};
+use super::brace::hold;
+use super::timing::Attacking;
+use super::tune::WAVE_REACH;
 use crate::audio::{AudioCue, Impact};
 use crate::avatar::blow::Blow;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::senses::Stance;
 use crate::fauna::tune::MAX_STEP;
-use crate::life::{Reaction, Species};
+use crate::life::Species;
 use crate::player::Player;
 use crate::space::Anchor;
 use crate::world::Terrain;
@@ -22,24 +27,38 @@ use crate::world::Terrain;
 /// World context read and written by the boss special-attack system.
 #[derive(SystemParam)]
 pub struct BossCtx<'w, 's> {
-    commands: Commands<'w, 's>,
+    /// Spawns the wave of a slam and the bolts of a barrage.
+    pub(super) commands: Commands<'w, 's>,
+    /// Frame clock.
     time: Res<'w, Time>,
-    terrain: Res<'w, Terrain>,
-    anchor: Res<'w, Anchor>,
+    /// The planet the bosses stand on.
+    pub(super) terrain: Res<'w, Terrain>,
+    /// Current render anchor.
+    pub(super) anchor: Res<'w, Anchor>,
+    /// The local robot.
     robot: Query<'w, 's, &'static Transform, With<Player>>,
-    meshes: ResMut<'w, Assets<Mesh>>,
-    materials: ResMut<'w, Assets<StandardMaterial>>,
-    blows: MessageWriter<'w, Blow>,
-    sounds: MessageWriter<'w, Impact>,
+    /// Meshes of the wave and the bolts.
+    pub(super) meshes: ResMut<'w, Assets<Mesh>>,
+    /// Materials of the wave and the bolts.
+    pub(super) materials: ResMut<'w, Assets<StandardMaterial>>,
+    /// Blows on the local robot.
+    pub(super) blows: MessageWriter<'w, Blow>,
+    /// Sounds of the slams, the charges and the enrage.
+    pub(super) sounds: MessageWriter<'w, Impact>,
+    /// The cue of the enrage.
     cues: MessageWriter<'w, AudioCue>,
 }
 
 /// Living, unfrozen boss beasts.
 type Alive = (Without<Dead>, Without<Frozen>);
 
-/// Selects the next boss special from horizontal distance `dist` and `length`.
+/// A boss, its mind, and whether it is making an ordinary attack.
+type Boss = (&'static mut Beast, &'static mut BossMind, Has<Attacking>);
+
+/// Selects the next boss special from horizontal distance `dist` and `length`: a slam when its wave
+/// reaches the robot, a charge within a run, a barrage past that.
 pub fn pick_special(dist: f32, length: f32) -> BossSpecial {
-    if dist <= 1.35 * length {
+    if dist <= WAVE_REACH * length {
         BossSpecial::SeismicSlam
     } else if dist <= 28.0 + length {
         BossSpecial::RampageCharge
@@ -48,8 +67,9 @@ pub fn pick_special(dist: f32, length: f32) -> BossSpecial {
     }
 }
 
-/// Runs one frame of multi-phase boss AI for every living boss beast.
-pub fn think(mut ctx: BossCtx, mut bosses: Query<(&mut Beast, &mut BossMind), Alive>) {
+/// Runs one frame of multi-phase boss AI for every living boss beast, after the ordinary attacks, so
+/// the gesture of a special holds the body.
+pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
     let globe = ctx.terrain.globe().clone();
     let (Some(life), Some(robot_pos)) =
         (globe.life(), ctx.robot.single().ok().map(|t| t.translation))
@@ -58,67 +78,49 @@ pub fn think(mut ctx: BossCtx, mut bosses: Query<(&mut Beast, &mut BossMind), Al
     };
     let dt = ctx.time.delta_secs().min(MAX_STEP);
     let robot_planet = ctx.anchor.to_frame(robot_pos);
-    for (mut beast, mut mind) in &mut bosses {
+    for (mut beast, mut mind, attacking) in &mut bosses {
         let Some(species) = life.species.get(usize::from(beast.index)) else {
             continue;
         };
-        let boss_render = ctx
-            .anchor
-            .to_render(beast.spot.planet(beast.motion.root.at));
+        let at = beast.spot.planet(beast.motion.root.at);
+        let boss_render = ctx.anchor.to_render(at);
         if mind.check_enrage(beast.wits.health.share()) {
             rumble(&mut ctx.sounds, boss_render, 1200.0);
             ctx.cues.write(AudioCue::Land(1.0));
         }
         let robot_local = beast.spot.local(robot_planet);
-        let gap = robot_local - beast.motion.root.at;
         if mind.active.is_none() {
-            maybe_start(
-                &mut ctx,
-                (&beast, &mut mind),
-                species,
-                (gap, boss_render, dt),
-            );
+            let who = (&*beast, attacking);
+            maybe_start(&mut mind, who, species, (robot_local, dt));
         } else {
-            step_special(
-                &mut ctx,
-                (&mut beast, &mut mind),
-                species,
-                (robot_local, robot_pos, boss_render, dt),
-            );
+            let scene = (robot_local, robot_pos, boss_render, dt);
+            step_special(&mut ctx, (&mut beast, &mut mind), species, scene);
         }
+        pose(&mut beast, &mind, (species.body.length, robot_local));
     }
 }
 
-/// Counts down cooldown and starts a boss special when engaged and within range.
+/// Counts down the cooldown and starts a special when the boss is engaged, makes no ordinary attack
+/// and the robot, at `robot_local` in its frame, is within range.
 fn maybe_start(
-    ctx: &mut BossCtx,
-    (beast, mind): (&Beast, &mut BossMind),
+    mind: &mut BossMind,
+    (beast, attacking): (&Beast, bool),
     species: &Species,
-    (gap, boss_render, dt): (Vec3, Vec3, f32),
+    (robot_local, dt): (Vec3, f32),
 ) {
     mind.special_cd = (mind.special_cd - dt).max(0.0);
-    let dist = gap.xz().length();
+    let gap = robot_local - beast.motion.root.at;
+    let (dist, length) = (gap.xz().length(), species.body.length);
     let engaged = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
-    if !engaged || mind.special_cd > 0.0 || dist > 60.0 + species.body.length {
+    if attacking || !engaged || mind.special_cd > 0.0 || dist > 60.0 + length {
         return;
     }
-    let special = pick_special(dist, species.body.length);
-    mind.active = Some(special);
-    mind.timer = 0.0;
-    mind.origin = beast.motion.root.at;
-    mind.target_dir = gap.with_y(0.0).normalize_or(Vec3::NEG_Z);
-    if special == BossSpecial::SeismicSlam {
-        let up = ctx.anchor.rotation_to_render(beast.spot.rot) * Vec3::Y;
-        spawn_ring(
-            &mut ctx.commands,
-            (&mut ctx.meshes, &mut ctx.materials),
-            (boss_render, up),
-            (special.windup(), 1.35 * species.body.length),
-        );
-    }
+    let way = gap.with_y(0.0).normalize_or(Vec3::NEG_Z);
+    mind.begin(pick_special(dist, length), way);
 }
 
-/// Advances the active boss special attack through windup, execution and recovery.
+/// Advances the active special: its windup, then the wave of a slam or the bolts of a barrage sent
+/// once, or the run of a charge, then its end when its time is up.
 fn step_special(
     ctx: &mut BossCtx,
     (beast, mind): (&mut Beast, &mut BossMind),
@@ -126,107 +128,31 @@ fn step_special(
     (robot_local, robot_render, boss_render, dt): (Vec3, Vec3, Vec3, f32),
 ) {
     mind.timer += dt;
-    match mind.active {
-        Some(BossSpecial::SeismicSlam) if mind.timer >= BossSpecial::SeismicSlam.windup() => {
-            fire_slam(
-                ctx,
-                (beast, mind),
-                species,
-                (robot_local, robot_render, boss_render),
-            );
-        }
-        Some(BossSpecial::RampageCharge) => {
-            step_charge(ctx, (beast, mind), species, (robot_local, robot_render));
-        }
-        Some(BossSpecial::BioBarrage) if mind.timer >= BossSpecial::BioBarrage.windup() => {
-            fire_barrage(ctx, (beast, mind), species, boss_render);
+    let Some(special) = mind.active else {
+        return;
+    };
+    let thrown = mind.timer >= special.windup();
+    let fresh = thrown && !mind.landed;
+    let boss = (&*beast, &mut *mind);
+    match special {
+        BossSpecial::SeismicSlam if fresh => fire_slam(ctx, boss, species, boss_render),
+        BossSpecial::BioBarrage if fresh => fire_barrage(ctx, boss, species, robot_local),
+        BossSpecial::RampageCharge if thrown => {
+            let places = (robot_local, robot_render);
+            step_charge(ctx, (&mut *beast, &mut *mind), species, places);
         }
         _ => {}
     }
-}
-
-/// Detonates [`BossSpecial::SeismicSlam`], damaging grounded players within shockwave radius.
-fn fire_slam(
-    ctx: &mut BossCtx,
-    (beast, mind): (&Beast, &mut BossMind),
-    species: &Species,
-    (robot_local, robot_render, boss_render): (Vec3, Vec3, Vec3),
-) {
-    rumble(&mut ctx.sounds, boss_render, 1500.0);
-    let flat = (robot_local - beast.motion.root.at).xz().length();
-    let grounded = robot_local.y <= beast.motion.root.at.y + 1.1;
-    if flat <= 1.35 * species.body.length && grounded {
-        let away = (robot_render - boss_render).normalize_or(Vec3::Y);
-        ctx.blows.write(Blow {
-            at: robot_render,
-            joules: 420.0,
-            cut: false,
-            dir: away,
-            momentum: 320.0,
-        });
-    }
-    finish_special(mind);
-}
-
-/// Launches [`BossSpecial::BioBarrage`] arcing projectiles tinted by primary tissue reaction.
-fn fire_barrage(
-    ctx: &mut BossCtx,
-    (beast, mind): (&Beast, &mut BossMind),
-    species: &Species,
-    boss_render: Vec3,
-) {
-    let rot = ctx.anchor.rotation_to_render(beast.spot.rot);
-    let (dir, up) = (rot * mind.target_dir, rot * Vec3::Y);
-    let launch = boss_render + up * (species.body.height * 0.9);
-    let reaction = species
-        .tissues
-        .first()
-        .map_or(Reaction::Inert, |t| t.reaction);
-    spawn_barrage(
-        &mut ctx.commands,
-        (&mut ctx.meshes, &mut ctx.materials),
-        (launch, dir, up),
-        (mind.barrage_count(), reaction, species.history.mass),
-    );
-    finish_special(mind);
-}
-
-/// Drives [`BossSpecial::RampageCharge`] through sprint and 1.4 s recovery punish window.
-fn step_charge(
-    ctx: &mut BossCtx,
-    (beast, mind): (&mut Beast, &mut BossMind),
-    species: &Species,
-    (robot_local, robot_render): (Vec3, Vec3),
-) {
-    let wind = BossSpecial::RampageCharge.windup();
-    let charge_end = wind + 1.5;
-    if mind.timer >= charge_end + 1.4 {
-        finish_special(mind);
-    } else if mind.timer >= charge_end {
-        beast.motion.root.vel.at = Vec3::ZERO;
-        beast.motion.root.vel.vel = Vec3::ZERO;
-    } else if mind.timer >= wind {
-        beast.motion.root.vel.at = mind.target_dir * (species.history.speed * 1.45);
-        beast.motion.root.vel.vel = Vec3::ZERO;
-        let flat = (robot_local - beast.motion.root.at).xz().length();
-        if mind.origin.y > -1e4 && flat <= 0.65 * species.body.length + 1.5 {
-            mind.origin.y = -1e5;
-            let away = ctx.anchor.rotation_to_render(beast.spot.rot) * mind.target_dir;
-            rumble(&mut ctx.sounds, robot_render, 1400.0);
-            ctx.blows.write(Blow {
-                at: robot_render,
-                joules: 520.0,
-                cut: false,
-                dir: away,
-                momentum: 420.0,
-            });
-        }
+    if mind.timer >= special.length() {
+        mind.finish();
     }
 }
 
-/// Clears the active special and arms the phase-scaled cooldown.
-fn finish_special(mind: &mut BossMind) {
-    mind.active = None;
-    mind.timer = 0.0;
-    mind.special_cd = mind.cooldown();
+/// Holds the body of `beast`, `length` metres long, in the gesture of the special its `mind` is in,
+/// its head thrown at the robot at `foe` in its frame. A boss in no special is left as it is.
+fn pose(beast: &mut Beast, mind: &BossMind, (length, foe): (f32, Vec3)) {
+    if let Some(special) = mind.active {
+        let gesture = special.gesture(mind.timer);
+        hold(beast, Some(&gesture), (length, foe));
+    }
 }

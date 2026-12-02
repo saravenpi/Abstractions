@@ -19,6 +19,7 @@ mod grow;
 mod horizon;
 mod lane;
 mod mend;
+mod morph;
 mod motion;
 mod near;
 mod nodes;
@@ -54,6 +55,8 @@ mod tests_handover;
 mod tests_horizon;
 #[cfg(test)]
 mod tests_lane;
+#[cfg(test)]
+mod tests_morph;
 #[cfg(test)]
 mod tests_ranges;
 #[cfg(test)]
@@ -93,6 +96,7 @@ pub use self::grow::grow;
 pub use self::horizon::horizon;
 use self::lane::Lane;
 pub use self::mend::{mend, mending, note};
+pub use self::morph::morph;
 use self::motion::Motion;
 pub use self::near::leaf_arc;
 use self::near::{Around, Course};

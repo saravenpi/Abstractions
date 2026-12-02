@@ -205,7 +205,7 @@ fn strike(beast: &Beast, species: &Species) -> f32 {
     let reach = near
         .into_iter()
         .filter(|k| k.can(species, beast.wits.broken))
-        .map(|k| k.reach(&species.body))
+        .map(|k| k.reach(&super::attack::Drawn::of(beast, species)))
         .fold(0.0, f32::max);
     if reach > 0.0 {
         STRIKE_SHARE * reach

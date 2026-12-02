@@ -27,13 +27,13 @@ fn shader_edge(name: &str) -> (f32, f32) {
 }
 
 /// The shader moves the day and the glitter of far water by the same edges the Rust side gives
-/// the water at the camera, and it reads the light of the planet and lights the far sea with it.
+/// the water at the camera, and it reads the light of the planet and gives it to the open sea.
 #[test]
 fn the_shader_holds_the_day_edges() {
     assert_eq!(shader_edge("DAY_EDGE"), DAY_EDGE);
     assert_eq!(shader_edge("SUN_UP_EDGE"), SUN_UP_EDGE);
     assert!(SHADER.contains("@binding(3) var<uniform> place: Place;"));
-    assert!(SHADER.contains("relit(input, apply_pbr_lighting(input), place)"));
+    assert!(SHADER.contains("open_sea(offing_of(), place, world, up, v)"));
 }
 
 /// The water material takes the light of the planet when it changes and keeps its other values.
@@ -50,6 +50,7 @@ fn the_sea_takes_the_light_of_the_planet() {
         floor: Handle::default(),
         place: default(),
         mirror: Handle::default(),
+        wide: Handle::default(),
     });
     app.insert_resource(materials)
         .init_resource::<PlaceLight>()

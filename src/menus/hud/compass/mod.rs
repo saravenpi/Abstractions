@@ -26,6 +26,8 @@ mod tests_herds;
 #[cfg(test)]
 mod tests_horizon;
 #[cfg(test)]
+mod tests_orbit;
+#[cfg(test)]
 mod tests_space;
 #[cfg(test)]
 mod tests_tools;

@@ -4,7 +4,7 @@ use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
 use super::Chunks;
-use super::build::{ChunkData, ground, planted, render_only};
+use super::build::{ChunkData, dug_heights, ground, planted, render_only};
 use super::embed::Embedding;
 use super::plan::Loaded;
 use super::spawn::Spawner;
@@ -12,7 +12,7 @@ use crate::universe::BodyId;
 use crate::world::Terrain;
 use crate::world::canopy::canopy_on;
 use crate::world::digs::{Digs, TerrainDug};
-use crate::world::mesh::{Lod, chunk_heights, chunk_mesh, leaf_coord, subsample};
+use crate::world::mesh::{Lod, chunk_mesh, leaf_coord, subsample};
 use crate::world::propmesh::merge_props_on;
 use crate::world::props::{build_grass_on, stone_collider_on, trunk_collider_on};
 use crate::world::rocks::{Stand, Taken, key};
@@ -52,10 +52,7 @@ pub fn terrain_mesh_mods(
     lod: Lod,
     mods: &ChunkMods,
 ) -> (Mesh, Option<Aabb>) {
-    let mut full = chunk_heights(terrain, coord, 1);
-    let dug = mods
-        .digs
-        .apply_to_grid(terrain, coord, mods.planet, &mut full);
+    let (full, dug) = dug_heights(terrain, coord, mods);
     let heights = subsample(&full, lod.stride());
     let mut mesh = chunk_mesh(terrain, coord, &heights, lod);
     if dug {
@@ -74,10 +71,7 @@ pub fn generate_mods(
     (lod, turfed): (Lod, bool),
     mods: &ChunkMods,
 ) -> ChunkData {
-    let mut heights = chunk_heights(terrain, coord, 1);
-    let dug = mods
-        .digs
-        .apply_to_grid(terrain, coord, mods.planet, &mut heights);
+    let (heights, dug) = dug_heights(terrain, coord, mods);
     let (mut scatter, warp) = planted(terrain, coord, &heights, &mods.taken);
     spare_trees(&mut scatter.props, key(terrain, coord), &mods.felled);
     let mut mesh = chunk_mesh(terrain, coord, &subsample(&heights, lod.stride()), lod);
@@ -123,10 +117,7 @@ fn remesh_dug_chunk(
     l: &mut Loaded,
     (view, coord, mods): (&Terrain, IVec2, &ChunkMods),
 ) {
-    let mut heights = chunk_heights(view, coord, 1);
-    let dug = mods
-        .digs
-        .apply_to_grid(view, coord, mods.planet, &mut heights);
+    let (heights, dug) = dug_heights(view, coord, mods);
     l.heights = ground(view, coord, &heights);
     if l.solid {
         commands.entity(l.entity).try_insert(l.heights.clone());

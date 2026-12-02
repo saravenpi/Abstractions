@@ -41,6 +41,7 @@ pub fn called(stuff: &Stuff) -> &'static str {
         Stuff::Wood(wood) => wood.name(),
         Stuff::Charge(charge) => charge.name(),
         Stuff::Placeable(placeable) => placeable.name(),
+        Stuff::Backpack(bag) => bag.name(),
         Stuff::Bullet(m) => bullet_label(*m),
     }
 }

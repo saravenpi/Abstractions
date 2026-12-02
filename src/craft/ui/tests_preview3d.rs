@@ -51,6 +51,7 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
     items.push(ItemPreview::Bullet(Mineral::Copper));
     items.push(ItemPreview::Placeable(PlaceableKind::Chest));
     items.push(ItemPreview::Placeable(PlaceableKind::Torch));
+    items.push(ItemPreview::Placeable(PlaceableKind::Workbench));
     for cl in Class::ALL {
         items.push(ItemPreview::Tissue(cl));
     }

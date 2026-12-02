@@ -53,10 +53,11 @@ pub struct WaterUniform {
     pub deep: Vec4,
     /// Linear colour of the foam in xyz, and in w the least opacity of the surface.
     pub foam: Vec4,
-    /// Linear colour of the flat sea of the coarse planet mesh before it is lit, which the near sea turns
-    /// into from afar.
+    /// Texture coordinates of the texel of the flat sea of the terrain in the colour lookup, in xy: the
+    /// ground shader draws the open sea where a triangle reads it, see `offing.rs`.
     pub far: Vec4,
-    /// The hand-over, see [`blend::packed`].
+    /// The hand-over in xy, see [`blend::packed`], and the sea coordinates of the wide floor map center
+    /// in zw.
     pub blend: Vec4,
     /// Render position of the focus in xyz and its height above sea level in metres in w.
     pub eye: Vec4,
@@ -156,10 +157,19 @@ impl WaterUniform {
         Self { wake, ..self }
     }
 
-    /// Returns these values over the coarse sea of `lands` in place of the one they had.
+    /// Returns these values with the wide floor map centered on sea coordinates `centre`.
+    pub fn sounded(self, centre: Vec2) -> Self {
+        let turn = self.blend.truncate().truncate();
+        Self {
+            blend: turn.extend(centre.x).extend(centre.y),
+            ..self
+        }
+    }
+
+    /// Returns these values over the flat sea of `lands` in place of the one they had.
     pub fn over(self, lands: Lands) -> Self {
         Self {
-            far: lands.sea_shown().extend(1.0),
+            far: lands.sea_key().extend(0.0).extend(0.0),
             ..self
         }
     }

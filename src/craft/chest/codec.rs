@@ -34,6 +34,7 @@ pub fn to_net_kind(kind: PlaceableKind) -> NetKind {
     match kind {
         PlaceableKind::Chest => NetKind::Chest,
         PlaceableKind::Torch => NetKind::Torch,
+        PlaceableKind::Workbench => NetKind::Workbench,
     }
 }
 
@@ -42,6 +43,7 @@ pub fn from_net_kind(kind: NetKind) -> PlaceableKind {
     match kind {
         NetKind::Chest => PlaceableKind::Chest,
         NetKind::Torch => PlaceableKind::Torch,
+        NetKind::Workbench => PlaceableKind::Workbench,
     }
 }
 

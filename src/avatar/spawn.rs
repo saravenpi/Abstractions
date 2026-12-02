@@ -13,6 +13,7 @@ use super::fx::{boots, face, plume_color, wings};
 use super::kick::Kick;
 use super::looks::{Looks, paint};
 use super::mesh::{SCREEN_FRONT, fabric};
+use super::outfit::Outfit;
 use super::pose::Pose;
 use super::rig::{SEGS, Seg, locals};
 use super::tread::Footfall;
@@ -179,6 +180,7 @@ pub fn puppet(
         Kick::default(),
         Visor::default(),
         Footfall::default(),
+        Outfit::default(),
         Transform::default(),
         Visibility::default(),
     );

@@ -8,6 +8,8 @@
 //! its joints: the neck bends back and throws the head out, a forefoot lifts and strikes, the tail
 //! cocks and sweeps.
 
+use bevy::math::{Vec3, Vec3Swizzles};
+
 use super::kinds::Kind;
 use super::timing::Attacking;
 use super::tune::{
@@ -16,6 +18,9 @@ use super::tune::{
 };
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
+use crate::fauna::motion::frame::Kind as Chain;
+use crate::fauna::motion::tune::THROW_DIP;
+use crate::player::BODY_LENGTH;
 
 /// Returns a smooth rise from 0 to 1 over `t` from 0 to 1.
 fn ease(t: f32) -> f32 {
@@ -101,9 +106,27 @@ fn striker(kind: Kind, (load, thrown): (f32, f32)) -> Brace {
     }
 }
 
-/// Sets the brace of `beast` for its `attack`, or at ease when it makes none.
-pub fn hold(beast: &mut Beast, attack: Option<&Attacking>, length: f32) {
-    let held = attack.map_or(Brace::default(), |a| brace(a, length));
+/// Returns the dip that throws the head of `beast` at a robot whose middle is at `foe` in its frame:
+/// the slope from the root of its neck down to the nearest height of the robot, less the dip a head
+/// thrown at nothing has. It is 0 for a body with no neck.
+fn dip(beast: &Beast, foe: Vec3) -> f32 {
+    let neck = beast.motion.strands.iter().find(|s| s.kind == Chain::Neck);
+    let Some(&root) = neck.and_then(|s| s.points.first()) else {
+        return 0.0;
+    };
+    let half = 0.5 * BODY_LENGTH;
+    let level = root.y.clamp(foe.y - half, foe.y + half);
+    let ahead = (foe - root).xz().length().max(0.1);
+    ((root.y - level) / ahead).clamp(-1.0, 2.0) - THROW_DIP
+}
+
+/// Sets the brace of `beast`, `length` metres long, for its `attack` on a robot whose middle is at
+/// `foe` in its frame, or at ease when it makes none.
+pub fn hold(beast: &mut Beast, attack: Option<&Attacking>, (length, foe): (f32, Vec3)) {
+    let held = attack.map_or(Brace::default(), |a| Brace {
+        dip: dip(beast, foe),
+        ..brace(a, length)
+    });
     if beast.motion.brace != held {
         beast.motion.brace = held;
     }

@@ -4,6 +4,7 @@
 //! a species' tissue sits from the home values of its kind in [`crate::life::tissue::HOME`]. Units are
 //! the ones engineers use, so damage, wear and swing can follow real formulas.
 
+mod bag;
 mod class;
 mod mineral;
 mod stuff;
@@ -17,6 +18,7 @@ mod tests;
 #[cfg(test)]
 mod tests_treat;
 
+pub use bag::Bag;
 pub use class::Class;
 pub use mineral::Mineral;
 pub use stuff::{Grade, Stuff, UNIT_MASS};

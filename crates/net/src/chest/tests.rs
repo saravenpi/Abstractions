@@ -60,6 +60,16 @@ fn validates_props_and_serde() {
         ..chest
     };
     assert!(valid_prop(&torch));
+    let bench = PlacedProp {
+        kind: PlaceableKind::Workbench,
+        ..torch.clone()
+    };
+    assert!(valid_prop(&bench));
+    let stuffed = PlacedProp {
+        slots: vec![None; CHEST_SLOTS],
+        ..bench
+    };
+    assert!(!valid_prop(&stuffed));
 }
 
 /// Placing assigns increasing ids, normalizes directions, and removes cleanly.
@@ -83,6 +93,13 @@ fn places_finds_and_removes_props() {
         .place(body, [1.0, 0.0, 0.0], 0.0, PlaceableKind::Torch)
         .unwrap();
     assert_eq!((t.id, t.slots.len()), (2, 0));
+    let w = chests
+        .place(body, [0.0, 0.0, 1.0], 0.0, PlaceableKind::Workbench)
+        .unwrap();
+    assert_eq!(
+        (w.id, w.kind, w.slots.len()),
+        (3, PlaceableKind::Workbench, 0)
+    );
     assert_eq!(chests.find(1).map(|p| p.id), Some(1));
     assert_eq!(chests.remove(1).map(|p| p.id), Some(1));
     assert!(chests.find(1).is_none());

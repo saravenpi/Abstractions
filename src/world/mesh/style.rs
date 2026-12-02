@@ -1,6 +1,7 @@
 //! How a patch of terrain is drawn: its floor, its skirts, whether its triangles are toned apart and the
 //! ground cover whose colour its grass takes.
 
+use super::lod::Lod;
 use super::tune::TONE_REACH;
 use crate::world::SEA_LEVEL;
 use crate::world::lands::{Lands, Verdure};
@@ -48,6 +49,23 @@ impl Style {
             lands,
             toned: cell <= TONE_REACH,
             verdure: None,
+        }
+    }
+
+    /// Returns the style of a detail chunk at level `lod` on `lands`, with cells `cell` metres wide. Only
+    /// the finest level, around the focus, draws the bare sea bed, for who dives there. The others draw
+    /// the flat sea in over ground under it: water hides that ground from above, the dark under the water
+    /// hides it past 25 m from below, and with the flat sea in the mesh no chunk shows a bare bed where
+    /// the near sea does not reach, however fast the focus flies.
+    pub fn chunk(lod: Lod, cell: f32, lands: Lands) -> Style {
+        let coarse = Style::coarse(cell, lands);
+        match lod {
+            Lod::Near => Style::detail(lands),
+            Lod::Mid | Lod::Far => Style {
+                floor: coarse.floor,
+                ..Style::detail(lands)
+            },
+            Lod::Distant => coarse,
         }
     }
 

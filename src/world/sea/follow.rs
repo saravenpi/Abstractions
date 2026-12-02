@@ -8,6 +8,7 @@ use super::liquid::Liquid;
 use super::material::WaterMaterial;
 use super::seat::Seat;
 use super::uniform::WaterUniform;
+use super::wide::WideFloor;
 use super::{Sea, SeaInputs, depth, mesh};
 use crate::render::PlaceLight;
 use crate::universe::PlanetRecord;
@@ -20,17 +21,16 @@ use crate::world::{Planet, Sited};
 /// the flat sea of the coarse planet mesh. It is also the altitude above which the near sea is
 /// not drawn at all.
 ///
-/// The fade starts at 83 percent of it (`HAND_SOFT` in `water.wesl`), just past the farthest
-/// detail chunk of any planet at the longest render distance: detail chunks draw the bare sea
-/// bed, so the near sea must cover every one of them, while coarse chunks bring their own sea.
-/// It ends just inside the rim of the sea mesh.
+/// The fade starts at 83 percent of it (`HAND_SOFT` in `water.wesl`) and ends just inside the rim of
+/// the sea mesh. Only the chunks around the focus draw the bare sea bed, far inside it: every other
+/// terrain mesh brings its own flat sea, drawn with the look the near sea ends in.
 pub const HANDOVER: f32 = 1550.0;
 
 /// What the follow system reads from the sea entity.
 type SeaItem = (
     &'static Transform,
     &'static MeshMaterial3d<WaterMaterial>,
-    &'static SeaFloor,
+    (&'static SeaFloor, &'static WideFloor),
     &'static Seat,
     &'static mut Visibility,
 );
@@ -64,8 +64,8 @@ pub fn placing(
     }
 }
 
-/// Keeps the seat of the sea on the streamed planet near the focus, and the floor map centered
-/// on the focus with the texels that scrolled in sampled.
+/// Keeps the seat of the sea on the streamed planet near the focus, and the fine and the wide floor
+/// map centered on the focus with the texels that scrolled in sampled.
 ///
 /// A new seat restarts the map. An anchor rebase or a change of cube face changes nothing here,
 /// and a planet without ground leaves the map as it is.
@@ -73,21 +73,23 @@ pub fn refresh(
     focus: Focus,
     planet: Option<Res<Planet>>,
     mut images: ResMut<Assets<Image>>,
-    mut seas: Query<(&mut SeaFloor, &mut Seat, &mut Sited)>,
+    mut seas: Query<(&mut SeaFloor, &mut WideFloor, &mut Seat, &mut Sited)>,
 ) {
     let planet = planet.filter(|planet| planet.globe.has_ground());
     let (Some(planet), Some(at)) = (planet, focus.planet()) else {
         return;
     };
-    for (mut floor, mut seat, mut sited) in &mut seas {
+    for (mut floor, mut wide, mut seat, mut sited) in &mut seas {
         if !seat.holds(&planet.globe) || seat.strayed(seat.coords(at)) {
             *seat = Seat::at(&planet.globe, at);
             *sited = seat.sited();
             floor.restart();
+            wide.restart();
         }
         let p = seat.coords(at);
         let centre = depth::centre_texel(Vec3::new(p.x, 0.0, p.y));
         floor.follow(centre, &*seat, &mut images);
+        wide.follow(p, &*seat, &mut images);
     }
 }
 
@@ -107,7 +109,7 @@ pub fn follow_focus(
         .as_ref()
         .map_or(Liquid::WATER, |planet| Liquid::of(&planet.globe));
     let home = Lands::of(&PlanetRecord::TEMPERATE);
-    for (pose, handle, floor, seat, mut visibility) in &mut sea {
+    for (pose, handle, (floor, wide), seat, mut visibility) in &mut sea {
         let top = seat.radius() + f64::from(HANDOVER);
         let near = at.filter(|(at, _)| liquid.shown && at.length() < top);
         visibility.set_if_neq(match near {
@@ -121,7 +123,7 @@ pub fn follow_focus(
             let (map, radius) = (floor.origin().truncate().truncate(), seat.radius());
             let lands = planet.as_ref().map_or(home, |planet| planet.globe.lands());
             let water = inputs.uniform(pose.rotation).of(&liquid).over(lands);
-            let water = water.stirred(inputs.stirred(seat));
+            let water = water.stirred(inputs.stirred(seat)).sounded(wide.origin());
             let water = Sight::of(pose, &seat.sited(), (eye, at)).onto(water, radius);
             material.water = placing(water, pose, radius as f32, map, seat.coords(at));
         }

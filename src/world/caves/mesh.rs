@@ -1,5 +1,5 @@
-//! Merged procedural cave shell mesh (14-sided organic rings, boulder arch collar, stalactites,
-//! stalagmites) and matching Avian3d trimesh collider.
+//! Merged procedural cave shell mesh (14-sided organic rings, the wall ring of the mouth, boulders,
+//! stalactites, stalagmites) and matching Avian3d trimesh collider.
 
 use std::f32::consts::TAU;
 
@@ -8,15 +8,23 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::details::add_details;
+use super::mouth::{Rim, throat, wall};
 use super::plan::{CaveBiome, CavePlan, SpineNode};
-use crate::universe::hash::{Rng, child};
+use crate::universe::hash::child;
 
 /// Number of vertices around each tunnel or cavern cross-section ring.
-const RING_SIDES: usize = 14;
+pub const RING_SIDES: usize = 14;
+
+/// The vertices of one cross-section ring, from the right wall over the roof to the left wall and the floor.
+pub type Ring = [Vec3; RING_SIDES];
+
+/// Metres above the entrance of the point every triangle of the wall of a mouth faces.
+const FUNNEL: f32 = 4.0;
 
 /// Triangle soup builder for one merged cave shell and its trimesh collider.
 #[derive(Default)]
-struct ShellBuf {
+pub(super) struct ShellBuf {
     /// Vertex positions in cave tangent frame.
     positions: Vec<[f32; 3]>,
     /// Flat per-face normals.
@@ -30,7 +38,7 @@ struct ShellBuf {
 }
 
 /// Returns subterranean linear RGBA rock colour for `biome` at `pos` and ring vertical factor `sy`.
-fn rock_color(biome: CaveBiome, pos: Vec3, seed: u64, sy: f32) -> [f32; 4] {
+pub(super) fn rock_color(biome: CaveBiome, pos: Vec3, seed: u64, sy: f32) -> [f32; 4] {
     let base = match biome {
         CaveBiome::BioluminescentGrotto => [0.16, 0.21, 0.23],
         CaveBiome::CrystalSpire => [0.18, 0.17, 0.23],
@@ -47,7 +55,7 @@ fn rock_color(biome: CaveBiome, pos: Vec3, seed: u64, sy: f32) -> [f32; 4] {
 }
 
 /// Computes the 14-sided organic ring vertices around `node` with a flattened walkable floor.
-fn ring_verts(node: SpineNode, tangent: Vec3, seed: u64) -> [Vec3; RING_SIDES] {
+fn ring_verts(node: SpineNode, tangent: Vec3, seed: u64) -> Ring {
     let right = tangent.cross(Vec3::Y).normalize_or(Vec3::X);
     let up = right.cross(tangent).normalize_or(Vec3::Y);
     let phase = (seed % 251) as f32 * 0.1;
@@ -67,7 +75,12 @@ fn ring_verts(node: SpineNode, tangent: Vec3, seed: u64) -> [Vec3; RING_SIDES] {
 }
 
 /// Emits one triangle oriented so its normal agrees with `hint`.
-fn push_tri(buf: &mut ShellBuf, (a, b, c): (Vec3, Vec3, Vec3), hint: Vec3, col: [f32; 4]) {
+pub(super) fn push_tri(
+    buf: &mut ShellBuf,
+    (a, b, c): (Vec3, Vec3, Vec3),
+    hint: Vec3,
+    col: [f32; 4],
+) {
     let raw = (b - a).cross(c - a);
     let (v1, v2, n) = if raw.dot(hint) >= 0.0 {
         (b, c, raw.normalize_or(Vec3::Y))
@@ -83,36 +96,51 @@ fn push_tri(buf: &mut ShellBuf, (a, b, c): (Vec3, Vec3, Vec3), hint: Vec3, col: 
     buf.colors.extend([col; 3]);
 }
 
-/// Extrudes inward-facing 14-sided tunnel rings along `spine` and closes the far end cap.
-fn extrude_spine(buf: &mut ShellBuf, spine: &[SpineNode], biome: CaveBiome, seed: u64) {
-    let rings: Vec<[Vec3; RING_SIDES]> = spine
-        .iter()
-        .enumerate()
-        .map(|(k, node)| {
-            let tang = (spine[(k + 1).min(spine.len() - 1)].pos - spine[k.saturating_sub(1)].pos)
-                .normalize_or(Vec3::Z);
-            ring_verts(*node, tang, seed)
+/// Returns the ring of every node of `spine`, each across the way the spine runs there.
+fn spine_rings(spine: &[SpineNode], seed: u64) -> Vec<Ring> {
+    let last = spine.len().saturating_sub(1);
+    (0..spine.len())
+        .map(|k| {
+            let along = spine[(k + 1).min(last)].pos - spine[k.saturating_sub(1)].pos;
+            ring_verts(spine[k], along.normalize_or(Vec3::Z), seed)
         })
-        .collect();
+        .collect()
+}
+
+/// Joins rings `a` and `b` with two triangles per side. They face `mid`, a point inside the tube
+/// between the two, or without one the side their winding gives: the inside, for rings that both
+/// turn from the right wall over the roof, with `b` the one further in.
+fn skin(
+    buf: &mut ShellBuf,
+    (a, b): (&Ring, &Ring),
+    mid: Option<Vec3>,
+    (biome, seed): (CaveBiome, u64),
+) {
+    for s in 0..RING_SIDES {
+        let t = (s + 1) % RING_SIDES;
+        let (p, q, r, w) = (a[s], a[t], b[s], b[t]);
+        let rise = (TAU * s as f32 / RING_SIDES as f32).sin();
+        let col = rock_color(biome, (p + w) * 0.5, seed, rise);
+        for tri in [(p, q, w), (p, w, r)] {
+            let wound = (tri.1 - tri.0).cross(tri.2 - tri.0);
+            let hint = mid.map_or(wound, |mid| mid - (p + q + r + w) * 0.25);
+            push_tri(buf, tri, hint, col);
+        }
+    }
+}
+
+/// Extrudes inward-facing 14-sided tunnel rings along `spine`, closes the far end cap and returns
+/// the first ring, which stays open.
+fn extrude_spine(
+    buf: &mut ShellBuf,
+    spine: &[SpineNode],
+    biome: CaveBiome,
+    seed: u64,
+) -> Option<Ring> {
+    let rings = spine_rings(spine, seed);
     for k in 0..rings.len().saturating_sub(1) {
         let mid = (spine[k].pos + spine[k + 1].pos) * 0.5;
-        for s in 0..RING_SIDES {
-            let (a, b, c, d) = (
-                rings[k][s],
-                rings[k][(s + 1) % RING_SIDES],
-                rings[k + 1][s],
-                rings[k + 1][(s + 1) % RING_SIDES],
-            );
-            let col = rock_color(
-                biome,
-                (a + d) * 0.5,
-                seed,
-                (TAU * s as f32 / RING_SIDES as f32).sin(),
-            );
-            let hint = mid - (a + b + c + d) * 0.25;
-            push_tri(buf, (a, b, d), hint, col);
-            push_tri(buf, (a, d, c), hint, col);
-        }
+        skin(buf, (&rings[k], &rings[k + 1]), Some(mid), (biome, seed));
     }
     if let (Some(last), Some(ring)) = (spine.last(), rings.last()) {
         let col = rock_color(biome, last.pos, seed, 0.0);
@@ -126,101 +154,32 @@ fn extrude_spine(buf: &mut ShellBuf, spine: &[SpineNode], biome: CaveBiome, seed
             );
         }
     }
+    rings.first().copied()
 }
 
-/// Adds a faceted low-poly boulder around `center` for the portal entrance arch collar.
-fn add_boulder(buf: &mut ShellBuf, center: Vec3, radii: Vec3, col: [f32; 4], seed: u64) {
-    let mut rng = Rng::new(seed);
-    let ring: [Vec3; 6] = std::array::from_fn(|k| {
-        let a = TAU * k as f32 / 6.0;
-        let j = 0.82 + rng.unit() as f32 * 0.34;
-        center + Vec3::new(a.cos() * radii.x * j, 0.0, a.sin() * radii.z * j)
-    });
-    let (top, bot) = (center + Vec3::Y * radii.y, center - Vec3::Y * radii.y * 0.7);
-    for k in 0..6 {
-        let (a, b) = (ring[k], ring[(k + 1) % 6]);
-        push_tri(buf, (a, b, top), (a + b + top) / 3.0 - center, col);
-        push_tri(buf, (b, a, bot), (a + b + bot) / 3.0 - center, col);
+/// Closes the mouth of `plan`: the wall ring from the `rim` of the hole in the ground down to the
+/// throat, and the ramp, walls and brow from the throat to `first`, the first ring of the tunnel.
+/// Every edge of the wall is shared with the ground at the rim, with the wall itself or with the
+/// tunnel at the throat, so nothing under the ground shows through the mouth.
+fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Ring) {
+    if rim.edges.is_empty() {
+        return;
     }
+    let lip = throat(rim, plan.forward(), plan.hole());
+    let over = Vec3::Y * (plan.entry_y + FUNNEL);
+    for [a, b, c] in wall(rim, &lip, plan.forward()) {
+        let middle = (a + b + c) / 3.0;
+        let col = rock_color(plan.biome, middle, plan.seed, 0.2);
+        push_tri(buf, (a, b, c), over - middle, col);
+    }
+    skin(buf, (&lip, first), None, (plan.biome, plan.seed));
 }
 
-/// Adds a 6-sided tapered rocky stalactite or stalagmite from `base` to `tip`.
-fn add_cone(buf: &mut ShellBuf, base: Vec3, tip: Vec3, radius: f32, col: [f32; 4]) {
-    let axis = (tip - base).normalize_or(Vec3::Y);
-    let right = axis.any_orthonormal_vector();
-    let fwd = axis.cross(right);
-    let ring: [Vec3; 6] = std::array::from_fn(|k| {
-        let a = TAU * k as f32 / 6.0;
-        base + (right * a.cos() + fwd * a.sin()) * radius
-    });
-    let mid = (base + tip) * 0.5;
-    for k in 0..6 {
-        let (a, b) = (ring[k], ring[(k + 1) % 6]);
-        push_tri(buf, (a, b, tip), (a + b + tip) / 3.0 - mid, col);
-    }
-}
-
-/// Adds the entrance boulder arch collar plus ceiling stalactites and edge stalagmites.
-fn add_details(buf: &mut ShellBuf, plan: &CavePlan) {
-    let mut rng = Rng::new(child(plan.seed, 0xB01D));
-    for k in 0..12 {
-        let a = TAU * k as f32 / 12.0;
-        let dist = plan.entry_radius * (0.94 + rng.unit() as f32 * 0.16);
-        let pos = Vec3::new(
-            a.cos() * dist,
-            plan.entry_y + a.sin().max(-0.2) * 0.45,
-            a.sin() * dist,
-        );
-        let r = Vec3::new(
-            1.2 + rng.unit() as f32 * 0.7,
-            0.9 + rng.unit() as f32 * 0.6,
-            1.2 + rng.unit() as f32 * 0.7,
-        );
-        add_boulder(
-            buf,
-            pos,
-            r,
-            rock_color(plan.biome, pos, plan.seed, 0.2),
-            child(plan.seed, 0xC01 + k as u64),
-        );
-    }
-    for (i, node) in plan.main_spine.iter().enumerate().skip(3) {
-        let off = Vec3::new(
-            (rng.unit() as f32 - 0.5) * node.rx * 0.7,
-            0.0,
-            (rng.unit() as f32 - 0.5) * node.rx * 0.7,
-        );
-        let ceil = node.pos + Vec3::Y * (node.ry * 0.92) + off;
-        let len = (1.1 + rng.unit() as f32 * 1.4).min(node.ry * 0.45);
-        add_cone(
-            buf,
-            ceil,
-            ceil - Vec3::Y * len,
-            0.36,
-            rock_color(plan.biome, ceil, plan.seed, 0.7),
-        );
-        if i >= 10 && i % 2 == 0 {
-            let side = if i % 4 == 0 { 1.0 } else { -1.0 };
-            let floor = Vec3::new(
-                node.pos.x + side * node.rx * 0.68,
-                node.pos.y - node.ry * 0.42,
-                node.pos.z,
-            );
-            add_cone(
-                buf,
-                floor,
-                floor + Vec3::Y * (0.8 + rng.unit() as f32 * 1.1),
-                0.34,
-                rock_color(plan.biome, floor, plan.seed, -0.4),
-            );
-        }
-    }
-}
-
-/// Builds ONE merged cave shell mesh (with inward normals and vertex colours) and its trimesh collider.
-pub fn build_cave_shell(plan: &CavePlan) -> (Mesh, Collider) {
+/// Builds ONE merged cave shell mesh (with inward normals and vertex colours) and its trimesh
+/// collider, joined to the ground along `rim`, the rim of the hole its mouth cuts.
+pub fn build_cave_shell(plan: &CavePlan, rim: &Rim) -> (Mesh, Collider) {
     let mut buf = ShellBuf::default();
-    extrude_spine(&mut buf, &plan.main_spine, plan.biome, plan.seed);
+    let first = extrude_spine(&mut buf, &plan.main_spine, plan.biome, plan.seed);
     for (idx, alcove) in plan.alcoves.iter().enumerate() {
         extrude_spine(
             &mut buf,
@@ -229,7 +188,10 @@ pub fn build_cave_shell(plan: &CavePlan) -> (Mesh, Collider) {
             child(plan.seed, 0xA00 + idx as u64),
         );
     }
-    add_details(&mut buf, plan);
+    if let Some(first) = first {
+        close_mouth(&mut buf, plan, rim, &first);
+    }
+    add_details(&mut buf, plan, rim);
     let count = buf.positions.len() as u32;
     let mesh = Mesh::new(
         PrimitiveTopology::TriangleList,

@@ -90,3 +90,13 @@ fn poise_breaks_after_the_right_amount() {
     assert!(!poise.take(third + 1.0, 2.5 + POISE_REST));
     assert!(Poise::of(100.0, 1.4).max > poise.max);
 }
+
+/// Poise rescaled to a new "Combat" level keeps the share it had left.
+#[test]
+fn poise_follows_the_combat_level_of_now() {
+    let mut poise = Poise::of(100.0, 1.0);
+    poise.take(0.25 * poise.max, 0.0);
+    let hard = poise.rescaled(Poise::of(100.0, 1.4).max);
+    assert!((hard.left / hard.max - 0.75).abs() < 1e-5);
+    assert!(hard.max > poise.max);
+}

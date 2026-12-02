@@ -29,6 +29,17 @@ impl Poise {
         }
     }
 
+    /// Returns this poise whole at `max` joules, keeping the share it has left: the "Combat" setting
+    /// changed since the body was first struck.
+    pub fn rescaled(self, max: f32) -> Self {
+        let share = self.left / self.max.max(f32::EPSILON);
+        Self {
+            max,
+            left: share * max,
+            ..self
+        }
+    }
+
     /// Drains `joules` at the clock time `now` and returns true when the blow breaks the poise. A
     /// body left alone long enough is whole first; a broken one is whole after.
     pub fn take(&mut self, joules: f32, now: f32) -> bool {

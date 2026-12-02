@@ -1,15 +1,16 @@
 //! What ailments do while they last: poison and fire drain the health of the animal every frame on
 //! every machine, as a blow told by the hunt does. The machine that steers it also breaks off its
-//! attack while it is stunned or asleep, calms its anger while it sleeps and lays it dead when the
-//! drain kills it. The ailment goes once every timer has run out.
+//! attack while it is stunned or asleep, and a boss its combo and its special, with the whole rest
+//! after; it calms its anger while it sleeps and lays it dead when the drain kills it. The ailment
+//! goes once every timer has run out.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use crate::combat::Ailing;
 use crate::craft::matter::Grade;
-use crate::fauna::attack::{stagger, steered};
-use crate::fauna::{Attacking, Beast, Dead, Herds, RemoteFauna, slay};
+use crate::fauna::attack::{break_off, stagger, steered};
+use crate::fauna::{Attacking, Beast, BossMind, Dead, Grit, Herds, RemoteFauna, slay};
 use crate::space::Clock;
 use crate::world::Terrain;
 
@@ -26,6 +27,8 @@ pub struct Sick<'w> {
     herds: ResMut<'w, Herds>,
     /// The animals another machine steers, in a session.
     remote: Option<Res<'w, RemoteFauna>>,
+    /// How long the rest of a boss lasts, from the "Combat" setting.
+    grit: Option<Res<'w, Grit>>,
 }
 
 /// The living animals with an ailment, and the attack each may be in.
@@ -37,18 +40,28 @@ type Ill<'w, 's> = Query<
         &'static mut Beast,
         &'static mut Ailing,
         Option<&'static mut Attacking>,
+        Option<&'static mut BossMind>,
     ),
     Without<Dead>,
 >;
 
 /// Holds `beast` that `ail` ails, on the machine that steers it: a stunned or sleeping animal breaks
-/// off its `attack`, and a sleeping one forgets its anger.
-fn calm(beast: &mut Beast, ail: &Ailing, attack: Option<Mut<Attacking>>) {
+/// off its `attack`, a boss its combo and its special with the whole rest stretched by `grit` from
+/// the moment it wakes, and a sleeping one forgets its anger.
+fn calm(
+    beast: &mut Beast,
+    ail: &Ailing,
+    (attack, mind): (Option<Mut<Attacking>>, Option<Mut<BossMind>>),
+    grit: f32,
+) {
     if ail.sleep > 0.0 {
         beast.wits.provoked = 0.0;
     }
     if let Some(mut attack) = attack.filter(|_| ail.held()) {
         stagger(&mut attack);
+    }
+    if let Some(mut mind) = mind.filter(|_| ail.held()) {
+        break_off(&mut mind, grit);
     }
 }
 
@@ -56,12 +69,13 @@ fn calm(beast: &mut Beast, ail: &Ailing, attack: Option<Mut<Attacking>>) {
 /// steers, lays dead the ones the drain kills here, and runs the timers down.
 pub fn tick(mut commands: Commands, mut sick: Sick, mut ill: Ill) {
     let dt = sick.time.delta_secs();
-    for (entity, mut beast, mut ail, attack) in &mut ill {
+    let grit = sick.grit.as_deref().map_or(1.0, |grit| grit.0);
+    for (entity, mut beast, mut ail, attack, mind) in &mut ill {
         let steers = steered(&beast, sick.remote.as_deref());
         let full = beast.wits.health.max;
         let killed = beast.wits.health.hurt(ail.drain() * full * dt);
         if steers {
-            calm(&mut beast, &ail, attack);
+            calm(&mut beast, &ail, (attack, mind), grit);
         }
         ail.tick(dt);
         if killed && steers {

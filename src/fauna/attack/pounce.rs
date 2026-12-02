@@ -25,6 +25,7 @@ use crate::avatar::Avatar;
 use crate::avatar::blow::Blow;
 use crate::avatar::hurt::Hurtboxes;
 use crate::avatar::hurt::plates::PLATES;
+use crate::combat::Ailing;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
@@ -117,11 +118,11 @@ fn target(f: &Fight, beast: &Beast, (robot, here, _): Robot) -> Target {
     (foe_of(&f.anchor, beast, (picked, pos)), key.is_none(), key)
 }
 
-/// Returns the seat of the animal `entity` of `species` in the sharing of the turns: whether it is a
-/// largest animal, which takes no turns, and the attack it makes.
+/// Returns the seat of the animal `entity` of `species` in the sharing of the turns: whether it sits
+/// out, as a largest animal and a stunned or sleeping one do, and the attack it makes.
 fn seat(
     f: &Fight,
-    (entity, beast, going, boss): (Entity, &Beast, Option<&Attacking>, bool),
+    (entity, beast, going, out): (Entity, &Beast, Option<&Attacking>, bool),
     species: &Species,
     robot: Robot,
 ) -> Seat {
@@ -135,7 +136,7 @@ fn seat(
         foe: key,
         dist: (foe.local - beast.motion.root.at).xz().length(),
         length: species.body.length,
-        engaged: steers && !boss && fights(beast, &foe),
+        engaged: steers && !out && fights(beast, &foe),
         attack: going.map(|a| (a.kind.dashes(), committed(a.t, a.wind))),
         at: foe.local,
         seed: beast.motion.beat.seed,
@@ -191,17 +192,19 @@ fn act(
 /// Filter of the animals that can act: not dead and not held still.
 type Alive = (Without<Dead>, Without<Frozen>);
 
-/// A living animal, the attack it is making and its mind when it is a boss.
+/// A living animal, the attack it is making, its mind when it is a boss and its ailments.
 type Fighter = (
     Entity,
     &'static mut Beast,
     Option<&'static mut Attacking>,
     Option<&'static BossMind>,
+    Option<&'static Ailing>,
 );
 
-/// Shares the turns among the animals that fight a robot, then lets every one wind up, strike and
-/// recover. An animal a hitstop holds waits with it, as its walk does; a largest animal takes no
-/// turns and opens no move here: its combos start them (see `super::boss`).
+/// Shares the turns among the animals that fight a robot, every wait stretched by the grit of the
+/// "Combat" setting, then lets every one wind up, strike and recover. An animal a hitstop holds
+/// waits with it, as its walk does; a stunned or sleeping one takes no turn; a largest animal takes
+/// no turns and opens no move here: its combos start them (see `super::boss`).
 pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>, mut seats: Local<Vec<Seat>>) {
     let globe = f.terrain.globe().clone();
     let (Some(life), Some(robot)) = (globe.life(), f.robot.single().ok().copied()) else {
@@ -210,15 +213,16 @@ pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>, mut seats: Local<
     let (gravity, dt) = (globe.gravity() as f32, f.time.delta_secs().min(MAX_STEP));
     let (here, boxes) = (f.anchor.to_frame(robot.translation), f.hurt.local());
     seats.clear();
-    for (entity, beast, going, mind) in &beasts {
+    for (entity, beast, going, mind, ail) in &beasts {
         if let Some(sp) = life.species.get(usize::from(beast.index)) {
-            let seen = (entity, beast, going, mind.is_some());
+            let out = mind.is_some() || ail.is_some_and(Ailing::held);
+            let seen = (entity, beast, going, out);
             seats.push(seat(&f, seen, sp, (&robot, here, boxes.as_ref())));
         }
     }
-    share(&mut seats, dt);
+    share(&mut seats, dt / f.rhythm.grit().max(f32::EPSILON));
     for s in seats.iter() {
-        let Ok((entity, mut beast, going, mind)) = beasts.get_mut(s.entity) else {
+        let Ok((entity, mut beast, going, mind, _)) = beasts.get_mut(s.entity) else {
             continue;
         };
         let Some(sp) = life.species.get(usize::from(beast.index)) else {

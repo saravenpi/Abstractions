@@ -10,8 +10,8 @@ use crate::update::{Outcome, Plan, Stage, Updates};
 
 /// Key hints shown at the bottom of the screen.
 const HINTS: [(&str, &str); 4] = [
-    ("Move", "Up Down"),
-    ("Choose", "Enter"),
+    ("Choose", "Up Down"),
+    ("Open", "Enter"),
     ("Scroll the notes", "PgUp PgDn"),
     ("Back", "Esc"),
 ];

@@ -21,7 +21,7 @@ use crate::ui::{
 
 /// Key hints shown in the footer, after the back action.
 const HINTS: [(&str, &str); 3] = [
-    ("Move", "Up Down"),
+    ("Choose", "Up Down"),
     ("Change a value", "Left Right"),
     ("Rebind a key", "Enter"),
 ];

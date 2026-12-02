@@ -16,7 +16,7 @@ use crate::ui::{
 const COLUMNS: u32 = 6;
 
 /// The keys of the page, shown in its footer after Back.
-const HINTS: [(&str, &str); 2] = [("Back", "Enter"), ("Scroll", "Wheel")];
+const HINTS: [(&str, &str); 2] = [("Back", "Esc"), ("Scroll", "Wheel")];
 
 /// Returns the lines of the page: one name each, or nothing when the player is alone.
 pub(super) fn lines(players: &Players) -> Vec<String> {

@@ -17,7 +17,7 @@ const SPANS: [u32; 4] = [4, 3, 2, 2];
 
 /// Key hints shown in the footer, after the back action.
 const HINTS: [(&str, &str); 3] = [
-    ("Select", "Up Down"),
+    ("Choose", "Up Down"),
     ("Play", "Enter"),
     ("Choose while deleting", "Left Right"),
 ];

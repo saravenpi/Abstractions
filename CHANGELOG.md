@@ -114,6 +114,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Settings are easier to find: Field of view and Grass density sit with the view rows of Graphics, Mono with the audio output, and three rows read "Fight difficulty", "Highlight what you aim at" and "Notifications". Every tab ends with a row that resets that tab.
 - The quest tracker has its row in Settings, and it hides in warp like the rest of the HUD that means nothing there.
 - A world open to LAN has a Players entry in the pause menu, as a joined server does.
+- Menu footers name each key the same way everywhere: Choose for the arrows, Back for Esc. The empty server list names the Add key as your keyboard prints it.
 
 ### Fixed
 

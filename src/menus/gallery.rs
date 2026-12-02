@@ -23,7 +23,7 @@ const OPEN: KeyCode = KeyCode::F9;
 
 /// The keys of the page, shown in its footer after Back.
 const HINTS: [(&str, &str); 3] = [
-    ("Move", "Up Down"),
+    ("Choose", "Up Down"),
     ("Change a value", "Left Right"),
     ("Use", "Enter"),
 ];

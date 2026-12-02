@@ -10,8 +10,8 @@ use crate::menus::Menu;
 use crate::net::{Lobby, RefreshLobby};
 use crate::settings::{Persistent, Settings};
 use crate::ui::{
-    Icon, Role, Tone, caps, cell, column, footer, heading, hints, icon, label, notice, panel, root,
-    scroller, table_row, text, theme, yielding,
+    Icon, KeyLine, Role, Tone, caps, cell, column, footer, heading, hints, icon, key_text, label,
+    notice, panel, root, scroller, table_row, theme, yielding,
 };
 
 /// Widths in pixels of the name and the status columns.
@@ -28,7 +28,7 @@ const LIST_HEIGHT: f32 = 300.0;
 
 /// Key hints shown at the bottom of the screen.
 const HINTS: [(&str, &str); 4] = [
-    ("Select", "Up Down"),
+    ("Choose", "Up Down"),
     ("Join", "Enter"),
     ("Switch fields", "Tab"),
     ("Back", "Esc"),
@@ -78,9 +78,9 @@ fn caption(content: &str) -> impl Bundle {
 }
 
 /// A muted line in place of an empty section.
-fn empty(content: &str) -> impl Bundle {
+fn empty(content: impl Into<KeyLine>) -> impl Bundle {
     (
-        text(content, Role::Small, theme::TEXT_2),
+        key_text(content, Role::Small, theme::TEXT_2),
         Node {
             margin: UiRect::all(px(theme::GAP_S)),
             ..default()
@@ -105,7 +105,13 @@ fn fill(commands: &mut Commands, list: Entity, servers: &Servers) {
         commands.spawn((row(index, Icon::Server), ChildOf(list)));
     }
     if saved == 0 {
-        commands.spawn((empty("No saved servers. Add one with A"), ChildOf(list)));
+        commands.spawn((
+            empty(KeyLine::new(
+                "No saved servers. Add one with {}",
+                [KeyCode::KeyA.into()],
+            )),
+            ChildOf(list),
+        ));
     }
     commands.spawn((caption("On your network"), ChildOf(list)));
     for index in saved..saved + lan {

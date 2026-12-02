@@ -3,6 +3,7 @@
 mod airframe;
 mod animals;
 mod basin;
+mod caved;
 mod climbing;
 mod crouching;
 mod deck;

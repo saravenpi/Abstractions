@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Attacks land only where something you see reaches you. A creature strikes when the part that carries the blow (jaw, horn, paw, tail), as drawn in its pose, touches the robot, and it walks up until its drawn body reaches. Bosses no longer hit from afar: a Seismic Slam sends a ring that follows the ground and strikes where it passes a robot standing on it, a Rampage Charge strikes what the body runs into, and Bio Barrage bolts are aimed, fall with gravity and strike what the ball touches. Creature bodies collide along their drawn length, and hunters close in on their prey before it falls.
+### Fixed
+
+- Going underground: the game no longer puts you back on the surface when you walk into a cave or stand in a hole you dug. The ground under you is what you stand on, and a save made in a cave resumes in it. Only a body with nothing under it is still brought back.
+- Cave mouths are closed: each mouth is a hole cut in the ground with a full rock wall joined to its rim and a walkable ramp down to the tunnel, so you can no longer see or fall under the map there. No grass or trees stand over the hole, and digging beside a mouth leaves its rim in place.
 
 ## [0.13.0] - 2026-11-25
 

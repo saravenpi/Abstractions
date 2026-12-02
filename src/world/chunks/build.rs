@@ -5,6 +5,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
+use super::dig::ChunkMods;
 use super::embed::Embedding;
 use super::horizon::Bounds;
 use crate::world::Terrain;
@@ -12,6 +13,7 @@ use crate::world::blades::tune::PAD_MARGIN;
 use crate::world::canopy::Canopy;
 #[cfg(test)]
 use crate::world::canopy::canopy_on;
+use crate::world::caves::keep_rim;
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{Frame, Lod, cells_of, chunk_heights, chunk_patch, node_frame, node_mesh};
@@ -27,6 +29,9 @@ use crate::world::scatter::{Placement, Rig, Scatter, scatter_over};
 
 /// Radius in metres around the reserved ground of a planet kept free of plants.
 const RESERVE_CLEARING: f64 = 3.0;
+
+/// Metres past the hole of a cave mouth kept free of plants and rocks: where its boulders stand.
+const CAVE_CLEARING: f32 = 3.0;
 
 /// Everything a worker thread produces for one chunk.
 pub struct ChunkData {
@@ -80,16 +85,7 @@ pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> C
         Some(portal) => {
             let origin = coord.as_vec2() * crate::world::CHUNK_SIZE;
             let step = crate::world::CHUNK_SIZE / patch.cells() as f32;
-            let hole_r = portal.entry_radius * 0.92;
-            patch.triangles_kept(|i, j, half| {
-                let shift = if half == 0 {
-                    step / 3.0
-                } else {
-                    step * 2.0 / 3.0
-                };
-                let centre = origin + Vec2::new(i as f32 * step + shift, j as f32 * step + shift);
-                centre.distance(portal.entry_xz) >= hole_r
-            })
+            patch.triangles_kept(|i, j, _| !portal.cuts(origin, step, (i, j)))
         }
         None => patch.triangles(),
     };
@@ -98,6 +94,23 @@ pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> C
         tris,
         TrimeshFlags::FIX_INTERNAL_EDGES,
     )
+}
+
+/// Returns the full grid of ground heights of chunk `coord` with the digs of `mods` taken out, and
+/// whether any dig reached it. The rim of a cave mouth keeps its heights, see [`keep_rim`].
+pub(super) fn dug_heights(
+    terrain: &Terrain,
+    coord: IVec2,
+    mods: &ChunkMods,
+) -> (Vec<Vec<f32>>, bool) {
+    let mut heights = chunk_heights(terrain, coord, 1);
+    let dug = mods
+        .digs
+        .apply_to_grid(terrain, coord, mods.planet, &mut heights);
+    if dug {
+        keep_rim(terrain, coord, &mut heights);
+    }
+    (heights, dug)
 }
 
 /// Removes from `scatter` the props and only the props on the reserved ground of the planet, measured in metres
@@ -135,7 +148,7 @@ pub(in crate::world) fn planted(
     clear(&mut scatter, terrain, &warp);
     if let Some(portal) = portal_in_chunk(terrain, coord) {
         let centre = crate::world::scatter::chunk_center(coord);
-        let clear_r = portal.entry_radius + 1.2;
+        let clear_r = portal.hole() + CAVE_CLEARING;
         let out = |p: &Placement| {
             (centre + Vec2::new(p.pos.x, p.pos.z)).distance(portal.entry_xz) >= clear_r
         };

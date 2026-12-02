@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use bevy::prelude::*;
 
-use super::footing::{aboard, grounded};
+use super::footing::{aboard, caved, grounded};
 use super::globe::Face;
 use super::{Globe, Planet, Terrain};
 use crate::life::Life;
@@ -88,10 +88,11 @@ pub const AT_BASE: &str = "Your saved place could not be used. You are back at t
 pub struct Resettled(pub &'static str);
 
 /// Puts the saved place of `active` at a height a body can be at on `globe`, the ground of its body, whose
-/// air ends `air` metres up, and returns true when it had to move a body on foot. A body seated in the
-/// ship is where the ship is: its place only says where the world loads, and is moved without a word. A
-/// save it keeps is not touched, nor marked changed.
-pub(super) fn settle<A>(active: &mut A, globe: &Globe, air: f64) -> bool
+/// air ends `air` metres up, and returns true when it had to move a body on foot. A body saved inside a
+/// cave stays there, under the ground. A body seated in the ship is where the ship is: its place only
+/// says where the world loads, and is moved without a word. A save it keeps is not touched, nor marked
+/// changed.
+pub(super) fn settle<A>(active: &mut A, globe: &Arc<Globe>, air: f64) -> bool
 where
     A: DerefMut<Target = ActiveWorld>,
 {
@@ -101,6 +102,7 @@ where
     let seated = active.0.save.seated();
     let sound = match seated {
         true => aboard(place, globe),
+        false if caved(place, globe) => place,
         false => grounded(place, globe, air),
     };
     if sound == place {

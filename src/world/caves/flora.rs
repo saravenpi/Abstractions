@@ -194,13 +194,13 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, StandardMat
         ),
     };
     let mut buf = FloraBuf::default();
+    let (first, across) = (plan.main_spine[0], plan.forward().perp());
     for k in 0..8 {
-        let a = TAU * k as f32 / 8.0;
-        let lip = Vec3::new(
-            a.cos() * plan.entry_radius * 0.84,
-            plan.entry_y + 0.1,
-            a.sin() * plan.entry_radius * 0.84,
-        );
+        let side = (k as f32 - 3.5) / 3.5 * 0.8;
+        let reach = side * first.rx;
+        let lip = first.pos
+            + Vec3::new(across.x * reach, 0.0, across.y * reach)
+            + Vec3::Y * (first.ry * (1.0 - side * side).sqrt());
         add_vine(
             &mut buf,
             lip,

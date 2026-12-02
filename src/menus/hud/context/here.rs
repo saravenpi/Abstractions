@@ -67,11 +67,6 @@ pub fn shows_compass(now: Res<Where>) -> bool {
     now.has(Element::Compass)
 }
 
-/// Run condition: the coordinates line shows in the current context.
-pub fn shows_coords(now: Res<Where>) -> bool {
-    now.has(Element::Coords)
-}
-
 /// Run condition: the climate line shows in the current context.
 pub fn shows_climate(now: Res<Where>) -> bool {
     now.has(Element::Climate)

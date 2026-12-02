@@ -187,9 +187,7 @@ enum Step {
 /// The elements that read the world while the player controls the game.
 fn readouts(app: &mut App) {
     let every = || on_timer(Duration::from_secs_f32(REFRESH));
-    let place = coords::update
-        .run_if(context::shows_coords)
-        .run_if(on_timer(Duration::from_secs_f32(COORDS_EVERY)));
+    let place = coords::update.run_if(on_timer(Duration::from_secs_f32(COORDS_EVERY)));
     let marks = (
         compass::update.run_if(context::shows_compass),
         compass::north,

@@ -1,11 +1,18 @@
-//! The climate line: a short line under the compass with the air temperature where the player
-//! is and the weather, such as "14 C - clear". It shows only in the air of a planet.
+//! The climate line: a short line in the top left corner with the air temperature where the
+//! player is and the weather, such as "14 C - clear". It means something only in the air of a
+//! planet, and there it speaks only when it has news: for [`told::HOLD`] seconds when the weather
+//! changes, on arrival and on landing, and for as long as the weather is a warning, its word
+//! then in `WARN`. The rest of the time the corner is empty.
+
+mod told;
+
+pub use told::{Told, warns};
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::context::Element;
-use super::fade::gate;
+use super::context::{Context, Element, Where};
+use super::fade::{Quiet, gate};
 use super::minimap::Reader;
 use crate::computer::temperature;
 use crate::render::{PlaceLight, PlaceUniform};
@@ -77,11 +84,13 @@ pub fn lit(light: &PlaceUniform) -> bool {
     light.air.z == 0.0 || light.star.truncate().dot(light.upward.truncate()) > 0.0
 }
 
-/// The climate line, under the coordinates line, hidden until the player is on a planet.
+/// The climate line, under the coordinates line, hidden until the player is on a planet and
+/// quiet until it has news.
 pub(super) fn line() -> impl Bundle {
     (
         ClimateGauge,
         gate(Element::Climate),
+        (Quiet(true), Told::default()),
         Node {
             display: Display::None,
             align_items: AlignItems::Center,
@@ -119,27 +128,36 @@ pub(super) fn reading(spec: &PlanetSpec, globe: &Globe, at: DVec3) -> Option<Str
     Some(temperature(f64::from(air.temperature)))
 }
 
-/// What the climate line reads besides the place of the player.
+/// What the climate line reads besides the place of the player: the planet, the weather, the
+/// light, and the context and the time that say when it speaks.
 type Sources<'w> = (
     Option<Res<'w, Universe>>,
     Option<Res<'w, Planet>>,
     Option<Res<'w, HudWeather>>,
     Option<Res<'w, PlaceLight>>,
+    (Res<'w, Where>, Res<'w, Time>),
 );
+
+/// The line itself: its node, what it last told and whether it is quiet.
+type Line = (&'static mut Node, &'static mut Told, &'static mut Quiet);
+
+/// The word of the weather and its colour.
+type Word = (&'static mut Text, &'static mut TextColor);
 
 /// The nodes of the climate line: the line itself, its temperature, its word and its icon.
 type Parts<'w, 's> = (
-    Query<'w, 's, &'static mut Node, With<ClimateGauge>>,
+    Query<'w, 's, Line, With<ClimateGauge>>,
     Query<'w, 's, &'static mut Text, (With<Degrees>, Without<Sky>, Without<SkyIcon>)>,
-    Query<'w, 's, &'static mut Text, (With<Sky>, Without<Degrees>, Without<SkyIcon>)>,
+    Query<'w, 's, Word, (With<Sky>, Without<Degrees>, Without<SkyIcon>)>,
     Query<'w, 's, &'static mut Text, (With<SkyIcon>, Without<Degrees>, Without<Sky>)>,
 );
 
-/// Writes the temperature and the weather where the player is, and hides the line in space.
-/// The planet is looked up once each time the player reaches another one.
+/// Writes the temperature and the weather where the player is, hides the line in space and
+/// keeps it quiet while it has no news. The planet is looked up once each time the player
+/// reaches another one.
 pub(super) fn update(
     reader: Reader,
-    (universe, planet, weather, light): Sources,
+    (universe, planet, weather, light, (now, time)): Sources,
     mut spec: Local<Option<PlanetSpec>>,
     mut parts: Parts,
 ) {
@@ -157,19 +175,29 @@ pub(super) fn update(
         .filter(|((pose, spec), _)| spec.id == pose.body)
         .and_then(|((pose, spec), planet)| reading(spec, &planet.globe, pose.at));
     let day = light.is_none_or(|light| lit(&light.0));
-    write(&mut parts, shown, (word, day));
+    write(&mut parts, shown, (word, day), (now.0, time.elapsed_secs()));
 }
 
 /// Shows the line with `shown` as its temperature and `word` as its weather, or hides it when
-/// there is no temperature. `day` picks the icon of a clear sky.
-fn write(parts: &mut Parts, shown: Option<String>, (word, day): (&str, bool)) {
+/// there is no temperature. `day` picks the icon of a clear sky. The line hears the word in
+/// `context` at `at` seconds, and is quiet unless that is news or a warning; the word of a
+/// warning is in `WARN`.
+fn write(
+    parts: &mut Parts,
+    shown: Option<String>,
+    (word, day): (&'static str, bool),
+    (context, at): (Context, f32),
+) {
     let (lines, degrees, skies, icons) = parts;
     let display = [Display::None, Display::Flex][usize::from(shown.is_some())];
-    for mut node in lines {
+    for (mut node, mut told, mut quiet) in lines {
         if node.display != display {
             node.display = display;
         }
+        let speaks = told.hear(shown.as_ref().map(|_| word), context, at);
+        quiet.set_if_neq(Quiet(!speaks));
     }
+    let tint = [theme::TEXT, theme::WARN][usize::from(warns(word))];
     let Some(shown) = shown else {
         return;
     };
@@ -177,8 +205,9 @@ fn write(parts: &mut Parts, shown: Option<String>, (word, day): (&str, bool)) {
     for mut text in degrees {
         text.set_if_neq(Text(shown.clone()));
     }
-    for mut text in skies {
+    for (mut text, mut colour) in skies {
         text.set_if_neq(Text(word.to_string()));
+        colour.set_if_neq(TextColor(tint));
     }
     for mut text in icons {
         text.set_if_neq(Text(glyph.clone()));

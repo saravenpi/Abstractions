@@ -12,11 +12,12 @@ pub enum Element {
     Cardinals,
     /// The minimap of the ground.
     Minimap,
-    /// The coordinates line.
+    /// The coordinates line: in the ship in the air, where a height is flown by.
     Coords,
     /// The place and weather line and the banner of places.
     Place,
-    /// The climate line: temperature and weather.
+    /// The climate line: temperature and weather. It speaks when the weather changes, on
+    /// arrival and for as long as the weather is a warning, and is quiet the rest of the time.
     Climate,
     /// Height above the ground.
     Altitude,
@@ -114,7 +115,6 @@ const GROUND: Set = Set::of(&[
     Element::Compass,
     Element::Cardinals,
     Element::Minimap,
-    Element::Coords,
     Element::Place,
     Element::Climate,
     Element::Prompt,
@@ -133,7 +133,8 @@ const HELM: Set = Set::of(&[
 ]);
 
 /// Returns the elements that mean something in `context`. The integrity row is in every
-/// context but a menu: it hides by itself while nothing is damaged.
+/// context but a menu: it hides by itself while nothing is damaged. The coordinates show only
+/// in the ship in the air: on foot they are on the map, and the corner stays empty.
 pub const fn shown(context: Context) -> Set {
     let (base, extra): (Set, &[Element]) = match context {
         Context::Menu => return Set(0),
@@ -144,6 +145,7 @@ pub const fn shown(context: Context) -> Set {
         Context::ShipAir => (
             Set(GROUND.0 | HELM.0),
             &[
+                Element::Coords,
                 Element::Altitude,
                 Element::Speed,
                 Element::Gear,

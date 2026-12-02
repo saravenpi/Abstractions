@@ -22,6 +22,11 @@ pub(super) struct Gate {
     pub alpha: f32,
 }
 
+/// Closes the gate of an element while it is `true`, even where its context shows it: an element
+/// that speaks only when it has news sets it, and fades in and out like the rest.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Quiet(pub bool);
+
 /// Returns a gate for `element`, closed until its context shows it.
 pub(super) const fn gate(element: Element) -> Gate {
     Gate {
@@ -79,16 +84,18 @@ fn dim_under(root: Entity, level: f32, under: &mut Under, memory: &mut [Memory; 
     }
 }
 
-/// Moves every gate toward what its element's context wants, and fades what is under it.
+/// Moves every gate toward what its element's context wants, shut while its element is quiet,
+/// and fades what is under it.
 pub(super) fn step(
     (time, now): (Res<Time>, Res<Where>),
-    mut gates: Query<(Entity, &mut Gate, &mut Visibility)>,
+    mut gates: Query<(Entity, &mut Gate, &mut Visibility, Option<&Quiet>)>,
     mut under: Under,
     mut memory: Local<[Memory; 3]>,
 ) {
-    for (root, mut gate, mut visibility) in &mut gates {
+    for (root, mut gate, mut visibility, quiet) in &mut gates {
         let before = gate.alpha;
-        let after = motion::approach(before, now.has(gate.element), time.delta_secs());
+        let open = now.has(gate.element) && quiet != Some(&Quiet(true));
+        let after = motion::approach(before, open, time.delta_secs());
         let shown = [Visibility::Hidden, Visibility::Inherited][usize::from(after > 0.0)];
         visibility.set_if_neq(shown);
         if after != before {

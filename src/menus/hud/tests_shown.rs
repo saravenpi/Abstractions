@@ -11,13 +11,13 @@ fn exactly(context: Context, want: &[Element]) {
     );
 }
 
-/// On foot, swimming and gliding show the ground elements, gliding adds its two rows, and only on
-/// foot does the reticle of a drawn tool show.
+/// On foot, swimming and gliding show the ground elements, without the coordinates line: gliding
+/// adds its two rows, and only on foot does the reticle of a drawn tool show.
 #[test]
 fn the_body_shows_the_ground_elements() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Coords, Place, Climate, Integrity, Prompt, Markers,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers,
     ];
     exactly(
         Context::OnFoot,
@@ -30,16 +30,17 @@ fn the_body_shows_the_ground_elements() {
     );
 }
 
-/// A ship near the ground shows the ground elements and its rows.
+/// A ship near the ground shows the ground elements and its rows, and in the air the coordinates
+/// line too, where a height is flown by.
 #[test]
 fn the_ship_near_the_ground_shows_its_rows() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Coords, Place, Climate, Integrity, Prompt, Markers,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers,
     ];
     let helm = [Throttle, Assist, Gear, Headlight];
     exactly(Context::ShipLanded, &[&ground[..], &helm[..]].concat());
-    let air = [Altitude, Speed, Herds];
+    let air = [Coords, Altitude, Speed, Herds];
     exactly(
         Context::ShipAir,
         &[&ground[..], &helm[..], &air[..]].concat(),
@@ -97,7 +98,8 @@ fn no_ground_element_shows_in_space() {
     }
 }
 
-/// The orbit shows only in an orbit, and the engine and the warp spool only in the ship.
+/// The orbit shows only in an orbit, the coordinates only in the ship in the air, and the engine
+/// and the warp spool only in the ship.
 #[test]
 fn engine_and_orbit_readings_need_the_ship() {
     for element in [
@@ -118,5 +120,7 @@ fn engine_and_orbit_readings_need_the_ship() {
     for context in Context::ALL {
         let has = shown(context).contains(Element::Apsides);
         assert_eq!(has, context == Context::ShipOrbit, "{context:?}");
+        let placed = shown(context).contains(Element::Coords);
+        assert_eq!(placed, context == Context::ShipAir, "{context:?}");
     }
 }

@@ -1,12 +1,13 @@
 //! The coordinates line in the top left corner: latitude, longitude and height on a planet,
-//! such as `12.4° N  103.2° E  245 m`, with no panel behind it. It shows only on or near a ground.
+//! such as `12.4° N  103.2° E  245 m`, with no panel behind it. It shows only in the ship in the
+//! air of a planet.
 
 use std::fmt::Write;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::context::Element;
+use super::context::{Element, Where};
 use super::fade::gate;
 use super::minimap::Reader;
 use super::units::height;
@@ -72,15 +73,17 @@ pub(super) fn ground(out: &mut String, at: DVec3, radius: f64) {
     );
 }
 
-/// Writes the coordinates of the player on a planet and hides the line off one. Which contexts
-/// show the line is `context::shown`.
+/// Writes the coordinates of the player on a planet, and takes the line out of the corner off
+/// one and where `context::shown` does not show it, so the climate line under it moves up.
 pub(super) fn update(
     reader: Reader,
+    now: Res<Where>,
     mut words: Local<String>,
     mut lines: Query<(&mut Node, &mut Text), With<Coords>>,
 ) {
     words.clear();
-    if let Some((pose, globe)) = reader.pose().zip(reader.globe()) {
+    let place = reader.pose().zip(reader.globe());
+    if let Some((pose, globe)) = place.filter(|_| now.has(Element::Coords)) {
         ground(&mut words, pose.at, globe.radius());
     }
     let display = [Display::None, Display::Flex][usize::from(!words.is_empty())];

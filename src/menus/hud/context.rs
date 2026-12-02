@@ -9,7 +9,7 @@ mod here;
 #[cfg(test)]
 pub use elements::Set;
 pub use elements::{Element, marker_shown, shown};
-pub use here::{Where, shows_climate, shows_compass, shows_coords, update};
+pub use here::{Where, shows_climate, shows_compass, update};
 
 use crate::ship::WarpState;
 use crate::space::Frame;

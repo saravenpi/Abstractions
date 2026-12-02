@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! EDGE
-//!   heading zone   LINE_HEADING high: the title on the left, a status on the right
+//!   heading zone   LINE_HEADING high: the title on the left, a status on the right, one baseline
 //!   S5
 //!   content zone   takes the room left, clips what does not fit
 //!   S4
@@ -16,6 +16,7 @@ use bevy::prelude::*;
 
 use super::backdrop::Blurred;
 use super::theme;
+use super::tile::lifted;
 use super::widgets::{Overlay, text};
 
 /// Height of a page above its content zone: the screen edge, the heading and the gap under it.
@@ -65,21 +66,23 @@ pub fn page_title(title: &str) -> impl Bundle {
 }
 
 /// The status of a page: one small secondary line at the right end of the heading zone, such
-/// as a count or "Saved". Whoever marks it writes it.
+/// as a count or "Saved". Whoever marks it writes it. It stands on the baseline of the title.
 pub fn page_status(content: impl Into<String>) -> impl Bundle {
     (
         text(content, theme::FONT_SMALL, theme::TEXT_2),
         TextLayout::no_wrap(),
+        lifted(),
     )
 }
 
 /// The heading zone of a page. `content` is a `children!` list: a [`page_title`], then a
-/// [`page_status`] if the page has one.
+/// [`page_status`] if the page has one. The two stand on one baseline, from the top of the
+/// zone.
 pub fn page_head(content: impl Bundle) -> impl Bundle {
     let node = Node {
         height: px(theme::LINE_HEADING),
         flex_shrink: 0.0,
-        align_items: AlignItems::Center,
+        align_items: AlignItems::Baseline,
         justify_content: JustifyContent::SpaceBetween,
         column_gap: px(theme::GUTTER),
         padding: UiRect::horizontal(px(theme::INSET)),

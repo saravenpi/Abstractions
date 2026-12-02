@@ -14,7 +14,7 @@ use crate::menus::options::{SettingsTab, Tab};
 use crate::ui::Overlay;
 
 /// Every menu that can be opened.
-const SCREENS: [Menu; 8] = [
+pub(super) const SCREENS: [Menu; 8] = [
     Menu::Main,
     Menu::Worlds,
     Menu::NewGame,

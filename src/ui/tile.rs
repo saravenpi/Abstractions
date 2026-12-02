@@ -1,6 +1,8 @@
 //! Pointer tiles: a card that can be chosen, and a tall row of two lines. Both are buttons with no
 //! keyboard focus: the screen that holds them moves its own cursor and marks the chosen one with
 //! [`Selected`], which tints it with `SELECT`. The pointer tints the one under it with `HOVER`.
+//! Also the two ways words share one line: [`line`] centres words of one size and their marks,
+//! [`words`] stands words of different sizes on one baseline.
 //!
 //! ```text
 //! card      [ picture | words ............ | numbers ]   padding S3, blocks S3 apart
@@ -48,6 +50,34 @@ pub fn line() -> Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
         min_height: px(theme::LINE_SMALL),
+        ..default()
+    }
+}
+
+/// Words of different sizes side by side on one line, [`theme::S2`] apart, standing on one
+/// baseline. Put only texts in it, and centre it in its row as one box, beside the icon and
+/// the other boxes. A row that centres texts of different sizes centres their boxes, which
+/// leaves the smaller text higher than the larger one: 2 pixels for small beside body text.
+///
+/// The layout knows no baseline of a text: it takes the bottom of its box. A text box is 1.2
+/// sizes high and the font puts the baseline one size under its top, so the baseline is a
+/// fifth of the size above the bottom, and two texts aligned here stand a fifth of the
+/// difference of their sizes apart: under a pixel for small beside body text. A small text
+/// beside a heading takes [`lifted`] as well.
+pub fn words() -> Node {
+    Node {
+        align_items: AlignItems::Baseline,
+        column_gap: px(theme::S2),
+        ..default()
+    }
+}
+
+/// The node of a small text that shares a line with a heading, in a row that aligns its
+/// children on the baseline, as [`words`] does: [`theme::S1`] under the text lifts it by the
+/// 3 pixels the bottoms of the two boxes are apart from their baselines.
+pub fn lifted() -> Node {
+    Node {
+        padding: UiRect::bottom(px(theme::S1)),
         ..default()
     }
 }

@@ -32,6 +32,7 @@ use super::click::Press;
 use super::legend;
 use crate::ui::{
     back, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text, theme,
+    words,
 };
 
 /// Marks the pane of a tab: only the pane of the open tab shows.
@@ -176,13 +177,8 @@ fn body() -> impl Bundle {
 
 /// Spawns the empty screen.
 pub fn spawn(commands: &mut Commands) {
-    let tabs = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S2),
-        ..default()
-    };
     let head = page_head(children![
-        (Holder::Tabs, tabs),
+        (Holder::Tabs, words()),
         (Words::Status, page_status(""))
     ]);
     let foot = page_foot(children![

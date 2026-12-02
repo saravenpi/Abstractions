@@ -1,6 +1,10 @@
 //! Shared UI camera, theme, fonts, icons, backdrop and widgets.
 
 mod backdrop;
+#[cfg(test)]
+mod baseline_rig;
+#[cfg(test)]
+mod baseline_tests;
 mod camera;
 #[cfg(test)]
 mod camera_tests;
@@ -58,6 +62,8 @@ pub mod units;
 mod widgets;
 
 pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
+#[cfg(test)]
+pub use baseline_rig::off_baseline;
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
 pub use chrome::{action, back, heading, notice, strip};
 pub use focus::{Stops, move_focus, walk};
@@ -103,7 +109,7 @@ pub use style::{
     Face, Filled, Look, Primary, Selected, Tone, ink as ink_tone, shade as text_tone, surface,
 };
 pub use table::{cell, head, row_with, table_head, table_row, value_cell};
-pub use tile::{TallRow, Tile, card, line, row_tall};
+pub use tile::{TallRow, Tile, card, lifted, line, row_tall, words};
 pub use toast::{Toast, Weight};
 pub use tooltip::{Tip, TipText};
 pub use widgets::{Overlay, caps, column, panel, root, root_on, rule, text, yielding};

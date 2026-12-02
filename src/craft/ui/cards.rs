@@ -36,11 +36,16 @@ fn grow() -> Node {
     }
 }
 
-/// Returns the first line of `tool`: its name, then which of the three it is.
+/// Returns the first line of `tool`: its name, then which of the three it is. The two differ in
+/// size and stand on one baseline.
 fn name_line(tool: &Tool) -> impl Bundle {
     let name = label(tool.name.clone(), theme::FONT_BODY, Tone::Plain);
     let kind = label(tool.kind, theme::FONT_SMALL, Tone::Muted);
-    (line(), children![(name, grow()), kind])
+    let node = Node {
+        align_items: AlignItems::Baseline,
+        ..line()
+    };
+    (node, children![(name, grow()), kind])
 }
 
 /// Returns the line of the reason of `tool`: a check for a strength, a warning for a flaw.

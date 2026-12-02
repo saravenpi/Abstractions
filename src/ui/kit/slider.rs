@@ -22,7 +22,8 @@ use crate::ui::theme;
 /// Width in pixels of the track of a slider.
 pub const TRACK: f32 = theme::span(2);
 
-/// Width in pixels of the value printed after the track: four glyphs of small text.
+/// Width in pixels of the value printed after the track: four glyphs of body text, the size of
+/// the name of the row, so the two share a baseline.
 pub const PRINT: f32 = theme::COLUMN;
 
 /// A slider row: its share and the size of one step.
@@ -144,7 +145,7 @@ pub fn slider(
         ..default()
     };
     let value = (
-        label(slider.shown(), theme::FONT_SMALL, Tone::Plain),
+        label(slider.shown(), theme::FONT_BODY, Tone::Plain),
         Readout,
     );
     let zone = Node {

@@ -1,13 +1,14 @@
 //! The design rules, held on every component of the kit: spacing on the scale, sizes on the 4
 //! pixel grid, corners rounded by a radius token, buttons pill-shaped, and no border, outline
-//! or shadow. The colours and the type sizes are held in `tokens.rs`.
+//! or shadow, and the words of one line on one baseline. The colours and the type sizes are held
+//! in `tokens.rs`.
 
 use bevy::prelude::*;
 use bevy::ui::{BoxShadow, Outline};
 
 use super::all::everything;
 use super::app;
-use crate::ui::{Filled, Look, Primary, Skin, theme};
+use crate::ui::{Filled, Look, Primary, Skin, off_baseline, theme};
 
 /// The corner radii a node may have: none for what stays square, and the four tokens.
 const RADII: [f32; 5] = [
@@ -103,4 +104,15 @@ fn every_button_is_a_pill() {
     }
     assert_eq!(pills, 15, "twelve skins, the large one and the two answers");
     assert_eq!(primary, 4, "three primary skins and the large one");
+}
+
+/// Every component holds the words of one line on one baseline: none centres texts of
+/// different sizes side by side. The root of the rig is left out: it is a plain row of all the
+/// components.
+#[test]
+fn every_component_keeps_its_words_on_one_baseline() {
+    let mut app = app();
+    let found = everything(&mut app);
+    let said = off_baseline(app.world(), &found[1..]);
+    assert!(said.is_empty(), "{said:#?}");
 }

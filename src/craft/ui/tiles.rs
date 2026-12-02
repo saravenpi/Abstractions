@@ -9,7 +9,7 @@ use super::bench::{INTENTS, Pane};
 use super::click::Press;
 use super::intent;
 use crate::craft::build::Intent;
-use crate::ui::{Selected, Tone, frame, icon_slot, key_cap, label, theme};
+use crate::ui::{Selected, Tone, frame, icon_slot, key_cap, label, lifted, theme};
 
 /// Returns the node of a tile: a share of the row, the icon and the words on the icon line.
 fn node() -> Node {
@@ -70,9 +70,10 @@ fn tab(pane: Pane, name: &str, open: bool) -> impl Bundle {
     )
 }
 
-/// Spawns the two tabs under `parent`, `open` lit, and the key that switches them.
+/// Spawns the two tabs under `parent`, `open` lit, and the key that switches them: small text,
+/// lifted onto the baseline of the heading text of the tabs in the row that holds them.
 pub fn tabs(parent: &mut ChildSpawnerCommands, open: Pane) {
     parent.spawn(tab(Pane::Pack, "Pack", open == Pane::Pack));
     parent.spawn(tab(Pane::Workshop, "Workshop", open == Pane::Workshop));
-    parent.spawn(key_cap(KeyCode::Tab));
+    parent.spawn((key_cap(KeyCode::Tab), lifted()));
 }

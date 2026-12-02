@@ -18,6 +18,7 @@ mod password;
 mod rig;
 mod rules;
 mod rules_colour;
+mod rules_lines;
 mod rules_page;
 mod schedules;
 mod session;

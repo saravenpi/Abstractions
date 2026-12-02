@@ -14,9 +14,21 @@ pub(super) struct ScaleBar;
 #[derive(Component)]
 pub(super) struct ScaleText;
 
-/// The letter for north, which is up on a chart, shown with the charts only.
+/// The letter for north, which is up on a chart, shown with the charts only. It is centred in
+/// a band as high as the path of the levels at the other end of its line, so the two read as
+/// one line.
 pub(super) fn north() -> impl Bundle {
-    (ChartLayer, text("N", theme::FONT_SMALL, theme::TEXT_2))
+    let band = Node {
+        height: px(theme::ROW_COMPACT),
+        flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        ..default()
+    };
+    (
+        ChartLayer,
+        band,
+        children![text("N", theme::FONT_SMALL, theme::TEXT_2)],
+    )
 }
 
 /// The scale of a chart, shown with the charts only: a distance over a bar of that length,

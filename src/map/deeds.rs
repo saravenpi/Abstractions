@@ -13,7 +13,9 @@ use crate::computer::{
 use crate::settings::{Keymap, Labels, Persistent, Settings};
 use crate::ship::ShipTelemetry;
 use crate::space::{Location, Travel};
-use crate::ui::{Icon, KeyName, Selected, Tone, column, entry, frame, label, text, theme};
+use crate::ui::{
+    Icon, KeyName, Selected, Tone, column, frame, icon_slot, label, text, theme, words,
+};
 use crate::universe::Universe;
 
 /// Marks the row the Go button is in.
@@ -82,9 +84,9 @@ pub fn deeds() -> impl Bundle {
 }
 
 /// Spawns the Go button under `row`: a block with the key at its right end while it works, and
-/// dim words while it cannot.
+/// dim words while it cannot. The name and the key differ in size and stand on one baseline.
 fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
-    let (icon, words) = match (button.stop, button.home) {
+    let (icon, name) = match (button.stop, button.home) {
         (true, _) => (Icon::Stop, "Stop"),
         (false, true) => (Icon::Home, "Fly home"),
         (false, false) => (Icon::Go, "Go"),
@@ -92,27 +94,31 @@ fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
     let node = Node {
         width: percent(100),
         align_items: AlignItems::Center,
-        justify_content: JustifyContent::SpaceBetween,
+        column_gap: px(theme::ICON_GAP),
         padding: UiRect::axes(px(theme::S3), px(theme::S2)),
         ..default()
     };
     if !button.enabled {
-        let dim = text(words, theme::FONT_BODY, theme::TEXT_OFF);
+        let dim = text(name, theme::FONT_BODY, theme::TEXT_OFF);
         row.spawn((node, children![dim]));
         return;
     }
-    let shown = entry(icon, words, theme::FONT_BODY, Tone::Accent);
-    let cap = (
-        KeyName,
-        label(key, theme::FONT_SMALL, Tone::Key),
-        TextColor(theme::TEXT_2),
-    );
+    let said = Node {
+        flex_grow: 1.0,
+        justify_content: JustifyContent::SpaceBetween,
+        ..words()
+    };
+    let shown = label(name, theme::FONT_BODY, Tone::Accent);
+    let cap = label(key, theme::FONT_SMALL, Tone::Key);
+    let cap = (KeyName, cap, TextColor(theme::TEXT_2));
+    let line = (said, children![shown, cap]);
+    let mark = icon_slot(Some(icon), Tone::Accent);
     row.spawn((
         frame(),
         Selected(true),
         Act::Go,
         node,
-        children![shown, cap],
+        children![mark, line],
     ));
 }
 

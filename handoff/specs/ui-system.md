@@ -163,6 +163,7 @@ All in `src/ui`. A screen file names content. It sets no pixel.
 | Card | `card(chosen)` | Pointer button, padding `S3`, blocks `S3` apart side by side, the last ones wrap under the others on a narrow card | Rest none, pointer `HOVER`, chosen `SELECT` |
 | Tall row | `row_tall(icon, chosen, top, under)` | Pointer button, `ROW_TALL` high, padding `INSET`, icon slot, then two `line()`s | Rest none, pointer `HOVER`, chosen `SELECT` |
 | Line | `line()` | One line inside a row or a card, children `S2` apart, one child with `flex_grow` pushes the rest to the right end | |
+| Words | `words()`, `lifted()` | Texts of different sizes side by side, `S2` apart, on one baseline (`AlignItems::Baseline`). Only texts go in it; its row centres it as one box beside the icon. A small text beside a heading also takes `lifted()`, `S1` under it. Never centre two sizes in one row: `ui::off_baseline` finds it in the rule tests | |
 | Reveal | `Reveal` | A node under a screen's own cursor: its scroll area brings it into view once, then the wheel scrolls freely | |
 
 ### 1.6.1 The kit (`src/ui/kit`)

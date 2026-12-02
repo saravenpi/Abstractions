@@ -74,19 +74,40 @@ pub fn tumble(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) 
         angle = tipped;
     }
     m.beat.roll = angle.rem_euclid(TAU);
-    lay(m, &wheel, under);
+    lay(m, &wheel, under, ground);
+}
+
+/// Returns the turn that takes +Y to the normal of the ground plane `under` (height, pitch and roll)
+/// seen from a body turned by `yaw`, its slopes along and across the heading both kept.
+fn tilted(yaw: Quat, under: Vec3) -> Quat {
+    let normal = Vec3::new(-under.z.tan(), 1.0, under.y.tan()).normalize();
+    yaw * Quat::from_rotation_arc(Vec3::Y, normal)
+}
+
+/// Returns the metres `ground` rises above the plane through `at` turned by `tilt`, at most, `reach`
+/// metres ahead, behind and to each side of `at` on that plane, or 0 where it stays below: how far a
+/// body that far across must be lifted off the plane so that no part of it goes into a hollow.
+fn hollow(ground: &dyn Fn(Vec2) -> f32, at: Vec3, tilt: Quat, reach: f32) -> f32 {
+    [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z]
+        .into_iter()
+        .map(|way| at + tilt * (way * reach))
+        .map(|p| ground(Vec2::new(p.x, p.z)) - p.y)
+        .fold(0.0, f32::max)
 }
 
 /// Sets the root of `m` on the ground plane `under` (height, pitch and roll) at the angle it has
 /// rolled: its axle over the ground under the root by the height `wheel` gives, along the normal of
-/// the plane, and its body turned about the axle. The plane comes straight from the ground, never
-/// from a spring, so the outline touches the ground on every frame.
-fn lay(m: &mut Motion, wheel: &Wheel, under: Vec3) {
+/// the plane, lifted out of any hollow of `ground` the plane cuts within its reach, and its body
+/// turned about the axle. The plane comes straight from the ground, never from a spring, so the
+/// outline touches the ground on every frame.
+fn lay(m: &mut Motion, wheel: &Wheel, under: Vec3, ground: &dyn Fn(Vec2) -> f32) {
     let floor = m.root.hold.at.x;
     m.root.hold = Follow::new(Vec3::new(floor, under.y, under.z), Vec3::ZERO);
-    let tilt = heading(m) * Quat::from_rotation_x(under.y) * Quat::from_rotation_z(under.z);
+    let tilt = tilted(heading(m), under);
     let turn = tilt * Wheel::spin(m.beat.roll);
-    let axle = m.root.at.with_y(floor) + tilt * Vec3::Y * wheel.height(m.beat.roll);
+    let base = m.root.at.with_y(floor);
+    let lift = hollow(ground, base, tilt, wheel.reach);
+    let axle = base + tilt * Vec3::Y * wheel.height(m.beat.roll) + Vec3::Y * lift;
     m.root.place = axle - turn * wheel.hub;
     m.root.turn = turn;
 }

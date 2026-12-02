@@ -8,7 +8,7 @@ use crate::ui::theme;
 
 /// Grid columns of the entries: room for the longest, "Check for updates", with its icon and
 /// its chevron.
-pub(super) const COLUMNS: u32 = 5;
+const COLUMNS: u32 = 5;
 
 /// Marks a panel of the main menu: the title, the entries and the key legend each sit on one,
 /// filled with `PANEL`, so they read over any picture of the title screen.

@@ -4,7 +4,7 @@ use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
-use super::board::{COLUMNS, entries_board, plate};
+use super::board::{entries_board, plate};
 use super::recall::{Entry, LastEntry};
 use super::update::{check_item, offer};
 use super::{Menu, Nav};

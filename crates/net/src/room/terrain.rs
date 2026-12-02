@@ -1,4 +1,5 @@
-//! Felled trees, terrain digs, and ephemeral gunfire shots handled by the room.
+//! Felled trees, terrain digs, ephemeral gunfire shots and the door of the home base handled by
+//! the room.
 
 use super::Room;
 use crate::chest::valid_dir;
@@ -45,6 +46,23 @@ impl Room {
         let valid = shot.origin.iter().all(|v| v.is_finite()) && valid_dir(shot.dir);
         if valid {
             self.send_others(conn, &ServerMsg::Shot { by, shot }, out);
+        }
+    }
+
+    /// Keeps whether the door of the habitat of the home base is open, as a joined player set it, and
+    /// tells the other players when it changed.
+    pub(super) fn door(&mut self, conn: ConnId, open: bool, out: &mut Outbox) {
+        if self.seat_of(conn).is_none() || self.props.door == open {
+            return;
+        }
+        self.props.door = open;
+        self.send_others(conn, &ServerMsg::Door(open), out);
+    }
+
+    /// Tells `conn` that the door of the habitat is open, if it is: a client starts with it shut.
+    pub(in crate::room) fn tell_door(&self, conn: ConnId, out: &mut Outbox) {
+        if self.props.door {
+            out.send(conn, ServerMsg::Door(true));
         }
     }
 

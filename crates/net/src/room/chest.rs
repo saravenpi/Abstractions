@@ -24,6 +24,9 @@ pub(super) struct PropState {
     pub(super) tree_seen: HashSet<(BodyId, String)>,
     /// Terrain crater digs recorded in order for join snapshots and saves.
     pub(super) digs: Vec<DigOp>,
+    /// True while the door of the habitat of the home base is open. Not saved: a room that starts
+    /// has its door shut.
+    pub(super) door: bool,
 }
 
 impl PropState {
@@ -49,6 +52,7 @@ impl PropState {
             trees,
             tree_seen,
             digs,
+            door: false,
         }
     }
 }

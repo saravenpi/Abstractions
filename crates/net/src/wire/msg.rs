@@ -165,6 +165,8 @@ pub enum ClientMsg {
     Dig(DigOp),
     /// The player fired a firearm shot.
     Shot(Shot),
+    /// The player opened the door of the habitat of the home base, or closed it with false.
+    Door(bool),
 }
 
 /// A message from a server to a player.
@@ -231,4 +233,7 @@ pub enum ServerMsg {
         /// Parameters of the shot.
         shot: Shot,
     },
+    /// Another player opened the door of the habitat of the home base, or closed it with false. Also
+    /// sent after joining while the door is open.
+    Door(bool),
 }

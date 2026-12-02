@@ -14,6 +14,7 @@
 mod chest;
 mod clock;
 mod digs;
+mod door;
 pub mod driver;
 mod fauna;
 mod friends;

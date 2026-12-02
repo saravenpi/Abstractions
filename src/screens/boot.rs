@@ -10,7 +10,7 @@ use super::loading::Arrival;
 use super::wake::{FADE, STATUS_DELAY, line_time, script, timeline};
 use super::{Screen, WarmUp};
 use crate::render::Warmed;
-use crate::ui::{cell, root_on, text, theme, warm_up};
+use crate::ui::{Role, cell, root_on, text, theme, warm_up};
 use crate::world::Calm;
 
 /// Width of the label column of the boot lines, in pixels.
@@ -54,11 +54,11 @@ fn line((index, (label, status)): (usize, (&'static str, String))) -> impl Bundl
         children![
             cell(
                 LABEL_WIDTH,
-                (text(label, theme::FONT_BODY, theme::TEXT_2), spaced())
+                (text(label, Role::Body, theme::TEXT_2), spaced())
             ),
-            text("...", theme::FONT_BODY, theme::TEXT_2),
+            text("...", Role::Body, theme::TEXT_2),
             (
-                text(status, theme::FONT_BODY, theme::TEXT),
+                text(status, Role::Body, theme::TEXT),
                 spaced(),
                 Appears(at + STATUS_DELAY),
                 Visibility::Hidden,
@@ -71,7 +71,7 @@ fn line((index, (label, status)): (usize, (&'static str, String))) -> impl Bundl
 fn hint() -> impl Bundle {
     (
         Lines,
-        text("Press any key to skip", theme::FONT_SMALL, theme::TEXT_2),
+        text("Press any key to skip", Role::Small, theme::TEXT_2),
         Node {
             position_type: PositionType::Absolute,
             left: percent(5),

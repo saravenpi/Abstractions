@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use super::{Screen, WarmUp};
 use crate::menus::Menu;
 use crate::saves::ActiveWorld;
-use crate::ui::{busy, root_on, text, theme};
+use crate::ui::{Role, busy, root_on, text, theme};
 use crate::universe::{HOME_RULE, Universe};
 use crate::world::{WorldReady, WorldSeed};
 
@@ -61,11 +61,11 @@ fn enter(mut commands: Commands, seed: Option<Res<WorldSeed>>, active: Option<Re
         children![
             text(
                 format!("Generating {}", arrival.planet),
-                theme::FONT_HEADING,
+                Role::Heading,
                 theme::TEXT
             ),
             (
-                text(detail, theme::FONT_SMALL, theme::TEXT_2),
+                text(detail, Role::Small, theme::TEXT_2),
                 Node {
                     margin: UiRect::vertical(px(theme::GAP_S)),
                     ..default()

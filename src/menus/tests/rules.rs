@@ -15,8 +15,9 @@ use crate::ui::crosshair::Part;
 use crate::ui::{ICON_FONT, Page, Role, Thumb, theme};
 
 /// The pages built on the page skeleton.
-pub(super) const PAGES: [Menu; 5] = [
+pub(super) const PAGES: [Menu; 6] = [
     Menu::Worlds,
+    Menu::NewGame,
     Menu::Settings,
     Menu::Main,
     Menu::Pause,

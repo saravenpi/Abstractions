@@ -116,6 +116,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A world open to LAN has a Players entry in the pause menu, as a joined server does.
 - Menu footers name each key the same way everywhere: Choose for the arrows, Back for Esc. The empty server list names the Add key as your keyboard prints it.
 - One spelling and one way to write a share: armour as in colour, and "82%" with no space everywhere. Slots are named "Hotbar slot 1", as the hotbar numbers them.
+- The New world screen has the same layout as the other menus, with Back first in the footer.
 
 ### Fixed
 

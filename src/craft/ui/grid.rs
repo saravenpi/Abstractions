@@ -47,7 +47,7 @@ fn badge(pack: &Pack, entry: &SlotEntry) -> Option<(String, Color)> {
         SlotEntry::Stack { count, .. } => Some((format!("{count}"), theme::TEXT)),
         SlotEntry::Gun(id) => {
             let gun = pack.gun(id)?;
-            let color = [theme::ACCENT, theme::WARN][usize::from(gun.loaded == 0)];
+            let color = [theme::ACCENT, theme::TEXT_2][usize::from(gun.loaded == 0)];
             let rounds = format!("{}/{}", gun.loaded, gun.kind.stats().capacity);
             Some((rounds, color))
         }

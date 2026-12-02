@@ -26,7 +26,7 @@ fn ingredient_row(
     let have = ingredient_have(pack, &need, chosen);
     let ok = have >= u32::from(req_count);
     let (item_label, sample_stuff) = ingredient_sample(&need, pack, chosen);
-    let status_color = if ok { theme::ACCENT } else { theme::DANGER };
+    let status_color = if ok { theme::ACCENT } else { theme::TEXT_2 };
     let count_line = format!("{have} / {req_count}");
     let row_node = Node {
         width: percent(100),
@@ -61,7 +61,7 @@ fn ingredient_row(
                 ));
                 if !ok {
                     c.spawn((
-                        text(missing_hint(&need, chosen), Role::Small, theme::WARN),
+                        text(missing_hint(&need, chosen), Role::Small, theme::TEXT_2),
                         TextLayout::default(),
                     ));
                 }

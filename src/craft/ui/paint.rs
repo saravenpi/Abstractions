@@ -76,7 +76,7 @@ fn fill(
         Holder::Categories => {
             catalog_ui::categories(parent, bench.category);
             if station.is_none() {
-                let words = text(AWAY, Role::Small, theme::WARN);
+                let words = text(AWAY, Role::Small, theme::TEXT_2);
                 parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
             }
         }

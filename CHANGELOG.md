@@ -108,6 +108,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sort is `S` with the same icon in the chest as in the pack.
 - The prompt says `Reload R` while the held gun is empty or low and you carry rounds for it, and "No rounds for this gun" when you carry none.
 - The rounds action sits right of the hotbar without moving its slots, and reads as an action: `Load fire bullets Y`.
+- Red and orange mean only danger: a missing ingredient, an empty gun and the note of a workshop away from a station are grey, and a prompt sentence is orange only when it warns.
 
 ### Fixed
 

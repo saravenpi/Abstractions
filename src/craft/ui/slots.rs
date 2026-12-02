@@ -41,7 +41,7 @@ fn node() -> Node {
 fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) -> impl Bundle {
     let entry = pack.grid[at];
     let preview = entry.as_ref().and_then(|e| ItemPreview::from_slot(pack, e));
-    let (title, sub, wear, warn_sub) = match entry {
+    let (title, sub, wear, faint_sub) = match entry {
         Some(SlotEntry::Tool(id)) => match pack.item(id) {
             Some(it) => (clip(&it.name(), NAME), None, Some(it.worn(place).0), false),
             None => ("Empty".to_string(), None, None, false),
@@ -101,7 +101,11 @@ fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) 
                     col.spawn(text(
                         s,
                         Role::Small,
-                        if warn_sub { theme::WARN } else { theme::ACCENT },
+                        if faint_sub {
+                            theme::TEXT_2
+                        } else {
+                            theme::ACCENT
+                        },
                     ));
                 }
             });

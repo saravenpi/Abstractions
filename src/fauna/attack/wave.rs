@@ -179,6 +179,7 @@ fn strike(
         momentum: SLAM.1 * share,
         by: None,
         kind: crate::combat::Blow::Blast,
+        parryable: false,
     });
 }
 

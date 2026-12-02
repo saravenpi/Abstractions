@@ -29,6 +29,8 @@ mod tests_judge;
 #[cfg(test)]
 mod tests_look;
 #[cfg(test)]
+mod tests_peril;
+#[cfg(test)]
 mod tests_stagger;
 #[cfg(test)]
 mod tests_struck;

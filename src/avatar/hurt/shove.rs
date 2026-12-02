@@ -67,7 +67,7 @@ pub fn shove(
     let defence = Defence::of(Some(strike), held, dodge, parry);
     for blow in blows.read() {
         let local = local_push(placed, blow.dir);
-        if defence.verdict(local).spares() {
+        if defence.against(blow.parryable).verdict(local).spares() {
             continue;
         }
         let tool = held.map(|h| mass(&h.build.pieces()));

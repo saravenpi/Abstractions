@@ -5,7 +5,8 @@ use bevy::prelude::*;
 
 use super::look::{FLASH, Form, Plan, Spec};
 use super::tune::{
-    CRACK_TONE, DASH, DASH_LOOK, GLINT, GLINT_LOOK, GROUND_LIFE, PARRY, PUFF_TONE, SHAKE,
+    CRACK_TONE, DASH, DASH_LOOK, GLINT, GLINT_LOOK, GROUND_LIFE, PARRY, PERIL, PERIL_LOOK,
+    PUFF_TONE, SHAKE,
 };
 use super::{Quake, Shock};
 
@@ -37,16 +38,27 @@ pub fn dodge() -> Plan {
     [Some(dash), None, None, None]
 }
 
-/// Returns the mark of a heavy windup: a red four-spiked glint over the body, the warning that a
-/// heavy blow is coming.
-pub fn glint() -> Plan {
-    let glint = Spec {
-        form: Form::Star(4),
-        colour: Vec3::from_array(GLINT),
-        size: GLINT_LOOK.0,
-        life: GLINT_LOOK.1,
+/// Returns the mark of a windup to be wary of: a red four-spiked glint over the body for a heavy
+/// blow a guard can parry, or for a `perilous` one, which a guard can only block, the one shared
+/// warning of a larger crimson eight-spiked star in a ring, as Sekiro shows one sign for every
+/// perilous attack.
+pub fn glint(perilous: bool) -> Plan {
+    let (form, colour, (size, life)) = match perilous {
+        true => (Form::Star(8), PERIL, PERIL_LOOK),
+        false => (Form::Star(4), GLINT, GLINT_LOOK),
     };
-    [Some(glint), None, None, None]
+    let star = Spec {
+        form,
+        colour: Vec3::from_array(colour),
+        size,
+        life,
+    };
+    let ring = Spec {
+        form: Form::Ring,
+        size: 1.5 * size,
+        ..star
+    };
+    [Some(star), perilous.then_some(ring), None, None]
 }
 
 /// Returns the marks of `quake`: puffs of dust for a footfall, a ring of dust, cracks and puffs for

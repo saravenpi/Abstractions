@@ -49,6 +49,7 @@ pub fn landing(by: Entity, attack: &Attacking, species: &Species, foe: &Foe, gra
         momentum: meets(kind, species.history.mass) * speed,
         by: Some(by),
         kind: blow_of(kind),
+        parryable: true,
     }
 }
 

@@ -46,6 +46,7 @@ fn a_blow_hurts_the_part_it_struck() {
             momentum: 0.0,
             by: None,
             kind: crate::combat::Blow::Blunt,
+            parryable: true,
         });
         app.update();
     }

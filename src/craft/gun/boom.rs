@@ -100,6 +100,7 @@ fn singe(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
         momentum: (2.0 * FRAGMENTS * joules).sqrt(),
         by: None,
         kind: combat::Blow::Blast,
+        parryable: false,
     });
 }
 

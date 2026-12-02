@@ -20,11 +20,19 @@ fn quake(shock: Shock, size: f32) -> Quake {
     }
 }
 
-/// A dodge draws its lines, a heavy windup a glint, and every shock of the ground a mark.
+/// A dodge draws its lines, a heavy windup a glint, a perilous one its own larger warning in a
+/// ring, and every shock of the ground a mark.
 #[test]
 fn moves_and_shocks_have_marks() {
     assert_eq!(dodge()[0].map(|s| s.form), Some(Form::Dash));
-    assert_eq!(glint()[0].map(|s| s.form), Some(Form::Star(4)));
+    assert_eq!(glint(false)[0].map(|s| s.form), Some(Form::Star(4)));
+    let peril = glint(true);
+    assert_eq!(peril[0].map(|s| s.form), Some(Form::Star(8)));
+    assert_eq!(peril[1].map(|s| s.form), Some(Form::Ring));
+    assert_ne!(
+        peril[0].map(|s| s.colour),
+        glint(false)[0].map(|s| s.colour)
+    );
     for shock in [Shock::Step, Shock::Stomp, Shock::Splash] {
         assert!(of_quake(&quake(shock, 2.0))[0].is_some());
     }

@@ -27,6 +27,7 @@ fn blow(joules: f32) -> Blow {
         momentum: 0.0,
         by: None,
         kind: crate::combat::Blow::Bite,
+        parryable: true,
     }
 }
 

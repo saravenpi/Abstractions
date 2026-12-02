@@ -132,7 +132,7 @@ pub fn take(
         let local = found.map_or(blow.dir, |(_, (placed, ..))| {
             placed.rotation().inverse() * blow.dir
         });
-        let verdict = defence.verdict(local);
+        let verdict = defence.against(blow.parryable).verdict(local);
         let (joules, broke) = through(blow, verdict, frame.stamina.as_deref_mut());
         let part = found.map_or(Part::Torso, |(_, (placed, anim, ..))| {
             struck(placed, anim, blow.at)

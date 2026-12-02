@@ -12,6 +12,7 @@ use super::moves::{dodge, glint, parry};
 use super::tune::LIFT;
 use crate::combat::{Evade, Hit, Phase, Swing};
 use crate::settings::{Flashes, Persistent, Settings};
+use crate::sim::PlayerId;
 use crate::space::{Anchor, up};
 
 /// The settings, if loaded.
@@ -93,28 +94,44 @@ fn crown(
     at + axis * height
 }
 
-/// Starts the glint over every body that winds up a heavy blow, at the top of its drawn parts.
+/// Returns true when `by` is the body of the robot of this machine, a child of the local player:
+/// its own windups warn nobody.
+fn own(by: Option<&ChildOf>, players: &Query<&PlayerId>) -> bool {
+    by.is_some_and(|of| {
+        players
+            .get(of.parent())
+            .is_ok_and(|id| *id == PlayerId::LOCAL)
+    })
+}
+
+/// Starts the glint over every other body that winds up a heavy blow, or the warning of one a guard
+/// cannot parry, at the top of its drawn parts.
 pub fn swings(
     mut swings: MessageReader<Swing>,
     mut fx: ResMut<Fx>,
     canvas: Single<&Transform, With<Canvas>>,
-    (bodies, parts): (
-        Query<(&GlobalTransform, Option<&Children>)>,
+    (bodies, parts, players): (
+        Query<(&GlobalTransform, Option<&Children>, Option<&ChildOf>)>,
         Query<(&GlobalTransform, &Aabb)>,
+        Query<&PlayerId>,
     ),
     ground: Ground,
 ) {
     let origin = canvas.translation;
     for swing in swings.read() {
-        if !swing.heavy || !matches!(swing.phase, Phase::Windup) {
+        let warns = swing.heavy || !swing.parryable;
+        if !warns || !matches!(swing.phase, Phase::Windup) {
             continue;
         }
-        let Ok((body, children)) = bodies.get(swing.by) else {
+        let Ok((body, children, of)) = bodies.get(swing.by) else {
             continue;
         };
+        if own(of, &players) {
+            continue;
+        }
         let at = body.translation();
         let axis = up_at(&ground, at);
         let top = crown((at, axis), children, &parts);
-        fx.place(glint(), (top - origin, axis), None);
+        fx.place(glint(!swing.parryable), (top - origin, axis), None);
     }
 }

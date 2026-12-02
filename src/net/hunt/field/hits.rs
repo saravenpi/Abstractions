@@ -40,6 +40,7 @@ pub fn play(
                 true => crate::combat::Blow::Slash,
                 false => crate::combat::Blow::Blunt,
             },
+            parryable: false,
         });
     }
 }

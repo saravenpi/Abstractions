@@ -19,4 +19,8 @@ pub struct Blow {
     pub by: Option<Entity>,
     /// What kind of blow it is.
     pub kind: crate::combat::Blow,
+    /// True when a guard raised in time parries it. A blow with no body behind it to turn aside, a
+    /// ground wave, a charge, a stomp, a glob of spit or a blast, can only be blocked, as the perilous
+    /// attacks of Sekiro.
+    pub parryable: bool,
 }

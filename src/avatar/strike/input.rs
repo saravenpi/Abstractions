@@ -114,6 +114,7 @@ fn tell(
         move_id: now.chain.id(Family::of_shape(held)),
         phase,
         heavy: now.chain.heavy,
+        parryable: true,
     });
 }
 

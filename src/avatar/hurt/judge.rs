@@ -55,6 +55,15 @@ impl Defence {
         }
     }
 
+    /// Returns the defence against a blow that a guard may parry when `parryable`, and otherwise
+    /// only block: a guard raised in time meets an unparryable blow as any other guard does.
+    pub fn against(self, parryable: bool) -> Self {
+        Self {
+            parrying: self.parrying && parryable,
+            ..self
+        }
+    }
+
     /// Returns what comes of a blow travelling along `local`, a unit direction in the frame of the
     /// body: a guard meets only a blow that comes from ahead of it.
     pub fn verdict(&self, local: Vec3) -> Verdict {

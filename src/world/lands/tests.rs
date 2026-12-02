@@ -44,7 +44,7 @@ fn seas_and_islands_keep_the_ground_of_home() {
                 ground_rgb(surface, biome)
             );
         }
-        assert_eq!(lands.sea_rgb(), [0.13, 0.28, 0.49]);
+        assert_eq!(lands.sea_rgb(), [0.10, 0.45, 0.78]);
         assert_eq!((lands.growth(), lands.sea_life()), (1.0, true));
     }
 }

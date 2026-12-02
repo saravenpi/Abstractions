@@ -10,9 +10,9 @@ use crate::world::surface::Surface;
 use crate::world::{SEA_LEVEL, colormap};
 
 /// sRGB colour of the flat sea of a mesh of water, where no shader draws the open sea over it: the planet
-/// baked for the far view. It is the deep water of the near sea with the little of the sky it mirrors seen
-/// from above, so the sea keeps its dark blue when the planet becomes a ball.
-const WATER_RGB: [f32; 3] = [0.13, 0.28, 0.49];
+/// baked for the far view. It is a full blue, darker and less green than the sky it once copied, and no
+/// less blue over red in linear light than that one was, so a world of water reads blue as a ball.
+const WATER_RGB: [f32; 3] = [0.10, 0.45, 0.78];
 
 /// How much darker than the open ground steep and high rock is.
 const ROCK_SHADE: f32 = 0.72;

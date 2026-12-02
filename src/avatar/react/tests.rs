@@ -75,6 +75,14 @@ fn a_stronger_reaction_takes_over() {
     assert!(!at(Reaction::Knockdown, 0.2).yields(Reaction::Stagger));
 }
 
+/// A parry shows its snap of the chest: the flinch of the guarded blow it turned aside, started
+/// first in the same frame, gives way to it and cannot take its place.
+#[test]
+fn a_parry_shows_over_the_flinch_of_its_blow() {
+    assert!(at(Reaction::Flinch, 0.0).yields(Reaction::Parry));
+    assert!(!at(Reaction::Parry, 0.0).yields(Reaction::Flinch));
+}
+
 /// A body the stagger of its blow already laid down keeps the knockdown out of its hips and legs.
 #[test]
 fn a_fallen_body_keeps_its_legs() {

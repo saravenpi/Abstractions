@@ -101,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the wingsuit the forward key pushes the nose down as hard as the back key pulls it up.
 - Caves sit at new places in every world. A robot saved inside an old cave is set on the ground above it.
 - Multiplayer protocol 8: a 0.14 game cannot play with a 0.13 game or server. Worlds saved by 0.13 load unchanged.
+- The parry window is 0.2 s, and never under 0.12 s on Hard. Pressing the guard again less than 0.5 s after the last press shrinks it to a third, then to nothing; it comes back after 0.5 s of rest or a parry that lands.
 
 ### Fixed
 
@@ -124,6 +125,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
+- A parry shows: the robot snaps its chest up into the blade instead of flinching.
 
 ## [0.13.0] - 2026-11-25
 

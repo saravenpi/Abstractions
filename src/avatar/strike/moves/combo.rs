@@ -129,6 +129,7 @@ pub fn advance(
         ..*ask
     };
     let (act, loosed) = next(strike.act, &quiet, &timing, held.thrown(), dt);
+    strike.deflect.step((strike.act, act), dt);
     strike.act = act;
     loosed
 }

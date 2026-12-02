@@ -3,7 +3,8 @@
 
 use bevy::prelude::*;
 
-use super::super::strike::stage::club;
+use super::super::strike::stage::{club, knife};
+use super::super::strike::tune::PARRY_FLOOR;
 use super::super::strike::{Act, Dir, Strike};
 use super::dodge::{Dodging, way};
 use super::judge::{Defence, Verdict};
@@ -11,6 +12,7 @@ use super::take::through;
 use crate::avatar::blow::Blow;
 use crate::combat::tune::{DODGE_IFRAMES, STAMINA};
 use crate::condition::Stamina;
+use crate::settings::Combat;
 
 /// A blow from straight ahead of the robot, in the frame of its body.
 const AHEAD: Vec3 = Vec3::Z;
@@ -71,6 +73,16 @@ fn a_parry_inside_the_window_cancels_damage() {
     assert_eq!(parry.verdict(-AHEAD), Verdict::Taken);
     let wide = Defence::of(Some(&late), Some(&held), None, 2.0);
     assert_eq!(wide.verdict(AHEAD), Verdict::Parried);
+}
+
+/// On Hard a very light tool still parries over the floor of the window, never a sliver of it.
+#[test]
+fn a_hard_parry_keeps_its_floor() {
+    let held = knife();
+    assert!(held.parry() * Combat::Hard.parry() < PARRY_FLOOR);
+    let early = guard(0.95 * PARRY_FLOOR);
+    let hard = Defence::of(Some(&early), Some(&held), None, Combat::Hard.parry());
+    assert_eq!(hard.verdict(AHEAD), Verdict::Parried);
 }
 
 /// A block lets through what the guard does not take and spends stamina; with none left the guard

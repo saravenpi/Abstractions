@@ -57,7 +57,7 @@ fn a_heavy_head_swings_slower() {
     assert!(heavy.swing.windup > light.swing.windup);
 }
 
-/// A guard holds while the button is held and parries only in its first 150 ms, 100 ms with a
+/// A guard holds while the button is held and parries only in its first 200 ms, 140 ms with a
 /// very light tool.
 #[test]
 fn a_guard_parries_at_first() {

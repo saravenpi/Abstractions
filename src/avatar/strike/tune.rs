@@ -11,11 +11,24 @@ pub const STROKES: usize = 32;
 /// Least mouse motion over the window that picks a new direction, in pixels.
 pub const DEADZONE: f32 = 3.0;
 
-/// Seconds a raised guard parries a blow.
-pub const PARRY: f32 = 0.15;
+/// Seconds a raised guard parries a blow, before the "Combat" setting: 12 frames at 60 frames per
+/// second, the deflect window of Sekiro.
+pub const PARRY: f32 = 0.2;
 
 /// Seconds a raised guard parries a blow with a very light tool.
-pub const PARRY_LIGHT: f32 = 0.10;
+pub const PARRY_LIGHT: f32 = 0.14;
+
+/// Least seconds a guard raised in its own time parries, whatever the tool and the "Combat"
+/// setting: about 7 frames at 60 frames per second.
+pub const PARRY_FLOOR: f32 = 0.12;
+
+/// Seconds between two guard presses under which the second one parries over a shorter window, and
+/// after which the penalty clears: 30 frames at 60 frames per second, as in Sekiro.
+pub const SPAM: f32 = 0.5;
+
+/// Share of the parry window left by the presses made in a row too soon, unitless: Sekiro goes from
+/// 12 frames to 4, then to none.
+pub const SPAM_SHARE: [f32; 3] = [1.0, 1.0 / 3.0, 0.0];
 
 /// Mass under which a tool counts as very light, in kilograms.
 pub const LIGHT: f32 = 0.5;

@@ -24,12 +24,12 @@ pub enum Reaction {
 }
 
 impl Reaction {
-    /// Returns how much it takes to interrupt this reaction: a dash is not broken by a flinch, a
-    /// knockdown by nothing but another.
+    /// Returns how much it takes to interrupt this reaction: a parry is not broken by the flinch of
+    /// the guarded blow it turned aside, a dash not by a flinch, a knockdown by nothing but another.
     fn rank(self) -> u8 {
         match self {
-            Reaction::Parry => 0,
-            Reaction::Flinch => 1,
+            Reaction::Flinch => 0,
+            Reaction::Parry => 1,
             Reaction::Dash => 2,
             Reaction::Stagger => 3,
             Reaction::Knockdown => 4,

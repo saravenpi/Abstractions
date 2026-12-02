@@ -14,6 +14,7 @@ mod act;
 mod bump;
 mod canvas;
 mod cramp;
+mod deflect;
 mod dir;
 mod feel;
 mod flight;
@@ -65,6 +66,8 @@ mod tests_bump;
 mod tests_cost;
 #[cfg(test)]
 mod tests_cramp;
+#[cfg(test)]
+mod tests_deflect;
 #[cfg(test)]
 mod tests_flight;
 #[cfg(test)]
@@ -244,7 +247,8 @@ pub(super) fn plugin(app: &mut App) {
         );
     update(app);
     feel::plugin(app);
-    app.add_systems(Update, swings());
+    let deflected = deflect::deflected.run_if(on_message::<crate::combat::Evade>);
+    app.add_systems(Update, (swings(), deflected.run_if(playing)));
     moves::plugin(app);
     #[cfg(feature = "dev")]
     app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));

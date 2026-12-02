@@ -6,16 +6,18 @@ use bevy::prelude::*;
 use super::bench::Bench;
 use super::click::Press;
 use super::here::Here;
-use super::keys::{Bind, MAKE_BINDS, PACK_BINDS, moves};
+use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
-use super::{cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, slots, tiles};
+use super::{
+    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, legend, slots, tiles,
+};
 use crate::craft::build::Place;
 use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::units::fixed;
-use crate::ui::{Icon, Tone, action, hints, legend, meter, notice_row, text, theme};
+use crate::ui::{Icon, Tone, action, meter, notice_row, text, theme};
 
 /// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
 fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note: &str) {
@@ -106,7 +108,7 @@ fn fill(
         }
         Holder::Slots => slots::slots_from_pack(parent, pack, bench, place),
         Holder::Legend => {
-            parent.spawn(legend(hints(moves(bench.pane))));
+            parent.spawn(legend::row(legend::of(bench.pane, bench.category)));
         }
     }
 }

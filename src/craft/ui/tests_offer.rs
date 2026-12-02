@@ -51,7 +51,7 @@ fn every_intent_shows_three_cards() {
 fn an_intent_with_no_card_says_why() {
     for intent in INTENTS {
         let why = shown(&Pack::default(), intent).tools.expect_err("no card");
-        assert!(why.contains("press H"), "{intent:?}: {why}");
+        assert!(why.contains("Break stone off a rock"), "{intent:?}: {why}");
     }
     let mut hide = Pack::default();
     hide.stow(tissue(Class::Hide, 2, 1.0), f32::INFINITY);

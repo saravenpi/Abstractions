@@ -34,7 +34,7 @@ fn a_pick_is_a_gain_and_a_refusal_is_a_warning() {
 /// A sentence is cut at its first break, and a line with none loses its closing mark.
 #[test]
 fn a_line_is_cut_into_a_title_and_a_detail() {
-    assert_eq!(cut("Crafted 3x Arrow."), ("Crafted 3x Arrow", None));
+    assert_eq!(cut("Made 3 Arrow."), ("Made 3 Arrow", None));
     assert_eq!(
         cut("Pins full: remove one"),
         ("Pins full", Some("remove one"))
@@ -79,10 +79,7 @@ fn deeds_of_the_workshop_are_told() {
     let made = bench("Made a flint axe. It is in slot 2: press 2 to hold it.").unwrap();
     assert_eq!(made.title, "Made a flint axe");
     assert_eq!((made.detail, made.weight), (None, Weight::Good));
-    assert_eq!(
-        bench("Crafted 3x Arrow.").unwrap().title,
-        "Crafted 3x Arrow"
-    );
+    assert_eq!(bench("Made 3 Arrow.").unwrap().title, "Made 3 Arrow");
     assert_eq!(bench("Equipped Iron helmet.").unwrap().icon, Icon::Shield);
     let worn = bench(&Kept::note(Ok(Bag::Satchel))).expect("a worn backpack is told");
     assert_eq!(worn.icon, Icon::Pack);

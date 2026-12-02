@@ -28,10 +28,6 @@ pub const GAP: f32 = theme::S2;
 /// Width in pixels of the grid: its cells and the gaps between them.
 pub const GRID: f32 = COLS as f32 * CELL + (COLS as f32 - 1.0) * GAP;
 
-/// What the mouse does on the grid, in words, under it.
-const HINT: &str =
-    "Drag moves an item. Right drag takes half a stack. Shift click sends it to the hotbar.";
-
 /// What a cell shows.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Face {
@@ -153,8 +149,8 @@ pub fn stepped(at: usize, (down, side): (isize, isize), capacity: usize) -> usiz
     BAR_SLOTS + ((row * cols + col) as usize).min(stored.saturating_sub(1))
 }
 
-/// Spawns the grid of the pack under `parent`: one cell per storage slot, then what the mouse
-/// does there, or why the pack is empty.
+/// Spawns the grid of the pack under `parent`: one cell per storage slot, then why the pack is
+/// empty when it is, with the key that gathers. The legend of the footer says what the mouse does.
 pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, place: &Place) {
     let grid = Node {
         display: Display::Grid,
@@ -176,9 +172,8 @@ pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, 
         parent.spawn(empty_state(
             Icon::Pack,
             "The pack is empty",
-            "Break rocks, chop trees or dig the ground with H to gather minerals and wood.",
+            "Break rocks, chop trees or dig the ground to gather minerals and wood.",
         ));
-        return;
+        parent.spawn(super::legend::gather());
     }
-    parent.spawn(text(HINT, theme::FONT_SMALL, theme::TEXT_2));
 }

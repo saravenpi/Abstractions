@@ -1,5 +1,7 @@
 //! The chest screen: the grid of the chest above, the grid of the pack and the hotbar below. Its
-//! cells are the cells of the pack screen, so the mouse clicks and drags them the same way.
+//! cells are the cells of the pack screen, so the mouse clicks and drags them the same way. The
+//! legend of its footer names every gesture of the mouse; Quick stack and Sort show their keys
+//! on their buttons.
 
 use abstractions_net::chest::{CHEST_SLOTS, ITEM_STACK, PlacedProp};
 use bevy::prelude::*;
@@ -12,10 +14,20 @@ use crate::craft::pack::{BAR_SLOTS, Pack};
 use crate::craft::ui::drag::{Pointed, Spot};
 use crate::craft::ui::grid::{CELL, COLS, Face, GAP, cell, face};
 use crate::craft::ui::here::Here;
+use crate::craft::ui::legend;
 use crate::ui::{
-    Icon, Tone, action, back, heading, label, page, page_body, page_foot, page_head, page_title,
-    strip, theme,
+    Icon, Tone, action, back, heading, page, page_body, page_foot, page_head, page_title, strip,
+    theme,
 };
+
+/// What the mouse does on the cells of the chest screen, as its legend shows it: the deed, then
+/// the gesture. A Shift click sends an item to the other side, the chest or the pack.
+pub(super) const MOUSE: [(&str, &str); 4] = [
+    ("Move", "Drag"),
+    ("Half", "Right drag"),
+    ("Split", "Right click"),
+    ("Send across", "Shift click"),
+];
 
 /// Dynamic container sections rebuilt when chest or pack state changes.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +57,7 @@ pub(super) fn spawn(mut commands: Commands) {
         children![
             (
                 ChestPress::QuickStack,
-                action(Icon::Pack, "Quick Stack", STACK_KEY, Tone::Plain)
+                action(Icon::Pack, "Quick stack", STACK_KEY, Tone::Plain)
             ),
             (
                 ChestPress::Sort,
@@ -58,23 +70,21 @@ pub(super) fn spawn(mut commands: Commands) {
         row_gap: px(theme::S2),
         ..default()
     };
-    let hint = label(
-        "Drag moves an item. Right drag takes half a stack. Shift click sends it across.",
-        theme::FONT_SMALL,
-        Tone::Muted,
-    );
     let body = (
         page_body(FlexDirection::Column),
         children![
-            heading("Chest Storage"),
+            heading("Chest storage"),
             (ChestHolder::ChestGrid, col.clone()),
             actions,
-            heading("Pack & Hotbar"),
+            heading("Pack and hotbar"),
             (ChestHolder::PackGrid, col),
-            hint,
         ],
     );
-    let foot = page_foot(children![(ChestPress::Close, back("Close"))]);
+    let hints = legend::row(legend::gestures(&MOUSE));
+    let foot = page_foot(children![
+        (ChestPress::Close, back("Close")),
+        (legend::room(), children![hints])
+    ]);
     commands.spawn((DespawnOnExit(ChestScreen::Open), page(head, body, foot)));
 }
 

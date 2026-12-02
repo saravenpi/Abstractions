@@ -1,6 +1,7 @@
 //! The keys of the open screen: Tab between the panes, the arrows through the pack, the intents
 //! and the cards, the number keys for the hotbar, and the actions of each pane. Each action is a
-//! [`Bind`]: the button that shows it on screen carries the same label and key.
+//! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
+//! the moves that have no button.
 
 use bevy::prelude::*;
 
@@ -14,6 +15,9 @@ use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
 use crate::ui::Icon;
 
+/// Key that drops the chosen item of the pack, and half of its stack with Shift.
+pub const DROP_KEY: KeyCode = KeyCode::KeyX;
+
 /// One action of a pane: what it does, how its button shows it, and its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bind {
@@ -23,9 +27,7 @@ pub struct Bind {
     pub icon: Option<Icon>,
     /// The word of its button.
     pub label: &'static str,
-    /// The name of its key, as the button shows it.
-    pub key: &'static str,
-    /// Its key.
+    /// Its key. The button names it as the keyboard layout of the player prints it.
     pub code: KeyCode,
 }
 
@@ -35,22 +37,19 @@ pub const PACK_BINDS: [Bind; 3] = [
         press: Press::Hold,
         icon: None,
         label: "Hold",
-        key: "Enter",
         code: KeyCode::Enter,
     },
     Bind {
         press: Press::SortPack,
         icon: Some(Icon::Shuffle),
         label: "Sort",
-        key: "S",
         code: KeyCode::KeyS,
     },
     Bind {
         press: Press::Drop,
         icon: Some(Icon::Trash),
         label: "Drop",
-        key: "X",
-        code: KeyCode::KeyX,
+        code: DROP_KEY,
     },
 ];
 
@@ -60,61 +59,61 @@ pub const MAKE_BINDS: [Bind; 4] = [
         press: Press::Make,
         icon: Some(Icon::Plus),
         label: "Make",
-        key: "Enter",
         code: KeyCode::Enter,
     },
     Bind {
         press: Press::Head,
         icon: Some(Icon::Shuffle),
         label: "Other head",
-        key: "H",
         code: KeyCode::KeyH,
     },
     Bind {
         press: Press::Shaft,
         icon: Some(Icon::Shuffle),
         label: "Other shaft",
-        key: "J",
         code: KeyCode::KeyJ,
     },
     Bind {
         press: Press::Treat,
         icon: None,
         label: "Treat",
-        key: "T",
         code: KeyCode::KeyT,
     },
 ];
 
-/// The moves of the pack pane, as the legend shows them: what each key does, then the key.
-pub const PACK_LEGEND: [(&str, &str); 4] = [
-    ("Workshop", "Tab"),
-    ("Choose", "Up Down"),
-    ("Slot", "1-6"),
-    ("Half", "Shift X"),
+/// The actions of the workshop pane on the focused recipe of the catalog: one vocabulary with
+/// the tools, Make. The last one makes as many as the pack covers.
+pub const RECIPE_BINDS: [Bind; 3] = [
+    Bind {
+        press: Press::CraftBatch(1),
+        icon: Some(Icon::Plus),
+        label: "Make",
+        code: KeyCode::Enter,
+    },
+    Bind {
+        press: Press::CraftBatch(5),
+        icon: None,
+        label: "Make 5",
+        code: KeyCode::KeyC,
+    },
+    Bind {
+        press: Press::CraftBatch(0),
+        icon: None,
+        label: "Make all",
+        code: KeyCode::KeyM,
+    },
 ];
 
-/// The moves of the workshop pane, as the legend shows them.
-pub const MAKE_LEGEND: [(&str, &str); 4] = [
-    ("Pack", "Tab"),
-    ("Intent", "Left Right"),
-    ("Tool", "Up Down"),
-    ("Slot", "1-6"),
-];
+/// Key that takes the next ore a recipe is made of, as its button shows it.
+pub const ORE_KEY: KeyCode = KeyCode::KeyO;
 
-/// Returns the actions of `pane`.
-pub fn binds(pane: Pane) -> &'static [Bind] {
-    match pane {
-        Pane::Pack => &PACK_BINDS,
-        Pane::Workshop => &MAKE_BINDS,
-    }
-}
-
-/// Returns the moves of `pane`, as its legend shows them.
-pub fn moves(pane: Pane) -> &'static [(&'static str, &'static str)] {
-    match pane {
-        Pane::Pack => &PACK_LEGEND,
-        Pane::Workshop => &MAKE_LEGEND,
+/// Returns the actions of `pane`: in the workshop, those of a tool card under the Tools
+/// `category` and those of a recipe under any other.
+pub fn binds(pane: Pane, category: Category) -> &'static [Bind] {
+    match (pane, category) {
+        (Pane::Pack, _) => &PACK_BINDS,
+        (Pane::Workshop, Category::Tools) => &MAKE_BINDS,
+        (Pane::Workshop, _) => &RECIPE_BINDS,
     }
 }
 
@@ -184,20 +183,13 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if let Some(slot) = pressed(&keys) {
         deed.press(Press::Slot(slot));
     }
-    let pane = deed.bench.pane;
-    if pane == Pane::Workshop && deed.bench.category != Category::Tools {
-        if keys.just_pressed(KeyCode::Enter) {
-            deed.press(Press::CraftBatch(1));
-        } else if keys.just_pressed(KeyCode::KeyC) {
-            deed.press(Press::CraftBatch(5));
-        } else if keys.just_pressed(KeyCode::KeyM) {
-            deed.press(Press::CraftBatch(0));
-        } else if keys.just_pressed(KeyCode::KeyO) {
-            deed.press(Press::CycleMineral);
-        }
-        return;
+    let (pane, category) = (deed.bench.pane, deed.bench.category);
+    let recipes = pane == Pane::Workshop && category != Category::Tools;
+    if recipes && keys.just_pressed(ORE_KEY) {
+        deed.press(Press::CycleMineral);
     }
-    for bind in binds(pane).iter().filter(|b| keys.just_pressed(b.code)) {
+    let all = binds(pane, category).iter();
+    for bind in all.filter(|b| keys.just_pressed(b.code)) {
         deed.press(bind.press);
     }
 }

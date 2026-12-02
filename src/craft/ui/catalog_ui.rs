@@ -7,11 +7,11 @@ use super::click::Press;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category, catalog};
-use crate::craft::build::catalog_craft::max_craftable;
+use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::station::{Station, refused};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Selected, Tone, empty_state, frame, label, text, theme};
+use crate::ui::{Icon, Selected, Tone, empty_state, frame, icon_sized, label, theme};
 
 /// Returns blueprints belonging to `category`, checked against `pack` with `chosen` mineral.
 pub fn filtered_recipes(
@@ -80,58 +80,78 @@ pub fn categories(parent: &mut ChildSpawnerCommands, active: Category) {
     });
 }
 
+/// Returns what the pack lacks to make `bp` once, as "Needs 2 flint, 1 stick": how many more of
+/// each ingredient, by its name.
+pub fn lacking(bp: &Blueprint, pack: &Pack, chosen: Mineral) -> String {
+    let short = bp.inputs.iter().filter_map(|input| {
+        let have = ingredient_have(pack, &input.need, chosen);
+        let lack = u32::from(input.count).saturating_sub(have);
+        let (name, _) = ingredient_sample(&input.need, pack, chosen);
+        (lack > 0).then(|| format!("{lack} {}", name.to_lowercase()))
+    });
+    format!("Needs {}", short.collect::<Vec<_>>().join(", "))
+}
+
+/// Returns where the recipe `bp` stands, as its row says it under its name: an icon, its tone
+/// and the words. A recipe `locked` away from a station needs a workbench, one the pack covers
+/// says how many it can make, and any other says what is missing. The icon and the words tell
+/// the three apart, not a colour.
+pub fn standing(
+    bp: &Blueprint,
+    (pack, chosen, locked): (&Pack, Mineral, bool),
+) -> (Icon, Tone, String) {
+    match (locked, max_craftable(bp, pack, chosen)) {
+        (true, _) => (Icon::Workshop, Tone::Muted, "Needs a workbench".to_string()),
+        (false, 0) => (Icon::Danger, Tone::Muted, lacking(bp, pack, chosen)),
+        (false, most) => (Icon::Check, Tone::Plain, format!("Can make {most}")),
+    }
+}
+
 /// Spawns one recipe row card in the left list of the Crafting Workshop.
 fn recipe_row(
     list_idx: usize,
     bp: &Blueprint,
     (pack, chosen, selected, locked): (&Pack, Mineral, bool, bool),
 ) -> impl Bundle {
-    let max_n = max_craftable(bp, pack, chosen);
-    let badge_text = match (locked, max_n) {
-        (true, _) => "Needs a workbench".to_string(),
-        (false, 0) => "Missing".to_string(),
-        (false, _) => format!("Ready ({max_n})"),
-    };
-    let badge_color = if max_n > 0 && !locked {
-        theme::ACCENT
-    } else {
-        theme::WARN
-    };
-    let yield_str = match bp.output {
+    let (mark, tone, words) = standing(bp, (pack, chosen, locked));
+    let name = match bp.output {
         BlueprintOutput::Stack { count, .. } | BlueprintOutput::ChosenBullet(count)
             if count > 1 =>
         {
-            format!("{} x{count}", bp.name)
+            format!("{}, makes {count}", bp.name)
         }
         _ => bp.name.to_string(),
     };
-    let preview = output_preview(bp, chosen);
+    let row = Node {
+        width: percent(100),
+        padding: UiRect::all(px(theme::S2)),
+        column_gap: px(theme::S2),
+        align_items: AlignItems::Center,
+        ..default()
+    };
+    let column = Node {
+        flex_grow: 1.0,
+        min_width: px(0),
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    let state = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S1),
+        ..default()
+    };
+    let said = children![
+        icon_sized(mark, tone, theme::FONT_SMALL),
+        label(words, theme::FONT_SMALL, tone)
+    ];
+    let lines = children![label(name, theme::FONT_BODY, Tone::Plain), (state, said)];
+    let picture = preview_badge(output_preview(bp, chosen), 36.0, false);
     (
         Press::Recipe(list_idx),
         frame(),
         Selected(selected),
-        Node {
-            width: percent(100),
-            padding: UiRect::all(px(theme::S2)),
-            column_gap: px(theme::S2),
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        children![
-            preview_badge(preview, 36.0, false),
-            (
-                Node {
-                    flex_grow: 1.0,
-                    min_width: px(0),
-                    flex_direction: FlexDirection::Column,
-                    ..default()
-                },
-                children![
-                    label(yield_str, theme::FONT_BODY, Tone::Plain),
-                    text(badge_text, theme::FONT_SMALL, badge_color),
-                ]
-            )
-        ],
+        row,
+        children![picture, (column, lines)],
     )
 }
 
@@ -146,9 +166,10 @@ pub fn recipe_list(
     if recipes.is_empty() {
         parent.spawn(empty_state(
             Icon::Pack,
-            "Nothing craftable yet",
-            "Break rocks, chop trees, or dig terrain with H, or switch to All to view recipes.",
+            "Nothing to make yet",
+            "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
         ));
+        parent.spawn(super::legend::gather());
         return;
     }
     let active = bench.recipe_idx.min(recipes.len() - 1);

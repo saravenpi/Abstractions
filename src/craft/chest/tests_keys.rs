@@ -1,9 +1,11 @@
-//! Tests of the keys of the chest screen: the key Quick Stack shows stores the stacks the chest
-//! already holds, and the key Sort shows packs the chest from its first slot.
+//! Tests of the keys of the chest screen: the key Quick stack shows stores the stacks the chest
+//! already holds, the key Sort shows packs the chest from its first slot, and the legend names
+//! every gesture of the mouse.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::prelude::*;
 
+use super::ui::MOUSE;
 use super::ui_keys::{SORT_KEY, STACK_KEY, asked, keys};
 use super::{ChestCursor, ChestWorld, OpenChest, ui_ops};
 use crate::audio::AudioCue;
@@ -79,4 +81,19 @@ fn the_sort_key_sorts_the_chest() {
     assert_eq!((stored(&app, 0), stored(&app, 7)), (0, 40));
     press(&mut app, SORT_KEY);
     assert_eq!((stored(&app, 0), stored(&app, 7)), (40, 0));
+}
+
+/// The legend of the chest screen names every gesture the mouse makes on its cells, each with a
+/// word: a drag, a drag and a click of the right button, and a click with Shift. Quick stack
+/// and Sort have their own keys, on their buttons.
+#[test]
+fn every_gesture_of_the_mouse_is_in_the_legend() {
+    for gesture in ["Drag", "Right drag", "Right click", "Shift click"] {
+        let hint = MOUSE.iter().find(|(_, named)| *named == gesture);
+        assert!(
+            hint.is_some_and(|(words, _)| !words.is_empty()),
+            "{gesture}"
+        );
+    }
+    assert_ne!(STACK_KEY, SORT_KEY);
 }

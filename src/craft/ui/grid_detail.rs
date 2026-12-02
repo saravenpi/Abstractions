@@ -1,28 +1,49 @@
 //! Slot detail inspector for the 24+6 grid view: large 3D thumbnail, properties, and source hints.
+//! The details of an item end with a row of key hints: what a key or a click does with it.
 
 use bevy::prelude::*;
 
 use super::detail::{Detail, panel as legacy_panel};
+use super::legend::{Hint, row};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::sheet::{blows, gauges, sheet};
 use super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
 use crate::craft::build::Place;
+use crate::craft::gun::fire::RELOAD_KEY;
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
 use crate::ui::units::fixed;
 use crate::ui::{Tone, label, meter, stat, text, theme};
 
-/// Returns location/usage guidance text for a stack item in the slot inspector.
+/// Returns where a stack item is found or what it is for, in the slot inspector. It names no key:
+/// [`stack_keys`] gives the hints.
 fn stack_hint(stuff: &Stuff) -> String {
     match *stuff {
         Stuff::Mineral(m) => m.where_found().to_string(),
-        Stuff::Wood(_) => "Used for planks, chests, sticks & weapon stocks".to_string(),
+        Stuff::Wood(_) => "Used for planks, chests, sticks and weapon stocks".to_string(),
         Stuff::Charge(_) => "Propellant combined with minerals for bullets".to_string(),
-        Stuff::Bullet(_) => "Press R with pistol or rifle held to load".to_string(),
-        Stuff::Placeable(_) => "Hold in hotbar and press Interact/Click to place".to_string(),
-        Stuff::Backpack(_) => "Click in the pack to wear it and gain rows of slots".to_string(),
+        Stuff::Bullet(_) => "Loads a pistol or a rifle".to_string(),
+        Stuff::Placeable(_) => "Placed from the hotbar where the robot looks".to_string(),
+        Stuff::Backpack(_) => "Worn, it adds rows of slots".to_string(),
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
+    }
+}
+
+/// Returns the hints of what a key or a click does with a stack item, or none.
+fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
+    match *stuff {
+        Stuff::Bullet(_) => vec![("Load the held gun", RELOAD_KEY.into())],
+        Stuff::Placeable(_) => vec![("Place the held one", "Right click".into())],
+        Stuff::Backpack(_) => vec![("Wear", "Click".into())],
+        _ => Vec::new(),
+    }
+}
+
+/// Spawns the row of `hints` that ends the details of an item, if it has any.
+fn hint_row(parent: &mut ChildSpawnerCommands, hints: Vec<Hint>) {
+    if !hints.is_empty() {
+        parent.spawn(row(hints));
     }
 }
 
@@ -149,11 +170,9 @@ pub fn inspect_slot(
                 (1.0 - st.reload / 3.0).clamp(0.1, 1.0),
                 crate::ui::units::duration(f64::from(st.reload)),
             ));
-            parent.spawn(label(
-                "Left-click shoot  Right-click aim  R reload",
-                theme::FONT_SMALL,
-                Tone::Muted,
-            ));
+            let shoot: [Hint; 2] = [("Shoot", "Click".into()), ("Aim", "Right click".into())];
+            let reload: Hint = ("Reload", RELOAD_KEY.into());
+            hint_row(parent, shoot.into_iter().chain([reload]).collect());
         }
         SlotEntry::Armor(id) => {
             let Some(armor) = pack.armor(id) else { return };
@@ -182,11 +201,7 @@ pub fn inspect_slot(
                     format!("{} J", shd.round() as u32),
                 ));
             }
-            parent.spawn(label(
-                "Click in grid to equip  Click armor slot to unequip",
-                theme::FONT_SMALL,
-                Tone::Muted,
-            ));
+            hint_row(parent, vec![("Wear", "Click".into())]);
         }
         SlotEntry::Stack {
             stuff,
@@ -202,6 +217,7 @@ pub fn inspect_slot(
             );
             header(parent, preview, called(&stuff), &sub);
             material_bars(parent, &material);
+            hint_row(parent, stack_keys(&stuff));
         }
     }
 }

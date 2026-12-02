@@ -27,7 +27,7 @@ use super::view::Holder;
 use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::pack::{BAR_SLOTS, Pack};
-use crate::ui::{Tip, stat, text, theme};
+use crate::ui::{Tip, stat, theme};
 
 /// Width in pixels of the figure: an armor slot, the picture and the backpack slot, on the grid.
 pub const FIGURE: f32 = theme::span(4);
@@ -37,10 +37,6 @@ pub const DOLL: (f32, f32) = (144.0, 256.0);
 
 /// Top of each armor slot beside the picture, in pixels: head, chest, legs, boots.
 const TOPS: [f32; 4] = [4.0, 68.0, 132.0, 196.0];
-
-/// What the mouse does with armor and the backpack, in words, under the numbers.
-const HINT: &str =
-    "Drag armor or a backpack onto its slot to wear it. Click a worn piece to take it off.";
 
 /// The numbers under the figure, with what they showed last.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
@@ -76,7 +72,7 @@ impl Reading {
         }
     }
 
-    /// Spawns one stat row per number under `rows`, then what the mouse does with armor.
+    /// Spawns one stat row per number under `rows`.
     fn rows(self, rows: &mut ChildSpawnerCommands) {
         let share = |part: f32, whole: f32| part / whole.max(1.0);
         let (now, most) = self.shield;
@@ -98,7 +94,6 @@ impl Reading {
             share(used as f32, room as f32),
             format!("{used} / {room}"),
         ));
-        rows.spawn(text(HINT, theme::FONT_SMALL, theme::TEXT_2));
     }
 }
 

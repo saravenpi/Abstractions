@@ -41,6 +41,7 @@ pub mod hotbar;
 mod intent;
 mod keys;
 mod kind;
+pub mod legend;
 mod lines;
 mod make;
 pub mod models;
@@ -66,6 +67,8 @@ mod tests_bag;
 #[cfg(test)]
 mod tests_blocks;
 #[cfg(test)]
+mod tests_catalog;
+#[cfg(test)]
 mod tests_detail;
 #[cfg(test)]
 mod tests_drag;
@@ -81,6 +84,8 @@ mod tests_hotbar;
 mod tests_icons;
 #[cfg(test)]
 mod tests_keys;
+#[cfg(test)]
+mod tests_letters;
 #[cfg(test)]
 mod tests_lines;
 #[cfg(test)]

@@ -189,7 +189,7 @@ pub fn craft_blueprint(
             }
             staged.add_stack(stuff, output_material(&stuff), total);
             *pack = staged;
-            Ok(format!("Crafted {}x {}.", total, bp.name))
+            Ok(format!("Made {} {}.", total, bp.name))
         }
         BlueprintOutput::ChosenBullet(count) => {
             let stuff = Stuff::Bullet(chosen);
@@ -200,7 +200,7 @@ pub fn craft_blueprint(
             staged.add_stack(stuff, output_material(&stuff), total);
             *pack = staged;
             Ok(format!(
-                "Crafted {}x {}.",
+                "Made {} {}.",
                 total,
                 crate::craft::pack::called(&stuff)
             ))
@@ -219,7 +219,7 @@ pub fn craft_blueprint(
                 staged.sync_views();
             }
             *pack = staged;
-            Ok(format!("Crafted {}x {}.", n, bp.name))
+            Ok(format!("Made {} {}.", n, bp.name))
         }
         BlueprintOutput::Armor { slot, shielded } => {
             for _ in 0..n {
@@ -228,7 +228,7 @@ pub fn craft_blueprint(
                     .ok_or("Pack full: free a slot for the armor.")?;
             }
             *pack = staged;
-            Ok(format!("Crafted {}x {}.", n, bp.name))
+            Ok(format!("Made {} {}.", n, bp.name))
         }
     }
 }

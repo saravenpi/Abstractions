@@ -1,17 +1,19 @@
-//! Right-hand Crafting Workshop recipe inspector: 3D preview, Have/Need checklist, hints, and batch craft buttons.
+//! Right-hand Crafting Workshop recipe inspector: 3D preview, Have/Need checklist, hints, and the
+//! buttons that make one, five or all of a recipe.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
 use super::catalog_ui::{filtered_recipes, output_preview};
 use super::click::Press;
+use super::keys::{Bind, ORE_KEY, RECIPE_BINDS};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::catalog::{Blueprint, IngredientNeed, missing_hint};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Tone, action, frame, label, notice_row, text, theme};
+use crate::ui::{Icon, Tip, Tone, action, frame, key_cap, label, notice_row, text, theme};
 
 /// Spawns one Have/Need ingredient requirement row with its 3D thumbnail and gathering hint.
 fn ingredient_row(
@@ -128,6 +130,7 @@ fn spawn_inspector_body(
         let ore_name = crate::craft::pack::called(&crate::craft::matter::Stuff::Mineral(chosen));
         col.spawn((
             Press::CycleMineral,
+            Tip("Use the next ore carried"),
             frame(),
             Node {
                 padding: UiRect::new(
@@ -143,11 +146,8 @@ fn spawn_inspector_body(
             },
             children![
                 preview_badge(ItemPreview::Mineral(chosen), 24.0, false),
-                label(
-                    format!("Ore: {ore_name} (Click / O to cycle)"),
-                    theme::FONT_SMALL,
-                    Tone::Plain
-                ),
+                label(format!("Ore: {ore_name}"), theme::FONT_SMALL, Tone::Plain),
+                key_cap(ORE_KEY),
             ],
         ));
     }
@@ -157,50 +157,39 @@ fn spawn_inspector_body(
     }
 }
 
-/// Spawns `Craft 1`, `Craft x5`, and `Craft Max` buttons + live note in `Holder::Deeds`.
+/// Spawns the actions on the focused recipe in `Holder::Deeds`, each with its key: Make, Make 5
+/// and Make all with how many the pack covers, then the note. One the pack does not cover is
+/// dimmed.
 pub fn catalog_deeds(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench) {
     let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
-    if let Some(bp) = recipes.get(bench.recipe_idx.min(recipes.len().saturating_sub(1))) {
-        let max_n = max_craftable(bp, pack, bench.bullet_mineral);
-        parent.spawn((
-            Press::CraftBatch(1),
-            action(
-                Some(Icon::Plus),
-                "Craft 1",
-                "Enter",
-                if max_n >= 1 {
-                    Tone::Accent
-                } else {
-                    Tone::Muted
-                },
-            ),
-        ));
-        parent.spawn((
-            Press::CraftBatch(5),
-            action(
-                None,
-                "Craft x5",
-                "C",
-                if max_n >= 5 { Tone::Plain } else { Tone::Muted },
-            ),
-        ));
-        parent.spawn((
-            Press::CraftBatch(0),
-            action(
-                None,
-                &format!("Craft Max ({max_n})"),
-                "M",
-                if max_n >= 1 { Tone::Plain } else { Tone::Muted },
-            ),
-        ));
+    let focused = recipes.get(bench.recipe_idx.min(recipes.len().saturating_sub(1)));
+    let most = focused.map(|bp| max_craftable(bp, pack, bench.bullet_mineral));
+    for bind in RECIPE_BINDS.iter().filter(|_| most.is_some()) {
+        let (words, tone) = batch_words(bind, most.unwrap_or(0));
+        parent.spawn((bind.press, action(bind.icon, &words, bind.code, tone)));
     }
     if !bench.note.is_empty() {
-        parent.spawn(notice_row(
-            Icon::Info,
-            (
-                text(&bench.note, theme::FONT_SMALL, theme::TEXT),
-                TextLayout::no_wrap(),
-            ),
-        ));
+        let words = text(&bench.note, theme::FONT_SMALL, theme::TEXT);
+        parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
     }
+}
+
+/// Returns the words and the tone of the button of `bind` for a recipe the pack covers `most`
+/// times: "Make", "Make 5", "Make all (12)". Making one is the primary action, and a button the
+/// pack does not cover is dimmed.
+pub fn batch_words(bind: &Bind, most: u16) -> (String, Tone) {
+    let times = match bind.press {
+        Press::CraftBatch(times) => times,
+        _ => 1,
+    };
+    let words = match times {
+        0 => format!("{} ({most})", bind.label),
+        _ => bind.label.to_string(),
+    };
+    let tone = match (most >= times.max(1), times) {
+        (false, _) => Tone::Muted,
+        (true, 1) => Tone::Accent,
+        (true, _) => Tone::Plain,
+    };
+    (words, tone)
 }

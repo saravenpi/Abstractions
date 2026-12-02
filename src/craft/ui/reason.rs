@@ -54,17 +54,16 @@ pub fn reason(proposal: &Proposal, pick: usize, place: &Place) -> Reason {
 /// Returns what the pack lacks for `intent`, given `stock`, and how to get it.
 pub fn missing(intent: Intent, stock: &[Stock]) -> String {
     if stock.is_empty() {
-        return "The pack is empty. Look at a rock and press H to break stone off it, \
-                or carve a kill for bone and hide."
+        return "The pack is empty. Break stone off a rock, or carve a kill for bone and hide."
             .to_string();
     }
     let sharp = intent != Intent::Crush;
     let hard = stock.iter().any(|s| s.material.hardness >= EDGE_MIN);
     match (sharp, hard) {
         (true, false) => "Nothing carried holds an edge or a point. Break flint, obsidian or \
-                          basalt off a rock with H, or carve bone from a kill."
+                          basalt off a rock, or carve bone from a kill."
             .to_string(),
-        _ => "Too little material for a head and a shaft. Break more stone off a rock with H, \
+        _ => "Too little material for a head and a shaft. Break more stone off a rock, \
               or carve a kill."
             .to_string(),
     }

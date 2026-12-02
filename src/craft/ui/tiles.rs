@@ -74,5 +74,5 @@ fn tab(pane: Pane, name: &str, open: bool) -> impl Bundle {
 pub fn tabs(parent: &mut ChildSpawnerCommands, open: Pane) {
     parent.spawn(tab(Pane::Pack, "Pack", open == Pane::Pack));
     parent.spawn(tab(Pane::Workshop, "Workshop", open == Pane::Workshop));
-    parent.spawn(key_cap("Tab"));
+    parent.spawn(key_cap(KeyCode::Tab));
 }

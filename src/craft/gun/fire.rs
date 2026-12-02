@@ -13,6 +13,9 @@ use crate::render::GameCamera;
 use crate::screens::Screen;
 use crate::view::CameraPose;
 
+/// Key that reloads the held gun, as the details of a gun and of a bullet show it.
+pub const RELOAD_KEY: KeyCode = KeyCode::KeyR;
+
 /// Inputs and camera read by [`fire`].
 #[derive(SystemParam)]
 pub struct FireIo<'w, 's> {
@@ -224,7 +227,7 @@ pub fn fire(
         &mut pack,
         &mut state,
         gun_id,
-        io.keys.just_pressed(KeyCode::KeyR),
+        io.keys.just_pressed(RELOAD_KEY),
         dt,
     );
     let trigger =

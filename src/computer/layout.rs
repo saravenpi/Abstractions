@@ -66,6 +66,7 @@ pub const SECTION_GAP: f32 = theme::S3;
 
 /// Height in pixels of the heading of a section, an icon and spaced capitals, with the room
 /// under it.
+#[cfg(test)]
 pub const HEADING: f32 = theme::ICON + theme::GAP_S;
 
 /// Fewest and most rows of search results drawn.
@@ -116,20 +117,24 @@ pub const LEGEND: [(&str, &str); 11] = [
 ];
 
 /// Lines the legend takes at most.
+#[cfg(test)]
 pub const LEGEND_LINES: usize = 4;
 
 /// Height in pixels the legend takes at most: its lines with the room between them.
+#[cfg(test)]
 pub const LEGEND_HEIGHT: f32 =
     LEGEND_LINES as f32 * LINE_HEIGHT + (LEGEND_LINES - 1) as f32 * theme::S1;
 
 /// Height in pixels the list and the facts, which scroll, share from the reference window up:
 /// nine rows.
+#[cfg(test)]
 pub const BODY: f32 = 9.0 * theme::LINE_SMALL;
 
 /// Height in pixels of what never scrolls in the side panel, the search results apart: the
 /// margins of the screen over and under the panel, the padding, the gaps between the four parts,
 /// the search with its heading and its box, the head of the card and the legend. The rest of the
 /// height goes to what scrolls: the list and the facts of the card.
+#[cfg(test)]
 pub const FIXED: f32 = 2.0 * EDGE
     + 2.0 * PAD
     + 3.0 * SECTION_GAP

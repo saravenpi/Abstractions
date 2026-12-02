@@ -128,7 +128,10 @@ pub fn broad(g: &mut Grower) {
             true => (r.axis + Grower::round(turn, 0.0) * 0.15).normalize(),
             false => Grower::round(turn, rise),
         };
-        let length = r.reach * 0.7 * (1.0 - 0.25 * share) * (0.85 + 0.3 * g.unit(k + 9));
+        let length = match k == r.arms {
+            true => r.leader,
+            false => r.reach * 0.7 * (1.0 - 0.25 * share),
+        } * (0.85 + 0.3 * g.unit(k + 9));
         let limb = bough(g, at(&path, share), (out, length), k);
         let foot = (girth_at(g, share, r.girth * 0.45) * 0.6).max(BRANCH + 0.01);
         g.limb(&limb, (foot, BRANCH), ROUND / 2 + 1);

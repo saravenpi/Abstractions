@@ -2,11 +2,14 @@
 //! one from the dials of its species and its age, with the sizes of its plain mesh, so the near plant stands
 //! where the far one stood and its trunk fills the same collider.
 
+use std::f32::consts::PI;
+
 use bevy::math::Vec3;
 
 use crate::life::flora::{Form, Kind};
 use crate::world::propmesh::cover::{Bark, Leaf};
-use crate::world::propmesh::grown::{Look, bole, clump, girth, narrow, slim};
+use crate::world::propmesh::grown::{Look, clump, girth, narrow, share, slim};
+use crate::world::propmesh::tune::LEADER;
 
 /// Height in metres a grown tree and a stalk are built at, their reference height.
 const TALL: f32 = 4.0;
@@ -52,6 +55,9 @@ pub struct Recipe {
     pub bole: f32,
     /// Radius of its crown in metres.
     pub reach: f32,
+    /// Length in metres of the leader bough of a spreading or weeping tree, the one that carries the top of
+    /// its crown.
+    pub leader: f32,
     /// Unit direction of its main stem.
     pub axis: Vec3,
     /// How far its leaves and tips hang, 0 to 1.
@@ -103,14 +109,14 @@ fn plain(look: &Look) -> Recipe {
     let seed = (u32::from(look.variant) + 1).wrapping_mul(0x9E37_79B9)
         ^ u32::from(d.architecture).wrapping_mul(0x85EB_CA6B)
         ^ (u32::from(d.kind.rank) + 1).wrapping_mul(0xC2B2_AE35);
-    let turn = jitter(seed, 60) * std::f32::consts::PI;
-    let (sin, cos) = d.kind.lean.sin_cos();
+    let (turn, (sin, cos)) = (jitter(seed, 60) * PI, d.kind.lean.sin_cos());
     Recipe {
         habit: Habit::Spreading,
         height: TALL,
         girth: 0.24,
         bole: 0.5,
         reach: 1.0,
+        leader: 0.525,
         axis: Vec3::new(sin * turn.cos(), cos, sin * turn.sin()),
         droop: d.kind.droop,
         arms: u32::from(d.kind.branches),
@@ -150,11 +156,12 @@ fn wear(form: &Form, kind: &Kind) -> (Habit, Bark, Leaf) {
 
 /// Returns the recipe of the tree of `look`, with the girth, the bole, the crown and the leaf clumps of its
 /// plain mesh: a tall tree is slender, spreads less for its height and wears smaller leaf cards against its
-/// size, a dense one starts its crown lower, and a heavy world makes its trunk stouter.
+/// size, a dense one starts its crown lower, and a heavy world makes its trunk stouter. Its trunk top and its
+/// leader end where the trunk top and the top clump of the plain mesh stand, so the near crown is as tall.
 fn tree(look: &Look) -> Recipe {
     let (form, kind) = (look.dials.form, look.dials.kind);
     let age = usize::from(look.variant.min(2));
-    let crown = [0.75, 1.0, 1.15][age];
+    let (crown, tall) = ([0.75, 1.0, 1.15][age], [0.85, 1.0, 1.1][age]);
     let slim = slim(look.dials.stature(look.variant));
     let width = (0.6 + 0.65 * kind.spread) * crown * narrow(slim);
     let mass = look.dials.crown(look.variant);
@@ -164,10 +171,14 @@ fn tree(look: &Look) -> Recipe {
     let leafy = usize::from(!form.needles);
     Recipe {
         habit,
-        height: TALL * [0.85, 1.0, 1.1][age],
+        height: TALL * tall,
         girth: girth * [0.55, 1.0, 1.35][age],
-        bole: [0.22 - 0.08 * mass, bole(kind.spread, mass, slim) - 0.08][leafy],
+        bole: [
+            0.22 - 0.08 * mass,
+            share(&look.dials, look.variant) / tall - 0.2,
+        ][leafy],
         reach: width + [0.0, 0.5][leafy],
+        leader: LEADER * clump(&look.dials, look.variant) * crown,
         arms: [arms.min(3), arms, arms + 1][age],
         mass,
         clump: clump(&look.dials, look.variant) * crown,

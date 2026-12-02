@@ -35,13 +35,6 @@ struct Frame {
     narrow: f32,
 }
 
-/// Returns the share of the height of a leafy tree that is bare trunk, for a species of `spread`, a crown of
-/// density `crown` from 0 to 1 and a trunk `slim` against the reference one: a dense crown starts lower, and
-/// a tall slender tree forks higher, as a tree grown among others does.
-pub fn bole(spread: f32, crown: f32, slim: f32) -> f32 {
-    0.58 - 0.1 * (spread - 1.0) - CROWN_DROP * crown + TALL_RISE * (1.0 - slim)
-}
-
 /// Returns the radius in metres, at the reference height, of one clump of leaves of a grown tree of `dials`
 /// at `age`: wider with its canopy layers and its leaf size, and from [`CLUMP`] of that for the openest crown
 /// to all of it and [`CLUMP`] more for the densest, so the far look carries the mass the near one does.
@@ -55,22 +48,34 @@ pub fn clump(dials: &Dials, age: u8) -> f32 {
 /// Bare trunk share added, girth and crown against a grown tree at each age: young, grown and old.
 const AGED: [(f32, f32, f32); 3] = [(0.08, 0.55, 0.75), (0.0, 1.0, 1.0), (-0.06, 1.35, 1.15)];
 
+/// Returns the share of the reference height of a grown tree of `dials` at `age` that is bare trunk, the
+/// height its trunk top and the heart of its crown stand at against [`TALL`]: most of a conifer, and for a
+/// leafy tree less for a wide species, less again under a dense crown, which starts lower, and more on a tall
+/// slender tree, which forks higher as a tree grown among others does; a young tree is barer, an old one less.
+pub fn share(dials: &Dials, age: u8) -> f32 {
+    let (spread, crown, slim) = (
+        dials.kind.spread,
+        dials.crown(age),
+        slim(dials.stature(age)),
+    );
+    let base = match dials.form.needles {
+        true => 0.85,
+        false => 0.58 - 0.1 * (spread - 1.0) - CROWN_DROP * crown + TALL_RISE * (1.0 - slim),
+    };
+    base + AGED[usize::from(age.min(OLD))].0
+}
+
 /// Returns the frame of the tree `k` builds, from its species, its form, its world and its age.
 fn frame(k: &Kit) -> Frame {
     let (form, kind) = (k.dials.form, k.dials.kind);
-    let slim = slim(k.dials.stature(k.age));
-    let share = match form.needles {
-        true => 0.85,
-        false => bole(kind.spread, k.dials.crown(k.age), slim),
-    };
     let arms = u32::from(kind.branches.clamp(2, 5));
-    let (lift, thick, crown) = AGED[usize::from(k.age.min(OLD))];
+    let (_, thick, crown) = AGED[usize::from(k.age.min(OLD))];
     Frame {
-        share: share + lift,
+        share: share(&k.dials, k.age),
         girth: [0.24, 0.5][usize::from(form.store)] * girth(&k.dials, k.age) * thick,
         arms: [arms.min(3), arms, (arms + 1).min(5)][usize::from(k.age.min(OLD))],
         crown,
-        narrow: narrow(slim),
+        narrow: narrow(slim(k.dials.stature(k.age))),
     }
 }
 

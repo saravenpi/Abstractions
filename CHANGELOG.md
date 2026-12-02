@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The sea is one sea at every distance: the dark disc of water under the player with a lighter sea around it is gone, the far sea keeps the deep blue of the near one, and its waves, foam and glints fade with distance.
+- Flying fast over a sea no longer shows the bare sea bed or half-loaded ground where water should be, and deep water no longer turns transparent while the ground under it loads: the sea reads its depth from the height of the planet, not from what is drawn below.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

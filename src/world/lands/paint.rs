@@ -1,19 +1,18 @@
 //! The colours of the lands: the palette of home on a world of seas and islands, the look of the class elsewhere.
 
 use bevy::color::{LinearRgba, Srgba};
-use bevy::math::Vec3;
+use bevy::math::{Vec2, Vec3};
 
 use super::Lands;
-use crate::world::SEA_LEVEL;
 use crate::world::biome::{Biome, ground_rgb};
+use crate::world::shapes::srgb;
 use crate::world::surface::Surface;
+use crate::world::{SEA_LEVEL, colormap};
 
-/// sRGB colour of the flat sea of a coarse mesh of water. Lit by day it reads like the near sea at the
-/// hand-over, whose deep water mostly shows the sky (measured from 900 m up).
-const WATER_RGB: [f32; 3] = [0.23, 0.6, 0.76];
-
-/// Steps per sRGB channel the colour lookup of the ground keeps, see `world::colormap`.
-const STEPS: f32 = 31.0;
+/// sRGB colour of the flat sea of a mesh of water, where no shader draws the open sea over it: the planet
+/// baked for the far view. It is the deep water of the near sea with the little of the sky it mirrors seen
+/// from above, so the sea keeps its dark blue when the planet becomes a ball.
+const WATER_RGB: [f32; 3] = [0.13, 0.28, 0.49];
 
 /// How much darker than the open ground steep and high rock is.
 const ROCK_SHADE: f32 = 0.72;
@@ -74,14 +73,11 @@ impl Lands {
         }
     }
 
-    /// Returns the linear colour the flat sea of a coarse mesh shows before it is lit: [`Lands::sea_rgb`]
-    /// rounded as the colour lookup stores it, a step per channel and then a byte. The near sea fades to
-    /// this colour, lit the same way, so the two meet without a seam.
-    pub fn sea_shown(self) -> Vec3 {
-        let stored = |c: f32| ((c.clamp(0.0, 1.0) * STEPS).round() * 255.0 / STEPS).round() / 255.0;
-        let [r, g, b] = self.sea_rgb().map(stored);
-        let shown = LinearRgba::from(Srgba::rgb(r, g, b));
-        Vec3::new(shown.red, shown.green, shown.blue)
+    /// Returns the texture coordinates of the texel of the colour lookup that every triangle of the flat
+    /// sea of a mesh reads. The ground shader knows the flat sea by it and draws the open sea there.
+    pub fn sea_key(self) -> Vec2 {
+        let [r, g, b] = self.sea_rgb();
+        Vec2::from_array(colormap::uv(srgb(r, g, b)))
     }
 }
 
@@ -89,8 +85,6 @@ impl Lands {
 mod tests {
     use super::*;
     use crate::universe::{PlanetClass, PlanetRecord};
-    use crate::world::colormap;
-    use crate::world::shapes::srgb;
 
     /// The record of a world with a sea, whose class each test sets.
     const WET: PlanetRecord = PlanetRecord {
@@ -98,25 +92,22 @@ mod tests {
         ..PlanetRecord::TEMPERATE
     };
 
-    /// The colour the near sea fades to is, byte for byte, the texel a coarse sea triangle reads.
+    /// The key of the flat sea is the middle of the texel a sea triangle reads, and that texel holds the
+    /// colour of the sea within a step of the lookup.
     #[test]
-    fn the_shown_sea_is_the_texel_of_the_coarse_sea() {
+    fn the_key_of_the_sea_is_the_texel_of_the_flat_sea() {
         let image = colormap::image();
         let (data, size) = (image.data.as_ref().unwrap(), image.texture_descriptor.size);
         for class in PlanetClass::ALL {
             let lands = Lands::of(&PlanetRecord { class, ..WET });
-            let [r, g, b] = lands.sea_rgb();
-            let [u, v] = colormap::uv(srgb(r, g, b));
-            let (x, y) = (
-                (u * size.width as f32) as usize,
-                (v * size.height as f32) as usize,
-            );
-            let at = (y * size.width as usize + x) * 4;
-            let texel = Srgba::rgb_u8(data[at], data[at + 1], data[at + 2]);
-            let stored = LinearRgba::from(texel);
-            let shown = lands.sea_shown();
-            let off = Vec3::new(stored.red, stored.green, stored.blue) - shown;
-            assert!(off.abs().max_element() < 1.0e-6, "{class:?}: {off}");
+            let (rgb, key) = (lands.sea_rgb(), lands.sea_key());
+            let at = key * Vec2::new(size.width as f32, size.height as f32);
+            assert_eq!(at.fract(), Vec2::splat(0.5), "{class:?}");
+            let texel = (at.y as usize * size.width as usize + at.x as usize) * 4;
+            for (channel, want) in rgb.into_iter().enumerate() {
+                let stored = f32::from(data[texel + channel]) / 255.0;
+                assert!((stored - want).abs() <= 1.0 / 31.0, "{class:?}: {stored}");
+            }
         }
     }
 

@@ -7,10 +7,14 @@ import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
 import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, relit_under};
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, carpet, cover, spot};
+import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea};
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
 @group(constants::MATERIAL_BIND_GROUP) @binding(102) var season_map: texture_2d<f32>;
+
+// The flat sea of a terrain mesh is drawn as the open sea, the look the near sea ends in, see
+// `offing.wesl`: a triangle that reads the texel of the sea, under the sea level.
 
 // How far the normal of a fully turfed triangle leans to the local up: a carpet of blades catches
 // the light as level ground does, whatever the facet under it.
@@ -50,6 +54,13 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     var out: FragmentOutput;
     let cloud = cloud_shade(place_map, place, in.world_position.xyz);
     out.color = relit_under(pbr_input, apply_pbr_lighting(pbr_input), place, cloud);
+    @if(VERTEX_UVS_A) {
+        if (is_offing(offing_key(place_map), place, in.uv, in.world_position.xyz)) {
+            let sea_up = normalize(in.world_position.xyz - place.centre.xyz);
+            let sea = open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V);
+            out.color = vec4<f32>(sea, out.color.a);
+        }
+    }
     if ((pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) != 0u) {
         out.color = aerial(out.color, in.world_position.xyz, place);
         pbr_input.material.flags = pbr_input.material.flags & ~STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;

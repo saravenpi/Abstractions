@@ -52,6 +52,7 @@ fn sea(world: &mut World) -> (Entity, MirrorCamera) {
         floor: Handle::default(),
         place: default(),
         mirror: mirror.blank.clone(),
+        wide: Handle::default(),
     });
     let floor = SeaFloor::new(&mut images);
     world.insert_resource(materials);

@@ -105,14 +105,11 @@ pub fn chunk_patch(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Pat
 }
 
 /// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle biome dither.
-/// The distant level draws a flat sea over the sea bed, like a coarse node.
+/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
 pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lod) -> Mesh {
     let span = Span::leaf(terrain, coord, (GRID_POINTS - 1) / lod.stride());
     let lands = terrain.globe().lands();
-    let style = match lod {
-        Lod::Distant => Style::coarse(span.step(), lands),
-        _ => Style::detail(lands),
-    };
+    let style = Style::chunk(lod, span.step(), lands);
     let style = style.grown(span.step(), Verdure::of(terrain, span.center()));
     let patch = patch_above(terrain, coord, heights, style.floor);
     let mut mesh = FlatMesh::default();

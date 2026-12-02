@@ -9,7 +9,8 @@ pub struct Rings {
     pub near: i32,
     /// Last ring drawn with the middle grid.
     pub mid: i32,
-    /// Last ring that draws the bare sea bed, under the near sea. Farther chunks draw a flat sea.
+    /// Last ring drawn with the skirts and the tones of a detail chunk. Farther chunks are drawn as coarse
+    /// nodes are. Only the finest level draws the bare sea bed, see `Style::chunk`.
     pub bare: i32,
 }
 

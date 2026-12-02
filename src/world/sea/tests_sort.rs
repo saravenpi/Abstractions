@@ -35,6 +35,7 @@ fn the_sea_draws_before_every_trail() {
         floor: Handle::default(),
         place: default(),
         mirror: Handle::default(),
+        wide: Handle::default(),
     };
     let bias = sea.depth_bias();
     let eyes = [

@@ -154,8 +154,10 @@ pub const GAP: f32 = 1.5;
 /// How far out a knee bends for each unit it bends forward or back: a hind knee that points forward
 /// (index 0) swings wide of the belly, as a horse's stifle does, and an elbow that points back (index 1)
 /// stays tucked against the chest. The knees of the fore and hind legs of one side, which point at
-/// each other, pass beside each other.
-pub const SPLAY: [f32; 2] = [0.5, 0.15];
+/// each other, pass beside each other: when a hind foot lands just behind its fore foot, the two
+/// knees meet at the same height, and only the stifle swung out by about 50 degrees clears the
+/// thighs of each other.
+pub const SPLAY: [f32; 2] = [1.3, 0.0];
 
 /// Speed in metres per second under which a rolling body tips onto the face it leans toward.
 pub const ROLL_STILL: f32 = 0.05;

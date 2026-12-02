@@ -15,6 +15,7 @@ mod collide;
 mod cover;
 mod detail;
 mod fade;
+mod flies;
 mod gate;
 mod glow;
 mod ground;
@@ -172,7 +173,7 @@ pub(super) fn plugin(app: &mut App) {
                 .after(crate::effects::Sight),
         )
         .add_plugins((senses::plugin, signs::plugin, attack::plugin, bleed::plugin));
-    app.add_plugins((guide::plugin, after_walk));
+    app.add_plugins((guide::plugin, flies::plugin, after_walk));
 }
 
 /// Registers what follows the walk each frame: flyers steered clear of colliders, the live herd marks,

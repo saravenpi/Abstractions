@@ -6,6 +6,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 
+use super::super::hurt::Dodging;
 use super::super::{Avatar, AvatarPose, Mode};
 use super::act::{Act, Ask, Strike};
 use super::dir::{Dir, Strokes};
@@ -117,9 +118,9 @@ fn tell(
 }
 
 /// Reads the mouse and the keys into the strike of the local robot and tells every change of the
-/// phase of its blow. A swing starts, and turns heavy, only when the stamina pays for it. The strike
-/// stands still during a hitstop it is in, and a tool slung over the back is stowed once the stow
-/// ends.
+/// phase of its blow. A swing starts, and turns heavy, only when the stamina pays for it, and never
+/// inside the invulnerability of a dodge. The strike stands still during a hitstop, and a tool
+/// slung over the back is stowed once the stow ends.
 pub fn ask(
     (time, buttons, keys): (
         Res<Time>,
@@ -133,19 +134,20 @@ pub fn ask(
         Res<Persistent<Settings>>,
         Option<ResMut<Stamina>>,
     ),
-    mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose)>,
+    mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose, Option<&Dodging>)>,
     (mut loose, mut swings): (MessageWriter<Loose>, MessageWriter<Swing>),
 ) {
     let now = time.elapsed_secs();
     strokes.push(now, motion.delta);
     let dir = strokes.dir(now);
     let Some(body) = robot.body() else { return };
-    let Ok((mut strike, mut held, pose)) = bodies.get_mut(body) else {
+    let Ok((mut strike, mut held, pose, dodge)) = bodies.get_mut(body) else {
         return;
     };
     toggle(pack.as_deref(), &keys, (&mut held, &mut strike));
     let has_gun = pack.as_deref().is_some_and(|p| p.held_gun().is_some());
-    let moment = context(pose).filter(|_| held.out && !has_gun);
+    let dashing = dodge.is_some_and(Dodging::untouchable);
+    let moment = context(pose).filter(|_| held.out && !has_gun && !dashing);
     let ask = asked(
         (&buttons, &keys),
         settings.controls.keys.throw,

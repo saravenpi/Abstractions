@@ -114,5 +114,10 @@ pub const HEAVY_COIL: f32 = 0.6;
 /// step of a light one.
 pub const COMMIT: f32 = 0.5;
 
+/// Seconds a click made while the hands are busy is kept for the next blow: about 12 frames at 60
+/// frames per second, a little longer than the 0.1 to 0.15 s action games buffer, so a click a beat
+/// early still chains but one made long before does not fire out of nowhere.
+pub const BUFFER: f32 = 0.2;
+
 /// Least free height under the body for a click to plunge rather than swing, in metres.
 pub const PLUNGE_HEIGHT: f32 = 0.6;

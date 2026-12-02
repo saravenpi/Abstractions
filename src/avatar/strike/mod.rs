@@ -248,8 +248,8 @@ pub(super) fn plugin(app: &mut App) {
         );
     update(app);
     feel::plugin(app);
-    let deflected = deflect::deflected.run_if(on_message::<crate::combat::Evade>);
-    app.add_systems(Update, (swings(), deflected.run_if(playing)));
+    let evaded = deflect::evaded.run_if(on_message::<crate::combat::Evade>);
+    app.add_systems(Update, (swings(), evaded.run_if(playing)));
     moves::plugin(app);
     #[cfg(feature = "dev")]
     app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));

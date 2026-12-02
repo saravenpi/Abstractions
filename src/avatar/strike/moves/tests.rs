@@ -117,7 +117,7 @@ fn move_ids_carry_family_and_row() {
     let heavy = Chain {
         kind: Kind::Light2,
         heavy: true,
-        buffered: false,
+        ..Chain::default()
     };
     assert_eq!(heavy.id(Family::Sword), 2 * 16 + Kind::Heavy as u16);
     assert_eq!(Chain::default().id(Family::Knife), 16);

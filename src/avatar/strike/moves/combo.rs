@@ -1,17 +1,17 @@
 //! Combos: a click starts the move its moment asks for, a click inside the chain window of a blow
-//! starts the next one of the string, a click made early is kept until that window opens, and the
-//! button held past the cocked key winds the blow up heavy.
+//! starts the next one of the string, a click made early is kept until that window opens, for
+//! [`BUFFER`] seconds at most, and the button held past the cocked key winds the blow up heavy.
 
 use super::super::act::{Act, Ask, Strike, Timing, next};
 use super::super::dir::Dir;
 use super::super::held::Held;
 use super::super::outcome::Outcome;
 use super::timing::timed;
-use super::tune::COMMIT;
+use super::tune::{BUFFER, COMMIT};
 use super::{Family, Kind};
 
 /// Where a body is in its string of blows, on its strike.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Chain {
     /// The move under way, or the last one.
     pub kind: Kind,
@@ -19,6 +19,8 @@ pub struct Chain {
     pub heavy: bool,
     /// True when a click came before the chain window opened: it starts the next blow there.
     pub buffered: bool,
+    /// Seconds since that click.
+    pub kept: f32,
 }
 
 /// What the body is doing when a click comes, which picks the first move.
@@ -55,6 +57,13 @@ impl Chain {
     /// kind of its row, as [`crate::combat::Swing`] carries it.
     pub fn id(&self, family: Family) -> u16 {
         family.id() << 4 | self.row() as u16
+    }
+
+    /// Keeps a click `pressed` this frame while the hands are busy, for `dt` more seconds, while the
+    /// hands are `free`: a kept click is dropped [`BUFFER`] seconds after it was made.
+    pub fn keep(&mut self, pressed: bool, free: bool, dt: f32) {
+        self.kept = if pressed { 0.0 } else { self.kept + dt };
+        self.buffered = free && (pressed || self.buffered) && self.kept < BUFFER;
     }
 
     /// Returns how far the legs step into the blow, as a share of the step of a light one: further
@@ -118,7 +127,7 @@ pub fn advance(
         return None;
     }
     let swinging = matches!(strike.act, Act::Windup(_) | Act::Swing(_) | Act::Recover(_));
-    strike.chain.buffered = free && (strike.chain.buffered || (ask.strike && swinging));
+    strike.chain.keep(ask.strike && swinging, free, dt);
     let cocked = matches!(strike.act, Act::Windup(t) if t + dt >= timing.cock);
     if cocked && ask.charge && strike.chain.kind.light() && !strike.chain.heavy {
         strike.chain.heavy = true;

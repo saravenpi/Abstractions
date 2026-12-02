@@ -2,7 +2,8 @@
 //! than [`SPAM`] seconds after the one before parries over a shorter window, down to none, as
 //! Sekiro shrinks its deflect window from 12 frames to 4 and then none for repeated presses
 //! (https://sekiroshadowsdietwice.wiki.fextralife.com/Deflection). The penalty clears once the
-//! guard rests for [`SPAM`] seconds, or on a parry that lands.
+//! guard rests for [`SPAM`] seconds, or on a parry that lands. A dodge drops the click kept for
+//! the next blow and breaks off a blow that has not landed yet, so no blow lands out of a dodge.
 
 use bevy::prelude::*;
 
@@ -56,14 +57,28 @@ impl Deflect {
     }
 }
 
-/// Clears the penalty of every body whose guard parried a blow this frame.
-pub fn deflected(mut evades: MessageReader<Evade>, mut strikes: Query<&mut Strike>) {
+/// Clears the penalty of every body whose guard parried a blow this frame, and makes every body
+/// that dodged drop its kept click and the blow it was winding up or swinging.
+pub fn evaded(mut evades: MessageReader<Evade>, mut strikes: Query<&mut Strike>) {
     for evade in evades.read() {
-        let Evade::Parry { by, .. } = *evade else {
+        let (by, parried) = match *evade {
+            Evade::Parry { by, .. } => (by, true),
+            Evade::Dodge { by } => (by, false),
+        };
+        let Ok(mut strike) = strikes.get_mut(by) else {
             continue;
         };
-        if let Ok(mut strike) = strikes.get_mut(by) {
-            strike.deflect.clear();
+        match parried {
+            true => strike.deflect.clear(),
+            false => dodged(&mut strike),
         }
+    }
+}
+
+/// Drops the kept click of `strike` and breaks off a blow it winds up or swings.
+pub fn dodged(strike: &mut Strike) {
+    strike.chain.buffered = false;
+    if matches!(strike.act, Act::Windup(_) | Act::Swing(_)) {
+        strike.act = Act::Ready;
     }
 }

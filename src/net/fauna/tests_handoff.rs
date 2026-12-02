@@ -27,7 +27,7 @@ const KEY: (u64, u8) = (900, 0);
 
 /// Returns an app welcomed as `player` on the home planet, stepping 0.11 s a frame, that knows of a
 /// robot of `other` standing on the same ground, and its scripted wire.
-fn client(tag: &str, (player, other): (PlayerId, PlayerId)) -> (App, Script) {
+pub(super) fn client(tag: &str, (player, other): (PlayerId, PlayerId)) -> (App, Script) {
     let mut app = fauna_app(tag);
     let step = Duration::from_secs_f64(0.11);
     app.insert_resource(TimeUpdateStrategy::ManualDuration(step));
@@ -118,12 +118,8 @@ fn two_clients_agree_on_one_authority_and_one_place() {
     }
     let shown = place(&mut a);
     let target = b.world().resource::<RemoteFauna>().get(KEY).copied();
-    let target = target.expect("the follower has no target");
-    assert!(
-        target.pos.distance(shown) < 0.5,
-        "{} m apart",
-        target.pos.distance(shown)
-    );
+    let apart = target.map_or(f64::MAX, |t| t.pos.distance(shown));
+    assert!(apart < 0.5, "the follower is {apart} m from the animal");
     let (mut late, wire_late) = client("pair-late", (PlayerId(9), YOU));
     a.update();
     relay(&wire_a, &wire_late);
@@ -164,10 +160,8 @@ fn a_released_animal_is_taken_over_at_once() {
     exchange((&mut a, &wire_a), (&mut b, &wire_b), 2);
     assert!(b.world().resource::<FaunaNet>().owned.contains(&KEY));
     assert!(!b.world().resource::<RemoteFauna>().contains(KEY));
-    assert!(
-        place(&mut b).distance(before) < 0.5,
-        "the animal jumped at the hand-over"
-    );
+    let jump = place(&mut b).distance(before);
+    assert!(jump < 0.5, "the animal jumped {jump} m at the hand-over");
     let owners = &a.world().resource::<FaunaNet>().owners;
     assert_eq!(owners.get(&KEY).map(|slot| slot.owner), Some(PEER));
 }

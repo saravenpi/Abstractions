@@ -173,17 +173,16 @@ pub fn judge(
     let best = perceive(&mut beast.wits.meter, &senser, ctx.threats, &air);
     let moods = (ctx.grace, beast.wits.provoked > 0.0);
     let me = me(species, (herd, slot), beast.wits.health.share(), moods);
-    let weighed = weigh(ctx, (&senser, me, species.body.height), best, &ground);
-    let weighed = recalled(beast.wits.focus, weighed);
+    let felt = weigh(ctx, (&senser, me, species.body.height), best, &ground);
     let (stance, focus) = if species.boss {
-        weighed
+        felt
     } else {
-        alarmed(ctx, own, beast, weighed)
+        alarmed(ctx, own, beast, felt)
     };
-    if let Some(f) = weighed.1.filter(|_| watch && weighed.0 == Stance::Flee) {
+    if let Some(f) = felt.1.filter(|_| watch && felt.0 == Stance::Flee) {
         raised.push((own, spot.planet(f.at)));
     }
-    (beast.wits.stance, beast.wits.focus) = (stance, focus);
+    (beast.wits.stance, beast.wits.focus) = recalled(beast.wits.focus, (stance, focus));
     wound(ctx, (beast, species), herd, blood);
 }
 

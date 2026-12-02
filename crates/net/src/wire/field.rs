@@ -73,12 +73,18 @@ pub struct Impact {
     pub result: u8,
 }
 
+/// First number of the attacks only the largest animal of a planet makes, in [`Attack::kind`]: this
+/// number is its stomp, the next its charge, the one after its spit. The client that steers the animal
+/// tells them, [`Attack::target`] is the player it goes for, and it tells an attack again every second
+/// while it lasts, with the same start, so a player who joins sees it.
+pub const BOSS_ATTACK: u8 = 16;
+
 /// An attack an animal starts, so that its wind-up, lunge and recovery play in step everywhere.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Attack {
     /// The animal.
     pub animal: AnimalKey,
-    /// Which attack, as the game numbers them.
+    /// Which attack, as the game numbers them, or [`BOSS_ATTACK`] and up.
     pub kind: u8,
     /// The player it goes for, or nothing for another animal.
     pub target: Option<PlayerId>,

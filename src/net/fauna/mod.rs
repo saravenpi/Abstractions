@@ -1,11 +1,14 @@
 //! Multiplayer creature synchronization: distributed per-creature ownership, incoming snapshot
 //! ingestion and outgoing 10 Hz batched pose broadcasting.
 
+mod boss;
 mod recv;
 mod send;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_boss;
 #[cfg(test)]
 mod tests_handoff;
 
@@ -20,7 +23,8 @@ use bevy::transform::TransformSystems;
 
 use super::link::{Link, Receive};
 use crate::fauna::senses::Stance;
-use crate::fauna::{Posed, RemoteFauna, SyncTarget};
+use crate::fauna::{BossMind, Posed, RemoteFauna, SyncTarget};
+use crate::world::Terrain;
 
 /// Seconds between outgoing creature pose batches per authoritative client.
 pub(super) const FAUNA_EVERY: f64 = 0.10;
@@ -125,6 +129,11 @@ pub fn plugin(app: &mut App) {
                     .before(Posed)
                     .run_if(resource_exists::<Link>),
                 clear_offline.run_if(not(resource_exists::<Link>)),
+                (boss::play.after(Receive).before(Posed), boss::tell)
+                    .chain()
+                    .run_if(resource_exists::<Link>)
+                    .run_if(resource_exists::<Terrain>)
+                    .run_if(any_with_component::<BossMind>),
             ),
         )
         .add_systems(

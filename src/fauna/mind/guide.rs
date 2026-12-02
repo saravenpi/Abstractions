@@ -15,7 +15,6 @@ use super::tune::{
 };
 use super::{Around, Wish};
 use crate::fauna::beast::Beast;
-use crate::fauna::bulk::capsule;
 use crate::fauna::react::Act;
 use crate::fauna::steer::{Aim, Pace};
 use crate::life::body::{Body, Locomotion, slope};
@@ -169,13 +168,9 @@ pub fn guide(
         return velocity;
     }
     let tier = Tier::at(pace.robot.0.distance(beast.motion.root.at), body.length);
-    let speed = velocity.xz().length();
-    let feet = feet((&*beast, species), (speed, tier), pace, ground);
-    let girth = Girth {
-        radius: capsule(body.length, body.height).0,
-        near: feet.reach.0,
-        far: feet.reach.0 + feet.reach.1,
-    };
+    let moving = (velocity.xz().length(), tier);
+    let feet = feet((&*beast, species), moving, pace, ground);
+    let girth = Girth::of(body, feet.reach);
     gather(scene, beast, pace.robot.0, girth.far);
     let discs = scene.discs.borrow();
     let around = Around {

@@ -31,6 +31,12 @@ pub struct BossMind {
     pub sent: bool,
     /// Metres per second the body runs at in a charge.
     pub pace: f32,
+    /// The robot of another player the attack goes for, or nothing for the robot of this machine.
+    pub foe: Option<Entity>,
+    /// Seconds before the machine that steers the animal tells the others of the attack again.
+    pub echo: f32,
+    /// True once the animal growled for this attack.
+    pub voiced: bool,
 }
 
 impl BossMind {
@@ -46,6 +52,9 @@ impl BossMind {
             beat: Beat::default(),
             sent: false,
             pace: 0.0,
+            foe: None,
+            echo: 0.0,
+            voiced: false,
         }
     }
 
@@ -88,6 +97,9 @@ impl BossMind {
         self.beat = beat;
         self.sent = false;
         self.pace = 0.0;
+        self.foe = None;
+        self.echo = 0.0;
+        self.voiced = false;
     }
 
     /// Ends the attack and starts the wait before the next.

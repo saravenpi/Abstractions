@@ -30,7 +30,7 @@ mod near;
 mod place;
 mod react;
 #[cfg(test)]
-mod rig;
+pub(crate) mod rig;
 mod roll;
 mod scan;
 pub mod senses;
@@ -85,7 +85,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
-pub use attack::{Attacking, BossMind, BossSlain, BossSpecial, Broken, Carved, Dead, Kind, slay};
+pub use attack::{
+    Attacking, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Kind, RETELL,
+    boss_hear, slay,
+};
 pub use beast::{Beast, Part};
 pub use bulk::{bulk, capsule};
 pub use herds::Herds;

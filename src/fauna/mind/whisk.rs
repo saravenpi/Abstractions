@@ -64,7 +64,7 @@ fn due(beast: &mut Beast, species: &Species, (metres, dt): (f32, f32)) -> bool {
     }
     let tier = Tier::at(metres, species.body.length);
     let mind = &mut beast.wits.mind;
-    mind.felt += dt;
+    mind.felt += dt.min(MAX_STEP);
     if !tier.whisk.is_finite() {
         mind.solid = [f32::INFINITY; SLOTS];
         return false;
@@ -88,7 +88,6 @@ pub fn feel(
         return;
     };
     let robot = anchor.to_frame(robot.translation);
-    let dt = time.delta_secs().min(MAX_STEP);
     let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
     let solid = |e: Entity| {
         e != me
@@ -111,7 +110,7 @@ pub fn feel(
             let hit = query.cast_ray_predicate(origin, way, far, true, &filter, &solid);
             hit.map(|h| h.distance)
         };
-        if due(&mut beast, species, (metres, dt)) {
+        if due(&mut beast, species, (metres, time.delta_secs())) {
             sweep(&mut beast, species, &cast);
         }
     }

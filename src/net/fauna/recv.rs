@@ -32,13 +32,20 @@ fn prune(
     net.owners.retain(|_, slot| now - slot.heard <= LEASE);
 }
 
-/// Frees every creature of `poses` its owner `sender` gives up.
-fn release(net: &mut FaunaNet, sender: PlayerId, poses: &[FaunaPose]) {
+/// Frees every creature of `poses` its owner `sender` gives up, and returns the poses it still holds.
+fn held(
+    net: &mut FaunaNet,
+    sender: PlayerId,
+    poses: Vec<FaunaPose>,
+) -> impl Iterator<Item = FaunaPose> {
     for pose in poses.iter().filter(|pose| pose.stance == FAUNA_RELEASE) {
         let key = (pose.herd, pose.slot);
         net.owners
             .retain(|k, slot| *k != key || slot.owner != sender);
     }
+    poses
+        .into_iter()
+        .filter(|pose| pose.stance != FAUNA_RELEASE)
 }
 
 /// Applies all poses from `batch` using lowest-player-id arbitration and timestamp ordering. A pose its
@@ -53,9 +60,7 @@ fn apply_batch(
     let Some(decoded) = decode_fauna(bytes) else {
         return;
     };
-    release(net, sender, &decoded.poses);
-    let held = |pose: &FaunaPose| pose.stance != FAUNA_RELEASE;
-    for pose in decoded.poses.into_iter().filter(held) {
+    for pose in held(net, sender, decoded.poses) {
         let key = (pose.herd, pose.slot);
         if net.owned.contains(&key) && sender.0 > you.0 {
             continue;

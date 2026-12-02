@@ -72,7 +72,7 @@ pub use fauna::{
     FaunaPose, decode_fauna, encode_fauna, max_fauna_poses,
 };
 pub use field::{
-    Attack, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
+    Attack, BOSS_ATTACK, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
 };
 pub use fleet::{Seat, ShipAct, ShipEvent, ShipPilot};
 pub use frame::{Frame, Kind};

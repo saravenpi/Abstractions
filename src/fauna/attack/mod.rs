@@ -20,10 +20,12 @@ mod boss_acts;
 mod boss_arc;
 mod boss_charge;
 mod boss_dust;
+mod boss_foe;
 mod boss_fx;
 mod boss_loot;
 mod boss_mind;
 mod boss_special;
+mod boss_told;
 mod brace;
 mod carve;
 mod foe;
@@ -83,6 +85,7 @@ use bevy::prelude::*;
 
 pub use boss::{BossMind, BossSpecial};
 pub use boss_loot::BossSlain;
+pub use boss_told::{BossTold, boss_hear};
 pub use harm::{Dead, harm};
 pub use kinds::Kind;
 pub use limbs::Broken;
@@ -91,6 +94,7 @@ pub use slay::{Carved, slay};
 pub use span::Drawn;
 pub use timing::Attacking;
 pub(in crate::fauna) use touch::nearest;
+pub use tune::RETELL;
 
 use crate::screens::{in_control, playing};
 

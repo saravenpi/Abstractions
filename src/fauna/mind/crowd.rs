@@ -5,6 +5,8 @@ use bevy::math::Vec2;
 
 use super::ring::{HARD, Ring, SLOTS};
 use super::tune::{BESIDE, SOFT};
+use crate::fauna::bulk::capsule;
+use crate::life::body::Body;
 
 /// Cosine of the least half angle a disc closes: half the gap between two ways of the ring.
 const NARROW: f32 = 0.966;
@@ -29,6 +31,18 @@ pub struct Girth {
     pub near: f32,
     /// Metres within which a thing in the way warns.
     pub far: f32,
+}
+
+impl Girth {
+    /// Returns the room a body of `body` takes, its probes reaching `reach` metres near and that much
+    /// farther again.
+    pub fn of(body: &Body, reach: (f32, f32)) -> Self {
+        Self {
+            radius: capsule(body.length, body.height).0,
+            near: reach.0,
+            far: reach.0 + reach.1,
+        }
+    }
 }
 
 /// Marks in `ring` the ways `discs` stand in for a body of `girth` at `at` that goes to `goal`: a disc

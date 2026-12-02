@@ -63,7 +63,7 @@ impl Ctx<'_> {
             let (slope, biome) = (self.metric.slope(grade), self.terrain.biome(x, z));
             let pond = height <= SEA_LEVEL && self.terrain.pond_at(x, z);
             let bed = (height > SEA_LEVEL)
-                .then(|| self.terrain.bed(x, z))
+                .then(|| self.terrain.bed(x, z, 0.0))
                 .flatten();
             let surface = match pond {
                 true => Surface::Pond,

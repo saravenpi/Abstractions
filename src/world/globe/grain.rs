@@ -1,6 +1,7 @@
 //! Grain: how far apart a reader samples the ground, which says what it is too coarse to see.
 //!
-//! A reader whose samples lie farther apart than a river is wide pays for no flow map and no pond, and one
+//! A reader whose samples lie farther apart than a river is wide sees its valley but not its channel, and
+//! pays for no pond, and one
 //! whose samples lie farther apart than the nodes of a region grid pays for no grid and no crater either:
 //! it reads the bare shape of the land, and its climate from three ground samples.
 
@@ -26,7 +27,8 @@ pub enum Grain {
     /// Everything: flows, ponds and craters.
     #[default]
     Fine,
-    /// Too coarse for a river or a pond: the ground with its craters, and biomes from the region grids.
+    /// Too coarse for a river channel or a pond: the ground with its craters and its river valleys, and
+    /// biomes from the region grids.
     Mid,
     /// Too coarse for a region grid: the bare shape of the land, and biomes from three ground samples.
     Far,
@@ -53,7 +55,7 @@ impl Globe {
         match grain {
             Grain::Fine => self.ground(p),
             _ if !self.has_ground() => SEA_LEVEL,
-            Grain::Mid => self.shaped(p),
+            Grain::Mid => self.valleyed(p, self.shaped(p)),
             Grain::Far => self.formed(p, false).0,
         }
     }

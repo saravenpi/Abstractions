@@ -2,7 +2,7 @@
 //! on the worlds they belong to.
 
 use super::Globe;
-use super::atlas::tune::{CUT, FLOOR, REACH, SIDE};
+use super::atlas::tune::{CUT, FLOOR, GORGE, REACH, SIDE};
 use super::atlas::{Cell, End, Flow, downhill, valley};
 use super::cube::Face;
 use super::tests_landform::world;
@@ -12,7 +12,7 @@ use crate::universe::{PlanetClass, STANDARD_GRAVITY, Water};
 use crate::world::{SEA_LEVEL, Surface};
 
 /// Returns every flow of `globe`, cell by cell over the six faces.
-fn flows(globe: &Globe) -> Vec<Flow> {
+pub(super) fn flows(globe: &Globe) -> Vec<Flow> {
     let n = globe.cells();
     let cells = Face::ALL
         .into_iter()
@@ -58,7 +58,7 @@ fn rivers_are_cut_into_the_ground() {
             assert!(h <= node.bed.max(SEA_LEVEL) + 1e-3, "{h} over {node:?}");
             if h > SEA_LEVEL + 0.1 && !globe.pond_at(node.dir) {
                 assert_eq!(globe.surface(node.dir), Surface::River, "{node:?}");
-                assert_eq!(globe.mark(node.dir), Some(Surface::River));
+                assert_eq!(globe.mark(node.dir, 0.0), Some(Surface::River));
                 beds += 1;
             }
         }
@@ -113,13 +113,14 @@ fn rivers_cross_every_cell_border() {
             let h = globe.shaped(node.dir * radius);
             let cut = globe.flowed(node.dir * radius, h);
             assert!(cut <= node.bed.max(SEA_LEVEL) + 1e-3 || h <= SEA_LEVEL);
-            assert_eq!(globe.mark(node.dir), Some(Surface::River), "{node:?}");
+            assert_eq!(globe.mark(node.dir, 0.0), Some(Surface::River), "{node:?}");
         }
     }
 }
 
-/// A valley has a flat floor at the height of the water, sides that rise at [`SIDE`], a cut no deeper than
-/// [`CUT`], nothing past [`REACH`], and never raises the ground.
+/// A valley has a flat floor at the height of the water, cut down through any hill on the course, sides
+/// that rise at [`SIDE`], a side cut no deeper than [`CUT`] past the gorge, nothing past [`REACH`], and
+/// never raises the ground.
 #[test]
 fn a_valley_has_a_floor_and_sides() {
     let (half, top) = (6.0, 20.0);
@@ -128,14 +129,16 @@ fn a_valley_has_a_floor_and_sides() {
     assert_eq!(floor(half * FLOOR), top);
     let side = valley(half * FLOOR + 10.0, half, (top, top + 10.0 * SIDE + 1.0));
     assert!((side - (top + 10.0 * SIDE)).abs() < 1.0e-4, "{side}");
-    assert_eq!(valley(0.0, half, (top, top + 50.0)), top + 50.0 - CUT);
+    assert_eq!(valley(0.0, half, (top, top + 50.0)), top);
+    let past = half * FLOOR * GORGE + 1.0;
+    assert!(valley(past, half, (top, top + 50.0)) >= top + 50.0 - CUT);
     assert_eq!(valley(REACH, half, (top, top + 30.0)), top + 30.0);
     assert_eq!(valley(0.0, half, (top, top - 3.0)), top - 3.0);
 }
 
 /// Returns the unit direction `metres` to the side of the river course at `node`, which flows towards
 /// `next`, on a globe of `radius` metres.
-fn aside(node: DVec3, next: DVec3, metres: f64, radius: f64) -> DVec3 {
+pub(super) fn aside(node: DVec3, next: DVec3, metres: f64, radius: f64) -> DVec3 {
     let side = node.cross(next - node).normalize();
     (node + side * (metres / radius)).normalize()
 }

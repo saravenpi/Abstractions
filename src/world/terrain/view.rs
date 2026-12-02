@@ -44,13 +44,17 @@ impl Terrain {
     /// Returns the surface a channel bed puts at chart position `(x, z)`: a river bed, or the rock of a lava
     /// flow, wherever a flow runs on the globe, and nothing elsewhere or on the legacy plane, which has none.
     /// The terrain meshes paint the bed with this rule, and the placers keep out of a river with it. A view
-    /// too coarse to show a river has none.
-    pub fn bed(&self, x: f32, z: f32) -> Option<Surface> {
+    /// too coarse for a channel finds a bed within `reach` metres of a river, so the river reads from the
+    /// air as a line of cells; a view too coarse for a region grid has none.
+    pub fn bed(&self, x: f32, z: f32, reach: f32) -> Option<Surface> {
+        let reach = match self.grain {
+            Grain::Fine => 0.0,
+            Grain::Mid => reach,
+            Grain::Far => return None,
+        };
         match self.chart {
-            chart if chart != Chart::Flat && self.grain == Grain::Fine => {
-                self.globe.mark(chart.dir(x, z))
-            }
-            _ => None,
+            Chart::Flat => None,
+            chart => self.globe.mark(chart.dir(x, z), reach),
         }
     }
 
@@ -58,7 +62,7 @@ impl Terrain {
     /// it: shallow water to anything that would stand, grow or be built there. Where a river meets the sea
     /// its bed is sea floor.
     pub fn river_at(&self, x: f32, z: f32) -> bool {
-        self.bed(x, z) == Some(Surface::River) && self.height(x, z) > SEA_LEVEL
+        self.bed(x, z, 0.0) == Some(Surface::River) && self.height(x, z) > SEA_LEVEL
     }
 
     /// Returns the unit direction away from the planet centre at chart position `(x, z)`.

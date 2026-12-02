@@ -78,9 +78,16 @@ impl FlowMap {
         }
     }
 
-    /// Returns the ground `height` at planet point `p`, `local` grid steps into the cell, with the channels
-    /// of its bin cut in, each in its valley when `valleys` is set.
-    pub fn carve(&self, p: DVec3, local: [f64; 2], height: f32, valleys: bool) -> f32 {
+    /// Returns the ground `height` at planet point `p`, `local` grid steps into the cell, with the valleys of
+    /// the channels of its bin pressed in when `valleys` is set and the channels cut in their beds when
+    /// `beds` is set.
+    pub fn carve(
+        &self,
+        p: DVec3,
+        local: [f64; 2],
+        height: f32,
+        (valleys, beds): (bool, bool),
+    ) -> f32 {
         let open = match valleys {
             true => self.near(p, local).fold(height, |h, (distance, s, t)| {
                 let water = (along(s.top, t), height);
@@ -88,6 +95,9 @@ impl FlowMap {
             }),
             false => height,
         };
+        if !beds {
+            return open;
+        }
         self.near(p, local).fold(open, |h, (distance, s, t)| {
             let (half, bed) = (along(s.half, t), along(s.bed, t));
             let weight = pull(distance, half);
@@ -99,10 +109,10 @@ impl FlowMap {
     }
 
     /// Returns true when planet point `p`, `local` grid steps into the cell, lies in a channel bed, between
-    /// its banks.
-    pub fn bed(&self, p: DVec3, local: [f64; 2]) -> bool {
+    /// its banks, each bank at least `reach` metres from the middle.
+    pub fn bed(&self, p: DVec3, local: [f64; 2], reach: f32) -> bool {
         self.near(p, local)
-            .any(|(distance, s, t)| distance < along(s.half, t))
+            .any(|(distance, s, t)| distance < along(s.half, t).max(reach))
     }
 
     /// Returns the segments of the bin holding `local`, each with the distance from `p` to it and the share

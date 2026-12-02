@@ -5,8 +5,9 @@ use bevy::prelude::*;
 
 use super::Tab;
 use super::field::{Bind, Field};
+use super::preview::picture;
 use super::rows::{binding, reset, stepper, toggle};
-use crate::ui::{Icon, rows, section, sections};
+use crate::ui::{Icon, rows, section, sections, sign};
 
 /// Marks the container of one tab.
 #[derive(Component)]
@@ -111,7 +112,8 @@ pub fn ship(active: Tab) -> impl Bundle {
     page(Tab::Ship, active, content)
 }
 
-/// General tab: what is neither picture, controls nor sound.
+/// General tab: what is neither picture, controls nor sound. The crosshair section shows the
+/// crosshair over its two rows, as they set it.
 pub fn general(active: Tab) -> impl Bundle {
     let game = children![
         toggle("Check for updates", Field::CheckUpdates),
@@ -123,9 +125,15 @@ pub fn general(active: Tab) -> impl Bundle {
         stepper("Interface size", Field::Interface),
         toggle("Reduce motion", Field::ReduceMotion),
     ];
+    let crosshair = children![
+        picture(),
+        stepper("Crosshair size", Field::CrosshairSize),
+        stepper("Crosshair colour", Field::CrosshairColour),
+    ];
     let content = children![
         section(Icon::Planet, "Game", (rows(), game)),
         section(Icon::Monitor, "Interface", (rows(), interface)),
+        section(sign::CROSSHAIR, "Crosshair", (rows(), crosshair)),
     ];
     page(Tab::General, active, content)
 }

@@ -1,9 +1,9 @@
-//! Glass surfaces and what stands on them: a card that holds a group of things, a stat card
-//! that shows one number, a list row with one main action, and a badge.
+//! What stands on a glass panel besides rows: a stat card that shows one number, a list row
+//! with one main action, and a badge. A plain card is `ui::glass_card`.
 //!
 //! ```text
-//! +-----------------------+   glass_card: rounded glass, padding S4, its children S3 apart.
-//! |  WORLDS               |   stat_card: a name in capitals, the number large, a fact under it.
+//! +-----------------------+   stat_card: a name in capitals, the number large, a fact under
+//! |  WORLDS               |   it, on the raised glass of a card.
 //! |  12                   |
 //! |  3 played this week   |
 //! +-----------------------+
@@ -15,7 +15,6 @@
 use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
 
-use super::shape::{Radius, round};
 use crate::ui::icon::{Icon, icon_slot};
 use crate::ui::item::{frame, label};
 use crate::ui::key_line::key_label;
@@ -23,25 +22,6 @@ use crate::ui::keys::{KEY_GAP, KeyName};
 use crate::ui::style::{Selected, Tone};
 use crate::ui::theme;
 use crate::ui::widgets::{caps, text};
-
-/// Marks a glass card.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct GlassCard;
-
-/// A card: a rounded glass surface that holds a group of things, its children under each other.
-/// Use it to set a group apart on a page; it takes no pointer and no focus. For a card the
-/// player chooses, use `card`.
-pub fn glass_card() -> impl Bundle {
-    let node = Node {
-        flex_direction: FlexDirection::Column,
-        flex_shrink: 0.0,
-        row_gap: px(theme::S3),
-        padding: UiRect::all(px(theme::S4)),
-        border_radius: round(Radius::Large),
-        ..default()
-    };
-    (GlassCard, node, BackgroundColor(theme::GLASS))
-}
 
 /// A stat card: `name` in spaced capitals, `value` in heading text and `fact` in small secondary
 /// text, on glass. Use it for the one number a player looks for, never for a row of settings.
@@ -51,8 +31,8 @@ pub fn stat_card(name: &str, value: impl Into<String>, fact: impl Into<String>) 
         flex_direction: FlexDirection::Column,
         flex_shrink: 0.0,
         row_gap: px(theme::S1),
-        padding: UiRect::all(px(theme::S4)),
-        border_radius: round(Radius::Large),
+        padding: UiRect::all(px(theme::S3)),
+        border_radius: BorderRadius::all(px(theme::RADIUS_M)),
         ..default()
     };
     let number = (
@@ -61,9 +41,8 @@ pub fn stat_card(name: &str, value: impl Into<String>, fact: impl Into<String>) 
     );
     let under = text(fact, theme::FONT_SMALL, theme::TEXT_2);
     (
-        GlassCard,
         node,
-        BackgroundColor(theme::GLASS),
+        BackgroundColor(theme::GLASS_RAISED),
         children![caps(name), number, under],
     )
 }
@@ -119,7 +98,7 @@ pub fn list_row(
         column_gap: px(theme::ICON_GAP),
         padding: UiRect::horizontal(px(theme::INSET)),
         overflow: Overflow::clip(),
-        border_radius: round(Radius::Medium),
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     };
     let mark = icon_slot(symbol.into(), Tone::Plain);
@@ -135,25 +114,24 @@ pub fn list_row(
 /// What a badge says, which picks its fill and its text colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BadgeTone {
-    /// A plain fact: glass.
+    /// A plain fact.
     Neutral,
-    /// The one that matters: filled.
+    /// The one that matters: filled white, with ink text.
     Accent,
-    /// Something to watch.
+    /// Something to watch: the warning colour, which is kept for warnings.
     Warn,
-    /// Something wrong.
+    /// Something wrong: the danger colour, which is kept for what is broken.
     Danger,
 }
 
 impl BadgeTone {
     /// Returns the fill and the text colour of the badge.
     pub fn colours(self) -> (Color, Color) {
-        let tint = |colour: Color| colour.with_alpha(super::skin::TINT[0]);
         match self {
-            BadgeTone::Neutral => (theme::GLASS_RAISED, theme::TEXT),
-            BadgeTone::Accent => (theme::ACCENT, theme::INK),
-            BadgeTone::Warn => (tint(theme::WARN), theme::WARN),
-            BadgeTone::Danger => (tint(theme::DANGER), theme::DANGER),
+            BadgeTone::Neutral => (theme::SELECT, theme::TEXT),
+            BadgeTone::Accent => (theme::PRIMARY, theme::INK),
+            BadgeTone::Warn => (theme::SELECT, theme::WARN),
+            BadgeTone::Danger => (theme::SELECT, theme::DANGER),
         }
     }
 }
@@ -167,7 +145,7 @@ pub fn badge(words: &str, tone: BadgeTone) -> impl Bundle {
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
         padding: UiRect::horizontal(px(theme::S2)),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     let said = (

@@ -1,5 +1,6 @@
-//! Theme tests: the backdrops are translucent, the scales are whole pixels on the grid, and
-//! text keeps its contrast over the brightest world.
+//! Theme tests: the backdrops are translucent, the scales are whole pixels on the grid, the
+//! radii are steps of the spacing scale, and text keeps its contrast over the brightest world.
+//! The tone ramp is held in `tests_tone`.
 
 use bevy::prelude::*;
 
@@ -28,7 +29,7 @@ fn white_text_keeps_its_contrast_over_a_white_world() {
     assert!((contrast(0.0, 1.0) - 21.0).abs() < 1e-3);
 }
 
-/// Ink on the accent fill is readable.
+/// Ink on the white fill of the primary action is readable.
 #[test]
 fn ink_is_readable_on_the_accent() {
     let accent = luminance(theme::ACCENT.to_srgba());
@@ -76,6 +77,18 @@ fn sizes_are_whole_pixels_on_the_grid() {
     assert!(grid.iter().all(|size| size % 4.0 == 0.0));
     assert_eq!(theme::ICON, 24.0);
     assert_eq!(theme::EDGE, theme::S5);
+}
+
+/// The corner radii are steps of the spacing scale, each larger than the last, and the pill
+/// radius is more than half of any control, so a button of any height has half circles for ends.
+#[test]
+fn the_radii_are_on_the_spacing_scale() {
+    assert_eq!(
+        (theme::RADIUS_S, theme::RADIUS_M, theme::RADIUS_L),
+        (theme::S2, theme::S3, theme::S4)
+    );
+    const { assert!(theme::RADIUS_S < theme::RADIUS_M && theme::RADIUS_M < theme::RADIUS_L) };
+    const { assert!(theme::RADIUS_PILL > 360.0) };
 }
 
 /// The type scale is 16, 20, 32 and 72, and each line height is at least 1.25 times its size.

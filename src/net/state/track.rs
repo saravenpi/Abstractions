@@ -65,6 +65,8 @@ pub struct Remotes {
     pub vitals: HashMap<PlayerId, Held<VitalsBody>>,
     /// Active ship pilots mapped by ship owner id to current pilot player id.
     pub pilots: HashMap<PlayerId, PlayerId>,
+    /// The player in the passenger seat of each ship, by the owner id of the ship.
+    pub passengers: HashMap<PlayerId, PlayerId>,
 }
 
 /// When a record came, on the universe clock the buffers sample on and on the local clock the
@@ -79,18 +81,6 @@ pub struct Arrival<'a> {
 }
 
 impl Remotes {
-    /// Returns the current pilot of `ship` when another or local player sits at its controls.
-    pub fn pilot_of(&self, ship: PlayerId) -> Option<PlayerId> {
-        self.pilots.get(&ship).copied()
-    }
-
-    /// Returns the owner id of the ship currently piloted by `pilot`, if any.
-    pub fn ship_of(&self, pilot: PlayerId) -> Option<PlayerId> {
-        self.pilots
-            .iter()
-            .find_map(|(ship, active)| (*active == pilot).then_some(*ship))
-    }
-
     /// Returns the map of every kind of record, to take and sweep them alike.
     pub(super) fn stores(&mut self) -> [&mut dyn Store; Kind::COUNT] {
         [

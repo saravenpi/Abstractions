@@ -32,7 +32,8 @@ use crate::ui::style;
 
 /// Registers what answers an activated control.
 fn observers(app: &mut App) {
-    app.add_observer(toggle::flip)
+    app.add_observer(skin::rest)
+        .add_observer(toggle::flip)
         .add_observer(values::press)
         .add_observer(choice::pick)
         .add_observer(field_keys::clear)
@@ -63,10 +64,6 @@ fn shows(app: &mut App) {
     app.add_systems(
         Update,
         (
-            (skin::faces, skin::inks)
-                .chain()
-                .run_if(any_with_component::<skin::Skin>)
-                .after(style::focus_on_hover),
             toggle::show.run_if(any_with_component::<toggle::Toggle>),
             values::show.run_if(any_with_component::<slider::Slider>),
             values::print.run_if(any_with_component::<stepper::Readout>),

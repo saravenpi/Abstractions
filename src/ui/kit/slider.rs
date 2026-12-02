@@ -12,7 +12,6 @@
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 
-use super::shape::{Radius, round};
 use super::stepper::Readout;
 use crate::ui::icon::Icon;
 use crate::ui::item::{entry, label};
@@ -83,7 +82,6 @@ fn bar(width: Val, fill: Color) -> impl Bundle {
         top: px(theme::S1),
         width,
         height: px(theme::S2),
-        border_radius: round(Radius::Pill),
         ..default()
     };
     (node, BackgroundColor(fill))
@@ -96,7 +94,7 @@ fn knob(share: f32) -> impl Bundle {
         left: percent(share * 100.0),
         width: px(theme::S3),
         height: px(theme::S3),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     (SliderKnob, node, BackgroundColor(theme::TEXT))

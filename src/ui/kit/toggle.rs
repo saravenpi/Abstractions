@@ -3,8 +3,8 @@
 //! a choice list.
 //!
 //! ```text
-//! [ [i] Name ................................ (o  ) ]   off: glass track, dim knob at the left
-//! [ [i] Name ................................ (  o) ]   on: filled track, dark knob at the right
+//! [ [i] Name ................................ (o  ) ]   off: faint track, dim knob at the left
+//! [ [i] Name ................................ (  o) ]   on: white track, dark knob at the right
 //! ```
 //!
 //! Enter, Space or a click flips it. The row sends [`Edited`] with [`Value::Flag`].
@@ -14,7 +14,6 @@ use bevy::ui::InteractionDisabled;
 use bevy::ui_widgets::Activate;
 
 use super::edit::{Edited, Value};
-use super::shape::{Radius, round};
 use crate::ui::icon::Icon;
 use crate::ui::item::entry;
 use crate::ui::style::Tone;
@@ -41,11 +40,7 @@ pub struct SwitchKnob;
 pub fn switch_look(on: bool) -> (Color, Color, JustifyContent) {
     match on {
         true => (theme::ACCENT, theme::INK, JustifyContent::FlexEnd),
-        false => (
-            theme::GLASS_RAISED,
-            theme::TEXT_2,
-            JustifyContent::FlexStart,
-        ),
+        false => (theme::HAIRLINE, theme::TEXT_2, JustifyContent::FlexStart),
     }
 }
 
@@ -59,13 +54,13 @@ fn switch(on: bool) -> impl Bundle {
         align_items: AlignItems::Center,
         justify_content: end,
         padding: UiRect::all(px(theme::S1)),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     let dot = Node {
         width: px(theme::S3),
         height: px(theme::S3),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     (

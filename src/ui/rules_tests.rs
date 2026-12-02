@@ -1,7 +1,7 @@
-//! Rule tests: only `kit/shape.rs` rounds a corner in the interface code, by a radius token,
-//! only the HUD shadow is ever cast, the fades ease out and stay in range, the alignment grid
-//! and the section gaps hold, and one concept has one icon. The rules that need a built page
-//! are held in `menus/tests/rules.rs`.
+//! Rule tests: every corner radius comes from a token, only the HUD shadow is ever cast, the
+//! fades ease out and stay in range, the alignment grid and the section gaps hold, and one
+//! concept has one icon. The rules that
+//! need a built page are held in `menus/tests/rules.rs`.
 
 use std::path::{Path, PathBuf};
 
@@ -11,10 +11,13 @@ use super::{motion, sign, theme};
 /// Folders whose code builds interface nodes.
 const FOLDERS: [&str; 4] = ["ui", "map", "computer", "menus"];
 
-/// Files allowed to name a border radius: the shapes of the kit, which round every corner by a
-/// radius token, and the rings of orbits on the map picture, until the owner says whether the
-/// picture is exempt.
-const EXEMPT: [&str; 2] = ["computer/orbits.rs", "ui/kit/shape.rs"];
+/// Files allowed to write a radius that is not a token: the rings of orbits on the map
+/// picture, which are circles of the picture and not chrome.
+const EXEMPT: [&str; 1] = ["computer/orbits.rs"];
+
+/// What a line that names `BorderRadius` must also name: a radius token of the theme, or zero
+/// for what stays square, such as the game picture, the minimap picture and a meter.
+const RADII: [&str; 2] = ["theme::RADIUS_", "ZERO"];
 
 /// Returns every Rust file under `dir`.
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -31,10 +34,10 @@ fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// No interface code names a border radius itself: a corner is rounded through `ui::round`, so
-/// its radius is always a token.
+/// Every node of the interface that sets a border radius takes it from a token of the theme,
+/// on the line that names `BorderRadius`: `BorderRadius::all(px(theme::RADIUS_M))`.
 #[test]
-fn every_corner_is_rounded_by_the_kit() {
+fn every_radius_is_a_token() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = Vec::new();
     for folder in FOLDERS {
@@ -53,9 +56,10 @@ fn every_corner_is_rounded_by_the_kit() {
         let text = std::fs::read_to_string(&file).unwrap();
         for (at, line) in text.lines().enumerate() {
             let code = line.split("//").next().unwrap_or_default();
-            let rounded = code.contains("BorderRadius") && !code.contains("ZERO");
-            let rounded = rounded && !code.trim_start().starts_with("use ");
-            assert!(!rounded, "{name}:{}: {line}", at + 1);
+            let named = RADII.iter().any(|radius| code.contains(radius));
+            let free = code.contains("BorderRadius") && !named;
+            let free = free && !code.trim_start().starts_with("use ");
+            assert!(!free, "{name}:{}: {line}", at + 1);
         }
     }
 }

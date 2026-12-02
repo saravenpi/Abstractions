@@ -1,5 +1,5 @@
-//! Feeding the cockpit of the ship the player flies: the controls from its helm and its state,
-//! the instruments from the same telemetry the HUD reads, and the pilot from the seat.
+//! Feeding the cockpit of the ship the player flies or rides: the controls from its helm and its
+//! state, the instruments from the same telemetry the HUD reads, and the seat the player sits in.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -13,7 +13,7 @@ use crate::computer::{Destination, ship_position, target_position};
 use crate::condition::Condition;
 use crate::player::Player;
 use crate::render::Heat;
-use crate::ship::board::Hatch;
+use crate::ship::board::{Fleet, Hatch};
 use crate::ship::body::Ship;
 use crate::ship::helm::Helm;
 use crate::ship::sim::{Cosmos, Pace};
@@ -58,6 +58,8 @@ pub struct Flight<'w> {
     location: Res<'w, Location>,
     /// Whether the player stands at the hatch.
     hatch: Option<Res<'w, Hatch>>,
+    /// Which seat the player sits in, in a session.
+    fleet: Option<Res<'w, Fleet>>,
 }
 
 impl Flight<'_> {
@@ -113,6 +115,20 @@ impl Flight<'_> {
         lamps
     }
 
+    /// Returns who sits in the pilot seat and in the passenger seat of a ship whose cockpit held
+    /// `seats`, given the body `local` of the player at this machine: that body in the seat it
+    /// took, and in the other seat whoever the session sat there, never that body twice.
+    fn seats(&self, seats: [Option<Entity>; 2], local: Option<Entity>) -> [Option<Entity>; 2] {
+        let seated = self.location.travel == Travel::InShip;
+        let riding = self.fleet.as_deref().is_some_and(|f| f.riding.is_some());
+        let own = local.filter(|_| seated).map(|_| usize::from(riding));
+        let others = seats.map(|seat| seat.filter(|held| Some(*held) != local));
+        std::array::from_fn(|seat| match own == Some(seat) {
+            true => local,
+            false => others[seat],
+        })
+    }
+
     /// Returns everything the instruments of `ship` read.
     fn readings(&self, ship: &Ship, placed: &Placed) -> Readings {
         let base = Readings::of(&self.telemetry, ship.gear);
@@ -129,8 +145,8 @@ impl Flight<'_> {
 
 /// Feeds the cockpit of the local ship: the stick is the real pitch, yaw and roll input,
 /// whoever gives it, the lever the real throttle, the gear lever and the warp switch the real
-/// gear and drive, the instruments what they measure, and the pilot the local player while
-/// seated.
+/// gear and drive, the instruments what they measure, and the local player in the seat it
+/// took. In the passenger seat the stick is the pilot's, which the session writes on the helm.
 pub fn feed(
     flight: Flight,
     players: Query<(Entity, &PlayerId), With<Player>>,
@@ -138,7 +154,8 @@ pub fn feed(
 ) {
     let (ship, placed, mut cockpit) = ship.into_inner();
     let local = players.iter().find(|(_, id)| **id == PlayerId::LOCAL);
-    let seated = flight.location.travel == Travel::InShip;
+    let local = local.map(|(player, _)| player);
+    let [pilot, passenger] = flight.seats([cockpit.pilot, cockpit.passenger], local);
     let fed = Cockpit {
         asked: Levers {
             stick: flight.helm.controls.turn.as_vec3(),
@@ -147,7 +164,8 @@ pub fn feed(
             warp: switch(ship.warp),
         },
         read: flight.readings(ship, placed),
-        pilot: local.filter(|_| seated).map(|(player, _)| player),
+        pilot,
+        passenger,
         open: flight.hatch.as_ref().is_some_and(|hatch| hatch.near),
         ..*cockpit
     };

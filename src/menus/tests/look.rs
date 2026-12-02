@@ -1,5 +1,5 @@
-//! Look tests inside the app: every rounded corner is a radius token, and menus fall back to a plain dark veil
-//! where the blurred backdrop is not available.
+//! Look tests inside the app: every corner radius is a token and the menu entries are pills,
+//! and menus fall back to a plain dark veil where the blurred backdrop is not available.
 
 use bevy::prelude::*;
 
@@ -7,7 +7,7 @@ use super::app;
 use super::flow::open;
 use crate::menus::Menu;
 use crate::menus::main_menu::Board;
-use crate::ui::{Backdrop, Blurred, on_scale, theme};
+use crate::ui::{Backdrop, Blurred, theme};
 
 /// The menus that can be opened.
 const MENUS: [Menu; 5] = [
@@ -18,21 +18,46 @@ const MENUS: [Menu; 5] = [
     Menu::Pause,
 ];
 
-/// Every node of every menu is square or rounded by a radius token, and has no border.
+/// The corner radii a node may have: none for what stays square, and the four tokens.
+const RADII: [f32; 5] = [
+    0.0,
+    theme::RADIUS_S,
+    theme::RADIUS_M,
+    theme::RADIUS_L,
+    theme::RADIUS_PILL,
+];
+
+/// Returns the one circular radius the four corners of `node` share, if they share one.
+fn even(node: &Node) -> Option<Val> {
+    let radius = node.border_radius;
+    let corners = [radius.top_right, radius.bottom_right, radius.bottom_left];
+    let first = radius.top_left;
+    let same = corners.into_iter().all(|corner| corner == first);
+    (same && first.x == first.y).then_some(first.x)
+}
+
+/// Whether the corners of `node` are square or rounded by one token of the theme.
+pub(super) fn shaped(node: &Node) -> bool {
+    even(node).is_some_and(|radius| RADII.iter().any(|token| radius == Val::Px(*token)))
+}
+
+/// Every node of every menu is square or rounded by a token of the theme, and the entries of
+/// the menus are pills.
 #[test]
-fn every_corner_is_a_token() {
-    let mut app = app("square");
-    let mut seen = 0;
+fn every_radius_is_a_token() {
+    let mut app = app("shapes");
+    let (mut seen, mut pills) = (0, 0);
     for menu in MENUS {
         open(&mut app, menu);
         let mut nodes = app.world_mut().query::<&Node>();
         for node in nodes.iter(app.world()) {
-            assert!(on_scale(node.border_radius), "{menu:?} {node:?}");
-            assert_eq!(node.border, UiRect::DEFAULT, "{menu:?}");
+            assert!(shaped(node), "{menu:?} {node:?}");
+            pills += usize::from(even(node) == Some(Val::Px(theme::RADIUS_PILL)));
             seen += 1;
         }
     }
     assert!(seen > 200, "only {seen} nodes were checked");
+    assert!(pills >= MENUS.len(), "only {pills} pills were seen");
 }
 
 /// Without a renderer there is no blur material, and every menu keeps its dark veil, except

@@ -1,65 +1,37 @@
-//! Tests of what the kit computes without an app: the fills and the text colours of the pills,
-//! the steps of a stepper and of a slider, what a field prints, and the radius scale.
+//! Tests of what the kit computes without an app: the marks a skin picks, the colours of a
+//! badge, the steps of a stepper and of a slider, and what a field prints.
 
 use bevy::prelude::*;
 
-use crate::ui::kit::skin::{fill, ink};
 use crate::ui::kit::toggle::switch_look;
-use crate::ui::style::Look;
 use crate::ui::{
-    Face, Ink, Radius, Skin, Slider, Stepper, TextField, edit_text, on_scale, round, sweep_offset,
-    theme,
+    BadgeTone, Skin, Slider, Stepper, TextField, Tone, edit_text, sweep_offset, theme,
 };
 
-/// Returns the face of a pill in `look`, not chosen and usable.
-fn face(look: Look) -> Face {
-    Face { look, ..default() }
+/// One skin is the primary action, the glass and the danger pills rest on a fill, and the
+/// clear pill dims its label. No skin has a hue: a destructive action is told by its words.
+#[test]
+fn a_skin_picks_its_marks() {
+    let skins = [Skin::Primary, Skin::Glass, Skin::Ghost, Skin::Danger];
+    let primary: Vec<bool> = skins.iter().map(|skin| skin.primary()).collect();
+    assert_eq!(primary, [true, false, false, false]);
+    let rests: Vec<bool> = skins.iter().map(|skin| skin.rests_on_glass()).collect();
+    assert_eq!(rests, [false, true, false, true]);
+    assert_eq!(Skin::Primary.tone(), Tone::Accent);
+    assert_eq!(Skin::Ghost.tone(), Tone::Muted);
+    assert_eq!(Skin::Danger.tone(), Tone::Danger);
+    assert_eq!(Skin::default(), Skin::Glass);
 }
 
-/// Every pill shows the focus by its fill: the current one differs from the resting one, and
-/// the held one from both. No pill needs a ring.
+/// A badge is white with ink text when it is the one that matters, and a warning or a danger
+/// badge keeps the fill of a plain one and differs by its text.
 #[test]
-fn every_pill_shows_focus_by_its_fill() {
-    for skin in [Skin::Primary, Skin::Glass, Skin::Ghost, Skin::Danger] {
-        let rest = fill(skin, face(Look::Rest));
-        let current = fill(skin, face(Look::Active));
-        let held = fill(skin, face(Look::Pressed));
-        assert_ne!(rest, current, "{skin:?}");
-        assert_ne!(current, held, "{skin:?}");
-        assert_ne!(rest, held, "{skin:?}");
-    }
-    assert_eq!(fill(Skin::Ghost, face(Look::Rest)), Color::NONE);
-    assert_eq!(fill(Skin::Primary, face(Look::Active)), theme::ACCENT);
-}
-
-/// The filled pill prints dark on its fill, the danger pill in the danger colour, and a
-/// disabled pill of any kind is glass with disabled text. A chosen pill looks held.
-#[test]
-fn a_pill_colours_its_text_with_its_fill() {
-    let rest = face(Look::Rest);
-    assert_eq!(ink(Skin::Primary, rest, Ink::Label), theme::INK);
-    assert_eq!(ink(Skin::Primary, rest, Ink::Key), theme::INK);
-    assert_eq!(ink(Skin::Danger, rest, Ink::Label), theme::DANGER);
-    assert_eq!(ink(Skin::Glass, rest, Ink::Label), theme::TEXT);
-    assert_eq!(ink(Skin::Glass, rest, Ink::Key), theme::TEXT_2);
-    assert_eq!(ink(Skin::Ghost, rest, Ink::Label), theme::TEXT_2);
-    assert_eq!(
-        ink(Skin::Ghost, face(Look::Active), Ink::Label),
-        theme::TEXT
-    );
-    let off = Face {
-        disabled: true,
-        ..rest
-    };
-    let chosen = Face {
-        chosen: true,
-        ..rest
-    };
-    for skin in [Skin::Primary, Skin::Glass, Skin::Ghost, Skin::Danger] {
-        assert_eq!(fill(skin, off), theme::GLASS, "{skin:?}");
-        assert_eq!(ink(skin, off, Ink::Label), theme::TEXT_OFF, "{skin:?}");
-        assert_eq!(fill(skin, chosen), fill(skin, face(Look::Pressed)));
-    }
+fn a_badge_picks_its_colours() {
+    assert_eq!(BadgeTone::Accent.colours(), (theme::PRIMARY, theme::INK));
+    assert_eq!(BadgeTone::Neutral.colours().1, theme::TEXT);
+    assert_eq!(BadgeTone::Warn.colours().1, theme::WARN);
+    assert_eq!(BadgeTone::Danger.colours().1, theme::DANGER);
+    assert_eq!(BadgeTone::Warn.colours().0, BadgeTone::Neutral.colours().0);
 }
 
 /// A stepper stops at both ends when stepped, wraps when activated, and prints its number with
@@ -114,19 +86,17 @@ fn a_field_prints_and_edits() {
     assert_eq!(value, "Mir");
 }
 
-/// A switch is filled with its knob at the right when on, glass with its knob at the left when
-/// off; the sweep of a busy bar stays on its track; a corner is square or a radius token.
+/// A switch is white with its knob at the right when on, faint with its knob at the left when
+/// off, and the sweep of a busy bar stays on its track.
 #[test]
-fn switches_sweeps_and_corners_hold() {
+fn switches_and_sweeps_hold() {
     assert_eq!(switch_look(true).0, theme::ACCENT);
+    assert_eq!(switch_look(true).1, theme::INK);
     assert_eq!(switch_look(true).2, JustifyContent::FlexEnd);
-    assert_eq!(switch_look(false).0, theme::GLASS_RAISED);
+    assert_eq!(switch_look(false).0, theme::HAIRLINE);
     assert_eq!(switch_look(false).2, JustifyContent::FlexStart);
     for tenth in 0..100 {
         let left = sweep_offset(tenth as f32 * 0.1);
         assert!((0.0..=75.0).contains(&left), "{left}");
     }
-    assert!(on_scale(BorderRadius::ZERO));
-    assert!(Radius::ALL.into_iter().all(|step| on_scale(round(step))));
-    assert_ne!(round(Radius::Small), round(Radius::Medium));
 }

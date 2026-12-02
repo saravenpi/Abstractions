@@ -2,7 +2,9 @@
 //! keeping piloted ships alive after an owner leaves.
 
 use abstractions_net::io::ClientEvent;
-use abstractions_net::wire::{Body, Head, Kind, Record, ServerMsg, ShipBody, ShipEvent, push};
+use abstractions_net::wire::{
+    Body, Head, Kind, Record, Seat, ServerMsg, ShipBody, ShipEvent, push,
+};
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
@@ -14,7 +16,7 @@ use crate::sim::PlayerId;
 use crate::space::{Frame, Placed};
 
 /// Builds a `Kind::Ship` datagram packet for `ship` on `body` at `pos` sampled at `time`.
-fn ship_batch(
+pub(super) fn ship_batch(
     ship: PlayerId,
     frame: abstractions_net::wire::Frame,
     pos: DVec3,
@@ -41,7 +43,7 @@ fn ship_batch(
 }
 
 /// Initializes a test `App` with `Fleet`, a local `Ship` on the home ground and an active `Link`.
-fn ship_app(tag: &str) -> (App, Script, abstractions_net::ids::BodyId, DVec3) {
+pub(super) fn ship_app(tag: &str) -> (App, Script, abstractions_net::ids::BodyId, DVec3) {
     let mut app = app(tag);
     let (home, spot) = ground();
     let ship_pos = spot + DVec3::Y * 2.0;
@@ -81,11 +83,13 @@ fn boarding_remote_ship_seeds_local_and_survives_owner_leave() {
         .push_back(ClientEvent::Message(ServerMsg::Ship(ShipEvent::Boarded {
             ship: friend,
             pilot: YOU,
+            seat: Seat::Pilot,
         })));
     wire.events
         .push_back(ClientEvent::Message(ServerMsg::Ship(ShipEvent::Boarded {
             ship: third,
             pilot: friend,
+            seat: Seat::Pilot,
         })));
     drop(wire);
     frame_at(&mut app, 500.2);
@@ -115,6 +119,7 @@ fn remote_pilot_boarding_local_ship_sets_yield_local() {
     let stolen = ServerMsg::Ship(ShipEvent::Boarded {
         ship: YOU,
         pilot: friend,
+        seat: Seat::Pilot,
     });
     script
         .lock()

@@ -4,7 +4,6 @@ use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
 
 use super::item::frame;
-use super::kit::shape::{Radius, round};
 use super::theme;
 use super::widgets::caps;
 
@@ -19,7 +18,7 @@ fn strip(height: f32, justify: JustifyContent, gap: f32) -> Node {
         column_gap: px(gap),
         padding: UiRect::horizontal(px(theme::INSET)),
         overflow: Overflow::clip(),
-        border_radius: round(Radius::Medium),
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     }
 }

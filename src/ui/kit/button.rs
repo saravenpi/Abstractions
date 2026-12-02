@@ -8,49 +8,29 @@
 //! (  [i] Label  )        (  [i] Label   Key  )        ( i )
 //! button                 key_button                   icon_button, with a tooltip
 //! ```
+//!
+//! | State | Primary | Glass, Danger | Ghost |
+//! | --- | --- | --- | --- |
+//! | Rest | `PRIMARY`, ink text | `GLASS_RAISED` | no fill, dimmed label |
+//! | Pointer | `ACCENT` | `SELECT` | `HOVER` |
+//! | Focus | `ACCENT` | `SELECT` | `FOCUS` |
+//! | Held | `PRIMARY` | `PRESSED` | `PRESSED` |
+//! | Disabled | no fill, `TEXT_OFF` | no fill, `TEXT_OFF` | no fill, `TEXT_OFF` |
 
 use bevy::input_focus::tab_navigation::TabIndex;
-use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
-use bevy::ui_widgets::Button;
 
-use super::shape::{CONTROL, CONTROL_LARGE, Radius, round};
-use super::skin::{Face, Ink, Skin, ink};
-use crate::ui::icon::{ICON_FONT, Icon};
-use crate::ui::key_line::{KeyLine, key_text};
-use crate::ui::keys::{KEY_GAP, KeyName};
+use super::shape::{CONTROL, CONTROL_LARGE};
+use super::skin::Skin;
+use crate::ui::icon::{Icon, icon};
+use crate::ui::item::{frame, label};
+use crate::ui::key_line::KeyLine;
+use crate::ui::keys::{KEY_GAP, key_cap};
+use crate::ui::style::Primary;
 use crate::ui::theme;
 use crate::ui::tooltip::Tip;
 
-/// The picture of a button, coloured with it.
-fn glyph(symbol: Icon, skin: Skin) -> impl Bundle {
-    let node = Node {
-        min_width: px(theme::ICON),
-        flex_shrink: 0.0,
-        ..default()
-    };
-    (
-        Text::new(symbol.glyph()),
-        TextFont::from_font_size(theme::ICON).with_font(ICON_FONT),
-        TextLayout::no_wrap(),
-        TextColor(ink(skin, Face::default(), Ink::Label)),
-        Ink::Label,
-        node,
-    )
-}
-
-/// The label of a button, on one line, coloured with it.
-fn words(content: &str, size: f32, skin: Skin) -> impl Bundle {
-    (
-        Text::new(content),
-        TextFont::from_font_size(size),
-        TextLayout::no_wrap(),
-        TextColor(ink(skin, Face::default(), Ink::Label)),
-        Ink::Label,
-    )
-}
-
-/// The picture, when there is one, then the label.
+/// The picture, when there is one, then the label in text of `size`.
 fn face(symbol: Option<Icon>, content: &str, size: f32, skin: Skin) -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
@@ -60,14 +40,14 @@ fn face(symbol: Option<Icon>, content: &str, size: f32, skin: Skin) -> impl Bund
     let content = content.to_string();
     let parts = SpawnWith(move |parent: &mut ChildSpawner| {
         if let Some(symbol) = symbol {
-            parent.spawn(glyph(symbol, skin));
+            parent.spawn(icon(symbol, skin.tone()));
         }
-        parent.spawn(words(&content, size, skin));
+        parent.spawn(label(content, size, skin.tone()));
     });
     (node, Children::spawn(parts))
 }
 
-/// What every pill carries: the widget, its hover state, its skin and its shape, `height` high.
+/// What every pill carries: the widget, its look, its skin and its shape, `height` high.
 fn pill(skin: Skin, height: f32) -> impl Bundle {
     let node = Node {
         height: px(height),
@@ -76,12 +56,10 @@ fn pill(skin: Skin, height: f32) -> impl Bundle {
         justify_content: JustifyContent::Center,
         column_gap: px(KEY_GAP),
         padding: UiRect::horizontal(px(theme::S3)),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
-    let face = Face::default();
-    let fill = BackgroundColor(super::skin::fill(skin, face));
-    (Button, Hovered::default(), skin, face, fill, node)
+    (frame(), skin, Primary(skin.primary()), node)
 }
 
 /// A button the keyboard can reach: a pill with a picture and a label, in the tab order of
@@ -92,8 +70,8 @@ pub fn button(
     content: &str,
     skin: Skin,
 ) -> impl Bundle {
-    let label = face(symbol.into(), content, theme::FONT_SMALL, skin);
-    (pill(skin, CONTROL), TabIndex(group), children![label])
+    let words = face(symbol.into(), content, theme::FONT_SMALL, skin);
+    (pill(skin, CONTROL), TabIndex(group), children![words])
 }
 
 /// The one main action of a screen: a larger pill in body text. Use one a screen at most.
@@ -103,27 +81,21 @@ pub fn button_large(
     content: &str,
     skin: Skin,
 ) -> impl Bundle {
-    let label = face(symbol.into(), content, theme::FONT_BODY, skin);
-    (pill(skin, CONTROL_LARGE), TabIndex(group), children![label])
+    let words = face(symbol.into(), content, theme::FONT_BODY, skin);
+    (pill(skin, CONTROL_LARGE), TabIndex(group), children![words])
 }
 
 /// A pointer button that shows the key doing the same thing. It takes no keyboard focus: the
-/// key is its keyboard access. Use it in the bar of actions of a list or a page.
+/// key is its keyboard access. Use it in the bar of actions of a list or a page. `ui::action`
+/// is the same button without a skin, for the screens written before the kit.
 pub fn key_button(
     symbol: impl Into<Option<Icon>>,
     content: &str,
     key: impl Into<KeyLine>,
     skin: Skin,
 ) -> impl Bundle {
-    let rest = ink(skin, Face::default(), Ink::Key);
-    let cap = (
-        KeyName,
-        key_text(key, theme::FONT_SMALL, rest),
-        TextLayout::no_wrap(),
-        Ink::Key,
-    );
-    let label = face(symbol.into(), content, theme::FONT_SMALL, skin);
-    (pill(skin, CONTROL), children![label, cap])
+    let words = face(symbol.into(), content, theme::FONT_SMALL, skin);
+    (pill(skin, CONTROL), children![words, key_cap(key)])
 }
 
 /// A round button with only a picture, named by its tooltip `tip`. Use it where a label has no
@@ -135,11 +107,9 @@ pub fn icon_button(symbol: Icon, tip: &'static str, skin: Skin) -> impl Bundle {
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
         justify_content: JustifyContent::Center,
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
-    let face = Face::default();
-    let fill = BackgroundColor(super::skin::fill(skin, face));
-    let pill = (Button, Hovered::default(), skin, face, fill, node);
-    (pill, Tip(tip), children![glyph(symbol, skin)])
+    let round = (frame(), skin, Primary(skin.primary()), node);
+    (round, Tip(tip), children![icon(symbol, skin.tone())])
 }

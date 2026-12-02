@@ -9,12 +9,13 @@ use abstractions_net::wire::{ShipBody, WARP_ACTIVE, WARP_SPOOLING};
 use avian3d::prelude::{ColliderDisabled, RigidBody};
 use bevy::prelude::*;
 
+use super::seat::fit;
 use super::{Eye, Sight, drop_puppet, seen, shown, visible};
 use crate::net::state::Remote;
 use crate::net::state::track::{Remotes, Track};
 use crate::screens::Screen;
 use crate::ship::cockpit::{Cockpit, Lamp, Levers, Readings, Seen};
-use crate::ship::{self, Engine, Leg, SEAT, level_of, reach, top_speed};
+use crate::ship::{self, Engine, Fleet, Leg, level_of, reach, top_speed};
 use crate::space::{Deck, Placed};
 
 /// Rank of the engine glow among the skins of the shared ship look.
@@ -33,11 +34,6 @@ type Hulls<'w, 's> = Query<
     With<Remote>,
 >;
 
-/// The seat of a ship puppet: the child of the hull at the eyes of its pilot, which a seated
-/// robot hangs from.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct Seat(pub Entity);
-
 /// The legs of every ship, with the ship each hangs from.
 type Legs<'w, 's> = Query<'w, 's, (&'static ChildOf, &'static mut Transform), With<Leg>>;
 
@@ -49,7 +45,7 @@ type Spawner<'w, 's> = (
 );
 
 /// Spawns the puppet of a ship at `placed` and returns it. Its engine glow is a copy of the
-/// shared one, so it lights with this hull alone, and it has a seat a robot can sit in.
+/// shared one, so it lights with this hull alone, and it has the two seats robots can sit in.
 fn spawn((commands, looks, materials): &mut Spawner, eye: &Eye, placed: Placed) -> Entity {
     let shared = materials.get(&looks.skins[GLOW]).cloned();
     let glow = shared.map_or_else(|| looks.skins[GLOW].clone(), |copy| materials.add(copy));
@@ -66,13 +62,10 @@ fn spawn((commands, looks, materials): &mut Spawner, eye: &Eye, placed: Placed) 
         ship::OtherHull,
         DespawnOnEnter(Screen::Title),
     );
-    let place = Transform::from_translation(SEAT.as_vec3());
-    let seat = commands.spawn((Name::new("Remote seat"), place, Visibility::default()));
-    let seat = seat.id();
-    let mut hull = commands.spawn((Name::new("Remote ship"), marks, Seat(seat)));
-    hull.add_child(seat);
-    ship::dress(&mut hull, looks, glow);
-    hull.id()
+    let hull = commands.spawn((Name::new("Remote ship"), marks)).id();
+    fit(commands, hull);
+    ship::dress(&mut commands.entity(hull), looks, glow);
+    hull
 }
 
 /// Sets the length of the legs of `hull` for the gear extension `gear`.
@@ -174,19 +167,21 @@ fn draw(
 }
 
 /// Draws the ship of every other player at the body this player is at, and takes away the
-/// puppets of the others.
+/// puppets of the others. The ship this player rides as a passenger has no puppet: the ship of
+/// this machine is its copy.
 pub fn ships(
     mut spawner: Spawner,
     mut sight: Sight,
-    mut remotes: ResMut<Remotes>,
+    (mut remotes, fleet): (ResMut<Remotes>, Option<Res<Fleet>>),
     mut hulls: Hulls,
     mut legs: Legs,
 ) {
     let Some(eye) = sight.eye() else {
         return;
     };
-    for track in remotes.ships.values_mut() {
-        if !shown(track.frame, eye.body) {
+    let ridden = fleet.and_then(|fleet| fleet.riding);
+    for (owner, track) in remotes.ships.iter_mut() {
+        if !shown(track.frame, eye.body) || Some(*owner) == ridden {
             drop_puppet(&mut spawner.0, track);
             continue;
         }

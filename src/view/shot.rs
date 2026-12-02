@@ -146,7 +146,7 @@ fn ship(third: bool, target: &Target) -> Shot {
     let near = target.ground.length().min(1.0);
     if !third {
         return Shot {
-            seat: SEAT * target.radius - FACE,
+            seat: SEAT * target.radius - FACE + target.seat,
             boom: FACE,
             turn: 14.0,
             widen: 0.1,

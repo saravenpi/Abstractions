@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 
 use super::{Told, activate, app, family, focus, tap};
+use crate::ui::Look;
 use crate::ui::{
     Answer, Answered, Cancels, Dialog, Question, Skin, Tone, button, dialog, theme, toggle,
 };
@@ -113,4 +114,34 @@ fn a_disabled_row_is_dimmed() {
     app.update();
     app.update();
     assert!(texts(&app).iter().all(|colour| *colour == theme::TEXT_2));
+}
+
+/// The focus shows on every kind of control by its fill: a pill and a row both change their
+/// look and their fill when they get it, and lose both when it goes. No ring is drawn.
+#[test]
+fn the_focus_shows_on_pills_and_rows() {
+    let mut app = app();
+    let pill = app
+        .world_mut()
+        .spawn(button(0, None, "Do", Skin::Ghost))
+        .id();
+    let main = app
+        .world_mut()
+        .spawn(button(0, None, "Go", Skin::Primary))
+        .id();
+    let row = app.world_mut().spawn(toggle(0, None, "Show", true)).id();
+    app.update();
+    let fill = |app: &App, entity| app.world().get::<BackgroundColor>(entity).map(|f| f.0);
+    let rest = [Color::NONE, theme::PRIMARY, Color::NONE].map(Some);
+    assert_eq!([fill(&app, pill), fill(&app, main), fill(&app, row)], rest);
+    focus(&mut app, pill);
+    assert_eq!(fill(&app, pill), Some(theme::FOCUS));
+    assert_eq!(app.world().get::<Look>(pill), Some(&Look::Active));
+    focus(&mut app, main);
+    assert_eq!(fill(&app, pill), Some(Color::NONE));
+    assert_eq!(fill(&app, main), Some(theme::ACCENT));
+    focus(&mut app, row);
+    assert_eq!(fill(&app, main), Some(theme::PRIMARY));
+    assert_eq!(fill(&app, row), Some(theme::FOCUS));
+    assert!(app.world().get::<bevy::ui::Outline>(row).is_none());
 }

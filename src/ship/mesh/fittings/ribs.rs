@@ -9,7 +9,7 @@ use crate::ship::mesh::shell::{HALF, MOUTH, lip, mouth, station};
 use crate::ship::solid::Solid;
 
 /// Number of ribs along each wall.
-const COUNT: usize = 4;
+const COUNT: usize = 5;
 
 /// Thickness of a rib along the hull, how far it stands out of the wall, and how far it goes
 /// into it, in metres.

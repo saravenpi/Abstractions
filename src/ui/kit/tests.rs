@@ -1,10 +1,13 @@
 //! Tests of the kit inside a small headless app: only the input, the focus, the looks of `ui`
 //! and the kit itself. This file is the rig; the tests are in the modules below.
 
+mod all;
 mod controls;
 mod dialogs;
+mod fields;
 mod pure;
 mod rules;
+mod tokens;
 
 use bevy::input::keyboard::{Key, KeyboardInput, NativeKey};
 use bevy::input::{ButtonState, InputPlugin};

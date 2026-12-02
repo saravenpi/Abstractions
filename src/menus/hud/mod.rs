@@ -15,6 +15,7 @@ mod compass;
 mod context;
 mod coords;
 mod course;
+mod crew;
 mod cruise;
 mod eye;
 mod fade;

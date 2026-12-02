@@ -1,4 +1,10 @@
-//! Interaction look of buttons: their background and the text colours that follow.
+//! Interaction look of buttons: their fill and the text colours that follow.
+//!
+//! One control, one state, one fill, all from the tone ramp of `ui::theme`. At rest a button has
+//! no fill, and a [`Filled`] one rests on `GLASS_RAISED`. Under the pointer it takes `HOVER`,
+//! with the keyboard focus `FOCUS`, chosen `SELECT`, held down `PRESSED`. The [`Primary`] action
+//! is a white pill with `INK` text: `PRIMARY` at rest, full white while it is the current one.
+//! Nothing here has a hue, a border or a ring: a state is told by the weight of its fill.
 
 use bevy::ecs::query::QueryData;
 use bevy::input_focus::{FocusCause, InputFocus, tab_navigation::TabIndex};
@@ -20,8 +26,8 @@ pub enum Look {
     Pressed,
 }
 
-/// Marks a button that rests on a faint fill, such as a text field: it has no outline, so the fill
-/// shows where it is.
+/// Marks a button that rests on a faint fill, such as a text field or a slot: it has no outline,
+/// so the fill shows where it is.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Filled;
 
@@ -30,13 +36,19 @@ pub struct Filled;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Selected(pub bool);
 
-/// Kind of a text inside a button. Kinds differ by brightness, and by the accent for the main
-/// action. The row under the pointer is tinted, its texts do not change.
+/// Marks a button as the primary action of its group: a filled white pill whose texts are ink.
+/// Use one for a group, on the action the player most likely wants: Play, Create, Craft, Join.
+/// The builders `action`, `item` and `link` set it for a label of [`Tone::Accent`].
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Primary(pub bool);
+
+/// Kind of a text inside a button. Kinds differ by brightness only. The fill of the button says
+/// its state, its texts do not change hue.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
     /// White.
     Plain,
-    /// The accent colour, for the main action of a group.
+    /// White, for the label of the main action of a group. A button built with it is [`Primary`].
     Accent,
     /// Dimmed white.
     Muted,
@@ -48,7 +60,22 @@ pub enum Tone {
     Key,
 }
 
-/// Returns the text color of a tone in a given look.
+/// What the fill of a button is worked out from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Face {
+    /// What happens to the button.
+    pub look: Look,
+    /// Whether it is the chosen one of its group.
+    pub selected: bool,
+    /// Whether it is the primary action.
+    pub primary: bool,
+    /// Whether it rests on a faint fill.
+    pub filled: bool,
+    /// Whether it holds the keyboard focus. Without it, a current button is under the pointer.
+    pub focused: bool,
+}
+
+/// Returns the text color of a tone in a given look, on a dark surface.
 pub fn tone_color(tone: Tone, look: Look) -> Color {
     match (tone, look) {
         (Tone::Marker, Look::Rest) => Color::NONE,
@@ -68,13 +95,39 @@ pub fn shade(tone: Tone, look: Look, selected: bool) -> Color {
     tone_color(shown, look)
 }
 
-/// Returns the background of a button: a tint under the current one, the selection tint under
-/// a selected one, nothing otherwise. Never a white block.
-pub fn surface(look: Look, selected: bool) -> Color {
-    match (look, selected) {
-        (Look::Pressed, _) | (_, true) => theme::SELECT,
-        (Look::Active, false) => theme::HOVER,
-        (Look::Rest, false) => Color::NONE,
+/// Returns the text color of a tone on the white fill of a primary action: ink, lighter for
+/// the name of a key and a dimmed text.
+pub fn ink(tone: Tone, look: Look) -> Color {
+    match (tone, look) {
+        (Tone::Marker, Look::Rest) => Color::NONE,
+        (Tone::Key | Tone::Muted, _) => theme::INK_2,
+        _ => theme::INK,
+    }
+}
+
+/// Returns the fill of a button that is not the primary action and not held down: the selection
+/// tint under a chosen one, the focus tint under the one that holds the focus, the hover tint
+/// under the pointer, the raised tint under a filled one at rest, nothing otherwise.
+fn tint(face: Face) -> Color {
+    let current = face.look == Look::Active;
+    match (face.selected || (face.filled && current), current) {
+        (true, _) => theme::SELECT,
+        (false, true) if face.focused => theme::FOCUS,
+        (false, true) => theme::HOVER,
+        (false, false) if face.filled => theme::GLASS_RAISED,
+        (false, false) => Color::NONE,
+    }
+}
+
+/// Returns the fill of a button. The primary action is white, at full strength while it is the
+/// current one. Any other button is tinted by its state, each state stronger than the last:
+/// hover, focus, selected, pressed.
+pub fn surface(face: Face) -> Color {
+    match (face.primary, face.look) {
+        (true, Look::Active) => theme::ACCENT,
+        (true, _) => theme::PRIMARY,
+        (false, Look::Pressed) => theme::PRESSED,
+        (false, _) => tint(face),
     }
 }
 
@@ -102,15 +155,16 @@ pub(super) struct ButtonState {
     background: &'static mut BackgroundColor,
     hovered: &'static Hovered,
     selected: Option<&'static Selected>,
+    primary: Option<&'static Primary>,
     pressed: Has<Pressed>,
     focusable: Has<TabIndex>,
     filled: Has<Filled>,
 }
 
-/// Derives each button's look from focus, hover and press state, then its background.
+/// Derives each button's look from focus, hover and press state, then its fill.
 ///
 /// A focusable button is the current one while it holds the focus. A pointer-only button is
-/// the current one while hovered. The current button is tinted with `HOVER`.
+/// the current one while hovered.
 pub(super) fn update_looks(focus: Res<InputFocus>, mut buttons: Query<ButtonState>) {
     for mut button in &mut buttons {
         let focused = button.focusable && focus.get() == Some(button.entity);
@@ -121,24 +175,37 @@ pub(super) fn update_looks(focus: Res<InputFocus>, mut buttons: Query<ButtonStat
             _ => Look::Rest,
         };
         button.look.set_if_neq(wanted);
-        let selected = button.selected.is_some_and(|selected| selected.0);
-        let rests = button.filled && wanted == Look::Rest && !selected;
-        let fill = match rests {
-            true => theme::HOVER,
-            false => surface(wanted, selected || (button.filled && wanted != Look::Rest)),
+        let face = Face {
+            look: wanted,
+            selected: button.selected.is_some_and(|selected| selected.0),
+            primary: button.primary.is_some_and(|primary| primary.0),
+            filled: button.filled,
+            focused,
         };
-        button.background.set_if_neq(BackgroundColor(fill));
+        button.background.set_if_neq(BackgroundColor(surface(face)));
     }
 }
 
-/// What a text colour depends on: a changed look, selection or tone anywhere.
-type Repaint = Or<(Changed<Look>, Changed<Selected>, Changed<Tone>)>;
+/// What a text colour depends on: a changed look, selection, primary mark or tone anywhere.
+type Repaint = Or<(
+    Changed<Look>,
+    Changed<Selected>,
+    Changed<Primary>,
+    Changed<Tone>,
+)>;
 
-/// Colors every toned text by the look of its nearest button ancestor. Does nothing on a frame
-/// where no look, selection or tone changed.
+/// What a text reads from the button around it.
+type Around = (
+    &'static Look,
+    Option<&'static Selected>,
+    Option<&'static Primary>,
+);
+
+/// Colors every toned text by the look of its nearest button ancestor: ink on a primary action,
+/// white on anything else. Does nothing on a frame where no look, selection or tone changed.
 pub(super) fn paint_texts(
     changed: Query<(), Repaint>,
-    looks: Query<(&Look, Option<&Selected>)>,
+    looks: Query<Around>,
     parents: Query<&ChildOf>,
     mut texts: Query<(Entity, &Tone, &mut TextColor)>,
 ) {
@@ -146,39 +213,18 @@ pub(super) fn paint_texts(
         return;
     }
     for (entity, tone, mut color) in &mut texts {
-        let (look, selected) = parents
+        let around = parents
             .iter_ancestors(entity)
-            .find_map(|ancestor| looks.get(ancestor).ok())
-            .map_or((Look::Rest, false), |(look, selected)| {
-                (*look, selected.is_some_and(|selected| selected.0))
-            });
-        color.set_if_neq(TextColor(shade(*tone, look, selected)));
+            .find_map(|ancestor| looks.get(ancestor).ok());
+        let wanted = match around {
+            Some((look, _, Some(Primary(true)))) => ink(*tone, *look),
+            Some((look, selected, _)) => shade(*tone, *look, selected.is_some_and(|s| s.0)),
+            None => shade(*tone, Look::Rest, false),
+        };
+        color.set_if_neq(TextColor(wanted));
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A marker is invisible at rest and shows in the accent on the current row.
-    #[test]
-    fn marker_shows_only_when_active() {
-        assert_eq!(tone_color(Tone::Marker, Look::Rest), Color::NONE);
-        assert_eq!(tone_color(Tone::Marker, Look::Active), theme::ACCENT);
-        assert_eq!(tone_color(Tone::Muted, Look::Active), theme::TEXT);
-    }
-
-    /// The current row is tinted, never a white block, a selected row keeps its tint and
-    /// brightens its dimmed texts, and a resting row has no background.
-    #[test]
-    fn the_current_row_is_tinted() {
-        assert_eq!(surface(Look::Active, false), theme::HOVER);
-        assert_eq!(surface(Look::Active, true), theme::SELECT);
-        assert_eq!(surface(Look::Rest, true), theme::SELECT);
-        assert_eq!(surface(Look::Rest, false), Color::NONE);
-        assert_eq!(shade(Tone::Muted, Look::Rest, false), theme::TEXT_2);
-        assert_eq!(shade(Tone::Muted, Look::Rest, true), theme::TEXT);
-        assert_eq!(shade(Tone::Danger, Look::Rest, false), theme::TEXT);
-        assert_eq!(shade(Tone::Plain, Look::Pressed, true), theme::TEXT);
-    }
-}
+#[path = "style_tests.rs"]
+mod tests;

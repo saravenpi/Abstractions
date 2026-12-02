@@ -1,19 +1,17 @@
 //! The controls at work: each one changes with the keyboard and with a click, shows its new
 //! value, tells its screen, shows the focus, and does nothing while disabled.
 
-use bevy::input::keyboard::Key;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 
-use super::{Told, activate, app, family, focus, press, tap};
+use super::{Told, activate, app, family, focus, tap};
 use crate::ui::{
-    Choice, ChoiceOption, ClearField, Edited, Face, FieldText, Icon, Look, Readout, Selected, Skin,
-    Slider, Step, Stepper, SwitchTrack, TextField, Toggle, Value, button, choice, search_field,
-    slider, stepper, tabs, theme, toggle,
+    Choice, ChoiceOption, Edited, Icon, Readout, Selected, Slider, Step, Stepper, SwitchTrack,
+    Toggle, Value, choice, slider, stepper, tabs, theme, toggle,
 };
 
 /// Returns the entities under `root` that carry `C`, in the order they were spawned.
-fn parts<C: Component>(app: &App, root: Entity) -> Vec<Entity> {
+pub(super) fn parts<C: Component>(app: &App, root: Entity) -> Vec<Entity> {
     let world = app.world();
     family(world, root)
         .into_iter()
@@ -22,7 +20,7 @@ fn parts<C: Component>(app: &App, root: Entity) -> Vec<Entity> {
 }
 
 /// Returns the last change a control told its screen.
-fn last(app: &App) -> Edited {
+pub(super) fn last(app: &App) -> Edited {
     let told = app.world().resource::<Told>();
     told.edits.last().cloned().expect("a control told a change")
 }
@@ -134,73 +132,4 @@ fn a_choice_picks_one_and_tabs_walk() {
         .resource::<bevy::input_focus::InputFocus>()
         .get();
     assert_eq!(focused, Some(pills[1]), "the row stops at its end");
-}
-
-/// A field types only while it has the focus, shows a caret then, tells every change and a
-/// finished one on Enter, and its clear button empties it.
-#[test]
-fn a_field_types_while_focused() {
-    let mut app = app();
-    let field = TextField::new("Search", 3);
-    let entity = app.world_mut().spawn(search_field(0, field)).id();
-    press(
-        &mut app,
-        KeyCode::KeyA,
-        Key::Character("a".into()),
-        Some("a"),
-    );
-    assert_eq!(
-        app.world().get::<TextField>(entity).map(|f| f.value.len()),
-        Some(0)
-    );
-    focus(&mut app, entity);
-    for letter in ["a", "b", "c", "d"] {
-        press(
-            &mut app,
-            KeyCode::KeyA,
-            Key::Character(letter.into()),
-            Some(letter),
-        );
-    }
-    tap(&mut app, KeyCode::Backspace);
-    let shown = parts::<FieldText>(&app, entity)[0];
-    assert_eq!(
-        app.world().get::<Text>(shown).map(|t| t.0.as_str()),
-        Some("ab_")
-    );
-    tap(&mut app, KeyCode::Enter);
-    let done = Edited::done(entity, Value::Words("ab".into()));
-    assert_eq!(last(&app), done);
-    let clear = parts::<ClearField>(&app, entity)[0];
-    activate(&mut app, clear);
-    assert_eq!(
-        last(&app),
-        Edited::done(entity, Value::Words(String::new()))
-    );
-}
-
-/// The focus shows on every kind of control by its fill: a pill and a row both change their
-/// look and their fill when they get it, and lose both when it goes.
-#[test]
-fn the_focus_shows_on_pills_and_rows() {
-    let mut app = app();
-    let pill = app
-        .world_mut()
-        .spawn(button(0, None, "Do", Skin::Glass))
-        .id();
-    let row = app.world_mut().spawn(toggle(0, None, "Show", true)).id();
-    app.update();
-    let fill = |app: &App, entity| app.world().get::<BackgroundColor>(entity).map(|f| f.0);
-    assert_eq!(fill(&app, pill), Some(theme::GLASS));
-    assert_eq!(fill(&app, row), Some(Color::NONE));
-    focus(&mut app, pill);
-    assert_eq!(fill(&app, pill), Some(theme::GLASS_RAISED));
-    assert_eq!(
-        app.world().get::<Face>(pill).map(|f| f.look),
-        Some(Look::Active)
-    );
-    focus(&mut app, row);
-    assert_eq!(fill(&app, pill), Some(theme::GLASS));
-    assert_eq!(fill(&app, row), Some(theme::HOVER));
-    assert_eq!(app.world().get::<Look>(row), Some(&Look::Active));
 }

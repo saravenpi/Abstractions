@@ -1,15 +1,22 @@
 //! The seat: a dark shell with low side wings and a headrest on a foot, three stacked back pads
 //! like the lames of the hull, a narrow pan pad between two thigh bolsters, and a harness. It is
 //! cut to the armour of the pilot: see "Seat fit" in `handoff/specs/robot-design.md`.
+//!
+//! Every part here is the pilot seat. The passenger seat is the same seat moved by
+//! [`TANDEM`], on the plinth that raises its floor.
 
 use bevy::prelude::*;
 
 use super::beam;
-use crate::ship::cockpit::{BACK, FLOOR, PAN};
+use crate::ship::cockpit::{BACK, FLOOR, PAN, TANDEM};
 use crate::ship::solid::Solid;
 
-/// Where the back of the shell is along z: the rear wall of the tub.
+/// Where the back of the shell of the pilot seat is along z. The back of the passenger seat,
+/// [`TANDEM`] behind it, is the rear wall of the tub.
 const REAR: f32 = -0.9;
+
+/// Half width of the plinth of the passenger seat, in metres: inside the walls of the tub.
+const PLINTH: f32 = 0.3;
 
 /// Half width of the shell and of the back pads, in metres.
 const HALF: (f32, f32) = (0.25, 0.2);
@@ -98,4 +105,17 @@ pub fn harness() -> Solid {
     harness.set_tone(3);
     harness.slab(v(-0.035, PAN, -1.135), v(0.035, PAN + 0.02, -1.055));
     harness
+}
+
+/// Returns the plinth of the passenger seat: the raised floor from the back of the pilot seat to
+/// the rear wall of the tub, which the passenger seat stands on and the boots of the passenger
+/// rest on.
+pub fn plinth() -> Solid {
+    let mut plinth = Solid::default();
+    let (lo, hi) = (
+        Vec3::new(-PLINTH, FLOOR, REAR),
+        Vec3::new(PLINTH, FLOOR + TANDEM.y, REAR + TANDEM.z),
+    );
+    beam(&mut plinth, (lo, hi), 0.015, 0);
+    plinth
 }

@@ -6,10 +6,12 @@
 //! the last few states of each player and kind, and copies them to the others every tick: all
 //! of them around the same star, the newest once a second elsewhere.
 
+mod berth;
 mod chest;
 mod conn;
 mod fauna;
 mod ground;
+mod hold;
 mod host;
 mod hunt;
 mod join;

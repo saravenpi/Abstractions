@@ -23,13 +23,29 @@ pub struct Cockpit {
     pub gauges: [Option<f32>; BARS],
     /// The loose strap beside the seat.
     pub strap: Strap,
-    /// The player entity that sits in the seat, when one does.
+    /// The entity that sits in the pilot seat, when one does: the body of a seated robot hangs
+    /// from it.
     pub pilot: Option<Entity>,
+    /// The entity that sits in the passenger seat behind the pilot, when one does.
+    pub passenger: Option<Entity>,
     /// Whether the canopy is asked open: while the owner of the ship stands at its hatch.
     pub open: bool,
 }
 
 impl Cockpit {
+    /// Returns whether `body` sits in this ship, and then whether in the passenger seat rather
+    /// than the pilot seat.
+    pub fn seat_of(&self, body: Entity) -> Option<bool> {
+        let seats = [(self.pilot, false), (self.passenger, true)];
+        let held = seats.into_iter().find(|(seat, _)| *seat == Some(body));
+        held.map(|(_, passenger)| passenger)
+    }
+
+    /// Returns true while a body sits in either seat.
+    pub fn crewed(&self) -> bool {
+        self.pilot.is_some() || self.passenger.is_some()
+    }
+
     /// Moves what is shown toward what is asked and read, for `dt` seconds. The controls follow
     /// at [`FOLLOW`](super::tune::FOLLOW), the bars at [`SETTLE`], and the strap swings under
     /// the acceleration that is read.

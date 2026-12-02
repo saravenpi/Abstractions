@@ -3,6 +3,7 @@
 use super::Room;
 use super::relay::{due, offer, offer_record, owed};
 use super::seat::Sent;
+use super::ship::ShipHold;
 use crate::host::{ConnId, Outbox};
 use crate::ids::StarId;
 use crate::log::PlayerId;
@@ -12,22 +13,12 @@ use crate::wire::{Record, ServerMsg, ShipEvent, ShipPilot};
 const PARKED_EVERY: f64 = 2.0;
 
 impl Room {
-    /// Sends active ship-to-pilot bindings to `conn` upon joining when any ship is piloted.
+    /// Sends every taken seat of every ship to `conn` upon joining, when any seat is taken.
     pub(super) fn tell_ships(&self, conn: ConnId, out: &mut Outbox) {
-        let pilots: Vec<ShipPilot> = self
-            .fleet
-            .holds
-            .iter()
-            .flatten()
-            .filter_map(|hold| {
-                hold.pilot.map(|pilot| ShipPilot {
-                    ship: hold.id,
-                    pilot,
-                })
-            })
-            .collect();
-        if !pilots.is_empty() {
-            out.send(conn, ServerMsg::Ship(ShipEvent::World(pilots)));
+        let holds = self.fleet.holds.iter().flatten();
+        let seats: Vec<ShipPilot> = holds.flat_map(|hold| hold.seated()).collect();
+        if !seats.is_empty() {
+            out.send(conn, ServerMsg::Ship(ShipEvent::World(seats)));
         }
     }
 
@@ -40,27 +31,16 @@ impl Room {
         }
     }
 
-    /// Releases any other ship piloted by `player` and clears `authority` on other ships they held.
+    /// Takes `player` out of the seat they hold in any ship but `target`, and clears `authority`
+    /// on the other ships they held without sitting in them.
     pub(super) fn release_held(&mut self, player: PlayerId, target: PlayerId, out: &mut Outbox) {
         for idx in 0..self.fleet.holds.len() {
-            let Some(hold) = self.fleet.holds[idx].as_mut() else {
+            let other = |hold: &&mut ShipHold| hold.id != target;
+            let Some(hold) = self.fleet.holds[idx].as_mut().filter(other) else {
                 continue;
             };
-            if hold.id == target {
-                continue;
-            }
-            if hold.pilot == Some(player) {
-                hold.pilot = None;
-                let (old_id, remove) = (hold.id, hold.owner_gone);
-                let left = ServerMsg::Ship(ShipEvent::Left {
-                    ship: old_id,
-                    pilot: player,
-                });
-                self.broadcast(&left, out);
-                if remove {
-                    self.clear_ship_slot(idx);
-                    self.broadcast(&ServerMsg::Ship(ShipEvent::Gone(old_id)), out);
-                }
+            if hold.seat_of(player).is_some() {
+                self.unseat(idx, player, out);
             } else if hold.authority == Some(player) {
                 hold.authority = None;
             }

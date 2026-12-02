@@ -8,7 +8,6 @@ use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, RelativeCursorPosition, UiGlobalTransform};
 
-use super::kit::shape::{Radius, round};
 use super::theme;
 
 /// Marks a column that scrolls vertically.
@@ -67,7 +66,6 @@ pub fn scroll_area(content: impl Bundle) -> impl Bundle {
         position_type: PositionType::Absolute,
         right: px(-(BAR_GAP + BAR)),
         width: px(BAR),
-        border_radius: round(Radius::Pill),
         ..default()
     };
     let view = (Scroller, ScrollPosition::default(), column);

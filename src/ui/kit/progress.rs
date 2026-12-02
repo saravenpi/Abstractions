@@ -9,7 +9,6 @@
 
 use bevy::prelude::*;
 
-use super::shape::{Radius, round};
 use crate::settings::{Persistent, Settings};
 use crate::ui::theme;
 
@@ -34,7 +33,6 @@ fn track(wide: f32) -> impl Bundle {
         width: percent(100),
         height: px(theme::S2),
         flex_shrink: 0.0,
-        border_radius: round(Radius::Pill),
         ..default()
     };
     let fill = Node {
@@ -42,7 +40,6 @@ fn track(wide: f32) -> impl Bundle {
         left: percent(0),
         width: percent(wide),
         height: percent(100),
-        border_radius: round(Radius::Pill),
         ..default()
     };
     (

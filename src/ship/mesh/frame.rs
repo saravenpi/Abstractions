@@ -59,13 +59,15 @@ pub(super) const SPINE: [Vec3; 3] = [
 /// Stations of the canopy and of the spine behind it, from the windscreen back: z, half width of
 /// the foot, half width of the roof and height of the roof. The foot of each is just under the
 /// skin of the hull. The first [`GLAZED`] are the glass, which lifts; the rest is the spine.
+/// The glass runs over both seats and rises toward the hoop, over the raised seat of the
+/// passenger.
 pub(super) const CANOPY: [[f32; 4]; 6] = [
     [-2.3, 0.36, 0.18, 0.86],
     [-1.45, 0.5, 0.3, 1.28],
-    [-0.85, 0.5, 0.28, 1.27],
-    [-0.6, 0.48, 0.26, 1.23],
-    [0.4, 0.32, 0.14, 1.02],
-    [1.5, 0.17, 0.06, 0.95],
+    [0.2, 0.5, 0.28, 1.42],
+    [0.45, 0.48, 0.26, 1.36],
+    [1.0, 0.32, 0.14, 1.16],
+    [1.5, 0.17, 0.06, 1.0],
 ];
 
 /// How many stations of [`CANOPY`] carry glass: the last of them is the hoop the canopy hinges on.

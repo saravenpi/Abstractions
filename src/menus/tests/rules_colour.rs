@@ -1,11 +1,11 @@
 //! The colour rule, held on every converted page: every fill and every text colour is a token
-//! of the theme, each with its one meaning, or a step of a pill, which is a token at one of the
-//! opacities of `ui::kit::skin`.
+//! of the theme, each with its one meaning.
 
 use bevy::prelude::*;
 
 use super::rules::each_page;
-use crate::ui::{pill_colours, theme};
+use crate::ui::crosshair::Painted;
+use crate::ui::theme;
 
 /// Returns `color` as its four sRGB channels, so that two ways to write one colour compare equal.
 fn channels(color: Color) -> [f32; 4] {
@@ -14,25 +14,27 @@ fn channels(color: Color) -> [f32; 4] {
 }
 
 /// The fills a page may use.
-const FILLS: [Color; 12] = [
+const FILLS: [Color; 13] = [
     Color::NONE,
-    theme::GLASS,
-    theme::GLASS_RAISED,
-    theme::ACCENT,
-    theme::TEXT,
     theme::SCRIM,
     theme::PANEL,
-    theme::PANEL_BLUR,
+    theme::GLASS,
+    theme::GLASS_RAISED,
     theme::HOVER,
+    theme::FOCUS,
     theme::SELECT,
+    theme::PRESSED,
+    theme::PRIMARY,
+    theme::ACCENT,
     theme::TEXT_2,
     theme::HAIRLINE,
 ];
 
 /// The colours a text of a page may have.
-const TONES: [Color; 8] = [
+const TONES: [Color; 9] = [
     Color::NONE,
     theme::INK,
+    theme::INK_2,
     theme::TEXT,
     theme::TEXT_2,
     theme::TEXT_OFF,
@@ -45,15 +47,18 @@ const TONES: [Color; 8] = [
 fn known(tokens: &[Color], color: Color) -> bool {
     tokens
         .iter()
-        .chain(&pill_colours())
         .any(|token| channels(*token) == channels(color))
 }
 
-/// Every fill and every text colour is a token of the theme.
+/// Every fill and every text colour is a token of the theme. The crosshair picture is exempt, as
+/// the map picture is: its grounds and the colour the player chose are not chrome.
 #[test]
 fn every_colour_is_a_token() {
     each_page("tokens", |world, found, menu| {
-        for entity in found {
+        let chrome = found
+            .iter()
+            .filter(|entity| world.get::<Painted>(**entity).is_none());
+        for entity in chrome {
             if let Some(fill) = world.get::<BackgroundColor>(*entity) {
                 assert!(known(&FILLS, fill.0), "{menu:?}: fill {:?}", fill.0);
             }

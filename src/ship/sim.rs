@@ -56,6 +56,19 @@ pub struct Pace {
     seen: Option<f64>,
 }
 
+impl Pace {
+    /// Returns the bookkeeping of a ship that took no flight step: nothing left to simulate and
+    /// a report of nothing, with the time it was last looked at kept. It is the pace of a ship in
+    /// warp, and of a ship moved from outside, as the copy of the ship a passenger rides.
+    pub fn stilled(&self) -> Self {
+        Self {
+            seen: self.seen,
+            lag: self.lag,
+            ..Self::default()
+        }
+    }
+}
+
 /// Moves a ship between the stars into the frame of a star whose reach it is in: one of the
 /// stars nearby, or on a long jump only the star of the destination.
 fn arrive(ship: &mut Ship, universe: &Universe, autopilot: &Autopilot, skies: &mut Skies) {
@@ -192,11 +205,7 @@ pub fn simulate(
     let dt = flight.time.delta_secs_f64().min(MAX_FRAME);
     if matches!(ship.warp, Warp::Active { .. }) {
         rotate(&mut ship, flight.helm.controls.turn, DVec3::ZERO, dt);
-        *flight.pace = Pace {
-            seen: flight.pace.seen,
-            lag: flight.pace.lag,
-            ..Pace::default()
-        };
+        *flight.pace = flight.pace.stilled();
         return;
     }
     let parked = ship.landed;

@@ -24,7 +24,7 @@ fn swept(i: usize) -> Levers {
 }
 
 /// Returns every vertex of the segments `segs` of a body in `pose`, in the axes of the hull.
-fn in_hull(pose: &Pose, segs: &[Seg]) -> Vec<Vec3> {
+pub(super) fn in_hull(pose: &Pose, segs: &[Seg]) -> Vec<Vec3> {
     let frames = globals(pose);
     let root = SEAT.as_vec3() + offset();
     let of = |seg: &Seg| {
@@ -38,12 +38,12 @@ fn in_hull(pose: &Pose, segs: &[Seg]) -> Vec<Vec3> {
 }
 
 /// Returns where the palm of `side` of a body in `pose` is, in the frame of its root.
-fn palm(pose: &Pose, side: usize) -> Vec3 {
+pub(super) fn palm(pose: &Pose, side: usize) -> Vec3 {
     globals(pose)[Seg::HandL as usize + side] * (Vec3::NEG_Y * PALM)
 }
 
 /// Returns the lowest and the highest corner of the box around `points`.
-fn bounds(points: &[Vec3]) -> (Vec3, Vec3) {
+pub(super) fn bounds(points: &[Vec3]) -> (Vec3, Vec3) {
     let grow = |(low, high): (Vec3, Vec3), p: &Vec3| (low.min(*p), high.max(*p));
     points.iter().fold((Vec3::MAX, Vec3::MIN), grow)
 }

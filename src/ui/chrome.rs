@@ -3,10 +3,10 @@
 use bevy::prelude::*;
 
 use super::icon::Icon;
+use super::item::{entry, frame};
 use super::key_line::KeyLine;
-use super::kit::button::key_button;
-use super::kit::skin::Skin;
-use super::style::Tone;
+use super::keys::{KEY_GAP, key_cap};
+use super::style::{Primary, Tone};
 use super::theme;
 use super::widgets::{caps, text};
 
@@ -21,9 +21,8 @@ pub fn heading(content: &str) -> impl Bundle {
     )
 }
 
-/// Pointer button with an icon, a label and the key that does the same thing: a pill whose
-/// skin follows `tone`. `Accent` is the filled pill of the main action, `Danger` the tinted
-/// pill of a destructive one, `Muted` a clear pill, any other tone a glass pill.
+/// Pointer button with an icon, a label and the key that does the same thing: a pill. With a
+/// label of [`Tone::Accent`] it is the primary action, filled white.
 ///
 /// It takes no keyboard focus: the key is its keyboard access.
 pub fn action(
@@ -32,13 +31,23 @@ pub fn action(
     key: impl Into<KeyLine>,
     tone: Tone,
 ) -> impl Bundle {
-    let skin = match tone {
-        Tone::Accent => Skin::Primary,
-        Tone::Danger => Skin::Danger,
-        Tone::Muted => Skin::Ghost,
-        _ => Skin::Glass,
-    };
-    key_button(symbol, content, key, skin)
+    (
+        frame(),
+        Primary(tone == Tone::Accent),
+        Node {
+            align_items: AlignItems::Center,
+            height: px(theme::ROW_HEIGHT),
+            flex_shrink: 0.0,
+            column_gap: px(KEY_GAP),
+            padding: UiRect::horizontal(px(theme::INSET)),
+            border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
+            ..default()
+        },
+        children![
+            entry(symbol, content, theme::FONT_SMALL, tone),
+            key_cap(key)
+        ],
+    )
 }
 
 /// A horizontal strip of actions or tabs that wraps on a narrow window.
@@ -46,8 +55,8 @@ pub fn strip() -> Node {
     Node {
         align_items: AlignItems::Center,
         flex_wrap: FlexWrap::Wrap,
-        column_gap: px(theme::S2),
-        row_gap: px(theme::S2),
+        column_gap: px(theme::S3),
+        row_gap: px(theme::S1),
         margin: UiRect::top(px(theme::S4)),
         ..default()
     }
@@ -56,7 +65,7 @@ pub fn strip() -> Node {
 /// The back action of a page: the first thing of its footer zone, on every page. `words` says
 /// what Escape does there, such as "Back", "Resume" or "Cancel".
 pub fn back(words: &str) -> impl Bundle {
-    action(Icon::Back, words, "Esc", Tone::Muted)
+    action(Icon::Back, words, "Esc", Tone::Plain)
 }
 
 /// One line for a short message, empty until something writes it. It keeps its height.

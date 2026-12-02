@@ -8,7 +8,6 @@
 
 use bevy::prelude::*;
 
-use super::kit::shape::{Radius, round};
 use super::theme;
 use super::widgets::text;
 
@@ -32,13 +31,11 @@ pub fn meter(width: f32, share: f32) -> impl Bundle {
         width: px(width),
         height: px(METER),
         flex_shrink: 0.0,
-        border_radius: round(Radius::Pill),
         ..default()
     };
     let fill = Node {
         width: percent(share.clamp(0.0, 1.0) * 100.0),
         height: percent(100),
-        border_radius: round(Radius::Pill),
         ..default()
     };
     (

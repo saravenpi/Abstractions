@@ -9,8 +9,8 @@ use super::{Action, Kind, NewWorld};
 use crate::menus::slots::Slot;
 use crate::menus::{Menu, Nav};
 use crate::ui::{
-    Cancels, Filled, Icon, Look, Tone, caps, column, entry, footer, heading, hints, item,
-    item_with, link, panel, root, text, theme,
+    Cancels, Filled, Icon, Look, Tone, caps, column, footer, heading, hints, item, link, panel,
+    root, text, theme,
 };
 
 /// Key hints shown at the bottom of the screen.
@@ -73,10 +73,7 @@ fn actions() -> impl Bundle {
         column(px(theme::MENU_WIDTH), 0.0),
         children![
             (
-                item_with(
-                    0,
-                    entry(Icon::Check, "Create", theme::FONT_BODY, Tone::Accent)
-                ),
+                item(Icon::Check, "Create", Tone::Accent),
                 Action::Create,
                 Slot(2)
             ),

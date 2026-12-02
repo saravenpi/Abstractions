@@ -11,7 +11,7 @@ use super::names::{key_label, key_name};
 use super::pages::{self, Page, display_for};
 use super::rebind::Rebinding;
 use super::rows::Value;
-use super::{SettingsTab, Tab, hint, reference};
+use super::{SettingsTab, Tab, hint, preview, reference};
 use crate::menus::{Menu, Nav};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::{
@@ -184,6 +184,7 @@ pub(super) fn plugin(app: &mut App) {
             show_tab.run_if(resource_changed::<SettingsTab>),
             show_values,
             tip_keys,
+            preview::paint,
         )
             .run_if(in_state(Menu::Settings)),
     );

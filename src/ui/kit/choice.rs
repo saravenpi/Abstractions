@@ -15,7 +15,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
 use super::edit::{Edited, Value};
-use super::shape::{CONTROL, Radius, round};
+use super::shape::CONTROL;
 use crate::ui::icon::{Icon, icon};
 use crate::ui::item::{entry, frame, label};
 use crate::ui::style::{Selected, Tone};
@@ -103,7 +103,7 @@ fn tab(group: i32, at: usize, (symbol, words): Face, open: bool) -> impl Bundle 
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
         padding: UiRect::horizontal(px(theme::S3)),
-        border_radius: round(Radius::Pill),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     let words = tab_face(symbol, words);

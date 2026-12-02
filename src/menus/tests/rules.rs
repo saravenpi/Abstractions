@@ -8,9 +8,11 @@ use bevy::ui::{BoxShadow, Outline};
 
 use super::app;
 use super::flow::open;
+use super::look::shaped;
 use crate::menus::Menu;
 use crate::menus::options::{SettingsTab, Tab};
-use crate::ui::{ICON_FONT, Page, Thumb, on_scale, theme};
+use crate::ui::crosshair::Part;
+use crate::ui::{ICON_FONT, Page, Thumb, theme};
 
 /// The pages built on the page skeleton.
 pub(super) const PAGES: [Menu; 2] = [Menu::Worlds, Menu::Settings];
@@ -73,10 +75,29 @@ fn on_grid(value: Val) -> bool {
     }
 }
 
+/// Returns the job the ring of `entity` does, if it may have one. This is the whole list of
+/// rings and lines the interface allows: each does a job nothing else can do. No card, panel,
+/// button or field is on it: a surface is told from the next by fill, tone, blur and space.
+/// The keyboard focus is not on it either: it is shown by the `FOCUS` fill.
+fn ring(world: &World, entity: Entity) -> Option<&'static str> {
+    world
+        .get::<Part>(entity)
+        .map(|_| "the edge of the Edged white crosshair keeps it in sight on a white sky")
+}
+
+/// Whether `entity` has no outline and casts no shadow. A ring is allowed only where [`ring`]
+/// names its job.
+fn flat(world: &World, entity: Entity) -> bool {
+    let edged = world.get::<Outline>(entity).is_some() && ring(world, entity).is_none();
+    let shadowed = world.get::<BoxShadow>(entity).is_some();
+    !edged && !shadowed && world.get::<TextShadow>(entity).is_none()
+}
+
 /// Every padding, margin and gap is on the spacing scale, every position and size on the 4
-/// pixel grid, every rounded corner is a radius token, and no node has a border, an outline or a
-/// shadow: a page keeps
-/// its panel, and the HUD shadow is for the in-game HUD alone.
+/// pixel grid, every corner is square or rounded by a radius token, and no node has a border,
+/// an outline or a shadow: a page keeps its panel, and the HUD shadow is for the in-game HUD
+/// alone. The scroll thumb moves freely,
+/// and the pieces of the crosshair picture have the size the player gave them.
 #[test]
 fn every_node_is_on_the_scale_and_plain() {
     each_page("scale", |world, found, menu| {
@@ -88,7 +109,8 @@ fn every_node_is_on_the_scale_and_plain() {
             let spaces = [sides(node.padding), sides(node.margin)].concat();
             assert!(spaces.into_iter().all(spaced), "{menu:?} {node:?}");
             assert!(spaced(node.row_gap) && spaced(node.column_gap), "{menu:?}");
-            let moving = world.get::<Thumb>(*entity).is_some();
+            let painted = world.get::<Part>(*entity).is_some();
+            let moving = painted || world.get::<Thumb>(*entity).is_some();
             let places = [node.left, node.right, node.top, node.bottom];
             let sizes = [node.width, node.height, node.min_width, node.min_height];
             assert!(
@@ -100,10 +122,8 @@ fn every_node_is_on_the_scale_and_plain() {
                 "{menu:?} {node:?}"
             );
             assert_eq!(node.border, UiRect::DEFAULT, "{menu:?}");
-            assert!(on_scale(node.border_radius), "{menu:?} {node:?}");
-            assert!(world.get::<Outline>(*entity).is_none(), "{menu:?}");
-            assert!(world.get::<BoxShadow>(*entity).is_none(), "{menu:?}");
-            assert!(world.get::<TextShadow>(*entity).is_none(), "{menu:?}");
+            assert!(shaped(node), "{menu:?} {node:?}");
+            assert!(flat(world, *entity), "{menu:?} {node:?}");
         }
     });
 }

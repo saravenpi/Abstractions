@@ -16,7 +16,7 @@ use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
-use super::shape::{CONTROL_LARGE, Radius, round};
+use super::shape::CONTROL_LARGE;
 use crate::ui::icon::{Icon, icon_slot};
 use crate::ui::item::step_button;
 use crate::ui::style::{Filled, Look, Tone};
@@ -94,7 +94,7 @@ fn frame(group: i32) -> impl Bundle {
         column_gap: px(theme::ICON_GAP),
         padding: UiRect::horizontal(px(theme::INSET)),
         overflow: Overflow::clip(),
-        border_radius: round(Radius::Medium),
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     };
     (

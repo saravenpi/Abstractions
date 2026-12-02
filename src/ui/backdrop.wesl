@@ -6,6 +6,9 @@
 // samples per pixel of the menu, and nothing when no menu is open. The disc is turned by a
 // different angle on every pixel, which trades the ghost copies of a fixed pattern for a fine
 // grain, so the game reads as frosted glass and never as a picture.
+//
+// The blur stops at the rounded corners of its node: a pixel outside them is left clear, and
+// the pixels on the curve are covered in part, so a glass panel of any radius has a clean edge.
 
 import bevy_render::view::View;
 import bevy_ui_render::ui_vertex_output::UiVertexOutput;
@@ -35,6 +38,20 @@ fn grain(pixel: vec2<f32>) -> f32 {
     return fract(52.9829189 * fract(dot(pixel, vec2<f32>(0.06711056, 0.00583715))));
 }
 
+/// Returns the share of the pixel that lies inside the node with its rounded corners, from 0
+/// to 1. The radii are in the order top left, top right, bottom right, bottom left, and none
+/// is larger than half the shorter side.
+fn inside(in: UiVertexOutput) -> f32 {
+    let extent = in.size * 0.5;
+    let point = (in.uv - vec2<f32>(0.5)) * in.size;
+    let upper = select(in.border_radius_x.x, in.border_radius_x.y, point.x > 0.0);
+    let lower = select(in.border_radius_x.w, in.border_radius_x.z, point.x > 0.0);
+    let radius = min(select(upper, lower, point.y > 0.0), min(extent.x, extent.y));
+    let corner = abs(point) - extent + vec2<f32>(radius);
+    let away = length(max(corner, vec2<f32>(0.0))) + min(max(corner.x, corner.y), 0.0) - radius;
+    return clamp(0.5 - away, 0.0, 1.0);
+}
+
 @fragment
 fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
     let size = vec2<f32>(textureDimensions(world));
@@ -49,5 +66,5 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         sum += textureSampleLevel(world, world_sampler, at, 0.0).rgb;
     }
     let blurred = sum / f32(TAPS);
-    return vec4<f32>(blurred * (1.0 - backdrop.params.x), 1.0);
+    return vec4<f32>(blurred * (1.0 - backdrop.params.x), inside(in));
 }

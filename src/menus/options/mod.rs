@@ -10,6 +10,7 @@ mod icons;
 mod lights;
 mod names;
 mod pages;
+mod preview;
 mod rebind;
 mod reference;
 #[cfg(test)]
@@ -19,6 +20,8 @@ mod rows;
 mod tests;
 #[cfg(test)]
 mod tests_binds;
+#[cfg(test)]
+mod tests_crosshair;
 #[cfg(test)]
 mod tests_fixed;
 #[cfg(test)]
@@ -35,6 +38,8 @@ use bevy::prelude::*;
 pub(super) use actions::SettingsAction;
 #[cfg(test)]
 pub(super) use field::{Bind, Field};
+#[cfg(test)]
+pub(super) use preview::{GROUNDS, HEIGHT};
 pub(super) use rebind::capturing;
 
 use crate::ui::Icon;

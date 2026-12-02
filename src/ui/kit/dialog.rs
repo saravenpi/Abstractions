@@ -18,7 +18,6 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
 use super::button::button;
-use super::shape::{Radius, round};
 use super::skin::Skin;
 use crate::ui::icon::Icon;
 use crate::ui::sound::Cancels;
@@ -100,7 +99,7 @@ pub fn dialog(question: Question, opener: Option<Entity>) -> impl Bundle {
         flex_direction: FlexDirection::Column,
         row_gap: px(theme::S2),
         padding: UiRect::all(px(theme::S4)),
-        border_radius: round(Radius::Large),
+        border_radius: BorderRadius::all(px(theme::RADIUS_L)),
         ..default()
     };
     let body = children![
@@ -113,7 +112,7 @@ pub fn dialog(question: Question, opener: Option<Entity>) -> impl Bundle {
         scrim,
         BackgroundColor(theme::SCRIM),
         GlobalZIndex(LAYER),
-        children![(card, BackgroundColor(theme::PANEL), body)],
+        children![(card, BackgroundColor(theme::GLASS), body)],
     )
 }
 

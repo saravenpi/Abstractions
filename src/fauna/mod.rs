@@ -20,9 +20,11 @@ mod glow;
 mod ground;
 pub mod guide;
 mod herds;
+mod hold;
 mod lead;
 mod looks;
 pub mod mesh;
+pub mod mind;
 pub mod motion;
 mod near;
 mod place;
@@ -73,6 +75,7 @@ mod tests_temper;
 #[cfg(test)]
 mod tests_walk;
 pub mod tune;
+mod urge;
 mod walk;
 mod want;
 mod wing;
@@ -179,5 +182,6 @@ fn after_walk(app: &mut App) {
         bulk::plugin,
         sunk::plugin,
         detail::plugin,
+        mind::whisk::plugin,
     ));
 }

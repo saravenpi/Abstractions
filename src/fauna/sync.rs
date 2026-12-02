@@ -6,6 +6,7 @@ use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::beast::{Beast, Part};
+use super::mind::Mind;
 use super::motion::root::{wrap, yaw_of};
 use super::motion::spring::Follow;
 use super::motion::{Drive, Motion};
@@ -118,6 +119,7 @@ pub(super) fn refit(
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
     beast.motion = Motion::new(&species.body, at, facing, seed);
     beast.mood.threat = spot.local(old.planet(beast.mood.threat));
+    beast.wits.mind = Mind::new(seed);
     beast.spot = spot;
     placed.pos = spot.origin;
     placed.rot = spot.rot;

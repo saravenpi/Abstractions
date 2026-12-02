@@ -38,6 +38,7 @@ pub(super) use sense::sense;
 pub use stance::Stance;
 
 use super::attack::Broken;
+use super::mind::Mind;
 use crate::life::Species;
 
 /// The thing an animal is most aware of.
@@ -70,6 +71,8 @@ pub struct Wits {
     pub broken: Broken,
     /// Seconds it still goes for the robot that hurt it, when it is one that stands its ground.
     pub provoked: f32,
+    /// The ways around it as it last weighed them: which one it goes and whether it is stuck.
+    pub mind: Mind,
 }
 
 impl Wits {
@@ -85,6 +88,7 @@ impl Wits {
             leaking: false,
             broken: Broken::default(),
             provoked: 0.0,
+            mind: Mind::default(),
         }
     }
 }

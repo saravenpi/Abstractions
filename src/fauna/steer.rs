@@ -3,12 +3,13 @@
 
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
+use super::hold::hold;
 use super::motion::{Detail, Drive, Motion};
 use super::react::{Act, Mood};
 use super::shore::shore;
 use super::shove::aside;
-use super::tune::{APPROACH_SPEED, BRAKE, FLEE_SPEED, GUARD, PULL, RUSH, SETTLE};
-use crate::life::body::{Body, Locomotion, slope};
+use super::tune::{APPROACH_SPEED, BRAKE, FLEE_SPEED, GUARD, LOOK, PULL, RUSH, SETTLE};
+use crate::life::body::{Body, Locomotion};
 
 /// Where an animal should be and how fast its herd goes, in the animal's frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -102,52 +103,36 @@ fn motive(
     }
 }
 
-/// Returns the slope of `ground` at `p` as its uphill gradient, rise over run, read over `span` metres.
-fn gradient(ground: &dyn Fn(Vec2) -> f32, p: Vec2, span: f32) -> Vec2 {
-    let dx = ground(p + Vec2::X * span) - ground(p - Vec2::X * span);
-    let dz = ground(p + Vec2::Y * span) - ground(p - Vec2::Y * span);
-    Vec2::new(dx, dz) / (2.0 * span)
-}
-
-/// Returns `velocity` of a body of `body` at `at` held to the ground it can walk. Where the ground one
-/// stride ahead is steeper than [`slope`] allows, the part of the velocity up or down that slope is
-/// taken out, so the body follows the foot or the edge of a cliff instead of passing it. A body that
-/// already stands on ground too steep may still walk down it, never up.
-fn hold(velocity: Vec3, at: Vec3, body: &Body, ground: &dyn Fn(Vec2) -> f32) -> Vec3 {
-    let limit = slope(body).tan();
-    let flat = velocity.xz();
-    if !limit.is_finite() || limit <= 0.0 || flat.length() < 1e-4 {
-        return velocity;
-    }
-    let reach = body.height.max(0.1);
-    let here = gradient(ground, at.xz(), 0.5 * reach);
-    let ahead = gradient(ground, at.xz() + flat.normalize() * reach, 0.5 * reach);
-    let kept = match (here.length() > limit, ahead.length() > limit) {
-        (true, _) => here
-            .try_normalize()
-            .map_or(flat, |up| flat - up * flat.dot(up).max(0.0)),
-        (false, true) => ahead
-            .try_normalize()
-            .map_or(flat, |up| flat - up * flat.dot(up)),
-        (false, false) => flat,
-    };
-    Vec3::new(kept.x, velocity.y, kept.y)
-}
-
-/// Returns the drive of `motion` for `body` towards `aim` in `mood`, over `ground`.
-pub fn drive(
+/// Returns the velocity `motion` of `body` wishes towards `aim` in `mood` over `ground`, before its
+/// mind and the ground have their say, and the point its head looks at.
+pub fn wish(
     motion: &Motion,
     body: &Body,
     (aim, mood): (&Aim, &Mood),
-    pace: Pace,
+    pace: &Pace,
+    ground: &dyn Fn(Vec2) -> f32,
+) -> (Vec3, Option<Vec3>) {
+    let towards = follow(motion.root.at, aim, pace.top);
+    motive((motion, body), (towards, mood), pace, ground)
+}
+
+/// Returns the drive of `motion` for `body` at the `velocity` it settled on, looking at `look`, roused
+/// by `excite`: a flyer climbs to its cruise height over the ground under it and [`LOOK`] seconds
+/// ahead of it, so it rises before a hill; a walker is held to ground it can walk and to the shore, and
+/// pushed aside by the robot.
+pub fn finish(
+    (motion, body): (&Motion, &Body),
+    (velocity, look): (Vec3, Option<Vec3>),
+    (pace, excite): (Pace, f32),
     ground: &dyn Fn(Vec2) -> f32,
 ) -> Drive {
     let at = motion.root.at;
-    let towards = follow(at, aim, pace.top);
-    let (velocity, look) = motive((motion, body), (towards, mood), &pace, ground);
     let climb = match body.locomotion {
-        Locomotion::Fly | Locomotion::Swarm => ground(at.xz()) + cruise(body) - at.y,
-        _ => 0.0,
+        Locomotion::Fly | Locomotion::Swarm => {
+            let ahead = ground(at.xz() + velocity.xz() * LOOK);
+            ground(at.xz()).max(ahead) + cruise(body) - at.y
+        }
+        _ => velocity.y,
     };
     let held = hold(velocity.with_y(climb), at, body, ground);
     let kept = shore(held, at, body, ground, pace.sea);
@@ -155,7 +140,28 @@ pub fn drive(
         velocity: aside(kept, at, pace.robot, body),
         look,
         gravity: pace.gravity,
-        excite: mood.alarm.max(aim.excite),
+        excite,
         detail: pace.detail,
     }
+}
+
+/// Returns the drive of `motion` for `body` towards `aim` in `mood`, over `ground`, as a body with no
+/// mind takes it: straight for its wish, held by the ground alone. The tests of the hold and of the
+/// pursuit drive a body with it.
+#[cfg(test)]
+pub fn drive(
+    motion: &Motion,
+    body: &Body,
+    (aim, mood): (&Aim, &Mood),
+    pace: Pace,
+    ground: &dyn Fn(Vec2) -> f32,
+) -> Drive {
+    let (velocity, look) = wish(motion, body, (aim, mood), &pace, ground);
+    let excite = mood.alarm.max(aim.excite);
+    finish(
+        (motion, body),
+        (velocity.with_y(0.0), look),
+        (pace, excite),
+        ground,
+    )
 }

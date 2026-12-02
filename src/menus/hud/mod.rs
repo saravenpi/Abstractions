@@ -77,8 +77,6 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
-use crate::condition::{Condition, Shield};
-use crate::craft::Pack;
 use crate::screens::{Screen, in_control};
 use crate::ui::{OverWorld, theme};
 
@@ -156,21 +154,7 @@ fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>)
 fn hurt(app: &mut App) {
     snow::plugin(app);
     hurt::plugin(app);
-    let dirty = resource_changed::<Condition>
-        .or_else(resource_exists_and_changed::<Shield>)
-        .or_else(resource_exists_and_changed::<Pack>)
-        .or_else(resource_exists_and_changed::<crate::condition::Stamina>)
-        .or_else(robot_hud::fresh);
-    app.init_resource::<Condition>()
-        .init_resource::<Shield>()
-        .add_systems(
-            Update,
-            robot_hud::update
-                .run_if(dirty)
-                .before(Step::Fade)
-                .run_if(in_control)
-                .run_if(in_state(Screen::Gameplay)),
-        );
+    robot_hud::plugin(app);
 }
 
 /// The steps of the HUD in a frame, in order.

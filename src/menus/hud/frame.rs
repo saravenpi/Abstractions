@@ -4,7 +4,6 @@
 use bevy::prelude::*;
 
 use super::units::percent;
-use crate::condition::tune::DAMAGED;
 use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::Pack;
 use crate::ui::theme;
@@ -69,8 +68,7 @@ impl View {
     /// Returns whether the corner shows: a part is hurt, the shield is not full or stamina is
     /// spent. A whole, rested body behind a full shield, or with none, shows nothing.
     pub fn shown(&self) -> bool {
-        let drained = self.shield.is_some_and(|share| share < 1.0) || self.stamina.is_some();
-        self.worst.1 < DAMAGED || drained
+        self.hurt() || self.stamina.is_some()
     }
 
     /// Returns whether the line that names the worst part shows: that part is under half.

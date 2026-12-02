@@ -31,6 +31,16 @@ pub fn uv(linear: [f32; 4]) -> [f32; 2] {
     ]
 }
 
+/// Returns the linear RGB of the texel that holds `uv`: the colour [`uv`] was given, within one level.
+pub fn colour(uv: [f32; 2]) -> [f32; 3] {
+    let x = (uv[0] * WIDTH as f32) as u32;
+    let (r, b) = (x % LEVELS, (x / LEVELS).min(LEVELS - 1));
+    let g = ((uv[1] * LEVELS as f32) as u32).min(LEVELS - 1);
+    let channel = |level: u32| level as f32 / (LEVELS - 1) as f32;
+    let linear = LinearRgba::from(Srgba::rgb(channel(r), channel(g), channel(b)));
+    [linear.red, linear.green, linear.blue]
+}
+
 /// Builds the lookup texture with nearest sampling, no mipmaps and clamped edges.
 pub fn image() -> Image {
     let mut data = Vec::with_capacity((WIDTH * LEVELS * 4) as usize);
@@ -95,5 +105,21 @@ mod tests {
         let [u, v] = uv(srgb(0.3, 0.6, 0.2));
         assert_eq!((u * WIDTH as f32).fract(), 0.5);
         assert_eq!((v * LEVELS as f32).fract(), 0.5);
+    }
+
+    /// Reading a colour back from its coordinate returns it within one quantisation step.
+    #[test]
+    fn a_colour_reads_back_from_its_coordinate() {
+        for [r, g, b] in [[0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [0.30, 0.58, 0.22]] {
+            let wanted = srgb(r, g, b);
+            let got = colour(uv(wanted));
+            let back = Srgba::from(LinearRgba::rgb(got[0], got[1], got[2]));
+            for (got, want) in [back.red, back.green, back.blue].into_iter().zip([r, g, b]) {
+                assert!(
+                    (got - want).abs() <= 1.0 / (LEVELS - 1) as f32,
+                    "{want} became {got}"
+                );
+            }
+        }
     }
 }

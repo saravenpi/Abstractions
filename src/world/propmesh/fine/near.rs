@@ -1,0 +1,66 @@
+//! Merging the big props of a chunk into its near meshes: one of wood and one of leaves, in the frame of the
+//! chunk. A prop without a near look, a stone or a coral, goes into the wood mesh as its plain facets, with
+//! its colours read back from the lookup, so the whole chunk trades its plain mesh for these two.
+
+use bevy::camera::primitives::{Aabb, MeshAabb};
+use bevy::prelude::*;
+
+use super::fine_of;
+use super::sheet::Sheet;
+use crate::world::colormap;
+use crate::world::propmesh::cover::{Leaf, centre, maps};
+use crate::world::propmesh::grown;
+use crate::world::propmesh::merge::{Soup, base};
+use crate::world::scatter::{Placement, Rig};
+
+/// The near meshes of the big props of one chunk, in its frame.
+pub struct Near {
+    /// Trunks, branches, bodies and every prop that keeps its plain facets, for the wood material.
+    pub wood: Mesh,
+    /// Leaves and petals, for the leaf material, when the chunk has any.
+    pub leaf: Option<Mesh>,
+    /// The box that holds the wood.
+    pub aabb: Option<Aabb>,
+}
+
+/// Appends the plain facets of prop `p` to `wood`, scaled by it, its base at `origin` and its axes turned
+/// by `rot`: every corner keeps its flat normal and takes the colour its lookup coordinate names.
+fn plain(wood: &mut Sheet, p: &Placement, (origin, rot): (Vec3, Quat)) {
+    let held = grown::soup(p.variant);
+    let soup: &Soup = held
+        .as_deref()
+        .unwrap_or_else(|| base(p.plant as usize, usize::from(p.variant)));
+    let first = wood.points.len() as u32;
+    let corners = soup.positions.iter().zip(&soup.normals).zip(&soup.uvs);
+    for ((at, normal), uv) in corners {
+        let at = origin + rot * (Vec3::from(*at) * p.scale);
+        let frame = [rot * Vec3::from(*normal), Vec3::X, Vec3::Z];
+        wood.corner(at, frame, centre(Leaf::Plain), colormap::colour(*uv));
+    }
+    wood.corners.extend(first..wood.points.len() as u32);
+}
+
+/// Merges every placed big prop into the near meshes of its chunk, in the frame of `rig`. Each prop is one
+/// rigid piece that stands along the local up at its origin, as in the plain mesh. It bakes the atlas the
+/// first time, reads only its arguments and the shared looks, and is safe on any thread.
+pub fn near_props_on(props: &[Placement], rig: &Rig) -> Near {
+    maps();
+    let (mut wood, mut leaf) = (Sheet::default(), Sheet::default());
+    for p in props {
+        let pose = rig.pose(p);
+        match fine_of(p.plant, p.variant) {
+            Some(fine) => {
+                wood.lay(&fine.wood, pose, p.scale);
+                leaf.lay(&fine.leaf, pose, p.scale);
+            }
+            None => plain(&mut wood, p, pose),
+        }
+    }
+    let leaf = (leaf.tris() > 0).then(|| leaf.into_mesh());
+    let wood = wood.into_mesh();
+    Near {
+        aabb: wood.get_aabb(),
+        wood,
+        leaf,
+    }
+}

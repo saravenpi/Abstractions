@@ -2,6 +2,8 @@
 //! of stone has its own builder, so a rock shows the stone it is made of.
 
 mod collider;
+pub(in crate::world) mod cover;
+pub(in crate::world) mod fine;
 pub(in crate::world) mod grown;
 mod land;
 mod merge;

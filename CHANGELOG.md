@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
+- Plants look real up close. Within about 40 m, trees, palms, bamboo, cacti, bushes, rosettes and capped stalks trade their faceted shapes for round tapering trunks with a root flare and bark in relief (furrowed, plated, smooth or ringed by species), boughs that fork by a rule of their habit, and leaves drawn as twigs of veined leaves, boughs of needles, fronds and straps that shade as one crown, vary in colour and let the light through. Flowers have petals in whorls and fruit hangs under them. Far plants are drawn as before.
 
 ### Fixed
 

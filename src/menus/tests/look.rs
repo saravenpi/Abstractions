@@ -39,13 +39,16 @@ pub(super) fn spaces(world: &World, entity: Entity, node: &Node) -> Vec<Val> {
     [sides(node.padding), sides(node.margin)].concat()
 }
 
-/// Returns the one circular radius the four corners of `node` share, if they share one.
+/// Returns the one circular radius the four corners of `node` share, if they share one. A
+/// corner made from one length, as `BorderRadius::all(px(r))` makes it, is circular with its
+/// vertical radius left `Auto`.
 fn even(node: &Node) -> Option<Val> {
     let radius = node.border_radius;
     let corners = [radius.top_right, radius.bottom_right, radius.bottom_left];
     let first = radius.top_left;
     let same = corners.into_iter().all(|corner| corner == first);
-    (same && first.x == first.y).then_some(first.x)
+    let circular = first.y == Val::Auto || first.y == first.x;
+    (same && circular).then_some(first.x)
 }
 
 /// Whether the corners of `node` are square or rounded by one token of the theme.

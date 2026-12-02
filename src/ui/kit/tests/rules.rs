@@ -40,13 +40,16 @@ fn on_grid(value: Val) -> bool {
     }
 }
 
-/// Returns the one circular radius the four corners of `node` share, if they share one.
+/// Returns the one circular radius the four corners of `node` share, if they share one. A
+/// corner made from one length, as `BorderRadius::all(px(r))` makes it, is circular with its
+/// vertical radius left `Auto`.
 fn even(node: &Node) -> Option<Val> {
     let radius = node.border_radius;
     let corners = [radius.top_right, radius.bottom_right, radius.bottom_left];
     let first = radius.top_left;
     let same = corners.into_iter().all(|corner| corner == first);
-    (same && first.x == first.y).then_some(first.x)
+    let circular = first.y == Val::Auto || first.y == first.x;
+    (same && circular).then_some(first.x)
 }
 
 /// Every node of every component is on the spacing scale and the 4 pixel grid, its corners are

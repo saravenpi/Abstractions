@@ -128,15 +128,17 @@ fn flinch(
         .insert(Flinch { push, age: 0.0 });
 }
 
-/// Breaks the part `index` of `beast` when the blow carried more than it can take: it is marked
-/// broken, and a part on a stalk of its own falls off and gives its tissue at once.
+/// Breaks the part `index` of `beast` when the blow carried more than it can take, a glance only its
+/// share: it is marked broken, and a part on a stalk of its own falls off and gives its tissue at
+/// once.
 fn snap(
     commands: &mut Commands,
     (hit, wounds): (&Hit, Wounds),
     (beast, species): (&mut Beast, &Species),
     (index, asks): (usize, &mut MessageWriter<Harvest>),
 ) {
-    if beast.wits.broken.has(index) || !breaks(species, index, hit.blow.energy) {
+    if beast.wits.broken.has(index) || !breaks(species, index, hit.blow.energy * hit.outcome.harm())
+    {
         return;
     }
     beast.wits.broken = beast.wits.broken.with(index);

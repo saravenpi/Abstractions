@@ -135,6 +135,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The Combat setting also sets how long a pack waits between attacks, and a change of it applies at once to the poise of animals already struck.
 - A blow your guard blocks from the front, high or low, no longer knocks the robot down: it pushes as little as it harms.
 - An animal reels only when a blow breaks its poise, which is also when its attack stops; other blows make it flinch. A small animal whose poise breaks goes down, and the boss goes down only under a blow far past its poise.
+- A blade that glances off shell no longer snaps off the horn or plate it glanced from.
 
 ## [0.13.0] - 2026-11-25
 

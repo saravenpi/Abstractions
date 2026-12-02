@@ -1,5 +1,6 @@
 //! Where an animal should be at a universe time: its place in its herd, bent towards the kill when it
-//! is the one hunted down, or its place around the carcass it visits.
+//! is the one hunted down, closed in on the kill until its mouth is on it when it is one of the
+//! hunters, or its place around the carcass it visits.
 
 use bevy::math::{DVec3, Vec2};
 
@@ -15,6 +16,9 @@ use crate::universe::hash::{Rng, child};
 
 /// Salt of the beats of the grazing steps, so they draw apart from the other rolls of a herd.
 const GRAZE_KEY: u64 = 0x6752_415A;
+
+/// Salt of the side of the kill each hunter closes in on.
+const CLOSE_KEY: u64 = 0x434C_4F53;
 
 /// Where an animal should be, and how its group moves.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,6 +59,38 @@ fn grazing((id, slot): (u64, u8), spacing: f32, time: f64) -> Vec2 {
     let angle = rng.unit() * std::f64::consts::TAU;
     let metres = f64::from(spacing * GRAZE_REACH) * rng.unit().sqrt();
     Vec2::new((metres * angle.cos()) as f32, (metres * angle.sin()) as f32)
+}
+
+/// Returns `goal` of hunter `slot` of herd `id` drawn in on the kill of the hunt of `hunts` it is on
+/// at `time`, on a planet of `radius` metres: a seeded side of the kill, `close` metres from it,
+/// reached as the chase ends and held while the hunters feed. A hunt that kills nothing, or of
+/// another herd, leaves the goal alone. So the prey falls with the hunters on it, not with each of
+/// them at its place in the herd, metres away.
+pub fn close_in(
+    goal: Goal,
+    hunts: &[Hunt],
+    (id, slot): (u64, u8),
+    close: f32,
+    (time, radius): (f64, f64),
+) -> Goal {
+    let on = |h: &&Hunt| {
+        let span = h.start + h.stalk..h.outcome_time() + h.feed;
+        matches!(h.outcome, Outcome::Kill { .. }) && h.hunter == id && span.contains(&time)
+    };
+    let Some(hunt) = hunts.iter().find(on) else {
+        return goal;
+    };
+    let side = Rng::new(child(id ^ CLOSE_KEY, u64::from(slot))).unit() * std::f64::consts::TAU;
+    let seat = Vec2::new(side.cos() as f32, side.sin() as f32) * close;
+    let run = (time - hunt.start - hunt.stalk) / hunt.chase.max(1e-3);
+    let share = run.clamp(0.0, 1.0).powi(3);
+    Goal {
+        dir: goal
+            .dir
+            .lerp(beside(hunt.to, seat, radius), share)
+            .normalize(),
+        ..goal
+    }
 }
 
 /// Returns the goal of member `slot` of `herd` at `time` on a planet of `radius` metres: its place in
@@ -120,7 +156,8 @@ pub fn soar(goal: Goal, species: &Species, (id, slot): (u64, u8), time: f64, rad
 }
 
 /// Returns the goal of the animal led by `lead` of `species`, with its herd `herd` when it has one:
-/// flyers circle above their flock's place.
+/// flyers circle above their flock's place, and hunters on a kill close in until half their length
+/// from it, where their mouths are.
 pub fn goal(
     lead: &Lead,
     herd: Option<&Herd>,
@@ -132,7 +169,16 @@ pub fn goal(
     let flies = species.body.locomotion == Locomotion::Fly;
     match *lead {
         Lead::Herd { id, slot } => in_herd(herd?, slot, hunts, time, radius)
-            .map(|g| [g, soar(g, species, (id, slot), time, radius)][usize::from(flies)]),
+            .map(|g| [g, soar(g, species, (id, slot), time, radius)][usize::from(flies)])
+            .map(|g| {
+                close_in(
+                    g,
+                    hunts,
+                    (id, slot),
+                    0.5 * species.body.length,
+                    (time, radius),
+                )
+            }),
         Lead::Visit { key, slot, at } => Some(visiting((key, slot, at), ring, time, radius)),
         Lead::Carcass { .. } => None,
     }

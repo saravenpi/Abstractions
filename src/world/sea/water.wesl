@@ -1,12 +1,11 @@
 import bevy_pbr::render::forward_io::{Vertex, decompress_vertex};
 import bevy_pbr::render::mesh_functions;
-import bevy_pbr::render::mesh_view_bindings::{view, fog};
+import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::view_transformations::{position_world_to_clip, depth_ndc_to_view_z};
-import bevy_pbr::render::pbr_types::{PbrInput, pbr_input_new};
-import bevy_pbr::render::pbr_functions::{apply_pbr_lighting, calculate_view};
 @if(DEPTH_PREPASS)
 import bevy_pbr::prepass::utils::prepass_depth;
-import package::render::daylight::{Place, relit, height_at, sky_gain};
+import package::render::daylight::{Place, height_at, sky_gain, aerial, air_between};
+import package::world::sea::offing::{Offing, open_sea};
 import package::world::sea::wake::field::{SeaWakes, wake_bit};
 
 struct Water {
@@ -46,6 +45,7 @@ struct SeaVertex {
 @group(constants::MATERIAL_BIND_GROUP) @binding(2) var floor_sampler: sampler;
 @group(constants::MATERIAL_BIND_GROUP) @binding(3) var<uniform> place: Place;
 @group(constants::MATERIAL_BIND_GROUP) @binding(4) var mirror_map: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(5) var wide_map: texture_2d<f32>;
 
 const GRAVITY: f32 = 9.81;
 const WAKE_CELL: f32 = 2.0;
@@ -61,6 +61,12 @@ const MAP_RANGE: f32 = 20.0;
 const MAP_LAND: f32 = 4.0;
 const MAP_FADE_START: f32 = 104.0;
 const MAP_FADE_END: f32 = 120.0;
+const WIDE_SPAN: f32 = 4096.0;
+const WIDE_TEXEL: f32 = 32.0;
+const WIDE_FADE_START: f32 = 1792.0;
+const WIDE_FADE_END: f32 = 1984.0;
+const SOUND_START: f32 = 3.0;
+const SOUND_END: f32 = 5.0;
 const MIN_BED_SLOPE: f32 = 0.03;
 const SHOAL_DEPTH: f32 = 2.5;
 const NOISE_PERIOD: f32 = 512.0;
@@ -87,8 +93,6 @@ const SHELF_START: f32 = 1.1;
 const SHELF_END: f32 = 1.4;
 const MAP_LOW: f32 = 30.0;
 const MAP_HIGH: f32 = 120.0;
-const COARSE_ROUGHNESS: f32 = 0.95;
-const COARSE_REFLECTANCE: f32 = 0.05;
 const WATER_F0: f32 = 0.02;
 const MIRROR_MAX: f32 = 64.0;
 const DAY_EDGE: vec2<f32> = vec2<f32>(-0.1, 0.3);
@@ -139,6 +143,15 @@ fn shore(p: vec2<f32>) -> vec4<f32> {
     let slope = length(vec2<f32>(dx, dz)) / MAP_TEXEL;
     let near = floor_valid(p);
     return vec4<f32>(here.x / max(slope, MIN_BED_SLOPE), here.x, here.y * near, near);
+}
+
+fn sounding(p: vec2<f32>, bed: vec4<f32>) -> f32 {
+    let uv = (p + vec2<f32>(0.5 * WIDE_TEXEL)) / WIDE_SPAN;
+    let s = textureSampleLevel(wide_map, floor_sampler, uv, 0.0);
+    let depth = (s.r * 65280.0 + s.g * 255.0) / 65535.0 * MAP_RANGE - MAP_LAND;
+    let o = abs(p - water.blend.zw);
+    let known = 1.0 - smoothstep(WIDE_FADE_START, WIDE_FADE_END, max(o.x, o.y));
+    return mix(mix(MAP_RANGE - MAP_LAND, depth, known), bed.y, bed.w);
 }
 
 fn lift(p: vec2<f32>, radius: f32) -> vec3<f32> {
@@ -291,22 +304,14 @@ fn under_surface(v: vec3<f32>, n: vec3<f32>, p: vec2<f32>, t: f32) -> vec4<f32> 
     return vec4<f32>(mix(dim, bright, window) + vec3<f32>(shimmer), 0.92);
 }
 
-fn coarse_sea(world: vec3<f32>, up: vec3<f32>, frag: vec4<f32>) -> vec3<f32> {
-    var input: PbrInput = pbr_input_new();
-    input.material.base_color = vec4<f32>(water.far.rgb, 1.0);
-    input.material.emissive = vec4<f32>(water.deep.rgb * water.shallow.w, 0.0);
-    input.material.perceptual_roughness = COARSE_ROUGHNESS;
-    input.material.reflectance = vec3<f32>(COARSE_REFLECTANCE);
-    input.frag_coord = frag;
-    input.world_position = vec4<f32>(world, 1.0);
-    input.world_normal = up;
-    input.N = up;
-    input.V = calculate_view(vec4<f32>(world, 1.0), false);
-    let body = relit(input, apply_pbr_lighting(input), place).rgb;
-    let ndv = max(dot(up, input.V), 0.0);
-    let fresnel = (WATER_F0 + (1.0 - WATER_F0) * pow(1.0 - ndv, 5.0)) * water.deep.w;
-    let mirror = sky_color(ndv) * daytime(world).z;
-    return mix(body, mirror, fresnel);
+fn offing_of() -> Offing {
+    var offing: Offing;
+    offing.zenith = water.zenith;
+    offing.horizon = vec4<f32>(water.horizon.rgb, water.deep.w);
+    offing.deep = vec4<f32>(water.deep.rgb, water.shallow.w);
+    offing.sun = water.sun_color;
+    offing.key = vec4<f32>(water.far.xy, 1.0, 0.0);
+    return offing;
 }
 
 fn daytime(world: vec3<f32>) -> vec3<f32> {
@@ -328,9 +333,8 @@ fn sea_height(world: vec3<f32>) -> f32 {
     return rise / max(sqrt(max(radius * radius + rise, 0.0)) + radius, 0.001);
 }
 
-fn afar(to_eye: vec3<f32>, eye_height: f32) -> f32 {
-    let reach = smoothstep(water.blend.x, water.blend.y, length(to_eye));
-    return max(reach, smoothstep(water.blend.z, water.blend.w, eye_height));
+fn afar(to_eye: vec3<f32>) -> f32 {
+    return smoothstep(water.blend.x, water.blend.y, length(to_eye));
 }
 
 @vertex
@@ -376,7 +380,7 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
     let fine = detail * (1.0 - smoothstep(SPARK_START, SPARK_END, foot));
     let still = 1.0 - POND_CALM * bed.z;
     let spot = (cell + vec2<f32>(0.5, 0.5)) / DETAIL_CELLS;
-    let turned = afar(to_eye, eye_height);
+    let turned = afar(to_eye);
     let rise = dot(v, up);
     let below = rise < 0.0;
     var slope = vec2<f32>(0.0);
@@ -394,10 +398,13 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
         col = under_surface(v, n, p, t);
     } else {
         let sag = max(-sea_height(world), 0.0);
-        let column = min(column_depth(in.position, rise * dist) + sag, DEEP);
+        let shoal = 1.0 - smoothstep(SOUND_START, SOUND_END, sounding(p, bed));
+        let measured = min(column_depth(in.position, rise * dist) + sag, DEEP);
+        let column = mix(DEEP, measured, shoal);
         let shelf = smoothstep(SHELF_START, SHELF_END, column);
+        let plain = vec4<f32>(open_sea(offing_of(), place, world, up, v), shelf);
         if (turned >= 1.0) {
-            col = vec4<f32>(coarse_sea(world, up, in.position), shelf);
+            col = plain;
         } else {
             let time = daytime(world);
             let day = time.x;
@@ -434,13 +441,11 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
             let clear = select(mix(0.2, 0.95, shade), 1.0, shade >= 1.0);
             let opacity = max(mix(clear, 1.0, pow(1.0 - ndv, 3.0)), water.foam.w);
             col = vec4<f32>(color, max(opacity, foam) * smoothstep(0.0, EDGE_DEPTH, column));
-            if (turned > 0.0) {
-                col = mix(col, vec4<f32>(coarse_sea(world, up, in.position), shelf), turned);
-            }
+            col = mix(col, plain, turned);
         }
     }
 
-    let through = exp(-fog.be * dist);
+    let through = exp(-air_between(place, world) * dist);
     let fog_amount = 1.0 - dot(through, vec3<f32>(1.0 / 3.0));
     let near = 1.0 - smoothstep(water.frame.w * HAND_SOFT, water.frame.w, dist);
     let far_side = f32(below) * step(WAVE_TOP, eye_height);
@@ -448,5 +453,5 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
     if (alpha <= 0.0) {
         discard;
     }
-    return vec4<f32>(col.rgb * through + fog.base_color.rgb * (vec3<f32>(1.0) - through), alpha);
+    return vec4<f32>(aerial(vec4<f32>(col.rgb, 1.0), world, place).rgb, alpha);
 }

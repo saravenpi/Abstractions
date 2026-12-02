@@ -11,7 +11,8 @@ use bevy::prelude::*;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
-use super::tune::SPREAD;
+use super::touch::rod;
+use super::tune::{CONTACT, SPREAD, WEIGHT};
 use super::{Attacking, Dead};
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
@@ -24,7 +25,8 @@ use crate::fauna::senses::{Focus, Stance};
 use crate::fauna::stage::{put, run};
 use crate::fauna::want::Lead;
 use crate::life::Species;
-use crate::player::Player;
+use crate::life::body::{Body, PartKind};
+use crate::player::{BODY_RADIUS, Player};
 use crate::space::Anchor;
 use crate::world::Terrain;
 
@@ -33,9 +35,26 @@ fn bites(species: &Species) -> bool {
     Kind::Bite.can(species, Broken::default())
 }
 
-/// Makes the first living animal of `app` that can bite go for a point within its bite, straight
-/// ahead of it, and returns that point and the place of the animal, both as render positions.
-fn provoke(app: &mut App) -> Option<(Vec3, Vec3)> {
+/// Returns the foremost point of the head and the jaw of `beast` as its `body` is drawn now, in its
+/// frame, and the thickness of the part there.
+fn nose(beast: &Beast, body: &Body) -> (Vec3, f32) {
+    let ahead = beast.motion.root.turn * Vec3::NEG_Z;
+    let pose = beast.motion.pose(body);
+    let mouth = |kind: PartKind| matches!(kind, PartKind::Head | PartKind::Jaw);
+    let heads = body.parts.iter().zip(pose).filter(|(p, _)| mouth(p.kind));
+    let ends = heads.flat_map(|(part, placed)| {
+        let rod = rod(part, placed);
+        [(rod.from, rod.radius), (rod.to, rod.radius)]
+    });
+    ends.max_by(|a, b| a.0.dot(ahead).total_cmp(&b.0.dot(ahead)))
+        .unwrap_or((beast.motion.root.at, 0.0))
+}
+
+/// Makes the first living animal of `app` that can bite go for a point straight ahead of its nose as
+/// it is drawn: on the tip of the nose when `past` is 0, else `past` metres of air past where the
+/// nose gets to in a bite, with the skin of a robot standing there. Returns that point and the place
+/// of the animal, both as render positions.
+fn provoke(app: &mut App, past: f32) -> Option<(Vec3, Vec3)> {
     let world = app.world_mut();
     let (terrain, anchor) = (
         world.resource::<Terrain>().clone(),
@@ -51,8 +70,10 @@ fn provoke(app: &mut App) -> Option<(Vec3, Vec3)> {
             continue;
         };
         let ahead = (beast.motion.root.turn * Vec3::NEG_Z).with_y(0.0);
-        let reach = 0.8 * Kind::Bite.reach(&species.body);
-        let at = beast.motion.root.at + ahead.normalize_or(Vec3::NEG_Z) * reach;
+        let (tip, thick) = nose(&beast, &species.body);
+        let lean = WEIGHT * species.body.length;
+        let off = [0.0, past + thick + BODY_RADIUS + CONTACT + lean][usize::from(past > 0.0)];
+        let at = tip + ahead.normalize_or(Vec3::NEG_Z) * off;
         beast.wits.stance = Stance::Attack;
         beast.wits.focus = Some(Focus { at, aware: 1.0 });
         let render = |local: Vec3| anchor.to_render(beast.spot.planet(local));
@@ -73,7 +94,7 @@ fn fight(app: &mut App, seconds: f32) {
     }
 }
 
-/// An animal that goes for the local robot, in reach, winds up and lands its blow on it. The
+/// An animal that goes for the local robot, its nose on it, winds up and lands its blow on it. The
 /// robot of another player, a body with no player of this machine, stands nearer the animal: the
 /// attack still runs, and the blow lands on the local robot, the one this machine answers for.
 #[test]
@@ -82,7 +103,7 @@ fn an_animal_strikes_the_local_robot_with_another_player_near() {
     assert!(herd.is_some(), "no herd of a species that bites");
     app.add_message::<Blow>().add_message::<Impact>();
     run(&mut app, 3.0, 1.0 / 30.0);
-    let (target, animal) = provoke(&mut app).expect("a living animal that bites");
+    let (target, animal) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
     put(&mut app, anchor.to_frame(target));
     let other = Transform::from_translation(animal.lerp(target, 0.3));
@@ -111,7 +132,7 @@ fn a_landed_blow_lowers_the_frame() {
     let (mut app, _) = app_of(true, bites);
     app.add_message::<Blow>().add_message::<Impact>();
     run(&mut app, 3.0, 1.0 / 30.0);
-    let (target, _) = provoke(&mut app).expect("a living animal that bites");
+    let (target, _) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
     put(&mut app, anchor.to_frame(target));
     fight(&mut app, 4.0);
@@ -139,7 +160,7 @@ fn an_attacking_animal_hits_a_remote_player_without_hurting_local() {
     let (mut app, _) = app_of(true, bites);
     app.add_message::<Blow>().add_message::<Impact>();
     run(&mut app, 3.0, 1.0 / 30.0);
-    let (target, animal) = provoke(&mut app).expect("a living animal that bites");
+    let (target, animal) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
     put(&mut app, anchor.to_frame(animal) + DVec3::X * 200.0);
     let world = app.world_mut();
@@ -163,4 +184,35 @@ fn an_attacking_animal_hits_a_remote_player_without_hurting_local() {
     let impacts: Vec<Impact> = world.resource_mut::<Messages<Impact>>().drain().collect();
     assert!(blows.is_empty(), "remote hurt local: {blows:?}");
     assert!(!impacts.is_empty(), "remote attack played no impact sound");
+}
+
+/// An animal that bites at a robot standing one metre of air past where its nose gets to lands
+/// nothing: no blow and no sound, however the attack began.
+#[test]
+fn a_bite_one_metre_short_of_the_robot_lands_nothing() {
+    let (mut app, _) = app_of(true, bites);
+    app.add_message::<Blow>().add_message::<Impact>();
+    run(&mut app, 3.0, 1.0 / 30.0);
+    let (target, _) = provoke(&mut app, 1.0).expect("a living animal that bites");
+    let anchor = *app.world().resource::<Anchor>();
+    put(&mut app, anchor.to_frame(target));
+    let world = app.world_mut();
+    let attacker = world
+        .query_filtered::<(Entity, &Beast), Without<Dead>>()
+        .iter(world)
+        .find(|(_, b)| b.wits.focus.is_some())
+        .map(|(e, _)| e)
+        .expect("provoked attacker");
+    world
+        .entity_mut(attacker)
+        .insert(Attacking::begin(Kind::Bite, 1.0, 9.8));
+    fight(&mut app, 4.0);
+    let world = app.world_mut();
+    let blows = world.resource_mut::<Messages<Blow>>().drain().count();
+    let sounds = world.resource_mut::<Messages<Impact>>().drain().count();
+    assert_eq!(
+        (blows, sounds),
+        (0, 0),
+        "a bite landed through a metre of air"
+    );
 }

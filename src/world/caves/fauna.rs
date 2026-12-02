@@ -6,7 +6,7 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::plan::{CaveId, CavePlan};
-use crate::fauna::mesh::part_mesh_toned;
+use crate::fauna::mesh::fine_mesh;
 use crate::fauna::motion::{Detail, Drive, Motion};
 use crate::fauna::{CaveBound, Creature, Part};
 use crate::life::{Guild, Life, Species};
@@ -88,15 +88,9 @@ fn spawn_parts(
         .parts
         .iter()
         .zip(motion.pose(&species.body))
-        .map(|(p, (translation, rotation, scale))| {
-            let tissue = species.tissues.get(usize::from(p.tissue))?;
-            let accent = species
-                .tissues
-                .iter()
-                .enumerate()
-                .find(|(i, _)| *i != usize::from(p.tissue))
-                .map(|(_, t)| t);
-            let mesh = meshes.add(part_mesh_toned(p, tissue, accent));
+        .enumerate()
+        .map(|(index, (_, (translation, rotation, scale)))| {
+            let mesh = meshes.add(fine_mesh(species, index)?);
             let tf = Transform {
                 translation,
                 rotation,

@@ -1,9 +1,12 @@
 //! The chunk quadtree: which nodes of each face are split around the focus.
 
+mod morph;
 mod path;
 mod pick;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_morph;
 #[cfg(test)]
 mod tests_path;
 mod view;

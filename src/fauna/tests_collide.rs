@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 
 use super::Kind;
+use super::attack::Drawn;
 use super::beast::Beast;
 use super::bulk::capsule;
 use super::collide::math::{Actor, depenetrate_offset, push_from_robot, separate_pair};
@@ -20,7 +21,7 @@ use super::rig::planet;
 use super::senses::Wits;
 use super::want::Lead;
 use crate::life::Life;
-use crate::life::body::Locomotion;
+use crate::life::body::{Locomotion, frames};
 use crate::player::{BODY_RADIUS, Player};
 use crate::space::{Anchor, Location, Travel};
 use crate::world::Terrain;
@@ -159,65 +160,80 @@ fn walkers_slide_along_solids_and_escape_overlap() {
     assert!(depenetrate_offset(Vec3::ZERO, Vec3::new(-0.3, 0.0, 0.0), true, 0.4, Vec2::X).x < -0.6);
 }
 
-/// Pairwise separation weights pushes by inverse mass and lets flyers pass overhead unblocked.
-#[test]
-fn overlapping_beasts_separate_by_mass_while_flyers_clear_walkers() {
-    let (_, globe, life) = planet(true);
-    let life = life.unwrap();
-    let spot = Spot::at(DVec3::Y, globe.radius());
-    let ground_a = Actor {
+/// Returns an animal for the separation pass at `at` in the frame `spot`, whose capsule of radius
+/// `rad` runs `half` metres each way from there along the x of the frame, standing 1.5 m tall.
+fn actor(spot: Spot, at: Vec3, (half, rad): (f32, f32), mass: f32) -> Actor {
+    let r = spot.planet(at).length();
+    Actor {
         entity: Entity::from_raw_u32(1).unwrap(),
         species: 0,
         shift: Vec2::ZERO,
-        pos: spot.planet(Vec3::ZERO),
-        rad: 1.0,
-        r_min: globe.radius(),
-        r_max: globe.radius() + 1.5,
-        mass: 50.0,
+        pos: spot.planet(at),
+        nose: spot.planet(at + Vec3::X * half),
+        tail: spot.planet(at - Vec3::X * half),
+        rad,
+        r_min: r,
+        r_max: r + 1.5,
+        mass,
         spot,
-    };
-    let heavy_b = Actor {
-        entity: Entity::from_raw_u32(2).unwrap(),
-        pos: spot.planet(Vec3::new(1.0, 0.0, 0.0)),
-        mass: 450.0,
-        ..ground_a
-    };
-    let (pa, pb) = separate_pair(&ground_a, &heavy_b).expect("overlapping ground pair");
-    assert!(pa.x < 0.0 && pb.x > 0.0);
-    assert!((pa.length() / pb.length() - 9.0).abs() < 1e-3);
-    let flyer = Actor {
-        r_min: globe.radius() + 3.0,
-        r_max: globe.radius() + 4.0,
-        pos: spot.planet(Vec3::new(0.5, 3.5, 0.0)),
-        ..heavy_b
-    };
-    assert!(
-        separate_pair(&ground_a, &flyer).is_none(),
-        "{}",
-        life.species.len()
-    );
+    }
 }
 
-/// Both light and heavy creatures stay outside the robot capsule while remaining inside bite reach.
+/// Pairwise separation weights pushes by inverse mass, lets flyers pass overhead unblocked, and
+/// meets a long body along its drawn length: two long bodies side by side do not push each other,
+/// where one standing in the flank of the other does.
+#[test]
+fn overlapping_beasts_separate_by_mass_while_flyers_clear_walkers() {
+    let (_, globe, _) = planet(true);
+    let spot = Spot::at(DVec3::Y, globe.radius());
+    let light = actor(spot, Vec3::ZERO, (0.0, 1.0), 50.0);
+    let heavy = actor(spot, Vec3::new(1.0, 0.0, 0.0), (0.0, 1.0), 450.0);
+    let (pa, pb) = separate_pair(&light, &heavy).expect("overlapping ground pair");
+    assert!(pa.x < 0.0 && pb.x > 0.0);
+    assert!((pa.length() / pb.length() - 9.0).abs() < 1e-3);
+    let flyer = actor(spot, Vec3::new(0.5, 3.5, 0.0), (0.0, 1.0), 450.0);
+    assert!(separate_pair(&light, &flyer).is_none());
+    let long = actor(spot, Vec3::ZERO, (3.0, 0.5), 200.0);
+    let beside = actor(spot, Vec3::new(0.0, 0.0, 1.5), (3.0, 0.5), 200.0);
+    assert!(
+        separate_pair(&long, &beside).is_none(),
+        "two long bodies 1.5 m apart side by side pushed each other"
+    );
+    let ahead = actor(spot, Vec3::new(7.5, 0.0, 0.0), (3.0, 0.5), 200.0);
+    assert!(
+        separate_pair(&long, &ahead).is_none(),
+        "two bodies nose to tail with air between them pushed each other"
+    );
+    let inside = actor(spot, Vec3::new(2.5, 0.0, 0.6), (0.0, 0.5), 200.0);
+    let (pa, pb) = separate_pair(&long, &inside).expect("a body in the flank of another");
+    assert!(pa.y < 0.0 && pb.y > 0.0, "{pa} {pb}");
+}
+
+/// Every creature small enough to be met as one capsule stays outside the robot at its drawn nose,
+/// and from where the push leaves it its bite still takes the robot on.
 #[test]
 fn heavy_and_light_beasts_stop_outside_player_within_bite_reach() {
     let (_, globe, life) = planet(true);
     let life = life.unwrap();
     let spot = Spot::at(DVec3::Y, globe.radius());
-    let mut small = life.species[walker_index(&life)].body.clone();
-    small.length = 0.7;
-    small.height = 0.5;
-    let mut giant = small.clone();
-    giant.length = 3.2;
-    giant.height = 1.9;
-    let robot = spot.planet(Vec3::ZERO);
-    for body in [small, giant] {
-        let mut at = Vec3::new(0.25, 0.0, 0.0);
-        let push =
-            push_from_robot(&spot, (at, Vec2::X), &body, robot).expect("inside robot capsule");
+    let robot = spot.planet(Vec3::Y * 0.9);
+    let small = life.species.iter().filter(|s| s.body.length < 4.5);
+    assert!(small.clone().count() > 0, "no small species");
+    for species in small {
+        let rest = frames(&species.body.parts);
+        let drawn = Drawn {
+            body: &species.body,
+            rest: &rest,
+        };
+        let (front, back, radius) = drawn.spine();
+        let clear = radius + BODY_RADIUS;
+        let mut at = Vec3::new(-(front + clear - 0.1), 0.0, 0.0);
+        let shape = (&species.body, (front, back, radius));
+        let push = push_from_robot(&spot, (at, Vec2::X), shape, robot).expect("nose in the robot");
         at += Vec3::new(push.x, 0.0, push.y);
-        let min_gap = 0.5 * body.length + BODY_RADIUS;
-        assert!(at.xz().length() >= min_gap - 1e-4);
-        assert!(at.xz().length() < Kind::Bite.reach(&body));
+        let off = -at.x;
+        assert!((off - front - clear).abs() < 1e-3, "{off} m off");
+        assert!(off >= drawn.fore() + BODY_RADIUS - 1e-3);
+        assert!(Kind::Bite.fits(&drawn, (Vec2::X * off, Vec2::X)));
     }
 }

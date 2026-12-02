@@ -33,5 +33,5 @@ fn the_uniform_carries_the_liquid() {
     );
     assert_eq!((hot.far, hot.blend), (water.far, blend::packed()));
     let home = Lands::of(&PlanetRecord::TEMPERATE);
-    assert_eq!(water.far, home.sea_shown().extend(1.0));
+    assert_eq!(water.far, home.sea_key().extend(0.0).extend(0.0));
 }

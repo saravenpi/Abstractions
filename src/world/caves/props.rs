@@ -7,6 +7,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::ActiveCaves;
 use super::plan::CavePlan;
 use crate::universe::hash::{Rng, child};
 use crate::world::mesh::Frame;
@@ -49,6 +50,36 @@ pub fn mineral_rgb(mineral: Mineral) -> [f32; 3] {
         Mineral::Brimstone => [0.95, 0.88, 0.22],
         _ => [0.52, 0.56, 0.62],
     }
+}
+
+/// Returns shared cave rock and mineral materials, initializing them once.
+pub(super) fn shared_materials(
+    active: &mut ActiveCaves,
+    materials: &mut Assets<StandardMaterial>,
+) -> (Handle<StandardMaterial>, Handle<StandardMaterial>) {
+    let shell = active
+        .shell_mat
+        .get_or_insert_with(|| {
+            materials.add(StandardMaterial {
+                base_color: Color::WHITE,
+                perceptual_roughness: 0.92,
+                ..default()
+            })
+        })
+        .clone();
+    let mineral = active
+        .mineral_mat
+        .get_or_insert_with(|| {
+            materials.add(StandardMaterial {
+                base_color: Color::WHITE,
+                emissive: LinearRgba::rgb(0.18, 0.22, 0.26),
+                perceptual_roughness: 0.35,
+                metallic: 0.25,
+                ..default()
+            })
+        })
+        .clone();
+    (shell, mineral)
 }
 
 /// Mutable vertex attribute buffers for procedural crystal node meshes.

@@ -33,6 +33,9 @@ pub struct Brace {
     pub lash: f32,
     /// How far the jaw opens for a bite, 0 shut to 1 wide.
     pub gape: f32,
+    /// Metres per metre ahead the thrown head drops more than at ease, to go for a target lower than
+    /// the neck; negative for one that is higher.
+    pub dip: f32,
 }
 
 impl Brace {

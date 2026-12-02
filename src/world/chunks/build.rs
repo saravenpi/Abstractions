@@ -5,6 +5,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
+use super::dig::ChunkMods;
 use super::embed::Embedding;
 use super::horizon::Bounds;
 use crate::world::Terrain;
@@ -12,9 +13,12 @@ use crate::world::blades::tune::PAD_MARGIN;
 use crate::world::canopy::Canopy;
 #[cfg(test)]
 use crate::world::canopy::canopy_on;
+use crate::world::caves::keep_rim;
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
-use crate::world::mesh::{Frame, Lod, cells_of, chunk_heights, chunk_patch, node_frame, node_mesh};
+use crate::world::mesh::{
+    Frame, Lod, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
+};
 #[cfg(test)]
 use crate::world::mesh::{chunk_mesh, subsample};
 #[cfg(test)]
@@ -27,6 +31,9 @@ use crate::world::scatter::{Placement, Rig, Scatter, scatter_over};
 
 /// Radius in metres around the reserved ground of a planet kept free of plants.
 const RESERVE_CLEARING: f64 = 3.0;
+
+/// Metres past the hole of a cave mouth kept free of plants and rocks: where its boulders stand.
+const CAVE_CLEARING: f32 = 3.0;
 
 /// Everything a worker thread produces for one chunk.
 pub struct ChunkData {
@@ -50,6 +57,8 @@ pub struct NodeData {
     pub(super) frame: Frame,
     pub(super) bounds: Bounds,
     pub(super) aabb: Option<Aabb>,
+    /// Whether the mesh carries the shape of the parent of the node as a morph target.
+    pub(super) morphs: bool,
 }
 
 /// Drops the CPU copy of a mesh once it is uploaded to the GPU.
@@ -58,16 +67,33 @@ pub fn render_only(mut mesh: Mesh) -> Mesh {
     mesh
 }
 
-/// Builds the terrain-only mesh of quadtree node `id`.
+/// Returns the farthest in metres a vertex of `mesh` moves to take the shape of its morph target.
+fn swell(mesh: &Mesh) -> f32 {
+    let shifts = mesh.morph_targets().into_iter().flatten();
+    shifts
+        .map(|shift| shift.position.length())
+        .fold(0.0, f32::max)
+}
+
+/// Builds the terrain-only mesh of quadtree node `id`, which morphs to the shape its parent draws
+/// when `over` is given. Its box and its bounds hold it at every step of the morph.
 ///
-/// `terrain` must be the face chart view of the face of the node.
-pub fn coarse(terrain: &Terrain, id: ChunkId) -> NodeData {
-    let (mesh, frame) = (node_mesh(terrain, id), node_frame(terrain, id));
-    let bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
-    let aabb = mesh.get_aabb();
+/// `terrain` must be the face chart view of the face of the node, and `over` the one its parent is
+/// built in.
+pub fn coarse(terrain: &Terrain, over: Option<&Terrain>, id: ChunkId) -> NodeData {
+    let (mesh, frame) = (morphing_mesh(terrain, over, id), node_frame(terrain, id));
+    let reach = swell(&mesh);
+    let mut bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
+    bounds.radii.0 -= f64::from(reach);
+    bounds.radii.1 += f64::from(reach);
+    let aabb = mesh.get_aabb().map(|aabb| Aabb {
+        half_extents: aabb.half_extents + Vec3A::splat(reach),
+        ..aabb
+    });
     NodeData {
         bounds,
         aabb,
+        morphs: mesh.has_morph_targets(),
         mesh: render_only(mesh),
         frame,
     }
@@ -80,16 +106,7 @@ pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> C
         Some(portal) => {
             let origin = coord.as_vec2() * crate::world::CHUNK_SIZE;
             let step = crate::world::CHUNK_SIZE / patch.cells() as f32;
-            let hole_r = portal.entry_radius * 0.92;
-            patch.triangles_kept(|i, j, half| {
-                let shift = if half == 0 {
-                    step / 3.0
-                } else {
-                    step * 2.0 / 3.0
-                };
-                let centre = origin + Vec2::new(i as f32 * step + shift, j as f32 * step + shift);
-                centre.distance(portal.entry_xz) >= hole_r
-            })
+            patch.triangles_kept(|i, j, _| !portal.cuts(origin, step, (i, j)))
         }
         None => patch.triangles(),
     };
@@ -98,6 +115,23 @@ pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> C
         tris,
         TrimeshFlags::FIX_INTERNAL_EDGES,
     )
+}
+
+/// Returns the full grid of ground heights of chunk `coord` with the digs of `mods` taken out, and
+/// whether any dig reached it. The rim of a cave mouth keeps its heights, see [`keep_rim`].
+pub(super) fn dug_heights(
+    terrain: &Terrain,
+    coord: IVec2,
+    mods: &ChunkMods,
+) -> (Vec<Vec<f32>>, bool) {
+    let mut heights = chunk_heights(terrain, coord, 1);
+    let dug = mods
+        .digs
+        .apply_to_grid(terrain, coord, mods.planet, &mut heights);
+    if dug {
+        keep_rim(terrain, coord, &mut heights);
+    }
+    (heights, dug)
 }
 
 /// Removes from `scatter` the props and only the props on the reserved ground of the planet, measured in metres
@@ -135,7 +169,7 @@ pub(in crate::world) fn planted(
     clear(&mut scatter, terrain, &warp);
     if let Some(portal) = portal_in_chunk(terrain, coord) {
         let centre = crate::world::scatter::chunk_center(coord);
-        let clear_r = portal.entry_radius + 1.2;
+        let clear_r = portal.hole() + CAVE_CLEARING;
         let out = |p: &Placement| {
             (centre + Vec2::new(p.pos.x, p.pos.z)).distance(portal.entry_xz) >= clear_r
         };

@@ -65,32 +65,47 @@ fn boss_stance_never_flees_and_hunts_players() {
     assert_eq!(choose(0.4, &predator_boss, &robot), Stance::Attack);
 }
 
-/// Oriented spine collision keeps nose clearance at half-length, flank clearance at torso radius,
-/// and skips horizontal push when the robot fits cleanly under a tall giant's belly.
+/// The capsule a robot is pushed off runs from the drawn rump to the drawn nose: the robot is held off
+/// the nose by the two radii, and is left alone a little behind the rump and beside the flank.
 #[test]
-fn oriented_spine_flank_nose_and_under_belly_collision() {
+fn oriented_spine_holds_a_robot_off_the_drawn_nose_only() {
     let (_, globe, life) = planet(true);
     let life = life.expect("living planet");
     let spot = Spot::at(DVec3::Y, globe.radius());
     let mut body = life.species.iter().find(|s| s.boss).unwrap().body.clone();
-    body.length = 12.0;
-    body.height = 1.8;
+    (body.length, body.height) = (12.0, 1.8);
     let (radius, _) = capsule(body.length, body.height);
-    let nose_robot = spot.planet(Vec3::new(0.0, 0.8, 0.0));
-    let nose_at = Vec3::new(5.5, 0.0, 0.0);
-    let nose_push = push_from_robot(&spot, (nose_at, Vec2::NEG_X), &body, nose_robot)
-        .expect("nose overlaps robot");
-    let resolved_x = nose_at.x + nose_push.x;
-    assert!((resolved_x - (0.5 * body.length + BODY_RADIUS)).abs() < 1e-3);
-    let flank_robot = spot.planet(Vec3::new(0.0, 0.8, radius + BODY_RADIUS + 0.4));
+    let (front, back, clear) = (7.0, 3.0, radius + BODY_RADIUS);
+    let shape = (&body, (front, back, radius));
+    let robot = spot.planet(Vec3::new(0.0, 0.8, 0.0));
+    let nose_at = Vec3::new(front + 0.5, 0.0, 0.0);
+    let nose_push =
+        push_from_robot(&spot, (nose_at, Vec2::NEG_X), shape, robot).expect("nose overlaps robot");
+    assert!((nose_at.x + nose_push.x - (front + clear)).abs() < 1e-3);
+    let rump_at = Vec3::new(-(back + clear + 0.2), 0.0, 0.0);
     assert!(
-        push_from_robot(&spot, (Vec3::ZERO, Vec2::X), &body, flank_robot).is_none(),
+        push_from_robot(&spot, (rump_at, Vec2::NEG_X), shape, robot).is_none(),
+        "a robot behind the drawn rump must not be pushed"
+    );
+    let flank_robot = spot.planet(Vec3::new(0.0, 0.8, clear + 0.4));
+    assert!(
+        push_from_robot(&spot, (Vec3::ZERO, Vec2::X), shape, flank_robot).is_none(),
         "flank outside torso radius must not push"
     );
-    body.height = 6.0;
-    let under_robot = spot.planet(Vec3::new(0.0, 0.9, 0.0));
+}
+
+/// A robot standing on the ground under the belly of a tall giant is not pushed out from under it.
+#[test]
+fn a_robot_passes_under_the_belly_of_a_tall_giant() {
+    let (_, globe, life) = planet(true);
+    let life = life.expect("living planet");
+    let spot = Spot::at(DVec3::Y, globe.radius());
+    let mut body = life.species.iter().find(|s| s.boss).unwrap().body.clone();
+    (body.length, body.height) = (12.0, 6.0);
+    let shape = (&body, (7.0, 3.0, capsule(12.0, 1.8).0));
+    let robot = spot.planet(Vec3::Y * 0.9);
     assert!(
-        push_from_robot(&spot, (Vec3::ZERO, Vec2::X), &body, under_robot).is_none(),
+        push_from_robot(&spot, (Vec3::ZERO, Vec2::X), shape, robot).is_none(),
         "robot under tall torso underside must pass freely"
     );
 }

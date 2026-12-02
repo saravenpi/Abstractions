@@ -7,10 +7,11 @@ use bevy::prelude::*;
 
 use super::bands;
 use super::frame::Frame;
+use super::morph::Morph;
 use super::patch::Patch;
 use super::span::Span;
 use super::style::Style;
-use super::tris::fill;
+use super::tris::fill_to;
 use super::tune::{SKIRT_FLOOR, SPARSE_LEVELS};
 use super::{GRID_POINTS, dithered};
 use crate::world::Terrain;
@@ -20,7 +21,7 @@ use crate::world::scatter::Spread;
 use crate::world::shapes::FlatMesh;
 
 /// Points along one side of the lattice on which a node reads how thick its turf grows.
-const LATTICE: usize = 5;
+pub(super) const LATTICE: usize = 5;
 
 /// Adds the terrain of quadtree node `id`, cut into `n` cells per side, to `mesh` in `frame`.
 ///
@@ -33,6 +34,18 @@ pub fn fill_node(
     terrain: &Terrain,
     node: (ChunkId, usize),
     frame: &Frame,
+    skirts: bool,
+) {
+    fill_morphing(mesh, terrain, node, (frame, None), skirts);
+}
+
+/// Adds the terrain of a quadtree node to `mesh` as [`fill_node`] does, and gives every vertex the
+/// shape `morph`, when there is one, draws it with on the parent of the node. A deck never morphs.
+pub(super) fn fill_morphing(
+    mesh: &mut FlatMesh,
+    terrain: &Terrain,
+    node: (ChunkId, usize),
+    (frame, morph): (&Frame, Option<&Morph>),
     skirts: bool,
 ) {
     let (id, n) = node;
@@ -56,14 +69,14 @@ pub fn fill_node(
     );
     let thick = spread.as_ref().map(|s| move |w: Vec2| s.at(w));
     let thick = thick.as_ref().map(|t| t as &dyn Fn(Vec2) -> f32);
-    fill(mesh, &patch, (style, None), &|i, j| {
+    fill_to(mesh, (&patch, morph), (style, None), &|i, j| {
         dithered(terrain, &span, (i, j), thick)
     });
 }
 
 /// Returns the metres between two vertices of node `id` cut into `n` cells per side: the quarter turn of
 /// its face shared evenly, so every node of a level reads the ground alike.
-fn spacing(terrain: &Terrain, id: ChunkId, n: usize) -> f32 {
+pub(super) fn spacing(terrain: &Terrain, id: ChunkId, n: usize) -> f32 {
     let across = (1u64 << id.level) as f64 * n as f64;
     (terrain.globe().radius() * FRAC_PI_2 / across) as f32
 }
@@ -114,18 +127,4 @@ pub fn cells_of(terrain: &Terrain, id: ChunkId) -> usize {
         true => node_cells(terrain.globe().leaf_level().saturating_sub(id.level)),
         false => bands::CELLS,
     }
-}
-
-/// Builds the terrain-only mesh of quadtree node `id`, with the cells per side of [`cells_of`].
-pub fn node_mesh(terrain: &Terrain, id: ChunkId) -> Mesh {
-    let mut mesh = FlatMesh::default();
-    let frame = node_frame(terrain, id);
-    fill_node(
-        &mut mesh,
-        terrain,
-        (id, cells_of(terrain, id)),
-        &frame,
-        true,
-    );
-    mesh.into_mesh()
 }

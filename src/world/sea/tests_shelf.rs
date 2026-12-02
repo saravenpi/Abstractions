@@ -58,7 +58,8 @@ fn the_coarse_sea_reads_deep_under_every_cell() {
     );
     for line in [
         "let sag = max(-sea_height(world), 0.0);",
-        "let column = min(column_depth(in.position, rise * dist) + sag, DEEP);",
+        "let measured = min(column_depth(in.position, rise * dist) + sag, DEEP);",
+        "let column = mix(DEEP, measured, shoal);",
         "let shelf = smoothstep(SHELF_START, SHELF_END, column);",
         "const SHELF_START: f32 = 1.1;",
         "const SHELF_END: f32 = 1.4;",

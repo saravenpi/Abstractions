@@ -1,10 +1,12 @@
 //! Flat-shaded terrain meshes: detail chunks and coarse quadtree nodes, stored in their own frame on the globe.
 
 mod bands;
+mod coarser;
 mod cover;
 mod frame;
 mod lattice;
 mod lod;
+mod morph;
 mod node;
 mod patch;
 mod read;
@@ -22,6 +24,8 @@ mod tests_edges;
 #[cfg(test)]
 mod tests_globe;
 #[cfg(test)]
+mod tests_morph;
+#[cfg(test)]
 mod tests_read;
 #[cfg(test)]
 mod tests_seams;
@@ -32,9 +36,12 @@ mod tune;
 
 use bevy::prelude::*;
 
+pub use self::coarser::morphing_mesh;
+#[cfg(test)]
+pub use self::coarser::node_mesh;
 pub use self::frame::Frame;
 pub use self::lod::{Lod, ring_distance, subsample};
-pub use self::node::{cells_of, fill_node, node_cells, node_frame, node_mesh};
+pub use self::node::{cells_of, fill_node, node_cells, node_frame};
 pub use self::patch::Patch;
 use self::read::scale;
 pub use self::rings::Rings;
@@ -73,8 +80,10 @@ pub(super) fn dithered(
     cover: Option<&dyn Fn(Vec2) -> f32>,
 ) -> Cell {
     let centre = span.chart(i, j, 0.5);
+    let named = [i + span.first[0], j + span.first[1]];
     let near = |half: usize| {
-        let jitter = |salt: usize| (tone(i + salt, j, half) - 1.0) / 0.08 * DITHER_REACH;
+        let jitter =
+            |salt: usize| (tone(named[0] + salt, named[1], half) - 1.0) / 0.08 * DITHER_REACH;
         centre + Vec2::new(jitter(7919), jitter(104_729))
     };
     let near = [centre, near(0), near(1)];
@@ -105,14 +114,11 @@ pub fn chunk_patch(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Pat
 }
 
 /// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle biome dither.
-/// The distant level draws a flat sea over the sea bed, like a coarse node.
+/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
 pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lod) -> Mesh {
     let span = Span::leaf(terrain, coord, (GRID_POINTS - 1) / lod.stride());
     let lands = terrain.globe().lands();
-    let style = match lod {
-        Lod::Distant => Style::coarse(span.step(), lands),
-        _ => Style::detail(lands),
-    };
+    let style = Style::chunk(lod, span.step(), lands);
     let style = style.grown(span.step(), Verdure::of(terrain, span.center()));
     let patch = patch_above(terrain, coord, heights, style.floor);
     let mut mesh = FlatMesh::default();
@@ -137,12 +143,8 @@ pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lo
     fill(&mut mesh, &patch, (style, turf), &|i, j| {
         let mut cell = dithered(terrain, &span, (i, j), thick);
         if let Some(p) = portal {
-            let hole_r = p.entry_radius * 0.92;
-            let o = span.chart(i, j, 0.0);
-            cell.hole = [
-                (o + Vec2::splat(step / 3.0)).distance(p.entry_xz) < hole_r,
-                (o + Vec2::splat(step * 2.0 / 3.0)).distance(p.entry_xz) < hole_r,
-            ];
+            let origin = coord.as_vec2() * CHUNK_SIZE;
+            cell.hole = [p.cuts(origin, step, (i, j)); 2];
         }
         cell
     });

@@ -5,6 +5,7 @@
 
 use bevy::prelude::*;
 
+use super::morph::Morph;
 use super::patch::Patch;
 use super::read::{TURF_BAND, TURF_LEVELS, facet, level, read, rock_share};
 use super::skirt;
@@ -42,15 +43,18 @@ pub fn ground(height: f32, slope: f32, base: Biome, near: Biome) -> (f32, f32, f
 const STEEP: f32 = 100.0;
 
 /// What one triangle is painted from: its cell, which of the two triangles of the cell it is, and the gain of its tone.
-type Ground = (Cell, usize, f32);
+pub(super) type Ground = (Cell, usize, f32);
 
 /// Returns the wrapped chart position of a vertex and how thick the turf grows there.
 pub type Turf<'a> = &'a dyn Fn(usize, usize) -> [f32; 3];
 
+/// The vertices of a mesh, and the shape its node takes on its parent when it morphs to one.
+pub type Shape<'a> = (&'a Patch, Option<&'a Morph>);
+
 /// Returns the colour of the triangle over vertices `c` and its surface: sea when all of it lies on
 /// the floor, else the ground at the reading of its cell, in the biome of the cell and the biome dithered
 /// for the triangle, with grass moved to the mean colour of its carpet.
-fn shade(
+pub(super) fn shade(
     patch: &Patch,
     c: [[usize; 2]; 3],
     (style, turf): (&Style, Option<Turf>),
@@ -117,10 +121,11 @@ fn turfed(turf: Turf, c: [[usize; 2]; 3], surface: Surface) -> [[f32; 2]; 3] {
     v.map(|[x, z, _]| [x, z + lift])
 }
 
-/// Adds the two triangles of cell `(i, j)` of `patch` to `mesh`, and returns their colours.
+/// Adds the two triangles of cell `(i, j)` of `patch` to `mesh`, each with the shape `morph` gives it
+/// on the parent of its node, and returns their colours.
 fn paint_cell(
     mesh: &mut FlatMesh,
-    patch: &Patch,
+    (patch, morph): Shape,
     (i, j): (usize, usize),
     (style, turf): (&Style, Option<Turf>),
     ground: Cell,
@@ -142,6 +147,9 @@ fn paint_cell(
         }
         let [a, b, c] = c.map(|[i, j]| patch.at(i, j));
         mesh.tri(a, b, c, colour);
+        if let Some(morph) = morph {
+            morph.paint(mesh, halves[half], [a, b, c], (i, j, half));
+        }
     }
     pair
 }
@@ -152,6 +160,18 @@ fn paint_cell(
 pub fn fill(
     mesh: &mut FlatMesh,
     patch: &Patch,
+    look: (Style, Option<Turf>),
+    cell_at: &dyn Fn(usize, usize) -> Cell,
+) {
+    fill_to(mesh, (patch, None), look, cell_at);
+}
+
+/// Adds the triangles and skirts of a patch to `mesh` as [`fill`] does, and gives every vertex the
+/// shape the morph of the patch, when it has one, draws it with on the parent of its node: the skirts
+/// move with the edge they hang from and keep their light.
+pub fn fill_to(
+    mesh: &mut FlatMesh,
+    (patch, morph): Shape,
     (style, turf): (Style, Option<Turf>),
     cell_at: &dyn Fn(usize, usize) -> Cell,
 ) {
@@ -159,12 +179,23 @@ pub fn fill(
     let mut colors = Vec::with_capacity(n * n);
     for (i, j) in (0..n).flat_map(|i| (0..n).map(move |j| (i, j))) {
         let ground = cell_at(i, j);
-        colors.push(paint_cell(mesh, patch, (i, j), (&style, turf), ground));
+        let shape = (patch, morph);
+        colors.push(paint_cell(mesh, shape, (i, j), (&style, turf), ground));
     }
     if style.skirt > 0.0 {
         let drop = |i: usize, j: usize| -patch.up(i, j) * style.skirt;
         let color = |i: usize, j: usize, half: usize| colors[i * n + j][half];
-        skirt::add(mesh, n, &|i, j| patch.at(i, j), &color, &drop);
+        let shift =
+            |i: usize, j: usize| morph.map_or(Vec3::ZERO, |m| m.edge(i, j) - patch.at(i, j));
+        let tint = |i: usize, j: usize, half: usize| {
+            morph.map_or([0.0; 4], |m| m.colour(m.over((i, j, half))))
+        };
+        let far = morph.map(|_| skirt::Far {
+            shift: &shift,
+            color: &tint,
+        });
+        let at = |i: usize, j: usize| patch.at(i, j);
+        skirt::add(mesh, n, (&at, &drop), &color, far.as_ref());
     }
 }
 

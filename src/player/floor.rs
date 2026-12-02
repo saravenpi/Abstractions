@@ -46,6 +46,20 @@ impl Floor<'_, '_> {
         Some(start + down * hit.distance)
     }
 
+    /// Returns true when a fixed collider lies straight under render position `at`, within
+    /// [`DEPTH`] metres down the local up `up`: a body there has ground under it, the floor of a
+    /// cave or of a dug hole as much as the surface, whatever height the planet gives.
+    pub fn below(&self, at: Vec3, up: Vec3) -> bool {
+        let Ok(down) = Dir3::new(-up) else {
+            return false;
+        };
+        let fixed = |entity| self.fixed(entity);
+        let filter = SpatialQueryFilter::default();
+        self.query
+            .cast_ray_predicate(at, down, DEPTH, true, &filter, &fixed)
+            .is_some()
+    }
+
     /// Returns true when a fixed collider lies anywhere `shape`, turned by `turn`, would meet if
     /// swept down the local up `up` from [`RISE`] above render position `at` to [`DEPTH`] under
     /// it: the ground beside a body as well as under its centre.

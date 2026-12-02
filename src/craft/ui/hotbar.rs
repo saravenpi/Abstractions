@@ -1,8 +1,9 @@
 //! The hotbar: six slots at the bottom centre of the game, black and white, the held one
 //! lit and marked by the accent bar along its foot, each with its number in its top left corner,
-//! the 24 pixel icon of its tool in its middle and a thin wear bar under the icon. The slots keep a very light fill, so a full slot and an empty one
-//! read apart; the numbers carry the HUD shadow. Beside a held gun that fires special rounds, a line
-//! names the rounds loaded, the ones picked next, and the key that picks them.
+//! the 24 pixel icon of its tool in its middle and a thin wear bar under the icon. The slots keep
+//! a very light fill, so a full slot and an empty one read apart; the numbers carry the HUD
+//! shadow. Beside a held gun that fires special rounds, a line names the rounds loaded, the ones
+//! picked next, and the key that picks them.
 
 use bevy::prelude::*;
 

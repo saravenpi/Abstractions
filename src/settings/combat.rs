@@ -1,5 +1,12 @@
 //! How hard a fight is: what a blow on the robot takes, how easily an animal staggers, how wide a
 //! parry is and how eagerly animals attack.
+//!
+//! In a session there is no difficulty of the world. Each side of a fight follows the machine that
+//! decides it: what a blow takes from a robot and how wide its parry is follow the setting of the
+//! player of that robot, and the poise, the eagerness and the grit of an animal follow the setting
+//! of the machine that steers it, the one that sends its pose and decides its stagger and its
+//! attacks. An animal whose steering passes to another machine fights by that machine's setting
+//! from then on.
 
 use serde::{Deserialize, Serialize};
 

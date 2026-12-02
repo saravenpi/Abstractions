@@ -41,6 +41,8 @@ const MOO: Call = Call {
     },
     cry: Cry::Contact,
     one: 0,
+    mass: 200.0,
+    force: 0,
 };
 
 /// Returns how a sound at `at` of `reach` reaches a listener at the origin facing ahead in `air`.

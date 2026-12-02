@@ -6,10 +6,11 @@
 //! its pitch and its pace.
 
 use super::notes::{NOTES, Note, notes};
-use super::shape::{Source, lowered, mood, organ};
+use super::shape::{Mood, Organ, Source, lowered, mood, organ};
 use super::tune::{LEVEL, MUFFLE};
 use crate::audio::call::Call;
 use crate::audio::dsp::rand::Rand;
+use crate::audio::voice::{Heft, heft};
 use crate::life::signs::calls::{Cry, Timbre, Voice};
 
 /// Share by which the formants of a young rise over those of its parents: a shorter tract.
@@ -48,6 +49,8 @@ pub struct Plan {
     pub gain: f32,
     /// True when heard through the surface of the water.
     pub muffled: bool,
+    /// What the size of the caller and the strain of its cry add: the sub, the buzz, the screech.
+    pub heft: Heft,
 }
 
 /// Returns the factors of pitch and of pace of individual `one`.
@@ -112,16 +115,28 @@ fn file(timbre: Timbre, print: u8, hz: f32) -> (f32, f32) {
     }
 }
 
-/// Returns the recipe of `call`, each call a little different by `rand`.
+/// Returns the mood of `call` made by `organ`, roughened as hard as it is pushed, and what its size
+/// and that push add to it.
+fn strained(call: &Call, organ: &Organ) -> (Mood, Heft) {
+    let source = organ.source;
+    let heft = heft(call, (source == Source::Larynx, source == Source::Syrinx));
+    let mut mood = mood(call.cry);
+    mood.rough = mood.rough.map(|r| r + heft.rough);
+    (mood, heft)
+}
+
+/// Returns the recipe of `call`, each call a little different by `rand`: louder for a bigger caller,
+/// rougher, longer and louder the harder it is pushed.
 pub fn plan(call: &Call, rand: &mut Rand) -> Plan {
     let voice = call.voice;
-    let (organ, mood) = (organ(voice.timbre, voice.print), mood(call.cry));
+    let organ = organ(voice.timbre, voice.print);
+    let (mood, heft) = strained(call, &organ);
     let (pitch, pace) = individual(call.one);
     let mut hz = voice.hz * mood.rise * pitch * rand.range(0.97, 1.03);
     if organ.source == Source::File {
         hz = (hz * 1.25).clamp(1500.0, 9000.0);
     }
-    let (notes, count) = notes(call, &organ, &mood, pace);
+    let (notes, count) = notes(call, &organ, &mood, pace * heft.stretch);
     let (vibrato, trill, second) = colour(voice.print, organ.source);
     let muffle = if voice.muffled { MUFFLE.1 } else { 1.0 };
     Plan {
@@ -135,8 +150,9 @@ pub fn plan(call: &Call, rand: &mut Rand) -> Plan {
         trill,
         second,
         teeth: file(voice.timbre, voice.print, hz),
-        gain: LEVEL * mood.gain * muffle,
+        gain: LEVEL * mood.gain * muffle * heft.gain,
         muffled: voice.muffled,
+        heft,
     }
 }
 
@@ -155,6 +171,7 @@ impl Plan {
         teeth: (100.0, 3.0),
         gain: 0.0,
         muffled: false,
+        heft: Heft::NONE,
     };
 
     /// Returns the seconds from the start of the call to the end of its last note.

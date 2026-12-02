@@ -132,6 +132,8 @@ fn call(&(at, timbre, hz, cry, metres, side, print): &Row) -> (Call, Spot) {
         voice,
         cry,
         one: (at * 37.0) as u8,
+        mass: kg,
+        force: 0,
     };
     let toward = Vec3::new(side, 0.0, -(1.0 - side * side).max(0.0).sqrt());
     let from = Origin::At(toward * metres, CALL * half);

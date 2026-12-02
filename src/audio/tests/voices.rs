@@ -17,6 +17,8 @@ fn heard(species: &Species, cry: Cry) -> Call {
         voice: voice(species, Rung::Skeletal),
         cry,
         one: 0,
+        mass: species.history.mass,
+        force: 0,
     }
 }
 

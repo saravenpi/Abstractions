@@ -2,7 +2,8 @@
 //!
 //! The source is brought to a steady root mean square before its envelope, so a voice whose
 //! harmonics miss the formants is as loud as one whose harmonics hit them; the envelope, the trill
-//! and the distance then set its level.
+//! and the distance then set its level. The sub of a big body joins it at the same level after the
+//! tract, which would strip it, and the buzz of a scream moves the level of both.
 
 use super::folds::{Folds, Push};
 use super::notes::Note;
@@ -15,6 +16,7 @@ use crate::audio::dsp::filter::glide;
 use crate::audio::dsp::osc::{Phasor, sine};
 use crate::audio::dsp::rand::Noise;
 use crate::audio::spatial::{Ear, Spot};
+use crate::audio::voice::Layers;
 
 /// Lowest root mean square the level follower divides by.
 const FLOOR: f32 = 1e-3;
@@ -41,6 +43,8 @@ pub struct Throat {
     pulses: Pulses,
     /// Phases of the syrinx, the vibrato and the trill.
     osc: [Phasor; 3],
+    /// Phases of the sub, the buzz and the screech.
+    layers: Layers,
     /// The tract and the way to the ear.
     tract: Tract,
     /// Breath and scrape.
@@ -65,6 +69,7 @@ impl Throat {
             folds: Folds::new(0.5),
             pulses: Pulses::default(),
             osc: [Phasor(0.0); 3],
+            layers: Layers::default(),
             tract: Tract::default(),
             noise: Noise::new(seed),
             power: 0.0,
@@ -85,6 +90,7 @@ impl Throat {
             .tune((plan.formants, open), plan.muffled, self.rate);
         self.pulses.reset(plan.hz, plan.teeth.1, self.rate);
         self.folds = Folds::new(seed);
+        self.layers = Layers::default();
         self.ear.place(spot, self.rate);
         (self.plan, self.live) = (plan, true);
         (self.at, self.power, self.tick) = (-spot.delay, 0.0, 0);
@@ -113,14 +119,16 @@ impl Throat {
         self.pulses.tick(teeth, self.rate, &mut self.noise)
     }
 
-    /// Returns one sample of the source for `note`, `u` into it.
-    fn excite(&mut self, note: &Note, u: f32) -> f32 {
+    /// Returns one sample of the source for `note`, `u` into it, and one of the sub under it.
+    fn excite(&mut self, note: &Note, u: f32) -> (f32, f32) {
         let hz = self.plan.hz * note.pitch(u) * self.wobble();
-        match (self.plan.source, note.voiced) {
+        let x = match (self.plan.source, note.voiced) {
             (Source::File, _) => self.scrape(hz),
             (Source::Syrinx, true) => {
                 let turn = self.osc[0].tick(hz / self.rate);
-                sine(turn) + SYRINX_SECOND * sine((2.0 * turn).fract())
+                let index = self.plan.heft.screech * note.rough(u);
+                let bend = self.layers.bend(hz, index, self.rate);
+                sine((turn + bend).rem_euclid(1.0)) + SYRINX_SECOND * sine((2.0 * turn).fract())
             }
             (Source::Larynx, true) => {
                 let push = Push {
@@ -132,7 +140,12 @@ impl Throat {
                 self.folds.tick(&push, self.rate, &mut self.noise)
             }
             _ => self.noise.tick(),
-        }
+        };
+        let deep = match note.voiced && self.plan.heft.sub > 0.0 {
+            true => BODY_RMS * self.plan.heft.sub * self.layers.sub(hz, self.rate),
+            false => 0.0,
+        };
+        (x, deep)
     }
 
     /// Renders one sample.
@@ -147,14 +160,18 @@ impl Throat {
             self.live = false;
             return 0.0;
         }
-        let (x, envelope) = match self.plan.at(t) {
-            Some((note, u)) => (self.excite(&note, u), note.envelope(u)),
-            None => (0.0, 0.0),
+        let (x, envelope, deep) = match self.plan.at(t) {
+            Some((note, u)) => {
+                let (x, deep) = self.excite(&note, u);
+                (x, note.envelope(u), deep)
+            }
+            None => (0.0, 0.0, 0.0),
         };
         let shaped = self.tract.shape(x);
         self.power += self.follow * (shaped * shaped - self.power);
         let level = BODY_RMS / self.power.sqrt().max(FLOOR);
-        let voice = shaped * level * envelope * self.trill() * self.plan.gain;
+        let rough = self.layers.buzz(self.plan.heft.buzz, self.rate);
+        let voice = (shaped * level + deep) * envelope * self.trill() * rough * self.plan.gain;
         self.tract.carry(voice)
     }
 }

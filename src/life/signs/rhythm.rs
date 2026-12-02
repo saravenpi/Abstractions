@@ -61,6 +61,8 @@ fn shape(cry: Cry) -> (f32, f32) {
         Cry::Threat => (1.8, 1.4),
         Cry::Young => (0.6, 0.8),
         Cry::Death => (2.2, 1.0),
+        Cry::Pain => (0.6, 0.5),
+        Cry::Attack => (0.7, 0.6),
     }
 }
 
@@ -72,7 +74,7 @@ pub fn rhythm(voice: &Voice, cry: Cry) -> Rhythm {
     let (stretch, pace) = shape(cry);
     let notes = match cry {
         Cry::Distress => voice.notes + 1,
-        Cry::Threat | Cry::Death => 1,
+        Cry::Threat | Cry::Death | Cry::Pain | Cry::Attack => 1,
         _ => voice.notes,
     };
     Rhythm {

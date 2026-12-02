@@ -90,8 +90,9 @@ pub fn clear_of_bands(label: Rect, side: f32) -> bool {
     label.min.y >= HEAD_BAND && label.max.y <= side - FOOT_BAND
 }
 
-/// Height in pixels of the Go button of the card: an icon with the padding of the block.
-pub const GO: f32 = theme::ICON + 2.0 * theme::S2;
+/// Height in pixels of the Go button of the card: a line of body text with the padding of the
+/// block over and under it.
+pub const GO: f32 = Role::Body.line() + 2.0 * theme::S1;
 
 /// Lines the sentence under the primary button of the card may take.
 pub const SENTENCE_LINES: usize = 2;
@@ -99,7 +100,7 @@ pub const SENTENCE_LINES: usize = 2;
 /// Height in pixels of the head of the card, which never scrolls: the row of the icon and the
 /// name, the subtitle, the Go button and the sentence under it, with the room between them.
 pub const CARD_HEAD: f32 =
-    theme::ICON + LINE_HEIGHT + theme::GAP_S + GO + theme::S2 + SENTENCE_LINES as f32 * LINE_HEIGHT;
+    theme::ICON + LINE_HEIGHT + theme::GAP_S + GO + theme::S1 + SENTENCE_LINES as f32 * LINE_HEIGHT;
 
 /// The keys of the map at the foot of the panel: what each does, then the key. Go and the
 /// search show their key on their own control, so the legend does not say them again.
@@ -121,10 +122,10 @@ pub const LEGEND: [(&str, &str); 11] = [
 #[cfg(test)]
 pub const LEGEND_LINES: usize = 4;
 
-/// Height in pixels the legend takes at most: its lines with the room between them.
+/// Height in pixels the legend takes at most: its lines, which touch, the line height of small
+/// text leaving room enough between them.
 #[cfg(test)]
-pub const LEGEND_HEIGHT: f32 =
-    LEGEND_LINES as f32 * LINE_HEIGHT + (LEGEND_LINES - 1) as f32 * theme::S1;
+pub const LEGEND_HEIGHT: f32 = LEGEND_LINES as f32 * LINE_HEIGHT;
 
 /// Height in pixels the list and the facts, which scroll, share from the reference window up:
 /// nine rows.

@@ -74,7 +74,6 @@ pub fn legend() -> impl Bundle {
         align_items: AlignItems::Center,
         flex_wrap: FlexWrap::Wrap,
         column_gap: px(HINT_GAP),
-        row_gap: px(theme::S1),
         ..default()
     };
     let pin = KeyLine::new("{}", [bound(|keys| keys.waypoint)]);

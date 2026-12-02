@@ -75,7 +75,7 @@ pub fn deeds() -> impl Bundle {
         ..default()
     };
     (
-        column(percent(100), theme::S2),
+        column(percent(100), theme::S1),
         children![(Deeds, row), (Sentence, text("", Role::Small, theme::TEXT))],
     )
 }
@@ -91,7 +91,7 @@ fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
     let node = Node {
         width: percent(100),
         column_gap: px(theme::ICON_GAP),
-        padding: UiRect::axes(px(theme::S3), px(theme::S2)),
+        padding: UiRect::axes(px(theme::S3), px(theme::S1)),
         ..default()
     };
     let line = (Line(Role::Body), node);

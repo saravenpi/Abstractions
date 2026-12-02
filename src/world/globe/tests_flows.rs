@@ -2,9 +2,12 @@
 //! on the worlds they belong to.
 
 use super::Globe;
-use super::atlas::{Cell, End, Flow, downhill};
+use super::atlas::tune::{CUT, FLOOR, REACH, SIDE};
+use super::atlas::{Cell, End, Flow, downhill, valley};
 use super::cube::Face;
 use super::tests_landform::world;
+use bevy::math::DVec3;
+
 use crate::universe::{PlanetClass, STANDARD_GRAVITY, Water};
 use crate::world::{SEA_LEVEL, Surface};
 
@@ -113,4 +116,53 @@ fn rivers_cross_every_cell_border() {
             assert_eq!(globe.mark(node.dir), Some(Surface::River), "{node:?}");
         }
     }
+}
+
+/// A valley has a flat floor at the height of the water, sides that rise at [`SIDE`], a cut no deeper than
+/// [`CUT`], nothing past [`REACH`], and never raises the ground.
+#[test]
+fn a_valley_has_a_floor_and_sides() {
+    let (half, top) = (6.0, 20.0);
+    let floor = |distance: f32| valley(distance, half, (top, top + 5.0));
+    assert_eq!(floor(0.0), top);
+    assert_eq!(floor(half * FLOOR), top);
+    let side = valley(half * FLOOR + 10.0, half, (top, top + 10.0 * SIDE + 1.0));
+    assert!((side - (top + 10.0 * SIDE)).abs() < 1.0e-4, "{side}");
+    assert_eq!(valley(0.0, half, (top, top + 50.0)), top + 50.0 - CUT);
+    assert_eq!(valley(REACH, half, (top, top + 30.0)), top + 30.0);
+    assert_eq!(valley(0.0, half, (top, top - 3.0)), top - 3.0);
+}
+
+/// Returns the unit direction `metres` to the side of the river course at `node`, which flows towards
+/// `next`, on a globe of `radius` metres.
+fn aside(node: DVec3, next: DVec3, metres: f64, radius: f64) -> DVec3 {
+    let side = node.cross(next - node).normalize();
+    (node + side * (metres / radius)).normalize()
+}
+
+/// Along the rivers of two home planets the ground of the course lies under the ground 40 m to both sides
+/// at three points in four above the sea or more: the rivers run in valleys. A course that crosses a slope
+/// may have one bank under it.
+#[test]
+fn rivers_run_lower_than_their_banks() {
+    let (mut lower, mut points) = (0, 0);
+    for seed in [42, 7] {
+        let globe = Globe::new(seed, 6000.0, STANDARD_GRAVITY);
+        let radius = globe.radius();
+        for river in flows(&globe) {
+            for pair in river
+                .nodes
+                .windows(2)
+                .filter(|w| w[0].height > SEA_LEVEL + 2.0)
+            {
+                let (at, next) = (pair[0].dir, pair[1].dir);
+                let course = globe.height(at);
+                let banks = [40.0, -40.0].map(|m| globe.height(aside(at, next, m, radius)));
+                lower += usize::from(banks.iter().all(|b| *b > course));
+                points += 1;
+            }
+        }
+    }
+    assert!(points > 20, "only {points} river points");
+    assert!(lower * 4 >= points * 3, "{lower} of {points}");
 }

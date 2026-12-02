@@ -65,6 +65,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On planets of real size the tree line, bare rock and lasting snow now stand where the summer is cold enough, from the lapse rate of the air: high near the equator and low near the poles. Before, they stood at fixed heights of 30, 38 and 56 m above the sea, so the high plains inside the continents were painted as rock and snow. Small worlds keep their old heights.
 - The map and the planet seen from orbit paint the same kinds of land as the ground underfoot.
 - Mountains read like mountains: bare rock comes out on steep faces and fades in above the rock line instead of starting at one height, pale scree lies at the foot of crags at its natural angle, snow keeps to ledges and hollows near the snow line and slides off the faces, and the sea darkens the wet foot of a beach. Wide plains change value a little over a few kilometres instead of reading as one flat paint.
+- Rivers run in valleys: the ground around a river is pressed into a flat floor at the height of its water with gentle sides, up to 8 m deep and fading out 48 m from its middle, instead of a narrow slot cut into the hills. Bases, plants and creatures near rivers stand on the new ground.
 
 ### Fixed
 

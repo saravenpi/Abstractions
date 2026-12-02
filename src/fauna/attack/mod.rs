@@ -14,6 +14,7 @@
 //! through what the player sees: the forefeet and the ring of dust they raise ([`wave`]), the head end
 //! of a body that runs and turns only as its feet grip ([`boss_charge`]), the globs of a spit on
 //! their arc ([`boss_arc`]). Its feet and its spit throw up the ground and a splash ([`boss_dust`]).
+//! Heavy footfalls and stomps shake the ground for the marks of a fight ([`tread`]).
 
 mod aim;
 mod anatomy;
@@ -51,6 +52,7 @@ mod span;
 mod startle;
 mod timing;
 mod touch;
+mod tread;
 pub mod tune;
 mod wave;
 
@@ -115,6 +117,7 @@ pub(super) fn plugin(app: &mut App) {
     let walk = super::walk::walk;
     crate::player::interacting(app);
     phases(app);
+    tread::plugin(app);
     app.init_resource::<Grit>();
     app.add_message::<BossSlain>().add_systems(
         Update,

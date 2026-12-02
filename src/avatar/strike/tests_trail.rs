@@ -3,9 +3,10 @@
 
 use bevy::prelude::*;
 
-use super::ribbon::{edge, fill};
+use super::ribbon::{edge, fill, smeared};
 use super::trail::{ROWS, Trail, glow};
-use super::tune::{TRAIL_LIFE, TRAIL_PEAK, TRAIL_SPEED};
+use super::tune::{TRAIL_EDGE, TRAIL_LIFE, TRAIL_PEAK, TRAIL_SPEED};
+use crate::combat::Phase;
 
 /// Seconds in a frame at sixty frames per second.
 const FRAME: f32 = 1.0 / 60.0;
@@ -59,4 +60,28 @@ fn the_edge_lies_on_the_blade() {
     fill(&trail, [TRAIL_PEAK, 0.25], &mut positions, &mut colours);
     assert_eq!(positions[1], tip.to_array());
     assert!(colours[1][3] > colours[0][3] && colours[3][3] == 0.0);
+}
+
+/// The newest row of the ribbon glows brighter than the older ones.
+#[test]
+fn the_leading_edge_is_brightest() {
+    let mut trail = Trail::default();
+    for n in 0..3 {
+        trail.feed([Vec3::ZERO, Vec3::X * n as f32], 3.0 * TRAIL_SPEED, FRAME);
+    }
+    let (mut positions, mut colours) = ([[0.0; 3]; ROWS * 2], [[0.0; 4]; ROWS * 2]);
+    fill(&trail, [TRAIL_PEAK, 0.25], &mut positions, &mut colours);
+    assert!(colours[1][0] > colours[3][0]);
+    assert!((colours[1][0] / colours[3][0] - TRAIL_EDGE).abs() < 1e-4);
+}
+
+/// A swing smears its ribbon while active, more when heavy, keeps it through the recovery and
+/// drops it at the next windup.
+#[test]
+fn an_active_swing_smears_the_ribbon() {
+    let light = smeared(&Phase::Active, false, 0.0);
+    let heavy = smeared(&Phase::Active, true, 0.0);
+    assert!(0.0 < light && light < heavy && TRAIL_PEAK + heavy <= 1.0);
+    assert_eq!(smeared(&Phase::Recover, false, heavy), heavy);
+    assert_eq!(smeared(&Phase::Windup, true, heavy), 0.0);
 }

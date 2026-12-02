@@ -95,6 +95,7 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
         Field::SmallLife => settings.gameplay.small_life.label().to_string(),
         Field::Combat => settings.gameplay.combat.label().to_string(),
         Field::ScreenShake => settings.gameplay.shake.label().to_string(),
+        Field::Flashes => settings.gameplay.flashes.label().to_string(),
         Field::Hitstop => strength(settings.gameplay.hitstop),
         Field::Key(bind) => short(&labels.label(bind.key(&c.keys))),
         _ => String::new(),

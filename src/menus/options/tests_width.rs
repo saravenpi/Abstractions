@@ -18,7 +18,7 @@ use crate::settings::{KeyLabels, LABEL_CHARS, Settings};
 use crate::ui::{Role, text_width, theme};
 
 /// Every setting that is not a key.
-pub(super) const FIELDS: [Field; 44] = [
+pub(super) const FIELDS: [Field; 45] = [
     Field::RenderDistance,
     Field::LightingQuality,
     Field::Shadows,
@@ -63,6 +63,7 @@ pub(super) const FIELDS: [Field; 44] = [
     Field::SmallLife,
     Field::Combat,
     Field::ScreenShake,
+    Field::Flashes,
 ];
 
 /// Keys with long names: the ones the settings name in words, and the widest a keyboard has,

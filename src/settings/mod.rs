@@ -7,6 +7,7 @@ mod apply;
 mod audio;
 mod combat;
 mod crosshair;
+mod flashes;
 mod gameplay;
 mod grass;
 mod layout;
@@ -51,6 +52,7 @@ pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
 pub use combat::Combat;
 pub use crosshair::{Crosshair, CrosshairColour};
+pub use flashes::Flashes;
 pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 pub use grass::GrassDensity;
 #[cfg(test)]

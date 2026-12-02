@@ -205,11 +205,13 @@ fn spears() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         .chain()
 }
 
-/// Returns the systems that show a swing: the whoosh and the ribbon, once the drawn tool is placed.
+/// Returns the systems that show a swing: the whoosh, the smear of the swing and the ribbon, once the
+/// drawn tool is placed.
 fn swings() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
         swish::swish.run_if(armed),
         ribbon::rig.run_if(unrigged),
+        ribbon::smear.run_if(on_message::<crate::combat::Swing>),
         ribbon::trace.run_if(any_with_component::<ribbon::Trailing>),
     )
         .after(show::place)

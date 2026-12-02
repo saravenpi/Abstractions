@@ -55,6 +55,7 @@ pub enum Field {
     SmallLife,
     Combat,
     ScreenShake,
+    Flashes,
     Key(Bind),
 }
 
@@ -146,6 +147,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::SmallLife => play.small_life = play.small_life.moved(dir),
         Field::Combat => play.combat = play.combat.moved(dir),
         Field::ScreenShake => play.shake = play.shake.moved(dir),
+        Field::Flashes => play.flashes = play.flashes.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         _ => {}
     }

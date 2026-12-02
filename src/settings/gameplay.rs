@@ -121,6 +121,8 @@ pub struct Gameplay {
     pub combat: super::Combat,
     /// How much the camera shakes and punches in a fight.
     pub shake: Shake,
+    /// How bright the flashes of a fight are.
+    pub flashes: super::Flashes,
 }
 
 impl Default for Gameplay {
@@ -138,6 +140,7 @@ impl Default for Gameplay {
             small_life: SmallLife::Full,
             combat: super::Combat::Normal,
             shake: Shake::Low,
+            flashes: super::Flashes::Full,
         }
     }
 }

@@ -29,6 +29,7 @@ fn motion() -> impl Bundle {
         stepper("Hitstop", Field::Hitstop),
         stepper("Field of view", Field::Fov),
         stepper("Screen shake", Field::ScreenShake),
+        stepper("Flashes", Field::Flashes),
     ]
 }
 

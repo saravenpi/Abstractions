@@ -25,13 +25,13 @@ On foot:
 | N | Minimap range, then off |
 | B | Drop a pin where you stand, or remove the pin within 10 m. On the map, a pin under the pointer. You keep up to eight |
 | K | Field guide: the species of the planet underfoot |
-| I | Pack and workshop: what you carry on the left, the tools you can make for an intent on the right. The robot wakes with a stone spear in slot 1 and a stone knife in slot 2, empty-handed. Tab moves between the two. Crafting needs a station: the workshop under the canopy of the home base or a workbench you craft and place (F opens the workshop there); away from both, the hands make planks, sticks, charcoal, torches, the workbench and stone, bone or wood tools. H breaks a placed chest, torch or workbench and gives it back with what it held. X puts the chosen tool or stack down on the ground, Shift X half the stack |
+| I | Pack and workshop: what you carry on the left, the tools you can make for an intent on the right. The robot wakes with a stone spear in slot 1 and a stone knife in slot 2, empty-handed. Tab moves between the two. Crafting needs a station: the workbench in the workshop bay of the home base or a workbench you craft and place (F opens the workshop there); away from both, the hands make planks, sticks, charcoal, torches, the workbench and stone, bone or wood tools. H breaks a placed chest, torch or workbench and gives it back with what it held. X puts the chosen tool or stack down on the ground, Shift X half the stack |
 | 1 to 6 | Hold the tool in that hotbar slot; the key of the held slot stows or draws it |
 | Left mouse, right mouse | Swing the held tool or stab with a spear, guard |
 | T held | Draw the spear in hand back; let go to throw it. A thrown spear is marked on the compass, the map and over the world until you pick it up |
 | H | Break a piece off the rock you look at: you get the stone it looks like (basalt, flint, obsidian or ice) |
-| U | Patch the worst hurt part of the robot with what you carry. Near the base every part mends itself |
-| F | Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground |
+| U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |
+| F | Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground. At the home base: open or close the door of the habitat from either side, and start or stop the repair station while you stand in its cradle, in the repair bay |
 | Look down + W | Dive while swimming |
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | Esc | Pause menu, or back |

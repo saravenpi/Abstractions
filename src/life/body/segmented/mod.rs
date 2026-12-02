@@ -8,7 +8,7 @@ mod more;
 use self::more::{arachnid, mantid};
 use super::frame::aim;
 use super::head::head;
-use super::leg::{LegSpec, legs, stance};
+use super::leg::{LegSpec, legs, spaced, stance};
 use super::make::Make;
 use super::piece::piece;
 use super::{Chain, FeatureKind, Knee, Part, PartKind, ShapeKind};
@@ -72,7 +72,7 @@ fn crawler(m: &mut Make) {
         let spec = LegSpec {
             hip: Vec3::new(0.4 * width, -0.5 * link, 0.0),
             bones: [0.45 * leg, 0.55 * leg, 0.0],
-            radius: 0.03 * s * m.t.thick,
+            radius: spaced(0.03 * s * m.t.thick, link),
             knee: Knee::Out,
             out: Vec3::X * splay,
             rank: rank as u8,
@@ -115,7 +115,7 @@ fn hexapod(m: &mut Make) {
         let spec = LegSpec {
             hip: hip + Vec3::Z * z * extent.z,
             bones: [0.4 * leg, 0.6 * leg, 0.0],
-            radius: 0.035 * s * m.t.thick,
+            radius: spaced(0.035 * s * m.t.thick, 0.3 * extent.z),
             knee: Knee::Out,
             out: Vec3::X * splay,
             rank: rank as u8,

@@ -11,6 +11,7 @@ use std::f32::consts::PI;
 use bevy::math::{Vec2, Vec3};
 
 use super::gait::ramp;
+use super::lane::Lane;
 
 /// Metres a planted foot must move when seated again for the ground under it to count as drawn anew,
 /// over the rounding of reading the same ground through another chart slant.
@@ -22,7 +23,7 @@ pub struct Foot {
     /// Where the foot is.
     pub at: Vec3,
     /// Where the swing started.
-    from: Vec3,
+    pub(super) from: Vec3,
     /// Where the swing lands.
     pub to: Vec3,
     /// Progress of the swing, 0 to 1.
@@ -63,6 +64,8 @@ pub struct Cue {
     pub phase: f32,
     /// Whether the foot may step out of phase: the body is slow and few of its feet are up.
     pub free: bool,
+    /// The lane the foot keeps to.
+    pub lane: Lane,
 }
 
 /// Returns the horizontal distance between `a` and `b`.
@@ -99,7 +102,8 @@ impl Foot {
         if window && !far {
             self.armed = false;
         }
-        (window && far) || (cue.free && far) || flat(self.at, cue.rest) > stride.reach
+        let stray = flat(self.at, cue.rest) > stride.reach || cue.lane.crossed(self.at);
+        (window && far) || (cue.free && far) || stray
     }
 
     /// Moves the foot by `dt` seconds of `stride` on `ground` and returns whether it lifted.
@@ -115,7 +119,9 @@ impl Foot {
         } else {
             (1.0 - self.t) * self.span
         };
-        let ahead = cue.rest + stride.vel * (left + 0.5 * stride.stance);
+        let ahead = cue
+            .lane
+            .keep(cue.rest + stride.vel * (left + 0.5 * stride.stance));
         let target = on(ground, ahead.x, ahead.z);
         if !self.planted {
             self.swing(target, stride.lift, ground, dt);
@@ -166,7 +172,10 @@ impl Foot {
         length: f32,
     ) {
         let travel = stride.duty * length;
-        let point = |off: f32| on(ground, cue.rest.x + dir.x * off, cue.rest.z + dir.z * off);
+        let point = |off: f32| {
+            let p = cue.lane.keep(cue.rest + dir * off);
+            on(ground, p.x, p.z)
+        };
         if cue.phase < stride.duty {
             let at = point(travel * (0.5 - cue.phase / stride.duty));
             *self = Self {

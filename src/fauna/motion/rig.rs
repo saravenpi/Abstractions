@@ -123,6 +123,10 @@ pub struct Motion {
     pub brace: Brace,
     /// How it shows the last blow it took, while it does.
     pub jolt: Option<Jolt>,
+    /// Metres a blow pushes the hips off the feet now: the body moves, the planted feet stay.
+    pub push: Vec3,
+    /// Feet that landed in the last step, one bit per leg; legs past the 64th are not told.
+    pub falls: u64,
     /// Tuning from the body's mass.
     pub tune: Tune,
     /// Detail of the last step, none before the first.
@@ -191,6 +195,8 @@ impl Motion {
             song: None,
             brace: Brace::default(),
             jolt: None,
+            push: Vec3::ZERO,
+            falls: 0,
             tune: Tune::of_body(body),
             detail: None,
             time: Rng::new(child(seed, TIME_KEY)).unit() as f32 * WRAP,
@@ -212,6 +218,7 @@ impl Motion {
         }
         self.song = self.song.filter(Song::live);
         self.jolt = self.jolt.and_then(|jolt| jolt.aged(dt));
+        self.falls = 0;
         match body.locomotion {
             Locomotion::Walk => walk::step(self, body, drive, ground, dt),
             Locomotion::Slither => plans::slither(self, body, drive, ground, dt),

@@ -106,7 +106,41 @@ fn duty_falls_with_speed() {
     assert!((froude(2.0, 4.0, 1.0) - 1.0).abs() < 1e-6);
 }
 
-/// Hexapods run a tripod, long bodies a wave from back to front, and gaits blend without a jump.
+/// Hexapods walk a wave from back to front, run an alternating tripod, and blend from one to the other
+/// without a jump.
+#[test]
+fn hexapods_walk_a_wave_and_run_a_tripod() {
+    let seat = |legs, ranks, rank, side| Seat {
+        legs,
+        ranks,
+        rank,
+        side,
+    };
+    assert_eq!(of(seat(6, 3, 0, -1), 1), of(seat(6, 3, 1, 1), 1));
+    assert_eq!(of(seat(6, 3, 2, -1), 1), of(seat(6, 3, 0, -1), 1));
+    assert_eq!(
+        (of(seat(6, 3, 0, 1), 1) - of(seat(6, 3, 0, -1), 1)).abs(),
+        0.5
+    );
+    let slow: Vec<f32> = (0..3).map(|rank| of(seat(6, 3, rank, -1), 0)).collect();
+    assert!(
+        slow.windows(2).all(|w| w[0] > w[1]),
+        "a slow hexapod lifts its back leg first: {slow:?}"
+    );
+    for rank in 0..3 {
+        let mut last = blended(seat(6, 3, rank, 1), &Mix::of(0.0));
+        for step in 1..=400 {
+            let lag = blended(seat(6, 3, rank, 1), &Mix::of(step as f32 * 0.01));
+            assert!(
+                short(lag - last).abs() < 0.05,
+                "rank {rank} jumped at step {step}"
+            );
+            last = lag;
+        }
+    }
+}
+
+/// Long bodies run a wave from back to front, and gaits blend without a jump.
 #[test]
 fn many_legs_keep_their_patterns() {
     let seat = |legs, ranks, rank, side| Seat {
@@ -115,12 +149,6 @@ fn many_legs_keep_their_patterns() {
         rank,
         side,
     };
-    assert_eq!(of(seat(6, 3, 0, -1), 0), of(seat(6, 3, 1, 1), 0));
-    assert_eq!(of(seat(6, 3, 2, -1), 0), of(seat(6, 3, 0, -1), 0));
-    assert_eq!(
-        (of(seat(6, 3, 0, 1), 0) - of(seat(6, 3, 0, -1), 0)).abs(),
-        0.5
-    );
     let wave: Vec<f32> = (0..6).map(|rank| of(seat(12, 6, rank, -1), 0)).collect();
     assert!(
         wave.windows(2).all(|w| w[0] > w[1]),

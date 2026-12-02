@@ -11,6 +11,7 @@ mod attack;
 mod beast;
 pub mod bleed;
 mod bulk;
+mod chase;
 mod collide;
 mod cover;
 mod detail;
@@ -51,6 +52,8 @@ mod tests_boss;
 mod tests_collide;
 #[cfg(test)]
 mod tests_detail;
+#[cfg(test)]
+mod tests_follow;
 #[cfg(test)]
 mod tests_ground;
 #[cfg(test)]
@@ -177,7 +180,8 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 /// Registers what follows the walk each frame: flyers steered clear of colliders, the live herd marks,
-/// the bodies the player meets, once a second the walkers set back on the ground, and the near looks.
+/// the bodies the player meets, once a second the walkers set back on the ground, the near looks and the
+/// footfalls of heavy animals.
 fn after_walk(app: &mut App) {
     app.add_plugins((
         wing::plugin,
@@ -187,5 +191,6 @@ fn after_walk(app: &mut App) {
         sunk::plugin,
         detail::plugin,
         mind::whisk::plugin,
+        motion::footfall::plugin,
     ));
 }

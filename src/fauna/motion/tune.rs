@@ -1,5 +1,6 @@
 //! Species tuning from mass: heavy bodies lumber on slow, well damped springs, small ones twitch.
 
+use super::gait::ramp;
 use super::spring::Spring;
 use crate::life::body::Body;
 
@@ -86,6 +87,18 @@ impl Tune {
     pub fn breath(&self) -> f32 {
         (0.75 * self.mass.powf(-0.26)).clamp(0.1, 3.0)
     }
+
+    /// Returns how heavy the body treads, 0 at [`HEFT`]`[0]` kilograms or less to 1 at [`HEFT`]`[1]` or
+    /// more, on a log scale: how deep its body drops on each footfall.
+    pub fn heft(&self) -> f32 {
+        ramp(HEFT[0].log10(), HEFT[1].log10(), self.mass.log10())
+    }
+
+    /// Returns how far the body is from ever leaving the ground, 0 at [`LUMBER`]`[0]` kilograms or less
+    /// to 1 at [`LUMBER`]`[1]` or more, on a log scale: a body that lumbers never gallops.
+    pub fn lumber(&self) -> f32 {
+        ramp(LUMBER[0].log10(), LUMBER[1].log10(), self.mass.log10())
+    }
 }
 
 /// Hip heights per second a body lowers at onto the reach of its legs once its feet were set down
@@ -106,3 +119,40 @@ pub const JOLT: [[f32; 5]; 3] = [
     [0.12, 0.2, 0.25, 0.3, 0.45],
     [0.45, 0.25, 0.35, 0.2, 0.6],
 ];
+
+/// Kilograms over which a body treads heavily, from none at the first to full at the second: under 50 kg
+/// a footfall is not felt, and an elephant of several tonnes sinks on every step.
+pub const HEFT: [f32; 2] = [50.0, 4000.0];
+
+/// Kilograms over which a body stops galloping, from the first to the second. Elephants never leave the
+/// ground: they keep two feet down even at their fastest and stiffen their walk into an amble.
+pub const LUMBER: [f32; 2] = [1000.0, 4000.0];
+
+/// Hip heights a body of full [`Tune::heft`] sinks at each footfall, as its leg takes its weight and
+/// the spring that holds it over its feet brings it back.
+pub const THUD: f32 = 0.035;
+
+/// Hip heights from its rest point past which a foot is lost: the body was moved under it, by a
+/// teleport, a network correction or a cave wall, and it is set down under the hip at once instead of
+/// swinging across the ground.
+pub const LOST: f32 = 1.5;
+
+/// Share of a stride the duty factor of a body that lumbers stays above: two feet down at all times.
+pub const LUMBER_DUTY: f32 = 0.55;
+
+/// Kilograms from which an animal's footfalls are told as [`super::footfall::Footfall`] messages: a
+/// lighter step makes no sound worth playing.
+pub const FOOTFALL_KG: f32 = 50.0;
+
+/// Share of its rest offset from the midline a foot may land in toward the midline, never less than its
+/// shin's width: no foot steps under the body or across another.
+pub const HUG: f32 = 0.5;
+
+/// Room between two feet one behind the other on the same side, over the sum of their shin radii.
+pub const GAP: f32 = 1.5;
+
+/// How far out a knee bends for each unit it bends forward or back: a hind knee that points forward
+/// (index 0) swings wide of the belly, as a horse's stifle does, and an elbow that points back (index 1)
+/// stays tucked against the chest. The knees of the fore and hind legs of one side, which point at
+/// each other, pass beside each other.
+pub const SPLAY: [f32; 2] = [0.5, 0.15];

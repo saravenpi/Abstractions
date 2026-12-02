@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 use super::feelers;
 use crate::life::body::frame::aim;
 use crate::life::body::head::head;
-use crate::life::body::leg::{LegSpec, legs, stance};
+use crate::life::body::leg::{LegSpec, legs, spaced, stance};
 use crate::life::body::make::Make;
 use crate::life::body::piece::piece;
 use crate::life::body::{FeatureKind, Knee, PartKind, ShapeKind};
@@ -52,7 +52,7 @@ pub(super) fn mantid(m: &mut Make) {
         let spec = LegSpec {
             hip: Vec3::new(0.36 * ext.x, 0.0, z),
             bones: [0.42 * leg, 0.58 * leg, 0.0],
-            radius: 0.032 * s * m.t.thick,
+            radius: spaced(0.032 * s * m.t.thick, 0.43 * ext.z),
             knee: Knee::Out,
             out: Vec3::X * 0.52 * leg,
             rank,
@@ -78,7 +78,7 @@ pub(super) fn arachnid(m: &mut Make) {
         let spec = LegSpec {
             hip: hip + Vec3::Z * z * extent.z,
             bones: [0.46 * leg, 0.54 * leg, 0.0],
-            radius: 0.032 * s * m.t.thick,
+            radius: spaced(0.032 * s * m.t.thick, 0.24 * extent.z),
             knee: Knee::Out,
             out: Vec3::new(splay, 0.0, 0.35 * z * splay),
             rank: rank as u8,

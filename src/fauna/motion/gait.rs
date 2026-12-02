@@ -8,6 +8,7 @@
 //! from 0 to 1 over one stride and advances with the distance walked, never with time.
 
 use super::lag;
+use super::tune::LUMBER_DUTY;
 
 /// How much of the trot and of the gallop is in the gait, each 0 to 1 over the one before.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -67,11 +68,15 @@ pub struct Clock {
 }
 
 impl Clock {
-    /// Advances the clock by `moved` metres walked at `speed` on legs `leg` long under `gravity`.
-    pub fn advance(&mut self, moved: f32, speed: f32, gravity: f32, leg: f32) {
+    /// Advances the clock by `moved` metres walked at `speed` on legs `leg` long under `gravity`, for a
+    /// body that `lumber`s from 0 to 1: a body that lumbers never gallops and keeps two feet down, its
+    /// duty factor held over [`LUMBER_DUTY`].
+    pub fn advance(&mut self, (moved, speed): (f32, f32), (gravity, leg): (f32, f32), lumber: f32) {
         let fr = froude(speed, gravity, leg);
         self.mix = Mix::of(fr);
-        self.duty = self.mix.duty(fr);
+        self.mix.gallop *= 1.0 - lumber;
+        let duty = self.mix.duty(fr);
+        self.duty = duty + (duty.max(LUMBER_DUTY) - duty) * lumber;
         self.stride = stride(fr, leg);
         self.phase = (self.phase + moved / self.stride).rem_euclid(1.0);
     }

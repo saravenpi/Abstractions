@@ -4,17 +4,18 @@ use std::f32::consts::TAU;
 
 use bevy::math::{Quat, Vec2, Vec3};
 
-use super::feet::{Cue, Foot, Stride, on};
+use super::feet::{Cue, Stride};
 use super::gait::ramp;
-use super::ik::unit;
+use super::lane::lane;
 use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
-use super::tune::EASE;
+use super::tread::{plant, sketch};
+use super::tune::{EASE, THUD};
 use crate::life::body::Body;
 
 /// Seconds a body eases onto newly seated or handoff feet before leg reach snaps cleanly.
-const HANDOFF: f32 = 1.1;
+pub const HANDOFF: f32 = 1.1;
 
 /// Returns what the feet of `m` are asked this step, at velocity `vel`, on legs `leg` long under `gravity`.
 fn stride(m: &Motion, vel: Vec3, leg: f32, gravity: f32) -> Stride {
@@ -45,7 +46,7 @@ fn hips<'a>(m: &'a Motion, body: &'a Body) -> impl Iterator<Item = (Vec3, f32)> 
 }
 
 /// Returns the cue of foot `i` of `body` under `m`, which may step out of phase if `free`.
-fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
+pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
     let leg = &body.legs[i];
     let ranks = body.legs.iter().map(|l| l.rank + 1).max().unwrap_or(1);
     let lag = m.clock.lag(body.legs.len(), ranks, leg.rank, leg.side);
@@ -53,47 +54,19 @@ fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
         rest: m.root.at + heading(m) * leg.rest.with_y(0.0),
         phase: m.clock.own(lag),
         free,
+        lane: lane(m, body, i),
     }
 }
 
-/// Steps every foot of `m` over `ground`: few feet at a time step out of phase while `slow`.
-fn plant(
-    m: &mut Motion,
-    body: &Body,
-    (stride, slow): (&Stride, bool),
-    ground: &dyn Fn(Vec2) -> f32,
-    dt: f32,
-) {
-    if m.detail != Some(Detail::Full) {
-        for foot in &mut m.feet {
-            *foot = Foot::new(on(ground, foot.at.x, foot.at.z));
-        }
-        m.root.easing = m
-            .root
-            .easing
-            .max(HANDOFF * f32::from(m.detail == Some(Detail::Cheap)));
+/// Kicks the body of `m` on legs `leg` long down when a foot landed in this step: a body of full
+/// [`super::tune::Tune::heft`] sinks about [`THUD`] hip heights on the leg that takes its weight, and the
+/// spring that holds it over its feet, at twice the root frequency, brings it back up.
+fn thud(m: &mut Motion, leg: f32) {
+    if m.falls == 0 {
+        return;
     }
-    if m.feet.iter_mut().fold(false, |hit, f| f.seat(ground) | hit) {
-        m.root.easing = m.root.easing.max(HANDOFF);
-    }
-    let most = (m.feet.len() / 3).max(1);
-    let mut up = m.feet.iter().filter(|f| !f.planted).count();
-    for i in 0..m.feet.len() {
-        let cue = cue(m, body, i, slow && up < most);
-        if m.feet[i].step(&cue, stride, ground, dt) {
-            up += 1;
-        }
-    }
-}
-
-/// Puts every foot of `m` where its phase says, on `ground` under it.
-fn sketch(m: &mut Motion, body: &Body, stride: &Stride, ground: &dyn Fn(Vec2) -> f32) {
-    let dir = unit(stride.vel, heading(m) * Vec3::NEG_Z);
-    let length = m.clock.stride;
-    for i in 0..m.feet.len() {
-        let cue = cue(m, body, i, false);
-        m.feet[i].sketch(&cue, stride, (ground, dir), length);
-    }
+    let omega = 2.0 * TAU * m.tune.f;
+    m.root.hold.vel.x -= 2.0 * THUD * leg * omega * m.tune.heft();
 }
 
 /// Returns the height the body of `m` on legs of `body` is held at, held at `hold`, so that every planted
@@ -127,7 +100,8 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let vel = travel(m, drive, true, dt);
     let base = ride(m, ground);
     let speed = vel.length();
-    m.clock.advance(speed * dt, speed, drive.gravity, leg);
+    m.clock
+        .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());
     let stride = stride(m, vel, leg, drive.gravity);
     let walking = ramp(0.0, 0.3 * (drive.gravity.max(0.1) * leg).sqrt(), speed);
     let target = match drive.detail {
@@ -141,6 +115,7 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
             attitude(&m.feet, m.root.at, heading(m)).with_x(base)
         }
     };
+    thud(m, leg);
     let was = m.root.hold.at.x;
     let mut hold = m.root.hold.step(&m.tune.body(), target, dt);
     if drive.detail == Detail::Full {

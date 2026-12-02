@@ -12,11 +12,12 @@ use bevy::math::{Quat, Vec2, Vec3};
 use super::brace::{held, pawed};
 use super::frame::Role;
 use super::ik::{three_bone, two_bone, unit};
+use super::lane::bend;
 use super::look::tilt;
 use super::rest::{Place, carry, ridden};
 use super::rig::Motion;
 use super::song::{JAW, Song};
-use crate::life::body::{Body, Knee, Locomotion};
+use crate::life::body::{Body, Locomotion};
 
 /// A part's position, rotation and scale in the local frame.
 pub type Placed = (Vec3, Quat, Vec3);
@@ -146,12 +147,8 @@ impl Motion {
         let turn = self.root.turn;
         let reach: f32 = leg.lengths.iter().sum();
         let foot = pawed(self, leg, self.feet.get(i).map_or(hip, |f| f.at), reach);
-        let bend = match leg.knee {
-            Knee::Forward => turn * Vec3::NEG_Z,
-            Knee::Back => turn * Vec3::Z,
-            Knee::Out => turn * Vec3::new(f32::from(leg.side), 1.0, 0.0),
-        };
-        let pole = hip + bend * reach;
+        let way = turn * bend(leg);
+        let pole = hip + way * reach;
         match *leg.lengths.as_slice() {
             [a, b] => {
                 let [knee, end] = two_bone(hip, foot, (a, b), pole);

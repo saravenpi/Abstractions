@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 
 use super::super::frame::aim;
 use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, legs, seat, stance};
+use super::super::leg::{LegSpec, legs, seat, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{club, neck, plates, sail, tail};
@@ -124,7 +124,7 @@ pub(super) fn basilisk(m: &mut Make) {
     let mut spec = LegSpec {
         hip: Vec3::new(0.35 * extent.x, 0.0, 0.0),
         bones: [0.46 * leg, 0.54 * leg, 0.0],
-        radius: 0.042 * s * m.t.thick,
+        radius: spaced(0.042 * s * m.t.thick, 0.34 * extent.z),
         knee: Knee::Out,
         out: Vec3::X * splay,
         rank: 0,

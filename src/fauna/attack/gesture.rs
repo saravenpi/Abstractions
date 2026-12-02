@@ -1,6 +1,6 @@
-//! The flinch of a body that was hit, drawn over the walk: the whole body is pushed along the blow and
-//! springs back. Every part moves by the same push, so no part slides out of its socket and nothing
-//! that hangs on the part hit is left behind in the air. The telegraph of an attack is not drawn here:
+//! The flinch of a body that was hit, drawn by the walk: the hips are pushed along the blow and spring
+//! back. The torso and every part that hangs on it move by the same push, so no part slides out of its
+//! socket, and the legs bend to the feet that stay planted. The telegraph of an attack is not drawn here:
 //! the brace bends the joints of the part that strikes (see `crate::fauna::motion::brace`).
 
 use bevy::prelude::*;
@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use super::Dead;
 use super::tune::FLINCH;
 use crate::fauna::Frozen;
-use crate::fauna::beast::{Beast, Part};
+use crate::fauna::beast::Beast;
 
 /// A body that was hit: pushed by `push` in the frame of the animal, springing back over [`FLINCH`]
 /// seconds.
@@ -20,34 +20,21 @@ pub struct Flinch {
     pub age: f32,
 }
 
-/// The drawn parts, which a flinch moves.
-type Limbs<'w, 's> = Query<'w, 's, &'static mut Transform, With<Part>>;
-
-/// Moves every part of each living animal that flinches from a blow, all by the same push, and lets
-/// it go once it sprang back. Pushing only the part hit pulled it out of its socket, up to a quarter
-/// of the body away, and left its eyes, horns or shin where they were. The walk poses the parts of a
-/// living animal again every frame, so the push is drawn over that pose; a dead body is posed no
-/// more, so its flinch is dropped: added up frame after frame, it carried the parts away from the
-/// carcass into the air.
+/// Sets the push of each living animal that flinches from a blow on its motion, springing back over
+/// [`FLINCH`] seconds, and lets it go once it sprang back. The walk then draws the hips pushed: the body,
+/// its neck and its tail move as one, and the legs reach from the moved hips to the feet that stay
+/// planted. Moving every part, feet included, slid the planted feet along the ground and into it. A
+/// dead body is posed no more, so its flinch is dropped at once.
 pub fn gesture(
     mut commands: Commands,
     time: Res<Time>,
-    mut beasts: Query<(Entity, &Beast, &mut Flinch, Has<Dead>), Without<Frozen>>,
-    mut parts: Limbs,
+    mut beasts: Query<(Entity, &mut Beast, &mut Flinch, Has<Dead>), Without<Frozen>>,
 ) {
-    for (entity, beast, mut flinch, dead) in &mut beasts {
-        if dead {
-            commands.entity(entity).remove::<Flinch>();
-            continue;
-        }
+    for (entity, mut beast, mut flinch, dead) in &mut beasts {
         flinch.age += time.delta_secs();
-        let push = flinch.push * (1.0 - flinch.age / FLINCH).max(0.0);
-        for part in beast.parts.iter().flatten() {
-            if let Ok(mut place) = parts.get_mut(*part) {
-                place.translation += push;
-            }
-        }
-        if flinch.age >= FLINCH {
+        let left = (1.0 - flinch.age / FLINCH).max(0.0) * f32::from(u8::from(!dead));
+        beast.motion.push = flinch.push * left;
+        if dead || flinch.age >= FLINCH {
             commands.entity(entity).remove::<Flinch>();
         }
     }

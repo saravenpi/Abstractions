@@ -3,7 +3,6 @@
 //! of the group, jitters, drifts with the wind and flees a robot that comes close: cohesion and
 //! alignment of boids, with the orbits standing in for separation.
 
-use std::f32::consts::TAU;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;

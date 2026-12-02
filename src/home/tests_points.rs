@@ -75,20 +75,19 @@ fn eyes() -> f64 {
     f64::from(BODY_LENGTH * 0.5 + BODY_RADIUS + EYE_OFFSET)
 }
 
-/// The robot wakes facing the door, seen from its eyes, with the pad off to one side, in view.
+/// The robot wakes inside, looking level into the room through the passage to the hall, with its eyes
+/// under the ceiling and the door of the habitat behind the passage, in front of it.
 #[test]
-fn robot_wakes_facing_the_door_with_the_ship_in_view() {
+fn robot_wakes_looking_into_the_room() {
     let (base, _) = base(1);
-    let look = base.look();
-    assert!(look.dot(base.wake.normalize()).abs() < 1e-9);
-    let eye = base.wake + base.wake.normalize() * eyes();
-    assert!(look.dot((base.door - eye).normalize()) > 0.95);
-    let ship = (base.pad - base.wake).normalize();
-    let angle = look.dot(ship).acos().to_degrees();
-    assert!(
-        (15.0..45.0).contains(&angle),
-        "ship {angle} degrees off the view"
-    );
+    let (feet, look) = base.berth(&[]);
+    assert!(look.dot(base.up).abs() < 1e-9 && (look.length() - 1.0).abs() < 1e-9);
+    let passage = base.floor(bevy::math::Vec2::new(3.4, 0.0)) - feet;
+    assert!(look.dot(passage.normalize()) > 0.999);
+    let eye = feet + base.up * eyes();
+    assert!(base.indoors(eye));
+    let door = (base.door - eye).normalize();
+    assert!(look.dot(door) > 0.0, "the door is behind the robot");
 }
 
 /// The pad pose stands a ship upright with its nose along the heading, on a pad that is larger

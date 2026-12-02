@@ -15,20 +15,25 @@ use crate::space::{Anchor, Location, Placed, Travel};
 use crate::universe::Universe;
 use crate::view::{ViewMode, ViewPrefs};
 
-/// A new game wakes the player at the home base and parks the ship on its pad, nose along the
-/// pad heading.
+/// A new game wakes the player inside the habitat of the home base, on the pad of the repair
+/// station, and parks the ship on its pad, nose along the pad heading.
 pub fn starts_at_the_base(game: &mut Game) {
     let (base, ship, walker) = (game.get::<Base>(), game.ship(), game.walker());
     let up = base.pad.normalize();
     assert_eq!(base.body, game.get::<Universe>().home());
     assert!(ship.landed && ship.pos.distance(base.pad + up * GEAR_DROP) < 1e-6);
     assert!(ship.forward().dot(base.heading) > 0.9999 && (ship.rot * DVec3::Y).dot(up) > 0.9999);
-    let from_wake = walker.at - base.wake;
-    let aside = (from_wake - up * from_wake.dot(up)).length();
-    assert!(aside < 0.5, "the player woke {aside} m from the wake point");
+    let from_berth = walker.at - base.berth(&[]).0;
+    let aside = (from_berth - base.up * from_berth.dot(base.up)).length();
+    assert!(aside < 0.5, "the player woke {aside} m from the pad");
+    assert!(
+        base.indoors(walker.at),
+        "the player woke outside the habitat"
+    );
 }
 
-/// A new game puts the player on foot on the ground of the home planet.
+/// A new game puts the player on foot on the ground of the home planet, or on the floor of the
+/// habitat of its base, which stands over the ground.
 pub fn stands_on_home(game: &mut Game) {
     let (body, planet) = here(game);
     assert_eq!(body, game.get::<Universe>().home());
@@ -36,7 +41,10 @@ pub fn stands_on_home(game: &mut Game) {
     game.until("the player to stand", 300, |game| game.walker().grounded);
     let walker = game.walker();
     assert_eq!(walker.body, Some(body));
-    let on_ground = walker.gap > -0.3 && walker.gap < 1.5;
+    let base = game.app.world().get_resource::<Base>().copied();
+    let indoors =
+        base.is_some_and(|base| walker.body == Some(base.body) && base.indoors(walker.at));
+    let on_ground = walker.gap > -0.3 && (walker.gap < 1.5 || indoors);
     assert!(on_ground, "feet {} m off the ground", walker.gap);
     assert!(walker.at.length() > planet.radius, "under the sea");
     assert!(!walker.seated);

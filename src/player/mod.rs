@@ -51,7 +51,7 @@ pub use seat::{place, seat};
 pub use spread::Spread;
 pub(crate) use steer::wrap;
 pub use steer::{Lead, Steer, Turn};
-pub use wake::{awake, land};
+pub use wake::{Others, awake, berth, land};
 
 use bevy::prelude::*;
 

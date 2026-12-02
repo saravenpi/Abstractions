@@ -1,17 +1,15 @@
 //! The door of the habitat of the home base, as the robot uses it: the interact key opens and
-//! closes it from either side, and any robot that stands in the doorway holds it open.
+//! closes it from either side, and any robot that stands in the doorway keeps it from shutting on
+//! it. Nothing opens it but the key.
 
 use bevy::prelude::*;
 
+use super::wake::Others;
 use super::{Interact, Player, Verb};
 use crate::audio::AudioCue;
-use crate::avatar::Avatar;
 use crate::home::{Base, Door};
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
-
-/// The robots of the other players of a session: puppets with no parent.
-type Others = (With<Avatar>, Without<ChildOf>, Without<Player>);
 
 /// Returns true when the anchor is on the round ground of the planet of `base`, where its points
 /// can be read.
@@ -19,8 +17,8 @@ fn at_home(anchor: &Anchor, base: &Base) -> bool {
     anchor.frame == Frame::Surface(base.body) && !anchor.flat
 }
 
-/// Holds the door open while the robot of this machine or of another player stands in the doorway,
-/// and lets it go when the doorway is free.
+/// Marks the door held while the robot of this machine or of another player stands in the doorway,
+/// which keeps it from shutting, and lets it go when the doorway is free. It never opens the door.
 pub(super) fn hold(
     (anchor, base): (Res<Anchor>, Res<Base>),
     player: Query<&Transform, With<Player>>,

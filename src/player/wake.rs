@@ -1,16 +1,21 @@
-//! Waking at the home base: where a new game puts the player once the base is found, and standing
-//! a body on the ground under it when the place it was saved at does not load.
+//! Waking at the home base: where a new game puts the player once the base is found, inside the habitat on
+//! the round pad of the repair station, and standing a body on the ground under it when the place it was
+//! saved at does not load.
 
 use bevy::prelude::*;
 
 use super::Player;
 use super::seat::place;
+use crate::avatar::Avatar;
 use crate::home::{Base, Works};
 use crate::saves::{ActiveWorld, unplayed};
 use crate::screens::Screen;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Frame, altitude, up};
 use crate::world::{Terrain, WorldReady};
+
+/// The robots of the other players of a session: puppets with no parent.
+pub type Others = (With<Avatar>, Without<ChildOf>, Without<Player>);
 
 /// Marks a body that already woke at the home base.
 #[derive(Component, Debug, Clone, Copy)]
@@ -29,16 +34,33 @@ pub fn awake(
     !fresh || works.is_none() || (base.is_some() && sleepers.is_empty())
 }
 
-/// Wakes the bodies of a new game and stands the local player at the wake point of the home
-/// base, facing the door of the habitat, once the base is found while the world loads.
+/// Stands the body of the local player at the berth of `base` that none of the robots at the render
+/// positions `others` takes: on the pad of the repair station, or beside it, looking into the room.
+/// The anchor must be on the ground of the planet of the base.
+pub fn berth(
+    commands: &mut Commands,
+    (anchor, base): (&Anchor, &Base),
+    others: impl IntoIterator<Item = Vec3>,
+) {
+    let taken: Vec<_> = others.into_iter().map(|at| anchor.to_frame(at)).collect();
+    let (feet, look) = base.berth(&taken);
+    let feet = anchor.to_render(feet);
+    let toward = (anchor.rotation * look).as_vec3();
+    commands.queue(move |world: &mut World| place(world, feet, toward));
+}
+
+/// Wakes the bodies of a new game and stands the local player inside the habitat of the home base,
+/// on the pad of the repair station or beside it when another player stands there, once the base is
+/// found while the world loads. The door stays as it is: shut in a new world.
 ///
 /// The base is found in the background and the loading screen waits for it. Moving the body
-/// takes the readiness of the world back: the ground under the base has to load before play.
+/// takes the readiness of the world back: the ground under the base and the solid boxes of the
+/// base have to exist before play, see [`crate::home::built`].
 fn wake_at_base(
     mut commands: Commands,
-    base: Res<Base>,
-    anchor: Res<Anchor>,
+    (base, anchor): (Res<Base>, Res<Anchor>),
     sleepers: Query<Entity, (With<Player>, Without<Woken>)>,
+    others: Query<&Transform, Others>,
 ) {
     if sleepers.is_empty() {
         return;
@@ -50,9 +72,8 @@ fn wake_at_base(
         return;
     }
     commands.insert_resource(WorldReady(false));
-    let feet = anchor.to_render(base.wake);
-    let toward = (anchor.rotation * base.look()).as_vec3();
-    commands.queue(move |world: &mut World| place(world, feet, toward));
+    let others = others.iter().map(|at| at.translation);
+    berth(&mut commands, (&anchor, &base), others);
 }
 
 /// Stands the body of the local player on the ground under it, or on the sea where the ground is

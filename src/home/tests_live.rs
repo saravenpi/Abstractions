@@ -59,8 +59,8 @@ fn the_rooms_are_drawn_only_from_near() {
 }
 
 /// The door opens and shuts: the leaf slides more than 1.2 m and the doorway is free, then the leaf is
-/// back and the doorway closed. A door that is held open by a body opens though it was asked shut. A
-/// world that ends leaves the door shut for the next one.
+/// back and the doorway closed. A body in the doorway of a shut door does not open it. A world that
+/// ends leaves the door shut for the next one.
 #[test]
 fn the_door_opens_shuts_and_is_shut_by_a_new_world() {
     let mut app = spawned();
@@ -81,7 +81,9 @@ fn the_door_opens_shuts_and_is_shut_by_a_new_world() {
     assert!(!doorway_free(app.world_mut()));
     assert!(leaf(app.world_mut()).distance(shut) < 1e-4);
     app.world_mut().resource_mut::<Door>().held = true;
-    wait(&mut app, "the held door to open", doorway_free);
+    (0..60).for_each(|_| app.update());
+    assert!(!doorway_free(app.world_mut()));
+    assert_eq!(app.world().resource::<Door>().phase, 0.0);
     let forget = super::forget;
     let ran = app.world_mut().run_system_once(forget);
     ran.expect("the world ends");

@@ -24,7 +24,8 @@ pub struct Base {
     pub east: DVec3,
     /// The -z axis of the base, at right angles to `up` and `east`.
     pub north: DVec3,
-    /// Where the robot stands at the start of a new game, on the ground in front of the door.
+    /// A place on the ground in front of the door, past the foot of the ramp: where a robot outside
+    /// walks up to the habitat. A robot wakes inside, see [`Base::berth`].
     pub wake: DVec3,
     /// Centre of the surface of the landing pad.
     pub pad: DVec3,
@@ -46,13 +47,6 @@ impl Base {
         let up = self.pad.normalize();
         let back = -(self.heading - up * self.heading.dot(up)).normalize();
         DQuat::from_mat3(&DMat3::from_cols(up.cross(back), up, back))
-    }
-
-    /// Returns the horizontal direction from the wake point to the door: where the robot looks
-    /// when it wakes.
-    pub fn look(&self) -> DVec3 {
-        let (up, toward) = (self.wake.normalize(), self.door - self.wake);
-        (toward - up * toward.dot(up)).normalize()
     }
 
     /// Returns where home is: the point above the roof of the habitat. The compass, the minimap, the

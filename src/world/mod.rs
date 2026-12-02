@@ -227,11 +227,11 @@ pub(super) fn plugin(app: &mut App) {
 /// Registers the streaming chain: the planet and face under the focus, the quadtree, the detail
 /// chunks, what is drawn, and the poses, in that order.
 ///
-/// A new game is not ready before the home base is found and the frame after, in which the
-/// player wakes there: the ground that must be solid is the ground of the base.
+/// A new game is not ready before the home base is found and built and the frame after, in which
+/// the player wakes there: the ground that must be solid is the ground of the base, and the floor
+/// of its habitat the robot wakes on.
 fn stream_systems(app: &mut App) {
-    let based = resource_exists::<Base>.and_then(not(resource_added::<Base>));
-    let ready = chunks::mark_ready.run_if(not(unplayed).or_else(based));
+    let ready = chunks::mark_ready.run_if(not(unplayed).or_else(crate::home::built));
     let planet = (
         (meter::start, chunks::set_budget, chunks::follow_setting),
         follow_body,

@@ -5,6 +5,7 @@
 //! near it on the home planet, and gives it a little life.
 
 mod base;
+mod berth;
 mod block;
 mod cables;
 mod cast;
@@ -42,6 +43,8 @@ mod tests;
 #[cfg(test)]
 mod tests_app;
 #[cfg(test)]
+mod tests_berth;
+#[cfg(test)]
 mod tests_cover;
 #[cfg(test)]
 mod tests_door;
@@ -53,6 +56,8 @@ mod tests_ground;
 mod tests_home;
 #[cfg(test)]
 mod tests_live;
+#[cfg(test)]
+mod tests_paths;
 #[cfg(test)]
 mod tests_points;
 #[cfg(test)]
@@ -87,6 +92,13 @@ fn forget(mut commands: Commands, mut works: ResMut<works::Works>) {
 /// Run condition: a world exists and its base is not known yet.
 fn unfound(universe: Option<Res<Universe>>, base: Option<Res<Base>>) -> bool {
     universe.is_some() && base.is_none()
+}
+
+/// Run condition: the base is found and its parts are built, which takes a frame or more after it
+/// is found, so it stands with its solid boxes wherever the player is near it. A new game waits for
+/// it before play: the robot wakes on the floor of the habitat.
+pub fn built(base: Option<Res<Base>>, works: Option<Res<works::Works>>) -> bool {
+    base.is_some() && works.is_some_and(|works| works.kit.is_some())
 }
 
 /// Run condition: the base is known and spawned.

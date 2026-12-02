@@ -1,24 +1,41 @@
-//! The repair bay, right of the hall: the repair station, a cradle on the floor under a gantry with
-//! two arms, the rack of spare parts, and the corner where the robot rests and charges.
+//! The repair bay, right of the hall: the repair station, a round pad on the floor under a gantry with
+//! two arms, where every robot wakes and is mended, the rack of spare parts, and the crates of parts
+//! under the window. The rest corner is in [`super::nook`].
 
 use bevy::prelude::*;
 
 use super::{Piece, furnish};
 use crate::home::draft::Draft;
 use crate::home::glow::Glow;
-use crate::home::paint::{DARK, HATCH, HAZARD, HULL, PANEL, SEAT, TRIM};
+use crate::home::paint::{CRATE, DARK, HATCH, HAZARD, HULL, PANEL, TRIM};
 
-/// Where the robot stands in the cradle, right and back of the centre of the habitat.
+/// Where the robot stands in the cradle, right and back of the centre of the habitat: the middle of
+/// the round pad.
 pub const CRADLE: Vec2 = Vec2::new(5.2, -1.8);
 
-/// The repair station: the plate of the cradle with its four hazard corners, the two posts of the
-/// gantry, their header, the beam over the cradle, the head of the tool and the panel on the wall.
-const STATION: [Piece; 11] = [
-    ([4.4, 0.0, -2.6], [6.0, 0.02, -1.0], DARK),
-    ([4.4, 0.02, -2.6], [4.7, 0.025, -2.3], HAZARD),
-    ([5.7, 0.02, -2.6], [6.0, 0.025, -2.3], HAZARD),
-    ([4.4, 0.02, -1.3], [4.7, 0.025, -1.0], HAZARD),
-    ([5.7, 0.02, -1.3], [6.0, 0.025, -1.0], HAZARD),
+/// Radius in metres of the dark top of the pad and of the hazard ring around it, and the height of the
+/// top above the floor. The pad lies on the floor: a body stands on it at the height of the floor.
+pub const CIRCLE: (f32, f32, f32) = (0.78, 0.9, 0.02);
+
+/// Where the passage to the hall opens, right and back of the centre of the habitat: what a robot
+/// that wakes in the repair bay looks at.
+const PASSAGE: Vec2 = Vec2::new(3.4, 0.0);
+
+/// Where robots wake, on the floor right and back of the centre of the habitat, each with the point of
+/// the floor it looks at: the middle of the pad, three places around it on the side of the room, the
+/// gantry being on the other, and the hall inside the door, looking into the hall. They lie 1.15 m or
+/// more apart, so two robots on two of them never touch.
+pub const BERTHS: [(Vec2, Vec2); 5] = [
+    (CRADLE, PASSAGE),
+    (Vec2::new(4.05, -1.8), PASSAGE),
+    (Vec2::new(5.2, -0.65), PASSAGE),
+    (Vec2::new(5.2, -2.95), PASSAGE),
+    (Vec2::new(1.5, 3.0), Vec2::new(0.5, -1.0)),
+];
+
+/// The repair station: the two posts of the gantry, their header, the beam over the cradle, the head
+/// of the tool and the panel on the wall.
+const STATION: [Piece; 6] = [
     ([6.35, 0.0, -2.7], [6.6, 2.6, -2.45], TRIM),
     ([6.35, 0.0, -1.15], [6.6, 2.6, -0.9], TRIM),
     ([6.35, 2.4, -2.7], [6.6, 2.6, -0.9], TRIM),
@@ -40,15 +57,33 @@ const RACK: [Piece; 9] = [
     ([4.5, 1.16, -4.15], [5.3, 1.28, -3.95], HATCH),
 ];
 
-/// The corner where the robot rests: the couch, its cushion and pillow, the charging panel on the
-/// wall and a side table.
-const REST: [Piece; 5] = [
-    ([5.75, 0.0, 2.2], [6.75, 0.42, 4.2], DARK),
-    ([5.8, 0.42, 2.25], [6.7, 0.54, 4.15], SEAT),
-    ([5.9, 0.54, 3.7], [6.6, 0.64, 4.1], HATCH),
-    ([5.8, 0.75, 4.17], [6.7, 1.7, 4.25], PANEL),
-    ([5.2, 0.0, 3.6], [5.65, 0.5, 4.15], TRIM),
+/// The crates of spare parts under the east window, clear of the gantry and of the way to the rest
+/// corner, and the lid of the open one.
+const CRATES: [Piece; 4] = [
+    ([6.15, 0.0, 0.0], [6.7, 0.5, 0.6], CRATE),
+    ([6.2, 0.5, 0.1], [6.6, 0.78, 0.5], HATCH),
+    ([6.15, 0.0, 0.7], [6.7, 0.45, 1.3], TRIM),
+    ([6.2, 0.45, 0.75], [6.65, 0.48, 1.25], DARK),
 ];
+
+/// Adds the round pad of the cradle: the hazard ring on the floor, the dark top inside it and the
+/// plate at its middle, with the cable that feeds it from the panel of the gantry.
+fn pad(draft: &mut Draft) {
+    let foot = Vec3::new(CRADLE.x, 0.0, CRADLE.y);
+    draft.furnish(|soup| {
+        soup.drum(foot, CIRCLE.1, CIRCLE.2 * 0.5, HAZARD);
+        soup.drum(foot, CIRCLE.0, CIRCLE.2, DARK);
+        soup.drum(foot + Vec3::Y * CIRCLE.2, 0.3, 0.004, PANEL);
+        let (wall, floor) = (Vec3::new(6.62, 0.9, -1.8), Vec3::new(6.62, 0.02, -1.8));
+        soup.beam(wall, floor, 0.02, DARK);
+        soup.beam(
+            floor,
+            Vec3::new(CRADLE.x + CIRCLE.1, 0.02, -1.8),
+            0.02,
+            DARK,
+        );
+    });
+}
 
 /// Adds the two arms that hang from the beam of the gantry over the cradle.
 fn arms(draft: &mut Draft) {
@@ -63,8 +98,9 @@ fn arms(draft: &mut Draft) {
     });
 }
 
-/// Adds the lights of the repair station, which brighten while it works, with the lamp they cast
-/// their light from, and the strip of the charging panel.
+/// Adds the lights of the repair station, which brighten while it works: the head of the tool, the
+/// strips of the panel and the eight lamps set in the top of the pad, with the lamp they cast their
+/// light from.
 fn lights(draft: &mut Draft) {
     draft.light(
         Glow::Repair,
@@ -79,19 +115,20 @@ fn lights(draft: &mut Draft) {
             Vec3::new(6.6, y + 0.1, -1.4),
         );
     }
+    for k in 0..8 {
+        let at = CRADLE + Vec2::from_angle(k as f32 * std::f32::consts::FRAC_PI_4) * 0.62;
+        let lo = Vec3::new(at.x - 0.05, CIRCLE.2, at.y - 0.05);
+        draft.light(Glow::Repair, lo, lo + Vec3::new(0.1, 0.004, 0.1));
+    }
     draft.lamp(Glow::Repair, Vec3::new(CRADLE.x, 2.2, CRADLE.y));
-    draft.light(
-        Glow::Dock,
-        Vec3::new(5.9, 1.78, 4.2),
-        Vec3::new(6.6, 1.82, 4.25),
-    );
 }
 
 /// Draws the furniture of the repair bay.
 pub fn build(draft: &mut Draft) {
+    pad(draft);
     furnish(draft, &STATION);
     furnish(draft, &RACK);
-    furnish(draft, &REST);
+    furnish(draft, &CRATES);
     arms(draft);
     lights(draft);
 }

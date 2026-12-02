@@ -1,5 +1,6 @@
 //! The hall, behind the door: the console under the window that looks to the landing pad, two
-//! lockers, a seat by the door and the map display on the wall.
+//! lockers, a seat by the door and the map display on the wall. The galley, the table and the grow
+//! rack are in [`super::galley`].
 
 use bevy::prelude::*;
 

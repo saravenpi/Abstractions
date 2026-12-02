@@ -36,7 +36,7 @@ fn unlocking_follows_the_tree() {
     assert_eq!(unlocked.len(), tree::len());
     assert_eq!(unlocked[0].id, tree::ROOT);
     for (at, node) in unlocked.iter().enumerate() {
-        let before = |need: &&str| unlocked[..at].iter().any(|done| done.id == **need);
+        let before = |need: &&str| unlocked[..at].iter().any(|done| done.id == *need);
         assert!(node.needs.iter().all(before), "{} came too soon", node.id);
     }
 }

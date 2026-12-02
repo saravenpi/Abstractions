@@ -46,7 +46,6 @@ pub use screen::{Journey, shown};
 
 use crate::saves::ActiveWorld;
 use crate::screens::playing;
-use crate::ui::{Icon, KeyLine, Tone, bound, icon, key_hint, theme};
 
 /// The order of a frame of the journey.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]

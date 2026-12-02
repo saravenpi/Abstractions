@@ -1,5 +1,5 @@
-//! Merged emissive bioluminescent cave flora (hanging leaf vines, ceiling moss, fungal caps,
-//! crystal spires) and 3 pooled non-shadow natural lights with gentle breathing pulse.
+//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, fungal caps and crystal
+//! spires. Its lights are in [`super::lights`].
 
 use std::f32::consts::TAU;
 
@@ -9,15 +9,6 @@ use bevy::prelude::*;
 
 use super::plan::{CaveBiome, CavePlan, SpineNode};
 use crate::universe::hash::{Rng, child};
-
-/// Breathing animation metadata for a pooled non-shadow cave light.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct CaveLight {
-    /// Base luminous intensity in lumens.
-    pub base_intensity: f32,
-    /// Seeded phase offset in radians.
-    pub phase: f32,
-}
 
 /// Triangle soup builder for one merged bioluminescent flora and crystal mesh.
 #[derive(Default)]
@@ -174,9 +165,10 @@ fn add_node_flora(
     }
 }
 
-/// Builds ONE merged emissive bioluminescent foliage and crystal mesh for `plan`.
-pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, StandardMaterial) {
-    let (c1, c2, emissive) = match plan.biome {
+/// Returns the two vertex colours and the glow of the flora of `plan`, `accent` being the colour of
+/// the deep vein its crystals take.
+fn palette(plan: &CavePlan, accent: [f32; 3]) -> ([f32; 4], [f32; 4], LinearRgba) {
+    match plan.biome {
         CaveBiome::BioluminescentGrotto => (
             LinearRgba::from(Color::srgb(0.18, 0.92, 0.78)).to_f32_array(),
             LinearRgba::from(Color::srgb(0.32, 0.98, 0.56)).to_f32_array(),
@@ -192,7 +184,12 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, StandardMat
             LinearRgba::from(Color::srgb(0.24, 0.84, 0.76)).to_f32_array(),
             LinearRgba::rgb(1.35, 0.92, 0.38),
         ),
-    };
+    }
+}
+
+/// Builds ONE merged emissive bioluminescent foliage and crystal mesh for `plan`, and its glow.
+pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba) {
+    let (c1, c2, emissive) = palette(plan, accent);
     let mut buf = FloraBuf::default();
     let (first, across) = (plan.main_spine[0], plan.forward().perp());
     for k in 0..8 {
@@ -221,52 +218,17 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, StandardMat
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, buf.normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
     .with_inserted_indices(Indices::U32((0..count).collect()));
-    let mat = StandardMaterial {
+    (mesh, emissive)
+}
+
+/// Returns the material of cave flora glowing `emissive`: two-sided, so a leaf shows from both faces.
+/// Every cave flora material shares one pipeline, which the warm-up compiles.
+pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
+    StandardMaterial {
         base_color: Color::WHITE,
         emissive,
         perceptual_roughness: 0.45,
         cull_mode: None,
         ..default()
-    };
-    (mesh, mat)
-}
-
-/// Spawns 3 pooled non-shadow natural lights inside the cave (threshold, mid-tunnel, main chamber).
-pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, root: Entity) {
-    let color = match plan.biome {
-        CaveBiome::BioluminescentGrotto => Color::srgb(0.32, 0.96, 0.82),
-        CaveBiome::CrystalSpire => Color::srgb(0.76, 0.84, 1.0),
-        CaveBiome::MycelialDepths => Color::srgb(0.98, 0.72, 0.36),
-    };
-    let mid = plan.main_spine[plan.main_spine.len() / 2].pos;
-    let spots = [
-        (plan.main_spine[1].pos + Vec3::Y * 1.2, 6_500.0, 22.0, 0.0),
-        (mid + Vec3::Y * 1.4, 9_500.0, 28.0, 2.1),
-        (plan.chamber_center + Vec3::Y * 2.2, 16_000.0, 38.0, 4.2),
-    ];
-    for (pos, intensity, range, phase) in spots {
-        commands.spawn((
-            PointLight {
-                color,
-                intensity,
-                range,
-                shadow_maps_enabled: false,
-                ..default()
-            },
-            CaveLight {
-                base_intensity: intensity,
-                phase: phase + (plan.seed % 63) as f32 * 0.1,
-            },
-            Transform::from_translation(pos),
-            ChildOf(root),
-        ));
-    }
-}
-
-/// Gently pulses active cave point lights for living bioluminescent ambience.
-pub fn pulse_cave_lights(time: Res<Time>, mut lights: Query<(&CaveLight, &mut PointLight)>) {
-    let t = time.elapsed_secs();
-    for (cfg, mut light) in &mut lights {
-        light.intensity = cfg.base_intensity * (0.86 + 0.14 * (t * 1.35 + cfg.phase).sin());
     }
 }

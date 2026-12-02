@@ -1,32 +1,17 @@
-//! Mineable underground cave mineral crystal and ore boulder nodes sampled from deep planet veins.
+//! The shared cave materials, and the crystal clusters and colours of the deep minerals of caves.
 
 use std::f32::consts::TAU;
 
-use avian3d::prelude::*;
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::ActiveCaves;
 use super::plan::CavePlan;
-use crate::universe::hash::{Rng, child};
+use crate::universe::hash::Rng;
+use crate::world::Globe;
 use crate::world::mesh::Frame;
-use crate::world::rocks::{Mineral, Rock, RockId, RockTaken, Taken, mined_vein};
-use crate::world::{Globe, NOT_ANIMALS};
-
-/// Salt for deterministic cave mineral [`RockId`] values.
-const NODE_SALT: u64 = 0x04E5_CA7E_9911_3301;
-
-/// One quarryable underground mineral boulder or crystal node inside a cave.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct CaveMineralNode {
-    /// Quarryable rock record compatible with [`Taken`] and [`RockTaken`].
-    pub rock: Rock,
-    /// Deep underground mineral yielded by this node.
-    pub mineral: Mineral,
-    /// Original full scale before quarrying shrinkage.
-    pub base_scale: f32,
-}
+use crate::world::rocks::{Mineral, mined_vein};
 
 /// Returns a distinct sRGB colour for `mineral` so cave crystal veins read clearly underground.
 pub fn mineral_rgb(mineral: Mineral) -> [f32; 3] {
@@ -114,7 +99,7 @@ fn push_spire(
 }
 
 /// Builds a faceted 3-spire crystal/ore cluster mesh for `mineral`.
-fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
+pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
     let mut rng = Rng::new(seed);
     let rgb = mineral_rgb(mineral);
     let (mut pos, mut norm, mut col) = (Vec::new(), Vec::new(), Vec::new());
@@ -140,106 +125,8 @@ fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
     .with_inserted_indices(Indices::U32((0..count).collect()))
 }
 
-/// Computes 4 to 8 deterministic `(local_pos, depth)` sites inside the main chamber and alcoves.
-fn node_spots(plan: &CavePlan) -> Vec<(Vec3, f32)> {
-    let mut rng = Rng::new(child(plan.seed, 0x70DE));
-    let count = 4 + rng.below(5) as usize;
-    let mut spots = Vec::with_capacity(count);
-    for k in 0..count {
-        if k < plan.alcoves.len()
-            && let Some(tip) = plan.alcoves[k].spine.last()
-        {
-            spots.push((
-                Vec3::new(tip.pos.x, tip.pos.y - tip.ry * 0.40, tip.pos.z),
-                6.5 + rng.unit() as f32 * 2.5,
-            ));
-        } else {
-            let a = TAU * k as f32 / count as f32 + rng.unit() as f32 * 0.4;
-            let dist = plan.chamber_radius * (0.58 + rng.unit() as f32 * 0.28);
-            let p = Vec3::new(
-                plan.chamber_center.x + a.cos() * dist,
-                plan.chamber_floor_y,
-                plan.chamber_center.z + a.sin() * dist,
-            );
-            spots.push((p, 4.0 + rng.unit() as f32 * 4.8));
-        }
-    }
-    spots
-}
-
 /// Samples the planet's deep underground vein at the cavern chamber for crystal biome accent colour.
 pub fn cave_accent(globe: &Globe, frame: &Frame, plan: &CavePlan) -> [f32; 3] {
     let world = frame.origin + frame.rot * plan.chamber_center.as_dvec3();
     mineral_rgb(mined_vein(globe.record(), globe.seed(), world, 6.5).unwrap_or(Mineral::Amethyst))
-}
-
-/// Spawns 4 to 8 quarryable deep mineral crystal/ore nodes as children of `root`.
-pub fn spawn_cave_minerals(
-    commands: &mut Commands,
-    plan: &CavePlan,
-    (globe, frame): (&Globe, &Frame),
-    (meshes, material): (&mut Assets<Mesh>, Handle<StandardMaterial>),
-    (taken, root): (&Taken, Entity),
-) {
-    for (idx, (local, depth)) in node_spots(plan).into_iter().enumerate() {
-        let id = RockId(child(plan.seed ^ NODE_SALT, idx as u64));
-        let left = taken.left(id);
-        if left <= 0.0 {
-            continue;
-        }
-        let world = frame.origin + frame.rot * local.as_dvec3();
-        let mineral =
-            mined_vein(globe.record(), globe.seed(), world, depth).unwrap_or(Mineral::Quartz);
-        let base_scale = 0.85 + Rng::new(id.0).unit() as f32 * 0.55;
-        let scale = base_scale * left.cbrt();
-        let rock = Rock {
-            id,
-            plant: mineral.plant(),
-            scale,
-            at: local,
-            mid: local + Vec3::Y * (0.55 * scale),
-            left,
-        };
-        let mesh = meshes.add(build_node_mesh(mineral, id.0));
-        commands.spawn((
-            Mesh3d(mesh),
-            MeshMaterial3d(material.clone()),
-            RigidBody::Static,
-            Collider::sphere(0.65 * scale),
-            CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL),
-            CaveMineralNode {
-                rock,
-                mineral,
-                base_scale,
-            },
-            Transform::from_translation(local).with_scale(Vec3::splat(scale)),
-            ChildOf(root),
-        ));
-    }
-}
-
-/// Shrinks or despawns cave mineral nodes whenever a matching [`RockTaken`] blow is recorded.
-pub fn sync_taken_nodes(
-    mut commands: Commands,
-    taken: Res<Taken>,
-    mut told: MessageReader<RockTaken>,
-    mut nodes: Query<(Entity, &mut CaveMineralNode, &mut Transform)>,
-) {
-    let ids: Vec<RockId> = told.read().map(|m| m.id).collect();
-    if ids.is_empty() {
-        return;
-    }
-    for (entity, mut node, mut tf) in &mut nodes {
-        if !ids.contains(&node.rock.id) {
-            continue;
-        }
-        let left = taken.left(node.rock.id);
-        if left <= 0.0 {
-            commands.entity(entity).try_despawn();
-        } else {
-            node.rock.left = left;
-            node.rock.scale = node.base_scale * left.cbrt();
-            tf.scale = Vec3::splat(node.rock.scale);
-        }
-    }
 }

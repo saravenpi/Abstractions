@@ -28,6 +28,14 @@ fn place(inv: &mut Pack, world: &mut ChestWorld, dir: [f32; 3], yaw: f32) -> Opt
     place_prop(inv, world, BodyId::default(), dir, yaw)
 }
 
+/// Places an empty chest in `world` and returns its id.
+fn chest(world: &mut ChestWorld) -> u64 {
+    let placed = world
+        .chests
+        .place(BodyId::default(), [0.0, 1.0, 0.0], 0.0, NetKind::Chest);
+    placed.expect("chest").id
+}
+
 /// Returns the counts in the first two slots of chest `id`.
 fn first_two(world: &ChestWorld, id: u64) -> (Option<u16>, Option<u16>) {
     let prop = world.chests.find(id).expect("chest");
@@ -102,11 +110,7 @@ fn codec_round_trip() {
 #[test]
 fn transfer_split_quick_stack_sort() {
     let mut world = ChestWorld::default();
-    let at = [0.0, 1.0, 0.0];
-    let id = world
-        .chests
-        .place(BodyId::default(), at, 0.0, NetKind::Chest);
-    let id = id.expect("chest").id;
+    let id = chest(&mut world);
     let mut inv = Pack::default();
     let plank = Stuff::Wood(WoodKind::Plank);
     inv.add_stack(plank, WoodKind::Plank.material(), 40);

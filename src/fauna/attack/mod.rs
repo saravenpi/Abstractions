@@ -35,6 +35,8 @@ mod gesture;
 mod harm;
 mod kinds;
 mod limbs;
+mod phase;
+mod poised;
 mod pounce;
 mod raise;
 mod rest;
@@ -89,6 +91,7 @@ pub use boss_told::{BossTold, boss_hear};
 pub use harm::{Dead, harm};
 pub use kinds::Kind;
 pub use limbs::Broken;
+pub use poised::Battered;
 pub use rest::Lain;
 pub use slay::{Carved, slay};
 pub use span::Drawn;
@@ -105,7 +108,7 @@ pub(super) fn plugin(app: &mut App) {
     let scan = super::scan::scan;
     let walk = super::walk::walk;
     crate::player::interacting(app);
-    rest::plugin(app);
+    phases(app);
     app.add_message::<BossSlain>().add_systems(
         Update,
         (
@@ -142,4 +145,26 @@ pub(super) fn plugin(app: &mut App) {
         )
             .run_if(playing),
     );
+}
+
+/// Registers the rest of animals, the poise of animals and the phases of their attacks: a blow told by the hunt drains
+/// it, a parry staggers the animal, and each attack tells its wind-up, its blow and its recovery.
+fn phases(app: &mut App) {
+    rest::plugin(app);
+    app.add_message::<crate::combat::Hit>()
+        .add_message::<crate::combat::Evade>()
+        .add_message::<crate::combat::Swing>()
+        .add_systems(
+            Update,
+            (
+                poised::batter.run_if(any_with_component::<Battered>),
+                poised::parried
+                    .run_if(on_message::<crate::combat::Evade>)
+                    .before(pounce::attack),
+                phase::tell
+                    .after(pounce::attack)
+                    .run_if(any_with_component::<Attacking>),
+            )
+                .run_if(playing),
+        );
 }

@@ -1,6 +1,8 @@
 //! Sensing blows: after the transforms are propagated, the head of every swing in flight is swept
 //! against the bounds of the parts of the animals, and the first part it meets takes the blow.
 
+use std::cmp::Ordering;
+
 use bevy::camera::primitives::Aabb;
 use bevy::prelude::*;
 
@@ -10,6 +12,7 @@ use super::hit::{Bounds, Hit, Tip, radius, sweet, touch};
 use super::outcome::{Contact, Outcome, after, classify, rebound};
 use super::path::Path;
 use super::tune::{KICK, REACH_PAD};
+use crate::combat::Contact as Met;
 use crate::craft::build::{Blow, Mode, blow, reference, strike as through};
 use crate::fauna::Beast;
 use crate::fauna::bleed::{refused, stiffness};
@@ -29,14 +32,15 @@ pub type Parts<'w, 's> = Query<
     With<Part>,
 >;
 
-/// Returns the closest part of a creature among `parts` the path `was` → `now` meets with a head
-/// padded by `pad` metres, with its animal and the point of contact.
-pub fn first(
+/// Returns the part of a creature among `parts` that the path `was` → `now` of a blade as thick as
+/// twice `pad` metres meets first, with its animal and the contact; of two met at once, the one
+/// nearer the grip.
+pub fn first_contact(
     parts: &Parts,
     creatures: &Query<(), Live>,
     (was, now): ([Vec3; 2], [Vec3; 2]),
     pad: f32,
-) -> Option<(Entity, Entity, Vec3)> {
+) -> Option<(Entity, Entity, Met)> {
     parts
         .iter()
         .filter_map(|(part, placed, aabb, of)| {
@@ -45,12 +49,25 @@ pub fn first(
                 centre: aabb.center.into(),
                 half: aabb.half_extents.into(),
             };
-            touch(was, now, placed, &bounds, pad).map(|at| (part, of.parent(), at))
+            touch(was, now, placed, &bounds, pad).map(|c| (part, of.parent(), c))
         })
         .min_by(|a, b| {
-            a.2.distance_squared(was[0])
-                .total_cmp(&b.2.distance_squared(was[0]))
+            let near = |c: &Met| (c.share, c.at.distance_squared(was[0]));
+            near(&a.2)
+                .partial_cmp(&near(&b.2))
+                .unwrap_or(Ordering::Equal)
         })
+}
+
+/// Returns the part of a creature among `parts` the path `was` → `now` meets first, as
+/// [`first_contact`] does, with its animal and the point of contact.
+pub fn first(
+    parts: &Parts,
+    creatures: &Query<(), Live>,
+    stroke: ([Vec3; 2], [Vec3; 2]),
+    pad: f32,
+) -> Option<(Entity, Entity, Vec3)> {
+    first_contact(parts, creatures, stroke, pad).map(|(part, victim, c)| (part, victim, c.at))
 }
 
 /// Returns the blow `held` lands at `at` with the blade `now`, its energy taken at the contact
@@ -94,18 +111,14 @@ pub fn swinging(strikes: Query<&Strike>) -> bool {
         .any(|s| matches!(s.act, Act::Swing(_)) && !s.landed)
 }
 
-/// Returns what a swing came to on meeting `part` of `victim` at `at` with `blow` moving along `along`,
-/// and how much the contact bounces: from the angle to the surface, whether the blow was blunt and
-/// whether the outer layer of the animal refused its edge.
+/// Returns what a swing came to on meeting `part` of `victim` where its skin faces `normal`, with
+/// `blow` moving along `along`, and how much the contact bounces: from the angle to the surface,
+/// whether the blow was blunt and whether the outer layer of the animal refused its edge.
 fn meet(
-    (parts, beasts, terrain): (&Parts, &Query<&Beast>, &Terrain),
-    (part, victim, at): (Entity, Entity, Vec3),
+    (beasts, terrain): (&Query<&Beast>, &Terrain),
+    (part, victim, normal): (Entity, Entity, Vec3),
     (blow, along, tip): (&Blow, Vec3, f32),
 ) -> (Outcome, f32) {
-    let middle = parts.get(part).map_or(at - along, |(_, placed, aabb, _)| {
-        placed.transform_point(Vec3::from(aabb.center))
-    });
-    let normal = (at - middle).normalize_or(-along);
     let known = beasts.get(victim).ok().and_then(|beast| {
         let species = terrain
             .globe()
@@ -143,15 +156,16 @@ pub fn sense(
         let world = |pair: [Vec3; 2]| pair.map(|p| placed.transform_point(p));
         let (now, was) = (world(strike.blade[0]), world(strike.blade[1]));
         let pad = (held.build.head.size() / 2.0).max(REACH_PAD);
-        let Some((part, victim, at)) = first(&parts, &creatures, (was, now), pad) else {
+        let Some((part, victim, met)) = first_contact(&parts, &creatures, (was, now), pad) else {
             continue;
         };
+        let at = met.at;
         let (blow, stun) = landed(held, now, at);
         let along = (now[1] - was[1]).normalize_or_zero();
         let tip = held.build.head.material.stiffness;
         let met = meet(
-            (&parts, &beasts, &terrain),
-            (part, victim, at),
+            (&beasts, &terrain),
+            (part, victim, met.normal),
             (&blow, along, tip),
         );
         let timing = Timing::of(held, &Path::of(held.style, strike.dir)).felt(&strike.hurt);

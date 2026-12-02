@@ -1,0 +1,69 @@
+//! Tuning constants of a fight: hit-stop, weights, sweeps, poise and the defence of the robot.
+//! Times are seconds, energies joules, lengths metres.
+
+/// Energy of a blow from which it lands [`super::Weight::Heavy`], then [`super::Weight::Crushing`],
+/// in joules: a thrust of the arm carries 60 J, a full swing 100 to 300 J, a charge 450 to 1500 J.
+pub const WEIGHT_JOULES: [f32; 2] = [100.0, 600.0];
+
+/// Hit-stop of a light, a heavy and a crushing blow, in seconds: 4, 7 and 11 frames at 60 frames
+/// per second. Smash freezes both fighters for 4 to 20 frames by the damage of the blow.
+pub const STOP_SECONDS: [f32; 3] = [4.0 / 60.0, 7.0 / 60.0, 11.0 / 60.0];
+
+/// Most a blade turns about its grip in one step of its sweep, in radians: a chord of the arc at
+/// this turn strays 0.5 % of the radius from the arc.
+pub const SWEEP_TURN: f32 = 0.2;
+
+/// Most the head of a blade travels in one step of its sweep, in metres.
+pub const SWEEP_TRAVEL: f32 = 0.1;
+
+/// Most steps a sweep between two frames is cut into.
+pub const SWEEP_STEPS: u32 = 24;
+
+/// Shares along the blade from the grip whose paths a sweep follows, the head first.
+pub const SWEEP_SAMPLES: [f32; 5] = [1.0, 0.75, 0.5, 0.25, 0.0];
+
+/// Poise of an animal per square root of its mass, in joules per kg^0.5: 190 J for 60 kg, about two
+/// full swings, and 1100 J for a body of two tonnes.
+pub const POISE: f32 = 25.0;
+
+/// Seconds without a blow after which poise is whole again: Elden Ring refills the poise of its
+/// enemies after 6 to 15 seconds by their size.
+pub const POISE_REST: f32 = 6.0;
+
+/// Stamina of the robot when rested, in points.
+pub const STAMINA: f32 = 100.0;
+
+/// Stamina a dodge costs, in points.
+pub const DODGE_COST: f32 = 25.0;
+
+/// Stamina a swing costs, in points: a base and a share per kilogram of the tool.
+pub const SWING_COST: [f32; 2] = [8.0, 6.0];
+
+/// Stamina a blocked blow costs per joule that the guard takes, in points.
+pub const GUARD_COST: f32 = 0.06;
+
+/// Seconds after spending stamina before it comes back.
+pub const STAMINA_REST: f32 = 0.8;
+
+/// Stamina that comes back each second once it does, in points.
+pub const STAMINA_REGEN: f32 = 40.0;
+
+/// Share of its stamina the robot needs back before it stops being winded, unitless.
+pub const WINDED_UNTIL: f32 = 0.3;
+
+/// Share of its walking speed a winded robot keeps, unitless.
+pub const WINDED_PACE: f32 = 0.6;
+
+/// Cosine between the way a blow came from and the facing of the robot above which a raised guard
+/// meets it, unitless: the front 150 degrees.
+pub const GUARD_FRONT: f32 = 0.26;
+
+/// Seconds a dodge lasts, from the push to the feet set again.
+pub const DODGE_TIME: f32 = 0.5;
+
+/// Seconds into a dodge during which no blow touches the robot, start and end: 9 frames at 30
+/// frames per second, against 13 for a roll of Elden Ring.
+pub const DODGE_IFRAMES: [f32; 2] = [0.0, 0.3];
+
+/// Speed a dodge pushes the robot at, in metres per second.
+pub const DODGE_SPEED: f32 = 7.0;

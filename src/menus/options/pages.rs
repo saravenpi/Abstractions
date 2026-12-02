@@ -113,6 +113,7 @@ pub fn general(active: Tab) -> impl Bundle {
         toggle("Check for updates", Field::CheckUpdates),
         toggle("Blood", Field::Blood),
         stepper("Small life", Field::SmallLife),
+        stepper("Combat", Field::Combat),
     ];
     let content = children![section(Icon::Planet, "Game", (rows(), game))];
     page(Tab::General, active, content)

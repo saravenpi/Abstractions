@@ -5,7 +5,7 @@ use bevy::prelude::KeyCode;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 35] = [
+const LABELS: [&str; 36] = [
     "Forward",
     "Back",
     "Left",
@@ -41,6 +41,7 @@ const LABELS: [&str; 35] = [
     "Headlight",
     "Throw (hold)",
     "Journey",
+    "Dodge",
 ];
 
 /// One rebindable action.
@@ -81,13 +82,14 @@ pub enum Bind {
     Headlight,
     Throw,
     Journey,
+    Dodge,
 }
 
 impl Bind {
     /// The actions used on foot, in display order. The view and board keys work in the ship too,
     /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack and the
     /// field repair work on foot only.
-    pub const FOOT: [Bind; 20] = [
+    pub const FOOT: [Bind; 21] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -107,6 +109,7 @@ impl Bind {
         Bind::Pack,
         Bind::Mend,
         Bind::Throw,
+        Bind::Dodge,
         Bind::Journey,
     ];
 
@@ -163,6 +166,7 @@ impl Bind {
             Bind::Mend => &mut keys.mend,
             Bind::Throw => &mut keys.throw,
             Bind::Journey => &mut keys.journey,
+            Bind::Dodge => &mut keys.dodge,
             Bind::Computer => &mut keys.computer,
             Bind::Engage => &mut keys.engage,
             ship => ship.ship_slot(&mut keys.ship).expect("a ship key"),

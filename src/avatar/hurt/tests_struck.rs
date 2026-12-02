@@ -33,6 +33,8 @@ fn contact_points_pick_their_part() {
 fn a_blow_hurts_the_part_it_struck() {
     let mut app = App::new();
     app.add_message::<Blow>()
+        .add_message::<crate::combat::Hit>()
+        .add_message::<crate::combat::Evade>()
         .init_resource::<Condition>()
         .add_systems(Update, take);
     for cut in [false, true] {
@@ -42,6 +44,8 @@ fn a_blow_hurts_the_part_it_struck() {
             cut,
             dir: Vec3::Z,
             momentum: 0.0,
+            by: None,
+            kind: crate::combat::Blow::Blunt,
         });
         app.update();
     }

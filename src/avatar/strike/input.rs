@@ -13,6 +13,9 @@ use super::held::Held;
 use super::outcome::Outcome;
 use super::path::Path;
 use super::stop::Hitstop;
+use crate::combat::tune::SWING_COST;
+use crate::condition::Stamina;
+use crate::craft::build::mass;
 use crate::craft::{Pack, wield::pressed};
 use crate::player::Player;
 use crate::settings::{Persistent, Settings};
@@ -84,9 +87,21 @@ fn asked(
     }
 }
 
+/// Returns the stamina a swing of `held` costs: a base and a share per kilogram of the tool.
+pub fn cost(held: &Held) -> f32 {
+    SWING_COST[0] + SWING_COST[1] * mass(&held.build.pieces())
+}
+
 /// Steps `strike` of `held` under `ask` by `dt` seconds and returns the share of a draw let go.
-/// A new act takes the side the mouse asks; a new swing has landed nothing yet.
-fn step(strike: &mut Strike, held: &Held, ask: &Ask, dt: f32) -> Option<f32> {
+/// A new act takes the side the mouse asks; a new swing has landed nothing yet, and starts only
+/// when `stamina` pays for it.
+fn step(
+    strike: &mut Strike,
+    held: &Held,
+    ask: &Ask,
+    dt: f32,
+    stamina: Option<&mut Stamina>,
+) -> Option<f32> {
     if strike.act == Act::Ready {
         strike.dir = ask.dir;
     }
@@ -94,8 +109,11 @@ fn step(strike: &mut Strike, held: &Held, ask: &Ask, dt: f32) -> Option<f32> {
     let timing = Timing::of(held, &path)
         .felt(&strike.hurt)
         .braked(strike.result);
-    let (act, loosed) = next(strike.act, ask, &timing, held.thrown(), dt);
-    if matches!(act, Act::Windup(_)) && !matches!(strike.act, Act::Windup(_)) {
+    let (mut act, loosed) = next(strike.act, ask, &timing, held.thrown(), dt);
+    let begun = matches!(act, Act::Windup(_)) && !matches!(strike.act, Act::Windup(_));
+    if begun && !stamina.is_none_or(|s| s.spend(cost(held))) {
+        act = strike.act;
+    } else if begun {
         strike.landed = false;
         strike.result = Outcome::Miss;
     }
@@ -112,7 +130,12 @@ pub fn ask(
         Res<ButtonInput<KeyCode>>,
     ),
     (motion, mut strokes, stop): (Res<AccumulatedMouseMotion>, ResMut<Strokes>, Res<Hitstop>),
-    (robot, pack, settings): (Robot, Option<Res<Pack>>, Res<Persistent<Settings>>),
+    (robot, pack, settings, mut stamina): (
+        Robot,
+        Option<Res<Pack>>,
+        Res<Persistent<Settings>>,
+        Option<ResMut<Stamina>>,
+    ),
     mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose)>,
     mut loose: MessageWriter<Loose>,
 ) {
@@ -139,7 +162,7 @@ pub fn ask(
         time.delta_secs()
     };
     let stowing = matches!(strike.act, Act::Stow(_));
-    if let Some(share) = step(&mut strike, &held, &ask, dt) {
+    if let Some(share) = step(&mut strike, &held, &ask, dt, stamina.as_deref_mut()) {
         loose.write(Loose { body, share });
     }
     if stowing && !matches!(strike.act, Act::Stow(_)) {

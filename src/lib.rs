@@ -3,6 +3,7 @@
 pub mod audio;
 pub mod avatar;
 pub mod climate;
+pub mod combat;
 pub mod companion;
 pub mod computer;
 pub mod condition;
@@ -78,6 +79,7 @@ fn modules(app: &mut App) {
 fn later_modules(app: &mut App) {
     app.add_plugins((
         condition::plugin,
+        combat::plugin,
         home::plugin,
         avatar::plugin,
         gear::plugin,

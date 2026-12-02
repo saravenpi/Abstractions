@@ -62,6 +62,9 @@ mod tests_shown;
 mod tests_size;
 #[cfg(test)]
 mod tests_status;
+#[cfg(test)]
+mod tests_tire;
+mod tire;
 mod toasts;
 mod units;
 
@@ -156,6 +159,7 @@ fn hurt(app: &mut App) {
     let dirty = resource_changed::<Condition>
         .or_else(resource_exists_and_changed::<Shield>)
         .or_else(resource_exists_and_changed::<Pack>)
+        .or_else(resource_exists_and_changed::<crate::condition::Stamina>)
         .or_else(robot_hud::fresh);
     app.init_resource::<Condition>()
         .init_resource::<Shield>()

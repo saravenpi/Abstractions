@@ -15,7 +15,7 @@ use super::ride::Decks;
 use super::sea::above_sea;
 use super::surface::Bare;
 use super::walk::Step;
-use crate::condition::Condition;
+use crate::condition::{Condition, Stamina};
 use crate::gear::liquid_density;
 use crate::space::{Anchor, altitude, local_gravity};
 use crate::wind::{Thickness, Wind};
@@ -34,6 +34,7 @@ pub(super) struct Env<'w, 's> {
     air: Option<Res<'w, Thickness>>,
     burden: Option<Res<'w, crate::craft::Burden>>,
     body: Option<Res<'w, Condition>>,
+    stamina: Option<Res<'w, Stamina>>,
     slide: MoveAndSlide<'w, 's>,
     pub(super) query: SpatialQuery<'w, 's>,
     floor: Floor<'w, 's>,
@@ -78,7 +79,9 @@ impl<'w, 's> Env<'w, 's> {
             afloat: above_sea(&self.anchor, globe, at),
             gravity: local_gravity(&self.anchor, globe, at).length(),
             air: self.air.as_deref().map_or(1.0, |air| air.0),
-            pace: self.burden.as_deref().map_or(1.0, |burden| burden.pace) * body.pace(),
+            pace: self.burden.as_deref().map_or(1.0, |burden| burden.pace)
+                * body.pace()
+                * self.stamina.as_deref().map_or(1.0, Stamina::pace),
             body,
         }
     }

@@ -6,7 +6,8 @@ use bevy::prelude::*;
 
 use super::hit::Hit;
 use super::recoil::{gain, steady};
-use super::tune::{SHAKE, STOP, STOP_FPS};
+use super::tune::SHAKE;
+use crate::combat::Weight;
 use crate::fauna::{Frozen, Part};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
@@ -37,9 +38,10 @@ pub struct Hitstop {
     pub(super) lens: [Vec3; 2],
 }
 
-/// Returns the hitstop frames of a blow of `energy` joules at 60 fps: 3 + 0.4·√E, from 3 to 12.
-pub fn frames(energy: f32) -> f32 {
-    (STOP[0] + STOP[1] * energy.max(0.0).sqrt()).clamp(STOP[0], STOP[2])
+/// Returns the hitstop of a blow of `energy` joules, in seconds: the pause of its weight, the one
+/// rule every hit-stop of the game follows.
+pub fn seconds(energy: f32) -> f32 {
+    Weight::of(energy).stop()
 }
 
 impl Hitstop {
@@ -90,7 +92,7 @@ pub fn start(
     if strength <= 0.0 || active_now(&stop) {
         return;
     }
-    let seconds = frames(hit.blow.energy) / STOP_FPS * strength;
+    let seconds = seconds(hit.blow.energy) * strength;
     let ours = local.body() == Some(hit.attacker);
     *stop = Hitstop {
         left: seconds,

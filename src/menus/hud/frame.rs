@@ -35,6 +35,10 @@ pub struct View {
     pub recharging: bool,
     /// The mean share of a blow that the worn armor stops over every part, when it stops any.
     pub armor: Option<f32>,
+    /// The share of stamina left, while it is not whole.
+    pub stamina: Option<f32>,
+    /// Whether the robot ran out of stamina and is winded.
+    pub winded: bool,
 }
 
 impl View {
@@ -57,13 +61,16 @@ impl View {
             shield: worn.then(|| [shield.share(), 1.0][usize::from(full)]),
             recharging: worn && shield.delay <= 0.0 && !full,
             armor: (stopped > 0.0).then_some(stopped),
+            stamina: None,
+            winded: false,
         }
     }
 
-    /// Returns whether the corner shows: a part is hurt or the shield is not full. A whole body
-    /// behind a full shield, or with none, shows nothing.
+    /// Returns whether the corner shows: a part is hurt, the shield is not full or stamina is
+    /// spent. A whole, rested body behind a full shield, or with none, shows nothing.
     pub fn shown(&self) -> bool {
-        self.worst.1 < DAMAGED || self.shield.is_some_and(|share| share < 1.0)
+        let drained = self.shield.is_some_and(|share| share < 1.0) || self.stamina.is_some();
+        self.worst.1 < DAMAGED || drained
     }
 
     /// Returns whether the line that names the worst part shows: that part is under half.

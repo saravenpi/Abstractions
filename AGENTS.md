@@ -20,7 +20,7 @@ Areas of `src/`, from the base to the top. A lower area must not import a higher
 
 | Layer | Areas |
 | --- | --- |
-| Base | `universe`, `life`, `space`, `climate`, `sim`, `condition`, `speed`, `settings`, `saves` (model) |
+| Base | `universe`, `life`, `space`, `climate`, `sim`, `combat` (the shared vocabulary of a fight: Bevy only), `condition`, `speed`, `settings`, `saves` (model) |
 | Drawing | `render`, `weather`, `wind`, `ui` |
 | World | `world`, `home`, `effects` |
 | Actors | `player`, `view`, `gear` (wingsuit and boots), `avatar`, `companion`, `fauna`, `craft`, `audio` |

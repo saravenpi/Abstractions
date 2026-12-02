@@ -8,17 +8,20 @@ use super::Land;
 use super::pick::{bit, find};
 use crate::craft::matter::Grade;
 use crate::fauna::senses::Focus;
-use crate::fauna::{Carved, carcass_key, slay};
+use crate::fauna::{Battered, Carved, carcass_key, slay};
 use crate::life::hunt;
 use crate::space::Location;
 
 /// Hurts the animal `hit` struck, when it is drawn here, or remembers the damage until it spawns:
-/// it limps when wounded and goes for its attacker. Whether it dies is told by the kill.
+/// it limps when wounded and goes for its attacker, and the blow drains its poise as a
+/// [`Battered`], which staggers it here when this machine steers it. Whether it dies is told by
+/// the kill.
 pub fn hurt(land: &mut Land, location: &Location, hit: &Hit) {
     if hit.animal.body != location.body {
         return;
     }
-    if let Some((_, mut beast)) = find(&mut land.beasts, &hit.animal, None) {
+    if let Some((entity, mut beast)) = find(&mut land.beasts, &hit.animal, None) {
+        land.commands.entity(entity).insert(Battered(hit.joules));
         let _ = beast.wits.health.hurt(hit.joules);
         beast.wits.provoked = beast.temper.grudge;
         if beast.wits.focus.is_none() {

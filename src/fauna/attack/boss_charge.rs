@@ -126,12 +126,18 @@ pub(super) fn step_charge(
 /// the speed it runs at: the energy and the momentum the robot takes as a free body, as from any
 /// animal that charges, and a cut when it has horns.
 fn ram(ctx: &BossCtx, (beast, mind): (&Beast, &BossMind), species: &Species, robot: Vec3) -> Blow {
-    let horned = |f: &Feature| f.kind == FeatureKind::Horn;
+    let horned = species
+        .body
+        .features
+        .iter()
+        .any(|f: &Feature| f.kind == FeatureKind::Horn);
     Blow {
         at: robot,
         joules: joules(Kind::Charge, species.history.mass, mind.pace),
-        cut: species.body.features.iter().any(horned),
+        cut: horned,
         dir: ctx.anchor.rotation_to_render(beast.spot.rot) * mind.target_dir,
         momentum: meets(Kind::Charge, species.history.mass) * mind.pace,
+        by: None,
+        kind: [crate::combat::Blow::Blunt, crate::combat::Blow::Pierce][usize::from(horned)],
     }
 }

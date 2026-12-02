@@ -19,7 +19,7 @@ mod tests;
 mod update;
 mod worlds;
 
-pub use hud::{HudWeather, Marker, MarkerKind, MarkerPlace, MarkerSet, Markers};
+pub use hud::{HudWeather, Marker, MarkerKind, MarkerPlace, MarkerSet, Markers, Resolver};
 pub use nav::{Nav, Trail};
 pub use options::{SettingsTab, Tab as SettingsPage};
 

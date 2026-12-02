@@ -1,23 +1,25 @@
 //! Where a marker lies around the player for the compass: its bearing from the view and its
 //! distance, in the frame of the eye of this frame.
 //!
-//! A marker on the planet the player stands on, or given in the anchor frame, is aimed at
-//! directly. The home base is aimed at from above its planet too, turned with the planet; away
-//! from it, the next place on the way home stands for it. Any other marker on the streamed planet
-//! is aimed at the same way, turned with the planet, from the ground and from orbit alike. A
-//! marker on a body that is not streamed is aimed at through the centre of that body.
+//! Where a marker is comes from the one [`Resolver`] of the markers: on the planet the player
+//! stands on or given in the anchor frame it is aimed at directly, on the streamed planet seen
+//! from orbit it is turned with the planet, and on a body that is not streamed it is aimed at
+//! through the centre of that body. This file adds only what is the compass's own: the ship has
+//! no mark while seated or off its planet, the home base is aimed at on its planet and over it
+//! and nowhere else, since away from it the next place on the way home stands for it, and a
+//! favourite leaves past its reach.
 
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DQuat, DVec3};
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::super::eye::{Eye, HudPose};
 use super::super::needle::bearing;
 use crate::computer::{Target, ship_position, target_position};
-use crate::menus::{Marker, MarkerKind, MarkerPlace};
+use crate::menus::{Marker, MarkerKind, MarkerPlace, Resolver};
 use crate::space::{Clock, Frame, Location, Travel};
-use crate::universe::Universe;
-use crate::world::{Planet, spin};
+use crate::universe::{BodyId, Universe};
+use crate::world::Planet;
 
 /// Distance in metres under which a target is here and its mark is hidden.
 const HERE: f64 = 12.0;
@@ -84,7 +86,8 @@ impl Around<'_> {
         let (universe, clock) = self.sky.as_ref()?;
         let from = ship_position(universe, eye.anchor.frame, eye.at, clock.seconds)?;
         let to = target_position(universe, target, clock.seconds)?;
-        Some((eye.at + self.turned(eye, to - from), target.name(universe)))
+        let offset = self.places(eye).turned(to - from);
+        Some((eye.at + offset, target.name(universe)))
     }
 
     /// Returns the bearing of the north pole of the planet under the player from the view, in
@@ -105,48 +108,31 @@ impl Around<'_> {
     }
 
     /// Returns the offset in metres from the eye to `marker`, in the axes of the eye frame, and
-    /// its length.
+    /// its length. The [`Resolver`] says where the place is; two kinds keep a rule of their own:
+    /// the ship has no mark off the planet it stands on, and the home base is aimed at only on
+    /// its planet or over it, since away from it the next place on the way home stands for it.
     fn target(&self, eye: &Eye, marker: &Marker) -> Option<(DVec3, f64)> {
-        let ground = match eye.anchor.frame {
-            Frame::Surface(body) => Some(body),
-            _ => None,
-        };
-        let at = match marker.place {
-            MarkerPlace::Anchor(at) => at,
-            MarkerPlace::Body(body, at) if Some(body) == ground => at,
-            MarkerPlace::Star(star, at) if eye.anchor.frame == Frame::System(star) => at,
-            MarkerPlace::Body(..) if marker.kind == MarkerKind::Ship => return None,
-            MarkerPlace::Body(body, at) if marker.kind == MarkerKind::Home => {
-                return self.orbiting(eye, body, at);
-            }
-            MarkerPlace::Body(body, at) => {
-                let turned = self.orbiting(eye, body, at);
-                return turned.or_else(|| self.remote(eye, Target::Body(body), at));
-            }
-            MarkerPlace::Star(star, at) => return self.remote(eye, Target::Star(star), at),
-        };
+        let places = self.places(eye);
+        let ground = |body: BodyId| eye.anchor.frame == Frame::Surface(body);
+        let away = matches!(marker.place, MarkerPlace::Body(body, _) if !ground(body));
+        let at = match marker.kind {
+            MarkerKind::Ship if away => None,
+            MarkerKind::Home => places.near(marker.place),
+            _ => places.in_anchor(marker.place),
+        }?;
         let offset = at - eye.at;
         Some((offset, offset.length()))
     }
 
-    /// Returns the offset to the point `at` in the frame of `target`, measured from its centre
-    /// without its spin, which is close enough from another system, and its length.
-    fn remote(&self, eye: &Eye, target: Target, at: DVec3) -> Option<(DVec3, f64)> {
-        let (universe, clock) = self.sky.as_ref()?;
-        let from = ship_position(universe, eye.anchor.frame, eye.at, clock.seconds)?;
-        let to = target_position(universe, target, clock.seconds)? + at;
-        let offset = to - from;
-        Some((self.turned(eye, offset), offset.length()))
-    }
-
-    /// Returns `offset`, given in the axes of the systems, in the axes of the eye frame: on a
-    /// planet the sky turns against its spin.
-    fn turned(&self, eye: &Eye, offset: DVec3) -> DVec3 {
-        let clock = self.sky.as_ref().map_or(0.0, |(_, clock)| clock.seconds);
-        let planet = self.planet.as_deref();
-        let day = planet.filter(|planet| Frame::Surface(planet.body) == eye.anchor.frame);
-        let turn = day.map_or(DQuat::IDENTITY, |planet| spin(planet.day_seconds, clock));
-        turn.inverse() * offset
+    /// Returns the resolver of the places of markers for `eye`: its anchor frame, the streamed
+    /// planet, the universe and its time.
+    pub(super) fn places(&self, eye: &Eye) -> Resolver<'_> {
+        let sky = self.sky.as_ref();
+        Resolver {
+            frame: Some(eye.anchor.frame),
+            planet: self.planet.as_deref(),
+            sky: sky.map(|(universe, clock)| (&**universe, clock.seconds)),
+        }
     }
 }
 

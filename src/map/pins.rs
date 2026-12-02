@@ -16,8 +16,8 @@ use super::pins_draw::glyph;
 use super::spots::place;
 use super::surface::Surface;
 use crate::computer::{Board, MapView};
-use crate::menus::{MarkerKind, MarkerPlace, Markers};
-use crate::space::{Anchor, Clock, Frame};
+use crate::menus::{MarkerKind, Markers, Resolver};
+use crate::space::{Anchor, Clock};
 use crate::ui::{Icon, text, theme};
 use crate::universe::Universe;
 
@@ -135,17 +135,15 @@ pub struct Source<'w, 's> {
 }
 
 impl Source<'_, '_> {
-    /// Returns the chart point of the marker at `index` on the flat map of the planet shown.
+    /// Returns the chart point of the marker at `index` on the flat map of the planet shown: a
+    /// marker on that planet, or given in the anchor frame while the anchor is on it.
     fn on_planet(&self, index: usize) -> Option<DVec2> {
         let Level::Planet(body) = *self.level else {
             return None;
         };
         let frame = self.world.as_ref().map(|(_, _, anchor)| anchor.frame);
-        match self.markers.0.get(index)?.place {
-            MarkerPlace::Body(on, pos) if on == body => Some(to_chart(pos)),
-            MarkerPlace::Anchor(pos) if frame == Some(Frame::Surface(body)) => Some(to_chart(pos)),
-            _ => None,
-        }
+        let place = self.markers.0.get(index)?.place;
+        Some(to_chart(Resolver::on(frame).on_body(place, body)?))
     }
 
     /// Returns the chart point of the marker at `index` on the chart shown: friends and
@@ -155,10 +153,14 @@ impl Source<'_, '_> {
         let (universe, clock, anchor) = self.world.as_ref()?;
         let kinds = [MarkerKind::Friend, MarkerKind::Waypoint];
         let chart = (&*self.board, self.view.dots.as_slice(), self.view.span);
-        let sky = (&**universe, anchor.frame, clock.seconds);
+        let places = Resolver {
+            frame: Some(anchor.frame),
+            planet: None,
+            sky: Some((&**universe, clock.seconds)),
+        };
         let at = kinds
             .contains(&marker.kind)
-            .then(|| place(marker, chart, sky))??;
+            .then(|| place(marker, chart, &places))??;
         Some(at.as_dvec2())
     }
 }

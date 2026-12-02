@@ -31,21 +31,10 @@ impl Around<'_> {
     /// or nothing while another planet is streamed, the eye is out of its system or the world is
     /// the flat plane.
     fn link(&self, eye: &Eye, body: BodyId) -> Option<(Link, &Planet)> {
-        let (universe, clock) = self.sky.as_ref()?;
-        let planet = self
-            .planet
-            .as_deref()
-            .filter(|planet| planet.body == body)?;
-        let link = Link::between(eye.anchor.frame, planet, universe, clock.seconds)?;
+        let streamed = |planet: &&Planet| planet.body == body;
+        let planet = self.planet.as_deref().filter(streamed)?;
+        let link = self.sky.as_ref().and(self.places(eye).link(body))?;
         (!eye.anchor.flat).then_some((link, planet))
-    }
-
-    /// Returns the offset in metres from `eye` to the point `at` of the streamed planet `body`,
-    /// in the axes of the eye frame, and its length.
-    pub(super) fn orbiting(&self, eye: &Eye, body: BodyId, at: DVec3) -> Option<(DVec3, f64)> {
-        let (link, _) = self.link(eye, body)?;
-        let offset = link.to_anchor(at) - eye.at;
-        Some((offset, offset.length()))
     }
 
     /// Returns whether the planet `marker` stands on hides it from the eye: the line of sight

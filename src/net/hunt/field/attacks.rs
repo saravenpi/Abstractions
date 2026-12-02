@@ -1,5 +1,5 @@
-//! The attacks of animals, for everyone: the client of the player an animal goes for says which
-//! attack starts, and the others start the same one, so the wind-up and the lunge play in step.
+//! The attacks of animals, for everyone: the client that steers an animal starts its attacks and says
+//! which one starts, and the others start the same one, so the wind-up and the lunge play in step.
 
 use abstractions_net::wire::Attack;
 use bevy::prelude::*;
@@ -23,8 +23,8 @@ pub fn began(started: Query<(), Added<Attacking>>) -> bool {
     !started.is_empty()
 }
 
-/// Tells the server of each attack an animal began against this robot, but not of the ones it
-/// started for the others.
+/// Tells the server of each attack an animal this machine steers began, but not of the ones it
+/// played because another machine told them.
 pub fn send(
     (mut link, mut hunted): (ResMut<Link>, ResMut<Hunted>),
     (location, clock): (Res<Location>, Res<Clock>),

@@ -1,115 +1,93 @@
-//! Layout builders for the framed top-centre boss health bar.
+//! The nodes of the boss life bar, at the top centre under the compass: the name, a meter of
+//! its health with the health just lost trailing behind, then "Phase 2" and the attack it winds
+//! up, in words. No frame, no badge and no fill behind: plain HUD over the world.
+//!
+//! ```text
+//!        the name, 20 px, any length
+//! [##########-----------------]   TEXT fill, TEXT_2 trail, HAIRLINE track
+//!            Phase 2
+//!          Seismic Slam           the attack it winds up, in WARN
+//! ```
+
+#[cfg(test)]
+mod tests;
 
 use bevy::prelude::*;
 
 use super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail, BossWarn};
-use crate::ui::{text, theme};
+use crate::menus::hud::compass;
+use crate::ui::{METER, text, theme};
 
-/// Width in logical pixels of the framed boss health bar track.
-const WIDTH: f32 = 480.0;
+/// Width of the meter and of the column the bar is centred in, in pixels: six columns of the
+/// grid.
+pub(super) const WIDTH: f32 = theme::span(6);
 
-/// Gold/crimson border accent framing the boss bar.
-const BORDER: Color = Color::srgba(0.84, 0.56, 0.22, 0.92);
+/// Distance from the top of the screen to the name, in pixels: under the compass and its line.
+pub(super) const TOP: f32 = theme::EDGE + compass::HEIGHT + theme::S2;
 
-/// Vivid crimson/ember current health fill.
-const CRIMSON: Color = Color::srgba(0.86, 0.16, 0.12, 1.0);
-
-/// Smooth white/gold trailing damage fill.
-const TRAIL: Color = Color::srgba(0.98, 0.88, 0.62, 0.92);
-
-/// Glowing ember tint for the Phase II badge and special warning callout.
-const EMBER: Color = Color::srgba(1.0, 0.78, 0.28, 1.0);
-
-/// Returns the top-centre framed `480 px` classic boss health bar bundle, initially hidden.
+/// Returns the boss life bar, hidden until a boss is near: a column centred on the screen that
+/// is [`WIDTH`] wide whatever the name. A name longer than the meter runs past it on both sides.
 pub(super) fn bar() -> impl Bundle {
-    let frame = Node {
+    let column = Node {
         display: Display::None,
         position_type: PositionType::Absolute,
-        top: px(54.0),
+        top: px(TOP),
         left: percent(50),
-        margin: UiRect::left(px(-(WIDTH * 0.5 + 14.0))),
-        padding: UiRect::axes(px(12.0), px(8.0)),
-        border: UiRect::all(px(2.0)),
+        width: px(WIDTH),
+        margin: UiRect::left(px(-WIDTH / 2.0)),
         flex_direction: FlexDirection::Column,
         align_items: AlignItems::Center,
         row_gap: px(theme::S1),
         ..default()
     };
-    let warn = Node {
+    let hidden = || Node {
         display: Display::None,
-        margin: UiRect::top(px(2.0)),
         ..default()
     };
-    let root = (BossFrame, frame, BorderColor::all(BORDER), Pickable::IGNORE);
-    let callout = (
-        BossWarn,
-        warn,
-        text("", theme::FONT_SMALL, EMBER),
-        TextLayout::no_wrap(),
-    );
-    (root, children![header(), track(), callout])
+    let phase = text("Phase 2", theme::FONT_SMALL, theme::TEXT);
+    let warn = text("", theme::FONT_SMALL, theme::WARN);
+    (
+        (BossFrame, column, Pickable::IGNORE),
+        children![
+            name(),
+            meter(),
+            (BossPhase, hidden(), phase, TextLayout::no_wrap()),
+            (BossWarn, hidden(), warn, TextLayout::no_wrap()),
+        ],
+    )
 }
 
-/// Returns the boss title row and glowing `PHASE II` badge.
-fn header() -> impl Bundle {
-    let head = Node {
-        width: px(WIDTH),
-        justify_content: JustifyContent::SpaceBetween,
-        align_items: AlignItems::Center,
-        ..default()
-    };
-    let badge = Node {
-        display: Display::None,
-        padding: UiRect::axes(px(6.0), px(2.0)),
-        border: UiRect::all(px(1.0)),
-        ..default()
-    };
-    let title = (
+/// Returns the name of the boss, on one line at 20 pixels in `TEXT`. `boss::update` writes it.
+fn name() -> impl Bundle {
+    (
         BossTitle,
-        text("", theme::FONT_SMALL, theme::TEXT),
+        text("", theme::FONT_BODY, theme::TEXT),
         TextLayout::no_wrap(),
-    );
-    let phase = (BossPhase, badge, BorderColor::all(EMBER));
-    let tag = (
-        text("PHASE II", theme::FONT_SMALL, EMBER),
-        TextLayout::no_wrap(),
-    );
-    (head, children![title, (phase, children![tag])])
+    )
 }
 
-/// Returns the multi-layer 480 px health bar track: dark track, trailing bar, crimson HP fill and
-/// vertical 50% phase tick.
-fn track() -> impl Bundle {
-    let bar = Node {
+/// Returns the meter of the health of the boss: a hairline track, the health just lost trailing
+/// in `TEXT_2`, and over it the health left in `TEXT`.
+fn meter() -> impl Bundle {
+    let track = Node {
         width: px(WIDTH),
-        height: px(14.0),
-        position_type: PositionType::Relative,
-        overflow: Overflow::clip(),
+        height: px(METER),
+        flex_shrink: 0.0,
         ..default()
     };
     let layer = || Node {
         position_type: PositionType::Absolute,
-        left: px(0.0),
-        top: px(0.0),
-        height: percent(100),
+        left: px(0),
+        top: px(0),
         width: percent(100),
-        ..default()
-    };
-    let tick = Node {
-        position_type: PositionType::Absolute,
-        left: percent(50),
-        top: px(0.0),
-        width: px(2.0),
         height: percent(100),
         ..default()
     };
-    let bg = BackgroundColor(Color::srgba(0.12, 0.08, 0.09, 0.95));
     (
-        (bar, bg),
+        (track, BackgroundColor(theme::HAIRLINE)),
         children![
-            (BossTrail, layer(), BackgroundColor(TRAIL)),
-            (BossFill, layer(), BackgroundColor(CRIMSON)),
-            (tick, BackgroundColor(BORDER))
+            (BossTrail, layer(), BackgroundColor(theme::TEXT_2)),
+            (BossFill, layer(), BackgroundColor(theme::TEXT)),
         ],
     )
 }

@@ -1,4 +1,4 @@
-//! State tracking and per-frame updates for the classic framed top-centre boss health bar.
+//! State tracking and per-frame updates for the boss life bar at the top centre.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -13,26 +13,26 @@ use crate::world::Terrain;
 /// Maximum distance in metres from the player at which an untargeted boss shows its bar.
 const RANGE: f64 = 95.0;
 
-/// Rate per second at which the delayed white/gold damage bar catches up to current HP.
+/// Rate per second at which the trail of health just lost catches up to current HP.
 const TRAIL_RATE: f32 = 0.45;
 
-/// Marks the outer framed boss HUD container.
+/// Marks the column of the boss life bar, hidden while no boss is near.
 #[derive(Component)]
 pub(super) struct BossFrame;
 
-/// Marks the header text line of the boss HUD.
+/// Marks the name line of the boss life bar.
 #[derive(Component)]
 pub(super) struct BossTitle;
 
-/// Marks the `PHASE II` badge shown below 50% HP.
+/// Marks the "Phase 2" line shown below 50% HP.
 #[derive(Component)]
 pub(super) struct BossPhase;
 
-/// Marks the white/gold trailing delayed-damage fill node.
+/// Marks the trailing fill of the health just lost.
 #[derive(Component)]
 pub(super) struct BossTrail;
 
-/// Marks the crimson current-HP fill node.
+/// Marks the current-HP fill node.
 #[derive(Component)]
 pub(super) struct BossFill;
 
@@ -83,7 +83,7 @@ type FrameOnly = (
     Without<BossWarn>,
 );
 
-/// Disjoint query filter for Phase II badge nodes.
+/// Disjoint query filter for the "Phase 2" line.
 type PhaseOnly = (
     With<BossPhase>,
     Without<BossFrame>,
@@ -101,7 +101,7 @@ type TrailOnly = (
     Without<BossWarn>,
 );
 
-/// Disjoint query filter for crimson health fill nodes.
+/// Disjoint query filter for health fill nodes.
 type FillOnly = (
     With<BossFill>,
     Without<BossFrame>,
@@ -188,7 +188,7 @@ pub(super) fn update(read: BossRead, mut ui: BossUi, mut trail: Local<TrailState
     write_ui(&mut ui, &shown, trail.share);
 }
 
-/// Writes header, Phase II badge, trailing/current fills and special callout to UI nodes.
+/// Writes the name, the "Phase 2" line, trailing/current fills and special callout to UI nodes.
 fn write_ui(ui: &mut BossUi, shown: &Shown, trail_share: f32) {
     if let Ok(mut title) = ui.title.single_mut()
         && title.0 != shown.header

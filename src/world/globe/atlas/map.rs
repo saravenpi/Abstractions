@@ -7,10 +7,11 @@
 use bevy::math::DVec3;
 
 use super::cell::{Cell, STEPS};
-use super::channel::pull;
+use super::channel::{pull, valley};
 use super::pits::local_of;
 use super::reach::around;
 use super::trace::{LONGEST, STEP};
+use super::tune::REACH;
 use crate::world::globe::Globe;
 
 /// Bins along each side of a cell.
@@ -22,6 +23,10 @@ const STRIDE: f64 = 15.0;
 /// Metres a channel reaches past its last flow point: its widest bank.
 const BANK: f64 = 25.0;
 
+/// Bins on each side of the bin of a point of a segment that the segment is sorted into as well, so a
+/// sample reads every channel whose valley reaches it.
+const SPREAD: i64 = 2;
+
 /// One straight piece of a channel between two flow points, in metres from the planet centre.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Segment {
@@ -31,6 +36,8 @@ struct Segment {
     to: DVec3,
     /// Bed heights at both ends.
     bed: [f32; 2],
+    /// Heights of the water at both ends: the region grid there, which the bed is cut under.
+    top: [f32; 2],
     /// Half widths at both ends.
     half: [f32; 2],
 }
@@ -72,13 +79,20 @@ impl FlowMap {
     }
 
     /// Returns the ground `height` at planet point `p`, `local` grid steps into the cell, with the channels
-    /// of its bin cut in.
-    pub fn carve(&self, p: DVec3, local: [f64; 2], height: f32) -> f32 {
-        self.near(p, local).fold(height, |h, (distance, s, t)| {
+    /// of its bin cut in, each in its valley when `valleys` is set.
+    pub fn carve(&self, p: DVec3, local: [f64; 2], height: f32, valleys: bool) -> f32 {
+        let open = match valleys {
+            true => self.near(p, local).fold(height, |h, (distance, s, t)| {
+                let water = (along(s.top, t), height);
+                h.min(valley(distance, along(s.half, t), water))
+            }),
+            false => height,
+        };
+        self.near(p, local).fold(open, |h, (distance, s, t)| {
             let (half, bed) = (along(s.half, t), along(s.bed, t));
             let weight = pull(distance, half);
-            match weight > 0.0 && bed < height {
-                true => h.min(height + (bed - height) * weight),
+            match weight > 0.0 && bed < open {
+                true => h.min(open + (bed - open) * weight),
                 false => h,
             }
         })
@@ -114,10 +128,10 @@ fn along(ends: [f32; 2], t: f32) -> f32 {
     ends[0] + (ends[1] - ends[0]) * t
 }
 
-/// Adds segment `index` to the bin at `local` grid steps and to the bins around it.
+/// Adds segment `index` to the bin at `local` grid steps and to the [`SPREAD`] bins around it on each side.
 fn mark(bins: &mut [Vec<u32>], local: [f64; 2], index: u32) {
     let at = local.map(|c| (c * (BINS / STEPS) as f64) as i64);
-    for (di, dj) in (-1..=1).flat_map(|i| (-1..=1).map(move |j| (i, j))) {
+    for (di, dj) in (-SPREAD..=SPREAD).flat_map(|i| (-SPREAD..=SPREAD).map(move |j| (i, j))) {
         let (i, j) = (at[0] + di, at[1] + dj);
         if (0..BINS as i64).contains(&i) && (0..BINS as i64).contains(&j) {
             let bin = &mut bins[i as usize * BINS + j as usize];
@@ -129,10 +143,10 @@ fn mark(bins: &mut [Vec<u32>], local: [f64; 2], index: u32) {
 }
 
 /// Returns every channel segment of the flows springing in the cells a flow can reach `cell` from: those
-/// within the longest flow and a bank of it, in metres on the sphere.
+/// within the longest flow and a bank or a valley of it, in metres on the sphere.
 fn gather(globe: &Globe, cell: Cell) -> Vec<Segment> {
     let radius = globe.radius();
-    let reach = (LONGEST as f64 * STEP + BANK) / radius;
+    let reach = (LONGEST as f64 * STEP + BANK.max(f64::from(REACH))) / radius;
     let cells = around(cell, globe.cells(), reach);
     let flows = cells
         .iter()
@@ -143,6 +157,7 @@ fn gather(globe: &Globe, cell: Cell) -> Vec<Segment> {
             from: a.dir * radius,
             to: b.dir * radius,
             bed: [a.bed, b.bed],
+            top: [a.height, b.height],
             half: [a.half, b.half],
         })
         .collect()

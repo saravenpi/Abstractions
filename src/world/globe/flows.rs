@@ -14,14 +14,16 @@ impl Globe {
         Flowing::of(&self.record, self.has_sea())
     }
 
-    /// Returns the ground `height` at sphere point `p` with the channels of the flows cut in. Ground at or
-    /// under the sea is left as it is, without reading any flow.
+    /// Returns the ground `height` at sphere point `p` with the channels of the flows cut in, a river in
+    /// its valley and a lava flow in its bed alone. Ground at or under the sea is left as it is, without
+    /// reading any flow.
     pub(super) fn flowed(&self, p: DVec3, height: f32) -> f32 {
         if height <= SEA_LEVEL || self.flowing() == Flowing::Nothing {
             return height;
         }
         let dir = p / self.radius();
-        self.with_map(dir, |map, local| map.carve(p, local, height))
+        let valleys = self.flowing() == Flowing::Water;
+        self.with_map(dir, |map, local| map.carve(p, local, height, valleys))
     }
 
     /// Returns the surface of a channel bed in unit direction `dir`, or nothing outside every bed.

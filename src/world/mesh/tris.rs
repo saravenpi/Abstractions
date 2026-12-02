@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::morph::Morph;
 use super::patch::Patch;
-use super::read::{TURF_BAND, TURF_LEVELS, facet, level, read, rock_share};
+use super::read::{TURF_BAND, TURF_LEVELS, facet, level, read};
 use super::skirt;
 use super::style::{Style, tone};
 use crate::world::biome::Locale;
@@ -43,9 +43,6 @@ pub fn ground(height: f32, slope: f32, base: Biome, near: Biome) -> (f32, f32, f
         .0
 }
 
-/// Slope far over the rock threshold, to read the rock a place would be.
-const STEEP: f32 = 100.0;
-
 /// What one triangle is painted from: its cell, which of the two triangles of the cell it is, and the gain of its tone.
 type Ground = (Cell, usize, f32);
 
@@ -57,7 +54,8 @@ pub type Shape<'a> = (&'a Patch, Option<&'a Morph>);
 
 /// Returns the colour of the triangle over vertices `c` and its surface: sea when all of it lies on
 /// the floor, else the ground at the reading of its cell, in the biome of the cell and the biome dithered
-/// for the triangle, with grass moved to the mean colour of its carpet.
+/// for the triangle, with grass moved to the mean colour of its carpet before rock, scree and snow are
+/// laid over it where the place is known.
 fn shade(
     patch: &Patch,
     c: [[usize; 2]; 3],
@@ -73,23 +71,11 @@ fn shade(
     let reading = read(h.iter().sum::<f32>() / 3.0, cell.reading, || {
         facet(patch, c)
     });
-    let (lands, locale) = (style.lands, cell.locale.as_ref());
-    let classed = |slope: f32| lands.colour(Reading { slope, ..reading }, biomes, locale, cell.bed);
-    let (open, surface) = match cell.reading {
-        Some(_) => classed(0.0),
-        None => classed(reading.slope),
+    let carpet = |rgb: (f32, f32, f32), surface: Surface| {
+        carpeted((style, turf), cell.cover, c, (rgb, surface))
     };
-    let open = carpeted((style, turf), cell.cover, c, (open, surface));
-    let (rgb, surface) = match cell.reading {
-        Some(r) => {
-            let (rock, kind) = classed(STEEP);
-            let share = rock_share(r.slope);
-            let mixed = Vec3::from(open).lerp(Vec3::from(rock), share);
-            let rgb: (f32, f32, f32) = mixed.into();
-            (rgb, if share > 0.5 { kind } else { surface })
-        }
-        None => (open, surface),
-    };
+    let place = (cell.locale.as_ref(), cell.bed);
+    let (rgb, surface) = style.lands.colour_with(reading, biomes, place, &carpet);
     (srgb(rgb.0 * gain, rgb.1 * gain, rgb.2 * gain), surface)
 }
 

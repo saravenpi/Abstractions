@@ -16,6 +16,7 @@ mod reach;
 mod region;
 mod trace;
 mod trunk;
+pub mod tune;
 
 use std::sync::{Arc, OnceLock};
 
@@ -23,6 +24,8 @@ use bevy::math::DVec3;
 
 pub use cell::{Cell, STEPS};
 pub use channel::Flowing;
+#[cfg(test)]
+pub use channel::valley;
 pub use map::FlowMap;
 pub use pits::PitMap;
 #[cfg(test)]

@@ -74,6 +74,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Living worlds have more small animals, and you meet them more often. More species are built on a shell or as a swarm. Shelled species no longer grow into plant-eating giants, and swarms are never rebuilt on a skeleton. Swarms travel in groups of 6 to 16 instead of 20 to 60, so one swarm no longer fills every animal slot near you. Small species live in more groups per square kilometre. Animals shorter than 30 cm are drawn within 60 m of you, so their slots go to the ones near enough to see.
 - The main menu shows the name of the game big in the bottom right corner with nothing behind it, and the version in the top left.
 - The boss bar no longer names the attack the boss is winding up: its body shows it.
+- Mountains read like mountains: bare rock comes out on steep faces and fades in above the rock line instead of starting at one height, pale scree lies at the foot of crags at its natural angle, snow keeps to ledges and hollows near the snow line and slides off the faces, and the sea darkens the wet foot of a beach. Wide plains change value a little over a few kilometres instead of reading as one flat paint.
+- Rivers run in valleys: the ground around a river is pressed into a flat floor at the height of its water with gentle sides, up to 8 m deep and fading out 48 m from its middle, instead of a narrow slot cut into the hills. Bases, plants and creatures near rivers stand on the new ground.
+- Forests are darker and less green from the air, and grassland a little warmer, so woods, open grass, dry ground and sand stand apart as masses of value instead of one bright green.
 
 ### Fixed
 

@@ -31,21 +31,24 @@ const KEEP: [f32; 3] = [1.0, 1.0, 1.0];
 
 /// The look of every tract, in the order of [`Tract::ALL`]. Living tracts follow the satellite colours of
 /// their biomes on the Earth: dark green rainforest and boreal forest, straw savanna and steppe, olive tundra.
+/// The values are spaced as a landscape painter spaces them: closed forests are the darkest and least
+/// saturated masses, open grass and dry ground step up in value, sand and salt are the lightest, so the
+/// kinds of land still read apart once the picture is cut to a few colour levels.
 #[rustfmt::skip]
 const LOOKS: [Look; COUNT] = [
-    look([0.10, 0.42, 0.14], [0.86, 0.78, 0.56], [0.40, 0.40, 0.36], KEEP),
+    look([0.12, 0.34, 0.15], [0.86, 0.78, 0.56], [0.40, 0.40, 0.36], KEEP),
     look([0.66, 0.62, 0.30], [0.86, 0.70, 0.46], [0.56, 0.44, 0.34], KEEP),
-    look([0.24, 0.40, 0.22], [0.52, 0.46, 0.34], [0.40, 0.38, 0.34], KEEP),
-    look([0.16, 0.46, 0.18], [0.82, 0.74, 0.52], [0.42, 0.42, 0.40], KEEP),
-    look([0.36, 0.54, 0.24], [0.80, 0.72, 0.52], [0.46, 0.44, 0.42], KEEP),
-    look([0.52, 0.68, 0.26], [0.82, 0.74, 0.52], [0.48, 0.46, 0.45], KEEP),
+    look([0.22, 0.34, 0.22], [0.52, 0.46, 0.34], [0.40, 0.38, 0.34], KEEP),
+    look([0.18, 0.38, 0.18], [0.82, 0.74, 0.52], [0.42, 0.42, 0.40], KEEP),
+    look([0.34, 0.48, 0.24], [0.80, 0.72, 0.52], [0.46, 0.44, 0.42], KEEP),
+    look([0.54, 0.66, 0.30], [0.82, 0.74, 0.52], [0.48, 0.46, 0.45], KEEP),
     look([0.64, 0.64, 0.38], [0.80, 0.72, 0.54], [0.52, 0.48, 0.44], KEEP),
     look([0.54, 0.54, 0.34], [0.82, 0.72, 0.52], [0.54, 0.48, 0.42], KEEP),
     look([0.80, 0.66, 0.40], [0.90, 0.72, 0.40], [0.62, 0.45, 0.34], [1.06, 1.0, 0.9]),
     look([0.70, 0.46, 0.30], [0.80, 0.56, 0.36], [0.66, 0.38, 0.26], [1.12, 0.86, 0.74]),
     look([0.90, 0.89, 0.84], [0.93, 0.92, 0.88], [0.70, 0.66, 0.60], [1.7, 1.7, 1.7]),
     look([0.62, 0.58, 0.50], [0.74, 0.68, 0.56], [0.46, 0.44, 0.44], [0.94, 0.96, 1.02]),
-    look([0.20, 0.32, 0.20], [0.70, 0.66, 0.54], [0.38, 0.38, 0.40], KEEP),
+    look([0.17, 0.27, 0.19], [0.70, 0.66, 0.54], [0.38, 0.38, 0.40], KEEP),
     look([0.50, 0.50, 0.36], [0.68, 0.64, 0.54], [0.44, 0.44, 0.44], KEEP),
     look([0.46, 0.58, 0.32], [0.70, 0.66, 0.56], [0.50, 0.50, 0.50], KEEP),
     look([0.30, 0.44, 0.24], [0.48, 0.44, 0.34], [0.40, 0.40, 0.36], KEEP),

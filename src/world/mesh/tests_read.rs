@@ -3,11 +3,11 @@
 
 use bevy::math::Vec3;
 
-use super::read::{level, read, rock_share, scale};
+use super::read::{level, read, scale};
 use super::style::{Style, tone};
 use super::tune::{COARSE, FINE};
 use crate::universe::PlanetRecord;
-use crate::world::lands::{Lands, Reading, Verdure};
+use crate::world::lands::{Lands, Reading, Verdure, rock_share};
 
 /// With a reading of its cell, which only cells of [`COARSE`] metres or more have, a triangle never looks at
 /// its facet: a coarse mesh paints a mountain as the map does.

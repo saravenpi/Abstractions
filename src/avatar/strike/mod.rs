@@ -239,6 +239,7 @@ pub(super) fn plugin(app: &mut App) {
     update(app);
     feel::plugin(app);
     app.add_systems(Update, swings());
+    moves::plugin(app);
     #[cfg(feature = "dev")]
     app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));
 }

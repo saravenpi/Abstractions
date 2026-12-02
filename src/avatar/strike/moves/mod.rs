@@ -6,7 +6,9 @@
 //! [`super::path::Path`] and a row of seconds from [`tune`]. A weapon names its family by a
 //! moveset id, see [`Family::id`]; a tool with no id takes the family its shape reads as.
 
+mod aim;
 mod combo;
+pub mod ranged;
 mod sets;
 mod timing;
 pub mod tune;
@@ -19,13 +21,32 @@ mod tests;
 mod tests_combo;
 #[cfg(test)]
 mod tests_heavy;
+#[cfg(test)]
+mod tests_ranged;
 
+pub use aim::{Aimed, aim, aiming};
 pub use combo::{Chain, Context, advance};
 pub use sets::{Move, Way, moveset};
 pub use timing::{coiled, path, swing_phase, timed};
 
+use bevy::prelude::*;
+
+use super::super::AvatarSet;
 use super::held::{Held, Style};
+use super::layer::lay;
 use crate::craft::build::{Hands, Intent};
+use crate::screens::playing;
+
+/// Registers the arms on ranged weapons, laid after the strike layer and before the body is posed.
+pub(super) fn plugin(app: &mut App) {
+    app.add_systems(
+        Update,
+        aim.run_if(aiming)
+            .after(lay)
+            .before(AvatarSet::Animate)
+            .run_if(playing),
+    );
+}
 
 /// A weapon family, by its moveset id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

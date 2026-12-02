@@ -88,18 +88,10 @@ pub const TWIN: Rows = [
     [0.14, 0.12, 0.36, 0.0],
 ];
 
-/// Ranged families, movesets 8 to 13 in this order: sidearm, rifle, shotgun, beam, launcher, bow.
-/// Each row: seconds to raise the weapon to the aim, and seconds of a full draw (a bow only, zero
-/// for the others). Raise times follow measured aim-down-sights times of 170 to 425 ms
-/// (https://dotesports.com/?p=1252864, read in a search result only).
-pub const RANGED: [[f32; 2]; 6] = [
-    [0.17, 0.0],
-    [0.28, 0.0],
-    [0.25, 0.0],
-    [0.30, 0.0],
-    [0.40, 0.0],
-    [0.30, 0.80],
-];
+/// Seconds a ranged family takes to raise its weapon from the carry, movesets 8 to 13 in this
+/// order: sidearm, rifle, shotgun, beam, launcher, bow. They follow measured aim-down-sights times
+/// of 170 to 425 ms (https://dotesports.com/?p=1252864, read in a search result only).
+pub const RANGED: [f32; 6] = [0.17, 0.28, 0.25, 0.30, 0.40, 0.30];
 
 /// Least and most factor the build stretches the times of its family by, unitless: a build
 /// heavier than its family usual swings a little slower, never past these.

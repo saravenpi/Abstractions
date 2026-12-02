@@ -33,7 +33,7 @@ pub fn valid_prop(prop: &PlacedProp) -> bool {
         PlaceableKind::Chest => {
             prop.slots.len() == CHEST_SLOTS && prop.slots.iter().flatten().all(valid_item)
         }
-        PlaceableKind::Torch => prop.slots.is_empty(),
+        PlaceableKind::Torch | PlaceableKind::Workbench => prop.slots.is_empty(),
     }
 }
 
@@ -47,7 +47,7 @@ fn unit_dir(dir: [f32; 3]) -> [f32; 3] {
 }
 
 impl Chests {
-    /// Places a new chest or torch on `body` when capacity and geometry are valid.
+    /// Places a new chest, torch or workbench on `body` when capacity and geometry are valid.
     pub fn place(
         &mut self,
         body: BodyId,
@@ -62,7 +62,7 @@ impl Chests {
         self.next_id = id + 1;
         let slots = match kind {
             PlaceableKind::Chest => vec![None; CHEST_SLOTS],
-            PlaceableKind::Torch => Vec::new(),
+            PlaceableKind::Torch | PlaceableKind::Workbench => Vec::new(),
         };
         let prop = PlacedProp {
             id,

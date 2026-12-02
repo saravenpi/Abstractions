@@ -1,4 +1,4 @@
-//! Placed props of a world: chests, torches, and the slot rules that bound them.
+//! Placed props of a world: chests, torches, workbenches, and the slot rules that bound them.
 
 pub mod rule;
 mod slots;
@@ -44,6 +44,9 @@ pub enum PlaceableKind {
     Chest,
     /// A surface light source with no storage slots.
     Torch,
+    /// A crafting station with no storage slots. Added last: the postcard tag of the older kinds
+    /// stays the same, so a world saved before workbenches still loads.
+    Workbench,
 }
 
 /// One opaque item entry inside a chest slot, kept game-type-agnostic on the wire.
@@ -66,7 +69,7 @@ mod serde_slots {
     /// Compact representation storing total slot count and occupied `(slot, item)` pairs.
     #[derive(Serialize, Deserialize)]
     struct SparseSlots {
-        /// Total slot vector length (`0` for torch, [`CHEST_SLOTS`] for chest).
+        /// Total slot vector length (`0` for torch and workbench, [`CHEST_SLOTS`] for chest).
         len: u8,
         /// Occupied slot indices and their stored items.
         items: Vec<(u8, ChestItem)>,
@@ -110,9 +113,9 @@ pub struct PlacedProp {
     pub dir: [f32; 3],
     /// Yaw orientation around the local surface normal, in radians.
     pub yaw: f32,
-    /// Whether the prop is a chest or a torch.
+    /// Whether the prop is a chest, a torch or a workbench.
     pub kind: PlaceableKind,
-    /// Storage slots ([`CHEST_SLOTS`] entries for a chest, empty for a torch).
+    /// Storage slots ([`CHEST_SLOTS`] entries for a chest, empty for a torch or a workbench).
     #[serde(with = "serde_slots")]
     pub slots: Vec<Option<ChestItem>>,
 }

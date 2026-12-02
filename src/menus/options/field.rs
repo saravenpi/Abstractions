@@ -3,7 +3,7 @@
 use bevy::prelude::KeyCode;
 
 pub use super::binds::Bind;
-use super::lights;
+use super::{fight, lights};
 use crate::settings::{Graphics, Settings, render_step};
 use crate::view::ViewPrefs;
 use crate::world::RENDER_STEPS;
@@ -57,6 +57,7 @@ pub enum Field {
     ScreenShake,
     Flashes,
     Outline,
+    HitIndicators,
     Key(Bind),
 }
 
@@ -128,6 +129,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
     );
     step_graphics(&mut settings.graphics, field, dir);
     step_view(&mut settings.view, field, dir);
+    fight::step(&mut settings.gameplay, field, dir);
     match field {
         Field::Sensitivity => c.mouse_sensitivity = bump_tenths(c.mouse_sensitivity, dir, 0.1, 3.0),
         Field::InvertY => c.invert_y = !c.invert_y,
@@ -146,10 +148,6 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::CrosshairColour => play.crosshair.colour = play.crosshair.colour.moved(dir),
         Field::Toasts => play.toasts = play.toasts.moved(dir),
         Field::SmallLife => play.small_life = play.small_life.moved(dir),
-        Field::Combat => play.combat = play.combat.moved(dir),
-        Field::ScreenShake => play.shake = play.shake.moved(dir),
-        Field::Flashes => play.flashes = play.flashes.moved(dir),
-        Field::Outline => play.outline = play.outline.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         _ => {}
     }

@@ -50,12 +50,15 @@ pub enum Element {
     /// The names and health of the animal fought and the one looked at, over their heads: on foot,
     /// with or without a tool.
     Labels,
+    /// The arcs that point at the blows the robot takes, the red edge of harm and low health, and
+    /// the crack of a broken shield: wherever the robot walks, swims or glides.
+    Hurt,
 }
 
 impl Element {
     /// Every element.
     #[cfg(test)]
-    pub const ALL: [Element; 20] = [
+    pub const ALL: [Element; 21] = [
         Element::Compass,
         Element::Cardinals,
         Element::Minimap,
@@ -76,6 +79,7 @@ impl Element {
         Element::Herds,
         Element::Reticle,
         Element::Labels,
+        Element::Hurt,
     ];
 }
 
@@ -122,14 +126,24 @@ const GROUND: Set = Set::of(&[
     Element::Integrity,
 ]);
 
-/// Elements a body in the air adds to the ground: its height and speed, the herds, and the
-/// reticle and the names of animals it would see on foot.
-const AIRBORNE: [Element; 5] = [
+/// Elements a body in the air adds to the ground: its height and speed, the herds, the reticle
+/// and the names of animals it would see on foot, and the signs of the blows it takes.
+const AIRBORNE: [Element; 6] = [
     Element::Altitude,
     Element::Speed,
     Element::Herds,
     Element::Reticle,
     Element::Labels,
+    Element::Hurt,
+];
+
+/// Elements a body on foot adds to the ground: the herds, the reticle, the names of animals and
+/// the signs of the blows it takes.
+const FOOT: [Element; 4] = [
+    Element::Herds,
+    Element::Reticle,
+    Element::Labels,
+    Element::Hurt,
 ];
 
 /// Elements of the ship anywhere: its engine, and the compass with its markers.
@@ -148,8 +162,8 @@ const HELM: Set = Set::of(&[
 pub const fn shown(context: Context) -> Set {
     let (base, extra): (Set, &[Element]) = match context {
         Context::Menu => return Set(0),
-        Context::OnFoot => (GROUND, &[Element::Herds, Element::Reticle, Element::Labels]),
-        Context::Swimming => (GROUND, &[Element::Labels]),
+        Context::OnFoot => (GROUND, &FOOT),
+        Context::Swimming => (GROUND, &[Element::Labels, Element::Hurt]),
         Context::Gliding => (GROUND, &AIRBORNE),
         Context::ShipLanded => (Set(GROUND.0 | HELM.0), &[Element::Gear, Element::Headlight]),
         Context::ShipAir => (

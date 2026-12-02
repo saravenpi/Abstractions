@@ -57,6 +57,7 @@ fn describe_play(field: Field) -> &'static str {
         Field::Hitstop => "The short freeze when a blow lands. Zero turns it off.",
         Field::ScreenShake => "The camera shake and the quick zoom of a heavy hit. Low by default.",
         Field::Flashes => "Reduced draws no white flash over the picture in a fight.",
+        Field::HitIndicators => "Arcs at the edge point where a blow came from. Red is harm.",
         _ => "",
     }
 }

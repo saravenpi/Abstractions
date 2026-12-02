@@ -1,8 +1,8 @@
 //! Display text of individual settings.
 
 use super::field::Field;
-use super::lights;
 use super::names::short;
+use super::{fight, lights};
 use crate::settings::{Graphics, KeyLabels, Settings, render_step};
 use crate::ui::units::fixed;
 use crate::view::{ViewMode, ViewPrefs};
@@ -75,6 +75,9 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
     if let Some(shown) = known.or_else(|| display_view(&settings.view, field)) {
         return shown;
     }
+    if let Some(named) = fight::display(&settings.gameplay, field) {
+        return named.to_string();
+    }
     match field {
         Field::Sensitivity => fixed(c.mouse_sensitivity, 1),
         Field::InvertY => on_off(c.invert_y),
@@ -93,10 +96,6 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
         Field::CrosshairColour => settings.gameplay.crosshair.colour.label().to_string(),
         Field::Toasts => settings.gameplay.toasts.label().to_string(),
         Field::SmallLife => settings.gameplay.small_life.label().to_string(),
-        Field::Combat => settings.gameplay.combat.label().to_string(),
-        Field::ScreenShake => settings.gameplay.shake.label().to_string(),
-        Field::Flashes => settings.gameplay.flashes.label().to_string(),
-        Field::Outline => settings.gameplay.outline.label().to_string(),
         Field::Hitstop => strength(settings.gameplay.hitstop),
         Field::Key(bind) => short(&labels.label(bind.key(&c.keys))),
         _ => String::new(),

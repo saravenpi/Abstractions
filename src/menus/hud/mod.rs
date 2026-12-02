@@ -22,6 +22,7 @@ mod flight;
 mod foe;
 mod frame;
 mod glide;
+mod hurt;
 mod markers;
 mod minimap;
 mod needle;
@@ -127,6 +128,7 @@ fn spawn(mut commands: Commands) {
         Pickable::IGNORE,
         Visibility::Hidden,
         children![
+            hurt::layer(),
             stack(),
             prompt::line(),
             banner::block(),
@@ -144,18 +146,16 @@ fn spawn(mut commands: Commands) {
 
 /// Shows the HUD while the player controls the game.
 fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>) {
-    let wanted = match control {
-        true => Visibility::Inherited,
-        false => Visibility::Hidden,
-    };
+    let wanted = [Visibility::Hidden, Visibility::Inherited][usize::from(control)];
     for mut visibility in &mut roots {
         visibility.set_if_neq(wanted);
     }
 }
 
-/// Registers the robot condition corner and the static of a hurt head, written before the fade.
+/// Registers the robot condition corner, the static of a hurt head and the hurt layer.
 fn hurt(app: &mut App) {
     snow::plugin(app);
+    hurt::plugin(app);
     let dirty = resource_changed::<Condition>
         .or_else(resource_exists_and_changed::<Shield>)
         .or_else(resource_exists_and_changed::<Pack>)

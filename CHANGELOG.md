@@ -60,6 +60,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `Y` picks the next kind of round the pack holds for the held gun and reloads it with that kind; the rounds of the old kind go back to the pack. The line beside the hotbar names the rounds loaded, and the ones that come next when they differ. Tracers, impact flecks, blow marks and impact sounds follow the kind.
 - Poisoned animals drip green, burning ones throw orange flecks, sleeping ones shed violet motes and stunned ones spark. In multiplayer every player sees the same ailments.
 - Animals give glands when carved with a pointed tool.
+- The HUD shows where a blow came from. A soft arc at the edge of the screen points at the attacker, larger and stronger for a heavier blow, red for harm taken and dim white for a blocked or parried one, and fades in a second; a dodged blow shows none. A heavy blow that takes integrity reddens the edges for a moment, the edges stay faintly red and breathe slowly under a quarter of integrity until you are mended, and a breaking shield cracks white across the corners. Settings, Accessibility, Hit indicators: Off, Subtle or Full. With Flashes on Reduced no red pulse covers the screen and the arcs stay.
 
 ### Changed
 

@@ -1,4 +1,5 @@
-//! Aiming at a rock, tree, or diggable ground under the crosshair within interact reach.
+//! Aiming at a rock, a mineral node of a cave, a tree, or diggable ground under the crosshair within
+//! interact reach.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -9,10 +10,12 @@ use crate::player::Player;
 use crate::render::GameCamera;
 use crate::sim::PlayerId;
 use crate::world::Chunks;
+use crate::world::caves::CaveMineralNode;
 use crate::world::rocks::Rock;
 use crate::world::trees::Tree;
 
-/// What the aim reads: the camera, the local robot, the physics world and the loaded chunks.
+/// What the aim reads: the camera, the local robot, the physics world, the loaded chunks and the
+/// mineral nodes of the caves.
 #[derive(SystemParam)]
 pub struct Aim<'w, 's> {
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
@@ -21,6 +24,7 @@ pub struct Aim<'w, 's> {
     hidden: Query<'w, 's, (), With<Player>>,
     placed: Query<'w, 's, &'static GlobalTransform>,
     chunks: Res<'w, Chunks>,
+    nodes: Query<'w, 's, &'static CaveMineralNode>,
 }
 
 impl Aim<'_, '_> {
@@ -41,9 +45,13 @@ impl Aim<'_, '_> {
         (point.distance(body.0.translation()) <= REACH).then_some((hit.entity, point))
     }
 
-    /// Returns the rock under the crosshair when within [`REACH`] of the local robot.
+    /// Returns the rock under the crosshair when within [`REACH`] of the local robot: a rock prop of
+    /// a chunk, or a mineral node of a cave, which is broken up the same way.
     pub fn rock(&self) -> Option<(Rock, Vec3)> {
         let (entity, point) = self.ray()?;
+        if let Ok(node) = self.nodes.get(entity) {
+            return Some((node.rock, point));
+        }
         let props = self.placed.get(entity).ok()?;
         let local = props.affine().inverse().transform_point3(point);
         self.chunks

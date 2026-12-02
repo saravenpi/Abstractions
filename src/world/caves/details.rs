@@ -6,9 +6,11 @@ use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
+use super::buf::ShellBuf;
 use super::entrance::add_entrance;
 use super::kind::CaveKind;
-use super::mesh::{ShellBuf, push_tri, rock_color};
+use super::layout::FLOOR;
+use super::mesh::rock_color;
 use super::mouth::Rim;
 use super::plan::{CavePlan, SpineNode};
 use crate::universe::hash::{Rng, child};
@@ -28,24 +30,31 @@ fn add_cone(buf: &mut ShellBuf, base: Vec3, tip: Vec3, radius: f32, col: [f32; 4
     let mid = (base + tip) * 0.5;
     for k in 0..6 {
         let (a, b) = (ring[k], ring[(k + 1) % 6]);
-        push_tri(buf, (a, b, tip), (a + b + tip) / 3.0 - mid, col);
+        buf.push_tri((a, b, tip), (a + b + tip) / 3.0 - mid, col);
     }
 }
 
-/// Returns the floor point beside the wall of `node`, the `i`-th of its spine: left and right in turn.
-fn beside(node: &SpineNode, i: usize, reach: f32) -> Vec3 {
-    let side = if i % 4 == 0 { 1.0 } else { -1.0 };
+/// Returns the floor point `reach` of the half-width across from node `i` of `spine`, to its left and
+/// right in turn, clear of the way along the middle of the floor.
+fn beside(spine: &[SpineNode], i: usize, reach: f32) -> Vec3 {
+    let node = spine[i];
+    let (back, ahead) = (spine[i - 1].pos, spine[(i + 1).min(spine.len() - 1)].pos);
+    let across = Vec2::new(ahead.x - back.x, ahead.z - back.z)
+        .normalize_or(Vec2::X)
+        .perp();
+    let side = (if i % 4 == 0 { 1.0 } else { -1.0 }) * node.rx * reach;
+    let floor = node.pos.y - node.ry * FLOOR;
     Vec3::new(
-        node.pos.x + side * node.rx * reach,
-        node.pos.y - node.ry * 0.42,
-        node.pos.z,
+        node.pos.x + across.x * side,
+        floor,
+        node.pos.z + across.y * side,
     )
 }
 
 /// Adds a column where a stalactite has met a stalagmite, beside the middle of a wide `node`: two
 /// cones from the floor and from the roof that touch at a waist.
 fn add_column(buf: &mut ShellBuf, plan: &CavePlan, (i, node): (usize, &SpineNode)) {
-    let floor = beside(node, i + 1, 0.55);
+    let floor = beside(&plan.main_spine, i, 0.55);
     let roof = floor.with_y(node.pos.y + node.ry * 0.86);
     let waist = floor.lerp(roof, 0.55);
     let col = rock_color(plan.kind, floor, plan.seed, 0.0);
@@ -76,7 +85,7 @@ fn add_roof(buf: &mut ShellBuf, plan: &CavePlan, node: &SpineNode, rng: &mut Rng
 }
 
 /// Adds the rock around the mouth, then the drips of every roof past the mouth, the stalagmites of
-/// karst, grottos and ice deep in, and the columns of a karst chamber.
+/// karst, grottos and ice in their rooms and deep in, and the columns of karst rooms and chambers.
 pub(super) fn add_details(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim) {
     add_entrance(buf, plan, rim);
     let mut rng = Rng::new(child(plan.seed, 0xD21));
@@ -88,8 +97,8 @@ pub(super) fn add_details(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim) {
         add_roof(buf, plan, node, &mut rng);
         if plan.kind == CaveKind::Karst && node.rx >= HALL && i % 2 == 1 {
             add_column(buf, plan, (i, node));
-        } else if floored && i >= 10 && i % 2 == 0 {
-            let floor = beside(node, i, 0.68);
+        } else if floored && (i >= 10 || node.rx >= HALL * 0.8) && i % 2 == 0 {
+            let floor = beside(&plan.main_spine, i, 0.68);
             let col = rock_color(plan.kind, floor, plan.seed, -0.4);
             add_cone(
                 buf,

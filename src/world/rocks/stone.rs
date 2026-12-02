@@ -60,6 +60,35 @@ pub enum Mineral {
     Lonsdaleite,
 }
 
+/// Linear RGB of each mineral, in the order of [`Mineral::ALL`]: the tone of its pieces, its
+/// icons, and its veins and crystals in caves.
+pub const STONE_TONES: [[f32; 3]; 24] = [
+    [0.10, 0.10, 0.11],
+    [0.03, 0.03, 0.04],
+    [0.30, 0.27, 0.23],
+    [0.70, 0.80, 0.88],
+    [0.88, 0.80, 0.82],
+    [0.14, 0.46, 0.26],
+    [0.32, 0.14, 0.11],
+    [0.12, 0.56, 0.36],
+    [0.86, 0.78, 0.12],
+    [0.22, 0.24, 0.28],
+    [0.72, 0.34, 0.18],
+    [0.78, 0.64, 0.20],
+    [0.44, 0.46, 0.50],
+    [0.16, 0.32, 0.72],
+    [0.78, 0.14, 0.14],
+    [0.54, 0.24, 0.74],
+    [0.16, 0.15, 0.19],
+    [0.64, 0.86, 0.92],
+    [0.36, 0.38, 0.44],
+    [0.24, 0.22, 0.26],
+    [0.86, 0.12, 0.28],
+    [0.48, 0.64, 0.84],
+    [0.16, 0.78, 0.68],
+    [0.92, 0.82, 0.34],
+];
+
 impl Mineral {
     /// The ten surface stones represented by visible rock outcrops, in stable order.
     pub const SURFACE: [Mineral; 10] = [

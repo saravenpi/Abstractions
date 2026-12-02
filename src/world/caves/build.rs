@@ -1,6 +1,7 @@
 //! Building a cave off the main thread. Everything that takes time, the layout with its ground
-//! samples, the rim of the mouth, the shell mesh, its trimesh collider with its tree and fixed
-//! internal edges, the flora and the mineral meshes, is built in a task of the async compute pool.
+//! samples, the rim of the mouth, the shell mesh with its veins, its trimesh collider with its tree
+//! and fixed internal edges, the flora and the mineral meshes, is built in a task of the async compute
+//! pool.
 //! The main thread only puts the finished parts in the world, a few per frame, as the Bevy async
 //! compute example does: <https://docs.rs/bevy/0.17.3/src/async_compute/async_compute.rs.html>.
 
@@ -19,6 +20,7 @@ use super::flora::build_flora_mesh;
 use super::mesh::build_cave_shell;
 use super::minerals::{NodeBuilt, build_nodes};
 use super::mouth::rim;
+use super::ore::Ores;
 use super::plan::{CaveId, CavePlan, CavePortal, build_plan};
 use super::props::cave_accent;
 use crate::world::Terrain;
@@ -50,16 +52,17 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let plan = build_plan(terrain, portal);
     let frame = Frame::at(terrain, plan.entry_xz);
     let entry_planet = terrain.embed(plan.entry_xz.x, plan.entry_y, plan.entry_xz.y);
-    let (shell, collider) = build_cave_shell(&plan, &rim(terrain, &plan, &frame));
+    let ores = Ores::new(terrain.globe(), &frame, &plan);
+    let shell = build_cave_shell(&plan, &rim(terrain, &plan, &frame), &ores);
     let accent = cave_accent(terrain.globe(), &frame, &plan);
     let (flora, glow) = build_flora_mesh(&plan, accent);
-    let nodes = build_nodes(&plan, (terrain.globe(), &frame));
+    let nodes = build_nodes(&plan, shell.sites);
     Built {
         plan,
         frame,
         entry_planet,
-        shell,
-        collider,
+        shell: shell.mesh,
+        collider: shell.collider,
         flora,
         glow,
         nodes,

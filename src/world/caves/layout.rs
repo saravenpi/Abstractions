@@ -1,11 +1,12 @@
-//! The layout of one cave from its portal: the first ring past the mouth, the walkable tunnel, the
-//! chamber and the side alcoves in the [`Shape`] of its kind, all kept under the ground that is really
-//! over them and above the sea.
+//! The layout of one cave from its portal: the first ring past the mouth, the walkable tunnel with its
+//! rooms, the chamber and the side alcoves in the [`Shape`] of its kind, all kept under the ground that
+//! is really over them and above the sea.
 
 use bevy::prelude::*;
 
+use super::alcove::alcoves;
 use super::kind::Mouth;
-use super::plan::{CaveAlcove, CavePlan, CavePortal, SpineNode};
+use super::plan::{CavePlan, CavePortal, SpineNode};
 use super::shape::Shape;
 use super::tune::DRY;
 use crate::universe::hash::{Rng, child};
@@ -30,12 +31,14 @@ pub(super) const FLOOR: f32 = 0.42;
 const MOUTH_SLOPE: f32 = 0.45;
 
 /// Picks the yaw of the tunnel of `portal` that keeps the most ground over it: into the hill for a
-/// cliff mouth, among the way up and the two eighths of a turn beside it; any of eight ways otherwise.
+/// mouth in a slope, a cliff or an arch, among the way up and the two eighths of a turn beside it; any
+/// of eight ways for a sinkhole in flat ground. An arch heading across or down its slope laid its first
+/// ring under the low ground ahead, far under the rim behind, and its ramp fell steeper than one in one.
 pub(super) fn best_yaw(view: &Terrain, portal: &CavePortal) -> f32 {
     let entry = portal.entry_xz;
     let (base, ways) = match portal.mouth {
-        Mouth::Cliff => (portal.uphill - std::f32::consts::FRAC_PI_4, 3),
-        _ => (
+        Mouth::Cliff | Mouth::Arch => (portal.uphill - std::f32::consts::FRAC_PI_4, 3),
+        Mouth::Sinkhole => (
             Rng::new(child(portal.seed, 0xD12)).unit() as f32 * std::f32::consts::TAU,
             8,
         ),
@@ -78,7 +81,7 @@ pub(super) fn first_node(view: &Terrain, portal: &CavePortal, yaw: f32) -> Spine
 }
 
 /// Advances one walkable spine node with slope clamped under 25 degrees and ceiling under surface.
-fn step_node(
+pub(super) fn step_node(
     view: &Terrain,
     prev: SpineNode,
     entry: Vec2,
@@ -103,38 +106,6 @@ fn step_node(
     }
 }
 
-/// Builds one side crystal alcove branching off `start` at direction `yaw`.
-fn build_alcove(view: &Terrain, start: SpineNode, entry: Vec2, yaw: f32, seed: u64) -> CaveAlcove {
-    let mut rng = Rng::new(seed);
-    let mut spine = vec![SpineNode {
-        rx: 3.0,
-        ry: 2.8,
-        ..start
-    }];
-    let mut heading = yaw;
-    for k in 1..=4 {
-        heading += (rng.unit() as f32 - 0.5) * 0.35;
-        let rx = if k == 4 {
-            1.4
-        } else {
-            2.8 + rng.unit() as f32 * 1.1
-        };
-        let ry = if k == 4 {
-            1.3
-        } else {
-            2.5 + rng.unit() as f32 * 0.9
-        };
-        spine.push(step_node(
-            view,
-            spine[k - 1],
-            entry,
-            (heading, 4.2, rx, ry),
-            0.06,
-        ));
-    }
-    CaveAlcove { spine }
-}
-
 /// Extends `spine` from the mouth through the tunnel of `shape`, turning `yaw` as it goes, until the
 /// ground over it grows too thin. Returns the last yaw.
 fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<SpineNode>) -> f32 {
@@ -143,8 +114,10 @@ fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<Sp
     spine.push(first_node(view, portal, yaw));
     for k in 1..=shape.steps {
         yaw += (k as f32 * 0.7 + rng.unit() as f32).sin() * shape.wiggle;
+        let (wide, tall) = shape.room_at(k);
         let rx = portal.entry_radius * shape.wide * (0.88 + rng.unit() as f32 * 0.24);
-        let ry = (rx * shape.tall).clamp(shape.height.0, shape.height.1);
+        let ry = (rx * shape.tall).clamp(shape.height.0, shape.height.1) * tall;
+        let rx = rx * wide;
         let slope = if k <= 3 {
             shape.drop + 0.08
         } else {
@@ -219,14 +192,7 @@ pub fn build_plan(terrain: &Terrain, portal: CavePortal) -> CavePlan {
     let yaw = tunnel(terrain, &portal, &shape, &mut spine);
     let ch_rx = chamber(terrain, &portal, &shape, (yaw, &mut spine));
     let mid = spine[spine.len().saturating_sub(3).min(spine.len() - 1)];
-    let count = shape.alcoves.0 + Rng::new(child(portal.seed, 0xA1C)).below(shape.alcoves.1 + 1);
-    let alcoves = (0..count as usize)
-        .map(|a| {
-            let turn = if a % 2 == 0 { 1.25 } else { -1.25 };
-            let seed = child(portal.seed, 0xA10 + a as u64);
-            build_alcove(terrain, mid, portal.entry_xz, yaw + turn, seed)
-        })
-        .collect();
+    let alcoves = alcoves(terrain, &portal, &shape, &spine);
     CavePlan {
         id: portal.id,
         seed: portal.seed,

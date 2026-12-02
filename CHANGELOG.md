@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Cave walls and floors are smooth, every tunnel ends in a rounded dome, and tunnels open into rooms by kind: karst rooms with columns, stalactites and stalagmites, lava tubes with a bench, ice caves with icicles, tall crevices and a glowing tide pool in sea caves.
+- Ore veins and glowing crystals run through every cave in the planet's own minerals, rarer the deeper you go. Aim at one and press `H` to mine its own ore with the same pick tiers as on the surface.
 - Dodge with `C`: a quick step the way you move, or straight back, that no blow touches for its first 0.3 s. It costs stamina and works only on the ground.
 - Parry: raise the guard with the right mouse button just before a blow lands and it does no harm, and the animal reels and loses its attack. A guard raised earlier blocks most of a blow from the side it faces.
 - Stamina: swings, dodges and blocks spend it, and it comes back after a short rest. Run it out and the robot is winded and slower, and a block breaks and lets the whole blow through.
@@ -104,6 +106,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Cave mouths no longer open into ground under the sea or down a ramp too steep to walk.
 - The leaves of a near tree no longer vanish and leave bare branches.
 - Pine needles and fronds stay full a few metres away, and broad leaves no longer swell into blobs.
 - Walking up to or into a cave no longer stutters.

@@ -1,41 +1,46 @@
-//! Merged procedural cave shell mesh (14-sided organic rings, the wall ring of the mouth, boulders,
-//! stalactites, stalagmites) and matching Avian3d trimesh collider.
+//! The merged shell of a cave: its main tube and side alcoves swept as smooth rings of shared vertices,
+//! joined where an alcove leaves the main tube, rounded off in domes at their ends, closed at the mouth
+//! by the wall ring joined to the hole in the ground, painted with the veins of its ore and carrying
+//! the rocks of its kind; with the matching Avian3d trimesh collider and the sites of its minerals.
 
-use std::f32::consts::TAU;
+use std::collections::HashMap;
+use std::iter::once;
 
 use avian3d::prelude::*;
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::branch::{Window, join};
+use super::buf::ShellBuf;
 use super::details::add_details;
 use super::kind::CaveKind;
 use super::mouth::{Rim, throat, wall};
-use super::plan::{CavePlan, SpineNode};
-use crate::universe::hash::child;
-
-/// Number of vertices around each tunnel or cavern cross-section ring.
-pub const RING_SIDES: usize = 14;
-
-/// The vertices of one cross-section ring, from the right wall over the roof to the left wall and the floor.
-pub type Ring = [Vec3; RING_SIDES];
+use super::ore::{Ores, Site, paint, sites};
+use super::plan::CavePlan;
+use super::ring::{Grain, RING_SIDES};
+use super::tube::{Loop, Tube, close, quad, skin, sweep};
 
 /// Metres above the entrance of the point every triangle of the wall of a mouth faces.
 const FUNNEL: f32 = 4.0;
 
-/// Triangle soup builder for one merged cave shell and its trimesh collider.
-#[derive(Default)]
-pub(super) struct ShellBuf {
-    /// Vertex positions in cave tangent frame.
-    positions: Vec<[f32; 3]>,
-    /// Flat per-face normals.
-    normals: Vec<[f32; 3]>,
-    /// Linear RGBA vertex colours.
-    colors: Vec<[f32; 4]>,
-    /// Collider vertex positions.
-    col_verts: Vec<Vec3>,
-    /// Collider triangle indices.
-    col_tris: Vec<[u32; 3]>,
+/// The built shell of a cave.
+pub struct Shell {
+    /// Its mesh, with smooth normals and vertex colours.
+    pub mesh: Mesh,
+    /// Its trimesh collider.
+    pub collider: Collider,
+    /// Where its mineral nodes grow.
+    pub sites: Vec<Site>,
+}
+
+/// The tubes of a shell, joined and closed, before the rocks of its kind are added.
+pub(super) struct Body {
+    /// The buffer holding them.
+    pub buf: ShellBuf,
+    /// How many of its first triangles are the smooth walls of its tubes and their domes: the collars
+    /// of the alcoves and the mouth follow.
+    pub smooth: usize,
+    /// Where its mineral nodes grow.
+    pub sites: Vec<Site>,
 }
 
 /// Returns the linear RGBA colour of the rock of a cave of `kind` at `pos` and ring vertical factor
@@ -59,157 +64,79 @@ pub(super) fn rock_color(kind: CaveKind, pos: Vec3, seed: u64, sy: f32) -> [f32;
     LinearRgba::from(Color::srgb(base[0] * tone, base[1] * tone, base[2] * tone)).to_f32_array()
 }
 
-/// Computes the 14-sided organic ring vertices around `node` with a flattened walkable floor.
-fn ring_verts(node: SpineNode, tangent: Vec3, seed: u64) -> Ring {
-    let right = tangent.cross(Vec3::Y).normalize_or(Vec3::X);
-    let up = right.cross(tangent).normalize_or(Vec3::Y);
-    let phase = (seed % 251) as f32 * 0.1;
-    std::array::from_fn(|s| {
-        let theta = TAU * s as f32 / RING_SIDES as f32;
-        let (cx, raw_sy) = (theta.cos(), theta.sin());
-        let sy = if raw_sy < -0.25 {
-            -0.25 + (raw_sy + 0.25) * 0.22
-        } else {
-            raw_sy
-        };
-        let p = node.pos + right * (cx * node.rx) + up * (sy * node.ry);
-        let n = (p.x * 0.45 + phase).sin() * (p.z * 0.43 - phase).cos() + (p.y * 0.6).sin() * 0.5;
-        let scale = 1.0 + n * if raw_sy < -0.2 { 0.04 } else { 0.18 };
-        node.pos + right * (cx * node.rx * scale) + up * (sy * node.ry * scale)
-    })
-}
-
-/// Emits one triangle oriented so its normal agrees with `hint`.
-pub(super) fn push_tri(
-    buf: &mut ShellBuf,
-    (a, b, c): (Vec3, Vec3, Vec3),
-    hint: Vec3,
-    col: [f32; 4],
-) {
-    let raw = (b - a).cross(c - a);
-    let (v1, v2, n) = if raw.dot(hint) >= 0.0 {
-        (b, c, raw.normalize_or(Vec3::Y))
-    } else {
-        (c, b, (-raw).normalize_or(Vec3::Y))
-    };
-    let idx = buf.col_verts.len() as u32;
-    buf.col_verts.extend([a, v1, v2]);
-    buf.col_tris.push([idx, idx + 1, idx + 2]);
-    buf.positions
-        .extend([a.to_array(), v1.to_array(), v2.to_array()]);
-    buf.normals.extend([n.to_array(); 3]);
-    buf.colors.extend([col; 3]);
-}
-
-/// Returns the ring of every node of `spine`, each across the way the spine runs there.
-fn spine_rings(spine: &[SpineNode], seed: u64) -> Vec<Ring> {
-    let last = spine.len().saturating_sub(1);
-    (0..spine.len())
-        .map(|k| {
-            let along = spine[(k + 1).min(last)].pos - spine[k.saturating_sub(1)].pos;
-            ring_verts(spine[k], along.normalize_or(Vec3::Z), seed)
-        })
-        .collect()
-}
-
-/// Joins rings `a` and `b` with two triangles per side. They face `mid`, a point inside the tube
-/// between the two, or without one the side their winding gives: the inside, for rings that both
-/// turn from the right wall over the roof, with `b` the one further in.
-fn skin(
-    buf: &mut ShellBuf,
-    (a, b): (&Ring, &Ring),
-    mid: Option<Vec3>,
-    (kind, seed): (CaveKind, u64),
-) {
-    for s in 0..RING_SIDES {
-        let t = (s + 1) % RING_SIDES;
-        let (p, q, r, w) = (a[s], a[t], b[s], b[t]);
-        let rise = (TAU * s as f32 / RING_SIDES as f32).sin();
-        let col = rock_color(kind, (p + w) * 0.5, seed, rise);
-        for tri in [(p, q, w), (p, w, r)] {
-            let wound = (tri.1 - tri.0).cross(tri.2 - tri.0);
-            let hint = mid.map_or(wound, |mid| mid - (p + q + r + w) * 0.25);
-            push_tri(buf, tri, hint, col);
-        }
-    }
-}
-
-/// Extrudes inward-facing 14-sided tunnel rings along `spine`, closes the far end cap and returns
-/// the first ring, which stays open.
-fn extrude_spine(
-    buf: &mut ShellBuf,
-    spine: &[SpineNode],
-    kind: CaveKind,
-    seed: u64,
-) -> Option<Ring> {
-    let rings = spine_rings(spine, seed);
-    for k in 0..rings.len().saturating_sub(1) {
-        let mid = (spine[k].pos + spine[k + 1].pos) * 0.5;
-        skin(buf, (&rings[k], &rings[k + 1]), Some(mid), (kind, seed));
-    }
-    if let (Some(last), Some(ring)) = (spine.last(), rings.last()) {
-        let col = rock_color(kind, last.pos, seed, 0.0);
-        let hint = spine[spine.len().saturating_sub(2)].pos - last.pos;
-        for s in 0..RING_SIDES {
-            push_tri(
-                buf,
-                (ring[s], ring[(s + 1) % RING_SIDES], last.pos),
-                hint,
-                col,
-            );
-        }
-    }
-    rings.first().copied()
-}
-
 /// Closes the mouth of `plan`: the wall ring from the `rim` of the hole in the ground down to the
 /// throat, and the ramp, walls and brow from the throat to `first`, the first ring of the tunnel.
 /// Every edge of the wall is shared with the ground at the rim, with the wall itself or with the
-/// tunnel at the throat, so nothing under the ground shows through the mouth.
-fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Ring) {
+/// tunnel at the throat, so nothing under the ground shows through the mouth. The wall welds the
+/// ends its triangles share, so its normals are smooth too.
+fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Loop) {
     if rim.edges.is_empty() {
         return;
     }
     let lip = throat(rim, plan.forward(), plan.hole());
     let over = Vec3::Y * (plan.entry_y + FUNNEL);
+    let mut welded: HashMap<[u32; 3], u32> = HashMap::new();
+    let mut weld = |buf: &mut ShellBuf, p: Vec3| {
+        let key = p.to_array().map(f32::to_bits);
+        *welded
+            .entry(key)
+            .or_insert_with(|| buf.vertex(p, rock_color(plan.kind, p, plan.seed, 0.2)))
+    };
+    let ring: Loop = lip.map(|p| weld(buf, p));
     for [a, b, c] in wall(rim, &lip, plan.forward()) {
-        let middle = (a + b + c) / 3.0;
-        let col = rock_color(plan.kind, middle, plan.seed, 0.2);
-        push_tri(buf, (a, b, c), over - middle, col);
+        let tri = [a, b, c].map(|p| weld(buf, p));
+        buf.tri(tri, over - (a + b + c) / 3.0);
     }
-    skin(buf, (&lip, first), None, (plan.kind, plan.seed));
+    for s in 0..RING_SIDES {
+        let t = (s + 1) % RING_SIDES;
+        quad(buf, [ring[s], ring[t], first[s], first[t]], None);
+    }
 }
 
-/// Builds ONE merged cave shell mesh (with inward normals and vertex colours) and its trimesh
-/// collider, joined to the ground along `rim`, the rim of the hole its mouth cuts.
-pub fn build_cave_shell(plan: &CavePlan, rim: &Rim) -> (Mesh, Collider) {
+/// Builds the tubes of the shell of `plan`: the main tube and its alcoves, each skinned and closed in
+/// a dome, the collars that open the main tube into its alcoves, and the mouth joined to `rim`; then
+/// paints the veins of `ores` and finds the sites of its minerals.
+pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
+    let grain = Grain::new(plan.kind, plan.seed);
+    let cave = (&grain, plan.seed);
     let mut buf = ShellBuf::default();
-    let first = extrude_spine(&mut buf, &plan.main_spine, plan.kind, plan.seed);
-    for (idx, alcove) in plan.alcoves.iter().enumerate() {
-        extrude_spine(
-            &mut buf,
-            &alcove.spine,
-            plan.kind,
-            child(plan.seed, 0xA00 + idx as u64),
-        );
+    let main = sweep(&mut buf, &plan.main_spine, cave);
+    let alcoves: Vec<(Tube, Window)> = plan
+        .alcoves
+        .iter()
+        .map(|alcove| (sweep(&mut buf, &alcove.spine, cave), Window::of(alcove)))
+        .collect();
+    skin(&mut buf, &main, &|i, s| {
+        alcoves.iter().any(|(_, w)| w.holds(i, s))
+    });
+    close(&mut buf, &main, cave);
+    for (tube, _) in &alcoves {
+        skin(&mut buf, tube, &|_, _| false);
+        close(&mut buf, tube, cave);
     }
-    if let Some(first) = first {
-        close_mouth(&mut buf, plan, rim, &first);
+    let smooth = buf.triangles().len();
+    for (tube, window) in &alcoves {
+        join(&mut buf, &main, tube, *window);
     }
+    if let Some(first) = main.rings.first() {
+        close_mouth(&mut buf, plan, rim, first);
+    }
+    let tubes: Vec<&Tube> = once(&main).chain(alcoves.iter().map(|(t, _)| t)).collect();
+    paint(&mut buf, &tubes, ores);
+    let sites = sites(&buf, &tubes, (ores, plan));
+    Body { buf, smooth, sites }
+}
+
+/// Builds ONE merged cave shell mesh, with smooth inward normals and vertex colours, its trimesh
+/// collider and the sites of its minerals, joined to the ground along `rim`, the rim of the hole its
+/// mouth cuts, its veins from `ores`.
+pub fn build_cave_shell(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Shell {
+    let Body { mut buf, sites, .. } = body(plan, rim, ores);
     add_details(&mut buf, plan, rim);
-    let count = buf.positions.len() as u32;
-    let mesh = Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, buf.positions)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, buf.normals)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
-    .with_inserted_indices(Indices::U32((0..count).collect()));
-    let collider = Collider::trimesh_with_config(
-        buf.col_verts,
-        buf.col_tris,
-        TrimeshFlags::FIX_INTERNAL_EDGES,
-    );
-    (mesh, collider)
+    let (mesh, collider) = buf.finish();
+    Shell {
+        mesh,
+        collider,
+        sites,
+    }
 }

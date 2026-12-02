@@ -32,33 +32,8 @@ pub const SIGHT: f32 = 12.0;
 /// The key that picks a stone up off the ground.
 pub const PICK_KEY: bevy::input::keyboard::KeyCode = bevy::input::keyboard::KeyCode::KeyH;
 
-/// Linear RGB of each mineral, in the order of [`crate::craft::matter::Mineral::ALL`].
-pub const STONE_TONES: [[f32; 3]; 24] = [
-    [0.10, 0.10, 0.11],
-    [0.03, 0.03, 0.04],
-    [0.30, 0.27, 0.23],
-    [0.70, 0.80, 0.88],
-    [0.88, 0.80, 0.82],
-    [0.14, 0.46, 0.26],
-    [0.32, 0.14, 0.11],
-    [0.12, 0.56, 0.36],
-    [0.86, 0.78, 0.12],
-    [0.22, 0.24, 0.28],
-    [0.72, 0.34, 0.18],
-    [0.78, 0.64, 0.20],
-    [0.44, 0.46, 0.50],
-    [0.16, 0.32, 0.72],
-    [0.78, 0.14, 0.14],
-    [0.54, 0.24, 0.74],
-    [0.16, 0.15, 0.19],
-    [0.64, 0.86, 0.92],
-    [0.36, 0.38, 0.44],
-    [0.24, 0.22, 0.26],
-    [0.86, 0.12, 0.28],
-    [0.48, 0.64, 0.84],
-    [0.16, 0.78, 0.68],
-    [0.92, 0.82, 0.34],
-];
+/// Linear RGB of each mineral, kept with the minerals of the world.
+pub use crate::world::rocks::STONE_TONES;
 
 /// Seconds a notice of what the robot picked up shows on the prompt line.
 pub const NOTICE: f32 = 2.5;

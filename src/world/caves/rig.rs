@@ -1,5 +1,5 @@
 //! The shared setup of the cave tests: the first caves of a world, the triangles of a shell and of
-//! the ground around its mouth, and what a ray dropped on its collider finds.
+//! the ground around its mouth and what a ray dropped on its collider finds.
 
 use avian3d::prelude::*;
 use bevy::mesh::VertexAttributeValues;
@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use super::kind::{CaveKind, Mouth};
 use super::mesh::build_cave_shell;
 use super::mouth::{Rim, rim};
+use super::ore::Ores;
 use super::plan::{CavePlan, CavePortal, build_plan, portal_in_cell};
 use crate::world::mesh::{Frame, Lod, chunk_heights, chunk_mesh};
 use crate::world::{CHUNK_SIZE, Terrain};
@@ -53,15 +54,18 @@ pub(super) fn forced(terrain: &Terrain, kind: CaveKind, mouth: Mouth) -> CavePla
     )
 }
 
-/// Returns the triangles of `mesh`, a triangle list drawn in vertex order.
+/// Returns the triangles of `mesh`, a triangle list drawn by its indices, or in vertex order without.
 pub(super) fn triangles(mesh: &Mesh) -> Vec<Tri> {
     let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
         panic!("missing positions");
     };
-    let corners = pos.chunks_exact(3);
+    let order: Vec<usize> = mesh
+        .indices()
+        .map_or_else(|| (0..pos.len()).collect(), |i| i.iter().collect());
+    let corners = order.chunks_exact(3);
     corners
-        .map(|t| [t[0], t[1], t[2]].map(Vec3::from))
+        .map(|t| [t[0], t[1], t[2]].map(|i| Vec3::from(pos[i])))
         .collect()
 }
 
@@ -89,8 +93,8 @@ pub(super) fn sharing(tris: &[Tri], a: Vec3, b: Vec3) -> usize {
 pub(super) fn shell(terrain: &Terrain, plan: &CavePlan) -> (Rim, Vec<Tri>, Collider) {
     let frame = Frame::at(terrain, plan.entry_xz);
     let lip = rim(terrain, plan, &frame);
-    let (mesh, collider) = build_cave_shell(plan, &lip);
-    (lip, triangles(&mesh), collider)
+    let built = build_cave_shell(plan, &lip, &Ores::new(terrain.globe(), &frame, plan));
+    (lip, triangles(&built.mesh), built.collider)
 }
 
 /// Returns the height of the first face of `collider` under frame position `from`, if any.

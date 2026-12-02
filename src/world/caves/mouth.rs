@@ -7,8 +7,8 @@ use std::f32::consts::{PI, TAU};
 
 use bevy::prelude::*;
 
-use super::mesh::{RING_SIDES, Ring};
 use super::plan::{CavePlan, portal_in_chunk};
+use super::ring::{RING_SIDES, Ring};
 use crate::world::mesh::{Frame, GRID_POINTS, Span};
 use crate::world::{CHUNK_SIZE, Terrain};
 
@@ -98,23 +98,35 @@ pub fn throat(rim: &Rim, forward: Vec2, reach: f32) -> Ring {
     })
 }
 
-/// Returns the triangles of the wall ring of a mouth: for each edge of `rim`, the triangles between
-/// it and the vertices of `throat` nearest its two ends by bearing around the way in `forward`. Along
-/// the rim every wall triangle shares its edge with the ground, around the throat with the tunnel,
-/// and between the two with the next wall triangle: the ring has no open edge.
-pub fn wall(rim: &Rim, throat: &Ring, forward: Vec2) -> Vec<[Vec3; 3]> {
+/// Returns the triangles that join a loop of `edges` to `ring`, a ring of vertices around it: for
+/// each edge, the triangles between it and the vertices of the ring `nearest` its two ends, the index
+/// of a vertex of the ring by bearing. Every edge of the loop is shared with one triangle, every edge
+/// of the ring too, and the edges between the two with the next triangle: the band has no open edge
+/// when the bearings of the loop turn once around the ring.
+pub(super) fn stitch<T: Copy>(
+    edges: &[[T; 2]],
+    ring: &[T; RING_SIDES],
+    nearest: impl Fn(T) -> i32,
+) -> Vec<[T; 3]> {
     let sides = RING_SIDES as i32;
-    let nearest = |p: Vec3| (bearing(p, forward) / TAU * sides as f32).round() as i32;
-    let at = |k: i32| throat[k.rem_euclid(sides) as usize];
-    let mut out = Vec::with_capacity(rim.edges.len() + RING_SIDES);
-    for [a, b] in &rim.edges {
-        let (from, to) = (nearest(*a), nearest(*b));
+    let at = |k: i32| ring[k.rem_euclid(sides) as usize];
+    let mut out = Vec::with_capacity(edges.len() + RING_SIDES);
+    for &[a, b] in edges {
+        let (from, to) = (nearest(a), nearest(b));
         let turn = (to - from + sides / 2).rem_euclid(sides) - sides / 2;
-        out.push([*a, *b, at(to)]);
+        out.push([a, b, at(to)]);
         for k in 0..turn.abs() {
             let step = turn.signum();
-            out.push([*a, at(from + k * step), at(from + (k + 1) * step)]);
+            out.push([a, at(from + k * step), at(from + (k + 1) * step)]);
         }
     }
     out
+}
+
+/// Returns the triangles of the wall ring of a mouth: `rim` stitched to `throat` by bearing around the
+/// way in `forward`. Along the rim every wall triangle shares its edge with the ground, around the
+/// throat with the tunnel, and between the two with the next wall triangle: the ring has no open edge.
+pub fn wall(rim: &Rim, throat: &Ring, forward: Vec2) -> Vec<[Vec3; 3]> {
+    let nearest = |p: Vec3| (bearing(p, forward) / TAU * RING_SIDES as f32).round() as i32;
+    stitch(&rim.edges, throat, nearest)
 }

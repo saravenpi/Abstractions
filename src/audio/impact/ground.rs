@@ -14,7 +14,6 @@ use crate::audio::spatial::{Listener, Sound};
 use crate::craft::Held;
 use crate::craft::pack::tier::{mineral_tier, tool_tier};
 use crate::craft::pack::{Foraged, HarvestTarget, Knocked};
-use crate::world::rocks::mineral_of;
 
 /// A foot of a heavy animal landing: send it where the foot meets the ground, with the weight of the
 /// animal. Feet of animals under [`FOOT_MIN_KG`] are not heard.
@@ -72,7 +71,7 @@ pub fn knocks(
 ) {
     let have = held.as_deref().map_or(0, tool_tier);
     for blow in knocked.read() {
-        let Some(stone) = mineral_of(blow.rock.plant) else {
+        let Some(stone) = blow.rock.stone() else {
             continue;
         };
         let strike = Strike::of(knock(have, mineral_tier(stone)), Matter::Stone, TOOL_LEVEL);

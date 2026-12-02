@@ -115,3 +115,14 @@ pub const ASTRAY: f32 = 0.3;
 
 /// Seconds an animal goes astray before it gives its goal up for a while.
 pub const PATIENCE: f32 = 8.0;
+
+/// Share of its top speed an animal in a fight backs off at when it is nearer the robot than it keeps.
+pub const BACK_SPEED: f32 = 0.6;
+
+/// Metres past where it keeps within which an animal in a fight circles the robot: farther off it only
+/// closes.
+pub const CIRCLE_BAND: f32 = 4.0;
+
+/// How much faster the largest animal of a planet turns its way than its mass alone allows, unitless:
+/// its long strides carry it round, so it keeps the player in front of it.
+pub const BOSS_TURN: f32 = 2.0;

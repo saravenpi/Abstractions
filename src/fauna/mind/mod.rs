@@ -14,6 +14,7 @@ pub mod probe;
 #[cfg(test)]
 mod rig;
 pub mod ring;
+pub mod stand;
 pub mod stuck;
 #[cfg(test)]
 mod tests_cliff;
@@ -23,6 +24,8 @@ mod tests_cost;
 mod tests_flee;
 #[cfg(test)]
 mod tests_rock;
+#[cfg(test)]
+mod tests_stand;
 #[cfg(test)]
 mod tests_stuck;
 pub mod tune;

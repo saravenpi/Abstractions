@@ -138,8 +138,8 @@ fn a_robot_passes_under_the_belly_of_a_tall_giant() {
     );
 }
 
-/// An animal wounded below half its health attacks 30% more often and spits 5 globs instead of 3,
-/// and its attacks have plain names of what the body does, shown only while it winds up.
+/// An animal wounded below half its health waits less between its combos and spits 5 globs instead
+/// of 3, and its attacks have plain names of what the body does, shown only while it winds up.
 #[test]
 fn boss_mind_phase_two_enrage_and_specials() {
     let mut mind = BossMind::new();
@@ -150,7 +150,7 @@ fn boss_mind_phase_two_enrage_and_specials() {
     assert!(mind.check_enrage(0.49));
     assert_eq!(mind.phase, 2);
     assert_eq!(mind.globs(), 5);
-    assert!((mind.cooldown() - base_cd * 0.7).abs() < 1e-4);
+    assert!(mind.cooldown() < base_cd && mind.special_cd <= mind.cooldown());
     let beat = mind.beat;
     mind.begin(BossSpecial::Stomp, Vec3::NEG_Z, beat);
     mind.beat.wind = 1.15;

@@ -23,6 +23,7 @@ fn fleeing(threat: Vec3) -> Mood {
         fleeing: true,
         threat,
         stance: Stance::Flee,
+        ..Mood::default()
     }
 }
 

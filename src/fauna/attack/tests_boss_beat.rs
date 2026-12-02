@@ -1,4 +1,4 @@
-//! Tests of the beat of the three attacks of the largest animal: a larger body is slower, an attack
+//! Tests of the beat of the three attacks of the largest animal: it winds up within its windows, an attack
 //! harms only in its strike, the body makes the gesture of each, a charge turns no faster than its
 //! feet grip, and the dust it all throws up stays within the pool of flecks.
 
@@ -7,6 +7,7 @@ use bevy::math::Vec3;
 use super::boss_charge::{quicken, slow, steer, turn_limit};
 use super::boss_dust::{Burst, count, fleck};
 use super::boss_mind::{Beat, BossMind, BossSpecial};
+use super::fight::tune::{BIG_WIND, GRIT};
 use super::tune::{FLECKS, GRIP, HEAD_DOWN, SWELL, TURN_MOST};
 use crate::effects::FLECK_SLOTS;
 use crate::fauna::motion::brace::Brace;
@@ -22,10 +23,12 @@ const BEAT: Beat = Beat {
     rest: 0.8,
 };
 
-/// A larger animal is slower: the same body ten times shorter winds every attack up sooner, and
-/// every span of every attack is a real stretch of time.
+/// The largest animal is a real fight on every world: its charge and its spit wind up within 0.4 to
+/// 0.7 s, its stomp, its one big attack, within [`BIG_WIND`], however large it is and however weak
+/// the gravity; a smaller body never winds up longer; and each attack leaves a rest a player can
+/// punish. Before 0.14 a large body on a light world wound up for 2.2 to 2.4 s.
 #[test]
-fn a_larger_animal_winds_up_for_longer() {
+fn the_largest_animal_winds_up_within_its_windows() {
     let (_, globe, life) = planet(true);
     let life = life.expect("living planet");
     let large = life
@@ -35,15 +38,24 @@ fn a_larger_animal_winds_up_for_longer() {
         .expect("a largest animal");
     let mut small = large.clone();
     small.body.length = 0.1 * large.body.length;
-    let gravity = globe.gravity() as f32;
-    for special in ALL {
-        let (heavy, light) = (special.beat(large, gravity), special.beat(&small, gravity));
-        assert!(light.wind < heavy.wind, "{special:?}: {light:?} {heavy:?}");
-        assert!(
-            heavy.wind > 0.5 && heavy.strike > 0.05 && heavy.rest > 0.3,
-            "{heavy:?}"
-        );
-        assert!((heavy.length() - heavy.wind - heavy.strike - heavy.rest).abs() < 1e-5);
+    for gravity in [3.0, globe.gravity() as f32, 25.0] {
+        for special in ALL {
+            let (heavy, light) = (special.beat(large, gravity), special.beat(&small, gravity));
+            let most = if special == BossSpecial::Stomp {
+                BIG_WIND
+            } else {
+                0.7
+            };
+            assert!(
+                (0.4..=most).contains(&heavy.wind),
+                "{special:?} at {gravity}: {heavy:?}"
+            );
+            assert!(light.wind <= heavy.wind, "{special:?}: {light:?} {heavy:?}");
+            assert!(heavy.strike > 0.05 && heavy.rest >= 0.45, "{heavy:?}");
+            assert!((heavy.length() - heavy.wind - heavy.strike - heavy.rest).abs() < 1e-5);
+            let relaxed = heavy.paced(GRIT[0]);
+            assert!(relaxed.wind > heavy.wind && relaxed.rest == heavy.rest);
+        }
     }
 }
 

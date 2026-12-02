@@ -6,8 +6,8 @@ use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::mesh::VertexAttributeValues::Float32x3;
 use bevy::prelude::*;
 
-use super::boss::pick_special;
 use super::boss_arc::range;
+use super::boss_foe::pick_special;
 use super::boss_mind::BossSpecial;
 use super::tune::{
     CHARGE_FAR, WAVE_HIGH, WAVE_LEFT, WAVE_LIFT, WAVE_REACH, WAVE_SIDES, WAVE_WIDTH,

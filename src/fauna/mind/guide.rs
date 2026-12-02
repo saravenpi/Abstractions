@@ -11,7 +11,8 @@ use super::crowd::{Disc, Girth};
 use super::level::Tier;
 use super::probe::{Feet, Medium};
 use super::tune::{
-    AHEAD, CLIMB, DIVE_RATE, DRAFT, DROP, SOFT, STRIDE, STRIDE_MIN, SURFACE, TURN, UPHILL,
+    AHEAD, BOSS_TURN, CLIMB, DIVE_RATE, DRAFT, DROP, SOFT, STRIDE, STRIDE_MIN, SURFACE, TURN,
+    UPHILL,
 };
 use super::{Around, Wish};
 use crate::fauna::beast::Beast;
@@ -147,10 +148,12 @@ fn wish(beast: &Beast, velocity: Vec3, aim: &Aim) -> Wish {
 }
 
 /// Returns the radians per second `beast` turns its way at: slower the heavier it is, by the natural
-/// frequency its mass gives its body, and twice as fast while it flees.
-fn turn(beast: &Beast) -> f32 {
+/// frequency its mass gives its body, twice as fast while it flees, and [`BOSS_TURN`] times as fast
+/// for the largest animal of a planet, `boss`, whose long strides carry it round.
+fn turn(beast: &Beast, boss: bool) -> f32 {
     let startled = [1.0, 2.0][usize::from(beast.mood.act() == Act::Flee)];
-    (TURN * beast.motion.tune.f * startled).clamp(0.8, 12.0)
+    let strides = [1.0, BOSS_TURN][usize::from(boss)];
+    (TURN * beast.motion.tune.f * startled * strides).clamp(0.8, 12.0)
 }
 
 /// Returns the velocity `beast` of `species` takes for the `velocity` its herd and mood ask towards
@@ -179,7 +182,7 @@ pub fn guide(
         facing: (beast.motion.root.turn * Vec3::NEG_Z)
             .xz()
             .normalize_or_zero(),
-        turn: turn(beast),
+        turn: turn(beast, species.boss),
         every: tier.every,
         dt: scene.dt,
     };

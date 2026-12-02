@@ -5,6 +5,7 @@
 
 use bevy::math::Vec3;
 
+use super::mind::stand::Stand;
 use super::senses::Stance;
 use super::tune::ALARM_RISE;
 use crate::life::{Guild, Species};
@@ -45,6 +46,8 @@ pub struct Mood {
     pub threat: Vec3,
     /// Its stance at the last step.
     pub stance: Stance,
+    /// Where it keeps itself in a fight, set by the attacks every frame.
+    pub stand: Stand,
 }
 
 /// Returns how wary a species of `guild` is, 0 bold to 1 shy: plant eaters most, hunters least.

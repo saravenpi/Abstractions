@@ -15,6 +15,7 @@ use super::pounce::attack;
 use super::span::Drawn;
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
+use crate::combat::Swing;
 use crate::fauna::beast::Beast;
 use crate::fauna::rig::app_of;
 use crate::fauna::senses::{Focus, Stance};
@@ -37,7 +38,9 @@ fn biter(species: &Species) -> bool {
 fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     let (mut app, herd) = app_of(true, biter);
     assert!(herd.is_some(), "no herd of walkers that bite");
-    app.add_message::<Blow>().add_message::<Impact>();
+    app.add_message::<Blow>()
+        .add_message::<Impact>()
+        .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let world = app.world_mut();
     let life = world.resource::<Terrain>().globe().life().cloned();

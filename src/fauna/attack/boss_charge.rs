@@ -100,7 +100,7 @@ pub(super) fn step_charge(
     }
     let most = turn_limit(mind.pace, scene.gravity) * scene.dt;
     mind.target_dir = steer(mind.target_dir, scene.foe.1 - root.at, most);
-    let top = species.history.speed * beast.wits.health.pace();
+    let top = super::fight::top(species, scene.gravity) * beast.wits.health.pace();
     mind.pace = quicken(mind.pace, top, scene.gravity, scene.dt);
     if scene.owned {
         root.vel.at = mind.target_dir * mind.pace;

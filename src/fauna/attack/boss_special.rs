@@ -6,12 +6,11 @@ use std::f32::consts::{PI, TAU};
 
 use super::anatomy::mouth;
 use super::brace::{shaped, spans};
+use super::fight::tune::{BIG_WIND, BOSS_REST, BOSS_WIND};
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::timing::wind;
-use super::tune::{
-    CHARGE, CHARGE_RUN, FALL, GRIP, HEAD_DOWN, REAR, SCRAPE, SLOWEST, SPIT, STOMP, SWELL,
-};
+use super::tune::{CHARGE, CHARGE_RUN, FALL, GRIP, HEAD_DOWN, REAR, SCRAPE, SPIT, STOMP, SWELL};
 use crate::fauna::motion::brace::Brace;
 use crate::life::Species;
 use crate::life::body::Locomotion;
@@ -107,30 +106,44 @@ impl BossSpecial {
         }
     }
 
-    /// Returns the spans of the attack for a body of `species` under `gravity`: each is a share of the
-    /// wind-up of its size ([`wind`], at most [`SLOWEST`]), so a larger animal is slower. The strike of
-    /// a stomp is the fall of its reared front, the strike of a charge the run of [`CHARGE_RUN`] body
-    /// lengths, and the rest of a charge is at least the time its feet take to stop it.
+    /// Returns the spans of the attack for a body of `species` under `gravity`, at the Normal level of
+    /// the "Combat" setting. Each wind-up is a share of the wind-up of its size ([`wind`]) held within
+    /// [`BOSS_WIND`]: a player reads it and must answer at once; only the stomp, its one big attack,
+    /// may take up to [`BIG_WIND`]. Each rest is a share of that wind-up held within [`BOSS_REST`]:
+    /// the opening a player punishes. The strike of a stomp is the fall of its reared front, the strike
+    /// of a charge the run of [`CHARGE_RUN`] body lengths, and the rest of a charge is at least the time
+    /// its feet take to stop it.
     pub fn beat(self, species: &Species, gravity: f32) -> Beat {
         let (length, g) = (species.body.length, gravity.max(1e-3));
-        let base = wind(length, g).min(SLOWEST);
-        let top = species.history.speed.max(0.1);
+        let body = wind(length, g);
+        let base = body.clamp(BOSS_WIND.0, BOSS_WIND.1);
+        let open = body.clamp(BOSS_REST.0, BOSS_REST.1);
+        let top = super::fight::top(species, g).max(0.1);
         let (wind, strike, rest) = match self {
             BossSpecial::Stomp => {
                 let fall = (length * REAR[0].sin() / g).sqrt();
-                (STOMP.0, fall.clamp(FALL.0, FALL.1), STOMP.1 * base)
+                (
+                    (STOMP.0 * base).min(BIG_WIND),
+                    fall.clamp(FALL.0, FALL.1),
+                    STOMP.1 * open,
+                )
             }
             BossSpecial::Charge => {
                 let run = (CHARGE_RUN.0 * length / top).clamp(CHARGE_RUN.1, CHARGE_RUN.2);
-                (CHARGE.0, run, (CHARGE.1 * base).max(top / (GRIP * g)))
+                let stop = top / (GRIP * g);
+                (
+                    (CHARGE.0 * base).min(BOSS_WIND.1),
+                    run,
+                    (CHARGE.1 * open).max(stop),
+                )
             }
-            BossSpecial::Spit => (SPIT.0, SPIT.1 * base, SPIT.2 * base),
+            BossSpecial::Spit => (
+                (SPIT.0 * base).min(BOSS_WIND.1),
+                SPIT.1 * base,
+                SPIT.2 * open,
+            ),
         };
-        Beat {
-            wind: wind * base,
-            strike,
-            rest,
-        }
+        Beat { wind, strike, rest }
     }
 
     /// Returns how the body, `length` metres long, holds itself `t` seconds into `beat`: it rears and

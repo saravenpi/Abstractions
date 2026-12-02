@@ -7,7 +7,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::boss::BossCtx;
-use super::boss_mind::BossMind;
+use super::boss_arc::range;
+use super::boss_mind::{BossMind, BossSpecial};
+use super::tune::{CHARGE_FAR, SPIT_NEAR, WAVE_REACH};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::avatar::Avatar;
@@ -77,4 +79,38 @@ pub(super) fn growl(ctx: &mut BossCtx, beast: &Beast, species: &Species, rung: R
         cue: AudioCue::Call(call),
         from: Origin::At(ctx.anchor.to_render(beast.spot.planet(head)), reach),
     });
+}
+
+/// Returns true when an animal `length` metres long reaches a robot `dist` metres off along the
+/// ground with `special`: a stomp when its ring of dust gets there, a charge within a run, a spit
+/// within the range of its spit.
+pub fn reaches(special: BossSpecial, dist: f32, length: f32) -> bool {
+    match special {
+        BossSpecial::Stomp => dist <= WAVE_REACH * length,
+        BossSpecial::Charge => dist <= CHARGE_FAR + length,
+        BossSpecial::Spit => dist <= SPIT_NEAR * range(length),
+    }
+}
+
+/// Returns the attack an animal `length` metres long starts on a robot `dist` metres off along the
+/// ground, among those its body is `able` to make: a stomp when its ring of dust reaches the robot, a
+/// charge within a run, a spit within the range of its spit, or nothing.
+pub fn pick_special(
+    dist: f32,
+    length: f32,
+    able: impl Fn(BossSpecial) -> bool,
+) -> Option<BossSpecial> {
+    let near = reaches(BossSpecial::Stomp, dist, length);
+    let wanted = [
+        (near, BossSpecial::Stomp),
+        (
+            !near && reaches(BossSpecial::Charge, dist, length),
+            BossSpecial::Charge,
+        ),
+        (reaches(BossSpecial::Spit, dist, length), BossSpecial::Spit),
+    ];
+    let mut fit = wanted
+        .into_iter()
+        .filter(|&(fits, special)| fits && able(special));
+    fit.next().map(|(_, special)| special)
 }

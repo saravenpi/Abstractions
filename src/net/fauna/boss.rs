@@ -10,7 +10,9 @@ use abstractions_net::log::PlayerId;
 use abstractions_net::wire::{Act, AnimalKey, Attack, BOSS_ATTACK, ClientMsg, Event, ServerMsg};
 use bevy::prelude::*;
 
-use crate::fauna::{Beast, BossMind, BossSpecial, BossTold, Dead, RETELL, RemoteFauna, boss_hear};
+use crate::fauna::{
+    Beast, BossMind, BossSpecial, BossTold, Dead, Grit, RETELL, RemoteFauna, boss_hear,
+};
 use crate::net::link::{FromServer, Link};
 use crate::net::state::Remotes;
 use crate::player::Player;
@@ -115,7 +117,11 @@ pub(super) fn play(
     mut from: MessageReader<FromServer>,
     (link, remotes, terrain, anchor, clock, remote): Heard,
     location: Option<Res<Location>>,
-    (places, player): (Query<&Transform>, Query<Entity, With<Player>>),
+    (places, player, grit): (
+        Query<&Transform>,
+        Query<Entity, With<Player>>,
+        Option<Res<Grit>>,
+    ),
     mut bosses: Bosses,
 ) {
     let globe = terrain.globe();
@@ -143,6 +149,7 @@ pub(super) fn play(
             foe,
             at: beast.spot.local(anchor.to_frame(at)),
             follows: remote.contains(key),
+            grit: grit.as_deref().map_or(1.0, |grit| grit.0),
         };
         boss_hear(&mut mind, beast, species, &heard);
     }

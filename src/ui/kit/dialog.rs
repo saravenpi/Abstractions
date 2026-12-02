@@ -159,7 +159,7 @@ pub(in crate::ui) fn answer(
 
 /// The keys of an open dialog: Escape cancels, and Left, Right, Up, Down and Tab go to the
 /// other answer.
-pub(in crate::ui) fn keys(
+pub fn keys(
     keys: Res<ButtonInput<KeyCode>>,
     dialogs: Query<(Entity, &Dialog)>,
     answers: Query<Entity, With<Answer>>,

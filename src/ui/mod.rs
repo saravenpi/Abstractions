@@ -70,6 +70,7 @@ pub use keys::{
 };
 pub use kit::button::{button, button_large, icon_button, key_button};
 pub use kit::choice::{Choice, ChoiceMark, ChoiceOption, TabRow, choice, tabs};
+pub use kit::dialog::keys as dialog_keys;
 pub use kit::dialog::{Answer, Answered, DIALOG_GROUP, Dialog, Question, dialog, dialog_open};
 pub use kit::edit::{Edited, Value};
 pub use kit::field::{ClearField, FieldText, TextField, search_field, text_field};
@@ -98,7 +99,9 @@ pub use shade::hud_shadow;
 pub use shade::{OverWorld, Unshaded, reach};
 pub use sound::Cancels;
 pub use state::{EmptyState, NoticeRow, empty_state, notice_row};
-pub use style::{Filled, Look, Primary, Selected, Tone};
+pub use style::{
+    Face, Filled, Look, Primary, Selected, Tone, ink as ink_tone, shade as text_tone, surface,
+};
 pub use table::{cell, head, row_with, table_head, table_row, value_cell};
 pub use tile::{TallRow, Tile, card, line, row_tall};
 pub use toast::{Toast, Weight};

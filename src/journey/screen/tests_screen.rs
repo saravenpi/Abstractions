@@ -13,7 +13,7 @@ use super::{Pan, View};
 use crate::journey::deed::Deed;
 use crate::journey::progress::Progress;
 use crate::journey::tree;
-use crate::ui::{EmptyState, ICON_FONT, Legend, Page, Selected, Zone, theme};
+use crate::ui::{EmptyState, ICON_FONT, Legend, Page, Role, Selected, Zone, theme};
 
 /// Returns an app with the page spawned and drawn once, for an empty journey.
 fn app() -> App {
@@ -108,7 +108,7 @@ fn every_text_is_on_the_type_scale() {
             sizes.push(size);
         }
     }
-    let scale = [theme::FONT_SMALL, theme::FONT_BODY, theme::FONT_HEADING];
+    let scale = [Role::Small.size(), Role::Body.size(), Role::Heading.size()];
     assert!(sizes.iter().all(|size| scale.contains(size)), "{sizes:?}");
     assert!(sizes.len() <= 3, "{sizes:?}");
 }

@@ -10,7 +10,7 @@ use super::progress::Progress;
 use super::quest;
 use crate::screens::{Screen, in_control};
 use crate::settings::{Persistent, Settings};
-use crate::ui::{Icon, KeyLine, OverWorld, Tone, icon, key_text, text, theme};
+use crate::ui::{Icon, KeyLine, OverWorld, Role, Tone, icon, key_text, text, theme};
 
 /// Pixels from the top of the screen to the tracker: under the coordinates and the climate.
 pub const TOP: f32 = 200.0;
@@ -45,7 +45,7 @@ fn heading(title: String) -> impl Bundle {
     };
     let name = (
         StepName,
-        text(title, theme::FONT_SMALL, theme::TEXT),
+        text(title, Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     );
     (row, children![icon(Icon::Route, Tone::Plain), name])
@@ -64,7 +64,7 @@ pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    let said = (StepWords, key_text(words, theme::FONT_SMALL, theme::TEXT));
+    let said = (StepWords, key_text(words, Role::Small, theme::TEXT));
     commands.spawn((
         Tracker,
         OverWorld,
@@ -85,7 +85,7 @@ pub(super) fn fill(
     let Some(step) = quest::current(&progress) else {
         return;
     };
-    name.set_if_neq(Text::new(quest::title(step, &progress)));
+    name.set_if_neq(Text(quest::title(step, &progress).into()));
     **words = step.line();
 }
 

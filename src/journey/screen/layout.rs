@@ -5,6 +5,7 @@
 use bevy::math::Vec2;
 
 use crate::journey::tree;
+use crate::ui::Role;
 use crate::ui::theme;
 
 /// Pixels from one column of the tree to the next.
@@ -26,7 +27,7 @@ pub const GAP: f32 = theme::S2;
 pub const TURN: f32 = theme::S3;
 
 /// Letters of small text that fit in the name beside a tile.
-pub const NAME_CHARS: usize = (NAME / (theme::FONT_SMALL * theme::GLYPH_ASPECT)) as usize;
+pub const NAME_CHARS: usize = (NAME / Role::Small.glyph()) as usize;
 
 /// The zooms of the picture, from the whole tree to a close look.
 pub const ZOOMS: [f32; 3] = [0.5, 1.0, 1.5];

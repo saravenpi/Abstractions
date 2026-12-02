@@ -8,7 +8,7 @@ use crate::journey::node::Branch;
 use crate::journey::progress::Progress;
 use crate::journey::quest;
 use crate::journey::tree;
-use crate::ui::{Icon, Tone, caps, empty_state, entry, key_hint, key_text, text, theme};
+use crate::ui::{Icon, Role, Tone, caps, empty_state, entry, key_hint, key_text, text, theme};
 
 /// What the screen says once every step is met or skipped.
 pub const OVER: &str = "The first hour is done. The tree has more to find.";
@@ -36,12 +36,12 @@ pub fn fresh(progress: &Progress) -> bool {
 pub fn step(card: &mut ChildSpawnerCommands, progress: &Progress) {
     card.spawn(caps("Quest"));
     let Some(step) = quest::current(progress) else {
-        card.spawn(text(OVER, theme::FONT_SMALL, theme::TEXT_2));
+        card.spawn(text(OVER, Role::Small, theme::TEXT_2));
         return;
     };
     let place = quest::title(step, progress);
-    card.spawn(text(place, theme::FONT_SMALL, theme::TEXT_2));
-    card.spawn(key_text(step.line(), theme::FONT_SMALL, theme::TEXT));
+    card.spawn(text(place, Role::Small, theme::TEXT_2));
+    card.spawn(key_text(step.line(), Role::Small, theme::TEXT));
     card.spawn(key_hint("Skip this step", SKIP));
 }
 
@@ -56,10 +56,10 @@ fn tally(branch: Branch, progress: &Progress) -> impl Bundle {
         ..default()
     };
     let said = (
-        text(format!("{done} of {all}"), theme::FONT_SMALL, theme::TEXT_2),
+        text(format!("{done} of {all}"), Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     );
-    let name = entry(branch.icon(), branch.name(), theme::FONT_SMALL, Tone::Plain);
+    let name = entry(branch.icon(), branch.name(), Role::Small, Tone::Plain);
     (row, children![name, said])
 }
 

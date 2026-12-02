@@ -69,7 +69,7 @@ pub(super) fn redraw(
         .despawn_children()
         .with_children(|tallies| side::tallies(tallies, &progress));
     let done = tree::nodes().filter(|node| progress.is_done(node.id));
-    **tally = Text::new(format!("{} of {}", done.count(), tree::len()));
+    **tally = Text(format!("{} of {}", done.count(), tree::len()));
 }
 
 /// Slides the picture to where the pan puts it.

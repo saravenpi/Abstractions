@@ -20,6 +20,7 @@ use crate::ui::style::Tone;
 use crate::ui::table::row_with;
 use crate::ui::text::label;
 use crate::ui::theme;
+use crate::ui::units::fixed;
 
 /// Width in pixels of the track of a slider.
 pub const TRACK: f32 = theme::span(2);
@@ -61,7 +62,7 @@ impl Slider {
 
     /// Returns what the row prints for the value: a whole percentage.
     pub fn shown(&self) -> String {
-        format!("{:.0}%", self.value * 100.0)
+        format!("{}%", fixed(self.value * 100.0, 0))
     }
 }
 

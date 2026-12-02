@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::crosshair::Crosshair;
+use super::shake::Shake;
 
 /// How large the interface is drawn, as a share of the size its window gives it.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -116,6 +117,8 @@ pub struct Gameplay {
     pub quest_tracker: bool,
     /// How much small life is drawn around the player.
     pub small_life: SmallLife,
+    /// How much the camera shakes and punches in a fight.
+    pub shake: Shake,
 }
 
 impl Default for Gameplay {
@@ -131,6 +134,7 @@ impl Default for Gameplay {
             toasts: super::Toasts::All,
             quest_tracker: true,
             small_life: SmallLife::Full,
+            shake: Shake::Low,
         }
     }
 }

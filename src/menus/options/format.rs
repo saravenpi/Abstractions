@@ -93,6 +93,7 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
         Field::CrosshairColour => settings.gameplay.crosshair.colour.label().to_string(),
         Field::Toasts => settings.gameplay.toasts.label().to_string(),
         Field::SmallLife => settings.gameplay.small_life.label().to_string(),
+        Field::ScreenShake => settings.gameplay.shake.label().to_string(),
         Field::Hitstop => strength(settings.gameplay.hitstop),
         Field::Key(bind) => short(&labels.label(bind.key(&c.keys))),
         _ => String::new(),

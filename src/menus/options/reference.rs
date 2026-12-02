@@ -39,10 +39,11 @@ fn fixed(key: &str, action: &str) -> impl Bundle {
 }
 
 /// What the mouse and held keys do on foot, which no row can rebind.
-const FOOT_FIXED: [(&str, &str); 7] = [
+const FOOT_FIXED: [(&str, &str); 8] = [
     ("Mouse", "Look around"),
     ("Left mouse", "Swing, stab"),
     ("Right mouse", "Guard"),
+    ("Middle mouse", "Lock on"),
     ("Wheel", "Zoom camera"),
     ("Jump in air", "Spread or fold"),
     ("Sprint, fall", "Boots brake"),

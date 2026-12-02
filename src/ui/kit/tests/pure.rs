@@ -95,6 +95,10 @@ fn switches_and_sweeps_hold() {
     assert_eq!(switch_look(true).2, JustifyContent::FlexEnd);
     assert_eq!(switch_look(false).0, theme::HAIRLINE);
     assert_eq!(switch_look(false).2, JustifyContent::FlexStart);
+    assert!(
+        sweep_offset(0.0).abs() < 1e-4,
+        "the sweep starts at the left end"
+    );
     for tenth in 0..100 {
         let left = sweep_offset(tenth as f32 * 0.1);
         assert!((0.0..=75.0).contains(&left), "{left}");

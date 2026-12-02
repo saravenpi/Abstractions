@@ -9,6 +9,9 @@ use super::rig::{WELL_INSIDE, caves, ground, sharing, shell, under};
 use crate::world::Terrain;
 use crate::world::mesh::Frame;
 
+/// Metres over the line from the top of the ramp to the first ring a ray reading the ramp starts from.
+const HEAD: f32 = 1.5;
+
 /// Returns the height in frame metres a ray dropped into the mouth of `plan` starts from: 8 m over the
 /// entrance, or 2 m over the highest end of `lip`, its rim, where a mouth in a steep slope raises its rim
 /// higher. A ray must start in the open air over the hole, not inside the hill behind a high rim.
@@ -85,7 +88,9 @@ fn nothing_under_a_mouth_is_open() {
 }
 
 /// The way in is walkable: from the back of the hole down the ramp to the first ring of the tunnel
-/// the floor never rises or falls faster than one in one, under the 50 degrees a body stands on.
+/// the floor never rises or falls faster than one in one, under the 50 degrees a body stands on. Over
+/// the ramp the floor is read from a body's height over the line down to the first ring, not from the
+/// sky: the arch of an arch mouth and the brow of a cliff mouth span the way in over a walking body.
 #[test]
 fn the_ramp_of_a_mouth_is_walkable() {
     let terrain = Terrain::new(42);
@@ -96,7 +101,7 @@ fn the_ramp_of_a_mouth_is_walkable() {
         let over = |along: f32| Vec3::new(way.x * along, high, way.y * along);
         let top = Vec3::Y * (plan.entry_y - 0.5);
         let outside = (0..=8).map(|k| over(-back * (1.0 - k as f32 / 8.0)));
-        let within = (1..=12).map(|k| top.lerp(first, k as f32 / 12.0));
+        let within = (1..=12).map(|k| top.lerp(first, k as f32 / 12.0) + Vec3::Y * HEAD);
         let floor: Vec<Vec3> = outside
             .chain(within)
             .map(|from| from.with_y(under(&collider, from).expect("the ramp")))

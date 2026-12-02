@@ -116,6 +116,8 @@ pub struct Gameplay {
     pub quest_tracker: bool,
     /// How much small life is drawn around the player.
     pub small_life: SmallLife,
+    /// How strongly the thing the crosshair aims at is outlined.
+    pub outline: super::Outline,
 }
 
 impl Default for Gameplay {
@@ -131,6 +133,7 @@ impl Default for Gameplay {
             toasts: super::Toasts::All,
             quest_tracker: true,
             small_life: SmallLife::Full,
+            outline: super::Outline::Subtle,
         }
     }
 }

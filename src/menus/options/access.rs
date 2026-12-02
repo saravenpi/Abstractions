@@ -17,6 +17,7 @@ fn seeing() -> impl Bundle {
         stepper("Interface size", Field::Interface),
         stepper("Markers over the world", Field::WorldMarkers),
         stepper("Toasts", Field::Toasts),
+        stepper("Outline", Field::Outline),
     ]
 }
 

@@ -53,6 +53,7 @@ pub enum Field {
     Toasts,
     GrassDensity,
     SmallLife,
+    Outline,
     Key(Bind),
 }
 
@@ -142,6 +143,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::CrosshairColour => play.crosshair.colour = play.crosshair.colour.moved(dir),
         Field::Toasts => play.toasts = play.toasts.moved(dir),
         Field::SmallLife => play.small_life = play.small_life.moved(dir),
+        Field::Outline => play.outline = play.outline.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         _ => {}
     }

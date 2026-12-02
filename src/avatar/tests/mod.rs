@@ -14,6 +14,7 @@ mod falls;
 mod filling;
 mod flown;
 mod folding;
+mod footing;
 mod gait;
 mod hands;
 mod hunch;

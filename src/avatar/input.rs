@@ -58,4 +58,8 @@ pub struct AvatarPose {
     /// nothing measures it, as for the body of another player: the winged poses then lie
     /// along `pitch` and `bank`.
     pub attitude: Option<Quat>,
+    /// The ground under the left and the right foot, read under each hip: `x` how high it lies
+    /// over the rest soles, `y` how much it rises per metre ahead, both in meters in the frame of
+    /// the body. Zero where nothing reads it: the feet then stand on the flat plane of the soles.
+    pub ground: [Vec2; 2],
 }

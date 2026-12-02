@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::air::belly;
 use super::gait::advance;
+use super::soles::settle;
 use super::touch::{lie, spin};
 use super::tune::{
     ARCH_SECONDS, CROUCH, CROUCH_RATE, CROUCH_SOFT, DIP_LIMIT, DIP_RATE, DIP_SPEED, GIVE_SLOW,
@@ -66,6 +67,9 @@ pub struct Clock {
     /// How far the body lies along the ground, from 0 (on its feet) to 1 (on its belly): what it
     /// came in with, held from the touchdown on.
     pub lain: f32,
+    /// The ground under the feet as the planted poses read it: the input's, settled over a tenth
+    /// of a second, see `soles::settle`.
+    pub ground: [Vec2; 2],
 }
 
 /// Hermite ramp from 0 at `low` to 1 at `high`.
@@ -172,5 +176,6 @@ impl Clock {
         self.belly += (flat - self.belly).clamp(-turn, turn);
         lie(self, input, dt);
         spin(self, input, dt);
+        self.ground = settle(self.ground, input.ground, dt);
     }
 }

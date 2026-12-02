@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::boss_mind::{BossMind, BossSpecial};
-use super::tune::RETELL;
+use super::tune::{RETELL, SAME};
 use crate::fauna::beast::Beast;
 use crate::life::Species;
 
@@ -38,14 +38,27 @@ pub struct BossTold {
     pub foe: Option<Entity>,
     /// The middle of that robot in the frame of the animal.
     pub at: Vec3,
+    /// True when this machine follows the animal: another machine steers it, and what that machine
+    /// tells wins over an attack this machine began while it still thought it steered the animal.
+    pub follows: bool,
+}
+
+/// Returns true when `mind` is already in the attack `told`: the same one, begun within [`SAME`]
+/// seconds of it.
+fn same(mind: &BossMind, told: &BossTold) -> bool {
+    mind.active == Some(told.special) && (mind.timer - told.late).abs() < SAME
 }
 
 /// Starts the attack `told` on `beast` of `species`, `told.late` seconds in, and returns true. It
-/// returns false and changes nothing when the animal is already in an attack, which is how a second
-/// telling of the same attack is dropped, or when the wind-up and the strike are already over.
+/// returns false and changes nothing when the wind-up and the strike are already over, or when the
+/// animal is already in an attack: the same one told again, or its own while this machine steers
+/// it. A machine that follows the animal drops an attack of its own for the one it is told: two
+/// machines that both began one before they knew who steers the animal end in the same attack, the
+/// one of the machine that steers it, which is the player of the lowest number.
 pub fn boss_hear(mind: &mut BossMind, beast: &Beast, species: &Species, told: &BossTold) -> bool {
     let beat = told.special.beat(species, told.gravity);
-    if mind.active.is_some() || told.late >= beat.wind + beat.strike {
+    let kept = mind.active.is_some() && (!told.follows || same(mind, told));
+    if kept || told.late >= beat.wind + beat.strike {
         return false;
     }
     let gap = told.at - beast.motion.root.at;

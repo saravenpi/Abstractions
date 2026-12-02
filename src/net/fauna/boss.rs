@@ -72,6 +72,18 @@ pub(super) fn tell(
     }
 }
 
+/// Returns the robot the attack told goes for, as [`puppet_of`] gives it, and where it stands in render
+/// space: the puppet of the `target` player, or the robot `me` of this machine.
+fn aim(
+    remotes: &Remotes,
+    (target, you): (Option<PlayerId>, Option<PlayerId>),
+    (places, me): (&Query<&Transform>, Option<Entity>),
+) -> (Option<Entity>, Vec3) {
+    let foe = puppet_of(remotes, target, you);
+    let stands = foe.or(me).and_then(|e| places.get(e).ok());
+    (foe, stands.map_or(Vec3::ZERO, |t| t.translation))
+}
+
 /// What the attacks told are placed by: the session, the planet and the clock.
 type Heard<'w> = (
     Res<'w, Link>,
@@ -79,6 +91,7 @@ type Heard<'w> = (
     Res<'w, Terrain>,
     Res<'w, Anchor>,
     Res<'w, Clock>,
+    Res<'w, RemoteFauna>,
 );
 
 /// Returns the attack of the largest animal `told` is, when it is one and happens on `body`.
@@ -89,10 +102,11 @@ fn special_of(told: &Attack, body: Option<&Location>) -> Option<BossSpecial> {
 }
 
 /// Starts on the largest animals drawn here the attacks the machines that steer them told of, each as
-/// far in as the shared clock says. An animal already in an attack keeps it.
+/// far in as the shared clock says. An animal already in an attack keeps it, unless this machine
+/// follows the animal and is told another attack than the one it began itself.
 pub(super) fn play(
     mut from: MessageReader<FromServer>,
-    (link, remotes, terrain, anchor, clock): Heard,
+    (link, remotes, terrain, anchor, clock, remote): Heard,
     location: Option<Res<Location>>,
     (places, player): (Query<&Transform>, Query<Entity, With<Player>>),
     mut bosses: Bosses,
@@ -113,17 +127,18 @@ pub(super) fn play(
         let Some(species) = life.species.get(usize::from(beast.index)) else {
             continue;
         };
-        let foe = puppet_of(&remotes, told.target, link.you);
-        let stands = foe.or(player.single().ok());
-        let at = stands
-            .and_then(|e| places.get(e).ok())
-            .map_or(Vec3::ZERO, |t| t.translation);
+        let (foe, at) = aim(
+            &remotes,
+            (told.target, link.you),
+            (&places, player.single().ok()),
+        );
         let heard = BossTold {
             special,
             late: (clock.seconds - told.started) as f32,
             gravity: globe.gravity() as f32,
             foe,
             at: beast.spot.local(anchor.to_frame(at)),
+            follows: remote.contains(key),
         };
         boss_hear(&mut mind, beast, species, &heard);
     }

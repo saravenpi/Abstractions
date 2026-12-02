@@ -9,7 +9,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::tests::YOU;
-use super::tests_handoff::client;
+use super::tests::ground;
+use super::tests_handoff::{client, pose};
 use crate::fauna::motion::Motion;
 use crate::fauna::rig::{planet, view};
 use crate::fauna::senses::Wits;
@@ -150,4 +151,28 @@ fn an_owner_leaving_does_not_cancel_or_repeat_the_attack() {
     let on = told(&wire_b);
     assert!(!on.is_empty(), "nobody tells the attack on");
     assert!(on.iter().all(|attack| attack.kind == BOSS_ATTACK));
+}
+
+/// Two machines that each began an attack before they knew who steers the animal end in the same
+/// one: the machine that follows the animal drops its stomp for the charge it is told, and the
+/// machine that steers it keeps its own attack when it is told another.
+#[test]
+fn the_attack_of_the_machine_that_steers_wins() {
+    let (mut a, wire_a) = client("boss-race-a", (YOU, PEER));
+    let (mut b, wire_b) = client("boss-race-b", (PEER, YOU));
+    boss(&mut a);
+    boss(&mut b);
+    stomp(&mut a);
+    stomp(&mut b);
+    a.update();
+    let mut charge = told(&wire_a)[0];
+    charge.kind = BOSS_ATTACK + BossSpecial::Charge.code();
+    hear(&mut a, &wire_a, &[charge], &b);
+    assert_eq!(mind(&mut a).active, Some(BossSpecial::Stomp));
+    let steered = pose(YOU, (900, 0), ground().1, (4, 1.0));
+    let mut wire = wire_b.lock().unwrap();
+    wire.events.push_back(ClientEvent::Datagram(steered));
+    drop(wire);
+    hear(&mut b, &wire_b, &[charge], &a);
+    assert_eq!(mind(&mut b).active, Some(BossSpecial::Charge));
 }

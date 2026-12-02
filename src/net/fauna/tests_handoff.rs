@@ -69,7 +69,12 @@ fn place(app: &mut App) -> DVec3 {
 }
 
 /// Returns one fauna datagram from `sender` holding the animal `key` at `pos` with the stance `stance`.
-fn pose(sender: PlayerId, key: (u64, u8), pos: DVec3, (stance, time): (u8, f64)) -> Vec<u8> {
+pub(super) fn pose(
+    sender: PlayerId,
+    key: (u64, u8),
+    pos: DVec3,
+    (stance, time): (u8, f64),
+) -> Vec<u8> {
     let pose = FaunaPose {
         herd: key.0,
         slot: key.1,

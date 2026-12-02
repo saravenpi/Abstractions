@@ -221,3 +221,7 @@ pub const CLOD: f32 = 0.05;
 /// Seconds between two tellings of an attack of the largest animal to the other players while it
 /// lasts: a player who joins or comes near sees it within that time.
 pub const RETELL: f32 = 1.0;
+
+/// Seconds two tellings of an attack of the largest animal may differ on when it began and still be
+/// the same attack: the clocks of two machines are within a second of each other.
+pub const SAME: f32 = 1.0;

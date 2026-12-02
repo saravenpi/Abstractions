@@ -129,7 +129,7 @@ pub fn plugin(app: &mut App) {
                     .before(Posed)
                     .run_if(resource_exists::<Link>),
                 clear_offline.run_if(not(resource_exists::<Link>)),
-                (boss::play.after(Receive).before(Posed), boss::tell)
+                (boss::play.after(recv::ingest).before(Posed), boss::tell)
                     .chain()
                     .run_if(resource_exists::<Link>)
                     .run_if(resource_exists::<Terrain>)

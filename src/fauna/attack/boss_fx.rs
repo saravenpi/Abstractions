@@ -6,7 +6,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
-use super::boss_arc::{fly, force, hits};
+use super::boss_arc::{STEP, fly, force, hits};
 use super::boss_dust::{Burst, count, throw, thud};
 use super::tune::{FLECKS, GLOB_FAN, GLOB_LIFE};
 use crate::audio::Impact;
@@ -39,6 +39,9 @@ pub struct BossProjectile {
     pub gravity: f32,
     /// Seconds since it left the mouth.
     pub age: f32,
+    /// Steps of [`STEP`] seconds it flew so far. It flies in whole steps, whatever the frame rate, so
+    /// its arc is the same on every machine and the one the animal aimed along.
+    pub flown: u32,
     /// Its radius in metres: the ball drawn and the ball that hits are the same.
     pub radius: f32,
     /// Its linear RGB colour, which its splash keeps.
@@ -85,6 +88,7 @@ pub(super) fn spawn_spit(
             vel: Quat::from_rotation_y((i as f32 - mid) * GLOB_FAN) * vel,
             gravity,
             age: 0.0,
+            flown: 0,
             radius,
             colour,
         };
@@ -128,7 +132,8 @@ fn end(out: &mut Ends, anchor: &Anchor, glob: &BossProjectile, hit: bool) {
     throw(&mut out.flings, &splash, count(FLECKS.2, calm));
 }
 
-/// Flies every [`BossProjectile`] on its arc through the air of the planet, ends it on the local robot
+/// Flies every [`BossProjectile`] on its arc through the air of the planet, in steps of [`STEP`]
+/// seconds and drawn between two steps where its velocity takes it, ends it on the local robot
 /// when it touches it or on the ground it meets, and takes it away then, or once it grew old.
 pub fn tick_projectiles(
     mut commands: Commands,
@@ -143,9 +148,14 @@ pub fn tick_projectiles(
     for (entity, mut glob, mut placed) in &mut globs {
         let (spot, was) = (glob.spot, glob.at);
         let air = (glob.gravity, drag(glob.radius, thick));
-        (glob.at, glob.vel) = fly(was, glob.vel, air, dt);
         glob.age += dt;
-        placed.pos = spot.planet(glob.at);
+        let due = (glob.age / STEP) as u32;
+        for _ in glob.flown..due {
+            (glob.at, glob.vel) = fly(glob.at, glob.vel, air, STEP);
+        }
+        glob.flown = due.max(glob.flown);
+        let ahead = glob.vel * (glob.age - glob.flown as f32 * STEP);
+        placed.pos = spot.planet(glob.at + ahead);
         let hit = robot.is_some_and(|r| hits((was, glob.at), spot.local(r), glob.radius));
         let landed = glob.at.y - glob.radius <= spot.ground(&terrain, glob.at.xz());
         if hit || landed {

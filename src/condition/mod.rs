@@ -10,12 +10,14 @@ mod gear;
 mod luck;
 mod part;
 mod shield;
+mod stamina;
 mod summary;
 pub mod tune;
 
 pub use luck::luck;
 pub use part::{PARTS, Part};
 pub use shield::Shield;
+pub use stamina::Stamina;
 
 #[cfg(test)]
 mod tests;
@@ -68,9 +70,13 @@ impl Condition {
     }
 }
 
-/// Registers the condition and energy shield of the robot.
+/// Registers the condition, the energy shield and the stamina of the robot.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Condition>()
         .init_resource::<Shield>()
-        .add_systems(Update, shield::recharge);
+        .init_resource::<Stamina>()
+        .add_systems(
+            Update,
+            (shield::recharge, stamina::recover.run_if(stamina::tired)),
+        );
 }

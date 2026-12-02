@@ -177,6 +177,8 @@ fn strike(
         cut: false,
         dir: (robot - from).normalize_or(up),
         momentum: SLAM.1 * share,
+        by: None,
+        kind: crate::combat::Blow::Blast,
     });
 }
 

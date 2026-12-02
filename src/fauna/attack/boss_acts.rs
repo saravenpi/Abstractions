@@ -83,6 +83,8 @@ fn tread(ctx: &BossCtx, beast: &Beast, species: &Species, scene: &Scene) -> Blow
         cut: false,
         dir: ctx.anchor.rotation_to_render(beast.spot.rot) * down,
         momentum: meets(Kind::Swipe, species.history.mass) * fall,
+        by: None,
+        kind: crate::combat::Blow::Blunt,
     }
 }
 

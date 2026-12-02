@@ -15,4 +15,8 @@ pub struct Blow {
     pub dir: Vec3,
     /// Momentum the blow delivered, in kilogram metres per second.
     pub momentum: f32,
+    /// What struck: the animal, or nothing for a blow whose striker is not drawn here.
+    pub by: Option<Entity>,
+    /// What kind of blow it is.
+    pub kind: crate::combat::Blow,
 }

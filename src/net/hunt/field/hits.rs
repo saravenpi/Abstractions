@@ -35,6 +35,11 @@ pub fn play(
             cut: blow.cut,
             dir: (turn * Vec3::from(blow.dir)).normalize_or_zero(),
             momentum: blow.momentum,
+            by: None,
+            kind: match blow.cut {
+                true => crate::combat::Blow::Slash,
+                false => crate::combat::Blow::Blunt,
+            },
         });
     }
 }

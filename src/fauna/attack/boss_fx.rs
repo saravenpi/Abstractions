@@ -116,6 +116,8 @@ fn end(out: &mut Ends, anchor: &Anchor, glob: &BossProjectile, hit: bool) {
             cut: false,
             dir: turn * glob.vel.normalize_or(Vec3::NEG_Y),
             momentum,
+            by: None,
+            kind: crate::combat::Blow::Spit,
         });
     }
     out.sounds.write(thud(at, joules, (momentum, true)));

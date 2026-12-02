@@ -9,9 +9,13 @@
 //! What a hurt part can no longer do is read by the systems that drive it, from the same
 //! condition: see the effects on [`Condition`](crate::condition::Condition).
 
+mod dodge;
 pub mod eye;
+mod hurtbox;
+mod judge;
 pub mod limp;
 mod panel;
+mod pause;
 pub mod plates;
 mod scar;
 mod shove;
@@ -20,6 +24,8 @@ mod stagger;
 mod take;
 pub mod tune;
 
+#[cfg(test)]
+mod tests_judge;
 #[cfg(test)]
 mod tests_look;
 #[cfg(test)]
@@ -35,8 +41,11 @@ use bevy::time::common_conditions::on_timer;
 use super::AvatarSet;
 use super::animate::Skeleton;
 use super::blow::Blow;
-use crate::condition::Condition;
-use crate::screens::playing;
+use crate::condition::{Condition, Stamina};
+use crate::screens::{in_control, playing};
+pub use dodge::Dodging;
+pub use hurtbox::{Hurtboxes, hurtboxes};
+pub use judge::{Defence, Verdict};
 use panel::Loose;
 pub use scar::Scars;
 use spark::Spark;
@@ -56,9 +65,32 @@ fn fresh(bodies: Query<(), Added<Skeleton>>) -> bool {
     !bodies.is_empty()
 }
 
-/// Registers the harm of blows and how the body shows it.
+/// Registers the defence of the local robot and the hit-stop of every hit: the dodge started by its
+/// key before the controller moves the body and aged every frame while one is under way, and the
+/// pause each hit of a fight starts.
+fn dodges(app: &mut App) {
+    app.init_resource::<Stamina>()
+        .init_resource::<crate::combat::HitStop>()
+        .add_message::<crate::combat::Hit>()
+        .add_message::<crate::combat::Evade>()
+        .add_systems(
+            Update,
+            (
+                dodge::dodge
+                    .run_if(dodge::asked)
+                    .run_if(in_control)
+                    .before(crate::player::PlayerSet::Move),
+                dodge::settle.run_if(any_with_component::<Dodging>),
+                pause::pause.run_if(on_message::<crate::combat::Hit>),
+            )
+                .run_if(playing),
+        );
+}
+
+/// Registers the harm of blows, the dodge, and how the body shows it.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Condition>();
+    dodges(app);
     let ready = resource_exists::<Scars>;
     let changed = resource_changed::<Condition>.or_else(fresh).and_then(ready);
     let drizzle = on_timer(Duration::from_secs_f32(tune::DRIZZLE)).and_then(ready);

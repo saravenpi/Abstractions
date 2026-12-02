@@ -7,8 +7,10 @@ use bevy::prelude::*;
 
 use super::SunDir;
 use super::atmosphere::horizon_dip;
+use super::bodies::angle;
 use super::celestial::smoothstep;
 use super::clouds::CloudCrossing;
+use super::eclipse;
 use super::exposure::Field;
 use super::galaxy_light::GalaxyLight;
 use super::glare;
@@ -92,7 +94,24 @@ impl SkyInputs<'_> {
     }
 }
 
-/// Centers the dome on the camera and refreshes the shader values.
+impl SkyInputs<'_> {
+    /// Returns the angular radius in radians of the star of the system, 0 outside a world, and
+    /// the exposure gain the corona is drawn at, 0 below the surface of a sea.
+    fn corona(&self, look: &SkyLook) -> (f32, f32) {
+        let star = self.local.0.as_ref().map(|near| near.system.star.radius);
+        let size = star.map_or(0.0, |radius| {
+            angle(radius, self.vantage.observer.eye.length())
+        });
+        let gain = match look.murk {
+            Some(_) => 0.0,
+            None => self.field.gain(),
+        };
+        (size, gain)
+    }
+}
+
+/// Centers the dome on the camera and refreshes the shader values. An eclipse dims the glow of
+/// the star in the air and shows its corona.
 fn update_dome(
     inputs: SkyInputs,
     mut domes: Query<
@@ -105,7 +124,9 @@ fn update_dome(
     >,
     mut materials: ResMut<Assets<SkyMaterial>>,
 ) {
-    let mut sky = SkyUniform::new(&inputs.palette, &inputs.look());
+    let look = inputs.look();
+    let mut sky = SkyUniform::new(&inputs.palette, &look);
+    eclipse::shade(&mut sky, inputs.sun.covered, inputs.corona(&look));
     let veil = skylight::veil(inputs.field.luminance(), inputs.vantage.air);
     sky.galaxy.x *= skylight::band(veil);
     let pose =

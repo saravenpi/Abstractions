@@ -1,5 +1,6 @@
-//! Moons and rings as the sky sees them: the phase a body shows, the shadows the bodies of one
-//! planet cast on each other and on the camera, and the light a real moon gives at night.
+//! Moons and rings as the sky sees them: the phase a body shows, the share of the star the
+//! bodies of the system hide from each other and from the camera, the shadow of the rings, and
+//! the light a real moon gives at night.
 //!
 //! `bodies.wesl` and `rings.wesl` draw the same ring coverage and shadows; keep them in step.
 
@@ -8,8 +9,8 @@ use std::f32::consts::TAU;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::atmosphere::shadow;
 use super::celestial::smoothstep;
+use super::eclipse::covered;
 use super::nearby::Nearby;
 use super::vantage::Vantage;
 use crate::universe::{BodyId, PlanetSpec, Rings};
@@ -76,10 +77,12 @@ pub fn ring_shadow(from: DVec3, sun: DVec3, rings: &Rings) -> f32 {
     1.0 - coverage(rings, hit.length())
 }
 
-/// Returns the share of starlight that reaches the point `at`, metres from the star, past the
-/// bodies of `family` at `time`: every one but `own` by its globe, and every one by its rings.
+/// Returns the share of starlight that reaches the point `at`, metres from a star of `star`
+/// metres of radius, past the bodies of `family` at `time`: every one but `own` by the share of
+/// the disc of the star its globe covers from there, and every one by its rings.
 pub fn eclipse<'a>(
     at: DVec3,
+    star: f64,
     family: impl Iterator<Item = &'a PlanetSpec>,
     own: BodyId,
     time: f64,
@@ -87,16 +90,16 @@ pub fn eclipse<'a>(
     let sun = (-at).normalize_or(DVec3::X);
     family
         .map(|body| {
-            let from = at - body.position(time);
+            let centre = body.position(time);
             let globe = match body.id == own {
                 true => 1.0,
-                false => shadow(from, sun, body.radius),
+                false => 1.0 - covered(at, star, (centre, body.radius)),
             };
             globe
                 * body
                     .rings
                     .as_ref()
-                    .map_or(1.0, |r| ring_shadow(from, sun, r))
+                    .map_or(1.0, |r| ring_shadow(at - centre, sun, r))
         })
         .product()
 }

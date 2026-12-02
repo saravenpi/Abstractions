@@ -5,9 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Solar eclipses happen for real. When a moon or a planet passes in front of the star, the body covers its disc, and the sunlight, the glare and the daylight of the sky drop by the share of the disc it hides. At totality the sky goes as dark as night, the stars come out and the corona shows around the star. A moon that passes behind its planet goes dark by the same rule, with a soft edge the width of the star.
+
 ### Changed
 
 - On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
+
+### Fixed
+
+- The sun no longer shows a black centre. A planet or a moon that passed between you and the star, its night side toward you, was drawn as a black dot at least a pixel wide, most of the width of the star, for as long as it crossed the disc. A body that shows its night side is now drawn at its true size.
 
 ## [0.13.0] - 2026-11-25
 

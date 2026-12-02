@@ -107,14 +107,15 @@ fn bodies_of_one_planet_shade_each_other() {
         ..planet.clone()
     };
     let family = [planet.clone(), moon.clone()];
+    let star = universe.system(planet.id.star).star.radius;
     let noon = center + sun * RADIUS;
     assert!((moon.position(0.0) - center).normalize().dot(sun) > 0.9999);
-    assert_eq!(eclipse(noon, family.iter(), planet.id, 0.0), 0.0);
+    assert_eq!(eclipse(noon, star, family.iter(), planet.id, 0.0), 0.0);
     let dusk = center + DVec3::Y.cross(sun) * RADIUS;
-    assert_eq!(eclipse(dusk, family.iter(), planet.id, 0.0), 1.0);
-    assert_eq!(eclipse(noon, family[..1].iter(), planet.id, 0.0), 1.0);
+    assert_eq!(eclipse(dusk, star, family.iter(), planet.id, 0.0), 1.0);
+    assert_eq!(eclipse(noon, star, family[..1].iter(), planet.id, 0.0), 1.0);
     assert_eq!(
-        eclipse(moon.position(0.0), family.iter(), moon.id, 0.0),
+        eclipse(moon.position(0.0), star, family.iter(), moon.id, 0.0),
         1.0
     );
 }

@@ -3,6 +3,7 @@
 //! the planets that have them.
 
 mod bake;
+mod dot;
 mod giant;
 mod light;
 mod lod;
@@ -17,6 +18,8 @@ mod tests;
 mod tests_app;
 #[cfg(test)]
 mod tests_bake;
+#[cfg(test)]
+mod tests_dot;
 #[cfg(test)]
 mod tests_giant;
 #[cfg(test)]
@@ -47,9 +50,6 @@ use crate::world::{Chunks, Link, Planet};
 /// Angular radius in radians under which the disc of the star is not drawn: a ball under two pixels
 /// across is not steady, and the point the star field draws for it is far wider and brighter.
 pub const STAR_POINT: f32 = 0.0009;
-
-/// Smallest angular radius in radians a planet is drawn with: about a pixel, a steady dot.
-const PLANET_ANGLE: f32 = 0.0035;
 
 /// Share of its radius the ground of the body under the camera is drawn at while the world may
 /// still draw its quadtree: just under the sea and the lowest ground, so the quadtree covers it.
@@ -134,7 +134,7 @@ impl Body {
             turn,
             radius,
             carried: planet.hill_radius(),
-            least_angle: PLANET_ANGLE * grow,
+            least_angle: dot::least(grow, pos, scene.vantage.observer.eye),
             shown: hold || self.shown(planet, pos, &scene.vantage, reach),
         })
     }

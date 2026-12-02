@@ -14,6 +14,7 @@ mod clouds;
 mod cloudshade;
 mod daylight;
 mod dome;
+mod eclipse;
 mod entry;
 mod exposure;
 mod fog;
@@ -54,6 +55,8 @@ mod tests;
 mod tests_air;
 #[cfg(test)]
 mod tests_dither;
+#[cfg(test)]
+mod tests_eclipse;
 #[cfg(test)]
 mod tests_flight;
 #[cfg(test)]

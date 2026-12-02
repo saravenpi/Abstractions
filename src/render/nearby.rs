@@ -57,9 +57,10 @@ impl Nearby {
     }
 
     /// Returns the share of starlight that reaches the point `at`, metres from the star, past
-    /// the planet of `own` and its moons at `time`, the globe of `own` itself left out.
+    /// every planet and moon of the system at `time`: each takes the share of the disc of the
+    /// star it covers from there, the globe of `own` itself left out, and its rings their shadow.
     pub fn eclipse(&self, at: DVec3, own: BodyId, time: f64) -> f32 {
-        eclipse(at, self.family(own.index), own, time)
+        eclipse(at, self.system.star.radius, self.bodies(), own, time)
     }
 
     /// Returns the metres from the centre of the body under the camera of `vantage` past which

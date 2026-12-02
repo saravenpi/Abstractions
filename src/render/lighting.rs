@@ -14,6 +14,8 @@ mod twin;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_eclipse;
+#[cfg(test)]
 mod tests_reach;
 
 pub use self::reach::reach;

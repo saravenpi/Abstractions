@@ -8,7 +8,8 @@ use super::air::Air;
 use super::atmosphere::horizon_dip;
 use super::celestial::{smoothstep, sun_direction};
 use super::clock::START_PHASE;
-use super::daylight::{NIGHT_EDGE, daylight};
+use super::daylight::{NIGHT_EDGE, SUN_EDGE, daylight};
+use super::eclipse::skylight;
 use super::exposure::{Metered, lifted};
 use super::moonlight::{Moonlight, moonlit};
 use super::scatter::{lit_cloud, peak, scattered, transmit};
@@ -190,11 +191,14 @@ fn update_palette(
     let (ground, star) = Palette::under(&sun, &vantage, &local);
     let look = weather.look();
     let seen = moonlit(look.sky(ground).seen(&sun, vantage.air, star), &moon);
-    let gain = metered.gain();
+    let day = smoothstep(SUN_EDGE.0, SUN_EDGE.1, sun.height) * vantage.air;
+    let sky = skylight(sun.covered, day);
+    let gain = metered.gain() * sky;
     *palette = Palette {
         zenith: lifted(seen.zenith, gain),
         horizon: lifted(seen.horizon, gain),
         cloud: lifted(seen.cloud, gain),
+        ambient_brightness: seen.ambient_brightness * sky,
         ..seen
     };
     ambient.color = srgb(palette.ambient);

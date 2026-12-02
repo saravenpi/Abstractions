@@ -61,6 +61,7 @@ fn a_sunlit_hull_in_space_leaves_the_field_whole() {
         dir: Vec3::X,
         height: 0.0,
         lit: 1.0,
+        covered: 0.0,
     };
     let space = Palette::lit(0.9, Vec3::ONE).seen(&sun, 0.0, Vec3::ONE);
     let metered = Metered {
@@ -94,6 +95,7 @@ fn noon_on_the_ground_shows_no_star() {
         dir: Vec3::Y,
         height: 1.0,
         lit: 1.0,
+        covered: 0.0,
     };
     let noon = Palette::lit(1.0, Vec3::ONE).seen(&sun, 1.0, Vec3::ONE);
     let values = hiding(
@@ -121,6 +123,7 @@ fn night_on_the_ground_shows_the_stars() {
         dir: Vec3::NEG_Y,
         height: -0.6,
         lit: 0.0,
+        covered: 0.0,
     };
     let night = Palette::lit(-0.6, Vec3::ONE).seen(&sun, 1.0, Vec3::ONE);
     let palette = brightened(night, 2.0);

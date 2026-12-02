@@ -8,6 +8,7 @@ use bevy::transform::TransformSystems;
 use super::atmosphere::shadow;
 use super::celestial::sun_direction;
 use super::clock::{START_PHASE, Settled, catch_up};
+use super::eclipse::dimmed;
 use super::observer::Observer;
 use super::starfield::sunlight;
 use super::vantage::{LocalSystem, Nearby, Vantage};
@@ -25,6 +26,9 @@ pub struct SunDir {
     pub height: f32,
     /// Share of the starlight that reaches the camera past the planet: 0 in its shadow.
     pub lit: f32,
+    /// Share of the disc of the star the other planets and moons hide from the camera, from 0
+    /// to 1 in a total eclipse. It is already taken from `lit`.
+    pub covered: f32,
 }
 
 impl Default for SunDir {
@@ -35,6 +39,7 @@ impl Default for SunDir {
             dir,
             height: dir.y,
             lit: 1.0,
+            covered: 0.0,
         }
     }
 }
@@ -47,6 +52,7 @@ impl SunDir {
             dir: (observer.to_render * sun).as_vec3(),
             height: sun.dot(observer.up()) as f32,
             lit: shadow(observer.eye - observer.center, sun, radius),
+            covered: 0.0,
         }
     }
 }
@@ -147,8 +153,8 @@ pub(super) fn track(
     }
     let velocity = memory.velocity(&anchor, camera, space.time.delta_secs_f64());
     *out.vantage = Vantage::of(&observer, local, planet, camera).moving(velocity);
-    *out.sun = SunDir::of(&observer, planet.radius);
-    out.sun.lit *= local.eclipse(observer.eye, planet.id, space.clock.seconds);
+    let open = local.eclipse(observer.eye, planet.id, space.clock.seconds);
+    *out.sun = dimmed(SunDir::of(&observer, planet.radius), open);
     let reach = system_reach(star);
     out.sun.lit *= sunlight(observer.center.length(), observer.eye.length(), reach);
     out.day.phase = observer.phase();

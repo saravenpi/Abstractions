@@ -30,10 +30,12 @@ pub struct SkyUniform {
     pub up: Vec4,
     /// Linear color of the bright rim along the horizon, already scaled by its strength.
     pub rim: Vec4,
-    /// Strength of the light of the galaxies in x, in y 1 once their map is baked, and in z the
-    /// strength of the glare of the star seen under no air, see `glare`.
+    /// Strength of the light of the galaxies in x, in y 1 once their map is baked, in z the
+    /// strength of the glare of the star seen under no air, see `glare`, and in w the strength
+    /// of its corona, which shows in a total eclipse, see `eclipse`.
     pub galaxy: Vec4,
-    /// First column of the rotation from render axes to galaxy axes, the axes of the map.
+    /// First column of the rotation from render axes to galaxy axes, the axes of the map, and in
+    /// w the angular radius of the star in radians, which the corona starts from.
     pub to_galaxy_x: Vec4,
     /// Second column of that rotation.
     pub to_galaxy_y: Vec4,

@@ -142,7 +142,7 @@ fn torch_mesh() -> Mesh {
         ),
     ];
     for (a, b, r, sides, color) in segs {
-        push_prism(&mut tris, a, b, r, sides, color);
+        push_prism(&mut tris, [a, b], r, sides, color);
     }
     tris_to_mesh(&tris)
 }

@@ -13,8 +13,7 @@ pub(super) fn long_head(out: &mut Vec<Tri>, figure: Figure, b: Vec3, head: [f32;
             push_box(out, b - Vec3::splat(0.03), b + Vec3::splat(0.03), head);
             push_prism(
                 out,
-                b,
-                b + Vec3::new(0.22, 0.19, 0.0),
+                [b, b + Vec3::new(0.22, 0.19, 0.0)],
                 (0.075, 0.01),
                 4,
                 head,
@@ -23,8 +22,7 @@ pub(super) fn long_head(out: &mut Vec<Tri>, figure: Figure, b: Vec3, head: [f32;
         Figure::Glaive => {
             push_prism(
                 out,
-                b,
-                b + Vec3::new(0.17, 0.08, 0.0),
+                [b, b + Vec3::new(0.17, 0.08, 0.0)],
                 (0.07, 0.006),
                 4,
                 head,

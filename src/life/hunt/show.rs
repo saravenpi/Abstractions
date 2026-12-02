@@ -19,10 +19,12 @@ pub(in crate::life) fn seen(life: &Life, hunts: &[Hunt], search: &Search) -> Vec
 }
 
 /// Returns the indices of the scavenger and decomposer species of `life`: the visitors of a carcass.
+/// The largest animal of a planet is never one: it lives alone in its herd, and a visitor of its
+/// species would draw a second copy of it at every carcass, one more each visit delay.
 fn scavengers(life: &Life) -> Vec<u16> {
     life.species
         .iter()
-        .filter(|s| matches!(s.role.guild, Guild::Scavenger | Guild::Decomposer))
+        .filter(|s| !s.boss && matches!(s.role.guild, Guild::Scavenger | Guild::Decomposer))
         .map(|s| s.id.index)
         .collect()
 }

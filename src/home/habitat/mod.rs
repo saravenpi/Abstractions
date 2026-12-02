@@ -1,17 +1,23 @@
-//! The habitat: the house of the robot. One level, three rooms behind real walls: the workshop bay,
-//! the hall with its console under the window to the pad, and the repair bay. It stands level on a
+//! The habitat: the house of the robot. One level, three rooms behind real walls: the workshop bay where
+//! it crafts, the hall where it lives, with its console under the window to the pad, its galley, its table
+//! and its grow rack, and the repair bay where it wakes on the pad of the repair station and rests in the
+//! corner. Pipes, cables and guide lines on the floor run through all three. It stands level on a
 //! foundation that reaches the ground, with a porch and a ramp up to its sliding door.
 
+mod galley;
 mod hall;
+mod nook;
 mod porch;
 mod repair;
 mod roof;
+mod services;
 mod shell;
 mod wall;
 mod workshop;
 
+pub use repair::BERTHS;
 #[cfg(test)]
-pub use repair::CRADLE;
+pub use repair::{CIRCLE, CRADLE};
 
 use bevy::math::Affine3A;
 use bevy::prelude::*;
@@ -86,7 +92,8 @@ pub fn pose(lot: &Lot) -> Affine3A {
     lot.stand(HABITAT, &FEET, CLEAR)
 }
 
-/// Draws the habitat at its spot: the shell, the porch, the roof and the three rooms.
+/// Draws the habitat at its spot: the shell, the porch, the roof, the three rooms and what runs through
+/// them.
 pub fn build(draft: &mut Draft) {
     draft.stand(HABITAT, &FEET, CLEAR);
     shell::build(draft);
@@ -94,5 +101,8 @@ pub fn build(draft: &mut Draft) {
     roof::build(draft);
     workshop::build(draft);
     hall::build(draft);
+    galley::build(draft);
     repair::build(draft);
+    nook::build(draft);
+    services::build(draft);
 }

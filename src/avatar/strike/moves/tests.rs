@@ -4,8 +4,12 @@
 
 use super::super::act::{Act, Strike, key};
 use super::super::dir::Dir;
-use super::super::stage::{blade, club, knife, spear};
+use super::super::held::Held;
+use super::super::stage::{blade, club, earth, knife, spear};
 use super::{Chain, Family, Kind, moveset, path, timed};
+use crate::craft::arms::form_of;
+use crate::craft::build::Figure;
+use crate::craft::matter::Mineral;
 
 /// Least wind-up of any move, in seconds: four frames at sixty, a pull-back the eye can catch.
 const LEAST_WINDUP: f32 = 0.066;
@@ -80,11 +84,30 @@ fn moveset_ids_round_trip() {
     assert!(Family::Bow.ranged() && !Family::Twin.ranged());
 }
 
-/// A short edge is a knife, a long edge a sword, a long point a spear and a crushing head a hammer.
+/// The knife of the weapon catalogue, with a flint head, held at Earth.
+fn catalogue_knife() -> Held {
+    let form = form_of(Figure::Knife).expect("the catalogue has a knife");
+    let (recipe, materials) = form.made(Mineral::Flint);
+    let build = recipe
+        .design
+        .build(&materials)
+        .expect("a catalogue knife builds");
+    Held::new(recipe, build, earth())
+}
+
+/// The catalogue knife is a knife, a long edge a sword, a long point a spear and a crushing head a
+/// hammer. A short edge whose head outweighs its haft reads as an axe, as the catalogue draws it.
 #[test]
 fn tools_read_as_their_family() {
-    let shapes = [knife(), blade(), spear(), club()].map(|held| Family::of_shape(&held));
-    let want = [Family::Knife, Family::Sword, Family::Spear, Family::Hammer];
+    let tools = [catalogue_knife(), blade(), spear(), club(), knife()];
+    let shapes = tools.map(|held| Family::of_shape(&held));
+    let want = [
+        Family::Knife,
+        Family::Sword,
+        Family::Spear,
+        Family::Hammer,
+        Family::Axe,
+    ];
     assert_eq!(shapes, want);
 }
 

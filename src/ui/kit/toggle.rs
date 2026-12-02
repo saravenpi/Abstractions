@@ -16,6 +16,7 @@ use bevy::ui_widgets::Activate;
 use super::edit::{Edited, Value};
 use crate::ui::icon::Icon;
 use crate::ui::item::entry;
+use crate::ui::role::Role;
 use crate::ui::style::Tone;
 use crate::ui::table::row_with;
 use crate::ui::theme;
@@ -74,7 +75,7 @@ fn switch(on: bool) -> impl Bundle {
 /// A toggle row in the tab order of `group`: the icon and the name of a setting, then its
 /// switch, `on` or off.
 pub fn toggle(group: i32, symbol: impl Into<Option<Icon>>, name: &str, on: bool) -> impl Bundle {
-    let named = entry(symbol, name, theme::FONT_BODY, Tone::Muted);
+    let named = entry(symbol, name, Role::Body, Tone::Muted);
     (Toggle(on), row_with(group, named, switch(on)))
 }
 

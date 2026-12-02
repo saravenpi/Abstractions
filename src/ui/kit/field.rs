@@ -19,10 +19,11 @@ use bevy::prelude::*;
 use super::shape::CONTROL_LARGE;
 use crate::ui::icon::{Icon, icon_slot};
 use crate::ui::item::step_button;
+use crate::ui::role::Role;
 use crate::ui::style::{Filled, Look, Tone};
+use crate::ui::text::text;
 use crate::ui::theme;
 use crate::ui::tooltip::Tip;
-use crate::ui::widgets::text;
 
 /// A text field: what it holds and how it takes text.
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
@@ -118,7 +119,7 @@ fn words(field: &TextField) -> impl Bundle + use<> {
     };
     (
         FieldText,
-        text(shown, theme::FONT_BODY, colour),
+        text(shown, Role::Body, colour),
         TextLayout::no_wrap(),
         node,
     )

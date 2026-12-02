@@ -16,12 +16,15 @@ use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
 
 use crate::ui::icon::{Icon, icon_slot};
-use crate::ui::item::{frame, label};
+
+use crate::ui::item::frame;
 use crate::ui::key_line::key_label;
 use crate::ui::keys::{KEY_GAP, KeyName};
+use crate::ui::role::Role;
 use crate::ui::style::{Selected, Tone};
+use crate::ui::text::{label, text};
 use crate::ui::theme;
-use crate::ui::widgets::{caps, text};
+use crate::ui::widgets::caps;
 
 /// A stat card: `name` in spaced capitals, `value` in heading text and `fact` in small secondary
 /// text, on glass. Use it for the one number a player looks for, never for a row of settings.
@@ -35,11 +38,8 @@ pub fn stat_card(name: &str, value: impl Into<String>, fact: impl Into<String>) 
         border_radius: BorderRadius::all(px(theme::RADIUS_M)),
         ..default()
     };
-    let number = (
-        text(value, theme::FONT_HEADING, theme::TEXT),
-        TextLayout::no_wrap(),
-    );
-    let under = text(fact, theme::FONT_SMALL, theme::TEXT_2);
+    let number = label(value, Role::Heading, theme::TEXT);
+    let under = text(fact, Role::Small, theme::TEXT_2);
     (
         node,
         BackgroundColor(theme::GLASS_RAISED),
@@ -59,8 +59,8 @@ fn lines(title: &str, fact: &str) -> impl Bundle {
     (
         node,
         children![
-            label(title, theme::FONT_BODY, Tone::Plain),
-            label(fact, theme::FONT_SMALL, Tone::Muted)
+            label(title, Role::Body, Tone::Plain),
+            label(fact, Role::Small, Tone::Muted)
         ],
     )
 }
@@ -73,11 +73,8 @@ fn does_hint(does: &str) -> impl Bundle {
         flex_shrink: 0.0,
         ..default()
     };
-    let key = (KeyName, key_label("Enter", theme::FONT_SMALL, Tone::Marker));
-    (
-        node,
-        children![label(does, theme::FONT_SMALL, Tone::Marker), key],
-    )
+    let key = (KeyName, key_label("Enter", Role::Small, Tone::Marker));
+    (node, children![label(does, Role::Small, Tone::Marker), key])
 }
 
 /// A list row in the tab order of `group`: an icon, `title` over `fact`, and at its right end
@@ -148,9 +145,6 @@ pub fn badge(words: &str, tone: BadgeTone) -> impl Bundle {
         border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
-    let said = (
-        text(words, theme::FONT_SMALL, colour),
-        TextLayout::no_wrap(),
-    );
+    let said = label(words, Role::Small, colour);
     (node, BackgroundColor(fill), children![said])
 }

@@ -14,9 +14,11 @@ use bevy::ui::RelativeCursorPosition;
 
 use super::stepper::Readout;
 use crate::ui::icon::Icon;
-use crate::ui::item::{entry, label};
+use crate::ui::item::entry;
+use crate::ui::role::Role;
 use crate::ui::style::Tone;
 use crate::ui::table::row_with;
+use crate::ui::text::label;
 use crate::ui::theme;
 
 /// Width in pixels of the track of a slider.
@@ -137,17 +139,14 @@ pub fn slider(
     name: &str,
     slider: Slider,
 ) -> impl Bundle {
-    let named = entry(symbol, name, theme::FONT_BODY, Tone::Muted);
+    let named = entry(symbol, name, Role::Body, Tone::Muted);
     let print = Node {
         width: px(PRINT),
         flex_shrink: 0.0,
         justify_content: JustifyContent::FlexEnd,
         ..default()
     };
-    let value = (
-        label(slider.shown(), theme::FONT_BODY, Tone::Plain),
-        Readout,
-    );
+    let value = (label(slider.shown(), Role::Body, Tone::Plain), Readout);
     let zone = Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),

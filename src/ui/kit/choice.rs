@@ -17,9 +17,11 @@ use bevy::ui_widgets::Activate;
 use super::edit::{Edited, Value};
 use super::shape::CONTROL;
 use crate::ui::icon::{Icon, icon};
-use crate::ui::item::{entry, frame, label};
+use crate::ui::item::{entry, frame};
+use crate::ui::role::Role;
 use crate::ui::style::{Selected, Tone};
 use crate::ui::table::row_with;
+use crate::ui::text::label;
 use crate::ui::theme;
 
 /// A choice list or a row of tabs, and the index of the chosen option.
@@ -47,7 +49,7 @@ fn visible(shown: bool) -> Visibility {
 
 /// One option of a choice list: a row with its icon and its words, and a check at its right end.
 fn option(group: i32, at: usize, (symbol, words): Face, chosen: bool) -> impl Bundle {
-    let named = entry(symbol, &words, theme::FONT_BODY, Tone::Plain);
+    let named = entry(symbol, &words, Role::Body, Tone::Plain);
     let check = (
         icon(Icon::Check, Tone::Plain),
         ChoiceMark(at),
@@ -91,7 +93,7 @@ fn tab_face(symbol: Option<Icon>, words: String) -> impl Bundle {
         if let Some(symbol) = symbol {
             parent.spawn(icon(symbol, Tone::Plain));
         }
-        parent.spawn(label(words, theme::FONT_SMALL, Tone::Plain));
+        parent.spawn(label(words, Role::Small, Tone::Plain));
     });
     (node, Children::spawn(parts))
 }

@@ -8,7 +8,7 @@ use bevy::ui::{BoxShadow, Outline};
 
 use super::all::everything;
 use super::app;
-use crate::ui::{Filled, Look, Primary, Skin, off_baseline, theme};
+use crate::ui::{Filled, Look, Primary, Role, Skin, off_baseline, theme};
 
 /// The corner radii a node may have: none for what stays square, and the four tokens.
 const RADII: [f32; 5] = [
@@ -50,7 +50,8 @@ fn even(node: &Node) -> Option<Val> {
 }
 
 /// Every node of every component is on the spacing scale and the 4 pixel grid, its corners are
-/// square or a radius token, and it has no border, no outline and no shadow.
+/// square or a radius token, and it has no border, no outline and no shadow. The space above
+/// and under a text is its seat on the baseline of its line, which the font sets.
 #[test]
 fn every_component_is_on_the_scale_and_has_no_border() {
     let mut app = app();
@@ -61,7 +62,11 @@ fn every_component_is_on_the_scale_and_has_no_border() {
         let Some(node) = world.get::<Node>(entity) else {
             continue;
         };
-        let sides = |rect: UiRect| [rect.left, rect.right, rect.top, rect.bottom];
+        let seated = world.get::<Role>(entity).is_some();
+        let sides = |rect: UiRect| match seated {
+            true => vec![rect.left, rect.right],
+            false => vec![rect.left, rect.right, rect.top, rect.bottom],
+        };
         let spaces = [sides(node.padding), sides(node.margin)].concat();
         assert!(spaces.into_iter().all(spaced), "{node:?}");
         assert!(spaced(node.row_gap) && spaced(node.column_gap), "{node:?}");

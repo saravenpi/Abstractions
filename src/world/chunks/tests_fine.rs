@@ -19,3 +19,15 @@ fn a_near_chunk_holds_its_look_through_the_slack() {
     assert_eq!(turns(FINE_NEAR * FINE_SLACK - 0.5, true), None);
     assert_eq!(turns(FINE_NEAR * FINE_SLACK + 0.5, true), Some(false));
 }
+
+/// A chunk of tall trees wears its near look from farther than one of small trees, never nearer than the
+/// near distance and never past the most.
+#[test]
+fn the_near_reach_grows_with_the_tallest_tree() {
+    use super::near_reach;
+    use crate::world::propmesh::tune::NEAR_MOST;
+    assert_eq!(near_reach(4.0), FINE_NEAR);
+    assert!(near_reach(35.0) > near_reach(20.0));
+    assert!(near_reach(35.0) > FINE_NEAR);
+    assert_eq!(near_reach(500.0), NEAR_MOST);
+}

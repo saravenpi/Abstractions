@@ -12,18 +12,23 @@
 mod bloom;
 mod broad;
 mod conifer;
+mod crown;
 mod grower;
 mod home;
 mod near;
 mod palm;
 mod pipe;
 mod recipe;
+#[cfg(test)]
+mod rig;
 mod sheet;
 mod shrub;
 mod stalk;
 mod succulent;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_crown;
 #[cfg(test)]
 mod tests_joined;
 #[cfg(test)]

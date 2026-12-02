@@ -18,6 +18,7 @@ mod tests;
 mod tests_rigid;
 #[cfg(test)]
 mod tests_stones;
+pub(in crate::world) mod tune;
 
 use std::ops::{Range, RangeInclusive};
 

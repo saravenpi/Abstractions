@@ -5,6 +5,7 @@ use bevy::prelude::*;
 use super::{Felled, Tree, TreeId};
 use crate::world::Terrain;
 use crate::world::propmesh::Plant;
+use crate::world::propmesh::grown::slender;
 use crate::world::props::extent;
 use crate::world::scatter::{Placement, Rig};
 
@@ -60,6 +61,7 @@ pub fn trees_of(props: &[Placement], chunk_key: u64, rig: &Rig, felled: &Felled)
         .filter(|p| is_tree(p.plant))
         .filter_map(|p| {
             let [radius, height] = extent(p.plant, p.scale);
+            let radius = radius * slender(p.variant);
             let id = id_of(chunk_key, p);
             if radius <= 0.0 || felled.gone(id) {
                 return None;

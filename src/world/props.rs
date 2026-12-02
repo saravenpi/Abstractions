@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::chunks::dither::Shadowless;
 use super::colormap;
 use super::ground::{Daylit, GroundMaterial, place_map, season_map};
+use super::propmesh::grown::slender;
 pub use super::propmesh::stone_trimesh_on as stone_collider_on;
 use super::propmesh::{BIG, Plant, is_stone, merge_parts_on};
 use super::scatter::{Placement, Rig, Scatter};
@@ -113,9 +114,10 @@ pub fn extent(plant: Plant, scale: f32) -> [f32; 2] {
         .map_or([0.0; 2], |b| [b[0] * scale, b[1] * scale])
 }
 
-/// Returns the radius in metres of the ground the trunk, stem or rock of big prop `p` stands on.
+/// Returns the radius in metres of the ground the trunk, stem or rock of big prop `p` stands on: the radius
+/// of its collider, which is as slender as the trunk of a tall grown tree.
 pub fn footprint(p: &Placement) -> f32 {
-    extent(p.plant, p.scale)[0]
+    extent(p.plant, p.scale)[0] * slender(p.variant)
 }
 
 /// Returns the trunk, cactus and legacy cylinder colliders of every big prop as one compound.
@@ -130,14 +132,14 @@ pub fn trunk_collider_on(props: &[Placement], rig: &Rig) -> Option<Collider> {
 }
 
 /// Builds a compound of upright cylinder colliders in the frame of `rig`, including stones only when
-/// `include_stones` is set.
+/// `include_stones` is set. The cylinder of a tall grown tree is as slender as its trunk.
 fn cylinder_compound(props: &[Placement], rig: &Rig, include_stones: bool) -> Option<Collider> {
     let shapes: Vec<_> = props
         .iter()
         .filter(|p| include_stones || !is_stone(p.plant))
         .filter_map(|p| {
             let [radius, height] = BODIES[p.plant as usize];
-            let (radius, height) = (radius * p.scale, height * p.scale);
+            let (radius, height) = (radius * p.scale * slender(p.variant), height * p.scale);
             (radius > 0.0).then(|| {
                 let (origin, rot) = rig.pose(p);
                 let at = origin + rot * Vec3::Y * (height * 0.5);

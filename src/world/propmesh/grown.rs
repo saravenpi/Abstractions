@@ -19,7 +19,9 @@ mod tree;
 
 pub(in crate::world::propmesh) use book::soup;
 pub use book::{edition, look, page, tris};
+pub use tree::{bole, clump};
 
+use super::tune::{NARROW, STOUT, TAPER};
 use super::{Plant, VARIANTS};
 use crate::life::flora::Dials;
 use crate::world::shapes::FlatMesh;
@@ -85,6 +87,35 @@ const HABITS: [Habit; 8] = [
 /// Returns the habit of architecture `arch`.
 pub fn habit(arch: u8) -> Habit {
     HABITS[usize::from(arch.min(7))]
+}
+
+/// Returns how slender the trunk of a tree `height` metres tall is against its reference mesh: 1 up to
+/// [`STOUT`], then less by the power [`TAPER`], so the trunk of a tall tree thickens with its height but more
+/// slowly, and a tall tree is slender and not a small one blown up.
+pub fn slim(height: f32) -> f32 {
+    (STOUT / height.max(STOUT)).powf(TAPER)
+}
+
+/// Returns the girth of the trunk of a tree of `dials` at `age` against its reference mesh: as slender as its
+/// height makes it, and as stout as the gravity and the wind of its world.
+pub fn girth(dials: &Dials, age: u8) -> f32 {
+    slim(dials.stature(age)) * dials.form.stout
+}
+
+/// Returns the width of the crown of a tree whose trunk is `slim` against its reference crown: a tall
+/// slender tree grown among others spreads less for its height, by [`NARROW`].
+pub fn narrow(slim: f32) -> f32 {
+    NARROW.0 + NARROW.1 * slim.min(1.0)
+}
+
+/// Returns the girth of the trunk of the plant of placement variant `variant` against the reference one:
+/// that of its height and its world for a grown tree, and 1 for every other prop, whose collider keeps its
+/// width.
+pub fn slender(variant: u16) -> f32 {
+    match look(variant) {
+        Some(look) if look.dials.architecture == 0 => girth(&look.dials, look.variant),
+        _ => 1.0,
+    }
 }
 
 /// Returns true when `variant` names a page of the book rather than a shared mesh of home.

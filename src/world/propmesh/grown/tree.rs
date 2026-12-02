@@ -9,6 +9,9 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::kit::{Kit, OLD};
+use super::{girth, narrow, slim};
+use crate::life::flora::Dials;
+use crate::world::propmesh::tune::{CLUMP, CROWN_DROP, DENSE, FAR_SHADE, TALL_RISE};
 use crate::world::solids::{cone, icosa};
 
 /// Height in metres of a grown tree as its mesh is built, its reference height.
@@ -28,36 +31,46 @@ struct Frame {
     arms: u32,
     /// Size of the crown against a grown tree.
     crown: f32,
+    /// Width of the crown against the reference one: narrower on a tall slender tree.
+    narrow: f32,
 }
 
-/// Returns the frame of the tree `k` builds, from its species, its form and its age.
+/// Returns the share of the height of a leafy tree that is bare trunk, for a species of `spread`, a crown of
+/// density `crown` from 0 to 1 and a trunk `slim` against the reference one: a dense crown starts lower, and
+/// a tall slender tree forks higher, as a tree grown among others does.
+pub fn bole(spread: f32, crown: f32, slim: f32) -> f32 {
+    0.58 - 0.1 * (spread - 1.0) - CROWN_DROP * crown + TALL_RISE * (1.0 - slim)
+}
+
+/// Returns the radius in metres, at the reference height, of one clump of leaves of a grown tree of `dials`
+/// at `age`: wider with its canopy layers and its leaf size, and from [`CLUMP`] of that for the openest crown
+/// to all of it and [`CLUMP`] more for the densest, so the far look carries the mass the near one does.
+pub fn clump(dials: &Dials, age: u8) -> f32 {
+    let form = dials.form;
+    let layers = 0.85 + 0.06 * f32::from(form.layers.clamp(1, 4));
+    let full = 1.0 - CLUMP.0 + (CLUMP.0 + CLUMP.1) * dials.crown(age);
+    (0.5 + 0.22 * form.leaf.min(1.4)) * layers * full
+}
+
+/// Bare trunk share added, girth and crown against a grown tree at each age: young, grown and old.
+const AGED: [(f32, f32, f32); 3] = [(0.08, 0.55, 0.75), (0.0, 1.0, 1.0), (-0.06, 1.35, 1.15)];
+
+/// Returns the frame of the tree `k` builds, from its species, its form, its world and its age.
 fn frame(k: &Kit) -> Frame {
     let (form, kind) = (k.dials.form, k.dials.kind);
-    let girth = if form.store { 0.5 } else { 0.24 };
+    let slim = slim(k.dials.stature(k.age));
     let share = match form.needles {
         true => 0.85,
-        false => 0.58 - 0.1 * (kind.spread - 1.0),
+        false => bole(kind.spread, k.dials.crown(k.age), slim),
     };
     let arms = u32::from(kind.branches.clamp(2, 5));
-    match k.age {
-        0 => Frame {
-            share: share + 0.08,
-            girth: girth * 0.55,
-            arms: 2,
-            crown: 0.75,
-        },
-        OLD => Frame {
-            share: share - 0.06,
-            girth: girth * 1.35,
-            arms: (arms + 1).min(5),
-            crown: 1.15,
-        },
-        _ => Frame {
-            share,
-            girth,
-            arms,
-            crown: 1.0,
-        },
+    let (lift, thick, crown) = AGED[usize::from(k.age.min(OLD))];
+    Frame {
+        share: share + lift,
+        girth: [0.24, 0.5][usize::from(form.store)] * girth(&k.dials, k.age) * thick,
+        arms: [arms.min(3), arms, (arms + 1).min(5)][usize::from(k.age.min(OLD))],
+        crown,
+        narrow: narrow(slim),
     }
 }
 
@@ -92,7 +105,7 @@ pub fn tree(k: &mut Kit) {
 /// spreading as wide and rising as steeply as the species lets them, and returns their tips.
 fn scaffold(k: &mut Kit, (base, top): (Vec3, Vec3), f: &Frame) -> Vec<Vec3> {
     let kind = k.dials.kind;
-    let reach = (0.6 + 0.65 * kind.spread) * f.crown;
+    let reach = (0.6 + 0.65 * kind.spread) * f.crown * f.narrow;
     let rise = 1.25 - 0.5 * kind.spread - 0.25 * kind.droop;
     (0..f.arms)
         .map(|a| {
@@ -109,9 +122,11 @@ fn scaffold(k: &mut Kit, (base, top): (Vec3, Vec3), f: &Frame) -> Vec<Vec3> {
 /// Adds a clump of leaves over each of `tips` and a larger one sunk onto the trunk top `top`, as big as `crown`
 /// lets them and hanging as far as the species droops, and returns the spots its flowers and fruit hang on.
 fn canopy(k: &mut Kit, top: Vec3, tips: &[Vec3], crown: f32) -> Vec<Vec3> {
-    let (form, kind, colour) = (k.dials.form, k.dials.kind, k.leaves());
-    let dense = 0.85 + 0.06 * f32::from(form.layers.clamp(1, 4));
-    let size = (0.5 + 0.22 * form.leaf.min(1.4)) * dense * crown;
+    let kind = k.dials.kind;
+    let dark = 1.0 - FAR_SHADE * k.dials.crown(k.age);
+    let [r, g, b, a] = k.leaves();
+    let colour = [r * dark, g * dark, b * dark, a];
+    let size = clump(&k.dials, k.age) * crown;
     let all = tips.iter().copied().chain(std::iter::once(top));
     let mut spots = Vec::new();
     for (i, at) in all.enumerate() {
@@ -142,12 +157,14 @@ fn twigs(k: &mut Kit, tips: &[Vec3]) {
     }
 }
 
-/// Adds the cones of needles of a conifer up its trunk from `base` along `up`, one more per canopy layer,
-/// narrow or wide and drooping as its species, the lowest one shed when it is old.
+/// Adds the cones of needles of a conifer up its trunk from `base` along `up`, one more per canopy layer and
+/// one more again under a dense crown, narrow or wide and drooping as its species, the lowest one shed when
+/// it is old.
 fn conifer(k: &mut Kit, (base, up): (Vec3, Vec3), f: &Frame) {
     let (form, kind, colour) = (k.dials.form, k.dials.kind, k.leaves());
-    let tiers = 2 + u32::from(form.layers.clamp(1, 4)) - u32::from(k.age == 0);
-    let width = (0.6 + 0.65 * kind.spread) * f.crown;
+    let full = u32::from(k.dials.crown(k.age) > DENSE);
+    let tiers = 2 + full + u32::from(form.layers.clamp(1, 4)) - u32::from(k.age == 0);
+    let width = (0.6 + 0.65 * kind.spread) * f.crown * f.narrow;
     let flat = 1.0 - 0.35 * kind.droop;
     for t in u32::from(k.age == OLD)..tiers {
         let share = t as f32 / tiers as f32;

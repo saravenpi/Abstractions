@@ -54,6 +54,12 @@ const HOMES: [Home; 15] = [
         [0.5, 0.42, 0.32], None),
 ];
 
+/// How dense the foliage of each plant of home is, from 0 to 1, in the order of [`HOMES`]: the oaks carry a
+/// full crown, the birch and the bamboo an open one, and what has no crown has none.
+const MASS: [f32; 15] = [
+    0.8, 0.7, 0.6, 0.5, 0.4, 0.25, 0.9, 0.0, 0.2, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0,
+];
+
 /// Returns the linear RGB of the sRGB colour `c`.
 fn linear(c: [f32; 3]) -> [f32; 3] {
     let [r, g, b, _] = srgb(c[0], c[1], c[2]);
@@ -90,6 +96,9 @@ pub fn of_home(plant: Plant, variant: usize) -> Option<Recipe> {
         droop: if habit == Habit::Weeping { 1.0 } else { 0.2 },
         arms: 4,
         layers: 3,
+        mass: MASS[plant as usize],
+        clump: 0.42 * reach,
+        slim: 1.0,
         bark,
         leaf,
         leaf_size,

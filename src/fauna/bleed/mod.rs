@@ -25,7 +25,7 @@ mod tests_wound;
 use bevy::prelude::*;
 
 pub use open::{refused, stiffness};
-pub use sound::impact;
+pub use sound::{impact, outer};
 pub use wound::{Bled, Circuit, Cut, Wound};
 
 use crate::avatar::strike::Hit;

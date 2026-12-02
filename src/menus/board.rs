@@ -15,11 +15,11 @@ const COLUMNS: u32 = 5;
 #[derive(Component)]
 pub struct Board;
 
-/// A panel of the main menu laid out by `node`, rounded by `radius`.
-fn board(node: Node, radius: f32) -> impl Bundle {
+/// A panel of the main menu laid out by `node`, rounded by `border_radius`.
+fn board(node: Node, border_radius: BorderRadius) -> impl Bundle {
     let node = Node {
         margin: UiRect::left(px(theme::INSET)),
-        border_radius: BorderRadius::all(px(radius)),
+        border_radius,
         ..node
     };
     (Board, node, BackgroundColor(theme::PANEL))
@@ -33,7 +33,7 @@ pub(super) fn plate(height: f32) -> impl Bundle {
         padding: UiRect::horizontal(px(theme::S3)),
         ..default()
     };
-    board(node, theme::RADIUS_M)
+    board(node, BorderRadius::all(px(theme::RADIUS_M)))
 }
 
 /// The panel of the entries: a column [`COLUMNS`] wide inside its padding.
@@ -46,5 +46,5 @@ pub(super) fn entries_board() -> impl Bundle {
         padding: UiRect::all(px(theme::S3)),
         ..default()
     };
-    board(node, theme::RADIUS_L)
+    board(node, BorderRadius::all(px(theme::RADIUS_L)))
 }

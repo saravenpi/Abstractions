@@ -62,6 +62,34 @@ pub fn biome(climate: &Climate, jitter: f32) -> Biome {
     }
 }
 
+/// Returns a smooth step from 0 at `a` to 1 at `b`, `b` lower than `a` for a falling step.
+fn step(a: f32, b: f32, x: f32) -> f32 {
+    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// Returns how strongly each biome holds at `climate`, in the order of [`Biome::ALL`], summing to 1.
+///
+/// These are the rules of [`biome`] with each border softened over the reach of its jitter, 1.5 K of heat
+/// and a factor `exp(0.2)` of wetness on each side: near a border a place leans to both biomes, in about the
+/// share of the jitter that picks each.
+pub fn shares(climate: &Climate) -> [f32; 6] {
+    let (heat, wet) = (climate.temperature, climate.moisture.max(0.0));
+    let under = |edge: f32| step(edge + JITTER_HEAT, edge - JITTER_HEAT, heat);
+    let drier = |edge: f32| step(JITTER_WET.exp(), (-JITTER_WET).exp(), wet / edge);
+    let (cold, hot, arid) = (under(COLD), 1.0 - under(HOT), drier(ARID));
+    let mild = (1.0 - cold) * (1.0 - hot);
+    let (wetter, dry_cool) = (1.0 - drier(WET), drier(DRY) * under(COOL));
+    [
+        mild * (1.0 - wetter) * (1.0 - dry_cool),
+        mild * wetter,
+        mild * (1.0 - wetter) * dry_cool,
+        (1.0 - cold) * hot * arid,
+        cold,
+        (1.0 - cold) * hot * (1.0 - arid),
+    ]
+}
+
 /// Returns true when snow lies at `climate`: under [`SNOW_LINE`].
 pub fn snow(climate: &Climate) -> bool {
     climate.temperature < SNOW_LINE

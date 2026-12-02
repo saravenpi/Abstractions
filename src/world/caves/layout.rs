@@ -24,14 +24,14 @@ const BROW: f32 = 0.6;
 const LOW_ROOF: f32 = 1.8;
 
 /// Depth of the walkable floor under the centre of a ring, as a share of its half-height.
-const FLOOR: f32 = 0.42;
+pub(super) const FLOOR: f32 = 0.42;
 
 /// Tangent of the slope of the ramp from the back of the hole down to the first ring (about 24 degrees).
 const MOUTH_SLOPE: f32 = 0.45;
 
 /// Picks the yaw of the tunnel of `portal` that keeps the most ground over it: into the hill for a
 /// cliff mouth, among the way up and the two eighths of a turn beside it; any of eight ways otherwise.
-fn best_yaw(view: &Terrain, portal: &CavePortal) -> f32 {
+pub(super) fn best_yaw(view: &Terrain, portal: &CavePortal) -> f32 {
     let entry = portal.entry_xz;
     let (base, ways) = match portal.mouth {
         Mouth::Cliff => (portal.uphill - std::f32::consts::FRAC_PI_4, 3),
@@ -58,7 +58,7 @@ fn best_yaw(view: &Terrain, portal: &CavePortal) -> f32 {
 /// Returns the first ring of the tunnel of `portal`, just past the hole along `yaw`: its roof stays
 /// [`BROW`] metres under the lowest ground over it, and its floor is as deep as a ramp of
 /// [`MOUTH_SLOPE`] from the back of the hole reaches.
-fn first_node(view: &Terrain, portal: &CavePortal, yaw: f32) -> SpineNode {
+pub(super) fn first_node(view: &Terrain, portal: &CavePortal, yaw: f32) -> SpineNode {
     let (hole, dir) = (portal.hole(), Vec2::new(yaw.cos(), yaw.sin()));
     let (ahead, rx) = (hole + 0.6, portal.entry_radius * 0.9);
     let ry = ((MOUTH_SLOPE * (2.0 * hole - 0.6) - 0.2) / 1.68).clamp(2.4, 3.4);

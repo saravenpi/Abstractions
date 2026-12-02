@@ -12,7 +12,7 @@ use super::render3d::preview_badge;
 use crate::condition::{PARTS, Part};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::Place;
-use crate::craft::pack::{BAR_SLOTS, GRID_SLOTS, Pack, SlotEntry};
+use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 use crate::ui::{Icon, empty_state, label, text, theme};
 
 /// Width and height in pixels of one square grid cell (`56 + 10 + 6 * 56 + 5 * 6 = 432 <= 448`).
@@ -217,8 +217,7 @@ pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, 
             }
         });
         row.spawn(grid_node).with_children(|grid| {
-            for offset in 0..GRID_SLOTS {
-                let slot_idx = BAR_SLOTS + offset;
+            for slot_idx in BAR_SLOTS..pack.capacity() {
                 let selected = bench.selected_slot == Some(slot_idx);
                 let picked = bench.picked_slot == Some(slot_idx);
                 grid.spawn(slot_cell(

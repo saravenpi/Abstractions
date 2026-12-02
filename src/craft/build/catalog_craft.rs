@@ -2,8 +2,50 @@
 
 use super::catalog::{Blueprint, BlueprintOutput, IngredientNeed, output_material};
 use crate::craft::gun::Gun;
-use crate::craft::matter::{ChargeKind, Mineral, Stuff};
+use crate::craft::matter::{ChargeKind, Class, Grade, Mineral, Stuff, Treatments};
 use crate::craft::pack::{Pack, SlotEntry};
+
+/// Returns every stack of hide carried in `pack`: its stuff and how many units it holds.
+fn hides(pack: &Pack) -> Vec<(Stuff, u16)> {
+    let hide = |entry: &SlotEntry| match *entry {
+        SlotEntry::Stack { stuff, count, .. } => {
+            let skin = matches!(
+                stuff,
+                Stuff::Tissue {
+                    class: Class::Hide,
+                    ..
+                }
+            );
+            skin.then_some((stuff, count))
+        }
+        _ => None,
+    };
+    pack.grid.iter().flatten().filter_map(hide).collect()
+}
+
+/// Returns a hide of no animal, which stands for the ingredient while the pack carries none.
+fn any_hide() -> Stuff {
+    Stuff::Tissue {
+        planet: 0,
+        species: 0,
+        tissue: 0,
+        class: Class::Hide,
+        grade: Grade::Good,
+        treated: Treatments::default(),
+    }
+}
+
+/// Takes `want` units of hide out of `pack`, from any animal, and returns whether it held enough.
+fn take_hides(pack: &mut Pack, want: u16) -> bool {
+    let mut rem = want;
+    for (stuff, count) in hides(pack) {
+        let take = count.min(rem);
+        if take > 0 && pack.take_count(&stuff, take) {
+            rem -= take;
+        }
+    }
+    rem == 0
+}
 
 /// Returns total units held in `pack` satisfying `need` (using `chosen` for bullet slug mineral).
 pub fn ingredient_have(pack: &Pack, need: &IngredientNeed, chosen: Mineral) -> u32 {
@@ -18,6 +60,7 @@ pub fn ingredient_have(pack: &Pack, need: &IngredientNeed, chosen: Mineral) -> u
             .iter()
             .map(|&m| pack.count_of(&Stuff::Mineral(m)))
             .sum(),
+        IngredientNeed::AnyHide => hides(pack).iter().map(|(_, n)| u32::from(*n)).sum(),
     }
 }
 
@@ -45,6 +88,13 @@ pub fn ingredient_sample(need: &IngredientNeed, pack: &Pack, chosen: Mineral) ->
                 .max_by_key(|m| pack.count_of(&Stuff::Mineral(*m)))
                 .unwrap_or(allowed[0]);
             (label.to_string(), Stuff::Mineral(best))
+        }
+        IngredientNeed::AnyHide => {
+            let carried = hides(pack).first().map(|(stuff, _)| *stuff);
+            (
+                "hide (any animal)".to_string(),
+                carried.unwrap_or_else(any_hide),
+            )
         }
     }
 }
@@ -92,6 +142,7 @@ fn consume_need(
             }
             (rem == 0).then_some(primary)
         }
+        IngredientNeed::AnyHide => take_hides(pack, want).then_some(Mineral::Ironstone),
     }
 }
 

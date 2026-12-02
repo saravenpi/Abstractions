@@ -23,6 +23,8 @@ mod why;
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
+mod tests_bag;
+#[cfg(test)]
 mod tests_catalog;
 #[cfg(test)]
 mod tests_hit;

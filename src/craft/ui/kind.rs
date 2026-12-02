@@ -28,6 +28,7 @@ impl Kind {
             Stuff::Wood(_) => Kind::Wood,
             Stuff::Mineral(_) | Stuff::Bullet(_) => Kind::Stone,
             Stuff::Charge(_) | Stuff::Placeable(_) => Kind::Wood,
+            Stuff::Backpack(_) => Kind::Hide,
             Stuff::Tissue { class, .. } => match class {
                 Class::Glass => Kind::Stone,
                 Class::Bone | Class::Antler => Kind::Bone,
@@ -72,6 +73,7 @@ pub fn material_icon(stuff: &Stuff) -> Icon {
         Stuff::Wood(_) => Icon::Tree,
         Stuff::Charge(_) | Stuff::Bullet(_) => sign::SHARD,
         Stuff::Placeable(_) => Icon::Workshop,
+        Stuff::Backpack(_) => Icon::Pack,
         Stuff::Tissue { class, .. } => match class {
             Class::Glass => sign::SHARD,
             Class::Bone | Class::Antler => Icon::Skeleton,

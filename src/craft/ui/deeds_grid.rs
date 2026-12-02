@@ -10,7 +10,7 @@ use crate::craft::build::catalog::Category;
 use crate::craft::build::catalog_craft::{craft_blueprint, max_craftable};
 use crate::craft::ground::{Thing, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::{BAR_SLOTS, SlotEntry, TOTAL_SLOTS};
+use crate::craft::pack::{BAR_SLOTS, Kept, SlotEntry, TOTAL_SLOTS};
 
 impl Deed<'_> {
     /// Handles left-clicking a slot (`0..30`): Shift quick-moves, else selects or swaps/merges.
@@ -41,6 +41,10 @@ impl Deed<'_> {
             if self.pack.equip_armor_from_slot(at) {
                 self.bench.note = format!("Equipped {title}.");
             }
+            return;
+        }
+        if self.pack.backpack_at(at).is_some() {
+            self.bench.note = Kept::note(self.pack.wear_backpack(at));
             return;
         }
         if self.pack.grid.get(at).is_some_and(Option::is_some) {

@@ -45,6 +45,48 @@ impl InterfaceSize {
     }
 }
 
+/// How much small life is drawn around the player: the swarms, flutterers, glows, crawlers and
+/// skaters of the ambient tier. Fewer is a subset of more: a swarm seen at Few is seen at Full.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SmallLife {
+    /// None at all.
+    Off,
+    /// Half as many groups.
+    Few,
+    /// As many as the place supports.
+    #[default]
+    Full,
+}
+
+impl SmallLife {
+    /// Every step, from none.
+    pub const ALL: [SmallLife; 3] = [Self::Off, Self::Few, Self::Full];
+
+    /// Returns the share of the groups the place supports that are drawn.
+    pub const fn factor(self) -> f32 {
+        match self {
+            Self::Off => 0.0,
+            Self::Few => 0.5,
+            Self::Full => 1.0,
+        }
+    }
+
+    /// Returns the name of the step, as the settings show it.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Few => "Few",
+            Self::Full => "Full",
+        }
+    }
+
+    /// Returns the step `dir` places from this one, staying on the first and the last.
+    pub fn moved(self, dir: i32) -> Self {
+        let at = Self::ALL.iter().position(|step| *step == self).unwrap_or(2) as i32;
+        Self::ALL[(at + dir).clamp(0, 2) as usize]
+    }
+}
+
 /// Gameplay options.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(default)]
@@ -72,6 +114,8 @@ pub struct Gameplay {
     pub toasts: super::Toasts,
     /// True to show the current quest step over the game.
     pub quest_tracker: bool,
+    /// How much small life is drawn around the player.
+    pub small_life: SmallLife,
 }
 
 impl Default for Gameplay {
@@ -86,6 +130,7 @@ impl Default for Gameplay {
             crosshair: Crosshair::default(),
             toasts: super::Toasts::All,
             quest_tracker: true,
+            small_life: SmallLife::Full,
         }
     }
 }

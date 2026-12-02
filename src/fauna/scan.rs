@@ -143,11 +143,11 @@ fn look(s: &mut Scan) -> Option<(Arc<Globe>, From)> {
     ))
 }
 
-/// Fades out every drawn animal that is neither wanted nor a living herd member within [`REACH`] and
-/// [`SLACK`] of the robot of `from` or of a nearby player, nor hurt within [`COOP_REACH`], and returns
-/// how many stay. A member is kept while it is near, wherever its place in its herd went, so one that
-/// flees away from its herd's place fades out only once it leaves the drawn ring, never in front of the
-/// player.
+/// Fades out every drawn animal that is neither wanted nor a living herd member within the draw reach
+/// of its species and [`SLACK`] of the robot of `from` or of a nearby player, nor hurt within
+/// [`COOP_REACH`], and returns how many stay. A member is kept while it is near, wherever its place
+/// in its herd went, so one that flees away from its herd's place fades out only once it leaves the
+/// drawn ring, never in front of the player.
 fn keep(s: &mut Scan, life: &Life, wants: &[Want], from: From) -> usize {
     let now = s.time.elapsed_secs();
     let mut kept = 0;
@@ -182,7 +182,7 @@ fn keep(s: &mut Scan, life: &Life, wants: &[Want], from: From) -> usize {
             || active
             || synced
             || giant_near
-            || lingers(beast.lead, here, from, &s.herds.ledger);
+            || lingers(beast.lead, here, (from, cap), &s.herds.ledger);
         if stays && kept < MOST {
             kept += 1;
         } else {

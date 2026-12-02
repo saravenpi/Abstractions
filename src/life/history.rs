@@ -28,6 +28,10 @@ const FROUDE_TOP: f32 = 3.5;
 /// Home range radius in metres of a 100 kg plant eater.
 const RANGE_100KG: f32 = 400.0;
 
+/// Mass in kilograms under which a species lives in a small swarm of 6 to 16: each member is a drawn
+/// animal, so a swarm of sixty would take every slot of the drawn cap at once.
+const SMALL_GROUP_MASS: f32 = 0.05;
+
 /// Mass in kilograms from which grazers live in large herds.
 const LARGE_GRAZER: f32 = 20.0;
 
@@ -67,7 +71,7 @@ fn group(guild: Guild, mass: f32, rung: Rung) -> (u8, u8) {
         Guild::Producer | Guild::Ambusher | Guild::Parasite => (1, 1),
         Guild::Hunter if rung == Rung::Old => (4, 8),
         Guild::Hunter => (1, 4),
-        _ if mass < 0.05 => (20, 60),
+        _ if mass < SMALL_GROUP_MASS => (6, 16),
         Guild::Grazer if mass >= LARGE_GRAZER => (5, 30),
         Guild::Grazer => (4, 24),
         Guild::Browser => (2, 8),

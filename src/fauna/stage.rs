@@ -48,6 +48,7 @@ fn fauna(app: &mut App) {
         .init_resource::<Spec>()
         .init_resource::<looks::Looks>()
         .init_resource::<senses::Blood>()
+        .init_resource::<crate::effects::Carrion>()
         .add_systems(
             Update,
             (

@@ -28,6 +28,13 @@ const DAMUTH_LEVEL: f32 = 2.0;
 /// Most herds of one species per square kilometre, however small it is.
 const CROWD: f32 = 3.0;
 
+/// Most groups per square kilometre of a species lighter than [`SMALL`]: small animals are many, so
+/// a walker meets their groups four times as often as those of the larger ones.
+const CROWD_SMALL: f32 = 12.0;
+
+/// Adult mass in kilograms under which a species counts as small for [`CROWD_SMALL`].
+const SMALL: f32 = 0.05;
+
 /// Heights in metres above sea level that count as shore.
 const SHORE: f32 = 12.0;
 
@@ -85,12 +92,16 @@ fn peak(species: &Species) -> f32 {
 }
 
 /// Returns the herds per square kilometre of `species` living at `density` individuals per square
-/// kilometre, softly capped at [`CROWD`].
+/// kilometre, softly capped at [`CROWD`], or [`CROWD_SMALL`] for a small species.
 fn crowd(species: &Species, density: f32) -> f32 {
     let history = &species.history;
     let group = (f32::from(history.group_min) + f32::from(history.group_max)) * 0.5;
     let herds = density / group.max(1.0);
-    herds * CROWD / (herds + CROWD)
+    let cap = match history.mass < SMALL {
+        true => CROWD_SMALL,
+        false => CROWD,
+    };
+    herds * cap / (herds + cap)
 }
 
 /// Returns how well `site` suits where `species` lives, 0 to 1. A species of the air that cannot

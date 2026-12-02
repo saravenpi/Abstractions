@@ -30,7 +30,7 @@ fn mass_sets_the_pace_of_life() {
     assert!(small.care < mid.care && mid.care < giant.care);
     assert!((mid.range - 400.0).abs() < 50.0, "{}", mid.range);
     assert!(giant.range > mid.range && mid.range > small.range);
-    assert_eq!((small.group_min, small.group_max), (20, 60));
+    assert_eq!((small.group_min, small.group_max), (6, 16));
     assert_eq!((mid.group_min, mid.group_max), (5, 30));
 }
 

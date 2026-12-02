@@ -13,8 +13,8 @@ pub const TITLE_SEED: u64 = 0x00AB_5712_AC71_0115;
 ///
 /// The audio module fills the fields it can read from the world itself every frame while the game
 /// is played, `warping` from the instruments of the ship, and `rush`, `boost` and `flutter` from
-/// the flight gear, `rain` and `dust` from the weather. The ship module writes `hulls` and
-/// `cockpit`.
+/// the flight gear, `rain` and `dust` from the weather, and `chirr` from the small life of the
+/// effects. The ship module writes `hulls` and `cockpit`.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
 pub struct AudioScene {
     /// Seed of the planet whose music plays.
@@ -64,6 +64,8 @@ pub struct AudioScene {
     pub rain: f32,
     /// How much dust the wind blows past, from 0 to 1.
     pub dust: f32,
+    /// How loud the small life around the listener is, from 0 to 1.
+    pub chirr: f32,
     /// What every ship in earshot sounds like: first the ship this machine flies, then the
     /// nearest of the others.
     pub hulls: [HullSound; HULLS],
@@ -101,6 +103,7 @@ impl Default for AudioScene {
             buffet: 0.0,
             rain: 0.0,
             dust: 0.0,
+            chirr: 0.0,
             hulls: [HullSound::default(); HULLS],
             cockpit: None,
             paused: false,

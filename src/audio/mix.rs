@@ -113,6 +113,8 @@ impl Mixer {
             space: self.at(Param::Space),
             rain: self.at(Param::Rain),
             dust: self.at(Param::Dust),
+            chirr: self.at(Param::Chirr),
+            day: self.at(Param::Day),
         }
     }
 

@@ -1,9 +1,10 @@
-//! Ambient effects: drifting particles.
+//! Ambient effects: drifting particles and the small life around the player.
 //!
 //! Everything here lives in render space around the camera of a planet. Heights are read along
 //! the local vertical through the anchor, never from render `y`, and the pooled entities are
 //! marked `Rebased` so an anchor rebase leaves them where they were on the planet.
 
+mod bugs;
 mod disc;
 mod eye;
 mod fleck;
@@ -34,6 +35,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
+pub use bugs::{Buzz, Carrion};
 pub use disc::soft_disc;
 pub use fleck::{Fling, Landed, SLOTS as FLECK_SLOTS};
 pub use water::Churn;
@@ -49,7 +51,7 @@ pub struct Sight;
 
 /// Registers the ambient particle pool and its systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((water::plugin, fleck::plugin))
+    app.add_plugins((water::plugin, fleck::plugin, bugs::plugin))
         .init_resource::<rng::Rng>()
         .init_resource::<sense::Sensed>()
         .init_resource::<eye::Eye>()

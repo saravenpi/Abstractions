@@ -114,7 +114,7 @@ fn a_rare_toast_is_larger_and_a_warning_is_tinted() {
 /// A toast that enters is faint and slides in from the edge; with reduce motion it only fades.
 #[test]
 fn reduce_motion_keeps_the_fade_and_drops_the_slide() {
-    let toast = Toast::note(Icon::Check, "Game saved");
+    let toast = Toast::note(Icon::Check, "Course set");
     let half = motion::TOAST_IN * 0.5;
     let mut moving = app("moving", std::slice::from_ref(&toast), (half, false));
     let (_, fill, shift) = chip(&mut moving, 0);

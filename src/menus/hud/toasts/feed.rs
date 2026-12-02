@@ -21,8 +21,6 @@ pub struct Heard {
     pub notice: f32,
     /// The tool made last and the note of the workshop, once read.
     pub bench: Option<(Option<u32>, String)>,
-    /// Whether the saved notice was showing.
-    pub saved: bool,
     /// Which parts of the robot were broken, once read.
     pub broken: Option<[bool; PARTS]>,
     /// The damage of the ship at its last touchdown, once known.

@@ -46,7 +46,6 @@ use crate::craft::ground::Note;
 use crate::craft::pack::Notice;
 use crate::craft::ui::Bench;
 use crate::net::{PlayerJoined, PlayerLeft, SessionNotice};
-use crate::saves::SavedFlash;
 use crate::screens::{Screen, in_control};
 use crate::settings::{Persistent, Settings, Toasts};
 use crate::ship::ShipEvent;
@@ -120,7 +119,6 @@ fn feeds(app: &mut App) {
         feed::friends.run_if(on_message::<PlayerJoined>.or_else(on_message::<PlayerLeft>)),
         feed::crafted.run_if(resource_exists_and_changed::<Bench>),
         feed_world::arrived.run_if(resource_exists_and_changed::<RouteStatus>),
-        feed_world::saved.run_if(resource_exists_and_changed::<SavedFlash>),
         feed_world::hurt.run_if(resource_exists_and_changed::<Condition>),
         feed_world::landed.run_if(on_message::<ShipEvent>),
     );

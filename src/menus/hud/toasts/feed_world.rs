@@ -1,5 +1,5 @@
-//! Toasts for what happens to the journey, the robot and the ship: a course set and reached, the
-//! game saved, a part of the robot broken and a landing that damaged the ship. Each system reads a
+//! Toasts for what happens to the journey, the robot and the ship: a course set and reached,
+//! a part of the robot broken and a landing that damaged the ship. Each system reads a
 //! signal its area already gives.
 
 use bevy::prelude::*;
@@ -7,7 +7,6 @@ use bevy::prelude::*;
 use super::feed::{Heard, broken};
 use crate::computer::{Destination, Engage, RouteStatus};
 use crate::condition::{Condition, Part};
-use crate::saves::SavedFlash;
 use crate::ship::ShipEvent;
 use crate::ui::{Icon, Toast, Weight};
 use crate::universe::Universe;
@@ -38,15 +37,6 @@ pub fn arrived(
         let words = format!("Arrived at {}", target.name(&universe));
         toasts.write(Toast::note(Icon::Route, words).weighing(Weight::Good));
     }
-}
-
-/// Tells that the game was saved, once per save.
-pub fn saved(flash: Res<SavedFlash>, mut heard: ResMut<Heard>, mut toasts: MessageWriter<Toast>) {
-    let showing = flash.0 > 0.0;
-    if showing && !heard.saved {
-        toasts.write(Toast::note(Icon::Check, "Game saved"));
-    }
-    heard.saved = showing;
 }
 
 /// Tells each part of the robot that just broke, and where to mend it.

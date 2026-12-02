@@ -5,7 +5,7 @@ use std::cell::OnceCell;
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 
-use super::feel::{Air, Senser, Threat, nose, perceive};
+use super::feel::{Air, Senser, Threat, cone, nose, perceive, sight};
 use super::stance::{Foe, Me, choose};
 use super::tune::{ALARM, BLOOD_PER_KG, CORNER_PROBE, CORNER_RISE, LOOKOUT};
 use super::{Blood, Drip, Focus, Stance};
@@ -37,6 +37,8 @@ pub struct Ctx<'a> {
     pub alarms: &'a [(u64, DVec3)],
     /// Heights of the drawn ground.
     pub heights: &'a Heights,
+    /// Daylight where the robot stands, 0 at night to 1 by day.
+    pub light: f32,
 }
 
 /// Returns what an animal of `species` in `herd` at `slot` weighs about itself, `health` left, in the
@@ -99,8 +101,10 @@ fn alarmed(
     }
 }
 
-/// Returns how `beast` of `species` senses, its senses keener when it is its herd's `watch`.
-fn senser(beast: &Beast, species: &Species, watch: bool) -> Senser {
+/// Returns how `beast` of `species` senses in daylight `light`, its senses keener when it is its
+/// herd's `watch`.
+fn senser(beast: &Beast, species: &Species, (watch, light): (bool, f32)) -> Senser {
+    let ahead = beast.motion.root.turn * Vec3::NEG_Z;
     Senser {
         spot: beast.spot,
         at: beast.motion.root.at,
@@ -109,6 +113,9 @@ fn senser(beast: &Beast, species: &Species, watch: bool) -> Senser {
         nose: nose(species.role.guild),
         herd: beast.lead.key().0,
         fleeing: beast.wits.stance == Stance::Flee,
+        facing: ahead.xz().normalize_or_zero(),
+        cone: cone(species.role.guild),
+        sight: sight(species.role.activity, light),
     }
 }
 
@@ -164,7 +171,7 @@ pub fn judge(
             ctx.heights.mesh(ctx.terrain, x, z)
         })
     };
-    let senser = senser(beast, species, watch);
+    let senser = senser(beast, species, (watch, ctx.light));
     let air = Air {
         wind: ctx.wind,
         ground: &ground,

@@ -1,6 +1,7 @@
 //! The sense system: every frame, the robots and chasing hunters near the local robot, and each drawn
 //! animal's senses and stance towards them, each animal on every third frame.
 
+use bevy::ecs::message::Messages;
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -9,7 +10,9 @@ use super::Blood;
 use super::cues::loudness;
 use super::feel::Threat;
 use super::judge::{Ctx, judge};
+use super::shots::Shots;
 use super::tune::{GRACE, JUMP, ROBOT_KG, SENSE_EVERY, WALK};
+use crate::audio::Gunshot;
 use crate::avatar::{Avatar, AvatarPose};
 use crate::fauna::beast::Beast;
 use crate::fauna::gate::footing;
@@ -20,6 +23,7 @@ use crate::fauna::want::Lead;
 use crate::life::Life;
 use crate::life::herd::HerdState;
 use crate::player::Player;
+use crate::render::{DayClock, daylight};
 use crate::space::{Anchor, Clock};
 use crate::universe::BodyId;
 use crate::wind::Wind;
@@ -35,6 +39,8 @@ pub struct Sense<'w, 's> {
     wind: Option<Res<'w, Wind>>,
     herds: Res<'w, Herds>,
     blood: ResMut<'w, Blood>,
+    day: Option<Res<'w, DayClock>>,
+    fired: Option<Res<'w, Messages<Gunshot>>>,
     robot: Query<'w, 's, (Entity, &'static Transform), With<Player>>,
     pose: Query<'w, 's, (&'static ChildOf, &'static AvatarPose), With<Avatar>>,
     remotes: Remotes<'w, 's>,
@@ -60,6 +66,8 @@ pub struct Scratch {
     raised: Vec<(u64, DVec3)>,
     /// Heights of the drawn ground read so far.
     heights: Heights,
+    /// The shots that still ring.
+    shots: Shots,
     /// Frames counted, to phase each animal's sense.
     frame: u32,
     /// Planet under the robot, game seconds of the last landing, and the robot's last position.
@@ -72,8 +80,7 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
     let (Some(life), Ok((me, robot))) = (globe.life(), s.robot.single()) else {
         return;
     };
-    let at = s.anchor.to_frame(robot.translation);
-    let now = s.time.elapsed_secs();
+    let (at, now) = (s.anchor.to_frame(robot.translation), s.time.elapsed_secs());
     ready(&s, &mut scratch, life, (me, at, now));
     let scratch = &mut *scratch;
     let ctx = Ctx {
@@ -86,6 +93,7 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
         threats: &scratch.threats,
         alarms: &scratch.alarms,
         heights: &scratch.heights,
+        light: s.day.as_deref().map_or(1.0, |day| daylight(day.phase)),
     };
     for (entity, mut beast) in &mut s.beasts {
         let species = life.species.get(usize::from(beast.index));
@@ -118,7 +126,9 @@ fn ready(s: &Sense, scratch: &mut Scratch, life: &Life, (me, at, now): (Entity, 
     }
     land(&mut scratch.landed, footing(&s.anchor), at, now);
     scratch.threats.clear();
-    robots(s, &mut scratch.threats, (me, at));
+    let fired = s.fired.as_deref();
+    scratch.shots.hear(fired, &s.anchor, s.time.delta_secs());
+    robots(s, (&mut scratch.threats, &scratch.shots), (me, at));
     hunters(s, life, &mut scratch.threats);
     scratch.frame = scratch.frame.wrapping_add(1);
     if scratch.frame.is_multiple_of(SENSE_EVERY) {
@@ -169,13 +179,18 @@ fn robot(key: Entity, pos: DVec3, pose: Option<&AvatarPose>) -> Threat {
 }
 
 /// Adds the local robot `me` at planet position `at` and the robots of the other players to
-/// `threats`. The pose of the local robot is the one of the body that hangs from `me`: the robot of
+/// `threats`, each louder while a shot it fired rings in `shots`. The pose of the local robot is the
+/// one of the body that hangs from `me`: the robot of
 /// another player seated in its ship hangs from a seat, and is not it.
-fn robots(s: &Sense, threats: &mut Vec<Threat>, (me, at): (Entity, DVec3)) {
+fn robots(s: &Sense, (threats, shots): (&mut Vec<Threat>, &Shots), (me, at): (Entity, DVec3)) {
     let mine = s.pose.iter().find(|(of, _)| of.parent() == me);
-    threats.push(robot(me, at, mine.map(|(_, pose)| pose)));
+    let fired = |threat: Threat| Threat {
+        loud: threat.loud + shots.loud(threat.pos),
+        ..threat
+    };
+    threats.push(fired(robot(me, at, mine.map(|(_, pose)| pose))));
     for (key, t, pose) in &s.remotes {
-        threats.push(robot(key, s.anchor.to_frame(t.translation), pose));
+        threats.push(fired(robot(key, s.anchor.to_frame(t.translation), pose)));
     }
 }
 

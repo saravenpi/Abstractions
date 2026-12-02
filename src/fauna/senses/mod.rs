@@ -13,6 +13,7 @@ mod health;
 mod judge;
 mod meter;
 mod sense;
+mod shots;
 pub mod stance;
 #[cfg(test)]
 mod tests;
@@ -26,6 +27,8 @@ mod tests_crouch;
 mod tests_phase;
 #[cfg(test)]
 mod tests_recall;
+#[cfg(test)]
+mod tests_sight;
 #[cfg(test)]
 mod tests_stance;
 pub mod tune;

@@ -102,7 +102,7 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
         let species = life.species.get(usize::from(beast.index));
         let alive = !matches!(beast.lead, Lead::Carcass { .. }) && turn(entity, scratch.frame);
         if let Some(species) = species.filter(|_| alive) {
-            let out = (&mut scratch.raised, &mut s.blood);
+            let out = (&mut scratch.raised, &mut *s.blood);
             judged(&ctx, (&mut beast, species), out, s.remote.as_deref());
         }
     }

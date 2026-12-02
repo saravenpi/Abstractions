@@ -15,9 +15,9 @@ fn focus(x: f32, aware: f32) -> Option<Focus> {
 /// An animal whose awareness of its threat rises or holds follows the threat to where it is now.
 #[test]
 fn a_sensed_threat_is_where_it_is() {
-    let (_, kept) = recalled(focus(10.0, 0.5), (Stance::Approach, focus(14.0, 0.6)));
+    let (_, kept) = recalled(focus(10.0, 0.5), (Stance::Attack, focus(14.0, 0.6)));
     assert_eq!(kept, focus(14.0, 0.6));
-    let (_, full) = recalled(focus(10.0, 1.0), (Stance::Approach, focus(14.0, 1.0)));
+    let (_, full) = recalled(focus(10.0, 1.0), (Stance::Attack, focus(14.0, 1.0)));
     assert_eq!(full, focus(14.0, 1.0));
     let (_, first) = recalled(None, (Stance::Wary, focus(14.0, 0.3)));
     assert_eq!(first, focus(14.0, 0.3));
@@ -31,8 +31,8 @@ fn a_lost_threat_stays_where_it_was_last_sensed() {
     for frame in 1..=20 {
         let aware = 0.9 - 0.01 * frame as f32;
         let now = focus(10.0 + 3.0 * frame as f32, aware);
-        let (stance, kept) = recalled(held, (Stance::Approach, now));
-        assert_eq!((stance, kept), (Stance::Approach, focus(10.0, aware)));
+        let (stance, kept) = recalled(held, (Stance::Attack, now));
+        assert_eq!((stance, kept), (Stance::Attack, focus(10.0, aware)));
         held = kept;
     }
     let (stance, gone) = recalled(held, (Stance::Calm, None));

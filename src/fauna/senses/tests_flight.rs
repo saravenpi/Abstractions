@@ -50,8 +50,9 @@ fn an_animal_flees_within_its_flight_distance() {
 #[test]
 fn an_animal_warns_before_it_attacks() {
     let dt = 0.1;
-    let (mut stance, mut held) = (Stance::Threaten, 0.0);
+    let mut held = 0.0;
     for step in 0..40 {
+        let stance;
         (stance, held) = warned(Stance::Threaten, true, held, dt);
         let seconds = (step + 1) as f32 * dt;
         let sure = (seconds - WARN).abs() > 0.15;
@@ -60,6 +61,7 @@ fn an_animal_warns_before_it_attacks() {
             "step {step}"
         );
     }
+    let mut stance;
     (stance, held) = warned(Stance::Threaten, false, held, dt);
     assert_eq!(stance, Stance::Threaten);
     for _ in 0..40 {

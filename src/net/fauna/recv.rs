@@ -37,7 +37,7 @@ fn held(
     net: &mut FaunaNet,
     sender: PlayerId,
     poses: Vec<FaunaPose>,
-) -> impl Iterator<Item = FaunaPose> {
+) -> impl Iterator<Item = FaunaPose> + use<> {
     for pose in poses.iter().filter(|pose| pose.stance == FAUNA_RELEASE) {
         let key = (pose.herd, pose.slot);
         net.owners

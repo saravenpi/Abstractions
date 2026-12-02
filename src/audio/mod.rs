@@ -33,6 +33,7 @@ mod tests_speed;
 mod throat;
 mod tread;
 pub mod tune;
+pub mod voice;
 mod wire;
 
 #[cfg(test)]

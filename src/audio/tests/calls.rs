@@ -11,9 +11,10 @@ use crate::audio::cue::AudioCue;
 use crate::audio::cues::Pool;
 use crate::audio::spatial::{Between, Listener, Origin, Spot, spot};
 use crate::audio::throat::tune::CHORUS;
+use crate::audio::voice::tune::REF_KG;
 use crate::life::signs::calls::{CRIES, Cry, TIMBRES, Timbre, Voice};
 
-/// Returns a call of `timbre` at `hz`.
+/// Returns a call of `timbre` at `hz` by an animal of the reference mass, pushed by nothing.
 pub(super) fn calling(timbre: Timbre, hz: f32, cry: Cry) -> Call {
     Call {
         voice: Voice {
@@ -26,6 +27,8 @@ pub(super) fn calling(timbre: Timbre, hz: f32, cry: Cry) -> Call {
         },
         cry,
         one: 7,
+        mass: REF_KG,
+        force: 0,
     }
 }
 

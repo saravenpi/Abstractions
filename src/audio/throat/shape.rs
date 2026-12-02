@@ -89,7 +89,8 @@ pub fn organ(timbre: Timbre, print: u8) -> Organ {
 ///
 /// A contact call is soft and clean, a young one high, an alarm short, high and hard. A threat starts
 /// low and clean and grows rough to its end, the wind-up of a charge. Distress is high and broken, and
-/// a death cry falls away into chaos.
+/// a death cry falls away into chaos. Pain jumps up and breaks at once, a yelp or a scream; an attack
+/// is a low, rough bark through a lowered larynx.
 pub fn mood(cry: Cry) -> Mood {
     let make = |rise, pitch, rough, gain| Mood {
         rise,
@@ -105,6 +106,8 @@ pub fn mood(cry: Cry) -> Mood {
         Cry::Threat => make(0.7, [0.8, 0.95, 0.9], [0.1, 0.9], 1.0),
         Cry::Distress => make(1.5, [1.2, 1.35, 0.8], [0.6, 0.85], 1.0),
         Cry::Death => make(1.2, [1.1, 0.9, 0.55], [0.5, 1.0], 0.85),
+        Cry::Pain => make(1.45, [1.3, 1.4, 0.85], [0.55, 0.8], 1.0),
+        Cry::Attack => make(0.8, [0.85, 1.0, 0.8], [0.5, 0.75], 1.0),
     }
 }
 
@@ -116,5 +119,5 @@ pub fn urgent(cry: Cry) -> bool {
 /// Returns true when a larynx lowers itself for `cry`, as a roaring stag does, lengthening its tract to
 /// sound bigger (Fitch and Reby 2001, Proc R Soc B 268, 1669-1675).
 pub fn lowered(cry: Cry) -> bool {
-    matches!(cry, Cry::Threat | Cry::Chase)
+    matches!(cry, Cry::Threat | Cry::Chase | Cry::Attack)
 }

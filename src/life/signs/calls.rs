@@ -61,10 +61,14 @@ pub enum Cry {
     Young,
     /// The last cry of an animal as it dies: a falling, breaking call and a last breath.
     Death,
+    /// A blow just landed: a yelp, a scream or a roar of pain, by how hard it struck.
+    Pain,
+    /// The bark or roar an animal gives as it winds up an attack, which tells the attack is coming.
+    Attack,
 }
 
 /// Every cry, in code order.
-pub const CRIES: [Cry; 7] = [
+pub const CRIES: [Cry; 9] = [
     Cry::Contact,
     Cry::Alarm,
     Cry::Chase,
@@ -72,6 +76,8 @@ pub const CRIES: [Cry; 7] = [
     Cry::Threat,
     Cry::Young,
     Cry::Death,
+    Cry::Pain,
+    Cry::Attack,
 ];
 
 /// One call: who calls, why, and the universe time it starts.

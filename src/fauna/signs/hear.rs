@@ -4,9 +4,10 @@
 //! Contact calls and the cries of hunts come from `crate::life::signs::calls`, pure functions of the
 //! herds and universe time, so every player hears them at the same moment. Alarms at a robot are
 //! local, as the flight they come with is; so are the threats of bold animals that stand their
-//! ground, and the last cry of an animal as it dies. Herds call more around sunrise and sunset, by the daylight at their home. Every call heard
-//! is kept for the singing, which moves the bodies that make it; only the [`CALLS`] loudest calls of
-//! one hearing are sent to the audio.
+//! ground, and the last cry of an animal as it dies. Herds call more around sunrise and sunset, by
+//! the daylight at their home. Every call heard is kept for the singing, which moves the bodies that
+//! make it; only the [`CALLS`] loudest calls of one hearing are sent to the audio. The cries of pain
+//! and of attack are sent at once by `pain`.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
@@ -15,6 +16,7 @@ use bevy::prelude::*;
 use super::sing::Sung;
 use super::tune::{CALLS, EARSHOT, HALF_LEVEL, HEAR, QUIET};
 use crate::audio::spatial::tune::CALL;
+use crate::audio::voice::far;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::fauna::Dead;
 use crate::fauna::beast::Beast;
@@ -194,7 +196,7 @@ fn alarms(h: &Hear, (calls, fled): Lists<'_>, now: f64) {
 /// Fills `loud` with the [`CALLS`] loudest of `calls` of `life` as heard by `ear`, on a planet of
 /// `radius` metres seen through `anchor`, leaving out those out of earshot or too quiet. Each is a
 /// sound from where the animals call, at the height of the ears, whose reach grows with the size
-/// of the animal.
+/// of the animal; an animal over a tonne is heard past the earshot, as far as its size carries it.
 pub fn weigh(
     life: &Life,
     calls: &[(Calling, DVec3)],
@@ -207,14 +209,16 @@ pub fn weigh(
             continue;
         };
         let metres = herd_arc(*dir, ear.dir) * radius;
-        let near = level(species.history.mass, metres as f32);
-        if metres > EARSHOT || near < QUIET || species.body.parts.is_empty() {
+        let mass = species.history.mass;
+        let near = level(mass, metres as f32);
+        if metres > EARSHOT * f64::from(far(mass)) || near < QUIET || species.body.parts.is_empty()
+        {
             continue;
         }
         let from = anchor.to_render(*dir * ear.pos.length());
-        let reach = CALL * HALF_LEVEL * species.history.mass.max(1e-3).cbrt();
+        let reach = CALL * HALF_LEVEL * mass.max(1e-3).cbrt();
         let sound = Sound {
-            cue: AudioCue::Call(heard(calling, voice(species, life.rung))),
+            cue: AudioCue::Call(heard(calling, voice(species, life.rung), mass)),
             from: Origin::At(from, reach),
         };
         loud.push((near, sound));
@@ -223,12 +227,15 @@ pub fn weigh(
     loud.truncate(CALLS);
 }
 
-/// Returns `calling` in `voice`: the member that calls gives it its own pitch and pace.
-fn heard(calling: &Calling, voice: Voice) -> Call {
+/// Returns `calling` in `voice` by an animal of `mass` kilograms, pushed by nothing: the member
+/// that calls gives it its own pitch and pace.
+pub(super) fn heard(calling: &Calling, voice: Voice, mass: f32) -> Call {
     Call {
         voice,
         cry: calling.cry,
         one: (child(calling.herd, u64::from(calling.slot)) >> 32) as u8,
+        mass,
+        force: 0,
     }
 }
 

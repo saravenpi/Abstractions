@@ -71,6 +71,8 @@ pub(super) fn growl(ctx: &mut BossCtx, beast: &Beast, species: &Species, rung: R
         voice: voice(species, rung),
         cry: Cry::Threat,
         one: (beast.index % 256) as u8,
+        mass: species.history.mass,
+        force: 0,
     };
     let reach = CALL * HALF_LEVEL * species.history.mass.max(1e-3).cbrt();
     ctx.calls.write(Sound {

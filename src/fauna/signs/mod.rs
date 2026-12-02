@@ -9,6 +9,7 @@
 
 mod hear;
 mod lay;
+mod pain;
 mod paint;
 mod shapes;
 mod sing;
@@ -18,6 +19,8 @@ mod stage;
 mod tests_hear;
 #[cfg(test)]
 mod tests_lay;
+#[cfg(test)]
+mod tests_pain;
 #[cfg(test)]
 mod tests_sing;
 mod trail;
@@ -31,6 +34,7 @@ use bevy::time::common_conditions::on_timer;
 
 use super::gate;
 use super::roll::Rolling;
+use crate::combat::{Hit, Swing};
 use crate::life::herd::Watch;
 use crate::life::signs::Sign;
 use crate::screens::playing;
@@ -54,12 +58,19 @@ pub struct Trail {
 }
 
 /// Registers the signs: their forgetting when the planet under the anchor changes, then, on a living
-/// planet in play, the lay once a second and the hearing a few times a second.
+/// planet in play, the lay once a second, the hearing a few times a second, and the cries of pain
+/// and of attack as blows land and attacks wind up.
 pub(super) fn plugin(app: &mut App) {
     let lay = lay::lay.run_if(on_timer(Duration::from_secs_f32(tune::LAY)));
     let hear = hear::hear.run_if(on_timer(Duration::from_secs_f32(tune::HEAR)));
+    let cries = (
+        pain::pain.run_if(on_message::<Hit>),
+        pain::bark.run_if(on_message::<Swing>),
+    );
     app.init_resource::<Trail>()
         .init_resource::<Sung>()
+        .add_message::<Hit>()
+        .add_message::<Swing>()
         .add_systems(
             Update,
             (
@@ -68,5 +79,6 @@ pub(super) fn plugin(app: &mut App) {
             )
                 .chain()
                 .after(crate::effects::Sight),
-        );
+        )
+        .add_systems(Update, cries.chain().run_if(playing).run_if(gate::living));
 }

@@ -92,7 +92,7 @@ pub fn block(
         let Some(touch) = swept(&solids, (was, now)) else {
             continue;
         };
-        let timing = timed(strike, held);
+        let timing = timed(&strike, held);
         let struck = [GROUND.0, ROCK.0][usize::from(touch.soil == Soil::Hard)];
         let tip = held.build.head.material.stiffness;
         let along = (now[1] - was[1]).normalize_or_zero();

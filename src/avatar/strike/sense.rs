@@ -168,7 +168,7 @@ pub fn sense(
             (part, victim, met.normal),
             (&blow, along, tip),
         );
-        let timing = timed(strike, held);
+        let timing = timed(&strike, held);
         strike.landed = true;
         strike.result = met.0;
         if let Some(act) = after(met.0, stun, t / timing.swing.max(f32::EPSILON), met.1) {

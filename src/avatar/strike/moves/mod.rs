@@ -156,10 +156,14 @@ impl Family {
         self as usize >= Family::Sidearm as usize
     }
 
-    /// Returns the family a tool of `held` reads as by its shape: a short point or edge is a knife,
+    /// Returns the family the weapon catalogue names for `held`, or else the one it reads as by its
+    /// shape: a short point or edge is a knife,
     /// a long point a spear, a heavy head a hammer when made to crush and an axe otherwise, a long
     /// edge in two hands a greatsword, and any other edge a sword.
     pub fn of_shape(held: &Held) -> Family {
+        if let Some(named) = Family::of_id(u16::from(held.moveset())) {
+            return named;
+        }
         let length = held.build.shaft.length;
         let two = held.build.hands == Hands::Two;
         match held.style {

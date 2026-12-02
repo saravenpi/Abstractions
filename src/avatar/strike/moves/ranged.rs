@@ -70,12 +70,9 @@ const RELOAD: [Vec3; 2] = [Vec3::new(0.12, 0.06, -0.24), Vec3::new(-0.15, 0.0, -
 const KICK: f32 = 0.04;
 
 impl Family {
-    /// Returns the family of a gun chassis.
+    /// Returns the family of a gun chassis, as the catalogue of guns names it.
     pub fn of_gun(kind: GunKind) -> Family {
-        match kind {
-            GunKind::FlintlockPistol => Family::Sidearm,
-            GunKind::MineralRifle => Family::Rifle,
-        }
+        Family::of_id(u16::from(kind.family())).unwrap_or(Family::Rifle)
     }
 
     /// Returns how a ranged family holds its weapon.

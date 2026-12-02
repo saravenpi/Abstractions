@@ -77,6 +77,7 @@ pub(crate) fn looks() -> Vec<Look> {
         flags.map(|d| Look {
             dials: dials(a, on, l, d),
             variant: v,
+            kin: 0,
         })
     })
     .collect()
@@ -132,10 +133,12 @@ fn the_book_names_each_look() {
         Look {
             dials: dials(5, true, 3, true),
             variant: 1,
+            kin: 0,
         },
         Look {
             dials: dials(1, false, 2, true),
             variant: 0,
+            kin: 0,
         },
     );
     let (pa, pb) = (page(a), page(b));
@@ -159,6 +162,7 @@ fn a_look_is_built_once() {
     let look = Look {
         dials: dials(7, false, 4, false),
         variant: 2,
+        kin: 0,
     };
     let first = soup(page(look)).expect("a page");
     let again = soup(page(look)).expect("the same page");

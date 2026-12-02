@@ -17,11 +17,13 @@ const MILD: Site = Site {
     lush: 0.9,
     noise: [0.8, 0.5],
     home: f32::INFINITY,
+    room: [1.0, 1.0],
 };
 
-/// Returns places like [`MILD`] but frozen, scorched, dry, steep, on the shore, barren and by the home base.
-fn bare() -> [Site; 7] {
-    let mut all = [MILD; 7];
+/// Returns places like [`MILD`] but frozen, scorched, dry, steep, on the shore, barren, by the home base and
+/// in a tract that holds no forest.
+fn bare() -> [Site; 8] {
+    let mut all = [MILD; 8];
     all[0].temperature = 240.0;
     all[1].temperature = 330.0;
     all[2].moisture = 0.05;
@@ -29,11 +31,13 @@ fn bare() -> [Site; 7] {
     all[4].rise = 0.2;
     all[5].soil = 0.0;
     all[6].home = 30.0;
+    all[7].room = [0.0, 1.0];
     all
 }
 
-/// The field holds no forest in frozen, dry or scorched air, on steep ground, on the shore or by the home
-/// base, and a dense one in a mild wet place of a lush world; no lone tree stands by the base either.
+/// The field holds no forest in frozen, dry or scorched air, on steep ground, on the shore, by the home base
+/// or in a tract without forest, and a dense one in a mild wet place of a lush world; no lone tree stands by
+/// the base, nor where the tract keeps none.
 #[test]
 fn the_field_follows_climate_ground_and_home() {
     assert!(forest(&MILD).density > 0.6, "{:?}", forest(&MILD));
@@ -42,6 +46,11 @@ fn the_field_follows_climate_ground_and_home() {
     }
     let near_home = Site { home: 10.0, ..MILD };
     assert_eq!(forest(&near_home).trees, 0.0);
+    let treeless = Site {
+        room: [0.0, 0.0],
+        ..MILD
+    };
+    assert_eq!(forest(&treeless).trees, 0.0);
     let open = Site {
         noise: [-1.0, 0.5],
         ..MILD

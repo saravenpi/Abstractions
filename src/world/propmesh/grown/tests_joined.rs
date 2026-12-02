@@ -185,7 +185,7 @@ pub(crate) fn drawn(rng: &mut Rng, arch: u8, variant: u8) -> Look {
         form,
         paint,
     };
-    Look { dials, variant }
+    Look::first(dials, variant)
 }
 
 /// No part of any grown look floats: over the swept looks and 200 drawn species per architecture and age, every

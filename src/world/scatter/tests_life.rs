@@ -46,7 +46,10 @@ fn a_living_planet_grows_its_own_producers() {
     for tile in tiles(9.81, Some(garden(9, &[0, 2, 5], vec![]))) {
         let flora = Flora::of(&tile.terrain, chunk_center(tile.coord)).expect("a flora");
         for (p, _) in tile.scatter() {
-            let group = flora.growers.iter().find(|g| g.looks.contains(&p.variant));
+            let group = flora
+                .growers
+                .iter()
+                .find(|g| g.looks.iter().flatten().any(|v| *v == p.variant));
             match group {
                 Some(g) => {
                     assert_eq!(p.plant, habit(g.arch).carrier);

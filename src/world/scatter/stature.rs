@@ -8,6 +8,7 @@ use rand_chacha::ChaCha8Rng;
 use super::forest::Forest;
 use super::grow::Grower;
 use super::tune::{AGE_SHARE, AGE_SIZE, CEILING, GIANT, REACH_UP};
+use crate::life::Habitat;
 use crate::life::flora::KELP;
 use crate::world::propmesh::grown::AGES;
 
@@ -51,8 +52,9 @@ fn tree(g: &Grower, rng: &mut ChaCha8Rng, (age, forest): (usize, &Forest), gravi
 }
 
 /// Returns the scale of a plant of species `g` at `age` in `forest` planted `depth` metres under the liquid
-/// (negative on land) of a world of `gravity`, or nothing when it would break the surface. Kelp stops one to
-/// two metres under it; a tree grows by [`tree`], and every other plant by its age alone.
+/// (negative on land) of a world of `gravity`, or nothing when it would break the surface. A plant of the
+/// shore stands in the shallows with its crown above the water, as a mangrove or a reed does. Kelp stops one
+/// to two metres under it; a tree grows by [`tree`], and every other plant by its age alone.
 pub fn scale(
     g: &Grower,
     rng: &mut ChaCha8Rng,
@@ -68,5 +70,6 @@ pub fn scale(
             g.height / reference * rng.random_range(low..high)
         }
     };
-    (depth < 0.0 || s * reference < depth - 0.5).then_some(s)
+    let emergent = g.habitat == Habitat::Shore;
+    (depth < 0.0 || emergent || s * reference < depth - 0.5).then_some(s)
 }

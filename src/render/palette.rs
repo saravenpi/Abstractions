@@ -13,6 +13,7 @@ use super::eclipse::skylight;
 use super::exposure::{Metered, lifted};
 use super::moonlight::{Moonlight, moonlit};
 use super::scatter::{lit_cloud, peak, scattered, transmit};
+use super::shelter::Shelter;
 use super::vantage::{LocalSystem, Vantage};
 use super::weather::LocalWeather;
 
@@ -178,11 +179,11 @@ impl Palette {
 }
 
 /// Recomputes the palette from where the star stands for the camera, the weather around it and
-/// the real moon that lights its night, or the stars alone, and applies it to the ambient light
-/// and the clear color.
+/// the real moon that lights its night, or the stars alone, and applies it to the ambient light,
+/// dimmed by the shelter of the camera under the ground, and the clear color.
 fn update_palette(
     place: (Res<SunDir>, Res<Vantage>, Res<LocalSystem>, Res<Moonlight>),
-    (weather, metered): (Res<LocalWeather>, Res<Metered>),
+    (weather, metered, shelter): (Res<LocalWeather>, Res<Metered>, Res<Shelter>),
     mut palette: ResMut<Palette>,
     mut ambient: ResMut<GlobalAmbientLight>,
     mut clear: ResMut<ClearColor>,
@@ -202,7 +203,7 @@ fn update_palette(
         ..seen
     };
     ambient.color = srgb(palette.ambient);
-    ambient.brightness = palette.ambient_brightness;
+    ambient.brightness = palette.ambient_brightness * shelter.0;
     clear.0 = srgb(palette.horizon);
 }
 
@@ -213,6 +214,7 @@ pub(super) fn plugin(app: &mut App) {
     app.insert_resource(Palette::at(START_PHASE))
         .init_resource::<LocalWeather>()
         .init_resource::<Metered>()
+        .init_resource::<Shelter>()
         .add_plugins(super::exposure::plugin)
         .add_systems(Update, update_palette);
 }

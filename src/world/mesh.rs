@@ -64,6 +64,10 @@ pub const GRID_POINTS: usize = (CHUNK_SIZE / GRID_STEP) as usize + 1;
 /// Period in metres of the turf noise of `turf.wesl`: a whole number of chunks.
 pub const TURF_PERIOD: f32 = 256.0;
 
+/// Least half width of a river bed a coarse mesh paints, in cell widths: a cell whose middle lies this
+/// close to a river is painted as its bed, so the river reads as an unbroken line of cells from the air.
+const BED_REACH: f32 = 0.6;
+
 /// Half width of the biome border dither band in world units.
 const DITHER_REACH: f32 = 12.0;
 
@@ -97,7 +101,7 @@ pub(super) fn dithered(
             Some((_, spot)) => terrain.biomes_glanced(near, *spot),
             None => terrain.biomes(near),
         },
-        bed: terrain.bed(centre.x, centre.y),
+        bed: terrain.bed(centre.x, centre.y, span.step() * BED_REACH),
         reading: glanced.map(|(height, spot)| Reading::glanced(height, &spot)),
         cover: cover.map(|cover| cover(centre)),
         hole: [false, false],

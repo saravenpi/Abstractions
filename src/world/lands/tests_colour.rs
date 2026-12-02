@@ -1,6 +1,6 @@
 //! Tests of the one colour of the ground: the surface follows the reading and the biome as the rules of
 //! the lands say, a channel bed takes the place of the surface above the sea only, and a carpet of ground
-//! cover moves grass to the mean colour of its turf.
+//! cover moves grass to the mean colour of its turf, and a river bed reads wet and dark.
 
 use bevy::color::{LinearRgba, Srgba};
 use bevy::math::Vec3;
@@ -78,4 +78,19 @@ fn a_carpet_moves_grass_to_the_mean_of_its_turf() {
     assert!((Vec3::from(full) - want).abs().max_element() < 1.0e-4);
     let half = Vec3::from(verdure.carpeted(grass, 0.5));
     assert!(half.y < grass.1 && half.y > want.y);
+}
+
+/// A river bed reads as wet ground: in every biome it is darker than the shallows of the sea and than a
+/// sandy bank, so a river shows from the air as a dark line through the land.
+#[test]
+fn river_beds_read_wet_and_dark() {
+    let value = |(r, g, b): (f32, f32, f32)| r + g + b;
+    for biome in Biome::ALL {
+        let river = value(ground_rgb(Surface::River, biome));
+        assert!(
+            river < value(ground_rgb(Surface::Shallows, biome)),
+            "{biome:?}"
+        );
+        assert!(river < value(ground_rgb(Surface::Sand, biome)), "{biome:?}");
+    }
 }

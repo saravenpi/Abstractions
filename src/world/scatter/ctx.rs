@@ -9,8 +9,9 @@ use super::density::Fields;
 use super::grow::Flora;
 use super::metric::Metric;
 use super::relief::Relief;
+use super::tracts::Tracts;
 use super::woods::Woods;
-use crate::world::Terrain;
+use crate::world::{Biome, Lines, Surface, Terrain};
 
 /// What one pass over a chunk needs to look up the world.
 pub struct Ctx<'a> {
@@ -36,11 +37,39 @@ pub struct Ctx<'a> {
     pub woods: Option<Woods>,
     /// Mean forest density over the chunk, from 0 to 1, read once its context is made.
     pub wooded: f32,
+    /// The tree, rock and snow heights the climate gives at the chunk centre on a planet large enough for
+    /// plates, read once: they barely change across a chunk. None where each biome keeps its tuned metres.
+    pub lines: Option<Lines>,
+    /// What the tracts of the chunk let its forest field grow, where it has one and the climate moves.
+    pub tracts: Option<Tracts>,
+}
+
+/// Returns the climate lines at the centre of chunk `coord` of `terrain` where it lies on a globe, and its
+/// tracts where it grows a forest field under a climate that moves.
+fn lay(
+    terrain: &Terrain,
+    coord: IVec2,
+    (globe, forest): (bool, bool),
+) -> (Option<Lines>, Option<Tracts>) {
+    let c = chunk_center(coord);
+    let lines = globe.then(|| terrain.climate_lines(c.x, c.y)).flatten();
+    (lines, forest.then(|| Tracts::new(terrain, coord)).flatten())
+}
+
+impl Ctx<'_> {
+    /// Returns what covers ground `height` metres above the sea with `slope` in `biome`, under the tree, rock
+    /// and snow heights the ground of the chunk is painted with.
+    pub(super) fn cover_at(&self, height: f32, slope: f32, biome: Biome) -> Surface {
+        let lines = self.lines.unwrap_or_else(|| Lines::of(biome));
+        let lands = self.terrain.globe().lands();
+        lands.surface_under(height, slope, biome, lines)
+    }
 }
 
 impl<'a> Ctx<'a> {
     /// Returns the context of chunk `coord` of `terrain` over its visible ground `relief`, if any: its noise,
-    /// measure, climate, flora, plant cover and forest field, with no canopy yet and its woodland not read.
+    /// measure, climate, flora, plant cover, forest field, tracts and lines, with no canopy yet and its
+    /// woodland not read.
     pub fn new(terrain: &'a Terrain, coord: IVec2, relief: Option<Relief<'a>>) -> Self {
         let center = chunk_center(coord);
         let air = relief
@@ -53,6 +82,8 @@ impl<'a> Ctx<'a> {
             .filter(|f| !f.growers.is_empty())
             .map(|f| f.patchiness);
         let woods = flora.as_ref().and_then(|f| Woods::of(terrain, f));
+        let forested = woods.is_some() && air.is_some();
+        let (lines, tracts) = lay(terrain, coord, (relief.is_some(), forested));
         Self {
             terrain,
             center,
@@ -65,6 +96,8 @@ impl<'a> Ctx<'a> {
             canopy: Vec::new(),
             woods,
             wooded: 0.0,
+            lines,
+            tracts,
         }
     }
 }

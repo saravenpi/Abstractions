@@ -60,7 +60,7 @@ fn blade(look: &Look) -> f32 {
 pub fn turf_of(flora: &Flora) -> Option<Turf> {
     let mut cover: Vec<&Grower> = flora.growers.iter().filter(|g| carpets(g)).collect();
     cover.sort_by(|a, b| (b.chance * b.share).total_cmp(&(a.chance * a.share)));
-    let looks: Vec<_> = cover.iter().filter_map(|g| look(g.looks[1])).collect();
+    let looks: Vec<_> = cover.iter().filter_map(|g| look(g.looks[1][0])).collect();
     let first = looks.first()?;
     let paint = |l: &Look| l.dials.paint.leaves.unwrap_or(l.dials.paint.stem);
     let colour = paint(first);

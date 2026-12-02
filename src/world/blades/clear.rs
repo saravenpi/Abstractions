@@ -1,14 +1,18 @@
-//! The ground blades leave bare: around the trunks, stems and rocks of the big props, and on the patches
-//! grazers cropped.
+//! The ground blades leave bare: around the trunks, stems and rocks of the big props, over the mouth of a
+//! cave, which the canopy of its chunk holds as a footprint, on the patches grazers cropped and in the
+//! holes the player dug.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::Cropped;
+use super::tiles::{Meadow, Spot};
 use super::tune::{PAD_MARGIN, ROOM, TILE};
+use crate::universe::BodyId;
 use crate::world::canopy::Canopy;
 use crate::world::chunks::Sited;
-use crate::world::{CHUNK_SIZE, Globe};
+use crate::world::digs::{DigStamp, TerrainDug};
+use crate::world::{CHUNK_SIZE, Globe, Terrain};
 
 /// Returns true when planet position `p` stands on ground a prop of `near` or a cropped patch of `cropped`
 /// takes: within the footprint of a trunk, a stem or a rock, or within a grazed patch.
@@ -48,5 +52,44 @@ pub fn footprints(chunks: &Query<(&Sited, &Canopy)>, centre: DVec3, out: &mut Ve
     {
         let feet = canopy.0.iter().filter(|c| c.foot > 0.0);
         out.extend(feet.map(|c| (sited.pos + sited.rot * c.at.as_dvec3(), c.foot)));
+    }
+}
+
+/// Appends to `out` the holes of the `stamps` dug on planet `body` that reach the tile whose middle lies in
+/// unit direction `centre` of a planet of `radius` metres, as unit directions and radii in metres: the
+/// blades leave them bare, as they do a cropped patch.
+pub fn holes(
+    stamps: &[DigStamp],
+    body: BodyId,
+    (centre, radius): (DVec3, f64),
+    out: &mut Vec<(DVec3, f32)>,
+) {
+    let reach = f64::from(TILE);
+    let dug = stamps.iter().filter(|s| s.planet == body).map(|s| {
+        let dir = DVec3::from_array(s.dir).normalize_or(DVec3::Y);
+        (dir, s.radius)
+    });
+    out.extend(dug.filter(|(dir, r)| dir.distance(centre) * radius < f64::from(*r) + reach));
+}
+
+/// Marks stale the bands of blades a fresh dig reaches and drops those being built there, so they grow
+/// again around the hole. It runs only on the frames a dig lands.
+pub fn redig(
+    mut dug: MessageReader<TerrainDug>,
+    terrain: Res<Terrain>,
+    mut meadow: ResMut<Meadow>,
+) {
+    let radius = terrain.globe().radius();
+    for TerrainDug(stamp) in dug.read() {
+        let dir = DVec3::from_array(stamp.dir).normalize_or(DVec3::Y);
+        let near = |(key, _): &Spot| {
+            let w = (key.as_vec2() + 0.5) * TILE;
+            let at = terrain.embed(w.x, 0.0, w.y).normalize();
+            at.distance(dir) * radius < f64::from(stamp.radius + TILE)
+        };
+        for (spot, tile) in &mut meadow.tiles {
+            tile.stale |= near(spot);
+        }
+        meadow.flights.retain(|spot, _| !near(spot));
     }
 }

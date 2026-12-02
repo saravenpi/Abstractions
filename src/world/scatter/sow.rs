@@ -14,11 +14,11 @@ use super::grow::{Flora, Grower};
 use super::pass::{Ctx, Ground, size};
 use super::stand::{lift, stands};
 use super::stature::{age, scale};
-use super::tune::UNDERGROWTH;
+use super::tune::{LEAN, UNDERGROWTH};
 use crate::life::Habitat;
 use crate::life::flora::KELP;
 use crate::world::Surface;
-use crate::world::propmesh::grown::{grown, tris};
+use crate::world::propmesh::grown::{KIN, grown, tris};
 use crate::world::propmesh::{BIG, Plant, VARIANTS};
 use crate::world::props::small_tris;
 
@@ -52,11 +52,14 @@ fn mineral(p: Plant) -> bool {
     )
 }
 
-/// Returns how much grower `g` gets on `at`, under the liquid when `under`, at patch density `d`: nothing
-/// where it cannot stand, the grove noise for the big, the bloom noise on land and the patch noise below.
-fn gain(g: &Grower, at: &Ground, under: bool, d: &Density) -> f32 {
+/// Returns how much grower `g` gets on `at`, `rise` metres above the liquid of a world with a sea when
+/// `sea`, at patch density `d`: nothing where it cannot stand, the grove noise for the big, the bloom noise
+/// on land and the patch noise below. Under the liquid a plant of the shore grows only within [`SHORE`]
+/// metres of the surface of a sea.
+pub(super) fn gain(g: &Grower, at: &Ground, (rise, sea): (f32, bool), d: &Density) -> f32 {
+    let under = rise < 0.0;
     let water = g.arch == KELP || g.habitat == Habitat::Water;
-    let shore = g.habitat == Habitat::Shore && at.height.abs() < SHORE;
+    let shore = g.habitat == Habitat::Shore && sea && rise.abs() < SHORE;
     let stands = match (under, at.surface) {
         (true, _) => water || shore,
         (false, Surface::River | Surface::Pond) => false,
@@ -78,6 +81,18 @@ fn wooded(g: &Grower, forest: &Forest) -> f32 {
         0 => forest.trees,
         1 => 1.0 + UNDERGROWTH * forest.density,
         _ => 1.0,
+    }
+}
+
+/// Returns the lean of a new plant of species `g` drawn from `rng`, rise over run: a tree stands a few
+/// degrees off the vertical, each its own way, every other plant straight.
+fn lean(rng: &mut ChaCha8Rng, g: &Grower) -> Vec2 {
+    match g.arch {
+        0 => {
+            Vec2::from_angle(rng.random_range(0.0..std::f32::consts::TAU))
+                * rng.random_range(LEAN.0..LEAN.1)
+        }
+        _ => Vec2::ZERO,
     }
 }
 
@@ -139,7 +154,8 @@ impl Flora {
         let growing = self.growers.iter().filter(|g| g.big() == big);
         growing
             .map(|g| {
-                let here = fit(&g.tolerance, air) * gain(g, at, rise < 0.0, &d) * wooded(g, forest);
+                let sea = (rise, lands.has_sea());
+                let here = fit(&g.tolerance, air) * gain(g, at, sea, &d) * wooded(g, forest);
                 (g, g.chance * here * thick * held(g))
             })
             .find(|(_, chance)| {
@@ -173,7 +189,8 @@ impl Flora {
                 let age = age(rng);
                 let gravity = ctx.terrain.globe().gravity() as f32;
                 let grown = scale(g, rng, (depth, gravity), (age, &forest))?;
-                (g.habit.carrier, grown, g.looks[age], Vec2::ZERO)
+                let kin = rng.random_range(0..KIN);
+                (g.habit.carrier, grown, g.looks[age][kin], lean(rng, g))
             }
         };
         Some(Placement {

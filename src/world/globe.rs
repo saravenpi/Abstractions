@@ -65,6 +65,8 @@ mod tests_relief;
 mod tests_scales;
 #[cfg(test)]
 mod tests_star;
+#[cfg(test)]
+mod tests_valley;
 
 pub use chart::{BLOCK, Chart};
 pub use cube::Face;

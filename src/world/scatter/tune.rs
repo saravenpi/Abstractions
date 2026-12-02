@@ -1,6 +1,8 @@
 //! Tuning constants of the forests and of the trees in them: how wide forests are, where they thin out, how
 //! close their trees stand, how old and how tall the trees grow, and what a chunk of forest may hold.
 
+use crate::world::Tract;
+
 /// Wavelengths in metres of the two noises a forest is read from: the regions that carry one, and the
 /// clearings inside it.
 pub const SPANS: [f64; 2] = [1100.0, 170.0];
@@ -77,6 +79,13 @@ pub const FOREST_CAP: usize = 80;
 /// forest chunk costs at most 1.2 times the 13,000 of a full chunk of open land before forests.
 pub const PROP_TRIS: usize = 16_000;
 
+/// Deepest a standing prop of scale 1 sinks into the finest mesh so it never floats over the coarser meshes its
+/// chunk is drawn with farther off, in metres: its base hides in the ground near, and touches it far.
+pub const SINK: f32 = 0.8;
+
+/// Least and most lean of a tree off the vertical, rise over run: 1 to 3 degrees, each tree its own way.
+pub const LEAN: (f32, f32) = (0.017, 0.052);
+
 /// Share of the room a tree keeps round its trunk that it gives up in a dense forest, unitless.
 pub const CLOSE: f32 = 0.45;
 
@@ -106,3 +115,26 @@ pub const CEILING: f32 = 120.0;
 
 /// Share of the ground the crowns of the densest forest shade from above, unitless.
 pub const CLOSURE: f32 = 0.9;
+
+/// Share of the forest density and of the lone trees of open ground each tract keeps, unitless; a tract not
+/// listed keeps both whole. Closed forest in the forest tracts, open woods with glades, a few trees on the
+/// savanna, the grassland and the marsh, lone trees on the steppe, the shrubland and the dry tracts, and no
+/// tree on the tundra and the alpine meadow, whose warm season is too cold for one,
+/// <https://en.wikipedia.org/wiki/Tree_line>.
+pub const ROOM: [(Tract, [f32; 2]); 15] = [
+    (Tract::Rainforest, [1.0, 1.0]),
+    (Tract::Forest, [1.0, 1.0]),
+    (Tract::BorealForest, [1.0, 1.0]),
+    (Tract::Mangrove, [1.0, 1.0]),
+    (Tract::Woodland, [0.5, 1.0]),
+    (Tract::Savanna, [0.12, 0.9]),
+    (Tract::Grassland, [0.08, 0.5]),
+    (Tract::Marsh, [0.1, 0.5]),
+    (Tract::Steppe, [0.0, 0.3]),
+    (Tract::Shrubland, [0.0, 0.35]),
+    (Tract::Badlands, [0.0, 0.15]),
+    (Tract::Dunes, [0.0, 0.1]),
+    (Tract::ColdDesert, [0.0, 0.1]),
+    (Tract::Tundra, [0.0, 0.0]),
+    (Tract::AlpineMeadow, [0.0, 0.0]),
+];

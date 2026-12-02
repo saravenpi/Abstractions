@@ -43,7 +43,11 @@ mod tests_forest;
 #[cfg(test)]
 mod tests_frozen;
 #[cfg(test)]
+mod tests_kin;
+#[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_lines;
 #[cfg(test)]
 mod tests_mean;
 #[cfg(test)]
@@ -55,9 +59,14 @@ pub(crate) mod tests_river;
 #[cfg(test)]
 mod tests_root;
 #[cfg(test)]
+mod tests_shore;
+#[cfg(test)]
+mod tests_sink;
+#[cfg(test)]
 mod tests_sphere;
 #[cfg(test)]
 pub(crate) mod tile;
+mod tracts;
 mod tune;
 mod turf;
 mod woods;

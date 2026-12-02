@@ -12,7 +12,7 @@ use super::woods::limits;
 use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
 use crate::world::propmesh::grown::tris as prop_tris;
-use crate::world::propmesh::{Plant, VARIANTS};
+use crate::world::propmesh::{BIG, Plant, VARIANTS};
 use crate::world::{Biome, CHUNK_SIZE, SEA_LEVEL, Surface};
 
 /// Highest ground a willow may stand on.
@@ -45,10 +45,10 @@ impl Ctx<'_> {
 
     /// Returns the ground at chart position `w`, or nothing where the floor is too deep for anything. On a
     /// globe a channel bed above the sea covers the ground as the terrain mesh paints it, so nothing grows
-    /// in a river.
+    /// in a river. The tree, rock and snow heights are the ones the ground is painted with.
     pub(super) fn look(&self, w: Vec2) -> Option<Ground> {
         let (x, z) = (w.x, w.y);
-        let (deep, lands) = (deep(self.terrain), self.terrain.globe().lands());
+        let deep = deep(self.terrain);
         let Some(relief) = &self.relief else {
             let height = self.terrain.height(x, z);
             return (height >= deep).then(|| Ground {
@@ -63,11 +63,11 @@ impl Ctx<'_> {
             let (slope, biome) = (self.metric.slope(grade), self.terrain.biome(x, z));
             let pond = height <= SEA_LEVEL && self.terrain.pond_at(x, z);
             let bed = (height > SEA_LEVEL)
-                .then(|| self.terrain.bed(x, z))
+                .then(|| self.terrain.bed(x, z, 0.0))
                 .flatten();
             let surface = match pond {
                 true => Surface::Pond,
-                false => bed.unwrap_or_else(|| lands.surface(height, slope, biome)),
+                false => bed.unwrap_or_else(|| self.cover_at(height, slope, biome)),
             };
             Ground {
                 height,
@@ -96,13 +96,21 @@ impl Ctx<'_> {
             .map(|plant| (plant, at))
     }
 
-    /// Returns the height a prop of scale `scale` stands at: the visible terrain mesh, with rocks sunk into slopes.
+    /// Returns the height a prop of scale `scale` stands at: the visible terrain mesh, with rocks sunk into
+    /// slopes, and a big prop that stands on dry land sunk under the coarser meshes of the chunk, so it floats
+    /// over none of them.
     pub(super) fn rest(&self, w: Vec2, p: (Plant, f32), at: &Ground) -> f32 {
-        if self.relief.is_none() {
+        let Some(relief) = &self.relief else {
             return ground(self.terrain, w, p, at.height);
-        }
-        let dry_rock = at.height >= self.terrain.globe().sea_level() && rock(p.0);
-        at.height - f32::from(dry_rock) * sunk(at.slope, p.1)
+        };
+        let dry = at.height >= self.terrain.globe().sea_level();
+        let standing = dry && (p.0 as usize) < BIG && !rock(p.0);
+        let settle = if standing {
+            relief.sink(w, at.height, p.1)
+        } else {
+            0.0
+        };
+        at.height - f32::from(dry && rock(p.0)) * sunk(at.slope, p.1) - settle
     }
 
     /// Returns the prop the roll plants at chunk position `local`, if any, with its look drawn from `rng`: from

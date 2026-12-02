@@ -141,6 +141,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, a pack keeps to one attacker per robot when the games of two players move its animals.
 - In multiplayer, a shot, a thrust or a blast from another player looks and sounds like one when it hits your robot, not like a punch or a cut.
 - In multiplayer, an animal that bleeds, burns or is poisoned to death dies when the game that moves it says so, the same for every player.
+- Forests grow as high as the ground stays green: trees no longer stop a few dozen metres above the sea, and ice rocks no longer lie on summer meadows.
+- Forests follow the land: savanna keeps a few scattered trees, the steppe only lone ones, tundra and alpine meadows none, and trees thin out and stop at the tree line.
+- Rivers show from the air as dark wet lines in their valleys, and no longer pop in as you come down.
+- A river bed no longer climbs over a hill: the valley cuts through it.
+- Trees of one kind are no longer clones: each kind grows three different individuals at every age, and every tree leans a little its own way.
+- Grass no longer floats over a hole you dug.
+- Trees and bushes on distant hillsides no longer float over the ground.
+- Mangroves and other shore plants stand in the shallow water at the coast.
+- Caves grow dark as you go down: the light of the sky fades over a second and a half, so cave lights and glowing life stand out.
 
 ## [0.13.0] - 2026-11-25
 

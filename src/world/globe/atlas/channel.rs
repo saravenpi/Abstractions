@@ -1,6 +1,6 @@
 //! Channels: what flows down a planet's high ground, how wide and deep its bed grows, and its cross profile.
 
-use super::tune::{CUT, FLOOR, FLOOR_DRY, REACH, SIDE};
+use super::tune::{CUT, FLOOR, FLOOR_DRY, GORGE, REACH, SIDE};
 use crate::universe::{PlanetClass, PlanetRecord, Water};
 use crate::world::SEA_LEVEL;
 use crate::world::islands::smooth;
@@ -59,13 +59,16 @@ pub fn pull(distance: f32, half: f32) -> f32 {
 
 /// Returns the ground `height` pressed into the valley of a channel of half width `half` whose water
 /// stands `top` metres high, `distance` metres from its middle: a flat floor [`FLOOR`] half widths wide at
-/// the height of the water, sides rising [`SIDE`] metres per metre, the cut never deeper than [`CUT`] and
-/// fading to nothing at [`REACH`], so the ground beyond is left as it is. Ground under the valley is never
-/// raised.
+/// the height of the water, sides rising [`SIDE`] metres per metre, the cut fading to nothing at [`REACH`],
+/// so the ground beyond is left as it is. The floor is cut as deep as it takes, so the bed never climbs
+/// over a hill on the course; the sides are cut no deeper than [`CUT`] from [`GORGE`] floor widths out.
+/// Ground under the valley is never raised.
 pub fn valley(distance: f32, half: f32, (top, height): (f32, f32)) -> f32 {
     let floor = top.max(SEA_LEVEL + FLOOR_DRY);
     let wide = half * FLOOR;
     let side = floor + SIDE * (distance - wide).max(0.0);
-    let most = CUT * smooth(REACH, wide.min(REACH * 0.5), distance);
-    height - (height - side).clamp(0.0, most)
+    let over = (height - side).max(0.0);
+    let gorge = over * smooth(wide * GORGE, wide, distance);
+    let most = CUT * smooth(REACH, wide.min(REACH * 0.5), distance) + gorge;
+    height - over.min(most)
 }

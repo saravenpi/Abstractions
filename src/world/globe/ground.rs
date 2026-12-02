@@ -54,10 +54,10 @@ impl Globe {
         let rise = |by: Vec2| (self.ground(at.moved(by)) - self.ground(at.moved(-by))) / (2.0 * e);
         let (dx, dz) = (rise(Vec2::new(e, 0.0)), rise(Vec2::new(0.0, e)));
         let biome = self.biome_on(at);
-        let lines = match at.ball() {
-            Some(p) => self.lines_in(p / self.radius(), biome),
-            None => Lines::of(biome),
-        };
+        let lines = at
+            .ball()
+            .and_then(|p| self.lines_in(p / self.radius()))
+            .unwrap_or_else(|| Lines::of(biome));
         let surface = self.lands.surface_under(h, dx.hypot(dz), biome, lines);
         at.ball().and_then(|p| self.marked(p, h)).unwrap_or(surface)
     }

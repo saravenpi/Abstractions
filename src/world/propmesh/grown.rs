@@ -10,6 +10,7 @@ mod bulb;
 mod kit;
 mod low;
 mod rosette;
+mod seed;
 mod tall;
 #[cfg(test)]
 pub(super) mod tests;
@@ -30,6 +31,10 @@ use kit::Kit;
 /// Ages a species is built at: young, grown and old.
 pub const AGES: usize = 3;
 
+/// Individuals of one tree species built at each age, each with its own branches and crown, so a stand of
+/// one species is no row of clones.
+pub const KIN: usize = 3;
+
 /// The look of one grown plant: the dials of its species and the age it is built at.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
@@ -37,6 +42,8 @@ pub struct Look {
     pub dials: Dials,
     /// Age, below [`AGES`]: 0 young, 1 grown, 2 old.
     pub variant: u8,
+    /// Which individual of its species and age it is, below [`KIN`]: each draws its jitter from its own seed.
+    pub kin: u8,
 }
 
 /// How a growth architecture stands in the scatter.

@@ -70,13 +70,14 @@ impl Terrain {
         self.locale(x, z).map(|l| l.tract_on(surface).name())
     }
 
-    /// Returns the heights at chart position `(x, z)` at which trees stop, rock lies bare and snow lasts in
-    /// `biome`: from the climate on a planet large enough for plates, the tuned metres of a small world and
-    /// of the legacy plane otherwise. Pass them to the surface rule so plants follow the painted ground.
-    pub fn lines(&self, x: f32, z: f32, biome: Biome) -> Lines {
+    /// Returns the heights at chart position `(x, z)` at which trees stop, rock lies bare and snow lasts, as
+    /// the climate gives them on a planet large enough for plates. Nothing on a small world and on the legacy
+    /// plane, whose heights are the tuned metres of [`Lines::of`] each biome. The scatter reads them once per
+    /// chunk, so its plants follow the painted ground.
+    pub fn climate_lines(&self, x: f32, z: f32) -> Option<Lines> {
         match self.chart {
-            Chart::Flat => Lines::of(biome),
-            chart => self.globe.lines_in(chart.dir(x, z), biome),
+            Chart::Flat => None,
+            chart => self.globe.lines_in(chart.dir(x, z)),
         }
     }
 }

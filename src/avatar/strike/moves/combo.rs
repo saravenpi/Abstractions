@@ -1,0 +1,134 @@
+//! Combos: a click starts the move its moment asks for, a click inside the chain window of a blow
+//! starts the next one of the string, a click made early is kept until that window opens, and the
+//! button held past the cocked key winds the blow up heavy.
+
+use super::super::act::{Act, Ask, Strike, Timing, next};
+use super::super::dir::Dir;
+use super::super::held::Held;
+use super::super::outcome::Outcome;
+use super::timing::timed;
+use super::tune::COMMIT;
+use super::{Family, Kind};
+
+/// Where a body is in its string of blows, on its strike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Chain {
+    /// The move under way, or the last one.
+    pub kind: Kind,
+    /// True once the button held past the cocked key made it heavy.
+    pub heavy: bool,
+    /// True when a click came before the chain window opened: it starts the next blow there.
+    pub buffered: bool,
+}
+
+/// What the body is doing when a click comes, which picks the first move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Context {
+    /// True at a run.
+    pub running: bool,
+    /// True high enough in the air to plunge.
+    pub aloft: bool,
+}
+
+impl Context {
+    /// Returns the move a click from rest starts: a plunge in the air, a running blow at a run,
+    /// else the first light blow.
+    fn first(self) -> Kind {
+        match (self.aloft, self.running) {
+            (true, _) => Kind::Plunge,
+            (false, true) => Kind::Running,
+            (false, false) => Kind::Light1,
+        }
+    }
+}
+
+impl Chain {
+    /// Returns the kind whose row of seconds times the blow: the heavy row once it is heavy.
+    pub fn row(&self) -> Kind {
+        match self.heavy {
+            true => Kind::Heavy,
+            false => self.kind,
+        }
+    }
+
+    /// Returns the move id of the blow for a weapon of `family`: the moveset id times 16 plus the
+    /// kind of its row, as [`crate::combat::Swing`] carries it.
+    pub fn id(&self, family: Family) -> u16 {
+        family.id() << 4 | self.row() as u16
+    }
+
+    /// Returns how far the legs step into the blow, as a share of the step of a light one: further
+    /// into a heavy, running or plunging blow.
+    pub fn commit(&self) -> f32 {
+        match self.heavy || matches!(self.kind, Kind::Running | Kind::Plunge) {
+            true => 1.0 + COMMIT,
+            false => 1.0,
+        }
+    }
+}
+
+/// Starts a blow of `kind` with `held` in `strike`, from the side its way takes after the mouse
+/// asked `asked`: nothing landed yet, nothing buffered.
+fn begin(strike: &mut Strike, held: &Held, kind: Kind, asked: Dir) {
+    let way = kind.of(Family::of_shape(held)).way;
+    strike.dir = way.side(asked, strike.dir);
+    strike.chain = Chain {
+        kind,
+        ..Chain::default()
+    };
+    strike.act = Act::Windup(0.0);
+    strike.landed = false;
+    strike.result = Outcome::Miss;
+}
+
+/// Returns the move a click starts now in `strike` timed by `timing`, if it starts one: from rest
+/// the one `context` asks for, inside the chain window the next of the string.
+fn started(
+    strike: &Strike,
+    ask: &Ask,
+    timing: &Timing,
+    (context, free): (Context, bool),
+) -> Option<Kind> {
+    let pressed = (ask.strike || strike.chain.buffered) && free;
+    match strike.act {
+        Act::Ready if pressed => Some(context.first()),
+        Act::Recover(t) if pressed && t < timing.chain => Some(strike.chain.kind.after()),
+        _ => None,
+    }
+}
+
+/// Steps `strike` of `held` under `ask` by `dt` seconds in `context` and returns the share of a
+/// draw let go. A ready body takes the side the mouse asks for its guard; a click starts or chains
+/// a blow, or is kept for the next window; the button held past the cocked key makes the blow
+/// heavy; every other act runs as [`next`] runs it.
+pub fn advance(
+    strike: &mut Strike,
+    held: &Held,
+    ask: &Ask,
+    context: Context,
+    dt: f32,
+) -> Option<f32> {
+    if strike.act == Act::Ready {
+        strike.dir = ask.dir;
+    }
+    let free = !ask.guard && !(ask.throw && held.thrown());
+    let mut timing = timed(strike, held).braked(strike.result);
+    if let Some(kind) = started(strike, ask, &timing, (context, free)) {
+        begin(strike, held, kind, ask.dir);
+        return None;
+    }
+    let swinging = matches!(strike.act, Act::Windup(_) | Act::Swing(_) | Act::Recover(_));
+    strike.chain.buffered = free && (strike.chain.buffered || (ask.strike && swinging));
+    let cocked = matches!(strike.act, Act::Windup(t) if t + dt >= timing.cock);
+    if cocked && ask.charge && strike.chain.kind.light() && !strike.chain.heavy {
+        strike.chain.heavy = true;
+        timing = timed(strike, held).braked(strike.result);
+    }
+    let quiet = Ask {
+        strike: false,
+        ..*ask
+    };
+    let (act, loosed) = next(strike.act, &quiet, &timing, held.thrown(), dt);
+    strike.act = act;
+    loosed
+}

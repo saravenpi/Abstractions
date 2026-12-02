@@ -28,6 +28,7 @@ mod key;
 mod landing;
 mod layer;
 mod loose;
+pub mod moves;
 mod outcome;
 mod path;
 mod pull;
@@ -217,6 +218,7 @@ fn swings() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
 pub(super) fn plugin(app: &mut App) {
     crate::player::interacting(app);
     app.add_message::<Hit>()
+        .add_message::<crate::combat::Swing>()
         .add_message::<Missed>()
         .add_message::<input::Loose>()
         .init_resource::<dir::Strokes>()

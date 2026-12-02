@@ -1,0 +1,116 @@
+//! Tuning of the movesets: how long each move of each family winds up, cuts and recovers, and the
+//! windows that chain and charge them.
+//!
+//! The seconds follow the practice of character action games: a light blow starts in well under
+//! 200 ms (Mick West: under 100 ms reads tight, about 200 ms sluggish), its active part is short,
+//! the third blow of a string and a heavy blow wind up and recover longer as their risk, and a
+//! press made early is buffered until the chain window opens. Sources:
+//! https://www.gamedeveloper.com/game-platforms/anatomy-of-an-enemy-attack-in-dark-souls-3,
+//! https://www.gamedeveloper.com/game-platforms/combat-canceled-i-god-of-war-i-action-game-design,
+//! https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games,
+//! https://www.ssbwiki.com/Buffer.
+
+/// Seconds of one move: wind-up, active, recovery, and how far into the recovery the next blow of
+/// the string still chains. A chain of zero ends the string.
+pub type Row = [f32; 4];
+
+/// The moves of a melee family, in the order of `Kind::ALL`: light 1, light 2, light 3 (the
+/// finisher), heavy, running and plunging. Seconds, see [`Row`].
+pub type Rows = [Row; 6];
+
+/// Knife, moveset 1: fast and short, a stab to finish.
+pub const KNIFE: Rows = [
+    [0.08, 0.06, 0.16, 0.14],
+    [0.08, 0.06, 0.16, 0.14],
+    [0.12, 0.07, 0.30, 0.0],
+    [0.40, 0.08, 0.35, 0.0],
+    [0.10, 0.10, 0.30, 0.20],
+    [0.15, 0.12, 0.40, 0.0],
+];
+
+/// Sword, moveset 2: the middle of everything, an overhead to finish.
+pub const SWORD: Rows = [
+    [0.12, 0.08, 0.22, 0.18],
+    [0.12, 0.08, 0.22, 0.18],
+    [0.18, 0.10, 0.40, 0.0],
+    [0.55, 0.10, 0.45, 0.0],
+    [0.14, 0.12, 0.40, 0.25],
+    [0.20, 0.14, 0.50, 0.0],
+];
+
+/// Greatsword, moveset 3: slow and wide, from the legs.
+pub const GREATSWORD: Rows = [
+    [0.28, 0.12, 0.40, 0.30],
+    [0.30, 0.12, 0.40, 0.30],
+    [0.40, 0.14, 0.60, 0.0],
+    [0.85, 0.14, 0.70, 0.0],
+    [0.30, 0.16, 0.60, 0.35],
+    [0.30, 0.16, 0.70, 0.0],
+];
+
+/// Spear, moveset 4: quick stabs, a sweep of the shaft to finish.
+pub const SPEAR: Rows = [
+    [0.12, 0.07, 0.24, 0.20],
+    [0.12, 0.07, 0.24, 0.20],
+    [0.20, 0.10, 0.40, 0.0],
+    [0.60, 0.10, 0.50, 0.0],
+    [0.12, 0.14, 0.45, 0.30],
+    [0.20, 0.14, 0.55, 0.0],
+];
+
+/// Axe, moveset 5: heavy chops, an overhead to finish.
+pub const AXE: Rows = [
+    [0.20, 0.09, 0.32, 0.25],
+    [0.22, 0.09, 0.32, 0.25],
+    [0.30, 0.11, 0.50, 0.0],
+    [0.70, 0.12, 0.60, 0.0],
+    [0.22, 0.14, 0.50, 0.30],
+    [0.25, 0.14, 0.60, 0.0],
+];
+
+/// Hammer, moveset 6: the slowest, the hardest to recover from.
+pub const HAMMER: Rows = [
+    [0.26, 0.10, 0.40, 0.30],
+    [0.28, 0.10, 0.40, 0.30],
+    [0.38, 0.12, 0.62, 0.0],
+    [0.90, 0.12, 0.75, 0.0],
+    [0.28, 0.14, 0.60, 0.35],
+    [0.30, 0.16, 0.75, 0.0],
+];
+
+/// Twin blades, moveset 7: the fastest string.
+pub const TWIN: Rows = [
+    [0.07, 0.05, 0.14, 0.12],
+    [0.07, 0.05, 0.14, 0.12],
+    [0.12, 0.08, 0.28, 0.0],
+    [0.40, 0.10, 0.35, 0.0],
+    [0.09, 0.10, 0.28, 0.18],
+    [0.14, 0.12, 0.36, 0.0],
+];
+
+/// Ranged families, movesets 8 to 13 in this order: sidearm, rifle, shotgun, beam, launcher, bow.
+/// Each row: seconds to raise the weapon to the aim, and seconds of a full draw (a bow only, zero
+/// for the others). Raise times follow measured aim-down-sights times of 170 to 425 ms
+/// (https://dotesports.com/?p=1252864, read in a search result only).
+pub const RANGED: [[f32; 2]; 6] = [
+    [0.17, 0.0],
+    [0.28, 0.0],
+    [0.25, 0.0],
+    [0.30, 0.0],
+    [0.40, 0.0],
+    [0.30, 0.80],
+];
+
+/// Least and most factor the build stretches the times of its family by, unitless: a build
+/// heavier than its family usual swings a little slower, never past these.
+pub const PACE: (f32, f32) = (0.8, 1.25);
+
+/// How much deeper the chest coils at the end of a heavy wind-up than at the cocked key, unitless.
+pub const HEAVY_COIL: f32 = 0.6;
+
+/// How much further the legs step into a heavy, running or plunging blow, unitless, on top of the
+/// step of a light one.
+pub const COMMIT: f32 = 0.5;
+
+/// Least free height under the body for a click to plunge rather than swing, in metres.
+pub const PLUNGE_HEIGHT: f32 = 0.6;

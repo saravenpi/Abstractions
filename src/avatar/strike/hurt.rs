@@ -78,8 +78,10 @@ impl Timing {
         let arm = hurt.swing.max(f32::EPSILON);
         Self {
             windup: self.windup * hurt.grip() / arm,
+            cock: self.cock * hurt.grip() / arm,
             swing: self.swing / arm,
             recover: self.recover / hurt.recover.max(f32::EPSILON),
+            chain: self.chain / hurt.recover.max(f32::EPSILON),
             ..self
         }
     }

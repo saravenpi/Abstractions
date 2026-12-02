@@ -4,11 +4,11 @@
 use bevy::camera::primitives::Aabb;
 use bevy::prelude::*;
 
-use super::act::{Act, Strike, Timing};
+use super::act::{Act, Strike};
 use super::held::Held;
 use super::hit::{Bounds, Hit, Tip, radius, sweet, touch};
+use super::moves::timed;
 use super::outcome::{Contact, Outcome, after, classify, rebound};
-use super::path::Path;
 use super::tune::{KICK, REACH_PAD};
 use crate::craft::build::{Blow, Mode, blow, reference, strike as through};
 use crate::fauna::Beast;
@@ -154,7 +154,7 @@ pub fn sense(
             (part, victim, at),
             (&blow, along, tip),
         );
-        let timing = Timing::of(held, &Path::of(held.style, strike.dir)).felt(&strike.hurt);
+        let timing = timed(strike, held);
         strike.landed = true;
         strike.result = met.0;
         if let Some(act) = after(met.0, stun, t / timing.swing.max(f32::EPSILON), met.1) {

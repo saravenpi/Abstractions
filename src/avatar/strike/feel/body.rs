@@ -117,7 +117,7 @@ impl Layer {
         let step = match held.style == Style::Thrust || held.thrown() {
             true => STEP * LUNGE_STEP,
             false => STEP,
-        };
+        } * strike.chain.commit();
         let free = held.build.hands == Hands::One && strike.hurt.usable[0];
         let eased = (ease(before.engage, engage), ease(before.coil, coil), free);
         self.with_body(eased, bend, (heft, step))

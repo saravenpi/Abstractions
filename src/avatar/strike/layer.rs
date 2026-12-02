@@ -8,7 +8,7 @@ use super::super::ground::Stance;
 use super::super::own::Own;
 use super::super::pose::{Core, Limb, Pose};
 use super::super::show::Shown;
-use super::act::{Strike, Timing, key};
+use super::act::{Strike, key};
 use super::cramp::{Cramped, ease};
 use super::feel::bend::Bend;
 use super::feel::body::{phase, stand, still};
@@ -17,7 +17,7 @@ use super::held::Held;
 use super::ik::reach;
 use super::javelin::{Release, draw, drawing, released};
 use super::key::{Key, raised};
-use super::path::Path;
+use super::moves::{path, timed};
 use super::tune::SECOND_HAND;
 use crate::craft::build::Hands;
 
@@ -110,10 +110,8 @@ pub fn posed(
     pose: &AvatarPose,
     (before, dt): (&Layer, f32),
 ) -> Layer {
-    let path = Path::of(held.style, strike.dir);
-    let timing = Timing::of(held, &path)
-        .felt(&strike.hurt)
-        .braked(strike.result);
+    let path = path(strike, held);
+    let timing = timed(strike, held).braked(strike.result);
     let bend = Bend::of(strike.aim, still(pose));
     let (engage, _) = phase(strike.act, &timing);
     let key = bend.turn(&key(strike.act, &path, &timing, strike.dir), engage);

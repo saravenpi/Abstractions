@@ -50,8 +50,12 @@ fn depth(s: [Vec3; 3], denom: f32, (x, y): (usize, usize)) -> Option<f32> {
 }
 
 /// Draws the triangle `s` in `rgb` into the picture `out`, `w` pixels wide, wherever it is nearer
-/// than what `zbuf` holds.
-fn fill((out, zbuf): (&mut [u8], &mut [f32]), s: [Vec3; 3], denom: f32, rgb: [u8; 3], w: usize) {
+/// than what `zbuf` holds. A triangle seen edge on draws nothing.
+fn fill((out, zbuf): (&mut [u8], &mut [f32]), s: [Vec3; 3], rgb: [u8; 3], w: usize) {
+    let denom = (s[1].y - s[2].y) * (s[0].x - s[2].x) + (s[2].x - s[1].x) * (s[0].y - s[2].y);
+    if denom.abs() < 1e-4 {
+        return;
+    }
     let (x0, x1) = span(s.map(|q| q.x), w);
     let (y0, y1) = span(s.map(|q| q.y), w);
     for y in y0..=y1 {
@@ -92,17 +96,7 @@ pub(super) fn raster_tris(tris: &[Tri], pixels: u32) -> Vec<u8> {
                 q.z,
             )
         });
-        let denom = (s[1].y - s[2].y) * (s[0].x - s[2].x) + (s[2].x - s[1].x) * (s[0].y - s[2].y);
-        if denom.abs() < 1e-4 {
-            continue;
-        }
-        fill(
-            (&mut out, &mut zbuf),
-            s,
-            denom,
-            shade(tri.color, n, light),
-            w,
-        );
+        fill((&mut out, &mut zbuf), s, shade(tri.color, n, light), w);
     }
     out
 }

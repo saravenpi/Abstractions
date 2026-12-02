@@ -132,7 +132,8 @@ fn an_animal_strikes_the_local_robot_with_another_player_near() {
 
 /// A blow that lands lowers the robot's frame where it strikes by its energy over the plate of that part,
 /// as `crate::avatar::hurt` applies it: the torso of a fresh robot loses that share for every blow of a
-/// biting animal.
+/// biting animal. The blow makes no sound here: the robot hears it once it is judged, so a dodged
+/// blow is silent.
 #[test]
 fn a_landed_blow_lowers_the_frame() {
     let (mut app, _) = app_of(true, bites);
@@ -143,7 +144,10 @@ fn a_landed_blow_lowers_the_frame() {
     let (target, _) = provoke(&mut app, 0.0).expect("a living animal that bites");
     let anchor = *app.world().resource::<Anchor>();
     put(&mut app, anchor.to_frame(target));
+    app.world_mut().resource_mut::<Messages<Impact>>().clear();
     fight(&mut app, 4.0);
+    let silent = app.world().resource::<Messages<Impact>>().is_empty();
+    assert!(silent, "the blow was heard before it was judged");
     let blows: Vec<Blow> = app
         .world_mut()
         .resource_mut::<Messages<Blow>>()

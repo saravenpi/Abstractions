@@ -73,7 +73,9 @@ fn touching(
 /// of two starts once the first is done, each new phase is told, a dash drives the body forward at
 /// its top speed through its velocity so that its legs run and the walk carries it, and a blow lands
 /// once, when the part that carries it touches the robot: the hurtboxes `hurt` of the local robot
-/// in the frame of the animal, or the capsule of another.
+/// in the frame of the animal, or the capsule of another. A blow on another robot is heard here; one
+/// on the local robot is heard once it is judged, from its [`crate::combat::Hit`], so a dodged blow
+/// makes no sound.
 pub fn advance(
     (entity, beast, attack): (Entity, &mut Beast, &mut Attacking),
     species: &Species,
@@ -96,9 +98,10 @@ pub fn advance(
     if !attack.struck && attack.lands() && touching(attack.kind, (beast, species), foe, hurt) {
         attack.struck = true;
         let blow = landing(entity, attack, species, foe, gravity);
-        sounds.write(heard(attack.kind, species, &blow));
         if local {
             blows.write(blow);
+        } else {
+            sounds.write(heard(attack.kind, species, &blow));
         }
     }
 }

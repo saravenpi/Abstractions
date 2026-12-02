@@ -7,6 +7,7 @@
 //! robots and hunters near it and set its stance, the walk steps it towards its place in its herd
 //! through that stance, and the voice moves its body to the calls it makes.
 
+mod ail;
 mod attack;
 mod beast;
 pub mod bleed;
@@ -89,6 +90,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
+pub use ail::Dosed;
 pub use attack::{
     Attacking, Battered, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Grit,
     Kind, Move, RETELL, boss_hear, slay,
@@ -176,7 +178,7 @@ pub(super) fn plugin(app: &mut App) {
                 .after(crate::effects::Sight),
         )
         .add_plugins((senses::plugin, signs::plugin, attack::plugin, bleed::plugin));
-    app.add_plugins((guide::plugin, flies::plugin, after_walk));
+    app.add_plugins((guide::plugin, flies::plugin, ail::plugin, after_walk));
 }
 
 /// Registers what follows the walk each frame: flyers steered clear of colliders, the live herd marks,

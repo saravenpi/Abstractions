@@ -1,6 +1,6 @@
 //! The walk: every frame, each drawn animal heads for its place at universe time, or its den when
 //! wounded, acts on the stance its senses set, steps its motion on the drawn ground and poses its
-//! parts.
+//! parts. A poisoned or sleepy animal walks slower and a stunned one stands.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
@@ -23,6 +23,7 @@ use super::{
     want::Lead,
 };
 use crate::avatar::Avatar;
+use crate::combat::Ailing;
 use crate::life::{Species, herd::Herd, hunt::Hunt};
 use crate::player::Player;
 use crate::space::{Anchor, Clock, Placed};
@@ -45,7 +46,7 @@ pub struct Walk<'w, 's> {
     parts: Parts<'w, 's>,
 }
 
-/// Drawn unfrozen beasts with their optional cave bounds.
+/// Drawn unfrozen beasts with their optional cave bounds and what ails them.
 type Beasts<'w, 's> = Query<
     'w,
     's,
@@ -53,6 +54,7 @@ type Beasts<'w, 's> = Query<
         &'static mut Beast,
         &'static mut Placed,
         Option<&'static CaveBound>,
+        Option<&'static Ailing>,
     ),
     Without<Frozen>,
 >;
@@ -115,10 +117,11 @@ pub fn walk(mut w: Walk, mut scratch: Local<Scratch>) {
         hunts: &w.herds.hunts,
         remote: w.remote.as_deref(),
     };
-    for (mut beast, mut placed, cave) in &mut w.beasts {
+    for (mut beast, mut placed, cave, ailing) in &mut w.beasts {
         let species = life.species.get(usize::from(beast.index));
         if let Some(species) = species.filter(|_| !matches!(beast.lead, Lead::Carcass { .. })) {
-            step(&ctx, (&mut beast, &mut placed, cave), species, &mut w.parts);
+            let ill = (species, ailing.map_or(1.0, Ailing::pace));
+            step(&ctx, (&mut beast, &mut placed, cave), ill, &mut w.parts);
         }
     }
 }
@@ -139,7 +142,7 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     let time = w.clock.seconds;
     scratch.herds.clear();
     scratch.minds.bodies.clear();
-    for (beast, _, _) in &w.beasts {
+    for (beast, _, _, _) in &w.beasts {
         let species = land.life.species.get(usize::from(beast.index));
         let radius = species.map_or(0.2, |s| capsule(s.body.length, s.body.height).0);
         let here = beast.spot.planet(beast.motion.root.at);
@@ -235,11 +238,12 @@ fn strike(beast: &Beast, species: &Species) -> f32 {
     }
 }
 
-/// Steps one animal of `species` and poses its parts.
+/// Steps one animal of `species` and poses its parts. The machine that steers it slows it to the
+/// share `slow` of its pace that what ails it leaves: none while it is stunned.
 fn step(
     ctx: &Ctx,
     (beast, placed, cave): (&mut Beast, &mut Placed, Option<&CaveBound>),
-    species: &Species,
+    (species, slow): (&Species, f32),
     parts: &mut Parts,
 ) {
     let pace = pace(ctx, beast, species);
@@ -254,6 +258,10 @@ fn step(
         );
         return;
     }
+    let pace = Pace {
+        top: pace.top * slow,
+        ..pace
+    };
     let aim = aim(ctx, beast, species);
     let sensed = beast.wits.focus.map(|f| (f.at, beast.wits.stance));
     let temper = beast.temper;

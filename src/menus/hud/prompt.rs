@@ -1,7 +1,7 @@
 //! The one prompt line, bottom centre above the hotbar: a key and what it does. One row, the
 //! highest wins: a warning or block sentence, a running course or orbital cruise, one ready to
 //! go, the action a key does now to what the robot looks at or stands by
-//! ([`crate::player::Interact`]: pull, cut, take, board, leave, break stone, mend, take the
+//! ([`crate::player::Interact`]: pull, cut, take, door, repair, board, leave, break stone, mend, take the
 //! pilot seat), or nothing. A passenger flies no course, so the line shows none.
 
 use bevy::prelude::*;
@@ -69,6 +69,7 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
         Verb::Pull => (keys.ship.board, format!("Pull out the {thing}")),
         Verb::Carve => (keys.ship.board, format!("Cut the {thing}{weight}")),
         Verb::Take => (keys.ship.board, format!("Take the {thing}{weight}")),
+        Verb::Door | Verb::Repair => (keys.ship.board, thing.to_string()),
         Verb::Open if thing == "workshop" => (keys.ship.board, "Open workshop".to_string()),
         Verb::Open => (keys.ship.board, format!("Open {thing}, H breaks it")),
         Verb::Board if thing.is_empty() => (keys.ship.board, "Board".to_string()),

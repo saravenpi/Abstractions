@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use avian3d::prelude::*;
-use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
+use bevy::math::{DVec3, Vec2, Vec3};
 use bevy::prelude::*;
 use bevy::time::TimeUpdateStrategy;
 

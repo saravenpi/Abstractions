@@ -86,6 +86,7 @@ fn a_near_coarse_node_casts_and_receives_shadows() {
         bounds: Bounds::WHOLE,
         beyond: false,
         shadowless: true,
+        morph: None,
     };
     let mut queue = CommandQueue::default();
     let mut commands = Commands::new(&mut queue, &world);

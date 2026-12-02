@@ -42,6 +42,8 @@ pub enum Shock {
     Stomp,
     /// A glob of spit bursting: a star and a ring of the spit.
     Splash,
+    /// An explosion: the marks and the chunks of a stomp, and a boom heard far off.
+    Blast,
 }
 
 /// A shock of the ground to mark. Send it and the canvas draws it. A camera may read it for its

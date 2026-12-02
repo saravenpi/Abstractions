@@ -93,3 +93,45 @@ fn a_new_move_goes_out_under_its_own_number() {
     assert_eq!(attack.kind, 8);
     assert_eq!(Move::of_code(attack.kind), Some(Move::Grab));
 }
+
+/// The cuts of one frame on one part of an animal go out as one wound, the deepest.
+#[test]
+fn cuts_of_one_frame_go_out_as_the_deepest() {
+    let (mut app, script) = app();
+    let victim = app.world_mut().spawn(creature(11, 2)).id();
+    let cut = |part, depth| Cut {
+        part,
+        at: Vec3::ZERO,
+        normal: Vec3::Y,
+        width: 0.01,
+        depth,
+        major: false,
+        age: 0.0,
+        owed: 0.0,
+        plugged: false,
+    };
+    for cut in [cut(4, 0.02), cut(4, 0.06), cut(4, 0.03), cut(5, 0.01)] {
+        app.world_mut().write_message(Bled { victim, cut });
+    }
+    app.update();
+    let wounds: Vec<(u8, f32)> = acts(&script)
+        .into_iter()
+        .filter_map(|act| match act {
+            Act::Wound { wound, .. } => Some((wound.part, wound.depth)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(wounds, [(4, 0.06), (5, 0.01)]);
+}
+
+/// Returns member `slot` of herd `herd` of species 0 on planet 1.
+fn creature(herd: u64, slot: u8) -> Creature {
+    Creature {
+        species: SpeciesId {
+            planet: 1,
+            index: 0,
+        },
+        herd,
+        slot,
+    }
+}

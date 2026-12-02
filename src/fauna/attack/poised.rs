@@ -73,7 +73,9 @@ type Strained<'w, 's> = Query<
     ),
 >;
 
-/// Drains the poise of each animal the hunt told a blow on, and staggers the ones it breaks.
+/// Drains the poise of each animal the hunt told a blow on, and staggers the ones it breaks. The
+/// poise scales by the setting of this machine: on the machine that steers the animal, which alone
+/// stops its attack, that is the difficulty the animal fights by (see [`Combat`]).
 pub fn batter(
     (mut commands, time, terrain): (Commands, Res<Time>, Res<Terrain>),
     (settings, remote): (Option<Res<Persistent<Settings>>>, Option<Res<RemoteFauna>>),

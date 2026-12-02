@@ -1,6 +1,7 @@
 //! The blows of the others on the robot of this player: each arrives as the blow of an animal does,
 //! in render space, so the harm, the shove and the stagger run the same code.
 
+use abstractions_net::wire;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
@@ -14,6 +15,15 @@ use crate::space::{Anchor, up};
 pub fn upright(anchor: &Anchor, at: Vec3) -> Quat {
     let normal = up(anchor, at).as_dvec3().normalize_or(DVec3::Y);
     DQuat::from_rotation_arc(DVec3::Y, normal).as_quat()
+}
+
+/// Returns the kind of the blow `told`: the one it names, or a slash or a blunt blow by its edge
+/// when it names none this game knows.
+pub fn kind_of(told: &wire::Blow) -> crate::combat::Blow {
+    crate::combat::Blow::of_code(told.kind).unwrap_or(match told.cut {
+        true => crate::combat::Blow::Slash,
+        false => crate::combat::Blow::Blunt,
+    })
 }
 
 /// Lets the blows the others landed on this robot hurt and push it.
@@ -36,10 +46,7 @@ pub fn play(
             dir: (turn * Vec3::from(blow.dir)).normalize_or_zero(),
             momentum: blow.momentum,
             by: None,
-            kind: match blow.cut {
-                true => crate::combat::Blow::Slash,
-                false => crate::combat::Blow::Blunt,
-            },
+            kind: kind_of(&blow),
         });
     }
 }

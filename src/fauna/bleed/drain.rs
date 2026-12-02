@@ -10,9 +10,10 @@ use super::wound::{Circuit, Cut, Wound};
 use crate::avatar::strike::{Rest, Spear};
 use crate::craft::matter::Grade;
 use crate::effects::Fling;
-use crate::fauna::attack::{Dead, slay};
+use crate::fauna::attack::{Dead, slay, steered};
 use crate::fauna::beast::Beast;
 use crate::fauna::herds::Herds;
+use crate::fauna::sync::RemoteFauna;
 use crate::life::blood::{pulse, species as blood_of, speed, tune::LETHAL};
 use crate::settings::{Persistent, Settings};
 use crate::space::Clock;
@@ -71,6 +72,8 @@ pub struct Drain<'w, 's> {
     herds: ResMut<'w, Herds>,
     flings: MessageWriter<'w, Fling>,
     spears: Query<'w, 's, (&'static Spear, &'static Transform, &'static ChildOf)>,
+    /// The animals another machine steers, in a session: that machine decides their death.
+    remote: Option<Res<'w, RemoteFauna>>,
 }
 
 /// Returns whether a cut is plugged: a spear stuck in the animal `entity` has its point within
@@ -89,10 +92,11 @@ fn plugs<'a>(
 }
 
 /// Takes `lost` cubic metres of blood off the health of `beast`, a share of its health that is the
-/// share of its blood: the lethal loss is all of it. An animal with none left is slain.
+/// share of its blood: the lethal loss is all of it. An animal with none left is slain by the
+/// machine that steers it; another machine waits for the kill it tells.
 fn weaken(d: &mut Drain, (entity, beast): (Entity, &mut Beast), (lost, volume): (f32, f32)) {
     let harm = beast.wits.health.max * lost / (volume * LETHAL).max(f32::EPSILON);
-    if beast.wits.health.hurt(harm) {
+    if beast.wits.health.hurt(harm) && steered(beast, d.remote.as_deref()) {
         let now = d.clock.seconds;
         let (herds, terrain) = (&mut *d.herds, &*d.terrain);
         slay(

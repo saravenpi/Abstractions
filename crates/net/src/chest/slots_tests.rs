@@ -1,7 +1,10 @@
 //! Unit tests of chest slot operations: swap/merge, split, quick-stack, and sort.
 
 use super::tests::item;
-use super::{CHEST_SLOTS, Chests, ITEM_GUN, ITEM_STACK, ITEM_TOOL, PlaceableKind};
+use super::{
+    CHEST_SLOTS, ChestItem, Chests, ITEM_GUN, ITEM_STACK, ITEM_TOOL, PlaceableKind, STACK_MAX,
+    sorted,
+};
 use crate::ids::BodyId;
 
 /// Swapping merges matching stacks up to the cap, swaps distinct ones, and never merges tools.
@@ -104,12 +107,35 @@ fn sorts_and_merges_chest_slots() {
     chests.set_slot(id, 5, Some(item(ITEM_STACK, 40, 2)));
     chests.set_slot(id, 8, Some(item(ITEM_STACK, 40, 2)));
     chests.set_slot(id, 1, Some(item(ITEM_TOOL, 1, 4)));
-    assert!(chests.sort_slots(id));
+    assert!(chests.sort_slots(id, |_| STACK_MAX));
     let slots = &chests.find(id).unwrap().slots;
     assert_eq!(slots[0].as_ref().unwrap().count, 64);
     assert_eq!(slots[1].as_ref().unwrap().count, 16);
     assert_eq!(slots[2].as_ref().unwrap().kind, ITEM_TOOL);
     assert_eq!(slots[3].as_ref().unwrap().kind, ITEM_GUN);
     assert!(slots[4..].iter().all(Option::is_none));
-    assert!(!chests.sort_slots(999));
+    assert!(!chests.sort_slots(999, |_| STACK_MAX));
+}
+
+/// A sort merges each stack up to the count the game gives it, and never makes more items than the
+/// chest held, even when one already held more than that count.
+#[test]
+fn sort_keeps_each_stack_under_its_cap() {
+    let mut slots = vec![None; CHEST_SLOTS];
+    slots[3] = Some(item(ITEM_STACK, 5, 7));
+    slots[9] = Some(item(ITEM_STACK, 5, 7));
+    slots[12] = Some(item(ITEM_STACK, 30, 2));
+    slots[20] = Some(item(ITEM_STACK, 20, 9));
+    let cap = |it: &ChestItem| match it.data[0] {
+        7 => 8,
+        9 => 4,
+        _ => STACK_MAX,
+    };
+    let counts: Vec<(u8, u16)> = sorted(&slots, cap)
+        .iter()
+        .flatten()
+        .map(|it| (it.data[0], it.count))
+        .collect();
+    assert_eq!(counts, [(2, 30), (7, 8), (7, 2), (9, 20)]);
+    assert_eq!(sorted(&slots, cap).len(), CHEST_SLOTS);
 }

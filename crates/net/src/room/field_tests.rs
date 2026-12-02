@@ -18,6 +18,7 @@ fn blow(victim: u32) -> Blow {
         cut: true,
         dir: [0.0, 0.0, -1.0],
         momentum: 5.0,
+        kind: 4,
     }
 }
 
@@ -35,6 +36,24 @@ fn a_blow_reaches_only_its_victim() {
     };
     assert_eq!(events(&out, bob), [told]);
     assert!(events(&out, ada).is_empty());
+}
+
+/// A blow past what any blow carries reaches its victim held to the most joules and momentum, its
+/// kind kept.
+#[test]
+fn a_huge_blow_is_held() {
+    let (mut room, ada, bob, mut out) = pair();
+    let huge = Blow {
+        joules: 1.0e30,
+        momentum: 1.0e30,
+        ..blow(2)
+    };
+    act(&mut room, ada, Act::Blow(huge), (101.0, &mut out));
+    let told = events(&out, bob);
+    let [Event::Blow { blow, .. }] = told.as_slice() else {
+        panic!("one blow: {told:?}");
+    };
+    assert_eq!((blow.joules, blow.momentum, blow.kind), (1.0e6, 1.0e4, 4));
 }
 
 /// Opens a wound on member 0 and plugs it twice, and takes a rock twice, as Ada and Bob.

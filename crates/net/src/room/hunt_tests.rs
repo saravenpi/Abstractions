@@ -147,3 +147,28 @@ fn a_dose_reaches_the_others() {
     assert_eq!(events(&out, bob), [told]);
     assert!(events(&out, ada).is_empty());
 }
+
+/// Past the hunting acts a player may send in a second, a blow is dropped, but a kill and a carve
+/// still go through: a burst of pellets never costs the world a kill.
+#[test]
+fn a_kill_passes_a_full_second() {
+    let (mut room, ada, bob, mut out) = pair();
+    for _ in 0..31 {
+        act(&mut room, ada, Act::Hit(hit(1.0)), (101.0, &mut out));
+    }
+    let blows = events(&out, bob);
+    assert_eq!(blows.len(), 30);
+    out.clear();
+    act(&mut room, ada, Act::Kill(kill(5_001.0)), (101.5, &mut out));
+    let carve = Act::Carve {
+        animal: animal(0),
+        part: 2,
+    };
+    act(&mut room, ada, carve, (101.5, &mut out));
+    let told = events(&out, bob);
+    assert!(matches!(told.first(), Some(Event::Killed(_))), "{told:?}");
+    assert!(
+        told.iter()
+            .any(|e| matches!(e, Event::Carved { part: 2, .. }))
+    );
+}

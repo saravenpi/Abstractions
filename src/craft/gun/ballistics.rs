@@ -9,13 +9,14 @@ use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
 use super::BulletTracer;
-use super::boom::{Boom, boom, spray, struck};
+use super::boom::{Boom, boom, mark, spray, struck};
 use super::load::Load;
 use super::load::tissue::bite;
 use super::load::tune::{PIERCE_GAP, PIERCE_KEEP, PIERCE_KG};
 use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Hit, Land, Meets, Outcome, Solids, Tip};
+use crate::combat;
 use crate::craft::build::{Blow, Intent, Mode};
 use crate::craft::matter::{Mineral, bullet_mass};
 use crate::fauna::{Beast, Live};
@@ -152,6 +153,7 @@ fn pvp_hit(
             cut: true,
             dir: (turn * dir).to_array(),
             momentum: bullet_mass(tracer.ammo) * tracer.vel.length(),
+            kind: combat::Blow::Shot.code(),
         })
     }) else {
         return false;
@@ -192,7 +194,8 @@ fn pierce(tracer: &mut BulletTracer, (at, mass): (Vec3, f32)) -> bool {
     true
 }
 
-/// Integrates gravity on flying tracers and resolves solid, fauna, and remote PvP impacts.
+/// Integrates gravity on flying tracers and resolves solid, fauna, and remote PvP impacts. The
+/// round of another player only flies and marks its burst: its blows come through the network.
 pub fn step_tracers(
     mut commands: Commands,
     time: Res<Time>,
@@ -214,10 +217,13 @@ pub fn step_tracers(
         let through = animal.is_some_and(|struck| pierce(&mut tracer, struck));
         let hit = animal.is_some() || (tracer.local && pvp_hit(&tracer, seg, anchor, &mut hits));
         let stops = (hit && !through) || solid.is_some() || tracer.life <= 0.0;
-        if stops && tracer.local && tracer.blast > 0.0 {
-            let by = world.own.body().map_or(entity, |(_, body)| body);
+        if stops && tracer.blast > 0.0 {
             let end = animal.map_or(seg[1], |(at, _)| at);
-            boom(&world, &mut hits, (end, by), &tracer);
+            let by = world.own.body().map_or(entity, |(_, body)| body);
+            match tracer.local {
+                true => boom(&world, &mut hits, (end, by), &tracer),
+                false => mark(&world, &mut hits.boom, end, &tracer),
+            }
         }
         if stops {
             commands.entity(entity).despawn();

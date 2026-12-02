@@ -35,6 +35,10 @@ pub struct Blow {
     pub dir: [f32; 3],
     /// Momentum delivered, in kilogram metres per second.
     pub momentum: f32,
+    /// Which kind of blow, as the game numbers them: a slash, a point, a blunt blow, a shot, a
+    /// blast, a bite, a claw or spit, 0 to 7. A number the game does not know reads by `cut`.
+    /// Added last in 0.14, within protocol 8.
+    pub kind: u8,
 }
 
 /// A wound on a part of an animal: every client lets it bleed the same way from the same time.

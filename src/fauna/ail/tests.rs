@@ -21,7 +21,7 @@ use crate::world::Terrain;
 const FRAME: f32 = 1.0 / 30.0;
 
 /// Returns a poison round of 1 joule on `part` of `victim`.
-fn venom(victim: Entity, part: Entity) -> Hit {
+pub(super) fn venom(victim: Entity, part: Entity) -> Hit {
     Hit {
         attacker: Entity::PLACEHOLDER,
         item: u32::MAX,
@@ -69,7 +69,7 @@ fn target(app: &mut App) -> (Entity, u8, Entity) {
 }
 
 /// Returns an app with a herd drawn and the ailments running, and its target.
-fn ailing() -> (App, (Entity, u8, Entity)) {
+pub(super) fn ailing() -> (App, (Entity, u8, Entity)) {
     let (mut app, _) = app(true);
     app.add_message::<Hit>()
         .add_message::<Dosed>()

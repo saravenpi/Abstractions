@@ -136,6 +136,7 @@ fn seat(
         dist: (foe.local - beast.motion.root.at).xz().length(),
         length: species.body.length,
         engaged: steers && !boss && fights(beast, &foe),
+        elsewhere: !steers && !boss && going.is_some(),
         attack: going.map(|a| (a.kind.dashes(), committed(a.t, a.wind))),
         at: foe.local,
         seed: beast.motion.beat.seed,

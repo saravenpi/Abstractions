@@ -19,13 +19,15 @@ mod take;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_send;
 
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use abstractions_net::ids::BodyId;
 use abstractions_net::log::PlayerId;
-use abstractions_net::wire::{AnimalKey, Carcass, Event, Spear as Stuck, SpearKey};
+use abstractions_net::wire::{AnimalKey, Carcass, Event, Kill, Spear as Stuck, SpearKey};
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
@@ -48,6 +50,9 @@ const LOOK_EVERY: f32 = 0.25;
 pub struct Hunted {
     /// The carcasses sent or taken, by their key.
     known: HashSet<u64>,
+    /// The kills this machine sent that the server has not told back yet, with the second of the
+    /// game clock each was sent at.
+    unheard: Vec<(Kill, f64)>,
     /// The parts taken of each carcass, as last sent or taken, by its key.
     taken: HashMap<u64, u64>,
     /// The parts broken of each animal, as last sent or taken.

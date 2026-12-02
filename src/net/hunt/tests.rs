@@ -41,6 +41,7 @@ fn echoes_wait_for_no_world() {
         cut: false,
         dir: [0.0, 0.0, 1.0],
         momentum: 1.0,
+        kind: 2,
     };
     let rock = piece();
     for event in [

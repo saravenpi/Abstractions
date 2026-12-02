@@ -9,6 +9,7 @@ pub mod fire;
 mod forge;
 mod forge_parts;
 pub mod kinds;
+pub mod legacy;
 pub mod load;
 pub mod mesh;
 pub mod reload;
@@ -20,6 +21,8 @@ pub mod tune;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_legacy;
 #[cfg(test)]
 mod tests_reload;
 #[cfg(test)]

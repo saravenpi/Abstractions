@@ -26,12 +26,14 @@ type Places<'w, 's> = (
     Query<'w, 's, &'static GlobalTransform, With<Beast>>,
 );
 
-/// Tells the server of each wound a blow of this machine opened.
+/// Tells the server of the wounds the blows of this machine opened: the deepest cut of each part of
+/// each animal this frame, so the pellets of a shotgun send one wound per part.
 pub fn send(
     mut link: ResMut<Link>,
     (location, clock): (Res<Location>, Res<Clock>),
     mut bled: MessageReader<Bled>,
     animals: Query<&Creature>,
+    mut cuts: Local<Vec<(AnimalKey, Told)>>,
 ) {
     for Bled { victim, cut } in bled.read() {
         let Ok(creature) = animals.get(*victim) else {
@@ -45,7 +47,23 @@ pub fn send(
             opened: clock.seconds,
             plugged: false,
         };
-        hooks::send_wound(&mut link, key_of(&location, creature), wound);
+        deepest(&mut cuts, (key_of(&location, creature), wound));
+    }
+    for (animal, wound) in cuts.drain(..) {
+        hooks::send_wound(&mut link, animal, wound);
+    }
+}
+
+/// Keeps `wound` of `animal` in `cuts` unless a deeper cut of the same part is there, which it
+/// replaces otherwise.
+fn deepest(cuts: &mut Vec<(AnimalKey, Told)>, (animal, wound): (AnimalKey, Told)) {
+    match cuts
+        .iter_mut()
+        .find(|(held, told)| *held == animal && told.part == wound.part)
+    {
+        Some((_, told)) if told.depth < wound.depth => *told = wound,
+        Some(_) => {}
+        None => cuts.push((animal, wound)),
     }
 }
 

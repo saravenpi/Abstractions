@@ -42,7 +42,9 @@ impl Grit {
     }
 }
 
-/// Sets the grit of fights from the "Combat" setting whenever the settings change.
+/// Sets the grit of fights from the "Combat" setting whenever the settings change. It holds for the
+/// animals this machine steers: in a session each animal fights by the setting of its steering
+/// machine (see [`Combat`]).
 pub fn follow(settings: Res<Persistent<Settings>>, mut grit: ResMut<Grit>) {
     let level = Combat::ALL
         .iter()

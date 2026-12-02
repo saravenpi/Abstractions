@@ -25,11 +25,13 @@ fn quake(shock: Shock, size: f32) -> Quake {
 fn moves_and_shocks_have_marks() {
     assert_eq!(dodge()[0].map(|s| s.form), Some(Form::Dash));
     assert_eq!(glint()[0].map(|s| s.form), Some(Form::Star(4)));
-    for shock in [Shock::Step, Shock::Stomp, Shock::Splash] {
+    for shock in [Shock::Step, Shock::Stomp, Shock::Splash, Shock::Blast] {
         assert!(of_quake(&quake(shock, 2.0))[0].is_some());
     }
     let stomp = of_quake(&quake(Shock::Stomp, 6.0));
     assert!(stomp.iter().flatten().any(|s| s.form == Form::Cracks));
+    assert_eq!(of_quake(&quake(Shock::Blast, 6.0)), stomp);
+    assert!(quake(Shock::Blast, 4.0).shake(1.0) > 0.0);
 }
 
 /// A heavier footfall raises more and larger dust.

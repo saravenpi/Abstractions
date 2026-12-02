@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::Room;
-use crate::chest::{ChestItem, Chests, PlaceableKind};
+use crate::chest::{ChestItem, Chests, PlaceableKind, STACK_MAX};
 use crate::host::{ConnId, Outbox};
 use crate::ids::BodyId;
 use crate::log::PlayerId;
@@ -119,7 +119,7 @@ impl Room {
 
     /// Sorts chest `id` and broadcasts [`ChestEvent::Sorted`] with the updated slots.
     fn sort_prop(&mut self, id: u64, out: &mut Outbox) {
-        if !self.props.chests.sort_slots(id) {
+        if !self.props.chests.sort_slots(id, |_| STACK_MAX) {
             return;
         }
         let Some(slots) = self.props.chests.find(id).map(|p| p.slots.clone()) else {

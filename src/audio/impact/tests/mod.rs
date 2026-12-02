@@ -1,6 +1,7 @@
 //! Tests of the impact sounds: every blow and matter maps to a sound that renders clean and ends,
 //! repeats vary, loud events reach farther, and the game side picks the right recipe.
 
+mod blast;
 mod game;
 mod guns;
 mod reach;

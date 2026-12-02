@@ -25,12 +25,15 @@ pub fn key_of(location: &Location, creature: &Creature) -> AnimalKey {
 }
 
 /// Tells the server of each blow that landed on a part of an animal, with the dose of a round of
-/// poison, fire, sleep or shock, and watches the animal for a part that breaks.
+/// poison, fire, sleep or shock, and watches the animal for a part that breaks. The blows of one
+/// frame on one part are sent as one, so the pellets of a shotgun or a blast stay within what the
+/// server takes in a second.
 pub fn hits(
     mut blows: MessageReader<Hit>,
     (mut link, mut hunted): (ResMut<Link>, ResMut<Hunted>),
     location: Option<Res<Location>>,
     animals: Query<(&Creature, &Beast)>,
+    mut acts: Local<Vec<Act>>,
 ) {
     let Some(location) = location else {
         return;
@@ -48,12 +51,36 @@ pub fn hits(
             joules: hit.blow.energy * hit.outcome.harm(),
             blunt: hit.intent == Intent::Crush,
         };
-        link.send(ClientMsg::Hunt(Act::Hit(blow)));
-        if hit.load.ails() {
-            let (animal, part, load) = (blow.animal, blow.part, hit.load.code());
-            link.send(ClientMsg::Hunt(Act::Dose { animal, part, load }));
-        }
+        merge(&mut acts, blow, hit.load.ails().then(|| hit.load.code()));
         hunted.victims.push((hit.victim, WATCH));
+    }
+    for act in acts.drain(..) {
+        link.send(ClientMsg::Hunt(act));
+    }
+}
+
+/// Adds the blow `blow` and the dose of a round of kind `dose`, if any, to the acts of this frame:
+/// a blow on a part already struck this frame the same way adds its joules to that blow, and a
+/// part dosed this frame takes no second dose.
+pub(super) fn merge(acts: &mut Vec<Act>, blow: wire::Hit, dose: Option<u8>) {
+    let same = acts.iter_mut().find_map(|act| match act {
+        Act::Hit(held)
+            if (held.animal, held.part, held.blunt) == (blow.animal, blow.part, blow.blunt) =>
+        {
+            Some(held)
+        }
+        _ => None,
+    });
+    match same {
+        Some(held) => held.joules += blow.joules,
+        None => acts.push(Act::Hit(blow)),
+    }
+    let (animal, part) = (blow.animal, blow.part);
+    let dosed = acts.iter().any(
+        |act| matches!(act, Act::Dose { animal: a, part: p, .. } if (*a, *p) == (animal, part)),
+    );
+    if let Some(load) = dose.filter(|_| !dosed) {
+        acts.push(Act::Dose { animal, part, load });
     }
 }
 

@@ -3,7 +3,7 @@
 
 use abstractions_net::chest::{
     CHEST_ITEM_BYTES, ChestItem, ITEM_ARMOR, ITEM_GUN, ITEM_STACK, ITEM_TOOL,
-    PlaceableKind as NetKind, STACK_MAX, valid_item,
+    PlaceableKind as NetKind, valid_item,
 };
 use abstractions_net::wire::{decode, encode};
 use serde::Serialize;
@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use crate::craft::armor::Armor;
 use crate::craft::build::Recipe;
 use crate::craft::ground::Thing;
-use crate::craft::gun::Gun;
+use crate::craft::gun::legacy;
 use crate::craft::matter::{Material, PlaceableKind, Stuff};
 use crate::craft::pack::{Item, Pack, SlotEntry, Stack};
 use crate::craft::ui::models::ItemPreview;
@@ -56,7 +56,7 @@ pub fn encode_slot(entry: &SlotEntry, pack: &Pack) -> Option<ChestItem> {
             count,
         } => ChestItem {
             kind: ITEM_STACK,
-            count: count.clamp(1, STACK_MAX),
+            count: count.clamp(1, stuff.stack()),
             data: write(&(stuff, material))?,
         },
         SlotEntry::Tool(id) => {
@@ -95,7 +95,7 @@ pub fn decode_to_pack(item: &ChestItem, pack: &mut Pack) -> Option<SlotEntry> {
     match item.kind {
         ITEM_STACK => {
             let (stuff, material): (Stuff, Material) = read(&item.data)?;
-            let count = item.count.clamp(1, STACK_MAX);
+            let count = item.count.clamp(1, stuff.stack());
             Some(SlotEntry::Stack {
                 stuff,
                 material,
@@ -114,7 +114,7 @@ pub fn decode_to_pack(item: &ChestItem, pack: &mut Pack) -> Option<SlotEntry> {
             Some(SlotEntry::Tool(id))
         }
         ITEM_GUN => {
-            let mut gun: Gun = read(&item.data)?;
+            let mut gun = legacy::read(&item.data, CHEST_ITEM_BYTES)?;
             gun.id = pack.next;
             pack.next = pack.next.wrapping_add(1);
             let id = gun.id;
@@ -157,7 +157,7 @@ pub fn decode_to_thing(item: &ChestItem) -> Option<Thing> {
             }))
         }
         ITEM_GUN => {
-            let mut gun: Gun = read(&item.data)?;
+            let mut gun = legacy::read(&item.data, CHEST_ITEM_BYTES)?;
             gun.id = 0;
             Some(Thing::Gun(gun))
         }
@@ -185,7 +185,7 @@ pub fn preview(item: &ChestItem) -> Option<ItemPreview> {
             tool.shape().map(ItemPreview::Tool)
         }
         ITEM_GUN => {
-            let gun: Gun = read(&item.data)?;
+            let gun = legacy::read(&item.data, CHEST_ITEM_BYTES)?;
             Some(ItemPreview::Gun(gun.kind, gun.barrel))
         }
         ITEM_ARMOR => {

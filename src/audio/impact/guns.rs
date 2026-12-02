@@ -9,7 +9,7 @@ use super::kind::{Kind, Matter};
 use super::pick::origin;
 use super::rotor::Rotor;
 use super::strike::Strike;
-use super::tune::{HAND_REACH, RELOAD_END, REPORT_REACH};
+use super::tune::{HAND_REACH, RELOAD_END, REPORT_REACH, SIZES};
 use super::{far, send};
 use crate::audio::Gunshot;
 use crate::audio::cue::AudioCue;
@@ -17,6 +17,7 @@ use crate::audio::spatial::tune::HIT;
 use crate::audio::spatial::{Listener, Sound};
 use crate::craft::Pack;
 use crate::craft::gun::{GunKind, GunState};
+use crate::effects::{Quake, Shock};
 
 /// Plays every gunshot by the kind of its gun: the close shot from its muzzle, its report, and the
 /// casing it throws.
@@ -84,4 +85,25 @@ pub fn reloads(
         rotor.turn(strike),
         origin(&listener, at, HAND_REACH),
     );
+}
+
+/// Returns the boom of an explosion `radius` metres wide: a blast in the soil, deeper the wider.
+pub fn blast(radius: f32) -> Strike {
+    Strike {
+        size: radius.clamp(SIZES.0, SIZES.1),
+        ..Strike::of(Kind::Blast, Matter::Soil, 1.0)
+    }
+}
+
+/// Plays the boom of every explosion from where it burst, heard as far as the report of a gun:
+/// the shell of this machine and those of the others alike.
+pub fn blasts(
+    mut quakes: MessageReader<Quake>,
+    mut rotor: ResMut<Rotor>,
+    mut sounds: MessageWriter<Sound>,
+) {
+    for quake in quakes.read().filter(|quake| quake.shock == Shock::Blast) {
+        let from = far(quake.at, REPORT_REACH);
+        send(&mut sounds, rotor.turn(blast(quake.size)), from);
+    }
 }

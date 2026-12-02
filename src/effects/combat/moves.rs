@@ -50,7 +50,7 @@ pub fn glint() -> Plan {
 }
 
 /// Returns the marks of `quake`: puffs of dust for a footfall, a ring of dust, cracks and puffs for
-/// a stomp, a star and a small ring of the spit for a splash.
+/// a stomp or a blast, a star and a small ring of the spit for a splash.
 pub fn of_quake(quake: &Quake) -> Plan {
     let ground = Vec3::from_array(quake.colour);
     let spec = |form, colour, (size, life): (f32, f32)| {
@@ -66,7 +66,7 @@ pub fn of_quake(quake: &Quake) -> Plan {
     let step = spec(Form::Puffs(puffs), dust, (1.0, GROUND_LIFE.0));
     match quake.shock {
         Shock::Step => [step, None, None, None],
-        Shock::Stomp => [
+        Shock::Stomp | Shock::Blast => [
             spec(Form::Floor, dust, (0.6, GROUND_LIFE.1)),
             spec(Form::Cracks, ground * CRACK_TONE, (0.35, GROUND_LIFE.2)),
             spec(Form::Puffs(8), dust, (0.3, GROUND_LIFE.0)),

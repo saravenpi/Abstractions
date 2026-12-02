@@ -133,6 +133,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Animal calls no longer start each note with a loud click, and a call cut short by an alarm fades out instead of snapping off. An alarm takes the voice of the farthest calm animal, not the nearest.
 - A second blow during a flinch or a stagger no longer snaps the body back for a frame, on the robot and on animals.
 - An animal barks once at the start of a combo, not before every blow of it.
+- Guns kept in a chest or lying on the ground since 0.13 show again and are no longer lost when you move them.
+- In multiplayer, an animal killed with the shotgun or an explosive round dies for every player, not only for the shooter.
+- Special rounds stack in a chest as they do in the pack, so sorting or moving them no longer loses any on the next load.
+- In multiplayer, you see and hear the explosions of the other players' rounds, and every explosion booms, even one that hits nothing.
+- A host who opens the world to LAN with the habitat door open shows it open to the friends who join.
+- In multiplayer, a pack keeps to one attacker per robot when the games of two players move its animals.
+- In multiplayer, a shot, a thrust or a blast from another player looks and sounds like one when it hits your robot, not like a punch or a cut.
+- In multiplayer, an animal that bleeds, burns or is poisoned to death dies when the game that moves it says so, the same for every player.
 
 ## [0.13.0] - 2026-11-25
 

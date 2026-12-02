@@ -29,6 +29,13 @@ pub(super) const WOUNDS_MAX: usize = 2048;
 /// Most taken rocks the room keeps. Rocks past it are not remembered.
 pub(super) const ROCKS_MAX: usize = 65_536;
 
+/// Most joules a blow may carry on the wire, on an animal or a robot. A larger number is held to it.
+pub(super) const JOULES_MAX: f32 = 1.0e6;
+
+/// Most momentum a blow on a robot may carry on the wire, in kilogram metres per second: a tonne at
+/// 10 m/s. A larger number is held to it.
+pub(super) const MOMENTUM_MAX: f32 = 1.0e4;
+
 /// Most players remembered as having hurt one animal.
 pub(super) const BY_MAX: usize = 8;
 

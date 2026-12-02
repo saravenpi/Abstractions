@@ -48,3 +48,24 @@ fn a_jolt_ends_where_it_began() {
     let end = Jolt { age: 0.66, ..first };
     assert!(end.over(Brace::default(), 1.0).drop < 1e-3);
 }
+
+/// A second blow during a jolt starts the next one from where the body stands: the brace does not
+/// jump when it lands, and moves on smoothly after.
+#[test]
+fn a_second_blow_jolts_on() {
+    let first = Jolt {
+        age: 0.08,
+        ..Jolt::new(Shock::Flinch, Vec2::new(0.0, -1.0))
+    };
+    let before = first.over(Brace::default(), 1.0);
+    let mut next = first.then(Shock::Stagger, Vec2::new(0.5, -0.8));
+    let after = next.over(Brace::default(), 1.0);
+    assert!((before.pitch - after.pitch).abs() < 1e-5 && (before.shift - after.shift).abs() < 1e-5);
+    let mut last = after;
+    for _ in 0..12 {
+        next = next.aged(1.0 / 60.0).expect("still under way");
+        let now = next.over(Brace::default(), 1.0);
+        assert!((now.pitch - last.pitch).abs() < 0.15, "{now:?} {last:?}");
+        last = now;
+    }
+}

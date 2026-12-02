@@ -112,6 +112,9 @@ pub const EASE: f32 = 1.0;
 /// hit (https://blog.playstation.com/?p=370399).
 pub const SHOCK: [[f32; 3]; 3] = [[0.04, 0.04, 0.2], [0.06, 0.15, 0.45], [0.25, 0.6, 0.8]];
 
+/// Seconds over which the offsets of a jolt cut short by another fade out under the new one.
+pub const JOLT_BLEND: f32 = 0.1;
+
 /// How far a jolt moves the body at its deepest, in the order of `Shock`: drop of the hips as a
 /// share of the hip height, weight thrown back as a share of it, pitch, turn and neck in radians.
 pub const JOLT: [[f32; 5]; 3] = [

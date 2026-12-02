@@ -26,8 +26,8 @@ pub fn push(normal: Vec3, root: Quat, heading: Quat) -> Vec2 {
     Vec2::new(local.x, -local.z)
 }
 
-/// Jolts every living animal a blow landed on. A stronger blow takes the place of a jolt under
-/// way; a weaker one adds nothing.
+/// Jolts every living animal a blow landed on. A blow as strong takes the place of a jolt under
+/// way, from where the body stands; a weaker one adds nothing.
 pub fn jolt(mut hits: MessageReader<Hit>, mut beasts: Query<(&GlobalTransform, &mut Beast)>) {
     for hit in hits.read() {
         let Ok((placed, mut beast)) = beasts.get_mut(hit.on) else {
@@ -42,6 +42,10 @@ pub fn jolt(mut hits: MessageReader<Hit>, mut beasts: Query<(&GlobalTransform, &
             continue;
         }
         let push = push(hit.normal, placed.rotation(), beast.motion.root.turn);
-        beast.motion.jolt = Some(Jolt::new(shock, push));
+        let next = match beast.motion.jolt {
+            Some(now) => now.then(shock, push),
+            None => Jolt::new(shock, push),
+        };
+        beast.motion.jolt = Some(next);
     }
 }

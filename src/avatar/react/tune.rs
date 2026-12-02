@@ -40,3 +40,7 @@ pub const DASH: [f32; 7] = [0.1, 0.35, 0.15, 0.6, 0.5, 0.4, 0.3];
 
 /// Parry: chest raised, head up and chest turn into the blade, in radians.
 pub const PARRY: [f32; 3] = [0.12, 0.15, 0.2];
+
+/// Seconds over which the offsets of a reaction cut short fade out under the one that takes its
+/// place: about the length of a flinch building and holding.
+pub const BLEND: f32 = 0.1;

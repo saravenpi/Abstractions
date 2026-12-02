@@ -5,7 +5,6 @@ use bevy::math::Vec2;
 use bevy::prelude::*;
 
 use super::super::pose::Pose;
-use super::limbs::offsets;
 use super::tune::ENVELOPE;
 
 /// What the body shows, from the least to the most of it.
@@ -51,6 +50,9 @@ pub struct React {
     pub push: Vec2,
     /// Seconds since it began.
     pub age: f32,
+    /// The offsets the body showed when this reaction took the place of another, faded out as
+    /// this one builds: zero for a reaction that began on a still body.
+    pub from: Pose,
 }
 
 impl React {
@@ -60,6 +62,7 @@ impl React {
             kind,
             push: push.normalize_or_zero(),
             age: 0.0,
+            from: Pose::default(),
         }
     }
 
@@ -90,11 +93,10 @@ impl React {
         }
     }
 
-    /// Returns `pose` with this reaction laid over it at its depth, every joint kept in its limits.
-    /// A body the stagger of its blow already laid down (`fallen`) keeps the knockdown to its chest,
-    /// head and arms.
+    /// Returns `pose` with this reaction laid over it at its depth, and what is left of the one it
+    /// took over, every joint kept in its limits. A body the stagger of its blow already laid down
+    /// (`fallen`) keeps the knockdown to its chest, head and arms.
     pub fn apply(&self, pose: Pose, fallen: bool) -> Pose {
-        pose.plus(&offsets(self.kind, self.push, fallen), self.depth())
-            .bounded()
+        pose.plus(&self.offset(fallen), 1.0).bounded()
     }
 }

@@ -1,4 +1,4 @@
-//! The beacon of the base seen from afar: the lamp on the mast of the station, drawn as a dot a
+//! The beacon of the base seen from afar: the lamp on the mast of the yard, drawn as a dot a
 //! few pixels wide from any distance over its planet, flashing as the lamp does, so that home
 //! shows from orbit by day as by night. It is the same light at the same place; near the base
 //! the base is drawn with the lamp itself, and the dot hides.

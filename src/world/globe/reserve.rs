@@ -37,6 +37,8 @@ pub struct Reserve {
     pub radius: f64,
     /// The landing pad inside the disc, where no plant of any size stands.
     pub pad: Option<Pad>,
+    /// The square under the house of the base inside the disc, bare like the pad.
+    pub floor: Option<Pad>,
 }
 
 impl Reserve {
@@ -59,11 +61,11 @@ impl Globe {
         self.reserve.as_ref()
     }
 
-    /// Returns true when planet position `pos` lies within `margin` metres of the landing pad of the reserve.
+    /// Returns true when planet position `pos` lies within `margin` metres of the landing pad of the reserve,
+    /// or of the square under its house: the ground where no plant of any size stands.
     pub fn on_pad(&self, pos: DVec3, margin: f64) -> bool {
-        self.reserve
-            .and_then(|r| r.pad)
-            .is_some_and(|pad| pad.covers(pos, margin))
+        let bare = |square: Option<Pad>| square.is_some_and(|pad| pad.covers(pos, margin));
+        self.reserve.is_some_and(|r| bare(r.pad) || bare(r.floor))
     }
 
     /// Returns true when planet position `pos` lies within `margin` metres of reserved ground.

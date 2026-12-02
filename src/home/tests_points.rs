@@ -1,4 +1,4 @@
-//! Tests of the named points of the base: where the robot wakes, the hatch and the pad.
+//! Tests of the named points of the base: where the robot wakes, the door and the pad.
 
 use bevy::math::DVec3;
 
@@ -16,8 +16,9 @@ fn apart(base: &Base, a: DVec3, b: DVec3) -> f64 {
     (d - base.up * d.dot(base.up)).length()
 }
 
-/// The wake point, the pad and the hatch lie on dry ground inside the footprint, the hatch above
-/// the ground and the wake point on it.
+/// The wake point, the pad and the door lie on dry ground inside the footprint, the middle of the
+/// door above the ground, by half its height, the floor and what the ground under the habitat
+/// rises, and the wake point on the ground.
 #[test]
 fn named_points_are_on_dry_ground() {
     for seed in 1..=12 {
@@ -31,10 +32,10 @@ fn named_points_are_on_dry_ground() {
             let ground = globe.height(point.normalize());
             assert!(ground > DRY - 0.5, "seed {seed}: a point is on wet ground");
         }
-        let hatch = above(base.door);
+        let door = above(base.door);
         assert!(
-            (1.2..3.5).contains(&hatch),
-            "seed {seed}: hatch {hatch} m above ground"
+            (1.3..5.0).contains(&door),
+            "seed {seed}: door {door} m above ground"
         );
         let wake = above(base.wake);
         assert!(
@@ -48,21 +49,22 @@ fn named_points_are_on_dry_ground() {
     }
 }
 
-/// The wake point, the pad and the hatch are distinct and at the distances of the layout: the
-/// robot wakes 7 to 8.5 m from the hatch, and the pad is 35 to 60 m from it.
+/// The wake point, the pad and the door are distinct and at the distances of the layout: the
+/// robot wakes 8.5 to 10 m from the door, past the foot of the ramp, and the pad is 35 to 60 m
+/// from it.
 #[test]
 fn named_points_are_distinct_and_spaced() {
     for seed in 1..=12 {
         let (base, _) = base(seed);
-        let hatch = apart(&base, base.wake, base.door);
+        let door = apart(&base, base.wake, base.door);
         assert!(
-            (7.0..8.5).contains(&hatch),
-            "seed {seed}: wake {hatch} m from the hatch"
+            (8.5..10.0).contains(&door),
+            "seed {seed}: wake {door} m from the door"
         );
         let walk = apart(&base, base.pad, base.door);
         assert!(
             (35.0..60.0).contains(&walk),
-            "seed {seed}: pad {walk} m from the hatch"
+            "seed {seed}: pad {walk} m from the door"
         );
         assert!(apart(&base, base.wake, base.pad) > 35.0);
     }
@@ -73,9 +75,9 @@ fn eyes() -> f64 {
     f64::from(BODY_LENGTH * 0.5 + BODY_RADIUS + EYE_OFFSET)
 }
 
-/// The robot wakes facing the hatch, seen from its eyes, with the pad off to one side, in view.
+/// The robot wakes facing the door, seen from its eyes, with the pad off to one side, in view.
 #[test]
-fn robot_wakes_facing_the_hatch_with_the_ship_in_view() {
+fn robot_wakes_facing_the_door_with_the_ship_in_view() {
     let (base, _) = base(1);
     let look = base.look();
     assert!(look.dot(base.wake.normalize()).abs() < 1e-9);

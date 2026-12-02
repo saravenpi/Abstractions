@@ -3,31 +3,64 @@
 use bevy::prelude::*;
 
 use super::block::{Block, pruned};
+use super::door::{Hinge, LEAF};
 use super::draft::Draft;
-use super::glow::Glow;
+use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
-use super::{cables, container, pad, path, station};
+use super::paint::{DARK, HATCH, HAZARD};
+use super::soup::Soup;
+use super::{habitat, pad, path, station, yard};
 
 /// The base, built once for a world: all in the frame of the base.
 pub struct Plan {
-    /// Mesh of everything lit by the sun and the lamps.
+    /// Mesh of the shell of the habitat and of everything outside, lit by the sun and the lamps.
     pub lit: Mesh,
+    /// Mesh of the furniture of the rooms, drawn only near the habitat.
+    pub inside: Mesh,
+    /// Mesh of the panes of the windows.
+    pub glass: Mesh,
+    /// Mesh of the leaf of the door, around its own centre.
+    pub leaf: Mesh,
     /// Meshes of the glowing parts, one per [`Glow`].
-    pub glows: [Mesh; 6],
+    pub glows: [Mesh; GLOWS],
     /// Boxes nothing passes through.
     pub blocks: Vec<Block>,
     /// Where each light that is cast sits.
     pub lamps: Vec<(Glow, Vec3)>,
+    /// Where the leaf of the door hangs.
+    pub hinge: Hinge,
+}
+
+/// Returns the leaf of the door as drawn, around its own centre: a pale panel with a dark band, a
+/// hazard stripe at the foot and a handle plate on both faces.
+fn leaf() -> Soup {
+    let (half, mut soup) = (LEAF * 0.5, Soup::default());
+    soup.slab(-half, half, HATCH);
+    for face in [-1.0, 1.0] {
+        let z = (half.z, half.z + 0.012);
+        let plate = |lo: Vec2, hi: Vec2| (lo.extend(face * z.0), hi.extend(face * z.1));
+        let band = plate(Vec2::new(-half.x, 0.25), Vec2::new(half.x, 0.4));
+        let foot = plate(
+            Vec2::new(-half.x, -half.y),
+            Vec2::new(half.x, 0.12 - half.y),
+        );
+        let grip = plate(
+            Vec2::new(-half.x + 0.08, -0.15),
+            Vec2::new(-half.x + 0.2, 0.15),
+        );
+        soup.slab(band.0, band.1, DARK);
+        soup.slab(foot.0, foot.1, HAZARD);
+        soup.slab(grip.0, grip.1, DARK);
+    }
+    soup
 }
 
 /// Draws every piece of the base on `lot`.
 pub fn draw(lot: &Lot) -> Draft<'_> {
     let mut draft = Draft::new(lot);
-    container::build(&mut draft);
+    habitat::build(&mut draft);
+    yard::build(&mut draft);
     station::build(&mut draft);
-    let socket = container::pose(lot).transform_point3(container::SOCKET);
-    let plug = station::pose(lot).transform_point3(station::PLUG);
-    cables::build(&mut draft, socket, plug);
     pad::build(&mut draft);
     path::build(&mut draft);
     draft
@@ -39,8 +72,12 @@ pub fn plan(lot: &Lot) -> Plan {
     let draft = draw(lot);
     Plan {
         lit: draft.lit.into_mesh(),
+        inside: draft.inside.into_mesh(),
+        glass: draft.glass.into_mesh(),
+        leaf: leaf().into_mesh(),
         glows: draft.glows.map(|soup| soup.into_mesh()),
         blocks: pruned(draft.blocks),
         lamps: draft.lamps,
+        hinge: Hinge::on(habitat::pose(lot)),
     }
 }

@@ -44,6 +44,7 @@ fn padded(globe: &Arc<Globe>, at: DVec3) -> Arc<Globe> {
         up,
         radius: 0.0,
         pad: Some(square),
+        floor: None,
     };
     Arc::new(globe.as_ref().clone().reserving(reserve))
 }

@@ -9,7 +9,8 @@ use bevy::tasks::{AsyncComputeTaskPool, Task, block_on, futures_lite::future::po
 
 use super::base::Base;
 use super::block::Block;
-use super::glow::{Glow, Mood};
+use super::door::Hinge;
+use super::glow::{GLOWS, Glow, Mood};
 use super::plan::{Plan, plan};
 use super::soup::Soup;
 use crate::render::Warm;
@@ -18,16 +19,24 @@ use crate::world::{Globe, Planet};
 
 /// The parts of the base, ready to spawn as often as the player comes home.
 pub struct Kit {
-    /// Mesh of everything lit.
+    /// Mesh of the shell of the habitat and of everything outside.
     pub lit: Handle<Mesh>,
-    /// Material of the lit mesh.
+    /// Mesh of the furniture of the rooms.
+    pub inside: Handle<Mesh>,
+    /// Mesh of the leaf of the door.
+    pub leaf: Handle<Mesh>,
+    /// Material of the lit meshes.
     pub paint: Handle<StandardMaterial>,
+    /// Mesh and material of the panes of the windows.
+    pub glass: (Handle<Mesh>, Handle<StandardMaterial>),
     /// Mesh and material of each glowing part, in the order of [`Glow::ALL`].
-    pub glows: [(Handle<Mesh>, Handle<StandardMaterial>); 6],
+    pub glows: [(Handle<Mesh>, Handle<StandardMaterial>); GLOWS],
     /// Boxes nothing passes through.
     pub blocks: Vec<Block>,
     /// Where each light that is cast sits.
     pub lamps: Vec<(Glow, Vec3)>,
+    /// Where the leaf of the door hangs.
+    pub hinge: Hinge,
 }
 
 /// What is being worked out for the base of this world.
@@ -62,6 +71,18 @@ fn metal() -> StandardMaterial {
     }
 }
 
+/// Returns the material of the panes: clear glass with a faint blue tint, which the eye and the
+/// light of the sun pass through.
+fn pane() -> StandardMaterial {
+    StandardMaterial {
+        base_color: Color::srgba(0.62, 0.78, 0.86, 0.22),
+        alpha_mode: AlphaMode::Blend,
+        perceptual_roughness: 0.08,
+        reflectance: 0.5,
+        ..default()
+    }
+}
+
 /// Returns the unlit material of `glow`, which shows its base colour as it is and so can bloom.
 fn unlit(glow: Glow) -> StandardMaterial {
     StandardMaterial {
@@ -78,24 +99,29 @@ impl Stock<'_> {
         let mut glows = plan.glows.into_iter().zip(Glow::ALL);
         Kit {
             lit: self.meshes.add(plan.lit),
+            inside: self.meshes.add(plan.inside),
+            leaf: self.meshes.add(plan.leaf),
             paint: self.materials.add(metal()),
+            glass: (self.meshes.add(plan.glass), self.materials.add(pane())),
             glows: std::array::from_fn(|_| {
                 let (mesh, glow) = glows.next().expect("one mesh per glow");
                 (self.meshes.add(mesh), self.materials.add(unlit(glow)))
             }),
             blocks: plan.blocks,
             lamps: plan.lamps,
+            hinge: plan.hinge,
         }
     }
 }
 
-/// Hands the two materials of the base and its vertex layout to the pipeline warm-up, so they
+/// Hands the three materials of the base and its vertex layout to the pipeline warm-up, so they
 /// are ready whenever the base is spawned, before or after the warm-up ran.
 pub fn warm(mut warm: ResMut<Warm>, mut stock: Stock) {
     let mut soup = Soup::default();
     soup.slab(Vec3::ZERO, Vec3::ONE, [1.0; 3]);
     let mesh = stock.meshes.add(soup.into_mesh());
     warm.add(mesh.clone(), stock.materials.add(metal()));
+    warm.add(mesh.clone(), stock.materials.add(pane()));
     warm.add(mesh, stock.materials.add(unlit(Glow::ALL[0])));
 }
 

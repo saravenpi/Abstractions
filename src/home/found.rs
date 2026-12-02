@@ -6,10 +6,10 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::base::Base;
-use super::container;
+use super::habitat;
 use super::lot::Lot;
 use super::site::{self, Pass};
-use super::tune::{CONTAINER, PAD, PAD_LIFT, SEARCH, WAKE};
+use super::tune::{PAD, PAD_LIFT, SEARCH, WAKE};
 use crate::universe::BodyId;
 use crate::world::{Globe, Terrain};
 
@@ -77,10 +77,10 @@ impl Base {
             up: axes.y_axis,
             east: axes.x_axis,
             north: -axes.z_axis,
-            wake: grounded(CONTAINER.point(WAKE), 0.0),
+            wake: grounded(WAKE, 0.0),
             pad: grounded(PAD.at, PAD_LIFT),
             heading: axes * heading.as_dvec3(),
-            door: lot.planet(container::pose(lot).transform_point3(container::DOOR)),
+            door: lot.planet(habitat::pose(lot).transform_point3(habitat::DOOR)),
         }
     }
 }

@@ -9,8 +9,8 @@ use bevy::prelude::*;
 
 use super::ground::{firm, fringe, harsh};
 use super::tune::{
-    DRY, EDGE_CLEAR, FOOTPRINT, MAX_RELIEF, PAD, PAD_HALF, PAD_RELIEF, RELIEF_COST, SEARCH,
-    SHORE_CLEAR,
+    DRY, EDGE_CLEAR, FOOTPRINT, HABITAT_GROUND, HABITAT_RELIEF, MAX_RELIEF, PAD, PAD_HALF,
+    PAD_RELIEF, RELIEF_COST, SEARCH, SHORE_CLEAR,
 };
 use crate::world::Terrain;
 
@@ -105,9 +105,11 @@ fn cost(view: &Terrain, at: Vec2, pass: Pass) -> Option<f32> {
         return None;
     }
     let pad = relief(view, at + PAD.at, PAD_HALF * 1.5, PAD_RELIEF * slack)?;
+    let (house, reach) = (at + HABITAT_GROUND.0, HABITAT_GROUND.1);
+    let house = relief(view, house, reach, HABITAT_RELIEF * slack)?;
     let whole = relief(view, at, FOOTPRINT as f32, MAX_RELIEF * slack)?;
     let ground = inland(view, at) && (pass.heart || !harsh(view, at)) && firm(view, at);
-    let relief = whole * RELIEF_COST.0 + pad * RELIEF_COST.1;
+    let relief = whole * RELIEF_COST.0 + (pad + house) * RELIEF_COST.1;
     ground.then(|| at.length() + relief + fringe(view, at))
 }
 

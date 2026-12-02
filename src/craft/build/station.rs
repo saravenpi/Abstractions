@@ -32,7 +32,7 @@ pub const HAND_STONES: [Mineral; 5] = [
 /// A place where every recipe can be made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Station {
-    /// The bench under the canopy of the home base.
+    /// The workbench in the workshop bay of the habitat of the home base.
     Workshop,
     /// A workbench the player crafted and placed.
     Workbench,

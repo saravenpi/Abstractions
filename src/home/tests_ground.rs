@@ -57,7 +57,9 @@ fn platforms_are_level() {
     }
 }
 
-/// The base stays within its triangle budget and its footprint, with few solids and lights.
+/// The base stays within its triangle budget and its footprint, with a bounded number of solids and
+/// ten lights: three in the rooms and one at the repair station, hidden with the rooms from afar,
+/// four on the path, one at the dock and the beacon.
 #[test]
 fn base_fits_its_budgets() {
     for seed in [1, 2, 42] {
@@ -65,11 +67,14 @@ fn base_fits_its_budgets() {
         let lot = base.lot(&globe);
         let (draft, plan) = (draw(&lot), plan(&lot));
         let count = |mesh: &Mesh| mesh.count_vertices() / 3;
-        let triangles = plan.glows.iter().map(count).sum::<usize>() + count(&plan.lit);
-        assert!((800..2500).contains(&triangles), "{triangles} triangles");
+        let outside = plan.glows.iter().map(count).sum::<usize>() + count(&plan.lit);
+        let rooms = count(&plan.inside) + count(&plan.glass) + count(&plan.leaf);
+        let boxes = plan.blocks.len();
+        eprintln!("seed {seed}: {boxes} boxes, {outside} triangles outside, {rooms} in the rooms");
+        assert!((3000..9000).contains(&outside) && (600..2500).contains(&rooms));
         assert!(plan.glows.iter().all(|mesh| count(mesh) >= 12));
-        eprintln!("seed {seed}: {} solid boxes", plan.blocks.len());
-        assert!(plan.blocks.len() <= 48 && plan.lamps.len() == 3);
+        assert!(boxes <= 400 && plan.lamps.len() == 10);
+        assert_eq!(plan.lamps.iter().filter(|lamp| lamp.0.indoor()).count(), 4);
         let reach = |p: &Vec3| f64::from(p.xz().length());
         assert!(draft.feet.iter().all(|foot| reach(foot) <= FOOTPRINT));
         assert!(
@@ -114,7 +119,8 @@ fn pad_ground_is_close_to_flat() {
     assert!(gentle >= 18, "only {gentle} of 20 pads within the limit");
 }
 
-/// The beacon flashes twice per period and every light is dimmer by day.
+/// The beacon flashes twice per period, every light outside is dimmer by day, and the lights of the
+/// rooms are the same at every hour: a room has no day.
 #[test]
 fn lights_follow_the_day() {
     let lit = (0..300).filter(|i| flash(*i as f32 * 0.01) > 0.5).count();
@@ -123,16 +129,28 @@ fn lights_follow_the_day() {
     let day = Mood::default();
     let night = Mood { night: 1.0, ..day };
     for glow in Glow::ALL {
-        let dimmer = glow.gain(night) > glow.gain(day);
-        assert!(dimmer, "{glow:?} is not dimmer by day");
+        let (dimmer, same) = (
+            glow.gain(night) > glow.gain(day),
+            glow.gain(night) == glow.gain(day),
+        );
+        assert_eq!(
+            (dimmer, same),
+            (!glow.indoor(), glow.indoor()),
+            "{glow:?} by day"
+        );
         assert!(glow.power(night) >= glow.power(day));
+        assert_eq!(
+            glow.power(night) == glow.power(day),
+            glow.indoor() || glow.lamp().is_none()
+        );
         assert_eq!(glow.power(night) > 0.0, glow.lamp().is_some());
     }
 }
 
-/// The strip brightens and the window shifts when the robot is noticed; the rest stays as it was.
+/// The strip brightens and the light of the rooms shifts when the robot is noticed; the rest stays as it
+/// was. The lights of the repair station brighten while it works, and they alone.
 #[test]
-fn hatch_answers_the_robot() {
+fn door_and_station_answer_the_robot() {
     let night = Mood {
         night: 1.0,
         ..Mood::default()
@@ -142,7 +160,14 @@ fn hatch_answers_the_robot() {
         ..night
     };
     assert!(Glow::Strip.gain(near) > Glow::Strip.gain(night) * 2.0);
-    assert_ne!(Glow::Window.color(near), Glow::Window.color(night));
+    assert_ne!(Glow::Room.color(near), Glow::Room.color(night));
+    let mending = Mood {
+        repair: 1.0,
+        ..night
+    };
+    assert!(Glow::Repair.gain(mending) > Glow::Repair.gain(night) * 4.0);
+    assert!(Glow::Repair.power(mending) > Glow::Repair.power(night) * 4.0);
+    assert_eq!(Glow::Room.color(mending), Glow::Room.color(night));
     assert_eq!(Glow::Corner.color(near), Glow::Corner.color(night));
     assert_eq!(Glow::Beacon.color(near), Glow::Beacon.color(night));
 }

@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::base::Base;
 use super::block::Block;
+use super::door::{Barrier, LEAF, Leaf};
 use super::glow::Glow;
 use super::tune::SIGHT;
 use super::works::{Kit, Works};
@@ -15,12 +16,19 @@ use crate::space::{Anchor, Clock, Placed};
 use crate::universe::Universe;
 use crate::world::{Link, Planet, Sited, SpawnPoint, StreamAnchor};
 
-/// Marks the root of the spawned base and carries how much the operator has noticed the robot.
+/// Marks the root of the spawned base and carries how much the base has noticed the robot and how
+/// hard its repair station works.
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
 pub struct Home {
-    /// From 0, nobody at the hatch, to 1.
+    /// From 0, nobody at the door, to 1.
     pub notice: f32,
+    /// From 0, the repair station at rest, to 1 while it mends the robot.
+    pub repair: f32,
 }
+
+/// Marks the furniture of the rooms with the lights of the rooms as its children: hidden from afar.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Inside;
 
 /// Marks the point light a glow casts.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,25 +109,55 @@ fn root(base: &Base, kit: &Kit, anchor: &Anchor, link: &Link) -> impl Bundle {
     )
 }
 
-/// Spawns the meshes and the lights of `kit` as children of the root.
+/// Returns the point light the glow `glow` casts from `at`, dark until the lights are set.
+fn lamp(glow: Glow, at: Vec3) -> impl Bundle {
+    let light = PointLight {
+        color: glow.cast(),
+        intensity: 0.0,
+        range: glow.lamp().map_or(1.0, |(_, range)| range),
+        radius: 0.1,
+        shadow_maps_enabled: false,
+        ..default()
+    };
+    (Lamp(glow), light, Transform::from_translation(at))
+}
+
+/// Spawns the leaf of the door and the box that closes the doorway, both where the shut door is.
+fn doorway(root: &mut ChildSpawnerCommands, kit: &Kit) {
+    let shut = Transform::from_translation(kit.hinge.shut).with_rotation(kit.hinge.rot);
+    let leaf = (Mesh3d(kit.leaf.clone()), MeshMaterial3d(kit.paint.clone()));
+    root.spawn((Leaf, leaf, shut));
+    root.spawn((Barrier, Collider::cuboid(LEAF.x, LEAF.y, LEAF.z), shut));
+}
+
+/// Spawns the meshes and the lights of `kit` as children of the root: the shell, the panes, the
+/// glows, the lamps outside, the door, and the furniture with the lamps of the rooms under it,
+/// hidden until the focus is near.
 fn dress(root: &mut ChildSpawnerCommands, kit: &Kit) {
     root.spawn((Mesh3d(kit.lit.clone()), MeshMaterial3d(kit.paint.clone())));
+    let panes = (
+        Mesh3d(kit.glass.0.clone()),
+        MeshMaterial3d(kit.glass.1.clone()),
+    );
+    root.spawn((panes, NotShadowCaster));
     for (glow, (mesh, material)) in Glow::ALL.into_iter().zip(&kit.glows) {
         let part = (Mesh3d(mesh.clone()), MeshMaterial3d(material.clone()));
         root.spawn((glow, part, NotShadowCaster));
     }
-    for (glow, at) in &kit.lamps {
-        let range = glow.lamp().map_or(1.0, |(_, range)| range);
-        let light = PointLight {
-            color: glow.cast(),
-            intensity: 0.0,
-            range,
-            radius: 0.1,
-            shadow_maps_enabled: false,
-            ..default()
-        };
-        root.spawn((Lamp(*glow), light, Transform::from_translation(*at)));
+    for (glow, at) in kit.lamps.iter().filter(|lamp| !lamp.0.indoor()) {
+        root.spawn(lamp(*glow, *at));
     }
+    doorway(root, kit);
+    let rooms = (
+        Mesh3d(kit.inside.clone()),
+        MeshMaterial3d(kit.paint.clone()),
+    );
+    root.spawn((Inside, rooms, Visibility::Hidden))
+        .with_children(|rooms| {
+            for (glow, at) in kit.lamps.iter().filter(|lamp| lamp.0.indoor()) {
+                rooms.spawn(lamp(*glow, *at));
+            }
+        });
 }
 
 /// Spawns the base once its parts exist and the focus comes within sight on its planet, and

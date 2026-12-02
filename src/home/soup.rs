@@ -13,7 +13,7 @@ pub type Rgb = [f32; 3];
 
 /// Corner numbers of the six faces of a box, each in outline order. Bit 0 of a corner picks
 /// the high x, bit 1 the high y and bit 2 the high z.
-const BOX_FACES: [[usize; 4]; 6] = [
+pub(super) const BOX_FACES: [[usize; 4]; 6] = [
     [0, 1, 3, 2],
     [4, 5, 7, 6],
     [0, 1, 5, 4],
@@ -71,9 +71,9 @@ impl Soup {
         self.boxes.push(Block::between(lo, hi));
     }
 
-    /// Records the box between two corners as the body of a shape drawn from single triangles and quads.
-    pub fn body(&mut self, lo: Vec3, hi: Vec3) {
-        self.boxes.push(Block::between(lo, hi));
+    /// Records `block` as the body of a shape drawn from single triangles and quads.
+    pub fn body(&mut self, block: Block) {
+        self.boxes.push(block);
     }
 
     /// Returns the box of every box, bar and free shape drawn so far.

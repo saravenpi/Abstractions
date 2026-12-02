@@ -16,6 +16,7 @@ fn full() -> State {
         ready: Some((KeyCode::KeyG, "Go to Mars".to_string())),
         act: Some((KeyCode::KeyF, "Open chest".to_string())),
         also: Some((KeyCode::KeyH, "Break".to_string())),
+        note: Some("No rounds for this gun".to_string()),
     }
 }
 
@@ -44,6 +45,9 @@ fn the_priority_order_holds() {
     );
     assert_eq!(beside(&state), Some((KeyCode::KeyH, "Break".to_string())));
     state.act = None;
+    let note = Some((None, "No rounds for this gun".to_string()));
+    assert_eq!((choose(&state), beside(&state)), (note, None));
+    state.note = None;
     assert_eq!((choose(&state), beside(&state)), (None, None));
 }
 

@@ -1,9 +1,14 @@
 //! Tests of the two hints of the prompt line: a thing with two actions names each with its own
-//! key, and no key is typed in the words.
+//! key, and no key is typed in the words. Also the held gun: empty or low it offers to reload on
+//! its key, and empty with no round it says so.
 
 use bevy::prelude::KeyCode;
 
-use super::{offered, other};
+use super::{gun_line, offered, other};
+use crate::craft::Pack;
+use crate::craft::gun::GunKind;
+use crate::craft::gun::reload::RELOAD_KEY;
+use crate::craft::matter::{Mineral, Stuff};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -33,4 +38,36 @@ fn a_chest_gives_two_hints() {
         ..shop
     };
     assert_eq!(other(take, &keys), None);
+}
+
+/// Returns a pack whose held slot holds a rifle with `loaded` rounds, and `spare` flint bullets.
+fn armed(loaded: u8, spare: u16) -> Pack {
+    let mut pack = Pack::default();
+    let id = pack
+        .keep_gun(GunKind::MineralRifle, Mineral::Ironstone)
+        .expect("a gun slot");
+    pack.bar.held = 0;
+    let gun = pack.gun_mut(id).expect("the gun");
+    gun.loaded = loaded;
+    gun.ammo = (loaded > 0).then_some(Mineral::Flint);
+    if spare > 0 {
+        let stuff = Stuff::Bullet(Mineral::Flint);
+        pack.add_stack(stuff, Mineral::Flint.material(), spare);
+    }
+    pack
+}
+
+/// An empty gun with rounds in the pack offers "Reload" on the reload key; a full one offers
+/// nothing; an empty one with no round says so in words, with no key.
+#[test]
+fn an_empty_gun_offers_to_reload() {
+    let empty = armed(0, 5);
+    assert!(empty.held_gun().is_some(), "the rifle is held");
+    let reload = Some((RELOAD_KEY, "Reload".to_string()));
+    assert_eq!(gun_line(&empty), (reload, None));
+    let capacity = GunKind::MineralRifle.stats().capacity;
+    assert_eq!(gun_line(&armed(capacity, 5)), (None, None));
+    let dry = gun_line(&armed(0, 0));
+    assert_eq!(dry, (None, Some("No rounds for this gun".to_string())));
+    assert_eq!(gun_line(&Pack::default()), (None, None));
 }

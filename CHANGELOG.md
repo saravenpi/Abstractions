@@ -106,6 +106,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The wings key is `G` instead of `R`, so `R` only reloads the held gun. A settings file that kept the wings on `R` moves them to `G`.
 - The key check of the settings marks an action put on a key the game keeps for itself (1 to 6, `H`, `R`, `Y`, `F1`), and the Reference tab and the pause page list those keys and what the mouse does with a gun.
 - Sort is `S` with the same icon in the chest as in the pack.
+- The prompt says `Reload R` while the held gun is empty or low and you carry rounds for it, and "No rounds for this gun" when you carry none.
+- The rounds action sits right of the hotbar without moving its slots, and reads as an action: `Load fire bullets Y`.
 
 ### Fixed
 

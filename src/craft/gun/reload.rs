@@ -1,7 +1,8 @@
 //! Reloading: the kind of round picked for a gun, the rounds the pack holds of it, putting back the
 //! rounds of another kind and filling the gun, and spending a round when it fires.
 
-use super::load::{LOADS, Load, fits};
+use super::load::Load;
+use super::next::next_load;
 use super::tune::BURST_GAP;
 use super::{Ammo, Gun, GunKind, GunState};
 use crate::craft::Pack;
@@ -100,19 +101,10 @@ pub fn finish_reload(pack: &mut Pack, gun_id: u32) -> bool {
     true
 }
 
-/// Picks for gun `gun_id` the next kind of round after the one picked that it fires and that the
-/// pack holds, the plain round always, and returns true when the pick changed.
+/// Picks for gun `gun_id` the next kind of round, see [`next_load`], and returns true when the
+/// pick changed.
 pub fn cycle(pack: &mut Pack, gun_id: u32) -> bool {
-    let Some((kind, pick)) = pack.gun(gun_id).map(|g| (g.kind, g.pick)) else {
-        return false;
-    };
-    let ammo = kind.stats().ammo;
-    let held = |load: &Load| {
-        fits(kind, *load) && (*load == Load::Plain || pack.count_of(&Stuff::Round(ammo, *load)) > 0)
-    };
-    let next = (1..LOADS.len())
-        .map(|step| LOADS[(pick as usize + step) % LOADS.len()])
-        .find(held);
+    let next = pack.gun(gun_id).and_then(|gun| next_load(pack, gun));
     match (next, pack.gun_mut(gun_id)) {
         (Some(load), Some(gun)) => {
             gun.pick = load;

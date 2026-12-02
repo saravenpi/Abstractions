@@ -56,7 +56,7 @@ fn piece(slot: usize, kind: Kind) -> impl Bundle {
 
 /// The box of a chip, hidden: a row that grows with its words up to the widest and the tallest
 /// a toast gets, and is never squeezed by its neighbours.
-fn shell(radius: f32) -> Node {
+fn shell(radius: BorderRadius) -> Node {
     Node {
         display: Display::None,
         align_items: AlignItems::Center,
@@ -66,7 +66,7 @@ fn shell(radius: f32) -> Node {
         max_height: px(TALLEST),
         flex_shrink: 0.0,
         overflow: Overflow::clip(),
-        border_radius: BorderRadius::all(px(radius)),
+        border_radius: radius,
         ..default()
     }
 }

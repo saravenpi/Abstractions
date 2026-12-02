@@ -97,6 +97,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer a bite, a swipe or a charge of an animal starts for every player at the same moment: the player who sees the animal first decides its attacks. The globs of a spit fly the same arc on every machine, whatever the frame rate.
 
 ## [0.13.0] - 2026-11-25
+- Names over animals show only for the one you aim at and the one you fight, so a crowd of small animals no longer buries the view in names.
+- The crosshair and the animal names stay on screen while you jump or glide, and the names while you swim.
+- Animals with wet, scaled or shelled skin no longer shine like plastic: their sheen is softer and only catches the light on the crests.
 
 ### Added
 

@@ -37,10 +37,6 @@ pub(super) struct BossTrail;
 #[derive(Component)]
 pub(super) struct BossFill;
 
-/// Marks the special-attack telegraph callout beneath the bar.
-#[derive(Component)]
-pub(super) struct BossWarn;
-
 /// Smoothed trailing health share kept across frames for the active boss.
 #[derive(Default)]
 pub(super) struct TrailState {
@@ -60,8 +56,6 @@ struct Shown {
     hp: f32,
     /// Current combat phase (1 or 2).
     phase: u8,
-    /// Special-attack telegraph label during windup, if any.
-    warn: Option<&'static str>,
 }
 
 /// Read-only world queries used to pick the active boss for the HUD.
@@ -82,7 +76,6 @@ type FrameOnly = (
     Without<BossTrail>,
     Without<BossFill>,
     Without<BossPhase>,
-    Without<BossWarn>,
 );
 
 /// Disjoint query filter for the "Wounded" line.
@@ -91,7 +84,6 @@ type PhaseOnly = (
     Without<BossFrame>,
     Without<BossTrail>,
     Without<BossFill>,
-    Without<BossWarn>,
 );
 
 /// Disjoint query filter for trailing damage bar nodes.
@@ -100,7 +92,6 @@ type TrailOnly = (
     Without<BossFrame>,
     Without<BossFill>,
     Without<BossPhase>,
-    Without<BossWarn>,
 );
 
 /// Disjoint query filter for health fill nodes.
@@ -109,28 +100,16 @@ type FillOnly = (
     Without<BossFrame>,
     Without<BossTrail>,
     Without<BossPhase>,
-    Without<BossWarn>,
-);
-
-/// Disjoint query filter for special-attack warning callout nodes.
-type WarnOnly = (
-    With<BossWarn>,
-    Without<BossFrame>,
-    Without<BossTrail>,
-    Without<BossFill>,
-    Without<BossPhase>,
-    Without<BossTitle>,
 );
 
 /// Mutable UI node queries written by [`update`].
 #[derive(SystemParam)]
 pub(super) struct BossUi<'w, 's> {
     frame: Query<'w, 's, &'static mut Node, FrameOnly>,
-    title: Query<'w, 's, &'static mut Text, (With<BossTitle>, Without<BossWarn>)>,
+    title: Query<'w, 's, &'static mut Text, With<BossTitle>>,
     phase: Query<'w, 's, &'static mut Node, PhaseOnly>,
     trail: Query<'w, 's, &'static mut Node, TrailOnly>,
     fill: Query<'w, 's, &'static mut Node, FillOnly>,
-    warn: Query<'w, 's, (&'static mut Node, &'static mut Text), WarnOnly>,
 }
 
 /// Picks the boss to display: the struck victim if it is a living boss, else the nearest living
@@ -159,7 +138,6 @@ fn pick(read: &BossRead, life: &Life) -> Option<Shown> {
         header,
         hp: beast.wits.health.share(),
         phase: mind.phase,
-        warn: mind.winding().map(|s| s.label()),
     })
 }
 
@@ -186,7 +164,7 @@ pub(super) fn update(read: BossRead, mut ui: BossUi, mut trail: Local<TrailState
     write_ui(&mut ui, &shown, trail.share);
 }
 
-/// Writes the name, the "Wounded" line, trailing/current fills and special callout to UI nodes.
+/// Writes the name, the "Wounded" line and the trailing and current fills to UI nodes.
 fn write_ui(ui: &mut BossUi, shown: &Shown, trail_share: f32) {
     if let Ok(mut title) = ui.title.single_mut()
         && title.0 != shown.header
@@ -201,14 +179,5 @@ fn write_ui(ui: &mut BossUi, shown: &Shown, trail_share: f32) {
     }
     if let Ok(mut bar) = ui.trail.single_mut() {
         bar.width = percent(100.0 * trail_share);
-    }
-    if let Ok((mut node, mut text)) = ui.warn.single_mut() {
-        node.display = [Display::None, Display::Flex][usize::from(shown.warn.is_some())];
-        if let Some(label) = shown.warn
-            && text.0 != label
-        {
-            text.0.clear();
-            text.0.push_str(label);
-        }
     }
 }

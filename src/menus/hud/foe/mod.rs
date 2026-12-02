@@ -157,9 +157,7 @@ type Animals<'w, 's> = Query<
 /// render space sits.
 type Herd<'a, 'w, 's> = (&'a Animals<'w, 's>, &'a Bounds<'w, 's>, Option<&'a Anchor>);
 
-/// Fills `found` with every animal of the herd within [`FAR`] metres that shows on screen through
-/// `sight`, its head from this frame's pose of its root and its parts, the one `fought` and the one
-/// looked at marked keen.
+/// Fills `found` with the animal looked at and the one `fought`, on screen within [`FAR`] metres.
 fn gather(
     found: &mut Vec<Found>,
     sight: (&GlobalTransform, Vec2, Frustum),
@@ -183,6 +181,7 @@ fn gather(
     );
     found.clear();
     found.extend(heads().filter_map(|(animal, beast, _, head)| {
+        (Some(animal) == keen || Some(animal) == fought).then_some(())?;
         Some(Found {
             species: beast.index,
             health: beast.wits.health.share(),
@@ -201,7 +200,7 @@ type Struck<'w, 's> = (
     Option<Res<'w, Anchor>>,
 );
 
-/// Labels every living animal in view within [`FAR`] metres over its head.
+/// Labels the animal looked at and the one fought, over its head.
 pub(super) fn show(
     (mark, beasts, terrain, anchor): Struck,
     (parts, lens): (Bounds, Lens),

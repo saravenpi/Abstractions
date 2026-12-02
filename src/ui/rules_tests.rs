@@ -15,8 +15,9 @@ const FOLDERS: [&str; 4] = ["ui", "map", "computer", "menus"];
 /// picture, which are circles of the picture and not chrome.
 const EXEMPT: [&str; 1] = ["computer/orbits.rs"];
 
-/// What a line that names `BorderRadius` must also name: a radius token of the theme, or zero
-/// for what stays square, such as the game picture, the minimap picture and a meter.
+/// What a line that writes a `BorderRadius` must also name: a radius token of the theme, or
+/// zero for what stays square, such as the game picture, the minimap picture and a meter. A line
+/// that only names the type, in an import or a signature, writes none.
 const RADII: [&str; 2] = ["theme::RADIUS_", "ZERO"];
 
 /// Returns every Rust file under `dir`.
@@ -58,7 +59,8 @@ fn every_radius_is_a_token() {
             let code = line.split("//").next().unwrap_or_default();
             let named = RADII.iter().any(|radius| code.contains(radius));
             let free = code.contains("BorderRadius") && !named;
-            let free = free && !code.trim_start().starts_with("use ");
+            let typed = code.contains("fn ") || code.trim_start().starts_with("use ");
+            let free = free && !typed;
             assert!(!free, "{name}:{}: {line}", at + 1);
         }
     }

@@ -29,11 +29,11 @@ pub struct Finish {
 pub fn finish(cover: Cover) -> Finish {
     let (depth, shade, rough) = match cover {
         Cover::Fur => (2.0, 0.35, [0.95, 0.8]),
-        Cover::Scales => (3.0, 0.55, [0.7, 0.3]),
+        Cover::Scales => (3.0, 0.55, [0.8, 0.5]),
         Cover::Skin => (2.5, 0.4, [0.85, 0.6]),
-        Cover::Shell => (2.0, 0.25, [0.55, 0.3]),
-        Cover::Horn => (1.5, 0.25, [0.6, 0.4]),
-        Cover::Slick | Cover::Eye => (0.6, 0.05, [0.3, 0.2]),
+        Cover::Shell => (2.0, 0.25, [0.7, 0.45]),
+        Cover::Horn => (1.5, 0.25, [0.75, 0.5]),
+        Cover::Slick | Cover::Eye => (0.6, 0.05, [0.6, 0.42]),
     };
     Finish {
         depth,

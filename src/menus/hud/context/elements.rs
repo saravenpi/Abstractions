@@ -122,6 +122,16 @@ const GROUND: Set = Set::of(&[
     Element::Integrity,
 ]);
 
+/// Elements a body in the air adds to the ground: its height and speed, the herds, and the
+/// reticle and the names of animals it would see on foot.
+const AIRBORNE: [Element; 5] = [
+    Element::Altitude,
+    Element::Speed,
+    Element::Herds,
+    Element::Reticle,
+    Element::Labels,
+];
+
 /// Elements of the ship anywhere: its engine, and the compass with its markers.
 const HELM: Set = Set::of(&[
     Element::Compass,
@@ -139,8 +149,8 @@ pub const fn shown(context: Context) -> Set {
     let (base, extra): (Set, &[Element]) = match context {
         Context::Menu => return Set(0),
         Context::OnFoot => (GROUND, &[Element::Herds, Element::Reticle, Element::Labels]),
-        Context::Swimming => (GROUND, &[]),
-        Context::Gliding => (GROUND, &[Element::Altitude, Element::Speed, Element::Herds]),
+        Context::Swimming => (GROUND, &[Element::Labels]),
+        Context::Gliding => (GROUND, &AIRBORNE),
         Context::ShipLanded => (Set(GROUND.0 | HELM.0), &[Element::Gear, Element::Headlight]),
         Context::ShipAir => (
             Set(GROUND.0 | HELM.0),

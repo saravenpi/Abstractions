@@ -5,13 +5,10 @@ use bevy::prelude::*;
 
 use crate::ui::{Role, Weight, theme};
 
-/// Pixels of the corner radius of a chip: the radius of cards, tooltips and toasts.
-const RADIUS: f32 = theme::RADIUS_M;
-
-/// Returns the surface of a chip: its fill and the radius of its corners in pixels. It is the one
-/// place that says what a toast lies on, and it has no edge line.
-pub fn surface() -> (Color, f32) {
-    (theme::PANEL, RADIUS)
+/// Returns the surface of a chip: its fill and its corners, the radius of cards, tooltips and
+/// toasts. It is the one place that says what a toast lies on, and it has no edge line.
+pub fn surface() -> (Color, BorderRadius) {
+    (theme::PANEL, BorderRadius::all(px(theme::RADIUS_M)))
 }
 
 /// Which words of a chip a text holds.

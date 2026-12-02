@@ -14,7 +14,7 @@ mod tests;
 
 use bevy::prelude::*;
 
-use super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail, BossWarn};
+use super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail};
 use crate::menus::hud::compass;
 use crate::ui::{METER, Role, text, theme};
 
@@ -45,14 +45,12 @@ pub(super) fn bar() -> impl Bundle {
         ..default()
     };
     let phase = text("Wounded", Role::Small, theme::TEXT);
-    let warn = text("", Role::Small, theme::WARN);
     (
         (BossFrame, column, Pickable::IGNORE),
         children![
             name(),
             meter(),
             (BossPhase, hidden(), phase, TextLayout::no_wrap()),
-            (BossWarn, hidden(), warn, TextLayout::no_wrap()),
         ],
     )
 }

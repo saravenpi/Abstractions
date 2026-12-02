@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 use bevy::text::{FontSize, LineBreak};
 
-use super::super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail, BossWarn};
+use super::super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail};
 use super::{TOP, WIDTH, bar};
 use crate::ui::{METER, Role, theme};
 
@@ -45,8 +45,8 @@ fn the_bar_has_no_frame_and_no_fill_behind() {
     assert_eq!(fill::<BossFill>(&mut world), theme::TEXT);
 }
 
-/// The name is 20 pixels in `TEXT`, the phase reads "Wounded" at 16 in `TEXT`, and the attack
-/// the boss winds up is 16 in the warning colour: two sizes, both on the type scale.
+/// The name is 20 pixels in `TEXT` and the phase reads "Wounded" at 16 in `TEXT`, both on the
+/// type scale. The bar never names the attack the boss winds up: its body tells it.
 #[test]
 fn the_bar_says_its_state_in_words() {
     let mut world = World::new();
@@ -55,10 +55,8 @@ fn the_bar_says_its_state_in_words() {
     assert_eq!((size, colour), (Role::Body.size(), theme::TEXT));
     let phase = written::<BossPhase>(&mut world);
     assert_eq!(phase, (Role::Small.size(), theme::TEXT, "Wounded".into()));
-    let (size, colour, _) = written::<BossWarn>(&mut world);
-    assert_eq!((size, colour), (Role::Small.size(), theme::WARN));
-    let mut hidden = world.query_filtered::<&Node, Or<(With<BossPhase>, With<BossWarn>)>>();
-    assert_eq!(hidden.iter(&world).count(), 2);
+    let mut hidden = world.query_filtered::<&Node, With<BossPhase>>();
+    assert_eq!(hidden.iter(&world).count(), 1);
     assert!(
         hidden
             .iter(&world)

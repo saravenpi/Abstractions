@@ -11,7 +11,7 @@ use super::{Menu, Nav};
 use crate::saves::{SaveDir, Starter, WorldEntry, list};
 use crate::ui::{
     Icon, Line, Role, Tone, hints, icon, item, item_with, label, legend, page_body, page_foot,
-    page_frame, page_head, page_title, theme,
+    page_frame, page_head, theme,
 };
 
 /// Resumes the world stored in this component.
@@ -49,16 +49,33 @@ fn continue_item(name: &str) -> impl Bundle {
     item_with(0, (Line(Role::Body), node, pieces))
 }
 
-/// Spawns the page root with its heading and returns the root. It has no veil: the title
-/// picture behind it shows at full light.
+/// The name of the game, big and bare in the bottom right corner of the content zone, over the
+/// title picture.
+fn game_name() -> impl Bundle {
+    let node = Node {
+        position_type: PositionType::Absolute,
+        right: px(0.0),
+        bottom: px(0.0),
+        ..default()
+    };
+    (
+        node,
+        Line(Role::Title),
+        children![label("Abstractions", Role::Title, theme::TEXT)],
+    )
+}
+
+/// Spawns the page root with the version of the game in its heading zone, and returns the
+/// root. It has no veil: the title picture behind it shows at full light.
 fn open(commands: &mut Commands) -> Entity {
-    let name = (
-        plate(theme::LINE_HEADING),
-        children![page_title("Abstractions")],
+    let version = label(
+        format!("Version {}", env!("CARGO_PKG_VERSION")),
+        Role::Small,
+        theme::TEXT_2,
     );
     let root = (DespawnOnExit(Menu::Main), page_frame(Color::NONE));
     let root = commands.spawn(root).id();
-    commands.spawn((page_head(children![name]), ChildOf(root)));
+    commands.spawn((page_head(children![version]), ChildOf(root)));
     root
 }
 
@@ -92,7 +109,7 @@ fn fill(commands: &mut Commands, items: Entity, dir: &SaveDir) -> Vec<(usize, En
     entries
 }
 
-/// Spawns the main menu on the page skeleton: the name of the game in the heading zone, the
+/// Spawns the main menu on the page skeleton: the version in the heading zone, the
 /// entries in the content zone and the keys in the footer zone. The entry used last takes the
 /// focus.
 fn spawn(mut commands: Commands, dir: Res<SaveDir>, last: Res<LastEntry>) {
@@ -100,6 +117,7 @@ fn spawn(mut commands: Commands, dir: Res<SaveDir>, last: Res<LastEntry>) {
     let body = (page_body(FlexDirection::Column), ChildOf(root));
     let body = commands.spawn(body).id();
     let items = commands.spawn((entries_board(), ChildOf(body))).id();
+    commands.spawn((game_name(), ChildOf(body)));
     let keys = (plate(theme::ROW_HEIGHT), children![legend(hints(&HINTS))]);
     commands.spawn((page_foot(children![keys]), ChildOf(root)));
     let entries = fill(&mut commands, items, &dir);

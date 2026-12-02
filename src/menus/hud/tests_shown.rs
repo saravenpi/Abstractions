@@ -11,8 +11,9 @@ fn exactly(context: Context, want: &[Element]) {
     );
 }
 
-/// On foot, swimming and gliding show the ground elements, without the coordinates line: gliding
-/// adds its two rows, and only on foot does the reticle of a drawn tool show.
+/// On foot, swimming and gliding show the ground elements, without the coordinates line. Animal
+/// names show in all three; gliding adds its two rows, and the reticle of a drawn tool shows on
+/// foot and in the air.
 #[test]
 fn the_body_shows_the_ground_elements() {
     use Element::*;
@@ -23,10 +24,10 @@ fn the_body_shows_the_ground_elements() {
         Context::OnFoot,
         &[&ground[..], &[Herds, Reticle, Labels]].concat(),
     );
-    exactly(Context::Swimming, &ground);
+    exactly(Context::Swimming, &[&ground[..], &[Labels]].concat());
     exactly(
         Context::Gliding,
-        &[&ground[..], &[Altitude, Speed, Herds]].concat(),
+        &[&ground[..], &[Altitude, Speed, Herds, Reticle, Labels]].concat(),
     );
 }
 

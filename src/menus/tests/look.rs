@@ -106,10 +106,9 @@ fn above(world: &World, entity: Entity) -> Vec<Entity> {
     list
 }
 
-/// Every text of the main menu sits on one of its panels, each filled with `PANEL`: the token
-/// whose contrast over a white picture the theme tests hold. The name of the game, the entries
-/// and the key legend have one each, since the menu is a page with three zones. No text of it
-/// has a shadow.
+/// The entries and the key legend of the main menu sit on panels filled with `PANEL`: the token
+/// whose contrast over a white picture the theme tests hold. Only the name of the game and the
+/// version stand bare over the picture, as the owner asked. No text of it has a shadow.
 #[test]
 fn the_main_menu_sits_on_its_panels() {
     let mut app = app("panel");
@@ -118,12 +117,12 @@ fn the_main_menu_sits_on_its_panels() {
         .world_mut()
         .query_filtered::<(Entity, &BackgroundColor), With<Board>>();
     let found: Vec<(Entity, Color)> = boards.iter(app.world()).map(|(e, f)| (e, f.0)).collect();
-    assert_eq!(found.len(), 3, "the title, the entries and the legend");
+    assert_eq!(found.len(), 2, "the entries and the legend");
     assert!(found.iter().all(|(_, fill)| *fill == theme::PANEL));
     let mut texts = app.world_mut().query_filtered::<Entity, With<Text>>();
     let texts: Vec<Entity> = texts.iter(app.world()).collect();
     let world = app.world();
-    let mut seen = 0;
+    let (mut seen, mut bare) = (0, 0);
     for text in texts {
         let over = above(world, text);
         let in_menu = over
@@ -132,10 +131,12 @@ fn the_main_menu_sits_on_its_panels() {
         if !in_menu {
             continue;
         }
-        let on_panel = found.iter().any(|(board, _)| over.contains(board));
-        assert!(on_panel, "a text of the main menu is off its panels");
         assert!(world.get::<TextShadow>(text).is_none());
-        seen += 1;
+        match found.iter().any(|(board, _)| over.contains(board)) {
+            true => seen += 1,
+            false => bare += 1,
+        }
     }
     assert!(seen >= 6, "only {seen} texts on the panels");
+    assert_eq!(bare, 2, "the name of the game and the version");
 }

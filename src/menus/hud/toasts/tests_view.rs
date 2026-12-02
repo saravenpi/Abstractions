@@ -71,8 +71,8 @@ fn a_toast_shows_one_chip_with_its_words() {
     assert_eq!(node.display, Display::Flex);
     assert_eq!(fill, panel);
     assert_eq!(node.border, Node::default().border);
-    assert_eq!(node.border_radius, BorderRadius::all(px(radius)));
-    assert!(radius > 0.0 && panel.alpha() < 1.0);
+    assert_eq!(node.border_radius, radius);
+    assert!(radius != BorderRadius::ZERO && panel.alpha() < 1.0);
     assert_eq!(shift, UiTransform::IDENTITY);
     assert_eq!(chip(&mut app, 1).0.display, Display::None);
     assert_eq!(chip(&mut app, 2).0.display, Display::None);

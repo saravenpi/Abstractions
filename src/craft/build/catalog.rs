@@ -18,7 +18,7 @@ pub enum Category {
     Weapons,
     /// Wearable mineral plate and shielded Aegis armor sets.
     Armor,
-    /// Placeable storage chests and torches.
+    /// Placeable storage chests, torches and workbenches.
     Base,
     /// Procedural melee and harvesting tool solver (knives, axes, spears, pickaxes).
     Tools,
@@ -188,7 +188,18 @@ const AEGIS_CORES: &[Mineral] = &[
     Mineral::Cryolite,
 ];
 
-/// All 18 explicit crafting recipes ordered by category progression.
+/// The recipes made by hand, anywhere: the wood a workbench is built from, the workbench itself,
+/// and light for the night. Every other recipe needs a station, see [`super::station`].
+pub const HAND: [&str; 5] = ["planks", "sticks", "charcoal", "torch", "workbench"];
+
+impl Blueprint {
+    /// Returns true when the recipe is made by hand, with no workshop or workbench in reach.
+    pub fn by_hand(&self) -> bool {
+        HAND.contains(&self.id)
+    }
+}
+
+/// All 19 explicit crafting recipes ordered by category progression.
 const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "planks",
@@ -322,6 +333,26 @@ const CATALOG: &[Blueprint] = &[
         output: BlueprintOutput::Stack {
             stuff: Stuff::Placeable(PlaceableKind::Torch),
             count: 4,
+        },
+    },
+    Blueprint {
+        id: "workbench",
+        name: "Workbench",
+        summary: "Placeable crafting station: every recipe works within a few steps of it.",
+        category: Category::Base,
+        inputs: &[
+            Ingredient {
+                need: IngredientNeed::Exact(Stuff::Wood(WoodKind::Plank)),
+                count: 6,
+            },
+            Ingredient {
+                need: IngredientNeed::Exact(Stuff::Wood(WoodKind::Stick)),
+                count: 2,
+            },
+        ],
+        output: BlueprintOutput::Stack {
+            stuff: Stuff::Placeable(PlaceableKind::Workbench),
+            count: 1,
         },
     },
     Blueprint {

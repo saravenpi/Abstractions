@@ -108,6 +108,8 @@ pub enum PlaceableKind {
     Chest,
     /// Standing torch that illuminates its surroundings with a warm flame light.
     Torch,
+    /// Crafting station: every recipe works within a few steps of a placed one.
+    Workbench,
 }
 
 impl PlaceableKind {
@@ -116,6 +118,7 @@ impl PlaceableKind {
         match self {
             PlaceableKind::Chest => "chest",
             PlaceableKind::Torch => "torch",
+            PlaceableKind::Workbench => "workbench",
         }
     }
 
@@ -124,6 +127,7 @@ impl PlaceableKind {
         match self {
             PlaceableKind::Chest => 2.0,
             PlaceableKind::Torch => 0.25,
+            PlaceableKind::Workbench => 3.0,
         }
     }
 

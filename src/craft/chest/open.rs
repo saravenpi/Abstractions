@@ -18,11 +18,12 @@ const OPEN_REACH: f32 = 4.0;
 /// Maximum lateral distance in metres from the camera aim ray to select a chest.
 const OPEN_AIM: f32 = 0.75;
 
-/// Returns the placed chest id closest to the camera sight line within [`OPEN_REACH`].
-fn aimed_chest(
+/// Returns the id of the placed prop of `kind` closest to the camera sight line within [`OPEN_REACH`].
+pub(super) fn aimed(
     eye: &GlobalTransform,
     me: Vec3,
     props: &Query<(&PropEntity, &GlobalTransform)>,
+    kind: PlaceableKind,
 ) -> Option<u64> {
     let (from, dir) = (eye.translation(), eye.forward().as_vec3());
     let miss = |at: Vec3| {
@@ -31,9 +32,7 @@ fn aimed_chest(
     };
     props
         .iter()
-        .filter(|(p, at)| {
-            p.kind == PlaceableKind::Chest && at.translation().distance(me) <= OPEN_REACH
-        })
+        .filter(|(p, at)| p.kind == kind && at.translation().distance(me) <= OPEN_REACH)
         .filter_map(|(p, at)| Some((miss(at.translation())?, p.id)))
         .filter(|(m, _)| *m <= OPEN_AIM)
         .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -41,7 +40,7 @@ fn aimed_chest(
 }
 
 /// Camera and player transform queries for chest aiming.
-type Viewers<'w, 's> = (
+pub(super) type Viewers<'w, 's> = (
     Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     Query<'w, 's, &'static Transform, With<Player>>,
 );
@@ -64,7 +63,7 @@ pub(super) fn aim_and_open(
     let (Ok(eye), Ok(me)) = (camera.single(), player.single()) else {
         return;
     };
-    let Some(id) = aimed_chest(eye, me.translation, &props) else {
+    let Some(id) = aimed(eye, me.translation, &props, PlaceableKind::Chest) else {
         return;
     };
     interact.offer(Verb::Open, "chest");

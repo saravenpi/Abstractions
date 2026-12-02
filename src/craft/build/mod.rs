@@ -14,6 +14,7 @@ mod look;
 mod part;
 mod recipe;
 mod solve;
+pub mod station;
 mod swing;
 mod throw;
 mod tune;
@@ -32,6 +33,8 @@ mod tests_inertia;
 mod tests_recipe;
 #[cfg(test)]
 mod tests_solve;
+#[cfg(test)]
+mod tests_station;
 #[cfg(test)]
 mod tests_wear;
 

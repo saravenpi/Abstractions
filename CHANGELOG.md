@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Craftable workbench: place it like a chest, craft every recipe within 5 m of it, and break it with `H` to carry it on. It is saved with the world and shared in multiplayer.
+
+### Changed
+
+- Crafting needs a station: the workshop under the canopy of the home base, or a placed workbench. The interact key opens the workshop there. Away from both, the hands still make planks, sticks, charcoal, torches, the workbench itself, and tools with a head of stone, bone or wood; any other recipe says a workshop or a workbench is needed.
+- Multiplayer protocol 8: a workbench is a new kind of placed prop, so a 0.14 game and a 0.13 server or game cannot play together. Worlds saved by 0.13 load unchanged.
+
+### Fixed
+
+- A placed chest, torch or workbench now breaks with the strike key `H` (the middle mouse button still works) and the prompt names it. The chest comes back as an item with everything it held, so it can be moved. In multiplayer only the player who broke it gets the drops, and armor in the chest goes to that player's pack.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

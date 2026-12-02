@@ -67,10 +67,21 @@ pub(super) fn toggle(
     }
 }
 
-/// Opens on the pack pane at its first row, keeps the intent and the focused card, and spawns
-/// the screen.
-pub(super) fn enter(mut bench: ResMut<Bench>, mut commands: Commands) {
-    bench.pane = Pane::Pack;
+/// Returns the pane the screen opens on: the pack, or the workshop when the interact key `asked`
+/// for it at a station.
+pub fn first_pane(asked: bool) -> Pane {
+    if asked { Pane::Workshop } else { Pane::Pack }
+}
+
+/// Opens on the pack pane at its first row, or on the workshop pane when the interact key asked
+/// for it at a station, keeps the intent and the focused card, and spawns the screen.
+pub(super) fn enter(
+    mut bench: ResMut<Bench>,
+    near: Option<ResMut<crate::craft::chest::Near>>,
+    mut commands: Commands,
+) {
+    let asked = near.is_some_and(|mut near| std::mem::take(&mut near.asked));
+    bench.pane = first_pane(asked);
     bench.cursor = 0;
     bench.made = None;
     bench.note.clear();

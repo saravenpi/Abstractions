@@ -75,17 +75,18 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
         Verb::Pull => (keys.ship.board, format!("Pull out the {thing}")),
         Verb::Carve => (keys.ship.board, format!("Cut the {thing}{weight}")),
         Verb::Take => (keys.ship.board, format!("Take the {thing}{weight}")),
-        Verb::Open => (keys.ship.board, format!("Open {thing}")),
+        Verb::Open if thing == "workshop" => (keys.ship.board, "Open workshop".to_string()),
+        Verb::Open => (keys.ship.board, format!("Open {thing}, H breaks it")),
         Verb::Board => (keys.ship.board, "Board".to_string()),
         Verb::Leave => (keys.ship.board, "Leave the ship".to_string()),
         Verb::Stone => (
             PICK_KEY,
             match thing {
-                "tree" => "Chop tree",
-                "ground" => "Dig ground",
-                _ => "Break off stone",
-            }
-            .to_string(),
+                "tree" => "Chop tree".to_string(),
+                "ground" => "Dig ground".to_string(),
+                "chest" | "torch" | "workbench" => format!("Break {thing}"),
+                _ => "Break off stone".to_string(),
+            },
         ),
         Verb::Mend => (keys.mend, format!("Mend the {}", thing.to_lowercase())),
     }

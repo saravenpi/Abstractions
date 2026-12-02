@@ -4,8 +4,6 @@
 
 use std::f32::consts::TAU;
 
-use bevy::prelude::*;
-
 use super::fx::Effect;
 use super::shape::{Quad, View, band, curve, least, rgba};
 use super::tune::{FLASH_AT, SPIKE_WIDTH, SPREAD, STREAK_REACH, STREAK_WIDTH};

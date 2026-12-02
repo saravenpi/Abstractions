@@ -7,7 +7,6 @@ use bevy::prelude::*;
 use super::wake::Others;
 use super::{Aimed, Interact, Player, Verb};
 use crate::audio::AudioCue;
-use crate::avatar::Avatar;
 use crate::home::{Base, Door, Fixture};
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};

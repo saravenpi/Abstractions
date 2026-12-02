@@ -15,7 +15,7 @@ mod tune;
 #[cfg(test)]
 mod tests_aim;
 
-pub use aim::{Aimable, Aimed, fixture, used};
+pub use aim::{Aimable, Aimed, fixture};
 pub use plugin::{Interacting, interacting};
 pub use sight::{aiming, forget, target};
 

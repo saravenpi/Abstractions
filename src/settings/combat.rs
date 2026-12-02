@@ -46,16 +46,6 @@ impl Combat {
         }
     }
 
-    /// Returns how eagerly animals attack, unitless: the factor the rest between two attacks is
-    /// divided by.
-    pub const fn aggression(self) -> f32 {
-        match self {
-            Self::Relaxed => 0.7,
-            Self::Normal => 1.0,
-            Self::Hard => 1.3,
-        }
-    }
-
     /// Returns the name of the step, as the settings show it.
     pub const fn label(self) -> &'static str {
         match self {

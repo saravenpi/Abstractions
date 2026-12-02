@@ -22,6 +22,7 @@ use bevy::prelude::*;
 use self::tune::{BOSS_FROUDE, GRIT};
 use crate::combat::Swing;
 use crate::life::Species;
+use crate::settings::{Combat, Persistent, Settings};
 
 /// How hard the fights of this player are, from the "Combat" setting: the share every wind-up and
 /// every wait between two attacks takes. 1 is Normal, more is Relaxed, less is Hard.
@@ -39,6 +40,15 @@ impl Grit {
     pub fn of(level: usize) -> Self {
         Self(GRIT[level.min(GRIT.len() - 1)])
     }
+}
+
+/// Sets the grit of fights from the "Combat" setting whenever the settings change.
+pub fn follow(settings: Res<Persistent<Settings>>, mut grit: ResMut<Grit>) {
+    let level = Combat::ALL
+        .iter()
+        .position(|step| *step == settings.gameplay.combat)
+        .unwrap_or(1);
+    grit.set_if_neq(Grit::of(level));
 }
 
 /// Returns the top speed in metres per second of an animal of `species` under `gravity`: the speed its

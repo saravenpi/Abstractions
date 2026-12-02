@@ -70,7 +70,11 @@ fn indoors(
 
 /// Returns the station `thing` is: the workshop of the home base when the robot stands `inside`,
 /// a placed workbench, or nothing.
-fn station(thing: Entity, (fixtures, props): Stations, inside: bool) -> Option<Station> {
+fn station(
+    thing: Entity,
+    (fixtures, props): (&Query<&Fixture>, &Query<&PropEntity>),
+    inside: bool,
+) -> Option<Station> {
     if fixtures
         .get(thing)
         .is_ok_and(|fixture| *fixture == Fixture::Workshop)
@@ -83,12 +87,6 @@ fn station(thing: Entity, (fixtures, props): Stations, inside: bool) -> Option<S
         .filter(|prop| prop.kind == PlaceableKind::Workbench);
     bench.map(|_| Station::Workbench)
 }
-
-/// The fixtures of the habitat and the placed props, among which the stations are.
-type Stations<'a, 'w, 's> = (
-    &'a Query<'w, 's, &'static Fixture>,
-    &'a Query<'w, 's, &'static PropEntity>,
-);
 
 /// Finds the station the robot aims at and writes it to [`Near`] when it changed. While the
 /// workshop screen is open, the station it was opened at stays.

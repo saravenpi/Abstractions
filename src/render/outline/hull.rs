@@ -78,7 +78,7 @@ pub(super) fn restyle(
         return;
     }
     *shown = Some(look);
-    if let Some(drawn) = materials.get_mut(&paint.0) {
+    if let Some(mut drawn) = materials.get_mut(&paint.0) {
         drawn.base_color = tint(look.halo().map_or(0.0, |halo| halo.1));
     }
     hulls

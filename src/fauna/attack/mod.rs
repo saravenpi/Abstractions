@@ -119,7 +119,11 @@ pub(super) fn plugin(app: &mut App) {
     crate::player::interacting(app);
     phases(app);
     tread::plugin(app);
-    app.init_resource::<Grit>();
+    app.init_resource::<Grit>().add_systems(
+        Update,
+        fight::follow
+            .run_if(resource_changed::<crate::settings::Persistent<crate::settings::Settings>>),
+    );
     app.add_observer(raise::aimable);
     app.add_message::<BossSlain>().add_systems(
         Update,

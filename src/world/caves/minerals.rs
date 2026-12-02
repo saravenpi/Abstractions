@@ -21,8 +21,6 @@ const NODE_SALT: u64 = 0x04E5_CA7E_9911_3301;
 pub struct CaveMineralNode {
     /// Quarryable rock record compatible with [`Taken`] and [`RockTaken`].
     pub rock: Rock,
-    /// Deep underground mineral yielded by this node.
-    pub mineral: Mineral,
     /// Original full scale before quarrying shrinkage.
     pub base_scale: f32,
 }
@@ -120,7 +118,6 @@ pub fn spawn_cave_minerals(
             CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL),
             CaveMineralNode {
                 rock,
-                mineral: node.mineral,
                 base_scale: node.base_scale,
             },
             Transform::from_translation(node.local).with_scale(Vec3::splat(scale)),

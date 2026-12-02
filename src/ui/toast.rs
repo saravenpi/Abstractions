@@ -24,7 +24,8 @@ pub enum Weight {
 pub struct Toast {
     /// The picture beside the words.
     pub icon: Icon,
-    /// What happened, in a few words.
+    /// What happened, in a few words. A title that ends in a plus sign and a number, such as
+    /// `Iron ore +3` or `Flint +0.4 kg`, counts up when the same thing is gained again.
     pub title: String,
     /// One more line that says what it means or what to do next.
     pub detail: Option<String>,

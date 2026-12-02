@@ -64,6 +64,8 @@ pub struct Gameplay {
     /// True to calm the interface: the pictures of the title screen do not drift and change
     /// with a short fade.
     pub reduce_motion: bool,
+    /// Which toasts show, the short messages that say something happened.
+    pub toasts: super::Toasts,
 }
 
 impl Default for Gameplay {
@@ -75,6 +77,7 @@ impl Default for Gameplay {
             blood: true,
             interface: InterfaceSize::Normal,
             reduce_motion: false,
+            toasts: super::Toasts::All,
         }
     }
 }

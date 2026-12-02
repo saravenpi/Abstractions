@@ -11,6 +11,7 @@ use crate::condition::Condition;
 use crate::life::{Guild, Life, SpeciesId};
 use crate::player::Player;
 use crate::saves::ActiveWorld;
+use crate::ui::{Icon, Toast, Weight};
 use crate::world::Terrain;
 
 /// Distance in metres within which a creature counts as seen.
@@ -58,12 +59,23 @@ pub fn sighted<'a>(
     plants.chain(near)
 }
 
+/// Returns the toast for the first sight of `species`: one more entry in the field guide, named
+/// under it. Several at once count up in one toast.
+fn entry(life: &Life, species: SpeciesId) -> Toast {
+    let named = life.species.iter().find(|known| known.id == species);
+    let toast = Toast::note(Icon::Guide, "Field guide +1").weighing(Weight::Good);
+    match named {
+        Some(known) => toast.with_detail(known.name.clone()),
+        None => toast,
+    }
+}
+
 /// Marks what the robot on foot sees on its planet. It changes [`Seen`] only for a new species.
 pub(super) fn sight(
     terrain: Option<Res<Terrain>>,
     robot: Query<&GlobalTransform, With<Player>>,
     creatures: Query<(&Creature, &GlobalTransform)>,
-    mut seen: ResMut<Seen>,
+    (mut seen, mut toasts): (ResMut<Seen>, Option<MessageWriter<Toast>>),
     condition: Option<Res<Condition>>,
 ) {
     let (Some(terrain), Ok(robot)) = (terrain, robot.single()) else {
@@ -79,6 +91,9 @@ pub(super) fn sight(
     for species in sighted(life, robot.translation(), near, reach) {
         if !seen.has(species) {
             seen.mark(species);
+            if let Some(toasts) = &mut toasts {
+                toasts.write(entry(life, species));
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ use super::route::{Destination, RouteStatus, Target, remember};
 use crate::screens::Screen;
 use crate::ship::ShipSet;
 use crate::space::Anchor;
+use crate::ui::{Icon, Toast, Weight};
 use crate::universe::{StarId, Universe};
 use crate::world::WorldSeed;
 
@@ -56,7 +57,7 @@ fn track(
     universe: Res<Universe>,
     anchor: Res<Anchor>,
     mut atlas: ResMut<Atlas>,
-    mut memo: Local<Option<(StarId, f64)>>,
+    (mut memo, mut toasts): (Local<Option<(StarId, f64)>>, Option<MessageWriter<Toast>>),
 ) {
     let (body, star, galaxy) = whereabouts_with(&universe, anchor.frame, anchor.origin, &mut memo);
     let inside = [
@@ -67,6 +68,11 @@ fn track(
     for target in inside.into_iter().flatten() {
         if !atlas.visited(target) {
             atlas.visit(target);
+            if let Some(toasts) = &mut toasts {
+                let found = Toast::note(Icon::Planet, target.name(&universe));
+                let found = found.with_detail("First visit: now on the charts");
+                toasts.write(found.weighing(Weight::Great));
+            }
         }
     }
 }

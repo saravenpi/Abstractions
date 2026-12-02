@@ -48,6 +48,7 @@ pub enum Field {
     Blood,
     Interface,
     ReduceMotion,
+    Toasts,
     Key(Bind),
 }
 
@@ -131,6 +132,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::Blood => play.blood = !play.blood,
         Field::Interface => play.interface = play.interface.moved(dir),
         Field::ReduceMotion => play.reduce_motion = !play.reduce_motion,
+        Field::Toasts => play.toasts = play.toasts.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         Field::SpeedFx => {
             settings.view.speed_fx = bump_tenths(settings.view.speed_fx, dir, 0.0, 1.0);

@@ -1,7 +1,6 @@
 //! The one prompt line, bottom centre above the hotbar: a key and what it does. One row, the
-//! highest wins: a warning or block sentence, what was just picked up, a running course or orbital
-//! cruise, one ready to go, the action a key does now to what the robot looks at or stands by
-//! ([`crate::player::Interact`]: pull, cut, take, board, leave, break stone, mend), or nothing.
+//! highest wins: a warning or block sentence, a running course or orbital cruise, one ready to
+//! go, the action of a key ([`crate::player::Interact`]: pull, cut, take, board, mend), or nothing.
 
 use bevy::prelude::*;
 
@@ -11,7 +10,7 @@ use super::cruise::{merge, read};
 use super::fade::gate;
 use super::glide::{Bodies, mine, spoken};
 use crate::computer::{Destination, Keys, RouteStatus};
-use crate::craft::pack::{Notice, PICK_KEY};
+use crate::craft::pack::PICK_KEY;
 use crate::home::Base;
 use crate::player::{Interact, Offer, Verb};
 use crate::settings::{Keymap, Labels, Persistent, Settings};
@@ -42,8 +41,6 @@ pub(super) struct PromptKey;
 pub struct State {
     /// A warning or block sentence, with no key.
     pub block: Option<String>,
-    /// What the robot just picked up, with the key that picked it.
-    pub notice: Option<(KeyCode, String)>,
     /// A course that runs: its key and what it is doing.
     pub running: Option<(KeyCode, String)>,
     /// A course ready to go: its key and what it will do.
@@ -52,16 +49,14 @@ pub struct State {
     pub act: Option<(KeyCode, String)>,
 }
 
-/// Returns the one row the line shows: its key, if it has one, and its words. A block beats the
-/// notice of what was just picked up, which beats a running course, which beats a course ready to
-/// go, which beats the action of a key.
+/// Returns the one row the line shows: its key, if it has one, and its words. A block beats a
+/// running course, which beats a course ready to go, which beats the action of a key.
 pub fn choose(state: &State) -> Option<(Option<KeyCode>, String)> {
     let key = |(key, words): &(KeyCode, String)| (Some(*key), words.clone());
     state
         .block
         .as_ref()
         .map(|sentence| (None, sentence.clone()))
-        .or_else(|| state.notice.as_ref().map(key))
         .or_else(|| state.running.as_ref().map(key))
         .or_else(|| state.ready.as_ref().map(key))
         .or_else(|| state.act.as_ref().map(key))
@@ -144,7 +139,6 @@ pub(super) struct Reach<'w, 's> {
     now: Res<'w, Where>,
     air: Option<Res<'w, Thickness>>,
     players: Bodies<'w, 's>,
-    notice: Option<Res<'w, Notice>>,
     orbital: Option<Res<'w, Orbital>>,
     base: Option<Res<'w, Base>>,
 }
@@ -184,8 +178,6 @@ impl Reach<'_, '_> {
             return state;
         }
         let keys = &self.settings.controls.keys;
-        let picked = self.notice.as_deref().and_then(Notice::shown);
-        state.notice = picked.map(|words| (PICK_KEY, words.to_string()));
         let seated = self.location.as_deref().map(|at| at.travel) == Some(Travel::InShip);
         let told = self
             .course()

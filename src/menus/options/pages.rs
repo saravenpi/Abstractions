@@ -122,6 +122,7 @@ pub fn general(active: Tab) -> impl Bundle {
     let interface = children![
         stepper("Interface size", Field::Interface),
         toggle("Reduce motion", Field::ReduceMotion),
+        stepper("Toasts", Field::Toasts),
     ];
     let content = children![
         section(Icon::Planet, "Game", (rows(), game)),

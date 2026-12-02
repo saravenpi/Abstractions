@@ -1,11 +1,13 @@
 //! The home station: the service canopy beside the landing pad. Under its roof of solar cells stand
 //! the charging dock of the robots, a tool cabinet, a hose reel for the tanks and a crate.
 
+#[cfg(test)]
 use bevy::math::Affine3A;
 use bevy::prelude::*;
 
 use super::draft::Draft;
 use super::glow::Glow;
+#[cfg(test)]
 use super::lot::Lot;
 use super::paint::{CRATE, DARK, HATCH, HAZARD, HULL, PANEL, SOLAR, TRIM};
 use super::tune::STATION;
@@ -38,6 +40,7 @@ const BOX: (Vec2, f32) = (Vec2::new(-2.0, 0.9), 0.8);
 const CABINET: Vec2 = Vec2::new(2.1, -1.5);
 
 /// Returns the pose of the station on `lot`, in the frame of the base.
+#[cfg(test)]
 pub fn pose(lot: &Lot) -> Affine3A {
     lot.stand(STATION, &POSTS, 0.0)
 }

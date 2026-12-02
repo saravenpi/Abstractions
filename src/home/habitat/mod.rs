@@ -10,6 +10,7 @@ mod shell;
 mod wall;
 mod workshop;
 
+#[cfg(test)]
 pub use repair::CRADLE;
 
 use bevy::math::Affine3A;

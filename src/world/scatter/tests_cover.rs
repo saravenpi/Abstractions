@@ -12,8 +12,11 @@ use crate::life::flora::fixture::garden;
 use crate::world::globe::Globe;
 use crate::world::propmesh::grown::{edition, grown};
 
-/// Grown plants the eight test planets placed on their test chunks before the cover, big ones and in all.
-const BEFORE: (usize, usize) = (513, 3942);
+/// Grown plants the eight test planets place on their test chunks, big ones and in all. The cover set the
+/// first baseline at (513, 3942); the forest field (9fd3e3ed) then grew trees thick in forests on purpose,
+/// with up to 3.2 times the tree chance, twice the tries and a cap of 80 big props a chunk, which raised the
+/// big ones to 788 while the shade under them kept the whole count near 4,000.
+const BEFORE: (usize, usize) = (788, 4073);
 
 /// Returns `want` land chunks of a 5,000 m globe of seed `seed` carrying one producer of every architecture.
 pub(super) fn planet(seed: u64, want: usize) -> Vec<Tile> {
@@ -107,8 +110,8 @@ fn patchiness_is_seeded() {
     assert!(draws.iter().any(|&p| p < 0.2) && draws.iter().any(|&p| p > 0.8));
 }
 
-/// The eight test planets grow about as many plants as before the cover, within 30 percent, big ones and
-/// all, so the cover moves plants about rather than adding them.
+/// The eight test planets grow about as many plants as the baseline, within 30 percent, big ones and all, so
+/// the cover and the forests move plants about rather than adding them past what a chunk was measured to hold.
 #[test]
 fn cover_keeps_the_plant_count() {
     let _book = hold();

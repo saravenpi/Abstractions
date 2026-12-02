@@ -5,8 +5,9 @@
 use bevy::prelude::*;
 
 use super::kind::Ground;
+use super::layout::{FLOOR, best_yaw, first_node};
 use super::plan::{CAVE_CELL, CavePlan, CavePortal, build_plan, portal_in_cell};
-use super::tune::{RUN, TRIES};
+use super::tune::{DRY, RUN, TRIES};
 use crate::universe::hash::Rng;
 use crate::world::{CHUNK_SIZE, SEA_LEVEL, Terrain};
 
@@ -102,6 +103,20 @@ pub(super) fn ground(view: &Terrain, site: &Site) -> Ground {
         crust: plate.map(|p| p.crust),
         ..plain
     }
+}
+
+/// Returns `portal`, found at its chart position in `view`, moved by `offset` into the chart that
+/// asked, or nothing when the first ring of its tunnel would have its floor under [`DRY`] metres over
+/// the sea: the ground ahead of the mouth is too low to hold a tunnel under it. Every later ring is
+/// kept above the sea as it is laid out, see [`super::layout`].
+pub(super) fn placed(view: &Terrain, portal: CavePortal, offset: Vec2) -> Option<CavePortal> {
+    let around = view.around(portal.entry_xz.x, portal.entry_xz.y);
+    let first = first_node(&around, &portal, best_yaw(&around, &portal));
+    let dry = first.pos.y - FLOOR * first.ry >= SEA_LEVEL + DRY;
+    dry.then(|| CavePortal {
+        entry_xz: portal.entry_xz + offset,
+        ..portal
+    })
 }
 
 /// Returns every cave portal of `terrain` whose entrance lies within `radius` metres of `chart_xz`:

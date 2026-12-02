@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::kind::{CaveKind, Mouth, biome_for, mouth_for, pick};
 pub use super::layout::build_plan;
 pub use super::site::{caves_near, portals_near};
-use super::site::{ground, steepest};
+use super::site::{ground, placed, steepest};
 use super::tune::SPAWN_CHANCE;
 use crate::universe::hash::{Rng, child};
 use crate::world::globe::Chart;
@@ -152,16 +152,22 @@ impl CavePlan {
     }
 }
 
+/// Returns the number of the cube face `terrain` is charted on, counted from 1, or 0 on a flat chart.
+fn face_of(terrain: &Terrain) -> u8 {
+    match terrain.chart() {
+        Chart::Face { face, .. } => face as u8 + 1,
+        _ => 0,
+    }
+}
+
 /// Returns the cave portal in 320 m spatial `cell` of `terrain`, or nothing when the cell has no cave:
-/// the dice of the cell skip it, no place in it is open, or the ground there cannot hold a mouth of the
-/// kind it makes. The mouth opens at the steepest open place of the cell, see [`super::site`].
+/// the dice of the cell skip it, no place in it is open, the ground there cannot hold a mouth of the
+/// kind it makes, or the first ring of its tunnel would lie under the sea. The mouth opens at the
+/// steepest open place of the cell, see [`super::site`].
 pub fn portal_in_cell(terrain: &Terrain, cell: IVec2) -> Option<CavePortal> {
     let globe = terrain.globe();
     let home = globe.has_ground().then(|| terrain.home(cell, CAVE_CELL))?;
-    let face = match terrain.chart() {
-        Chart::Face { face, .. } => face as u8 + 1,
-        _ => 0,
-    };
+    let face = face_of(terrain);
     let key =
         (u64::from(face) << 56) ^ ((home.id.x as u32 as u64) << 28) ^ (home.id.y as u32 as u64);
     let seed = child(terrain.seed() ^ CAVE_SALT, key);
@@ -171,13 +177,13 @@ pub fn portal_in_cell(terrain: &Terrain, cell: IVec2) -> Option<CavePortal> {
     let site = steepest(&home.view, home.cell, guard, &mut rng)?;
     let kind = pick(globe.record().class, &ground(&home.view, &site), rng.unit());
     let mouth = mouth_for(kind, site.slope)?;
-    Some(CavePortal {
+    let portal = CavePortal {
         id: CaveId {
             face,
             cell_x: home.id.x,
             cell_z: home.id.y,
         },
-        entry_xz: site.local + home.offset,
+        entry_xz: site.local,
         entry_y: site.height,
         entry_radius,
         biome: biome_for(kind, globe.life().is_some(), rng.unit()),
@@ -185,7 +191,8 @@ pub fn portal_in_cell(terrain: &Terrain, cell: IVec2) -> Option<CavePortal> {
         kind,
         mouth,
         uphill: site.uphill,
-    })
+    };
+    placed(&home.view, portal, home.offset)
 }
 
 /// Fast O(1) lookup returning the cave portal lying inside 64 m chunk `coord`, if any.

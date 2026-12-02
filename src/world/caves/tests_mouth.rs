@@ -3,10 +3,20 @@
 
 use bevy::prelude::*;
 
-use super::mouth::{rim, throat, wall};
+use super::mouth::{Rim, rim, throat, wall};
+use super::plan::CavePlan;
 use super::rig::{WELL_INSIDE, caves, ground, sharing, shell, under};
 use crate::world::Terrain;
 use crate::world::mesh::Frame;
+
+/// Returns the height in frame metres a ray dropped into the mouth of `plan` starts from: 8 m over the
+/// entrance, or 2 m over the highest end of `lip`, its rim, where a mouth in a steep slope raises its rim
+/// higher. A ray must start in the open air over the hole, not inside the hill behind a high rim.
+fn sky(plan: &CavePlan, lip: &Rim) -> f32 {
+    let ends = lip.edges.iter().flatten();
+    let top = ends.map(|p| p.y).fold(f32::NEG_INFINITY, f32::max);
+    (plan.entry_y + 8.0).max(top + 2.0)
+}
 
 /// Every edge of the wall ring of a mouth is shared by exactly two triangles: the ground at the rim
 /// of the hole, another wall triangle, or the tunnel at the throat. The mouth has no open edge, so
@@ -53,20 +63,20 @@ fn the_rim_is_the_cut_of_the_ground() {
     }
 }
 
-/// A ray dropped anywhere well inside the rim lands on the shell: on the wall, the ramp or the floor
+/// A ray dropped from the open air anywhere well inside the rim lands on the shell: on the wall, the ramp or the floor
 /// of the tunnel, never on nothing.
 #[test]
 fn nothing_under_a_mouth_is_open() {
     let terrain = Terrain::new(42);
     for plan in caves(&terrain, 4) {
-        let (_, _, collider) = shell(&terrain, &plan);
-        let inner = plan.hole() - WELL_INSIDE;
+        let (lip, _, collider) = shell(&terrain, &plan);
+        let (inner, high) = (plan.hole() - WELL_INSIDE, sky(&plan, &lip));
         let steps = (-6..=6).flat_map(|x| (-6..=6).map(move |z| Vec2::new(x as f32, z as f32)));
         for at in steps
             .map(|s| s * inner / 6.0)
             .filter(|at| at.length() < inner)
         {
-            let from = Vec3::new(at.x, plan.entry_y + 8.0, at.y);
+            let from = Vec3::new(at.x, high, at.y);
             let floor = under(&collider, from);
             let floor = floor.unwrap_or_else(|| panic!("nothing under {at} of {:?}", plan.id));
             assert!(floor > plan.entry_y - 14.0, "{floor} under {at}");
@@ -80,10 +90,10 @@ fn nothing_under_a_mouth_is_open() {
 fn the_ramp_of_a_mouth_is_walkable() {
     let terrain = Terrain::new(42);
     for plan in caves(&terrain, 4) {
-        let (_, _, collider) = shell(&terrain, &plan);
-        let (first, way) = (plan.main_spine[0].pos, plan.forward());
+        let (lip, _, collider) = shell(&terrain, &plan);
+        let (first, way, high) = (plan.main_spine[0].pos, plan.forward(), sky(&plan, &lip));
         let back = plan.hole() - WELL_INSIDE - 1.0;
-        let over = |along: f32| Vec3::new(way.x * along, plan.entry_y + 8.0, way.y * along);
+        let over = |along: f32| Vec3::new(way.x * along, high, way.y * along);
         let top = Vec3::Y * (plan.entry_y - 0.5);
         let outside = (0..=8).map(|k| over(-back * (1.0 - k as f32 / 8.0)));
         let within = (1..=12).map(|k| top.lerp(first, k as f32 / 12.0));

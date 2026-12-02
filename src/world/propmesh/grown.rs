@@ -19,7 +19,7 @@ mod tree;
 
 pub(in crate::world::propmesh) use book::soup;
 pub use book::{edition, look, page, tris};
-pub use tree::{bole, clump};
+pub use tree::{clump, share};
 
 use super::tune::{NARROW, STOUT, TAPER};
 use super::{Plant, VARIANTS};

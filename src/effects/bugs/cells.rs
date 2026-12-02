@@ -78,7 +78,7 @@ fn pick(seed: u64, at: IVec3, shares: &[f32; 7], level: f32) -> Option<Want> {
     })
 }
 
-/// Fills `out` with the groups of the cells within `range` metres of unit direction `eye` on the
+/// Fills `out` with the groups whose home lies within `range` metres of unit direction `eye` on the
 /// planet of seed `planet` and sea-level `radius`, rolled from `shares` at `level`, nearest first.
 pub fn around(
     planet: u64,
@@ -94,12 +94,15 @@ pub fn around(
     let salt = child(planet, SALT);
     for i in 0..side * side * side {
         let at = centre + IVec3::new(i % side, (i / side) % side, i / (side * side)) - n;
-        let home = owned(at, radius).filter(|dir| dir.distance(eye) * radius <= f64::from(range));
-        let Some(mut want) = home.and_then(|_| pick(cell(salt, at) | 1, at, shares, level)) else {
+        let Some(mut want) =
+            owned(at, radius).and_then(|_| pick(cell(salt, at) | 1, at, shares, level))
+        else {
             continue;
         };
         want.metres = (want.dir.distance(eye) * radius) as f32;
-        out.push(want);
+        if want.metres <= range {
+            out.push(want);
+        }
     }
     out.sort_unstable_by(|a, b| a.metres.total_cmp(&b.metres).then(a.key.cmp(&b.key)));
 }

@@ -5,7 +5,7 @@ use super::*;
 use crate::render::Palette;
 use crate::universe::PlanetRecord;
 use crate::wind::Wind;
-use crate::world::ground::place_map;
+use crate::world::ground::{GUST_AT, place_map};
 use crate::world::lands::Lands;
 use crate::world::sea::uniform::{DAY_EDGE, FogLook};
 
@@ -95,7 +95,7 @@ fn the_open_sea_is_dark_from_above_and_the_sky_at_the_horizon() {
 
 /// The texels carry what the water shader has, where the shaders read them: after the light of the place
 /// and the cloud shadow in a texture that has room for them, with the key of the flat sea and whether a
-/// sea shows.
+/// sea shows. The gusts of the turf follow in the last texel.
 #[test]
 fn the_ground_reads_the_numbers_of_the_water() {
     let water = water_at(0.3, &Liquid::WATER);
@@ -108,8 +108,9 @@ fn the_ground_reads_the_numbers_of_the_water() {
     assert_eq!(texels(&water, false)[4].z, 0.0);
     let map = place_map();
     let room = map.data.as_ref().map_or(0, |data| data.len());
-    assert_eq!(room, 16 * (AT + TEXELS));
-    assert_eq!(map.texture_descriptor.size.width as usize, AT + TEXELS);
+    assert_eq!(GUST_AT, AT + TEXELS);
+    assert_eq!(room, 16 * (GUST_AT + 1));
+    assert_eq!(map.texture_descriptor.size.width as usize, GUST_AT + 1);
     let packed = bytes(&texels(&water, true));
     assert_eq!(packed[..4], water.zenith.x.to_le_bytes());
     assert_eq!(packed[16 * 4..16 * 4 + 4], home.x.to_le_bytes());

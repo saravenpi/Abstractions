@@ -18,6 +18,11 @@ pub const CROWN_DROP: f32 = 0.14;
 /// Share of the height of a tree by which the crown of the most slender tree starts higher, unitless.
 pub const TALL_RISE: f32 = 0.25;
 
+/// Length of the leader bough of a near broadleaf tree against the radius of one clump of its crown,
+/// unitless: the leader ends where the top clump of the far look has its heart, sunk a third of a clump over
+/// the trunk top, so the near crown is no taller than the far one.
+pub const LEADER: f32 = 0.3;
+
 /// Share of its radius a clump of leaves loses under the openest crown, and gains under the densest,
 /// unitless.
 pub const CLUMP: (f32, f32) = (0.2, 0.3);

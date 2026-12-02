@@ -90,9 +90,12 @@ fn dry(family: Biome, l: &Locale) -> Kinds {
     }
 }
 
-/// Returns the weight of steppe: deep inland, where the sea no longer evens out the year, and dry.
+/// Returns the weight of steppe: deep inland, where the sea no longer evens out the year, and in the middle
+/// of the dry range of the meadow, between the tall grass of its wetter part and the shrubland of its
+/// driest, as the Whittaker table orders them.
 fn steppe(l: &Locale) -> f32 {
-    smooth(0.2, 0.6, l.inland) * smooth(0.35, 0.2, l.moisture)
+    let m = l.moisture;
+    smooth(0.2, 0.6, l.inland) * smooth(0.25, 0.18, m) * smooth(0.05, 0.12, m)
 }
 
 /// Returns the weight of badlands: dry steep ground, gullied where the character noise says so.

@@ -92,6 +92,7 @@ pub fn of_home(plant: Plant, variant: usize) -> Option<Recipe> {
         girth: girth * (1.0 - 0.05 * v),
         bole,
         reach: reach * (1.0 - 0.05 * v),
+        leader: 0.525 * reach * (1.0 - 0.05 * v),
         axis: Vec3::Y,
         droop: if habit == Habit::Weeping { 1.0 } else { 0.2 },
         arms: 4,

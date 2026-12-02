@@ -8,8 +8,10 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use crate::combat::Ailing;
+use crate::combat::ail::size;
 use crate::craft::matter::Grade;
 use crate::fauna::attack::{break_off, stagger, steered};
+use crate::fauna::senses::Health;
 use crate::fauna::{Attacking, Beast, BossMind, Dead, Grit, Herds, RemoteFauna, slay};
 use crate::space::Clock;
 use crate::world::Terrain;
@@ -65,15 +67,30 @@ fn calm(
     }
 }
 
-/// Drains the health of every ailing animal by its poison and fire, holds the ones this machine
+/// Returns the joules a second `ail` drains from an animal of `mass` kilograms: its share of the
+/// health of an ordinary body of that mass, without the extra health of a boss, cut by its size.
+pub fn loss(ail: &Ailing, mass: f32) -> f32 {
+    ail.drain() * size(mass) * Health::of(mass).max
+}
+
+/// Returns the mass of `beast` in kilograms, from its species on the planet of `terrain`.
+fn mass_of(terrain: &Terrain, beast: &Beast) -> Option<f32> {
+    let life = terrain.globe().life()?;
+    life.species
+        .get(usize::from(beast.index))
+        .map(|s| s.history.mass)
+}
+
+/// Drains the health of every ailing animal by its poison and fire, less for a larger body, holds the ones this machine
 /// steers, lays dead the ones the drain kills here, and runs the timers down.
 pub fn tick(mut commands: Commands, mut sick: Sick, mut ill: Ill) {
     let dt = sick.time.delta_secs();
     let grit = sick.grit.as_deref().map_or(1.0, |grit| grit.0);
     for (entity, mut beast, mut ail, attack, mind) in &mut ill {
         let steers = steered(&beast, sick.remote.as_deref());
-        let full = beast.wits.health.max;
-        let killed = beast.wits.health.hurt(ail.drain() * full * dt);
+        let full = ail.drain() * beast.wits.health.max;
+        let lost = mass_of(&sick.terrain, &beast).map_or(full, |kg| loss(&ail, kg));
+        let killed = beast.wits.health.hurt(lost * dt);
         if steers {
             calm(&mut beast, &ail, (attack, mind), grit);
         }

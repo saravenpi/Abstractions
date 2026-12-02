@@ -94,6 +94,10 @@ pub const POISON_DRAIN: f32 = 0.015;
 /// 21 percent, as fast as poison is slow.
 pub const BURN_DRAIN: f32 = 0.035;
 
+/// Mass up to which poison and fire drain their whole share of health each second, in kilograms;
+/// a larger body loses less, by the fourth root of its mass: a body of two tonnes 42 percent of it.
+pub const AIL_KG: f32 = 60.0;
+
 /// Share of its top speed a sleeping animal keeps, unitless.
 pub const SLEEP_PACE: f32 = 0.45;
 

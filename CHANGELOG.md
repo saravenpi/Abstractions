@@ -138,6 +138,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An animal reels only when a blow breaks its poise, which is also when its attack stops; other blows make it flinch. A small animal whose poise breaks goes down, and the boss goes down only under a blow far past its poise.
 - A blade that glances off shell no longer snaps off the horn or plate it glanced from.
 - A click made during a blow starts the next one only within 0.2 s; an old click no longer fires a blow out of nowhere. A dodge drops it and breaks off a blow you were winding up, and you cannot swing or guard while the dodge makes you untouchable.
+- Poison and fire wear large animals down slower: a long string of fire rounds no longer burns a boss out on its own.
 
 ## [0.13.0] - 2026-11-25
 

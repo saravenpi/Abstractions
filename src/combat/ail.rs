@@ -1,12 +1,21 @@
 //! Ailments: what a special round leaves in an animal besides the blow. Each one is a timer of
 //! seconds left: poison and burn drain health while they run, sleep slows and calms, stun stops.
+//! The drain is a share of the health of a body of [`AIL_KG`], shrinking past it by the fourth root
+//! of the mass, so it is absolute joules that grow slower than the body: a slot of fire rounds
+//! wears a boss down, never burns it out alone.
 //! A new dose of the same ailment sets its timer to the longer of the two and never adds up, as a
 //! fire arrow of Horizon Forbidden West does
 //! (https://www.gamepressure.com/horizon-forbidden-west/states-status-effects/z9f739).
 
 use bevy::prelude::*;
 
-use super::tune::{BURN_DRAIN, POISON_DRAIN, POISON_PACE, SLEEP_PACE};
+use super::tune::{AIL_KG, BURN_DRAIN, POISON_DRAIN, POISON_PACE, SLEEP_PACE};
+
+/// Returns the share of the drain of an ailment a body of `mass` kilograms takes: all of it up to
+/// [`AIL_KG`], then the fourth root of [`AIL_KG`] over its mass.
+pub fn size(mass: f32) -> f32 {
+    (AIL_KG / mass.max(AIL_KG)).powf(0.25)
+}
 
 /// The ailments of one animal, as seconds left of each. The machine that steers the animal reads
 /// them for its gait and its attacks; every machine drains its health and draws the marks.

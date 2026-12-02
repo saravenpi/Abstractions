@@ -12,10 +12,10 @@ use bevy::math::{Vec2, Vec3};
 use super::Lands;
 use crate::world::SEA_LEVEL;
 use crate::world::Terrain;
-use crate::world::biome::Biome;
+use crate::world::biome::{Biome, Blend, Locale};
 use crate::world::globe::Globe;
 use crate::world::scatter::{Flora, turf_of};
-use crate::world::surface::Surface;
+use crate::world::surface::{Lines, Surface};
 
 /// A place of the land as the colour reads it: its height above the sea in metres and its slope as rise over run.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -74,7 +74,9 @@ impl Verdure {
 impl Lands {
     /// Returns the sRGB colour of the ground at `reading` in the biome `base`, tinted by the biome `near`
     /// dithered across a border when that biome covers it the same way, and the surface that colour is of.
-    /// A channel `bed` above the sea takes the place of the surface.
+    /// A channel `bed` above the sea takes the place of the surface. Where the `locale` of the place is known
+    /// its tracts paint the open ground, sand and rock, and the heights its climate gives draw the surface;
+    /// a small world keeps the tuned heights of each biome, and the legacy plane its palette too.
     ///
     /// The surface always follows `base`: a dithered biome that would turn sand into grass or grass into
     /// rock would leave single triangles of the wrong surface on a border.
@@ -82,18 +84,53 @@ impl Lands {
         self,
         reading: Reading,
         [base, near]: [Biome; 2],
+        locale: Option<&Locale>,
         bed: Option<Surface>,
     ) -> ((f32, f32, f32), Surface) {
         let Reading { height, slope } = reading;
+        let climatic = locale.filter(|l| l.lines != Lines::of(l.family));
+        let lines = |biome: Biome| climatic.map_or(Lines::of(biome), |l| l.lines);
         let surface = match bed {
             Some(bed) if height > SEA_LEVEL => bed,
-            _ => self.surface(height, slope, base),
+            _ => self.surface_under(height, slope, base, lines(base)),
         };
-        let tint = match self.surface(height, slope, near) == surface {
+        let tint = match self.surface_under(height, slope, near, lines(near)) == surface {
             true => near,
             false => base,
         };
-        (self.rgb(surface, tint, height), surface)
+        let rgb = match locale {
+            Some(l) => self.rgb_in(surface, tint, height, &l.blend),
+            None => self.rgb(surface, tint, height),
+        };
+        (rgb, surface)
+    }
+
+    /// Returns the sRGB colour of `surface` in `biome` at `height` above the sea level, its open ground, sand
+    /// and rock painted by the tracts of `blend` in their shares: on a world of seas and islands from the
+    /// colours of each tract, elsewhere from the look of the class in the tone of each tract.
+    pub fn rgb_in(
+        self,
+        surface: Surface,
+        biome: Biome,
+        height: f32,
+        blend: &Blend,
+    ) -> (f32, f32, f32) {
+        let part = match surface {
+            Surface::Grass => Some(0),
+            Surface::Sand => Some(1),
+            Surface::Rock => Some(2),
+            _ => None,
+        };
+        match (self.temperate(), part) {
+            (true, Some(k)) => blend.mix(|l| [l.ground, l.sand, l.rock][k]).into(),
+            (true, None) => self.rgb(surface, biome, height),
+            (false, _) => {
+                let tone = Vec3::from_array(blend.mix(|l| l.tone));
+                let c =
+                    (self.bare(surface, height <= SEA_LEVEL) * tone).clamp(Vec3::ZERO, Vec3::ONE);
+                (c.x, c.y, c.z)
+            }
+        }
     }
 }
 
@@ -101,7 +138,15 @@ impl Globe {
     /// Returns the sRGB colour of the dry land of this planet at `reading` in the biome `biome`: the colour
     /// the meshes of the world draw there, without a carpet of ground cover.
     pub fn land_colour(&self, reading: Reading, biome: Biome) -> Vec3 {
-        let ((r, g, b), _) = self.lands().colour(reading, [biome, biome], None);
+        let ((r, g, b), _) = self.lands().colour(reading, [biome, biome], None, None);
+        Vec3::new(r, g, b)
+    }
+
+    /// Returns the sRGB colour of the dry land of this planet at `reading` where its locale is `locale`: the
+    /// colour the meshes of the world draw there, without a carpet of ground cover.
+    pub fn locale_colour(&self, reading: Reading, locale: &Locale) -> Vec3 {
+        let biomes = [locale.family; 2];
+        let ((r, g, b), _) = self.lands().colour(reading, biomes, Some(locale), None);
         Vec3::new(r, g, b)
     }
 }

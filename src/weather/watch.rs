@@ -13,7 +13,7 @@ use crate::menus::HudWeather;
 use crate::render::{GameCamera, LocalWeather};
 use crate::space::{Anchor, Clock, Frame};
 use crate::universe::{BodyId, PlanetSpec, Universe};
-use crate::world::{Biome, Globe, Planet as Streamed};
+use crate::world::{Globe, Planet as Streamed};
 
 /// What the weather is read from: the frame, the universe, its time, the streamed planet and the camera.
 #[derive(SystemParam)]
@@ -110,7 +110,7 @@ fn read(sky: &Sky, here: &mut Here) -> Option<Weather> {
     let air = planet.globe.air(dir, altitude);
     let overhead = known.overhead(&planet.globe, (dir, altitude), seconds);
     let ground = Planet {
-        bare: known.ground.bare || planet.globe.biome(dir) == Biome::Desert,
+        bare: known.ground.bare || planet.globe.locale(dir).tract().bare(),
         ..known.ground
     };
     Some(forecast(&ground, &air, &overhead))

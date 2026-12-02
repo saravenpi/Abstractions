@@ -6,7 +6,7 @@ use super::Globe;
 use super::site::Site;
 use crate::world::SEA_LEVEL;
 use crate::world::biome::Biome;
-use crate::world::surface::Surface;
+use crate::world::surface::{Lines, Surface};
 
 /// Finite difference step used to measure slopes, in metres.
 const SLOPE_STEP: f32 = 1.5;
@@ -43,7 +43,8 @@ impl Globe {
         })
     }
 
-    /// Returns what covers the ground at `at`, the slope being measured along the two local axes.
+    /// Returns what covers the ground at `at`, the slope being measured along the two local axes, under the
+    /// tree, rock and snow heights the climate gives there on the sphere.
     pub(in crate::world) fn cover<S: Site>(&self, at: S) -> Surface {
         let h = self.ground(at);
         if h <= SEA_LEVEL && self.in_pond(at) {
@@ -52,7 +53,12 @@ impl Globe {
         let e = SLOPE_STEP;
         let rise = |by: Vec2| (self.ground(at.moved(by)) - self.ground(at.moved(-by))) / (2.0 * e);
         let (dx, dz) = (rise(Vec2::new(e, 0.0)), rise(Vec2::new(0.0, e)));
-        let surface = self.lands.surface(h, dx.hypot(dz), self.biome_on(at));
+        let biome = self.biome_on(at);
+        let lines = match at.ball() {
+            Some(p) => self.lines_in(p / self.radius(), biome),
+            None => Lines::of(biome),
+        };
+        let surface = self.lands.surface_under(h, dx.hypot(dz), biome, lines);
         at.ball().and_then(|p| self.marked(p, h)).unwrap_or(surface)
     }
 }

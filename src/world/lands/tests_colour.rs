@@ -19,7 +19,7 @@ fn the_colour_is_the_palette_of_the_surface() {
     let cases = Biome::ALL.into_iter().flat_map(|b| GROUND.map(|g| (b, g)));
     for (biome, (height, slope)) in cases {
         let reading = Reading { height, slope };
-        let (rgb, surface) = home.colour(reading, [biome, biome], None);
+        let (rgb, surface) = home.colour(reading, [biome, biome], None, None);
         assert_eq!(surface, classify(height, slope, biome));
         assert_eq!(rgb, ground_rgb(surface, biome));
     }
@@ -38,8 +38,14 @@ fn a_bed_paints_only_above_the_sea() {
         slope: 0.1,
     };
     let bed = Some(Surface::River);
-    assert_eq!(home.colour(dry, [Biome::Meadow; 2], bed).1, Surface::River);
-    assert_ne!(home.colour(wet, [Biome::Meadow; 2], bed).1, Surface::River);
+    assert_eq!(
+        home.colour(dry, [Biome::Meadow; 2], None, bed).1,
+        Surface::River
+    );
+    assert_ne!(
+        home.colour(wet, [Biome::Meadow; 2], None, bed).1,
+        Surface::River
+    );
 }
 
 /// The same reading has the same colour whoever asks: the colour never depends on the mesh.
@@ -50,10 +56,10 @@ fn a_reading_has_one_colour() {
         height: 45.0,
         slope: 0.4,
     };
-    let first = home.colour(reading, [Biome::Forest, Biome::Meadow], None);
+    let first = home.colour(reading, [Biome::Forest, Biome::Meadow], None, None);
     assert_eq!(
         first,
-        home.colour(reading, [Biome::Forest, Biome::Meadow], None)
+        home.colour(reading, [Biome::Forest, Biome::Meadow], None, None)
     );
 }
 

@@ -17,7 +17,7 @@ pub use colour::{Reading, Verdure};
 
 use super::SEA_LEVEL;
 use super::biome::Biome;
-use super::surface::{Surface, bare_bed, classify, land};
+use super::surface::{Lines, Surface, bare_bed, classify, land_under};
 use crate::universe::{PlanetClass, PlanetRecord};
 
 /// The ground rules of one planet, read from its record.
@@ -97,6 +97,12 @@ impl Lands {
     /// Without a sea the old sea bed is dry land. A liquid that is not the water of home has a bare floor,
     /// and the hot classes have no snow.
     pub fn surface(self, height: f32, slope: f32, biome: Biome) -> Surface {
+        self.surface_under(height, slope, biome, Lines::of(biome))
+    }
+
+    /// Returns what covers ground at `height` as [`Lands::surface`] does, with the tree, rock and snow
+    /// heights of `lines`, which the climate of the place gives on a planet large enough for plates.
+    pub fn surface_under(self, height: f32, slope: f32, biome: Biome, lines: Lines) -> Surface {
         if self.sea && height <= SEA_LEVEL {
             return match self.temperate() {
                 true => classify(height, slope, biome),
@@ -107,7 +113,7 @@ impl Lands {
             self.class,
             PlanetClass::Ocean | PlanetClass::Island | PlanetClass::Ice
         );
-        match land(height, slope, biome) {
+        match land_under(height, slope, biome, lines) {
             Surface::Snow if hot => Surface::Rock,
             surface => surface,
         }

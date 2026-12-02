@@ -10,6 +10,7 @@ use super::patch::Patch;
 use super::read::{TURF_BAND, TURF_LEVELS, facet, level, read, rock_share};
 use super::skirt;
 use super::style::{Style, tone};
+use crate::world::biome::Locale;
 use crate::world::lands::Reading;
 use crate::world::shapes::{FlatMesh, srgb};
 use crate::world::{Biome, Surface};
@@ -29,6 +30,8 @@ pub struct Cell {
     pub cover: Option<f32>,
     /// True for each triangle half omitted because its centre lies inside a cave entrance portal.
     pub hole: [bool; 2],
+    /// What the place at the cell centre is, which paints its ground, or nothing on the legacy plane.
+    pub locale: Option<Locale>,
 }
 
 /// Returns the sRGB colour the home planet gives ground at `height` and `slope` in the biome `base`,
@@ -36,7 +39,8 @@ pub struct Cell {
 #[cfg(test)]
 pub fn ground(height: f32, slope: f32, base: Biome, near: Biome) -> (f32, f32, f32) {
     let home = crate::world::lands::Lands::of(&crate::universe::PlanetRecord::TEMPERATE);
-    home.colour(Reading { height, slope }, [base, near], None).0
+    home.colour(Reading { height, slope }, [base, near], None, None)
+        .0
 }
 
 /// Slope far over the rock threshold, to read the rock a place would be.
@@ -69,11 +73,8 @@ fn shade(
     let reading = read(h.iter().sum::<f32>() / 3.0, cell.reading, || {
         facet(patch, c)
     });
-    let classed = |slope: f32| {
-        style
-            .lands
-            .colour(Reading { slope, ..reading }, biomes, cell.bed)
-    };
+    let (lands, locale) = (style.lands, cell.locale.as_ref());
+    let classed = |slope: f32| lands.colour(Reading { slope, ..reading }, biomes, locale, cell.bed);
     let (open, surface) = match cell.reading {
         Some(_) => classed(0.0),
         None => classed(reading.slope),

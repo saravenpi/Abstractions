@@ -61,6 +61,8 @@ mod tests_rooms;
 mod tests_solid;
 #[cfg(test)]
 mod tests_sun;
+#[cfg(test)]
+mod tests_tract;
 
 pub use base::Base;
 pub use door::Door;

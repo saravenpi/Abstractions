@@ -27,7 +27,7 @@ use bevy::math::{DVec3, Vec2, Vec3};
 
 use crate::universe::PlanetSpec;
 
-pub use biome::{SNOW_LINE, biome, snow};
+pub use biome::{SNOW_LINE, biome, shares, snow};
 pub use fair::Fair;
 pub use heat::{Terms, terms};
 pub use season::season;

@@ -19,21 +19,22 @@ const DEPTH: f32 = 40.0;
 
 /// Returns the pixel of the ground in unit direction `dir`, from about six bare ground samples.
 pub fn colour(globe: &Globe, dir: DVec3) -> [u8; BYTES] {
-    let (height, slope) = relief(globe, dir);
-    let rgb = match sea_colour(globe, height) {
-        Some(sea) => sea,
-        None => {
-            let biome = globe.biomes_seen([dir; 3], Grain::Far)[0];
-            globe.land_colour(
-                Reading {
-                    height,
-                    slope: slope.length(),
-                },
-                biome,
-            )
-        }
-    };
+    if !globe.has_ground() {
+        let height = globe.height_seen(dir, Grain::Far);
+        return bytes(sea_colour(globe, height).unwrap_or_else(|| land(globe, dir, height)));
+    }
+    let (height, spot) = globe.glance(dir);
+    let rgb = sea_colour(globe, height).unwrap_or_else(|| {
+        let reading = Reading::glanced(height, &spot);
+        globe.locale_colour(reading, &globe.locale_at(dir, &spot, reading))
+    });
     bytes(rgb)
+}
+
+/// Returns the colour of the bare land of a world without ground at `height`, in its one biome.
+fn land(globe: &Globe, dir: DVec3, height: f32) -> Vec3 {
+    let biome = globe.biomes_seen([dir; 3], Grain::Far)[0];
+    globe.land_colour(Reading { height, slope: 0.0 }, biome)
 }
 
 /// Returns the pixel of an sRGB colour from 0 to 1, opaque.
@@ -61,12 +62,15 @@ pub fn shaded(
     let rgb = match sea_colour(globe, height) {
         Some(sea) => sea,
         None => {
-            let biome = globe.biomes_seen([dir; 3], grain)[0];
             let reading = Reading {
                 height,
                 slope: slope.length(),
             };
-            globe.land_colour(reading, biome) * light(slope)
+            let locale = match grain {
+                Grain::Far => globe.locale_at(dir, &globe.glance(dir).1, reading),
+                _ => globe.locale(dir),
+            };
+            globe.locale_colour(reading, &locale) * light(slope)
         }
     };
     bytes(rgb)
@@ -85,13 +89,4 @@ pub fn sea_colour(globe: &Globe, height: f32) -> Option<Vec3> {
         .lerp(liquid.deep, (-height / DEPTH).clamp(0.0, 1.0));
     let shown = Srgba::from(Color::linear_rgb(linear.x, linear.y, linear.z));
     Some(Vec3::new(shown.red, shown.green, shown.blue))
-}
-
-/// Returns the bare height and its rise towards the east and the north in direction `dir`.
-fn relief(globe: &Globe, dir: DVec3) -> (f32, Vec2) {
-    if !globe.has_ground() {
-        return (globe.height_seen(dir, Grain::Far), Vec2::ZERO);
-    }
-    let (height, spot) = globe.glance(dir);
-    (height, spot.slope)
 }

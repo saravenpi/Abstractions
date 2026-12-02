@@ -38,7 +38,7 @@ mod tests_enter;
 mod tests_footing;
 pub mod trees;
 
-pub use biome::{Biome, ground_rgb};
+pub use biome::{Biome, Blend, Locale, Look, Tract, ground_rgb};
 pub use blades::{BladeAssets, BladeMaterial, Cropped, TurfUniform, turf_at};
 pub use chunks::{Calm, Chunks, Drawn, Reach, STEPS as RENDER_STEPS, Sited, dither, leaf_arc};
 pub use enter::{Resettled, enter_planet};
@@ -50,7 +50,7 @@ pub use layers::{ANIMALS, NOT_ANIMALS};
 pub use meter::{Cost, Meter, STEPS as METER_STEPS};
 pub use scatter::{Forest, Site, Wood, canopy_shade, forest};
 pub use sea::{Liquid, Reflected, wake};
-pub use surface::Surface;
+pub use surface::{Lines, Surface};
 pub use terrain::Terrain;
 
 use std::sync::Arc;

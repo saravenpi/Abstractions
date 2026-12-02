@@ -88,6 +88,10 @@ pub(super) fn dithered(
     let near = [centre, near(0), near(1)];
     let coarse = terrain.chart() != Chart::Flat && scale(span.step()) >= COARSE;
     let glanced = coarse.then(|| terrain.globe().glance(terrain.up(centre.x, centre.y)));
+    let locale = match glanced {
+        Some(seen) => terrain.locale_glanced(centre, seen),
+        None => terrain.locale(centre.x, centre.y),
+    };
     Cell {
         biomes: match &glanced {
             Some((_, spot)) => terrain.biomes_glanced(near, *spot),
@@ -97,6 +101,7 @@ pub(super) fn dithered(
         reading: glanced.map(|(height, spot)| Reading::glanced(height, &spot)),
         cover: cover.map(|cover| cover(centre)),
         hole: [false, false],
+        locale,
     }
 }
 

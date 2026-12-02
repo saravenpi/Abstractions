@@ -39,7 +39,7 @@ impl Lands {
 
     /// Returns the sRGB colour of bare ground of the class: its land colour, darker on rock, and the colour
     /// of its basins on the floors and where `low` ground lies dry below the sea level.
-    fn bare(self, surface: Surface, low: bool) -> Vec3 {
+    pub(super) fn bare(self, surface: Surface, low: bool) -> Vec3 {
         let land = srgb_of(self.class.look().land);
         let base = match surface {
             Surface::Rock => land * ROCK_SHADE,

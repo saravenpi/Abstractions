@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use bevy::ecs::message::Messages;
 use bevy::ecs::system::RunSystemOnce;
-use bevy::math::DVec3;
+use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::kinds::Kind;
@@ -24,9 +24,12 @@ use crate::fauna::walk::walk;
 use crate::fauna::want::Lead;
 use crate::life::Species;
 use crate::life::body::Locomotion;
-use crate::player::BODY_RADIUS;
+use crate::player::{BODY_LENGTH, BODY_RADIUS};
 use crate::space::Clock;
 use crate::world::Terrain;
+
+/// Metres the middle of a robot standing on the ground is over it: half its capsule and its radius.
+const STANDS: f32 = 0.5 * BODY_LENGTH + BODY_RADIUS;
 
 /// Returns true for a walker that bites.
 fn biter(species: &Species) -> bool {
@@ -34,7 +37,9 @@ fn biter(species: &Species) -> bool {
 }
 
 /// Returns an app with a herd of walkers that bite drawn around the robot, the key of one of them,
-/// its bite reach, and the planet position `metres` straight ahead of it, where the robot now stands.
+/// its bite reach, and the planet position `metres` straight ahead of it, where the robot now stands on
+/// the ground: not floating over the height the animal stood at, which a slope between them would put
+/// out of reach of its head.
 fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     let (mut app, herd) = app_of(true, biter);
     assert!(herd.is_some(), "no herd of walkers that bite");
@@ -43,9 +48,9 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
         .add_message::<Swing>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let world = app.world_mut();
-    let life = world.resource::<Terrain>().globe().life().cloned();
-    let life = life.expect("the rig's planet lives");
     let mut beasts = world.query::<&Beast>();
+    let terrain = world.resource::<Terrain>();
+    let life = terrain.globe().life().expect("the rig's planet lives");
     let found = beasts.iter(world).find_map(|b| {
         let species = life.species.get(usize::from(b.index))?;
         let herded = matches!(b.lead, Lead::Herd { .. }) && !b.fade.leaving();
@@ -53,7 +58,9 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
         let way = (b.motion.root.turn * Vec3::NEG_Z)
             .with_y(0.0)
             .normalize_or(Vec3::NEG_Z);
-        let ahead = b.motion.root.at + way * metres(reach) + Vec3::Y;
+        let ahead = b.motion.root.at + way * metres(reach);
+        let ground = b.spot.ground(terrain, ahead.xz());
+        let ahead = ahead.with_y(ground + STANDS);
         (herded && biter(species)).then(|| (b.lead.key(), reach, b.spot.planet(ahead)))
     });
     let (key, reach, at) = found.expect("a drawn walker that bites");

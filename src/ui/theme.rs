@@ -178,3 +178,19 @@ pub const TRANSLUCENT: [Color; 9] = [
     SLOT_FULL,
     SLOT_EMPTY,
 ];
+
+/// Radius of a small mark, such as the plate of a key. First constant of the block of the
+/// rounded, glassy look that branch `ui-kit` added with placeholder values: branch `ui-theme`
+/// owns these six tokens, and its values replace the ones here.
+pub const RADIUS_S: f32 = 4.0;
+/// Radius of a row, a field, a tab and a tooltip.
+pub const RADIUS_M: f32 = 8.0;
+/// Radius of a container: a card, a dialog, a panel.
+pub const RADIUS_L: f32 = 16.0;
+/// Radius of a pill: more than half of any control, so both ends are half circles.
+pub const RADIUS_PILL: f32 = 999.0;
+/// Fill of a glass surface at rest: a secondary button, a card, a field.
+pub const GLASS: Color = Color::srgba(1.0, 1.0, 1.0, 0.08);
+/// Fill of a glass surface that stands out from the glass around it: one under the pointer or
+/// the focus, the track of a switch. Last constant of the placeholder block.
+pub const GLASS_RAISED: Color = Color::srgba(1.0, 1.0, 1.0, 0.16);

@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 
 use super::icon::{Icon, icon, icon_slot};
+use super::kit::shape::{Radius, round};
 use super::style::{Look, Tone};
 use super::theme;
 
@@ -55,6 +56,7 @@ pub fn item_with(group: i32, content: impl Bundle) -> impl Bundle {
             column_gap: px(theme::GAP_S),
             padding: UiRect::axes(px(theme::GAP_S), px(theme::GAP_XS)),
             overflow: Overflow::clip(),
+            border_radius: round(Radius::Medium),
             ..default()
         },
         children![content, icon(Icon::ChevronRight, Tone::Marker)],
@@ -73,6 +75,7 @@ pub fn link(group: i32, symbol: impl Into<Option<Icon>>, content: &str, tone: To
         TabIndex(group),
         Node {
             padding: UiRect::axes(px(theme::GAP_S), px(theme::GAP_XS)),
+            border_radius: round(Radius::Pill),
             ..default()
         },
         children![entry(symbol, content, theme::FONT_SMALL, tone)],
@@ -88,6 +91,7 @@ pub fn step_button(symbol: Icon) -> impl Bundle {
             height: px(theme::ICON),
             justify_content: JustifyContent::Center,
             align_items: AlignItems::Center,
+            border_radius: round(Radius::Pill),
             ..default()
         },
         children![icon(symbol, Tone::Muted)],

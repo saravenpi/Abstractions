@@ -10,7 +10,7 @@ use super::app;
 use super::flow::open;
 use crate::menus::Menu;
 use crate::menus::options::{SettingsTab, Tab};
-use crate::ui::{ICON_FONT, Page, Thumb, theme};
+use crate::ui::{ICON_FONT, Page, Thumb, on_scale, theme};
 
 /// The pages built on the page skeleton.
 pub(super) const PAGES: [Menu; 2] = [Menu::Worlds, Menu::Settings];
@@ -74,7 +74,8 @@ fn on_grid(value: Val) -> bool {
 }
 
 /// Every padding, margin and gap is on the spacing scale, every position and size on the 4
-/// pixel grid, and no node has a border, a rounded corner, an outline or a shadow: a page keeps
+/// pixel grid, every rounded corner is a radius token, and no node has a border, an outline or a
+/// shadow: a page keeps
 /// its panel, and the HUD shadow is for the in-game HUD alone.
 #[test]
 fn every_node_is_on_the_scale_and_plain() {
@@ -99,7 +100,7 @@ fn every_node_is_on_the_scale_and_plain() {
                 "{menu:?} {node:?}"
             );
             assert_eq!(node.border, UiRect::DEFAULT, "{menu:?}");
-            assert_eq!(node.border_radius, BorderRadius::ZERO, "{menu:?}");
+            assert!(on_scale(node.border_radius), "{menu:?} {node:?}");
             assert!(world.get::<Outline>(*entity).is_none(), "{menu:?}");
             assert!(world.get::<BoxShadow>(*entity).is_none(), "{menu:?}");
             assert!(world.get::<TextShadow>(*entity).is_none(), "{menu:?}");

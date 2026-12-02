@@ -1,10 +1,11 @@
 //! The colour rule, held on every converted page: every fill and every text colour is a token
-//! of the theme, each with its one meaning.
+//! of the theme, each with its one meaning, or a step of a pill, which is a token at one of the
+//! opacities of `ui::kit::skin`.
 
 use bevy::prelude::*;
 
 use super::rules::each_page;
-use crate::ui::theme;
+use crate::ui::{pill_colours, theme};
 
 /// Returns `color` as its four sRGB channels, so that two ways to write one colour compare equal.
 fn channels(color: Color) -> [f32; 4] {
@@ -13,8 +14,12 @@ fn channels(color: Color) -> [f32; 4] {
 }
 
 /// The fills a page may use.
-const FILLS: [Color; 8] = [
+const FILLS: [Color; 12] = [
     Color::NONE,
+    theme::GLASS,
+    theme::GLASS_RAISED,
+    theme::ACCENT,
+    theme::TEXT,
     theme::SCRIM,
     theme::PANEL,
     theme::PANEL_BLUR,
@@ -25,8 +30,9 @@ const FILLS: [Color; 8] = [
 ];
 
 /// The colours a text of a page may have.
-const TONES: [Color; 7] = [
+const TONES: [Color; 8] = [
     Color::NONE,
+    theme::INK,
     theme::TEXT,
     theme::TEXT_2,
     theme::TEXT_OFF,
@@ -39,6 +45,7 @@ const TONES: [Color; 7] = [
 fn known(tokens: &[Color], color: Color) -> bool {
     tokens
         .iter()
+        .chain(&pill_colours())
         .any(|token| channels(*token) == channels(color))
 }
 

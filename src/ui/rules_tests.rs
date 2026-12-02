@@ -1,7 +1,7 @@
-//! Rule tests: nothing in the interface code is rounded, only the HUD shadow is ever cast, the
-//! fades ease out and stay in range, the alignment grid and the section gaps hold, and one
-//! concept has one icon. The rules that
-//! need a built page are held in `menus/tests/rules.rs`.
+//! Rule tests: only `kit/shape.rs` rounds a corner in the interface code, by a radius token,
+//! only the HUD shadow is ever cast, the fades ease out and stay in range, the alignment grid
+//! and the section gaps hold, and one concept has one icon. The rules that need a built page
+//! are held in `menus/tests/rules.rs`.
 
 use std::path::{Path, PathBuf};
 
@@ -11,9 +11,10 @@ use super::{motion, sign, theme};
 /// Folders whose code builds interface nodes.
 const FOLDERS: [&str; 4] = ["ui", "map", "computer", "menus"];
 
-/// Files allowed to round a corner: the rings of orbits on the map picture, until the owner
-/// says whether the picture is exempt.
-const EXEMPT: [&str; 1] = ["computer/orbits.rs"];
+/// Files allowed to name a border radius: the shapes of the kit, which round every corner by a
+/// radius token, and the rings of orbits on the map picture, until the owner says whether the
+/// picture is exempt.
+const EXEMPT: [&str; 2] = ["computer/orbits.rs", "ui/kit/shape.rs"];
 
 /// Returns every Rust file under `dir`.
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -30,9 +31,10 @@ fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// No node of the interface sets a border radius other than zero.
+/// No interface code names a border radius itself: a corner is rounded through `ui::round`, so
+/// its radius is always a token.
 #[test]
-fn no_corner_is_rounded() {
+fn every_corner_is_rounded_by_the_kit() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut files = Vec::new();
     for folder in FOLDERS {

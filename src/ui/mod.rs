@@ -20,6 +20,7 @@ mod key_line;
 mod keys;
 #[cfg(test)]
 mod keys_tests;
+mod kit;
 mod list;
 #[cfg(test)]
 mod measure_rig;
@@ -53,13 +54,26 @@ mod widgets;
 pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
 pub use chrome::{action, back, heading, notice, strip};
-pub use focus::move_focus;
+pub use focus::{Stops, move_focus, walk};
 pub use icon::{ICON_FONT, ICONS_VERSION, Icon, icon, icon_sized, icon_slot};
 pub use item::{entry, frame, item, item_with, label, link, step_button};
 pub use key_line::{KeyLine, KeySlot, bound, key_label, key_text};
 pub use keys::{
     HINT_GAP, HintLabel, KEY_GAP, KeyName, Legend, footer, hints, key_cap, key_hint, legend,
 };
+pub use kit::button::{button, button_large, icon_button, key_button};
+pub use kit::choice::{Choice, ChoiceMark, ChoiceOption, TabRow, choice, tabs};
+pub use kit::dialog::{Answer, Answered, DIALOG_GROUP, Dialog, Question, dialog, dialog_open};
+pub use kit::edit::{Edited, Value};
+pub use kit::field::{ClearField, FieldText, TextField, search_field, text_field};
+pub use kit::field_keys::{edit_text, field_focused};
+pub use kit::progress::{Busy, Progress, ProgressFill, busy, progress, sweep_offset};
+pub use kit::shape::{CONTROL, CONTROL_LARGE, Radius, on_scale, round};
+pub use kit::skin::{Face, Ink, Skin, pill_colours};
+pub use kit::slider::{Slider, SliderTrack, slider};
+pub use kit::stepper::{Readout, Step, Stepper, stepper};
+pub use kit::surface::{BadgeTone, GlassCard, badge, glass_card, list_row, stat_card};
+pub use kit::toggle::{SwitchKnob, SwitchTrack, Toggle, toggle};
 pub use list::Window;
 #[cfg(test)]
 pub use measure_rig::text_width;
@@ -110,7 +124,7 @@ fn overlay(app: &mut App) {
 /// Registers the UI camera, the fonts, the backdrop, the widget looks and the interface sounds.
 pub(super) fn plugin(app: &mut App) {
     overlay(app);
-    app.add_plugins((backdrop::plugin, shade::plugin))
+    app.add_plugins((backdrop::plugin, shade::plugin, kit::plugin))
         .add_message::<Toast>()
         .add_observer(sound::activated)
         .add_systems(

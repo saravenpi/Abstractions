@@ -6,6 +6,7 @@
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
+use super::kit::shape::{Radius, round};
 use super::motion;
 use super::theme;
 
@@ -45,6 +46,7 @@ pub(super) fn spawn(mut commands: Commands) {
         Node {
             position_type: PositionType::Absolute,
             padding: UiRect::axes(px(theme::S3), px(theme::S2)),
+            border_radius: round(Radius::Medium),
             ..default()
         },
         BackgroundColor(Color::NONE),

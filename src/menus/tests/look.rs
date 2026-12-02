@@ -1,4 +1,4 @@
-//! Look tests inside the app: no node is rounded, and menus fall back to a plain dark veil
+//! Look tests inside the app: every rounded corner is a radius token, and menus fall back to a plain dark veil
 //! where the blurred backdrop is not available.
 
 use bevy::prelude::*;
@@ -7,7 +7,7 @@ use super::app;
 use super::flow::open;
 use crate::menus::Menu;
 use crate::menus::main_menu::Board;
-use crate::ui::{Backdrop, Blurred, theme};
+use crate::ui::{Backdrop, Blurred, on_scale, theme};
 
 /// The menus that can be opened.
 const MENUS: [Menu; 5] = [
@@ -18,16 +18,17 @@ const MENUS: [Menu; 5] = [
     Menu::Pause,
 ];
 
-/// No node of any menu has a border radius.
+/// Every node of every menu is square or rounded by a radius token, and has no border.
 #[test]
-fn no_node_is_rounded() {
+fn every_corner_is_a_token() {
     let mut app = app("square");
     let mut seen = 0;
     for menu in MENUS {
         open(&mut app, menu);
         let mut nodes = app.world_mut().query::<&Node>();
         for node in nodes.iter(app.world()) {
-            assert_eq!(node.border_radius, BorderRadius::ZERO, "{menu:?}");
+            assert!(on_scale(node.border_radius), "{menu:?} {node:?}");
+            assert_eq!(node.border, UiRect::DEFAULT, "{menu:?}");
             seen += 1;
         }
     }

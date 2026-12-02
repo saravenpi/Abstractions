@@ -2,8 +2,9 @@
 
 use std::path::PathBuf;
 
-use abstractions::fauna::mesh::part_mesh;
+use abstractions::fauna::mesh::{Covers, fine_mesh};
 use abstractions::fauna::motion::Motion;
+use abstractions::life::body::fine::wear;
 use abstractions::life::body::{Body, Locomotion};
 use abstractions::life::{self, Guild, Life, Species};
 use abstractions::universe::Universe;
@@ -108,14 +109,10 @@ pub fn zoo(seed: u64, shots: Option<PathBuf>) -> (Zoo, Vec<Species>) {
 pub fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    (mut materials, mut images): (ResMut<Assets<StandardMaterial>>, ResMut<Assets<Image>>),
     mut zoo: ResMut<Zoo>,
     species: Res<Kinds>,
 ) {
-    let skin = materials.add(StandardMaterial {
-        perceptual_roughness: 0.8,
-        ..default()
-    });
     let far = |f: fn(&Beast) -> f32| zoo.beasts.iter().map(f).fold(1.0, f32::max);
     let (span, depth) = (
         far(|b| b.centre.x + b.radius),
@@ -157,19 +154,13 @@ pub fn setup(
             ..default()
         },
     ));
+    let mut covers = Covers::default();
     for (beast, s) in zoo.beasts.iter_mut().zip(&species.0) {
-        beast.parts = s
-            .body
-            .parts
-            .iter()
+        beast.parts = (0..s.body.parts.len())
             .map(|part| {
-                let tissue = s.tissues.get(usize::from(part.tissue))?;
-                let mesh = meshes.add(part_mesh(part, tissue));
-                Some(
-                    commands
-                        .spawn((Mesh3d(mesh), MeshMaterial3d(skin.clone())))
-                        .id(),
-                )
+                let mesh = meshes.add(fine_mesh(s, part)?);
+                let skin = covers.paint(wear(s, part)?, (&mut *images, &mut *materials));
+                Some(commands.spawn((Mesh3d(mesh), MeshMaterial3d(skin))).id())
             })
             .collect();
     }

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Animals near the robot are drawn with smooth bodies and real anatomy: eyeballs with an iris and a pupil shaped by their diet under lids, placed forward on hunters and on the sides of grazers; curved, ridged horns and branching antlers; jaws with teeth, gums and a tongue, hooked beaks, lips and nostrils; and fur, scales, bare skin, shell or horn as surface relief picked from their tissue and climate. Far animals keep their plain meshes.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

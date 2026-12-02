@@ -138,3 +138,15 @@ pub const LOOK: f32 = 1.0;
 
 /// Metres per second a flyer rises at before a collider right ahead of it.
 pub const RISE: f32 = 2.0;
+
+/// Metres from the local robot within which an animal of no size is drawn with its near skin: smooth
+/// parts, real eyes, horns, teeth and the detail of its covering.
+pub const FINE_NEAR: f32 = 35.0;
+
+/// Metres added to [`FINE_NEAR`] per metre of body length, so a giant is fine from as far as it looks
+/// as large.
+pub const FINE_PER_LENGTH: f32 = 4.0;
+
+/// Share of its near distance past which an animal drawn fine goes back to its plain meshes, so one
+/// at the edge does not flicker between the two.
+pub const FINE_SLACK: f32 = 1.2;

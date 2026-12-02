@@ -3,14 +3,19 @@
 //! the distance, shorter far off, shrinking away before they go, bent by the wind, cleared under props and on
 //! the patches grazers cropped.
 //!
-//! The ground shader draws the same carpet farther out from the same turf, so a blade always stands in
-//! the colour of the ground under it. A planet without ground cover has neither.
+//! The blades grow in clumps of one kind of ground cover each, picked from the climate (see [`kind`]), and
+//! take on the colour, the light and the normal of the ground under them as they near the end of the grass,
+//! where the ground shader draws the same carpet, with the same drift of tone and the same gusts of wind, from
+//! the same turf: one surface near and far. A planet without ground cover has neither.
 
 mod clear;
+mod clump;
 mod colour;
 mod fade;
 mod flight;
 mod ground;
+mod gust;
+mod kind;
 mod material;
 mod shape;
 mod tile;
@@ -32,10 +37,13 @@ use super::scatter::{Flora, turf_of};
 use super::{GroundMaterial, Terrain};
 use crate::render::GameCamera;
 use crate::screens::playing;
+use crate::settings::{GrassDensity, Persistent, Settings};
 use crate::space::Anchor;
 use crate::wind::Wind;
+use gust::gust;
 use material::{blade_material, wind_map, wind_texel};
 use tiles::{Meadow, tend};
+use tune::Density;
 
 /// How often the look of the turf under the camera is read again.
 const LOOK: Duration = Duration::from_secs(2);
@@ -60,7 +68,12 @@ pub fn turf_at(terrain: &Terrain, w: Vec2) -> f32 {
     super::scatter::Carpet::of(terrain, chunk).map_or(0.0, |c| c.at(w))
 }
 
-/// Makes the blade material once the ground material exists, sharing its light texture.
+/// Returns the density of the blades for the grass density setting `step`, Medium without settings.
+pub fn density(step: Option<GrassDensity>) -> Density {
+    Density::of(step.unwrap_or_default())
+}
+
+/// Makes the blade material once the ground material exists, sharing its light and season textures.
 fn setup(
     mut commands: Commands,
     props: Res<PropAssets>,
@@ -68,14 +81,16 @@ fn setup(
     mut images: ResMut<Assets<Image>>,
 ) {
     let wind = images.add(wind_map());
-    let material = materials.add(blade_material(props.place.clone(), wind.clone()));
+    let base = blade_material(props.place.clone(), wind.clone(), props.season.clone());
+    let material = materials.add(base);
     commands.insert_resource(BladeAssets { material, wind });
 }
 
 /// Reads the turf of the planet at the camera and gives it to the ground and the blade materials when it
-/// changed: the ground cover of the season of that latitude, or bare ground.
+/// changed: the ground cover of the season of that latitude, or bare ground, with the blades as thick as the
+/// settings ask.
 fn look(
-    (terrain, anchor): (Res<Terrain>, Res<Anchor>),
+    (terrain, anchor, settings): (Res<Terrain>, Res<Anchor>, Option<Res<Persistent<Settings>>>),
     (camera, transforms): (Query<Entity, With<GameCamera>>, TransformHelper),
     (props, blades): (Res<PropAssets>, Res<BladeAssets>),
     mut grounds: ResMut<Assets<GroundMaterial>>,
@@ -84,7 +99,8 @@ fn look(
     let seen = |c| tiles::seen(&terrain, &anchor, &transforms, c);
     let at = camera.single().ok().and_then(seen).unwrap_or(Vec3::ZERO);
     let flora = Flora::of(&terrain, at.xz());
-    let turf = TurfUniform::of(flora.as_ref().and_then(turf_of).as_ref());
+    let grass = density(settings.as_deref().map(|s| s.graphics.grass));
+    let turf = TurfUniform::of(flora.as_ref().and_then(turf_of).as_ref(), grass);
     if grounds
         .get(&props.material)
         .is_some_and(|m| m.extension.turf != turf)
@@ -137,10 +153,18 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(playing)
                 .run_if(resource_exists::<BladeAssets>.and_then(resource_exists::<Anchor>)),
         )
-        .add_systems(PostUpdate, blow.before(AssetEventSystems));
+        .add_systems(PostUpdate, blow.before(AssetEventSystems))
+        .add_systems(
+            PostUpdate,
+            gust.before(AssetEventSystems)
+                .run_if(playing)
+                .run_if(resource_exists::<PropAssets>.and_then(resource_exists::<Anchor>)),
+        );
     crate::render::warm_material::<BladeMaterial>(app);
 }
 
+#[cfg(test)]
+mod tests_clump;
 #[cfg(test)]
 mod tests_cost;
 #[cfg(test)]

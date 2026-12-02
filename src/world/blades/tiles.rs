@@ -17,8 +17,9 @@ pub use self::plan::Eye;
 pub use self::plan::within;
 use super::flight::{Flight, fly, land};
 use super::tune::TILE;
-use super::{BladeAssets, Cropped};
+use super::{BladeAssets, Cropped, density};
 use crate::render::GameCamera;
+use crate::settings::{Persistent, Settings};
 use crate::space::Anchor;
 use crate::world::canopy::Canopy;
 use crate::world::chunks::Sited;
@@ -69,6 +70,7 @@ pub struct Grower<'w, 's> {
     camera: Query<'w, 's, Entity, With<GameCamera>>,
     transforms: TransformHelper<'w, 's>,
     pub(super) chunks: Query<'w, 's, (&'static Sited, &'static Canopy)>,
+    settings: Option<Res<'w, Persistent<Settings>>>,
 }
 
 /// Returns the chunk that holds the middle of tile `key`.
@@ -176,7 +178,8 @@ pub fn tend(mut g: Grower, (mut wanted, mut gone): Lists, mut near: Local<Vec<(D
     let Some(at) = camera.and_then(|c| seen(&g.terrain, &g.anchor, &g.transforms, c)) else {
         return;
     };
-    let eye = Eye::new(at.xz(), at.y - g.terrain.height(at.x, at.z));
+    let grass = density(g.settings.as_deref().map(|s| s.graphics.grass));
+    let eye = Eye::new(at.xz(), at.y - g.terrain.height(at.x, at.z), grass);
     let Grower {
         commands,
         terrain,

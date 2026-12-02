@@ -32,6 +32,7 @@ pub fn describe(field: Field) -> &'static str {
         Field::WaterReflections => {
             "Robot, ship and animals mirrored in calm water. One small pass near water."
         }
+        Field::GrassDensity => "How many blades of grass stand near you. High costs the most.",
         _ => "",
     }
 }

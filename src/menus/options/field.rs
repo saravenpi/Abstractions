@@ -51,6 +51,7 @@ pub enum Field {
     CrosshairSize,
     CrosshairColour,
     Toasts,
+    GrassDensity,
     Key(Bind),
 }
 
@@ -94,6 +95,7 @@ fn step_graphics(g: &mut Graphics, field: Field, dir: i32) {
     match field {
         Field::RenderDistance => g.render_distance = bump_step(g.render_distance, dir),
         Field::Fov => g.fov = bump_int(g.fov, dir * 5, 60, 110),
+        Field::GrassDensity => g.grass = g.grass.moved(dir),
         _ => lights::step(g, field, dir),
     }
 }

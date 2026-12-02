@@ -5,23 +5,28 @@ use bevy::prelude::*;
 
 use super::{Meadow, Spot};
 use crate::world::blades::fade::reach;
-use crate::world::blades::tune::{AHEAD, BANDS, END, LINGER, RELIEF, TILE};
+use crate::world::blades::tune::{AHEAD, BANDS, Density, END, LINGER, RELIEF, TILE};
 
-/// Where the camera stands for the bands: its chart position, and how high above the ground it counts.
+/// Where the camera stands for the bands: its chart position, how high above the ground it counts, and how
+/// thick the grass density setting asks the blades to stand.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Eye {
     /// Chart position of the camera.
     pub at: Vec2,
     /// Metres the camera counts above the ground: its height over the ground under it less [`RELIEF`].
     pub lift: f32,
+    /// How thick the blades stand.
+    pub density: Density,
 }
 
 impl Eye {
-    /// Returns the eye of a camera at chart position `at`, `above` metres over the ground under it.
-    pub fn new(at: Vec2, above: f32) -> Self {
+    /// Returns the eye of a camera at chart position `at`, `above` metres over the ground under it, for blades
+    /// as thick as `density`.
+    pub fn new(at: Vec2, above: f32, density: Density) -> Self {
         Self {
             at,
             lift: (above - RELIEF).max(0.0),
+            density,
         }
     }
 
@@ -33,12 +38,14 @@ impl Eye {
     }
 }
 
-/// Returns the distance in metres from the eye within which `band` is built: its reach, and [`AHEAD`] more for
-/// every band but the farthest, whose last blades shrink away before the end anyway.
-pub fn within(band: usize) -> f32 {
-    match band {
-        0 => reach(0),
-        _ => reach(band) + AHEAD,
+/// Returns the distance in metres from the eye within which `band` is built at `density`: its reach, and
+/// [`AHEAD`] more for every band but the farthest, whose last blades shrink away before the end anyway. A band
+/// over the cap of the density is built nowhere: 0.
+pub fn within(band: usize, density: Density) -> f32 {
+    match (band, reach(band, density)) {
+        (_, None) => 0.0,
+        (0, Some(r)) => r,
+        (_, Some(r)) => r + AHEAD,
     }
 }
 
@@ -47,7 +54,9 @@ impl Meadow {
     /// bands dropped into `gone`, and forgets the turf no band holds any more.
     fn prune(&mut self, eye: Eye, gone: &mut Vec<Entity>) {
         let before = self.tiles.len() + self.flights.len();
-        let near = |(key, band): &Spot| eye.away(*key) < within(*band) + LINGER;
+        let near = |(key, band): &Spot| {
+            within(*band, eye.density) > 0.0 && eye.away(*key) < within(*band, eye.density) + LINGER
+        };
         self.flights.retain(|spot, _| near(spot));
         self.tiles.retain(|spot, tile| {
             let keep = near(spot);
@@ -77,7 +86,7 @@ impl Meadow {
         for (x, y) in (-span..=span).flat_map(|x| (-span..=span).map(move |y| (x, y))) {
             let key = home + IVec2::new(x, y);
             let away = eye.away(key);
-            for band in (0..BANDS.len()).take_while(|band| away < within(*band)) {
+            for band in (0..BANDS.len()).take_while(|band| away < within(*band, eye.density)) {
                 if self.tiles.get(&(key, band)).is_none_or(|tile| tile.stale) {
                     wanted.push((away, (key, band)));
                 }

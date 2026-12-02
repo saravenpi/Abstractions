@@ -7,6 +7,7 @@ mod apply;
 mod audio;
 mod crosshair;
 mod gameplay;
+mod grass;
 mod layout;
 mod lighting;
 mod markers;
@@ -46,6 +47,7 @@ pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
 pub use crosshair::{Crosshair, CrosshairColour};
 pub use gameplay::{Gameplay, InterfaceSize};
+pub use grass::GrassDensity;
 #[cfg(test)]
 pub(crate) use layout::plugin as key_labels;
 pub use layout::{KeyLabels, LABEL_CHARS, Labels, Layout};

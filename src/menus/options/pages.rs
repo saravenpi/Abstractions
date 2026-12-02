@@ -62,6 +62,7 @@ pub fn graphics(active: Tab) -> impl Bundle {
         toggle("Vsync", Field::Vsync),
         toggle("Fullscreen", Field::Fullscreen),
         toggle("Show FPS", Field::ShowFps),
+        stepper("Grass density", Field::GrassDensity),
     ];
     let content = children![
         section(Icon::Eye, "View", (rows(), view)),

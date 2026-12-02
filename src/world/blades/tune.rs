@@ -1,14 +1,18 @@
 //! Tuning of the blades near the camera.
 
+use crate::settings::GrassDensity;
+
 /// Width in chart metres of one square tile of blades: four cells of the terrain grid.
 pub const TILE: f32 = 8.0;
 
-/// Blades per square metre of fully covered ground within [`FULL`].
-pub const DENSE: f32 = 50.0;
+/// Blades per square metre of fully covered ground at rank 1: the densest the grass density setting asks.
+/// A rank is a share of this count.
+pub const DENSE: f32 = 100.0;
 
-/// Radius in metres within which every blade stands. Past it the share of blades kept falls with the square of
-/// the distance, so the blades on screen do not thin out with the distance. The `FULL` of `blades.wesl`.
-pub const FULL: f32 = 9.0;
+/// Metres at which the share [`Density::far`] of the blades stands: past the radius where every blade the
+/// setting asks for stands, the share kept falls with the square of the distance, so the blades on screen do
+/// not thin out with the distance. The `REACH` of `blades.wesl`.
+pub const REACH: f32 = 6.2;
 
 /// Distance in metres from the camera past which no blade stands: the `END` of `blades.wesl`.
 pub const END: f32 = 50.0;
@@ -26,14 +30,29 @@ pub const SOFT: f32 = 0.3;
 #[cfg(test)]
 pub const SHORT: f32 = 0.6;
 
+/// Metres from the camera where a blade starts to take the look of the ground under it: its colour, its
+/// light and its normal. The `BLEND_FROM` of `blades.wesl`.
+#[cfg(test)]
+pub const BLEND_FROM: f32 = 8.0;
+
+/// Metres from the camera where a blade has the look of the ground under it, before it shrinks away: the
+/// `BLEND_TO` of `blades.wesl`, [`END`] less [`FADE`].
+#[cfg(test)]
+pub const BLEND_TO: f32 = 38.0;
+
 /// The highest rank, 0 to 1, of the blades of each band of a tile, the farthest band first. A band holds the
 /// blades ranked from the top of the band before it, is built where the distance keeps any of them, and is
-/// dropped past that, so a tile the camera nears gains bands and never builds again what it holds.
-pub const BANDS: [f32; 4] = [0.08, 0.2, 0.6, 1.0];
+/// dropped past that, so a tile the camera nears gains bands and never builds again what it holds. The tops
+/// 0.3, 0.6 and 1.0 are the caps of the three steps of the grass density setting.
+pub const BANDS: [f32; 6] = [0.04, 0.1, 0.2, 0.3, 0.6, 1.0];
 
-/// The lowest rank, 0 to 1, of a blade that bends along its length: the top of the second band, so the blades
-/// of the two bands built within about 20 m of the camera bend and the ones seen from afar stay one triangle.
+/// The lowest rank, 0 to 1, of a blade that bends along its length: the top of the third band, so the blades
+/// of the bands built within about 14 m of the camera bend and the ones seen from afar stay one triangle.
 pub const FINE: f32 = 0.2;
+
+/// Width in chart metres of one cell of the grid the clumps of blades grow on: one clump a cell. It divides a
+/// block of 3,840 m, so a clump is found from its global cell.
+pub const CLUMP: f32 = 1.25;
 
 /// Metres the landing pad keeps blade roots off beyond its edge: about one blade length, so none leans over it.
 pub const PAD_MARGIN: f64 = 1.0;
@@ -51,7 +70,7 @@ pub const RELIEF: f32 = 10.0;
 pub const AHEAD: f32 = 1.0;
 
 /// Most bands landed, and most bands started, in one frame: a band finished off-thread waits for its turn. A
-/// band holds at most 1,280 blades, so three of them upload fewer than the two whole tiles of 3,200 of 0.11.0.
+/// band holds at most 2,560 blades.
 pub const LANDS: usize = 3;
 
 /// Most bands being built at once.
@@ -69,3 +88,28 @@ pub const RISE: f32 = 3.0;
 
 /// Metres of bare ground left around a trunk, a stem or a rock.
 pub const ROOM: f32 = 0.2;
+
+/// How thick the blades stand for one step of the grass density setting.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Density {
+    /// The highest rank that stands, 0 to 1: the share of [`DENSE`] blades per square metre near the camera.
+    pub cap: f32,
+    /// The share of the blades that stands [`REACH`] metres away when it is under the cap: how thick the
+    /// blades stand far off.
+    pub far: f32,
+}
+
+impl Density {
+    /// Returns the density of the setting `step`: 30, 60 and 100 blades per square metre near the camera, and
+    /// fewer far off at Low and more at High.
+    pub const fn of(step: GrassDensity) -> Self {
+        match step {
+            GrassDensity::Low => Self { cap: 0.3, far: 0.6 },
+            GrassDensity::Medium => Self { cap: 0.6, far: 1.0 },
+            GrassDensity::High => Self {
+                cap: 1.0,
+                far: 1.25,
+            },
+        }
+    }
+}

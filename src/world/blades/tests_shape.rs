@@ -41,13 +41,13 @@ fn the_rungs_stand_between_root_and_tip() {
     assert_eq!((RUNGS[0][1], RUNGS[2][1]), (RUNGS[1][1], RUNGS[3][1]));
 }
 
-/// Every blade of a band bends or none does: the two bands seen from afar hold plain blades, the two built
-/// near the camera bent ones.
+/// Every blade of a band bends or none does: the three bands seen from afar hold plain blades, the three built
+/// within about 14 m of the camera bent ones.
 #[test]
 fn only_the_near_bands_bend() {
     for band in 0..BANDS.len() {
         let held = ranks(band);
-        assert_eq!(fine(held.start), band >= 2, "band {band}");
-        assert_eq!(fine(held.end - 1e-4), band >= 2, "band {band}");
+        assert_eq!(fine(held.start), band >= 3, "band {band}");
+        assert_eq!(fine(held.end - 1e-4), band >= 3, "band {band}");
     }
 }

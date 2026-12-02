@@ -8,7 +8,7 @@ import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
 import bevy_pbr::render::mesh_functions::get_tag;
 import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, relit_under};
 import package::render::season::{look_at, season_from, tinted};
-import package::world::turf::{Turf, carpet, cover, spot};
+import package::world::turf::{Turf, SHEEN, carpet, cover, gust, spot};
 import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea};
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
@@ -64,7 +64,8 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
             let base = pbr_input.material.base_color;
             let mean = 0.5 * (turf.low.rgb + turf.high.rgb);
             let grass = carpet(turf, spot(in.uv_b)) - mean;
-            pbr_input.material.base_color = vec4<f32>(max(base.rgb + grass * thick, vec3<f32>(0.0)), base.a);
+            let sway = 1.0 + SHEEN * gust(place_map, spot(in.uv_b)) * thick;
+            pbr_input.material.base_color = vec4<f32>(max(base.rgb + grass * thick, vec3<f32>(0.0)) * sway, base.a);
             let rise = in.world_position.xyz - place.centre.xyz;
             let up = select(pbr_input.N, normalize(rise), place.centre.w > 0.0);
             pbr_input.N = normalize(mix(pbr_input.N, up, SOFT * thick));

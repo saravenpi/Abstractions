@@ -4,6 +4,7 @@
 
 use bevy::prelude::*;
 
+use super::foe::BossFrame;
 use crate::space::Location;
 use crate::ui::{Role, caps, text, theme};
 use crate::universe::{BodyId, Universe};
@@ -105,17 +106,22 @@ type Tints<'w, 's> = (
     Query<'w, 's, &'static mut TextColor, (With<SystemName>, Without<PlanetName>)>,
 );
 
-/// Fades the banner in and out while it shows, then hides it.
+/// The boss bar, which takes the same place at the top centre.
+type Boss<'w, 's> = Query<'w, 's, &'static Node, (With<BossFrame>, Without<BannerBlock>)>;
+
+/// Fades the banner in and out while it shows, then hides it. It also hides while the boss bar
+/// shows, which sits in the same place.
 pub(super) fn fade(
     time: Res<Time>,
     mut banner: ResMut<Banner>,
-    mut blocks: Query<&mut Node, With<BannerBlock>>,
+    (mut blocks, boss): (Query<&mut Node, With<BannerBlock>>, Boss),
     (mut planets, mut systems): Tints,
 ) {
     banner.left = (banner.left - time.delta_secs()).max(0.0);
     let alpha = opacity(banner.left);
+    let fight = boss.iter().any(|node| node.display != Display::None);
     for mut node in &mut blocks {
-        let display = if banner.left > 0.0 {
+        let display = if banner.left > 0.0 && !fight {
             Display::Flex
         } else {
             Display::None

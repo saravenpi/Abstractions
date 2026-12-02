@@ -101,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the wingsuit the forward key pushes the nose down as hard as the back key pulls it up.
 - Caves sit at new places in every world. A robot saved inside an old cave is set on the ground above it.
 - Multiplayer protocol 8: a 0.14 game cannot play with a 0.13 game or server. Worlds saved by 0.13 load unchanged.
+- The animal you lock on to carries a white mark over its name. A boss shows its name and health only in the bar at the top, and the planet banner waits while that bar shows.
 
 ### Fixed
 

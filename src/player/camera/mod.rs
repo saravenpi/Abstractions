@@ -9,7 +9,7 @@ mod tune;
 #[cfg(test)]
 mod tests;
 
-use lock::Lock;
+pub use lock::Lock;
 use shake::Shake;
 
 use bevy::prelude::*;

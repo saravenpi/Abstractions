@@ -3,7 +3,9 @@
 //! A lag is a share of a stride. A foot lifts when the clock passes its duty factor plus its lag,
 //! so a larger lag lifts later. Bipeds alternate. Quadrupeds walk a lateral sequence (left hind,
 //! left fore, right hind, right fore, a quarter apart), trot in diagonal pairs and gallop with the
-//! hind pair then the fore pair. Hexapods run an alternating tripod. Longer bodies carry a
+//! hind pair then the fore pair. Hexapods walk slowly in a metachronal wave and turn it into an
+//! alternating tripod as they speed up: insect coordination runs from a wave at low speed to a tripod
+//! at high speed (Wilson 1966; Nirody 2021, https://arxiv.org/abs/2104.01203). Longer bodies carry a
 //! metachronal wave from the back to the front, the two sides half a stride apart.
 
 use super::gait::Mix;
@@ -38,7 +40,7 @@ pub fn of(seat: Seat, gait: usize) -> f32 {
     match seat.legs {
         2 => BIPED[side],
         4 => QUADRUPED[gait][rank.min(1)][side],
-        6 => 0.5 * ((rank + side) % 2) as f32,
+        6 if gait > 0 => 0.5 * ((rank + side) % 2) as f32,
         _ => {
             let ranks = f32::from(seat.ranks.max(1));
             let back = ranks - 1.0 - rank as f32;

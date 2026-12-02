@@ -40,3 +40,11 @@ pub const DASH: [f32; 7] = [0.1, 0.35, 0.15, 0.6, 0.5, 0.4, 0.3];
 
 /// Parry: chest raised, head up and chest turn into the blade, in radians.
 pub const PARRY: [f32; 3] = [0.12, 0.15, 0.2];
+
+/// Whole poise under which a poise break buckles an animal to the ground rather than staggering
+/// it, in joules: the poise of a body of about 150 kg.
+pub const DOWN_POISE: f32 = 300.0;
+
+/// Share of its whole poise a single blow must carry to buckle a larger animal whose poise it
+/// broke, unitless.
+pub const DOWN_SHARE: f32 = 1.5;

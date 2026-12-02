@@ -134,6 +134,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Staggering the boss, parrying it, or stunning it or putting it to sleep with a round ends its combo and its attack, and it rests before the next combo: that is your opening. A stunned or sleeping animal of a pack no longer takes its turn to attack.
 - The Combat setting also sets how long a pack waits between attacks, and a change of it applies at once to the poise of animals already struck.
 - A blow your guard blocks from the front, high or low, no longer knocks the robot down: it pushes as little as it harms.
+- An animal reels only when a blow breaks its poise, which is also when its attack stops; other blows make it flinch. A small animal whose poise breaks goes down, and the boss goes down only under a blow far past its poise.
 
 ## [0.13.0] - 2026-11-25
 

@@ -25,6 +25,9 @@ pub struct Skin {
     pub colours: Vec<[f32; 3]>,
     /// Corner numbers, three per triangle, wound counter-clockwise seen from the front.
     pub corners: Vec<u32>,
+    /// Number of corners that are fur: the skin under a coat and its shells, the first ones. Their
+    /// hide coordinates read the fur texture.
+    pub furred: usize,
 }
 
 /// Returns the cell of the welding grid that holds `p`.

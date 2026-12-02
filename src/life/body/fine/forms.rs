@@ -7,7 +7,9 @@ use bevy::math::{Vec2, Vec3};
 
 use super::Look;
 use super::coat::Coat;
+use super::fur::grow;
 use super::pipe::oval;
+use super::rows::{rows, tint};
 use super::sheet::Skin;
 use crate::life::body::{Part, PartKind, ShapeKind};
 
@@ -24,9 +26,15 @@ pub fn plain(look: &Look, part: &Part, coat: &Coat) -> Skin {
         ShapeKind::Spike => thorn(part),
         ShapeKind::Fan => web(part),
     };
+    let solid = !matches!(part.shape, ShapeKind::Fan | ShapeKind::Spike);
+    let (rings, tones) = rows(rings, coat.cover, part);
     let mut skin = Skin::default();
-    let first = skin.tube(&rings, look.tile);
+    let first = skin.tube(&rings, coat.tile(look));
     skin.paint(first, |p, n| coat.tone(p, n));
+    tint(&mut skin, &tones);
+    if solid && coat.furred() {
+        grow(&mut skin, look, part, coat.up);
+    }
     skin
 }
 

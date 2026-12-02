@@ -8,6 +8,7 @@ use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 use crate::universe::hash::Rng;
 
 mod attached;
+mod cover;
 mod fine;
 mod joined;
 mod joints;

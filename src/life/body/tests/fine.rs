@@ -12,11 +12,11 @@ use crate::life::{
     Tolerance,
 };
 
-/// Most triangles in the near skin of one part.
-const PART_BUDGET: usize = 2_000;
+/// Most triangles in the near skin of one part, with the shells of its fur.
+const PART_BUDGET: usize = 4_000;
 
-/// Most triangles in the near skins of one body.
-const BODY_BUDGET: usize = 20_000;
+/// Most triangles in the near skins of one body, with the shells of its fur.
+const BODY_BUDGET: usize = 45_000;
 
 /// One body in this many is skinned whole, to keep the test short.
 const EVERY: u16 = 16;
@@ -72,7 +72,7 @@ pub fn species(body: &Body, role: &Role, index: u16) -> Species {
 }
 
 /// Returns a quadruped that eats as `guild`.
-fn quadruped(guild: Guild) -> Species {
+pub fn quadruped(guild: Guild) -> Species {
     let (role, history) = kind(guild, Habitat::Ground, 80.0);
     let body = build(
         11,

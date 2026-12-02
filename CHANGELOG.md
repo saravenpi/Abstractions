@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Worn armor now shows on the robot: every Mineral Plate and Aegis piece is a set of plates on the head, chest, legs or boots in the colour of its mineral, with a cyan trim on shielded pieces, on your own body and on other players.
+- Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
+
+### Changed
+
+- Multiplayer protocol 8: the vitals record carries what each robot wears. Clients and servers on protocol 7 no longer connect.
+
 ## [0.13.0] - 2026-11-25
 
 ### Added

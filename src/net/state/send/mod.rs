@@ -19,6 +19,7 @@ use crate::avatar::strike::Strike;
 use crate::avatar::{Avatar, AvatarPose};
 use crate::companion::{Companion, Display, Float};
 use crate::condition::Condition;
+use crate::craft::Pack;
 use crate::net::link::Link;
 use crate::player::{Motion, Player};
 use crate::render::Heat;
@@ -102,6 +103,8 @@ pub struct Scene<'w> {
     heat: Option<Res<'w, Heat>>,
     /// How whole each part of the robot is.
     condition: Option<Res<'w, Condition>>,
+    /// What the robot carries and wears.
+    pack: Option<Res<'w, Pack>>,
     /// Whether the player stands at the hatch of the ship, where its canopy opens.
     hatch: Option<Res<'w, Hatch>>,
     /// Active shared ship ownership for routing outgoing `Kind::Ship` records.

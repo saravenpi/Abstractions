@@ -10,7 +10,9 @@ use bevy::prelude::*;
 
 use crate::fauna::beast::Beast;
 use crate::fauna::ground::Heights;
+use crate::fauna::motion;
 use crate::fauna::place::Spot;
+use crate::life::body::Body;
 use crate::space::Placed;
 use crate::world::{Chunks, Terrain};
 
@@ -63,6 +65,23 @@ impl Lain {
             reach: height,
         }
     }
+}
+
+/// Returns the metres the point `pivot` of a dead body of `body` posed as `pose` and tipped over about
+/// it by `turn` rests over the ground: 0.3 of its hip height, or more where a part reaches lower under
+/// it, as a hind knee splayed out from the side it lies on, so that the body rests on that part
+/// instead of going into the ground. Each part counts from its joint, less half its thickness.
+pub fn lying(body: &Body, pose: &[motion::Placed], (pivot, turn): (Vec3, Quat)) -> f32 {
+    let lowest = body
+        .parts
+        .iter()
+        .zip(pose)
+        .map(|(part, &(at, _, scale))| {
+            let size = part.size * scale;
+            (turn * (at - pivot)).y - 0.5 * size.x.min(size.z)
+        })
+        .fold(0.0, f32::min);
+    (0.3 * body.height).max(0.05).max(-lowest)
 }
 
 /// Lays every carcass on the drawn ground under it, as the chunks draw it this frame: a carcass stays on

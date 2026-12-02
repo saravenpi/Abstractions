@@ -8,7 +8,7 @@ use super::fixtures::quadruped_with;
 use super::pose::Placed as Pose;
 use super::rig::Motion;
 use super::tests_size::HIDE;
-use crate::fauna::attack::Lain;
+use crate::fauna::attack::{Lain, lying};
 use crate::fauna::beast::lay;
 use crate::fauna::place::Spot;
 use crate::life::body::{Body, soup};
@@ -90,8 +90,8 @@ fn a_killed_animal_lies_on_the_ground() {
                 Quat::from_rotation_y(k as f32 * std::f32::consts::TAU / WAYS as f32) * Vec3::NEG_Z;
             let at = Vec3::new(-1.0, ground(Vec2::new(-1.0, 3.0)), 3.0);
             let pose = Motion::new(&body, at, facing, 5).pose(&body);
-            let side = (0.3 * body.height).max(0.05);
             let tipped = Quat::from_axis_angle(facing, std::f32::consts::FRAC_PI_2);
+            let side = lying(&body, &pose, (at, tipped));
             let lain = Lain::tipped(at, tipped, (side, body.height));
             let placed = lain.rest(&spot, &ground);
             lies(

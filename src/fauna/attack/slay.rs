@@ -6,6 +6,7 @@ use bevy::prelude::*;
 
 use super::Dead;
 use super::boss_loot::BossSlain;
+use super::rest::lying;
 use super::slump::Slump;
 use super::tune::LEAN;
 use crate::craft::matter::Grade;
@@ -34,10 +35,12 @@ fn fall(beast: &Beast, species: &Species, (key, ground): (u64, f32)) -> Slump {
         .normalize_or(Vec3::NEG_Z);
     let body = &species.body;
     let pivot = Vec3::new(root.at.x, root.place.y.max(ground), root.at.z);
+    let axis = if key & 1 == 0 { ahead } else { -ahead };
+    let turn = Quat::from_axis_angle(axis, std::f32::consts::FRAC_PI_2);
     Slump {
         pivot,
-        axis: if key & 1 == 0 { ahead } else { -ahead },
-        side: (0.3 * body.height).max(0.05),
+        axis,
+        side: lying(body, &beast.motion.pose(body), (pivot, turn)),
         length: 2.0 * body.height,
         angle: LEAN.0,
         rate: LEAN.1,

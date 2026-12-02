@@ -103,7 +103,7 @@ pub use kinds::Kind;
 pub use limbs::Broken;
 pub use poised::Battered;
 pub(in crate::fauna) use poised::{stagger, steered};
-pub use rest::Lain;
+pub use rest::{Lain, lying};
 pub use slay::{Carved, slay};
 pub use span::Drawn;
 pub use timing::Attacking;

@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::Creature;
-use super::attack::{BossMind, Lain};
+use super::attack::{BossMind, Lain, lying};
 use super::fade::Fade;
 use super::motion::{self, Motion};
 use super::place::Spot;
@@ -70,9 +70,9 @@ pub(super) fn lay(
     for part in pose.iter_mut() {
         part.0 -= middle;
     }
-    let side = (0.3 * body.height).max(0.05);
     let along = facing.with_y(0.0).normalize_or(Vec3::NEG_Z);
     let turn = Quat::from_axis_angle(along, std::f32::consts::FRAC_PI_2);
+    let side = lying(body, pose, (Vec3::ZERO, turn));
     let lain = Lain {
         pivot: Vec3::ZERO,
         turn,

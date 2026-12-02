@@ -7,10 +7,21 @@ pub const REACH: f64 = 150.0;
 /// Metres along the ground from the local robot within which giants and bosses are drawn.
 pub const REACH_GIANT: f64 = 280.0;
 
-/// Returns the draw reach in metres for `species`: [`REACH_GIANT`] for giants and bosses, else [`REACH`].
+/// Metres along the ground from the local robot within which small animals are drawn: a body of
+/// [`SMALL_LENGTH`] is two rows of the 540-row picture there, and nothing smaller shows farther. Their
+/// slots of [`MOST`] go to the near ones instead.
+pub const REACH_SMALL: f64 = 60.0;
+
+/// Body length in metres under which an animal is small and drawn within [`REACH_SMALL`] only.
+pub const SMALL_LENGTH: f32 = 0.3;
+
+/// Returns the draw reach in metres for `species`: [`REACH_GIANT`] for giants and bosses,
+/// [`REACH_SMALL`] for small animals, else [`REACH`].
 pub fn reach_for(species: &crate::life::Species) -> f64 {
     if species.body.length >= 8.0 || species.boss {
         REACH_GIANT
+    } else if species.body.length < SMALL_LENGTH {
+        REACH_SMALL
     } else {
         REACH
     }

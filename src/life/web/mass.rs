@@ -26,12 +26,19 @@ fn winged(form: (Plan, u8)) -> bool {
     form.0 == Plan::Skeletal && form.1 % body::archetypes(form.0) == FLYER
 }
 
+/// Returns true when `plan` is a small invertebrate's: an outer shell or a swarm, which no large
+/// plant eater or land predator is built on.
+fn invertebrate(plan: Plan) -> bool {
+    matches!(plan, Plan::Segmented | Plan::Colonial)
+}
+
 /// Returns the decades of mass a consumer of `form`, its plan and archetype, in `habitat` at
 /// `niche` and trophic `level` gains for eating plants or as a top land predator: [`PLANT_EATER`]
 /// out of the water without wings (up to `+1.15` more for megaherbivores at `niche >= 0.72`), up
-/// to `+2.15` for apex predators at `niche >= 0.65`, else none.
+/// to `+2.15` for apex predators at `niche >= 0.65`, else none. Invertebrates gain nothing: they
+/// stay the small eaters of plants and of each other, not giants rebuilt on a skeleton.
 fn grazes(form: (Plan, u8), habitat: Habitat, niche: f32, level: f32) -> f32 {
-    let walks = habitat != Habitat::Water && !winged(form);
+    let walks = habitat != Habitat::Water && !winged(form) && !invertebrate(form.0);
     if !walks {
         return 0.0;
     }
@@ -62,7 +69,8 @@ fn most(plan: Plan) -> f32 {
 /// that rise with both, heavier for plant eaters by [`grazes`], and capped by the habitat, the rung
 /// and gravity, the land cap falling as the cube of gravity by the square-cube law. A species of the
 /// air that cannot grow wings walks, so it takes the land cap. A mass past what the plan can build
-/// takes a skeleton where the rung has them, and is capped by the plan otherwise.
+/// takes a skeleton where the rung has them, and is capped by the plan otherwise. A swarm is always
+/// capped: its mass is that of one member, and a heavier draw is a larger colony, not a skeleton.
 pub(super) fn mass(
     form: (Plan, u8),
     role: (Habitat, f32, f32),
@@ -84,7 +92,8 @@ pub(super) fn mass(
         f32::MAX
     };
     let wanted = drawn.min(place).min(rung);
-    let plan = match wanted > most(form.0) && setting.rung >= Rung::Skeletal {
+    let rebuilt = form.0 != Plan::Colonial && setting.rung >= Rung::Skeletal;
+    let plan = match wanted > most(form.0) && rebuilt {
         true => Plan::Skeletal,
         false => form.0,
     };

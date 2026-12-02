@@ -14,6 +14,8 @@ use crate::universe::{PlanetSpec, StarSpec};
 #[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]
+mod tests_bugs;
+#[cfg(test)]
 mod tests_cost;
 
 /// Child of the planet seed the web draws come from.

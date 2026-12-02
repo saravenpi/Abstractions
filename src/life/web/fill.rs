@@ -17,6 +17,9 @@ const KELP: u8 = 6;
 ///
 /// Soft life is slimes and jellies, shelled life adds segments, swarms and crystals, and skeletons
 /// come with the skeletal rung, where they are the most common plan. Molten silicate life is mostly crystal.
+/// Segmented and colonial bodies, the small invertebrates, weigh 3 and 2 from the shelled rung: on
+/// Earth arthropods are most animal species (Stork 2018, "How many species of insects and other
+/// terrestrial arthropods are there on Earth?", <https://doi.org/10.1146/annurev-ento-020117-043348>).
 fn plan(habitat: Habitat, setting: &Setting, rng: &mut Rng) -> Plan {
     let shelled = u32::from(setting.rung >= Rung::Shelled);
     let crystal = match setting.chemistry.solvent {
@@ -30,8 +33,8 @@ fn plan(habitat: Habitat, setting: &Setting, rng: &mut Rng) -> Plan {
         ),
         (Plan::Amorphous, 1 + u32::from(shelled == 0)),
         (Plan::Radial, 1 + u32::from(habitat == Habitat::Water)),
-        (Plan::Segmented, 2 * shelled),
-        (Plan::Colonial, shelled),
+        (Plan::Segmented, 3 * shelled),
+        (Plan::Colonial, 2 * shelled),
         (Plan::Crystalline, crystal * shelled),
     ];
     let total: u32 = weights.iter().map(|w| w.1).sum();

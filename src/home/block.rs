@@ -66,10 +66,14 @@ impl Block {
         sides[2] >= BULK.0 && sides[1] >= BULK.1
     }
 
-    /// Returns the box grown about its centre so that no side is shorter than [`SKIN`].
+    /// Returns the box grown so that no side is shorter than [`SKIN`]: about its centre across, and
+    /// downward under its top, so a plate or a shelf keeps the face a body stands on.
     pub fn thickened(self) -> Self {
+        let size = self.size.max(Vec3::splat(SKIN));
+        let sink = self.rot * Vec3::Y * ((size.y - self.size.y) * 0.5);
         Self {
-            size: self.size.max(Vec3::splat(SKIN)),
+            at: self.at - sink,
+            size,
             ..self
         }
     }

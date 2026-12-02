@@ -89,10 +89,10 @@ type Hands<'w> = (
     ResMut<'w, Notice>,
 );
 
-/// Offers to break the placed prop under the crosshair, and asks for it on the strike key or the
-/// middle button. A refusal says why on the prompt line.
+/// Offers to break the placed prop under the crosshair, and asks for it on the strike key. The middle
+/// button locks on to an animal instead. A refusal says why on the prompt line.
 pub(super) fn break_prop(
-    (keys, buttons): (Res<ButtonInput<KeyCode>>, Res<ButtonInput<MouseButton>>),
+    keys: Res<ButtonInput<KeyCode>>,
     (camera, player): AimQueries,
     props: Query<&PropEntity>,
     space: SpatialQuery,
@@ -114,7 +114,7 @@ pub(super) fn break_prop(
         return;
     };
     interact.offer(Verb::Stone, codec::from_net_kind(prop.kind).name());
-    if !keys.just_pressed(PICK_KEY) && !buttons.just_pressed(MouseButton::Middle) {
+    if !keys.just_pressed(PICK_KEY) {
         return;
     }
     if let Err(line) = break_placed(prop.id, &mut world, &pack) {

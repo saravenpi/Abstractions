@@ -12,7 +12,7 @@ use crate::craft::build::Place;
 use crate::craft::matter::Material;
 use crate::craft::pack::{Item, Pack, Stack};
 use crate::ui::units::fixed;
-use crate::ui::{Icon, STAT_METER, meter, text, theme};
+use crate::ui::{Icon, Role, STAT_METER, meter, text, theme};
 
 /// Width in pixels of the label column of an inspector bar, wide enough for "Toughness".
 pub const BAR_LABEL: f32 = 96.0;
@@ -143,8 +143,8 @@ fn header(shown: &Detail) -> impl Bundle {
             (
                 words,
                 children![
-                    text(&shown.name, theme::FONT_BODY, theme::TEXT),
-                    text(&shown.signature, theme::FONT_SMALL, theme::TEXT_2),
+                    text(&shown.name, Role::Body, theme::TEXT),
+                    text(&shown.signature, Role::Small, theme::TEXT_2),
                 ]
             ),
         ],
@@ -156,7 +156,7 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
     let pct = fixed(shown.load_share * 100.0, 0);
     let mass = format!("{} kg, {pct} % of load", fixed(shown.mass, 2));
     parent.spawn((
-        text(mass, theme::FONT_SMALL, theme::TEXT_2),
+        text(mass, Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     ));
     let Some(cond) = shown.condition else {
@@ -175,7 +175,7 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
         ),
         None => format!("Condition {} %, {life} blows", fixed(cond * 100.0, 0)),
     };
-    parent.spawn((text(words, theme::FONT_SMALL, color), TextLayout::no_wrap()));
+    parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }
 
 /// Returns one property bar row for `gauge`: label, meter and value on one small line.
@@ -196,13 +196,13 @@ fn gauge_row(gauge: &Gauge) -> impl Bundle {
         row,
         children![
             (
-                text(gauge.label, theme::FONT_SMALL, theme::TEXT_2),
+                text(gauge.label, Role::Small, theme::TEXT_2),
                 TextLayout::no_wrap(),
                 label_box,
             ),
             meter(STAT_METER, gauge.share),
             (
-                text(&gauge.value, theme::FONT_SMALL, theme::TEXT),
+                text(&gauge.value, Role::Small, theme::TEXT),
                 TextLayout::no_wrap(),
             ),
         ],

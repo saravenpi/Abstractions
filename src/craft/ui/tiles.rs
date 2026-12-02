@@ -9,7 +9,7 @@ use super::bench::{INTENTS, Pane};
 use super::click::Press;
 use super::intent;
 use crate::craft::build::Intent;
-use crate::ui::{Selected, Tone, frame, icon_slot, key_cap, label, lifted, theme};
+use crate::ui::{Role, Selected, Tone, frame, icon_slot, key_cap, label, theme};
 
 /// Returns the node of a tile: a share of the row, the icon and the words on the icon line.
 fn node() -> Node {
@@ -32,8 +32,8 @@ fn tile(intent: Intent, chosen: bool) -> impl Bundle {
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    let name = label(intent::name(intent), theme::FONT_BODY, Tone::Plain);
-    let need = label(intent::need(intent), theme::FONT_SMALL, Tone::Muted);
+    let name = label(intent::name(intent), Role::Body, Tone::Plain);
+    let need = label(intent::need(intent), Role::Small, Tone::Muted);
     (
         Press::Intent(intent),
         frame(),
@@ -66,14 +66,14 @@ fn tab(pane: Pane, name: &str, open: bool) -> impl Bundle {
         frame(),
         Selected(open),
         node,
-        children![label(name, theme::FONT_HEADING, Tone::Muted)],
+        children![label(name, Role::Heading, Tone::Muted)],
     )
 }
 
-/// Spawns the two tabs under `parent`, `open` lit, and the key that switches them: small text,
-/// lifted onto the baseline of the heading text of the tabs in the row that holds them.
+/// Spawns the two tabs under `parent`, `open` lit, and the key that switches them. `parent` is
+/// a line of heading text, so the small name of the key stands on the baseline of the tabs.
 pub fn tabs(parent: &mut ChildSpawnerCommands, open: Pane) {
     parent.spawn(tab(Pane::Pack, "Pack", open == Pane::Pack));
     parent.spawn(tab(Pane::Workshop, "Workshop", open == Pane::Workshop));
-    parent.spawn((key_cap(KeyCode::Tab), lifted()));
+    parent.spawn(key_cap(KeyCode::Tab));
 }

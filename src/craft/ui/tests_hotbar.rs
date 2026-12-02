@@ -7,7 +7,7 @@ use bevy::math::Vec2;
 use super::glyph::{HUD, snap};
 use super::hotbar::{BAR, GAP, NUMBER, SIDE};
 use crate::settings::InterfaceSize;
-use crate::ui::{METER, theme, ui_scale};
+use crate::ui::{METER, Role, theme, ui_scale};
 
 /// The icon and the wear bar stack inside the slot with room at the top and the foot; the number
 /// in its corner stays left of the icon; the bar fits across.
@@ -16,7 +16,7 @@ fn a_slot_holds_its_number_icon_and_wear() {
     let stack = HUD + GAP + METER;
     let room = (SIDE - stack) / 2.0;
     assert!(room >= theme::S2, "{room}");
-    let number = theme::FONT_SMALL * theme::GLYPH_ASPECT;
+    let number = Role::Small.glyph();
     assert!(
         NUMBER + number <= (SIDE - HUD) / 2.0,
         "the number runs into the icon"

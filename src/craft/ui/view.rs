@@ -31,8 +31,8 @@ use super::blocks::pack_pane;
 use super::click::Press;
 use super::legend;
 use crate::ui::{
-    back, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text, theme,
-    words,
+    Role, back, line, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text,
+    theme,
 };
 
 /// Marks the pane of a tab: only the pane of the open tab shows.
@@ -103,7 +103,7 @@ fn explain_line() -> impl Bundle {
     (
         Words::Explain,
         ToolsOnly,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
         node,
     )
@@ -178,7 +178,7 @@ fn body() -> impl Bundle {
 /// Spawns the empty screen.
 pub fn spawn(commands: &mut Commands) {
     let head = page_head(children![
-        (Holder::Tabs, words()),
+        (Holder::Tabs, line(Role::Heading)),
         (Words::Status, page_status(""))
     ]);
     let foot = page_foot(children![

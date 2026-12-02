@@ -8,7 +8,7 @@ use super::figure::{DOLL, FIGURE};
 use super::grid::{CELL, COLS, GRID, stepped};
 use super::tests_fit::{layouts, wide};
 use crate::craft::pack::{BAR_SLOTS, Pack};
-use crate::ui::{STAT_LABEL, STAT_METER, theme};
+use crate::ui::{Role, STAT_LABEL, STAT_METER, theme};
 
 /// The armor slots, the picture and the backpack slot fit across the figure, and so does its
 /// longest number row. The four armor slots fit the height of the picture, and the grid fits its
@@ -16,7 +16,7 @@ use crate::ui::{STAT_LABEL, STAT_METER, theme};
 #[test]
 fn the_figure_and_the_grid_fit_their_blocks() {
     let around = 2.0 * (CELL + theme::S3) + DOLL.0;
-    let stat = STAT_LABEL + STAT_METER + 2.0 * theme::S2 + wide(13, theme::FONT_SMALL);
+    let stat = STAT_LABEL + STAT_METER + 2.0 * theme::S2 + wide(13, Role::Small.size());
     assert!(around <= FIGURE && stat <= FIGURE);
     assert!(4.0 * CELL + 3.0 * theme::S2 <= DOLL.1);
     assert!(GRID <= PACK);

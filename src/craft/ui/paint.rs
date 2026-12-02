@@ -17,7 +17,7 @@ use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::units::fixed;
-use crate::ui::{Icon, Tone, action, meter, notice_row, text, theme};
+use crate::ui::{Icon, Role, Tone, action, meter, notice_row, text, theme};
 
 /// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
 fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note: &str) {
@@ -29,7 +29,7 @@ fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note:
         parent.spawn((bind.press, action(bind.icon, bind.label, bind.code, tone)));
     }
     if !note.is_empty() {
-        let words = text(note, theme::FONT_SMALL, theme::TEXT);
+        let words = text(note, Role::Small, theme::TEXT);
         parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
     }
 }
@@ -52,11 +52,11 @@ fn load_bar(parent: &mut ChildSpawnerCommands, burden: &Burden) {
         fixed(burden.capacity, 1)
     );
     parent.spawn((
-        text("Load", theme::FONT_SMALL, theme::TEXT_2),
+        text("Load", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     ));
     parent.spawn(meter(theme::span(3), share));
-    parent.spawn((text(words, theme::FONT_SMALL, color), TextLayout::no_wrap()));
+    parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }
 
 /// Spawns what `holder` shows of `shown` under `parent`.
@@ -76,7 +76,7 @@ fn fill(
         Holder::Categories => {
             catalog_ui::categories(parent, bench.category);
             if station.is_none() {
-                let words = text(AWAY, theme::FONT_SMALL, theme::WARN);
+                let words = text(AWAY, Role::Small, theme::WARN);
                 parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
             }
         }

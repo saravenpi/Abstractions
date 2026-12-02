@@ -13,7 +13,7 @@ use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SLOTS, SlotEntry, called};
 use crate::craft::wield::KEYS;
 use crate::fauna::guide::show::clip;
-use crate::ui::{Selected, Tone, key_cap, label, line, text, theme};
+use crate::ui::{Role, Selected, Tone, key_cap, label, line, text, theme};
 
 /// Characters of small text the word for a tool or item in a slot shows.
 pub const NAME: usize = 7;
@@ -94,13 +94,13 @@ fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) 
                 ..default()
             })
             .with_children(|col| {
-                col.spawn(label(title, theme::FONT_SMALL, tone));
+                col.spawn(label(title, Role::Small, tone));
                 if let Some(worn) = wear {
-                    col.spawn((line(), children![wear_bar(WEAR, worn)]));
+                    col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
                 } else if let Some(s) = sub {
                     col.spawn(text(
                         s,
-                        theme::FONT_SMALL,
+                        Role::Small,
                         if warn_sub { theme::WARN } else { theme::ACCENT },
                     ));
                 }

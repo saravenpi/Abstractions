@@ -23,6 +23,8 @@ mod life;
 mod loops;
 mod neck;
 mod opening;
+mod outfit;
+mod outfit_wings;
 mod poses;
 mod rolls;
 mod shadows;

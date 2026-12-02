@@ -14,7 +14,7 @@ use bevy::ui::RelativeCursorPosition;
 use super::layout::{BETWEEN, EDGE, LINE_HEIGHT, MARGIN, PAD, SECTION_GAP, SIDE};
 use super::map::field;
 use super::open::Computer;
-use crate::ui::{Blurred, Overlay, text, theme};
+use crate::ui::{Blurred, Overlay, Role, text, theme};
 
 /// What the search box says while nothing is typed.
 pub(super) const SEARCH_HINT: &str = "Search";
@@ -124,11 +124,7 @@ fn line(color: Color) -> impl Bundle {
         min_height: px(LINE_HEIGHT),
         ..default()
     };
-    (
-        text("", theme::FONT_SMALL, color),
-        TextLayout::no_wrap(),
-        tall,
-    )
+    (text("", Role::Small, color), TextLayout::no_wrap(), tall)
 }
 
 /// The lines along the bottom of the map: the progress of the route over the course line and

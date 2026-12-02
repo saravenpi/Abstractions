@@ -10,7 +10,7 @@ use super::layout::{SMALLEST, measure};
 use super::map::{SIZE, spot};
 use super::pointer::MapView;
 use crate::ui::units::distance;
-use crate::ui::{Icon, Tone, icon_sized, text, theme};
+use crate::ui::{Icon, Role, Tone, icon_sized, text, theme};
 
 /// Height in pixels of a house drawn on the map.
 const HOUSE: f32 = 12.0;
@@ -133,7 +133,7 @@ pub(super) fn pin() -> impl Bundle {
         align_items: AlignItems::Center,
         ..default()
     };
-    let far = (PinFar, text("", theme::FONT_SMALL, theme::TEXT));
+    let far = (PinFar, text("", Role::Small, theme::TEXT));
     (
         Pin,
         node,

@@ -4,10 +4,11 @@
 use bevy::math::{Rect, Vec2};
 
 use super::layout::LINE_HEIGHT;
+use crate::ui::Role;
 use crate::ui::theme;
 
 /// Width in pixels of one character of a label.
-pub const GLYPH: f32 = theme::FONT_SMALL * theme::GLYPH_ASPECT;
+pub const GLYPH: f32 = Role::Small.glyph();
 
 /// Most labels drawn at once, so a crowded galaxy stays readable and cheap to lay out.
 pub const MOST_LABELS: usize = 48;

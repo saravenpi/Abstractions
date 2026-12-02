@@ -7,6 +7,7 @@ use super::layout::{GLYPH, LINE_CHARS, NAME_CHARS, ROOM};
 use super::route::Keys;
 use super::tests_detail::{ROWS, records, world};
 use super::{Atlas, Block, RouteStatus, View};
+use crate::ui::Role;
 use crate::ui::theme;
 use crate::universe::{BodyId, PlanetClass, PlanetSpec, Rings, Universe};
 
@@ -106,7 +107,7 @@ fn fits(row: &Row) -> bool {
 /// six letters: the home star's generated name may be longer, and the panel clips it like any name.
 #[test]
 fn every_card_fits_the_panel() {
-    let name = NAME_CHARS as f32 * theme::GLYPH_ASPECT * theme::FONT_BODY;
+    let name = NAME_CHARS as f32 * Role::Body.glyph();
     assert!(theme::ICON + theme::S2 + name <= ROOM + 0.01);
     let universe = Universe::new(7);
     let star = universe.system(universe.home().star).star.name;

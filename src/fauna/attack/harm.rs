@@ -78,7 +78,7 @@ fn told(hit: &Hit, broke: bool, killed: bool) -> combat::Hit {
         at: hit.at,
         normal: -hit.along,
         blow,
-        weight: Weight::of(hit.blow.energy),
+        weight: Weight::of(hit.blow.energy * hit.outcome.harm()),
         joules: hit.blow.energy * hit.outcome.harm(),
         guarded: false,
         broke,

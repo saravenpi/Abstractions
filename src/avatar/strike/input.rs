@@ -13,7 +13,6 @@ use super::held::Held;
 use super::moves::tune::PLUNGE_HEIGHT;
 use super::moves::{Context, Family, advance, swing_phase};
 use super::pay::pay;
-use super::stop::Hitstop;
 use crate::combat::{HitStop, Swing};
 use crate::condition::Stamina;
 use crate::craft::{Pack, wield::pressed};
@@ -153,7 +152,7 @@ pub fn ask(
         moment.is_some(),
         dir,
     );
-    let dt = stilled(&stops, body, time.delta_secs());
+    let dt = stilled(&stops, time.delta_secs());
     let (was, stowing) = (*strike, matches!(strike.act, Act::Stow(_)));
     if let Some(share) = advance(&mut strike, &held, &ask, moment.unwrap_or_default(), dt) {
         loose.write(Loose { body, share });
@@ -165,14 +164,13 @@ pub fn ask(
     }
 }
 
-/// The hitstops a strike stands still in: the one of the strike systems, held by the body that
-/// struck, and the one of the combat, which pauses every fight.
-type Stops<'w> = (Res<'w, Hitstop>, Option<Res<'w, HitStop>>);
+/// The one hit-stop of the fight, which pauses every strike.
+type Stops<'w> = Option<Res<'w, HitStop>>;
 
-/// Returns the seconds the strike of `body` runs this frame of `dt` seconds: none while a hitstop
-/// holds it.
-fn stilled((stop, pause): &Stops, body: Entity, dt: f32) -> f32 {
-    let held = stop.holds(body) || pause.as_deref().is_some_and(|pause| pause.left > 0.0);
+/// Returns the seconds a strike runs this frame of `dt` seconds: none while the hit-stop holds the
+/// fight.
+fn stilled(pause: &Stops, dt: f32) -> f32 {
+    let held = pause.as_deref().is_some_and(|pause| pause.left > 0.0);
     if held { 0.0 } else { dt }
 }
 

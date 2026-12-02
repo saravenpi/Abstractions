@@ -98,6 +98,10 @@ pub const SWEET_FLOOR: f32 = 0.3;
 /// Shake of the struck animal at the start of a hitstop, in metres; it falls to 0 by its end.
 pub const SHAKE: f32 = 0.03;
 
+/// Frames a frozen animal waits for the hit-stop of the fight to start before it is let go: the
+/// hit-stop starts from the told hit, a frame or two after the blow.
+pub const STOP_WAIT: u32 = 3;
+
 /// Kick of the camera along the blow at the start of a hitstop that involves the local robot, in
 /// metres, for a blow of average energy; the hitstop scales it from half to twice that and it falls
 /// to nothing by the end.

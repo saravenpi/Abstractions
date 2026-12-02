@@ -5,9 +5,18 @@
 /// in joules: a thrust of the arm carries 60 J, a full swing 100 to 300 J, a charge 450 to 1500 J.
 pub const WEIGHT_JOULES: [f32; 2] = [100.0, 600.0];
 
-/// Hit-stop of a light, a heavy and a crushing blow, in seconds: 4, 7 and 11 frames at 60 frames
-/// per second. Smash freezes both fighters for 4 to 20 frames by the damage of the blow.
-pub const STOP_SECONDS: [f32; 3] = [4.0 / 60.0, 7.0 / 60.0, 11.0 / 60.0];
+/// Hit-stop of a blow in frames at 60 frames per second: a base, frames per square root of joule,
+/// and the most. A 50 J nip pauses 4 frames, a 200 J swing 6.5, an 800 J slam 11 and anything
+/// past 1000 J 12. Smash freezes both fighters for 0.65 frames per percent of damage plus 6, to
+/// 30 (https://www.ssbwiki.com/Hitlag).
+pub const STOP_FRAMES: [f32; 3] = [2.0, 0.32, 12.0];
+
+/// Share of its hit-stop a blow a guard took pauses, unitless.
+pub const GUARD_STOP: f32 = 0.5;
+
+/// Share of its hit-stop a round from a gun pauses, unitless: Sakurai gives projectiles less, so a
+/// burst of fire does not stutter.
+pub const SHOT_STOP: f32 = 0.5;
 
 /// Most a blade turns about its grip in one step of its sweep, in radians: a chord of the arc at
 /// this turn strays 0.5 % of the radius from the arc.

@@ -133,7 +133,7 @@ fn a_hit_is_felt_seen_and_marked() {
     app.world_mut().write_message(sound);
     app.update();
     let stop = *app.world().resource::<Hitstop>();
-    assert!(stop.left > 0.0 && stop.victim == Some(victim), "{stop:?}");
+    assert_eq!(stop.victim, Some(victim), "{stop:?}");
     assert!(stop.camera > 0.0 && stop.gain > 0.0);
     let mark = *app.world().resource::<Mark>();
     assert_eq!(mark.outcome, Some(Outcome::Clean));

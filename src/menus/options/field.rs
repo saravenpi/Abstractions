@@ -129,7 +129,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
     );
     step_graphics(&mut settings.graphics, field, dir);
     step_view(&mut settings.view, field, dir);
-    fight::step(&mut settings.gameplay, field, dir);
+    fight::step(play, field, dir);
     match field {
         Field::Sensitivity => c.mouse_sensitivity = bump_tenths(c.mouse_sensitivity, dir, 0.1, 3.0),
         Field::InvertY => c.invert_y = !c.invert_y,

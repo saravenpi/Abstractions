@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::super::Creature;
 use crate::condition::Condition;
-use crate::life::{Guild, Life, SpeciesId};
+use crate::life::{Guild, Life, Species, SpeciesId};
 use crate::player::Player;
 use crate::saves::ActiveWorld;
 use crate::ui::{Icon, Toast, Weight};
@@ -16,6 +16,9 @@ use crate::world::Terrain;
 
 /// Distance in metres within which a creature counts as seen.
 pub const SIGHT: f32 = 40.0;
+
+/// What an animal is called while its species is not in the field guide yet.
+pub const STRANGER: &str = "Unknown animal";
 
 /// The species the player has seen in the world being played, on every planet.
 #[derive(Resource, Debug, Clone, Default, PartialEq, Eq)]
@@ -31,6 +34,16 @@ impl Seen {
     /// Returns true when `species` was seen.
     pub fn has(&self, species: SpeciesId) -> bool {
         self.0.contains(&species)
+    }
+
+    /// Returns what the player calls an animal of `species`: the name of its kind once the species
+    /// was seen, and [`STRANGER`] before. Nothing else of it is known from meeting it.
+    pub fn called<'a>(&self, species: &'a Species) -> &'a str {
+        if self.has(species.id) {
+            &species.name
+        } else {
+            STRANGER
+        }
     }
 
     /// Returns how many species of `life` were seen.

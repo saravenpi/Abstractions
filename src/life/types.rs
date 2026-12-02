@@ -176,7 +176,7 @@ pub struct Species {
     pub body: Body,
     /// Indices of the species it eats.
     pub prey: Vec<u16>,
-    /// True when this species is a solitary apex boss titan.
+    /// True when this species is the largest animal of its planet: very heavy, living alone.
     pub boss: bool,
     /// True when this species is compact and adapted to subterranean caves.
     pub cave: bool,

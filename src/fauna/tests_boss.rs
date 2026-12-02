@@ -1,5 +1,6 @@
-//! Tests of colossal boss species, cave-adapted species, oriented spine & under-belly collision,
-//! multi-phase boss AI, and closest-part melee hit selection.
+//! Tests of the largest animal of a planet, which has no title beyond its kind, cave-adapted
+//! species, oriented spine and under-belly collision, how the largest animal fights once wounded,
+//! and closest-part melee hit selection.
 
 use bevy::camera::primitives::Aabb;
 use bevy::ecs::system::SystemState;
@@ -19,9 +20,10 @@ use super::{Creature, Live, Part};
 use crate::avatar::strike::sense::{Parts, first};
 use crate::life::{Activity, Guild, Rung, SpeciesId};
 use crate::player::BODY_RADIUS;
+use crate::universe::Universe;
 
-/// Living skeletal worlds promote solitary boss titans with boosted health, 120 s grudge and
-/// fearless combat stances, plus compact subterranean cave species.
+/// Living skeletal worlds have a largest animal that lives alone, with boosted health and a 120 s
+/// grudge, plus compact subterranean cave species.
 #[test]
 fn boss_and_cave_species_emerge_with_expected_traits() {
     let (_, _, life) = planet(true);
@@ -30,13 +32,39 @@ fn boss_and_cave_species_emerge_with_expected_traits() {
     let boss = life.species.iter().find(|s| s.boss).expect("boss species");
     assert_eq!((boss.history.group_min, boss.history.group_max), (1, 1));
     assert!(boss.history.mass >= 7_000.0 && boss.body.length >= 8.0);
-    assert!(boss.glow.is_some() && !boss.epithet.is_empty());
+    assert!(boss.glow.is_some());
     assert!((Temper::of(boss).grudge - 120.0).abs() < 1e-4);
     let normal_hp = Health::of(boss.history.mass).max;
     assert!((Health::of_species(boss).max / normal_hp - 2.5).abs() < 1e-4);
     let cave = life.species.iter().find(|s| s.cave).expect("cave species");
     assert!(cave.body.height <= 3.2 && cave.role.activity == Activity::Night);
     assert!(cave.glow.is_some());
+}
+
+/// The largest animal carries no title beyond its kind: on the home planets of 40 universes its name
+/// is one the naming of species gave it, its epithet is the plain one of any species of its looks and
+/// its guild, and neither holds a word of legend.
+#[test]
+fn the_largest_animal_carries_no_title_beyond_its_kind() {
+    let epic = "titan colossus dread juggernaut stalker apex devourer lord king ancient";
+    let mut met = 0;
+    let lives = (0..40).filter_map(|seed| {
+        let universe = Universe::new(seed);
+        let body = universe.home();
+        crate::life::of(&universe.planet(body), &universe.system(body.star).star)
+    });
+    for life in lives {
+        for boss in life.species.iter().filter(|s| s.boss) {
+            met += 1;
+            assert_eq!(boss.epithet, crate::life::names::epithet(boss));
+            assert!(!boss.name.contains(' '), "{} is one word", boss.name);
+            let words = format!("{} {}", boss.name, boss.epithet).to_lowercase();
+            let said = |word: &&str| words.split(' ').any(|w| w == *word);
+            let titled = epic.split(' ').find(said);
+            assert!(titled.is_none(), "{words} holds {titled:?}");
+        }
+    }
+    assert!(met > 0, "no home planet has a largest animal");
 }
 
 /// Boss stances never flee even at low health, and boss predators actively hunt robots.
@@ -110,24 +138,28 @@ fn a_robot_passes_under_the_belly_of_a_tall_giant() {
     );
 }
 
-/// Phase 2 enrage triggers below 50% HP, shortens special cooldown by 30%, upgrades BioBarrage
-/// from 3 to 5 projectiles, and exposes active windup labels.
+/// An animal wounded below half its health attacks 30% more often and spits 5 globs instead of 3,
+/// and its attacks have plain names of what the body does, shown only while it winds up.
 #[test]
 fn boss_mind_phase_two_enrage_and_specials() {
     let mut mind = BossMind::new();
     assert_eq!(mind.phase, 1);
-    assert_eq!(mind.barrage_count(), 3);
+    assert_eq!(mind.globs(), 3);
     let base_cd = mind.cooldown();
     assert!(!mind.check_enrage(0.6));
     assert!(mind.check_enrage(0.49));
     assert_eq!(mind.phase, 2);
-    assert_eq!(mind.barrage_count(), 5);
+    assert_eq!(mind.globs(), 5);
     assert!((mind.cooldown() - base_cd * 0.7).abs() < 1e-4);
-    mind.active = Some(BossSpecial::SeismicSlam);
+    let beat = mind.beat;
+    mind.begin(BossSpecial::Stomp, Vec3::NEG_Z, beat);
+    mind.beat.wind = 1.15;
     mind.timer = 0.5;
-    assert_eq!(mind.winding().map(|s| s.label()), Some("SEISMIC SLAM"));
+    assert_eq!(mind.winding().map(|s| s.label()), Some("Stomp"));
     mind.timer = 1.2;
     assert!(mind.winding().is_none());
+    let labels = [BossSpecial::Stomp, BossSpecial::Charge, BossSpecial::Spit].map(|s| s.label());
+    assert_eq!(labels, ["Stomp", "Charge", "Spit"]);
 }
 
 /// Melee `sense::first` selects the closest part contact along the swing segment, not whichever

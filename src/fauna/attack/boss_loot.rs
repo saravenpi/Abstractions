@@ -1,4 +1,4 @@
-//! Boss trophy cache drops when a solitary apex boss titan is slain.
+//! What the largest animal of a planet leaves on the ground when it dies.
 
 use bevy::prelude::*;
 
@@ -7,11 +7,12 @@ use crate::craft::matter::{
     ChargeKind, Class, Grade, Mineral, Stuff, Treatments, UNIT_MASS, bullet_mass, material,
 };
 use crate::craft::pack::Stack;
+use crate::fauna::guide::Seen;
 use crate::life::Species;
 use crate::life::body::PartKind;
 use crate::world::Terrain;
 
-/// Apex minerals guaranteed in every boss trophy cache.
+/// Minerals every one of them leaves.
 const APEX_TROPHIES: [Mineral; 5] = [
     Mineral::Wolframite,
     Mineral::Corundum,
@@ -20,12 +21,12 @@ const APEX_TROPHIES: [Mineral; 5] = [
     Mineral::Lonsdaleite,
 ];
 
-/// Emitted when a [`Species::boss`] creature dies so its trophy cache is dropped.
+/// Sent when an animal of a [`Species::boss`] species dies, so what it leaves is dropped.
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub struct BossSlain {
-    /// Index of the boss species in the planet's life.
+    /// Index of its species in the planet's life.
     pub species: u16,
-    /// Proper name of the slain boss species.
+    /// Name of its kind.
     pub name: String,
     /// Terrain seed of the planet.
     pub planet: u64,
@@ -54,7 +55,7 @@ fn trophy_tissue(species: &Species, planet: u64) -> Option<Thing> {
     }))
 }
 
-/// Appends the 5 apex minerals, 12 heavy bullets and 4 propellant charges for a slain boss.
+/// Appends the 5 minerals, 12 heavy bullets and 4 propellant charges the animal leaves.
 fn append_cache(shed: &mut Vec<Thing>, species: u16) {
     for mineral in APEX_TROPHIES {
         shed.push(Thing::Heap(Stack {
@@ -77,24 +78,30 @@ fn append_cache(shed: &mut Vec<Thing>, species: u16) {
     }));
 }
 
-/// Drops a generous boss trophy cache into [`Shed`] and announces the kill via [`Note`].
+/// Drops what the animal leaves into [`Shed`] and says in a [`Note`] that it died: by the name of its
+/// kind when the species was seen, as an animal with no name before.
 pub fn drop_trophy(
     mut slain: MessageReader<BossSlain>,
     terrain: Res<Terrain>,
     mut shed: ResMut<Shed>,
-    mut notes: MessageWriter<Note>,
+    (mut notes, seen): (MessageWriter<Note>, Option<Res<Seen>>),
 ) {
     let life = terrain.globe().life();
     for ev in slain.read() {
-        if let Some(species) = life.and_then(|l| l.species.get(usize::from(ev.species)))
-            && let Some(tissue) = trophy_tissue(species, ev.planet)
-        {
+        let species = life.and_then(|l| l.species.get(usize::from(ev.species)));
+        if let Some(tissue) = species.and_then(|s| trophy_tissue(s, ev.planet)) {
             shed.0.push(tissue);
         }
         append_cache(&mut shed.0, ev.species);
+        let known = species.zip(seen.as_deref());
+        let known = known.is_some_and(|(species, seen)| seen.has(species.id));
+        let who = if known {
+            ev.name.as_str()
+        } else {
+            "The animal"
+        };
         notes.write(Note(format!(
-            "Slain: {} — Boss trophy cache dropped!",
-            ev.name
+            "{who} is dead. What it dropped lies on the ground."
         )));
     }
 }

@@ -1,5 +1,5 @@
 //! The nodes of the boss life bar, at the top centre under the compass: the name, a meter of
-//! its health with the health just lost trailing behind, then "Phase 2" and the attack it winds
+//! its health with the health just lost trailing behind, then "Wounded" and the attack it winds
 //! up, in words. No frame, no badge and no fill behind: plain HUD over the world.
 //!
 //! ```text
@@ -44,7 +44,7 @@ pub(super) fn bar() -> impl Bundle {
         display: Display::None,
         ..default()
     };
-    let phase = text("Phase 2", theme::FONT_SMALL, theme::TEXT);
+    let phase = text("Wounded", theme::FONT_SMALL, theme::TEXT);
     let warn = text("", theme::FONT_SMALL, theme::WARN);
     (
         (BossFrame, column, Pickable::IGNORE),

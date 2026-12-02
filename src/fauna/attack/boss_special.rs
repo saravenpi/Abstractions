@@ -1,66 +1,155 @@
-//! The special attacks of a boss: what each is called, how long it winds up and lasts, and the
-//! gesture its body makes, which the player reads it from.
+//! The three attacks of the largest animal of a planet: what each is called, what body it needs, how
+//! long it winds up, strikes and rests, and the gesture the body makes, which the player reads it
+//! from. The times come from the size of the body and the gravity, as the gaits do.
 
+use std::f32::consts::{PI, TAU};
+
+use super::anatomy::mouth;
+use super::brace::{shaped, spans};
 use super::kinds::Kind;
-use super::timing::Attacking;
-use super::tune::{AFTER, DASH, RAMPAGE, STRIKE};
+use super::limbs::Broken;
+use super::timing::wind;
+use super::tune::{
+    CHARGE, CHARGE_RUN, FALL, GRIP, HEAD_DOWN, REAR, SCRAPE, SLOWEST, SPIT, STOMP, SWELL,
+};
+use crate::fauna::motion::brace::Brace;
+use crate::life::Species;
+use crate::life::body::Locomotion;
 
-/// Special attack a boss titan can telegraph and unleash.
+/// An attack only the largest animal of a planet makes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BossSpecial {
-    /// The boss rears and stamps: a shockwave runs out over the ground from it and strikes where its
-    /// ring passes a robot on the ground. A robot in the air over the ring takes nothing.
-    SeismicSlam,
-    /// The boss ducks its head, then sprints straight on and strikes what its body runs into, and
-    /// stands open after.
-    RampageCharge,
-    /// The boss draws its head back, then throws 3 (Phase 1) or 5 (Phase 2) glowing bolts on an arc:
-    /// each strikes only what its ball touches.
-    BioBarrage,
+    /// It rears, then drops on its forefeet: the feet strike what is under them as they come down, and
+    /// a ring of dust runs out over the ground from where they land.
+    Stomp,
+    /// It lowers its head and scrapes a forefoot, then runs head first, turning only as fast as its
+    /// feet grip, and strikes what its head, its horns or its chest run into.
+    Charge,
+    /// It draws a breath, its chest swelling, then throws its head and spits: each glob flies on an
+    /// arc and strikes only what it touches.
+    Spit,
+}
+
+/// The three spans of one attack, in seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Beat {
+    /// The wind-up, in which the body prepares and nothing is harmed.
+    pub wind: f32,
+    /// The strike, the only span in which the body harms.
+    pub strike: f32,
+    /// The rest after it, in which the animal stands open.
+    pub rest: f32,
+}
+
+impl Beat {
+    /// Returns true `t` seconds into the attack while it strikes.
+    pub fn striking(&self, t: f32) -> bool {
+        t >= self.wind && t < self.wind + self.strike
+    }
+
+    /// Returns the seconds the whole attack lasts.
+    pub fn length(&self) -> f32 {
+        self.wind + self.strike + self.rest
+    }
+}
+
+/// Returns how high one forefoot is lifted and how far ahead it is, as shares of the leg, `t` seconds
+/// into a wind-up of `wind` seconds: it reaches ahead, comes down and drags back [`SCRAPE`] times.
+fn scrape(t: f32, wind: f32) -> (f32, f32) {
+    let turn = ((t / wind.max(1e-3)).clamp(0.0, 1.0) * SCRAPE.2).fract();
+    let lift = (PI * turn).sin();
+    (SCRAPE.0 * lift * lift, 0.5 * SCRAPE.1 * (TAU * turn).sin())
+}
+
+/// Returns the brace of a charge `t` seconds into `beat`, wound up and thrown as `spans`, by a body
+/// `length` metres long: the head goes down and one forefoot scrapes in the wind-up, and the head
+/// stays down for the whole run.
+fn charging(beat: &Beat, t: f32, spans: (f32, f32), length: f32) -> Brace {
+    let ducked = shaped(Kind::Charge, spans, length);
+    let (lift, claw) = if t < beat.wind {
+        scrape(t, beat.wind)
+    } else {
+        (0.0, 0.0)
+    };
+    let neck = if beat.striking(t) {
+        -HEAD_DOWN
+    } else {
+        ducked.neck
+    };
+    Brace {
+        lift,
+        claw,
+        only: i8::from(lift > 0.0 || claw != 0.0),
+        neck,
+        ..ducked
+    }
 }
 
 impl BossSpecial {
-    /// Returns the uppercase HUD callout label for this special attack.
+    /// Returns the plain name of the attack, as the bar shows it while the animal winds up.
     pub fn label(self) -> &'static str {
         match self {
-            BossSpecial::SeismicSlam => "SEISMIC SLAM",
-            BossSpecial::RampageCharge => "RAMPAGE CHARGE",
-            BossSpecial::BioBarrage => "BIO BARRAGE",
+            BossSpecial::Stomp => "Stomp",
+            BossSpecial::Charge => "Charge",
+            BossSpecial::Spit => "Spit",
         }
     }
 
-    /// Returns the telegraph windup duration in seconds before impact or launch.
-    pub fn windup(self) -> f32 {
+    /// Returns true when the body of `species`, its parts broken as `broken`, can make the attack: a
+    /// stomp needs front legs to rear on, a charge legs to run on, and a spit a mouth.
+    pub fn can(self, species: &Species, broken: Broken) -> bool {
+        let body = &species.body;
+        let walks = body.locomotion == Locomotion::Walk && broken.lame(body) == 0.0;
         match self {
-            BossSpecial::SeismicSlam => 1.15,
-            BossSpecial::RampageCharge => 0.9,
-            BossSpecial::BioBarrage => 0.85,
+            BossSpecial::Stomp => walks && body.legs.iter().any(|leg| leg.rank == 0),
+            BossSpecial::Charge => walks,
+            BossSpecial::Spit => mouth(body, broken),
         }
     }
 
-    /// Returns the seconds the whole special lasts: its windup, then the charge and the rest after
-    /// it, or the moment a slam or a barrage takes to play out.
-    pub fn length(self) -> f32 {
-        match self {
-            BossSpecial::RampageCharge => self.windup() + RAMPAGE.1 + RAMPAGE.2,
-            _ => self.windup() + AFTER,
-        }
-    }
-
-    /// Returns the gesture the body makes `timer` seconds into the special, as an attack whose blow
-    /// arrives when the windup ends: it rears and stamps for a slam, ducks its horns for a charge and
-    /// draws back then throws its head for a barrage.
-    pub fn gesture(self, timer: f32) -> Attacking {
-        let (kind, blow) = match self {
-            BossSpecial::SeismicSlam => (Kind::Trample, DASH),
-            BossSpecial::RampageCharge => (Kind::Charge, 0.0),
-            BossSpecial::BioBarrage => (Kind::Lunge, STRIKE),
+    /// Returns the spans of the attack for a body of `species` under `gravity`: each is a share of the
+    /// wind-up of its size ([`wind`], at most [`SLOWEST`]), so a larger animal is slower. The strike of
+    /// a stomp is the fall of its reared front, the strike of a charge the run of [`CHARGE_RUN`] body
+    /// lengths, and the rest of a charge is at least the time its feet take to stop it.
+    pub fn beat(self, species: &Species, gravity: f32) -> Beat {
+        let (length, g) = (species.body.length, gravity.max(1e-3));
+        let base = wind(length, g).min(SLOWEST);
+        let top = species.history.speed.max(0.1);
+        let (wind, strike, rest) = match self {
+            BossSpecial::Stomp => {
+                let fall = (length * REAR[0].sin() / g).sqrt();
+                (STOMP.0, fall.clamp(FALL.0, FALL.1), STOMP.1 * base)
+            }
+            BossSpecial::Charge => {
+                let run = (CHARGE_RUN.0 * length / top).clamp(CHARGE_RUN.1, CHARGE_RUN.2);
+                (CHARGE.0, run, (CHARGE.1 * base).max(top / (GRIP * g)))
+            }
+            BossSpecial::Spit => (SPIT.0, SPIT.1 * base, SPIT.2 * base),
         };
-        Attacking {
-            kind,
-            t: timer,
-            wind: (self.windup() - blow).max(0.1),
-            struck: true,
+        Beat {
+            wind: wind * base,
+            strike,
+            rest,
+        }
+    }
+
+    /// Returns how the body, `length` metres long, holds itself `t` seconds into `beat`: it rears and
+    /// drops on its forefeet for a stomp, lowers its head and scrapes for a charge, and for a spit
+    /// lifts its head, opens its mouth and swells its chest, then throws the head out.
+    pub fn brace(self, beat: &Beat, t: f32, length: f32) -> Brace {
+        let (load, thrown) = spans(t, (beat.wind, beat.strike, beat.rest));
+        match self {
+            BossSpecial::Stomp => shaped(Kind::Trample, (load, thrown), length),
+            BossSpecial::Charge => charging(beat, t, (load, thrown), length),
+            BossSpecial::Spit => {
+                let drawn = shaped(Kind::Lunge, (load, thrown), length);
+                Brace {
+                    gape: load.max(thrown),
+                    swell: SWELL * load,
+                    pitch: drawn.pitch + REAR[1] * load,
+                    ..drawn
+                }
+            }
         }
     }
 }

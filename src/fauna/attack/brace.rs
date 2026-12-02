@@ -28,13 +28,12 @@ fn ease(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Returns how loaded the body is and how far its weight is thrown, each 0 to 1, `t` seconds into an
-/// attack of `wind` seconds of wind-up, `blow` of blow and a recovery of [`RECOVER`] wind-ups: loaded
-/// builds in the wind-up and is released in the blow, thrown is the blow and then dies away over the
-/// recovery.
-pub fn phases(t: f32, wind: f32, blow: f32) -> (f32, f32) {
+/// Returns how loaded the body is and how far its weight is thrown, each 0 to 1, `t` seconds into a
+/// beat of `wind` seconds of wind-up, `blow` of blow and `recover` of recovery: loaded builds in the
+/// wind-up and is released in the blow, thrown is the blow and then dies away over the recovery.
+pub fn spans(t: f32, (wind, blow, recover): (f32, f32, f32)) -> (f32, f32) {
     let wind = wind.max(f32::EPSILON);
-    let recover = (RECOVER * wind).max(f32::EPSILON);
+    let recover = recover.max(f32::EPSILON);
     if t < wind {
         (ease(t / wind), 0.0)
     } else if t < wind + blow {
@@ -45,14 +44,24 @@ pub fn phases(t: f32, wind: f32, blow: f32) -> (f32, f32) {
     }
 }
 
-/// Returns the brace of an animal of body length `length` metres making `attack`: the hips drop by
-/// [`CROUCH`] of the hip height times the commitment, the weight moves back by [`WEIGHT`] body lengths
-/// times it, the body rears, ducks or turns its flank as the attack asks, and the same amounts run
-/// the other way as the weight is thrown.
+/// Returns [`spans`] for an attack of `wind` seconds of wind-up and `blow` of blow, whose recovery
+/// lasts [`RECOVER`] wind-ups.
+pub fn phases(t: f32, wind: f32, blow: f32) -> (f32, f32) {
+    spans(t, (wind, blow, RECOVER * wind.max(f32::EPSILON)))
+}
+
+/// Returns the brace of an animal of body length `length` metres making `attack`: see [`shaped`].
 pub fn brace(attack: &Attacking, length: f32) -> Brace {
-    let kind = attack.kind;
+    let spans = phases(attack.t, attack.wind, attack.blow());
+    shaped(attack.kind, spans, length)
+}
+
+/// Returns the brace of a body `length` metres long in an attack of `kind`, `load` wound up and
+/// `thrown` out, each 0 to 1: the hips drop by [`CROUCH`] of the hip height times the commitment, the
+/// weight moves back by [`WEIGHT`] body lengths times it, the body rears, ducks or turns its flank as
+/// the attack asks, and the same amounts run the other way as the weight is thrown.
+pub fn shaped(kind: Kind, (load, thrown): (f32, f32), length: f32) -> Brace {
     let commit = COMMIT[kind as usize];
-    let (load, thrown) = phases(attack.t, attack.wind, attack.blow());
     let (rear, duck, turn) = match kind {
         Kind::Trample => (REAR[0], 0.0, 0.0),
         Kind::Swipe => (REAR[1], 0.0, 0.0),
@@ -109,7 +118,7 @@ fn striker(kind: Kind, (load, thrown): (f32, f32)) -> Brace {
 /// Returns the dip that throws the head of `beast` at a robot whose middle is at `foe` in its frame:
 /// the slope from the root of its neck down to the nearest height of the robot, less the dip a head
 /// thrown at nothing has. It is 0 for a body with no neck.
-fn dip(beast: &Beast, foe: Vec3) -> f32 {
+pub(super) fn dip(beast: &Beast, foe: Vec3) -> f32 {
     let neck = beast.motion.strands.iter().find(|s| s.kind == Chain::Neck);
     let Some(&root) = neck.and_then(|s| s.points.first()) else {
         return 0.0;

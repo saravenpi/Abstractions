@@ -15,6 +15,8 @@ mod tests_fleck;
 
 use bevy::prelude::*;
 
+pub use pool::SLOTS;
+
 use crate::screens::{Screen, playing};
 
 /// A fleck to throw. Send it and the pool takes a slot for it.

@@ -1,31 +1,40 @@
-//! Multi-phase boss state: its phase, its cooldown and the special it is making.
+//! The state of the largest animal of a planet in a fight: how hurt it is, when it may attack again,
+//! and the attack it is making.
 
 use bevy::prelude::*;
 
-pub use super::boss_special::BossSpecial;
+pub use super::boss_special::{Beat, BossSpecial};
 
-/// Base seconds between boss special attacks in Phase 1.
+/// Seconds between two attacks of an animal that is not badly hurt.
 const BASE_CD: f32 = 7.5;
 
-/// Multi-phase combat state attached to every spawned boss beast.
+/// The fight of one of the largest animals of a planet, on each of them as it is drawn.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BossMind {
-    /// Combat phase: 1 above half health, 2 once enraged below 50% HP.
+    /// 1 above half its health, 2 once it is wounded below it and attacks more often.
     pub phase: u8,
-    /// Seconds remaining before the next special attack may start.
+    /// Seconds before it may start its next attack.
     pub special_cd: f32,
-    /// Currently executing special attack, if any.
+    /// The attack it is making, if any.
     pub active: Option<BossSpecial>,
-    /// Seconds elapsed in the active special attack.
+    /// Seconds since that attack began.
     pub timer: f32,
-    /// Locked horizontal direction of the active special in the beast's local frame.
+    /// The flat unit way of the attack in the frame of the animal: where it aimed, and for a charge
+    /// the way it runs now.
     pub target_dir: Vec3,
-    /// True once the active special sent its wave or its bolts, or its charge struck.
+    /// True once the body struck the robot in this attack.
     pub landed: bool,
+    /// The spans of the attack, from the size of the body.
+    pub beat: Beat,
+    /// True once the attack sent what it sends once: the ring of dust of a stomp, the globs of a
+    /// spit, the first stride of a charge.
+    pub sent: bool,
+    /// Metres per second the body runs at in a charge.
+    pub pace: f32,
 }
 
 impl BossMind {
-    /// Returns a fresh Phase 1 boss mind.
+    /// Returns the mind of an animal that is whole and has not attacked yet.
     pub fn new() -> Self {
         Self {
             phase: 1,
@@ -34,11 +43,14 @@ impl BossMind {
             timer: 0.0,
             target_dir: Vec3::NEG_Z,
             landed: false,
+            beat: Beat::default(),
+            sent: false,
+            pace: 0.0,
         }
     }
 
-    /// Transitions to Phase 2 enrage when `hp_share < 0.5`, shortening cooldown by 30%, and
-    /// returns true on the transition frame.
+    /// Marks the animal wounded when `hp_share` is under a half, which shortens the wait before its
+    /// next attack by 30%, and returns true on the frame it happens.
     pub fn check_enrage(&mut self, hp_share: f32) -> bool {
         if self.phase == 1 && hp_share < 0.5 {
             self.phase = 2;
@@ -48,7 +60,7 @@ impl BossMind {
         false
     }
 
-    /// Returns the special cooldown in seconds for the current phase.
+    /// Returns the seconds between two attacks: 30% fewer once it is wounded.
     pub fn cooldown(&self) -> f32 {
         if self.phase >= 2 {
             BASE_CD * 0.7
@@ -57,25 +69,28 @@ impl BossMind {
         }
     }
 
-    /// Returns the number of projectiles fired by [`BossSpecial::BioBarrage`] in the current phase.
-    pub fn barrage_count(&self) -> usize {
+    /// Returns how many globs one [`BossSpecial::Spit`] throws: 3, and 5 once it is wounded.
+    pub fn globs(&self) -> usize {
         if self.phase >= 2 { 5 } else { 3 }
     }
 
-    /// Returns the active special while it is still inside its telegraph windup window.
+    /// Returns the attack it is winding up, while nothing of it can harm yet.
     pub fn winding(&self) -> Option<BossSpecial> {
-        self.active.filter(|s| self.timer < s.windup())
+        self.active.filter(|_| self.timer < self.beat.wind)
     }
 
-    /// Starts `special` along the unit `way` in the beast's local frame.
-    pub fn begin(&mut self, special: BossSpecial, way: Vec3) {
+    /// Starts `special` along the flat unit `way` in the frame of the animal, with the spans `beat`.
+    pub fn begin(&mut self, special: BossSpecial, way: Vec3, beat: Beat) {
         self.active = Some(special);
         self.timer = 0.0;
         self.target_dir = way;
         self.landed = false;
+        self.beat = beat;
+        self.sent = false;
+        self.pace = 0.0;
     }
 
-    /// Ends the active special and arms the cooldown of the phase.
+    /// Ends the attack and starts the wait before the next.
     pub fn finish(&mut self) {
         self.active = None;
         self.timer = 0.0;

@@ -1,5 +1,6 @@
 //! Tests of seen marking: plants count as seen on the planet, a creature within 40 m of the
-//! robot marks its species, one farther away does not, and the seen species survive a save.
+//! robot marks its species, one farther away does not, the seen species survive a save, and an
+//! animal has no name for the player until its species was seen.
 
 use std::sync::Arc;
 
@@ -7,7 +8,7 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
 use super::rig::web;
-use super::seen::{SIGHT, Seen, sight, sighted, store};
+use super::seen::{SIGHT, STRANGER, Seen, sight, sighted, store};
 use crate::fauna::Creature;
 use crate::life::Guild;
 use crate::player::Player;
@@ -141,4 +142,20 @@ fn a_species_is_seen_by_the_local_robot_with_another_player_present() {
     world.run_system_once(sight).expect("sight runs");
     let seen = app.world().resource::<Seen>();
     assert!(seen.has(animals[0].id) && !seen.has(animals[1].id));
+}
+
+/// Meeting an animal tells nothing of it: every animal, the largest of the planet too, is an unknown
+/// animal until its species was seen, and carries the plain name of its kind after.
+#[test]
+fn an_animal_is_unknown_until_its_species_is_seen() {
+    for life in super::rig::lives(12) {
+        let mut seen = Seen::default();
+        let animals = life.species.iter();
+        for species in animals.filter(|s| s.role.guild != Guild::Producer) {
+            assert_eq!(seen.called(species), STRANGER, "{}", species.name);
+            assert!(seen.mark(species.id));
+            assert_eq!(seen.called(species), species.name);
+        }
+    }
+    assert_eq!(STRANGER, "Unknown animal");
 }

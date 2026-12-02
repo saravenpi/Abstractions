@@ -1,4 +1,4 @@
-//! Tests of the boss life bar: a name over a meter with "Phase 2" in words, with no frame, no
+//! Tests of the boss life bar: a name over a meter with "Wounded" in words, with no frame, no
 //! badge and no fill behind, in theme tokens only, and room for a name of any length.
 
 use bevy::prelude::*;
@@ -45,7 +45,7 @@ fn the_bar_has_no_frame_and_no_fill_behind() {
     assert_eq!(fill::<BossFill>(&mut world), theme::TEXT);
 }
 
-/// The name is 20 pixels in `TEXT`, the phase reads "Phase 2" at 16 in `TEXT`, and the attack
+/// The name is 20 pixels in `TEXT`, the phase reads "Wounded" at 16 in `TEXT`, and the attack
 /// the boss winds up is 16 in the warning colour: two sizes, both on the type scale.
 #[test]
 fn the_bar_says_its_state_in_words() {
@@ -54,7 +54,7 @@ fn the_bar_says_its_state_in_words() {
     let (size, colour, _) = written::<BossTitle>(&mut world);
     assert_eq!((size, colour), (theme::FONT_BODY, theme::TEXT));
     let phase = written::<BossPhase>(&mut world);
-    assert_eq!(phase, (theme::FONT_SMALL, theme::TEXT, "Phase 2".into()));
+    assert_eq!(phase, (theme::FONT_SMALL, theme::TEXT, "Wounded".into()));
     let (size, colour, _) = written::<BossWarn>(&mut world);
     assert_eq!((size, colour), (theme::FONT_SMALL, theme::WARN));
     let mut hidden = world.query_filtered::<&Node, Or<(With<BossPhase>, With<BossWarn>)>>();

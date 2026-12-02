@@ -4,6 +4,7 @@
 //! The runtime keeps one [`Motion`] per individual, steps it with a [`Drive`] and the ground height, and
 //! copies [`Motion::pose`] onto the parts.
 
+pub mod beat;
 pub mod brace;
 mod carry;
 pub mod chain;

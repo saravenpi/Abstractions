@@ -14,6 +14,8 @@ mod key;
 mod log_tests;
 mod model;
 #[cfg(test)]
+mod model_tests;
+#[cfg(test)]
 mod moon_tests;
 #[cfg(test)]
 mod old_tests;

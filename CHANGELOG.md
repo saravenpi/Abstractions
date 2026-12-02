@@ -106,6 +106,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Each move has its own strength: the third blow of a string lands 1.3 times a light blow, a running blow 1.2, a plunge 1.7 and a heavy blow 1.8, so a spear thrust lands heavy as a heavy blow or a plunge. Holding the button into a heavy blow costs 60 percent more stamina, and stays light when the stamina is not there.
 - Stamina comes back at half its pace while the guard is up.
 - A hit pauses the fight once, for 4 frames on a light blow up to 12 on the heaviest; a glancing blow, a guarded one and a gun round pause shorter.
+- Drawing the bow costs stamina, up to 10 points for a full draw.
 
 ### Fixed
 

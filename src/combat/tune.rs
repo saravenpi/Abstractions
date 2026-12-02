@@ -48,6 +48,10 @@ pub const DODGE_COST: f32 = 25.0;
 /// Stamina a swing costs, in points: a base and a share per kilogram of the tool.
 pub const SWING_COST: [f32; 2] = [8.0, 6.0];
 
+/// Stamina a full draw of the bow costs, in points, paid by the share of the draw as the arrow
+/// leaves.
+pub const DRAW_COST: f32 = 10.0;
+
 /// Stamina a blocked blow costs per joule that the guard takes, in points.
 pub const GUARD_COST: f32 = 0.06;
 

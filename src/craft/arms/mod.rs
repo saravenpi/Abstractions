@@ -1,6 +1,7 @@
 //! The weapon catalogue: every weapon a robot can make, as data. Each names its family (a hand
-//! weapon's figure or a gun's chassis), the workshop recipe that makes it, its moveset for the
-//! animation and the effect hints for the combat effects. Hand weapons are builds of the crafting
+//! weapon's figure or a gun's chassis), the workshop recipe that makes it, the moveset id of its
+//! family in `crate::avatar::strike::moves`, whose tables time and power every move, and the
+//! effect hints for the combat effects. Hand weapons are builds of the crafting
 //! physics, so their mass, reach, swing and blow follow from their form, their head and the world;
 //! guns carry their numbers on their chassis.
 //!
@@ -12,9 +13,6 @@
 
 mod form;
 mod hint;
-mod moves;
-mod moves_gun;
-mod stats;
 mod tier;
 pub mod tune;
 
@@ -27,8 +25,6 @@ mod tests_moves;
 
 pub use form::{FORMS, Form, form_of};
 pub use hint::{Hint, Muzzle, Trail};
-pub use moves::{MOVESETS, Move, Moveset, move_id, moveset};
-pub use stats::{Stats, hand, ranged};
 pub use tier::{HEADS, Tier};
 
 use crate::combat::Blow::{Blast, Blunt, Pierce, Shot, Slash};
@@ -60,19 +56,17 @@ pub struct Weapon {
     /// The animation family whose moves it plays: 1 knife, 2 sword, 3 greatsword, 4 spear, 5 axe,
     /// 6 hammer, 7 twin blades, 8 sidearm, 9 rifle, 10 shotgun, 11 beam, 12 launcher, 13 bow.
     pub moveset: u8,
-    /// The id of its timing table in [`MOVESETS`].
-    pub timing: u16,
     /// What it asks of the combat effects.
     pub hint: Hint,
 }
 
 /// Returns the catalogue entry `name` of `family`, made by `recipe`, playing the animation family
-/// `moveset` on the timing table `timing`, with the effect `hint`.
+/// `moveset`, with the effect `hint`.
 const fn arm(
     name: &'static str,
     family: Family,
     recipe: &'static str,
-    (moveset, timing): (u8, u16),
+    moveset: u8,
     hint: Hint,
 ) -> Weapon {
     Weapon {
@@ -80,7 +74,6 @@ const fn arm(
         family,
         recipe,
         moveset,
-        timing,
         hint,
     }
 }
@@ -91,119 +84,119 @@ pub const WEAPONS: [Weapon; 17] = [
         "Knife",
         Family::Hand(Figure::Knife),
         "knife",
-        (1, 1),
+        1,
         held(Slash, [Light, Light], Trail::Thin),
     ),
     arm(
         "Sword",
         Family::Hand(Figure::Blade),
         "sword",
-        (2, 2),
+        2,
         held(Slash, [Light, Heavy], Trail::Thin),
     ),
     arm(
         "Greatsword",
         Family::Hand(Figure::Greatsword),
         "greatsword",
-        (3, 3),
+        3,
         held(Slash, [Heavy, Crushing], Trail::Broad),
     ),
     arm(
         "Glaive",
         Family::Hand(Figure::Glaive),
         "glaive",
-        (3, 4),
+        3,
         held(Slash, [Heavy, Heavy], Trail::Broad),
     ),
     arm(
         "Axe",
         Family::Hand(Figure::Axe),
         "axe",
-        (5, 5),
+        5,
         held(Slash, [Heavy, Crushing], Trail::Broad),
     ),
     arm(
         "Spear",
         Family::Hand(Figure::Spear),
         "spear",
-        (4, 6),
+        4,
         held(Pierce, [Light, Heavy], Trail::None),
     ),
     arm(
         "Javelin",
         Family::Hand(Figure::Javelin),
         "javelin",
-        (4, 7),
+        4,
         held(Pierce, [Light, Heavy], Trail::None),
     ),
     arm(
         "Hammer",
         Family::Hand(Figure::Hammer),
         "hammer",
-        (6, 8),
+        6,
         held(Blunt, [Heavy, Crushing], Trail::Heavy),
     ),
     arm(
         "Maul",
         Family::Hand(Figure::Maul),
         "maul",
-        (6, 9),
+        6,
         held(Blunt, [Crushing, Crushing], Trail::Heavy),
     ),
     arm(
         "Club",
         Family::Hand(Figure::Club),
         "club",
-        (6, 10),
+        6,
         held(Blunt, [Light, Heavy], Trail::Heavy),
     ),
     arm(
         "Pistol",
         Family::Ranged(GunKind::FlintlockPistol),
         "flintlock_pistol",
-        (GunKind::FlintlockPistol.family(), 20),
+        GunKind::FlintlockPistol.family(),
         gun(Shot, [Light, Light], Muzzle::Flash, false),
     ),
     arm(
         "Rifle",
         Family::Ranged(GunKind::MineralRifle),
         "mineral_rifle",
-        (GunKind::MineralRifle.family(), 21),
+        GunKind::MineralRifle.family(),
         gun(Shot, [Heavy, Heavy], Muzzle::Flash, true),
     ),
     arm(
         "Shotgun",
         Family::Ranged(GunKind::Shotgun),
         "shotgun",
-        (GunKind::Shotgun.family(), 22),
+        GunKind::Shotgun.family(),
         gun(Shot, [Heavy, Heavy], Muzzle::Burst, true),
     ),
     arm(
         "Burst carbine",
         Family::Ranged(GunKind::BurstCarbine),
         "burst_carbine",
-        (GunKind::BurstCarbine.family(), 23),
+        GunKind::BurstCarbine.family(),
         gun(Shot, [Light, Light], Muzzle::Flash, true),
     ),
     arm(
         "Charge beam",
         Family::Ranged(GunKind::ChargeBeam),
         "charge_beam",
-        (GunKind::ChargeBeam.family(), 24),
+        GunKind::ChargeBeam.family(),
         gun(Shot, [Heavy, Crushing], Muzzle::Glow, false),
     ),
     arm(
         "Launcher",
         Family::Ranged(GunKind::Launcher),
         "launcher",
-        (GunKind::Launcher.family(), 25),
+        GunKind::Launcher.family(),
         gun(Blast, [Crushing, Crushing], Muzzle::Thump, false),
     ),
     arm(
         "Bow",
         Family::Ranged(GunKind::Bow),
         "bow",
-        (GunKind::Bow.family(), 26),
+        GunKind::Bow.family(),
         gun(Pierce, [Light, Heavy], Muzzle::Snap, false),
     ),
 ];

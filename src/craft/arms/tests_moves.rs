@@ -1,57 +1,28 @@
-//! Timing table tests: every move is told, connects and recovers, heavier families are slower,
-//! and every move has its own wire id.
+//! Moveset tests: each hand weapon plays the melee family of `crate::avatar::strike::moves` its
+//! figure fights like, whose tables time and power every move: 1 knife, 2 sword, 3 greatsword,
+//! 4 spear, 5 axe, 6 hammer.
 
-use super::{MOVESETS, move_id, moveset};
+use super::{Family, moveset_of};
+use crate::craft::build::Figure;
 
-/// Shortest windup a hand weapon may have, so a player can read the blow, in seconds.
-const TOLD: f32 = 0.1;
-
-/// Every move has a windup, an active window and a recovery; hand moves are told and end in
-/// under two seconds.
+/// Every figure names the family it fights like: a glaive swings as a greatsword, a javelin stabs
+/// as a spear, a maul and a club smash as a hammer.
 #[test]
-fn every_move_has_three_phases() {
-    for set in &MOVESETS {
-        for step in set.moves {
-            assert!(step.windup > 0.0, "{} {}", set.id, step.name);
-            assert!(
-                step.active > 0.0 && step.recover > 0.0,
-                "{} {}",
-                set.id,
-                step.name
-            );
-            if set.id < 20 {
-                assert!(step.windup >= TOLD, "{} {}", set.id, step.name);
-                assert!(step.windup + step.active + step.recover < 2.0);
-            }
-        }
-    }
-}
-
-/// The knife is the quickest, the maul the slowest, and every heavy is slower than its first light.
-#[test]
-fn heavier_families_swing_slower() {
-    let total = |id: u16, at: usize| {
-        let step = moveset(id).expect("the moveset").moves[at];
-        step.windup + step.active + step.recover
-    };
-    for set in MOVESETS.iter().filter(|set| set.id < 20) {
-        assert!(total(1, 0) <= total(set.id, 0));
-        assert!(total(9, 0) >= total(set.id, 0));
-        assert!(total(set.id, 3) > total(set.id, 0), "{}", set.id);
-        assert!(set.moves[3].heavy && !set.moves[0].heavy);
-    }
-}
-
-/// Move ids never collide across movesets.
-#[test]
-fn move_ids_are_unique() {
-    let mut seen = Vec::new();
-    for set in &MOVESETS {
-        assert!(set.moves.len() < 16);
-        for at in 0..set.moves.len() {
-            let id = move_id(set.id, at);
-            assert!(!seen.contains(&id), "{id}");
-            seen.push(id);
-        }
+fn every_figure_plays_its_family() {
+    let table = [
+        (Figure::Knife, 1),
+        (Figure::Blade, 2),
+        (Figure::Greatsword, 3),
+        (Figure::Glaive, 3),
+        (Figure::Spear, 4),
+        (Figure::Javelin, 4),
+        (Figure::Axe, 5),
+        (Figure::Hammer, 6),
+        (Figure::Maul, 6),
+        (Figure::Club, 6),
+    ];
+    assert_eq!(table.len(), Figure::ALL.len());
+    for (figure, moveset) in table {
+        assert_eq!(moveset_of(Family::Hand(figure)), moveset, "{figure:?}");
     }
 }

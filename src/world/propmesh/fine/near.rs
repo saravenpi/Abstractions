@@ -5,12 +5,13 @@
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
-use super::fine_of;
 use super::sheet::Sheet;
+use super::{Fine, fine_of};
 use crate::world::colormap;
 use crate::world::propmesh::cover::{Leaf, centre, maps};
 use crate::world::propmesh::grown;
 use crate::world::propmesh::merge::{Soup, base};
+use crate::world::propmesh::tune::NEAR_TRIS;
 use crate::world::scatter::{Placement, Rig};
 
 /// The near meshes of the big props of one chunk, in its frame.
@@ -40,16 +41,30 @@ fn plain(wood: &mut Sheet, p: &Placement, (origin, rot): (Vec3, Quat)) {
     wood.corners.extend(first..wood.points.len() as u32);
 }
 
+/// Returns the triangles of the near look `fine`.
+fn cost(fine: &Fine) -> usize {
+    fine.wood.tris() + fine.leaf.tris()
+}
+
 /// Merges every placed big prop into the near meshes of its chunk, in the frame of `rig`. Each prop is one
-/// rigid piece that stands along the local up at its origin, as in the plain mesh. It bakes the atlas the
+/// rigid piece that stands along the local up at its origin, as in the plain mesh. The props nearest
+/// `focus`, a point of the chunk frame, take their near look first; once the near looks laid add up to
+/// [`NEAR_TRIS`] triangles, the props left keep their plain facets, as a stone does. It bakes the atlas the
 /// first time, reads only its arguments and the shared looks, and is safe on any thread.
-pub fn near_props_on(props: &[Placement], rig: &Rig) -> Near {
+pub fn near_props_on(props: &[Placement], rig: &Rig, focus: Vec3) -> Near {
     maps();
-    let (mut wood, mut leaf) = (Sheet::default(), Sheet::default());
-    for p in props {
-        let pose = rig.pose(p);
-        match fine_of(p.plant, p.variant) {
+    let mut posed: Vec<_> = props.iter().map(|p| (p, rig.pose(p))).collect();
+    posed.sort_by(|a, b| {
+        a.1.0
+            .distance_squared(focus)
+            .total_cmp(&b.1.0.distance_squared(focus))
+    });
+    let (mut wood, mut leaf, mut spent) = (Sheet::default(), Sheet::default(), 0);
+    for (p, pose) in posed {
+        let fine = fine_of(p.plant, p.variant).filter(|fine| spent + cost(fine) <= NEAR_TRIS);
+        match fine {
             Some(fine) => {
+                spent += cost(&fine);
                 wood.lay(&fine.wood, pose, p.scale);
                 leaf.lay(&fine.leaf, pose, p.scale);
             }

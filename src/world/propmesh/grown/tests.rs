@@ -43,6 +43,7 @@ fn dials(arch: u8, on: bool, layers: u8, dressed: bool) -> Dials {
         architecture: arch,
         form: Form {
             height: 3.0,
+            stout: 1.0,
             layers,
             leaf: if on { 1.4 } else { 0.15 },
             needles: on && arch == 0 && layers.is_multiple_of(2),

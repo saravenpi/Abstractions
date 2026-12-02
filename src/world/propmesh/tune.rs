@@ -1,0 +1,67 @@
+//! Tuning constants of the plants: how slender a tall tree is, how dense a crown must be to carry an inner
+//! mass, what that mass is made of, what the near look of one chunk may cost and how far it reaches.
+
+/// Height in metres up to which a tree keeps the stout trunk of its reference mesh.
+pub const STOUT: f32 = 4.0;
+
+/// Power by which the girth of a trunk, against its height, falls past [`STOUT`], unitless: the radius of a
+/// trunk then grows with its height to the power 0.55, 0.24 m at 4 m, 0.58 m at 20 m and 0.85 m at 40 m.
+pub const TAPER: f32 = 0.45;
+
+/// Width of the crown of the most slender tree against its reference crown, and how much more for the
+/// stoutest, unitless: a tree of 30 m spreads its crown about 0.7 times as wide for its height as one of 4 m.
+pub const NARROW: (f32, f32) = (0.45, 0.55);
+
+/// Share of the height of a tree by which the densest crown starts lower on the trunk, unitless.
+pub const CROWN_DROP: f32 = 0.14;
+
+/// Share of the height of a tree by which the crown of the most slender tree starts higher, unitless.
+pub const TALL_RISE: f32 = 0.25;
+
+/// Share of its radius a clump of leaves loses under the openest crown, and gains under the densest,
+/// unitless.
+pub const CLUMP: (f32, f32) = (0.2, 0.3);
+
+/// Share of its brightness the far clumps of the densest crown lose, unitless: the near look shows the dark
+/// inside of the crown between its leaves, and the far one must be as dark on the whole.
+pub const FAR_SHADE: f32 = 0.3;
+
+/// Crown density, from 0 to 1, from which a crown carries an inner mass and reads as one volume. Under it a
+/// crown is leaf cards on its branches alone, and the sky shows through it.
+pub const OPEN: f32 = 0.3;
+
+/// Crown density, from 0 to 1, from which a crown is full: a mass at its heart too, a third needle card on
+/// every conifer branch, one more tier of needles far away.
+pub const DENSE: f32 = 0.6;
+
+/// Radius of the inner mass of a clump against the radius of the clump, for the openest crown that has one
+/// and how much more for the densest, unitless.
+pub const SHELL: (f32, f32) = (0.55, 0.25);
+
+/// Brightness of the inner mass of a crown against its leaves, unitless: the inside of a crown is in shade.
+pub const INNER: f32 = 0.6;
+
+/// Share of the radius of its inner mass, from the middle, at which a leaf card of a clump stands: deep
+/// enough to start inside the mass whatever its facets, unitless.
+pub const ROOTED: f32 = 0.75;
+
+/// Leaf cards on one clump of the openest crown that has an inner mass, how many more on the densest, and
+/// how many more again on the most slender tree, whose cards are smaller against its crown. A card is four
+/// triangles, so the densest clump of a giant costs about 120 triangles of leaves and 56 of inner mass.
+pub const CARDS: (f32, f32, f32) = (8.0, 12.0, 10.0);
+
+/// Radius of the inner mass of a conifer against the length of its branches at the same height, unitless.
+pub const CORE: f32 = 0.45;
+
+/// Most triangles the near looks of the plants of one chunk add up to. Past it the plants farthest from the
+/// focus keep their plain far mesh inside the near meshes of the chunk, so the densest forest never costs
+/// more: about 40 dense grown trees at full detail, as many as a chunk of open land held before forests.
+pub const NEAR_TRIS: usize = 120_000;
+
+/// Metres of near distance per metre of the tallest tree of a chunk, unitless: a tall crown wears its near
+/// look from farther, where the swap would show.
+pub const NEAR_PER_HEIGHT: f64 = 1.6;
+
+/// Most metres from the focus to the nearest edge of a chunk within which its plants wear their near look,
+/// however tall: past one chunk of 64 m the near looks of a forest would cost more than they show.
+pub const NEAR_MOST: f64 = 64.0;

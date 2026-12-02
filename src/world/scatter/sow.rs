@@ -9,21 +9,18 @@ use rand_chacha::ChaCha8Rng;
 use super::Placement;
 use super::cover::fit;
 use super::density::Density;
+use super::forest::Forest;
 use super::grow::{Flora, Grower};
 use super::pass::{Ctx, Ground, size};
 use super::stand::{lift, stands};
+use super::stature::{age, scale};
+use super::tune::UNDERGROWTH;
 use crate::life::Habitat;
 use crate::life::flora::KELP;
 use crate::world::Surface;
-use crate::world::propmesh::grown::{AGES, grown, tris};
+use crate::world::propmesh::grown::{grown, tris};
 use crate::world::propmesh::{BIG, Plant, VARIANTS};
 use crate::world::props::small_tris;
-
-/// Share of the plants of a species at each age: young, grown and old.
-const AGE_SHARE: [f32; AGES] = [0.32, 0.5, 0.18];
-
-/// Least and most size of a plant at each age against the typical height of its species.
-const AGE_SIZE: [(f32, f32); AGES] = [(0.55, 0.8), (0.82, 1.1), (1.05, 1.3)];
 
 /// Metres from the shore line within which a shore group grows, on either side.
 const SHORE: f32 = 2.0;
@@ -74,6 +71,16 @@ fn gain(g: &Grower, at: &Ground, under: bool, d: &Density) -> f32 {
     f32::from(u8::from(stands)) * patch
 }
 
+/// Returns how many times its chance grower `g` gets in `forest`: a tree as the forest says, a rosette of
+/// the big pass thicker as undergrowth under the trees, everything else its own.
+fn wooded(g: &Grower, forest: &Forest) -> f32 {
+    match g.arch {
+        0 => forest.trees,
+        1 => 1.0 + UNDERGROWTH * forest.density,
+        _ => 1.0,
+    }
+}
+
 /// Returns the number of triangles small placement `p` adds to the ground cover, a grown look included.
 pub fn cost(p: &Placement) -> usize {
     if grown(p.variant) {
@@ -81,31 +88,6 @@ pub fn cost(p: &Placement) -> usize {
     } else {
         small_tris(p)
     }
-}
-
-/// Returns the age of a new plant drawn from `rng`, by the share of each age.
-fn age(rng: &mut ChaCha8Rng) -> usize {
-    let mut roll: f32 = rng.random();
-    AGE_SHARE
-        .iter()
-        .position(|&share| {
-            roll -= share;
-            roll < 0.0
-        })
-        .unwrap_or(AGES - 1)
-}
-
-/// Returns the scale of a plant of species `g` at `age` planted `depth` metres under the liquid (negative on
-/// land), or nothing when it would break the surface. Kelp stops one to two metres under it.
-fn scale(g: &Grower, rng: &mut ChaCha8Rng, depth: f32, age: usize) -> Option<f32> {
-    let reference = g.habit.reference;
-    let s = if g.arch == KELP {
-        (depth - 1.0 - rng.random_range(0.0..1.5)).max(1.5) / reference
-    } else {
-        let (low, high) = AGE_SIZE[age];
-        g.height / reference * rng.random_range(low..high)
-    };
-    (depth < 0.0 || s * reference < depth - 0.5).then_some(s)
 }
 
 /// What a stone lays: its plant, scale, variant and the grade it is tilted to.
@@ -128,12 +110,12 @@ fn stone(
 }
 
 impl Flora {
-    /// Returns what a roll in `[0, 1)` lands on at chart position `w` over `at` among the big or the small:
-    /// a stone of the table of home, then a group, each with its chance.
+    /// Returns what a roll in `[0, 1)` lands on at chart position `w` over `at` in `forest` among the big or
+    /// the small: a stone of the table of home, then a group, each with its chance.
     fn choose(
         &self,
         ctx: &Ctx,
-        (w, at): (Vec2, &Ground),
+        (w, at, forest): (Vec2, &Ground, &Forest),
         roll: f32,
         big: bool,
     ) -> Option<Pick<'_>> {
@@ -157,7 +139,7 @@ impl Flora {
         let growing = self.growers.iter().filter(|g| g.big() == big);
         growing
             .map(|g| {
-                let here = fit(&g.tolerance, air) * gain(g, at, rise < 0.0, &d);
+                let here = fit(&g.tolerance, air) * gain(g, at, rise < 0.0, &d) * wooded(g, forest);
                 (g, g.chance * here * thick * held(g))
             })
             .find(|(_, chance)| {
@@ -177,14 +159,20 @@ impl Flora {
         (roll, big): (f32, bool),
     ) -> Option<Placement> {
         let at = ctx.look(w)?;
-        let pick = self.choose(ctx, (w, &at), roll, big)?;
+        let forest = if big {
+            ctx.forest(w, &at)
+        } else {
+            Forest::NONE
+        };
+        let pick = self.choose(ctx, (w, &at, &forest), roll, big)?;
         let yaw = rng.random_range(0.0..std::f32::consts::TAU);
         let depth = ctx.terrain.globe().sea_level() - at.height;
         let (plant, scale, variant, lean) = match pick {
             Pick::Stone(plant) => stone(ctx, rng, (w, plant), &at, depth)?,
             Pick::Group(g) => {
                 let age = age(rng);
-                let grown = scale(g, rng, depth, age)?;
+                let gravity = ctx.terrain.globe().gravity() as f32;
+                let grown = scale(g, rng, (depth, gravity), (age, &forest))?;
                 (g.habit.carrier, grown, g.looks[age], Vec2::ZERO)
             }
         };

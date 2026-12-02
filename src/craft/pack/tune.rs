@@ -78,3 +78,10 @@ pub const PIECE_SPEED: f32 = 2.5;
 /// Kilograms of each stone underfoot the workshop may draw on to make the kit, more than any of its
 /// tools weighs. The kit takes nothing from the pack: the robot wakes with its tools made.
 pub const KIT_STONE: f32 = 10.0;
+
+/// Cubic metres of trunk, as the chop reads it, that give one more log when a tree falls: a tree of 8 m
+/// gives one, a forest tree of 20 m about eight, a giant the most.
+pub const LOG_VOLUME: f32 = 2.0;
+
+/// Most logs a falling tree gives past the usual ones, however large: a giant fills a pack, not three.
+pub const TIMBER_MOST: u16 = 16;

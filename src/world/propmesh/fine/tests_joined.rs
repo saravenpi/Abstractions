@@ -6,6 +6,7 @@ use bevy::prelude::*;
 
 use super::home::of_home;
 use super::recipe::{Recipe, of_look};
+use super::rig::tree;
 use super::sheet::Sheet;
 use super::tests::{HOMES, recipes};
 use super::{Fine, grow};
@@ -56,8 +57,8 @@ fn homes() -> Vec<Recipe> {
     plain.chain(dressed).chain(others).collect()
 }
 
-/// Returns the recipes of the grown looks that have a near look: the looks the far checks sweep, and
-/// [`DRAWN`] drawn species per architecture and age.
+/// Returns the recipes of the grown looks that have a near look: the looks the far checks sweep, [`DRAWN`]
+/// drawn species per architecture and age, and tall trees of dense and open crowns at every age.
 fn grown() -> Vec<Recipe> {
     let mut rng = Rng::new(0x0046_494E_4521);
     let species: Vec<Look> = NEAR
@@ -66,7 +67,11 @@ fn grown() -> Vec<Recipe> {
         .flat_map(|(a, v)| (0..DRAWN).map(move |_| (a, v)))
         .map(|(a, v)| drawn(&mut rng, a, v))
         .collect();
-    let swept = looks().into_iter().chain(species);
+    let tall = [8.0, 16.0, 30.0, 45.0]
+        .into_iter()
+        .flat_map(|h| [false, true].map(move |dense| (h, dense)))
+        .flat_map(|(h, dense)| (0..AGES as u8).map(move |age| tree(h, dense, age)));
+    let swept = looks().into_iter().chain(species).chain(tall);
     swept.filter_map(|look| of_look(&look)).collect()
 }
 

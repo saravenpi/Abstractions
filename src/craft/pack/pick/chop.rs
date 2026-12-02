@@ -6,13 +6,13 @@ use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::{Intent, Place};
 use crate::craft::matter::{Stuff, WoodKind};
-use crate::craft::pack::tune::PIECE_SPEED;
+use crate::craft::pack::tune::{LOG_VOLUME, PIECE_SPEED, TIMBER_MOST};
 use crate::craft::pack::{Notice, Pack};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
 use crate::space::{Anchor, Location, up};
 use crate::world::Terrain;
-use crate::world::trees::{Felled, Tree, TreeChopped};
+use crate::world::trees::{Felled, TREE_CHOPS, Tree, TreeChopped};
 
 /// RGB tone of fresh wood chips flying off a chopped trunk.
 const CHIP_TONES: [[f32; 3]; 3] = [[0.54, 0.36, 0.20], [0.64, 0.46, 0.26], [0.42, 0.27, 0.15]];
@@ -24,6 +24,19 @@ pub fn chop_power(held: Option<Intent>) -> (u8, u16) {
         Some(_) => (1, 1),
         None => (1, 1),
     }
+}
+
+/// Returns the logs the trunk of `tree` gives past the usual ones when it falls: one per [`LOG_VOLUME`] of
+/// its wood, taken as a cone as wide as its collider and twice as tall, and [`TIMBER_MOST`] at most.
+pub fn timber(tree: &Tree) -> u16 {
+    let volume = std::f32::consts::PI * tree.radius * tree.radius * tree.at.distance(tree.top);
+    ((volume / LOG_VOLUME).round() as u16).min(TIMBER_MOST)
+}
+
+/// Returns the logs of the trunk of `tree` when a strike of `power` fells it, as [`felled`] stands before the
+/// strike, and none when it does not.
+fn felling(tree: &Tree, felled: &Felled, power: u8) -> u16 {
+    u16::from(felled.hits(tree.id).saturating_add(power) >= TREE_CHOPS) * timber(tree)
 }
 
 /// Pure chop step for tests and gameplay: damages `tree_id`, emits logs into `pack`, and returns
@@ -78,7 +91,8 @@ pub(super) fn chop_tree(
 ) {
     let intent = held.0.as_ref().map(|h| h.intent);
     let (power, logs) = chop_power(intent);
-    let (_, added) = apply_chop(tree.id, (power, logs), felled, pack);
+    let bonus = felling(&tree, felled, power);
+    let (_, added) = apply_chop(tree.id, (power, logs + bonus), felled, pack);
     told.write(TreeChopped {
         planet: location.body,
         id: tree.id,

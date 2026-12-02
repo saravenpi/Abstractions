@@ -5,6 +5,7 @@ mod air;
 mod cover;
 mod ctx;
 mod density;
+mod forest;
 mod grow;
 mod metric;
 mod pass;
@@ -19,6 +20,7 @@ mod sow;
 mod spacing;
 mod spread;
 mod stand;
+mod stature;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -34,6 +36,10 @@ mod tests_cover;
 mod tests_density;
 #[cfg(test)]
 mod tests_edge;
+#[cfg(test)]
+mod tests_field;
+#[cfg(test)]
+mod tests_forest;
 #[cfg(test)]
 mod tests_frozen;
 #[cfg(test)]
@@ -52,7 +58,9 @@ mod tests_root;
 mod tests_sphere;
 #[cfg(test)]
 pub(crate) mod tile;
+mod tune;
 mod turf;
+mod woods;
 #[cfg(test)]
 pub(crate) mod zones;
 
@@ -66,6 +74,7 @@ use self::metric::Metric;
 use self::pass::{Ctx, pass};
 use self::relief::Relief;
 use self::spacing::room;
+use self::tune::FOREST_TRIES;
 use super::globe::Chart;
 use super::mesh::chunk_heights;
 use super::propmesh::Plant;
@@ -76,11 +85,13 @@ use super::{CHUNK_SIZE, Terrain};
 #[cfg(test)]
 use super::{SEA_LEVEL, Surface};
 
+pub use self::forest::{Forest, Site, Wood, forest};
 pub use self::grow::Flora;
 pub use self::rig::Rig;
 pub use self::spread::Spread;
 pub use self::table::plants_for;
 pub use self::turf::{Carpet, Turf, turf_of};
+pub use self::woods::canopy_shade;
 
 /// Most big props on one chunk of `CHUNK_SIZE` metres, sea floor ones included.
 const BIG_CAP: usize = 55;
@@ -168,14 +179,22 @@ fn stream(terrain: &Terrain, coord: IVec2) -> ChaCha8Rng {
     ChaCha8Rng::seed_from_u64(seed ^ mix ^ face)
 }
 
-/// Runs the two passes of chunk `coord`: the big props, then the ground cover in the shade they cast, each
-/// with the share of the tries of home that the class of the planet lets grow.
+/// Runs the two passes of chunk `coord`: the big props, with more tries where the chunk is forest, then the
+/// ground cover in the shade they cast, each with the share of the tries of home that the class of the
+/// planet lets grow.
 fn run(terrain: &Terrain, coord: IVec2, relief: Option<Relief>) -> Scatter {
     let mut rng = stream(terrain, coord);
     let mut ctx = Ctx::new(terrain, coord, relief);
+    ctx.wooded = ctx.woodland();
     let share = growth(terrain);
     let thin = |tries: usize| (tries as f32 * share) as usize;
-    let props = pass(&ctx, &mut rng, thin(BIG_TRIES), true);
+    let forest = 1.0 + (FOREST_TRIES - 1.0) * ctx.wooded;
+    let props = pass(
+        &ctx,
+        &mut rng,
+        thin((BIG_TRIES as f32 * forest) as usize),
+        true,
+    );
     let grown_big = props.iter().filter(|p| grown(p.variant));
     ctx.canopy = grown_big
         .map(|p| (ctx.center + p.pos.xz(), room(p)))

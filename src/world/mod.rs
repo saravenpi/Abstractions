@@ -48,6 +48,7 @@ pub use ground::GroundMaterial;
 pub use lands::Reading;
 pub use layers::{ANIMALS, NOT_ANIMALS};
 pub use meter::{Cost, Meter, STEPS as METER_STEPS};
+pub use scatter::{Forest, Site, Wood, canopy_shade, forest};
 pub use sea::{Liquid, Reflected, wake};
 pub use surface::Surface;
 pub use terrain::Terrain;

@@ -61,14 +61,14 @@ fn frond(g: &mut Grower, top: Vec3, (k, count): (u32, u32)) {
     card(&mut g.leaf, &leaf);
 }
 
-/// Builds a palm: its trunk, a boss where the fronds meet, the fronds, and its fruit hung from the side of
-/// the boss.
+/// Builds a palm: its trunk, a boss where the fronds meet, the fronds, up to eight more under a dense crown,
+/// and its fruit hung from the side of the boss.
 pub fn palm(g: &mut Grower) {
     let r = g.recipe;
     let top = bole(g, r.height * r.bole);
     g.heart = top;
     ball(&mut g.wood, top, (r.girth * 0.95, Vec3::Y), r.stem);
-    let count = 8 + 2 * r.layers;
+    let count = 8 + 2 * r.layers + (8.0 * r.mass).round() as u32;
     for k in 0..count {
         frond(g, top, (k, count));
     }

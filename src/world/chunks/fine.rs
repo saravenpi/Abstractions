@@ -10,6 +10,7 @@
 use std::time::Duration;
 
 use bevy::camera::primitives::Aabb;
+use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 use bevy::time::common_conditions::on_timer;
@@ -25,7 +26,10 @@ use crate::world::globe::ChunkId;
 use crate::world::ground::GroundMaterial;
 use crate::world::mesh::leaf_coord;
 use crate::world::propmesh::fine::{Near, near_props_on};
+use crate::world::propmesh::grown::habit;
+use crate::world::propmesh::tune::{NEAR_MOST, NEAR_PER_HEIGHT};
 use crate::world::props::PropAssets;
+use crate::world::rocks::Stand;
 use crate::world::scatter::Rig;
 
 /// Metres from the focus to the nearest edge of a chunk under which its plants wear their near look.
@@ -73,8 +77,26 @@ pub fn turns(metres: f64, fine: bool) -> Option<bool> {
     }
 }
 
-/// Starts the task that builds the near meshes of chunk `id` from the props its stand `l` keeps.
-fn begin(spawner: &Spawner, id: ChunkId, l: &Loaded) -> Task<Near> {
+/// Returns the metres from the focus to the nearest edge of a chunk within which its plants wear their near
+/// look, for the tallest tree of the chunk `tallest` metres high: [`FINE_NEAR`], or farther for a tall crown,
+/// up to [`NEAR_MOST`].
+pub fn near_reach(tallest: f32) -> f64 {
+    (f64::from(tallest) * NEAR_PER_HEIGHT).clamp(FINE_NEAR, NEAR_MOST)
+}
+
+/// Returns the height in metres of the tallest tree that stands in `stand`.
+fn tallest(stand: &Stand) -> f32 {
+    let reference = habit(0).reference;
+    stand
+        .trees
+        .iter()
+        .map(|t| t.scale * reference)
+        .fold(0.0, f32::max)
+}
+
+/// Starts the task that builds the near meshes of chunk `id` from the props its stand `l` keeps, the props
+/// nearest the focus `at` first.
+fn begin(spawner: &Spawner, id: ChunkId, l: &Loaded, at: DVec3) -> Task<Near> {
     let view = spawner.view(id);
     let coord = leaf_coord(&view, id);
     let props = l.stand.props().to_vec();
@@ -85,7 +107,7 @@ fn begin(spawner: &Spawner, id: ChunkId, l: &Loaded) -> Task<Near> {
             embed: &embed,
             turn: &turn,
         };
-        near_props_on(&props, &rig)
+        near_props_on(&props, &rig, warp.frame().local(at))
     })
 }
 
@@ -117,7 +139,7 @@ fn undress(
 }
 
 /// Looks at every drawn chunk with big props and starts or drops its near look by its distance from the
-/// focus, a few starts at a time.
+/// focus against the near reach of its tallest tree, a few starts at a time.
 pub fn refine_props(
     mut commands: Commands,
     chunks: Res<Chunks>,
@@ -135,11 +157,12 @@ pub fn refine_props(
         else {
             continue;
         };
-        let wanted = turns(l.center.distance(at) - pad, refined.is_some() || refining);
+        let metres = (l.center.distance(at) - pad) * FINE_NEAR / near_reach(tallest(&l.stand));
+        let wanted = turns(metres, refined.is_some() || refining);
         let ready = l.shown && starts < STARTS && !l.stand.props().is_empty();
         if wanted == Some(true) && ready {
             starts += 1;
-            let (task, plain) = (begin(&spawner, *id, l), mesh.0.clone());
+            let (task, plain) = (begin(&spawner, *id, l, at), mesh.0.clone());
             commands.entity(entity).try_insert(Refining { task, plain });
         } else if wanted == Some(false) {
             undress(

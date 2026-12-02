@@ -6,9 +6,11 @@
 use bevy::prelude::*;
 
 use super::bloom::dress;
+use super::crown::clump;
 use super::grower::Grower;
 use super::recipe::Habit;
 use super::trunk::{ROUND, at, girth_at, trunk};
+use crate::world::propmesh::tune::DENSE;
 
 /// Radians between one bough and the next round the trunk: the golden angle.
 pub const GOLDEN: f32 = 2.399_963;
@@ -98,7 +100,20 @@ fn branches(g: &mut Grower, path: &[Vec3; 4], k: u32, spots: &mut Vec<(Vec3, Vec
     }
 }
 
-/// Builds a spreading or a weeping tree.
+/// Adds the clump of leaves bough number `k` of `g` ends in at `tip`, where the clump of its far look
+/// stands and as wide: over the tip, or round it at the top of the leader, lower where the species droops.
+fn mass(g: &mut Grower, tip: Vec3, k: u32) {
+    let r = g.recipe;
+    let radius = r.clump * (1.0 + 0.18 * g.rand(k + 30));
+    let (at, radius) = match k == r.arms {
+        true => (tip, radius * 1.2),
+        false => (tip + Vec3::Y * radius * (0.2 - 0.5 * r.droop), radius),
+    };
+    clump(g, at, (k, radius));
+}
+
+/// Builds a spreading or a weeping tree: under a dense crown every bough ends in a clump of leaves round an
+/// inner mass, and the densest crowns carry one more at their heart, low on the leader.
 pub fn broad(g: &mut Grower) {
     let r = g.recipe;
     let top = r.height * (r.bole + 0.2);
@@ -118,6 +133,10 @@ pub fn broad(g: &mut Grower) {
         let foot = (girth_at(g, share, r.girth * 0.45) * 0.6).max(BRANCH + 0.01);
         g.limb(&limb, (foot, BRANCH), ROUND / 2 + 1);
         branches(g, &limb, k, &mut spots);
+        mass(g, limb[3], k);
+        if k == r.arms && r.mass >= DENSE {
+            clump(g, limb[1], (k + 1, r.clump * 1.2));
+        }
     }
     dress(g, &spots, 0.14);
 }

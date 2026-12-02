@@ -9,6 +9,7 @@ use super::density::Fields;
 use super::grow::Flora;
 use super::metric::Metric;
 use super::relief::Relief;
+use super::woods::Woods;
 use crate::world::Terrain;
 
 /// What one pass over a chunk needs to look up the world.
@@ -31,11 +32,15 @@ pub struct Ctx<'a> {
     pub cover: Option<Cover>,
     /// Chart position and room of every grown big plant already placed, whose shade the undergrowth seeks.
     pub canopy: Vec<(Vec2, f32)>,
+    /// The forest field of a planet that grows trees, or none.
+    pub woods: Option<Woods>,
+    /// Mean forest density over the chunk, from 0 to 1, read once its context is made.
+    pub wooded: f32,
 }
 
 impl<'a> Ctx<'a> {
     /// Returns the context of chunk `coord` of `terrain` over its visible ground `relief`, if any: its noise,
-    /// measure, climate, flora and plant cover, with no canopy yet.
+    /// measure, climate, flora, plant cover and forest field, with no canopy yet and its woodland not read.
     pub fn new(terrain: &'a Terrain, coord: IVec2, relief: Option<Relief<'a>>) -> Self {
         let center = chunk_center(coord);
         let air = relief
@@ -47,6 +52,7 @@ impl<'a> Ctx<'a> {
             .as_ref()
             .filter(|f| !f.growers.is_empty())
             .map(|f| f.patchiness);
+        let woods = flora.as_ref().and_then(|f| Woods::of(terrain, f));
         Self {
             terrain,
             center,
@@ -57,6 +63,8 @@ impl<'a> Ctx<'a> {
             flora,
             relief,
             canopy: Vec::new(),
+            woods,
+            wooded: 0.0,
         }
     }
 }

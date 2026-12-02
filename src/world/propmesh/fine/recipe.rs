@@ -6,7 +6,7 @@ use bevy::math::Vec3;
 
 use crate::life::flora::{Form, Kind};
 use crate::world::propmesh::cover::{Bark, Leaf};
-use crate::world::propmesh::grown::Look;
+use crate::world::propmesh::grown::{Look, bole, clump, girth, narrow, slim};
 
 /// Height in metres a grown tree and a stalk are built at, their reference height.
 const TALL: f32 = 4.0;
@@ -60,6 +60,13 @@ pub struct Recipe {
     pub arms: u32,
     /// How dense its crown is, 1 to 4.
     pub layers: u32,
+    /// How dense its foliage is, 0 (open, the sky shows through) to 1 (a full crown with an inner mass).
+    pub mass: f32,
+    /// Radius in metres of one clump of leaves of its crown, the radius of a clump of its far look.
+    pub clump: f32,
+    /// Girth of its trunk against the stout one of a small tree, 1 down to about a third for a giant: its
+    /// leaf cards are as much smaller against its crown, and it carries more of them.
+    pub slim: f32,
     /// Its bark.
     pub bark: Bark,
     /// Its leaf tile.
@@ -108,6 +115,9 @@ fn plain(look: &Look) -> Recipe {
         droop: d.kind.droop,
         arms: u32::from(d.kind.branches),
         layers: u32::from(d.form.layers.clamp(1, 4)),
+        mass: 0.0,
+        clump: 0.0,
+        slim: 1.0,
         bark: Bark::Furrowed,
         leaf: Leaf::Spray,
         leaf_size: 0.5,
@@ -138,12 +148,17 @@ fn wear(form: &Form, kind: &Kind) -> (Habit, Bark, Leaf) {
     (habit, bark, leaf)
 }
 
-/// Returns the recipe of the tree of `look`, with the girth, the bole and the crown of its plain mesh.
+/// Returns the recipe of the tree of `look`, with the girth, the bole, the crown and the leaf clumps of its
+/// plain mesh: a tall tree is slender, spreads less for its height and wears smaller leaf cards against its
+/// size, a dense one starts its crown lower, and a heavy world makes its trunk stouter.
 fn tree(look: &Look) -> Recipe {
     let (form, kind) = (look.dials.form, look.dials.kind);
     let age = usize::from(look.variant.min(2));
-    let width = (0.6 + 0.65 * kind.spread) * [0.75, 1.0, 1.15][age];
-    let girth = [0.24, 0.5][usize::from(form.store)];
+    let crown = [0.75, 1.0, 1.15][age];
+    let slim = slim(look.dials.stature(look.variant));
+    let width = (0.6 + 0.65 * kind.spread) * crown * narrow(slim);
+    let mass = look.dials.crown(look.variant);
+    let girth = [0.24, 0.5][usize::from(form.store)] * girth(&look.dials, look.variant);
     let (habit, bark, leaf) = wear(&form, &kind);
     let arms = u32::from(kind.branches.clamp(2, 5));
     let leafy = usize::from(!form.needles);
@@ -151,12 +166,15 @@ fn tree(look: &Look) -> Recipe {
         habit,
         height: TALL * [0.85, 1.0, 1.1][age],
         girth: girth * [0.55, 1.0, 1.35][age],
-        bole: [0.22, 0.5 - 0.1 * (kind.spread - 1.0)][leafy],
+        bole: [0.22 - 0.08 * mass, bole(kind.spread, mass, slim) - 0.08][leafy],
         reach: width + [0.0, 0.5][leafy],
-        arms: [2, arms, arms + 1][age],
+        arms: [arms.min(3), arms, arms + 1][age],
+        mass,
+        clump: clump(&look.dials, look.variant) * crown,
+        slim,
         bark,
         leaf,
-        leaf_size: 0.45 + 0.2 * form.leaf.min(1.4),
+        leaf_size: (0.45 + 0.2 * form.leaf.min(1.4)) * slim,
         ..plain(look)
     }
 }

@@ -7,9 +7,11 @@ use rand_chacha::ChaCha8Rng;
 pub use super::ctx::Ctx;
 use super::density::choose;
 use super::sow::cost;
-use super::spacing::{crowded, ground, rock, room, sunk};
-use super::{BIG_CAP, Placement, SMALL_CAP, TRI_BUDGET, deep};
+use super::spacing::{crowded, ground, rock, room_in, sunk};
+use super::woods::limits;
+use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
+use crate::world::propmesh::grown::tris;
 use crate::world::propmesh::{Plant, VARIANTS};
 use crate::world::{Biome, CHUNK_SIZE, SEA_LEVEL, Surface};
 
@@ -142,13 +144,18 @@ pub(super) fn size(rng: &mut ChaCha8Rng, plant: Plant, surface: Surface, height:
 }
 
 /// Returns true when big prop `p` stands clear of the ones already placed, and then remembers where it stands
-/// and the room it keeps, in true metres.
+/// and the room it keeps in the forest there, in true metres.
 fn clear(ctx: &Ctx, spots: &mut Vec<(Vec3, f32)>, p: &Placement) -> bool {
     let local = p.pos.xz();
     let spot = ctx.metric.spot(ctx.terrain, ctx.center + local, local);
-    let free = !crowded(spots, spot, room(p));
+    let dense = ctx
+        .woods
+        .as_ref()
+        .map(|_| ctx.density_at(ctx.center + local));
+    let room = room_in(p, dense);
+    let free = !crowded(spots, spot, room);
     if free {
-        spots.push((spot, room(p)));
+        spots.push((spot, room));
     }
     free
 }
@@ -157,8 +164,8 @@ fn clear(ctx: &Ctx, spots: &mut Vec<(Vec3, f32)>, p: &Placement) -> bool {
 /// biome, surface and density allow there, keeping big props apart. Tries and caps follow the true area.
 pub fn pass(ctx: &Ctx, rng: &mut ChaCha8Rng, tries: usize, big: bool) -> Vec<Placement> {
     let half = CHUNK_SIZE * 0.5;
-    let cap = ctx.metric.scaled([SMALL_CAP, BIG_CAP][big as usize]);
-    let budget = ctx.metric.scaled(TRI_BUDGET);
+    let (most, tris) = limits(big, ctx.wooded);
+    let (cap, budget) = (ctx.metric.scaled(most), ctx.metric.scaled(tris));
     let (mut out, mut spots, mut spent) = (Vec::new(), Vec::new(), 0);
     for _ in 0..ctx.metric.scaled(tries) {
         let local = Vec2::new(rng.random_range(-half..half), rng.random_range(-half..half));
@@ -172,7 +179,11 @@ pub fn pass(ctx: &Ctx, rng: &mut ChaCha8Rng, tries: usize, big: bool) -> Vec<Pla
         if big && !clear(ctx, &mut spots, &placement) {
             continue;
         }
-        spent += if big { 0 } else { cost(&placement) };
+        spent += if big {
+            tris(placement.variant)
+        } else {
+            cost(&placement)
+        };
         out.push(placement);
     }
     out

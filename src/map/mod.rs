@@ -29,6 +29,7 @@ mod geo;
 mod geo_tests;
 mod glance;
 mod here;
+mod known;
 mod level;
 mod link;
 mod me;

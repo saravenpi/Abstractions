@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
 use super::geo::coords;
+use super::known::Known;
 use super::level::Level;
 use super::me::Me;
 use super::surface::Surface;
@@ -106,12 +107,13 @@ fn place(here: Here, (markers, anchor, me): &Source) -> Option<(BodyId, DVec3)> 
 }
 
 /// Returns what the right end of a row says: the latitude and longitude of the player, and for
-/// home and the ship how far they are on the planet of the player, or the planet they are on.
+/// home and the ship how far they are on the planet of the player, or the planet they are on,
+/// as `name` names it.
 pub fn said(
     here: Here,
     found: Option<(BodyId, DVec3)>,
     me: Option<(BodyId, DVec3)>,
-    universe: &Universe,
+    name: impl FnOnce(BodyId) -> String,
 ) -> String {
     match (here, found, me) {
         (Here::You, Some((_, at)), _) => coords(at),
@@ -119,23 +121,26 @@ pub fn said(
         (_, Some((body, at)), Some((mine, feet))) if body == mine => {
             distance_short((at - feet).length())
         }
-        (_, Some((body, _)), _) => universe.planet(body).name,
+        (_, Some((body, _)), _) => name(body),
         (_, None, _) => NOWHERE.to_string(),
     }
 }
 
-/// Writes how far the player, home and the ship are.
+/// Writes how far the player, home and the ship are, each planet named through `known`.
 pub(super) fn write(
     source: Source,
     universe: Option<Res<Universe>>,
     mut texts: Query<(&HereFar, &mut Text)>,
+    mut known: Local<Known>,
 ) {
     let Some(universe) = universe else {
         return;
     };
+    known.keep(&universe);
     let me = source.2.over();
     for (HereFar(here), mut text) in &mut texts {
-        let words = said(*here, place(*here, &source), me, &universe);
+        let name = |body| known.of(&universe, body).0.to_string();
+        let words = said(*here, place(*here, &source), me, name);
         if text.0 != words {
             text.0 = words;
         }

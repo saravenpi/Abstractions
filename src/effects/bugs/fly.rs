@@ -12,8 +12,7 @@ use crate::effects::eye::Eye;
 use crate::effects::sense::Sensed;
 use crate::effects::shed::Source;
 use crate::render::{DayClock, daylight};
-use crate::space::{Anchor, Clock, up};
-use crate::view::Target;
+use crate::space::{Anchor, Clock, Target, up};
 use crate::wind::Wind;
 
 /// Seconds a flutterer or a pollinator stays at one flower before the next.

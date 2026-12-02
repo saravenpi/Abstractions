@@ -3,6 +3,9 @@
 mod boot;
 #[cfg(test)]
 mod crosshair_tests;
+mod cursor;
+#[cfg(test)]
+mod cursor_tests;
 mod gameplay;
 #[cfg(test)]
 mod hide_tests;
@@ -117,6 +120,7 @@ pub(super) fn plugin(app: &mut App) {
         loading::plugin,
         stall::plugin,
         boot::plugin,
+        cursor::plugin,
         gameplay::plugin,
     ));
 }

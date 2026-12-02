@@ -24,12 +24,12 @@ const STAGE: &str = "fight";
 const STRIKE: f32 = 0.18;
 
 /// Returns the share of the torso of the robot the hardest blow of `s` would take, from the
-/// attacks its body has.
+/// attacks its body has, each thrown over half the length of the body.
 fn worst_blow(s: &Species) -> f32 {
     let harm = |kind: Kind| {
         let speed = match kind.dashes() {
             true => s.history.speed,
-            false => kind.reach(&s.body) / STRIKE,
+            false => 0.5 * s.body.length / STRIKE,
         };
         let through = if kind.cuts() { 1.0 } else { 0.6 };
         0.5 * s.history.mass * kind.share() * speed * speed * through / 2400.0

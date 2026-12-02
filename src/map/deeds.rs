@@ -14,7 +14,7 @@ use crate::settings::{Keymap, Labels, Persistent, Settings};
 use crate::ship::ShipTelemetry;
 use crate::space::{Location, Travel};
 use crate::ui::{
-    Icon, KeyName, Selected, Tone, column, frame, icon_slot, label, text, theme, words,
+    Icon, KeyName, Line, Role, Selected, Tone, column, frame, icon_slot, label, spacer, text, theme,
 };
 use crate::universe::Universe;
 
@@ -76,15 +76,12 @@ pub fn deeds() -> impl Bundle {
     };
     (
         column(percent(100), theme::S2),
-        children![
-            (Deeds, row),
-            (Sentence, text("", theme::FONT_SMALL, theme::TEXT))
-        ],
+        children![(Deeds, row), (Sentence, text("", Role::Small, theme::TEXT))],
     )
 }
 
 /// Spawns the Go button under `row`: a block with the key at its right end while it works, and
-/// dim words while it cannot. The name and the key differ in size and stand on one baseline.
+/// dim words while it cannot. It is a line of body text: the small key stands on its baseline.
 fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
     let (icon, name) = match (button.stop, button.home) {
         (true, _) => (Icon::Stop, "Stop"),
@@ -93,33 +90,22 @@ fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
     };
     let node = Node {
         width: percent(100),
-        align_items: AlignItems::Center,
         column_gap: px(theme::ICON_GAP),
         padding: UiRect::axes(px(theme::S3), px(theme::S2)),
         ..default()
     };
+    let line = (Line(Role::Body), node);
     if !button.enabled {
-        let dim = text(name, theme::FONT_BODY, theme::TEXT_OFF);
-        row.spawn((node, children![dim]));
+        let dim = text(name, Role::Body, theme::TEXT_OFF);
+        row.spawn((line, children![dim]));
         return;
     }
-    let said = Node {
-        flex_grow: 1.0,
-        justify_content: JustifyContent::SpaceBetween,
-        ..words()
-    };
-    let shown = label(name, theme::FONT_BODY, Tone::Accent);
-    let cap = label(key, theme::FONT_SMALL, Tone::Key);
+    let shown = label(name, Role::Body, Tone::Accent);
+    let cap = label(key, Role::Small, Tone::Key);
     let cap = (KeyName, cap, TextColor(theme::TEXT_2));
-    let line = (said, children![shown, cap]);
     let mark = icon_slot(Some(icon), Tone::Accent);
-    row.spawn((
-        frame(),
-        Selected(true),
-        Act::Go,
-        node,
-        children![mark, line],
-    ));
+    let pieces = children![mark, shown, spacer(), cap];
+    row.spawn((frame(), Selected(true), Act::Go, line, pieces));
 }
 
 /// What the card is worked out from.

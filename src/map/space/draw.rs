@@ -8,6 +8,7 @@ use super::layer::{Ball, Label};
 use super::orbit::Orbit;
 use super::tune::{EDGE, LABELS};
 use crate::computer::{Board, Dot, GLYPH, MapView, SIZE, selected, side, spot};
+use crate::ui::Role;
 use crate::ui::theme;
 
 /// A row drawn: its index, its chart point and its radius in pixels.
@@ -84,8 +85,8 @@ pub(super) fn balls(
 /// Returns the rectangle the name of `chars` letters takes beside the row at `spot`, in pixels
 /// of a map `scale` pixels to the map unit.
 fn room((_, point, radius): Spot, chars: usize, scale: f32) -> Rect {
-    let corner = to_map(point) * scale + Vec2::new(radius + theme::S1, -0.6 * theme::FONT_SMALL);
-    let size = Vec2::new(chars as f32 * GLYPH, 1.2 * theme::FONT_SMALL);
+    let corner = to_map(point) * scale + Vec2::new(radius + theme::S1, -0.5 * Role::Small.line());
+    let size = Vec2::new(chars as f32 * GLYPH, Role::Small.line());
     Rect::from_corners(corner, corner + size)
 }
 
@@ -133,7 +134,7 @@ pub(super) fn names(
             hide(&mut node);
             continue;
         };
-        let corner = Vec2::new(radius + theme::S1, -0.6 * theme::FONT_SMALL);
+        let corner = Vec2::new(radius + theme::S1, -0.5 * Role::Small.line());
         let placed = Node {
             width: auto(),
             height: auto(),

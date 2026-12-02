@@ -12,13 +12,12 @@ use bevy::prelude::*;
 use super::geo::{copy_near, to_chart};
 use super::level::Level;
 use super::me::Me;
-use super::pins_draw::glyph;
 use super::spots::place;
 use super::surface::Surface;
 use crate::computer::{Board, MapView};
 use crate::menus::{MarkerKind, Markers, Resolver};
 use crate::space::{Anchor, Clock};
-use crate::ui::{Icon, text, theme};
+use crate::ui::{Icon, Role, picture, text, theme};
 use crate::universe::Universe;
 
 /// Markers drawn at most at once.
@@ -76,7 +75,7 @@ fn dot(index: usize) -> impl Bundle {
     (
         PinDot(index),
         node,
-        glyph(Icon::MapPin, GLYPH_SIZE, theme::PIN),
+        picture(Icon::MapPin, theme::PIN, GLYPH_SIZE),
     )
 }
 
@@ -85,10 +84,10 @@ fn name(index: usize) -> impl Bundle {
     let node = Node {
         position_type: PositionType::Absolute,
         left: px(NAME_GAP),
-        top: px(-0.6 * theme::FONT_SMALL),
+        top: px(-0.5 * Role::Small.line()),
         ..default()
     };
-    let words = text("", theme::FONT_SMALL, theme::TEXT);
+    let words = text("", Role::Small, theme::TEXT);
     (PinLabel(index), node, words, TextLayout::no_wrap())
 }
 

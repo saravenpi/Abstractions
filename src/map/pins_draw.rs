@@ -13,7 +13,7 @@ use super::surface::Surface;
 use crate::computer::{GLYPH, clear_of_bands};
 use crate::computer::{MapView, SIZE};
 use crate::menus::{Marker, MarkerKind, Markers};
-use crate::ui::{ICON_FONT, Icon, theme};
+use crate::ui::{Icon, Role, theme};
 
 /// How many times larger the selected marker of a planet is drawn: 24 pixels against 16.
 pub const CHOSEN: f32 = 1.5;
@@ -66,17 +66,6 @@ pub fn dress(marker: Option<&Marker>) -> Dress<'_> {
     }
 }
 
-/// Returns `icon` as a glyph of the icon font `size` pixels high in `color`, which no node
-/// stands behind.
-pub fn glyph(icon: Icon, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(icon.glyph()),
-        TextFont::from_font_size(size).with_font(ICON_FONT),
-        TextColor(color),
-        TextLayout::no_wrap(),
-    )
-}
-
 /// Where a marker is drawn, in pixels of the map, and how many characters its name has.
 pub type Spot = Option<(Vec2, usize)>;
 
@@ -86,8 +75,8 @@ pub type Spot = Option<(Vec2, usize)>;
 pub fn named(spots: &[Spot; POOL], side: f32) -> [bool; POOL] {
     let dot = |at: Vec2| Rect::from_center_size(at, Vec2::splat(DOT));
     let name = |(at, chars): (Vec2, usize)| {
-        let corner = at + Vec2::new(NAME_GAP, -0.6 * theme::FONT_SMALL);
-        let size = Vec2::new(chars as f32 * GLYPH, theme::FONT_SMALL * 1.2);
+        let corner = at + Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
+        let size = Vec2::new(chars as f32 * GLYPH, Role::Small.line());
         Rect::from_corners(corner, corner + size)
     };
     let mut shown = [false; POOL];

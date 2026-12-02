@@ -14,7 +14,7 @@ use super::level::Level;
 use super::raster::{Rasters, Tiles, tile_layer};
 use super::surface::{PlanetSheet, Surface};
 use crate::computer::ChartLayer;
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 
 /// Tone of the flat map where its picture is clear: while it is not painted yet, and wherever
 /// nobody has been. A faint light on the translucent panel, so the shape of the planet shows
@@ -92,7 +92,7 @@ fn note() -> impl Bundle {
     (
         MapNote,
         cover,
-        children![(said, text("", theme::FONT_SMALL, theme::TEXT_2))],
+        children![(said, text("", Role::Small, theme::TEXT_2))],
     )
 }
 

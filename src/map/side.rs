@@ -5,11 +5,10 @@
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 
-use super::pins_draw::glyph;
 use super::side_act::RENAME_KEY;
 use super::side_buttons::{button, go_button};
 use crate::computer::{LIST_ROW, heading, heading_row, row_node};
-use crate::ui::{Icon, Selected, Tip, Tone, column, frame, label, text, theme};
+use crate::ui::{Icon, Role, Selected, Tip, Tone, column, frame, label, picture, text, theme};
 
 /// Pins listed at most: every pin a player can keep.
 pub const PINS: usize = super::places::MAX;
@@ -99,16 +98,16 @@ fn pin(index: usize) -> impl Bundle {
         overflow: Overflow::clip(),
         ..default()
     };
-    let named = (PinName(index), label("", theme::FONT_SMALL, Tone::Plain));
+    let named = (PinName(index), label("", Role::Small, Tone::Plain));
     (
         (PinRow(index), Selected(false)),
         frame(),
         Tip("Select this pin"),
         strip(),
         children![
-            glyph(Icon::MapPin, theme::ICON_SMALL, theme::PIN),
+            picture(Icon::MapPin, theme::PIN, theme::ICON_SMALL),
             (name, children![named]),
-            (PinFar(index), label("", theme::FONT_SMALL, Tone::Muted)),
+            (PinFar(index), label("", Role::Small, Tone::Muted)),
         ],
     )
 }
@@ -119,15 +118,15 @@ fn pin_name() -> impl Bundle {
         height: px(theme::ICON),
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
-        overflow: Overflow::clip(),
+        overflow: Overflow::clip_x(),
         ..default()
     };
     let title = (
         PinTitle,
-        text("", theme::FONT_BODY, theme::TEXT),
+        text("", Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
     );
-    let named = children![glyph(Icon::MapPin, theme::ICON, theme::PIN), title];
+    let named = children![picture(Icon::MapPin, theme::PIN, theme::ICON), title];
     (node, named)
 }
 
@@ -162,7 +161,7 @@ pub fn pin_card() -> impl Bundle {
 /// selected pin does, or how to drop the first one.
 pub fn pins() -> impl Bundle {
     let rows = Children::spawn(SpawnIter((0..PINS).map(pin)));
-    let said = (PinHint, text("", theme::FONT_SMALL, theme::TEXT_2));
+    let said = (PinHint, text("", Role::Small, theme::TEXT_2));
     (
         column(percent(100), 0.0),
         children![
@@ -183,9 +182,9 @@ fn player(index: usize) -> impl Bundle {
         children![
             (
                 PlayerDot(index),
-                glyph(Icon::User, theme::ICON_SMALL, theme::TEXT)
+                picture(Icon::User, theme::TEXT, theme::ICON_SMALL)
             ),
-            (PlayerName(index), label("", theme::FONT_SMALL, Tone::Plain)),
+            (PlayerName(index), label("", Role::Small, Tone::Plain)),
         ],
     )
 }
@@ -208,11 +207,7 @@ pub fn players() -> impl Bundle {
         block,
         children![
             (heading_row(), children![heading(Icon::Users, "Players")]),
-            (
-                NoPlayers,
-                alone,
-                text(ALONE, theme::FONT_SMALL, theme::TEXT_2)
-            ),
+            (NoPlayers, alone, text(ALONE, Role::Small, theme::TEXT_2)),
             (
                 column(percent(100), 0.0),
                 Children::spawn(SpawnIter((0..PLAYERS).map(player)))

@@ -8,7 +8,7 @@ use bevy::ui_widgets::Activate;
 use super::Place;
 use super::go::Nav;
 use crate::computer::Typing;
-use crate::ui::{Tip, Tone, frame, label, theme};
+use crate::ui::{Role, Tip, Tone, frame, label, theme};
 use crate::universe::Universe;
 
 /// Marks the row the parts of the path are written in.
@@ -44,10 +44,10 @@ pub fn path() -> impl Bundle {
 /// Returns one part of the path: a button for a level above the one shown, plain words for it.
 fn part(commands: &mut ChildSpawnerCommands, place: Place, name: String, last: bool) {
     if last {
-        commands.spawn(label(name, theme::FONT_SMALL, Tone::Plain));
+        commands.spawn(label(name, Role::Small, Tone::Plain));
         return;
     }
-    let words = label(name, theme::FONT_SMALL, Tone::Muted);
+    let words = label(name, Role::Small, Tone::Muted);
     commands.spawn((
         Crumb(place),
         frame(),
@@ -55,7 +55,7 @@ fn part(commands: &mut ChildSpawnerCommands, place: Place, name: String, last: b
         button_node(),
         children![words],
     ));
-    commands.spawn(label(">", theme::FONT_SMALL, Tone::Muted));
+    commands.spawn(label(">", Role::Small, Tone::Muted));
 }
 
 /// Writes the path again when the level shown changes.

@@ -12,7 +12,7 @@ use super::level::Level;
 use super::surface::Surface;
 use crate::computer::climate_line;
 use crate::space::Clock;
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 use crate::universe::{BodyId, Universe};
 
 /// Marks the line that names the level shown.
@@ -27,7 +27,7 @@ pub struct Coords;
 pub fn caption() -> impl Bundle {
     (
         Caption,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     )
 }
@@ -36,7 +36,7 @@ pub fn caption() -> impl Bundle {
 pub fn coords() -> impl Bundle {
     (
         Coords,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     )
 }

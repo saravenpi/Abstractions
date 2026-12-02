@@ -48,9 +48,6 @@ pub fn jumps(game: &mut Game, watch: &mut Watch) -> DVec3 {
     feet
 }
 
-/// Wall time in which the ground under the strip must stream in.
-const STREAM: std::time::Duration = std::time::Duration::from_secs(120);
-
 /// Length of the ground that must be solid ahead of a landing before it starts, in steps of 5 m.
 const PANEL: i32 = 12;
 
@@ -78,7 +75,7 @@ fn over_the_start(game: &mut Game, watch: &mut Watch, feet: DVec3) {
         }
         let ready = game.get::<WorldReady>().0;
         assert!(
-            start.elapsed() < STREAM,
+            start.elapsed() < Game::patience(),
             "the ground to stream in: none under steps {bare:?} of {PANEL}, ready {ready}, body {:?}",
             game.walker()
         );

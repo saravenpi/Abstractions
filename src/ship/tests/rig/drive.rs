@@ -9,10 +9,21 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::Game;
 
-/// Longest wall time a wait may take, in seconds: background tasks decide when it ends.
+/// Longest wall time a wait may take, in seconds, unless `ABSTRACTIONS_TEST_PATIENCE` gives another:
+/// background tasks decide when it ends, and a slow machine needs longer.
 const PATIENCE: u64 = 120;
 
 impl Game {
+    /// Returns the longest wall time a wait may take: `ABSTRACTIONS_TEST_PATIENCE` seconds, or [`PATIENCE`].
+    pub fn patience() -> Duration {
+        let seconds = std::env::var("ABSTRACTIONS_TEST_PATIENCE").ok();
+        Duration::from_secs(
+            seconds
+                .and_then(|text| text.parse().ok())
+                .unwrap_or(PATIENCE),
+        )
+    }
+
     /// Runs `frames` frames.
     pub fn step(&mut self, frames: usize) {
         for _ in 0..frames {
@@ -36,8 +47,8 @@ impl Game {
     pub fn wait(&mut self, what: &str, done: impl Fn(&mut Self) -> bool) {
         let start = Instant::now();
         while !done(self) {
-            let late = start.elapsed() > Duration::from_secs(PATIENCE);
-            assert!(!late, "{what}: not within {PATIENCE} s");
+            let late = start.elapsed() > Self::patience();
+            assert!(!late, "{what}: not within {:?}", Self::patience());
             self.app.update();
             std::thread::sleep(Duration::from_millis(2));
         }

@@ -25,7 +25,15 @@ struct Speaker;
 /// Without an audio device Bevy never starts the stream: the entity waits and nothing else happens.
 fn start(mut commands: Commands, bridge: Res<Bridge>, mut synths: ResMut<Assets<Synth>>) {
     let synth = synths.add(Synth::new(bridge.0.clone()));
-    commands.spawn((Speaker, AudioPlayer(synth), PlaybackSettings::ONCE));
+    commands.spawn((Speaker, AudioPlayer(synth), playback()));
+}
+
+/// Returns how the stream plays: once, and muted in tests, where a machine with speakers would play it.
+fn playback() -> PlaybackSettings {
+    match cfg!(test) {
+        true => PlaybackSettings::ONCE.muted(),
+        false => PlaybackSettings::ONCE,
+    }
 }
 
 /// Sets the stream to unity gain once it plays.

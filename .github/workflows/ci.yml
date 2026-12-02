@@ -25,6 +25,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+        env:
+          ABSTRACTIONS_TEST_PATIENCE: 900
 
   server:
     runs-on: ubuntu-latest

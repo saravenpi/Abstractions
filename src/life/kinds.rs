@@ -131,7 +131,7 @@ pub enum Plan {
     Segmented,
     /// A swarm of small identical members.
     Colonial,
-    /// Rigid crystal bodies that hop and tumble.
+    /// Rigid crystal bodies that roll and tumble.
     Crystalline,
 }
 

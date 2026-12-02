@@ -66,13 +66,13 @@ fn due(pos: DVec3, peers: &[DVec3], tick: u32) -> bool {
 /// Returns the pose of `beast` as this client steers it, or as it gives it up when `release`.
 fn pose_of(beast: &Beast, release: bool) -> FaunaPose {
     let (herd, slot) = beast.lead.key();
-    let fwd_local = (beast.motion.root.turn * Vec3::NEG_Z).normalize_or(Vec3::NEG_Z);
+    let fwd_local = beast.motion.faces();
     let heading = (beast.spot.rot * fwd_local.as_dvec3()).as_vec3();
     FaunaPose {
         herd,
         slot,
         species: beast.index,
-        pos: beast.spot.planet(beast.motion.root.place),
+        pos: beast.spot.planet(beast.motion.stands()),
         vel: (beast.spot.rot * beast.motion.root.vel.at.as_dvec3()).as_vec3(),
         heading: heading.normalize_or(Vec3::NEG_Z),
         stance: [stance_to_u8(beast.wits.stance), FAUNA_RELEASE][usize::from(release)],

@@ -18,6 +18,7 @@ use super::spring::Follow;
 use super::strand::Strand;
 use super::tune::Tune;
 use super::turn::Turn;
+use super::wheel::Wheel;
 use super::{plans, settle, walk};
 use crate::life::body::{Body, Locomotion};
 use crate::universe::hash::{Rng, child};
@@ -87,7 +88,7 @@ pub struct Root {
 pub struct Beat {
     /// Phase of the plan's cycle in turns: flap, pulse, body wave or hop.
     pub cycle: f32,
-    /// Quarter turns a tumbler has rolled, 0 to 4.
+    /// Radians a roller has turned forward about its axle, 0 to a whole turn.
     pub roll: f32,
     /// Angle of the wings in radians above the body plane.
     pub wing: f32,
@@ -116,6 +117,8 @@ pub struct Motion {
     pub idle: Idle,
     /// The plan's own clocks.
     pub beat: Beat,
+    /// The side outline a roller rolls on, worked out on its first roll.
+    pub wheel: Option<Wheel>,
     /// The call it is making, if any.
     pub song: Option<Song>,
     /// How it holds itself for an attack.
@@ -185,6 +188,7 @@ impl Motion {
             look: Follow::new(Vec2::ZERO, Vec2::ZERO),
             idle: Idle::new(seed),
             beat: Beat::new(seed),
+            wheel: None,
             song: None,
             brace: Brace::default(),
             tune: Tune::of_body(body),

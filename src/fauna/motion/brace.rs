@@ -9,7 +9,7 @@ use bevy::math::{Quat, Vec3};
 
 use super::rest::Place;
 use super::rig::Motion;
-use crate::life::body::{Body, Leg};
+use crate::life::body::{Body, Leg, Locomotion};
 
 /// How a body is held for an attack. All zero is a body at ease.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -65,8 +65,12 @@ impl Brace {
 
 /// Returns the root every part of `body` in `m` hangs from: the drawn root raised by the call it
 /// makes, then held as its brace holds it. The pose and the chains both start from it, so a crouch or
-/// a rear carries the neck and the tail with the torso.
+/// a rear carries the neck and the tail with the torso. A roller is rigid: it is held as it rolls, so
+/// no crouch or call tilts it into the ground.
 pub fn held(m: &Motion, body: &Body) -> Place {
+    if body.locomotion == Locomotion::Tumble {
+        return (m.root.place, m.root.turn);
+    }
     let song = m.song.as_ref().filter(|s| s.live());
     let raise = song.map_or(0.0, |s| s.raise(body.height));
     m.brace

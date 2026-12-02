@@ -16,7 +16,7 @@ mod piece;
 mod radial;
 mod rules;
 mod segmented;
-mod shape;
+pub mod shape;
 mod sink;
 mod skeletal;
 mod soft;
@@ -181,7 +181,7 @@ pub enum Locomotion {
     Ooze,
     /// A flock of members.
     Swarm,
-    /// Rigid hops and rolls.
+    /// Rigid rolls on the outline of the body.
     Tumble,
     /// Wings.
     Fly,

@@ -7,9 +7,9 @@ use bevy::prelude::*;
 
 use super::beast::{Beast, Part};
 use super::mind::Mind;
-use super::motion::root::{wrap, yaw_of};
+use super::motion::Drive;
+use super::motion::root::{anew, wrap, yaw_of};
 use super::motion::spring::Follow;
-use super::motion::{Drive, Motion};
 use super::place::Spot;
 use super::senses::{Focus, Stance};
 use super::steer::{Pace, cruise};
@@ -107,7 +107,7 @@ pub(super) fn refit(
     let radius = terrain.globe().radius();
     let old = beast.spot;
     let here = old.planet(beast.motion.root.at);
-    let ahead = old.rot * (beast.motion.root.turn * Vec3::NEG_Z).as_dvec3();
+    let ahead = old.rot * beast.motion.faces().as_dvec3();
     let spot = Spot::at(here.normalize(), radius);
     let facing = (spot.rot.inverse() * ahead)
         .as_vec3()
@@ -117,7 +117,7 @@ pub(super) fn refit(
     let lift = if aloft { cruise(&species.body) } else { 0.0 };
     let at = Vec3::new(0.0, spot.ground(terrain, Vec2::ZERO) + lift, 0.0);
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
-    beast.motion = Motion::new(&species.body, at, facing, seed);
+    beast.motion = anew(&beast.motion, &species.body, (at, facing), seed);
     beast.mood.threat = spot.local(old.planet(beast.mood.threat));
     let moved = |f: Focus| Focus {
         at: spot.local(old.planet(f.at)),
@@ -228,7 +228,7 @@ fn snap_follower(
         .normalize_or(Vec3::NEG_Z);
     let vel = (spot.rot.inverse() * vel_planet).as_vec3();
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
-    beast.motion = Motion::new(body, at, facing, seed);
+    beast.motion = anew(&beast.motion, body, (at, facing), seed);
     beast.motion.root.vel.at = if grounded(body.locomotion) {
         vel.with_y(0.0)
     } else {

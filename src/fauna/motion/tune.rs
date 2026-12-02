@@ -93,3 +93,6 @@ impl Tune {
 /// them is drawn again at another level. Its legs stretch for those few frames instead of the body
 /// dropping at once.
 pub const EASE: f32 = 1.0;
+
+/// Speed in metres per second under which a rolling body tips onto the face it leans toward.
+pub const ROLL_STILL: f32 = 0.05;

@@ -95,6 +95,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A guest on a server keeps the field guide: the animals you met are still named when you leave and join again. Each player's guide stays on their own machine, one per server world. Before, a guest's guide was empty at every join.
 - Two servers that run the same seed no longer share one journey on a guest's machine. A journey from before is still read.
 - In multiplayer a bite, a swipe or a charge of an animal starts for every player at the same moment: the player who sees the animal first decides its attacks. The globs of a spit fly the same arc on every machine, whatever the frame rate.
+- Crystal animals roll on their real shape. A crystal ball rolls about its centre, turning as far as it goes, and a spiky one rides from spike tip to spike tip instead of driving its spikes into the ground. A crystal block tips over its leading edge instead of hopping and sinking its long side into the ground. Every part stays on top of the ground, on slopes too, and a stopped crystal settles on a face. In multiplayer a rolling crystal no longer jitters or flips round for the other players.
 
 ## [0.13.0] - 2026-11-25
 

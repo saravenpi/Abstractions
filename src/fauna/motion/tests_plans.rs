@@ -1,5 +1,7 @@
 //! Bodies that do not walk: slimes keep their volume, jellies push only while contracting,
-//! snakes carry a wave down their spine, crystals tumble and land.
+//! snakes carry a wave down their spine, crystals tip over their edges and land on a face.
+
+use std::f32::consts::FRAC_PI_2;
 
 use bevy::math::{Vec2, Vec3};
 
@@ -118,23 +120,26 @@ fn snake_carries_a_wave_down_its_spine() {
     assert!(bent > 0.05, "spine never bent: {bent}");
 }
 
-/// A crystal rolls a quarter turn a hop, and when it stops it finishes its hop on the ground.
+/// A crystal block tips over its leading edge as it rolls, its axle rising over the edge, and when
+/// it stops it tips onto a face. Rewritten on purpose for the outline roll: the block used to hop a
+/// quarter turn at a time, lifted off the ground and turned about a point that let its long side
+/// sink.
 #[test]
 fn crystal_tumbles_and_lands() {
     let body = crystal();
     let mut motion = start(&body);
     let mut high: f32 = 0.0;
-    for _ in 0..90 {
-        motion.step(&body, &drive(Vec3::NEG_Z * 1.2, 0.0), &hills, 1.0 / 30.0);
-        high = high.max(motion.root.place.y - hills(Vec2::new(motion.root.at.x, motion.root.at.z)));
+    for frame in 0..180 {
+        let speed = if frame < 90 { 1.2 } else { 0.0 };
+        motion.step(&body, &drive(Vec3::NEG_Z * speed, 0.0), &hills, 1.0 / 30.0);
+        let axle = motion.root.place + motion.root.turn * Vec3::Y * 0.3;
+        high = high.max(axle.y - hills(Vec2::new(motion.root.at.x, motion.root.at.z)));
     }
-    for _ in 0..90 {
-        motion.step(&body, &drive(Vec3::ZERO, 0.0), &hills, 1.0 / 30.0);
-    }
-    assert!(high > 0.05, "never hopped: {high}");
+    assert!(high > 0.35, "never rose over an edge: axle {high} m high");
+    let quarters = motion.beat.roll / FRAC_PI_2;
     assert!(
-        motion.beat.roll.fract() < 1e-3,
-        "stopped mid-hop at {}",
+        (quarters - quarters.round()).abs() < 0.02,
+        "stopped off a face at {} rad",
         motion.beat.roll
     );
     let up = motion.root.turn * Vec3::Y;

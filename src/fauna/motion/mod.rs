@@ -17,6 +17,7 @@ pub mod pose;
 pub mod rest;
 pub mod rig;
 pub mod root;
+pub mod seen;
 pub mod settle;
 pub mod song;
 pub mod spring;
@@ -25,6 +26,7 @@ pub mod strand;
 pub mod tune;
 pub mod turn;
 pub mod walk;
+pub mod wheel;
 
 pub use pose::Placed;
 pub use rig::{Detail, Drive, Motion};
@@ -64,6 +66,10 @@ mod tests_joined;
 mod tests_plans;
 #[cfg(test)]
 mod tests_pursuit;
+#[cfg(test)]
+mod tests_roll;
+#[cfg(test)]
+mod tests_roll_turn;
 #[cfg(test)]
 mod tests_size;
 #[cfg(test)]

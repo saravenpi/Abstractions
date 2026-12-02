@@ -1,12 +1,14 @@
-//! Plans on the ground without legs: a snake's slither, a slime's ooze and a crystal's tumble.
+//! Plans on the ground without legs: a snake's slither, a slime's ooze and a crystal's roll.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::TAU;
 
 use bevy::math::{Quat, Vec2, Vec3};
 
-use super::super::gait::ramp;
 use super::super::rig::{Drive, Motion};
 use super::super::root::{heading, place, ride, slope, travel};
+use super::super::spring::Follow;
+use super::super::tune::ROLL_STILL;
+use super::super::wheel::Wheel;
 use crate::life::body::Body;
 
 /// Moves the root of `m` level over `ground` and holds it on the slope there, riding the ground under
@@ -48,27 +50,43 @@ pub fn ooze(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     place(m, hold, Vec3::ZERO, 0.0);
 }
 
-/// Tumbles `m`: rigid hops a body length long, a quarter turn forward each, finishing a hop
-/// begun when it stops.
+/// Rolls `m` on the side outline of its body, spikes included: its axle rides as high over the ground
+/// as the outline reaches below it, and it turns by the distance it goes over that height, so it never
+/// slides, sinks or floats. A round body rolls, a block tips over its leading edge, a spiky ball tips
+/// from spike to spike. Slower than [`ROLL_STILL`] it tips onto the face it leans toward, moving as
+/// far as that roll carries it.
 pub fn tumble(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
-    let length = body.length.max(0.1);
-    let speed = creep(m, body, drive, ground, dt);
-    let hop = 0.8 * length;
-    let roll = m.beat.roll;
-    let ahead = match (speed > 0.05, roll.fract() > 1e-3) {
-        (true, _) => roll + speed * dt / hop,
-        (false, true) => (roll + 2.5 * dt).min(roll.floor() + 1.0),
-        (false, false) => roll,
+    if m.wheel.is_none() {
+        m.wheel = Some(Wheel::of(body, &m.frame));
+    }
+    let Some(wheel) = m.wheel else {
+        return;
     };
-    m.beat.roll = ahead.rem_euclid(4.0);
-    let part = m.beat.roll.fract();
-    let rise = 0.25 * length * (1.0 + drive.excite) * (PI * part).sin();
-    let hold = m.root.hold.at;
-    let pivot = body.height.max(0.05);
-    place(m, hold, Vec3::Y * rise, pivot);
-    let angle = -(m.beat.roll.floor() + ramp(0.0, 1.0, part)) * FRAC_PI_2;
-    let up = Vec3::Y * pivot;
-    let spin = Quat::from_rotation_x(angle);
-    m.root.place += m.root.turn * (up - spin * up);
-    m.root.turn *= spin;
+    let vel = travel(m, drive, true, dt);
+    ride(m, ground);
+    let yaw = heading(m);
+    let under = slope(ground, m.root.at, yaw, wheel.reach.max(0.05));
+    let ahead = yaw * Vec3::NEG_Z;
+    let mut angle = wheel.rolled(m.beat.roll, ahead.dot(vel) * dt / under.y.cos().max(0.2));
+    if vel.length() < ROLL_STILL {
+        let tipped = wheel.settle(angle, drive.gravity, dt);
+        m.root.at += ahead * wheel.height(angle) * (tipped - angle);
+        angle = tipped;
+    }
+    m.beat.roll = angle.rem_euclid(TAU);
+    lay(m, &wheel, under);
+}
+
+/// Sets the root of `m` on the ground plane `under` (height, pitch and roll) at the angle it has
+/// rolled: its axle over the ground under the root by the height `wheel` gives, along the normal of
+/// the plane, and its body turned about the axle. The plane comes straight from the ground, never
+/// from a spring, so the outline touches the ground on every frame.
+fn lay(m: &mut Motion, wheel: &Wheel, under: Vec3) {
+    let floor = m.root.hold.at.x;
+    m.root.hold = Follow::new(Vec3::new(floor, under.y, under.z), Vec3::ZERO);
+    let tilt = heading(m) * Quat::from_rotation_x(under.y) * Quat::from_rotation_z(under.z);
+    let turn = tilt * Wheel::spin(m.beat.roll);
+    let axle = m.root.at.with_y(floor) + tilt * Vec3::Y * wheel.height(m.beat.roll);
+    m.root.place = axle - turn * wheel.hub;
+    m.root.turn = turn;
 }

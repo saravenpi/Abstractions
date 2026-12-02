@@ -22,6 +22,10 @@ pub struct GunState {
     pub flash_age: f32,
     /// World-space muzzle tip position computed by the avatar gun placer.
     pub muzzle_world: Option<Vec3>,
+    /// Seconds the trigger of a drawn or charged gun has been held, up to its full charge.
+    pub charge: f32,
+    /// Rounds of the current burst still to fire.
+    pub burst: u8,
 }
 
 /// Emitted whenever a firearm discharges a round.
@@ -39,6 +43,8 @@ pub struct ShotFired {
     pub ammo: Mineral,
     /// True when fired by the local player.
     pub local: bool,
+    /// Share of a full draw or charge the round left with, 1 for a plain trigger.
+    pub power: f32,
 }
 
 /// Flying projectile tracer stepped in render space until impact or expiry.
@@ -58,8 +64,10 @@ pub struct BulletTracer {
     pub ammo: Mineral,
     /// Shooter entity excluded from solid raycasts, if known.
     pub shooter: Option<Entity>,
-    /// True for rifle rounds, false for pistol rounds.
-    pub rifle: bool,
+    /// Radius of the blast where it stops, in metres, or 0 for none.
+    pub blast: f32,
+    /// Its fall, in metres per second squared.
+    pub drop: f32,
     /// True when this client owns hit detection for this bullet.
     pub local: bool,
 }

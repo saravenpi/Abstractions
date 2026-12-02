@@ -47,6 +47,7 @@ fn sample_shot() -> ShotFired {
         barrel: Mineral::Cobaltite,
         ammo: Mineral::Galena,
         local: true,
+        power: 1.0,
     }
 }
 
@@ -81,9 +82,11 @@ fn shot_relay_transforms_frames_and_skips_self() {
     assert!(replayed[0].dir.distance(shot.dir) < 1e-3);
     assert_eq!(kept::<Gunshot>(&app).len(), 1);
     assert!(kept::<Gunshot>(&app)[0].rifle);
+    assert_eq!(kept::<Gunshot>(&app)[0].family, shot.kind.family());
 }
 
-/// Held firearms encode as `[0xFF, kind, barrel]` and reject malformed tags.
+/// Held firearms encode as `[0xFF, kind, barrel]`, every kind of the 0.14 catalogue included, and
+/// reject malformed tags.
 #[test]
 fn held_gun_tag_codec_round_trips() {
     let pistol = Gun::new(1, GunKind::FlintlockPistol, Mineral::Basalt);
@@ -108,6 +111,8 @@ fn held_gun_tag_codec_round_trips() {
     );
     assert_eq!(unpack_gun(&[0x00, 0, 0]), None);
     assert_eq!(unpack_gun(&[GUN_TAG, 0]), None);
-    assert_eq!(unpack_gun(&[GUN_TAG, 2, 0]), None);
+    assert_eq!(unpack_gun(&[GUN_TAG, 7, 0]), None);
+    let shotgun = unpack_gun(&[GUN_TAG, 2, 0]).map(|gun| gun.kind);
+    assert_eq!(shotgun, Some(GunKind::Shotgun));
     assert_eq!(unpack_gun(&[GUN_TAG, 0, 99]), None);
 }

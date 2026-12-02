@@ -4,10 +4,12 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::ads::{FLASH_INTENSITY, ads_step};
-use super::{Gun, GunKind, GunState, MuzzleFlash, ShotFired};
+use super::trigger::{Finger, cone, pull, spread_dir};
+use super::tune::BURST_GAP;
+use super::{Ammo, Gun, GunKind, GunState, MuzzleFlash, ShotFired};
 use crate::condition::luck;
 use crate::craft::Pack;
-use crate::craft::matter::{Mineral, Stuff};
+use crate::craft::matter::Mineral;
 use crate::effects::Fling;
 use crate::render::GameCamera;
 use crate::screens::Screen;
@@ -44,30 +46,30 @@ pub struct FireOut<'w> {
     flings: MessageWriter<'w, Fling>,
 }
 
-/// Finds the first available bullet mineral in `pack`, preferring `preferred`.
-pub fn find_ammo(pack: &Pack, preferred: Option<Mineral>) -> Option<Mineral> {
-    if let Some(m) = preferred.filter(|m| pack.count_of(&Stuff::Bullet(*m)) > 0) {
+/// Finds the first round of `ammo` in `pack`, preferring the mineral `preferred`.
+pub fn find_ammo(pack: &Pack, ammo: Ammo, preferred: Option<Mineral>) -> Option<Mineral> {
+    let held = |m: &Mineral| pack.count_of(&ammo.stuff(*m)) > 0 && ammo.minerals().contains(m);
+    if let Some(m) = preferred.filter(held) {
         return Some(m);
     }
-    Mineral::ALL
-        .into_iter()
-        .find(|m| pack.count_of(&Stuff::Bullet(*m)) > 0)
+    ammo.minerals().iter().copied().find(held)
 }
 
 /// Consumes bullets from `pack` to top up firearm `gun_id`, returning true when any round loaded.
 pub fn finish_reload(pack: &mut Pack, gun_id: u32) -> bool {
-    let Some((capacity, loaded, ammo)) = pack
-        .gun(gun_id)
-        .map(|g| (g.kind.stats().capacity, g.loaded, g.ammo))
+    let Some((stats, loaded, ammo)) = pack.gun(gun_id).map(|g| (g.kind.stats(), g.loaded, g.ammo))
     else {
         return false;
     };
-    let Some(m) = (loaded < capacity).then(|| find_ammo(pack, ammo)).flatten() else {
+    let capacity = stats.capacity;
+    let found = (loaded < capacity).then(|| find_ammo(pack, stats.ammo, ammo));
+    let Some(m) = found.flatten() else {
         return false;
     };
-    let avail = pack.count_of(&Stuff::Bullet(m)).min(u32::from(u8::MAX)) as u8;
+    let stuff = stats.ammo.stuff(m);
+    let avail = pack.count_of(&stuff).min(u32::from(u8::MAX)) as u8;
     let need = (capacity - loaded).min(avail);
-    if need == 0 || !pack.take_count(&Stuff::Bullet(m), u16::from(need)) {
+    if need == 0 || !pack.take_count(&stuff, u16::from(need)) {
         return false;
     }
     if let Some(gun) = pack.gun_mut(gun_id) {
@@ -89,28 +91,16 @@ pub fn consume_round(gun: &mut Gun, state: &mut GunState) -> Option<(GunKind, Mi
     }
     gun.wear = (gun.wear + 0.015).min(1.0);
     let stats = gun.kind.stats();
-    state.cooldown = stats.cadence;
-    let kick = if gun.kind == GunKind::MineralRifle {
-        1.0
+    state.burst = state.burst.saturating_sub(1);
+    state.cooldown = if state.burst > 0 {
+        BURST_GAP
     } else {
-        0.75
+        stats.cadence
     };
-    state.recoil_vel += 2.6 * kick;
-    state.recoil = (state.recoil + 0.35 * kick).min(1.2);
+    state.recoil_vel += 2.6 * stats.kick;
+    state.recoil = (state.recoil + 0.35 * stats.kick).min(1.2);
     state.flash_age = 0.0;
     Some((gun.kind, gun.barrel, ammo))
-}
-
-/// Applies deterministic hipfire and wear spread to `fwd`.
-fn spread_dir(fwd: Vec3, ads: f32, wear: f32, seed: u32) -> Vec3 {
-    let cone = (1.0 - ads.clamp(0.0, 1.0)) * 0.022 + wear.clamp(0.0, 1.0) * 0.015;
-    if cone <= 1.0e-5 {
-        return fwd.normalize_or(Vec3::NEG_Z);
-    }
-    let (u, v) = fwd.any_orthonormal_pair();
-    let dx = luck(seed ^ 0x51a7) * 2.0 - 1.0;
-    let dy = luck(seed ^ 0xa3c9) * 2.0 - 1.0;
-    (fwd + (u * dx + v * dy) * cone).normalize_or(Vec3::NEG_Z)
 }
 
 /// Spawns the warm muzzle light and dark gunsmoke puff at `origin` along `dir`.
@@ -151,14 +141,8 @@ fn muzzle_fx(
     }
 }
 
-/// Emits audio, [`ShotFired`], muzzle flash, and smoke for a discharged round.
-fn emit_shot(
-    io: &mut FireIo,
-    out: &mut FireOut,
-    state: &GunState,
-    (kind, barrel, ammo): (GunKind, Mineral, Mineral),
-    wear: f32,
-) {
+/// Returns where the view is and where it looks: the posed view of this frame, else the camera.
+fn aim(io: &FireIo) -> (Vec3, Vec3) {
     let pose = io
         .pose
         .as_deref()
@@ -171,24 +155,42 @@ fn emit_shot(
                 .ok()
                 .map(|g| (g.translation(), g.forward().as_vec3()))
         });
-    let (cam_pos, cam_fwd) = cam.unwrap_or((Vec3::ZERO, Vec3::NEG_Z));
+    cam.unwrap_or((Vec3::ZERO, Vec3::NEG_Z))
+}
+
+/// Emits audio, a [`ShotFired`] per pellet, muzzle flash, and smoke for a round discharged with
+/// `power` of a full draw.
+fn emit_shot(
+    io: &mut FireIo,
+    out: &mut FireOut,
+    state: &GunState,
+    (kind, barrel, ammo): (GunKind, Mineral, Mineral),
+    (wear, power): (f32, f32),
+) {
+    let (cam_pos, cam_fwd) = aim(io);
     let origin = state
         .muzzle_world
         .unwrap_or_else(|| cam_pos + cam_fwd * 0.65);
     let seed = (io.time.elapsed_secs() * 1000.0) as u32;
-    let dir = spread_dir(cam_fwd, state.ads, wear, seed);
-    let rifle = kind == GunKind::MineralRifle;
-    out.gunshots
-        .write(crate::audio::Gunshot { at: origin, rifle });
-    out.shots.write(ShotFired {
-        origin,
-        dir,
-        kind,
-        barrel,
-        ammo,
-        local: true,
+    let stats = kind.stats();
+    let wide = cone(&stats, state.ads, wear);
+    out.gunshots.write(crate::audio::Gunshot {
+        at: origin,
+        rifle: stats.two_handed,
+        family: kind.family(),
     });
-    muzzle_fx(&mut io.commands, &mut out.flings, origin, dir, seed);
+    for pellet in 0..u32::from(stats.pellets) {
+        out.shots.write(ShotFired {
+            origin,
+            dir: spread_dir(cam_fwd, wide, seed ^ pellet.wrapping_mul(0x9e37_79b9)),
+            kind,
+            barrel,
+            ammo,
+            local: true,
+            power,
+        });
+    }
+    muzzle_fx(&mut io.commands, &mut out.flings, origin, cam_fwd, seed);
 }
 
 /// Starts or advances the reload timer for `gun_id`.
@@ -200,7 +202,7 @@ fn tick_reload(pack: &mut Pack, state: &mut GunState, gun_id: u32, reload_key: b
         }
     } else if reload_key && let Some(gun) = pack.gun(gun_id) {
         let stats = gun.kind.stats();
-        if gun.loaded < stats.capacity && find_ammo(pack, gun.ammo).is_some() {
+        if gun.loaded < stats.capacity && find_ammo(pack, stats.ammo, gun.ammo).is_some() {
             state.reloading = stats.reload;
         }
     }
@@ -214,28 +216,33 @@ pub fn fire(
     mut state: ResMut<GunState>,
     mut last_id: Local<Option<u32>>,
 ) {
-    let Some((gun_id, wear)) = pack.held_gun().map(|g| (g.id, g.wear)) else {
-        (state.reloading, state.ads, *last_id) = (0.0, 0.0, None);
+    let held = pack.held_gun().map(|g| (g.id, g.wear, g.kind, g.loaded));
+    if held.map(|h| h.0) != *last_id {
+        (state.reloading, state.charge, state.burst) = (0.0, 0.0, 0);
+        *last_id = held.map(|h| h.0);
+    }
+    let Some((gun_id, wear, kind, loaded)) = held else {
+        state.ads = 0.0;
         return;
     };
-    if *last_id != Some(gun_id) {
-        (state.reloading, *last_id) = (0.0, Some(gun_id));
-    }
     let dt = io.time.delta_secs();
     state.ads = ads_step(state.ads, io.buttons.pressed(MouseButton::Right), dt);
-    tick_reload(
-        &mut pack,
-        &mut state,
-        gun_id,
-        io.keys.just_pressed(RELOAD_KEY),
-        dt,
-    );
-    let trigger =
-        io.buttons.just_pressed(MouseButton::Left) || io.buttons.pressed(MouseButton::Left);
-    if trigger
-        && let Some(gun) = pack.gun_mut(gun_id)
-        && let Some(shot) = consume_round(gun, &mut state)
-    {
-        emit_shot(&mut io, &mut out, &state, shot, wear);
+    let reload = io.keys.just_pressed(RELOAD_KEY);
+    tick_reload(&mut pack, &mut state, gun_id, reload, dt);
+    let finger = Finger {
+        down: io.buttons.pressed(MouseButton::Left),
+        pulled: io.buttons.just_pressed(MouseButton::Left),
+        ready: loaded > 0 && state.reloading <= 0.0,
+    };
+    let Some(power) = pull(&mut state, &kind.stats(), finger, dt) else {
+        return;
+    };
+    let shot = pack
+        .gun_mut(gun_id)
+        .and_then(|gun| consume_round(gun, &mut state));
+    match shot {
+        Some(shot) => emit_shot(&mut io, &mut out, &state, shot, (wear, power)),
+        None if state.cooldown <= 0.0 => state.burst = 0,
+        None => {}
     }
 }

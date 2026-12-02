@@ -4,7 +4,7 @@ use super::models::ItemPreview;
 use super::render3d::{handle_3d, render_preview};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::{Figure, Intent, Look, Tint};
-use crate::craft::gun::GunKind;
+use crate::craft::gun::KINDS;
 use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, WoodKind};
 
 /// Counts opaque foreground pixels (`alpha == 255`) inside a rendered thumbnail buffer.
@@ -32,11 +32,7 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
             shaft: Tint::Wood,
         }));
     }
-    items.push(ItemPreview::Gun(
-        GunKind::FlintlockPistol,
-        Mineral::Ironstone,
-    ));
-    items.push(ItemPreview::Gun(GunKind::MineralRifle, Mineral::Cobaltite));
+    items.extend(KINDS.map(|kind| ItemPreview::Gun(kind, Mineral::Cobaltite)));
     for w in [
         WoodKind::Log,
         WoodKind::Plank,

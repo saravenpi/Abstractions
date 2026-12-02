@@ -1,22 +1,20 @@
-//! Ballistic tracer spawning, gravity integration, and world, fauna, and PvP hit resolution.
+//! Ballistic tracer gravity integration, and world, fauna, and PvP hit resolution.
 
 use abstractions_net::wire::Blow as Told;
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
-use bevy::light::NotShadowCaster;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::{BulletTracer, GunKind, ShotFired};
+use super::BulletTracer;
+use super::blast::burst;
 use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Hit, Land, Meets, Outcome, Solids, Tip};
 use crate::craft::build::{Blow, Intent, Mode};
 use crate::craft::matter::{Mineral, bullet_mass};
-use crate::craft::pack::tune::STONE_TONES;
 use crate::fauna::Live;
 use crate::net::{Link, Remote, Remotes, hooks};
-use crate::screens::Screen;
 use crate::space::{Anchor, up};
 
 /// Radius around a remote robot centre matched by bullet segments, in metres.
@@ -54,56 +52,6 @@ pub struct TraceHits<'w, 's> {
 pub fn bullet_energy(damage: f32, ammo: Mineral) -> f32 {
     let density_factor = (ammo.material().density / 2600.0).sqrt().clamp(0.7, 1.5);
     2.2 * damage * density_factor
-}
-
-/// Builds and spawns a single tracer entity for `shot`.
-fn spawn_one(
-    commands: &mut Commands,
-    (mesh, mat): (Handle<Mesh>, Handle<StandardMaterial>),
-    shot: &ShotFired,
-    shooter: Option<Entity>,
-) {
-    let dir = shot.dir.normalize_or(Vec3::NEG_Z);
-    let stats = shot.kind.stats();
-    let tracer = BulletTracer {
-        prev: shot.origin,
-        pos: shot.origin,
-        vel: dir * stats.speed,
-        life: 2.0,
-        damage: stats.damage,
-        ammo: shot.ammo,
-        shooter: shot.local.then_some(shooter).flatten(),
-        rifle: shot.kind == GunKind::MineralRifle,
-        local: shot.local,
-    };
-    let at = Transform::from_translation(shot.origin)
-        .with_rotation(Quat::from_rotation_arc(Vec3::Z, dir));
-    let look = (Mesh3d(mesh), MeshMaterial3d(mat), NotShadowCaster);
-    commands.spawn((tracer, look, at, DespawnOnExit(Screen::Gameplay)));
-}
-
-/// Spawns glowing [`BulletTracer`] entities for every [`ShotFired`] message.
-pub fn spawn_tracers(
-    mut commands: Commands,
-    mut shots: MessageReader<ShotFired>,
-    own: Own,
-    (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
-    mut bolt: Local<Option<Handle<Mesh>>>,
-) {
-    let shooter = own.body().map(|(player, _)| player);
-    for shot in shots.read() {
-        let mesh = bolt
-            .get_or_insert_with(|| meshes.add(Cuboid::new(0.024, 0.024, 0.36)))
-            .clone();
-        let rgb = STONE_TONES[shot.ammo as usize];
-        let emissive = LinearRgba::rgb(rgb[0] * 4.5 + 1.4, rgb[1] * 4.5 + 1.0, rgb[2] * 4.5 + 0.6);
-        let mat = materials.add(StandardMaterial {
-            base_color: Color::linear_rgb(rgb[0], rgb[1], rgb[2]),
-            emissive,
-            ..default()
-        });
-        spawn_one(&mut commands, (mesh, mat), shot, shooter);
-    }
 }
 
 /// Returns the closest point along segment `seg` within [`PUPPET_RADIUS`] of `centre`.
@@ -220,7 +168,7 @@ pub fn step_tracers(
             .as_deref()
             .map_or(Vec3::Y, |a| up(a, tracer.pos));
         let prev = tracer.pos;
-        tracer.vel += -4.5 * up_dir * dt;
+        tracer.vel += -tracer.drop * up_dir * dt;
         let next = prev + tracer.vel * dt;
         (tracer.prev, tracer.pos) = (prev, next);
         tracer.life -= dt;
@@ -232,7 +180,13 @@ pub fn step_tracers(
         let hit = tracer.local
             && (fauna_hit(&tracer, seg, &world, &mut hits.hits)
                 || pvp_hit(&tracer, seg, world.land.0.as_deref(), &mut hits));
-        if hit || solid.is_some() || tracer.life <= 0.0 {
+        let stops = hit || solid.is_some() || tracer.life <= 0.0;
+        if stops && tracer.local && tracer.blast > 0.0 {
+            let by = world.own.body().map_or(entity, |(_, body)| body);
+            let among = (&world.parts, &world.creatures);
+            burst(among, seg[1], (tracer.blast, by), &mut hits.hits);
+        }
+        if stops {
             commands.entity(entity).despawn();
         }
     }

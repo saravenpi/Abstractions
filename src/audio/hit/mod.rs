@@ -32,6 +32,9 @@ pub struct Gunshot {
     pub at: Vec3,
     /// True for a rifle, false for a lighter firearm.
     pub rifle: bool,
+    /// The gun family, so each gun sounds its own: 8 sidearm, 9 rifle (the burst carbine too),
+    /// 10 shotgun, 11 charge beam, 12 launcher, 13 bow.
+    pub family: u8,
 }
 
 /// Returns where a blow at `at` starts for `listener`: held when it lands within [`TOUCH`] of the

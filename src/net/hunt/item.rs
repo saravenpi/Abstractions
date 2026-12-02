@@ -5,7 +5,7 @@ use abstractions_net::wire::{ITEM_MAX, decode, encode};
 
 use crate::avatar::strike::{Held, RemoteGun};
 use crate::craft::build::{Place, Recipe};
-use crate::craft::gun::{Gun, GunKind};
+use crate::craft::gun::{Gun, KINDS};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::life::Tissue;
 use crate::world::{Globe, Terrain};
@@ -27,11 +27,7 @@ pub fn unpack_gun(bytes: &[u8]) -> Option<RemoteGun> {
     let &[GUN_TAG, kind, barrel] = bytes else {
         return None;
     };
-    let kind = match kind {
-        0 => GunKind::FlintlockPistol,
-        1 => GunKind::MineralRifle,
-        _ => return None,
-    };
+    let kind = KINDS.get(usize::from(kind)).copied()?;
     let barrel = Mineral::ALL.get(usize::from(barrel)).copied()?;
     Some(RemoteGun { kind, barrel })
 }

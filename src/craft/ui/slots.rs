@@ -10,6 +10,7 @@ use super::grid::bare;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::Place;
+use crate::craft::gun::Gun;
 use crate::craft::pack::{Pack, SLOTS, SlotEntry, called};
 use crate::craft::wield::KEYS;
 use crate::fauna::guide::show::clip;
@@ -36,40 +37,78 @@ fn node() -> Node {
     }
 }
 
-/// Spawns one live hotbar slot for `pack.grid[at]`, lit when held or picked and tinted under the
-/// pointer.
-fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) -> impl Bundle {
-    let entry = pack.grid[at];
-    let preview = entry.as_ref().and_then(|e| ItemPreview::from_slot(pack, e));
-    let (title, sub, wear, warn_sub) = match entry {
-        Some(SlotEntry::Tool(id)) => match pack.item(id) {
-            Some(it) => (clip(&it.name(), NAME), None, Some(it.worn(place).0), false),
-            None => ("Empty".to_string(), None, None, false),
-        },
-        Some(SlotEntry::Gun(id)) => match pack.gun(id) {
-            Some(g) => {
-                let cap = g.kind.stats().capacity;
-                (
-                    clip(&g.name(), NAME),
-                    Some(format!("{}/{cap}", g.loaded)),
-                    None,
-                    g.loaded == 0,
-                )
-            }
-            None => ("Empty".to_string(), None, None, false),
-        },
-        Some(SlotEntry::Armor(id)) => match pack.armor(id) {
-            Some(a) => (clip(&a.name(), NAME), None, Some(a.wear), false),
-            None => ("Empty".to_string(), None, None, false),
-        },
+/// What a slot says: its name, the line under it, the wear of its tool and whether that line warns.
+type Words = (String, Option<String>, Option<f32>, bool);
+
+/// Returns the words of an empty slot.
+fn empty() -> Words {
+    ("Empty".to_string(), None, None, false)
+}
+
+/// Returns the words of a slot holding the firearm `g`: its name and its rounds, warning when none
+/// is loaded.
+fn gun_words(g: &Gun) -> Words {
+    let cap = g.kind.stats().capacity;
+    (
+        clip(&g.name(), NAME),
+        Some(format!("{}/{cap}", g.loaded)),
+        None,
+        g.loaded == 0,
+    )
+}
+
+/// Returns the words of the slot holding `entry` of `pack`, its tools worn as they are at `place`.
+fn words(entry: Option<SlotEntry>, pack: &Pack, place: &Place) -> Words {
+    match entry {
+        Some(SlotEntry::Tool(id)) => pack.item(id).map_or_else(empty, |it| {
+            (clip(&it.name(), NAME), None, Some(it.worn(place).0), false)
+        }),
+        Some(SlotEntry::Gun(id)) => pack.gun(id).map_or_else(empty, gun_words),
+        Some(SlotEntry::Armor(id)) => pack.armor(id).map_or_else(empty, |a| {
+            (clip(&a.name(), NAME), None, Some(a.wear), false)
+        }),
         Some(SlotEntry::Stack { stuff, count, .. }) => (
             clip(called(&stuff), NAME),
             Some(format!("x{count}")),
             None,
             false,
         ),
-        None => ("Empty".to_string(), None, None, false),
-    };
+        None => empty(),
+    }
+}
+
+/// Spawns into `col` the name of a slot in `tone` and under it the wear bar of its tool or its
+/// line.
+fn caption(col: &mut ChildSpawner, (title, sub, wear, warn_sub): Words, tone: Tone) {
+    col.spawn(label(title, Role::Small, tone));
+    if let Some(worn) = wear {
+        col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
+    } else if let Some(s) = sub {
+        let ink = if warn_sub { theme::WARN } else { theme::ACCENT };
+        col.spawn(text(s, Role::Small, ink));
+    }
+}
+
+/// Spawns into `parent` the 3D picture of what a slot holds, or an empty square of its size.
+fn picture(parent: &mut ChildSpawner, preview: Option<ItemPreview>) {
+    if let Some(p) = preview {
+        parent.spawn(preview_badge(p, ROW, false));
+    } else {
+        parent.spawn(Node {
+            width: px(ROW),
+            height: px(ROW),
+            flex_shrink: 0.0,
+            ..default()
+        });
+    }
+}
+
+/// Spawns one live hotbar slot for `pack.grid[at]`, lit when held or picked and tinted under the
+/// pointer.
+fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) -> impl Bundle {
+    let entry = pack.grid[at];
+    let preview = entry.as_ref().and_then(|e| ItemPreview::from_slot(pack, e));
+    let said = words(entry, pack, place);
     let tone = if entry.is_some() {
         Tone::Plain
     } else {
@@ -77,34 +116,14 @@ fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) 
     };
     let spawn = SpawnWith(move |parent: &mut ChildSpawner| {
         parent.spawn(key_cap(KEYS[at]));
-        if let Some(p) = preview {
-            parent.spawn(preview_badge(p, ROW, false));
-        } else {
-            parent.spawn(Node {
-                width: px(ROW),
-                height: px(ROW),
-                flex_shrink: 0.0,
-                ..default()
-            });
-        }
+        picture(parent, preview);
         parent
             .spawn(Node {
                 flex_direction: FlexDirection::Column,
                 min_width: px(0),
                 ..default()
             })
-            .with_children(|col| {
-                col.spawn(label(title, Role::Small, tone));
-                if let Some(worn) = wear {
-                    col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
-                } else if let Some(s) = sub {
-                    col.spawn(text(
-                        s,
-                        Role::Small,
-                        if warn_sub { theme::WARN } else { theme::ACCENT },
-                    ));
-                }
-            });
+            .with_children(|col| caption(col, said, tone));
     });
     (
         bare(Spot::Pack(at)),

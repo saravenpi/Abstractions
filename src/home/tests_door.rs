@@ -11,7 +11,7 @@ use super::plan::draw;
 use super::spawn::solid;
 use super::stage::{pushed, stage};
 use super::tests::base;
-use super::tune::{DOOR_PASS, DOOR_REACH};
+use super::tune::{DOOR_PASS, DOORWAY_DEPTH};
 
 /// Height in metres of the middle of the body of the robot above the floor it stands on, with a
 /// little air under it.
@@ -100,7 +100,7 @@ fn the_door_takes_the_time_of_its_mass() {
 
 /// On three worlds, wherever the body of a robot would touch the box that closes the doorway, the
 /// base says it stands in the doorway. A body that waits a step away on either side does not, and
-/// reaches the switch of the door; the wake point does not.
+/// neither does the wake point.
 #[test]
 fn a_body_at_the_leaf_stands_in_the_doorway() {
     for seed in [1, 7, 42] {
@@ -115,12 +115,11 @@ fn a_body_at_the_leaf_stands_in_the_doorway() {
             let seen = base.in_doorway(planet(DOOR.x + x, leaf + z));
             assert!(seen, "seed {seed}: a body {x} m aside, {z} m off the leaf");
         }
-        let depth = DOOR_REACH.1 as f32 + 0.1;
+        let depth = DOORWAY_DEPTH as f32 + 0.1;
         for z in [DOOR.z - depth, DOOR.z + depth] {
             assert!(!base.in_doorway(planet(DOOR.x, z)));
-            assert!(base.at_door(planet(DOOR.x, z)));
         }
-        assert!(!base.at_door(base.wake));
+        assert!(!base.in_doorway(base.wake));
     }
 }
 

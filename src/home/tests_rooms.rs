@@ -4,12 +4,13 @@
 use bevy::prelude::*;
 
 use super::block::Block;
+use super::fixture::Fixture;
 use super::habitat::{self, DOOR, SIZE, THICK};
 use super::plan::{draw, plan};
 use super::spawn::solid;
 use super::stage::{BALL, dropped, stage};
 use super::tests::base;
-use super::tune::{HABITAT, HABITAT_GROUND, HABITAT_RELIEF, REPAIR, WORKSHOP};
+use super::tune::{HABITAT, HABITAT_GROUND, HABITAT_RELIEF, REPAIR};
 
 /// A place to stand in each room, right and back of the centre of the habitat: in the workshop
 /// bay, in the hall and in the cradle of the repair station.
@@ -41,8 +42,8 @@ fn a_body_stands_on_the_floor_of_every_room() {
 }
 
 /// The base knows its rooms: every place to stand is indoors, the roof, the landing and the wake
-/// point are not, the cradle is the one place the repair station reaches, and the workbench is in
-/// reach of the workshop bay and the hall and not of the wake point.
+/// point are not, the cradle is the one place the repair station reaches, and the workbench and the
+/// repair station the robot aims at stand indoors.
 #[test]
 fn the_base_knows_its_rooms() {
     for seed in 1..=12 {
@@ -59,8 +60,14 @@ fn the_base_knows_its_rooms() {
                 "seed {seed}: {room}"
             );
         }
-        let bench = planet(Vec3::new(-5.2, 0.9, 0.0));
-        assert!(base.at_workshop(bench, 6.0) && !base.at_workshop(base.wake, 6.0));
+        for fitting in habitat::fittings() {
+            let middle = planet((fitting.aim.0 + fitting.aim.1) * 0.5);
+            assert!(
+                base.indoors(middle),
+                "seed {seed}: {:?} is outside",
+                fitting.kind
+            );
+        }
         let roof = SIZE.y + THICK.3 + 0.5;
         assert!(!base.indoors(planet(Vec3::new(0.0, roof, 0.0))));
         assert!(!base.indoors(planet(Vec3::new(DOOR.x, 0.9, SIZE.z * 0.5 + 0.8))));
@@ -70,14 +77,24 @@ fn the_base_knows_its_rooms() {
     }
 }
 
-/// The points other areas read stand where the habitat is drawn: the cradle and the workbench of
-/// the tuning file are those of the rooms.
+/// The points other areas read stand where the habitat is drawn: the cradle of the tuning file is
+/// that of the rooms, the panel of the repair station stands a step from the robot in the cradle,
+/// outside the box the robot stands in, and the workbench is a step from the middle of its bay.
 #[test]
 fn the_named_points_are_those_of_the_rooms() {
     let cradle = HABITAT.point(habitat::CRADLE);
     assert!(cradle.distance(REPAIR.0) < 1e-4, "{cradle}");
-    let bench = HABITAT.point(Vec2::new(-5.6, 0.0));
-    assert!(bench.distance(WORKSHOP) < 1e-4, "{bench}");
+    let [bench, station] = habitat::fittings();
+    assert_eq!(
+        (bench.kind, station.kind),
+        (Fixture::Workshop, Fixture::Cradle)
+    );
+    let gap = |(lo, hi): (Vec3, Vec3), at: Vec3| (at.clamp(lo, hi) - at).length();
+    let stood = Vec3::new(habitat::CRADLE.x, 0.9, habitat::CRADLE.y);
+    let apart = gap(station.aim, stood);
+    assert!(apart > 0.5 && apart < 1.6, "{apart}");
+    let apart = gap(bench.aim, Vec3::new(-5.2, 0.9, 0.0));
+    assert!(apart > 0.0 && apart < 1.0, "{apart}");
 }
 
 /// Returns true when `block` is the ramp: the one box 0.12 m thick and 2 m wide.

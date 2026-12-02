@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use bevy::camera::primitives::Aabb;
 use bevy::ecs::system::SystemParam;
 use bevy::material::OpaqueRendererMethod;
 use bevy::prelude::*;
@@ -10,6 +11,7 @@ use bevy::tasks::{AsyncComputeTaskPool, Task, block_on, futures_lite::future::po
 use super::base::Base;
 use super::block::Block;
 use super::door::Hinge;
+use super::fixture::Fixture;
 use super::glow::{GLOWS, Glow, Mood};
 use super::plan::{Plan, plan};
 use super::soup::Soup;
@@ -37,6 +39,11 @@ pub struct Kit {
     pub lamps: Vec<(Glow, Vec3)>,
     /// Where the leaf of the door hangs.
     pub hinge: Hinge,
+    /// Each fixture drawn in the furniture, its outline mesh and the box the aim lands on, in the
+    /// frame of the habitat.
+    pub fittings: [(Fixture, Handle<Mesh>, Aabb); 2],
+    /// Pose of the habitat in the frame of the base.
+    pub habitat: Transform,
 }
 
 /// What is being worked out for the base of this world.
@@ -110,6 +117,12 @@ impl Stock<'_> {
             blocks: plan.blocks,
             lamps: plan.lamps,
             hinge: plan.hinge,
+            fittings: plan.fittings.map(|fitting| {
+                let (lo, hi) = fitting.aim;
+                let mesh = self.meshes.add(fitting.mesh);
+                (fitting.kind, mesh, Aabb::from_min_max(lo, hi))
+            }),
+            habitat: Transform::from_matrix(Mat4::from(plan.habitat)),
         }
     }
 }

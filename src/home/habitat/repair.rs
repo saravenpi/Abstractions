@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::{Piece, furnish};
 use crate::home::draft::Draft;
+use crate::home::fixture::{Fitting, Fixture};
 use crate::home::glow::Glow;
 use crate::home::paint::{DARK, HATCH, HAZARD, HULL, PANEL, SEAT, TRIM};
 
@@ -85,6 +86,13 @@ fn lights(draft: &mut Draft) {
         Vec3::new(5.9, 1.78, 4.2),
         Vec3::new(6.6, 1.82, 4.25),
     );
+}
+
+/// Returns the repair station as the robot uses it: outlined by its gantry, its tool head and its
+/// panel, and aimed at by the posts and the panel on the wall, beside the cradle the robot stands in.
+pub fn fitting() -> Fitting {
+    let posts = [STATION[5], STATION[6], STATION[7], STATION[10]];
+    Fitting::of(Fixture::Cradle, &STATION[5..], &posts)
 }
 
 /// Draws the furniture of the repair bay.

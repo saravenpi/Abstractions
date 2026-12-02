@@ -3,6 +3,13 @@
 
 use bevy::prelude::*;
 
+use crate::player::{Aimable, Verb};
+use crate::ship::Ship;
+
+/// Farthest from the robot, in metres, the aim may land on the hull and the ship still be boarded:
+/// the hull stands higher than the robot, and its hatch is under the canopy.
+const BOARD_REACH: f32 = 3.5;
+
 /// Whether the player on foot stands at the hatch of the landed ship, where the board key
 /// works, and whether the pilot waits for the ground beside it. The ship refreshes it every
 /// frame of play; anything may read it, for a prompt.
@@ -31,4 +38,10 @@ impl Hatch {
 /// Run condition: the player on foot stands at the hatch of the landed ship.
 pub fn near_hatch(hatch: Option<Res<Hatch>>) -> bool {
     hatch.is_some_and(|hatch| hatch.near)
+}
+
+/// Makes the ship a thing to aim at, boarded by aiming at its hull.
+pub fn aimable(add: On<Add<Ship>>, mut commands: Commands) {
+    let aim = Aimable::new(Verb::Board).within(BOARD_REACH);
+    commands.entity(add.entity).insert(aim);
 }

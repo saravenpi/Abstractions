@@ -14,11 +14,8 @@ pub const RECENT: f64 = 10.0;
 /// Longest drop from the middle of the robot down to the ground under a thing put down, in metres.
 pub const FALL: f32 = 3.0;
 
-/// Farthest from the robot a thing can be and still be taken, in metres.
+/// Farthest from the robot the aim may land on a thing and the thing still be taken, in metres.
 pub const REACH: f32 = 2.5;
-
-/// Farthest from the line of sight a thing can lie and still be the one taken, in metres.
-pub const AIM: f32 = 0.8;
 
 /// Distance from the robot within which the things on the ground are drawn, in metres.
 pub const DRAW: f64 = 150.0;

@@ -7,46 +7,18 @@ use super::show::PropEntity;
 use super::{ChestScreen, ChestWorld, OpenChest};
 use crate::audio::AudioCue;
 use crate::menus::Menu;
-use crate::player::{Interact, Player, Verb};
-use crate::render::GameCamera;
+use crate::player::{Aimed, Interact, Verb};
 use crate::screens::Screen;
 use crate::settings::{Persistent, Settings};
 
-/// Maximum player distance in metres to open a placed chest.
-const OPEN_REACH: f32 = 4.0;
-
-/// Maximum lateral distance in metres from the camera aim ray to select a chest.
-const OPEN_AIM: f32 = 0.75;
-
-/// Returns the id of the placed prop of `kind` closest to the camera sight line within [`OPEN_REACH`].
-pub(super) fn aimed(
-    eye: &GlobalTransform,
-    me: Vec3,
-    props: &Query<(&PropEntity, &GlobalTransform)>,
-    kind: PlaceableKind,
-) -> Option<u64> {
-    let (from, dir) = (eye.translation(), eye.forward().as_vec3());
-    let miss = |at: Vec3| {
-        let along = (at - from).dot(dir);
-        (along > 0.0).then(|| (at - from - dir * along).length())
-    };
-    props
-        .iter()
-        .filter(|(p, at)| p.kind == kind && at.translation().distance(me) <= OPEN_REACH)
-        .filter_map(|(p, at)| Some((miss(at.translation())?, p.id)))
-        .filter(|(m, _)| *m <= OPEN_AIM)
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, id)| id)
-}
-
-/// Camera and player transform queries for chest aiming.
-pub(super) type Viewers<'w, 's> = (
-    Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
-    Query<'w, 's, &'static Transform, With<Player>>,
-);
-
 /// Active gameplay screen and menu states.
 type AppScreens<'w> = (Option<Res<'w, State<Screen>>>, Option<Res<'w, State<Menu>>>);
+
+/// Returns the id of the placed chest the robot aims at, if it aims at one.
+fn aimed(aimed: &Aimed, props: &Query<&PropEntity>) -> Option<u64> {
+    let prop = props.get(aimed.entity?).ok()?;
+    (prop.kind == PlaceableKind::Chest).then_some(prop.id)
+}
 
 /// Offers [`Verb::Open`] on the aimed chest and opens [`ChestScreen::Open`] when interact is pressed.
 pub(super) fn aim_and_open(
@@ -56,14 +28,10 @@ pub(super) fn aim_and_open(
         ResMut<OpenChest>,
         ResMut<NextState<ChestScreen>>,
     ),
-    (camera, player): Viewers,
-    props: Query<(&PropEntity, &GlobalTransform)>,
+    (aim, props): (Res<Aimed>, Query<&PropEntity>),
     mut cues: MessageWriter<AudioCue>,
 ) {
-    let (Ok(eye), Ok(me)) = (camera.single(), player.single()) else {
-        return;
-    };
-    let Some(id) = aimed(eye, me.translation, &props, PlaceableKind::Chest) else {
+    let Some(id) = aimed(&aim, &props) else {
         return;
     };
     interact.offer(Verb::Open, "chest");

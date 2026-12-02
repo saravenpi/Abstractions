@@ -136,9 +136,6 @@ pub const PAD: Spot = Spot {
 /// Where the robot wakes, east and south of the base centre: in front of the door, past the ramp.
 pub const WAKE: Vec2 = Vec2::new(-10.5, 21.5);
 
-/// Where the workbench of the workshop bay stands, east and south of the base centre.
-pub const WORKSHOP: Vec2 = Vec2::new(-17.6, 8.0);
-
 /// Where the robot stands in the cradle of the repair station, east and south of the base centre,
 /// and the distance in metres from it, along the ground, within which the station reaches the robot.
 pub const REPAIR: (Vec2, f64) = (Vec2::new(-6.8, 6.2), 1.1);
@@ -158,9 +155,8 @@ pub const DOOR_FORCE: f32 = 250.0;
 /// Share of its way the door leaf must have slid for a body to pass: from there the doorway is free.
 pub const DOOR_PASS: f32 = 0.6;
 
-/// Distance in metres from the middle of the door within which the robot can reach its switch, and
-/// half the depth in metres of the doorway a body holds the door open from.
-pub const DOOR_REACH: (f64, f64) = (2.6, 0.9);
+/// Half the depth in metres of the doorway a body holds the door open from.
+pub const DOORWAY_DEPTH: f64 = 0.9;
 
 /// Radius in metres of the body of a robot, which keeps the door open while it is this close to the
 /// side of the doorway.

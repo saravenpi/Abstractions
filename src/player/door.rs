@@ -3,10 +3,10 @@
 
 use bevy::prelude::*;
 
-use super::{Interact, Player, Verb};
+use super::{Aimed, Interact, Player, Verb};
 use crate::audio::AudioCue;
 use crate::avatar::Avatar;
-use crate::home::{Base, Door};
+use crate::home::{Base, Door, Fixture};
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
 
@@ -34,13 +34,13 @@ pub(super) fn hold(
     }
 }
 
-/// Offers to open or to close the door while the robot stands within reach of it, on either side,
-/// and does it when the interact key is pressed. The latch clicks whenever the door is asked the
-/// other way, by this player or by another.
+/// Offers to open or to close the door while the robot aims at its leaf, from either side, and
+/// does it when the interact key is pressed. The latch clicks whenever the door is asked the other
+/// way, by this player or by another.
 pub(super) fn press(
     (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (anchor, base): (Res<Anchor>, Res<Base>),
-    player: Query<&Transform, With<Player>>,
+    (aimed, fixtures): (Res<Aimed>, Query<&Fixture>),
     (mut interact, mut door): (ResMut<Interact>, ResMut<Door>),
     (cues, mut last): (Option<ResMut<Messages<AudioCue>>>, Local<bool>),
 ) {
@@ -50,8 +50,8 @@ pub(super) fn press(
             cues.write(AudioCue::Switch);
         }
     }
-    let near = |body: &Transform| base.at_door(anchor.to_frame(body.translation));
-    if !at_home(&anchor, &base) || !player.single().is_ok_and(near) {
+    let leaf = aimed.entity.and_then(|thing| fixtures.get(thing).ok());
+    if !at_home(&anchor, &base) || leaf != Some(&Fixture::Door) {
         return;
     }
     let thing = if door.open { "Close door" } else { "Open door" };

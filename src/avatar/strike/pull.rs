@@ -1,6 +1,6 @@
 //! Taking a thrown tool again: only the interact key does it, through the one prompt. A javelin
-//! that lies on the ground is taken, one planted in the ground pulled out, when the robot looks at
-//! it within reach; one stuck in an animal or a carcass is pulled out when the robot stands by it.
+//! that lies on the ground is taken, one planted in the ground or stuck in an animal pulled out, when
+//! the robot aims at it within reach.
 //! Walking over a javelin leaves it where it is. One of the robot's own pack goes back to its
 //! hotbar slot whatever the hands hold; one of another player needs empty hands.
 
@@ -13,7 +13,7 @@ use super::javelin::tune::{TAKE_AIM, TAKE_REACH};
 use super::tune::PULL;
 use crate::craft::Pack;
 use crate::fauna::Creature;
-use crate::player::{Interact, Player, Verb};
+use crate::player::{Aimable, Aimed, Interact, Player, Verb};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
 
@@ -24,13 +24,14 @@ pub type Reach<'w, 's> = (
     Query<'w, 's, (), With<Creature>>,
 );
 
-/// What a take reads and writes: the keys, the settings that bind them, the pack and the action the
-/// interact key does.
+/// What a take reads and writes: the keys, the settings that bind them, the pack, the action the
+/// interact key does and the thing aimed at.
 type Hand<'w> = (
     Res<'w, ButtonInput<KeyCode>>,
     Res<'w, Persistent<Settings>>,
     Option<ResMut<'w, Pack>>,
     ResMut<'w, Interact>,
+    Res<'w, Aimed>,
 );
 
 /// A thrown tool in the world, with its place and what it hangs from.
@@ -92,11 +93,11 @@ type Looking<'w, 's> = (
     Local<'s, Vec<(u32, &'static str)>>,
 );
 
-/// Offers to take the thrown tool the robot looks at or stands by, and gives it back to the robot
-/// when the interact key goes down while the prompt names that take.
+/// Offers to take the thrown tool the robot aims at, and gives it back to the robot when the
+/// interact key goes down while the prompt names that take.
 pub fn pull(
     mut commands: Commands,
-    (keys, settings, mut pack, mut interact): Hand,
+    (keys, settings, mut pack, mut interact, aim): Hand,
     (robot, camera, mut names): Looking,
     spears: Query<(Entity, &Spear, &GlobalTransform, Option<&ChildOf>)>,
     (players, full, creatures): Reach,
@@ -109,7 +110,7 @@ pub fn pull(
     let sight = (eye.translation(), eye.forward().as_vec3());
     let Some((verb, (entity, spear, _, _))) = spears
         .iter()
-        .filter(|(_, spear, _, _)| free || spear.lent.is_some())
+        .filter(|(entity, spear, _, _)| aim.is(*entity) && (free || spear.lent.is_some()))
         .filter_map(|thrown| verb(&thrown, at.translation, sight, &creatures).map(|v| (v, thrown)))
         .min_by(|a, b| a.0.1.total_cmp(&b.0.1))
         .map(|((verb, _), thrown)| (verb, thrown))
@@ -135,4 +136,16 @@ pub fn take(commands: &mut Commands, body: Entity, spear: &Spear, pack: Option<&
             commands.entity(body).insert(spear.item.clone());
         }
     }
+}
+
+/// Makes each thrown tool a thing to aim at: the box of its shaft, which runs from its point at
+/// its origin back along its -y, within the reach of a take.
+pub fn aimable(add: On<Add<Spear>>, spears: Query<&Spear>, mut commands: Commands) {
+    let Ok(spear) = spears.get(add.entity) else {
+        return;
+    };
+    let length = spear.item.build.grip + spear.item.build.reach();
+    let half = Vec3::new(0.0, length / 2.0, 0.0);
+    let aim = Aimable::new(Verb::Take).within(TAKE_REACH);
+    commands.entity(add.entity).insert(aim.bounded(-half, half));
 }

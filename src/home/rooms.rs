@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::base::Base;
 use super::door::LEAF;
 use super::habitat::{DOOR, DOORWAY, SIZE, THICK};
-use super::tune::{BODY, DOOR_REACH, HABITAT, REPAIR};
+use super::tune::{BODY, DOORWAY_DEPTH, HABITAT, REPAIR};
 use crate::space::{Anchor, Frame};
 
 /// Distance in metres above and below the middle of the door within which a body is on the floor of
@@ -34,18 +34,12 @@ impl Base {
         self.turn().inverse() * (pos - self.door)
     }
 
-    /// Returns true when a body at the planet position `pos` can reach the switch of the door, from
-    /// inside or from outside.
-    pub fn at_door(&self, pos: DVec3) -> bool {
-        pos.distance(self.door) <= DOOR_REACH.0
-    }
-
     /// Returns true when a body whose middle is at the planet position `pos` stands in the doorway:
     /// the door never shuts on it.
     pub fn in_doorway(&self, pos: DVec3) -> bool {
         let at = self.from_door(pos).abs();
         let half = f64::from(LEAF.x) * 0.5 + f64::from(BODY);
-        at.x <= half && at.y <= f64::from(DOORWAY.y) && at.z <= DOOR_REACH.1
+        at.x <= half && at.y <= f64::from(DOORWAY.y) && at.z <= DOORWAY_DEPTH
     }
 
     /// Returns true when the planet position `pos` is inside the habitat: between its outer walls,

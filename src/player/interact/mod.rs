@@ -6,9 +6,18 @@
 //! shares the interact key acts only when its own action is the one kept. So the key does what the
 //! player read on the line, and nothing else.
 
+mod aim;
+mod pick;
 mod plugin;
+mod sight;
+mod tune;
 
+#[cfg(test)]
+mod tests_aim;
+
+pub use aim::{Aimable, Aimed, fixture, used};
 pub use plugin::{Interacting, interacting};
+pub use sight::{aiming, forget, target};
 
 use bevy::prelude::*;
 

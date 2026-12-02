@@ -12,6 +12,7 @@ mod choose;
 mod door;
 mod draft;
 mod far;
+mod fixture;
 mod found;
 mod glow;
 mod ground;
@@ -66,6 +67,7 @@ mod tests_tract;
 
 pub use base::Base;
 pub use door::Door;
+pub use fixture::Fixture;
 pub use rooms::Bay;
 pub use tune::{FOOTPRINT, PAD_HALF, PAD_LIFT};
 pub use works::Works;

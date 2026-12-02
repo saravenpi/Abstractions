@@ -1,10 +1,10 @@
 //! The home base as other modules see it: where it is on the home planet and its named points.
 
-use bevy::math::{DMat3, DQuat, DVec2, DVec3};
+use bevy::math::{DMat3, DQuat, DVec3};
 use bevy::prelude::*;
 
 use super::habitat;
-use super::tune::{FLOOR, FOOTPRINT, MAX_RELIEF, PAD_HALF, WORKSHOP};
+use super::tune::{FLOOR, FOOTPRINT, PAD_HALF};
 use crate::universe::BodyId;
 use crate::world::globe::{Pad, Reserve};
 
@@ -90,15 +90,6 @@ impl Base {
                 half: f64::from(FLOOR.1),
             }),
         }
-    }
-
-    /// Returns true when the planet position `pos` stands at the workshop of the base: within `reach` metres, along
-    /// the ground, of the workbench in the workshop bay of the habitat, and no higher or lower than the ground of the
-    /// footprint may be.
-    pub fn at_workshop(&self, pos: DVec3, reach: f64) -> bool {
-        let from = pos - self.centre;
-        let apart = DVec2::new(from.dot(self.east), -from.dot(self.north)) - WORKSHOP.as_dvec2();
-        apart.length() <= reach && from.dot(self.up).abs() <= reach + f64::from(MAX_RELIEF)
     }
 
     /// Returns true when the planet position `pos` lies over the landing pad.

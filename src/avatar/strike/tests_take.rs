@@ -1,5 +1,5 @@
 //! Tests of taking a thrown javelin again: walking over one leaves it on the ground, and the
-//! interact key takes it only once the robot looks at it and the prompt named the take.
+//! interact key takes it only once the robot aims at it and the prompt named the take.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -11,7 +11,7 @@ use super::flight::{Rest, Spear};
 use super::held::Held;
 use super::pull::pull;
 use super::stage::spear;
-use crate::player::{Interact, Interacting, Player, Verb};
+use crate::player::{Aimable, Aimed, Interact, Interacting, Player, Verb};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
@@ -72,7 +72,8 @@ fn named(app: &App) -> Option<(Verb, &'static str)> {
 }
 
 /// Standing over a lying javelin and looking ahead leaves it on the ground and offers nothing;
-/// looking down at it the prompt names the take, and the interact key then puts it in the hands.
+/// looking down at it, once the aim lands on it, the prompt names the take, and the interact key
+/// then puts it in the hands.
 #[test]
 fn a_javelin_is_taken_with_the_key_only() {
     let (mut app, body, camera, javelin) = stage();
@@ -85,6 +86,9 @@ fn a_javelin_is_taken_with_the_key_only() {
     app.world_mut()
         .entity_mut(camera)
         .insert(GlobalTransform::from(down));
+    app.update();
+    assert!(named(&app).is_none(), "offered with no aim on it");
+    app.world_mut().resource_mut::<Aimed>().entity = Some(javelin);
     app.update();
     app.update();
     assert_eq!(named(&app), Some((Verb::Take, "javelin")));
@@ -100,4 +104,21 @@ fn a_javelin_is_taken_with_the_key_only() {
         taken && app.world().get::<Held>(body).is_some(),
         "the key did not take it"
     );
+}
+
+/// A thrown javelin is a thing to aim at for a take, by the box of its shaft: from its point at its
+/// origin back along its length.
+#[test]
+fn a_thrown_javelin_is_a_thing_to_aim_at() {
+    let (mut app, _, _, javelin) = stage();
+    let world = app.world_mut();
+    world.add_observer(super::pull::aimable);
+    let thrown = world.get::<Spear>(javelin).expect("the javelin").clone();
+    let again = world.spawn(thrown.clone()).id();
+    world.flush();
+    let aim = *world.get::<Aimable>(again).expect("registered");
+    let length = thrown.item.build.grip + thrown.item.build.reach();
+    let (centre, half) = aim.bounds.expect("the box of its shaft");
+    assert_eq!(aim.verb, Verb::Take);
+    assert!((centre.y + length / 2.0).abs() < 1e-5 && (half.y - length / 2.0).abs() < 1e-5);
 }

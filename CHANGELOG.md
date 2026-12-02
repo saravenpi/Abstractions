@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The borders between kinds of land are gradients: the colour of the ground blends from one to the next over the width of the climate change, with no line.
 - Small life around you. Swarms of midges hang in the air at dusk, flutterers visit flowers by day, glows flash at night in wet or warm places and in caves, crawlers walk the ground, striders skate on shallows and rivers, and flies gather on a carcass half a minute after it falls. How many come depends on warmth, rain, plants, the hour, the season and the height. Barren, frozen and airless worlds have none. They scatter when the robot comes close, circle lamps at night, and hide from rain and strong wind. Each planet colours them after its own small animals. Players standing together see the same groups in the same places. A quiet insect song joins the ambience where they are many: it trills at night and buzzes by day.
 - A "Small life" setting at the end of the General tab: Full, Few or Off. Few draws half the groups, and every group seen at Few is also seen at Full.
+- Settings, Accessibility, Outline: Off, Subtle or Strong. The thing you aim at and can use gets a thin, soft white halo about one game pixel wide at Subtle and two at Strong, at any distance. Off keeps only the prompt line.
 
 ### Changed
 
@@ -72,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On planets of real size the tree line, bare rock and lasting snow now stand where the summer is cold enough, from the lapse rate of the air: high near the equator and low near the poles. Before, they stood at fixed heights of 30, 38 and 56 m above the sea, so the high plains inside the continents were painted as rock and snow. Small worlds keep their old heights.
 - The map and the planet seen from orbit paint the same kinds of land as the ground underfoot.
 - Living worlds have more small animals, and you meet them more often. More species are built on a shell or as a swarm. Shelled species no longer grow into plant-eating giants, and swarms are never rebuilt on a skeleton. Swarms travel in groups of 6 to 16 instead of 20 to 60, so one swarm no longer fills every animal slot near you. Small species live in more groups per square kilometre. Animals shorter than 30 cm are drawn within 60 m of you, so their slots go to the ones near enough to see.
+- You use things by aiming at them. The crosshair picks the nearest thing you can use within about 2.5 m of the robot, and never one behind a wall: the workbench of the habitat, a placed workbench or chest, the door, the repair station, things on the ground, a thrown javelin, a carcass to cut and the landed ship (about 3.5 m). The distance zones are gone: the workshop no longer opens from outside the habitat through its west wall, and a placed workbench no longer works from 5 m away. Repair still needs the robot in the cradle, aimed at the station.
 
 ### Fixed
 

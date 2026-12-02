@@ -1,18 +1,9 @@
-//! Stations: where the robot may craft. The workshop of the home base and a placed workbench open
-//! every recipe within reach. Away from both, the hands make only the recipes of
+//! Stations: where the robot may craft. The workshop of the home base and a placed workbench, aimed
+//! at, open every recipe. Away from both, the hands make only the recipes of
 //! [`super::catalog::HAND`] and the tools whose head needs no forge: stone, bone and wood.
-
-use bevy::math::DVec3;
 
 use super::catalog::Blueprint;
 use crate::craft::matter::{Mineral, Stuff};
-
-/// Farthest the robot stands from a placed workbench and still crafts at it, in metres.
-pub const BENCH_REACH: f64 = 5.0;
-
-/// Farthest the robot stands from the bench of the home workshop, along the ground, and still
-/// crafts at it, in metres: the canopy is 4.4 m by 3.6 m, so this is a step outside its posts.
-pub const WORKSHOP_REACH: f64 = 6.0;
 
 /// What the screen says when a recipe is asked for with no station in reach.
 pub const NEEDED: &str = "Needs a workshop or a workbench. By hand: wood recipes, torch, workbench, stone and bone tools.";
@@ -65,21 +56,4 @@ pub fn refused(blueprint: &Blueprint, station: Option<Station>) -> Option<&'stat
 /// Returns why a tool with a head of `head` cannot be made at `station`, or nothing when it can.
 pub fn refused_tool(head: &Stuff, station: Option<Station>) -> Option<&'static str> {
     (station.is_none() && !knapped(head)).then_some(NEEDED)
-}
-
-/// Returns the station in reach of the robot at `me`: the home workshop when `at_home` says the
-/// robot stands by it, else a workbench when one of the placed `benches` is within
-/// [`BENCH_REACH`]. Every position is in the same frame, in metres.
-pub fn in_reach(
-    me: DVec3,
-    at_home: bool,
-    benches: impl IntoIterator<Item = DVec3>,
-) -> Option<Station> {
-    if at_home {
-        return Some(Station::Workshop);
-    }
-    benches
-        .into_iter()
-        .any(|bench| bench.distance(me) <= BENCH_REACH)
-        .then_some(Station::Workbench)
 }

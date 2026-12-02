@@ -124,7 +124,7 @@ pub fn cards(parent: &mut ChildSpawnerCommands, tools: &Result<Vec<Tool>, String
             intent::name(chosen).to_lowercase()
         );
         parent.spawn(empty_state(intent::icon(chosen), &title, &why));
-        parent.spawn(super::keys::gather());
+        parent.spawn(super::legend::gather());
         return;
     };
     let column = Node {

@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::detail::{Detail, panel as legacy_panel};
-use super::keys::{Hint, legend};
+use super::legend::{Hint, row};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::sheet::{blows, gauges, sheet};
@@ -43,7 +43,7 @@ fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
 /// Spawns the row of `hints` that ends the details of an item, if it has any.
 fn hint_row(parent: &mut ChildSpawnerCommands, hints: Vec<Hint>) {
     if !hints.is_empty() {
-        parent.spawn(legend(hints));
+        parent.spawn(row(hints));
     }
 }
 

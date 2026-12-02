@@ -13,8 +13,12 @@
 //! Health [#####] 100 %          [ ][ ][ ][ ][ ][ ]
 //! Hold Enter   Sort S   Drop X
 //! [ 1 Flint knife ][ 2 Empty ][ 3 Empty ][ 4 Empty ][ 5 Empty ][ 6 Empty ]
-//! Close Esc      Workshop Tab   Choose Up Down   Slot 1-6   Half Shift X
+//! Close Esc      Workshop Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Wear Click
+//!                Move Drag   Half Right drag   Split Right click   To hotbar Shift click
 //! ```
+//!
+//! The legend names every move of the keys and every gesture of the mouse that has no button,
+//! and wraps to a second line when the window is narrow.
 //!
 //! The Workshop tab shows the intent tiles, the line on the intent, the tool cards and the
 //! actions on the focused one in place of the three blocks of the pack.
@@ -25,6 +29,7 @@ use super::Workshop;
 use super::bench::Pane;
 use super::blocks::pack_pane;
 use super::click::Press;
+use super::legend;
 use crate::ui::{
     back, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text, theme,
 };
@@ -182,7 +187,7 @@ pub fn spawn(commands: &mut Commands) {
     ]);
     let foot = page_foot(children![
         (Press::Close, back("Close")),
-        (Holder::Legend, Node::default())
+        (Holder::Legend, legend::room())
     ]);
     commands.spawn((DespawnOnExit(Workshop::Open), page(head, body(), foot)));
 }

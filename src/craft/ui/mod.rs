@@ -41,6 +41,7 @@ pub mod hotbar;
 mod intent;
 mod keys;
 mod kind;
+pub mod legend;
 mod lines;
 mod make;
 pub mod models;

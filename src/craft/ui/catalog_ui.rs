@@ -169,7 +169,7 @@ pub fn recipe_list(
             "Nothing to make yet",
             "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
         ));
-        parent.spawn(super::keys::gather());
+        parent.spawn(super::legend::gather());
         return;
     }
     let active = bench.recipe_idx.min(recipes.len() - 1);

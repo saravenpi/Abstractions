@@ -1,6 +1,7 @@
 //! The keys of the open screen: Tab between the panes, the arrows through the pack, the intents
 //! and the cards, the number keys for the hotbar, and the actions of each pane. Each action is a
-//! [`Bind`]: the button that shows it on screen carries the same label and key.
+//! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
+//! the moves that have no button.
 
 use bevy::prelude::*;
 
@@ -10,12 +11,12 @@ use super::click::Press;
 use super::deeds::Deed;
 use super::grid::stepped;
 use crate::craft::build::catalog::Category;
-use crate::craft::pack::{BAR_SLOTS, PICK_KEY};
+use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
-use crate::ui::{HINT_GAP, Icon, KeyLine, Legend, key_hint, theme};
+use crate::ui::Icon;
 
-/// One hint of a legend: what a key or a gesture of the mouse does, then the line that names it.
-pub type Hint = (&'static str, KeyLine);
+/// Key that drops the chosen item of the pack, and half of its stack with Shift.
+pub const DROP_KEY: KeyCode = KeyCode::KeyX;
 
 /// One action of a pane: what it does, how its button shows it, and its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,9 +27,7 @@ pub struct Bind {
     pub icon: Option<Icon>,
     /// The word of its button.
     pub label: &'static str,
-    /// The name of its key, as the button shows it.
-    pub key: &'static str,
-    /// Its key.
+    /// Its key. The button names it as the keyboard layout of the player prints it.
     pub code: KeyCode,
 }
 
@@ -38,22 +37,19 @@ pub const PACK_BINDS: [Bind; 3] = [
         press: Press::Hold,
         icon: None,
         label: "Hold",
-        key: "Enter",
         code: KeyCode::Enter,
     },
     Bind {
         press: Press::SortPack,
         icon: Some(Icon::Shuffle),
         label: "Sort",
-        key: "S",
         code: KeyCode::KeyS,
     },
     Bind {
         press: Press::Drop,
         icon: Some(Icon::Trash),
         label: "Drop",
-        key: "X",
-        code: KeyCode::KeyX,
+        code: DROP_KEY,
     },
 ];
 
@@ -63,28 +59,24 @@ pub const MAKE_BINDS: [Bind; 4] = [
         press: Press::Make,
         icon: Some(Icon::Plus),
         label: "Make",
-        key: "Enter",
         code: KeyCode::Enter,
     },
     Bind {
         press: Press::Head,
         icon: Some(Icon::Shuffle),
         label: "Other head",
-        key: "H",
         code: KeyCode::KeyH,
     },
     Bind {
         press: Press::Shaft,
         icon: Some(Icon::Shuffle),
         label: "Other shaft",
-        key: "J",
         code: KeyCode::KeyJ,
     },
     Bind {
         press: Press::Treat,
         icon: None,
         label: "Treat",
-        key: "T",
         code: KeyCode::KeyT,
     },
 ];
@@ -96,43 +88,24 @@ pub const RECIPE_BINDS: [Bind; 3] = [
         press: Press::CraftBatch(1),
         icon: Some(Icon::Plus),
         label: "Make",
-        key: "Enter",
         code: KeyCode::Enter,
     },
     Bind {
         press: Press::CraftBatch(5),
         icon: None,
         label: "Make 5",
-        key: "C",
         code: KeyCode::KeyC,
     },
     Bind {
         press: Press::CraftBatch(0),
         icon: None,
         label: "Make all",
-        key: "M",
         code: KeyCode::KeyM,
     },
 ];
 
 /// Key that takes the next ore a recipe is made of, as its button shows it.
 pub const ORE_KEY: KeyCode = KeyCode::KeyO;
-
-/// The moves of the pack pane, as the legend shows them: what each key does, then the key.
-pub const PACK_LEGEND: [(&str, &str); 4] = [
-    ("Workshop", "Tab"),
-    ("Choose", "Up Down"),
-    ("Slot", "1-6"),
-    ("Half", "Shift X"),
-];
-
-/// The moves of the workshop pane, as the legend shows them.
-pub const MAKE_LEGEND: [(&str, &str); 4] = [
-    ("Pack", "Tab"),
-    ("Intent", "Left Right"),
-    ("Tool", "Up Down"),
-    ("Slot", "1-6"),
-];
 
 /// Returns the actions of `pane`: in the workshop, those of a tool card under the Tools
 /// `category` and those of a recipe under any other.
@@ -142,41 +115,6 @@ pub fn binds(pane: Pane, category: Category) -> &'static [Bind] {
         (Pane::Workshop, Category::Tools) => &MAKE_BINDS,
         (Pane::Workshop, _) => &RECIPE_BINDS,
     }
-}
-
-/// Returns the moves of `pane`, as its legend shows them.
-pub fn moves(pane: Pane) -> &'static [(&'static str, &'static str)] {
-    match pane {
-        Pane::Pack => &PACK_LEGEND,
-        Pane::Workshop => &MAKE_LEGEND,
-    }
-}
-
-/// A row of hints that wraps: each of `hints` says what a key or a gesture of the mouse does, then
-/// names it. A key is named as the keyboard layout of the player prints it.
-pub fn legend(hints: Vec<Hint>) -> impl Bundle {
-    let row = Node {
-        align_items: AlignItems::Center,
-        flex_wrap: FlexWrap::Wrap,
-        column_gap: px(HINT_GAP),
-        row_gap: px(theme::S1),
-        ..default()
-    };
-    let pairs = hints.into_iter().map(|(words, key)| key_hint(words, key));
-    (Legend, row, Children::spawn(SpawnIter(pairs)))
-}
-
-/// The hint under an empty state that says to go and gather: the key that breaks stone off a
-/// rock, chops a tree and digs the ground, in line with the words of the empty state.
-pub fn gather() -> impl Bundle {
-    let node = Node {
-        padding: UiRect::left(px(theme::INSET + theme::ICON + theme::ICON_GAP)),
-        ..default()
-    };
-    (
-        node,
-        children![legend(vec![("Break, chop or dig", PICK_KEY.into())])],
-    )
 }
 
 /// Returns the sum of the moves of the keys pressed this frame among `moves`.

@@ -1,21 +1,23 @@
 //! Tests that the screen fits every window from 960 by 540 to 2560 by 1440 at every interface
 //! size: the zones of the page, the hotbar, the fixed parts of each tab and one whole tool card
 //! stack inside the height, and the tabs, each pane, the intent tiles, the line on the intent, a
-//! card, the hotbar slots and the footer sit inside the width. The lists scroll inside what is left.
+//! card and the hotbar slots sit inside the width. The legend of the footer wraps, to two lines
+//! at most, and the panes still fit under it. The lists scroll inside what is left.
 
 use bevy::math::Vec2;
 
-use super::bench::INTENTS;
+use super::bench::{INTENTS, Pane};
 use super::blocks::{APART, DETAIL, PACK};
 use super::cards::WORDS;
 use super::detail::BAR_LABEL;
 use super::figure::FIGURE;
 use super::glyph::{CARD, ROW};
 use super::intent;
-use super::keys::{MAKE_LEGEND, PACK_LEGEND};
+use super::legend::{Hint, of};
 use super::rows::{FACT, NAME as ROW_NAME, WEAR};
 use super::slots::NAME;
-use crate::settings::InterfaceSize;
+use crate::craft::build::catalog::Category;
+use crate::settings::{InterfaceSize, KeyLabels, Keymap};
 use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, STAT_METER, theme, ui_scale};
 
 /// Returns the width in pixels of `chars` glyphs of text of `size`.
@@ -35,9 +37,40 @@ pub(super) fn layouts() -> Vec<Vec2> {
     windows.into_iter().flat_map(sized).collect()
 }
 
-/// Height of the content zone the panes keep once the hotbar is under them.
-fn panes(window: Vec2) -> f32 {
-    window.y - PAGE_HEAD - PAGE_FOOT - theme::ROW_TALL - theme::S4
+/// Returns the lines the legend `hints` takes in the footer of `window`, beside Close and its
+/// key: a hint that does not fit the end of a line starts the next one.
+fn legend_lines(hints: &[Hint], window: Vec2) -> usize {
+    let close = 2.0 * theme::INSET + theme::ICON + theme::ICON_GAP + wide(8, theme::FONT_SMALL);
+    let room = window.x - 2.0 * theme::EDGE - close - KEY_GAP - theme::GUTTER;
+    let (map, labels) = (Keymap::default(), KeyLabels::default());
+    let (mut lines, mut used) = (1, 0.0);
+    for (words, key) in hints {
+        let chars = words.len() + key.words(&map, &labels).len();
+        let hint = wide(chars, theme::FONT_SMALL) + KEY_GAP;
+        if used > 0.0 && used + HINT_GAP + hint > room {
+            (lines, used) = (lines + 1, 0.0);
+        }
+        assert!(hint <= room, "{window}: {words} is wider than the footer");
+        used += hint + [0.0, HINT_GAP][usize::from(used > 0.0)];
+    }
+    lines
+}
+
+/// Height of the content zone the panes of `pane` keep in `window` once the hotbar is under
+/// them, and the footer with every line of its legend. The legend, with every key and every
+/// gesture of the mouse, takes two lines at most.
+fn panes(window: Vec2, pane: Pane) -> f32 {
+    let lines = [Category::Tools, Category::All]
+        .map(|category| legend_lines(&of(pane, category), window))
+        .into_iter()
+        .fold(1, usize::max);
+    assert!(
+        lines <= 2,
+        "{window}: the legend of {pane:?} takes {lines} lines"
+    );
+    let legend = lines as f32 * theme::LINE_SMALL + (lines - 1) as f32 * theme::S1;
+    let foot = PAGE_FOOT - theme::ROW_HEIGHT + legend.max(theme::ROW_HEIGHT);
+    window.y - PAGE_HEAD - foot - theme::ROW_TALL - theme::S4
 }
 
 /// Height of an action bar with its gap above.
@@ -48,13 +81,14 @@ const RESTING: f32 = 2.0 * theme::S3 + theme::LINE_BODY + theme::LINE_SMALL;
 
 /// On its tab the workshop keeps room for one whole card under its tiles and the line on the
 /// intent, above its actions; on its own the pack keeps room for a group title and two rows above
-/// its actions.
+/// its actions. Both hold under a footer whose legend wraps to its second line.
 #[test]
 fn the_panes_fit_every_height() {
     for window in layouts() {
-        let room = panes(window);
+        let workshop = panes(window, Pane::Workshop);
         let tiles = theme::ROW_TALL + theme::S2 + theme::LINE_SMALL + theme::S3;
-        assert!(room - tiles - STRIP >= RESTING, "{window}: {room}");
+        assert!(workshop - tiles - STRIP >= RESTING, "{window}: {workshop}");
+        let room = panes(window, Pane::Pack);
         let list = room - STRIP - theme::LINE_SMALL - theme::S2;
         assert!(
             list >= theme::ICON + theme::TITLE_BELOW + 2.0 * theme::ROW_TALL,
@@ -89,18 +123,6 @@ fn workshop_needs() -> f32 {
         .max(card)
 }
 
-/// Returns the width the footer needs: Close and its key, then the longer legend of a pane.
-fn footer_needs() -> f32 {
-    let close = 2.0 * theme::INSET + theme::ICON + theme::ICON_GAP + wide(8, theme::FONT_SMALL);
-    let hint = |(words, key): &(&str, &str)| wide(words.len() + key.len(), theme::FONT_SMALL);
-    let legend = |all: &[(&str, &str)]| {
-        let gaps = HINT_GAP * (all.len() - 1) as f32 + KEY_GAP * all.len() as f32;
-        all.iter().map(hint).sum::<f32>() + gaps
-    };
-    let longer = legend(&PACK_LEGEND[..]).max(legend(&MAKE_LEGEND[..]));
-    close + KEY_GAP + theme::GUTTER + longer
-}
-
 /// Returns the width the heading zone needs: the two tabs at the page title size, the Tab key,
 /// then the load at its longest.
 fn header_needs() -> f32 {
@@ -111,8 +133,9 @@ fn header_needs() -> f32 {
 }
 
 /// The tabs and the load fit across the heading, the workshop fits the width on its tab, and so
-/// do the six hotbar slots and the footer. On the Pack tab the figure of the robot and the grid
-/// fit side by side a clear gap apart; `tests_blocks` checks the rest of that tab.
+/// do the six hotbar slots. The footer wraps: `panes` holds its legend to two lines. On the Pack
+/// tab the figure of the robot and the grid fit side by side a clear gap apart; `tests_blocks`
+/// checks the rest of that tab.
 #[test]
 fn the_panes_fit_every_width() {
     let words = wide(1, theme::FONT_SMALL) + wide(NAME, theme::FONT_SMALL);
@@ -141,6 +164,5 @@ fn the_panes_fit_every_width() {
         assert!(load_row <= PACK, "{window}: load bar");
         assert!(detail_row <= DETAIL, "{window}: detail");
         assert!(6.0 * slot + 5.0 * theme::S2 <= inner, "{window}: slots");
-        assert!(footer_needs() <= inner, "{window}: footer");
     }
 }

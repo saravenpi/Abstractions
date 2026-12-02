@@ -128,6 +128,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, an animal killed with the shotgun or an explosive round dies for every player, not only for the shooter.
 - Special rounds stack in a chest as they do in the pack, so sorting or moving them no longer loses any on the next load.
 - In multiplayer, you see and hear the explosions of the other players' rounds, and every explosion booms, even one that hits nothing.
+- A host who opens the world to LAN with the habitat door open shows it open to the friends who join.
 
 ## [0.13.0] - 2026-11-25
 

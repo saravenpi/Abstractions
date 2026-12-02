@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- In multiplayer, a grenade or shell that bursts beside another player's robot pushes it away from the blast anywhere on the planet, and a robot you strike staggers away from your swing on your screen.
+
 ## [0.14.0] - 2026-12-02
 
 ### Added

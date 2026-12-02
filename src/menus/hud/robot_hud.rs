@@ -9,8 +9,8 @@ use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::Pack;
 use crate::ui::{text, theme};
 
-/// Electric cyan color for the energy shield aura and bar (`#38D9FF`).
-const CYAN: Color = Color::srgb(0.220, 0.851, 1.0);
+/// Colour of the energy shield aura and bar: white, as every meter. Its `SHD` label names it.
+const SHIELD: Color = theme::TEXT;
 
 /// Outer shield aura border container of the 2D robot HUD widget.
 #[derive(Component)]
@@ -24,7 +24,7 @@ pub(super) struct PartFill(pub Part);
 #[derive(Component)]
 pub(super) struct ShieldRow;
 
-/// Horizontal cyan fill bar inside [`ShieldRow`].
+/// Horizontal white fill bar inside [`ShieldRow`].
 #[derive(Component)]
 pub(super) struct ShieldFill;
 
@@ -100,7 +100,7 @@ fn shield_row() -> impl Bundle {
             height: percent(100),
             ..default()
         },
-        BackgroundColor(CYAN),
+        BackgroundColor(SHIELD),
     );
     let track = (
         Node {
@@ -122,7 +122,7 @@ fn shield_row() -> impl Bundle {
         },
         children![
             track,
-            (ShieldLabel, text("", 11.0, CYAN), TextLayout::no_wrap())
+            (ShieldLabel, text("", 11.0, SHIELD), TextLayout::no_wrap())
         ],
     )
 }
@@ -177,7 +177,7 @@ pub(super) fn fresh(huds: Query<(), Added<RobotHud>>) -> bool {
 fn readouts(condition: &Condition, shd: Shield, pack: Option<&Pack>) -> (Color, String, String) {
     let has = shd.max > 0.0;
     let aura = if has {
-        Color::srgba(0.220, 0.851, 1.0, 0.25 + 0.75 * shd.share())
+        SHIELD.with_alpha(0.25 + 0.75 * shd.share())
     } else {
         Color::srgba(1.0, 1.0, 1.0, 0.12)
     };

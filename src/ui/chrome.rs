@@ -6,7 +6,7 @@ use super::icon::Icon;
 use super::item::{entry, frame};
 use super::key_line::KeyLine;
 use super::keys::{KEY_GAP, key_cap};
-use super::style::Tone;
+use super::style::{Primary, Tone};
 use super::theme;
 use super::widgets::{caps, text};
 
@@ -21,7 +21,8 @@ pub fn heading(content: &str) -> impl Bundle {
     )
 }
 
-/// Pointer button with an icon, a label and the key that does the same thing.
+/// Pointer button with an icon, a label and the key that does the same thing: a pill. With a
+/// label of [`Tone::Accent`] it is the primary action, filled white.
 ///
 /// It takes no keyboard focus: the key is its keyboard access.
 pub fn action(
@@ -32,12 +33,14 @@ pub fn action(
 ) -> impl Bundle {
     (
         frame(),
+        Primary(tone == Tone::Accent),
         Node {
             align_items: AlignItems::Center,
             height: px(theme::ROW_HEIGHT),
             flex_shrink: 0.0,
             column_gap: px(KEY_GAP),
             padding: UiRect::horizontal(px(theme::INSET)),
+            border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
             ..default()
         },
         children![

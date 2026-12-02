@@ -14,20 +14,27 @@ fn channels(color: Color) -> [f32; 4] {
 }
 
 /// The fills a page may use.
-const FILLS: [Color; 8] = [
+const FILLS: [Color; 13] = [
     Color::NONE,
     theme::SCRIM,
     theme::PANEL,
-    theme::PANEL_BLUR,
+    theme::GLASS,
+    theme::GLASS_RAISED,
     theme::HOVER,
+    theme::FOCUS,
     theme::SELECT,
+    theme::PRESSED,
+    theme::PRIMARY,
+    theme::ACCENT,
     theme::TEXT_2,
     theme::HAIRLINE,
 ];
 
 /// The colours a text of a page may have.
-const TONES: [Color; 7] = [
+const TONES: [Color; 9] = [
     Color::NONE,
+    theme::INK,
+    theme::INK_2,
     theme::TEXT,
     theme::TEXT_2,
     theme::TEXT_OFF,

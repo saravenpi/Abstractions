@@ -229,7 +229,7 @@ pub fn panel(parent: &mut ChildSpawnerCommands, shown: Option<&Detail>) {
         ..default()
     };
     parent
-        .spawn((card, BackgroundColor(theme::PANEL_BLUR)))
+        .spawn((card, BackgroundColor(theme::GLASS)))
         .with_children(|box_node| {
             box_node.spawn(header(shown));
             box_node

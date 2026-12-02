@@ -87,9 +87,6 @@ const COORDS_EVERY: f32 = 0.1;
 /// Seconds between two refreshes of the climate line.
 const CLIMATE_EVERY: f32 = 0.5;
 
-/// Seconds between two redraws of the static over the view.
-const SNOW_EVERY: f32 = 0.05;
-
 /// Marks the root of the HUD.
 #[derive(Component)]
 struct HudRoot;
@@ -155,7 +152,7 @@ fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>)
 
 /// Registers the robot condition corner and the static of a hurt head, written before the fade.
 fn hurt(app: &mut App) {
-    let snow = on_timer(Duration::from_secs_f32(SNOW_EVERY));
+    snow::plugin(app);
     let dirty = resource_changed::<Condition>
         .or_else(resource_exists_and_changed::<Shield>)
         .or_else(resource_exists_and_changed::<Pack>)
@@ -164,7 +161,8 @@ fn hurt(app: &mut App) {
         .init_resource::<Shield>()
         .add_systems(
             Update,
-            (robot_hud::update.run_if(dirty), snow::update.run_if(snow))
+            robot_hud::update
+                .run_if(dirty)
                 .before(Step::Fade)
                 .run_if(in_control)
                 .run_if(in_state(Screen::Gameplay)),

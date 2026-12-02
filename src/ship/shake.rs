@@ -6,6 +6,7 @@ use bevy::prelude::*;
 pub use crate::speed::shake::shake;
 
 use crate::render::smoothstep;
+use crate::settings::{Persistent, Settings};
 
 /// Dynamic pressure in pascals at which the hull starts to buffet and at which it buffets fully.
 const BUFFET: (f32, f32) = (4.0e3, 6.0e4);
@@ -80,8 +81,13 @@ pub fn hush(mut steady: ResMut<Steady>) {
 }
 
 /// Eases the shake back into the view over [`RESUME`] seconds of the wall clock once play
-/// goes on.
-pub fn wake(time: Res<Time<Real>>, mut steady: ResMut<Steady>) {
-    let next = (steady.0 + time.delta_secs() / RESUME).min(1.0);
+/// goes on, and holds it at nothing while the Screen shake setting is off.
+pub fn wake(
+    time: Res<Time<Real>>,
+    settings: Option<Res<Persistent<Settings>>>,
+    mut steady: ResMut<Steady>,
+) {
+    let most = settings.map_or(1.0, |settings| settings.gameplay.shake.on());
+    let next = (steady.0 + time.delta_secs() / RESUME).min(most);
     steady.set_if_neq(Steady(next));
 }

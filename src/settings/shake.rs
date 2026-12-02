@@ -1,4 +1,5 @@
-//! The screen shake setting: how much the camera shakes and punches in a fight.
+//! The screen shake setting: how much the camera shakes and punches. Off means no camera shake
+//! at all: not the blows, the stomps, the hitstop, rough air or a crash.
 
 use serde::{Deserialize, Serialize};
 
@@ -24,6 +25,15 @@ impl Shake {
             Self::Off => 0.0,
             Self::Low => 0.4,
             Self::Full => 1.0,
+        }
+    }
+
+    /// Returns 0 when the step is Off and 1 otherwise: the gate of every camera shake whose own
+    /// strength another setting sets, the hitstop, rough air and a crash.
+    pub const fn on(self) -> f32 {
+        match self {
+            Self::Off => 0.0,
+            Self::Low | Self::Full => 1.0,
         }
     }
 

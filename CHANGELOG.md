@@ -110,6 +110,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The rounds action sits right of the hotbar without moving its slots, and reads as an action: `Load fire bullets Y`.
 - Red and orange mean only danger: a missing ingredient, an empty gun and the note of a workshop away from a station are grey, and a prompt sentence is orange only when it warns.
 - The mend key with nothing to patch says why: nothing is hurt, a patch reaches no further, or you carry nothing to mend with.
+- Screen shake Off stops every camera shake: blows, stomps, the hitstop, rough air and a crash. Flashes Reduced also takes away the black dropouts of a hurt head. Reduce motion stills only what moves on its own, and each of the three says so.
 
 ### Fixed
 

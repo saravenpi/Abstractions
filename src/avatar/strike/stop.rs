@@ -100,7 +100,7 @@ pub fn start(
         attacker: Some(hit.attacker),
         victim: Some(hit.victim),
         camera: if ours {
-            settings.gameplay.hitstop.clamp(0.0, 1.0)
+            settings.gameplay.hitstop_camera()
         } else {
             0.0
         },

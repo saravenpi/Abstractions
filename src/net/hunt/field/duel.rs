@@ -13,6 +13,7 @@ use super::tune::BODY_RADIUS;
 use crate::audio::{Body, Impact, Outer};
 use crate::avatar::hurt::{Reel, capacity, impulse, reel};
 use crate::avatar::strike::{Act, Held, Strike, landed};
+use crate::combat::Blow;
 use crate::craft::build::{Mode, mass};
 use crate::fauna::senses::tune::ROBOT_KG;
 use crate::net::hunt::hooks;
@@ -77,6 +78,12 @@ fn blow_of(
         cut: hit.mode != Mode::Blunt,
         dir: (turn * along).to_array(),
         momentum: (2.0 * tool * hit.energy).sqrt(),
+        kind: match hit.mode {
+            Mode::Slash => Blow::Slash,
+            Mode::Stab => Blow::Pierce,
+            Mode::Blunt => Blow::Blunt,
+        }
+        .code(),
     }
 }
 

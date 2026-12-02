@@ -63,6 +63,30 @@ pub enum Blow {
     Spit,
 }
 
+impl Blow {
+    /// Every kind, in the order of their numbers on the network.
+    pub const ALL: [Blow; 8] = [
+        Self::Slash,
+        Self::Pierce,
+        Self::Blunt,
+        Self::Shot,
+        Self::Blast,
+        Self::Bite,
+        Self::Claw,
+        Self::Spit,
+    ];
+
+    /// Returns the number of this kind on the network.
+    pub fn code(self) -> u8 {
+        Self::ALL.iter().position(|b| *b == self).unwrap_or(0) as u8
+    }
+
+    /// Returns the kind numbered `code`, or nothing for a number it has none for.
+    pub fn of_code(code: u8) -> Option<Self> {
+        Self::ALL.get(usize::from(code)).copied()
+    }
+}
+
 /// One blow that connected, sent once per target per swing.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
 pub struct Hit {

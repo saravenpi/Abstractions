@@ -4,10 +4,8 @@ use crate::host::{ConnId, Outbox};
 use crate::log::PlayerId;
 use crate::room::Room;
 use crate::room::conn::HUNTS_PER_SECOND;
+use crate::room::hunt::JOULES_MAX;
 use crate::wire::{Act, AnimalKey, Event, Hit, Kill, PARTS_MAX, ServerMsg};
-
-/// Most joules a blow may carry on the wire. A larger number is held to it.
-const JOULES_MAX: f32 = 1.0e6;
 
 /// Kinds of round the game numbers: a dose of a larger number is dropped.
 const LOADS_MAX: u8 = 8;

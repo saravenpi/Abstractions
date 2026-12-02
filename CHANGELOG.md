@@ -130,6 +130,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, you see and hear the explosions of the other players' rounds, and every explosion booms, even one that hits nothing.
 - A host who opens the world to LAN with the habitat door open shows it open to the friends who join.
 - In multiplayer, a pack keeps to one attacker per robot when the games of two players move its animals.
+- In multiplayer, a shot, a thrust or a blast from another player looks and sounds like one when it hits your robot, not like a punch or a cut.
 
 ## [0.13.0] - 2026-11-25
 

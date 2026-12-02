@@ -83,6 +83,7 @@ fn the_field_acts_come_back() {
         cut: true,
         dir: [0.0, 0.0, -1.0],
         momentum: 12.5,
+        kind: 4,
     };
     assert!(size(&ClientMsg::Hunt(Act::Blow(blow))) <= 50);
     size(&ClientMsg::Hunt(Act::Wound {

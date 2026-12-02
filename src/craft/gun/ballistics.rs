@@ -16,6 +16,7 @@ use super::load::tune::{PIERCE_GAP, PIERCE_KEEP, PIERCE_KG};
 use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Hit, Land, Meets, Outcome, Solids, Tip};
+use crate::combat;
 use crate::craft::build::{Blow, Intent, Mode};
 use crate::craft::matter::{Mineral, bullet_mass};
 use crate::fauna::{Beast, Live};
@@ -152,6 +153,7 @@ fn pvp_hit(
             cut: true,
             dir: (turn * dir).to_array(),
             momentum: bullet_mass(tracer.ammo) * tracer.vel.length(),
+            kind: combat::Blow::Shot.code(),
         })
     }) else {
         return false;

@@ -2,7 +2,7 @@
 //! attacks of animals and rocks taken. The room tells the right players and keeps what a player
 //! who joins later must see.
 
-use super::{ROCKS_MAX, WOUNDS_MAX};
+use super::{JOULES_MAX, MOMENTUM_MAX, ROCKS_MAX, WOUNDS_MAX};
 use crate::host::{ConnId, Outbox};
 use crate::log::PlayerId;
 use crate::room::Room;
@@ -12,9 +12,16 @@ use crate::wire::{
 
 impl Room {
     /// Tells the victim of `blow` that `by` struck its robot. Nobody else hears it, and a blow that
-    /// is not a number, or on a player who is not in, is dropped. The victim decides what it does.
+    /// is not a number, or on a player who is not in, is dropped. Its joules and its momentum are
+    /// held to [`JOULES_MAX`] and [`MOMENTUM_MAX`], as a blow on an animal is. The victim decides
+    /// what it does.
     pub(super) fn blow(&mut self, by: PlayerId, blow: Blow, out: &mut Outbox) {
         let sane = finite(&[blow.joules, blow.momentum]) && finite(&blow.at) && finite(&blow.dir);
+        let blow = Blow {
+            joules: blow.joules.clamp(0.0, JOULES_MAX),
+            momentum: blow.momentum.clamp(0.0, MOMENTUM_MAX),
+            ..blow
+        };
         let seat = self
             .seats
             .iter()

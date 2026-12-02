@@ -125,6 +125,7 @@ fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
                     cut: false,
                     dir: away.normalize_or(Vec3::Y).to_array(),
                     momentum: (2.0 * FRAGMENTS * joules).sqrt(),
+                    kind: combat::Blow::Blast.code(),
                 },
             );
         }

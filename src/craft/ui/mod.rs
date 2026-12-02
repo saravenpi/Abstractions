@@ -66,6 +66,8 @@ mod tests_bag;
 #[cfg(test)]
 mod tests_blocks;
 #[cfg(test)]
+mod tests_catalog;
+#[cfg(test)]
 mod tests_detail;
 #[cfg(test)]
 mod tests_drag;

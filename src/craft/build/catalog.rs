@@ -139,13 +139,13 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         IngredientNeed::Exact(Stuff::Mineral(m)) => m.where_found().to_string(),
         IngredientNeed::ChosenMineral => chosen.where_found().to_string(),
         IngredientNeed::Exact(Stuff::Wood(WoodKind::Log)) => "Chop trees".to_string(),
-        IngredientNeed::Exact(Stuff::Wood(_)) => "Craft in Basics tab".to_string(),
+        IngredientNeed::Exact(Stuff::Wood(_)) => "Make it in the Basics tab".to_string(),
         IngredientNeed::Exact(Stuff::Charge(_)) | IngredientNeed::AnyCharge => {
-            "Craft Spark or Brimstone Powder in Basics".to_string()
+            "Make Spark or Brimstone Powder in the Basics tab".to_string()
         }
-        IngredientNeed::Exact(Stuff::Placeable(_)) => "Craft in Base tab".to_string(),
-        IngredientNeed::Exact(Stuff::Bullet(_)) => "Craft in Weapons tab".to_string(),
-        IngredientNeed::Exact(Stuff::Backpack(_)) => "Craft in Armor tab".to_string(),
+        IngredientNeed::Exact(Stuff::Placeable(_)) => "Make it in the Base tab".to_string(),
+        IngredientNeed::Exact(Stuff::Bullet(_)) => "Make it in the Weapons tab".to_string(),
+        IngredientNeed::Exact(Stuff::Backpack(_)) => "Make it in the Armor tab".to_string(),
         IngredientNeed::AnyHide => "Skin a dead animal with a cutting tool".to_string(),
         IngredientNeed::Exact(Stuff::Tissue { .. }) => "Hunt creatures for parts".to_string(),
         IngredientNeed::AnyMineral { hint, .. } => hint.to_string(),

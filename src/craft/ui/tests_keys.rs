@@ -5,12 +5,19 @@ use super::bench::Pane;
 use super::click::Press;
 use super::keys::{MAKE_BINDS, binds, moves};
 use super::open::first_pane;
+use crate::craft::build::catalog::Category;
 
-/// Every action of each pane has a word and a key name on its button, and its own key.
+/// Every action of each pane has a word and a key name on its button, and its own key: those of
+/// the pack, of a tool card and of a recipe of the catalog.
 #[test]
 fn every_action_shows_its_own_key() {
-    for pane in [Pane::Pack, Pane::Workshop] {
-        let all = binds(pane);
+    let panes = [
+        (Pane::Pack, Category::Tools),
+        (Pane::Workshop, Category::Tools),
+        (Pane::Workshop, Category::All),
+    ];
+    for (pane, category) in panes {
+        let all = binds(pane, category);
         assert!(!all.is_empty(), "{pane:?}");
         for bind in all {
             assert!(!bind.label.is_empty() && !bind.key.is_empty(), "{bind:?}");

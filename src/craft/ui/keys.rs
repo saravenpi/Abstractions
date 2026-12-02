@@ -89,6 +89,35 @@ pub const MAKE_BINDS: [Bind; 4] = [
     },
 ];
 
+/// The actions of the workshop pane on the focused recipe of the catalog: one vocabulary with
+/// the tools, Make. The last one makes as many as the pack covers.
+pub const RECIPE_BINDS: [Bind; 3] = [
+    Bind {
+        press: Press::CraftBatch(1),
+        icon: Some(Icon::Plus),
+        label: "Make",
+        key: "Enter",
+        code: KeyCode::Enter,
+    },
+    Bind {
+        press: Press::CraftBatch(5),
+        icon: None,
+        label: "Make 5",
+        key: "C",
+        code: KeyCode::KeyC,
+    },
+    Bind {
+        press: Press::CraftBatch(0),
+        icon: None,
+        label: "Make all",
+        key: "M",
+        code: KeyCode::KeyM,
+    },
+];
+
+/// Key that takes the next ore a recipe is made of, as its button shows it.
+pub const ORE_KEY: KeyCode = KeyCode::KeyO;
+
 /// The moves of the pack pane, as the legend shows them: what each key does, then the key.
 pub const PACK_LEGEND: [(&str, &str); 4] = [
     ("Workshop", "Tab"),
@@ -105,11 +134,13 @@ pub const MAKE_LEGEND: [(&str, &str); 4] = [
     ("Slot", "1-6"),
 ];
 
-/// Returns the actions of `pane`.
-pub fn binds(pane: Pane) -> &'static [Bind] {
-    match pane {
-        Pane::Pack => &PACK_BINDS,
-        Pane::Workshop => &MAKE_BINDS,
+/// Returns the actions of `pane`: in the workshop, those of a tool card under the Tools
+/// `category` and those of a recipe under any other.
+pub fn binds(pane: Pane, category: Category) -> &'static [Bind] {
+    match (pane, category) {
+        (Pane::Pack, _) => &PACK_BINDS,
+        (Pane::Workshop, Category::Tools) => &MAKE_BINDS,
+        (Pane::Workshop, _) => &RECIPE_BINDS,
     }
 }
 
@@ -214,20 +245,13 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if let Some(slot) = pressed(&keys) {
         deed.press(Press::Slot(slot));
     }
-    let pane = deed.bench.pane;
-    if pane == Pane::Workshop && deed.bench.category != Category::Tools {
-        if keys.just_pressed(KeyCode::Enter) {
-            deed.press(Press::CraftBatch(1));
-        } else if keys.just_pressed(KeyCode::KeyC) {
-            deed.press(Press::CraftBatch(5));
-        } else if keys.just_pressed(KeyCode::KeyM) {
-            deed.press(Press::CraftBatch(0));
-        } else if keys.just_pressed(KeyCode::KeyO) {
-            deed.press(Press::CycleMineral);
-        }
-        return;
+    let (pane, category) = (deed.bench.pane, deed.bench.category);
+    let recipes = pane == Pane::Workshop && category != Category::Tools;
+    if recipes && keys.just_pressed(ORE_KEY) {
+        deed.press(Press::CycleMineral);
     }
-    for bind in binds(pane).iter().filter(|b| keys.just_pressed(b.code)) {
+    let pressed = binds(pane, category).iter();
+    for bind in pressed.filter(|b| keys.just_pressed(b.code)) {
         deed.press(bind.press);
     }
 }

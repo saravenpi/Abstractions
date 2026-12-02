@@ -94,7 +94,7 @@ pub fn lamp_meshes() -> [Mesh; 3] {
 }
 
 /// Builds what is inside the cockpit and does not move, each mesh with its skin: the dark
-/// frame of the furniture, its light plates and the accents of the seat.
+/// frame of the furniture, its light plates and the accents of the two seats.
 pub fn cabin_meshes() -> [(Skin, Mesh); 3] {
     [
         (Skin::Dark, fittings::furniture().into_mesh()),
@@ -176,5 +176,7 @@ mod tests_glow;
 mod tests_graph;
 #[cfg(test)]
 mod tests_shell;
+#[cfg(test)]
+mod tests_tandem;
 #[cfg(test)]
 mod tests_view;

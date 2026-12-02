@@ -92,8 +92,12 @@ fn no_key_is_typed_into_a_string() {
     for file in files {
         let name = file.to_string_lossy().replace('\\', "/");
         let source = fs::read_to_string(&file).expect("a readable source");
-        let here = |(end, letter): &(&str, &str)| name.ends_with(end).then_some(*letter);
-        let kept: Vec<&str> = KEPT.iter().filter_map(here).collect();
+        let here = |(end, _): &&(&str, &str)| name.ends_with(end);
+        let kept: Vec<&str> = KEPT
+            .iter()
+            .filter(here)
+            .map(|(_, letter)| *letter)
+            .collect();
         for literal in literals(&source) {
             let found = lone(&literal).filter(|letter| !kept.contains(letter));
             assert_eq!(found, None, "{name}: a key is typed in \"{literal}\"");

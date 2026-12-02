@@ -20,7 +20,6 @@ use super::cruise::{merge, read};
 use super::fade::gate;
 use super::glide::{Bodies, mine, spoken};
 use crate::computer::{Destination, Keys, RouteStatus};
-use crate::craft::pack::PICK_KEY;
 use crate::home::Base;
 use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};

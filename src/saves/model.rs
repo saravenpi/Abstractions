@@ -92,6 +92,8 @@ pub struct WorldSave {
     pub atlas: Option<Atlas>,
     /// State of the ship, written and read by the ship itself.
     pub ship: Option<toml::Value>,
+    /// The journey of the player, written and read by the journey itself. A file from before 0.14 has none.
+    pub journey: Option<toml::Value>,
     /// What the players changed, oldest first. A file from before 0.9 has an empty log.
     #[serde(default)]
     pub changes: Changes,
@@ -187,6 +189,7 @@ impl Default for WorldSave {
             place: None,
             atlas: None,
             ship: None,
+            journey: None,
             changes: Changes::default(),
             explored: Vec::new(),
             marks: Vec::new(),

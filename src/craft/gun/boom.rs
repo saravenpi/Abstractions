@@ -131,8 +131,26 @@ fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
     }
 }
 
+/// Marks the burst of the round of `tracer` at `at`: the dust and the ring on the ground, its boom
+/// and the flecks of its load. Every machine draws it, the one that fired and the others.
+pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
+    let ground = world
+        .land
+        .0
+        .as_deref()
+        .map_or(Vec3::Y, |anchor| up(anchor, at));
+    boom.quakes.write(Quake {
+        at,
+        up: ground,
+        size: tracer.blast,
+        colour: DUST,
+        shock: Shock::Blast,
+    });
+    spray(boom, at, tracer);
+}
+
 /// Bursts the round of `tracer` at `at`, fired by `by`: every animal near takes a blow of its load,
-/// the ground throws up dust and a ring, and every robot near is hurt.
+/// the burst is marked, and every robot near is hurt.
 pub fn boom(
     world: &TraceWorld,
     hits: &mut TraceHits,
@@ -141,18 +159,7 @@ pub fn boom(
 ) {
     let among = (&world.parts, &world.creatures);
     burst(among, at, (tracer.blast, by, tracer.load), &mut hits.hits);
-    let ground = world
-        .land
-        .0
-        .as_deref()
-        .map_or(Vec3::Y, |anchor| up(anchor, at));
-    hits.boom.quakes.write(Quake {
-        at,
-        up: ground,
-        size: tracer.blast,
-        colour: DUST,
-        shock: Shock::Stomp,
-    });
+    mark(world, &mut hits.boom, at, tracer);
     singe(&mut hits.boom, at, tracer);
     scorch(hits, at, tracer);
 }

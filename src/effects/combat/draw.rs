@@ -37,7 +37,7 @@ pub fn chunk(quake: &Quake, i: usize, key: u32) -> Fling {
     }
 }
 
-/// Starts the marks of every shock of the ground heard, and throws the chunks of a stomp.
+/// Starts the marks of every shock of the ground heard, and throws the chunks of a stomp or a blast.
 pub fn quakes(
     mut quakes: MessageReader<Quake>,
     mut fx: ResMut<Fx>,
@@ -49,7 +49,7 @@ pub fn quakes(
     for (n, quake) in quakes.read().enumerate() {
         let up = quake.up.normalize_or(Vec3::Y);
         fx.place(of_quake(quake), (quake.at - canvas.translation, up), None);
-        if quake.shock == Shock::Stomp {
+        if matches!(quake.shock, Shock::Stomp | Shock::Blast) {
             let salt = key.wrapping_add(n as u32 * 977);
             flings.write_batch((0..DEBRIS).map(|i| chunk(quake, i, salt)));
         }

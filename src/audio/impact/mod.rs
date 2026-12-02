@@ -3,9 +3,9 @@
 //! big animals: their footfalls, their stomps, their runs and their spit.
 //!
 //! The game side reads the messages of [`crate::combat`], the knocks and swings of the pack, the
-//! gunshots, the gun state, the attacks of the largest animals and [`Footfall`], and turns each into
-//! a [`Strike`]: a recipe, the matter, the heft, the level, the size and a variant that changes on
-//! every play. It goes out as a [`crate::audio::Sound`] with a reach that grows with the energy or
+//! gunshots and explosions, the gun state, the attacks of the largest animals and [`Footfall`], and
+//! turns each into a [`Strike`]: a recipe, the matter, the heft, the level, the size and a variant
+//! that changes on every play. It goes out as a [`crate::audio::Sound`] with a reach that grows with the energy or
 //! the mass, so a loud event carries farther, and the spatial path dulls it with distance.
 //!
 //! On the audio thread a [`Bank`] of its own voices lays the layers of the recipe over each other:
@@ -42,6 +42,7 @@ use super::spatial::{Origin, Sound};
 use crate::combat::{Evade, Hit, Swing};
 use crate::craft::gun::GunState;
 use crate::craft::pack::{Foraged, Knocked};
+use crate::effects::Quake;
 use crate::fauna::BossMind;
 
 /// Sends `strike` as a sound of the world, from `from`.
@@ -68,6 +69,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<Knocked>()
         .add_message::<Foraged>()
         .add_message::<Gunshot>()
+        .add_message::<Quake>()
         .init_resource::<Rotor>()
         .add_systems(
             Update,
@@ -81,6 +83,7 @@ pub(super) fn plugin(app: &mut App) {
                 ground::forages.run_if(on_message::<Foraged>),
                 guns::shots.run_if(on_message::<Gunshot>),
                 guns::reloads.run_if(resource_exists::<GunState>),
+                guns::blasts.run_if(on_message::<Quake>),
             ),
         );
 }

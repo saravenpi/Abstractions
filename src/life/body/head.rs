@@ -31,13 +31,20 @@ pub fn head(m: &mut Make, parent: u8, socket: Vec3, length: f32) -> u8 {
     index
 }
 
-/// Adds a pair of eyes on the head `head` of extent `size`, if they fit.
+/// Adds a pair of eyes on the head `head` of extent `size`, if they fit, placed by the skull of the
+/// guild: high and close together to look forward on a hunter, wide on the sides of a plant eater that
+/// watches all around.
 fn eyes(m: &mut Make, head: u8, size: Vec3) {
     if !m.kit.fits(2) {
         return;
     }
     let radius = (m.t.eye * size.y).min(0.3 * size.x);
-    let socket = Vec3::new(0.36 * size.x, 0.2 * size.y, -0.3 * size.z);
+    let [side, lift, fore] = match m.guild {
+        Guild::Hunter | Guild::Ambusher => [0.62, 0.52, -0.16],
+        Guild::Grazer | Guild::Browser => [0.86, 0.34, -0.08],
+        _ => [0.74, 0.44, -0.14],
+    };
+    let socket = Vec3::new(0.5 * side * size.x, 0.5 * lift * size.y, fore * size.z);
     let eye = piece(PartKind::Eye, ShapeKind::Ball, Vec3::splat(2.0 * radius)).at(socket);
     m.kit.pair([head; 2], eye.of(2, 1.0));
 }
@@ -77,19 +84,20 @@ fn mouth(m: &mut Make, head: u8, size: Vec3) {
     }
 }
 
-/// Adds a lower jaw hanging forward from under the front of the head.
+/// Adds a lower jaw under the head, hinged behind its middle and reaching forward to under the tip of
+/// the muzzle.
 fn jaw(m: &mut Make, head: u8, size: Vec3) {
     if !m.kit.fits(1) {
         return;
     }
-    let length = 0.75 * size.z;
+    let length = 0.62 * size.z;
     let part = piece(
         PartKind::Jaw,
         ShapeKind::Taper,
         Vec3::new(0.7 * size.x, length, 0.35 * size.y),
     )
-    .at(Vec3::new(0.0, -0.25 * size.y, -0.2 * size.z))
-    .turned(aim(Vec3::new(0.0, -0.3, -1.0)));
+    .at(Vec3::new(0.0, -0.3 * size.y, 0.14 * size.z))
+    .turned(aim(Vec3::new(0.0, -0.12, -1.0)));
     m.kit.add(Some(head), part.of(0, 0.6));
     m.kit.feature(FeatureKind::Jaw, length, 0);
 }

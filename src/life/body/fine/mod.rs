@@ -1,0 +1,93 @@
+//! The near look of a body: every part as a smooth, finely divided skin, with real eyeballs under
+//! lids, curved ridged horns, antlers grown by a rule, jaws with teeth and beaks. The plain shapes of
+//! `shape` stay what is drawn from afar; a near skin stays inside the reach of the plain shape of its
+//! part, so what reports the size of a part holds for both.
+
+mod antler;
+mod coat;
+mod eye;
+mod forms;
+mod horn;
+mod math;
+mod mouth;
+mod pipe;
+mod sheet;
+mod skin;
+mod skull;
+mod snout;
+mod socket;
+mod teeth;
+
+pub use coat::{Cover, accent, cover, tissue};
+pub use sheet::Skin;
+
+use super::paint::soup_toned;
+use super::{PartKind, ShapeKind};
+use crate::life::Species;
+use crate::universe::hash::child;
+
+/// Salt of the dice of the near look of a species, apart from the other uses of its seed.
+const SALT: u64 = 0xF14E;
+
+/// Metres of one repeat of the hide detail on a body one metre long. It grows with the square root of
+/// the body length, so a giant has larger scales than a lizard without having planks.
+const TILE: f32 = 0.06;
+
+/// What every near shape is built from: the species, its dice and the size of its hide detail.
+#[derive(Debug, Clone, Copy)]
+pub struct Look<'a> {
+    /// The species drawn.
+    pub species: &'a Species,
+    /// Seed of the dice of its near look.
+    pub seed: u64,
+    /// Metres of one repeat of the hide detail.
+    pub tile: f32,
+}
+
+impl<'a> Look<'a> {
+    /// Returns the near look of `species`.
+    pub fn of(species: &'a Species) -> Self {
+        let own = child(species.id.planet, u64::from(species.id.index));
+        Self {
+            species,
+            seed: child(own, SALT),
+            tile: TILE * species.body.length.max(0.05).sqrt(),
+        }
+    }
+
+    /// Returns a number from 0 to 1 drawn for `salt`, the same for every part of the species.
+    pub fn roll(&self, salt: u64) -> f32 {
+        (child(self.seed, salt) >> 40) as f32 / (1u64 << 24) as f32
+    }
+}
+
+/// Returns the near skin of part `index` of `species` in the frame of the part, or nothing for a part
+/// with no tissue. The part that eyes sit on carries their lids.
+pub fn skin(species: &Species, index: usize) -> Option<Skin> {
+    let part = species.body.parts.get(index)?;
+    let tissue = tissue(species, part)?;
+    let look = Look::of(species);
+    let coat = coat::Coat::of(&look, part, tissue);
+    let mut skin = match (part.kind, part.shape) {
+        (PartKind::Crystal, _) => Skin::facets(&soup_toned(part, tissue, accent(species, part))),
+        (PartKind::Eye, _) => eye::ball(&look, index),
+        (PartKind::Head, ShapeKind::Ball | ShapeKind::Block) => skull::head(&look, index, &coat),
+        (PartKind::Horn, ShapeKind::Spike) => horn::grow(&look, index, &coat),
+        (PartKind::Jaw, ShapeKind::Taper) => mouth::jaw(&look, part, &coat),
+        (PartKind::Jaw, ShapeKind::Spike) => mouth::beak(&look, part, &coat),
+        _ => forms::plain(&look, part, &coat),
+    };
+    socket::lids(&look, index, &coat, &mut skin);
+    Some(skin)
+}
+
+/// Returns what covers part `index` of `species`: the wet surface of an eye, or the covering of its
+/// tissue. Nothing for a part with no tissue.
+pub fn wear(species: &Species, index: usize) -> Option<Cover> {
+    let part = species.body.parts.get(index)?;
+    let tissue = tissue(species, part)?;
+    Some(match part.kind {
+        PartKind::Eye => Cover::Eye,
+        _ => cover(species, tissue),
+    })
+}

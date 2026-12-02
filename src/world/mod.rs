@@ -208,6 +208,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnEnter(Screen::Title), end_world);
     app.add_plugins((ground::plugin, blades::plugin, caves::plugin));
     stream_systems(app);
+    chunks::near_looks(app);
     app.add_systems(
         Update,
         (

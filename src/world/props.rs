@@ -13,6 +13,7 @@ use super::scatter::{Placement, Rig, Scatter};
 use super::shapes::FlatMesh;
 
 mod cover;
+mod flower;
 mod kelp;
 mod pond;
 #[cfg(test)]

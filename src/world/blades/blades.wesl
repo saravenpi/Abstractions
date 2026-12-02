@@ -35,7 +35,15 @@ const SHORT: f32 = 0.6;
 // shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, the light of the place of the planet the way `relit` adds it, and the
 // ambient light. The colour of the carpet under a blade is two colours mixed by the share and the speckle
 // baked into the second half of its vertex colour, as `carpet` in `turf.wesl` mixes them.
+//
+// A blade is a strip that narrows to a point: its corners carry how far up the blade they stand in the `y`
+// of their first uv, 0 at the root and 1 at the tip, and which edge they are in its `x`. The strip follows a
+// curve that leans further the higher it goes, by the wind and by a lean of its own, in a direction and by
+// an amount drawn from its seed. Its two halves are lit as the two sides of a fold along its midrib: FOLD is
+// how far each half turns from the local up, as the tangent of its angle.
 const PI: f32 = 3.14159265;
+const TAU: f32 = 6.2831853;
+const FOLD: f32 = 0.35;
 
 fn kept(distance: f32) -> f32 {
     let r = FULL / max(distance, FULL);
@@ -89,15 +97,18 @@ fn vertex(packed: Vertex) -> VertexOutput {
     let across = cross(up, to_eye);
     let side = select(vec3<f32>(1.0, 0.0, 0.0), across / max(length(across), 1e-4), length(across) > 1e-4);
     let width = max(height * 0.08, pixel(distance) * 1.2 * saturate(grow * 3.0));
-    let lean = bend(root, up, seed) + side * (seed - 0.5) * 0.4;
-    let tip = root + (up * (1.0 - 0.35 * dot(lean, lean)) + lean) * height;
-    var at = root + side * (v.uv.x * width * 0.5);
-    if (v.uv.y > 0.5) {
-        at = tip;
-    }
-    let tone = 0.55 + 0.55 * v.uv.y;
+    let t = v.uv.y;
+    let east = normalize((model * vec4<f32>(1.0, 0.0, 0.0, 0.0)).xyz);
+    let turn = TAU * fract(seed * 61.0);
+    let tilt = (east * cos(turn) + cross(up, east) * sin(turn)) * (0.08 + 0.34 * fract(seed * 29.0));
+    let lean = bend(root, up, seed) + tilt;
+    let spine = root + (up * (t - 0.35 * dot(lean, lean) * t * t) + lean * (t * t)) * height;
+    let at = spine + side * (v.uv.x * width * 0.5 * (1.0 - t * t));
+    let tone = 0.5 + 0.6 * t;
+    let hue = fract(seed * 17.0) - 0.5;
+    let dry = vec3<f32>(1.0 + 0.24 * hue, 1.0, 1.0 - 0.3 * hue);
     let carpet = mix(turf.low.rgb, turf.high.rgb, v.color.z) * (0.84 + 0.32 * v.color.w);
-    let colour = carpet * tone * (0.9 + 0.2 * seed);
+    let colour = carpet * dry * tone * (0.9 + 0.2 * seed);
     out.world_position = vec4<f32>(at, 1.0);
     out.position = position_world_to_clip(at);
     out.world_normal = up;
@@ -144,7 +155,10 @@ fn lamps(world: vec3<f32>, up: vec3<f32>, frag: vec2<f32>, view_z: f32, ortho: b
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var pbr_input = pbr_input_from_standard_material(in, is_front);
     let base = in.color.rgb;
-    let up = normalize(in.world_normal);
+    let stand = normalize(in.world_normal);
+    let wide = cross(stand, pbr_input.V);
+    let crease = clamp(in.uv.x * 3.0, -1.0, 1.0) * FOLD;
+    let up = normalize(stand + wide / max(length(wide), 1e-4) * crease);
     let place = place_from(place_map);
     let view_z = dot(vec4<f32>(
         view.view_from_world[0].z,

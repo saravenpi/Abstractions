@@ -12,6 +12,7 @@ mod fade;
 mod flight;
 mod ground;
 mod material;
+mod shape;
 mod tile;
 mod tiles;
 pub mod tune;

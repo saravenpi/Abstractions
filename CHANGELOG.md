@@ -22,6 +22,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Crafting needs a station: the workshop under the canopy of the home base, or a placed workbench. The interact key opens the workshop there. Away from both, the hands still make planks, sticks, charcoal, torches, the workbench itself, and tools with a head of stone, bone or wood; any other recipe says a workshop or a workbench is needed.
 - Multiplayer protocol 8: a workbench is a new kind of placed prop, so a 0.14 game and a 0.13 server or game cannot play together. Worlds saved by 0.13 load unchanged.
 - Multiplayer protocol 8: the vitals record carries what each robot wears. Clients and servers on protocol 7 no longer connect.
+- Plants look real up close. Within about 40 m, trees, palms, bamboo, cacti, bushes, rosettes and capped stalks trade their faceted shapes for round tapering trunks with a root flare and bark in relief (furrowed, plated, smooth or ringed by species), boughs that fork by a rule of their habit, and leaves drawn as twigs of veined leaves, boughs of needles, fronds and straps that shade as one crown, vary in colour and let the light through. Flowers have petals in whorls and fruit hangs under them. Far plants are drawn as before.
+- Grass near the robot bends along its length and narrows to a point, with a fold along its midrib, and each blade has its own lean and shade of green. Flowers of the ground cover are built by rule: a bowed stem, two leaves at the foot, petals in whorls by species and a centre disc. The leaves of near trees sway in the same wind as the grass; trunks stand still.
 
 ### Fixed
 

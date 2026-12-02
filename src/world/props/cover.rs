@@ -1,4 +1,5 @@
 //! The merged ground-cover mesh: grass, flowers, seagrass, kelp, and pond plants and small solids such as coral.
+//! The flowers are built by rule in [`super::flower`].
 
 use bevy::prelude::*;
 
@@ -7,6 +8,7 @@ use crate::world::scatter::{Placement, Scatter};
 use crate::world::shapes::{FlatMesh, shade};
 use crate::world::solids::{Fan, fan};
 
+use super::flower::{FLOWER_TRIS, flower};
 use super::kelp::{kelp, kelp_tris};
 use super::pond::{pond, pond_tris};
 
@@ -31,29 +33,9 @@ const COVER: [&[Layer]; 10] = [
     &[([7.0, 0.16, 0.07, 0.0, 0.1], 0.03, [0.96, 0.8, 0.78])],
 ];
 
-/// Petal and center colors of the flowers, in [`Plant`] order.
-#[rustfmt::skip]
-const HEADS: [([f32; 3], [f32; 3]); 6] = [
-    ([0.88, 0.12, 0.1], [0.1, 0.07, 0.07]),
-    ([0.97, 0.97, 0.95], [0.97, 0.8, 0.15]),
-    ([0.98, 0.82, 0.12], [0.9, 0.55, 0.1]),
-    ([0.35, 0.45, 0.95], [0.9, 0.9, 0.5]),
-    ([0.97, 0.55, 0.7], [0.98, 0.85, 0.3]),
-    ([0.9, 0.25, 0.7], [1.0, 0.75, 0.2]),
-];
-
 /// Returns the blade groups of a fan plant.
 fn layers(plant: Plant) -> Vec<Layer> {
-    let i = plant as usize;
-    if i < FLOWER {
-        return COVER[i - BIG].to_vec();
-    }
-    let (petal, heart) = HEADS[i - FLOWER];
-    vec![
-        ([2.0, 0.0, 0.4, 0.0, 0.05], 0.0, [0.25, 0.5, 0.2]),
-        ([4.0, 0.1, 0.0, 0.0, 0.1], 0.4, petal),
-        ([3.0, 0.03, 0.02, 0.0, 0.06], 0.41, heart),
-    ]
+    COVER[plant as usize - BIG].to_vec()
 }
 
 /// Returns how many triangles a small plant adds to the ground-cover mesh.
@@ -64,6 +46,8 @@ pub fn small_tris(p: &Placement) -> usize {
         pond_tris(p.plant)
     } else if p.plant.solid() {
         solid_tris(p.plant as usize)
+    } else if p.plant as usize >= FLOWER {
+        FLOWER_TRIS
     } else {
         let blades = |l: &Layer| l.0[0] as usize * if l.0[3] == 0.0 { 2 } else { 6 };
         layers(p.plant).iter().map(blades).sum()
@@ -78,6 +62,8 @@ pub fn sprout(m: &mut FlatMesh, i: usize, p: &Placement) {
         kelp(m, p.pos, p.scale, p.yaw, shade(KELP, tone));
     } else if p.plant.pond() {
         pond(m, p, tone);
+    } else if p.plant as usize >= FLOWER {
+        flower(m, i, p, tone);
     } else if !p.plant.solid() {
         for (spec, lift, color) in layers(p.plant) {
             let [count, reach, rise, arch, width] = spec;

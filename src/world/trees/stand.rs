@@ -44,7 +44,8 @@ fn dist_sq_segment(p: Vec3, a: Vec3, b: Vec3) -> f32 {
 }
 
 impl Stand {
-    /// Builds a stand keeping props whenever any rock or choppable tree stands in the chunk.
+    /// Builds a stand that keeps every big prop of the chunk: the chunk builds its props again from them when
+    /// a rock or a tree goes, and its near meshes when the camera comes close.
     pub fn with_trees(
         key: u64,
         props: &[Placement],
@@ -54,14 +55,9 @@ impl Stand {
     ) -> Self {
         let rocks = rocks_list(props, key, rig, taken);
         let trees = trees_of(props, key, rig, felled);
-        let kept: &[Placement] = if rocks.is_empty() && trees.is_empty() {
-            &[]
-        } else {
-            props
-        };
         Self {
             key,
-            props: kept.to_vec(),
+            props: props.to_vec(),
             rocks,
             trees,
             changes: Vec::new(),

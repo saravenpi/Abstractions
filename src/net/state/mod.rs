@@ -38,13 +38,15 @@ use bevy::transform::TransformSystems;
 use super::link::{Link, Receive};
 use crate::avatar::{self, AvatarSet};
 use crate::ship::{self, ShipSet};
+use crate::space::DeckSet;
 
 /// Marks a puppet: the robot, ship or companion of another player, drawn from the network.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct Remote;
 
 /// Registers what runs each frame of a session: the records that arrived, the players who
-/// went, then the puppets once the anchor of the frame is set.
+/// went, then the puppets once the anchor of the frame is set, before the decks are read: a
+/// body that stands on the hull of a friend is carried by the pose of this frame.
 fn frame(app: &mut App) {
     let drawn = (
         draw::robots.run_if(resource_exists::<avatar::Looks>),
@@ -58,6 +60,7 @@ fn frame(app: &mut App) {
         .chain()
         .after(ShipSet::Place)
         .before(ShipSet::Report)
+        .before(DeckSet)
         .before(AvatarSet::Animate);
     let heard = (track::ingest, fleet::hear, forget::forget)
         .chain()

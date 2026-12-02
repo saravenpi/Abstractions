@@ -29,6 +29,7 @@ fn the_gear_touches_down_on_contact_and_slides_along_the_ground() {
     let near = Ground {
         normal: Vec3::new(0.0, 0.8, 0.6),
         gap: 0.3,
+        under: None,
     };
     let on = Ground { gap: 0.02, ..near };
     assert!(!touching(Mode::Fly, Some(near), 0) && touching(Mode::Fly, Some(on), 0));

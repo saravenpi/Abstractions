@@ -26,6 +26,8 @@ pub(super) struct Ground {
     pub(super) normal: Vec3,
     /// Free distance between the capsule and the surface, measured straight down.
     pub(super) gap: f32,
+    /// The collider stood on, nothing on the bare ground of the planet.
+    pub(super) under: Option<Entity>,
 }
 
 /// Casts the capsule down the local vertical and returns the nearest surface within snap range.
@@ -63,6 +65,7 @@ pub(super) fn probe(
     Some(Ground {
         normal,
         gap: hit.distance,
+        under: Some(hit.entity),
     })
 }
 
@@ -149,10 +152,12 @@ mod tests {
         let flat = Ground {
             normal: Vec3::Y,
             gap: 0.01,
+            under: None,
         };
         let steep = Ground {
             normal: Vec3::new(0.8, 0.6, 0.0),
             gap: 0.0,
+            under: None,
         };
         assert!(walkable(Some(flat), false).is_some());
         assert!(walkable(Some(flat), true).is_none());

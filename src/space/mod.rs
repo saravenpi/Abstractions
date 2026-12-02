@@ -4,6 +4,9 @@ mod anchor;
 mod clock;
 #[cfg(test)]
 mod clock_tests;
+mod deck;
+#[cfg(test)]
+mod deck_tests;
 mod frame;
 mod gravity;
 mod local;
@@ -17,6 +20,9 @@ mod tests_far;
 
 pub use anchor::{Anchor, Frame};
 pub use clock::{Clock, ClockStep};
+#[cfg(test)]
+pub(crate) use deck::track;
+pub use deck::{Deck, DeckSet};
 pub use frame::{FrameSet, on_foot};
 pub use gravity::local_gravity;
 pub use local::{altitude, up};
@@ -64,5 +70,5 @@ pub struct Location {
 
 /// Registers the space systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((clock::plugin, frame::plugin, gravity::plugin));
+    app.add_plugins((clock::plugin, frame::plugin, gravity::plugin, deck::plugin));
 }

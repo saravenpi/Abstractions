@@ -34,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A placed chest, torch or workbench now breaks with the strike key `H` (the middle mouse button still works) and the prompt names it. The chest comes back as an item with everything it held, so it can be moved. In multiplayer only the player who broke it gets the drops, and armor in the chest goes to that player's pack.
 - The chest screen frees the mouse cursor, so both of its grids take clicks and drags, and Escape closes it without opening the pause menu.
 - In the chest screen the keys shown on Quick Stack (`Q`) and Sort (`R`) now do what their buttons do.
+- Standing on a ship that flies: a robot on the hull, a wing or the roof of a friend's ship in multiplayer is carried by it, through its turns and its climbs, and walks on it as on the ground, where it used to be left behind as the hull slid away under it. What holds it is the grip of its boots: a pilot who accelerates or turns hard slides it along the deck, and the wind of a fast flight in thick air pushes it back and off, from about 170 km/h at sea level at home, while in thin air or in space only the acceleration counts. A robot that jumps, steps off or is blown off keeps the speed of the ship.
 
 ## [0.13.0] - 2026-11-25
 

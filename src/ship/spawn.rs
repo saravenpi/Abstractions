@@ -18,7 +18,7 @@ use crate::net::{Link, Remotes};
 use crate::render::Warm;
 use crate::saves::ActiveWorld;
 use crate::screens::Screen;
-use crate::space::{Clock, Frame, Location, Placed, Travel};
+use crate::space::{Clock, Deck, Frame, Location, Placed, Travel};
 use crate::universe::Universe;
 use crate::world::{Resettled, SpawnPoint, Terrain};
 
@@ -227,6 +227,7 @@ pub fn spawn(
         DespawnOnEnter(Screen::Title),
         RigidBody::Kinematic,
         airframe(),
+        Deck::default(),
     );
     dress(&mut commands.spawn(root), &looks, glow);
     super::reset(&mut commands);

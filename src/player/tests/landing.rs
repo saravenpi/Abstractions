@@ -156,6 +156,7 @@ fn no_state_stays_falling_on_the_ground() {
     let near = Ground {
         normal: Vec3::Y,
         gap: 0.3,
+        under: None,
     };
     let mut rested = 0;
     for frame in 0..10_u8 {

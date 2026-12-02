@@ -30,6 +30,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The sea is one sea at every distance: the dark disc of water under the player with a lighter sea around it is gone, the far sea keeps the deep blue of the near one, and its waves, foam and glints fade with distance.
 - Flying fast over a sea no longer shows the bare sea bed or half-loaded ground where water should be, and deep water no longer turns transparent while the ground under it loads: the sea reads its depth from the height of the planet, not from what is drawn below.
+### Changed
+
+- Animals near the robot are drawn with smooth bodies and real anatomy: eyeballs with an iris and a pupil shaped by their diet under lids, placed forward on hunters and on the sides of grazers; curved, ridged horns and branching antlers; jaws with teeth, gums and a tongue, hooked beaks, lips and nostrils; and fur, scales, bare skin, shell or horn as surface relief picked from their tissue and climate. Far animals keep their plain meshes.
 
 ## [0.13.0] - 2026-11-25
 

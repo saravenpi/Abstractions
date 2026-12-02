@@ -1,11 +1,11 @@
 //! Bodies: parametric rigid parts with sockets, limbs and chains, built from the plan and the planet.
-//!
 //! Body frame: +Y up, -Z forward (Bevy's forward), +X right, origin on the ground under the centre
 //! of the torso. Limbs hang along -Y of their own frame, like the robot's rig. Lengths are metres.
 
 mod build;
 mod climb;
 mod crystal;
+pub mod fine;
 mod frame;
 mod head;
 mod kit;

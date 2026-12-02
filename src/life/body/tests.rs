@@ -7,6 +7,7 @@ use super::{Body, Locomotion, archetypes, build, frames};
 use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 use crate::universe::hash::Rng;
 
+mod fine;
 mod joints;
 mod legs;
 mod mesh;

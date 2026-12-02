@@ -15,7 +15,7 @@ use crate::net::state::Remote;
 use crate::net::state::track::{Remotes, Track};
 use crate::screens::Screen;
 use crate::ship::cockpit::{Cockpit, Lamp, Levers, Readings, Seen};
-use crate::ship::{self, Engine, Fleet, Leg, SEAT, level_of, reach, top_speed};
+use crate::ship::{self, Engine, Fleet, Leg, level_of, reach, top_speed};
 use crate::space::{Deck, Placed};
 
 /// Rank of the engine glow among the skins of the shared ship look.

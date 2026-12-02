@@ -11,21 +11,32 @@
 //! - Every tool has one icon, drawn from its parts and kept as an image, in all these places;
 //!   every material has the icon of what it is.
 //!
+//! - The Pack tab shows the robot itself, turning slowly, with the armor slots beside the parts
+//!   they cover and its health, shield and armor under it; the grid of the pack stands apart.
+//! - The mouse drags items between the grid, the hotbar, the armor slots and the backpack slot
+//!   ([`drag`]).
+//!
 //! Every action is a button with its key; the keys and the pointer run the same deeds.
 
+mod bag;
 mod bench;
+mod blocks;
 mod cards;
 mod catalog_panel;
 mod catalog_ui;
 mod click;
 mod deeds;
+mod deeds_drag;
 mod deeds_grid;
 mod detail;
+mod doll;
+pub mod drag;
+mod figure;
 mod gate;
 mod glyph;
-mod grid;
+pub mod grid;
 mod grid_detail;
-mod here;
+pub mod here;
 pub mod hotbar;
 mod intent;
 mod keys;
@@ -37,6 +48,7 @@ mod models_geom;
 mod offer;
 mod open;
 mod paint;
+mod point;
 mod raster;
 mod reason;
 pub mod render3d;
@@ -50,7 +62,13 @@ mod tune;
 mod view;
 
 #[cfg(test)]
+mod tests_bag;
+#[cfg(test)]
+mod tests_blocks;
+#[cfg(test)]
 mod tests_detail;
+#[cfg(test)]
+mod tests_drag;
 #[cfg(test)]
 mod tests_drop;
 #[cfg(test)]
@@ -96,23 +114,49 @@ pub fn shown(state: Option<Res<State<Workshop>>>) -> bool {
     state.is_some_and(|state| *state.get() == Workshop::Open)
 }
 
-/// Registers the open screen: its keys first, then its drawing when what it shows changes, and the
-/// clicks on its buttons.
+/// Registers the open screen: its keys and the mouse on its cells first, then its drawing when
+/// what it shows changes, and the clicks on its buttons.
 fn screen(app: &mut App) {
     let changed = resource_changed::<Bench>
         .or_else(resource_changed::<Pack>)
         .or_else(resource_exists_and_changed::<crate::craft::chest::Near>);
+    let opened = in_state(Workshop::Open);
+    let acted = on_message::<drag::Pointed>;
+    let pointed = point::pointed.run_if(opened.clone().and_then(acted));
     app.add_systems(OnEnter(Workshop::Open), open::enter)
         .add_observer(click::on_activate)
         .add_systems(
             Update,
             (
                 crate::screens::playing.pipe(open::toggle),
-                (keys::step, keys::act, click::on_right_click).run_if(in_state(Workshop::Open)),
-                (paint::draw, paint::show_tab).run_if(in_state(Workshop::Open).and_then(changed)),
+                (keys::step, keys::act).run_if(opened.clone()),
+                pointed.after(drag::track),
+                (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
+                figure::stats.run_if(opened),
             )
                 .chain()
                 .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),
+        );
+}
+
+/// Registers the mouse on the cells of the pack screen and of the chest screen: the drag while
+/// either is open, and the picture that follows the pointer.
+fn dragging(app: &mut App) {
+    let pointing = shown.or_else(crate::craft::chest::shown);
+    app.init_resource::<drag::Drag>()
+        .add_message::<drag::Pointed>()
+        .add_systems(OnExit(Workshop::Open), drag::release)
+        .add_systems(
+            OnExit(crate::craft::chest::ChestScreen::Open),
+            drag::release,
+        )
+        .add_systems(
+            Update,
+            (
+                drag::track.run_if(pointing),
+                drag::ghost.run_if(drag::showing),
+            )
+                .chain(),
         );
 }
 
@@ -126,6 +170,8 @@ pub(crate) fn plugin(app: &mut App) {
             render3d::paint_previews.run_if(any_with_component::<render3d::Preview3d>),
         ),
     );
+    dragging(app);
     screen(app);
+    doll::plugin(app);
     hotbar::plugin(app);
 }

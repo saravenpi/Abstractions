@@ -24,3 +24,32 @@ pub const FULL_STRENGTH: f32 = 380.0;
 
 /// Young's modulus that fills the stiffness bar, in GPa.
 pub const FULL_STIFFNESS: f32 = 200.0;
+
+/// Render layer of the robot the pack screen shows. Layer 0 is the game and layer 1 the water
+/// mirror (`render::layers`), so the game camera never draws the doll and its camera never draws
+/// the world.
+pub const DOLL_LAYER: usize = 2;
+
+/// Width and height of the picture of the doll, in texels. It shows at two logical pixels per
+/// texel, the size of a game pixel at the 720 pixel reference.
+pub const DOLL_PIXELS: (u32, u32) = (72, 128);
+
+/// Vertical field of view of the camera on the doll, in radians: narrow, so the body is not bent
+/// by perspective.
+pub const DOLL_FOV: f32 = 0.5;
+
+/// Distance from the camera to the doll, in metres: the body fills nine tenths of the picture.
+pub const DOLL_DISTANCE: f32 = 3.8;
+
+/// Height the camera looks at above the root of the body, in metres: halfway between the soles
+/// and the top of the helmet.
+pub const DOLL_MIDDLE: f32 = -0.035;
+
+/// Turn of the doll, in radians per second: a full turn in a little over twenty seconds.
+pub const DOLL_TURN: f32 = 0.3;
+
+/// Illuminance of the light on the doll, in lux, at the default exposure of its camera.
+pub const DOLL_LIGHT: f32 = 4000.0;
+
+/// Ambient light on the doll, in candela per square metre, so its far side stays readable.
+pub const DOLL_AMBIENT: f32 = 600.0;

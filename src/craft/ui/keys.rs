@@ -8,6 +8,7 @@ use super::bench::{Pane, step_intent};
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
+use super::grid::stepped;
 use crate::craft::build::catalog::Category;
 use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
@@ -138,11 +139,8 @@ pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     match pane {
         Pane::Pack if down != 0 || side != 0 => {
             if let Some(cur) = deed.bench.selected_slot.filter(|s| *s >= BAR_SLOTS) {
-                let off = cur - BAR_SLOTS;
-                let row = (off / 6) as isize + down;
-                let col = (off % 6) as isize + side;
-                let next = (row.rem_euclid(4) * 6 + col.rem_euclid(6)) as usize;
-                deed.bench.selected_slot = Some(BAR_SLOTS + next);
+                let next = stepped(cur, (down, side), deed.pack.capacity());
+                deed.bench.selected_slot = Some(next);
             } else if down != 0 {
                 let last = deed.lines().len().saturating_sub(1);
                 deed.bench.cursor = deed.bench.cursor.saturating_add_signed(down).min(last);

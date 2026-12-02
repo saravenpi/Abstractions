@@ -6,28 +6,28 @@
 //! ```text
 //! [ Pack ]  Workshop  Tab                             4.2 of 29.7 kg carried, pace 100 %
 //!
-//! [~] STONE                          (Workshop tab: [ Cut ][ Pierce ][ Crush ][ Throw ]
-//! [ flint                     ]       Slash with a hard edge of flint, obsidian or bone.
-//! [ 1.50 kg, stone            ]       [ icon | Flint knife .. Lightest | Reach ### ]
-//! Hold Enter   Drop X                 Make Enter   Other head H   Other shaft J   Treat T)
+//! [Head ]  +-------+            Load [####----] 4.2 / 29.7 kg     [#] Flint knife
+//! [Chest]  | robot | [Back]     [ ][ ][ ][ ][ ][ ]                    Pack storage
+//! [Legs ]  |       |            [ ][ ][ ][ ][ ][ ]                Condition [#####-]
+//! [Boots]  +-------+            [ ][ ][ ][ ][ ][ ]                Reach     [###---]
+//! Health [#####] 100 %          [ ][ ][ ][ ][ ][ ]
+//! Hold Enter   Sort S   Drop X
 //! [ 1 Flint knife ][ 2 Empty ][ 3 Empty ][ 4 Empty ][ 5 Empty ][ 6 Empty ]
 //! Close Esc      Workshop Tab   Choose Up Down   Slot 1-6   Half Shift X
 //! ```
+//!
+//! The Workshop tab shows the intent tiles, the line on the intent, the tool cards and the
+//! actions on the focused one in place of the three blocks of the pack.
 
 use bevy::prelude::*;
 
 use super::Workshop;
 use super::bench::Pane;
+use super::blocks::pack_pane;
 use super::click::Press;
 use crate::ui::{
     back, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text, theme,
 };
-
-/// Widest the pack list grows, in pixels: six columns of the grid, so its rows stay readable.
-pub const PACK: f32 = theme::span(6);
-
-/// Width of the pack detail inspector beside the list, in pixels: five columns of the grid.
-pub const DETAIL: f32 = theme::span(5);
 
 /// Marks the pane of a tab: only the pane of the open tab shows.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +44,9 @@ pub enum Holder {
     Tabs,
     /// The carry-load summary bar above the pack list.
     Load,
-    /// The 6x4 pack slot grid.
+    /// The armor slots and the backpack slot around the picture of the robot.
+    Worn,
+    /// The grid of the pack, as many slots as it has.
     List,
     /// The details of the focused pack slot beside the grid.
     Detail,
@@ -71,62 +73,6 @@ pub enum Words {
     Status,
     /// The line that explains the chosen intent.
     Explain,
-}
-
-/// Returns the left column of the pack pane: the carry-load bar, the rows in a scroll area and
-/// the actions under them.
-fn pack_list() -> impl Bundle {
-    let node = Node {
-        width: px(PACK),
-        flex_shrink: 0.0,
-        flex_direction: FlexDirection::Column,
-        min_height: px(0),
-        ..default()
-    };
-    let load = Node {
-        width: percent(100),
-        height: px(theme::LINE_SMALL),
-        flex_shrink: 0.0,
-        align_items: AlignItems::Center,
-        justify_content: JustifyContent::SpaceBetween,
-        column_gap: px(theme::S2),
-        padding: UiRect::horizontal(px(theme::INSET)),
-        margin: UiRect::bottom(px(theme::S2)),
-        ..default()
-    };
-    (
-        node,
-        children![
-            (Holder::Load, load),
-            scroll_area(Holder::List),
-            (Holder::PackDeeds, strip()),
-        ],
-    )
-}
-
-/// Returns the pack pane, the Pack tab: the pack list on the left and the focused item's details
-/// beside it.
-fn pack_pane() -> impl Bundle {
-    let node = Node {
-        width: percent(100),
-        max_width: px(PACK + theme::GUTTER + DETAIL),
-        flex_direction: FlexDirection::Row,
-        column_gap: px(theme::GUTTER),
-        min_height: px(0),
-        ..default()
-    };
-    let detail = Node {
-        width: px(DETAIL),
-        flex_shrink: 0.0,
-        flex_direction: FlexDirection::Column,
-        min_height: px(0),
-        ..default()
-    };
-    (
-        Tabbed(Pane::Pack),
-        node,
-        children![pack_list(), (Holder::Detail, detail)],
-    )
 }
 
 /// Returns the row of the four intent tiles, at the top of the procedural Tools view.

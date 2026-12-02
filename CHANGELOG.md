@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Craftable workbench: place it like a chest, craft every recipe within 5 m of it, and break it with `H` to carry it on. It is saved with the world and shared in multiplayer.
 - Worn armor now shows on the robot: every Mineral Plate and Aegis piece is a set of plates on the head, chest, legs or boots in the colour of its mineral, with a cyan trim on shielded pieces, on your own body and on other players.
 - Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
+- Mouse drag and drop in the pack and the chest: drag an item between the pack grid, the hotbar, the armor slots and the chest grid to move, merge or swap it, and drag with the right button to carry half a stack. The pack screen now shows the robot itself, turning slowly, with its armor slots beside the body parts they cover, a backpack slot, and its health, shield and armor.
 
 ### Changed
 
@@ -23,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The sun no longer shows a black centre. A planet or a moon that passed between you and the star, its night side toward you, was drawn as a black dot at least a pixel wide, most of the width of the star, for as long as it crossed the disc. A body that shows its night side is now drawn at its true size.
 - A placed chest, torch or workbench now breaks with the strike key `H` (the middle mouse button still works) and the prompt names it. The chest comes back as an item with everything it held, so it can be moved. In multiplayer only the player who broke it gets the drops, and armor in the chest goes to that player's pack.
+- The chest screen frees the mouse cursor, so both of its grids take clicks and drags, and Escape closes it without opening the pause menu.
 
 ## [0.13.0] - 2026-11-25
 

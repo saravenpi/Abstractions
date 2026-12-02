@@ -1,17 +1,19 @@
 //! The hotbar under both Pack and Workshop panes: shows all 6 hotbar slots with 3D previews.
+//! Each slot is a [`Spot`] of the pack, so the mouse drags to and from it as on the grid.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
-use super::click::Press;
+use super::drag::Spot;
 use super::glyph::{ROW, wear_bar};
+use super::grid::bare;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SLOTS, SlotEntry, called};
 use crate::craft::wield::KEYS;
 use crate::fauna::guide::show::clip;
-use crate::ui::{Selected, Tone, frame, key_cap, label, line, text, theme};
+use crate::ui::{Selected, Tone, key_cap, label, line, text, theme};
 
 /// Characters of small text the word for a tool or item in a slot shows.
 pub const NAME: usize = 7;
@@ -34,7 +36,8 @@ fn node() -> Node {
     }
 }
 
-/// Spawns one live hotbar slot for `pack.grid[at]`, lit when held or picked.
+/// Spawns one live hotbar slot for `pack.grid[at]`, lit when held or picked and tinted under the
+/// pointer.
 fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) -> impl Bundle {
     let entry = pack.grid[at];
     let preview = entry.as_ref().and_then(|e| ItemPreview::from_slot(pack, e));
@@ -104,8 +107,7 @@ fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) 
             });
     });
     (
-        Press::Slot(at),
-        frame(),
+        bare(Spot::Pack(at)),
         Selected(held || picked),
         node(),
         Children::spawn(spawn),

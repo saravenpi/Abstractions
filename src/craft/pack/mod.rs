@@ -78,7 +78,6 @@ pub struct Pack {
     /// Crafted firearms referenced by id from `grid`.
     pub guns: Vec<Gun>,
     /// Crafted armor pieces referenced by id from `grid` or `equipped`.
-    #[serde(default)]
     pub armors: Vec<Armor>,
     /// Equipped armor ids indexed by [`crate::craft::armor::ArmorSlot`].
     #[serde(default, with = "slot::serde_equipped")]

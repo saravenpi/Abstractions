@@ -13,8 +13,14 @@ mod tests;
 #[cfg(test)]
 mod tests_break;
 #[cfg(test)]
+mod tests_drag;
+#[cfg(test)]
+mod tests_keys;
+#[cfg(test)]
 mod tests_station;
 mod ui;
+mod ui_drag;
+mod ui_keys;
 mod ui_ops;
 
 use std::time::Duration;
@@ -28,6 +34,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 use crate::craft::pack::Pack;
+use crate::craft::ui::drag::{self, Pointed};
 use crate::saves::ActiveWorld;
 use crate::screens::in_control;
 use crate::space::{Anchor, on_foot};
@@ -145,6 +152,17 @@ fn stations(app: &mut App) {
     app.add_systems(Update, breaking::settle.run_if(unspilled));
 }
 
+/// Registers the mouse on the cells of the chest screen and the keys of its actions: what a click
+/// or a drop did there is run once the drag told it, Quick Stack and Sort on their keys, all
+/// before the screen is drawn again.
+fn mouse(app: &mut App) {
+    let acted = in_state(ChestScreen::Open).and_then(on_message::<Pointed>);
+    let pointed = ui::pointed.after(drag::track).before(ui::paint);
+    let keyed = in_state(ChestScreen::Open).and_then(ui_keys::asked);
+    let keys = ui_keys::keys.after(open::close).before(ui::paint);
+    app.add_systems(Update, (pointed.run_if(acted), keys.run_if(keyed)));
+}
+
 /// Registers placed chests, flickering torches, dual-grid storage UI, and save hooks.
 pub fn plugin(app: &mut App) {
     stations(app);
@@ -161,7 +179,7 @@ pub fn plugin(app: &mut App) {
         .init_resource::<OpenChest>()
         .add_systems(OnEnter(ChestScreen::Open), ui::spawn)
         .add_systems(OnExit(ChestScreen::Open), open::clear)
-        .add_observer(ui::on_activate)
+        .add_observer(ui_keys::on_activate)
         .add_systems(
             Update,
             (
@@ -170,7 +188,6 @@ pub fn plugin(app: &mut App) {
                 breaking::break_prop.run_if(prop_near.clone()),
                 open::aim_and_open.run_if(prop_near),
                 open::close.run_if(open.clone()),
-                ui::on_right_click.run_if(open.clone()),
                 ui::paint.run_if(open.and_then(ui_dirty)),
                 show::sync
                     .run_if(sweep.or_else(resource_changed::<ChestWorld>))
@@ -182,4 +199,5 @@ pub fn plugin(app: &mut App) {
             )
                 .chain(),
         );
+    mouse(app);
 }

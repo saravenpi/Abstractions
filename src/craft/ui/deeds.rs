@@ -50,7 +50,6 @@ impl Deed<'_> {
         let (intent, pick) = (self.bench.intent, self.bench.pick);
         match press {
             Press::Pane(pane) => self.bench.pane = pane,
-            Press::GridSlot(at) => self.click_grid_slot(at),
             Press::SortPack => self.sort_pack(),
             Press::Category(cat) => self.pick_category(cat),
             Press::Recipe(idx) => self.bench.recipe_idx = idx,

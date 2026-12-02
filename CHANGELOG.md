@@ -113,6 +113,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Screen shake Off stops every camera shake: blows, stomps, the hitstop, rough air and a crash. Flashes Reduced also takes away the black dropouts of a hurt head. Reduce motion stills only what moves on its own, and each of the three says so.
 - Settings are easier to find: Field of view and Grass density sit with the view rows of Graphics, Mono with the audio output, and three rows read "Fight difficulty", "Highlight what you aim at" and "Notifications". Every tab ends with a row that resets that tab.
 - The quest tracker has its row in Settings, and it hides in warp like the rest of the HUD that means nothing there.
+- A world open to LAN has a Players entry in the pause menu, as a joined server does.
 
 ### Fixed
 

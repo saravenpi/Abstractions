@@ -47,13 +47,20 @@ fn joined() -> Session {
 }
 
 /// Single player and hosting save on quit and open or close the LAN; joined, the server saves,
-/// so the entries leave it and show the players.
+/// so the entries leave it. Joined or hosting, the players are an entry.
 #[test]
 fn the_entries_follow_the_session() {
     let single = ["Resume", "Settings", "Open to LAN"];
     assert_eq!(labels(&Session::Offline)[..3], single);
-    assert_eq!(labels(&hosting())[2], "Close LAN");
-    assert_eq!(labels(&hosting())[3], "Save and quit to menu");
+    let host = [
+        "Resume",
+        "Players",
+        "Settings",
+        "Close LAN",
+        "Save and quit to menu",
+        "Save and quit the game",
+    ];
+    assert_eq!(labels(&hosting()), host);
     let online = [
         "Resume",
         "Players",

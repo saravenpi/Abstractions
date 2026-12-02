@@ -1,9 +1,11 @@
 //! The height a saved place may have: a body on foot can be on the ground, in the sea or in
 //! the air of a planet, and nowhere else. A body seated in the ship is where the ship is.
 
+use std::sync::Arc;
+
 use bevy::math::DVec3;
 
-use super::Globe;
+use super::{Globe, Terrain, caves};
 use crate::saves::Place;
 
 /// Depth in metres under the ground down to which a saved body centre is left where it is: the
@@ -46,6 +48,14 @@ pub(super) fn grounded(place: Place, globe: &Globe, air: f64) -> Place {
         altitude: floor + STAND,
         ..place
     }
+}
+
+/// Returns true when `place` lies inside a cave of `globe`: under the ground, and a place a body
+/// on foot can be at. Its floor is the shell of the cave, which streams in while the world loads.
+pub(super) fn caved(place: Place, globe: &Arc<Globe>) -> bool {
+    let at = place.position(globe.radius());
+    let at = at.filter(|at| place.pointed() && at.is_finite());
+    at.is_some_and(|at| caves::inside(&Terrain::near(globe, at), at))
 }
 
 /// Returns `place` as the spot the world loads around for a player seated in the ship, on

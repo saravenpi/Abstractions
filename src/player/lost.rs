@@ -2,6 +2,9 @@
 //! put back once, onto a collider of the world. Where no collider is loaded yet it is held still
 //! at the ground the planet gives until one is, so it never falls through and comes back again
 //! and again.
+//!
+//! The ground of a body is the collider under it, not the height the planet gives: a body on the
+//! floor of a cave or of a dug hole is far under that height and is not lost.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -14,7 +17,7 @@ use crate::gear::Gear;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, on_foot, up};
 use crate::view::{Cut, ViewSet};
-use crate::world::Terrain;
+use crate::world::{Terrain, caves};
 
 /// Gap in metres left between the feet and the collider a rescued body is stood on.
 const LIFT: f32 = 0.05;
@@ -81,6 +84,14 @@ fn stand(floor: &Floor, anchor: &Anchor, back: Vec3) -> Option<Vec3> {
         .map(|feet| feet + vertical * soles)
 }
 
+/// Returns true when a body at render position `at`, under the height the planet gives, is where
+/// a body can be: a fixed collider lies under it, as the floor of a cave or of a dug hole does, or
+/// it is inside a cave whose shell is not streamed in yet. Only a body with nothing under it fell
+/// through the world.
+fn sheltered(floor: &Floor, anchor: &Anchor, terrain: &Terrain, at: Vec3) -> bool {
+    floor.below(at, up(anchor, at)) || caves::inside(terrain, anchor.to_frame(at))
+}
+
 /// Marks `entity` as held at `left`, or no longer held when there is nothing.
 fn strand(commands: &mut Commands, entity: Entity, left: Option<Stranded>) {
     match left {
@@ -94,7 +105,8 @@ fn strand(commands: &mut Commands, entity: Entity, left: Option<Stranded>) {
 }
 
 /// Puts every lost player back: once, at rest on its feet, the flight gear folded, on the
-/// collider under the place [`rescue`] gives, or held there until that collider loads. It stands
+/// collider under the place [`rescue`] gives, or held there until that collider loads. A body
+/// with ground under it is left alone, however deep, see [`sheltered`]. It stands
 /// there as on any ground: grounded, with no speed, nothing left of a fall or a glide. A place that is not a finite
 /// position is never written: it would break the physics of the body. The camera of the local body
 /// cuts when it is moved there and when it stands.
@@ -107,7 +119,9 @@ pub(super) fn recover(
 ) {
     for (entity, id, mut transform, mut motion, mut gear, home, stranded) in &mut player {
         let held = stranded.map(|held| anchor.to_render(held.0));
-        let lost = held.or_else(|| rescue(&anchor, &terrain, transform.translation, home.0));
+        let at = transform.translation;
+        let sunk = || rescue(&anchor, &terrain, at, home.0);
+        let lost = held.or_else(|| sunk().filter(|_| !sheltered(&floor, &anchor, &terrain, at)));
         let Some(back) = lost.filter(|back| back.is_finite()) else {
             continue;
         };

@@ -33,7 +33,7 @@ const DESERT: PlanetRecord = PlanetRecord {
 /// ground stands at that height and the body on it, and a few frames have run so the ground's
 /// collider is where it was moved. The app is already finished, so the rescue is added by its
 /// function, not as a plugin.
-fn stage() -> (App, f32) {
+pub(super) fn stage() -> (App, f32) {
     let mut app = app(&[(PlayerId::LOCAL, 0.0)]);
     app.add_message::<Cut>()
         .insert_resource(Location {
@@ -74,7 +74,7 @@ fn sink(app: &mut App, height: f32) {
 }
 
 /// Returns the height of the centre of a body standing on ground at `height`.
-fn standing(height: f32) -> f32 {
+pub(super) fn standing(height: f32) -> f32 {
     height + BODY_LENGTH * 0.5 + BODY_RADIUS + 0.05
 }
 

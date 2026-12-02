@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
+use super::span::Drawn;
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
@@ -22,6 +23,7 @@ use crate::fauna::walk::walk;
 use crate::fauna::want::Lead;
 use crate::life::Species;
 use crate::life::body::Locomotion;
+use crate::player::BODY_RADIUS;
 use crate::space::Clock;
 use crate::world::Terrain;
 
@@ -44,7 +46,7 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     let found = beasts.iter(world).find_map(|b| {
         let species = life.species.get(usize::from(b.index))?;
         let herded = matches!(b.lead, Lead::Herd { .. }) && !b.fade.leaving();
-        let reach = Kind::Bite.reach(&species.body);
+        let reach = Kind::Bite.reach(&Drawn::of(b, species));
         let way = (b.motion.root.turn * Vec3::NEG_Z)
             .with_y(0.0)
             .normalize_or(Vec3::NEG_Z);
@@ -91,15 +93,15 @@ fn hold(
     (least, blows)
 }
 
-/// An animal that goes for a robot 9 m ahead runs up to it, within the reach of its bite, and lands a
-/// blow within six seconds.
+/// An animal that goes for a robot 9 m ahead runs up to it, until the skin of the robot is within the
+/// reach of its bite as its body is drawn, and lands a blow within six seconds.
 #[test]
 fn an_attacker_runs_in_and_strikes() {
     let (mut app, key, reach, robot) = meet(|_| 9.0);
     let (least, blows) = hold(&mut app, (key, Stance::Attack), robot, 6.0);
     println!("closed to {least:.2} m, bite reach {reach:.2} m, {blows} blows");
     assert!(
-        least <= reach * super::tune::SLACK,
+        least <= reach + BODY_RADIUS,
         "stopped {least} m off, its bite reaches {reach} m"
     );
     assert!(blows > 0, "no blow landed");

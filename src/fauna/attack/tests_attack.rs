@@ -4,9 +4,11 @@ use super::force::joules;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::slump::{plunge, tip};
+use super::span::Drawn;
 use super::timing::{Attacking, wind};
 use super::tune::{LEAN, STRIKE};
 use crate::fauna::rig::planet;
+use crate::life::body::frames;
 
 /// The wind-up grows with the body: 0.68 s for a metre under 22 m/s², 1.1 s for four.
 #[test]
@@ -69,7 +71,12 @@ fn bodies_have_the_attacks_their_parts_give() {
         for kind in Kind::ORDER {
             if kind.can(species, Broken::default()) {
                 kinds += 1;
-                assert!(kind.reach(&species.body) > 0.0);
+                let rest = frames(&species.body.parts);
+                let drawn = Drawn {
+                    body: &species.body,
+                    rest: &rest,
+                };
+                assert!(kind.reach(&drawn) > 0.0);
             }
         }
         let every = Broken(u64::MAX);

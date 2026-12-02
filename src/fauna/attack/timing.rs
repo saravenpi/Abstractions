@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::kinds::Kind;
-use super::tune::{DASH, RECOVER, STRIKE, WIND_BASE, WIND_FROUDE};
+use super::tune::{DASH, FOLLOW, RECOVER, STRIKE, WIND_BASE, WIND_FROUDE};
 
 /// The attack an animal is making now.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -44,6 +44,11 @@ impl Attacking {
     /// Returns true while the blow is on its way.
     pub fn striking(&self) -> bool {
         self.t >= self.wind && self.t < self.wind + self.blow()
+    }
+
+    /// Returns true while the blow can land: as it is on its way and for [`FOLLOW`] seconds after.
+    pub fn lands(&self) -> bool {
+        self.t >= self.wind && self.t < self.wind + self.blow() + FOLLOW
     }
 
     /// Returns true once the recovery is over.

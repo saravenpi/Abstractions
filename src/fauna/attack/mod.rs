@@ -5,14 +5,19 @@
 //! that decays into bones. The robot cuts parts from the carcass ([`carve`]). Animals that fight or
 //! hunt the robot pick an attack from their body ([`kinds`]), wind up with a telegraph that grows with
 //! their size ([`timing`], [`brace`]) and send a [`crate::avatar::blow::Blow`] when it lands
-//! ([`pounce`]).
+//! ([`pounce`]). A blow lands only where the part that strikes, as it is drawn, touches the robot
+//! ([`touch`]), and an animal goes for what its drawn body reaches ([`span`]). A boss adds three
+//! specials ([`boss`]), each of which harms only through what the player sees: the ring of a wave
+//! laid on the ground ([`wave`]), its bolts, or its own body.
 
 mod aim;
 mod anatomy;
 mod boss;
+mod boss_acts;
 mod boss_fx;
 mod boss_loot;
 mod boss_mind;
+mod boss_special;
 mod brace;
 mod carve;
 mod foe;
@@ -28,9 +33,12 @@ mod rest;
 mod ring;
 mod slay;
 mod slump;
+mod span;
 mod startle;
 mod timing;
+mod touch;
 pub mod tune;
+mod wave;
 
 #[cfg(test)]
 mod tests_attack;
@@ -54,6 +62,10 @@ mod tests_pounce;
 mod tests_reach;
 #[cfg(test)]
 mod tests_rest;
+#[cfg(test)]
+mod tests_touch;
+#[cfg(test)]
+mod tests_wave;
 
 use bevy::prelude::*;
 
@@ -64,7 +76,9 @@ pub use kinds::Kind;
 pub use limbs::Broken;
 pub use rest::Lain;
 pub use slay::{Carved, slay};
+pub use span::Drawn;
 pub use timing::Attacking;
+pub(in crate::fauna) use touch::nearest;
 
 use crate::screens::{in_control, playing};
 
@@ -93,10 +107,11 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(any_with_component::<super::beast::Beast>),
             boss::think
                 .after(super::senses::sense)
+                .after(pounce::attack)
                 .before(walk)
                 .run_if(super::gate::living)
                 .run_if(any_with_component::<BossMind>),
-            boss_fx::tick_rings.run_if(any_with_component::<boss_fx::SlamRing>),
+            wave::spread.run_if(any_with_component::<wave::Wave>),
             boss_fx::tick_projectiles.run_if(any_with_component::<boss_fx::BossProjectile>),
             gesture::gesture
                 .after(walk)

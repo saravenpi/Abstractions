@@ -50,9 +50,6 @@ pub const PANEL_RATE: f32 = 3.0;
 /// Share of the stride a hurt leg loses at zero health, unitless.
 pub const STRIDE_LOSS: f32 = 0.5;
 
-/// Roll of the body toward the sound leg at zero health of the other, in radians.
-pub const LIMP_ROLL: f32 = 0.12;
-
 /// Drop of the pelvis at zero health of a leg, in metres.
 pub const LIMP_DIP: f32 = 0.03;
 

@@ -11,9 +11,10 @@ use super::want::{Lead, drawn};
 use crate::life::hunt::{Hunt, Outcome};
 use crate::life::{Guild, Species};
 
-/// Returns true when `s` eats carcasses and has a body to draw.
+/// Returns true when `s` eats carcasses, is not the largest animal of the planet, and has a body to
+/// draw.
 fn scavenges(s: &Species) -> bool {
-    matches!(s.role.guild, Guild::Scavenger | Guild::Decomposer) && drawn(s)
+    !s.boss && matches!(s.role.guild, Guild::Scavenger | Guild::Decomposer) && drawn(s)
 }
 
 /// The hunters of a kill are drawn near the kill point as the chase ends, then the carcass lies there,

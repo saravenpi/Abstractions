@@ -137,6 +137,17 @@ use bevy::render::render_asset::RenderAssetBytesPerFrame;
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct GameCamera;
 
+/// A shake asked of the game camera of this machine: blows, quakes and anything else that shakes
+/// the view ask through this one message, and the "Screen shake" setting scales all of it. The
+/// player camera reads it; it lives here so that every area under the player can write it.
+#[derive(Message, Debug, Clone, Copy, PartialEq)]
+pub struct CameraShake {
+    /// Trauma to add, 0 to 1: the shake grows with its square.
+    pub amount: f32,
+    /// Seconds until it has died down.
+    pub seconds: f32,
+}
+
 /// Returns a unit sphere, turned inside out when it is only ever seen from within.
 fn shell(inside: bool) -> Mesh {
     let mut mesh = Sphere::new(1.0).mesh().uv(48, 24);

@@ -28,9 +28,9 @@ mod key;
 mod landing;
 mod layer;
 mod loose;
+pub mod moves;
 mod outcome;
 mod path;
-mod phase;
 mod pull;
 mod recoil;
 mod ribbon;
@@ -208,7 +208,6 @@ fn spears() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
 /// Returns the systems that show a swing: the whoosh and the ribbon, once the drawn tool is placed.
 fn swings() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
-        phase::tell.run_if(armed),
         swish::swish.run_if(armed),
         ribbon::rig.run_if(unrigged),
         ribbon::trace.run_if(any_with_component::<ribbon::Trailing>),
@@ -243,6 +242,7 @@ pub(super) fn plugin(app: &mut App) {
     update(app);
     feel::plugin(app);
     app.add_systems(Update, swings());
+    moves::plugin(app);
     #[cfg(feature = "dev")]
     app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));
 }

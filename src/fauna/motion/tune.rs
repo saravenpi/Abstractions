@@ -93,3 +93,16 @@ impl Tune {
 /// them is drawn again at another level. Its legs stretch for those few frames instead of the body
 /// dropping at once.
 pub const EASE: f32 = 1.0;
+
+/// Seconds a jolt builds, holds and lets go, in the order of `Shock`: flinch, stagger, down. A
+/// victim snaps into its hit pose at once and holds it, as God of War holds the first frame of a
+/// hit (https://blog.playstation.com/?p=370399).
+pub const SHOCK: [[f32; 3]; 3] = [[0.04, 0.04, 0.2], [0.06, 0.15, 0.45], [0.25, 0.6, 0.8]];
+
+/// How far a jolt moves the body at its deepest, in the order of `Shock`: drop of the hips as a
+/// share of the hip height, weight thrown back as a share of it, pitch, turn and neck in radians.
+pub const JOLT: [[f32; 5]; 3] = [
+    [0.04, 0.08, 0.12, 0.15, 0.25],
+    [0.12, 0.2, 0.25, 0.3, 0.45],
+    [0.45, 0.25, 0.35, 0.2, 0.6],
+];

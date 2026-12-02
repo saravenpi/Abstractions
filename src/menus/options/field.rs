@@ -54,6 +54,7 @@ pub enum Field {
     GrassDensity,
     SmallLife,
     Combat,
+    ScreenShake,
     Key(Bind),
 }
 
@@ -144,6 +145,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::Toasts => play.toasts = play.toasts.moved(dir),
         Field::SmallLife => play.small_life = play.small_life.moved(dir),
         Field::Combat => play.combat = play.combat.moved(dir),
+        Field::ScreenShake => play.shake = play.shake.moved(dir),
         Field::Hitstop => play.hitstop = bump_tenths(play.hitstop, dir, 0.0, 1.0),
         _ => {}
     }

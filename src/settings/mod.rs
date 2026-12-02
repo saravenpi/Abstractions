@@ -17,6 +17,7 @@ mod prefs;
 mod reflect;
 mod servers;
 mod shadows;
+mod shake;
 mod ship_keys;
 #[cfg(test)]
 mod tests;
@@ -61,6 +62,7 @@ pub use model::{Controls, Graphics, Keymap, Settings, WorldPrefs, render_step};
 pub use reflect::Reflections;
 pub use servers::{SavedServer, default_servers};
 pub use shadows::{ShadowDetail, ShadowReach};
+pub use shake::Shake;
 pub use ship_keys::ShipKeys;
 pub use toasts::Toasts;
 

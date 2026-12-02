@@ -11,6 +11,7 @@ use super::feet::Foot;
 use super::frame::chains;
 use super::gait::Clock;
 use super::idle::Idle;
+use super::jolt::Jolt;
 use super::rest::Frame;
 use super::root::yaw_of;
 use super::song::Song;
@@ -120,6 +121,8 @@ pub struct Motion {
     pub song: Option<Song>,
     /// How it holds itself for an attack.
     pub brace: Brace,
+    /// How it shows the last blow it took, while it does.
+    pub jolt: Option<Jolt>,
     /// Tuning from the body's mass.
     pub tune: Tune,
     /// Detail of the last step, none before the first.
@@ -187,6 +190,7 @@ impl Motion {
             beat: Beat::new(seed),
             song: None,
             brace: Brace::default(),
+            jolt: None,
             tune: Tune::of_body(body),
             detail: None,
             time: Rng::new(child(seed, TIME_KEY)).unit() as f32 * WRAP,
@@ -207,6 +211,7 @@ impl Motion {
             song.age += dt;
         }
         self.song = self.song.filter(Song::live);
+        self.jolt = self.jolt.and_then(|jolt| jolt.aged(dt));
         match body.locomotion {
             Locomotion::Walk => walk::step(self, body, drive, ground, dt),
             Locomotion::Slither => plans::slither(self, body, drive, ground, dt),

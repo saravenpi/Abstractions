@@ -12,8 +12,8 @@ use super::act::{Act, Strike, Timing};
 use super::held::Held;
 use super::javelin::Soil;
 use super::javelin::tune::ROCK;
+use super::moves::timed;
 use super::outcome::{Outcome, rebound};
-use super::path::Path;
 use super::sense::landed;
 use super::solid::{Land, Meets, Solids, Touch};
 use super::tune::{BOUNCE, GLANCE, GROUND, REBOUND, SAMPLES, STAGGER};
@@ -92,7 +92,7 @@ pub fn block(
         let Some(touch) = swept(&solids, (was, now)) else {
             continue;
         };
-        let timing = Timing::of(held, &Path::of(held.style, strike.dir)).felt(&strike.hurt);
+        let timing = timed(strike, held);
         let struck = [GROUND.0, ROCK.0][usize::from(touch.soil == Soil::Hard)];
         let tip = held.build.head.material.stiffness;
         let along = (now[1] - was[1]).normalize_or_zero();

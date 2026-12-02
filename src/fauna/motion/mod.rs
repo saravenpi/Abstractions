@@ -10,6 +10,7 @@ pub mod frame;
 pub mod gait;
 pub mod idle;
 pub mod ik;
+pub mod jolt;
 pub mod lag;
 pub mod look;
 pub mod plans;

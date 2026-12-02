@@ -113,6 +113,7 @@ pub(super) fn plugin(app: &mut App) {
             spawn::plugin,
             controller::plugin,
             camera::plugin,
+            camera::combat,
             eyes::plugin,
             wake::plugin,
         ))

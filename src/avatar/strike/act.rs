@@ -7,6 +7,7 @@ use super::feel::tune::STOW;
 use super::held::Held;
 use super::hurt::Hurt;
 use super::key::{Key, carry, drawn, guard, slung};
+use super::moves::{Chain, coiled};
 use super::outcome::Outcome;
 use super::path::Path;
 use super::tune::{
@@ -55,6 +56,8 @@ pub struct Strike {
     /// The point the strike aims at, in the frame of the body: where the crosshair points, within
     /// the reach of the tool. Nothing aims straight ahead at the height of the chest.
     pub aim: Option<Vec3>,
+    /// Where the body is in its string of blows.
+    pub chain: Chain,
 }
 
 impl Strike {
@@ -81,6 +84,8 @@ pub struct Ask {
     pub holding: bool,
     /// The secondary button is held.
     pub guard: bool,
+    /// The primary button is held: past the cocked key it winds the blow up heavy.
+    pub charge: bool,
     /// The direction the mouse asks.
     pub dir: Dir,
 }
@@ -97,12 +102,18 @@ pub struct Timing {
     /// How far past the follow-through the tool carries on, in shares of the path: more for a tool of
     /// more inertia about the hand.
     pub over: f32,
+    /// From carrying to the cocked key: the whole wind-up of a light blow, the start of a heavy one,
+    /// which coils on from there.
+    pub cock: f32,
+    /// How far into the recovery a click still chains the next blow of a string.
+    pub chain: f32,
 }
 
 impl Timing {
     /// Returns the timing of `held` along `path`: a swing turns at the build's spin after a wind-up
     /// of 2·arc / ω, a thrust moves at its thrust speed after cocking back over [`COCK`] times its
-    /// length; no wind-up is shorter than [`WINDUP_FLOOR`].
+    /// length; no wind-up is shorter than [`WINDUP_FLOOR`]. The cocked key ends the wind-up and the
+    /// whole recovery chains: the moves of [`super::moves`] narrow both.
     pub fn of(held: &Held, path: &Path) -> Self {
         let (speed, windup) = match path {
             Path::Sweep { .. } => (held.swing.spin, held.swing.windup),
@@ -111,11 +122,14 @@ impl Timing {
                 (thrust, COCK * path.length() / thrust)
             }
         };
+        let recover = RECOVER.max(BRAKE * windup);
         Self {
             windup: windup.max(WINDUP_FLOOR),
             swing: path.length() / speed.max(f32::EPSILON),
-            recover: RECOVER.max(BRAKE * windup),
+            recover,
             over: OVERSHOOT * held.swing.inertia / (held.swing.inertia + COAST),
+            cock: windup.max(WINDUP_FLOOR),
+            chain: recover,
         }
     }
 }
@@ -175,7 +189,11 @@ pub fn key(act: Act, path: &Path, timing: &Timing, dir: Dir) -> Key {
     let share = |t: f32, length: f32| t / length.max(f32::EPSILON);
     match act {
         Act::Ready => carry(),
-        Act::Windup(t) => carry().toward(&path.at(0.0), share(t, timing.windup)),
+        Act::Windup(t) => coiled(
+            carry().toward(&path.at(0.0), share(t, timing.cock)),
+            t,
+            timing,
+        ),
         Act::Swing(t) => path.led(share(t, timing.swing)),
         Act::Recover(t) => {
             let s = share(t, timing.recover);

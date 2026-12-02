@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use super::{Screen, WarmUp};
 use crate::menus::Menu;
 use crate::saves::ActiveWorld;
-use crate::ui::{root_on, text, theme};
+use crate::ui::{busy, root_on, text, theme};
 use crate::universe::{HOME_RULE, Universe};
 use crate::world::{WorldReady, WorldSeed};
 
@@ -38,39 +38,19 @@ impl Arrival {
     }
 }
 
-/// Marks the bar that sweeps along the track.
-#[derive(Component)]
-struct Sweep;
-
-/// Returns the left offset, in percent of the track, of the sweeping bar at `seconds`.
-fn sweep_offset(seconds: f32) -> f32 {
-    75.0 * (0.5 - 0.5 * (seconds * 2.4).cos())
-}
-
-/// Thin track with the sweeping bar inside.
+/// The bar that says the world is being generated, under the two lines, four grid columns
+/// wide.
 fn track() -> impl Bundle {
-    (
-        Node {
-            width: px(theme::MENU_WIDTH),
-            height: px(2),
-            margin: UiRect::top(px(theme::GAP_S)),
-            ..default()
-        },
-        BackgroundColor(theme::HAIRLINE),
-        children![(
-            Sweep,
-            Node {
-                position_type: PositionType::Absolute,
-                width: percent(25),
-                height: percent(100),
-                ..default()
-            },
-            BackgroundColor(theme::TEXT),
-        )],
-    )
+    let node = Node {
+        width: px(theme::span(4)),
+        margin: UiRect::top(px(theme::S2)),
+        ..default()
+    };
+    (node, children![busy()])
 }
 
-/// Shows what is being generated, the system, the seed and a thin sweeping bar at the bottom left.
+/// Shows what is being generated, the system, the seed and the busy bar of the kit at the
+/// bottom left.
 fn enter(mut commands: Commands, seed: Option<Res<WorldSeed>>, active: Option<Res<ActiveWorld>>) {
     let seed = seed.map_or(0, |seed| seed.0);
     let arrival = Arrival::of(active.as_deref(), seed);
@@ -97,13 +77,6 @@ fn enter(mut commands: Commands, seed: Option<Res<WorldSeed>>, active: Option<Re
     commands.insert_resource(arrival);
 }
 
-/// Slides the bar back and forth.
-fn animate(time: Res<Time>, mut bars: Query<&mut Node, With<Sweep>>) {
-    for mut node in &mut bars {
-        node.left = percent(sweep_offset(time.elapsed_secs()));
-    }
-}
-
 /// Moves to gameplay, hidden behind the boot screen, once the world reports it is ready around
 /// the place the body starts at, or is flagged ready because it loaded for too long.
 fn wait_for_world(
@@ -126,18 +99,8 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(OnEnter(Screen::Loading), enter)
         .add_systems(
             Update,
-            (wait_for_world.run_if(started), animate).run_if(in_state(Screen::Loading)),
+            wait_for_world
+                .run_if(started)
+                .run_if(in_state(Screen::Loading)),
         );
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The bar starts at the left edge and never leaves the track.
-    #[test]
-    fn sweep_stays_on_track() {
-        assert!(sweep_offset(0.0).abs() < 1e-4);
-        assert!((0..200).all(|i| (0.0..=75.0001).contains(&sweep_offset(i as f32 * 0.1))));
-    }
 }

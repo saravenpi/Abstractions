@@ -5,9 +5,8 @@ use bevy::prelude::*;
 
 use super::Tab;
 use super::field::{Bind, Field};
-use super::preview::picture;
 use super::rows::{binding, reset, stepper, toggle};
-use crate::ui::{Icon, rows, section, sections, sign};
+use crate::ui::{Icon, rows, section, sections};
 
 /// Marks the container of one tab.
 #[derive(Component)]
@@ -52,10 +51,7 @@ fn light() -> impl Bundle {
 
 /// Graphics tab: how far and how wide the view is, the light, the sky and the window.
 pub fn graphics(active: Tab) -> impl Bundle {
-    let view = children![
-        stepper("Render distance", Field::RenderDistance),
-        stepper("Field of view", Field::Fov),
-    ];
+    let view = children![stepper("Render distance", Field::RenderDistance)];
     let sky = children![
         toggle("Clouds", Field::Clouds),
         toggle("Cloud shadows", Field::CloudShadows),
@@ -85,9 +81,7 @@ pub fn controls(active: Tab) -> impl Bundle {
     let camera = children![
         toggle("View on foot", Field::ViewFoot),
         toggle("View in ship", Field::ViewShip),
-        toggle("Head bob", Field::HeadBob),
         toggle("Camera auto-follow", Field::AutoFollow),
-        stepper("Speed effects", Field::SpeedFx),
     ];
     let keys = Children::spawn((
         SpawnIter(Bind::FOOT.into_iter().map(binding)),
@@ -112,30 +106,13 @@ pub fn ship(active: Tab) -> impl Bundle {
     page(Tab::Ship, active, content)
 }
 
-/// General tab: what is neither picture, controls nor sound. The crosshair section shows the
-/// crosshair over its two rows, as they set it.
+/// General tab: what is neither picture, controls, sound nor comfort.
 pub fn general(active: Tab) -> impl Bundle {
     let game = children![
         toggle("Check for updates", Field::CheckUpdates),
-        stepper("Hitstop", Field::Hitstop),
-        stepper("Markers over the world", Field::WorldMarkers),
         toggle("Blood", Field::Blood),
     ];
-    let interface = children![
-        stepper("Interface size", Field::Interface),
-        toggle("Reduce motion", Field::ReduceMotion),
-        stepper("Toasts", Field::Toasts),
-    ];
-    let crosshair = children![
-        picture(),
-        stepper("Crosshair size", Field::CrosshairSize),
-        stepper("Crosshair colour", Field::CrosshairColour),
-    ];
-    let content = children![
-        section(Icon::Planet, "Game", (rows(), game)),
-        section(Icon::Monitor, "Interface", (rows(), interface)),
-        section(sign::CROSSHAIR, "Crosshair", (rows(), crosshair)),
-    ];
+    let content = children![section(Icon::Planet, "Game", (rows(), game))];
     page(Tab::General, active, content)
 }
 
@@ -146,10 +123,7 @@ pub fn audio(active: Tab) -> impl Bundle {
         stepper("Music", Field::Music),
         stepper("Effects", Field::Effects),
     ];
-    let output = children![
-        stepper("Dynamic range", Field::Range),
-        toggle("Mono", Field::Mono),
-    ];
+    let output = children![stepper("Dynamic range", Field::Range)];
     let voices = children![stepper("Companion voice", Field::CompanionVoice)];
     let content = children![
         section(Icon::Volume, "Volume", (rows(), volume)),

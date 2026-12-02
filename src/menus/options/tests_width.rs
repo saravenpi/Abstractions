@@ -18,7 +18,7 @@ use crate::settings::{KeyLabels, LABEL_CHARS, Settings};
 use crate::ui::{text_width, theme};
 
 /// Every setting that is not a key.
-const FIELDS: [Field; 39] = [
+pub(super) const FIELDS: [Field; 40] = [
     Field::RenderDistance,
     Field::LightingQuality,
     Field::Shadows,
@@ -49,6 +49,7 @@ const FIELDS: [Field; 39] = [
     Field::ViewShip,
     Field::HeadBob,
     Field::AutoFollow,
+    Field::SpeedFx,
     Field::CheckUpdates,
     Field::Hitstop,
     Field::WorldMarkers,

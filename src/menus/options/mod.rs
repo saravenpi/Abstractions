@@ -1,5 +1,7 @@
-//! Settings menu with graphics, controls, ship, audio and general tabs, and a controls reference.
+//! Settings menu with graphics, controls, ship, audio, general and accessibility tabs, and a
+//! controls reference.
 
+mod access;
 mod actions;
 mod binds;
 mod describe;
@@ -23,6 +25,8 @@ mod tests_binds;
 #[cfg(test)]
 mod tests_crosshair;
 #[cfg(test)]
+mod tests_describe;
+#[cfg(test)]
 mod tests_fixed;
 #[cfg(test)]
 mod tests_lights;
@@ -41,6 +45,7 @@ pub(super) use field::{Bind, Field};
 #[cfg(test)]
 pub(super) use preview::{GROUNDS, HEIGHT};
 pub(super) use rebind::capturing;
+pub(super) use reference::controls_here;
 
 use crate::ui::Icon;
 
@@ -53,22 +58,25 @@ pub enum Tab {
     Ship,
     Audio,
     General,
+    Access,
     Help,
 }
 
 impl Tab {
     /// Every tab, in display order.
-    pub const ALL: [Tab; 6] = [
+    pub const ALL: [Tab; 7] = [
         Tab::Graphics,
         Tab::Controls,
         Tab::Ship,
         Tab::Audio,
         Tab::General,
+        Tab::Access,
         Tab::Help,
     ];
 
     /// Returns the icon and the name shown on the tab. The icon pack has no spacecraft, so the
-    /// ship tab wears the paper plane that also marks the ship on the compass.
+    /// ship tab wears the paper plane that also marks the ship on the compass. The accessibility
+    /// tab is named "Access": the whole word does not fit the three grid columns of the tabs.
     pub fn face(self) -> (Option<Icon>, &'static str) {
         match self {
             Tab::Graphics => (Some(Icon::Monitor), "Graphics"),
@@ -76,6 +84,7 @@ impl Tab {
             Tab::Ship => (Some(Icon::ShipParked), "Ship"),
             Tab::Audio => (Some(Icon::Volume), "Audio"),
             Tab::General => (Some(Icon::Settings), "General"),
+            Tab::Access => (Some(Icon::Eye), "Access"),
             Tab::Help => (Some(Icon::Info), "Reference"),
         }
     }

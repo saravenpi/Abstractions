@@ -1,12 +1,13 @@
-//! The line under the settings: on the graphics tab a note on the render distance steps that need
-//! a strong GPU, and the first key conflict on the controls and ship tabs.
+//! The line under the settings: what the focused row does, on the graphics tab a note on the
+//! render distance steps that need a strong GPU, and the first key conflict on the controls and
+//! ship tabs.
 
 use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 
 use super::actions::SettingsAction;
 use super::binds::conflicts;
-use super::describe::{COSTS, describe, describe_general};
+use super::describe::{COSTS, describe, described};
 use super::field::Field;
 use super::names::short;
 use super::{SettingsTab, Tab};
@@ -78,8 +79,17 @@ fn graphics_hint(rings: u32, focused: Option<Field>) -> String {
     }
 }
 
-/// Shows the description of the focused setting on the graphics tab and the key conflicts on the
-/// key tabs.
+/// Returns the line of a tab with keys and its colour: the first key conflict in primary text,
+/// or without one what the focused row does.
+fn key_hint(conflict: String, said: String) -> (String, Color) {
+    match conflict.is_empty() {
+        true => (said, theme::TEXT_2),
+        false => (conflict, theme::TEXT),
+    }
+}
+
+/// Shows what the focused setting does on every tab. A key conflict comes first on the tabs
+/// with keys, and the render distance note on the graphics tab.
 fn show_hint(
     (tab, focus): (Res<SettingsTab>, Res<InputFocus>),
     (settings, labels): (Res<Persistent<Settings>>, Labels),
@@ -91,20 +101,16 @@ fn show_hint(
         Some(SettingsAction::Adjust(field, _)) => Some(*field),
         _ => None,
     };
+    let said = field.map_or("", described).to_string();
     let (shown, color) = match tab.0 {
         Tab::Graphics => (
             graphics_hint(settings.graphics.render_distance, field),
             theme::TEXT_2,
         ),
-        Tab::Controls | Tab::Ship => (
-            conflict_line(&settings.controls.keys, &labels.get()),
-            theme::TEXT,
-        ),
-        Tab::General => (
-            field.map_or("", describe_general).to_string(),
-            theme::TEXT_2,
-        ),
-        _ => (String::new(), theme::TEXT_2),
+        Tab::Controls | Tab::Ship => {
+            key_hint(conflict_line(&settings.controls.keys, &labels.get()), said)
+        }
+        _ => (said, theme::TEXT_2),
     };
     for (mut line, mut tint) in &mut lines {
         line.set_if_neq(Text(shown.clone()));

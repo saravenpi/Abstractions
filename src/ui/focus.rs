@@ -14,17 +14,21 @@ fn next_index(len: usize, current: Option<usize>, dir: i32) -> usize {
     }
 }
 
-/// Moves focus between visible focusable buttons with Up/Down or W/S.
-pub fn move_focus(
-    keys: Res<ButtonInput<KeyCode>>,
-    mut focus: ResMut<InputFocus>,
-    buttons: Query<(Entity, &TabIndex, &ComputedNode, &UiGlobalTransform)>,
-) {
-    let down = keys.any_just_pressed([KeyCode::ArrowDown, KeyCode::KeyS]);
-    let up = keys.any_just_pressed([KeyCode::ArrowUp, KeyCode::KeyW]);
-    if down == up {
-        return;
-    }
+/// The buttons the focus can go to, with what orders them.
+pub type Stops<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static TabIndex,
+        &'static ComputedNode,
+        &'static UiGlobalTransform,
+    ),
+>;
+
+/// Moves the focus one visible focusable button down when `dir` is positive, one up otherwise,
+/// in the order of their groups and then of their place on screen, wrapping around.
+pub fn walk(dir: i32, focus: &mut InputFocus, buttons: &Stops) {
     let mut ordered: Vec<(i32, i32, Entity)> = buttons
         .iter()
         .filter(|(_, _, node, _)| node.size().x > 0.0)
@@ -37,8 +41,17 @@ pub fn move_focus(
     let current = ordered
         .iter()
         .position(|(_, _, entity)| Some(*entity) == focus.get());
-    let target = ordered[next_index(ordered.len(), current, if down { 1 } else { -1 })].2;
+    let target = ordered[next_index(ordered.len(), current, dir)].2;
     focus.set(target, FocusCause::Navigated);
+}
+
+/// Moves focus between visible focusable buttons with Up/Down or W/S.
+pub fn move_focus(keys: Res<ButtonInput<KeyCode>>, mut focus: ResMut<InputFocus>, buttons: Stops) {
+    let down = keys.any_just_pressed([KeyCode::ArrowDown, KeyCode::KeyS]);
+    let up = keys.any_just_pressed([KeyCode::ArrowUp, KeyCode::KeyW]);
+    if down != up {
+        walk(if down { 1 } else { -1 }, &mut focus, &buttons);
+    }
 }
 
 #[cfg(test)]

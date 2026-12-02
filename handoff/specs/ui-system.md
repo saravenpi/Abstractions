@@ -165,6 +165,57 @@ All in `src/ui`. A screen file names content. It sets no pixel.
 | Line | `line()` | One line inside a row or a card, children `S2` apart, one child with `flex_grow` pushes the rest to the right end | |
 | Reveal | `Reveal` | A node under a screen's own cursor: its scroll area brings it into view once, then the wheel scrolls freely | |
 
+### 1.6.1 The kit (`src/ui/kit`)
+
+The kit holds the controls a screen would otherwise build by hand. Every one is exported from `crate::ui`. A control keeps its value in a component, shows it, and tells its screen with one event: `Edited { source, value, last }` for a value, `Answered { dialog, confirmed }` for a dialog. A screen observes the event and writes its own state. It never reads keys or the pointer for a control of the kit.
+
+States come from the theme painter (`Look`, `Filled`, `Selected`, `Primary`) and `bevy::ui::InteractionDisabled`: rest, `HOVER`, `FOCUS`, `PRESSED`, `SELECT`, and disabled (no fill, texts in `TEXT_OFF`). The keyboard focus shows by fill only. There is no ring. Sounds come from the observers every button already has. Colours and radii are theme tokens only.
+
+| Component | Function | When to use it |
+| --- | --- | --- |
+| Button | `button(group, icon, label, skin)` | An action of a form, a dialog or a card. `Skin::Primary` once a group, `Glass` for the others, `Ghost` for the least, `Danger` for one that destroys (same shape, no hue) |
+| Large button | `button_large(..)` | The one main action of a screen. One a screen at most |
+| Key button | `key_button(icon, label, key, skin)` | A pointer button in an action bar that shows the key doing the same thing |
+| Icon button | `icon_button(icon, tip, skin)` | Where a label has no room: close, clear, step. The tip names it |
+| Toggle | `toggle(group, icon, name, on)` | A setting that is on or off. Tells `Value::Flag` |
+| Stepper | `stepper(group, icon, name, Stepper::range(..))` or `Stepper::named(..)` | A value of few steps, numbers or names. Left and Right step it. Tells `Value::Whole` |
+| Slider | `slider(group, icon, name, Slider::at(share))` | A share from 0 to 1 the player drags or steps. Tells `Value::Share` |
+| Choice list | `choice(group, chosen, options)` | One of a few options, all visible, stacked. Tells `Value::Index` |
+| Tabs | `tabs(group, open, names)` | The views of one page, side by side. Left and Right move along them. Tells `Value::Index` |
+| Text field | `text_field(group, TextField::new(hint, cap))` | One line of text. `.hidden()` for a password. Tells `Value::Words`, `last` on Enter |
+| Search field | `search_field(group, field)` | A text field that filters a list, with a button that clears it |
+| List row | `list_row(group, icon, (title, fact), does)` | A thing picked from a list to do one thing with. `does` and Enter show on the current row. Further actions go in a bar of key buttons |
+| Card | `ui::glass_card()` | Sets a group of a panel apart where space alone does not |
+| Stat | `stat_card(name, value, fact)` | One figure with its name and one fact about it |
+| Progress | `progress(share)`, `Progress` | How far something is, when the share is known |
+| Busy bar | `busy()` | Something is being done and the share is unknown. Still under Reduce motion |
+| Badge | `badge(words, BadgeTone)` | One or two words on a thing: new, count, warning |
+| Key hint | `key_hint(words, key)`, `legend` | An action and its key, where the action is not a button |
+| Dialog | `dialog(Question { .. }, opener)` | A question that must be answered before anything else. Cancel has the focus first, Escape cancels, the focus returns to `opener` |
+| Empty state | `empty_state(icon, title, why)` | A list or a page with nothing in it. It says why |
+| Tooltip | `Tip(words)` | The name of an icon-only control |
+
+`ui::dialog_open` and `ui::field_focused` are run conditions: a screen gates its own key systems on them, as `menus::nav` does.
+
+The gallery shows every component in every state over a dark and a bright scene: start a dev build, open any menu and press F9 (`src/menus/gallery.rs`, behind the `dev` feature).
+
+Counted before the kit, in what screens built by hand: `Node {` literals 28 in `menus`, 62 in `menus/hud`, 78 in `craft/ui`, 27 in `map`, 45 in `computer`, 10 in `screens`, 16 in the guide and 51 in `ui`. Buttons made by hand 18 times (computer 4, `craft/ui` 5, guide 1, map 6, menus 2). A text field written 5 times, a progress bar 3 times besides the HUD bars, tabs built 4 ways, a fixed 300 pixel column 6 times, a caption by hand 3 times, and show or hide by `Display::None` in 14 files.
+
+Migrated: the main menu, the pause page and the players page onto the page skeleton, the loading screen onto `busy()`, the settings onto an Accessibility tab with a description for every row. Still to migrate, each with the component that replaces its hand-built part:
+
+| Area | What to replace | With |
+| --- | --- | --- |
+| `menus/new_game`, `menus/multiplayer` | The name, seed, address and password boxes of `menus/slots.rs` and `menus/name.rs` | `text_field`, observing `Edited`; then delete `slots.rs` |
+| `menus/worlds` | The delete confirmation in the row | `dialog` with `danger: true`, observing `Answered` |
+| `menus/update`, `menus/multiplayer/joining` | `heading`, `panel`, `MENU_WIDTH` columns, the download bar | `page`, `progress`, `busy` |
+| `menus/hud` | The bars built by hand | `progress` under an `OverWorld` root, kept square |
+| `map` | Its 6 hand-made buttons, its tabs and any text box | `key_button`, `icon_button`, `tabs`, `text_field` |
+| `computer` | Its 4 hand-made buttons, its tabs and its lists of things to pick | `key_button`, `tabs`, `list_row` |
+| `craft/ui` | Its 5 hand-made buttons, its tabs, its text box and its progress bar | `button`, `tabs`, `search_field`, `progress`, `badge` for counts |
+| `ui/toast.rs` | The toast body | `ui::glass_card` with `RADIUS_M`; a `badge` for its kind |
+
+The rows for `menus/hud`, `map`, `computer`, `craft/ui` and the toast come from the counts above, not from a line-by-line read: whoever migrates one starts by listing its `Node {` literals and its `Button` spawns.
+
 To build in round 2, with the screens that use them:
 
 | Component | Layout | Type and colour |

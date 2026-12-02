@@ -1,4 +1,5 @@
-//! The plain one-line description of each graphics setting, shown under the list.
+//! The plain one-sentence description of each setting, shown under the list while its row has
+//! the focus.
 
 use super::field::Field;
 
@@ -35,15 +36,73 @@ pub fn describe(field: Field) -> &'static str {
     }
 }
 
-/// Returns the description of a setting of the general tab, or an empty line for one that has none.
-pub fn describe_general(field: Field) -> &'static str {
+/// Returns the description of a setting of the game, the interface or the crosshair, or an
+/// empty line for another one.
+fn describe_play(field: Field) -> &'static str {
     match field {
         Field::CheckUpdates => "Looks for a newer release each time the game starts.",
-        Field::Interface => "Size of the HUD and the menus together. It applies at once.",
+        Field::Blood => "Blood when an animal or the robot is hit. Off keeps every other effect.",
+        Field::Interface => {
+            "Size of the HUD and the menus together. Small is below the size we recommend."
+        }
         Field::WorldMarkers => "Minimal keeps the course, the active pin and friends.",
         Field::CrosshairSize => "Shown over sky, water and a cave. The usual size is 100%.",
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",
         Field::Toasts => "Important keeps warnings, achievements and discoveries.",
+        Field::ReduceMotion => "Stills the sweeps, the fades and the shakes of the interface.",
+        Field::Hitstop => "The short freeze when a blow lands. Zero turns it off.",
         _ => "",
+    }
+}
+
+/// Returns the description of a setting of the mouse, the camera or the window, or an empty
+/// line for another one.
+fn describe_view(field: Field) -> &'static str {
+    match field {
+        Field::Sensitivity => "How far the view turns for one move of the mouse.",
+        Field::InvertY => "Pushing the mouse forward looks down instead of up.",
+        Field::ViewFoot => "First or third person while on foot. The view key switches it too.",
+        Field::ViewShip => "Cockpit or chase view in the ship. The view key switches it too.",
+        Field::HeadBob => "The view sways with each step in first person. Off holds it level.",
+        Field::AutoFollow => "The camera turns back behind the robot when it moves.",
+        Field::SpeedFx => "The wider view and the streaks at high speed. Zero turns them off.",
+        Field::Fov => "How wide the view is, in degrees. Wider shows more and bends the edges.",
+        Field::Vsync => "Ties the frame rate to the screen. Off can tear the picture.",
+        Field::Fullscreen => "Fills the screen without a window frame.",
+        Field::ShowFps => "Prints the frames per second in a corner.",
+        _ => "",
+    }
+}
+
+/// Returns the description of a setting of the sound, or an empty line for another one.
+fn describe_sound(field: Field) -> &'static str {
+    match field {
+        Field::Master => "The volume of everything.",
+        Field::Music => "The volume of the music alone.",
+        Field::Effects => "The volume of steps, tools, engines, weather and animals.",
+        Field::Range => "Night makes loud and quiet sounds closer, for low volume or speakers.",
+        Field::Mono => "Plays the same sound in both ears. For one ear or one speaker.",
+        Field::CompanionVoice => "How often the companion speaks.",
+        _ => "",
+    }
+}
+
+/// Returns the description of a setting that is not a graphics one, or an empty line for a
+/// graphics setting and for a key.
+pub fn describe_general(field: Field) -> &'static str {
+    let said = [
+        describe_play(field),
+        describe_view(field),
+        describe_sound(field),
+    ];
+    said.into_iter().find(|line| !line.is_empty()).unwrap_or("")
+}
+
+/// Returns the one sentence that says what a setting does, whatever its tab, or an empty line
+/// for a key: its row names the action.
+pub fn described(field: Field) -> &'static str {
+    match describe(field) {
+        "" => describe_general(field),
+        said => said,
     }
 }

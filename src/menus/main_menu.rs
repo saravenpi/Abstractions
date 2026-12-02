@@ -1,14 +1,18 @@
-//! Main menu shown over the title screen.
+//! Main menu shown over the title screen, on the page skeleton every menu shares.
 
 use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
+use super::board::{entries_board, plate};
 use super::recall::{Entry, LastEntry};
 use super::update::{check_item, offer};
 use super::{Menu, Nav};
 use crate::saves::{SaveDir, Starter, WorldEntry, list};
-use crate::ui::{Icon, Tone, column, icon, item, item_with, label, root_on, rule, text, theme};
+use crate::ui::{
+    Icon, Tone, hints, icon, item, item_with, label, legend, page_body, page_foot, page_frame,
+    page_head, page_title, theme,
+};
 
 /// Resumes the world stored in this component.
 #[derive(Component)]
@@ -22,6 +26,9 @@ const ENTRIES: [(Icon, &str, Nav); 4] = [
     (Icon::Users, "Multiplayer", Nav::To(Menu::Multiplayer)),
     (Icon::Settings, "Settings", Nav::To(Menu::Settings)),
 ];
+
+/// The keys of the menu, shown in its footer.
+const HINTS: [(&str, &str); 2] = [("Choose", "Up Down"), ("Open", "Enter")];
 
 /// Position of the "Check for updates" entry. Quit is the one after it.
 const CHECK: usize = ENTRIES.len() + 1;
@@ -46,34 +53,17 @@ fn continue_item(name: &str) -> impl Bundle {
     )
 }
 
-/// Marks the panel of the main menu: the one translucent column the name of the game, the
-/// update line and the entries sit on, so they read over any picture of the title screen.
-#[derive(Component)]
-pub struct Board;
-
-/// The overlay root. It has no veil: the title picture behind it shows at full light.
-fn frame() -> impl Bundle {
-    (
-        DespawnOnExit(Menu::Main),
-        root_on(Color::NONE, JustifyContent::FlexStart),
-    )
-}
-
-/// The panel with the name of the game and a rule. It pads its content and reaches out by the
-/// same amount, so the name stands where the heading of every other menu stands.
-fn board() -> impl Bundle {
-    (
-        Board,
-        Node {
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::FlexStart,
-            padding: UiRect::all(px(theme::S4)),
-            margin: UiRect::all(px(-theme::S4)),
-            ..default()
-        },
-        BackgroundColor(theme::PANEL),
-        children![text("Abstractions", theme::FONT_TITLE, theme::TEXT), rule()],
-    )
+/// Spawns the page root with its heading and returns the root. It has no veil: the title
+/// picture behind it shows at full light.
+fn open(commands: &mut Commands) -> Entity {
+    let name = (
+        plate(theme::LINE_HEADING),
+        children![page_title("Abstractions")],
+    );
+    let root = (DespawnOnExit(Menu::Main), page_frame(Color::NONE));
+    let root = commands.spawn(root).id();
+    commands.spawn((page_head(children![name]), ChildOf(root)));
+    root
 }
 
 /// Spawns `entry` as entry `index` of the column `items`, and returns it with its index.
@@ -87,27 +77,36 @@ fn add(
     (index, spawned.id())
 }
 
-/// Spawns the panel with the title, a rule and the menu items, and focuses the entry used last. The line about
-/// a newer release sits above the items, hidden until there is one, and never takes the focus.
-fn spawn(mut commands: Commands, dir: Res<SaveDir>, last: Res<LastEntry>) {
-    let menu = commands.spawn(frame()).id();
-    let board = commands.spawn((board(), ChildOf(menu))).id();
-    let items = commands
-        .spawn((column(px(theme::MENU_WIDTH), 0.0), ChildOf(board)))
-        .id();
+/// Spawns the entries on the panel `items` and returns each with its index. The line about a
+/// newer release sits above them, hidden until there is one, and never takes the focus.
+fn fill(commands: &mut Commands, items: Entity, dir: &SaveDir) -> Vec<(usize, Entity)> {
     commands.spawn((offer(), ChildOf(items)));
     let mut entries = Vec::new();
     if let Some(entry) = list(&dir.0).into_iter().next() {
         let resume = (continue_item(&entry.save.name), Continue(entry));
-        entries.push(add(&mut commands, items, 0, resume));
+        entries.push(add(commands, items, 0, resume));
     }
     for (index, (symbol, name, nav)) in ENTRIES.into_iter().enumerate() {
         let entry = (item(symbol, name, Tone::Plain), nav);
-        entries.push(add(&mut commands, items, index + 1, entry));
+        entries.push(add(commands, items, index + 1, entry));
     }
-    entries.push(add(&mut commands, items, CHECK, check_item()));
+    entries.push(add(commands, items, CHECK, check_item()));
     let quit = (item(Icon::Power, "Quit", Tone::Plain), Nav::Quit);
-    entries.push(add(&mut commands, items, CHECK + 1, quit));
+    entries.push(add(commands, items, CHECK + 1, quit));
+    entries
+}
+
+/// Spawns the main menu on the page skeleton: the name of the game in the heading zone, the
+/// entries in the content zone and the keys in the footer zone. The entry used last takes the
+/// focus.
+fn spawn(mut commands: Commands, dir: Res<SaveDir>, last: Res<LastEntry>) {
+    let root = open(&mut commands);
+    let body = (page_body(FlexDirection::Column), ChildOf(root));
+    let body = commands.spawn(body).id();
+    let items = commands.spawn((entries_board(), ChildOf(body))).id();
+    let keys = (plate(theme::ROW_HEIGHT), children![legend(hints(&HINTS))]);
+    commands.spawn((page_foot(children![keys]), ChildOf(root)));
+    let entries = fill(&mut commands, items, &dir);
     let wanted = last.of(Menu::Main, entries[0].0);
     let found = entries.iter().find(|(index, _)| *index == wanted);
     commands

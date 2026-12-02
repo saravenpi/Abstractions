@@ -18,6 +18,7 @@ fn strip(height: f32, justify: JustifyContent, gap: f32) -> Node {
         column_gap: px(gap),
         padding: UiRect::horizontal(px(theme::INSET)),
         overflow: Overflow::clip(),
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     }
 }

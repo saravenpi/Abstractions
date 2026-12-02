@@ -10,7 +10,7 @@ use super::options::capturing;
 use super::slots::{move_slots, uses_slots};
 use super::worlds::editing;
 use crate::screens::Screen;
-use crate::ui::move_focus;
+use crate::ui::{dialog_keys, dialog_open, field_focused, move_focus};
 
 /// What a navigation button does when activated.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +43,10 @@ impl Trail {
     }
 }
 
-/// Keyboard systems of every open menu. They pause while a key is being rebound, a name typed
-/// or a server form filled.
+/// Keyboard systems of every open menu. They pause while a key is being rebound, a name typed,
+/// a server form filled or a dialog open; they run before the keys of the dialog, so the Escape
+/// that answers a dialog does not also go back a level. The focus stays in a text field of the
+/// kit while the player types in it: the field itself lets it go on Up, Down and Tab.
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) struct MenuKeys;
 
@@ -105,15 +107,18 @@ pub(super) fn plugin(app: &mut App) {
         .configure_sets(
             Update,
             MenuKeys
+                .before(dialog_keys)
                 .run_if(not(in_state(Menu::None)))
                 .run_if(not(capturing))
                 .run_if(not(editing))
-                .run_if(not(typing)),
+                .run_if(not(typing))
+                .run_if(not(dialog_open)),
         )
         .add_systems(
             Update,
             (
                 move_focus
+                    .run_if(not(field_focused))
                     .run_if(not(uses_slots))
                     .run_if(not(in_state(Menu::Worlds))),
                 move_slots.run_if(uses_slots),

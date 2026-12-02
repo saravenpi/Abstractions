@@ -1,6 +1,9 @@
 //! Menu overlays: main, worlds, new world, multiplayer, settings, update, pause and players, and
 //! the in-game HUD.
 
+mod board;
+#[cfg(feature = "dev")]
+mod gallery;
 mod hud;
 mod main_menu;
 mod multiplayer;
@@ -49,6 +52,9 @@ pub enum Menu {
     Joining,
     /// The players of the session, opened from the pause menu.
     Players,
+    /// Every component of the kit in every state, in a dev build only.
+    #[cfg(feature = "dev")]
+    Gallery,
 }
 
 /// Registers the menu state and every menu plugin.
@@ -68,4 +74,6 @@ pub(super) fn plugin(app: &mut App) {
         multiplayer::plugin,
         players::plugin,
     ));
+    #[cfg(feature = "dev")]
+    app.add_plugins(gallery::plugin);
 }

@@ -34,6 +34,7 @@ pub fn card(chosen: bool) -> impl Bundle {
         column_gap: px(theme::S3),
         row_gap: px(theme::S3),
         padding: UiRect::all(px(theme::S3)),
+        border_radius: BorderRadius::all(px(theme::RADIUS_M)),
         ..default()
     };
     (Tile, frame(), Selected(chosen), node)
@@ -67,6 +68,7 @@ pub fn row_tall(
         align_items: AlignItems::Center,
         column_gap: px(theme::ICON_GAP),
         padding: UiRect::horizontal(px(theme::INSET)),
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     };
     let words = Node {

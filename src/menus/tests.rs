@@ -7,6 +7,8 @@ mod crosshair;
 mod fit;
 mod fit_screens;
 mod flow;
+#[cfg(feature = "dev")]
+mod gallery;
 mod heard;
 mod kept;
 mod layouts;

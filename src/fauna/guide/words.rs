@@ -75,7 +75,7 @@ pub fn moves(locomotion: Locomotion) -> &'static str {
         Locomotion::Pulse => "Pulses",
         Locomotion::Ooze => "Oozes",
         Locomotion::Swarm => "Swarms",
-        Locomotion::Tumble => "Hops and rolls",
+        Locomotion::Tumble => "Rolls and tumbles",
         Locomotion::Fly => "Flies",
         Locomotion::Swim => "Swims",
     }

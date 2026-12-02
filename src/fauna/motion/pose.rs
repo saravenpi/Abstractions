@@ -5,7 +5,8 @@
 //! that owns it moves it: legs reach their feet, chain parts lie along their strands, the head
 //! looks, wings flap, antennae flick, and the torso breathes, and swells with a breath held for a
 //! spit. A calling body lifts its head, drops its jaw and pumps its chest on every note, and rises
-//! for a threat display.
+//! for a threat display. A rigid roller keeps its torso its own size, so it rolls on the outline it
+//! was measured by.
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -66,6 +67,7 @@ impl Motion {
         let breath = 0.015 * self.idle.breath();
         let song = self.sung();
         match self.frame.roles[i] {
+            Role::Torso if body.locomotion == Locomotion::Tumble => (at, turn, Vec3::ONE),
             Role::Torso => {
                 let chest = song.map_or(Vec3::ONE, Song::chest);
                 let full = 1.0 + breath + self.brace.swell;

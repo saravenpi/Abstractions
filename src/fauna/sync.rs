@@ -8,9 +8,9 @@ use bevy::prelude::*;
 use super::beast::{Beast, Part};
 use super::chase::{STILL_VEL, chase};
 use super::mind::Mind;
-use super::motion::root::{wrap, yaw_of};
+use super::motion::Drive;
+use super::motion::root::{anew, wrap, yaw_of};
 use super::motion::spring::Follow;
-use super::motion::{Drive, Motion};
 use super::place::Spot;
 use super::senses::{Focus, Stance};
 use super::steer::Pace;
@@ -210,7 +210,7 @@ fn snap_follower(
         .normalize_or(Vec3::NEG_Z);
     let vel = (spot.rot.inverse() * vel_planet).as_vec3();
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
-    beast.motion = Motion::new(body, at, facing, seed);
+    beast.motion = anew(&beast.motion, body, (at, facing), seed);
     beast.motion.root.vel.at = if grounded(body.locomotion) {
         vel.with_y(0.0)
     } else {

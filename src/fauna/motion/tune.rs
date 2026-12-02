@@ -156,3 +156,6 @@ pub const GAP: f32 = 1.5;
 /// stays tucked against the chest. The knees of the fore and hind legs of one side, which point at
 /// each other, pass beside each other.
 pub const SPLAY: [f32; 2] = [0.5, 0.15];
+
+/// Speed in metres per second under which a rolling body tips onto the face it leans toward.
+pub const ROLL_STILL: f32 = 0.05;

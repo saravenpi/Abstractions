@@ -5,6 +5,7 @@ use std::f32::consts::{PI, TAU};
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::rig::{Drive, Motion};
+use crate::life::body::Body;
 
 /// Speed in metres per second under which a body keeps its heading.
 const STILL: f32 = 0.03;
@@ -85,4 +86,14 @@ pub fn place(m: &mut Motion, hold: Vec3, lift: Vec3, pivot: f32) {
     let up = Vec3::Y * pivot;
     m.root.place = m.root.at.with_y(hold.x) + yaw * lift + up - turn * up;
     m.root.turn = turn;
+}
+
+/// Returns a fresh rig of `body` for the individual of `seed` standing at `at` facing `facing`, which
+/// keeps how far `old` has rolled and its wheel, so a roller set on a new spot or a follower snapped to
+/// its owner goes on from the angle it showed instead of jumping back to its rest angle.
+pub fn anew(old: &Motion, body: &Body, (at, facing): (Vec3, Vec3), seed: u64) -> Motion {
+    let mut motion = Motion::new(body, at, facing, seed);
+    motion.beat.roll = old.beat.roll;
+    motion.wheel = old.wheel;
+    motion
 }

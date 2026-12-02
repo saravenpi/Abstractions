@@ -1,12 +1,12 @@
 //! Hand-built bodies that do not walk, for the motion tests: a snake, a jelly, a slime, a
-//! crystal, a flyer and a fish.
+//! crystal block and ball, a flyer and a fish.
 
 use std::f32::consts::FRAC_PI_2;
 
 use bevy::math::{Quat, Vec3};
 
 use super::fixtures::{chain, leg, part, tail, torso};
-use crate::life::body::{Body, Knee, Locomotion, PartKind, Wings};
+use crate::life::body::{Body, Knee, Locomotion, PartKind, ShapeKind, Wings};
 
 /// Returns a snake 1.8 m long: a head and eight spine segments trailing behind it.
 pub fn snake() -> Body {
@@ -68,6 +68,13 @@ pub fn crystal() -> Body {
         (0.6, 0.3),
         Vec3::splat(0.6),
     )
+}
+
+/// Returns a round crystal ball 0.6 m across that rolls.
+pub fn ball() -> Body {
+    let mut body = crystal();
+    body.parts[0].shape = ShapeKind::Ball;
+    body
 }
 
 /// Adds to `body` a pair of wings `span` wide flapping `rate` times a second.

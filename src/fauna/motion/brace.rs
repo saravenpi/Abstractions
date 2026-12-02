@@ -9,7 +9,7 @@ use bevy::math::{Quat, Vec3};
 
 use super::rest::Place;
 use super::rig::Motion;
-use crate::life::body::{Body, Leg};
+use crate::life::body::{Body, Leg, Locomotion};
 
 /// How a body is held for an attack. All zero is a body at ease.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -73,8 +73,12 @@ pub fn jolted(m: &Motion, height: f32) -> Brace {
 /// makes and pushed by the blow it flinches from, then held as its brace and the jolt of a blow
 /// hold it. The pose and the chains both start from it, so a crouch, a rear, a flinch or a buckle
 /// carries the neck and the tail with the torso, while the legs reach from the moved hips to the
-/// feet that stay planted.
+/// feet that stay planted. A roller is rigid: it is held
+/// as it rolls, so no crouch, call or blow tilts it into the ground.
 pub fn held(m: &Motion, body: &Body) -> Place {
+    if body.locomotion == Locomotion::Tumble {
+        return (m.root.place, m.root.turn);
+    }
     let song = m.song.as_ref().filter(|s| s.live());
     let raise = song.map_or(0.0, |s| s.raise(body.height));
     let root = m.root.place + Vec3::Y * raise + m.push;

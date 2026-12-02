@@ -117,7 +117,7 @@ pub fn mark(
     };
     for beast in beasts.iter().filter(|b| !b.fade.leaving()) {
         if let Lead::Herd { id, .. } = beast.lead {
-            animals.push((id, beast.index, beast.spot.planet(beast.motion.root.place)));
+            animals.push((id, beast.index, beast.spot.planet(beast.motion.stands())));
         }
     }
     let robot = anchor.to_frame(robot.translation);

@@ -194,6 +194,8 @@ pub struct Keymap {
     /// Held, draws the spear in hand back; let go, throws it. A click of the primary button stabs
     /// with it instead, so a spear never leaves the hand by a click.
     pub throw: KeyCode,
+    /// Open and close the journey: the achievement tree and the quests.
+    pub journey: KeyCode,
     /// Ship controls, used while seated in the ship and to board it.
     pub ship: ShipKeys,
 }
@@ -220,6 +222,7 @@ impl Default for Keymap {
             pack: KeyCode::KeyI,
             mend: KeyCode::KeyU,
             throw: KeyCode::KeyT,
+            journey: KeyCode::KeyP,
             ship: ShipKeys::default(),
         }
     }

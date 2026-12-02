@@ -5,7 +5,7 @@ use bevy::prelude::KeyCode;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 34] = [
+const LABELS: [&str; 35] = [
     "Forward",
     "Back",
     "Left",
@@ -40,6 +40,7 @@ const LABELS: [&str; 34] = [
     "Mend a part",
     "Headlight",
     "Throw (hold)",
+    "Journey",
 ];
 
 /// One rebindable action.
@@ -79,13 +80,14 @@ pub enum Bind {
     Mend,
     Headlight,
     Throw,
+    Journey,
 }
 
 impl Bind {
     /// The actions used on foot, in display order. The view and board keys work in the ship too,
     /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack and the
     /// field repair work on foot only.
-    pub const FOOT: [Bind; 19] = [
+    pub const FOOT: [Bind; 20] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -105,10 +107,11 @@ impl Bind {
         Bind::Pack,
         Bind::Mend,
         Bind::Throw,
+        Bind::Journey,
     ];
 
     /// The actions used while seated in the ship, in display order.
-    pub const SHIP: [Bind; 22] = [
+    pub const SHIP: [Bind; 23] = [
         Bind::Thrust,
         Bind::Brake,
         Bind::PitchDown,
@@ -131,6 +134,7 @@ impl Bind {
         Bind::Minimap,
         Bind::Map,
         Bind::Waypoint,
+        Bind::Journey,
     ];
 
     /// Returns the name of the action.
@@ -158,6 +162,7 @@ impl Bind {
             Bind::Pack => &mut keys.pack,
             Bind::Mend => &mut keys.mend,
             Bind::Throw => &mut keys.throw,
+            Bind::Journey => &mut keys.journey,
             Bind::Computer => &mut keys.computer,
             Bind::Engage => &mut keys.engage,
             ship => ship.ship_slot(&mut keys.ship).expect("a ship key"),

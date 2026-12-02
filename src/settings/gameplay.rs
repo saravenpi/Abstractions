@@ -68,6 +68,8 @@ pub struct Gameplay {
     pub reduce_motion: bool,
     /// The size and the colour of the crosshair.
     pub crosshair: Crosshair,
+    /// True to show the current quest step over the game.
+    pub quest_tracker: bool,
 }
 
 impl Default for Gameplay {
@@ -80,6 +82,7 @@ impl Default for Gameplay {
             interface: InterfaceSize::Normal,
             reduce_motion: false,
             crosshair: Crosshair::default(),
+            quest_tracker: true,
         }
     }
 }

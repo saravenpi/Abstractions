@@ -7,11 +7,12 @@ use bevy::math::{Quat, Vec2, Vec3};
 
 use super::fixtures::quadruped_with;
 use super::fixtures_life::{G, grown};
+use super::lane::bend;
 use super::rig::{Detail, Drive, Motion};
 use super::tests_plans::hills;
 use super::tune::LOST;
 use crate::life::Habitat;
-use crate::life::body::{Body, Knee, Leg, Locomotion};
+use crate::life::body::{Body, Leg, Locomotion};
 
 /// Froude numbers of a walk, a trot and a gallop.
 const PACES: [f32; 3] = [0.25, 1.4, 3.6];
@@ -49,11 +50,7 @@ fn wrong(motion: &Motion, leg: &Leg, pose: &[(Vec3, Quat, Vec3)]) -> Option<Stri
         at + turn * (motion.frame.axes[last] * leg.lengths[leg.lengths.len() - 1])
     });
     let turn = motion.root.turn;
-    let bend = match leg.knee {
-        Knee::Forward => turn * Vec3::NEG_Z,
-        Knee::Back => turn * Vec3::Z,
-        Knee::Out => turn * Vec3::new(f32::from(leg.side), 1.0, 0.0),
-    };
+    let bend = turn * bend(leg);
     let dir = (end - hip).normalize_or(Vec3::NEG_Y);
     let side = bend - dir * bend.dot(dir);
     let off = knee - hip;

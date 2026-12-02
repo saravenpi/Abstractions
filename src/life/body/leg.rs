@@ -1,4 +1,5 @@
-//! Legs: a pair of two or three bone legs, posed at rest with the foot on the ground under the hip.
+//! Legs: a pair of two or three bone legs, posed at rest with the foot on the ground under the hip, or
+//! out from it far enough that the two feet of a pair stand apart.
 
 use bevy::math::{Quat, Vec3};
 
@@ -10,6 +11,18 @@ use super::{Knee, Leg, Part, PartKind, ShapeKind};
 
 /// Hip to rest foot distance over the leg length, inside the 0.6 to 0.95 the motion model can reach.
 const REACH: f32 = 0.8;
+
+/// Least distance of a rest foot from the midline, in thigh radii: two feet of a pair stand apart by
+/// more than their shins are wide, so a pair of thick legs under a narrow body does not rub.
+const LANE: f32 = 2.0;
+
+/// Longest hip to rest foot distance over the leg length a foot is moved out to for its lane, inside
+/// the 0.95 the motion model can reach.
+const WIDEST: f32 = 0.9;
+
+/// Thigh radius over the distance between two neighbouring hips of a many-legged body: two thighs of
+/// [`HAUNCH`] times this radius at the root fit side by side with room.
+const SPACE: f32 = 0.35;
 
 /// Root width of a thigh over its plain width: the haunch or the shoulder, wide where it joins the
 /// body and narrowing to the knee.
@@ -38,6 +51,12 @@ pub struct LegSpec {
 pub fn stance(leg: f32, splay: f32) -> f32 {
     let reach = REACH * leg;
     (reach * reach - splay * splay).max(0.0).sqrt()
+}
+
+/// Returns the thigh radius `radius` of a many-legged body, thinned when its neighbouring hips are only
+/// `gap` metres apart, so that its legs do not grow into each other at the root.
+pub fn spaced(radius: f32, gap: f32) -> f32 {
+    radius.min(SPACE * gap)
 }
 
 /// Returns `hip` in the frame of the `body` part it grows from, sunk inside it by the root radius of a
@@ -74,6 +93,9 @@ fn pose(kit: &Kit, parent: u8, spec: &LegSpec) -> ([Quat; 3], Vec3) {
     let hip = at + turn * spec.hip;
     let rest = Vec3::new(hip.x, 0.0, hip.z) + spec.out;
     let [a, b, c] = spec.bones;
+    let room = (WIDEST * (a + b + c)).powi(2) - hip.y * hip.y - (rest.z - hip.z).powi(2);
+    let lane = (LANE * spec.radius).min(hip.x + room.max(0.0).sqrt());
+    let rest = rest.with_x(rest.x.max(lane));
     let target = rest + Vec3::Y * c;
     let knee = bend(hip, target, (a, b), pole(spec));
     let thigh = aim(turn.inverse() * (knee - hip));

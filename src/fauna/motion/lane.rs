@@ -1,0 +1,95 @@
+//! Lanes: each foot keeps to its own side of the body and behind the foot ahead of it on that side.
+//!
+//! A foot lands no nearer the midline than half its rest offset or one shin width, so turning, a
+//! sideways step or the slope a body leans on never sends it under the body or across the other feet.
+//! A foot lands at least its shin and its neighbour's shin, with room, behind the foot ahead of it on
+//! the same side. When its stride carries it further, as a hind foot overreaches a fore foot at speed,
+//! it passes beside that foot, outside it, as a trotting horse's hind feet do. Knees that point
+//! forward or back bend a little out, so the knees of the fore and hind legs of one side, which point
+//! at each other, pass beside each other too.
+
+use bevy::math::Vec3;
+
+use super::gait::ramp;
+use super::rig::Motion;
+use super::root::heading;
+use super::tune::{GAP, HUG, SPLAY};
+use crate::life::body::{Body, Knee, Leg};
+
+/// The lane a foot keeps, all on the ground plane.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lane {
+    /// A point of the midline of the body.
+    pub mid: Vec3,
+    /// Level unit vector from the midline out to the side of the foot.
+    pub out: Vec3,
+    /// Level unit vector ahead along the heading.
+    pub fwd: Vec3,
+    /// Least distance in metres from the midline a foot lands at.
+    pub lane: f32,
+    /// Where the foot ahead on the same side stands or lands, and the least gap in metres to keep
+    /// behind it.
+    pub front: Option<(Vec3, f32)>,
+}
+
+impl Lane {
+    /// Returns the landing point `p` kept in the lane: moved out to it from the midline, then back
+    /// behind the foot ahead, or out beside it when it reaches well past it.
+    pub fn keep(&self, p: Vec3) -> Vec3 {
+        let side = (p - self.mid).dot(self.out);
+        let p = p + self.out * (self.lane - side).max(0.0);
+        let Some((front, gap)) = self.front else {
+            return p;
+        };
+        let past = (p - front).dot(self.fwd) + gap;
+        let wide = gap * ramp(2.0 * gap, 3.0 * gap, past);
+        p - self.fwd * past.clamp(0.0, 2.0 * gap) + self.out * wide
+    }
+
+    /// Returns whether a foot at `p` has drifted into the inner half of its lane, toward the midline:
+    /// a planted foot there steps out again.
+    pub fn crossed(&self, p: Vec3) -> bool {
+        (p - self.mid).dot(self.out) < 0.5 * self.lane
+    }
+}
+
+/// Returns the way the knee of `leg` points in the frame of its body: forward or back and out by
+/// [`SPLAY`], or up and out for an insect.
+pub fn bend(leg: &Leg) -> Vec3 {
+    let side = f32::from(leg.side);
+    match leg.knee {
+        Knee::Forward => Vec3::new(SPLAY[0] * side, 0.0, -1.0),
+        Knee::Back => Vec3::new(SPLAY[1] * side, 0.0, 1.0),
+        Knee::Out => Vec3::new(side, 1.0, 0.0),
+    }
+}
+
+/// Returns the width in metres of the shin of `leg` of `body`, or of its thigh when it has no shin.
+fn shin(body: &Body, leg: &Leg) -> f32 {
+    let bone = leg.bones.get(1).or(leg.bones.first());
+    bone.and_then(|&b| body.parts.get(usize::from(b)))
+        .map_or(0.0, |p| p.size.x.min(p.size.z))
+}
+
+/// Returns the lane of foot `i` of `body` in `m`: its side of the midline under the root, and the
+/// foot of the leg one rank ahead on the same side, where it lands.
+pub fn lane(m: &Motion, body: &Body, i: usize) -> Lane {
+    let leg = &body.legs[i];
+    let yaw = heading(m);
+    let width = shin(body, leg);
+    let ahead = body
+        .legs
+        .iter()
+        .position(|l| l.side == leg.side && l.rank + 1 == leg.rank);
+    let front = ahead.and_then(|j| {
+        let gap = GAP * 0.5 * (width + shin(body, &body.legs[j]));
+        m.feet.get(j).map(|f| (f.to, gap))
+    });
+    Lane {
+        mid: m.root.at,
+        out: yaw * Vec3::X * f32::from(leg.side),
+        fwd: yaw * Vec3::NEG_Z,
+        lane: (HUG * leg.rest.x.abs()).max(width),
+        front,
+    }
+}

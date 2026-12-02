@@ -6,6 +6,7 @@ use bevy::math::{Quat, Vec2, Vec3};
 
 use super::feet::{Cue, Stride};
 use super::gait::ramp;
+use super::lane::lane;
 use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
@@ -53,6 +54,7 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
         rest: m.root.at + heading(m) * leg.rest.with_y(0.0),
         phase: m.clock.own(lag),
         free,
+        lane: lane(m, body, i),
     }
 }
 

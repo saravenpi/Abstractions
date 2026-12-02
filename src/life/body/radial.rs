@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use bevy::math::{Quat, Vec3};
 
 use super::frame::{aim, mirror};
-use super::leg::{LegSpec, legs, stance};
+use super::leg::{LegSpec, legs, spaced, stance};
 use super::make::Make;
 use super::piece::piece;
 use super::{Knee, Part, PartKind, ShapeKind};
@@ -97,11 +97,12 @@ fn star(m: &mut Make) {
     let disc =
         piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stance(leg, splay) - drop));
     let disc = m.kit.add(None, disc);
+    let chord = 0.84 * extent.x * (std::f32::consts::PI / count as f32).sin();
     for (rank, dir) in spokes(count).into_iter().enumerate() {
         let spec = LegSpec {
             hip: dir * 0.42 * extent.x + Vec3::Y * drop,
             bones: [0.45 * leg, 0.55 * leg, 0.0],
-            radius: 0.04 * s * m.t.thick,
+            radius: spaced(0.04 * s * m.t.thick, chord),
             knee: Knee::Out,
             out: dir * splay,
             rank: rank as u8,

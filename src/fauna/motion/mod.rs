@@ -14,6 +14,7 @@ pub mod gait;
 pub mod idle;
 pub mod ik;
 pub mod lag;
+pub mod lane;
 pub mod look;
 pub mod plans;
 pub mod pose;
@@ -51,6 +52,8 @@ mod tests_carcass;
 mod tests_chain;
 #[cfg(test)]
 mod tests_cost;
+#[cfg(test)]
+mod tests_cross;
 #[cfg(test)]
 mod tests_flee;
 #[cfg(test)]

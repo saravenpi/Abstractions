@@ -130,3 +130,16 @@ pub const LUMBER_DUTY: f32 = 0.55;
 /// Kilograms from which an animal's footfalls are told as [`super::footfall::Footfall`] messages: a
 /// lighter step makes no sound worth playing.
 pub const FOOTFALL_KG: f32 = 50.0;
+
+/// Share of its rest offset from the midline a foot may land in toward the midline, never less than its
+/// shin's width: no foot steps under the body or across another.
+pub const HUG: f32 = 0.5;
+
+/// Room between two feet one behind the other on the same side, over the sum of their shin radii.
+pub const GAP: f32 = 1.5;
+
+/// How far out a knee bends for each unit it bends forward or back: a hind knee that points forward
+/// (index 0) swings wide of the belly, as a horse's stifle does, and an elbow that points back (index 1)
+/// stays tucked against the chest. The knees of the fore and hind legs of one side, which point at
+/// each other, pass beside each other.
+pub const SPLAY: [f32; 2] = [0.5, 0.15];

@@ -94,7 +94,7 @@ const SNOW_EVERY: f32 = 0.05;
 #[derive(Component)]
 struct HudRoot;
 
-/// The bottom-left stack: the instrument block over the frame rows, so they never overlap.
+/// The bottom-left stack: the instrument block over the robot condition, so they never overlap.
 fn stack() -> impl Bundle {
     (
         Node {
@@ -153,7 +153,7 @@ fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>)
     }
 }
 
-/// Registers the 2D robot silhouette HUD and the static of a hurt head.
+/// Registers the robot condition corner and the static of a hurt head, written before the fade.
 fn hurt(app: &mut App) {
     let snow = on_timer(Duration::from_secs_f32(SNOW_EVERY));
     let dirty = resource_changed::<Condition>
@@ -165,6 +165,7 @@ fn hurt(app: &mut App) {
         .add_systems(
             Update,
             (robot_hud::update.run_if(dirty), snow::update.run_if(snow))
+                .before(Step::Fade)
                 .run_if(in_control)
                 .run_if(in_state(Screen::Gameplay)),
         );

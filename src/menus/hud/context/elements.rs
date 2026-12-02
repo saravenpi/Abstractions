@@ -34,7 +34,8 @@ pub enum Element {
     Headlight,
     /// The warp spool bar.
     Spool,
-    /// The frame integrity row. It hides by itself while the body is whole.
+    /// The robot condition corner. It hides by itself while the body is whole and the shield
+    /// full.
     Integrity,
     /// The one prompt row.
     Prompt,

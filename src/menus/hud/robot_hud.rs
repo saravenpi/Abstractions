@@ -1,250 +1,178 @@
-//! 2D robot silhouette health and rechargeable energy shield HUD widget in the bottom-left stack.
+//! The robot condition corner, at the bottom left under the instruments: a figure of the ten
+//! body parts, each a faint track filled from the bottom by its health, then HUD lines that
+//! name the worst part, the shield and the armor in words. It has no box and no border, and it
+//! shows nothing while the body is whole and the shield full.
+//!
+//! ```text
+//!   figure        ten tracks, filled in TEXT, WARN under half, DANGER under a quarter
+//! ! Left arm 22 % the worst part, under half; the icon under a quarter
+//! Shield [###--]  Recharging
+//! Armor 82 %
+//! ```
 
-use bevy::ecs::spawn::SpawnIter;
+mod figure;
+
 use bevy::prelude::*;
 
 use super::context::Element;
 use super::fade::gate;
-use crate::condition::{Condition, PARTS, Part, Shield};
+use super::frame::{View, tone};
+use crate::condition::{Condition, Part, Shield};
 use crate::craft::Pack;
-use crate::ui::{text, theme};
+use crate::ui::{Icon, METER, Tone, icon_sized, text, theme};
 
-/// Colour of the energy shield aura and bar: white, as every meter. Its `SHD` label names it.
-const SHIELD: Color = theme::TEXT;
+/// Width of the shield meter, in pixels: two columns of the grid.
+const SHIELD_METER: f32 = theme::span(2);
 
-/// Outer shield aura border container of the 2D robot HUD widget.
-#[derive(Component)]
-pub(super) struct RobotHud;
-
-/// Bottom-anchored health fill bar inside one of the ten silhouette body part housings.
-#[derive(Component)]
-pub(super) struct PartFill(pub Part);
-
-/// Top shield bar and readout container, shown when `shield.max > 0.0`.
-#[derive(Component)]
-pub(super) struct ShieldRow;
-
-/// Horizontal white fill bar inside [`ShieldRow`].
-#[derive(Component)]
-pub(super) struct ShieldFill;
-
-/// Compact shield readout text (`SHD 920/920` or `RECHARGING`).
-#[derive(Component)]
-pub(super) struct ShieldLabel;
-
-/// Bottom integrity and equipped defense summary line (`100% · DEF 82%`).
-#[derive(Component)]
-pub(super) struct StatsLabel;
-
-/// Returns the health color for a body part (`>=75%` teal, `>=45%` amber, `>=20%` orange, `<20%` crimson).
-pub fn part_color(health: f32) -> Color {
-    if health >= 0.75 {
-        Color::srgb(0.306, 0.878, 0.627)
-    } else if health >= 0.45 {
-        Color::srgb(0.941, 0.753, 0.251)
-    } else if health >= 0.20 {
-        Color::srgb(0.933, 0.424, 0.173)
-    } else {
-        Color::srgb(0.878, 0.157, 0.220)
-    }
+/// A node of the corner that follows the state of the robot.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Piece {
+    /// The whole corner, gone while the body is whole and the shield full.
+    Root,
+    /// The fill of one body part, as high as its health.
+    Part(Part),
+    /// The shield line, gone without a shield.
+    ShieldRow,
+    /// The fill of the shield meter, as wide as its charge.
+    ShieldFill,
+    /// The line that names the worst part, gone while every part is over half.
+    WorstRow,
+    /// The danger icon of that line, gone while the worst part is over a quarter.
+    Alarm,
+    /// The armor line, gone without armor.
+    Armor,
 }
 
-/// Returns `(left, top, width, height)` in pixels for `part` inside the `96 x 92` silhouette canvas.
-fn part_rect(part: Part) -> (f32, f32, f32, f32) {
-    match part {
-        Part::Head => (38.0, 2.0, 20.0, 16.0),
-        Part::WingL => (4.0, 18.0, 14.0, 28.0),
-        Part::ArmL => (20.0, 22.0, 10.0, 30.0),
-        Part::Torso => (32.0, 20.0, 32.0, 34.0),
-        Part::ArmR => (66.0, 22.0, 10.0, 30.0),
-        Part::WingR => (78.0, 18.0, 14.0, 28.0),
-        Part::LegL => (34.0, 56.0, 12.0, 22.0),
-        Part::LegR => (50.0, 56.0, 12.0, 22.0),
-        Part::BootL => (31.0, 80.0, 15.0, 10.0),
-        Part::BootR => (50.0, 80.0, 15.0, 10.0),
-    }
+/// A text of the corner that follows the state of the robot.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Words {
+    /// The worst part and its health.
+    Worst,
+    /// The state of the shield after its meter.
+    Shield,
+    /// The share of a blow the armor stops.
+    Armor,
 }
 
-/// Spawns one recessed body part housing with a bottom-anchored fill node.
-fn part_cell(part: Part) -> impl Bundle {
-    let (left, top, width, height) = part_rect(part);
+/// A HUD line marked `piece`, hidden until it has something to say.
+fn line(piece: Piece) -> impl Bundle {
     (
+        piece,
         Node {
-            position_type: PositionType::Absolute,
-            left: px(left),
-            top: px(top),
-            width: px(width),
-            height: px(height),
-            align_items: AlignItems::FlexEnd,
+            display: Display::None,
+            align_items: AlignItems::Center,
+            column_gap: px(theme::ICON_GAP),
+            min_height: px(theme::LINE_SMALL),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.05, 0.07, 0.10, 0.88)),
-        children![(
-            PartFill(part),
-            Node {
-                width: percent(100),
-                height: percent(100),
-                ..default()
-            },
-            BackgroundColor(part_color(1.0)),
-        )],
     )
 }
 
-/// Spawns the top energy shield bar and compact status label, hidden until shield is equipped.
+/// A text of the corner marked `words`, 16 pixels in `TEXT`, that starts as `content`.
+fn words(words: Words, content: &str) -> impl Bundle {
+    (
+        words,
+        text(content, theme::FONT_SMALL, theme::TEXT),
+        TextLayout::no_wrap(),
+    )
+}
+
+/// The shield line: its name, a meter of its charge and its state in a word.
 fn shield_row() -> impl Bundle {
-    let fill = (
-        ShieldFill,
-        Node {
-            width: percent(0),
-            height: percent(100),
-            ..default()
-        },
-        BackgroundColor(SHIELD),
-    );
+    let fill = Node {
+        width: percent(0),
+        height: percent(100),
+        ..default()
+    };
     let track = (
         Node {
-            width: percent(100),
-            height: px(5.0),
+            width: px(SHIELD_METER),
+            height: px(METER),
+            flex_shrink: 0.0,
             ..default()
         },
-        BackgroundColor(Color::srgba(0.08, 0.16, 0.22, 0.85)),
-        children![fill],
+        BackgroundColor(theme::HAIRLINE),
+        children![(Piece::ShieldFill, fill, BackgroundColor(theme::TEXT))],
     );
     (
-        ShieldRow,
-        Node {
-            display: Display::None,
-            width: percent(100),
-            flex_direction: FlexDirection::Column,
-            row_gap: px(2.0),
-            ..default()
-        },
+        line(Piece::ShieldRow),
         children![
+            (
+                text("Shield", theme::FONT_SMALL, theme::TEXT),
+                TextLayout::no_wrap()
+            ),
             track,
-            (ShieldLabel, text("", 11.0, SHIELD), TextLayout::no_wrap())
+            words(Words::Shield, ""),
         ],
     )
 }
 
-/// Spawns the 2D robot silhouette health and shield HUD widget (`~108 x 148 px`).
+/// The robot condition corner: the figure, then the worst part, the shield and the armor.
 pub(super) fn widget() -> impl Bundle {
-    let canvas = (
-        Node {
-            position_type: PositionType::Relative,
-            width: px(96.0),
-            height: px(92.0),
-            ..default()
-        },
-        Children::spawn(SpawnIter(Part::ALL.into_iter().map(part_cell))),
+    let alarm = (
+        Piece::Alarm,
+        icon_sized(Icon::Danger, Tone::Plain, theme::ICON_SMALL),
     );
-    let stats = (
-        StatsLabel,
-        text("100% · DEF 0%", 11.0, theme::TEXT),
-        TextLayout::no_wrap(),
+    let worst = (
+        line(Piece::WorstRow),
+        children![alarm, words(Words::Worst, "")],
     );
-    let inner = (
-        Node {
-            width: percent(100),
-            min_height: px(144.0),
-            padding: UiRect::all(px(4.0)),
-            flex_direction: FlexDirection::Column,
-            align_items: AlignItems::Center,
-            row_gap: px(4.0),
-            ..default()
-        },
-        children![shield_row(), canvas, stats],
-    );
+    let armor = (line(Piece::Armor), children![words(Words::Armor, "")]);
     (
-        RobotHud,
+        Piece::Root,
         gate(Element::Integrity),
         Node {
-            width: px(108.0),
-            border: UiRect::all(px(2.0)),
+            display: Display::None,
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::FlexStart,
+            row_gap: px(theme::S1),
             ..default()
         },
-        BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.16)),
-        children![inner],
+        children![figure::figure(), worst, shield_row(), armor],
     )
 }
 
-/// Run condition: the 2D robot HUD was just spawned and needs initial state painted.
-pub(super) fn fresh(huds: Query<(), Added<RobotHud>>) -> bool {
-    !huds.is_empty()
+/// Run condition: the corner was just spawned and needs its first state.
+pub(super) fn fresh(pieces: Query<(), Added<Piece>>) -> bool {
+    !pieces.is_empty()
 }
 
-/// Computes `(aura_color, shield_label, stats_label)` from current condition, shield, and pack.
-fn readouts(condition: &Condition, shd: Shield, pack: Option<&Pack>) -> (Color, String, String) {
-    let has = shd.max > 0.0;
-    let aura = if has {
-        SHIELD.with_alpha(0.25 + 0.75 * shd.share())
-    } else {
-        Color::srgba(1.0, 1.0, 1.0, 0.12)
-    };
-    let shd_text = if has && shd.delay <= 0.0 && shd.now < shd.max - 0.5 {
-        "RECHARGING".to_string()
-    } else {
-        format!("SHD {}/{}", shd.now.round() as u32, shd.max.round() as u32)
-    };
-    let avg_def = pack.map_or(0.0, |p| {
-        Part::ALL
-            .into_iter()
-            .map(|pt| p.defense_for(pt))
-            .sum::<f32>()
-            / PARTS as f32
-    });
-    let stats_text = format!(
-        "{}% · DEF {}%",
-        (condition.integrity() * 100.0).round() as u32,
-        (avg_def * 100.0).round() as u32
-    );
-    (aura, shd_text, stats_text)
+/// Lays `node`, the node of `piece`, out for `view`.
+fn lay(view: &View, piece: Piece, node: &mut Node) {
+    let flex = |on: bool| [Display::None, Display::Flex][usize::from(on)];
+    match piece {
+        Piece::Root => node.display = flex(view.shown()),
+        Piece::Part(part) => node.height = percent(view.body.of(part).clamp(0.0, 1.0) * 100.0),
+        Piece::ShieldRow => node.display = flex(view.shield.is_some()),
+        Piece::ShieldFill => node.width = percent(view.shield.unwrap_or(0.0) * 100.0),
+        Piece::WorstRow => node.display = flex(view.named()),
+        Piece::Alarm => node.display = flex(view.alarm()),
+        Piece::Armor => node.display = flex(view.armor.is_some()),
+    }
 }
 
-/// Shield bar and row container query.
-type ShieldNodes<'w, 's> = Query<
-    'w,
-    's,
-    (
-        &'static mut Node,
-        Option<&'static ShieldRow>,
-        Option<&'static ShieldFill>,
-    ),
-    (Or<(With<ShieldRow>, With<ShieldFill>)>, Without<PartFill>),
->;
-
-/// Updates shield aura border, shield bar, all ten part fills, and the bottom defense readout.
+/// Writes the state of the robot to the corner: what shows, the fills and the lines.
 pub(super) fn update(
     (condition, shield, pack): (Res<Condition>, Option<Res<Shield>>, Option<Res<Pack>>),
-    mut auras: Query<&mut BorderColor, With<RobotHud>>,
-    mut parts: Query<(&PartFill, &mut Node, &mut BackgroundColor), Without<ShieldFill>>,
-    mut shields: ShieldNodes,
-    mut labels: Query<(&mut Text, Option<&ShieldLabel>, Option<&StatsLabel>)>,
+    mut pieces: Query<(&Piece, &mut Node, Option<&mut BackgroundColor>)>,
+    mut lines: Query<(&Words, &mut Text)>,
 ) {
-    let shd = shield.as_deref().copied().unwrap_or_default();
-    let (aura, shd_text, stats_text) = readouts(&condition, shd, pack.as_deref());
-    let disp = [Display::None, Display::Flex][usize::from(shd.max > 0.0)];
-    for mut border in &mut auras {
-        *border = BorderColor::all(aura);
-    }
-    for (PartFill(part), mut node, mut bg) in &mut parts {
-        let hp = condition.of(*part).clamp(0.0, 1.0);
-        node.height = percent(hp * 100.0);
-        bg.0 = part_color(hp);
-    }
-    for (mut node, is_row, is_fill) in &mut shields {
-        if is_row.is_some() {
-            node.display = disp;
-        }
-        if is_fill.is_some() {
-            node.width = percent(shd.share() * 100.0);
+    let shield = shield.as_deref().copied().unwrap_or_default();
+    let view = View::read(&condition, shield, pack.as_deref());
+    for (piece, mut node, fill) in &mut pieces {
+        let mut next = node.clone();
+        lay(&view, *piece, &mut next);
+        node.set_if_neq(next);
+        if let (Piece::Part(part), Some(mut fill)) = (piece, fill) {
+            fill.set_if_neq(BackgroundColor(tone(view.body.of(*part))));
         }
     }
-    for (mut label, is_shd, is_stats) in &mut labels {
-        if is_shd.is_some() {
-            label.set_if_neq(Text(shd_text.clone()));
-        } else if is_stats.is_some() {
-            label.set_if_neq(Text(stats_text.clone()));
-        }
+    for (words, mut line) in &mut lines {
+        let now = match words {
+            Words::Worst => view.worst_line(),
+            Words::Shield => view.shield_line().to_string(),
+            Words::Armor => view.armor_line(),
+        };
+        line.set_if_neq(Text(now));
     }
 }

@@ -146,8 +146,9 @@ fn buffered(motion: &Motion, waits: bool, dt: f32) -> f32 {
 /// once it is pressed in the air, and keeps them on until let go: on the wings it boosts,
 /// folded it brakes. A run held since the ground fires them only in a folded fall past
 /// [`PLUNGE`], to brake it, and never on the wings: sprinting off a cliff and spreading them
-/// glides, and the run pressed again boosts. In the water the run held fires the boots at once: they jet the swimming body. Asked open with
-/// a tool in the hands, the wings wait for the sling, see [`SLING`].
+/// glides, and the run pressed again boosts. In the water the run held fires the boots at once:
+/// they jet the swimming body. Asked open with a tool in the hands, the wings wait for the
+/// sling, see [`SLING`].
 pub(super) fn ask(motion: &mut Motion, asks: &Intents, (step, clearance): (&Step, f32)) -> Intent {
     let yaw = motion.steer.step(step.view.yaw, asks.turn, asks.axes);
     let aloft = !motion.grounded && !motion.swimming && !motion.feet.sliding;

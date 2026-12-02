@@ -14,7 +14,8 @@ use crate::life::body::Body;
 
 /// Rolls `body` straight ahead at 1.5 m/s over flat ground, checks that its axle rides no lower than
 /// its lowest and no higher than its highest height, and returns the radians it turned and the metres
-/// it went at the end of its last whole turn, and the mean radius of its wheel.
+/// it went ahead at the end of its last whole turn, and the mean radius of its wheel. A body that first
+/// tips back onto a face goes back as it turns back, so both count signed.
 fn whole_turns(body: &Body) -> (f32, f32, f32) {
     let flat = |_: Vec2| 0.0;
     let mut motion = Motion::new(body, Vec3::ZERO, Vec3::NEG_Z, 5);
@@ -24,7 +25,7 @@ fn whole_turns(body: &Body) -> (f32, f32, f32) {
         motion.step(body, &drive(Vec3::NEG_Z * 1.5, 0.0), &flat, 1.0 / 30.0);
         let before = (turned / TAU).floor();
         turned += wrap(motion.beat.roll - roll);
-        went += (motion.root.at - at).with_y(0.0).length();
+        went += (motion.root.at - at).dot(Vec3::NEG_Z);
         if (turned / TAU).floor() > before {
             whole = (turned, went);
         }

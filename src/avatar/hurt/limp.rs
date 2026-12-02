@@ -3,7 +3,7 @@
 
 use super::super::Mode;
 use super::super::pose::{Core, Limb, Pose};
-use super::tune::{CRAWL_LEAN, HANG, LIMP_DIP, LIMP_ROLL, LIMP_SPEED, STRIDE_LOSS};
+use super::tune::{CRAWL_LEAN, HANG, LIMP_DIP, LIMP_SPEED, STRIDE_LOSS};
 use crate::condition::{Condition, Part};
 
 /// Returns true when a body in `mode` is on its feet: standing, walking, running or touching down.
@@ -12,8 +12,9 @@ pub fn on_feet(mode: Mode) -> bool {
 }
 
 /// Returns `pose` of a body walking at `speed` metres per second with the legs and arms of
-/// `condition`: a hurt leg swings less and the body drops and rolls toward the sound one, two lost
-/// legs lean the body forward, and a broken arm hangs.
+/// `condition`: a hurt leg swings less and the pelvis drops, two lost legs lean the body forward,
+/// and a broken arm hangs. The body is never rolled: the roll would tilt the whole robot, feet
+/// included, for as long as the leg stays hurt.
 pub fn limp(mut pose: Pose, condition: &Condition, speed: f32) -> Pose {
     let moving = (speed / LIMP_SPEED).clamp(0.0, 1.0);
     let weak = [Part::LegL, Part::LegR].map(|leg| 1.0 - condition.of(leg));
@@ -31,8 +32,6 @@ pub fn limp(mut pose: Pose, condition: &Condition, speed: f32) -> Pose {
             }
         }
     }
-    let weak = [Part::LegL, Part::LegR].map(|leg| 1.0 - condition.of(leg));
-    let roll = pose.core(Core::Roll) + LIMP_ROLL * (weak[1] - weak[0]) * moving;
     let dip = pose.core(Core::Lift) - LIMP_DIP * (weak[0] + weak[1]) * moving;
     let lean = pose.core(Core::Pitch)
         + if condition.crawling() {
@@ -40,8 +39,5 @@ pub fn limp(mut pose: Pose, condition: &Condition, speed: f32) -> Pose {
         } else {
             0.0
         };
-    pose.with(Core::Roll, roll)
-        .with(Core::Lift, dip)
-        .with(Core::Pitch, lean)
-        .bounded()
+    pose.with(Core::Lift, dip).with(Core::Pitch, lean).bounded()
 }

@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use super::super::lean::trunk;
 use super::super::pose::{Core, Limb, Pose};
 use super::eye::dim;
 use super::limp::limp;
@@ -47,7 +48,7 @@ fn a_hurt_head_dims_and_drops_out() {
     assert!(lights.iter().any(|light| *light > 0.4));
 }
 
-/// A hurt leg swings less and the body rolls toward the sound one, and a broken arm hangs.
+/// A hurt leg swings less, the body does not roll, and a broken arm hangs.
 #[test]
 fn a_hurt_body_limps_and_hangs() {
     let walking = Pose::default().both(Limb::Hip, 0.5).both(Limb::Knee, 0.6);
@@ -56,7 +57,7 @@ fn a_hurt_body_limps_and_hangs() {
     body.hurt(Part::ArmL, 1.0e6, true);
     let limped = limp(walking, &body, 5.0);
     assert!(limped.limb(Limb::Hip, 1) < limped.limb(Limb::Hip, 0));
-    assert!(limped.core(Core::Roll) > 0.0);
+    assert_eq!(limped.core(Core::Roll), walking.core(Core::Roll));
     assert_eq!(limped.limb(Limb::Shoulder, 0), HANG[0]);
     assert_eq!(limp(walking, &Condition::default(), 5.0), walking);
 }
@@ -68,4 +69,28 @@ fn lost_legs_crawl() {
     body.hurt(Part::LegL, 1.0e6, true);
     body.hurt(Part::LegR, 1.0e6, true);
     assert!(limp(Pose::default(), &body, 1.0).core(Core::Pitch) > 0.3);
+}
+
+/// One leg hurt, at any health and any speed, leaves the trunk of a walking body upright within a
+/// degree: the robot limps, it does not walk tilted. A roll of the pelvis once tilted it by up to
+/// 7 degrees for as long as the leg stayed hurt.
+#[test]
+fn a_limp_keeps_the_body_upright() {
+    let walking = Pose::default().both(Limb::Hip, 0.5).both(Limb::Knee, 0.6);
+    let upright = trunk(&walking);
+    for (leg, joules) in [
+        (Part::LegL, 1.0e6),
+        (Part::LegR, 1.0e6),
+        (Part::LegR, 300.0),
+    ] {
+        let mut body = Condition::default();
+        body.hurt(leg, joules, true);
+        for speed in [0.5, 2.0, 5.0, 8.5] {
+            let tilt = trunk(&limp(walking, &body, speed)).angle_between(upright);
+            assert!(
+                tilt < 1f32.to_radians(),
+                "{leg:?} at {speed} m/s: {tilt} rad"
+            );
+        }
+    }
 }

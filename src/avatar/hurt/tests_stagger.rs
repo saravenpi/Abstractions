@@ -7,7 +7,8 @@ use bevy::prelude::*;
 use super::shove::blocked;
 use super::stagger::{absorb, capacity, guarded, impulse, reel};
 use super::tune::{ABSORB_MAX, FALL_AT, STAGGER_MIN};
-use crate::avatar::pose::{Core, Pose};
+use crate::avatar::lean::trunk;
+use crate::avatar::pose::{Core, Limb, Pose};
 use crate::avatar::strike::Dir;
 
 /// The impulse is the momentum over the mass of the robot, in metres per second.
@@ -72,4 +73,20 @@ fn the_lean_comes_and_goes() {
     assert!(f.apply(Pose::default()).core(Core::Roll) > 0.0);
     f.age = f.time;
     assert_eq!(f.depth(), 0.0);
+}
+
+/// Once a stagger or a fall has run its time, the pose of a walking body is upright again within a
+/// degree, whichever way the blow pushed: a hit jolts the body, it never leaves it tilted.
+#[test]
+fn a_stagger_leaves_the_body_upright() {
+    let walking = Pose::default().both(Limb::Hip, 0.5).both(Limb::Knee, 0.6);
+    let upright = trunk(&walking);
+    for push in [Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::new(0.6, -0.8)] {
+        for impulse in [1.0, 0.9 * FALL_AT, 2.0 * FALL_AT] {
+            let mut r = reel(impulse, capacity(0.0, false), push).expect("a stagger");
+            r.age = r.time;
+            let tilt = trunk(&r.apply(walking)).angle_between(upright);
+            assert!(tilt < 1f32.to_radians(), "{push} at {impulse}: {tilt} rad");
+        }
+    }
 }

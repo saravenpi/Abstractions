@@ -6,14 +6,20 @@
 //! hunt the robot pick an attack from their body ([`kinds`]), wind up with a telegraph that grows with
 //! their size ([`timing`], [`brace`]) and send a [`crate::avatar::blow::Blow`] when it lands
 //! ([`pounce`]). A blow lands only where the part that strikes, as it is drawn, touches the robot
-//! ([`touch`]), and an animal goes for what its drawn body reaches ([`span`]). A boss adds three
-//! specials ([`boss`]), each of which harms only through what the player sees: the ring of a wave
-//! laid on the ground ([`wave`]), its bolts, or its own body.
+//! ([`touch`]), and an animal goes for what its drawn body reaches ([`span`]). The largest animal of
+//! a planet adds three attacks ([`boss`]): a stomp, a charge and a spit, each a gesture of its body
+//! with a wind-up, a strike and a rest ([`boss_special`]). Each harms only in its strike and only
+//! through what the player sees: the forefeet and the ring of dust they raise ([`wave`]), the head end
+//! of a body that runs and turns only as its feet grip ([`boss_charge`]), the globs of a spit on
+//! their arc ([`boss_arc`]). Its feet and its spit throw up the ground and a splash ([`boss_dust`]).
 
 mod aim;
 mod anatomy;
 mod boss;
 mod boss_acts;
+mod boss_arc;
+mod boss_charge;
+mod boss_dust;
 mod boss_fx;
 mod boss_loot;
 mod boss_mind;
@@ -44,6 +50,12 @@ mod wave;
 mod tests_attack;
 #[cfg(test)]
 mod tests_blow;
+#[cfg(test)]
+mod tests_boss_arc;
+#[cfg(test)]
+mod tests_boss_beat;
+#[cfg(test)]
+mod tests_boss_body;
 #[cfg(test)]
 mod tests_brace;
 #[cfg(test)]

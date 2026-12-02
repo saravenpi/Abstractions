@@ -35,7 +35,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 pub use disc::soft_disc;
-pub use fleck::{Fling, Landed};
+pub use fleck::{Fling, Landed, SLOTS as FLECK_SLOTS};
 pub use water::Churn;
 
 use crate::screens::{Screen, playing};

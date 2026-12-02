@@ -2,7 +2,8 @@
 //! body is lowered on its legs, its weight moved along its heading, pitched and turned about its
 //! hips. The feet stay where the gait planted them, so the legs bend to meet the hips. The part that
 //! strikes moves by turning its joints, never by sliding: the neck bends back and throws the head out
-//! along its reach, the front legs lift and strike, the tail swings about its root.
+//! along its reach, the front legs lift and strike, the tail swings about its root. A body that draws
+//! a breath swells its chest.
 
 use bevy::math::{Quat, Vec3};
 
@@ -36,6 +37,10 @@ pub struct Brace {
     /// Metres per metre ahead the thrown head drops more than at ease, to go for a target lower than
     /// the neck; negative for one that is higher.
     pub dip: f32,
+    /// How much wider and taller the chest is with the breath it holds, as a share of its size.
+    pub swell: f32,
+    /// The side whose front foot alone lifts and strikes, -1 left or 1 right, or 0 for both.
+    pub only: i8,
 }
 
 impl Brace {
@@ -69,10 +74,12 @@ pub fn held(m: &Motion, body: &Body) -> Place {
 }
 
 /// Returns the point front leg `leg` of `m` reaches for, `foot` being where it stands and `reach` its
-/// whole length: lifted by the brace's lift and thrown ahead along the heading by its claw. Other
-/// legs stand where they are. The leg solver keeps every bone its length.
+/// whole length: lifted by the brace's lift and thrown ahead along the heading by its claw, when the
+/// brace moves its side. Other legs stand where they are. The leg solver keeps every bone its length.
 pub fn pawed(m: &Motion, leg: &Leg, foot: Vec3, reach: f32) -> Vec3 {
-    if leg.rank != 0 || (m.brace.lift == 0.0 && m.brace.claw == 0.0) {
+    let still = m.brace.lift == 0.0 && m.brace.claw == 0.0;
+    let other = m.brace.only != 0 && m.brace.only != leg.side;
+    if leg.rank != 0 || still || other {
         return foot;
     }
     let ahead = (m.root.turn * Vec3::NEG_Z).with_y(0.0).normalize_or_zero();

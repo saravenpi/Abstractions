@@ -1,6 +1,7 @@
-//! The shockwave of a seismic slam: a low glowing ridge that runs out over the ground from the boss.
-//! Every vertex of its ring is laid on the drawn ground under it, so it follows slopes and hollows
-//! all the way round, and it strikes a robot only where its crest passes it on the ground.
+//! The ring of dust of a stomp: a low ridge of the dust of the ground, in its colour, that runs out
+//! over the ground from where the forefeet landed. Every vertex of the ring is laid on the drawn ground
+//! under it, so it follows slopes and hollows all the way round. It is the shake of the ground made
+//! visible: it strikes a robot only where its crest passes it on the ground, and less the farther out.
 
 use std::f32::consts::TAU;
 
@@ -12,7 +13,7 @@ use bevy::mesh::VertexAttributeValues::{Float32x3, Float32x4};
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::tune::{SLAM, WAVE_HIGH, WAVE_LIFT, WAVE_SIDES, WAVE_SPEED, WAVE_WIDTH};
+use super::tune::{SLAM, WAVE_HIGH, WAVE_LEFT, WAVE_LIFT, WAVE_SIDES, WAVE_SPEED, WAVE_WIDTH};
 use crate::avatar::blow::Blow;
 use crate::fauna::ground::Heights;
 use crate::fauna::place::Spot;
@@ -22,10 +23,10 @@ use crate::screens::Screen;
 use crate::space::{Anchor, Placed};
 use crate::world::{Chunks, Terrain};
 
-/// A shockwave running out over the ground from where a boss slammed.
+/// A ring of dust running out over the ground from where the forefeet of a stomp landed.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct Wave {
-    /// The flat frame it runs in, the frame of the boss.
+    /// The flat frame it runs in, the frame of the animal.
     pub spot: Spot,
     /// Where it started, `(x, z)` in that frame.
     pub centre: Vec2,
@@ -116,22 +117,32 @@ pub fn passes(wave: &Wave, was: f32, robot: Vec3, floor: f32) -> bool {
     out >= was - band && out <= wave.radius + band && soles - floor <= WAVE_HIGH
 }
 
-/// Spawns `wave` with its mesh and a glowing material of its own, placed in its frame.
+/// Returns the share of the shake of a stomp left where the crest of `wave` is now: all of it at the
+/// feet, falling evenly to [`WAVE_LEFT`] where the ring dies.
+pub fn left(wave: &Wave) -> f32 {
+    let gone = (wave.radius / wave.reach.max(1e-3)).clamp(0.0, 1.0);
+    1.0 - (1.0 - WAVE_LEFT) * gone
+}
+
+/// Spawns `wave` with its mesh and a material of its own in the linear RGB colour `dust` of the
+/// ground it was raised from, lit by the sun as the ground is, placed in its frame.
 pub fn spawn(
     commands: &mut Commands,
     (meshes, materials): (&mut Assets<Mesh>, &mut Assets<StandardMaterial>),
     wave: Wave,
+    dust: [f32; 3],
 ) {
-    let glow = StandardMaterial {
-        base_color: Color::linear_rgba(6.0, 0.5, 0.25, 1.0),
-        unlit: true,
+    let raised = StandardMaterial {
+        base_color: Color::linear_rgb(dust[0], dust[1], dust[2]),
+        perceptual_roughness: 1.0,
         alpha_mode: AlphaMode::Blend,
         cull_mode: None,
+        double_sided: true,
         ..default()
     };
     let look = (
         Mesh3d(meshes.add(mesh())),
-        MeshMaterial3d(materials.add(glow)),
+        MeshMaterial3d(materials.add(raised)),
         NotShadowCaster,
     );
     let placed = Placed {
@@ -140,11 +151,11 @@ pub fn spawn(
     };
     let shown = (Transform::default(), Visibility::default());
     let marks = (wave, placed, DespawnOnEnter(Screen::Title));
-    commands.spawn((Name::new("Shockwave"), look, shown, marks));
+    commands.spawn((Name::new("Dust ring"), look, shown, marks));
 }
 
 /// Sends the blow of `wave` to the robot at render position `robot` when its crest, `was` metres out
-/// a frame ago, passes it on `ground`. A wave strikes once.
+/// a frame ago, passes it on `ground`, with the share of the shake left there. A wave strikes once.
 fn strike(
     (anchor, blows): (&Anchor, &mut MessageWriter<Blow>),
     wave: &mut Wave,
@@ -159,12 +170,13 @@ fn strike(
     let centre = Vec3::new(wave.centre.x, local.y, wave.centre.y);
     let from = anchor.to_render(wave.spot.planet(centre));
     let up = anchor.rotation_to_render(wave.spot.rot) * Vec3::Y;
+    let share = left(wave);
     blows.write(Blow {
         at: robot,
-        joules: SLAM.0,
+        joules: SLAM.0 * share,
         cut: false,
         dir: (robot - from).normalize_or(up),
-        momentum: SLAM.1,
+        momentum: SLAM.1 * share,
     });
 }
 

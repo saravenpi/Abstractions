@@ -1,16 +1,18 @@
-//! Tests of what a boss special sends out: every vertex of the ring of a wave sits on the ground under
-//! it, the wave strikes only a robot on the ground where its ring passes, and a bolt lands where it
-//! was aimed and strikes only what its ball touches.
+//! Tests of the ring of dust of a stomp: every vertex of the ring sits on the ground under it, the
+//! ring strikes only a robot on the ground where it passes, less the farther out, and an animal
+//! stomps only where its ring will reach.
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::mesh::VertexAttributeValues::Float32x3;
 use bevy::prelude::*;
 
 use super::boss::pick_special;
-use super::boss_fx::{bolt_hits, lob};
+use super::boss_arc::range;
 use super::boss_mind::BossSpecial;
-use super::tune::{BOLT, WAVE_HIGH, WAVE_LIFT, WAVE_REACH, WAVE_SIDES, WAVE_WIDTH};
-use super::wave::{Wave, lay, mesh, passes, vertex};
+use super::tune::{
+    CHARGE_FAR, WAVE_HIGH, WAVE_LEFT, WAVE_LIFT, WAVE_REACH, WAVE_SIDES, WAVE_WIDTH,
+};
+use super::wave::{Wave, lay, left, mesh, passes, vertex};
 use crate::fauna::place::Spot;
 use crate::fauna::rig::planet;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
@@ -101,31 +103,43 @@ fn a_wave_strikes_only_where_its_ring_passes_on_the_ground() {
     assert!(passes(&wave, was, at(now, 4.0), 4.0), "missed on a hill");
 }
 
-/// A boss slams only when the wave will get to the robot, so the wave it sends is one the player can
-/// meet: past the reach of the wave it charges or throws instead.
+/// The largest animal stomps only when the ring will get to the robot, so the ring it raises is one
+/// the player can meet: past it the animal charges, past a run it spits, and past the range of its
+/// spit it starts nothing. A body that cannot make the attack that fits makes the next that does.
 #[test]
-fn a_boss_slams_only_within_the_reach_of_its_wave() {
+fn an_animal_stomps_only_within_the_reach_of_its_ring() {
     let length = 14.0;
     let edge = WAVE_REACH * length;
-    assert_eq!(pick_special(edge - 0.5, length), BossSpecial::SeismicSlam);
-    assert_eq!(pick_special(edge + 0.5, length), BossSpecial::RampageCharge);
-    assert_eq!(pick_special(60.0, length), BossSpecial::BioBarrage);
+    let any = |_: BossSpecial| true;
+    assert_eq!(
+        pick_special(edge - 0.5, length, any),
+        Some(BossSpecial::Stomp)
+    );
+    assert_eq!(
+        pick_special(edge + 0.5, length, any),
+        Some(BossSpecial::Charge)
+    );
+    let run = CHARGE_FAR + length;
+    assert_eq!(
+        pick_special(run + 1.0, length, any),
+        Some(BossSpecial::Spit)
+    );
+    assert_eq!(pick_special(range(length) + 1.0, length, any), None);
+    let legless = |special: BossSpecial| special == BossSpecial::Spit;
+    assert_eq!(
+        pick_special(edge - 0.5, length, legless),
+        Some(BossSpecial::Spit)
+    );
+    assert_eq!(pick_special(edge - 0.5, length, |_| false), None);
 }
 
-/// A bolt thrown at a place comes down on it, and its ball strikes a robot it flies through but not one
-/// standing a metre to the side of its way.
+/// The shake of a stomp is whole at the feet and falls evenly to its least where the ring dies.
 #[test]
-fn a_bolt_lands_where_it_was_aimed_and_strikes_what_it_touches() {
-    let (from, to, gravity) = (Vec3::new(0.0, 9.0, 0.0), Vec3::new(30.0, 1.0, -18.0), 11.0);
-    let vel = lob(from, to, gravity);
-    let secs = (to - from).xz().length() / BOLT.1;
-    let fall = Vec3::Y * 0.5 * gravity * secs * secs;
-    let lands = from + vel * secs - fall;
-    assert!(lands.distance(to) < 1e-2, "landed {lands}, aimed {to}");
-    let (was, now) = (Vec3::new(-2.0, 1.0, 0.0), Vec3::new(2.0, 1.0, 0.0));
-    assert!(bolt_hits(was, now, Vec3::new(0.0, 1.0, 0.0)));
-    let aside = BOLT.0 + BODY_RADIUS + 1.0;
-    assert!(!bolt_hits(was, now, Vec3::new(0.0, 1.0, aside)));
-    let over = 0.5 * BODY_LENGTH + BODY_RADIUS + BOLT.0 + 1.0;
-    assert!(!bolt_hits(was, now, Vec3::new(0.0, 1.0 - over, 0.0)));
+fn the_shake_of_a_stomp_fades_as_its_ring_runs_out() {
+    let spot = Spot::at(DVec3::Y, 6.0e6);
+    let at = |radius: f32| left(&wave(spot, Vec2::ZERO, radius));
+    assert!((at(0.0) - 1.0).abs() < 1e-6);
+    assert!((at(40.0) - WAVE_LEFT).abs() < 1e-6);
+    assert!(at(10.0) > at(30.0) && at(30.0) > at(40.0));
+    assert!((at(80.0) - WAVE_LEFT).abs() < 1e-6, "past its reach");
 }

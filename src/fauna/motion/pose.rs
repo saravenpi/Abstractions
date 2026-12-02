@@ -2,8 +2,9 @@
 //!
 //! Parts are placed parents first. A part hangs from where its parent is now, then the motion
 //! that owns it moves it: legs reach their feet, chain parts lie along their strands, the head
-//! looks, wings flap, antennae flick, and the torso breathes. A calling body lifts its head, drops
-//! its jaw and pumps its chest on every note, and rises for a threat display.
+//! looks, wings flap, antennae flick, and the torso breathes, and swells with a breath held for a
+//! spit. A calling body lifts its head, drops its jaw and pumps its chest on every note, and rises
+//! for a threat display.
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -64,7 +65,8 @@ impl Motion {
         match self.frame.roles[i] {
             Role::Torso => {
                 let chest = song.map_or(Vec3::ONE, Song::chest);
-                (at, turn, Vec3::new(1.0 + breath, 1.0 + breath, 1.0) * chest)
+                let full = 1.0 + breath + self.brace.swell;
+                (at, turn, Vec3::new(full, full, 1.0) * chest)
             }
             Role::Squash => (
                 at,

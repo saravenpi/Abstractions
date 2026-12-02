@@ -11,7 +11,7 @@ use super::beast::Beast;
 use super::cover::Covers;
 use super::glow::lit;
 use super::looks::Looks;
-use super::mesh::fine_mesh;
+use super::mesh::{bare_mesh, fine_mesh};
 use super::tune::{FINE_NEAR, FINE_PER_LENGTH, FINE_SLACK, SCAN};
 use crate::life::body::fine::{Cover, wear};
 use crate::life::{Life, Species};
@@ -48,7 +48,8 @@ pub struct Finery {
 impl Finery {
     /// Returns the near look of each part of species `index` of `life` on the planet of seed
     /// `planet`, made the first time; looks of another planet are dropped first. A glowing part keeps
-    /// its material of `plain`, the materials the parts are drawn with from afar.
+    /// its material of `plain`, the materials the parts are drawn with from afar, and grows no
+    /// shells of fur, which that material could not cut into clumps.
     fn dress(
         &mut self,
         (planet, life): (u64, &Life),
@@ -73,11 +74,13 @@ impl Finery {
                 .map(|part| {
                     let cover = wear(species, part)?;
                     let lamp = glowing(species, &glows, part) && cover != Cover::Eye;
+                    let lamp = lamp && part < plain.len();
+                    let mesh = if lamp { bare_mesh } else { fine_mesh };
                     let skin = match plain.get(part) {
                         Some(plain) if lamp => plain.clone(),
                         _ => covers.paint(cover, (&mut *stores.2, &mut *stores.1)),
                     };
-                    Some((stores.0.add(fine_mesh(species, part)?), skin))
+                    Some((stores.0.add(mesh(species, part)?), skin))
                 })
                 .collect()
         })

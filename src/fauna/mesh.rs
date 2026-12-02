@@ -7,14 +7,16 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 pub use super::cover::Covers;
+use crate::life::Species;
+use crate::life::body::fine::Skin;
 use crate::life::body::{self, Part};
-use crate::life::{Species, Tissue};
 
-/// Returns the mesh of `part` made of `tissue`, blending two-tone coat patterns with `accent`, in the
-/// frame of the part: tapers, spikes and fans hang along -Y from the socket at the origin, blocks and
-/// balls are centred on it.
-pub fn part_mesh_toned(part: &Part, tissue: &Tissue, accent: Option<&Tissue>) -> Mesh {
-    let soup = body::soup_toned(part, tissue, accent);
+/// Returns the mesh of part `index` of `species` seen from afar, in the frame of the part: its plain
+/// shape, flat-shaded, each face in the colour its near skin has there. Tapers, spikes and fans hang
+/// along -Y from the socket at the origin, blocks and balls are centred on it. Nothing for a part with
+/// no tissue.
+pub fn far_mesh(species: &Species, index: usize) -> Option<Mesh> {
+    let soup = body::fine::far(species, index)?;
     let faces = &soup.faces;
     let positions: Vec<[f32; 3]> = faces
         .iter()
@@ -29,14 +31,15 @@ pub fn part_mesh_toned(part: &Part, tissue: &Tissue, accent: Option<&Tissue>) ->
         .flat_map(|f| [[f.colour[0], f.colour[1], f.colour[2], 1.0]; 3])
         .collect();
     let count = positions.len() as u32;
-    Mesh::new(
+    let mesh = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
-    .with_inserted_indices(Indices::U32((0..count).collect()))
+    .with_inserted_indices(Indices::U32((0..count).collect()));
+    Some(mesh)
 }
 
 /// Returns the number of triangles of the mesh of `part`, for budgets.
@@ -45,10 +48,20 @@ pub fn triangles(part: &Part) -> usize {
 }
 
 /// Returns the near mesh of part `index` of `species`, in the frame of the part: smooth normals, hide
-/// coordinates and tangents for the detail of its covering, and its colours. Nothing for a part with
-/// no tissue.
+/// coordinates and tangents for the detail of its covering, its colours, and the shells of its fur.
+/// Nothing for a part with no tissue.
 pub fn fine_mesh(species: &Species, index: usize) -> Option<Mesh> {
-    let skin = body::fine::skin(species, index)?;
+    body::fine::skin(species, index).map(skin_mesh)
+}
+
+/// Returns the near mesh of part `index` of `species` without shells of fur, for a material that
+/// cannot cut them into clumps. Nothing for a part with no tissue.
+pub fn bare_mesh(species: &Species, index: usize) -> Option<Mesh> {
+    body::fine::bare(species, index).map(skin_mesh)
+}
+
+/// Returns the mesh of `skin`.
+fn skin_mesh(skin: Skin) -> Mesh {
     let points: Vec<[f32; 3]> = skin.points.iter().map(|p| p.to_array()).collect();
     let normals: Vec<[f32; 3]> = skin.normals.iter().map(|n| n.to_array()).collect();
     let colours: Vec<[f32; 4]> = skin
@@ -56,7 +69,7 @@ pub fn fine_mesh(species: &Species, index: usize) -> Option<Mesh> {
         .iter()
         .map(|c| [c[0], c[1], c[2], 1.0])
         .collect();
-    let mesh = Mesh::new(
+    Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
@@ -65,6 +78,5 @@ pub fn fine_mesh(species: &Species, index: usize) -> Option<Mesh> {
     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, skin.uvs)
     .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, skin.tangents)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
-    .with_inserted_indices(Indices::U32(skin.corners));
-    Some(mesh)
+    .with_inserted_indices(Indices::U32(skin.corners))
 }

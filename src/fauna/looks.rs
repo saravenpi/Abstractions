@@ -5,9 +5,8 @@
 use bevy::prelude::*;
 
 use super::glow::{lamp, lit};
-use super::mesh::part_mesh_toned;
+use super::mesh::far_mesh;
 use crate::life::Life;
-use crate::life::body::fine::{accent, tissue};
 
 /// Meshes of the species of one planet, by species then part, and their shared material.
 #[derive(Resource, Default)]
@@ -86,10 +85,8 @@ impl Looks {
             self.lamps[usize::from(index)] = lamp(s, materials);
         }
         slot.get_or_insert_with(|| {
-            s.body
-                .parts
-                .iter()
-                .map(|p| tissue(s, p).map(|t| meshes.add(part_mesh_toned(p, t, accent(s, p)))))
+            (0..s.body.parts.len())
+                .map(|part| far_mesh(s, part).map(|mesh| meshes.add(mesh)))
                 .collect()
         })
     }

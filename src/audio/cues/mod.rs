@@ -10,6 +10,7 @@ use voice::{Blip, Voice};
 
 use super::cue::AudioCue;
 use super::dsp::rand::Rand;
+use super::impact::Bank;
 use super::spatial::Spot;
 use super::throat::Throats;
 use super::throat::tune::BUDDY_UNDER;
@@ -37,6 +38,8 @@ pub struct Pool {
     sent: (f32, [f32; 2]),
     /// The voices of the animals.
     throats: Throats,
+    /// The voices of the impact sounds.
+    strikes: Bank,
 }
 
 impl Pool {
@@ -48,6 +51,7 @@ impl Pool {
             rate,
             sent: (0.0, [0.0; 2]),
             throats: Throats::new(rate),
+            strikes: Bank::new(rate),
         }
     }
 
@@ -60,6 +64,7 @@ impl Pool {
         }
         match cue {
             AudioCue::Call(call) => self.throats.play(call, spot),
+            AudioCue::Strike(strike) => self.strikes.play(strike, spot),
             AudioCue::Hit(sound) => {
                 let (blips, count) = hits::hit(&sound, &mut self.rand);
                 let free = self.voices.iter().filter(|voice| voice.idle()).count();
@@ -101,7 +106,8 @@ impl Pool {
     /// Returns true while any blip or animal is sounding or waiting to.
     #[cfg(test)]
     pub fn busy(&self) -> bool {
-        self.voices.iter().any(|voice| !voice.idle()) || self.throats.busy()
+        let blips = self.voices.iter().any(|voice| !voice.idle());
+        blips || self.throats.busy() || self.strikes.busy()
     }
 
     /// Returns the voices of the animals.
@@ -118,7 +124,10 @@ impl Pool {
 
     /// Renders one stereo frame.
     pub fn frame(&mut self) -> [f32; 2] {
-        let (mut sum, mut sent, mut ui) = (self.throats.frame(), 0.0, [0.0; 2]);
+        let (struck, from_strikes) = self.strikes.frame();
+        let throats = self.throats.frame();
+        let mut sum = [throats[0] + struck[0], throats[1] + struck[1]];
+        let (mut sent, mut ui) = (from_strikes, [0.0; 2]);
         for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
             let sample = voice.frame();
             let [left, right] = voice.ear.frame(sample, sample);

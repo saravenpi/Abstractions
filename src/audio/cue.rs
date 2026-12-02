@@ -4,6 +4,7 @@ use bevy::prelude::*;
 
 use super::call::Call;
 use super::hit::HitSound;
+use super::impact::Strike;
 use super::step::Step;
 
 /// What a foot lands on: one class of ground per kind of sound it makes.
@@ -104,6 +105,9 @@ pub enum AudioCue {
     /// The shock wave of a ship faster than sound passes the listener. The strength runs from 0
     /// (far off) to 1 (overhead).
     Boom(f32),
+    /// An impact: a blow by its kind, a parry, a gun, a pick, an axe, or the ground under a big
+    /// animal, placed for the listener.
+    Strike(Strike),
 }
 
 /// Every chirp, in code order.
@@ -167,6 +171,7 @@ impl AudioCue {
             AudioCue::Hit(sound) => (13, u64::from(sound.pack())),
             AudioCue::Switch => (14, 0),
             AudioCue::Boom(level) => (15, strength(level)),
+            AudioCue::Strike(strike) => (16, strike.pack()),
         };
         kind | (arg << 8)
     }
@@ -191,6 +196,7 @@ impl AudioCue {
             13 => HitSound::unpack(bits as u32).map(AudioCue::Hit),
             14 => Some(AudioCue::Switch),
             15 => Some(AudioCue::Boom(arg as f32 / STRENGTH_STEPS)),
+            16 => Strike::unpack(bits).map(AudioCue::Strike),
             _ => None,
         }
     }

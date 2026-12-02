@@ -1,0 +1,155 @@
+//! What an impact sound is of, and what was struck: the two names a [`super::Strike`] carries.
+
+use crate::audio::Outer;
+
+/// Which impact sound plays. Each one is a recipe of a few layers in [`super::layers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Kind {
+    /// An edge drawn through: a hiss of the edge over the contact.
+    Slash,
+    /// A point driven in: a narrow tick.
+    Pierce,
+    /// A blunt blow: a deep thud over the contact.
+    Blunt,
+    /// A bullet that lands: a sharp crack and a short whip.
+    Bullet,
+    /// A blast: a boom, a crack and debris.
+    Blast,
+    /// Jaws that close: two crunches.
+    Bite,
+    /// Claws that rake: three scrapes in a row.
+    Claw,
+    /// A glob of spit that lands: a wet slap.
+    Splat,
+    /// A big limb or body thrown at a foe: a low push of air.
+    Lunge,
+    /// A dodge: a quick swish and a scuff of the feet.
+    Dodge,
+    /// A parry: a bright clang and a ringing edge.
+    Parry,
+    /// A blow taken on a guard: a dull clank.
+    Guard,
+    /// A guard or a poise broken: a crack and a jolt.
+    Stagger,
+    /// A killing blow: a low thud and the body giving way.
+    Kill,
+    /// The far report of a gunshot: the roll of it and the slap of what it bounces off.
+    Report,
+    /// A spent casing on the ground: three small bounces.
+    Casing,
+    /// The bolt of a rifle worked: two clacks.
+    Bolt,
+    /// A ramrod down a barrel: a scrape and two taps.
+    Ramrod,
+    /// A round seated: a click.
+    Load,
+    /// A piece knocked off a rock: a crack, the ring of the stone, chips and grit.
+    Chip,
+    /// A tool too soft for the stone: a ring and a bounce, and nothing breaks.
+    Clank,
+    /// The ground dug: a crunch, a thud and a trickle.
+    Dig,
+    /// An axe in wood: a hollow thock and splinters.
+    Chop,
+    /// The foot of a big animal: a low thump felt more than heard, and the ground that rumbles.
+    Footfall,
+    /// The ground struck by a stomp: a boom and a rolling tail, the shock wave that runs out.
+    Quake,
+    /// A big animal at a run: thumps over a long rumble.
+    Stampede,
+    /// A spit thrown from a mouth: a wet hork.
+    Spew,
+}
+
+impl Kind {
+    /// Every kind, in code order.
+    pub const ALL: [Kind; 27] = [
+        Kind::Slash,
+        Kind::Pierce,
+        Kind::Blunt,
+        Kind::Bullet,
+        Kind::Blast,
+        Kind::Bite,
+        Kind::Claw,
+        Kind::Splat,
+        Kind::Lunge,
+        Kind::Dodge,
+        Kind::Parry,
+        Kind::Guard,
+        Kind::Stagger,
+        Kind::Kill,
+        Kind::Report,
+        Kind::Casing,
+        Kind::Bolt,
+        Kind::Ramrod,
+        Kind::Load,
+        Kind::Chip,
+        Kind::Clank,
+        Kind::Dig,
+        Kind::Chop,
+        Kind::Footfall,
+        Kind::Quake,
+        Kind::Stampede,
+        Kind::Spew,
+    ];
+}
+
+/// What was struck, as far as its sound goes: how high it rings and how fast it dies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Matter {
+    /// Bare flesh or a soft body: a wet, dead thud.
+    Flesh,
+    /// Hide: a dull slap.
+    Hide,
+    /// The cuticle of a segmented body: a dry crack.
+    Shell,
+    /// A plate or a scute: a hard knock.
+    Plate,
+    /// Bone: a short knock.
+    Bone,
+    /// Horn, antler or a tusk: a clear knock.
+    Horn,
+    /// The metal plate of the robot: a ring.
+    Robot,
+    /// Stone: a bright, short ring.
+    Stone,
+    /// Wood: a hollow, short knock.
+    Wood,
+    /// Soil: a thud with no ring.
+    Soil,
+}
+
+impl Matter {
+    /// Every matter, in code order.
+    pub const ALL: [Matter; 10] = [
+        Matter::Flesh,
+        Matter::Hide,
+        Matter::Shell,
+        Matter::Plate,
+        Matter::Bone,
+        Matter::Horn,
+        Matter::Robot,
+        Matter::Stone,
+        Matter::Wood,
+        Matter::Soil,
+    ];
+
+    /// Returns the matter of the outer layer `outer` of a struck body.
+    pub fn of(outer: Outer) -> Self {
+        match outer {
+            Outer::Flesh => Matter::Flesh,
+            Outer::Hide => Matter::Hide,
+            Outer::Shell => Matter::Shell,
+            Outer::Plate => Matter::Plate,
+            Outer::Bone => Matter::Bone,
+            Outer::Horn => Matter::Horn,
+            Outer::RobotPlate => Matter::Robot,
+            Outer::Ground => Matter::Soil,
+        }
+    }
+
+    /// Returns true for matter that rings when struck, and false for matter that only thuds.
+    pub fn rings(self) -> bool {
+        !matches!(self, Matter::Flesh | Matter::Hide | Matter::Soil)
+    }
+}

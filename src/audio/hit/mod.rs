@@ -19,7 +19,7 @@ mod tests;
 use bevy::prelude::*;
 
 pub use impact::{Body, Impact, Outer, Whoosh};
-pub use sound::{HitSound, Kind, of_impact, of_whoosh};
+pub use sound::{HitSound, Kind, loudness, of_impact, of_whoosh};
 
 use super::cue::AudioCue;
 use super::spatial::tune::{HIT, TOUCH};

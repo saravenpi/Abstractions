@@ -7,7 +7,13 @@ use crate::audio::dsp::rand::Rand;
 use crate::audio::tune::CHIRP_LEVEL;
 
 /// Builds a pitched blip gliding from `from` to `to` hertz.
-pub(super) const fn tone(from: f32, to: f32, seconds: f32, delay: f32, gain: f32) -> Blip {
+pub(in crate::audio) const fn tone(
+    from: f32,
+    to: f32,
+    seconds: f32,
+    delay: f32,
+    gain: f32,
+) -> Blip {
     Blip {
         from,
         to,
@@ -19,7 +25,13 @@ pub(super) const fn tone(from: f32, to: f32, seconds: f32, delay: f32, gain: f32
 }
 
 /// Builds a noise burst centred on `hz` with a fade-in of `attack` seconds.
-pub(super) const fn noise(hz: f32, seconds: f32, attack: f32, delay: f32, gain: f32) -> Blip {
+pub(in crate::audio) const fn noise(
+    hz: f32,
+    seconds: f32,
+    attack: f32,
+    delay: f32,
+    gain: f32,
+) -> Blip {
     Blip {
         wave: Wave::Noise,
         from: hz,
@@ -43,7 +55,7 @@ const fn swelling(blip: Blip) -> Blip {
 }
 
 /// Makes a blip a pure sine with a slow start, for booms and thuds.
-pub(super) const fn deep(blip: Blip) -> Blip {
+pub(in crate::audio) const fn deep(blip: Blip) -> Blip {
     Blip {
         wave: Wave::Sine,
         attack: 0.012,
@@ -140,6 +152,8 @@ pub fn recipe(cue: AudioCue, rand: &mut Rand) -> (&'static [Blip], f32, f32) {
         ),
         AudioCue::Switch => (&SWITCH, rand.range(0.96, 1.04), 1.0),
         AudioCue::Boom(level) => (&BOOM, rand.range(0.9, 1.1), level.clamp(0.0, 1.0)),
-        AudioCue::Call(_) | AudioCue::Hit(_) | AudioCue::Footstep(_) => (&[], 1.0, 0.0),
+        AudioCue::Call(_) | AudioCue::Hit(_) | AudioCue::Footstep(_) | AudioCue::Strike(_) => {
+            (&[], 1.0, 0.0)
+        }
     }
 }

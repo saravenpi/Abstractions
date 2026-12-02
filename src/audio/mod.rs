@@ -14,6 +14,7 @@ mod dsp;
 mod feed;
 mod flight;
 mod hit;
+mod impact;
 mod master;
 mod mix;
 mod music;
@@ -43,6 +44,7 @@ pub use call::Call;
 pub use cue::{AudioCue, ChirpKind, StepSurface};
 pub(crate) use dsp::rand::Rand;
 pub use hit::{Body, Gunshot, Impact, Outer, Whoosh};
+pub use impact::Footfall;
 pub use scene::{AudioScene, altitude_fade};
 pub use ship::feed::{Ch, HULLS, HullSound};
 pub use ship::tune::EARSHOT;
@@ -66,6 +68,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_plugins((
             feed::plugin,
             hit::plugin,
+            impact::plugin,
             sense::plugin,
             sky::plugin,
             spatial::plugin,

@@ -1,0 +1,57 @@
+//! Tuning of the impact sounds. Lengths are in metres, masses in kilograms, energies in joules,
+//! frequencies in hertz and times in seconds.
+
+/// Voices of the bank of impact sounds: a quake, a hit and a gunshot fit at once, beside the blips
+/// of [`crate::audio::cues`], which they never take.
+pub const BANK: usize = 16;
+
+/// Most layers of one impact sound.
+pub const LAYERS: usize = 6;
+
+/// Mass of a person-sized body, the size 1 every other size is measured against.
+pub const PERSON_KG: f32 = 80.0;
+
+/// Smallest and largest size the game asks for: a hand-sized body and a body of about 40 tonnes.
+pub const SIZES: (f32, f32) = (0.25, 8.0);
+
+/// Energy of a blow that is heard at its level one metre off: a firm blow of a club. Past it the
+/// reach grows as the square root of the energy, as the pressure of a source does.
+pub const BLOW_JOULES: f32 = 100.0;
+
+/// Shortest and longest reach of a blow: a tap, and a blow that shakes the ground.
+pub const BLOW_REACH: (f32, f32) = (0.5, 12.0);
+
+/// Reach of the far report of a gunshot: a muzzle blast is about 30 dB over a hard blow.
+pub const REPORT_REACH: f32 = 25.0;
+
+/// Reach of the mechanism of a gun, a casing and a dodge: the hand and the feet.
+pub const HAND_REACH: f32 = 0.6;
+
+/// Reach of a footfall of a body of [`PERSON_KG`]; it grows as the square root of the mass.
+pub const FOOT_REACH: f32 = 1.0;
+
+/// Lightest animal whose footfalls are heard here: lighter feet are lost under the wind.
+pub const FOOT_MIN_KG: f32 = 150.0;
+
+/// How much farther a stomp of the ground reaches than a footfall of the same animal.
+pub const QUAKE_REACH: f32 = 4.0;
+
+/// Longest reach of anything here: past it a sound gains no more range.
+pub const REACH_MAX: f32 = 80.0;
+
+/// Mass in kilograms at which the sounds of an animal are as loud as they get: a mass a hundred
+/// times that of a person.
+pub const LOUD_KG: f32 = 8000.0;
+
+/// Share of the energy a weapon puts in the air when it parries or blocks, against a clean blow.
+pub const GUARD_SHARE: f32 = 0.5;
+
+/// Seconds of a reload left last frame under which a reload that stops counts as finished rather
+/// than broken off: longer than any frame in play.
+pub const RELOAD_END: f32 = 0.25;
+
+/// Factor of the pitch and the timing of each variant of a recipe.
+pub const VARY: [f32; 4] = [1.0, 1.07, 0.93, 1.13];
+
+/// Lowest and highest factor of the pitch the audio thread draws for each play, besides the variant.
+pub const JITTER: (f32, f32) = (0.96, 1.04);

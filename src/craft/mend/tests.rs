@@ -3,7 +3,7 @@
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::field::{patch, supply};
+use super::field::{patch, refusal, supply};
 use super::station::at_station;
 use super::tune::PATCH_CAP;
 use crate::condition::{Condition, Part};
@@ -88,4 +88,18 @@ fn the_station_reaches_only_its_cradle() {
     }
     let flat = true;
     assert!(!at_station(&Anchor { flat, ..anchor }, &base, CRADLE));
+}
+
+/// The mend key with nothing to patch says why: every part whole, a part past what a patch reaches,
+/// or a hurt part and nothing to mend it with.
+#[test]
+fn mending_nothing_says_why() {
+    let mut body = Condition::default();
+    assert_eq!(refusal(&body).0, "Nothing to mend");
+    body.hurt(Part::ArmL, 540.0, true);
+    assert_eq!(refusal(&body).0, "Nothing to mend with");
+    assert!(refusal(&body).1.contains("hard stone"));
+    body.mend(Part::ArmL, 0.85, 0.9);
+    assert!(body.of(Part::ArmL) > PATCH_CAP);
+    assert_eq!(refusal(&body).0, "A patch reaches no further");
 }

@@ -16,6 +16,11 @@ pub const FAUNA_POSE_LEN: usize = 33;
 /// Maximum creature poses packed into a single [`FAUNA_BODY_MAX`] batch.
 pub const FAUNA_BATCH_MAX: usize = (FAUNA_BODY_MAX - FAUNA_HEADER_LEN) / FAUNA_POSE_LEN;
 
+/// Stance code of a pose whose sender gives the creature up: it stops steering it, and whoever
+/// follows it takes it over from where it stands at once, without waiting for the lease to run out.
+/// The codes 0 to 4 are the stances of the game.
+pub const FAUNA_RELEASE: u8 = 5;
+
 /// Velocity quantization scale in fixed-point centimetres per second.
 const VEL_SCALE: f32 = 100.0;
 
@@ -37,7 +42,7 @@ pub struct FaunaPose {
     pub vel: Vec3,
     /// Planet-frame unit forward direction of the creature's body.
     pub heading: Vec3,
-    /// Encoded stance code (`0..=4`).
+    /// Encoded stance code (`0..=4`), or [`FAUNA_RELEASE`].
     pub stance: u8,
     /// Mood alarm / excitement in `0.0..=1.0`.
     pub excite: f32,

@@ -165,8 +165,7 @@ pub fn guide(
     ground: &dyn Fn(Vec2) -> f32,
 ) -> Vec3 {
     let body = &species.body;
-    let kind = medium(species);
-    if kind == Medium::Air {
+    if medium(species) == Medium::Air {
         return velocity;
     }
     let tier = Tier::at(pace.robot.0.distance(beast.motion.root.at), body.length);
@@ -191,7 +190,7 @@ pub fn guide(
     };
     let wish = wish(beast, velocity, aim);
     let flat = beast.wits.mind.steer(&wish, &feet, &around);
-    let climb = match kind {
+    let climb = match medium(species) {
         Medium::Water { .. } => dive(beast, body, pace, ground),
         _ => velocity.y,
     };

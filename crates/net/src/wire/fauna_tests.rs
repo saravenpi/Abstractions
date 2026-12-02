@@ -4,8 +4,8 @@ use glam::{DVec3, Vec3};
 
 use super::body_tests::planet;
 use super::{
-    FAUNA_BATCH_MAX, FAUNA_BODY_MAX, FAUNA_HEADER_LEN, FAUNA_POSE_LEN, FaunaPose, Frame, Head,
-    Kind, Record, decode_fauna, encode_fauna, max_fauna_poses, push,
+    FAUNA_BATCH_MAX, FAUNA_BODY_MAX, FAUNA_HEADER_LEN, FAUNA_POSE_LEN, FAUNA_RELEASE, FaunaPose,
+    Frame, Head, Kind, Record, decode_fauna, encode_fauna, max_fauna_poses, push,
 };
 use crate::host::DATAGRAM_BUDGET;
 use crate::log::PlayerId;
@@ -115,4 +115,20 @@ fn bad_fauna_batches_are_refused() {
     let rel_start = FAUNA_HEADER_LEN + 11;
     nan_pose[rel_start..rel_start + 4].copy_from_slice(&f32::INFINITY.to_le_bytes());
     assert!(decode_fauna(&nan_pose).is_none());
+}
+
+/// A release keeps its code through the wire, apart from the five stances of the game, and fits the
+/// three bits a stance has.
+#[test]
+fn a_release_survives_the_wire() {
+    let origin = DVec3::new(1.0, 2.0, 3.0);
+    let pose = FaunaPose {
+        stance: FAUNA_RELEASE,
+        ..sample_pose(7, 2, origin)
+    };
+    let mut out = Vec::new();
+    encode_fauna(origin, &[pose], &mut out);
+    let batch = decode_fauna(&out).unwrap();
+    assert_eq!(batch.poses[0].stance, FAUNA_RELEASE);
+    assert!((5..8).contains(&FAUNA_RELEASE));
 }

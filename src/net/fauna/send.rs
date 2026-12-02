@@ -3,12 +3,15 @@
 use abstractions_net::host::DATAGRAM_BUDGET;
 use abstractions_net::ids::BodyId;
 use abstractions_net::wire::{
-    FaunaPose, Frame as WireFrame, Head, Kind, Record, encode_fauna, max_fauna_poses, push_within,
+    FAUNA_RELEASE, FaunaPose, Frame as WireFrame, Head, Kind, Record, encode_fauna,
+    max_fauna_poses, push_within,
 };
 use bevy::ecs::system::SystemParam;
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::{FAUNA_EVERY, FaunaNet, stance_to_u8};
+use super::{FAR_EVERY, FAUNA_EVERY, FaunaNet, SYNC_NEAR, stance_to_u8};
+use crate::avatar::Avatar;
 use crate::fauna::{Beast, Dead, Lead};
 use crate::net::link::Link;
 use crate::net::state::Remotes;
@@ -36,6 +39,8 @@ pub(super) struct SendQuery<'w, 's> {
     player: Query<'w, 's, &'static Transform, With<Player>>,
     /// Drawn living and dead creatures on the planet.
     beasts: Query<'w, 's, (&'static Beast, Has<Dead>)>,
+    /// The robots of the other players standing free on the planet.
+    peers: Robots<'w, 's>,
 }
 
 /// Returns true when at least one remote player is on or orbiting `body`.
@@ -50,36 +55,70 @@ fn peer_on_body(remotes: &Remotes, body: BodyId) -> bool {
         .any(same)
 }
 
-/// Rebuilds `owned` from currently drawn living non-carcass beasts not owned remotely, and fills `poses`.
-fn gather_poses(net: &mut FaunaNet, beasts: &Query<(&Beast, Has<Dead>)>) {
+/// Returns true when the pose of a creature at planet position `pos` goes out in this batch: every
+/// batch within [`SYNC_NEAR`] metres of a robot of `peers`, or when no robot stands free to measure
+/// from, and one batch in [`FAR_EVERY`] farther away, where nobody sees the difference.
+fn due(pos: DVec3, peers: &[DVec3], tick: u32) -> bool {
+    let near = |peer: &DVec3| peer.distance_squared(pos) < SYNC_NEAR * SYNC_NEAR;
+    peers.is_empty() || peers.iter().any(near) || tick.is_multiple_of(FAR_EVERY)
+}
+
+/// Returns the pose of `beast` as this client steers it, or as it gives it up when `release`.
+fn pose_of(beast: &Beast, release: bool) -> FaunaPose {
+    let (herd, slot) = beast.lead.key();
+    let fwd_local = (beast.motion.root.turn * Vec3::NEG_Z).normalize_or(Vec3::NEG_Z);
+    let heading = (beast.spot.rot * fwd_local.as_dvec3()).as_vec3();
+    FaunaPose {
+        herd,
+        slot,
+        species: beast.index,
+        pos: beast.spot.planet(beast.motion.root.place),
+        vel: (beast.spot.rot * beast.motion.root.vel.at.as_dvec3()).as_vec3(),
+        heading: heading.normalize_or(Vec3::NEG_Z),
+        stance: [stance_to_u8(beast.wits.stance), FAUNA_RELEASE][usize::from(release)],
+        excite: beast.mood.alarm,
+    }
+}
+
+/// Rebuilds `owned` from currently drawn living non-carcass beasts not owned remotely, and fills
+/// `poses` with those due in this batch given where the `peers` stand. A beast that fades out here is
+/// no longer owned: its pose goes out as a release, so a peer that still sees it takes it over at once.
+fn gather_poses(net: &mut FaunaNet, beasts: &Query<(&Beast, Has<Dead>)>, peers: &[DVec3]) {
     net.owned.clear();
     net.poses.clear();
+    net.tick = net.tick.wrapping_add(1);
     for (beast, dead) in beasts {
-        if dead || matches!(beast.lead, Lead::Carcass { .. }) || beast.fade.leaving() {
+        let key = beast.lead.key();
+        let skip = dead || matches!(beast.lead, Lead::Carcass { .. });
+        if skip || net.owners.contains_key(&key) {
             continue;
         }
-        let (herd, slot) = beast.lead.key();
-        if net.owners.contains_key(&(herd, slot)) {
-            continue;
+        let release = beast.fade.leaving();
+        if !release {
+            net.owned.insert(key);
         }
-        net.owned.insert((herd, slot));
-        let pos = beast.spot.planet(beast.motion.root.place);
-        let vel = (beast.spot.rot * beast.motion.root.vel.at.as_dvec3()).as_vec3();
-        let fwd_local = (beast.motion.root.turn * Vec3::NEG_Z).normalize_or(Vec3::NEG_Z);
-        let heading = (beast.spot.rot * fwd_local.as_dvec3())
-            .as_vec3()
-            .normalize_or(Vec3::NEG_Z);
-        net.poses.push(FaunaPose {
-            herd,
-            slot,
-            species: beast.index,
-            pos,
-            vel,
-            heading,
-            stance: stance_to_u8(beast.wits.stance),
-            excite: beast.mood.alarm,
-        });
+        let pose = pose_of(beast, release);
+        if release || due(pose.pos, peers, net.tick) {
+            net.poses.push(pose);
+        }
     }
+}
+
+/// The robots of the other players that stand free on the planet.
+type Robots<'w, 's> = Query<'w, 's, &'static Transform, (With<Avatar>, Without<ChildOf>)>;
+
+/// Gathers the poses of this batch, measured from where the `robots` of the other players stand.
+fn gather(
+    net: &mut FaunaNet,
+    beasts: &Query<(&Beast, Has<Dead>)>,
+    robots: &Robots,
+    anchor: &Anchor,
+) {
+    let mut peers = std::mem::take(&mut net.peers);
+    peers.clear();
+    peers.extend(robots.iter().map(|t| anchor.to_frame(t.translation)));
+    gather_poses(net, beasts, &peers);
+    net.peers = peers;
 }
 
 /// Sends up to date authoritative creature batches at 10 Hz while another player shares this planet.
@@ -109,7 +148,7 @@ pub(super) fn send(mut q: SendQuery) {
         return;
     }
     q.net.next_send = now + FAUNA_EVERY;
-    gather_poses(&mut q.net, &q.beasts);
+    gather(&mut q.net, &q.beasts, &q.peers, anchor);
     if q.net.poses.is_empty() {
         return;
     }

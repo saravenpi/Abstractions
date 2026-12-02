@@ -6,7 +6,6 @@ use bevy::prelude::*;
 use super::Creature;
 use super::attack::{BossMind, Lain};
 use super::fade::Fade;
-use super::mind::Mind;
 use super::motion::{self, Motion};
 use super::place::Spot;
 use super::react::{Mood, Temper};
@@ -167,10 +166,7 @@ pub fn spawn(
         parts,
         mood: Mood::default(),
         temper: Temper::of(species),
-        wits: Wits {
-            mind: Mind::new(seed),
-            ..Wits::of(species)
-        },
+        wits: Wits::of(species).minded(seed),
         fade: Fade::new(Way::In, birth.now),
     };
     commands.entity(root).insert(beast);

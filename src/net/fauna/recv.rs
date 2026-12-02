@@ -2,7 +2,9 @@
 
 use abstractions_net::ids::BodyId;
 use abstractions_net::log::PlayerId;
-use abstractions_net::wire::{Frame, Kind, ServerMsg, decode_fauna, records};
+use abstractions_net::wire::{
+    FAUNA_RELEASE, FaunaPose, Frame, Kind, ServerMsg, decode_fauna, records,
+};
 use bevy::prelude::*;
 
 use super::{FaunaNet, LEASE, OwnerSlot, u8_to_stance};
@@ -30,7 +32,18 @@ fn prune(
     net.owners.retain(|_, slot| now - slot.heard <= LEASE);
 }
 
-/// Applies all poses from `batch` using lowest-player-id arbitration and timestamp ordering.
+/// Frees every creature of `poses` its owner `sender` gives up.
+fn release(net: &mut FaunaNet, sender: PlayerId, poses: &[FaunaPose]) {
+    for pose in poses.iter().filter(|pose| pose.stance == FAUNA_RELEASE) {
+        let key = (pose.herd, pose.slot);
+        net.owners
+            .retain(|k, slot| *k != key || slot.owner != sender);
+    }
+}
+
+/// Applies all poses from `batch` using lowest-player-id arbitration and timestamp ordering. A pose its
+/// owner sent as a release frees the creature at once: this client steers it from where it stands on
+/// its next frame, and the tie-break settles it if several clients take it.
 fn apply_batch(
     net: &mut FaunaNet,
     (sender, you): (PlayerId, PlayerId),
@@ -40,7 +53,9 @@ fn apply_batch(
     let Some(decoded) = decode_fauna(bytes) else {
         return;
     };
-    for pose in decoded.poses {
+    release(net, sender, &decoded.poses);
+    let held = |pose: &FaunaPose| pose.stance != FAUNA_RELEASE;
+    for pose in decoded.poses.into_iter().filter(held) {
         let key = (pose.herd, pose.slot);
         if net.owned.contains(&key) && sender.0 > you.0 {
             continue;

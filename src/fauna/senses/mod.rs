@@ -91,6 +91,12 @@ impl Wits {
             mind: Mind::default(),
         }
     }
+
+    /// Returns these wits with the mind of the individual `seed`, which thinks on its own beat.
+    pub fn minded(self, seed: u64) -> Self {
+        let mind = Mind::new(seed);
+        Self { mind, ..self }
+    }
 }
 
 /// Registers the resources of the senses.

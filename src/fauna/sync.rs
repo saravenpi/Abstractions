@@ -23,7 +23,7 @@ use crate::space::Placed;
 use crate::world::{Chunks, Terrain};
 
 /// Maximum forward extrapolation window (seconds) beyond a snapshot timestamp.
-const LEAD_MAX: f64 = 0.20;
+const LEAD_MAX: f64 = 0.35;
 
 /// Position error (metres) above which a follower snaps cleanly instead of steering.
 const SNAP_DIST: f32 = 6.0;

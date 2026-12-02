@@ -3,7 +3,6 @@
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 
-use super::Mind;
 use super::ring::{SLOTS, way};
 use crate::fauna::beast::Beast;
 use crate::fauna::fade::Fade;
@@ -64,10 +63,7 @@ impl Lab {
             parts: Vec::new(),
             mood: Mood::default(),
             temper: Temper::of(&species),
-            wits: Wits {
-                mind: Mind::new(seed),
-                ..Wits::of(&species)
-            },
+            wits: Wits::of(&species).minded(seed),
             fade: Fade::new(Way::In, 0.0),
         };
         Self {

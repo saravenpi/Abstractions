@@ -5,51 +5,7 @@ use crate::audio::dsp::osc::{Phasor, sine};
 use crate::audio::dsp::rand::Noise;
 use crate::audio::spatial::Ear;
 
-/// What a blip is made of.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Wave {
-    /// A pure sine.
-    Sine,
-    /// A sine with a little second harmonic: rounder, easier to hear on small speakers.
-    Soft,
-    /// Noise through a band-pass at the `from` frequency.
-    Noise,
-}
-
-/// The recipe of one blip.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Blip {
-    /// Waveform.
-    pub wave: Wave,
-    /// Frequency in hertz at the start.
-    pub from: f32,
-    /// Frequency in hertz at the end, reached by an even glide. Noise ignores it.
-    pub to: f32,
-    /// Length in seconds.
-    pub seconds: f32,
-    /// Fade-in time in seconds.
-    pub attack: f32,
-    /// Seconds to wait before starting.
-    pub delay: f32,
-    /// Peak level.
-    pub gain: f32,
-    /// True for a sound that grows until its end instead of dying away.
-    pub swell: bool,
-}
-
-impl Blip {
-    /// A soft 440 Hz tone of a tenth of a second, the base other blips override.
-    pub const BASE: Blip = Blip {
-        wave: Wave::Soft,
-        from: 440.0,
-        to: 440.0,
-        seconds: 0.1,
-        attack: 0.004,
-        delay: 0.0,
-        gain: 0.15,
-        swell: false,
-    };
-}
+pub use super::blip::{Blip, Wave};
 
 /// Resonance of the noise band-pass.
 const NOISE_Q: f32 = 1.4;
@@ -84,6 +40,8 @@ pub struct Voice {
     pub ear: Ear,
     /// Whether it is a sound of the interface, which plays on while the game is paused.
     pub ui: bool,
+    /// Samples left of a release and its whole length, both 0 when the voice is not let go.
+    cut: (f32, f32),
 }
 
 impl Voice {
@@ -102,6 +60,7 @@ impl Voice {
             live: false,
             ear: Ear::new(1.0),
             ui: false,
+            cut: (0.0, 0.0),
         }
     }
 
@@ -116,7 +75,7 @@ impl Voice {
         let from = (blip.from * pitch).clamp(20.0, 0.4 * rate);
         let to = (blip.to * pitch).clamp(20.0, 0.4 * rate);
         self.blip = Blip {
-            gain: blip.gain * gain,
+            gain: blip.peak(from) * gain,
             ..blip
         };
         self.phase = Phasor(0.0);
@@ -127,10 +86,38 @@ impl Voice {
         self.attack = (blip.attack * rate).max(1.0);
         self.filter = Svf::default();
         self.filter.tune(from, NOISE_Q, rate);
-        if blip.wave == Wave::Noise {
-            self.blip.gain *= 2.5 * (1000.0 / from).sqrt().min(4.0);
-        }
+        self.cut = (0.0, 0.0);
         self.live = true;
+    }
+
+    /// Lets the voice go over `samples`, falling straight to silence, then frees it: a voice taken
+    /// for a louder sound dies without a click. A voice still waiting to start is freed at once, and
+    /// one already let go keeps its release.
+    pub fn release(&mut self, samples: f32) {
+        if self.at < 0.0 {
+            self.live = false;
+        } else if self.cut.1 <= 0.0 {
+            self.cut = (samples.max(1.0), samples.max(1.0));
+        }
+    }
+
+    /// Returns how loud the voice is now, before its ears: its peak while it waits or swells, what
+    /// its fall has left of it after, nothing once it is free. The fade-in does not count, so a
+    /// voice that has just begun is as loud as it will be.
+    pub fn level(&self) -> f32 {
+        let left = match self.blip.swell {
+            true => 1.0,
+            false => (1.0 - (self.at / self.len).clamp(0.0, 1.0)).powi(3),
+        };
+        f32::from(u8::from(self.live)) * self.blip.gain * left * self.kept()
+    }
+
+    /// Returns the share of its level a release has left the voice: 1 when it is not let go.
+    fn kept(&self) -> f32 {
+        match self.cut.1 > 0.0 {
+            true => self.cut.0 / self.cut.1,
+            false => 1.0,
+        }
     }
 
     /// Returns the envelope at the current position: a smooth rise, then a fall that ends on zero.
@@ -142,7 +129,7 @@ impl Voice {
         } else {
             (1.0 - t) * (1.0 - t) * (1.0 - t)
         };
-        rise * rise * (3.0 - 2.0 * rise) * body
+        rise * rise * (3.0 - 2.0 * rise) * body * self.kept()
     }
 
     /// Renders one sample.
@@ -154,6 +141,10 @@ impl Voice {
         if self.at < 0.0 || self.at >= self.len {
             self.live = self.at < 0.0;
             return 0.0;
+        }
+        if self.cut.1 > 0.0 {
+            self.cut.0 -= 1.0;
+            self.live = self.cut.0 > 0.0;
         }
         let turn = self.phase.tick(self.step);
         self.step *= self.bend;

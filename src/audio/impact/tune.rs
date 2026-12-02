@@ -55,3 +55,21 @@ pub const VARY: [f32; 4] = [1.0, 1.07, 0.93, 1.13];
 
 /// Lowest and highest factor of the pitch the audio thread draws for each play, besides the variant.
 pub const JITTER: (f32, f32) = (0.96, 1.04);
+
+/// Lowest and highest factor of the level the audio thread draws for each play: up to 1 dB down,
+/// so a repeat differs in loudness as well as in pitch.
+pub const SWAY: (f32, f32) = (0.89, 1.0);
+
+/// Voices the footfalls of big animals may hold at once: two footfalls of three layers. A herd on
+/// the horizon never takes the voices of a gunshot or a kill.
+pub const FOOT_VOICES: usize = 6;
+
+/// Layers that may wait for their time to sound without holding a voice: the travel of a far
+/// sound and the late layers of a recipe.
+pub const WAITING: usize = 32;
+
+/// Seconds a voice taken for a louder layer takes to fall silent: short, and still free of a click.
+pub const STEAL_FADE: f32 = 0.005;
+
+/// Seconds a layer may sound late when no voice is free in time; past it the layer is dropped.
+pub const LATE: f32 = 0.05;

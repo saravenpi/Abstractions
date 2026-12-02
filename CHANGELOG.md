@@ -125,6 +125,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.
 - Every gun sounds its own: the bow twangs, the charge beam zaps, the launcher thumps, the shotgun and the carbine bang their own way, and only the rifle and the carbine drop casings. Each gun reloads with its own sound.
+- A herd of big animals walking far off no longer silences a near gunshot or a kill: the loudest sounds keep their voices, and the quietest give way without a click.
 
 ## [0.13.0] - 2026-11-25
 

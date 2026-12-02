@@ -134,6 +134,14 @@ pub const TRAIL_PEAK: f32 = 0.5;
 /// Share of the colour of the tool head in the trail, unitless; the rest is white.
 pub const TRAIL_TINT: f32 = 0.25;
 
+/// Brightness of the newest edge of a trail against the rest of it, unitless: the leading edge of a
+/// swing glows, and blooms where bloom is on.
+pub const TRAIL_EDGE: f32 = 1.8;
+
+/// Opacity the trail gains at its brightest while a light and a heavy swing is in its active phase,
+/// unitless: the smear of the blow.
+pub const TRAIL_SMEAR: (f32, f32) = (0.25, 0.5);
+
 /// Share of the surface normal under which a blow counts as glancing: the cosine of the angle between
 /// the way the tool moves and the normal of what it hits. Under 0.35 (past about 70 degrees) the tool
 /// slides along the surface instead of biting.

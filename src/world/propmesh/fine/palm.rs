@@ -61,7 +61,8 @@ fn frond(g: &mut Grower, top: Vec3, (k, count): (u32, u32)) {
     card(&mut g.leaf, &leaf);
 }
 
-/// Builds a palm: its trunk, a boss where the fronds meet, the fronds, and its fruit hung under them.
+/// Builds a palm: its trunk, a boss where the fronds meet, the fronds, and its fruit hung from the side of
+/// the boss.
 pub fn palm(g: &mut Grower) {
     let r = g.recipe;
     let top = bole(g, r.height * r.bole);
@@ -72,7 +73,7 @@ pub fn palm(g: &mut Grower) {
         frond(g, top, (k, count));
     }
     let hung: Vec<(Vec3, Vec3)> = (0..3)
-        .map(|k| top + Grower::round(k as f32 * 2.1, 0.0) * r.girth * 1.1)
+        .map(|k| top + Grower::round(k as f32 * 2.1, 0.0) * r.girth * 0.95)
         .map(|at| (at, Vec3::NEG_Y))
         .collect();
     dress(g, &hung, 0.4);

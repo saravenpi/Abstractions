@@ -25,6 +25,16 @@ pub fn carry(parent: Place, local: Place) -> Place {
     (parent.0 + parent.1 * local.0, parent.1 * local.1)
 }
 
+/// Returns the socket `socket` of a part as its parent of `role`, scaled by `scale`, carries it. A
+/// bell or a blob that squashes moves its sockets with its surface, so an eye or a blob stacked on it
+/// stays on it. A chest that breathes or swells only grows over what is sunk in it.
+pub fn ridden(role: Role, scale: Vec3, socket: Vec3) -> Vec3 {
+    match role {
+        Role::Squash => socket * scale,
+        _ => socket,
+    }
+}
+
 /// Returns the rest place of every part of `body` in the body frame.
 fn rest(body: &Body) -> Vec<Place> {
     let mut placed: Vec<Place> = Vec::with_capacity(body.parts.len());

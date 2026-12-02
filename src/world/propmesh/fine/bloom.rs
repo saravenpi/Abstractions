@@ -1,6 +1,7 @@
 //! Flowers and fruit of a near plant. A flower is one or two whorls of petals round a heart: the number of
 //! petals and of whorls is a rule of the species, the second whorl stands in the gaps of the first. A fruit
-//! is a ball that hangs under its flower.
+//! is a ball that hangs from the spot its flower opens on. Both hold the spot inside them, and the spot is a
+//! point on or in the wood they grow from, so neither floats.
 
 use std::f32::consts::TAU;
 
@@ -45,9 +46,10 @@ pub fn flower(g: &mut Grower, at: Vec3, (up, size): (Vec3, f32), colour: [f32; 3
     ball(&mut g.wood, at + up * size * 0.03, (size * 0.09, up), HEART);
 }
 
-/// Dresses `g` at `spots`, each a place and the direction a flower opens in there: a flower `size` metres
-/// across on each of the first ten while the species is in flower, and a fruit under it, or on the spot
-/// itself without a flower, while it is in fruit. A young plant neither flowers nor fruits.
+/// Dresses `g` at `spots`, each a place on or in its wood and the direction a flower opens in there: a
+/// flower `size` metres across on each of the first ten while the species is in flower, and a fruit that
+/// hangs from the same spot, its top round the spot, while it is in fruit. A young plant neither flowers nor
+/// fruits.
 pub fn dress(g: &mut Grower, spots: &[(Vec3, Vec3)], size: f32) {
     let (flowers, fruit) = (g.recipe.flowers, g.recipe.fruit);
     if g.recipe.age == 0 {
@@ -58,13 +60,8 @@ pub fn dress(g: &mut Grower, spots: &[(Vec3, Vec3)], size: f32) {
             flower(g, at, (up, size), colour);
         }
         if let Some(colour) = fruit {
-            let drop = if flowers.is_some() { 0.9 } else { 0.3 };
-            ball(
-                &mut g.wood,
-                at - Vec3::Y * size * drop,
-                (size * 0.4, Vec3::Y),
-                colour,
-            );
+            let hung = at - Vec3::Y * size * 0.3;
+            ball(&mut g.wood, hung, (size * 0.4, Vec3::Y), colour);
         }
     }
 }

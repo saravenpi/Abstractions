@@ -76,7 +76,7 @@ fn aimed(
 }
 
 /// Returns true when part `index` of `species` has tissue worth taking.
-fn worth(species: &Species, index: usize) -> bool {
+pub fn worth(species: &Species, index: usize) -> bool {
     let part = species.body.parts.get(index);
     let tissue = part.and_then(|p| species.tissues.get(usize::from(p.tissue)).map(|t| (t, p)));
     tissue.is_some_and(|(t, p)| Class::of(t.kind, p.kind).is_some())

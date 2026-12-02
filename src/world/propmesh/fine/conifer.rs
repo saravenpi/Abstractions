@@ -16,8 +16,9 @@ use crate::world::propmesh::cover::Leaf;
 /// Branches in one whorl.
 const WHORL: u32 = 5;
 
-/// Lays the two needle cards of branch number `n` of `g` from `from` to `tip`: one flat, one rolled about
-/// the branch, so the bough has depth from every side. A bare tree grows none.
+/// Lays the two needle cards of branch number `n` of `g` from `from`, a point on its wood, towards `tip` and
+/// a fifth past it: one flat, one rolled about the branch, so the bough has depth from every side. A bare
+/// tree grows none.
 fn needles(g: &mut Grower, (from, tip): (Vec3, Vec3), heart: Vec3, n: u32) {
     if g.recipe.leaves.is_none() {
         return;
@@ -29,8 +30,8 @@ fn needles(g: &mut Grower, (from, tip): (Vec3, Vec3), heart: Vec3, n: u32) {
     for (k, side) in [flat, flat * 0.5 + up * 0.87].into_iter().enumerate() {
         let i = n * 2 + k as u32;
         let bough = Card {
-            from: from + along * 0.12,
-            along: along * 1.05,
+            from,
+            along: along * 1.2,
             side: side * wide,
             bend: Vec3::NEG_Y * along.length() * (0.08 + 0.2 * g.recipe.droop),
             leaf: Leaf::Needles,
@@ -52,7 +53,7 @@ fn branch(g: &mut Grower, from: Vec3, (w, b): (u32, u32), (length, share): (f32,
     let mid = from + out * length * 0.5 - Vec3::Y * length * 0.04;
     let tip = from + out * length + Vec3::Y * length * 0.1;
     g.limb(&[from, mid, tip], (0.018 + 0.02 * (1.0 - share), 0.006), 4);
-    needles(g, (from, tip), from, n);
+    needles(g, (from.lerp(mid, 0.24), tip), from, n);
     tip
 }
 
@@ -76,11 +77,6 @@ pub fn conifer(g: &mut Grower) {
         }
     }
     let top = at(&path, 1.0);
-    needles(
-        g,
-        (top - r.axis * 0.5, top + r.axis * 0.25),
-        top - r.axis,
-        9000,
-    );
+    needles(g, (at(&path, 0.9), top + r.axis * 0.15), top - r.axis, 9000);
     dress(g, &spots, 0.14);
 }

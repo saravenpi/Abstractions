@@ -15,7 +15,7 @@ use crate::world::propmesh::cover::Leaf;
 const MOST: usize = 4000;
 
 /// The plants of home that have a near look.
-const HOMES: [Plant; 15] = [
+pub(super) const HOMES: [Plant; 15] = [
     Plant::Oak,
     Plant::Pine,
     Plant::Cherry,
@@ -39,7 +39,7 @@ fn recipe(plant: Plant) -> Recipe {
 }
 
 /// Returns every recipe the checks grow: the plants of home, then a rosette and a stalk in flower and fruit.
-fn recipes() -> Vec<Recipe> {
+pub(super) fn recipes() -> Vec<Recipe> {
     let dressed = Recipe {
         flowers: Some([0.8, 0.1, 0.3]),
         fruit: Some([0.9, 0.4, 0.0]),

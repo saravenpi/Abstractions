@@ -62,7 +62,7 @@ pub const SPREAD: f32 = 0.9;
 /// Seconds a hit part takes to spring back.
 pub const FLINCH: f32 = 0.4;
 
-/// Longest push in body lengths of a hit part.
+/// Longest push in body lengths of a body that was hit: every part moves by it, so none leaves its socket.
 pub const FLINCH_PUSH: f32 = 0.25;
 
 /// Share of the pace left when every leg is broken.

@@ -30,7 +30,7 @@ pub fn archetypes(plan: Plan) -> u8 {
 pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world: &World) -> Body {
     let (plan, archetype) = form;
     if role.guild == Guild::Producer {
-        return finish(Kit::new(0).body, plan, role.habitat);
+        return finish(Kit::new(0, role.guild).body, plan, role.habitat);
     }
     let crawler = plan == Plan::Segmented && archetype % segmented::COUNT == 0;
     let cap = if crawler {
@@ -39,7 +39,7 @@ pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world:
         MAX_PARTS
     };
     let mut m = Make {
-        kit: Kit::new(cap),
+        kit: Kit::new(cap, role.guild),
         t: traits(role, history, world),
         guild: role.guild,
         habitat: role.habitat,

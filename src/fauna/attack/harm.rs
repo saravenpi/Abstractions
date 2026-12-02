@@ -59,12 +59,11 @@ fn wound(commands: &mut Commands, hit: &Hit, wounds: Option<Mut<Wounds>>) -> Wou
     }
 }
 
-/// Pushes the part `hit` struck of `beast` along the blow, by more the harder it hit.
+/// Pushes the body of `beast` that `hit` struck along the blow, by more the harder it hit.
 fn flinch(
     commands: &mut Commands,
     (hit, anchor): (&Hit, &Anchor),
     (beast, species): (&Beast, &Species),
-    part: usize,
 ) {
     let way = anchor.to_frame(hit.at + hit.along) - anchor.to_frame(hit.at);
     let along = beast.spot.rot.inverse() * way;
@@ -73,11 +72,9 @@ fn flinch(
         .min(1.0)
         * hit.outcome.harm();
     let push = along.as_vec3().normalize_or_zero() * FLINCH_PUSH * species.body.length * share;
-    commands.entity(hit.victim).insert(Flinch {
-        part: part as u8,
-        push,
-        age: 0.0,
-    });
+    commands
+        .entity(hit.victim)
+        .insert(Flinch { push, age: 0.0 });
 }
 
 /// Breaks the part `index` of `beast` when the blow carried more than it can take: it is marked
@@ -125,7 +122,7 @@ pub fn harm(
         let now = wound(&mut commands, hit, wounds);
         let part = beast.parts.iter().position(|p| *p == Some(hit.part));
         if let (Some(species), Some(part)) = (species, part) {
-            flinch(&mut commands, (hit, &*ctx.anchor), (&*beast, species), part);
+            flinch(&mut commands, (hit, &*ctx.anchor), (&*beast, species));
             let broke = (&mut *beast, species);
             snap(&mut commands, (hit, now), broke, (part, &mut asks));
         }

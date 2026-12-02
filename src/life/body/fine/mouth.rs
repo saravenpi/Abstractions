@@ -61,7 +61,7 @@ pub fn jaw(look: &Look, part: &Part, coat: &Coat) -> Skin {
 }
 
 /// Adds the teeth of the jaw `part` to `skin`: five on each rim, the fourth a long fang, hooked
-/// towards the throat.
+/// towards the throat. Each is rooted under the rim, inside the jaw, so its open root never shows.
 fn fangs(look: &Look, part: &Part, skin: &mut Skin) {
     let row = Row {
         axis: Vec3::NEG_Z,
@@ -73,7 +73,7 @@ fn fangs(look: &Look, part: &Part, skin: &mut Skin) {
         (0..5).map(move |i| {
             let u = 0.4 + 0.13 * i as f32;
             let half = girth(part, u);
-            let root = Vec3::new(side * 0.78 * half.x, -part.size.y * u, -0.85 * half.y);
+            let root = Vec3::new(side * 0.7 * half.x, -part.size.y * u, -0.7 * half.y);
             (root, part.size.z * if i == 3 { 0.45 } else { 0.22 })
         })
     });

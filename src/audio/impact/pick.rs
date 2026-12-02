@@ -1,10 +1,10 @@
 //! What the game side decides of an impact before it crosses: which recipe a blow takes, how big
-//! and how loud the bodies are, how far it carries, and which variant plays next.
+//! and how loud the bodies are, and how far it carries.
 
 use bevy::prelude::*;
 
 use super::kind::{Kind, Matter};
-use super::strike::{Strike, VARIANTS};
+use super::strike::Strike;
 use super::tune::{BLOW_JOULES, BLOW_REACH, LOUD_KG, PERSON_KG, SIZES};
 use crate::audio::hit::loudness;
 use crate::audio::spatial::tune::{HIT, TOUCH};
@@ -68,25 +68,5 @@ pub fn blow(blow: &Blow, weight: &Weight, joules: f32, matter: Matter) -> Strike
     Strike {
         heft: heft_of(weight),
         ..Strike::of(kind_of(blow), matter, loudness(joules))
-    }
-}
-
-/// The variant each recipe played last, so the next play of it moves on: a repeat is never the
-/// same sound twice in a row.
-#[derive(Resource, Debug, Clone, Default, PartialEq, Eq)]
-pub struct Rotor {
-    /// Plays of each recipe so far, in the order of [`Kind::ALL`].
-    plays: [u8; 27],
-}
-
-impl Rotor {
-    /// Returns `strike` with the next variant of its recipe.
-    pub fn turn(&mut self, strike: Strike) -> Strike {
-        let plays = &mut self.plays[strike.kind as usize];
-        *plays = plays.wrapping_add(1);
-        Strike {
-            variant: *plays % VARIANTS,
-            ..strike
-        }
     }
 }

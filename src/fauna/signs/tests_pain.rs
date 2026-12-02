@@ -4,26 +4,26 @@
 
 use bevy::prelude::*;
 
-use super::pain::{force, pain};
-use super::tune::SORE;
+use super::pain::{bark, force, pain};
+use super::tune::{HOARSE, SORE};
 use crate::audio::{AudioCue, Sound};
-use crate::combat::{Blow, Hit, Weight};
+use crate::combat::{Blow, Hit, Phase, Swing, Weight};
 use crate::fauna::Dead;
 use crate::fauna::beast::Beast;
 use crate::fauna::stage::run;
 use crate::life::signs::calls::Cry;
 
-/// The force of every cry of pain sent so far.
+/// The force of every cry of pain sent so far, and how many barks of attack.
 #[derive(Resource, Default)]
-struct Pains(Vec<u8>);
+struct Pains(Vec<u8>, usize);
 
-/// Keeps the force of each cry of pain sent.
+/// Keeps the force of each cry of pain sent, and counts the barks.
 fn count(mut sounds: MessageReader<Sound>, mut pains: ResMut<Pains>) {
     for sound in sounds.read() {
-        if let AudioCue::Call(call) = sound.cue
-            && call.cry == Cry::Pain
-        {
-            pains.0.push(call.force);
+        match sound.cue {
+            AudioCue::Call(call) if call.cry == Cry::Pain => pains.0.push(call.force),
+            AudioCue::Call(call) if call.cry == Cry::Attack => pains.1 += 1,
+            _ => {}
         }
     }
 }
@@ -49,8 +49,9 @@ fn blow(on: Entity, weight: Weight) -> Hit {
 fn staged() -> (App, Option<Entity>) {
     let (mut app, _) = super::stage::app(true);
     app.add_message::<Hit>()
+        .add_message::<Swing>()
         .init_resource::<Pains>()
-        .add_systems(Update, (pain, count).chain());
+        .add_systems(Update, (pain, bark, count).chain());
     run(&mut app, 5.0, 0.25);
     let world = app.world_mut();
     let mut beasts = world.query_filtered::<Entity, (With<Beast>, Without<Dead>)>();
@@ -98,4 +99,31 @@ fn a_hurt_animal_cries_once_per_blow() {
 fn heavier_blows_push_harder() {
     let forces = [Weight::Light, Weight::Heavy, Weight::Crushing].map(force);
     assert!(forces.windows(2).all(|w| w[0] < w[1]));
+}
+
+/// Returns the wind-up of a light attack by `by`.
+fn windup(by: Entity) -> Swing {
+    Swing {
+        by,
+        move_id: 0,
+        phase: Phase::Windup,
+        heavy: false,
+    }
+}
+
+/// The three chained blows of one combo bark once; an attack after [`HOARSE`] seconds barks again.
+#[test]
+fn a_combo_barks_once() {
+    let (mut app, Some(one)) = staged() else {
+        panic!("no animal was drawn on the living home planet");
+    };
+    for _ in 0..3 {
+        app.world_mut().write_message(windup(one));
+        run(&mut app, 0.35, 0.05);
+    }
+    assert_eq!(app.world().resource::<Pains>().1, 1);
+    run(&mut app, HOARSE, 0.05);
+    app.world_mut().write_message(windup(one));
+    run(&mut app, 0.05, 0.05);
+    assert_eq!(app.world().resource::<Pains>().1, 2);
 }

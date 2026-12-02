@@ -4,6 +4,13 @@
 //! harmonics miss the formants is as loud as one whose harmonics hit them; the envelope, the trill
 //! and the distance then set its level. The sub of a big body joins it at the same level after the
 //! tract, which would strip it, and the buzz of a scream moves the level of both.
+//!
+//! The follower learns each note afresh and holds through the rests, so a note never starts loud
+//! while it catches up ([`follow`]). A voice taken for another call fades out before it starts the
+//! new one ([`hand`]).
+
+mod follow;
+mod hand;
 
 use super::folds::{Folds, Push};
 use super::notes::Note;
@@ -12,14 +19,12 @@ use super::pulses::Pulses;
 use super::shape::Source;
 use super::tract::Tract;
 use super::tune::{BODY_RMS, FOLLOW, RETUNE};
-use crate::audio::dsp::filter::glide;
 use crate::audio::dsp::osc::{Phasor, sine};
 use crate::audio::dsp::rand::Noise;
 use crate::audio::spatial::{Ear, Spot};
 use crate::audio::voice::Layers;
-
-/// Lowest root mean square the level follower divides by.
-const FLOOR: f32 = 1e-3;
+use follow::Follow;
+use hand::Hand;
 
 /// Level of the second harmonic of a syrinx against its note.
 const SYRINX_SECOND: f32 = 0.12;
@@ -35,8 +40,8 @@ pub struct Throat {
     pub at: f32,
     /// Sample rate in hertz.
     rate: f32,
-    /// Per-sample coefficient of the level follower.
-    follow: f32,
+    /// The follower of the level of the shaped source.
+    level: Follow,
     /// The vocal folds.
     folds: Folds,
     /// The file.
@@ -49,8 +54,8 @@ pub struct Throat {
     tract: Tract,
     /// Breath and scrape.
     noise: Noise,
-    /// Mean square of the shaped source, followed.
-    power: f32,
+    /// The call it hands over to once it has faded out, if it was taken for one.
+    hand: Option<Hand>,
     /// The two ears: where the call comes from.
     pub ear: Ear,
     /// Samples since the start, to retune now and then.
@@ -65,14 +70,14 @@ impl Throat {
             live: false,
             at: 0.0,
             rate,
-            follow: glide(FOLLOW, rate),
+            level: Follow::new(FOLLOW, rate),
             folds: Folds::new(0.5),
             pulses: Pulses::default(),
             osc: [Phasor(0.0); 3],
             layers: Layers::default(),
             tract: Tract::default(),
             noise: Noise::new(seed),
-            power: 0.0,
+            hand: None,
             ear: Ear::new(1.0),
             tick: 0,
         }
@@ -92,8 +97,8 @@ impl Throat {
         self.folds = Folds::new(seed);
         self.layers = Layers::default();
         self.ear.place(spot, self.rate);
-        (self.plan, self.live) = (plan, true);
-        (self.at, self.power, self.tick) = (-spot.delay, 0.0, 0);
+        (self.plan, self.live, self.hand) = (plan, true, None);
+        (self.at, self.level, self.tick) = (-spot.delay, Follow::new(FOLLOW, self.rate), 0);
     }
 
     /// Returns the pitch factor of the vibrato now.
@@ -148,8 +153,8 @@ impl Throat {
         (x, deep)
     }
 
-    /// Renders one sample.
-    pub fn frame(&mut self) -> f32 {
+    /// Renders one sample of the call.
+    fn sound(&mut self) -> f32 {
         if !self.live {
             return 0.0;
         }
@@ -160,16 +165,18 @@ impl Throat {
             self.live = false;
             return 0.0;
         }
-        let (x, envelope, deep) = match self.plan.at(t) {
+        let (x, envelope, deep, onset) = match self.plan.at(t) {
             Some((note, u)) => {
                 let (x, deep) = self.excite(&note, u);
-                (x, note.envelope(u), deep)
+                (x, note.envelope(u), deep, Some(note.at))
             }
-            None => (0.0, 0.0, 0.0),
+            None => (0.0, 0.0, 0.0, None),
         };
         let shaped = self.tract.shape(x);
-        self.power += self.follow * (shaped * shaped - self.power);
-        let level = BODY_RMS / self.power.sqrt().max(FLOOR);
+        if let Some(onset) = onset {
+            self.level.hear(shaped, onset);
+        }
+        let level = self.level.gain(BODY_RMS);
         let rough = self.layers.buzz(self.plan.heft.buzz, self.rate);
         let voice = (shaped * level + deep) * envelope * self.trill() * rough * self.plan.gain;
         self.tract.carry(voice)

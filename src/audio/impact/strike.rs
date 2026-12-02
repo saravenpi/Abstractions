@@ -4,7 +4,7 @@
 use super::kind::{Kind, Matter};
 
 /// Width in bits of each packed field, in the order kind, matter, heft, level, size, variant.
-const WIDTHS: [u32; 6] = [5, 4, 2, 5, 6, 2];
+const WIDTHS: [u32; 6] = [6, 4, 2, 5, 6, 2];
 
 /// Steps the level is stored in.
 const LEVELS: f32 = 31.0;
@@ -63,7 +63,7 @@ impl Strike {
         ]
     }
 
-    /// Packs the strike into 24 bits, so that it crosses to the audio thread in one word.
+    /// Packs the strike into 25 bits, so that it crosses to the audio thread in one word.
     pub fn pack(self) -> u64 {
         let mut shift = 0;
         let mut bits = 0;

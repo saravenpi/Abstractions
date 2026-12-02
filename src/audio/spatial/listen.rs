@@ -158,16 +158,32 @@ pub struct Ground<'w> {
 }
 
 impl Ground<'_> {
-    /// Returns what lies between `from` and the `listener`: whether the source is under water and
-    /// whether the ground hides it. A sound the body holds is in the listener's own medium.
-    pub fn between(&self, listener: &Listener, from: Origin) -> Between {
-        let at = match from {
-            Origin::At(at, _) | Origin::Arrived(at, _) => at,
-            Origin::Flat | Origin::Held(..) => return Between::default(),
-        };
-        let (Some(anchor), Some(terrain)) = (self.anchor.as_deref(), self.terrain.as_deref())
-        else {
+    /// Returns what lies between `from` and the `listener` when nothing hides it: whether the
+    /// source is under water. A sound the body holds is in the listener's own medium.
+    pub fn open(&self, from: Origin) -> Between {
+        let (Some(at), Some(anchor), Some(terrain)) = (
+            placed(from),
+            self.anchor.as_deref(),
+            self.terrain.as_deref(),
+        ) else {
             return Between::default();
+        };
+        let surface = matches!(anchor.frame, Frame::Surface(_));
+        Between {
+            wet: surface && above_sea(anchor, terrain.globe(), at) < -DEEP,
+            hidden: false,
+        }
+    }
+
+    /// Returns `open` with whether the ground hides `from` from the `listener`: a line of terrain
+    /// samples, so ask it only of a sound that is heard at all.
+    pub fn hide(&self, listener: &Listener, from: Origin, open: Between) -> Between {
+        let (Some(at), Some(anchor), Some(terrain)) = (
+            placed(from),
+            self.anchor.as_deref(),
+            self.terrain.as_deref(),
+        ) else {
+            return open;
         };
         let surface = matches!(anchor.frame, Frame::Surface(_));
         let over = |p: Vec3| {
@@ -175,9 +191,17 @@ impl Ground<'_> {
             chart.y - terrain.height(chart.x, chart.z)
         };
         Between {
-            wet: surface && above_sea(anchor, terrain.globe(), at) < -DEEP,
             hidden: surface && hidden(over, listener.at, at),
+            ..open
         }
+    }
+}
+
+/// Returns where a source of the world is, or nothing for one with no place or one the body holds.
+fn placed(from: Origin) -> Option<Vec3> {
+    match from {
+        Origin::At(at, _) | Origin::Arrived(at, _) => Some(at),
+        Origin::Flat | Origin::Held(..) => None,
     }
 }
 

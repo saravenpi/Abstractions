@@ -105,7 +105,7 @@ impl Param {
 }
 
 /// Cues that can wait for the audio thread. More than that are dropped.
-const QUEUE: usize = 64;
+pub(super) const QUEUE: usize = 64;
 
 /// Everything the game tells the audio thread.
 #[derive(Debug)]

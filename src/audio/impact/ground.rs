@@ -5,7 +5,8 @@
 use bevy::prelude::*;
 
 use super::kind::{Kind, Matter};
-use super::pick::{Rotor, loud, origin, size};
+use super::pick::{loud, origin, size};
+use super::rotor::Rotor;
 use super::strike::Strike;
 use super::tune::{FOOT_MIN_KG, FOOT_REACH, PERSON_KG};
 use super::{far, send};

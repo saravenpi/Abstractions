@@ -1,12 +1,13 @@
 //! The jolt: how an animal shows a blow by its weight and its direction, laid over its brace. A light
 //! blow flinches it, a heavy one staggers it back on its legs, a crushing one buckles it to the
 //! ground and it rises again. The body moves about its hips, so the feet stay planted and the legs
-//! bend, as the brace moves it.
+//! bend, as the brace moves it. A blow during a jolt starts the next one from where the body stands
+//! and fades the old offsets out under it, so the body never snaps back between two blows.
 
 use bevy::math::Vec2;
 
 use super::brace::Brace;
-use super::tune::{JOLT, SHOCK};
+use super::tune::{JOLT, JOLT_BLEND, SHOCK};
 
 /// How hard an animal was struck, from the least.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -28,6 +29,9 @@ pub struct Jolt {
     pub push: Vec2,
     /// Seconds since the blow.
     pub age: f32,
+    /// The offsets of the jolt this one took the place of, as [`Jolt::offset`] gave them then,
+    /// faded out as this one builds: zero for a jolt of a still body.
+    pub from: [f32; 5],
 }
 
 impl Jolt {
@@ -37,6 +41,16 @@ impl Jolt {
             shock,
             push: push.normalize_or_zero(),
             age: 0.0,
+            from: [0.0; 5],
+        }
+    }
+
+    /// Returns a jolt of `shock` pushed along `push` that takes the place of this one, from the
+    /// offsets the body shows now.
+    pub fn then(&self, shock: Shock, push: Vec2) -> Self {
+        Self {
+            from: self.offset(),
+            ..Self::new(shock, push)
         }
     }
 
@@ -61,18 +75,35 @@ impl Jolt {
         }
     }
 
-    /// Returns `brace` of a body of hip height `height` with this jolt added at its depth: the hips
-    /// dropped, the weight thrown back along the push, the body pitched and turned away from it, the
-    /// neck snapped back.
-    pub fn over(&self, brace: Brace, height: f32) -> Brace {
+    /// Returns what this jolt adds to the brace now: the drop of the hips, the weight thrown back
+    /// as a share of the hip height, the pitch, the turn and the neck. Its own at its depth, and what
+    /// is left of the jolt it took the place of.
+    pub fn offset(&self) -> [f32; 5] {
         let [drop, shift, pitch, yaw, neck] = JOLT[self.shock as usize];
-        let d = self.depth();
+        let (d, (x, y)) = (self.depth(), (self.push.x, self.push.y));
+        let own = [
+            drop * d,
+            -shift * y * d,
+            -pitch * y * d,
+            -yaw * x * d,
+            neck * d,
+        ];
+        let k = (self.age / JOLT_BLEND).clamp(0.0, 1.0);
+        let left = 1.0 - k * k * (3.0 - 2.0 * k);
+        std::array::from_fn(|i| own[i] + self.from[i] * left)
+    }
+
+    /// Returns `brace` of a body of hip height `height` with this jolt added: the hips dropped, the
+    /// weight thrown back along the push, the body pitched and turned away from it, the neck
+    /// snapped back.
+    pub fn over(&self, brace: Brace, height: f32) -> Brace {
+        let [drop, shift, pitch, yaw, neck] = self.offset();
         Brace {
-            drop: brace.drop + drop * d,
-            shift: brace.shift - shift * height * self.push.y * d,
-            pitch: brace.pitch - pitch * self.push.y * d,
-            yaw: brace.yaw - yaw * self.push.x * d,
-            neck: brace.neck + neck * d,
+            drop: brace.drop + drop,
+            shift: brace.shift + shift * height,
+            pitch: brace.pitch + pitch,
+            yaw: brace.yaw + yaw,
+            neck: brace.neck + neck,
             ..brace
         }
     }

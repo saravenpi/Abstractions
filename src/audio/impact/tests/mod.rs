@@ -2,6 +2,7 @@
 //! repeats vary, loud events reach farther, and the game side picks the right recipe.
 
 mod game;
+mod guns;
 mod reach;
 mod sound;
 

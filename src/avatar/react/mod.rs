@@ -5,11 +5,13 @@
 //! staggers the whole body with the arms flung out, a crushing one knocks it down and it gets up
 //! again. A dodge ducks the body low with the arms swept back and a parry snaps the chest up into
 //! the blade. Each reaction builds, holds and lets go back to the pose it came from ([`shape`]);
-//! a stronger one takes the place of a weaker one, and a hitstop holds it where it is. The push
+//! a stronger one takes the place of a weaker one, blending from the pose the body shows ([`blend`]),
+//! and a hitstop holds it where it is. The push
 //! and the fall of the blow itself stay with the stagger of [`super::hurt`], which lays the body
 //! down on a fall: a knockdown then keeps to the chest, the head and the arms.
 
 mod beast;
+mod blend;
 mod limbs;
 mod shape;
 pub mod tune;
@@ -23,6 +25,7 @@ pub use shape::{React, Reaction};
 
 use bevy::prelude::*;
 
+use super::hurt::Reel;
 use super::own::Own;
 use super::{Avatar, AvatarSet};
 use crate::combat::{Evade, Hit, HitStop, Weight};
@@ -53,15 +56,23 @@ fn body_of(on: Entity, own: &Own) -> Entity {
 }
 
 /// Starts `kind` on `body`, pushed along `push` in the frame of the body, unless a stronger
-/// reaction holds it.
+/// reaction holds it. A reaction under way hands over from the pose it shows, on a body laid down
+/// by its stagger or not.
 fn start(
     commands: &mut Commands,
     body: Entity,
-    now: Option<&React>,
+    (now, reel): (Option<&React>, Option<&Reel>),
     (kind, push): (Reaction, Vec2),
 ) {
-    if now.is_none_or(|now| now.yields(kind)) {
-        commands.entity(body).insert(React::new(kind, push));
+    let fallen = reel.is_some_and(|reel| reel.fall);
+    match now {
+        Some(now) if now.yields(kind) => {
+            commands.entity(body).insert(now.then(kind, push, fallen));
+        }
+        None => {
+            commands.entity(body).insert(React::new(kind, push));
+        }
+        Some(_) => {}
     }
 }
 
@@ -70,18 +81,18 @@ fn start(
 pub fn struck(
     mut hits: MessageReader<Hit>,
     own: Own,
-    bodies: Query<(&GlobalTransform, Option<&React>), With<Avatar>>,
+    bodies: Query<(&GlobalTransform, Option<&React>, Option<&Reel>), With<Avatar>>,
     mut commands: Commands,
 ) {
     for hit in hits.read() {
         let body = body_of(hit.on, &own);
-        let Ok((placed, now)) = bodies.get(body) else {
+        let Ok((placed, now, reel)) = bodies.get(body) else {
             continue;
         };
         let local = placed.rotation().inverse() * -hit.normal;
         let push = Vec2::new(local.x, -local.z);
         let kind = reaction(&hit.weight, hit.guarded, hit.broke);
-        start(&mut commands, body, now, (kind, push));
+        start(&mut commands, body, (now, reel), (kind, push));
     }
 }
 
@@ -89,7 +100,7 @@ pub fn struck(
 pub fn evaded(
     mut evasions: MessageReader<Evade>,
     own: Own,
-    bodies: Query<Option<&React>, With<Avatar>>,
+    bodies: Query<(Option<&React>, Option<&Reel>), With<Avatar>>,
     mut commands: Commands,
 ) {
     for evasion in evasions.read() {
@@ -98,8 +109,8 @@ pub fn evaded(
             Evade::Parry { by, .. } => (*by, Reaction::Parry),
         };
         let body = body_of(by, &own);
-        if let Ok(now) = bodies.get(body) {
-            start(&mut commands, body, now, (kind, Vec2::ZERO));
+        if let Ok(held) = bodies.get(body) {
+            start(&mut commands, body, held, (kind, Vec2::ZERO));
         }
     }
 }

@@ -122,11 +122,8 @@ fn emit_shot(
     let seed = (io.time.elapsed_secs() * 1000.0) as u32;
     let stats = kind.stats();
     let wide = cone(&stats, state.ads, wear);
-    out.gunshots.write(crate::audio::Gunshot {
-        at: origin,
-        rifle: stats.two_handed,
-        family: kind.family(),
-    });
+    out.gunshots
+        .write(crate::audio::Gunshot { at: origin, kind });
     for pellet in 0..u32::from(stats.pellets) {
         out.shots.write(ShotFired {
             origin,

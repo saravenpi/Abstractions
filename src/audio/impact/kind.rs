@@ -59,11 +59,28 @@ pub enum Kind {
     Stampede,
     /// A spit thrown from a mouth: a wet hork.
     Spew,
+    /// A bow loosed: the string slaps home, the limbs snap and the arrow hisses away.
+    Twang,
+    /// An arrow drawn from the quiver and nocked: a rustle of fletching and a tap of wood.
+    Nock,
+    /// A charge beam fired: a crack, a falling zap and the hum of the emitter.
+    Zap,
+    /// A cell seated in a charge beam: a latch, then the whine of the emitter charging.
+    Cell,
+    /// A launcher fired: a deep hollow thoomp and the hiss of the shell leaving the tube.
+    Tube,
+    /// A shell slid down a launcher: a scrape, a thunk as it seats and the latch.
+    Slide,
+    /// A magazine swapped in a carbine: the release, the empty out, the full one slapped in and
+    /// the handle racked.
+    Magazine,
+    /// A shotgun broken open: the clack of the action and the two spent hulls that pop out.
+    Breech,
 }
 
 impl Kind {
     /// Every kind, in code order.
-    pub const ALL: [Kind; 27] = [
+    pub const ALL: [Kind; 35] = [
         Kind::Slash,
         Kind::Pierce,
         Kind::Blunt,
@@ -91,6 +108,14 @@ impl Kind {
         Kind::Quake,
         Kind::Stampede,
         Kind::Spew,
+        Kind::Twang,
+        Kind::Nock,
+        Kind::Zap,
+        Kind::Cell,
+        Kind::Tube,
+        Kind::Slide,
+        Kind::Magazine,
+        Kind::Breech,
     ];
 }
 

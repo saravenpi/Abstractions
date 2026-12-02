@@ -9,7 +9,8 @@
 use bevy::prelude::*;
 
 use super::kind::{Kind, Matter};
-use super::pick::{Rotor, loud, size};
+use super::pick::{loud, size};
+use super::rotor::Rotor;
 use super::strike::Strike;
 use super::tune::{FOOT_REACH, PERSON_KG, QUAKE_REACH};
 use super::{far, send};

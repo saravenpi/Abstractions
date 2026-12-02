@@ -14,6 +14,7 @@
 //! The close shot of a gun, the whoosh of a held tool and the contact of a tool on stone, wood or
 //! flesh stay in [`crate::audio::hit`]: this module adds the layers that physics alone does not give.
 
+mod arsenal;
 mod bank;
 mod bodies;
 mod boss;
@@ -23,6 +24,7 @@ mod guns;
 mod kind;
 mod layers;
 mod pick;
+mod rotor;
 mod strike;
 pub mod tune;
 
@@ -35,7 +37,7 @@ pub use bank::Bank;
 pub use ground::Footfall;
 pub use strike::Strike;
 
-use self::pick::Rotor;
+use self::rotor::Rotor;
 use super::Gunshot;
 use super::cue::AudioCue;
 use super::spatial::{Origin, Sound};

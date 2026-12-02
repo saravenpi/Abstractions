@@ -1,6 +1,7 @@
 //! One-shot sounds: a fixed pool of blip voices fed by cues, and the voices of the animals, each
 //! heard through its own ears from where its cue starts.
 
+mod blip;
 mod chirps;
 mod hits;
 pub(super) mod sounds;

@@ -1,6 +1,7 @@
 //! Cries of pain and of attack. An animal struck by a blow cries once for it, a yelp, a scream or a
 //! roar by the weight of the blow; a burst of blows in [`SORE`] seconds, the pellets of one shot,
-//! makes one cry. An animal that winds up an attack barks or roars, which tells the attack is coming.
+//! makes one cry. An animal that winds up an attack barks or roars, which tells the attack is coming;
+//! the chained blows of one combo bark once.
 //! A blow that kills makes no cry here: the death cry is the hearing's. Both are local, as the blows
 //! and the swings they come from are; each cry moves the mouth of the animal that makes it.
 
@@ -9,7 +10,7 @@ use bevy::prelude::*;
 
 use super::hear::heard;
 use super::sing::Sung;
-use super::tune::{HALF_LEVEL, SORE};
+use super::tune::{HALF_LEVEL, HOARSE, SORE};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::combat::{Hit, Phase, Swing, Weight};
@@ -32,7 +33,7 @@ pub struct Cries<'w, 's> {
     sounds: MessageWriter<'w, Sound>,
 }
 
-/// The animals that cried in pain lately, and the universe time they did.
+/// The animals that cried lately, in pain or in attack, and the universe time they did.
 #[derive(Default)]
 pub struct Sore(Vec<(Entity, f64)>);
 
@@ -118,11 +119,17 @@ pub fn pain(mut cries: Cries, mut hits: MessageReader<Hit>, mut sore: Local<Sore
     }
 }
 
-/// Makes each animal that winds up an attack bark it, or roar it when the attack is heavy.
-pub fn bark(mut cries: Cries, mut swings: MessageReader<Swing>) {
+/// Makes each animal that winds up an attack bark it, or roar it when the attack is heavy, once per
+/// [`HOARSE`] seconds: the chained blows of one combo wind up again and again but bark once.
+pub fn bark(mut cries: Cries, mut swings: MessageReader<Swing>, mut hoarse: Local<Sore>) {
+    let now = cries.clock.seconds;
+    hoarse.0.retain(|(_, at)| now - at < f64::from(HOARSE));
     for swing in swings.read() {
-        if swing.phase == Phase::Windup && cries.beasts.contains(swing.by) {
-            cries.cry(swing.by, Cry::Attack, if swing.heavy { 3 } else { 2 });
+        let winds = swing.phase == Phase::Windup && cries.beasts.contains(swing.by);
+        if !winds || hoarse.0.iter().any(|(e, _)| *e == swing.by) {
+            continue;
         }
+        hoarse.0.push((swing.by, now));
+        cries.cry(swing.by, Cry::Attack, if swing.heavy { 3 } else { 2 });
     }
 }

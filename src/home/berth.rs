@@ -26,10 +26,10 @@ impl Base {
         let apart = |a: DVec3, b: DVec3| (a - b - self.up * (a - b).dot(self.up)).length();
         let free = |at: &&(Vec2, Vec2)| others.iter().all(|o| apart(*o, self.floor(at.0)) > TAKEN);
         let (at, toward) = BERTHS.iter().find(free).unwrap_or(&BERTHS[0]);
-        let look = (*toward - *at).normalize();
+        let look = (toward.as_dvec2() - at.as_dvec2()).normalize();
         (
             self.floor(*at),
-            self.turn() * DVec3::new(look.x.into(), 0.0, look.y.into()),
+            (self.turn() * DVec3::new(look.x, 0.0, look.y)).normalize(),
         )
     }
 }

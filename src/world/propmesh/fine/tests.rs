@@ -76,8 +76,9 @@ fn sound(sheet: &Sheet, what: &str) {
         sheet.tangents.len(),
         sheet.uvs.len(),
         sheet.colours.len(),
+        sheet.sways.len(),
     ];
-    assert_eq!(lists, [count; 4], "{what}: one of each per corner");
+    assert_eq!(lists, [count; 5], "{what}: one of each per corner");
     assert_eq!(sheet.corners.len() % 3, 0, "{what}: whole triangles");
     assert!(
         sheet.corners.iter().all(|c| (*c as usize) < count),

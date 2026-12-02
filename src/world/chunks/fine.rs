@@ -16,10 +16,11 @@ use bevy::time::common_conditions::on_timer;
 
 use super::Chunks;
 use super::embed::Embedding;
-use super::finery::dress_props;
+use super::finery::{dress_props, match_leaves};
 use super::plan::Loaded;
 use super::scene::Scene;
 use super::spawn::Spawner;
+use crate::world::blades::BladeAssets;
 use crate::world::globe::ChunkId;
 use crate::world::ground::GroundMaterial;
 use crate::world::mesh::leaf_coord;
@@ -173,15 +174,19 @@ pub fn keep_props(
 }
 
 /// Registers the near look of the plants: after the chunks are mended, the looks whose mesh was replaced
-/// are dropped, the chunks are scanned twice a second, and one built look is put on per frame.
+/// are dropped, the chunks are scanned twice a second, one built look is put on per frame, and the leaves
+/// follow the fade and the shadow of their props.
 pub fn near_looks(app: &mut App) {
+    crate::world::propmesh::cover::plugin(app);
     let scan = on_timer(Duration::from_secs_f32(SCAN));
     app.add_systems(
         Update,
         (
             keep_props.run_if(any_with_component::<Refined>),
             refine_props.run_if(scan),
-            dress_props.run_if(any_with_component::<Refining>),
+            dress_props
+                .run_if(any_with_component::<Refining>.and_then(resource_exists::<BladeAssets>)),
+            match_leaves.run_if(any_with_component::<Refined>),
         )
             .chain()
             .after(super::mend)

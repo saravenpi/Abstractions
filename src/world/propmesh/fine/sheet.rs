@@ -18,6 +18,9 @@ pub struct Sheet {
     pub uvs: Vec<[f32; 2]>,
     /// Linear RGB colours, opaque.
     pub colours: Vec<[f32; 4]>,
+    /// How a corner sways in the wind: the metres it swings under a full push, and its phase from 0 to 1.
+    /// Wood stands still and keeps zero.
+    pub sways: Vec<[f32; 2]>,
     /// Corner numbers, three per triangle, wound counter-clockwise seen from the front.
     pub corners: Vec<u32>,
 }
@@ -41,7 +44,15 @@ impl Sheet {
         self.tangents.push([tangent.x, tangent.y, tangent.z, sign]);
         self.uvs.push(uv);
         self.colours.push([colour[0], colour[1], colour[2], 1.0]);
+        self.sways.push([0.0; 2]);
         (self.points.len() - 1) as u32
+    }
+
+    /// Makes the last corner added sway: `mark` holds the metres it swings and its phase.
+    pub fn swing(&mut self, mark: [f32; 2]) {
+        if let Some(last) = self.sways.last_mut() {
+            *last = mark;
+        }
     }
 
     /// Adds the two triangles of the four corners `[a, b, c, d]`, given counter-clockwise.
@@ -68,12 +79,16 @@ impl Sheet {
         self.tangents.extend(other.tangents.iter().map(combed));
         self.uvs.extend_from_slice(&other.uvs);
         self.colours.extend_from_slice(&other.colours);
+        let swung = |m: &[f32; 2]| [m[0] * scale, m[1]];
+        self.sways.extend(other.sways.iter().map(swung));
         self.corners.extend(other.corners.iter().map(|c| c + first));
     }
 
-    /// Converts the sheet into a mesh with normals, tangents, atlas coordinates and vertex colours.
+    /// Converts the sheet into a mesh with normals, tangents, atlas coordinates and vertex colours, and
+    /// with its sways as a second uv set when any corner sways.
     pub fn into_mesh(self) -> Mesh {
-        Mesh::new(
+        let swaying = self.sways.iter().any(|mark| mark[0] != 0.0);
+        let mesh = Mesh::new(
             PrimitiveTopology::TriangleList,
             RenderAssetUsages::default(),
         )
@@ -82,6 +97,10 @@ impl Sheet {
         .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, self.uvs)
         .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, self.tangents)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colours)
-        .with_inserted_indices(Indices::U32(self.corners))
+        .with_inserted_indices(Indices::U32(self.corners));
+        match swaying {
+            true => mesh.with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, self.sways),
+            false => mesh,
+        }
     }
 }

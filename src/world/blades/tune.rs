@@ -31,6 +31,10 @@ pub const SHORT: f32 = 0.6;
 /// dropped past that, so a tile the camera nears gains bands and never builds again what it holds.
 pub const BANDS: [f32; 4] = [0.08, 0.2, 0.6, 1.0];
 
+/// The lowest rank, 0 to 1, of a blade that bends along its length: the top of the second band, so the blades
+/// of the two bands built within about 20 m of the camera bend and the ones seen from afar stay one triangle.
+pub const FINE: f32 = 0.2;
+
 /// Metres the landing pad keeps blade roots off beyond its edge: about one blade length, so none leans over it.
 pub const PAD_MARGIN: f64 = 1.0;
 

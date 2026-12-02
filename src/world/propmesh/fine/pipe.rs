@@ -146,12 +146,20 @@ pub struct Card {
     pub rows: usize,
 }
 
-/// Adds `card` to `sheet`: two corners per row, shaded the same on both faces.
+/// Returns the phase, 0 to 1, of the sway of a card whose foot is at `foot`: the same for the same foot.
+fn phase(foot: Vec3) -> f32 {
+    let mixed = foot.dot(Vec3::new(12.9898, 78.233, 37.719)).sin() * 43_758.547;
+    mixed.rem_euclid(1.0).min(0.999)
+}
+
+/// Adds `card` to `sheet`: two corners per row, shaded the same on both faces. A corner sways further the
+/// further up the card it is, by the square of the way, so the foot of a card stays on its twig.
 pub fn card(sheet: &mut Sheet, card: &Card) {
     let [u0, v0, u1, v1] = tile(card.leaf);
     let rows = card.rows.max(1);
     let first = sheet.points.len() as u32;
     let face = card.side.cross(card.along).normalize_or(Vec3::Y);
+    let (reach, phase) = (card.along.length(), phase(card.from));
     for row in 0..=rows {
         let t = row as f32 / rows as f32;
         let middle = card.from + card.along * t + card.bend * t * t;
@@ -162,6 +170,7 @@ pub fn card(sheet: &mut Sheet, card: &Card) {
             let lean = if face.dot(swell) < 0.0 { -face } else { face };
             let frame = [swell + lean * FLAT, ahead, card.side];
             sheet.corner(at, frame, [u0 + (u1 - u0) * t, v], card.colour);
+            sheet.swing([t * t * reach, phase]);
         }
     }
     for a in (0..rows as u32).map(|row| first + 2 * row) {

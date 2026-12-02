@@ -65,13 +65,14 @@ fn hug(points: &mut [Vec3], ground: &dyn Fn(Vec2) -> f32) {
 /// Returns where the tip of a neck rooted at `anchor` and resting at `tip`, `length` long in all,
 /// reaches for under `brace` on a body turned `turn`: swung back about its root by the neck angle
 /// and drawn nearer by [`DRAW_IN`] of it, then thrown out ahead and a little down along the heading,
-/// [`THROW`] times its length away at full throw, so the neck straightens.
+/// lower or higher by the dip of the brace, [`THROW`] times its length away at full throw, so the
+/// neck straightens.
 fn thrown(anchor: Vec3, tip: Vec3, brace: &Brace, (turn, length): (Quat, f32)) -> Vec3 {
     let rest = tip - anchor;
     let swing = Quat::from_axis_angle(turn * Vec3::X, brace.neck);
     let drawn = swing * rest * (1.0 - DRAW_IN * brace.neck.abs().min(1.0));
     let level = (turn * Vec3::NEG_Z).with_y(0.0).normalize_or(Vec3::NEG_Z);
-    let ahead = (level - Vec3::Y * THROW_DIP).normalize();
+    let ahead = (level - Vec3::Y * (THROW_DIP + brace.dip)).normalize();
     let way = unit(drawn, ahead).lerp(ahead, brace.reach);
     let far = drawn.length() + (THROW * length - drawn.length()) * brace.reach;
     anchor + unit(way, ahead) * far

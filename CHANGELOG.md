@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The sun no longer shows a black centre. A planet or a moon that passed between you and the star, its night side toward you, was drawn as a black dot at least a pixel wide, most of the width of the star, for as long as it crossed the disc. A body that shows its night side is now drawn at its true size.
+### Fixed
+
+- Attacks land only where something you see reaches you. A creature strikes when the part that carries the blow (jaw, horn, paw, tail), as drawn in its pose, touches the robot, and it walks up until its drawn body reaches. Bosses no longer hit from afar: a Seismic Slam sends a ring that follows the ground and strikes where it passes a robot standing on it, a Rampage Charge strikes what the body runs into, and Bio Barrage bolts are aimed, fall with gravity and strike what the ball touches. Creature bodies collide along their drawn length, and hunters close in on their prey before it falls.
 
 ## [0.13.0] - 2026-11-25
 

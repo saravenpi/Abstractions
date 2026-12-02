@@ -5,12 +5,15 @@ use bevy::math::Vec2;
 
 use super::anatomy::{claws, mouth, neck, tail};
 use super::limbs::Broken;
+use super::span::Drawn;
 use super::tune::{
-    CHARGE_CONE, CHARGE_RANGE, CHARGE_ROOM, LUNGE_NECK, MOUTH, SHARE, SLACK, TRAMPLE_KG,
+    CHARGE_CONE, CHARGE_RANGE, CHARGE_ROOM, COMMIT, CONTACT, LUNGE_NECK, MOUTH, PAW, SHARE, STAMP,
+    TRAMPLE_KG, WEIGHT,
 };
 use crate::craft::matter::Class;
 use crate::life::Species;
 use crate::life::body::{Body, FeatureKind, Locomotion, PartKind};
+use crate::player::BODY_RADIUS;
 
 /// One way an animal hurts what is near it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -55,8 +58,23 @@ impl Kind {
         }
     }
 
-    /// Returns the metres from the middle of the body of `body` the attack reaches.
-    pub fn reach(self, body: &Body) -> f32 {
+    /// Returns the metres from its root the part that strikes gets to, along the ground, on the body
+    /// `drawn`: the nose of a bite, a lunge or a charge, a front foot thrown ahead for a swipe or a
+    /// trample, the tip of the tail for a sweep, each with the lean the blow throws the body into.
+    /// It is measured on the parts as they are drawn, so an animal goes for what its body reaches.
+    pub fn reach(self, drawn: &Drawn) -> f32 {
+        let lean = WEIGHT * drawn.body.length * COMMIT[self as usize];
+        match self {
+            Kind::Bite | Kind::Lunge | Kind::Charge => drawn.fore() + lean,
+            Kind::Swipe => drawn.paw(PAW[1]) + lean,
+            Kind::Trample => drawn.fore().max(drawn.paw(STAMP[1])) + lean,
+            Kind::Sweep => drawn.tail(),
+        }
+    }
+
+    /// Returns the metres the part that strikes is taken to travel in its blow on `body`, which sets
+    /// the speed and so the energy of the blow. It is a tuned length, not one read off the mesh.
+    pub fn throw(self, body: &Body) -> f32 {
         let half = 0.5 * body.length;
         match self {
             Kind::Bite => half + MOUTH,
@@ -92,18 +110,21 @@ impl Kind {
         SHARE[self as usize]
     }
 
-    /// Returns true when the attack can take on a target `gap` metres off in the frame of the body
-    /// whose way is the unit `facing`, in `body`.
-    pub fn fits(self, body: &Body, (gap, facing): (Vec2, Vec2)) -> bool {
+    /// Returns true when the attack can take on a robot whose middle is `gap` metres off in the frame
+    /// of the body `drawn`, whose way is the unit `facing`: the skin of the robot is within a hand of
+    /// where the part that strikes gets to, behind the body for a sweep and ahead of it for the
+    /// others. A charge wants room to run instead.
+    pub fn fits(self, drawn: &Drawn, (gap, facing): (Vec2, Vec2)) -> bool {
         let (dist, cos) = (gap.length(), facing.dot(gap.normalize_or_zero()));
+        let near = dist <= self.reach(drawn) + BODY_RADIUS + CONTACT;
+        let length = drawn.body.length;
         match self {
-            Kind::Sweep => cos < -0.5 && dist <= self.reach(body) * SLACK,
-            Kind::Trample => dist <= self.reach(body) * SLACK,
+            Kind::Sweep => cos < -0.5 && near,
             Kind::Charge => {
-                let near = CHARGE_ROOM * body.length;
-                dist >= near && dist <= CHARGE_RANGE + body.length && cos > CHARGE_CONE.cos()
+                let room = dist >= CHARGE_ROOM * length && dist <= CHARGE_RANGE + length;
+                room && cos > CHARGE_CONE.cos()
             }
-            _ => cos > 0.5 && dist <= self.reach(body) * SLACK,
+            _ => cos > 0.5 && near,
         }
     }
 }

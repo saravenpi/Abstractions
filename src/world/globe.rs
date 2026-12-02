@@ -16,6 +16,7 @@ mod ground;
 mod id;
 mod landform;
 mod life;
+mod locale;
 mod plates;
 pub mod quadtree;
 mod record;
@@ -27,6 +28,7 @@ mod season;
 mod site;
 mod sphere;
 mod star;
+mod survey;
 #[cfg(test)]
 mod tally;
 mod tangent;
@@ -47,6 +49,8 @@ mod tests_drainage;
 mod tests_flows;
 #[cfg(test)]
 mod tests_landform;
+#[cfg(test)]
+mod tests_locale;
 #[cfg(test)]
 mod tests_planet;
 #[cfg(test)]

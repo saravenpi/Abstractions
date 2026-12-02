@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The home base is a house you can enter. A habitat 14 m long and 9 m deep stands on a foundation, with thick walls, windows you see through, a roof you can stand on and a sliding door at the top of a ramp. `F` opens and closes the door from either side ("Open door", "Close door"). The leaf takes about a second and a half to slide, blocks the doorway while it is shut, and never shuts on a robot: it stays open while anyone stands in the doorway. In multiplayer every player sees the same door. Inside are three rooms: the workshop bay with the workbench, shelves and a machine, the hall with lockers and a console under a window that looks to the landing pad, and the repair bay.
 - A repair station in the repair bay of the habitat. Stand in its cradle, under the gantry, and press `F` ("Repair"): every part of the robot mends over a few seconds, the lights of the station brighten while it works, and the condition readout follows. It stops when the robot is whole, when you step out, or on `F` again ("Stop repair"). It costs nothing.
 - The yard of the base: a mast with the beacon, a dish and aerials, three solar panels cabled to the habitat, a water tank and a fuel tank by the pad, lamps on posts along the path that light at night, and crates of supplies.
+- More kinds of land. A living world now has 33 named places instead of six biomes: rainforest, savanna, mangrove, forest, woodland, grassland, steppe, shrubland, dunes, badlands, salt flat, cold desert, boreal forest, tundra, alpine meadow and marsh, with beach, sea cliff, bare rock and glacier on the shores and heights. Desert, ice, molten and airless worlds have their own: dunes and salt flats, ice sheet and blue ice, ash and lava fields, dust plains, dark basin floors and pale highlands. Each place follows from the climate there: the heat of the summer, the wetness, the distance from the sea, the slope, the rain shadow of a range and the side of a hill that faces the sun.
+- The borders between kinds of land are gradients: the colour of the ground blends from one to the next over the width of the climate change, with no line.
 
 ### Changed
 
@@ -60,6 +62,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Animals hear shots. A shot is heard from about 240 m, far beyond the sound of steps, and the animals that hear it turn wary or flee.
 - In multiplayer the largest animal of a planet makes the same attack for every player at the same moment: the stomp, the charge and the spit, with the same wind-up, aimed at the same player. The player who sees the animal first decides its attacks, and an attack that has begun finishes even if that player leaves. Each player is struck by what they see on their own screen.
 - In multiplayer an animal that leaves one player's view is handed to the player who still sees it at once, without the pause it had before, and animals far from every other player are sent three times a second instead of ten.
+- On planets of real size the tree line, bare rock and lasting snow now stand where the summer is cold enough, from the lapse rate of the air: high near the equator and low near the poles. Before, they stood at fixed heights of 30, 38 and 56 m above the sea, so the high plains inside the continents were painted as rock and snow. Small worlds keep their old heights.
+- The map and the planet seen from orbit paint the same kinds of land as the ground underfoot.
 
 ### Fixed
 

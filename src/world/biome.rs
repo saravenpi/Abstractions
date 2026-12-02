@@ -1,4 +1,22 @@
-//! Biomes: the climate regions that decide ground colors and plants.
+//! Biomes: the climate regions that decide ground colors and plants, and the tracts inside them that name
+//! and paint each place.
+
+mod blend;
+mod families;
+mod locale;
+mod look;
+mod rules;
+#[cfg(test)]
+mod tests_rules;
+mod tract;
+pub mod tune;
+mod worlds;
+
+pub use blend::Blend;
+pub use locale::Locale;
+pub use look::Look;
+pub use rules::weigh;
+pub use tract::Tract;
 
 use noise::{Fbm, MultiFractal, Perlin};
 

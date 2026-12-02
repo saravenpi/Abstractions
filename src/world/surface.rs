@@ -12,6 +12,9 @@ const ROCK_HEIGHT: f32 = 38.0;
 /// Height above sea level above which ground counts as snow.
 const SNOW_LINE: f32 = 56.0;
 
+/// Metres under the rock height at which the trees of a world shaped by its local ground stop.
+const ALPINE: f32 = 8.0;
+
 /// Height above sea level below which land counts as sand.
 const SAND_HEIGHT: f32 = 1.5;
 
@@ -47,6 +50,33 @@ pub enum Surface {
     River,
 }
 
+/// The heights above the sea level at which the land of one place changes, in metres: where its trees stop,
+/// where its rock lies bare and where its snow lasts the year round.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lines {
+    /// Height of the tree line: above it the ground is alpine meadow.
+    pub tree: f32,
+    /// Height above which the ground is bare rock.
+    pub rock: f32,
+    /// Height above which snow lies all year.
+    pub snow: f32,
+    /// Metres over which the alpine meadow fades in around the tree line.
+    pub band: f32,
+}
+
+impl Lines {
+    /// Returns the lines of a world shaped by its local ground alone, whose heights are tuned in metres of
+    /// the game rather than read from its climate: rock from 38 m, snow from the line of the biome.
+    pub fn of(biome: Biome) -> Self {
+        Self {
+            tree: ROCK_HEIGHT - ALPINE,
+            rock: ROCK_HEIGHT,
+            snow: snow_line(biome),
+            band: ALPINE,
+        }
+    }
+}
+
 /// Returns the snow line height above sea level for a biome.
 fn snow_line(biome: Biome) -> f32 {
     match biome {
@@ -74,11 +104,17 @@ fn seabed(height: f32, slope: f32, biome: Biome) -> Surface {
 
 /// Returns the surface of dry ground at `height` for a slope (rise over run) and a biome.
 pub fn land(height: f32, slope: f32, biome: Biome) -> Surface {
+    land_under(height, slope, biome, Lines::of(biome))
+}
+
+/// Returns the surface of dry ground at `height` for a slope (rise over run) and a biome, under the rock
+/// and snow heights of `lines`.
+pub fn land_under(height: f32, slope: f32, biome: Biome, lines: Lines) -> Surface {
     if slope > ROCK_SLOPE {
         Surface::Rock
-    } else if height > SEA_LEVEL + snow_line(biome) {
+    } else if height > SEA_LEVEL + lines.snow {
         Surface::Snow
-    } else if height > SEA_LEVEL + ROCK_HEIGHT {
+    } else if height > SEA_LEVEL + lines.rock {
         Surface::Rock
     } else if biome == Biome::Desert || height < SEA_LEVEL + SAND_HEIGHT {
         Surface::Sand

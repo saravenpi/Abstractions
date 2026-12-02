@@ -70,6 +70,8 @@ pub struct Gameplay {
     pub crosshair: Crosshair,
     /// Which toasts show, the short messages that say something happened.
     pub toasts: super::Toasts,
+    /// True to show the current quest step over the game.
+    pub quest_tracker: bool,
 }
 
 impl Default for Gameplay {
@@ -83,6 +85,7 @@ impl Default for Gameplay {
             reduce_motion: false,
             crosshair: Crosshair::default(),
             toasts: super::Toasts::All,
+            quest_tracker: true,
         }
     }
 }

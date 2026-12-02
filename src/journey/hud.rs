@@ -1,0 +1,122 @@
+//! The quest tracker: the current step of the quests as two lines over the game, its name and
+//! what to do with the key as it is bound. It follows the rules of the HUD: no panel, the HUD
+//! shadow, text in `TEXT`. It stands on the left edge under the coordinates, clear of the
+//! compass, the crosshair, the minimap and the hotbar, shows only while the player controls
+//! the game, and a setting hides it.
+
+use bevy::prelude::*;
+
+use super::progress::Progress;
+use super::quest;
+use crate::screens::{Screen, in_control};
+use crate::settings::{Persistent, Settings};
+use crate::ui::{Icon, KeyLine, OverWorld, Tone, icon, key_text, text, theme};
+
+/// Pixels from the top of the screen to the tracker: under the coordinates and the climate.
+pub const TOP: f32 = 200.0;
+
+/// Width in pixels of the tracker, in which its second line wraps.
+pub const WIDTH: f32 = theme::span(5);
+
+/// Marks the root of the tracker.
+#[derive(Component)]
+pub struct Tracker;
+
+/// Marks the line that names the current step.
+#[derive(Component)]
+pub struct StepName;
+
+/// Marks the line that says what to do.
+#[derive(Component)]
+pub struct StepWords;
+
+/// Returns true when the tracker shows: the player has `control`, the setting `wanted` it, and
+/// a `step` is current.
+pub fn visible(control: bool, wanted: bool, step: bool) -> bool {
+    control && wanted && step
+}
+
+/// The line that names the step: the icon of the quests and the place and name of the step.
+fn heading(title: String) -> impl Bundle {
+    let row = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::ICON_GAP),
+        ..default()
+    };
+    let name = (
+        StepName,
+        text(title, theme::FONT_SMALL, theme::TEXT),
+        TextLayout::no_wrap(),
+    );
+    (row, children![icon(Icon::Route, Tone::Plain), name])
+}
+
+/// Spawns the tracker for the world being entered, hidden, with the current step written.
+pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
+    let step = quest::current(&progress);
+    let title = step.map_or(String::new(), |step| quest::title(step, &progress));
+    let words = step.map_or(KeyLine::from(""), |step| step.line());
+    let root = Node {
+        position_type: PositionType::Absolute,
+        left: px(theme::EDGE),
+        top: px(TOP),
+        width: px(WIDTH),
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    let said = (StepWords, key_text(words, theme::FONT_SMALL, theme::TEXT));
+    commands.spawn((
+        Tracker,
+        OverWorld,
+        DespawnOnExit(Screen::Gameplay),
+        root,
+        Pickable::IGNORE,
+        Visibility::Hidden,
+        children![heading(title), said],
+    ));
+}
+
+/// Writes the current step when the journey changes.
+pub(super) fn fill(
+    progress: Res<Progress>,
+    mut name: Single<&mut Text, With<StepName>>,
+    mut words: Single<&mut KeyLine, With<StepWords>>,
+) {
+    let Some(step) = quest::current(&progress) else {
+        return;
+    };
+    name.set_if_neq(Text::new(quest::title(step, &progress)));
+    **words = step.line();
+}
+
+/// Shows the tracker while the player controls the game, the setting asks for it and a step is
+/// current. `control` says the keyboard and the mouse drive the player or the ship.
+pub(super) fn show(
+    In(control): In<bool>,
+    settings: Option<Res<Persistent<Settings>>>,
+    progress: Res<Progress>,
+    mut roots: Query<&mut Visibility, With<Tracker>>,
+) {
+    let wanted = settings.is_none_or(|settings| settings.gameplay.quest_tracker);
+    let step = quest::current(&progress).is_some();
+    let look = match visible(control, wanted, step) {
+        true => Visibility::Inherited,
+        false => Visibility::Hidden,
+    };
+    for mut visibility in &mut roots {
+        visibility.set_if_neq(look);
+    }
+}
+
+/// Registers the tracker.
+pub(super) fn plugin(app: &mut App) {
+    app.add_systems(OnEnter(Screen::Gameplay), spawn)
+        .add_systems(
+            Update,
+            (
+                fill.run_if(resource_changed::<Progress>),
+                in_control.pipe(show),
+            )
+                .run_if(in_state(Screen::Gameplay)),
+        );
+}

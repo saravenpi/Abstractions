@@ -26,6 +26,7 @@ mod ui_ops;
 use std::time::Duration;
 
 pub use breaking::{break_placed, spill};
+pub use place::PropPlaced;
 pub use station::{Near, bench_tris};
 
 use abstractions_net::chest::{Chests, PlacedProp};
@@ -177,6 +178,7 @@ pub fn plugin(app: &mut App) {
     app.init_state::<ChestScreen>()
         .init_resource::<ChestWorld>()
         .init_resource::<OpenChest>()
+        .add_message::<PropPlaced>()
         .add_systems(OnEnter(ChestScreen::Open), ui::spawn)
         .add_systems(OnExit(ChestScreen::Open), open::clear)
         .add_observer(ui_keys::on_activate)

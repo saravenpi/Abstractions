@@ -12,6 +12,7 @@ pub mod fauna;
 pub mod gear;
 pub mod home;
 pub mod icon;
+pub mod journey;
 pub mod life;
 pub mod map;
 pub mod menus;
@@ -117,5 +118,6 @@ impl Plugin for AppPlugin {
         app.add_plugins(PhysicsPlugins::default());
         modules(app);
         app.add_plugins(fauna::plugin);
+        app.add_plugins(journey::plugin);
     }
 }

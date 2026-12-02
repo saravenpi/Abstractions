@@ -58,15 +58,17 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
     }
 }
 
-/// Kicks the body of `m` on legs `leg` long down when a foot landed in this step: a body of full
-/// [`super::tune::Tune::heft`] sinks about [`THUD`] hip heights on the leg that takes its weight, and the
-/// spring that holds it over its feet, at twice the root frequency, brings it back up.
-fn thud(m: &mut Motion, leg: f32) {
-    if m.falls == 0 {
-        return;
+/// Kicks the sink of `m` on legs `leg` long down when a foot landed in this step of a near body, and
+/// returns the metres the body sinks under its hold after `dt` seconds: a body of full
+/// [`super::tune::Tune::heft`] sinks about [`THUD`] hip heights on the leg that takes its weight, and a
+/// spring as quick as the one that holds it over its feet brings it back up. The sink lies under the
+/// hold, so the reach of the legs, which caps the hold, never swallows it. A far body rides its ground.
+fn thud(m: &mut Motion, (leg, near): (f32, bool), dt: f32) -> f32 {
+    if near && m.falls != 0 {
+        let omega = 2.0 * TAU * m.tune.f;
+        m.root.sink.vel -= 2.0 * THUD * leg * omega * m.tune.heft();
     }
-    let omega = 2.0 * TAU * m.tune.f;
-    m.root.hold.vel.x -= 2.0 * THUD * leg * omega * m.tune.heft();
+    m.root.sink.step(&m.tune.body(), 0.0, dt)
 }
 
 /// Returns the height the body of `m` on legs of `body` is held at, held at `hold`, so that every planted
@@ -115,7 +117,7 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
             attitude(&m.feet, m.root.at, heading(m)).with_x(base)
         }
     };
-    thud(m, leg);
+    let sink = thud(m, (leg, drive.detail == Detail::Full), dt);
     let was = m.root.hold.at.x;
     let mut hold = m.root.hold.step(&m.tune.body(), target, dt);
     if drive.detail == Detail::Full {
@@ -124,5 +126,5 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let bob =
         -leg * (0.015 + 0.03 * m.clock.mix.trot) * walking * (2.0 * TAU * m.clock.phase).cos();
     let sway = 0.015 * leg * m.idle.shift() * (1.0 - walking);
-    place(m, hold, Vec3::new(sway, bob, 0.0), leg);
+    place(m, hold, Vec3::new(sway, bob + sink, 0.0), leg);
 }

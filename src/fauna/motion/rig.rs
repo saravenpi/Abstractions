@@ -76,6 +76,8 @@ pub struct Root {
     pub floor: f32,
     /// Seconds remaining to ease onto the reach of feet set down anew, at [`super::tune::EASE`].
     pub easing: f32,
+    /// Metres the body sinks under its hold on its footfalls, negative down, and how fast.
+    pub sink: Follow<f32>,
     /// Attitude of bodies that tilt into their way.
     pub tilt: Turn,
     /// Drawn place of the root this step.
@@ -149,6 +151,7 @@ impl Root {
             hold: Follow::new(Vec3::new(at.y, 0.0, 0.0), Vec3::ZERO),
             floor: at.y,
             easing: 0.0,
+            sink: Follow::new(0.0, 0.0),
             tilt: Turn::new(turn),
             place: at,
             turn,

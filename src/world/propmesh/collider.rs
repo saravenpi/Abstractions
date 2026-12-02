@@ -99,3 +99,18 @@ pub fn stone_reach(plant: Plant) -> Option<f32> {
         .map(|s| s.radius)
         .reduce(f32::max)
 }
+
+/// Returns the exact mesh collider of one boulder `scale` times its rest size, standing at the
+/// origin: the shape a rock lying in the world blocks bodies with.
+#[cfg(test)]
+pub fn boulder(scale: f32) -> Collider {
+    let placed = Placement {
+        pos: Vec3::ZERO,
+        yaw: 0.0,
+        scale,
+        plant: Plant::Boulder,
+        variant: 0,
+        lean: Vec2::ZERO,
+    };
+    stone_trimesh_on(&[placed], &Rig::PLAIN).expect("a boulder has a mesh")
+}

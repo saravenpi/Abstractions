@@ -46,8 +46,10 @@ pub use focus::{Link, spin};
 pub use globe::Globe;
 pub use ground::GroundMaterial;
 pub use lands::Reading;
-pub use layers::{ANIMALS, NOT_ANIMALS};
+pub use layers::{ANIMALS, GROUND, NOT_ANIMALS, is_ground};
 pub use meter::{Cost, Meter, STEPS as METER_STEPS};
+#[cfg(test)]
+pub use propmesh::boulder;
 pub use scatter::{Forest, Site, Wood, canopy_shade, forest};
 pub use sea::{Liquid, Reflected, wake};
 pub use surface::{Lines, Surface};

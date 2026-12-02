@@ -9,9 +9,9 @@ use super::math::{PUSH_PAD, depenetrate_offset, strip_inward};
 use crate::fauna::beast::Beast;
 use crate::fauna::bulk::capsule;
 use crate::life::body::Body;
-use crate::world::NOT_ANIMALS;
+use crate::world::{NOT_ANIMALS, is_ground};
 
-/// Sweeps a creature horizontally up to two slide rounds against nearby non-trimesh static solids.
+/// Sweeps a creature horizontally up to two slide rounds against nearby static solids, not the ground.
 pub(super) fn sweep(
     surround: &Surround,
     beast: &mut Beast,
@@ -84,7 +84,7 @@ fn slide(
     cur
 }
 
-/// Pushes a creature horizontally out of any overlapping non-trimesh solid collider.
+/// Pushes a creature horizontally out of any overlapping solid collider that is not the ground.
 fn unstick(
     surround: &Surround,
     beast: &mut Beast,
@@ -120,7 +120,7 @@ fn unstick(
     cur
 }
 
-/// Returns the first non-trimesh solid collider overlapping `shape` at `(probe, rot)`.
+/// Returns the first solid collider, not the ground, overlapping `shape` at `(probe, rot)`.
 fn first_overlap(
     surround: &Surround,
     shape: &Collider,
@@ -142,13 +142,14 @@ fn first_overlap(
     hit
 }
 
-/// Returns true when entity `e` is a solid non-terrain collider other than the local player.
+/// Returns true when entity `e` is a solid collider other than the local player: anything but the
+/// ground, a rock laid as a mesh included.
 fn is_solid(surround: &Surround, e: Entity, player_entity: Option<Entity>) -> bool {
     Some(e) != player_entity
         && surround
             .colliders
             .get(e)
-            .is_ok_and(|c| c.shape().as_trimesh().is_none())
+            .is_ok_and(|(c, layers)| !is_ground(c, layers))
 }
 
 /// Returns the render-space centre of the horizontal collision sphere for `beast` at `(xz, lift)`.

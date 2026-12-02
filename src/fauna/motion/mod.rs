@@ -74,6 +74,8 @@ mod tests_ik;
 #[cfg(test)]
 mod tests_joined;
 #[cfg(test)]
+mod tests_ledge;
+#[cfg(test)]
 mod tests_legs;
 #[cfg(test)]
 mod tests_plans;

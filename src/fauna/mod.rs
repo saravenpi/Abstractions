@@ -50,6 +50,8 @@ pub mod sync;
 #[cfg(test)]
 mod tests_boss;
 #[cfg(test)]
+mod tests_boulder;
+#[cfg(test)]
 mod tests_collide;
 #[cfg(test)]
 mod tests_detail;

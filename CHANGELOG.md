@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
 - Mouse drag and drop in the pack and the chest: drag an item between the pack grid, the hotbar, the armor slots and the chest grid to move, merge or swap it, and drag with the right button to carry half a stack. The pack screen now shows the robot itself, turning slowly, with its armor slots beside the body parts they cover, a backpack slot, and its health, shield and armor.
 - The pack screen has a backpack slot beside the robot: drop a backpack on it to wear it, and click it or drag it back to the pack to take it off. The robot on the screen wears your armor and your backpack.
+- The journey: an achievement tree of 42 nodes on four branches (survive, creatures, fly, friends) that grow from the landing, on its own screen behind `P`. A chain of 15 quest steps walks the first hour along it, from the first stone to the first orbit, and the current step shows as a line on the HUD with its key. Nothing is required: `X` on the journey screen skips a step and `H` hides the line. The journey is saved with each world, and a world from before it is credited with what it already holds.
 
 ### Changed
 

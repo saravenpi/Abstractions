@@ -27,6 +27,7 @@ Areas of `src/`, from the base to the top. A lower area must not import a higher
 | Navigation | `computer` (charts and the course), `map` |
 | Ship | `ship` |
 | Session | `net`, `update` |
+| Guidance | `journey` (the achievement tree and the quests; it reads `screens::playing` and `screens::in_control`, as the areas under it do) |
 | Screens | `menus` (with `menus/hud`), `screens` |
 
 Some imports still point upward today, for example `screens` using `menus::Menu`. Do not add new ones. A type that two layers need belongs in the lower one.

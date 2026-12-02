@@ -9,7 +9,7 @@ impl Span {
     /// Returns the unit direction away from the planet centre at vertex `(i, j)`.
     pub fn dir(&self, i: usize, j: usize) -> DVec3 {
         match self.node {
-            Some(id) => lattice::dir(id, i + self.first[0], j + self.first[1], self.n),
+            Some(id) => lattice::dir(id, i, j, self.n),
             None => {
                 let at = self.chart(i, j, 0.0);
                 self.terrain.up(at.x, at.y)

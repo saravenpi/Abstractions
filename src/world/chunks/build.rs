@@ -1,5 +1,7 @@
 //! Worker thread side of chunk streaming: everything a chunk needs, built without touching the world.
 
+use std::sync::Arc;
+
 use avian3d::prelude::*;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::{Aabb, MeshAabb};
@@ -17,7 +19,7 @@ use crate::world::caves::keep_rim;
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{
-    Frame, Lod, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
+    Frame, Lod, Relief, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
 };
 #[cfg(test)]
 use crate::world::mesh::{chunk_mesh, subsample};
@@ -59,6 +61,8 @@ pub struct NodeData {
     pub(super) aabb: Option<Aabb>,
     /// Whether the mesh carries the shape of the parent of the node as a morph target.
     pub(super) morphs: bool,
+    /// What the node drew, when its children morph to it.
+    pub(super) relief: Option<Arc<Relief>>,
 }
 
 /// Drops the CPU copy of a mesh once it is uploaded to the GPU.
@@ -67,22 +71,18 @@ pub fn render_only(mut mesh: Mesh) -> Mesh {
     mesh
 }
 
-/// Returns the farthest in metres a vertex of `mesh` moves to take the shape of its morph target.
-fn swell(mesh: &Mesh) -> f32 {
-    let shifts = mesh.morph_targets().into_iter().flatten();
-    shifts
-        .map(|shift| shift.position.length())
-        .fold(0.0, f32::max)
-}
-
 /// Builds the terrain-only mesh of quadtree node `id`, which morphs to the shape its parent draws
-/// when `over` is given. Its box and its bounds hold it at every step of the morph.
+/// when `over`, the relief of that parent, is given. Its box and its bounds hold it at every step
+/// of the morph. Taking the shape from the relief reads no ground, so it costs the node nothing
+/// that counts beside its own mesh.
 ///
-/// `terrain` must be the face chart view of the face of the node, and `over` the one its parent is
-/// built in.
-pub fn coarse(terrain: &Terrain, over: Option<&Terrain>, id: ChunkId) -> NodeData {
-    let (mesh, frame) = (morphing_mesh(terrain, over, id), node_frame(terrain, id));
-    let reach = swell(&mesh);
+/// `terrain` must be the face chart view of the face of the node.
+pub fn coarse(terrain: &Terrain, over: Option<&Relief>, id: ChunkId) -> NodeData {
+    let ((mesh, relief), frame) = (morphing_mesh(terrain, over, id), node_frame(terrain, id));
+    let shifts = mesh.morph_targets().into_iter().flatten();
+    let reach = shifts
+        .map(|shift| shift.position.length())
+        .fold(0.0, f32::max);
     let mut bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
     bounds.radii.0 -= f64::from(reach);
     bounds.radii.1 += f64::from(reach);
@@ -94,6 +94,7 @@ pub fn coarse(terrain: &Terrain, over: Option<&Terrain>, id: ChunkId) -> NodeDat
         bounds,
         aabb,
         morphs: mesh.has_morph_targets(),
+        relief: relief.map(Arc::new),
         mesh: render_only(mesh),
         frame,
     }

@@ -18,6 +18,7 @@ use bevy::prelude::*;
 use super::Chunks;
 use super::grow::path_of;
 use super::nodes::Node;
+use super::pace::Pace;
 use super::scene::Scene;
 use super::spawn::Spawner;
 use crate::world::globe::ChunkId;
@@ -109,7 +110,13 @@ impl Chunks {
     /// Takes out of `changes` the merge of every node whose children on the screen have not yet
     /// taken its shape whole, and returns true when it held one back. The children are on their
     /// way, see [`wanted`], and the merge passes a moment later with nothing left to move.
+    ///
+    /// A focus that flies fast holds nothing back: a merge frees the room the ground ahead needs,
+    /// and that ground must be there before the fog shows it.
     pub(super) fn hold(&self, changes: &mut Changes) -> bool {
+        if self.motion.pace != Pace::Calm {
+            return false;
+        }
         let before = changes.merges.len();
         let whole = |kid: ChunkId| {
             let node = self.nodes.live.get(&kid);

@@ -41,21 +41,9 @@ pub struct Span {
     size: f32,
     pub(super) node: Option<ChunkId>,
     pub(super) n: usize,
-    /// The vertex of the grid that counts as vertex `(0, 0)`: the low corner, or the first vertex
-    /// of the part a reader looks at.
-    pub(super) first: [usize; 2],
 }
 
 impl Span {
-    /// Returns this span counted from its vertex `first`: vertex and cell `(i, j)` of the result are
-    /// vertex and cell `first + (i, j)` of this one, read exactly as this one reads them.
-    pub fn counted_from(&self, first: [usize; 2]) -> Self {
-        Self {
-            first,
-            ..self.clone()
-        }
-    }
-
     /// Returns the span of chunk `coord` of the chart of `terrain`, cut into `n` cells per side.
     pub fn leaf(terrain: &Terrain, coord: IVec2, n: usize) -> Self {
         Self {
@@ -64,7 +52,6 @@ impl Span {
             size: CHUNK_SIZE,
             node: leaf_node(terrain, coord),
             n,
-            first: [0, 0],
         }
     }
 
@@ -81,14 +68,12 @@ impl Span {
             size: CHUNK_SIZE * leaves as f32,
             node: Some(id),
             n,
-            first: [0, 0],
         }
     }
 
     /// Returns the chart position of vertex `(i, j)`, offset by `shift` cells.
     pub fn chart(&self, i: usize, j: usize, shift: f32) -> Vec2 {
         let step = self.step();
-        let (i, j) = (i + self.first[0], j + self.first[1]);
         self.origin + Vec2::new((i as f32 + shift) * step, (j as f32 + shift) * step)
     }
 

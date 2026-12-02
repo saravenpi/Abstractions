@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::bands;
 use super::frame::Frame;
-use super::morph::Morph;
+use super::morph::{Morph, Relief};
 use super::patch::Patch;
 use super::span::Span;
 use super::style::Style;
@@ -21,7 +21,7 @@ use crate::world::scatter::Spread;
 use crate::world::shapes::FlatMesh;
 
 /// Points along one side of the lattice on which a node reads how thick its turf grows.
-pub(super) const LATTICE: usize = 5;
+const LATTICE: usize = 5;
 
 /// Adds the terrain of quadtree node `id`, cut into `n` cells per side, to `mesh` in `frame`.
 ///
@@ -40,21 +40,23 @@ pub fn fill_node(
 }
 
 /// Adds the terrain of a quadtree node to `mesh` as [`fill_node`] does, and gives every vertex the
-/// shape `morph`, when there is one, draws it with on the parent of the node. A deck never morphs.
+/// shape `morph`, when there is one, draws it with on the parent of the node. Returns the relief it
+/// drew, for the children of the node to morph to. A deck never morphs and has no relief.
 pub(super) fn fill_morphing(
     mesh: &mut FlatMesh,
     terrain: &Terrain,
     node: (ChunkId, usize),
     (frame, morph): (&Frame, Option<&Morph>),
     skirts: bool,
-) {
+) -> Option<Relief> {
     let (id, n) = node;
     let terrain = &terrain.spaced(spacing(terrain, id, n));
     let span = Span::node(terrain, id, n);
     let coarse = Style::coarse(span.step(), terrain.globe().lands());
     let skirt = |relief: f32| [0.0, skirt_depth(terrain, node, relief)][usize::from(skirts)];
     if !terrain.globe().has_ground() {
-        return bands::fill(mesh, &span, frame, skirt(0.0));
+        bands::fill(mesh, &span, frame, skirt(0.0));
+        return None;
     }
     let heights = span.heights();
     let style = Style {
@@ -69,14 +71,15 @@ pub(super) fn fill_morphing(
     );
     let thick = spread.as_ref().map(|s| move |w: Vec2| s.at(w));
     let thick = thick.as_ref().map(|t| t as &dyn Fn(Vec2) -> f32);
-    fill_to(mesh, (&patch, morph), (style, None), &|i, j| {
+    let colours = fill_to(mesh, (&patch, morph), (style, None), &|i, j| {
         dithered(terrain, &span, (i, j), thick)
     });
+    Some(Relief::of(frame, &patch, colours))
 }
 
 /// Returns the metres between two vertices of node `id` cut into `n` cells per side: the quarter turn of
 /// its face shared evenly, so every node of a level reads the ground alike.
-pub(super) fn spacing(terrain: &Terrain, id: ChunkId, n: usize) -> f32 {
+fn spacing(terrain: &Terrain, id: ChunkId, n: usize) -> f32 {
     let across = (1u64 << id.level) as f64 * n as f64;
     (terrain.globe().radius() * FRAC_PI_2 / across) as f32
 }

@@ -79,7 +79,7 @@ pub fn session(line: &str) -> Toast {
 
 /// What a note of the workshop starts with when it says something was made or put on, and the
 /// icon of each.
-const DEEDS: [(&str, Icon); 4] = [
+const DEEDS: [(&str, Icon); 3] = [
     ("Made ", Icon::Workshop),
     ("Equipped ", Icon::Shield),
     ("Wearing the ", Icon::Pack),

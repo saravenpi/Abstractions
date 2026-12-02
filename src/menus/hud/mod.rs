@@ -67,7 +67,7 @@ mod tests_status;
 mod units;
 
 pub use climate::HudWeather;
-pub use markers::{Marker, MarkerKind, MarkerPlace, MarkerSet, Markers};
+pub use markers::{Marker, MarkerKind, MarkerPlace, MarkerSet, Markers, Resolver};
 
 use std::time::Duration;
 

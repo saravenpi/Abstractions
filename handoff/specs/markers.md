@@ -14,6 +14,33 @@ A marker answers "where is it". Once the thing is large in view it answers that 
 
 `Base::home()` is 1.5 m above the middle of the roof of the container, the box the operator never leaves (`src/home/container.rs`). The marker over the world, the compass bearing, the minimap mark and the map pin all read it. Before, home was `Base::centre`, a spot on open ground about 17 m from the container. The pad keeps the marker of the ship. `Base::centre` still names the site for what is about the site: the reserved ground, the map reveal, the mending bay.
 
+## Where a marker is: three kinds of place, one resolver
+
+Added 2026-12-02 by `markers-one-resolver`. Code: `src/menus/hud/markers/resolve.rs`, tests in `src/menus/hud/markers/resolve/tests.rs`.
+
+A marker carries a `MarkerPlace`, one of three kinds:
+
+| Place | Frame | Who writes it |
+| --- | --- | --- |
+| `Body(body, point)` | The turning frame of a planet or moon: metres from its centre, +Y its spin axis. The point stays on the ground as the planet turns | Pins, home, the ship while landed, herds, tools, friends on a planet |
+| `Star(star, point)` | The frame of a star: metres from its centre, no spin | Friends in space |
+| `Anchor(point)` | The frame the world is drawn in this frame: the surface frame of the planet the player is on, or the frame of a star or a galaxy. Only good for the frame it was written in | The course, the ship in space |
+
+Five readers ask where a marker is, and they ask one `Resolver` (`crate::menus::Resolver`). A reader builds it from what it has: the anchor frame, the streamed `Planet`, the `Universe` and the time. A part left out only costs the answers that need it.
+
+| Method | Answer | Reader |
+| --- | --- | --- |
+| `in_anchor(place)` | The point in the anchor frame. A place on the planet the player is on is used as it is. A place on the streamed planet seen from the frame of its star is turned with the planet and moved to its place on its orbit. Any other body or star is its centre plus the offset, without spin | The compass and the markers over the world (`compass/aim.rs`) |
+| `near(place)` | The same, but nothing for a place only reached across space | The home mark (`compass/aim.rs`): away from its planet the way home stands for it |
+| `on_body(place, body)` | The point in the turning frame of `body`, or nothing for a place that is not on it. An anchor place is converted when the anchor is on that body, or over it while the world streams it | The minimap (`minimap/dots.rs`) and the flat map of a planet (`map/pins.rs`) |
+| `on_ground(place)` | The same with the body it found | "Look at this player" on the map (`map/side_act.rs`) |
+| `in_universe(place)` | The place in the universe: the centre of the body or star plus the offset, without spin | The charts (`map/spots.rs`), for a marker the chart has no row for |
+| `link(body)` | The link between the turning frame of `body` and the anchor frame: the one place the spin is applied | "Behind the planet" and the distance over the ground (`compass/horizon.rs`) |
+
+What stays with a reader is intent, not geometry: the ship has no compass mark while seated or off the planet it stands on, the home mark is aimed at only on its planet or over it, a favourite leaves the compass past 2 km, and a chart draws a marker on the dot of its planet, wherever on the planet it is.
+
+The map builds its resolver without the streamed planet. So from orbit the flat map of the planet below does not draw markers given in the anchor frame (the ship in space, the course), as before. Passing the planet to it would draw them under the ship; the owner has not asked for it.
+
 ## The rules
 
 | # | Rule | Numbers | Why | Source |

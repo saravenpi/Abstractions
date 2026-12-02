@@ -2,7 +2,12 @@
 //!
 //! Each system that knows of a place to show (home, the ship, friends, waypoints) rewrites its
 //! own markers every frame in [`MarkerSet::Fill`]; the compass, the minimap and the map only
-//! read them, after that set.
+//! read them, after that set. Where a marker is, in whichever frame a reader draws in, is the one
+//! answer of the [`Resolver`].
+
+mod resolve;
+
+pub use resolve::Resolver;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;

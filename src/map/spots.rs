@@ -4,12 +4,9 @@
 
 use bevy::math::{DVec3, Vec2};
 
-use crate::computer::{
-    Board, Dot, Line, Tab, Target, ship_position, system_point, target_position,
-};
-use crate::menus::{Marker, MarkerPlace};
-use crate::space::{Frame, UniPos};
-use crate::universe::Universe;
+use crate::computer::{Board, Dot, Line, Tab, Target, system_point};
+use crate::menus::{Marker, MarkerPlace, Resolver};
+use crate::space::UniPos;
 
 /// Returns `offset` seen from above: east to the right and north up, as the charts draw it.
 fn flat(offset: DVec3) -> Vec2 {
@@ -32,20 +29,6 @@ pub fn row_of(marker: &Marker, lines: &[Line]) -> Option<usize> {
         .find_map(|target| lines.iter().position(|line| line.target == *target))
 }
 
-/// Returns where in the universe the marker is, at `time` seconds, for a world anchored in
-/// `frame`.
-pub fn universe_at(
-    marker: &Marker,
-    (universe, frame): (&Universe, Frame),
-    time: f64,
-) -> Option<UniPos> {
-    match marker.place {
-        MarkerPlace::Body(body, _) => target_position(universe, Target::Body(body), time),
-        MarkerPlace::Star(star, pos) => Some(universe.star_position(star)? + pos),
-        MarkerPlace::Anchor(pos) => ship_position(universe, frame, pos, time),
-    }
-}
-
 /// Returns the chart point of the place `at` on the chart of `board`, with `span` metres a
 /// chart unit on a far chart. A system is drawn around its star with the logarithm of the
 /// distance, as [`system_point`] places it; far charts are drawn around the ship to scale.
@@ -56,15 +39,13 @@ pub fn chart_point(board: &Board, span: Option<f64>, at: UniPos) -> Option<Vec2>
     system_point(&board.lines, at)
 }
 
-/// What a view of the universe needs to place markers: the world, its frame and the time.
-pub type Sky<'a> = (&'a Universe, Frame, f64);
-
 /// What a chart is: its rows, its dots and the metres a chart unit stands for.
 pub type Chart<'a> = (&'a Board, &'a [(Dot, Vec2)], Option<f64>);
 
 /// Returns the chart point of `marker` on a chart: on the dot of the row it sits on, or at its
-/// place in the universe.
-pub fn place(marker: &Marker, (board, dots, span): Chart, sky: Sky) -> Option<Vec2> {
+/// place in the universe as `places` gives it. A chart of a system or of stars draws a planet as
+/// one dot, so a marker on a body the chart shows sits on that dot, wherever on the body it is.
+pub fn place(marker: &Marker, (board, dots, span): Chart, places: &Resolver) -> Option<Vec2> {
     if let Some(row) = row_of(marker, &board.lines) {
         let dot = Dot::Row(row);
         return dots
@@ -72,6 +53,5 @@ pub fn place(marker: &Marker, (board, dots, span): Chart, sky: Sky) -> Option<Ve
             .find(|(other, _)| *other == dot)
             .map(|(_, at)| *at);
     }
-    let at = universe_at(marker, (sky.0, sky.1), sky.2)?;
-    chart_point(board, span, at)
+    chart_point(board, span, places.in_universe(marker.place)?)
 }

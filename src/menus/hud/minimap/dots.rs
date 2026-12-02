@@ -13,7 +13,8 @@ use super::pose::Reader;
 use super::scope::Scope;
 use super::sight::spot;
 use crate::computer::spot as corner;
-use crate::menus::{Marker, MarkerKind, MarkerPlace, Markers};
+use crate::menus::{Marker, MarkerKind, Markers, Resolver};
+use crate::space::Frame;
 use crate::universe::BodyId;
 
 /// Marks the layer the coloured marks sit on.
@@ -83,15 +84,11 @@ pub struct Pool<'w, 's> {
     >,
 }
 
-/// Returns the point of `marker` on the planet the player is on, in metres from its centre,
-/// when the minimap draws it.
+/// Returns the point of `marker` on `body`, the planet the anchor is on, in metres from its
+/// centre in its turning frame, when the minimap draws it.
 fn on_ground(marker: &Marker, body: BodyId) -> Option<DVec3> {
     shape(marker.kind)?;
-    match marker.place {
-        MarkerPlace::Body(on, at) if on == body => Some(at),
-        MarkerPlace::Anchor(at) => Some(at),
-        MarkerPlace::Body(..) | MarkerPlace::Star(..) => None,
-    }
+    Resolver::on(Some(Frame::Surface(body))).on_body(marker.place, body)
 }
 
 /// Sizes, turns and colours the mark `dot` for `marker`.

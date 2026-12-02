@@ -12,9 +12,9 @@ use super::places::Places;
 use super::side::{Do, PinButton, PinRow, PlayerRow};
 use super::surface::Surface;
 use crate::computer::{Board, Go, Tab, Target, Typing};
-use crate::menus::{MarkerKind, MarkerPlace, Markers};
+use crate::menus::{MarkerKind, MarkerPlace, Markers, Resolver};
 use crate::saves::Pin;
-use crate::space::{Anchor, Frame};
+use crate::space::Anchor;
 use crate::universe::BodyId;
 
 /// Commits Go on `pin`, the pin at `index`, for a player on the planet `here`: on the planet of the pin it is
@@ -118,10 +118,9 @@ impl Desk<'_, '_> {
             return;
         };
         let frame = anchor.as_deref().map(|anchor| anchor.frame);
-        match (place, frame) {
-            (MarkerPlace::Body(body, at), _) => self.look(body, at),
-            (MarkerPlace::Anchor(at), Some(Frame::Surface(body))) => self.look(body, at),
-            (MarkerPlace::Star(star, _), _) => {
+        match (Resolver::on(frame).on_ground(place), place) {
+            (Some((body, at)), _) => self.look(body, at),
+            (None, MarkerPlace::Star(star, _)) => {
                 self.board.open(Tab::System, Some(Target::Star(star)));
                 *self.view.0 = Level::Chart;
             }

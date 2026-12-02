@@ -85,6 +85,8 @@ mod tests_icons;
 #[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
+mod tests_letters;
+#[cfg(test)]
 mod tests_lines;
 #[cfg(test)]
 mod tests_offer;

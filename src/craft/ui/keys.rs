@@ -188,8 +188,8 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if recipes && keys.just_pressed(ORE_KEY) {
         deed.press(Press::CycleMineral);
     }
-    let pressed = binds(pane, category).iter();
-    for bind in pressed.filter(|b| keys.just_pressed(b.code)) {
+    let all = binds(pane, category).iter();
+    for bind in all.filter(|b| keys.just_pressed(b.code)) {
         deed.press(bind.press);
     }
 }

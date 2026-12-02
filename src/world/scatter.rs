@@ -59,6 +59,8 @@ pub(crate) mod tests_river;
 #[cfg(test)]
 mod tests_root;
 #[cfg(test)]
+mod tests_sink;
+#[cfg(test)]
 mod tests_sphere;
 #[cfg(test)]
 pub(crate) mod tile;

@@ -2,7 +2,9 @@
 
 use bevy::prelude::*;
 
+use super::tune::SINK;
 use crate::world::CHUNK_SIZE;
+use crate::world::mesh::Lod;
 
 /// The terrain mesh of one chunk as a height field over its chart square.
 pub struct Relief<'a> {
@@ -61,5 +63,40 @@ impl<'a> Relief<'a> {
             let rise = Vec2::new(h(1, 1) - h(0, 1), h(1, 1) - h(1, 0));
             (h(1, 1) - (Vec2::ONE - part).dot(rise), rise / step)
         }
+    }
+
+    /// Returns the height the mesh of the chunk drawn on every `stride`-th vertex shows at chart position `w`:
+    /// its triangles split as the finest mesh splits them.
+    pub fn drawn(&self, w: Vec2, stride: usize) -> f32 {
+        let cells = self.cells / stride;
+        let step = CHUNK_SIZE / cells as f32;
+        let last = (cells - 1) as f32;
+        let cell = ((w - self.corner) / step)
+            .floor()
+            .clamp(Vec2::ZERO, Vec2::splat(last));
+        let part = (w - self.corner) / step - cell;
+        let (i, j) = (cell.x as usize, cell.y as usize);
+        let h = |a: usize, b: usize| self.heights[(i + a) * stride][(j + b) * stride];
+        match part.x + part.y <= 1.0 {
+            true => h(0, 0) + part.x * (h(1, 0) - h(0, 0)) + part.y * (h(0, 1) - h(0, 0)),
+            false => {
+                h(1, 1)
+                    - (1.0 - part.x) * (h(1, 1) - h(0, 1))
+                    - (1.0 - part.y) * (h(1, 1) - h(1, 0))
+            }
+        }
+    }
+
+    /// Returns how deep a prop of `scale` that stands at chart position `w`, `height` metres high on the
+    /// finest mesh, sinks so that it never floats over the coarser meshes the chunk is drawn with farther
+    /// off: as deep as the lowest of them lies under the finest there, at most [`SINK`] metres for a prop of
+    /// scale 1 and less for a smaller one.
+    pub fn sink(&self, w: Vec2, height: f32, scale: f32) -> f32 {
+        let strides = [Lod::Mid.stride(), Lod::Far.stride()];
+        let low = strides
+            .map(|s| self.drawn(w, s))
+            .into_iter()
+            .fold(height, f32::min);
+        (height - low).min(SINK * scale.clamp(0.0, 1.0))
     }
 }

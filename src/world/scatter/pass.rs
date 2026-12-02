@@ -12,7 +12,7 @@ use super::woods::limits;
 use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
 use crate::world::propmesh::grown::tris as prop_tris;
-use crate::world::propmesh::{Plant, VARIANTS};
+use crate::world::propmesh::{BIG, Plant, VARIANTS};
 use crate::world::{Biome, CHUNK_SIZE, SEA_LEVEL, Surface};
 
 /// Highest ground a willow may stand on.
@@ -96,13 +96,21 @@ impl Ctx<'_> {
             .map(|plant| (plant, at))
     }
 
-    /// Returns the height a prop of scale `scale` stands at: the visible terrain mesh, with rocks sunk into slopes.
+    /// Returns the height a prop of scale `scale` stands at: the visible terrain mesh, with rocks sunk into
+    /// slopes, and a big prop that stands on dry land sunk under the coarser meshes of the chunk, so it floats
+    /// over none of them.
     pub(super) fn rest(&self, w: Vec2, p: (Plant, f32), at: &Ground) -> f32 {
-        if self.relief.is_none() {
+        let Some(relief) = &self.relief else {
             return ground(self.terrain, w, p, at.height);
-        }
-        let dry_rock = at.height >= self.terrain.globe().sea_level() && rock(p.0);
-        at.height - f32::from(dry_rock) * sunk(at.slope, p.1)
+        };
+        let dry = at.height >= self.terrain.globe().sea_level();
+        let standing = dry && (p.0 as usize) < BIG && !rock(p.0);
+        let settle = if standing {
+            relief.sink(w, at.height, p.1)
+        } else {
+            0.0
+        };
+        at.height - f32::from(dry && rock(p.0)) * sunk(at.slope, p.1) - settle
     }
 
     /// Returns the prop the roll plants at chunk position `local`, if any, with its look drawn from `rng`: from

@@ -1,6 +1,7 @@
 //! Tests of scatter on true spheres: ground contact, true spacing, stable output and budgets.
 
 use super::spacing::{rock, room};
+use super::tune::SINK;
 use super::zones::{Tile, tiles};
 use super::*;
 use crate::world::CHUNK_SIZE;
@@ -21,7 +22,8 @@ fn lift(patch: &Patch, at: Vec3, up: Vec3) -> Option<f32> {
 }
 
 /// On a 3,000 m and a 40,000 m globe every prop origin lies within 5 cm of the terrain mesh along the local up,
-/// at face centres, edges and corners. Land rocks sit at or below it, never deeper than half their scale.
+/// at face centres, edges and corners. Land rocks sit at or below it, never deeper than half their scale, and
+/// the other big props of the land no deeper than [`SINK`] times their scale up to 1.
 #[test]
 fn props_sit_on_the_mesh_of_a_sphere() {
     let mut seen = 0;
@@ -31,7 +33,9 @@ fn props_sit_on_the_mesh_of_a_sphere() {
         for (p, _) in tile.scatter() {
             let (at, up) = (tile.point(p.pos), tile.turn(p.pos) * Vec3::Y);
             let gap = lift(&patch, at, up).expect("the prop stands over its own chunk");
-            let sink = f32::from(rock(p.plant) && p.pos.y > -0.5) * 0.5 * p.scale;
+            let standing = (p.plant as usize) < BIG && !rock(p.plant) && p.pos.y > -0.5;
+            let settle = f32::from(standing) * SINK * p.scale.min(1.0);
+            let sink = f32::from(rock(p.plant) && p.pos.y > -0.5) * 0.5 * p.scale + settle;
             let ok = gap <= 0.05 && gap >= -sink - 0.05;
             assert!(ok, "{:?} is {gap} m off the mesh on {zone:?}", p.plant);
             seen += 1;

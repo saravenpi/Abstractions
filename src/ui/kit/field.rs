@@ -108,7 +108,7 @@ fn frame(group: i32) -> impl Bundle {
 }
 
 /// The text of `field` as it shows idle, which takes the room left in its box.
-fn words(field: &TextField) -> impl Bundle {
+fn words(field: &TextField) -> impl Bundle + use<> {
     let (shown, dim) = field.shown(false);
     let colour = [theme::TEXT, theme::TEXT_2][usize::from(dim)];
     let node = Node {

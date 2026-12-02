@@ -30,14 +30,22 @@ pub fn label(content: impl Into<String>, size: f32, tone: Tone) -> impl Bundle {
 }
 
 /// The room of an icon followed by a label. Without an icon the room stays empty.
-pub fn entry(symbol: impl Into<Option<Icon>>, content: &str, size: f32, tone: Tone) -> impl Bundle {
+pub fn entry<S: Into<Option<Icon>>>(
+    symbol: S,
+    content: &str,
+    size: f32,
+    tone: Tone,
+) -> impl Bundle + use<S> {
     (
         Node {
             align_items: AlignItems::Center,
             column_gap: px(theme::GAP_S),
             ..default()
         },
-        children![icon_slot(symbol.into(), tone), label(content, size, tone)],
+        children![
+            icon_slot(symbol.into(), tone),
+            label(content.to_string(), size, tone)
+        ],
     )
 }
 

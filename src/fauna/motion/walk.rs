@@ -1,6 +1,6 @@
 //! Walking on legs: the gait clock, the feet, and the body held over them.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{E, TAU};
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -59,14 +59,16 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
 }
 
 /// Kicks the sink of `m` on legs `leg` long down when a foot landed in this step of a near body, and
-/// returns the metres the body sinks under its hold after `dt` seconds: a body of full
+/// returns the metres the body sinks under its hold after `dt` seconds. A body of full
 /// [`super::tune::Tune::heft`] sinks about [`THUD`] hip heights on the leg that takes its weight, and a
-/// spring as quick as the one that holds it over its feet brings it back up. The sink lies under the
-/// hold, so the reach of the legs, which caps the hold, never swallows it. A far body rides its ground.
+/// spring as quick as the one that holds it over its feet brings it back up: kicked at `e` times its
+/// angular frequency, a critically damped spring sinks exactly that far at its deepest. The sink lies
+/// under the hold, so the reach of the legs, which caps the hold, never swallows it. A far body rides
+/// its ground.
 fn thud(m: &mut Motion, (leg, near): (f32, bool), dt: f32) -> f32 {
     if near && m.falls != 0 {
         let omega = 2.0 * TAU * m.tune.f;
-        m.root.sink.vel -= 2.0 * THUD * leg * omega * m.tune.heft();
+        m.root.sink.vel -= E * THUD * leg * omega * m.tune.heft();
     }
     m.root.sink.step(&m.tune.body(), 0.0, dt)
 }

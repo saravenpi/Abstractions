@@ -225,3 +225,18 @@ pub const RETELL: f32 = 1.0;
 /// Seconds two tellings of an attack of the largest animal may differ on when it began and still be
 /// the same attack: the clocks of two machines are within a second of each other.
 pub const SAME: f32 = 1.0;
+
+/// Load in kilograms on a foot from which its footfall raises dust: a tonne.
+pub const PUFF_KG: f32 = 1000.0;
+
+/// Reach in metres of the dust of a footfall of [`PUFF_KG`]; it grows as the cube root of the load.
+pub const FOOT_REACH: f32 = 0.6;
+
+/// Seconds of flight a glob of spit trails behind it, and the opacity of that trail.
+pub const TAIL: (f32, f32) = (0.06, 0.45);
+
+/// Emissive share of its colour every glob of spit glows with, unitless, a gland or not.
+pub const GLOB_GLOW: f32 = 0.6;
+
+/// Reach of the splash of a glob of spit, in radii of the glob.
+pub const SPLASH_REACH: f32 = 6.0;

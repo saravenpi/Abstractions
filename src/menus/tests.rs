@@ -3,6 +3,7 @@
 
 mod backdrop;
 mod computer;
+mod crosshair;
 mod fit;
 mod fit_screens;
 mod flow;

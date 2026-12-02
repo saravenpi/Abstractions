@@ -32,10 +32,12 @@ pub const SHARD: Icon = Icon::Crystal;
 pub const ICE: Icon = Icon::Snow;
 /// Resin, a drop of plant gum.
 pub const RESIN: Icon = Icon::Water;
+/// The crosshair. Wants `point_scan`; it borrows the target that marks a zone.
+pub const CROSSHAIR: Icon = Icon::Zone;
 
 /// Every borrowed icon: the concept, the icon it borrows and the Material Symbols name of the
 /// glyph it wants. An empty name means the borrowed glyph is the wanted one.
-pub const BORROWED: [(&str, Icon, &str); 13] = [
+pub const BORROWED: [(&str, Icon, &str); 14] = [
     ("bloom", BLOOM, "flare"),
     ("invert the mouse", INVERT, ""),
     ("hitstop", HITSTOP, "front_hand"),
@@ -49,4 +51,5 @@ pub const BORROWED: [(&str, Icon, &str); 13] = [
     ("flint and obsidian", SHARD, ""),
     ("ice", ICE, "ac_unit"),
     ("resin", RESIN, ""),
+    ("crosshair", CROSSHAIR, "point_scan"),
 ];

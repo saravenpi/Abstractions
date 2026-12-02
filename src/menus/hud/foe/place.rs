@@ -12,6 +12,7 @@ use crate::fauna::Part;
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Placed};
+use crate::ui::crosshair::reach;
 
 /// Pixels between the top of the head on screen and the bottom of the strip.
 const LIFT: f32 = 8.0;
@@ -19,9 +20,19 @@ const LIFT: f32 = 8.0;
 /// Metres above the top of the animal the strip is anchored at.
 pub(super) const HEAD: f32 = 0.15;
 
-/// Half the side of the square around the crosshair the strip keeps out of, in pixels: past the
-/// ticks at their widest.
-const CLEAR: f32 = 28.0;
+/// Pixels the strip keeps beyond the ticks of the crosshair at their widest.
+const CLEAR: f32 = 4.0;
+
+/// Returns half the side of the square around the crosshair the strip keeps out of, in pixels,
+/// for a crosshair drawn at `scale` of its size: past its ticks at their widest.
+pub fn clear(scale: f32) -> f32 {
+    reach(scale) + CLEAR
+}
+
+/// Returns the pixels the strips keep off the crosshair at the size the settings of `lens` give it.
+pub(super) fn kept(lens: &Lens) -> f32 {
+    clear(lens.3.gameplay.crosshair.scale())
+}
 
 /// Returns where the render position `head` shows on a `screen` of interface pixels seen by
 /// `camera` through `lens`, or nothing when it is behind the camera or off the screen.
@@ -33,14 +44,14 @@ pub fn over(head: Vec3, camera: &GlobalTransform, (lens, screen): (Frustum, Vec2
 }
 
 /// Returns the left and the bottom of the strip from the centre of a `screen` for a head at `pos`:
-/// centred over it, [`LIFT`] above it, lifted clear of the crosshair, on whole pixels so it moves
-/// with its animal without steps.
-pub fn hung(pos: Vec2, screen: Vec2) -> (f32, f32) {
+/// centred over it, [`LIFT`] above it, lifted `clear` pixels off the crosshair, on whole pixels so
+/// it moves with its animal without steps.
+pub fn hung(pos: Vec2, screen: Vec2, clear: f32) -> (f32, f32) {
     let left = pos.x - screen.x / 2.0 - BAR.0;
     let bottom = screen.y / 2.0 - pos.y + LIFT;
-    let across = left < CLEAR && left + 2.0 * BAR.0 > -CLEAR;
-    let crossed = across && bottom < CLEAR && bottom + STRIP > -CLEAR;
-    let bottom = if crossed { CLEAR } else { bottom };
+    let across = left < clear && left + 2.0 * BAR.0 > -clear;
+    let crossed = across && bottom < clear && bottom + STRIP > -clear;
+    let bottom = if crossed { clear } else { bottom };
     let step = |v: f32| v.round();
     (step(left), step(bottom))
 }

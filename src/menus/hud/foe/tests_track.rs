@@ -7,7 +7,7 @@ use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
 use super::super::onscreen::place::Frustum;
-use super::place::{HEAD, crown, hung, over, rooted};
+use super::place::{HEAD, clear, crown, hung, over, rooted};
 use crate::space::{Anchor, Frame, Placed};
 use crate::universe::BodyId;
 
@@ -34,7 +34,7 @@ fn camera(n: u32) -> GlobalTransform {
 fn label(head: Vec3, eye: &GlobalTransform) -> Option<f32> {
     let (fov, screen) = LENS;
     let pos = over(head, eye, (Frustum::whole(fov, screen), screen))?;
-    let (left, _) = hung(pos, screen);
+    let (left, _) = hung(pos, screen, clear(1.0));
     Some(screen.x / 2.0 + left + 64.0)
 }
 

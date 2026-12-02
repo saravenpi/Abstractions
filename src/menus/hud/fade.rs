@@ -2,7 +2,7 @@
 //! lets it fade in or out over [`motion::FADE`] seconds when its element enters or leaves the
 //! set of `context::shown`, and hides it once it is gone, so nothing pops.
 //!
-//! A fade multiplies the opacity of every text and background under the root. The colours the
+//! A fade multiplies the opacity of every text, background and outline under the root. The colours the
 //! writers of the HUD wrote are remembered while it lasts: when a writer writes a new colour
 //! mid-fade, that colour becomes the one faded.
 
@@ -50,24 +50,31 @@ fn dim(memory: &mut Memory, entity: Entity, now: Color, level: f32) -> Color {
     shown
 }
 
-/// What a fade reads and writes under a root: the nodes below it and their colours.
+/// What a fade reads and writes under a root: the nodes below it and their colours, the edge of
+/// an edged crosshair among them.
 type Under<'w, 's> = (
     Query<'w, 's, &'static Children>,
     Query<'w, 's, &'static mut TextColor>,
     Query<'w, 's, &'static mut BackgroundColor>,
+    Query<'w, 's, &'static mut Outline>,
 );
 
 /// Sets the opacity of the root and everything under it to `level`.
-fn dim_under(root: Entity, level: f32, under: &mut Under, memory: &mut (Memory, Memory)) {
-    let (kids, texts, fills) = under;
+fn dim_under(root: Entity, level: f32, under: &mut Under, memory: &mut [Memory; 3]) {
+    let (kids, texts, fills, edges) = under;
     for below in std::iter::once(root).chain(kids.iter_descendants(root)) {
         if let Ok(mut color) = texts.get_mut(below) {
-            let out = dim(&mut memory.0, below, color.0, level);
+            let out = dim(&mut memory[0], below, color.0, level);
             color.set_if_neq(TextColor(out));
         }
         if let Ok(mut color) = fills.get_mut(below) {
-            let out = dim(&mut memory.1, below, color.0, level);
+            let out = dim(&mut memory[1], below, color.0, level);
             color.set_if_neq(BackgroundColor(out));
+        }
+        if let Ok(mut line) = edges.get_mut(below) {
+            let color = dim(&mut memory[2], below, line.color, level);
+            let dimmed = Outline { color, ..*line };
+            line.set_if_neq(dimmed);
         }
     }
 }
@@ -77,7 +84,7 @@ pub(super) fn step(
     (time, now): (Res<Time>, Res<Where>),
     mut gates: Query<(Entity, &mut Gate, &mut Visibility)>,
     mut under: Under,
-    mut memory: Local<(Memory, Memory)>,
+    mut memory: Local<[Memory; 3]>,
 ) {
     for (root, mut gate, mut visibility) in &mut gates {
         let before = gate.alpha;

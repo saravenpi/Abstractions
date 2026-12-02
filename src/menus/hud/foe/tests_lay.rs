@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use super::lay::{DIM, FULL, faint};
-use super::{FAR, Found, Label, SLOTS, lay};
+use super::{FAR, Found, Label, SLOTS, clear, lay};
 
 /// The screen of the tests in interface pixels.
 const SCREEN: Vec2 = Vec2::new(1280.0, 720.0);
@@ -24,7 +24,7 @@ fn found(distance: f32, pos: Vec2) -> Found {
 /// Returns the labels laid for `herd`.
 fn laid(herd: &mut [Found]) -> Vec<Option<Label>> {
     let (mut labels, mut taken) = (vec![None; SLOTS], Vec::new());
-    lay(herd, SCREEN, &mut labels, &mut taken);
+    lay(herd, (SCREEN, clear(1.0)), &mut labels, &mut taken);
     labels
 }
 

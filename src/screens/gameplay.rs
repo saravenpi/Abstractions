@@ -5,37 +5,55 @@ use bevy::prelude::*;
 use super::{Screen, in_control, playing};
 use crate::computer::Computer;
 use crate::menus::Menu;
+use crate::settings::{Persistent, Settings};
 use crate::space::{Location, Travel};
-use crate::ui::{WorldView, theme};
+use crate::ui::WorldView;
+use crate::ui::crosshair::{Part, centre, drawn};
 
 /// Marks the crosshair dot.
 #[derive(Component)]
 struct Crosshair;
 
-/// Spawns the centered crosshair dot.
-fn enter(mut commands: Commands) {
+/// Spawns the crosshair dot at the centre of the screen, at the size and in the colour of the
+/// crosshair options, the defaults in a rig without settings.
+fn enter(mut commands: Commands, settings: Option<Res<Persistent<Settings>>>) {
+    let look = settings.map_or_else(Default::default, |saved| saved.gameplay.crosshair);
     commands.spawn((
         DespawnOnExit(Screen::Gameplay),
         Node {
             position_type: PositionType::Absolute,
             width: percent(100),
             height: percent(100),
-            align_items: AlignItems::Center,
-            justify_content: JustifyContent::Center,
             ..default()
         },
         Pickable::IGNORE,
         children![(
-            Crosshair,
-            Node {
-                width: px(2),
-                height: px(2),
-                ..default()
-            },
-            BackgroundColor(theme::CROSSHAIR),
-            Visibility::Hidden,
+            centre(),
+            children![(
+                Crosshair,
+                Part::Dot,
+                drawn(Part::Dot, look, false),
+                Visibility::Hidden,
+            )],
         )],
     ));
+}
+
+/// The node, the fill and the edge of the crosshair dot.
+type Dot = (
+    &'static mut Node,
+    &'static mut BackgroundColor,
+    &'static mut Outline,
+);
+
+/// Draws the crosshair dot again when the settings change.
+fn restyle(settings: Res<Persistent<Settings>>, mut dots: Query<Dot, With<Crosshair>>) {
+    let (place, fill, edge) = drawn(Part::Dot, settings.gameplay.crosshair, false);
+    for (mut node, mut back, mut line) in &mut dots {
+        node.set_if_neq(place.clone());
+        back.set_if_neq(fill);
+        line.set_if_neq(edge);
+    }
 }
 
 /// Opens the pause menu on Escape.
@@ -123,6 +141,9 @@ pub(super) fn plugin(app: &mut App) {
                 in_control
                     .pipe(crosshair_visibility)
                     .run_if(in_state(Screen::Gameplay)),
+                restyle
+                    .run_if(in_state(Screen::Gameplay))
+                    .run_if(resource_exists_and_changed::<Persistent<Settings>>),
             ),
         );
 }

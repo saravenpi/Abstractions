@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Crosshair size and colour in the settings, under General, for players who lose the crosshair against the world. The size goes from 100 to 300 percent in five steps and scales the dot, the ticks of a drawn tool and the hit mark together. The colours are soft white, white, edged white (white with a black edge, which reads over any ground), yellow, cyan, magenta and green. A preview shows the crosshair over a bright sky, water and a dark cave as you change it. The defaults, 100 percent and soft white, are the crosshair as it was.
 - Solar eclipses happen for real. When a moon or a planet passes in front of the star, the body covers its disc, and the sunlight, the glare and the daylight of the sky drop by the share of the disc it hides. At totality the sky goes as dark as night, the stars come out and the corona shows around the star. A moon that passes behind its planet goes dark by the same rule, with a soft edge the width of the star.
 - Craftable workbench: place it like a chest, craft every recipe within 5 m of it, and break it with `H` to carry it on. It is saved with the world and shared in multiplayer.
 - Worn armor now shows on the robot: every Mineral Plate and Aegis piece is a set of plates on the head, chest, legs or boots in the colour of its mineral, with a cyan trim on shielded pieces, on your own body and on other players.

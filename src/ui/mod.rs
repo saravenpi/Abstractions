@@ -7,6 +7,7 @@ mod camera_tests;
 mod chrome;
 #[cfg(test)]
 mod color_rig;
+pub mod crosshair;
 mod focus;
 mod font;
 #[cfg(test)]

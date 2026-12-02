@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::{held, offset, seated, shod};
+use super::{held, lap, offset, seated, shod};
 use crate::avatar::animate::{Anim, Bone, Skeleton};
 use crate::avatar::neck::reach;
 use crate::avatar::pose::{Core, Pose};
@@ -55,6 +55,28 @@ pub fn posed(animated: &Pose, levers: &Levers, look: Vec2, share: f32) -> Pose {
     animated.plus(animated, -share).plus(&sat, share)
 }
 
+/// Returns the pose of a body whose animation gives `animated`, `share` of the way into the
+/// passenger seat: seated as the pilot is, its hands on its thighs and its boots flat, its head
+/// turned to `look` as far as the neck reaches.
+pub fn riding(animated: &Pose, look: Vec2, share: f32) -> Pose {
+    let head = reach(look);
+    let sat = seated(lap())
+        .with(Core::HeadYaw, head.x)
+        .with(Core::HeadPitch, head.y);
+    animated.plus(animated, -share).plus(&sat, share)
+}
+
+/// Returns the pose of a body whose animation gives `animated`, `share` of the way into the seat
+/// it holds: `seat` is the cockpit it sits in and whether in its passenger seat. A body that
+/// left its seat blends out of the pose of a pilot with the controls at rest.
+fn worn(seat: Option<(Cockpit, bool)>, animated: &Pose, look: Vec2, share: f32) -> Pose {
+    match seat {
+        Some((_, true)) => riding(animated, look, share),
+        Some((ship, false)) => posed(animated, &ship.shown, look, share),
+        None => posed(animated, &Levers::default(), look, share),
+    }
+}
+
 /// What the seat reads besides the body.
 type View<'w> = (Option<Res<'w, Heading>>, Option<Res<'w, BodyFade>>);
 
@@ -85,10 +107,10 @@ type Seated = (
     &'static Skeleton,
 );
 
-/// Seats every body: while its player is the pilot of a ship the root of the body is in the
-/// seat and the pose is the seated one, hands on the controls of that ship. The head of the
-/// player at this machine turns with the view. After leaving, the pose blends back out with
-/// the weight the animation still gives the seat.
+/// Seats every body: while its player sits in a ship the root of the body is in its seat and
+/// the pose is the seated one, hands on the controls of that ship for its pilot and on the
+/// thighs for its passenger. The head of the player at this machine turns with the view. After
+/// leaving, the pose blends back out with the weight the animation still gives the seat.
 pub fn sit(
     view: View,
     (cockpits, players): (Query<&Cockpit>, Query<&PlayerId>),
@@ -97,19 +119,19 @@ pub fn sit(
 ) {
     for (anim, mut root, parent, skeleton) in &mut bodies {
         let player = parent.parent();
-        let cockpit = cockpits.iter().find(|ship| ship.pilot == Some(player));
-        let place = cockpit.map_or(Vec3::ZERO, |_| offset());
+        let sat = |ship: &Cockpit| ship.seat_of(player).map(|passenger| (*ship, passenger));
+        let seat = cockpits.iter().find_map(sat);
+        let place = seat.map_or(Vec3::ZERO, |_| offset());
         if root.translation != place {
             root.translation = place;
         }
-        let share = seat_share(cockpit.is_some(), anim);
+        let share = seat_share(seat.is_some(), anim);
         if share <= 0.0 {
             continue;
         }
         let local = players.get(player).is_ok_and(|id| *id == PlayerId::LOCAL);
-        let look = pilot_look(&view, local && cockpit.is_some());
-        let levers = cockpit.map_or(Levers::default(), |ship| ship.shown);
-        let frames = locals(&posed(&anim.pose, &levers, look, share));
+        let look = pilot_look(&view, local && seat.is_some());
+        let frames = locals(&worn(seat, &anim.pose, look, share));
         for &segment in &skeleton.0 {
             if let Ok((bone, mut transform)) = bones.get_mut(segment) {
                 *transform = frames[bone.0 as usize];

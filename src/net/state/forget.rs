@@ -1,6 +1,8 @@
 //! Letting go of other players: those who left, those not heard from for [`STALE`] seconds,
 //! and everyone once the session is over.
 
+use std::collections::HashMap;
+
 use abstractions_net::wire::ServerMsg;
 use bevy::prelude::*;
 
@@ -31,8 +33,9 @@ pub fn forget(
 ) {
     for FromServer(msg) in from.read() {
         if let ServerMsg::Left(gone) = msg {
-            let piloted = remotes.pilots.contains_key(gone);
-            remotes.pilots.retain(|_, pilot| pilot != gone);
+            let crewed = |row: &HashMap<PlayerId, PlayerId>| row.contains_key(gone);
+            let piloted = crewed(&remotes.pilots) || crewed(&remotes.passengers);
+            remotes.unseat(*gone);
             remotes.robots.sweep(&mut commands, &|p, _| p != *gone);
             remotes.companions.sweep(&mut commands, &|p, _| p != *gone);
             remotes.vitals.sweep(&mut commands, &|p, _| p != *gone);

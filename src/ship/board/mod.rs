@@ -1,15 +1,19 @@
-//! Boarding: taking the seat of the landed ship and stepping out beside its hatch.
+//! Boarding: taking a seat of the landed ship and stepping out beside its hatch.
 
+mod crew;
 mod fleet;
+mod hatch;
 mod spot;
 
-pub use fleet::{BoardGrant, Fleet, SwapShip};
+pub use fleet::{BoardGrant, Fleet, SwapShip, piloting};
+pub use hatch::{Hatch, near_hatch};
 
 use avian3d::prelude::ColliderDisabled;
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use self::crew::Berth;
 use super::ShipEvent;
 use super::body::Ship;
 use super::deck::grounded;
@@ -20,7 +24,6 @@ use crate::computer::Computer;
 use crate::player::{EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
-use crate::sim::PlayerId;
 use crate::space::{Anchor, Location, Placed, Travel};
 use crate::world::Terrain;
 
@@ -74,23 +77,6 @@ fn in_reach(dock: &Dock, ship: &Ship, placed: &Placed, body: Vec3) -> bool {
     ship.landed && here && near && dock.location.travel == Travel::OnFoot
 }
 
-/// Whether the player on foot stands at the hatch of the landed ship, where the board key
-/// works, and whether the pilot waits for the ground beside it. The ship refreshes it every
-/// frame of play; anything may read it, for a prompt.
-#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Hatch {
-    /// True while the board key would seat the player.
-    pub near: bool,
-    /// True while the pilot of the landed ship cannot step out: no ground collider is loaded
-    /// beside the hatch yet.
-    pub waiting: bool,
-}
-
-/// Run condition: the player on foot stands at the hatch of the landed ship.
-pub fn near_hatch(hatch: Option<Res<Hatch>>) -> bool {
-    hatch.is_some_and(|hatch| hatch.near)
-}
-
 /// Switches the collider of a seated player body off when it is still on, as after a load.
 pub fn reseat(
     mut commands: Commands,
@@ -101,39 +87,34 @@ pub fn reseat(
     }
 }
 
-/// Applies an approved online boarding grant, swapping remote ship state in when needed, and seats
-/// the player inside the local `Ship` entity.
-fn apply_grant(
-    grant: BoardGrant,
-    dock: &mut Dock,
-    commands: &mut Commands,
-    (entity, ship, placed, vis): (Entity, &mut Ship, &mut Placed, &mut Visibility),
-) {
-    if let BoardGrant::Remote(s) = grant {
-        let mut next = Ship::at_rest(s.frame, s.pos, s.rot);
-        next.vel = s.vel;
-        next.landed = s.landed;
-        next.touching = s.landed;
-        next.damage = s.damage;
-        next.gear = s.gear;
-        next.stowed = s.gear < 0.5;
-        next.headlight = s.headlight;
-        *ship = next;
-        *placed = Placed {
-            pos: s.pos,
-            rot: s.rot,
-        };
-        dock.autopilot.cancel();
+/// The ship entity and the parts of it a grant writes, each touched only when it changes.
+type Hull<'a, 'w> = (
+    Entity,
+    &'a mut Mut<'w, Ship>,
+    &'a mut Mut<'w, Placed>,
+    &'a mut Mut<'w, Visibility>,
+);
+
+/// Hides the copy of the ship when someone else took it over, and seats the player when the
+/// server granted a seat. Returns true when a grant was applied, which ends the frame of boarding.
+fn settle(dock: &mut Dock, commands: &mut Commands, (entity, ship, placed, vis): Hull) -> bool {
+    let fleet = dock.fleet.as_deref_mut();
+    if fleet.is_some_and(|fleet| std::mem::take(&mut fleet.yield_local)) {
+        **vis = Visibility::Hidden;
+        commands.entity(entity).insert(ColliderDisabled);
     }
-    *vis = Visibility::Inherited;
-    commands.entity(entity).remove::<ColliderDisabled>();
-    dock.location.travel = Travel::InShip;
-    commands.queue(|world: &mut World| seat(world, true));
-    dock.events.write(ShipEvent::Boarded);
+    let Some(grant) = dock.fleet.as_deref_mut().and_then(|f| f.granted.take()) else {
+        return false;
+    };
+    let parts = (entity, &mut **ship, &mut **placed, &mut **vis);
+    crew::apply_grant(grant, dock, commands, parts);
+    true
 }
 
 /// Seats the player near a landed ship on the interact key, and on the same key puts the
 /// player back on the ground beside the hatch, with the motors stopped and the autopilot off.
+/// In a session the server gives the seat: the pilot seat, or the passenger seat of a ship that
+/// has a pilot.
 pub fn board(
     mut dock: Dock,
     mut commands: Commands,
@@ -142,21 +123,8 @@ pub fn board(
     mut eyes: Single<&mut Transform, OnlyEyes>,
 ) {
     let (entity, mut ship, mut placed, mut vis) = ship.into_inner();
-    if dock
-        .fleet
-        .as_deref_mut()
-        .is_some_and(|f| std::mem::take(&mut f.yield_local))
-    {
-        *vis = Visibility::Hidden;
-        commands.entity(entity).insert(ColliderDisabled);
-    }
-    if let Some(grant) = dock.fleet.as_deref_mut().and_then(|f| f.granted.take()) {
-        apply_grant(
-            grant,
-            &mut dock,
-            &mut commands,
-            (entity, &mut ship, &mut placed, &mut vis),
-        );
+    let parts = (entity, &mut ship, &mut placed, &mut vis);
+    if settle(&mut dock, &mut commands, parts) {
         return;
     }
     let busy = dock
@@ -164,37 +132,26 @@ pub fn board(
         .as_deref()
         .is_some_and(|state| *state.get() == Computer::Open);
     let docked = ship.landed && grounded(dock.skies.planet());
-    let online = dock.fleet.as_deref().is_some_and(|f| f.online);
-    let active_id = dock.fleet.as_deref().and_then(|f| f.active);
-    let local_ok = (!online || active_id.is_some()) && docked && dock.anchor.frame == ship.frame;
-    let near_local = local_ok && in_reach(&dock, &ship, &placed, player.translation);
+    let owned = dock
+        .fleet
+        .as_deref()
+        .is_none_or(|f| !f.online || f.active.is_some());
+    let near_local = owned && docked && in_reach(&dock, &ship, &placed, player.translation);
     if dock.location.travel == Travel::OnFoot {
-        let remote_id = dock.fleet.as_deref().and_then(|f| f.near_remote);
-        let near = !busy && (near_local || (online && remote_id.is_some()));
-        dock.hatch.set_if_neq(Hatch {
-            near,
-            waiting: false,
-        });
         *dock.spot = None;
-        let target = if near_local { active_id } else { remote_id };
-        embark(&mut dock, &mut commands, near, (online, target));
+        embark(&mut dock, &mut commands, near_local && !busy, busy);
         return;
+    }
+    if !busy {
+        crew::take_helm(&mut dock);
     }
     if busy || !docked || dock.anchor.frame != ship.frame {
-        dock.hatch.set_if_neq(Hatch {
-            near: near_local,
-            waiting: false,
-        });
+        dock.hatch.set_if_neq(Hatch::near(near_local));
         *dock.spot = None;
         return;
     }
-    disembark(
-        &mut dock,
-        &mut commands,
-        (&mut ship, &placed),
-        &mut eyes,
-        near_local,
-    );
+    let parts = (&mut *ship, &*placed);
+    disembark(&mut dock, &mut commands, parts, &mut eyes, near_local);
 }
 
 /// Offers leaving to the pilot of the landed ship while the ground beside the hatch is ready.
@@ -207,14 +164,16 @@ fn disembark(
 ) {
     let feet = dock.step_out(placed);
     dock.hatch.set_if_neq(Hatch {
-        near,
         waiting: feet.is_none(),
+        ..Hatch::near(near)
     });
     let here = feet.map(|feet| dock.anchor.to_frame(feet));
     let spot = here.or(*dock.spot);
     *dock.spot = here;
+    let free = dock.fleet.as_deref().is_some_and(|fleet| fleet.helm_free);
     if here.is_some() {
-        dock.interact.offer(Verb::Leave, "");
+        dock.interact
+            .offer(Verb::Leave, if free { "helm" } else { "" });
     }
     let key = dock.settings.controls.keys.ship.board;
     let pressed = dock.interact.pressed(Verb::Leave, &dock.keys, key);
@@ -224,25 +183,29 @@ fn disembark(
     }
 }
 
-/// Offers boarding to the player on foot `near` a landed ship hatch, either seating immediately
-/// offline or queueing an online boarding request for `target`.
-fn embark(
-    dock: &mut Dock,
-    commands: &mut Commands,
-    near: bool,
-    (online, target): (bool, Option<PlayerId>),
-) {
+/// Offers boarding to the player on foot: the local ship when `near_local`, else in a session
+/// the remote ship in reach, unless the board computer is open and the player `busy`. It seats
+/// the player at once out of a session, and asks the server for a seat in one. At a ship whose
+/// two seats are taken it only says so.
+fn embark(dock: &mut Dock, commands: &mut Commands, near_local: bool, busy: bool) {
+    let fleet = dock.fleet.as_deref();
+    let berth = fleet.map_or_else(Berth::default, |fleet| fleet.berth(near_local));
+    let near = near_local || (!busy && berth.online && berth.target.is_some());
+    dock.hatch.set_if_neq(Hatch {
+        full: !near && !busy && berth.full,
+        ..Hatch::near(near)
+    });
     if !near {
         return;
     }
-    dock.interact.offer(Verb::Board, "");
+    dock.interact.offer(Verb::Board, berth.seat);
     let key = dock.settings.controls.keys.ship.board;
     if !dock.interact.pressed(Verb::Board, &dock.keys, key) {
         return;
     }
-    if online {
-        if let (Some(fleet), Some(target)) = (dock.fleet.as_deref_mut(), target) {
-            fleet.pending_board = Some(target);
+    if berth.online {
+        if let Some(fleet) = dock.fleet.as_deref_mut() {
+            fleet.pending_board = berth.target;
         }
         return;
     }
@@ -269,7 +232,7 @@ fn leave(
         seat(world, false);
     });
     if let Some(fleet) = dock.fleet.as_deref_mut().filter(|f| f.online) {
-        fleet.pending_leave = fleet.active;
+        fleet.stepped_out();
     }
     dock.events.write(ShipEvent::Left);
 }

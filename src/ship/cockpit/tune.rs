@@ -135,8 +135,15 @@ pub const SCREEN_GLOW: (f32, f32) = (0.8, 1.0);
 /// second it is hidden, between them it fades out.
 pub const DRAW: Range<f32> = 70.0..90.0;
 
-/// Where the canopy hinges: across the back of the mouth, on the line of the roof of the hull.
-pub const HINGE: Vec3 = Vec3::new(0.0, 1.27, -0.85);
+/// Where the canopy hinges: across the back of the mouth, behind the head of the passenger, on
+/// the top edge of the hoop.
+pub const HINGE: Vec3 = Vec3::new(0.0, 1.42, 0.2);
+
+/// From the pilot seat to the passenger seat behind it, in metres: a seat pitch that leaves the
+/// knees and the boots of the passenger clear of the back of the pilot seat, and a step up, so
+/// the passenger looks out over the head of the pilot. Everything of the passenger seat, its
+/// shell, its pads, its harness and the eyes of the body in it, is the pilot seat moved by this.
+pub const TANDEM: Vec3 = Vec3::new(0.0, 0.2, 1.05);
 
 /// How far the canopy opens, in radians, and how fast it swings, in radians per second.
 pub const CANOPY_OPEN: (f32, f32) = (1.0, 0.7);

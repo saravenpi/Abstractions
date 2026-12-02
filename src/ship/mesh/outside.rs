@@ -31,8 +31,9 @@ const PANEL: (f32, f32, (f32, f32)) = (-2.95, -2.5, (0.2, 0.75));
 const STEPS: (f32, f32, [(f32, f32); 2]) = (-1.74, -1.46, [(0.14, 0.3), (0.5, 0.66)]);
 
 /// Stations of the aerial on the spine, like the stations of a blade: height, z of the leading
-/// edge and of the trailing edge, and half thickness. Its foot is inside the spine.
-pub(super) const AERIAL: [[f32; 4]; 2] = [[1.0, -0.14, 0.2, 0.02], [1.38, 0.2, 0.36, 0.012]];
+/// edge and of the trailing edge, and half thickness. Its foot is inside the spine, behind the
+/// hoop of the canopy.
+pub(super) const AERIAL: [[f32; 4]; 2] = [[1.0, 0.56, 0.9, 0.02], [1.6, 0.9, 1.06, 0.012]];
 
 /// Returns the section of the heat shield at a station: a box with chamfered edges.
 fn box_section([z, half, top, bottom]: [f32; 4]) -> Section {

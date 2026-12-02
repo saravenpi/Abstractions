@@ -7,9 +7,10 @@ use super::frame::{FUSELAGE, JOINT, POST, PRE, SIDES, SPINE, rim};
 use super::plating::{cone, plating};
 use crate::ship::solid::Solid;
 
-/// Where the mouth of the cockpit starts and ends along z. The joint between the nose and the
-/// body lies between the two.
-pub const MOUTH: (f32, f32) = (-2.2, -0.9);
+/// Where the mouth of the cockpit starts and ends along z: it is open over both seats, and ends
+/// at the back of the passenger seat. The joint between the nose and the body lies between the
+/// two.
+pub const MOUTH: (f32, f32) = (-2.2, 0.15);
 
 /// Half width of the mouth at its front, at the joint and at its back. It stays inside the
 /// foot of the canopy, so the glass covers all of it.

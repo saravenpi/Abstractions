@@ -7,10 +7,12 @@ use bevy::prelude::*;
 
 use super::Remote;
 use super::bodies::Bodies;
-use super::fleet_sync::{Context, apply_event};
+use super::fleet_seats::apply_event;
+use super::fleet_sync::Context;
 use super::track::Remotes;
 use crate::net::link::{FromServer, Link};
 use crate::player::Player;
+use crate::ship::cockpit::Cockpit;
 use crate::ship::{Fleet, Ship};
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Clock, Location, Placed, Travel};
@@ -38,28 +40,49 @@ pub struct Scene<'w, 's> {
     remote_placed: Query<'w, 's, &'static Placed, With<Remote>>,
 }
 
-/// Returns the owner id of the nearest landed unpiloted remote ship within [`BOARD_RANGE`] when on foot.
-fn nearest_remote(remotes: &Remotes, scene: &Scene) -> Option<PlayerId> {
+/// The landed remote ships within [`BOARD_RANGE`] of a player on foot.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+struct Near {
+    /// The nearest one with a free seat: its owner id, and whether its pilot seat is taken.
+    open: Option<(PlayerId, bool)>,
+    /// Whether one of them has both seats taken.
+    full: bool,
+}
+
+/// Returns the landed remote ships within [`BOARD_RANGE`] when on foot: the nearest with a free
+/// seat, and whether one is full.
+fn nearest_remote(remotes: &Remotes, scene: &Scene) -> Option<Near> {
     let anchor = scene.anchor.as_deref()?;
     let travel = scene.location.as_deref().map(|l| l.travel)?;
     if travel != Travel::OnFoot {
         return None;
     }
     let body_pos = scene.player.single().ok()?.translation;
-    let mut best = (BOARD_RANGE, None);
-    for (&ship_id, track) in &remotes.ships {
-        if !track.latest.landed || remotes.pilots.contains_key(&ship_id) {
-            continue;
-        }
+    let (mut best, mut near) = (BOARD_RANGE, Near::default());
+    for (&ship_id, track) in remotes.ships.iter().filter(|(_, t)| t.latest.landed) {
         let Some(placed) = track.puppet.and_then(|e| scene.remote_placed.get(e).ok()) else {
             continue;
         };
         let dist = body_pos.distance(anchor.to_render(placed.pos));
-        if dist < best.0 {
-            best = (dist, Some(ship_id));
+        let crewed = remotes.pilots.contains_key(&ship_id);
+        let full = crewed && remotes.passengers.contains_key(&ship_id);
+        near.full |= full && dist < BOARD_RANGE;
+        if !full && dist < best {
+            (best, near.open) = (dist, Some((ship_id, crewed)));
         }
     }
-    best.1
+    Some(near)
+}
+
+/// Writes what a player on foot or a passenger may do about the seats: the remote ship in
+/// reach and the seat it offers, and whether the pilot seat of the ship ridden is empty.
+fn offer(fleet: &mut Fleet, remotes: &Remotes, scene: &Scene) {
+    let near = nearest_remote(remotes, scene).unwrap_or_default();
+    let riding = fleet.riding;
+    fleet.near_remote = near.open.map(|(ship, _)| ship);
+    fleet.near_crewed = near.open.is_some_and(|(_, crewed)| crewed);
+    fleet.near_full = near.full && near.open.is_none();
+    fleet.helm_free = riding.is_some_and(|ship| !remotes.pilots.contains_key(&ship));
 }
 
 /// Applies incoming server ship pilot events, syncs session start and finds nearby remote ships.
@@ -84,7 +107,7 @@ pub fn hear(
             && fleet.joined != Some(you)
         {
             fleet.joined = Some(you);
-            fleet.active = Some(you);
+            (fleet.active, fleet.riding) = (Some(you), None);
             fleet.yield_local = false;
             if scene
                 .location
@@ -102,7 +125,7 @@ pub fn hear(
         }
     }
     if let Some(fleet) = fleet.as_deref_mut() {
-        fleet.near_remote = nearest_remote(&remotes, &scene);
+        offer(fleet, &remotes, &scene);
     }
 }
 
@@ -119,19 +142,26 @@ pub fn act(mut link: ResMut<Link>, mut fleet: Option<ResMut<Fleet>>) {
     }
 }
 
-/// Resets shared fleet state and restores local ship visibility/collider when leaving a session.
+/// Resets shared fleet state, restores local ship visibility/collider and empties its seats of
+/// the other players when leaving a session. The player at this machine is seated again by the
+/// ship itself.
 pub fn reset(
     mut commands: Commands,
     mut remotes: ResMut<Remotes>,
     mut fleet: Option<ResMut<Fleet>>,
-    mut ships: Query<(Entity, &mut Visibility), With<Ship>>,
+    mut ships: Query<(Entity, &mut Visibility, Option<&mut Cockpit>), With<Ship>>,
 ) {
-    remotes.pilots.clear();
+    if !(remotes.pilots.is_empty() && remotes.passengers.is_empty()) {
+        remotes.vacate(None);
+    }
     if let Some(fleet) = fleet.as_deref_mut().filter(|f| f.online) {
         *fleet = Fleet::default();
-        if let Ok((entity, mut vis)) = ships.single_mut() {
+        if let Ok((entity, mut vis, cockpit)) = ships.single_mut() {
             *vis = Visibility::Inherited;
             commands.entity(entity).remove::<ColliderDisabled>();
+            if let Some(mut cockpit) = cockpit {
+                (cockpit.pilot, cockpit.passenger) = (None, None);
+            }
         }
     }
 }

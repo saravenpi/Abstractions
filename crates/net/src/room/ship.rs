@@ -1,10 +1,11 @@
-//! Shared ship ownership and authority inside the room: who flies which ship and who sends its state.
+//! Shared ship ownership and authority inside the room: who flies which ship and who sends its
+//! state. Who sits in which seat is in `berth`.
 
 use super::Room;
 use super::seat::{Recent, Sent};
 use crate::host::{ConnId, Outbox};
 use crate::log::PlayerId;
-use crate::wire::{Record, ServerMsg, ShipAct, ShipEvent};
+use crate::wire::{Record, ShipAct};
 
 /// State buffer and control ownership for one player's ship in the room.
 #[derive(Debug)]
@@ -15,6 +16,8 @@ pub(super) struct ShipHold {
     pub(super) authority: Option<PlayerId>,
     /// Player currently sitting in the pilot seat.
     pub(super) pilot: Option<PlayerId>,
+    /// Player currently sitting in the passenger seat.
+    pub(super) passenger: Option<PlayerId>,
     /// True after the owner left the session while a friend still pilots this ship.
     pub(super) owner_gone: bool,
     /// Circular buffer of recent ship state records.
@@ -48,7 +51,7 @@ impl Fleet {
     }
 
     /// Finds the hold slot of `ship_id` or allocates a free slot owned and authored by `ship_id`.
-    fn ensure(&mut self, ship_id: PlayerId) -> Option<usize> {
+    pub(super) fn ensure(&mut self, ship_id: PlayerId) -> Option<usize> {
         if let Some(idx) = self.slot_of(ship_id) {
             return Some(idx);
         }
@@ -57,6 +60,7 @@ impl Fleet {
             id: ship_id,
             authority: Some(ship_id),
             pilot: None,
+            passenger: None,
             owner_gone: false,
             recent: Recent::default(),
         });
@@ -107,97 +111,6 @@ impl Room {
         match act {
             ShipAct::Board(ship_id) => self.board_ship(conn, player, ship_id, out),
             ShipAct::Leave(ship_id) => self.leave_ship(player, ship_id, out),
-        }
-    }
-
-    /// Grants `player` the pilot seat and authority on `ship_id` unless another player flies it.
-    fn board_ship(&mut self, conn: ConnId, player: PlayerId, ship_id: PlayerId, out: &mut Outbox) {
-        let idx = match self.fleet.slot_of(ship_id) {
-            Some(idx) => idx,
-            None if ship_id == player => match self.fleet.ensure(ship_id) {
-                Some(idx) => idx,
-                None => return,
-            },
-            None => {
-                out.send(conn, ServerMsg::Ship(ShipEvent::Denied(ship_id)));
-                return;
-            }
-        };
-        if self.fleet.holds[idx]
-            .as_ref()
-            .is_some_and(|h| h.pilot.is_some() && h.pilot != Some(player))
-        {
-            out.send(conn, ServerMsg::Ship(ShipEvent::Denied(ship_id)));
-            return;
-        }
-        self.release_held(player, ship_id, out);
-        let Some(hold) = self.fleet.holds[idx].as_mut() else {
-            return;
-        };
-        hold.pilot = Some(player);
-        hold.authority = Some(player);
-        let msg = ServerMsg::Ship(ShipEvent::Boarded {
-            ship: ship_id,
-            pilot: player,
-        });
-        self.broadcast(&msg, out);
-    }
-
-    /// Releases `player` from the pilot seat of `ship_id` while leaving its authority parked on it.
-    fn leave_ship(&mut self, player: PlayerId, ship_id: PlayerId, out: &mut Outbox) {
-        let Some(idx) = self.fleet.slot_of(ship_id) else {
-            return;
-        };
-        let Some(hold) = self.fleet.holds[idx].as_mut() else {
-            return;
-        };
-        if hold.pilot != Some(player) {
-            return;
-        }
-        hold.pilot = None;
-        let gone = hold.owner_gone.then_some(ship_id);
-        let left = ServerMsg::Ship(ShipEvent::Left {
-            ship: ship_id,
-            pilot: player,
-        });
-        self.broadcast(&left, out);
-        if let Some(gone_id) = gone {
-            self.clear_ship_slot(idx);
-            self.broadcast(&ServerMsg::Ship(ShipEvent::Gone(gone_id)), out);
-        }
-    }
-
-    /// Cleans up ship seats and authorities when `leaving` disconnects, keeping their ship alive
-    /// while another player pilots it.
-    pub(super) fn leave_ships(&mut self, leaving: PlayerId, out: &mut Outbox) {
-        for idx in 0..self.fleet.holds.len() {
-            let Some(hold) = self.fleet.holds[idx].as_mut() else {
-                continue;
-            };
-            let ship_id = hold.id;
-            let unpilot = hold.pilot == Some(leaving);
-            if unpilot {
-                hold.pilot = None;
-            }
-            if hold.authority == Some(leaving) {
-                hold.authority = None;
-            }
-            let drop_unpiloted = ship_id == leaving && hold.pilot.is_none();
-            let remove_abandoned = unpilot && hold.owner_gone;
-            if ship_id == leaving && !drop_unpiloted {
-                hold.owner_gone = true;
-            }
-            if unpilot {
-                let left = ServerMsg::Ship(ShipEvent::Left {
-                    ship: ship_id,
-                    pilot: leaving,
-                });
-                self.broadcast(&left, out);
-            }
-            if drop_unpiloted || remove_abandoned {
-                self.clear_ship_slot(idx);
-                self.broadcast(&ServerMsg::Ship(ShipEvent::Gone(ship_id)), out);
-            }
         }
     }
 }

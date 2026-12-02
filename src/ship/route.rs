@@ -50,6 +50,7 @@ use steer::{arrive, climbing, mark, recover, steer};
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::board::{Fleet, piloting};
 use super::body::Ship;
 use super::flight::Controls;
 use super::helm::Helm;
@@ -174,9 +175,12 @@ pub fn fly(
     );
 }
 
-/// Starts a route when the board computer hands over a destination.
-pub fn on_engage(event: On<Engage>, mut autopilot: ResMut<Autopilot>) {
-    autopilot.engage(event.0);
+/// Starts a route when the board computer hands over a destination. A passenger starts none:
+/// the route is the pilot's.
+pub fn on_engage(event: On<Engage>, mut autopilot: ResMut<Autopilot>, fleet: Option<Res<Fleet>>) {
+    if piloting(fleet) {
+        autopilot.engage(event.0);
+    }
 }
 
 /// What the route state is read from besides the autopilot.

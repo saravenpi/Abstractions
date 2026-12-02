@@ -74,7 +74,7 @@ pub use fauna::{
 pub use field::{
     Attack, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
 };
-pub use fleet::{ShipAct, ShipEvent, ShipPilot};
+pub use fleet::{Seat, ShipAct, ShipEvent, ShipPilot};
 pub use frame::{Frame, Kind};
 pub use ground::{GROUND_CHUNK, GUN, HEAP, LYING_BYTES, LYING_MASS, Lying, TOOL};
 pub use hunt::{

@@ -3,8 +3,8 @@
 
 use super::body_tests::planet;
 use super::{
-    ClientMsg, Hello, PlayerInfo, PlayerRecord, Reason, ServerMsg, ShipAct, ShipEvent, ShipPilot,
-    Status, Waypoint, Welcome,
+    ClientMsg, Hello, PlayerInfo, PlayerRecord, Reason, Seat, ServerMsg, ShipAct, ShipEvent,
+    ShipPilot, Status, Waypoint, Welcome,
 };
 use super::{PROTOCOL, decode, encode};
 use crate::leaves::Run;
@@ -182,7 +182,8 @@ fn the_status_messages_keep_their_number() {
     assert_eq!(encode(&cleared).unwrap()[4..], [9, 1, 0]);
 }
 
-/// Shared ship pilot messages come back intact on both ends.
+/// Shared ship messages come back intact on both ends, each with the seat it names: the pilot
+/// seat and the passenger seat are told apart after the round trip.
 #[test]
 fn ship_messages_come_back() {
     let client = [
@@ -194,25 +195,25 @@ fn ship_messages_come_back() {
         let got = decode::<ClientMsg>(&bytes, bytes.len()).unwrap().unwrap().0;
         assert_eq!(got, message);
     }
-    let server = [
-        ServerMsg::Ship(ShipEvent::World(vec![ShipPilot {
-            ship: PlayerId(4),
-            pilot: PlayerId(2),
-        }])),
-        ServerMsg::Ship(ShipEvent::Boarded {
-            ship: PlayerId(4),
-            pilot: PlayerId(2),
-        }),
-        ServerMsg::Ship(ShipEvent::Left {
-            ship: PlayerId(4),
-            pilot: PlayerId(2),
-        }),
-        ServerMsg::Ship(ShipEvent::Denied(PlayerId(4))),
-        ServerMsg::Ship(ShipEvent::Gone(PlayerId(4))),
+    let (ship, pilot) = (PlayerId(4), PlayerId(2));
+    let taken = |seat: Seat| ShipPilot { ship, pilot, seat };
+    let mut server = vec![
+        ServerMsg::Ship(ShipEvent::World(vec![
+            taken(Seat::Pilot),
+            taken(Seat::Passenger),
+        ])),
+        ServerMsg::Ship(ShipEvent::Denied(ship)),
+        ServerMsg::Ship(ShipEvent::Gone(ship)),
     ];
+    for seat in [Seat::Pilot, Seat::Passenger] {
+        server.push(ServerMsg::Ship(ShipEvent::Boarded { ship, pilot, seat }));
+        server.push(ServerMsg::Ship(ShipEvent::Left { ship, pilot, seat }));
+    }
     for message in server {
         let bytes = encode(&message).unwrap();
         let got = decode::<ServerMsg>(&bytes, bytes.len()).unwrap().unwrap().0;
         assert_eq!(got, message);
     }
+    let seat = |seat: Seat| encode(&ServerMsg::Ship(ShipEvent::Boarded { ship, pilot, seat }));
+    assert_ne!(seat(Seat::Pilot).unwrap(), seat(Seat::Passenger).unwrap());
 }

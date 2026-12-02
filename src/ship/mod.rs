@@ -64,7 +64,7 @@ mod wells;
 #[cfg(test)]
 mod tests;
 
-pub use board::{BoardGrant, Fleet, Hatch, SwapShip, near_hatch};
+pub use board::{BoardGrant, Fleet, Hatch, SwapShip, near_hatch, piloting};
 pub use body::{Beside, Ship, ShipState};
 pub use cruise::top_speed;
 pub use drag::{SEA_DENSITY, density};
@@ -78,6 +78,7 @@ pub use mesh::{Looks, dress};
 pub use orbital::{Note, Orbital, Reading, Regime};
 pub use pilot::{Autopilot, Phase};
 pub use save::Logbook;
+pub use sim::Pace;
 pub use spawn::airframe;
 pub use telemetry::{ShipTelemetry, WarpState};
 pub use view::{HULL_RADIUS, SEAT, seated};
@@ -140,22 +141,24 @@ fn resources(app: &mut App) {
         .add_message::<Impact>();
 }
 
-/// Registers the systems that read the pilot and fly the ship.
+/// Registers the systems that read the pilot and fly the ship. A passenger flies nothing: the
+/// headlight, the autopilot, the drive and the flight steps wait while the player rides, and the
+/// frame changes go on, on the copy the session moves.
 fn flight(app: &mut App) {
     let input = (
         board::reseat.run_if(seated),
         helm::read,
-        headlight::switch,
+        headlight::switch.run_if(piloting),
         board::board,
-        route::halt.run_if(route::halting),
-        route::fly,
-        orbital::watch.run_if(seated),
+        route::halt.run_if(route::halting.and_then(piloting)),
+        route::fly.run_if(piloting),
+        orbital::watch.run_if(seated.and_then(piloting)),
     );
     let fly = (
         sim::survey,
-        drive::drive,
-        orbital::carry.run_if(orbital::cruising),
-        sim::simulate.run_if(not(orbital::cruising)),
+        drive::drive.run_if(piloting),
+        orbital::carry.run_if(orbital::cruising.and_then(piloting)),
+        sim::simulate.run_if(not(orbital::cruising).and_then(piloting)),
     );
     app.add_systems(
         Update,

@@ -8,6 +8,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::assist::{eased, ramp};
+use super::board::Fleet;
 use super::body::Ship;
 use super::flight::Controls;
 use super::pilot::Autopilot;
@@ -50,6 +51,8 @@ pub struct Devices<'w> {
     time: Res<'w, Time>,
     /// Whether the board computer is open.
     computer: Option<Res<'w, State<Computer>>>,
+    /// Which seat the player sits in, in a session.
+    fleet: Option<Res<'w, Fleet>>,
 }
 
 impl Devices<'_> {
@@ -58,6 +61,12 @@ impl Devices<'_> {
         self.computer
             .as_deref()
             .is_some_and(|state| *state.get() == Computer::Open)
+    }
+
+    /// Returns true while the player sits in the passenger seat: the controls are the pilot's.
+    fn riding(&self) -> bool {
+        let fleet = self.fleet.as_deref();
+        fleet.is_some_and(|fleet| fleet.riding.is_some())
     }
 
     /// Returns -1, 0 or 1 from a pair of held keys.
@@ -107,11 +116,12 @@ pub fn steerable(warp: Warp, asked: DVec3) -> DVec3 {
     }
 }
 
-/// Reads the helm while the player is seated, and lets go of every control while on foot or
-/// while the board computer is open. The throttle lever stays where it was. With the assist on
-/// over a planet the turn keys ease in over [`RAMP`](super::assist::RAMP), so that a tap is a
-/// small correction; without it, and in space, they act at once. The mouse adds its stick to
-/// the keys while its left button is held, and nothing while it is up.
+/// Reads the helm while the player is seated in the pilot seat, and lets go of every control
+/// while on foot, in the passenger seat or while the board computer is open. The throttle lever
+/// stays where it was. With the assist on over a planet the turn keys ease in over
+/// [`RAMP`](super::assist::RAMP), so that a tap is a small correction; without it, and in
+/// space, they act at once. The mouse adds its stick to the keys while its left button is
+/// held, and nothing while it is up.
 pub fn read(
     devices: Devices,
     location: Res<Location>,
@@ -119,7 +129,7 @@ pub fn read(
     mut autopilot: ResMut<Autopilot>,
     mut ship: Single<&mut Ship>,
 ) {
-    if location.travel != Travel::InShip || devices.taken() {
+    if location.travel != Travel::InShip || devices.taken() || devices.riding() {
         helm.set_if_neq(Helm::default());
         return;
     }

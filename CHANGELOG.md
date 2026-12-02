@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hide backpacks sewn from animal hide in three sizes (hide satchel, hide rucksack, expedition pack) that add one, two or three rows of six slots to the pack and sit on the robot's back, clear of a chestplate and of the wingsuit. A backpack comes off only while its rows are empty, so nothing is ever spilled.
 - Mouse drag and drop in the pack and the chest: drag an item between the pack grid, the hotbar, the armor slots and the chest grid to move, merge or swap it, and drag with the right button to carry half a stack. The pack screen now shows the robot itself, turning slowly, with its armor slots beside the body parts they cover, a backpack slot, and its health, shield and armor.
 - The pack screen has a backpack slot beside the robot: drop a backpack on it to wear it, and click it or drag it back to the pack to take it off. The robot on the screen wears your armor and your backpack.
+- Every ship has two seats: a pilot seat and a passenger seat behind it, under a longer canopy. In multiplayer the first player to board flies and a friend boards the same ship as passenger: the prompt reads "Board as pilot" or "Board as passenger", and says "Both seats are taken." to a third player. The passenger travels with the ship from the ground to orbit, to another star and through a warp, flies nothing, and leaves once the ship has landed. When the pilot leaves, the passenger takes the pilot seat with `J`. Alone, the second seat stays empty.
 
 ### Changed
 

@@ -47,6 +47,9 @@ pub struct Target {
     /// When given, the camera rolls its roof toward it as seen along where it looks, a full turn
     /// round, in place of [`Self::bank`].
     pub back: Vec3,
+    /// Where the eyes sit in a ship from the eyes of its pilot, in the axes of the hull, in
+    /// metres: zero in the pilot seat, the way to the passenger seat in that seat.
+    pub seat: Vec3,
 }
 
 impl Default for Target {
@@ -62,6 +65,7 @@ impl Default for Target {
             kind: Kind::OnFoot,
             bank: 0.0,
             back: Vec3::ZERO,
+            seat: Vec3::ZERO,
         }
     }
 }

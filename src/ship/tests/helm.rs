@@ -19,7 +19,7 @@ use crate::space::{Frame, Location, Travel};
 
 /// Returns an app that only reads the helm of a ship in space, with the player in the seat
 /// and the thrust key held.
-fn cockpit() -> App {
+pub(super) fn cockpit() -> App {
     let mut app = seat();
     app.world_mut().write_message(KeyboardInput {
         key_code: KeyCode::KeyW,
@@ -54,7 +54,7 @@ fn seat() -> App {
 
 /// Runs `frames` frames while the mouse keeps moving, and returns the helm and how far the
 /// held key has pushed the nose down.
-fn steer(app: &mut App, frames: usize) -> (Helm, f64) {
+pub(super) fn steer(app: &mut App, frames: usize) -> (Helm, f64) {
     for _ in 0..frames {
         let delta = Vec2::new(40.0, -25.0);
         app.world_mut().write_message(MouseMotion { delta });

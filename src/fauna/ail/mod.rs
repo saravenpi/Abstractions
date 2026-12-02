@@ -9,6 +9,8 @@ mod tick;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_steer;
 
 use bevy::prelude::*;
 

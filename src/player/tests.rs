@@ -7,6 +7,7 @@ mod caved;
 mod climbing;
 mod crouching;
 mod deck;
+mod door;
 mod eyes;
 mod flight;
 mod floor;

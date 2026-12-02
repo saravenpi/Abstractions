@@ -1,5 +1,5 @@
 //! Tests of the door of the habitat: it blocks the doorway shut and lets a body through open, it takes
-//! the time its mass asks for, and it never shuts on a body.
+//! the time its mass asks for, it never shuts on a body and it never opens by itself.
 
 use avian3d::prelude::*;
 use bevy::math::Affine3A;
@@ -124,20 +124,27 @@ fn a_body_at_the_leaf_stands_in_the_doorway() {
     }
 }
 
-/// The door never shuts on a body: a door that is held runs open whatever it was asked, and runs
-/// shut again once the doorway is free.
+/// The door never moves by itself: a shut door with a body in the doorway stays shut, a door asked shut
+/// with a body in the doorway stops where it is, and once the doorway is free it runs shut. A door asked
+/// open opens whoever stands there.
 #[test]
-fn a_held_door_runs_open() {
-    let held = Door {
+fn a_held_door_neither_opens_nor_shuts() {
+    let shut = Door {
         open: false,
         held: true,
-        phase: 0.4,
+        phase: 0.0,
     };
-    assert!(held.wanted());
-    assert!(stepped(held.phase, held.wanted(), 0.1) > held.phase);
+    assert_eq!(shut.run(0.1), 0.0);
+    let halfway = Door { phase: 0.4, ..shut };
+    assert_eq!(halfway.run(0.1), 0.4);
     let free = Door {
         held: false,
-        ..held
+        ..halfway
     };
-    assert!(stepped(free.phase, free.wanted(), 0.1) < free.phase);
+    assert!(free.run(0.1) < free.phase);
+    let asked = Door {
+        open: true,
+        ..halfway
+    };
+    assert!(asked.run(0.1) > asked.phase);
 }

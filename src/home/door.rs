@@ -1,7 +1,8 @@
 //! The door of the habitat: one leaf that slides along the front wall on a rail. A motor pushes it for
 //! half of its way and brakes it for the other half, so its mass sets how long it takes. It blocks
-//! the doorway until it has slid far enough for a body to pass, and it stays open while a body
-//! stands in the doorway, whatever it was asked.
+//! the doorway until it has slid far enough for a body to pass. It moves only when a player uses it,
+//! and stays as it was left: a body that walks up to it never opens it, and a body in the doorway
+//! only stops it from shutting.
 
 use avian3d::prelude::*;
 use bevy::math::Affine3A;
@@ -22,17 +23,22 @@ pub const SLIDE: f32 = LEAF.x + 0.05;
 pub struct Door {
     /// Whether the door was last asked open. In a session every player holds the same value.
     pub open: bool,
-    /// Whether a body stands in the doorway, which keeps the door open whatever it was asked.
+    /// Whether a body stands in the doorway, which stops the door from shutting on it. It never
+    /// opens the door.
     pub held: bool,
     /// How far the motor has run, from 0 with the door shut to 1 with the door open.
     pub phase: f32,
 }
 
 impl Door {
-    /// Returns true when the door is on its way open or stays open: it was asked open, or a body
-    /// stands in the doorway.
-    pub fn wanted(&self) -> bool {
-        self.open || self.held
+    /// Returns the phase of the motor `dt` seconds on: toward open while the door is asked open,
+    /// toward shut while it is asked shut, and still while it is asked shut with a body in the
+    /// doorway, so it never shuts on that body and never opens for it either.
+    pub fn run(&self, dt: f32) -> f32 {
+        match (self.open, self.held) {
+            (false, true) => self.phase,
+            (open, _) => stepped(self.phase, open, dt),
+        }
     }
 
     /// Returns true when the leaf has slid far enough for a body to pass the doorway.
@@ -101,7 +107,7 @@ pub fn stepped(phase: f32, open: bool, dt: f32) -> f32 {
     (phase + if open { step } else { -step }).clamp(0.0, 1.0)
 }
 
-/// Runs the motor of the door toward what is wanted, slides the leaf with it, and takes the box out
+/// Runs the motor of the door as [`Door::run`] says, slides the leaf with it, and takes the box out
 /// of the doorway once a body can pass and puts it back when it no longer can. A door at rest
 /// writes nothing.
 pub fn slide(
@@ -111,7 +117,7 @@ pub fn slide(
     mut leaves: Query<&mut Transform, With<Leaf>>,
     barriers: Query<(Entity, Has<ColliderDisabled>), With<Barrier>>,
 ) {
-    let phase = stepped(door.phase, door.wanted(), time.delta_secs());
+    let phase = door.run(time.delta_secs());
     let moved = Door { phase, ..*door };
     door.set_if_neq(moved);
     let Some(kit) = works.kit.as_ref() else {

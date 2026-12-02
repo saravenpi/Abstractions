@@ -1,5 +1,6 @@
 //! The door of the habitat of the home base, as the robot uses it: the interact key opens and
-//! closes it from either side, and any robot that stands in the doorway holds it open.
+//! closes it from either side, and any robot that stands in the doorway keeps it from shutting on
+//! it. Nothing opens it but the key.
 
 use bevy::prelude::*;
 
@@ -19,8 +20,8 @@ fn at_home(anchor: &Anchor, base: &Base) -> bool {
     anchor.frame == Frame::Surface(base.body) && !anchor.flat
 }
 
-/// Holds the door open while the robot of this machine or of another player stands in the doorway,
-/// and lets it go when the doorway is free.
+/// Marks the door held while the robot of this machine or of another player stands in the doorway,
+/// which keeps it from shutting, and lets it go when the doorway is free. It never opens the door.
 pub(super) fn hold(
     (anchor, base): (Res<Anchor>, Res<Base>),
     player: Query<&Transform, With<Player>>,

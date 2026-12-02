@@ -4,6 +4,8 @@ use bevy::prelude::*;
 use bevy::text::LetterSpacing;
 
 use super::backdrop::Blurred;
+use super::role::Role;
+use super::text::label;
 use super::theme;
 
 /// Marks the full-screen root of a menu or screen. Escape pressed while one exists is a cancel.
@@ -71,33 +73,10 @@ pub fn column(width: Val, gap: f32) -> impl Bundle {
     }
 }
 
-/// Static text of a given size and color. It wraps inside its box.
-pub fn text(content: impl Into<String>, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(content),
-        TextFont::from_font_size(size),
-        TextColor(color),
-    )
-}
-
 /// Small dimmed uppercase label with letter spacing, used for section and column names.
 pub fn caps(content: &str) -> impl Bundle {
     (
-        text(content.to_uppercase(), theme::FONT_SMALL, theme::TEXT_2),
-        TextLayout::no_wrap(),
+        label(content.to_uppercase(), Role::Small, theme::TEXT_2),
         LetterSpacing::Px(theme::CAPS_SPACING),
-    )
-}
-
-/// Short white rule that sits under a title.
-pub fn rule() -> impl Bundle {
-    (
-        Node {
-            width: px(48),
-            height: px(2),
-            margin: UiRect::new(px(0), px(0), px(theme::GAP_S), px(theme::GAP_L)),
-            ..default()
-        },
-        BackgroundColor(theme::TEXT),
     )
 }

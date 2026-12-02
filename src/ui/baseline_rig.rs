@@ -1,26 +1,21 @@
 //! Test rig: finds the rows whose words do not stand on one baseline.
 //!
-//! The model comes from the font file and from how Bevy lays a text out. A text box is 1.2
-//! sizes high. Undefined Medium rises 1.1 sizes and falls 0.3, more than the box, so the
-//! layout puts its baseline one size under the top of the box: 0.4 of the size under the
-//! middle and 0.2 of the size above the bottom. Padding on a text moves its words inside its
-//! box. A row that aligns on the baseline aligns the bottoms of its text boxes, because the
-//! layout knows no other baseline of a text.
+//! The model is the one of `ui::role`: a text box is one line of its role high and its
+//! baseline is where the text engine puts it, from the rise and the fall of the font. A text
+//! made without a role is counted the same way from its own size and line height. Padding
+//! moves the words of a text inside its box and a margin moves the box. A row that centres its
+//! pieces puts the middles of their boxes on one line, and a box in it passes the line on to
+//! what it centres in turn.
 
 use bevy::prelude::*;
-use bevy::text::{FontSize, FontSource};
+use bevy::text::{FontSize, FontSource, LineHeight};
 
 use super::icon::ICON_FONT;
+use super::role::baseline;
 use super::style::Look;
 
 /// Pixels the baselines of two texts of one line may be apart.
-pub const APART: f32 = 1.0;
-
-/// Share of its size the baseline of a text is under the middle of its box.
-pub const UNDER_MIDDLE: f32 = 0.4;
-
-/// Share of its size the baseline of a text is above the bottom of its box.
-pub const ABOVE_BOTTOM: f32 = 0.2;
+pub const APART: f32 = 0.5;
 
 /// Returns the pixels of `value`, nothing when it is not set in pixels.
 fn pixels(value: Val) -> f32 {
@@ -30,14 +25,26 @@ fn pixels(value: Val) -> f32 {
     }
 }
 
-/// Returns the size of `entity` when it is a text in words: an icon is a picture.
-fn size(world: &World, entity: Entity) -> Option<f32> {
+/// Returns where the baseline of the text `entity` is in its outer box, margins included: how
+/// far under its top, and how far over its bottom. Nothing for an icon, which is a picture.
+fn stand(world: &World, entity: Entity) -> Option<(f32, f32)> {
     world.get::<Text>(entity)?;
     let font = world.get::<TextFont>(entity)?;
     let FontSize::Px(size) = font.font_size else {
         return None;
     };
-    (font.font != FontSource::Handle(ICON_FONT)).then_some(size)
+    if font.font == FontSource::Handle(ICON_FONT) {
+        return None;
+    }
+    let line = match world.get::<LineHeight>(entity).copied().unwrap_or_default() {
+        LineHeight::Px(line) => line,
+        LineHeight::RelativeToFont(share) => share * size,
+    };
+    let under_top = baseline(size, line, 1.0);
+    let node = world.get::<Node>(entity).cloned().unwrap_or_default();
+    let above = pixels(node.margin.top) + pixels(node.padding.top) + under_top;
+    let under = line - under_top + pixels(node.padding.bottom) + pixels(node.margin.bottom);
+    Some((above, under))
 }
 
 /// Returns the children of `entity` that the layout places one after the other.
@@ -54,15 +61,14 @@ fn flow(world: &World, entity: Entity) -> Vec<Entity> {
 }
 
 /// Returns how far under the middle of a centred row the baseline of each text `entity` puts
-/// on its line is. A plain box passes its line on; a control is a box of its own, a column of
-/// several things is several lines, and a row on the baseline stands as its largest text does.
+/// on its line is. A plain box passes its line on, leaning by its own padding; a control is a
+/// box of its own, and a column of several things is several lines.
 fn under_middle(world: &World, entity: Entity) -> Vec<f32> {
     let Some(node) = world.get::<Node>(entity) else {
         return Vec::new();
     };
-    if let Some(size) = size(world, entity) {
-        let lean = pixels(node.padding.top) - pixels(node.padding.bottom);
-        return vec![UNDER_MIDDLE * size + lean / 2.0];
+    if let Some((above, under)) = stand(world, entity) {
+        return vec![(above - under) / 2.0];
     }
     let kids = flow(world, entity);
     let column = matches!(
@@ -73,41 +79,23 @@ fn under_middle(world: &World, entity: Entity) -> Vec<f32> {
     if stacked || world.get::<Look>(entity).is_some() {
         return Vec::new();
     }
-    if node.align_items == AlignItems::Baseline {
-        let sizes = kids.iter().filter_map(|kid| size(world, *kid));
-        let largest = sizes.reduce(f32::max);
-        return largest
-            .map(|size| UNDER_MIDDLE * size)
-            .into_iter()
-            .collect();
-    }
+    let lean = pixels(node.padding.top) - pixels(node.padding.bottom);
     let passed = kids.iter().flat_map(|kid| under_middle(world, *kid));
-    passed.collect()
+    passed.map(|under| under + lean / 2.0).collect()
 }
 
-/// Returns where the baseline of each text among `kids` is, from the bottom of its box when
+/// Returns where the baseline of each text among `kids` is, from the bottom of the row when
 /// `bottoms`, from its top otherwise.
 fn from_edge(world: &World, kids: &[Entity], bottoms: bool) -> Vec<f32> {
-    let texts = kids
-        .iter()
-        .filter_map(|kid| Some((*kid, size(world, *kid)?)));
+    let texts = kids.iter().filter_map(|kid| stand(world, *kid));
     texts
-        .map(|(kid, size)| {
-            let padding = world.get::<Node>(kid).map(|node| node.padding);
-            let padding = padding.unwrap_or_default();
-            if bottoms {
-                -ABOVE_BOTTOM * size - pixels(padding.bottom)
-            } else {
-                size + pixels(padding.top)
-            }
-        })
+        .map(|(above, under)| if bottoms { -under } else { above })
         .collect()
 }
 
 /// Returns where the baseline of each text on the line of the row `row` is, all from one
-/// mark of the row: its middle when it centres its children, their bottoms when it aligns
-/// them on the baseline or at its end, their tops otherwise. Only a centred row is followed
-/// into its boxes.
+/// mark of the row: its middle when it centres its children, their bottoms when it puts them
+/// at its end, their tops otherwise. Only a centred row is followed into its boxes.
 fn stands(world: &World, row: Entity) -> Vec<f32> {
     let Some(node) = world.get::<Node>(row) else {
         return Vec::new();
@@ -124,10 +112,7 @@ fn stands(world: &World, row: Entity) -> Vec<f32> {
         let passed = kids.iter().flat_map(|kid| under_middle(world, *kid));
         return passed.collect();
     }
-    let bottoms = matches!(
-        node.align_items,
-        AlignItems::Baseline | AlignItems::FlexEnd | AlignItems::End
-    );
+    let bottoms = matches!(node.align_items, AlignItems::FlexEnd | AlignItems::End);
     from_edge(world, &kids, bottoms)
 }
 
@@ -144,8 +129,8 @@ fn said(world: &World, entity: Entity) -> String {
 }
 
 /// Returns one line for each row of `nodes` whose words stand more than [`APART`] pixels from
-/// one baseline: texts of different sizes that the row centres, or a small text beside a
-/// heading that nothing lifts.
+/// one baseline: texts of different roles in a row that is not a `ui::line`, or a text that a
+/// box holds off the middle of its line.
 pub fn off_baseline(world: &World, nodes: &[Entity]) -> Vec<String> {
     let mut found = Vec::new();
     for row in nodes {

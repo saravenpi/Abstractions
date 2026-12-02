@@ -6,9 +6,11 @@ use super::icon::Icon;
 use super::item::{entry, frame};
 use super::key_line::KeyLine;
 use super::keys::{KEY_GAP, key_cap};
+use super::role::Role;
 use super::style::{Primary, Tone};
+use super::text::label;
 use super::theme;
-use super::widgets::{caps, text};
+use super::widgets::caps;
 
 /// Section name in spaced capitals, with a gap below it.
 pub fn heading(content: &str) -> impl Bundle {
@@ -43,10 +45,7 @@ pub fn action(
             border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
             ..default()
         },
-        children![
-            entry(symbol, content, theme::FONT_SMALL, tone),
-            key_cap(key)
-        ],
+        children![entry(symbol, content, Role::Small, tone), key_cap(key)],
     )
 }
 
@@ -71,8 +70,7 @@ pub fn back(words: &str) -> impl Bundle {
 /// One line for a short message, empty until something writes it. It keeps its height.
 pub fn notice() -> impl Bundle {
     (
-        text("", theme::FONT_SMALL, theme::TEXT),
-        TextLayout::no_wrap(),
+        label("", Role::Small, theme::TEXT),
         Node {
             min_height: px(theme::LINE_SMALL),
             margin: UiRect::left(px(theme::INSET)),

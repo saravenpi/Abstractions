@@ -6,7 +6,10 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 
 use super::icon::{Icon, icon, icon_slot};
+use super::line::{Line, line};
+use super::role::Role;
 use super::style::{Look, Primary, Tone};
+use super::text::label;
 use super::theme;
 
 /// What every button carries: the widget, its hover state, its look and its background.
@@ -19,32 +22,18 @@ pub fn frame() -> impl Bundle {
     )
 }
 
-/// Text that follows the look of the button around it. It never wraps.
-pub fn label(content: impl Into<String>, size: f32, tone: Tone) -> impl Bundle {
-    (
-        Text::new(content),
-        TextFont::from_font_size(size),
-        TextLayout::no_wrap(),
-        tone,
-    )
-}
-
 /// The room of an icon followed by a label. Without an icon the room stays empty.
 pub fn entry<S: Into<Option<Icon>>>(
     symbol: S,
     content: &str,
-    size: f32,
+    role: Role,
     tone: Tone,
 ) -> impl Bundle + use<S> {
     (
-        Node {
-            align_items: AlignItems::Center,
-            column_gap: px(theme::GAP_S),
-            ..default()
-        },
+        line(role),
         children![
             icon_slot(symbol.into(), tone),
-            label(content.to_string(), size, tone)
+            label(content.to_string(), role, tone)
         ],
     )
 }
@@ -56,9 +45,9 @@ pub fn item_with(group: i32, content: impl Bundle) -> impl Bundle {
     (
         frame(),
         TabIndex(group),
+        Line(Role::Body),
         Node {
             width: percent(100),
-            align_items: AlignItems::Center,
             justify_content: JustifyContent::SpaceBetween,
             column_gap: px(theme::GAP_S),
             padding: UiRect::axes(px(theme::GAP_S), px(theme::GAP_XS)),
@@ -74,7 +63,7 @@ pub fn item_with(group: i32, content: impl Bundle) -> impl Bundle {
 /// action, filled white.
 pub fn item(symbol: impl Into<Option<Icon>>, content: &str, tone: Tone) -> impl Bundle {
     (
-        item_with(0, entry(symbol, content, theme::FONT_BODY, tone)),
+        item_with(0, entry(symbol, content, Role::Body, tone)),
         Primary(tone == Tone::Accent),
     )
 }
@@ -91,7 +80,7 @@ pub fn link(group: i32, symbol: impl Into<Option<Icon>>, content: &str, tone: To
             border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
             ..default()
         },
-        children![entry(symbol, content, theme::FONT_SMALL, tone)],
+        children![entry(symbol, content, Role::Small, tone)],
     )
 }
 

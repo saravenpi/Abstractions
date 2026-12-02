@@ -2,7 +2,9 @@
 
 use bevy::prelude::*;
 
+use super::role::Role;
 use super::shade::OverWorld;
+use super::text::text;
 use super::theme;
 use super::units::fixed;
 use crate::settings::{Persistent, Settings};
@@ -34,9 +36,7 @@ pub(super) fn spawn(mut commands: Commands) {
     commands.spawn((
         FpsText::default(),
         OverWorld,
-        Text::new(String::new()),
-        TextFont::from_font_size(theme::FONT_SMALL),
-        TextColor(theme::TEXT),
+        text("", Role::Small, theme::TEXT),
         Node {
             position_type: PositionType::Absolute,
             top: px(theme::GAP_S),

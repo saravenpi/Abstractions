@@ -12,8 +12,10 @@
 
 use bevy::asset::uuid_handle;
 use bevy::prelude::*;
+use bevy::text::LineHeight;
 
 use super::style::Tone;
+use super::text::Paint;
 use super::theme;
 
 /// Declares [`Icon`] from a list of `Variant => "material_name",` lines: the enum, whose variants
@@ -41,9 +43,6 @@ mod names;
 pub use codes::CODEPOINTS;
 pub use names::Icon;
 
-/// Name of the font instance the embedded file comes from.
-pub const ICONS_VERSION: &str = "Material Symbols Sharp, instance wght 400 FILL 0 opsz 24";
-
 /// Bytes of the icon font file.
 pub(super) const ICONS_TTF: &[u8] =
     include_bytes!("../../assets/fonts/material-symbols-sharp-subset.ttf");
@@ -63,18 +62,32 @@ impl Icon {
     }
 }
 
-/// One icon on its 24 pixel grid, whose colour follows `tone` and the button around it.
-pub fn icon(icon: Icon, tone: Tone) -> impl Bundle {
-    icon_sized(icon, tone, theme::ICON)
+/// One icon on its 24 pixel grid, coloured by `paint`: a [`Tone`], which follows the button
+/// around it, or a colour token.
+pub fn icon(icon: Icon, paint: impl Paint) -> impl Bundle {
+    icon_sized(icon, paint, theme::ICON)
 }
 
-/// One icon drawn `size` pixels high, for marks that must stay out of the way.
-pub fn icon_sized(icon: Icon, tone: Tone, size: f32) -> impl Bundle {
+/// The picture of an icon `size` pixels high, coloured by `paint`, with no node of its own: for
+/// a mark that its screen places by hand, on a map or over the world. Without an icon it is
+/// empty until its screen writes one. Its box is as high as its picture, whatever size it is
+/// given later. Anywhere else an icon is an [`icon`].
+pub fn picture(icon: impl Into<Option<Icon>>, paint: impl Paint, size: f32) -> impl Bundle {
+    let glyph = icon.into().map(Icon::glyph).unwrap_or_default();
     (
-        Text::new(icon.glyph()),
+        Text::new(glyph),
         TextFont::from_font_size(size).with_font(ICON_FONT),
+        LineHeight::RelativeToFont(1.0),
         TextLayout::no_wrap(),
-        tone,
+        paint.paint(),
+    )
+}
+
+/// One icon drawn `size` pixels high, for marks that must stay out of the way. Its box is
+/// `size` pixels square, so a line centres it and it stays on the grid.
+pub fn icon_sized(icon: Icon, paint: impl Paint, size: f32) -> impl Bundle {
+    (
+        picture(icon, paint, size),
         Node {
             min_width: px(size),
             flex_shrink: 0.0,

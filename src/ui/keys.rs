@@ -5,11 +5,11 @@
 
 use bevy::prelude::*;
 
-use super::item::label;
 use super::key_line::{KeyLine, key_label};
+use super::role::Role;
 use super::style::Tone;
+use super::text::label;
 use super::theme;
-use super::widgets::text;
 use crate::settings::{Keymap, Labels, Persistent, Settings};
 
 /// Pixels between a label and the name of its key.
@@ -36,7 +36,7 @@ pub struct Legend;
 pub fn key_cap(key: impl Into<KeyLine>) -> impl Bundle {
     (
         KeyName,
-        key_label(key, theme::FONT_SMALL, Tone::Key),
+        key_label(key, Role::Small, Tone::Key),
         TextColor(theme::TEXT_2),
     )
 }
@@ -49,11 +49,7 @@ pub fn key_hint(words: impl Into<String>, key: impl Into<KeyLine>) -> impl Bundl
         flex_shrink: 0.0,
         ..default()
     };
-    let said = (
-        HintLabel,
-        text(words, theme::FONT_SMALL, theme::TEXT),
-        TextLayout::no_wrap(),
-    );
+    let said = (HintLabel, label(words, Role::Small, theme::TEXT));
     (node, children![said, key_cap(key)])
 }
 
@@ -79,14 +75,10 @@ fn row(node: Node, hints: Vec<(String, String)>) -> impl Bundle {
             flex_shrink: 0.0,
             ..default()
         };
-        let said = (
-            HintLabel,
-            text(words, theme::FONT_SMALL, theme::TEXT),
-            TextLayout::no_wrap(),
-        );
+        let said = (HintLabel, label(words, Role::Small, theme::TEXT));
         let cap = (
             KeyName,
-            label(key, theme::FONT_SMALL, Tone::Key),
+            label(key, Role::Small, Tone::Key),
             TextColor(theme::TEXT_2),
         );
         (node, children![said, cap])

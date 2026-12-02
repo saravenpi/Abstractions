@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! EDGE
-//!   heading zone   LINE_HEADING high: the title on the left, a status on the right, one baseline
+//!   heading zone   LINE_HEADING high: a line of heading text, the title left, a status right
 //!   S5
 //!   content zone   takes the room left, clips what does not fit
 //!   S4
@@ -15,9 +15,11 @@
 use bevy::prelude::*;
 
 use super::backdrop::Blurred;
+use super::line::Line;
+use super::role::Role;
+use super::text::label;
 use super::theme;
-use super::tile::lifted;
-use super::widgets::{Overlay, text};
+use super::widgets::Overlay;
 
 /// Height of a page above its content zone: the screen edge, the heading and the gap under it.
 pub const PAGE_HEAD: f32 = theme::EDGE + theme::LINE_HEADING + theme::S5;
@@ -59,37 +61,29 @@ pub fn page_frame(fill: Color) -> impl Bundle {
 
 /// The title of a page: heading text on the shared text line.
 pub fn page_title(title: &str) -> impl Bundle {
-    (
-        text(title, theme::FONT_HEADING, theme::TEXT),
-        TextLayout::no_wrap(),
-    )
+    label(title, Role::Heading, theme::TEXT)
 }
 
 /// The status of a page: one small secondary line at the right end of the heading zone, such
 /// as a count or "Saved". Whoever marks it writes it. It stands on the baseline of the title.
 pub fn page_status(content: impl Into<String>) -> impl Bundle {
-    (
-        text(content, theme::FONT_SMALL, theme::TEXT_2),
-        TextLayout::no_wrap(),
-        lifted(),
-    )
+    label(content, Role::Small, theme::TEXT_2)
 }
 
 /// The heading zone of a page. `content` is a `children!` list: a [`page_title`], then a
-/// [`page_status`] if the page has one. The two stand on one baseline, from the top of the
-/// zone.
+/// [`page_status`] if the page has one. The zone is a line of heading text: the status and any
+/// other text put in it stand on the baseline of the title.
 pub fn page_head(content: impl Bundle) -> impl Bundle {
     let node = Node {
         height: px(theme::LINE_HEADING),
         flex_shrink: 0.0,
-        align_items: AlignItems::Baseline,
         justify_content: JustifyContent::SpaceBetween,
         column_gap: px(theme::GUTTER),
         padding: UiRect::horizontal(px(theme::INSET)),
         margin: UiRect::bottom(px(theme::S5)),
         ..default()
     };
-    (Zone::Head, node, content)
+    (Zone::Head, Line(Role::Heading), node, content)
 }
 
 /// The content zone of a page: it takes the room between the heading and the footer and lays

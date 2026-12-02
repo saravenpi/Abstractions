@@ -7,6 +7,8 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
 use super::motion;
+use super::role::Role;
+use super::text::label;
 use super::theme;
 
 /// The text of the tooltip of a control.
@@ -52,13 +54,7 @@ pub(super) fn spawn(mut commands: Commands) {
         GlobalZIndex(i32::MAX - 1),
         Pickable::IGNORE,
         Visibility::Hidden,
-        children![(
-            Words,
-            Text::default(),
-            TextFont::from_font_size(theme::FONT_SMALL),
-            TextLayout::no_wrap(),
-            TextColor(Color::NONE),
-        )],
+        children![(Words, label("", Role::Small, Color::NONE))],
     ));
 }
 

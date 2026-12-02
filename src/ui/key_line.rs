@@ -2,9 +2,8 @@
 
 use bevy::prelude::*;
 
-use super::item::label;
-use super::style::Tone;
-use super::widgets::text;
+use super::role::Role;
+use super::text::{Paint, label, text};
 use crate::settings::{KeyLabels, Keymap};
 
 /// One key named by a [`KeyLine`].
@@ -72,16 +71,16 @@ impl From<KeyCode> for KeyLine {
     }
 }
 
-/// A text that names keys, in the color `color`.
-pub fn key_text(line: impl Into<KeyLine>, size: f32, color: Color) -> impl Bundle {
+/// A text of `role` that names keys, coloured by `paint`. It wraps inside its box.
+pub fn key_text(line: impl Into<KeyLine>, role: Role, paint: impl Paint) -> impl Bundle {
     let line = line.into();
     let plain = line.words(&Keymap::default(), &KeyLabels::default());
-    (text(plain, size, color), line)
+    (text(plain, role, paint), line)
 }
 
-/// A one-line text that names keys, in the tone `tone`.
-pub fn key_label(line: impl Into<KeyLine>, size: f32, tone: Tone) -> impl Bundle {
+/// A one-line text of `role` that names keys, coloured by `paint`.
+pub fn key_label(line: impl Into<KeyLine>, role: Role, paint: impl Paint) -> impl Bundle {
     let line = line.into();
     let plain = line.words(&Keymap::default(), &KeyLabels::default());
-    (label(plain, size, tone), line)
+    (label(plain, role, paint), line)
 }

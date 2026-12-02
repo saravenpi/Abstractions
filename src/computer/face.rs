@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::course::Act;
-use crate::ui::{Icon, Tone, caps, entry, frame, icon, text, theme};
+use crate::ui::{Icon, Role, Tone, caps, entry, frame, icon, text, theme};
 
 /// Width in pixels of the column of comparisons and meanings at the right end of a stat.
 const NOTE_WIDTH: f32 = 112.0;
@@ -12,7 +12,7 @@ const NOTE_WIDTH: f32 = 112.0;
 /// Returns one line of small text of the given colour that never wraps.
 fn small_text(words: &str, color: Color) -> impl Bundle {
     (
-        text(words.to_string(), theme::FONT_SMALL, color),
+        text(words.to_string(), Role::Small, color),
         TextLayout::no_wrap(),
     )
 }
@@ -75,7 +75,7 @@ pub(super) fn meaning(parent: &mut ChildSpawnerCommands, words: &str) {
         margin: UiRect::left(px(theme::ICON + theme::S2)),
         ..default()
     };
-    parent.spawn((text(words, theme::FONT_SMALL, theme::TEXT_2), node));
+    parent.spawn((text(words, Role::Small, theme::TEXT_2), node));
 }
 
 /// Spawns the row that shows or hides the rarer facts, which reads More while they are hidden
@@ -90,6 +90,6 @@ pub(super) fn more(parent: &mut ChildSpawnerCommands, open: bool) {
         align_items: AlignItems::Center,
         ..default()
     };
-    let shown = entry(symbol, words, theme::FONT_SMALL, Tone::Muted);
+    let shown = entry(symbol, words, Role::Small, Tone::Muted);
     parent.spawn((frame(), Act::More, node, children![shown]));
 }

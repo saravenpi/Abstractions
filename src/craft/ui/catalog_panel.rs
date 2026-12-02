@@ -13,7 +13,7 @@ use crate::craft::build::catalog::{Blueprint, IngredientNeed, missing_hint};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Tip, Tone, action, frame, key_cap, label, notice_row, text, theme};
+use crate::ui::{Icon, Role, Tip, Tone, action, frame, key_cap, label, notice_row, text, theme};
 
 /// Spawns one Have/Need ingredient requirement row with its 3D thumbnail and gathering hint.
 fn ingredient_row(
@@ -55,13 +55,13 @@ fn ingredient_row(
                         ..default()
                     },
                     children![
-                        label(item_label, theme::FONT_SMALL, Tone::Plain),
-                        text(count_line, theme::FONT_SMALL, status_color),
+                        label(item_label, Role::Small, Tone::Plain),
+                        text(count_line, Role::Small, status_color),
                     ],
                 ));
                 if !ok {
                     c.spawn((
-                        text(missing_hint(&need, chosen), theme::FONT_SMALL, theme::WARN),
+                        text(missing_hint(&need, chosen), Role::Small, theme::WARN),
                         TextLayout::default(),
                     ));
                 }
@@ -116,8 +116,8 @@ fn spawn_inspector_body(
                     ..default()
                 },
                 children![
-                    label(bp.name, theme::FONT_BODY, Tone::Plain),
-                    label(bp.summary, theme::FONT_SMALL, Tone::Muted),
+                    label(bp.name, Role::Body, Tone::Plain),
+                    label(bp.summary, Role::Small, Tone::Muted),
                 ]
             )
         ],
@@ -146,12 +146,12 @@ fn spawn_inspector_body(
             },
             children![
                 preview_badge(ItemPreview::Mineral(chosen), 24.0, false),
-                label(format!("Ore: {ore_name}"), theme::FONT_SMALL, Tone::Plain),
+                label(format!("Ore: {ore_name}"), Role::Small, Tone::Plain),
                 key_cap(ORE_KEY),
             ],
         ));
     }
-    col.spawn(label("Requirements", theme::FONT_SMALL, Tone::Muted));
+    col.spawn(label("Requirements", Role::Small, Tone::Muted));
     for ing in bp.inputs {
         ingredient_row(col, ing.need, ing.count, pack, chosen);
     }
@@ -169,7 +169,7 @@ pub fn catalog_deeds(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Ben
         parent.spawn((bind.press, action(bind.icon, &words, bind.code, tone)));
     }
     if !bench.note.is_empty() {
-        let words = text(&bench.note, theme::FONT_SMALL, theme::TEXT);
+        let words = text(&bench.note, Role::Small, theme::TEXT);
         parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
     }
 }

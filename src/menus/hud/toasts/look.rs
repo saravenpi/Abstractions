@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use crate::ui::{Weight, theme};
+use crate::ui::{Role, Weight, theme};
 
 /// Pixels of the corner radius of a chip: the radius of cards, tooltips and toasts.
 const RADIUS: f32 = theme::RADIUS_M;
@@ -41,7 +41,7 @@ pub fn size(kind: Kind, weight: Weight) -> f32 {
     match (kind, weight) {
         (Kind::Icon, Weight::Great) => theme::ICON,
         (Kind::Icon, _) => theme::ICON_SMALL,
-        (Kind::Title, Weight::Great) => theme::FONT_BODY,
-        _ => theme::FONT_SMALL,
+        (Kind::Title, Weight::Great) => Role::Body.size(),
+        _ => Role::Small.size(),
     }
 }

@@ -12,7 +12,7 @@ use super::layout::{CARD_HEAD, LEGEND, SECTION_GAP};
 use super::readout::PlaceCard;
 use super::route::Target;
 use crate::ui::{
-    HINT_GAP, Icon, KeyLine, Legend, Tone, bound, icon, key_hint, scroll_area, text, theme,
+    HINT_GAP, Icon, KeyLine, Legend, Role, Tone, bound, icon, key_hint, scroll_area, text, theme,
 };
 
 /// The heading of a section of the side panel: its icon and its name in white spaced capitals.
@@ -25,7 +25,7 @@ pub fn heading(symbol: Icon, name: &str) -> impl Bundle {
         ..default()
     };
     let named = (
-        text(name.to_uppercase(), theme::FONT_SMALL, theme::TEXT),
+        text(name.to_uppercase(), Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
         LetterSpacing::Px(theme::CAPS_SPACING),
     );

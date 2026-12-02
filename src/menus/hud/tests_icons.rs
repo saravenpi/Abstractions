@@ -12,7 +12,7 @@ use super::switch::key;
 use crate::settings::InterfaceSize;
 use crate::ship::ShipTelemetry;
 use crate::space::Frame;
-use crate::ui::{Icon, theme, ui_scale};
+use crate::ui::{Icon, Role, theme, ui_scale};
 use crate::universe::BodyId;
 
 /// Returns a ship on the ground of a planet with its gear at `gear` and the headlight `on`.
@@ -78,7 +78,7 @@ fn the_gear_and_the_headlight_show_their_state() {
 
 /// Width in pixels of `chars` characters of small text.
 fn words(chars: usize) -> f32 {
-    chars as f32 * theme::GLYPH_ASPECT * theme::FONT_SMALL
+    chars as f32 * Role::Small.glyph()
 }
 
 /// At every interface size in windows from 960 by 540 up, the widest row of the ship readout and

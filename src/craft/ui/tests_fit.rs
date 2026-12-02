@@ -18,7 +18,7 @@ use super::rows::{FACT, NAME as ROW_NAME, WEAR};
 use super::slots::NAME;
 use crate::craft::build::catalog::Category;
 use crate::settings::{InterfaceSize, KeyLabels, Keymap};
-use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, STAT_METER, theme, ui_scale};
+use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, Role, STAT_METER, theme, ui_scale};
 
 /// Returns the width in pixels of `chars` glyphs of text of `size`.
 pub(super) fn wide(chars: usize, size: f32) -> f32 {
@@ -40,13 +40,13 @@ pub(super) fn layouts() -> Vec<Vec2> {
 /// Returns the lines the legend `hints` takes in the footer of `window`, beside Close and its
 /// key: a hint that does not fit the end of a line starts the next one.
 fn legend_lines(hints: &[Hint], window: Vec2) -> usize {
-    let close = 2.0 * theme::INSET + theme::ICON + theme::ICON_GAP + wide(8, theme::FONT_SMALL);
+    let close = 2.0 * theme::INSET + theme::ICON + theme::ICON_GAP + wide(8, Role::Small.size());
     let room = window.x - 2.0 * theme::EDGE - close - KEY_GAP - theme::GUTTER;
     let (map, labels) = (Keymap::default(), KeyLabels::default());
     let (mut lines, mut used) = (1, 0.0);
     for (words, key) in hints {
         let chars = words.len() + key.words(&map, &labels).len();
-        let hint = wide(chars, theme::FONT_SMALL) + KEY_GAP;
+        let hint = wide(chars, Role::Small.size()) + KEY_GAP;
         if used > 0.0 && used + HINT_GAP + hint > room {
             (lines, used) = (lines + 1, 0.0);
         }
@@ -107,8 +107,8 @@ fn the_panes_fit_every_height() {
 /// the line on an intent and a tool card with its picture and its words.
 fn workshop_needs() -> f32 {
     let tile = |one| {
-        let words = wide(intent::name(one).len(), theme::FONT_BODY)
-            .max(wide(intent::need(one).len(), theme::FONT_SMALL));
+        let words = wide(intent::name(one).len(), Role::Body.size())
+            .max(wide(intent::need(one).len(), Role::Small.size()));
         2.0 * theme::INSET + theme::ICON + theme::ICON_GAP + words
     };
     let tiles = INTENTS.into_iter().map(tile).fold(0.0, f32::max) * 4.0 + 3.0 * theme::S2;
@@ -119,17 +119,17 @@ fn workshop_needs() -> f32 {
         .unwrap_or(0);
     let card = 2.0 * theme::S3 + CARD + theme::S3 + WORDS;
     tiles
-        .max(theme::INSET + wide(line, theme::FONT_SMALL))
+        .max(theme::INSET + wide(line, Role::Small.size()))
         .max(card)
 }
 
 /// Returns the width the heading zone needs: the two tabs at the page title size, the Tab key,
 /// then the load at its longest.
 fn header_needs() -> f32 {
-    let tab = |name: &str| 2.0 * theme::INSET + wide(name.len(), theme::FONT_HEADING);
-    let tabs = tab("Pack") + tab("Workshop") + 2.0 * theme::S2 + wide(3, theme::FONT_SMALL);
+    let tab = |name: &str| 2.0 * theme::INSET + wide(name.len(), Role::Heading.size());
+    let tabs = tab("Pack") + tab("Workshop") + 2.0 * theme::S2 + wide(3, Role::Small.size());
     let load = "29.7 of 29.7 kg carried, pace 100 %";
-    tabs + theme::GUTTER + wide(load.len(), theme::FONT_SMALL)
+    tabs + theme::GUTTER + wide(load.len(), Role::Small.size())
 }
 
 /// The tabs and the load fit across the heading, the workshop fits the width on its tab, and so
@@ -138,27 +138,27 @@ fn header_needs() -> f32 {
 /// checks the rest of that tab.
 #[test]
 fn the_panes_fit_every_width() {
-    let words = wide(1, theme::FONT_SMALL) + wide(NAME, theme::FONT_SMALL);
+    let words = wide(1, Role::Small.size()) + wide(NAME, Role::Small.size());
     let slot = 2.0 * theme::INSET + words + 2.0 * theme::S2 + ROW;
     let row_room = PACK - 2.0 * theme::INSET - ROW - theme::ICON_GAP;
     let load_row = 2.0 * theme::INSET
-        + wide(4, theme::FONT_SMALL)
+        + wide(4, Role::Small.size())
         + theme::span(3)
-        + wide(14, theme::FONT_SMALL)
+        + wide(14, Role::Small.size())
         + 2.0 * theme::S2;
     let detail_row =
-        2.0 * theme::S4 + BAR_LABEL + STAT_METER + 2.0 * theme::S2 + wide(9, theme::FONT_SMALL);
+        2.0 * theme::S4 + BAR_LABEL + STAT_METER + 2.0 * theme::S2 + wide(9, Role::Small.size());
     for window in layouts() {
         let inner = window.x - 2.0 * theme::EDGE;
         assert!(header_needs() <= inner, "{window}: heading");
         assert!(workshop_needs() <= inner, "{window}: workshop");
         assert!(FIGURE + APART + PACK <= inner, "{window}: pack");
         assert!(
-            wide(ROW_NAME, theme::FONT_BODY) <= row_room,
+            wide(ROW_NAME, Role::Body.size()) <= row_room,
             "{window}: row name"
         );
         assert!(
-            wide(FACT, theme::FONT_SMALL) + theme::S2 + WEAR <= row_room,
+            wide(FACT, Role::Small.size()) + theme::S2 + WEAR <= row_room,
             "{window}: row fact"
         );
         assert!(load_row <= PACK, "{window}: load bar");

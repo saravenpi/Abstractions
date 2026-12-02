@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::{Field, Form, FormKind, Mode, Pane};
 use crate::menus::name::with_caret;
-use crate::ui::{caps, column, text, theme};
+use crate::ui::{Role, caps, column, text, theme};
 
 /// Marks the line that says what the form asks for.
 #[derive(Component)]
@@ -75,7 +75,7 @@ fn field(pane: Pane, label: &str, kind: Field) -> impl Bundle {
                 },
                 BackgroundColor(theme::HOVER),
                 children![(
-                    text("", theme::FONT_BODY, theme::TEXT),
+                    text("", Role::Body, theme::TEXT),
                     TextLayout::no_wrap(),
                     kind
                 )],
@@ -90,7 +90,7 @@ pub(super) fn block(width: f32) -> impl Bundle {
         Pane::Form,
         column(px(width), theme::GAP_S),
         children![
-            (FormTitle, text("", theme::FONT_BODY, theme::TEXT)),
+            (FormTitle, text("", Role::Body, theme::TEXT)),
             field(Pane::Name, "Name", Field::Name),
             field(Pane::Address, "Address", Field::Address),
             field(Pane::Password, "Password", Field::Password),

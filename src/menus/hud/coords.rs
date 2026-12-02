@@ -12,7 +12,7 @@ use super::fade::gate;
 use super::minimap::Reader;
 use super::units::height;
 use crate::ui::units::fixed;
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 
 /// Marks the text of the coordinates line.
 #[derive(Component)]
@@ -44,7 +44,7 @@ fn line() -> impl Bundle {
             display: Display::None,
             ..default()
         },
-        text("", theme::FONT_SMALL, theme::TEXT),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }

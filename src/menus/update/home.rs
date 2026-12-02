@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::UpdateAction;
 use super::format::{check_label, offer_line};
 use crate::menus::{Menu, Nav};
-use crate::ui::{Icon, Selected, Tone, icon_slot, item, item_with, label, text, theme};
+use crate::ui::{Icon, Role, Selected, Tone, icon_slot, item, item_with, label, text, theme};
 use crate::update::Updates;
 
 /// Marks the box that holds the line and the "Update" entry. It is hidden until a newer release
@@ -26,7 +26,7 @@ pub struct CheckLabel;
 fn line() -> impl Bundle {
     (
         OfferLine,
-        text("", theme::FONT_SMALL, theme::TEXT),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
         Node {
             padding: UiRect::axes(px(theme::GAP_S), px(theme::GAP_XS)),
@@ -68,7 +68,7 @@ pub fn check_item() -> impl Bundle {
         children![
             icon_slot(Some(Icon::Info), Tone::Plain),
             (
-                label("Check for updates", theme::FONT_BODY, Tone::Plain),
+                label("Check for updates", Role::Body, Tone::Plain),
                 CheckLabel
             ),
         ],

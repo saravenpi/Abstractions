@@ -7,8 +7,8 @@ use bevy::prelude::*;
 use super::Guide;
 use super::layout::{BETWEEN, CARD, EDGE, FOOT, HEAD, LIST, ROW, measure};
 use crate::ui::{
-    Blurred, HINT_GAP, Icon, KeyLine, Legend, Overlay, Selected, Tone, bound, frame, icon,
-    icon_sized, key_hint, label, scroll_area, text, theme,
+    Blurred, HINT_GAP, Icon, KeyLine, Legend, Line, Overlay, Role, Selected, Tone, bound, frame,
+    icon, icon_sized, key_hint, label, scroll_area, text, theme,
 };
 
 /// The keys of the guide in its footer: what each does, then the key.
@@ -56,13 +56,12 @@ pub struct Subtitle;
 pub struct Facts;
 
 /// Returns one row of the list, empty until `show` fills it: the silhouette of the species, its
-/// name, and its kind at the right end.
+/// name, and its kind at the right end, on one line of body text.
 fn row(slot: usize) -> impl Bundle {
     let node = Node {
         width: percent(100),
         height: px(ROW),
         flex_shrink: 0.0,
-        align_items: AlignItems::Center,
         column_gap: px(theme::GAP_S),
         padding: UiRect::horizontal(px(theme::GAP_S)),
         overflow: Overflow::clip(),
@@ -76,11 +75,12 @@ fn row(slot: usize) -> impl Bundle {
         frame(),
         Selected(false),
         Slot(slot),
+        Line(Role::Body),
         node,
         children![
             (Mark, icon(Icon::Unknown, Tone::Muted)),
-            (Called, grow, label("", theme::FONT_BODY, Tone::Plain)),
-            (Kind, label("", theme::FONT_SMALL, Tone::Muted))
+            (Called, grow, label("", Role::Body, Tone::Plain)),
+            (Kind, label("", Role::Small, Tone::Muted))
         ],
     )
 }
@@ -96,7 +96,7 @@ fn name() -> impl Bundle {
     };
     let title = (
         Title,
-        text("", theme::FONT_BODY, theme::TEXT),
+        text("", Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
     );
     (
@@ -123,7 +123,7 @@ fn card() -> impl Bundle {
     };
     let said = (
         Subtitle,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     );
     (
@@ -139,8 +139,8 @@ fn title() -> impl Bundle {
         column_gap: px(theme::GAP_S),
         ..default()
     };
-    let symbol = icon_sized(Icon::Guide, Tone::Plain, theme::FONT_HEADING);
-    let words = text("Field guide", theme::FONT_HEADING, theme::TEXT);
+    let symbol = icon_sized(Icon::Guide, Tone::Plain, Role::Heading.size());
+    let words = text("Field guide", Role::Heading, theme::TEXT);
     (node, children![symbol, words])
 }
 
@@ -158,7 +158,7 @@ fn header() -> impl Bundle {
             title(),
             (
                 Tally,
-                text("", theme::FONT_SMALL, theme::TEXT_2),
+                text("", Role::Small, theme::TEXT_2),
                 TextLayout::no_wrap()
             ),
         ],

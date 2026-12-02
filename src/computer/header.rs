@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::course::Act;
-use crate::ui::{Icon, KEY_GAP, Tip, Tone, entry, frame, theme};
+use crate::ui::{Icon, KEY_GAP, Role, Tip, Tone, entry, frame, theme};
 
 /// The Home control: a click flies the ship home, as Fly home on the card of the home planet
 /// does with the Go key.
@@ -21,7 +21,7 @@ fn home() -> impl Bundle {
         Act::Home,
         Tip("Fly home"),
         node,
-        children![entry(Icon::Home, "Home", theme::FONT_SMALL, Tone::Plain)],
+        children![entry(Icon::Home, "Home", Role::Small, Tone::Plain)],
     )
 }
 

@@ -9,8 +9,8 @@ use super::{Action, Kind, NewWorld};
 use crate::menus::slots::Slot;
 use crate::menus::{Menu, Nav};
 use crate::ui::{
-    Cancels, Filled, Icon, Look, Tone, caps, column, footer, heading, hints, item, link, panel,
-    root, text, theme,
+    Cancels, Filled, Icon, Look, Role, Tone, caps, column, footer, heading, hints, item, link,
+    panel, root, text, theme,
 };
 
 /// Key hints shown at the bottom of the screen.
@@ -61,7 +61,7 @@ fn field(kind: Kind, slot: usize) -> impl Bundle {
 /// The typed text of a field.
 fn field_text(kind: Kind) -> impl Bundle {
     (
-        text("", theme::FONT_BODY, theme::TEXT),
+        text("", Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
         kind,
     )

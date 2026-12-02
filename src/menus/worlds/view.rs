@@ -7,7 +7,7 @@ use super::{Mode, Notice, VISIBLE_ROWS, Worlds, bars, ops};
 use crate::menus::{Menu, Nav};
 use crate::saves::SaveDir;
 use crate::ui::{
-    Cancels, Icon, Selected, Tone, back, cell, column, empty_state, head, hints, item, label,
+    Cancels, Icon, Role, Selected, Tone, back, cell, column, empty_state, head, hints, item, label,
     legend, notice, page, page_body, page_foot, page_head, page_status, page_title, table_head,
     table_row, theme,
 };
@@ -52,14 +52,11 @@ pub(super) struct Invite;
 
 /// One empty row of the pool. `rows::show` writes its texts.
 fn row(slot: usize) -> impl Bundle {
-    let small = move |part: Part| (label("", theme::FONT_SMALL, Tone::Muted), Cell(slot, part));
+    let small = move |part: Part| (label("", Role::Small, Tone::Muted), Cell(slot, part));
     let name = (
         column(percent(100), 0.0),
         children![
-            (
-                label("", theme::FONT_BODY, Tone::Plain),
-                Cell(slot, Part::Name)
-            ),
+            (label("", Role::Body, Tone::Plain), Cell(slot, Part::Name)),
             small(Part::Place)
         ],
     );

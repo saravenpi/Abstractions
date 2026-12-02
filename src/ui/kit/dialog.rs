@@ -20,9 +20,10 @@ use bevy::ui_widgets::Activate;
 use super::button::button;
 use super::skin::Skin;
 use crate::ui::icon::Icon;
+use crate::ui::role::Role;
 use crate::ui::sound::Cancels;
+use crate::ui::text::text;
 use crate::ui::theme;
-use crate::ui::widgets::text;
 
 /// Tab group of the answers of a dialog, above every group of a screen.
 pub const DIALOG_GROUP: i32 = 1000;
@@ -103,8 +104,8 @@ pub fn dialog(question: Question, opener: Option<Entity>) -> impl Bundle {
         ..default()
     };
     let body = children![
-        text(question.title, theme::FONT_BODY, theme::TEXT),
-        text(question.reason, theme::FONT_SMALL, theme::TEXT_2),
+        text(question.title, Role::Body, theme::TEXT),
+        text(question.reason, Role::Small, theme::TEXT_2),
         answers(question)
     ];
     (

@@ -25,7 +25,7 @@ use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::Orbital;
 use crate::space::{Location, Travel};
-use crate::ui::{HINT_GAP, KEY_GAP, text, theme};
+use crate::ui::{HINT_GAP, KEY_GAP, Role, text, theme};
 use crate::universe::Universe;
 use crate::wind::Thickness;
 
@@ -54,7 +54,7 @@ fn row() -> impl Bundle {
             margin: UiRect::left(px([0.0, HINT_GAP - KEY_GAP][at])),
             ..default()
         };
-        let said = text("", theme::FONT_SMALL, theme::TEXT);
+        let said = text("", Role::Small, theme::TEXT);
         (PromptAction(at), apart, said, TextLayout::no_wrap())
     };
     let cap = |at: usize| (PromptKey(at), Node::default(), super::switch::cap());

@@ -4,6 +4,7 @@
 use bevy::math::Vec2;
 
 use super::card::{Card, Row};
+use crate::ui::Role;
 use crate::ui::theme;
 
 /// Room in pixels between the window edge and the guide.
@@ -21,14 +22,11 @@ pub const CARD: f32 = 600.0;
 /// Height in pixels of one row of the list.
 pub const ROW: f32 = theme::ROW_COMPACT;
 
-/// Height in pixels of a line of text, as a share of its font size.
-const LEADING: f32 = 1.2;
-
 /// Height in pixels of a line of small text.
-pub const SMALL: f32 = theme::FONT_SMALL * LEADING;
+pub const SMALL: f32 = Role::Small.line();
 
 /// Height in pixels of the header: the title, the count line and the room under them.
-pub const HEAD: f32 = theme::FONT_HEADING * LEADING + SMALL + theme::GAP_M;
+pub const HEAD: f32 = Role::Heading.line() + SMALL + theme::GAP_M;
 
 /// Height in pixels of the footer: the key hints and the room over them.
 pub const FOOT: f32 = theme::GAP_S + SMALL;
@@ -64,7 +62,7 @@ pub fn measure(window: Vec2) -> Measures {
 /// Returns the height in pixels of `card` once drawn: its title, its subtitle and its rows, a
 /// heading after the first keeping [`theme::GAP_S`] over it.
 pub fn height(card: &Card) -> f32 {
-    let top = theme::FONT_BODY * LEADING + SMALL + theme::GAP_S;
+    let top = Role::Body.line() + SMALL + theme::GAP_S;
     let rows = card.rows.iter().enumerate().map(|(at, row)| match row {
         Row::Heading(_) if at > 0 => SMALL + theme::GAP_S,
         _ => SMALL,
@@ -74,5 +72,5 @@ pub fn height(card: &Card) -> f32 {
 
 /// Returns how many characters of small text fit in `width` pixels.
 pub fn chars(width: f32) -> usize {
-    (width / (theme::FONT_SMALL * theme::GLYPH_ASPECT)) as usize
+    (width / Role::Small.glyph()) as usize
 }

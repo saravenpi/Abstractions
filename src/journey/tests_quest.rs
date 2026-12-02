@@ -9,6 +9,7 @@ use super::progress::Progress;
 use super::quest::{CHAIN, current, place, skip, title};
 use super::tree;
 use crate::settings::{KeyLabels, Keymap};
+use crate::ui::Role;
 use crate::ui::theme;
 
 /// Marks the achievement of the step at `at` of the chain as done.
@@ -108,7 +109,7 @@ fn a_step_names_the_key_as_bound() {
 /// and the title of a step on one.
 #[test]
 fn the_words_fit_the_tracker() {
-    let across = (WIDTH / (theme::FONT_SMALL * theme::GLYPH_ASPECT)) as usize;
+    let across = (WIDTH / Role::Small.glyph()) as usize;
     let progress = Progress::default();
     for step in &CHAIN {
         let words = step.words.replace("{}", "Escape");

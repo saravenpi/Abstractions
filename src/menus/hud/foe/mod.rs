@@ -40,7 +40,7 @@ use super::onscreen::place::Frustum;
 use crate::avatar::strike::Mark;
 use crate::fauna::{Beast, Live};
 use crate::space::{Anchor, Placed};
-use crate::ui::{OverWorld, text, theme};
+use crate::ui::{OverWorld, Role, text, theme};
 use crate::world::Terrain;
 use draw::{Strips, write};
 use place::{Bounds, Lens, kept, rooted, sight, top};
@@ -117,7 +117,7 @@ fn strip(slot: usize) -> impl Bundle {
         ..default()
     };
     let fill = (FoeBar(slot), Node::default(), BackgroundColor(theme::TEXT));
-    let name = text("", theme::FONT_SMALL, theme::TEXT);
+    let name = text("", Role::Small, theme::TEXT);
     let track = (FoeTrack(slot), track, BackgroundColor(theme::HAIRLINE));
     (
         (Foe(slot), node),

@@ -11,7 +11,7 @@ use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max
 use crate::craft::build::station::{Station, refused};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Selected, Tone, empty_state, frame, icon_sized, label, theme};
+use crate::ui::{Icon, Role, Selected, Tone, empty_state, frame, icon_sized, label, theme};
 
 /// Returns blueprints belonging to `category`, checked against `pack` with `chosen` mineral.
 pub fn filtered_recipes(
@@ -68,7 +68,7 @@ pub fn categories(parent: &mut ChildSpawnerCommands, active: Category) {
                 },
                 children![label(
                     cat.label(),
-                    theme::FONT_SMALL,
+                    Role::Small,
                     if cat == active {
                         Tone::Plain
                     } else {
@@ -141,10 +141,10 @@ fn recipe_row(
         ..default()
     };
     let said = children![
-        icon_sized(mark, tone, theme::FONT_SMALL),
-        label(words, theme::FONT_SMALL, tone)
+        icon_sized(mark, tone, Role::Small.size()),
+        label(words, Role::Small, tone)
     ];
-    let lines = children![label(name, theme::FONT_BODY, Tone::Plain), (state, said)];
+    let lines = children![label(name, Role::Body, Tone::Plain), (state, said)];
     let picture = preview_badge(output_preview(bp, chosen), 36.0, false);
     (
         Press::Recipe(list_idx),

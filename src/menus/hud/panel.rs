@@ -11,7 +11,7 @@ use crate::player::Player;
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::{Ship, ShipTelemetry, WarpState};
 use crate::space::{Anchor, Frame, altitude};
-use crate::ui::{Icon, Tone, cell, icon_sized, text, theme};
+use crate::ui::{Icon, Role, Tone, cell, icon_sized, text, theme};
 use crate::universe::{PlanetClass, Universe};
 use crate::world::Planet;
 
@@ -58,10 +58,10 @@ fn row((gauge, name): (Gauge, &'static str)) -> impl Bundle {
                 Symbol(gauge),
                 icon_sized(Icon::Radius, Tone::Plain, theme::ICON_SMALL)
             ),
-            cell(LABEL_WIDTH, text(name, theme::FONT_SMALL, theme::TEXT)),
+            cell(LABEL_WIDTH, text(name, Role::Small, theme::TEXT)),
             (
                 Reading(gauge),
-                text("", theme::FONT_SMALL, theme::TEXT),
+                text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap()
             ),
             super::switch::slot(gauge),

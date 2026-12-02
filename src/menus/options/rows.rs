@@ -6,7 +6,9 @@ use bevy::prelude::*;
 use super::actions::SettingsAction;
 use super::field::{Bind, Field};
 use super::icons;
-use crate::ui::{Icon, TipText, Tone, entry, label, row_with, step_button, theme, value_cell};
+use crate::ui::{
+    Icon, Role, TipText, Tone, entry, label, row_with, step_button, theme, value_cell,
+};
 
 /// Shows the live value of one setting.
 #[derive(Component)]
@@ -14,12 +16,12 @@ pub struct Value(pub Field);
 
 /// The icon of a setting and its muted name, on the left of a row.
 fn name(field: Field, text: &str) -> impl Bundle {
-    entry(icons::of(field), text, theme::FONT_BODY, Tone::Muted)
+    entry(icons::of(field), text, Role::Body, Tone::Muted)
 }
 
 /// Live value text.
-pub fn value(field: Field, size: f32) -> impl Bundle {
-    (label("", size, Tone::Plain), Value(field))
+pub fn value(field: Field, role: Role) -> impl Bundle {
+    (label("", role, Tone::Plain), Value(field))
 }
 
 /// The room of the two buttons that step a value.
@@ -42,7 +44,7 @@ fn zone(field: Field, tail: impl Bundle) -> impl Bundle {
         column_gap: px(theme::S1),
         ..default()
     };
-    let shown = value_cell(JustifyContent::FlexStart, value(field, theme::FONT_BODY));
+    let shown = value_cell(JustifyContent::FlexStart, value(field, Role::Body));
     (node, children![shown, tail])
 }
 
@@ -88,12 +90,12 @@ pub fn reset() -> impl Bundle {
     let left = entry(
         Some(Icon::Reload),
         "Reset all keys",
-        theme::FONT_BODY,
+        Role::Body,
         Tone::Muted,
     );
     let what = value_cell(
         JustifyContent::FlexStart,
-        label("To defaults", theme::FONT_BODY, Tone::Plain),
+        label("To defaults", Role::Body, Tone::Plain),
     );
     let right = (
         Node {

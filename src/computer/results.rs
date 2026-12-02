@@ -11,7 +11,9 @@ use super::section::{heading, heading_row, row_node};
 use super::typing::SEARCH_KEY;
 use super::view::{Cell, Part, SEARCH_HINT, SearchBox, SearchText, Slot, Summary};
 use crate::ui::units::SHORT_NOTE;
-use crate::ui::{Icon, Look, Selected, Tip, Tone, cell, frame, icon, key_cap, label, text, theme};
+use crate::ui::{
+    Icon, Look, Role, Selected, Tip, Tone, cell, frame, icon, key_cap, label, text, theme,
+};
 
 /// Most characters of the name of a result; a longer name is cut short.
 pub(super) const TITLE_CHARS: usize = 19;
@@ -34,8 +36,7 @@ pub(super) struct Empty;
 /// One empty result of the pool, a button for the pointer only whose look `hover::light` sets.
 /// `show::rows` writes its texts.
 fn row(slot: usize) -> impl Bundle {
-    let small =
-        move |part: Part, tone: Tone| (label("", theme::FONT_SMALL, tone), Cell(slot, part));
+    let small = move |part: Part, tone: Tone| (label("", Role::Small, tone), Cell(slot, part));
     let mark = (icon(Icon::Check, Tone::Muted), Cell(slot, Part::Mark));
     let strip = row_node(ROW);
     let button = (
@@ -72,7 +73,7 @@ fn field() -> impl Bundle {
         overflow: Overflow::clip(),
         ..default()
     };
-    let words = label(SEARCH_HINT, theme::FONT_SMALL, Tone::Muted);
+    let words = label(SEARCH_HINT, Role::Small, Tone::Muted);
     let inside = children![
         icon(Icon::Search, Tone::Muted),
         (grow, children![(SearchText, words)]),
@@ -86,7 +87,7 @@ fn field() -> impl Bundle {
 fn head() -> impl Bundle {
     let count = (
         Summary,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     );
     (
@@ -117,7 +118,7 @@ pub(super) fn places() -> impl Bundle {
         },
         Children::spawn(SpawnIter((0..VISIBLE_ROWS).map(row))),
     );
-    let empty = (Empty, text("", theme::FONT_SMALL, theme::TEXT_2));
+    let empty = (Empty, text("", Role::Small, theme::TEXT_2));
     let node = Node {
         width: percent(100),
         flex_direction: FlexDirection::Column,

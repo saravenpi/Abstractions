@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Text of two sizes on one line now stands on one baseline everywhere: the name and the kind of an animal in the field guide, a tool and its kind in the workshop, Continue and the name of its world, the key beside Go on the map. Every line of text has a fixed height on the 4 pixel grid, so lists and cards are a little taller than before.
 - The title screen shows two sunset pictures of the game behind the main menu and the menus opened from it: the robot and its companion on a dune under the setting sun, and the sea at dusk from the cockpit. They replace the daytime picture. Each fills the window at any shape without being stretched, with pixels as sharp as in the game, and holds still: the slow drift is gone, since it made sharp pixels crawl. One fades into the other every twelve seconds. Reduce motion still shortens the fade. The pictures are never shown over a world.
 - On the wingsuit the forward key now pushes the nose down as hard as the back key pulls it up, about three times faster than before, and both keys answer about a fifth faster at speed. A held dive is near the vertical in about two seconds and still never passes it.
 - Far terrain now slides smoothly between levels of detail as you climb away from a planet or come back down: each piece of ground blends its shape, light and colour into the coarser one with distance, where it used to jump from one size of polygon to the next.

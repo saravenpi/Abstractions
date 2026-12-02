@@ -13,7 +13,9 @@ use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::scene::Tool;
 use crate::craft::build::Intent;
-use crate::ui::{Icon, Reveal, Tone, card, empty_state, icon_slot, label, line, stat, text, theme};
+use crate::ui::{
+    Icon, Reveal, Role, Tone, card, empty_state, icon_slot, label, line, stat, text, theme,
+};
 
 /// Least width in pixels of the words of a card: four columns of the grid. A card narrower than
 /// its picture, its words and its bars puts the bars on a line of their own.
@@ -36,24 +38,20 @@ fn grow() -> Node {
     }
 }
 
-/// Returns the first line of `tool`: its name, then which of the three it is. The two differ in
-/// size and stand on one baseline.
+/// Returns the first line of `tool`: its name, then which of the three it is, on one line of
+/// body text. The column of the words stretches it to the width of the card.
 fn name_line(tool: &Tool) -> impl Bundle {
-    let name = label(tool.name.clone(), theme::FONT_BODY, Tone::Plain);
-    let kind = label(tool.kind, theme::FONT_SMALL, Tone::Muted);
-    let node = Node {
-        align_items: AlignItems::Baseline,
-        ..line()
-    };
-    (node, children![(name, grow()), kind])
+    let name = label(tool.name.clone(), Role::Body, Tone::Plain);
+    let kind = label(tool.kind, Role::Small, Tone::Muted);
+    (line(Role::Body), children![(name, grow()), kind])
 }
 
 /// Returns the line of the reason of `tool`: a check for a strength, a warning for a flaw.
 fn reason_line(tool: &Tool) -> impl Bundle {
     let sign = [Icon::Check, Icon::Danger][usize::from(tool.reason.bad)];
-    let words = text(tool.reason.words.clone(), theme::FONT_SMALL, theme::TEXT);
+    let words = text(tool.reason.words.clone(), Role::Small, theme::TEXT);
     (
-        line(),
+        line(Role::Small),
         children![icon_slot(Some(sign), Tone::Plain), (words, grow())],
     )
 }
@@ -68,7 +66,7 @@ fn words(tool: &Tool) -> impl Bundle {
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    let parts = text(tool.parts.clone(), theme::FONT_SMALL, theme::TEXT_2);
+    let parts = text(tool.parts.clone(), Role::Small, theme::TEXT_2);
     (
         column,
         children![

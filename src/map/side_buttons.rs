@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use super::side::{Do, PinButton};
 use crate::computer::LIST_ROW;
-use crate::ui::{KEY_GAP, KeyLine, Tip, Tone, bound, frame, key_cap, label, theme};
+use crate::ui::{KEY_GAP, KeyLine, Role, Tip, Tone, bound, frame, key_cap, label, theme};
 
 /// The node of a button of the selected pin.
 fn button_node() -> Node {
@@ -28,7 +28,7 @@ pub(super) fn button(
         PinButton(act),
         Tip(tip),
         button_node(),
-        children![label(words, theme::FONT_SMALL, Tone::Plain), key_cap(key)],
+        children![label(words, Role::Small, Tone::Plain), key_cap(key)],
     )
 }
 
@@ -41,6 +41,6 @@ pub(super) fn go_button() -> impl Bundle {
         PinButton(Do::Go),
         Tip("Fly to this pin"),
         button_node(),
-        children![label("Go", theme::FONT_SMALL, Tone::Accent), key],
+        children![label("Go", Role::Small, Tone::Accent), key],
     )
 }

@@ -13,7 +13,7 @@ use crate::craft::pack::{Pack, SLOTS, SlotEntry};
 use crate::player::Squared;
 use crate::screens::{Screen, in_control};
 use crate::space::on_foot;
-use crate::ui::{OverWorld, text, theme};
+use crate::ui::{OverWorld, Role, text, theme};
 
 /// Side in pixels of one slot, which is also the height of the hotbar the prompt line stands above.
 pub const SIDE: f32 = 56.0;
@@ -104,10 +104,7 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
     };
     let ink = [theme::TEXT_2, theme::TEXT][usize::from(held && drawn)];
     let spawn = SpawnWith(move |parent: &mut ChildSpawner| {
-        parent.spawn((
-            text(format!("{}", at + 1), theme::FONT_SMALL, ink),
-            corner(),
-        ));
+        parent.spawn((text(format!("{}", at + 1), Role::Small, ink), corner()));
         match item {
             Some(HudSlot::Tool(p, worn)) => {
                 parent.spawn(preview_badge(p, HUD, true));
@@ -127,7 +124,7 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
                         bottom: px(4),
                         ..default()
                     },
-                    text(format!("{loaded}/{cap}"), theme::FONT_SMALL, col),
+                    text(format!("{loaded}/{cap}"), Role::Small, col),
                 ));
             }
             Some(HudSlot::Stack(p, count)) => {
@@ -139,7 +136,7 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
                         bottom: px(4),
                         ..default()
                     },
-                    text(format!("{count}"), theme::FONT_SMALL, theme::TEXT),
+                    text(format!("{count}"), Role::Small, theme::TEXT),
                 ));
             }
             None => {}

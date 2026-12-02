@@ -6,9 +6,9 @@ use bevy::prelude::*;
 use super::{Menu, Nav};
 use crate::net::Players;
 use crate::ui::{
-    Blurred, Cancels, Icon, Skin, Tone, back, button, empty_state, entry, hints, legend, page_body,
-    page_foot, page_frame, page_head, page_status, page_title, rows, scroll_area, section,
-    sections, theme,
+    Blurred, Cancels, Icon, Role, Skin, Tone, back, button, empty_state, entry, hints, legend,
+    page_body, page_foot, page_frame, page_head, page_status, page_title, rows, scroll_area,
+    section, sections, theme,
 };
 
 /// Grid columns of the names: room for a name of the most characters a name may have, with its
@@ -42,7 +42,7 @@ fn line(name: String) -> impl Bundle {
         padding: UiRect::horizontal(px(theme::INSET)),
         ..default()
     };
-    let named = entry(Icon::User, &name, theme::FONT_BODY, Tone::Plain);
+    let named = entry(Icon::User, &name, Role::Body, Tone::Plain);
     (node, children![named])
 }
 

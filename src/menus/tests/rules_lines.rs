@@ -20,7 +20,7 @@ fn apart(app: &mut App) -> Vec<String> {
 }
 
 /// No row of any menu, of any tab of the settings or of the title screen behind them centres
-/// texts of different sizes: they stand on one baseline, as a `ui::words` row puts them.
+/// texts of different sizes: they stand on one baseline, as a `ui::line` puts them.
 #[test]
 fn every_menu_keeps_its_words_on_one_baseline() {
     let mut app = app("lines");

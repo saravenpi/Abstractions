@@ -3,12 +3,11 @@
 
 use bevy::prelude::*;
 
-use super::canvas::glyph;
 use super::side;
 use crate::journey::node::{Node as Achievement, Standing};
 use crate::journey::progress::Progress;
 use crate::journey::tree;
-use crate::ui::{Icon, Tone, caps, entry, stat, text, theme};
+use crate::ui::{Icon, Role, Tone, caps, entry, picture, stat, text, theme};
 
 /// The name of `node` beside its icon.
 fn title(node: &Achievement) -> impl Bundle {
@@ -19,12 +18,12 @@ fn title(node: &Achievement) -> impl Bundle {
         ..default()
     };
     let name = (
-        text(node.name, theme::FONT_BODY, theme::TEXT),
+        text(node.name, Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
     );
     (
         row,
-        children![glyph(node.icon, theme::ICON, theme::TEXT), name],
+        children![picture(node.icon, theme::TEXT, theme::ICON), name],
     )
 }
 
@@ -39,8 +38,8 @@ pub fn so_far(node: &Achievement, progress: &Progress) -> String {
 fn about(card: &mut ChildSpawnerCommands, node: &Achievement, progress: &Progress) {
     let standing = progress.standing(node);
     card.spawn(title(node));
-    card.spawn(text(standing.word(), theme::FONT_SMALL, theme::TEXT_2));
-    card.spawn(text(node.sentence, theme::FONT_SMALL, theme::TEXT));
+    card.spawn(text(standing.word(), Role::Small, theme::TEXT_2));
+    card.spawn(text(node.sentence, Role::Small, theme::TEXT));
     if node.counted() && standing != Standing::Done {
         let (has, of) = progress.share(node);
         let share = has as f32 / of.max(1) as f32;
@@ -59,7 +58,7 @@ fn needs(card: &mut ChildSpawnerCommands, node: &Achievement, progress: &Progres
             true => (Some(Icon::Check), Tone::Plain),
             false => (None, Tone::Muted),
         };
-        card.spawn(entry(mark, need.name, theme::FONT_SMALL, tone));
+        card.spawn(entry(mark, need.name, Role::Small, tone));
     }
 }
 

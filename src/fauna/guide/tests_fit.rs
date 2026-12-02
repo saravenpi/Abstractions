@@ -10,7 +10,7 @@ use super::layout::{BETWEEN, EDGE, FOOT, HEAD, LIST, ROW, SMALL, chars, height, 
 use super::rig::lives;
 use super::seen::Seen;
 use super::view::HINTS;
-use crate::ui::{HINT_GAP, KEY_GAP, theme};
+use crate::ui::{HINT_GAP, KEY_GAP, Role, theme};
 
 /// The windows the guide must fit, in pixels: both lay out as 1280 by 720.
 const WINDOWS: [Vec2; 2] = [Vec2::new(960.0, 540.0), Vec2::new(1280.0, 720.0)];
@@ -73,7 +73,7 @@ fn layouts() -> Vec<Vec2> {
 fn the_guide_fits_every_interface_size() {
     let hint = |(words, key): (&str, &str)| {
         let chars = (words.chars().count() + key.chars().count()) as f32;
-        chars * theme::FONT_SMALL * theme::GLYPH_ASPECT + KEY_GAP
+        chars * Role::Small.glyph() + KEY_GAP
     };
     let legend = HINTS.iter().copied().map(hint).sum::<f32>() + 3.0 * HINT_GAP;
     let sizes = layouts();
@@ -90,7 +90,7 @@ fn the_guide_fits_every_interface_size() {
         );
         assert!(legend <= window.x - 2.0 * EDGE, "{window}: {legend}");
         assert!(fit.rows >= 12 && chars(fit.card) >= 50, "{window}: {fit:?}");
-        let head = theme::FONT_BODY * 1.2 + SMALL + theme::GAP_S;
+        let head = Role::Body.line() + SMALL + theme::GAP_S;
         assert!(fit.room - head >= 10.0 * SMALL, "{window}: {fit:?}");
     }
 }

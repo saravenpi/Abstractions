@@ -12,7 +12,7 @@ use super::format::clip;
 use super::layout::{LINE_CHARS, NAME_CHARS};
 use super::odds::Odds;
 use super::section::kind;
-use crate::ui::{Icon, Tone, icon, text, theme};
+use crate::ui::{Icon, Role, Tone, icon, text, theme};
 use crate::universe::Universe;
 
 /// What the card of a place says while the table has no rows.
@@ -49,12 +49,12 @@ fn name() -> impl Bundle {
         height: px(theme::ICON),
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
-        overflow: Overflow::clip(),
+        overflow: Overflow::clip_x(),
         ..default()
     };
     let title = (
         Title,
-        text("", theme::FONT_BODY, theme::TEXT),
+        text("", Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
     );
     (node, children![(Sign, icon(Icon::Map, Tone::Plain)), title])
@@ -71,7 +71,7 @@ pub(super) fn card() -> impl Bundle {
     };
     let said = (
         Subtitle,
-        text("", theme::FONT_SMALL, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     );
     let below = Node {
@@ -125,7 +125,7 @@ fn row(parent: &mut ChildSpawnerCommands, row: &Row, (first, open): (bool, bool)
             group(parent, (*symbol, *name), gap);
         }
         Row::Note(words) => {
-            parent.spawn(text(*words, theme::FONT_SMALL, theme::TEXT_2));
+            parent.spawn(text(*words, Role::Small, theme::TEXT_2));
         }
         Row::Stat {
             icon,

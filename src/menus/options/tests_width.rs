@@ -15,7 +15,7 @@ use super::tests_size::HINT_LINES;
 use super::view::ROWS;
 use crate::menus::tests::stage::lines;
 use crate::settings::{KeyLabels, LABEL_CHARS, Settings};
-use crate::ui::{text_width, theme};
+use crate::ui::{Role, text_width, theme};
 
 /// Every setting that is not a key.
 pub(super) const FIELDS: [Field; 40] = [
@@ -89,7 +89,7 @@ const PLANNED: [&str; 5] = ["Low", "Medium", "High", "Ultra", "Extreme"];
 
 /// Returns the width of `words` in body text.
 fn body(words: &str) -> f32 {
-    text_width(words, theme::FONT_BODY, 0.0)
+    text_width(words, Role::Body.size(), 0.0)
 }
 
 /// Returns every text `field` shows over its whole range.
@@ -111,7 +111,7 @@ fn shown(field: Field) -> Vec<String> {
 fn the_rig_measures_the_interface_font() {
     assert_eq!(body("Left Shift"), 120.0);
     assert_eq!(body("\u{bd}"), 24.0);
-    let spaced = text_width("AB", theme::FONT_SMALL, theme::CAPS_SPACING);
+    let spaced = text_width("AB", Role::Small.size(), theme::CAPS_SPACING);
     assert!(
         (spaced - 2.0 * (9.6 + theme::CAPS_SPACING)).abs() < 1e-3,
         "{spaced}"
@@ -191,11 +191,11 @@ fn every_line_under_the_rows_wraps_in_its_lines() {
         &KeyLabels::default(),
     ));
     let room = theme::span(ROWS) - theme::INSET;
-    let space = text_width(" ", theme::FONT_SMALL, 0.0);
+    let space = text_width(" ", Role::Small.size(), 0.0);
     for line in said {
         let words: Vec<f32> = line
             .split_whitespace()
-            .map(|word| text_width(word, theme::FONT_SMALL, 0.0))
+            .map(|word| text_width(word, Role::Small.size(), 0.0))
             .collect();
         let taken = lines(&words, space, room);
         assert!(taken <= HINT_LINES, "{taken} lines: {line}");

@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use super::place::MAX;
-use crate::ui::{ICON_FONT, Icon, text, theme};
+use crate::ui::{Icon, Role, picture, text, theme};
 
 /// Width of the room of one marker, centred on its icon: wide enough for a name and a distance.
 pub const ROOM: f32 = 192.0;
@@ -64,23 +64,14 @@ pub type Nodes<'w, 's> = (
 
 /// The icon of a marker, hidden until a marker fills it.
 fn glyph(at: usize) -> impl Bundle {
-    (
-        Glyph(at),
-        Text::default(),
-        TextFont::from_font_size(theme::ICON).with_font(ICON_FONT),
-        TextLayout::no_wrap(),
-        TextColor(Color::WHITE),
-    )
+    (Glyph(at), picture(None::<Icon>, Color::WHITE, theme::ICON))
 }
 
 /// The arrow of a marker that sits on the border, over its icon, moved and turned by `draw`.
 fn arrow(at: usize) -> impl Bundle {
     (
         Arrow(at),
-        Text::new(Icon::Arrow.glyph()),
-        TextFont::from_font_size(theme::ICON).with_font(ICON_FONT),
-        TextLayout::no_wrap(),
-        TextColor(Color::WHITE),
+        picture(Icon::Arrow, Color::WHITE, theme::ICON),
         Node {
             display: Display::None,
             position_type: PositionType::Absolute,
@@ -96,7 +87,7 @@ fn arrow(at: usize) -> impl Bundle {
 fn label(at: usize) -> impl Bundle {
     (
         Label(at),
-        text("", theme::FONT_SMALL, theme::TEXT),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
         Node {
             display: Display::None,

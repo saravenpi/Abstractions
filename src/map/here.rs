@@ -9,13 +9,12 @@ use bevy::ui_widgets::Activate;
 use super::geo::coords;
 use super::level::Level;
 use super::me::Me;
-use super::pins_draw::glyph;
 use super::surface::Surface;
 use crate::computer::{LIST_ROW, heading, heading_row, row_node};
 use crate::menus::{MarkerKind, Markers, Resolver};
 use crate::space::Anchor;
 use crate::ui::units::distance_short;
-use crate::ui::{Icon, Tip, Tone, column, frame, label, theme};
+use crate::ui::{Icon, Role, Tip, Tone, column, frame, label, picture, theme};
 use crate::universe::{BodyId, Universe};
 
 /// What the line of the player says away from any planet.
@@ -72,9 +71,9 @@ fn row(here: Here) -> impl Bundle {
         (here, frame(), Tip("Show on the map")),
         row_node(LIST_ROW),
         children![
-            glyph(icon, theme::ICON_SMALL, theme::TEXT),
-            (grow, children![label(name, theme::FONT_SMALL, Tone::Plain)]),
-            (HereFar(here), label("", theme::FONT_SMALL, Tone::Muted)),
+            picture(icon, theme::TEXT, theme::ICON_SMALL),
+            (grow, children![label(name, Role::Small, Tone::Plain)]),
+            (HereFar(here), label("", Role::Small, Tone::Muted)),
         ],
     )
 }

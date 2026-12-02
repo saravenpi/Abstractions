@@ -8,7 +8,7 @@ use bevy::text::{FontSize, FontSource};
 use super::frame::{View, tone};
 use super::robot_hud::{Piece, Words, widget};
 use crate::condition::{Condition, PARTS, Part, Shield};
-use crate::ui::{ICON_FONT, theme};
+use crate::ui::{ICON_FONT, Role, theme};
 
 /// Returns the view of `body` with no shield and no armor.
 fn bare(body: &Condition) -> View {
@@ -168,7 +168,7 @@ fn the_corner_writes_16_pixel_text_in_words() {
         let FontSize::Px(size) = font.font_size else {
             panic!("{text:?} is not sized in pixels");
         };
-        assert_eq!(size, theme::FONT_SMALL, "{text:?}");
+        assert_eq!(size, Role::Small.size(), "{text:?}");
         if font.font != FontSource::Handle(ICON_FONT) {
             assert_eq!(colour.0, theme::TEXT, "{text:?}");
             seen += 1;

@@ -10,7 +10,7 @@ use super::hud::{StepName, TOP, Tracker, WIDTH, fill, show, spawn, visible};
 use super::progress::Progress;
 use super::quest::CHAIN;
 use crate::settings::{Persistent, Settings};
-use crate::ui::{OverWorld, theme};
+use crate::ui::{OverWorld, Role, theme};
 
 /// Width in pixels of the compass at the top centre of the HUD.
 const COMPASS: f32 = 360.0;
@@ -119,7 +119,7 @@ fn the_tracker_follows_the_hud_rules() {
         _ => 0.0,
     };
     let sizes: Vec<f32> = fonts.iter(world).map(px).collect();
-    let small = |size: &f32| *size == theme::FONT_SMALL || *size == theme::ICON;
+    let small = |size: &f32| *size == Role::Small.size() || *size == theme::ICON;
     assert!(sizes.len() >= 3 && sizes.iter().all(small), "{sizes:?}");
     let mut nodes = world.query::<&Node>();
     assert!(nodes.iter(world).all(|node| node.border == UiRect::DEFAULT));

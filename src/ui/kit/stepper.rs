@@ -12,9 +12,12 @@
 use bevy::prelude::*;
 
 use crate::ui::icon::Icon;
-use crate::ui::item::{entry, label, step_button};
+
+use crate::ui::item::{entry, step_button};
+use crate::ui::role::Role;
 use crate::ui::style::Tone;
 use crate::ui::table::{row_with, value_cell};
+use crate::ui::text::label;
 use crate::ui::theme;
 
 /// A stepper row: its value and the steps it may take.
@@ -102,7 +105,7 @@ fn zone(shown: String) -> impl Bundle {
         column_gap: px(theme::S1),
         ..default()
     };
-    let value = (label(shown, theme::FONT_BODY, Tone::Plain), Readout);
+    let value = (label(shown, Role::Body, Tone::Plain), Readout);
     (
         node,
         children![
@@ -121,6 +124,6 @@ pub fn stepper(
     name: &str,
     stepper: Stepper,
 ) -> impl Bundle {
-    let named = entry(symbol, name, theme::FONT_BODY, Tone::Muted);
+    let named = entry(symbol, name, Role::Body, Tone::Muted);
     (stepper, row_with(group, named, zone(stepper.shown())))
 }

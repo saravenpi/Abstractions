@@ -16,7 +16,7 @@ use bevy::prelude::*;
 
 use super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail, BossWarn};
 use crate::menus::hud::compass;
-use crate::ui::{METER, text, theme};
+use crate::ui::{METER, Role, text, theme};
 
 /// Width of the meter and of the column the bar is centred in, in pixels: six columns of the
 /// grid.
@@ -44,8 +44,8 @@ pub(super) fn bar() -> impl Bundle {
         display: Display::None,
         ..default()
     };
-    let phase = text("Wounded", theme::FONT_SMALL, theme::TEXT);
-    let warn = text("", theme::FONT_SMALL, theme::WARN);
+    let phase = text("Wounded", Role::Small, theme::TEXT);
+    let warn = text("", Role::Small, theme::WARN);
     (
         (BossFrame, column, Pickable::IGNORE),
         children![
@@ -61,7 +61,7 @@ pub(super) fn bar() -> impl Bundle {
 fn name() -> impl Bundle {
     (
         BossTitle,
-        text("", theme::FONT_BODY, theme::TEXT),
+        text("", Role::Body, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }

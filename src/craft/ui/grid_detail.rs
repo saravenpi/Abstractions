@@ -14,7 +14,7 @@ use crate::craft::gun::fire::RELOAD_KEY;
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
 use crate::ui::units::fixed;
-use crate::ui::{Tone, label, meter, stat, text, theme};
+use crate::ui::{Role, Tone, label, meter, stat, text, theme};
 
 /// Returns where a stack item is found or what it is for, in the slot inspector. It names no key:
 /// [`stack_keys`] gives the hints.
@@ -74,8 +74,8 @@ fn header(parent: &mut ChildSpawnerCommands, preview: ItemPreview, title: &str, 
     parent.spawn(row).with_children(|r| {
         r.spawn(preview_badge(preview, 64.0, false));
         r.spawn(words).with_children(|w| {
-            w.spawn(label(title, theme::FONT_BODY, Tone::Plain));
-            w.spawn(label(subtitle, theme::FONT_SMALL, Tone::Muted));
+            w.spawn(label(title, Role::Body, Tone::Plain));
+            w.spawn(label(subtitle, Role::Small, Tone::Muted));
         });
     });
 }
@@ -99,7 +99,7 @@ pub fn inspect_slot(
             } else {
                 format!("Pack slot #{} (empty)", idx - BAR_SLOTS + 1)
             },
-            theme::FONT_BODY,
+            Role::Body,
             Tone::Muted,
         ));
         return;
@@ -125,7 +125,7 @@ pub fn inspect_slot(
                     ..default()
                 },
                 children![
-                    text("Condition", theme::FONT_SMALL, theme::TEXT_2),
+                    text("Condition", Role::Small, theme::TEXT_2),
                     meter(theme::span(2), (1.0 - worn).clamp(0.0, 1.0))
                 ],
             ));
@@ -139,7 +139,7 @@ pub fn inspect_slot(
                         "Joint life: {} blows",
                         crate::ui::units::fixed(blows(s.life), 0)
                     ),
-                    theme::FONT_SMALL,
+                    Role::Small,
                     Tone::Muted,
                 ));
             }

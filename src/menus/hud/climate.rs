@@ -16,7 +16,7 @@ use super::fade::{Quiet, gate};
 use super::minimap::Reader;
 use crate::computer::temperature;
 use crate::render::{PlaceLight, PlaceUniform};
-use crate::ui::{Icon, Tone, icon_sized, text, theme};
+use crate::ui::{Icon, Role, Tone, icon_sized, text, theme};
 use crate::universe::{PlanetSpec, Universe};
 use crate::world::{Globe, Planet};
 
@@ -101,7 +101,7 @@ pub(super) fn line() -> impl Bundle {
             icon_sized(Icon::Temperature, Tone::Plain, theme::ICON_SMALL),
             (
                 Degrees,
-                text("", theme::FONT_SMALL, theme::TEXT),
+                text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap()
             ),
             (
@@ -110,7 +110,7 @@ pub(super) fn line() -> impl Bundle {
             ),
             (
                 Sky,
-                text("", theme::FONT_SMALL, theme::TEXT),
+                text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap()
             ),
         ],

@@ -10,7 +10,7 @@ use super::shape::{node_shape, side, tones};
 use crate::journey::node::{Node as Achievement, Standing};
 use crate::journey::progress::Progress;
 use crate::journey::tree;
-use crate::ui::{ICON_FONT, Icon, Selected, Tone, frame, label, theme};
+use crate::ui::{Icon, Role, Selected, Tone, frame, label, picture, theme};
 
 /// Thickness in pixels of a link.
 pub const LINK: f32 = 2.0;
@@ -18,16 +18,6 @@ pub const LINK: f32 = 2.0;
 /// The cell of the node at this index of the tree: a click selects it.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cell(pub usize);
-
-/// An icon `size` pixels high in `color`, which no button repaints.
-pub fn glyph(icon: Icon, size: f32, color: Color) -> impl Bundle {
-    (
-        Text::new(icon.glyph()),
-        TextFont::from_font_size(size).with_font(ICON_FONT),
-        TextColor(color),
-        TextLayout::no_wrap(),
-    )
-}
 
 /// The room of a tile at `zoom`, with the tile of `node` in its middle: every tile takes the
 /// same room, so the names line up whatever the size of the tile.
@@ -40,7 +30,7 @@ fn slot(node: &Achievement, standing: Standing, zoom: f32) -> impl Bundle {
         justify_content: JustifyContent::Center,
         ..default()
     };
-    let icon = glyph(node.icon, side(standing, zoom) / 2.0, tones(standing).1);
+    let icon = picture(node.icon, tones(standing).1, side(standing, zoom) / 2.0);
     (
         room,
         children![(node_shape(standing, zoom), children![icon])],
@@ -66,11 +56,8 @@ fn name(node: &Achievement, standing: Standing, zoom: f32) -> impl Bundle {
         display: show(standing == Standing::Done),
         ..default()
     };
-    let done = (glyph(Icon::Check, theme::ICON_SMALL, theme::TEXT), check);
-    (
-        row,
-        children![label(node.name, theme::FONT_SMALL, tone), done],
-    )
+    let done = (picture(Icon::Check, theme::TEXT, theme::ICON_SMALL), check);
+    (row, children![label(node.name, Role::Small, tone), done])
 }
 
 /// The cell of the node at `at`, which stands `standing`, at `spot` of the picture.

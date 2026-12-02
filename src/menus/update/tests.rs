@@ -6,6 +6,7 @@ use super::format::{
     LABEL_CHARS, check_label, megabytes, offer_line, percent, progress_line, summary,
 };
 use super::view::View;
+use crate::ui::Role;
 use crate::ui::theme;
 use crate::update::release::parse;
 use crate::update::{Failure, Outcome, Release, Stage, Status, Updates};
@@ -62,7 +63,7 @@ fn the_check_entry_names_every_state() {
     }
     let long = check_label(&Status::Failed("x".repeat(90)));
     assert_eq!(long.chars().count(), LABEL_CHARS);
-    let glyph = theme::GLYPH_ASPECT * theme::FONT_BODY;
+    let glyph = Role::Body.glyph();
     let around = 2.0 * (theme::ICON + theme::GAP_S) + 2.0 * theme::GAP_S;
     assert!(LABEL_CHARS as f32 * glyph + around <= theme::MENU_WIDTH);
 }

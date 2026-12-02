@@ -4,9 +4,10 @@
 use bevy::prelude::*;
 
 use super::icon::{Icon, icon_slot};
+use super::role::Role;
 use super::style::Tone;
+use super::text::text;
 use super::theme;
-use super::widgets::text;
 
 /// Marks an empty state: the block shown in place of a list that has nothing to show.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -40,8 +41,8 @@ pub fn empty_state(symbol: Icon, title: &str, why: &str) -> impl Bundle {
         flex_shrink: 0.0,
         ..default()
     };
-    let title = text(title, theme::FONT_BODY, theme::TEXT);
-    let reason = text(why, theme::FONT_SMALL, theme::TEXT_2);
+    let title = text(title, Role::Body, theme::TEXT);
+    let reason = text(why, Role::Small, theme::TEXT_2);
     (
         EmptyState,
         node,

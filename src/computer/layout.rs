@@ -13,6 +13,8 @@ use bevy::math::{Rect, Vec2};
 
 use crate::ui::theme;
 
+use crate::ui::Role;
+
 /// The layout of the reference window, in logical pixels: a window of 960 by 540 pixels at the
 /// usual interface size scales by 0.75 and lays out like this.
 pub const SMALLEST: Vec2 = Vec2::new(1280.0, 720.0);
@@ -39,7 +41,7 @@ pub const PAD: f32 = theme::S4;
 pub const ROOM: f32 = SIDE - 2.0 * PAD;
 
 /// Width in pixels of one character of small text, the font being monospaced.
-pub const GLYPH: f32 = theme::GLYPH_ASPECT * theme::FONT_SMALL;
+pub const GLYPH: f32 = Role::Small.glyph();
 
 /// Most characters of small text one line of the side panel holds.
 pub const LINE_CHARS: usize = (ROOM / GLYPH) as usize;
@@ -51,8 +53,7 @@ pub const SUMMARY_CHARS: usize =
         as usize;
 
 /// Most characters of the name of a place on the card, written in the body font after its icon.
-pub const NAME_CHARS: usize =
-    ((ROOM - theme::ICON - theme::S2) / (theme::GLYPH_ASPECT * theme::FONT_BODY)) as usize;
+pub const NAME_CHARS: usize = ((ROOM - theme::ICON - theme::S2) / Role::Body.glyph()) as usize;
 
 /// Height in pixels of one row of the lists of the side panel: the results, the pins
 /// and the players.
@@ -72,8 +73,8 @@ pub const HEADING: f32 = theme::ICON + theme::GAP_S;
 /// Fewest and most rows of search results drawn.
 pub const RESULTS: (usize, usize) = (1, 8);
 
-/// Height of one line of small text in pixels: the small font at Bevy's line height of 1.2.
-pub const LINE_HEIGHT: f32 = theme::FONT_SMALL * 1.2;
+/// Height of one line of small text in pixels: the line height of its role.
+pub const LINE_HEIGHT: f32 = Role::Small.line();
 
 /// Height in pixels of the band along the top of the map that the header lines take: the
 /// path of levels and the caption under it.

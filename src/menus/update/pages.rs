@@ -7,7 +7,7 @@ use super::format::summary;
 use super::parts::{NOTES_HEIGHT, actions, failure_line, para, title};
 use super::steps;
 use super::view::View;
-use crate::ui::{Icon, scroller, text, theme};
+use crate::ui::{Icon, Role, scroller, text, theme};
 use crate::update::{Plan, Release, Updates};
 
 /// Why macOS gets a disk image instead of an install in place.
@@ -21,7 +21,7 @@ fn notes(page: &mut ChildSpawnerCommands, release: &Release) {
     }
     page.spawn(scroller(NOTES_HEIGHT)).with_children(|column| {
         for line in &release.notes {
-            column.spawn(text(line.clone(), theme::FONT_SMALL, theme::TEXT));
+            column.spawn(text(line.clone(), Role::Small, theme::TEXT));
         }
     });
 }

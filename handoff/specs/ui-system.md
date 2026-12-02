@@ -161,9 +161,8 @@ All in `src/ui`. A screen file names content. It sets no pixel.
 | Meter | `meter(width, share)` | `METER` = `S1` high, the share filled | Fill `TEXT` over a `HAIRLINE` track |
 | Stat row | `stat(label, share, value)` | One line of `LINE_SMALL`: label in `STAT_LABEL` = 64, meter of `STAT_METER` = 64, value, `S2` apart | 16, label `TEXT_2`, value `TEXT` |
 | Card | `card(chosen)` | Pointer button, padding `S3`, blocks `S3` apart side by side, the last ones wrap under the others on a narrow card | Rest none, pointer `HOVER`, chosen `SELECT` |
-| Tall row | `row_tall(icon, chosen, top, under)` | Pointer button, `ROW_TALL` high, padding `INSET`, icon slot, then two `line()`s | Rest none, pointer `HOVER`, chosen `SELECT` |
-| Line | `line()` | One line inside a row or a card, children `S2` apart, one child with `flex_grow` pushes the rest to the right end | |
-| Words | `words()`, `lifted()` | Texts of different sizes side by side, `S2` apart, on one baseline (`AlignItems::Baseline`). Only texts go in it; its row centres it as one box beside the icon. A small text beside a heading also takes `lifted()`, `S1` under it. Never centre two sizes in one row: `ui::off_baseline` finds it in the rule tests | |
+| Line | `line(main)`, `Line(main)` | Things side by side, `S2` apart, centred, texts of every role on the baseline of `main`. See 1.9 | |
+| Spacer | `spacer()` | Takes the room left in a line, so what follows sits at the far end | |
 | Reveal | `Reveal` | A node under a screen's own cursor: its scroll area brings it into view once, then the wheel scrolls freely | |
 
 ### 1.6.1 The kit (`src/ui/kit`)
@@ -322,10 +321,43 @@ Glyphs the subset lacks, by Material Symbols name. Rows that need them keep an e
 | `a_section_title_is_nearer_to_its_content` | same | For every section: gap below is `TITLE_BELOW`, gap above is one of the two allowed and larger |
 | `every_icon_is_named_in_words` | same | An icon has a text in its control or row, or a `Tip` |
 | `spans_sit_on_the_grid`, `the_space_above_a_title_is_larger_than_the_space_below`, `a_concept_maps_to_one_icon` | `src/ui/rules_tests.rs` | The grid, the title gaps, one glyph per icon and one entry per borrowed concept |
+| `the_roles_have_the_baselines_of_the_text_engine`, `every_pair_of_roles_shares_one_baseline`, `the_baselines_stay_within_the_rounding_of_the_screen`, `the_font_keeps_the_metrics_of_one_baseline` | `src/ui/role_tests.rs` | The metrics of the four roles, every pair of them on one baseline, the rounding at other scales, the font file |
+| `a_line_seats_the_texts_spawned_in_it` and the row tests | `src/ui/baseline_tests.rs` | A line seats its texts; the rig `off_baseline` finds a row whose baselines are more than 0.5 pixel apart |
+| `every_menu_keeps_its_words_on_one_baseline`, `the_hud_and_the_computer_keep_their_words_on_one_baseline` | `src/menus/tests/rules_lines.rs` | The baseline rule on every menu, every tab of the settings, the HUD and the board computer |
+| `no_screen_makes_text_by_hand`, `the_list_of_exceptions_is_short_and_true` | `src/ui/source_tests.rs` | No source outside `src/ui` writes `TextFont`, a font size, a `LineHeight`, `Text::new` or a baseline alignment, but the three files of the list |
 
 The walking tests run on the pages listed in `PAGES` of `rules.rs`. A page joins the list when it is converted.
 
 The crosshair picture is exempt, as the map picture is. Its colour and its size are an accessibility choice of the player (`settings::Crosshair`), not chrome: the colours offered are named in `src/ui/crosshair/paint.rs`, outside the theme, and nothing else may use them. The preview on the General tab marks its nodes `ui::crosshair::Painted`, which the colour test skips, and its pieces carry `ui::crosshair::Part`, which the grid and outline checks skip: a piece is 2 to 6 pixels thick by the size chosen, and the edged white has a black edge of 1 pixel, drawn as an `Outline`.
+
+### 1.9 The core: roles and lines (2026-12-02)
+
+The rule: screens compose components. A screen never sets a font size, a line height or the alignment of text across a row. `src/ui/source_tests.rs` reads every source outside `src/ui` for it.
+
+**Text.** One way to make it: `text(content, role, paint)`, and `label(content, role, paint)` for one line that never wraps. `Role` is `Title`, `Heading`, `Body` or `Small`. The role sets the size and an explicit line height in pixels, both from the theme, so every text box has a known height on the 4 grid. `paint` is a colour token or a `Tone`.
+
+| Role | Size | Line height | Baseline under the top of the box |
+| --- | --- | --- | --- |
+| `Small` | 16 | 24 (`LINE_SMALL`) | 18 |
+| `Body` | 20 | 28 (`LINE_BODY`) | 22 |
+| `Heading` | 32 | 40 (`LINE_HEADING`) | 32 |
+| `Title` | 72 | 80 (`LINE_TITLE`) | 68 |
+
+The baseline is counted the way the text engine counts it (parley 0.11, quantized): rise = round(1.1 x size), fall = round(0.3 x size), the rest of the line height split in two with the top half rounded down. Undefined Medium has a rise of 1.1, a fall of 0.3, an x height of 0.5 and a capital height of 0.7 of its size. `src/ui/role_tests.rs` reads the font file for these.
+
+**Line.** One way to put things side by side: `line(main)`, or the `Line(main)` component beside a node of its own. A line centres its boxes (icons, key caps, badges, controls) on the middle of a line of the main role, which is within 1 pixel of the middle of its capitals. A text of another role spawned as a child of the line takes the box of the main role: a hook pads it by the difference of the baselines (`role::stand`), so its baseline is the baseline of the main text exactly at the reference size. No pair of sizes has a number of its own. `spacer()` pushes what follows to the far end.
+
+Limits: only the direct children of a line are seated. A box in a line is centred as a whole. Taffy's own `AlignItems::Baseline` is not used: a Bevy text has no baseline in taffy and falls back to the bottom of its box.
+
+At other interface scales the engine rounds each role on its own. The worst gap between two roles in one line is 1 physical pixel for Small beside Body or Heading, and 2 for Title beside Body. `the_baselines_stay_within_the_rounding_of_the_screen` holds this.
+
+**The rest of the core.** `column(width, gap)` stacks, `root()` is the one full-screen overlay, `page(head, body, foot)` is a full screen, `glass()` and `glass_card()` are the two surfaces, `icon(icon, paint)` is a picture on its 24 square, and `picture(icon, paint, size)` is a bare glyph for a mark placed by hand on a map or over the world.
+
+**Inventory.** Before: 184 names exported by `crate::ui`, 42 of them used nowhere outside `src/ui`; 202 places outside `src/ui` wrote a font, a size token, a line height, a `Text::new` or a baseline alignment. After: 174 names, 30 used only inside; 8 such places, all in the three files of the allow-list (the pooled markers over the world and the toast chips, which change size while they show).
+
+**Deleted.** `words()`, `lifted()`, the old `line()`, `row_tall` and `TallRow`, `rule`, `groups`, `stack`, the two old `text` and `label` builders that took a size, `ICONS_VERSION`, and the exports `ChoiceMark`, `DIALOG_GROUP`, `ProgressFill`, `SwitchKnob`, `BAR_GAP`, `ScrollArea`, `section_title`, `NoticeRow`. The local glyph builders of the map pins and the journey canvas are `picture`.
+
+**Not merged yet.** `link` beside `button`, `action` beside `key_button`, `step_button` beside `icon_button`, `notice` beside `notice_row`, `heading` beside the section title, and `panel`. Each pair does one job twice. They were left because no compiler ran on this change.
 
 ## 2. Audit of the code before the conversion
 

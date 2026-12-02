@@ -14,7 +14,7 @@ use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
-use crate::ui::{Filled, Icon, Look, Selected, empty_state, text, theme};
+use crate::ui::{Filled, Icon, Look, Role, Selected, empty_state, text, theme};
 
 /// Width and height in pixels of one cell.
 pub const CELL: f32 = 56.0;
@@ -94,10 +94,10 @@ fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
     if let Some(item) = face.preview {
         cell.spawn(preview_badge(item, CELL - theme::S3, false));
     } else if let Some(tag) = face.tag {
-        cell.spawn(text(tag, theme::FONT_SMALL, theme::TEXT_2));
+        cell.spawn(text(tag, Role::Small, theme::TEXT_2));
     }
     if let Some((words, color)) = face.badge {
-        let words = text(words, theme::FONT_SMALL, color);
+        let words = text(words, Role::Small, color);
         let at = corner(auto(), px(theme::S1), px(0));
         cell.spawn((at, words, TextLayout::no_wrap()));
     }

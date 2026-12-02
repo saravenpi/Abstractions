@@ -6,8 +6,8 @@ use bevy::ui::InteractionDisabled;
 
 use super::strip;
 use crate::ui::{
-    BadgeTone, Icon, Skin, badge, busy, column, empty_state, glass_card, icon_button, key_hint,
-    list_row, progress, rows, section, stat_card, text, theme,
+    BadgeTone, Icon, Role, Skin, badge, busy, column, empty_state, glass_card, icon_button,
+    key_hint, list_row, progress, rows, section, stat_card, text, theme,
 };
 
 /// The badges, one of each tone.
@@ -46,7 +46,7 @@ pub(super) fn surfaces() -> impl Bundle {
     let words = "A card sets a group of a panel apart.";
     let card = (
         glass_card(),
-        children![text(words, theme::FONT_SMALL, theme::TEXT_2)],
+        children![text(words, Role::Small, theme::TEXT_2)],
     );
     let all = children![list(), (strip(), figures), card];
     let body = (column(percent(100), theme::S3), all);

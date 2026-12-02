@@ -9,6 +9,7 @@ use std::cmp::Ordering;
 
 use super::show::Seen;
 use crate::menus::{MarkerKind, Markers};
+use crate::ui::Role;
 use crate::ui::theme;
 use crate::ui::units::distance_short;
 
@@ -31,7 +32,7 @@ pub(super) const HYSTERESIS: f32 = 4.0;
 /// with the gap that keeps two apart.
 pub(super) fn wide(gap: f64) -> f32 {
     let chars = (distance_short(gap).chars().count() as f32).max(5.0);
-    chars * theme::FONT_SMALL * theme::GLYPH_ASPECT + theme::S2
+    chars * Role::Small.glyph() + theme::S2
 }
 
 /// Folds the friends of `seen` past [`FRIENDS`], farthest first, into the nearest friend, and

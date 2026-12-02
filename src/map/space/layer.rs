@@ -10,8 +10,7 @@ use crate::computer::ChartLayer;
 use crate::map::level::Level;
 use crate::map::pins::GLYPH_SIZE;
 use crate::map::pins::PinLayer;
-use crate::map::pins_draw::glyph;
-use crate::ui::{Icon, text, theme};
+use crate::ui::{Icon, Role, picture, text, theme};
 
 /// Marks the layer of the 3D view, hidden while the map shows a flat chart or a planet.
 #[derive(Component)]
@@ -69,13 +68,13 @@ fn square(part: impl Component, color: Color) -> impl Bundle {
 
 /// One hidden marker, drawn as an icon.
 fn mark(index: usize) -> impl Bundle {
-    let icon = glyph(Icon::ShipParked, GLYPH_SIZE, theme::TEXT);
+    let icon = picture(Icon::ShipParked, theme::TEXT, GLYPH_SIZE);
     (Mark(index), hidden(), icon)
 }
 
 /// One hidden name.
 fn label(index: usize) -> impl Bundle {
-    let words = text("", theme::FONT_SMALL, theme::TEXT);
+    let words = text("", Role::Small, theme::TEXT);
     (Label(index), hidden(), words, TextLayout::no_wrap())
 }
 

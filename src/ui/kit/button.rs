@@ -23,28 +23,26 @@ use bevy::prelude::*;
 use super::shape::{CONTROL, CONTROL_LARGE};
 use super::skin::Skin;
 use crate::ui::icon::{Icon, icon};
-use crate::ui::item::{frame, label};
+use crate::ui::item::frame;
 use crate::ui::key_line::KeyLine;
 use crate::ui::keys::{KEY_GAP, key_cap};
+use crate::ui::line::line;
+use crate::ui::role::Role;
 use crate::ui::style::Primary;
+use crate::ui::text::label;
 use crate::ui::theme;
 use crate::ui::tooltip::Tip;
 
-/// The picture, when there is one, then the label in text of `size`.
-fn face(symbol: Option<Icon>, content: &str, size: f32, skin: Skin) -> impl Bundle {
-    let node = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::ICON_GAP),
-        ..default()
-    };
+/// The picture, when there is one, then the label in text of `role`, on one line.
+fn face(symbol: Option<Icon>, content: &str, role: Role, skin: Skin) -> impl Bundle {
     let content = content.to_string();
     let parts = SpawnWith(move |parent: &mut ChildSpawner| {
         if let Some(symbol) = symbol {
             parent.spawn(icon(symbol, skin.tone()));
         }
-        parent.spawn(label(content, size, skin.tone()));
+        parent.spawn(label(content, role, skin.tone()));
     });
-    (node, Children::spawn(parts))
+    (line(role), Children::spawn(parts))
 }
 
 /// What every pill carries: the widget, its look, its skin and its shape, `height` high.
@@ -70,7 +68,7 @@ pub fn button(
     content: &str,
     skin: Skin,
 ) -> impl Bundle {
-    let words = face(symbol.into(), content, theme::FONT_SMALL, skin);
+    let words = face(symbol.into(), content, Role::Small, skin);
     (pill(skin, CONTROL), TabIndex(group), children![words])
 }
 
@@ -81,7 +79,7 @@ pub fn button_large(
     content: &str,
     skin: Skin,
 ) -> impl Bundle {
-    let words = face(symbol.into(), content, theme::FONT_BODY, skin);
+    let words = face(symbol.into(), content, Role::Body, skin);
     (pill(skin, CONTROL_LARGE), TabIndex(group), children![words])
 }
 
@@ -94,7 +92,7 @@ pub fn key_button(
     key: impl Into<KeyLine>,
     skin: Skin,
 ) -> impl Bundle {
-    let words = face(symbol.into(), content, theme::FONT_SMALL, skin);
+    let words = face(symbol.into(), content, Role::Small, skin);
     (pill(skin, CONTROL), children![words, key_cap(key)])
 }
 

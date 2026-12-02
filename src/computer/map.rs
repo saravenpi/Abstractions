@@ -14,7 +14,7 @@ use super::chart::{GRID, mark};
 use super::layout::{SMALLEST, measure};
 use super::orbits::{cell, circle};
 use super::rim::pin;
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 use crate::universe::PlanetSpec;
 
 /// Width and height of the map in the units the lens counts in. The map is drawn at the size
@@ -110,9 +110,9 @@ pub fn name(sheet: &mut ChildSpawnerCommands, at: Vec2, gap: f32, title: &str) {
     let node = Node {
         width: auto(),
         height: auto(),
-        ..spot(at, Vec2::new(gap, -0.6 * theme::FONT_SMALL), Vec2::ZERO)
+        ..spot(at, Vec2::new(gap, -0.5 * Role::Small.line()), Vec2::ZERO)
     };
-    let words = text(title, theme::FONT_SMALL, theme::TEXT);
+    let words = text(title, Role::Small, theme::TEXT);
     sheet.spawn((node, words, TextLayout::no_wrap()));
 }
 

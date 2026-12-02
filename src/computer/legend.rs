@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::map::ChartLayer;
-use crate::ui::{text, theme};
+use crate::ui::{Role, text, theme};
 
 /// Marks the bar whose length stands for the distance written above it.
 #[derive(Component)]
@@ -27,7 +27,7 @@ pub(super) fn north() -> impl Bundle {
     (
         ChartLayer,
         band,
-        children![text("N", theme::FONT_SMALL, theme::TEXT_2)],
+        children![text("N", Role::Small, theme::TEXT_2)],
     )
 }
 
@@ -48,7 +48,7 @@ pub(super) fn scale() -> impl Bundle {
         ChartLayer,
         node,
         children![
-            (ScaleText, text("", theme::FONT_SMALL, theme::TEXT_2)),
+            (ScaleText, text("", Role::Small, theme::TEXT_2)),
             (ScaleBar, bar, BackgroundColor(theme::TEXT)),
         ],
     )

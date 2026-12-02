@@ -12,7 +12,7 @@ use bevy::window::PrimaryWindow;
 use super::Screen;
 use super::slides::{Slideshow, advance};
 use crate::menus::Menu;
-use crate::ui::{root_on, text, theme};
+use crate::ui::{Role, root_on, text, theme};
 
 /// The title pictures, in the order they show. The set is this list: add a file to
 /// `assets/images/title` and a line here. Each is a PNG in 256 colours of 860 by 360 pixels: one
@@ -98,7 +98,7 @@ fn version() -> impl Bundle {
             ..default()
         },
         BackgroundColor(theme::PANEL),
-        children![text(label, theme::FONT_SMALL, theme::TEXT_2)],
+        children![text(label, Role::Small, theme::TEXT_2)],
     )
 }
 

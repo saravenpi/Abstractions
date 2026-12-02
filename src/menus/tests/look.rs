@@ -7,7 +7,7 @@ use super::app;
 use super::flow::open;
 use crate::menus::Menu;
 use crate::menus::board::Board;
-use crate::ui::{Backdrop, Blurred, theme};
+use crate::ui::{Backdrop, Blurred, Role, theme};
 
 /// The menus that can be opened.
 const MENUS: [Menu; 5] = [
@@ -26,6 +26,18 @@ const RADII: [f32; 5] = [
     theme::RADIUS_L,
     theme::RADIUS_PILL,
 ];
+
+/// Returns the paddings and the margins of `node` that the spacing scale holds: all four
+/// sides, and only the left and the right of a text, whose space above and under is its seat on
+/// the baseline of its line, worked out from the font by `ui::line`.
+pub(super) fn spaces(world: &World, entity: Entity, node: &Node) -> Vec<Val> {
+    let seated = world.get::<Role>(entity).is_some();
+    let sides = |rect: UiRect| match seated {
+        true => vec![rect.left, rect.right],
+        false => vec![rect.left, rect.right, rect.top, rect.bottom],
+    };
+    [sides(node.padding), sides(node.margin)].concat()
+}
 
 /// Returns the one circular radius the four corners of `node` share, if they share one.
 fn even(node: &Node) -> Option<Val> {

@@ -8,8 +8,9 @@
 
 use bevy::prelude::*;
 
+use super::role::Role;
+use super::text::label;
 use super::theme;
-use super::widgets::text;
 
 /// Height in pixels of a meter.
 pub const METER: f32 = theme::S1;
@@ -45,9 +46,9 @@ pub fn meter(width: f32, share: f32) -> impl Bundle {
     )
 }
 
-/// A stat row: `label` in secondary text, a meter filled to `share` and `value` in primary text,
+/// A stat row: `name` in secondary text, a meter filled to `share` and `value` in primary text,
 /// on one small line.
-pub fn stat(label: &str, share: f32, value: impl Into<String>) -> impl Bundle {
+pub fn stat(name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
@@ -55,7 +56,7 @@ pub fn stat(label: &str, share: f32, value: impl Into<String>) -> impl Bundle {
         flex_shrink: 0.0,
         ..default()
     };
-    let name = Node {
+    let column = Node {
         width: px(STAT_LABEL),
         flex_shrink: 0.0,
         ..default()
@@ -64,16 +65,9 @@ pub fn stat(label: &str, share: f32, value: impl Into<String>) -> impl Bundle {
         Stat,
         node,
         children![
-            (
-                text(label, theme::FONT_SMALL, theme::TEXT_2),
-                TextLayout::no_wrap(),
-                name
-            ),
+            (label(name, Role::Small, theme::TEXT_2), column),
             meter(STAT_METER, share),
-            (
-                text(value, theme::FONT_SMALL, theme::TEXT),
-                TextLayout::no_wrap()
-            ),
+            label(value, Role::Small, theme::TEXT),
         ],
     )
 }

@@ -9,6 +9,8 @@ mod tune;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_warm;
 
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
@@ -18,6 +20,7 @@ use self::tune::{OCCLUSION_CEILING, OCCLUSION_MARGIN};
 use super::GameCamera;
 use super::fog::Clearance;
 use super::murk::Waterline;
+use super::warm::Warmed;
 use crate::settings::{Persistent, Settings};
 
 /// Metres above the water surface within which the depth prepass stays ready for [`super::murk`].
@@ -35,6 +38,20 @@ fn occluding(allowed: bool, clearance: f32, has: bool) -> bool {
         false => OCCLUSION_CEILING,
     };
     allowed && clearance < ceiling
+}
+
+/// Returns the other passes a camera can carry when it would carry `passes` now, ambient occlusion
+/// then the prepasses: none where it has the occlusion, both where it has none, and with the
+/// setting off, which leaves only the prepasses of a camera near water, those or none.
+///
+/// The warm-up draws the world with them once, see [`Warmed::other`]: each set of passes selects
+/// its own variant of every pipeline, and the one a camera first needs a hundred metres up would
+/// otherwise compile there, in the middle of a climb.
+fn other(allowed: bool, (occluded, depth): (bool, bool)) -> (bool, bool) {
+    match allowed {
+        true => (!occluded, !occluded),
+        false => (false, !depth),
+    }
 }
 
 /// Keeps ambient occlusion and paired depth/normal prepasses synchronized on `camera`.
@@ -57,33 +74,38 @@ fn sync(commands: &mut Commands, camera: Entity, have: (bool, bool), want: (bool
 
 /// Gives the camera ambient occlusion near the ground and paired depth/normal prepasses only when
 /// needed near liquid surfaces or for occlusion, avoiding un-dithered depth prepass artifacts.
+/// For half of the warm-up behind the boot screen it carries the [`other`] passes.
 fn occlusion(
     mut commands: Commands,
-    aloft: Res<Clearance>,
+    (aloft, warmed): (Res<Clearance>, Option<Res<Warmed>>),
     settings: Res<Persistent<Settings>>,
     waterline: Option<Res<Waterline>>,
     cameras: Query<(Entity, Passes), With<GameCamera>>,
 ) {
+    let warming = warmed.is_some_and(|warmed| warmed.other);
     let allowed = settings.graphics.ambient_occlusion;
     let water = waterline
         .as_deref()
         .is_some_and(|w| w.sea && w.height < WATER_DEPTH_MARGIN);
     for (camera, (has_ao, has_depth)) in &cameras {
-        let want_ao = occluding(allowed, aloft.0, has_ao);
-        sync(
-            &mut commands,
-            camera,
-            (has_ao, has_depth),
-            (want_ao, want_ao || water),
-        );
+        let want_ao = occluding(allowed, aloft.0, has_ao && !warming);
+        let here = (want_ao, want_ao || water);
+        let want = match warming {
+            true => other(allowed, here),
+            false => here,
+        };
+        sync(&mut commands, camera, (has_ao, has_depth), want);
     }
 }
 
-/// Registers the prepass control, which runs when camera clearance, waterline, or settings change.
+/// Registers the prepass control, which runs when camera clearance, waterline, or settings change,
+/// and on every frame of the warm-up, which counts in [`Warmed`].
 pub(super) fn plugin(app: &mut App) {
     let water = resource_exists::<Waterline>.and_then(resource_changed::<Waterline>);
+    let warm = resource_exists::<Warmed>.and_then(resource_changed::<Warmed>);
     let changed = resource_changed::<Clearance>
         .or_else(resource_changed::<Persistent<Settings>>)
-        .or_else(water);
+        .or_else(water)
+        .or_else(warm);
     app.add_systems(Update, occlusion.run_if(changed));
 }

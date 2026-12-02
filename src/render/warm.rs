@@ -5,6 +5,13 @@
 //! Each material is drawn twice: once whole and once halfway through a dithered fade, because
 //! a fading mesh (see `world::chunks::dither`) selects another pipeline variant.
 //!
+//! A camera high above the ground carries no ambient occlusion and no prepass (see
+//! [`super::shade`]), and that too selects another variant of every pipeline. So the copies and
+//! the world stay on screen twice as long, and the camera draws the second half with the passes
+//! it does not have where it stands: see [`Warmed::other`]. On macOS a pipeline compiles on the
+//! frame that first draws it, so one left out here freezes the game the first time the player
+//! climbs.
+//!
 //! Materials of type `StandardMaterial` are covered here. A module with its own material type
 //! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`].
 
@@ -34,7 +41,8 @@ const HALFWAY: VisibilityRange = VisibilityRange {
     use_aabb: false,
 };
 
-/// Frames the copies stay on screen: pipelines compile on other threads over several frames.
+/// Frames the copies stay on screen with each set of camera passes: pipelines compile on other
+/// threads over several frames.
 pub const WARM_FRAMES: u32 = 30;
 
 /// Spawns a tiny instance of one material and mesh on the entity it is given.
@@ -54,6 +62,20 @@ impl Warm {
             entity.insert((Mesh3d(mesh.clone()), MeshMaterial3d(material.clone())));
         }));
     }
+
+    /// Draws `mesh` with `material` and the components `with` during every warm-up: what else
+    /// selects its pipeline, such as the weights of a mesh with a morph target.
+    pub fn add_with<M: Material, B: Bundle + Clone>(
+        &mut self,
+        mesh: Handle<Mesh>,
+        material: Handle<M>,
+        with: B,
+    ) {
+        self.extra.push(Box::new(move |entity| {
+            let drawn = (Mesh3d(mesh.clone()), MeshMaterial3d(material.clone()));
+            entity.insert((drawn, with.clone()));
+        }));
+    }
 }
 
 /// How far the warm-up has gone.
@@ -63,7 +85,11 @@ pub struct Warmed {
     pub copies: usize,
     /// Frames the copies have been on screen.
     pub frames: u32,
-    /// True once the copies stayed [`WARM_FRAMES`] frames.
+    /// True while the camera draws with the other set of passes: without ambient occlusion and
+    /// its prepasses where it would carry them, with them where it would not. It lasts the
+    /// second [`WARM_FRAMES`] frames.
+    pub other: bool,
+    /// True once the copies stayed [`WARM_FRAMES`] frames with each set of passes.
     pub done: bool,
 }
 
@@ -79,18 +105,11 @@ struct Copies;
 /// data went to the render world has no readable layout and counts once per material.
 type Key = (UntypedAssetId, Option<Vec<MeshVertexAttributeId>>);
 
-/// Returns the scale that brings a mesh of bounds `aabb` down to [`SPECK`].
+/// Copies every mesh entity drawn with a material of type `M` whose pipeline key is new, under
+/// the warm-up root, brought down to [`SPECK`]. Add it with [`warm_material`].
 ///
 /// An entity drawn without frustum culling has no bounds of its own, so they come from the
-/// vertices of `mesh`: a sea sheet kilometres wide must shrink as much as any other copy.
-fn shrink(aabb: Option<&Aabb>, mesh: Option<&Mesh>) -> f32 {
-    let bounds = aabb.copied().or_else(|| mesh.and_then(MeshAabb::get_aabb));
-    let size = bounds.map_or(1.0, |b| b.half_extents.max_element() * 2.0);
-    SPECK / size.max(1.0e-4)
-}
-
-/// Copies every mesh entity drawn with a material of type `M` whose pipeline key is new, under
-/// the warm-up root. Add it with [`warm_material`].
+/// vertices of its mesh: a sea sheet kilometres wide must shrink as much as any other copy.
 fn copy<M: Material>(
     mut commands: Commands,
     root: Single<Entity, With<Speck>>,
@@ -105,7 +124,12 @@ fn copy<M: Material>(
     let mut seen: HashSet<Key> = HashSet::new();
     for (mesh, material, aabb) in &drawn {
         if seen.insert((material.0.id().untyped(), layout(&mesh.0))) {
-            let scale = Transform::from_scale(Vec3::splat(shrink(aabb, meshes.get(&mesh.0))));
+            let own = || meshes.get(&mesh.0).and_then(MeshAabb::get_aabb);
+            let size = aabb
+                .copied()
+                .or_else(own)
+                .map_or(1.0, |b| b.half_extents.max_element() * 2.0);
+            let scale = Transform::from_scale(Vec3::splat(SPECK / size.max(1.0e-4)));
             let copy = (mesh.clone(), material.clone(), scale, NoFrustumCulling);
             commands.spawn((copy.clone(), ChildOf(*root)));
             commands.spawn((copy, HALFWAY, ChildOf(*root)));
@@ -144,11 +168,14 @@ fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm:
     });
 }
 
-/// Counts the frames the copies have been drawn, and takes them away once every pipeline has
-/// had its frames, before the boot screen fades out over the world.
+/// Counts the frames the copies have been drawn, turns the camera to its other set of passes
+/// for the second half, and takes the copies away once every pipeline has had its frames with
+/// both, before the boot screen fades out over the world.
 fn count(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
     warmed.frames += 1;
-    if !warmed.done && warmed.frames >= WARM_FRAMES {
+    warmed.other = !warmed.done && warmed.frames >= WARM_FRAMES;
+    if warmed.other && warmed.frames >= 2 * WARM_FRAMES {
+        warmed.other = false;
         warmed.done = true;
         info!("warm-up drew {} materials and mesh layouts", warmed.copies);
         specks
@@ -157,8 +184,11 @@ fn count(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entit
     }
 }
 
-/// Takes the copies away once the boot screen lifts.
-fn clear(mut commands: Commands, specks: Query<Entity, With<Speck>>) {
+/// Takes the copies away once the boot screen lifts, and ends a warm-up that was cut short, so
+/// the camera goes back to the passes of where it stands.
+fn clear(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
+    warmed.other = false;
+    warmed.done = true;
     for speck in &specks {
         commands.entity(speck).despawn();
     }
@@ -174,3 +204,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(WarmUp::Hidden), clear);
     warm_material::<StandardMaterial>(app);
 }
+
+#[cfg(test)]
+#[path = "warm_tests.rs"]
+mod tests;

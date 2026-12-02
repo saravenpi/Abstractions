@@ -79,6 +79,8 @@ pub struct Graphics {
     pub fov: u32,
     /// Whether the frame rate is shown in a corner.
     pub show_fps: bool,
+    /// How thick the grass stands near the player.
+    pub grass: super::grass::GrassDensity,
     /// Shadow, exposure and reflection options of the light, see `lighting.rs`.
     pub lighting: super::lighting::Lighting,
 }
@@ -121,6 +123,7 @@ impl Default for Graphics {
             clouds: true,
             fov: 75,
             show_fps: false,
+            grass: Default::default(),
             lighting: Default::default(),
         }
     }

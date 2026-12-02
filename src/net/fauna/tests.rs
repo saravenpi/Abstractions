@@ -39,10 +39,10 @@ use crate::world::dither::Way;
 /// Seed and local player identity used across fauna sync harness tests.
 const SEED: u64 = 9;
 /// Local player identifier granted by the scripted server.
-const YOU: PlayerId = PlayerId(3);
+pub(super) const YOU: PlayerId = PlayerId(3);
 
 /// Returns the home planet id and a point on its radius.
-fn ground() -> (BodyId, DVec3) {
+pub(super) fn ground() -> (BodyId, DVec3) {
     let u = Universe::new(SEED);
     let home = u.home();
     let r = u.planet(home).radius;
@@ -50,7 +50,7 @@ fn ground() -> (BodyId, DVec3) {
 }
 
 /// Builds a headless app with networking registered and positioned on the home planet.
-fn fauna_app(tag: &str) -> App {
+pub(super) fn fauna_app(tag: &str) -> App {
     let dir = std::env::temp_dir().join(format!("abstractions-fauna-{tag}-{}", std::process::id()));
     let (home, spot) = ground();
     let mut app = App::new();
@@ -90,7 +90,7 @@ fn fauna_app(tag: &str) -> App {
 }
 
 /// Installs a scripted [`Link`] welcomed as [`YOU`] and returns its shared queue.
-fn linked(app: &mut App) -> Script {
+pub(super) fn linked(app: &mut App) -> Script {
     let script: Script = Arc::new(Mutex::new(Wire::default()));
     let mut link = Link::over(
         Source::Script(script.clone()),
@@ -106,7 +106,7 @@ fn linked(app: &mut App) -> Script {
 }
 
 /// Builds a datagram batch carrying one `Kind::Robot` record so a peer appears on `body`.
-fn peer_robot(player: PlayerId, frame: wire::Frame, pos: DVec3) -> Vec<u8> {
+pub(super) fn peer_robot(player: PlayerId, frame: wire::Frame, pos: DVec3) -> Vec<u8> {
     let mut body = Vec::new();
     RobotBody {
         position: pos,
@@ -165,7 +165,7 @@ fn fauna_datagram(
 }
 
 /// Spawns `count` living drawn beasts on `planet` in `app`.
-fn spawn_beasts(app: &mut App, planet: BodyId, pos: DVec3, count: usize) {
+pub(super) fn spawn_beasts(app: &mut App, planet: BodyId, pos: DVec3, count: usize) {
     let radius = app.world().resource::<Universe>().planet(planet).radius;
     let spot = Spot::at(pos.normalize(), radius);
     let sp = {

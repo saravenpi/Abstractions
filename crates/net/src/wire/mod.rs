@@ -68,11 +68,11 @@ pub use chest::{
 };
 pub use companion::{CompanionBody, LIFT_RANGE};
 pub use fauna::{
-    FAUNA_BATCH_MAX, FAUNA_BODY_MAX, FAUNA_HEADER_LEN, FAUNA_POSE_LEN, FaunaBatch, FaunaPose,
-    decode_fauna, encode_fauna, max_fauna_poses,
+    FAUNA_BATCH_MAX, FAUNA_BODY_MAX, FAUNA_HEADER_LEN, FAUNA_POSE_LEN, FAUNA_RELEASE, FaunaBatch,
+    FaunaPose, decode_fauna, encode_fauna, max_fauna_poses,
 };
 pub use field::{
-    Attack, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
+    Attack, BOSS_ATTACK, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
 };
 pub use fleet::{Seat, ShipAct, ShipEvent, ShipPilot};
 pub use frame::{Frame, Kind};

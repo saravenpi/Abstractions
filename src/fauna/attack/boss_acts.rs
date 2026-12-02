@@ -162,12 +162,7 @@ pub(super) fn fire_spit(
     let thick = ctx.air.as_deref().map_or(1.0, |air| air.0);
     let air = (scene.gravity, drag(radius, thick));
     let from = muzzle(&beast.motion, &species.body);
-    let vel = aimed(
-        from,
-        scene.robot_local,
-        air,
-        muzzle_speed(length, scene.gravity),
-    );
+    let vel = aimed(from, scene.foe.1, air, muzzle_speed(length, scene.gravity));
     let load = (mind.globs(), radius, scene.gravity, spit_of(species));
     let assets = (&mut *ctx.meshes, &mut *ctx.materials);
     spawn_spit(&mut ctx.commands, assets, (beast.spot, from, vel), load);

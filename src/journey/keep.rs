@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use super::progress::Progress;
-use super::save::{kept, read, remote_path, saved, write};
+use super::save::{kept, old_path, read, remote_path, saved, write};
 use crate::saves::{ActiveWorld, SaveDir, Unsaved};
 
 /// True on the frame a world was loaded: the trackers that read what the world already holds
@@ -29,7 +29,9 @@ pub(super) fn load(
 ) {
     let save = &active.0.save;
     let loaded = match (unsaved, dir) {
-        (Some(_), Some(dir)) => read(&remote_path(&dir.0, save.seed)),
+        (Some(_), Some(dir)) => {
+            read(&remote_path(&dir.0, save)).or_else(|| read(&old_path(&dir.0, save.seed)))
+        }
         _ => saved(save),
     };
     *progress = loaded.unwrap_or_default();
@@ -54,7 +56,7 @@ pub(super) fn store(
         }
         return;
     };
-    let path = remote_path(&dir.0, active.0.save.seed);
+    let path = remote_path(&dir.0, &active.0.save);
     if let Err(error) = write(&path, &progress) {
         warn!("could not keep the journey in {}: {error}", path.display());
     }

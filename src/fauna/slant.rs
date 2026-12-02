@@ -25,9 +25,20 @@ pub struct Slant {
 
 impl Slant {
     /// Returns the chart position of `(x, z)` of the frame, near the point of the slant.
-    fn chart(&self, at: Vec2) -> Vec2 {
+    pub fn chart(&self, at: Vec2) -> Vec2 {
         let d = at - self.at;
         self.chart + self.x * d.x + self.z * d.y
+    }
+
+    /// Returns the point `(x, z)` of the frame that lies at chart position `chart`, near the point of
+    /// the slant: the inverse of [`Slant::chart`].
+    pub fn frame(&self, chart: Vec2) -> Vec2 {
+        let c = chart - self.chart;
+        let det = self.x.perp_dot(self.z);
+        if det.abs() < 1e-9 {
+            return self.at;
+        }
+        self.at + Vec2::new(c.perp_dot(self.z), self.x.perp_dot(c)) / det
     }
 }
 

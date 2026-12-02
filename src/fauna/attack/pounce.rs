@@ -24,6 +24,7 @@ use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::senses::Stance;
 use crate::fauna::senses::tune::ALARM;
+use crate::fauna::sync::RemoteFauna;
 use crate::fauna::tune::MAX_STEP;
 use crate::life::Species;
 use crate::player::Player;
@@ -43,6 +44,7 @@ pub struct Fight<'w, 's> {
     anchor: Res<'w, Anchor>,
     robot: Query<'w, 's, &'static Transform, With<Player>>,
     remotes: Remotes<'w, 's>,
+    remote: Option<Res<'w, RemoteFauna>>,
     blows: MessageWriter<'w, Blow>,
     sounds: MessageWriter<'w, Impact>,
 }
@@ -89,14 +91,18 @@ fn landing(attack: &Attacking, species: &Species, foe: &Foe, gravity: f32) -> Bl
 }
 
 /// Starts the attack `beast` of `species` can make at `foe`, if it fights and one fits. A boss whose
-/// `mind` is in a special starts none.
+/// `mind` is in a special starts none, and neither does an animal another machine steers, by
+/// `remote`: in a session the machine that steers the animal starts its attacks, at the robot
+/// nearest what the animal watches, and the others play them as they are told. Each machine judges
+/// the hit on its own robot.
 fn open(
     commands: &mut Commands,
     (entity, beast, mind): (Entity, &Beast, Option<&BossMind>),
     species: &Species,
-    (foe, gravity): (&Foe, f32),
+    (foe, gravity, remote): (&Foe, f32, Option<&RemoteFauna>),
 ) {
-    let free = mind.and_then(|m| m.active).is_none();
+    let steers = !remote.is_some_and(|r| r.contains(beast.lead.key()));
+    let free = steers && mind.and_then(|m| m.active).is_none();
     let fights = free && matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
     let aware = beast
         .wits
@@ -179,7 +185,7 @@ type Fighter = (
     Option<&'static BossMind>,
 );
 
-/// Lets every animal that fights the robot wind up, strike and recover. An animal a hitstop holds
+/// Lets every animal that fights a robot wind up, strike and recover. An animal a hitstop holds
 /// waits with it, as its walk does, and a boss in one of its specials opens no other attack.
 pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>) {
     let globe = f.terrain.globe().clone();
@@ -205,10 +211,10 @@ pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>) {
                 hold(&mut beast, Some(&a), (sp.body.length, foe.local));
             }
             None => {
-                let foe = foe_of(&f.anchor, &beast, (robot, here));
+                let (foe, _) = target(&f, &beast, (robot, here));
                 hold(&mut beast, None, (sp.body.length, foe.local));
-                let who = (entity, &*beast, mind);
-                open(&mut f.commands, who, sp, (&foe, gravity));
+                let told = (&foe, gravity, f.remote.as_deref());
+                open(&mut f.commands, (entity, &*beast, mind), sp, told);
             }
         }
     }

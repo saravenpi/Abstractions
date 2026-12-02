@@ -6,9 +6,12 @@ use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use super::cues::{clear, heard, smelt};
 use super::meter::{Meter, fill_seconds, in_sight, stealth};
 use super::stance::hunter;
-use super::tune::{CROUCH_DROP, CROUCH_SIGHT, DRAIN, NOSE_GRAZER, NOSE_HUNTER, ROBOT_CHEST};
+use super::tune::{
+    CONE_HUNTER, CONE_PREY, CROUCH_DROP, CROUCH_SIGHT, DRAIN, DUSK_BLIND, NIGHT_BLIND, NOSE_GRAZER,
+    NOSE_HUNTER, ROBOT_CHEST,
+};
 use crate::fauna::place::Spot;
-use crate::life::Guild;
+use crate::life::{Activity, Guild};
 
 /// Something an animal can notice: a robot, or a hunter on the chase.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -48,6 +51,12 @@ pub struct Senser {
     pub herd: u64,
     /// True while it flees: a threat it already knows of is kept in mind without a sight test.
     pub fleeing: bool,
+    /// The flat unit way it faces, `(x, z)` in its frame.
+    pub facing: Vec2,
+    /// Cosine of half its field of view: it sees nothing farther round from where it faces.
+    pub cone: f32,
+    /// Share of its sight range the light leaves it, 0 to 1.
+    pub sight: f32,
 }
 
 /// The air and ground an animal senses through this frame.
@@ -69,9 +78,31 @@ pub fn nose(guild: Guild) -> f32 {
     }
 }
 
+/// Returns the cosine of half the field of view of a species of `guild`: narrow for a hunter, whose
+/// eyes look forward, wide for the others.
+pub fn cone(guild: Guild) -> f32 {
+    if hunter(guild) {
+        CONE_HUNTER
+    } else {
+        CONE_PREY
+    }
+}
+
+/// Returns the share of its sight range a species out at `activity` keeps in daylight `light`, 0 at
+/// night to 1 by day: an animal of the night sees as far in the dark, one of the day much less.
+pub fn sight(activity: Activity, light: f32) -> f32 {
+    let dark = 1.0 - light.clamp(0.0, 1.0);
+    match activity {
+        Activity::Night => 1.0,
+        Activity::Twilight => 1.0 - DUSK_BLIND * dark,
+        Activity::Day => 1.0 - NIGHT_BLIND * dark,
+    }
+}
+
 /// Returns true when `me` notices `threat` at `local` in its frame, `metres` away, with the wind at
-/// `wind` `(x, z)` in its frame: by ear, by nose, or by eye over the ground. A `sure` threat, whose
-/// meter is full or which a fleeing animal already knows, needs no sight test within range.
+/// `wind` `(x, z)` in its frame: by ear, by nose, or by eye, inside its field of view, as far as the
+/// light lets it see, over the ground. A `sure` threat, whose meter is full or which a fleeing animal
+/// already knows, needs no sight test within range.
 fn noticed(
     me: &Senser,
     (threat, local, metres): (&Threat, Vec3, f32),
@@ -83,8 +114,10 @@ fn noticed(
     }
     let eye = me.at + Vec3::Y * me.eye;
     let chest = ROBOT_CHEST - CROUCH_DROP * threat.crouch;
-    let range = me.keen * (1.0 - CROUCH_SIGHT * threat.crouch);
-    in_sight(metres, range) && (sure || clear(air.ground, eye, local + Vec3::Y * chest))
+    let range = me.keen * me.sight * (1.0 - CROUCH_SIGHT * threat.crouch);
+    let ahead = (local - me.at).xz().normalize_or_zero().dot(me.facing) >= me.cone;
+    let seen = || ahead && clear(air.ground, eye, local + Vec3::Y * chest);
+    in_sight(metres, range) && (sure || seen())
 }
 
 /// Steps the `meter` of `me` by one frame against `threats`, and returns the index of the threat it

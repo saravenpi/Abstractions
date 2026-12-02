@@ -35,6 +35,8 @@ mod tests_quest;
 #[cfg(test)]
 mod tests_save;
 #[cfg(test)]
+mod tests_servers;
+#[cfg(test)]
 mod tests_tree;
 #[cfg(test)]
 mod tests_unlock;

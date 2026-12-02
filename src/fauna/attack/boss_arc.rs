@@ -11,7 +11,7 @@ use super::tune::{GLOB_LIFE, SPIT_FROUDE, SPLASH};
 use crate::fauna::senses::tune::ROBOT_KG;
 
 /// Seconds of one step of a flight worked out ahead of time.
-const STEP: f32 = 0.02;
+pub const STEP: f32 = 0.02;
 
 /// Density of spit in kilograms per cubic metre: water.
 const WET: f32 = 1000.0;

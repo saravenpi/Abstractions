@@ -1,26 +1,40 @@
 //! Multiplayer creature synchronization: distributed per-creature ownership, incoming snapshot
 //! ingestion and outgoing 10 Hz batched pose broadcasting.
 
+mod boss;
 mod recv;
 mod send;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_boss;
+#[cfg(test)]
+mod tests_handoff;
 
 use std::collections::{HashMap, HashSet};
 
 use abstractions_net::ids::BodyId;
 use abstractions_net::log::PlayerId;
 use abstractions_net::wire::FaunaPose;
+use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
 use super::link::{Link, Receive};
 use crate::fauna::senses::Stance;
-use crate::fauna::{Posed, RemoteFauna, SyncTarget};
+use crate::fauna::{BossMind, Posed, RemoteFauna, SyncTarget};
+use crate::world::Terrain;
 
 /// Seconds between outgoing creature pose batches per authoritative client.
 pub(super) const FAUNA_EVERY: f64 = 0.10;
+
+/// Metres from the robot of another player within which a creature goes out in every batch.
+pub(super) const SYNC_NEAR: f64 = 80.0;
+
+/// Batches between two poses of a creature farther than [`SYNC_NEAR`] from every other robot: three
+/// a second instead of ten. It stays well inside [`LEASE`].
+pub(super) const FAR_EVERY: u32 = 3;
 
 /// Seconds without updates before a remote owner's creature lease expires.
 pub(super) const LEASE: f64 = 0.75;
@@ -53,6 +67,10 @@ pub struct FaunaNet {
     pub(super) buf: Vec<u8>,
     /// Reused list of outgoing poses collected this tick.
     pub(super) poses: Vec<FaunaPose>,
+    /// Reused list of the planet positions of the other players' robots this tick.
+    pub(super) peers: Vec<DVec3>,
+    /// Batches sent so far, wrapping: far creatures go out on one in [`FAR_EVERY`].
+    pub(super) tick: u32,
 }
 
 impl FaunaNet {
@@ -111,6 +129,11 @@ pub fn plugin(app: &mut App) {
                     .before(Posed)
                     .run_if(resource_exists::<Link>),
                 clear_offline.run_if(not(resource_exists::<Link>)),
+                (boss::play.after(recv::ingest).before(Posed), boss::tell)
+                    .chain()
+                    .run_if(resource_exists::<Link>)
+                    .run_if(resource_exists::<Terrain>)
+                    .run_if(any_with_component::<BossMind>),
             ),
         )
         .add_systems(

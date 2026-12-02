@@ -6,13 +6,15 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::bulk::capsule;
 use super::herds::{Herds, Land};
 use super::lead::goal;
 use super::motion::Detail;
 use super::senses::tune::ROBOT_KG;
-use super::steer::{Aim, Pace, drive};
+use super::steer::{Aim, Pace};
 use super::sync::RemoteFauna;
 use super::tune::{DRIFT, MAX_STEP, NEAR, STAND_OFF, STRIKE_SHARE};
+use super::urge::{Minds, Place};
 use super::{
     CaveBound, Frozen, Kind,
     beast::{Beast, Part},
@@ -72,6 +74,8 @@ pub struct Scratch {
     heights: Heights,
     /// Planet positions of the local and remote robots this frame.
     robots: Vec<DVec3>,
+    /// What the minds of the drawn animals share this frame.
+    minds: Minds,
 }
 
 /// What every animal reads this frame.
@@ -124,6 +128,7 @@ pub fn walk(mut w: Walk, mut scratch: Local<Scratch>) {
 fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     if w.terrain.is_changed() {
         scratch.heights.clear();
+        scratch.minds.clear();
     }
     scratch.heights.regrid();
     scratch.robots.clear();
@@ -133,7 +138,12 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
         .extend(w.remotes.iter().map(|t| w.anchor.to_frame(t.translation)));
     let time = w.clock.seconds;
     scratch.herds.clear();
+    scratch.minds.bodies.clear();
     for (beast, _, _) in &w.beasts {
+        let species = land.life.species.get(usize::from(beast.index));
+        let radius = species.map_or(0.2, |s| capsule(s.body.length, s.body.height).0);
+        let here = beast.spot.planet(beast.motion.root.at);
+        scratch.minds.bodies.push((beast.lead.key(), here, radius));
         let Lead::Herd { id, .. } = beast.lead else {
             continue;
         };
@@ -246,13 +256,14 @@ fn step(
             |c| c.floor_y,
         )
     };
-    let drive = drive(
-        &beast.motion,
-        &species.body,
-        (&aim, &beast.mood),
-        pace,
-        &ground,
-    );
+    let place = Place {
+        terrain: ctx.terrain,
+        slant: &slant,
+        caved: cave.is_some(),
+        dt: ctx.dt,
+    };
+    let minds = &ctx.scratch.minds;
+    let drive = minds.urge(&place, (&mut *beast, species), (&aim, pace), &ground);
     beast.motion.step(&species.body, &drive, &ground, ctx.dt);
     if let Some(c) = cave {
         let off = (beast.motion.root.at - c.center).xz();

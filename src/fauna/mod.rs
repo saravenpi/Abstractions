@@ -20,15 +20,17 @@ mod glow;
 mod ground;
 pub mod guide;
 mod herds;
+mod hold;
 mod lead;
 mod looks;
 pub mod mesh;
+pub mod mind;
 pub mod motion;
 mod near;
 mod place;
 mod react;
 #[cfg(test)]
-mod rig;
+pub(crate) mod rig;
 mod roll;
 mod scan;
 pub mod senses;
@@ -73,6 +75,7 @@ mod tests_temper;
 #[cfg(test)]
 mod tests_walk;
 pub mod tune;
+mod urge;
 mod walk;
 mod want;
 mod wing;
@@ -82,7 +85,10 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
-pub use attack::{Attacking, BossMind, BossSlain, BossSpecial, Broken, Carved, Dead, Kind, slay};
+pub use attack::{
+    Attacking, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Kind, RETELL,
+    boss_hear, slay,
+};
 pub use beast::{Beast, Part};
 pub use bulk::{bulk, capsule};
 pub use herds::Herds;
@@ -179,5 +185,6 @@ fn after_walk(app: &mut App) {
         bulk::plugin,
         sunk::plugin,
         detail::plugin,
+        mind::whisk::plugin,
     ));
 }

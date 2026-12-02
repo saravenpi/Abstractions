@@ -166,7 +166,7 @@ pub fn spawn(
         parts,
         mood: Mood::default(),
         temper: Temper::of(species),
-        wits: Wits::of(species),
+        wits: Wits::of(species).minded(seed),
         fade: Fade::new(Way::In, birth.now),
     };
     commands.entity(root).insert(beast);

@@ -135,3 +135,42 @@ pub const BLOOD_MOST: usize = 1024;
 
 /// Length in metres of a drop of blood per cube root of a kilogram of the animal.
 pub const BLOOD_PER_KG: f32 = 0.04;
+
+/// Cosine of half the field of view of a hunter: its eyes look forward, over 200 degrees.
+pub const CONE_HUNTER: f32 = -0.17;
+
+/// Cosine of half the field of view of every other animal: its eyes look to the sides, over 300
+/// degrees, and leave it blind only right behind.
+pub const CONE_PREY: f32 = -0.87;
+
+/// Share of its sight range an animal of the day loses on a dark night.
+pub const NIGHT_BLIND: f32 = 0.65;
+
+/// Share of its sight range an animal of dawn and dusk loses on a dark night.
+pub const DUSK_BLIND: f32 = 0.3;
+
+/// Loudness a shot adds to the robot that fired it, 1 being a robot at a walk: with [`EAR`] it is
+/// heard from 240 m.
+pub const SHOT: f32 = 12.0;
+
+/// Metres from where a shot was fired within which a robot is the one that fired it.
+pub const SHOT_NEAR: f64 = 6.0;
+
+/// Seconds a shot rings: long enough for every animal to sense once while it does.
+pub const SHOT_RINGS: f32 = 0.5;
+
+/// Metres from which the boldest animal flees what alarms it.
+pub const FLIGHT_NEAR: f32 = 12.0;
+
+/// Metres a small plant eater adds to [`FLIGHT_NEAR`]: the shyer the guild and the lighter the body,
+/// the farther off it flees.
+pub const FLIGHT_SHY: f32 = 40.0;
+
+/// Kilograms at which the size of an animal halves what its shyness adds to its flight distance.
+pub const FLIGHT_KG: f32 = 400.0;
+
+/// Seconds an animal that stands its ground warns a robot that stays close before it attacks.
+pub const WARN: f32 = 3.0;
+
+/// Metres, and body lengths on top, within which a robot is close to an animal that warns it.
+pub const STAND: (f32, f32) = (4.0, 2.5);

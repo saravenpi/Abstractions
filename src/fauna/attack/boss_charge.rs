@@ -99,11 +99,13 @@ pub(super) fn step_charge(
         mind.pace = root.vel.at.xz().length();
     }
     let most = turn_limit(mind.pace, scene.gravity) * scene.dt;
-    mind.target_dir = steer(mind.target_dir, scene.robot_local - root.at, most);
+    mind.target_dir = steer(mind.target_dir, scene.foe.1 - root.at, most);
     let top = species.history.speed * beast.wits.health.pace();
     mind.pace = quicken(mind.pace, top, scene.gravity, scene.dt);
-    root.vel.at = mind.target_dir * mind.pace;
-    root.vel.vel = Vec3::ZERO;
+    if scene.owned {
+        root.vel.at = mind.target_dir * mind.pace;
+        root.vel.vel = Vec3::ZERO;
+    }
     kick(ctx, beast, mind, scene.dt);
     let hits = rams(
         &beast.motion,

@@ -24,6 +24,9 @@ fn scene() -> (Senser, Vec<Threat>) {
         nose: NOSE_HUNTER,
         herd: 1,
         fleeing: false,
+        facing: Vec2::ZERO,
+        cone: -1.0,
+        sight: 1.0,
     };
     let threats = (0..4)
         .map(|i| Threat {

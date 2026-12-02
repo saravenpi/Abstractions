@@ -129,8 +129,9 @@ fn a_server_world_keeps_the_journey_on_this_machine() {
         seed: 41,
         ..WorldSave::default()
     };
-    let path = remote_path(&dir, 41);
-    assert!(path.ends_with("journeys/41.toml") && !path.starts_with(&dir));
+    let path = remote_path(&dir, &save);
+    let folder = path.parent().expect("a folder");
+    assert!(folder.ends_with("journeys") && !path.starts_with(&dir));
     assert_eq!(read(&path), None, "a server never visited has no journey");
     write(&path, &journey()).expect("the journey writes");
     assert_eq!(read(&path), Some(journey()));

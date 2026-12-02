@@ -11,23 +11,20 @@ use super::Dead;
 use super::boss_acts::{fire_spit, step_stomp};
 use super::boss_arc::range;
 use super::boss_charge::{slow, step_charge};
+use super::boss_foe::{Foes, growl};
 pub use super::boss_mind::{BossMind, BossSpecial};
 use super::brace::dip;
 use super::timing::Attacking;
 use super::tune::{CHARGE_FAR, SPIT_NEAR, WAVE_REACH};
-use crate::audio::spatial::tune::CALL;
-use crate::audio::{AudioCue, Call, Impact, Origin, Sound};
+use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
 use crate::effects::Fling;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
 use crate::fauna::senses::Stance;
-use crate::fauna::signs::tune::HALF_LEVEL;
 use crate::fauna::tune::MAX_STEP;
-use crate::life::signs::calls::{Cry, voice};
 use crate::life::{Rung, Species};
-use crate::player::Player;
 use crate::settings::{Persistent, Settings};
 use crate::space::Anchor;
 use crate::wind::Thickness;
@@ -44,8 +41,8 @@ pub struct BossCtx<'w, 's> {
     pub(super) terrain: Res<'w, Terrain>,
     /// Current render anchor.
     pub(super) anchor: Res<'w, Anchor>,
-    /// The local robot.
-    robot: Query<'w, 's, &'static Transform, With<Player>>,
+    /// The robots an attack can go for, and which animals another machine steers.
+    pub(super) foes: Foes<'w, 's>,
     /// Meshes of the ring and the globs.
     pub(super) meshes: ResMut<'w, Assets<Mesh>>,
     /// Materials of the ring and the globs.
@@ -55,7 +52,7 @@ pub struct BossCtx<'w, 's> {
     /// Sounds of the feet and the body that land.
     pub(super) sounds: MessageWriter<'w, Impact>,
     /// The growl of an animal that winds up.
-    calls: MessageWriter<'w, Sound>,
+    pub(super) calls: MessageWriter<'w, Sound>,
     /// The dust its feet throw up.
     pub(super) flings: MessageWriter<'w, Fling>,
     /// How thick the air of the planet is, which slows a spit.
@@ -83,6 +80,11 @@ pub(super) struct Scene {
     pub(super) robot_local: Vec3,
     /// The middle of the robot in render space.
     pub(super) robot_render: Vec3,
+    /// The robot the attack goes for: the robot of another player, or nothing for the local one, and
+    /// its middle in the frame of the animal. The attack aims at it; it strikes only the local robot.
+    pub(super) foe: (Option<Entity>, Vec3),
+    /// True when this machine steers the animal: it alone starts an attack and moves the body.
+    pub(super) owned: bool,
     /// Seconds of the frame.
     pub(super) dt: f32,
     /// True when the animal is making an ordinary attack.
@@ -119,9 +121,7 @@ pub fn pick_special(
 /// the gesture of its attack holds the body.
 pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
     let globe = ctx.terrain.globe().clone();
-    let (Some(life), Some(robot_render)) =
-        (globe.life(), ctx.robot.single().ok().map(|t| t.translation))
-    else {
+    let (Some(life), Some(robot_render)) = (globe.life(), ctx.foes.robot()) else {
         return;
     };
     let dt = ctx.time.delta_secs().min(MAX_STEP);
@@ -130,16 +130,22 @@ pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
         let Some(species) = life.species.get(usize::from(beast.index)) else {
             continue;
         };
+        let here = ctx
+            .anchor
+            .to_render(beast.spot.planet(beast.motion.root.at));
+        let (foe, at) = ctx.foes.pick(&mind, here, robot_render);
         let scene = Scene {
             rung: life.rung,
             gravity: globe.gravity() as f32,
             robot_local: beast.spot.local(robot_planet),
             robot_render,
+            foe: (foe, beast.spot.local(ctx.anchor.to_frame(at))),
+            owned: ctx.foes.steers(beast.lead.key()),
             dt,
             attacking,
         };
         drive(&mut ctx, (&mut *beast, &mut *mind), species, &scene);
-        pose(&mut beast, &mind, (species.body.length, scene.robot_local));
+        pose(&mut beast, &mind, (species.body.length, scene.foe.1));
     }
 }
 
@@ -158,41 +164,28 @@ fn drive(
     } else {
         step_special(ctx, (&mut *beast, &mut *mind), species, scene);
     }
-    if hurt || (was.is_none() && mind.active.is_some()) {
+    if hurt || (mind.active.is_some() && !mind.voiced) {
+        mind.voiced = true;
         growl(ctx, &*beast, species, scene.rung);
     }
 }
 
-/// Sends the growl of `beast` of `species`, in the voice life at `rung` gives it, from where it
-/// stands: the sound of an animal about to attack.
-fn growl(ctx: &mut BossCtx, beast: &Beast, species: &Species, rung: Rung) {
-    let head = beast.motion.root.at + Vec3::Y * species.body.height;
-    let call = Call {
-        voice: voice(species, rung),
-        cry: Cry::Threat,
-        one: (beast.index % 256) as u8,
-    };
-    let reach = CALL * HALF_LEVEL * species.history.mass.max(1e-3).cbrt();
-    ctx.calls.write(Sound {
-        cue: AudioCue::Call(call),
-        from: Origin::At(ctx.anchor.to_render(beast.spot.planet(head)), reach),
-    });
-}
-
-/// Counts down the wait and starts an attack when the animal is engaged, makes no ordinary attack
-/// and its body has one that fits how far the robot is.
+/// Counts down the wait and, on the machine that steers the animal, starts an attack when it is
+/// engaged, makes no ordinary attack and its body has one that fits how far the robot it goes for is.
+/// The other machines start the attack when they are told of it ([`super::boss_told::boss_hear`]).
 fn maybe_start(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) {
     mind.special_cd = (mind.special_cd - scene.dt).max(0.0);
-    let gap = scene.robot_local - beast.motion.root.at;
+    let gap = scene.foe.1 - beast.motion.root.at;
     let (dist, length) = (gap.xz().length(), species.body.length);
     let engaged = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
-    if scene.attacking || !engaged || mind.special_cd > 0.0 {
+    if !scene.owned || scene.attacking || !engaged || mind.special_cd > 0.0 {
         return;
     }
     let able = |special: BossSpecial| special.can(species, beast.wits.broken);
     if let Some(special) = pick_special(dist, length, able) {
         let way = gap.with_y(0.0).normalize_or(Vec3::NEG_Z);
         mind.begin(special, way, special.beat(species, scene.gravity));
+        mind.foe = scene.foe.0;
     }
 }
 
@@ -211,7 +204,7 @@ fn step_special(
     };
     let (t, beat) = (mind.timer, mind.beat);
     let running = special == BossSpecial::Charge && beat.striking(t);
-    if !running {
+    if !running && scene.owned {
         beast.motion.root.vel.at = slow(beast.motion.root.vel.at, scene.gravity, scene.dt);
         beast.motion.root.vel.vel = Vec3::ZERO;
     }

@@ -6,11 +6,12 @@ use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::beast::{Beast, Part};
+use super::mind::Mind;
 use super::motion::root::{wrap, yaw_of};
 use super::motion::spring::Follow;
 use super::motion::{Drive, Motion};
 use super::place::Spot;
-use super::senses::Stance;
+use super::senses::{Focus, Stance};
 use super::steer::{Pace, cruise};
 use super::tune::{DRIFT, REACH};
 use super::want::{self, From, Lead, Want};
@@ -22,7 +23,7 @@ use crate::space::Placed;
 use crate::world::{Chunks, Terrain};
 
 /// Maximum forward extrapolation window (seconds) beyond a snapshot timestamp.
-const LEAD_MAX: f64 = 0.20;
+const LEAD_MAX: f64 = 0.35;
 
 /// Position error (metres) above which a follower snaps cleanly instead of steering.
 const SNAP_DIST: f32 = 6.0;
@@ -118,6 +119,12 @@ pub(super) fn refit(
     let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
     beast.motion = Motion::new(&species.body, at, facing, seed);
     beast.mood.threat = spot.local(old.planet(beast.mood.threat));
+    let moved = |f: Focus| Focus {
+        at: spot.local(old.planet(f.at)),
+        ..f
+    };
+    beast.wits.focus = beast.wits.focus.map(moved);
+    beast.wits.mind = Mind::new(seed);
     beast.spot = spot;
     placed.pos = spot.origin;
     placed.rot = spot.rot;

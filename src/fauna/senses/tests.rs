@@ -19,6 +19,9 @@ pub(super) fn grazer(keen: f32) -> Senser {
         nose: NOSE_GRAZER,
         herd: 1,
         fleeing: false,
+        facing: Vec2::ZERO,
+        cone: -1.0,
+        sight: 1.0,
     }
 }
 

@@ -113,6 +113,12 @@ impl Kind {
         matches!(self, Kind::Light1 | Kind::Light2 | Kind::Light3)
     }
 
+    /// Returns the motion value of the kind, from [`tune::MOTION`]: the factor its blow multiplies
+    /// the energy of the build by.
+    pub fn motion(self) -> f32 {
+        tune::MOTION[self as usize]
+    }
+
     /// Returns the kind a click inside the chain window of this one starts.
     pub fn after(self) -> Kind {
         match self {

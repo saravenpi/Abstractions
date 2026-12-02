@@ -48,6 +48,10 @@ pub const STAMINA_REST: f32 = 0.8;
 /// Stamina that comes back each second once it does, in points.
 pub const STAMINA_REGEN: f32 = 40.0;
 
+/// Share of its pace stamina comes back at while a guard is up, unitless: the Souls games slow it
+/// behind a raised shield.
+pub const GUARD_REGEN: f32 = 0.5;
+
 /// Share of its stamina the robot needs back before it stops being winded, unitless.
 pub const WINDED_UNTIL: f32 = 0.3;
 

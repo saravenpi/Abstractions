@@ -32,6 +32,7 @@ mod loose;
 pub mod moves;
 mod outcome;
 mod path;
+mod pay;
 mod pull;
 mod recoil;
 mod ribbon;

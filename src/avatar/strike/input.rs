@@ -12,11 +12,10 @@ use super::dir::{Dir, Strokes};
 use super::held::Held;
 use super::moves::tune::PLUNGE_HEIGHT;
 use super::moves::{Context, Family, advance, swing_phase};
+use super::pay::pay;
 use super::stop::Hitstop;
-use crate::combat::tune::SWING_COST;
 use crate::combat::{HitStop, Swing};
 use crate::condition::Stamina;
-use crate::craft::build::mass;
 use crate::craft::{Pack, wield::pressed};
 use crate::player::Player;
 use crate::settings::{Persistent, Settings};
@@ -119,8 +118,9 @@ fn tell(
 }
 
 /// Reads the mouse and the keys into the strike of the local robot and tells every change of the
-/// phase of its blow. A swing starts only when the stamina pays for it. The strike stands still during a hitstop it is in, and a tool slung over the
-/// back is stowed once the stow ends.
+/// phase of its blow. A swing starts, and turns heavy, only when the stamina pays for it. The strike
+/// stands still during a hitstop it is in, and a tool slung over the back is stowed once the stow
+/// ends.
 pub fn ask(
     (time, buttons, keys): (
         Res<Time>,
@@ -158,19 +158,11 @@ pub fn ask(
     if let Some(share) = advance(&mut strike, &held, &ask, moment.unwrap_or_default(), dt) {
         loose.write(Loose { body, share });
     }
-    let begun = matches!(strike.act, Act::Windup(_)) && !matches!(was.act, Act::Windup(_));
-    if begun && !stamina.as_deref_mut().is_none_or(|s| s.spend(cost(&held))) {
-        *strike = was;
-    }
+    pay(stamina.as_deref_mut(), &held, (&was, &mut *strike));
     tell(&mut swings, body, (&was, &strike), &held);
     if stowing && !matches!(strike.act, Act::Stow(_)) {
         held.out = false;
     }
-}
-
-/// Returns the stamina a swing of `held` costs: a base and a share per kilogram of the tool.
-pub fn cost(held: &Held) -> f32 {
-    SWING_COST[0] + SWING_COST[1] * mass(&held.build.pieces())
 }
 
 /// The hitstops a strike stands still in: the one of the strike systems, held by the body that

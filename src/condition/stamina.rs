@@ -3,7 +3,9 @@
 
 use bevy::prelude::*;
 
-use crate::combat::tune::{STAMINA, STAMINA_REGEN, STAMINA_REST, WINDED_PACE, WINDED_UNTIL};
+use crate::combat::tune::{
+    GUARD_REGEN, STAMINA, STAMINA_REGEN, STAMINA_REST, WINDED_PACE, WINDED_UNTIL,
+};
 
 /// The stamina of the local robot.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -14,6 +16,8 @@ pub struct Stamina {
     pub rest: f32,
     /// True from when it runs out until it is back over [`WINDED_UNTIL`] of the whole.
     pub winded: bool,
+    /// True while a guard is up: stamina comes back at [`GUARD_REGEN`] of its pace.
+    pub guarding: bool,
 }
 
 impl Default for Stamina {
@@ -23,6 +27,7 @@ impl Default for Stamina {
             now: STAMINA,
             rest: 0.0,
             winded: false,
+            guarding: false,
         }
     }
 }
@@ -40,13 +45,15 @@ impl Stamina {
         true
     }
 
-    /// Runs `dt` seconds: the rest runs out, then stamina comes back at [`STAMINA_REGEN`].
+    /// Runs `dt` seconds: the rest runs out, then stamina comes back at [`STAMINA_REGEN`], slower
+    /// behind a guard.
     pub fn tick(&mut self, dt: f32) {
         if self.rest > 0.0 {
             self.rest = (self.rest - dt).max(0.0);
             return;
         }
-        self.now = (self.now + STAMINA_REGEN * dt.max(0.0)).min(STAMINA);
+        let pace = if self.guarding { GUARD_REGEN } else { 1.0 };
+        self.now = (self.now + STAMINA_REGEN * pace * dt.max(0.0)).min(STAMINA);
         self.winded &= self.now < WINDED_UNTIL * STAMINA;
     }
 

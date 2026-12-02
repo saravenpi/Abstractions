@@ -49,7 +49,7 @@ pub fn hurt(condition: Res<Condition>, mut heard: ResMut<Heard>, mut toasts: Mes
         .filter(|(_, (now, before))| *now && !*before)
     {
         let toast = Toast::note(Icon::Danger, format!("{} broken", part.name()));
-        let toast = toast.with_detail("Mend it at the home base");
+        let toast = toast.with_detail("Repair it at the repair station of the home base");
         toasts.write(toast.weighing(Weight::Warn));
     }
 }

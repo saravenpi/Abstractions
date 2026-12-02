@@ -52,11 +52,14 @@ fn mineral(p: Plant) -> bool {
     )
 }
 
-/// Returns how much grower `g` gets on `at`, under the liquid when `under`, at patch density `d`: nothing
-/// where it cannot stand, the grove noise for the big, the bloom noise on land and the patch noise below.
-fn gain(g: &Grower, at: &Ground, under: bool, d: &Density) -> f32 {
+/// Returns how much grower `g` gets on `at`, `rise` metres above the liquid of a world with a sea when
+/// `sea`, at patch density `d`: nothing where it cannot stand, the grove noise for the big, the bloom noise
+/// on land and the patch noise below. Under the liquid a plant of the shore grows only within [`SHORE`]
+/// metres of the surface of a sea.
+pub(super) fn gain(g: &Grower, at: &Ground, (rise, sea): (f32, bool), d: &Density) -> f32 {
+    let under = rise < 0.0;
     let water = g.arch == KELP || g.habitat == Habitat::Water;
-    let shore = g.habitat == Habitat::Shore && at.height.abs() < SHORE;
+    let shore = g.habitat == Habitat::Shore && sea && rise.abs() < SHORE;
     let stands = match (under, at.surface) {
         (true, _) => water || shore,
         (false, Surface::River | Surface::Pond) => false,
@@ -151,7 +154,8 @@ impl Flora {
         let growing = self.growers.iter().filter(|g| g.big() == big);
         growing
             .map(|g| {
-                let here = fit(&g.tolerance, air) * gain(g, at, rise < 0.0, &d) * wooded(g, forest);
+                let sea = (rise, lands.has_sea());
+                let here = fit(&g.tolerance, air) * gain(g, at, sea, &d) * wooded(g, forest);
                 (g, g.chance * here * thick * held(g))
             })
             .find(|(_, chance)| {

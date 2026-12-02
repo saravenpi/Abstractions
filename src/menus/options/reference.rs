@@ -42,7 +42,7 @@ fn fixed(key: &str, action: &str) -> impl Bundle {
 const FOOT_FIXED: [(&str, &str); 7] = [
     ("Mouse", "Look around"),
     ("Left mouse", "Swing, stab"),
-    ("Right mouse", "Guard"),
+    ("Right mouse", "Guard, parry"),
     ("Wheel", "Zoom camera"),
     ("Jump in air", "Spread or fold"),
     ("Sprint, fall", "Boots brake"),

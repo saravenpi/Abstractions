@@ -5,6 +5,7 @@
 
 mod apply;
 mod audio;
+mod combat;
 mod crosshair;
 mod gameplay;
 mod grass;
@@ -21,6 +22,8 @@ mod ship_keys;
 mod tests;
 #[cfg(test)]
 mod tests_cloud_shade;
+#[cfg(test)]
+mod tests_combat;
 #[cfg(test)]
 mod tests_crosshair;
 #[cfg(test)]
@@ -45,6 +48,7 @@ mod toasts;
 
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
+pub use combat::Combat;
 pub use crosshair::{Crosshair, CrosshairColour};
 pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 pub use grass::GrassDensity;

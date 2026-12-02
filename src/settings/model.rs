@@ -199,6 +199,9 @@ pub struct Keymap {
     pub throw: KeyCode,
     /// Open and close the journey: the achievement tree and the quests.
     pub journey: KeyCode,
+    /// Dodge: a short dash the way the movement keys point, or back without one, that no blow
+    /// touches for its first moments.
+    pub dodge: KeyCode,
     /// Ship controls, used while seated in the ship and to board it.
     pub ship: ShipKeys,
 }
@@ -226,6 +229,7 @@ impl Default for Keymap {
             mend: KeyCode::KeyU,
             throw: KeyCode::KeyT,
             journey: KeyCode::KeyP,
+            dodge: KeyCode::KeyC,
             ship: ShipKeys::default(),
         }
     }

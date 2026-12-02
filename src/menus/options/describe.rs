@@ -51,6 +51,7 @@ fn describe_play(field: Field) -> &'static str {
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",
         Field::Toasts => "Important keeps warnings, achievements and discoveries.",
         Field::SmallLife => "Swarms, flutterers, glows and crawlers near you. Off draws none.",
+        Field::Combat => "How hard blows land on you and how soon animals stagger.",
         Field::ReduceMotion => "Stills the sweeps, the fades and the shakes of the interface.",
         Field::Hitstop => "The short freeze when a blow lands. Zero turns it off.",
         _ => "",

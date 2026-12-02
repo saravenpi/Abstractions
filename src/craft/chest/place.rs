@@ -16,6 +16,10 @@ use crate::universe::BodyId;
 /// Maximum raycast reach in metres for placing a chest or torch.
 const PLACE_REACH: f32 = 6.0;
 
+/// Says this player put a prop of this kind on the ground.
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PropPlaced(pub PlaceableKind);
+
 /// Computes prop yaw in radians around `up_frame` so its front faces the player looking along `look`.
 fn facing_yaw(anchor: &Anchor, up_frame: DVec3, look: Vec3) -> f32 {
     let base = bevy::math::DQuat::from_rotation_arc(DVec3::Y, up_frame);
@@ -63,7 +67,7 @@ pub(super) fn place(
     anchor: Option<Res<Anchor>>,
     (camera, player): AimQueries,
     space: SpatialQuery,
-    (mut pack, mut world): (ResMut<Pack>, ResMut<ChestWorld>),
+    (mut pack, mut world, mut told): (ResMut<Pack>, ResMut<ChestWorld>, MessageWriter<PropPlaced>),
 ) {
     if !buttons.just_pressed(MouseButton::Right) {
         return;
@@ -91,5 +95,7 @@ pub(super) fn place(
     let dir = frame_pos.normalize_or(DVec3::Y);
     let up_frame = if anchor.flat { DVec3::Y } else { dir };
     let yaw = facing_yaw(&anchor, up_frame, eye.forward().as_vec3());
-    let _ = place_prop(&mut pack, &mut world, body, dir.as_vec3().to_array(), yaw);
+    told.write_batch(
+        place_prop(&mut pack, &mut world, body, dir.as_vec3().to_array(), yaw).map(PropPlaced),
+    );
 }

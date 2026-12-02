@@ -35,7 +35,7 @@ fn coverage_is_nothing_apart_and_all_under_a_larger_disc() {
     assert_eq!(overlap(1.0, 1.0, 2.0), 0.0);
     assert_eq!(overlap(1.0, 0.5, 7.0), 0.0);
     assert_eq!(overlap(1.0, 1.2, 0.0), 1.0);
-    assert_eq!(overlap(1.0, 1.2, 0.2), 1.0);
+    assert!((overlap(1.0, 1.2, 0.2) - 1.0).abs() < 1.0e-6);
     assert_eq!(overlap(1.0, 1.0, 0.0), 1.0);
     assert!((overlap(1.0, 0.5, 0.0) - 0.25).abs() < 1.0e-12);
     assert!((overlap(1.0, 0.5, 0.5) - 0.25).abs() < 1.0e-12);

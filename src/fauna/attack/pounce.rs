@@ -213,13 +213,8 @@ pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>) {
             None => {
                 let (foe, _) = target(&f, &beast, (robot, here));
                 hold(&mut beast, None, (sp.body.length, foe.local));
-                let who = (entity, &*beast, mind);
-                open(
-                    &mut f.commands,
-                    who,
-                    sp,
-                    (&foe, gravity, f.remote.as_deref()),
-                );
+                let told = (&foe, gravity, f.remote.as_deref());
+                open(&mut f.commands, (entity, &*beast, mind), sp, told);
             }
         }
     }

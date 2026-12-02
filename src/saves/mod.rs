@@ -9,6 +9,7 @@ mod format;
 #[cfg(test)]
 mod home_tests;
 mod id;
+mod key;
 #[cfg(test)]
 mod log_tests;
 mod model;
@@ -33,6 +34,7 @@ mod writer;
 
 pub use autosave::{SaveSet, SavedFlash};
 pub use format::{ago, play_time};
+pub use key::server_key;
 pub use model::Explored as SavedGround;
 pub use model::Pin;
 pub use model::{GAME_VERSION, OLDER_VERSION, Place, SAVE_VERSION, WorldEntry, WorldSave};

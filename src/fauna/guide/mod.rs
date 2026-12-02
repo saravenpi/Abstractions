@@ -11,6 +11,7 @@
 pub mod book;
 pub mod card;
 pub mod icons;
+mod kept;
 pub mod layout;
 pub mod open;
 pub mod relations;
@@ -28,6 +29,8 @@ mod tests_book;
 mod tests_fit;
 #[cfg(test)]
 mod tests_icons;
+#[cfg(test)]
+mod tests_kept;
 #[cfg(test)]
 mod tests_seen;
 

@@ -94,11 +94,18 @@ type Heard<'w> = (
     Res<'w, RemoteFauna>,
 );
 
-/// Returns the attack of the largest animal `told` is, when it is one and happens on `body`.
-fn special_of(told: &Attack, body: Option<&Location>) -> Option<BossSpecial> {
+/// Returns the attack of the largest animal `msg` tells of, when it tells of one that happens on
+/// `body`, and what was told.
+fn special_of<'a>(
+    msg: &'a ServerMsg,
+    body: Option<&Location>,
+) -> Option<(&'a Attack, BossSpecial)> {
+    let ServerMsg::Hunt(Event::Attack(told)) = msg else {
+        return None;
+    };
     let here = body.is_some_and(|location| location.body == told.animal.body);
     let code = told.kind.checked_sub(BOSS_ATTACK).filter(|_| here)?;
-    BossSpecial::of_code(code)
+    Some((told, BossSpecial::of_code(code)?))
 }
 
 /// Starts on the largest animals drawn here the attacks the machines that steer them told of, each as
@@ -113,10 +120,7 @@ pub(super) fn play(
 ) {
     let globe = terrain.globe();
     for FromServer(msg) in from.read() {
-        let ServerMsg::Hunt(Event::Attack(told)) = msg else {
-            continue;
-        };
-        let Some(special) = special_of(told, location.as_deref()) else {
+        let Some((told, special)) = special_of(msg, location.as_deref()) else {
             continue;
         };
         let key = (told.animal.herd, told.animal.slot);

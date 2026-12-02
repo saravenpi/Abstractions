@@ -26,13 +26,16 @@ fn lines(legend: &[(&str, &str)], room: f32) -> usize {
 }
 
 /// The legend of the keys fits the lines the panel keeps for it, each hint fits one line, and it
-/// names the keys no control of the screen shows: Go, Home and the search carry their own.
+/// names every key no control of the screen shows: Go and the search carry their own.
 #[test]
 fn the_legend_fits_its_lines() {
     assert!(lines(&LEGEND, ROOM) <= LEGEND_LINES, "{LEGEND:?}");
     assert!(LEGEND.iter().all(|pair| hint(*pair) <= ROOM));
     let keys: Vec<&str> = LEGEND.iter().map(|(_, key)| *key).collect();
-    assert_eq!(keys, ["Click", "B", "Wheel", "Esc"]);
+    let wanted = [
+        "Click", "B", "Wheel", "R-click", "Drag", "WASD", "0", "O", "P", "Bksp", "Esc",
+    ];
+    assert_eq!(keys, wanted);
     assert!(LEGEND.iter().all(|(words, _)| !words.contains('[')));
     assert_eq!(LINE_CHARS, (ROOM / GLYPH) as usize);
 }

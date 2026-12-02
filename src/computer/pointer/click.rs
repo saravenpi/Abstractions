@@ -40,7 +40,7 @@ pub fn aimed(board: &Board, view: &MapView, dot: Dot) -> Option<Lens> {
 /// on empty map or on the ship lets go of the selection. A double click eases the map onto the
 /// mark and asks to go into its place, or shows the whole chart on empty map. No click sets the
 /// course.
-pub(crate) fn tap(view: &mut MapView, board: &mut Board, now: f32) {
+pub fn tap(view: &mut MapView, board: &mut Board, now: f32) {
     let last = view.clicked.replace((view.hover, now));
     let same = last.is_some_and(|(mark, _)| mark == view.hover);
     if same && last.is_some_and(|(_, then)| now - then < DOUBLE_CLICK) {

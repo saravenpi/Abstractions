@@ -8,10 +8,10 @@
 mod click;
 mod wheel;
 
-pub use click::aimed;
-pub(super) use click::{coast, press};
 #[cfg(test)]
-pub(super) use click::{framing, tap};
+pub(super) use click::framing;
+pub use click::{aimed, tap};
+pub(super) use click::{coast, press};
 pub(super) use wheel::zoom;
 
 use bevy::prelude::*;
@@ -176,6 +176,6 @@ pub(super) fn plugin(app: &mut App) {
                 .in_set(super::Input)
                 .before(super::keys::navigate)
                 .run_if(super::open::ready)
-                .run_if(crate::map::charting),
+                .run_if(crate::map::flat_chart),
         );
 }

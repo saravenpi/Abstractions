@@ -137,14 +137,15 @@ pub use go::Go;
 pub use hand::{Hand, to_map, turn};
 pub use home::{arranged, beacon, homes, homeward, pinned, tab_of, toward};
 pub use labels::{keep, priority, room, scale_bar};
-pub use layout::{GLYPH, LIST_ROW, PIN_FOOT, ROOM, clear_of_bands};
+pub use layout::{GLYPH, LIST_ROW, ROOM, clear_of_bands};
 pub use lens::{Lens, MAX_ZOOM};
 pub use locate::{here, ship_position, target_position, whereabouts};
 pub use map::{ChartLayer, Field, SIZE, Sheet, body, field, frame, name, ring, ship, spot};
 pub use moons::{MOON_STEP, MOON_ZOOM, is_moon, seen};
 pub use open::Computer;
 pub use orbits::satellites;
-pub use pointer::{DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aimed, selected};
+pub use pointer::{DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aimed, selected, tap};
+pub use readout::PlaceCard;
 pub use reveal::{HOME_NEIGHBOURS, REVEAL_CELLS, REVEAL_LY};
 pub use rim::{APART, home_row, rank, rim, spread};
 pub use route::{

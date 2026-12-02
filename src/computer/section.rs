@@ -1,6 +1,6 @@
 //! The pieces every section of the side panel is built from: its heading with an icon and spaced
 //! capitals, the row of the heading, the node of a row of its list, the icon of each kind of
-//! place, the part of the panel that scrolls and the legend of the keys.
+//! place, the list of the panel, the details of the selection and the legend of the keys.
 //!
 //! A row reaches a few pixels past the text column on both sides, so its words line up with the
 //! headings while the tint of a lit or selected row frames them.
@@ -8,7 +8,8 @@
 use bevy::prelude::*;
 use bevy::text::LetterSpacing;
 
-use super::layout::{LEGEND, SECTION_GAP};
+use super::layout::{CARD_HEAD, LEGEND, SECTION_GAP};
+use super::readout::PlaceCard;
 use super::route::Target;
 use crate::ui::{
     HINT_GAP, Icon, KeyLine, Legend, Tone, bound, icon, key_hint, scroll_area, text, theme,
@@ -77,11 +78,19 @@ pub fn legend() -> impl Bundle {
         ..default()
     };
     let pin = KeyLine::new("{}", [bound(|keys| keys.waypoint)]);
+    let hint = |at: usize| key_hint(LEGEND[at].0, LEGEND[at].1);
     let pairs = children![
-        key_hint(LEGEND[0].0, LEGEND[0].1),
+        hint(0),
         key_hint(LEGEND[1].0, pin),
-        key_hint(LEGEND[2].0, LEGEND[2].1),
-        key_hint(LEGEND[3].0, LEGEND[3].1),
+        hint(2),
+        hint(3),
+        hint(4),
+        hint(5),
+        hint(6),
+        hint(7),
+        hint(8),
+        hint(9),
+        hint(10),
     ];
     (node, children![(Legend, row, pairs)])
 }
@@ -96,9 +105,18 @@ pub fn kind(target: Target) -> Icon {
     }
 }
 
-/// The part of the panel that scrolls when the window is short: the facts of the card, the pins
-/// and the players, sections apart.
+/// The one list of the panel, which scrolls and takes two thirds of the room the panel has
+/// left: the places the search finds, first, under its box, then where the player, home and
+/// the ship are, the pins and the players, groups apart.
 pub(super) fn body() -> impl Bundle {
+    let room = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        flex_grow: 2.0,
+        flex_basis: px(0),
+        min_height: px(0),
+        ..default()
+    };
     let node = Node {
         width: percent(100),
         flex_direction: FlexDirection::Column,
@@ -107,9 +125,39 @@ pub(super) fn body() -> impl Bundle {
         ..default()
     };
     let parts = children![
-        super::readout::facts(),
+        super::results::places(),
+        crate::map::here(),
         crate::map::pins(),
         crate::map::players()
     ];
-    scroll_area(children![(node, parts)])
+    (room, children![scroll_area(children![(node, parts)])])
+}
+
+/// The details of the one selection, under the list: the head of the card of a place with its
+/// Go button, or the card of a pin, and the facts of the place, which scroll.
+pub(super) fn details() -> impl Bundle {
+    let node = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        flex_grow: 1.0,
+        flex_basis: px(CARD_HEAD + theme::S2),
+        min_height: px(0),
+        row_gap: px(theme::S2),
+        ..default()
+    };
+    let head = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        flex_shrink: 0.0,
+        ..default()
+    };
+    let facts = scroll_area(children![super::readout::facts()]);
+    (
+        node,
+        children![
+            (PlaceCard, head, children![super::readout::card()]),
+            crate::map::pin_card(),
+            (PlaceCard, facts),
+        ],
+    )
 }

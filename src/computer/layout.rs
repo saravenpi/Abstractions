@@ -99,36 +99,37 @@ pub const SENTENCE_LINES: usize = 2;
 pub const CARD_HEAD: f32 =
     theme::ICON + LINE_HEIGHT + theme::GAP_S + GO + theme::S2 + SENTENCE_LINES as f32 * LINE_HEIGHT;
 
-/// Height in pixels of the foot of the pins: a line that says what the selected pin does, and
-/// under it the row of its three buttons. With no pin selected the same room holds the empty
-/// text, which takes two lines.
-pub const PIN_FOOT: f32 = LINE_HEIGHT + theme::GAP_XS + LIST_ROW;
-
-/// The keys of the map at the foot of the panel: what each does, then the key. Go, Home and the
+/// The keys of the map at the foot of the panel: what each does, then the key. Go and the
 /// search show their key on their own control, so the legend does not say them again.
-pub const LEGEND: [(&str, &str); 4] = [
+pub const LEGEND: [(&str, &str); 11] = [
     ("Select", "Click"),
     ("Pin", "B"),
-    ("Zoom or scroll", "Wheel"),
+    ("Zoom", "Wheel"),
+    ("Pin there", "R-click"),
+    ("Turn", "Drag"),
+    ("Pan", "WASD"),
+    ("Centre", "0"),
+    ("Top", "O"),
+    ("Flat", "P"),
+    ("Back", "Bksp"),
     ("Close", "Esc"),
 ];
 
 /// Lines the legend takes at most.
-pub const LEGEND_LINES: usize = 2;
+pub const LEGEND_LINES: usize = 4;
 
 /// Height in pixels the legend takes at most: its lines with the room between them.
 pub const LEGEND_HEIGHT: f32 =
     LEGEND_LINES as f32 * LINE_HEIGHT + (LEGEND_LINES - 1) as f32 * theme::S1;
 
-/// Height in pixels the part of the panel that scrolls keeps before the results take more rows
-/// than their fewest: nine rows of facts.
+/// Height in pixels the list and the facts, which scroll, share from the reference window up:
+/// nine rows.
 pub const BODY: f32 = 9.0 * theme::LINE_SMALL;
 
 /// Height in pixels of what never scrolls in the side panel, the search results apart: the
 /// margins of the screen over and under the panel, the padding, the gaps between the four parts,
 /// the search with its heading and its box, the head of the card and the legend. The rest of the
-/// height goes to the results and to the part that scrolls: the facts of the card, the pins and
-/// the players.
+/// height goes to what scrolls: the list and the facts of the card.
 pub const FIXED: f32 = 2.0 * EDGE
     + 2.0 * PAD
     + 3.0 * SECTION_GAP
@@ -150,18 +151,15 @@ pub struct Measures {
 }
 
 /// Returns the measures of the screen in a window of `window` logical pixels: both panels sit
-/// inside the margins of the screen with a gap between them, the side panel keeps its width, the
-/// map takes the largest square that fits the panel beside it, the search results take the rows
-/// the height leaves once the part that scrolls has [`BODY`], within their fewest and most rows, and
-/// the part that scrolls takes the rest: see [`FIXED`].
+/// inside the margins of the screen with a gap between them, the side panel keeps its width and
+/// the map takes the largest square that fits the panel beside it. The places are part of the
+/// list that scrolls, so they always take their most rows.
 pub fn measure(window: Vec2) -> Measures {
     let room = Vec2::new(window.x - SIDE - BETWEEN, window.y) - 2.0 * EDGE;
-    let rows = ((window.y - FIXED - BODY) / ROW).floor().max(0.0) as usize;
-    let rows = rows.clamp(RESULTS.0, RESULTS.1);
     Measures {
         side: SIDE,
         map: room.min_element().max(0.0).floor(),
-        rows,
+        rows: RESULTS.1,
     }
 }
 

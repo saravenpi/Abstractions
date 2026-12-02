@@ -15,8 +15,8 @@ use crate::menus::Menu;
 use crate::screens::{in_control, playing};
 
 /// At every window size both panels sit inside the margins of the screen with their gap, the
-/// side panel keeps its width, the map is the largest square its panel holds, and the search
-/// results take what the panel leaves within their fewest and most rows. At the reference
+/// side panel keeps its width, the map is the largest square its panel holds, and the places
+/// of the list take their rows within their fewest and most. At the reference
 /// layout, 1280 by 720 logical pixels, the map is as large as the height allows.
 #[test]
 fn the_screen_fits_every_window() {

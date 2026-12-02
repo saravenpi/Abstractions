@@ -22,6 +22,11 @@ pub const NO_CARD: &str = "Pick a place on the map or in the list to see it here
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) struct More(pub bool);
 
+/// Marks what the details show of a place: the head of its card and its facts. The map hides
+/// them while a pin is the selection, whose own card takes their room.
+#[derive(Component)]
+pub struct PlaceCard;
+
 /// Marks the icon that says what the place of the card is.
 #[derive(Component)]
 pub(super) struct Sign;

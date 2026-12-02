@@ -7,7 +7,9 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::places::Places;
-use super::side::{ALONE, NoPlayers, PinActions, PinHint, PinRow, Players, pins, players};
+use super::side::{
+    ALONE, NoPlayers, PinActions, PinHint, PinRow, Players, pin_card, pins, players,
+};
 use super::side_show::{PICK, words, write};
 use crate::computer::{Board, GLYPH, Keys, ROOM, Typing};
 use crate::menus::Markers;
@@ -28,6 +30,7 @@ fn rig() -> App {
         .add_systems(Update, write);
     app.world_mut().spawn(pins());
     app.world_mut().spawn(players());
+    app.world_mut().spawn(pin_card());
     app.update();
     app
 }

@@ -1,4 +1,4 @@
-//! The search box of the side panel and the pool of results under it.
+//! The search box of the side panel, and the places of its list: the pool of results.
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -95,13 +95,24 @@ fn head() -> impl Bundle {
     )
 }
 
-/// The search section: its heading with the count, the box and the pool of rows under it.
+/// The search section, which never scrolls: its heading with the count, and the box.
 pub(super) fn search() -> impl Bundle {
+    let node = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        flex_shrink: 0.0,
+        ..default()
+    };
+    (node, children![head(), field()])
+}
+
+/// The places of the list: their heading, the pool of rows and the line that says why there
+/// is none.
+pub(super) fn places() -> impl Bundle {
     let rows = (
         Node {
             width: percent(100),
             flex_direction: FlexDirection::Column,
-            margin: UiRect::top(px(theme::GAP_XS)),
             ..default()
         },
         Children::spawn(SpawnIter((0..VISIBLE_ROWS).map(row))),
@@ -113,5 +124,6 @@ pub(super) fn search() -> impl Bundle {
         flex_shrink: 0.0,
         ..default()
     };
-    (node, children![head(), field(), rows, empty])
+    let title = (heading_row(), children![heading(Icon::Planet, "Places")]);
+    (node, children![title, rows, empty])
 }

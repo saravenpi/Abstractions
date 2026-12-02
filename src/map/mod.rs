@@ -9,8 +9,9 @@
 //! - The markers: the player, friends, pins, home and the ship, each drawn as its icon.
 //! - The pins: [`Places`] keeps up to eight. The pin key drops one at the feet or removes the
 //!   one within ten metres, and a right click on the ground of the map drops one there.
-//! - The side panel lists the pins and the players beside the search of the computer, and puts
-//!   the buttons of the selected pin and the keys of the map under them.
+//! - The side panel is one list under the search of the computer: where the player, home and
+//!   the ship are, the pins, the players and the places. One thing is selected at a time, and
+//!   its details and its one action show under the list, over the keys of the map.
 
 pub mod explored;
 pub mod palette;
@@ -18,6 +19,7 @@ pub mod raster;
 
 mod action;
 mod caption;
+mod choice;
 mod deeds;
 #[cfg(test)]
 mod deeds_tests;
@@ -26,6 +28,7 @@ mod geo;
 #[cfg(test)]
 mod geo_tests;
 mod glance;
+mod here;
 mod level;
 mod link;
 mod me;
@@ -44,6 +47,7 @@ mod side_show;
 #[cfg(test)]
 mod side_tests;
 mod sight;
+mod space;
 mod spots;
 mod surface;
 #[cfg(test)]
@@ -53,13 +57,15 @@ pub use caption::{caption, coords};
 pub use deeds::{Button, Offer, deeds, offer};
 pub use fade::veil;
 pub use geo::{coords as place_words, from_chart, lat_lon, to_chart};
+pub use here::here;
 pub use level::{Level, charting, on_planet};
 pub use link::{WaypointChanged, from_wire, marks_of, marks_text, to_wire};
 pub use nav::{Place, Stop, Trail, path};
 pub use pins::pin_layer;
 pub use places::Places;
 pub use planet::planet_layer;
-pub use side::{PINS, PLAYERS, pins, players};
+pub use side::{PINS, PLAYERS, pin_card, pins, players};
+pub use space::{flat_chart, space_layer};
 pub use surface::Surface;
 
 use bevy::prelude::*;
@@ -91,6 +97,19 @@ fn planet_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSyste
         .run_if(on_planet)
 }
 
+/// The systems that write the side panel: the one selection, its card, the lists and the Go
+/// card.
+fn side_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    (
+        choice::one,
+        choice::cards,
+        side_show::write,
+        here::write,
+        deeds::write,
+    )
+        .chain()
+}
+
 /// Registers the systems of the open screen: the flat map of a planet, the way between the
 /// levels, the markers, the side panel and the fade.
 fn screen(app: &mut App) {
@@ -98,15 +117,23 @@ fn screen(app: &mut App) {
         surface::enter.run_if(resource_changed::<Level>),
         planet_systems(),
         nav::systems(),
+        space::systems(),
         (pins::collect, pins_draw::draw),
-        (planet::show, planet::picture, planet::veil, planet::say),
+        (
+            planet::show,
+            planet::picture,
+            planet::veil,
+            planet::say,
+            space::show,
+        ),
         (caption::caption_text, caption::coords_text),
-        (side_show::write, deeds::write),
+        side_systems(),
         fade::fade,
     );
     let after = (MarkerSet::Show, crate::computer::Input);
-    app.add_systems(OnEnter(Computer::Open), level::open)
+    app.add_systems(OnEnter(Computer::Open), (level::open, space::fresh))
         .add_observer(side_act::on_activate)
+        .add_observer(here::on_activate)
         .add_systems(
             Update,
             shown.chain().after(after.0).after(after.1).run_if(open),
@@ -119,6 +146,8 @@ fn resources(app: &mut App) {
         .init_resource::<Surface>()
         .init_resource::<pins::Pins>()
         .init_resource::<Places>()
+        .init_resource::<space::Orbit>()
+        .init_resource::<space::Spots>()
         .add_message::<WaypointChanged>();
 }
 

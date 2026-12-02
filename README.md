@@ -28,7 +28,8 @@ On foot:
 | P | Journey: the achievement tree and the quests of the first hour. It works in the ship too. Arrows select a node, W A S D or a drag pan, the wheel or - and = zoom, 0 recentres, X skips the current quest step, H hides or shows the quest line on the HUD |
 | I | Pack and workshop: what you carry on the left, the tools you can make for an intent on the right. The robot wakes with a stone spear in slot 1 and a stone knife in slot 2, empty-handed. Tab moves between the two. Crafting needs a station: the workshop under the canopy of the home base or a workbench you craft and place (F opens the workshop there); away from both, the hands make planks, sticks, charcoal, torches, the workbench and stone, bone or wood tools. H breaks a placed chest, torch or workbench and gives it back with what it held. X puts the chosen tool or stack down on the ground, Shift X half the stack |
 | 1 to 6 | Hold the tool in that hotbar slot; the key of the held slot stows or draws it |
-| Left mouse, right mouse | Swing the held tool or stab with a spear, guard |
+| Left mouse, right mouse | Swing the held tool or stab with a spear, guard. A guard raised just before a blow parries it |
+| C | Dodge the way you move, or back: no blow touches you for an instant. It costs stamina |
 | T held | Draw the spear in hand back; let go to throw it. A thrown spear is marked on the compass, the map and over the world until you pick it up |
 | H | Break a piece off the rock you look at: you get the stone it looks like (basalt, flint, obsidian or ice) |
 | U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |

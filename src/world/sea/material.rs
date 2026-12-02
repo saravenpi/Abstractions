@@ -32,6 +32,10 @@ pub struct WaterMaterial {
     /// sampler: Metal allows 16 samplers in a fragment shader and the view takes most of them.
     #[texture(4)]
     pub mirror: Handle<Image>,
+    /// Wide sea floor depth map around the focus, with the layout of the fine one. The shader reads it
+    /// through the sampler of the fine map, which wraps and filters the same way.
+    #[texture(5)]
+    pub wide: Handle<Image>,
 }
 
 impl Material for WaterMaterial {

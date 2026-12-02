@@ -12,12 +12,14 @@ mod liquid;
 mod material;
 mod mesh;
 mod mirror;
+mod offing;
 mod order;
 mod seat;
 mod swell;
 mod uniform;
 pub mod wake;
 mod waves;
+mod wide;
 
 #[cfg(test)]
 mod tests_curve;
@@ -38,6 +40,7 @@ pub use self::ember::ember as sea_glow;
 pub use self::follow::follow_focus;
 pub use self::liquid::Liquid;
 pub use self::mirror::Reflected;
+pub use self::offing::TEXELS as OFFING_TEXELS;
 
 use bevy::asset::AssetEventSystems;
 use bevy::camera::visibility::NoFrustumCulling;
@@ -52,6 +55,7 @@ use self::material::WaterMaterial;
 use self::seat::Seat;
 use self::uniform::{FogLook, WaterUniform};
 use self::wake::{SeaWakes, Wakes};
+use self::wide::WideFloor;
 use super::focus::Focus;
 use super::{Planet, SEA_LEVEL};
 use crate::render::{GameCamera, Murk, Palette, PlaceLit};
@@ -116,20 +120,21 @@ pub fn spawn_sea(
         return;
     };
     let seat = Seat::at(&planet.globe, focus.planet().unwrap_or(DVec3::Y));
-    let floor = SeaFloor::new(&mut images);
+    let (floor, wide) = (SeaFloor::new(&mut images), WideFloor::new(&mut images));
     let water = MeshMaterial3d(materials.add(WaterMaterial {
         water: inputs.uniform(Quat::IDENTITY),
         floor: floor.image(),
         place: default(),
         mirror: mirror::spawn(&mut commands, &mut images),
+        wide: wide.image(),
     }));
     let placed = Placed {
         pos: DVec3::ZERO,
         rot: DQuat::IDENTITY,
     };
     commands.spawn((
-        (Sea, Mesh3d(meshes.add(mesh::sea_mesh())), water, floor),
-        (seat.sited(), placed, seat),
+        (Sea, Mesh3d(meshes.add(mesh::sea_mesh())), water),
+        (floor, wide, seat.sited(), placed, seat),
         Transform::from_xyz(0.0, SEA_LEVEL, 0.0),
         Visibility::Hidden,
         (NotShadowCaster, NotShadowReceiver, NoFrustumCulling),
@@ -138,21 +143,32 @@ pub fn spawn_sea(
 }
 
 /// Registers the water material, its mirror and the system that keeps the seat and the sea floor
-/// map under the focus, before the planet-fixed poses are written so that a new seat is placed at once,
-/// and hands the sea the light of the planet once the camera is tracked.
+/// maps under the focus, before the planet-fixed poses are written so that a new seat is placed at once,
+/// and hands the sea the light of the planet and the ground the look of the open sea once the camera is
+/// tracked.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((material::plugin, wake::plugin, mirror::plugin))
-        .add_systems(Update, follow::refresh.before(super::chunks::place))
-        .add_systems(Update, ember::kindle)
-        .add_systems(
-            PostUpdate,
-            swell::swell
-                .after(bevy::transform::TransformSystems::Propagate)
-                .run_if(resource_exists::<Planet>),
+    app.add_plugins((
+        material::plugin,
+        wake::plugin,
+        mirror::plugin,
+        offing::plugin,
+    ))
+    .add_systems(Update, follow::refresh.before(super::chunks::place))
+    .add_systems(Update, ember::kindle)
+    .add_systems(
+        PostUpdate,
+        swell::swell
+            .after(bevy::transform::TransformSystems::Propagate)
+            .run_if(resource_exists::<Planet>),
+    )
+    .add_systems(
+        PostUpdate,
+        (
+            follow::light,
+            offing::write.run_if(resource_exists::<Planet>.and_then(resource_exists::<Palette>)),
         )
-        .add_systems(
-            PostUpdate,
-            follow::light.after(PlaceLit).before(AssetEventSystems),
-        );
+            .after(PlaceLit)
+            .before(AssetEventSystems),
+    );
     crate::render::warm_material::<WaterMaterial>(app);
 }

@@ -25,8 +25,9 @@ pub const ROW: f32 = theme::ROW_COMPACT;
 /// Height in pixels of a line of small text.
 pub const SMALL: f32 = Role::Small.line();
 
-/// Height in pixels of the header: the title, the count line and the room under them.
-pub const HEAD: f32 = Role::Heading.line() + SMALL + theme::GAP_M;
+/// Height in pixels of the header: the line of the title, with the count line on its baseline,
+/// and the room under it.
+pub const HEAD: f32 = Role::Heading.line() + theme::GAP_M;
 
 /// Height in pixels of the footer: the key hints and the room over them.
 pub const FOOT: f32 = theme::GAP_S + SMALL;
@@ -60,11 +61,11 @@ pub fn measure(window: Vec2) -> Measures {
 }
 
 /// Returns the height in pixels of `card` once drawn: its title, its subtitle and its rows, a
-/// heading after the first keeping [`theme::GAP_S`] over it.
+/// heading after the first keeping [`theme::S1`] over it.
 pub fn height(card: &Card) -> f32 {
     let top = Role::Body.line() + SMALL + theme::GAP_S;
     let rows = card.rows.iter().enumerate().map(|(at, row)| match row {
-        Row::Heading(_) if at > 0 => SMALL + theme::GAP_S,
+        Row::Heading(_) if at > 0 => SMALL + theme::S1,
         _ => SMALL,
     });
     top + rows.sum::<f32>()

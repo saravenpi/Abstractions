@@ -8,7 +8,7 @@ use super::Guide;
 use super::layout::{BETWEEN, CARD, EDGE, FOOT, HEAD, LIST, ROW, measure};
 use crate::ui::{
     Blurred, HINT_GAP, Icon, KeyLine, Legend, Line, Overlay, Role, Selected, Tone, bound, frame,
-    icon, icon_sized, key_hint, label, scroll_area, text, theme,
+    icon, icon_sized, key_hint, label, line, scroll_area, text, theme,
 };
 
 /// The keys of the guide in its footer: what each does, then the key.
@@ -132,19 +132,8 @@ fn card() -> impl Bundle {
     )
 }
 
-/// Returns the title of the screen: the icon of the guide and its name.
-fn title() -> impl Bundle {
-    let node = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::GAP_S),
-        ..default()
-    };
-    let symbol = icon_sized(Icon::Guide, Tone::Plain, Role::Heading.size());
-    let words = text("Field guide", Role::Heading, theme::TEXT);
-    (node, children![symbol, words])
-}
-
-/// Returns the header: the title and the count line.
+/// Returns the header: one line with the icon of the guide, its name, and the count line on
+/// the baseline of the name.
 fn header() -> impl Bundle {
     let node = Node {
         height: px(HEAD),
@@ -152,16 +141,16 @@ fn header() -> impl Bundle {
         flex_direction: FlexDirection::Column,
         ..default()
     };
+    let symbol = icon_sized(Icon::Guide, Tone::Plain, Role::Heading.size());
+    let words = text("Field guide", Role::Heading, theme::TEXT);
+    let tally = (
+        Tally,
+        text("", Role::Small, theme::TEXT_2),
+        TextLayout::no_wrap(),
+    );
     (
         node,
-        children![
-            title(),
-            (
-                Tally,
-                text("", Role::Small, theme::TEXT_2),
-                TextLayout::no_wrap()
-            ),
-        ],
+        children![(line(Role::Heading), children![symbol, words, tally])],
     )
 }
 

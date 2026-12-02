@@ -122,7 +122,7 @@ pub(crate) fn rows(parent: &mut ChildSpawnerCommands, card: &Card, most: usize) 
     for (at, row) in card.rows.iter().enumerate() {
         match row {
             Row::Heading(name) => {
-                let gap = if at == 0 { 0.0 } else { theme::GAP_S };
+                let gap = if at == 0 { 0.0 } else { theme::S1 };
                 parent.spawn(line(gap)).with_children(|row| {
                     mark(row, name);
                     row.spawn(caps(name));

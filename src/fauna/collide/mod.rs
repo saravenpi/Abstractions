@@ -7,7 +7,7 @@ mod solid;
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
+use bevy::math::{DVec3, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use self::math::{Actor, Parts, SOLID_NEAR, push_from_robot, separate_pair, strip_inward};

@@ -1,7 +1,7 @@
 //! Antlers, grown by a rule: a curved beam carries a seeded number of tines on the inside of its
 //! curve, each shorter than the one before, and on a large antler the last tine forks once more.
 
-use bevy::math::{Vec2, Vec3};
+use bevy::math::Vec2;
 
 use super::Look;
 use super::coat::Coat;

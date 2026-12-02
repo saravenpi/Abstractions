@@ -62,7 +62,7 @@ impl Chunks {
 /// mountain as near its nodes as one on a plain. New ground only splits down to the leaves within the detail
 /// radius the pace of the focus leaves. A deck has no detail radius: its nodes split by their
 /// width alone.
-fn path_of(chunks: &Chunks, spawner: &Spawner, at: DVec3, reach: &Reach) -> Path {
+pub(super) fn path_of(chunks: &Chunks, spawner: &Spawner, at: DVec3, reach: &Reach) -> Path {
     let globe = spawner.terrain.globe();
     let mut view = View {
         focus: at,
@@ -88,7 +88,8 @@ fn path_of(chunks: &Chunks, spawner: &Spawner, at: DVec3, reach: &Reach) -> Path
 
 /// Splits and merges the quadtree along the path of the focus, a few nodes per frame, and builds
 /// the mesh of every node. A node only splits once its own mesh exists, so a merge shows it at
-/// once.
+/// once, and only merges once the children on the screen have taken its shape whole, so the
+/// merge moves nothing.
 ///
 /// Once the tree fits the path nothing is selected again until the focus moves by [`STILL`]
 /// metres, the point ahead by [`STILL_AHEAD`], or a node appears.
@@ -116,12 +117,13 @@ pub fn grow(
     }
     let ready = |id| chunks.nodes.has(id);
     let most = stretch.count(splits(path.view.deepest));
-    let changes = select_along(&chunks.tree, &path, &ready, most);
+    let mut changes = select_along(&chunks.tree, &path, &ready, most);
+    let held = chunks.hold(&mut changes);
     chunks.reshape(&mut commands, &changes);
     let mut wanted = chunks.tree.leaves();
     wanted.retain(|id| chunks.nodes.missing(*id));
     wanted.sort_by(|a, b| path.cost(*a).total_cmp(&path.cost(*b)));
-    let settled = changes == Changes::default() && wanted.is_empty();
+    let settled = !held && changes == Changes::default() && wanted.is_empty();
     chunks.grown = settled.then(|| key(&chunks));
     chunks.nodes.start(wanted, &spawner);
 }

@@ -81,7 +81,7 @@ fn a_built_node_holds_its_ground() {
         face: Face::PosY,
         ..leaf
     };
-    let bounds = coarse(&terrain, id).bounds;
+    let bounds = coarse(&terrain, None, id).bounds;
     let (low, high) = bounds.radii;
     assert!(low < globe.radius() + 1.0 && low < high, "{low} {high}");
     assert!(high >= globe.radius() - 2.0 && high < globe.radius() + 10_000.0);
@@ -126,6 +126,7 @@ fn fading_node_is_not_hidden_by_horizon() {
         bounds: Bounds::WHOLE,
         beyond: false,
         shadowless: false,
+        morph: None,
     };
     for way in [Some(Way::Hide), Some(Way::Leave)] {
         let mut queue = CommandQueue::default();

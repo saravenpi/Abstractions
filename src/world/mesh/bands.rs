@@ -62,6 +62,7 @@ pub fn fill(mesh: &mut FlatMesh, span: &Span, frame: &Frame, skirt: f32) {
     if skirt > 0.0 {
         let drop = |i: usize, j: usize| -patch.up(i, j) * skirt;
         let color = |i: usize, j: usize, _: usize| colors[i * n + j];
-        skirt::add(mesh, n, &|i, j| patch.at(i, j), &color, &drop);
+        let at = |i: usize, j: usize| patch.at(i, j);
+        skirt::add(mesh, n, (&at, &drop), &color, None);
     }
 }

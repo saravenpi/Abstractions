@@ -11,6 +11,7 @@ use super::budget::{Budget, COVERED, Shares};
 use super::build::{ChunkData, NodeData};
 use super::detail::Detail;
 use super::dither::Shadowless;
+use super::morph::as_parent;
 use super::nodes::Node;
 use super::place::{Sited, pose};
 use super::plan::Loaded;
@@ -113,6 +114,7 @@ impl Spawner<'_> {
 
     /// Spawns the hidden entity of a coarse node, or of the far planet, around its mesh. It starts
     /// shadowless until the horizon pass sees whether it lies within shadow reach, see [`Shadowless`].
+    /// A mesh that morphs starts in the shape of its parent, which is what it replaces on the screen.
     pub fn coarse(&mut self, commands: &mut Commands, data: NodeData) -> Node {
         let mesh = self.meshes.add(data.mesh);
         let material = MeshMaterial3d(self.assets.material.clone());
@@ -128,12 +130,16 @@ impl Spawner<'_> {
         if let Some(aabb) = data.aabb {
             entity.insert((aabb, NoAutoAabb));
         }
+        if data.morphs {
+            entity.insert(as_parent());
+        }
         Node {
             entity: entity.id(),
             visible: false,
             bounds: data.bounds,
             beyond: false,
             shadowless: true,
+            morph: data.morphs.then_some(1.0),
         }
     }
 }

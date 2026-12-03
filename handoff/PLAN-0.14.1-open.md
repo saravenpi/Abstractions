@@ -113,3 +113,19 @@ test still holds, and the report names the probe stage that shows it (`grass-far
 1. Spawn the four agents in parallel, each in its own worktree from `fix-caves-leaves`.
 2. Per finished track: compile, run that area's tests, then the probe stage it names, read the screenshots.
 3. Merge into `fix-caves-leaves` one at a time, rerun the touched tests, build a dev binary for the owner.
+
+## Track E: creatures die like toppled statues
+
+**Owner report.** "A creature died and its body just tilted sideways in the most unrealistic way."
+
+**Cause.** `src/fauna/attack/slay.rs` `fall` builds a `Slump` (`attack/slump.rs`) that turns the whole
+standing pose rigidly by up to a quarter turn about a pivot at the feet: legs stay straight, the neck stays
+up.
+
+**Goal.** Over about a second the legs buckle, the body drops and settles on its side or belly, the neck
+and head sag to the ground, the tail drops, the limbs go limp, and every part ends on the ground, never
+under it and never floating. Deterministic from the carcass key, so every player sees the same body.
+Carving and carcass sync keep working.
+
+**Done when.** Tests show every part of several body kinds ends within a few centimetres above the ground,
+the head lower than the torso, the leg joints bent, and the same key gives the same pose.

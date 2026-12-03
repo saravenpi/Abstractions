@@ -5,12 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-03
+
 ### Added
 
 - Guns fire with a flash of flame at the muzzle for three frames, smoke, and a small kick of the camera, harder for a harder gun. The rifle and the carbine throw a brass casing out to the right at each round; it bounces, settles and lies on the ground for a few seconds.
 - Bullets, pellets, bolts and arrows show where they hit. Rock and ore throw sparks, stone chips and a puff of dust; earth, sand and snow a spray of dirt in the colour of the ground; trees splinters; water a splash; an animal a spurt of its blood; the ship, the base and other robots sparks. Explosive, fire, poison, shock and sleep rounds keep their coloured flecks over it. The shots of other players show it too.
 - Recipes are learnt by carrying their key material: the Workshop starts with the hand recipes and what your kit makes, and the first copper you pick up teaches the copper pickaxe, the chest and more, each told by a toast. The next pickaxe is always listed as a goal, "Learn it: carry copper", and the list ends on how many recipes are left to learn.
-- The hint under a missing ingredient is written for the planet you stand on: "Dig 0.6 m down here: aim at the ground and press H", "Break it off the rocks here", or "Not on this world" with where it lies. An ingredient that is itself made has a "Go to" button, key G, that opens its recipe in place of "Make it in the Basics tab".
+- The hint under a missing ingredient is written for the planet you stand on: "Dig 0.6 m down here: aim at the ground and hold the left mouse button", "Break it off the rocks here", or "Not on this world" with where it lies. An ingredient that is itself made has a "Go to" button, key G, that opens its recipe in place of "Make it in the Basics tab".
 - Track a recipe with F in the Workshop. Its name and ingredients stay on the HUD under the quest step while you walk or swim, with a check on each one you hold and where to find the first missing one on this planet. Making it stops the tracking.
 - The journey has a Mine branch: Stone pick, Copper, Copper pick, Iron pick, Corundum pick and Diamond hard, each saying how deep its pick digs. The quests of the first hour go on after the first tool: make a stone pickaxe, dig copper 0.6 m down, make a copper pickaxe.
 - The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
@@ -19,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Multiplayer protocol 9: a 0.15 game cannot play with a 0.14 game or server, because an attack now carries its hold and feint. Worlds saved by 0.14 load unchanged.
 - The house of the home base is a shelter. No animal notices a robot inside it, starts an attack on it, or hurts it with a blow, a stomp or quake wave, a slam or a glob of spit, open door or not. A hunter that chased you in stops at the porch and walks off within a few seconds. Herds walk round the base instead of across it, no animal walks onto the ramp, the porch or into the house, and animals near you feel low crates and props as well as tall ones, so they go round them instead of pushing against them.
 - The house of the home base sounds like a room. Inside, your steps, the door, the station and your tools ring off its walls for about half a second, and the storm, the wind, the animals and the shots outside come through its walls dull and about 15 dB quieter. Open the door and the outside comes back in, most of all from in front of the doorway. Walking in and out fades the sound over a third of a second, with no click.
 - Blood, sparks, chips and dust thrown at the house of the home base stop at its walls, roof and floor instead of passing through them, and dust raised outside never shows inside. What is thrown inside lands on its floor, not on the ground under it.
@@ -69,7 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The load row of the Pack tab reads "Carried 23.0 of 25.0 kg" beside its meter, turns to the warning tone from nine tenths of what you can carry, and says "Too heavy: 26.6 of 25.0 kg" past it.
 - The details of a stone, a firearm or an armour piece no longer draw a meter over its label: "Hardness", "Toughness", "Velocity" and "Defense" sit in a label column wide enough for them, with the meter and the value after it, at every interface size.
 - Taking a thing from the ground weighs it against what you can carry, alone as online. Online, a take over the limit used to be granted and then dropped again at your feet without a word; now the take is refused with "Too heavy: the chest weighs 2 kg, room for 0.4 kg. Drop something first", and a rest that still does not fit says it lies at your feet.
-- H on a placed chest, torch or workbench puts it in your pack with everything the chest held, alone and online. It no longer drops it on the ground in front of you. When the pack cannot carry it, the chest stays where it stands and a toast says why with the numbers, such as "Too heavy: 26.6 of 25.0 kg with the chest. Drop something first".
+- Holding the left mouse button on a placed chest, torch or workbench puts it in your pack with everything the chest held, alone and online. It no longer drops it on the ground in front of you. When the pack cannot carry it, the chest stays where it stands and a toast says why with the numbers, such as "Too heavy: 26.6 of 25.0 kg with the chest. Drop something first".
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
 ### Fixed

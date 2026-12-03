@@ -24,12 +24,9 @@ pub struct Hint {
 /// Returns where `stone` is found on the world of `record`, and whether the pick key does it.
 fn stone_here(stone: Mineral, record: &PlanetRecord) -> (String, bool) {
     match stone.lode(record) {
-        Lode::Rocks => (
-            "Break it off the rocks here: aim at one and press".into(),
-            true,
-        ),
+        Lode::Rocks => ("Break it off the rocks here: aim at one and".into(), true),
         Lode::Seam(down) => (
-            format!("Dig {down:.1} m down here: aim at the ground and press"),
+            format!("Dig {down:.1} m down here: aim at the ground and"),
             true,
         ),
         Lode::Away => (format!("Not on this world. {}", stone.where_found()), false),

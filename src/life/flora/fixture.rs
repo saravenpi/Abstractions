@@ -58,6 +58,8 @@ const BODY: Body = Body {
     length: 0.0,
     height: 0.0,
     features: Vec::new(),
+    masses: Vec::new(),
+    focal: None,
 };
 
 /// Returns producer group `index` of planet `planet`, of growth architecture `arch`, living in `tolerance`.

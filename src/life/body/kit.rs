@@ -45,6 +45,8 @@ impl Kit {
             length: 0.0,
             height: 0.0,
             features: Vec::new(),
+            masses: Vec::new(),
+            focal: None,
         };
         Self { body, cap, guild }
     }
@@ -57,8 +59,8 @@ impl Kit {
     /// Returns where the socket of `part` lies under `parent`. The root of a neck, tail, wing or fin
     /// grown from a part of another kind is sunk inside that part by its own radius; legs sink their
     /// hips before they are posed, in `leg`. Anything else is seated in the part as it is drawn, so it
-    /// never hangs beside it.
-    fn socket(&self, parent: Option<u8>, part: &Part) -> Vec3 {
+    /// never hangs beside it. A part that grew is seated again from where it was.
+    pub fn socket(&self, parent: Option<u8>, part: &Part) -> Vec3 {
         match parent.and_then(|p| self.body.parts.get(usize::from(p))) {
             Some(host) if grows(part, host) => sink(host, part.socket, root(part)),
             Some(host) if !limb(part.kind) => seated(host, part, self.guild),

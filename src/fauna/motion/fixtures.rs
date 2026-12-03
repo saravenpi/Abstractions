@@ -41,6 +41,8 @@ pub fn torso(
         length,
         height,
         features: Vec::new(),
+        masses: Vec::new(),
+        focal: None,
     }
 }
 

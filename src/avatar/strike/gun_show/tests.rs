@@ -1,0 +1,108 @@
+//! Tests of the held gun: for every kind, at the hip and at the aim, the muzzle is ahead of the
+//! grip along the look, the stock behind it, the off hand on the fore end, and the rounds leave from
+//! the front of the barrel, in third person and in first person.
+
+use bevy::prelude::*;
+
+use super::super::moves::Family;
+use super::super::moves::ranged::{Hold, Ranged};
+use super::super::tune::HAND_GRIP;
+use super::hold::{first_person_offset, mouth};
+use super::stage::{gap, on_targets, past_muzzle, placed, posed, stances};
+use crate::craft::gun::{GunKind, KINDS};
+
+/// How far ahead of or behind the hand a part must lie to count, in metres.
+const CLEAR: f32 = 0.04;
+
+/// How far the muzzle may sit behind the front of the barrel, in metres.
+const FRONT: f32 = 0.03;
+
+/// Every gun but the bow, held in its hand targets, points its muzzle ahead of the grip along the
+/// look and its stock behind the hand, at the hip and at the aim, looking down, level and up.
+#[test]
+fn every_gun_points_ahead_with_its_stock_behind_the_hand() {
+    for kind in KINDS.into_iter().filter(|kind| *kind != GunKind::Bow) {
+        for ranged in stances() {
+            let (gun, [right, _]) = on_targets(kind, &ranged);
+            let look = Quat::from_rotation_x(ranged.pitch) * Vec3::NEG_Z;
+            let ahead = (mouth(gun, kind) - right).dot(look);
+            let tris = placed(kind, gun);
+            let along = tris
+                .iter()
+                .flat_map(|tri| tri.v)
+                .map(|v| (v - right).dot(look));
+            let back = along.fold(f32::MAX, f32::min);
+            assert!(ahead > CLEAR, "{kind:?} {ranged:?}: muzzle {ahead}");
+            assert!(back < -CLEAR, "{kind:?} {ranged:?}: stock {back}");
+        }
+    }
+}
+
+/// The target of the off hand lies on the gun: on the fore end, between the grip and the muzzle,
+/// for a long gun at the hip and at the aim, and on the grip hand of a sidearm at the aim.
+#[test]
+fn the_off_hand_holds_the_fore_end() {
+    for kind in KINDS {
+        let hold = Family::of_gun(kind).hold();
+        let long = matches!(hold, Hold::Two | Hold::Shoulder);
+        for ranged in stances().filter(|r| long || (hold == Hold::One && r.aim > 0.5)) {
+            let (gun, [right, left]) = on_targets(kind, &ranged);
+            let reach = gap(left, &placed(kind, gun));
+            assert!(reach < HAND_GRIP, "{kind:?} {ranged:?}: off hand {reach}");
+            if long {
+                let barrel = gun.rotation * Vec3::NEG_Z;
+                let along = (left - right).dot(barrel);
+                let muzzle = (mouth(gun, kind) - right).dot(barrel);
+                assert!(along > CLEAR, "{kind:?} {ranged:?}: off hand {along}");
+                assert!(along < muzzle, "{kind:?} {ranged:?}: off hand {along}");
+            }
+        }
+    }
+}
+
+/// The rounds of every gun leave from the front of its barrel, held in the hands in third person
+/// and before the eye in first person, from the hip to the full aim.
+#[test]
+fn the_rounds_leave_the_front_of_the_barrel() {
+    for kind in KINDS.into_iter().filter(|kind| *kind != GunKind::Bow) {
+        for ranged in stances() {
+            let past = past_muzzle(kind, on_targets(kind, &ranged).0);
+            assert!(past < FRONT, "{kind:?} {ranged:?}: {past}");
+        }
+    }
+    for kind in KINDS {
+        for ads in [0.0, 1.0] {
+            let gun = first_person_offset(ads, 0.0);
+            let past = past_muzzle(kind, gun);
+            assert!(past < FRONT, "{kind:?} first person {ads}: {past}");
+            assert!(mouth(gun, kind).z < -0.3, "{kind:?} first person {ads}");
+        }
+    }
+}
+
+/// A body whose arms reach for the aim holds every gun with its muzzle ahead of the grip hand and
+/// its stock behind it, and the bow in its left hand ahead of the right hand on the string.
+#[test]
+fn the_posed_arms_hold_every_gun_ahead_at_the_aim() {
+    let ranged = Ranged {
+        aim: 1.0,
+        ..default()
+    };
+    for kind in KINDS {
+        let (gun, [right, left]) = posed(kind, &ranged);
+        let grip = [right, left][usize::from(kind == GunKind::Bow)];
+        let muzzle = mouth(gun, kind);
+        let tris = placed(kind, gun);
+        let back = tris
+            .iter()
+            .flat_map(|tri| tri.v)
+            .map(|v| v.z)
+            .fold(f32::MIN, f32::max);
+        assert!(muzzle.z < grip.z, "{kind:?}: muzzle {muzzle} grip {grip}");
+        assert!(
+            muzzle.z < right.z - CLEAR,
+            "{kind:?}: muzzle {muzzle} right {right}"
+        );
+        assert!(back > grip.z, "{kind:?}: back {back} grip {grip}");
+    }
+}

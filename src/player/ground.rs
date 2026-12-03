@@ -37,7 +37,7 @@ pub(super) struct Ground {
 /// metres, at least [`SNAP_DISTANCE`].
 ///
 /// When the capsule rests on an edge too steep to stand on, such as the nose of a stair step
-/// it walks down from, the ground straight under its centre gives the normal instead.
+/// it walks down from, the ground straight under its centre gives the normal and the gap instead.
 /// `tilt` turns the upright frame of the body into render space.
 pub(super) fn probe(
     query: &SpatialQuery,
@@ -56,21 +56,34 @@ pub(super) fn probe(
         filter,
     )?;
     let normal = tilt.inverse() * hit.normal1;
-    let normal = if normal.y < MIN_GROUND_NORMAL || hit.distance <= 1e-4 {
-        let reach = BODY_LENGTH * 0.5 + BODY_RADIUS + reach.max(SNAP_DISTANCE);
-        query
-            .cast_ray(transform.translation, down, reach, true, filter)
-            .map(|ray| tilt.inverse() * ray.normal)
-            .filter(|n| n.y >= MIN_GROUND_NORMAL)
-            .unwrap_or(normal)
-    } else {
-        normal
+    let (normal, gap) = match normal.y < MIN_GROUND_NORMAL || hit.distance <= 1e-4 {
+        true => under(query, (transform.translation, tilt), filter, reach)
+            .map(|(n, gap)| (n, gap.max(hit.distance)))
+            .unwrap_or((normal, hit.distance)),
+        false => (normal, hit.distance),
     };
     Some(Ground {
         normal,
-        gap: hit.distance,
+        gap,
         under: Some(hit.entity),
     })
+}
+
+/// Returns the walkable ground a ray finds straight under the centre `from` of a body that `tilt`
+/// turns into render space, within `reach` metres
+/// of the soles, with its gap under them: the body that rests on a steep edge stands on it only
+/// once its soles reach it, so a slope over a floor never lands it on the floor.
+fn under(
+    query: &SpatialQuery,
+    (from, tilt): (Vec3, Quat),
+    filter: &SpatialQueryFilter,
+    reach: f32,
+) -> Option<(Vec3, f32)> {
+    let down = Dir3::new(tilt * Vec3::NEG_Y).unwrap_or(Dir3::NEG_Y);
+    let soles = BODY_LENGTH * 0.5 + BODY_RADIUS;
+    let ray = query.cast_ray(from, down, soles + reach.max(SNAP_DISTANCE), true, filter)?;
+    let normal = tilt.inverse() * ray.normal;
+    (normal.y >= MIN_GROUND_NORMAL).then_some((normal, (ray.distance - soles).max(0.0)))
 }
 
 /// Keeps the ground only when it is flat enough to stand on and the body is not rising. Ground the

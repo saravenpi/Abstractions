@@ -12,6 +12,7 @@ use super::cover::Covers;
 use super::glow::lit;
 use super::looks::Looks;
 use super::mesh::{bare_mesh, fine_mesh};
+use super::skin::Clad;
 use super::tune::{FINE_NEAR, FINE_PER_LENGTH, FINE_SLACK, SCAN};
 use crate::life::body::fine::{Cover, wear};
 use crate::life::{Life, Species};
@@ -25,10 +26,10 @@ use crate::world::Terrain;
 pub struct Refined;
 
 /// The mesh and the material of one part, nothing for a part that is not drawn.
-type Dress = Option<(Handle<Mesh>, Handle<StandardMaterial>)>;
+pub(super) type Dress = Option<(Handle<Mesh>, Handle<StandardMaterial>)>;
 
 /// The stores the near looks are added to.
-type Stores<'w> = (
+pub(super) type Stores<'w> = (
     ResMut<'w, Assets<Mesh>>,
     ResMut<'w, Assets<StandardMaterial>>,
     ResMut<'w, Assets<Image>>,
@@ -50,7 +51,7 @@ impl Finery {
     /// `planet`, made the first time; looks of another planet are dropped first. A glowing part keeps
     /// its material of `plain`, the materials the parts are drawn with from afar, and grows no
     /// shells of fur, which that material could not cut into clumps.
-    fn dress(
+    pub(super) fn dress(
         &mut self,
         (planet, life): (u64, &Life),
         index: u16,
@@ -87,6 +88,13 @@ impl Finery {
     }
 }
 
+impl Finery {
+    /// Returns the material of `cover`, made the first time in `stores`.
+    pub(super) fn cover(&mut self, cover: Cover, stores: &mut Stores) -> Handle<StandardMaterial> {
+        self.covers.paint(cover, (&mut *stores.2, &mut *stores.1))
+    }
+}
+
 /// Returns true when part `part` of `species` glows, `glows` telling which of its parts would.
 fn glowing(species: &Species, glows: &[bool], part: usize) -> bool {
     species.glow.is_some() && glows.get(part).copied().unwrap_or(false)
@@ -105,7 +113,7 @@ pub fn turns(metres: f64, length: f32, fine: bool) -> Option<bool> {
 }
 
 /// Gives each drawn part of `beast` its mesh and its material of `looks`, in the order of the parts.
-fn put(commands: &mut Commands, beast: &Beast, looks: impl Iterator<Item = Dress>) {
+pub(super) fn put(commands: &mut Commands, beast: &Beast, looks: impl Iterator<Item = Dress>) {
     for (part, look) in beast.parts.iter().zip(looks) {
         if let (Some(part), Some((mesh, skin))) = (part, look) {
             commands
@@ -115,13 +123,13 @@ fn put(commands: &mut Commands, beast: &Beast, looks: impl Iterator<Item = Dress
     }
 }
 
-/// Dresses every drawn animal for its distance from the robot: its near skins within its near
-/// distance, its plain meshes past it.
+/// Dresses every drawn animal that wears no hide for its distance from the robot: its near skins
+/// within its near distance, its plain meshes past it. An animal in its hide is dressed by `skin`.
 pub fn refine(
     mut commands: Commands,
     (terrain, anchor): (Res<Terrain>, Res<Anchor>),
     robot: Query<&Transform, With<Player>>,
-    beasts: Query<(Entity, &Beast, Has<Refined>)>,
+    beasts: Query<(Entity, &Beast, Has<Refined>), Without<Clad>>,
     (mut looks, mut finery, mut stores): (ResMut<Looks>, ResMut<Finery>, Stores),
 ) {
     let globe = terrain.globe().clone();

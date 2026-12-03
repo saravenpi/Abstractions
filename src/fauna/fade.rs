@@ -1,9 +1,10 @@
-//! Fades of the drawn animals: they dither in when they come and out when they go, with the dither of
-//! the world's chunks, so nothing pops.
+//! Fades of the drawn animals and their hides: they dither in when they come and out when they go,
+//! with the dither of the world's chunks, so nothing pops.
 
 use bevy::prelude::*;
 
 use super::beast::Beast;
+use super::skin::Clad;
 use crate::world::dither::{FADE_SECONDS, LEVELS, Way, level, range, redither};
 
 /// The fade of one animal.
@@ -56,11 +57,15 @@ pub fn leave(commands: &mut Commands, beast: &mut Beast, now: f32) {
     }
 }
 
-/// Moves every fade on: parts get the dither of their level, a finished fade in drops its range, and
-/// a finished fade out despawns the animal.
-pub fn fade(mut commands: Commands, time: Res<Time>, mut beasts: Query<(Entity, &mut Beast)>) {
+/// Moves every fade on: parts and the hide get the dither of their level, a finished fade in drops
+/// its range, and a finished fade out despawns the animal.
+pub fn fade(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut beasts: Query<(Entity, &mut Beast, Option<&Clad>)>,
+) {
     let now = time.elapsed_secs();
-    for (root, mut beast) in &mut beasts {
+    for (root, mut beast, clad) in &mut beasts {
         let fade = beast.fade;
         let next = level(now - fade.start);
         if next >= LEVELS && fade.way == Way::Leave {
@@ -72,7 +77,8 @@ pub fn fade(mut commands: Commands, time: Res<Time>, mut beasts: Query<(Entity, 
         }
         beast.fade.level = next;
         let shown = (next < LEVELS).then(|| range(fade.way, next));
-        for part in beast.parts.iter().flatten() {
+        let skins = clad.map_or(&[][..], |c| &c.skins);
+        for part in beast.parts.iter().flatten().chain(skins) {
             redither(&mut commands, *part, shown.clone());
         }
     }

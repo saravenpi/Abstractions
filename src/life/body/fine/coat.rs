@@ -1,15 +1,13 @@
-//! The coat of a part: which covering its tissue grows, fur, scales, bare skin, shell or horn, and the
-//! colour of every point of it, with the pattern of the tissue drawn smoothly across the body.
-
-use std::f32::consts::PI;
+//! The coat of a part: which covering its tissue grows, fur, scales, bare skin, shell, horn or a thin
+//! membrane, and the colour of every point of it, painted by body region in the frame of the body.
 
 use bevy::math::Vec3;
 
-use super::math::{ease, mix, noise, shade};
 use super::tune::FUR_TILE;
-use super::{Look, marks};
-use crate::life::body::{Part, PartKind, frame};
-use crate::life::{Habitat, Pattern, Species, Tissue, TissueKind};
+use super::zone::{self, Bone, Genes, MEAN_AGE};
+use super::{Look, clad};
+use crate::life::body::{Part, PartKind};
+use crate::life::{Habitat, Species, Tissue, TissueKind};
 
 /// Coldest temperature in kelvin a species stands under which its hide grows fur.
 pub(super) const FROST: f32 = 268.0;
@@ -37,11 +35,13 @@ pub enum Cover {
     Slick,
     /// The wet surface of an eye.
     Eye,
+    /// A thin sheet of skin that light shines through: a bare wing, a fin or a frill.
+    Membrane,
 }
 
 impl Cover {
     /// Every covering, in the order of their numbers.
-    pub const ALL: [Cover; 7] = [
+    pub const ALL: [Cover; 8] = [
         Cover::Fur,
         Cover::Scales,
         Cover::Skin,
@@ -49,6 +49,7 @@ impl Cover {
         Cover::Horn,
         Cover::Slick,
         Cover::Eye,
+        Cover::Membrane,
     ];
 }
 
@@ -104,21 +105,18 @@ fn hide(species: &Species) -> Cover {
     }
 }
 
-/// The colours of one part: its tissue, the tone its pattern blends to, and the tone of its belly.
+/// The paint of one part: the coat genes of its species, where the part lies, its own colour and
+/// its covering.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Coat {
-    /// Linear RGB colour of the tissue.
-    colour: [f32; 3],
-    /// Colour of its stripes, bands or spots.
-    mark: [f32; 3],
-    /// Colour of the underside of a countershaded body.
-    belly: [f32; 3],
-    /// Pattern of the tissue.
-    pattern: Pattern,
-    /// Largest extent of the part in metres, the scale of the pattern.
-    extent: f32,
-    /// Seed of the pattern.
-    seed: u64,
+    /// The coat genes of the species.
+    genes: Genes,
+    /// The part, as the paint reads it.
+    bone: Bone,
+    /// Number of the part in its body.
+    index: u8,
+    /// Linear RGB colour of the tissue of the part.
+    own: [f32; 3],
     /// What covers the part.
     pub(super) cover: Cover,
     /// The up of the body in the frame of the part, at rest.
@@ -130,26 +128,15 @@ pub struct Coat {
 impl Coat {
     /// Returns the coat of part `index` of the species of `look`, made of `tissue`.
     pub fn of(look: &Look, index: usize, tissue: &Tissue) -> Self {
-        let parts = &look.species.body.parts;
-        let other = accent(look.species, &parts[index]).map(|a| a.colour);
-        let blend = |darken: f32, share: f32| match other {
-            Some(other) => mix(tissue.colour, other, share),
-            None => shade(tissue.colour, darken),
-        };
-        let darken = match tissue.pattern {
-            Pattern::Stripes => 0.68,
-            Pattern::Bands => 0.72,
-            _ => 0.54,
-        };
+        let body = &look.species.body;
+        let bone = Bone::of(body, index);
         Self {
-            colour: tissue.colour,
-            mark: blend(darken, 0.85),
-            belly: blend(1.18, 0.65),
-            pattern: tissue.pattern,
-            extent: parts[index].size.max_element().max(1e-3),
-            seed: look.seed,
-            cover: cover(look.species, tissue),
-            up: frame(parts, index).1.inverse() * Vec3::Y,
+            genes: Genes::of(look),
+            bone,
+            index: index as u8,
+            own: tissue.colour,
+            cover: clad(look.species, &body.parts[index], tissue),
+            up: bone.rest.1.inverse() * Vec3::Y,
             shells: true,
         }
     }
@@ -169,26 +156,16 @@ impl Coat {
     }
 
     /// Returns the colour of the coat at `p` in the frame of the part, where the surface faces
-    /// `normal`: the pattern of the tissue, then the large marks of the covering and a back darker
-    /// than the belly. The two sides of a body are painted alike.
+    /// `normal`: the paint of its body region at that place on the body at rest, so a pattern runs
+    /// on across the joints.
     pub fn tone(&self, p: Vec3, normal: Vec3) -> [f32; 3] {
-        let q = Vec3::new(p.x.abs(), p.y, p.z) / self.extent;
-        let lift = normal.dot(self.up);
-        let wave = |x: f32| ease((0.2 - 0.5 * (PI * x).sin()) / 0.4);
-        let wobble = 0.4 * (noise(self.seed, q * 5.0) - 0.5);
-        let spot = noise(self.seed ^ 0x5207, q * 9.0);
-        let base = match self.pattern {
-            Pattern::Plain => self.colour,
-            Pattern::Stripes => mix(self.colour, self.mark, wave((q.y + q.z) / 0.28 + wobble)),
-            Pattern::Bands => mix(self.colour, self.mark, wave(q.x / 0.16 + wobble)),
-            Pattern::Spots => mix(self.colour, self.mark, ease((spot - 0.6) / 0.08)),
-            Pattern::Countershade => {
-                let back = shade(self.colour, 0.74);
-                mix(self.belly, back, ease((lift + 0.35) / 0.7))
-            }
-        };
-        let (blot, glow) = marks::of(self.cover, self.seed, q, lift);
-        let mottle = 0.94 + 0.12 * noise(self.seed ^ 0x51DE, q * 14.0);
-        shade(mix(base, self.mark, blot), mottle * glow)
+        let spot = self.bone.spot(self.index, p, normal);
+        zone::colour(
+            &self.genes,
+            &self.bone,
+            &spot,
+            (self.own, self.cover),
+            MEAN_AGE,
+        )
     }
 }

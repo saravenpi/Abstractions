@@ -9,6 +9,7 @@ mod feature;
 pub mod fine;
 mod frame;
 mod head;
+pub mod hide;
 mod kit;
 mod leg;
 mod make;
@@ -221,6 +222,5 @@ pub struct Body {
     /// The one feature the species is told by, none on a body without one.
     pub focal: Option<Focal>,
 }
-
 #[cfg(test)]
 mod tests;

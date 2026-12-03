@@ -10,7 +10,7 @@ use crate::craft::build::{Intent, solve};
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::{Pack, SlotEntry};
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{earth, in_grid, pack};
 use crate::saves::WorldSave;
 use crate::universe::BodyId;
 
@@ -134,6 +134,7 @@ fn transfer_split_quick_stack_sort() {
     ));
     assert_eq!(first_two(&world, id), (Some(20), Some(20)));
     inv.add_stack(plank, WoodKind::Plank.material(), 30);
+    in_grid(&mut inv);
     assert!(ui_ops::quick_stack_all(&mut world, &mut inv, id));
     assert_eq!(inv.count_of(&plank), 0);
     world.emit(ChestAct::Sort { id });

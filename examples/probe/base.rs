@@ -1,4 +1,7 @@
-//! The home base and the launch pad.
+//! The home base, its door and the launch pad.
+
+use abstractions::home::{Door, Fixture};
+use abstractions::player::{Aimed, Interact};
 
 use super::*;
 
@@ -31,6 +34,54 @@ pub fn pad_view(world: &mut World, _: &mut Notes, frame: u32) -> Act {
             Act::Wait
         }
         40 => Act::Shoot("05-pad-ship".into()),
+        _ => Act::Wait,
+    }
+}
+
+/// Logs what the robot aims at and what the prompt offers, for the shot `name`.
+fn aim_words(world: &World, name: &str) {
+    let aimed = world.resource::<Aimed>().entity;
+    let fixture = aimed.and_then(|thing| world.get::<Fixture>(thing)).copied();
+    let offer = world
+        .resource::<Interact>()
+        .chosen()
+        .map(|offer| offer.thing);
+    say(
+        "door",
+        &format!("{name}: aimed {fixture:?}, prompt {offer:?}"),
+    );
+}
+
+/// The open door of the habitat aimed at from the hall 1.5 m inside, then from the porch 1.5 m
+/// outside: shots `door-in` and `door-out`, each logging the fixture aimed at and the prompt,
+/// which should be the door and "Close door" both times. The door is asked shut again after.
+pub fn door_view(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    let Some(base) = world.get_resource::<Base>().copied() else {
+        return Act::Fail("no home base".into());
+    };
+    let way = base.door - base.wake;
+    let inward = (way - base.up * way.dot(base.up)).normalize();
+    let floor = base.door - base.up * 1.1;
+    match frame {
+        1 => {
+            world.resource_mut::<Door>().open = true;
+            stand(world, floor + inward * 1.5, base.door, 0.0);
+            Act::Wait
+        }
+        60 => {
+            aim_words(world, "door-in");
+            shot(world, "door-in");
+            Act::Wait
+        }
+        61 => {
+            stand(world, floor - inward * 1.5, base.door, 0.0);
+            Act::Wait
+        }
+        120 => {
+            aim_words(world, "door-out");
+            world.resource_mut::<Door>().open = false;
+            Act::Shoot("door-out".into())
+        }
         _ => Act::Wait,
     }
 }

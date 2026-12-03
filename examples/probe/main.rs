@@ -16,6 +16,7 @@
 //!   `playzoom` module).
 //!   `craft` shoots the pack and the workshop on a staged pack: empty, stones and a hide, each intent,
 //!   a card focused and a tool made (see the `workshop` module).
+//!   `door` aims at the open door of the habitat from the hall and from the porch (see the `base` module).
 //!   `far-bodies` (planets and moons seen from afar, see the `farbody` module) runs only when named.
 //!   `stars` shoots the star field in space and in orbit (see the `stars` module). `feel` shoots swings at
 //!   a small and a large animal in third and first person, a rock struck with H and the wingsuit opened

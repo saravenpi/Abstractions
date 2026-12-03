@@ -116,7 +116,7 @@ fn velocity_for(
     step: &Step,
 ) -> Vec3 {
     if !motion.swimming {
-        let ground = stood(motion, floor, step.dt);
+        let ground = stood(motion, floor, step);
         return walk_step(motion, intent, (floor, ground), step);
     }
     (motion.grounded, motion.feet.sliding) = (false, false);

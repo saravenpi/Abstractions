@@ -75,3 +75,15 @@ fn a_slide_runs_downhill_and_is_capped() {
     let gentle = falling(10.0);
     assert_eq!(slide(Vec3::ZERO, gentle, (9.81, 0.1)), Vec3::ZERO);
 }
+
+/// A body pushed straight into a 55 degree slope, or across and into it, slides down or across
+/// it and never up it.
+#[test]
+fn a_slide_never_climbs() {
+    let normal = falling(55.0);
+    for push in [Vec3::Z * 6.0, Vec3::new(3.0, 2.0, 6.0)] {
+        let slid = slide(push, normal, (9.81, 1.0 / 60.0));
+        assert!(slid.y <= 0.0, "{push} slid to {slid}");
+        assert!(slid.dot(normal).abs() < 1e-3, "{slid} leaves the slope");
+    }
+}

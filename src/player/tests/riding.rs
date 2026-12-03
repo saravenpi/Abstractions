@@ -26,7 +26,7 @@ const HEIGHT: f32 = 20.0;
 
 /// Returns a stage with a deck in the air under the body, which the decks are tracked on before
 /// the body moves, and that deck. The body is on foot and rests 5 cm over the deck.
-fn aloft() -> (App, Entity) {
+pub(super) fn aloft() -> (App, Entity) {
     let mut app = stage(FPS);
     let anchor = *app.world().resource::<Anchor>();
     let at = Transform::from_xyz(0.0, HEIGHT, 0.0);
@@ -49,7 +49,7 @@ fn aloft() -> (App, Entity) {
 /// Flies the hull for `frames` frames, each one putting it at `pose` of the seconds flown since
 /// `from` frames, the body walking `forward` (1 ahead, 0 standing), and returns where the body
 /// is against the deck after each: its place in the axes of the hull, in metres from its origin.
-fn fly(
+pub(super) fn fly(
     (app, hull): (&mut App, Entity),
     (pose, forward): (&dyn Fn(f64) -> (DVec3, DQuat), f32),
     (from, frames): (usize, usize),
@@ -70,12 +70,12 @@ fn fly(
 }
 
 /// Returns the pose of a hull that flew straight along x at `speed` metres per second.
-fn straight(speed: f64) -> impl Fn(f64) -> (DVec3, DQuat) {
+pub(super) fn straight(speed: f64) -> impl Fn(f64) -> (DVec3, DQuat) {
     move |time| (DVec3::X * speed * time, DQuat::IDENTITY)
 }
 
 /// Returns the hull the body rides.
-fn ridden(app: &mut App) -> Option<Entity> {
+pub(super) fn ridden(app: &mut App) -> Option<Entity> {
     let world = app.world_mut();
     let mut rides = world.query::<&Ride>();
     rides.single(world).ok().and_then(Ride::deck)

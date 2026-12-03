@@ -24,20 +24,29 @@ pub(super) fn steep(floor: Option<Ground>, rising: bool) -> Option<Ground> {
 }
 
 /// Returns the velocity of a body sliding down `ground` too steep to stand on, kept on it: it
-/// gains speed downhill under friction up to [`footing::SLIDE_CAP`], and it cannot jump.
+/// gains speed downhill under friction, and with the pull that keeps it on the ground it is
+/// never faster than [`footing::SLIDE_CAP`]. It cannot jump.
 pub(super) fn slide_step(motion: &mut Motion, ground: Ground, step: &Step) -> Vec3 {
     motion.feet.coyote = 0.0;
     let along = footing::slide(motion.velocity, ground.normal, (step.gravity, step.dt));
-    along + Vec3::Y * snap_velocity(ground.gap, step.dt)
+    let kept = Vec3::Y * snap_velocity(ground.gap, step.dt);
+    (along + kept).clamp_length_max(footing::SLIDE_CAP)
+}
+
+/// Returns the gap under which a body moving as `motion` lands on this step: one frame of the
+/// fall it reaches on it, the gravity of the step included, see [`footing::landing`]. A body at
+/// rest a hair over the ground lands on the first step, at any frame rate.
+pub(super) fn touch(motion: &Motion, step: &Step) -> f32 {
+    let fall = step.gravity * step.dt - motion.velocity.y;
+    footing::landing(fall, step.dt, SKIN)
 }
 
 /// Returns the ground a walking body stands on: walkable `floor`, held a little steeper when it
 /// stood on the last step, and, for a body that was not on the ground, only once it touches it,
-/// within one frame of its fall, see [`footing::landing`].
-pub(super) fn stood(motion: &Motion, floor: Option<Ground>, dt: f32) -> Option<Ground> {
-    let fall = -motion.velocity.y;
+/// within one frame of its fall, see [`touch`].
+pub(super) fn stood(motion: &Motion, floor: Option<Ground>, step: &Step) -> Option<Ground> {
     walkable(floor, motion.velocity.y > RISING_SPEED, motion.grounded)
-        .filter(|g| motion.grounded || g.gap <= footing::landing(fall, dt, SKIN))
+        .filter(|g| motion.grounded || g.gap <= touch(motion, step))
 }
 
 /// Returns `floor` as ground of the crease the body rests in, when it still rests on the two

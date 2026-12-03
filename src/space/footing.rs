@@ -96,11 +96,13 @@ pub fn landing_in(clearance: f32, rise: f32, gravity: f32) -> f32 {
 }
 
 /// Returns the velocity of a body sliding at `velocity` on ground of unit normal `normal` too steep
-/// to stand on, after `dt` seconds under `gravity`: along the ground, sped downhill by gravity less
-/// [`SLIDE_FRICTION`], and never faster than [`SLIDE_CAP`].
+/// to stand on, after `dt` seconds under `gravity`: along the ground, never up it, sped downhill
+/// by gravity less [`SLIDE_FRICTION`], and never faster than [`SLIDE_CAP`]. A body pushed into
+/// the slope slides down or across it: the push never turns into a climb.
 pub fn slide(velocity: Vec3, normal: Vec3, (gravity, dt): (f32, f32)) -> Vec3 {
-    let along = velocity - normal * velocity.dot(normal);
     let downhill = (normal * normal.y - Vec3::Y).normalize_or_zero();
+    let along = velocity - normal * velocity.dot(normal);
+    let along = along - downhill * along.dot(downhill).min(0.0);
     let (sine, cosine) = ((1.0 - normal.y * normal.y).max(0.0).sqrt(), normal.y);
     let pull = gravity * (sine - SLIDE_FRICTION * cosine).max(0.0);
     (along + downhill * pull * dt).clamp_length_max(SLIDE_CAP)

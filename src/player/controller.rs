@@ -157,7 +157,7 @@ fn step_body(
         on_foot,
         (&filter, config),
     );
-    let snapped = snapping(&motion, (was, on_foot.is_some()), (reach, step.dt));
+    let snapped = snapping(&motion, (was, on_foot.is_some()), (reach, &step));
     let (at, stepped, jump) = placed(env, &rider, &moved, (wished * step.dt, snapped));
     motion.lag = ease(motion.lag, step.dt) + jump;
     keep(

@@ -1,0 +1,39 @@
+//! Tuning of the hide: the grid it is grown on, how wide its joints blend, how thin a part may be and
+//! which bodies grow one.
+
+/// Cells of the grid along the body length of the near hide: about 4 cm on a 2 m animal, near the
+/// 5 cm a feature needs to read at 540 rows.
+pub const NEAR_CELLS: f32 = 48.0;
+
+/// Cells of the grid along the body length of the far hide.
+pub const FAR_CELLS: f32 = 20.0;
+
+/// Blend radius of a joint of the trunk, the neck or the tail, as a share of the smaller radius of
+/// the two parts that meet there.
+pub const BLEND: f32 = 0.35;
+
+/// Blend radius of a joint of a limb, as a share of the smaller radius there. Small, so a bent knee
+/// keeps its shape under linear blend skinning.
+pub const LIMB_BLEND: f32 = 0.25;
+
+/// Blend radius where a neck or a tail leaves the trunk, as a share of the smaller radius there.
+/// Large, so the neck widens into the chest and the tail into the haunch.
+pub const ROOT_BLEND: f32 = 0.5;
+
+/// Thinnest a solid part is drawn, in cells of the grid: thinner ones would fall between samples.
+pub const THINNEST: f32 = 1.5;
+
+/// Shortest body in metres that grows a hide. Smaller animals keep the meshes of their parts.
+pub const SHORTEST: f32 = 0.3;
+
+/// Most corners of the grid of one hide, a cap on its build time for a tall or wide body.
+pub const MOST_CORNERS: usize = 160_000;
+
+/// Width of the fall of a joint weight, as a factor of the blend radius of that joint.
+pub const SPREAD: f32 = 1.5;
+
+/// Rounding of the edges of a block, as a share of its smallest half extent.
+pub const ROUNDING: f32 = 0.35;
+
+/// Empty cells kept around the body on every side of the grid, so the surface never meets its edge.
+pub const PAD: f32 = 2.0;

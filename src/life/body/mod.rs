@@ -8,6 +8,7 @@ mod crystal;
 pub mod fine;
 mod frame;
 mod head;
+pub mod hide;
 mod kit;
 mod leg;
 mod make;
@@ -245,6 +246,5 @@ pub struct Body {
     /// Listed features.
     pub features: Vec<Feature>,
 }
-
 #[cfg(test)]
 mod tests;

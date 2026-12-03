@@ -23,7 +23,7 @@ mod socket;
 mod teeth;
 mod tune;
 
-pub use coat::{Cover, accent, cover, tissue};
+pub use coat::{Coat, Cover, accent, cover, tissue};
 pub use far::far;
 pub use fur::{PLAIN, layer, strand};
 pub use sheet::Skin;

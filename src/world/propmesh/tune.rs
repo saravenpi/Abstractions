@@ -47,6 +47,18 @@ pub const BLUSH: f32 = 0.9;
 /// its blue, unitless: the inside of a crown is lit by green light through leaves and by the blue sky.
 pub const WARM: f32 = 0.16;
 
+/// Most share by which one placed plant is lighter or darker than the others of its look, unitless: twice
+/// it is a step of about 20 percent, well over the banding of the screen.
+pub const VALUE: f32 = 0.1;
+
+/// Most share by which the leaves of one placed plant are redder and less blue than the others of its look,
+/// or the other way, unitless.
+pub const HUE: f32 = 0.08;
+
+/// Most bend of the crown of one placed plant, in metres of its look per square metre of height: 0.012 moves
+/// the top of a tree of 4.4 m in its look by 0.23 m, about 5 percent of its height, 3 degrees.
+pub const BEND: f32 = 0.012;
+
 /// Crown density, from 0 to 1, from which a crown carries an inner mass and reads as one volume. Under it a
 /// crown is leaf cards on its branches alone, and the sky shows through it: kept for the sparsest species
 /// only, since loose cards against the sky read as see-through leaves.

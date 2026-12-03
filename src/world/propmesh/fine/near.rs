@@ -5,6 +5,7 @@
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
+use super::own::Own;
 use super::sheet::Sheet;
 use super::{Fine, fine_of};
 use crate::world::colormap;
@@ -64,9 +65,10 @@ pub fn near_props_on(props: &[Placement], rig: &Rig, focus: Vec3) -> Near {
         let fine = fine_of(p.plant, p.variant).filter(|fine| spent + cost(fine) <= NEAR_TRIS);
         match fine {
             Some(fine) => {
+                let own = Own::of(p);
                 spent += cost(&fine);
-                wood.lay(&fine.wood, pose, p.scale);
-                leaf.lay(&fine.leaf, pose, p.scale);
+                wood.lay(&fine.wood, pose, p.scale, (own.wood, own.bend));
+                leaf.lay(&fine.leaf, pose, p.scale, (own.leaf, own.bend));
             }
             None => plain(&mut wood, p, pose),
         }

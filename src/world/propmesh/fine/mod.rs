@@ -16,6 +16,7 @@ mod crown;
 mod grower;
 mod home;
 mod near;
+mod own;
 mod palm;
 mod pipe;
 mod recipe;
@@ -33,6 +34,8 @@ mod tests_crown;
 mod tests_joined;
 #[cfg(test)]
 mod tests_opaque;
+#[cfg(test)]
+mod tests_own;
 #[cfg(test)]
 mod tests_sway;
 #[cfg(test)]

@@ -1,0 +1,4 @@
+# The least stack of every thread of the tests and of `cargo run`, in bytes: a debug build of the
+# settings screen needs more than the 2 MiB a thread gets by default. The game sets the same in main.
+[env]
+RUST_MIN_STACK = "8388608"

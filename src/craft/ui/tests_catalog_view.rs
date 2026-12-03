@@ -111,7 +111,7 @@ fn the_chosen_row_is_brought_into_view() {
     assert_eq!(marked.len(), 1);
     let column = world.get::<ChildOf>(marked[0]).unwrap().parent();
     let rows = world.get::<Children>(column).unwrap();
-    assert_eq!(rows.iter().position(|row| *row == marked[0]), Some(3));
+    assert_eq!(rows.iter().position(|row| row == marked[0]), Some(3));
     assert_eq!(world.get::<Node>(column).unwrap().flex_shrink, 0.0);
 }
 

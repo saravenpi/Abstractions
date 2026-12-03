@@ -12,14 +12,16 @@
 //! - Every tool has one icon, drawn from its parts and kept as an image, in all these places;
 //!   every material has the icon of what it is.
 //!
-//! - The Pack tab shows the robot itself, turning slowly, with the armor slots beside the parts
-//!   they cover and its health, shield and armor under it; the grid of the pack stands apart.
+//! - The Pack tab shows the robot itself, turning slowly, and a drag on it turns it by hand
+//!   (`spin`), with the armor slots beside the parts they cover and its health, shield and
+//!   armor under it; the grid of the pack stands apart.
 //! - The mouse picks an item up onto the pointer and puts it down, or drags it, between the grid,
 //!   the hotbar, the armor slots and the backpack slot ([`drag`], `hold`, `send`).
 //!
 //! Every action is a button with its key; the keys and the pointer run the same deeds.
 
 mod bag;
+mod bar_view;
 mod bench;
 mod blocks;
 mod cards;
@@ -42,6 +44,7 @@ pub mod here;
 mod hold;
 pub mod hotbar;
 mod intent;
+mod keep;
 mod keys;
 mod kind;
 pub mod legend;
@@ -68,13 +71,14 @@ mod send;
 mod sheet;
 mod shelf;
 pub mod slots;
+mod spin;
 mod tiles;
 mod tune;
 mod turn;
 mod view;
 
 #[cfg(test)]
-mod rig;
+pub(crate) mod rig;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]
@@ -100,7 +104,11 @@ mod tests_hold;
 #[cfg(test)]
 mod tests_hotbar;
 #[cfg(test)]
+mod tests_hotbar_icon;
+#[cfg(test)]
 mod tests_icons;
+#[cfg(test)]
+mod tests_keep;
 #[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
@@ -121,6 +129,8 @@ mod tests_rounds;
 mod tests_send;
 #[cfg(test)]
 mod tests_turn;
+#[cfg(test)]
+mod tests_spin;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;
@@ -150,6 +160,7 @@ fn screen(app: &mut App) {
     let changed = resource_changed::<Bench>
         .or_else(resource_changed::<Pack>)
         .or_else(resource_exists_and_changed::<crate::craft::chest::Near>);
+    let moved = resource_changed::<Bench>.or_else(resource_changed::<Pack>);
     let opened = in_state(Workshop::Open);
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
@@ -164,6 +175,7 @@ fn screen(app: &mut App) {
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),
                 (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
+                keep::restyle.run_if(opened.clone().and_then(moved)),
                 figure::stats.run_if(opened),
             )
                 .chain()
@@ -194,7 +206,8 @@ fn dragging(app: &mut App) {
         );
 }
 
-/// Registers the pack screen, the hotbar, tool bitmaps, and 3D isometric item previews.
+/// Registers the pack screen, the hotbar, tool bitmaps, and 3D isometric item previews. A preview
+/// is painted in the frame its slot is drawn, so a slot drawn again never shows without its picture.
 pub(crate) fn plugin(app: &mut App) {
     app.init_state::<Workshop>().init_resource::<Bench>();
     app.init_resource::<turn::Turn>();
@@ -204,7 +217,10 @@ pub(crate) fn plugin(app: &mut App) {
             turn::start.run_if(resource_changed::<Bench>),
             turn::spin.run_if(turn::turning),
             glyph::paint.run_if(any_with_component::<glyph::Picture>),
-            render3d::paint_previews.run_if(any_with_component::<render3d::Preview3d>),
+            render3d::paint_previews
+                .run_if(any_with_component::<render3d::Preview3d>)
+                .after(hotbar::fill)
+                .after(keep::restyle),
         ),
     );
     dragging(app);

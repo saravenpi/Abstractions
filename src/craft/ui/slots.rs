@@ -7,16 +7,14 @@
 use bevy::prelude::*;
 
 use super::bench::Bench;
-use super::drag::Spot;
-use super::grid::{cell, face};
-use super::seen::left;
+use super::keep::pack_cell;
 use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SLOTS};
 use crate::craft::wield::KEYS;
 use crate::ui::{key_cap, theme};
 
 /// Returns the number key of hotbar slot `at`, in the top left corner of its cell.
-fn number(at: usize) -> impl Bundle {
+pub(super) fn number(at: usize) -> impl Bundle {
     let corner = Node {
         position_type: PositionType::Absolute,
         left: px(theme::S1),
@@ -27,7 +25,7 @@ fn number(at: usize) -> impl Bundle {
 }
 
 /// Returns the accent bar along the foot of the held slot, kept clear of its rounded corners.
-fn mark() -> impl Bundle {
+pub(super) fn mark() -> impl Bundle {
     let foot = Node {
         position_type: PositionType::Absolute,
         left: px(theme::RADIUS_S),
@@ -48,16 +46,6 @@ pub fn slots_from_pack(
     place: &Place,
 ) {
     for at in 0..SLOTS {
-        let shown = face(pack, left(pack, at, bench.held).as_ref(), place);
-        let chosen = bench.selected_slot == Some(at);
-        let held = at == pack.bar.held;
-        parent
-            .spawn(cell(Spot::Pack(at), shown, chosen))
-            .with_children(|slot| {
-                slot.spawn(number(at));
-                if held {
-                    slot.spawn(mark());
-                }
-            });
+        pack_cell(parent, at, (pack, bench, place));
     }
 }

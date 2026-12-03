@@ -6,6 +6,7 @@
 //! [Chest]  |  robot |  [Back]
 //! [Legs ]  |        |
 //! [Boots]  +--------+
+//!            Turn [Drag]
 //! Health   [######]  100%
 //! Shield   [###---]  460 / 920 J
 //! Armour   [####--]  52%
@@ -117,8 +118,8 @@ fn around() -> Node {
     }
 }
 
-/// Returns the figure, empty: the picture of the robot, the holder of the slots around it and
-/// the holder of the numbers under it.
+/// Returns the figure, empty: the picture of the robot, the holder of the slots around it, the
+/// hint that a drag turns the robot and the holder of the numbers under it.
 pub fn figure() -> impl Bundle {
     let column = Node {
         width: px(FIGURE),
@@ -146,12 +147,15 @@ pub fn figure() -> impl Bundle {
         frame,
         children![(DollView, picture), (Holder::Worn, around())],
     );
-    (column, children![robot, (Stats::default(), numbers)])
+    (
+        column,
+        children![robot, super::spin::hint(), (Stats::default(), numbers)],
+    )
 }
 
 /// Returns what the armor slot `slot` shows: the piece worn there with its defense, or the name
 /// of the body part while none is worn or the pointer holds it.
-fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
+pub(super) fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
     let tag = match slot {
         ArmorSlot::Head => "Head",
         ArmorSlot::Chest => "Chest",

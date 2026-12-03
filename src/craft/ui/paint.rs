@@ -11,7 +11,7 @@ use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{
-    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, legend, shelf, slots,
+    cards, catalog_panel, catalog_ui, figure, grid_detail, intent, keep, legend, shelf, slots,
     tiles,
 };
 use crate::craft::build::Place;
@@ -108,7 +108,7 @@ fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
         Holder::Tabs => tiles::tabs(parent, bench.pane),
         Holder::Load => load_bar(parent, &shown.burden),
         Holder::Worn => figure::worn(parent, pack, bench.held),
-        Holder::List => grid::pack_grid(parent, pack, bench, place),
+        Holder::List => keep::pack_grid(parent, pack, bench, place),
         Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
         Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),
         Holder::Slots => slots::slots_from_pack(parent, pack, bench, place),
@@ -119,11 +119,12 @@ fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
     }
 }
 
-/// Redraws the screen when the bench or the pack changes.
+/// Redraws the screen when the bench or the pack changes. A holder of cells is built again only
+/// when the shape of the pack changed: [`keep::restyle`] draws its cells again in place.
 pub(super) fn draw(
     (bench, pack, burden): (Res<Bench>, Res<Pack>, Res<Burden>),
     here: Here,
-    holders: Query<(Entity, &Holder)>,
+    holders: Query<(Entity, &Holder, Option<&keep::Built>)>,
     mut words: Query<(&mut Text, &Words)>,
     mut commands: Commands,
 ) {
@@ -141,8 +142,15 @@ pub(super) fn draw(
             Words::Explain => intent::line(bench.intent).to_string(),
         };
     }
-    for (entity, holder) in &holders {
+    for (entity, holder, built) in &holders {
+        let shape = keep::shape(*holder, &pack);
+        if shape.is_some() && built.copied() == shape {
+            continue;
+        }
         let mut held = commands.entity(entity);
+        if let Some(shape) = shape {
+            held.insert(shape);
+        }
         held.despawn_children();
         let seen = (
             &shown,

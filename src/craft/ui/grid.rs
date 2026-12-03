@@ -8,15 +8,15 @@
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
-use super::bench::Bench;
 use super::drag::Spot;
 use super::glyph::wear_bar;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
-use super::seen::{left, tip};
+use super::seen::tip;
+use super::slots;
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
-use crate::ui::{Filled, Icon, Look, Role, Selected, TipText, empty_state, text, theme};
+use crate::ui::{Filled, Look, Role, Selected, TipText, text, theme};
 
 /// Width and height in pixels of one cell.
 pub const CELL: f32 = 56.0;
@@ -43,6 +43,24 @@ pub struct Face {
     pub tag: Option<&'static str>,
     /// The words of its tooltip: the name of the item and one short detail. Empty for none.
     pub tip: String,
+    /// The hotbar slot whose number key shows in its top left corner, if it is one.
+    pub number: Option<usize>,
+    /// Whether the accent bar along its foot marks it as the held hotbar slot.
+    pub mark: bool,
+}
+
+/// Marks a cell of the chest screen, which the chest draws again in place, not the pack screen.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct OnChest;
+
+/// What a cell was last drawn from: its face and whether it was chosen. A cell is drawn again in
+/// place when this changes, so it keeps its entity, its hover and its tint across a move.
+#[derive(Component, Debug, Clone, PartialEq, Default)]
+pub struct Drawn {
+    /// What it shows.
+    pub face: Face,
+    /// Whether it is the chosen cell.
+    pub chosen: bool,
 }
 
 /// Returns the words in the corner of the cell of `entry` and their colour.
@@ -74,22 +92,27 @@ pub fn face(pack: &Pack, entry: Option<&SlotEntry>, place: &Place) -> Face {
         preview: entry.and_then(|entry| ItemPreview::from_slot(pack, entry)),
         badge: entry.and_then(|entry| badge(pack, entry)),
         wear,
-        tag: None,
         tip: entry
             .map(|entry| tip(pack, entry, place))
             .unwrap_or_default(),
+        ..default()
     }
 }
 
-/// Spawns what `face` shows inside a cell, with the accent bar of a `chosen` one.
-fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
-    let corner = |left: Val, right: Val, bottom: Val| Node {
+/// Returns a node pinned to a corner of its cell, `left`, `right` and `bottom` of its edges.
+fn corner(left: Val, right: Val, bottom: Val) -> Node {
+    Node {
         position_type: PositionType::Absolute,
         left,
         right,
         bottom,
         ..default()
-    };
+    }
+}
+
+/// Spawns the marks of a cell: the accent bar down the side of a `chosen` one, the number key of
+/// a hotbar slot and the accent bar along the foot of the held one.
+fn marks(cell: &mut ChildSpawner, face: &Face, chosen: bool) {
     if chosen {
         let bar = Node {
             width: px(theme::S1),
@@ -98,6 +121,17 @@ fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
         };
         cell.spawn((bar, BackgroundColor(theme::ACCENT)));
     }
+    if let Some(at) = face.number {
+        cell.spawn(slots::number(at));
+    }
+    if face.mark {
+        cell.spawn(slots::mark());
+    }
+}
+
+/// Spawns what `face` shows inside a cell, with the marks of a `chosen` one.
+fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
+    marks(cell, &face, chosen);
     if let Some(item) = face.preview {
         cell.spawn(preview_badge(item, CELL - theme::S3, false));
     } else if let Some(tag) = face.tag {
@@ -129,9 +163,13 @@ pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
     };
     let look = (Hovered::default(), Look::default(), Filled);
     let words = TipText(face.tip.clone());
+    let drawn = Drawn {
+        face: face.clone(),
+        chosen,
+    };
     let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
     (
-        spot,
+        (spot, drawn),
         look,
         words,
         Selected(chosen),
@@ -139,6 +177,21 @@ pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
         node,
         Children::spawn(spawn),
     )
+}
+
+/// Draws `cell` again in place when it is to show `face`, `chosen` or not, and `drawn` says it
+/// shows something else: its tooltip, its tint and what it holds change, the cell stays.
+pub fn redraw(commands: &mut Commands, cell: Entity, drawn: &mut Drawn, next: Drawn) {
+    if *drawn == next {
+        return;
+    }
+    let Drawn { face, chosen } = next.clone();
+    let tip = TipText(face.tip.clone());
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
+    let mut held = commands.entity(cell);
+    held.despawn_children();
+    held.insert((tip, Selected(chosen), Children::spawn(spawn)));
+    *drawn = next;
 }
 
 /// Returns the pack slot the arrow keys reach from slot `at` by `down` rows and `side` columns in
@@ -151,34 +204,4 @@ pub fn stepped(at: usize, (down, side): (isize, isize), capacity: usize) -> usiz
     let row = (offset / cols + down).rem_euclid(rows);
     let col = (offset % cols + side).rem_euclid(cols);
     BAR_SLOTS + ((row * cols + col) as usize).min(stored.saturating_sub(1))
-}
-
-/// Spawns the grid of the pack under `parent`: one cell per storage slot, empty ones as empty
-/// squares and the slot the pointer holds from showing what is left in it, then why the pack is
-/// empty when it is, with the key that gathers. The legend of the footer says what the mouse does.
-pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, place: &Place) {
-    let grid = Node {
-        display: Display::Grid,
-        grid_template_columns: RepeatedGridTrack::px(COLS as u16, CELL),
-        column_gap: px(GAP),
-        row_gap: px(GAP),
-        margin: UiRect::bottom(px(theme::S2)),
-        ..default()
-    };
-    let slots = BAR_SLOTS..pack.capacity();
-    parent.spawn(grid).with_children(|grid| {
-        for at in slots {
-            let chosen = bench.selected_slot == Some(at);
-            let shown = face(pack, left(pack, at, bench.held).as_ref(), place);
-            grid.spawn(cell(Spot::Pack(at), shown, chosen));
-        }
-    });
-    if pack.grid.iter().all(Option::is_none) && pack.armors.is_empty() {
-        parent.spawn(empty_state(
-            Icon::Pack,
-            "The pack is empty",
-            "Break rocks, chop trees or dig the ground to gather minerals and wood.",
-        ));
-        parent.spawn(super::legend::gather());
-    }
 }

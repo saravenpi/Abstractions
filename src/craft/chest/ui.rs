@@ -3,16 +3,15 @@
 //! legend of its footer names every gesture of the mouse; Quick stack and Sort show their keys
 //! on their buttons.
 
-use abstractions_net::chest::{CHEST_SLOTS, ITEM_STACK, PlacedProp};
 use bevy::prelude::*;
 
+use super::ui_keep::{self, Built};
 use super::ui_keys::{SORT_KEY, STACK_KEY};
-use super::{ChestCursor, ChestScreen, ChestWorld, OpenChest, codec, ui_drag, ui_ops};
+use super::{ChestCursor, ChestScreen, ChestWorld, OpenChest, ui_drag, ui_ops};
 use crate::audio::AudioCue;
-use crate::craft::build::Place;
-use crate::craft::pack::{BAR_SLOTS, Pack};
+use crate::craft::pack::Pack;
 use crate::craft::ui::drag::{Pointed, Spot};
-use crate::craft::ui::grid::{CELL, COLS, Face, GAP, cell, face};
+use crate::craft::ui::grid::{CELL, COLS, GAP};
 use crate::craft::ui::here::Here;
 use crate::craft::ui::legend;
 use crate::ui::{
@@ -92,52 +91,19 @@ pub(super) fn spawn(mut commands: Commands) {
     commands.spawn((DespawnOnExit(ChestScreen::Open), page(head, body, foot)));
 }
 
-/// Spawns the cells of the chest into `grid`, one per slot it has.
-fn fill_chest(
-    grid: &mut ChildSpawnerCommands,
-    prop: Option<&PlacedProp>,
-    selected: Option<ChestCursor>,
-) {
-    for idx in 0..CHEST_SLOTS {
-        let item = prop.and_then(|p| p.slots.get(idx)).and_then(Option::as_ref);
-        let badge = item
-            .filter(|i| i.kind == ITEM_STACK)
-            .map(|i| (format!("{}", i.count), theme::TEXT));
-        let shown = Face {
-            preview: item.and_then(codec::preview),
-            badge,
-            ..default()
-        };
-        let chosen = selected == Some(ChestCursor::Chest(idx));
-        grid.spawn(cell(Spot::Chest(idx), shown, chosen));
-    }
-}
-
-/// Spawns the cells of the pack slots in `range` into `grid`, drawn as on the pack screen.
-fn fill_pack(
-    grid: &mut ChildSpawnerCommands,
-    (pack, place): (&Pack, &Place),
-    range: std::ops::Range<usize>,
-    selected: Option<ChestCursor>,
-) {
-    for idx in range {
-        let shown = face(pack, pack.grid[idx].as_ref(), place);
-        let chosen = selected == Some(ChestCursor::Pack(idx));
-        grid.spawn(cell(Spot::Pack(idx), shown, chosen));
-    }
-}
-
 /// Draws the chest grid, then the pack grid with as many slots as the pack has and the hotbar
-/// under it, when the chest, the pack or the selection changes.
+/// under it, when the pack grows or shrinks. [`ui_keep::restyle`] draws their cells again in
+/// place on any other change.
 pub(super) fn paint(
     mut commands: Commands,
     (world, pack, open): (Res<ChestWorld>, Res<Pack>, Res<OpenChest>),
     here: Here,
-    holders: Query<(Entity, &ChestHolder)>,
+    holders: Query<(Entity, &ChestHolder, Option<&Built>)>,
 ) {
     let prop = open.id.and_then(|id| world.chests.find(id));
-    let carried = (&*pack, &here.place());
-    let stored = BAR_SLOTS..pack.capacity();
+    let place = here.place();
+    let seen = (prop, &*pack, &place, open.selected);
+    let shape = Built(pack.capacity());
     let grid_node = Node {
         display: Display::Grid,
         grid_template_columns: RepeatedGridTrack::px(COLS as u16, CELL),
@@ -145,20 +111,16 @@ pub(super) fn paint(
         row_gap: px(GAP),
         ..default()
     };
-    for (entity, holder) in &holders {
+    for (entity, holder, built) in &holders {
+        if built == Some(&shape) {
+            continue;
+        }
         let mut held = commands.entity(entity);
-        held.despawn_related::<Children>();
-        let node = grid_node.clone();
-        held.with_children(|p| match holder {
-            ChestHolder::ChestGrid => {
-                p.spawn(node)
-                    .with_children(|g| fill_chest(g, prop, open.selected));
-            }
-            ChestHolder::PackGrid => {
-                p.spawn(node.clone())
-                    .with_children(|g| fill_pack(g, carried, stored.clone(), open.selected));
-                p.spawn(node)
-                    .with_children(|g| fill_pack(g, carried, 0..BAR_SLOTS, open.selected));
+        held.despawn_related::<Children>().insert(shape);
+        held.with_children(|p| {
+            for row in ui_keep::rows(*holder, pack.capacity()) {
+                p.spawn(grid_node.clone())
+                    .with_children(|g| ui_keep::fill(g, row.into_iter(), seen));
             }
         });
     }

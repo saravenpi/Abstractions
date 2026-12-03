@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The journey has a Mine branch: Stone pick, Copper, Copper pick, Iron pick, Corundum pick and Diamond hard, each saying how deep its pick digs. The quests of the first hour go on after the first tool: make a stone pickaxe, dig copper 0.6 m down, make a copper pickaxe.
 - The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
 - The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m." Its picture at the top of the recipe panel turns once around.
+- Drag the robot on the Pack tab to turn it and see it from another side. It turns about its height only; let go, it spins on for a moment and eases back into its slow turn from where you left it. The hint sits under the robot.
 
 ### Changed
 
@@ -31,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The game no longer holds the mouse while another window is in front. The cursor is locked and hidden only while the game window has the focus and you walk, fly or steer with no screen open. Switching away (Cmd-Tab, a click on another window, Mission Control) frees it at once. Coming back does not grab it: click in the game to take the mouse back, and that click does not strike or fire. Opening any screen or the pause menu frees the cursor, and closing it grabs it again only if the window has the focus. The journey screen no longer fights the game for the cursor every frame, and the mouse turns the view only while the cursor is grabbed.
 - The robot holds its guns the right way round in third person, and other players see it too. The barrel points where the robot aims instead of up or back at the shoulder, the trigger hand closes on the grip, the stock sits behind it against the shoulder, and the other hand holds the fore end. The carbine and the charge beam gained a fore grip for that hand. The bow sits in the left hand, its string toward the right hand.
+- Slots no longer flash when you move an item on the Pack tab or in a chest: each move used to rebuild every slot, so the pictures were blank and the hover tint lost for a frame. Now only the slots that changed are drawn again, in place, with their pictures ready in the same frame.
+- The pictures in the hotbar no longer vanish while you hold a gun or a bow: holding one told the hotbar to draw itself again every frame, and each new picture was blank for its first frame.
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
 ### Fixed

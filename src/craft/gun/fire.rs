@@ -111,10 +111,21 @@ fn aim(io: &FireIo) -> (Vec3, Vec3) {
 }
 
 /// Runs the reload of gun `gun_id` on the keys of `io`: the reload key tops it up, the load key
-/// picks the next kind of round and loads it.
-fn reload(io: &FireIo, (pack, state): (&mut Pack, &mut GunState), gun_id: u32, dt: f32) {
+/// picks the next kind of round and loads it. The pack is marked changed only when the gun
+/// changed, so a gun held in the hands does not redraw every view of the pack each frame.
+fn reload(io: &FireIo, (pack, state): (&mut ResMut<Pack>, &mut GunState), gun_id: u32, dt: f32) {
     let keys = [RELOAD_KEY, LOAD_KEY].map(|key| io.keys.just_pressed(key));
-    tick_reload(pack, state, gun_id, keys.into(), dt);
+    let before = pack.gun(gun_id).cloned();
+    tick_reload(
+        pack.bypass_change_detection(),
+        state,
+        gun_id,
+        keys.into(),
+        dt,
+    );
+    if pack.gun(gun_id) != before.as_ref() {
+        pack.set_changed();
+    }
 }
 
 /// Emits audio, a [`ShotFired`] per pellet, muzzle flash, and smoke for a round of `load`

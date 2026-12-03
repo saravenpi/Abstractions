@@ -70,11 +70,11 @@ fn bullet_label(mineral: Mineral) -> &'static str {
         Mineral::Ilmenite => "ilmenite bullet",
         Mineral::Cryolite => "cryolite bullet",
         Mineral::Chromite => "chromite bullet",
-        Mineral::Wolframite => "tungsten bullet",
+        Mineral::Wolframite => "wolframite bullet",
         Mineral::Corundum => "corundum bullet",
         Mineral::Osmium => "osmium slug",
-        Mineral::Moissanite => "carbide bullet",
-        Mineral::Lonsdaleite => "diamond slug",
+        Mineral::Moissanite => "moissanite bullet",
+        Mineral::Lonsdaleite => "lonsdaleite slug",
     }
 }
 

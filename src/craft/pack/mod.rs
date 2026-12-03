@@ -26,6 +26,8 @@ mod tests_kit;
 #[cfg(test)]
 mod tests_knock;
 #[cfg(test)]
+mod tests_ladder;
+#[cfg(test)]
 mod tests_lend;
 #[cfg(test)]
 mod tests_pick;
@@ -39,10 +41,8 @@ pub use load::{Burden, capacity, pace};
 pub use make::cost;
 pub use notice::Notice;
 pub(crate) use notice::{fade, fading};
-pub(crate) use pick::chop::handle_chop;
-pub(crate) use pick::dig::handle_dig;
 pub use pick::{Forage, Foraged, HarvestTarget, Knock, Knocked};
-pub(crate) use pick::{gather, split, tier};
+pub(crate) use pick::{chop::handle_chop, dig::handle_dig, gather, split, tier};
 pub(crate) use save::{load, store, weigh};
 pub use slot::{BAR_SLOTS, COLUMNS, GRID_SLOTS, MAX_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
 pub use tune::PICK_KEY;

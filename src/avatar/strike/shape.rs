@@ -4,7 +4,7 @@ use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
-use super::shape_long::{glaive, great, maul};
+use super::shape_long::{glaive, great, maul, pick};
 use super::shape_mesh::FormMesh;
 use crate::craft::build::{Build, Figure, Form, Intent};
 
@@ -232,6 +232,7 @@ pub fn parts(build: &Build, shift: f32) -> Vec<Part> {
         Figure::Greatsword => great(build, shift),
         Figure::Glaive => glaive(build, shift),
         Figure::Maul => maul(build, shift),
+        Figure::Pickaxe => pick(build, shift),
     };
     let pommel = matches!(kind, Figure::Blade | Figure::Greatsword);
     if let Some(weight) = build.counterweight.filter(|_| !pommel) {

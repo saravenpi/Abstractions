@@ -11,6 +11,7 @@ use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::catalog::{Blueprint, IngredientNeed, missing_hint};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
+use crate::craft::build::catalog_ore::made_of;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, Role, Tip, Tone, action, frame, key_cap, label, notice_row, text, theme};
@@ -98,7 +99,7 @@ fn spawn_inspector_body(
     pack: &Pack,
     chosen: Mineral,
 ) {
-    let preview = output_preview(bp, chosen);
+    let made = made_of(bp, pack, chosen);
     col.spawn((
         Node {
             align_items: AlignItems::Center,
@@ -107,7 +108,7 @@ fn spawn_inspector_body(
             ..default()
         },
         children![
-            preview_badge(preview, 56.0, false),
+            preview_badge(output_preview(bp, made), 56.0, false),
             (
                 Node {
                     flex_direction: FlexDirection::Column,
@@ -122,12 +123,13 @@ fn spawn_inspector_body(
             )
         ],
     ));
-    if bp
-        .inputs
-        .iter()
-        .any(|i| i.need == IngredientNeed::ChosenMineral)
-    {
-        let ore_name = crate::craft::pack::called(&crate::craft::matter::Stuff::Mineral(chosen));
+    if bp.inputs.iter().any(|i| {
+        matches!(
+            i.need,
+            IngredientNeed::ChosenMineral | IngredientNeed::AnyMineral { .. }
+        )
+    }) {
+        let ore_name = crate::craft::pack::called(&crate::craft::matter::Stuff::Mineral(made));
         col.spawn((
             Press::CycleMineral,
             Tip("Use the next ore carried"),
@@ -145,7 +147,7 @@ fn spawn_inspector_body(
                 ..default()
             },
             children![
-                preview_badge(ItemPreview::Mineral(chosen), 24.0, false),
+                preview_badge(ItemPreview::Mineral(made), 24.0, false),
                 label(format!("Ore: {ore_name}"), Role::Small, Tone::Plain),
                 key_cap(ORE_KEY),
             ],

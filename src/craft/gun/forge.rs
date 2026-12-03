@@ -10,7 +10,6 @@ use super::GunKind;
 use super::forge_parts::{BEAM, BOW, CARBINE, LAUNCHER, Paint, Piece, SHOTGUN};
 use super::mesh::{Tri, pistol_tris, push_box, push_prism, rifle_tris};
 use crate::craft::matter::Mineral;
-use crate::craft::pack::tune::STONE_TONES;
 
 /// Returns the muzzle of `kind` in local firearm space: where its rounds leave.
 pub fn muzzle(kind: GunKind) -> Vec3 {
@@ -48,7 +47,7 @@ fn draw(pieces: &[Piece], metal: [f32; 3]) -> Vec<Tri> {
 /// Returns flat-shaded triangles representing firearm `(kind, barrel)`, the barrel's mineral
 /// tinting its metal.
 pub fn gun_tris(kind: GunKind, barrel: Mineral) -> Vec<Tri> {
-    let base = STONE_TONES[barrel as usize];
+    let base = barrel.linear();
     let metal = [
         (base[0] * 0.75 + 0.14).min(0.95),
         (base[1] * 0.75 + 0.14).min(0.95),

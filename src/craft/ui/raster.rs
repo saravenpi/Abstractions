@@ -9,7 +9,7 @@ use std::f32::consts::FRAC_1_SQRT_2;
 
 use bevy::color::ColorToPacked;
 
-use super::raster_long::{GREAT, glaive, great, maul};
+use super::raster_long::{GREAT, glaive, great, maul, pick};
 use crate::craft::build::{Figure, Look};
 use crate::ui::theme;
 
@@ -100,6 +100,7 @@ fn head(figure: Figure, at: Spot, half: f32, length: f32) -> bool {
         Figure::Greatsword => great(at, length),
         Figure::Glaive => glaive(at, half),
         Figure::Maul => maul(at),
+        Figure::Pickaxe => pick(at),
     }
 }
 
@@ -116,7 +117,7 @@ fn ink(look: &Look, figure: Figure, at: Spot, half: f32) -> Option<u8> {
         Figure::Knife => 0.52 * length,
         Figure::Spear => 0.15,
         Figure::Javelin => 0.09,
-        Figure::Axe | Figure::Hammer | Figure::Maul => 0.06,
+        Figure::Axe | Figure::Hammer | Figure::Maul | Figure::Pickaxe => 0.06,
         Figure::Club => 0.0,
         Figure::Greatsword => GREAT * length,
         Figure::Glaive => 0.2,

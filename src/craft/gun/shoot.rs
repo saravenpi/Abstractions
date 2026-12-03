@@ -10,7 +10,6 @@ use super::load::tune::BURST_RADIUS;
 use super::tune::{BULLET_DROP, FLIGHT, LOB_DROP};
 use super::{Ammo, BulletTracer, GunKind, ShotFired};
 use crate::avatar::Own;
-use crate::craft::pack::tune::STONE_TONES;
 use crate::screens::Screen;
 
 /// Returns how the shared bolt mesh is stretched for a round of `kind`: a long beam, a short fat
@@ -37,7 +36,7 @@ fn blast(own: f32, ammo: Ammo, load: Load) -> f32 {
 /// Returns the linear RGB colour a tracer of `shot` glows: the colour of its load, or of its stone
 /// for a plain round.
 fn glow(shot: &ShotFired) -> [f32; 3] {
-    shot.load.hint().unwrap_or(STONE_TONES[shot.ammo as usize])
+    shot.load.hint().unwrap_or(shot.ammo.linear())
 }
 
 /// Builds and spawns a single tracer entity for `shot`.

@@ -52,7 +52,8 @@ pub struct Bench {
     pub category: Category,
     /// Selected recipe index within the active workshop category list.
     pub recipe_idx: usize,
-    /// Mineral chosen for crafting mineral bullets.
+    /// The ore chosen in the workshop: the slug of mineral bullets, and the plate, barrel or head
+    /// of a recipe that allows it, when the pack holds it.
     pub bullet_mineral: Mineral,
 }
 
@@ -71,7 +72,7 @@ impl Default for Bench {
             picked_slot: None,
             category: Category::All,
             recipe_idx: 0,
-            bullet_mineral: Mineral::Ironstone,
+            bullet_mineral: Mineral::Basalt,
         }
     }
 }

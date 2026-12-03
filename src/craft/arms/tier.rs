@@ -8,31 +8,33 @@ use crate::craft::matter::Mineral;
 pub enum Tier {
     /// Knapped or ground stone.
     Stone,
-    /// Metal ore.
+    /// Native metal or a metal ore: copper, meteoric iron and the ores of iron, cobalt, titanium,
+    /// chromium and tungsten. Pyrite and galena break too easily to hold a head.
     Metal,
-    /// Superhard or superdense matter: carbide, corundum, tungsten, osmium, lonsdaleite.
+    /// Superhard or superdense matter: moissanite, corundum, osmium, lonsdaleite.
     Alien,
 }
 
-/// The minerals a weapon head is made of, best first: a recipe takes the best the pack holds.
-/// Each holds an edge (Mohs hardness 3 or more).
+/// The minerals a weapon head is made of, most common first: a recipe takes the ore chosen in the
+/// workshop, else the first the pack holds, so a rare stone goes into a head only when the player
+/// picks it. Each holds an edge (Mohs hardness 3 or more).
 pub const HEADS: [Mineral; 16] = [
-    Mineral::Lonsdaleite,
-    Mineral::Moissanite,
-    Mineral::Corundum,
-    Mineral::Wolframite,
-    Mineral::Osmium,
-    Mineral::Chromite,
-    Mineral::Ilmenite,
-    Mineral::Cobaltite,
-    Mineral::Siderite,
-    Mineral::Ironstone,
-    Mineral::Copper,
-    Mineral::Jade,
-    Mineral::Quartz,
+    Mineral::Basalt,
     Mineral::Flint,
     Mineral::Obsidian,
-    Mineral::Basalt,
+    Mineral::Quartz,
+    Mineral::Jade,
+    Mineral::Copper,
+    Mineral::Ironstone,
+    Mineral::Cobaltite,
+    Mineral::Ilmenite,
+    Mineral::Chromite,
+    Mineral::Wolframite,
+    Mineral::Siderite,
+    Mineral::Corundum,
+    Mineral::Osmium,
+    Mineral::Moissanite,
+    Mineral::Lonsdaleite,
 ];
 
 impl Tier {
@@ -42,19 +44,16 @@ impl Tier {
     /// Returns the tier of a head of `mineral`.
     pub fn of(mineral: Mineral) -> Tier {
         match mineral {
-            Mineral::Lonsdaleite
-            | Mineral::Moissanite
-            | Mineral::Corundum
-            | Mineral::Wolframite
-            | Mineral::Osmium => Tier::Alien,
+            Mineral::Lonsdaleite | Mineral::Moissanite | Mineral::Corundum | Mineral::Osmium => {
+                Tier::Alien
+            }
             Mineral::Chromite
             | Mineral::Ilmenite
             | Mineral::Cobaltite
+            | Mineral::Wolframite
             | Mineral::Siderite
             | Mineral::Ironstone
-            | Mineral::Copper
-            | Mineral::Pyrite
-            | Mineral::Galena => Tier::Metal,
+            | Mineral::Copper => Tier::Metal,
             _ => Tier::Stone,
         }
     }

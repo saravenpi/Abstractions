@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use super::Figure;
 use super::catalog_ammo::ROUNDS;
 use super::catalog_arms::ARMS;
+use super::catalog_picks::PICKS;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{
@@ -62,11 +63,12 @@ impl Category {
 pub enum IngredientNeed {
     /// Exact item variant (`WoodKind::Plank`, `Mineral::Flint`, etc.).
     Exact(Stuff),
-    /// Any mineral from `allowed` (e.g. barrel ore options).
+    /// Any one mineral from `allowed` (e.g. barrel ore options): the whole count of one of them,
+    /// the ore chosen in the workshop when the pack holds it, else the first the pack holds.
     AnyMineral {
         /// Human-readable group name shown on the checklist.
         label: &'static str,
-        /// Acceptable minerals in preference order.
+        /// Acceptable minerals, most common first.
         allowed: &'static [Mineral],
         /// Gathering hint when player lacks all allowed minerals.
         hint: &'static str,
@@ -109,15 +111,15 @@ pub enum BlueprintOutput {
     },
     /// Batch of mineral bullets matching the selected bullet mineral.
     ChosenBullet(u16),
-    /// Crafted flintlock pistol or mineral rifle with barrel matching primary ore used.
+    /// A gun whose barrel is the mineral of its second ingredient.
     Firearm(GunKind),
-    /// A hand weapon of the catalogue, its head of the best head mineral used.
+    /// A hand weapon of the catalogue or a pickaxe, its head the mineral of its second ingredient.
     Melee(Figure),
-    /// Crafted mineral plate or shielded Aegis armor piece forged from the highest-tier carried ore.
+    /// A mineral plate or shielded Aegis armor piece of the mineral of its first ingredient.
     Armor {
         /// Body slot the crafted piece equips into.
         slot: ArmorSlot,
-        /// True when fitted with copper coils and a crystal shield emitter.
+        /// True when fitted with copper coils and a quartz shield emitter.
         shielded: bool,
     },
 }
@@ -155,8 +157,8 @@ pub(super) fn output_material(stuff: &Stuff) -> Material {
 /// Returns a helpful location hint telling the player where to obtain `need`.
 pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
     match *need {
-        IngredientNeed::Exact(Stuff::Mineral(m)) => m.where_found().to_string(),
-        IngredientNeed::ChosenMineral => chosen.where_found().to_string(),
+        IngredientNeed::Exact(Stuff::Mineral(m)) => m.where_found(),
+        IngredientNeed::ChosenMineral => chosen.where_found(),
         IngredientNeed::Exact(Stuff::Wood(WoodKind::Log)) => "Chop trees".to_string(),
         IngredientNeed::Exact(Stuff::Wood(_)) => "Make it in the Basics tab".to_string(),
         IngredientNeed::Exact(Stuff::Charge(_)) | IngredientNeed::AnyCharge => {
@@ -175,50 +177,91 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
     }
 }
 
+/// Barrels of a pistol, most common first: each sets the gun it makes.
 const PISTOL_BARRELS: &[Mineral] = &[
-    Mineral::Ironstone,
-    Mineral::Copper,
     Mineral::Basalt,
-    Mineral::Siderite,
-];
-const RIFLE_BARRELS: &[Mineral] = &[
-    Mineral::Cobaltite,
-    Mineral::Ilmenite,
-    Mineral::Galena,
     Mineral::Ironstone,
     Mineral::Copper,
-];
-const RIFLE_SIGHTS: &[Mineral] = &[Mineral::Copper, Mineral::Quartz, Mineral::Amethyst];
-const CHEST_BINDINGS: &[Mineral] = &[Mineral::Basalt, Mineral::Copper, Mineral::Ironstone];
-const SPARK_ORE: &[Mineral] = &[Mineral::Flint, Mineral::Pyrite, Mineral::Quartz];
-const BRIM_ORE: &[Mineral] = &[Mineral::Brimstone, Mineral::Pyrite, Mineral::Cinnabar];
-const ARMOR_PLATES: &[Mineral] = &[
-    Mineral::Lonsdaleite,
-    Mineral::Osmium,
-    Mineral::Moissanite,
-    Mineral::Wolframite,
-    Mineral::Corundum,
-    Mineral::Chromite,
-    Mineral::Ilmenite,
-    Mineral::Cobaltite,
     Mineral::Siderite,
-    Mineral::Ironstone,
-    Mineral::Jade,
-    Mineral::Copper,
-    Mineral::Basalt,
-];
-const AEGIS_CORES: &[Mineral] = &[
-    Mineral::Lonsdaleite,
-    Mineral::Moissanite,
-    Mineral::Corundum,
-    Mineral::Amethyst,
-    Mineral::Quartz,
-    Mineral::Cryolite,
 ];
 
+/// Barrels of a rifle, most common first: metals and dense ores that hold the pressure.
+const RIFLE_BARRELS: &[Mineral] = &[
+    Mineral::Ironstone,
+    Mineral::Copper,
+    Mineral::Cobaltite,
+    Mineral::Ilmenite,
+    Mineral::Siderite,
+];
+
+/// Stones that strike a spark, most common first: any of them makes the same powder.
+const SPARK_ORE: &[Mineral] = &[Mineral::Flint, Mineral::Quartz, Mineral::Pyrite];
+
+/// Sulfide ores, most common first: any of them gives the sulfur of the same powder.
+const BRIM_ORE: &[Mineral] = &[
+    Mineral::Brimstone,
+    Mineral::Pyrite,
+    Mineral::Galena,
+    Mineral::Cinnabar,
+];
+
+/// Plate minerals of armor, most common first: each sets the armor it makes.
+const ARMOR_PLATES: &[Mineral] = &[
+    Mineral::Basalt,
+    Mineral::Copper,
+    Mineral::Jade,
+    Mineral::Ironstone,
+    Mineral::Cobaltite,
+    Mineral::Ilmenite,
+    Mineral::Chromite,
+    Mineral::Wolframite,
+    Mineral::Siderite,
+    Mineral::Corundum,
+    Mineral::Osmium,
+    Mineral::Moissanite,
+    Mineral::Lonsdaleite,
+];
+
+/// The plates of an armor piece, `count` of one plate mineral, found as `hint` says.
+const fn plates(count: u16, hint: &'static str) -> Ingredient {
+    Ingredient {
+        need: IngredientNeed::AnyMineral {
+            label: "Plate mineral (the ore you choose)",
+            allowed: ARMOR_PLATES,
+            hint,
+        },
+        count,
+    }
+}
+
+/// The quartz emitter of an Aegis piece, `count` crystals: quartz is piezoelectric.
+const fn emitter(count: u16) -> Ingredient {
+    Ingredient {
+        need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Quartz)),
+        count,
+    }
+}
+
+/// The copper coil of an Aegis piece, `count` units.
+const fn coil(count: u16) -> Ingredient {
+    Ingredient {
+        need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
+        count,
+    }
+}
+
 /// The recipes made by hand, anywhere: the wood a workbench is built from, the workbench itself,
-/// and light for the night. Every other recipe needs a station, see [`super::station`].
-pub const HAND: [&str; 5] = ["planks", "sticks", "charcoal", "torch", "workbench"];
+/// light for the night and the stone pickaxes. Every other recipe needs a station, see
+/// [`super::station`].
+pub const HAND: [&str; 7] = [
+    "planks",
+    "sticks",
+    "charcoal",
+    "torch",
+    "workbench",
+    "pickaxe_basalt",
+    "pickaxe_flint",
+];
 
 impl Blueprint {
     /// Returns true when the recipe is made by hand, with no workshop or workbench in reach.
@@ -227,7 +270,7 @@ impl Blueprint {
     }
 }
 
-/// All 22 explicit crafting recipes ordered by category progression.
+/// The explicit crafting recipes of the main catalogue, ordered by category progression.
 const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "planks",
@@ -283,9 +326,9 @@ const CATALOG: &[Blueprint] = &[
             },
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Flint, Pyrite or Quartz",
+                    label: "Flint, Quartz or Pyrite",
                     allowed: SPARK_ORE,
-                    hint: "Break Flint/Quartz rocks or dig Pyrite >= 0.8m",
+                    hint: "Break Flint or Quartz rocks, dig Quartz >= 1.0m or Pyrite >= 0.8m",
                 },
                 count: 1,
             },
@@ -307,9 +350,9 @@ const CATALOG: &[Blueprint] = &[
             },
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Brimstone, Pyrite or Cinnabar",
+                    label: "Brimstone, Pyrite, Galena or Cinnabar",
                     allowed: BRIM_ORE,
-                    hint: "Mine Lava worlds or dig Cinnabar >= 1.0m",
+                    hint: "Break Brimstone on hot worlds, or dig Pyrite >= 0.8m or Galena >= 1.2m",
                 },
                 count: 1,
             },
@@ -322,7 +365,7 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "chest",
         name: "Storage Chest",
-        summary: "Placeable 24-slot container shared across players in solo, LAN & online.",
+        summary: "Placeable 24-slot container with copper hinges, shared across players in solo, LAN & online.",
         category: Category::Base,
         inputs: &[
             Ingredient {
@@ -330,11 +373,7 @@ const CATALOG: &[Blueprint] = &[
                 count: 8,
             },
             Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Basalt, Copper or Ironstone",
-                    allowed: CHEST_BINDINGS,
-                    hint: "Mine surface Basalt/Ironstone or dig Copper >= 0.6m",
-                },
+                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
                 count: 2,
             },
         ],
@@ -366,7 +405,7 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "workbench",
         name: "Workbench",
-        summary: "Placeable crafting station: every recipe works within a few steps of it.",
+        summary: "Placeable crafting station: aim at it and open the pack to make every recipe.",
         category: Category::Base,
         inputs: &[
             Ingredient {
@@ -386,7 +425,7 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "bullets",
         name: "Mineral Bullets",
-        summary: "Dense mineral slugs forged with powder for pistol and rifle.",
+        summary: "Slugs of the ore you choose, with powder, for the pistol, rifle, shotgun and carbine.",
         category: Category::Weapons,
         inputs: &[
             Ingredient {
@@ -412,9 +451,9 @@ const CATALOG: &[Blueprint] = &[
             },
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Ironstone, Copper, Basalt or Siderite",
+                    label: "Basalt, Ironstone, Copper or Siderite",
                     allowed: PISTOL_BARRELS,
-                    hint: "Surface Basalt/Ironstone or dig Copper >= 0.6m",
+                    hint: "Break Basalt on any world, or dig Copper >= 0.6m",
                 },
                 count: 2,
             },
@@ -428,7 +467,7 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "mineral_rifle",
         name: "Mineral Rifle",
-        summary: "High-velocity 4-round bolt-action rifle with crystal sights.",
+        summary: "High-velocity 4-round bolt-action rifle with quartz sights.",
         category: Category::Weapons,
         inputs: &[
             Ingredient {
@@ -437,18 +476,14 @@ const CATALOG: &[Blueprint] = &[
             },
             Ingredient {
                 need: IngredientNeed::AnyMineral {
-                    label: "Cobaltite, Ilmenite, Galena, Ironstone or Copper",
+                    label: "Ironstone, Copper, Cobaltite, Ilmenite or Siderite",
                     allowed: RIFLE_BARRELS,
-                    hint: "Dig underground seams (>= 0.6-1.8m) for deep ores",
+                    hint: "Dig Copper >= 0.6m or Siderite >= 2m on any world",
                 },
                 count: 3,
             },
             Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Copper, Quartz or Amethyst",
-                    allowed: RIFLE_SIGHTS,
-                    hint: "Surface Quartz or dig Copper/Amethyst",
-                },
+                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Quartz)),
                 count: 2,
             },
         ],
@@ -457,16 +492,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_helmet",
         name: "Mineral Helmet",
-        summary: "Head plating forged from your strongest carried mineral, up to Lonsdaleite.",
+        summary: "Head plating of the ore you choose, from Basalt up to Lonsdaleite.",
         category: Category::Armor,
-        inputs: &[Ingredient {
-            need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
-                allowed: ARMOR_PLATES,
-                hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
-            },
-            count: 4,
-        }],
+        inputs: &[plates(
+            4,
+            "Break Basalt on any world; deeper ores make stronger plate",
+        )],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Head,
             shielded: false,
@@ -475,16 +506,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_chestplate",
         name: "Mineral Chestplate",
-        summary: "Heavy torso, arm, and wing armor forged from your strongest carried mineral.",
+        summary: "Heavy torso, arm, and wing armor of the ore you choose.",
         category: Category::Armor,
-        inputs: &[Ingredient {
-            need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
-                allowed: ARMOR_PLATES,
-                hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
-            },
-            count: 7,
-        }],
+        inputs: &[plates(
+            7,
+            "Break Basalt on any world; deeper ores make stronger plate",
+        )],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Chest,
             shielded: false,
@@ -493,16 +520,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_greaves",
         name: "Mineral Greaves",
-        summary: "Articulated leg plates forged from your strongest carried mineral.",
+        summary: "Articulated leg plates of the ore you choose.",
         category: Category::Armor,
-        inputs: &[Ingredient {
-            need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
-                allowed: ARMOR_PLATES,
-                hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
-            },
-            count: 5,
-        }],
+        inputs: &[plates(
+            5,
+            "Break Basalt on any world; deeper ores make stronger plate",
+        )],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Legs,
             shielded: false,
@@ -511,16 +534,12 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_boots",
         name: "Mineral Boots",
-        summary: "Reinforced booster boots forged from your strongest carried mineral.",
+        summary: "Reinforced booster boots of the ore you choose.",
         category: Category::Armor,
-        inputs: &[Ingredient {
-            need: IngredientNeed::AnyMineral {
-                label: "Armor ore (best tier used)",
-                allowed: ARMOR_PLATES,
-                hint: "Mine Basalt, Ironstone, or deeper high-tier ores up to Lonsdaleite",
-            },
-            count: 4,
-        }],
+        inputs: &[plates(
+            4,
+            "Break Basalt on any world; deeper ores make stronger plate",
+        )],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Boots,
             shielded: false,
@@ -529,29 +548,15 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "aegis_helmet",
         name: "Aegis Shielded Helmet",
-        summary: "Energy-shielded helmet with copper coil and crystal emitter (up to Lonsdaleite Aegis).",
+        summary: "Energy-shielded helmet: plate of the ore you choose, a copper coil and a quartz emitter.",
         category: Category::Armor,
         inputs: &[
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
-                    allowed: ARMOR_PLATES,
-                    hint: "Mine higher-tier ores up to Lonsdaleite",
-                },
-                count: 4,
-            },
-            Ingredient {
-                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
-                count: 2,
-            },
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Crystal core (Quartz to Lonsdaleite)",
-                    allowed: AEGIS_CORES,
-                    hint: "Mine Quartz, Amethyst, Corundum, Moissanite or Lonsdaleite",
-                },
-                count: 2,
-            },
+            plates(
+                4,
+                "Break Basalt on any world; deeper ores make stronger plate",
+            ),
+            coil(2),
+            emitter(2),
         ],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Head,
@@ -564,26 +569,12 @@ const CATALOG: &[Blueprint] = &[
         summary: "Primary energy shield reactor chestplate (38% of full Aegis shield capacity).",
         category: Category::Armor,
         inputs: &[
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
-                    allowed: ARMOR_PLATES,
-                    hint: "Mine higher-tier ores up to Lonsdaleite",
-                },
-                count: 7,
-            },
-            Ingredient {
-                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
-                count: 3,
-            },
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Crystal core (Quartz to Lonsdaleite)",
-                    allowed: AEGIS_CORES,
-                    hint: "Mine Quartz, Amethyst, Corundum, Moissanite or Lonsdaleite",
-                },
-                count: 3,
-            },
+            plates(
+                7,
+                "Break Basalt on any world; deeper ores make stronger plate",
+            ),
+            coil(3),
+            emitter(3),
         ],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Chest,
@@ -596,26 +587,12 @@ const CATALOG: &[Blueprint] = &[
         summary: "Shield-linked leg armor projecting an electric cyan field around the lower frame.",
         category: Category::Armor,
         inputs: &[
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
-                    allowed: ARMOR_PLATES,
-                    hint: "Mine higher-tier ores up to Lonsdaleite",
-                },
-                count: 5,
-            },
-            Ingredient {
-                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
-                count: 2,
-            },
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Crystal core (Quartz to Lonsdaleite)",
-                    allowed: AEGIS_CORES,
-                    hint: "Mine Quartz, Amethyst, Corundum, Moissanite or Lonsdaleite",
-                },
-                count: 2,
-            },
+            plates(
+                5,
+                "Break Basalt on any world; deeper ores make stronger plate",
+            ),
+            coil(2),
+            emitter(2),
         ],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Legs,
@@ -628,26 +605,12 @@ const CATALOG: &[Blueprint] = &[
         summary: "Shield-grounded booster boots completing the rechargeable Aegis armor set.",
         category: Category::Armor,
         inputs: &[
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Armor ore (best tier used)",
-                    allowed: ARMOR_PLATES,
-                    hint: "Mine higher-tier ores up to Lonsdaleite",
-                },
-                count: 4,
-            },
-            Ingredient {
-                need: IngredientNeed::Exact(Stuff::Mineral(Mineral::Copper)),
-                count: 2,
-            },
-            Ingredient {
-                need: IngredientNeed::AnyMineral {
-                    label: "Crystal core (Quartz to Lonsdaleite)",
-                    allowed: AEGIS_CORES,
-                    hint: "Mine Quartz, Amethyst, Corundum, Moissanite or Lonsdaleite",
-                },
-                count: 2,
-            },
+            plates(
+                4,
+                "Break Basalt on any world; deeper ores make stronger plate",
+            ),
+            coil(2),
+            emitter(2),
         ],
         output: BlueprintOutput::Armor {
             slot: ArmorSlot::Boots,
@@ -714,9 +677,9 @@ const CATALOG: &[Blueprint] = &[
     },
 ];
 
-/// Every blueprint: the main catalogue, the weapons of the catalogue of arms, then the special
-/// rounds.
-static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, ARMS, ROUNDS].concat());
+/// Every blueprint: the main catalogue, the pickaxes, the weapons of the catalogue of arms, then the
+/// special rounds.
+static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, PICKS, ARMS, ROUNDS].concat());
 
 /// Returns all explicit blueprints in the Crafting Workshop catalog.
 pub fn catalog() -> &'static [Blueprint] {

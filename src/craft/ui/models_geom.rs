@@ -8,7 +8,6 @@ use crate::craft::armor::ArmorSlot;
 use crate::craft::build::{Figure, Look, Tint};
 use crate::craft::gun::mesh::{Tri, gun_tris, push_box, push_prism};
 use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, WoodKind};
-use crate::craft::pack::tune::STONE_TONES;
 
 /// Maps [`Tint`] to linear RGB reflectance for tool geometry.
 fn tint_rgb(tint: Tint) -> [f32; 3] {
@@ -20,9 +19,9 @@ fn tint_rgb(tint: Tint) -> [f32; 3] {
     }
 }
 
-/// Builds faceted crystal spires or ore nodules tinted with [`STONE_TONES`].
+/// Builds faceted crystal spires or ore nodules tinted with the linear colour of the mineral.
 fn mineral_tris(mineral: Mineral) -> Vec<Tri> {
-    let base = STONE_TONES[mineral as usize];
+    let base = mineral.linear();
     let hi = [
         (base[0] * 1.28 + 0.08).min(1.0),
         (base[1] * 1.28 + 0.08).min(1.0),
@@ -234,7 +233,7 @@ fn supply_tris(item: ItemPreview) -> Vec<Tri> {
             );
         }
         ItemPreview::Bullet(m) => {
-            let tip = STONE_TONES[m as usize];
+            let tip = m.linear();
             push_prism(
                 &mut out,
                 Vec3::new(0.0, -0.24, 0.0),
@@ -407,7 +406,7 @@ fn tissue_tris(class: Class) -> Vec<Tri> {
 
 /// Builds 3D geometry for mineral plate and shielded Aegis armor pieces.
 fn armor_tris(slot: ArmorSlot, mineral: Mineral, shielded: bool) -> Vec<Tri> {
-    let base = STONE_TONES[mineral as usize];
+    let base = mineral.linear();
     let hi = [
         (base[0] * 1.24 + 0.06).min(1.0),
         (base[1] * 1.24 + 0.06).min(1.0),

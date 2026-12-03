@@ -13,30 +13,6 @@ use crate::world::Globe;
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
 
-/// Returns a distinct sRGB colour for `mineral` so cave crystal veins read clearly underground.
-pub fn mineral_rgb(mineral: Mineral) -> [f32; 3] {
-    match mineral {
-        Mineral::Amethyst => [0.68, 0.34, 0.96],
-        Mineral::Corundum => [0.94, 0.18, 0.34],
-        Mineral::Cryolite => [0.66, 0.92, 0.98],
-        Mineral::Cobaltite => [0.22, 0.44, 0.95],
-        Mineral::Wolframite => [0.42, 0.46, 0.54],
-        Mineral::Chromite => [0.56, 0.62, 0.66],
-        Mineral::Osmium => [0.62, 0.74, 0.88],
-        Mineral::Moissanite => [0.22, 0.92, 0.72],
-        Mineral::Lonsdaleite => [0.98, 0.84, 0.32],
-        Mineral::Ilmenite => [0.34, 0.32, 0.40],
-        Mineral::Cinnabar => [0.92, 0.24, 0.18],
-        Mineral::Copper => [0.88, 0.46, 0.24],
-        Mineral::Pyrite => [0.86, 0.76, 0.32],
-        Mineral::Malachite => [0.20, 0.78, 0.46],
-        Mineral::Jade => [0.28, 0.82, 0.54],
-        Mineral::Quartz => [0.88, 0.90, 0.94],
-        Mineral::Brimstone => [0.95, 0.88, 0.22],
-        _ => [0.52, 0.56, 0.62],
-    }
-}
-
 /// Returns shared cave rock and mineral materials, initializing them once.
 pub(super) fn shared_materials(
     active: &mut ActiveCaves,
@@ -101,7 +77,7 @@ fn push_spire(
 /// Builds a faceted 3-spire crystal/ore cluster mesh for `mineral`.
 pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
     let mut rng = Rng::new(seed);
-    let rgb = mineral_rgb(mineral);
+    let rgb = mineral.srgb();
     let (mut pos, mut norm, mut col) = (Vec::new(), Vec::new(), Vec::new());
     for spire in 0..3 {
         let ang = TAU * spire as f32 / 3.0 + rng.unit() as f32 * 0.5;
@@ -128,5 +104,7 @@ pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
 /// Samples the planet's deep underground vein at the cavern chamber for crystal biome accent colour.
 pub fn cave_accent(globe: &Globe, frame: &Frame, plan: &CavePlan) -> [f32; 3] {
     let world = frame.origin + frame.rot * plan.chamber_center.as_dvec3();
-    mineral_rgb(mined_vein(globe.record(), globe.seed(), world, 6.5).unwrap_or(Mineral::Amethyst))
+    mined_vein(globe.record(), globe.seed(), world, 6.5)
+        .unwrap_or(Mineral::Amethyst)
+        .srgb()
 }

@@ -9,6 +9,7 @@ use super::render3d::preview_badge;
 use crate::craft::arms::form_of;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category, catalog};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
+use crate::craft::build::catalog_ore::made_of;
 use crate::craft::build::station::{Station, refused};
 use crate::craft::build::{Figure, Look};
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
@@ -32,7 +33,8 @@ pub fn filtered_recipes(
         .collect()
 }
 
-/// Resolves the canonical 3D preview of `bp`'s produced item.
+/// Resolves the canonical 3D preview of `bp`'s produced item, made of `chosen`: pass the mineral
+/// [`made_of`] names, so the preview shows the item the craft makes.
 pub fn output_preview(bp: &Blueprint, chosen: Mineral) -> ItemPreview {
     match bp.output {
         BlueprintOutput::Stack { stuff, .. } => ItemPreview::from_stuff(&stuff),
@@ -162,7 +164,7 @@ fn recipe_row(
         label(words, Role::Small, tone)
     ];
     let lines = children![label(name, Role::Body, Tone::Plain), (state, said)];
-    let picture = preview_badge(output_preview(bp, chosen), 36.0, false);
+    let picture = preview_badge(output_preview(bp, made_of(bp, pack, chosen)), 36.0, false);
     (
         Press::Recipe(list_idx),
         frame(),

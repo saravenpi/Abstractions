@@ -10,6 +10,8 @@ pub mod catalog;
 mod catalog_ammo;
 mod catalog_arms;
 pub mod catalog_craft;
+pub mod catalog_ore;
+mod catalog_picks;
 mod hit;
 mod inertia;
 mod look;
@@ -35,6 +37,8 @@ mod tests_catalog;
 mod tests_hit;
 #[cfg(test)]
 mod tests_inertia;
+#[cfg(test)]
+mod tests_inputs;
 #[cfg(test)]
 mod tests_recipe;
 #[cfg(test)]

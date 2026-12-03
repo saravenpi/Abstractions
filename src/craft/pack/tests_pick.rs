@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::Pack;
+use super::pick::tier::Breaker;
 use super::pick::{Knocked, chips, piece, stone_of, take};
 use super::tune::HANDFUL;
 use crate::craft::matter::{Mineral, Stuff};
@@ -139,8 +140,8 @@ fn breaking_a_rock_sprays_five_outward_chips() {
     }
 }
 
-/// Hatchets (`Intent::Cut`) fell trees in two hits with double wood logs, and pickaxes (`Intent::Crush`)
-/// boost rock breaking and underground digging depth and ore yield.
+/// Hatchets (`Intent::Cut`) fell trees in two hits with double wood logs, and a pickaxe or a hammer
+/// digs deeper and yields more ore than bare hands.
 #[test]
 fn cut_and_crush_tools_boost_chopping_and_mining() {
     use super::pick::chop::{apply_chop, chop_power};
@@ -162,8 +163,8 @@ fn cut_and_crush_tools_boost_chopping_and_mining() {
     assert!(apply_chop(TreeId(5), axe, &mut felled, &mut pack).0);
     assert!(pack.count_of(&Stuff::Wood(WoodKind::Log)) >= 6);
 
-    let (bare_d, bare_c) = dig_power(None);
-    let (pick_d, pick_c) = dig_power(Some(Intent::Crush));
+    let (bare_d, bare_c) = dig_power(Breaker::Hands);
+    let (pick_d, pick_c) = dig_power(Breaker::Pick);
     assert!(pick_d > bare_d && pick_c > bare_c);
     let u = Universe::new(33);
     let rec = u.planet(u.home()).record;
@@ -179,23 +180,28 @@ fn cut_and_crush_tools_boost_chopping_and_mining() {
     assert!(kg_pick > kg_bare * 2.0);
 }
 
-/// Six-tier mining progression gates harder minerals and deeper dig strata by pickaxe tier.
+/// The ladder gates the stones by the tier of the pick their own head makes, one lower, and deeper
+/// strata by tier: every stone of the ground but copper, siderite, corundum, moissanite and
+/// lonsdaleite breaks by hand, and each of those needs the pick made of the one before it.
 #[test]
 fn six_tier_mining_progression_and_depth_limits() {
     use super::pick::tier::{dig_depth_limit, mineral_tier, quarry_scale, tool_tier};
     use crate::craft::wield::Held;
 
-    assert_eq!(mineral_tier(Mineral::Basalt), 0);
-    assert_eq!(mineral_tier(Mineral::Copper), 0);
-    assert_eq!(mineral_tier(Mineral::Ironstone), 1);
-    assert_eq!(mineral_tier(Mineral::Siderite), 1);
-    assert_eq!(mineral_tier(Mineral::Ilmenite), 2);
-    assert_eq!(mineral_tier(Mineral::Chromite), 2);
-    assert_eq!(mineral_tier(Mineral::Wolframite), 3);
-    assert_eq!(mineral_tier(Mineral::Corundum), 3);
-    assert_eq!(mineral_tier(Mineral::Osmium), 4);
-    assert_eq!(mineral_tier(Mineral::Moissanite), 4);
-    assert_eq!(mineral_tier(Mineral::Lonsdaleite), 5);
+    let rungs = [
+        (Mineral::Copper, 1),
+        (Mineral::Siderite, 2),
+        (Mineral::Corundum, 3),
+        (Mineral::Moissanite, 4),
+        (Mineral::Lonsdaleite, 4),
+    ];
+    for mineral in Mineral::ALL {
+        let want = rungs
+            .iter()
+            .find(|(rung, _)| *rung == mineral)
+            .map_or(0, |(_, tier)| *tier);
+        assert_eq!(mineral_tier(mineral), want, "{mineral:?}");
+    }
     assert_eq!(tool_tier(&Held::default()), 0);
     assert!((quarry_scale(&Held::default(), Mineral::Basalt) - 0.45).abs() < 1e-6);
     assert_eq!(dig_depth_limit(0), 1.2);

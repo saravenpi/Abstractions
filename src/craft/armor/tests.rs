@@ -16,23 +16,27 @@ fn piece(slot: ArmorSlot, mineral: Mineral, shielded: bool) -> Armor {
     }
 }
 
-/// Defense scales strictly across all six mineral tiers, with Lonsdaleite at ~82 percent.
+/// Defense follows the strength, toughness and hardness of the plate: basalt, ironstone, jade,
+/// meteoric iron, corundum, osmium, moissanite, then lonsdaleite at about 82 percent. A brittle ore
+/// that no smelting turns into metal guards less than the metal and the tough crystals.
 #[test]
-fn armor_defense_scales_across_all_six_mineral_tiers() {
-    let basalt = piece(ArmorSlot::Chest, Mineral::Basalt, false).defense();
-    let ironstone = piece(ArmorSlot::Chest, Mineral::Ironstone, false).defense();
-    let siderite = piece(ArmorSlot::Chest, Mineral::Siderite, false).defense();
-    let chromite = piece(ArmorSlot::Chest, Mineral::Chromite, false).defense();
-    let corundum = piece(ArmorSlot::Chest, Mineral::Corundum, false).defense();
-    let wolframite = piece(ArmorSlot::Chest, Mineral::Wolframite, false).defense();
-    let moissanite = piece(ArmorSlot::Chest, Mineral::Moissanite, false).defense();
-    let osmium = piece(ArmorSlot::Chest, Mineral::Osmium, false).defense();
-    let lonsdaleite = piece(ArmorSlot::Chest, Mineral::Lonsdaleite, false).defense();
-    assert!(lonsdaleite > osmium && osmium > moissanite);
-    assert!(moissanite > wolframite && wolframite > corundum);
-    assert!(corundum > chromite && chromite > siderite);
-    assert!(siderite > ironstone && ironstone > basalt);
-    assert!((0.80..=0.84).contains(&lonsdaleite));
+fn armor_defense_follows_the_plate_mineral() {
+    let defense = |m: Mineral| piece(ArmorSlot::Chest, m, false).defense();
+    let ladder = [
+        Mineral::Basalt,
+        Mineral::Ironstone,
+        Mineral::Jade,
+        Mineral::Siderite,
+        Mineral::Corundum,
+        Mineral::Osmium,
+        Mineral::Moissanite,
+        Mineral::Lonsdaleite,
+    ];
+    for pair in ladder.windows(2) {
+        assert!(defense(pair[0]) < defense(pair[1]), "{pair:?}");
+    }
+    assert!(defense(Mineral::Wolframite) < defense(Mineral::Siderite));
+    assert!((0.80..=0.84).contains(&defense(Mineral::Lonsdaleite)));
 }
 
 /// Full Lonsdaleite Aegis grants ~1,400 J shield, outscaling lower-tier shielded sets.
@@ -45,15 +49,15 @@ fn aegis_shield_scales_up_to_lonsdaleite_apex() {
             .sum()
     };
     let copper = set_shield(Mineral::Copper);
-    let cobalt = set_shield(Mineral::Cobaltite);
-    let wolfram = set_shield(Mineral::Wolframite);
+    let siderite = set_shield(Mineral::Siderite);
+    let corundum = set_shield(Mineral::Corundum);
     let osmium = set_shield(Mineral::Osmium);
     let lons = set_shield(Mineral::Lonsdaleite);
     assert_eq!(
         piece(ArmorSlot::Chest, Mineral::Lonsdaleite, false).shield_joules(),
         0.0
     );
-    assert!(lons > osmium && osmium > wolfram && wolfram > cobalt && cobalt > copper);
+    assert!(lons > osmium && osmium > corundum && corundum > siderite && siderite > copper);
     assert!(
         (lons - 1396.0).abs() < 30.0,
         "lonsdaleite shield was {lons}"

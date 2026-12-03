@@ -32,34 +32,6 @@ pub const SIGHT: f32 = 12.0;
 /// The key that picks a stone up off the ground.
 pub const PICK_KEY: bevy::input::keyboard::KeyCode = bevy::input::keyboard::KeyCode::KeyH;
 
-/// Linear RGB of each mineral, in the order of [`crate::craft::matter::Mineral::ALL`].
-pub const STONE_TONES: [[f32; 3]; 24] = [
-    [0.10, 0.10, 0.11],
-    [0.03, 0.03, 0.04],
-    [0.30, 0.27, 0.23],
-    [0.70, 0.80, 0.88],
-    [0.88, 0.80, 0.82],
-    [0.14, 0.46, 0.26],
-    [0.32, 0.14, 0.11],
-    [0.12, 0.56, 0.36],
-    [0.86, 0.78, 0.12],
-    [0.22, 0.24, 0.28],
-    [0.72, 0.34, 0.18],
-    [0.78, 0.64, 0.20],
-    [0.44, 0.46, 0.50],
-    [0.16, 0.32, 0.72],
-    [0.78, 0.14, 0.14],
-    [0.54, 0.24, 0.74],
-    [0.16, 0.15, 0.19],
-    [0.64, 0.86, 0.92],
-    [0.36, 0.38, 0.44],
-    [0.24, 0.22, 0.26],
-    [0.86, 0.12, 0.28],
-    [0.48, 0.64, 0.84],
-    [0.16, 0.78, 0.68],
-    [0.92, 0.82, 0.34],
-];
-
 /// Seconds a notice of what the robot picked up shows on the prompt line.
 pub const NOTICE: f32 = 2.5;
 
@@ -85,3 +57,19 @@ pub const LOG_VOLUME: f32 = 2.0;
 
 /// Most logs a falling tree gives past the usual ones, however large: a giant fills a pack, not three.
 pub const TIMBER_MOST: u16 = 16;
+
+/// Hardness a pick head must reach to bite at a tier, as `(tier, Mohs)`: any stone from Mohs 3 is a
+/// stone pick, corundum from 8.5 cuts at tier 4, silicon carbide and diamond from 9.25 at tier 5.
+pub const BITE: [(u8, f32); 3] = [(1, 3.0), (4, 8.5), (5, 9.25)];
+
+/// Strength a tough metal head must reach to hold at a tier, as `(tier, MPa)`: native copper at
+/// tier 2, meteoric iron at tier 3.
+pub const METAL: [(u8, f32); 2] = [(2, 200.0), (3, 350.0)];
+
+/// Fracture toughness from which a head counts as a tough metal that holds by its strength, in
+/// MPa·m^0.5: native copper and iron, nephrite and corundum reach it, brittle ores do not.
+pub const TOUGH: f32 = 4.0;
+
+/// Fracture toughness under which a head shatters on rock and makes a pick one tier lower, in
+/// MPa·m^0.5: glass, obsidian and ice.
+pub const BRITTLE: f32 = 1.0;

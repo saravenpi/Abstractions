@@ -146,9 +146,17 @@ const CLUB: [Move; 6] = swung(
     [0.30, 0.12, 0.52],
 );
 
-/// Every timing table: ids 1 to 10 for the hand weapons, 20 to 26 for the guns. The animation
+/// Pickaxe: the hammer's overhead blows, a little slower, as the point must be pulled free.
+const PICKAXE: [Move; 6] = swung(
+    [[0.28, 0.08, 0.38], [0.26, 0.08, 0.38], [0.34, 0.10, 0.50]],
+    [0.60, 0.10, 0.60],
+    [0.32, 0.10, 0.48],
+    [0.36, 0.12, 0.62],
+);
+
+/// Every timing table: ids 1 to 11 for the hand weapons and the pickaxe, 20 to 26 for the guns. The animation
 /// family a weapon plays these on is its `moveset`.
-pub const MOVESETS: [Moveset; 17] = [
+pub const MOVESETS: [Moveset; 18] = [
     Moveset {
         id: 1,
         moves: &KNIFE,
@@ -185,6 +193,10 @@ pub const MOVESETS: [Moveset; 17] = [
     Moveset {
         id: 10,
         moves: &CLUB,
+    },
+    Moveset {
+        id: 11,
+        moves: &PICKAXE,
     },
     Moveset {
         id: 20,

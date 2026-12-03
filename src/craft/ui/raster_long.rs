@@ -1,6 +1,6 @@
-//! Pictures of the heads of the long two-handed tools: the greatsword, the glaive and the maul,
-//! drawn on the same diagonal as every other tool so they read apart from the sword, the spear
-//! and the hammer at the smallest size.
+//! Pictures of the heads of the long two-handed tools, the greatsword, the glaive and the maul, and
+//! of the pickaxe, drawn on the same diagonal as every other tool so they read apart from the sword,
+//! the spear and the hammer at the smallest size.
 
 use super::raster::Spot;
 
@@ -37,4 +37,15 @@ pub(super) fn maul(at: Spot) -> bool {
     let core = (0.0..=0.24).contains(&t) && v.abs() <= 0.16;
     let faces = (0.03..=0.21).contains(&t) && v.abs() <= 0.25;
     core || faces
+}
+
+/// Returns whether `at` is on a pickaxe head: a bar across the shaft that sweeps back and narrows to
+/// a point at each end, over a socket on the shaft.
+pub(super) fn pick(at: Spot) -> bool {
+    let (t, v) = (at.back, at.side);
+    let reach = (v.abs() / 0.31).min(1.0);
+    let bow = 0.1 + 0.08 * reach * reach;
+    let bar = (t - bow).abs() <= 0.055 * (1.0 - reach);
+    let eye = (0.05..=0.19).contains(&t) && v.abs() <= 0.06;
+    bar || eye
 }

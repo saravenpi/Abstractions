@@ -21,10 +21,10 @@ use crate::ui::{Role, Tone, label, meter, stat, text, theme};
 /// [`stack_keys`] gives the hints.
 fn stack_hint(stuff: &Stuff) -> String {
     match *stuff {
-        Stuff::Mineral(m) => m.where_found().to_string(),
+        Stuff::Mineral(m) => m.where_found(),
         Stuff::Wood(_) => "Used for planks, chests, sticks and weapon stocks".to_string(),
-        Stuff::Charge(_) => "Propellant combined with minerals for bullets".to_string(),
-        Stuff::Bullet(_) => "Loads a pistol or a rifle".to_string(),
+        Stuff::Charge(_) => "Propellant for bullets, rounds and launcher shells".to_string(),
+        Stuff::Bullet(_) => "Loads a pistol, a rifle, a shotgun or a carbine".to_string(),
         Stuff::Round(ammo, load) => round_hint(ammo, load),
         Stuff::Placeable(_) => "Placed from the hotbar where the robot looks".to_string(),
         Stuff::Backpack(_) => "Worn, it adds rows of slots".to_string(),

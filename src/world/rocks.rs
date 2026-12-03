@@ -8,11 +8,16 @@
 
 mod id;
 mod save;
+#[cfg(test)]
+pub mod stage;
 mod stand;
 mod stone;
 mod taken;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_veins;
+mod tone;
 pub mod tune;
 mod veins;
 

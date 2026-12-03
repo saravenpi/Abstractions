@@ -14,12 +14,10 @@ use bevy::prelude::*;
 use self::aim::Aim;
 use self::tier::{mineral_tier, quarry_scale, tier_name, tool_tier};
 use super::notice::Notice;
-use super::tune::{
-    FIST_JOULES, FIST_MASS, FIST_STIFFNESS, HANDFUL, NOTICE, PICK_KEY, PIECE_SPEED, STONE_TONES,
-};
+use super::tune::{FIST_JOULES, FIST_MASS, FIST_STIFFNESS, HANDFUL, NOTICE, PICK_KEY, PIECE_SPEED};
 use super::{Pack, Stack};
 use crate::audio::{Body, Impact, Outer};
-use crate::craft::build::{Intent, Place, swing};
+use crate::craft::build::{Place, swing};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
@@ -79,15 +77,6 @@ pub struct Knocked {
 /// gives no stone to knap.
 pub fn stone_of(rock: &Rock) -> Option<Mineral> {
     mineral_of(rock.plant)
-}
-
-/// Multiplier for rock breaking and digging: `Intent::Crush` (pickaxe/hammer) boosts speed and yield.
-pub(super) fn crush_scale(held: &Held) -> f32 {
-    match held.0.as_ref().map(|h| h.intent) {
-        Some(Intent::Crush) => 2.5,
-        Some(_) => 1.25,
-        None => 1.0,
-    }
 }
 
 /// Breaks a scaled piece off `rock`, stowing up to `room` kg and recording the mass removed.
@@ -204,7 +193,7 @@ pub(super) fn piece(stone: Mineral, knocked: &Knocked, (kilograms, up): (f32, Ve
         at: knocked.at,
         velocity: up * PIECE_SPEED,
         radius,
-        colour: STONE_TONES[stone as usize],
+        colour: stone.linear(),
         wet: false,
         tag: None,
     }
@@ -215,7 +204,7 @@ pub(super) fn chips(stone: Mineral, knocked: &Knocked, (kilograms, up): (f32, Ve
     let volume = kilograms / stone.material().density;
     let base = (3.0 * volume / (4.0 * std::f32::consts::PI)).cbrt();
     let (u, v) = up.any_orthonormal_pair();
-    let tone = STONE_TONES[stone as usize];
+    let tone = stone.linear();
     std::array::from_fn(|k| {
         let angle = k as f32 * std::f32::consts::TAU / 5.0 + 0.35;
         let out = u * angle.cos() + v * angle.sin();

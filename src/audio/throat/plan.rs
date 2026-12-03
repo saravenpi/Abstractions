@@ -6,11 +6,11 @@
 //! its pitch and its pace.
 
 use super::notes::{NOTES, Note, notes};
-use super::shape::{Mood, Organ, Source, lowered, mood, organ};
-use super::tune::{LEVEL, MUFFLE};
+use super::shape::{Mood, Organ, Source, mood, organ, temper};
+use super::tune::{LEVEL, LOWERED_PREDATOR, MUFFLE};
 use crate::audio::call::Call;
 use crate::audio::dsp::rand::Rand;
-use crate::audio::voice::{Heft, heft};
+use crate::audio::voice::{Heft, angry, heft, predator};
 use crate::life::signs::calls::{Cry, Timbre, Voice};
 
 /// Share by which the formants of a young rise over those of its parents: a shorter tract.
@@ -63,7 +63,8 @@ fn individual(one: u8) -> (f32, f32) {
 }
 
 /// Returns the three formants of `voice` calling `cry`: odd multiples of half the spacing, moved by the
-/// vowel of its print, higher for a young, lower for a larynx lowered to roar.
+/// vowel of its print, higher for a young, lower for a larynx lowered to roar, lowest for an angry
+/// predator, which cheats on its size.
 fn formants(voice: &Voice, cry: Cry) -> [f32; 3] {
     let vowel = [
         0.85 + 0.1 * f32::from(voice.print & 3),
@@ -72,7 +73,8 @@ fn formants(voice: &Voice, cry: Cry) -> [f32; 3] {
     ];
     let reach = match cry {
         Cry::Young => YOUNG_FORMANT,
-        c if lowered(c) => LOWERED_FORMANT,
+        c if angry(c) && predator(voice.timbre) => LOWERED_PREDATOR,
+        c if angry(c) => LOWERED_FORMANT,
         _ => 1.0,
     };
     let hoot = if voice.timbre == Timbre::Hoot {
@@ -129,7 +131,7 @@ fn strained(call: &Call, organ: &Organ) -> (Mood, Heft) {
 /// rougher, longer and louder the harder it is pushed.
 pub fn plan(call: &Call, rand: &mut Rand) -> Plan {
     let voice = call.voice;
-    let organ = organ(voice.timbre, voice.print);
+    let organ = temper(organ(voice.timbre, voice.print), call);
     let (mood, heft) = strained(call, &organ);
     let (pitch, pace) = individual(call.one);
     let mut hz = voice.hz * mood.rise * pitch * rand.range(0.97, 1.03);

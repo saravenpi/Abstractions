@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Big animals sound big. Each species has a calm voice and an angry one: at rest a large hunter huffs and rumbles, and when it threatens, chases or attacks it roars in three layers, a low body with a deeper sub, the grit of a growl, and a high, rough scream over them. A big animal draws a breath before it roars and blows it out after, and a hunter that threatens sounds bigger than it is. Bosses sound bigger than their size. Big browsers and big swimmers bellow and moan instead of hooting or whistling, big fliers screech, and small grazers stay soft.
 - Aiming at dug ground, the prompt says how deep the hole is: "Dig ground, 0.4 m down". A pick at its depth limit now says so, "This pick digs to 2.5 m. A copper pickaxe digs to 4.5 m.", instead of calling the stone too hard.
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.

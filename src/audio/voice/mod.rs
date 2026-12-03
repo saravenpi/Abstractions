@@ -9,9 +9,14 @@
 //! roughness that makes a scream a scream (Arnal et al. 2015, Current Biology 25, 2051-2056). And a
 //! screech, phase modulation off the harmonics of a whistle, which grates as roughness grows.
 //!
+//! Each species has a calm and an angry voice (`anger`): a big call in anger is three layers, the
+//! low body with its sub, the grit of a growl, and a high scream over it.
+//!
 //! Every call is synthesised live in a voice of `throat`, so these layers cost three sine reads a
-//! sample each and no buffer.
+//! sample each and no buffer; the grit and the scream add a noise draw, a second train of pulses
+//! and one resonance while they sound.
 
+mod anger;
 mod layers;
 #[cfg(test)]
 mod rig;
@@ -19,9 +24,12 @@ mod size;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_anger;
+#[cfg(test)]
 mod tests_reach;
 pub mod tune;
 
+pub(super) use anger::{angry, predator};
 pub(super) use layers::Layers;
 pub use size::far;
 pub(super) use size::{Heft, heft};

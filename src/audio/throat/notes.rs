@@ -2,11 +2,14 @@
 //! the breaths around them.
 //!
 //! The voiced notes keep the rhythm of `crate::life::signs::calls::rhythm`, the one the calling body
-//! moves its mouth to. A big breather snorts before a threat and blows before an alarm, as deer and
-//! horses do, and a dying animal lets out a last breath after its cry.
+//! moves its mouth to. A breather snorts before a threat and a big one blows before an alarm, as deer
+//! and horses do. A big breather draws a long breath before it roars and blows it out after an angry
+//! call, and a dying animal lets out a last breath after its cry.
 
 use super::shape::{Mood, Organ, Source};
+use super::tune::{EXHALE, INHALE, INHALE_KG};
 use crate::audio::call::Call;
+use crate::audio::voice::angry;
 use crate::life::signs::calls::{Cry, rhythm};
 use crate::render::smoothstep;
 
@@ -32,6 +35,8 @@ pub struct Note {
     pub rough: [f32; 2],
     /// False for a breath with no voice in it.
     pub voiced: bool,
+    /// True for a breath drawn in, which swells to its end instead of dying away.
+    pub inhale: bool,
     /// Level against the call.
     pub gain: f32,
 }
@@ -44,6 +49,7 @@ impl Note {
         pitch: [1.0; 3],
         rough: [0.0; 2],
         voiced: true,
+        inhale: false,
         gain: 0.0,
     };
 
@@ -63,15 +69,16 @@ impl Note {
     }
 
     /// Returns the envelope at `u`: a smooth rise and fall that start and end on zero, with a body that
-    /// sinks a little as the breath runs out, and quickly for a breath.
+    /// sinks a little as the breath runs out, quickly for a breath out, and swells for a breath in.
     pub fn envelope(&self, u: f32) -> f32 {
         let t = u * self.len;
         let attack = (0.15 * self.len).clamp(0.004, 0.06);
         let release = (0.25 * self.len).clamp(0.006, 0.12);
         let edges = smoothstep(0.0, attack, t) * smoothstep(0.0, release, self.len - t);
-        let body = match self.voiced {
-            true => 1.0 - 0.3 * u,
-            false => (1.0 - u) * (1.0 - u),
+        let body = match (self.voiced, self.inhale) {
+            (true, _) => 1.0 - 0.3 * u,
+            (false, true) => u * u,
+            (false, false) => (1.0 - u) * (1.0 - u),
         };
         self.gain * edges * body
     }
@@ -88,9 +95,22 @@ fn breath(at: f32, len: f32, gain: f32) -> Note {
     }
 }
 
-/// Returns the breath before `call`, if it has one: a snort before the threat of a breather, a blow
-/// before the alarm of a big one.
+/// Returns true when `call` made by `organ` comes from a body that breathes and is big enough to
+/// draw breath before a roar and blow it out after.
+fn heaves(call: &Call, organ: &Organ) -> bool {
+    matches!(organ.source, Source::Larynx | Source::Breath) && call.mass >= INHALE_KG
+}
+
+/// Returns the breath before `call`, if it has one: a long breath drawn in before the roar of a big
+/// breather, a snort before the threat of a smaller one, a blow before the alarm of a big one.
 fn lead(call: &Call, organ: &Organ, len: f32) -> Option<Note> {
+    if call.cry == Cry::Threat && heaves(call, organ) {
+        let draw = (INHALE.0 * len).clamp(INHALE.1, INHALE.2);
+        return Some(Note {
+            inhale: true,
+            ..breath(0.0, draw, INHALE.3)
+        });
+    }
     let breathes = matches!(organ.source, Source::Larynx | Source::Breath);
     let snorts = match call.cry {
         Cry::Threat => breathes,
@@ -120,14 +140,28 @@ pub fn notes(call: &Call, organ: &Organ, mood: &Mood, pace: f32) -> ([Note; NOTE
             pitch: [pitch(0, lift), pitch(1, lift), pitch(2, lift)],
             rough: mood.rough.map(|r| organ.rough + r),
             voiced: organ.source != Source::Breath,
+            inhale: false,
             gain: 1.0,
         };
         count += 1;
     }
-    if call.cry == Cry::Death {
-        let last = notes[count - 1];
-        notes[count] = breath(last.at + last.len, 0.5 * last.len, 0.5);
+    if let Some(after) = notes[..count]
+        .last()
+        .and_then(|last| tail(call, organ, last))
+    {
+        notes[count] = after;
         count += 1;
     }
     (notes, count)
+}
+
+/// Returns the breath after the `last` note of `call`, if it has one: the last breath of a dying
+/// animal, or a big breather blowing out after an angry call.
+fn tail(call: &Call, organ: &Organ, last: &Note) -> Option<Note> {
+    let end = last.at + last.len;
+    match call.cry {
+        Cry::Death => Some(breath(end, 0.5 * last.len, 0.5)),
+        c if angry(c) && heaves(call, organ) => Some(breath(end, EXHALE.0 * last.len, EXHALE.1)),
+        _ => None,
+    }
 }

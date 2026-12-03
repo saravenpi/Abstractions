@@ -70,6 +70,11 @@ impl Folds {
         }
     }
 
+    /// Returns how open the folds are now, 0 shut to about 1: what gates the grit of a growl.
+    pub fn open(&self) -> f32 {
+        self.flow.clamp(0.0, 1.5)
+    }
+
     /// Draws the length and height of the next period for a voice of roughness `rough`.
     fn cycle(&mut self, rough: f32, noise: &mut Noise) {
         let jitter = 0.008 + 0.05 * rough;

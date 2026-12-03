@@ -1,9 +1,10 @@
 //! What the size of a body and the strain of a cry add to a call, worked out once when it starts:
-//! how loud it is beside the animal, the sub under a big one, the buzz of a scream and the screech
-//! of a whistle in pain.
+//! how loud it is beside the animal, the sub under a big one, the grit and the scream of an angry
+//! one, the buzz of a scream and the screech of a whistle in pain.
 
+use super::anger::{grit, ratio, ring, scream, sub};
 use super::tune::{
-    BUZZ_FORCE, BUZZ_HZ, BUZZ_KG, FAR_KG, LOUD, REF_KG, SCREECH, STRAIN, SUB, SUB_KG,
+    BUZZ_FORCE, BUZZ_HZ, BUZZ_KG, FAR_KG, LOUD, REF_KG, SCREAM_RATIO, SCREAM_RING, SCREECH, STRAIN,
 };
 use crate::audio::call::{Call, MOST_FORCE};
 use crate::life::signs::calls::Cry;
@@ -24,6 +25,14 @@ pub struct Heft {
     pub buzz: (f32, f32),
     /// Index in radians of the screech of a whistle at full roughness, 0 for none.
     pub screech: f32,
+    /// Level of the grit of a growl against the folds, 0 for none.
+    pub grit: f32,
+    /// Level of the scream over the body, 0 for none.
+    pub scream: f32,
+    /// Ratio of the pitch of the scream over that of the body.
+    pub ratio: f32,
+    /// Hertz of the resonance the scream rings.
+    pub ring: f32,
 }
 
 impl Heft {
@@ -35,18 +44,16 @@ impl Heft {
         sub: 0.0,
         buzz: (0.0, BUZZ_HZ.1),
         screech: 0.0,
+        grit: 0.0,
+        scream: 0.0,
+        ratio: SCREAM_RATIO.0,
+        ring: SCREAM_RING.0,
     };
 }
 
 /// Returns the gain beside it of an animal of `mass` kilograms against one of [`REF_KG`].
 pub fn loud(mass: f32) -> f32 {
     (mass.max(1e-4) / REF_KG).powf(LOUD.0).clamp(LOUD.1, LOUD.2)
-}
-
-/// Returns the level of the sub under the larynx of an animal of `mass` kilograms: none under the
-/// first mass of [`SUB_KG`], full past the second.
-pub fn sub(mass: f32) -> f32 {
-    SUB * smoothstep(SUB_KG.0, SUB_KG.1, mass)
 }
 
 /// Returns the depth of the buzz of `cry` pushed by `force`: none in a calm call, a rattle in a
@@ -70,16 +77,22 @@ fn rate(mass: f32) -> f32 {
 }
 
 /// Returns what size and strain add to `call`, voiced through a larynx when `larynx` and through a
-/// syrinx when `syrinx`: the sub needs folds to drive it, the screech a pure tone to bend.
+/// syrinx when `syrinx`: the sub, the grit and the scream need folds to drive them, the screech a
+/// pure tone to bend.
 pub fn heft(call: &Call, (larynx, syrinx): (bool, bool)) -> Heft {
     let (rough, gain, stretch) = STRAIN[usize::from(call.force.min(MOST_FORCE))];
+    let folds = |level: f32| if larynx { level } else { 0.0 };
     Heft {
         gain: loud(call.mass) * gain,
         rough,
         stretch,
-        sub: if larynx { sub(call.mass) } else { 0.0 },
+        sub: folds(sub(call)),
         buzz: (depth(call.cry, call.force), rate(call.mass)),
         screech: if syrinx { SCREECH.0 } else { 0.0 },
+        grit: folds(grit(call)),
+        scream: folds(scream(call)),
+        ratio: ratio(call.voice.print),
+        ring: ring(call.mass),
     }
 }
 

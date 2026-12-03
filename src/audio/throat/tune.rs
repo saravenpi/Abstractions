@@ -48,3 +48,47 @@ pub const MUFFLE: (f32, f32) = (650.0, 0.5);
 
 /// Share of the level the voice of the companion keeps while an animal calls: it ducks under.
 pub const BUDDY_UNDER: f32 = 0.5;
+
+/// Factor of the formants of an angry predator that lowers its larynx, lower than the 0.8 of any
+/// other animal: the size cheat of a hunter that threatens.
+pub const LOWERED_PREDATOR: f32 = 0.68;
+
+/// Roughness, 0 to 1, an angry call adds to the folds: more subharmonics and chaos.
+pub const ANGRY_ROUGH: f32 = 0.15;
+
+/// Roughness and share of breath of the calm voice of a predator: a huff and a rumble, not a growl.
+pub const CALM_PREDATOR: (f32, f32) = (0.08, 0.55);
+
+/// Pitch factors at the start, middle and end of a note of the calm voice of a predator: low, falling.
+pub const CALM_PITCH: [f32; 3] = [0.9, 0.88, 0.7];
+
+/// Masses in kilograms between which a whistle roughens into a screech: big air animals screech,
+/// bird-sized ones keep a clean whistle.
+pub const SCREECH_KG: (f32, f32) = (5.0, 80.0);
+
+/// Roughness a syrinx of a big animal adds to every note, at full size.
+pub const SCREECH_ROUGH: f32 = 0.35;
+
+/// Kilograms from which a breather draws breath before it roars and blows it out after an angry call.
+pub const INHALE_KG: f32 = 30.0;
+
+/// Share of the length of a note an inhale lasts, its shortest and longest in seconds, and its level.
+pub const INHALE: (f32, f32, f32, f32) = (0.6, 0.18, 0.7, 0.5);
+
+/// Share of the length of the last note the breath after an angry call lasts, and its level.
+pub const EXHALE: (f32, f32) = (0.5, 0.35);
+
+/// Roughness the scream adds over the note, 0 to 1: it breaks into chaos before the body does.
+pub const SCREAM_ROUGH: f32 = 0.35;
+
+/// Share of breath in the scream.
+pub const SCREAM_BREATH: f32 = 0.25;
+
+/// Resonance of the ring of the scream: broad, a strained, open throat.
+pub const SCREAM_Q: f32 = 1.2;
+
+/// Share of the scream that passes its ring untouched.
+pub const SCREAM_DIRECT: f32 = 0.3;
+
+/// Shares of a note between which the scream swells in: the roar opens low and the scream joins it.
+pub const SCREAM_SWELL: (f32, f32) = (0.08, 0.4);

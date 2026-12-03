@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Drag the robot on the Pack tab to turn it and see it from another side. It turns about its height only; let go, it spins on for a moment and eases back into its slow turn from where you left it. The hint sits under the robot.
+
 ### Changed
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.

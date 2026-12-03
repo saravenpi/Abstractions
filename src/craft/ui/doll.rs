@@ -1,6 +1,7 @@
 //! The live picture of the robot on the pack screen: a second robot body, built from the shared
 //! look of every body, stands on a render layer of its own in front of a camera that draws into
-//! a small image, and turns slowly. The screen shows the image.
+//! a small image, and turns slowly; a drag on its picture turns it by hand ([`super::spin`]). The
+//! screen shows the image.
 //!
 //! The doll is a puppet as the robots of other players are, so it is posed and painted by the
 //! same systems. It hangs from the stage, so nothing takes it for a player standing in the world.
@@ -22,9 +23,9 @@ use bevy::render::render_resource::TextureFormat;
 use bevy::render::view::{Msaa, Tonemapping};
 
 use super::Workshop;
+use super::spin::{Spin, grab, turn};
 use super::tune::{
     DOLL_AMBIENT, DOLL_DISTANCE, DOLL_FOV, DOLL_LAYER, DOLL_LIGHT, DOLL_MIDDLE, DOLL_PIXELS,
-    DOLL_TURN,
 };
 use crate::avatar::{Looks, Outfit, Stock, puppet};
 use crate::craft::pack::Pack;
@@ -94,7 +95,13 @@ pub(super) fn stage(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     let mut picture = Image::new_target_texture(width, height, TextureFormat::Rgba8UnormSrgb, None);
     picture.sampler = ImageSampler::nearest();
     let image = images.add(picture);
-    let pivot = (Pivot, Bare, Transform::default(), Visibility::default());
+    let pivot = (
+        Pivot,
+        Bare,
+        Spin::default(),
+        Transform::default(),
+        Visibility::default(),
+    );
     commands.spawn((
         (Name::new("Pack doll"), Stage(image.clone())),
         (Transform::default(), Visibility::default()),
@@ -130,13 +137,6 @@ pub(super) fn dress(pack: Res<Pack>, mut dolls: Query<&mut Outfit, With<Doll>>) 
     }
 }
 
-/// Turns the doll slowly about its height.
-pub(super) fn turn(time: Res<Time>, mut pivots: Query<&mut Transform, With<Pivot>>) {
-    for mut pivot in &mut pivots {
-        pivot.rotate_y(DOLL_TURN * time.delta_secs());
-    }
-}
-
 /// Gives the node of the pack screen the image of the stage, once both exist.
 pub(super) fn show(
     stages: Query<&Stage>,
@@ -152,7 +152,7 @@ pub(super) fn show(
 }
 
 /// Registers the doll: its stage while the pack screen shows it and the stores it needs exist,
-/// its robot, what it wears, its turn and its picture on the screen.
+/// its robot, what it wears, its picture on the screen, and its turn, by hand or on its own.
 pub(super) fn plugin(app: &mut App) {
     let wanted = any_with_component::<DollView>
         .and_then(not(any_with_component::<Stage>))
@@ -170,7 +170,7 @@ pub(super) fn plugin(app: &mut App) {
             body.run_if(bodies),
             dress.run_if(dressed),
             show.run_if(any_with_component::<Stage>.and_then(unseen)),
-            turn.run_if(any_with_component::<Pivot>),
+            (grab, turn).chain().run_if(any_with_component::<Pivot>),
         )
             .chain()
             .run_if(in_state(Workshop::Open)),

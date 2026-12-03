@@ -48,6 +48,16 @@ pub const DOLL_MIDDLE: f32 = -0.035;
 /// Turn of the doll, in radians per second: a full turn in a little over twenty seconds.
 pub const DOLL_TURN: f32 = 0.3;
 
+/// Turns of the doll a drag across the whole width of its picture makes.
+pub const DOLL_GRAB: f32 = 1.0;
+
+/// Time in seconds over which the doll let go of eases from the speed of the drag back into its
+/// slow turn: about two thirds of the way in this time.
+pub const DOLL_EASE: f32 = 0.6;
+
+/// Fastest the doll spins on after a fling, in radians per second.
+pub const DOLL_FLING: f32 = 12.0;
+
 /// Illuminance of the light on the doll, in lux, at the default exposure of its camera.
 pub const DOLL_LIGHT: f32 = 4000.0;
 

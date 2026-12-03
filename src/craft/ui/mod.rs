@@ -12,8 +12,9 @@
 //! - Every tool has one icon, drawn from its parts and kept as an image, in all these places;
 //!   every material has the icon of what it is.
 //!
-//! - The Pack tab shows the robot itself, turning slowly, with the armor slots beside the parts
-//!   they cover and its health, shield and armor under it; the grid of the pack stands apart.
+//! - The Pack tab shows the robot itself, turning slowly, and a drag on it turns it by hand
+//!   (`spin`), with the armor slots beside the parts they cover and its health, shield and
+//!   armor under it; the grid of the pack stands apart.
 //! - The mouse picks an item up onto the pointer and puts it down, or drags it, between the grid,
 //!   the hotbar, the armor slots and the backpack slot ([`drag`], `hold`, `send`).
 //!
@@ -69,6 +70,7 @@ mod send;
 mod sheet;
 mod shelf;
 pub mod slots;
+mod spin;
 mod tiles;
 mod tune;
 mod view;
@@ -123,6 +125,8 @@ mod tests_preview3d;
 mod tests_rounds;
 #[cfg(test)]
 mod tests_send;
+#[cfg(test)]
+mod tests_spin;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;

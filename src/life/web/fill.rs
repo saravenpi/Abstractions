@@ -167,7 +167,7 @@ fn consumer(seed: u64, web: &Web, index: usize, setting: &Setting) -> ((Plan, u8
         level,
     };
     let plan = plan(habitat, setting, &mut rng);
-    let form = (plan, rng.below(u32::from(body::archetypes(plan))) as u8);
+    let form = (plan, body::pick(plan, &mut rng));
     let (form, mass) = mass(form, (habitat, niche, level), setting, &mut rng);
     (form, role, mass)
 }

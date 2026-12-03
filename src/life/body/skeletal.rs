@@ -1,29 +1,41 @@
 //! Skeletal archetypes: the quadruped grazer, the towering titan browser, the agile biped runner,
 //! the winged flyer (or terror-bird strider), the armoured siege charger, the apex theropod predator,
-//! the skeletal hexapod stalker and the sail-backed behemoth.
+//! the skeletal hexapod stalker, the sail-backed behemoth, the sprawling lizard, the long low weasel,
+//! the heavy brute, the shelled tortoise, the tall deer, the eight-legged strider and the segmented
+//! crawler.
 
 mod giants;
+mod low;
+mod odds;
+mod stout;
+mod torso;
+
+pub use odds::{pick, skeleton};
 
 use bevy::math::Vec3;
 
+use self::torso::{Trunk, draw, dress};
 use super::frame::aim;
 use super::head::head;
 use super::leg::{LegSpec, legs, seat, stance};
 use super::make::Make;
 use super::piece::piece;
-use super::trunk::{armour, flat, neck, tail};
+use super::segmented::{arachnid, legged};
+use super::trunk::{DROOP, armour, flat, neck, tail};
 use super::{Knee, PartKind, ShapeKind, Wings};
 use crate::life::Guild;
 
 /// Number of skeletal archetypes.
-pub const COUNT: u8 = 8;
+pub const COUNT: u8 = 15;
 
 /// Leg length of a quadruped over its body length scale.
 pub(super) const LEG: f32 = 0.75;
 
 /// Builds skeletal archetype `archetype`: 0 quadruped grazer, 1 towering titan browser, 2 agile biped
 /// runner, 3 winged flyer (or flightless terror-bird strider), 4 armoured siege charger, 5 apex
-/// theropod predator, 6 skeletal hexapod stalker, 7 sail-backed behemoth.
+/// theropod predator, 6 skeletal hexapod stalker, 7 sail-backed behemoth, 8 sprawling lizard or
+/// crocodile, 9 long low weasel, 10 heavy rhino, boar or bear, 11 shelled tortoise or armadillo,
+/// 12 tall-legged deer, 13 eight-legged strider, 14 segmented crawler on three or four pairs of legs.
 pub fn build(m: &mut Make, archetype: u8) {
     match archetype % COUNT {
         0 => quadruped(m, false),
@@ -34,15 +46,31 @@ pub fn build(m: &mut Make, archetype: u8) {
         4 => giants::charger(m),
         5 => giants::theropod(m),
         6 => giants::basilisk(m),
-        _ => giants::behemoth(m),
+        7 => giants::behemoth(m),
+        8 => low::sprawler(m),
+        9 => low::weasel(m),
+        10 => stout::brute(m),
+        11 => low::shelled(m),
+        12 => stout::deer(m),
+        13 => arachnid(m),
+        _ => {
+            let pairs = 3 + m.rng.below(2) as usize;
+            legged(m, pairs);
+        }
     }
 }
 
-/// Builds a four-legged body, with a towering 3-to-4 segment neck and pillar legs for a titan browser.
+/// Builds a four-legged body, with a towering 4 segment neck and pillar legs for a titan browser. A
+/// plain grazer is round, teardrop or humped, and only some that browse reach up on a long neck.
 fn quadruped(m: &mut Make, browser: bool) {
     let s = m.t.size;
+    let trunk = match browser {
+        true => Trunk::Round,
+        false => draw(m, [2, 0, 1, 1]),
+    };
     let (torso, extent) = stand(m, browser);
-    let long = browser || m.guild == Guild::Browser;
+    dress(m, torso, extent, trunk);
+    let long = browser || (m.guild == Guild::Browser && m.chance(0.35));
     let (count, reach, dir) = match long {
         true => (4, 1.3 * s, Vec3::new(0.0, 1.0, -0.35)),
         false => (1, 0.3 * s, Vec3::new(0.0, 0.55, -1.0)),
@@ -51,12 +79,8 @@ fn quadruped(m: &mut Make, browser: bool) {
     let (tip, link) = neck(m, torso, (socket, dir), (count, reach * m.t.append));
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
     let tail_len = if browser { 0.65 } else { 0.45 } * s * m.t.append;
-    tail(
-        m,
-        torso,
-        Vec3::new(0.0, 0.15 * extent.y, 0.46 * extent.z),
-        (2, tail_len),
-    );
+    let tail_at = Vec3::new(0.0, 0.15 * extent.y, 0.46 * extent.z);
+    tail(m, torso, (tail_at, DROOP), (2, tail_len));
     armour(m, torso, extent);
 }
 
@@ -102,18 +126,20 @@ fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     (torso, extent)
 }
 
-/// Builds a two-legged runner with back-bending ankles and a tail for balance.
+/// Builds a two-legged runner, round or teardrop, with back-bending ankles and a tail for balance.
 fn runner(m: &mut Make) {
     let s = m.t.size;
     let leg = 0.75 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.32, 0.34 * m.t.hide, 0.55 / m.t.round) * s * m.t.round;
     let torso = biped(m, extent, (leg, [0.36, 0.38, 0.26], 0.05 * s * m.t.thick));
+    let trunk = draw(m, [1, 0, 1, 0]);
+    dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.3 * extent.y, -0.4 * extent.z);
     let dir = Vec3::new(0.0, 1.0, -0.6);
-    let (tip, link) = neck(m, torso, (socket, dir), (2, 0.4 * s * m.t.append));
+    let (tip, link) = neck(m, torso, (socket, dir), (2, 0.32 * s * m.t.append));
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
     let root = Vec3::new(0.0, 0.0, 0.45 * extent.z);
-    tail(m, torso, root, (2, 0.7 * s * m.t.append));
+    tail(m, torso, (root, DROOP), (2, 0.7 * s * m.t.append));
     armour(m, torso, extent);
 }
 
@@ -128,15 +154,11 @@ fn strider(m: &mut Make) {
         m,
         torso,
         (socket, Vec3::new(0.0, 1.0, -0.3)),
-        (2, 0.55 * s * m.t.append),
+        (2, 0.4 * s * m.t.append),
     );
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.32 * s);
-    tail(
-        m,
-        torso,
-        Vec3::new(0.0, 0.1 * extent.y, 0.45 * extent.z),
-        (1, 0.35 * s * m.t.append),
-    );
+    let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.45 * extent.z);
+    tail(m, torso, (tail_at, DROOP), (1, 0.35 * s * m.t.append));
 }
 
 /// Builds a flyer: a light torso, a pair of wings, short legs and a fanned tail.

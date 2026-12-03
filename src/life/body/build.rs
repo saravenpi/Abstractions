@@ -6,6 +6,8 @@ use super::kit::{Kit, MAX_PARTS};
 use super::make::Make;
 use super::rules::traits;
 use super::{Body, Locomotion, crystal, radial, segmented, skeletal, soft};
+
+pub use super::skeletal::{pick, skeleton};
 use crate::universe::hash::{Rng, child};
 
 /// Salt of the dice of a body, apart from the other uses of the species seed.

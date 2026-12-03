@@ -69,8 +69,9 @@ fn most(plan: Plan) -> f32 {
 /// that rise with both, heavier for plant eaters by [`grazes`], and capped by the habitat, the rung
 /// and gravity, the land cap falling as the cube of gravity by the square-cube law. A species of the
 /// air that cannot grow wings walks, so it takes the land cap. A mass past what the plan can build
-/// takes a skeleton where the rung has them, and is capped by the plan otherwise. A swarm is always
-/// capped: its mass is that of one member, and a heavier draw is a larger colony, not a skeleton.
+/// takes a skeleton where the rung has them, built as the skeletal archetype of its kind
+/// ([`body::skeleton`]), and is capped by the plan otherwise. A swarm is always capped: its mass is
+/// that of one member, and a heavier draw is a larger colony, not a skeleton.
 pub(super) fn mass(
     form: (Plan, u8),
     role: (Habitat, f32, f32),
@@ -93,9 +94,9 @@ pub(super) fn mass(
     };
     let wanted = drawn.min(place).min(rung);
     let rebuilt = form.0 != Plan::Colonial && setting.rung >= Rung::Skeletal;
-    let plan = match wanted > most(form.0) && rebuilt {
-        true => Plan::Skeletal,
-        false => form.0,
+    let form = match wanted > most(form.0) && rebuilt {
+        true => (Plan::Skeletal, body::skeleton(form)),
+        false => form,
     };
-    ((plan, form.1), wanted.min(most(plan)).max(1e-4))
+    (form, wanted.min(most(form.0)).max(1e-4))
 }

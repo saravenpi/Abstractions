@@ -8,19 +8,20 @@ use super::super::head::{head, horns};
 use super::super::leg::{LegSpec, legs, seat, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
-use super::super::trunk::{club, neck, plates, sail, tail};
-use super::super::{FeatureKind, Knee, PartKind, ShapeKind};
+use super::super::trunk::{DROOP, club, neck, plates, sail, tail};
+use super::super::{FeatureKind, Knee, Part, PartKind, ShapeKind};
+use super::torso::{draw, dress};
 use super::{LEG, biped};
 
 /// Returns whether the body under construction already lists a feature of `kind`.
-fn has(m: &Make, kind: FeatureKind) -> bool {
+pub(super) fn has(m: &Make, kind: FeatureKind) -> bool {
     m.kit.body.features.iter().any(|f| f.kind == kind)
 }
 
-/// Adds a heavy quadruped torso of `extent` on four pillar legs of length `leg` and thigh radius
-/// `radius`, with front knees forward and hind knees back. Returns the torso index.
-fn four(m: &mut Make, extent: Vec3, leg: f32, radius: f32) -> u8 {
-    let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
+/// Adds the quadruped torso `body` on four pillar legs of length `leg` and thigh radius `radius`, with
+/// front knees forward and hind knees back. Returns the torso index.
+pub(super) fn four(m: &mut Make, body: Part, leg: f32, radius: f32) -> u8 {
+    let extent = body.size;
     let hip = seat(
         &body,
         Vec3::new(0.32 * extent.x, -0.3 * extent.y, 0.34 * extent.z),
@@ -45,13 +46,14 @@ fn four(m: &mut Make, extent: Vec3, leg: f32, radius: f32) -> u8 {
     torso
 }
 
-/// Builds an armoured siege charger: a wide barrel body on thick pillar legs, horned skull, dorsal
-/// armour plates and a heavy clubbed tail.
+/// Builds an armoured siege charger: a wide round or boxy body on thick pillar legs, horned skull,
+/// dorsal armour plates and a heavy clubbed tail.
 pub(super) fn charger(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.46 * s * girth, 0.4 * s * girth, 0.76 * s * m.vary(0.1));
     let leg = 0.78 * LEG * s * m.t.reach * m.vary(0.1);
-    let torso = four(m, extent, leg, 0.068 * s * m.t.thick);
+    let trunk = draw(m, [1, 1, 0, 0]);
+    let torso = four(m, trunk.part(extent), leg, 0.068 * s * m.t.thick);
     let socket = Vec3::new(0.0, 0.12 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
         m,
@@ -65,7 +67,7 @@ pub(super) fn charger(m: &mut Make) {
     }
     plates(m, torso, extent);
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
-    tail(m, torso, tail_at, (2, 0.55 * s * m.t.append));
+    tail(m, torso, (tail_at, DROOP), (2, 0.55 * s * m.t.append));
     let end = m
         .kit
         .body
@@ -86,6 +88,8 @@ pub(super) fn theropod(m: &mut Make) {
     let leg = 0.88 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.36, 0.4 * m.t.hide, 0.72 / m.t.round) * s * m.t.round;
     let torso = biped(m, extent, (leg, [0.35, 0.39, 0.26], 0.065 * s * m.t.thick));
+    let trunk = draw(m, [1, 0, 1, 0]);
+    dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.28 * extent.y, -0.42 * extent.z);
     let (tip, link) = neck(
         m,
@@ -106,14 +110,14 @@ pub(super) fn theropod(m: &mut Make) {
         m.kit.pair([torso; 2], claw.of(1, 1.0));
     }
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
-    tail(m, torso, tail_at, (3, 0.9 * s * m.t.append));
+    tail(m, torso, (tail_at, DROOP), (3, 0.9 * s * m.t.append));
     if m.chance(0.35) {
         sail(m, torso, extent, 0.28 * s * m.t.append);
     }
 }
 
-/// Builds a skeletal hexapod stalker: a sleek body on six wide-striding legs, a sinuous neck with
-/// a horned head and a long whip tail.
+/// Builds a skeletal hexapod stalker: a sleek body on six wide-striding legs, a short neck held low
+/// and forward with a horned head, and a long whip tail.
 pub(super) fn basilisk(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.34 * s * girth, 0.28 * s * girth, 0.86 * s * m.vary(0.1));
@@ -135,37 +139,35 @@ pub(super) fn basilisk(m: &mut Make) {
         legs(&mut m.kit, torso, &spec);
     }
     let socket = Vec3::new(0.0, 0.22 * extent.y, -0.44 * extent.z);
-    let at = (socket, Vec3::new(0.0, 0.75, -0.7));
-    let (tip, link) = neck(m, torso, at, (2, 0.65 * s * m.t.append));
+    let at = (socket, Vec3::new(0.0, 0.35, -1.0));
+    let (tip, link) = neck(m, torso, at, (2, 0.45 * s * m.t.append));
     let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.28 * s);
     if !has(m, FeatureKind::Horn) {
         horns(m, skull, Vec3::splat(0.26 * s), 1.1);
     }
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
-    tail(m, torso, tail_at, (2, 0.8 * s * m.t.append));
+    tail(m, torso, (tail_at, DROOP), (2, 0.8 * s * m.t.append));
 }
 
-/// Builds a sail-backed behemoth: a massive quadruped with a tall dorsal spine sail, sturdy neck
-/// and long sweeping tail.
+/// Builds a sail-backed behemoth: a massive quadruped, round or humped, with a tall dorsal spine
+/// sail, a short sturdy neck held forward and a long sweeping tail.
 pub(super) fn behemoth(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.42 * s * girth, 0.44 * s * girth, 0.82 * s * m.vary(0.1));
     let leg = 1.15 * LEG * s * m.t.reach * m.vary(0.1);
-    let torso = four(m, extent, leg, 0.062 * s * m.t.thick);
+    let trunk = draw(m, [1, 0, 0, 1]);
+    let torso = four(m, trunk.part(extent), leg, 0.062 * s * m.t.thick);
+    dress(m, torso, extent, trunk);
     sail(m, torso, extent, 0.48 * s * m.t.append);
     if m.chance(0.35) {
         plates(m, torso, extent);
     }
     let at = (
         Vec3::new(0.0, 0.25 * extent.y, -0.44 * extent.z),
-        Vec3::new(0.0, 0.75, -1.0),
+        Vec3::new(0.0, 0.4, -1.0),
     );
-    let (tip, link) = neck(m, torso, at, (2, 0.55 * s * m.t.append));
+    let (tip, link) = neck(m, torso, at, (2, 0.4 * s * m.t.append));
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.28 * s);
-    tail(
-        m,
-        torso,
-        Vec3::new(0.0, 0.12 * extent.y, 0.46 * extent.z),
-        (3, 0.8 * s * m.t.append),
-    );
+    let tail_at = Vec3::new(0.0, 0.12 * extent.y, 0.46 * extent.z);
+    tail(m, torso, (tail_at, DROOP), (3, 0.8 * s * m.t.append));
 }

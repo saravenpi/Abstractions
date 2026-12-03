@@ -12,6 +12,13 @@ use super::{FeatureKind, Part, PartKind, ShapeKind};
 /// Largest bend per joint of a neck or a tail, in radians.
 const BEND: f32 = 0.5;
 
+/// Direction a plain tail leaves the body, in the frame of the torso: back and down.
+pub const DROOP: Vec3 = Vec3::new(0.0, -0.4, 1.0);
+
+/// Direction the tail of a low body leaves it, in the frame of the torso: back and a little up, so it
+/// lies out behind over the ground instead of into it.
+pub const LEVEL: Vec3 = Vec3::new(0.0, 0.12, 1.0);
+
 /// Returns `count` hanging links of `kind`, each `length` long and `width` wide, the first at `socket`
 /// pointing along `dir` in the parent frame and each next one bent by `curl` radians about X.
 fn links(
@@ -63,21 +70,16 @@ pub fn neck(
     (tip, link)
 }
 
-/// Adds a tail of up to `count` links and total `length` under `parent` from `socket`, if it fits, with
-/// a pair of spikes or a club at the tip for some.
-pub fn tail(m: &mut Make, parent: u8, socket: Vec3, (count, length): (usize, f32)) {
+/// Adds a tail of up to `count` links and total `length` under `parent` from `socket` along `dir`, if
+/// it fits, with a pair of spikes or a club at the tip for some.
+pub fn tail(m: &mut Make, parent: u8, (socket, dir): (Vec3, Vec3), (count, length): (usize, f32)) {
     let count = (1..=count).rev().find(|&c| m.kit.fits(c)).unwrap_or(0);
     if count == 0 {
         return;
     }
     let link = length / count as f32;
     let width = 0.09 * m.t.size;
-    let parts = links(
-        PartKind::Tail,
-        (socket, Vec3::new(0.0, -0.4, 1.0)),
-        (count, link, width),
-        0.2,
-    );
+    let parts = links(PartKind::Tail, (socket, dir), (count, link, width), 0.2);
     let chain = m.kit.chain(Some(parent), &parts, BEND);
     let tip = chain.parts.last().copied().unwrap_or(parent);
     m.kit.body.tail = Some(chain);

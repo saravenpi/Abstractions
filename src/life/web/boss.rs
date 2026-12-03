@@ -116,6 +116,7 @@ fn crown(sp: &mut Species, planet: u64, setting: &Setting, rng: &mut Rng) {
     sp.cave = false;
     sp.role.habitat = Habitat::Ground;
     if setting.rung >= Rung::Skeletal {
+        sp.archetype = body::skeleton((sp.plan, sp.archetype));
         sp.plan = Plan::Skeletal;
         if sp.archetype % body::archetypes(Plan::Skeletal) == FLYER {
             sp.archetype = 0;

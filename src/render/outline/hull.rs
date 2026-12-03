@@ -1,14 +1,15 @@
-//! The hulls of the outline: raised under the meshes of an outlined thing, grown each frame to the
-//! width the setting asks, and taken away with the mark or when the setting changes.
+//! The copies of the outline: raised under the meshes of an outlined thing, the rims grown each
+//! frame to the width the setting asks, and taken away with the mark or when the setting changes.
 
 use std::f32::consts::FRAC_PI_3;
 
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::ecs::system::SystemParam;
-use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::prelude::*;
 
-use super::{Dressed, Hull, MOST_HULLS, Outlined, Paint, Silhouette, grown, material, tint, width};
+use super::cover::CoverMaterial;
+use super::rim::RimMaterial;
+use super::{Dressed, Hull, Layer, MOST_HULLS, Outlined, Paint, Silhouette, grown, width};
 use crate::render::tune::REFERENCE_ROWS;
 use crate::render::{GameCamera, LowRes, Warm};
 use crate::settings::{Persistent, Settings};
@@ -53,26 +54,32 @@ impl Rows<'_> {
     }
 }
 
-/// Makes the material of the hulls at the opacity the setting asks, and draws it in the warm-up so
-/// its pipeline is ready before the first aim.
+/// Makes the materials of the outline at the opacity the setting asks, and draws the cover and
+/// the line in the warm-up so their pipelines are ready before the first aim.
 pub(super) fn paint(
     mut commands: Commands,
     settings: Res<Persistent<Settings>>,
-    (mut materials, mut meshes): (ResMut<Assets<StandardMaterial>>, ResMut<Assets<Mesh>>),
-    mut warm: ResMut<Warm>,
+    (mut rims, mut covers): (ResMut<Assets<RimMaterial>>, ResMut<Assets<CoverMaterial>>),
+    (mut meshes, mut warm): (ResMut<Assets<Mesh>>, ResMut<Warm>),
 ) {
     let alpha = settings.gameplay.outline.halo().map_or(0.0, |halo| halo.1);
-    let paint = materials.add(material(alpha));
-    warm.add(meshes.add(Cuboid::default()), paint.clone());
-    commands.insert_resource(Paint(paint));
+    let paint = Paint {
+        cover: covers.add(CoverMaterial {}),
+        halo: rims.add(RimMaterial::halo(alpha)),
+        line: rims.add(RimMaterial::line(alpha)),
+    };
+    let cube = meshes.add(Cuboid::default());
+    warm.add(cube.clone(), paint.cover.clone());
+    warm.add(cube, paint.line.clone());
+    commands.insert_resource(paint);
 }
 
-/// Sets the opacity of the halo when the setting changed, and takes every hull away so the things
-/// still outlined are dressed again in the new style, or not at all when it is off.
+/// Sets the opacity of the outline when the setting changed, and takes every copy away so the
+/// things still outlined are dressed again in the new style, or not at all when it is off.
 pub(super) fn restyle(
     mut commands: Commands,
     (settings, paint): (Res<Persistent<Settings>>, Res<Paint>),
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut rims: ResMut<Assets<RimMaterial>>,
     (hulls, dressed): (Query<Entity, With<Hull>>, Query<Entity, With<Dressed>>),
     mut shown: Local<Option<crate::settings::Outline>>,
 ) {
@@ -81,9 +88,7 @@ pub(super) fn restyle(
         return;
     }
     *shown = Some(look);
-    if let Some(mut drawn) = materials.get_mut(&paint.0) {
-        drawn.base_color = tint(look.halo().map_or(0.0, |halo| halo.1));
-    }
+    paint.restyle(&mut rims, look.halo().map_or(0.0, |halo| halo.1));
     hulls
         .iter()
         .for_each(|hull| commands.entity(hull).despawn());
@@ -105,7 +110,8 @@ pub(super) fn lower(
     }
 }
 
-/// Raises a hull under each mesh of `thing` and of what it carries, up to [`MOST_HULLS`].
+/// Raises the copies under each mesh of `thing` and of what it carries, up to [`MOST_HULLS`]
+/// meshes.
 fn dress(commands: &mut Commands, sources: &Sources, paint: &Paint, thing: Entity) {
     let parts = std::iter::once(thing).chain(sources.children.iter_descendants(thing));
     let mut made = 0;
@@ -128,10 +134,9 @@ fn dress(commands: &mut Commands, sources: &Sources, paint: &Paint, thing: Entit
             of: thing,
             centre: bounds.center.into(),
             half: bounds.half_extents.into(),
+            layer: Layer::Line,
         };
-        let drawn = (Mesh3d(mesh), MeshMaterial3d(paint.0.clone()));
-        let quiet = (NotShadowCaster, NotShadowReceiver);
-        commands.spawn((hull, drawn, quiet, Transform::IDENTITY, ChildOf(part)));
+        paint.raise(commands, part, &mesh, hull);
         made += 1;
         if made == MOST_HULLS {
             break;
@@ -160,8 +165,8 @@ pub(super) fn any(hulls: Query<(), With<Hull>>) -> bool {
     !hulls.is_empty()
 }
 
-/// Grows every hull so its rim is as many game pixels wide as the setting asks, at the distance of
-/// its mesh from the camera.
+/// Grows every copy so the line is as many game pixels wide as the setting asks and the halo one
+/// more, at the distance of its mesh from the camera. A cover keeps the size of its mesh.
 pub(super) fn fit(
     settings: Res<Persistent<Settings>>,
     camera: Query<(&GlobalTransform, &Projection), With<GameCamera>>,
@@ -183,7 +188,8 @@ pub(super) fn fit(
             continue;
         };
         let distance = eye.translation().distance(at.transform_point(hull.centre));
-        let scale = grown(hull.half, at.scale(), width(px, distance, fov, rows));
+        let rim = width(hull.layer.pixels(px), distance, fov, rows);
+        let scale = grown(hull.half, at.scale(), rim);
         let next = Transform {
             translation: hull.centre * (Vec3::ONE - scale),
             rotation: Quat::IDENTITY,

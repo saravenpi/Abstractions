@@ -14,6 +14,8 @@ mod tune;
 
 #[cfg(test)]
 mod tests_aim;
+#[cfg(test)]
+mod tests_door;
 
 pub use aim::{Aimable, Aimed, fixture};
 pub use plugin::{Interacting, interacting};

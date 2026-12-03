@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::base::Base;
 use super::block::Block;
-use super::door::{Barrier, LEAF, Leaf};
+use super::door::{Barrier, LEAF, Leaf, OPENING};
 use super::fixture::Fixture;
 use super::glow::Glow;
 use super::tune::SIGHT;
@@ -124,11 +124,14 @@ fn lamp(glow: Glow, at: Vec3) -> impl Bundle {
     (Lamp(glow), light, Transform::from_translation(at))
 }
 
-/// Spawns the leaf of the door and the box that closes the doorway, both where the shut door is.
+/// Spawns the doorway with the leaf of the door under it, and the box that closes the doorway, all
+/// where the shut door is. The doorway and the leaf are both the door to aim at: the doorway from
+/// either side whether the door is open or shut, the leaf wherever it has slid.
 fn doorway(root: &mut ChildSpawnerCommands, kit: &Kit) {
     let shut = Transform::from_translation(kit.hinge.shut).with_rotation(kit.hinge.rot);
     let leaf = (Mesh3d(kit.leaf.clone()), MeshMaterial3d(kit.paint.clone()));
-    root.spawn((Leaf, Fixture::Door, leaf, shut));
+    let opening = (Fixture::Door, OPENING, shut, Visibility::default());
+    root.spawn(opening).with_child((Leaf, Fixture::Door, leaf));
     root.spawn((Barrier, Collider::cuboid(LEAF.x, LEAF.y, LEAF.z), shut));
 }
 

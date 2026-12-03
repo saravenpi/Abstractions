@@ -72,6 +72,8 @@ mod tests_tract;
 
 pub use base::Base;
 pub use door::Door;
+#[cfg(test)]
+pub use door::{LEAF, OPENING, SLIDE};
 pub use fixture::Fixture;
 pub use rooms::Bay;
 pub use tune::{FOOTPRINT, PAD_HALF, PAD_LIFT};

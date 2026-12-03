@@ -5,13 +5,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-
-- Animals no longer cross their legs as they walk: four-legged animals bend their front knees forward and their hind knees back, short-bodied animals pace with the legs of each side together, as camels do, and a foot never overtakes the one ahead of it.
-- Arachnid striders have thinner legs, so the legs of their end pairs no longer grow into their neighbours.
-- A dead animal lies on its side on the ground, its legs no longer sunk into it.
-- Small animals running down a hill stay on their legs instead of floating as if they fell off a ledge.
-
 ## [0.14.0] - 2026-12-03
 
 ### Added
@@ -147,6 +140,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Animals no longer cross their legs as they walk: four-legged animals bend their front knees forward and their hind knees back, short-bodied animals pace with the legs of each side together, as camels do, and a foot never overtakes the one ahead of it.
+- Arachnid striders have thinner legs, so the legs of their end pairs no longer grow into their neighbours.
+- A dead animal lies on its side on the ground, its legs no longer sunk into it.
+- Small animals running down a hill stay on their legs instead of floating as if they fell off a ledge.
+- The floor ledge of lava tubes rounds into the wall instead of folding it.
+- Every foot of an animal lands within reach of its leg, so feet no longer pop into place as the animal settles.
 - Cave mouths no longer open into ground under the sea or down a ramp too steep to walk.
 - The leaves of a near tree no longer vanish and leave bare branches.
 - Pine needles and fronds stay full a few metres away, and broad leaves no longer swell into blobs.
@@ -184,7 +183,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, a shot, a thrust or a blast from another player looks and sounds like one when it hits your robot, not like a punch or a cut.
 - In multiplayer, an animal that bleeds, burns or is poisoned to death dies when the game that moves it says so, the same for every player.
 - Forests grow as high as the ground stays green: trees no longer stop a few dozen metres above the sea, and ice rocks no longer lie on summer meadows.
-- Forests follow the land: savanna keeps a few scattered trees, the steppe only lone ones, tundra and alpine meadows none, and trees thin out and stop at the tree line.
+- Forests follow the land: savanna, steppe and shrubland keep thin woods and many lone trees, tundra and alpine meadows none, and trees thin out and stop at the tree line.
 - Rivers show from the air as dark wet lines in their valleys, and no longer pop in as you come down.
 - A river bed no longer climbs over a hill: the valley cuts through it.
 - Trees of one kind are no longer clones: each kind grows three different individuals at every age, and every tree leans a little its own way.
@@ -204,8 +203,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, a melee blow on another robot lands where the blade passes through its body, even on a fast swing, hits as hard as the move it is (heavy blows more), and pauses and shakes like a blow on an animal.
 - A dodged animal blow no longer clangs or throws sparks off the robot, and a blow that lands is heard once instead of twice.
 - Lock-on aims at the middle of the animal by its size instead of a fixed 0.8 m, so a big boss is no longer locked at the knees, and the flick that breaks the lock is the same at any frame rate.
-- Walking up and down slopes keeps the same speed at any frame rate: a little slower uphill, a little faster downhill.
-- Jumps are never cut short near the ground, and landing needs a real touch: the robot no longer snaps down from mid-air.
+- Walking up and down slopes keeps the same speed and heading at any frame rate: a little slower uphill, a little faster downhill, and the robot never drifts sideways.
+- Jumps are never cut short near the ground and rise as high at any frame rate, and landing needs a real touch: the robot no longer snaps down from mid-air.
+- Jumping into a steep slope no longer lands you on the slope and jumps you again higher up it.
 - Slopes steeper than 50 degrees make the robot slide down on its feet, at most 8 m/s, instead of flickering between falling and standing.
 - The robot no longer gets stuck falling in a V-shaped crease, catches on the seam between ground chunks, or steps up onto a cave ceiling.
 - Crouching lowers the robot's capsule, so it fits under low roofs and stays down until there is room to stand.

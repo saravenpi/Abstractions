@@ -100,6 +100,7 @@ fn a_waiting_animal_stays_in_its_cave() {
         tilt: Vec2::new(0.15, 0.0),
         center: Vec2::ZERO,
         radius: 5.0,
+        height: 6.0,
     };
     let floor = Floor {
         ground: &|p: Vec2| cave.floor(p),

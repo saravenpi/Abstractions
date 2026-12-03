@@ -119,6 +119,7 @@ fn a_pivot_keeps_the_feet_planted() {
         tilt: Vec2::new(0.15, 0.0),
         center: Vec2::ZERO,
         radius: 12.0,
+        height: 10.0,
     };
     let chamber = |p: Vec2| floor_or(Some(&cave), p, |_| 0.0);
     for body in walkers() {

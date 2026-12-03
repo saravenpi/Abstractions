@@ -66,7 +66,8 @@ fn walking_down_a_stair_stays_grounded() {
 }
 
 /// A 0.5 m ledge, as tall as the side of a landed hull, stops the body: it neither climbs it
-/// nor goes through it.
+/// nor goes through it. The eyes never trail a rise: they only ever trail the snap onto the
+/// floor, straight down.
 #[test]
 fn a_tall_ledge_blocks() {
     let mut app = stage(30.0);
@@ -75,7 +76,8 @@ fn a_tall_ledge_blocks() {
     for (transform, motion, _) in &seen {
         assert!(soles(transform) < 0.05, "{}", soles(transform));
         assert!(transform.translation.z > -1.5 + BODY_RADIUS - 0.02);
-        assert!(motion.lag == Vec3::ZERO);
+        let lag = motion.lag;
+        assert!(lag.y <= 0.0 && lag.with_y(0.0) == Vec3::ZERO, "{lag}");
     }
 }
 

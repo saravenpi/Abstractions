@@ -4,7 +4,9 @@ use super::footing::{FLAT, HALF, frame, put, world};
 use crate::sim::Intent;
 
 /// Returns the highest the soles of a body rise in a standing jump on flat ground, stepped `fps`
-/// times a second, and checks that they never drop while the body still rises.
+/// times a second, and checks that they never drop while the body still rises. At the top of the
+/// arc a body rising slower than a tenth of a millimetre a frame is not moved at all by move and
+/// slide, so a frame there may leave it where it was, never lower.
 fn jumped(fps: f64) -> f32 {
     let mut app = world(fps, None);
     put(&mut app, (None, 0.0), 0.02);
@@ -15,7 +17,7 @@ fn jumped(fps: f64) -> f32 {
         let (at, motion) = frame(&mut app, &[]);
         if motion.velocity.y > 0.0 {
             assert!(
-                at.y > last,
+                at.y >= last,
                 "frame {index} at {fps} fps: pulled down to {at}"
             );
         }

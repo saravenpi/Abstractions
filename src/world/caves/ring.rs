@@ -85,10 +85,11 @@ fn trough(theta: f32, (rx, ry): (f32, f32)) -> Vec2 {
 
 /// Returns the share of the radius the bench of a lava tube takes in at turn `theta`: a ledge along
 /// the lower right wall, as a lava flow leaves when it drains (<https://caves.org/virtualcave/flow-ledge/>).
+/// It spreads over about six sides of a ring, so the wall rounds into it and never folds.
 fn bench(kind: CaveKind, theta: f32) -> f32 {
-    let off = ((theta + 0.35 + PI).rem_euclid(TAU) - PI) / 0.25;
+    let off = ((theta + 0.35 + PI).rem_euclid(TAU) - PI) / 0.6;
     match kind {
-        CaveKind::LavaTube => 1.0 - 0.2 * (-off * off).exp(),
+        CaveKind::LavaTube => 1.0 - 0.15 * (-off * off).exp(),
         _ => 1.0,
     }
 }

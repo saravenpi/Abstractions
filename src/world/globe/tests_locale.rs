@@ -50,9 +50,6 @@ fn no_tract_covers_most_of_the_land() {
         .map(|seed| (seed, earth(seed).survey(2500)))
         .collect();
     for (seed, survey) in &surveys {
-        println!("SURVEY seed {seed}: {survey:?}");
-    }
-    for (seed, survey) in &surveys {
         for (tract, share) in survey {
             assert!(
                 *share <= 0.4,

@@ -61,11 +61,10 @@ pub struct Particle {
 /// Shared meshes and materials for every particle.
 #[derive(Resource, Debug, Clone)]
 pub struct Pool {
-    /// Square mesh for dots.
-    pub quad: Handle<Mesh>,
     /// Diamond mesh for leaves and petals.
     pub diamond: Handle<Mesh>,
-    /// Soft round disc for the drops of spray and the bubbles: see [`soft_disc`].
+    /// Soft round disc for every speck, flake, drop and bubble, and, stretched, the streak of rain: see
+    /// [`soft_disc`]. None is a square card.
     pub disc: Handle<Mesh>,
     /// Material for each look.
     pub looks: Vec<(Kind, Handle<StandardMaterial>)>,
@@ -93,21 +92,34 @@ impl Pool {
         if kind.is_leafy() {
             &self.diamond
         } else {
-            &self.quad
+            &self.disc
         }
     }
 }
 
-/// Returns the lit, double sided, forward rendered material of linear-ish sRGB `rgb`, `unlit` or not.
-fn matte(rgb: [f32; 3], unlit: bool) -> StandardMaterial {
+/// Returns the lit, double sided, forward rendered material of linear-ish sRGB `rgb`, `unlit` or not,
+/// blended as `alpha_mode` says: a soft speck blends so its disc fades to clear at its rim, a leaf is
+/// opaque.
+fn matte(rgb: [f32; 3], unlit: bool, alpha_mode: AlphaMode) -> StandardMaterial {
     StandardMaterial {
         base_color: Color::srgb(rgb[0], rgb[1], rgb[2]),
+        alpha_mode,
         perceptual_roughness: 1.0,
         double_sided: true,
         cull_mode: None,
         unlit,
         opaque_render_method: OpaqueRendererMethod::Forward,
         ..default()
+    }
+}
+
+/// Returns the material of a speck of `kind` in `rgb`, `unlit` or not: blended so its disc fades at its
+/// rim, and glossy for water (spray, bubbles, rain), which shines as a wet thing does.
+fn speck(kind: Kind, rgb: [f32; 3], unlit: bool) -> StandardMaterial {
+    let wet = matches!(kind, Kind::Spray | Kind::Bubble | Kind::Rain);
+    StandardMaterial {
+        perceptual_roughness: if wet { 0.15 } else { 1.0 },
+        ..matte(rgb, unlit, AlphaMode::Blend)
     }
 }
 
@@ -119,16 +131,15 @@ pub fn build(
 ) {
     let looks = LOOKS
         .iter()
-        .map(|&(kind, rgb, unlit)| (kind, materials.add(matte(rgb, unlit))))
+        .map(|&(kind, rgb, unlit)| (kind, materials.add(speck(kind, rgb, unlit))))
         .collect();
     let mut slots = || -> Vec<_> {
         (0..SLOTS)
-            .map(|_| materials.add(matte([1.0; 3], false)))
+            .map(|_| materials.add(matte([1.0; 3], false, AlphaMode::Opaque)))
             .collect()
     };
     let (leaves, petals) = (slots(), slots());
     commands.insert_resource(Pool {
-        quad: meshes.add(Rectangle::new(1.0, 1.0)),
         diamond: meshes.add(RegularPolygon::new(0.5, 4)),
         disc: meshes.add(soft_disc()),
         looks,
@@ -155,7 +166,7 @@ pub fn spawn(mut commands: Commands, pool: Res<Pool>, existing: Query<(), With<P
                 floor: 0.0,
                 primed: false,
             },
-            Mesh3d(pool.quad.clone()),
+            Mesh3d(pool.disc.clone()),
             MeshMaterial3d(pool.looks[0].1.clone()),
             Transform::from_scale(Vec3::ZERO),
             Rebased,

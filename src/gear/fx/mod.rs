@@ -100,6 +100,7 @@ pub fn live(
 /// Registers the effects: their resources and order, then their systems.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<FlightFx>()
+        .add_message::<crate::effects::Puff>()
         .init_resource::<crate::view::ViewPrefs>()
         .init_resource::<scene::Scene>()
         .configure_sets(
@@ -116,30 +117,27 @@ pub(super) fn plugin(app: &mut App) {
 
 /// Registers the systems that spawn, publish and draw the effects.
 fn systems(app: &mut App) {
-    app.add_systems(
-        OnEnter(Screen::Gameplay),
-        (trails::spawn, motes::spawn, flare::spawn),
-    )
-    .add_systems(
-        Update,
-        (
-            flare::equip,
-            (live.pipe(scene::observe), heat::offer.run_if(heat::fast)).chain(),
+    app.add_systems(OnEnter(Screen::Gameplay), (trails::spawn, flare::spawn))
+        .add_systems(
+            Update,
+            (
+                flare::equip,
+                (live.pipe(scene::observe), heat::offer.run_if(heat::fast)).chain(),
+            )
+                .in_set(GearSet::Publish),
         )
-            .in_set(GearSet::Publish),
-    )
-    .add_systems(
-        Update,
-        (
-            trails::draw,
-            (wakes::spawn, wakes::draw).chain(),
-            buffet::tremble.run_if(buffet::buffeted),
-            flare::draw,
-            motes::step,
-            churn::feed,
-            pump::pump.run_if(resource_exists::<Messages<Sound>>),
-        )
-            .in_set(GearSet::Draw)
-            .run_if(playing),
-    );
+        .add_systems(
+            Update,
+            (
+                trails::draw,
+                (wakes::spawn, wakes::draw).chain(),
+                buffet::tremble.run_if(buffet::buffeted),
+                flare::draw,
+                motes::step,
+                churn::feed,
+                pump::pump.run_if(resource_exists::<Messages<Sound>>),
+            )
+                .in_set(GearSet::Draw)
+                .run_if(playing),
+        );
 }

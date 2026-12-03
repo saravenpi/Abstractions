@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use super::burst::{flash, rake, star, streaks};
+use super::burst::{flash, rake, star};
 use super::floor::{cracks, dash, ring};
 use super::fx::Effect;
 use super::look::Form;
@@ -62,11 +62,11 @@ pub fn band(from: Vec3, to: Vec3, widths: (f32, f32), facing: Vec3) -> [Vec3; 4]
 }
 
 /// Draws `effect` seen from `view` into `out`, and returns the number of quads written; the others
-/// are left as they were.
+/// are left as they were. Sparks are never drawn here: [`super::spark`] throws them on the soft sheet.
 pub fn draw(effect: &Effect, view: &View, out: &mut [Quad]) -> usize {
     match effect.spec.form {
         Form::Star(spikes) => star(effect, view, spikes, out),
-        Form::Streaks(count) => streaks(effect, view, count, out),
+        Form::Streaks(_) => 0,
         Form::Rake => rake(effect, view, out),
         Form::Flash => flash(effect, view, out),
         Form::Ring => ring(effect, view, false, out),

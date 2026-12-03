@@ -1,12 +1,15 @@
 //! The geometry of the soft sprites: a puff is a quad that faces the eye, pushed toward it by its radius
-//! so it does not cut into what it touches; a mark is a quad laid on its surface; a trail is a ribbon of
-//! quads that faces the eye ([`super::ribbon`]). Every corner carries the place in the quad the shader
+//! so it does not cut into what it touches; a mark is a quad laid on its surface; a spark or a drop is a
+//! quad stretched along its flight ([`super::streak`]); a trail is a ribbon of quads that faces the eye
+//! ([`super::ribbon`]). Every corner carries the place in the quad the shader
 //! rounds the sprite by, and the height over its ground it fades by. [`faded`] is the opacity the shader gives a point.
 
 use bevy::prelude::*;
 
+use super::Look;
+use super::heat::tint;
 use super::pool::Sprite;
-use super::tune::{DOME, EDGE, FADE_IN, LAY_LIFT, NEAR};
+use super::tune::{DOME, EDGE, FADE_IN, HOT, LAY_LIFT, NEAR};
 use crate::effects::combat::{LEAST_ROWS, ROW};
 use crate::render::smoothstep;
 
@@ -73,7 +76,8 @@ pub fn least(distance: f32) -> f32 {
 
 /// Returns the quad of puff `sprite` seen from `view`: facing the eye, at least [`least`] across,
 /// pushed toward the eye by its radius and shrunk so it keeps its size in the picture, faded near the
-/// eye. Each corner keeps the height over the ground of the quad before the push.
+/// eye. Each corner keeps the height over the ground of the quad before the push; a hot puff instead
+/// carries the code that makes it glow, and fades in before what is behind it over its radius.
 pub fn billboard(sprite: &Sprite, view: &View) -> Quad {
     let to_eye = view.eye - sprite.at;
     let distance = to_eye.length().max(1e-3);
@@ -82,16 +86,22 @@ pub fn billboard(sprite: &Sprite, view: &View) -> Quad {
     let keep = (distance - push) / distance;
     let centre = sprite.at + to_eye / distance * push;
     let alpha = sprite.alpha * strength(sprite.share()) * smoothstep(NEAR.0, NEAR.1, distance);
-    let colour = Vec3::from_array(sprite.colour).extend(alpha).to_array();
+    let colour = Vec3::from_array(tint(sprite)).extend(alpha).to_array();
     let (point, up) = sprite.ground;
+    let hot = sprite.look == Look::Hot;
     CORNERS.map(|uv| {
         let out = view.right * uv.x + view.up * uv.y;
+        let height = (sprite.at + out * radius - point).dot(up);
         Corner {
             at: centre + out * radius * keep,
             normal: (up * DOME + out).normalize_or(up),
             colour,
             uv: uv.to_array(),
-            fade: [(sprite.at + out * radius - point).dot(up), radius],
+            fade: if hot {
+                [0.0, HOT - radius]
+            } else {
+                [height, radius]
+            },
         }
     })
 }

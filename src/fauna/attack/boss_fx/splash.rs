@@ -13,7 +13,7 @@ use super::meet::{Met, rebound};
 use super::tune::{DROP, MARK, MARK_TONE, SCATTER, SHED_LOOK};
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
-use crate::effects::{Fling, Puff, Quake, Shock};
+use crate::effects::{Fling, Look, Puff, Quake, Shock};
 use crate::fauna::attack::boss_arc::force;
 use crate::fauna::attack::boss_dust::{count, thud};
 use crate::fauna::attack::tune::{FLECKS, SPLASH_REACH};
@@ -151,6 +151,6 @@ fn mark(glob: &BossProjectile, at: Vec3, normal: Vec3) -> Puff {
         colour: glob.colour.map(|c| c * MARK_TONE),
         alpha,
         ground: (at, normal),
-        lie: Some(1.0),
+        look: Look::Laid(1.0),
     }
 }

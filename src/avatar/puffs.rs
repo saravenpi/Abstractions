@@ -1,4 +1,5 @@
-//! The puffs the body kicks up: a fixed pool of small quads thrown by the rules of `dust`.
+//! The puffs the body kicks up: a fixed pool of soft round discs thrown by the rules of `dust`,
+//! opaque at the middle and clear at the rim ([`soft_disc`]), never square cards.
 //!
 //! The entities, the mesh and the materials are made once; a burst only wakes parked puffs,
 //! so nothing is spawned or allocated per event. A puff is free in render space and marked
@@ -12,6 +13,7 @@ use bevy::prelude::*;
 
 use super::dust::{Burst, From, Soil, Way};
 use super::marks::Marks;
+use crate::effects::soft_disc;
 use crate::render::smoothstep as smooth;
 use crate::screens::Screen;
 use crate::space::{Anchor, Rebased};
@@ -74,12 +76,12 @@ pub fn spawn(
     if !old.is_empty() {
         return;
     }
-    let quad = meshes.add(Rectangle::new(1.0, 1.0));
+    let disc = meshes.add(soft_disc());
     let soils = Soil::ALL.map(|soil| materials.add(material(soil.tint(PlanetClass::Island))));
     for _ in 0..COUNT {
         commands.spawn((
             Puff::default(),
-            Mesh3d(quad.clone()),
+            Mesh3d(disc.clone()),
             MeshMaterial3d(soils[0].clone()),
             Transform::from_scale(Vec3::ZERO),
             Rebased,

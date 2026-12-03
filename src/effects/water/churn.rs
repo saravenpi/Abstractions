@@ -11,12 +11,13 @@ use bevy::prelude::*;
 use super::super::rng::Rng;
 use super::drops::{Drop, Drops};
 use super::foam::{Foam, FoamMesh};
-use super::throw::{Hand, Mark, Spot, ring, wake};
+use super::throw::{Hand, Mark, Spot, mist, ring, wake};
 use super::tune::{
     BUBBLES_PER_METRE, BUBBLES_PER_SECOND, JUMP, RIPPLE_PERIOD, SPRAY_PER_METRE, SPRAY_PER_SECOND,
 };
 use super::wash::{Flow, flow, ripple_speed, skim, thrown};
 use super::{trail, wet};
+use crate::effects::Puff;
 use crate::render::smoothstep;
 use crate::space::{Anchor, Clock, altitude, up};
 use crate::world::wake::Wakes;
@@ -92,12 +93,16 @@ pub struct Sea<'w, 's> {
     rng: ResMut<'w, Rng>,
     /// The pooled drops.
     pool: Query<'w, 's, (&'static mut Drop, &'static mut Transform)>,
+    /// The soft sheet, for the mist over the spray.
+    puffs: MessageWriter<'w, Puff>,
 }
 
 /// What lays the water of one frame.
 struct Work<'a, 'w, 's> {
     /// Throws the drops.
     hand: Hand<'a, 'w, 's>,
+    /// Raises the mist over the spray.
+    mist: &'a mut MessageWriter<'w, Puff>,
     /// The meshes, for the foam.
     meshes: &'a mut Assets<Mesh>,
     /// The foam.
@@ -121,8 +126,9 @@ impl Work<'_, '_, '_> {
             .spray
             .max(skim(spot.velocity.length(), spot.height, spot.size));
         let amount = SPRAY_PER_METRE * metres + SPRAY_PER_SECOND * flow.spray * self.dt;
-        self.hand
-            .spray(spot, flow, thrown(&mut trace.spray, strength * amount));
+        let count = thrown(&mut trace.spray, strength * amount);
+        self.hand.spray(spot, flow, count);
+        self.mist.write_batch(mist(spot, count));
         strength
     }
 
@@ -208,8 +214,7 @@ pub fn churn(
     foam_at: Query<&Transform, (With<FoamMesh>, Without<Drop>)>,
 ) {
     let dt = sea.time.delta_secs();
-    let origin = foam_at.iter().next().map(|at| at.translation);
-    let Some(origin) = origin.filter(|_| dt > 0.0) else {
+    let Some(foam_at) = foam_at.iter().next().filter(|_| dt > 0.0) else {
         return;
     };
     let now = sea.clock.phase();
@@ -219,11 +224,12 @@ pub fn churn(
             pool: &mut sea.pool,
             rng: &mut sea.rng,
         },
+        mist: &mut sea.puffs,
         meshes: &mut sea.meshes,
         foam: &mut sea.foam,
         wakes: &mut sea.wakes,
         liquid: Liquid::of(sea.terrain.globe()).density,
-        origin,
+        origin: foam_at.translation,
         anchor: &sea.anchor,
         dt,
     };

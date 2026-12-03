@@ -1,8 +1,8 @@
 //! Tuning of the soft sprites. Sizes are in metres, times in seconds, rates per second.
 
-/// Sprites alive at once: puffs of dust, spray and mist, and the wet marks laid on surfaces. A new one
-/// past this takes the slot of the one nearest its end.
-pub const SPRITES: usize = 128;
+/// Sprites alive at once: puffs of gas, marks laid on surfaces, sparks and drops. A new one past this
+/// takes the slot of the one nearest its end.
+pub const SPRITES: usize = 256;
 
 /// Trails of flying globs drawn at once.
 pub const TRAILS: usize = 8;
@@ -44,3 +44,35 @@ pub const LAY_LIFT: f32 = 0.015;
 
 /// Wetness a trail is drawn with: 1 is as glossy as a wet surface gets.
 pub const TRAIL_WET: f32 = 0.9;
+
+/// Fade code of a corner, unitless: at or under it the corner glows and adds its light, and the metres
+/// it fades in over before what is behind it are `HOT - code`.
+pub const HOT: f32 = -2.0;
+
+/// Times the light of a glowing sprite over its colour, unitless: hot gas and sparks are brighter than
+/// anything lit, so they bloom.
+pub const GLOW: f32 = 3.0;
+
+/// Seconds of flight a streak is drawn over: about the time the eye holds a picture of a spark.
+pub const STRETCH: f32 = 0.035;
+
+/// Longest a streak is drawn, in metres, however fast it flies.
+pub const STREAK_MAX: f32 = 2.5;
+
+/// Share of the opacity of a streak left at its tail: its head, the leading edge, is the brightest.
+pub const TAIL: f32 = 0.25;
+
+/// Linear RGB colours hot gas and sparks cool through: orange, then the dim red of their end.
+pub const COOLING: ([f32; 3], [f32; 3]) = ([1.0, 0.42, 0.08], [0.32, 0.045, 0.015]);
+
+/// Share of its life a hot sprite takes to cool from its colour to orange; it reddens over the rest.
+pub const TURN: f32 = 0.3;
+
+/// Upward pull of hot gas in home air, in metres per second squared: it rises faster than dust.
+pub const HOT_LIFT: f32 = 2.5;
+
+/// Drag on a spark or a drop in home air, per second: small, as for a dense grain.
+pub const FALL_DRAG: f32 = 0.35;
+
+/// Share of its speed into the ground a spark keeps when it skips off it.
+pub const SKIP: f32 = 0.3;

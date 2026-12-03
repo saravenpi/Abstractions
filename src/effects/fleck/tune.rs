@@ -36,3 +36,12 @@ pub const REST: (f32, f32) = (2.5, 1.5);
 /// Radians per second a chunk tumbles at for each metre per second it leaves at, over its size in
 /// metres: a small fast chunk spins fast.
 pub const TUMBLE: f32 = 0.05;
+
+/// Seconds a spark glows before it is cold, if it does not land first.
+pub const SPARK_LIFE: f32 = 0.5;
+
+/// Seconds a drop or a speck handed to the soft sheet flies at most before it meets its ground.
+pub const DROP_LIFE: f32 = 3.0;
+
+/// Irregular chips a chunk is drawn as, one of them by slot, so a burst of chunks is not one shape.
+pub const CHIPS: usize = 4;

@@ -1,9 +1,11 @@
 //! Tests of the fleck pool: slots, flight and the look of each colour.
 
+use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
-use super::fly::step;
-use super::pool::{Flecks, claim};
+use super::Fling;
+use super::fly::{fling, step};
+use super::pool::{Fleck, Flecks, SLOTS, claim, spawn};
 
 /// A new fleck takes the free slot, else the one that flew longest, and never a slot past the end.
 #[test]
@@ -44,12 +46,9 @@ fn one_material_per_colour() {
 /// However many flecks are thrown, the pool keeps its slots and never has more flying.
 #[test]
 fn the_pool_never_exceeds_its_size() {
-    use bevy::ecs::system::RunSystemOnce;
-
-    use super::pool::{Fleck, SLOTS, spawn};
-    use super::{Fling, fly::fling};
     let mut app = App::new();
     app.add_message::<Fling>()
+        .add_message::<crate::effects::Puff>()
         .init_resource::<Flecks>()
         .init_resource::<Assets<Mesh>>()
         .init_resource::<Assets<StandardMaterial>>();

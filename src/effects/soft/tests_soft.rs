@@ -4,12 +4,12 @@
 
 use bevy::prelude::*;
 
-use super::Puff;
 use super::pool::{Soft, Sprite};
 use super::quad::{View, billboard, faded, radial};
 use super::sim::advance;
 use super::strip::{Strip, VERTICES};
 use super::tune::{SPRITES, SUNK};
+use super::{Look, Puff};
 use crate::effects::combat::raise;
 use crate::effects::{Quake, Shock};
 
@@ -31,7 +31,7 @@ fn puff(at: Vec3, velocity: Vec3, radius: f32) -> Puff {
         colour: [0.5, 0.4, 0.3],
         alpha: 0.6,
         ground: (Vec3::ZERO, Vec3::Y),
-        lie: None,
+        look: Look::Gas,
     }
 }
 

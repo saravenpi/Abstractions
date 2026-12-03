@@ -5,7 +5,6 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::flare::Flare;
-use super::motes::Mote;
 use super::ribbon::{Look, Strip, fill, write};
 use super::trail::Trail;
 use super::trails::Ribbon;
@@ -17,8 +16,9 @@ const SPECK: f32 = 0.002;
 /// Distance in front of the camera at which the effects are warmed up, in metres.
 const AHEAD: f32 = 2.0;
 
-/// Every pooled effect entity that is not a ribbon.
-type Pooled = Or<(With<Mote>, With<Flare>)>;
+/// Every pooled effect entity that is not a ribbon: the flares. The particles of the boots are soft
+/// sprites, warmed with the soft sheet.
+type Pooled = With<Flare>;
 
 /// Returns a speck of ribbon just in front of a camera at `eye` looking along `forward`.
 fn speck(eye: Vec3, forward: Vec3) -> Strip {

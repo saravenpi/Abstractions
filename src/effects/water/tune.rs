@@ -99,3 +99,16 @@ pub const JUMP: f32 = 500.0;
 
 /// Greatest opacity of the foam, from 0 to 1.
 pub const FOAM_OPACITY: f32 = 0.85;
+
+/// Radius in metres of the spray mist over the flecks of a full frame, as a share of the size of the
+/// source and its height over the sea.
+pub const MIST: f32 = 0.25;
+
+/// Seconds a puff of spray mist lives, and metres per second it rises off the sea.
+pub const MIST_LIFE: (f32, f32) = (0.9, 0.6);
+
+/// Linear RGB colour and greatest opacity of the spray mist: white water dust, lit by the scene.
+pub const MIST_LOOK: ([f32; 3], f32) = ([0.88, 0.92, 0.95], 0.45);
+
+/// Seconds of flight a spray fleck is drawn stretched over, so a rooster tail reads as drops in flight.
+pub const DROP_STRETCH: f32 = 0.04;

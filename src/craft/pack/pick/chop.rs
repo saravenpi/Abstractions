@@ -72,6 +72,7 @@ fn wood_chips(at: Vec3, up_dir: Vec3) -> [Fling; 3] {
             colour: CHIP_TONES[k % CHIP_TONES.len()],
             wet: false,
             tag: None,
+            ground: None,
         }
     })
 }

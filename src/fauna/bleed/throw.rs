@@ -40,6 +40,7 @@ pub fn throw(flings: &mut MessageWriter<Fling>, jet: &Jet, (volume, key): (f32, 
         colour: jet.colour,
         wet: true,
         tag: Some(jet.species),
+        ground: None,
     });
 }
 

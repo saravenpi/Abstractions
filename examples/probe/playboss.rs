@@ -46,7 +46,11 @@ fn find_boss(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
         0 if held == 2 => {
             noon(world);
             let Some(herd) = pick_herd(world, 0, |s| u32::from(s.boss)) else {
-                return Some(gave_up(world, STAGE, "no largest animal within 3 km of the robot"));
+                return Some(gave_up(
+                    world,
+                    STAGE,
+                    "no largest animal within 3 km of the robot",
+                ));
             };
             (play.species, play.name) = (herd.species, species_name(world, herd.species));
             say(STAGE, &format!("using {}", go_to_herd(world, &herd, 60.0)));
@@ -56,7 +60,9 @@ fn find_boss(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             play.beast = living(world, play.species).first().map(|found| found.0);
             play.next(frame);
         }
-        1 if held > 300 => return Some(gave_up(world, STAGE, "the largest animal was never drawn")),
+        1 if held > 300 => {
+            return Some(gave_up(world, STAGE, "the largest animal was never drawn"));
+        }
         _ => {}
     }
     None
@@ -75,7 +81,9 @@ fn move_robot(world: &mut World, a: &Animal, (part, held): (u32, u32)) {
         1 if held.is_multiple_of(4 * EVERY) => place_by(world, a, (-half - 3.0, 0.0)),
         2 if held == 1 => place_by(world, a, (half + GAP, 0.0)),
         2 => {
-            let early = a.attack.is_some_and(|k| k.t > 0.25 * k.wind && k.t < 0.45 * k.wind);
+            let early = a
+                .attack
+                .is_some_and(|k| k.t > 0.25 * k.wind && k.t < 0.45 * k.wind);
             key(world, dodge, early);
         }
         _ => {}
@@ -86,7 +94,15 @@ fn move_robot(world: &mut World, a: &Animal, (part, held): (u32, u32)) {
 /// move it makes with its hold and whether it is a feint.
 fn tell(world: &World, entity: Entity, a: &Animal, name: &str) -> String {
     let mind = world.get::<BossMind>(entity);
-    let combo = mind.map(|m| (m.active, m.timer, m.plan.combo, m.plan.step, m.plan.rage.mood));
+    let combo = mind.map(|m| {
+        (
+            m.active,
+            m.timer,
+            m.plan.combo,
+            m.plan.step,
+            m.plan.rage.mood,
+        )
+    });
     let attack = a.attack.map(|k| (k.mv, k.t, k.wind, k.hold, k.feint));
     format!(
         "{name}: (special, timer, combo, step, rage) {combo:?}; (move, t, wind, hold, feint) {attack:?}; \
@@ -112,7 +128,14 @@ fn fight(world: &mut World, play: &mut Play, frame: u32) -> Option<String> {
     move_robot(world, &a, (part, held % PART));
     if held.is_multiple_of(EVERY) {
         let words = ["strafe", "behind", "dodge"][part as usize];
-        say(STAGE, &format!("b{:03} {words}: {}", held / EVERY, tell(world, entity, &a, &play.name)));
+        say(
+            STAGE,
+            &format!(
+                "b{:03} {words}: {}",
+                held / EVERY,
+                tell(world, entity, &a, &play.name)
+            ),
+        );
         shot(world, &format!("b{:03}-boss-{words}", held / EVERY));
     }
     None
@@ -134,7 +157,10 @@ pub fn play_boss(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let Some(why) = fight(world, play, frame) else {
         return Act::Wait;
     };
-    say(STAGE, &format!("the fight with {} is over: {why}", play.name));
+    say(
+        STAGE,
+        &format!("the fight with {} is over: {why}", play.name),
+    );
     let dodge = world.resource::<Persistent<Settings>>().controls.keys.dodge;
     key(world, dodge, false);
     tidy(world);

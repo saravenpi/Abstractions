@@ -17,6 +17,7 @@ fn quake(shock: Shock, at: Vec3) -> Quake {
         size: 4.0,
         colour: [0.4, 0.4, 0.4],
         shock,
+        ground: None,
     }
 }
 

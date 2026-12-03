@@ -84,6 +84,7 @@ fn in_a_cave_a_glob_lands_on_the_chamber_floor_or_its_wall() {
         tilt: Vec2::new(0.15, 0.05),
         center: Vec2::ZERO,
         radius: 20.0,
+        height: 12.0,
     };
     let hill = |at: Vec2| 2.0 + 0.1 * at.x;
     let floor = |at: Vec2| floor_or(Some(&cave), at, hill);

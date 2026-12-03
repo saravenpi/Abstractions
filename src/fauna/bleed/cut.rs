@@ -62,6 +62,7 @@ fn flake(s: &mut Strikes, hit: &Hit, (normal, species, key): (Vec3, (&Species, u
             colour: c.colour,
             wet: false,
             tag: None,
+            ground: None,
         });
     }
 }

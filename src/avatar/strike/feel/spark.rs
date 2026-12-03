@@ -86,6 +86,7 @@ pub fn scatter(
                     colour: spray.colour,
                     wet: false,
                     tag: None,
+                    ground: None,
                 });
             }
         }

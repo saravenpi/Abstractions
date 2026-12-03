@@ -12,8 +12,8 @@ use super::load::load_bar;
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{
-    cards, catalog_panel, catalog_ui, figure, grid_detail, guide, intent, keep, legend,
-    shelf, slots, tiles,
+    cards, catalog_panel, catalog_ui, figure, grid_detail, guide, intent, keep, legend, shelf,
+    slots, tiles,
 };
 use crate::craft::build::Place;
 use crate::craft::build::station::{AWAY, Station};

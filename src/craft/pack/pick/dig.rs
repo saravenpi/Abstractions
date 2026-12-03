@@ -54,6 +54,7 @@ fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
             },
             wet: false,
             tag: None,
+            ground: None,
         }
     })
 }

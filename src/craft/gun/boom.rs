@@ -76,6 +76,7 @@ pub fn spray(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
             colour,
             wet: true,
             tag: None,
+            ground: None,
         });
     }
 }
@@ -143,6 +144,7 @@ pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, tracer: &BulletTracer
         size: tracer.blast,
         colour: DUST,
         shock: Shock::Blast,
+        ground: None,
     });
     spray(boom, at, tracer);
 }

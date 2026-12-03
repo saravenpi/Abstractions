@@ -76,17 +76,17 @@ fn the_phases_stay_within_range() {
 #[test]
 fn a_brace_lowers_the_body_about_the_hips() {
     let root = (Vec3::new(1.0, 0.8, 0.0), Quat::IDENTITY);
-    assert_eq!(Brace::default().placed(root, 1.0), root);
+    assert_eq!(Brace::default().placed(root, (1.0, 0.0)), root);
     let low = Brace {
         drop: 0.2,
         ..Brace::default()
     };
-    assert!((low.placed(root, 1.0).0.y - 0.6).abs() < 1e-6);
+    assert!((low.placed(root, (1.0, 0.0)).0.y - 0.6).abs() < 1e-6);
     let rear = Brace {
         pitch: 0.5,
         ..Brace::default()
     };
-    let (place, turn) = rear.placed(root, 1.0);
+    let (place, turn) = rear.placed(root, (1.0, 0.0));
     let hips = place + turn * Vec3::Y;
     assert!((hips - (root.0 + Vec3::Y)).length() < 1e-5);
 }

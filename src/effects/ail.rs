@@ -92,6 +92,7 @@ pub fn mark(
                 colour: TINTS[k],
                 wet: k == 0,
                 tag: None,
+                ground: None,
             });
         }
     }

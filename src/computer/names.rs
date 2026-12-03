@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use super::chart::Dot;
 use super::draw::{GAP, Picture};
-use super::labels::{Plea, MOST_LABELS, place, priority};
+use super::labels::{MOST_LABELS, Plea, place, priority};
 use super::layout::clear_of_bands;
 use super::map::{SHIP_FRAME, SIZE, label_at};
 use super::moons::seen;

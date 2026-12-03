@@ -119,7 +119,7 @@ pub fn meet(
 }
 
 /// Returns the [`Landed`] `fleck` sends where it lands at `at` flying at `velocity`.
-fn landing(fleck: &Fleck, at: Vec3, velocity: Vec3) -> Landed {
+pub(super) fn landing(fleck: &Fleck, at: Vec3, velocity: Vec3) -> Landed {
     Landed {
         at,
         radius: fleck.radius,

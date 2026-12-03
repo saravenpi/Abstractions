@@ -40,51 +40,93 @@ struct Ground {
 }
 
 /// The stage on sand: pale dust and pale chunks.
-pub const FX_SAND: Stage = |w, n, f| run(w, n, f, &Ground {
-    name: "sand",
-    soil: [0.62, 0.52, 0.36],
-    fits: |g, dir, height, _| height > 0.5 && g.surface(dir) == Surface::Sand,
-    night: false,
-});
+pub const FX_SAND: Stage = |w, n, f| {
+    run(
+        w,
+        n,
+        f,
+        &Ground {
+            name: "sand",
+            soil: [0.62, 0.52, 0.36],
+            fits: |g, dir, height, _| height > 0.5 && g.surface(dir) == Surface::Sand,
+            night: false,
+        },
+    )
+};
 
 /// The stage on grass: brown earth dust.
-pub const FX_GRASS: Stage = |w, n, f| run(w, n, f, &Ground {
-    name: "grass",
-    soil: [0.3, 0.24, 0.16],
-    fits: |g, dir, height, rise| height > 0.5 && rise < 0.15 && g.surface(dir) == Surface::Grass,
-    night: false,
-});
+pub const FX_GRASS: Stage = |w, n, f| {
+    run(
+        w,
+        n,
+        f,
+        &Ground {
+            name: "grass",
+            soil: [0.3, 0.24, 0.16],
+            fits: |g, dir, height, rise| {
+                height > 0.5 && rise < 0.15 && g.surface(dir) == Surface::Grass
+            },
+            night: false,
+        },
+    )
+};
 
 /// The stage on a slope of about 25 degrees: dust and cracks lie on it, chunks slide down and rest.
-pub const FX_SLOPE: Stage = |w, n, f| run(w, n, f, &Ground {
-    name: "slope",
-    soil: [0.36, 0.3, 0.22],
-    fits: |_, _, height, rise| height > 0.5 && (0.4..0.55).contains(&rise),
-    night: false,
-});
+pub const FX_SLOPE: Stage = |w, n, f| {
+    run(
+        w,
+        n,
+        f,
+        &Ground {
+            name: "slope",
+            soil: [0.36, 0.3, 0.22],
+            fits: |_, _, height, rise| height > 0.5 && (0.4..0.55).contains(&rise),
+            night: false,
+        },
+    )
+};
 
 /// The stage in shallow water: spray and mist, no dust and no cracks.
-pub const FX_WATER: Stage = |w, n, f| run(w, n, f, &Ground {
-    name: "water",
-    soil: [0.4, 0.45, 0.5],
-    fits: |_, _, height, _| (-1.2..-0.3).contains(&height),
-    night: false,
-});
+pub const FX_WATER: Stage = |w, n, f| {
+    run(
+        w,
+        n,
+        f,
+        &Ground {
+            name: "water",
+            soil: [0.4, 0.45, 0.5],
+            fits: |_, _, height, _| (-1.2..-0.3).contains(&height),
+            night: false,
+        },
+    )
+};
 
 /// The stage on grass at night: the dust is lit by the night, darker, not glowing.
-pub const FX_NIGHT: Stage = |w, n, f| run(w, n, f, &Ground {
-    name: "night",
-    soil: [0.3, 0.24, 0.16],
-    fits: |g, dir, height, rise| height > 0.5 && rise < 0.15 && g.surface(dir) == Surface::Grass,
-    night: true,
-});
+pub const FX_NIGHT: Stage = |w, n, f| {
+    run(
+        w,
+        n,
+        f,
+        &Ground {
+            name: "night",
+            soil: [0.3, 0.24, 0.16],
+            fits: |g, dir, height, rise| {
+                height > 0.5 && rise < 0.15 && g.surface(dir) == Surface::Grass
+            },
+            night: true,
+        },
+    )
+};
 
 /// Returns the first spot within 2 km of `from` along one of 16 ways that `ground` fits, with the unit
 /// up of the ground there, read from its heights 2 m round it.
 fn find(world: &World, from: DVec3, ground: &Ground) -> Option<(DVec3, DVec3)> {
     let globe = &world.resource::<Planet>().globe;
     let (up, r) = (from.normalize(), globe.radius());
-    let (east, north) = (up.any_orthonormal_vector(), up.cross(up.any_orthonormal_vector()));
+    let (east, north) = (
+        up.any_orthonormal_vector(),
+        up.cross(up.any_orthonormal_vector()),
+    );
     let lie = |dir: DVec3| {
         let h = |d: DVec3| f64::from(globe.height((dir * r + d * 2.0).normalize()));
         let rise = DVec3::new(h(east) - h(-east), 0.0, h(north) - h(-north)) / 4.0;
@@ -94,10 +136,12 @@ fn find(world: &World, from: DVec3, ground: &Ground) -> Option<(DVec3, DVec3)> {
     (0..16).find_map(|k| {
         let turn = f64::from(k) * std::f64::consts::TAU / 16.0;
         let way = east * turn.cos() + north * turn.sin();
-        (3..200).map(|i| lie((from + way * f64::from(i) * 10.0).normalize())).find_map(|(dir, normal, rise)| {
-            let fits = (ground.fits)(globe, dir, globe.height(dir), rise);
-            fits.then(|| (dir * (r + f64::from(globe.height(dir).max(0.0))), normal))
-        })
+        (3..200)
+            .map(|i| lie((from + way * f64::from(i) * 10.0).normalize()))
+            .find_map(|(dir, normal, rise)| {
+                let fits = (ground.fits)(globe, dir, globe.height(dir), rise);
+                fits.then(|| (dir * (r + f64::from(globe.height(dir).max(0.0))), normal))
+            })
     })
 }
 
@@ -126,17 +170,32 @@ fn fire(world: &mut World, (at, up): (DVec3, DVec3), ground: &Ground) {
 fn spit(world: &mut World, flown: u32, (from, to, up): (DVec3, DVec3, DVec3)) {
     let s = f64::from(flown) / f64::from(FLIGHT_FRAMES);
     let pos = from.lerp(to, s) + up * 4.0 * s * (1.0 - s) * 3.0;
-    let glob = world.query_filtered::<Entity, With<Trail>>().iter(world).next();
+    let glob = world
+        .query_filtered::<Entity, With<Trail>>()
+        .iter(world)
+        .next();
     let Some(glob) = glob else {
-        let ball = world.resource_mut::<Assets<Mesh>>().add(Sphere::new(0.15).mesh().uv(16, 12));
+        let ball = world
+            .resource_mut::<Assets<Mesh>>()
+            .add(Sphere::new(0.15).mesh().uv(16, 12));
         let wet = StandardMaterial {
             base_color: Color::linear_rgb(SPIT[0], SPIT[1], SPIT[2]),
             perceptual_roughness: 0.08,
             ..default()
         };
         let wet = world.resource_mut::<Assets<StandardMaterial>>().add(wet);
-        let placed = Placed { pos, rot: DQuat::IDENTITY };
-        world.spawn((Name::new("fx glob"), Mesh3d(ball), MeshMaterial3d(wet), Transform::default(), placed, Trail::new(0.2, SPIT)));
+        let placed = Placed {
+            pos,
+            rot: DQuat::IDENTITY,
+        };
+        world.spawn((
+            Name::new("fx glob"),
+            Mesh3d(ball),
+            MeshMaterial3d(wet),
+            Transform::default(),
+            placed,
+            Trail::new(0.2, SPIT),
+        ));
         return;
     };
     if let Some(mut trail) = world.get_mut::<Trail>(glob) {
@@ -163,12 +222,37 @@ fn splash(world: &mut World, (at, up): (DVec3, DVec3), way: DVec3) {
         let angle = i as f32 * std::f32::consts::TAU / 8.0;
         let out = (u * angle.cos() + v * angle.sin() + normal) * 2.0;
         let ground = Some((point, normal));
-        let drop = Fling { at: point + normal * 0.2, velocity: thrown + out, radius: 0.04, colour: SPIT, wet: true, tag: None, ground };
+        let drop = Fling {
+            at: point + normal * 0.2,
+            velocity: thrown + out,
+            radius: 0.04,
+            colour: SPIT,
+            wet: true,
+            tag: None,
+            ground,
+        };
         world.write_message(drop);
     }
-    world.write_message(Quake { at: point, up: normal, size: 1.2, colour: SPIT, shock: Shock::Splash, ground: Some((point, normal)) });
+    world.write_message(Quake {
+        at: point,
+        up: normal,
+        size: 1.2,
+        colour: SPIT,
+        shock: Shock::Splash,
+        ground: Some((point, normal)),
+    });
     let tone = SPIT.map(|c| c * 0.75);
-    world.write_message(Puff { at: point, velocity: Vec3::ZERO, radius: 0.5, grow: 0.3, life: 8.0, colour: tone, alpha: 0.85, ground: (point, normal), lie: Some(1.0) });
+    world.write_message(Puff {
+        at: point,
+        velocity: Vec3::ZERO,
+        radius: 0.5,
+        grow: 0.3,
+        life: 8.0,
+        colour: tone,
+        alpha: 0.85,
+        ground: (point, normal),
+        lie: Some(1.0),
+    });
 }
 
 /// Runs the stage on `ground`: finds the spot and stands the robot 12 m off it looking at it, throws

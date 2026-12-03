@@ -151,6 +151,8 @@ fn bare(build: &Build, (length, height): (f32, f32)) -> Body {
         length,
         height,
         features: Vec::new(),
+        masses: Vec::new(),
+        focal: None,
     };
     let torso = Vec3::new(0.3 * length, 0.4 * height, 0.8 * length);
     add(&mut body, PartKind::Torso, (None, Vec3::Y * height), torso);

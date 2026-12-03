@@ -12,7 +12,7 @@ use super::layer::{Label, MarkName};
 use super::look::tag;
 use super::marks::{Drawn, Marked};
 use super::tune::{LABELS, MARKS};
-use crate::computer::{Plea, Board, Dot, MapView, place, selected};
+use crate::computer::{Board, Dot, MapView, Plea, place, selected};
 use crate::map::pins::{GLYPH_SIZE, NAME_GAP};
 use crate::ui::theme;
 

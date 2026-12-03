@@ -129,6 +129,7 @@ mod farbody;
 mod farshots;
 mod feel;
 mod foot;
+mod fx;
 mod grass;
 mod ground;
 mod herd;
@@ -152,6 +153,7 @@ mod perf;
 mod perfcount;
 mod play;
 mod playbook;
+mod playboss;
 mod playcarve;
 mod playfeel;
 mod playfight;
@@ -163,6 +165,7 @@ mod playmoves;
 mod playthrow;
 mod playwall;
 mod playzoom;
+mod poses;
 mod postcards;
 mod saved;
 mod screens;
@@ -202,6 +205,7 @@ use farbody::*;
 use farshots::*;
 use feel::*;
 use foot::*;
+use fx::*;
 use grass::*;
 use ground::*;
 use herd::*;
@@ -223,6 +227,7 @@ use orbital::*;
 use perf::*;
 use play::*;
 use playbook::*;
+use playboss::*;
 use playcarve::*;
 use playfeel::*;
 use playfight::*;
@@ -260,6 +265,9 @@ fn main() -> AppExit {
     }
     if list.split(',').any(|g| g == "zoo") {
         return zoo::run();
+    }
+    if list.split(',').any(|g| g == "poses") {
+        return poses::run();
     }
     let mut app = App::new();
     if std::env::var("PROBE_SOFT").is_ok() {

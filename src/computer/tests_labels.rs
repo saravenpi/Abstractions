@@ -5,7 +5,7 @@ use bevy::math::{Rect, Vec2};
 
 use super::chart::span;
 use super::draw::side;
-use super::labels::{Plea, BAR, GLYPH, MOST_LABELS, around, place, priority, room, scale_bar};
+use super::labels::{BAR, GLYPH, MOST_LABELS, Plea, around, place, priority, room, scale_bar};
 use super::layout::LINE_HEIGHT;
 use super::*;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};

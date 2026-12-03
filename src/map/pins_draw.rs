@@ -12,7 +12,7 @@ use super::geo::copy_near;
 use super::level::Level;
 use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
 use super::surface::Surface;
-use crate::computer::{Plea, MapView, SIZE, clear_of_bands, place};
+use crate::computer::{MapView, Plea, SIZE, clear_of_bands, place};
 use crate::menus::{Marker, MarkerKind, Markers};
 use crate::ui::{Icon, Role, theme};
 

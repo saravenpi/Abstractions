@@ -89,6 +89,7 @@ fn muzzle_fx(
             colour,
             wet,
             tag,
+            ground: None,
         });
     }
 }

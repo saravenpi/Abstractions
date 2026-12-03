@@ -38,6 +38,7 @@ const CHAMBER: CaveBound = CaveBound {
     tilt: Vec2::new(0.15, 0.0),
     center: Vec2::ZERO,
     radius: 30.0,
+    height: 12.0,
 };
 
 /// A ground: its name, its height under a point, and the room under its roof.

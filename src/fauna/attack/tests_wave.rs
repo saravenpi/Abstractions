@@ -158,6 +158,7 @@ fn in_a_cave_the_ring_lies_on_the_chamber_floor() {
         tilt: Vec2::new(0.2, -0.1),
         center: Vec2::new(2.0, 1.0),
         radius: 25.0,
+        height: 12.0,
     };
     let wave = wave(spot, Vec2::new(4.0, -3.0), 8.0);
     let ground = |at: Vec2| floor_or(Some(&cave), at, hills);

@@ -138,13 +138,13 @@ mod tests_rounds;
 #[cfg(test)]
 mod tests_send;
 #[cfg(test)]
-mod tests_tabs;
-#[cfg(test)]
-mod tests_turn;
-#[cfg(test)]
 mod tests_spin;
 #[cfg(test)]
 mod tests_stat_fit;
+#[cfg(test)]
+mod tests_tabs;
+#[cfg(test)]
+mod tests_turn;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;

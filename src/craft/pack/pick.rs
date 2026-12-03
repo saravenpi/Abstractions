@@ -198,6 +198,7 @@ pub(super) fn piece(stone: Mineral, knocked: &Knocked, (kilograms, up): (f32, Ve
         colour: stone.linear(),
         wet: false,
         tag: None,
+        ground: None,
     }
 }
 
@@ -219,6 +220,7 @@ pub(super) fn chips(stone: Mineral, knocked: &Knocked, (kilograms, up): (f32, Ve
             colour: tone.map(|c| c * shade),
             wet: false,
             tag: None,
+            ground: None,
         }
     })
 }

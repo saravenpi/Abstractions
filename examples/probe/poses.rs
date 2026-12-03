@@ -17,8 +17,8 @@ use std::time::Duration;
 use abstractions::fauna::mesh::{Covers, fine_mesh};
 use abstractions::fauna::motion::{Detail, Drive, Motion};
 use abstractions::fauna::{Attacking, Broken, Move, moved};
-use abstractions::life::body::fine::wear;
 use abstractions::life::body::Body;
+use abstractions::life::body::fine::wear;
 use abstractions::life::{self, Guild, Species};
 use abstractions::universe::Universe;
 use bevy::light::GlobalAmbientLight;
@@ -98,11 +98,18 @@ fn chosen(seed: u64, most: usize) -> (Vec<Species>, f32) {
     let star = universe.system(id.star).star;
     let gravity = life::World::of(&planet, &star).gravity;
     let mut all: Vec<Species> = life::of(&planet, &star)
-        .map(|l| l.species.into_iter().filter(|s| s.role.guild != Guild::Producer && !s.body.parts.is_empty()).collect())
+        .map(|l| {
+            l.species
+                .into_iter()
+                .filter(|s| s.role.guild != Guild::Producer && !s.body.parts.is_empty())
+                .collect()
+        })
         .unwrap_or_default();
     all.sort_by(|a, b| a.body.length.total_cmp(&b.body.length));
     let step = (all.len() as f32 / most.max(1) as f32).max(1.0);
-    let picked = (0..most).map(|i| (i as f32 * step) as usize).filter(|&i| i < all.len());
+    let picked = (0..most)
+        .map(|i| (i as f32 * step) as usize)
+        .filter(|&i| i < all.len());
     let mut seen = Vec::new();
     for i in picked {
         if !seen.contains(&i) {
@@ -116,14 +123,22 @@ fn chosen(seed: u64, most: usize) -> (Vec<Species>, f32) {
 fn copies(species: &[Species]) -> Vec<Actor> {
     let mut out = Vec::new();
     for (i, s) in species.iter().enumerate() {
-        let moves = Move::CODES.into_iter().filter(|mv| mv.can(s, Broken::default()));
+        let moves = Move::CODES
+            .into_iter()
+            .filter(|mv| mv.can(s, Broken::default()));
         let gap = 3.0 * s.body.length.max(0.5);
         for (j, mv) in moves.enumerate() {
             for ground in 0..GROUNDS.len() {
                 let x = i as f32 * ROWS + ground as f32 * APART;
                 let z = -(j as f32) * gap;
                 let at = Vec3::new(x, height(ground, Vec2::new(x, z)), z);
-                out.push(Actor { species: i, mv, ground, at, parts: Vec::new() });
+                out.push(Actor {
+                    species: i,
+                    mv,
+                    ground,
+                    at,
+                    parts: Vec::new(),
+                });
             }
         }
     }
@@ -132,8 +147,14 @@ fn copies(species: &[Species]) -> Vec<Actor> {
 
 /// Opens the poses of `SMOKE_SEED`.
 pub fn run() -> AppExit {
-    let seed = std::env::var("SMOKE_SEED").ok().and_then(|s| s.parse().ok()).unwrap_or(DEFAULT_SEED);
-    let most = std::env::var("POSES_MOST").ok().and_then(|s| s.parse().ok()).unwrap_or(8);
+    let seed = std::env::var("SMOKE_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(DEFAULT_SEED);
+    let most = std::env::var("POSES_MOST")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(8);
     let dir = std::env::var("SMOKE_DIR").ok().map(PathBuf::from);
     if let Some(d) = &dir
         && let Err(e) = std::fs::create_dir_all(d)
@@ -143,13 +164,26 @@ pub fn run() -> AppExit {
     }
     let (species, gravity) = chosen(seed, most);
     let copies = copies(&species);
-    println!("poses of seed {seed}: {} species, {} copies", species.len(), copies.len());
-    let poses = Poses { species, gravity, copies, shot: 0, frame: 0, dir };
+    println!(
+        "poses of seed {seed}: {} species, {} copies",
+        species.len(),
+        copies.len()
+    );
+    let poses = Poses {
+        species,
+        gravity,
+        copies,
+        shot: 0,
+        frame: 0,
+        dir,
+    };
     App::new()
         .add_plugins(DefaultPlugins)
         .insert_resource(poses)
         .insert_resource(ClearColor(Color::srgb(0.62, 0.72, 0.82)))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(DT)))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
+            DT,
+        )))
         .add_systems(Startup, setup)
         .add_systems(Update, shoot)
         .run()
@@ -164,7 +198,11 @@ fn setup(
 ) {
     let soil = materials.add(Color::srgb(0.35, 0.4, 0.33));
     let plane = meshes.add(Plane3d::default().mesh().size(380.0, 2000.0));
-    commands.spawn((Mesh3d(plane.clone()), MeshMaterial3d(soil.clone()), Transform::from_xyz(160.0, 0.0, -900.0)));
+    commands.spawn((
+        Mesh3d(plane.clone()),
+        MeshMaterial3d(soil.clone()),
+        Transform::from_xyz(160.0, 0.0, -900.0),
+    ));
     let middle = Vec3::new(APART + 160.0, height(1, Vec2::new(0.0, -900.0)), -900.0);
     commands.spawn((
         Mesh3d(plane),
@@ -172,10 +210,17 @@ fn setup(
         Transform::from_translation(middle).with_rotation(Quat::from_rotation_x(SLOPE.atan())),
     ));
     commands.spawn((
-        DirectionalLight { illuminance: 9000.0, shadow_maps_enabled: true, ..default() },
+        DirectionalLight {
+            illuminance: 9000.0,
+            shadow_maps_enabled: true,
+            ..default()
+        },
         Transform::from_xyz(-4.0, 10.0, 6.0).looking_at(Vec3::ZERO, Vec3::Y),
     ));
-    commands.insert_resource(GlobalAmbientLight { brightness: 400.0, ..default() });
+    commands.insert_resource(GlobalAmbientLight {
+        brightness: 400.0,
+        ..default()
+    });
     commands.spawn((Camera3d::default(), Transform::default()));
     let mut covers = Covers::default();
     let poses = &mut *poses;
@@ -185,7 +230,16 @@ fn setup(
             .map(|part| {
                 let mesh = meshes.add(fine_mesh(s, part)?);
                 let skin = covers.paint(wear(s, part)?, (&mut *images, &mut *materials));
-                Some(commands.spawn((Mesh3d(mesh), MeshMaterial3d(skin), PosePart, Visibility::Hidden)).id())
+                Some(
+                    commands
+                        .spawn((
+                            Mesh3d(mesh),
+                            MeshMaterial3d(skin),
+                            PosePart,
+                            Visibility::Hidden,
+                        ))
+                        .id(),
+                )
             })
             .collect();
     }
@@ -196,12 +250,23 @@ fn setup(
 fn times(a: &Attacking) -> [f32; 5] {
     let peak = a.wind + a.hold;
     let contact = peak + a.active;
-    [0.15 * a.wind, peak - DT, contact, contact + 0.07, contact + 0.6 * a.recover]
+    [
+        0.15 * a.wind,
+        peak - DT,
+        contact,
+        contact + 0.07,
+        contact + 0.6 * a.recover,
+    ]
 }
 
 /// Returns the pose of `body` standing at `at` on `ground`, `t` seconds into `mv`, after standing at
 /// ease for a second and a half: every part's transform.
-fn frozen(body: &Body, (mv, t): (Move, f32), (at, ground): (Vec3, usize), gravity: f32) -> Vec<Transform> {
+fn frozen(
+    body: &Body,
+    (mv, t): (Move, f32),
+    (at, ground): (Vec3, usize),
+    gravity: f32,
+) -> Vec<Transform> {
     let mut m = Motion::new(body, at, Vec3::NEG_Z, 5);
     let drive = Drive {
         velocity: Vec3::ZERO,
@@ -221,7 +286,14 @@ fn frozen(body: &Body, (mv, t): (Move, f32), (at, ground): (Vec3, usize), gravit
         m.step(body, &drive, &floor, DT);
         now += DT;
     }
-    m.pose(body).into_iter().map(|(translation, rotation, scale)| Transform { translation, rotation, scale }).collect()
+    m.pose(body)
+        .into_iter()
+        .map(|(translation, rotation, scale)| Transform {
+            translation,
+            rotation,
+            scale,
+        })
+        .collect()
 }
 
 /// Poses the copies of the shot under way, shows only them, frames them, saves the shot, and goes on
@@ -249,7 +321,11 @@ fn shoot(
             let shown = copy.species == species && copy.ground == ground;
             let body = &poses.species[copy.species].body;
             let pose = shown.then(|| {
-                let t = times(&Attacking::of(copy.mv, (body.length, false), (gravity, 1.0)))[phase];
+                let t = times(&Attacking::of(
+                    copy.mv,
+                    (body.length, false),
+                    (gravity, 1.0),
+                ))[phase];
                 frozen(body, (copy.mv, t), (copy.at, copy.ground), gravity)
             });
             if shown {
@@ -260,7 +336,11 @@ fn shoot(
                 let Some(Ok((mut transform, mut seen))) = entity.map(|e| parts.get_mut(e)) else {
                     continue;
                 };
-                *seen = if shown { Visibility::Visible } else { Visibility::Hidden };
+                *seen = if shown {
+                    Visibility::Visible
+                } else {
+                    Visibility::Hidden
+                };
                 if let Some(t) = pose.as_ref().and_then(|p| p.get(i)) {
                     *transform = *t;
                 }
@@ -270,13 +350,21 @@ fn shoot(
         let middle = sum / f32::max(count, 1.0) + Vec3::Y * 0.5 * size;
         let reach = (1.5 * count * size + 3.0 * size).max(4.0);
         for mut t in &mut camera {
-            *t = Transform::from_translation(middle + Vec3::new(1.6 * reach, 0.6 * size, 0.0)).looking_at(middle, Vec3::Y);
+            *t = Transform::from_translation(middle + Vec3::new(1.6 * reach, 0.6 * size, 0.0))
+                .looking_at(middle, Vec3::Y);
         }
     }
-    if poses.frame == WAIT.0 && let Some(dir) = &poses.dir {
+    if poses.frame == WAIT.0
+        && let Some(dir) = &poses.dir
+    {
         let name = poses.species[species].name.replace(' ', "_");
-        let path = dir.join(format!("poses-{name}-{}-{}.png", GROUNDS[ground], PHASES[phase]));
-        commands.spawn(Screenshot::primary_window()).observe(save_to_disk(path));
+        let path = dir.join(format!(
+            "poses-{name}-{}-{}.png",
+            GROUNDS[ground], PHASES[phase]
+        ));
+        commands
+            .spawn(Screenshot::primary_window())
+            .observe(save_to_disk(path));
     }
     if poses.frame >= WAIT.1 {
         poses.frame = 0;

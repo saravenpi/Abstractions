@@ -114,14 +114,15 @@ pub(super) const SHOTGUN: &[Piece] = &[
     Piece::Box([-0.004, 0.066, -0.515], [0.004, 0.074, -0.505], ACCENT),
 ];
 
-/// A burst carbine: a dark boxy frame with light side plates, a magazine hanging under it, a
-/// shrouded barrel, a top rail and an accent stripe.
+/// A burst carbine: a dark boxy frame with light side plates, a magazine and a fore grip under it,
+/// a shrouded barrel, a top rail and an accent stripe.
 pub(super) const CARBINE: &[Piece] = &[
     Piece::Box([-0.022, -0.07, 0.08], [0.022, 0.02, 0.30], FRAME),
     Piece::Box([-0.024, 0.0, 0.10], [0.024, 0.03, 0.26], PLATE),
     Piece::Box([-0.028, -0.03, -0.22], [0.028, 0.055, 0.10], FRAME),
     Piece::Box([-0.03, 0.0, -0.18], [0.03, 0.045, 0.04], PLATE),
     Piece::Box([-0.016, -0.16, -0.06], [0.016, -0.03, 0.0], IRON),
+    Piece::Box([-0.012, -0.09, -0.21], [0.012, -0.03, -0.11], FRAME),
     Piece::Box([-0.015, -0.12, 0.03], [0.015, -0.03, 0.07], FRAME),
     Piece::Prism(
         [0.0, 0.02, -0.22],
@@ -142,11 +143,12 @@ pub(super) const CARBINE: &[Piece] = &[
 ];
 
 /// A charge beam: a plated body over a dark stock, a cell housing in the barrel's colour, a long
-/// emitter ringed by three brass coils, and a focusing crystal at the tip.
+/// emitter ringed by three brass coils over a fore grip, and a focusing crystal at the tip.
 pub(super) const BEAM: &[Piece] = &[
     Piece::Box([-0.024, -0.08, 0.12], [0.024, 0.02, 0.36], FRAME),
     Piece::Box([-0.03, -0.04, -0.16], [0.03, 0.06, 0.14], PLATE),
     Piece::Box([-0.015, -0.13, 0.02], [0.015, -0.04, 0.07], FRAME),
+    Piece::Box([-0.014, -0.10, -0.25], [0.014, 0.0, -0.11], FRAME),
     Piece::Box([-0.034, -0.02, -0.02], [0.034, 0.04, 0.08], METAL),
     Piece::Prism(
         [0.0, 0.02, -0.16],

@@ -1,8 +1,9 @@
-//! The forge: triangle geometry for every firearm kind, and where each muzzle sits. A gun points
-//! along -Z with its grip near the origin. Each kind has its own silhouette: a flintlock, a bolt
-//! rifle, twin barrels, a boxy carbine with a hanging magazine, a long emitter ringed by coils, a
-//! fat tube, a recurve bow. A dark frame carries light plates and one warm accent. Each
-//! gun is a table of boxes and prisms in metres, in `forge_parts`, drawn into one mesh.
+//! The forge: triangle geometry for every firearm kind, where each muzzle sits and where the hand
+//! holds it. A gun points along -Z, its sights up +Y, its stock behind along +Z, its grip near the
+//! origin. Each kind has its own silhouette: a flintlock, a bolt rifle, twin barrels, a boxy
+//! carbine with a hanging magazine, a long emitter ringed by coils, a fat tube, a recurve bow. A
+//! dark frame carries light plates and one warm accent. Each gun is a table of boxes and prisms in
+//! metres, in `forge_parts`, drawn into one mesh.
 
 use bevy::prelude::*;
 
@@ -21,6 +22,20 @@ pub fn muzzle(kind: GunKind) -> Vec3 {
         GunKind::ChargeBeam => Vec3::new(0.0, 0.02, -0.58),
         GunKind::Launcher => Vec3::new(0.0, 0.05, -0.47),
         GunKind::Bow => Vec3::new(0.0, 0.0, -0.04),
+    }
+}
+
+/// Returns the grip of `kind` in local firearm space: where the middle of the hand that pulls the
+/// trigger holds it, behind the trigger, or the riser of the bow.
+pub fn grip(kind: GunKind) -> Vec3 {
+    match kind {
+        GunKind::FlintlockPistol => Vec3::new(0.0, -0.07, 0.10),
+        GunKind::MineralRifle => Vec3::new(0.0, -0.03, 0.14),
+        GunKind::Shotgun => Vec3::new(0.0, -0.02, 0.13),
+        GunKind::BurstCarbine => Vec3::new(0.0, -0.075, 0.05),
+        GunKind::ChargeBeam => Vec3::new(0.0, -0.085, 0.045),
+        GunKind::Launcher => Vec3::new(0.0, -0.04, 0.025),
+        GunKind::Bow => Vec3::new(0.0, 0.0, -0.01),
     }
 }
 

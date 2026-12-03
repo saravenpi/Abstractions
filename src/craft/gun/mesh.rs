@@ -8,7 +8,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::GunKind;
-pub use super::forge::{gun_tris, muzzle};
+pub use super::forge::{grip, gun_tris, muzzle};
 use crate::craft::matter::Mineral;
 
 /// Flat-shaded linear-RGB triangle in local object space.

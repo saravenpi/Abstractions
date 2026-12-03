@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The robot holds its guns the right way round in third person, and other players see it too. The barrel points where the robot aims instead of up or back at the shoulder, the trigger hand closes on the grip, the stock sits behind it against the shoulder, and the other hand holds the fore end. The carbine and the charge beam gained a fore grip for that hand. The bow sits in the left hand, its string toward the right hand.
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
 ### Fixed

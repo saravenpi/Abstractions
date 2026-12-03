@@ -20,6 +20,8 @@ pub struct Rolling {
     task: Task<Option<Watch>>,
     /// Seed of the globe it is rolled on.
     pub seed: u64,
+    /// Whether that globe reserved the ground of the base.
+    pub kept: bool,
     /// Unit direction it is rolled around.
     pub at: DVec3,
     /// Universe time it is rolled for.
@@ -47,6 +49,7 @@ impl Rolling {
         Self {
             task: pool.spawn(async move { roll(&own, &planet, &search) }),
             seed: globe.seed(),
+            kept: globe.reserve().is_some(),
             at: search.at,
             time: search.time,
         }

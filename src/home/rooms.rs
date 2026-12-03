@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::base::Base;
 use super::door::LEAF;
 use super::habitat::{DOOR, DOORWAY, SIZE, THICK};
-use super::tune::{BODY, DOORWAY_DEPTH, HABITAT, REPAIR};
+use super::tune::{BODY, DOORWAY_DEPTH, HABITAT, HABITAT_GROUND, REPAIR};
 use crate::space::{Anchor, Frame};
 
 /// Distance in metres above and below the middle of the door within which a body is on the floor of
@@ -49,6 +49,13 @@ impl Base {
         let half = SIZE.as_dvec3() * 0.5;
         let top = f64::from(SIZE.y + THICK.3);
         at.x.abs() <= half.x && at.z.abs() <= half.z && at.y >= -f64::from(THICK.2) && at.y <= top
+    }
+
+    /// Returns the disc of ground under the habitat, its porch and its longest ramp: its middle in planet
+    /// axes, on the level of the base centre, and its radius in metres. No animal walks into it.
+    pub fn grounds(&self) -> (DVec3, f64) {
+        let (at, radius) = (HABITAT_GROUND.0.as_dvec2(), f64::from(HABITAT_GROUND.1));
+        (self.centre + self.east * at.x - self.north * at.y, radius)
     }
 
     /// Returns true when the render position `at` is inside the habitat, read through `anchor`. False

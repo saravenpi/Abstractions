@@ -4,7 +4,7 @@
 
 use std::cell::RefCell;
 
-use bevy::math::{IVec2, Vec2};
+use bevy::math::{DVec3, IVec2, Vec2, Vec3Swizzles};
 
 use super::beast::Beast;
 use super::mind::crowd::Disc;
@@ -36,6 +36,9 @@ pub struct Minds {
     discs: RefCell<Vec<Disc>>,
     /// The mouth of the cave of each cell asked so far.
     cells: RefCell<Vec<(IVec2, Mouth)>>,
+    /// The grounds of the habitat of the base when it stands on the planet of the animals: their middle,
+    /// a planet position, and their radius in metres.
+    pub house: Option<(DVec3, f32)>,
 }
 
 /// What the urge of one animal reads besides the animal: the terrain, the chart around it, whether a
@@ -81,6 +84,17 @@ impl Minds {
             at: place.slant.frame(mouth),
             radius,
             level: HARD,
+            firm: false,
+        })
+    }
+
+    /// Returns the grounds of the habitat in the frame of `beast`, as a disc no animal walks into.
+    fn house(&self, beast: &Beast) -> Option<Disc> {
+        self.house.map(|(pos, radius)| Disc {
+            at: beast.spot.local(pos).xz(),
+            radius,
+            level: HARD,
+            firm: true,
         })
     }
 
@@ -96,11 +110,11 @@ impl Minds {
     ) -> Drive {
         let body = &species.body;
         let (velocity, look) = wish(&beast.motion, body, (aim, &beast.mood), &pace, ground);
-        let at = beast.motion.root.at;
         let scene = Scene {
             bodies: &self.bodies,
             discs: &self.discs,
-            hole: self.hole(place, Vec2::new(at.x, at.z)),
+            hole: self.hole(place, beast.motion.root.at.xz()),
+            house: self.house(beast),
             dt: place.dt,
         };
         let taken = guide(

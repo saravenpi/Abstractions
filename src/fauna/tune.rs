@@ -62,6 +62,10 @@ pub const WATCH_MOVE: f64 = 90.0;
 /// Seconds before a watch stops answering that it is rolled again.
 pub const WATCH_SPARE: f64 = 10.0;
 
+/// Metres past the edge of the ground the home base reserves that herds keep off: the spread of a herd
+/// about its centre. No herd walks across the base, nor waits on it.
+pub const LOT_CLEAR: f64 = 10.0;
+
 /// Seconds between two scans of which animals to draw.
 pub const SCAN: f32 = 0.5;
 

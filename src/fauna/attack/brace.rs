@@ -6,10 +6,13 @@
 //! sweep turns the flank. The blow throws the weight forward and the recovery shows it off balance
 //! for as long as the animal is open, then everything is back at ease. The part that strikes turns on
 //! its joints: the neck bends back and throws the head out, a forefoot lifts and strikes, the tail
-//! cocks and sweeps.
+//! cocks and sweeps. Each move is drawn by the curves of [`crate::fauna::motion::curve`]: a counter-move
+//! first, a tremble while held, a strike that speeds into contact and swings past it, and a settle;
+//! the moves that are more than their kind have their own gesture (see [`super::brace_moves`]).
 
 use bevy::math::{Vec3, Vec3Swizzles};
 
+use super::brace_moves::gesture;
 use super::kinds::Kind;
 use super::timing::Attacking;
 use super::tune::{
@@ -17,15 +20,10 @@ use super::tune::{
 };
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
+use crate::fauna::motion::curve::{Spans, ease, spring, swing};
 use crate::fauna::motion::frame::Kind as Chain;
 use crate::fauna::motion::tune::THROW_DIP;
 use crate::player::BODY_LENGTH;
-
-/// Returns a smooth rise from 0 to 1 over `t` from 0 to 1.
-fn ease(t: f32) -> f32 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
 
 /// Returns how loaded the body is and how far its weight is thrown, each 0 to 1, `t` seconds into a
 /// beat of `wind` seconds of wind-up, `blow` of blow and `recover` of recovery: loaded builds in the
@@ -43,13 +41,22 @@ pub fn spans(t: f32, (wind, blow, recover): (f32, f32, f32)) -> (f32, f32) {
     }
 }
 
-/// Returns the brace of an animal of body length `length` metres making `attack`: see [`shaped`]. The
-/// wind-up of a second blow draws the striking part back from where the first left it, so the pose
-/// never jumps.
-pub fn brace(attack: &Attacking, length: f32) -> Brace {
-    let (load, thrown) = spans(attack.t, (attack.wind, attack.active, attack.recover));
+/// Returns the brace of an animal of body length `length` metres making `attack`: the gesture of its
+/// move (see [`gesture`]) on the curves of its spans, held at the peak for its hold, thrown short for
+/// a feint, its follow-through on the spring of a body of its size. The wind-up of a second blow draws
+/// the striking part back from where the first left it, so the pose never jumps.
+pub fn moved(attack: &Attacking, length: f32) -> Brace {
+    let spans = Spans {
+        wind: attack.wind,
+        hold: attack.hold,
+        active: attack.active,
+        recover: attack.recover,
+        feint: attack.feint,
+    };
+    let mut now = swing(attack.t, spans, spring(length));
     let kept = attack.carry * (1.0 - attack.t / attack.wind.max(f32::EPSILON)).max(0.0);
-    shaped(attack.kind, (load, thrown.max(kept)), length)
+    now.thrown = now.thrown.max(kept);
+    gesture(attack.mv, now, length)
 }
 
 /// Returns the brace of a body `length` metres long in an attack of `kind`, `load` wound up and
@@ -130,7 +137,7 @@ pub(super) fn dip(beast: &Beast, foe: Vec3) -> f32 {
 pub fn hold(beast: &mut Beast, attack: Option<&Attacking>, (length, foe): (f32, Vec3)) {
     let held = attack.map_or(Brace::default(), |a| Brace {
         dip: dip(beast, foe),
-        ..brace(a, length)
+        ..moved(a, length)
     });
     if beast.motion.brace != held {
         beast.motion.brace = held;

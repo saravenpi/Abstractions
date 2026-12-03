@@ -1,12 +1,12 @@
 //! The pose of a body: every part's place, rotation and scale in the local frame.
 //!
 //! Parts are placed parents first. A part hangs from where its parent is now, on the surface of a
-//! parent that squashes, then the motion
-//! that owns it moves it: legs reach their feet, chain parts lie along their strands, the head
-//! looks, wings flap, antennae flick, and the torso breathes, and swells with a breath held for a
-//! spit. A calling body lifts its head, drops its jaw and pumps its chest on every note, and rises
-//! for a threat display. A rigid roller keeps its torso its own size, so it rolls on the outline it
-//! was measured by.
+//! parent that squashes, then the motion that owns it moves it: legs reach their feet, chain parts
+//! lie along their strands, the head looks, wings flap or fold, antennae flick, and the torso
+//! breathes, swells with a breath held for a spit and squashes as it lands. The knees of a body that
+//! spins bend the way it turns. A calling body lifts its head, drops its jaw and pumps its chest on
+//! every note, and rises for a threat display. A rigid roller keeps its torso its own size, so it
+//! rolls on the outline it was measured by.
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -71,8 +71,9 @@ impl Motion {
             Role::Torso if body.locomotion == Locomotion::Tumble => (at, turn, Vec3::ONE),
             Role::Torso => {
                 let chest = song.map_or(Vec3::ONE, Song::chest);
-                let full = 1.0 + breath + self.brace.swell;
-                (at, turn, Vec3::new(full, full, 1.0) * chest)
+                let (full, flat) = (1.0 + breath + self.brace.swell, self.brace.squash);
+                let scale = Vec3::new(full + 0.5 * flat, full - flat, 1.0 + 0.5 * flat);
+                (at, turn, scale * chest)
             }
             Role::Squash => (
                 at,
@@ -102,9 +103,7 @@ impl Motion {
                 let open = song.map_or(0.0, Song::open).max(self.brace.gape);
                 Quat::from_axis_angle(turn * Vec3::X, -JAW * open)
             }
-            Role::Wing(side) => {
-                Quat::from_axis_angle(turn * Vec3::Z, self.beat.wing * f32::from(side))
-            }
+            Role::Wing(side) => self.brace.folded(side, self.beat.wing, turn),
             Role::Antenna(side) => {
                 let (angle, flicked) = self.idle.flick();
                 let shown = if side == 0 || side == flicked {
@@ -139,7 +138,7 @@ impl Motion {
                 leg,
                 self.limb(body, leg, base.0),
                 limbs,
-                self.root.turn,
+                self.brace.spun(self.root.turn),
             );
             limbs[leg] = solved;
         }
@@ -155,7 +154,7 @@ impl Motion {
     /// joints repeated for a shorter leg.
     fn limb(&self, body: &Body, i: usize, hip: Vec3) -> [Vec3; 4] {
         let leg = &body.legs[i];
-        let turn = self.root.turn;
+        let turn = self.brace.spun(self.root.turn);
         let reach: f32 = leg.lengths.iter().sum();
         let foot = pawed(self, leg, self.feet.get(i).map_or(hip, |f| f.at), reach);
         let way = turn * bend(leg);

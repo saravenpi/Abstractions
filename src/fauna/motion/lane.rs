@@ -92,7 +92,7 @@ fn shin(body: &Body, leg: &Leg) -> f32 {
 /// foot of the leg one rank ahead on the same side, where it lands.
 pub fn lane(m: &Motion, body: &Body, i: usize) -> Lane {
     let leg = &body.legs[i];
-    let yaw = heading(m);
+    let yaw = m.brace.spun(heading(m));
     let width = shin(body, leg);
     let ahead = body
         .legs

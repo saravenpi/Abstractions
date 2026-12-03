@@ -48,7 +48,8 @@ fn hips<'a>(m: &'a Motion, body: &'a Body) -> impl Iterator<Item = (Vec3, f32)> 
 }
 
 /// Returns the cue of foot `i` of `body` under `m`, which may step out of phase if `free`. The legs of
-/// a body that paces lift side by side.
+/// a body that paces lift side by side. The rest of the feet of a body that spins turns with it, so
+/// they step after it instead of twisting the legs.
 pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
     let leg = &body.legs[i];
     let ranks = body.legs.iter().map(|l| l.rank + 1).max().unwrap_or(1);
@@ -56,15 +57,16 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
         true => paced(leg.side),
         false => m.clock.lag(body.legs.len(), ranks, leg.rank, leg.side),
     };
+    let facing = m.brace.spun(heading(m));
     Cue {
-        rest: m.root.at + heading(m) * leg.rest.with_y(0.0),
+        rest: m.root.at + facing * leg.rest.with_y(0.0),
         phase: m.clock.own(lag),
         free,
         lane: lane(m, body, i),
         hip: hips(m, body)
             .nth(i)
             .map_or((m.root.at, 0.0), |(hip, span)| {
-                (m.root.at + heading(m) * hip, span)
+                (m.root.at + facing * hip, span)
             }),
     }
 }

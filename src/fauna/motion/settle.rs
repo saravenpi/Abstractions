@@ -3,8 +3,10 @@
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::brace::{Brace, held, jolted};
+use super::curve::tune::LAG;
 use super::frame::{Kind, Role, chains};
 use super::ik::unit;
+use super::keep;
 use super::look::aim;
 use super::rest::carry;
 use super::rig::{Detail, Motion};
@@ -44,10 +46,13 @@ fn sway(m: &Motion, body: &Body, kind: Kind, index: usize) -> (Vec3, f32) {
 }
 
 /// Returns the spring a strand of `kind` lags on in `m`: stiff necks, loose tails, slow tentacles.
+/// While the body attacks, the neck and the tail are damped only by [`LAG`]: they swing past where
+/// the body stops and come back, so the head drops after a slam and the tail whips after a spin.
 fn spring(m: &Motion, kind: Kind) -> Spring {
+    let attacks = !m.brace.at_ease();
     match kind {
-        Kind::Neck => Spring::new(2.5 * m.tune.f, 0.8, 0.0),
-        Kind::Tail => Spring::new(1.6 * m.tune.f, 0.45, 0.0),
+        Kind::Neck => Spring::new(2.5 * m.tune.f, if attacks { LAG[0] } else { 0.8 }, 0.0),
+        Kind::Tail => Spring::new(1.6 * m.tune.f, if attacks { LAG[1] } else { 0.45 }, 0.0),
         _ => Spring::new(0.9 * m.tune.f, 0.35, 0.0),
     }
 }
@@ -121,7 +126,8 @@ fn ride(m: &Motion, body: &Body, chain: &Chain, turn: Quat) -> Vec3 {
     turn * (m.frame.rest[host].1 * (part.socket * (scale - Vec3::ONE)))
 }
 
-/// Moves every chain of `body` in `m` after its body by `dt` seconds, over `ground`.
+/// Moves every chain of `body` in `m` after its body by `dt` seconds, over `ground`, a neck and a tail
+/// kept over the floor and under the roof while the body attacks.
 pub fn bend(m: &mut Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
     let root = held(m, body);
     let crawls = body.locomotion == Locomotion::Slither && m.detail == Some(Detail::Full);
@@ -134,6 +140,7 @@ pub fn bend(m: &mut Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32, dt: f32) 
         let down = root.1 * Vec3::NEG_Y;
         let base = rest.get(1).map_or(down, |&next| unit(next - rest[0], down));
         braced(&jolted(m, body.height), (kind, chain), &mut rest, root.1);
+        keep::chain(&mut rest, (kind, &m.brace), ground, body.height);
         let Some(strand) = m.strands.get_mut(index) else {
             continue;
         };

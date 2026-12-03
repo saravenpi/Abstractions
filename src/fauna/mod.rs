@@ -97,7 +97,7 @@ use bevy::time::common_conditions::on_timer;
 pub use ail::Dosed;
 pub use attack::{
     Attacking, Battered, BossMind, BossSlain, BossSpecial, BossTold, Broken, Carved, Dead, Grit,
-    Kind, Move, RETELL, boss_hear, slay,
+    Kind, Move, RETELL, boss_hear, moved, slay,
 };
 pub use beast::{Beast, Part};
 pub use bulk::{bulk, capsule};

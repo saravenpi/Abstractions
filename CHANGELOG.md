@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

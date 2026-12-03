@@ -17,7 +17,7 @@ const FLOOR: f32 = 10.5;
 const SOLES: f32 = BODY_LENGTH * 0.5 + BODY_RADIUS;
 
 /// Spawns a sloping box rising ahead toward -Z starting at `(z = -2.0, y = FLOOR)`.
-fn spawn_ramp(world: &mut World, angle_deg: f32) {
+pub(super) fn spawn_ramp(world: &mut World, angle_deg: f32) {
     let q = Quat::from_rotation_x(angle_deg.to_radians());
     let centre = Vec3::new(0.0, FLOOR, -2.0) - q * Vec3::new(0.0, 0.5, 10.0);
     world.spawn((
@@ -120,38 +120,43 @@ fn jumping_into_a_walkable_hill_never_boosts_jump_height() {
     );
 }
 
+/// Height of the curved hill at `z`: a gentle rise behind, a steep descent, then a gentle run out.
+fn hill_y(z: f32) -> f32 {
+    if z > 4.0 {
+        16.0 + 0.18 * (z - 4.0)
+    } else if z > -8.0 {
+        16.0 - 0.65 * (4.0 - z)
+    } else {
+        16.0 - 0.65 * 12.0 - 0.05 * (-8.0 - z)
+    }
+}
+
+/// Spawns the hill of [`hill_y`] as two trimesh chunks that meet at z = 0, and stands the body at
+/// rest on it at z = 10.
+fn spawn_hill(world: &mut World) {
+    world.spawn((
+        RigidBody::Static,
+        hill_trimesh(12.0, 0.0, hill_y),
+        Transform::default(),
+    ));
+    world.spawn((
+        RigidBody::Static,
+        hill_trimesh(0.0, -16.0, hill_y),
+        Transform::default(),
+    ));
+    let mut q = world.query_filtered::<(&mut Transform, &mut Motion), With<Player>>();
+    for (mut t, mut m) in q.iter_mut(world) {
+        t.translation = Vec3::new(0.0, hill_y(10.0) + SOLES + 0.03, 10.0);
+        *m = Motion::default();
+    }
+}
+
 /// Walking and sprinting downhill across curved trimesh terrain and a chunk seam never gets blocked.
 #[test]
 fn descending_a_trimesh_hill_never_blocks() {
-    let hill_y = |z: f32| {
-        if z > 4.0 {
-            16.0 + 0.18 * (z - 4.0)
-        } else if z > -8.0 {
-            16.0 - 0.65 * (4.0 - z)
-        } else {
-            16.0 - 0.65 * 12.0 - 0.05 * (-8.0 - z)
-        }
-    };
     let mut world_app = app(&[(PlayerId::LOCAL, 0.0)]);
     world_app.add_systems(Update, (gather, drive).chain());
-    {
-        let world = world_app.world_mut();
-        world.spawn((
-            RigidBody::Static,
-            hill_trimesh(12.0, 0.0, hill_y),
-            Transform::default(),
-        ));
-        world.spawn((
-            RigidBody::Static,
-            hill_trimesh(0.0, -16.0, hill_y),
-            Transform::default(),
-        ));
-        let mut q = world.query_filtered::<(&mut Transform, &mut Motion), With<Player>>();
-        for (mut t, mut m) in q.iter_mut(world) {
-            t.translation = Vec3::new(0.0, hill_y(10.0) + SOLES + 0.03, 10.0);
-            *m = Motion::default();
-        }
-    }
+    spawn_hill(world_app.world_mut());
     run_frames(&mut world_app, &[], 5);
     let downhill = [
         Intent::Move {

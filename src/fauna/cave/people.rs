@@ -62,7 +62,7 @@ pub fn people(mut p: People) {
                 slot,
             );
         }
-        p.commands.entity(cave).insert(Peopled);
+        p.commands.entity(cave).try_insert(Peopled);
     }
 }
 
@@ -185,5 +185,5 @@ fn dwell(
         cave: Some(bound),
     };
     let root = spawn(&mut p.commands, birth, &parts, &skins);
-    p.commands.entity(root).insert(InCave(cave));
+    p.commands.entity(root).try_insert(InCave(cave));
 }

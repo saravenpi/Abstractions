@@ -74,6 +74,11 @@ use crate::world::rocks::{Mineral, RockTaken};
 #[derive(Component, Debug, Clone)]
 pub struct Cavern(pub CavePlan);
 
+/// The systems that stream caves in and out: what reads [`Cavern`] runs after them, so it never
+/// meets a cave despawned this frame.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CaveStream;
+
 /// One currently streamed cave instance in the world.
 struct LoadedCave {
     /// Root entity carrying [`crate::space::Placed`] for automatic origin rebasing.
@@ -145,6 +150,7 @@ pub fn plugin(app: &mut App) {
                     stream::finish_caves.run_if(stream::building),
                 )
                     .chain()
+                    .in_set(CaveStream)
                     .run_if(resource_exists::<Assets<Mesh>>)
                     .run_if(resource_exists::<Assets<StandardMaterial>>)
                     .run_if(in_state(Screen::Gameplay).or_else(in_state(Screen::Loading))),

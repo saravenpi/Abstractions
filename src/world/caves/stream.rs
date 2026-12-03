@@ -8,7 +8,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::build::{Built, start, take_ready};
-use super::plan::portals_near;
+use super::plan::{CavePortal, portals_near};
 use super::tune::{RESCAN_M, SPAWNS_PER_FRAME};
 use super::{ActiveCaves, Cavern, LoadedCave, lights, minerals, props};
 use crate::player::Player;
@@ -103,7 +103,12 @@ fn rescan(s: &mut CaveStream, terrain: &Terrain, player_planet: DVec3) {
     s.active.scanned = Some(player_planet);
     prune_distant(&mut s.commands, &mut s.active, player_planet);
     let chart = terrain.locate(player_planet);
-    for portal in portals_near(terrain, Vec2::new(chart.x, chart.z), STREAM_IN_M) {
+    let portals = portals_near(terrain, Vec2::new(chart.x, chart.z), STREAM_IN_M);
+    let near = |p: &CavePortal| {
+        let entry = terrain.embed(p.entry_xz.x, p.entry_y, p.entry_xz.y);
+        entry.distance(player_planet) <= f64::from(STREAM_IN_M)
+    };
+    for portal in portals.into_iter().filter(near) {
         let known = s.active.loaded.contains_key(&portal.id);
         if !known && !s.active.building.contains_key(&portal.id) {
             s.active.building.insert(portal.id, start(terrain, portal));

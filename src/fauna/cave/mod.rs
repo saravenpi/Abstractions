@@ -17,7 +17,7 @@ use self::tune::{ROAM_EVERY, ROAM_REACH};
 use super::steer::Aim;
 use crate::screens::playing;
 use crate::universe::hash::{Rng, child};
-use crate::world::caves::Cavern;
+use crate::world::caves::{CaveStream, Cavern};
 
 /// Salt of the beats at which a cave animal heads to a new place.
 const ROAM_KEY: u64 = 0x524F_414D;
@@ -98,6 +98,7 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(
         Update,
         people::people
+            .after(CaveStream)
             .run_if(any_match_filter::<(With<Cavern>, Without<Peopled>)>)
             .run_if(resource_exists::<Assets<Mesh>>)
             .run_if(resource_exists::<Assets<StandardMaterial>>)

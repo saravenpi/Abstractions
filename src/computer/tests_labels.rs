@@ -5,7 +5,7 @@ use bevy::math::{Rect, Vec2};
 
 use super::chart::span;
 use super::draw::side;
-use super::labels::{Ask, BAR, GLYPH, MOST_LABELS, around, place, priority, room, scale_bar};
+use super::labels::{Plea, BAR, GLYPH, MOST_LABELS, around, place, priority, room, scale_bar};
 use super::layout::LINE_HEIGHT;
 use super::*;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};
@@ -26,7 +26,7 @@ fn a_label_takes_the_room_of_its_characters() {
 
 /// Returns whether each name of `asks` is drawn, with nothing taken before and every room
 /// fitting.
-fn kept(asks: &[Ask]) -> Vec<bool> {
+fn kept(asks: &[Plea]) -> Vec<bool> {
     let rooms = place(asks, &mut Vec::new(), (MOST_LABELS, |_: Rect| true));
     rooms.iter().map(Option::is_some).collect()
 }
@@ -36,7 +36,7 @@ fn kept(asks: &[Ask]) -> Vec<bool> {
 /// the names after it.
 #[test]
 fn the_lower_priority_label_steps_aside() {
-    let at = |x: f32, y: f32| -> Ask { (Vec2::new(x, y), 10.0, 6) };
+    let at = |x: f32, y: f32| -> Plea { (Vec2::new(x, y), 10.0, 6) };
     let rooms = place(
         &[at(0.0, 0.0), at(0.0, 0.0)],
         &mut Vec::new(),
@@ -81,8 +81,8 @@ fn labels_rank_by_importance() {
 /// However many names ask for room, no more than the cap are drawn.
 #[test]
 fn a_crowded_map_draws_a_capped_number_of_labels() {
-    let column = |row: usize| -> Ask { (Vec2::new(0.0, row as f32 * 40.0), 0.0, 4) };
-    let asks: Vec<Ask> = (0..MOST_LABELS + 20).map(column).collect();
+    let column = |row: usize| -> Plea { (Vec2::new(0.0, row as f32 * 40.0), 0.0, 4) };
+    let asks: Vec<Plea> = (0..MOST_LABELS + 20).map(column).collect();
     let kept = kept(&asks);
     assert_eq!(kept.iter().filter(|shown| **shown).count(), MOST_LABELS);
     assert!(kept[..MOST_LABELS].iter().all(|shown| *shown));

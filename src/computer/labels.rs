@@ -39,11 +39,11 @@ pub fn room(at: Vec2, gap: f32, chars: usize) -> Rect {
 
 /// One name that asks for room: the pixel of the point it names, the pixels its room keeps
 /// clear of that point, and its characters.
-pub type Ask = (Vec2, f32, usize);
+pub type Plea = (Vec2, f32, usize);
 
 /// Returns the rooms a name may take around its point, in the order they are tried: to the
 /// right of the point, to its left, above it and under it, each `gap` pixels clear of it.
-pub fn around((at, gap, chars): Ask) -> [Rect; 4] {
+pub fn around((at, gap, chars): Plea) -> [Rect; 4] {
     let right = room(at, gap, chars);
     let size = right.size();
     let corners = [
@@ -60,7 +60,7 @@ pub fn around((at, gap, chars): Ask) -> [Rect; 4] {
 /// before it. A name with no such room is hidden, and so is every name past `most`. Each room
 /// given joins `taken`, so a later name steps aside from it.
 pub fn place(
-    asks: &[Ask],
+    asks: &[Plea],
     taken: &mut Vec<Rect>,
     (most, fits): (usize, impl Fn(Rect) -> bool),
 ) -> Vec<Option<Rect>> {

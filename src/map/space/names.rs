@@ -12,7 +12,7 @@ use super::layer::{Label, MarkName};
 use super::look::tag;
 use super::marks::{Drawn, Marked};
 use super::tune::{LABELS, MARKS};
-use crate::computer::{Ask, Board, Dot, MapView, place, selected};
+use crate::computer::{Plea, Board, Dot, MapView, place, selected};
 use crate::map::pins::{GLYPH_SIZE, NAME_GAP};
 use crate::ui::theme;
 
@@ -43,13 +43,13 @@ fn order(spots: &[Spot], first: [Option<usize>; 2]) -> (Vec<Spot>, usize) {
 /// `rows`, then the markers of `signs`, then the other rows, on a map `scale` pixels to the map
 /// unit. A row name keeps clear of its ball and the fill of its selection, a marker name of its
 /// icon.
-fn asks((rows, lead): (&[Spot], usize), chars: &[usize], signs: &[Sign], scale: f32) -> Vec<Ask> {
+fn asks((rows, lead): (&[Spot], usize), chars: &[usize], signs: &[Sign], scale: f32) -> Vec<Plea> {
     let pixel = |point: Vec2| to_map(point) * scale;
-    let row = |spot: &Spot| -> Ask {
+    let row = |spot: &Spot| -> Plea {
         let words = chars.get(spot.0).copied().unwrap_or(0);
         (pixel(spot.1), spot.2 + theme::S1, words)
     };
-    let sign = |(point, words): &Sign| -> Ask { (pixel(*point), NAME_GAP, *words) };
+    let sign = |(point, words): &Sign| -> Plea { (pixel(*point), NAME_GAP, *words) };
     (rows[..lead].iter().map(&row))
         .chain(signs.iter().map(sign))
         .chain(rows[lead..].iter().map(&row))

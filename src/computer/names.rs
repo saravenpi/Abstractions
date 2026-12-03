@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use super::chart::Dot;
 use super::draw::{GAP, Picture};
-use super::labels::{Ask, MOST_LABELS, place, priority};
+use super::labels::{Plea, MOST_LABELS, place, priority};
 use super::layout::clear_of_bands;
 use super::map::{SHIP_FRAME, SIZE, label_at};
 use super::moons::seen;
@@ -45,7 +45,7 @@ pub(super) fn labels(sheet: &mut ChildSpawnerCommands, picture: &Picture) {
     let side = [SIZE, view.side][usize::from(view.side > 0.0)];
     let pixel = |at: Vec2| view.lens.to_map(at) * scale;
     let wanted = wanted(picture);
-    let asks: Vec<Ask> = wanted
+    let asks: Vec<Plea> = wanted
         .iter()
         .map(|(_, at, title)| (pixel(*at), GAP, title.len()))
         .collect();

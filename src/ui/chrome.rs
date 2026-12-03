@@ -27,12 +27,12 @@ pub fn heading(content: &str) -> impl Bundle {
 /// label of [`Tone::Accent`] it is the primary action, filled white.
 ///
 /// It takes no keyboard focus: the key is its keyboard access.
-pub fn action(
-    symbol: impl Into<Option<Icon>>,
+pub fn action<S: Into<Option<Icon>>, K: Into<KeyLine>>(
+    symbol: S,
     content: &str,
-    key: impl Into<KeyLine>,
+    key: K,
     tone: Tone,
-) -> impl Bundle {
+) -> impl Bundle + use<S, K> {
     (
         frame(),
         Primary(tone == Tone::Accent),

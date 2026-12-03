@@ -12,7 +12,7 @@ use super::geo::copy_near;
 use super::level::Level;
 use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
 use super::surface::Surface;
-use crate::computer::{Ask, MapView, SIZE, clear_of_bands, place};
+use crate::computer::{Plea, MapView, SIZE, clear_of_bands, place};
 use crate::menus::{Marker, MarkerKind, Markers};
 use crate::ui::{Icon, Role, theme};
 
@@ -80,7 +80,7 @@ pub fn named(spots: &[Spot; POOL], side: f32) -> [Option<Vec2>; POOL] {
     let icon = |at: Vec2| Rect::from_corners(at - Vec2::new(half, GLYPH_SIZE), at + half);
     let drawn = || spots.iter().flatten();
     let mut taken: Vec<Rect> = drawn().map(|(at, _)| icon(*at)).collect();
-    let asks: Vec<Ask> = drawn().map(|(at, chars)| (*at, NAME_GAP, *chars)).collect();
+    let asks: Vec<Plea> = drawn().map(|(at, chars)| (*at, NAME_GAP, *chars)).collect();
     let fits = |room: Rect| clear_of_bands(room, side);
     let mut rooms = place(&asks, &mut taken, (POOL, fits)).into_iter();
     std::array::from_fn(|index| {

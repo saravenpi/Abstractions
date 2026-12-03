@@ -73,6 +73,22 @@ fn a_walker_shut_in_gives_up_and_rests() {
     assert!(farthest < 0.5, "it pushed {farthest} m through the walls");
 }
 
+/// Prints the species of `lab` and how its root follows its drive, so a run tells what walks the
+/// herd.
+fn tell(lab: &Lab) {
+    let (species, tune) = (&lab.species, lab.beast.motion.tune);
+    println!(
+        "{}: {} kg, top {} m/s, {} m long, {} m high, root {} Hz damped {}",
+        species.name,
+        species.history.mass,
+        species.history.speed,
+        species.body.length,
+        species.body.height,
+        tune.f,
+        tune.zeta
+    );
+}
+
 /// Six animals whose places move together at 2 m/s past a rock 3 m round on their way all stay within
 /// 9 m of their places as they pass it, and are back within 2.5 m of them ten seconds later: the herd
 /// opens round the rock and closes again.
@@ -81,6 +97,7 @@ fn a_herd_stays_together_round_a_rock() {
     let rock: Rock = (Vec2::new(25.0, 0.5), 3.0);
     let seat = |k: u64| Vec2::new(-2.5 * (k / 2) as f32, 2.5 * (k % 2) as f32 - 1.25);
     let mut herd: Vec<Lab> = (0..6).map(|k| Lab::new(k, seat(k))).collect();
+    tell(&herd[0]);
     let mut worst = 0.0_f32;
     for frame in 0..(30.0 / DT) as usize {
         let lead = Vec2::X * 2.0 * (frame as f32 * DT).min(22.0);

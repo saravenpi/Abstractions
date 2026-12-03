@@ -36,6 +36,16 @@ const BODIES: [[f32; 2]; BIG] = [
     [0.45, 0.85], [0.45, 0.55], [0.55, 0.9], [0.45, 0.55], [0.45, 0.8], [0.5, 0.65],
 ];
 
+/// Marks the merged props of a chunk, whose collider holds the trunks of its trees and its cacti: a
+/// round that strikes it throws splinters.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Timber;
+
+/// Marks the merged stone collider of a chunk, its stones and minerals: a round that strikes it
+/// throws sparks and chips.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Stone;
+
 /// The one material every world mesh shares.
 #[derive(Resource, Clone)]
 pub struct PropAssets {
@@ -170,6 +180,7 @@ pub fn spawn_props(
                     NotShadowCaster,
                     NotShadowReceiver,
                     Shadowless,
+                    Timber,
                 ))
                 .id(),
             );

@@ -99,9 +99,10 @@ pub struct BulletTracer {
     pub local: bool,
 }
 
-/// Brief point-light muzzle flash faded and despawned by [`super::ads::decay`].
+/// Brief muzzle flash, a light and a flame, faded by the frame and despawned by
+/// [`super::flash::fade`].
 #[derive(Component, Debug, Clone, Copy)]
 pub struct MuzzleFlash {
-    /// Seconds elapsed since spawn.
-    pub age: f32,
+    /// Frames it has been lit.
+    pub frames: u32,
 }

@@ -30,9 +30,9 @@ const DUST: [f32; 3] = [0.42, 0.38, 0.33];
 #[derive(SystemParam)]
 pub struct Boom<'w, 's> {
     /// The flecks of an impact.
-    flings: MessageWriter<'w, Fling>,
-    /// The dust and the ring an explosion lays on the ground.
-    quakes: MessageWriter<'w, Quake>,
+    pub(super) flings: MessageWriter<'w, Fling>,
+    /// The dust of an impact, and the dust and the ring an explosion lays on the ground.
+    pub(super) quakes: MessageWriter<'w, Quake>,
     /// The blow a burst lands on the robot of this machine.
     blows: MessageWriter<'w, Blow>,
     /// The robot of this machine.

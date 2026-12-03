@@ -174,14 +174,14 @@ pub(crate) fn drawn(rng: &mut Rng, arch: u8, variant: u8) -> Look {
     };
     let paint = Paint {
         leaves: colour(9, [0.05, 0.3, 0.04]),
+        blush: flag(8).then_some([0.33, 0.04, 0.01]),
         stem: [0.06, 0.035, 0.02],
         flowers: colour(10, [0.85, 0.05, 0.25]),
         fruit: colour(11, [0.9, 0.4, 0.02]),
     };
-    let (kind, architecture) = (species(rng), arch);
     let dials = Dials {
-        kind,
-        architecture,
+        kind: species(rng),
+        architecture: arch,
         form,
         paint,
     };

@@ -56,6 +56,7 @@ fn dials(arch: u8, on: bool, layers: u8, dressed: bool) -> Dials {
         },
         paint: Paint {
             leaves: colour([0.05, 0.3, 0.04]),
+            blush: None,
             stem: [0.06, 0.035, 0.02],
             flowers: colour([0.85, 0.05, 0.25]),
             fruit: colour([0.9, 0.4, 0.02]),

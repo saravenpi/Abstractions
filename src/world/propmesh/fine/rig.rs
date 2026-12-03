@@ -26,6 +26,7 @@ const OPEN: Form = Form {
 /// Colours of every test tree: green leaves on brown wood, out of flower.
 const PAINT: Paint = Paint {
     leaves: Some([0.05, 0.3, 0.04]),
+    blush: None,
     stem: [0.06, 0.035, 0.02],
     flowers: None,
     fruit: None,

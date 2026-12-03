@@ -8,8 +8,8 @@
 //! [`brace`]) and send a [`crate::avatar::blow::Blow`] when it lands ([`pounce`], [`land`]). A blow
 //! lands only where the part that strikes, as it is drawn, touches the robot ([`touch`]), and an
 //! animal goes for what its drawn body reaches ([`span`]). The largest animal of a planet strings its
-//! attacks into combos ([`boss_plan`]) and adds three of its own ([`boss`]): a stomp, a charge and a
-//! spit, each a
+//! attacks into combos ([`boss_plan`]) and adds six of its own ([`boss`]): a stomp, a charge, a
+//! spit, a roar ([`boss_roar`]), a quake ([`boss_quake`]) and a pounce ([`boss_pounce`]), each a
 //! gesture of its body with a wind-up, a strike and a rest ([`boss_special`]). A slam and a rear
 //! strike the disc of ground they shake ([`slam`], [`area`]), and a fast blow is swept along its way
 //! ([`trail`]). Each
@@ -25,6 +25,7 @@ mod area;
 mod boss;
 mod boss_acts;
 mod boss_arc;
+mod boss_beat;
 mod boss_charge;
 mod boss_dust;
 mod boss_foe;
@@ -32,6 +33,9 @@ mod boss_fx;
 mod boss_loot;
 mod boss_mind;
 mod boss_plan;
+mod boss_pounce;
+mod boss_quake;
+mod boss_roar;
 mod boss_special;
 mod boss_told;
 mod brace;
@@ -67,6 +71,8 @@ mod wave;
 
 #[cfg(test)]
 mod tests_aim;
+#[cfg(test)]
+mod tests_area;
 #[cfg(test)]
 mod tests_attack;
 #[cfg(test)]

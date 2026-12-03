@@ -158,8 +158,11 @@ fn boss_mind_phase_two_enrage_and_specials() {
     assert_eq!(mind.winding().map(|s| s.label()), Some("Stomp"));
     mind.timer = 1.2;
     assert!(mind.winding().is_none());
-    let labels = [BossSpecial::Stomp, BossSpecial::Charge, BossSpecial::Spit].map(|s| s.label());
-    assert_eq!(labels, ["Stomp", "Charge", "Spit"]);
+    let labels = BossSpecial::ORDER.map(|s| s.label());
+    assert_eq!(
+        labels,
+        ["Stomp", "Charge", "Spit", "Roar", "Quake", "Pounce"]
+    );
 }
 
 /// Melee `sense::first` selects the closest part contact along the swing segment, not whichever

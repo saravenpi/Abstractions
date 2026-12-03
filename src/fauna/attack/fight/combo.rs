@@ -165,8 +165,8 @@ pub fn band(
 ) -> Option<Band> {
     Some(match pick(dist, length)? {
         Stomp if behind => Band::Behind,
-        Stomp => Band::Near,
-        Charge => Band::Mid,
+        Stomp | BossSpecial::Quake | BossSpecial::Roar => Band::Near,
+        Charge | BossSpecial::Pounce => Band::Mid,
         Spit => Band::Far,
     })
 }

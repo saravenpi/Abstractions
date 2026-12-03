@@ -1,16 +1,17 @@
-//! The three attacks of the largest animal of a planet: what each is called, what body it needs, how
-//! long it winds up, strikes and rests, and the gesture the body makes, which the player reads it
-//! from. The times come from the size of the body and the gravity, as the gaits do.
+//! The attacks of the largest animal of a planet: what each is called, what body it needs, how long it
+//! winds up, strikes and rests, and the gesture the body makes, which the player reads it from. The
+//! times come from the size of the body and the gravity, as the gaits do. The roar, the quake and the
+//! pounce run in their own files.
 
 use std::f32::consts::{PI, TAU};
 
 use super::anatomy::mouth;
+use super::boss_beat;
 use super::brace::{shaped, spans};
-use super::fight::tune::{BIG_WIND, BOSS_REST, BOSS_WIND};
+use super::fight::moves::tune::QUAKE_KG;
 use super::kinds::Kind;
 use super::limbs::Broken;
-use super::timing::wind;
-use super::tune::{CHARGE, CHARGE_RUN, FALL, GRIP, HEAD_DOWN, REAR, SCRAPE, SPIT, STOMP, SWELL};
+use super::tune::{HEAD_DOWN, REAR, SCRAPE, SWELL};
 use crate::fauna::motion::brace::Brace;
 use crate::life::Species;
 use crate::life::body::Locomotion;
@@ -27,6 +28,14 @@ pub enum BossSpecial {
     /// It draws a breath, its chest swelling, then throws its head and spits: each glob flies on an
     /// arc and strikes only what it touches.
     Spit,
+    /// It throws its head up, then forward with its jaw wide: the blast staggers a robot in a cone
+    /// ahead of it, unless a wall or a rock stands between.
+    Roar,
+    /// It rears higher than for a stomp and drops both forefeet: two rings of dust run out, the second
+    /// sooner than the first.
+    Quake,
+    /// It crouches, then leaps onto where the robot is going and lands on it.
+    Pounce,
 }
 
 /// The three spans of one attack, in seconds.
@@ -91,67 +100,44 @@ impl BossSpecial {
             BossSpecial::Stomp => "Stomp",
             BossSpecial::Charge => "Charge",
             BossSpecial::Spit => "Spit",
+            BossSpecial::Roar => "Roar",
+            BossSpecial::Quake => "Quake",
+            BossSpecial::Pounce => "Pounce",
         }
     }
 
     /// Returns true when the body of `species`, its parts broken as `broken`, can make the attack: a
-    /// stomp needs front legs to rear on, a charge legs to run on, and a spit a mouth.
+    /// stomp needs front legs to rear on, a quake those and [`QUAKE_KG`], a charge and a pounce legs to
+    /// run and leap on, and a spit and a roar a mouth.
     pub fn can(self, species: &Species, broken: Broken) -> bool {
         let body = &species.body;
         let walks = body.locomotion == Locomotion::Walk && broken.lame(body) == 0.0;
+        let fore = walks && body.legs.iter().any(|leg| leg.rank == 0);
         match self {
-            BossSpecial::Stomp => walks && body.legs.iter().any(|leg| leg.rank == 0),
-            BossSpecial::Charge => walks,
-            BossSpecial::Spit => mouth(body, broken),
+            BossSpecial::Stomp => fore,
+            BossSpecial::Quake => fore && species.history.mass > QUAKE_KG,
+            BossSpecial::Charge | BossSpecial::Pounce => walks,
+            BossSpecial::Spit | BossSpecial::Roar => mouth(body, broken),
         }
     }
 
     /// Returns the spans of the attack for a body of `species` under `gravity`, at the Normal level of
-    /// the "Combat" setting. Each wind-up is a share of the wind-up of its size ([`wind`]) held within
-    /// [`BOSS_WIND`]: a player reads it and must answer at once; only the stomp, its one big attack,
-    /// may take up to [`BIG_WIND`]. Each rest is a share of that wind-up held within [`BOSS_REST`]:
-    /// the opening a player punishes. The strike of a stomp is the fall of its reared front, the strike
-    /// of a charge the run of [`CHARGE_RUN`] body lengths, and the rest of a charge is at least the time
-    /// its feet take to stop it.
+    /// the "Combat" setting, from the size of its body (see `super::boss_beat`).
     pub fn beat(self, species: &Species, gravity: f32) -> Beat {
-        let (length, g) = (species.body.length, gravity.max(1e-3));
-        let body = wind(length, g);
-        let base = body.clamp(BOSS_WIND.0, BOSS_WIND.1);
-        let open = body.clamp(BOSS_REST.0, BOSS_REST.1);
-        let top = super::fight::top(species, g).max(0.1);
-        let (wind, strike, rest) = match self {
-            BossSpecial::Stomp => {
-                let fall = (length * REAR[0].sin() / g).sqrt();
-                (
-                    (STOMP.0 * base).min(BIG_WIND),
-                    fall.clamp(FALL.0, FALL.1),
-                    STOMP.1 * open,
-                )
-            }
-            BossSpecial::Charge => {
-                let run = (CHARGE_RUN.0 * length / top).clamp(CHARGE_RUN.1, CHARGE_RUN.2);
-                let stop = top / (GRIP * g);
-                (
-                    (CHARGE.0 * base).min(BOSS_WIND.1),
-                    run,
-                    (CHARGE.1 * open).max(stop),
-                )
-            }
-            BossSpecial::Spit => (
-                (SPIT.0 * base).min(BOSS_WIND.1),
-                SPIT.1 * base,
-                SPIT.2 * open,
-            ),
-        };
+        let (wind, strike, rest) = boss_beat::spans(self, species, gravity);
         Beat { wind, strike, rest }
     }
 
     /// Returns how the body, `length` metres long, holds itself `t` seconds into `beat`: it rears and
-    /// drops on its forefeet for a stomp, lowers its head and scrapes for a charge, and for a spit
-    /// lifts its head, opens its mouth and swells its chest, then throws the head out.
+    /// drops on its forefeet for a stomp, lowers its head and scrapes for a charge, and for a spit lifts
+    /// its head, opens its mouth and swells its chest, then throws the head out. A quake holds itself
+    /// as a stomp, a roar as a spit and a pounce as a bite until their own curves are drawn.
     pub fn brace(self, beat: &Beat, t: f32, length: f32) -> Brace {
         let (load, thrown) = spans(t, (beat.wind, beat.strike, beat.rest));
         match self {
+            BossSpecial::Quake => BossSpecial::Stomp.brace(beat, t, length),
+            BossSpecial::Roar => BossSpecial::Spit.brace(beat, t, length),
+            BossSpecial::Pounce => shaped(Kind::Bite, (load, thrown), length),
             BossSpecial::Stomp => shaped(Kind::Trample, (load, thrown), length),
             BossSpecial::Charge => charging(beat, t, (load, thrown), length),
             BossSpecial::Spit => {

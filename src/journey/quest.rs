@@ -28,6 +28,8 @@ pub enum Press {
     Jump,
     /// The key of the upward thrusters of the ship.
     Rise,
+    /// The mouse button that places what is held.
+    Place,
 }
 
 impl Press {
@@ -42,6 +44,7 @@ impl Press {
             Press::Guide => bound(|keys| keys.guide),
             Press::Jump => bound(|keys| keys.jump),
             Press::Rise => bound(|keys| keys.ship.rise),
+            Press::Place => KeySlot::Named("Right click"),
         }
     }
 }
@@ -96,7 +99,11 @@ pub static CHAIN: [Step; 18] = [
         "Press {} and saw a log into planks",
         Some(Press::Pack),
     ),
-    Step::new("workbench", "Hold a workbench and right click", None),
+    Step::new(
+        "workbench",
+        "Hold a workbench and {} to place it",
+        Some(Press::Place),
+    ),
     Step::new(
         "first_tool",
         "Press {} at the bench, make a tool",

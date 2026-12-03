@@ -1,6 +1,7 @@
 //! Session tests: which sessions count as shared, then the network driver in the modules
 //! below, against a scripted server and against real ones on this machine.
 
+mod chest_take;
 mod door;
 mod end;
 mod join;

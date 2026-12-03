@@ -51,7 +51,7 @@ pub(crate) fn apply_event(chests: &mut Chests, event: ChestEvent) {
 }
 
 /// Applies placed chest snapshots and live events received from the server this frame. A prop this
-/// player broke is kept aside with its content, to be spilled at the feet of this player only.
+/// player broke is kept aside with its content, to go into the pack of this player only.
 fn receive(mut from: MessageReader<FromServer>, link: Res<Link>, mut chests: ResMut<ChestWorld>) {
     for FromServer(msg) in from.read() {
         match msg {

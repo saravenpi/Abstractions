@@ -3,6 +3,7 @@
 
 mod breaking;
 pub mod codec;
+mod gather;
 mod open;
 mod place;
 mod prop_mesh;
@@ -18,6 +19,8 @@ mod tests_break;
 mod tests_drag;
 #[cfg(test)]
 mod tests_keys;
+#[cfg(test)]
+mod tests_refuse;
 #[cfg(test)]
 mod tests_stack;
 #[cfg(test)]
@@ -81,7 +84,7 @@ pub struct ChestWorld {
     pub remote: bool,
     /// Outgoing actions queued for the network layer to send and drain.
     pub asks: Vec<ChestAct>,
-    /// Props this player broke, taken out of the world and not spilled on the ground yet.
+    /// Props this player broke, taken out of the world and not put in the pack yet.
     pub broken: Vec<PlacedProp>,
 }
 
@@ -114,7 +117,7 @@ impl ChestWorld {
 
 impl ChestWorld {
     /// Takes the prop `id` out of the world once its break is settled, here or by the server. When
-    /// `mine`, this player broke it: the prop waits in [`Self::broken`] to be spilled at its feet.
+    /// `mine`, this player broke it: the prop waits in [`Self::broken`] to go into its pack.
     pub fn broke(&mut self, id: u64, mine: bool) {
         if let Some(prop) = self.chests.remove(id)
             && mine
@@ -124,7 +127,7 @@ impl ChestWorld {
     }
 }
 
-/// Run condition: a prop this player broke waits to be spilled.
+/// Run condition: a prop this player broke waits to go into the pack.
 fn unspilled(world: Res<ChestWorld>) -> bool {
     !world.broken.is_empty()
 }
@@ -139,8 +142,8 @@ pub struct OpenChest {
 }
 
 /// Registers the stations: the sweep that finds the one aimed at, whenever the aim changes and
-/// now and then besides, and the interact key that opens the workshop screen there. Also spills
-/// the props this player broke, whoever settled the break.
+/// now and then besides, and the interact key that opens the workshop screen there. Also puts
+/// the props this player broke in the pack, whoever settled the break.
 fn stations(app: &mut App) {
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
     let standing = in_control.and_then(on_foot).and_then(station::at_station);

@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Animals fight with the moves their bodies are built for. A heavy grazer lifts its torso and slams it down beside you, or rears and drops its forefeet one after the other. A long-tailed animal spins a full turn, its tail sweeping round. A light hunter leaps onto you, a horned animal tosses you upward, a low or many-legged body rushes in fast and straight, and a flyer dives on you. Each move times itself from the size of the body and the gravity of the planet, so big animals and light worlds give slower, longer moves. Animals refuse a move the ground does not allow: no charge or rush off a cliff or into a rock, no leap onto a high ledge or under a low cave roof, no spin beside a trunk. A slam or a rear strikes only what stands on the ground it shakes: step up onto a ledge or jump and it passes under you.
+- The largest animal of a planet has three new attacks. It roars with its jaw wide and staggers you in a cone ahead of it, unless a rock, a trunk or a cave wall stands between you. A heavy one rears higher than for a stomp and drops both forefeet in a quake: two rings of dust run out, the second faster than the first. It also pounces on where you are going, as far as its legs throw it.
+- An attack can pause at the top of its wind-up before it strikes, and an animal can feint: it winds up, throws a short way and pulls back without a blow.
+
 ### Changed
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.

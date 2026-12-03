@@ -21,6 +21,8 @@ mod rebase;
 mod tests;
 #[cfg(test)]
 mod tests_far;
+#[cfg(test)]
+mod tests_placed;
 
 pub use anchor::{Anchor, Frame};
 pub use clock::{Clock, ClockStep};
@@ -39,8 +41,11 @@ use bevy::prelude::*;
 
 use crate::universe::BodyId;
 
-/// Pose of an entity in the frame of the [`Anchor`], copied into its `Transform` every frame.
+/// Pose of an entity in the frame of the [`Anchor`], copied into its `Transform` every frame. It
+/// requires a `Transform`: without one the copy never reaches it, and its children are drawn at the
+/// render origin, around the player.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[require(Transform)]
 pub struct Placed {
     /// Position in metres in the anchor frame.
     pub pos: DVec3,

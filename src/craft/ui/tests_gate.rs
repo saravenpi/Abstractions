@@ -1,15 +1,17 @@
-//! Tests of the rule that opens crafting on the screen: away from a station the craft key makes
-//! the hand recipes and refuses the rest in words; at the workshop or a workbench it makes them.
+//! Tests of the rule that opens crafting on the screen: away from a station the Craft tab lists
+//! and makes the hand recipes only, and the guide that lists the rest makes nothing; at the
+//! workshop or a workbench Craft makes them all.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 
 use super::Workshop;
-use super::bench::{Bench, Pane};
+use super::bench::{Bench, Listing, Pane};
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
+use super::guide::MAKES_NOTHING;
 use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{NEEDED, Station};
 use crate::craft::chest::Near;
@@ -32,7 +34,7 @@ fn stocked() -> Pack {
     pack
 }
 
-/// Returns an app with the screen on its workshop tab, `carried` as the pack and the robot at
+/// Returns an app with the screen on its Craft tab, `carried` as the pack and the robot at
 /// `station`.
 fn app(carried: Pack, station: Option<Station>) -> App {
     let mut app = App::new();
@@ -40,7 +42,7 @@ fn app(carried: Pack, station: Option<Station>) -> App {
         .init_state::<Workshop>()
         .insert_resource(carried)
         .insert_resource(Bench {
-            pane: Pane::Workshop,
+            pane: Pane::Craft,
             ..Bench::default()
         })
         .insert_resource(Near {
@@ -52,11 +54,14 @@ fn app(carried: Pack, station: Option<Station>) -> App {
     app
 }
 
-/// Presses the craft key on the recipe `id` of the full list, as the screen lists it, and
-/// returns what the screen says.
+/// Presses the craft key on the recipe `id` of the full list of the open tab, as the screen
+/// lists it with the station it senses, and returns what the screen says.
 fn craft(app: &mut App, id: &'static str) -> String {
-    let carried = app.world().resource::<Pack>();
-    let listed = filtered_recipes(Category::All, carried, Mineral::Basalt);
+    let world = app.world();
+    let station = world.get_resource::<Near>().and_then(|near| near.station);
+    let listing = Listing::of(world.resource::<Bench>().pane, station);
+    let carried = world.resource::<Pack>();
+    let listed = filtered_recipes(listing, Category::All, carried, Mineral::Basalt);
     let at = listed.iter().position(|recipe| recipe.id == id);
     let at = at.expect("a recipe the list shows");
     let ran = app.world_mut().run_system_once(move |mut deed: Deed| {
@@ -73,20 +78,27 @@ fn chests(app: &App) -> u32 {
     app.world().resource::<Pack>().count_of(&chest)
 }
 
-/// Away from every station the craft key refuses a chest and says a workshop or a workbench is
-/// needed, and takes nothing from the pack. With no station sensed yet the rule is the same.
+/// Away from every station the Craft tab does not list the chest: going to it opens the guide,
+/// with no station sensed yet either. The guide lists it, and its craft key makes nothing and
+/// says so, taking nothing from the pack.
 #[test]
-fn the_craft_key_refuses_a_station_recipe_away_from_one() {
+fn a_station_recipe_is_not_made_away_from_one() {
     let mut app = app(stocked(), None);
+    app.world_mut().remove_resource::<Near>();
+    let opened = app.world_mut().run_system_once(|mut deed: Deed| {
+        deed.go_to("chest");
+        deed.bench.pane
+    });
+    assert_eq!(opened.expect("the deed ran"), Pane::Recipes);
     let said = craft(&mut app, "chest");
-    assert_eq!(said, NEEDED);
-    assert!(said.contains("workshop") && said.contains("workbench"));
+    assert_eq!(said, MAKES_NOTHING);
     assert_eq!(chests(&app), 0);
     let planks = Stuff::Wood(WoodKind::Plank);
     assert_eq!(app.world().resource::<Pack>().count_of(&planks), 8);
-    app.world_mut().remove_resource::<Near>();
-    assert_eq!(craft(&mut app, "chest"), NEEDED);
-    assert_eq!(chests(&app), 0);
+    let away = Listing::Here(None);
+    let carried = app.world().resource::<Pack>();
+    let listed = filtered_recipes(away, Category::All, carried, Mineral::Basalt);
+    assert!(listed.iter().all(|recipe| recipe.id != "chest"));
 }
 
 /// At the workshop of the home base and at a placed workbench the same key makes the chest.

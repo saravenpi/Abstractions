@@ -1,9 +1,10 @@
-//! The Pack and Workshop tabs on a staged pack, the rest of the HUD hidden under the screen: the
-//! Pack tab empty, then with stones and a hide and the icon of each material; Tab to the Workshop
-//! tab, each intent with its proposals and their tool icons, the most durable card focused, a tool
-//! made going into the hotbar slot with the icon of its card; Tab back to the Pack tab with the
-//! tool in its row; then the hotbar of the game with that icon once the screen is closed: shots
-//! `f0` to `f9`.
+//! The Pack, Craft and Recipes tabs on a staged pack, the rest of the HUD hidden under the
+//! screen: the Pack tab empty, then with stones and a hide and the icon of each material; Tab to
+//! the Craft tab, "by hand" beside its name, each intent with its proposals and their tool icons,
+//! the most durable card focused, a tool made going into the hotbar slot with the icon of its
+//! card; Tab to the Recipes guide, its rows naming where each recipe is made and no Make button;
+//! Tab back to the Pack tab with the tool in its row; then the hotbar of the game with that icon
+//! once the screen is closed: shots `f0` to `f9`.
 
 use abstractions::craft::Pack;
 use abstractions::craft::matter::{Class, Grade, Mineral, Stuff, Treatments};
@@ -125,6 +126,8 @@ pub fn play_workshop(world: &mut World, _: &mut Notes, frame: u32) -> Act {
         241..=242 => tap(world, KeyCode::Enter, frame, 241),
         270 => shoot(world, "f7-made"),
         271..=272 => tap(world, KeyCode::Tab, frame, 271),
+        285 => shoot(world, "f8-recipes-guide"),
+        286..=287 => tap(world, KeyCode::Tab, frame, 286),
         300 => shoot(world, "f8-pack-made"),
         301..=302 => tap(world, pack_key, frame, 301),
         340 => shoot(world, "f9-hud-hotbar"),

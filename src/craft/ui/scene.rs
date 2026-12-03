@@ -167,7 +167,7 @@ fn rows(bench: &Bench, all: Vec<Line>, used: &[(usize, f32)]) -> Vec<Row> {
         .map(|(at, line)| {
             let (lit, uses) = match bench.pane {
                 Pane::Pack => (at == bench.cursor, None),
-                Pane::Workshop => (taken(&line).is_some(), taken(&line)),
+                Pane::Craft | Pane::Recipes => (taken(&line).is_some(), taken(&line)),
             };
             Row { line, lit, uses }
         })

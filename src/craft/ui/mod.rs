@@ -1,13 +1,17 @@
 //! The pack and the workshop: one screen over the blurred game, opened on its key on foot.
 //!
-//! - Two tabs, Pack and Workshop, show one pane at a time; the inventory key opens the Pack tab.
+//! - Three tabs, Pack, Craft and Recipes, show one pane at a time; the inventory key opens the
+//!   Pack tab, and the interact key at a station opens Craft.
 //! - The Pack tab lists what the robot carries, grouped by kind, each row with its
 //!   mass and the wear of a tool.
-//! - The Workshop tab asks for an intent and shows the solver's three proposals as
-//!   tool cards: its icon, the one reason that matters, what it takes from the pack, and its
-//!   numbers as bars. Make takes the focused one. Under the other categories it shows the
+//! - The Craft tab lists only what can be made where the robot stands: by hand away from a
+//!   station, everything at one. Under Tools it asks for an intent and shows the solver's three
+//!   proposals as tool cards: its icon, the one reason that matters, what it takes from the pack,
+//!   and its numbers as bars. Make takes the focused one. Under the other categories it shows the
 //!   recipes: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
-//! - The hotbar runs under both tabs, so a made tool is seen going into its slot.
+//! - The Recipes tab is the guide: every recipe known and the goals, with where each is made and
+//!   Track, never Make.
+//! - The hotbar runs under every tab, so a made tool is seen going into its slot.
 //! - [`hotbar`] draws the six slots at the bottom of the game while the screen is closed.
 //! - Every tool has one icon, drawn from its parts and kept as an image, in all these places;
 //!   every material has the icon of what it is.
@@ -40,6 +44,7 @@ mod gate;
 mod glyph;
 pub mod grid;
 mod grid_detail;
+mod guide;
 pub mod here;
 mod hold;
 pub mod hotbar;
@@ -100,6 +105,8 @@ mod tests_fit;
 #[cfg(test)]
 mod tests_gate;
 #[cfg(test)]
+mod tests_guide;
+#[cfg(test)]
 mod tests_hold;
 #[cfg(test)]
 mod tests_hotbar;
@@ -127,6 +134,8 @@ mod tests_preview3d;
 mod tests_rounds;
 #[cfg(test)]
 mod tests_send;
+#[cfg(test)]
+mod tests_tabs;
 #[cfg(test)]
 mod tests_turn;
 #[cfg(test)]

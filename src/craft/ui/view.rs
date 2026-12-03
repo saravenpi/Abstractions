@@ -1,10 +1,10 @@
-//! The skeleton of the open screen over the blurred game, on the shared page: two tabs, Pack and
-//! Workshop, and the load in the heading zone; the pane of the open tab in the content zone, the
+//! The skeleton of the open screen over the blurred game, on the shared page: three tabs, Pack,
+//! Craft and Recipes, and the load in the heading zone; the pane of the open tab in the content zone, the
 //! hotbar under it on both tabs; Close and the key legend in the footer. `paint` fills the holders
 //! and shows the pane of the open tab only, so crafting shows only when it is asked for.
 //!
 //! ```text
-//! [ Pack ]  Workshop  Tab                             4.2 of 29.7 kg carried, pace 100%
+//! [ Pack ]  Craft by hand  Recipes  Tab               4.2 of 29.7 kg carried, pace 100%
 //!
 //! [Head ]  +-------+            Load [####----] 4.2 / 29.7 kg     [#] Flint knife
 //! [Chest]  | robot | [Back]     [ ][ ][ ][ ][ ][ ]                    Pack storage
@@ -14,7 +14,7 @@
 //! Hold Enter   Sort S   Drop X
 //!                               [1 ][2 ][3 ][4 ][5 ][6 ]
 //!                               [==]
-//! Close Esc      Workshop Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Take Click
+//! Close Esc      Craft Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Take Click
 //!                Move Drag   Half Right drag   Split Right click   To hotbar Shift click
 //! ```
 //!
@@ -22,9 +22,10 @@
 //! the held one marked along its foot. The legend names every move of the keys and every gesture
 //! of the mouse that has no button, and wraps to a second line when the window is narrow.
 //!
-//! The Workshop tab shows, under the Tools category, the intent tiles, the line on the intent,
-//! the tool cards and the actions on the focused one; under any other category it shows the
-//! recipe catalog of `catalog_view` in place of the three blocks of the pack.
+//! The Craft tab shows, under the Tools category, the intent tiles, the line on the intent, the
+//! tool cards and the actions on the focused one; under any other category it shows the recipe
+//! catalog of `catalog_view` in place of the three blocks of the pack. The Recipes guide is drawn
+//! on the same catalog, read only.
 
 use bevy::prelude::*;
 
@@ -162,8 +163,8 @@ fn tools_view() -> impl Bundle {
     )
 }
 
-/// Returns the workshop pane, the Workshop tab: the tools part under the Tools category, the
-/// recipe catalog under any other. It shows only on its tab.
+/// Returns the pane of the Craft tab: the tools part under the Tools category, the recipe catalog
+/// under any other. It shows on Craft and on the Recipes guide.
 fn workshop_pane() -> impl Bundle {
     let node = Node {
         display: Display::None,
@@ -174,7 +175,7 @@ fn workshop_pane() -> impl Bundle {
         ..default()
     };
     (
-        Tabbed(Pane::Workshop),
+        Tabbed(Pane::Craft),
         node,
         children![tools_view(), catalog_view()],
     )

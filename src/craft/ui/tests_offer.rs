@@ -13,7 +13,7 @@ use crate::craft::stage::{earth, pack, tissue};
 /// Returns the scene of `pack` with the workshop asked for `intent`, on Earth.
 fn shown(pack: &Pack, intent: Intent) -> Scene {
     let bench = Bench {
-        pane: Pane::Workshop,
+        pane: Pane::Craft,
         intent,
         ..Bench::default()
     };

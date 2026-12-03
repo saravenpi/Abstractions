@@ -79,10 +79,10 @@ pub fn gestures(mouse: &[(&'static str, &'static str)]) -> Vec<Hint> {
     mouse.iter().map(hint).collect()
 }
 
-/// Returns the moves the keys make in `pane`, as its legend shows them: Tab to the other tab,
-/// the arrows, the number keys of the hotbar, and in the pack Shift with the drop key. In the
-/// workshop the arrows choose an intent and a tool under the Tools `category`, a category and a
-/// recipe under any other.
+/// Returns the moves the keys make in `pane`, as its legend shows them: Tab to the next tab, the
+/// arrows, the number keys of the hotbar, and in the pack Shift with the drop key. On Craft the
+/// arrows choose an intent and a tool under the Tools `category`, a category and a recipe under
+/// any other; on the guide always a category and a recipe.
 fn moves(pane: Pane, category: Category) -> Vec<Hint> {
     let pair = |one: KeyCode, other: KeyCode| KeyLine::new("{} {}", [one.into(), other.into()]);
     let tab = |to: &'static str| (to, KeyLine::from(KeyCode::Tab));
@@ -94,23 +94,26 @@ fn moves(pane: Pane, category: Category) -> Vec<Hint> {
     match (pane, category) {
         (Pane::Pack, _) => {
             let arrows = ("Pick", KeyLine::from("Arrows"));
-            vec![tab("Workshop"), arrows, slot, ("Drop half", half)]
+            vec![tab("Craft"), arrows, slot, ("Drop half", half)]
         }
-        (Pane::Workshop, Category::Tools) => {
-            vec![tab("Pack"), ("Intent", sides), ("Tool", rows), slot]
+        (Pane::Craft, Category::Tools) => {
+            vec![tab("Recipes"), ("Intent", sides), ("Tool", rows), slot]
         }
-        (Pane::Workshop, _) => {
+        (Pane::Craft, _) => {
+            vec![tab("Recipes"), ("Category", sides), ("Recipe", rows), slot]
+        }
+        (Pane::Recipes, _) => {
             vec![tab("Pack"), ("Category", sides), ("Recipe", rows), slot]
         }
     }
 }
 
 /// Returns the legend of `pane`: the moves of its keys, then what the mouse does on its cells.
-/// The Workshop tab has the cells of the hotbar only.
+/// Craft and the guide have the cells of the hotbar only.
 pub fn of(pane: Pane, category: Category) -> Vec<Hint> {
     let mouse = match pane {
         Pane::Pack => &PACK_MOUSE[..],
-        Pane::Workshop => &BAR_MOUSE[..],
+        Pane::Craft | Pane::Recipes => &BAR_MOUSE[..],
     };
     let keys = moves(pane, category).into_iter();
     keys.chain(gestures(mouse)).collect()

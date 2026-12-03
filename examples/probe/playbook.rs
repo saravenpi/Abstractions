@@ -19,11 +19,10 @@ pub fn play_pack(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     }
     let pack_key = bound(world, |s| s.controls.keys.pack);
     let open = *world.resource::<State<Workshop>>().get() == Workshop::Open;
-    let making = world.resource::<Bench>().pane == Pane::Workshop;
+    let making = world.resource::<Bench>().pane != Pane::Pack;
     match frame {
         10 | 11 => tap(world, pack_key, frame, 10),
-        30 if making => key(world, KeyCode::Tab, true),
-        31 => key(world, KeyCode::Tab, false),
+        30 if making => world.resource_mut::<Bench>().pane = Pane::Pack,
         60 if !open => return gave_up(world, STAGE, "the pack key did not open the pack"),
         60 => {
             say(

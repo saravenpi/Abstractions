@@ -26,7 +26,11 @@ const OVERHANG: f32 = 1.4;
 /// Share of the hole radius the arch stands toward the brow, clear of the way in at the back.
 const ARCH_AHEAD: f32 = 0.45;
 
-/// Stones along an arch.
+/// Metres between the centres of two stones along an arch: less than the narrowest stone, so the
+/// stones overlap into one span.
+const ARCH_STEP: f32 = 1.2;
+
+/// Least stones along an arch.
 const ARCH_STONES: usize = 9;
 
 /// Adds a faceted low-poly boulder around `center` with half-sizes `radii`.
@@ -52,10 +56,30 @@ fn rim_toward(rim: &Rim, way: Vec2) -> Option<Vec3> {
     ends.max_by(|p, q| flat(p).dot(way).total_cmp(&flat(q).dot(way)))
 }
 
+/// Returns the height of the ground under the flat point `(x, z)` of the frame of the cave: the plane
+/// fitted by least squares through the ends of the edges of `rim`, level at their mean height when
+/// they do not span a plane, and level at zero on an empty rim.
+fn ground_plane(rim: &Rim) -> impl Fn(Vec2) -> f32 {
+    let ends: Vec<Vec3> = rim.edges.iter().flatten().copied().collect();
+    let mean = ends.iter().sum::<Vec3>() / ends.len().max(1) as f32;
+    let (mut xx, mut xz, mut zz, mut xy, mut zy) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    for d in ends.iter().map(|p| *p - mean) {
+        (xx, xz, zz) = (xx + d.x * d.x, xz + d.x * d.z, zz + d.z * d.z);
+        (xy, zy) = (xy + d.x * d.y, zy + d.z * d.y);
+    }
+    let det = xx * zz - xz * xz;
+    let (bx, bz) = match det.abs() > 1e-3 {
+        true => ((xy * zz - zy * xz) / det, (zy * xx - xy * xz) / det),
+        false => (0.0, 0.0),
+    };
+    move |at: Vec2| mean.y + bx * (at.x - mean.x) + bz * (at.y - mean.z)
+}
+
 /// Adds `count` boulders of half-size `size` to `size * 1.6` on the ground just outside the rim of
 /// the mouth of `plan`, around the brow and the sides, never at the back where the ramp starts.
 fn add_ring(buf: &mut ShellBuf, (plan, rim): (&CavePlan, &Rim), count: usize, size: f32) {
     let mut rng = Rng::new(child(plan.seed, 0xB01D));
+    let ground = ground_plane(rim);
     for k in 0..count {
         let a = TAU * k as f32 / count as f32;
         let way = Vec2::new(a.cos(), a.sin());
@@ -64,7 +88,8 @@ fn add_ring(buf: &mut ShellBuf, (plan, rim): (&CavePlan, &Rim), count: usize, si
         let Some(lip) = rim_toward(rim, way).filter(|_| way.dot(plan.forward()) > OPEN_BACK) else {
             continue;
         };
-        let pos = lip + Vec3::new(way.x * SET_BACK, 0.15, way.y * SET_BACK);
+        let flat = Vec2::new(lip.x, lip.z) + way * SET_BACK;
+        let pos = Vec3::new(flat.x, ground(flat) - r.y * 0.15, flat.y);
         let col = rock_color(plan.kind, pos, plan.seed, 0.2);
         add_boulder(buf, pos, r, col, child(plan.seed, 0xC01 + k as u64));
     }
@@ -88,16 +113,23 @@ fn add_overhang(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim) {
 
 /// Adds a rock arch across the hole of `plan`: stones on a half circle from the rim on its left to
 /// the rim on its right, standing toward the brow so the way in at the back passes under nothing.
+/// Its feet stand on the ground there and its stones lie close enough to overlap.
 fn add_arch(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim) {
     let (ahead, across) = (plan.forward(), plan.forward().perp());
     let (Some(left), Some(right)) = (rim_toward(rim, across), rim_toward(rim, -across)) else {
         return;
     };
+    let ground = ground_plane(rim);
     let shift = Vec3::new(ahead.x, 0.0, ahead.y) * (plan.hole() * ARCH_AHEAD);
     let rise = plan.hole() * 0.8 + 1.0;
-    for k in 0..ARCH_STONES {
-        let t = k as f32 / (ARCH_STONES - 1) as f32;
-        let at = left.lerp(right, t) + shift + Vec3::Y * ((t * PI).sin() * rise - 0.3);
+    let half = left.distance(right) / 2.0;
+    let arc = PI * (3.0 * (half + rise) - ((3.0 * half + rise) * (half + 3.0 * rise)).sqrt()) / 2.0;
+    let stones = ((arc / ARCH_STEP).ceil() as usize).max(ARCH_STONES);
+    for k in 0..stones {
+        let t = k as f32 / (stones - 1) as f32;
+        let foot = left.lerp(right, t) + shift;
+        let base = ground(Vec2::new(foot.x, foot.z));
+        let at = foot.with_y(base + (t * PI).sin() * rise - 0.3);
         let col = rock_color(plan.kind, at, plan.seed, 0.5);
         let stone = Vec3::new(1.1, 0.9, 1.1) * (1.25 - (t * PI).sin() * 0.25);
         add_boulder(buf, at, stone, col, child(plan.seed, 0xA4C + k as u64));

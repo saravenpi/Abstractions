@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Recipes are learnt by carrying their key material: the Workshop starts with the hand recipes and what your kit makes, and the first copper you pick up teaches the copper pickaxe, the chest and more, each told by a toast. The next pickaxe is always listed as a goal, "Learn it: carry copper", and the list ends on how many recipes are left to learn.
 - The hint under a missing ingredient is written for the planet you stand on: "Dig 0.6 m down here: aim at the ground and press H", "Break it off the rocks here", or "Not on this world" with where it lies. An ingredient that is itself made has a "Go to" button, key G, that opens its recipe in place of "Make it in the Basics tab".
+- Track a recipe with F in the Workshop. Its name and ingredients stay on the HUD under the quest step while you walk or swim, with a check on each one you hold and where to find the first missing one on this planet. Making it stops the tracking.
 - The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
 - The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m."
 

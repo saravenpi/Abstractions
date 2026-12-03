@@ -19,6 +19,7 @@ use crate::fauna::beast::Beast;
 use crate::fauna::gate::footing;
 use crate::fauna::ground::Heights;
 use crate::fauna::herds::Herds;
+use crate::fauna::shelter::Shelter;
 use crate::fauna::sync::RemoteFauna;
 use crate::fauna::tune::MAX_STEP;
 use crate::fauna::want::Lead;
@@ -26,7 +27,7 @@ use crate::life::Life;
 use crate::life::herd::HerdState;
 use crate::player::Player;
 use crate::render::{DayClock, daylight};
-use crate::space::{Anchor, Clock};
+use crate::space::Clock;
 use crate::universe::BodyId;
 use crate::wind::Wind;
 use crate::world::Terrain;
@@ -37,7 +38,7 @@ pub struct Sense<'w, 's> {
     clock: Res<'w, Clock>,
     time: Res<'w, Time>,
     terrain: Res<'w, Terrain>,
-    anchor: Res<'w, Anchor>,
+    shelter: Shelter<'w>,
     wind: Option<Res<'w, Wind>>,
     herds: Res<'w, Herds>,
     blood: ResMut<'w, Blood>,
@@ -83,7 +84,10 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
     let (Some(life), Ok((me, robot))) = (globe.life(), s.robot.single()) else {
         return;
     };
-    let (at, now) = (s.anchor.to_frame(robot.translation), s.time.elapsed_secs());
+    let (at, now) = (
+        s.shelter.anchor.to_frame(robot.translation),
+        s.time.elapsed_secs(),
+    );
     ready(&s, &mut scratch, life, (me, at, now));
     let scratch = &mut *scratch;
     let ctx = Ctx {
@@ -124,10 +128,12 @@ fn ready(s: &Sense, scratch: &mut Scratch, life: &Life, (me, at, now): (Entity, 
     if s.terrain.is_changed() {
         scratch.heights.clear();
     }
-    land(&mut scratch.landed, footing(&s.anchor), at, now);
+    land(&mut scratch.landed, footing(&s.shelter.anchor), at, now);
     scratch.threats.clear();
     let fired = s.fired.as_deref();
-    scratch.shots.hear(fired, &s.anchor, s.time.delta_secs());
+    scratch
+        .shots
+        .hear(fired, &s.shelter.anchor, s.time.delta_secs());
     robots(s, (&mut scratch.threats, &scratch.shots), (me, at));
     hunters(s, life, &mut scratch.threats);
     scratch.frame = scratch.frame.wrapping_add(1);
@@ -141,7 +147,7 @@ fn ready(s: &Sense, scratch: &mut Scratch, life: &Life, (me, at, now): (Entity, 
 /// planet position `at`, or none without wind.
 fn blowing(s: &Sense, render: Vec3, at: DVec3) -> DVec3 {
     s.wind.as_deref().map_or(DVec3::ZERO, |w| {
-        s.anchor.to_frame(render + w.velocity()) - at
+        s.shelter.anchor.to_frame(render + w.velocity()) - at
     })
 }
 
@@ -161,8 +167,9 @@ fn land(
     landed.2 = Some(at);
 }
 
-/// Returns the threat of the robot `key` at planet position `pos` with `pose`.
-fn robot(key: Entity, pos: DVec3, pose: Option<&AvatarPose>) -> Threat {
+/// Returns the threat of the robot `key` at planet position `pos` with `pose`, `sheltered` in the
+/// habitat or not.
+fn robot(key: Entity, (pos, sheltered): (DVec3, bool), pose: Option<&AvatarPose>) -> Threat {
     let pose = pose.copied().unwrap_or_default();
     let speed = pose.speed.hypot(pose.vertical_speed);
     let impact = if pose.absorb { pose.impact } else { 0.0 };
@@ -175,12 +182,13 @@ fn robot(key: Entity, pos: DVec3, pose: Option<&AvatarPose>) -> Threat {
         herd: 0,
         robot: true,
         crouch: pose.crouch,
+        sheltered,
     }
 }
 
 /// Adds the local robot `me` at planet position `at` and the robots of the other players to
-/// `threats`, each louder while a shot it fired rings in `shots`. The pose of the local robot is the
-/// one of the body that hangs from `me`: the robot of
+/// `threats`, each louder while a shot it fired rings in `shots`, and hidden while it stands inside the
+/// habitat. The pose of the local robot is the one of the body that hangs from `me`: the robot of
 /// another player seated in its ship hangs from a seat, and is not it.
 fn robots(s: &Sense, (threats, shots): (&mut Vec<Threat>, &Shots), (me, at): (Entity, DVec3)) {
     let mine = s.pose.iter().find(|(of, _)| of.parent() == me);
@@ -188,9 +196,17 @@ fn robots(s: &Sense, (threats, shots): (&mut Vec<Threat>, &Shots), (me, at): (En
         loud: threat.loud + shots.loud(threat.pos),
         ..threat
     };
-    threats.push(fired(robot(me, at, mine.map(|(_, pose)| pose))));
+    let home = s
+        .robot
+        .single()
+        .is_ok_and(|(_, t)| s.shelter.covers(t.translation));
+    threats.push(fired(robot(me, (at, home), mine.map(|(_, pose)| pose))));
     for (key, t, pose) in &s.remotes {
-        threats.push(fired(robot(key, s.anchor.to_frame(t.translation), pose)));
+        let at = (
+            s.shelter.anchor.to_frame(t.translation),
+            s.shelter.covers(t.translation),
+        );
+        threats.push(fired(robot(key, at, pose)));
     }
 }
 
@@ -217,6 +233,7 @@ fn hunters(s: &Sense, life: &Life, threats: &mut Vec<Threat>) {
             herd: id,
             robot: false,
             crouch: 0.0,
+            sheltered: false,
         });
     }
 }

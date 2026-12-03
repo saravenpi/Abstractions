@@ -16,8 +16,8 @@ use super::tune::{BACK, CIRCLE, Dial};
 use super::turns::{Seat, Swung};
 use crate::avatar::hurt::plates::PLATES;
 use crate::fauna::beast::Beast;
-use crate::fauna::senses::Stance;
 use crate::fauna::senses::tune::ALARM;
+use crate::fauna::shelter::strikes;
 use crate::life::Species;
 
 /// The local robot, its place in the frame of the anchor and its hurtboxes there.
@@ -36,15 +36,15 @@ pub type Sitting<'a> = (
     (Option<&'a BossMind>, bool, Option<&'a Brain>),
 );
 
-/// Returns true when `beast` fights the robot `foe`: it attacks or stands its ground, and is aware of
-/// the robot where it stands.
-fn fights(beast: &Beast, foe: &Foe) -> bool {
-    let stance = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
+/// Returns true when `beast` fights the robot `foe` as `f` sees it: it attacks or stands its ground, is
+/// aware of the robot where it stands, and the robot is not inside the habitat.
+fn fights(f: &Fight, beast: &Beast, foe: &Foe) -> bool {
+    let sheltered = f.blows.shelter.covers(foe.render);
     let aware = beast
         .wits
         .focus
-        .is_some_and(|f| f.aware >= ALARM && f.at.distance(foe.local) < 3.0);
-    stance && aware
+        .is_some_and(|seen| seen.aware >= ALARM && seen.at.distance(foe.local) < 3.0);
+    strikes(beast.wits.stance, sheltered) && aware
 }
 
 /// Returns the robot an attacking `beast` goes for: the one nearest what it watches.
@@ -108,7 +108,7 @@ pub fn seat(f: &Fight, me: Sitting, species: &Species, (robot, dial): (Robot, &D
         .as_deref()
         .is_some_and(|r| r.contains(beast.lead.key()));
     let attack = going.map(|a| swung(a, dial)).or(special(mind));
-    let engaged = steers && mind.is_none() && !held && fights(beast, &foe);
+    let engaged = steers && mind.is_none() && !held && fights(f, beast, &foe);
     let (gap, facing) = shape(beast, foe.local);
     Seat {
         entity,

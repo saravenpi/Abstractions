@@ -26,7 +26,7 @@ use super::timing::Attacking;
 use crate::combat::{Phase, Swing};
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
-use crate::fauna::senses::Stance;
+use crate::fauna::shelter::strikes;
 use crate::life::Species;
 use crate::world::Terrain;
 
@@ -192,7 +192,7 @@ pub(super) fn next(
         return;
     }
     mind.special_cd = (mind.special_cd - scene.dt).max(0.0);
-    let engaged = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
+    let engaged = strikes(beast.wits.stance, scene.sheltered);
     if !scene.owned || !engaged {
         mind.plan.end();
         return;

@@ -21,6 +21,7 @@ use super::tune::{CONTACT, SPREAD, STRIKE};
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
+use crate::fauna::shelter::Struck;
 use crate::life::Species;
 
 /// Returns the height in metres over the ground at which an attack of `kind` of a body of `height`
@@ -130,11 +131,7 @@ pub fn advance(
     (entity, beast, attack): (Entity, &mut Beast, &mut Attacking),
     species: &Species,
     ((foe, hurt), local, dt, gravity): ((&Foe, Option<&[Rod]>), bool, f32, f32),
-    (blows, sounds, rhythm): (
-        &mut MessageWriter<Blow>,
-        &mut MessageWriter<Impact>,
-        &mut Rhythm,
-    ),
+    (blows, sounds, rhythm): (&mut Struck, &mut MessageWriter<Impact>, &mut Rhythm),
 ) {
     attack.t += dt;
     attack.chain();

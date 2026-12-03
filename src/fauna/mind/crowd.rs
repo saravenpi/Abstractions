@@ -1,5 +1,6 @@
-//! What stands in the way of an animal besides the ground: the other animals, the robots and the mouths
-//! of caves, as discs in its frame, and the rocks, trees, props and buildings its whiskers felt.
+//! What stands in the way of an animal besides the ground: the other animals, the robots, the mouths
+//! of caves and the grounds of the habitat of the base, as discs in its frame, and the rocks, trees,
+//! props and buildings its whiskers felt.
 
 use bevy::math::Vec2;
 
@@ -20,6 +21,8 @@ pub struct Disc {
     pub radius: f32,
     /// How dangerous walking into it is: [`HARD`] for the mouth of a cave, less for a body.
     pub level: f32,
+    /// True for a place no animal walks into even when what it goes for is inside: the habitat.
+    pub firm: bool,
 }
 
 /// How much room the body of an animal takes and how far it looks.
@@ -47,13 +50,13 @@ impl Girth {
 
 /// Marks in `ring` the ways `discs` stand in for a body of `girth` at `at` that goes to `goal`: a disc
 /// within a stride is as dangerous as it says, a farther one warns. A disc the goal lies in or beside
-/// is not in the way: it is what the animal goes for.
+/// is not in the way, unless it is firm: it is what the animal goes for.
 pub fn crowd(ring: &mut Ring, (at, goal): (Vec2, Vec2), girth: &Girth, discs: &[Disc]) {
     for disc in discs {
         let gap = disc.at - at;
         let metres = gap.length();
         let room = disc.radius + girth.radius;
-        let sought = goal.distance(disc.at) < room + BESIDE;
+        let sought = !disc.firm && goal.distance(disc.at) < room + BESIDE;
         if sought || metres < 1e-3 || metres - room > girth.far {
             continue;
         }

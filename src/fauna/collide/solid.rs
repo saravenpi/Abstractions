@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::Surround;
 use super::math::{PUSH_PAD, depenetrate_offset, strip_inward};
 use crate::fauna::beast::Beast;
-use crate::fauna::bulk::capsule;
+use crate::fauna::mind::whisk::ball;
 use crate::life::body::Body;
 use crate::world::{NOT_ANIMALS, is_ground};
 
@@ -19,8 +19,7 @@ pub(super) fn sweep(
     target_xz: Vec2,
     (player_entity, dt): (Option<Entity>, f32),
 ) -> Vec2 {
-    let radius = capsule(body.length, body.height).0.max(0.2);
-    let lift = body.height.mul_add(0.5, 0.0).max(radius).max(0.35);
+    let (radius, lift) = ball(body);
     let step = (beast.motion.root.vel.at * dt).xz();
     let cur = beast.motion.root.at.xz() - step;
     let moved = slide(

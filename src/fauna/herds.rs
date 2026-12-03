@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use super::attack::Carved;
 use super::roll::{Rolling, roll};
 use super::site;
-use super::tune::{WATCH_MOVE, WATCH_RADIUS, WATCH_SPARE};
+use super::tune::{LOT_CLEAR, WATCH_MOVE, WATCH_RADIUS, WATCH_SPARE};
 use super::want::carcass_key;
 use crate::life::herd::{Ground, Herd, Ledger, Search, Watch};
 use crate::life::hunt::{Carcass, Hunt};
@@ -44,6 +44,8 @@ pub struct Herds {
     rolling: Option<Rolling>,
     /// Seed of the globe the watch was rolled on.
     seed: u64,
+    /// Whether the globe the watch was rolled on reserved the ground of the base.
+    kept: bool,
     /// Unit direction the watch was rolled around.
     at: DVec3,
     /// Herds within the search radius at the last scan.
@@ -60,11 +62,17 @@ pub struct Herds {
     pub carved: Vec<Carved>,
 }
 
-/// Runs `f` with the herds' view of `land` at universe `time`.
+/// Runs `f` with the herds' view of `land` at universe `time`. The ground the home base reserves, and
+/// [`LOT_CLEAR`] around it, reads as no ground at all, so a herd never has its home there and walks round
+/// it, as it walks round water too deep for it.
 pub fn read<T>(land: Land, time: f64, f: impl FnOnce(&Ground) -> T) -> T {
     let sample = |dir: DVec3| site::site(land.globe, land.planet, dir, time);
     let light = |dir: DVec3, at: f64| site::light(land.planet, dir, at);
-    let height = |dir: DVec3| land.globe.height(dir);
+    let (globe, radius) = (land.globe, land.globe.radius());
+    let height = |dir: DVec3| match globe.reserved(dir * radius, LOT_CLEAR) {
+        true => f32::NEG_INFINITY,
+        false => globe.height(dir),
+    };
     f(&Ground {
         sample: &sample,
         height: &height,
@@ -86,7 +94,7 @@ impl Herds {
             .watch
             .as_ref()
             .is_some_and(|w| w.covers(time) && w.covers(time + WATCH_SPARE));
-        late || self.seed != globe.seed() || far
+        late || self.seed != globe.seed() || self.kept != globe.reserve().is_some() || far
     }
 
     /// Swaps in the watch a task finished rolling, or rolls again when needed: at once when there is
@@ -97,9 +105,11 @@ impl Herds {
         let at = (at * grid).round().normalize_or(at);
         let lapsed = !self.watch.as_ref().is_some_and(|w| w.covers(time));
         if let Some(rolling) = self.rolling.take().filter(|r| r.seed == globe.seed()) {
+            let kept = rolling.kept;
             match rolling.finish(lapsed) {
                 Ok(Some((watch, from, _))) => {
-                    (self.watch, self.seed, self.at) = (Some(watch), globe.seed(), from);
+                    (self.watch, self.seed, self.at, self.kept) =
+                        (Some(watch), globe.seed(), from, kept);
                 }
                 Ok(None) => {}
                 Err(rolling) => self.rolling = Some(rolling),
@@ -116,7 +126,7 @@ impl Herds {
         };
         if self.watch.is_none() || self.seed != globe.seed() {
             self.watch = roll(globe, planet, &search);
-            (self.seed, self.at) = (globe.seed(), at);
+            (self.seed, self.at, self.kept) = (globe.seed(), at, globe.reserve().is_some());
         } else {
             self.rolling = Some(Rolling::start(globe, planet, search));
         }

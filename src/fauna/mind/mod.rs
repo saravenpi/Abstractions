@@ -23,11 +23,15 @@ mod tests_cost;
 #[cfg(test)]
 mod tests_flee;
 #[cfg(test)]
+mod tests_house;
+#[cfg(test)]
 mod tests_rock;
 #[cfg(test)]
 mod tests_stand;
 #[cfg(test)]
 mod tests_stuck;
+#[cfg(test)]
+mod tests_whisk;
 pub mod tune;
 pub mod whisk;
 

@@ -21,9 +21,9 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::tune::{WAVE_HIGH, WAVE_LIFT, WAVE_SIDES, WAVE_WIDTH};
-use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
 use crate::fauna::place::Spot;
+use crate::fauna::shelter::Struck;
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::space::{Anchor, Placed};
@@ -54,7 +54,7 @@ pub struct Shock<'w, 's> {
     anchor: Res<'w, Anchor>,
     meshes: ResMut<'w, Assets<Mesh>>,
     robot: Query<'w, 's, &'static Transform, With<Player>>,
-    blows: MessageWriter<'w, Blow>,
+    blows: Struck<'w, 's>,
     beasts: Query<'w, 's, &'static Beast>,
 }
 

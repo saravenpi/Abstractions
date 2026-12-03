@@ -39,6 +39,8 @@ pub struct Scene<'a> {
     pub discs: &'a RefCell<Vec<Disc>>,
     /// The mouth of the cave near it, in its frame, if any.
     pub hole: Option<Disc>,
+    /// The grounds of the habitat of the base, in its frame, when the base stands on its planet.
+    pub house: Option<Disc>,
     /// Seconds of this frame.
     pub dt: f32,
 }
@@ -65,15 +67,17 @@ pub fn medium(species: &Species) -> Medium {
 }
 
 /// Fills the discs of `scene` with what stands within `far` metres of `beast`: the other animals, the
-/// nearest robot at `robot` in its frame, and the mouth of the cave.
+/// nearest robot at `robot` in its frame, the mouth of the cave and the grounds of the habitat.
 fn gather(scene: &Scene, beast: &Beast, robot: Vec3, far: f32) {
     let mut discs = scene.discs.borrow_mut();
     discs.clear();
     discs.extend(scene.hole);
+    discs.extend(scene.house);
     discs.push(Disc {
         at: robot.xz(),
         radius: ROBOT_RADIUS,
         level: SOFT,
+        firm: false,
     });
     let here = beast.spot.planet(beast.motion.root.at);
     let own = beast.lead.key();
@@ -84,6 +88,7 @@ fn gather(scene: &Scene, beast: &Beast, robot: Vec3, far: f32) {
                 at: beast.spot.local(*pos).xz(),
                 radius: *radius,
                 level: SOFT,
+                firm: false,
             });
         }
     }

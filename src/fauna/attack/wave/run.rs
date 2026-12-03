@@ -10,6 +10,7 @@ use super::{Shock, Wave, lay};
 use crate::avatar::blow::Blow;
 use crate::fauna::cave::floor_or;
 use crate::fauna::ground::Heights;
+use crate::fauna::shelter::Struck;
 use crate::fauna::tune::MAX_STEP;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
 use crate::space::Anchor;
@@ -35,7 +36,7 @@ pub fn left(wave: &Wave) -> f32 {
 /// Sends the blow of `wave` to the robot at render position `robot` when its crest, `was` metres out
 /// a frame ago, passes it on `ground`, with the share of the shake left there. A wave strikes once.
 fn strike(
-    (anchor, blows): (&Anchor, &mut MessageWriter<Blow>),
+    (anchor, blows): (&Anchor, &mut Struck),
     wave: &mut Wave,
     (was, robot): (f32, Vec3),
     ground: &dyn Fn(Vec2) -> f32,

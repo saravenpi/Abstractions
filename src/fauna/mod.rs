@@ -39,6 +39,7 @@ pub(crate) mod rig;
 mod roll;
 mod scan;
 pub mod senses;
+mod shelter;
 mod shore;
 mod shove;
 mod signs;
@@ -69,11 +70,15 @@ mod tests_hunt;
 #[cfg(test)]
 mod tests_live;
 #[cfg(test)]
+mod tests_lot;
+#[cfg(test)]
 mod tests_meet;
 #[cfg(test)]
 mod tests_near;
 #[cfg(test)]
 mod tests_react;
+#[cfg(test)]
+mod tests_shelter;
 #[cfg(test)]
 mod tests_spawn;
 #[cfg(test)]

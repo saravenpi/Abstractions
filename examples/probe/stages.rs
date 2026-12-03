@@ -67,6 +67,7 @@ pub const STAGES: [(&str, &str, Stage); 178] = [
     ("stones-peak", "stones", stones_peak),
     ("base", "tour", base_view),
     ("door", "door", door_view),
+    ("door-safe", "door", door_safe),
     ("pad", "tour", pad_view),
     ("ship-round", "tour", round),
     ("tp-stand", "tour", tp_stand),

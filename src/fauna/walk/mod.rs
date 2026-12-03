@@ -20,12 +20,13 @@ use super::urge::{Minds, Place};
 use super::{
     Frozen,
     beast::{Beast, Part},
-    gate::Spec,
+    gate::{Spec, footing},
     ground::Heights,
     want::Lead,
 };
 use crate::avatar::Avatar;
 use crate::combat::Ailing;
+use crate::home::Base;
 use crate::life::{Species, herd::Herd, hunt::Hunt};
 use crate::player::Player;
 use crate::space::{Anchor, Clock, Placed};
@@ -43,6 +44,7 @@ pub struct Walk<'w, 's> {
     chunks: Option<Res<'w, Chunks>>,
     anchor: Res<'w, Anchor>,
     spec: Res<'w, Spec>,
+    base: Option<Res<'w, Base>>,
     herds: ResMut<'w, Herds>,
     remote: Option<Res<'w, RemoteFauna>>,
     robot: Query<'w, 's, &'static Transform, With<Player>>,
@@ -147,6 +149,7 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     let time = w.clock.seconds;
     scratch.herds.clear();
     scratch.minds.bodies.clear();
+    scratch.minds.house = house(w);
     for (beast, _, _) in &w.beasts {
         let species = land.life.species.get(usize::from(beast.index));
         let radius = species.map_or(0.2, |s| capsule(s.body.length, s.body.height).0);
@@ -159,6 +162,17 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
             scratch.herds.push((id, w.herds.herd(land, id, time)));
         }
     }
+}
+
+/// Returns the grounds of the habitat of the base, their middle and their radius in metres, when the
+/// base stands on the planet the animals walk.
+fn house(w: &Walk) -> Option<(DVec3, f32)> {
+    let base = w
+        .base
+        .as_deref()
+        .filter(|b| footing(&w.anchor) == Some(b.body))?;
+    let (at, radius) = base.grounds();
+    Some((at, radius as f32))
 }
 
 /// Steps one animal of `species` and poses its parts. The machine that steers it slows it to the

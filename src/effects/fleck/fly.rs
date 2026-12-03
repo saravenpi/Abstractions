@@ -1,12 +1,16 @@
-//! Flying flecks: thrown into a free slot, then moved under gravity and drag until they land.
+//! Flying flecks: thrown into a free slot, then moved under gravity and drag until they land. A drop
+//! or a spark ends there; a chunk bounces, slides and rests, then fades.
 
 use bevy::prelude::*;
 
+use super::floor::{Floor, Under};
 use super::pool::{Fleck, Flecks, claim};
-use super::tune::LIFE;
+use super::rest::{Body, Kind, drawn, floor_for, kind, landing, meet};
+use super::tune::{LIFE, REST, TUMBLE};
 use super::{Fling, Landed};
+use crate::condition::luck;
 use crate::life::blood::drag;
-use crate::space::{Anchor, altitude, local_gravity};
+use crate::space::{Anchor, local_gravity};
 use crate::wind::Thickness;
 use crate::world::Terrain;
 
@@ -24,32 +28,74 @@ pub fn step(
     (at + velocity * dt, velocity)
 }
 
+/// Returns the fleck `f` starts as, its cave floor read through `floor` when the planet is loaded: a
+/// chunk tumbles about a way across its flight, the faster and the smaller the quicker.
+fn begin(f: &Fling, floor: Option<Floor>) -> Fleck {
+    let plane = floor.and_then(|floor| {
+        let depth = |p: Vec3| floor.depth(p);
+        floor_for(f.ground, (f.at, floor.up(f.at)), &depth)
+    });
+    let seed =
+        f.at.to_array()
+            .map(f32::to_bits)
+            .iter()
+            .fold(0, |a: u32, b| a ^ b);
+    let way = f.velocity.normalize_or(Vec3::Y);
+    let axis = Quat::from_axis_angle(way, luck(seed) * std::f32::consts::TAU)
+        * way.any_orthonormal_vector();
+    Fleck {
+        live: true,
+        velocity: f.velocity,
+        age: 0.0,
+        radius: f.radius,
+        tag: f.tag,
+        kind: kind(f),
+        spin: axis * TUMBLE * f.velocity.length() / f.radius.max(1e-3),
+        plane: plane.map(|(point, up)| (point - f.at, up)),
+        bounced: false,
+        rest: None,
+    }
+}
+
+/// The slots of the flecks as a throw changes them.
+type Slots<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut Fleck,
+        &'static mut Transform,
+        &'static mut Visibility,
+        &'static mut MeshMaterial3d<StandardMaterial>,
+        &'static mut Mesh3d,
+    ),
+>;
+
 /// Takes a slot for every fleck thrown this frame.
 pub fn fling(
     mut flings: MessageReader<Fling>,
     mut flecks: ResMut<Flecks>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    mut slots: Query<(
-        &mut Fleck,
-        &mut Transform,
-        &mut Visibility,
-        &mut MeshMaterial3d<StandardMaterial>,
-    )>,
+    (anchor, terrain): (Option<Res<Anchor>>, Option<Res<Terrain>>),
+    mut slots: Slots,
 ) {
+    let floor = anchor.as_deref().zip(terrain.as_deref());
+    let floor = floor.map(|(anchor, terrain)| Floor { anchor, terrain });
     for f in flings.read() {
         let slot = claim(slots.iter().map(|(s, ..)| s.live.then_some(s.age)));
-        let Some((mut fleck, mut place, mut shown, mut look)) = slots.iter_mut().nth(slot) else {
+        let Some((mut fleck, mut place, mut shown, mut look, mut mesh)) =
+            slots.iter_mut().nth(slot)
+        else {
             continue;
         };
         if !fleck.live {
             flecks.live += 1;
         }
-        *fleck = Fleck {
-            live: true,
-            velocity: f.velocity,
-            age: 0.0,
-            radius: f.radius,
-            tag: f.tag,
+        *fleck = begin(f, floor);
+        let rock = fleck.kind == Kind::Chunk;
+        mesh.0 = if rock {
+            flecks.rock.clone()
+        } else {
+            flecks.drop.clone()
         };
         *place = Transform::from_translation(f.at).with_scale(Vec3::splat(2.0 * f.radius));
         *shown = Visibility::Inherited;
@@ -57,15 +103,76 @@ pub fn fling(
     }
 }
 
-/// Returns the height in metres above sea level of the ground or the liquid under render position
-/// `pos`: what a fleck lands on.
-fn floor(anchor: &Anchor, terrain: &Terrain, pos: Vec3) -> f32 {
-    let at = terrain.locate(anchor.to_frame(pos));
-    terrain.height(at.x, at.z).max(terrain.globe().sea_level())
+/// Turns and sizes `place` for `fleck` after `dt` seconds: a drop or a spark stretched along its
+/// flight, a chunk tumbling by its spin.
+fn pose(fleck: &Fleck, place: &mut Transform, dt: f32) {
+    let across = 2.0 * fleck.radius;
+    if fleck.kind == Kind::Chunk {
+        place.rotation = (Quat::from_scaled_axis(fleck.spin * dt) * place.rotation).normalize();
+        place.scale = Vec3::splat(across);
+        return;
+    }
+    let speed = fleck.velocity.length();
+    place.rotation = Quat::from_rotation_arc(Vec3::Z, fleck.velocity.normalize_or(Vec3::Z));
+    place.scale = Vec3::new(across, across, drawn(fleck.radius, speed));
 }
 
-/// Flies every live fleck one frame, and lets go of the ones that landed or lived too long. A fleck
-/// that lands on dry ground sends a [`Landed`].
+/// Fades a chunk at rest: it lies still, then shrinks away. Returns false once it is gone.
+fn settle(fleck: &mut Fleck, place: &mut Transform, dt: f32) -> bool {
+    let rest = fleck.rest.unwrap_or(0.0) + dt;
+    fleck.rest = Some(rest);
+    let gone = ((rest - REST.0) / REST.1).clamp(0.0, 1.0);
+    place.scale = Vec3::splat(2.0 * fleck.radius * (1.0 - gone));
+    gone < 1.0
+}
+
+/// Returns the ground under `fleck` at `at`: its cave floor, or the terrain read through `floor`.
+fn under(fleck: &Fleck, floor: &Floor, at: Vec3) -> Under {
+    match fleck.plane {
+        Some((way, normal)) => Under {
+            clear: -way.dot(normal),
+            normal,
+            dry: true,
+        },
+        None => floor.under(at, 2.0 * fleck.radius + 0.5),
+    }
+}
+
+/// Flies `fleck` one step of `dt` seconds in air `thick` over `floor`. A drop or a spark that meets
+/// the ground ends there; a chunk bounces, slides or comes to rest. Returns the [`Landed`] it sends, if
+/// any: on dry ground, where a drop or a spark ends, and where a chunk first strikes. The plane it
+/// lands on, kept as the way to it, moves back by as much as the fleck moved.
+fn travel(
+    fleck: &mut Fleck,
+    place: &mut Transform,
+    (floor, thick, dt): (&Floor, f32, f32),
+) -> Option<Landed> {
+    let at = place.translation;
+    let pull = local_gravity(floor.anchor, floor.terrain.globe(), at);
+    let (to, velocity) = step(at, fleck.velocity, (pull, thick), (fleck.radius, dt));
+    fleck.plane = fleck.plane.map(|(way, up)| (way - (to - at), up));
+    let ground = under(fleck, floor, to);
+    let landed = landing(fleck, to, velocity);
+    if ground.clear <= fleck.radius && (fleck.kind != Kind::Chunk || !ground.dry) {
+        (place.translation, fleck.live) = (to, false);
+        return ground.dry.then_some(landed);
+    }
+    let was = fleck.bounced;
+    let moving = Body::moving(to, velocity, was);
+    let body = meet(
+        moving,
+        (ground.clear, ground.normal),
+        (pull, fleck.radius, dt),
+    );
+    fleck.plane = fleck.plane.map(|(way, up)| (way - (body.at - to), up));
+    (place.translation, fleck.velocity, fleck.bounced) = (body.at, body.velocity, body.bounced);
+    fleck.rest = body.resting.then_some(0.0);
+    pose(fleck, place, dt);
+    (body.bounced && !was).then_some(landed)
+}
+
+/// Flies every live fleck one frame, and lets go of the ones that landed, faded or lived too long. A
+/// fleck that lands on dry ground sends a [`Landed`]; a chunk sends it when it first strikes.
 pub fn fly(
     time: Res<Time>,
     (anchor, terrain, air): (Res<Anchor>, Res<Terrain>, Res<Thickness>),
@@ -73,33 +180,29 @@ pub fn fly(
     mut slots: Query<(&mut Fleck, &mut Transform, &mut Visibility)>,
     mut landed: MessageWriter<Landed>,
 ) {
-    let dt = time.delta_secs();
+    let (dt, floor) = (
+        time.delta_secs(),
+        Floor {
+            anchor: &anchor,
+            terrain: &terrain,
+        },
+    );
     for (mut fleck, mut place, mut shown) in &mut slots {
         if !fleck.live {
             continue;
         }
-        let pull = local_gravity(&anchor, terrain.globe(), place.translation);
         fleck.age += dt;
-        let at = place.translation;
-        let (to, velocity) = step(at, fleck.velocity, (pull, air.0), (fleck.radius, dt));
-        let ground = floor(&anchor, &terrain, to);
-        let low = altitude(&anchor, terrain.globe(), to) <= ground + fleck.radius;
-        if low || fleck.age > LIFE {
-            let dry = ground > terrain.globe().sea_level();
-            if low && dry {
-                landed.write(Landed {
-                    at: to,
-                    radius: fleck.radius,
-                    tag: fleck.tag,
-                    heading: velocity.normalize_or_zero(),
-                });
+        let here = match fleck.rest {
+            Some(_) => settle(&mut fleck, &mut place, dt),
+            None => {
+                landed.write_batch(travel(&mut fleck, &mut place, (&floor, air.0, dt)));
+                fleck.live
             }
+        };
+        if !here || fleck.age > LIFE {
             fleck.live = false;
             flecks.live = flecks.live.saturating_sub(1);
             *shown = Visibility::Hidden;
-            continue;
         }
-        fleck.velocity = velocity;
-        place.translation = to;
     }
 }

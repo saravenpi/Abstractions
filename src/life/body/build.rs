@@ -5,7 +5,7 @@ use super::frame::{frame, length};
 use super::kit::{Kit, MAX_PARTS};
 use super::make::Make;
 use super::rules::traits;
-use super::{Body, Locomotion, crystal, radial, segmented, skeletal, soft};
+use super::{Body, Locomotion, crystal, feature, radial, segmented, skeletal, soft};
 
 pub use super::skeletal::{pick, skeleton};
 use crate::universe::hash::{Rng, child};
@@ -28,34 +28,44 @@ pub fn archetypes(plan: Plan) -> u8 {
 /// Returns the body of a species whose `form` is its plan and archetype, with `role` and `history` on `world`.
 ///
 /// A producer has an empty body: flora draws it. Every other body follows the rule table in `rules`,
-/// keeps its parts parents first and mirrors every part off the centre line.
+/// keeps its parts parents first and mirrors every part off the centre line. A vertebrate is built with
+/// a few parts kept free, then grows its focal feature in them and gets its muscle masses.
 pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world: &World) -> Body {
-    let (plan, archetype) = form;
     if role.guild == Guild::Producer {
-        return finish(Kit::new(0, role.guild).body, plan, role.habitat);
+        return finish(Kit::new(0, role.guild).body, form.0, role.habitat);
     }
-    let crawler = plan == Plan::Segmented && archetype % segmented::COUNT == 0;
-    let cap = if crawler {
-        segmented::CRAWLER_PARTS
-    } else {
-        MAX_PARTS
-    };
+    let cap = cap(form);
     let mut m = Make {
-        kit: Kit::new(cap, role.guild),
+        kit: Kit::new(cap - feature::room(form), role.guild),
         t: traits(role, history, world),
         guild: role.guild,
         habitat: role.habitat,
         rng: Rng::new(child(seed, SALT)),
     };
-    match plan {
-        Plan::Skeletal => skeletal::build(&mut m, archetype),
-        Plan::Segmented => segmented::build(&mut m, archetype),
-        Plan::Radial => radial::build(&mut m, archetype),
-        Plan::Amorphous => soft::amorphous(&mut m, archetype),
-        Plan::Colonial => soft::colonial(&mut m, archetype),
-        Plan::Crystalline => crystal::build(&mut m, archetype),
+    plan(&mut m, form);
+    m.kit.cap = cap;
+    feature::anatomy(&mut m, form, feature::cause(role, history, world));
+    finish(m.kit.body, form.0, role.habitat)
+}
+
+/// Returns the most parts a body of `form` may hold: fewer for the segmented crawler.
+fn cap((plan, archetype): (Plan, u8)) -> usize {
+    match plan == Plan::Segmented && archetype % segmented::COUNT == 0 {
+        true => segmented::CRAWLER_PARTS,
+        false => MAX_PARTS,
     }
-    finish(m.kit.body, plan, role.habitat)
+}
+
+/// Builds the parts of a body of `form`, its plan and archetype, into `m`.
+fn plan(m: &mut Make, (plan, archetype): (Plan, u8)) {
+    match plan {
+        Plan::Skeletal => skeletal::build(m, archetype),
+        Plan::Segmented => segmented::build(m, archetype),
+        Plan::Radial => radial::build(m, archetype),
+        Plan::Amorphous => soft::amorphous(m, archetype),
+        Plan::Colonial => soft::colonial(m, archetype),
+        Plan::Crystalline => crystal::build(m, archetype),
+    }
 }
 
 /// Returns `body` with its motion model, its length and its hip height filled in.

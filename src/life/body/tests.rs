@@ -7,17 +7,23 @@ use super::{Body, Locomotion, archetypes, build, frames};
 use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 use crate::universe::hash::Rng;
 
+mod anatomy;
 mod attached;
 mod cover;
 mod fine;
 mod joined;
 mod joints;
 mod legs;
+mod masses;
 mod mesh;
+mod rig;
 mod rules;
 mod shapes;
+mod silhouette;
 mod stature;
 mod variety;
+mod wear;
+mod zone;
 
 /// Every plan.
 pub const PLANS: [Plan; 6] = [

@@ -1,11 +1,11 @@
-//! The far look of a part: its plain shape, each flat face painted with the coat the near skin wears,
-//! so an animal keeps its colours and its marks when it trades one look for the other.
+//! The far look of a part: its plain shape, each flat face painted with the coat the near skin wears
+//! at the middle of the face, with no jitter between faces, so an animal keeps its colours and its
+//! marks when it trades one look for the other and does not read as a faceted toy.
 
 use super::Look;
 use super::coat::{Coat, accent, tissue};
-use super::math::shade;
 use crate::life::Species;
-use crate::life::body::paint::{jitter, soup_toned};
+use crate::life::body::paint::soup_toned;
 use crate::life::body::shape::geometry;
 use crate::life::body::{PartKind, Soup};
 
@@ -21,7 +21,7 @@ pub fn far(species: &Species, index: usize) -> Option<Soup> {
     let mut soup = geometry(part);
     for face in &mut soup.faces {
         let centre = (face.corners[0] + face.corners[1] + face.corners[2]) / 3.0;
-        face.colour = shade(coat.tone(centre, face.normal), jitter(face));
+        face.colour = coat.tone(centre, face.normal);
     }
     Some(soup)
 }

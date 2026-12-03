@@ -125,6 +125,8 @@ fn empty() -> Body {
         length: 0.0,
         height: 0.0,
         features: Vec::new(),
+        masses: Vec::new(),
+        focal: None,
     }
 }
 

@@ -21,7 +21,7 @@ pub fn soup_toned(part: &Part, tissue: &Tissue, accent: Option<&Tissue>) -> Soup
     let secondary = accent.map(|a| a.colour);
     for face in &mut soup.faces {
         let base = paint_face(tissue, secondary, face, extent);
-        let k = jitter(face) * (0.96 + 0.06 * face.normal.y);
+        let k = 0.96 + 0.06 * face.normal.y;
         face.colour = base.map(|c| (c * k).clamp(0.0, 1.0));
     }
     soup
@@ -56,11 +56,6 @@ fn grain(face: &Face, salt: u64) -> f32 {
     (cell(salt, at) >> 40) as f32 / (1u64 << 24) as f32
 }
 
-/// Returns a small brightness change per face, so that flat facets read apart.
-pub(super) fn jitter(face: &Face) -> f32 {
-    1.0 + (grain(face, 0x51DE) - 0.5) * 0.1
-}
-
 /// Blends `a` toward `b` by `t` in `[0, 1]`.
 fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     [
@@ -70,7 +65,7 @@ fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     ]
 }
 
-/// Returns the patterned linear RGB colour of a face before per-facet lighting and jitter.
+/// Returns the patterned linear RGB colour of a face before its lift shading.
 fn paint_face(tissue: &Tissue, accent: Option<[f32; 3]>, face: &Face, extent: f32) -> [f32; 3] {
     let c = centre(face);
     let odd = |x: f32| (x.floor() as i64).rem_euclid(2) == 1;

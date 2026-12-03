@@ -76,7 +76,7 @@ pub fn lift(world: &World) -> f32 {
 }
 
 /// Returns how cold the world is, from -1 (hot) through 0 (mild) to 1 (cold).
-fn cold(world: &World) -> f32 {
+pub(super) fn cold(world: &World) -> f32 {
     ((MILD - world.temperature) / COLD_SPAN).clamp(-1.0, 1.0)
 }
 

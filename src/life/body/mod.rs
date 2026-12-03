@@ -5,6 +5,7 @@
 mod build;
 mod climb;
 mod crystal;
+mod feature;
 pub mod fine;
 mod frame;
 mod head;
@@ -26,6 +27,7 @@ mod trunk;
 
 pub use build::{archetypes, build, pick, skeleton};
 pub use climb::slope;
+pub use feature::{Feature, FeatureKind, Focal, Mass};
 pub use frame::{frame, frames, hung, length};
 pub use kit::MAX_PARTS;
 pub use paint::{soup, soup_toned, triangles};
@@ -190,36 +192,6 @@ pub enum Locomotion {
     Swim,
 }
 
-/// A feature behaviour reads now and attacks will read later.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum FeatureKind {
-    /// Horns or tusks.
-    Horn,
-    /// A tail that can sweep.
-    Tail,
-    /// A long neck that can lunge.
-    Neck,
-    /// Jaws.
-    Jaw,
-    /// Armour plates.
-    Plate,
-    /// A gland.
-    Gland,
-    /// Spines.
-    Spike,
-}
-
-/// A listed feature with its size and tissue.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Feature {
-    /// Which feature.
-    pub kind: FeatureKind,
-    /// Size in metres.
-    pub size: f32,
-    /// Index into the species' tissues.
-    pub tissue: u8,
-}
-
 /// A whole body.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Body {
@@ -245,6 +217,10 @@ pub struct Body {
     pub height: f32,
     /// Listed features.
     pub features: Vec<Feature>,
+    /// Muscle and fat masses under the hide, which the far meshes leave out.
+    pub masses: Vec<Mass>,
+    /// The one feature the species is told by, none on a body without one.
+    pub focal: Option<Focal>,
 }
 #[cfg(test)]
 mod tests;

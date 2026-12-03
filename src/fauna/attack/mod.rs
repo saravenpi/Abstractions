@@ -96,6 +96,7 @@ mod tests_wave;
 use bevy::prelude::*;
 
 pub use boss::{BossMind, BossSpecial};
+pub use boss_dust::ground_colour;
 pub use boss_loot::BossSlain;
 pub use boss_told::{BossTold, boss_hear};
 pub use fight::moves::Move;

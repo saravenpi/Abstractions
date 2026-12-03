@@ -23,7 +23,7 @@ use crate::world::digs::Digs;
 use crate::world::focus::Frames;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{Frame, Rings, leaf_coord};
-use crate::world::props::{Cover, PropAssets, spawn_props};
+use crate::world::props::{Cover, PropAssets, Stone, spawn_props};
 use crate::world::rocks::Taken;
 use crate::world::trees::Felled;
 use crate::world::{CHUNK_SIZE, GROUND, Planet, Terrain, WorldReady};
@@ -161,7 +161,7 @@ pub fn spawn_chunk(commands: &mut Commands, spawner: &mut Spawner, data: ChunkDa
     let stones = data.stone_bodies.is_some().then(|| {
         let mut child = Entity::PLACEHOLDER;
         commands.entity(entity).with_children(|c| {
-            child = c.spawn(Transform::default()).id();
+            child = c.spawn((Transform::default(), Stone)).id();
         });
         child
     });

@@ -1,34 +1,36 @@
 //! Ballistic tracer gravity integration, and world, fauna, and PvP hit resolution. A round lands its
 //! energy times the share the tissue it struck takes of its load; a piercing round flies on through
-//! a small animal, and an explosive round or a shell bursts where it stops ([`super::boom`]).
+//! a small animal, and an explosive round or a shell bursts where it stops ([`super::boom`]). Every
+//! round shows its impact on what it struck ([`super::impact`]), the replayed rounds of the other
+//! players too, which land no blow here.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::boom::{Boom, boom, mark, spray, struck};
+use super::boom::{Boom, boom, mark, struck};
+use super::impact::{Struck, ending, flesh, show, solid};
 use super::load::Load;
 use super::load::tissue::bite;
 use super::load::tune::{PIERCE_GAP, PIERCE_KEEP, PIERCE_KG};
+use super::robots::pvp_hit;
 use super::{BulletTracer, RobotStruck};
 use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Hit, Land, Meets, Outcome, Solids, Tip};
-use crate::combat;
 use crate::craft::build::{Blow, Intent, Mode};
-use crate::craft::matter::{Mineral, bullet_mass};
+use crate::craft::matter::Mineral;
 use crate::fauna::{Beast, Live};
 use crate::net::{Remote, Remotes};
+use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, up};
-
-/// Radius around a remote robot centre matched by bullet segments, in metres.
-const PUPPET_RADIUS: f32 = 0.7;
+use crate::world::{Stone, Timber};
 
 /// World collision, fauna hitboxes, and local player identity read during tracer stepping.
 #[derive(SystemParam)]
 pub struct TraceWorld<'w, 's> {
     /// Avian spatial query for solid world colliders.
-    world: SpatialQuery<'w, 's>,
+    pub(super) world: SpatialQuery<'w, 's>,
     /// Planet anchor, terrain, and chunk data for drawn ground collision.
     pub(super) land: Land<'w>,
     /// Fauna part bounding boxes.
@@ -39,6 +41,12 @@ pub struct TraceWorld<'w, 's> {
     pub(super) beasts: Query<'w, 's, &'static Beast>,
     /// Local player and body entity lookup.
     pub(super) own: Own<'w, 's>,
+    /// The colliders of trunks and cacti.
+    pub(super) timber: Query<'w, 's, (), With<Timber>>,
+    /// The colliders of stones and minerals.
+    pub(super) stones: Query<'w, 's, (), With<Stone>>,
+    /// The settings, for whether blood is shown.
+    pub(super) settings: Option<Res<'w, Persistent<Settings>>>,
 }
 
 /// Hit outputs and multiplayer state used while stepping tracers.
@@ -60,14 +68,6 @@ pub struct TraceHits<'w, 's> {
 pub fn bullet_energy(damage: f32, ammo: Mineral) -> f32 {
     let density_factor = (ammo.material().density / 2600.0).sqrt().clamp(0.7, 1.5);
     2.2 * damage * density_factor
-}
-
-/// Returns the closest point along segment `seg` within [`PUPPET_RADIUS`] of `centre`.
-fn puppet_reach(seg: [Vec3; 2], centre: Vec3) -> Option<Vec3> {
-    let span = seg[1] - seg[0];
-    let share = (centre - seg[0]).dot(span) / span.length_squared().max(f32::EPSILON);
-    let nearest = seg[0] + span * share.clamp(0.0, 1.0);
-    (nearest.distance(centre) < PUPPET_RADIUS).then_some(nearest)
 }
 
 /// Builds a [`Hit`] message for a round of `tracer` striking `victim`'s `part` at `at`, carrying
@@ -104,51 +104,24 @@ fn make_hit(
     }
 }
 
-/// Checks segment `seg` against live fauna parts and emits a [`Hit`] when struck, returning where
-/// it struck and the mass of the animal.
+/// Checks segment `seg` against live fauna parts and returns where it struck, the mass of the
+/// animal and the animal. A round of this machine lands a [`Hit`] there; a replayed round of another
+/// player only stops, as its blow comes through the network.
 fn fauna_hit(
     tracer: &BulletTracer,
     seg: [Vec3; 2],
     world: &TraceWorld,
     hits: &mut TraceHits,
-) -> Option<(Vec3, f32)> {
+) -> Option<(Vec3, f32, Entity)> {
     let (part, victim, at) = first(&world.parts, &world.creatures, (seg, seg), 0.14)?;
-    let attacker = world.own.body().map_or(victim, |(_, body)| body);
     let (kind, mass) = struck(world, (victim, part)).unzip();
-    let share = kind.map_or(1.0, |kind| bite(tracer.load, kind));
-    hits.hits
-        .write(make_hit(attacker, (victim, part, at), tracer, share));
-    spray(&mut hits.boom, at, tracer);
-    Some((at, mass.unwrap_or(f32::MAX)))
-}
-
-/// Checks segment `seg` against remote player puppets and writes the blow on the one struck.
-fn pvp_hit(
-    tracer: &BulletTracer,
-    seg: [Vec3; 2],
-    anchor: Option<&Anchor>,
-    hits: &mut TraceHits,
-) -> bool {
-    let (Some(_), Some(remotes)) = (anchor, hits.remotes.as_deref()) else {
-        return false;
-    };
-    let Some(struck) = remotes.robots.iter().find_map(|(victim, track)| {
-        let body = hits.puppets.get(track.puppet?).ok()?.translation();
-        Some(RobotStruck {
-            victim: *victim,
-            body,
-            at: puppet_reach(seg, body)?,
-            dir: tracer.vel.normalize_or(Vec3::NEG_Z),
-            joules: bullet_energy(tracer.damage, tracer.ammo),
-            cut: true,
-            momentum: bullet_mass(tracer.ammo) * tracer.vel.length(),
-            kind: combat::Blow::Shot,
-        })
-    }) else {
-        return false;
-    };
-    hits.robots.write(struck);
-    true
+    if tracer.local {
+        let attacker = world.own.body().map_or(victim, |(_, body)| body);
+        let share = kind.map_or(1.0, |kind| bite(tracer.load, kind));
+        hits.hits
+            .write(make_hit(attacker, (victim, part, at), tracer, share));
+    }
+    Some((at, mass.unwrap_or(f32::MAX), victim))
 }
 
 /// Moves `tracer` one step of `dt` seconds under the fall of its round, and returns the segment
@@ -183,8 +156,65 @@ fn pierce(tracer: &mut BulletTracer, (at, mass): (Vec3, f32)) -> bool {
     true
 }
 
-/// Integrates gravity on flying tracers and resolves solid, fauna, and remote PvP impacts. The
-/// round of another player only flies and marks its burst: its blows come through the network.
+/// Bursts the round of `tracer` of `entity` at `end` when it carries a blast: a round of this
+/// machine strikes all near, a replayed round of another player only marks its burst.
+fn burst_at(
+    world: &TraceWorld,
+    hits: &mut TraceHits,
+    (entity, tracer): (Entity, &BulletTracer),
+    end: Vec3,
+) {
+    if tracer.blast <= 0.0 {
+        return;
+    }
+    let by = world.own.body().map_or(entity, |(_, body)| body);
+    match tracer.local {
+        true => boom(world, hits, (end, by), tracer),
+        false => mark(world, &mut hits.boom, end, tracer),
+    }
+}
+
+/// Steps the round of `tracer` of `entity` one frame of `dt` seconds: it flies, shows the impact of
+/// what it struck, lands its blows when this machine fired it, and bursts where it stops. Returns
+/// true when it stops.
+fn step_one(
+    world: &TraceWorld,
+    hits: &mut TraceHits,
+    (entity, tracer, place): (Entity, &mut BulletTracer, &mut Transform),
+    dt: f32,
+) -> bool {
+    let anchor = world.land.0.as_deref();
+    let [prev, next] = fly(tracer, place, anchor, dt);
+    let own = tracer.shooter.unwrap_or(Entity::PLACEHOLDER);
+    let touch = Solids::new(&world.world, &world.land, own).meet(prev, next);
+    let seg = [prev, touch.map_or(next, |touch| touch.at)];
+    let animal = fauna_hit(tracer, seg, world, hits);
+    let robot = tracer
+        .local
+        .then(|| pvp_hit(tracer, seg, anchor.is_some(), hits))
+        .flatten();
+    let body = animal.map(|(at, _, victim)| (at, flesh(world, victim)));
+    let met = touch.map(|t| solid(world, (prev, t.at, t.normal), own));
+    if let Some(impact) = ending(tracer, body.or(robot.map(|at| (at, Struck::Metal))), met) {
+        show(&mut hits.boom, &impact, tracer);
+    }
+    let through = animal.is_some_and(|(at, mass, _)| pierce(tracer, (at, mass)));
+    let stops = ((animal.is_some() || robot.is_some()) && !through)
+        || touch.is_some()
+        || tracer.life <= 0.0;
+    if stops {
+        burst_at(
+            world,
+            hits,
+            (entity, &*tracer),
+            animal.map_or(seg[1], |(at, ..)| at),
+        );
+    }
+    stops
+}
+
+/// Integrates gravity on flying tracers and resolves solid, fauna, and remote PvP impacts, and lets
+/// go of the rounds that stopped.
 pub fn step_tracers(
     mut commands: Commands,
     time: Res<Time>,
@@ -193,28 +223,8 @@ pub fn step_tracers(
     mut tracers: Query<(Entity, &mut BulletTracer, &mut Transform)>,
 ) {
     let dt = time.delta_secs();
-    let anchor = world.land.0.as_deref();
     for (entity, mut tracer, mut place) in &mut tracers {
-        let [prev, next] = fly(&mut tracer, &mut place, anchor, dt);
-        let own = tracer.shooter.unwrap_or(Entity::PLACEHOLDER);
-        let solid = Solids::new(&world.world, &world.land, own).meet(prev, next);
-        let seg = [prev, solid.map_or(next, |touch| touch.at)];
-        let animal = tracer
-            .local
-            .then(|| fauna_hit(&tracer, seg, &world, &mut hits))
-            .flatten();
-        let through = animal.is_some_and(|struck| pierce(&mut tracer, struck));
-        let hit = animal.is_some() || (tracer.local && pvp_hit(&tracer, seg, anchor, &mut hits));
-        let stops = (hit && !through) || solid.is_some() || tracer.life <= 0.0;
-        if stops && tracer.blast > 0.0 {
-            let end = animal.map_or(seg[1], |(at, _)| at);
-            let by = world.own.body().map_or(entity, |(_, body)| body);
-            match tracer.local {
-                true => boom(&world, &mut hits, (end, by), &tracer),
-                false => mark(&world, &mut hits.boom, end, &tracer),
-            }
-        }
-        if stops {
+        if step_one(&world, &mut hits, (entity, &mut *tracer, &mut *place), dt) {
             commands.entity(entity).despawn();
         }
     }

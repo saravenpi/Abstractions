@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Melee blows are quicker: light swings cut about 0.1 s after the click and the next blow of the string can start as soon as the cut ends. Axes, hammers and greatswords swing faster than before, heavy weapons still a little slower than blades.
+- A heavy blow now needs the button held for 0.2 s. A quick click always gives a light blow; while you hold, the weapon waits drawn back, then winds up heavy.
+- A click while the weapon kicks back off a hit is kept and chains the next blow instead of being lost.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

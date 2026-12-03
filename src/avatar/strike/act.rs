@@ -88,7 +88,7 @@ pub struct Ask {
     pub holding: bool,
     /// The secondary button is held.
     pub guard: bool,
-    /// The primary button is held: past the cocked key it winds the blow up heavy.
+    /// The primary button is held: held long enough it winds the blow up heavy.
     pub charge: bool,
     /// The direction the mouse asks.
     pub dir: Dir,

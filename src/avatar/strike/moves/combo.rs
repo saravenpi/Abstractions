@@ -1,12 +1,13 @@
 //! Combos: a click starts the move its moment asks for, a click inside the chain window of a blow
 //! starts the next one of the string, a click made early is kept until that window opens, for
-//! [`BUFFER`] seconds at most, and the button held past the cocked key winds the blow up heavy.
+//! [`BUFFER`] seconds at most, and the button held [`HOLD`](super::tune::HOLD) seconds from the
+//! click winds the blow up heavy: the tool waits at the cocked key until then.
 
 use super::super::act::{Act, Ask, Strike, Timing, next};
 use super::super::dir::Dir;
 use super::super::held::Held;
 use super::super::outcome::Outcome;
-use super::timing::timed;
+use super::timing::{charged, timed};
 use super::tune::{BUFFER, COMMIT};
 use super::{Family, Kind};
 
@@ -15,7 +16,7 @@ use super::{Family, Kind};
 pub struct Chain {
     /// The move under way, or the last one.
     pub kind: Kind,
-    /// True once the button held past the cocked key made it heavy.
+    /// True once the button held long enough made it heavy.
     pub heavy: bool,
     /// True when a click came before the chain window opened: it starts the next blow there.
     pub buffered: bool,
@@ -108,8 +109,9 @@ fn started(
 
 /// Steps `strike` of `held` under `ask` by `dt` seconds in `context` and returns the share of a
 /// draw let go. A ready body takes the side the mouse asks for its guard; a click starts or chains
-/// a blow, or is kept for the next window; the button held past the cocked key makes the blow
-/// heavy; every other act runs as [`next`] runs it.
+/// a blow, or is kept for the next window, also while a blow stuns the hands; the button held
+/// [`HOLD`](super::tune::HOLD) seconds makes the blow heavy; every other act runs as [`next`]
+/// runs it.
 pub fn advance(
     strike: &mut Strike,
     held: &Held,
@@ -121,23 +123,25 @@ pub fn advance(
         strike.dir = ask.dir;
     }
     let free = !ask.guard && !(ask.throw && held.thrown());
-    let mut timing = timed(strike, held).braked(strike.result);
+    let timing = timed(strike, held).braked(strike.result);
     if let Some(kind) = started(strike, ask, &timing, (context, free)) {
         begin(strike, held, kind, ask.dir);
         return None;
     }
-    let swinging = matches!(strike.act, Act::Windup(_) | Act::Swing(_) | Act::Recover(_));
-    strike.chain.keep(ask.strike && swinging, free, dt);
-    let cocked = matches!(strike.act, Act::Windup(t) if t + dt >= timing.cock);
-    if cocked && ask.charge && strike.chain.kind.light() && !strike.chain.heavy {
-        strike.chain.heavy = true;
-        timing = timed(strike, held).braked(strike.result);
-    }
+    let busy = matches!(
+        strike.act,
+        Act::Windup(_) | Act::Swing(_) | Act::Recover(_) | Act::Stun(..)
+    );
+    strike.chain.keep(ask.strike && busy, free, dt);
+    let (timing, waits) = charged(strike, held, ask, (timing, dt));
     let quiet = Ask {
         strike: false,
         ..*ask
     };
-    let (act, loosed) = next(strike.act, &quiet, &timing, held.thrown(), dt);
+    let (act, loosed) = match waits {
+        true => (Act::Windup(timing.cock), None),
+        false => next(strike.act, &quiet, &timing, held.thrown(), dt),
+    };
     strike.deflect.step((strike.act, act), dt);
     strike.act = act;
     loosed

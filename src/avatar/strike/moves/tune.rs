@@ -1,12 +1,16 @@
 //! Tuning of the movesets: how long each move of each family winds up, cuts and recovers, and the
 //! windows that chain and charge them.
 //!
-//! The seconds follow the practice of character action games: a light blow starts in well under
-//! 200 ms (Mick West: under 100 ms reads tight, about 200 ms sluggish), its active part is short,
-//! the third blow of a string and a heavy blow wind up and recover longer as their risk, and a
-//! press made early is buffered until the chain window opens. Sources:
+//! The seconds follow the practice of character action games: a light blow starts in about 100 ms
+//! and cuts for about 80 (Mick West: under 100 ms reads tight, about 200 ms sluggish; the sample
+//! blow of God of War is active for 0.1 s), the recovery is the longest phase and the next blow of
+//! the string cancels it as soon as the cut ends, the third blow of a string and a heavy blow wind
+//! up and recover longer as their risk, and a press made early is buffered until the chain window
+//! opens. The build then stretches the whole row to the time its physics takes, inside [`PACE`].
+//! Sources:
 //! https://www.gamedeveloper.com/game-platforms/anatomy-of-an-enemy-attack-in-dark-souls-3,
 //! https://www.gamedeveloper.com/game-platforms/combat-canceled-i-god-of-war-i-action-game-design,
+//! https://aztez.com/blog/2014/09/08/frame-by-frame-the-swords-basics/,
 //! https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games,
 //! https://www.ssbwiki.com/Buffer.
 
@@ -20,72 +24,72 @@ pub type Rows = [Row; 6];
 
 /// Knife, moveset 1: fast and short, a stab to finish.
 pub const KNIFE: Rows = [
-    [0.08, 0.06, 0.16, 0.14],
-    [0.08, 0.06, 0.16, 0.14],
-    [0.12, 0.07, 0.30, 0.0],
-    [0.40, 0.08, 0.35, 0.0],
-    [0.10, 0.10, 0.30, 0.20],
-    [0.15, 0.12, 0.40, 0.0],
+    [0.07, 0.05, 0.18, 0.16],
+    [0.07, 0.05, 0.18, 0.16],
+    [0.10, 0.06, 0.24, 0.0],
+    [0.22, 0.08, 0.30, 0.0],
+    [0.08, 0.08, 0.24, 0.18],
+    [0.12, 0.10, 0.30, 0.0],
 ];
 
 /// Sword, moveset 2: the middle of everything, an overhead to finish.
 pub const SWORD: Rows = [
-    [0.12, 0.08, 0.22, 0.18],
-    [0.12, 0.08, 0.22, 0.18],
-    [0.18, 0.10, 0.40, 0.0],
-    [0.55, 0.10, 0.45, 0.0],
-    [0.14, 0.12, 0.40, 0.25],
-    [0.20, 0.14, 0.50, 0.0],
+    [0.10, 0.08, 0.26, 0.22],
+    [0.10, 0.08, 0.26, 0.22],
+    [0.14, 0.09, 0.32, 0.0],
+    [0.28, 0.10, 0.40, 0.0],
+    [0.11, 0.10, 0.30, 0.22],
+    [0.15, 0.12, 0.38, 0.0],
 ];
 
 /// Greatsword, moveset 3: slow and wide, from the legs.
 pub const GREATSWORD: Rows = [
-    [0.28, 0.12, 0.40, 0.30],
-    [0.30, 0.12, 0.40, 0.30],
-    [0.40, 0.14, 0.60, 0.0],
-    [0.85, 0.14, 0.70, 0.0],
-    [0.30, 0.16, 0.60, 0.35],
-    [0.30, 0.16, 0.70, 0.0],
+    [0.15, 0.11, 0.28, 0.24],
+    [0.16, 0.11, 0.28, 0.24],
+    [0.21, 0.12, 0.40, 0.0],
+    [0.42, 0.12, 0.55, 0.0],
+    [0.20, 0.13, 0.42, 0.30],
+    [0.22, 0.14, 0.48, 0.0],
 ];
 
 /// Spear, moveset 4: quick stabs, a sweep of the shaft to finish.
 pub const SPEAR: Rows = [
-    [0.12, 0.07, 0.24, 0.20],
-    [0.12, 0.07, 0.24, 0.20],
-    [0.20, 0.10, 0.40, 0.0],
-    [0.60, 0.10, 0.50, 0.0],
-    [0.12, 0.14, 0.45, 0.30],
-    [0.20, 0.14, 0.55, 0.0],
+    [0.09, 0.07, 0.20, 0.18],
+    [0.09, 0.07, 0.20, 0.18],
+    [0.13, 0.08, 0.30, 0.0],
+    [0.26, 0.10, 0.40, 0.0],
+    [0.10, 0.11, 0.32, 0.24],
+    [0.15, 0.12, 0.40, 0.0],
 ];
 
 /// Axe, moveset 5: heavy chops, an overhead to finish.
 pub const AXE: Rows = [
-    [0.20, 0.09, 0.32, 0.25],
-    [0.22, 0.09, 0.32, 0.25],
-    [0.30, 0.11, 0.50, 0.0],
-    [0.70, 0.12, 0.60, 0.0],
-    [0.22, 0.14, 0.50, 0.30],
-    [0.25, 0.14, 0.60, 0.0],
+    [0.12, 0.09, 0.24, 0.20],
+    [0.13, 0.09, 0.24, 0.20],
+    [0.17, 0.10, 0.34, 0.0],
+    [0.34, 0.11, 0.45, 0.0],
+    [0.16, 0.12, 0.36, 0.26],
+    [0.18, 0.12, 0.44, 0.0],
 ];
 
 /// Hammer, moveset 6: the slowest, the hardest to recover from.
 pub const HAMMER: Rows = [
-    [0.26, 0.10, 0.40, 0.30],
-    [0.28, 0.10, 0.40, 0.30],
-    [0.38, 0.12, 0.62, 0.0],
-    [0.90, 0.12, 0.75, 0.0],
-    [0.28, 0.14, 0.60, 0.35],
-    [0.30, 0.16, 0.75, 0.0],
+    [0.14, 0.10, 0.26, 0.22],
+    [0.15, 0.10, 0.26, 0.22],
+    [0.20, 0.11, 0.38, 0.0],
+    [0.40, 0.12, 0.55, 0.0],
+    [0.18, 0.12, 0.40, 0.28],
+    [0.22, 0.13, 0.50, 0.0],
 ];
 
 /// Twin blades, moveset 7: the fastest string.
 pub const TWIN: Rows = [
-    [0.07, 0.05, 0.14, 0.12],
-    [0.07, 0.05, 0.14, 0.12],
-    [0.12, 0.08, 0.28, 0.0],
-    [0.40, 0.10, 0.35, 0.0],
-    [0.09, 0.10, 0.28, 0.18],
-    [0.14, 0.12, 0.36, 0.0],
+    [0.07, 0.05, 0.15, 0.13],
+    [0.07, 0.05, 0.15, 0.13],
+    [0.09, 0.05, 0.22, 0.0],
+    [0.20, 0.08, 0.30, 0.0],
+    [0.07, 0.08, 0.22, 0.16],
+    [0.11, 0.10, 0.28, 0.0],
 ];
 
 /// Seconds a ranged family takes to raise its weapon from the carry, movesets 8 to 13 in this
@@ -118,6 +122,11 @@ pub const COMMIT: f32 = 0.5;
 /// frames per second, a little longer than the 0.1 to 0.15 s action games buffer, so a click a beat
 /// early still chains but one made long before does not fire out of nowhere.
 pub const BUFFER: f32 = 0.2;
+
+/// Seconds from the click the button must stay down before a blow turns heavy: longer than a tap,
+/// which lasts about 0.1 s (our estimate), so a quick click never winds up heavy by accident. The
+/// tool waits at the cocked key from the end of the light wind-up until then.
+pub const HOLD: f32 = 0.2;
 
 /// Least free height under the body for a click to plunge rather than swing, in metres.
 pub const PLUNGE_HEIGHT: f32 = 0.6;

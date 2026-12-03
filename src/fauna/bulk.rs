@@ -109,6 +109,15 @@ fn fit(
     }
 }
 
+/// Returns the box collider of a part whose mesh has the bounds `aabb`, set on the middle of those bounds. A
+/// part hangs from its joint, so a box centred on the joint covered the half of a leg above the hip and
+/// nothing of the lower leg the robot walks into.
+fn part_box(aabb: &Aabb) -> Collider {
+    let size = (Vec3::from(aabb.half_extents) * 2.0).max(Vec3::splat(0.08));
+    let shape = Collider::cuboid(size.x, size.y, size.z);
+    Collider::compound(vec![(Vec3::from(aabb.center), Quat::IDENTITY, shape)])
+}
+
 /// Attaches exact kinematic cuboid colliders from each part's mesh AABB when `near`, or strips them.
 fn fit_parts(commands: &mut Commands, beast: &Beast, near: bool, boxes: &PartBoxes) {
     for &part in beast.parts.iter().flatten() {
@@ -117,11 +126,10 @@ fn fit_parts(commands: &mut Commands, beast: &Beast, near: bool, boxes: &PartBox
         };
         if near && !has {
             if let Some(aabb) = aabb {
-                let sz = (Vec3::from(aabb.half_extents) * 2.0).max(Vec3::splat(0.08));
                 commands.entity(part).insert((
                     PartBulk,
                     RigidBody::Kinematic,
-                    Collider::cuboid(sz.x, sz.y, sz.z),
+                    part_box(aabb),
                     CollisionLayers::new(ANIMALS, LayerMask::ALL),
                 ));
             }

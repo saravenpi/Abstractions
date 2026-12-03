@@ -38,8 +38,8 @@ fn rig() -> App {
 /// Returns the line under the pins.
 fn hint(app: &mut App) -> String {
     let world = app.world_mut();
-    let mut lines = world.query_filtered::<&Text, With<PinHint>>();
-    lines.single(world).unwrap().0.clone()
+    let mut lines = world.query_filtered::<&crate::ui::KeyWords, With<PinHint>>();
+    lines.single(world).unwrap().said.clone()
 }
 
 /// Returns whether the node of the marker `M` is shown.
@@ -56,9 +56,9 @@ fn the_pins_say_what_to_do() {
     let mut app = rig();
     assert_eq!(
         hint(&mut app),
-        "No pins yet. Press B or right-click the ground to drop one."
+        "No pins yet. Press \u{27E6}B\u{27E7} or \u{27E6}Right click\u{27E7} the ground to drop one."
     );
-    assert!(words(0, None, "N").contains("Press N or right-click"));
+    assert!(words(0, None, "N").contains("Press N or \u{27E6}Right click\u{27E7}"));
     assert!(!shown::<PinActions>(&mut app));
     let home = Universe::new(3).home();
     app.world_mut()
@@ -117,14 +117,15 @@ fn the_line_under_a_pin_fits_the_panel() {
 }
 
 /// The three buttons of a pin sit on one row of the panel, each with its words, the gap of a
-/// key and its key, with the usual key of Go. A longer key name wraps the row.
+/// key and its key in a keycap, with the usual key of Go. A longer key name wraps the row.
 #[test]
 fn the_pin_buttons_fit_one_row() {
     let width = |words: &str, key: &str| {
         let chars = (words.chars().count() + key.chars().count()) as f32;
-        chars * GLYPH + KEY_GAP + 2.0 * theme::GAP_S
+        chars * GLYPH + KEY_GAP + 2.0 * theme::GAP_S + 2.0 * theme::S2
     };
     let go = Keys::of(&Keymap::default(), &KeyLabels::default()).go;
+    let go: String = go.chars().filter(char::is_ascii_alphanumeric).collect();
     let buttons = width("Go", &go) + width("Rename", "R") + width("Remove", "Del");
     let row = buttons + 2.0 * theme::GAP_S;
     assert!(row <= ROOM, "{row}");

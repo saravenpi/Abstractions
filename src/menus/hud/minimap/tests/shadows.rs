@@ -1,6 +1,7 @@
 //! The owner's rule on shadows of 2026-11-21: the in-game HUD has no panels, so every text and
 //! icon of it carries exactly the HUD shadow of its colour. Nothing drawn on the minimap picture
-//! carries one, nor the map, nor a menu, and no entity anywhere carries a `BoxShadow`.
+//! carries one, nor a keycap, whose fill is its backdrop, nor the map, nor a menu, and no entity
+//! anywhere carries a `BoxShadow`.
 
 use bevy::prelude::*;
 
@@ -10,7 +11,7 @@ use crate::computer::Computer;
 use crate::menus::Menu;
 use crate::menus::hud::HudRoot;
 use crate::space::{Location, Travel};
-use crate::ui::{OverWorld, hud_shadow};
+use crate::ui::{KeyName, OverWorld, hud_shadow};
 
 /// Runs `frames` frames of `app`.
 fn run(app: &mut App, frames: usize) {
@@ -40,7 +41,8 @@ fn stray(app: &mut App) -> Vec<Entity> {
 
 /// Every text and icon of the HUD off the minimap picture carries the HUD shadow of its colour
 /// at the scale of the headless app, one pixel down and to the right; nothing on the picture
-/// carries a shadow: not its marks, not the north letter, not the arrow of the player.
+/// carries a shadow: not its marks, not the north letter, not the arrow of the player. A keycap
+/// carries none either: it stands on its own light fill.
 #[test]
 fn hud_text_carries_the_hud_shadow_and_the_minimap_none() {
     let mut app = app("shadows");
@@ -56,8 +58,11 @@ fn hud_text_carries_the_hud_shadow_and_the_minimap_none() {
             continue;
         };
         let shadow = world.get::<TextShadow>(entity).copied();
-        if drawn.contains(&entity) {
-            assert_eq!(shadow, None, "{text:?} on the minimap casts a shadow");
+        if drawn.contains(&entity) || world.get::<KeyName>(entity).is_some() {
+            assert_eq!(
+                shadow, None,
+                "{text:?} on the minimap or a keycap casts a shadow"
+            );
             continue;
         }
         let color = world.get::<TextColor>(entity).unwrap().0;

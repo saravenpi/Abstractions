@@ -17,7 +17,7 @@ use super::{Menu, Nav};
 use crate::net::{CloseLan, LeaveSession, OpenToLan, Session, in_session};
 use crate::saves::ActiveWorld;
 use crate::screens::Screen;
-use crate::settings::{Labels, Persistent, Settings};
+use crate::settings::{Persistent, Settings};
 use crate::space::{Location, Travel};
 use crate::ui::{Blurred, Icon, Tone, item, page_body, page_frame, theme};
 use crate::world::WorldSeed;
@@ -83,14 +83,13 @@ pub(super) fn entries(session: &Session) -> Vec<(Icon, &'static str, Does)> {
 }
 
 /// What the pause page reads besides the session: the world, where the player is, and the
-/// keys as the settings and the keyboard layout print them.
+/// keys the settings bind.
 #[derive(SystemParam)]
 struct Around<'w> {
     seed: Option<Res<'w, WorldSeed>>,
     active: Option<Res<'w, ActiveWorld>>,
     location: Option<Res<'w, Location>>,
     settings: Res<'w, Persistent<Settings>>,
-    labels: Labels<'w>,
 }
 
 /// Spawns the pause page over the blurred game: the entries on the left, under the line that
@@ -120,7 +119,7 @@ fn spawn(
         commands.spawn((state_line(corner), ChildOf(items)));
     }
     let seated = around.location.as_deref().map(|at| at.travel) == Some(Travel::InShip);
-    let keys = controls_here(seated, &around.settings, &around.labels.get());
+    let keys = controls_here(seated, &around.settings);
     commands.spawn((controls_column(keys), ChildOf(body)));
     add_entries(&mut commands, items, &session, last.of(Menu::Pause, 0));
 }

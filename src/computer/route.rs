@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use super::atlas::Atlas;
 use crate::settings::{KeyLabels, Keymap};
+use crate::ui::mark;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};
 
 /// Something the ship can be sent to.
@@ -75,7 +76,8 @@ pub enum Block {
     Lost,
 }
 
-/// The names of the keys the sentences of the computer tell the player to press.
+/// The names of the keys the sentences of the computer tell the player to press, each marked to
+/// be drawn in a keycap.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Keys {
     /// Boards the ship.
@@ -87,12 +89,12 @@ pub struct Keys {
 }
 
 impl Keys {
-    /// Returns the names of the keys of the bindings `map`, as `labels` prints them.
+    /// Returns the names of the keys of the bindings `map`, as `labels` prints them, marked.
     pub fn of(map: &Keymap, labels: &KeyLabels) -> Keys {
         Keys {
-            board: labels.label(map.ship.board),
-            rise: labels.label(map.ship.rise),
-            go: labels.label(map.engage),
+            board: mark(&labels.label(map.ship.board)),
+            rise: mark(&labels.label(map.ship.rise)),
+            go: mark(&labels.label(map.engage)),
         }
     }
 }

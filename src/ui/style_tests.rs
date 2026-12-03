@@ -83,7 +83,6 @@ fn the_primary_action_is_white_with_ink_texts() {
         for tone in [Tone::Plain, Tone::Accent, Tone::Danger] {
             assert_eq!(ink(tone, look), theme::INK);
         }
-        assert_eq!(ink(Tone::Key, look), theme::INK_2);
         assert_eq!(ink(Tone::Muted, look), theme::INK_2);
     }
     assert_eq!(ink(Tone::Marker, Look::Rest), Color::NONE);

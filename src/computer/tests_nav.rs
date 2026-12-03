@@ -96,9 +96,11 @@ fn a_click_on_a_row_selects_and_a_double_click_on_a_mark_goes_into_it() {
 
 /// Returns the words of the progress line under the map.
 fn said(app: &mut App) -> String {
-    let mut lines = app.world_mut().query_filtered::<&Text, With<Action>>();
+    let mut lines = app
+        .world_mut()
+        .query_filtered::<&crate::ui::KeyWords, With<Action>>();
     let words = lines.iter(app.world()).next();
-    words.map(|text| text.0.clone()).unwrap_or_default()
+    words.map(|words| words.said.clone()).unwrap_or_default()
 }
 
 /// The keyboard selects and goes: the arrows move the selection, and Enter sends the ship to

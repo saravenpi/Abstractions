@@ -14,10 +14,10 @@ use super::names::short;
 use super::{SettingsTab, Tab};
 use crate::menus::Menu;
 use crate::settings::{KeyLabels, Keymap, Labels, Persistent, Settings, render_step};
-use crate::ui::{Role, text, theme};
+use crate::ui::{KeyWords, mark, theme};
 use crate::world::RENDER_STEPS;
 
-/// Marks the text of the hint line.
+/// Marks the hint line, whose key is a keycap.
 #[derive(Component)]
 pub struct HintLine;
 
@@ -25,7 +25,7 @@ pub struct HintLine;
 pub fn line() -> impl Bundle {
     (
         HintLine,
-        text("", Role::Small, theme::TEXT_2),
+        KeyWords::words("", theme::TEXT_2),
         Node {
             margin: UiRect::new(px(theme::INSET), px(0), px(theme::S3), px(0)),
             min_height: px(theme::LINE_SMALL),
@@ -50,10 +50,10 @@ pub fn graphics_line(rings: u32) -> String {
 
 /// Returns the sentence that names the first key conflict, or nothing when there is none: two
 /// actions on one key, else an action on a key that no setting moves. The key is named as
-/// `labels` prints it.
+/// `labels` prints it, marked to show in a keycap.
 pub fn conflict_line(keys: &Keymap, labels: &KeyLabels) -> String {
     let (found, fixed) = (conflicts(keys), clashes(keys));
-    let name = |bind: Bind| short(&labels.label(bind.key(keys)));
+    let name = |bind: Bind| mark(&short(&labels.label(bind.key(keys))));
     let first = match (found.first(), fixed.first()) {
         (Some((one, two)), _) => format!(
             "{} is bound to both \"{}\" and \"{}\"",
@@ -103,7 +103,7 @@ fn show_hint(
     (tab, focus): (Res<SettingsTab>, Res<InputFocus>),
     (settings, labels): (Res<Persistent<Settings>>, Labels),
     actions: Query<&SettingsAction>,
-    mut lines: Query<(&mut Text, &mut TextColor), With<HintLine>>,
+    mut lines: Query<&mut KeyWords, With<HintLine>>,
 ) {
     let on = focus.get().and_then(|entity| actions.get(entity).ok());
     let field = match on {
@@ -121,9 +121,8 @@ fn show_hint(
         }
         _ => (said, theme::TEXT_2),
     };
-    for (mut line, mut tint) in &mut lines {
-        line.set_if_neq(Text(shown.clone()));
-        tint.set_if_neq(TextColor(color));
+    for mut line in &mut lines {
+        line.set_if_neq(KeyWords::words(shown.clone(), color));
     }
 }
 

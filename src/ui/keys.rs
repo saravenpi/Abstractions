@@ -1,26 +1,22 @@
 //! Key hints and texts that name keys: the one way the interface shows a key beside what it does,
 //! following the keyboard layout of the player and the key bindings. The label comes first in its
-//! own tone, then the name of the key, without brackets, in the secondary text colour and
-//! [`KEY_GAP`] away. A legend is a row of hints [`HINT_GAP`] apart, so each pair reads as one.
+//! own tone, then the key in a keycap ([`super::keycap`]), [`KEY_GAP`] away. A legend is a row of
+//! hints [`HINT_GAP`] apart, so each pair reads as one.
 
 use bevy::prelude::*;
 
-use super::key_line::{KeyLine, key_label};
+use super::key_line::KeyLine;
+use super::keycap::KeyWords;
 use super::role::Role;
-use super::style::Tone;
 use super::text::label;
 use super::theme;
-use crate::settings::{Keymap, Labels, Persistent, Settings};
+use crate::settings::{KeyLabels, Keymap, Labels, Persistent, Settings};
 
 /// Pixels between a label and the name of its key.
 pub const KEY_GAP: f32 = theme::S3;
 
 /// Pixels between two hints of a legend.
 pub const HINT_GAP: f32 = theme::S5;
-
-/// Marks the text that names a key.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct KeyName;
 
 /// Marks the text that says what the key of a hint does.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -30,15 +26,13 @@ pub struct HintLabel;
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Legend;
 
-/// The name of a key in the secondary text colour, whatever the look of the button around it.
-/// It has no box and no brackets: its colour and the gap before it set it apart. Every action
-/// shows its key: pair this with the label of the action, [`KEY_GAP`] after it.
+/// The keys of `key` in keycaps, joined by the words between them: "K or Esc" is two keycaps
+/// and a word. Every action shows its key: pair this with the label of the action, [`KEY_GAP`]
+/// after it. A key bound to an action follows its binding.
 pub fn key_cap(key: impl Into<KeyLine>) -> impl Bundle {
-    (
-        KeyName,
-        key_label(key, Role::Small, Tone::Key),
-        TextColor(theme::TEXT_2),
-    )
+    let line = key.into();
+    let said = line.marked(&Keymap::default(), &KeyLabels::default());
+    (KeyWords::keys(said), line)
 }
 
 /// One hint that is not a button: what a key does, then the name of the key.
@@ -68,21 +62,7 @@ fn row(node: Node, hints: Vec<(String, String)>) -> impl Bundle {
         row_gap: px(theme::S1),
         ..node
     };
-    let pairs = hints.into_iter().map(|(words, key)| {
-        let node = Node {
-            align_items: AlignItems::Center,
-            column_gap: px(KEY_GAP),
-            flex_shrink: 0.0,
-            ..default()
-        };
-        let said = (HintLabel, label(words, Role::Small, theme::TEXT));
-        let cap = (
-            KeyName,
-            label(key, Role::Small, Tone::Key),
-            TextColor(theme::TEXT_2),
-        );
-        (node, children![said, cap])
-    });
+    let pairs = hints.into_iter().map(|(words, key)| key_hint(words, key));
     (Legend, node, Children::spawn(SpawnIter(pairs)))
 }
 
@@ -114,15 +94,18 @@ pub(super) fn stale(
     labels.is_changed() || rebound || !lines.is_empty()
 }
 
-/// Writes every text that names keys.
+/// Writes every row of keycaps that a key line names, under the bindings and the labels of now.
 pub(super) fn write(
     labels: Labels,
     settings: Option<Res<Persistent<Settings>>>,
-    mut lines: Query<(&KeyLine, &mut Text)>,
+    mut lines: Query<(&KeyLine, &mut KeyWords)>,
 ) {
     let map = settings.map_or_else(Keymap::default, |settings| settings.controls.keys);
     let labels = labels.get();
-    for (line, mut text) in &mut lines {
-        text.set_if_neq(Text(line.words(&map, &labels)));
+    for (line, mut words) in &mut lines {
+        let said = line.marked(&map, &labels);
+        if words.said != said {
+            words.said = said;
+        }
     }
 }

@@ -37,7 +37,8 @@ fn the_legend_names_the_keys_of_each_view() {
         assert_eq!(key(mode, "Centre", &map, &us), Some(label(RESET_KEY)));
         assert_eq!(key(mode, "Up", &map, &us), Some(label(BACK_KEY)));
         assert_eq!(key(mode, "Pin", &map, &us), Some(label(map.waypoint)));
-        assert_eq!(key(mode, "Pan", &map, &us).as_deref(), Some("Drag WASD"));
+        let pan = key(mode, "Pan", &map, &us);
+        assert_eq!(pan.as_deref(), Some("Drag or W A S D"));
         assert_eq!(key(mode, "Close", &map, &us).as_deref(), Some("Esc"));
     }
     assert_eq!(key(Mode::Space, "Top", &map, &us), Some(label(TOP_KEY)));
@@ -72,7 +73,7 @@ fn the_legend_follows_the_bindings_and_the_layout() {
     assert_eq!(key(Mode::Space, "Pin", &map, &azerty).as_deref(), Some("N"));
     assert_eq!(
         key(Mode::Flat, "Pan", &map, &azerty).as_deref(),
-        Some("Drag ZQSD")
+        Some("Drag or Z Q S D")
     );
     assert_eq!(
         key(Mode::Planet, "Up", &map, &azerty).as_deref(),

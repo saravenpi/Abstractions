@@ -175,9 +175,19 @@ fn every_key_name_fits_with_its_conflict_mark() {
     }
 }
 
+/// Returns the width of `word` in small text, the padding of a keycap added for a marked key.
+fn boxed(word: &str) -> f32 {
+    let bare: String = word
+        .chars()
+        .filter(|c| !['\u{27E6}', '\u{27E7}'].contains(c))
+        .collect();
+    let cap = [0.0, 2.0 * theme::S2][usize::from(bare.len() < word.len())];
+    text_width(&bare, Role::Small.size(), 0.0) + cap
+}
+
 /// Every line under the rows wraps in the lines the page keeps for it: each description, the
 /// render distance note after its description, what costs most, and a conflict of two long
-/// action names on a key with a long name.
+/// action names on a key with a long name, the key in a keycap as wide as its padding more.
 #[test]
 fn every_line_under_the_rows_wraps_in_its_lines() {
     let mut said: Vec<String> = FIELDS
@@ -201,10 +211,7 @@ fn every_line_under_the_rows_wraps_in_its_lines() {
     let room = theme::span(ROWS) - theme::INSET;
     let space = text_width(" ", Role::Small.size(), 0.0);
     for line in said {
-        let words: Vec<f32> = line
-            .split_whitespace()
-            .map(|word| text_width(word, Role::Small.size(), 0.0))
-            .collect();
+        let words: Vec<f32> = line.split_whitespace().map(boxed).collect();
         let taken = lines(&words, space, room);
         assert!(taken <= HINT_LINES, "{taken} lines: {line}");
     }

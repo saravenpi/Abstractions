@@ -22,6 +22,12 @@ fn tokens() -> Vec<Color> {
         ],
         [theme::SELECT, theme::PRESSED, theme::HAIRLINE, theme::SCRIM],
         [theme::WARN, theme::DANGER, theme::PANEL, theme::PANEL],
+        [
+            theme::KEYCAP,
+            theme::KEYCAP_INK,
+            theme::KEYCAP,
+            theme::KEYCAP,
+        ],
     ]
     .concat()
 }

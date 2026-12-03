@@ -11,7 +11,7 @@ use super::progress::Progress;
 use super::quest;
 use crate::screens::{Screen, in_control};
 use crate::settings::{Persistent, Settings};
-use crate::ui::{Icon, KeyLine, OverWorld, Role, Tone, icon, key_text, text, theme};
+use crate::ui::{Icon, KeyLine, OverWorld, Role, Tone, icon, key_words, text, theme};
 
 /// Pixels from the top of the screen to the tracker: under the coordinates and the climate.
 pub const TOP: f32 = 200.0;
@@ -73,7 +73,7 @@ pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    let said = (StepWords, key_text(words, Role::Small, theme::TEXT));
+    let said = (StepWords, key_words(words, theme::TEXT));
     let body = (Body, column, children![heading(title), said]);
     commands.spawn((
         Tracker,

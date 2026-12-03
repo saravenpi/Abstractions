@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Every key the interface names is a keycap: a small light rounded box with the key in dark letters, dark with white letters on a white button. Legends, buttons, the prompt over the hotbar, the quest steps, the map and the computer, the settings reference and the pause page show "Press [J] to open your journey" with J in its box instead of a plain word, so a key never reads as part of the sentence. "K or Esc" and "Up Down" are two keycaps each, the mouse is named in one ("Right click", "Wheel"), and a rebound key shows its new key at once.
 - Aiming at dug ground, the prompt says how deep the hole is: "Dig ground, 0.4 m down". A pick at its depth limit now says so, "This pick digs to 2.5 m. A copper pickaxe digs to 4.5 m.", instead of calling the stone too hard.
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.

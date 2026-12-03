@@ -1,6 +1,6 @@
 //! Tests of the tone ramp: no token has a blue hue, the surface steps are ordered, and text
-//! keeps its contrast on glass, on every state of a control and on the white primary action,
-//! over a pure white scene and over a black one.
+//! keeps its contrast on glass, on every state of a control, on the white primary action and in
+//! a keycap, over a pure white scene and over a black one.
 
 use bevy::prelude::*;
 
@@ -140,5 +140,29 @@ fn ink_reads_on_the_primary_action() {
             assert!(on_fill(theme::INK, fill, scene) >= 7.0, "{fill:?}");
             assert!(on_fill(theme::INK_2, fill, scene) >= 4.5, "{fill:?}");
         }
+    }
+}
+
+/// The name of a key reads in its keycap wherever the keycap stands: ink on the light cap keeps
+/// 7 to 1 on glass, on the selection and over the bare HUD, and white on the dark cap keeps 4.5
+/// to 1 on the white fill of the primary action, over a pure white scene and a black one.
+#[test]
+fn a_key_reads_in_its_keycap() {
+    for scene in [0.0, 1.0] {
+        for under in [
+            &[][..],
+            &[theme::GLASS][..],
+            &[theme::GLASS, theme::SELECT][..],
+        ] {
+            let fills: Vec<Color> = under.iter().copied().chain([theme::KEYCAP]).collect();
+            let light = on_glass(theme::INK, &fills, scene);
+            assert!(light >= 7.0, "{under:?} over {scene}: {light}");
+        }
+        for fill in [theme::PRIMARY, theme::ACCENT] {
+            let fills = [theme::GLASS, fill, theme::KEYCAP_INK];
+            let dark = on_glass(theme::TEXT, &fills, scene);
+            assert!(dark >= 4.5, "{fill:?} over {scene}: {dark}");
+        }
+        assert!(on_fill(theme::INK, theme::KEYCAP, scene) >= 7.0);
     }
 }

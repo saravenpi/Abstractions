@@ -12,6 +12,7 @@ use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Pressed;
 
+use super::keycap::KeyName;
 use super::theme;
 
 /// How a button currently looks.
@@ -56,8 +57,6 @@ pub enum Tone {
     Danger,
     /// Hidden until its row is the current one.
     Marker,
-    /// The name of a key: the secondary text colour, whatever the look of its button.
-    Key,
 }
 
 /// What the fill of a button is worked out from.
@@ -80,7 +79,7 @@ pub fn tone_color(tone: Tone, look: Look) -> Color {
     match (tone, look) {
         (Tone::Marker, Look::Rest) => Color::NONE,
         (Tone::Marker, _) | (Tone::Accent, _) => theme::ACCENT,
-        (Tone::Muted, Look::Rest) | (Tone::Key, _) => theme::TEXT_2,
+        (Tone::Muted, Look::Rest) => theme::TEXT_2,
         _ => theme::TEXT,
     }
 }
@@ -95,12 +94,12 @@ pub fn shade(tone: Tone, look: Look, selected: bool) -> Color {
     tone_color(shown, look)
 }
 
-/// Returns the text color of a tone on the white fill of a primary action: ink, lighter for
-/// the name of a key and a dimmed text.
+/// Returns the text color of a tone on the white fill of a primary action: ink, lighter for a
+/// dimmed text.
 pub fn ink(tone: Tone, look: Look) -> Color {
     match (tone, look) {
         (Tone::Marker, Look::Rest) => Color::NONE,
-        (Tone::Key | Tone::Muted, _) => theme::INK_2,
+        (Tone::Muted, _) => theme::INK_2,
         _ => theme::INK,
     }
 }
@@ -203,11 +202,12 @@ type Around = (
 
 /// Colors every toned text by the look of its nearest button ancestor: ink on a primary action,
 /// white on anything else. Does nothing on a frame where no look, selection or tone changed.
+/// A keycap is painted by `keycap::paint`.
 pub(super) fn paint_texts(
     changed: Query<(), Repaint>,
     looks: Query<Around>,
     parents: Query<&ChildOf>,
-    mut texts: Query<(Entity, &Tone, &mut TextColor)>,
+    mut texts: Query<(Entity, &Tone, &mut TextColor), Without<KeyName>>,
 ) {
     if changed.is_empty() {
         return;

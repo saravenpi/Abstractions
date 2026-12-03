@@ -12,7 +12,7 @@ use crate::journey::node::Node as Achievement;
 use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
 use crate::ui::{
-    Icon, Role, Tone, caps, empty_state, entry, key_text, notice_row, stat, text, theme,
+    Icon, Role, Tone, caps, empty_state, entry, key_words, notice_row, stat, text, theme,
 };
 
 /// What the panel says of an achievement that opens nothing more.
@@ -69,7 +69,7 @@ fn to_do(column: &mut ChildSpawnerCommands, view: &View) {
         return;
     };
     column.spawn(caps("What to do"));
-    column.spawn(key_text(step.line(), Role::Small, theme::TEXT));
+    column.spawn(key_words(step.line(), theme::TEXT));
 }
 
 /// Writes what `node` asks, how far along it is, and why it is locked when it is.

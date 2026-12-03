@@ -15,7 +15,9 @@
 //! - [`icon`]: a picture on its 24 pixel square.
 //!
 //! The components (buttons, rows, sections, the controls of the kit, key hints, empty states,
-//! tooltips, toasts) are built from these and from each other.
+//! tooltips, toasts) are built from these and from each other. A key is always a keycap:
+//! [`key_cap`] beside an action, [`key_words`] in a sentence, [`key_face`] for one key a system
+//! writes. Never write the name of a key as plain text.
 //!
 //! The rule: screens compose components. A screen never sets a font size, a line height or
 //! the alignment of text across a row. A test reads the code of every screen for it
@@ -59,6 +61,7 @@ mod icon;
 mod icon_tests;
 mod item;
 mod key_line;
+mod keycap;
 mod keys;
 #[cfg(test)]
 mod keys_tests;
@@ -111,10 +114,9 @@ pub use focus::{Stops, move_focus, walk};
 pub use glass::{glass, glass_card};
 pub use icon::{ICON_FONT, Icon, icon, icon_sized, icon_slot, picture};
 pub use item::{entry, frame, item, item_with, link, step_button};
-pub use key_line::{KeyLine, KeySlot, bound, key_label, key_text};
-pub use keys::{
-    HINT_GAP, HintLabel, KEY_GAP, KeyName, Legend, footer, hints, key_cap, key_hint, legend,
-};
+pub use key_line::{KeyLine, KeySlot, bound};
+pub use keycap::{KeyName, KeyWords, key_face, key_words, mark};
+pub use keys::{HINT_GAP, HintLabel, KEY_GAP, Legend, footer, hints, key_cap, key_hint, legend};
 pub use kit::button::{button, button_large, icon_button, key_button};
 pub use kit::choice::{Choice, ChoiceOption, TabRow, choice, tabs};
 pub use kit::dialog::keys as dialog_keys;
@@ -191,6 +193,7 @@ pub(super) fn plugin(app: &mut App) {
                 style::focus_on_hover,
                 style::update_looks,
                 style::paint_texts,
+                keycap::paint,
             )
                 .chain(),
         )
@@ -202,7 +205,11 @@ pub(super) fn plugin(app: &mut App) {
                 scroll::bars.run_if(any_with_component::<scroll::ScrollArea>),
                 reveal::keep_in_view.run_if(any_with_component::<reveal::Reveal>),
                 (sound::moved, scroll::follow_focus).run_if(resource_changed::<InputFocus>),
-                keys::write.run_if(keys::stale),
+                (
+                    keys::write.run_if(keys::stale),
+                    keycap::spell.run_if(any_with_component::<KeyWords>),
+                )
+                    .chain(),
             ),
         );
 }

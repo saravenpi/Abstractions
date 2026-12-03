@@ -18,6 +18,7 @@
 //! | Pressed | `PRESSED` | A control while it is held down |
 //! | Primary | `PRIMARY`, `ACCENT` | The primary action: a white pill with `INK` text |
 //! | Disabled | none | A disabled control has no fill and its text is `TEXT_OFF` |
+//! | Keycap | `KEYCAP`, `KEYCAP_INK` | The box of a key name: light with `INK`, dark on the primary action |
 //!
 //! The text ramp: `TEXT`, `TEXT_2`, `TEXT_OFF` on a dark surface, `INK`, `INK_2` on a white fill.
 //!
@@ -48,7 +49,8 @@ pub const TEXT_2: Color = Color::srgba(1.0, 1.0, 1.0, 0.72);
 pub const TEXT_OFF: Color = Color::srgba(1.0, 1.0, 1.0, 0.45);
 /// Text and icons on a white fill: the label of the primary action.
 pub const INK: Color = Color::srgb(0.03, 0.03, 0.03);
-/// Secondary text on a white fill, such as the key of the primary action: 4.7 to 1 on `PRIMARY`.
+/// Secondary text on a white fill, such as a dimmed label of the primary action: 4.7 to 1 on
+/// `PRIMARY`.
 pub const INK_2: Color = Color::srgba(0.03, 0.03, 0.03, 0.85);
 /// Fill of a panel straight over the live world, where nothing is blurred: the main menu, the
 /// title, a tooltip, a note on the map. A dark tint at 62 percent, so the world shows through.
@@ -74,6 +76,12 @@ pub const PRIMARY: Color = Color::srgba(1.0, 1.0, 1.0, 0.64);
 /// course and its marks, a meter, the bar of the held slot. It has no hue: the course is told
 /// from home, the ship and the pins by its icon.
 pub const ACCENT: Color = Color::srgb(1.0, 1.0, 1.0);
+/// Fill of a keycap: the light rounded box that holds the name of a key, so a key never reads
+/// as a word of the text around it. Its text is [`INK`]: 15 to 1 or more over any scene.
+pub const KEYCAP: Color = Color::srgba(1.0, 1.0, 1.0, 0.88);
+/// Fill of a keycap on the white fill of the primary action, where a light cap would not show:
+/// a dark box with [`TEXT`] in it.
+pub const KEYCAP_INK: Color = Color::srgba(0.03, 0.03, 0.03, 0.9);
 /// Pins: waypoints and favourites, one kind.
 pub const PIN: Color = Color::srgb(1.0, 0.86, 0.35);
 /// A blocked course, weather and heat warnings, frame integrity under 50 percent.

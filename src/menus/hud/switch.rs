@@ -1,12 +1,12 @@
-//! The key of an instrument of the ship readout: the name of the key that switches it, after its
-//! value. Only the headlight has one today. A key of the HUD is in `TEXT`, like the rest of
-//! the HUD: with no panel behind it the secondary tone is too faint over a bright sky.
+//! The key of an instrument of the ship readout: the name of the key that switches it, in a
+//! keycap after its value. Only the headlight has one today. The keycap is its own backdrop, so
+//! it reads over a bright sky with no panel and no HUD shadow.
 
 use bevy::prelude::*;
 
 use super::flight::{Flight, Gauge};
 use super::panel::Source;
-use crate::ui::{KeyName, Role, Tone, label, theme};
+use crate::ui::{key_face, theme};
 
 /// Marks the name of the key of an instrument, hidden for an instrument no key switches.
 #[derive(Component, Debug, Clone, Copy)]
@@ -20,10 +20,9 @@ pub(super) fn key(gauge: Gauge, flight: &Flight) -> &str {
     }
 }
 
-/// The name of a key on the HUD, empty until it is written: in `TEXT`, set apart from the words
-/// before it by the gap alone.
+/// A keycap on the HUD, empty until the name of its key is written.
 pub(super) fn cap() -> impl Bundle {
-    (KeyName, label("", Role::Small, Tone::Plain))
+    key_face("")
 }
 
 /// The hidden room of the key of the instrument `gauge`, at the end of its row.

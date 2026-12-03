@@ -10,7 +10,7 @@ use crate::menus::Menu;
 use crate::net::{Lobby, RefreshLobby};
 use crate::settings::{Persistent, Settings};
 use crate::ui::{
-    Icon, KeyLine, Role, Tone, caps, cell, column, footer, heading, hints, icon, key_text, label,
+    Icon, KeyLine, Role, Tone, caps, cell, column, footer, heading, hints, icon, key_words, label,
     notice, panel, root, scroller, table_row, theme, yielding,
 };
 
@@ -80,7 +80,7 @@ fn caption(content: &str) -> impl Bundle {
 /// A muted line in place of an empty section.
 fn empty(content: impl Into<KeyLine>) -> impl Bundle {
     (
-        key_text(content, Role::Small, theme::TEXT_2),
+        key_words(content, theme::TEXT_2),
         Node {
             margin: UiRect::all(px(theme::GAP_S)),
             ..default()

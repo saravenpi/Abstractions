@@ -18,8 +18,8 @@ use bevy::prelude::*;
 use crate::ui::icon::{Icon, icon_slot};
 
 use crate::ui::item::frame;
-use crate::ui::key_line::key_label;
-use crate::ui::keys::{KEY_GAP, KeyName};
+use crate::ui::keycap::key_face;
+use crate::ui::keys::KEY_GAP;
 use crate::ui::role::Role;
 use crate::ui::style::{Selected, Tone};
 use crate::ui::text::{label, text};
@@ -65,7 +65,8 @@ fn lines(title: &str, fact: &str) -> impl Bundle {
     )
 }
 
-/// What Enter or a click does on a list row, with the Enter key: shown on the current row only.
+/// What Enter or a click does on a list row, with the Enter key in a keycap: shown on the
+/// current row only.
 fn does_hint(does: &str) -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
@@ -73,7 +74,7 @@ fn does_hint(does: &str) -> impl Bundle {
         flex_shrink: 0.0,
         ..default()
     };
-    let key = (KeyName, key_label("Enter", Role::Small, Tone::Marker));
+    let key = (key_face("Enter"), Tone::Marker);
     (node, children![label(does, Role::Small, Tone::Marker), key])
 }
 

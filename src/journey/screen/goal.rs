@@ -9,7 +9,7 @@ use super::hands::SKIP;
 use super::words::{OVER, met, so_far};
 use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
-use crate::ui::{Icon, Role, Tone, action, empty_state, key_text, picture, stat, text, theme};
+use crate::ui::{Icon, Role, Tone, action, empty_state, key_words, picture, stat, text, theme};
 
 /// The name and the words of the current step, which wrap in the room left of the meters.
 fn said(step: &quest::Step, progress: &Progress) -> impl Bundle {
@@ -21,7 +21,7 @@ fn said(step: &quest::Step, progress: &Progress) -> impl Bundle {
         ..default()
     };
     let name = text(quest::title(step, progress), Role::Body, theme::TEXT);
-    let line = key_text(step.line(), Role::Small, theme::TEXT);
+    let line = key_words(step.line(), theme::TEXT);
     (column, children![name, line])
 }
 

@@ -14,6 +14,7 @@ fn offer(verb: Verb, thing: &'static str) -> Offer {
         verb,
         thing,
         grams: None,
+        down: None,
     }
 }
 

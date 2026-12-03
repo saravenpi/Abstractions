@@ -79,6 +79,8 @@ pub struct Offer {
     pub thing: &'static str,
     /// The mass of what it acts on, in grams, when the prompt says it.
     pub grams: Option<u32>,
+    /// How deep the ground it acts on is dug, in centimetres, when the prompt says it.
+    pub down: Option<u32>,
 }
 
 impl Offer {
@@ -107,7 +109,24 @@ impl Interact {
 
     /// Says that `verb` is possible right now on `thing`, which weighs `grams`.
     pub fn weighed(&mut self, verb: Verb, thing: &'static str, grams: Option<u32>) {
-        self.offers[verb as usize] = Some(Offer { verb, thing, grams });
+        let down = None;
+        self.offers[verb as usize] = Some(Offer {
+            verb,
+            thing,
+            grams,
+            down,
+        });
+    }
+
+    /// Says that `verb` is possible right now on the ground `thing`, dug `down` centimetres deep.
+    pub fn dug(&mut self, verb: Verb, thing: &'static str, down: Option<u32>) {
+        let grams = None;
+        self.offers[verb as usize] = Some(Offer {
+            verb,
+            thing,
+            grams,
+            down,
+        });
     }
 
     /// Returns the action the prompt shows this frame.

@@ -25,6 +25,8 @@ mod tests;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]
+mod tests_depth;
+#[cfg(test)]
 mod tests_kit;
 #[cfg(test)]
 mod tests_knock;

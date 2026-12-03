@@ -3,7 +3,8 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tier::{Breaker, breaker, dig_depth_limit, mineral_tier, tier_name, tool_tier};
+use super::limit::refusal;
+use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
@@ -57,10 +58,10 @@ fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
     })
 }
 
-/// Emits a deflected dig impact and HUD tier warning when pickaxe tier is insufficient.
+/// Emits a deflected dig impact and the HUD words `line` that say why the dig failed.
 fn reject_dig(
     at: Vec3,
-    (mineral, need): (Mineral, u8),
+    (mineral, line): (Mineral, String),
     (tool, joules): (Body, f32),
     sounds: &mut MessageWriter<Impact>,
     notice: &mut Notice,
@@ -78,10 +79,7 @@ fn reject_dig(
         tool,
         deflected: true,
     });
-    *notice = Notice {
-        line: format!("Too hard! Needs {}", tier_name(need)),
-        left: NOTICE,
-    };
+    *notice = Notice { line, left: NOTICE };
 }
 
 /// Stamps one crater, samples an underground ore vein, and deposits discrete chunks in `pack`.
@@ -109,14 +107,8 @@ pub(super) fn dig_ground(
         dir * globe.radius(),
         cur_depth + depth,
     );
-    let need = mineral_tier(mineral);
-    if cur_depth >= dig_depth_limit(have) {
-        let req = (have + 1).min(5);
-        reject_dig(at, (mineral, req), striker(held, &place), sounds, notice);
-        return;
-    }
-    if have < need {
-        reject_dig(at, (mineral, need), striker(held, &place), sounds, notice);
+    if let Some(line) = refusal(cur_depth, have, mineral_tier(mineral)) {
+        reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
     }
     let stamp = DigStamp {
@@ -159,6 +151,25 @@ pub(super) fn dig_ground(
     for clod in dig_clods(mineral, at, up_dir) {
         flings.write(clod);
     }
+}
+
+/// What the depth under the crosshair reads: the dig marks, the world, where the robot is and the
+/// anchor of render space, each missing while no world is loaded.
+pub(crate) type Below<'w> = (
+    Option<Res<'w, Digs>>,
+    Option<Res<'w, Terrain>>,
+    Option<Res<'w, Location>>,
+    Option<Res<'w, Anchor>>,
+);
+
+/// Returns how deep the ground at `at`, a point in render space, is dug, in centimetres, or
+/// nothing while no world is loaded.
+pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Option<u32> {
+    let (digs, terrain) = (digs.as_ref()?, terrain.as_ref()?);
+    let (location, anchor) = (location.as_ref()?, anchor.as_ref()?);
+    let dir = anchor.to_frame(at).normalize_or(DVec3::Y);
+    let depth = digs.depth_at(location.body, dir, terrain.globe().radius());
+    Some((depth.max(0.0) * 100.0).round() as u32)
 }
 
 /// ECS system handling `Foraged` ground dig strikes.

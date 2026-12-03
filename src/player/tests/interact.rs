@@ -72,6 +72,7 @@ fn an_offer_lasts_one_frame_and_keeps_its_name() {
         verb: Verb::Carve,
         thing: "thigh",
         grams: None,
+        down: None,
     };
     assert_eq!(chosen, Some(thigh));
     app.update();

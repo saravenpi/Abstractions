@@ -9,6 +9,7 @@ use crate::craft::gun::reload::{RELOAD_KEY, find_round};
 use crate::craft::pack::{PICK_KEY, Pack};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
+use crate::ui::units::fixed;
 
 /// Everything that can claim the prompt line, one field per priority.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -89,12 +90,24 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
             PICK_KEY,
             match thing {
                 "tree" => "Chop tree".to_string(),
-                "ground" => "Dig ground".to_string(),
+                "ground" => ground(offer.down),
                 "chest" | "torch" | "workbench" => format!("Break {thing}"),
                 _ => "Break off stone".to_string(),
             },
         ),
         Verb::Mend => (keys.mend, format!("Mend the {}", thing.to_lowercase())),
+    }
+}
+
+/// Least depth the prompt names, in centimetres: a shallower scrape reads as untouched ground.
+const NAMED_DEPTH: u32 = 5;
+
+/// Returns the words of a dig into ground dug `down` centimetres deep: "Dig ground, 0.4 m down",
+/// or "Dig ground" while it is untouched.
+pub fn ground(down: Option<u32>) -> String {
+    match down.filter(|cm| *cm >= NAMED_DEPTH) {
+        Some(cm) => format!("Dig ground, {} m down", fixed(f64::from(cm) / 100.0, 1)),
+        None => "Dig ground".to_string(),
     }
 }
 

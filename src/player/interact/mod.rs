@@ -4,9 +4,11 @@
 //! name of what it would act on. Before the next frame's systems run, [`Interact::settle`] keeps
 //! the one offer that comes first in [`Verb::ALL`]. The prompt line shows it, and a system that
 //! shares the interact key acts only when its own action is the one kept. So the key does what the
-//! player read on the line, and nothing else.
+//! player read on the line, and nothing else. The right mouse button is a second use key on foot,
+//! see [`click`], and the left one held breaks what [`Verb::Stone`] names.
 
 mod aim;
+mod click;
 mod pick;
 mod plugin;
 mod sight;
@@ -15,9 +17,12 @@ mod tune;
 #[cfg(test)]
 mod tests_aim;
 #[cfg(test)]
+mod tests_click;
+#[cfg(test)]
 mod tests_door;
 
 pub use aim::{Aimable, Aimed, fixture};
+pub use click::{SECONDARY, Secondary, hand};
 pub use plugin::{Interacting, interacting};
 pub use sight::{aiming, forget, target};
 
@@ -101,6 +106,8 @@ pub struct Interact {
     offers: [Option<Offer>; VERBS],
     /// The action the prompt shows and the interact key does this frame.
     chosen: Option<Offer>,
+    /// True on the frame the right mouse button went down to do the chosen action.
+    used: bool,
 }
 
 impl Interact {
@@ -142,9 +149,10 @@ impl Interact {
         self.chosen.is_some_and(|offer| offer.verb == verb)
     }
 
-    /// Returns true on the frame `key` goes down while `verb` is the action the prompt shows.
+    /// Returns true on the frame `key`, or the right mouse button for an action it does, goes
+    /// down while `verb` is the action the prompt shows.
     pub fn pressed(&self, verb: Verb, keys: &ButtonInput<KeyCode>, key: KeyCode) -> bool {
-        self.is(verb) && keys.just_pressed(key)
+        self.is(verb) && (keys.just_pressed(key) || (self.used && verb.clicks()))
     }
 
     /// Keeps the first offer as the chosen action and forgets the offers. Returns false when

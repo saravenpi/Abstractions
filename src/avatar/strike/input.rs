@@ -1,6 +1,8 @@
-//! The hands of the local robot: the primary button swings, or stabs with a spear; the throw key
-//! held draws a spear back and its release throws it; the secondary button guards; the mouse over the
-//! last moment picks the side; and the number key of the held hotbar slot draws or stows the tool.
+//! The hands of the local robot: the primary button swings, or stabs with a spear; the secondary
+//! button held guards, or draws a spear made to be thrown back and its release throws it, as a
+//! trident in Minecraft; the mouse over the last moment picks the side; and the number key of the
+//! held hotbar slot draws or stows the tool. The secondary button is the hand's only when its press
+//! used nothing the robot aims at, see [`crate::player::Secondary`].
 
 use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::AccumulatedMouseMotion;
@@ -17,15 +19,18 @@ use super::pay::pay;
 use crate::combat::{HitStop, Swing};
 use crate::condition::Stamina;
 use crate::craft::{Pack, wield::pressed};
-use crate::player::Player;
-use crate::settings::{Persistent, Settings};
+use crate::player::{Player, Secondary, hand};
 use crate::sim::PlayerId;
+
+#[cfg(test)]
+#[path = "tests_hands.rs"]
+mod tests_hands;
 
 /// The button that swings, or stabs with a spear.
 pub const PRIMARY: MouseButton = MouseButton::Left;
 
-/// The button that holds a guard up.
-pub const SECONDARY: MouseButton = MouseButton::Right;
+/// The button that holds a guard up, or draws a spear back.
+pub const SECONDARY: MouseButton = crate::player::SECONDARY;
 
 /// A spear let go by `body` after a draw of `share` of a full one.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
@@ -77,19 +82,26 @@ fn context(pose: &AvatarPose) -> Option<Context> {
     })
 }
 
-/// Returns what the buttons and the throw key `throw` of `keys` ask of hands that are `free` to
-/// strike, the mouse asking `dir`.
-fn asked(
-    (buttons, keys): (&ButtonInput<MouseButton>, &ButtonInput<KeyCode>),
-    throw: KeyCode,
-    free: bool,
-    dir: Dir,
-) -> Ask {
+/// What the buttons may do this frame: whether the secondary button is the hand's, and whether
+/// the held tool is made to be thrown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Claims {
+    /// The press of the secondary button used nothing the robot aims at.
+    pub secondary: bool,
+    /// The held tool is made to be thrown: the secondary button draws it instead of guarding.
+    pub thrown: bool,
+}
+
+/// Returns what the buttons ask of hands that are `free` to strike under `claims`, the mouse
+/// asking `dir`. A tool made to be thrown has no guard: the secondary button draws it back, and
+/// its release throws it.
+pub fn asked(buttons: &ButtonInput<MouseButton>, claims: Claims, free: bool, dir: Dir) -> Ask {
+    let hold = claims.secondary && buttons.pressed(SECONDARY);
     Ask {
         strike: free && buttons.just_pressed(PRIMARY),
-        throw: free && keys.just_pressed(throw),
-        holding: keys.pressed(throw),
-        guard: free && buttons.pressed(SECONDARY),
+        throw: free && claims.thrown && claims.secondary && buttons.just_pressed(SECONDARY),
+        holding: claims.thrown && hold,
+        guard: free && !claims.thrown && hold,
         charge: free && buttons.pressed(PRIMARY),
         dir,
     }
@@ -117,11 +129,12 @@ fn tell(
     });
 }
 
-/// The local robot, its pack, the settings and the stamina that pays for a swing.
+/// The local robot, its pack, what the secondary button does and the stamina that pays for a
+/// swing.
 type Wielder<'w, 's> = (
     Robot<'w, 's>,
     Option<Res<'w, Pack>>,
-    Res<'w, Persistent<Settings>>,
+    Option<Res<'w, Secondary>>,
     Option<ResMut<'w, Stamina>>,
 );
 
@@ -136,7 +149,7 @@ pub fn ask(
         Res<ButtonInput<KeyCode>>,
     ),
     (motion, mut strokes, stops): (Res<AccumulatedMouseMotion>, ResMut<Strokes>, Stops),
-    (robot, pack, settings, mut stamina): Wielder,
+    (robot, pack, secondary, mut stamina): Wielder,
     mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose, Option<&Dodging>)>,
     (mut loose, mut swings): (MessageWriter<Loose>, MessageWriter<Swing>),
 ) {
@@ -151,12 +164,11 @@ pub fn ask(
     let has_gun = pack.as_deref().is_some_and(|p| p.held_gun().is_some());
     let dashing = dodge.is_some_and(Dodging::untouchable);
     let moment = context(pose).filter(|_| held.out && !has_gun && !dashing);
-    let ask = asked(
-        (&buttons, &keys),
-        settings.controls.keys.throw,
-        moment.is_some(),
-        dir,
-    );
+    let claims = Claims {
+        secondary: hand(secondary.as_deref()),
+        thrown: held.thrown(),
+    };
+    let ask = asked(&buttons, claims, moment.is_some(), dir);
     let dt = stilled(&stops, time.delta_secs());
     let (was, stowing) = (*strike, matches!(strike.act, Act::Stow(_)));
     if let Some(share) = advance(&mut strike, &held, &ask, moment.unwrap_or_default(), dt) {

@@ -13,6 +13,7 @@ use crate::condition::{Stamina, luck};
 use crate::craft::Pack;
 use crate::craft::matter::Mineral;
 use crate::effects::Fling;
+use crate::player::{SECONDARY, Secondary, hand};
 use crate::render::GameCamera;
 use crate::screens::Screen;
 use crate::view::CameraPose;
@@ -28,10 +29,20 @@ pub struct FireIo<'w, 's> {
     buttons: Res<'w, ButtonInput<MouseButton>>,
     /// Keyboard state for reload input.
     keys: Res<'w, ButtonInput<KeyCode>>,
+    /// What the right mouse button does since its press: it aims only when it used nothing.
+    secondary: Option<Res<'w, Secondary>>,
     /// Latest world-space camera pose from the camera rig.
     pose: Option<Res<'w, CameraPose>>,
     /// Fallback camera global transform when [`CameraPose`] is unavailable.
     cameras: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
+}
+
+impl FireIo<'_, '_> {
+    /// Returns true while the right mouse button aims down the sights: held, and its press used
+    /// nothing the robot aims at.
+    fn aims(&self) -> bool {
+        self.buttons.pressed(SECONDARY) && hand(self.secondary.as_deref())
+    }
 }
 
 /// Message writers used when a firearm discharges.
@@ -172,7 +183,7 @@ pub fn fire(
         return;
     };
     let dt = io.time.delta_secs();
-    state.ads = ads_step(state.ads, io.buttons.pressed(MouseButton::Right), dt);
+    state.ads = ads_step(state.ads, io.aims(), dt);
     reload(&io, (&mut pack, &mut state), gun_id, dt);
     let finger = Finger {
         down: io.buttons.pressed(MouseButton::Left),

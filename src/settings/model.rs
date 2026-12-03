@@ -198,9 +198,6 @@ pub struct Keymap {
     pub pack: KeyCode,
     /// Patch the worst damaged part of the robot with what the pack holds, on foot.
     pub mend: KeyCode,
-    /// Held, draws the spear in hand back; let go, throws it. A click of the primary button stabs
-    /// with it instead, so a spear never leaves the hand by a click.
-    pub throw: KeyCode,
     /// Open and close the journey: the achievement tree and the quests.
     pub journey: KeyCode,
     /// Dodge: a short dash the way the movement keys point, or back without one, that no blow
@@ -231,7 +228,6 @@ impl Default for Keymap {
             guide: KeyCode::KeyK,
             pack: KeyCode::KeyI,
             mend: KeyCode::KeyU,
-            throw: KeyCode::KeyT,
             journey: KeyCode::KeyP,
             dodge: KeyCode::KeyC,
             ship: ShipKeys::default(),

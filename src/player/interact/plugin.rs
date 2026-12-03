@@ -22,9 +22,15 @@ impl Plugin for Interacting {
     fn build(&self, app: &mut App) {
         app.init_resource::<Interact>()
             .init_resource::<super::Aimed>()
+            .init_resource::<super::Secondary>()
             .add_systems(
                 PreUpdate,
-                settle.run_if(resource_exists_and_changed::<Interact>),
+                (
+                    settle.run_if(resource_exists_and_changed::<Interact>),
+                    super::click::click.run_if(super::click::clicking),
+                )
+                    .chain()
+                    .after(bevy::input::InputSystems),
             );
     }
 }

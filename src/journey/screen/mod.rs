@@ -125,7 +125,6 @@ pub(super) fn plugin(app: &mut App) {
         .init_resource::<View>()
         .add_systems(OnEnter(Journey::Open), open::enter)
         .add_observer(hands::pick)
-        .add_systems(PostUpdate, open::free.run_if(shown))
         .add_systems(
             Update,
             (

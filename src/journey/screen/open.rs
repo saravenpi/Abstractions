@@ -2,10 +2,10 @@
 //!
 //! Its key opens it wherever the player is in the world, on foot or in the ship, while the map,
 //! the field guide, the pack and chests are closed. The same key or Escape closes it, and so
-//! does a menu or any of those screens opening. While it is open the pointer is free.
+//! does a menu or any of those screens opening. While it is open the pointer is free: the
+//! cursor grab of `screens` reads it through `in_control`.
 
 use bevy::prelude::*;
-use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
 use super::order::{current_place, len};
 use super::page::spawn;
@@ -84,12 +84,4 @@ pub fn opening(progress: &Progress, view: View) -> View {
 pub(super) fn enter(progress: Res<Progress>, mut view: ResMut<View>, mut commands: Commands) {
     *view = opening(&progress, *view);
     spawn(&mut commands);
-}
-
-/// Frees and shows the pointer while the screen is open.
-pub(super) fn free(mut cursor: Single<&mut CursorOptions, With<PrimaryWindow>>) {
-    if cursor.grab_mode != CursorGrabMode::None || !cursor.visible {
-        cursor.grab_mode = CursorGrabMode::None;
-        cursor.visible = true;
-    }
 }

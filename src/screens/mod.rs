@@ -5,6 +5,10 @@ mod boot;
 mod crosshair_tests;
 mod cursor;
 #[cfg(test)]
+mod cursor_rig;
+#[cfg(test)]
+mod cursor_source_tests;
+#[cfg(test)]
 mod cursor_tests;
 mod gameplay;
 #[cfg(test)]

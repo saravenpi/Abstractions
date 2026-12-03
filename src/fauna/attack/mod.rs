@@ -39,6 +39,7 @@ mod boss_roar;
 mod boss_special;
 mod boss_told;
 mod brace;
+mod brace_moves;
 mod carve;
 mod fight;
 mod foe;
@@ -98,6 +99,8 @@ mod tests_harm;
 #[cfg(test)]
 mod tests_limbs;
 #[cfg(test)]
+mod tests_moves_ground;
+#[cfg(test)]
 mod tests_pose;
 #[cfg(test)]
 mod tests_pounce;
@@ -115,6 +118,7 @@ use bevy::prelude::*;
 pub use boss::{BossMind, BossSpecial};
 pub use boss_loot::BossSlain;
 pub use boss_told::{BossTold, boss_hear};
+pub use brace::moved;
 pub use fight::moves::Move;
 pub use fight::{Grit, top};
 pub use harm::{Dead, harm};

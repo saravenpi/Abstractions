@@ -5,7 +5,7 @@ use super::spring::Spring;
 use crate::life::body::Body;
 
 /// Mass of one cubic metre of body, in kilograms, times the share of its box an ellipsoid fills.
-const DENSITY: f32 = 1000.0 * std::f32::consts::FRAC_PI_6;
+pub const DENSITY: f32 = 1000.0 * std::f32::consts::FRAC_PI_6;
 
 /// Share of its rest distance a neck drawn back a full radian brings its tip nearer its root.
 pub const DRAW_IN: f32 = 0.35;

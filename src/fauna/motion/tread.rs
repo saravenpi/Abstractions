@@ -52,6 +52,7 @@ fn side(body: &Body, i: usize) -> u8 {
 }
 
 /// Steps every planted or swinging foot of `m` by `dt` seconds, and sets a lost foot down under its hip.
+/// A body that spins lifts half its feet at a time instead of a third.
 /// The feet of a body that paces lift with the first foot of their side that lifts, so a foot sent up
 /// early by its reach never leaves its side out of step.
 fn tread(
@@ -61,7 +62,7 @@ fn tread(
     ground: &dyn Fn(Vec2) -> f32,
     dt: f32,
 ) {
-    let most = (m.feet.len() / 3).max(1);
+    let most = (m.feet.len() / if m.brace.turn == 0.0 { 3 } else { 2 }).max(1);
     let lost = LOST * body.height.max(0.05);
     let mut up = m.feet.iter().filter(|f| !f.planted).count();
     let mut sides = 0u8;

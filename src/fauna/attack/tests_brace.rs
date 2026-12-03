@@ -1,12 +1,14 @@
 //! Tests of the body in the wind-up: the hips drop more for a bigger commitment, the weight goes back
-//! and is thrown forward, and everything is at ease again after the recovery.
+//! and is thrown forward, everything is at ease again after the recovery, and the part that strikes
+//! is farthest out only once the strike has begun.
 
 use bevy::math::{Quat, Vec3};
 
-use super::brace::{brace, spans};
+use super::brace::{moved as brace, spans};
+use super::fight::moves::Move;
 use super::kinds::Kind;
 use super::timing::Attacking;
-use super::tune::RECOVER;
+use super::tune::{FOLLOW, RECOVER};
 use crate::fauna::motion::brace::Brace;
 
 /// Returns an attack of `kind` that has run for `t` seconds on a body of one metre under 10 m/s².
@@ -87,4 +89,42 @@ fn a_brace_lowers_the_body_about_the_hips() {
     let (place, turn) = rear.placed(root, 1.0);
     let hips = place + turn * Vec3::Y;
     assert!((hips - (root.0 + Vec3::Y)).length() < 1e-5);
+}
+
+/// Returns how far out the part that strikes in `mv` is in `b`: the reach of the head, the strike of
+/// a forefoot, the swing of the tail, the turn of a spin, or the forward pitch of a body that comes
+/// down on its forefeet.
+fn struck(mv: Move, b: &Brace) -> f32 {
+    match mv {
+        Move::Sweep => -b.lash,
+        Move::Spin => b.turn,
+        Move::Swipe | Move::Rake | Move::Trample => b.claw,
+        Move::Slam | Move::Rear => -b.pitch,
+        _ => b.reach,
+    }
+}
+
+/// For every move, the part that strikes is farthest out after the wind-up and its hold, during the
+/// strike or the follow-through in which the blow still lands, never in the wind-up.
+#[test]
+fn every_move_strikes_farthest_in_its_strike() {
+    for mv in Move::CODES {
+        let a = Attacking::of(mv, (1.5, false), (9.81, 1.0));
+        let peak = a.wind + a.hold;
+        let (mut best, mut when) = (f32::NEG_INFINITY, 0.0);
+        let mut t = 0.0;
+        while t < peak + a.active + a.recover {
+            let out = struck(mv, &brace(&Attacking { t, ..a }, 1.5));
+            if out > best {
+                (best, when) = (out, t);
+            }
+            t += 0.002;
+        }
+        assert!(best > 0.0, "{mv:?} never strikes");
+        assert!(
+            when >= peak && when <= peak + a.active + FOLLOW,
+            "{mv:?} is farthest out at {when} s, its strike is {peak} to {} s",
+            peak + a.active
+        );
+    }
 }

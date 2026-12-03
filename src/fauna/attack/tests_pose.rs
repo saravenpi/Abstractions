@@ -4,7 +4,7 @@
 
 use bevy::math::{Vec2, Vec3};
 
-use super::brace::brace;
+use super::brace::moved;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::timing::Attacking;
@@ -161,7 +161,7 @@ fn cycle(species: &Species, kind: Kind) -> (Vec3, Vec3, Vec3) {
     let (mut drawn, mut out) = (start, start);
     let name = format!("{} {kind:?}", species.name);
     while !attack.over() {
-        m.brace = brace(&attack, body.length);
+        m.brace = moved(&attack, body.length);
         m.step(body, &still(body), &ground, DT);
         let pose = m.pose(body);
         whole(body, &m, (&pose[..], &rest[..]), &name);

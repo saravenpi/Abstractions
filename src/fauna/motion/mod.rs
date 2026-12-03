@@ -9,6 +9,7 @@ pub mod brace;
 mod carry;
 pub mod chain;
 pub mod clear;
+pub mod curve;
 pub mod dead;
 pub mod feet;
 pub mod footfall;
@@ -17,6 +18,7 @@ pub mod gait;
 pub mod idle;
 pub mod ik;
 pub mod jolt;
+pub mod keep;
 pub mod lag;
 pub mod lane;
 pub mod look;
@@ -24,6 +26,7 @@ pub mod plans;
 pub mod pose;
 pub mod rest;
 pub mod rig;
+pub mod roar;
 pub mod root;
 pub mod seen;
 pub mod settle;
@@ -43,13 +46,13 @@ pub use rig::{Detail, Drive, Motion};
 pub use song::Song;
 
 #[cfg(test)]
-mod fixtures;
+pub(crate) mod fixtures;
 #[cfg(test)]
-mod fixtures_legs;
+pub(crate) mod fixtures_legs;
 #[cfg(test)]
 mod fixtures_life;
 #[cfg(test)]
-mod fixtures_soft;
+pub(crate) mod fixtures_soft;
 #[cfg(test)]
 mod tests_bodies;
 #[cfg(test)]
@@ -60,6 +63,8 @@ mod tests_chain;
 mod tests_cost;
 #[cfg(test)]
 mod tests_cross;
+#[cfg(test)]
+mod tests_curve;
 #[cfg(test)]
 mod tests_flee;
 #[cfg(test)]

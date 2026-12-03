@@ -62,6 +62,7 @@ fn held(body: &Body, thrown: bool) -> Brace {
         dip: 0.2,
         swell: 0.08,
         only: 0,
+        ..Brace::default()
     }
 }
 

@@ -53,9 +53,8 @@ fn stand_at(world: &mut World, ahead: f64, pitch: f32) -> DVec3 {
 
 /// The draw in one view: the throw key held, and a shot at each pitch, numbered from `first`.
 fn draws(world: &mut World, held: u32, (first, tag): (u32, &str)) {
-    let throw = bound(world, |s| s.controls.keys.throw);
     if held == 2 {
-        key(world, throw, true);
+        mouse(world, MouseButton::Right, true);
     }
     for (index, (pitch, name)) in PITCHES.into_iter().enumerate() {
         let at = 40 + index as u32 * 30;
@@ -78,12 +77,11 @@ fn draws(world: &mut World, held: u32, (first, tag): (u32, &str)) {
 /// The flight: the throw let go looking a little up, the shot of the javelin in the air with its
 /// trail, then the robot stood beside where it planted, with the prompt.
 fn flight(world: &mut World, play: &mut Play, held: u32) -> bool {
-    let throw = bound(world, |s| s.controls.keys.throw);
     if held == 1 {
         stand_at(world, 0.0, 0.15);
     }
     if held == 30 {
-        key(world, throw, false);
+        mouse(world, MouseButton::Right, false);
     }
     let flying = javelin(world).is_some_and(|(rest, ..)| rest == Rest::Flying);
     if held > 34 && flying && play.once(0) {
@@ -110,10 +108,7 @@ fn flight(world: &mut World, play: &mut Play, held: u32) -> bool {
 /// The rock: the planted javelin pulled out with the interact key, the robot 6 m from a rock, a
 /// throw at it, and the shot of the javelin where it came to rest after glancing off.
 fn rock(world: &mut World, play: &mut Play, held: u32) -> bool {
-    let (throw, interact) = (
-        bound(world, |s| s.controls.keys.throw),
-        bound(world, |s| s.controls.keys.ship.board),
-    );
+    let interact = bound(world, |s| s.controls.keys.ship.board);
     match held {
         2 => key(world, interact, true),
         3 => key(world, interact, false),
@@ -134,8 +129,8 @@ fn rock(world: &mut World, play: &mut Play, held: u32) -> bool {
         stand(world, feet, rock.mid, pitch_to(feet, rock.mid));
     }
     match held {
-        25 => key(world, throw, true),
-        75 => key(world, throw, false),
+        25 => mouse(world, MouseButton::Right, true),
+        75 => mouse(world, MouseButton::Right, false),
         _ => {}
     }
     let resting = javelin(world).is_some_and(|(rest, ..)| rest != Rest::Flying);

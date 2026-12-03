@@ -1,7 +1,7 @@
-//! The recipe panel of the Workshop, beside the shelf: the picture and the name of the chosen
-//! recipe at the top, what it is and what it needs in the middle, each ingredient with how many
-//! the pack has of how many it takes, and the buttons that make one, five or all of it at the
-//! bottom, each with its key.
+//! The recipe panel of the Craft tab and of the Recipes guide, beside the shelf: the picture and
+//! the name of the chosen recipe at the top, what it is and what it needs in the middle, each
+//! ingredient with how many the pack has of how many it takes, and on Craft the buttons that make
+//! one, five or all of it at the bottom, each with its key. The guide has its own bottom, `guide`.
 
 use bevy::prelude::*;
 
@@ -17,6 +17,7 @@ use crate::craft::build::catalog::{Blueprint, IngredientNeed};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::catalog_ore::made_of;
 use crate::craft::build::hint::hint;
+use crate::craft::build::station::Station;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::{
@@ -24,9 +25,15 @@ use crate::ui::{
 };
 use crate::universe::PlanetRecord;
 
-/// Returns the recipe chosen on the bench, among those its category lists, if it lists any.
-pub(super) fn chosen(pack: &Pack, bench: &Bench) -> Option<&'static Blueprint> {
-    let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
+/// Returns the recipe chosen on the bench, among those its tab lists under its category with
+/// `station` in reach, if it lists any.
+pub(super) fn chosen(
+    pack: &Pack,
+    bench: &Bench,
+    station: Option<Station>,
+) -> Option<&'static Blueprint> {
+    let listing = bench.listing(station);
+    let recipes = filtered_recipes(listing, bench.category, pack, bench.bullet_mineral);
     let at = bench.recipe_idx.min(recipes.len().saturating_sub(1));
     recipes.get(at).copied()
 }
@@ -118,8 +125,12 @@ fn ore_button(made: Mineral) -> impl Bundle {
 
 /// Spawns the top of the recipe panel: the picture and the name of the chosen recipe, or why
 /// there is none.
-pub fn recipe_head(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench) {
-    let Some(bp) = chosen(pack, bench) else {
+pub fn recipe_head(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (bench, station): (&Bench, Option<Station>),
+) {
+    let Some(bp) = chosen(pack, bench, station) else {
         let why = "This category lists no recipe yet. Pick another with the arrows.";
         parent.spawn(empty_state(Icon::Workshop, "No recipe chosen", why));
         return;
@@ -150,10 +161,10 @@ pub fn recipe_head(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench
 /// is, the ore it is made of when it takes one, and every ingredient it needs.
 pub fn recipe_needs(
     parent: &mut ChildSpawnerCommands,
-    (pack, bench): (&Pack, &Bench),
+    (pack, bench, station): (&Pack, &Bench, Option<Station>),
     record: Option<&PlanetRecord>,
 ) {
-    let Some(bp) = chosen(pack, bench) else {
+    let Some(bp) = chosen(pack, bench, station) else {
         return;
     };
     let mineral = bench.bullet_mineral;
@@ -185,12 +196,16 @@ pub fn recipe_needs(
 /// Spawns the bottom of the recipe panel, which never scrolls: what the last action did, then
 /// Make, Make 5 and Make all with how many the pack covers, each with its key. One the pack does
 /// not cover is dimmed.
-pub fn catalog_deeds(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench) {
+pub fn catalog_deeds(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (bench, station): (&Bench, Option<Station>),
+) {
     if !bench.note.is_empty() {
         let words = text(&bench.note, Role::Small, theme::TEXT);
         parent.spawn(notice_row(Icon::Info, words));
     }
-    let Some(bp) = chosen(pack, bench) else {
+    let Some(bp) = chosen(pack, bench, station) else {
         return;
     };
     let most = max_craftable(bp, pack, bench.bullet_mineral);

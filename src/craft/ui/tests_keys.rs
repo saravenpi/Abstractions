@@ -14,16 +14,17 @@ use crate::craft::build::Intent;
 use crate::craft::build::catalog::Category;
 use crate::settings::{KeyLabels, Keymap};
 
-/// The three legends of the screen: the pack, the tools of the workshop and its recipes.
+/// The three legends of the screen with actions of their own: the pack, the tools of the Craft
+/// tab and its recipes. The guide has none, see `the_guide_offers_track_and_no_make`.
 const PANES: [(Pane, Category); 3] = [
     (Pane::Pack, Category::Tools),
-    (Pane::Workshop, Category::Tools),
-    (Pane::Workshop, Category::All),
+    (Pane::Craft, Category::Tools),
+    (Pane::Craft, Category::All),
 ];
 
 /// The presses the Pack tab runs.
 const ON_PACK: [Press; 6] = [
-    Press::Pane(Pane::Workshop),
+    Press::Pane(Pane::Craft),
     Press::SortPack,
     Press::Hold,
     Press::Drop,
@@ -31,9 +32,9 @@ const ON_PACK: [Press; 6] = [
     Press::Close,
 ];
 
-/// The presses the Workshop tab runs on a tool card.
+/// The presses the Craft tab runs on a tool card.
 const ON_TOOLS: [Press; 8] = [
-    Press::Pane(Pane::Pack),
+    Press::Pane(Pane::Recipes),
     Press::Intent(Intent::Cut),
     Press::Card(0),
     Press::Make,
@@ -43,9 +44,9 @@ const ON_TOOLS: [Press; 8] = [
     Press::Slot(0),
 ];
 
-/// The presses the Workshop tab runs on a recipe of the catalog.
+/// The presses the Craft tab runs on a recipe of the catalog.
 const ON_RECIPES: [Press; 8] = [
-    Press::Pane(Pane::Pack),
+    Press::Pane(Pane::Recipes),
     Press::Category(Category::All),
     Press::Recipe(0),
     Press::CraftBatch(1),
@@ -68,7 +69,8 @@ fn read(legend: &[Hint]) -> Vec<(&'static str, String)> {
 fn shown(press: Press, buttons: &[Bind], legend: &[Hint]) -> bool {
     let words = match press {
         Press::Pane(Pane::Pack) => "Pack",
-        Press::Pane(Pane::Workshop) => "Workshop",
+        Press::Pane(Pane::Craft) => "Craft",
+        Press::Pane(Pane::Recipes) => "Recipes",
         Press::Category(_) => "Category",
         Press::Recipe(_) => "Recipe",
         Press::Intent(_) => "Intent",
@@ -134,7 +136,7 @@ fn every_move_is_in_the_legend() {
 }
 
 /// Every gesture of the mouse has a hint. On the Pack tab: a click, a drag, a drag and a click
-/// of the right button, and a click with Shift. On the Workshop tab, where the only cells are
+/// of the right button, and a click with Shift. On the Craft tab, where the only cells are
 /// those of the hotbar: a click, a drag, and a drag and a click of the right button.
 #[test]
 fn every_gesture_of_the_mouse_is_in_the_legend() {
@@ -166,9 +168,9 @@ fn every_press_has_a_hint() {
     }
 }
 
-/// The screen opens on the pack, and on the workshop when the interact key asked at a station.
+/// The screen opens on the pack, and on Craft when the interact key asked at a station.
 #[test]
-fn the_interact_key_at_a_station_opens_the_workshop_tab() {
+fn the_interact_key_at_a_station_opens_the_craft_tab() {
     assert_eq!(first_pane(false), Pane::Pack);
-    assert_eq!(first_pane(true), Pane::Workshop);
+    assert_eq!(first_pane(true), Pane::Craft);
 }

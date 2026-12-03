@@ -28,7 +28,7 @@ fn places(intent: Intent) -> [Option<Look>; 4] {
     let mut carried = pack();
     let stock = carried.stock();
     let bench = Bench {
-        pane: Pane::Workshop,
+        pane: Pane::Craft,
         intent,
         ..Bench::default()
     };

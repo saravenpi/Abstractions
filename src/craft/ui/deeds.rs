@@ -52,7 +52,7 @@ impl Deed<'_> {
         }
         let (intent, pick) = (self.bench.intent, self.bench.pick);
         match press {
-            Press::Pane(pane) => self.bench.pane = pane,
+            Press::Pane(pane) => self.open_pane(pane),
             Press::SortPack => self.sort_pack(),
             Press::Category(cat) => self.pick_category(cat),
             Press::Recipe(idx) => self.bench.recipe_idx = idx,
@@ -76,10 +76,10 @@ impl Deed<'_> {
     /// Asks the workshop for `intent` and focuses its card at `pick`, with no swap.
     pub fn ask(&mut self, intent: crate::craft::build::Intent, pick: usize) {
         let bench = &mut self.bench;
-        if (bench.pane, bench.intent, bench.pick) == (Pane::Workshop, intent, pick) {
+        if (bench.pane, bench.intent, bench.pick) == (Pane::Craft, intent, pick) {
             return;
         }
-        (bench.pane, bench.intent, bench.pick) = (Pane::Workshop, intent, pick.min(2));
+        (bench.pane, bench.intent, bench.pick) = (Pane::Craft, intent, pick.min(2));
         (bench.swap, bench.note) = ([0, 0], String::new());
     }
 
@@ -113,15 +113,15 @@ impl Deed<'_> {
     }
 
     /// Runs the number key of hotbar slot `slot`. On the pack it sends the item under the pointer
-    /// or the chosen slot there, and holds that slot when there is none. In the workshop it puts
+    /// or the chosen slot there, and holds that slot when there is none. On the Craft tab it puts
     /// the tool made last there, or holds the slot.
     fn slot(&mut self, slot: usize) {
         if self.bench.pane == Pane::Pack && self.send_to_bar(slot) {
             return;
         }
         let made = match self.bench.pane {
-            Pane::Pack => None,
-            Pane::Workshop => self.bench.made,
+            Pane::Craft => self.bench.made,
+            Pane::Pack | Pane::Recipes => None,
         };
         match made.filter(|id| self.pack.item(*id).is_some()) {
             Some(id) => {

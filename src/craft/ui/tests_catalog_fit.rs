@@ -62,7 +62,7 @@ fn the_recipe_panel_keeps_its_actions_in_view() {
         let head = 56.0;
         let foot = theme::ROW_HEIGHT + theme::S2 + buttons;
         let fixed = 2.0 * theme::S4 + head + 2.0 * theme::S2 + foot;
-        let pane = panes(window, Pane::Workshop);
+        let pane = panes(window, Pane::Craft).min(panes(window, Pane::Recipes));
         assert!(
             fixed + theme::LINE_SMALL <= pane,
             "{window}: {fixed} in {pane}"
@@ -86,7 +86,7 @@ fn the_shelf_keeps_a_row_of_its_list_in_view() {
     let row = 2.0 * theme::S2 + theme::LINE_BODY + theme::LINE_SMALL;
     for window in layouts() {
         let fixed = 2.0 * theme::S4 + tall + theme::S3 + away.max(theme::ROW_HEIGHT);
-        let pane = panes(window, Pane::Workshop);
+        let pane = panes(window, Pane::Craft).min(panes(window, Pane::Recipes));
         assert!(fixed + row <= pane, "{window}: {fixed} and a row in {pane}");
     }
 }

@@ -1,11 +1,13 @@
-//! The keys of the open screen: Tab between the panes, the arrows through the pack, the intents
-//! and the cards, the number keys for the hotbar, and the actions of each pane. Each action is a
+//! The keys of the open screen: Tab to the next tab, the arrows through the pack, the intents and
+//! the cards, the categories and the recipes, the number keys for the hotbar, and the actions of
+//! each tab. The guide has no action of its own but Track. Each action is a
 //! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
 //! the moves that have no button.
 
 use bevy::prelude::*;
 
-use super::bench::{Pane, step_intent};
+use super::bench::{Listing, Pane, step_intent};
+use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
@@ -108,13 +110,14 @@ pub const RECIPE_BINDS: [Bind; 3] = [
 /// Key that takes the next ore a recipe is made of, as its button shows it.
 pub const ORE_KEY: KeyCode = KeyCode::KeyO;
 
-/// Returns the actions of `pane`: in the workshop, those of a tool card under the Tools
-/// `category` and those of a recipe under any other.
+/// Returns the actions of `pane`: on Craft, those of a tool card under the Tools `category` and
+/// those of a recipe under any other. The guide makes nothing, so it has none.
 pub fn binds(pane: Pane, category: Category) -> &'static [Bind] {
     match (pane, category) {
         (Pane::Pack, _) => &PACK_BINDS,
-        (Pane::Workshop, Category::Tools) => &MAKE_BINDS,
-        (Pane::Workshop, _) => &RECIPE_BINDS,
+        (Pane::Craft, Category::Tools) => &MAKE_BINDS,
+        (Pane::Craft, _) => &RECIPE_BINDS,
+        (Pane::Recipes, _) => &[],
     }
 }
 
@@ -127,17 +130,22 @@ fn moved(keys: &ButtonInput<KeyCode>, moves: &[(KeyCode, isize)]) -> isize {
         .sum()
 }
 
-/// Switches panes on Tab, moves through slots, categories, recipes, or intents with arrow keys.
+/// Opens the next tab on Tab, moves through slots, intents and cards, or categories and recipes
+/// with the arrow keys.
 pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if keys.just_pressed(KeyCode::Tab) {
-        deed.bench.pane = deed.bench.pane.next();
+        let next = deed.bench.pane.next();
+        deed.open_pane(next);
         return;
     }
     let down = moved(&keys, &[(KeyCode::ArrowDown, 1), (KeyCode::ArrowUp, -1)]);
     let side = moved(&keys, &[(KeyCode::ArrowRight, 1), (KeyCode::ArrowLeft, -1)]);
-    let pane = deed.bench.pane;
-    match pane {
-        Pane::Pack if down != 0 || side != 0 => {
+    if down == 0 && side == 0 {
+        return;
+    }
+    let tools = deed.bench.category == Category::Tools;
+    match deed.bench.pane {
+        Pane::Pack => {
             if let Some(cur) = deed.bench.selected_slot.filter(|s| *s >= BAR_SLOTS) {
                 let next = stepped(cur, (down, side), deed.pack.capacity());
                 deed.bench.selected_slot = Some(next);
@@ -146,32 +154,48 @@ pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
                 deed.bench.cursor = deed.bench.cursor.saturating_add_signed(down).min(last);
             }
         }
-        Pane::Workshop if deed.bench.category == Category::Tools && (down != 0 || side != 0) => {
+        Pane::Craft if tools => {
             let pick = (deed.bench.pick as isize + down).rem_euclid(3) as usize;
             let intent = step_intent(deed.bench.intent, side);
             deed.ask(intent, pick);
         }
-        Pane::Workshop if down != 0 || side != 0 => {
-            if side != 0 {
-                let at = Category::ALL
-                    .iter()
-                    .position(|c| *c == deed.bench.category)
-                    .unwrap_or(0) as isize;
-                let cat =
-                    Category::ALL[(at + side).rem_euclid(Category::ALL.len() as isize) as usize];
-                deed.pick_category(cat);
-            }
-            if down != 0 {
-                let len =
-                    filtered_recipes(deed.bench.category, &deed.pack, deed.bench.bullet_mineral)
-                        .len();
-                if len > 0 {
-                    deed.bench.recipe_idx =
-                        (deed.bench.recipe_idx as isize + down).rem_euclid(len as isize) as usize;
-                }
-            }
+        Pane::Craft | Pane::Recipes => deed.browse(down, side),
+    }
+}
+
+impl Deed<'_> {
+    /// Moves through the categories of the open tab with the side arrows, `side`, and through
+    /// its recipes with the up and down arrows, `down`, wrapping around.
+    fn browse(&mut self, down: isize, side: isize) {
+        let listing = self.bench.listing(self.here.station());
+        let shown = listing.categories();
+        if side != 0 {
+            let at = shown.iter().position(|c| *c == self.bench.category);
+            let at = at.unwrap_or(0) as isize;
+            self.pick_category(shown[(at + side).rem_euclid(shown.len() as isize) as usize]);
         }
-        _ => {}
+        let mineral = self.bench.bullet_mineral;
+        let len = filtered_recipes(listing, self.bench.category, &self.pack, mineral).len();
+        if down != 0 && len > 0 {
+            let at = self.bench.recipe_idx as isize + down;
+            self.bench.recipe_idx = at.rem_euclid(len as isize) as usize;
+        }
+    }
+
+    /// Opens the tab `pane` and keeps the chosen recipe chosen when its list shows it, else
+    /// chooses its first. The guide has no Tools nor Craftable category: it opens on All.
+    pub fn open_pane(&mut self, pane: Pane) {
+        let kept = chosen(&self.pack, &self.bench, self.here.station()).map(|bp| bp.id);
+        let shown = Listing::of(pane, self.here.station()).categories();
+        if !shown.contains(&self.bench.category) {
+            self.bench.category = Category::All;
+        }
+        self.bench.pane = pane;
+        self.bench.recipe_idx = 0;
+        let spots = [(pane, self.bench.category), (pane, Category::All)];
+        if let Some((_, category, at)) = kept.and_then(|id| self.find(id, &spots)) {
+            (self.bench.category, self.bench.recipe_idx) = (category, at);
+        }
     }
 }
 
@@ -185,7 +209,7 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
         deed.press(Press::Slot(slot));
     }
     let (pane, category) = (deed.bench.pane, deed.bench.category);
-    let recipes = pane == Pane::Workshop && category != Category::Tools;
+    let recipes = pane == Pane::Recipes || (pane == Pane::Craft && category != Category::Tools);
     if recipes && keys.just_pressed(ORE_KEY) {
         deed.press(Press::CycleMineral);
     }

@@ -27,7 +27,7 @@ fn a_focused_card_lights_its_parts() {
     for intent in INTENTS {
         for pick in 0..3 {
             let bench = Bench {
-                pane: Pane::Workshop,
+                pane: Pane::Craft,
                 intent,
                 pick,
                 ..Bench::default()

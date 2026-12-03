@@ -16,7 +16,9 @@ use super::grid::{CELL, GAP};
 use super::intent;
 use super::legend::{Hint, of};
 use super::rows::{FACT, NAME as ROW_NAME, WEAR};
+use super::tiles::{TAB_NAMES, craft_place};
 use crate::craft::build::catalog::Category;
+use crate::craft::build::station::Station;
 use crate::settings::{InterfaceSize, KeyLabels, Keymap};
 use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, Role, STAT_METER, theme, ui_scale};
 
@@ -85,7 +87,7 @@ const RESTING: f32 = 2.0 * theme::S3 + theme::LINE_BODY + theme::LINE_SMALL;
 #[test]
 fn the_panes_fit_every_height() {
     for window in layouts() {
-        let workshop = panes(window, Pane::Workshop);
+        let workshop = panes(window, Pane::Craft).min(panes(window, Pane::Recipes));
         let tiles = theme::ROW_TALL + theme::S2 + theme::LINE_SMALL + theme::S3;
         assert!(workshop - tiles - STRIP >= RESTING, "{window}: {workshop}");
         let room = panes(window, Pane::Pack);
@@ -123,11 +125,15 @@ fn workshop_needs() -> f32 {
         .max(card)
 }
 
-/// Returns the width the heading zone needs: the two tabs at the page title size, the Tab key,
-/// then the load at its longest.
+/// Returns the width the heading zone needs: the three tabs at the page title size, the longest
+/// place of Craft in small words, the Tab key, then the load at its longest.
 fn header_needs() -> f32 {
     let tab = |name: &str| 2.0 * theme::INSET + wide(name.len(), Role::Heading.size());
-    let tabs = tab("Pack") + tab("Workshop") + 2.0 * theme::S2 + wide(3, Role::Small.size());
+    let names: f32 = TAB_NAMES.iter().map(|&(_, name)| tab(name)).sum();
+    let places = [None, Some(Station::Workshop), Some(Station::Workbench)];
+    let place = places.map(|at| craft_place(at).len()).into_iter().max();
+    let small = wide(place.unwrap_or(0) + 3, Role::Small.size());
+    let tabs = names + small + 4.0 * theme::S2;
     let load = "29.7 of 29.7 kg carried, pace 100%";
     tabs + theme::GUTTER + wide(load.len(), Role::Small.size())
 }

@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::deeds::Deed;
 use crate::craft::armor::ArmorSlot;
@@ -68,9 +69,8 @@ impl Deed<'_> {
 
     /// Crafts `times` batches (`0` means Craft Max) of the focused catalog recipe.
     pub fn craft_batch(&mut self, times: u16) {
-        let recipes = filtered_recipes(self.bench.category, &self.pack, self.bench.bullet_mineral);
-        let Some(bp) = recipes.get(self.bench.recipe_idx.min(recipes.len().saturating_sub(1)))
-        else {
+        let listing = self.bench.listing(self.here.station());
+        let Some(bp) = chosen(&self.pack, &self.bench, self.here.station()) else {
             self.bench.note = "No recipe selected.".to_string();
             return;
         };
@@ -83,7 +83,8 @@ impl Deed<'_> {
             Ok(msg) => msg,
             Err(err) => err.to_string(),
         };
-        let recipes = filtered_recipes(self.bench.category, &self.pack, self.bench.bullet_mineral);
+        let mineral = self.bench.bullet_mineral;
+        let recipes = filtered_recipes(listing, self.bench.category, &self.pack, mineral);
         let kept = recipes.iter().position(|other| other.id == bp.id);
         self.bench.recipe_idx = kept.unwrap_or(self.bench.recipe_idx);
     }

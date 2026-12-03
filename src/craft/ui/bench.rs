@@ -1,29 +1,93 @@
-//! What the open screen keeps between frames: the pane the keys drive, the cursor of the pack, and
-//! the intent, proposal and swaps of the workshop.
+//! What the open screen keeps between frames: the tab the keys drive, the cursor of the pack, the
+//! intent, proposal and swaps of the tools, and which recipes a tab lists.
 
 use bevy::prelude::*;
 
 use super::drag::Spot;
 use crate::craft::build::Intent;
-use crate::craft::build::catalog::Category;
+use crate::craft::build::book::Book;
+use crate::craft::build::catalog::{Blueprint, Category};
+use crate::craft::build::learn::{Shelf, shelf};
+use crate::craft::build::station::{Station, refused};
 use crate::craft::matter::Mineral;
 
-/// The two panes of the screen, side by side. The keys drive one of them at a time.
+/// The three tabs of the screen. The keys drive one of them at a time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Pane {
-    /// What the robot carries, on the left.
+    /// What the robot carries.
     #[default]
     Pack,
-    /// Making a tool, on the right.
-    Workshop,
+    /// What can be made where the robot stands: by hand, or everything at a station.
+    Craft,
+    /// The guide: every recipe the robot knows and the goals, with where each is made. It makes
+    /// nothing.
+    Recipes,
 }
 
 impl Pane {
-    /// Returns the other pane.
+    /// Returns the tab after this one, wrapping around: Pack, Craft, Recipes.
     pub fn next(self) -> Pane {
         match self {
-            Pane::Pack => Pane::Workshop,
-            Pane::Workshop => Pane::Pack,
+            Pane::Pack => Pane::Craft,
+            Pane::Craft => Pane::Recipes,
+            Pane::Recipes => Pane::Pack,
+        }
+    }
+
+    /// Returns the tab whose nodes draw this one: the guide is drawn on the recipe catalog of
+    /// Craft, read only.
+    pub fn drawn_on(self) -> Pane {
+        match self {
+            Pane::Recipes => Pane::Craft,
+            other => other,
+        }
+    }
+}
+
+/// The categories the guide shows: no Craftable, since the guide makes nothing, and no Tools,
+/// which are built from the pack rather than listed.
+pub const GUIDE_CATEGORIES: [Category; 5] = [
+    Category::All,
+    Category::Basics,
+    Category::Weapons,
+    Category::Armor,
+    Category::Base,
+];
+
+/// Which recipes a list shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Listing {
+    /// What can be made at this station, or by hand with none: known recipes not refused here.
+    Here(Option<Station>),
+    /// The guide: every known recipe, wherever it is made, and the goals to learn next.
+    Guide,
+}
+
+impl Listing {
+    /// Returns what `pane` lists with `station` in reach: the guide on Recipes, else what can be
+    /// made here.
+    pub fn of(pane: Pane, station: Option<Station>) -> Listing {
+        match pane {
+            Pane::Recipes => Listing::Guide,
+            _ => Listing::Here(station),
+        }
+    }
+
+    /// Returns true when this list shows `bp` for `book`.
+    pub fn lists(self, book: &Book, bp: &Blueprint) -> bool {
+        match self {
+            Listing::Here(station) => {
+                shelf(book, bp) == Shelf::Known && refused(bp, station).is_none()
+            }
+            Listing::Guide => shelf(book, bp) != Shelf::Hidden,
+        }
+    }
+
+    /// Returns the category pills of this list, in order.
+    pub fn categories(self) -> &'static [Category] {
+        match self {
+            Listing::Here(_) => &Category::ALL,
+            Listing::Guide => &GUIDE_CATEGORIES,
         }
     }
 }
@@ -41,7 +105,7 @@ pub struct Held {
 /// The state of the open screen.
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct Bench {
-    /// The pane the keys drive.
+    /// The tab the keys drive.
     pub pane: Pane,
     /// The selected row of the pack, counted over every group from the top.
     pub cursor: usize,
@@ -85,6 +149,13 @@ impl Default for Bench {
             recipe_idx: 0,
             bullet_mineral: Mineral::Basalt,
         }
+    }
+}
+
+impl Bench {
+    /// Returns what the open tab lists with `station` in reach.
+    pub fn listing(&self, station: Option<Station>) -> Listing {
+        Listing::of(self.pane, station)
     }
 }
 

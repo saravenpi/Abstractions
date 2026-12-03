@@ -73,7 +73,7 @@ fn the_ready_toast_says_where_to_make_it() {
     let words = by_hand.detail.expect("where");
     assert!(words.starts_with("Make it by hand: press "), "{words}");
     assert!(
-        words.ends_with(" and open the Workshop") && !words.contains("{}"),
+        words.ends_with(", then Tab to Craft") && !words.contains("{}"),
         "{words}"
     );
 }

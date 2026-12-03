@@ -1,9 +1,9 @@
-//! Draws the open screen from the bench and the pack: the worn slots, the pack grid, the Workshop,
-//! 3D previews, hotbar slots, and tool solver cards.
+//! Draws the open screen from the bench and the pack: the worn slots, the pack grid, the Craft tab
+//! and the Recipes guide, 3D previews, hotbar slots, and tool solver cards.
 
 use bevy::prelude::*;
 
-use super::bench::Bench;
+use super::bench::{Bench, Pane};
 use super::catalog_view::RecipesOnly;
 use super::click::Press;
 use super::here::Here;
@@ -11,11 +11,10 @@ use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{
-    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, legend, shelf, slots,
-    tiles,
+    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, guide, intent, legend, shelf,
+    slots, tiles,
 };
 use crate::craft::build::Place;
-use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::units::fixed;
@@ -72,40 +71,52 @@ type Seen<'a> = (
     (Option<Station>, Option<&'a PlanetRecord>),
 );
 
-/// Spawns the category pills under `parent`, and the line that says why only hand recipes show
-/// when no `station` is in reach.
+/// Spawns the category pills of the open tab under `parent`, then on the guide the line that says
+/// what it lists, and on Craft the line that says why only hand recipes show when no `station`
+/// is in reach.
 fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Station>) {
-    catalog_ui::categories(parent, bench.category);
-    if station.is_none() {
-        let words = text(AWAY, Role::Small, theme::TEXT_2);
+    let listing = bench.listing(station);
+    catalog_ui::categories(parent, bench.category, listing.categories());
+    let line = match (bench.pane, station) {
+        (Pane::Recipes, _) => Some(guide::GUIDE_LINE),
+        (_, None) => Some(AWAY),
+        _ => None,
+    };
+    if let Some(line) = line {
+        let words = text(line, Role::Small, theme::TEXT_2);
         parent.spawn(notice_row(Icon::Info, words));
     }
 }
 
-/// Spawns what a holder of the Workshop tab shows of `shown` under `parent`: the tools part
-/// under the Tools category, the recipe catalog under any other, each left empty while hidden.
+/// Spawns what a holder of the Craft tab or the guide shows of `shown` under `parent`: the tools
+/// part under the Tools category, the recipe catalog under any other, each left empty while
+/// hidden. The guide ends its panel with where to make the recipe, not with Make.
 fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
     let (shown, pack, bench, _, (station, record)) = seen;
-    let tools = bench.category == Category::Tools;
+    let tools = guide::tools_shown(bench);
+    let on_guide = bench.pane == Pane::Recipes;
     match holder {
         Holder::Categories => pills(parent, bench, station),
         Holder::Intents => tiles::intents(parent, bench.intent),
         Holder::Cards if tools => cards::cards(parent, &shown.tools, bench.intent),
         Holder::Deeds if tools => actions(parent, &MAKE_BINDS, shown.tools.is_ok(), &bench.note),
         Holder::Recipes if !tools => shelf::recipe_list(parent, pack, (bench, station)),
-        Holder::Recipe if !tools => catalog_panel::recipe_head(parent, pack, bench),
-        Holder::Needs if !tools => catalog_panel::recipe_needs(parent, (pack, bench), record),
-        Holder::Craft if !tools => catalog_panel::catalog_deeds(parent, pack, bench),
+        Holder::Recipe if !tools => catalog_panel::recipe_head(parent, pack, (bench, station)),
+        Holder::Needs if !tools => {
+            catalog_panel::recipe_needs(parent, (pack, bench, station), record);
+        }
+        Holder::Craft if on_guide => guide::deeds(parent, pack, (bench, station)),
+        Holder::Craft if !tools => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
         _ => {}
     }
 }
 
 /// Spawns what `holder` shows of `shown` under `parent`.
 fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (shown, pack, bench, place, _) = seen;
+    let (shown, pack, bench, place, (station, _)) = seen;
     let at = bench.selected_slot;
     match holder {
-        Holder::Tabs => tiles::tabs(parent, bench.pane),
+        Holder::Tabs => tiles::tabs(parent, bench.pane, station),
         Holder::Load => load_bar(parent, &shown.burden),
         Holder::Worn => figure::worn(parent, pack, bench.held),
         Holder::List => grid::pack_grid(parent, pack, bench, place),
@@ -164,8 +175,8 @@ fn show(mut node: Mut<Node>, on: bool) {
     }
 }
 
-/// Shows the active tab pane, and in the Workshop the tools part under the Tools category or
-/// the recipe catalog under any other.
+/// Shows the pane of the open tab, the guide on the pane of Craft, and there the tools part under
+/// the Tools category or the recipe catalog under any other.
 pub(super) fn show_tab(
     bench: Res<Bench>,
     mut panes: Query<(&Tabbed, &mut Node)>,
@@ -173,9 +184,9 @@ pub(super) fn show_tab(
     mut recipes_only: Query<&mut Node, (With<RecipesOnly>, Without<Tabbed>, Without<ToolsOnly>)>,
 ) {
     for (Tabbed(pane), node) in &mut panes {
-        show(node, *pane == bench.pane);
+        show(node, *pane == bench.pane.drawn_on());
     }
-    let tools = bench.category == Category::Tools;
+    let tools = guide::tools_shown(&bench);
     tools_only.iter_mut().for_each(|node| show(node, tools));
     recipes_only.iter_mut().for_each(|node| show(node, !tools));
 }

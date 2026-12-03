@@ -72,7 +72,7 @@ pub fn gain(pack: &Pack, picked: &str, chosen: Mineral) -> Option<String> {
 pub fn ready_words(bp: &Blueprint) -> (String, &'static str) {
     let title = format!("{} is ready", bp.name);
     match bp.by_hand() {
-        true => (title, "Make it by hand: press {} and open the Workshop"),
+        true => (title, "Make it by hand: press {}, then Tab to Craft"),
         false => (title, "Make it at a workbench"),
     }
 }

@@ -1,9 +1,11 @@
 //! The links of the recipe panel: the hint under a missing ingredient, written for the planet
 //! underfoot, with the pick key that gathers it or a button to the recipe that makes it, and the
-//! button that tracks the chosen recipe on the HUD while the player gathers for it.
+//! button that tracks the chosen recipe on the HUD while the player gathers for it, on the Craft
+//! tab and on the guide alike. A link to a recipe that cannot be made here opens the guide on it.
 
 use bevy::prelude::*;
 
+use super::bench::{Listing, Pane};
 use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
@@ -81,31 +83,47 @@ pub fn first_link(bp: &Blueprint, pack: &Pack, chosen: Mineral) -> Option<&'stat
 }
 
 impl Deed<'_> {
-    /// Chooses the recipe `id` in the list of the open category, or in the full list when the
-    /// open one does not list it. Nothing changes for a recipe no list shows.
+    /// Returns the first of `spots`, each a tab and a category, whose list shows the recipe `id`,
+    /// with where the list shows it.
+    pub(super) fn find(
+        &self,
+        id: &str,
+        spots: &[(Pane, Category)],
+    ) -> Option<(Pane, Category, usize)> {
+        let (station, mineral) = (self.here.station(), self.bench.bullet_mineral);
+        spots.iter().find_map(|&(pane, category)| {
+            let listing = Listing::of(pane, station);
+            let listed = filtered_recipes(listing, category, &self.pack, mineral);
+            let at = listed.iter().position(|bp| bp.id == id)?;
+            Some((pane, category, at))
+        })
+    }
+
+    /// Chooses the recipe `id` in the list of the open tab and category, else in the full list
+    /// of the open tab, else in the guide when it cannot be made here. Nothing changes for a
+    /// recipe no list shows.
     pub fn go_to(&mut self, id: &str) {
-        let mineral = self.bench.bullet_mineral;
-        let at = |category| {
-            let listed = filtered_recipes(category, &self.pack, mineral);
-            listed
-                .iter()
-                .position(|bp| bp.id == id)
-                .map(|at| (category, at))
-        };
-        if let Some((category, at)) = at(self.bench.category).or_else(|| at(Category::All)) {
-            (self.bench.category, self.bench.recipe_idx) = (category, at);
+        let (pane, category) = (self.bench.pane, self.bench.category);
+        let spots = [
+            (pane, category),
+            (pane, Category::All),
+            (Pane::Recipes, Category::All),
+        ];
+        if let Some((pane, category, at)) = self.find(id, &spots) {
+            (self.bench.pane, self.bench.category) = (pane, category);
+            self.bench.recipe_idx = at;
         }
     }
 
     /// Returns the recipe [`GOTO_KEY`] goes to from the chosen recipe, if any.
     pub fn link(&self) -> Option<&'static str> {
-        let bp = chosen(&self.pack, &self.bench)?;
+        let bp = chosen(&self.pack, &self.bench, self.here.station())?;
         first_link(bp, &self.pack, self.bench.bullet_mineral)
     }
 
     /// Tracks the chosen recipe on the HUD, or stops tracking it when it is tracked.
     pub fn track(&mut self) {
-        if let Some(bp) = chosen(&self.pack, &self.bench) {
+        if let Some(bp) = chosen(&self.pack, &self.bench, self.here.station()) {
             self.pack.book.track(bp.id);
         }
     }

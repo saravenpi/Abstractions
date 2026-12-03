@@ -16,6 +16,9 @@ use crate::render::{GameCamera, reflected, seen_only};
 use crate::space::Anchor;
 use crate::world::Terrain;
 
+/// Frames over which every mirrored actor is tested once.
+const TURNS: usize = 4;
+
 /// What the screen reads and writes of a mirrored actor: its pose and the layers its tree takes.
 type Actor = (
     &'static GlobalTransform,
@@ -40,13 +43,14 @@ fn above(terrain: &Terrain, anchor: &Anchor, at: Vec3) -> f32 {
 /// Puts each mirrored actor within [`REACH`] of the mirror camera on the game layer alone while
 /// the terrain hides its reflection, and back on the game and mirror layers when it does not. Its
 /// foot, its middle and its top are tested, and one clear point shows it whole. The layers are
-/// written only when they flip, so the tree is walked again only then.
+/// written only when they flip, so the tree is walked again only then. Each frame tests one actor
+/// in [`TURNS`] in turn: a hill hides or shows a reflection slower than that.
 pub fn screen(
     game: Query<&GlobalTransform, With<GameCamera>>,
     mut actors: Query<Actor, With<Reflected>>,
     seas: Query<&MeshMaterial3d<WaterMaterial>, With<Sea>>,
     materials: Res<Assets<WaterMaterial>>,
-    (terrain, anchor): (Res<Terrain>, Res<Anchor>),
+    (terrain, anchor, mut turn): (Res<Terrain>, Res<Anchor>, Local<usize>),
 ) {
     let water = seas
         .iter()
@@ -58,9 +62,10 @@ pub fn screen(
     let plane = Plane::under(&material.water);
     let eye = eye.translation();
     let under = plane.mirror(eye);
-    for (pose, layers) in &mut actors {
+    *turn = (*turn + 1) % TURNS;
+    for (k, (pose, layers)) in actors.iter_mut().enumerate() {
         let foot = pose.translation();
-        if foot.distance(under) >= REACH {
+        if k % TURNS != *turn || foot.distance(under) >= REACH {
             continue;
         }
         let points = [0.0, 0.5, 1.0].map(|share| foot + plane.up * TALL * share);

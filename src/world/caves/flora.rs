@@ -175,7 +175,7 @@ fn add_pool(buf: &mut FloraBuf, plan: &CavePlan, col: [f32; 4]) {
     if plan.kind != CaveKind::Sea || spine.len() < 3 {
         return;
     }
-    let k = spine.len() - 3;
+    let k = (spine.len() - 3).max(1);
     let (a, b) = (spine[k.saturating_sub(1)].pos, spine[k + 1].pos);
     let run = Vec2::new(b.x - a.x, b.z - a.z);
     let grade = run.normalize_or_zero() * ((b.y - a.y) / run.length().max(1.0));

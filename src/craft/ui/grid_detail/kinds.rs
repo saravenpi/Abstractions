@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::super::detail::BAR_LABEL;
 use super::super::legend::Hint;
 use super::super::models::ItemPreview;
 use super::super::sheet::{blows, gauges, sheet};
@@ -14,7 +15,7 @@ use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
 use crate::ui::units::fixed;
-use crate::ui::{Role, Tone, label, meter, stat, text, theme};
+use crate::ui::{Role, Tone, label, meter, stat_in, text, theme};
 
 /// Returns where a stack item is found or what it is for, in the slot inspector. It names no key:
 /// [`stack_keys`] gives the hints.
@@ -42,11 +43,17 @@ fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
     }
 }
 
-/// Renders four material property bars inside `parent`.
+/// Renders four material property bars inside `parent`, their label column [`BAR_LABEL`] wide:
+/// "Toughness" does not fit the column of a plain stat row, and its meter would start inside it.
 fn material_bars(parent: &mut ChildSpawnerCommands, m: &Material) {
     let bar = |label_str, val: f32, full: f32, unit, dec| {
         let share = (val / full).clamp(0.0, 1.0);
-        stat(label_str, share, format!("{} {unit}", fixed(val, dec)))
+        stat_in(
+            BAR_LABEL,
+            label_str,
+            share,
+            format!("{} {unit}", fixed(val, dec)),
+        )
     };
     parent.spawn(bar("Hardness", m.hardness, FULL_HARDNESS, "Mohs", 1));
     parent.spawn(bar("Toughness", m.toughness, FULL_TOUGHNESS, "MPa", 2));
@@ -88,7 +95,7 @@ pub(super) fn inspect_tool(
     let Some(build) = item.build() else { return };
     let s = sheet(&build, item.intent(), place);
     for g in gauges(&s, item.intent()) {
-        parent.spawn(stat(g.label, g.share, g.value));
+        parent.spawn(stat_in(BAR_LABEL, g.label, g.share, g.value));
     }
     let life = format!("Joint life: {} blows", fixed(blows(s.life), 0));
     parent.spawn(label(life, Role::Small, Tone::Muted));
@@ -107,16 +114,12 @@ pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, id: u3
         crate::ui::units::mass(f64::from(gun.mass()))
     );
     header(parent, preview, &gun.name(), &sub);
+    let row = |name, share: f32, value| stat_in(BAR_LABEL, name, share.clamp(0.0, 1.0), value);
     let speed = crate::ui::units::speed(f64::from(st.speed));
-    parent.spawn(stat("Velocity", (st.speed / 200.0).clamp(0.0, 1.0), speed));
-    let damage = fixed(st.damage, 0);
-    parent.spawn(stat("Damage", (st.damage / 100.0).clamp(0.0, 1.0), damage));
+    parent.spawn(row("Velocity", st.speed / 200.0, speed));
+    parent.spawn(row("Damage", st.damage / 100.0, fixed(st.damage, 0)));
     let reload = crate::ui::units::duration(f64::from(st.reload));
-    parent.spawn(stat(
-        "Reload",
-        (1.0 - st.reload / 3.0).clamp(0.1, 1.0),
-        reload,
-    ));
+    parent.spawn(row("Reload", (1.0 - st.reload / 3.0).max(0.1), reload));
     let shoot: [Hint; 2] = [("Shoot", "Click".into()), ("Aim", "Right click".into())];
     let reload: [Hint; 2] = [
         ("Reload", RELOAD_KEY.into()),
@@ -140,12 +143,16 @@ pub(super) fn inspect_armor(parent: &mut ChildSpawnerCommands, pack: &Pack, id: 
     );
     header(parent, preview, &armor.name(), &sub);
     let def = armor.defense();
+    let row = |name, share: f32, value| stat_in(BAR_LABEL, name, share.clamp(0.0, 1.0), value);
     let defense = format!("{}%", (def * 100.0).round() as u32);
-    parent.spawn(stat("Defense", (def / 0.84).clamp(0.0, 1.0), defense));
+    parent.spawn(row("Defense", def / 0.84, defense));
     let shd = armor.shield_joules();
     if shd > 0.0 {
-        let shield = format!("{} J", shd.round() as u32);
-        parent.spawn(stat("Shield", (shd / 550.0).clamp(0.0, 1.0), shield));
+        parent.spawn(row(
+            "Shield",
+            shd / 550.0,
+            format!("{} J", shd.round() as u32),
+        ));
     }
     hint_row(parent, vec![("Wear", "Shift click".into())]);
 }

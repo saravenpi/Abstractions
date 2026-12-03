@@ -117,6 +117,8 @@ mod tests_preview3d;
 mod tests_rounds;
 #[cfg(test)]
 mod tests_send;
+#[cfg(test)]
+mod tests_stat_fit;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;

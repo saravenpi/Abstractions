@@ -15,7 +15,8 @@ use super::theme;
 /// Height in pixels of a meter.
 pub const METER: f32 = theme::S1;
 
-/// Width in pixels of the label column of a stat row: six glyphs of small text.
+/// Width in pixels of the label column of a stat row: six glyphs of small text. A row whose
+/// labels are longer takes a column of its own width through [`stat_in`].
 pub const STAT_LABEL: f32 = 64.0;
 
 /// Width in pixels of the meter of a stat row.
@@ -47,8 +48,14 @@ pub fn meter(width: f32, share: f32) -> impl Bundle {
 }
 
 /// A stat row: `name` in secondary text, a meter filled to `share` and `value` in primary text,
-/// on one small line.
+/// on one small line, its label column [`STAT_LABEL`] wide.
 pub fn stat(name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
+    stat_in(STAT_LABEL, name, share, value)
+}
+
+/// A stat row whose label column is `column` pixels wide: wide enough for the longest label of
+/// its group, so the meters of the group line up and never start inside a label.
+pub fn stat_in(column: f32, name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
@@ -57,7 +64,7 @@ pub fn stat(name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
         ..default()
     };
     let column = Node {
-        width: px(STAT_LABEL),
+        width: px(column),
         flex_shrink: 0.0,
         ..default()
     };

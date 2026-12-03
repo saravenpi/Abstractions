@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The keys of the 3D map view fit their four lines under the side panel again: the panel is 16 pixels wider.
+- A drop of blood that lands on the floor of the house leaves its stain on that floor, not on the ground under the house.
+
 ## [0.15.0] - 2026-12-03
 
 ### Added

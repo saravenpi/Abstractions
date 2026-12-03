@@ -7,7 +7,7 @@ use std::f32::consts::FRAC_PI_2;
 use bevy::math::{DVec2, DVec3};
 use bevy::prelude::*;
 
-use super::tune::{DEEP, EASE, FARTHEST, FOV, NEAR, NEAREST, PITCH, PITCH_MIN, THERE, TURN, YAW};
+use super::tune::{EASE, FARTHEST, FOV, NEAR, NEAREST, PITCH, PITCH_MIN, THERE, TURN, YAW};
 use crate::computer::{SIZE, ZOOM_STEP};
 use crate::space::UniPos;
 
@@ -83,7 +83,7 @@ impl Eye {
 
     /// Returns the camera brought closer by `notches` of the wheel, within its limits.
     pub fn zoomed(self, notches: f32) -> Eye {
-        let closer = f64::from(ZOOM_STEP.powf(notches * DEEP));
+        let closer = f64::from(ZOOM_STEP.powf(notches));
         Eye {
             dist: (self.dist / closer).clamp(NEAREST, FARTHEST),
             ..self

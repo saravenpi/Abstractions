@@ -29,6 +29,8 @@ mod geo;
 mod geo_tests;
 mod glance;
 mod here;
+mod known;
+mod legend;
 mod level;
 mod link;
 mod me;
@@ -38,6 +40,7 @@ mod pins_draw;
 mod places;
 mod planet;
 mod roam;
+mod ruler;
 #[cfg(test)]
 mod rules_tests;
 mod side;
@@ -58,6 +61,7 @@ pub use deeds::{Button, Offer, deeds, offer};
 pub use fade::veil;
 pub use geo::{coords as place_words, from_chart, lat_lon, to_chart};
 pub use here::here;
+pub use legend::{CONTROLS, Mode, keys as legend_keys, legend};
 pub use level::{Level, charting, on_planet};
 pub use link::{WaypointChanged, from_wire, marks_of, marks_text, to_wire};
 pub use nav::{Place, Stop, Trail, path};
@@ -128,7 +132,7 @@ fn screen(app: &mut App) {
         ),
         (caption::caption_text, caption::coords_text),
         side_systems(),
-        fade::fade,
+        (fade::fade, legend::show, ruler::north, ruler::ruler),
     );
     let after = (MarkerSet::Show, crate::computer::Input);
     app.add_systems(OnEnter(Computer::Open), (level::open, space::fresh))
@@ -148,6 +152,7 @@ fn resources(app: &mut App) {
         .init_resource::<Places>()
         .init_resource::<space::Orbit>()
         .init_resource::<space::Spots>()
+        .init_resource::<space::Marked>()
         .add_message::<WaypointChanged>();
 }
 

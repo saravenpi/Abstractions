@@ -10,12 +10,14 @@
 //! - the universe, for the charts of systems and galaxies ([`Resolver::in_universe`]).
 //!
 //! The spin of a planet lies between its turning frame and the frame of its star. It is applied
-//! in one place, [`Resolver::link`], so a reader cannot forget it.
+//! in two places that share their maths: [`Resolver::link`] for the streamed planet, and
+//! [`crate::computer::body_point`] for the universe, so the map and the HUD put a point of a
+//! planet at the same place.
 
 use bevy::math::DVec3;
 
 use super::MarkerPlace;
-use crate::computer::{Target, ship_position, target_position};
+use crate::computer::{body_point, ship_position};
 use crate::space::{Frame, UniPos};
 use crate::universe::{BodyId, Universe};
 use crate::world::{Link, Planet, spin};
@@ -71,15 +73,13 @@ impl Resolver<'_> {
         }
     }
 
-    /// Returns where `place` is in the universe: the centre of its body or star plus its offset,
-    /// without the spin of the body, which moves the point by less than the diameter of the
-    /// body. An anchor place is read through the anchor frame.
+    /// Returns where `place` is in the universe: a body place turned with the spin of its body
+    /// and moved to where the body is, a star place as an offset from its star, and an anchor
+    /// place read through the anchor frame, which turns with the planet it is on.
     pub fn in_universe(&self, place: MarkerPlace) -> Option<UniPos> {
         let (universe, time) = self.sky?;
         match place {
-            MarkerPlace::Body(body, at) => {
-                Some(target_position(universe, Target::Body(body), time)? + at)
-            }
+            MarkerPlace::Body(body, at) => body_point(universe, body, at, time),
             MarkerPlace::Star(star, at) => Some(universe.star_position(star)? + at),
             MarkerPlace::Anchor(at) => ship_position(universe, self.frame?, at, time),
         }

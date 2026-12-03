@@ -60,13 +60,6 @@ pub const EASE: f32 = 12.0;
 /// Gap to its goal, as a share, under which the view is there.
 pub const THERE: f64 = 1.0e-4;
 
-/// Notches of a chart one notch of the wheel is worth: the view runs from a moon to the
-/// galaxies, eighteen powers of ten, so one notch brings it about 1.75 times closer.
-pub const DEEP: f32 = 4.0;
-
-/// Notches of the wheel a zoom key is worth each second it is held.
-pub const KEY_ZOOM: f32 = 6.0;
-
 /// How many times the distance of the farthest row from the focus the camera stands back to
 /// frame a chart.
 pub const FRAME: f64 = 2.6;
@@ -80,6 +73,15 @@ pub const AIMED: f64 = 0.25;
 
 /// Radii of a planet from its centre under which the view hands over to its flat map.
 pub const LAND: f64 = 2.5;
+
+/// Radii of a planet from its centre the camera stands at when the view comes back out of its
+/// flat map, or opens in orbit around it: past [`LAND`], so the view does not dive straight
+/// back in.
+pub const BACK: f64 = 4.0;
+
+/// Share of the way out of a level from which its rows fade, to nothing at the edge: the rows
+/// of a level framed from [`INSIDE`] are whole, and fade as the zoom carries them out.
+pub const FADE_FROM: f64 = INSIDE;
 
 /// Reaches of a system under which the view of a galaxy goes into the system, and past which
 /// the view of a system comes out to its galaxy.

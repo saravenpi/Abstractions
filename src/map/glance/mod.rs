@@ -3,13 +3,14 @@
 //!
 //! A click selects the marker under the pointer, or lets go of the selection on bare ground, and
 //! picks the place. A double click focuses the map on the marker or the place. A right click on
-//! bare ground drops a pin. No click sets a course.
+//! bare ground drops a pin; a right drag drops nothing. No click sets a course. The wheel zooms
+//! around the pointer and, out from the whole planet, goes up to its system.
 
 mod pin;
 mod wheel;
 
 pub(super) use pin::{drop_click, pick};
-pub(super) use wheel::{coast, recentre, wheel};
+pub(super) use wheel::{coast, leaving, recentre, wheel};
 
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;

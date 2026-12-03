@@ -1,5 +1,5 @@
-//! Map tests: a double click that goes one level in, Back and Backspace that come out to
-//! what was shown before, and the path that jumps to a level.
+//! Map tests: a double click that goes one level in, Backspace that goes up one level, and
+//! the path that jumps to a level.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
@@ -10,7 +10,7 @@ use super::Trail;
 use super::bar::{Crumb, back_key, on_press};
 use super::go::descend;
 use super::tests::places;
-use crate::computer::{Board, Lens, MapView, Tab, Target, Typing};
+use crate::computer::{Board, MapView, Tab, Target, Typing};
 use crate::map::level::Level;
 use crate::map::surface::Surface;
 
@@ -62,20 +62,13 @@ fn a_double_click_goes_one_level_in() {
         (Tab::System, Some(Target::Star(star)), Level::Chart)
     );
     double_click(&mut app, Target::Star(star));
-    assert_eq!(app.world().resource::<Trail>().stops.len(), 2);
+    assert_eq!(
+        shown(&app),
+        (Tab::System, Some(Target::Star(star)), Level::Chart)
+    );
     double_click(&mut app, Target::Body(body));
     assert_eq!(shown(&app).2, Level::Planet(body));
-    let places: Vec<Place> = app
-        .world()
-        .resource::<Trail>()
-        .stops
-        .iter()
-        .map(|stop| stop.place)
-        .collect();
-    assert_eq!(
-        places,
-        [Place::Universe, Place::Galaxy(galaxy), Place::System(star)]
-    );
+    assert_eq!(app.world().resource::<Trail>().pending, None);
 }
 
 /// Presses Backspace for one frame of the key that goes back.
@@ -88,17 +81,10 @@ fn backspace(app: &mut App) {
     keys.clear();
 }
 
-/// How the galaxy chart is looked at before going into a system.
-const LOOKED: Lens = Lens {
-    zoom: 3.0,
-    centre: Vec2::new(0.2, -0.1),
-};
-
-/// Goes into the galaxy, looks at it through [`LOOKED`], then goes into the system.
+/// Goes into the galaxy, then into the system.
 fn into_the_system(app: &mut App) {
     let (galaxy, star, _) = places();
     double_click(app, Target::Galaxy(galaxy));
-    app.world_mut().resource_mut::<MapView>().goal = LOOKED;
     double_click(app, Target::Star(star));
 }
 
@@ -115,29 +101,31 @@ fn backspace_goes_back_unless_something_is_typed() {
     assert_eq!(shown(&app).0, Tab::Galaxy);
 }
 
-/// Backspace goes back to the level shown before and looks at it as it was; a part of the path
-/// jumps to its level, and Backspace then returns.
+/// Backspace goes up one level, whatever was shown before: from a planet to its system, which
+/// then frames that planet, to its galaxy, to the universe, and no further. After the path
+/// jumped from a system to the universe, Backspace stays at the universe.
 #[test]
-fn back_returns_to_what_was_shown_before() {
-    let (galaxy, _, _) = places();
+fn back_goes_up_one_level() {
+    let (galaxy, star, body) = places();
     let mut app = rig();
     into_the_system(&mut app);
+    double_click(&mut app, Target::Body(body));
+    backspace(&mut app);
+    assert_eq!(
+        shown(&app),
+        (Tab::System, Some(Target::Star(star)), Level::Chart)
+    );
+    assert_eq!(app.world().resource::<Surface>().left, Some(body));
     backspace(&mut app);
     assert_eq!(
         shown(&app),
         (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart)
     );
-    assert_eq!(app.world().resource::<MapView>().goal, LOOKED);
+    assert_eq!(app.world().resource::<Surface>().left, None);
+    double_click(&mut app, Target::Star(star));
     let crumb = app.world_mut().spawn(Crumb(Place::Universe)).id();
     app.world_mut().trigger(Activate { entity: crumb });
     assert_eq!(shown(&app).0, Tab::Universe);
-    backspace(&mut app);
-    assert_eq!(
-        shown(&app),
-        (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart)
-    );
-    assert_eq!(app.world().resource::<MapView>().goal, LOOKED);
-    backspace(&mut app);
     backspace(&mut app);
     assert_eq!(shown(&app).0, Tab::Universe);
 }

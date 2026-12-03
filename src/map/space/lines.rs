@@ -9,7 +9,7 @@ use bevy::prelude::*;
 
 use super::draw::hide;
 use super::eye::Eye;
-use super::layer::{CourseDot, RingDot};
+use super::layer::{CourseDot, RingDot, faint};
 use super::orbit::Orbit;
 use super::tune::{COURSE, EDGE, POINT, RING, RING_POINTS, RINGS};
 use crate::computer::{Board, Destination, Line, Tab, Target, spot, target_position};
@@ -58,11 +58,12 @@ fn dot(node: &mut Mut<Node>, eye: &Eye, at: Option<UniPos>) {
     }
 }
 
-/// Draws the orbits of a system chart, when the camera or the rows changed.
+/// Draws the orbits of a system chart, when the camera or the rows changed. They fade with
+/// the rows of the system as the zoom carries the camera out of it.
 pub(super) fn rings(
     orbit: Res<Orbit>,
     board: Res<Board>,
-    mut dots: Query<(&RingDot, &mut Node)>,
+    mut dots: Query<(&RingDot, &mut Node, &mut BackgroundColor)>,
     mut found: Local<Vec<Ring>>,
 ) {
     if !(orbit.is_changed() || board.is_changed()) {
@@ -76,7 +77,9 @@ pub(super) fn rings(
             .filter_map(|line| ring(line, &board.lines, &orbit.eye))
             .take(RINGS),
     );
-    for (RingDot(index), mut node) in &mut dots {
+    let tint = BackgroundColor(faint().with_alpha(0.4 * orbit.eye.fade(orbit.leave)));
+    for (RingDot(index), mut node, mut fill) in &mut dots {
+        fill.set_if_neq(tint);
         let ring = found.get(index / RING_POINTS).copied();
         let at = ring.map(|ring| point(ring, index % RING_POINTS));
         dot(&mut node, &orbit.eye, at);

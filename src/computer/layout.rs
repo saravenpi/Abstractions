@@ -102,22 +102,6 @@ pub const SENTENCE_LINES: usize = 2;
 pub const CARD_HEAD: f32 =
     theme::ICON + LINE_HEIGHT + theme::GAP_S + GO + theme::S1 + SENTENCE_LINES as f32 * LINE_HEIGHT;
 
-/// The keys of the map at the foot of the panel: what each does, then the key. Go and the
-/// search show their key on their own control, so the legend does not say them again.
-pub const LEGEND: [(&str, &str); 11] = [
-    ("Select", "Click"),
-    ("Pin", "B"),
-    ("Zoom", "Wheel"),
-    ("Pin there", "R-click"),
-    ("Turn", "Drag"),
-    ("Pan", "WASD"),
-    ("Centre", "0"),
-    ("Top", "O"),
-    ("Flat", "P"),
-    ("Back", "Bksp"),
-    ("Close", "Esc"),
-];
-
 /// Lines the legend takes at most.
 #[cfg(test)]
 pub const LEGEND_LINES: usize = 4;

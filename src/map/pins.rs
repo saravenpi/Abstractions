@@ -9,16 +9,16 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec2;
 use bevy::prelude::*;
 
-use super::geo::{copy_near, to_chart};
+use super::geo::to_chart;
 use super::level::Level;
 use super::me::Me;
 use super::spots::place;
-use super::surface::Surface;
 use crate::computer::{Board, MapView};
 use crate::menus::{MarkerKind, Markers, Resolver};
 use crate::space::{Anchor, Clock};
 use crate::ui::{Icon, Role, picture, text, theme};
 use crate::universe::Universe;
+use crate::world::Planet;
 
 /// Markers drawn at most at once.
 pub const POOL: usize = 32;
@@ -131,32 +131,40 @@ pub struct Source<'w, 's> {
     view: Res<'w, MapView>,
     /// The universe, its time and the render anchor.
     world: Option<(Res<'w, Universe>, Res<'w, Clock>, Res<'w, Anchor>)>,
+    /// The streamed planet, which turns a place given from orbit onto its ground.
+    planet: Option<Res<'w, Planet>>,
 }
 
 impl Source<'_, '_> {
+    /// Returns the resolver of the markers: the anchor, the streamed planet and the universe.
+    fn places(&self) -> Resolver<'_> {
+        let world = self.world.as_ref();
+        Resolver {
+            frame: world.map(|(_, _, anchor)| anchor.frame),
+            planet: self.planet.as_deref(),
+            sky: world.map(|(universe, clock, _)| (&**universe, clock.seconds)),
+        }
+    }
+
     /// Returns the chart point of the marker at `index` on the flat map of the planet shown: a
-    /// marker on that planet, or given in the anchor frame while the anchor is on it.
+    /// marker on that planet, or given in the anchor frame while the anchor is on it or, from
+    /// orbit, over it. The course is left out: it leads to another world, not to a place here.
     fn on_planet(&self, index: usize) -> Option<DVec2> {
         let Level::Planet(body) = *self.level else {
             return None;
         };
-        let frame = self.world.as_ref().map(|(_, _, anchor)| anchor.frame);
-        let place = self.markers.0.get(index)?.place;
-        Some(to_chart(Resolver::on(frame).on_body(place, body)?))
+        let marker = self.markers.0.get(index)?;
+        let place = (marker.kind != MarkerKind::Course).then_some(marker.place)?;
+        Some(to_chart(self.places().on_body(place, body)?))
     }
 
     /// Returns the chart point of the marker at `index` on the chart shown: friends and
     /// the active pin only, since the chart draws home and the ship itself.
     fn on_chart(&self, index: usize) -> Option<DVec2> {
         let marker = self.markers.0.get(index)?;
-        let (universe, clock, anchor) = self.world.as_ref()?;
         let kinds = [MarkerKind::Friend, MarkerKind::Waypoint];
         let chart = (&*self.board, self.view.dots.as_slice(), self.view.span);
-        let places = Resolver {
-            frame: Some(anchor.frame),
-            planet: None,
-            sky: Some((&**universe, clock.seconds)),
-        };
+        let places = self.places();
         let at = kinds
             .contains(&marker.kind)
             .then(|| place(marker, chart, &places))??;
@@ -171,7 +179,7 @@ pub(super) fn collect(source: Source, mut pins: ResMut<Pins>, mut found: Local<P
     let list = &mut found.0;
     list.clear();
     if let Level::Planet(body) = *source.level
-        && let Some((_, at)) = source.me.spot().filter(|(on, _)| *on == body)
+        && let Some((_, at)) = source.me.over().filter(|(on, _)| *on == body)
     {
         list.push(Pin {
             at: to_chart(at),
@@ -193,14 +201,5 @@ pub(super) fn collect(source: Source, mut pins: ResMut<Pins>, mut found: Local<P
     }
     if pins.0 != found.0 {
         pins.0.clone_from(&found.0);
-    }
-}
-
-/// Returns the pixel of the map the chart point `at` is drawn at on the level shown: on a
-/// planet, its copy nearest the longitude the lens looks at.
-pub(super) fn pixel(level: Level, (surface, view): (&Surface, &MapView), at: DVec2) -> Vec2 {
-    match level {
-        Level::Chart => view.lens.to_map(at.as_vec2()),
-        Level::Planet(_) => surface.lens.to_map(copy_near(at, surface.lens.centre.x)),
     }
 }

@@ -1,8 +1,10 @@
 //! Pins on the flat map: a right click on bare ground drops one there, and the marker a click
-//! selects is the pin whose card shows.
+//! selects is the pin whose card shows. A right click is a press and a release with no drag
+//! between them, so a hand that drags with the right button drops nothing.
 
 use bevy::prelude::*;
 
+use crate::computer::SLOP;
 use crate::map::level::Level;
 use crate::map::pins::Pins;
 use crate::map::places::Places;
@@ -10,18 +12,29 @@ use crate::map::surface::Surface;
 use crate::menus::{MarkerKind, MarkerPlace, Markers};
 use crate::net::SessionNotice;
 
-/// Drops a pin at the place under the pointer on a right click on bare ground of the flat map.
-/// A right click on a marker, or off the map, does nothing. The banner says what happened.
+/// Drops a pin at the place under the pointer on a right click on bare ground of the flat map:
+/// the right button let go within [`SLOP`] of where it went down. A right click on a marker,
+/// a drag, or a click off the map does nothing. The banner says what happened.
 pub(in crate::map) fn drop_click(
     buttons: Res<ButtonInput<MouseButton>>,
-    (level, surface): (Res<Level>, Res<Surface>),
+    (level, mut surface): (Res<Level>, ResMut<Surface>),
     mut places: ResMut<Places>,
     mut notices: MessageWriter<SessionNotice>,
 ) {
+    if buttons.just_pressed(MouseButton::Right) && surface.over {
+        surface.right = Some(surface.at);
+    }
+    if !buttons.just_released(MouseButton::Right) {
+        return;
+    }
+    let still = surface
+        .right
+        .take()
+        .is_some_and(|from| from.distance(surface.at) <= SLOP);
     let (Level::Planet(body), Some(dir)) = (*level, surface.point) else {
         return;
     };
-    if !buttons.just_pressed(MouseButton::Right) || !surface.over || surface.hover.is_some() {
+    if !still || !surface.over || surface.hover.is_some() {
         return;
     }
     let line = match places.drop(body, dir) {

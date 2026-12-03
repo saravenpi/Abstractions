@@ -2,8 +2,8 @@
 
 use bevy::prelude::*;
 
-use super::{Look, Place, Stop, Trail};
-use crate::computer::{Lens, Tab, Target};
+use super::Place;
+use crate::computer::{Tab, Target};
 use crate::map::level::Level;
 use crate::universe::{BodyId, GalaxyId, StarId};
 
@@ -47,24 +47,4 @@ fn the_levels_sit_inside_each_other() {
         Place::shown(Level::Planet(body), chart, star),
         Place::Planet(body)
     );
-}
-
-/// Back goes to the level shown before, or else to the level around this one, and nowhere
-/// from the universe with nothing before.
-#[test]
-fn back_goes_to_the_level_before_or_around() {
-    let (_, star, body) = places();
-    let mut trail = Trail::default();
-    let up = Stop {
-        place: Place::System(star),
-        lens: None,
-    };
-    assert_eq!(trail.back(Place::Planet(body)), Some(up));
-    let before = Stop {
-        place: Place::Universe,
-        lens: Some(Look::Chart(Lens::default())),
-    };
-    trail.stops.push(before);
-    assert_eq!(trail.back(Place::Planet(body)), Some(before));
-    assert_eq!(trail.back(Place::Universe), None);
 }

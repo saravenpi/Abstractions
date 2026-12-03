@@ -1,17 +1,18 @@
 //! Going in and out of the levels of the map. The map shows one level at a time: the universe,
 //! a galaxy, a system or a planet. A double click on a place goes one level into it, Backspace
-//! comes out to what was shown before, and each part of the path over the map jumps straight to
-//! that level, the one way to change level a player can see. The wheel never changes the level.
+//! goes up one level, as the path over the map reads, and each part of the path jumps straight
+//! to its level. In the 3D view and on the flat map of a planet the wheel goes in and out of
+//! the levels too.
 
 mod bar;
 mod go;
 
-pub use bar::path;
+pub use bar::{BACK_KEY, path};
 pub(super) use go::Nav;
 
 use bevy::prelude::*;
 
-use crate::computer::{Computer, Lens, Tab, Target};
+use crate::computer::{Computer, Tab, Target};
 use crate::map::level::Level;
 use crate::map::sight::Sight;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};
@@ -87,42 +88,20 @@ impl Place {
     }
 }
 
-/// How a level was looked at: a chart through its lens, the flat map of a planet through its
-/// sight.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Look {
-    /// A chart of the board computer.
-    Chart(Lens),
-    /// The flat map of a planet.
-    Planet(Sight),
-}
-
-/// A level once shown, and how it was looked at, or nothing for the way it opens.
+/// A level to show, and how the flat map of a planet opens when it is one.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Stop {
     /// The level.
     pub place: Place,
-    /// How it was looked at.
-    pub lens: Option<Look>,
+    /// How the flat map of a planet is looked at first, or nothing for the way it opens.
+    pub lens: Option<Sight>,
 }
 
-/// The levels shown before the one shown now, the last one last, and a place the map eases
-/// onto before it goes into it, with the seconds left.
+/// A place the map eases onto before it goes into it, with the seconds left.
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct Trail {
-    /// The levels to go back to.
-    pub stops: Vec<Stop>,
     /// The place the map goes into once it has eased onto it.
     pub pending: Option<(Place, f32)>,
-}
-
-impl Trail {
-    /// Returns the level Back goes to from `here`: the one shown before, or else the level
-    /// around this one. Nothing at the top with nothing before.
-    pub fn back(&mut self, here: Place) -> Option<Stop> {
-        let around = || here.parent().map(|place| Stop { place, lens: None });
-        self.stops.pop().or_else(around)
-    }
 }
 
 /// Registers the way in and out of the levels: the trail starts empty each time the map opens.
@@ -133,7 +112,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnEnter(Computer::Open), fresh);
 }
 
-/// The systems of the open map that go into a place asked for, go back on Backspace and write
+/// The systems of the open map that go into a place asked for, go up on Backspace and write
 /// the path over the map.
 pub(super) fn systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (go::descend, bar::back_key, bar::write).chain()

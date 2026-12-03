@@ -6,6 +6,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::known::Known;
 use super::me::Me;
 use super::places::Places;
 use super::side::{
@@ -103,10 +104,10 @@ pub fn words(count: usize, picked: Option<(&str, Option<f64>)>, key: &str) -> St
     }
 }
 
-/// Returns how far `pin` is from the player at `here`, in metres, when they are on its planet.
-fn away(pin: &Pin, here: Option<(BodyId, DVec3)>, universe: &Universe) -> Option<f64> {
-    let (body, at) = here.filter(|(body, _)| *body == pin.body)?;
-    let radius = universe.planet(body).radius;
+/// Returns how far `pin` is from the player at `here`, in metres, when they are on its planet,
+/// which is `radius` metres in radius.
+fn away(pin: &Pin, here: Option<(BodyId, DVec3)>, radius: f64) -> Option<f64> {
+    let (_, at) = here.filter(|(body, _)| *body == pin.body)?;
     Some((pin.point(radius) - at).length())
 }
 
@@ -131,8 +132,9 @@ type Kept<'w, 's> = (
     PinKey<'w>,
 );
 
-/// Writes the rows of the pins, how far each is and the line under them.
-fn pins_text((places, typing, me, universe, key): &Kept, faces: &mut Faces) {
+/// Writes the rows of the pins, how far each is and the line under them, each planet read
+/// through `known`.
+fn pins_text((places, typing, me, universe, key): &Kept, faces: &mut Faces, known: &mut Known) {
     for (PinName(index), mut text) in &mut faces.names {
         if let Some(name) = shown(places, typing, *index) {
             text.set_if_neq(Text(name));
@@ -141,28 +143,37 @@ fn pins_text((places, typing, me, universe, key): &Kept, faces: &mut Faces) {
     let Some(universe) = universe else {
         return;
     };
+    known.keep(universe);
     let here = me.spot();
-    let far = |pin: &Pin| match away(pin, here, universe) {
-        Some(metres) => distance_short(metres),
-        None => universe.planet(pin.body).name,
+    let mut far = |pin: &Pin| {
+        let (name, radius) = known.of(universe, pin.body);
+        away(pin, here, radius).map_or_else(|| name.to_string(), distance_short)
     };
     for (PinFar(index), mut text) in &mut faces.far {
         if let Some(pin) = places.pins.get(*index) {
             text.set_if_neq(Text(far(pin)));
         }
     }
-    let picked = places.selected.and_then(|index| places.pins.get(index));
-    let picked = picked.map(|pin| (universe.planet(pin.body).name, away(pin, here, universe)));
-    let said = words(
-        places.pins.len(),
-        picked
-            .as_ref()
-            .map(|(name, metres)| (name.as_str(), *metres)),
-        &pin_key(key),
-    );
+    let said = hint(places, (here, &**universe), known, &pin_key(key));
     for mut text in &mut faces.hint {
         text.set_if_neq(Text(said.clone()));
     }
+}
+
+/// Returns the line under the pins, see [`words`], for a player at `here`, each planet read
+/// through `known`, and `key`, the name of the pin key.
+fn hint(
+    places: &Places,
+    (here, universe): (Option<(BodyId, DVec3)>, &Universe),
+    known: &mut Known,
+    key: &str,
+) -> String {
+    let picked = places.selected.and_then(|index| places.pins.get(index));
+    let picked = picked.map(|pin| {
+        let (name, radius) = known.of(universe, pin.body);
+        (name, away(pin, here, radius))
+    });
+    words(places.pins.len(), picked, key)
 }
 
 /// Writes the list of players, the markers at `friends` in `markers`: their names and their
@@ -188,7 +199,7 @@ pub(super) fn write(
     session: Option<Res<Link>>,
     (mut rows, mut faces): (Rows, Faces),
     mut selected: Query<(&PinRow, &mut Selected)>,
-    mut friends: Local<Vec<usize>>,
+    (mut friends, mut known): (Local<Vec<usize>>, Local<Known>),
 ) {
     friends.clear();
     let found = markers.0.iter().enumerate();
@@ -213,6 +224,6 @@ pub(super) fn write(
     for (PinRow(index), mut chosen) in &mut selected {
         chosen.set_if_neq(Selected(places.selected == Some(*index)));
     }
-    pins_text(&kept, &mut faces);
+    pins_text(&kept, &mut faces, &mut known);
     players_text(&markers.0, &friends, &mut faces);
 }

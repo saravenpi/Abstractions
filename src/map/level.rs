@@ -1,6 +1,6 @@
 //! The levels of the map: a planet spread flat, or the charts of a system, a galaxy and the
-//! universe. The wheel zooms inside one level; a double click goes into a place and Back
-//! comes out of it.
+//! universe. A double click goes into a place and Back goes up one level. In the 3D view and
+//! on a planet the wheel goes in and out of the levels too.
 
 use bevy::math::{DVec2, DVec3};
 use bevy::prelude::*;
@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use super::geo::to_chart;
 use super::me::Me;
 use super::sight::Sight;
+use super::surface::Surface;
 use crate::computer::{Board, Tab};
 use crate::universe::BodyId;
 
@@ -51,13 +52,19 @@ pub fn on_planet(level: Option<Res<Level>>) -> bool {
 }
 
 /// Opens the map on the planet under the player, close on the ground, or on the system chart
-/// in space.
-pub(super) fn open(me: Me, mut level: ResMut<Level>, mut board: ResMut<Board>) {
+/// in space. In orbit the 3D view of the system opens beside the planet below.
+pub(super) fn open(
+    me: Me,
+    mut level: ResMut<Level>,
+    mut board: ResMut<Board>,
+    mut surface: ResMut<Surface>,
+) {
     let spot = me.spot();
     *level = spot.map_or(Level::Chart, |(body, _)| Level::Planet(body));
     if spot.is_some() && board.tab != Tab::System {
         board.show(Tab::System);
     }
+    surface.left = me.over().filter(|_| spot.is_none()).map(|(body, _)| body);
 }
 
 /// Returns `lens` held to the flat map of a planet: from the whole planet to [`CLOSEST`], and

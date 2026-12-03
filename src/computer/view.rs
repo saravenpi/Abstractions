@@ -87,7 +87,7 @@ fn side() -> impl Bundle {
             super::results::search(),
             super::section::body(),
             super::section::details(),
-            super::section::legend()
+            crate::map::legend()
         ],
     )
 }

@@ -15,11 +15,26 @@ fn the_here_rows_say_where_things_are() {
     let home = universe.home();
     let radius = universe.planet(home).radius;
     let feet = Some((home, DVec3::X * radius));
-    assert_eq!(said(Here::You, None, None, &universe), IN_SPACE);
-    assert_eq!(said(Here::You, feet, feet, &universe), coords(DVec3::X));
+    assert_eq!(
+        said(Here::You, None, None, |id| universe.planet(id).name),
+        IN_SPACE
+    );
+    assert_eq!(
+        said(Here::You, feet, feet, |id| universe.planet(id).name),
+        coords(DVec3::X)
+    );
     let base = Some((home, DVec3::X * radius + DVec3::Y * 340.0));
-    assert_eq!(said(Here::Home, base, feet, &universe), "340 m");
+    assert_eq!(
+        said(Here::Home, base, feet, |id| universe.planet(id).name),
+        "340 m"
+    );
     let name = universe.planet(home).name;
-    assert_eq!(said(Here::Home, base, None, &universe), name);
-    assert_eq!(said(Here::Ship, None, feet, &universe), NOWHERE);
+    assert_eq!(
+        said(Here::Home, base, None, |id| universe.planet(id).name),
+        name
+    );
+    assert_eq!(
+        said(Here::Ship, None, feet, |id| universe.planet(id).name),
+        NOWHERE
+    );
 }

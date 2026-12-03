@@ -47,12 +47,33 @@ fn ground() -> App {
     app
 }
 
-/// Presses the right button for one frame.
-fn right_click(app: &mut App) {
+/// Presses the right button for one frame, moves the pointer by `drag` map pixels, then lets
+/// go of it for one frame.
+fn right_drag(app: &mut App, drag: Vec2) {
     let mut buttons = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
     buttons.clear();
     buttons.press(MouseButton::Right);
     app.update();
+    app.world_mut().resource_mut::<Surface>().at += drag;
+    let mut buttons = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+    buttons.clear();
+    buttons.release(MouseButton::Right);
+    app.update();
+}
+
+/// Presses and lets go of the right button without moving.
+fn right_click(app: &mut App) {
+    right_drag(app, Vec2::ZERO);
+}
+
+/// A drag with the right button drops nothing: only a click does.
+#[test]
+fn a_right_drag_drops_no_pin() {
+    let mut app = ground();
+    right_drag(&mut app, Vec2::new(40.0, 0.0));
+    assert!(app.world().resource::<Places>().pins.is_empty());
+    right_click(&mut app);
+    assert_eq!(app.world().resource::<Places>().pins.len(), 1);
 }
 
 /// A right click on bare ground of the flat map drops a pin there, none on a marker, and none

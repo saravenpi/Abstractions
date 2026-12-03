@@ -1,12 +1,11 @@
-//! Computer tests: the wheel by lines and by pixels, the pinch, the drag that
-//! keeps the grabbed point under the pointer, the drift after it and the pan keys.
+//! Computer tests: the wheel by lines, the swipe by pixels, the pinch, the zoom keys, the drag
+//! that keeps the grabbed point under the pointer, the drift after it and the pan keys.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
 use super::coast::{STOP, keyed};
-use super::hand::PIXELS_PER_NOTCH;
 use super::map::SIZE;
 use super::pointer::zoom;
 use super::tests_pointer::{click, point, rig};
@@ -17,36 +16,46 @@ fn scroll(unit: MouseScrollUnit, delta: Vec2) -> AccumulatedMouseScroll {
     AccumulatedMouseScroll { unit, delta }
 }
 
-/// A line of the wheel zooms by one notch, a trackpad or smooth wheel zooms too, a hundred
-/// pixels as much as a line, and a pinch zooms by the share it grew.
+/// A line of the wheel zooms by one notch, a swipe of two fingers zooms nothing and pans by its
+/// pixels, a pinch zooms by the share it grew, and a zoom key held a second is worth a few
+/// notches, none while something is typed.
 #[test]
-fn the_wheel_and_the_trackpad_zoom() {
-    assert_eq!(turn(&scroll(MouseScrollUnit::Line, Vec2::Y)), 1.0);
-    let swipe = scroll(MouseScrollUnit::Pixel, Vec2::new(12.0, -30.0));
-    assert_eq!(turn(&swipe), -30.0 / PIXELS_PER_NOTCH);
-    assert_eq!(turn(&scroll(MouseScrollUnit::Pixel, Vec2::ZERO)), 0.0);
+fn the_wheel_zooms_and_the_trackpad_pans() {
+    let wheel = scroll(MouseScrollUnit::Line, Vec2::Y);
+    assert_eq!((turn(&wheel), super::swipe(&wheel)), (1.0, Vec2::ZERO));
+    let swiped = scroll(MouseScrollUnit::Pixel, Vec2::new(12.0, -30.0));
+    assert_eq!(
+        (turn(&swiped), super::swipe(&swiped)),
+        (0.0, Vec2::new(12.0, -30.0))
+    );
     let hand = Hand {
         pinch: 0.15,
         ..default()
     };
     let notches = hand.notches(0.0);
     assert!((ZOOM_STEP.powf(notches) - 1.15).abs() < 1e-4);
+    let mut keys = ButtonInput::<KeyCode>::default();
+    keys.press(KeyCode::Equal);
+    assert_eq!(zoom_keys(&keys, true, 1.0), KEY_ZOOM);
+    assert_eq!(zoom_keys(&keys, false, 1.0), 0.0);
 }
 
-/// A trackpad scroll over the chart zooms it and never changes the level, however long it lasts.
+/// A swipe over the chart pans it and never zooms it nor changes the level, however long it
+/// lasts.
 #[test]
-fn a_trackpad_scroll_zooms_the_chart_and_keeps_the_level() {
+fn a_trackpad_swipe_pans_the_chart_and_keeps_the_level() {
     let mut app = rig();
     let closer = Lens::default().zoomed(Vec2::splat(SIZE * 0.5), 4.0);
     let mut view = app.world_mut().resource_mut::<MapView>();
     (view.lens, view.goal) = (closer, closer);
     point(&mut app, Vec2::new(60.0, 60.0));
-    app.insert_resource(scroll(MouseScrollUnit::Pixel, Vec2::new(0.0, -400.0)));
-    for _ in 0..60 {
+    app.insert_resource(scroll(MouseScrollUnit::Pixel, Vec2::new(0.0, -4.0)));
+    for _ in 0..10 {
         app.world_mut().run_system_once(zoom).unwrap();
     }
     let view = app.world().resource::<MapView>();
-    assert!(view.goal.zoom < 4.0 && view.tab == Tab::System);
+    assert_eq!(view.goal.zoom, 4.0);
+    assert!(view.goal.centre != closer.centre && view.tab == Tab::System);
     assert_eq!(app.world().resource::<Board>().tab, Tab::System);
 }
 

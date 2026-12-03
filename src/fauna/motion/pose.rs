@@ -11,13 +11,14 @@
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::brace::{held, pawed};
-use super::clear::clear;
+use super::clear::{clear, grounded};
 use super::frame::Role;
 use super::ik::{three_bone, two_bone, unit};
 use super::lane::bend;
 use super::look::tilt;
 use super::rest::{Place, carry, ridden};
 use super::rig::Motion;
+use super::root::heading;
 use super::song::{JAW, Song};
 use crate::life::body::{Body, Locomotion};
 
@@ -124,7 +125,7 @@ impl Motion {
 
     /// Returns part `i`, bone `bone` of leg `leg` of `body`, laid between the joints its leg solver
     /// gives; the first bone of a leg solves the leg into `limbs` from where `base` puts its hip, its
-    /// knee swung clear of the legs beside it posed before.
+    /// knee swung clear of the legs beside it posed before, and kept over the ground under the body.
     fn bone(
         &self,
         body: &Body,
@@ -140,7 +141,10 @@ impl Motion {
                 limbs,
                 self.brace.spun(self.root.turn),
             );
-            limbs[leg] = solved;
+            let hold = self.root.hold.at;
+            let ground =
+                heading(self) * Quat::from_rotation_x(hold.y) * Quat::from_rotation_z(hold.z);
+            limbs[leg] = grounded(solved, ground * Vec3::Y);
         }
         let (from, to) = (limbs[leg][bone.min(3)], limbs[leg][(bone + 1).min(3)]);
         (

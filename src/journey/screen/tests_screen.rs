@@ -127,7 +127,7 @@ fn panning_slides_the_picture() {
 }
 
 /// A first visit is met with words that say where to start; once something is done the
-/// counts of the four branches take their place.
+/// counts of the five branches take their place.
 #[test]
 fn a_first_visit_is_met_with_words() {
     let mut app = app();

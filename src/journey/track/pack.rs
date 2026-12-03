@@ -5,8 +5,8 @@ use bevy::prelude::*;
 
 use super::note;
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
-use crate::craft::pack::SlotEntry;
-use crate::craft::{Held, Pack};
+use crate::craft::pack::{Item, SlotEntry, tier};
+use crate::craft::{Held, Hold, Pack};
 use crate::journey::deed::Deed;
 use crate::journey::progress::Progress;
 
@@ -37,8 +37,37 @@ fn stones(pack: &Pack) -> u32 {
     kinds().enumerate().filter(first).count() as u32
 }
 
+/// Returns the best mining tier of a pickaxe `pack` carries, or 0 with none: a hammer, a maul or
+/// a club is no pickaxe.
+fn picks(pack: &Pack) -> u32 {
+    let hand = |item: &Item| {
+        let build = item.build()?;
+        let intent = item.intent();
+        Some(Held(Some(Hold {
+            id: item.id,
+            intent,
+            build,
+        })))
+    };
+    let pick = |held: &Held| tier::breaker(held) == tier::Breaker::Pick;
+    let tiers = pack.items.iter().filter_map(hand).filter(pick);
+    tiers
+        .map(|held| u32::from(tier::tool_tier(&held)))
+        .max()
+        .unwrap_or(0)
+}
+
+/// Returns the tier of the pick the hardest stone `pack` holds would make as a head, or 0 with
+/// no stone: copper makes 2.
+fn ores(pack: &Pack) -> u32 {
+    let tiers = stuffs(pack)
+        .filter_map(stone)
+        .map(|kind| tier::mineral_tier(kind) + 1);
+    tiers.map(u32::from).max().unwrap_or(0)
+}
+
 /// Returns the level `pack` proves for each deed read from it.
-pub fn carried(pack: &Pack) -> [(Deed, u32); 8] {
+pub fn carried(pack: &Pack) -> [(Deed, u32); 10] {
     let has = |wanted: Stuff| u32::from(stuffs(pack).any(|stuff| stuff == wanted));
     let made = (pack.items.len() + pack.out.len()).saturating_sub(KIT);
     let worn = pack.equipped.iter().flatten().count();
@@ -51,6 +80,8 @@ pub fn carried(pack: &Pack) -> [(Deed, u32); 8] {
         (Deed::Bag, u32::from(pack.backpack.is_some())),
         (Deed::Gun, u32::from(!pack.guns.is_empty())),
         (Deed::Thrown, u32::from(!pack.out.is_empty())),
+        (Deed::Pick, picks(pack)),
+        (Deed::Ore, ores(pack)),
     ]
 }
 

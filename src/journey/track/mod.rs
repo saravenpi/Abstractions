@@ -28,6 +28,8 @@ mod tests_fauna;
 #[cfg(test)]
 mod tests_flight;
 #[cfg(test)]
+mod tests_mine;
+#[cfg(test)]
 mod tests_pack;
 #[cfg(test)]
 mod tests_places;

@@ -15,12 +15,15 @@ pub enum Branch {
     Fly,
     /// Playing with other people.
     Friends,
+    /// The pickaxes, rung by rung, and the ores that make them.
+    Mine,
 }
 
 impl Branch {
     /// Every branch, in the order the screen lists them.
-    pub const ALL: [Branch; 4] = [
+    pub const ALL: [Branch; 5] = [
         Branch::Survive,
+        Branch::Mine,
         Branch::Creatures,
         Branch::Fly,
         Branch::Friends,
@@ -33,6 +36,7 @@ impl Branch {
             Branch::Creatures => "Creatures",
             Branch::Fly => "Fly",
             Branch::Friends => "Friends",
+            Branch::Mine => "Mine",
         }
     }
 
@@ -43,6 +47,7 @@ impl Branch {
             Branch::Creatures => Icon::Animal,
             Branch::Fly => Icon::ShipParked,
             Branch::Friends => Icon::Users,
+            Branch::Mine => Icon::Terrain,
         }
     }
 }

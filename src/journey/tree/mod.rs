@@ -1,10 +1,11 @@
-//! The achievement tree, as data: one root at the landing and four branches. Each branch is a
+//! The achievement tree, as data: one root at the landing and five branches. Each branch is a
 //! list in its own file, with every node after its parent. Nothing here is drawn by hand:
 //! the screen lays the tree out from the `needs` of each node.
 
 mod creatures;
 mod fly;
 mod friends;
+mod mine;
 mod survive;
 
 use super::node::Node;
@@ -14,12 +15,13 @@ pub const ROOT: &str = "awake";
 
 /// The lists of the tree: the root and the survive branch first, then the other branches. The
 /// survive nodes made from hide come after the creatures branch, which holds the hunt they need.
-static TREE: [&[Node]; 5] = [
+static TREE: [&[Node]; 6] = [
     &survive::NODES,
     &creatures::NODES,
     &survive::FROM_HIDE,
     &fly::NODES,
     &friends::NODES,
+    &mine::NODES,
 ];
 
 /// Returns every node of the tree, the root first, each node after its parent, the first of its needs.

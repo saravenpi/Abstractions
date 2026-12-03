@@ -70,7 +70,7 @@ impl Step {
 }
 
 /// The first hour, in order.
-pub static CHAIN: [Step; 15] = [
+pub static CHAIN: [Step; 18] = [
     Step::new(
         "journey",
         "Press {} to open your journey",
@@ -101,6 +101,21 @@ pub static CHAIN: [Step; 15] = [
         "first_tool",
         "Press {} at the bench, make a tool",
         Some(Press::Interact),
+    ),
+    Step::new(
+        "stone_pick",
+        "Press {} and make a stone pickaxe",
+        Some(Press::Pack),
+    ),
+    Step::new(
+        "copper",
+        "Aim at the ground, dig copper 0.6 m down with {}",
+        Some(Press::Pick),
+    ),
+    Step::new(
+        "copper_pick",
+        "Press {} and make a copper pickaxe",
+        Some(Press::Pack),
     ),
     Step::new("first_animal", "Walk up to an animal", None),
     Step::new(

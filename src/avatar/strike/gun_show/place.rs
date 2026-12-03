@@ -9,7 +9,7 @@ use super::super::super::own::Own;
 use super::super::super::rig::globals;
 use super::super::super::show::Shown;
 use super::super::layer::Layer;
-use super::hold::{first_person_offset, in_hands, mouth};
+use super::hold::{dip, first_person_offset, in_hands, mouth};
 use super::{GunModel, WieldedGun};
 use crate::craft::gun::{GunKind, GunState};
 use crate::render::GameCamera;
@@ -70,14 +70,14 @@ fn place_one(
     view: &PlaceView,
     (is_local, shown): (bool, Shown),
     (anim, layer, kind, body_world): (&Anim, Option<&Layer>, GunKind, Transform),
-    (ads, recoil): (f32, f32),
+    (ads, recoil, dip): (f32, f32, f32),
 ) -> (Transform, Option<Vec3>) {
     if is_local
         && shown == Shown::FirstPerson
         && let Ok((cam_tf, cam_of)) = view.cameras.single()
     {
         let cam_world = resolve_world(cam_tf, cam_of, &view.parents);
-        let gun_world = cam_world * first_person_offset(ads, recoil);
+        let gun_world = cam_world * first_person_offset(ads, recoil, dip);
         let in_body =
             GlobalTransform::from(gun_world).reparented_to(&GlobalTransform::from(body_world));
         return (in_body, Some(mouth(gun_world, kind)));
@@ -101,8 +101,11 @@ pub fn place(
 ) {
     let mine = view.own.body().map(|(_, body)| body);
     let shown = view.shown.as_deref().copied().unwrap_or(Shown::FirstPerson);
-    let state_vals = view.state.as_deref().map(|s| (s.ads, s.recoil));
-    let (ads, recoil) = state_vals.unwrap_or((0.0, 0.0));
+    let state_vals = view
+        .state
+        .as_deref()
+        .map(|s| (s.ads, s.recoil, s.reloading));
+    let (ads, recoil, left) = state_vals.unwrap_or((0.0, 0.0, 0.0));
     let mut muzzle_out = None;
     for (body, anim, layer, wielded, of, body_tf) in &bodies {
         let Ok((mut gun_tf, mut vis)) = guns.get_mut(wielded.entity) else {
@@ -113,7 +116,8 @@ pub fn place(
         vis.set_if_neq([Visibility::Inherited, Visibility::Hidden][usize::from(hidden)]);
         let body_world = resolve_world(body_tf, of, &view.parents);
         let spec = (anim, layer, wielded.kind, body_world);
-        let (in_body, muzzle) = place_one(&view, (is_local, shown), spec, (ads, recoil));
+        let brought = dip(left, wielded.kind.stats().reload);
+        let (in_body, muzzle) = place_one(&view, (is_local, shown), spec, (ads, recoil, brought));
         *gun_tf = in_body;
         muzzle_out = muzzle.or(muzzle_out);
     }

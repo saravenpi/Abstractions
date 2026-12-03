@@ -11,13 +11,31 @@ use super::super::tune::HAND_GRIP;
 use crate::craft::gun::GunKind;
 use crate::craft::gun::mesh::{grip, muzzle};
 
-/// Returns the camera-space transform for a firearm held in first person.
-pub fn first_person_offset(ads: f32, recoil: f32) -> Transform {
+/// Returns the camera-space transform for a firearm held in first person, between the hip and the
+/// sights by `ads`, pushed back, climbing and rolling a little with the `recoil` spring, and
+/// brought down, tipped up and rolled over by `dip` while a reload seats a load.
+pub fn first_person_offset(ads: f32, recoil: f32, dip: f32) -> Transform {
     let hip = Vec3::new(0.22, -0.18, -0.38);
     let sight = Vec3::new(0.0, -0.075, -0.32);
     let mut pos = hip.lerp(sight, ads.clamp(0.0, 1.0));
-    pos.z += recoil * 0.08;
-    Transform::from_translation(pos).with_rotation(Quat::from_rotation_x(recoil * 0.22))
+    pos += Vec3::new(-0.04 * dip, -0.12 * dip, 0.08 * recoil + 0.04 * dip);
+    let climb = Quat::from_rotation_x(recoil * 0.22 + 0.35 * dip);
+    let roll = Quat::from_rotation_z(0.05 * recoil + 0.5 * dip);
+    Transform::from_translation(pos).with_rotation(climb * roll)
+}
+
+/// Returns how far a gun whose reload of `total` seconds has `left` seconds to go is brought in, 0
+/// to 1: it comes in over the first quarter, stays while the load seats and goes back over the last.
+pub fn dip(left: f32, total: f32) -> f32 {
+    if left <= 0.0 {
+        return 0.0;
+    }
+    let done = (1.0 - left / total.max(f32::EPSILON)).clamp(0.0, 1.0);
+    let ease = |k: f32| {
+        let k = k.clamp(0.0, 1.0);
+        k * k * (3.0 - 2.0 * k)
+    };
+    ease(4.0 * done) * ease(4.0 * (1.0 - done))
 }
 
 /// Returns the transform of a gun of `kind` whose grip is held at `hand`, its barrel along `aim` and

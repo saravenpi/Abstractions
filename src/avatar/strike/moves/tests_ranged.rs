@@ -1,5 +1,6 @@
 //! Tests of the ranged poses: every hand stays in the reach of its arm, the aim raises the weapon,
-//! a reload ends where it began, and a shot kicks the hands back.
+//! a reload seats a load under the right hand and ends where it began, and a shot kicks the hands
+//! back.
 
 use bevy::prelude::*;
 
@@ -73,6 +74,39 @@ fn a_reload_ends_where_it_began() {
     assert!(middle[1].distance(rest[1]) > 0.2 && middle[0].y < rest[0].y + 1e-3);
     let end = at(0.999);
     assert!(end[0].distance(rest[0]) < 0.01 && end[1].distance(rest[1]) < 0.01);
+}
+
+/// Returns the hands of `hold`, then the axis of the rifle, `reload` of the way through a reload.
+fn reloaded(hold: Hold, reload: f32) -> ([Vec3; 2], Vec3) {
+    let ranged = Ranged {
+        reload,
+        ..default()
+    };
+    let rifle = Family::of_gun(GunKind::MineralRifle);
+    (hands(hold, &ranged), layer(rifle, &ranged, 1.0).axis)
+}
+
+/// Through a reload the free hand goes down to the belt, then up to the well under the right hand,
+/// where it seats the load, and the muzzle of the long gun tips up to meet it.
+#[test]
+fn a_reload_seats_the_load_under_the_right_hand() {
+    for hold in [Hold::One, Hold::Two, Hold::Shoulder] {
+        let ([_, belt], _) = reloaded(hold, 0.35);
+        let (seat, tipped) = reloaded(hold, 0.72);
+        assert!(
+            belt.y < seat[1].y - 0.15,
+            "{hold:?}: the free hand fetches at {belt}"
+        );
+        let gap = seat[1].distance(seat[0]);
+        assert!(
+            gap < 0.15,
+            "{hold:?}: the free hand seats {gap} m off the right hand"
+        );
+        assert!(
+            tipped.y > reloaded(hold, 0.0).1.y + 0.3,
+            "the muzzle tips up"
+        );
+    }
 }
 
 /// A shot pushes both hands back toward the body, and the chest leans back with it.

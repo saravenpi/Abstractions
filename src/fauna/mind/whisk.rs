@@ -1,7 +1,9 @@
-//! The whiskers: a few times a second an animal near the robot casts one ray along each way of its
-//! ring, at chest height, against the solid things of the world that are not the ground (rocks, trees,
-//! placed props, the base, ships), and remembers how far each way is free. Its mind closes the ways
-//! that end on one before it walks into it; the collisions (`super::super::collide`) stay the last guard.
+//! The whiskers: a few times a second an animal near the robot casts its ball along each way of its
+//! ring against the solid things of the world that are not the ground (rocks, trees, placed props, the
+//! base, ships), and remembers how far each way is free. The ball is the one its collisions
+//! (`super::super::collide`) sweep, so it feels every solid thing that can stop it, a crate lower than its
+//! chest too. Its mind closes the ways that end on one before it walks into it; the collisions stay the
+//! last guard.
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
@@ -18,6 +20,7 @@ use crate::fauna::tune::MAX_STEP;
 use crate::fauna::want::Lead;
 use crate::fauna::{Dead, Frozen, gate, walk};
 use crate::life::Species;
+use crate::life::body::Body;
 use crate::player::Player;
 use crate::screens::playing;
 use crate::space::Anchor;
@@ -46,13 +49,18 @@ fn reach(species: &Species) -> (f32, f32) {
     )
 }
 
-/// Casts the whiskers of `beast` of `species` through `cast`, which returns how far a ray from a point
+/// Returns the radius in metres of the ball an animal of `body` meets solid things with, and the height
+/// of its middle over the root: its collisions sweep it and its whiskers cast it.
+pub fn ball(body: &Body) -> (f32, f32) {
+    let radius = capsule(body.length, body.height).0.max(0.2);
+    (radius, (0.5 * body.height).max(radius).max(0.35))
+}
+
+/// Casts the whiskers of `beast` of `species` through `cast`, which returns how far its ball from a point
 /// of its frame along a unit way of it is free within some metres.
 fn sweep(beast: &mut Beast, species: &Species, cast: &dyn Fn(Vec3, Vec3, f32) -> Option<f32>) {
-    let body = &species.body;
-    let (radius, far) = reach(species);
-    let lift = (0.5 * body.height).max(radius).max(0.35);
-    let from = beast.motion.root.at + Vec3::Y * lift;
+    let (_, far) = reach(species);
+    let from = beast.motion.root.at + Vec3::Y * ball(&species.body).1;
     for i in 0..SLOTS {
         let dir = way(i);
         let free = cast(from, Vec3::new(dir.x, 0.0, dir.y), far);
@@ -81,6 +89,24 @@ fn due(beast: &mut Beast, species: &Species, (metres, dt): (f32, f32)) -> bool {
     due
 }
 
+/// Returns the free metres in front of the ball `shape` of `radius` metres cast by `query` from the render
+/// position `origin` along `way` within `far` metres, to the first solid thing `solid` keeps.
+pub(super) fn free(
+    query: &SpatialQuery,
+    (shape, radius): (&Collider, f32),
+    (origin, way, far): (Vec3, Dir3, f32),
+    solid: &dyn Fn(Entity) -> bool,
+) -> Option<f32> {
+    let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
+    let config = ShapeCastConfig {
+        ignore_origin_penetration: true,
+        ..ShapeCastConfig::from_max_distance(far)
+    };
+    let hit =
+        query.cast_shape_predicate(shape, origin, Quat::IDENTITY, way, &config, &filter, solid);
+    hit.map(|h| h.distance + radius)
+}
+
 /// Casts the whiskers of every living drawn animal this machine steers whose turn it is.
 pub fn feel(
     (terrain, anchor, time): (Res<Terrain>, Res<Anchor>, Res<Time>),
@@ -93,7 +119,6 @@ pub fn feel(
         return;
     };
     let robot = anchor.to_frame(robot.translation);
-    let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
     let solid = |e: Entity| e != me && shapes.get(e).is_ok_and(|(c, layers)| !is_ground(c, layers));
     let steered = |b: &Beast| !remote.as_deref().is_some_and(|r| r.contains(b.lead.key()));
     for mut beast in &mut beasts {
@@ -103,16 +128,21 @@ pub fn feel(
         };
         let spot = beast.spot;
         let metres = spot.planet(beast.motion.root.at).distance(robot) as f32;
-        let turn = anchor.rotation_to_render(spot.rot);
+        if !due(&mut beast, species, (metres, time.delta_secs())) {
+            continue;
+        }
+        let (turn, radius) = (anchor.rotation_to_render(spot.rot), ball(&species.body).0);
+        let shape = Collider::sphere(radius);
         let cast = |from: Vec3, dir: Vec3, far: f32| {
             let way = Dir3::new(turn * dir).ok()?;
-            let origin = anchor.to_render(spot.planet(from));
-            let hit = query.cast_ray_predicate(origin, way, far, true, &filter, &solid);
-            hit.map(|h| h.distance)
+            free(
+                &query,
+                (&shape, radius),
+                (anchor.to_render(spot.planet(from)), way, far),
+                &solid,
+            )
         };
-        if due(&mut beast, species, (metres, time.delta_secs())) {
-            sweep(&mut beast, species, &cast);
-        }
+        sweep(&mut beast, species, &cast);
     }
 }
 

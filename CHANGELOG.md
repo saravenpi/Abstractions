@@ -103,6 +103,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the wingsuit the forward key pushes the nose down as hard as the back key pulls it up.
 - Caves sit at new places in every world. A robot saved inside an old cave is set on the ground above it.
 - Multiplayer protocol 8: a 0.14 game cannot play with a 0.13 game or server. Worlds saved by 0.13 load unchanged.
+- The parry window is 0.2 s, and never under 0.12 s on Hard. Pressing the guard again less than 0.5 s after the last press shrinks it to a third, then to nothing; it comes back after 0.5 s of rest or a parry that lands.
+- The boss stomp, charge and spit cannot be parried, only blocked or dodged. As they wind up, a larger crimson star in a ring warns of them, apart from the red glint of a heavy blow you can parry.
+- Each move has its own strength: the third blow of a string lands 1.3 times a light blow, a running blow 1.2, a plunge 1.7 and a heavy blow 1.8, so a spear thrust lands heavy as a heavy blow or a plunge. Holding the button into a heavy blow costs 60 percent more stamina, and stays light when the stamina is not there.
+- Stamina comes back at half its pace while the guard is up.
+- A hit pauses the fight once, for 4 frames on a light blow up to 12 on the heaviest; a glancing blow, a guarded one and a gun round pause shorter.
+- Drawing the bow costs stamina, up to 10 points for a full draw.
 
 ### Fixed
 
@@ -150,6 +156,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Trees and bushes on distant hillsides no longer float over the ground.
 - Mangroves and other shore plants stand in the shallow water at the coast.
 - Caves grow dark as you go down: the light of the sky fades over a second and a half, so cave lights and glowing life stand out.
+- A parry shows: the robot snaps its chest up into the blade instead of flinching.
+- Your own heavy blow no longer flashes the red warning glint over your robot.
+- Staggering the boss, parrying it, or stunning it or putting it to sleep with a round ends its combo and its attack, and it rests before the next combo: that is your opening. A stunned or sleeping animal of a pack no longer takes its turn to attack.
+- The Combat setting also sets how long a pack waits between attacks, and a change of it applies at once to the poise of animals already struck.
+- A blow your guard blocks from the front, high or low, no longer knocks the robot down: it pushes as little as it harms.
+- An animal reels only when a blow breaks its poise, which is also when its attack stops; other blows make it flinch. A small animal whose poise breaks goes down, and the boss goes down only under a blow far past its poise.
+- A blade that glances off shell no longer snaps off the horn or plate it glanced from.
+- A click made during a blow starts the next one only within 0.2 s; an old click no longer fires a blow out of nowhere. A dodge drops it and breaks off a blow you were winding up, and you cannot swing or guard while the dodge makes you untouchable.
+- Poison and fire wear large animals down slower: a long string of fire rounds no longer burns a boss out on its own.
+- In multiplayer, a melee blow on another robot lands where the blade passes through its body, even on a fast swing, hits as hard as the move it is (heavy blows more), and pauses and shakes like a blow on an animal.
+- A dodged animal blow no longer clangs or throws sparks off the robot, and a blow that lands is heard once instead of twice.
+- Lock-on aims at the middle of the animal by its size instead of a fixed 0.8 m, so a big boss is no longer locked at the knees, and the flick that breaks the lock is the same at any frame rate.
 
 ## [0.13.0] - 2026-11-25
 

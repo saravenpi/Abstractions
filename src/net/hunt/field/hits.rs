@@ -47,6 +47,7 @@ pub fn play(
             momentum: blow.momentum,
             by: None,
             kind: kind_of(&blow),
+            parryable: false,
         });
     }
 }

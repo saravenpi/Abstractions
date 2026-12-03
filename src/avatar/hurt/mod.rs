@@ -29,6 +29,8 @@ mod tests_judge;
 #[cfg(test)]
 mod tests_look;
 #[cfg(test)]
+mod tests_peril;
+#[cfg(test)]
 mod tests_stagger;
 #[cfg(test)]
 mod tests_struck;
@@ -106,7 +108,7 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(any_with_component::<Loose>)
                 .in_set(AvatarSet::Animate),
             spark::burst
-                .run_if(on_message::<Blow>.and_then(ready))
+                .run_if(on_message::<crate::combat::Hit>.and_then(ready))
                 .run_if(playing),
             spark::drizzle.run_if(drizzle).run_if(playing),
             spark::fly.run_if(any_with_component::<Spark>),

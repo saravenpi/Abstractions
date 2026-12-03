@@ -1,13 +1,15 @@
-//! Hitstop: the robot and the animal it struck freeze together for a few frames, the animal
-//! shaking from [`SHAKE`] to nothing, the camera too when the local robot is in it. Client-side
-//! only: the server keeps simulating.
+//! Hitstop of a blow of the robot: the animal it struck freezes and shakes from [`SHAKE`] to
+//! nothing, the camera too when the local robot struck it. It keeps no clock of its own: it runs for
+//! as long as the one pause of every hit, [`crate::combat::HitStop`], and lets the animal go when
+//! that ends. Client-side only: the server keeps simulating.
 
 use bevy::prelude::*;
 
 use super::hit::Hit;
+use super::outcome::Outcome;
 use super::recoil::{gain, steady};
-use super::tune::SHAKE;
-use crate::combat::Weight;
+use super::tune::{SHAKE, STOP_WAIT};
+use crate::combat::HitStop;
 use crate::fauna::{Frozen, Part};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
@@ -15,12 +17,10 @@ use crate::settings::{Persistent, Settings};
 /// The hitstop under way, if any.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Default)]
 pub struct Hitstop {
-    /// Seconds left.
+    /// Seconds left of the pause of the fight.
     pub left: f32,
-    /// Seconds it lasts in all.
+    /// Seconds the pause of the fight lasted at its longest.
     pub total: f32,
-    /// The body that struck: its strike stands still meanwhile.
-    pub attacker: Option<Entity>,
     /// The animal struck, frozen meanwhile.
     pub victim: Option<Entity>,
     /// Strength of the shake, 0 to 1, from the settings; 0 when the local robot is not in it for
@@ -38,18 +38,7 @@ pub struct Hitstop {
     pub(super) lens: [Vec3; 2],
 }
 
-/// Returns the hitstop of a blow of `energy` joules, in seconds: the pause of its weight, the one
-/// rule every hit-stop of the game follows.
-pub fn seconds(energy: f32) -> f32 {
-    Weight::of(energy).stop()
-}
-
 impl Hitstop {
-    /// Returns true while the strike of `body` stands still.
-    pub fn holds(&self, body: Entity) -> bool {
-        self.left > 0.0 && self.attacker == Some(body)
-    }
-
     /// Returns the unit direction of the blow in the frame of the animal struck: the axis its parts
     /// shake along.
     fn way(&self, roots: &Query<&GlobalTransform>) -> Vec3 {
@@ -69,15 +58,24 @@ impl Hitstop {
         };
         flip * (self.left / self.total.max(f32::EPSILON)).max(0.0)
     }
+
+    /// Follows the pause of the fight `pause` for one more frame and returns true once it is over: it
+    /// ran and ended, or it never started within [`STOP_WAIT`] frames.
+    pub fn follow(&mut self, pause: &HitStop) -> bool {
+        self.frame += 1;
+        self.left = pause.left;
+        self.total = self.total.max(pause.left);
+        self.left <= 0.0 && (self.total > 0.0 || self.frame > STOP_WAIT)
+    }
 }
 
-/// Run condition: a hitstop is under way or has a victim to let go.
+/// Run condition: a hitstop has a victim to shake or to let go.
 pub fn active(stop: Res<Hitstop>) -> bool {
-    active_now(&stop)
+    stop.victim.is_some()
 }
 
-/// Starts a hitstop from the first blow that lands while none is under way, scaled by the hitstop
-/// setting, and freezes its victim. `local` is the body of the local robot.
+/// Freezes the animal of the first blow that lands while none is frozen, unless the hitstop setting
+/// is off or the blow missed. `local` is the body of the local robot.
 pub fn start(
     mut hits: MessageReader<Hit>,
     settings: Res<Persistent<Settings>>,
@@ -88,32 +86,19 @@ pub fn start(
     let Some(hit) = hits.read().last().copied() else {
         return;
     };
-    let strength = settings.gameplay.hitstop.clamp(0.0, 1.0) * hit.outcome.hitstop();
-    if strength <= 0.0 || active_now(&stop) {
+    let strength = settings.gameplay.hitstop.clamp(0.0, 1.0);
+    if strength <= 0.0 || hit.outcome == Outcome::Miss || stop.victim.is_some() {
         return;
     }
-    let seconds = seconds(hit.blow.energy) * strength;
     let ours = local.body() == Some(hit.attacker);
     *stop = Hitstop {
-        left: seconds,
-        total: seconds,
-        attacker: Some(hit.attacker),
         victim: Some(hit.victim),
-        camera: if ours {
-            settings.gameplay.hitstop.clamp(0.0, 1.0)
-        } else {
-            0.0
-        },
+        camera: if ours { strength } else { 0.0 },
         along: hit.along,
         gain: gain(hit.blow.energy) * hit.outcome.kick(),
         ..default()
     };
     commands.entity(hit.victim).try_insert(Frozen);
-}
-
-/// Returns true while a hitstop is under way.
-fn active_now(stop: &Hitstop) -> bool {
-    stop.left > 0.0 || stop.victim.is_some()
 }
 
 /// The parts of animals, which the shake moves.
@@ -129,18 +114,16 @@ type Lens<'w, 's> = Option<
     >,
 >;
 
-/// Runs the hitstop one frame: the animal and the camera shake less and less, and at the end both
-/// come back to rest and the animal is let go.
+/// Runs the hitstop one frame on the clock of the fight: the animal and the camera shake less and
+/// less, and once the pause ends both come back to rest and the animal is let go.
 pub fn hold(
-    time: Res<Time>,
+    pause: Res<HitStop>,
     mut stop: ResMut<Hitstop>,
     (children, mut parts, roots): (Query<&Children>, Parts, Query<&GlobalTransform>),
     lens: Lens,
     mut commands: Commands,
 ) {
-    stop.left -= time.delta_secs();
-    stop.frame += 1;
-    let done = stop.left <= 0.0;
+    let done = stop.follow(&pause);
     let share = if done { 0.0 } else { stop.shake() };
     let victim = stop.victim;
     let offset = stop.way(&roots) * SHAKE * share;

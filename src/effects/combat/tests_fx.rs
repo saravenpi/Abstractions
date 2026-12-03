@@ -46,7 +46,7 @@ fn the_pool_never_exceeds_its_budget() {
 fn effects_end() {
     let mut fx = Fx::default();
     fx.place(parry(), HERE, None);
-    fx.place(glint(), HERE, None);
+    fx.place(glint(false), HERE, None);
     assert!(fx.live() >= 3);
     for _ in 0..60 {
         fx.step(1.0 / 60.0, false);
@@ -85,7 +85,7 @@ fn a_new_effect_takes_the_oldest_slot() {
     let mut fx = Fx::default();
     assert_eq!(claim(&fx.slots), 0);
     for _ in 0..SLOTS {
-        fx.place(glint(), HERE, None);
+        fx.place(glint(false), HERE, None);
     }
     if let Some(effect) = fx.slots[5].as_mut() {
         effect.age = 0.3;

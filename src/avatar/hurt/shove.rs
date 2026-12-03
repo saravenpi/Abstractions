@@ -7,26 +7,22 @@ use bevy::prelude::*;
 
 use super::super::blow::Blow;
 use super::super::own::Own;
-use super::super::strike::{Dir, Held, Strike};
+use super::super::strike::{Held, Strike};
 use super::dodge::Dodging;
-use super::judge::Defence;
-use super::stagger::{Reel, absorb, capacity, guarded, impulse, reel};
-use super::tune::GUARD_COS;
-use crate::craft::build::mass;
+use super::judge::{Defence, Verdict};
+use super::stagger::{Reel, capacity, guarded, impulse, reel};
 use crate::fauna::senses::tune::ROBOT_KG;
 use crate::player::{Motion, Player};
 use crate::settings::{Combat, Persistent, Settings};
 use crate::space::{Anchor, up};
 
-/// Returns the share of a blow a guard takes when the body is guarding on `guard` and the blow, whose
-/// direction in the frame of the body is `local`, comes at it from that side, holding a tool of
-/// `tool` kilograms: the tool's mass over its mass and the arm's. Nothing when no guard faces the
-/// blow or no tool is held.
-pub fn blocked(guard: Option<Dir>, local: Vec3, tool: Option<f32>) -> Option<f32> {
-    let from_right = -local.x;
-    let faces = |side: f32| side != 0.0 && side * from_right > GUARD_COS;
-    guard.filter(|g| faces(g.side()))?;
-    tool.map(absorb)
+/// Returns the share of a blow the guard takes from its push after `verdict`, the one the harm
+/// reads: the share of a block, nothing for a blow that landed in full.
+pub fn braced(verdict: Verdict) -> Option<f32> {
+    match verdict {
+        Verdict::Blocked(share) => Some(share),
+        _ => None,
+    }
 }
 
 /// Returns the push `dir` in the frame of the body as the right and ahead of it, for the body `placed`.
@@ -44,8 +40,8 @@ pub fn upright(anchor: &Anchor, at: Vec3, dir: Vec3) -> Vec3 {
 }
 
 /// Shoves the local robot by every blow that landed on it: its velocity grows by the impulse along the
-/// blow, cut by a guard on the side of the blow, and its body staggers or falls by the impulse over
-/// what its stance absorbs. A blow its defence dodged or parried does not push it.
+/// blow, cut by a guard that blocked it as the harm judged it, and its body staggers or falls by the
+/// impulse over what its stance absorbs. A blow its defence dodged or parried does not push it.
 pub fn shove(
     mut blows: MessageReader<Blow>,
     (anchor, own, settings): (Res<Anchor>, Own, Option<Res<Persistent<Settings>>>),
@@ -67,11 +63,11 @@ pub fn shove(
     let defence = Defence::of(Some(strike), held, dodge, parry);
     for blow in blows.read() {
         let local = local_push(placed, blow.dir);
-        if defence.verdict(local).spares() {
+        let verdict = defence.against(blow.parryable).verdict(local);
+        if verdict.spares() {
             continue;
         }
-        let tool = held.map(|h| mass(&h.build.pieces()));
-        let share = blocked(strike.guarding(), local, tool);
+        let share = braced(verdict);
         let speed = guarded(impulse(blow.momentum, ROBOT_KG), share);
         let flat = upright(&anchor, at.translation, blow.dir);
         motion.velocity += flat * speed;

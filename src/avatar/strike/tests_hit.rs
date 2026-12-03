@@ -1,5 +1,5 @@
 //! Tests of hits: the sweep meets the hurtbox of a part, the sweet spot, the blow and the
-//! kickback, and the hitstop frames.
+//! kickback, and the one hit-stop a blow follows.
 
 use bevy::prelude::*;
 
@@ -7,8 +7,9 @@ use super::hit::{Bounds, radius, sweet, touch};
 use super::recoil::{gain, steady};
 use super::sense::landed;
 use super::stage::{blade, club};
-use super::stop::{Hitstop, seconds};
-use super::tune::{KICK, SWEET_FLOOR};
+use super::stop::Hitstop;
+use super::tune::{KICK, STOP_WAIT, SWEET_FLOOR};
+use crate::combat::HitStop;
 
 /// A unit box at the origin.
 const BOX: Bounds = Bounds {
@@ -79,12 +80,22 @@ fn a_blow_carries_the_swing() {
     assert!((0.0..=KICK).contains(&light));
 }
 
-/// The hitstop is the pause of the weight of the blow: longer for more energy, from 4 to 11 frames.
+/// The hitstop of a blow keeps no clock of its own: it follows the one pause of the fight and ends
+/// with it, and lets go of an animal whose pause never started.
 #[test]
-fn the_hitstop_grows_with_energy() {
-    assert!((seconds(0.0) - 4.0 / 60.0).abs() < 1e-6);
-    assert!(seconds(0.0) < seconds(150.0) && seconds(150.0) < seconds(10_000.0));
-    assert!((seconds(10_000.0) - 11.0 / 60.0).abs() < 1e-6);
+fn one_hit_stop_per_hit() {
+    let mut stop = Hitstop::default();
+    let mut pause = HitStop { left: 0.1 };
+    assert!(!stop.follow(&pause));
+    assert_eq!((stop.left, stop.total), (0.1, 0.1));
+    pause.left = 0.05;
+    assert!(!stop.follow(&pause));
+    assert_eq!((stop.left, stop.total), (0.05, 0.1));
+    pause.left = 0.0;
+    assert!(stop.follow(&pause));
+    let (mut lone, none) = (Hitstop::default(), HitStop::default());
+    assert!(!lone.follow(&none));
+    assert!((0..STOP_WAIT).any(|_| lone.follow(&none)));
 }
 
 /// A blow kicks the camera along its direction, by more for more energy, and the kick is gone when

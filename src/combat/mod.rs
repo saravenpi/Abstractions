@@ -134,6 +134,9 @@ pub struct Swing {
     pub phase: Phase,
     /// Whether it is a heavy or charged attack.
     pub heavy: bool,
+    /// Whether a guard raised in time parries its blow: false for an attack that can only be
+    /// blocked or dodged, which the effects warn of with their own sign.
+    pub parryable: bool,
 }
 
 /// A dodge or a parry, for effects and AI.

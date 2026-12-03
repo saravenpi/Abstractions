@@ -140,9 +140,9 @@ fn meet(
 }
 
 /// Sweeps every swing in flight that has landed nothing yet against the parts of the animals and
-/// sends the first blow it lands. What the swing came to decides what the tool does next: a clean
-/// blow that gives energy back stuns it for a moment, a blunt one that the body took stops it and
-/// sets it back, a glance carries on.
+/// sends the first blow it lands, its energy times the motion value of the move. What the swing
+/// came to decides what the tool does next: a clean blow that gives energy back stuns it for a
+/// moment, a blunt one that the body took stops it and sets it back, a glance carries on.
 pub fn sense(
     mut bodies: Query<(Entity, &GlobalTransform, &mut Strike, &Held)>,
     (parts, creatures, beasts): (Parts, Query<(), Live>, Query<&Beast>),
@@ -160,23 +160,23 @@ pub fn sense(
         let Some((part, victim, met)) = first_contact(&parts, &creatures, (was, now), pad) else {
             continue;
         };
-        let at = met.at;
-        let (blow, stun) = landed(held, now, at);
+        let (mut blow, stun) = landed(held, now, met.at);
+        blow.energy *= strike.chain.row().motion();
         let along = (now[1] - was[1]).normalize_or_zero();
         let tip = held.build.head.material.stiffness;
-        let met = meet(
+        let (outcome, bounce) = meet(
             (&beasts, &terrain),
             (part, victim, met.normal),
             (&blow, along, tip),
         );
         let timing = timed(&strike, held);
         strike.landed = true;
-        strike.result = met.0;
-        if let Some(act) = after(met.0, stun, t / timing.swing.max(f32::EPSILON), met.1) {
+        strike.result = outcome;
+        if let Some(act) = after(outcome, stun, t / timing.swing.max(f32::EPSILON), bounce) {
             strike.act = act;
         }
-        let mut sent = hit(held, body, (victim, part, at), (blow, along));
-        sent.outcome = met.0;
+        let mut sent = hit(held, body, (victim, part, met.at), (blow, along));
+        sent.outcome = outcome;
         hits.write(sent);
     }
 }

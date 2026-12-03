@@ -1,20 +1,23 @@
-//! Reactions of animals: every blow that lands on an animal jolts its motion by weight and by
-//! direction, whoever struck it.
+//! Reactions of animals: every blow that lands on an animal jolts its motion by its poise and by
+//! direction, whoever struck it. What the body shows follows the rule of the fight: it staggers
+//! only when the blow broke its poise, as its attack stops only then.
 
 use bevy::prelude::*;
 
-use crate::combat::{Hit, Weight};
+use super::tune::{DOWN_POISE, DOWN_SHARE};
+use crate::combat::{Hit, Poise};
 use crate::fauna::Beast;
 use crate::fauna::motion::jolt::{Jolt, Shock};
 
-/// Returns the shock a blow of `weight` gives an animal: a stagger for a light blow that broke its
-/// guard or its poise, else by the weight.
-pub fn shock(weight: &Weight, broke: bool) -> Shock {
-    match weight {
-        Weight::Light if broke => Shock::Stagger,
-        Weight::Light => Shock::Flinch,
-        Weight::Heavy => Shock::Stagger,
-        Weight::Crushing => Shock::Down,
+/// Returns the shock a blow of `joules` gives an animal whose whole poise is `poise` joules, when
+/// known: a flinch unless it `broke` the poise; then the body buckles when it is small, or when the
+/// blow carried [`DOWN_SHARE`] of its poise, and staggers otherwise.
+pub fn shock(broke: bool, joules: f32, poise: Option<f32>) -> Shock {
+    let down = |max: f32| max < DOWN_POISE || joules >= DOWN_SHARE * max;
+    match (broke, poise) {
+        (false, _) => Shock::Flinch,
+        (true, Some(max)) if down(max) => Shock::Down,
+        (true, _) => Shock::Stagger,
     }
 }
 
@@ -26,14 +29,17 @@ pub fn push(normal: Vec3, root: Quat, heading: Quat) -> Vec2 {
     Vec2::new(local.x, -local.z)
 }
 
-/// Jolts every living animal a blow landed on. A blow as strong takes the place of a jolt under
+/// Jolts every living animal a blow landed on. A stronger blow takes the place of a jolt under
 /// way, from where the body stands; a weaker one adds nothing.
-pub fn jolt(mut hits: MessageReader<Hit>, mut beasts: Query<(&GlobalTransform, &mut Beast)>) {
+pub fn jolt(
+    mut hits: MessageReader<Hit>,
+    mut beasts: Query<(&GlobalTransform, &mut Beast, Option<&Poise>)>,
+) {
     for hit in hits.read() {
-        let Ok((placed, mut beast)) = beasts.get_mut(hit.on) else {
+        let Ok((placed, mut beast, poise)) = beasts.get_mut(hit.on) else {
             continue;
         };
-        let shock = shock(&hit.weight, hit.broke);
+        let shock = shock(hit.broke, hit.joules, poise.map(|p| p.max));
         let held = beast
             .motion
             .jolt

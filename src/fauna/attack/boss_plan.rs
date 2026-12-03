@@ -23,7 +23,8 @@ use crate::fauna::senses::Stance;
 use crate::life::Species;
 
 /// Returns the swing of the attack `special` of the animal `entity` when it entered a phase it has not
-/// told yet, and marks it told: the stomp and the charge are heavy.
+/// told yet, and marks it told: the stomp and the charge are heavy, and no special can be parried,
+/// since a wave, a run or a glob has no blade to turn aside.
 pub(super) fn said(entity: Entity, mind: &mut BossMind, special: BossSpecial) -> Option<Swing> {
     let (t, beat) = (mind.timer, mind.beat);
     let phase = match t {
@@ -39,6 +40,7 @@ pub(super) fn said(entity: Entity, mind: &mut BossMind, special: BossSpecial) ->
             move_id: step.code(),
             phase,
             heavy: step.big(),
+            parryable: false,
         }
     })
 }

@@ -5,11 +5,12 @@
 use bevy::prelude::*;
 
 use super::feel::of_blow;
-use super::lock::{pick, toward};
+use super::lock::{flicked, pick, toward};
 use super::shake::Shake;
 use crate::combat::Weight;
 use crate::render::CameraShake;
 use crate::settings::Shake as Setting;
+use crate::view::Look;
 
 /// One frame at 60 per second.
 const FRAME: f32 = 1.0 / 60.0;
@@ -116,4 +117,18 @@ fn the_lock_picks_and_turns() {
         (turn.x - std::f32::consts::FRAC_PI_4).abs() < 1e-5 && turn.y.abs() < 1e-5,
         "{turn}"
     );
+}
+
+/// A flick breaks the lock by how fast the mouse turns, not by how far in one frame: a steady turn
+/// of 3 radians a second keeps it at 30 and at 144 frames a second, one of 10 breaks it at both.
+#[test]
+fn a_flick_is_the_same_at_any_frame_rate() {
+    for dt in [1.0 / 30.0, 1.0 / 144.0] {
+        let turn = |speed: f32| Look {
+            yaw_delta: speed * dt,
+            ..Look::default()
+        };
+        assert!(!flicked(&turn(3.0), dt), "{dt}");
+        assert!(flicked(&turn(10.0), dt), "{dt}");
+    }
 }

@@ -44,3 +44,11 @@ pub const PARRY: [f32; 3] = [0.12, 0.15, 0.2];
 /// Seconds over which the offsets of a reaction cut short fade out under the one that takes its
 /// place: about the length of a flinch building and holding.
 pub const BLEND: f32 = 0.1;
+
+/// Whole poise under which a poise break buckles an animal to the ground rather than staggering
+/// it, in joules: the poise of a body of about 150 kg.
+pub const DOWN_POISE: f32 = 300.0;
+
+/// Share of its whole poise a single blow must carry to buckle a larger animal whose poise it
+/// broke, unitless.
+pub const DOWN_SHARE: f32 = 1.5;

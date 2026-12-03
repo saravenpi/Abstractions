@@ -94,20 +94,21 @@ pub fn breaks(
         hunted.victims.clear();
         return;
     };
-    let victims = std::mem::take(&mut hunted.victims);
-    for (victim, left) in victims {
-        let Ok((creature, beast)) = animals.get(victim) else {
-            continue;
+    let Hunted {
+        victims, broken, ..
+    } = &mut *hunted;
+    victims.retain_mut(|(victim, left)| {
+        let Ok((creature, beast)) = animals.get(*victim) else {
+            return false;
         };
         let animal = key_of(&location, creature);
-        let sent = hunted.broken.entry(animal).or_insert(0);
+        let sent = broken.entry(animal).or_insert(0);
         let fresh = beast.wits.broken.0 & !*sent;
         *sent |= fresh;
         for part in (0..64u8).filter(|part| fresh >> part & 1 == 1) {
             link.send(ClientMsg::Hunt(Act::Broke { animal, part }));
         }
-        if left > 1 {
-            hunted.victims.push((victim, left - 1));
-        }
-    }
+        *left = left.saturating_sub(1);
+        *left > 0
+    });
 }

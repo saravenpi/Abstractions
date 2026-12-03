@@ -4,17 +4,25 @@
 use bevy::prelude::*;
 
 use super::beast::{push, shock};
-use crate::combat::Weight;
+use super::tune::DOWN_POISE;
+use crate::combat::Poise;
 use crate::fauna::motion::brace::Brace;
 use crate::fauna::motion::jolt::{Jolt, Shock};
 
-/// A light blow flinches, a broken guard staggers, a heavy blow staggers, a crushing one buckles.
+/// A blow that does not break the poise only flinches, however heavy, even a 600 J blow on a boss;
+/// a poise break staggers a big body and buckles a small one, and a blow far past the poise of a
+/// big body buckles it too.
 #[test]
-fn each_weight_gives_its_shock() {
-    assert_eq!(shock(&Weight::Light, false), Shock::Flinch);
-    assert_eq!(shock(&Weight::Light, true), Shock::Stagger);
-    assert_eq!(shock(&Weight::Heavy, false), Shock::Stagger);
-    assert_eq!(shock(&Weight::Crushing, false), Shock::Down);
+fn the_poise_picks_the_shock() {
+    let boss = Poise::of(2000.0, 1.0).max;
+    let fox = Poise::of(10.0, 1.0).max;
+    assert!(fox < DOWN_POISE && boss > DOWN_POISE);
+    assert_eq!(shock(false, 600.0, Some(boss)), Shock::Flinch);
+    assert_eq!(shock(false, 600.0, Some(fox)), Shock::Flinch);
+    assert_eq!(shock(true, 0.6 * boss, Some(boss)), Shock::Stagger);
+    assert_eq!(shock(true, 2.0 * boss, Some(boss)), Shock::Down);
+    assert_eq!(shock(true, 0.5 * fox, Some(fox)), Shock::Down);
+    assert_eq!(shock(true, 100.0, None), Shock::Stagger);
 }
 
 /// A blow on the face of an animal facing -Z, whose struck surface faces ahead, pushes it back.

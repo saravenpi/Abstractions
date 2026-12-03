@@ -6,17 +6,16 @@ use bevy::ecs::system::SystemParam;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 
+use super::super::hurt::Dodging;
 use super::super::{Avatar, AvatarPose, Mode};
 use super::act::{Act, Ask, Strike};
 use super::dir::{Dir, Strokes};
 use super::held::Held;
 use super::moves::tune::PLUNGE_HEIGHT;
 use super::moves::{Context, Family, advance, swing_phase};
-use super::stop::Hitstop;
-use crate::combat::tune::SWING_COST;
+use super::pay::pay;
 use crate::combat::{HitStop, Swing};
 use crate::condition::Stamina;
-use crate::craft::build::mass;
 use crate::craft::{Pack, wield::pressed};
 use crate::player::Player;
 use crate::settings::{Persistent, Settings};
@@ -114,12 +113,14 @@ fn tell(
         move_id: now.chain.id(Family::of_shape(held)),
         phase,
         heavy: now.chain.heavy,
+        parryable: true,
     });
 }
 
 /// Reads the mouse and the keys into the strike of the local robot and tells every change of the
-/// phase of its blow. A swing starts only when the stamina pays for it. The strike stands still during a hitstop it is in, and a tool slung over the
-/// back is stowed once the stow ends.
+/// phase of its blow. A swing starts, and turns heavy, only when the stamina pays for it, and never
+/// inside the invulnerability of a dodge. The strike stands still during a hitstop, and a tool
+/// slung over the back is stowed once the stow ends.
 pub fn ask(
     (time, buttons, keys): (
         Res<Time>,
@@ -133,53 +134,45 @@ pub fn ask(
         Res<Persistent<Settings>>,
         Option<ResMut<Stamina>>,
     ),
-    mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose)>,
+    mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose, Option<&Dodging>)>,
     (mut loose, mut swings): (MessageWriter<Loose>, MessageWriter<Swing>),
 ) {
     let now = time.elapsed_secs();
     strokes.push(now, motion.delta);
     let dir = strokes.dir(now);
     let Some(body) = robot.body() else { return };
-    let Ok((mut strike, mut held, pose)) = bodies.get_mut(body) else {
+    let Ok((mut strike, mut held, pose, dodge)) = bodies.get_mut(body) else {
         return;
     };
     toggle(pack.as_deref(), &keys, (&mut held, &mut strike));
     let has_gun = pack.as_deref().is_some_and(|p| p.held_gun().is_some());
-    let moment = context(pose).filter(|_| held.out && !has_gun);
+    let dashing = dodge.is_some_and(Dodging::untouchable);
+    let moment = context(pose).filter(|_| held.out && !has_gun && !dashing);
     let ask = asked(
         (&buttons, &keys),
         settings.controls.keys.throw,
         moment.is_some(),
         dir,
     );
-    let dt = stilled(&stops, body, time.delta_secs());
+    let dt = stilled(&stops, time.delta_secs());
     let (was, stowing) = (*strike, matches!(strike.act, Act::Stow(_)));
     if let Some(share) = advance(&mut strike, &held, &ask, moment.unwrap_or_default(), dt) {
         loose.write(Loose { body, share });
     }
-    let begun = matches!(strike.act, Act::Windup(_)) && !matches!(was.act, Act::Windup(_));
-    if begun && !stamina.as_deref_mut().is_none_or(|s| s.spend(cost(&held))) {
-        *strike = was;
-    }
+    pay(stamina.as_deref_mut(), &held, (&was, &mut *strike));
     tell(&mut swings, body, (&was, &strike), &held);
     if stowing && !matches!(strike.act, Act::Stow(_)) {
         held.out = false;
     }
 }
 
-/// Returns the stamina a swing of `held` costs: a base and a share per kilogram of the tool.
-pub fn cost(held: &Held) -> f32 {
-    SWING_COST[0] + SWING_COST[1] * mass(&held.build.pieces())
-}
+/// The one hit-stop of the fight, which pauses every strike.
+type Stops<'w> = Option<Res<'w, HitStop>>;
 
-/// The hitstops a strike stands still in: the one of the strike systems, held by the body that
-/// struck, and the one of the combat, which pauses every fight.
-type Stops<'w> = (Res<'w, Hitstop>, Option<Res<'w, HitStop>>);
-
-/// Returns the seconds the strike of `body` runs this frame of `dt` seconds: none while a hitstop
-/// holds it.
-fn stilled((stop, pause): &Stops, body: Entity, dt: f32) -> f32 {
-    let held = stop.holds(body) || pause.as_deref().is_some_and(|pause| pause.left > 0.0);
+/// Returns the seconds a strike runs this frame of `dt` seconds: none while the hit-stop holds the
+/// fight.
+fn stilled(pause: &Stops, dt: f32) -> f32 {
+    let held = pause.as_deref().is_some_and(|pause| pause.left > 0.0);
     if held { 0.0 } else { dt }
 }
 

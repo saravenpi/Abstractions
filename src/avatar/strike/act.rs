@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use super::deflect::Deflect;
 use super::dir::Dir;
 use super::feel::tune::STOW;
 use super::held::Held;
@@ -58,6 +59,8 @@ pub struct Strike {
     pub aim: Option<Vec3>,
     /// Where the body is in its string of blows.
     pub chain: Chain,
+    /// The recent guard presses, which shrink the parry window when they come too fast.
+    pub deflect: Deflect,
 }
 
 impl Strike {
@@ -66,10 +69,11 @@ impl Strike {
         matches!(self.act, Act::Guard(_)).then_some(self.dir)
     }
 
-    /// Returns true while the guard was raised less than `window` seconds ago: a blow on its side
-    /// now is parried, not only blocked. See [`Held::parry`] for the window of a tool.
+    /// Returns true while the guard was raised less than `window` seconds ago, shrunk by guard
+    /// presses made too fast: a blow on its side now is parried, not only blocked. See
+    /// [`Held::parry`] for the window of a tool.
     pub fn parries(&self, window: f32) -> bool {
-        matches!(self.act, Act::Guard(t) if t < window)
+        matches!(self.act, Act::Guard(t) if t < window * self.deflect.share())
     }
 }
 

@@ -3,15 +3,14 @@
 
 use bevy::prelude::*;
 
-use super::stop::{Hitstop, seconds};
+use super::stop::Hitstop;
 use super::tune::{CAMERA_KICK, CAMERA_SHAKE};
-use crate::combat::tune::STOP_SECONDS;
+use crate::combat::stop::{longest, seconds};
 
-/// Returns how hard a blow of `energy` joules kicks the camera, from 0.5 for the lightest hitstop to 2
-/// for the longest: it follows the length of the hitstop.
+/// Returns how hard a blow of `energy` joules kicks the camera, from 0.5 for no hit-stop to 2 for
+/// the longest: it follows the length of the hit-stop.
 pub fn gain(energy: f32) -> f32 {
-    let (least, most) = (STOP_SECONDS[0], STOP_SECONDS[2]);
-    0.5 + 1.5 * (seconds(energy) - least) / (most - least)
+    0.5 + 1.5 * seconds(energy) / longest()
 }
 
 /// Moves the local `camera`, whose place in the world is `global`, by the shake of `stop` at `share`

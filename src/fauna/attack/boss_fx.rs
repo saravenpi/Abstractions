@@ -106,9 +106,8 @@ pub(super) fn spawn_spit(
     }
 }
 
-/// Returns the materials of a glob of `colour` that glows by `glow`: the ball, shining and lit, that
-/// glows a little even from an animal with no gland so it reads against any ground, and its trail,
-/// unlit and translucent.
+/// Returns the materials of a glob of `colour` that glows by `glow`: the ball, lit, glowing a little
+/// even with no gland so it reads against any ground, and its trail, unlit and translucent.
 fn looks(
     materials: &mut Assets<StandardMaterial>,
     (colour, glow): ([f32; 3], f32),
@@ -185,6 +184,7 @@ fn end(out: &mut Ends, anchor: &Anchor, glob: &BossProjectile, hit: bool) {
             momentum,
             by: None,
             kind: crate::combat::Blow::Spit,
+            parryable: false,
         });
     }
     out.sounds.write(thud(at, joules, (momentum, true)));

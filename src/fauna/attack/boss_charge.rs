@@ -139,5 +139,6 @@ fn ram(ctx: &BossCtx, (beast, mind): (&Beast, &BossMind), species: &Species, rob
         momentum: meets(Kind::Charge, species.history.mass) * mind.pace,
         by: None,
         kind: [crate::combat::Blow::Blunt, crate::combat::Blow::Pierce][usize::from(horned)],
+        parryable: false,
     }
 }

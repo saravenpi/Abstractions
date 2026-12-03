@@ -12,6 +12,7 @@ mod tests;
 use lock::Lock;
 use shake::Shake;
 
+use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
@@ -81,7 +82,10 @@ pub(super) fn combat(app: &mut App) {
         )
         .add_systems(
             Update,
-            (lock::toggle, lock::steer.run_if(lock::locked))
+            (
+                lock::toggle.run_if(input_just_pressed(lock::LOCK)),
+                lock::steer.run_if(lock::locked),
+            )
                 .chain()
                 .after(ViewSet::Input)
                 .before(ViewSet::Rig)

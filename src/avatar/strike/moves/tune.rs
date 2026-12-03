@@ -97,12 +97,27 @@ pub const RANGED: [f32; 6] = [0.17, 0.28, 0.25, 0.30, 0.40, 0.30];
 /// heavier than its family usual swings a little slower, never past these.
 pub const PACE: (f32, f32) = (0.8, 1.25);
 
+/// Motion values of the moves, in the order of `Kind::ALL`: the factor the energy of the build is
+/// multiplied by for each blow, unitless. Monster Hunter multiplies the raw damage of every move by
+/// its own motion value (https://monsterhunterworld.wiki.fextralife.com/Weapon+Mechanics), so a
+/// heavy blow is worth its windup: a thrust of 60 J lands heavy (100 J or more) as a heavy blow
+/// or a plunge.
+pub const MOTION: [f32; 6] = [1.0, 1.0, 1.3, 1.8, 1.2, 1.7];
+
+/// Share of the cost of a swing a blow pays again when the held button turns it heavy, unitless.
+pub const HEAVY_COST: f32 = 0.6;
+
 /// How much deeper the chest coils at the end of a heavy wind-up than at the cocked key, unitless.
 pub const HEAVY_COIL: f32 = 0.6;
 
 /// How much further the legs step into a heavy, running or plunging blow, unitless, on top of the
 /// step of a light one.
 pub const COMMIT: f32 = 0.5;
+
+/// Seconds a click made while the hands are busy is kept for the next blow: about 12 frames at 60
+/// frames per second, a little longer than the 0.1 to 0.15 s action games buffer, so a click a beat
+/// early still chains but one made long before does not fire out of nowhere.
+pub const BUFFER: f32 = 0.2;
 
 /// Least free height under the body for a click to plunge rather than swing, in metres.
 pub const PLUNGE_HEIGHT: f32 = 0.6;

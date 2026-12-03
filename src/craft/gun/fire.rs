@@ -7,8 +7,9 @@ use bevy::prelude::*;
 use super::ads::{FLASH_INTENSITY, ads_step};
 use super::reload::{LOAD_KEY, RELOAD_KEY, consume_round, tick_reload};
 use super::trigger::{Finger, cone, pull, spread_dir};
-use super::{GunKind, GunState, Load, MuzzleFlash, ShotFired};
-use crate::condition::luck;
+use super::{Ammo, GunKind, GunState, Load, MuzzleFlash, ShotFired};
+use crate::combat::tune::DRAW_COST;
+use crate::condition::{Stamina, luck};
 use crate::craft::Pack;
 use crate::craft::matter::Mineral;
 use crate::effects::Fling;
@@ -42,6 +43,16 @@ pub struct FireOut<'w> {
     gunshots: MessageWriter<'w, crate::audio::Gunshot>,
     /// Muzzle smoke fleck burst writer.
     flings: MessageWriter<'w, Fling>,
+    /// What the draw of a bow spends.
+    stamina: Option<ResMut<'w, Stamina>>,
+}
+
+/// Spends the stamina of a draw of `power` of a full one when a gun of `kind` shoots arrows.
+fn tire(out: &mut FireOut, kind: GunKind, power: f32) {
+    let drawn = kind.stats().ammo == Ammo::Arrow;
+    if let Some(stamina) = out.stamina.as_deref_mut().filter(|_| drawn) {
+        stamina.spend(DRAW_COST * power);
+    }
 }
 
 /// Spawns the warm muzzle light and dark gunsmoke puff at `origin` along `dir`.
@@ -107,7 +118,7 @@ fn reload(io: &FireIo, (pack, state): (&mut Pack, &mut GunState), gun_id: u32, d
 }
 
 /// Emits audio, a [`ShotFired`] per pellet, muzzle flash, and smoke for a round of `load`
-/// discharged with `power` of a full draw.
+/// discharged with `power` of a full draw, and spends the stamina of the draw of a bow.
 fn emit_shot(
     io: &mut FireIo,
     out: &mut FireOut,
@@ -115,6 +126,7 @@ fn emit_shot(
     (kind, barrel, ammo): (GunKind, Mineral, Mineral),
     (wear, power, load): (f32, f32, Load),
 ) {
+    tire(out, kind, power);
     let (cam_pos, cam_fwd) = aim(io);
     let origin = state
         .muzzle_world

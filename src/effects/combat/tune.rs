@@ -84,6 +84,13 @@ pub const GLINT: [f32; 3] = [3.0, 0.9, 0.3];
 /// Size and life of the glint of a heavy windup.
 pub const GLINT_LOOK: (f32, f32) = (0.5, 0.4);
 
+/// Colour of the warning over a body winding up a blow a guard cannot parry: a deep crimson.
+pub const PERIL: [f32; 3] = [3.0, 0.1, 0.15];
+
+/// Size and life of the warning of a blow a guard cannot parry, metres and seconds: larger and
+/// longer than the glint, so it reads at a glance.
+pub const PERIL_LOOK: (f32, f32) = (0.8, 0.6);
+
 /// Metres over its feet the glint of a body with no drawn part stands, and a parry flashes.
 pub const LIFT: f32 = 1.1;
 

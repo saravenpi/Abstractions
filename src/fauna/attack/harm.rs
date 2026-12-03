@@ -5,9 +5,11 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use super::boss_mind::BossMind;
+use super::fight::Grit;
 use super::fracture::{breaks, detaches};
 use super::gesture::Flinch;
-use super::poised::{reel, steered, strain};
+use super::poised::{Stops, grit_of, reel, steered, strain};
 use super::slay::slay;
 use super::timing::Attacking;
 use super::tune::FLINCH_PUSH;
@@ -48,14 +50,17 @@ pub struct Harm<'w> {
     time: Res<'w, Time>,
     remote: Option<Res<'w, RemoteFauna>>,
     settings: Option<Res<'w, Persistent<Settings>>>,
+    grit: Option<Res<'w, Grit>>,
 }
 
-/// A living animal a blow finds: its body, its wounds, its poise and the attack it is making.
+/// A living animal a blow finds: its body, its wounds, its poise, the attack it is making and the
+/// mind of a boss.
 type Struck = (
     &'static mut Beast,
     Option<&'static mut Wounds>,
     Option<&'static Poise>,
     Option<&'static mut Attacking>,
+    Option<&'static mut BossMind>,
 );
 
 /// Returns what the robot struck is told: the hit of `hit`, whether it broke the poise and
@@ -73,7 +78,7 @@ fn told(hit: &Hit, broke: bool, killed: bool) -> combat::Hit {
         at: hit.at,
         normal: -hit.along,
         blow,
-        weight: Weight::of(hit.blow.energy),
+        weight: Weight::of(hit.blow.energy * hit.outcome.harm()),
         joules: hit.blow.energy * hit.outcome.harm(),
         guarded: false,
         broke,
@@ -123,15 +128,17 @@ fn flinch(
         .insert(Flinch { push, age: 0.0 });
 }
 
-/// Breaks the part `index` of `beast` when the blow carried more than it can take: it is marked
-/// broken, and a part on a stalk of its own falls off and gives its tissue at once.
+/// Breaks the part `index` of `beast` when the blow carried more than it can take, a glance only its
+/// share: it is marked broken, and a part on a stalk of its own falls off and gives its tissue at
+/// once.
 fn snap(
     commands: &mut Commands,
     (hit, wounds): (&Hit, Wounds),
     (beast, species): (&mut Beast, &Species),
     (index, asks): (usize, &mut MessageWriter<Harvest>),
 ) {
-    if beast.wits.broken.has(index) || !breaks(species, index, hit.blow.energy) {
+    if beast.wits.broken.has(index) || !breaks(species, index, hit.blow.energy * hit.outcome.harm())
+    {
         return;
     }
     beast.wits.broken = beast.wits.broken.with(index);
@@ -147,12 +154,12 @@ fn snap(
 }
 
 /// Drains the poise of `beast` of `species` by `hit` and staggers it along the blow when it breaks;
-/// only the machine that steers it stops its `attack`. Returns whether it broke.
+/// only the machine that steers it stops what `stops` holds. Returns whether it broke.
 fn unbalance(
     commands: &mut Commands,
     (hit, ctx): (&Hit, &Harm),
     (beast, species): (&Beast, &Species),
-    (poise, attack): (Option<&Poise>, Option<Mut<Attacking>>),
+    (poise, stops): (Option<&Poise>, Stops),
 ) -> bool {
     let scale = ctx
         .settings
@@ -165,8 +172,16 @@ fn unbalance(
     commands.entity(hit.victim).insert(left);
     if broke {
         let push = way(hit, &ctx.anchor, beast) * FLINCH_PUSH * species.body.length;
-        let attack = attack.filter(|_| steered(beast, ctx.remote.as_deref()));
-        reel(commands, hit.victim, push, attack);
+        let steers = steered(beast, ctx.remote.as_deref());
+        let (attack, mind) = stops;
+        let stops = (attack.filter(|_| steers), mind.filter(|_| steers));
+        reel(
+            commands,
+            hit.victim,
+            push,
+            stops,
+            grit_of(ctx.grit.as_deref()),
+        );
     }
     broke
 }
@@ -178,14 +193,14 @@ fn shake(
     commands: &mut Commands,
     (hit, ctx, now): (&Hit, &Harm, Wounds),
     (beast, species): (&mut Beast, &Species),
-    (poise, attack): (Option<&Poise>, Option<Mut<Attacking>>),
+    (poise, stops): (Option<&Poise>, Stops),
     asks: &mut MessageWriter<Harvest>,
 ) -> bool {
     let part = beast.parts.iter().position(|p| *p == Some(hit.part));
     if part.is_some() {
         flinch(commands, (hit, &*ctx.anchor), (&*beast, species));
     }
-    let broke = unbalance(commands, (hit, ctx), (&*beast, species), (poise, attack));
+    let broke = unbalance(commands, (hit, ctx), (&*beast, species), (poise, stops));
     if let Some(part) = part {
         snap(commands, (hit, now), (beast, species), (part, asks));
     }
@@ -205,7 +220,7 @@ pub fn harm(
     let globe = ctx.terrain.globe().clone();
     let Some(life) = globe.life() else { return };
     for hit in hits.read() {
-        let Ok((mut beast, wounds, poise, attack)) = beasts.get_mut(hit.victim) else {
+        let Ok((mut beast, wounds, poise, attack, mind)) = beasts.get_mut(hit.victim) else {
             continue;
         };
         let species = life.species.get(usize::from(beast.index));
@@ -213,7 +228,8 @@ pub fn harm(
             continue;
         }
         let now = wound(&mut commands, hit, wounds);
-        let shaken = species.map(|sp| ((hit, &ctx, now), (&mut *beast, sp), (poise, attack)));
+        let stops = (poise, (attack, mind));
+        let shaken = species.map(|sp| ((hit, &ctx, now), (&mut *beast, sp), stops));
         let broke = shaken.is_some_and(|(a, b, c)| shake(&mut commands, a, b, c, &mut asks));
         beast.wits.provoked = beast.temper.grudge;
         let killed = beast.wits.health.hurt(hit.blow.energy * hit.outcome.harm());

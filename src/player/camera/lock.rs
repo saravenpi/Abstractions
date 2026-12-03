@@ -1,7 +1,9 @@
 //! The soft lock-on: the middle mouse button picks the living animal nearest the middle of the view
 //! within reach, and the view then turns toward it a little each frame on top of what the mouse
 //! asks. The mouse always wins: a flick, the button again, the animal dying or going out of reach
-//! lets go. Practice from https://www.github.com/donanroherty/UE4_DarkSoulsCamera and
+//! lets go. The lock looks at the hips of the animal, by the height of its species, and only a
+//! turn of the mouse faster than a flick breaks it, at any frame rate. Practice from
+//! https://www.github.com/donanroherty/UE4_DarkSoulsCamera and
 //! https://ravenwhisp.github.io/Ravenwhisp/blog/implementing-directional-target-selection-for-player-combat
 //! (both read in search results only): score by how near the aim, then by distance; break on a
 //! flick or with no target left.
@@ -11,6 +13,7 @@ use bevy::prelude::*;
 use super::tune::{LOCK_BREAK, LOCK_CONE, LOCK_FLICK, LOCK_HEIGHT, LOCK_RANGE, LOCK_RATE};
 use crate::fauna::{Beast, Dead};
 use crate::view::{CameraPose, Look, Target};
+use crate::world::Terrain;
 
 /// The button that locks on and lets go.
 pub const LOCK: MouseButton = MouseButton::Middle;
@@ -43,29 +46,39 @@ pub fn toward(rotation: Quat, to: Vec3, share: f32) -> Vec2 {
     Vec2::new(yaw, pitch) * share
 }
 
+/// Returns the height above its root at which the lock looks at `beast` on the planet of `terrain`:
+/// the hips of its species, at least [`LOCK_HEIGHT`].
+pub fn height(terrain: Option<&Terrain>, beast: &Beast) -> f32 {
+    let life = terrain.and_then(|t| t.globe().life());
+    let species = life.and_then(|life| life.species.get(usize::from(beast.index)));
+    species.map_or(LOCK_HEIGHT, |s| s.body.height.max(LOCK_HEIGHT))
+}
+
+/// Returns true when the mouse asked the turn `look` over `dt` seconds faster than [`LOCK_FLICK`].
+pub fn flicked(look: &Look, dt: f32) -> bool {
+    Vec2::new(look.yaw_delta, look.pitch_delta).length() > LOCK_FLICK * dt
+}
+
 /// Run condition: the view is locked on to an animal.
 pub fn locked(lock: Res<Lock>) -> bool {
     lock.0.is_some()
 }
 
-/// The living animals and where they are.
+/// The living animals, where they are and what they are.
 type Animals<'w, 's> =
-    Query<'w, 's, (Entity, &'static GlobalTransform), (With<Beast>, Without<Dead>)>;
+    Query<'w, 's, (Entity, &'static GlobalTransform, &'static Beast), Without<Dead>>;
 
 /// Locks on to the animal nearest the middle of the view when the button goes down, or lets go of
 /// the one locked.
 pub fn toggle(
-    buttons: Res<ButtonInput<MouseButton>>,
     (pose, target): (Res<CameraPose>, Res<Target>),
-    animals: Animals,
+    (animals, terrain): (Animals, Option<Res<Terrain>>),
     mut lock: ResMut<Lock>,
 ) {
-    if !buttons.just_pressed(LOCK) {
-        return;
-    }
+    let up = |beast: &Beast| target.up * height(terrain.as_deref(), beast);
     let seen = animals
         .iter()
-        .map(|(entity, at)| (entity, at.translation() + target.up * LOCK_HEIGHT));
+        .map(|(entity, at, beast)| (entity, at.translation() + up(beast)));
     lock.0 = match lock.0 {
         Some(_) => None,
         None => pick(pose.position, pose.rotation * Vec3::NEG_Z, seen),
@@ -76,16 +89,16 @@ pub fn toggle(
 /// died, went out of reach or the mouse flicked away.
 pub fn steer(
     (time, pose, target): (Res<Time>, Res<CameraPose>, Res<Target>),
-    animals: Animals,
+    (animals, terrain): (Animals, Option<Res<Terrain>>),
     (mut lock, mut look): (ResMut<Lock>, ResMut<Look>),
 ) {
     let Some(locked) = lock.0 else { return };
     let at = animals
         .get(locked)
         .ok()
-        .map(|(_, at)| at.translation() + target.up * LOCK_HEIGHT);
-    let flicked = Vec2::new(look.yaw_delta, look.pitch_delta).length() > LOCK_FLICK;
-    let Some(at) = at.filter(|at| at.distance(pose.position) <= LOCK_BREAK && !flicked) else {
+        .map(|(_, at, beast)| at.translation() + target.up * height(terrain.as_deref(), beast));
+    let away = flicked(&look, time.delta_secs());
+    let Some(at) = at.filter(|at| at.distance(pose.position) <= LOCK_BREAK && !away) else {
         lock.0 = None;
         return;
     };

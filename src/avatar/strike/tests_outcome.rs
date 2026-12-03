@@ -4,6 +4,7 @@
 use super::act::{Act, Timing};
 use super::outcome::{Contact, Outcome, after, classify, rebound};
 use super::stage::blade;
+use crate::combat::stop::seconds;
 
 /// Returns a contact.
 fn touch(blunt: bool, refused: bool, cos: f32) -> Option<Contact> {
@@ -35,9 +36,10 @@ fn each_outcome_is_chosen_from_its_inputs() {
 /// light for a glance, full for a clean or a stopped blow.
 #[test]
 fn each_outcome_reads_differently() {
-    assert_eq!(Outcome::Miss.hitstop(), 0.0);
-    assert!(Outcome::Deflected.hitstop() < Outcome::Clean.hitstop());
-    assert_eq!(Outcome::Clean.hitstop(), Outcome::Stopped.hitstop());
+    let pause = |outcome: Outcome| seconds(200.0 * outcome.harm());
+    assert_eq!(pause(Outcome::Miss), 0.0);
+    assert!(pause(Outcome::Deflected) < pause(Outcome::Clean));
+    assert_eq!(pause(Outcome::Clean), pause(Outcome::Stopped));
     assert!(Outcome::Deflected.kick() < Outcome::Clean.kick());
     assert_eq!((Outcome::Miss.harm(), Outcome::Clean.harm()), (0.0, 1.0));
     assert!(Outcome::Deflected.harm() > 0.0 && Outcome::Deflected.harm() < 0.5);

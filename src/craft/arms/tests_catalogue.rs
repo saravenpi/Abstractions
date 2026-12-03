@@ -2,7 +2,7 @@
 //! that match its family.
 
 use super::tune::GUN_TRIANGLES;
-use super::{Family, MOVESETS, WEAPONS, moveset, moveset_of, weapon};
+use super::{Family, WEAPONS, moveset_of, weapon};
 use crate::combat::{Blow, Weight};
 use crate::craft::build::Figure;
 use crate::craft::build::catalog::{BlueprintOutput, catalog};
@@ -53,27 +53,23 @@ fn every_weapon_has_a_recipe_of_its_family() {
     }
 }
 
-/// Every weapon plays an animation family of the motion stream (1 to 13, twin blades 7 aside),
-/// guns on the family their sounds use, and has a timing table of its own; names are unique.
+/// Every weapon plays a moveset of the live tables (1 to 13, twin blades 7 aside): a hand weapon
+/// one of the melee families 1 to 6, a gun the family its sounds use, from 8; names are unique.
 #[test]
-fn every_weapon_has_a_moveset_and_its_own_timing() {
+fn every_weapon_plays_a_live_moveset() {
     for (i, arm) in WEAPONS.iter().enumerate() {
-        assert!(
-            (1..=13).contains(&arm.moveset) && arm.moveset != 7,
-            "{}",
-            arm.name
-        );
-        assert_eq!(moveset_of(arm.family), arm.moveset);
-        if let Family::Ranged(kind) = arm.family {
-            assert_eq!(arm.moveset, kind.family(), "{}", arm.name);
+        assert_eq!(moveset_of(arm.family), arm.moveset, "{}", arm.name);
+        match arm.family {
+            Family::Hand(_) => assert!((1..=6).contains(&arm.moveset), "{}", arm.name),
+            Family::Ranged(kind) => {
+                assert!((8..=13).contains(&arm.moveset), "{}", arm.name);
+                assert_eq!(arm.moveset, kind.family(), "{}", arm.name);
+            }
         }
-        assert!(moveset(arm.timing).is_some(), "{} has no timing", arm.name);
         for other in &WEAPONS[i + 1..] {
             assert_ne!(arm.name, other.name);
-            assert_ne!(arm.timing, other.timing);
         }
     }
-    assert_eq!(MOVESETS.len(), WEAPONS.len());
 }
 
 /// Guns land shots, a blast or an arrow; hand weapons never land a shot or a blast; a heavy move

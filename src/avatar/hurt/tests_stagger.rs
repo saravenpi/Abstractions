@@ -4,12 +4,14 @@
 use bevy::math::Vec2;
 use bevy::prelude::*;
 
-use super::shove::blocked;
+use super::judge::Defence;
+use super::shove::braced;
 use super::stagger::{absorb, capacity, guarded, impulse, reel};
 use super::tune::{ABSORB_MAX, FALL_AT, STAGGER_MIN};
 use crate::avatar::lean::trunk;
 use crate::avatar::pose::{Core, Limb, Pose};
-use crate::avatar::strike::Dir;
+use crate::avatar::strike::stage::club;
+use crate::avatar::strike::{Act, Dir, Strike};
 
 /// The impulse is the momentum over the mass of the robot, in metres per second.
 #[test]
@@ -43,17 +45,23 @@ fn a_wider_stance_recovers_sooner() {
     assert!(reel(1.2 * FALL_AT, capacity(1.0, false), push).is_some_and(|r| !r.fall));
 }
 
-/// A guard on the right cuts a blow that comes from the right by the share the tool takes, and does
-/// nothing against one from the left, with no tool, or with no guard.
+/// The push reads the verdict the harm reads: a raised guard, even held up high, cuts a blow from
+/// ahead by the share the tool takes, and nothing from behind or with no guard.
 #[test]
 fn a_block_on_the_side_of_the_blow_cuts_the_impulse() {
-    let from_right = Vec3::new(-1.0, 0.0, 0.0);
-    let share = blocked(Some(Dir::Right), from_right, Some(1.0)).expect("blocked");
-    assert!(share > 0.0 && share <= ABSORB_MAX && (share - absorb(1.0)).abs() < 1e-6);
+    let held = club();
+    let guard = Strike {
+        act: Act::Guard(held.parry() + 0.1),
+        dir: Dir::Up,
+        ..Strike::default()
+    };
+    let up = Defence::of(Some(&guard), Some(&held), None, 1.0);
+    let share = braced(up.verdict(Vec3::Z)).expect("blocked");
+    assert!(share > 0.0 && share <= ABSORB_MAX);
     assert!(guarded(2.0, Some(share)) < 2.0 && guarded(2.0, None) == 2.0);
-    assert_eq!(blocked(Some(Dir::Left), from_right, Some(1.0)), None);
-    assert_eq!(blocked(Some(Dir::Right), from_right, None), None);
-    assert_eq!(blocked(None, from_right, Some(1.0)), None);
+    assert_eq!(braced(up.verdict(-Vec3::Z)), None);
+    let open = Defence::of(Some(&Strike::default()), Some(&held), None, 1.0);
+    assert_eq!(braced(open.verdict(Vec3::Z)), None);
     assert!(absorb(2.0) > absorb(0.5));
 }
 

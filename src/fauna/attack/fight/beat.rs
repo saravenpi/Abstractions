@@ -59,6 +59,7 @@ impl Attacking {
             move_id: u16::from(self.mv.code()),
             phase,
             heavy: self.mv.heavy(),
+            parryable: true,
         })
     }
 }

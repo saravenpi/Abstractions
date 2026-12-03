@@ -85,6 +85,7 @@ fn tread(ctx: &BossCtx, beast: &Beast, species: &Species, scene: &Scene) -> Blow
         momentum: meets(Kind::Swipe, species.history.mass) * fall,
         by: None,
         kind: crate::combat::Blow::Blunt,
+        parryable: false,
     }
 }
 

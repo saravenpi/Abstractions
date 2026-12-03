@@ -61,16 +61,6 @@ pub fn rebound(a: f32, b: f32) -> f32 {
 }
 
 impl Outcome {
-    /// Returns the share of the hitstop of a clean blow that this outcome gets: none for a miss, a
-    /// short one for a glance.
-    pub fn hitstop(self) -> f32 {
-        match self {
-            Outcome::Clean | Outcome::Stopped => 1.0,
-            Outcome::Deflected => 0.4,
-            Outcome::Miss => 0.0,
-        }
-    }
-
     /// Returns the share of the camera kick of a clean blow that this outcome gets.
     pub fn kick(self) -> f32 {
         match self {
@@ -81,7 +71,8 @@ impl Outcome {
         }
     }
 
-    /// Returns the share of the flinch and of the harm of a clean blow that this outcome gets.
+    /// Returns the share of the flinch, the harm and so the hit-stop of a clean blow that this
+    /// outcome gets.
     pub fn harm(self) -> f32 {
         match self {
             Outcome::Clean | Outcome::Stopped => 1.0,

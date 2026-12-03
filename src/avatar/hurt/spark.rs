@@ -1,16 +1,17 @@
-//! Sparks: a burst where a blow lands, and a trickle from a part that is nearly gone.
+//! Sparks: a burst where a judged blow lands on the robot, and a trickle from a part that is nearly
+//! gone. A dodged blow sends no [`crate::combat::Hit`], so it throws none.
 
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use super::super::animate::Anim;
-use super::super::blow::Blow;
 use super::super::own::Own;
 use super::plates;
 use super::scar::Scars;
 use super::tune::{
     DRIZZLE_ODDS, SPARK_DRAG, SPARK_JOULES, SPARK_LIFE, SPARK_SIZE, SPARK_SPEED, SPARKING,
 };
+use crate::combat::Hit;
 use crate::condition::{Condition, Part, luck};
 
 /// One spark, flying free of the body in render space.
@@ -41,17 +42,18 @@ fn throw(commands: &mut Commands, scars: &Scars, (at, key): (Vec3, u32), count: 
     }
 }
 
-/// Throws a burst of sparks from every blow that lands, more for a harder one.
+/// Throws a burst of sparks from every hit on the local robot, more for a harder one.
 pub fn burst(
     mut commands: Commands,
-    mut blows: MessageReader<Blow>,
+    (mut hits, own): (MessageReader<Hit>, Own),
     scars: Res<Scars>,
     time: Res<Time>,
 ) {
-    for blow in blows.read() {
-        let count = (3.0 + blow.joules / SPARK_JOULES).min(14.0) as usize;
+    let body = own.body().map(|(_, body)| body);
+    for hit in hits.read().filter(|hit| Some(hit.on) == body) {
+        let count = (3.0 + hit.joules / SPARK_JOULES).min(14.0) as usize;
         let key = (time.elapsed_secs() * 1000.0) as u32;
-        throw(&mut commands, &scars, (blow.at, key), count);
+        throw(&mut commands, &scars, (hit.at, key), count);
     }
 }
 

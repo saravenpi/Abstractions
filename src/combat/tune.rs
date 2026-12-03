@@ -5,9 +5,18 @@
 /// in joules: a thrust of the arm carries 60 J, a full swing 100 to 300 J, a charge 450 to 1500 J.
 pub const WEIGHT_JOULES: [f32; 2] = [100.0, 600.0];
 
-/// Hit-stop of a light, a heavy and a crushing blow, in seconds: 4, 7 and 11 frames at 60 frames
-/// per second. Smash freezes both fighters for 4 to 20 frames by the damage of the blow.
-pub const STOP_SECONDS: [f32; 3] = [4.0 / 60.0, 7.0 / 60.0, 11.0 / 60.0];
+/// Hit-stop of a blow in frames at 60 frames per second: a base, frames per square root of joule,
+/// and the most. A 50 J nip pauses 4 frames, a 200 J swing 6.5, an 800 J slam 11 and anything
+/// past 1000 J 12. Smash freezes both fighters for 0.65 frames per percent of damage plus 6, to
+/// 30 (https://www.ssbwiki.com/Hitlag).
+pub const STOP_FRAMES: [f32; 3] = [2.0, 0.32, 12.0];
+
+/// Share of its hit-stop a blow a guard took pauses, unitless.
+pub const GUARD_STOP: f32 = 0.5;
+
+/// Share of its hit-stop a round from a gun pauses, unitless: Sakurai gives projectiles less, so a
+/// burst of fire does not stutter.
+pub const SHOT_STOP: f32 = 0.5;
 
 /// Most a blade turns about its grip in one step of its sweep, in radians: a chord of the arc at
 /// this turn strays 0.5 % of the radius from the arc.
@@ -39,6 +48,10 @@ pub const DODGE_COST: f32 = 25.0;
 /// Stamina a swing costs, in points: a base and a share per kilogram of the tool.
 pub const SWING_COST: [f32; 2] = [8.0, 6.0];
 
+/// Stamina a full draw of the bow costs, in points, paid by the share of the draw as the arrow
+/// leaves.
+pub const DRAW_COST: f32 = 10.0;
+
 /// Stamina a blocked blow costs per joule that the guard takes, in points.
 pub const GUARD_COST: f32 = 0.06;
 
@@ -47,6 +60,10 @@ pub const STAMINA_REST: f32 = 0.8;
 
 /// Stamina that comes back each second once it does, in points.
 pub const STAMINA_REGEN: f32 = 40.0;
+
+/// Share of its pace stamina comes back at while a guard is up, unitless: the Souls games slow it
+/// behind a raised shield.
+pub const GUARD_REGEN: f32 = 0.5;
 
 /// Share of its stamina the robot needs back before it stops being winded, unitless.
 pub const WINDED_UNTIL: f32 = 0.3;
@@ -76,6 +93,10 @@ pub const POISON_DRAIN: f32 = 0.015;
 /// Share of its full health a burning animal loses each second, unitless: 6 seconds of fire take
 /// 21 percent, as fast as poison is slow.
 pub const BURN_DRAIN: f32 = 0.035;
+
+/// Mass up to which poison and fire drain their whole share of health each second, in kilograms;
+/// a larger body loses less, by the fourth root of its mass: a body of two tonnes 42 percent of it.
+pub const AIL_KG: f32 = 60.0;
 
 /// Share of its top speed a sleeping animal keeps, unitless.
 pub const SLEEP_PACE: f32 = 0.45;

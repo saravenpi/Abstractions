@@ -1,11 +1,20 @@
 //! Tests of the moves a click starts besides the string: a held button winds the blow up heavy, a
-//! run or a jump starts its own blow, and the guard drops a kept click.
+//! run or a jump starts its own blow, the guard drops a kept click, and a heavy blow lands more and
+//! costs more than a light one.
 
 use super::super::act::{Act, Ask, Strike};
 use super::super::dir::Dir;
+use super::super::pay::{cost, pay};
 use super::super::stage::blade;
 use super::stage::{FRAME, click, run, tick};
+use super::tune::HEAVY_COST;
 use super::{Context, Kind, advance, timed};
+use crate::combat::Weight;
+use crate::combat::tune::STAMINA;
+use crate::condition::Stamina;
+
+/// Energy of a thrust of the arm, in joules, as `crate::craft::build` gives every stab.
+const THRUST: f32 = 60.0;
 
 /// A tap swings light at the cocked key; the button held past it winds up heavy for the heavy row.
 #[test]
@@ -56,4 +65,27 @@ fn the_guard_drops_a_kept_click() {
     };
     tick(&mut strike, &held, &both);
     assert!(matches!(strike.act, Act::Guard(_)) && !strike.chain.buffered);
+}
+
+/// A heavy, finishing, running or plunging blow lands more energy than a first light one; a thrust
+/// lands heavy as a heavy blow or a plunge; turning a blow heavy pays more stamina.
+#[test]
+fn a_heavy_blow_deals_more_than_a_light_one() {
+    for kind in [Kind::Light3, Kind::Heavy, Kind::Running, Kind::Plunge] {
+        assert!(kind.motion() > Kind::Light1.motion(), "{kind:?}");
+    }
+    assert_eq!(Weight::of(THRUST * Kind::Light1.motion()), Weight::Light);
+    assert_eq!(Weight::of(THRUST * Kind::Heavy.motion()), Weight::Heavy);
+    assert_eq!(Weight::of(THRUST * Kind::Plunge.motion()), Weight::Heavy);
+    let held = blade();
+    let was = Strike {
+        act: Act::Windup(0.1),
+        ..Strike::default()
+    };
+    let mut heavy = was;
+    heavy.chain.heavy = true;
+    let mut stamina = Stamina::default();
+    pay(Some(&mut stamina), &held, (&was, &mut heavy));
+    assert!(heavy.chain.heavy);
+    assert!((STAMINA - stamina.now - HEAVY_COST * cost(&held)).abs() < 1e-3);
 }

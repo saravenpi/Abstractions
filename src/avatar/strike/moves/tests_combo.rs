@@ -1,12 +1,15 @@
 //! Tests of the combos: a click inside the chain window starts the next blow of the string from the
-//! other side, a click after it waits for the string to end, and an early click is kept.
+//! other side, a click after it waits for the string to end, an early click is kept for a moment,
+//! and a dodge drops it.
 
 use super::super::act::{Act, Ask, Strike};
+use super::super::deflect::dodged;
 use super::super::dir::Dir;
 use super::super::held::Held;
 use super::super::stage::blade;
 use super::stage::{FRAME, click, run, tick};
-use super::{Kind, timed};
+use super::tune::BUFFER;
+use super::{Chain, Kind, timed};
 
 /// Clicks once and lets the blow run to its recovery.
 fn to_recovery(strike: &mut Strike, held: &Held, dir: Dir) {
@@ -82,4 +85,35 @@ fn an_early_click_is_kept() {
         timing.swing + 2.0 * FRAME,
     );
     assert_eq!(strike.chain.kind, Kind::Light2);
+}
+
+/// A kept click lasts [`BUFFER`] seconds: a beat early it still chains, long before it is dropped.
+#[test]
+fn the_buffer_expires() {
+    let mut chain = Chain::default();
+    chain.keep(true, true, FRAME);
+    let mut waited = 0.0;
+    while waited + FRAME < BUFFER {
+        chain.keep(false, true, FRAME);
+        waited += FRAME;
+    }
+    assert!(chain.buffered, "{waited}");
+    chain.keep(false, true, 2.0 * FRAME);
+    assert!(!chain.buffered);
+    chain.keep(true, false, FRAME);
+    assert!(!chain.buffered, "a guard drops the click");
+}
+
+/// A dodge drops the kept click and breaks off the blow winding up, so nothing swings out of it.
+#[test]
+fn a_dodge_drops_the_kept_click() {
+    let (held, mut strike) = (blade(), Strike::default());
+    tick(&mut strike, &held, &click(Dir::Right));
+    tick(&mut strike, &held, &click(Dir::Right));
+    assert!(matches!(strike.act, Act::Windup(_)) && strike.chain.buffered);
+    dodged(&mut strike);
+    assert_eq!(strike.act, Act::Ready);
+    assert!(!strike.chain.buffered);
+    tick(&mut strike, &held, &Ask::default());
+    assert_eq!(strike.act, Act::Ready);
 }

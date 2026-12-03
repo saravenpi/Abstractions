@@ -4,6 +4,7 @@
 
 use bevy::prelude::*;
 
+use super::super::strike::tune::PARRY_FLOOR;
 use super::super::strike::{Held, Strike};
 use super::dodge::Dodging;
 use super::stagger::absorb;
@@ -38,19 +39,28 @@ pub enum Verdict {
 
 impl Defence {
     /// Returns the defence of a body striking with `strike` and `held`, dodging by `dodge`, its
-    /// parry window scaled by `parry` from the difficulty.
+    /// parry window scaled by `parry` from the difficulty and never under [`PARRY_FLOOR`].
     pub fn of(
         strike: Option<&Strike>,
         held: Option<&Held>,
         dodge: Option<&Dodging>,
         parry: f32,
     ) -> Self {
-        let window = held.map_or(0.0, |h| h.parry() * parry);
+        let window = held.map_or(0.0, |h| (h.parry() * parry).max(PARRY_FLOOR));
         Self {
             dodging: dodge.is_some_and(Dodging::untouchable),
             guarding: strike.is_some_and(|s| s.guarding().is_some()),
             parrying: strike.is_some_and(|s| s.parries(window)) && held.is_some(),
             takes: held.map_or(0.0, |h| absorb(mass(&h.build.pieces()))),
+        }
+    }
+
+    /// Returns the defence against a blow that a guard may parry when `parryable`, and otherwise
+    /// only block: a guard raised in time meets an unparryable blow as any other guard does.
+    pub fn against(self, parryable: bool) -> Self {
+        Self {
+            parrying: self.parrying && parryable,
+            ..self
         }
     }
 

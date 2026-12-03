@@ -71,6 +71,8 @@ mod tests_boss_body;
 #[cfg(test)]
 mod tests_brace;
 #[cfg(test)]
+mod tests_break;
+#[cfg(test)]
 mod tests_close;
 #[cfg(test)]
 mod tests_flinch;
@@ -102,7 +104,7 @@ pub use harm::{Dead, harm};
 pub use kinds::Kind;
 pub use limbs::Broken;
 pub use poised::Battered;
-pub(in crate::fauna) use poised::{stagger, steered};
+pub(in crate::fauna) use poised::{break_off, stagger, steered};
 pub use rest::{Lain, lying};
 pub use slay::{Carved, slay};
 pub use span::Drawn;

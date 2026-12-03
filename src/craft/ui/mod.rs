@@ -55,6 +55,7 @@ mod kind;
 pub mod legend;
 mod lines;
 mod link;
+mod load;
 mod make;
 pub mod models;
 mod models_geom;
@@ -123,6 +124,8 @@ mod tests_letters;
 #[cfg(test)]
 mod tests_lines;
 #[cfg(test)]
+mod tests_load;
+#[cfg(test)]
 mod tests_offer;
 #[cfg(test)]
 mod tests_parts;
@@ -140,6 +143,8 @@ mod tests_tabs;
 mod tests_turn;
 #[cfg(test)]
 mod tests_spin;
+#[cfg(test)]
+mod tests_stat_fit;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;

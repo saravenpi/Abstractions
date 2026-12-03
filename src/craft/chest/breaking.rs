@@ -1,51 +1,46 @@
-//! Breaking a placed chest, torch or workbench with the strike key: the prop comes back as an item
-//! on the ground with everything a chest held, so it can be carried and placed again.
+//! Breaking a placed chest, torch or workbench with the strike key: the prop goes into the pack
+//! with everything a chest held, in the order a pick-up fills the pack, so it can be carried and
+//! placed again.
 //!
 //! The break is asked first and settled after: alone the game settles it at once, in a session
-//! the server does, and only the player it names as the breaker spills the prop. Armor cannot lie
-//! on the ground, so it goes to the pack of the breaker, and a chest with more armor than the
-//! pack has free slots does not break.
+//! the server does, and only the player it names as the breaker takes the prop. A pack that
+//! cannot hold it all, by its slots or by the mass the robot carries, refuses the break before it
+//! is asked, says why with the numbers, and the prop stays where it stands. Only when the pack
+//! filled up while the server settled the break does the prop go on the ground at the robot's
+//! feet, and the notice says so.
 
-use abstractions_net::chest::{ChestItem, ITEM_ARMOR, PlacedProp};
+use abstractions_net::chest::{ChestItem, PlacedProp};
 use abstractions_net::wire::ChestAct;
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use super::gather::gather;
 use super::place::AimQueries;
 use super::show::PropEntity;
 use super::{ChestWorld, codec};
 use crate::craft::ground::{Shed, Thing};
 use crate::craft::matter::Stuff;
 use crate::craft::pack::tune::NOTICE;
-use crate::craft::pack::{Notice, PICK_KEY, Pack, Stack};
+use crate::craft::pack::{Burden, Notice, PICK_KEY, Pack, Stack};
 use crate::player::{Interact, Verb};
 
 /// Maximum raycast reach in metres for breaking a placed chest, torch or workbench.
 const BREAK_REACH: f32 = 5.0;
 
-/// Returns why `prop` cannot be broken by the carrier of `pack`, or nothing when it can: every
-/// armor piece in it needs a free slot of the pack.
-fn blocked(prop: &PlacedProp, pack: &Pack) -> Option<String> {
-    let armor = prop
-        .slots
-        .iter()
-        .flatten()
-        .filter(|item| item.kind == ITEM_ARMOR);
-    let free = pack.grid.iter().filter(|slot| slot.is_none()).count();
-    let short = armor.count().saturating_sub(free);
-    (short > 0).then(|| format!("Free {short} pack slots first: armour cannot lie on the ground"))
-}
-
-/// Asks to break the placed prop `id` for the carrier of `pack`, or says why it stays. Alone the
+/// Asks to break the placed prop `id` into `pack`, whose robot carries `carry` kilograms, or says
+/// why it stays: the pack has no slot or no mass left for the prop and what it holds. Alone the
 /// prop leaves the world at once and waits in [`ChestWorld::broken`]; in a session the server
 /// answers.
-pub fn break_placed(id: u64, world: &mut ChestWorld, pack: &Pack) -> Result<(), String> {
+pub fn break_placed(
+    id: u64,
+    world: &mut ChestWorld,
+    pack: &Pack,
+    carry: f32,
+) -> Result<(), String> {
     let Some(prop) = world.chests.find(id) else {
         return Err("Already gone".to_string());
     };
-    if let Some(why) = blocked(prop, pack) {
-        return Err(why);
-    }
+    gather(prop, pack, carry)?;
     world.emit(ChestAct::Break { id });
     Ok(())
 }
@@ -62,29 +57,56 @@ fn keep(item: &ChestItem, pack: &mut Pack) {
     }
 }
 
-/// Spills every prop of [`ChestWorld::broken`] into `shed`: what a chest held, then the prop
-/// itself as an item. Armor goes to `pack`.
-pub fn spill(world: &mut ChestWorld, pack: &mut Pack, shed: &mut Shed) {
-    for prop in std::mem::take(&mut world.broken) {
-        for item in prop.slots.iter().flatten() {
-            match codec::decode_to_thing(item) {
-                Some(thing) => shed.0.push(thing),
-                None => keep(item, pack),
-            }
+/// Drops `prop` into `shed`: what it held, then the prop itself as an item. Armor cannot lie on
+/// the ground, so it goes to `pack`.
+fn drop_all(prop: &PlacedProp, pack: &mut Pack, shed: &mut Shed) {
+    for item in prop.slots.iter().flatten() {
+        match codec::decode_to_thing(item) {
+            Some(thing) => shed.0.push(thing),
+            None => keep(item, pack),
         }
-        let kind = codec::from_net_kind(prop.kind);
-        shed.0.push(Thing::Heap(Stack {
-            stuff: Stuff::Placeable(kind),
-            material: kind.material(),
-            mass: kind.unit_mass(),
-        }));
     }
+    let kind = codec::from_net_kind(prop.kind);
+    shed.0.push(Thing::Heap(Stack {
+        stuff: Stuff::Placeable(kind),
+        material: kind.material(),
+        mass: kind.unit_mass(),
+    }));
 }
 
-/// What a break reads and writes: the props, the pack, the prompt and its notice.
+/// Puts every prop of [`ChestWorld::broken`] into `pack`, whose robot carries `carry` kilograms,
+/// and returns the notice of the last one: the prop and the mass it added, or, when the pack
+/// could no longer take it all, why it lies on the ground in `shed` instead.
+pub fn spill(
+    world: &mut ChestWorld,
+    pack: &mut Pack,
+    shed: &mut Shed,
+    carry: f32,
+) -> Option<Notice> {
+    let mut told = None;
+    for prop in std::mem::take(&mut world.broken) {
+        let kind = Stuff::Placeable(codec::from_net_kind(prop.kind));
+        told = Some(match gather(&prop, pack, carry) {
+            Ok(staged) => {
+                let added = staged.mass() - pack.mass();
+                *pack = staged;
+                Notice::of(&kind, added)
+            }
+            Err(why) => {
+                drop_all(&prop, pack, shed);
+                let line = format!("{why}. It lies at your feet");
+                Notice { line, left: NOTICE }
+            }
+        });
+    }
+    told
+}
+
+/// What a break reads and writes: the props, the pack and what it carries here, the prompt and
+/// its notice.
 type Hands<'w> = (
     ResMut<'w, ChestWorld>,
-    Res<'w, Pack>,
+    (Res<'w, Pack>, Res<'w, Burden>),
     ResMut<'w, Interact>,
     ResMut<'w, Notice>,
 );
@@ -96,7 +118,7 @@ pub(super) fn break_prop(
     (camera, player): AimQueries,
     props: Query<&PropEntity>,
     space: SpatialQuery,
-    (mut world, pack, mut interact, mut notice): Hands,
+    (mut world, (pack, burden), mut interact, mut notice): Hands,
 ) {
     let (Ok(eye), Ok(me)) = (camera.single(), player.single()) else {
         return;
@@ -117,14 +139,17 @@ pub(super) fn break_prop(
     if !keys.just_pressed(PICK_KEY) {
         return;
     }
-    if let Err(line) = break_placed(prop.id, &mut world, &pack) {
+    if let Err(line) = break_placed(prop.id, &mut world, &pack, burden.capacity) {
         *notice = Notice { line, left: NOTICE };
     }
 }
 
-/// Spills the props this player broke on the ground ahead of the robot.
+/// Puts the props this player broke in the pack, and tells what it took or why it could not.
 pub(super) fn settle(
     (mut world, mut pack, mut shed): (ResMut<ChestWorld>, ResMut<Pack>, ResMut<Shed>),
+    (burden, mut notice): (Res<Burden>, ResMut<Notice>),
 ) {
-    spill(&mut world, &mut pack, &mut shed);
+    if let Some(told) = spill(&mut world, &mut pack, &mut shed, burden.capacity) {
+        *notice = told;
+    }
 }

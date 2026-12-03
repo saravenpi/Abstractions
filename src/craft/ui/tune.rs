@@ -13,6 +13,9 @@ pub const FULL_DEPTH: f32 = 2.0;
 /// Speed of the head that fills the swing bar, in metres per second.
 pub const FULL_SPEED: f32 = 20.0;
 
+/// Share of what the robot carries, unitless, from which the load row of the pack warns.
+pub const LOAD_WARN: f32 = 0.9;
+
 /// Scratch hardness that fills the hardness bar, in Mohs.
 pub const FULL_HARDNESS: f32 = 8.0;
 

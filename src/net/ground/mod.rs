@@ -58,14 +58,14 @@ pub(super) fn hear(
     event: Event,
     you: Option<PlayerId>,
     (ground, pack, shed, room): Answer,
-) -> Option<&'static str> {
+) -> Option<String> {
     match event {
         Event::Lies(lying) => ground.heard(lying, you),
         Event::Ground(all) => all.into_iter().for_each(|lying| ground.pile.told(lying)),
         Event::Gone { id, .. } => ground.pile.forget(id),
-        Event::Granted(got) => ground.granted(&got, room, (pack, shed)),
-        Event::Denied(id) => return Some(ground.denied(id)),
-        Event::Kept(tag) => return Some(ground.kept(tag, pack)),
+        Event::Granted(got) => return ground.granted(&got, room, (pack, shed)),
+        Event::Denied(id) => return Some(ground.denied(id).to_string()),
+        Event::Kept(tag) => return Some(ground.kept(tag, pack).to_string()),
         _ => {}
     }
     None
@@ -95,7 +95,7 @@ fn receive(
         }
         let into = (&mut *ground, &mut *pack, &mut *shed, burden.room());
         if let Some(line) = hear(event.clone(), link.you, into) {
-            notes.write(Note(line.to_string()));
+            notes.write(Note(line));
         }
     }
 }

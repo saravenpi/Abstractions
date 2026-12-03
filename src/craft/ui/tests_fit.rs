@@ -15,6 +15,7 @@ use super::glyph::{CARD, ROW};
 use super::grid::{CELL, GAP};
 use super::intent;
 use super::legend::{Hint, of};
+use super::load::LOAD_METER;
 use super::rows::{FACT, NAME as ROW_NAME, WEAR};
 use super::tiles::{TAB_NAMES, craft_place};
 use crate::craft::build::catalog::Category;
@@ -146,10 +147,9 @@ fn header_needs() -> f32 {
 fn the_panes_fit_every_width() {
     let row_room = PACK - 2.0 * theme::INSET - ROW - theme::ICON_GAP;
     let load_row = 2.0 * theme::INSET
-        + wide(4, Role::Small.size())
-        + theme::span(3)
-        + wide(14, Role::Small.size())
-        + 2.0 * theme::S2;
+        + wide("Too heavy: 250.0 of 245.2 kg".len(), Role::Small.size())
+        + LOAD_METER
+        + theme::S2;
     let detail_row =
         2.0 * theme::S4 + BAR_LABEL + STAT_METER + 2.0 * theme::S2 + wide(9, Role::Small.size());
     for window in layouts() {

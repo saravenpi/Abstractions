@@ -39,7 +39,7 @@ fn a_full_pack_refuses_a_tool_with_a_line() {
     let line = ground
         .reach(tool.id, room, (&mut pack, &mut shed))
         .expect_err("refused");
-    assert!(line.starts_with("Pack full: the "), "{line}");
+    assert!(line.starts_with("Too heavy: the "), "{line}");
     assert!(line.contains(" kg") || line.contains(" g"), "{line}");
     assert_eq!((pack.items.len(), ground.pile.lying.len()), (items, 2));
     assert!(ground.asks.is_empty() && shed.0.is_empty());
@@ -71,7 +71,7 @@ fn a_heap_gives_what_fits() {
         .expect("picked stack");
     assert!((picked.mass - 1.0).abs() < 1e-5);
     let full = ground.reach(heap.id, 0.0, (&mut pack, &mut shed));
-    assert!(full.is_err_and(|line| line.starts_with("Pack full")));
+    assert!(full.is_err_and(|line| line.starts_with("Too heavy")));
 }
 
 /// A thing another player took first is gone from the ground, its take is refused with the line

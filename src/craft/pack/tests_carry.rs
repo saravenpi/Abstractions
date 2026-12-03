@@ -4,12 +4,14 @@
 
 use super::*;
 use crate::craft::matter::Mineral;
+use crate::craft::stage::in_grid;
 
 /// Returns a pack with 40 planks in its first grid slot and 10 logs in its second.
 fn wood() -> Pack {
     let mut pack = Pack::default();
     pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 40);
     pack.add_stack(Stuff::Wood(WoodKind::Log), WoodKind::Log.material(), 10);
+    in_grid(&mut pack);
     pack
 }
 

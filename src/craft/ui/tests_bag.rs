@@ -16,6 +16,7 @@ use crate::audio::AudioCue;
 use crate::craft::ground::Shed;
 use crate::craft::matter::{Bag, Mineral, Stuff};
 use crate::craft::pack::{BAR_SLOTS, COLUMNS, Kept, Pack, TOTAL_SLOTS};
+use crate::craft::stage::in_grid;
 
 /// Returns an app whose pack carries a hide satchel in its first grid slot and flint in its
 /// second, with what the deeds of the pack screen read.
@@ -25,6 +26,7 @@ fn app() -> App {
     pack.add_stack(Stuff::Backpack(satchel), satchel.material(), 1);
     let flint = Mineral::Flint;
     pack.add_stack(Stuff::Mineral(flint), flint.material(), 3);
+    in_grid(&mut pack);
     let mut app = App::new();
     app.add_plugins(StatesPlugin)
         .init_state::<Workshop>()

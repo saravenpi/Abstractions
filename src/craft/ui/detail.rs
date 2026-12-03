@@ -12,7 +12,7 @@ use crate::craft::build::Place;
 use crate::craft::matter::Material;
 use crate::craft::pack::{Item, Pack, Stack};
 use crate::ui::units::fixed;
-use crate::ui::{Icon, Role, STAT_METER, meter, text, theme};
+use crate::ui::{Icon, Role, stat_in, text, theme};
 
 /// Width in pixels of the label column of an inspector bar, wide enough for "Toughness".
 pub const BAR_LABEL: f32 = 96.0;
@@ -178,35 +178,10 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
     parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }
 
-/// Returns one property bar row for `gauge`: label, meter and value on one small line.
+/// Returns one property bar row for `gauge`: label, meter and value on one small line, the label
+/// column [`BAR_LABEL`] wide.
 fn gauge_row(gauge: &Gauge) -> impl Bundle {
-    let row = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S2),
-        min_height: px(theme::LINE_SMALL),
-        flex_shrink: 0.0,
-        ..default()
-    };
-    let label_box = Node {
-        width: px(BAR_LABEL),
-        flex_shrink: 0.0,
-        ..default()
-    };
-    (
-        row,
-        children![
-            (
-                text(gauge.label, Role::Small, theme::TEXT_2),
-                TextLayout::no_wrap(),
-                label_box,
-            ),
-            meter(STAT_METER, gauge.share),
-            (
-                text(&gauge.value, Role::Small, theme::TEXT),
-                TextLayout::no_wrap(),
-            ),
-        ],
-    )
+    stat_in(BAR_LABEL, gauge.label, gauge.share, gauge.value.clone())
 }
 
 /// Spawns the detail inspector of `shown` under `parent`, or nothing when `shown` is empty.

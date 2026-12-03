@@ -36,13 +36,14 @@ impl Pack {
             .sum()
     }
 
-    /// Adds up to `count` items of `(stuff, material)`, filling partial stacks then pack grid then
-    /// hotbar slots, returning how many fit.
+    /// Adds up to `count` items of `(stuff, material)` as a pick-up does, and returns how many fit:
+    /// first onto the partial stacks of the same stuff, hotbar first, then into the first empty
+    /// hotbar slot, then the first empty pack slot.
     pub fn add_stack(&mut self, stuff: Stuff, material: Material, mut count: u16) -> u16 {
         self.ensure_grid();
         let wanted = count;
         top_up(self.grid.iter_mut().flatten(), stuff, &mut count);
-        for idx in self.stowing() {
+        for idx in 0..self.grid.len() {
             if count == 0 {
                 break;
             }

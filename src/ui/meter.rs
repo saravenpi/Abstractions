@@ -15,7 +15,8 @@ use super::theme;
 /// Height in pixels of a meter.
 pub const METER: f32 = theme::S1;
 
-/// Width in pixels of the label column of a stat row: six glyphs of small text.
+/// Width in pixels of the label column of a stat row: six glyphs of small text. A row whose
+/// labels are longer takes a column of its own width through [`stat_in`].
 pub const STAT_LABEL: f32 = 64.0;
 
 /// Width in pixels of the meter of a stat row.
@@ -28,13 +29,18 @@ pub struct Stat;
 /// A meter `width` pixels wide filled to `share`, 0 to 1: the filled part in `TEXT` over the rest
 /// in `HAIRLINE`, the track of every bar.
 pub fn meter(width: f32, share: f32) -> impl Bundle {
+    meter_tinted(width, share, theme::TEXT)
+}
+
+/// A meter like [`meter`] whose filled part is `fill`: `WARN` where the share means a warning.
+pub fn meter_tinted(width: f32, share: f32, fill: Color) -> impl Bundle {
     let node = Node {
         width: px(width),
         height: px(METER),
         flex_shrink: 0.0,
         ..default()
     };
-    let fill = Node {
+    let filled = Node {
         width: percent(share.clamp(0.0, 1.0) * 100.0),
         height: percent(100),
         ..default()
@@ -42,13 +48,19 @@ pub fn meter(width: f32, share: f32) -> impl Bundle {
     (
         node,
         BackgroundColor(theme::HAIRLINE),
-        children![(fill, BackgroundColor(theme::TEXT))],
+        children![(filled, BackgroundColor(fill))],
     )
 }
 
 /// A stat row: `name` in secondary text, a meter filled to `share` and `value` in primary text,
-/// on one small line.
+/// on one small line, its label column [`STAT_LABEL`] wide.
 pub fn stat(name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
+    stat_in(STAT_LABEL, name, share, value)
+}
+
+/// A stat row whose label column is `column` pixels wide: wide enough for the longest label of
+/// its group, so the meters of the group line up and never start inside a label.
+pub fn stat_in(column: f32, name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),
@@ -57,7 +69,7 @@ pub fn stat(name: &str, share: f32, value: impl Into<String>) -> impl Bundle {
         ..default()
     };
     let column = Node {
-        width: px(STAT_LABEL),
+        width: px(column),
         flex_shrink: 0.0,
         ..default()
     };

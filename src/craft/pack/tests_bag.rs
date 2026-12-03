@@ -49,7 +49,7 @@ fn item(bag: Bag) -> Stuff {
 fn wearing(bag: Bag) -> Pack {
     let mut pack = Pack::default();
     assert_eq!(pack.add_stack(item(bag), bag.material(), 1), 1);
-    assert_eq!(pack.wear_backpack(BAR_SLOTS), Ok(bag));
+    assert_eq!(pack.wear_backpack(0), Ok(bag));
     pack
 }
 
@@ -121,7 +121,7 @@ fn a_loaded_backpack_stays_on() {
 fn backpacks_swap_when_the_rows_allow_it() {
     let mut pack = wearing(Bag::Satchel);
     pack.add_stack(item(Bag::Expedition), Bag::Expedition.material(), 1);
-    assert_eq!(pack.wear_backpack(BAR_SLOTS), Ok(Bag::Expedition));
+    assert_eq!(pack.wear_backpack(0), Ok(Bag::Expedition));
     assert_eq!(pack.capacity(), TOTAL_SLOTS + 3 * COLUMNS);
     assert_eq!(pack.count_of(&item(Bag::Satchel)), 1);
     let last = pack.capacity() - 1;
@@ -132,10 +132,10 @@ fn backpacks_swap_when_the_rows_allow_it() {
     });
     pack.sync_views();
     let before = pack.clone();
-    assert_eq!(pack.wear_backpack(BAR_SLOTS), Err(Kept::Loaded));
+    assert_eq!(pack.wear_backpack(0), Err(Kept::Loaded));
     assert_eq!(pack, before);
     assert!(pack.swap_slots(last, BAR_SLOTS + 1));
-    assert_eq!(pack.wear_backpack(BAR_SLOTS), Ok(Bag::Satchel));
+    assert_eq!(pack.wear_backpack(0), Ok(Bag::Satchel));
     assert_eq!(pack.capacity(), TOTAL_SLOTS + COLUMNS);
     assert_eq!(pack.count_of(&item(Bag::Expedition)), 1);
 }

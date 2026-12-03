@@ -57,7 +57,7 @@ impl Side {
     }
 
     /// Tells `event` to the player, with 25 kg free in the pack, and returns the line of the banner.
-    fn tell(&mut self, event: Event) -> Option<&'static str> {
+    fn tell(&mut self, event: Event) -> Option<String> {
         let into = (&mut self.ground, &mut self.pack, &mut self.shed, 25.0);
         hear(event, Some(PlayerId(3)), into)
     }
@@ -77,8 +77,8 @@ fn the_server_moves_the_ground_and_the_pack() {
     side.tell(Event::Gone { id: 1, by });
     assert_eq!((side.ground.asked, side.ground.pile.lying.len()), (None, 2));
     assert!((side.pack.mass() - 2.0).abs() < 1e-5);
-    assert_eq!(side.tell(Event::Denied(2)), Some(TAKEN));
-    assert_eq!(side.tell(Event::Kept(9)), Some(NO_ROOM));
+    assert_eq!(side.tell(Event::Denied(2)).as_deref(), Some(TAKEN));
+    assert_eq!(side.tell(Event::Kept(9)).as_deref(), Some(NO_ROOM));
     assert_eq!(side.ground.pile.lying.len(), 1);
 }
 
@@ -102,4 +102,18 @@ fn the_answer_to_a_drop_ends_its_wait() {
     side.tell(Event::Lies(mine));
     assert!(side.ground.pending.is_empty());
     assert_eq!(side.ground.pile.lying.len(), 2);
+}
+
+/// A grant heavier than the room left puts what fits in the pack, lays the rest at the robot's
+/// feet again and says why, with the room, instead of dropping it in silence.
+#[test]
+fn a_grant_over_the_room_says_why() {
+    let mut side = Side::new();
+    side.tell(Event::Ground(vec![basalt(1, 2.0)]));
+    let into = (&mut side.ground, &mut side.pack, &mut side.shed, 1.0);
+    let line = hear(Event::Granted(basalt(1, 2.0)), Some(PlayerId(3)), into).expect("a line");
+    assert!(line.starts_with("Too heavy: room for "), "{line}");
+    assert!(line.ends_with("The rest lies at your feet"), "{line}");
+    assert!((side.pack.mass() - 1.0).abs() < 1e-5);
+    assert_eq!(side.shed.0.len(), 1);
 }

@@ -14,6 +14,7 @@ use crate::craft::armor::ArmorSlot;
 use crate::craft::ground::Shed;
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::craft::stage::in_grid;
 
 /// What a test does to the mouse buttons before a frame.
 type Change = fn(&mut ButtonInput<MouseButton>);
@@ -74,6 +75,7 @@ fn wood() -> Pack {
     let mut pack = Pack::default();
     pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 40);
     pack.add_stack(Stuff::Wood(WoodKind::Log), WoodKind::Log.material(), 10);
+    in_grid(&mut pack);
     pack
 }
 

@@ -133,7 +133,7 @@ pub use line::{Line, line, spacer};
 pub use list::Window;
 #[cfg(test)]
 pub use measure_rig::text_width;
-pub use meter::{METER, STAT_LABEL, STAT_METER, Stat, meter, stat};
+pub use meter::{METER, STAT_LABEL, STAT_METER, Stat, meter, meter_tinted, stat, stat_in};
 pub use page::{
     PAGE_FOOT, PAGE_HEAD, Page, Zone, page, page_body, page_foot, page_frame, page_head,
     page_status, page_title,

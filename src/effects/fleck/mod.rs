@@ -1,17 +1,23 @@
-//! Flecks: drops of blood, chips and dust thrown by a blow. Each is a real body that flies under the
-//! gravity of the planet and the drag of its air, and a drop that lands says where, so the owner of
-//! the fleck can lay a mark there.
+//! Flecks: drops of blood and spit, sparks, specks of dust and chunks of rock thrown by a blow. Each is
+//! a real body that flies under the gravity of the planet and the drag of its air, and a fleck that
+//! lands says where, so the owner of the fleck can lay a mark there. A drop is drawn stretched along
+//! its flight; a chunk tumbles, bounces once, slides down a slope steeper than its friction angle and
+//! rests, then fades.
 //!
-//! The pool is fixed: `SLOTS` entities made once, sharing one mesh, with one material per colour.
+//! The pool is fixed: `SLOTS` entities made once, sharing two meshes, with one material per colour.
 //! A new fleck takes a free slot, or the oldest live one, so the pool never grows and nothing
 //! allocates per frame.
 
+mod floor;
 mod fly;
 mod pool;
+mod rest;
 mod tune;
 
 #[cfg(test)]
 mod tests_fleck;
+#[cfg(test)]
+mod tests_land;
 
 use bevy::prelude::*;
 
@@ -34,6 +40,10 @@ pub struct Fling {
     pub wet: bool,
     /// Whatever the thrower wants back when it lands: the species of a drop of blood.
     pub tag: Option<u16>,
+    /// A point of the ground under the throw and the unit up of that ground, in render space. When it
+    /// lies under the terrain, as the floor of a cave does, the fleck lands on that plane; else, and
+    /// with none, on the terrain.
+    pub ground: Option<(Vec3, Vec3)>,
 }
 
 /// A fleck that landed on the ground, for the one who threw it to read.

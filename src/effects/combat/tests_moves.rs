@@ -1,9 +1,9 @@
 //! Tests of the marks of what is not a blow landing: a dodge, a windup, and the shocks of the ground,
-//! their shake and the chunks of a stomp.
+//! their dust, their shake and the chunks of a stomp.
 
 use bevy::prelude::*;
 
-use super::draw::chunk;
+use super::dust::{billows, chunk, raise};
 use super::look::Form;
 use super::moves::{dodge, glint, of_quake};
 use super::tune::DEBRIS;
@@ -17,11 +17,12 @@ fn quake(shock: Shock, size: f32) -> Quake {
         size,
         colour: [0.4, 0.3, 0.2],
         shock,
+        ground: None,
     }
 }
 
 /// A dodge draws its lines, a heavy windup a glint, a perilous one its own larger warning in a
-/// ring, and every shock of the ground a mark.
+/// ring, and every shock of the ground raises dust or mist; a stomp and a blast also lay cracks.
 #[test]
 fn moves_and_shocks_have_marks() {
     assert_eq!(dodge()[0].map(|s| s.form), Some(Form::Dash));
@@ -34,7 +35,7 @@ fn moves_and_shocks_have_marks() {
         glint(false)[0].map(|s| s.colour)
     );
     for shock in [Shock::Step, Shock::Stomp, Shock::Splash, Shock::Blast] {
-        assert!(of_quake(&quake(shock, 2.0))[0].is_some());
+        assert!(billows(&quake(shock, 2.0)).count > 0, "{shock:?}");
     }
     let stomp = of_quake(&quake(Shock::Stomp, 6.0));
     assert!(stomp.iter().flatten().any(|s| s.form == Form::Cracks));
@@ -42,15 +43,22 @@ fn moves_and_shocks_have_marks() {
     assert!(quake(Shock::Blast, 4.0).shake(1.0) > 0.0);
 }
 
-/// A heavier footfall raises more and larger dust.
+/// A heavier footfall raises more and larger dust, and a stomp raises more again with a skirt at its
+/// ring; every puff starts over its ground and rolls out from the shock.
 #[test]
 fn heavier_feet_raise_more_dust() {
-    let [small, large] = [0.6, 2.0].map(|size| of_quake(&quake(Shock::Step, size))[0]);
-    let (small, large) = (small.expect("dust"), large.expect("dust"));
-    assert!(small.size < large.size);
-    match (small.form, large.form) {
-        (Form::Puffs(a), Form::Puffs(b)) => assert!(a < b),
-        other => panic!("puffs expected, got {other:?}"),
+    let [small, large] = [0.6, 2.0].map(|size| billows(&quake(Shock::Step, size)));
+    assert!(small.radius < large.radius && small.count <= large.count);
+    let stomp = billows(&quake(Shock::Stomp, 6.0));
+    assert!(stomp.count > large.count && stomp.skirt > 0 && small.skirt == 0);
+    let mut puffs = Vec::new();
+    raise(&quake(Shock::Stomp, 6.0), (3, [0.5; 3], false), &mut |p| {
+        puffs.push(p)
+    });
+    assert_eq!(puffs.len(), stomp.count + stomp.skirt);
+    for p in puffs {
+        assert!(p.at.y > 0.0 && p.velocity.xz().length() > 0.0 && p.lie.is_none());
+        assert!(p.ground == (Vec3::ZERO, Vec3::Y));
     }
 }
 

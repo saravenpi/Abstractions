@@ -63,16 +63,16 @@ fn the_pool_never_exceeds_its_size() {
             colour: [0.4, 0.0, 0.0],
             wet: true,
             tag: Some(1),
+            ground: None,
         });
     }
     world.run_system_once(fling).expect("the throw");
-    let all = world.query::<&Fleck>().iter(world).count();
-    let live = world
+    let live: Vec<bool> = world
         .query::<&Fleck>()
         .iter(world)
-        .filter(|f| f.live)
-        .count();
-    assert_eq!(all, SLOTS);
-    assert_eq!(live, SLOTS);
+        .map(|f| f.live)
+        .collect();
+    assert_eq!(live.len(), SLOTS);
+    assert!(live.iter().all(|live| *live));
     assert!(world.resource::<Flecks>().live <= SLOTS);
 }

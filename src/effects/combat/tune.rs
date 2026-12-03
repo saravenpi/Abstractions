@@ -94,14 +94,47 @@ pub const PERIL_LOOK: (f32, f32) = (0.8, 0.6);
 /// Metres over its feet the glint of a body with no drawn part stands, and a parry flashes.
 pub const LIFT: f32 = 1.1;
 
-/// Life of the dust of a footfall, of the ring and the cracks of a stomp.
-pub const GROUND_LIFE: (f32, f32, f32) = (0.9, 0.7, 1.6);
+/// Seconds the cracks of a stomp last: they open at once, hold, then fade over their second half.
+pub const CRACK_LIFE: f32 = 4.5;
+
+/// Length of the cracks of a stomp as a share of its reach, and the least and the most in metres.
+pub const CRACK_SIZE: (f32, f32, f32) = (0.35, 0.4, 3.0);
 
 /// Share of the colour of the ground a crack keeps: cracks are dark.
 pub const CRACK_TONE: f32 = 0.25;
 
-/// Share of the colour of the ground a puff of dust is lightened to.
+/// Share of the colour of the ground a puff of dust is lightened to: dust is the soil, dry and fine.
 pub const PUFF_TONE: f32 = 1.3;
+
+/// Billows of dust of a footfall and of a stomp, at the least and the most.
+pub const BILLOWS: [(f32, f32); 2] = [(2.0, 5.0), (6.0, 12.0)];
+
+/// Radius in metres of a billow as a share of the reach of its shock, and the least and the most, of a
+/// footfall and of a stomp.
+pub const BILLOW_SIZE: [(f32, f32, f32); 2] = [(0.35, 0.3, 1.0), (0.12, 0.5, 2.0)];
+
+/// Speed in metres per second a billow rolls out at from a shock of a metre of reach; it grows as the
+/// square root of the reach.
+pub const BILLOW_SPEED: f32 = 1.6;
+
+/// Most seconds a billow of a footfall and of a stomp lives; the shortest lives half that.
+pub const BILLOW_LIFE: [f32; 2] = [1.2, 2.5];
+
+/// Opacity at the middle of a billow of dust, and of a puff of spray.
+pub const BILLOW_ALPHA: (f32, f32) = (0.6, 0.45);
+
+/// Puffs of the low, fast skirt of dust a stomp runs out at its ring.
+pub const SKIRT: usize = 8;
+
+/// Size, speed and life of a puff of the skirt, as shares of those of a billow.
+pub const SKIRT_LOOK: (f32, f32, f32) = (0.45, 2.2, 0.4);
+
+/// Puffs of mist a splash of spit raises, their size as a share of its reach, and their life.
+pub const MIST: (usize, f32, f32) = (3, 0.25, 0.6);
+
+/// Drops a stomp in water throws, the radius in metres of the largest from a shock of a metre of reach,
+/// and their speed in metres per second.
+pub const SPRAY: (usize, f32, f32) = (12, 0.02, 3.5);
 
 /// Debris chunks a stomp throws.
 pub const DEBRIS: usize = 10;

@@ -1,58 +1,72 @@
-//! Each frame while a mark lives: the shocks of the ground heard, the bodies of the dodges followed,
-//! every effect aged and the canvas rewritten from the eye of this frame.
+//! Each frame while a mark lives: the shocks of the ground heard and their dust thrown, the bodies of
+//! the dodges followed, every effect aged and the canvas rewritten from the eye of this frame.
 
 use bevy::prelude::*;
 
 use super::canvas::{Canvas, Strip, fill, write};
+use super::dust::{chunk, plane, raise, spray};
 use super::fx::Fx;
 use super::moves::of_quake;
 use super::shape::View;
-use super::tune::{CHUNK, CHUNK_SPEED, DEBRIS};
+use super::tune::{DEBRIS, PUFF_TONE, SPRAY};
 use super::{Quake, Shock};
 use crate::combat::HitStop;
-use crate::condition::luck;
-use crate::effects::Fling;
 use crate::effects::eye::Eye;
+use crate::effects::{Fling, Puff};
+use crate::space::Anchor;
+use crate::world::{Liquid, Terrain};
 
 /// The canvas: its place, its mesh and whether it shows.
 type Sheet<'w, 's> =
     Single<'w, 's, (&'static Transform, &'static Mesh3d, &'static mut Visibility), With<Canvas>>;
 
-/// Returns chunk `i` of the [`DEBRIS`] a stomp of `quake` throws, rolled by `key`: out round its
-/// place and up, the size and the speed growing with its reach, in the colour of its ground.
-pub fn chunk(quake: &Quake, i: usize, key: u32) -> Fling {
-    let roll = |salt: u32| luck(key ^ (i as u32).wrapping_mul(0x9e37) ^ salt);
-    let (u, v) = quake.up.any_orthonormal_pair();
-    let angle = std::f32::consts::TAU * (i as f32 + roll(1)) / DEBRIS as f32;
-    let way =
-        (u * angle.cos() + v * angle.sin() + quake.up * (1.0 + roll(2))).normalize_or(quake.up);
-    let reach = quake.size.max(0.1).sqrt();
-    Fling {
-        at: quake.at + quake.up * 0.1,
-        velocity: way * CHUNK_SPEED * reach * (0.6 + 0.6 * roll(3)),
-        radius: CHUNK * reach * (0.5 + 0.5 * roll(4)),
-        colour: quake.colour.map(|c| c * 0.7),
-        wet: false,
-        tag: None,
+/// Returns true when the ground under render position `at` lies under the sea of a planet that has
+/// one, so a shock there throws spray, not dust.
+fn wet(anchor: &Anchor, terrain: &Terrain, at: Vec3) -> bool {
+    let chart = terrain.locate(anchor.to_frame(at));
+    let globe = terrain.globe();
+    Liquid::of(globe).shown && terrain.height(chart.x, chart.z) < globe.sea_level()
+}
+
+/// The planet under the shocks, if loaded: whether a shock is in water, and the colour of the water.
+type World<'w> = (Option<Res<'w, Anchor>>, Option<Res<'w, Terrain>>);
+
+/// Returns the linear RGB colour of what `quake` throws up: the foam of the `water` it struck, the spit
+/// of a splash, or its ground lightened into dust.
+fn tint(quake: &Quake, water: Option<&Terrain>) -> [f32; 3] {
+    match water {
+        Some(terrain) => Liquid::of(terrain.globe()).foam.to_array(),
+        None if quake.shock == Shock::Splash => quake.colour,
+        None => quake.colour.map(|c| c * PUFF_TONE),
     }
 }
 
-/// Starts the marks of every shock of the ground heard, and throws the chunks of a stomp or a blast.
+/// Starts the cracks of every shock of the ground heard on dry ground, and throws its dust, the chunks
+/// of a stomp or a blast, or in water its spray.
 pub fn quakes(
     mut quakes: MessageReader<Quake>,
-    mut fx: ResMut<Fx>,
-    canvas: Single<&Transform, With<Canvas>>,
-    mut flings: MessageWriter<Fling>,
-    time: Res<Time>,
+    (mut fx, canvas, time): (ResMut<Fx>, Single<&Transform, With<Canvas>>, Res<Time>),
+    (mut flings, mut puffs): (MessageWriter<Fling>, MessageWriter<Puff>),
+    (anchor, terrain): World,
 ) {
     let key = (time.elapsed_secs() * 1000.0) as u32;
     for (n, quake) in quakes.read().enumerate() {
-        let up = quake.up.normalize_or(Vec3::Y);
-        fx.place(of_quake(quake), (quake.at - canvas.translation, up), None);
+        let salt = key.wrapping_add(n as u32 * 977);
+        let (point, up) = plane(quake);
+        let sea = anchor.as_deref().zip(terrain.as_deref());
+        let sea = sea.filter(|(a, t)| quake.shock != Shock::Splash && wet(a, t, point));
+        let colour = tint(quake, sea.map(|(_, t)| t));
+        raise(quake, (salt, colour, sea.is_some()), &mut |puff| {
+            puffs.write(puff);
+        });
+        if sea.is_some() {
+            flings.write_batch((0..SPRAY.0).map(|i| spray(quake, (i, salt), colour)));
+            continue;
+        }
         if matches!(quake.shock, Shock::Stomp | Shock::Blast) {
-            let salt = key.wrapping_add(n as u32 * 977);
             flings.write_batch((0..DEBRIS).map(|i| chunk(quake, i, salt)));
         }
+        fx.place(of_quake(quake), (point - canvas.translation, up), None);
     }
 }
 

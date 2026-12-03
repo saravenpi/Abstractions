@@ -1,9 +1,13 @@
-//! The pool of flecks: the shared mesh, the materials by colour, and the fixed set of entities.
+//! The pool of flecks: the shared meshes of a drop and of a chunk, the materials by colour, and the
+//! fixed set of entities.
 
 use bevy::light::NotShadowCaster;
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
+use super::rest::Kind;
 use super::tune::WET;
+use crate::condition::luck;
 use crate::screens::Screen;
 use crate::space::Rebased;
 
@@ -23,13 +27,27 @@ pub struct Fleck {
     pub radius: f32,
     /// What the thrower tagged it with.
     pub tag: Option<u16>,
+    /// What it is.
+    pub kind: Kind,
+    /// Radians per second it tumbles at, about each render axis.
+    pub spin: Vec3,
+    /// The plane of the cave floor it lands on, as the way from the fleck to a point of it and its unit
+    /// up; nothing for the terrain. The way is kept from the fleck, so a rebase that moves the fleck
+    /// moves its floor with it.
+    pub plane: Option<(Vec3, Vec3)>,
+    /// True once it bounced.
+    pub bounced: bool,
+    /// Seconds it has rested on the ground, once it rests.
+    pub rest: Option<f32>,
 }
 
-/// The shared mesh, the materials made so far and how many flecks fly.
+/// The shared meshes, the materials made so far and how many flecks fly.
 #[derive(Resource, Debug, Default)]
 pub struct Flecks {
-    /// Unit sphere, a metre across.
-    mesh: Handle<Mesh>,
+    /// Unit sphere, a metre across: a drop or a spark.
+    pub drop: Handle<Mesh>,
+    /// A lump of rock a metre across, faceted and uneven: a chunk.
+    pub rock: Handle<Mesh>,
     /// The material of each colour, in 8 bits a channel, wet or not, glowing or not.
     looks: Vec<([u8; 3], bool, bool, Handle<StandardMaterial>)>,
     /// Flecks that fly now.
@@ -91,7 +109,26 @@ pub fn claim(ages: impl Iterator<Item = Option<f32>>) -> usize {
     best.0
 }
 
-/// Makes the shared mesh and spawns the flecks when gameplay starts, unless they exist. They are free
+/// Returns a lump of rock about a metre across: an icosphere whose corners are pushed in and out by a
+/// fixed roll, with flat faces, so a chunk reads as broken stone and its tumble shows.
+pub fn rock() -> Mesh {
+    let Ok(mut mesh) = Sphere::new(0.5).mesh().ico(1) else {
+        return Sphere::new(0.5).mesh().uv(6, 4);
+    };
+    if let Some(VertexAttributeValues::Float32x3(corners)) =
+        mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
+    {
+        for (i, corner) in corners.iter_mut().enumerate() {
+            let push = 0.75 + 0.5 * luck(i as u32 ^ 0x5eed);
+            *corner = (Vec3::from_array(*corner) * push).to_array();
+        }
+    }
+    mesh.duplicate_vertices();
+    mesh.compute_flat_normals();
+    mesh
+}
+
+/// Makes the shared meshes and spawns the flecks when gameplay starts, unless they exist. They are free
 /// entities in render space, marked to follow anchor rebases.
 pub fn spawn(
     mut commands: Commands,
@@ -103,14 +140,15 @@ pub fn spawn(
     if !existing.is_empty() {
         return;
     }
-    flecks.mesh = meshes.add(Sphere::new(0.5).mesh().uv(8, 6));
+    flecks.drop = meshes.add(Sphere::new(0.5).mesh().uv(8, 6));
+    flecks.rock = meshes.add(rock());
     flecks.looks.clear();
     flecks.live = 0;
     let look = flecks.look(&mut materials, [0.5; 3], false);
     for _ in 0..SLOTS {
         commands.spawn((
             Fleck::default(),
-            Mesh3d(flecks.mesh.clone()),
+            Mesh3d(flecks.drop.clone()),
             MeshMaterial3d(look.clone()),
             Transform::from_scale(Vec3::ZERO),
             Visibility::Hidden,

@@ -30,8 +30,6 @@ pub enum Form {
     Flash,
     /// Cracks laid on the ground that fade.
     Cracks,
-    /// This many puffs of dust that rise and spread.
-    Puffs(u8),
 }
 
 /// One effect to start: its shape, colour, size and life.

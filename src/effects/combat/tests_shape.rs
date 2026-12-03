@@ -1,12 +1,12 @@
 //! Tests of the geometry of the marks: each form stays in its share of the mesh, grows then fades,
-//! never shrinks under a few rows, and a flash covers the eye.
+//! never shrinks under a few rows, a flash covers the eye, and cracks lie on a sloping ground.
 
 use bevy::prelude::*;
 
 use super::fx::Effect;
 use super::look::{Form, Spec};
 use super::shape::{Quad, View, band, curve, draw, least};
-use super::tune::{DASH_LEAST, FLASH_AT, LEAST_ROWS, QUADS, ROW};
+use super::tune::{DASH_LEAST, FLASH_AT, LEAST_ROWS, QUADS, RING_LIFT, ROW};
 
 /// The eye five metres in front of the origin, looking at it.
 const VIEW: View = View {
@@ -17,7 +17,7 @@ const VIEW: View = View {
 };
 
 /// Every form there is.
-const FORMS: [Form; 9] = [
+const FORMS: [Form; 8] = [
     Form::Star(12),
     Form::Ring,
     Form::Floor,
@@ -26,7 +26,6 @@ const FORMS: [Form; 9] = [
     Form::Dash,
     Form::Flash,
     Form::Cracks,
-    Form::Puffs(8),
 ];
 
 /// Returns an effect of `form` at the origin, `share` through its life of one second.
@@ -103,4 +102,30 @@ fn the_flash_covers_the_eye() {
     let centre = out[0].corners.iter().sum::<Vec3>() / 4.0;
     assert!(centre.distance(VIEW.eye + VIEW.ahead * FLASH_AT.0) < 1e-5);
     assert!(out[0].corners[0].distance(out[0].corners[2]) > 2.0 * FLASH_AT.0);
+}
+
+/// On a 25 degree slope every crack lies on the slope, a hair over it, all the way out: not on a level
+/// plane through the foot.
+#[test]
+fn cracks_lie_on_their_ground_on_a_slope() {
+    let tilt = 25.0_f32.to_radians();
+    let up = Vec3::new(tilt.sin(), tilt.cos(), 0.0);
+    let mut cracked = effect(Form::Cracks, 0.5);
+    (cracked.axis, cracked.spec.size) = (up, 3.0);
+    let mut out = [Quad::default(); QUADS];
+    let n = draw(&cracked, &VIEW, &mut out);
+    assert!(n > 0);
+    for corner in out.iter().take(n).flat_map(|q| q.corners) {
+        let over = (corner - cracked.at).dot(up);
+        assert!(
+            (over - 0.5 * RING_LIFT).abs() < 1e-4,
+            "{corner} is {over} m over the slope"
+        );
+    }
+    let reach = out
+        .iter()
+        .take(n)
+        .flat_map(|q| q.corners)
+        .map(|c| c.length());
+    assert!(reach.fold(0.0, f32::max) > 1.0, "the cracks did not open");
 }

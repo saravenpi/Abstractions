@@ -13,7 +13,7 @@ use super::kind::CaveKind;
 use super::plan::CavePlan;
 use super::ring::RING_SIDES;
 use super::station::SUB;
-use super::tube::Tube;
+use super::tube::{Tube, inward};
 use crate::world::Globe;
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
@@ -114,13 +114,9 @@ fn candidates(buf: &ShellBuf, tubes: &[&Tube], ores: &Ores) -> Vec<(f32, Vec3, V
                 .iter()
                 .enumerate()
                 .filter(|(s, _)| !(FLOOR_SIDE - 1..=FLOOR_SIDE + 1).contains(s));
-            out.extend(walls.map(|(_, &i)| {
+            out.extend(walls.map(|(s, &i)| {
                 let p = buf.position(i);
-                (
-                    ores.closeness(p),
-                    p,
-                    (station.node.pos - p).normalize_or(Vec3::Y),
-                )
+                (ores.closeness(p), p, inward(buf, ring, s, station.node.pos))
             }));
         }
     }

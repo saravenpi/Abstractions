@@ -89,3 +89,14 @@ pub fn close(buf: &mut ShellBuf, tube: &Tube, cave: (&Grain, u64)) {
         buf.tri(tri, last.node.pos - centre);
     }
 }
+
+/// Returns the way out of the rock at side `s` of `ring`, square to the rock there: the way to
+/// `centre` without its part along the ring, so a node grown on a flattened floor stands flush on it.
+pub(super) fn inward(buf: &ShellBuf, ring: &[u32; RING_SIDES], s: usize, centre: Vec3) -> Vec3 {
+    let p = buf.position(ring[s]);
+    let next = buf.position(ring[(s + 1) % RING_SIDES]);
+    let prev = buf.position(ring[(s + RING_SIDES - 1) % RING_SIDES]);
+    let along = (next - prev).normalize_or_zero();
+    let to = centre - p;
+    (to - along * to.dot(along)).normalize_or(to.normalize_or(Vec3::Y))
+}

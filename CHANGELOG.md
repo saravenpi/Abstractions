@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-04
+
+### Fixed
+
+- Flying the ship more than about 100 m over land no longer drops the frame rate and then crashes the game. Every cave near the ship was built, put in the world and taken out again on every scan, with its animals, and an animal could be given to a cave already gone, which crashed the game. Caves now load only within 160 m of you in a straight line and leave past 190 m, so a ship high above loads none.
+- The boulders round a cave mouth and the feet of a stone arch stand on the slope instead of hanging over it, and the stones of an arch overlap into one span instead of floating apart.
+- Ore lumps and crystals on the floor and walls of a cave stand flush on the rock instead of leaning out with an edge in the air.
+- Flying low over a lake or the sea with animals near the shore costs less: whether a hill hides each reflection is checked over four frames instead of every frame.
+
 ## [0.15.0] - 2026-12-03
 
 ### Added

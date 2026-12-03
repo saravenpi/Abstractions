@@ -6,7 +6,7 @@ use bevy::math::{Quat, Vec2, Vec3};
 
 use super::feet::{Cue, Stride};
 use super::gait::ramp;
-use super::lane::lane;
+use super::lane::{lane, sweep};
 use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
@@ -138,8 +138,9 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let vel = travel(m, drive, true, dt);
     let base = ride(m, ground, ANIMAL_STEP * leg + LEDGE * vel.length() * dt);
     let speed = vel.length();
+    let limits = (m.tune.lumber(), sweep(m, body));
     m.clock
-        .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());
+        .advance((speed * dt, speed), (drive.gravity, leg), limits);
     let stride = stride(m, vel, leg, drive.gravity);
     let walking = ramp(0.0, 0.3 * (drive.gravity.max(0.1) * leg).sqrt(), speed);
     let target = match drive.detail {

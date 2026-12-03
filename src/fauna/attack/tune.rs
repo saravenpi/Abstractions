@@ -14,8 +14,12 @@ pub const RECOVER: f32 = 1.5;
 /// Seconds the blow of a bite, swipe, lunge or sweep takes to arrive.
 pub const STRIKE: f32 = 0.18;
 
-/// Seconds a charge or a trample runs.
+/// Seconds a charge or a trample runs at least.
 pub const DASH: f32 = 0.6;
+
+/// Times the seconds a dash takes at top speed to the robot that it runs at most: the walk brakes it
+/// over its last metres and the robot may step back.
+pub const RUN_SLACK: f32 = 1.5;
 
 /// Mass in kilograms over which an animal tramples.
 pub const TRAMPLE_KG: f32 = 500.0;

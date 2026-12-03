@@ -7,14 +7,16 @@
 //! it passes beside that foot, outside it and as far ahead as its stride carries it, as a trotting
 //! horse's hind feet do. Knees that point forward or back bend a little out, and where the knees of
 //! the fore and hind legs of one side, which point at each other, would still meet, the later one
-//! swings out of the way (see [`super::clear`]).
+//! swings out of the way (see [`super::clear`]). A foot sweeps no further through its stance than
+//! part of the way to the hip of the leg next to it, so the fore foot of a side has lifted before the
+//! hind foot reaches where it stood.
 
 use bevy::math::Vec3;
 
 use super::gait::ramp;
 use super::rig::Motion;
 use super::root::heading;
-use super::tune::{GAP, HUG, SPLAY};
+use super::tune::{GAP, HUG, SPLAY, SWEEP};
 use crate::life::body::{Body, Knee, Leg};
 
 /// The lane a foot keeps, all on the ground plane.
@@ -96,4 +98,23 @@ pub fn lane(m: &Motion, body: &Body, i: usize) -> Lane {
         lane: (HUG * leg.rest.x.abs()).max(width),
         front,
     }
+}
+
+/// Returns the most metres a foot of `body` in `m` travels through its stance: [`SWEEP`] of the least
+/// distance along the body between the hips of two neighbouring legs of one side, so that their feet
+/// never pass each other and their legs never cross. It is infinite for a body with no such pair.
+pub fn sweep(m: &Motion, body: &Body) -> f32 {
+    let hip = |l: &Leg| {
+        l.bones
+            .first()
+            .and_then(|&b| m.frame.rest.get(usize::from(b)))
+            .map_or(0.0, |r| r.0.z)
+    };
+    let legs = &body.legs;
+    let pairs = legs.iter().flat_map(|a| {
+        legs.iter()
+            .filter(move |b| b.side == a.side && b.rank == a.rank.saturating_add(1))
+            .map(move |b| (hip(b) - hip(a)).abs())
+    });
+    SWEEP * pairs.fold(f32::INFINITY, f32::min)
 }

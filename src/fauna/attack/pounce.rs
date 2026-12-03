@@ -20,6 +20,7 @@ use super::land::advance;
 use super::span::Drawn;
 use super::timing::Attacking;
 use super::touch::{Rod, framed};
+use super::tune::RUN_SLACK;
 use crate::audio::Impact;
 use crate::avatar::Avatar;
 use crate::avatar::blow::Blow;
@@ -77,7 +78,9 @@ fn fights(beast: &Beast, foe: &Foe) -> bool {
 }
 
 /// Starts one of the moves `beast` of `species` can make at `foe` under `gravity`, its wind-up
-/// stretched by `grit`: among those its body has and its distance fits, the one its clock rolls.
+/// stretched by `grit`: among those its body has and its distance fits, the one its clock rolls. A
+/// charge or a trample runs long enough to cover the distance at its top speed, [`RUN_SLACK`] times
+/// over, so one opened from far off reaches the robot instead of stopping short.
 fn open(
     commands: &mut Commands,
     (entity, beast): (Entity, &Beast),
@@ -92,9 +95,12 @@ fn open(
     let pick = ((roll * count as f32) as usize).min(count.saturating_sub(1));
     if let Some(mv) = Move::CODES.into_iter().filter(fits).nth(pick) {
         let maker = (species.body.length, species.boss);
-        commands
-            .entity(entity)
-            .insert(Attacking::of(mv, maker, (gravity, grit)));
+        let mut begun = Attacking::of(mv, maker, (gravity, grit));
+        if mv.kind().dashes() {
+            let run = RUN_SLACK * shape.0.length() / species.history.speed.max(0.1);
+            begun.active = begun.active.max(run);
+        }
+        commands.entity(entity).insert(begun);
     }
 }
 

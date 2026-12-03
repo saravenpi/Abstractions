@@ -32,9 +32,11 @@ use crate::world::Terrain;
 /// Metres the middle of a robot standing on the ground is over it: half its capsule and its radius.
 const STANDS: f32 = 0.5 * BODY_LENGTH + BODY_RADIUS;
 
-/// Returns true for a walker that bites.
+/// Returns true for a walker that bites and is not the largest animal of its planet, which fights
+/// through its own combos (see `super::boss`) rather than the turns these tests drive.
 fn biter(species: &Species) -> bool {
-    species.body.locomotion == Locomotion::Walk && Kind::Bite.can(species, Broken::default())
+    let walks = species.body.locomotion == Locomotion::Walk;
+    walks && !species.boss && Kind::Bite.can(species, Broken::default())
 }
 
 /// Returns an app with a herd of walkers that bite drawn around the robot, the key of one of them,

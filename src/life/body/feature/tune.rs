@@ -1,0 +1,87 @@
+//! Tuning of anatomy: how much room the focal feature keeps, how it grows with danger, its sizes, and
+//! the shares of the muscle masses.
+
+use bevy::math::Vec3;
+
+/// Parts a vertebrate keeps free for its focal feature while it is built, in parts.
+pub const ROOM: usize = 2;
+
+/// Last skeletal archetype that keeps [`ROOM`]: the deer. The eight-legged strider and the crawler
+/// after it need every part for their legs.
+pub const VERTEBRATES: u8 = 12;
+
+/// Share the focal feature grows at full danger, unitless: a boss draws it 1.5 times its plain size.
+pub const GAIN: f32 = 0.5;
+
+/// Lightest boss at home gravity in kilograms, as `web::boss` draws it: from this mass on, a species
+/// is as dangerous as a boss.
+pub const GIANT: f32 = 18_000.0;
+
+/// Least and most of the gravity factor on [`GIANT`], unitless, as `web::boss` clamps it: light worlds
+/// carry heavier bosses.
+pub const HEAVY: (f32, f32) = (0.4, 3.0);
+
+/// Coldness from which a species grows a mane, on the scale of -1 (hot) to 1 (cold) of the rule table:
+/// a world about 21 kelvin under 288.
+pub const MANE_COLD: f32 = 0.35;
+
+/// Decades of mass over 1 kg at which the belly sags all it can on a home-gravity world: 10 tonnes.
+pub const SAG_DECADES: f32 = 4.0;
+
+/// Share of its half extent a muscle mass may stand out past its part, unitless.
+pub const BULGE: f32 = 0.15;
+
+/// Crest height over head height, unitless.
+pub const CREST: f32 = 0.7;
+
+/// Crest length over head length, unitless.
+pub const CREST_LONG: f32 = 0.8;
+
+/// Club radius over tail width, unitless.
+pub const CLUB: f32 = 1.2;
+
+/// Spine length past the tail surface over the body length scale, unitless.
+pub const SPINE: f32 = 0.2;
+
+/// Most spines in the row on a tail, in parts.
+pub const SPINES: usize = 2;
+
+/// Mane height past the neck surface over the body length scale, unitless.
+pub const MANE: f32 = 0.14;
+
+/// Length of a grown horn over the plain horn length of its head, unitless.
+pub const HORN: f32 = 1.0;
+
+/// Shoulder plate extent over torso extent, unitless.
+pub const PLATE: Vec3 = Vec3::new(0.08, 0.35, 0.28);
+
+/// Outward tilt of a shoulder plate on the right side, in radians.
+pub const PLATE_TILT: f32 = 0.35;
+
+/// Where a shoulder plate sits over torso extent, unitless: out, up and forward of the middle.
+pub const PLATE_AT: Vec3 = Vec3::new(0.24, 0.42, -0.25);
+
+/// Half axes of a shoulder or haunch mass over the half extent of the torso, at a donor share of 1.
+pub const GIRDLE: Vec3 = Vec3::new(0.7, 0.6, 0.45);
+
+/// Height of a shoulder or haunch mass over its hip, as a share of the torso half height.
+pub const RISE: f32 = 0.6;
+
+/// Half axes of the belly over the half extent of the torso, unitless.
+pub const BELLY: Vec3 = Vec3::new(0.8, 0.55, 0.75);
+
+/// Share of the torso half height the belly drops at full sag, unitless.
+pub const DROP: f32 = 0.3;
+
+/// Where the neck root mass sits over the socket of the neck in the torso, unitless: lower and further
+/// back, into the chest.
+pub const NECK_IN: Vec3 = Vec3::new(1.0, 0.8, 0.85);
+
+/// Length of the neck root mass along the body over its width, unitless.
+pub const NECK_LONG: f32 = 1.3;
+
+/// Share of the thigh length from the hip at which the thigh muscle is thickest, unitless.
+pub const THIGH_AT: f32 = 0.35;
+
+/// Half length of the thigh muscle over the thigh length, unitless.
+pub const THIGH_LONG: f32 = 0.3;

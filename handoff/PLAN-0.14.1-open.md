@@ -139,3 +139,14 @@ overlap, and we should always see the recipe at the right without scrolling up t
 clipped to its glass container, its lines kept inside the column. Right: a fixed glass panel always in
 view with the recipe, its requirements and the craft action and key pinned at its bottom; only a long
 list of requirements scrolls inside it. Keyboard selection stays in view.
+
+## Track G: weapon attacks are slow
+
+**Owner report.** "Attacks with the weapons are way too slow: the swings and the cooldown between hits.
+Attacking feels slow and looks slow."
+
+**Goal.** Research melee timing practice (anticipation, active and recovery phases, cancelling, input
+buffer, hit-stop) with cited sources, measure the swing and recovery of each weapon tier in
+`src/avatar/strike/`, and bring them to snappy targets: a light swing that reads fast, heavies slower but
+crisp, recovery cancelable into the next attack with a buffered click, a short hit-stop on contact. The
+trail and body twist follow the faster timing.

@@ -5,9 +5,11 @@ use abstractions_net::ground::Placed;
 use abstractions_net::wire::{Act, Lying};
 
 use super::hand::{restore, stow, wanted};
+use super::tune::CRUMB;
 use super::{Ground, Shed, Thing, codec};
 use crate::craft::pack::Pack;
 use crate::sim::PlayerId;
+use crate::ui::units::mass as weight;
 
 /// The line when the thing asked for is gone.
 pub const TAKEN: &str = "Already taken";
@@ -54,16 +56,28 @@ impl Ground {
             return Ok(());
         }
         let took = self.pile.take(id, mass).ok_or_else(|| TAKEN.to_string())?;
-        self.granted(&took.got, room, (pack, shed));
-        Ok(())
+        self.granted(&took.got, room, (pack, shed))
+            .map_or(Ok(()), Err)
     }
 
-    /// Puts what was granted, `got`, into `pack` within `room` kilograms, the rest into `shed`.
-    pub fn granted(&mut self, got: &Lying, room: f32, (pack, shed): (&mut Pack, &mut Shed)) {
+    /// Puts what was granted, `got`, into `pack` within `room` kilograms, the rest into `shed` to
+    /// lie at the robot's feet again, and returns the line that says why when there was a rest.
+    pub fn granted(
+        &mut self,
+        got: &Lying,
+        room: f32,
+        (pack, shed): (&mut Pack, &mut Shed),
+    ) -> Option<String> {
         self.asked = None;
-        if let Some(thing) = codec::thing(got) {
-            stow(thing, room, pack, shed);
+        let thing = codec::thing(got)?;
+        if !stow(thing, room, pack, shed) {
+            return None;
         }
+        let free = weight(f64::from(room));
+        Some(match got.mass > room + CRUMB {
+            true => format!("Too heavy: room for {free}. The rest lies at your feet"),
+            false => "Pack full: no slot left. The rest lies at your feet".to_string(),
+        })
     }
 
     /// Gives the drop of `tag`, which the server could not take, back to `pack`, and returns the

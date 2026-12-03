@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Taking a thing from the ground weighs it against what you can carry, alone as online. Online, a take over the limit used to be granted and then dropped again at your feet without a word; now the take is refused with "Too heavy: the chest weighs 2 kg, room for 0.4 kg. Drop something first", and a rest that still does not fit says it lies at your feet.
 - H on a placed chest, torch or workbench puts it in your pack with everything the chest held, alone and online. It no longer drops it on the ground in front of you. When the pack cannot carry it, the chest stays where it stands and a toast says why with the numbers, such as "Too heavy: 26.6 of 25.0 kg with the chest. Drop something first".
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.

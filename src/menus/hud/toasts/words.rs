@@ -29,10 +29,10 @@ pub fn said(icon: Icon, line: &str, weight: Weight) -> Toast {
     }
 }
 
-/// Returns the icon of a line that refuses something: the pack when it is full, a warning for the
-/// rest.
+/// Returns the icon of a line that refuses something: the pack when it is full or too heavy, a
+/// warning for the rest.
 fn refusal(line: &str) -> Icon {
-    match line.starts_with("Pack full") {
+    match line.starts_with("Pack full") || line.starts_with("Too heavy") {
         true => Icon::Pack,
         false => Icon::Danger,
     }

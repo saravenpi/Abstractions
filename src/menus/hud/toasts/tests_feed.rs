@@ -29,6 +29,11 @@ fn a_pick_is_a_gain_and_a_refusal_is_a_warning() {
     assert_eq!(hard.title, "Too hard");
     assert_eq!(hard.detail.as_deref(), Some("Needs iron tools"));
     assert_eq!((hard.icon, hard.weight), (Icon::Danger, Weight::Warn));
+    let heavy = pickup("Too heavy: 26.6 of 25.0 kg with the chest. Drop something first");
+    assert_eq!(heavy.title, "Too heavy");
+    let detail = Some("26.6 of 25.0 kg with the chest. Drop something first");
+    assert_eq!(heavy.detail.as_deref(), detail);
+    assert_eq!((heavy.icon, heavy.weight), (Icon::Pack, Weight::Warn));
 }
 
 /// A sentence is cut at its first break, and a line with none loses its closing mark.

@@ -106,8 +106,10 @@ pub fn restore(pack: &mut Pack, thing: Thing) {
 }
 
 /// Puts `thing` into `pack` within `room` kilograms and slot availability; overflow goes into `shed`.
-pub(super) fn stow(thing: Thing, room: f32, pack: &mut Pack, shed: &mut Shed) {
+/// Returns true when some of it went into `shed`.
+pub(super) fn stow(thing: Thing, room: f32, pack: &mut Pack, shed: &mut Shed) -> bool {
     pack.ensure_grid();
+    let before = shed.0.len();
     match thing {
         Thing::Tool(item) if item.mass() > room + CRUMB || !has_empty_slot(pack) => {
             shed.0.push(Thing::Tool(item));
@@ -127,6 +129,7 @@ pub(super) fn stow(thing: Thing, room: f32, pack: &mut Pack, shed: &mut Shed) {
             }
         }
     }
+    shed.0.len() > before
 }
 
 /// Returns the kilograms of `lying`, called `name`, that a pack with `room` kilograms free takes.
@@ -139,6 +142,6 @@ pub(super) fn wanted(lying: &Lying, room: f32, name: &str) -> Result<f32, String
     }
     let (needs, free) = (weight(f64::from(lying.mass)), weight(f64::from(room)));
     Err(format!(
-        "Pack full: the {name} weighs {needs}, room for {free}"
+        "Too heavy: the {name} weighs {needs}, room for {free}. Drop something first"
     ))
 }

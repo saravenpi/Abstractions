@@ -30,7 +30,7 @@ fn shown_if(on: bool, node: Node) -> Node {
 /// Returns the hint row under an ingredient, shown while the pack is short of it: the words,
 /// then the pick key when it gathers the ingredient here, or a button to the recipe that makes
 /// it, on [`GOTO_KEY`].
-pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle {
+pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle + use<> {
     let row = Node {
         flex_wrap: FlexWrap::Wrap,
         align_items: AlignItems::Center,

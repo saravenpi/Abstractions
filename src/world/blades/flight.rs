@@ -12,12 +12,12 @@ use bevy::prelude::*;
 use bevy::tasks::{Task, TaskPool, TaskPoolBuilder, block_on, futures_lite::future::poll_once};
 
 use super::Cropped;
-use super::clear::{blocked, footprints, holes, reaching};
+use super::clear::{around, blocked, reaching};
 use super::fade::ranks;
 use super::ground::Ground;
 use super::tile::grow;
-use super::tiles::{Grower, Spot, Tile, chunk_of};
-use super::tune::{FLIGHTS, LANDS, TILE, WORKERS};
+use super::tiles::{Grower, Spot, Tile, chunk_of, fits, load};
+use super::tune::{FLIGHTS, LANDS, WORKERS};
 use crate::screens::Screen;
 use crate::space::Placed;
 use crate::world::Terrain;
@@ -118,48 +118,44 @@ fn settle(g: &mut Grower, spot: Spot, drawn: Drawn) {
     g.meadow.tiles.insert(spot, tile);
 }
 
-/// Lands the bands that finished building, at most [`LANDS`] a frame.
+/// Lands the bands that finished building, at most [`LANDS`] blades a frame.
 pub fn land(g: &mut Grower) {
-    for _ in 0..LANDS {
+    let mut landed = 0;
+    loop {
         let done = g.meadow.flights.iter().find(|(_, f)| f.finished());
         let Some(spot) = done.map(|(spot, _)| *spot) else {
             return;
         };
+        if !fits(landed, spot.1, LANDS) {
+            return;
+        }
+        landed += load(spot.1);
         if let Some(flight) = g.meadow.flights.remove(&spot) {
             settle(g, spot, flight.drawn());
         }
     }
 }
 
-/// Starts building the nearest of the `wanted` bands, at most [`LANDS`] a frame and [`FLIGHTS`] at once,
-/// clear of the props, the cropped patches and the holes dug near each. A band where no ground cover grows
-/// is settled bare at once.
+/// Starts building the nearest of the `wanted` bands that are due, at most [`LANDS`] blades a frame and
+/// [`FLIGHTS`] at once, clear of the props, the cropped patches and the holes dug near each. A band where no
+/// ground cover grows is settled bare at once.
 pub fn fly(g: &mut Grower, wanted: &[(f32, Spot)], near: &mut Vec<(DVec3, f32)>) {
-    let mut starts = 0;
+    let mut started = 0;
+    let mut flying: usize = g.meadow.flights.keys().map(|(_, band)| load(*band)).sum();
     for &(_, spot) in wanted {
-        let key = spot.0;
-        if starts >= LANDS || g.meadow.flights.len() >= FLIGHTS {
+        if !g.meadow.due(spot) {
+            continue;
+        }
+        if !fits(started, spot.1, LANDS) || !fits(flying, spot.1, FLIGHTS) {
             break;
         }
-        if g.meadow.flights.contains_key(&spot) {
-            continue;
-        }
-        let Some(carpet) = g.meadow.carpet(&g.terrain, chunk_of(key)) else {
+        started += load(spot.1);
+        let Some(carpet) = g.meadow.carpet(&g.terrain, chunk_of(spot.0)) else {
             settle(g, spot, None);
-            starts += 1;
             continue;
         };
-        let centre = (key.as_vec2() + 0.5) * TILE;
-        let at = g.terrain.embed(centre.x, 0.0, centre.y);
-        footprints(&g.chunks, at, near);
-        let mut bare = g.cropped.0.clone();
-        if let (Some(digs), Some(planet)) = (g.digs.as_deref(), g.planet.as_deref()) {
-            let radius = g.terrain.globe().radius();
-            holes(digs.all(), planet.body, (at.normalize(), radius), &mut bare);
-        }
-        let around = (near.clone(), bare);
-        let flight = Flight::start(&g.terrain, carpet, spot, around);
+        flying += load(spot.1);
+        let flight = Flight::start(&g.terrain, carpet, spot, around(g, spot.0, near));
         g.meadow.flights.insert(spot, flight);
-        starts += 1;
     }
 }

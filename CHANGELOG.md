@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

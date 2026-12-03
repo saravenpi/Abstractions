@@ -6,7 +6,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::Cropped;
-use super::tiles::{Meadow, Spot};
+use super::flight::Around;
+use super::tiles::{Grower, Meadow, Spot};
 use super::tune::{PAD_MARGIN, ROOM, TILE};
 use crate::universe::BodyId;
 use crate::world::canopy::Canopy;
@@ -70,6 +71,20 @@ pub fn holes(
         (dir, s.radius)
     });
     out.extend(dug.filter(|(dir, r)| dir.distance(centre) * radius < f64::from(*r) + reach));
+}
+
+/// Returns what clears the blades of tile `key` of the meadow `g` grows: the footprints of the props near it,
+/// gathered in `near`, and the cropped patches with the holes dug near it.
+pub fn around(g: &Grower, key: IVec2, near: &mut Vec<(DVec3, f32)>) -> Around {
+    let centre = (key.as_vec2() + 0.5) * TILE;
+    let at = g.terrain.embed(centre.x, 0.0, centre.y);
+    footprints(&g.chunks, at, near);
+    let mut bare = g.cropped.0.clone();
+    if let (Some(digs), Some(planet)) = (g.digs.as_deref(), g.planet.as_deref()) {
+        let radius = g.terrain.globe().radius();
+        holes(digs.all(), planet.body, (at.normalize(), radius), &mut bare);
+    }
+    (near.clone(), bare)
 }
 
 /// Marks stale the bands of blades a fresh dig reaches and drops those being built there, so they grow

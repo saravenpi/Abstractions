@@ -4,8 +4,8 @@
 use bevy::prelude::*;
 
 use super::{Meadow, Spot};
-use crate::world::blades::fade::reach;
-use crate::world::blades::tune::{AHEAD, BANDS, Density, END, LINGER, RELIEF, TILE};
+use crate::world::blades::fade::{ranks, reach};
+use crate::world::blades::tune::{AHEAD, BANDS, DENSE, Density, END, LINGER, RELIEF, TILE};
 
 /// Where the camera stands for the bands: its chart position, how high above the ground it counts, and how
 /// thick the grass density setting asks the blades to stand.
@@ -49,7 +49,27 @@ pub fn within(band: usize, density: Density) -> f32 {
     }
 }
 
+/// Returns how many blades band `band` of a tile can hold: its share of the [`DENSE`] blades of a tile, counted
+/// as a tile counts them. The bands landed and started a frame and built at once are counted in blades, so ten
+/// far bands go for one near.
+pub fn load(band: usize) -> usize {
+    let count = |share: f32| (share * TILE * TILE * DENSE).round() as usize;
+    let held = ranks(band);
+    count(held.end) - count(held.start)
+}
+
+/// Returns true when band `band` fits a budget of `cap` blades of which `used` are taken: always as the first.
+pub fn fits(used: usize, band: usize, cap: usize) -> bool {
+    used == 0 || used + load(band) <= cap
+}
+
 impl Meadow {
+    /// Returns true when band `spot` wants starting: neither being built nor held unless stale. The bands wanted
+    /// are listed before the done ones land, so a band landed this frame is still on the list.
+    pub(in crate::world::blades) fn due(&self, spot: Spot) -> bool {
+        !self.flights.contains_key(&spot) && self.tiles.get(&spot).is_none_or(|tile| tile.stale)
+    }
+
     /// Drops every band and flight farther from `eye` than [`within`] and [`LINGER`], with the entities of the
     /// bands dropped into `gone`, and forgets the turf no band holds any more.
     fn prune(&mut self, eye: Eye, gone: &mut Vec<Entity>) {

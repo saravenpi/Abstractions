@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use super::fade::reach;
-use super::tiles::{Eye, Meadow, Spot, Tile};
+use super::tiles::{Eye, Meadow, Spot, Tile, fits, load};
 use super::tune::{Density, END, FLIGHTS, LANDS};
 use crate::settings::GrassDensity;
 
@@ -30,8 +30,8 @@ const GLIDE_GAP: usize = 25;
 const HIGH: Density = Density::of(GrassDensity::High);
 
 /// Runs one frame of the meadow for a camera at `eye` the way `tend` does: lists the bands wanted, lands the
-/// bands done, at most [`LANDS`] a frame, each [`LATE`] frames after its start, then starts the bands of the list
-/// that are not being built, at most [`LANDS`] a frame and [`FLIGHTS`] at once.
+/// bands done, at most [`LANDS`] blades a frame, each [`LATE`] frames after its start, then starts the bands of
+/// the list that are due.
 fn frame(
     meadow: &mut Meadow,
     eye: Eye,
@@ -48,7 +48,12 @@ fn frame(
         .map(|(s, _)| *s)
         .collect();
     done.sort_by_key(|(key, band)| (key.x, key.y, *band));
-    for spot in done.into_iter().take(LANDS) {
+    let mut landed = 0;
+    for spot in done {
+        if !fits(landed, spot.1, LANDS) {
+            break;
+        }
+        landed += load(spot.1);
         building.remove(&spot);
         let tile = Tile {
             entity: None,
@@ -56,13 +61,26 @@ fn frame(
         };
         meadow.tiles.insert(spot, tile);
     }
-    let free = wanted.iter().filter(|w| !building.contains_key(&w.1));
-    let starts: Vec<Spot> = free
-        .map(|w| w.1)
-        .take(LANDS.min(FLIGHTS - building.len().min(FLIGHTS)))
-        .collect();
-    building.extend(starts.into_iter().map(|spot| (spot, now)));
+    start(meadow, &wanted, building, now);
     wanted
+}
+
+/// Starts the bands of `wanted` that are due and not in `building`, at most [`LANDS`] blades a frame and
+/// [`FLIGHTS`] at once, as `fly` does.
+fn start(meadow: &Meadow, wanted: &[(f32, Spot)], building: &mut HashMap<Spot, u32>, now: u32) {
+    let mut started = 0;
+    let mut flying: usize = building.keys().map(|(_, band)| load(*band)).sum();
+    for &(_, spot) in wanted {
+        if building.contains_key(&spot) || !meadow.due(spot) {
+            continue;
+        }
+        if !fits(started, spot.1, LANDS) || !fits(flying, spot.1, FLIGHTS) {
+            break;
+        }
+        started += load(spot.1);
+        flying += load(spot.1);
+        building.insert(spot, now);
+    }
 }
 
 /// Returns, for a camera that stands `fill` frames and then walks `seconds` at `speed` metres per second, the

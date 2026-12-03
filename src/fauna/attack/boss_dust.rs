@@ -34,12 +34,13 @@ pub struct Burst {
 }
 
 /// Returns the linear RGB colour of the bare ground of `terrain` under planet position `pos`: the
-/// colour the meshes of the world draw there.
+/// colour the meshes of the world draw there under its ground cover, read from the locale of the place.
+/// The colour of its biome alone took the green of a meadow onto the dust of a desert.
 pub fn ground_colour(terrain: &Terrain, pos: DVec3) -> [f32; 3] {
     let globe = terrain.globe();
     let dir = pos.normalize_or(DVec3::Y);
     let (height, spot) = globe.glance(dir);
-    let shown = globe.land_colour(Reading::glanced(height, &spot), globe.biome(dir));
+    let shown = globe.locale_colour(Reading::glanced(height, &spot), &globe.locale(dir));
     let lit = LinearRgba::from(Srgba::rgb(shown.x, shown.y, shown.z));
     [lit.red, lit.green, lit.blue]
 }

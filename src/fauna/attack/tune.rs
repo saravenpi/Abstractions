@@ -210,13 +210,14 @@ pub const SWELL: f32 = 0.08;
 
 /// Flecks thrown up by the forefeet of a stomp, by one stride of a charge and by a glob of spit that
 /// lands. With less motion asked, a third of each.
-pub const FLECKS: (usize, usize, usize) = (24, 3, 8);
+pub const FLECKS: (usize, usize, usize) = (15, 3, 8);
 
 /// Seconds between two strides of a charge that kick up dust.
 pub const STRIDE: f32 = 0.25;
 
-/// Radius in metres of a clod of the dust a foot throws up.
-pub const CLOD: f32 = 0.05;
+/// Radius in metres of a clod of the dust a foot throws up: a clump that reads as a few pixels of the game
+/// picture a stride away, not one square pixel.
+pub const CLOD: f32 = 0.12;
 
 /// Seconds between two tellings of an attack of the largest animal to the other players while it
 /// lasts: a player who joins or comes near sees it within that time.

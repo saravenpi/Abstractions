@@ -6,21 +6,26 @@
 //! intent with three proposals from what a player carries; [`Recipe`] stores an item in a few bytes.
 
 mod blow;
+pub mod book;
 pub mod catalog;
 mod catalog_ammo;
 mod catalog_arms;
 pub mod catalog_craft;
 pub mod catalog_ore;
 mod catalog_picks;
+pub mod hint;
 mod hit;
 mod inertia;
+pub mod learn;
 mod look;
 mod part;
+pub mod rank;
 mod recipe;
 mod solve;
 pub mod station;
 mod swing;
 mod throw;
+pub mod track;
 mod tune;
 mod wear;
 mod why;
@@ -34,11 +39,15 @@ mod tests_bag;
 #[cfg(test)]
 mod tests_catalog;
 #[cfg(test)]
+mod tests_hint;
+#[cfg(test)]
 mod tests_hit;
 #[cfg(test)]
 mod tests_inertia;
 #[cfg(test)]
 mod tests_inputs;
+#[cfg(test)]
+mod tests_learn;
 #[cfg(test)]
 mod tests_recipe;
 #[cfg(test)]
@@ -49,6 +58,7 @@ mod tests_station;
 mod tests_wear;
 
 pub use blow::blow;
+pub use book::{Book, Learnt};
 pub use hit::{Blow, Layer, Mode, Strike, reference, strike};
 pub use inertia::{Piece, balance, inertia, mass, moment};
 pub use look::{Figure, Look, Tint};

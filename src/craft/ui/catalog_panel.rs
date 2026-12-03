@@ -9,19 +9,23 @@ use super::bench::Bench;
 use super::catalog_ui::{filtered_recipes, output_preview};
 use super::click::Press;
 use super::keys::{Bind, ORE_KEY, RECIPE_BINDS};
+use super::link::{hint_row, track_button};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
-use crate::craft::build::catalog::{Blueprint, IngredientNeed, missing_hint};
+use super::turn::Turning;
+use crate::craft::build::catalog::{Blueprint, IngredientNeed};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::catalog_ore::made_of;
+use crate::craft::build::hint::hint;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::{
     Icon, Role, Tip, Tone, action, empty_state, frame, key_cap, label, notice_row, text, theme,
 };
+use crate::universe::PlanetRecord;
 
 /// Returns the recipe chosen on the bench, among those its category lists, if it lists any.
-fn chosen(pack: &Pack, bench: &Bench) -> Option<&'static Blueprint> {
+pub(super) fn chosen(pack: &Pack, bench: &Bench) -> Option<&'static Blueprint> {
     let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
     let at = bench.recipe_idx.min(recipes.len().saturating_sub(1));
     recipes.get(at).copied()
@@ -29,7 +33,13 @@ fn chosen(pack: &Pack, bench: &Bench) -> Option<&'static Blueprint> {
 
 /// Returns the words of an ingredient row: its name and how many the pack has of how many it
 /// takes on one line, then where to get it when the pack is short. The name wraps.
-fn need_words(need: &IngredientNeed, count: u16, pack: &Pack, chosen: Mineral) -> impl Bundle {
+fn need_words(
+    need: &IngredientNeed,
+    count: u16,
+    pack: &Pack,
+    chosen: Mineral,
+    record: Option<&PlanetRecord>,
+) -> impl Bundle {
     let have = ingredient_have(pack, need, chosen);
     let ok = have >= u32::from(count);
     let (name, _) = ingredient_sample(need, pack, chosen);
@@ -40,10 +50,6 @@ fn need_words(need: &IngredientNeed, count: u16, pack: &Pack, chosen: Mineral) -
         column_gap: px(theme::S2),
         ..default()
     };
-    let hint = Node {
-        display: [Display::Flex, Display::None][usize::from(ok)],
-        ..default()
-    };
     let column = Node {
         flex_grow: 1.0,
         min_width: px(0),
@@ -52,10 +58,7 @@ fn need_words(need: &IngredientNeed, count: u16, pack: &Pack, chosen: Mineral) -
     };
     let count = label(format!("{have} / {count}"), Role::Small, paint);
     let line = (top, children![text(name, Role::Small, Tone::Plain), count]);
-    let under = (
-        text(missing_hint(need, chosen), Role::Small, theme::TEXT_2),
-        hint,
-    );
+    let under = hint_row(&hint(need, chosen, record), !ok);
     (column, children![line, under])
 }
 
@@ -65,9 +68,9 @@ fn ingredient_row(
     parent: &mut ChildSpawnerCommands,
     need: IngredientNeed,
     count: u16,
-    seen: (&Pack, Mineral),
+    seen: (&Pack, Mineral, Option<&PlanetRecord>),
 ) {
-    let (pack, chosen) = seen;
+    let (pack, chosen, record) = seen;
     let (_, sample) = ingredient_sample(&need, pack, chosen);
     let row = Node {
         width: percent(100),
@@ -79,7 +82,7 @@ fn ingredient_row(
         ..default()
     };
     let picture = preview_badge(ItemPreview::from_stuff(&sample), 28.0, false);
-    let words = need_words(&need, count, pack, chosen);
+    let words = need_words(&need, count, pack, chosen, record);
     parent.spawn((
         row,
         BackgroundColor(theme::SLOT_EMPTY),
@@ -136,13 +139,20 @@ pub fn recipe_head(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench
             ..default()
         },
     );
-    let picture = preview_badge(output_preview(bp, made), 56.0, false);
+    let picture = (
+        Turning,
+        preview_badge(output_preview(bp, made), 56.0, false),
+    );
     parent.spawn((row, children![picture, name]));
 }
 
 /// Spawns the middle of the recipe panel, which scrolls when it is long: what the chosen recipe
 /// is, the ore it is made of when it takes one, and every ingredient it needs.
-pub fn recipe_needs(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench) {
+pub fn recipe_needs(
+    parent: &mut ChildSpawnerCommands,
+    (pack, bench): (&Pack, &Bench),
+    record: Option<&PlanetRecord>,
+) {
     let Some(bp) = chosen(pack, bench) else {
         return;
     };
@@ -167,7 +177,7 @@ pub fn recipe_needs(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Benc
         }
         col.spawn(label("Requirements", Role::Small, Tone::Muted));
         for ing in bp.inputs {
-            ingredient_row(col, ing.need, ing.count, (pack, mineral));
+            ingredient_row(col, ing.need, ing.count, (pack, mineral, record));
         }
     });
 }
@@ -197,6 +207,7 @@ pub fn catalog_deeds(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Ben
             let (words, tone) = batch_words(bind, most);
             row.spawn((bind.press, action(bind.icon, &words, bind.code, tone)));
         }
+        row.spawn(track_button(bp, pack));
     });
 }
 

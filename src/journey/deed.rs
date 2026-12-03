@@ -80,11 +80,15 @@ pub enum Deed {
     Shared,
     /// Players in the world at once, this one included.
     Company,
+    /// The best mining tier of a pickaxe carried, from 1 for basalt or flint to 5.
+    Pick,
+    /// The hardest ore carried, as the tier of the pick its head would make.
+    Ore,
 }
 
 impl Deed {
     /// Every deed with its key, in declaration order.
-    pub const ALL: [(Deed, &'static str); 37] = [
+    pub const ALL: [(Deed, &'static str); 39] = [
         (Deed::Woke, "woke"),
         (Deed::Journal, "journal"),
         (Deed::Held, "held"),
@@ -122,6 +126,8 @@ impl Deed {
         (Deed::Course, "course"),
         (Deed::Shared, "shared"),
         (Deed::Company, "company"),
+        (Deed::Pick, "pick"),
+        (Deed::Ore, "ore"),
     ];
 
     /// Returns the key of the deed in a save file. It never changes.

@@ -46,6 +46,7 @@ mod keys;
 mod kind;
 pub mod legend;
 mod lines;
+mod link;
 mod make;
 pub mod models;
 mod models_geom;
@@ -69,6 +70,7 @@ mod shelf;
 pub mod slots;
 mod tiles;
 mod tune;
+mod turn;
 mod view;
 
 #[cfg(test)]
@@ -117,6 +119,8 @@ mod tests_preview3d;
 mod tests_rounds;
 #[cfg(test)]
 mod tests_send;
+#[cfg(test)]
+mod tests_turn;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;
@@ -193,9 +197,12 @@ fn dragging(app: &mut App) {
 /// Registers the pack screen, the hotbar, tool bitmaps, and 3D isometric item previews.
 pub(crate) fn plugin(app: &mut App) {
     app.init_state::<Workshop>().init_resource::<Bench>();
+    app.init_resource::<turn::Turn>();
     app.add_systems(
         Update,
         (
+            turn::start.run_if(resource_changed::<Bench>),
+            turn::spin.run_if(turn::turning),
             glyph::paint.run_if(any_with_component::<glyph::Picture>),
             render3d::paint_previews.run_if(any_with_component::<render3d::Preview3d>),
         ),

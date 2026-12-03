@@ -13,6 +13,7 @@ use bevy::ui::ComputedNode;
 
 use super::glyph::snap;
 use super::models::ItemPreview;
+use super::tune::TURNS;
 use crate::ui::reach;
 use raster::{add_outline, raster_tris};
 
@@ -28,27 +29,33 @@ pub struct Preview3d {
     pub size: f32,
     /// Adds a 1–2 px dark silhouette outline/shadow when drawn over live 3D views.
     pub shadow: bool,
+    /// The step of its turn about the upright, out of [`TURNS`]: 0 at rest.
+    pub turn: u8,
 }
 
-/// Renders an isometric sRGB RGBA8 byte buffer (`pixels x pixels`) for `item`.
-pub fn render_preview(item: &ItemPreview, pixels: u32, shadow_reach: u32) -> Vec<u8> {
+/// Renders an isometric sRGB RGBA8 byte buffer (`pixels x pixels`) for `item`, turned `turn`
+/// steps of [`TURNS`] about the upright.
+pub fn render_preview(item: &ItemPreview, pixels: u32, shadow_reach: u32, turn: u8) -> Vec<u8> {
     let tris = item.tris();
-    let mut data = raster_tris(&tris, pixels);
+    let yaw = std::f32::consts::TAU * f32::from(turn) / f32::from(TURNS);
+    let mut data = raster_tris(&tris, pixels, yaw);
     add_outline(&mut data, pixels.max(8) as usize, shadow_reach as usize);
     data
 }
 
-/// Returns the deterministic cached Bevy image handle for `item` at `(pixels, shadow_reach)`.
-pub fn handle_3d(item: &ItemPreview, pixels: u32, shadow_reach: u32) -> Handle<Image> {
+/// Returns the deterministic cached Bevy image handle for `item` at `(pixels, shadow_reach)`,
+/// turned `turn` steps.
+pub fn handle_3d(item: &ItemPreview, pixels: u32, shadow_reach: u32, turn: u8) -> Handle<Image> {
     let key = KIN3D
+        | (u128::from(turn) << 88)
         | (u128::from(item.code() & 0x0000_FFFF_FFFF_FFFF) << 40)
         | (u128::from(shadow_reach & 0xFF) << 32)
         | u128::from(pixels);
     Handle::Uuid(Uuid::from_u128(key), PhantomData)
 }
 
-/// Builds a nearest-sampled Bevy `Image` for `item`.
-fn preview_image(item: &ItemPreview, pixels: u32, shadow_reach: u32) -> Image {
+/// Builds a nearest-sampled Bevy `Image` for `item`, turned `turn` steps.
+fn preview_image(item: &ItemPreview, pixels: u32, shadow_reach: u32, turn: u8) -> Image {
     let size = Extent3d {
         width: pixels.max(8),
         height: pixels.max(8),
@@ -57,7 +64,7 @@ fn preview_image(item: &ItemPreview, pixels: u32, shadow_reach: u32) -> Image {
     let mut image = Image::new(
         size,
         TextureDimension::D2,
-        render_preview(item, pixels, shadow_reach),
+        render_preview(item, pixels, shadow_reach, turn),
         TextureFormat::Rgba8UnormSrgb,
         RenderAssetUsages::default(),
     );
@@ -82,7 +89,12 @@ pub fn preview_badge(item: ItemPreview, size: f32, shadow: bool) -> impl Bundle 
     (
         room,
         children![(
-            Preview3d { item, size, shadow },
+            Preview3d {
+                item,
+                size,
+                shadow,
+                turn: 0,
+            },
             unseen,
             Node {
                 width: px(size),
@@ -104,18 +116,20 @@ type PreviewQuery<'w, 's> = Query<
         &'static mut ImageNode,
         &'static mut Node,
     ),
-    Or<(Added<Preview3d>, Changed<ComputedNode>)>,
+    Or<(Changed<Preview3d>, Changed<ComputedNode>)>,
 >;
 
-/// Rasterizes and assigns cached 3D thumbnails whenever a [`Preview3d`] node appears or rescales.
+/// Rasterizes and assigns cached 3D thumbnails whenever a [`Preview3d`] node appears, turns or
+/// rescales.
 pub(super) fn paint_previews(mut nodes: PreviewQuery, mut images: ResMut<Assets<Image>>) {
     for (preview, computed, mut shown, mut node) in &mut nodes {
         let scale = 1.0 / computed.inverse_scale_factor.max(f32::EPSILON);
         let (pixels, logical) = snap(preview.size, scale);
         let reach_px = [0, reach(scale) as u32][usize::from(preview.shadow)];
-        let wanted = handle_3d(&preview.item, pixels, reach_px);
+        let wanted = handle_3d(&preview.item, pixels, reach_px, preview.turn);
         if !images.contains(wanted.id()) {
-            let _ = images.insert(wanted.id(), preview_image(&preview.item, pixels, reach_px));
+            let image = preview_image(&preview.item, pixels, reach_px, preview.turn);
+            let _ = images.insert(wanted.id(), image);
         }
         if shown.image != wanted {
             (shown.image, shown.color) = (wanted, Color::WHITE);

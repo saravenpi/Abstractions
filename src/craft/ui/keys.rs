@@ -10,6 +10,7 @@ use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
 use super::grid::stepped;
+use super::link::{GOTO_KEY, TRACK_KEY};
 use crate::craft::build::catalog::Category;
 use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
@@ -187,6 +188,13 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     let recipes = pane == Pane::Workshop && category != Category::Tools;
     if recipes && keys.just_pressed(ORE_KEY) {
         deed.press(Press::CycleMineral);
+    }
+    if recipes && keys.just_pressed(TRACK_KEY) {
+        deed.press(Press::Track);
+    }
+    let go = recipes && keys.just_pressed(GOTO_KEY);
+    if let Some(id) = go.then(|| deed.link()).flatten() {
+        deed.press(Press::Goto(id));
     }
     let all = binds(pane, category).iter();
     for bind in all.filter(|b| keys.just_pressed(b.code)) {

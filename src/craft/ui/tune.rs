@@ -53,3 +53,9 @@ pub const DOLL_LIGHT: f32 = 4000.0;
 
 /// Ambient light on the doll, in candela per square metre, so its far side stays readable.
 pub const DOLL_AMBIENT: f32 = 600.0;
+
+/// Seconds the picture of a recipe takes to turn once around after its first craft.
+pub const FIRST_TURN: f32 = 2.4;
+
+/// Steps of the turn after a first craft: pictures drawn once each and kept.
+pub const TURNS: u8 = 32;

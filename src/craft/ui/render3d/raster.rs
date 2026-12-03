@@ -73,14 +73,15 @@ fn fill((out, zbuf): (&mut [u8], &mut [f32]), s: [Vec3; 3], rgb: [u8; 3], w: usi
     }
 }
 
-/// Isometric view projection + z-buffer rasterization into RGBA8 bytes.
-pub(super) fn raster_tris(tris: &[Tri], pixels: u32) -> Vec<u8> {
+/// Isometric view projection + z-buffer rasterization into RGBA8 bytes, the item turned `yaw`
+/// radians about the upright first.
+pub(super) fn raster_tris(tris: &[Tri], pixels: u32, yaw: f32) -> Vec<u8> {
     let w = pixels.max(8) as usize;
     let mut out = vec![0u8; w * w * 4];
     if tris.is_empty() {
         return out;
     }
-    let rot = Quat::from_euler(EulerRot::YXZ, -0.68, 0.42, 0.0);
+    let rot = Quat::from_euler(EulerRot::YXZ, -0.68, 0.42, 0.0) * Quat::from_rotation_y(yaw);
     let light = Vec3::new(0.45, 0.72, 0.52).normalize();
     let (mid, span) = frame(tris, rot);
     let scale = (w as f32 * 0.78) / span;

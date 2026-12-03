@@ -18,11 +18,14 @@ mod feed;
 mod feed_world;
 mod gain;
 mod look;
+mod recipes;
 mod stack;
 #[cfg(test)]
 mod tests_feed;
 #[cfg(test)]
 mod tests_place;
+#[cfg(test)]
+mod tests_recipes;
 #[cfg(test)]
 mod tests_rules;
 #[cfg(test)]
@@ -42,6 +45,8 @@ use self::stack::Stack;
 use crate::audio::{AudioCue, ChirpKind};
 use crate::computer::RouteStatus;
 use crate::condition::Condition;
+use crate::craft::Pack;
+use crate::craft::build::Learnt;
 use crate::craft::ground::Note;
 use crate::craft::pack::Notice;
 use crate::craft::ui::Bench;
@@ -118,6 +123,8 @@ fn feeds(app: &mut App) {
         feed::session.run_if(on_message::<SessionNotice>),
         feed::friends.run_if(on_message::<PlayerJoined>.or_else(on_message::<PlayerLeft>)),
         feed::crafted.run_if(resource_exists_and_changed::<Bench>),
+        recipes::learnt.run_if(on_message::<Learnt>),
+        recipes::ready.run_if(resource_exists_and_changed::<Pack>),
         feed_world::arrived.run_if(resource_exists_and_changed::<RouteStatus>),
         feed_world::hurt.run_if(resource_exists_and_changed::<Condition>),
         feed_world::landed.run_if(on_message::<ShipEvent>),
@@ -137,6 +144,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<PlayerJoined>()
         .add_message::<PlayerLeft>()
         .add_message::<ShipEvent>()
+        .add_message::<Learnt>()
         .init_resource::<Stack>()
         .init_resource::<feed::Heard>()
         .add_systems(OnEnter(Screen::Gameplay), (clear, feed::reset))

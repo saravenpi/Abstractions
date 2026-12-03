@@ -9,6 +9,7 @@ use crate::craft::Pack;
 use crate::craft::gun::GunKind;
 use crate::craft::gun::reload::RELOAD_KEY;
 use crate::craft::matter::{Mineral, Stuff};
+use crate::craft::pack::PICK_KEY;
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -23,6 +24,7 @@ fn a_chest_gives_two_hints() {
         verb: Verb::Open,
         thing,
         grams: None,
+        down: None,
     };
     let row = |key, words: &str| (key, words.to_string());
     for (thing, words) in [("chest", "Open chest"), ("workbench", "Open workbench")] {
@@ -70,4 +72,22 @@ fn an_empty_gun_offers_to_reload() {
     let dry = gun_line(&armed(0, 0));
     assert_eq!(dry, (None, Some("No rounds for this gun".to_string())));
     assert_eq!(gun_line(&Pack::default()), (None, None));
+}
+
+/// Ground dug 0.4 m deep says so on the pick key; untouched or barely scraped ground says only
+/// "Dig ground".
+#[test]
+fn the_ground_prompt_names_the_depth() {
+    let keys = Keymap::default();
+    let dig = |down| Offer {
+        verb: Verb::Stone,
+        thing: "ground",
+        grams: None,
+        down,
+    };
+    let dug = offered(dig(Some(40)), &keys);
+    assert_eq!(dug, (PICK_KEY, "Dig ground, 0.4 m down".to_string()));
+    assert_eq!(super::said::ground(Some(250)), "Dig ground, 2.5 m down");
+    assert_eq!(offered(dig(Some(2)), &keys).1, "Dig ground");
+    assert_eq!(offered(dig(None), &keys).1, "Dig ground");
 }

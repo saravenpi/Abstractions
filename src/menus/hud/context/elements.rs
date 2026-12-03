@@ -56,12 +56,15 @@ pub enum Element {
     /// The quest tracker: on the ground and in the ship, not in warp, where only the course
     /// counts.
     Tracker,
+    /// The tracked recipe, under the quest tracker: on foot and swimming, where the player
+    /// gathers for it.
+    Recipe,
 }
 
 impl Element {
     /// Every element.
     #[cfg(test)]
-    pub const ALL: [Element; 22] = [
+    pub const ALL: [Element; 23] = [
         Element::Compass,
         Element::Cardinals,
         Element::Minimap,
@@ -84,6 +87,7 @@ impl Element {
         Element::Labels,
         Element::Hurt,
         Element::Tracker,
+        Element::Recipe,
     ];
 }
 
@@ -142,13 +146,14 @@ const AIRBORNE: [Element; 6] = [
     Element::Hurt,
 ];
 
-/// Elements a body on foot adds to the ground: the herds, the reticle, the names of animals and
-/// the signs of the blows it takes.
-const FOOT: [Element; 4] = [
+/// Elements a body on foot adds to the ground: the herds, the reticle, the names of animals,
+/// the signs of the blows it takes and the tracked recipe.
+const FOOT: [Element; 5] = [
     Element::Herds,
     Element::Reticle,
     Element::Labels,
     Element::Hurt,
+    Element::Recipe,
 ];
 
 /// Elements of the ship anywhere: its engine, and the compass with its markers.
@@ -169,7 +174,7 @@ pub const fn shown(context: Context) -> Set {
     let (base, extra): (Set, &[Element]) = match context {
         Context::Menu => return Set(0),
         Context::OnFoot => (GROUND, &FOOT),
-        Context::Swimming => (GROUND, &[Element::Labels, Element::Hurt]),
+        Context::Swimming => (GROUND, &[Element::Labels, Element::Hurt, Element::Recipe]),
         Context::Gliding => (GROUND, &AIRBORNE),
         Context::ShipLanded => (Set(GROUND.0 | HELM.0), &[Element::Gear, Element::Headlight]),
         Context::ShipAir => (

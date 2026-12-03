@@ -8,6 +8,7 @@ use super::bench::Pane;
 use super::click::Press;
 use super::keys::{Bind, MAKE_BINDS, ORE_KEY, PACK_BINDS, RECIPE_BINDS, binds};
 use super::legend::{Hint, of};
+use super::link::{GOTO_KEY, TRACK_KEY};
 use super::open::first_pane;
 use crate::craft::build::Intent;
 use crate::craft::build::catalog::Category;
@@ -73,7 +74,7 @@ fn shown(press: Press, buttons: &[Bind], legend: &[Hint]) -> bool {
         Press::Intent(_) => "Intent",
         Press::Card(_) => "Tool",
         Press::Slot(_) => "Slot",
-        Press::CycleMineral | Press::Close => return true,
+        Press::CycleMineral | Press::Close | Press::Goto(_) | Press::Track => return true,
         Press::SortPack | Press::Hold | Press::Drop | Press::CraftBatch(_) => "",
         Press::Make | Press::Head | Press::Shaft | Press::Treat => "",
     };
@@ -96,6 +97,9 @@ fn every_action_shows_its_own_key() {
         }
     }
     assert!(RECIPE_BINDS.iter().all(|bind| bind.code != ORE_KEY));
+    for key in [GOTO_KEY, TRACK_KEY] {
+        assert!(RECIPE_BINDS.iter().all(|bind| bind.code != key) && key != ORE_KEY);
+    }
 }
 
 /// Make is the first action of the workshop, on Enter, for a tool and for a recipe, so its

@@ -64,13 +64,13 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
         });
     }
 
-    let rendered: Vec<Vec<u8>> = items.iter().map(|i| render_preview(i, 32, 0)).collect();
+    let rendered: Vec<Vec<u8>> = items.iter().map(|i| render_preview(i, 32, 0, 0)).collect();
     for (item, buf) in items.iter().zip(&rendered) {
         assert!(opaque_count(buf) >= 24, "{item:?} rendered too few pixels");
     }
     for (idx, a) in items.iter().enumerate() {
         for b in items.iter().skip(idx + 1) {
-            assert_ne!(handle_3d(a, 32, 0), handle_3d(b, 32, 0));
+            assert_ne!(handle_3d(a, 32, 0, 0), handle_3d(b, 32, 0, 0));
         }
     }
 }

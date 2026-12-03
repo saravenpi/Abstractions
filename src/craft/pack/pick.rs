@@ -7,11 +7,13 @@
 mod aim;
 pub(crate) mod chop;
 pub(crate) mod dig;
+pub mod limit;
 pub mod tier;
 
 use bevy::prelude::*;
 
 use self::aim::Aim;
+use self::dig::{Below, dug_cm};
 use self::tier::{mineral_tier, quarry_scale, tier_name, tool_tier};
 use super::notice::Notice;
 use super::tune::{FIST_JOULES, FIST_MASS, FIST_STIFFNESS, HANDFUL, NOTICE, PICK_KEY, PIECE_SPEED};
@@ -124,7 +126,7 @@ pub(super) fn take(
 /// Offers to harvest the rock, tree, or terrain under the crosshair on [`PICK_KEY`].
 pub(crate) fn gather(
     (keys, aim): (Res<ButtonInput<KeyCode>>, Aim),
-    mut interact: ResMut<Interact>,
+    (mut interact, below): (ResMut<Interact>, Below),
     (mut knocks, mut forages): (MessageWriter<Knock>, MessageWriter<Forage>),
 ) {
     if let Some((rock, at)) = aim.rock().filter(|(rock, _)| stone_of(rock).is_some()) {
@@ -141,7 +143,7 @@ pub(crate) fn gather(
             });
         }
     } else if let Some(at) = aim.ground() {
-        interact.offer(Verb::Stone, "ground");
+        interact.dug(Verb::Stone, "ground", dug_cm(at, &below));
         if keys.just_pressed(PICK_KEY) {
             forages.write(Forage {
                 target: HarvestTarget::Ground,

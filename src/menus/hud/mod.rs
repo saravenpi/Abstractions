@@ -29,6 +29,7 @@ mod needle;
 mod onscreen;
 mod panel;
 mod prompt;
+mod recipe;
 mod reticle;
 mod robot_hud;
 mod snow;
@@ -55,6 +56,8 @@ mod tests_glide;
 mod tests_icons;
 #[cfg(test)]
 mod tests_prompt;
+#[cfg(test)]
+mod tests_recipe;
 #[cfg(test)]
 mod tests_rows;
 #[cfg(test)]
@@ -137,6 +140,7 @@ fn spawn(mut commands: Commands) {
             reticle::layer(),
             foe::layer(),
             snow::screen(),
+            recipe::block(),
             toasts::layer()
         ],
     ));
@@ -225,6 +229,7 @@ pub(super) fn plugin(app: &mut App) {
     reticle::plugin(app);
     foe::plugin(app);
     toasts::plugin(app);
+    recipe::plugin(app);
     hurt(app);
     app.init_resource::<banner::Banner>()
         .init_resource::<context::Where>()

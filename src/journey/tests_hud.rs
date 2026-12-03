@@ -94,12 +94,12 @@ fn the_tracker_writes_the_current_step() {
     let mut app = app("step", true);
     let mut names = app.world_mut().query_filtered::<&Text, With<StepName>>();
     let first = names.single(app.world()).expect("a name").0.clone();
-    assert_eq!(first, "Step 1 of 15: The plan");
+    assert_eq!(first, "Step 1 of 18: The plan");
     let mut progress = app.world_mut().resource_mut::<Progress>();
     progress.done.insert(CHAIN[0].node.to_string());
     app.update();
     let next = names.single(app.world()).expect("a name").0.clone();
-    assert_eq!(next, "Step 2 of 15: Armed");
+    assert_eq!(next, "Step 2 of 18: Armed");
 }
 
 /// The tracker is a HUD element: under a root over the world, with no panel behind it, no

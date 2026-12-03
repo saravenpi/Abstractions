@@ -78,7 +78,7 @@ fn every_node_hangs_from_the_root() {
     }
 }
 
-/// The four branches grow from the landing: each has nodes, and the first node of a branch
+/// The five branches grow from the landing: each has nodes, and the first node of a branch
 /// other than the root needs the landing.
 #[test]
 fn the_branches_grow_from_the_landing() {

@@ -37,6 +37,7 @@ pub fn leave(left: &mut Left, pack: &mut Pack, (body, at): (crate::universe::Bod
     });
     let mut kit = std::mem::take(pack);
     (pack.out, pack.next, pack.kitted) = (std::mem::take(&mut kit.out), kit.next, kit.kitted);
+    pack.book = std::mem::take(&mut kit.book);
     for stack in kit.stacks {
         cache.pack.stow(stack, f32::MAX);
     }

@@ -5,7 +5,7 @@ use bevy::prelude::KeyCode;
 use super::course::{CANCEL, Course, words};
 use super::prompt::{State, beside, choose, offered};
 use crate::computer::{Block, Keys, RouteStatus};
-use crate::player::{Offer, Verb};
+use crate::player::{Interact, Offer, Verb};
 use crate::settings::{KeyLabels, Keymap, Layout};
 
 /// A state with every field set, to take away one at a time.
@@ -88,22 +88,19 @@ fn every_offered_action_names_its_key_and_its_thing() {
     keys.ship.board = KeyCode::KeyT;
     keys.mend = KeyCode::KeyY;
     let said = |verb, thing| {
-        let grams = None;
-        offered(Offer { verb, thing, grams }, &keys)
+        let mut interact = Interact::default();
+        interact.offer(verb, thing);
+        interact.settle();
+        offered(interact.chosen().expect("one offer"), &keys)
     };
     let row = |key, words: &str| (key, words.to_string());
-    assert_eq!(
-        said(Verb::Carve, "thigh"),
-        row(KeyCode::KeyT, "Cut the thigh")
-    );
-    assert_eq!(
-        said(Verb::Pull, "flint javelin"),
-        row(KeyCode::KeyT, "Pull out the flint javelin")
-    );
-    assert_eq!(
-        said(Verb::Take, "flint javelin"),
-        row(KeyCode::KeyT, "Take the flint javelin")
-    );
+    for (verb, thing, words) in [
+        (Verb::Carve, "thigh", "Cut the thigh"),
+        (Verb::Pull, "flint javelin", "Pull out the flint javelin"),
+        (Verb::Take, "flint javelin", "Take the flint javelin"),
+    ] {
+        assert_eq!(said(verb, thing), row(KeyCode::KeyT, words));
+    }
     for (verb, thing) in [(Verb::Door, "Close door"), (Verb::Repair, "Repair")] {
         assert_eq!(said(verb, thing), row(KeyCode::KeyT, thing));
     }
@@ -125,6 +122,7 @@ fn a_take_names_the_thing_and_its_mass() {
         verb: Verb::Take,
         thing: "flint",
         grams: Some(1_200),
+        down: None,
     };
     let said = |offer| offered(offer, &keys).1;
     assert_eq!(offered(flint, &keys).0, KeyCode::KeyT);
@@ -160,6 +158,7 @@ fn a_cut_and_a_stone_name_themselves() {
         verb: Verb::Carve,
         thing: "thigh",
         grams: Some(4_200),
+        down: None,
     };
     assert_eq!(
         offered(cut, &keys),
@@ -169,6 +168,7 @@ fn a_cut_and_a_stone_name_themselves() {
         verb: Verb::Stone,
         thing: "",
         grams: None,
+        down: None,
     };
     assert_eq!(
         offered(stone, &keys),

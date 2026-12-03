@@ -5,7 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Recipes are learnt by carrying their key material: the Workshop starts with the hand recipes and what your kit makes, and the first copper you pick up teaches the copper pickaxe, the chest and more, each told by a toast. The next pickaxe is always listed as a goal, "Learn it: carry copper", and the list ends on how many recipes are left to learn.
+- The hint under a missing ingredient is written for the planet you stand on: "Dig 0.6 m down here: aim at the ground and press H", "Break it off the rocks here", or "Not on this world" with where it lies. An ingredient that is itself made has a "Go to" button, key G, that opens its recipe in place of "Make it in the Basics tab".
+- Track a recipe with F in the Workshop. Its name and ingredients stay on the HUD under the quest step while you walk or swim, with a check on each one you hold and where to find the first missing one on this planet. Making it stops the tracking.
+- The journey has a Mine branch: Stone pick, Copper, Copper pick, Iron pick, Corundum pick and Diamond hard, each saying how deep its pick digs. The quests of the first hour go on after the first tool: make a stone pickaxe, dig copper 0.6 m down, make a copper pickaxe.
+- The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
+- The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m." Its picture at the top of the recipe panel turns once around.
+
 ### Changed
+
+- Aiming at dug ground, the prompt says how deep the hole is: "Dig ground, 0.4 m down". A pick at its depth limit now says so, "This pick digs to 2.5 m. A copper pickaxe digs to 4.5 m.", instead of calling the stone too hard.
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.
 - The Workshop recipes fit the window: the categories and the recipe list sit in a glass shelf whose list alone scrolls, and the chosen recipe sits in a glass panel beside it, its name at the top and its Make buttons with their keys always at the bottom. Long lines wrap inside their column, the arrows keep the chosen recipe in view, and only a long list of requirements scrolls inside the panel.

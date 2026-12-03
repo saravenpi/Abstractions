@@ -7,22 +7,23 @@ use bevy::prelude::*;
 use super::climb::Reach;
 use super::controller::Motion;
 use super::env::{Env, Moved};
-use super::ground::{SKIN, snap};
+use super::ground::snap;
 use super::ride::Rider;
-use crate::space::footing;
+use super::stand::touch;
+use super::walk::Step;
 
 /// Returns how far under a body moving as `motion` the snap looks for the ground: nowhere off its
 /// feet (`on_foot` false, swimming or in the air), `reach` metres when it stood on the ground on
-/// the last step (`was`), and only one frame of its fall over `dt` seconds when it lands, so a
-/// landing is never pulled down from higher than the fall itself would have taken it.
+/// the last step (`was`), and only one frame of its fall on the `step` when it lands, see
+/// [`touch`], so a landing is never pulled down from higher than the fall itself would have
+/// taken it.
 pub(super) fn snapping(
     motion: &Motion,
     (was, on_foot): (bool, bool),
-    (reach, dt): (f32, f32),
+    (reach, step): (f32, &Step),
 ) -> Option<f32> {
     let footed = motion.grounded && !motion.swimming && on_foot;
-    let landing = footing::landing(-motion.velocity.y, dt, SKIN);
-    footed.then_some(if was { reach } else { landing })
+    footed.then(|| if was { reach } else { touch(motion, step) })
 }
 
 /// Sets the planes the move of `motion` starts with in `config`: the ground it stands on, turned

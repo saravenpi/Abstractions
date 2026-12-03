@@ -46,6 +46,7 @@ pub const STAGES: [(&str, &str, Stage); 177] = [
     ("play-loot", "play", play_loot),
     ("play-herd", "play", play_herd),
     ("play-fight", "play", play_fight),
+    ("play-moves", "moves", play_moves),
     ("play-feel", "feel", play_feel),
     ("play-throw", "throw", play_throw),
     ("play-wall", "feel", play_wall),

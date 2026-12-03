@@ -377,3 +377,13 @@ Failed, not used:
 
 Not covered: Valheim's discovery by touching materials, Satisfactory's MAM, and No Man's Sky's tracked
 recipes. No page read describes them, so the design does not lean on them.
+
+## Owner decisions (2026-12-03)
+
+1. Recipes are learnt by carrying a key material. The next rung of each ladder stays listed as a goal.
+2. One tracked recipe at a time, with `F` in the workshop.
+3. A first craft gets the `Great` toast and the item turns slowly in the recipe panel. No sound.
+4. The first-hour quests extend into the mining ladder, with a mining branch in the journey tree.
+
+Lead defaults, open to change: the tracker sits under the quest step; the workshop opens on All with the
+craftable recipes first; hints name only worlds the player has already visited.

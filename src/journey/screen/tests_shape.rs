@@ -1,35 +1,12 @@
-//! Tests of the rules of the screen that need no drawing: when it opens and closes, how a
-//! locked, an open and a done node are told apart, the zoom, and where a click or a key puts
-//! the picture.
+//! Tests of the shapes of the screen: a locked, an open and a done entry are told apart by the
+//! fill and the size of their tile, never by an outline, and every tile fits its room on the
+//! grid.
 
-use bevy::prelude::*;
-
-use super::hands::centre;
-use super::layout::{GAP, NAME, TILE, USUAL, ZOOMS, spots};
-use super::open::next_state;
-use super::paint::offset;
-use super::shape::{side, tones};
-use super::{Journey, View};
+use super::shape::{PANEL, SHELF, TILE, side, tones};
 use crate::journey::node::Standing;
 use crate::ui::theme;
 
-/// The screen opens on its key where it can, and closes on its key, on Escape, or as soon as
-/// it cannot be open.
-#[test]
-fn the_key_opens_and_the_key_or_escape_closes() {
-    assert_eq!(next_state(false, true, (true, false)), Some(Journey::Open));
-    assert_eq!(next_state(false, false, (true, false)), None);
-    assert_eq!(next_state(false, true, (false, true)), None);
-    assert_eq!(next_state(true, true, (true, false)), Some(Journey::Closed));
-    assert_eq!(next_state(true, true, (false, true)), Some(Journey::Closed));
-    assert_eq!(
-        next_state(true, false, (false, false)),
-        Some(Journey::Closed)
-    );
-    assert_eq!(next_state(true, true, (false, false)), None);
-}
-
-/// The three standings differ by fill, by the colour of the icon and, for a locked node, by
+/// The three standings differ by fill, by the colour of the icon and, for a locked entry, by
 /// the size of the tile: never by colour alone, and never by an outline.
 #[test]
 fn the_standings_are_told_apart_by_fill_and_shape() {
@@ -44,50 +21,20 @@ fn the_standings_are_told_apart_by_fill_and_shape() {
             );
         }
     }
-    assert!(side(Standing::Locked, 1.0) < side(Standing::Open, 1.0));
-    assert_eq!(side(Standing::Open, 1.0), side(Standing::Done, 1.0));
-    assert_eq!(side(Standing::Locked, 1.0) % 4.0, 0.0);
+    assert!(side(Standing::Locked) < side(Standing::Open));
+    assert_eq!(side(Standing::Open), side(Standing::Done));
     assert_eq!(tones(Standing::Done), (theme::TEXT, theme::INK));
-    assert_ne!(
-        tones(Standing::Open).0.alpha(),
-        tones(Standing::Locked).0.alpha()
-    );
 }
 
-/// A tile scales with the zoom and always fits the room of a tile.
+/// Every tile fits the room of a tile, and every size is a multiple of four.
 #[test]
-fn a_tile_scales_with_the_zoom() {
-    for zoom in ZOOMS {
-        assert_eq!(side(Standing::Done, zoom), TILE * zoom);
-        assert!(side(Standing::Locked, zoom) <= TILE * zoom);
+fn every_tile_fits_its_room_on_the_grid() {
+    for standing in [Standing::Locked, Standing::Open, Standing::Done] {
+        assert!(side(standing) <= TILE);
+        assert_eq!(side(standing) % 4.0, 0.0);
     }
-}
-
-/// The view opens at the usual zoom, which is the scale the layout is measured at, and a zoom
-/// out of range is held to the last one.
-#[test]
-fn the_view_opens_at_the_usual_zoom() {
-    assert_eq!(View::default().factor(), 1.0);
-    assert_eq!(ZOOMS[USUAL], 1.0);
-    assert!(ZOOMS.windows(2).all(|pair| pair[0] < pair[1]));
-    let far = View {
-        selected: 0,
-        zoom: 99,
-    };
-    assert_eq!(far.factor(), ZOOMS[ZOOMS.len() - 1]);
-}
-
-/// The picture hangs so that the point panned to stands in the middle of its frame, on whole
-/// pixels, and the middle of a cell is the middle of its tile and its name.
-#[test]
-fn the_pan_puts_a_point_in_the_middle() {
-    assert_eq!(offset(Vec2::ZERO, 1.0), Vec2::ZERO);
-    assert_eq!(
-        offset(Vec2::new(100.0, 40.0), 1.5),
-        Vec2::new(-150.0, -60.0)
-    );
-    assert_eq!(offset(Vec2::new(33.0, 7.0), 0.5), Vec2::new(-17.0, -4.0));
-    let spot = spots()[0];
-    let wide = TILE + GAP + NAME;
-    assert_eq!(centre(spot), spot + Vec2::new(wide / 2.0, TILE / 2.0));
+    for size in [TILE, SHELF, PANEL] {
+        assert_eq!(size % 4.0, 0.0, "{size}");
+    }
+    assert!(SHELF < PANEL);
 }

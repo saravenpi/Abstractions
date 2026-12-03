@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Melee blows are quicker: light swings cut about 0.1 s after the click and the next blow of the string can start as soon as the cut ends. Axes, hammers and greatswords swing faster than before, heavy weapons still a little slower than blades.
 - A heavy blow now needs the button held for 0.2 s. A quick click always gives a light blow; while you hold, the weapon waits drawn back, then winds up heavy.
 - A click while the weapon kicks back off a hit is kept and chains the next blow instead of being lost.
+- The journey screen (`P`) is laid out like the Workshop instead of a tree you had to pan and zoom. The current quest step, what to do with its key and how many steps are behind you stay across the top, with Skip step (`X`). On the left, Quests (`Left`) lists the steps of the first hour in order and Achievements (`Right`) lists every achievement grouped by branch with its count; each row says Done, Current step, Next with its count and a meter, or what it needs first. On the right, the chosen entry shows what to do, its goal, how far along it is, why it is locked, what it needs and what it opens, with Current step (`C`) and Hide tracker (`H`) always at the bottom. Up and Down choose, and the chosen row stays in view.
 
 ### Fixed
 

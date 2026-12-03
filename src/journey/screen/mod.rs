@@ -1,30 +1,53 @@
-//! The journey screen: the achievement tree drawn as a tree over the blurred game, with a card
-//! for the selected node, the count of each branch and the current quest step.
+//! The journey screen over the blurred game, laid out like the Workshop: the current quest step
+//! and how far the quests are across the top, then a glass shelf on the left whose list alone
+//! scrolls, and a glass panel on the right, always in view, with its actions pinned at its
+//! bottom.
 //!
-//! - [`layout`] works out where each node stands, from the data.
-//! - [`shape`] holds the shape of a node tile and of the card, one function each.
-//! - [`canvas`] draws the picture: the links and the nodes.
-//! - [`card`] and [`side`] write the card beside the picture and the counts over it.
-//! - [`paint`] draws all of it again when it changes, and slides the picture.
-//! - [`page`] spawns the page: its title, the picture, the card and the key legend.
-//! - [`open`] opens and closes the screen; [`hands`] reads its keys and the pointer.
+//! ```text
+//! +- goal ------------------------------------------------------------------------+
+//! | [route] Step 3 of 15: Stone in hand        Quests [###-------] 2 of 15  [Skip X] |
+//! |         Look at a rock and press F                                              |
+//! +---------------------------------------------------------------------------------+
+//! +- shelf ---------------------+   +- panel ---------------------------------------+
+//! | [Quests <-] [Achievements ->]|   | [#] Stone in hand            (fixed)          |
+//! | +- scrolls --------------+   |   | +- scrolls --------------------------------+  |
+//! | | SURVIVE        5 of 15 |   |   | | What to do, Goal, So far, Needs, Opens    |  |
+//! | | [#] Awake         Done |   |   | +-------------------------------------------+  |
+//! | | [#] Logs  Needs Armed  |   |   | [Current step C] [Hide tracker H]  (fixed)    |
+//! | +------------------------+   |   +-----------------------------------------------+
+//! +------------------------------+
+//! ```
+//!
+//! - [`order`] says what each list holds and in which order; [`words`] says how an entry stands.
+//! - [`shape`] holds the shapes: the tile of an entry and the glass columns.
+//! - [`goal`], [`shelf`], [`detail`] and [`foot`] write the goal, the list, and the panel.
+//! - [`page`] spawns the empty page; [`paint`] fills it again when it changes.
+//! - [`open`] opens and closes the screen; [`hands`] reads its keys and its clicks.
 
-pub mod canvas;
-pub mod card;
+pub mod detail;
+pub mod foot;
+pub mod goal;
 pub mod hands;
-pub mod layout;
 pub mod open;
+pub mod order;
 pub mod page;
 pub mod paint;
 pub mod shape;
-pub mod side;
+pub mod shelf;
+pub mod words;
 
 #[cfg(test)]
-mod tests_layout;
+mod rig;
+#[cfg(test)]
+mod tests_keys;
+#[cfg(test)]
+mod tests_order;
 #[cfg(test)]
 mod tests_screen;
 #[cfg(test)]
 mod tests_shape;
+#[cfg(test)]
+mod tests_view;
 
 use bevy::prelude::*;
 
@@ -43,51 +66,63 @@ pub fn shown(state: Option<Res<State<Journey>>>) -> bool {
     state.is_some_and(|state| *state.get() == Journey::Open)
 }
 
-/// What the open screen shows: the selected node and the zoom. A change redraws the picture.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct View {
-    /// The index of the selected node in the tree.
-    pub selected: usize,
-    /// The zoom, as an index of [`layout::ZOOMS`].
-    pub zoom: usize,
+/// The two lists of the shelf.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum List {
+    /// The steps of the first hour, in order.
+    #[default]
+    Quests,
+    /// Every achievement of the tree, grouped by branch.
+    Achievements,
 }
 
-impl Default for View {
-    fn default() -> Self {
-        Self {
-            selected: 0,
-            zoom: layout::USUAL,
+/// What the open screen shows: the open list and the entry chosen in each list. A change
+/// draws the page again.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct View {
+    /// The list the shelf shows.
+    pub list: List,
+    /// The place of the chosen step in the quests.
+    pub quest: usize,
+    /// The place of the chosen achievement in the list of achievements.
+    pub node: usize,
+}
+
+impl View {
+    /// Returns the place of the chosen entry in the open list.
+    pub const fn chosen(&self) -> usize {
+        match self.list {
+            List::Quests => self.quest,
+            List::Achievements => self.node,
+        }
+    }
+
+    /// Returns the view with `place` chosen in the open list.
+    pub const fn choose(self, place: usize) -> Self {
+        match self.list {
+            List::Quests => Self {
+                quest: place,
+                ..self
+            },
+            List::Achievements => Self {
+                node: place,
+                ..self
+            },
         }
     }
 }
 
-impl View {
-    /// Returns the zoom as a factor.
-    pub fn factor(&self) -> f32 {
-        layout::ZOOMS[self.zoom.min(layout::ZOOMS.len() - 1)]
-    }
-}
-
-/// The point of the picture, in pixels at zoom 1, that stands in the middle of its frame.
-/// A change slides the picture without redrawing it.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Default)]
-pub struct Pan(pub Vec2);
-
 /// Registers the journey screen.
 pub(super) fn plugin(app: &mut App) {
     let open = (
-        hands::select,
-        hands::zoom,
+        hands::choose,
+        hands::switch,
         hands::acts,
-        hands::moves,
-        hands::pointer,
         paint::redraw.run_if(paint::stale),
-        paint::slide.run_if(resource_changed::<Pan>),
     );
     let toggle = crate::screens::playing.pipe(open::toggle);
     app.init_state::<Journey>()
         .init_resource::<View>()
-        .init_resource::<Pan>()
         .add_systems(OnEnter(Journey::Open), open::enter)
         .add_observer(hands::pick)
         .add_systems(PostUpdate, open::free.run_if(shown))

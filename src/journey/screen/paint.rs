@@ -1,87 +1,56 @@
-//! Keeping the open screen up to date: the picture, the card and the counts are drawn again
-//! when the selection, the zoom or the journey changes, and the picture slides when it is
-//! panned, without being drawn again.
+//! Keeping the open screen up to date: every holder is filled again when the view, the journey
+//! or the settings change. The list keeps its scroll, and its chosen row is brought into view.
 
 use bevy::prelude::*;
 
-use super::canvas::draw;
-use super::{Pan, View, card, side};
+use super::page::{Holder, Tally};
+use super::{View, detail, foot, goal, shelf};
 use crate::journey::progress::Progress;
 use crate::journey::tree;
+use crate::settings::{Persistent, Settings};
 
-/// Marks the middle of the frame of the picture: the picture hangs from it.
-#[derive(Component)]
-pub struct Middle;
+/// What the holders are filled from: the journey, the view, and whether the tracker shows.
+type Seen<'a> = (&'a Progress, &'a View, bool);
 
-/// Marks the picture, which slides under its frame.
-#[derive(Component)]
-pub struct Content;
-
-/// Marks the card beside the picture.
-#[derive(Component)]
-pub struct Side;
-
-/// Marks the line over the picture: the count of each branch, or the words of a first visit.
-#[derive(Component)]
-pub struct Tallies;
-
-/// Marks the count of the whole tree in the heading.
-#[derive(Component)]
-pub struct Tally;
-
-/// Returns where the picture hangs from the middle of its frame, in pixels, so that the point
-/// `pan` of the picture at zoom 1 stands in that middle at `zoom`.
-pub fn offset(pan: Vec2, zoom: f32) -> Vec2 {
-    -(pan * zoom).round()
+/// Run condition: the view, the journey or the settings changed since the last check. All are
+/// read every time, so a change of one never hides a change of another until a later frame.
+pub(super) fn stale(
+    view: Res<View>,
+    progress: Res<Progress>,
+    settings: Option<Res<Persistent<Settings>>>,
+) -> bool {
+    let set = settings.is_some_and(|settings| settings.is_changed());
+    view.is_changed() | progress.is_changed() | set
 }
 
-/// Run condition: the selection, the zoom or the journey changed since the last check. Both
-/// are read every time, so a change of one never hides a change of the other until a later
-/// frame, where it would draw the picture again for nothing.
-pub(super) fn stale(view: Res<View>, progress: Res<Progress>) -> bool {
-    view.is_changed() || progress.is_changed()
+/// Writes what `holder` shows of `seen` under `parent`.
+pub fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
+    let (progress, view, tracker) = seen;
+    match holder {
+        Holder::Goal => goal::write(parent, progress),
+        Holder::Tabs => shelf::tabs(parent, view.list),
+        Holder::List => shelf::list(parent, progress, view),
+        Holder::Head => detail::head(parent, progress, view),
+        Holder::Body => detail::body(parent, progress, view),
+        Holder::Foot => foot::write(parent, progress, view, tracker),
+    }
 }
 
-/// The parts of the page that are drawn again.
-type Parts<'w, 's> = (
-    Single<'w, 's, Entity, With<Middle>>,
-    Single<'w, 's, Entity, With<Side>>,
-    Single<'w, 's, Entity, With<Tallies>>,
-);
-
-/// Draws the picture, the card and the counts again.
+/// Fills every holder again, and writes the count of the tree in the heading.
 pub(super) fn redraw(
-    (progress, view, pan): (Res<Progress>, Res<View>, Res<Pan>),
-    (middle, card, tallies): Parts,
+    (progress, view): (Res<Progress>, Res<View>),
+    settings: Option<Res<Persistent<Settings>>>,
+    holders: Query<(Entity, &Holder)>,
     mut tally: Single<&mut Text, With<Tally>>,
     mut commands: Commands,
 ) {
-    let at = offset(pan.0, view.factor());
-    let hung = Node {
-        position_type: PositionType::Absolute,
-        left: px(at.x),
-        top: px(at.y),
-        ..default()
-    };
-    let mut middle = commands.entity(*middle);
-    middle.despawn_children().with_children(|middle| {
-        let mut content = middle.spawn((Content, hung));
-        content.with_children(|content| draw(content, &progress, &view));
-    });
-    let mut card = commands.entity(*card);
-    card.despawn_children()
-        .with_children(|card| card::write(card, &progress, view.selected));
-    let mut tallies = commands.entity(*tallies);
-    tallies
-        .despawn_children()
-        .with_children(|tallies| side::tallies(tallies, &progress));
+    let tracker = settings.is_none_or(|settings| settings.gameplay.quest_tracker);
+    for (entity, holder) in &holders {
+        let seen = (&*progress, &*view, tracker);
+        let mut held = commands.entity(entity);
+        held.despawn_children()
+            .with_children(|parent| fill(parent, *holder, seen));
+    }
     let done = tree::nodes().filter(|node| progress.is_done(node.id));
     **tally = Text(format!("{} of {}", done.count(), tree::len()));
-}
-
-/// Slides the picture to where the pan puts it.
-pub(super) fn slide(pan: Res<Pan>, view: Res<View>, mut content: Single<&mut Node, With<Content>>) {
-    let at = offset(pan.0, view.factor());
-    content.left = px(at.x);
-    content.top = px(at.y);
 }

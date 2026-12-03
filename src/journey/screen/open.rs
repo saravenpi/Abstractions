@@ -7,15 +7,13 @@
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
-use super::hands::centre;
-use super::layout::{USUAL, spots};
+use super::order::{current_place, len};
 use super::page::spawn;
-use super::{Journey, Pan, View};
+use super::{Journey, List, View};
 use crate::audio::AudioCue;
 use crate::computer::Computer;
 use crate::fauna::guide::Guide;
 use crate::journey::progress::Progress;
-use crate::journey::{quest, tree};
 use crate::settings::{Keymap, Persistent, Settings};
 
 /// Returns the state the screen moves to, if any: it opens on its key where it `can` be open,
@@ -70,21 +68,21 @@ pub(super) fn toggle(
     }
 }
 
-/// Selects the node of the current quest step, or the landing once the quests are over, puts
-/// it in the middle of the picture at the usual zoom, and spawns the page.
-pub(super) fn enter(
-    progress: Res<Progress>,
-    mut view: ResMut<View>,
-    mut pan: ResMut<Pan>,
-    mut commands: Commands,
-) {
-    let step = quest::current(&progress).and_then(|step| tree::index(step.node));
-    let selected = step.unwrap_or(0);
-    *view = View {
-        selected,
-        zoom: USUAL,
-    };
-    pan.0 = spots().get(selected).copied().map_or(Vec2::ZERO, centre);
+/// Returns the view the screen opens on: the list and the entries chosen last time, with the
+/// quests on their current step, held inside lists that may have changed.
+pub fn opening(progress: &Progress, view: View) -> View {
+    let quest = current_place(progress).unwrap_or(view.quest);
+    View {
+        quest: quest.min(len(List::Quests).saturating_sub(1)),
+        node: view.node.min(len(List::Achievements).saturating_sub(1)),
+        ..view
+    }
+}
+
+/// Chooses the current quest step, and spawns the page. The view is written whole, so the page
+/// is filled on the first frame.
+pub(super) fn enter(progress: Res<Progress>, mut view: ResMut<View>, mut commands: Commands) {
+    *view = opening(&progress, *view);
     spawn(&mut commands);
 }
 

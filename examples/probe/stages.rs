@@ -53,6 +53,7 @@ pub const STAGES: [(&str, &str, Stage); 177] = [
     ("play-frame", "play", play_frame),
     ("play-pack", "play", play_pack),
     ("workshop", "craft", play_workshop),
+    ("journey", "journey", play_journey),
     ("play-guide", "play", play_guide),
     ("stones-near", "stones", stones_near),
     ("stones-slope", "stones", stones_slope),

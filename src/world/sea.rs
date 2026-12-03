@@ -24,6 +24,8 @@ mod wide;
 #[cfg(test)]
 mod tests_curve;
 #[cfg(test)]
+mod tests_dry;
+#[cfg(test)]
 mod tests_globe;
 #[cfg(test)]
 mod tests_height;

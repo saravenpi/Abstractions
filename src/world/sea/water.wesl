@@ -71,6 +71,7 @@ const MIN_BED_SLOPE: f32 = 0.03;
 const SHOAL_DEPTH: f32 = 2.5;
 const NOISE_PERIOD: f32 = 512.0;
 const EDGE_DEPTH: f32 = 0.05;
+const DRY_LAND: f32 = 1.0;
 const POND_CALM: f32 = 0.75;
 const SWASH_REACH: f32 = 0.9;
 const SWASH_BREATH: f32 = 0.15;
@@ -449,7 +450,8 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
     let fog_amount = 1.0 - dot(through, vec3<f32>(1.0 / 3.0));
     let near = 1.0 - smoothstep(water.frame.w * HAND_SOFT, water.frame.w, dist);
     let far_side = f32(below) * step(WAVE_TOP, eye_height);
-    let alpha = mix(col.a, 1.0, fog_amount) * near * (1.0 - far_side);
+    let dry = bed.w * step(DRY_LAND, -bed.y);
+    let alpha = mix(col.a, 1.0, fog_amount) * near * (1.0 - far_side) * (1.0 - dry);
     if (alpha <= 0.0) {
         discard;
     }

@@ -23,8 +23,10 @@ pub enum Press {
     Jump,
     /// The key of the upward thrusters of the ship.
     Rise,
-    /// The mouse button that places what is held.
-    Place,
+    /// The left mouse button, which breaks and digs.
+    Left,
+    /// The right mouse button, which places, uses and cuts.
+    Right,
 }
 
 impl Press {
@@ -37,7 +39,8 @@ impl Press {
             Press::Guide => bound(|keys| keys.guide),
             Press::Jump => bound(|keys| keys.jump),
             Press::Rise => bound(|keys| keys.ship.rise),
-            Press::Place => KeySlot::Named("Right click"),
+            Press::Left => KeySlot::Named("Left click"),
+            Press::Right => KeySlot::Named("Right click"),
         }
     }
 }
@@ -77,8 +80,16 @@ pub static CHAIN: [Step; 18] = [
         "Press {} to hold your spear",
         Some(Press::Slot),
     ),
-    Step::new("first_stone", "Look at a rock and hold left click", None),
-    Step::new("first_wood", "Look at a tree and hold left click", None),
+    Step::new(
+        "first_stone",
+        "Look at a rock and hold {}",
+        Some(Press::Left),
+    ),
+    Step::new(
+        "first_wood",
+        "Look at a tree and hold {}",
+        Some(Press::Left),
+    ),
     Step::new(
         "planks",
         "Press {} and saw a log into planks",
@@ -87,12 +98,12 @@ pub static CHAIN: [Step; 18] = [
     Step::new(
         "workbench",
         "Hold a workbench and {} to place it",
-        Some(Press::Place),
+        Some(Press::Right),
     ),
     Step::new(
         "first_tool",
         "{} the bench, make a tool",
-        Some(Press::Place),
+        Some(Press::Right),
     ),
     Step::new(
         "stone_pick",
@@ -101,8 +112,8 @@ pub static CHAIN: [Step; 18] = [
     ),
     Step::new(
         "copper",
-        "Aim at the ground, hold left click to dig copper 0.6 m down",
-        None,
+        "Aim at the ground, hold {} to dig copper 0.6 m down",
+        Some(Press::Left),
     ),
     Step::new(
         "copper_pick",
@@ -115,9 +126,9 @@ pub static CHAIN: [Step; 18] = [
         "Press {} to read about it",
         Some(Press::Guide),
     ),
-    Step::new("first_cut", "Bring one down, right click to cut", None),
+    Step::new("first_cut", "Bring one down, {} to cut", Some(Press::Right)),
     Step::new("wings", "Jump off a height, {} again", Some(Press::Jump)),
-    Step::new("board", "Go to your ship and right click it", None),
+    Step::new("board", "Go to your ship and {} it", Some(Press::Right)),
     Step::new("liftoff", "Hold {} to lift off", Some(Press::Rise)),
     Step::new("space", "Climb until the sky turns black", None),
     Step::new("orbit", "Fly fast along the horizon", None),

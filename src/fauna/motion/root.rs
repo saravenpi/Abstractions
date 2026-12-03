@@ -5,10 +5,19 @@ use std::f32::consts::{PI, TAU};
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::rig::{Drive, Motion};
+use super::spring::Spring;
 use crate::life::body::Body;
 
 /// Speed in metres per second under which a body keeps its heading.
 const STILL: f32 = 0.03;
+
+/// Times the natural frequency of its root at which a body standing on its feet pivots toward what
+/// it faces: a step turn, about one stride angle per stride, twice as quick as the heading it turns
+/// to while it walks.
+const PIVOT: f32 = 2.5;
+
+/// Least damping of the pivot of a standing body: it settles on what it faces without swinging past.
+const PIVOT_DAMP: f32 = 0.75;
 
 /// Returns `angle` brought within half a turn of 0.
 pub fn wrap(angle: f32) -> f32 {
@@ -21,7 +30,9 @@ pub fn yaw_of(dir: Vec3) -> f32 {
 }
 
 /// Moves the root of `m` by `dt` seconds toward the velocity `drive` asks, kept level if `flat`,
-/// turns its heading into its way and returns its velocity.
+/// turns its heading into its way and returns its velocity. A body that stands and faces something
+/// pivots on its planted feet toward it at [`PIVOT`] times its own frequency, so an animal winding up
+/// keeps facing a robot that steps aside until its attack commits.
 pub fn travel(m: &mut Motion, drive: &Drive, flat: bool, dt: f32) -> Vec3 {
     let want = if flat {
         drive.velocity.with_y(0.0)
@@ -35,12 +46,17 @@ pub fn travel(m: &mut Motion, drive: &Drive, flat: bool, dt: f32) -> Vec3 {
         .look
         .map(|at| (at - m.root.at).with_y(0.0))
         .filter(|gap| drive.excite > 0.0 && gap.length() > STILL);
-    let goal = match (vel.with_y(0.0).length() > STILL, facing) {
+    let moving = vel.with_y(0.0).length() > STILL;
+    let goal = match (moving, facing) {
         (true, _) => now + wrap(yaw_of(vel) - now),
         (false, Some(gap)) => now + wrap(yaw_of(gap) - now),
         (false, None) => now,
     };
-    m.root.yaw.step(&m.tune.heading(), goal, dt);
+    let spring = match (moving, facing) {
+        (false, Some(_)) => Spring::new(PIVOT * m.tune.f, m.tune.zeta.max(PIVOT_DAMP), 0.0),
+        _ => m.tune.heading(),
+    };
+    m.root.yaw.step(&spring, goal, dt);
     vel
 }
 

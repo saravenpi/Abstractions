@@ -27,6 +27,8 @@
 //!   at three pitches in third and first person, throws it into soft ground and at a rock (see the
 //!   `playthrow` module; run it on `SMOKE_SEED=57`). `feel` also swings at the ground and holds a
 //!   tool at the wall of the base, raised out of it and swung into it (see the `playwall` module).
+//!   `moves` forces the new moves of the animals on the herd whose body makes the most of them (see
+//!   the `playmoves` module).
 //!   The title, loading, boot and wake stages always run.
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
@@ -155,6 +157,7 @@ mod playframe;
 mod playherd;
 mod playloot;
 mod playmap;
+mod playmoves;
 mod playthrow;
 mod playwall;
 mod playzoom;
@@ -225,6 +228,7 @@ use playframe::*;
 use playherd::*;
 use playloot::*;
 use playmap::*;
+use playmoves::*;
 use playthrow::*;
 use playwall::*;
 use playzoom::*;

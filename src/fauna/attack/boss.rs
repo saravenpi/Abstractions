@@ -12,9 +12,14 @@ use super::boss_charge::{slow, step_charge};
 use super::boss_foe::{Foes, growl};
 pub use super::boss_mind::{BossMind, BossSpecial};
 use super::boss_plan::{next, said, stand};
+use super::boss_pounce::step_pounce;
+use super::boss_quake::step_quake;
+use super::boss_roar::step_roar;
 use super::brace::dip;
 use super::fight::Rhythm;
+use super::fight::moves::fits::blocked;
 use super::fight::tune::CUT_REST;
+use super::span::Drawn;
 use super::timing::Attacking;
 use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
@@ -74,7 +79,7 @@ impl BossCtx<'_, '_> {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Scene {
     /// How far life went on the planet, which gives the animal its voice.
-    rung: Rung,
+    pub(super) rung: Rung,
     /// Gravity of the planet, in metres per second squared.
     pub(super) gravity: f32,
     /// The middle of the robot in the frame of the animal.
@@ -169,10 +174,30 @@ fn drive(
     stand((beast, species.body.length), mind, attacking, scene);
 }
 
+/// Runs the part of `special` of `beast` of `species` that this frame of `scene` holds: the feet of a
+/// stomp and a quake, the run of a charge while it is `running`, the globs of a spit once `thrown`,
+/// the blast of a roar and the leap of a pounce.
+fn act(
+    ctx: &mut BossCtx,
+    (beast, mind): (&mut Beast, &mut BossMind),
+    (species, scene): (&Species, &Scene),
+    (special, running, thrown): (BossSpecial, bool, bool),
+) {
+    match special {
+        BossSpecial::Stomp => step_stomp(ctx, (&*beast, mind), species, scene),
+        BossSpecial::Charge if running => step_charge(ctx, (beast, mind), species, scene),
+        BossSpecial::Spit if thrown => fire_spit(ctx, (&*beast, mind), species, scene),
+        BossSpecial::Roar => step_roar(ctx, (&*beast, mind), species, scene),
+        BossSpecial::Quake => step_quake(ctx, (&*beast, mind), species, scene),
+        BossSpecial::Pounce => step_pounce(ctx, (beast, mind), species, scene),
+        _ => {}
+    }
+}
+
 /// Moves the attack of the animal `entity` on a frame and tells each of its phases. Outside the run
-/// of a charge its feet bring it to a stop and keep it there. A stomp strikes as its feet come down, a
-/// charge as it runs, and a spit leaves the mouth once, when the head is thrown; the attack ends when
-/// its rest is over, or after [`CUT_REST`] of it when its combo goes on.
+/// of a charge or the leap of a pounce, and once a run meets a cliff or a solid thing (see
+/// [`blocked`]), its feet bring it to a stop and keep it there. The attack ends when its rest is
+/// over, or after [`CUT_REST`] of it when its combo goes on.
 fn step_special(
     ctx: &mut BossCtx,
     (entity, beast, mind): (Entity, &mut Beast, &mut BossMind),
@@ -184,21 +209,17 @@ fn step_special(
         return;
     };
     let (t, beat) = (mind.timer, mind.beat);
-    let running = special == BossSpecial::Charge && beat.striking(t);
+    let leaps = matches!(special, BossSpecial::Charge | BossSpecial::Pounce);
+    let ahead = Drawn::of(beast, species).fore();
+    let running = leaps && beat.striking(t) && !blocked(beast, mind.target_dir.xz(), ahead);
     if !running && scene.owned {
         beast.motion.root.vel.at = slow(beast.motion.root.vel.at, scene.gravity, scene.dt);
         beast.motion.root.vel.vel = Vec3::ZERO;
     }
     ctx.rhythm.tell(said(entity, mind, special));
     let thrown = t >= beat.wind + beat.strike && !mind.sent;
-    match special {
-        BossSpecial::Stomp => step_stomp(ctx, (&*beast, &mut *mind), species, scene),
-        BossSpecial::Charge if running => {
-            step_charge(ctx, (&mut *beast, &mut *mind), species, scene);
-        }
-        BossSpecial::Spit if thrown => fire_spit(ctx, (&*beast, &mut *mind), species, scene),
-        _ => {}
-    }
+    let flags = (special, running, thrown);
+    act(ctx, (beast, mind), (species, scene), flags);
     let rest = if mind.plan.combo.is_some() {
         CUT_REST
     } else {

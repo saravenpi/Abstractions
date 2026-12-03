@@ -21,8 +21,6 @@ mod tests_brain;
 #[cfg(test)]
 mod tests_combo;
 #[cfg(test)]
-mod tests_moves;
-#[cfg(test)]
 mod tests_tokens;
 #[cfg(test)]
 mod tests_track;

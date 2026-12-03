@@ -7,7 +7,7 @@ use abstractions_net::wire::Attack;
 use bevy::prelude::*;
 
 use super::tune::ATTACK_LATE;
-use crate::fauna::{Attacking, Beast, Creature, Dead, Grit, Lead, Move};
+use crate::fauna::{Attacking, Beast, Creature, Dead, Grit, Lead};
 use crate::net::hunt::Hunted;
 use crate::net::hunt::blows::key_of;
 use crate::net::hunt::hooks::{self, Echoes};
@@ -37,7 +37,7 @@ pub fn send(
         }
         let attack = Attack {
             animal: key_of(&location, creature),
-            kind: attacking.mv.code(),
+            kind: attacking.wire(),
             target: Some(you),
             started: clock.seconds,
         };
@@ -46,7 +46,8 @@ pub fn send(
 }
 
 /// Returns the move `told` makes an animal of `beast` begin on this machine, `now` seconds into the
-/// universe, its wind-up stretched by `grit`, or nothing when the move is unknown or too late.
+/// universe, its wind-up stretched by `grit`, held and feinted as told, or nothing when the move is
+/// unknown or too late.
 fn begin(
     told: &Attack,
     (beast, terrain): (&Beast, &Terrain),
@@ -55,9 +56,10 @@ fn begin(
     let globe = terrain.globe();
     let species = globe.life()?.species.get(usize::from(beast.index))?;
     let late = now - told.started;
-    let mv = Move::of_code(told.kind).filter(|_| late < ATTACK_LATE)?;
+    let (mv, (hold, feint)) = Attacking::unwire(told.kind).filter(|_| late < ATTACK_LATE)?;
     let maker = (species.body.length, species.boss);
-    let mut attack = Attacking::of(mv, maker, (globe.gravity() as f32, grit));
+    let mut attack = Attacking::varied(mv, maker, (globe.gravity() as f32, grit), (0.0, feint));
+    attack.hold = hold * attack.wind;
     attack.t = late.max(0.0) as f32;
     Some(attack)
 }

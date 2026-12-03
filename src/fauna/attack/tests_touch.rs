@@ -7,6 +7,7 @@ use bevy::math::{Vec2, Vec3};
 use super::kinds::Kind;
 use super::span::Drawn;
 use super::touch::{Rod, apart, carries, gap, nearest, rod, standing};
+use super::trail::{Trail, swept};
 use super::tune::CONTACT;
 use crate::fauna::motion::Placed;
 use crate::fauna::rig::planet;
@@ -107,4 +108,28 @@ fn no_attack_takes_on_a_robot_one_metre_past_its_reach() {
         let behind = Vec2::Y * (Kind::Sweep.reach(&drawn) + BODY_RADIUS + 1.0);
         assert!(!Kind::Sweep.fits(&drawn, (behind, Vec2::NEG_Y)));
     }
+}
+
+/// A tail swung through a quarter turn in one frame passes the robot between where it was drawn and
+/// where it is drawn now: neither touches it, but the way it swept does, so the blow lands. The same
+/// swing on the other side of the body misses, and a trail keeps the rods of the last frame.
+#[test]
+fn a_tail_swept_through_the_robot_lands() {
+    let robot = [standing(Vec3::new(1.5, 0.9, -1.5))];
+    let tail = |dir: Vec3| Rod {
+        from: Vec3::Y * 0.6,
+        to: Vec3::Y * 0.6 + dir * 3.0,
+        radius: 0.1,
+    };
+    let (was, now) = (tail(Vec3::X), tail(Vec3::NEG_Z));
+    assert!(apart(&was, &robot[0]) > CONTACT && apart(&now, &robot[0]) > CONTACT);
+    assert!(
+        swept(&was, &now, &robot),
+        "the swing passes through the robot"
+    );
+    let (back, side) = (tail(Vec3::NEG_X), tail(Vec3::Z));
+    assert!(!swept(&back, &side, &robot), "the swing behind it");
+    let mut trail = Trail::default();
+    trail.push(was);
+    assert_eq!((trail.count(), trail.get(0)), (1, Some(&was)));
 }

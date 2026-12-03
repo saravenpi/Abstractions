@@ -46,7 +46,11 @@ impl<'a> Drawn<'a> {
 
     /// Returns the most `measure` gives over the rods of the parts `pick` keeps, at rest, and 0 with
     /// no such part.
-    fn most(&self, pick: impl Fn(&Part) -> bool, measure: impl Fn(&Rod) -> f32) -> f32 {
+    pub(in crate::fauna::attack) fn most(
+        &self,
+        pick: impl Fn(&Part) -> bool,
+        measure: impl Fn(&Rod) -> f32,
+    ) -> f32 {
         let parts = self.body.parts.iter().zip(self.rest);
         parts
             .filter(|&(part, _)| pick(part))

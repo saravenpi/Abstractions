@@ -1,8 +1,6 @@
 //! Tuning of how animals fight: the beat of each move, how they take turns and keep their distance,
 //! and how the largest animal strings its attacks. Seconds, metres and shares, each named below.
 
-use super::super::tune::{DASH, RECOVER, STRIKE};
-
 /// Least seconds of wind-up of any attack. A player reads a cue and starts to move in about a quarter
 /// second, and a wind-up and strike of under a third of a second cannot be read at all.
 pub const WIND_FLOOR: f32 = 0.4;
@@ -13,26 +11,8 @@ pub const ACTIVE_FLOOR: f32 = 0.1;
 /// Least seconds of recovery after any attack: the opening a player punishes.
 pub const RECOVER_FLOOR: f32 = 0.45;
 
-/// Each move in the order of its number on the network: its wind-up in wind-ups of the body, its
-/// strike in seconds, its recovery in wind-ups of the body, and its blows. The first six are the
-/// attacks animals always made, with the beat they always had.
-pub const MOVES: [(f32, f32, f32, u8); 9] = [
-    (1.0, DASH, RECOVER, 1),
-    (1.0, STRIKE, RECOVER, 1),
-    (1.0, STRIKE, RECOVER, 1),
-    (1.0, STRIKE, RECOVER, 1),
-    (1.0, STRIKE, RECOVER, 1),
-    (1.0, DASH, RECOVER, 1),
-    (0.6, 0.12, 0.9, 1),
-    (1.0, 0.16, 1.6, 2),
-    (1.3, 0.24, 2.2, 1),
-];
-
 /// Share of the first wind-up the second blow of a double move winds up for.
 pub const CHAIN: f32 = 0.5;
-
-/// Body length in metres under which an animal with a mouth also snaps: a quick, light nip.
-pub const SNAP_LENGTH: f32 = 2.0;
 
 /// Turns per second of the clock of an animal of the pick of its move among those that fit: it
 /// changes many times a second, so an animal does not make the same move each time.

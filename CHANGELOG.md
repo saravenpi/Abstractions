@@ -17,6 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
+### Fixed
+
+- Creatures in caves are real animals: they have a name, you can lock on to them, they block you, they can be hurt, killed and carved, and they enter the field guide. They walk the floor of their chamber, never the hill above it, and glowing species glow in the dark.
 
 ## [0.14.0] - 2026-12-03
 

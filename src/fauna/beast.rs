@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::Creature;
 use super::attack::{BossMind, Lain, lying};
+use super::cave::CaveBound;
 use super::fade::Fade;
 use super::motion::{self, Motion};
 use super::place::Spot;
@@ -38,6 +39,9 @@ pub struct Beast {
     pub wits: Wits,
     /// Its fade in or out.
     pub fade: Fade,
+    /// The chamber of the cave it lives in, whose floor it walks on, or nothing for an animal of
+    /// the surface.
+    pub cave: Option<CaveBound>,
 }
 
 /// Marks a drawn body part of an animal.
@@ -54,6 +58,8 @@ pub struct Birth<'a> {
     pub at: (Spot, Vec3, Vec3),
     /// Game seconds now, when its fade starts.
     pub now: f32,
+    /// The chamber of the cave it lives in, if it lives in one.
+    pub cave: Option<CaveBound>,
 }
 
 /// Returns the root of a body of `body` lying dead on its side at `at` in the frame `spot`, rolled over
@@ -89,7 +95,7 @@ pub(super) fn lay(
 }
 
 /// Spawns the root of the animal led by `lead` of `species`, at `placed`, lying as it says when it is a
-/// carcass.
+/// carcass, with the mind of a boss when it is one.
 fn root(
     commands: &mut Commands,
     lead: Lead,
@@ -108,7 +114,7 @@ fn root(
     if let Some(lain) = lain {
         root.insert(lain);
     }
-    root.id()
+    root.insert_if(BossMind::new(), || species.boss).id()
 }
 
 /// Spawns one child of `root` per part mesh of `meshes` drawn with its material of `skins` at its
@@ -168,10 +174,8 @@ pub fn spawn(
         temper: Temper::of(species),
         wits: Wits::of(species).minded(seed),
         fade: Fade::new(Way::In, birth.now),
+        cave: birth.cave,
     };
     commands.entity(root).insert(beast);
-    if species.boss {
-        commands.entity(root).insert(BossMind::new());
-    }
     root
 }

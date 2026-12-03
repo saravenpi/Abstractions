@@ -9,6 +9,7 @@ use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
 use crate::fauna::beast::Beast;
+use crate::fauna::cave::floor_or;
 use crate::fauna::ground::Heights;
 use crate::fauna::motion;
 use crate::fauna::place::Spot;
@@ -95,7 +96,8 @@ pub fn lying(body: &Body, pose: &[motion::Placed], (pivot, turn): (Vec3, Quat)) 
 }
 
 /// Lays every carcass on the drawn ground under it, as the chunks draw it this frame: a carcass stays on
-/// the ground when a chunk under it streams in at another level.
+/// the ground when a chunk under it streams in at another level. A carcass in a cave lies on the floor
+/// of its chamber.
 pub fn settle(
     terrain: Res<Terrain>,
     chunks: Option<Res<Chunks>>,
@@ -108,9 +110,10 @@ pub fn settle(
     heights.regrid();
     let chunks = chunks.as_deref();
     for (beast, lain, mut placed) in &mut bodies {
-        let spot = beast.spot;
+        let (spot, cave) = (beast.spot, beast.cave);
         let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
-        let ground = |p: Vec2| spot.ground_by(&terrain, p, drawn);
+        let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
         placed.set_if_neq(lain.rest(&spot, &ground));
     }
 }

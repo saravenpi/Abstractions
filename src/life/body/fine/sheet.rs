@@ -49,8 +49,8 @@ impl Skin {
         self.stitch(first, rings.len(), n + 1);
         let hearts: Vec<Vec3> = rings.iter().map(|ring| heart(ring)).collect();
         if self.outward((start, first), &hearts, n + 1) < 0.0 {
-            let triangles = self.corners[start..].chunks_exact_mut(3);
-            triangles.for_each(|corners| corners.swap(1, 2));
+            let triangles = self.corners[start..].as_chunks_mut::<3>().0;
+            triangles.iter_mut().for_each(|corners| corners.swap(1, 2));
         }
         self.smooth(first, start);
         self.comb(first, rings.len(), n + 1);
@@ -92,20 +92,25 @@ impl Skin {
     /// `columns` corners from corner `first` with the middles `hearts`, face away from those middles.
     fn outward(&self, (start, first): (usize, usize), hearts: &[Vec3], columns: usize) -> f32 {
         let last = hearts.len() - 1;
-        let facing = |corners: &[u32]| {
+        let facing = |corners: &[u32; 3]| {
             let [a, b, c] = [corners[0], corners[1], corners[2]].map(|i| self.points[i as usize]);
             let row = ((corners[0] as usize - first) / columns).min(last);
             let middle = (hearts[row] + hearts[(row + 1).min(last)]) * 0.5;
             (b - a).cross(c - a).dot((a + b + c) / 3.0 - middle)
         };
-        self.corners[start..].chunks_exact(3).map(facing).sum()
+        self.corners[start..]
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(facing)
+            .sum()
     }
 
     /// Gives every corner from `first` on its normal: the mean of the triangles from corner number
     /// `start` on that meet at its place, so seams and closed ends shade smoothly.
     fn smooth(&mut self, first: usize, start: usize) {
         let mut sums: HashMap<IVec3, Vec3> = HashMap::new();
-        for corners in self.corners[start..].chunks_exact(3) {
+        for corners in self.corners[start..].as_chunks::<3>().0 {
             let [a, b, c] = [corners[0], corners[1], corners[2]].map(|i| self.points[i as usize]);
             let normal = (b - a).cross(c - a);
             for p in [a, b, c] {

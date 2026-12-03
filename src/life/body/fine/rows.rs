@@ -32,7 +32,7 @@ fn open(ring: &[Vec3]) -> bool {
 /// every other ring of a neck, and near both joints of a limb or a tail.
 fn folds(part: &Part, k: usize, last: usize) -> bool {
     match (part.shape, part.kind) {
-        (ShapeKind::Taper, PartKind::Neck) => k % 2 == 0,
+        (ShapeKind::Taper, PartKind::Neck) => k.is_multiple_of(2),
         (ShapeKind::Taper, PartKind::Thigh | PartKind::Shin | PartKind::Tail) => {
             k == 4 || k + 4 == last
         }

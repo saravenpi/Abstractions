@@ -42,7 +42,7 @@ fn beside(spine: &[SpineNode], i: usize, reach: f32) -> Vec3 {
     let across = Vec2::new(ahead.x - back.x, ahead.z - back.z)
         .normalize_or(Vec2::X)
         .perp();
-    let side = (if i % 4 == 0 { 1.0 } else { -1.0 }) * node.rx * reach;
+    let side = (if i.is_multiple_of(4) { 1.0 } else { -1.0 }) * node.rx * reach;
     let floor = node.pos.y - node.ry * FLOOR;
     Vec3::new(
         node.pos.x + across.x * side,

@@ -26,7 +26,7 @@ const DRAWN: usize = 20;
 /// Returns the triangles of `sheet`.
 fn triangles(sheet: &Sheet) -> Vec<[Vec3; 3]> {
     let corner = |i: u32| Vec3::from(sheet.points[i as usize]);
-    let all = sheet.corners.chunks_exact(3);
+    let all = sheet.corners.as_chunks::<3>().0.iter();
     all.map(|c| [corner(c[0]), corner(c[1]), corner(c[2])])
         .collect()
 }

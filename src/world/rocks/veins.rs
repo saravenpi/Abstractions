@@ -120,7 +120,7 @@ fn worlds(on: &[PlanetClass]) -> String {
 /// planet of `(record, seed)`, picked among the veins open there by their [`RARITY`], or nothing on
 /// a gas giant.
 pub fn mined_vein(record: &PlanetRecord, seed: u64, pos_m: DVec3, depth: f32) -> Option<Mineral> {
-    let pool = Mineral::ALL
+    let mut pool = Mineral::ALL
         .into_iter()
         .filter(|m| m.mined_on(record, depth));
     let total: f32 = pool.clone().map(Mineral::rarity).sum();
@@ -138,5 +138,5 @@ pub fn mined_vein(record: &PlanetRecord, seed: u64, pos_m: DVec3, depth: f32) ->
             reached += m.rarity();
             roll < reached
         })
-        .or_else(|| pool.last())
+        .or_else(|| pool.next_back())
 }

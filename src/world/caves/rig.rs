@@ -63,7 +63,7 @@ pub(super) fn triangles(mesh: &Mesh) -> Vec<Tri> {
     let order: Vec<usize> = mesh
         .indices()
         .map_or_else(|| (0..pos.len()).collect(), |i| i.iter().collect());
-    let corners = order.chunks_exact(3);
+    let corners = order.as_chunks::<3>().0.iter();
     corners
         .map(|t| [t[0], t[1], t[2]].map(|i| Vec3::from(pos[i])))
         .collect()

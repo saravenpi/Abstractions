@@ -76,14 +76,21 @@ fn start(
     }
 }
 
+/// The robots that can react: where each is drawn, its reaction under way and its stagger.
+type Reacting<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static GlobalTransform,
+        Option<&'static React>,
+        Option<&'static Reel>,
+    ),
+    With<Avatar>,
+>;
+
 /// Shows every blow that landed on a robot: its reaction by weight, pushed into the body against
 /// the normal of the struck surface.
-pub fn struck(
-    mut hits: MessageReader<Hit>,
-    own: Own,
-    bodies: Query<(&GlobalTransform, Option<&React>, Option<&Reel>), With<Avatar>>,
-    mut commands: Commands,
-) {
+pub fn struck(mut hits: MessageReader<Hit>, own: Own, bodies: Reacting, mut commands: Commands) {
     for hit in hits.read() {
         let body = body_of(hit.on, &own);
         let Ok((placed, now, reel)) = bodies.get(body) else {

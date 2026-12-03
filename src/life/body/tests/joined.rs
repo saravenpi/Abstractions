@@ -23,7 +23,7 @@ type Tri = [Vec3; 3];
 /// Returns the triangles of `skin`.
 fn triangles(skin: &Skin) -> Vec<Tri> {
     let corner = |i: u32| skin.points[i as usize];
-    let three = skin.corners.chunks_exact(3);
+    let three = skin.corners.as_chunks::<3>().0.iter();
     three
         .map(|t| [corner(t[0]), corner(t[1]), corner(t[2])])
         .collect()

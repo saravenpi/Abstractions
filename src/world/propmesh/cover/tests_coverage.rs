@@ -43,7 +43,11 @@ fn every_level_keeps_the_leaves_of_the_finest() {
 #[test]
 fn the_finest_level_is_cut_clean() {
     let finest = &maps().tint[..start(1)];
-    let mut alphas = finest[2 * SIDE * SIDE..].chunks_exact(4).map(|t| t[3]);
+    let mut alphas = finest[2 * SIDE * SIDE..]
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|t| t[3]);
     assert!(alphas.all(|a| a == 0 || a == 255));
     assert!(drawn(255) && !drawn(0));
 }

@@ -13,5 +13,5 @@ pub fn pause(
     mut stop: ResMut<HitStop>,
 ) {
     let strength = settings.map_or(1.0, |s| s.gameplay.hitstop);
-    lengthen(&mut *stop, hits.read(), strength);
+    lengthen(&mut stop, hits.read(), strength);
 }

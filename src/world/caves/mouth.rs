@@ -84,7 +84,7 @@ pub fn throat(rim: &Rim, forward: Vec2, reach: f32) -> Ring {
         let theta = TAU * s as f32 / RING_SIDES as f32;
         let beside = |p: &Vec3| ((bearing(*p, forward) - theta + PI).rem_euclid(TAU) - PI).abs();
         let lowest = |window: f32| {
-            let ends = rim.edges.iter().flatten().filter(|p| beside(*p) <= window);
+            let ends = rim.edges.iter().flatten().filter(|p| beside(p) <= window);
             ends.fold((reach, f32::INFINITY), |(near, low), p| {
                 (near.min(Vec2::new(p.x, p.z).length()), low.min(p.y))
             })

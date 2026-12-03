@@ -27,11 +27,11 @@ type Under<'w, 's> = (
 /// to the map unit: the nearest whose ball, or the reach around a small one, holds it.
 pub fn under(spots: &[Spot], at: Vec2, scale: f32) -> Option<usize> {
     let away = |(_, point, _): &Spot| to_map(*point).distance(at);
-    let held = |spot: &&Spot| away(*spot) <= REACH.max(spot.2 / scale);
+    let held = |spot: &&Spot| away(spot) <= REACH.max(spot.2 / scale);
     let nearest = spots
         .iter()
         .filter(held)
-        .min_by(|a, b| away(*a).total_cmp(&away(*b)));
+        .min_by(|a, b| away(a).total_cmp(&away(b)));
     nearest.map(|spot| spot.0)
 }
 

@@ -162,7 +162,7 @@ fn a_tube_faces_outwards() {
     let middle = Vec3::new(1.0, 2.0, 3.0);
     ball(&mut sheet, middle, (0.5, Vec3::Y), [1.0; 3]);
     assert!(sheet.tris() > 0);
-    for corners in sheet.corners.chunks_exact(3) {
+    for corners in sheet.corners.as_chunks::<3>().0 {
         let [a, b, c] =
             [corners[0], corners[1], corners[2]].map(|i| Vec3::from(sheet.points[i as usize]));
         let facing = (b - a).cross(c - a).dot((a + b + c) / 3.0 - middle);

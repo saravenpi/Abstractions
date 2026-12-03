@@ -142,7 +142,7 @@ pub fn controls_here(seated: bool, settings: &Settings, labels: &KeyLabels) -> i
         .iter()
         .map(|(key, action)| (key.to_string(), *action));
     let kept_keys = keys.iter().map(|(keys, action)| {
-        let printed = named(*keys).words(&settings.controls.keys, labels);
+        let printed = named(keys).words(&settings.controls.keys, labels);
         (printed, *action)
     });
     let bound_keys = binds

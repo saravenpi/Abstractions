@@ -104,17 +104,28 @@ fn own(by: Option<&ChildOf>, players: &Query<&PlayerId>) -> bool {
     })
 }
 
+/// The bodies with their drawn parts and their players, and the bounds of every drawn part.
+type Swingers<'w, 's> = (
+    Query<
+        'w,
+        's,
+        (
+            &'static GlobalTransform,
+            Option<&'static Children>,
+            Option<&'static ChildOf>,
+        ),
+    >,
+    Query<'w, 's, (&'static GlobalTransform, &'static Aabb)>,
+    Query<'w, 's, &'static PlayerId>,
+);
+
 /// Starts the glint over every other body that winds up a heavy blow, or the warning of one a guard
 /// cannot parry, at the top of its drawn parts.
 pub fn swings(
     mut swings: MessageReader<Swing>,
     mut fx: ResMut<Fx>,
     canvas: Single<&Transform, With<Canvas>>,
-    (bodies, parts, players): (
-        Query<(&GlobalTransform, Option<&Children>, Option<&ChildOf>)>,
-        Query<(&GlobalTransform, &Aabb)>,
-        Query<&PlayerId>,
-    ),
+    (bodies, parts, players): Swingers,
     ground: Ground,
 ) {
     let origin = canvas.translation;

@@ -96,6 +96,13 @@ type Heard<'w> = (
     Res<'w, RemoteFauna>,
 );
 
+/// Where every body stands, the local player, and the difficulty that paces the attacks.
+type Targets<'w, 's> = (
+    Query<'w, 's, &'static Transform>,
+    Query<'w, 's, Entity, With<Player>>,
+    Option<Res<'w, Grit>>,
+);
+
 /// Returns the attack of the largest animal `msg` tells of, when it tells of one that happens on
 /// `body`, and what was told.
 fn special_of<'a>(
@@ -117,11 +124,7 @@ pub(super) fn play(
     mut from: MessageReader<FromServer>,
     (link, remotes, terrain, anchor, clock, remote): Heard,
     location: Option<Res<Location>>,
-    (places, player, grit): (
-        Query<&Transform>,
-        Query<Entity, With<Player>>,
-        Option<Res<Grit>>,
-    ),
+    (places, player, grit): Targets,
     mut bosses: Bosses,
 ) {
     let globe = terrain.globe();

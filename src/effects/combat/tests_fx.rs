@@ -10,6 +10,9 @@ use super::moves::{glint, parry};
 use super::shape::View;
 use super::tune::{FLASH_GAP, SLOTS};
 
+/// Flashes come at most three a second.
+const _: () = assert!(FLASH_GAP >= 1.0 / 3.0);
+
 /// A spot and an axis to start effects at.
 const HERE: (Vec3, Vec3) = (Vec3::ZERO, Vec3::Y);
 
@@ -64,7 +67,6 @@ fn flashes_come_under_three_a_second() {
     fx.step(FLASH_GAP, false);
     fx.place(parry(), HERE, None);
     assert_eq!(flashes(&fx), 1);
-    assert!(FLASH_GAP >= 1.0 / 3.0);
 }
 
 /// While the hitstop freezes, a flash holds and the other marks go on.

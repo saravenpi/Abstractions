@@ -132,10 +132,11 @@ fn walked(body: &Body, (fr, turn, slope): (f32, f32, f32)) -> Option<String> {
             detail: Detail::Full,
         };
         motion.step(body, &drive, &ground, 1.0 / 30.0);
-        if frame >= 30 && frame % 3 == 0 {
-            if let Some(bad) = tangled(body, &motion, &mut scratch) {
-                return Some(format!("frame {frame}: {bad}"));
-            }
+        if frame >= 30
+            && frame % 3 == 0
+            && let Some(bad) = tangled(body, &motion, &mut scratch)
+        {
+            return Some(format!("frame {frame}: {bad}"));
         }
     }
     None

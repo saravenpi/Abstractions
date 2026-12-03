@@ -31,8 +31,8 @@ fn the_maps_fill_their_texture_and_all_its_levels() {
         [made.tint.len(), made.normal.len(), made.rough.len()],
         [texels; 3]
     );
-    assert!(made.normal.chunks_exact(4).all(|n| n[2] > 127));
-    assert!(made.rough.chunks_exact(4).all(|r| r[2] == 0));
+    assert!(made.normal.as_chunks::<4>().0.iter().all(|n| n[2] > 127));
+    assert!(made.rough.as_chunks::<4>().0.iter().all(|r| r[2] == 0));
     let (all, levels) = chain(made.tint);
     assert_eq!(levels, SIDE.ilog2() + 1);
     let whole: usize = (0..levels).map(|level| 4 * (SIDE >> level).pow(2)).sum();
@@ -52,7 +52,12 @@ fn scales_have_relief() {
 
 /// Returns the spread of the first channel of `texels`, four bytes each, in byte levels.
 fn spread(texels: &[u8]) -> f32 {
-    let tints: Vec<f32> = texels.chunks_exact(4).map(|t| f32::from(t[0])).collect();
+    let tints: Vec<f32> = texels
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|t| f32::from(t[0]))
+        .collect();
     let mean = tints.iter().sum::<f32>() / tints.len() as f32;
     let square = |t: &f32| (t - mean) * (t - mean);
     (tints.iter().map(square).sum::<f32>() / tints.len() as f32).sqrt()
@@ -73,7 +78,10 @@ fn the_fur_texture_thins_out_with_height_and_fits_the_shells() {
     let fur = texels();
     assert_eq!(fur.len(), 4 * WIDE * ROWS);
     let whole = |row: usize| {
-        let texels = fur[4 * WIDE * row..4 * WIDE * (row + 1)].chunks_exact(4);
+        let texels = fur[4 * WIDE * row..4 * WIDE * (row + 1)]
+            .as_chunks::<4>()
+            .0
+            .iter();
         texels.filter(|t| t[3] == 255).count()
     };
     assert_eq!(whole(0), WIDE, "the skin under the coat is whole");

@@ -13,22 +13,25 @@ use crate::render::tune::REFERENCE_ROWS;
 use crate::render::{GameCamera, LowRes, Warm};
 use crate::settings::{Persistent, Settings};
 
+/// The drawn mesh, the mesh named for the halo and the box of every entity that is no hull.
+type Drawn<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static Mesh3d>,
+        Option<&'static Silhouette>,
+        Option<&'static Aabb>,
+    ),
+    Without<Hull>,
+>;
+
 /// The meshes of an outlined thing, as the hulls copy them.
 #[derive(SystemParam)]
 pub(super) struct Sources<'w, 's> {
     /// The children of every entity.
     children: Query<'w, 's, &'static Children>,
     /// The drawn mesh, the mesh named for the halo and the box of every entity that is no hull.
-    drawn: Query<
-        'w,
-        's,
-        (
-            Option<&'static Mesh3d>,
-            Option<&'static Silhouette>,
-            Option<&'static Aabb>,
-        ),
-        Without<Hull>,
-    >,
+    drawn: Drawn<'w, 's>,
     /// The mesh assets, for a box no entity carries yet.
     meshes: Res<'w, Assets<Mesh>>,
 }

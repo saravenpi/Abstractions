@@ -10,6 +10,9 @@ use super::tests_fit::{layouts, wide};
 use crate::craft::pack::{BAR_SLOTS, Pack};
 use crate::ui::{Role, STAT_LABEL, STAT_METER, theme};
 
+/// The grid of the pack fits its block.
+const _: () = assert!(GRID <= PACK);
+
 /// The armor slots, the picture and the backpack slot fit across the figure, and so does its
 /// longest number row. The four armor slots fit the height of the picture, and the grid fits its
 /// block.
@@ -19,7 +22,6 @@ fn the_figure_and_the_grid_fit_their_blocks() {
     let stat = STAT_LABEL + STAT_METER + 2.0 * theme::S2 + wide(13, Role::Small.size());
     assert!(around <= FIGURE && stat <= FIGURE);
     assert!(4.0 * CELL + 3.0 * theme::S2 <= DOLL.1);
-    assert!(GRID <= PACK);
 }
 
 /// The figure and the grid always stand side by side with the widest gap of the scale between

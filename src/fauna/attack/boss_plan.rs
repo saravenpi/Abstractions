@@ -76,7 +76,7 @@ fn plan(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) ->
         return false;
     };
     let roll = (beast.motion.time * ROLL).fract();
-    let chosen = |b: Band| choose((b, mind.phase), mind.plan.last, roll, &can);
+    let chosen = |b: Band| choose((b, mind.phase), mind.plan.last, roll, can);
     let found =
         chosen(band).or_else(|| (band == Band::Behind).then(|| chosen(Band::Near)).flatten());
     let Some(combo) = found else {

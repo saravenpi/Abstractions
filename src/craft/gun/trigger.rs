@@ -25,7 +25,7 @@ pub struct Finger {
 pub fn power(held: f32, full: f32) -> Option<f32> {
     let share = (held / full.max(f32::EPSILON)).clamp(0.0, 1.0);
     let rise = (share - LEAST_DRAW) / (1.0 - LEAST_DRAW);
-    (share >= LEAST_DRAW).then(|| WEAK_DRAW + (1.0 - WEAK_DRAW) * rise)
+    (share >= LEAST_DRAW).then_some(WEAK_DRAW + (1.0 - WEAK_DRAW) * rise)
 }
 
 /// Builds the charge while the trigger is held on a ready gun and returns the power of the round

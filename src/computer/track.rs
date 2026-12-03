@@ -51,13 +51,19 @@ impl Known {
     }
 }
 
+/// The reach of the system the ship is in, kept by star, and the toasts that tell an arrival.
+type Kept<'w, 's> = (
+    Local<'s, Option<(StarId, f64)>>,
+    Option<MessageWriter<'w, Toast>>,
+);
+
 /// Records the planet, system and galaxy the ship or the player is inside. The reach of the
 /// system the ship is in is read once and kept, so the frame does not fill a sector.
 fn track(
     universe: Res<Universe>,
     anchor: Res<Anchor>,
     mut atlas: ResMut<Atlas>,
-    (mut memo, mut toasts): (Local<Option<(StarId, f64)>>, Option<MessageWriter<Toast>>),
+    (mut memo, mut toasts): Kept,
 ) {
     let (body, star, galaxy) = whereabouts_with(&universe, anchor.frame, anchor.origin, &mut memo);
     let inside = [

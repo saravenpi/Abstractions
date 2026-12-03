@@ -56,15 +56,18 @@ type Pieces<'w, 's> = Query<
     ),
 >;
 
+/// The condition of the robot, its shield, its pack and its stamina.
+type Readings<'w> = (
+    Res<'w, Condition>,
+    Option<Res<'w, Shield>>,
+    Option<Res<'w, Pack>>,
+    Option<Res<'w, Stamina>>,
+);
+
 /// Writes the state of the robot to the corner: what shows, the fills and the lines. With nothing
 /// to say it only quiets the root and leaves the rest as it was, to fade out whole.
 fn update(
-    (condition, shield, pack, stamina): (
-        Res<Condition>,
-        Option<Res<Shield>>,
-        Option<Res<Pack>>,
-        Option<Res<Stamina>>,
-    ),
+    (condition, shield, pack, stamina): Readings,
     mut pieces: Pieces,
     mut lines: Query<(&Words, &mut Text)>,
 ) {

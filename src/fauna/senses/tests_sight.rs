@@ -11,6 +11,9 @@ use super::tune::{EAR, SHOT};
 use crate::fauna::rig::{planet, view};
 use crate::life::{Activity, Guild};
 
+/// A shot is heard from beyond 200 m.
+const _: () = assert!(EAR * (1.0 + SHOT) > 200.0);
+
 /// The flat ground of these tests.
 fn flat(_: Vec2) -> f32 {
     -1.0
@@ -67,7 +70,6 @@ fn a_shot_is_heard_from_far() {
     assert!(!heard(1.0 + shots.loud(at), 200.0, 1.0));
     shots.fire(at);
     assert!(heard(1.0 + shots.loud(at), 200.0, 1.0));
-    assert!(EAR * (1.0 + SHOT) > 200.0);
     assert!(shots.loud(at + DVec3::X * 50.0) < 1e-6);
     let (body, globe, _) = planet(true);
     let anchor = view(&globe, body, DVec3::Y).1;

@@ -8,6 +8,12 @@ use super::super::boss::{BossFill, BossFrame, BossPhase, BossTitle, BossTrail};
 use super::{TOP, WIDTH, bar};
 use crate::ui::{METER, Role, theme};
 
+/// The bar sits on the 4 pixel grid.
+const _: () = assert!(TOP % 4.0 == 0.0 && WIDTH % 4.0 == 0.0);
+
+/// The bar stands below the compass.
+const _: () = assert!(TOP >= theme::EDGE + crate::menus::hud::compass::HEIGHT);
+
 /// Returns the size in pixels, the colour and the words of the one text marked `T`.
 fn written<T: Component>(world: &mut World) -> (f32, Color, String) {
     let mut texts = world.query_filtered::<(&Text, &TextFont, &TextColor), With<T>>();
@@ -77,8 +83,6 @@ fn the_bar_is_centred_whatever_the_name() {
     assert_eq!((frame.left, frame.width), (percent(50), px(WIDTH)));
     assert_eq!(frame.margin.left, px(-WIDTH / 2.0));
     assert_eq!(frame.align_items, AlignItems::Center);
-    assert!(TOP % 4.0 == 0.0 && WIDTH % 4.0 == 0.0);
-    assert!(TOP >= theme::EDGE + crate::menus::hud::compass::HEIGHT);
     let mut names = world.query_filtered::<&TextLayout, With<BossTitle>>();
     let layout = names.single(&world).expect("one name");
     assert_eq!(layout.linebreak, LineBreak::NoWrap);

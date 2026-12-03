@@ -21,6 +21,9 @@ pub struct Aimed {
     pub raise: f32,
 }
 
+/// The bodies that hold a gun, or still lower one.
+type Aiming = (With<Avatar>, Or<(With<WieldedGun>, With<Aimed>)>);
+
 /// The bodies a ranged weapon poses.
 type Bodies<'w, 's> = Query<
     'w,
@@ -33,11 +36,11 @@ type Bodies<'w, 's> = Query<
         Option<&'static mut Layer>,
         Has<Held>,
     ),
-    (With<Avatar>, Or<(With<WieldedGun>, With<Aimed>)>),
+    Aiming,
 >;
 
 /// Run condition: some body holds a gun, or lowers one.
-pub fn aiming(bodies: Query<(), (With<Avatar>, Or<(With<WieldedGun>, With<Aimed>)>)>) -> bool {
+pub fn aiming(bodies: Query<(), Aiming>) -> bool {
     !bodies.is_empty()
 }
 

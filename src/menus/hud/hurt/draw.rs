@@ -16,6 +16,22 @@ use crate::ui::theme;
 /// Width over height of a screen whose layer is not laid out yet.
 const WIDE: f32 = 16.0 / 9.0;
 
+/// The red edge, with its fill and whether it shows.
+type Veils<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut BackgroundGradient, &'static mut Visibility),
+    (With<Veil>, Without<Wedge>),
+>;
+
+/// The lines of the crack, with their fill and whether they show.
+type Cracks<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut BackgroundColor, &'static mut Visibility),
+    (With<Crack>, Without<Wedge>, Without<Veil>),
+>;
+
 /// The nodes of the layer.
 #[derive(SystemParam)]
 pub struct Nodes<'w, 's> {
@@ -33,19 +49,9 @@ pub struct Nodes<'w, 's> {
         Without<Veil>,
     >,
     /// The red edge.
-    veils: Query<
-        'w,
-        's,
-        (&'static mut BackgroundGradient, &'static mut Visibility),
-        (With<Veil>, Without<Wedge>),
-    >,
+    veils: Veils<'w, 's>,
     /// The lines of the crack.
-    cracks: Query<
-        'w,
-        's,
-        (&'static mut BackgroundColor, &'static mut Visibility),
-        (With<Crack>, Without<Wedge>, Without<Veil>),
-    >,
+    cracks: Cracks<'w, 's>,
 }
 
 /// Returns whether a node at `alpha` shows.

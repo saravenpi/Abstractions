@@ -42,6 +42,17 @@ type Body = (
     &'static mut Ride,
 );
 
+/// One player body as the query hands it to the controller.
+type Moving<'a> = (
+    Entity,
+    Mut<'a, Transform>,
+    Mut<'a, Motion>,
+    &'a Collider,
+    Mut<'a, Gear>,
+    &'a Intents,
+    Mut<'a, Ride>,
+);
+
 /// Moves every player body by the intents of its player, and tells when its wings change. The
 /// move and slide settings are kept from frame to frame, so the ground plane they carry never
 /// allocates once warm.
@@ -115,15 +126,7 @@ fn keep(
 fn step_body(
     env: &Env,
     config: &mut MoveAndSlideConfig,
-    (entity, mut transform, mut motion, collider, mut gear, asks, mut ride): (
-        Entity,
-        Mut<Transform>,
-        Mut<Motion>,
-        &Collider,
-        Mut<Gear>,
-        &Intents,
-        Mut<Ride>,
-    ),
+    (entity, mut transform, mut motion, collider, mut gear, asks, mut ride): Moving<'_>,
 ) -> bool {
     env.decks.carry(&mut ride, (&mut *transform, &mut *motion));
     let step = env.step(transform.translation, asks);

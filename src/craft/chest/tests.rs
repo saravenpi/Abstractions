@@ -114,8 +114,10 @@ fn transfer_split_quick_stack_sort() {
     let mut inv = Pack::default();
     let plank = Stuff::Wood(WoodKind::Plank);
     inv.add_stack(plank, WoodKind::Plank.material(), 40);
-    let mut open = OpenChest::default();
-    open.id = Some(id);
+    let mut open = OpenChest {
+        id: Some(id),
+        ..Default::default()
+    };
     assert!(ui_ops::click_slot(
         &mut world,
         &mut inv,

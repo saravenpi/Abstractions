@@ -117,6 +117,14 @@ fn tell(
     });
 }
 
+/// The local robot, its pack, the settings and the stamina that pays for a swing.
+type Wielder<'w, 's> = (
+    Robot<'w, 's>,
+    Option<Res<'w, Pack>>,
+    Res<'w, Persistent<Settings>>,
+    Option<ResMut<'w, Stamina>>,
+);
+
 /// Reads the mouse and the keys into the strike of the local robot and tells every change of the
 /// phase of its blow. A swing starts, and turns heavy, only when the stamina pays for it, and never
 /// inside the invulnerability of a dodge. The strike stands still during a hitstop, and a tool
@@ -128,12 +136,7 @@ pub fn ask(
         Res<ButtonInput<KeyCode>>,
     ),
     (motion, mut strokes, stops): (Res<AccumulatedMouseMotion>, ResMut<Strokes>, Stops),
-    (robot, pack, settings, mut stamina): (
-        Robot,
-        Option<Res<Pack>>,
-        Res<Persistent<Settings>>,
-        Option<ResMut<Stamina>>,
-    ),
+    (robot, pack, settings, mut stamina): Wielder,
     mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose, Option<&Dodging>)>,
     (mut loose, mut swings): (MessageWriter<Loose>, MessageWriter<Swing>),
 ) {

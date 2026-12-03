@@ -5,6 +5,9 @@ use super::fade::{grown, kept, merged, ranks, reach, shade};
 use super::tune::{BANDS, BLEND_FROM, BLEND_TO, Density, END, FADE, REACH, SHORT, SOFT};
 use crate::settings::GrassDensity;
 
+/// A blade has merged into the ground before it starts to shrink away.
+const _: () = assert!(BLEND_TO <= END - FADE);
+
 /// Most a blade may change in height, as a share of its full height, for one centimetre of distance.
 const STEP: f32 = 0.02;
 
@@ -99,7 +102,6 @@ fn the_steps_match_the_bands() {
 /// shrink away at the end.
 #[test]
 fn near_and_far_agree_at_the_fade() {
-    assert!(BLEND_TO <= END - FADE);
     for distance in [BLEND_TO, BLEND_TO + 2.0, END - FADE, END - 1.0] {
         assert_eq!(merged(distance), 1.0);
         for t in [0.0, 0.3, 0.75, 1.0] {

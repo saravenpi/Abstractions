@@ -22,7 +22,7 @@ use crate::universe::{PlanetSpec, Universe, turn};
 pub fn aimed<'a>(lines: &'a [Line], eye: &Eye, here: Place) -> Option<(usize, &'a Line)> {
     let away = |line: &Line| line.at.distance(eye.focus);
     let rows = lines.iter().enumerate();
-    let near = rows.min_by(|(_, a), (_, b)| away(*a).total_cmp(&away(*b)))?;
+    let near = rows.min_by(|(_, a), (_, b)| away(a).total_cmp(&away(b)))?;
     let inside = away(near.1) < AIMED * eye.dist && Place::of(near.1.target) != here;
     inside.then_some(near)
 }

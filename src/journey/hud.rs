@@ -95,7 +95,7 @@ pub(super) fn fill(
     let Some(step) = quest::current(&progress) else {
         return;
     };
-    name.set_if_neq(Text(quest::title(step, &progress).into()));
+    name.set_if_neq(Text(quest::title(step, &progress)));
     **words = step.line();
 }
 

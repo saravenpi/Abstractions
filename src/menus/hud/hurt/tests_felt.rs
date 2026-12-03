@@ -7,6 +7,9 @@ use super::tune::{LIFE, PEAK, RADIUS, SLOTS};
 use crate::combat::Weight;
 use crate::ui::theme;
 
+/// Heavier blows draw wider arcs.
+const _: () = assert!(RADIUS[0] < RADIUS[1] && RADIUS[1] < RADIUS[2]);
+
 /// Returns the opacity of the arc in `slot`, or 0 where it is free.
 fn alpha(felt: &Felt, slot: usize) -> f32 {
     felt.marks[slot].map_or(0.0, |mark| mark.alpha())
@@ -41,7 +44,6 @@ fn heavier_blows_show_stronger() {
         })
         .collect();
     assert!(strength[0] < strength[1] && strength[1] < strength[2]);
-    assert!(RADIUS[0] < RADIUS[1] && RADIUS[1] < RADIUS[2]);
 }
 
 /// A blocked or parried blow shows white at half the opacity of the same blow taken in red.

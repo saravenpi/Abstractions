@@ -7,6 +7,9 @@ use super::footing::{
     least, pace, reach, rise, slide,
 };
 
+/// The coyote time and the jump buffer last at least a tenth of a second.
+const _: () = assert!(COYOTE >= 0.1 && BUFFER >= 0.1);
+
 /// Returns the unit normal of ground falling away at `degrees` along -Z.
 fn falling(degrees: f32) -> Vec3 {
     Quat::from_rotation_x(-degrees.to_radians()) * Vec3::Y
@@ -22,7 +25,6 @@ fn ground_is_gained_at_fifty_degrees_and_lost_four_past() {
     assert!((kept - 50.2 - HYSTERESIS).abs() < 0.1, "kept to {kept}");
     assert!(falling(52.0).y < least(false) && falling(52.0).y >= least(true));
     assert!(falling(55.0).y < least(true));
-    assert!(COYOTE >= 0.1 && BUFFER >= 0.1);
 }
 
 /// Uphill a 30 degree slope slows the walk by a fifth, downhill it speeds it by a twentieth, and

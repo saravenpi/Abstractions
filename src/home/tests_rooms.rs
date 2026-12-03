@@ -150,7 +150,7 @@ fn habitat_relief(seed: u64) -> f32 {
     let lot = base.lot(&globe);
     let (centre, reach) = HABITAT_GROUND;
     let rings = [0.0, 0.35, 0.7, 1.0].map(|share| share * reach);
-    let around = (0..16).map(|k| Vec2::from_angle(k as f32 * 0.3927));
+    let around = (0..16).map(|k| Vec2::from_angle(k as f32 * std::f32::consts::FRAC_PI_8));
     let spots = around.flat_map(|dir| rings.map(|ring| centre + dir * ring));
     let heights: Vec<f32> = spots.map(|p| lot.ground(p.x, p.y)).collect();
     let low = heights.iter().copied().fold(f32::MAX, f32::min);

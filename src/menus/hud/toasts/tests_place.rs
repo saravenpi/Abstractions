@@ -12,6 +12,9 @@ use crate::menus::hud::{compass, needle};
 use crate::settings::InterfaceSize;
 use crate::ui::{theme, ui_scale};
 
+/// The tallest toast is taller than the usual one.
+const _: () = assert!(TALLEST > USUAL);
+
 /// The windows the stack is checked in, in pixels.
 const WINDOWS: [Vec2; 2] = [Vec2::new(1280.0, 720.0), Vec2::new(3440.0, 1440.0)];
 
@@ -109,5 +112,4 @@ fn the_measures_sit_on_the_four_pixel_grid() {
         assert_eq!(measure % 4.0, 0.0, "{measure}");
     }
     assert!(USUAL >= 2.0 * PAD.1 + theme::LINE_BODY + theme::LINE_SMALL);
-    assert!(TALLEST > USUAL);
 }

@@ -74,7 +74,7 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
 /// Prints, twice a second of `frame`s, how far `beast` stands from the robot, `metres`, whether it
 /// holds its turn and stands still, and the move it is `going` through, so a failed close shows why.
 fn trace(frame: u32, metres: f32, (beast, going): (&Beast, Option<&Attacking>)) {
-    if frame % 15 == 0 {
+    if frame.is_multiple_of(15) {
         let stand = beast.mood.stand;
         let move_of = going.map(|a| (a.mv, a.t, a.wind, a.struck));
         println!(

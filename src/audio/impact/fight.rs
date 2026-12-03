@@ -72,13 +72,16 @@ pub fn parried(hit: &Hit, parries: &[(Entity, Entity)]) -> bool {
     hit.guarded && parries.contains(&(hit.on, hit.by))
 }
 
+/// The reused lists of one frame: the merged hits and the parries, as who parried and whose blow.
+type Scratch<'s> = (Local<'s, Vec<Hit>>, Local<'s, Vec<(Entity, Entity)>>);
+
 /// Plays every blow that landed, from where it landed: the first strike, then what follows it.
 /// The hits of one frame on one body merge into one strike, so the pellets of a shot sound as one.
 pub fn hits(
     (mut hits, mut evades): (MessageReader<Hit>, MessageReader<Evade>),
     bodies: Bodies,
     (listener, mut rotor): (Res<Listener>, ResMut<Rotor>),
-    (mut merged, mut parries): (Local<Vec<Hit>>, Local<Vec<(Entity, Entity)>>),
+    (mut merged, mut parries): Scratch,
     mut sounds: MessageWriter<Sound>,
 ) {
     parries.clear();

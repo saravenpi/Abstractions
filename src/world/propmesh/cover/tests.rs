@@ -85,10 +85,18 @@ fn the_maps_hold_every_level() {
     let finest = &maps.tint[..4 * SIDE * SIDE];
     assert!(
         finest[..2 * SIDE * SIDE]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .all(|t| t[3] == 255)
     );
-    assert!(finest[2 * SIDE * SIDE..].chunks_exact(4).any(|t| t[3] == 0));
+    assert!(
+        finest[2 * SIDE * SIDE..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|t| t[3] == 0)
+    );
     let n = [0, 1, 2].map(|c| f32::from(maps.normal[c]) / 127.5 - 1.0);
     let length = n.iter().map(|c| c * c).sum::<f32>().sqrt();
     assert!((length - 1.0).abs() < 0.03, "normal of length {length}");

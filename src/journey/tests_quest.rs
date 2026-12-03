@@ -51,8 +51,8 @@ fn the_chain_can_be_followed_in_order() {
 #[test]
 fn the_chain_advances_one_step_at_a_time() {
     let mut progress = Progress::default();
-    for at in 0..CHAIN.len() {
-        assert_eq!(current(&progress), Some(&CHAIN[at]));
+    for (at, step) in CHAIN.iter().enumerate() {
+        assert_eq!(current(&progress), Some(step));
         assert_eq!(place(&progress), (at + 1, CHAIN.len()));
         meet(&mut progress, at);
     }

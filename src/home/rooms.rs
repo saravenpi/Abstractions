@@ -30,14 +30,14 @@ impl Base {
 
     /// Returns where the planet position `pos` lies in the axes of the habitat, from the middle of
     /// its doorway: right of it, above it, and out of the door.
-    fn from_door(&self, pos: DVec3) -> DVec3 {
+    fn off_door(&self, pos: DVec3) -> DVec3 {
         self.turn().inverse() * (pos - self.door)
     }
 
     /// Returns true when a body whose middle is at the planet position `pos` stands in the doorway:
     /// the door never shuts on it.
     pub fn in_doorway(&self, pos: DVec3) -> bool {
-        let at = self.from_door(pos).abs();
+        let at = self.off_door(pos).abs();
         let half = f64::from(LEAF.x) * 0.5 + f64::from(BODY);
         at.x <= half && at.y <= f64::from(DOORWAY.y) && at.z <= DOORWAY_DEPTH
     }
@@ -45,7 +45,7 @@ impl Base {
     /// Returns true when the planet position `pos` is inside the habitat: between its outer walls,
     /// above the underside of its floor and under the top of its roof. Rain, snow and leaves stay out.
     pub fn indoors(&self, pos: DVec3) -> bool {
-        let at = self.from_door(pos) + DOOR.as_dvec3();
+        let at = self.off_door(pos) + DOOR.as_dvec3();
         let half = SIZE.as_dvec3() * 0.5;
         let top = f64::from(SIZE.y + THICK.3);
         at.x.abs() <= half.x && at.z.abs() <= half.z && at.y >= -f64::from(THICK.2) && at.y <= top

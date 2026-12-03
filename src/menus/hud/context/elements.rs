@@ -53,12 +53,15 @@ pub enum Element {
     /// The arcs that point at the blows the robot takes, the red edge of harm and low health, and
     /// the crack of a broken shield: wherever the robot walks, swims or glides.
     Hurt,
+    /// The quest tracker: on the ground and in the ship, not in warp, where only the course
+    /// counts.
+    Tracker,
 }
 
 impl Element {
     /// Every element.
     #[cfg(test)]
-    pub const ALL: [Element; 21] = [
+    pub const ALL: [Element; 22] = [
         Element::Compass,
         Element::Cardinals,
         Element::Minimap,
@@ -80,6 +83,7 @@ impl Element {
         Element::Reticle,
         Element::Labels,
         Element::Hurt,
+        Element::Tracker,
     ];
 }
 
@@ -124,6 +128,7 @@ const GROUND: Set = Set::of(&[
     Element::Prompt,
     Element::Markers,
     Element::Integrity,
+    Element::Tracker,
 ]);
 
 /// Elements a body in the air adds to the ground: its height and speed, the herds, the reticle
@@ -154,6 +159,7 @@ const HELM: Set = Set::of(&[
     Element::Throttle,
     Element::Assist,
     Element::Integrity,
+    Element::Tracker,
 ]);
 
 /// Returns the elements that mean something in `context`. The integrity row is in every

@@ -47,38 +47,39 @@ pub(super) enum Does {
 struct PauseRoot;
 
 /// Returns the pause entries for `session`, in order: icon, label and what each does. Joined to
-/// a server there is nothing to save, since the server saves.
+/// a server there is nothing to save, since the server saves. Joined or hosting, the players
+/// who share the session are an entry away.
 pub(super) fn entries(session: &Session) -> Vec<(Icon, &'static str, Does)> {
     let resume = (Icon::Play, "Resume", Does::Go(Nav::Resume));
-    let settings = (
-        Icon::Settings,
-        "Settings",
-        Does::Go(Nav::To(Menu::Settings)),
-    );
-    let lan = match session {
+    let to = |menu: Menu| Does::Go(Nav::To(menu));
+    let players = (Icon::Users, "Players", to(Menu::Players));
+    let settings = (Icon::Settings, "Settings", to(Menu::Settings));
+    let (listed, lan) = match session {
         Session::Joined { .. } => {
             return vec![
                 resume,
-                (Icon::Users, "Players", Does::Go(Nav::To(Menu::Players))),
+                players,
                 settings,
                 (Icon::LogOut, "Disconnect", Does::Net(Online::Disconnect)),
                 (Icon::Power, "Quit the game", Does::Go(Nav::Quit)),
             ];
         }
-        Session::Hosting { .. } => (Icon::Close, "Close LAN", Does::Net(Online::CloseLan)),
-        _ => (Icon::Wifi, "Open to LAN", Does::Net(Online::OpenToLan)),
-    };
-    vec![
-        resume,
-        settings,
-        lan,
-        (
-            Icon::LogOut,
-            "Save and quit to menu",
-            Does::Go(Nav::ToTitle),
+        Session::Hosting { .. } => (
+            vec![resume, players, settings],
+            (Icon::Close, "Close LAN", Does::Net(Online::CloseLan)),
         ),
-        (Icon::Power, "Save and quit the game", Does::Go(Nav::Quit)),
-    ]
+        _ => (
+            vec![resume, settings],
+            (Icon::Wifi, "Open to LAN", Does::Net(Online::OpenToLan)),
+        ),
+    };
+    let to_menu = (
+        Icon::LogOut,
+        "Save and quit to menu",
+        Does::Go(Nav::ToTitle),
+    );
+    let quit = (Icon::Power, "Save and quit the game", Does::Go(Nav::Quit));
+    [listed, vec![lan, to_menu, quit]].concat()
 }
 
 /// What the pause page reads besides the session: the world, where the player is, and the

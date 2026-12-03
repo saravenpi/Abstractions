@@ -1,24 +1,26 @@
-//! The animals in view: the name of each over a bar of its health, straight over the world above
-//! its head. Every living animal on screen within [`FAR`] metres carries one from a pool of
-//! [`SLOTS`] strips, bright up close and fading out with distance, the animal fought and the one
-//! looked at brightest. A strip follows its animal on screen, hides when it is off screen or behind
-//! the camera, never sits over the crosshair, and when a herd stands bunched the names of the
-//! farther ones step aside while their bars stay.
+//! The animals the robot deals with: the name of each over a bar of its health, straight over the
+//! world above its head. Only the animal aimed at, the one fought and the one locked on to carry a
+//! strip, from a pool of [`SLOTS`], fading out with distance; a boss never does, its name and
+//! health show once in the bar at the top. The animal locked on to also carries a mark over its
+//! strip. A strip follows its animal on screen, hides when it is off screen or behind the camera,
+//! never sits over the crosshair, and when two stand bunched the farther name steps aside.
 //!
-//! The cost of a frame: one distance check per living animal, then for each of at most [`SLOTS`]
-//! in range the bounds of its own parts (about ten), one projection and a check of its name
-//! against the names laid before (at most 48 × 48 rectangle tests), then one pass over each of the
-//! four kinds of nodes of the pool. Under 0.05 ms by our count; nothing is allocated once the
-//! lists have grown to the herd.
+//! The cost of a frame: one distance check per living animal and the bounds of its own parts
+//! (about ten), one projection per strip, then one pass over each kind of node of the pool.
+//! Nothing is allocated once the lists have grown.
 
 mod boss;
 mod boss_bar;
 mod draw;
+mod gather;
 mod lay;
+mod lock_mark;
 mod pick;
 mod place;
 #[cfg(test)]
 mod tests_lay;
+#[cfg(test)]
+mod tests_lock;
 #[cfg(test)]
 mod tests_pick;
 #[cfg(test)]
@@ -26,8 +28,8 @@ mod tests_shown;
 #[cfg(test)]
 mod tests_track;
 
+pub(super) use boss::BossFrame;
 pub use lay::{FAR, Found, Label, lay};
-pub use pick::looked;
 pub use place::over;
 #[cfg(test)]
 pub use place::{clear, hung};
@@ -36,14 +38,15 @@ use bevy::prelude::*;
 
 use super::context::{Element, Where};
 use super::fade::gate;
-use super::onscreen::place::Frustum;
 use crate::avatar::strike::Mark;
-use crate::fauna::{Beast, Live};
-use crate::space::{Anchor, Placed};
+use crate::player::Lock;
+use crate::space::Anchor;
 use crate::ui::{OverWorld, Role, text, theme};
 use crate::world::Terrain;
 use draw::{Strips, write};
-use place::{Bounds, Lens, kept, rooted, sight, top};
+use gather::{Animals, gather};
+use lock_mark::{Marker, put, spot};
+use place::{Bounds, Lens, kept, sight};
 
 /// Width of the health bar and its height, in pixels.
 const BAR: (f32, f32) = (64.0, 4.0);
@@ -71,8 +74,8 @@ pub(super) struct FoeTrack(usize);
 pub(super) struct FoeBar(usize);
 
 /// Returns the layer of the strips: its own root over the whole screen, gated by
-/// [`Element::Labels`] and not by the reticle, so it shows on foot with or without a tool, and a
-/// point at the centre of the screen the strips hang from.
+/// [`Element::Labels`] and not by the reticle, so it shows on foot with or without a tool, with
+/// the strips, the mark of the lock-on and the boss bar.
 pub(super) fn layer() -> impl Bundle {
     let whole = Node {
         position_type: PositionType::Absolute,
@@ -80,7 +83,20 @@ pub(super) fn layer() -> impl Bundle {
         height: percent(100),
         ..default()
     };
-    let centre = Node {
+    let strips = (0..SLOTS).map(strip);
+    (
+        (gate(Element::Labels), OverWorld, whole, Pickable::IGNORE),
+        children![
+            (centre(), Children::spawn(SpawnIter(strips))),
+            (centre(), children![lock_mark::mark()]),
+            boss_bar::bar()
+        ],
+    )
+}
+
+/// Returns a point at the centre of the screen that strips and the mark hang from.
+fn centre() -> impl Bundle {
+    let node = Node {
         position_type: PositionType::Absolute,
         left: percent(50),
         top: percent(50),
@@ -88,14 +104,7 @@ pub(super) fn layer() -> impl Bundle {
         height: px(0),
         ..default()
     };
-    let strips = (0..SLOTS).map(strip);
-    (
-        (gate(Element::Labels), OverWorld, whole, Pickable::IGNORE),
-        children![
-            (centre, Pickable::IGNORE, Children::spawn(SpawnIter(strips))),
-            boss_bar::bar()
-        ],
-    )
+    (node, Pickable::IGNORE)
 }
 
 /// Returns the strip of slot `slot`, to hang from the centre of the screen: a name over a health
@@ -140,71 +149,21 @@ pub(super) struct Scratch {
     labels: Vec<Option<Label>>,
 }
 
-/// The living animals with their pose and their render place.
-type Animals<'w, 's> = Query<
-    'w,
-    's,
-    (
-        Entity,
-        &'static Beast,
-        &'static Transform,
-        Option<&'static Placed>,
-    ),
-    Live,
->;
-
-/// What the labels read of the animals: the living ones, the parts of their bodies and where
-/// render space sits.
-type Herd<'a, 'w, 's> = (&'a Animals<'w, 's>, &'a Bounds<'w, 's>, Option<&'a Anchor>);
-
-/// Fills `found` with the animal looked at and the one `fought`, on screen within [`FAR`] metres.
-fn gather(
-    found: &mut Vec<Found>,
-    sight: (&GlobalTransform, Vec2, Frustum),
-    (beasts, parts, anchor): Herd,
-    fought: Option<Entity>,
-) {
-    let (camera, screen, frustum) = sight;
-    let (eye, dir) = (camera.translation(), camera.forward().as_vec3());
-    let heads = || {
-        beasts
-            .iter()
-            .filter_map(move |(animal, beast, transform, placed)| {
-                let root = rooted(anchor, transform, placed);
-                let (foot, head) = top(&root, beast.motion.root.place, &beast.parts, parts);
-                (foot.distance(eye) <= FAR).then_some((animal, beast, foot, head))
-            })
-    };
-    let keen = looked(
-        heads().map(|(a, _, foot, head)| (a, (foot + head) / 2.0)),
-        (eye, dir),
-    );
-    found.clear();
-    found.extend(heads().filter_map(|(animal, beast, _, head)| {
-        (Some(animal) == keen || Some(animal) == fought).then_some(())?;
-        Some(Found {
-            species: beast.index,
-            health: beast.wits.health.share(),
-            pos: over(head, camera, (frustum, screen))?,
-            distance: eye.distance(head),
-            keen: Some(animal) == keen || Some(animal) == fought,
-        })
-    }));
-}
-
-/// The last blow, the animals, the terrain and the anchor the labels read.
+/// The last blow, the lock-on, the animals, the terrain and the anchor the labels read.
 type Struck<'w, 's> = (
     Res<'w, Mark>,
+    Option<Res<'w, Lock>>,
     Animals<'w, 's>,
     Option<Res<'w, Terrain>>,
     Option<Res<'w, Anchor>>,
 );
 
-/// Labels the animal looked at and the one fought, over its head.
+/// Labels the animal looked at, the one fought and the one locked on to, over its head, and marks
+/// the one locked on to.
 pub(super) fn show(
-    (mark, beasts, terrain, anchor): Struck,
+    (mark, lock, beasts, terrain, anchor): Struck,
     (parts, lens): (Bounds, Lens),
-    mut strips: Strips,
+    (mut strips, mut marker): (Strips, Marker),
     mut scratch: Local<Scratch>,
 ) {
     let Scratch {
@@ -213,15 +172,15 @@ pub(super) fn show(
         labels,
     } = &mut *scratch;
     labels.resize(SLOTS, None);
+    let mut locked_at = None;
     match sight(&lens) {
         Some((camera, screen, frustum)) => {
-            gather(
-                found,
-                (&camera, screen, frustum),
-                (&beasts, &parts, anchor.as_deref()),
-                mark.victim,
-            );
-            lay(found, (screen, kept(&lens)), labels, taken);
+            let foes = (mark.victim, lock.and_then(|lock| lock.0));
+            let herd = (&beasts, &parts, anchor.as_deref());
+            let head = gather(found, (&camera, screen, frustum), herd, foes);
+            let clear = kept(&lens);
+            locked_at = head.map(|head| spot(head, screen, clear));
+            lay(found, (screen, clear), labels, taken);
         }
         None => labels.iter_mut().for_each(|label| *label = None),
     }
@@ -229,6 +188,7 @@ pub(super) fn show(
         .as_deref()
         .and_then(|terrain| terrain.globe().life());
     write(&mut strips, labels, life);
+    put(&mut marker, locked_at);
 }
 
 /// Run condition: animal labels mean something where the player is.

@@ -4,13 +4,13 @@
 //! and shows the pane of the open tab only, so crafting shows only when it is asked for.
 //!
 //! ```text
-//! [ Pack ]  Workshop  Tab                             4.2 of 29.7 kg carried, pace 100 %
+//! [ Pack ]  Workshop  Tab                             4.2 of 29.7 kg carried, pace 100%
 //!
 //! [Head ]  +-------+            Load [####----] 4.2 / 29.7 kg     [#] Flint knife
 //! [Chest]  | robot | [Back]     [ ][ ][ ][ ][ ][ ]                    Pack storage
 //! [Legs ]  |       |            [ ][ ][ ][ ][ ][ ]                Condition [#####-]
 //! [Boots]  +-------+            [ ][ ][ ][ ][ ][ ]                Reach     [###---]
-//! Health [#####] 100 %          [ ][ ][ ][ ][ ][ ]
+//! Health [#####] 100%          [ ][ ][ ][ ][ ][ ]
 //! Hold Enter   Sort S   Drop X
 //! [ 1 Flint knife ][ 2 Empty ][ 3 Empty ][ 4 Empty ][ 5 Empty ][ 6 Empty ]
 //! Close Esc      Workshop Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Wear Click

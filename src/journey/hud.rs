@@ -2,7 +2,8 @@
 //! what to do with the key as it is bound. It follows the rules of the HUD: no panel, the HUD
 //! shadow, text in `TEXT`. It stands on the left edge under the coordinates, clear of the
 //! compass, the crosshair, the minimap and the hotbar, shows only while the player controls
-//! the game, and a setting hides it.
+//! the game, and a setting hides it. Its [`Body`] holds the two lines: the HUD fades it with the
+//! context, so it shows on the ground and in the ship and not in warp.
 
 use bevy::prelude::*;
 
@@ -21,6 +22,11 @@ pub const WIDTH: f32 = theme::span(5);
 /// Marks the root of the tracker.
 #[derive(Component)]
 pub struct Tracker;
+
+/// Marks the column of the two lines under the root of the tracker: what the HUD fades in and
+/// out with the context.
+#[derive(Component)]
+pub struct Body;
 
 /// Marks the line that names the current step.
 #[derive(Component)]
@@ -61,10 +67,14 @@ pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
         left: px(theme::EDGE),
         top: px(TOP),
         width: px(WIDTH),
+        ..default()
+    };
+    let column = Node {
         flex_direction: FlexDirection::Column,
         ..default()
     };
     let said = (StepWords, key_text(words, Role::Small, theme::TEXT));
+    let body = (Body, column, children![heading(title), said]);
     commands.spawn((
         Tracker,
         OverWorld,
@@ -72,7 +82,7 @@ pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
         root,
         Pickable::IGNORE,
         Visibility::Hidden,
-        children![heading(title), said],
+        children![body],
     ));
 }
 

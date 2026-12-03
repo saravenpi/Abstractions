@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::Tab;
 use super::actions::SettingsAction;
 use super::field::{Bind, Field};
 use super::icons;
@@ -84,12 +85,12 @@ pub fn binding(bind: Bind) -> impl Bundle {
     )
 }
 
-/// Row that puts every key, on foot and in the ship, back on its default when activated. The
-/// defaults are physical keys, so they are the same places on every keyboard layout.
-pub fn reset() -> impl Bundle {
+/// Row that puts every setting of `tab` back on its default when activated, see
+/// [`super::reset::reset`].
+pub fn reset(tab: Tab) -> impl Bundle {
     let left = entry(
         Some(Icon::Reload),
-        "Reset all keys",
+        "Reset this tab",
         Role::Body,
         Tone::Muted,
     );
@@ -107,5 +108,5 @@ pub fn reset() -> impl Bundle {
         },
         children![what, steps()],
     );
-    (row_with(1, left, right), SettingsAction::ResetKeys)
+    (row_with(1, left, right), SettingsAction::Reset(tab))
 }

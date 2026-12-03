@@ -1,25 +1,25 @@
 //! The robot condition corner, at the bottom left under the instruments: a figure of the ten
 //! body parts, each a faint track filled from the bottom by its health, then HUD lines that
 //! name the worst part, the shield, the stamina and the armor in words. It has no box and no
-//! border, and it shows nothing while the body is whole, rested and the shield full.
+//! border, and it shows nothing while the body is whole, rested and the shield full. Spent
+//! stamina alone shows its meter alone, and the corner fades in and out.
 //!
 //! ```text
 //!   figure        ten tracks, filled in TEXT, WARN under half, DANGER under a quarter
-//! ! Left arm 22 % the worst part, under half; the icon under a quarter
+//! ! Left arm 22%  the worst part, under half; the icon under a quarter
 //! Shield [###--]  Recharging
 //! Stamina [#----] Winded
-//! Armor 82 %
+//! Armour 82%
 //! ```
 
 mod figure;
+mod write;
 
 use bevy::prelude::*;
 
 use super::context::Element;
-use super::fade::gate;
-use super::frame::{View, tone};
-use crate::condition::{Condition, Part, Shield, Stamina};
-use crate::craft::Pack;
+use super::fade::{Quiet, gate};
+use crate::condition::Part;
 use crate::ui::{Icon, METER, Role, Tone, icon_sized, text, theme};
 
 /// Width of the shield and stamina meters, in pixels: two columns of the grid.
@@ -31,14 +31,18 @@ const SHIELD: (Piece, Piece, Words) = (Piece::ShieldRow, Piece::ShieldFill, Word
 /// The pieces of the stamina line: the row, the fill of its meter and its word.
 const STAMINA: (Piece, Piece, Words) = (Piece::StaminaRow, Piece::StaminaFill, Words::Stamina);
 
+pub(super) use write::{plugin, shows};
+
 /// A node of the corner that follows the state of the robot.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Piece {
-    /// The whole corner, gone while the body is whole and the shield full.
+    /// The whole corner, faded out while the body is whole, rested and the shield full.
     Root,
+    /// The figure, shown while a part is hurt or the shield drained.
+    Figure,
     /// The fill of one body part, as high as its health.
     Part(Part),
-    /// The shield line, gone without a shield.
+    /// The shield line, gone without a shield or with a whole body behind a full one.
     ShieldRow,
     /// The fill of the shield meter, as wide as its charge.
     ShieldFill,
@@ -50,7 +54,7 @@ pub(super) enum Piece {
     WorstRow,
     /// The danger icon of that line, gone while the worst part is over a quarter.
     Alarm,
-    /// The armor line, gone without armor.
+    /// The armor line, gone without armor or with a whole body behind a full shield.
     Armor,
 }
 
@@ -132,7 +136,7 @@ pub(super) fn widget() -> impl Bundle {
     let armor = (line(Piece::Armor), children![words(Words::Armor, "")]);
     (
         Piece::Root,
-        gate(Element::Integrity),
+        (gate(Element::Integrity), Quiet(true)),
         Node {
             display: Display::None,
             flex_direction: FlexDirection::Column,
@@ -141,65 +145,11 @@ pub(super) fn widget() -> impl Bundle {
             ..default()
         },
         children![
-            figure::figure(),
+            (Piece::Figure, figure::figure()),
             worst,
             meter("Shield", SHIELD),
             meter("Stamina", STAMINA),
             armor
         ],
     )
-}
-
-/// Run condition: the corner was just spawned and needs its first state.
-pub(super) fn fresh(pieces: Query<(), Added<Piece>>) -> bool {
-    !pieces.is_empty()
-}
-
-/// Lays `node`, the node of `piece`, out for `view`.
-fn lay(view: &View, piece: Piece, node: &mut Node) {
-    let flex = |on: bool| [Display::None, Display::Flex][usize::from(on)];
-    match piece {
-        Piece::Root => node.display = flex(view.shown()),
-        Piece::Part(part) => node.height = percent(view.body.of(part).clamp(0.0, 1.0) * 100.0),
-        Piece::ShieldRow => node.display = flex(view.shield.is_some()),
-        Piece::ShieldFill => node.width = percent(view.shield.unwrap_or(0.0) * 100.0),
-        Piece::StaminaRow => node.display = flex(view.stamina.is_some()),
-        Piece::StaminaFill => node.width = percent(view.stamina.unwrap_or(0.0) * 100.0),
-        Piece::WorstRow => node.display = flex(view.named()),
-        Piece::Alarm => node.display = flex(view.alarm()),
-        Piece::Armor => node.display = flex(view.armor.is_some()),
-    }
-}
-
-/// Writes the state of the robot to the corner: what shows, the fills and the lines.
-pub(super) fn update(
-    (condition, shield, pack, stamina): (
-        Res<Condition>,
-        Option<Res<Shield>>,
-        Option<Res<Pack>>,
-        Option<Res<Stamina>>,
-    ),
-    mut pieces: Query<(&Piece, &mut Node, Option<&mut BackgroundColor>)>,
-    mut lines: Query<(&Words, &mut Text)>,
-) {
-    let shield = shield.as_deref().copied().unwrap_or_default();
-    let rested = stamina.as_deref().copied().unwrap_or_default();
-    let view = View::read(&condition, shield, pack.as_deref()).with_stamina(&rested);
-    for (piece, mut node, fill) in &mut pieces {
-        let mut next = node.clone();
-        lay(&view, *piece, &mut next);
-        node.set_if_neq(next);
-        if let (Piece::Part(part), Some(mut fill)) = (piece, fill) {
-            fill.set_if_neq(BackgroundColor(tone(view.body.of(*part))));
-        }
-    }
-    for (words, mut line) in &mut lines {
-        let now = match words {
-            Words::Worst => view.worst_line(),
-            Words::Shield => view.shield_line().to_string(),
-            Words::Stamina => view.stamina_line().to_string(),
-            Words::Armor => view.armor_line(),
-        };
-        line.set_if_neq(Text(now));
-    }
 }

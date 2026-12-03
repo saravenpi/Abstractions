@@ -1,12 +1,12 @@
 //! The nodes of the boss life bar, at the top centre under the compass: the name, a meter of
-//! its health with the health just lost trailing behind, then "Wounded" and the attack it winds
-//! up, in words. No frame, no badge and no fill behind: plain HUD over the world.
+//! its health with the health just lost trailing behind, then "Wounded" once it is under half its
+//! health. No frame, no badge and no fill behind: plain HUD over the world. The boss carries no
+//! strip over its head: its name and health show here only.
 //!
 //! ```text
 //!        the name, 20 px, any length
 //! [##########-----------------]   TEXT fill, TEXT_2 trail, HAIRLINE track
-//!            Phase 2
-//!          Seismic Slam           the attack it winds up, in WARN
+//!            Wounded              under half its health, in TEXT
 //! ```
 
 #[cfg(test)]

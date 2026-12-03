@@ -39,6 +39,8 @@ mod tests_lighting;
 #[cfg(test)]
 mod tests_markers;
 #[cfg(test)]
+mod tests_motion;
+#[cfg(test)]
 mod tests_outline;
 #[cfg(test)]
 mod tests_prefs;

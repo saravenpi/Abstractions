@@ -244,7 +244,7 @@ pub fn craft_blueprint(
             for _ in 0..n {
                 staged
                     .add_armor(slot, first_ore, shielded)
-                    .ok_or("Pack full: free a slot for the armor.")?;
+                    .ok_or("Pack full: free a slot for the armour.")?;
             }
             *pack = staged;
             Ok(format!("Made {} {}.", n, bp.name))

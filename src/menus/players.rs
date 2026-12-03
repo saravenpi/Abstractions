@@ -1,4 +1,4 @@
-//! Players page: who shares the session, opened from the pause page while joined.
+//! Players page: who shares the session, opened from the pause page while joined or hosting.
 
 use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
@@ -16,7 +16,7 @@ use crate::ui::{
 const COLUMNS: u32 = 6;
 
 /// The keys of the page, shown in its footer after Back.
-const HINTS: [(&str, &str); 2] = [("Back", "Enter"), ("Scroll", "Wheel")];
+const HINTS: [(&str, &str); 2] = [("Back", "Esc"), ("Scroll", "Wheel")];
 
 /// Returns the lines of the page: one name each, or nothing when the player is alone.
 pub(super) fn lines(players: &Players) -> Vec<String> {
@@ -89,7 +89,7 @@ fn spawn(mut commands: Commands, players: Res<Players>) {
     let body = commands.spawn(page_body(FlexDirection::Column)).id();
     match players.0.is_empty() {
         true => {
-            let why = "Friends who join this server are listed here.";
+            let why = "Friends who join this world are listed here.";
             let alone = empty_state(Icon::Users, "Nobody else is here yet", why);
             commands.spawn((alone, ChildOf(body)));
         }

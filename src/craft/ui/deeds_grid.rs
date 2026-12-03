@@ -61,7 +61,7 @@ impl Deed<'_> {
         if self.pack.unequip_armor(slot) {
             self.bench.note = format!("Unequipped {}.", title.unwrap_or_default());
         } else if title.is_some() {
-            self.bench.note = "Pack full: free a slot to unequip armor.".to_string();
+            self.bench.note = "Pack full: free a slot to unequip armour.".to_string();
         }
     }
 

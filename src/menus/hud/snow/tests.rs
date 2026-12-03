@@ -1,10 +1,16 @@
 //! Tests of the static of a hurt head: a whole head shows none, the whole view changes at most
 //! twice a second by default, and with "Reduce motion" on the noise is slow, sparse and faint
-//! and a dropout fades instead of flashing.
+//! and a dropout fades instead of flashing. With Flashes reduced no dropout covers the view.
+
+use std::time::Duration;
 
 use bevy::prelude::*;
+use bevy::time::TimeUpdateStrategy;
+use bevy_persistent::StorageFormat;
 
-use super::{BARS, BLACKOUT, CALM, LIVELY, Manner, dropped, eased, tone};
+use super::{BARS, BLACKOUT, CALM, Cover, LIVELY, Manner, dropped, eased, screen, tone, update};
+use crate::condition::{Condition, Part};
+use crate::settings::{Flashes, Persistent, Settings};
 
 /// Seconds between two samples of a schedule, a frame at 120 pictures a second.
 const FRAME: f32 = 1.0 / 120.0;
@@ -100,4 +106,45 @@ fn a_calm_dropout_fades_and_never_flashes() {
     assert!(darkest > 0.99, "a ruined head never drops out: {darkest}");
     assert_eq!(eased(0.25, true, 0.125, &CALM), 0.5);
     assert_eq!(eased(0.25, false, 10.0, &CALM), 0.0);
+}
+
+/// Returns the darkest the dropout cover gets over a minute of a ruined head, with `flashes`.
+fn darkest_cover(flashes: Flashes) -> f32 {
+    let dir = format!("abstractions-snow-test-{}-{flashes:?}", std::process::id());
+    let mut chosen = Settings::default();
+    chosen.gameplay.flashes = flashes;
+    let settings = Persistent::<Settings>::builder()
+        .name("settings")
+        .format(StorageFormat::Toml)
+        .path(std::env::temp_dir().join(dir).join("settings.toml"))
+        .default(chosen)
+        .build()
+        .expect("scratch settings");
+    let mut head = Condition::default();
+    head.hurt(Part::Head, 9000.0, true);
+    let mut app = App::new();
+    let frame = TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(FRAME));
+    app.add_plugins(MinimalPlugins)
+        .insert_resource(frame)
+        .insert_resource(settings)
+        .insert_resource(head)
+        .add_systems(Update, update);
+    app.world_mut().spawn(screen());
+    let mut darkest = 0.0_f32;
+    for _ in 0..(60 * 120) {
+        app.update();
+        let world = app.world_mut();
+        let mut covers = world.query_filtered::<&BackgroundColor, With<Cover>>();
+        darkest = covers
+            .iter(world)
+            .fold(darkest, |most, fill| most.max(fill.0.alpha()));
+    }
+    darkest
+}
+
+/// A ruined head blacks the view out with Flashes full, and never with Flashes reduced.
+#[test]
+fn reduced_flashes_remove_the_dropouts() {
+    assert!(darkest_cover(Flashes::Full) > 0.5);
+    assert_eq!(darkest_cover(Flashes::Reduced), 0.0);
 }

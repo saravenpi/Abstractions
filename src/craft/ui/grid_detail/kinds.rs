@@ -67,7 +67,7 @@ pub(super) fn inspect_tool(
         return;
     };
     let slot_tag = if idx < BAR_SLOTS {
-        format!("Hotbar slot #{}", idx + 1)
+        format!("Hotbar slot {}", idx + 1)
     } else {
         "Pack storage".to_string()
     };

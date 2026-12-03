@@ -11,7 +11,7 @@ mod tests;
 
 use bevy::prelude::*;
 
-pub use said::{State, beside, choose, offered, other};
+pub use said::{State, beside, choose, gun_line, offered, other};
 
 use super::context::{Context, Element, Where};
 use super::course::{Course, words, yielded};
@@ -20,6 +20,7 @@ use super::cruise::{merge, read};
 use super::fade::gate;
 use super::glide::{Bodies, mine, spoken};
 use crate::computer::{Destination, Keys, RouteStatus};
+use crate::craft::Pack;
 use crate::home::Base;
 use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};
@@ -102,6 +103,7 @@ pub(super) struct Reach<'w, 's> {
     players: Bodies<'w, 's>,
     orbital: Option<Res<'w, Orbital>>,
     base: Option<Res<'w, Base>>,
+    pack: Option<Res<'w, Pack>>,
 }
 
 impl Reach<'_, '_> {
@@ -117,17 +119,21 @@ impl Reach<'_, '_> {
 
     /// Returns the rows of the wings and of the action key, see [`spoken`]: in a fall the key
     /// that spreads the wings comes before any other action. A thing with two actions gives the
-    /// second one too.
+    /// second one too. With nothing aimed at, the held gun offers to reload, see [`gun_line`].
     fn act(&self) -> State {
         let keys = &self.settings.controls.keys;
         let air = self.air.as_deref().map_or(1.0, |air| air.0);
         let (block, wings) = spoken(mine(&self.players), air, keys.jump, self.now.0);
         let chosen = self.interact.as_deref().and_then(Interact::chosen);
         let offer = chosen.filter(|_| wings.is_none());
+        let (reload, note) = self.pack.as_deref().map_or((None, None), gun_line);
         State {
             block,
             also: offer.and_then(|offer| other(offer, keys)),
-            act: wings.or_else(|| offer.map(|offer| offered(offer, keys))),
+            act: wings
+                .or_else(|| offer.map(|offer| offered(offer, keys)))
+                .or(reload),
+            note,
             ..State::default()
         }
     }
@@ -137,7 +143,7 @@ impl Reach<'_, '_> {
     fn state(&self) -> State {
         let mut state = self.act();
         if matches!(self.now.0, Context::Gliding | Context::Menu) {
-            (state.act, state.also) = (None, None);
+            (state.act, state.also, state.note) = (None, None, None);
             return state;
         }
         let keys = &self.settings.controls.keys;
@@ -180,13 +186,14 @@ type Texts<'w, 's> = (
 );
 
 /// Writes the hints `wanted` on the texts of the row. It hides the texts of a hint that is not
-/// shown and the key of a sentence, which is in the warning colour.
-fn write(wanted: &Shown, (mut actions, mut keys): Texts) {
+/// shown and the key of a sentence. A sentence is in the warning colour when it is a `warning`,
+/// a block, and in `TEXT` when it only tells a state.
+fn write((wanted, warning): (&Shown, bool), (mut actions, mut keys): Texts) {
     let on = |shown: bool| [Display::None, Display::Flex][usize::from(shown)];
     for (at, mut text, mut color, mut node) in &mut actions {
         let hint = wanted[at.0].as_ref();
         let (cap, words) = hint.map_or(("", ""), |(cap, words)| (cap.as_str(), words.as_str()));
-        let tone = [theme::WARN, theme::TEXT][usize::from(!cap.is_empty())];
+        let tone = [theme::TEXT, theme::WARN][usize::from(cap.is_empty() && warning)];
         text.set_if_neq(Text(words.to_string()));
         color.set_if_neq(TextColor(tone));
         node.display = on(hint.is_some());
@@ -199,10 +206,10 @@ fn write(wanted: &Shown, (mut actions, mut keys): Texts) {
 }
 
 /// Shows the row the line chooses, with the second hint of a thing that has two actions, and
-/// rewrites it only when a hint or the label of a key changes.
+/// rewrites it only when a hint, the label of a key or the warning of a sentence changes.
 pub(super) fn update(
     reach: Reach,
-    mut shown: Local<Shown>,
+    mut shown: Local<(Shown, bool)>,
     fresh: Query<(), Added<Prompt>>,
     mut rows: Query<&mut Node, With<Prompt>>,
     texts: Texts,
@@ -212,14 +219,14 @@ pub(super) fn update(
     let state = reach.state();
     let first = choose(&state).map(|(key, words)| (cap(key), words));
     let second = beside(&state).map(|(key, words)| (cap(Some(key)), words));
-    let wanted = [first, second];
+    let wanted = ([first, second], state.block.is_some());
     if wanted == *shown && fresh.is_empty() {
         return;
     }
     shown.clone_from(&wanted);
-    let display = [Display::None, Display::Flex][usize::from(wanted[0].is_some())];
+    let display = [Display::None, Display::Flex][usize::from(wanted.0[0].is_some())];
     for mut node in &mut rows {
         node.display = display;
     }
-    write(&wanted, texts);
+    write((&wanted.0, wanted.1), texts);
 }

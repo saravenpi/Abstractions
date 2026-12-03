@@ -12,6 +12,7 @@ pub mod kinds;
 pub mod legacy;
 pub mod load;
 pub mod mesh;
+pub mod next;
 pub mod reload;
 pub mod shoot;
 pub mod spec;

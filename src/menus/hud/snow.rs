@@ -7,7 +7,8 @@
 //! most a seventh of the view at a third of full opacity. With the "Reduce motion" setting on,
 //! the static is [`CALM`]: the noise changes twice a second, half the bars show at half the
 //! opacity, and a dropout fades in and out over half a second and can start once a second at
-//! most, so nothing flashes. The meaning stays: the head is hurt.
+//! most. With Flashes reduced no dropout covers the view at all; the bars stay. The meaning
+//! stays: the head is hurt.
 
 #[cfg(test)]
 mod tests;
@@ -147,7 +148,8 @@ fn showing(condition: Res<Condition>, mut was: Local<bool>) -> bool {
 }
 
 /// Draws the noise and the dropouts of the head over the screen, calm when the settings ask for
-/// less motion. `level` is the share of a dropout the cover shows; a mended head clears it at once.
+/// less motion and with no dropout when they ask for no flashes. `level` is the share of a
+/// dropout the cover shows; a mended head clears it at once.
 pub(super) fn update(
     (time, condition): (Res<Time>, Res<Condition>),
     settings: Option<Res<Persistent<Settings>>>,
@@ -155,7 +157,10 @@ pub(super) fn update(
     mut bars: Query<(&Bar, &mut Node, &mut BackgroundColor)>,
     mut level: Local<f32>,
 ) {
-    let calm = settings.is_some_and(|settings| settings.gameplay.reduce_motion);
+    let play = settings.as_deref().map(|settings| &settings.gameplay);
+    let (calm, covers) = play.map_or((false, true), |play| {
+        (play.reduce_motion, play.flashes.covers())
+    });
     let manner = [&LIVELY, &CALM][usize::from(calm)];
     let (head, now) = (condition.of(Part::Head), time.elapsed_secs());
     *level = match head < 1.0 {
@@ -167,11 +172,10 @@ pub(super) fn update(
         ),
         false => 0.0,
     };
+    let black = BLACKOUT * *level * f32::from(u8::from(covers));
+    let fill = [Color::NONE, Color::srgba(0.0, 0.0, 0.0, black)][usize::from(black > 0.0)];
     for mut shade in &mut cover {
-        let black = Color::srgba(0.0, 0.0, 0.0, BLACKOUT * *level);
-        shade.set_if_neq(BackgroundColor(
-            [Color::NONE, black][usize::from(*level > 0.0)],
-        ));
+        shade.set_if_neq(BackgroundColor(fill));
     }
     for (Bar(at), mut node, mut shade) in &mut bars {
         let key = ((now * manner.rate) as u32)

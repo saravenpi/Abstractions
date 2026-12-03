@@ -106,8 +106,10 @@ pub struct Gameplay {
     pub blood: bool,
     /// How large the interface is, the HUD and the menus together.
     pub interface: InterfaceSize,
-    /// True to calm the interface: the pictures of the title screen do not drift and change
-    /// with a short fade.
+    /// True to calm what moves on its own: the title pictures do not drift, toasts and progress
+    /// bars do not slide, the low-health edge does not breathe, the static of a hurt head is slow
+    /// and the dust of a boss is thinner. It governs no camera shake and no flash: Screen shake
+    /// and Flashes do.
     pub reduce_motion: bool,
     /// The size and the colour of the crosshair.
     pub crosshair: Crosshair,
@@ -127,6 +129,14 @@ pub struct Gameplay {
     pub outline: super::Outline,
     /// How strongly the HUD shows the blows the robot takes.
     pub hit_indicators: super::HitIndicators,
+}
+
+impl Gameplay {
+    /// Returns how much a hitstop shakes and kicks the camera of the robot that struck: its
+    /// strength, and nothing with Screen shake off.
+    pub fn hitstop_camera(&self) -> f32 {
+        self.hitstop.clamp(0.0, 1.0) * self.shake.on()
+    }
 }
 
 impl Default for Gameplay {

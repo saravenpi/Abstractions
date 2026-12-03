@@ -85,9 +85,10 @@ fn the_sort_key_sorts_the_chest() {
 
 /// The legend of the chest screen names every gesture the mouse makes on its cells, each with a
 /// word: a drag, a drag and a click of the right button, and a click with Shift. Quick stack
-/// and Sort have their own keys, on their buttons.
+/// and Sort have their own keys, on their buttons, and Sort is on S as in the pack.
 #[test]
 fn every_gesture_of_the_mouse_is_in_the_legend() {
+    assert_eq!(SORT_KEY, KeyCode::KeyS);
     for gesture in ["Drag", "Right drag", "Right click", "Shift click"] {
         let hint = MOUSE.iter().find(|(_, named)| *named == gesture);
         assert!(

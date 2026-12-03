@@ -7,16 +7,17 @@ use bevy::ui_widgets::Activate;
 
 use super::field::{Bind, Field, step};
 use super::rebind::{Rebinding, capturing};
+use super::reset::reset;
 use super::{SettingsTab, Tab};
 use crate::menus::Menu;
-use crate::settings::{Keymap, Persistent, Settings};
+use crate::settings::{Persistent, Settings};
 
 /// What a settings button does when activated.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub enum SettingsAction {
     Adjust(Field, i32),
     Rebind(Bind),
-    ResetKeys,
+    Reset(Tab),
     Tab(Tab),
 }
 
@@ -44,8 +45,8 @@ fn on_activate(event: On<Activate>, actions: Query<&SettingsAction>, mut ctx: Ac
             ctx.rebinding.0 = Some((bind, event.entity));
             ctx.focus.clear();
         }
-        SettingsAction::ResetKeys => {
-            if let Err(error) = ctx.settings.update(|s| s.controls.keys = Keymap::default()) {
+        SettingsAction::Reset(tab) => {
+            if let Err(error) = ctx.settings.update(|s| reset(s, tab)) {
                 warn!("could not save settings: {error}");
             }
         }

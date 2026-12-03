@@ -9,6 +9,7 @@ use crate::craft::matter::{Class, Stuff};
 use crate::craft::pack::{Pack, Stack};
 use crate::player::{Interact, Verb};
 use crate::settings::{Persistent, Settings};
+use crate::ui::{Icon, Toast};
 
 /// Returns true when `stack` binds a joint: sinew or resin.
 fn binds(stack: &Stack) -> bool {
@@ -64,18 +65,43 @@ pub fn patch(condition: &mut Condition, pack: &mut Pack) -> Option<Part> {
     Some(part)
 }
 
+/// Returns why a patch mends nothing on `condition`, as the title and the line of a toast: every
+/// part is whole, a patch reaches no further, or the pack holds nothing to mend with.
+pub fn refusal(condition: &Condition) -> (&'static str, &'static str) {
+    let hurt = condition.damaged();
+    let patchable = hurt.iter().any(|part| condition.of(*part) < PATCH_CAP);
+    match (hurt.is_empty(), patchable) {
+        (true, _) => ("Nothing to mend", "Every part is whole."),
+        (false, false) => (
+            "A patch reaches no further",
+            "The repair station at home mends the rest.",
+        ),
+        (false, true) => (
+            "Nothing to mend with",
+            "A plate takes hard stone, a joint hide or resin.",
+        ),
+    }
+}
+
 /// Offers to patch the worst part of the robot while the pack can supply it, and patches it when the
-/// mend key is pressed. The part is looked for again only when the robot or the pack changed.
+/// mend key is pressed; pressed with nothing to patch, a toast says why. The part is looked for
+/// again only when the robot or the pack changed.
 pub fn press(
     (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (mut condition, mut pack): (ResMut<Condition>, ResMut<Pack>),
-    mut interact: ResMut<Interact>,
+    (mut interact, mut toasts): (ResMut<Interact>, Option<MessageWriter<Toast>>),
     mut found: Local<Option<Part>>,
 ) {
     if condition.is_changed() || pack.is_changed() {
         *found = worst(&condition, &pack).map(|(part, ..)| part);
     }
     let Some(part) = *found else {
+        if keys.just_pressed(settings.controls.keys.mend)
+            && let Some(toasts) = toasts.as_mut()
+        {
+            let (title, why) = refusal(&condition);
+            toasts.write(Toast::note(Icon::Repair, title).with_detail(why));
+        }
         return;
     };
     interact.offer(Verb::Mend, part.name());

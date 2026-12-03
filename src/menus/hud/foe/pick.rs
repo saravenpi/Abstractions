@@ -1,5 +1,6 @@
 //! The animal the robot attends to: the living animal the crosshair points at within a short range,
-//! or else one standing close by. Its strip, and the one of the animal fought, show brightest.
+//! or else one standing close by. Only it, the animal fought and the one locked on to carry a
+//! strip.
 
 use bevy::prelude::*;
 
@@ -32,4 +33,10 @@ pub fn looked(
         .filter_map(|(animal, at)| Some((score(at)?, animal)))
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, animal)| animal)
+}
+
+/// Returns whether `animal` carries a strip: it is one of `aims`, the animal looked at, the one
+/// fought and the one locked on to, and it is no `boss`, whose name and health the top bar shows.
+pub fn named(animal: Entity, boss: bool, aims: [Option<Entity>; 3]) -> bool {
+    !boss && aims.contains(&Some(animal))
 }

@@ -47,12 +47,7 @@ fn speeds_and_levers_format_at_each_boundary() {
         assert_eq!(speed(value), shown, "{value}");
     }
     assert_eq!(speed(-12.0), "12 m/s");
-    let levers = [
-        (0.0, "0 %"),
-        (0.654, "65 %"),
-        (1.0, "100 %"),
-        (-0.5, "-50 %"),
-    ];
+    let levers = [(0.0, "0%"), (0.654, "65%"), (1.0, "100%"), (-0.5, "-50%")];
     for (value, shown) in levers {
         assert_eq!(percent(value), shown, "{value}");
     }
@@ -83,7 +78,7 @@ fn instruments_follow_the_frame() {
     let air = flying(Frame::Surface(BodyId::default()));
     assert_eq!(reading(Gauge::Altitude, &air).unwrap(), "1.24 km");
     assert_eq!(reading(Gauge::Speed, &air).unwrap(), "312 m/s surface");
-    assert_eq!(reading(Gauge::Throttle, &air).unwrap(), "65 %");
+    assert_eq!(reading(Gauge::Throttle, &air).unwrap(), "65%");
     assert_eq!(reading(Gauge::Assist, &air).unwrap(), "on");
     assert_eq!(reading(Gauge::Apoapsis, &air), None);
     let mut landed = flying(Frame::Surface(BodyId::default()));

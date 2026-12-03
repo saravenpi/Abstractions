@@ -48,14 +48,14 @@ fn the_worst_part_is_named_in_words() {
     assert!(light.worst_line().is_empty());
     body.hurt(Part::LegR, 480.0, true);
     let view = bare(&body);
-    assert_eq!(view.worst_line(), "Right leg 40 %");
+    assert_eq!(view.worst_line(), "Right leg 40%");
     assert!(view.named() && !view.alarm());
     body.hurt(Part::ArmL, 540.0, true);
     let view = bare(&body);
-    assert_eq!(view.worst_line(), "Left arm 10 %");
+    assert_eq!(view.worst_line(), "Left arm 10%");
     assert!(view.alarm());
     body.hurt(Part::Head, 900.0, true);
-    assert_eq!(bare(&body).worst_line(), "Head 0 %");
+    assert_eq!(bare(&body).worst_line(), "Head 0%");
 }
 
 /// A fill has the colour of its own health: plain over half, the warning colour under half and

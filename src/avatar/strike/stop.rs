@@ -93,7 +93,11 @@ pub fn start(
     let ours = local.body() == Some(hit.attacker);
     *stop = Hitstop {
         victim: Some(hit.victim),
-        camera: if ours { strength } else { 0.0 },
+        camera: if ours {
+            settings.gameplay.hitstop_camera()
+        } else {
+            0.0
+        },
         along: hit.along,
         gain: gain(hit.blow.energy) * hit.outcome.kick(),
         ..default()

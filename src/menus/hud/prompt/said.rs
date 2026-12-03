@@ -5,7 +5,8 @@
 
 use bevy::prelude::*;
 
-use crate::craft::pack::PICK_KEY;
+use crate::craft::gun::reload::{RELOAD_KEY, find_round};
+use crate::craft::pack::{PICK_KEY, Pack};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -22,19 +23,45 @@ pub struct State {
     pub act: Option<(KeyCode, String)>,
     /// The other action of the thing `act` acts on: its key and its words.
     pub also: Option<(KeyCode, String)>,
+    /// A sentence with no key that tells a state, not a warning, shown when nothing else is.
+    pub note: Option<String>,
+}
+
+/// Share of a full gun at or under which the prompt offers to reload it.
+const LOW: f32 = 0.25;
+
+/// Returns what the prompt says of the held gun of `pack`: "Reload" on its key while the gun is
+/// empty or low and the pack holds a round for it, or, empty with no round, a sentence that says
+/// so. Nothing for a gun loaded enough, or with no gun held.
+pub fn gun_line(pack: &Pack) -> (Option<(KeyCode, String)>, Option<String>) {
+    let Some(gun) = pack.held_gun() else {
+        return (None, None);
+    };
+    let stats = gun.kind.stats();
+    let low =
+        gun.loaded < stats.capacity && f32::from(gun.loaded) <= LOW * f32::from(stats.capacity);
+    let held = find_round(pack, stats.ammo, (gun.pick, gun.ammo)).is_some();
+    match (low, held, gun.loaded == 0) {
+        (true, true, _) => (Some((RELOAD_KEY, "Reload".to_string())), None),
+        (_, false, true) => (None, Some("No rounds for this gun".to_string())),
+        _ => (None, None),
+    }
 }
 
 /// Returns the one row the line shows: its key, if it has one, and its words. A block beats a
-/// running course, which beats a course ready to go, which beats the action of a key.
+/// running course, which beats a course ready to go, which beats the action of a key, which beats
+/// a note.
 pub fn choose(state: &State) -> Option<(Option<KeyCode>, String)> {
     let key = |(key, words): &(KeyCode, String)| (Some(*key), words.clone());
+    let said = |sentence: &String| (None, sentence.clone());
     state
         .block
         .as_ref()
-        .map(|sentence| (None, sentence.clone()))
+        .map(said)
         .or_else(|| state.running.as_ref().map(key))
         .or_else(|| state.ready.as_ref().map(key))
         .or_else(|| state.act.as_ref().map(key))
+        .or_else(|| state.note.as_ref().map(said))
 }
 
 /// Returns the second hint of the row, shown beside the first: the other action of the thing,

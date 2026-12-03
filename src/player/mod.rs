@@ -41,6 +41,7 @@ mod walk;
 mod tests;
 
 pub use asks::{Intents, SLING};
+pub use camera::Lock;
 pub use controller::Motion;
 pub use floor::Floor;
 pub use interact::{Aimable, Aimed, Interact, Interacting, Offer, Verb, interacting};

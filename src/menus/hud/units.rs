@@ -14,5 +14,5 @@ pub fn height(metres: f64) -> String {
 
 /// Formats a fraction as a whole percentage: 0.654 reads "65 %".
 pub fn percent(fraction: f64) -> String {
-    format!("{} %", fixed(fraction * 100.0, 0))
+    format!("{}%", fixed(fraction * 100.0, 0))
 }

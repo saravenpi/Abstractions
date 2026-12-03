@@ -82,7 +82,7 @@ fn a_rebind_keeps_the_physical_key_when_the_layout_changes() {
     assert!(!texts(&mut app).contains(&"Press a key".to_string()));
 }
 
-/// The row that resets the keys puts a rebound key back on its default.
+/// The row that resets the controls tab puts a rebound key back on its default.
 #[test]
 fn the_reset_row_restores_the_default_keys() {
     let mut app = app("layout-reset");
@@ -98,8 +98,8 @@ fn the_reset_row_restores_the_default_keys() {
     let mut rows = app.world_mut().query::<(Entity, &SettingsAction)>();
     let reset = rows
         .iter(app.world())
-        .find(|(_, action)| **action == SettingsAction::ResetKeys);
-    let (entity, _) = reset.expect("a row resets the keys");
+        .find(|(_, action)| **action == SettingsAction::Reset(Tab::Controls));
+    let (entity, _) = reset.expect("a row resets the controls");
     app.world_mut()
         .trigger(bevy::ui_widgets::Activate { entity });
     app.update();

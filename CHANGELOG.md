@@ -114,6 +114,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A hit pauses the fight once, for 4 frames on a light blow up to 12 on the heaviest; a glancing blow, a guarded one and a gun round pause shorter.
 - Drawing the bow costs stamina, up to 10 points for a full draw.
 - A jump pressed just before landing (up to 0.12 s) jumps on landing instead of opening the wingsuit.
+- The animal you lock on to carries a white mark over its name. A boss shows its name and health only in the bar at the top, and the planet banner waits while that bar shows.
+- Sprinting or swinging shows only a slim stamina meter at the bottom left, and the robot condition corner fades in and out instead of popping.
+- The wings key is `G` instead of `R`, so `R` only reloads the held gun. A settings file that kept the wings on `R` moves them to `G`.
+- The key check of the settings marks an action put on a key the game keeps for itself (1 to 6, `H`, `R`, `Y`, `F1`), and the Reference tab and the pause page list those keys and what the mouse does with a gun.
+- Sort is `S` with the same icon in the chest as in the pack.
+- The prompt says `Reload R` while the held gun is empty or low and you carry rounds for it, and "No rounds for this gun" when you carry none.
+- The rounds action sits right of the hotbar without moving its slots, and reads as an action: `Load fire bullets Y`.
+- Red and orange mean only danger: a missing ingredient, an empty gun and the note of a workshop away from a station are grey, and a prompt sentence is orange only when it warns.
+- The mend key with nothing to patch says why: nothing is hurt, a patch reaches no further, or you carry nothing to mend with.
+- Screen shake Off stops every camera shake: blows, stomps, the hitstop, rough air and a crash. Flashes Reduced also takes away the black dropouts of a hurt head. Reduce motion stills only what moves on its own, and each of the three says so.
+- Settings are easier to find: Field of view and Grass density sit with the view rows of Graphics, Mono with the audio output, and three rows read "Fight difficulty", "Highlight what you aim at" and "Notifications". Every tab ends with a row that resets that tab.
+- The quest tracker has its row in Settings, and it hides in warp like the rest of the HUD that means nothing there.
+- A world open to LAN has a Players entry in the pause menu, as a joined server does.
+- Menu footers name each key the same way everywhere: Choose for the arrows, Back for Esc. The empty server list names the Add key as your keyboard prints it.
+- One spelling and one way to write a share: armour as in colour, and "82%" with no space everywhere. Slots are named "Hotbar slot 1", as the hotbar numbers them.
+- The New world screen has the same layout as the other menus, with Back first in the footer.
 
 ### Fixed
 
@@ -180,6 +196,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Crouching lowers the robot's capsule, so it fits under low roofs and stays down until there is room to stand.
 - The robot's feet stand on the real ground on slopes and steps: no floating downhill foot or buried uphill foot.
 - Animals stay on the ground over hills, fall off ledges instead of sliding down through the air, and no longer walk through rocks.
+- The sun and the moon glint on the sea again, and Settings, Graphics, Sea glint turns that on and off.
 
 ## [0.13.0] - 2026-11-25
 

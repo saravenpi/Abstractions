@@ -19,7 +19,7 @@ const TRAIL_RATE: f32 = 0.45;
 
 /// Marks the column of the boss life bar, hidden while no boss is near.
 #[derive(Component)]
-pub(super) struct BossFrame;
+pub(in crate::menus::hud) struct BossFrame;
 
 /// Marks the name line of the boss life bar.
 #[derive(Component)]

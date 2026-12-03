@@ -79,12 +79,12 @@ fn words(entry: Option<SlotEntry>, pack: &Pack, place: &Place) -> Words {
 
 /// Spawns into `col` the name of a slot in `tone` and under it the wear bar of its tool or its
 /// line.
-fn caption(col: &mut ChildSpawner, (title, sub, wear, warn_sub): Words, tone: Tone) {
+fn caption(col: &mut ChildSpawner, (title, sub, wear, faint_sub): Words, tone: Tone) {
     col.spawn(label(title, Role::Small, tone));
     if let Some(worn) = wear {
         col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
     } else if let Some(s) = sub {
-        let ink = if warn_sub { theme::WARN } else { theme::ACCENT };
+        let ink = if faint_sub { theme::TEXT_2 } else { theme::ACCENT };
         col.spawn(text(s, Role::Small, ink));
     }
 }

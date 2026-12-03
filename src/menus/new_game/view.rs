@@ -1,4 +1,5 @@
-//! Layout of the new world menu.
+//! Layout of the new world menu, on the page skeleton every menu shares: the title, the two
+//! fields and Create, then Back first in the footer.
 
 use bevy::input_focus::AutoFocus;
 use bevy::input_focus::tab_navigation::TabIndex;
@@ -9,19 +10,16 @@ use super::{Action, Kind, NewWorld};
 use crate::menus::slots::Slot;
 use crate::menus::{Menu, Nav};
 use crate::ui::{
-    Cancels, Filled, Icon, Look, Role, Tone, caps, column, footer, heading, hints, item, link,
-    panel, root, text, theme,
+    Cancels, Filled, Icon, Look, Role, Tone, back, caps, column, hints, item, legend, link, page,
+    page_body, page_foot, page_head, page_title, text, theme,
 };
 
-/// Key hints shown at the bottom of the screen.
-const HINTS: [(&str, &str); 3] = [
-    ("Switch fields", "Tab or arrows"),
-    ("Create", "Enter"),
-    ("Back", "Esc"),
-];
+/// Key hints shown in the footer, after Back.
+const HINTS: [(&str, &str); 2] = [("Switch fields", "Tab or arrows"), ("Create", "Enter")];
 
-/// Width of a text field in pixels: wide enough for the longest name and seed.
-const FIELD_WIDTH: f32 = theme::MENU_WIDTH * 1.5;
+/// Width of a text field in pixels, six columns of the grid: wide enough for the longest name
+/// and seed.
+const FIELD_WIDTH: f32 = theme::span(6);
 
 /// Field label with a small gap below it.
 fn field_name(content: &str) -> impl Bundle {
@@ -67,32 +65,23 @@ fn field_text(kind: Kind) -> impl Bundle {
     )
 }
 
-/// The Create item and Back.
-fn actions() -> impl Bundle {
+/// The Create item, the primary action of the page.
+fn create() -> impl Bundle {
     (
         column(px(theme::MENU_WIDTH), 0.0),
-        children![
-            (
-                item(Icon::Check, "Create", Tone::Accent),
-                Action::Create,
-                Slot(2)
-            ),
-            (
-                item(Icon::Back, "Back", Tone::Plain),
-                Nav::Back,
-                Cancels,
-                Slot(3)
-            ),
-        ],
+        children![(
+            item(Icon::Check, "Create", Tone::Accent),
+            Action::Create,
+            Slot(2)
+        )],
     )
 }
 
-/// The panel with both fields and the actions.
-fn card() -> impl Bundle {
+/// The column of the two fields and Create.
+fn form() -> impl Bundle {
     (
-        panel(),
+        column(px(FIELD_WIDTH), 0.0),
         children![
-            heading("New world"),
             field_name("Name"),
             (
                 field(Kind::Name, 0),
@@ -110,7 +99,7 @@ fn card() -> impl Bundle {
                     )
                 ]
             ),
-            actions(),
+            create(),
         ],
     )
 }
@@ -118,9 +107,11 @@ fn card() -> impl Bundle {
 /// Spawns the menu and resets the typed text.
 pub(super) fn spawn(mut commands: Commands, mut input: ResMut<NewWorld>) {
     *input = NewWorld::default();
-    commands.spawn((
-        DespawnOnExit(Menu::NewGame),
-        root(),
-        children![card(), footer(hints(&HINTS)),],
-    ));
+    let head = page_head(children![page_title("New world")]);
+    let body = (page_body(FlexDirection::Column), children![form()]);
+    let foot = page_foot(children![
+        (back("Back"), Nav::Back, Cancels, Slot(3)),
+        legend(hints(&HINTS))
+    ]);
+    commands.spawn((DespawnOnExit(Menu::NewGame), page(head, body, foot)));
 }

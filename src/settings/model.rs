@@ -101,12 +101,16 @@ fn nearest_step<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<u32, D::E
     Ok(RENDER_STEPS[render_step(rings)].1)
 }
 
-/// Reads the key bindings and moves the minimap to N in files written before the map had M:
-/// such a file binds the minimap to M and leaves the map on its default M.
-fn moved_minimap<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
+/// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
+/// the minimap to N in files written before the map had M, and the wings from R, which the held
+/// gun reloads with, to G.
+fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
     let mut keys = Keymap::deserialize(reader)?;
     if keys.minimap == KeyCode::KeyM && keys.map == KeyCode::KeyM {
         keys.minimap = KeyCode::KeyN;
+    }
+    if keys.wings == KeyCode::KeyR {
+        keys.wings = KeyCode::KeyG;
     }
     Ok(keys)
 }
@@ -138,7 +142,7 @@ pub struct Controls {
     /// Whether moving the mouse up looks down.
     pub invert_y: bool,
     /// Key bindings.
-    #[serde(deserialize_with = "moved_minimap")]
+    #[serde(deserialize_with = "moved_keys")]
     pub keys: Keymap,
 }
 
@@ -218,7 +222,7 @@ impl Default for Keymap {
             crouch: KeyCode::ControlLeft,
             computer: KeyCode::Tab,
             engage: KeyCode::KeyG,
-            wings: KeyCode::KeyR,
+            wings: KeyCode::KeyG,
             view: KeyCode::KeyV,
             recentre: KeyCode::KeyR,
             minimap: KeyCode::KeyN,

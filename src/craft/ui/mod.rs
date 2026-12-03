@@ -55,6 +55,7 @@ mod raster;
 mod raster_long;
 mod reason;
 pub mod render3d;
+mod rounds;
 #[cfg(test)]
 mod rows;
 mod scene;
@@ -98,6 +99,8 @@ mod tests_parts;
 mod tests_places;
 #[cfg(test)]
 mod tests_preview3d;
+#[cfg(test)]
+mod tests_rounds;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;

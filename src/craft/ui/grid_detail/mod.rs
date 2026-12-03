@@ -46,9 +46,9 @@ fn header(parent: &mut ChildSpawnerCommands, preview: ItemPreview, title: &str, 
 /// Returns what the inspector says of the empty slot `idx`.
 fn empty(idx: usize) -> String {
     if idx < BAR_SLOTS {
-        format!("Hotbar slot #{} (empty)", idx + 1)
+        format!("Hotbar slot {} (empty)", idx + 1)
     } else {
-        format!("Pack slot #{} (empty)", idx - BAR_SLOTS + 1)
+        format!("Pack slot {} (empty)", idx - BAR_SLOTS + 1)
     }
 }
 

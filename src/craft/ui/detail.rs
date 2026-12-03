@@ -170,10 +170,10 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
     let life = fixed(shown.life.unwrap_or(0.0), 0);
     let words = match shown.slot {
         Some(slot) => format!(
-            "Condition {} %, {life} blows, #{slot}",
+            "Condition {}%, {life} blows, #{slot}",
             fixed(cond * 100.0, 0)
         ),
-        None => format!("Condition {} %, {life} blows", fixed(cond * 100.0, 0)),
+        None => format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0)),
     };
     parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }

@@ -6,9 +6,10 @@ use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 
 use super::actions::SettingsAction;
-use super::binds::conflicts;
+use super::binds::{Bind, conflicts};
 use super::describe::{COSTS, describe, described};
 use super::field::Field;
+use super::fixed::clashes;
 use super::names::short;
 use super::{SettingsTab, Tab};
 use crate::menus::Menu;
@@ -47,23 +48,31 @@ pub fn graphics_line(rings: u32) -> String {
     }
 }
 
-/// Returns the sentence that names the first key conflict, or nothing when there is none. The
-/// key is named as `labels` prints it.
+/// Returns the sentence that names the first key conflict, or nothing when there is none: two
+/// actions on one key, else an action on a key that no setting moves. The key is named as
+/// `labels` prints it.
 pub fn conflict_line(keys: &Keymap, labels: &KeyLabels) -> String {
-    let found = conflicts(keys);
-    let Some((first, second)) = found.first() else {
-        return String::new();
+    let (found, fixed) = (conflicts(keys), clashes(keys));
+    let name = |bind: Bind| short(&labels.label(bind.key(keys)));
+    let first = match (found.first(), fixed.first()) {
+        (Some((one, two)), _) => format!(
+            "{} is bound to both \"{}\" and \"{}\"",
+            name(*one),
+            one.label(),
+            two.label()
+        ),
+        (None, Some((bind, does))) => format!(
+            "{} is kept for \"{does}\" and bound to \"{}\"",
+            name(*bind),
+            bind.label()
+        ),
+        (None, None) => return String::new(),
     };
-    let more = match found.len() - 1 {
+    let more = match found.len() + fixed.len() - 1 {
         0 => String::new(),
         n => format!(", and {n} more"),
     };
-    format!(
-        "{} is bound to both \"{}\" and \"{}\"{more}",
-        short(&labels.label(first.key(keys))),
-        first.label(),
-        second.label()
-    )
+    format!("{first}{more}")
 }
 
 /// Returns the line of the graphics tab: the description of the focused row when it has one,

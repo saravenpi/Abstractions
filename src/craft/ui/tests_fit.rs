@@ -128,7 +128,7 @@ fn workshop_needs() -> f32 {
 fn header_needs() -> f32 {
     let tab = |name: &str| 2.0 * theme::INSET + wide(name.len(), Role::Heading.size());
     let tabs = tab("Pack") + tab("Workshop") + 2.0 * theme::S2 + wide(3, Role::Small.size());
-    let load = "29.7 of 29.7 kg carried, pace 100 %";
+    let load = "29.7 of 29.7 kg carried, pace 100%";
     tabs + theme::GUTTER + wide(load.len(), Role::Small.size())
 }
 

@@ -50,13 +50,18 @@ fn describe_play(field: Field) -> &'static str {
         Field::CrosshairSize => "Shown over sky, water and a cave. The usual size is 100%.",
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",
         Field::Toasts => "Important keeps warnings, achievements and discoveries.",
+        Field::QuestTracker => "The current quest step and what to do, at the left of the view.",
         Field::SmallLife => "Swarms, flutterers, glows and crawlers near you. Off draws none.",
         Field::Combat => "How hard blows land on you and how soon animals stagger.",
         Field::Outline => "A soft halo around what you aim at. Off keeps the prompt line.",
-        Field::ReduceMotion => "Stills the sweeps, the fades and the shakes of the interface.",
+        Field::ReduceMotion => {
+            "Stills title pictures, sliding notices and the hurt edge. Thins dust and static."
+        }
         Field::Hitstop => "The short freeze when a blow lands. Zero turns it off.",
-        Field::ScreenShake => "The camera shake and the quick zoom of a heavy hit. Low by default.",
-        Field::Flashes => "Reduced draws no white flash over the picture in a fight.",
+        Field::ScreenShake => {
+            "Every camera shake: blows, stomps, hitstop, rough air. Off has none."
+        }
+        Field::Flashes => "Reduced: no white flash, red pulse or black dropout covers the picture.",
         Field::HitIndicators => "Arcs at the edge point where a blow came from. Red is harm.",
         _ => "",
     }

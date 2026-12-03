@@ -33,12 +33,19 @@ pub struct CaveBound {
     pub center: Vec2,
     /// Metres from `center` it never goes past.
     pub radius: f32,
+    /// Metres from the floor up to the roof of the chamber.
+    pub height: f32,
 }
 
 impl CaveBound {
     /// Returns the height of the floor of the chamber under `at`.
     pub fn floor(&self, at: Vec2) -> f32 {
         self.floor_y + self.tilt.dot(at - self.center)
+    }
+
+    /// Returns the height of the roof of the chamber over `at`: [`CaveBound::height`] over its floor.
+    pub fn roof(&self, at: Vec2) -> f32 {
+        self.floor(at) + self.height
     }
 
     /// Returns `at` moved back within [`CaveBound::radius`] of the middle.

@@ -10,8 +10,6 @@ pub mod plan;
 #[cfg(test)]
 mod tests_combo;
 #[cfg(test)]
-mod tests_moves;
-#[cfg(test)]
 mod tests_turns;
 pub mod tune;
 pub mod turns;

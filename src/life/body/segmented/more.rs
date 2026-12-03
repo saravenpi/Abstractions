@@ -66,7 +66,7 @@ pub(super) fn mantid(m: &mut Make) {
 /// Builds a high-legged arachnid strider: a compact domed carapace suspended on four pairs of tall,
 /// wide-splayed jointed legs that tower over the ground. Its legs are thinned for the hips of its end
 /// pairs as they are seated: sunk into the round dome, they come nearer the middle pairs.
-pub(super) fn arachnid(m: &mut Make) {
+pub(in crate::life::body) fn arachnid(m: &mut Make) {
     let s = m.t.size;
     let extent = Vec3::new(0.42 * s * m.t.round, 0.34 * s * m.t.hide, 0.52 * s);
     let leg = 0.85 * s * m.t.reach * m.vary(0.1);

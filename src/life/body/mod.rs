@@ -23,7 +23,7 @@ mod soft;
 mod soup;
 mod trunk;
 
-pub use build::{archetypes, build};
+pub use build::{archetypes, build, pick, skeleton};
 pub use climb::slope;
 pub use frame::{frame, frames, hung, length};
 pub use kit::MAX_PARTS;

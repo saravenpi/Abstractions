@@ -5,7 +5,8 @@ use bevy::math::{Quat, Vec3};
 
 mod more;
 
-use self::more::{arachnid, mantid};
+pub(super) use self::more::arachnid;
+use self::more::mantid;
 use super::frame::aim;
 use super::head::head;
 use super::leg::{LegSpec, legs, spaced, stance};
@@ -60,8 +61,13 @@ fn spine(m: &mut Make, front: Vec3, (count, link, width): (usize, f32, f32)) -> 
 
 /// Builds a crawler with one pair of thin, splayed legs on each of its 3 to 7 segments.
 fn crawler(m: &mut Make) {
-    let s = m.t.size;
     let pairs = 3 + m.rng.below(5) as usize;
+    legged(m, pairs);
+}
+
+/// Builds a crawler of `pairs` segments with one pair of thin, splayed legs on each, a head and feelers.
+pub(super) fn legged(m: &mut Make, pairs: usize) {
+    let s = m.t.size;
     let link = s / pairs as f32;
     let width = 0.16 * s * m.t.round;
     let leg = 0.4 * s * m.t.reach * m.vary(0.1);

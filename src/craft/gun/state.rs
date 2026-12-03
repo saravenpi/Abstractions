@@ -1,5 +1,6 @@
 //! Runtime firearm state, shot events, and projectile or flash components.
 
+use abstractions_net::log::PlayerId;
 use bevy::prelude::*;
 
 use super::{GunKind, Load};
@@ -47,6 +48,28 @@ pub struct ShotFired {
     pub local: bool,
     /// Share of a full draw or charge the round left with, 1 for a plain trigger.
     pub power: f32,
+}
+
+/// A round or a burst of this machine that struck the robot of another player, in render space. The
+/// session tells it to that player in the axes of the network.
+#[derive(Message, Debug, Clone, Copy, PartialEq)]
+pub struct RobotStruck {
+    /// The player whose robot was struck.
+    pub victim: PlayerId,
+    /// The middle of the puppet of that robot.
+    pub body: Vec3,
+    /// Where the blow landed.
+    pub at: Vec3,
+    /// The unit direction of the push.
+    pub dir: Vec3,
+    /// Energy of the blow, in joules.
+    pub joules: f32,
+    /// True when the blow cuts.
+    pub cut: bool,
+    /// Momentum of the blow, in kilogram metres per second.
+    pub momentum: f32,
+    /// What kind of blow it is.
+    pub kind: crate::combat::Blow,
 }
 
 /// Flying projectile tracer stepped in render space until impact or expiry.

@@ -49,10 +49,9 @@ pub(super) enum ChestPress {
     Close,
 }
 
-/// Spawns the dual-grid chest overlay skeleton on entering [`ChestScreen::Open`].
-pub(super) fn spawn(mut commands: Commands) {
-    let head = page_head(children![page_title("Chest")]);
-    let actions = (
+/// Returns the row of the chest actions: Quick stack and Sort, each with its key.
+fn actions() -> impl Bundle {
+    (
         strip(),
         children![
             (
@@ -64,7 +63,12 @@ pub(super) fn spawn(mut commands: Commands) {
                 action(Icon::Workshop, "Sort", SORT_KEY, Tone::Plain)
             ),
         ],
-    );
+    )
+}
+
+/// Spawns the dual-grid chest overlay skeleton on entering [`ChestScreen::Open`].
+pub(super) fn spawn(mut commands: Commands) {
+    let head = page_head(children![page_title("Chest")]);
     let col = Node {
         flex_direction: FlexDirection::Column,
         row_gap: px(theme::S2),
@@ -75,7 +79,7 @@ pub(super) fn spawn(mut commands: Commands) {
         children![
             heading("Chest storage"),
             (ChestHolder::ChestGrid, col.clone()),
-            actions,
+            actions(),
             heading("Pack and hotbar"),
             (ChestHolder::PackGrid, col),
         ],

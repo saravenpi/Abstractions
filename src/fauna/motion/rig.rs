@@ -6,6 +6,7 @@
 
 use bevy::math::{Quat, Vec2, Vec3};
 
+use super::beat::Beat;
 use super::brace::Brace;
 use super::feet::Foot;
 use super::frame::chains;
@@ -23,9 +24,6 @@ use super::wheel::Wheel;
 use super::{plans, settle, walk};
 use crate::life::body::{Body, Locomotion};
 use crate::universe::hash::{Rng, child};
-
-/// Salt of the seeded phase of the plan's cycle of an individual.
-const CYCLE_KEY: u64 = 0xC1C1;
 
 /// Salt of the seeded phase of the stride of an individual.
 const STRIDE_KEY: u64 = 0x57D;
@@ -86,21 +84,6 @@ pub struct Root {
     pub turn: Quat,
 }
 
-/// The clocks a body plan runs on its own and what they show.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Beat {
-    /// Phase of the plan's cycle in turns: flap, pulse, body wave or hop.
-    pub cycle: f32,
-    /// Radians a roller has turned forward about its axle, 0 to a whole turn.
-    pub roll: f32,
-    /// Angle of the wings in radians above the body plane.
-    pub wing: f32,
-    /// Scale of a squashing part, whose product stays 1.
-    pub squash: Vec3,
-    /// Seed of the individual as a share of a turn.
-    pub seed: f32,
-}
-
 /// The motion of one individual.
 #[derive(Debug, Clone)]
 pub struct Motion {
@@ -159,17 +142,14 @@ impl Root {
     }
 }
 
-impl Beat {
-    /// Returns the clocks of the individual of `seed`, at rest, its cycle at a seeded phase so that a
-    /// flock, a bloom or a herd spawned together never beats in step.
-    fn new(seed: u64) -> Self {
-        Self {
-            cycle: Rng::new(child(seed, CYCLE_KEY)).unit() as f32,
-            roll: 0.0,
-            wing: 0.0,
-            squash: Vec3::ONE,
-            seed: (seed % 997) as f32 / 997.0,
-        }
+/// Returns the gait clock of the individual of `seed` with the body `body`, its stride at a seeded
+/// phase.
+fn gait(body: &Body, seed: u64) -> Clock {
+    Clock {
+        phase: Rng::new(child(seed, STRIDE_KEY)).unit() as f32,
+        duty: 0.7,
+        stride: body.height.max(0.05),
+        ..Clock::default()
     }
 }
 
@@ -183,15 +163,9 @@ impl Motion {
         let feet = body.legs.iter().map(|l| Foot::new(at + place.1 * l.rest));
         let strands = chains(body).into_iter();
         let strands = strands.map(|(kind, c)| Strand::new(kind, frame.joints(c, place)));
-        let clock = Clock {
-            phase: Rng::new(child(seed, STRIDE_KEY)).unit() as f32,
-            duty: 0.7,
-            stride: body.height.max(0.05),
-            ..Clock::default()
-        };
         Self {
             root,
-            clock,
+            clock: gait(body, seed),
             feet: feet.collect(),
             strands: strands.collect(),
             frame,

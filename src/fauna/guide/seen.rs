@@ -1,18 +1,16 @@
 //! Which species the player has seen. An animal counts as seen once a drawn [`Creature`] of it
 //! came within [`SIGHT`] metres of the robot; the plants of a living planet count as seen once
 //! the robot stands on it. The list is kept in the world file and read back when the world opens.
-//! For a world on a server it is kept on this machine instead (`super::kept`).
+//! For a world on a server it is kept on this machine instead. `super::kept` reads and writes it.
 
 use std::collections::HashSet;
 
 use bevy::prelude::*;
 
 use super::super::Creature;
-use super::kept;
 use crate::condition::Condition;
 use crate::life::{Guild, Life, Species, SpeciesId};
 use crate::player::Player;
-use crate::saves::{ActiveWorld, SaveDir, Unsaved};
 use crate::ui::{Icon, Toast, Weight};
 use crate::world::Terrain;
 
@@ -24,7 +22,7 @@ pub const STRANGER: &str = "Unknown animal";
 
 /// The species the player has seen in the world being played, on every planet.
 #[derive(Resource, Debug, Clone, Default, PartialEq, Eq)]
-pub struct Seen(HashSet<SpeciesId>);
+pub struct Seen(pub(super) HashSet<SpeciesId>);
 
 impl Seen {
     /// Marks `species` as seen and returns true when it was not seen before. The live runtime
@@ -110,53 +108,5 @@ pub(super) fn sight(
                 toasts.write(entry(life, species));
             }
         }
-    }
-}
-
-/// Where the field guide of a server world is kept, when the world is one.
-type Remote<'w> = (Option<Res<'w, Unsaved>>, Option<Res<'w, SaveDir>>);
-
-/// Reads the seen species of the world that was just made active: from its file, or for a world on
-/// a server from the file of this machine, so a guest who comes back still knows the animals met.
-/// A world without any starts with none.
-pub(super) fn load(
-    active: Option<Res<ActiveWorld>>,
-    (unsaved, dir): Remote,
-    mut seen: ResMut<Seen>,
-) {
-    let Some(active) = active.filter(|active| active.is_added()) else {
-        return;
-    };
-    let save = &active.0.save;
-    let own = match (unsaved, dir) {
-        (Some(_), Some(dir)) => kept::read(&kept::path(&dir.0, save)),
-        _ => None,
-    };
-    *seen = Seen(
-        own.unwrap_or_else(|| save.seen.clone())
-            .into_iter()
-            .collect(),
-    );
-}
-
-/// Writes the seen species into the active world whenever they change, so the next save keeps them.
-/// For a world on a server it also writes the file of this machine, once the world is loaded.
-pub(super) fn store(seen: Res<Seen>, active: Option<ResMut<ActiveWorld>>, (unsaved, dir): Remote) {
-    let Some(mut active) = active.filter(|_| seen.is_changed()) else {
-        return;
-    };
-    let mut saved: Vec<SpeciesId> = seen.0.iter().copied().collect();
-    saved.sort();
-    if let (Some(_), Some(dir), false) = (unsaved, dir, active.is_added()) {
-        let path = kept::path(&dir.0, &active.0.save);
-        if let Err(error) = kept::write(&path, &saved) {
-            warn!(
-                "could not keep the field guide in {}: {error}",
-                path.display()
-            );
-        }
-    }
-    if active.0.save.seen != saved {
-        active.0.save.seen = saved;
     }
 }

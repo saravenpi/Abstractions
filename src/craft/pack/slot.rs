@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize};
 
 use super::Pack;
-use super::tune::CRUMB;
 use crate::craft::matter::{Material, Stuff};
 
 /// Number of hotbar slots at the front of the grid (`0..6`).
@@ -122,76 +121,7 @@ pub mod serde_grid {
     }
 }
 
-/// Converts a legacy mass heap into discrete units (`>= 1`).
-pub(super) fn units_from_mass(stuff: &Stuff, mass: f32) -> u16 {
-    let unit = stuff.unit_mass().max(1e-4);
-    (mass / unit).round().max(1.0).min(f32::from(u16::MAX)) as u16
-}
-
 impl Pack {
-    /// Gives the grid the rows of the worn backpack, and migrates legacy `items` and `stacks` TOML
-    /// data into `grid[0..30]` when `grid` is empty.
-    pub fn ensure_grid(&mut self) {
-        self.grow();
-        let empty = self.grid.iter().all(Option::is_none);
-        if !empty || (self.items.is_empty() && self.guns.is_empty() && self.stacks.is_empty()) {
-            return;
-        }
-        self.migrate_tools_and_guns();
-        self.migrate_legacy_stacks();
-        self.sync_views();
-    }
-
-    /// Moves existing `items` and `guns` into `grid`, honoring existing hotbar slot bindings.
-    fn migrate_tools_and_guns(&mut self) {
-        for (i, id) in self.bar.slots.into_iter().enumerate() {
-            if let Some(id) = id.filter(|id| self.items.iter().any(|it| it.id == *id)) {
-                self.grid[i] = Some(SlotEntry::Tool(id));
-            }
-        }
-        let item_ids: Vec<u32> = self.items.iter().map(|i| i.id).collect();
-        for id in item_ids {
-            let bound = self
-                .grid
-                .iter()
-                .any(|s| matches!(s, Some(SlotEntry::Tool(has)) if *has == id));
-            if !bound && let Some(slot) = self.grid.iter_mut().find(|s| s.is_none()) {
-                *slot = Some(SlotEntry::Tool(id));
-            }
-        }
-        let gun_ids: Vec<u32> = self.guns.iter().map(|g| g.id).collect();
-        for id in gun_ids {
-            if let Some(slot) = self.grid.iter_mut().find(|s| s.is_none()) {
-                *slot = Some(SlotEntry::Gun(id));
-            }
-        }
-    }
-
-    /// Splits legacy continuous-kg `stacks` across discrete 64-item grid slots.
-    fn migrate_legacy_stacks(&mut self) {
-        let legacy = std::mem::take(&mut self.stacks);
-        for stack in legacy {
-            if stack.mass < CRUMB {
-                continue;
-            }
-            let mut left = units_from_mass(&stack.stuff, stack.mass);
-            for idx in self.stowing() {
-                if left == 0 {
-                    break;
-                }
-                if self.grid[idx].is_none() {
-                    let put = left.min(STACK_MAX);
-                    self.grid[idx] = Some(SlotEntry::Stack {
-                        stuff: stack.stuff,
-                        material: stack.material,
-                        count: put,
-                    });
-                    left -= put;
-                }
-            }
-        }
-    }
-
     /// Applies any direct mutations made via legacy `bar.slots` back into `grid[0..BAR_SLOTS]`.
     pub(super) fn sync_bar_into_grid(&mut self) {
         for i in 0..BAR_SLOTS {

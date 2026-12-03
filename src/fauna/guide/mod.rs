@@ -84,9 +84,9 @@ pub(crate) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                seen::load,
+                kept::load,
                 seen::sight.run_if(on_foot.and_then(look)),
-                seen::store,
+                kept::store,
                 crate::screens::playing
                     .pipe(open::toggle)
                     .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),

@@ -27,7 +27,7 @@ use super::take;
 use crate::audio::{Gunshot, Impact};
 use crate::avatar::blow::Blow;
 use crate::avatar::strike::Strike;
-use crate::craft::gun::ShotFired;
+use crate::craft::gun::{RobotStruck, ShotFired};
 use crate::fauna::bleed::{Bled, Wound};
 use crate::net::link::{FromServer, Link};
 use crate::net::state::Remotes;
@@ -58,10 +58,18 @@ pub fn plugin(app: &mut App) {
         .add_message::<Impact>()
         .add_message::<Gunshot>()
         .add_message::<ShotFired>()
+        .add_message::<RobotStruck>()
         .add_message::<Blow>()
         .add_message::<Bled>()
         .add_message::<RockTaken>()
-        .add_plugins((bodies, fighting, wounded, ground));
+        .add_plugins((bodies, fighting, wounded, ground))
+        .add_systems(
+            Update,
+            hits::relay
+                .run_if(resource_exists::<Link>)
+                .run_if(on_message::<RobotStruck>)
+                .run_if(resource_exists::<Anchor>),
+        );
 }
 
 /// Registers the acts on robots: blows, firearm shots, and the sound of impacts.

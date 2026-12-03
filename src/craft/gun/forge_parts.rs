@@ -1,24 +1,7 @@
-//! The parts of the forged guns: their paints and, for each gun, its boxes and prisms in metres,
+//! The parts of the guns: their paints and, for each gun, its boxes and prisms in metres,
 //! the gun pointing along -Z with its grip near the origin.
 
-/// The colour of a piece: a fixed linear RGB, or the metal of the barrel's mineral.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Paint {
-    /// A fixed linear RGB reflectance.
-    Fixed([f32; 3]),
-    /// The metal tinted by the barrel's mineral.
-    Metal,
-}
-
-/// One piece of a gun: a box from corner to corner, or a prism from end to end with its two radii
-/// and its number of sides.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Piece {
-    /// An axis-aligned box spanning two corners.
-    Box([f32; 3], [f32; 3], Paint),
-    /// A prism from one end to the other, its radius at each end, its number of sides.
-    Prism([f32; 3], [f32; 3], [f32; 2], usize, Paint),
-}
+use super::mesh::{Paint, Piece};
 
 /// Wood of stocks, grips and bow limbs.
 const WOOD: Paint = Paint::Fixed([0.22, 0.11, 0.05]);
@@ -38,8 +21,72 @@ const PLATE: Paint = Paint::Fixed([0.74, 0.70, 0.62]);
 /// The one warm accent.
 const ACCENT: Paint = Paint::Fixed([0.85, 0.42, 0.10]);
 
+/// The warmer wood of the rifle.
+const RIFLE_WOOD: Paint = Paint::Fixed([0.26, 0.13, 0.06]);
+
+/// The brighter brass of the rifle.
+const RIFLE_BRASS: Paint = Paint::Fixed([0.72, 0.54, 0.16]);
+
+/// The crystal of the rifle's sight.
+const SIGHT: Paint = Paint::Fixed([0.40, 0.85, 1.00]);
+
 /// The barrel's metal.
-const METAL: Paint = Paint::Metal;
+const METAL: Paint = Paint::Own(0);
+
+/// A compact single-shot flintlock pistol: a wooden grip with a brass butt cap, a wooden stock with
+/// a brass lock plate, the barrel, an iron hammer and a brass trigger guard.
+pub(super) const PISTOL: &[Piece] = &[
+    Piece::Prism(
+        [0.0, -0.14, 0.14],
+        [0.0, 0.0, 0.06],
+        [0.024, 0.021],
+        8,
+        WOOD,
+    ),
+    Piece::Prism(
+        [0.0, -0.14, 0.14],
+        [0.0, -0.16, 0.16],
+        [0.028, 0.018],
+        8,
+        BRASS,
+    ),
+    Piece::Box([-0.02, -0.02, -0.18], [0.02, 0.025, 0.07], WOOD),
+    Piece::Box([-0.024, -0.01, -0.04], [0.024, 0.032, 0.06], BRASS),
+    Piece::Prism(
+        [0.0, 0.035, 0.03],
+        [0.0, 0.032, -0.26],
+        [0.017, 0.014],
+        8,
+        METAL,
+    ),
+    Piece::Box([0.016, 0.015, 0.01], [0.030, 0.065, 0.045], IRON),
+    Piece::Box([-0.008, -0.052, -0.025], [0.008, -0.015, 0.035], BRASS),
+];
+
+/// A long four-round bolt-action rifle: a wooden butt with a brass plate, the stock, a brass
+/// receiver, the barrel and its bolt handle, a brass band and a crystal front sight.
+pub(super) const RIFLE: &[Piece] = &[
+    Piece::Box([-0.022, -0.09, 0.14], [0.022, 0.015, 0.36], RIFLE_WOOD),
+    Piece::Box([-0.024, -0.095, 0.35], [0.024, 0.015, 0.375], RIFLE_BRASS),
+    Piece::Box([-0.023, -0.032, -0.22], [0.023, 0.028, 0.15], RIFLE_WOOD),
+    Piece::Box([-0.021, 0.005, -0.04], [0.021, 0.048, 0.13], RIFLE_BRASS),
+    Piece::Prism(
+        [0.0, 0.042, 0.08],
+        [0.0, 0.040, -0.48],
+        [0.019, 0.014],
+        8,
+        METAL,
+    ),
+    Piece::Prism(
+        [0.02, 0.035, 0.06],
+        [0.065, 0.02, 0.07],
+        [0.008, 0.010],
+        6,
+        METAL,
+    ),
+    Piece::Box([-0.024, -0.025, -0.18], [0.024, 0.056, -0.16], RIFLE_BRASS),
+    Piece::Box([-0.007, 0.052, -0.45], [0.007, 0.072, -0.42], SIGHT),
+];
 
 /// A double-barrelled shotgun: wooden stock and forend, an iron action, two barrels side by side
 /// with a brass rib and an accent bead.

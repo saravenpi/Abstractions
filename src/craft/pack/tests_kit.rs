@@ -14,7 +14,8 @@ fn home(seed: u64) -> PlanetSpec {
 }
 
 /// A new pack on the home of the rig gets a spear and a knife knapped from the stone underfoot, each
-/// with its mass and unworn, the spear in the first slot and nothing held, slot 1 drawing the spear, and takes no stone from the pack.
+/// with its mass and unworn, the spear in the first slot and nothing held, slot 1 drawing the spear,
+/// and takes no stone from the pack.
 #[test]
 fn a_new_pack_gets_a_spear_and_a_knife() {
     let planet = home(3);

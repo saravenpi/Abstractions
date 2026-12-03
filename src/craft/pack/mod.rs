@@ -2,6 +2,8 @@
 
 mod bag;
 mod bar;
+mod find;
+mod grid_move;
 mod grid_ops;
 mod item;
 mod kept;
@@ -9,6 +11,7 @@ mod kit;
 mod lend;
 mod load;
 mod make;
+mod migrate;
 mod notice;
 mod pick;
 mod save;
@@ -55,7 +58,7 @@ use crate::craft::armor::Armor;
 use crate::craft::build::{Recipe, Stock};
 use crate::craft::gun::Gun;
 use crate::craft::matter::{Bag, Material, Stuff, WoodKind};
-use slot::units_from_mass;
+use migrate::units_from_mass;
 use tune::CRUMB;
 
 /// A heap of one material.
@@ -119,15 +122,6 @@ impl Default for Pack {
 }
 
 impl Pack {
-    /// Returns the total mass carried in kilograms: tools, guns, armor, the worn backpack and stacks.
-    pub fn mass(&self) -> f32 {
-        let tools: f32 = self.items.iter().map(Item::mass).sum();
-        let guns: f32 = self.guns.iter().map(Gun::mass).sum();
-        let armors: f32 = self.armors.iter().map(|a| a.slot.mass_kg()).sum();
-        let worn = armors + self.backpack.map_or(0.0, Bag::unit_mass);
-        tools + guns + worn + self.stacks.iter().map(|s| s.mass).sum::<f32>()
-    }
-
     /// Adds up to `stack.mass` kilograms within `room` into discrete grid slots, returning added kg.
     pub fn stow(&mut self, stack: Stack, room: f32) -> f32 {
         self.ensure_grid();
@@ -176,55 +170,6 @@ impl Pack {
         }
         self.sync_views();
         id
-    }
-
-    /// Returns the tool with `id`.
-    pub fn item(&self, id: u32) -> Option<&Item> {
-        self.items.iter().find(|item| item.id == id)
-    }
-
-    /// Returns the firearm with `id`.
-    pub fn gun(&self, id: u32) -> Option<&Gun> {
-        self.guns.iter().find(|gun| gun.id == id)
-    }
-
-    /// Returns the armor piece with `id`.
-    pub fn armor(&self, id: u32) -> Option<&Armor> {
-        self.armors.iter().find(|armor| armor.id == id)
-    }
-
-    /// Returns a mutable reference to the firearm with `id`.
-    pub fn gun_mut(&mut self, id: u32) -> Option<&mut Gun> {
-        self.guns.iter_mut().find(|gun| gun.id == id)
-    }
-
-    /// Returns the entry currently selected in the hotbar (`0..6`).
-    pub fn held_entry(&self) -> Option<&SlotEntry> {
-        self.grid.get(self.bar.held).and_then(|s| s.as_ref())
-    }
-
-    /// Returns the held tool, if the selected hotbar slot holds a crafted tool.
-    pub fn held(&self) -> Option<&Item> {
-        match self.held_entry()? {
-            SlotEntry::Tool(id) => self.item(*id),
-            _ => None,
-        }
-    }
-
-    /// Returns the held firearm, if the selected hotbar slot holds a gun.
-    pub fn held_gun(&self) -> Option<&Gun> {
-        match self.held_entry()? {
-            SlotEntry::Gun(id) => self.gun(*id),
-            _ => None,
-        }
-    }
-
-    /// Returns a mutable reference to the held firearm, if the selected hotbar slot holds a gun.
-    pub fn held_gun_mut(&mut self) -> Option<&mut Gun> {
-        let &SlotEntry::Gun(id) = self.held_entry()? else {
-            return None;
-        };
-        self.gun_mut(id)
     }
 
     /// Returns the materials usable by the procedural tool solver.

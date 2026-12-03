@@ -7,6 +7,7 @@ mod clock_tests;
 mod deck;
 #[cfg(test)]
 mod deck_tests;
+pub mod follow;
 mod frame;
 mod gravity;
 mod local;
@@ -23,6 +24,7 @@ pub use clock::{Clock, ClockStep};
 #[cfg(test)]
 pub(crate) use deck::track;
 pub use deck::{Deck, DeckSet};
+pub use follow::Target;
 pub use frame::{FrameSet, on_foot};
 pub use gravity::local_gravity;
 pub use local::{altitude, up};

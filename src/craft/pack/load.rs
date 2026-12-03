@@ -3,6 +3,20 @@
 use bevy::prelude::*;
 
 use super::tune::{CARRY, HOME_GRAVITY, SLOW_FROM, SLOWEST};
+use super::{Item, Pack};
+use crate::craft::gun::Gun;
+use crate::craft::matter::Bag;
+
+impl Pack {
+    /// Returns the total mass carried in kilograms: tools, guns, armor, the worn backpack and stacks.
+    pub fn mass(&self) -> f32 {
+        let tools: f32 = self.items.iter().map(Item::mass).sum();
+        let guns: f32 = self.guns.iter().map(Gun::mass).sum();
+        let armors: f32 = self.armors.iter().map(|a| a.slot.mass_kg()).sum();
+        let worn = armors + self.backpack.map_or(0.0, Bag::unit_mass);
+        tools + guns + worn + self.stacks.iter().map(|s| s.mass).sum::<f32>()
+    }
+}
 
 /// Returns the mass the robot carries under `gravity` metres per second squared, in kilograms: the
 /// frame lifts the same weight everywhere, so the mass falls as 9.81 / g.

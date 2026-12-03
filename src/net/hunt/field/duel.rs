@@ -98,10 +98,11 @@ fn blow_of(
     }
 }
 
-/// Returns the stagger the blow `told` gives the puppet at `body`.
-fn stagger(told: &Told, body: &GlobalTransform) -> Option<Reel> {
-    let local = body.rotation().inverse() * Vec3::from(told.dir);
-    let speed = impulse(told.momentum, ROBOT_KG);
+/// Returns the stagger a blow of `momentum` going `along`, in render space, gives the puppet at
+/// `body`.
+fn stagger(along: Vec3, momentum: f32, body: &GlobalTransform) -> Option<Reel> {
+    let local = body.rotation().inverse() * along;
+    let speed = impulse(momentum, ROBOT_KG);
     reel(speed, capacity(0.0, false), Vec2::new(local.x, -local.z))
 }
 

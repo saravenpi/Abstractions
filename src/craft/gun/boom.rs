@@ -3,19 +3,17 @@
 //! every animal near, raises the dust of the ground and is friendly to nothing: it hurts the robot
 //! that fired it and the robots of the others too.
 
-use abstractions_net::wire::Blow as Told;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::BulletTracer;
 use super::ballistics::{TraceHits, TraceWorld};
 use super::blast::{blast_blow, burst};
+use super::{BulletTracer, RobotStruck};
 use crate::avatar::blow::Blow;
 use crate::combat;
 use crate::condition::luck;
 use crate::effects::{Fling, Quake, Shock};
 use crate::life::TissueKind;
-use crate::net::hooks;
 use crate::player::Player;
 use crate::space::up;
 
@@ -107,7 +105,7 @@ fn singe(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
 /// Hurts the robots of the others that stand within the burst of `tracer` at `at`, through the
 /// network: each judges the blow on its own machine.
 fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
-    let (Some(remotes), Some(link)) = (hits.remotes.as_deref(), hits.link.as_deref_mut()) else {
+    let Some(remotes) = hits.remotes.as_deref() else {
         return;
     };
     for (victim, track) in &remotes.robots {
@@ -117,18 +115,16 @@ fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
         let away = body.translation() - at;
         let joules = blast_blow(away.length(), tracer.blast, tracer.load).energy;
         if joules > 0.0 {
-            hooks::send_blow(
-                link,
-                Told {
-                    victim: *victim,
-                    at: [0.0; 3],
-                    joules,
-                    cut: false,
-                    dir: away.normalize_or(Vec3::Y).to_array(),
-                    momentum: (2.0 * FRAGMENTS * joules).sqrt(),
-                    kind: combat::Blow::Blast.code(),
-                },
-            );
+            hits.robots.write(RobotStruck {
+                victim: *victim,
+                body: body.translation(),
+                at: body.translation(),
+                dir: away.normalize_or(Vec3::Y),
+                joules,
+                cut: false,
+                momentum: (2.0 * FRAGMENTS * joules).sqrt(),
+                kind: combat::Blow::Blast,
+            });
         }
     }
 }

@@ -14,8 +14,7 @@ use super::sense::Sensed;
 use super::sink::fall;
 use crate::home::Base;
 use crate::render::{DayClock, daylight, smoothstep};
-use crate::space::Anchor;
-use crate::view::Target;
+use crate::space::{Anchor, Target};
 use crate::wind::{Thickness, Wind};
 use crate::world::{SEA_LEVEL, Terrain};
 

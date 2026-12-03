@@ -129,7 +129,11 @@ fn slot_grid_caps_at_64_and_migrates_legacy_saves() {
     assert!(p.gun(gun_id).is_some());
     assert!(Burden::of(p.mass(), 22.0).pace < 1.0);
 
-    let legacy_toml = "next = 1\nkitted = true\n[[stacks]]\nstuff = { Mineral = \"Basalt\" }\nmass = 3.0\n[stacks.material]\ndensity = 3000.0\nstiffness = 60.0\nstrength = 25.0\ntoughness = 2.0\nhardness = 6.0\nconductivity = 1.7\n";
+    let legacy_toml = concat!(
+        "next = 1\nkitted = true\n[[stacks]]\nstuff = { Mineral = \"Basalt\" }\nmass = 3.0\n",
+        "[stacks.material]\ndensity = 3000.0\nstiffness = 60.0\nstrength = 25.0\n",
+        "toughness = 2.0\nhardness = 6.0\nconductivity = 1.7\n",
+    );
     let mut migrated: Pack = toml::from_str(legacy_toml).expect("legacy parse");
     migrated.ensure_grid();
     assert_eq!(migrated.count_of(&Stuff::Mineral(Mineral::Basalt)), 12);

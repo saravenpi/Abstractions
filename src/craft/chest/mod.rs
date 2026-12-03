@@ -5,6 +5,7 @@ mod breaking;
 pub mod codec;
 mod open;
 mod place;
+mod prop_mesh;
 mod save;
 mod show;
 mod stack;
@@ -24,6 +25,7 @@ mod tests_station;
 mod ui;
 mod ui_drag;
 mod ui_keys;
+mod ui_move;
 mod ui_ops;
 
 use std::time::Duration;
@@ -169,10 +171,29 @@ fn mouse(app: &mut App) {
     app.add_systems(Update, (pointed.run_if(acted), keys.run_if(keyed)));
 }
 
+/// Registers the drawing of the placed props near the robot and the flicker of torches, after the
+/// chest screen is painted and before the props are saved.
+fn props(app: &mut App) {
+    let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
+    app.add_systems(
+        Update,
+        (
+            show::sync
+                .run_if(sweep.or_else(resource_changed::<ChestWorld>))
+                .run_if(resource_exists::<Anchor>)
+                .run_if(resource_exists::<Assets<Mesh>>)
+                .run_if(resource_exists::<Assets<StandardMaterial>>),
+            show::flicker.run_if(any_with_component::<show::TorchFlame>),
+        )
+            .chain()
+            .after(ui::paint)
+            .before(save::store),
+    );
+}
+
 /// Registers placed chests, flickering torches, dual-grid storage UI, and save hooks.
 pub fn plugin(app: &mut App) {
     stations(app);
-    let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
     let ui_dirty = resource_changed::<ChestWorld>
         .or_else(resource_changed::<Pack>)
         .or_else(resource_changed::<OpenChest>);
@@ -196,15 +217,10 @@ pub fn plugin(app: &mut App) {
                 open::aim_and_open.run_if(prop_near),
                 open::close.run_if(open.clone()),
                 ui::paint.run_if(open.and_then(ui_dirty)),
-                show::sync
-                    .run_if(sweep.or_else(resource_changed::<ChestWorld>))
-                    .run_if(resource_exists::<Anchor>)
-                    .run_if(resource_exists::<Assets<Mesh>>)
-                    .run_if(resource_exists::<Assets<StandardMaterial>>),
-                show::flicker.run_if(any_with_component::<show::TorchFlame>),
                 save::store.run_if(resource_changed::<ChestWorld>),
             )
                 .chain(),
         );
     mouse(app);
+    props(app);
 }

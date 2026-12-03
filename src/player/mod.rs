@@ -37,8 +37,6 @@ mod walk;
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod tests_cursor;
 
 pub use asks::{Intents, SLING};
 pub use controller::Motion;
@@ -131,7 +129,6 @@ pub(super) fn plugin(app: &mut App) {
         .add_plugins((
             spawn::plugin,
             controller::plugin,
-            camera::plugin,
             camera::combat,
             eyes::plugin,
             wake::plugin,

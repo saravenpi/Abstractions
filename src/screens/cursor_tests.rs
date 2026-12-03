@@ -16,7 +16,7 @@ fn app() -> App {
         .insert_state(Screen::Gameplay)
         .init_state::<Computer>()
         .init_state::<ChestScreen>()
-        .add_plugins(super::camera::plugin);
+        .add_plugins(super::cursor::plugin);
     app.world_mut().spawn((Window::default(), PrimaryWindow));
     app.update();
     app

@@ -1,5 +1,5 @@
-//! Procedural 3D triangle geometry for flintlock pistols, mineral rifles, and shared item meshes;
-//! the other firearms are forged in `forge`.
+//! Procedural 3D triangle geometry shared by the item meshes: boxes, prisms and models laid from
+//! tables of pieces. The firearms are forged in `forge`.
 
 use std::f32::consts::TAU;
 
@@ -18,6 +18,43 @@ pub struct Tri {
     pub v: [Vec3; 3],
     /// Linear RGB facet reflectance.
     pub color: [f32; 3],
+}
+
+/// The colour of a piece: a fixed linear RGB, or the colour the model gives a slot of its own
+/// palette, such as the metal of a barrel's mineral or the trim of an armour piece.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Paint {
+    /// A fixed linear RGB reflectance.
+    Fixed([f32; 3]),
+    /// The colour at this index of the palette the model is drawn with.
+    Own(usize),
+}
+
+/// One piece of a model: a box from corner to corner, or a prism from end to end with its two
+/// radii and its number of sides.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Piece {
+    /// An axis-aligned box spanning two corners.
+    Box([f32; 3], [f32; 3], Paint),
+    /// A prism from one end to the other, its radius at each end, its number of sides.
+    Prism([f32; 3], [f32; 3], [f32; 2], usize, Paint),
+}
+
+/// Appends the triangles of every piece of `pieces` to `out`, each [`Paint::Own`] taking its colour
+/// from `palette`.
+pub fn lay(out: &mut Vec<Tri>, pieces: &[Piece], palette: &[[f32; 3]]) {
+    let color = |paint: Paint| match paint {
+        Paint::Fixed(rgb) => rgb,
+        Paint::Own(slot) => palette[slot],
+    };
+    for piece in pieces {
+        match *piece {
+            Piece::Box(lo, hi, paint) => push_box(out, lo.into(), hi.into(), color(paint)),
+            Piece::Prism(a, b, [ra, rb], sides, paint) => {
+                push_prism(out, [a.into(), b.into()], (ra, rb), sides, color(paint));
+            }
+        }
+    }
 }
 
 /// Appends an axis-aligned box spanning `[min..=max]` as 12 outward triangles.
@@ -55,8 +92,7 @@ pub fn push_box(out: &mut Vec<Tri>, min: Vec3, max: Vec3, color: [f32; 3]) {
 /// Appends a capped tapered prism along segment `a..=b` with `sides` radial facets.
 pub fn push_prism(
     out: &mut Vec<Tri>,
-    a: Vec3,
-    b: Vec3,
+    [a, b]: [Vec3; 2],
     (ra, rb): (f32, f32),
     sides: usize,
     color: [f32; 3],
@@ -91,139 +127,22 @@ pub fn push_prism(
     }
 }
 
-/// Builds 3D geometry for a compact single-shot flintlock mineral pistol.
-pub(super) fn pistol_tris(metal: [f32; 3]) -> Vec<Tri> {
-    let mut out = Vec::with_capacity(96);
-    let wood = [0.22, 0.11, 0.05];
-    let brass = [0.68, 0.50, 0.14];
-    let iron = [0.18, 0.19, 0.22];
-    push_prism(
-        &mut out,
-        Vec3::new(0.0, -0.14, 0.14),
-        Vec3::new(0.0, 0.0, 0.06),
-        (0.024, 0.021),
-        8,
-        wood,
+/// Converts flat-shaded triangles into a vertex-colored Bevy [`Mesh`].
+pub fn tris_mesh(tris: &[Tri]) -> Mesh {
+    let n = tris.len() * 3;
+    let (mut pos, mut norm, mut col) = (
+        Vec::with_capacity(n),
+        Vec::with_capacity(n),
+        Vec::with_capacity(n),
     );
-    push_prism(
-        &mut out,
-        Vec3::new(0.0, -0.14, 0.14),
-        Vec3::new(0.0, -0.16, 0.16),
-        (0.028, 0.018),
-        8,
-        brass,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.02, -0.02, -0.18),
-        Vec3::new(0.02, 0.025, 0.07),
-        wood,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.024, -0.01, -0.04),
-        Vec3::new(0.024, 0.032, 0.06),
-        brass,
-    );
-    push_prism(
-        &mut out,
-        Vec3::new(0.0, 0.035, 0.03),
-        Vec3::new(0.0, 0.032, -0.26),
-        (0.017, 0.014),
-        8,
-        metal,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(0.016, 0.015, 0.01),
-        Vec3::new(0.030, 0.065, 0.045),
-        iron,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.008, -0.052, -0.025),
-        Vec3::new(0.008, -0.015, 0.035),
-        brass,
-    );
-    out
-}
-
-/// Builds 3D geometry for a long four-round bolt-action mineral rifle with crystal sights.
-pub(super) fn rifle_tris(metal: [f32; 3]) -> Vec<Tri> {
-    let mut out = Vec::with_capacity(128);
-    let wood = [0.26, 0.13, 0.06];
-    let brass = [0.72, 0.54, 0.16];
-    let sight = [0.40, 0.85, 1.00];
-    push_box(
-        &mut out,
-        Vec3::new(-0.022, -0.09, 0.14),
-        Vec3::new(0.022, 0.015, 0.36),
-        wood,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.024, -0.095, 0.35),
-        Vec3::new(0.024, 0.015, 0.375),
-        brass,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.023, -0.032, -0.22),
-        Vec3::new(0.023, 0.028, 0.15),
-        wood,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.021, 0.005, -0.04),
-        Vec3::new(0.021, 0.048, 0.13),
-        brass,
-    );
-    push_prism(
-        &mut out,
-        Vec3::new(0.0, 0.042, 0.08),
-        Vec3::new(0.0, 0.040, -0.48),
-        (0.019, 0.014),
-        8,
-        metal,
-    );
-    push_prism(
-        &mut out,
-        Vec3::new(0.02, 0.035, 0.06),
-        Vec3::new(0.065, 0.02, 0.07),
-        (0.008, 0.010),
-        6,
-        metal,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.024, -0.025, -0.18),
-        Vec3::new(0.024, 0.056, -0.16),
-        brass,
-    );
-    push_box(
-        &mut out,
-        Vec3::new(-0.007, 0.052, -0.45),
-        Vec3::new(0.007, 0.072, -0.42),
-        sight,
-    );
-    out
-}
-
-/// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.
-pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
-    let tris = gun_tris(kind, barrel);
-    let count = tris.len() * 3;
-    let mut pos = Vec::with_capacity(count);
-    let mut norm = Vec::with_capacity(count);
-    let mut col = Vec::with_capacity(count);
     for tri in tris {
-        let n = (tri.v[1] - tri.v[0])
+        let normal = (tri.v[1] - tri.v[0])
             .cross(tri.v[2] - tri.v[0])
             .normalize_or(Vec3::Y);
         let rgba = [tri.color[0], tri.color[1], tri.color[2], 1.0];
         for v in tri.v {
             pos.push(v.to_array());
-            norm.push(n.to_array());
+            norm.push(normal.to_array());
             col.push(rgba);
         }
     }
@@ -234,5 +153,10 @@ pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, norm)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col)
-    .with_inserted_indices(Indices::U32((0..count as u32).collect()))
+    .with_inserted_indices(Indices::U32((0..n as u32).collect()))
+}
+
+/// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.
+pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
+    tris_mesh(&gun_tris(kind, barrel))
 }

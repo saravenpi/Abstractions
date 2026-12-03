@@ -8,7 +8,7 @@ use bevy::math::Vec3;
 
 use crate::life::flora::{Form, Kind};
 use crate::world::propmesh::cover::{Bark, Leaf};
-use crate::world::propmesh::grown::{Look, clump, girth, narrow, share, slim};
+use crate::world::propmesh::grown::{Look, bark, clump, girth, narrow, share, slim};
 use crate::world::propmesh::tune::LEADER;
 
 /// Height in metres a grown tree and a stalk are built at, their reference height.
@@ -83,6 +83,8 @@ pub struct Recipe {
     pub stem: [f32; 3],
     /// Linear RGB of its leaves, or none while it stands bare.
     pub leaves: Option<[f32; 3]>,
+    /// Linear RGB its sunlit leaves turn to in autumn, out of autumn none.
+    pub blush: Option<[f32; 3]>,
     /// Linear RGB of its flowers, in flower.
     pub flowers: Option<[f32; 3]>,
     /// Linear RGB of its fruit, in fruit.
@@ -125,8 +127,9 @@ fn plain(look: &Look) -> Recipe {
         bark: Bark::Furrowed,
         leaf: Leaf::Spray,
         leaf_size: 0.5,
-        stem: d.paint.stem,
+        stem: bark(&d, age),
         leaves: d.paint.leaves,
+        blush: d.paint.blush,
         flowers: d.paint.flowers,
         fruit: d.paint.fruit,
         snow: false,

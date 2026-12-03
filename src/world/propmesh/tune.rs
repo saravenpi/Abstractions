@@ -31,6 +31,22 @@ pub const CLUMP: (f32, f32) = (0.2, 0.3);
 /// inside of the crown between its leaves, and the far one must be as dark on the whole.
 pub const FAR_SHADE: f32 = 0.3;
 
+/// Share of the way to grey the bark of an old tree goes, and how much paler than the bark that grey is,
+/// unitless: weathered bark and lichen. A grown tree goes 0.35 of the share, a young one none.
+pub const OLD_GREY: (f32, f32) = (0.45, 1.25);
+
+/// Share of the way to its autumn red the leaves of a far crown go, unitless: about as red on the whole as
+/// the near crown, whose sunlit leaves turn first and whose shaded ones stay gold.
+pub const FAR_BLUSH: f32 = 0.2;
+
+/// Share of the way to its autumn red the most sunlit leaf of a near crown goes, unitless: the leaves on
+/// top and on the outside of a crown make the most anthocyanin.
+pub const BLUSH: f32 = 0.9;
+
+/// How much warmer a leaf on the outside of a crown is than one deep inside, as a share of its red against
+/// its blue, unitless: the inside of a crown is lit by green light through leaves and by the blue sky.
+pub const WARM: f32 = 0.16;
+
 /// Crown density, from 0 to 1, from which a crown carries an inner mass and reads as one volume. Under it a
 /// crown is leaf cards on its branches alone, and the sky shows through it: kept for the sparsest species
 /// only, since loose cards against the sky read as see-through leaves.

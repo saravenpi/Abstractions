@@ -22,7 +22,7 @@ pub(in crate::world::propmesh) use book::soup;
 pub use book::{edition, look, page, tris};
 pub use tree::{clump, share};
 
-use super::tune::{NARROW, STOUT, TAPER};
+use super::tune::{NARROW, OLD_GREY, STOUT, TAPER};
 use super::{Plant, VARIANTS};
 use crate::life::flora::Dials;
 use crate::world::shapes::FlatMesh;
@@ -107,6 +107,19 @@ pub fn slim(height: f32) -> f32 {
 /// height makes it, and as stout as the gravity and the wind of its world.
 pub fn girth(dials: &Dials, age: u8) -> f32 {
     slim(dials.stature(age)) * dials.form.stout
+}
+
+/// Returns the linear RGB of the wood of a plant of `dials` at `age`: the bark of a tree turns greyer and
+/// paler as it grows old, by [`OLD_GREY`], as weathered bark and lichen make it; other plants keep their
+/// stem colour.
+pub fn bark(dials: &Dials, age: u8) -> [f32; 3] {
+    let stem = dials.paint.stem;
+    if dials.architecture != 0 {
+        return stem;
+    }
+    let grey = (0.2126 * stem[0] + 0.7152 * stem[1] + 0.0722 * stem[2]) * OLD_GREY.1;
+    let share = OLD_GREY.0 * [0.0, 0.35, 1.0][usize::from(age.min(2))];
+    stem.map(|c| c + (grey - c) * share)
 }
 
 /// Returns the width of the crown of a tree whose trunk is `slim` against its reference crown: a tall

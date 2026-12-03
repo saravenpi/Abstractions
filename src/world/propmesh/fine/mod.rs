@@ -35,6 +35,8 @@ mod tests_joined;
 mod tests_opaque;
 #[cfg(test)]
 mod tests_sway;
+#[cfg(test)]
+mod tests_tint;
 mod trunk;
 
 use std::collections::HashMap;

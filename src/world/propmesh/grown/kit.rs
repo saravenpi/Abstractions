@@ -3,9 +3,10 @@
 
 use bevy::prelude::*;
 
-use super::Look;
 use super::bits::{bead, limb, spike};
+use super::{Look, bark};
 use crate::life::flora::Dials;
+use crate::world::propmesh::tune::FAR_BLUSH;
 use crate::world::shapes::FlatMesh;
 use crate::world::solids::frustum;
 
@@ -70,16 +71,22 @@ impl Kit {
         [c[0] * k, c[1] * k, c[2] * k, 1.0]
     }
 
-    /// Returns the colour of the leaves, or of the stems while the plant stands bare.
+    /// Returns the colour of the leaves, [`FAR_BLUSH`] of the way to their red in autumn, or of the stems
+    /// while the plant stands bare.
     pub fn leaves(&self) -> [f32; 4] {
         let paint = self.dials.paint;
-        self.tone(paint.leaves.unwrap_or(paint.stem))
+        let leaf = match (paint.leaves, paint.blush) {
+            (Some(c), Some(red)) => std::array::from_fn(|i| c[i] + (red[i] - c[i]) * FAR_BLUSH),
+            (Some(c), None) => c,
+            (None, _) => bark(&self.dials, self.age),
+        };
+        self.tone(leaf)
     }
 
     /// Adds a stem from `from` to `to` with the radii `radii` at both ends, in the colour of the stems: a
     /// six sided tube, or a three sided limb where it is thin.
     pub fn stem(&mut self, from: Vec3, to: Vec3, radii: [f32; 2]) {
-        let colour = self.tone(self.dials.paint.stem);
+        let colour = self.tone(bark(&self.dials, self.age));
         match radii[0] < THIN {
             true => limb(&mut self.mesh, from, to, radii, colour),
             false => frustum(&mut self.mesh, from, to, Vec2::from(radii), colour),

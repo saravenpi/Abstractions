@@ -166,7 +166,7 @@ fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
 }
 
 /// Extends `spine` with the chamber of `shape`, swelling and closing again along `yaw`, and returns
-/// its half-width.
+/// the half-width it was meant to reach: a chamber cut short under thin ground never reaches it.
 fn chamber(
     view: &Terrain,
     portal: &CavePortal,
@@ -224,6 +224,6 @@ pub fn build_plan(terrain: &Terrain, portal: CavePortal) -> CavePlan {
         chamber_center: mid.pos,
         chamber_floor_y: mid.pos.y - mid.ry * FLOOR,
         chamber_ceiling_y: mid.pos.y + mid.ry * 0.92,
-        chamber_radius: ch_rx * 0.85,
+        chamber_radius: (ch_rx * 0.85).min(mid.rx),
     }
 }

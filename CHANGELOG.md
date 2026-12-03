@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The habitat door can be closed from the hall while it is open: aim at the doorway, from inside or outside, open or shut.
 
+### Changed
+
+- The outline of the thing you aim at follows only its outer border, with no lines where its parts meet. It is a brighter, more opaque line with a faint dark edge outside it, so it reads on snow and sky as well as on dark ground.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

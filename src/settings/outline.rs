@@ -1,5 +1,5 @@
-//! How the thing the crosshair aims at is outlined: the soft white halo around what the interact
-//! key would use.
+//! How the thing the crosshair aims at is outlined: a light line around the outer border of what
+//! the interact key would use.
 
 use serde::{Deserialize, Serialize};
 
@@ -8,10 +8,10 @@ use serde::{Deserialize, Serialize};
 pub enum Outline {
     /// No outline: the prompt line alone names what is aimed at.
     Off,
-    /// A thin, soft halo about one game pixel wide.
+    /// A light line about one game pixel wide around the outer border, with a faint dark halo.
     #[default]
     Subtle,
-    /// A halo about two game pixels wide, nearly opaque.
+    /// A light line about two game pixels wide, opaque, with a faint dark halo.
     Strong,
 }
 
@@ -28,12 +28,12 @@ impl Outline {
         }
     }
 
-    /// Returns the width of the halo in game pixels and its opacity, or nothing when it is off.
+    /// Returns the width of the line in game pixels and its opacity, or nothing when it is off.
     pub const fn halo(self) -> Option<(f32, f32)> {
         match self {
             Self::Off => None,
-            Self::Subtle => Some((1.25, 0.55)),
-            Self::Strong => Some((2.25, 0.9)),
+            Self::Subtle => Some((1.25, 0.85)),
+            Self::Strong => Some((2.25, 1.0)),
         }
     }
 

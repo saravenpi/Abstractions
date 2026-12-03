@@ -98,8 +98,11 @@ pub const TWIN: Rows = [
 pub const RANGED: [f32; 6] = [0.17, 0.28, 0.25, 0.30, 0.40, 0.30];
 
 /// Least and most factor the build stretches the times of its family by, unitless: a build
-/// heavier than its family usual swings a little slower, never past these.
-pub const PACE: (f32, f32) = (0.8, 1.25);
+/// heavier than its family usual swings a little slower, never past these. The physics puts the
+/// whole head at the tip, so the catalogue sword (0.45 kg at 0.78 m, about 0.31 kg·m² about the
+/// hand) takes about 0.55 s by it against 0.44 for its row; up to 0.15 the cap of 1.25 let that
+/// sword need 0.63 s after a miss before the next blow.
+pub const PACE: (f32, f32) = (0.8, 1.1);
 
 /// Motion values of the moves, in the order of `Kind::ALL`: the factor the energy of the build is
 /// multiplied by for each blow, unitless. Monster Hunter multiplies the raw damage of every move by

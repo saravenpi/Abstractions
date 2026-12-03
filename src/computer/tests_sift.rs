@@ -80,7 +80,7 @@ fn the_filter_takes_letters_and_shows_in_the_header() {
     assert_eq!(empty(0, ""), NOTHING);
     assert_eq!(
         empty(0, "zz"),
-        "No place is called \"zz\". Press Esc to clear the search."
+        "No place is called \"zz\". Press \u{27E6}Esc\u{27E7} to clear the search."
     );
     assert_eq!(empty(3, "zz"), "");
     let by_name = summary("Known universe", (1, 4, 4), ("", Sort::Name));

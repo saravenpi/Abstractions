@@ -21,7 +21,7 @@ use super::tab::Tab;
 use super::view::{Action, Cell, Part, Slot, Status, Summary};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::units::distance_short;
-use crate::ui::{Icon, Tone};
+use crate::ui::{Icon, KeyWords, Tone, theme};
 
 /// Seconds between two refreshes of what changes while flying: the distances of the system tab
 /// and of the route line.
@@ -132,7 +132,7 @@ fn summary(board: &Board) -> String {
 /// The summary line and the sentence of an empty list.
 type Lines<'w, 's> = (
     Query<'w, 's, &'static mut Text, With<Summary>>,
-    Query<'w, 's, &'static mut Text, (With<Empty>, Without<Summary>)>,
+    Query<'w, 's, &'static mut KeyWords, (With<Empty>, Without<Summary>)>,
 );
 
 /// Writes the summary line over the results, and the sentence that says why the list is
@@ -145,16 +145,19 @@ fn tabs(board: Res<Board>, fresh: Query<(), Added<Summary>>, mut lines: Lines) {
         text.set_if_neq(Text(summary(&board)));
     }
     let why = empty(board.lines.len(), &board.filter);
-    for mut text in &mut lines.1 {
-        text.set_if_neq(Text(why.clone()));
+    for mut words in &mut lines.1 {
+        words.set_if_neq(KeyWords::words(why.clone(), theme::TEXT_2));
     }
 }
 
 /// What the route line is drawn from.
 type Route<'w> = (Res<'w, Destination>, Res<'w, RouteStatus>);
 
-/// The lines the course and the progress of the route are written on.
-type Written = Or<(With<Status>, With<Action>)>;
+/// The line of the course and the line of the progress of the route, which names keys.
+type Written<'w, 's> = (
+    Query<'w, 's, &'static mut Text, With<Status>>,
+    Query<'w, 's, &'static mut KeyWords, With<Action>>,
+);
 
 /// State read when writing the route status line.
 type StatusState<'w> = (
@@ -174,7 +177,7 @@ fn status(
     scene: Scene,
     (destination, route): Route,
     mut since: Local<f32>,
-    mut lines: Query<(&mut Text, Has<Action>), Written>,
+    (mut lines, mut action): Written,
 ) {
     *since += time.delta_secs();
     let changed = destination.is_changed() || route.is_changed() || board.is_changed();
@@ -191,9 +194,11 @@ fn status(
     let name = destination.0.map(|target| target.name(&scene.universe));
     let name = name.filter(|_| running(*route));
     let going = name.map_or(String::new(), |name| hud_line(&name, *route, &keys));
-    for (mut text, action) in &mut lines {
-        let wanted = if action { &going } else { &shown };
-        text.set_if_neq(Text(wanted.clone()));
+    for mut text in &mut lines {
+        text.set_if_neq(Text(shown.clone()));
+    }
+    for mut words in &mut action {
+        words.set_if_neq(KeyWords::words(going.clone(), theme::TEXT));
     }
 }
 

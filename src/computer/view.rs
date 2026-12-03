@@ -14,7 +14,7 @@ use bevy::ui::RelativeCursorPosition;
 use super::layout::{BETWEEN, EDGE, LINE_HEIGHT, MARGIN, PAD, SECTION_GAP, SIDE};
 use super::map::field;
 use super::open::Computer;
-use crate::ui::{Blurred, Overlay, Role, text, theme};
+use crate::ui::{Blurred, KeyWords, Overlay, Role, text, theme};
 
 /// What the search box says while nothing is typed.
 pub(super) const SEARCH_HINT: &str = "Search";
@@ -127,11 +127,15 @@ fn line(color: Color) -> impl Bundle {
     (text("", Role::Small, color), TextLayout::no_wrap(), tall)
 }
 
-/// The lines along the bottom of the map: the progress of the route over the course line and
-/// the place under the pointer.
+/// The lines along the bottom of the map: the progress of the route, whose keys are keycaps,
+/// over the course line and the place under the pointer.
 fn foot() -> impl Bundle {
+    let tall = Node {
+        min_height: px(LINE_HEIGHT),
+        ..default()
+    };
     let lines = children![
-        (Action, line(theme::TEXT)),
+        (Action, KeyWords::words("", theme::TEXT), tall),
         (Status, line(theme::TEXT_2)),
         crate::map::coords()
     ];

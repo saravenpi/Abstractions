@@ -22,8 +22,8 @@ pub enum Act {
 /// Slowest speed in metres per second a time to arrival is worked out from.
 pub const SLOWEST: f64 = 1.0;
 
-/// What the card says while no place is selected.
-pub const NO_PLACE: &str = "Click a place to see how to get there.";
+/// What the card says while no place is selected, the click in a keycap.
+pub const NO_PLACE: &str = "\u{27E6}Click\u{27E7} a place to see how to get there.";
 
 /// What the card says when the place is where the player is.
 pub const HERE: &str = "You are here.";

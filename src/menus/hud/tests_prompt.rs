@@ -178,7 +178,7 @@ fn a_cut_and_a_stone_name_themselves() {
 
 /// The cap of the prompt names the key as the layout prints it: the key of walking forward is
 /// W on QWERTY and Z on AZERTY, and a key that prints nothing keeps its name. The sentences of
-/// the course name their keys the same way.
+/// the course name their keys the same way, each marked to show in a keycap.
 #[test]
 fn the_cap_names_the_key_as_the_layout_prints_it() {
     let (keys, french) = (Keymap::default(), KeyLabels::of(Layout::Azerty));
@@ -190,8 +190,8 @@ fn the_cap_names_the_key_as_the_layout_prints_it() {
     let typed = bevy::input::keyboard::Key::Character("a".into());
     learned.learn(keys.ship.turn_left, &typed);
     assert_eq!(learned.label(keys.ship.turn_left), "A");
-    assert_eq!(Keys::of(&keys, &learned).board, "F");
-    assert_eq!(Keys::of(&keys, &french).go, "G");
+    assert_eq!(Keys::of(&keys, &learned).board, crate::ui::mark("F"));
+    assert_eq!(Keys::of(&keys, &french).go, crate::ui::mark("G"));
     let stuck = Block::Landed.words(&Keys::of(&keys, &french));
-    assert_eq!(stuck, "Take off first: hold Space.");
+    assert_eq!(stuck, "Take off first: hold \u{27E6}Space\u{27E7}.");
 }

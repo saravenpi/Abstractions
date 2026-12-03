@@ -12,7 +12,7 @@ use super::typing::SEARCH_KEY;
 use super::view::{Cell, Part, SEARCH_HINT, SearchBox, SearchText, Slot, Summary};
 use crate::ui::units::SHORT_NOTE;
 use crate::ui::{
-    Icon, Look, Role, Selected, Tip, Tone, cell, frame, icon, key_cap, label, text, theme,
+    Icon, KeyWords, Look, Role, Selected, Tip, Tone, cell, frame, icon, key_cap, label, text, theme,
 };
 
 /// Most characters of the name of a result; a longer name is cut short.
@@ -118,7 +118,7 @@ pub(super) fn places() -> impl Bundle {
         },
         Children::spawn(SpawnIter((0..VISIBLE_ROWS).map(row))),
     );
-    let empty = (Empty, text("", Role::Small, theme::TEXT_2));
+    let empty = (Empty, KeyWords::words("", theme::TEXT_2));
     let node = Node {
         width: percent(100),
         flex_direction: FlexDirection::Column,

@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use super::boss::BossCtx;
 use super::boss_arc::range;
 use super::boss_mind::{BossMind, BossSpecial};
+use super::fight::moves::tune::{POUNCE_FAR, ROAR_REACH};
 use super::tune::{CHARGE_FAR, SPIT_NEAR, WAVE_REACH};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
@@ -84,32 +85,39 @@ pub(super) fn growl(ctx: &mut BossCtx, beast: &Beast, species: &Species, rung: R
 }
 
 /// Returns true when an animal `length` metres long reaches a robot `dist` metres off along the
-/// ground with `special`: a stomp when its ring of dust gets there, a charge within a run, a spit
-/// within the range of its spit.
+/// ground with `special`: a stomp and a quake when the ring of dust gets there, a charge within a run,
+/// a spit within the range of its spit, a roar within its cone and a pounce within its leap.
 pub fn reaches(special: BossSpecial, dist: f32, length: f32) -> bool {
     match special {
-        BossSpecial::Stomp => dist <= WAVE_REACH * length,
+        BossSpecial::Stomp | BossSpecial::Quake => dist <= WAVE_REACH * length,
         BossSpecial::Charge => dist <= CHARGE_FAR + length,
         BossSpecial::Spit => dist <= SPIT_NEAR * range(length),
+        BossSpecial::Roar => dist <= ROAR_REACH.0 * length,
+        BossSpecial::Pounce => dist <= POUNCE_FAR * length,
     }
 }
 
 /// Returns the attack an animal `length` metres long starts on a robot `dist` metres off along the
-/// ground, among those its body is `able` to make: a stomp when its ring of dust reaches the robot, a
-/// charge within a run, a spit within the range of its spit, or nothing.
+/// ground, among those its body is `able` to make: a stomp, else a quake, when its ring of dust
+/// reaches the robot; past it a charge within its run, or for a body that cannot charge a pounce
+/// within its leap; a roar within its cone; a spit within the range of its spit; or nothing.
 pub fn pick_special(
     dist: f32,
     length: f32,
     able: impl Fn(BossSpecial) -> bool,
 ) -> Option<BossSpecial> {
-    let near = reaches(BossSpecial::Stomp, dist, length);
+    use BossSpecial::{Charge, Pounce, Quake, Roar, Spit, Stomp};
+    let near = reaches(Stomp, dist, length);
     let wanted = [
-        (near, BossSpecial::Stomp),
+        (near, Stomp),
+        (near, Quake),
+        (!near && reaches(Charge, dist, length), Charge),
         (
-            !near && reaches(BossSpecial::Charge, dist, length),
-            BossSpecial::Charge,
+            !near && !able(Charge) && reaches(Pounce, dist, length),
+            Pounce,
         ),
-        (reaches(BossSpecial::Spit, dist, length), BossSpecial::Spit),
+        (reaches(Roar, dist, length), Roar),
+        (reaches(Spit, dist, length), Spit),
     ];
     let mut fit = wanted
         .into_iter()

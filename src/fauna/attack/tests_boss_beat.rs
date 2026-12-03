@@ -1,4 +1,4 @@
-//! Tests of the beat of the three attacks of the largest animal: it winds up within its windows, an attack
+//! Tests of the beat of the six attacks of the largest animal: it winds up within its windows, an attack
 //! harms only in its strike, the body makes the gesture of each, a charge turns no faster than its
 //! feet grip, and the dust it all throws up stays within the pool of flecks.
 
@@ -13,8 +13,8 @@ use crate::effects::FLECK_SLOTS;
 use crate::fauna::motion::brace::Brace;
 use crate::fauna::rig::planet;
 
-/// The three attacks.
-const ALL: [BossSpecial; 3] = [BossSpecial::Stomp, BossSpecial::Charge, BossSpecial::Spit];
+/// The six attacks.
+const ALL: [BossSpecial; 6] = BossSpecial::ORDER;
 
 /// A beat of one second of wind-up, 0.3 s of strike and 0.8 s of rest.
 const BEAT: Beat = Beat {
@@ -23,10 +23,10 @@ const BEAT: Beat = Beat {
     rest: 0.8,
 };
 
-/// The largest animal is a real fight on every world: its charge and its spit wind up within 0.4 to
-/// 0.7 s, its stomp, its one big attack, within [`BIG_WIND`], however large it is and however weak
-/// the gravity; a smaller body never winds up longer; and each attack leaves a rest a player can
-/// punish. Before 0.14 a large body on a light world wound up for 2.2 to 2.4 s.
+/// The largest animal is a real fight on every world: its charge, its spit, its roar and its pounce
+/// wind up within 0.4 to 0.7 s, its stomp and its quake, its big attacks, within [`BIG_WIND`],
+/// however large it is and however weak the gravity; a smaller body never winds up longer; and each
+/// attack leaves a rest a player can punish. Before 0.14 a large body on a light world wound up for 2.2 to 2.4 s.
 #[test]
 fn the_largest_animal_winds_up_within_its_windows() {
     let (_, globe, life) = planet(true);
@@ -41,7 +41,7 @@ fn the_largest_animal_winds_up_within_its_windows() {
     for gravity in [3.0, globe.gravity() as f32, 25.0] {
         for special in ALL {
             let (heavy, light) = (special.beat(large, gravity), special.beat(&small, gravity));
-            let most = if special == BossSpecial::Stomp {
+            let most = if matches!(special, BossSpecial::Stomp | BossSpecial::Quake) {
                 BIG_WIND
             } else {
                 0.7

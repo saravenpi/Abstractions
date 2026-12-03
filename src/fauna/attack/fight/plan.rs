@@ -1,13 +1,15 @@
-//! Where the largest animal is in its combos, and the way it has seen the robot move, which it aims
-//! the later steps of a combo along.
+//! Where the largest animal is in its combos, the way it has seen the robot move, which it aims the
+//! later steps of a combo along, and its mind: its rage, whether its last blow held, and what the
+//! level of the "Combat" setting asks of it.
 
 use bevy::math::Vec3;
 
+use super::brain::rage::Rage;
 use super::combo::{COMBOS, Step};
-use super::tune::{DRIFT, RUN_MOST};
+use super::tune::{DIALS, DRIFT, Dial, RUN_MOST};
 
 /// Where the largest animal is in its combos, and the way it has seen the robot move.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Plan {
     /// The combo it is in, while a step of it is still to come.
     pub combo: Option<u8>,
@@ -21,6 +23,28 @@ pub struct Plan {
     pub seen: Option<Vec3>,
     /// The way the robot moves along the ground, in metres per second, kept smooth.
     pub drift: Vec3,
+    /// Its rage.
+    pub rage: Rage,
+    /// True when its last move held at its peak: the next one does not.
+    pub held: bool,
+    /// What the level of the "Combat" setting asks of it, as it last read it.
+    pub dial: Dial,
+}
+
+impl Default for Plan {
+    fn default() -> Self {
+        Self {
+            combo: None,
+            step: 0,
+            last: None,
+            wait: 0.0,
+            seen: None,
+            drift: Vec3::ZERO,
+            rage: Rage::default(),
+            held: false,
+            dial: DIALS[1],
+        }
+    }
 }
 
 impl Plan {

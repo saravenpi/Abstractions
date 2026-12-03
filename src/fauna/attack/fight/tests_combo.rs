@@ -1,10 +1,13 @@
 //! Tests of the combos of the largest animal: their shape, how one is picked, the ceiling on the
-//! time between two of its attacks, and the way it reads the robot moving.
+//! time between two of its attacks, and the way it reads the robot moving. The new combos are made
+//! by some body, end in the long rest, keep the wind-up over its floor at Hard, and a boss tired
+//! after its rage still attacks within the ceiling.
 
 use bevy::math::Vec3;
 
 use super::super::boss_foe::pick_special;
 use super::super::boss_mind::{BossMind, BossSpecial};
+use super::brain::rage::Rage;
 use super::combo::{Band, COMBOS, Step, band, choose};
 use super::moves::Move;
 use super::plan::Plan;
@@ -13,7 +16,15 @@ use super::tune::{GRIT, STEP_WAIT};
 /// Most seconds between two attacks of the largest animal in a fight, at any level of the "Combat"
 /// setting: the wait between two combos or two steps, and a step that waits for the robot to come
 /// within its reach.
-const CEILING: f32 = 3.0;
+pub(super) const CEILING: f32 = 3.0;
+
+/// The specials only a body that walks makes.
+const LEGGED: [BossSpecial; 4] = [
+    BossSpecial::Stomp,
+    BossSpecial::Charge,
+    BossSpecial::Quake,
+    BossSpecial::Pounce,
+];
 
 /// Every combo has one to three steps with no gap between them, starts at once, waits at most 0.6 s
 /// before a step, and every place the robot can be has a combo from the first phase. The grab comes
@@ -73,12 +84,7 @@ fn a_combo_fits_the_robot_and_is_not_repeated() {
             }
         }
     }
-    let legless = |step: Step| {
-        !matches!(
-            step,
-            Step::Special(BossSpecial::Stomp | BossSpecial::Charge)
-        )
-    };
+    let legless = |step: Step| !LEGGED.iter().any(|s| step == Step::Special(*s));
     let far = choose((Band::Far, 1), None, 0.0, legless).expect("a spit alone");
     assert_eq!(
         COMBOS[usize::from(far)].steps[0],
@@ -100,12 +106,12 @@ fn the_band_follows_the_reach_of_the_specials() {
     assert_eq!(band((5000.0, length, false), pick), None);
 }
 
-/// Returns the most seconds the largest animal in `phase` waits between two attacks through every
-/// combo at `grit`: the beat before a step and the wait for the robot to come within its reach, or
-/// the rest after the last step.
-fn longest(grit: f32, phase: u8) -> f32 {
+/// Returns the most seconds the largest animal in `phase` with `rage` waits between two attacks
+/// through every combo at `grit`: the beat before a step and the wait for the robot to come within
+/// its reach, or the rest after the last step.
+pub(super) fn longest(grit: f32, phase: u8, rage: Rage) -> f32 {
     let mut mind = BossMind::new();
-    mind.phase = phase;
+    (mind.phase, mind.plan.rage) = (phase, rage);
     let mut most = 0.0_f32;
     for combo in 0..COMBOS.len() {
         mind.plan.start(combo as u8);
@@ -128,14 +134,14 @@ fn longest(grit: f32, phase: u8) -> f32 {
 #[test]
 fn the_wait_between_two_attacks_stays_under_a_ceiling() {
     for (grit, phase) in GRIT.into_iter().flat_map(|g| [(g, 1), (g, 2)]) {
-        let wait = longest(grit, phase);
+        let wait = longest(grit, phase, Rage::default());
         assert!(wait <= CEILING, "grit {grit} phase {phase}: {wait} s");
     }
     let mut wounded = BossMind::new();
     let whole = wounded.cooldown();
     assert!(wounded.check_enrage(0.4) && !wounded.check_enrage(0.1));
     assert!(wounded.cooldown() < whole && wounded.special_cd <= wounded.cooldown());
-    assert!(longest(1.0, 2) < longest(1.0, 1));
+    assert!(longest(1.0, 2, Rage::default()) < longest(1.0, 1, Rage::default()));
 }
 
 /// The animal keeps the way the robot runs, smoothly and no faster than a robot runs, so the later

@@ -92,6 +92,7 @@ pub fn room(plan: &CavePlan, placed: &Placed) -> (Spot, CaveBound) {
         tilt: Vec2::new(slope(Vec2::X), slope(Vec2::Y)),
         center: Vec2::ZERO,
         radius,
+        height: plan.chamber_ceiling_y - plan.chamber_floor_y,
     };
     (spot, bound)
 }

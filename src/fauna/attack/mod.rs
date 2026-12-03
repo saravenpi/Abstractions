@@ -8,8 +8,11 @@
 //! [`brace`]) and send a [`crate::avatar::blow::Blow`] when it lands ([`pounce`], [`land`]). A blow
 //! lands only where the part that strikes, as it is drawn, touches the robot ([`touch`]), and an
 //! animal goes for what its drawn body reaches ([`span`]). The largest animal of a planet strings its
-//! attacks into combos ([`boss_plan`]) and adds three of its own ([`boss`]): a stomp, a charge and a
-//! spit, each a gesture of its body with a wind-up, a strike and a rest ([`boss_special`]). Each
+//! attacks into combos ([`boss_plan`]) and adds six of its own ([`boss`]): a stomp, a charge, a
+//! spit, a roar ([`boss_roar`]), a quake ([`boss_quake`]) and a pounce ([`boss_pounce`]), each a
+//! gesture of its body with a wind-up, a strike and a rest ([`boss_special`]). A slam and a rear
+//! strike the disc of ground they shake ([`slam`], [`area`]), and a fast blow is swept along its way
+//! ([`trail`]). Each
 //! phase of every attack goes out as a [`crate::combat::Swing`]. Each harms only in its strike and only
 //! through what the player sees: the forefeet and the ring of dust they raise ([`wave`]), the head end
 //! of a body that runs and turns only as its feet grip ([`boss_charge`]), the globs of a spit on
@@ -18,9 +21,11 @@
 
 mod aim;
 mod anatomy;
+mod area;
 mod boss;
 mod boss_acts;
 mod boss_arc;
+mod boss_beat;
 mod boss_charge;
 mod boss_dust;
 mod boss_foe;
@@ -28,6 +33,9 @@ mod boss_fx;
 mod boss_loot;
 mod boss_mind;
 mod boss_plan;
+mod boss_pounce;
+mod boss_quake;
+mod boss_roar;
 mod boss_special;
 mod boss_told;
 mod brace;
@@ -38,6 +46,7 @@ mod force;
 mod fracture;
 mod gesture;
 mod harm;
+mod hold;
 mod kinds;
 mod land;
 mod limbs;
@@ -45,19 +54,25 @@ mod poised;
 mod pounce;
 mod raise;
 mod rest;
+#[cfg(test)]
+mod rig;
 mod ring;
+mod slam;
 mod slay;
 mod slump;
 mod span;
 mod startle;
 mod timing;
 mod touch;
+mod trail;
 mod tread;
 pub mod tune;
 mod wave;
 
 #[cfg(test)]
 mod tests_aim;
+#[cfg(test)]
+mod tests_area;
 #[cfg(test)]
 mod tests_attack;
 #[cfg(test)]
@@ -74,6 +89,8 @@ mod tests_brace;
 mod tests_break;
 #[cfg(test)]
 mod tests_close;
+#[cfg(test)]
+mod tests_fit;
 #[cfg(test)]
 mod tests_flinch;
 #[cfg(test)]
@@ -151,6 +168,10 @@ pub(super) fn plugin(app: &mut App) {
                 .before(walk)
                 .run_if(super::gate::living)
                 .run_if(any_with_component::<BossMind>),
+            slam::slam
+                .after(pounce::attack)
+                .before(walk)
+                .run_if(any_with_component::<Attacking>),
             wave::spread.run_if(any_with_component::<wave::Wave>),
             boss_fx::tick_projectiles.run_if(any_with_component::<boss_fx::BossProjectile>),
             gesture::gesture

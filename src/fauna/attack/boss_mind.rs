@@ -1,5 +1,5 @@
 //! The state of the largest animal of a planet in a fight: how hurt it is, when it may attack again,
-//! the attack it is making and where it is in its combo.
+//! the attack it is making, where it is in its combo, and its rage.
 
 use bevy::prelude::*;
 
@@ -64,25 +64,30 @@ impl BossMind {
         }
     }
 
-    /// Marks the animal wounded when `hp_share` is under a half, which brings its next combo closer,
-    /// and returns true on the frame it happens, once.
+    /// Marks the animal wounded when `hp_share` is under a half, and enraged when its rage wakes
+    /// (see [`super::fight::brain::rage::Rage::wake`]): either brings its next combo closer. Returns
+    /// true on the frame either happens, once, so it growls.
     pub fn check_enrage(&mut self, hp_share: f32) -> bool {
-        if self.phase == 1 && hp_share < 0.5 {
+        let raged = self.plan.rage.wake(hp_share);
+        let wounded = self.phase == 1 && hp_share < 0.5;
+        if wounded {
             self.phase = 2;
-            self.special_cd = self.special_cd.min(self.cooldown());
-            return true;
         }
-        false
+        if wounded || raged {
+            self.special_cd = self.special_cd.min(self.cooldown());
+        }
+        wounded || raged
     }
 
     /// Returns the seconds between two combos at the Normal level of the "Combat" setting: fewer
-    /// once it is wounded.
+    /// once it is wounded, fewer still while enraged, and more while tired after its rage.
     pub fn cooldown(&self) -> f32 {
-        if self.phase >= 2 {
+        let rest = if self.phase >= 2 {
             COMBO_REST.1
         } else {
             COMBO_REST.0
-        }
+        };
+        rest * self.plan.rage.pace()
     }
 
     /// Returns how many globs one [`BossSpecial::Spit`] throws: 3, and 5 once it is wounded.

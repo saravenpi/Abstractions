@@ -69,7 +69,7 @@ pub fn muzzle(motion: &Motion, body: &Body) -> Vec3 {
 
 /// Returns the blow of a forefoot of `beast` of `species` on the robot of `scene`: the leg comes down
 /// at the speed the reared front falls to, and the robot takes it as a free body.
-fn tread(ctx: &BossCtx, beast: &Beast, species: &Species, scene: &Scene) -> Blow {
+pub(super) fn tread(ctx: &BossCtx, beast: &Beast, species: &Species, scene: &Scene) -> Blow {
     let fall = contact(
         Kind::Trample,
         (f32::MAX, 0.0),
@@ -89,18 +89,17 @@ fn tread(ctx: &BossCtx, beast: &Beast, species: &Species, scene: &Scene) -> Blow
     }
 }
 
-/// Lands the forefeet of `beast` of `species`: the thud of the ground, clods of it thrown up from
-/// under the feet in its own colour, and a ring of its dust that runs out from there. A robot the
-/// feet already `struck` is not struck again by the ring.
-fn land(ctx: &mut BossCtx, beast: &Beast, species: &Species, (gravity, struck): (f32, bool)) {
-    let feet = forefeet(&beast.motion, &species.body);
+/// Thumps the ground under `feet`, in the frame of `beast` of `species`, under `gravity`: the thud of
+/// the ground and clods of it thrown up in its own colour, which it returns.
+pub(super) fn thump(
+    ctx: &mut BossCtx,
+    (beast, species): (&Beast, &Species),
+    (feet, gravity): (Vec3, f32),
+) -> [f32; 3] {
     let pos = beast.spot.planet(feet);
     let (at, colour) = (ctx.anchor.to_render(pos), ground_colour(&ctx.terrain, pos));
-    let fall = contact(
-        Kind::Trample,
-        (f32::MAX, 0.0),
-        (species.body.length, gravity),
-    );
+    let length = species.body.length;
+    let fall = contact(Kind::Trample, (f32::MAX, 0.0), (length, gravity));
     let weight = species.history.mass * Kind::Swipe.share();
     let shake = joules(Kind::Swipe, species.history.mass, fall);
     ctx.sounds.write(thud(at, shake, (weight, false)));
@@ -114,11 +113,26 @@ fn land(ctx: &mut BossCtx, beast: &Beast, species: &Species, (gravity, struck): 
     };
     let flecks = count(FLECKS.0, ctx.calm());
     throw(&mut ctx.flings, &dust, flecks);
+    colour
+}
+
+/// Lands the forefeet of `beast` of `species`: the ground thumps (see [`thump`]) and a ring of its
+/// dust runs out from there, starting `start` of its reach out. A robot the feet already `struck` is
+/// not struck again by the ring.
+pub(super) fn land(
+    ctx: &mut BossCtx,
+    beast: &Beast,
+    species: &Species,
+    (gravity, struck, start): (f32, bool, f32),
+) {
+    let feet = forefeet(&beast.motion, &species.body);
+    let colour = thump(ctx, (beast, species), (feet, gravity));
+    let reach = WAVE_REACH * species.body.length;
     let ring = Wave {
         spot: beast.spot,
         centre: feet.xz(),
-        radius: 0.0,
-        reach: WAVE_REACH * species.body.length,
+        radius: start * reach,
+        reach,
         struck,
     };
     let assets = (&mut *ctx.meshes, &mut *ctx.materials);
@@ -146,7 +160,7 @@ pub(super) fn step_stomp(
     }
     if t >= beat.wind + beat.strike && !mind.sent {
         mind.sent = true;
-        land(ctx, beast, species, (scene.gravity, mind.landed));
+        land(ctx, beast, species, (scene.gravity, mind.landed, 0.0));
     }
 }
 

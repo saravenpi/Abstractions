@@ -2,17 +2,24 @@
 //! wait is over, it picks a combo by where the robot is (`super::fight::combo`), then starts each
 //! step in turn: one of its own attacks, or a move of its body, which it cuts short to go on with the
 //! combo. A step that does not reach the robot yet waits for it while the animal closes in, then is
-//! dropped. Between combos it stalks the robot close, circling; it never stands off. Its attacks
-//! stop tracking the robot late in their wind-up and aim where the robot was going.
+//! dropped. A step starts only where the ground has room for it. Between combos it stalks the robot close,
+//! circling; it never stands off. Its attacks track the robot through their wind-up, commit by the
+//! level of the "Combat" setting and aim where the robot was going. A move of its body may hold at its
+//! peak or feint as the brain draws it, and an enraged animal makes the combos of its wounded phase.
 
 use bevy::prelude::*;
 
 use super::boss::{BossCtx, Fighting, Scene};
 use super::boss_foe::{pick_special, reaches};
 use super::boss_mind::{BossMind, BossSpecial};
+use super::fight::brain::ground::felt;
+use super::fight::brain::tune::{DODGY, EARLY_TWICE, TIRED_SLOW};
+use super::fight::brain::vary::{odds, vary};
+use super::fight::brain::{committed, late, special};
 use super::fight::combo::{Band, Step, band, choose};
+use super::fight::moves::Move;
+use super::fight::plan::Plan;
 use super::fight::tune::{BEHIND, LEAD, ROLL, STALK, STEP_WAIT};
-use super::fight::turns::committed;
 use super::foe::shape;
 use super::span::Drawn;
 use super::timing::Attacking;
@@ -21,6 +28,7 @@ use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
 use crate::fauna::senses::Stance;
 use crate::life::Species;
+use crate::world::Terrain;
 
 /// Returns the swing of the attack `special` of the animal `entity` when it entered a phase it has not
 /// told yet, and marks it told: the stomp and the charge are heavy, and no special can be parried,
@@ -62,21 +70,24 @@ fn cut(
 }
 
 /// Starts the combo `beast` of `species` makes on the robot of `scene`, by where the robot is, and
-/// returns true; a robot behind a body with no attack behind it gets one of those in front.
+/// returns true; a robot behind a body with no attack behind it gets one of those in front. An
+/// enraged animal makes the combos of its wounded phase.
 fn plan(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) -> bool {
     let (gap, facing) = shape(beast, scene.foe.1);
     let behind = facing.dot(gap.normalize_or_zero()) < BEHIND;
     let broken = beast.wits.broken;
-    let can = |step: Step| match step {
-        Step::Special(special) => special.can(species, broken),
-        Step::Move(mv) => mv.can(species, broken),
-    };
+    let can = |step: Step| step.can(species, broken);
     let pick = |dist: f32, length: f32| pick_special(dist, length, |_| true);
     let Some(band) = band((gap.length(), species.body.length, behind), pick) else {
         return false;
     };
     let roll = (beast.motion.time * ROLL).fract();
-    let chosen = |b: Band| choose((b, mind.phase), mind.plan.last, roll, can);
+    let phase = if mind.plan.rage.angry() {
+        2
+    } else {
+        mind.phase
+    };
+    let chosen = |b: Band| choose((b, phase), mind.plan.last, roll, can);
     let found =
         chosen(band).or_else(|| (band == Band::Behind).then(|| chosen(Band::Near)).flatten());
     let Some(combo) = found else {
@@ -86,19 +97,48 @@ fn plan(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) ->
     true
 }
 
-/// Returns true when the step `step` of `beast` of `species` reaches the robot of `scene` now.
-fn ready(step: Step, (beast, species): (&Beast, &Species), scene: &Scene) -> bool {
+/// Returns true when the step `step` of `beast` of `species` reaches the robot of `scene` now on the
+/// ground of `terrain`, which has room for it: a charge needs the run its body charge needs.
+fn ready(
+    step: Step,
+    (beast, species): (&Beast, &Species),
+    scene: &Scene,
+    terrain: &Terrain,
+) -> bool {
     let (gap, facing) = shape(beast, scene.foe.1);
-    let broken = beast.wits.broken;
-    match step {
-        Step::Special(special) => {
-            special.can(species, broken) && reaches(special, gap.length(), species.body.length)
+    let (drawn, g) = (Drawn::of(beast, species), scene.gravity);
+    let (reach, body) = match step {
+        Step::Special(s) => {
+            let runs = (s == BossSpecial::Charge).then_some(Move::Charge);
+            (reaches(s, gap.length(), species.body.length), runs)
         }
-        Step::Move(mv) => {
-            let drawn = Drawn::of(beast, species);
-            mv.can(species, broken) && mv.kind().fits(&drawn, (gap, facing))
-        }
-    }
+        Step::Move(mv) => (mv.fits(&drawn, (gap, facing), g), Some(mv)),
+    };
+    let at = (beast.motion.root.at, gap);
+    let room = |mv: Move| felt(beast, terrain, |ground| mv.room(ground, &drawn, at, g));
+    step.can(species, beast.wits.broken) && reach && body.is_none_or(room)
+}
+
+/// Returns `mv` begun by the largest animal `beast` with `plan` in `world`, at universe second `now`,
+/// after `dodged` recent dodges: held or a feint as the brain draws it, slower while tired.
+fn varied(
+    mv: Move,
+    (beast, plan): (&Beast, &mut Plan),
+    length: f32,
+    world: (f32, f32),
+    (now, dodged): (f64, usize),
+) -> Attacking {
+    let maker = (length, true);
+    let slow = if plan.rage.tired() { TIRED_SLOW } else { 1.0 };
+    let world = (world.0, world.1 * slow);
+    let wind = Attacking::of(mv, maker, world).wind;
+    let early = if dodged >= DODGY { EARLY_TWICE } else { 0 };
+    let chance = odds(&plan.dial, (early, plan.rage.angry()), plan.held);
+    let (hold, feint) = vary(beast.lead.key(), now, (chance, plan.dial.feint), wind);
+    plan.held = hold > 0.0;
+    let mut attack = Attacking::varied(mv, maker, world, (hold, feint));
+    attack.recover *= slow;
+    attack
 }
 
 /// Starts the step `step` of the combo of the animal `entity` when it reaches the robot, aimed ahead
@@ -112,7 +152,7 @@ fn start(
     scene: &Scene,
 ) {
     let grit = ctx.rhythm.grit();
-    if !ready(step, (beast, species), scene) {
+    if !ready(step, (beast, species), scene, &ctx.terrain) {
         mind.plan.wait += scene.dt;
         if mind.plan.wait > STEP_WAIT {
             mind.plan.advance();
@@ -124,8 +164,9 @@ fn start(
         mind.foe = scene.foe.0;
         mind.plan.advance();
     } else if let Step::Move(mv) = step {
-        let maker = (species.body.length, true);
-        let attack = Attacking::of(mv, maker, (scene.gravity, grit));
+        let seen = (ctx.rhythm.now(), ctx.rhythm.read().dodged());
+        let made = (beast, &mut mind.plan);
+        let attack = varied(mv, made, species.body.length, (scene.gravity, grit), seen);
         ctx.commands.entity(entity).insert(attack);
         mind.plan.advance();
     }
@@ -135,14 +176,17 @@ fn start(
 }
 
 /// Goes on with the fight of the animal of `species` when it makes none of its own attacks: it cuts
-/// its move short to go on with its combo, counts its wait down, and on the machine that steers it
-/// starts its next step, or a new combo, when it is engaged and its wait is over.
+/// its move short to go on with its combo, counts its wait down, reads the level of the "Combat"
+/// setting, and on the machine that steers it starts its next step, or a new combo, when it is
+/// engaged and its wait is over.
 pub(super) fn next(
     ctx: &mut BossCtx,
     (entity, beast, mind, attacking): Fighting,
     species: &Species,
     scene: &Scene,
 ) {
+    let dial = ctx.rhythm.dial();
+    (mind.plan.dial, mind.plan.rage.on) = (dial, dial.rage);
     if let Some(attack) = attacking {
         cut(ctx, (entity, mind), attack, scene.owned);
         return;
@@ -162,21 +206,22 @@ pub(super) fn next(
 }
 
 /// Sets the stand of `beast`, `length` metres long, for the fight its `mind` is in: planted while it
-/// winds up, strikes or rests in place, committed late in a wind-up to where the robot of `scene` is
-/// going, at its strike while a combo goes on, and stalking close and circling between two combos. It
-/// always chases a robot that backs off.
+/// winds up, strikes or rests in place, committed in a wind-up, by the level of the "Combat" setting,
+/// to where the robot of `scene` is going, at its strike while a combo goes on, and stalking close
+/// and circling between two combos. It always chases a robot that backs off. Its rage runs on.
 pub(super) fn stand(
     (beast, length): (&mut Beast, f32),
-    mind: &BossMind,
+    mind: &mut BossMind,
     attacking: Option<&Attacking>,
     scene: &Scene,
 ) {
+    mind.plan.rage.tick(scene.dt);
     let running = mind.active == Some(BossSpecial::Charge) && mind.beat.striking(mind.timer);
-    let planted =
-        (mind.active.is_some() && !running) || attacking.is_some_and(|a| !a.kind.dashes());
-    let late = match (mind.active, attacking) {
-        (Some(_), _) => committed(mind.timer, mind.beat.wind),
-        (None, Some(a)) => committed(a.t, a.wind),
+    let planted = (mind.active.is_some() && !running) || attacking.is_some_and(|a| !a.mv.dashes());
+    let dial = &mind.plan.dial;
+    let fixed = match (mind.active, attacking) {
+        (Some(s), _) => late(special(s), (mind.timer, mind.beat.wind), dial),
+        (None, Some(a)) => committed(a, dial),
         (None, None) => false,
     };
     let ahead = scene.foe.1 + mind.plan.drift * LEAD;
@@ -190,7 +235,7 @@ pub(super) fn stand(
     beast.mood.stand = Stand {
         turn: true,
         still: planted,
-        aim: (planted && late).then(|| beast.mood.stand.aim.unwrap_or(ahead)),
+        aim: (planted && fixed).then(|| beast.mood.stand.aim.unwrap_or(ahead)),
         hold: idle * STALK.0 * length,
         side: idle * way * STALK.1,
         chase: true,

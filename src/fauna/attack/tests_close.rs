@@ -1,6 +1,7 @@
 //! Tests of closing in, run through the walk and the attacks as the game runs them: an animal that
 //! goes for the robot runs up to where its attack reaches and lands a blow, and one that stands its
-//! ground goes for a robot that comes within its guard, never for one far off.
+//! ground goes for a robot that comes within its guard, never for one far off. A run at the robot
+//! across a ledge or into a rock is refused before it starts.
 
 use std::time::Duration;
 
@@ -9,22 +10,26 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
+use super::fight::moves::Move;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
+use super::rig::{G, flat, on, open};
 use super::span::Drawn;
 use super::timing::Attacking;
-use crate::audio::Impact;
+use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
-use crate::combat::Swing;
+use crate::combat::{Evade, Swing};
 use crate::fauna::beast::Beast;
 use crate::fauna::rig::app_of;
+use crate::fauna::rig::planet;
 use crate::fauna::senses::{Focus, Stance};
 use crate::fauna::stage::{put, run};
 use crate::fauna::walk::walk;
 use crate::fauna::want::Lead;
 use crate::life::Species;
 use crate::life::body::Locomotion;
+use crate::life::body::frames;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
 use crate::space::Clock;
 use crate::world::Terrain;
@@ -48,7 +53,9 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     assert!(herd.is_some(), "no herd of walkers that bite");
     app.add_message::<Blow>()
         .add_message::<Impact>()
-        .add_message::<Swing>();
+        .add_message::<Swing>()
+        .add_message::<Evade>()
+        .add_message::<Sound>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let world = app.world_mut();
     let mut beasts = world.query::<&Beast>();
@@ -146,4 +153,41 @@ fn a_standing_animal_goes_for_a_robot_too_near() {
     let (least, blows) = hold(&mut app, (key, Stance::Threaten), near, 4.0);
     println!("closed to {least:.2} m, bite reach {reach:.2} m, {blows} blows");
     assert!(blows > 0, "no blow on a robot {} m off", reach + 2.0);
+}
+
+/// The largest animal of the rig planet refuses a charge at a robot past a 4 m drop one body length
+/// ahead, but charges a robot on the near side of it, and on flat ground charges no robot past a
+/// rock its whiskers felt.
+#[test]
+fn a_charge_over_a_ledge_is_refused() {
+    let (_, _, life) = planet(true);
+    let life = life.expect("the home planet lives");
+    let boss = life
+        .species
+        .iter()
+        .find(|s| s.boss)
+        .expect("a largest animal");
+    let rest = frames(&boss.body.parts);
+    let drawn = Drawn {
+        body: &boss.body,
+        rest: &rest,
+    };
+    let edge = 1.5 * boss.body.length;
+    let ledge = move |p: Vec2| if p.x > edge { -4.0 } else { 0.0 };
+    let ground = on(&ledge, &open, None);
+    let (past, near) = (Vec2::X * (edge + 6.0), Vec2::X * 0.4 * edge);
+    assert!(
+        !Move::Charge.room(&ground, &drawn, (Vec3::ZERO, past), G),
+        "ran off the ledge"
+    );
+    assert!(
+        Move::Charge.room(&ground, &drawn, (Vec3::ZERO, near), G),
+        "refused the near side"
+    );
+    let rock = |_: Vec2| 0.2 * edge;
+    let blocked = on(&flat, &rock, None);
+    assert!(
+        !Move::Charge.room(&blocked, &drawn, (Vec3::ZERO, past), G),
+        "ran into a rock"
+    );
 }

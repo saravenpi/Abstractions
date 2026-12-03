@@ -1,5 +1,7 @@
-//! The water a source churns: spray and bubbles in a pool of flecks, wakes and ripple rings in one
-//! pooled mesh of foam, each thrown from the wash, the speed and the jet of the source.
+//! The water a source churns: spray and bubbles in a pool of flecks, the mist over the spray as soft
+//! sprites, wakes and ripple rings in one pooled mesh of foam, each thrown from the wash, the speed and
+//! the jet of the source. The spray of a ship skimming low is a rooster tail: drops stretched along
+//! their flight under a lit white mist, over a foam wake.
 
 mod arms;
 mod churn;
@@ -8,6 +10,8 @@ mod foam;
 mod material;
 #[cfg(test)]
 mod tests_cost;
+#[cfg(test)]
+mod tests_mist;
 #[cfg(test)]
 mod tests_spray;
 mod throw;

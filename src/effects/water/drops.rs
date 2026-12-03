@@ -1,4 +1,6 @@
-//! The pooled spray flecks and bubbles: thrown by the churn of a source, then left to fly.
+//! The pooled spray flecks and bubbles: thrown by the churn of a source, then left to fly. Both are
+//! soft round discs, blended and fading to clear at their rim; a spray fleck is stretched along its
+//! flight and glossy, a drop of water and not a card.
 
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
@@ -6,7 +8,7 @@ use bevy::prelude::*;
 use super::super::eye::Eye;
 use super::super::kind::Kind;
 use super::super::pool::Pool;
-use super::tune::{BUBBLE_RISE, DROP_SIZE, DROPS, SPRAY_DRAG};
+use super::tune::{BUBBLE_RISE, DROP_SIZE, DROP_STRETCH, DROPS, SPRAY_DRAG};
 use crate::screens::Screen;
 use crate::space::Rebased;
 
@@ -113,6 +115,21 @@ pub fn flying(drop: &Drop) -> bool {
     drop.age < drop.life && wet == drop.bubble
 }
 
+/// Returns the turn and the scale of `drop` of `size` metres seen from `eye`: a bubble is a round disc
+/// facing the eye, a spray fleck a disc facing the eye stretched along its flight by its speed over
+/// [`DROP_STRETCH`] seconds, so the spray of a rooster tail reads as drops in flight, never as cards.
+pub fn face(drop: &Drop, size: f32, eye: &Eye, at: Vec3) -> (Quat, Vec3) {
+    let toward = (eye.at - at).normalize_or(eye.rot * Vec3::Z);
+    let along = drop.velocity - toward * drop.velocity.dot(toward);
+    if drop.bubble || along.length_squared() < 1e-6 {
+        return (eye.rot, Vec3::new(size, size, 1.0));
+    }
+    let up = along.normalize();
+    let turn = Quat::from_mat3(&Mat3::from_cols(up.cross(toward), up, toward));
+    let long = size + drop.velocity.length() * DROP_STRETCH;
+    (turn, Vec3::new(size, long, 1.0))
+}
+
 /// Moves every flying drop, facing the eye, and parks the ones that end.
 pub fn step(
     time: Res<Time>,
@@ -137,8 +154,8 @@ pub fn step(
         let size = [DROP_SIZE.0, DROP_SIZE.1][usize::from(drop.bubble)];
         let fade = ((drop.life - drop.age) * 3.0).clamp(0.0, 1.0);
         transform.translation += moved;
-        transform.rotation = eye.rot;
-        transform.scale = Vec3::new(size * fade, size * fade, 1.0);
+        let (turn, scale) = face(&drop, size * fade, &eye, transform.translation);
+        (transform.rotation, transform.scale) = (turn, scale);
     }
     drops.awake = awake;
 }

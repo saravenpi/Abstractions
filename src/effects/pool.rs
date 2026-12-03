@@ -113,6 +113,16 @@ fn matte(rgb: [f32; 3], unlit: bool, alpha_mode: AlphaMode) -> StandardMaterial 
     }
 }
 
+/// Returns the material of a speck of `kind` in `rgb`, `unlit` or not: blended so its disc fades at its
+/// rim, and glossy for water (spray, bubbles, rain), which shines as a wet thing does.
+fn speck(kind: Kind, rgb: [f32; 3], unlit: bool) -> StandardMaterial {
+    let wet = matches!(kind, Kind::Spray | Kind::Bubble | Kind::Rain);
+    StandardMaterial {
+        perceptual_roughness: if wet { 0.15 } else { 1.0 },
+        ..matte(rgb, unlit, AlphaMode::Blend)
+    }
+}
+
 /// Builds the shared meshes and materials once at startup.
 pub fn build(
     mut commands: Commands,
@@ -121,7 +131,7 @@ pub fn build(
 ) {
     let looks = LOOKS
         .iter()
-        .map(|&(kind, rgb, unlit)| (kind, materials.add(matte(rgb, unlit, AlphaMode::Blend))))
+        .map(|&(kind, rgb, unlit)| (kind, materials.add(speck(kind, rgb, unlit))))
         .collect();
     let mut slots = || -> Vec<_> {
         (0..SLOTS)

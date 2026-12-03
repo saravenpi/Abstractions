@@ -1,4 +1,5 @@
-//! What a churning source leaves this frame: spray flecks, bubbles, wake segments and rings.
+//! What a churning source leaves this frame: spray flecks, the mist over them, bubbles, wake segments
+//! and rings.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -8,10 +9,11 @@ use super::arms::{Pass, quads};
 use super::drops::{Drop, Drops};
 use super::foam::{Foam, Quad, lay, sectors};
 use super::tune::{
-    DROP_LIFE, FOAM_LIFE, FOAM_LIFT, RING_PIECES, RIPPLE_BAND, SPRAY_CARRY, SPRAY_KICK, WAKE_BREAK,
-    WAKE_STEP,
+    DROP_LIFE, FOAM_LIFE, FOAM_LIFT, MAX_THROWN, MIST, MIST_LIFE, MIST_LOOK, RING_PIECES,
+    RIPPLE_BAND, SPRAY_CARRY, SPRAY_KICK, WAKE_BREAK, WAKE_STEP,
 };
 use super::wash::Flow;
+use crate::effects::{Look, Puff};
 use crate::space::Anchor;
 
 /// One source on this frame, in render space.
@@ -172,4 +174,24 @@ pub fn ring(
         };
         lay(meshes, foam, &quad);
     }
+}
+
+/// Returns the puff of spray mist the `count` flecks thrown off the sea under `spot` this frame raise:
+/// white water dust over them, lit by the scene, swelling and carried on with them, or nothing when no
+/// fleck flew. One puff a frame at most, so a rooster tail stays inside the budget of the soft sheet.
+pub fn mist(spot: &Spot, count: u32) -> Option<Puff> {
+    let share = (count as f32 / MAX_THROWN as f32).min(1.0).sqrt();
+    let radius = MIST * (spot.size + spot.height.max(0.0)).max(1.0) * share;
+    let base = spot.surface();
+    (count > 0).then(|| Puff {
+        at: base + spot.up * radius,
+        velocity: spot.velocity * SPRAY_CARRY + spot.up * MIST_LIFE.1,
+        radius,
+        grow: radius,
+        life: MIST_LIFE.0,
+        colour: MIST_LOOK.0,
+        alpha: MIST_LOOK.1 * share.max(0.3),
+        ground: (base, spot.up),
+        look: Look::Gas,
+    })
 }

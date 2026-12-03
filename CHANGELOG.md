@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m."
+
 ### Changed
 
 - Aiming at dug ground, the prompt says how deep the hole is: "Dig ground, 0.4 m down". A pick at its depth limit now says so, "This pick digs to 2.5 m. A copper pickaxe digs to 4.5 m.", instead of calling the stone too hard.

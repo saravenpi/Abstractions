@@ -86,8 +86,12 @@ const DEEDS: [(&str, Icon); 3] = [
 ];
 
 /// Returns the toast for a `note` of the workshop and pack screen that says a tool was made, a
-/// recipe crafted, armour put on or a backpack worn: its first sentence. Any other note has none.
+/// recipe crafted, armour put on or a backpack worn: its first sentence. The first craft of a
+/// recipe is rare: its name, and what it is for as the detail. Any other note has none.
 pub fn bench(note: &str) -> Option<Toast> {
+    if note.starts_with("First ") {
+        return Some(said(Icon::Workshop, note, Weight::Great));
+    }
     let mut deeds = DEEDS.into_iter();
     let icon = deeds.find_map(|(start, icon)| note.starts_with(start).then_some(icon))?;
     Some(Toast::note(icon, cut(note).0).weighing(Weight::Good))

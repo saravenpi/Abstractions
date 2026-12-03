@@ -5,8 +5,9 @@
 
 use bevy::prelude::*;
 
-use super::words;
+use super::{recipes, words};
 use crate::condition::{Condition, PARTS, Part, tune::BROKEN};
+use crate::craft::Pack;
 use crate::craft::ground::Note;
 use crate::craft::pack::Notice;
 use crate::craft::ui::Bench;
@@ -48,12 +49,21 @@ pub fn reset(
     });
 }
 
-/// Tells what the robot just picked up, or why it picked nothing, once per line of the pack.
-pub fn picked(notice: Res<Notice>, mut heard: ResMut<Heard>, mut toasts: MessageWriter<Toast>) {
+/// Tells what the robot just picked up, or why it picked nothing, once per line of the pack,
+/// with how far it got the tracked recipe.
+pub fn picked(
+    (notice, pack): (Res<Notice>, Option<Res<Pack>>),
+    mut heard: ResMut<Heard>,
+    mut toasts: MessageWriter<Toast>,
+) {
     let fresh = notice.left > heard.notice;
     heard.notice = notice.left;
     if let Some(line) = notice.shown().filter(|_| fresh) {
-        toasts.write(words::pickup(line));
+        let toast = words::pickup(line);
+        toasts.write(match pack.as_deref() {
+            Some(pack) => recipes::detailed(toast, pack),
+            None => toast,
+        });
     }
 }
 

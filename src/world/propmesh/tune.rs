@@ -32,8 +32,9 @@ pub const CLUMP: (f32, f32) = (0.2, 0.3);
 pub const FAR_SHADE: f32 = 0.3;
 
 /// Crown density, from 0 to 1, from which a crown carries an inner mass and reads as one volume. Under it a
-/// crown is leaf cards on its branches alone, and the sky shows through it.
-pub const OPEN: f32 = 0.3;
+/// crown is leaf cards on its branches alone, and the sky shows through it: kept for the sparsest species
+/// only, since loose cards against the sky read as see-through leaves.
+pub const OPEN: f32 = 0.12;
 
 /// Crown density, from 0 to 1, from which a crown is full: a mass at its heart too, a third needle card on
 /// every conifer branch, one more tier of needles far away.

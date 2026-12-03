@@ -203,19 +203,22 @@ fn a_held_attack_strikes_late_and_a_feint_never_strikes() {
     held.t = held.thrown() + 0.5 * held.active;
     assert!(held.striking() && held.lands() && held.thrown() > plain.wind + 0.29);
     assert_eq!(feint.left, 0, "a feint is one wind-up");
-    let (mut landed, mut most) = (false, -1.0f32);
+    let (mut landed, mut most, mut peak) = (false, -1.0f32, -1.0f32);
     while !feint.over() {
         feint.t += 1.0 / 60.0;
         landed |= feint.lands() || feint.striking();
         most = most.max(feint.swing());
+        if feint.t < feint.thrown() + feint.throw() {
+            peak = peak.max(feint.swing());
+        }
     }
     assert!(
         !landed && feint.swing().abs() < 1e-3,
         "a feint lands nothing and comes back to rest"
     );
     assert!(
-        most > -0.5 && most < 0.0,
-        "a feint throws a share of its strike, short of the strike pose"
+        peak > -0.5 && peak < 0.0 && most <= 0.0,
+        "a feint throws a share of its strike, short of the strike pose, and never past rest"
     );
     assert!(feint.t >= feint.thrown() + feint.active.max(0.12) + feint.recover - 1e-4);
 }

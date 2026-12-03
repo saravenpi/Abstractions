@@ -7,6 +7,10 @@
 //! about the line from its hip to its ankle, which keeps its foot where it stands and every bone its
 //! length, by the least angle that leaves [`CLEAR`] times their radii of air between the two legs:
 //! outward, the way a horse's stifle swings wide of its elbow, and never into a leg of the other side.
+//!
+//! A knee bent deep, as a body crouches or falls onto its forelegs on a hillside, can also reach under
+//! the ground that rises behind or beside its foot. It turns about the same line, by the least angle
+//! that sets it back on the plane of the ground through its foot.
 
 use bevy::math::{Quat, Vec3};
 
@@ -116,4 +120,21 @@ pub fn clear(body: &Body, i: usize, limb: Limb, posed: &[Limb], turn: Quat) -> L
         }
     }
     best.1
+}
+
+/// Returns `limb` with its knee turned about the line from its hip to its ankle by the least angle that
+/// keeps it on or over the plane of unit normal `up` through its foot, or as high over it as it gets.
+pub fn grounded(limb: Limb, up: Vec3) -> Limb {
+    let axis = (limb[2] - limb[0]).normalize_or_zero();
+    let centre = limb[0] + axis * (limb[1] - limb[0]).dot(axis);
+    let (arm, flat) = (limb[1] - centre, up - axis * up.dot(axis));
+    let base = (centre - limb[3]).dot(up);
+    let room = arm.length() * flat.length();
+    if base + arm.dot(up) >= 0.0 || room < 1e-6 || axis == Vec3::ZERO {
+        return limb;
+    }
+    let off = arm.cross(flat).dot(axis).atan2(arm.dot(flat));
+    let most = (-base / room).clamp(-1.0, 1.0).acos();
+    let angle = off - off.signum() * most.min(off.abs());
+    turned(&limb, axis, angle)
 }

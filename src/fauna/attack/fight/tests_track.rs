@@ -88,18 +88,19 @@ fn a_sidestep_is_faced_by_a_bite_not_by_a_slam() {
     }
 }
 
-/// Pivots `body` standing on `ground` toward a robot that circles it a quarter turn each second, and
-/// returns the most metres a foot planted over two frames moved.
+/// Settles `body` on `ground` for a second facing a robot ahead, so its feet first set down on the
+/// slope, then pivots it toward the robot as it circles a quarter turn each second, and returns the
+/// most metres a foot planted over two frames moved while it pivots.
 fn slid(body: &Body, ground: &dyn Fn(Vec2) -> f32) -> f32 {
     let mut motion = Motion::new(body, Vec3::Y * ground(Vec2::ZERO), Vec3::NEG_Z, 5);
     let mut most = 0.0_f32;
-    for k in 0..90 {
-        let angle = k as f32 * DT * std::f32::consts::FRAC_PI_2;
+    for k in -30..90 {
+        let angle = k.max(0) as f32 * DT * std::f32::consts::FRAC_PI_2;
         let at = Vec2::new(angle.sin(), -angle.cos()) * 4.0;
         let look = Vec3::new(at.x, ground(at), at.y);
         let before = motion.feet.clone();
         motion.step(body, &stand_at(look), &|p| ground(p), DT);
-        for (was, foot) in before.iter().zip(&motion.feet) {
+        for (was, foot) in before.iter().zip(&motion.feet).filter(|_| k > 0) {
             if was.planted && foot.planted {
                 most = most.max(was.at.distance(foot.at));
             }

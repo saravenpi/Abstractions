@@ -32,6 +32,8 @@ mod tests;
 #[cfg(test)]
 mod tests_build;
 #[cfg(test)]
+mod tests_flank;
+#[cfg(test)]
 mod tests_kind;
 #[cfg(test)]
 mod tests_mouth;

@@ -80,6 +80,25 @@ pub(super) fn first_node(view: &Terrain, portal: &CavePortal, yaw: f32) -> Spine
     }
 }
 
+/// Metres past the side of a ring at which the ground over it is read too, so a wall never breaks out of a
+/// hillside beside the tunnel.
+const FLANK: f32 = 1.0;
+
+/// Ways round a ring at which the ground over it is read, at its half-width and [`FLANK`] past it.
+const AROUND: usize = 8;
+
+/// Returns the lowest ground of `view` over a ring of half-width `rx` centred at `at` in the cave frame of
+/// the mouth at `entry`: under its middle and round it, whichever way the tunnel turns there.
+fn ground_over(view: &Terrain, entry: Vec2, at: Vec2, rx: f32) -> f32 {
+    let ways =
+        (0..AROUND).map(|k| Vec2::from_angle(std::f32::consts::TAU * k as f32 / AROUND as f32));
+    let offs = ways.flat_map(|way| [way * rx, way * (rx + FLANK)]);
+    std::iter::once(Vec2::ZERO)
+        .chain(offs)
+        .map(|off| view.height(entry.x + at.x + off.x, entry.y + at.y + off.y))
+        .fold(f32::INFINITY, f32::min)
+}
+
 /// Advances one walkable spine node with slope clamped under 25 degrees and ceiling under surface.
 pub(super) fn step_node(
     view: &Terrain,
@@ -93,7 +112,7 @@ pub(super) fn step_node(
         prev.pos.z + yaw.sin() * horiz,
     );
     let max_drop = horiz * MAX_SLOPE_TAN;
-    let surf = view.height(entry.x + nx, entry.y + nz);
+    let surf = ground_over(view, entry, Vec2::new(nx, nz), rx);
     let desired = prev.pos.y - horiz * drop_tan;
     let ny = desired
         .min(surf - CEILING_CLEARANCE - ry)
@@ -139,12 +158,10 @@ fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<Sp
 }
 
 /// Returns true when the ground over `node` is too thin for it: its roof had to come down under
-/// [`LOW_ROOF`], or still breaks into the ceiling clearance under the ground.
+/// [`LOW_ROOF`], or still breaks into the ceiling clearance under the ground over its width.
 fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
-    let surf = view.height(
-        portal.entry_xz.x + node.pos.x,
-        portal.entry_xz.y + node.pos.z,
-    );
+    let at = Vec2::new(node.pos.x, node.pos.z);
+    let surf = ground_over(view, portal.entry_xz, at, node.rx);
     node.ry < LOW_ROOF || node.pos.y + node.ry > surf - CEILING_CLEARANCE + 0.05
 }
 

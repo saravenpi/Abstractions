@@ -6,7 +6,7 @@ use bevy::mesh::skinning::SkinnedMesh;
 use bevy::prelude::*;
 
 use super::mesh::bounds;
-use super::{Here, Kit, Wearer};
+use super::{Here, Kit};
 use crate::fauna::beast::Beast;
 use crate::fauna::detail::{Dress, put};
 use crate::life::body::Part;
@@ -86,12 +86,13 @@ fn bare(
     }
 }
 
-/// Returns the entity that draws the hide of the animal of `wearer`: the one it has, or a new child
-/// of its root faded as the animal is, that names the empty mesh `blank` as its silhouette.
-pub fn robe(commands: &mut Commands, (root, beast, clad): Wearer, blank: Handle<Mesh>) -> Entity {
-    if let Some(clad) = clad {
-        return clad.skin;
-    }
+/// Spawns a skin entity under the animal of `root`, `beast`, with the empty `blank` silhouette so
+/// the outline follows the parts, bounds that follow the pose, and the fade of the animal.
+pub fn robe(
+    commands: &mut Commands,
+    (root, beast): (Entity, &Beast),
+    blank: Handle<Mesh>,
+) -> Entity {
     let shown = (beast.fade.level < LEVELS).then(|| range(beast.fade.way, beast.fade.level));
     let marks = (
         Name::new("Hide"),

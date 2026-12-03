@@ -11,14 +11,16 @@ use bevy::tasks::{
 
 use super::mesh::{binds, skin_mesh};
 use crate::fauna::glow::lit;
-use crate::life::body::hide::{Grain, Hide, grow};
+use crate::life::body::fine::Cover;
+use crate::life::body::hide::{Grain, Hide, grow, split};
 use crate::life::{Life, Species};
 
-/// A grown hide as it is drawn: its mesh and the parts it draws, one bit per part index.
+/// A grown hide as it is drawn: one skinned mesh per covering, and the parts it draws, one bit per
+/// part index.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Worn {
-    /// The skinned mesh.
-    pub mesh: Handle<Mesh>,
+    /// The skinned meshes, each with the covering its material is made for.
+    pub pieces: Vec<(Handle<Mesh>, Cover)>,
     /// The parts it draws.
     pub parts: u64,
 }
@@ -126,18 +128,22 @@ fn start(species: &Species, grain: Grain) -> Task<Option<Hide>> {
     pool.spawn(async move { grow(&own, grain, keep) })
 }
 
-/// Returns the hide of `slot` once grown, taking it from its task and adding its mesh to `meshes`
-/// when the task just finished; nothing while it grows.
+/// Returns the hide of `slot` once grown, taking it from its task, cutting it by covering and adding
+/// its meshes to `meshes` when the task just finished; nothing while it grows.
 fn ripen(slot: &mut Slot, meshes: &mut Assets<Mesh>) -> Option<Worn> {
     if let Slot::Growing(task) = slot {
         let grown = block_on(poll_once(task))?;
-        let worn = grown.and_then(|hide| {
-            let parts = hide.parts;
-            skin_mesh(hide).map(|mesh| Worn {
-                mesh: meshes.add(mesh),
-                parts,
-            })
+        let worn = grown.map(|hide| Worn {
+            pieces: split(&hide)
+                .into_iter()
+                .filter_map(|(finish, piece)| {
+                    let cover = Cover::ALL.get(usize::from(finish)).copied()?;
+                    skin_mesh(piece).map(|mesh| (meshes.add(mesh), cover))
+                })
+                .collect(),
+            parts: hide.parts,
         });
+        let worn = worn.filter(|w| !w.pieces.is_empty());
         *slot = Slot::Grown(worn);
     }
     match slot {

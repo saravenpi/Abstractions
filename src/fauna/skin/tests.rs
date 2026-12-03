@@ -1,4 +1,5 @@
-//! Tests of the hides of a real planet: every species that grows one gets a painted skinned mesh, a
+//! Tests of the hides of a real planet: every species that grows one gets a painted skinned mesh with
+//! a finish per point that reads the solid row of the fur texture, a
 //! hide at rest stays where it was grown, a trotting body bends its hide without tearing it, and a
 //! hide grows within its time budget.
 
@@ -11,6 +12,7 @@ use crate::fauna::motion::{Detail, Drive, Motion, Placed};
 use crate::fauna::rig::planet;
 use crate::life::Species;
 use crate::life::body::Locomotion;
+use crate::life::body::fine::{Cover, PLAIN};
 use crate::life::body::hide::{Grain, Hide, grow};
 use crate::world::cpu::busy;
 
@@ -59,6 +61,9 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
         let count = hide.points.len();
         assert_eq!(hide.colours.len(), count, "{}", species.name);
         assert!(hide.colours.iter().flatten().all(|c| c.is_finite()));
+        assert_eq!(hide.finishes.len(), count, "{}", species.name);
+        let most = Cover::ALL.len();
+        assert!(hide.finishes.iter().all(|&f| usize::from(f) < most));
         let mesh: Mesh = skin_mesh(hide).expect("a hide has joints");
         assert!(mesh.skinned_mesh_bounds().is_some(), "{}", species.name);
         let Some(VertexAttributeValues::Float32x4(colours)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR)
@@ -70,6 +75,15 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
             "vertex alpha must be 1"
         );
         assert_eq!(colours.len(), count);
+        assert!(plain(&mesh), "{} misses the solid row", species.name);
+    }
+}
+
+/// Returns true when every point of `mesh` reads the solid row of the covering textures.
+fn plain(mesh: &Mesh) -> bool {
+    match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
+        Some(VertexAttributeValues::Float32x2(uvs)) => uvs.iter().all(|uv| uv[1] == PLAIN),
+        _ => false,
     }
 }
 

@@ -51,8 +51,8 @@ struct Kit<'w> {
 /// Marks a drawn animal that wears its hide, and what it wears.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct Clad {
-    /// The child entity that draws the hide.
-    pub skin: Entity,
+    /// The child entities that draw the hide, one per covering.
+    pub skins: Vec<Entity>,
     /// True when it wears its near hide.
     pub near: bool,
     /// The part entities the hide was skinned to, in part order.

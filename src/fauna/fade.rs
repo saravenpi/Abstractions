@@ -77,8 +77,8 @@ pub fn fade(
         }
         beast.fade.level = next;
         let shown = (next < LEVELS).then(|| range(fade.way, next));
-        let skin = clad.map(|c| c.skin);
-        for part in beast.parts.iter().flatten().chain(skin.as_ref()) {
+        let skins = clad.map_or(&[][..], |c| &c.skins);
+        for part in beast.parts.iter().flatten().chain(skins) {
             redither(&mut commands, *part, shown.clone());
         }
     }

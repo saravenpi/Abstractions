@@ -6,12 +6,15 @@ use bevy::camera::primitives::Aabb;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
 
+use crate::life::body::fine::PLAIN;
 use crate::life::body::hide::Hide;
 use crate::life::body::shape::geometry;
 use crate::life::body::{Part, frames};
 
 /// Returns the skinned mesh of `hide`: points, normals and colours with alpha 1 in the body frame at
 /// rest, four joints per point and the bounds of each joint, or nothing for a hide with no joint.
+/// Every point reads the plain row of the covering textures, which is solid, so a hide in the fur
+/// material shows no holes.
 /// It stays in the main world too, where the bounds of a skinned mesh are read every frame.
 pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
     let points: Vec<[f32; 3]> = hide.points.iter().map(|p| p.to_array()).collect();
@@ -21,6 +24,7 @@ pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
         .map(|i| hide.colours.get(i).unwrap_or(&grey))
         .map(|c| [c[0], c[1], c[2], 1.0])
         .collect();
+    let plain = vec![[0.5, PLAIN]; points.len()];
     Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
@@ -28,6 +32,7 @@ pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, points)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, plain)
     .with_inserted_attribute(
         Mesh::ATTRIBUTE_JOINT_INDEX,
         VertexAttributeValues::Uint16x4(hide.joints),

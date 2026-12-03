@@ -1,7 +1,7 @@
 //! Dressing the drawn animals in their hides: once the hide of its species is grown, an animal draws
-//! its trunk, neck, tail and limbs as one skin bent by its part entities, keeps its eyes, horns, jaws
-//! and wings as rigid pieces, and trades its near hide for its far one with its distance. An animal
-//! that loses a part the hide draws takes the meshes of its parts back.
+//! its trunk, neck, tail and limbs as one skin bent by its part entities, each covering in its own
+//! material, keeps its eyes, horns, jaws and wings as rigid pieces, and trades its near hide for its
+//! far one with its distance. An animal that loses a part the hide draws takes its part meshes back.
 
 use bevy::prelude::*;
 
@@ -10,6 +10,7 @@ use super::hides::Worn;
 use super::{Clad, Here, Kit, Wearer};
 use crate::fauna::beast::Beast;
 use crate::fauna::detail::{Refined, put, turns};
+use crate::fauna::glow::lit;
 use crate::player::Player;
 use crate::render::Silhouette;
 use crate::space::Anchor;
@@ -86,30 +87,35 @@ fn pick(kit: &mut Kit, here: Here, beast: &Beast, near: bool) -> Option<(Worn, b
 }
 
 /// Dresses the animal of `wearer` in the hide `worn`, near when the flag says so: its rigid parts in
-/// their looks for that distance, the parts the hide draws bare, and the hide on its skin entity.
+/// their looks for that distance, the parts the hide draws bare, and each covering of the hide on a
+/// skin entity of its own in the material of that covering. The skins it wore before go.
 fn clothe(
     commands: &mut Commands,
     kit: &mut Kit,
     here: Here,
-    wearer: Wearer,
+    (root, beast, clad): Wearer,
     (worn, near): (Worn, bool),
 ) {
-    let (root, beast, _) = wearer;
     let plain = kit.looks.paints((here.1, beast.index), &mut kit.stores.1);
     rigid(commands, kit, here, (beast, &plain), (worn.parts, near));
-    let paint = plain
-        .get(worn.parts.trailing_zeros() as usize)
-        .cloned()
-        .unwrap_or_default();
-    let skin = robe(commands, wearer, kit.hides.blank(&mut kit.stores.0));
-    let look = (
-        Mesh3d(worn.mesh),
-        MeshMaterial3d(paint),
-        skinned(kit, here, (root, beast)),
-    );
-    commands.entity(skin).try_insert(look);
+    for skin in clad.iter().flat_map(|c| &c.skins) {
+        commands.entity(*skin).try_despawn();
+    }
+    let lamp = lamp(here, beast).then(|| plain.get(worn.parts.trailing_zeros() as usize));
+    let bent = skinned(kit, here, (root, beast));
+    let blank = kit.hides.blank(&mut kit.stores.0);
+    let mut skins = Vec::with_capacity(worn.pieces.len());
+    for (mesh, cover) in worn.pieces {
+        let paint = match lamp.flatten() {
+            Some(lit) => lit.clone(),
+            None => kit.finery.cover(cover, &mut kit.stores),
+        };
+        let skin = robe(commands, (root, beast), blank.clone());
+        let look = (Mesh3d(mesh), MeshMaterial3d(paint), bent.clone());
+        skins.push(commands.entity(skin).try_insert(look).id());
+    }
     let dressed = Clad {
-        skin,
+        skins,
         near,
         joints: beast.parts.clone(),
         parts: worn.parts,
@@ -122,7 +128,14 @@ fn clothe(
     };
 }
 
-/// Takes the hide off the animal of `root`, `beast`, wearing `clad`: its skin entity goes and every
+/// Returns true when the species of `beast` glows all over, so its hide wears its lamp.
+fn lamp((_, life): Here, beast: &Beast) -> bool {
+    life.species
+        .get(usize::from(beast.index))
+        .is_some_and(|s| s.glow.is_some() && lit(s).iter().all(|g| *g))
+}
+
+/// Takes the hide off the animal of `root`, `beast`, wearing `clad`: its skin entities go and every
 /// part draws its far mesh again, until the near looks dress it.
 fn shed(
     commands: &mut Commands,
@@ -130,7 +143,9 @@ fn shed(
     here: Here,
     (root, beast, clad): (Entity, &Beast, &Clad),
 ) {
-    commands.entity(clad.skin).try_despawn();
+    for skin in &clad.skins {
+        commands.entity(*skin).try_despawn();
+    }
     let (planet, life) = here;
     let plain = kit.looks.paints((life, beast.index), &mut kit.stores.1);
     let meshes = (&mut *kit.stores.0, &mut *kit.stores.1);

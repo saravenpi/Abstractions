@@ -15,7 +15,9 @@ mod joints;
 mod legs;
 mod mesh;
 mod rules;
+mod shapes;
 mod stature;
+mod variety;
 
 /// Every plan.
 pub const PLANS: [Plan; 6] = [

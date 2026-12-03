@@ -56,7 +56,7 @@ fn the_conflict_check_sees_fixed_keys() {
 }
 
 /// The reference lists the hotbar digits, reload and the next round, and says what the mouse
-/// buttons do: fire and aim with a gun, and the left one held breaks.
+/// buttons do: fire and aim with a gun, and holding the left one breaks.
 #[test]
 fn the_reference_lists_every_fixed_key() {
     let listed: Vec<KeyCode> = FOOT_KEYS
@@ -80,6 +80,6 @@ fn the_reference_lists_every_fixed_key() {
     assert!(
         mouse
             .iter()
-            .any(|(key, does)| *key == "Left mouse held" && does.contains("Break"))
+            .any(|(key, does)| *key == "Hold Left mouse" && does.contains("Break"))
     );
 }

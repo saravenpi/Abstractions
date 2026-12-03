@@ -19,10 +19,16 @@
 //! only, lit by twins of the sun and the moon without shadows, so neither the ground nor a shadow
 //! map is drawn twice. Off, or with no water, no actor near or the camera looking up, the camera
 //! is inactive and Bevy does not even extract it.
+//!
+//! As the ground is not drawn, nothing in the mirror hides an actor behind a hill: each actor is
+//! tested against the terrain on the CPU and leaves the mirror layer while the terrain hides its
+//! reflection, see [`screen`].
 
 mod aim;
 mod gate;
+mod occlude;
 mod plane;
+mod screen;
 mod tune;
 
 #[cfg(test)]
@@ -30,7 +36,11 @@ mod tests_aim;
 #[cfg(test)]
 mod tests_gate;
 #[cfg(test)]
+mod tests_occlude;
+#[cfg(test)]
 mod tests_plane;
+#[cfg(test)]
+mod tests_shore;
 
 use bevy::app::{HierarchyPropagatePlugin, Propagate, PropagateSet};
 use bevy::asset::AssetEventSystems;
@@ -45,6 +55,8 @@ use bevy::transform::TransformSystems;
 
 use crate::render::{GameCamera, LowRes, REFLECTED, reflected, seen_only, window_changed};
 use crate::screens::Screen;
+use crate::space::Anchor;
+use crate::world::Terrain;
 
 /// Marks the root of an actor the water mirrors. Its whole tree is put on the mirror layer too.
 #[derive(Component, Debug, Default, Clone, Copy)]
@@ -147,7 +159,8 @@ fn pin(add: On<Add<GameCamera>>, mut commands: Commands) {
 
 /// Registers the mirror: the layers spread down every actor tree before Bevy works out what each
 /// camera sees, and the mirror camera is posed after the transforms and before Bevy reads its
-/// pose, its lens and the water material.
+/// pose, its lens and the water material. The actors the terrain hides are taken off the mirror
+/// layer once the camera is switched on and before the layers spread, so a flip shows that frame.
 pub(super) fn plugin(app: &mut App) {
     let resized = window_changed.or_else(any_match_filter::<Added<MirrorCamera>>);
     app.add_plugins(HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate))
@@ -168,5 +181,13 @@ pub(super) fn plugin(app: &mut App) {
                 .before(CameraUpdateSystems)
                 .before(VisibilitySystems::UpdateFrusta)
                 .before(AssetEventSystems),
+        )
+        .add_systems(
+            PostUpdate,
+            screen::screen
+                .run_if(resource_exists::<Terrain>.and_then(resource_exists::<Anchor>))
+                .run_if(screen::drawing)
+                .after(aim::aim)
+                .before(PropagateSet::<RenderLayers>::default()),
         );
 }

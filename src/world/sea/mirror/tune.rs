@@ -22,3 +22,15 @@ pub const CLEAR: f32 = 0.5;
 
 /// Metres the mirror image moves on the water per unit of slope of the waves and the ripples.
 pub const WOBBLE: f32 = 2.5;
+
+/// Height in metres above its root of the highest point of an actor tested against the terrain: a
+/// robot is about 2 m tall. Its foot, its middle and this top are each tested.
+pub const TALL: f32 = 2.0;
+
+/// Samples along the path of the light from a point of an actor to the water, the actor's end
+/// included and the water's end left out: 15 samples put one every 3 m on a path of 45 m.
+pub const STEPS: usize = 15;
+
+/// Metres the ground may rise above the path of the light before it hides the actor, so the ground
+/// the actor stands on, and the rounding of the terrain mesh, never hide it.
+pub const SLACK: f32 = 0.5;

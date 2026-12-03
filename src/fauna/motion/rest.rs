@@ -1,10 +1,12 @@
-//! The rest frame of a body: where each part sits when nothing moves, and the axis it lies along.
+//! The rest frame of a body: where each part sits when nothing moves, the axis it lies along, and
+//! whether the legs of each side step together.
 
 use bevy::math::{Quat, Vec3};
 
 use super::frame::{Role, chains, roles};
 use super::ik::unit;
-use crate::life::body::{Body, Chain};
+use super::tune::PACE;
+use crate::life::body::{Body, Chain, Leg};
 
 /// A position and a rotation.
 pub type Place = (Vec3, Quat);
@@ -18,6 +20,9 @@ pub struct Frame {
     pub roles: Vec<Role>,
     /// Unit axis every part lies along in its own frame, from its socket toward the next joint.
     pub axes: Vec<Vec3>,
+    /// Whether the legs of each side step together, as a pacing camel's do: the hips of two
+    /// neighbouring legs of one side lie under [`PACE`] hip heights apart.
+    pub paces: bool,
 }
 
 /// Returns `local` carried by `parent`: a child placed at its socket and rest rotation.
@@ -73,11 +78,30 @@ fn axes(body: &Body) -> Vec<Vec3> {
     axes
 }
 
+/// Returns whether the hips of two neighbouring legs of one side of `body`, at their places `rest`, lie
+/// under [`PACE`] hip heights apart along the body.
+fn paces(body: &Body, rest: &[Place]) -> bool {
+    let hip = |l: &Leg| {
+        l.bones
+            .first()
+            .and_then(|&b| rest.get(usize::from(b)))
+            .map_or(0.0, |r| r.0.z)
+    };
+    let legs = &body.legs;
+    legs.iter().any(|a| {
+        legs.iter()
+            .filter(|b| b.side == a.side && b.rank == a.rank.saturating_add(1))
+            .any(|b| (hip(b) - hip(a)).abs() < PACE * body.height)
+    })
+}
+
 impl Frame {
     /// Returns the frame of `body`.
     pub fn of(body: &Body) -> Self {
+        let rest = rest(body);
         Self {
-            rest: rest(body),
+            paces: paces(body, &rest),
+            rest,
             roles: roles(body),
             axes: axes(body),
         }

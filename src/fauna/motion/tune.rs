@@ -154,24 +154,23 @@ pub const HUG: f32 = 0.5;
 /// Room between two feet one behind the other on the same side, over the sum of their shin radii.
 pub const GAP: f32 = 1.5;
 
-/// How far out a knee bends for each unit it bends forward or back: a hind knee that points forward
-/// (index 0) bends a little wide of the belly, as a horse's stifle does, and an elbow that points back
-/// (index 1) stays near the chest. Where the knees of the fore and hind legs of one side would meet,
-/// the later one swings further out of the way (see [`super::clear`]), so the legs keep this splay
-/// at rest and lie close to the body once it has fallen.
-pub const SPLAY: [f32; 2] = [0.5, 0.15];
+/// How far out a knee bends for each unit it bends forward or back, so it clears the belly. Where the
+/// knees of two legs of one side would still meet, the later one swings further out of the way (see
+/// [`super::clear`]), so the legs keep this splay at rest and lie close to the body once it has fallen.
+pub const SPLAY: f32 = 0.15;
 
-/// Share of the distance along the body between the hips of two neighbouring legs of one side that a
-/// foot travels through its stance at most: the fore foot leaves before the hind foot passes where it
-/// stood, as a walking horse's hind foot lands at most in the print of its fore foot, so the two legs
-/// never cross.
-pub const SWEEP: f32 = 0.6;
+/// Hip heights a foot travels through its stance at most: a stance stays inside the reach a foot
+/// steps at once from, 0.6 hip heights each way of its rest point, with room for the outer feet of a
+/// turn, which travel further. A foot that reached it would lift out of step with its neighbours.
+pub const STANCE: f32 = 0.8;
 
-/// Least stride in leg lengths, however close the hips of a body sit: a body with legs nearly side by
-/// side along its length still steps instead of shuffling in place.
-pub const SHORTEST: f32 = 0.4;
+/// Hip heights under which the hips of two neighbouring legs of one side lie, along the body, for the
+/// legs of each side to step together. A stance carries a foot about one hip height, so the hind foot
+/// of a shorter body would reach the fore foot every stride: such a body paces, as camels and giraffes
+/// do, and the two legs of a side swing side by side and never meet.
+pub const PACE: f32 = 1.0;
 
-/// Air two neighbouring legs of one side keep between their bones, in sums of the mean radii of the
+/// Air two neighbouring legs keep between their bones, in sums of the mean radii of the
 /// two bones: a little more than touching.
 pub const CLEAR: f32 = 1.1;
 

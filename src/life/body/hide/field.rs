@@ -1,14 +1,15 @@
-//! The distance field of a body at rest: its solid parts, each blended into its parent by a smooth
-//! minimum, and the grid it is sampled on. A part blends only with its parent, so two legs that
-//! stand close never grow a web between them.
+//! The distance field of a body at rest: its solid parts and the masses of muscle and fat on them,
+//! each blended into its parent by a smooth minimum, and the grid it is sampled on. A part blends
+//! only with its parent, so two legs that stand close never grow a web between them.
 
 use bevy::math::{Quat, Vec3};
 
 use super::Grain;
+use super::blend::{share, smooth};
 use super::grid::{Grid, corner};
-use super::solid::{Solid, share, smooth};
+use super::solid::Solid;
 use super::tune::{FAR_CELLS, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, THINNEST};
-use crate::life::body::{Body, Locomotion, Part, PartKind, ShapeKind, frames};
+use crate::life::body::{Body, Locomotion, Mass, Part, PartKind, ShapeKind, frames};
 
 /// The solid parts of a body and the grid that samples them.
 #[derive(Debug, Clone, PartialEq)]
@@ -98,8 +99,8 @@ impl Field {
     }
 }
 
-/// Returns the solids of the parts `picks` of `body` on a grid of cells `cell` metres wide, each
-/// joined to the solid of its parent with the blend radius of that joint.
+/// Returns the solids of the parts `picks` of `body` on a grid of cells `cell` metres wide, then the
+/// masses on them, each joined to the solid of its parent part with the blend radius of that joint.
 fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
     let at: Vec<(Vec3, Quat)> = frames(&body.parts);
     let thin = 0.5 * THINNEST * cell;
@@ -107,9 +108,14 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
         .iter()
         .map(|&i| Solid::of(&body.parts[i], i as u8, at[i], thin))
         .collect();
+    let parts = solids.len();
+    masses(body, &at, thin, &mut solids);
     for n in 0..solids.len() {
-        let up = body.parts[usize::from(solids[n].part)].parent;
-        let parent = up.and_then(|p| solids.iter().position(|s| s.part == p));
+        let up = match solids[n].mass {
+            true => Some(solids[n].part),
+            false => body.parts[usize::from(solids[n].part)].parent,
+        };
+        let parent = up.and_then(|p| solids[..parts].iter().position(|s| s.part == p));
         if let Some(p) = parent {
             let radius = solids[n].radius.min(solids[p].radius);
             solids[n].parent = Some(p);
@@ -117,6 +123,22 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
         }
     }
     solids
+}
+
+/// Adds to `solids` the masses of `body` on the parts already among them, placed on the rest frames
+/// `at` of the parts, no thinner than `thin` metres in radius.
+fn masses(body: &Body, at: &[(Vec3, Quat)], thin: f32, solids: &mut Vec<Solid>) {
+    let on = |m: &&Mass| solids.iter().any(|s| s.part == m.part);
+    let grown: Vec<Solid> = body
+        .masses
+        .iter()
+        .filter(on)
+        .map(|m| {
+            let part = usize::from(m.part);
+            Solid::mass(m, body.parts[part].kind, at[part], thin)
+        })
+        .collect();
+    solids.extend(grown);
 }
 
 /// Returns the lowest and highest corners of the box that holds every solid of `solids`.

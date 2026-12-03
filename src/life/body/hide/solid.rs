@@ -7,8 +7,8 @@
 
 use bevy::math::{BVec3, Quat, Vec2, Vec3};
 
-use super::tune::{BLEND, LIMB_BLEND, ROOT_BLEND, ROUNDING};
-use crate::life::body::{Part, PartKind, ShapeKind};
+use super::tune::ROUNDING;
+use crate::life::body::{Mass, Part, PartKind, ShapeKind};
 
 /// A round cone along -Y with an elliptic section, made round by squeezing x and z.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,7 +42,10 @@ pub struct Solid {
     /// What its part is.
     pub kind: PartKind,
     /// Index among the solids of the solid of its parent part, none when its parent is not in the hide.
+    /// For a mass, the solid of the part it sits on.
     pub parent: Option<usize>,
+    /// True for a mass of muscle or fat, which belongs to the part it sits on.
+    pub mass: bool,
     /// Blend radius in metres of its joint with its parent, 0 without one.
     pub blend: f32,
     /// Smallest radius of its section in metres.
@@ -75,11 +78,29 @@ impl Solid {
             part: index,
             kind: part.kind,
             parent: None,
+            mass: false,
             blend: 0.0,
             radius,
             at: place.0,
             turn: place.1,
             form,
+        }
+    }
+
+    /// Returns the ellipsoid of `mass` on the part placed at `place` in the body frame, no thinner
+    /// than `thin` metres in radius.
+    pub fn mass(mass: &Mass, kind: PartKind, place: (Vec3, Quat), thin: f32) -> Self {
+        let radii = mass.radii.max(Vec3::splat(thin));
+        Self {
+            part: mass.part,
+            kind,
+            parent: None,
+            mass: true,
+            blend: 0.0,
+            radius: radii.min_element(),
+            at: place.0 + place.1 * mass.at,
+            turn: place.1,
+            form: Form::Ball(radii),
         }
     }
 
@@ -155,24 +176,4 @@ fn round_cone(q: Vec3, c: Cone) -> f32 {
         return (p - Vec2::new(0.0, c.span)).length() - c.tip;
     }
     p.dot(Vec2::new(a, b)) - c.top
-}
-
-/// Returns the share of the smaller radius at the joint of a part of `kind` hung on a part of
-/// `parent` that the joint blends over: small at a limb, large where a neck or a tail leaves the trunk.
-pub fn share(kind: PartKind, parent: PartKind) -> f32 {
-    match (kind, parent) {
-        (PartKind::Thigh | PartKind::Shin | PartKind::Foot, _) => LIMB_BLEND,
-        (PartKind::Neck | PartKind::Tail, PartKind::Torso | PartKind::Pelvis) => ROOT_BLEND,
-        _ => BLEND,
-    }
-}
-
-/// Returns the smooth minimum of `a` and `b` over the blend radius `k`: the plain minimum beyond it,
-/// a fillet as thick as `k` where both are close (Inigo Quilez, the quadratic form).
-pub fn smooth(a: f32, b: f32, k: f32) -> f32 {
-    if k <= 0.0 {
-        return a.min(b);
-    }
-    let h = (k - (a - b).abs()).max(0.0) / k;
-    a.min(b) - h * h * k * 0.25
 }

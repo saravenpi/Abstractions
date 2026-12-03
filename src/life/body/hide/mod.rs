@@ -6,18 +6,21 @@
 //! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, wings and fins are
 //! not in the hide: they stay rigid pieces on their parts.
 
+mod blend;
 mod field;
 mod grid;
 mod nets;
 mod solid;
+mod split;
 mod spot;
 #[cfg(test)]
 mod tests;
 mod tune;
 mod weights;
-pub mod zone;
 
 use bevy::math::Vec3;
+
+pub use split::split;
 
 use crate::life::Species;
 use crate::life::body::Body;
@@ -45,6 +48,8 @@ pub struct Hide {
     pub joints: Vec<[u16; 4]>,
     /// The weights of those parts, summing to 1.
     pub weights: Vec<[f32; 4]>,
+    /// The finish of each point, its covering's number in `Cover::ALL`, empty before it is painted.
+    pub finishes: Vec<u8>,
     /// Three point indices per triangle, counter-clockwise seen from outside.
     pub corners: Vec<u32>,
     /// The parts the hide draws, one bit per part index.
@@ -68,6 +73,7 @@ pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
         points: net.points,
         normals: net.normals,
         colours: Vec::new(),
+        finishes: Vec::new(),
         joints,
         weights,
         corners: net.corners,

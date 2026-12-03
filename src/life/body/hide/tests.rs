@@ -1,13 +1,14 @@
 //! Tests of the hide: every body that grows one, near and far, gets a closed skin within its budget,
 //! with finite points, unit normals and weights on at most four of its own parts summing to 1, and
-//! the skin stays within the reach of the plain shapes of its parts.
+//! the skin stays within the reach of the plain shapes and the masses of its parts, and a hide split
+//! by finish keeps every triangle once.
 
 use std::collections::HashMap;
 
 use bevy::math::Vec3;
 
 use super::tune::ROOT_BLEND;
-use super::{Grain, Hide, shape};
+use super::{Grain, Hide, shape, split};
 use crate::life::body::shape::geometry;
 use crate::life::body::tests::every;
 use crate::life::body::{Body, frames};
@@ -107,21 +108,33 @@ fn every_point_is_finite_with_a_unit_normal_and_whole_weights() {
     });
 }
 
+/// Returns the boxes a point of `hide` on `body` may lie in, each in the frame of its part with the
+/// slack of its blend: the plain shape of every part of the hide, and every mass on one.
+fn boxes(body: &Body, hide: &Hide) -> Vec<(usize, Vec3, Vec3, f32)> {
+    let cell = 2.5 * hide.cell;
+    let plain = (0..body.parts.len())
+        .filter(|&i| hide.parts >> i & 1 == 1)
+        .map(|i| {
+            let soup = geometry(&body.parts[i]);
+            let corners = soup.faces.iter().flat_map(|f| f.corners);
+            let (low, high) =
+                corners.fold((Vec3::MAX, Vec3::MIN), |(l, h), c| (l.min(c), h.max(c)));
+            let slack = ROOT_BLEND * 0.5 * body.parts[i].size.max_element() + cell;
+            (i, low, high, slack)
+        });
+    let masses = body.masses.iter().filter(|m| hide.parts >> m.part & 1 == 1);
+    let masses = masses.map(|m| {
+        let slack = ROOT_BLEND * m.radii.max_element() + cell;
+        (usize::from(m.part), m.at - m.radii, m.at + m.radii, slack)
+    });
+    plain.chain(masses).collect()
+}
+
 #[test]
-fn a_hide_stays_within_the_reach_of_its_plain_parts() {
+fn a_hide_stays_within_the_reach_of_its_plain_parts_and_masses() {
     hides(|body, hide, grain| {
         let rest = frames(&body.parts);
-        let boxes: Vec<(usize, Vec3, Vec3, f32)> = (0..body.parts.len())
-            .filter(|&i| hide.parts >> i & 1 == 1)
-            .map(|i| {
-                let soup = geometry(&body.parts[i]);
-                let corners = soup.faces.iter().flat_map(|f| f.corners);
-                let (low, high) =
-                    corners.fold((Vec3::MAX, Vec3::MIN), |(l, h), c| (l.min(c), h.max(c)));
-                let slack = ROOT_BLEND * 0.5 * body.parts[i].size.max_element() + 2.5 * hide.cell;
-                (i, low, high, slack)
-            })
-            .collect();
+        let boxes = boxes(body, hide);
         for p in &hide.points {
             let inside = boxes.iter().any(|&(i, low, high, slack)| {
                 let local = rest[i].1.inverse() * (*p - rest[i].0);
@@ -134,6 +147,29 @@ fn a_hide_stays_within_the_reach_of_its_plain_parts() {
                 body.length
             );
         }
+    });
+}
+
+#[test]
+fn a_split_hide_keeps_every_triangle_once_in_one_piece_per_finish() {
+    hides(|_, hide, _| {
+        let mut painted = hide.clone();
+        painted.finishes = (0..hide.points.len()).map(|i| (i % 3) as u8).collect();
+        let pieces = split(&painted);
+        let triangles: usize = pieces.iter().map(|(_, p)| p.corners.len() / 3).sum();
+        assert_eq!(triangles, hide.corners.len() / 3);
+        for (finish, piece) in &pieces {
+            assert!(
+                piece
+                    .corners
+                    .iter()
+                    .all(|&c| (c as usize) < piece.points.len())
+            );
+            assert_eq!(piece.joints.len(), piece.points.len());
+            assert_eq!(piece.finishes.len(), piece.points.len());
+            assert!(piece.finishes.contains(finish));
+        }
+        assert!(pieces.windows(2).all(|w| w[0].0 < w[1].0));
     });
 }
 

@@ -21,14 +21,32 @@ const FRONT: f32 = 0.03;
 /// How close a round must pass to the point the crosshair aims at, in metres.
 const AIMED: f32 = 0.02;
 
-/// Every gun but the bow, held in its hand targets, points its muzzle ahead of the grip along the
-/// look and its stock behind the hand, at the hip and at the aim, looking down, level and up.
+/// How far the barrel may point off the look at the aim, in degrees.
+const AIM_CANT: f32 = 3.0;
+
+/// How far the barrel may point off the look at the hip, in degrees.
+const HIP_CANT: f32 = 8.0;
+
+/// How far a hand on a long gun may miss its target, in metres.
+const REACHED: f32 = 0.03;
+
+/// Every gun but the bow, held in its hand targets, points its barrel along the look, within
+/// [`AIM_CANT`] at the aim and [`HIP_CANT`] at the hip, its muzzle ahead of the grip and its stock
+/// behind the hand, looking down, level and up.
 #[test]
 fn every_gun_points_ahead_with_its_stock_behind_the_hand() {
     for kind in KINDS.into_iter().filter(|kind| *kind != GunKind::Bow) {
         for ranged in stances() {
             let (gun, [right, _]) = on_targets(kind, &ranged);
             let look = Quat::from_rotation_x(ranged.pitch) * Vec3::NEG_Z;
+            let off = (gun.rotation * Vec3::NEG_Z)
+                .angle_between(look)
+                .to_degrees();
+            let most = if ranged.aim > 0.5 { AIM_CANT } else { HIP_CANT };
+            assert!(
+                off < most,
+                "{kind:?} {ranged:?}: barrel {off} degrees off the look"
+            );
             let ahead = (mouth(gun, kind) - right).dot(look);
             let tris = placed(kind, gun);
             let along = tris
@@ -93,7 +111,7 @@ fn the_posed_arms_hold_every_gun_ahead_at_the_aim() {
         ..default()
     };
     for kind in KINDS {
-        let (gun, [right, left]) = posed(kind, &ranged);
+        let (gun, [right, left], _) = posed(kind, &ranged);
         let grip = [right, left][usize::from(kind == GunKind::Bow)];
         let muzzle = mouth(gun, kind);
         let tris = placed(kind, gun);
@@ -136,6 +154,25 @@ fn every_round_flies_to_the_aimed_point() {
                     .length();
                 assert!(miss < AIMED, "{kind:?} {camera:?} at {far} m: {miss}");
                 assert!(point.distance(view.0) > far - 1e-3, "{kind:?} at {far} m");
+            }
+        }
+    }
+}
+
+/// Both arms reach the hands of every long gun, at the hip and at the aim, looking down, level and
+/// up: no hand floats off the grip or the fore end.
+#[test]
+fn both_hands_reach_a_long_gun() {
+    let long = |kind: &GunKind| matches!(Family::of_gun(*kind).hold(), Hold::Two | Hold::Shoulder);
+    for kind in KINDS.into_iter().filter(long) {
+        for ranged in stances() {
+            let (_, palms, targets) = posed(kind, &ranged);
+            for (palm, target) in palms.into_iter().zip(targets) {
+                let miss = palm.distance(target);
+                assert!(
+                    miss < REACHED,
+                    "{kind:?} {ranged:?}: hand {miss} off {target}"
+                );
             }
         }
     }

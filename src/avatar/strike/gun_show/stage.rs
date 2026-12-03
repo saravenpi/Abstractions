@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::super::super::pose::{Limb, Pose};
+use super::super::super::pose::{Core, Limb, Pose};
 use super::super::super::rig::{Seg, globals};
 use super::super::moves::Family;
 use super::super::moves::ranged::{Ranged, hands, layer};
@@ -46,19 +46,25 @@ pub fn gap(point: Vec3, tris: &[Tri]) -> f32 {
 }
 
 /// Returns the gun of `kind` held in the hand targets of `ranged`, along the axis of its layer, and
-/// the targets of the right then the left hand, in the frame of an upright torso.
+/// the targets of the right then the left hand, in the frame of an upright body whose chest is
+/// turned as the layer turns it.
 pub fn on_targets(kind: GunKind, ranged: &Ranged) -> (Transform, [Vec3; 2]) {
     let family = Family::of_gun(kind);
-    let [right, left] = hands(family.hold(), ranged);
-    let axis = layer(family, ranged, 1.0).axis;
-    (held(kind, right, (axis, Vec3::Y)), [right, left])
+    let strike = layer(family, ranged, 1.0);
+    let chest = Quat::from_rotation_y(strike.trunk[0]);
+    let [right, left] = hands(family.hold(), ranged).map(|hand| chest * hand);
+    let gun = held(kind, right, (chest * strike.axis, Vec3::Y));
+    (gun, [right, left])
 }
 
-/// Returns the gun of `kind` in the hands of a body whose arms reach for the targets of `ranged`,
-/// and the middle of its right then its left hand, in the frame of the body.
-pub fn posed(kind: GunKind, ranged: &Ranged) -> (Transform, [Vec3; 2]) {
-    let strike = layer(Family::of_gun(kind), ranged, 1.0);
+/// Returns the gun of `kind` in the hands of a body whose arms reach for the targets of `ranged`
+/// and whose chest turns as the layer turns it, the middle of its right then its left hand, and the
+/// targets of those hands, all in the frame of the body.
+pub fn posed(kind: GunKind, ranged: &Ranged) -> (Transform, [Vec3; 2], [Vec3; 2]) {
+    let family = Family::of_gun(kind);
+    let strike = layer(family, ranged, 1.0);
     let mut pose = Pose::default();
+    pose.core[Core::Twist as usize] = strike.trunk[0];
     for (side, arm) in strike.arms.into_iter().enumerate() {
         let [swing, out, bend] = arm.unwrap_or_default();
         pose.sides[side][Limb::Shoulder as usize] = swing;
@@ -68,7 +74,9 @@ pub fn posed(kind: GunKind, ranged: &Ranged) -> (Transform, [Vec3; 2]) {
     let bones = globals(&pose);
     let palm = |seg: Seg| bones[seg as usize].transform_point(Vec3::new(0.0, -HAND_GRIP, 0.0));
     let gun = in_hands(kind, &bones, Some(&strike));
-    (gun, [palm(Seg::HandR), palm(Seg::HandL)])
+    let torso = bones[Seg::Torso as usize];
+    let targets = hands(family.hold(), ranged).map(|hand| torso.transform_point(hand));
+    (gun, [palm(Seg::HandR), palm(Seg::HandL)], targets)
 }
 
 /// Returns how far the furthest point of a gun of `kind` at `gun` lies ahead of its muzzle, along

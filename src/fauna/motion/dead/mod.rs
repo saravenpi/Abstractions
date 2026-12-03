@@ -6,26 +6,35 @@
 //!
 //! Each part moves at its joint, from where it hangs from its parent as the body stood, to where it
 //! hangs on the belly, to where it hangs as it stays, so no part leaves its socket. No part goes under
-//! the ground on the way: the whole body is held over it.
+//! the ground on the way: the whole body is held over it. No limb goes into the torso or another limb,
+//! as it lies or on the way: each turns at its joint until it rests on what it met.
 
 mod clock;
 mod drape;
 mod hull;
+mod pick;
+mod pill;
 pub mod tune;
 
+#[cfg(test)]
+mod rig;
 #[cfg(test)]
 mod tests_fall;
 #[cfg(test)]
 mod tests_lie;
+#[cfg(test)]
+mod tests_pill;
 
 use bevy::math::{Quat, Vec3};
 
 use super::pose::Placed;
 use crate::life::body::Body;
 use crate::universe::hash::{Rng, child};
-use clock::{Class, classes, end, pace, weights};
-use drape::{drape, hang, rolls};
+use clock::{Class, classes, end, mix, pace, weights};
+use drape::drape;
 use hull::{Shape, locals, lowest};
+use pick::{hang, rolls};
+use pill::push;
 use tune::{CLEAR, DELAY};
 
 /// Salt of the moments the legs of a carcass buckle, drawn from its key.
@@ -72,11 +81,6 @@ fn lift(pose: &mut [Placed], own: &[Vec<Vec3>], floor: f32) {
     if low.is_finite() && low < floor {
         pose.iter_mut().for_each(|p| p.0.y += floor - low);
     }
-}
-
-/// Returns `a` moved the share `k` of the way to `b`, a part where it hangs from its parent.
-fn mix(a: Placed, b: Placed, k: f32) -> Placed {
-    (a.0.lerp(b.0, k), a.1.slerp(b.1, k), a.2.lerp(b.2, k))
 }
 
 /// Returns every part of `body` lying dead as the carcass of key `key` stays, in its body frame: the
@@ -133,21 +137,26 @@ impl Fall {
         }
         let drop = (0.5 * self.gravity * t * t).min(self.air);
         let s = (t - self.landing()) / self.pace;
-        let parts = self.from.iter().zip(&self.kneel).zip(&self.lie);
-        for (i, ((&from, &kneel), &lie)) in parts.enumerate() {
-            let (k, roll, pitch) = weights(self.classes[i], s, self.starts);
-            let local = mix(mix(from, kneel, k), lie, roll);
-            let placed = match self.shape.parents[i] {
-                Some(p) => hang(out[p], local),
-                None => (
-                    local.0 - Vec3::Y * drop,
-                    Quat::from_rotation_x(pitch) * local.1,
-                    local.2,
-                ),
-            };
+        let n = self.from.len().min(self.kneel.len()).min(self.lie.len());
+        for i in 0..n {
+            let placed = self.part(i, (s, drop), out);
             out.push(placed);
         }
         let floor = CLEAR + self.sunk * (1.0 - (s / end()).clamp(0.0, 1.0));
         lift(out, &self.shape.own, floor);
+    }
+
+    /// Returns part `i` `s` fall times after landing, the body `drop` metres lower, hanging from its
+    /// parent as `out` has it and turned at its joint out of the limbs of `out` it went into.
+    fn part(&self, i: usize, (s, drop): (f32, f32), out: &[Placed]) -> Placed {
+        let (k, roll, pitch) = weights(self.classes[i], s, self.starts);
+        let local = mix(mix(self.from[i], self.kneel[i], k), self.lie[i], roll);
+        let Some(p) = self.shape.parents[i] else {
+            let turn = Quat::from_rotation_x(pitch) * local.1;
+            return (local.0 - Vec3::Y * drop, turn, local.2);
+        };
+        let (at, rot, scale) = hang(out[p], local);
+        let laid = 1u64.checked_shl(i as u32).map_or(u64::MAX, |bit| bit - 1);
+        (at, push(&self.shape, i, (at, rot), (out, laid)), scale)
     }
 }

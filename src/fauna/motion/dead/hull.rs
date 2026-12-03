@@ -9,6 +9,7 @@ use super::super::frame::Role;
 use super::super::pose::Placed;
 use super::super::rest::Frame;
 use super::super::rig::Motion;
+use super::pill::{Pill, all};
 use crate::life::body::shape::geometry;
 use crate::life::body::{Body, Part};
 
@@ -30,6 +31,10 @@ pub struct Shape {
     pub axes: Vec<Vec3>,
     /// The role of each part.
     pub roles: Vec<Role>,
+    /// The capsule of the torso and of each limb part, in its own frame.
+    pub pills: Vec<Option<Pill>>,
+    /// The parts each part is joined to by build, as a bit set: never pushed apart.
+    pub joined: Vec<u64>,
 }
 
 /// Returns the part each part of `body` hangs from: none for the root, the root for any other part
@@ -130,6 +135,7 @@ impl Shape {
             .zip(standing)
             .map(|(part, placed)| corners(part, placed.2))
             .collect();
+        let (pills, joined) = all(&frame.roles, &own, standing, &parents);
         Self {
             group: groups(standing, (&parents, &limp), &own),
             held: locals(standing, &parents),
@@ -138,6 +144,8 @@ impl Shape {
             own,
             axes: frame.axes.clone(),
             roles: frame.roles.clone(),
+            pills,
+            joined,
         }
     }
 

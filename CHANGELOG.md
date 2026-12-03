@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- An animal that dies collapses instead of toppling like a statue: its legs buckle at the knees and hips, front and hind at their own moment, the body sinks and rolls onto its side or its belly, the neck and the head sag to the ground and the tail drops. The carcass lies on the ground with its limbs limp, and every player sees it lie the same way.
+- An animal that dies collapses instead of toppling like a statue: its legs buckle at the knees and hips, front and hind at their own moment, the body sinks and rolls onto its side or its belly, the neck and the head sag to the ground and the tail drops. The carcass lies on the ground with its limbs limp, the upper legs resting on the lower ones and no limb through another or through the body, and every player sees it lie the same way.
 
 ## [0.14.0] - 2026-12-03
 

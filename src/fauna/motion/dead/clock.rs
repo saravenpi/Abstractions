@@ -3,6 +3,7 @@
 //! the ground, and the body rolls from its belly onto its side.
 
 use super::super::frame::{Kind, Role, chains};
+use super::super::pose::Placed;
 use super::hull::Shape;
 use super::tune::{BUCKLE, DELAY, NECK, PACE, PACE_SPAN, PITCH, ROLL, TAIL};
 use crate::life::body::Body;
@@ -87,4 +88,9 @@ pub fn weights(class: Class, s: f32, starts: [f32; 2]) -> (f32, f32, f32) {
         Class::Tail => smooth((s - TAIL.0) / TAIL.1),
     };
     (kneel, smooth((s - ROLL.0) / ROLL.1), PITCH * (back - front))
+}
+
+/// Returns `a` moved the share `k` of the way to `b`, a part where it hangs from its parent.
+pub fn mix(a: Placed, b: Placed, k: f32) -> Placed {
+    (a.0.lerp(b.0, k), a.1.slerp(b.1, k), a.2.lerp(b.2, k))
 }

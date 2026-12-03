@@ -5,50 +5,16 @@
 use bevy::math::Vec3;
 
 use super::super::fixtures::quadruped_with;
-use super::super::fixtures_legs::{biped, crawler};
-use super::super::fixtures_life::grown;
-use super::super::fixtures_soft::{flyer, jelly, snake};
 use super::super::pose::Placed;
 use super::super::rig::Motion;
 use super::hull::{Shape, locals, lowest};
+use super::rig::{KEYS, bodies, built};
 use super::tune::CLEAR;
 use super::{Fall, lain};
-use crate::life::Habitat;
 use crate::life::body::{Body, PartKind};
-
-/// Carcass keys every body is laid with.
-const KEYS: [u64; 4] = [1, 2, 7, 40];
 
 /// Metres over the ground within which a part rests on it.
 const ON: f32 = 0.06;
-
-/// Returns the hand-built bodies: two quadrupeds, one with a long neck, a biped, a crawler, a snake, a
-/// jelly and a flyer.
-fn built() -> Vec<(String, Body)> {
-    let bodies = [
-        quadruped_with(1, 0.4),
-        quadruped_with(4, 0.35),
-        biped(),
-        crawler(3, 1.2),
-        snake(),
-        jelly(),
-        flyer(),
-    ];
-    bodies
-        .into_iter()
-        .enumerate()
-        .map(|(i, b)| (format!("built {i}"), b))
-        .collect()
-}
-
-/// Returns every body: the hand-built ones and those grown on the ground for every plan and archetype.
-fn bodies() -> Vec<(String, Body)> {
-    let grown = grown(Habitat::Ground).into_iter().map(|g| {
-        let name = format!("{:?} {} at {} kg", g.plan, g.archetype, g.mass);
-        (name, g.body)
-    });
-    built().into_iter().chain(grown).collect()
-}
 
 /// Returns the height of the lowest point of each part of `body` posed `pose` as the carcass `key` lies.
 fn lows(body: &Body, pose: &[Placed], key: u64) -> Vec<f32> {

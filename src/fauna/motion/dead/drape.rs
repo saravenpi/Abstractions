@@ -1,6 +1,8 @@
 //! A dead body lying on level ground: rolled about its length, its torso resting on the ground, and
 //! every limp part hanging from where its parent holds it as low as the ground lets it, turned out
-//! from the torso, the legs folded at their joints and the neck and the tail curled.
+//! from the torso, the legs spread and folded at their joints and the neck and the tail curled. The
+//! limbs are laid lowest first and none goes into the torso or a limb laid before it: each turns at
+//! its own joint until it rests on what is under it.
 
 use bevy::math::{Quat, Vec3};
 
@@ -8,14 +10,14 @@ use super::super::frame::Role;
 use super::super::pose::Placed;
 use super::hull::{Shape, lowest};
 use super::lift;
-use super::tune::{
-    BELLY, BEND_LEAST, BROAD, CLEAR, CURL, DROOP, KNEE, MANY, OUT, RISE, SAG, SEARCH, SIDE, TRIES,
-};
+use super::pick::{bends, hang, order};
+use super::pill::{push, worst};
+use super::tune::{CLEAR, DROOP, OUT, RISE, SAG, SEARCH, TRIES, TWISTS};
 use crate::life::body::Body;
-use crate::universe::hash::{Rng, child};
 
-/// Salt of the bends of the joints of a carcass, drawn from its key.
-const BEND_KEY: u64 = 0xBE9D;
+/// The parts a limb keeps out of: the pose so far and the bit set of the parts laid in it, or none
+/// when the limbs may still go into each other.
+type Near<'a> = Option<(&'a [Placed], u64)>;
 
 /// How the limp parts of one body hang.
 struct Drape<'a> {
@@ -27,50 +29,9 @@ struct Drape<'a> {
     middle: Vec3,
 }
 
-/// Returns the radians a body of `body` with the shape `shape` rolls about its length to lie on its
-/// belly first, then to lie as it stays: on its side, or on its belly when it has many legs or a torso
-/// too broad to roll onto. The key of the carcass, `key`, picks the side.
-pub fn rolls(body: &Body, shape: &Shape, key: u64) -> (f32, f32) {
-    let side = if key & 1 == 0 { 1.0 } else { -1.0 };
-    let turn = shape.held.first().map_or(Quat::IDENTITY, |h| h.1);
-    let span = |axis: Vec3| {
-        let along = shape
-            .group
-            .first()
-            .into_iter()
-            .flatten()
-            .map(|&p| (turn * p).dot(axis));
-        let (low, high) = along.fold((f32::INFINITY, f32::NEG_INFINITY), |(l, h), v| {
-            (l.min(v), h.max(v))
-        });
-        (high - low).max(0.0)
-    };
-    let broad = span(Vec3::X) > BROAD * span(Vec3::Y);
-    let belly = BELLY * side;
-    let flat = body.legs.len() > MANY || broad;
-    (belly, if flat { belly } else { SIDE * side })
-}
-
-/// Returns how each part of `body` with the shape `shape` bends its heading: each leg bone past the
-/// first folds toward the tail for a front leg and toward the head for a hind leg, and each link past
-/// the first curls toward `back`, the back of the body; by how much the key `key` draws.
-fn bends(body: &Body, shape: &Shape, (key, back): (u64, Vec3)) -> Vec<(f32, Vec3)> {
-    let mut rng = Rng::new(child(key, BEND_KEY));
-    let mut share = move || BEND_LEAST + (1.0 - BEND_LEAST) * rng.unit() as f32;
-    let bend = |role: &Role| match *role {
-        Role::Bone(leg, bone) if bone > 0 => {
-            let front = body.legs.get(usize::from(leg)).is_none_or(|l| l.rank == 0);
-            (KNEE * share(), if front { Vec3::Z } else { Vec3::NEG_Z })
-        }
-        Role::Link(_, joint) if joint > 0 => (CURL * share(), back),
-        _ => (0.0, Vec3::ZERO),
-    };
-    shape.roles.iter().map(bend).collect()
-}
-
 /// Returns the body of `body` with the shape `shape` lying dead on level ground, rolled by `roll`
 /// radians about its length, its joints bent as the key `key` draws: every part in the body frame, on
-/// the ground or over it.
+/// the ground or over it, and no limb in another.
 pub fn drape(body: &Body, shape: &Shape, (roll, key): (f32, u64)) -> Vec<Placed> {
     let Some(&(at, rot, scale)) = shape.held.first() else {
         return Vec::new();
@@ -84,37 +45,44 @@ pub fn drape(body: &Body, shape: &Shape, (roll, key): (f32, u64)) -> Vec<Placed>
         bends: bends(body, shape, (key, back)),
         middle,
     };
-    let mut pose = Vec::with_capacity(shape.held.len());
-    pose.push((middle, turn, scale));
-    for i in 1..shape.held.len() {
-        let parent = pose[shape.parents[i].unwrap_or(0)];
-        let (at, carried, scale) = hang(parent, shape.held[i]);
-        let rot = if shape.limp[i] {
-            drape.droop(i, (at, carried))
-        } else {
-            carried
-        };
-        pose.push((at, rot, scale));
-    }
+    let root = (middle, turn, scale);
+    let plain: Vec<usize> = (0..shape.held.len()).collect();
+    let first = drape.lay(root, &plain, false);
+    let mut pose = drape.lay(root, &order(shape, &first), true);
     lift(&mut pose, &shape.own, CLEAR);
     pose
 }
 
-/// Returns `local`, a part where it hangs from its parent, carried by that parent placed at `parent`.
-pub fn hang(parent: Placed, (at, rot, scale): Placed) -> Placed {
-    (parent.0 + parent.1 * at, parent.1 * rot, scale)
-}
-
 impl Drape<'_> {
+    /// Returns every part laid in `order` from the torso placed at `root`, each limb keeping out of
+    /// the parts laid before it when `crowd` says so.
+    fn lay(&self, root: Placed, order: &[usize], crowd: bool) -> Vec<Placed> {
+        let mut pose = vec![root; self.shape.held.len()];
+        let mut done = 1u64;
+        for &i in order.iter().filter(|&&i| i > 0) {
+            let parent = pose[self.shape.parents[i].unwrap_or(0)];
+            let (at, carried, scale) = hang(parent, self.shape.held[i]);
+            let rot = if self.shape.limp[i] {
+                self.droop(i, (at, carried), crowd.then_some((pose.as_slice(), done)))
+            } else {
+                carried
+            };
+            pose[i] = (at, rot, scale);
+            done |= 1u64.checked_shl(i as u32).unwrap_or(0);
+        }
+        pose
+    }
+
     /// Returns part `i` hanging from `at`, turned by `carried` as its parent carries it, swung so that
-    /// its axis points `down` radians under its heading, a negative angle pointing over it.
-    fn aim(&self, i: usize, (at, carried): (Vec3, Quat), down: f32) -> Quat {
+    /// its axis points `down` radians under its heading, a negative angle pointing over it, its heading
+    /// turned `twist` radians about the vertical past its bend.
+    fn aim(&self, i: usize, (at, carried): (Vec3, Quat), (down, twist): (f32, f32)) -> Quat {
         let dir = carried * self.shape.axes[i];
         let out = (at - self.middle).with_y(0.0).normalize_or_zero();
         let ahead = (dir.with_y(0.0) + out * OUT).normalize_or(Vec3::NEG_Z);
         let (angle, toward) = self.bends[i];
         let side = ahead.cross(toward).y.signum() * f32::from(u8::from(toward != Vec3::ZERO));
-        let ahead = Quat::from_rotation_y(angle * side) * ahead;
+        let ahead = Quat::from_rotation_y(angle * side + twist) * ahead;
         let to = ahead * down.cos() + Vec3::NEG_Y * down.sin();
         Quat::from_rotation_arc(dir, to.normalize_or(dir)) * carried
     }
@@ -141,18 +109,28 @@ impl Drape<'_> {
             let most = self.most(c);
             (0..TRIES).any(|n| {
                 let down = -RISE + (most + RISE) * n as f32 / (TRIES - 1) as f32;
-                lowest(&shape.group[c], (base, self.aim(c, (base, carried), down))) >= CLEAR
+                let rot = self.aim(c, (base, carried), (down, 0.0));
+                lowest(&shape.group[c], (base, rot)) >= CLEAR
             })
         })
     }
 
-    /// Returns the turn of limp part `i` hanging from `at`, carried as `carried`: as far down as it
-    /// keeps itself and what hangs from it off the ground, up to its most.
-    fn droop(&self, i: usize, held: (Vec3, Quat)) -> Quat {
+    /// Returns the turn of limp part `i` hanging from `held`, its heading turned by `twist`, as far
+    /// down as it keeps itself and what hangs from it off the ground and out of the parts of `near`,
+    /// or none when even its highest turn does not.
+    fn search(&self, i: usize, held: (Vec3, Quat), (twist, near): (f32, Near)) -> Option<Quat> {
+        let aim = |down: f32| self.aim(i, held, (down, twist));
+        let ok = |down: f32| {
+            let rot = aim(down);
+            let free = near.is_none_or(|n| worst(self.shape, i, (held.0, rot), n).is_none());
+            free && self.clear(i, (held.0, rot))
+        };
         let most = self.most(i);
-        let ok = |down: f32| self.clear(i, (held.0, self.aim(i, held, down)));
         if ok(most) {
-            return self.aim(i, held, most);
+            return Some(aim(most));
+        }
+        if !ok(-RISE) {
+            return None;
         }
         let (mut high, mut low) = (-RISE, most);
         for _ in 0..SEARCH {
@@ -163,6 +141,19 @@ impl Drape<'_> {
                 low = mid;
             }
         }
-        self.aim(i, held, high)
+        Some(aim(high))
+    }
+
+    /// Returns the turn of limp part `i` hanging from `held`: the first twist of [`TWISTS`] that keeps
+    /// it off the ground and out of the parts of `near`, else as low as the ground lets it and then
+    /// pushed out of what it went into.
+    fn droop(&self, i: usize, held: (Vec3, Quat), near: Near) -> Quat {
+        let found = TWISTS
+            .iter()
+            .find_map(|&twist| self.search(i, held, (twist, near)));
+        let rot = found
+            .or_else(|| self.search(i, held, (0.0, None)))
+            .unwrap_or_else(|| self.aim(i, held, (-RISE, 0.0)));
+        near.map_or(rot, |n| push(self.shape, i, (held.0, rot), n))
     }
 }

@@ -71,3 +71,20 @@ pub const PACE: (f32, f32) = (1.0, 9.81);
 
 /// Shortest and longest fall time in seconds.
 pub const PACE_SPAN: (f32, f32) = (0.5, 3.0);
+
+/// Radians the first bone of a leg turns ahead for the front legs and back for the hind legs, at the
+/// first and the last rank, so the legs of one side lie side by side instead of in one another.
+pub const SPREAD: f32 = 0.35;
+
+/// Radians a limp part turns about the vertical at its joint, tried in this order, to find a way that
+/// keeps it out of the torso and the limbs already laid.
+pub const TWISTS: [f32; 7] = [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1];
+
+/// Times a limb is turned at its joint out of the limb it went into, at most, in one pose.
+pub const PUSHES: usize = 6;
+
+/// Radians a limb turns at its joint in one push, at most.
+pub const PUSH_MOST: f32 = 0.5;
+
+/// Metres past touching a limb is pushed out of another, so the two rest on each other.
+pub const SLACK: f32 = 0.002;

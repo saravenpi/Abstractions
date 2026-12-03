@@ -1,0 +1,114 @@
+//! The rows of the shelf of the Workshop: each recipe of the open category with its picture, its
+//! name and where it stands, in the column of the shelf that scrolls.
+
+use bevy::prelude::*;
+
+use super::bench::Bench;
+use super::catalog_ui::{filtered_recipes, output_preview, standing};
+use super::click::Press;
+use super::render3d::preview_badge;
+use crate::craft::build::catalog::{Blueprint, BlueprintOutput};
+use crate::craft::build::catalog_ore::made_of;
+use crate::craft::build::station::{Station, refused};
+use crate::craft::matter::Mineral;
+use crate::craft::pack::Pack;
+use crate::ui::{Icon, Reveal, Role, Selected, Tone, empty_state, frame, icon_sized, text, theme};
+
+/// Returns the name a recipe row shows: the name of `bp`, with how many it makes when more
+/// than one.
+fn row_name(bp: &Blueprint) -> String {
+    match bp.output {
+        BlueprintOutput::Stack { count, .. } | BlueprintOutput::ChosenBullet(count)
+            if count > 1 =>
+        {
+            format!("{}, makes {count}", bp.name)
+        }
+        _ => bp.name.to_string(),
+    }
+}
+
+/// Returns the words of a recipe row: its name over where it stands, each wrapping inside the
+/// shelf.
+fn row_words(bp: &Blueprint, stands: (Icon, Tone, String)) -> impl Bundle {
+    let (mark, tone, words) = stands;
+    let column = Node {
+        flex_grow: 1.0,
+        min_width: px(0),
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    let state = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S1),
+        ..default()
+    };
+    let said = children![
+        icon_sized(mark, tone, Role::Small.size()),
+        text(words, Role::Small, tone)
+    ];
+    let name = text(row_name(bp), Role::Body, Tone::Plain);
+    (column, children![name, (state, said)])
+}
+
+/// Returns one recipe row of the shelf: its picture beside its words, chosen when `selected`.
+fn recipe_row(
+    list_idx: usize,
+    bp: &Blueprint,
+    (pack, chosen, selected, locked): (&Pack, Mineral, bool, bool),
+) -> impl Bundle {
+    let row = Node {
+        width: percent(100),
+        padding: UiRect::all(px(theme::S2)),
+        column_gap: px(theme::S2),
+        align_items: AlignItems::Center,
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
+        ..default()
+    };
+    let words = row_words(bp, standing(bp, (pack, chosen, locked)));
+    let picture = preview_badge(output_preview(bp, made_of(bp, pack, chosen)), 36.0, false);
+    (
+        Press::Recipe(list_idx),
+        frame(),
+        Selected(selected),
+        row,
+        children![picture, words],
+    )
+}
+
+/// Spawns the rows of the recipe list under `parent`, the scrolling column of the shelf. The
+/// chosen row is brought into view, so the arrows never leave it out of sight. With no `station`
+/// in reach, a recipe that is not made by hand says it needs a workbench.
+pub fn recipe_list(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (bench, station): (&Bench, Option<Station>),
+) {
+    let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
+    if recipes.is_empty() {
+        parent.spawn(empty_state(
+            Icon::Pack,
+            "Nothing to make yet",
+            "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
+        ));
+        parent.spawn(super::legend::gather());
+        return;
+    }
+    let active = bench.recipe_idx.min(recipes.len() - 1);
+    let col = Node {
+        width: percent(100),
+        flex_shrink: 0.0,
+        flex_direction: FlexDirection::Column,
+        row_gap: px(theme::S1),
+        ..default()
+    };
+    parent.spawn(col).with_children(|list| {
+        for (i, bp) in recipes.iter().enumerate() {
+            let locked = refused(bp, station).is_some();
+            let shown = (pack, bench.bullet_mineral, i == active, locked);
+            let mut row = list.spawn(recipe_row(i, bp, shown));
+            if i == active {
+                row.insert(Reveal);
+            }
+        }
+    });
+}

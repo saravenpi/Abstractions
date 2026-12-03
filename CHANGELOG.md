@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The Workshop recipes fit the window: the categories and the recipe list sit in a glass shelf whose list alone scrolls, and the chosen recipe sits in a glass panel beside it, its name at the top and its Make buttons with their keys always at the bottom. Long lines wrap inside their column, the arrows keep the chosen recipe in view, and only a long list of requirements scrolls inside the panel.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

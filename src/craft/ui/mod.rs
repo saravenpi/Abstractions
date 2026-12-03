@@ -5,7 +5,8 @@
 //!   mass and the wear of a tool.
 //! - The Workshop tab asks for an intent and shows the solver's three proposals as
 //!   tool cards: its icon, the one reason that matters, what it takes from the pack, and its
-//!   numbers as bars. Make takes the focused one.
+//!   numbers as bars. Make takes the focused one. Under the other categories it shows the
+//!   recipes: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
 //! - The hotbar runs under both tabs, so a made tool is seen going into its slot.
 //! - [`hotbar`] draws the six slots at the bottom of the game while the screen is closed.
 //! - Every tool has one icon, drawn from its parts and kept as an image, in all these places;
@@ -24,6 +25,7 @@ mod blocks;
 mod cards;
 mod catalog_panel;
 mod catalog_ui;
+mod catalog_view;
 mod click;
 mod deeds;
 mod deeds_drag;
@@ -60,6 +62,7 @@ mod rounds;
 mod rows;
 mod scene;
 mod sheet;
+mod shelf;
 pub mod slots;
 mod tiles;
 mod tune;
@@ -71,6 +74,10 @@ mod tests_bag;
 mod tests_blocks;
 #[cfg(test)]
 mod tests_catalog;
+#[cfg(test)]
+mod tests_catalog_fit;
+#[cfg(test)]
+mod tests_catalog_view;
 #[cfg(test)]
 mod tests_detail;
 #[cfg(test)]

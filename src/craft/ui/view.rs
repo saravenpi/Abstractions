@@ -20,14 +20,16 @@
 //! The legend names every move of the keys and every gesture of the mouse that has no button,
 //! and wraps to a second line when the window is narrow.
 //!
-//! The Workshop tab shows the intent tiles, the line on the intent, the tool cards and the
-//! actions on the focused one in place of the three blocks of the pack.
+//! The Workshop tab shows, under the Tools category, the intent tiles, the line on the intent,
+//! the tool cards and the actions on the focused one; under any other category it shows the
+//! recipe catalog of `catalog_view` in place of the three blocks of the pack.
 
 use bevy::prelude::*;
 
 use super::Workshop;
 use super::bench::Pane;
 use super::blocks::pack_pane;
+use super::catalog_view::catalog_view;
 use super::click::Press;
 use super::legend;
 use crate::ui::{
@@ -39,7 +41,7 @@ use crate::ui::{
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tabbed(pub Pane);
 
-/// Marks widgets only visible when the Tools category tab is active in the Workshop.
+/// Marks the part of the Workshop shown only when the Tools category is active.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ToolsOnly;
 
@@ -58,14 +60,22 @@ pub enum Holder {
     Detail,
     /// The actions under the pack.
     PackDeeds,
-    /// The six crafting category tabs in the Workshop.
+    /// The crafting category pills in the Workshop, over the tools and over the recipe list.
     Categories,
     /// The four intent tiles (Tools category).
     Intents,
-    /// The tool cards or crafting catalog panels.
+    /// The tool cards (Tools category).
     Cards,
-    /// The actions under the cards/recipes.
+    /// The actions under the tool cards.
     Deeds,
+    /// The rows of the recipe list, in the scrolling column of the shelf.
+    Recipes,
+    /// The picture and the name of the chosen recipe, at the top of the recipe panel.
+    Recipe,
+    /// What the chosen recipe is and needs, in the scrolling middle of the recipe panel.
+    Needs,
+    /// The note and the actions on the chosen recipe, pinned at the bottom of the recipe panel.
+    Craft,
     /// The six hotbar slots.
     Slots,
     /// The key legend of the pane the keys drive.
@@ -89,7 +99,7 @@ fn intent_row() -> impl Bundle {
         column_gap: px(theme::S2),
         ..default()
     };
-    (Holder::Intents, ToolsOnly, node)
+    (Holder::Intents, node)
 }
 
 /// Returns the line that explains the chosen intent, on the label line of the tiles.
@@ -102,7 +112,6 @@ fn explain_line() -> impl Bundle {
     };
     (
         Words::Explain,
-        ToolsOnly,
         text("", Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
         node,
@@ -122,32 +131,48 @@ fn cards_area() -> impl Bundle {
     (node, children![scroll_area(Holder::Cards)])
 }
 
-/// Returns the workshop pane, the Workshop tab: the intent tiles, the line on the chosen intent,
-/// the tool cards in a scroll area and the actions under them. It shows only on its tab.
+/// Returns the tools part of the workshop pane: the category pills, the intent tiles, the line
+/// on the chosen intent, the tool cards in a scroll area and the actions under them.
+fn tools_view() -> impl Bundle {
+    let node = Node {
+        flex_grow: 1.0,
+        flex_basis: px(0),
+        min_height: px(0),
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    let pills = Node {
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    (
+        ToolsOnly,
+        node,
+        children![
+            (Holder::Categories, pills),
+            intent_row(),
+            explain_line(),
+            cards_area(),
+            (Holder::Deeds, strip()),
+        ],
+    )
+}
+
+/// Returns the workshop pane, the Workshop tab: the tools part under the Tools category, the
+/// recipe catalog under any other. It shows only on its tab.
 fn workshop_pane() -> impl Bundle {
     let node = Node {
         display: Display::None,
         flex_grow: 1.0,
         min_width: px(0),
+        min_height: px(0),
         flex_direction: FlexDirection::Column,
         ..default()
     };
     (
         Tabbed(Pane::Workshop),
         node,
-        children![
-            (
-                Holder::Categories,
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    ..default()
-                }
-            ),
-            intent_row(),
-            explain_line(),
-            cards_area(),
-            (Holder::Deeds, strip()),
-        ],
+        children![tools_view(), catalog_view()],
     )
 }
 

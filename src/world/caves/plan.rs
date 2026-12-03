@@ -139,7 +139,7 @@ pub struct CavePlan {
     pub chamber_floor_y: f32,
     /// Ceiling Y of the main cavern chamber.
     pub chamber_ceiling_y: f32,
-    /// Horizontal radius of the main cavern chamber.
+    /// Horizontal radius of the main cavern chamber, never wider than the tube at its centre.
     pub chamber_radius: f32,
 }
 

@@ -4,10 +4,10 @@
 
 use bevy::math::Vec3;
 
-use super::super::fixtures::quadruped_with;
 use super::super::pose::Placed;
 use super::super::rig::Motion;
 use super::hull::{Shape, lowest};
+use super::rig::quadruped;
 use super::tune::CLEAR;
 use super::{Fall, lain};
 use crate::life::body::Body;
@@ -36,7 +36,7 @@ fn at(fall: &Fall, t: f32) -> Vec<Placed> {
 /// tall takes twice as long, as a pendulum would.
 #[test]
 fn a_body_falls_in_about_a_second() {
-    let body = quadruped_with(1, 0.4);
+    let body = quadruped(1, 0.4);
     let start = standing(&body, 0.5);
     let fall = Fall::new(&body, 3, &start, G);
     let first = at(&fall, 0.0);
@@ -65,7 +65,7 @@ fn a_body_falls_in_about_a_second() {
 #[test]
 fn no_part_goes_under_the_ground() {
     for necks in [1, 3] {
-        let body = quadruped_with(necks, 0.35);
+        let body = quadruped(necks, 0.35);
         for key in [5, 6] {
             let shape = Shape::stood(&body, key);
             let fall = Fall::new(&body, key, &standing(&body, 0.3), G);
@@ -89,7 +89,7 @@ fn no_part_goes_under_the_ground() {
 /// that died on the ground.
 #[test]
 fn a_body_off_the_ground_drops_first() {
-    let body = quadruped_with(1, 0.4);
+    let body = quadruped(1, 0.4);
     let start = standing(&body, 3.0);
     let fall = Fall::new(&body, 11, &start, G);
     let t = 0.3;

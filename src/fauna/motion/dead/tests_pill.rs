@@ -3,12 +3,11 @@
 
 use bevy::math::Vec3;
 
-use super::super::fixtures::quadruped_with;
 use super::super::pose::Placed;
 use super::super::rig::Motion;
 use super::hull::Shape;
 use super::pill::overlap;
-use super::rig::{KEYS, bodies, built};
+use super::rig::{KEYS, bodies, built, quadruped};
 use super::{Fall, lain};
 use crate::life::body::Body;
 
@@ -81,7 +80,7 @@ fn knee(body: &Body, pose: &[Placed], leg: usize) -> f32 {
 /// on the lower side, never under it.
 #[test]
 fn the_upper_legs_rest_on_the_lower_ones() {
-    let body = quadruped_with(1, 0.4);
+    let body = quadruped(1, 0.4);
     for key in KEYS {
         let pose = lain(&body, key);
         for (a, b) in [(0, 1), (2, 3)] {

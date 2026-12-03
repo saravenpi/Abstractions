@@ -4,11 +4,10 @@
 
 use bevy::math::Vec3;
 
-use super::super::fixtures::quadruped_with;
 use super::super::pose::Placed;
 use super::super::rig::Motion;
 use super::hull::{Shape, locals, lowest};
-use super::rig::{KEYS, bodies, built};
+use super::rig::{KEYS, bodies, built, quadruped};
 use super::tune::CLEAR;
 use super::{Fall, lain};
 use crate::life::body::{Body, PartKind};
@@ -57,7 +56,7 @@ fn every_body_rests_on_the_ground() {
 #[test]
 fn the_feet_the_head_and_the_tail_lie_on_the_ground() {
     for necks in [1, 4] {
-        let body = quadruped_with(necks, 0.35);
+        let body = quadruped(necks, 0.35);
         let shape = Shape::stood(&body, 0);
         for key in KEYS {
             let pose = lain(&body, key);
@@ -109,7 +108,7 @@ fn the_legs_lie_bent() {
 /// One carcass key lies the same whatever pose the animal died in, and the other side for the next key.
 #[test]
 fn the_same_carcass_lies_the_same() {
-    let body = quadruped_with(2, 0.35);
+    let body = quadruped(2, 0.35);
     let end = |seed: u64, facing: Vec3| {
         let start = Motion::new(&body, Vec3::ZERO, facing, seed).pose(&body);
         let mut pose = Vec::new();

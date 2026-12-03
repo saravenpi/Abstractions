@@ -11,10 +11,11 @@ use super::{ChestCursor, ChestWorld, OpenChest, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::matter::{Stuff, WoodKind};
 use crate::craft::pack::Pack;
+use crate::craft::stage::in_grid;
 use crate::universe::BodyId;
 
 /// Returns an app with an open chest that holds 40 planks in its first slot, a pack that carries
-/// 10 more, and the keys of the chest screen.
+/// 10 more in its grid, behind the hotbar quick stack leaves alone, and the keys of the chest screen.
 fn app() -> App {
     let mut world = ChestWorld::default();
     let placed = world
@@ -32,6 +33,7 @@ fn app() -> App {
         &mut world, &mut pack, &mut open, from, true
     ));
     pack.add_stack(planks.0, planks.1, 10);
+    in_grid(&mut pack);
     let mut app = App::new();
     app.insert_resource(world)
         .insert_resource(pack)

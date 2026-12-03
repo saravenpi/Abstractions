@@ -33,6 +33,7 @@ fn strike(world: &mut World, joules: f32, (side, rise): (f32, f32)) {
         momentum: 60.0,
         by: None,
         kind: abstractions::combat::Blow::Bite,
+        parryable: true,
     });
 }
 

@@ -6,11 +6,19 @@ use super::{
 };
 use crate::map::{CONTROLS, Mode, legend_keys};
 use crate::settings::{KeyLabels, Keymap};
-use crate::ui::{HINT_GAP, KEY_GAP};
+use crate::ui::{HINT_GAP, KEY_GAP, theme};
 
-/// Returns the width in pixels of one hint of the legend: its label, the gap and its key.
+/// Returns the width in pixels of one hint of the legend: its label, the gap and its keys, each
+/// key in a keycap padded on both sides, the keys and the words that join them a small gap
+/// apart.
 fn hint((words, key): (&str, &str)) -> f32 {
-    (words.chars().count() + key.chars().count()) as f32 * GLYPH + KEY_GAP
+    let piece = |said: &str| {
+        let pad = [2.0 * theme::S2, 0.0][usize::from(said == "or")];
+        said.chars().count() as f32 * GLYPH + pad
+    };
+    let keys: Vec<f32> = key.split_whitespace().map(piece).collect();
+    let gaps = keys.len().saturating_sub(1) as f32 * theme::S1;
+    words.chars().count() as f32 * GLYPH + KEY_GAP + keys.iter().sum::<f32>() + gaps
 }
 
 /// Returns how many lines the hints of `legend` take in a row `room` pixels wide that wraps,

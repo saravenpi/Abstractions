@@ -37,7 +37,7 @@ impl Mode {
 
 /// One line of the table: what it does, the words of its key with a `{}` for each key named,
 /// the keys, and the views it is shown on. Each word of the key words is a keycap but the words
-/// that join them, such as "or".
+/// that join them, such as "or", and keys named with nothing between them share one keycap.
 pub type Control = (
     &'static str,
     &'static str,
@@ -69,7 +69,7 @@ pub const CONTROLS: [Control; 14] = [
     ("Select", "Click", &[], ALL),
     ("Go in", "Dbl-click", &[], CHARTS),
     ("Focus", "Dbl-click", &[], &[Mode::Planet]),
-    ("Pan", "Drag or {} {} {} {}", PAN, ALL),
+    ("Pan", "{}{}{}{}", PAN, ALL),
     ("Turn", "R-drag", &[], &[Mode::Space]),
     ("Pin there", "R-click", &[], &[Mode::Planet]),
     ("Top", "{}", &[KeySlot::Fixed(TOP_KEY)], &[Mode::Space]),

@@ -65,15 +65,20 @@ fn flush(name: &mut Vec<&str>, out: &mut Vec<Piece>) {
 }
 
 /// Returns the pieces of `said` read as `read` says: each marked name a keycap, and the text
-/// around the marks words or keys.
+/// around the marks words or keys. Marks with nothing between them share one keycap: the four
+/// keys that pan, marked one after the other, read "WASD" in one box.
 pub fn pieces(said: &str, read: Said) -> Vec<Piece> {
     let mut out = Vec::new();
+    let mut touching = false;
     for (at, part) in said.split([OPEN, CLOSE]).enumerate() {
-        match at % 2 {
-            1 if !part.trim().is_empty() => out.push(Piece::Cap(part.trim().to_string())),
-            1 => {}
+        let name = part.trim();
+        match (at % 2, out.last_mut()) {
+            (1, Some(Piece::Cap(cap))) if touching => cap.push_str(name),
+            (1, _) if !name.is_empty() => out.push(Piece::Cap(name.to_string())),
+            (1, _) => {}
             _ => unmarked(part, read, &mut out),
         }
+        touching = at % 2 == 0 && part.is_empty() && at > 0;
     }
     out
 }

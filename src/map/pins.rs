@@ -53,9 +53,6 @@ pub struct PinDot(pub usize);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PinLabel(pub usize);
 
-/// Side in pixels of the footprint of a marker, which names keep clear of.
-pub const DOT: f32 = 8.0;
-
 /// Side in pixels of the icon of a marker that is not the selected one.
 pub const GLYPH_SIZE: f32 = theme::ICON_SMALL;
 

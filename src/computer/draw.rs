@@ -10,14 +10,13 @@ use bevy::prelude::*;
 
 use super::board::Board;
 use super::chart::Dot;
-use super::labels::{keep, priority, room};
-use super::layout::clear_of_bands;
 use super::lens::Lens;
-use super::map::{SIZE, Sheet, body, frame, name, ring, ship, spot};
+use super::map::{Sheet, body, frame, name, ring, ship, spot};
 use super::moons::{host, is_moon, seen};
+use super::names::labels;
 use super::orbits::satellites;
 use super::pointer::{MapView, selected};
-use super::rim::{badge, home_row, rank};
+use super::rim::badge;
 use super::route::{Destination, Target};
 use super::tab::Tab;
 use crate::ui::units::distance;
@@ -27,7 +26,7 @@ use crate::ui::{Icon, Tone, icon, theme};
 const DASHES: usize = 24;
 
 /// Pixels between a mark and its name.
-const GAP: f32 = 10.0;
+pub(super) const GAP: f32 = 10.0;
 
 /// Side in pixels of the frame around the row under the cursor or the pointer.
 const FRAME: f32 = 18.0;
@@ -47,20 +46,20 @@ pub fn side(target: Target, under: bool) -> f32 {
 }
 
 /// What one drawing of the chart reads.
-struct Picture<'a> {
+pub(super) struct Picture<'a> {
     /// The rows and the cursor.
-    board: &'a Board,
+    pub(super) board: &'a Board,
     /// The dots, the lens and the pointer.
-    view: &'a MapView,
+    pub(super) view: &'a MapView,
     /// The destination.
-    chosen: Option<Target>,
+    pub(super) chosen: Option<Target>,
 }
 
 impl Picture<'_> {
     /// Returns the colour of the frame of the row `index`: white when it is selected, dim when
     /// the pointer is on it, none otherwise. A moon the zoom hides passes both to its planet,
     /// which then carries the frame.
-    fn marked(&self, index: usize) -> Option<Color> {
+    pub(super) fn marked(&self, index: usize) -> Option<Color> {
         let lines = &self.board.lines;
         let hover = match self.view.hover {
             Some(Dot::Row(row)) => Some(row),
@@ -81,7 +80,7 @@ impl Picture<'_> {
     }
 
     /// Returns the chart point of `dot`, when the chart has it.
-    fn place(&self, dot: Dot) -> Option<Vec2> {
+    pub(super) fn place(&self, dot: Dot) -> Option<Vec2> {
         let found = self.view.dots.iter().find(|(other, _)| *other == dot);
         found.map(|(_, at)| *at)
     }
@@ -171,41 +170,6 @@ fn marks(sheet: &mut ChildSpawnerCommands, picture: &Picture) {
         );
         if let Some(tone) = ring {
             frame(sheet, *at, (FRAME, tone));
-        }
-    }
-}
-
-/// Spawns the names that fit: every row in view asks for one, the most important first, and
-/// a name that would cover one already drawn, or run under the header or footer words, is
-/// left out. Its mark stays.
-fn labels(sheet: &mut ChildSpawnerCommands, picture: &Picture) {
-    let (view, board) = (picture.view, picture.board);
-    let scale = [1.0, view.side / SIZE][usize::from(view.side > 0.0)];
-    let pixel = |at: Vec2| view.lens.to_map(at);
-    let inside = |at: Vec2| pixel(at).min_element() >= 0.0 && pixel(at).max_element() <= SIZE;
-    let drawn = |dot: Dot, at: Vec2| inside(at) && seen(dot, &board.lines, view.lens.zoom);
-    let side = [SIZE, view.side][usize::from(view.side > 0.0)];
-    let mut wanted: Vec<(u8, Vec2, &str, Rect)> = Vec::new();
-    for (dot, at) in view.dots.iter().filter(|(dot, at)| drawn(*dot, *at)) {
-        let Dot::Row(index) = *dot else {
-            continue;
-        };
-        if let Some(line) = board.lines.get(index) {
-            let chosen = Some(line.target) == picture.chosen;
-            let base = priority(picture.marked(index).is_some(), chosen, line.visited);
-            let rank = rank(home_row(board) == Some(index), base);
-            let title = line.title.as_str();
-            let room = room(pixel(*at) * scale, GAP, title.len());
-            if clear_of_bands(room, side) {
-                wanted.push((rank, *at, title, room));
-            }
-        }
-    }
-    wanted.sort_by_key(|label| label.0);
-    let rooms: Vec<Rect> = wanted.iter().map(|label| label.3).collect();
-    for ((_, at, title, _), shown) in wanted.iter().zip(keep(&rooms)) {
-        if shown {
-            name(sheet, *at, GAP, title);
         }
     }
 }

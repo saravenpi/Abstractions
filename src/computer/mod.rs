@@ -33,6 +33,7 @@ mod lens;
 mod locate;
 mod map;
 mod moons;
+mod names;
 mod odds;
 mod open;
 mod orbits;
@@ -136,7 +137,7 @@ pub use draw::side;
 pub use go::Go;
 pub use hand::{Hand, KEY_ZOOM, swipe, to_map, turn, zoom_keys};
 pub use home::{arranged, beacon, homes, homeward, pinned, tab_of, toward};
-pub use labels::{keep, priority, room, scale_bar};
+pub use labels::{Ask, place, priority, room, scale_bar};
 pub use layout::{GLYPH, LIST_ROW, ROOM, clear_of_bands};
 pub use legend::{NorthArrow, ScaleBar, ScaleText};
 pub use lens::{Lens, MAX_ZOOM};
@@ -145,7 +146,9 @@ pub use map::{ChartLayer, Field, SIZE, Sheet, body, field, frame, name, ring, sh
 pub use moons::{MOON_STEP, MOON_ZOOM, is_moon, seen};
 pub use open::Computer;
 pub use orbits::satellites;
-pub use pointer::{DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aimed, selected, tap};
+pub use pointer::{
+    DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aboard, aimed, selected, tap,
+};
 pub use readout::PlaceCard;
 pub use reveal::{HOME_NEIGHBOURS, REVEAL_CELLS, REVEAL_LY};
 pub use rim::{APART, home_row, rank, rim, spread};

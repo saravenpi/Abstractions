@@ -1,11 +1,11 @@
-//! Computer tests: the names on the map that give way to each other, the scale bar and the
+//! Computer tests: the names on the map that step aside from each other, the scale bar and the
 //! sizes of the marks.
 
 use bevy::math::{Rect, Vec2};
 
 use super::chart::span;
 use super::draw::side;
-use super::labels::{BAR, GLYPH, MOST_LABELS, keep, priority, room, scale_bar};
+use super::labels::{Ask, BAR, GLYPH, MOST_LABELS, around, place, priority, room, scale_bar};
 use super::layout::LINE_HEIGHT;
 use super::*;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};
@@ -24,19 +24,48 @@ fn a_label_takes_the_room_of_its_characters() {
     assert!(room(Vec2::ZERO, 0.0, 0).is_empty());
 }
 
-/// When two names collide the less important one is hidden, a name that touches nothing is
-/// drawn, and a hidden name does not hide the names after it.
+/// Returns whether each name of `asks` is drawn, with nothing taken before and every room
+/// fitting.
+fn kept(asks: &[Ask]) -> Vec<bool> {
+    let rooms = place(asks, &mut Vec::new(), (MOST_LABELS, |_: Rect| true));
+    rooms.iter().map(Option::is_some).collect()
+}
+
+/// When two names ask for the same room the less important one steps to the left of its
+/// point, a name boxed in on every side by marks is hidden, and a hidden name does not hide
+/// the names after it.
 #[test]
-fn the_lower_priority_label_gives_way() {
-    let at = |x: f32, y: f32| room(Vec2::new(x, y), 10.0, 6);
-    let labels = [at(0.0, 0.0), at(20.0, 5.0), at(60.0, 5.0), at(0.0, 40.0)];
-    assert_eq!(keep(&labels), [true, false, true, true]);
-    let swapped = [labels[1], labels[0], labels[2], labels[3]];
-    assert_eq!(keep(&swapped), [true, false, false, true]);
-    let spread = [at(0.0, 0.0), at(200.0, 0.0), at(150.0, 5.0)];
-    assert_eq!(keep(&spread), [true, true, false]);
-    let apart = [at(0.0, 0.0), at(0.0, 5.0), at(70.0, 5.0)];
-    assert_eq!(keep(&apart), [true, false, true]);
+fn the_lower_priority_label_steps_aside() {
+    let at = |x: f32, y: f32| -> Ask { (Vec2::new(x, y), 10.0, 6) };
+    let rooms = place(
+        &[at(0.0, 0.0), at(0.0, 0.0)],
+        &mut Vec::new(),
+        (MOST_LABELS, |_: Rect| true),
+    );
+    let (first, second) = (rooms[0].unwrap(), rooms[1].unwrap());
+    assert_eq!(first, room(Vec2::ZERO, 10.0, 6));
+    assert!(second.max.x <= -10.0 + 1e-3 && first.intersect(second).is_empty());
+    let mut walls: Vec<Rect> = around(at(100.0, 100.0)).to_vec();
+    let boxed = place(
+        &[at(100.0, 100.0), at(400.0, 400.0)],
+        &mut walls,
+        (MOST_LABELS, |_: Rect| true),
+    );
+    assert_eq!(
+        boxed.iter().map(Option::is_some).collect::<Vec<_>>(),
+        [false, true]
+    );
+    assert_eq!(walls.len(), 5);
+    let west = |room: Rect| room.min.x < 0.0;
+    let left = place(&[at(0.0, 0.0)], &mut Vec::new(), (MOST_LABELS, west));
+    assert!(left[0].unwrap().max.x <= 0.0);
+    assert!(kept(&[]).is_empty());
+}
+
+/// A label matters most under the cursor or the pointer, then on the destination, then on a
+/// visited place.
+#[test]
+fn labels_rank_by_importance() {
     let ranks = [
         (true, true, false),
         (false, true, true),
@@ -47,15 +76,14 @@ fn the_lower_priority_label_gives_way() {
         [0, 1, 2]
     );
     assert_eq!(priority(false, false, false), 3);
-    assert!(keep(&[]).is_empty());
 }
 
 /// However many names ask for room, no more than the cap are drawn.
 #[test]
 fn a_crowded_map_draws_a_capped_number_of_labels() {
-    let column = |row: usize| room(Vec2::new(0.0, row as f32 * 40.0), 0.0, 4);
-    let labels: Vec<Rect> = (0..MOST_LABELS + 20).map(column).collect();
-    let kept = keep(&labels);
+    let column = |row: usize| -> Ask { (Vec2::new(0.0, row as f32 * 40.0), 0.0, 4) };
+    let asks: Vec<Ask> = (0..MOST_LABELS + 20).map(column).collect();
+    let kept = kept(&asks);
     assert_eq!(kept.iter().filter(|shown| **shown).count(), MOST_LABELS);
     assert!(kept[..MOST_LABELS].iter().all(|shown| *shown));
 }

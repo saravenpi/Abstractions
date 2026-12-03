@@ -1,8 +1,8 @@
 //! Drawing the pool of markers: each node moved to its pixel and dressed as the icon of what it
-//! stands for, the rest hidden. The point of a pin is the tip of its glyph. A name that would
-//! cross a marker or a name drawn before it is left out, so names stay readable where markers
-//! crowd, but the selected and the hovered marker always show theirs. Only what changed is
-//! written.
+//! stands for, the rest hidden. The point of a pin is the tip of its glyph. A name steps aside,
+//! to the left of its marker, above or under it, from any marker and from a name drawn before
+//! it, and is left out when no place is free, so names stay readable where markers crowd, but
+//! the selected and the hovered marker always show theirs. Only what changed is written.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec2;
@@ -10,10 +10,9 @@ use bevy::prelude::*;
 
 use super::geo::copy_near;
 use super::level::Level;
-use super::pins::{DOT, GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
+use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
 use super::surface::Surface;
-use crate::computer::{GLYPH, clear_of_bands};
-use crate::computer::{MapView, SIZE};
+use crate::computer::{Ask, MapView, SIZE, clear_of_bands, place};
 use crate::menus::{Marker, MarkerKind, Markers};
 use crate::ui::{Icon, Role, theme};
 
@@ -71,36 +70,30 @@ pub fn dress(marker: Option<&Marker>) -> Dress<'_> {
 /// Where a marker is drawn, in pixels of the map, and how many characters its name has.
 pub type Spot = Option<(Vec2, usize)>;
 
-/// Returns which markers show their name on a map `side` pixels high: a name is left out when
-/// it would cross the dot or the shown name of a marker before it, or run under the header or
-/// footer words. The player comes first, so their name shows wherever there is room.
-pub fn named(spots: &[Spot; POOL], side: f32) -> [bool; POOL] {
-    let dot = |at: Vec2| Rect::from_center_size(at, Vec2::splat(DOT));
-    let name = |(at, chars): (Vec2, usize)| {
-        let corner = at + Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
-        let size = Vec2::new(chars as f32 * GLYPH, Role::Small.line());
-        Rect::from_corners(corner, corner + size)
-    };
-    let mut shown = [false; POOL];
-    for index in 0..POOL {
-        let Some(spot) = spots[index] else {
-            continue;
-        };
-        let words = name(spot);
-        let crosses = |rect: Rect| !rect.intersect(words).is_empty();
-        let crossed = spots[..index].iter().zip(shown).any(|(other, lit)| {
-            other.is_some_and(|other| crosses(dot(other.0)) || (lit && crosses(name(other))))
-        });
-        shown[index] = !crossed && clear_of_bands(words, side);
-    }
-    shown
+/// Returns the corner of the name of each marker, in pixels from its point, on a map `side`
+/// pixels high, or nothing where it is left out. Each name takes the first free place around
+/// its marker, right, left, above or under it: clear of the icon of every marker, centred on
+/// its point or lifted onto it as a pin is, of the names placed before it and of the header
+/// and footer words. The player comes first, so their name shows wherever there is room.
+pub fn named(spots: &[Spot; POOL], side: f32) -> [Option<Vec2>; POOL] {
+    let half = 0.5 * GLYPH_SIZE;
+    let icon = |at: Vec2| Rect::from_corners(at - Vec2::new(half, GLYPH_SIZE), at + half);
+    let drawn = || spots.iter().flatten();
+    let mut taken: Vec<Rect> = drawn().map(|(at, _)| icon(*at)).collect();
+    let asks: Vec<Ask> = drawn().map(|(at, chars)| (*at, NAME_GAP, *chars)).collect();
+    let fits = |room: Rect| clear_of_bands(room, side);
+    let mut rooms = place(&asks, &mut taken, (POOL, fits)).into_iter();
+    std::array::from_fn(|index| {
+        let (at, _) = spots[index]?;
+        Some(rooms.next()??.min - at)
+    })
 }
 
 /// The nodes of the pool.
 #[derive(SystemParam)]
 pub struct Pool<'w, 's> {
     /// The nodes moved to the markers.
-    slots: Query<'w, 's, (&'static PinSlot, &'static mut Node)>,
+    slots: Query<'w, 's, (&'static PinSlot, &'static mut Node), Without<PinLabel>>,
     /// Their icons.
     dots: Query<
         'w,
@@ -114,7 +107,12 @@ pub struct Pool<'w, 's> {
         Without<PinLabel>,
     >,
     /// Their names.
-    labels: Query<'w, 's, (&'static PinLabel, &'static mut Text), Without<PinDot>>,
+    labels: Query<
+        'w,
+        's,
+        (&'static PinLabel, &'static mut Text, &'static mut Node),
+        (Without<PinDot>, Without<PinSlot>),
+    >,
 }
 
 /// Moves each node of the pool to its marker and hides the nodes left over.
@@ -153,9 +151,9 @@ fn paint<'a>(pool: &mut Pool, look: &impl Fn(usize) -> Option<Dress<'a>>, chosen
     }
 }
 
-/// Draws every marker of [`Pins`] on the level shown, with the names [`named`] keeps, and the
-/// name of the selected and of the hovered marker besides. The selected marker of a planet is
-/// drawn larger.
+/// Draws every marker of [`Pins`] on the level shown, with the names [`named`] places, and the
+/// name of the selected and of the hovered marker besides, to the right of its icon when no
+/// place is free. The selected marker of a planet is drawn larger.
 pub(super) fn draw(
     (pins, markers, level): (Res<Pins>, Res<Markers>, Res<Level>),
     (surface, view): (Res<Surface>, Res<MapView>),
@@ -172,16 +170,40 @@ pub(super) fn draw(
         let at = pixel(*level, lenses, pins.0.get(index)?.at) / SIZE * side;
         look(index).map(|dress| (at, dress.name.chars().count()))
     });
-    let shown = named(&spots, side);
     let flat = |pick: Option<usize>| pick.filter(|_| *level != Level::Chart);
     let (chosen, hover) = (flat(surface.chosen), flat(surface.hover));
+    let beside = Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
+    let mut corners = named(&spots, side);
+    for pick in [chosen, hover]
+        .into_iter()
+        .flatten()
+        .filter(|pick| *pick < POOL)
+    {
+        corners[pick] = corners[pick].or(Some(beside));
+    }
     moved(&mut pool, |index| spots[index].map(|(at, _)| at));
     paint(&mut pool, &look, chosen);
-    for (PinLabel(index), mut text) in &mut pool.labels {
-        let lit = shown[*index] || chosen == Some(*index) || hover == Some(*index);
-        let wanted = look(*index).map(|dress| ["", dress.name][usize::from(lit)]);
+    write_names(&mut pool, &look, &corners);
+}
+
+/// Writes the name of each node of the pool at its corner as `corners` gives it, and empties
+/// the names left out.
+fn write_names<'a>(
+    pool: &mut Pool,
+    look: &impl Fn(usize) -> Option<Dress<'a>>,
+    corners: &[Option<Vec2>; POOL],
+) {
+    for (PinLabel(index), mut text, mut node) in &mut pool.labels {
+        let corner = corners.get(*index).copied().flatten();
+        let wanted = look(*index).map(|dress| ["", dress.name][usize::from(corner.is_some())]);
         if let Some(name) = wanted.filter(|name| text.0 != *name) {
             text.0 = name.to_string();
+        }
+        if let Some(corner) = corner.filter(|_| wanted.is_some()) {
+            let place = (px(corner.x), px(corner.y));
+            if (node.left, node.top) != place {
+                (node.left, node.top) = place;
+            }
         }
     }
 }

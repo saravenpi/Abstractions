@@ -19,6 +19,7 @@ mod lines;
 mod look;
 mod marks;
 mod mode;
+mod names;
 mod orbit;
 mod reach;
 #[cfg(test)]
@@ -60,10 +61,10 @@ pub(super) fn systems() -> impl IntoScheduleConfigs<ScheduleSystem, ()> {
         .chain();
     let picture = (
         draw::balls,
-        draw::names,
+        marks::marks,
+        names::names,
         lines::rings,
         lines::course,
-        marks::marks,
     )
         .chain();
     let view = (hands, camera, picture).chain().run_if(in_space);

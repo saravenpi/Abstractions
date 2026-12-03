@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The outline of the thing you aim at follows only its outer border, with no lines where its parts meet. It is a brighter, more opaque line with a faint dark edge outside it, so it reads on snow and sky as well as on dark ground.
+- The map shows your ship only in the system, the galaxy and the universe it is in. In the 3D view of another system or galaxy, the ship, home, pins and friends from elsewhere were drawn where the perspective put them, on top of the stars and names of the place you were looking at, and the flat chart of another system pinned the ship to its edge.
+- Names on the map no longer sit under your ship, your position or other markers. A name steps to the left of its point, above it or under it when a marker or a name already drawn takes its place, and is left out only when no place is free. This holds for the planet and galaxy names of the 3D view and of the flat chart, and for the names of the markers on the map of a planet.
+- Zooming the 3D map onto a planet or a moon no longer fills the map with a white square. A body larger than its mark is drawn at its true size in the faint tone of an unexplored planet map, so the view hands over to the planet map without a flash.
 
 ## [0.14.0] - 2026-12-03
 

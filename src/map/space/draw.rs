@@ -1,18 +1,16 @@
-//! Drawing the rows of the chart in the 3D view: each star, planet, moon and galaxy a round
-//! ball at its place in the universe, at its true size once that is larger than its mark, and
-//! the names that fit beside them. The ball under the pointer grows a step and shows its name;
-//! the selected ball grows more and its name sits on the selection fill. The rows of a level
-//! fade as the zoom carries the camera out of it. Only what changed is written.
+//! Drawing the rows of the chart in the 3D view: each star, planet, moon and galaxy a square
+//! mark at its place in the universe, at its true size once that is larger than its mark, in
+//! a faint tone then. The ball under the pointer grows a step and the selected ball grows
+//! more. The rows of a level fade as the zoom carries the camera out of it. Only what changed
+//! is written. The names beside them are laid out by [`super::names`].
 
 use bevy::prelude::*;
 
-use super::layer::{Ball, Label};
-use super::look::{CHOSEN, round, tag, tone};
+use super::layer::Ball;
+use super::look::{CHOSEN, round, sized, tone};
 use super::orbit::Orbit;
-use super::tune::{EDGE, LABELS};
-use crate::computer::{Board, Dot, GLYPH, MapView, SIZE, selected, side};
-use crate::ui::Role;
-use crate::ui::theme;
+use super::tune::EDGE;
+use crate::computer::{Board, Dot, MapView, SIZE, selected, side};
 
 /// A row drawn: its index, its chart point and its radius in pixels.
 pub type Spot = (usize, Vec2, f32);
@@ -70,73 +68,11 @@ pub(super) fn balls(
         let mark = 0.5 * side(line.target, lit) * [1.0, CHOSEN][usize::from(picked)];
         let radius = real.max(mark).min(view.side.max(SIZE));
         node.set_if_neq(round(point, radius));
-        let tint = tone(line, board.tab, shown);
+        let tint = sized(tone(line, board.tab, shown), real > mark);
         fill.set_if_neq(BackgroundColor(tint));
         if tint.alpha() > 0.0 {
             spots.0.push((*index, point, radius));
         }
-    }
-}
-
-/// Returns the rectangle the name of `chars` letters takes beside the row at `spot`, in pixels
-/// of a map `scale` pixels to the map unit.
-fn room((_, point, radius): Spot, chars: usize, scale: f32) -> Rect {
-    let corner = to_map(point) * scale + Vec2::new(radius + theme::S1, -0.5 * Role::Small.line());
-    let size = Vec2::new(chars as f32 * GLYPH, Role::Small.line());
-    Rect::from_corners(corner, corner + size)
-}
-
-/// Returns which rows of `spots` show their name, at most [`LABELS`]: the selected one and
-/// the one under the pointer first, then each whose name crosses no name kept before it.
-pub fn named(spots: &[Spot], first: [Option<usize>; 2], chars: &[usize], scale: f32) -> Vec<Spot> {
-    let of = |row: Option<usize>| spots.iter().copied().find(|spot| Some(spot.0) == row);
-    let wanted = first
-        .into_iter()
-        .filter_map(of)
-        .chain(spots.iter().copied());
-    let mut kept: Vec<(Spot, Rect)> = Vec::with_capacity(LABELS);
-    for spot in wanted {
-        let words = room(spot, chars.get(spot.0).copied().unwrap_or(0), scale);
-        let crossed =
-            |(other, rect): &(Spot, Rect)| other.0 == spot.0 || !rect.intersect(words).is_empty();
-        if kept.len() < LABELS && !kept.iter().any(crossed) {
-            kept.push((spot, words));
-        }
-    }
-    kept.into_iter().map(|(spot, _)| spot).collect()
-}
-
-/// Writes the names beside the rows drawn, when those changed.
-pub(super) fn names(
-    spots: Res<Spots>,
-    board: Res<Board>,
-    view: Res<MapView>,
-    mut labels: Query<(&Label, &mut Node, &mut Text, &mut BackgroundColor)>,
-    mut chars: Local<Vec<usize>>,
-) {
-    if !spots.is_changed() {
-        return;
-    }
-    chars.clear();
-    chars.extend(board.lines.iter().map(|line| line.title.chars().count()));
-    let chosen = selected(&board, &view);
-    let hover = view.hover.and_then(|dot| match dot {
-        Dot::Row(index) => Some(index),
-        _ => None,
-    });
-    let kept = named(&spots.0, [chosen, hover], &chars, unit(view.side));
-    for (Label(index), mut node, mut text, mut fill) in &mut labels {
-        let Some((row, point, radius)) = kept.get(*index).copied() else {
-            hide(&mut node);
-            continue;
-        };
-        node.set_if_neq(tag(point, radius));
-        let line = &board.lines[row];
-        if text.0 != line.title {
-            text.0.clone_from(&line.title);
-        }
-        let tint = [Color::NONE, theme::SELECT][usize::from(chosen == Some(row))];
-        fill.set_if_neq(BackgroundColor(tint));
     }
 }
 

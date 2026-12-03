@@ -1,5 +1,6 @@
-//! Names on the map that never overlap, and the scale bar: which labels are drawn when two
-//! would collide, and how long a round distance is on the map.
+//! Names on the map that never overlap, and the scale bar: where a label steps aside to when
+//! a mark or another label covers its first place, which labels are hidden when no place is
+//! free, and how long a round distance is on the map.
 
 use bevy::math::{Rect, Vec2};
 
@@ -36,20 +37,50 @@ pub fn room(at: Vec2, gap: f32, chars: usize) -> Rect {
     )
 }
 
-/// Returns, for each label in order of importance, whether it is drawn: a label that would
-/// cover one already drawn is hidden, and so is every label past [`MOST_LABELS`].
-pub fn keep(labels: &[Rect]) -> Vec<bool> {
-    let mut drawn: Vec<Rect> = Vec::new();
-    let mut kept = Vec::with_capacity(labels.len());
-    for label in labels {
-        let free = drawn.iter().all(|other| other.intersect(*label).is_empty());
-        let shown = free && drawn.len() < MOST_LABELS;
-        if shown {
-            drawn.push(*label);
+/// One name that asks for room: the pixel of the point it names, the pixels its room keeps
+/// clear of that point, and its characters.
+pub type Ask = (Vec2, f32, usize);
+
+/// Returns the rooms a name may take around its point, in the order they are tried: to the
+/// right of the point, to its left, above it and under it, each `gap` pixels clear of it.
+pub fn around((at, gap, chars): Ask) -> [Rect; 4] {
+    let right = room(at, gap, chars);
+    let size = right.size();
+    let corners = [
+        right.min,
+        Vec2::new(at.x - gap - size.x, right.min.y),
+        Vec2::new(at.x - 0.5 * size.x, at.y - gap - size.y),
+        Vec2::new(at.x - 0.5 * size.x, at.y + gap),
+    ];
+    corners.map(|corner| Rect::from_corners(corner, corner + size))
+}
+
+/// Returns, for each name in order of importance, the room it is drawn in: the first room
+/// [`around`] its point that `fits` and that crosses nothing in `taken`, a mark or a name placed
+/// before it. A name with no such room is hidden, and so is every name past `most`. Each room
+/// given joins `taken`, so a later name steps aside from it.
+pub fn place(
+    asks: &[Ask],
+    taken: &mut Vec<Rect>,
+    (most, fits): (usize, impl Fn(Rect) -> bool),
+) -> Vec<Option<Rect>> {
+    let mut placed = 0;
+    let mut rooms = Vec::with_capacity(asks.len());
+    for ask in asks {
+        let free = |room: &Rect| {
+            fits(*room) && taken.iter().all(|other| other.intersect(*room).is_empty())
+        };
+        let found = around(*ask)
+            .into_iter()
+            .find(free)
+            .filter(|_| placed < most);
+        if let Some(room) = found {
+            taken.push(room);
+            placed += 1;
         }
-        kept.push(shown);
+        rooms.push(found);
     }
-    kept
+    rooms
 }
 
 /// Returns the length in pixels and in metres of the scale bar, for a map where one pixel is

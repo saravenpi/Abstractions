@@ -10,12 +10,14 @@ mod go;
 pub use bar::{BACK_KEY, path};
 pub(super) use go::Nav;
 
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use crate::computer::{Computer, Tab, Target};
 use crate::map::level::Level;
 use crate::map::sight::Sight;
-use crate::universe::{BodyId, GalaxyId, StarId, Universe};
+use crate::space::UniPos;
+use crate::universe::{BodyId, GalaxyId, StarId, Universe, system_reach};
 
 /// Seconds the map eases onto a place before it goes into it.
 pub const DIVE_TIME: f32 = 0.35;
@@ -85,6 +87,27 @@ impl Place {
             Place::System(star) => Target::Star(star).name(universe),
             Place::Planet(body) => universe.planet(body).name,
         }
+    }
+
+    /// Returns true when the point `at` of the universe lies in this place: within the reach of
+    /// the system of its star, or the radius of its galaxy. The universe holds everything, and
+    /// a planet is not a place of a chart.
+    pub fn holds(self, at: UniPos, universe: &Universe) -> bool {
+        let (centre, reach) = match self {
+            Place::System(star) => (
+                universe.star_position(star),
+                universe.star(star).map(|spec| system_reach(&spec)),
+            ),
+            Place::Galaxy(galaxy) => {
+                let spec = universe.galaxy(galaxy);
+                let centre = spec.as_ref().map(|spec| spec.locate(DVec3::ZERO));
+                (centre, spec.map(|spec| spec.radius))
+            }
+            Place::Universe | Place::Planet(_) => return true,
+        };
+        centre
+            .zip(reach)
+            .is_some_and(|(centre, reach)| at.distance(centre) <= reach)
     }
 }
 

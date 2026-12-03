@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use super::pipe::{Card, Pipe, Skin, card, tube};
 use super::recipe::{Recipe, jitter};
 use super::sheet::Sheet;
+use crate::world::propmesh::tune::{BLUSH, WARM};
 
 /// Linear RGB of snow on a bough.
 const SNOW: [f32; 3] = [0.85, 0.9, 1.0];
@@ -66,14 +67,21 @@ impl Grower {
         tube(&mut self.wood, &pipe);
     }
 
-    /// Returns the colour of leaf number `i` at `at`: the leaf colour of the plant, darker towards the middle
-    /// of the crown, a little lighter or darker and warmer or cooler from leaf to leaf, white under snow.
+    /// Returns the colour of leaf number `i` at `at`: the leaf colour of the plant, darker and cooler towards
+    /// the middle of the crown and warmer on its outside, by [`WARM`], a little lighter or darker and warmer
+    /// or cooler from leaf to leaf, white under snow. In autumn the leaves on top and outside, in the most
+    /// light, turn to the red of the species first, up to [`BLUSH`] of the way; those in shade stay gold.
     pub fn tint(&self, i: u32, at: Vec3) -> [f32; 3] {
-        let base = self.recipe.leaves.unwrap_or(self.recipe.stem);
-        let depth = (at.distance(self.heart) / self.recipe.reach.max(0.1)).clamp(0.0, 1.0);
+        let r = self.recipe;
+        let base = Vec3::from(r.leaves.unwrap_or(r.stem));
+        let off = at - self.heart;
+        let depth = (off.length() / r.reach.max(0.1)).clamp(0.0, 1.0);
+        let sun = (0.5 + 0.5 * off.normalize_or(Vec3::Y).y) * depth;
+        let turn = BLUSH * sun * sun * (0.7 + 0.3 * self.unit(i + 950));
+        let base = base.lerp(r.blush.map_or(base, Vec3::from), turn);
         let light = (0.62 + 0.38 * depth) * (0.9 + 0.2 * self.unit(i + 500));
-        let warm = 1.0 + 0.12 * self.rand(i + 900);
-        let leaf = Vec3::new(base[0] * warm, base[1], base[2] / warm) * light;
+        let warm = 1.0 + 0.12 * self.rand(i + 900) + WARM * (depth - 0.5);
+        let leaf = Vec3::new(base.x * warm, base.y, base.z / warm) * light;
         let snowed = self.recipe.snow && i.is_multiple_of(2);
         leaf.lerp(Vec3::from(SNOW), if snowed { 0.7 } else { 0.0 })
             .to_array()

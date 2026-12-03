@@ -31,6 +31,34 @@ pub const CLUMP: (f32, f32) = (0.2, 0.3);
 /// inside of the crown between its leaves, and the far one must be as dark on the whole.
 pub const FAR_SHADE: f32 = 0.3;
 
+/// Share of the way to grey the bark of an old tree goes, and how much paler than the bark that grey is,
+/// unitless: weathered bark and lichen. A grown tree goes 0.35 of the share, a young one none.
+pub const OLD_GREY: (f32, f32) = (0.45, 1.25);
+
+/// Share of the way to its autumn red the leaves of a far crown go, unitless: about as red on the whole as
+/// the near crown, whose sunlit leaves turn first and whose shaded ones stay gold.
+pub const FAR_BLUSH: f32 = 0.2;
+
+/// Share of the way to its autumn red the most sunlit leaf of a near crown goes, unitless: the leaves on
+/// top and on the outside of a crown make the most anthocyanin.
+pub const BLUSH: f32 = 0.9;
+
+/// How much warmer a leaf on the outside of a crown is than one deep inside, as a share of its red against
+/// its blue, unitless: the inside of a crown is lit by green light through leaves and by the blue sky.
+pub const WARM: f32 = 0.16;
+
+/// Most share by which one placed plant is lighter or darker than the others of its look, unitless: twice
+/// it is a step of about 20 percent, well over the banding of the screen.
+pub const VALUE: f32 = 0.1;
+
+/// Most share by which the leaves of one placed plant are redder and less blue than the others of its look,
+/// or the other way, unitless.
+pub const HUE: f32 = 0.08;
+
+/// Most bend of the crown of one placed plant, in metres of its look per square metre of height: 0.012 moves
+/// the top of a tree of 4.4 m in its look by 0.23 m, about 5 percent of its height, 3 degrees.
+pub const BEND: f32 = 0.012;
+
 /// Crown density, from 0 to 1, from which a crown carries an inner mass and reads as one volume. Under it a
 /// crown is leaf cards on its branches alone, and the sky shows through it: kept for the sparsest species
 /// only, since loose cards against the sky read as see-through leaves.
@@ -55,6 +83,28 @@ pub const ROOTED: f32 = 0.75;
 /// how many more again on the most slender tree, whose cards are smaller against its crown. A card is four
 /// triangles, so the densest clump of a giant costs about 120 triangles of leaves and 56 of inner mass.
 pub const CARDS: (f32, f32, f32) = (8.0, 12.0, 10.0);
+
+/// Length of one step of a twig of a near broadleaf crown against the mean radius of its clumps, unitless:
+/// about a sixth of a metre on a small tree, a third on a big one.
+pub const STEP: f32 = 0.28;
+
+/// Distance within which a point of a crown pulls on a twig, against the mean radius of its clumps,
+/// unitless: from the tip of a bough a twig feels the whole clump round it and little of the next.
+pub const SENSE: f32 = 1.6;
+
+/// Distance within which a twig spends a point of its crown, in steps, unitless.
+pub const REACHED: f32 = 1.5;
+
+/// Points that pull the twigs into one clump of a near broadleaf crown: a crown of seven clumps grows from
+/// about 170 points, which costs well under a millisecond.
+pub const ATTRACT: u32 = 24;
+
+/// Most twig nodes a near broadleaf crown grows per bough: with every other node kept as a ring, its twigs
+/// cost about as many triangles as the three branches per bough they replace.
+pub const TWIGS: usize = 14;
+
+/// Radius in metres of a twig at its tip; a branch is as thick as the twigs it carries by the pipe model.
+pub const TWIG: f32 = 0.012;
 
 /// Radius of the inner mass of a conifer against the length of its branches at the same height, unitless.
 pub const CORE: f32 = 0.45;

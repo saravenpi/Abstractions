@@ -65,10 +65,20 @@ impl Sheet {
         self.corners.len() / 3
     }
 
-    /// Appends `other` scaled by `scale`, turned by `rot` and moved to `origin`.
-    pub fn lay(&mut self, other: &Sheet, (origin, rot): (Vec3, Quat), scale: f32) {
+    /// Appends `other` scaled by `scale`, turned by `rot` and moved to `origin`, its colours times `tone`
+    /// and each corner `y` metres over its ground first moved by `bend * y * y`.
+    pub fn lay(
+        &mut self,
+        other: &Sheet,
+        (origin, rot): (Vec3, Quat),
+        scale: f32,
+        (tone, bend): ([f32; 3], Vec3),
+    ) {
         let first = self.points.len() as u32;
-        let moved = |p: &[f32; 3]| (origin + rot * (Vec3::from(*p) * scale)).to_array();
+        let moved = |p: &[f32; 3]| {
+            let (local, y) = (Vec3::from(*p), p[1].max(0.0));
+            (origin + rot * ((local + bend * (y * y)) * scale)).to_array()
+        };
         self.points.extend(other.points.iter().map(moved));
         let turned = |n: &[f32; 3]| (rot * Vec3::from(*n)).to_array();
         self.normals.extend(other.normals.iter().map(turned));
@@ -78,7 +88,8 @@ impl Sheet {
         };
         self.tangents.extend(other.tangents.iter().map(combed));
         self.uvs.extend_from_slice(&other.uvs);
-        self.colours.extend_from_slice(&other.colours);
+        let toned = |c: &[f32; 4]| [c[0] * tone[0], c[1] * tone[1], c[2] * tone[2], c[3]];
+        self.colours.extend(other.colours.iter().map(toned));
         let swung = |m: &[f32; 2]| [m[0] * scale, m[1]];
         self.sways.extend(other.sways.iter().map(swung));
         self.corners.extend(other.corners.iter().map(|c| c + first));

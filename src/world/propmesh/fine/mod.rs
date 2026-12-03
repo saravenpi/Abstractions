@@ -1,21 +1,26 @@
 //! The near look of the plants: smooth meshes that take the place of the plain ones close to the camera.
 //!
 //! A near plant is grown from a [`Recipe`] by the rule of its habit: round tapering trunks with a root
-//! flare, boughs that fork by the golden angle, whorled conifers, palms, canes, ribbed succulents, shrubs,
-//! rosettes and capped stalks. Its wood is tubes that wear a bark of the atlas; its leaves are cards that
-//! each show a twig of leaves, a bough of needles, a frond, a strap or a petal, shaded as one crown. Every
-//! draw is seeded by the species, so the same plant grows the same on every machine.
+//! flare, boughs that leave by the golden angle with twigs grown by space colonisation, whorled conifers,
+//! palms, canes, ribbed succulents, shrubs, rosettes and capped stalks. Its wood is tubes that wear a bark
+//! of the atlas; its leaves are cards that each show a twig of leaves, a bough of needles, a frond, a strap
+//! or a petal, shaded as one crown. Every draw is seeded by the species, so the same plant grows the same on
+//! every machine.
 //!
-//! A near look is built once per look and shared by every chunk that shows it. Far plants keep the plain
-//! meshes of [`super::grown`] and cost what they did.
+//! A near look is built once per look and shared by every chunk that shows it; each placed plant gets its
+//! own tint and bend as the chunk merges. Far plants keep the plain meshes of [`super::grown`] and cost what
+//! they did.
 
 mod bloom;
 mod broad;
+mod canopy;
+mod colonise;
 mod conifer;
 mod crown;
 mod grower;
 mod home;
 mod near;
+mod own;
 mod palm;
 mod pipe;
 mod recipe;
@@ -28,13 +33,19 @@ mod succulent;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_colonise;
+#[cfg(test)]
 mod tests_crown;
 #[cfg(test)]
 mod tests_joined;
 #[cfg(test)]
 mod tests_opaque;
 #[cfg(test)]
+mod tests_own;
+#[cfg(test)]
 mod tests_sway;
+#[cfg(test)]
+mod tests_tint;
 mod trunk;
 
 use std::collections::HashMap;

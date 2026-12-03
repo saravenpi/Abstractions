@@ -84,8 +84,7 @@ fn dress(plant: Plant) -> (Option<[f32; 3]>, Option<[f32; 3]>, bool) {
 pub fn of_home(plant: Plant, variant: usize) -> Option<Recipe> {
     let (habit, [height, girth, bole, reach], bark, (leaf, leaf_size), stem, leaves) =
         *HOMES.get(plant as usize)?;
-    let (flowers, fruit, snow) = dress(plant);
-    let v = variant as f32 - 1.0;
+    let ((flowers, fruit, snow), v) = (dress(plant), variant as f32 - 1.0);
     Some(Recipe {
         habit,
         height: height * (1.0 + 0.1 * v),
@@ -105,6 +104,7 @@ pub fn of_home(plant: Plant, variant: usize) -> Option<Recipe> {
         leaf_size,
         stem: linear(stem),
         leaves: leaves.map(linear),
+        blush: None,
         flowers: flowers.map(linear),
         fruit: fruit.map(linear),
         snow,

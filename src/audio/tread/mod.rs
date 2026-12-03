@@ -55,6 +55,8 @@ pub struct Treads {
     rand: Rand,
     /// Sample rate in hertz.
     rate: f32,
+    /// What the last frame sent the room round the ears, for its reflections.
+    sent: f32,
 }
 
 impl Treads {
@@ -66,6 +68,7 @@ impl Treads {
             }),
             rand: Rand::new(0x0F00_7FA1, 0),
             rate,
+            sent: 0.0,
         }
     }
 
@@ -125,11 +128,21 @@ impl Treads {
         }
     }
 
+    /// Returns what the last frame sent the room round the ears: the steps heard in the habitat ring
+    /// in its hall.
+    pub fn sent(&self) -> f32 {
+        self.sent
+    }
+
     /// Renders one stereo frame.
     pub fn frame(&mut self) -> [f32; 2] {
-        self.voices.iter_mut().fold([0.0; 2], |sum, voice| {
+        let mut sent = 0.0;
+        let sum = self.voices.iter_mut().fold([0.0; 2], |sum, voice| {
             let [left, right] = voice.frame();
+            sent += 0.5 * (left + right) * voice.shape.spot.room;
             [sum[0] + left, sum[1] + right]
-        })
+        });
+        self.sent = sent;
+        sum
     }
 }

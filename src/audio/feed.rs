@@ -9,6 +9,7 @@ use super::cue::AudioCue;
 use super::scene::AudioScene;
 use super::shared::Shared;
 use super::source::Synth;
+use super::spatial::house::flat;
 use super::spatial::{Ground, Listener, Sound, Spot, spot};
 use crate::settings::{Persistent, Settings};
 
@@ -73,7 +74,8 @@ pub(super) fn send(pending: &mut [Pending], shared: &Shared) -> usize {
         .count()
 }
 
-/// Queues the cues written this frame: the flat ones as they are, and each sound of the world
+/// Queues the cues written this frame: the flat ones as they are, ringing in the hall of the habitat
+/// when the ears are in it, and each sound of the world
 /// with how it reaches the listener from where it starts. A sound under the floor of hearing even
 /// with nothing in its way is dropped before the ground between is read. When the queue is full,
 /// the interface and the louder sounds go first and the quietest are lost.
@@ -84,10 +86,10 @@ fn forward(
     mut pending: Local<Vec<Pending>>,
 ) {
     pending.clear();
-    pending.extend(
-        cues.read()
-            .map(|cue| (rank(*cue, &Spot::FLAT), *cue, Spot::FLAT)),
-    );
+    pending.extend(cues.read().map(|cue| {
+        let heard = flat(&listener, *cue);
+        (rank(*cue, &heard), *cue, heard)
+    }));
     for sound in sounds.read() {
         let open = ground.open(sound.from);
         if !spot(&listener, sound.from, open).heard() {

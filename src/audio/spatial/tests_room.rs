@@ -2,7 +2,7 @@
 //! its decay time, and the seat is quieter than the chase view by the stated amount.
 
 use super::room::{Room, Seat};
-use super::tune::{COMB, SEAT};
+use super::tune::{CABIN, SEAT};
 use crate::audio::dsp::rand::Noise;
 
 /// Sample rate of the tests.
@@ -12,7 +12,7 @@ const RATE: f32 = 48_000.0;
 /// under its peak by 0.2 seconds, the long end of a cabin's decay; it is tuned to 0.15.
 #[test]
 fn the_cabin_rings_briefly() {
-    let mut room = Room::new(RATE);
+    let mut room = Room::new(RATE, &CABIN);
     let heard: Vec<f32> = (0..(0.4 * RATE) as usize)
         .map(|i| {
             let [left, right] = room.frame(if i == 0 { 1.0 } else { 0.0 });
@@ -26,7 +26,7 @@ fn the_cabin_rings_briefly() {
     let after = &heard[(0.2 * RATE) as usize..];
     let rest = after.iter().fold(0.0_f32, |p, x| p.max(*x));
     assert!(
-        COMB.1 < 0.2 && rest < 1.0e-3 * peak,
+        CABIN.decay < 0.2 && rest < 1.0e-3 * peak,
         "{rest} after 0.2 s against {peak}"
     );
 }

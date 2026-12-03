@@ -11,7 +11,7 @@ use super::planet::class;
 use super::scene::TITLE_SEED;
 use super::shared::{PARAMS, Param, Shared};
 use super::ship::Fleet;
-use super::spatial::{Absorb, Seat};
+use super::spatial::{self, Absorb, Place, Rooms};
 use super::suit::{Suit, SuitCtl};
 use super::tread::Treads;
 use super::tune::{BED_MUSIC, CUES_GAIN, PAUSE_FADE, VIEW_FADE};
@@ -46,8 +46,8 @@ pub struct Mixer {
     air: Air,
     /// Ship voices.
     fleet: Fleet,
-    /// The seat and the cabin around it.
-    seat: Seat,
+    /// The cabin of the ship, the hall of the habitat and its walls.
+    rooms: Rooms,
     /// Flight gear voices.
     suit: Suit,
     /// One-shot voices.
@@ -79,7 +79,7 @@ impl Mixer {
             music,
             air: Air::new(rate),
             fleet: Fleet::new(rate, BLOCK as f32 / rate),
-            seat: Seat::new(rate),
+            rooms: Rooms::new(rate, spatial::Air::home().sound),
             suit: Suit::new(rate),
             cues: Pool::new(rate),
             treads: Treads::new(rate),
@@ -87,7 +87,7 @@ impl Mixer {
             master: Master::new(rate),
             count: 0,
             k: Param::ALL.map(|param| match param {
-                Param::Cabin => glide(VIEW_FADE, rate),
+                Param::Cabin | Param::Indoors | Param::Leak => glide(VIEW_FADE, rate),
                 Param::World => glide(PAUSE_FADE, rate),
                 _ => glide(SMOOTH_SECONDS, rate),
             }),
@@ -137,21 +137,28 @@ impl Mixer {
         }
     }
 
-    /// Renders one stereo frame of every effect at the effects volume: the ambience, the flight
-    /// gear, the ships from the seat or outside, the one-shot sounds and the steps, all of them at
-    /// the level of the world, which a pause takes to silence, but for the interface.
+    /// Renders one stereo frame of every effect at the effects volume: the ambience and the ships
+    /// from the seat, outside or through the walls of the habitat, the flight gear, the one-shot
+    /// sounds and the steps, with the room round the ears, all of them at the level of the world,
+    /// which a pause takes to silence, but for the interface.
     fn effects(&mut self) -> [f32; 2] {
         let air = self.air.frame(&self.air_ctl());
         let gear = self.suit.frame(&self.suit_ctl());
         let (blips, steps) = (self.cues.frame(), self.treads.frame());
-        let ((sent, ui), cabin) = (self.cues.sent(), self.at(Param::Cabin));
-        let ships = self.seat.frame(self.fleet.frame(), sent, cabin);
+        let (sent, ui) = self.cues.sent();
+        let place = Place {
+            cabin: self.at(Param::Cabin),
+            indoors: self.at(Param::Indoors),
+            leak: self.at(Param::Leak),
+        };
+        let beds = (air, self.fleet.frame());
+        let heard = self.rooms.frame(beds, sent + self.treads.sent(), place);
         let (fx, world) = (
             self.at(Param::Effects) * EFFECTS_GAIN,
             self.at(Param::World),
         );
         [0, 1].map(|i| {
-            let sounds = air[i] + gear + ships[i] + (blips[i] - ui[i] + steps[i]) * CUES_GAIN;
+            let sounds = gear + heard[i] + (blips[i] - ui[i] + steps[i]) * CUES_GAIN;
             (sounds * world + ui[i] * CUES_GAIN) * fx
         })
     }

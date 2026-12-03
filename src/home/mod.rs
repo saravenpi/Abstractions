@@ -32,6 +32,7 @@ mod soup;
 mod spawn;
 mod station;
 mod tune;
+mod walls;
 mod works;
 mod yard;
 
@@ -77,6 +78,7 @@ pub use door::{LEAF, OPENING, SLIDE};
 pub use fixture::Fixture;
 pub use rooms::Bay;
 pub use tune::{FOOTPRINT, PAD_HALF, PAD_LIFT};
+pub use walls::{HALL, Walls};
 pub use works::Works;
 
 use bevy::prelude::*;

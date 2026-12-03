@@ -49,6 +49,11 @@ pub struct AudioScene {
     /// 1 while the ears are in the ship cabin, seated with the view from the seat, 0 outside,
     /// the chase view included.
     pub cabin: f32,
+    /// 1 while the ears are in the habitat of the base, 0 outside.
+    pub indoors: f32,
+    /// Share of the way from the shut walls of the habitat to the open air its door gives the ears
+    /// in it, from 0 with the door shut to 0.7 in the open doorway.
+    pub leak: f32,
     /// Rush of the air past the flying body, from 0 (still) to 1 (very fast).
     pub rush: f32,
     /// Push of the boot boosters from 0 to 1.
@@ -96,6 +101,8 @@ impl Default for AudioScene {
             absorb: Air::home().absorb,
             cloud_depth: 0.0,
             cabin: 0.0,
+            indoors: 0.0,
+            leak: 0.0,
             rush: 0.0,
             boost: 0.0,
             flutter: 0.0,

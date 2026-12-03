@@ -13,11 +13,14 @@ mod fly;
 mod pool;
 mod rest;
 mod tune;
+mod wall;
 
 #[cfg(test)]
 mod tests_fleck;
 #[cfg(test)]
 mod tests_land;
+#[cfg(test)]
+mod tests_wall;
 
 use bevy::prelude::*;
 

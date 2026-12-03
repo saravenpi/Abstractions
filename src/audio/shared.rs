@@ -66,10 +66,14 @@ pub enum Param {
     World,
     /// How loud the small life around the listener is.
     Chirr,
+    /// Whether the listener is in the habitat of the base.
+    Indoors,
+    /// Share of the open air the door of the habitat lets in to the listener.
+    Leak,
 }
 
 /// Number of [`Param`] values.
-pub const PARAMS: usize = 27;
+pub const PARAMS: usize = 29;
 
 impl Param {
     /// Every parameter, in index order.
@@ -101,6 +105,8 @@ impl Param {
         Param::Mono,
         Param::World,
         Param::Chirr,
+        Param::Indoors,
+        Param::Leak,
     ];
 }
 
@@ -185,6 +191,8 @@ impl Shared {
         self.hulls.publish(&scene.hulls);
         self.set(Param::Cloud, unit(scene.cloud_depth));
         self.set(Param::Cabin, unit(scene.cabin));
+        self.set(Param::Indoors, unit(scene.indoors));
+        self.set(Param::Leak, unit(scene.leak));
         self.set(Param::Space, flag(scene.in_space || scene.warping));
         self.set(Param::Home, flag(scene.home));
         let outside = 1.0 - flag(scene.in_space || scene.warping);

@@ -174,6 +174,7 @@ pub(super) fn plugin(app: &mut App) {
             (
                 sense_place,
                 super::spatial::listen::listen,
+                super::spatial::house::house,
                 sense_listener,
                 sense_shore,
                 sense_flight,

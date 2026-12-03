@@ -164,8 +164,8 @@ impl Family {
 
     /// Returns the family the weapon catalogue names for `held`, or else the one it reads as by its
     /// shape: a short point or edge is a knife,
-    /// a long point a spear, a heavy head a hammer when made to crush and an axe otherwise, a long
-    /// edge in two hands a greatsword, and any other edge a sword.
+    /// a long point a spear, a heavy head an axe when it is an edge and a hammer otherwise, a pick
+    /// too, a long edge in two hands a greatsword, and any other edge a sword.
     pub fn of_shape(held: &Held) -> Family {
         if let Some(named) = Family::of_id(u16::from(held.moveset())) {
             return named;
@@ -175,7 +175,7 @@ impl Family {
         match held.style {
             _ if length < 0.45 => Family::Knife,
             Style::Thrust => Family::Spear,
-            Style::Chop if held.recipe.design.intent == Intent::Crush => Family::Hammer,
+            Style::Chop if held.recipe.design.intent != Intent::Cut => Family::Hammer,
             Style::Chop => Family::Axe,
             Style::Slash if two && length >= 1.1 => Family::Greatsword,
             Style::Slash => Family::Sword,

@@ -6,15 +6,16 @@ use crate::combat::Blow;
 use crate::craft::matter::Mineral;
 
 impl Load {
-    /// Returns the stone the core of a special round is: its density sets the energy of the round,
+    /// Returns the stone the core of a special round is, the one every recipe of the load asks for
+    /// exactly once: its density sets the energy of the round, its hardness what it goes through,
     /// and its colour the picture of the item. A plain round keeps the stone it was cast from.
     pub fn core(self) -> Option<Mineral> {
         match self {
             Load::Plain => None,
-            Load::Piercing => Some(Mineral::Corundum),
-            Load::Explosive => Some(Mineral::Pyrite),
+            Load::Piercing => Some(Mineral::Flint),
+            Load::Explosive => Some(Mineral::Copper),
             Load::Poison => Some(Mineral::Malachite),
-            Load::Fire => Some(Mineral::Brimstone),
+            Load::Fire => Some(Mineral::Pyrite),
             Load::Sleep => Some(Mineral::Amethyst),
             Load::Shock => Some(Mineral::Quartz),
         }

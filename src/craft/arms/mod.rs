@@ -54,7 +54,8 @@ pub struct Weapon {
     /// The id of the workshop recipe that makes it.
     pub recipe: &'static str,
     /// The animation family whose moves it plays: 1 knife, 2 sword, 3 greatsword, 4 spear, 5 axe,
-    /// 6 hammer, 7 twin blades, 8 sidearm, 9 rifle, 10 shotgun, 11 beam, 12 launcher, 13 bow.
+    /// 6 hammer (the pickaxe too), 7 twin blades, 8 sidearm, 9 rifle, 10 shotgun, 11 beam,
+    /// 12 launcher, 13 bow.
     pub moveset: u8,
     /// What it asks of the combat effects.
     pub hint: Hint,
@@ -78,8 +79,8 @@ const fn arm(
     }
 }
 
-/// Every weapon: ten hand weapons, then seven guns.
-pub const WEAPONS: [Weapon; 17] = [
+/// Every weapon: ten hand weapons and the pickaxe, then seven guns.
+pub const WEAPONS: [Weapon; 18] = [
     arm(
         "Knife",
         Family::Hand(Figure::Knife),
@@ -149,6 +150,13 @@ pub const WEAPONS: [Weapon; 17] = [
         "club",
         6,
         held(Blunt, [Light, Heavy], Trail::Heavy),
+    ),
+    arm(
+        "Pickaxe",
+        Family::Hand(Figure::Pickaxe),
+        "pickaxe_basalt",
+        (6, 11),
+        held(Pierce, [Heavy, Crushing], Trail::Heavy),
     ),
     arm(
         "Pistol",

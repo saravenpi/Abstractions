@@ -167,3 +167,22 @@ fn spear_javelin_club_and_spawner_match_reach() {
         assert!(entity != Entity::PLACEHOLDER);
     }
 }
+
+/// A heavy point reads as a pickaxe: two points of the outward-lit unit point reach out across the
+/// shaft, one on each side, from a socket at the end of the haft.
+#[test]
+fn a_heavy_point_is_a_pickaxe_across_the_shaft() {
+    let build = make_build(Form::Point, 0.6, 1.2, None);
+    assert_eq!(figure(&build), Figure::Pickaxe);
+    let made = parts(&build, 0.0);
+    let points: Vec<_> = made.iter().filter(|p| p.mesh == FormMesh::Point).collect();
+    assert_eq!(points.len(), 2);
+    assert!(points[0].at.x * points[1].at.x < 0.0);
+    for point in &points {
+        assert!(point.at.x.abs() > build.shaft.diameter, "{point:?}");
+        assert!((point.at.y - build.shaft.length).abs() < 1e-4);
+        assert_eq!(point.paint, 1);
+    }
+    let (lo, hi) = span(&made);
+    assert!(hi.x - lo.x > build.shaft.diameter * 6.0);
+}

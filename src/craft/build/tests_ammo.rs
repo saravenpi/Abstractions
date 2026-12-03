@@ -112,7 +112,7 @@ fn recipes_use_items_that_can_be_obtained() {
     assert!(carved(Class::Gland), "a gland is drawn out of a carcass");
 }
 
-/// A gland and a powder make six poison bullets, which take a slot of their own.
+/// A gland, a malachite bead and a powder make six poison bullets, which take a slot of their own.
 #[test]
 fn a_gland_and_powder_make_poison_bullets() {
     let mut pack = Pack::default();
@@ -127,6 +127,8 @@ fn a_gland_and_powder_make_poison_bullets() {
     pack.add_stack(gland, Class::Gland.anchor(), 1);
     let powder = Stuff::Charge(ChargeKind::SparkPowder);
     pack.add_stack(powder, powder.material(None).expect("powder"), 1);
+    let bead = Stuff::Mineral(Mineral::Malachite);
+    pack.add_stack(bead, Mineral::Malachite.material(), 1);
     let recipe = ROUNDS
         .iter()
         .find(|b| b.id == "poison_bullets")
@@ -135,4 +137,6 @@ fn a_gland_and_powder_make_poison_bullets() {
     let made = Stuff::Round(crate::craft::gun::Ammo::Bullet, Load::Poison);
     assert_eq!(pack.count_of(&made), 6);
     assert_eq!(pack.count_of(&gland), 0);
+    assert_eq!(pack.count_of(&bead), 0);
+    assert_eq!(Load::Poison.core(), Some(Mineral::Malachite));
 }

@@ -16,7 +16,6 @@ use super::{AvatarPose, Mode};
 use crate::craft::Pack;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::matter::{Bag, Mineral};
-use crate::craft::pack::tune::STONE_TONES;
 
 /// Number of bytes an outfit takes on the wire: one for each armor slot, one for the backpack.
 pub const OUTFIT_BYTES: usize = 5;
@@ -114,7 +113,7 @@ impl Outfit {
             let Some(worn) = worn else {
                 continue;
             };
-            let tones = Tones::of(STONE_TONES[worn.mineral as usize], worn.shielded);
+            let tones = Tones::of(worn.mineral.linear(), worn.shielded);
             let parts = armor(slot, &tones).into_iter();
             all.extend(parts.map(|(seg, soup)| (Wear::Armor(slot), seg, soup)));
         }

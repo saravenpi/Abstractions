@@ -108,7 +108,7 @@ pub enum PlaceableKind {
     Chest,
     /// Standing torch that illuminates its surroundings with a warm flame light.
     Torch,
-    /// Crafting station: every recipe works within a few steps of a placed one.
+    /// Crafting station: aimed at, it opens every recipe.
     Workbench,
 }
 

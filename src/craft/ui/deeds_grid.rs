@@ -171,7 +171,7 @@ impl Deed<'_> {
             .map_or(0, |p| (p + 1) % pool.len());
         self.bench.bullet_mineral = pool[pos];
         let name = crate::craft::pack::called(&Stuff::Mineral(self.bench.bullet_mineral));
-        self.bench.note = format!("Bullet ore: {name}.");
+        self.bench.note = format!("Ore: {name}.");
     }
 
     /// Handles category tab switching inside the Workshop.

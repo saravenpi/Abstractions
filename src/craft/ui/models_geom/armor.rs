@@ -5,7 +5,6 @@ use super::lit;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::mesh::{Paint, Piece, Tri, lay};
 use crate::craft::matter::Mineral;
-use crate::craft::pack::tune::STONE_TONES;
 
 /// The tone of the mineral.
 const BASE: Paint = Paint::Own(0);
@@ -52,7 +51,7 @@ const BOOTS: &[Piece] = &[
 
 /// Builds 3D geometry for mineral plate and shielded Aegis armor pieces.
 pub(super) fn armor_tris(slot: ArmorSlot, mineral: Mineral, shielded: bool) -> Vec<Tri> {
-    let base = STONE_TONES[mineral as usize];
+    let base = mineral.linear();
     let hi = lit(base, 1.24, 0.06);
     let trim = if shielded { [0.22, 0.85, 1.0] } else { hi };
     let pieces = match slot {

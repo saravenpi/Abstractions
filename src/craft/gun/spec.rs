@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::kinds::{Ammo, GunKind};
 use super::load::Load;
 use crate::craft::matter::Mineral;
+use crate::craft::pack::mineral_name;
 
 /// Ballistic and handling profile of one firearm kind.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -85,26 +86,7 @@ impl Gun {
 
     /// Returns a human-readable item name: the barrel mineral and the chassis, or the bow alone.
     pub fn name(&self) -> String {
-        let m = match self.barrel {
-            Mineral::Basalt => "basalt",
-            Mineral::Flint => "flint",
-            Mineral::Ironstone => "ironstone",
-            Mineral::Siderite => "siderite",
-            Mineral::Copper => "copper",
-            Mineral::Cobaltite => "cobaltite",
-            Mineral::Ilmenite => "ilmenite",
-            Mineral::Pyrite => "pyrite",
-            Mineral::Galena => "galena",
-            Mineral::Chromite => "chromite",
-            Mineral::Wolframite => "tungsten",
-            Mineral::Corundum => "corundum",
-            Mineral::Osmium => "osmium",
-            Mineral::Moissanite => "carbide",
-            Mineral::Lonsdaleite => "lonsdaleite",
-            Mineral::Quartz => "quartz",
-            Mineral::Amethyst => "amethyst",
-            _ => "mineral",
-        };
+        let m = mineral_name(self.barrel);
         match self.kind {
             GunKind::Bow => "bow".to_string(),
             kind => format!("{m} {}", kind.word()),

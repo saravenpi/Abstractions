@@ -1,6 +1,13 @@
 //! Affordability queries, Have/Need counts, and batch crafting execution for [`Blueprint`]s.
+//!
+//! An any-mineral input takes the whole count of one mineral, never a mix: the ore chosen in the
+//! workshop when it is allowed and the pack holds it, else the first allowed one the pack holds, the
+//! most common first. The checklist, the preview and the craft all read
+//! [`super::catalog_ore::picked`], so the item the workshop shows is the item it makes, and a rare
+//! stone is spent only when the player picks it.
 
 use super::catalog::{Blueprint, BlueprintOutput, IngredientNeed, output_material};
+use super::catalog_ore::{material_input, picked, shown};
 use crate::craft::gun::Gun;
 use crate::craft::matter::{ChargeKind, Class, Grade, Mineral, Stuff, Treatments};
 use crate::craft::pack::{Pack, SlotEntry};
@@ -45,7 +52,8 @@ fn take_parts(pack: &mut Pack, classes: &[Class], want: u16) -> bool {
     rem == 0
 }
 
-/// Returns total units held in `pack` satisfying `need` (using `chosen` for bullet slug mineral).
+/// Returns total units held in `pack` satisfying `need` (using `chosen` for bullet slug mineral):
+/// for an any-mineral input, the units of the one mineral it takes.
 pub fn ingredient_have(pack: &Pack, need: &IngredientNeed, chosen: Mineral) -> u32 {
     match *need {
         IngredientNeed::Exact(stuff) => pack.count_of(&stuff),
@@ -54,10 +62,9 @@ pub fn ingredient_have(pack: &Pack, need: &IngredientNeed, chosen: Mineral) -> u
             pack.count_of(&Stuff::Charge(ChargeKind::SparkPowder))
                 + pack.count_of(&Stuff::Charge(ChargeKind::BrimstonePowder))
         }
-        IngredientNeed::AnyMineral { allowed, .. } => allowed
-            .iter()
-            .map(|&m| pack.count_of(&Stuff::Mineral(m)))
-            .sum(),
+        IngredientNeed::AnyMineral { allowed, .. } => {
+            pack.count_of(&Stuff::Mineral(shown(allowed, pack, chosen)))
+        }
         IngredientNeed::AnyHide => parts(pack, &[Class::Hide])
             .iter()
             .map(|(_, n)| u32::from(*n))
@@ -78,22 +85,18 @@ pub fn ingredient_sample(need: &IngredientNeed, pack: &Pack, chosen: Mineral) ->
             Stuff::Mineral(chosen),
         ),
         IngredientNeed::AnyCharge => {
-            let brim = pack.count_of(&Stuff::Charge(ChargeKind::BrimstonePowder));
-            let s = if brim > 0 {
-                Stuff::Charge(ChargeKind::BrimstonePowder)
-            } else {
+            let spark = pack.count_of(&Stuff::Charge(ChargeKind::SparkPowder));
+            let s = if spark > 0 {
                 Stuff::Charge(ChargeKind::SparkPowder)
+            } else {
+                Stuff::Charge(ChargeKind::BrimstonePowder)
             };
             ("powder (Spark / Brimstone)".to_string(), s)
         }
-        IngredientNeed::AnyMineral { label, allowed, .. } => {
-            let best = allowed
-                .iter()
-                .copied()
-                .max_by_key(|m| pack.count_of(&Stuff::Mineral(*m)))
-                .unwrap_or(allowed[0]);
-            (label.to_string(), Stuff::Mineral(best))
-        }
+        IngredientNeed::AnyMineral { label, allowed, .. } => (
+            label.to_string(),
+            Stuff::Mineral(shown(allowed, pack, chosen)),
+        ),
         IngredientNeed::AnyHide => {
             let carried = parts(pack, &[Class::Hide]).first().map(|(stuff, _)| *stuff);
             (
@@ -108,7 +111,8 @@ pub fn ingredient_sample(need: &IngredientNeed, pack: &Pack, chosen: Mineral) ->
     }
 }
 
-/// Consumes `want` units from `pack` across acceptable alternatives and returns the dominant mineral used.
+/// Consumes `want` units from `pack` for `need` and returns the mineral used, the one
+/// [`super::catalog_ore::picked`] names for an any-mineral input.
 fn consume_need(
     pack: &mut Pack,
     need: &IngredientNeed,
@@ -135,21 +139,9 @@ fn consume_need(
             (rem == 0).then_some(Mineral::Brimstone)
         }
         IngredientNeed::AnyMineral { allowed, .. } => {
-            let mut rem = want;
-            let mut primary = allowed[0];
-            let mut best = 0;
-            for &m in allowed {
-                let s = Stuff::Mineral(m);
-                let avail = pack.count_of(&s).min(u32::from(rem)) as u16;
-                if avail > 0 && pack.take_count(&s, avail) {
-                    if avail > best {
-                        best = avail;
-                        primary = m;
-                    }
-                    rem -= avail;
-                }
-            }
-            (rem == 0).then_some(primary)
+            let mineral = picked(allowed, pack, chosen)?;
+            pack.take_count(&Stuff::Mineral(mineral), want)
+                .then_some(mineral)
         }
         IngredientNeed::AnyHide => {
             take_parts(pack, &[Class::Hide], want).then_some(Mineral::Ironstone)
@@ -183,16 +175,13 @@ pub fn craft_blueprint(
         return Err("Missing ingredients for this recipe.");
     }
     let mut staged = pack.clone();
-    let mut first_ore = Mineral::Ironstone;
-    let mut barrel = Mineral::Ironstone;
+    let mut made = Mineral::Ironstone;
     for (idx, ing) in bp.inputs.iter().enumerate() {
         let total = ing.count.saturating_mul(n);
-        let picked = consume_need(&mut staged, &ing.need, total, chosen)
+        let used = consume_need(&mut staged, &ing.need, total, chosen)
             .ok_or("Missing ingredients for this recipe.")?;
-        if idx == 0 {
-            first_ore = picked;
-        } else if idx == 1 {
-            barrel = picked;
+        if Some(idx) == material_input(bp) {
+            made = used;
         }
     }
     match bp.output {
@@ -228,7 +217,7 @@ pub fn craft_blueprint(
                     .ok_or("Pack full: free a slot for the firearm.")?;
                 let id = staged.next;
                 staged.next = staged.next.wrapping_add(1);
-                staged.guns.push(Gun::new(id, kind, barrel));
+                staged.guns.push(Gun::new(id, kind, made));
                 staged.grid[slot] = Some(SlotEntry::Gun(id));
                 staged.sync_views();
             }
@@ -236,15 +225,15 @@ pub fn craft_blueprint(
             Ok(format!("Made {} {}.", n, bp.name))
         }
         BlueprintOutput::Melee(figure) => {
-            crate::craft::arms::make(&mut staged, figure, barrel, n)?;
+            crate::craft::arms::make(&mut staged, figure, made, n)?;
             *pack = staged;
             Ok(format!("Made {} {}.", n, bp.name))
         }
         BlueprintOutput::Armor { slot, shielded } => {
             for _ in 0..n {
                 staged
-                    .add_armor(slot, first_ore, shielded)
-                    .ok_or("Pack full: free a slot for the armour.")?;
+                    .add_armor(slot, made, shielded)
+                    .ok_or("Pack full: free a slot for the armor.")?;
             }
             *pack = staged;
             Ok(format!("Made {} {}.", n, bp.name))

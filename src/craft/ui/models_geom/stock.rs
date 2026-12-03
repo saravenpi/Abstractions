@@ -3,7 +3,6 @@
 use super::lit;
 use crate::craft::gun::mesh::{Paint, Piece, Tri, lay};
 use crate::craft::matter::{Mineral, WoodKind};
-use crate::craft::pack::tune::STONE_TONES;
 
 /// The tone of the mineral.
 const BASE: Paint = Paint::Own(0);
@@ -105,9 +104,9 @@ const CHARCOAL: &[Piece] = &[
     ),
 ];
 
-/// Builds faceted crystal spires or ore nodules tinted with [`STONE_TONES`].
+/// Builds faceted crystal spires or ore nodules tinted with the linear colour of the mineral.
 pub(super) fn mineral_tris(mineral: Mineral) -> Vec<Tri> {
-    let base = STONE_TONES[mineral as usize];
+    let base = mineral.linear();
     let crystal = matches!(
         mineral,
         Mineral::Quartz

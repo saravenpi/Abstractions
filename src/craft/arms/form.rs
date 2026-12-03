@@ -41,8 +41,10 @@ const fn form(figure: Figure, intent: Intent, size: [f32; 5], hands: Hands) -> F
     }
 }
 
-/// Every melee weapon of the catalogue, lightest moveset first.
-pub const FORMS: [Form; 10] = [
+/// Every melee weapon of the catalogue, lightest moveset first, then the pickaxe: a 1 kg double
+/// point on a 0.6 m haft, as a miner's pick of about 1 to 1.4 kg
+/// (https://en.wikipedia.org/wiki/Pickaxe).
+pub const FORMS: [Form; 11] = [
     form(
         Figure::Knife,
         Intent::Cut,
@@ -101,6 +103,12 @@ pub const FORMS: [Form; 10] = [
         Figure::Club,
         Intent::Crush,
         [0.13, 0.70, 0.040, 0.60, 0.0],
+        Hands::One,
+    ),
+    form(
+        Figure::Pickaxe,
+        Intent::Pierce,
+        [0.13, 0.60, 0.030, 1.00, 0.0],
         Hands::One,
     ),
 ];

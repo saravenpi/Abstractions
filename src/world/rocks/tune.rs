@@ -1,6 +1,8 @@
-//! Tuning constants of the rocks: when a quarried rock is drawn again, and where a stone comes to rest.
+//! Tuning constants of the rocks: when a quarried rock is drawn again, where a stone comes to rest,
+//! and where and how often each ore lies underground.
 
 use super::Mineral;
+use crate::universe::PlanetClass;
 use crate::world::propmesh::Plant;
 
 /// Share of its size a quarried rock must lose before its chunk draws it smaller, unitless: a rebuild
@@ -67,3 +69,119 @@ pub const LODE_MIX: f32 = 0.25;
 
 /// Frequency of the lode field, per metre: one field of a stone is about a hundred metres across.
 pub const LODE_FREQ: f64 = 0.012;
+
+/// Every solid class of world, for a seam found under all of them.
+const SOLID: &[PlanetClass] = &[
+    PlanetClass::Ocean,
+    PlanetClass::Island,
+    PlanetClass::Desert,
+    PlanetClass::Ice,
+    PlanetClass::Lava,
+    PlanetClass::Barren,
+];
+
+/// The underground seams: the shallowest depth in metres a vein of each ore starts at, and the
+/// classes of world it lies under. Copper, quartz, siderite and corundum lie under every solid world,
+/// so the pickaxe ladder climbs on any of them: copper lies 0.6 m down where a stone pick reaches,
+/// siderite 2 m where a copper pick reaches, corundum 3.5 m where a siderite pick reaches.
+pub const SEAMS: [(Mineral, f32, &[PlanetClass]); 16] = [
+    (Mineral::Copper, 0.6, SOLID),
+    (Mineral::Quartz, 1.0, SOLID),
+    (Mineral::Siderite, 2.0, SOLID),
+    (Mineral::Corundum, 3.5, SOLID),
+    (Mineral::Cryolite, 0.7, &[PlanetClass::Ice]),
+    (
+        Mineral::Pyrite,
+        0.8,
+        &[PlanetClass::Island, PlanetClass::Desert, PlanetClass::Lava],
+    ),
+    (
+        Mineral::Cinnabar,
+        1.0,
+        &[PlanetClass::Desert, PlanetClass::Lava],
+    ),
+    (
+        Mineral::Galena,
+        1.2,
+        &[PlanetClass::Island, PlanetClass::Ice, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Amethyst,
+        1.5,
+        &[PlanetClass::Ocean, PlanetClass::Island],
+    ),
+    (
+        Mineral::Cobaltite,
+        1.6,
+        &[PlanetClass::Ocean, PlanetClass::Ice, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Ilmenite,
+        1.8,
+        &[PlanetClass::Desert, PlanetClass::Lava, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Chromite,
+        2.2,
+        &[PlanetClass::Desert, PlanetClass::Lava, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Wolframite,
+        3.2,
+        &[PlanetClass::Ice, PlanetClass::Lava, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Osmium,
+        5.0,
+        &[PlanetClass::Ice, PlanetClass::Lava, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Moissanite,
+        5.5,
+        &[PlanetClass::Desert, PlanetClass::Lava, PlanetClass::Barren],
+    ),
+    (
+        Mineral::Lonsdaleite,
+        7.5,
+        &[
+            PlanetClass::Desert,
+            PlanetClass::Ice,
+            PlanetClass::Lava,
+            PlanetClass::Barren,
+        ],
+    ),
+];
+
+/// Depth in metres under which a surface stone other than basalt, flint or ice is found by digging
+/// where it crops out.
+pub const OUTCROP_ROOT: f32 = 0.9;
+
+/// How often a vein of each stone turns up where it can, unitless weights of the pick among the
+/// veins open at a depth: common rock most, the deep crystals least, so a lonsdaleite vein is about
+/// one in fifty of the veins open at 7.5 m and not one in twenty.
+pub const RARITY: [(Mineral, f32); 24] = [
+    (Mineral::Basalt, 1.0),
+    (Mineral::Obsidian, 0.6),
+    (Mineral::Flint, 0.8),
+    (Mineral::Ice, 1.0),
+    (Mineral::Quartz, 0.8),
+    (Mineral::Jade, 0.3),
+    (Mineral::Ironstone, 0.6),
+    (Mineral::Malachite, 0.3),
+    (Mineral::Brimstone, 0.5),
+    (Mineral::Siderite, 0.12),
+    (Mineral::Copper, 0.5),
+    (Mineral::Pyrite, 0.4),
+    (Mineral::Galena, 0.35),
+    (Mineral::Cobaltite, 0.25),
+    (Mineral::Cinnabar, 0.2),
+    (Mineral::Amethyst, 0.2),
+    (Mineral::Ilmenite, 0.25),
+    (Mineral::Cryolite, 0.3),
+    (Mineral::Chromite, 0.2),
+    (Mineral::Wolframite, 0.12),
+    (Mineral::Corundum, 0.08),
+    (Mineral::Osmium, 0.04),
+    (Mineral::Moissanite, 0.03),
+    (Mineral::Lonsdaleite, 0.02),
+];

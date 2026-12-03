@@ -29,11 +29,13 @@ pub enum Figure {
     Glaive,
     /// A heavy two-handed block on a long haft.
     Maul,
+    /// A heavy point across the shaft, swung to break rock.
+    Pickaxe,
 }
 
 impl Figure {
     /// Every figure.
-    pub const ALL: [Figure; 10] = [
+    pub const ALL: [Figure; 11] = [
         Figure::Knife,
         Figure::Blade,
         Figure::Axe,
@@ -44,16 +46,19 @@ impl Figure {
         Figure::Greatsword,
         Figure::Glaive,
         Figure::Maul,
+        Figure::Pickaxe,
     ];
 
-    /// Returns the figure of `build` made for `intent`: a head over 60 percent of the mass is an axe
-    /// or a hammer, a maul when it takes both hands; an edge on a haft of [`POLE`] or more is a
-    /// glaive, one under half a metre of reach a knife, a two-handed one a greatsword.
+    /// Returns the figure of `build` made for `intent`: a head over 60 percent of the mass is an axe,
+    /// a pickaxe when it is a point, or a hammer, a maul when it takes both hands; an edge on a haft
+    /// of [`POLE`] or more is a glaive, one under half a metre of reach a knife, a two-handed one a
+    /// greatsword.
     pub fn of(intent: Intent, build: &Build) -> Figure {
         let share = build.head.mass / mass(&build.pieces()).max(f32::EPSILON);
         let two = build.hands == Hands::Two;
         match intent {
             Intent::Cut => Self::edge(share, two, build),
+            Intent::Pierce if share > 0.6 => Figure::Pickaxe,
             Intent::Pierce => Figure::Spear,
             Intent::Crush if share > 0.6 && two => Figure::Maul,
             Intent::Crush if share > 0.6 => Figure::Hammer,
@@ -91,6 +96,7 @@ impl Figure {
             Figure::Greatsword => "greatsword",
             Figure::Glaive => "glaive",
             Figure::Maul => "maul",
+            Figure::Pickaxe => "pickaxe",
         }
     }
 }

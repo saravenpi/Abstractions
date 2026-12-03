@@ -1,5 +1,5 @@
-//! The long and two-handed tool figures: the greatsword, the glaive and the maul. Each is sized
-//! from its build and ends exactly at its reach, so the drawn tip is where the blow lands.
+//! The long and two-handed tool figures, the greatsword, the glaive and the maul, and the pickaxe.
+//! Each is sized from its build and ends at its reach, so the drawn tip is where the blow lands.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -137,5 +137,26 @@ pub(super) fn maul(build: &Build, shift: f32) -> Vec<Part> {
         piece(FormMesh::Cube, Vec3::Y * neck, core, (Quat::IDENTITY, 1)),
         side(1.0),
         side(-1.0),
+    ]
+}
+
+/// Returns a pickaxe: a haft, a bound socket at its end and the head across it, a point reaching out
+/// on each side, as long together as the head of the build and as thick as its base.
+pub(super) fn pick(build: &Build, shift: f32) -> Vec<Part> {
+    let (grip, bore, size) = (build.grip, build.shaft.diameter, build.head.size());
+    let neck = shift + build.shaft.length;
+    let thick = (size * 0.25).max(bore * 1.3);
+    let arm = (size * 0.5).max(bore * 3.0);
+    let socket = Vec3::new(bore * 2.2, thick * 1.6, bore * 2.2);
+    let point = |sign: f32| {
+        let at = Vec3::new(sign * (bore + arm * 0.5), neck, 0.0);
+        let out = Quat::from_rotation_z(-sign * FRAC_PI_2);
+        piece(FormMesh::Point, at, Vec3::new(thick, arm, thick), (out, 1))
+    };
+    vec![
+        rod(shift - grip, neck + thick * 0.5, bore, 0),
+        piece(FormMesh::Cube, Vec3::Y * neck, socket, (Quat::IDENTITY, 2)),
+        point(1.0),
+        point(-1.0),
     ]
 }

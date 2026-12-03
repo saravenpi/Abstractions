@@ -65,9 +65,11 @@ fn catalog_reports_max_craftable_and_clear_location_hints() {
     assert_eq!(Category::ALL.len(), 7);
 }
 
-/// Armor recipes forge from the highest-tier carried ore and support shielded Lonsdaleite Aegis.
+/// An armor piece is made of the plate ore chosen in the workshop when the pack holds it, else of
+/// the most common plate ore it holds, so a rare stone is spent only when the player picks it. An
+/// Aegis piece adds a copper coil and a quartz emitter.
 #[test]
-fn catalog_forges_mineral_plate_and_lonsdaleite_aegis_armor() {
+fn catalog_forges_plate_of_the_chosen_ore_and_lonsdaleite_aegis_armor() {
     use crate::craft::armor::ArmorSlot;
 
     let mut pack = Pack::default();
@@ -75,18 +77,21 @@ fn catalog_forges_mineral_plate_and_lonsdaleite_aegis_armor() {
         (Mineral::Basalt, 10),
         (Mineral::Lonsdaleite, 14),
         (Mineral::Copper, 6),
-        (Mineral::Amethyst, 6),
+        (Mineral::Quartz, 6),
     ] {
         pack.add_stack(Stuff::Mineral(m), m.material(), n);
     }
     let find = |id: &str| catalog().iter().find(|b| b.id == id).unwrap();
-    craft_blueprint(find("armor_helmet"), &mut pack, Mineral::Basalt, 1).expect("helmet");
+    craft_blueprint(find("armor_helmet"), &mut pack, Mineral::Ice, 1).expect("helmet");
     assert_eq!(pack.armors[0].slot, ArmorSlot::Head);
-    assert_eq!(pack.armors[0].mineral, Mineral::Lonsdaleite);
+    assert_eq!(pack.armors[0].mineral, Mineral::Basalt);
     assert!(!pack.armors[0].shielded);
+    assert_eq!(pack.count_of(&Stuff::Mineral(Mineral::Lonsdaleite)), 14);
 
-    craft_blueprint(find("aegis_chestplate"), &mut pack, Mineral::Basalt, 1).expect("aegis chest");
+    craft_blueprint(find("aegis_chestplate"), &mut pack, Mineral::Lonsdaleite, 1)
+        .expect("aegis chest");
     assert_eq!(pack.armors[1].slot, ArmorSlot::Chest);
     assert_eq!(pack.armors[1].mineral, Mineral::Lonsdaleite);
     assert!(pack.armors[1].shielded && pack.armors[1].shield_joules() > 500.0);
+    assert_eq!(pack.count_of(&Stuff::Mineral(Mineral::Quartz)), 3);
 }

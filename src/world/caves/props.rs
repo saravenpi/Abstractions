@@ -1,5 +1,5 @@
 //! The shared cave materials, and the crystal clusters and ore lumps of the minerals of caves, in the
-//! tones of [`STONE_TONES`]: crystals glow with the material of the cave flora, ores do not.
+//! colours of [`Mineral::linear`]: crystals glow with the material of the cave flora, ores do not.
 
 use std::f32::consts::TAU;
 
@@ -12,7 +12,7 @@ use super::plan::CavePlan;
 use crate::universe::hash::Rng;
 use crate::world::Globe;
 use crate::world::mesh::Frame;
-use crate::world::rocks::{Mineral, STONE_TONES, mined_vein};
+use crate::world::rocks::{Mineral, mined_vein};
 
 /// Factor on the tone of a crystal for its glow.
 const CRYSTAL_GLOW: f32 = 1.6;
@@ -73,7 +73,7 @@ pub(super) fn node_material(
     if !crystal(mineral) {
         return shared_materials(active, materials).1;
     }
-    let [r, g, b] = STONE_TONES[mineral as usize].map(|c| c * CRYSTAL_GLOW);
+    let [r, g, b] = mineral.linear().map(|c| c * CRYSTAL_GLOW);
     let glow = LinearRgba::rgb(r, g, b);
     let made = active.glows.entry(mineral);
     made.or_insert_with(|| materials.add(glow_material(glow)))
@@ -141,7 +141,7 @@ fn flat_mesh(pos: Vec<[f32; 3]>, norm: Vec<[f32; 3]>, col: Vec<[f32; 4]>) -> Mes
 /// five squat lumps of ore spread wide.
 pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
     let mut rng = Rng::new(seed);
-    let tone = STONE_TONES[mineral as usize];
+    let tone = mineral.linear();
     let (tall, wide, lean) = if crystal(mineral) {
         (1.0, 1.0, 0.38)
     } else {
@@ -172,7 +172,7 @@ pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
 /// flora, in sRGB.
 pub fn cave_accent(globe: &Globe, frame: &Frame, plan: &CavePlan) -> [f32; 3] {
     let world = frame.origin + frame.rot * plan.chamber_center.as_dvec3();
-    let mineral = mined_vein(globe.record(), globe.seed(), world, 6.5).unwrap_or(Mineral::Amethyst);
-    let tone = LinearRgba::from_f32_array_no_alpha(STONE_TONES[mineral as usize]);
-    Color::from(tone).to_srgba().to_f32_array_no_alpha()
+    mined_vein(globe.record(), globe.seed(), world, 6.5)
+        .unwrap_or(Mineral::Amethyst)
+        .srgb()
 }

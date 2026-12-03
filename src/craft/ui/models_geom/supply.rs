@@ -3,7 +3,6 @@
 use super::super::models::ItemPreview;
 use crate::craft::gun::mesh::{Paint, Piece, Tri, lay};
 use crate::craft::matter::{ChargeKind, PlaceableKind};
-use crate::craft::pack::tune::STONE_TONES;
 
 /// The colour the item gives: the dust of a powder or the tip of a bullet.
 const OWN: Paint = Paint::Own(0);
@@ -82,7 +81,7 @@ pub(super) fn supply_tris(item: ItemPreview) -> Vec<Tri> {
     let mut out = Vec::with_capacity(64);
     match item {
         ItemPreview::Charge(c) => lay(&mut out, CHARGE, &[dust(c)]),
-        ItemPreview::Bullet(m) => lay(&mut out, BULLET, &[STONE_TONES[m as usize]]),
+        ItemPreview::Bullet(m) => lay(&mut out, BULLET, &[m.linear()]),
         ItemPreview::Placeable(PlaceableKind::Chest) => lay(&mut out, CHEST, &[]),
         ItemPreview::Placeable(PlaceableKind::Torch) => lay(&mut out, TORCH, &[]),
         ItemPreview::Placeable(PlaceableKind::Workbench) => {

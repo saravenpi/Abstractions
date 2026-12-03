@@ -8,11 +8,16 @@
 
 mod id;
 mod save;
+#[cfg(test)]
+pub mod stage;
 mod stand;
 mod stone;
 mod taken;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_veins;
+mod tone;
 pub mod tune;
 mod veins;
 
@@ -23,7 +28,7 @@ use bevy::prelude::*;
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::save::{load, store};
 pub use self::stand::Stand;
-pub use self::stone::{Mineral, STONE_TONES, mineral_of};
+pub use self::stone::{Mineral, mineral_of};
 pub use self::taken::{Quarry, Taken};
 pub use self::veins::mined_vein;
 pub use super::propmesh::Plant;

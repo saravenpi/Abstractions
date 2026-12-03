@@ -24,7 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Animals fight in packs: one attacks while the others circle and feint, and each picks among the moves its body has, including a new snap, a double rake and a grab.
 - The largest animal of a planet is a real fight: it strings attacks into combos picked by where you stand, winds up much faster, chases you when you back off, and rests after each combo, which is your opening. Below half its health it waits less and gains longer combos.
 - Settings, General, Combat: Relaxed, Normal or Hard. It sets how hard blows land on you, how soon animals stagger, how wide the parry window is and how fast packs and bosses wind up.
-- Special rounds, made at the workshop from animal parts, wood and stones: piercing, explosive, poison, fire, sleep and shock. Piercing rounds go through shell and small animals, explosive rounds burst and hurt everything near (you too), poison drains and slows, fire burns, sleep calms and shock stops an animal for a moment.
+- Special rounds, made at the workshop: piercing, explosive, poison, fire, sleep and shock. Each holds one stone that sets how it weighs and strikes (flint, copper, malachite, pyrite, amethyst or quartz), and most take a part of an animal. Piercing rounds go through shell and small animals, explosive rounds burst and hurt everything near (you too), poison drains and slows, fire burns, sleep calms and shock stops an animal for a moment.
 - `Y` loads the next kind of round in the pack into the held gun. The line beside the hotbar names the rounds loaded, and tracers, hit marks and sounds follow the kind.
 - Poisoned, burning, sleeping and stunned animals show it, and every player in multiplayer sees the same.
 - Animals give glands when carved with a pointed tool.
@@ -45,13 +45,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A swung tool leaves a brighter smear while its blow is live.
 - The robot holds its guns with its arms, raises them to aim and reloads by hand.
 - A Weapons tab at the workshop with ten hand weapons in three tiers of heads: knife, sword, greatsword, glaive, axe, spear, javelin, hammer, maul and club.
+- Pickaxes, one for each rung of the mining ladder: basalt and flint, made by hand, then copper, siderite, corundum, moissanite and lonsdaleite. A pickaxe breaks rock at the tier of its head, a hammer, a maul or a club one tier lower.
 - Five new guns: a double-barrelled shotgun, a burst carbine, a charge beam, a launcher and a recurve bow.
 - A workbench you can craft and place, which saves with the world and is shared in multiplayer.
 - Hide backpacks in three sizes that add rows to the pack and show on the robot's back.
 - Worn armor shows on the robot, on your body and on other players.
 - Drag and drop in the pack and the chest, and a pack screen that shows the robot with its armor and backpack slots.
 - Every ship has a passenger seat: in multiplayer a friend can ride with the pilot and take the pilot seat with `J` when the pilot leaves.
-- Toasts at the right edge of the screen say what just happened. Settings, General, Toasts: All, Important or Off.
+- Toasts at the right edge of the screen say what just happened. Settings, Accessibility, Toasts: All, Important or Off.
 - The journey: an achievement tree of 42 nodes on its own screen behind `P`, with 15 optional quest steps for the first hour.
 - The map shows space in 3D, from a moon out to the universe, with your ship, home, friends, pins and the course.
 - Solar eclipses: a moon or a planet in front of the star darkens the sky by the share of the disc it hides, down to night at totality.
@@ -67,7 +68,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A new game starts inside the habitat, on the pad of the repair station, and the spare body wakes there after a fall.
 - The home base is about twice as large, with a 20 m landing pad. A world saved before may find its base moved on the same planet.
 - The robot no longer mends by standing near the base: use the repair station.
-- Crafting needs a station: the workbench in the habitat or a placed workbench. Away from both, the hands still make simple things and stone, bone or wood tools.
+- Crafting needs a station: aim at the workbench in the habitat or at a placed workbench. Away from both, the hands still make simple things, stone pickaxes and stone, bone or wood tools.
+- Mining follows one ladder: a stone needs the pickaxe one tier below the one its own head makes. Flint, quartz and most ores break by hand, copper needs a stone pick, siderite a copper pick, corundum a siderite pick, and moissanite and lonsdaleite a corundum pick.
+- Copper, quartz, siderite and corundum lie under every solid world, from 0.6, 1, 2 and 3.5 m down, and a dig strikes rare veins rarely: lonsdaleite is about one vein in fifty where it lies.
+- Where the field guide and the workshop say a mineral lies is written from where the game places it.
+- An armor piece, a gun or a hand weapon is made of the ore you pick in the workshop, else of the most common allowed ore you carry, and the workshop shows the item it will make.
+- The rifle sights and the Aegis emitter take quartz, the chest takes copper hinges and the charge beam a cryolite coolant. Galena and cinnabar give sulfur for brimstone powder.
+- Minerals take their measured numbers: an ore that is not smelted is brittle rock, osmium is brittle, and each mineral has one name and one colour everywhere.
+- A backpack, a chest and a workbench take a slot each, and torches stack to 16.
 - Rain, snow, dust and leaves stop at the roof of the habitat, and no cave opens near it.
 - Plants look real up close: round trunks with bark, forking boughs, and leaves, needles and fronds that let the light through.
 - Grass grows in clumps that follow the climate and the season, bends in gusts of wind and blends into the ground with distance.
@@ -155,6 +163,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The sun no longer shows a black centre when a planet passes in front of it.
 - The sea is one sea at every distance, and flying fast over it no longer shows the sea bed.
 - A placed chest, torch or workbench breaks with `H` and comes back with what it held.
+- Mending in the field no longer spends bullets, rounds or powder.
 - The chest screen frees the mouse cursor, Escape closes it, and its Quick Stack and Sort keys work.
 - A robot standing on a flying ship is carried by it until the wind or a hard turn throws it off.
 - A guest on a server keeps the field guide between sessions, and two servers with the same seed no longer share one journey.

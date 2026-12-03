@@ -3,12 +3,12 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tier::{dig_depth_limit, mineral_tier, tier_name, tool_tier};
+use super::tier::{Breaker, breaker, dig_depth_limit, mineral_tier, tier_name, tool_tier};
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
-use crate::craft::build::{Intent, Place};
+use crate::craft::build::Place;
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::tune::{NOTICE, PIECE_SPEED, STONE_TONES};
+use crate::craft::pack::tune::{NOTICE, PIECE_SPEED};
 use crate::craft::pack::{Notice, Pack};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
@@ -18,12 +18,13 @@ use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
 use crate::world::rocks::mined_vein;
 
-/// Returns `(dig_depth, ore_chunks)` from held tool intent: `Crush` pickaxes dig deeper and yield more.
-pub fn dig_power(held: Option<Intent>) -> (f32, u16) {
-    match held {
-        Some(Intent::Crush) => (0.85, 2),
-        Some(_) => (0.60, 1),
-        None => (DIG_DEPTH, 1),
+/// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
+/// deeper and yields more.
+pub fn dig_power(breaker: Breaker) -> (f32, u16) {
+    match breaker {
+        Breaker::Pick | Breaker::Hammer => (0.85, 2),
+        Breaker::Other => (0.60, 1),
+        Breaker::Hands => (DIG_DEPTH, 1),
     }
 }
 
@@ -37,7 +38,7 @@ pub fn dug_mineral(record: &PlanetRecord, seed: u64, pos_m: DVec3, total_depth: 
 /// Returns dirt and mineral flecks flung out of a fresh dig hole.
 fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
     let (u, v) = up_dir.any_orthonormal_pair();
-    let stone_tone = STONE_TONES[mineral as usize];
+    let stone_tone = mineral.linear();
     std::array::from_fn(|k| {
         let a = k as f32 * 1.57 + 0.3;
         let dir = (up_dir * 0.95 + u * a.cos() + v * a.sin()).normalize_or(up_dir);
@@ -95,8 +96,7 @@ pub(super) fn dig_ground(
         &mut Notice,
     ),
 ) {
-    let intent = held.0.as_ref().map(|h| h.intent);
-    let (depth, want_chunks) = dig_power(intent);
+    let (depth, want_chunks) = dig_power(breaker(held));
     let pos_m = anchor.to_frame(at);
     let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();

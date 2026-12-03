@@ -17,77 +17,51 @@ pub enum Mineral {
     Flint,
     /// Frozen water: light, soft and brittle.
     Ice,
-    /// Hexagonal silica crystal: hard and sharp, common on dry, barren and cold worlds.
+    /// Hexagonal silica crystal: hard and sharp, on dry, barren and cold worlds, and 1 m down on every
+    /// solid world.
     Quartz,
-    /// Dense emerald nephrite: extraordinarily tough, found on island and warm wet worlds.
+    /// Green nephrite jade: the toughest stone, on island and ocean worlds with wide land or warm seas.
     Jade,
-    /// Heavy banded hematite iron-oxide rock: dense and strong, on dry, volcanic and barren worlds.
+    /// Red-brown banded hematite, an iron ore: dense but brittle rock, on desert, lava and barren worlds.
     Ironstone,
-    /// Vivid banded copper-green carbonate stone, on desert and warm or drier island worlds.
+    /// Banded green copper carbonate, soft and porous, on desert and dry island worlds.
     Malachite,
     /// Bright sulfur-yellow volcanic crystal outcrop, on lava and hot worlds.
     Brimstone,
-    /// Rare meteoric iron-nickel (the old "siderite" meteorite class, not the FeCO3 carbonate): soft
-    /// to scratch but the toughest, strongest metal, on cratered barren, ice and thin-air worlds.
+    /// Meteoric iron-nickel (the old "siderite" meteorite class, not the FeCO3 carbonate): soft to
+    /// scratch but the toughest, strongest metal. It crops out on barren, ice and thin-air worlds and
+    /// lies buried 2 m down on every solid world.
     Siderite,
-    /// Native orange-red metallic copper vein mined underground on temperate, island and desert worlds.
+    /// Native copper, soft and tough: dug 0.6 m down on every solid world.
     Copper,
-    /// Brassy iron-sulfide crystal mined underground on temperate, desert and lava worlds.
+    /// Brassy iron sulfide that strikes a spark: dug on island, desert and lava worlds.
     Pyrite,
-    /// Heavy silver-grey lead-silver ore mined deep on temperate, barren and cold worlds.
+    /// Heavy lead-grey lead ore with a perfect cleavage: dug on island, ice and barren worlds.
     Galena,
-    /// Deep cobalt-blue alloy ore mined deep on icy, barren and oceanic worlds.
+    /// Reddish silver-white cobalt arsenide ore: dug on ocean, ice and barren worlds.
     Cobaltite,
-    /// Vivid crimson mercury-sulfide crystal mined on volcanic and hot arid worlds.
+    /// Red mercury sulfide, a source of sulfur: dug on desert and lava worlds.
     Cinnabar,
-    /// Deep violet crystal geode mined deep on wet temperate, island and ocean worlds.
+    /// Violet quartz from geodes: dug on ocean and island worlds.
     Amethyst,
-    /// Dark matte titanium-iron ore mined deep on barren, volcanic and desert worlds.
+    /// Black titanium-iron oxide ore: dug on desert, lava and barren worlds.
     Ilmenite,
-    /// Pale icy-cyan fluoride crystal mined under ice worlds.
+    /// Pale sodium aluminium fluoride, soft and cold to the hand: dug under ice worlds.
     Cryolite,
-    /// Steel-grey chromium-iron superalloy ore mined deep on barren, desert and lava worlds.
+    /// Black chromium-iron oxide ore: dug deep on desert, lava and barren worlds.
     Chromite,
-    /// Dense gunmetal tungsten ore mined deep on barren, lava and ice worlds.
+    /// Dense brownish-black tungsten ore, soft for its weight: dug deep on ice, lava and barren worlds.
     Wolframite,
-    /// Mohs 9 ruby-crimson aluminium-oxide crystal mined deep in caves and wet/volcanic strata.
+    /// Red aluminium oxide crystal, Mohs 9: dug 3.5 m down on every solid world.
     Corundum,
-    /// Bluish-silver platinum-group metal, the densest natural element, mined in deep crater strata.
+    /// Blue-grey native osmium, the densest element: hard but brittle, dug deep on ice, lava and barren
+    /// worlds.
     Osmium,
-    /// Iridescent emerald-indigo silicon-carbide crystal (Mohs 9.5) mined in deep volcanic/barren strata.
+    /// Green-blue silicon carbide crystal, Mohs 9.5: dug deep on desert, lava and barren worlds.
     Moissanite,
-    /// Rare golden-prism hexagonal impact diamond (Mohs 10.0), the ultimate apex material.
+    /// Pale gold hexagonal impact diamond, Mohs 10: the rarest stone, dug deepest.
     Lonsdaleite,
 }
-
-/// Linear RGB of each mineral, in the order of [`Mineral::ALL`]: the tone of its pieces, its
-/// icons, and its veins and crystals in caves.
-pub const STONE_TONES: [[f32; 3]; 24] = [
-    [0.10, 0.10, 0.11],
-    [0.03, 0.03, 0.04],
-    [0.30, 0.27, 0.23],
-    [0.70, 0.80, 0.88],
-    [0.88, 0.80, 0.82],
-    [0.14, 0.46, 0.26],
-    [0.32, 0.14, 0.11],
-    [0.12, 0.56, 0.36],
-    [0.86, 0.78, 0.12],
-    [0.22, 0.24, 0.28],
-    [0.72, 0.34, 0.18],
-    [0.78, 0.64, 0.20],
-    [0.44, 0.46, 0.50],
-    [0.16, 0.32, 0.72],
-    [0.78, 0.14, 0.14],
-    [0.54, 0.24, 0.74],
-    [0.16, 0.15, 0.19],
-    [0.64, 0.86, 0.92],
-    [0.36, 0.38, 0.44],
-    [0.24, 0.22, 0.26],
-    [0.86, 0.12, 0.28],
-    [0.48, 0.64, 0.84],
-    [0.16, 0.78, 0.68],
-    [0.92, 0.82, 0.34],
-];
 
 impl Mineral {
     /// The ten surface stones represented by visible rock outcrops, in stable order.

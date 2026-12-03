@@ -16,7 +16,7 @@ use super::station::SUB;
 use super::tube::Tube;
 use crate::world::Globe;
 use crate::world::mesh::Frame;
-use crate::world::rocks::{Mineral, STONE_TONES, mined_vein};
+use crate::world::rocks::{Mineral, mined_vein};
 
 /// Metres of the wavelength of the field the veins follow.
 const VEIN_SPAN: f64 = 9.0;
@@ -98,7 +98,7 @@ pub fn paint(buf: &mut ShellBuf, tubes: &[&Tube], ores: &Ores) {
         let p = buf.position(i);
         let near = ores.closeness(p);
         if near > 0.0 {
-            buf.tint(i, STONE_TONES[ores.mineral(p) as usize], near.sqrt() * 0.85);
+            buf.tint(i, ores.mineral(p).linear(), near.sqrt() * 0.85);
         }
     }
 }

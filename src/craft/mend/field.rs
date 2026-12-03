@@ -22,6 +22,13 @@ fn binds(stack: &Stack) -> bool {
     )
 }
 
+/// Returns true when `stack` patches a plate: a hard stone or a hard part of an animal, never a
+/// bullet, a round or powder, which are ammunition.
+fn patches(stack: &Stack) -> bool {
+    matches!(stack.stuff, Stuff::Mineral(_) | Stuff::Tissue { .. })
+        && stack.material.hardness >= HARD
+}
+
 /// Returns the heap of `pack` that mends a part, and the mass it takes: the strongest binding for a
 /// joint, the softest hard material for a plate, so the best stays for tools.
 pub fn supply(pack: &Pack, joint: bool) -> Option<(Stuff, f32)> {
@@ -29,10 +36,7 @@ pub fn supply(pack: &Pack, joint: bool) -> Option<(Stuff, f32)> {
         true => (BIND_MASS, pack.stacks.iter().filter(|s| binds(s)).collect()),
         false => (
             PLATE_MASS,
-            pack.stacks
-                .iter()
-                .filter(|s| s.material.hardness >= HARD)
-                .collect(),
+            pack.stacks.iter().filter(|s| patches(s)).collect(),
         ),
     };
     heaps.retain(|heap| heap.mass >= mass);

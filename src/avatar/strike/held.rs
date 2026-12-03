@@ -22,13 +22,13 @@ pub enum Style {
 }
 
 impl Style {
-    /// Returns how `build` is swung: a point thrusts, a head with more than [`HEAVY_HEAD`] of the mass
-    /// chops, anything else slashes.
+    /// Returns how `build` is swung: a head with more than [`HEAVY_HEAD`] of the mass chops, a
+    /// pickaxe too, a lighter point thrusts, anything else slashes.
     pub fn of(build: &Build) -> Self {
         let share = build.head.mass / mass(&build.pieces()).max(f32::EPSILON);
         match build.head.form {
-            Form::Point => Style::Thrust,
             _ if share > HEAVY_HEAD => Style::Chop,
+            Form::Point => Style::Thrust,
             _ => Style::Slash,
         }
     }

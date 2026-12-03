@@ -41,7 +41,7 @@ pub const NODES: [Node; 15] = [
         [
             "home_workshop",
             "Home bench",
-            "Stand at the workshop under the canopy of your base.",
+            "Aim at the workbench in the habitat of your base.",
         ],
         Icon::Home,
         &["hold_tool"],

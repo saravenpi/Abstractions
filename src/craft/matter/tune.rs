@@ -18,3 +18,7 @@ pub const FREEZE_STIFFNESS: f32 = 1.5;
 
 /// Toughness factor of freeze-setting, unitless: frozen tissue cracks more easily.
 pub const FREEZE_TOUGHNESS: f32 = 0.7;
+
+/// Torches one slot of the pack holds, a count: a bundle of sticks with their heads, bulkier than
+/// loose wood.
+pub const TORCH_STACK: u16 = 16;

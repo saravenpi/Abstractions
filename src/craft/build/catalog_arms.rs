@@ -1,36 +1,46 @@
-//! Workshop recipes of the weapon catalogue: the hand weapons, built from sticks and the best head
-//! mineral the pack holds, and the guns past the pistol and the rifle. The second ingredient of
-//! each sets the head or the barrel, as for the firearms of the main catalogue.
+//! Workshop recipes of the weapon catalogue: the hand weapons, built from sticks and a head mineral,
+//! and the guns past the pistol and the rifle. The second ingredient of each sets the head or the
+//! barrel, as for the firearms of the main catalogue: the ore chosen in the workshop when the pack
+//! holds it, else the most common one the pack holds.
 
 use super::catalog::{Blueprint, BlueprintOutput, Category, Ingredient, IngredientNeed};
 use super::look::Figure;
 use crate::craft::arms::HEADS;
 use crate::craft::gun::GunKind;
-use crate::craft::matter::{Mineral, Stuff, WoodKind};
+use crate::craft::matter::{ChargeKind, Mineral, Stuff, WoodKind};
 
-/// Metal ores a shotgun, a carbine or a launcher tube is made of, best first.
+/// Metals and heavy ores a shotgun, a carbine or a launcher tube is made of, most common first.
 const TUBES: &[Mineral] = &[
-    Mineral::Chromite,
-    Mineral::Cobaltite,
-    Mineral::Ilmenite,
-    Mineral::Siderite,
     Mineral::Ironstone,
     Mineral::Copper,
-];
-
-/// Dense metals a charge beam emitter is made of, best first.
-const EMITTERS: &[Mineral] = &[
-    Mineral::Osmium,
-    Mineral::Wolframite,
-    Mineral::Chromite,
     Mineral::Cobaltite,
+    Mineral::Ilmenite,
+    Mineral::Chromite,
+    Mineral::Siderite,
 ];
 
-/// Crystals that focus a charge beam, best first.
-const LENSES: &[Mineral] = &[Mineral::Corundum, Mineral::Amethyst, Mineral::Quartz];
+/// What the workshop calls the minerals of [`TUBES`], and where they lie.
+const TUBE_WORDS: (&str, &str) = (
+    "Ironstone, Copper, Cobaltite, Ilmenite, Chromite or Siderite",
+    "Break Ironstone on dry worlds, or dig Copper >= 0.6m or Siderite >= 2m on any world",
+);
+
+/// Dense ores a charge beam emitter is made of, most common first.
+const EMITTERS: &[Mineral] = &[
+    Mineral::Cobaltite,
+    Mineral::Chromite,
+    Mineral::Wolframite,
+    Mineral::Osmium,
+];
+
+/// What the workshop calls the minerals of [`EMITTERS`], and where they lie.
+const EMITTER_WORDS: (&str, &str) = (
+    "Cobaltite, Chromite, Wolframite or Osmium",
+    "Dig Cobaltite >= 1.6m on ice, barren or ocean worlds, or Chromite >= 2.2m on dry ones",
+);
 
 /// Returns `count` sticks.
-const fn sticks(count: u16) -> Ingredient {
+pub(super) const fn sticks(count: u16) -> Ingredient {
     Ingredient {
         need: IngredientNeed::Exact(Stuff::Wood(WoodKind::Stick)),
         count,
@@ -45,33 +55,43 @@ const fn planks(count: u16) -> Ingredient {
     }
 }
 
-/// Returns `count` units of the best head mineral carried, which sets the weapon's tier.
+/// Returns `count` units of the head mineral, which sets the weapon's tier.
 const fn heads(count: u16) -> Ingredient {
     let need = IngredientNeed::AnyMineral {
         label: "Stone, metal or alien ore that holds an edge",
         allowed: &HEADS,
-        hint: "Flint and Basalt lie on the surface; metals and alien ores lie deeper",
+        hint: "Basalt lies on every world and Flint on wet ones; metals and alien ores lie deeper",
     };
     Ingredient { need, count }
 }
 
-/// Returns `count` units of any mineral of `allowed`, shown as `label`.
-const fn any(allowed: &'static [Mineral], label: &'static str, count: u16) -> Ingredient {
+/// Returns `count` units of any mineral of `allowed`, shown and found as `(label, hint)` say.
+const fn any(
+    allowed: &'static [Mineral],
+    (label, hint): (&'static str, &'static str),
+    count: u16,
+) -> Ingredient {
     let need = IngredientNeed::AnyMineral {
         label,
         allowed,
-        hint: "Dig underground seams (>= 0.6-1.8m) for deep ores",
+        hint,
     };
     Ingredient { need, count }
 }
 
 /// Returns `count` units of `mineral`.
-const fn ore(mineral: Mineral, count: u16) -> Ingredient {
+pub(super) const fn ore(mineral: Mineral, count: u16) -> Ingredient {
     Ingredient {
         need: IngredientNeed::Exact(Stuff::Mineral(mineral)),
         count,
     }
 }
+
+/// Two brimstone powders: what primes the tube of a launcher, as it fills its shells.
+const PRIMER: Ingredient = Ingredient {
+    need: IngredientNeed::Exact(Stuff::Charge(ChargeKind::BrimstonePowder)),
+    count: 2,
+};
 
 /// Recipes of the weapon catalogue, shown in the Weapons tab after the main catalogue.
 pub(super) const ARMS: &[Blueprint] = &[
@@ -134,7 +154,7 @@ pub(super) const ARMS: &[Blueprint] = &[
     Blueprint {
         id: "hammer",
         name: "Hammer",
-        summary: "Short haft and a dense head: crushing blows through shell.",
+        summary: "Short haft and a dense head: blows through shell. Breaks rock a tier below a pickaxe.",
         category: Category::Weapons,
         inputs: &[sticks(5), heads(5)],
         output: BlueprintOutput::Melee(Figure::Hammer),
@@ -160,15 +180,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Shotgun",
         summary: "Two barrels of eight pellets each: deadly close, weak far.",
         category: Category::Weapons,
-        inputs: &[
-            planks(3),
-            any(
-                TUBES,
-                "Chromite, Cobaltite, Ilmenite, Siderite, Ironstone or Copper",
-                4,
-            ),
-            ore(Mineral::Flint, 1),
-        ],
+        inputs: &[planks(3), any(TUBES, TUBE_WORDS, 4), ore(Mineral::Flint, 1)],
         output: BlueprintOutput::Firearm(GunKind::Shotgun),
     },
     Blueprint {
@@ -178,11 +190,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         category: Category::Weapons,
         inputs: &[
             planks(2),
-            any(
-                TUBES,
-                "Chromite, Cobaltite, Ilmenite, Siderite, Ironstone or Copper",
-                4,
-            ),
+            any(TUBES, TUBE_WORDS, 4),
             ore(Mineral::Copper, 2),
         ],
         output: BlueprintOutput::Firearm(GunKind::BurstCarbine),
@@ -190,12 +198,12 @@ pub(super) const ARMS: &[Blueprint] = &[
     Blueprint {
         id: "charge_beam",
         name: "Charge Beam",
-        summary: "Hold to charge, release to fire a near-straight bolt. Runs on crystal cells.",
+        summary: "Hold to charge, release to fire a near-straight bolt. Cryolite cools the emitter.",
         category: Category::Weapons,
         inputs: &[
             planks(2),
-            any(EMITTERS, "Osmium, Wolframite, Chromite or Cobaltite", 4),
-            any(LENSES, "Corundum, Amethyst or Quartz", 2),
+            any(EMITTERS, EMITTER_WORDS, 4),
+            ore(Mineral::Cryolite, 2),
             ore(Mineral::Copper, 3),
         ],
         output: BlueprintOutput::Firearm(GunKind::ChargeBeam),
@@ -205,15 +213,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Launcher",
         summary: "Lobs one brimstone shell that bursts on impact.",
         category: Category::Weapons,
-        inputs: &[
-            planks(2),
-            any(
-                TUBES,
-                "Chromite, Cobaltite, Ilmenite, Siderite, Ironstone or Copper",
-                6,
-            ),
-            ore(Mineral::Brimstone, 2),
-        ],
+        inputs: &[planks(2), any(TUBES, TUBE_WORDS, 6), PRIMER],
         output: BlueprintOutput::Firearm(GunKind::Launcher),
     },
     Blueprint {

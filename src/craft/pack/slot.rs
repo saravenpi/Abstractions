@@ -90,8 +90,8 @@ pub mod serde_grid {
         sparse.serialize(to)
     }
 
-    /// Reads sparse slot entries back into the slots: the 30 of a bare robot, and whole rows after
-    /// them as far as the entries reach, which a backpack was worn for.
+    /// Reads sparse slot entries back into the slots: the 30 of a bare robot and the rows a worn
+    /// backpack adds. A stack keeps every unit it was saved with, up to [`STACK_MAX`].
     pub fn deserialize<'de, D: Deserializer<'de>>(
         from: D,
     ) -> Result<Vec<Option<SlotEntry>>, D::Error> {
@@ -111,7 +111,7 @@ pub mod serde_grid {
                     } => SlotEntry::Stack {
                         stuff,
                         material,
-                        count: count.clamp(1, stuff.stack()),
+                        count: count.clamp(1, STACK_MAX),
                     },
                     other => other,
                 });

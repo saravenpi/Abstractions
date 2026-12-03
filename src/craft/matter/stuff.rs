@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::tune::GRADE;
+use super::tune::{GRADE, TORCH_STACK};
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Material, Mineral, Treatments, material};
 use crate::craft::gun::{Ammo, Load};
@@ -136,11 +136,16 @@ impl Stuff {
         }
     }
 
-    /// Returns how many of this stuff one slot of the pack holds: a special round fewer than
-    /// [`STACK_MAX`], by its load.
+    /// Returns how many of this stuff one slot of the pack holds. Loose matter stacks to
+    /// [`STACK_MAX`]: stones, wood, plain bullets and powder, which is also the launcher's shell, a
+    /// scoop of loose brimstone the tube packs as it loads. A finished special round stacks fewer,
+    /// by its load, the cased and primed explosive fewest. A torch stacks to [`TORCH_STACK`], and
+    /// what is worn or placed as one piece, a backpack, a chest or a workbench, one to a slot.
     pub fn stack(&self) -> u16 {
         match *self {
             Stuff::Round(_, load) => load.stack().min(STACK_MAX),
+            Stuff::Placeable(PlaceableKind::Torch) => TORCH_STACK,
+            Stuff::Placeable(_) | Stuff::Backpack(_) => 1,
             _ => STACK_MAX,
         }
     }

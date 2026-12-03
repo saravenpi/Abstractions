@@ -17,6 +17,8 @@ mod sim;
 mod strip;
 #[cfg(test)]
 mod tests_soft;
+#[cfg(test)]
+mod tests_wall;
 mod tune;
 
 use bevy::asset::embedded_asset;

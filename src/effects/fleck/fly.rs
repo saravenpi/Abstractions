@@ -7,8 +7,10 @@ use super::floor::{Floor, Under};
 use super::pool::{Fleck, Flecks, claim};
 use super::rest::{Body, Kind, drawn, floor_for, kind, landing, meet};
 use super::tune::{LIFE, REST, TUMBLE};
+use super::wall;
 use super::{Fling, Landed};
 use crate::condition::luck;
+use crate::home::{Base, Door};
 use crate::life::blood::drag;
 use crate::space::{Anchor, local_gravity};
 use crate::wind::Thickness;
@@ -70,14 +72,24 @@ type Slots<'w, 's> = Query<
     ),
 >;
 
-/// Takes a slot for every fleck thrown this frame.
+/// The anchor, the terrain, the base and its door, each when there is one.
+type Around<'w> = (
+    Option<Res<'w, Anchor>>,
+    Option<Res<'w, Terrain>>,
+    Option<Res<'w, Base>>,
+    Option<Res<'w, Door>>,
+);
+
+/// Takes a slot for every fleck thrown this frame. A fleck thrown inside the habitat lands on its
+/// floor.
 pub fn fling(
     mut flings: MessageReader<Fling>,
     mut flecks: ResMut<Flecks>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    (anchor, terrain): (Option<Res<Anchor>>, Option<Res<Terrain>>),
+    (anchor, terrain, base, door): Around,
     mut slots: Slots,
 ) {
+    let walls = wall::house(anchor.as_deref(), base.as_deref(), door.as_deref());
     let floor = anchor.as_deref().zip(terrain.as_deref());
     let floor = floor.map(|(anchor, terrain)| Floor { anchor, terrain });
     for f in flings.read() {
@@ -91,6 +103,7 @@ pub fn fling(
             flecks.live += 1;
         }
         *fleck = begin(f, floor);
+        wall::floor(&mut fleck, f.at, walls.as_ref());
         let rock = fleck.kind == Kind::Chunk;
         mesh.0 = if rock {
             flecks.rock.clone()
@@ -172,14 +185,22 @@ fn travel(
 }
 
 /// Flies every live fleck one frame, and lets go of the ones that landed, faded or lived too long. A
-/// fleck that lands on dry ground sends a [`Landed`]; a chunk sends it when it first strikes.
+/// fleck that lands on dry ground sends a [`Landed`]; a chunk sends it when it first strikes. A fleck
+/// that flies into the habitat stops at its wall.
 pub fn fly(
     time: Res<Time>,
-    (anchor, terrain, air): (Res<Anchor>, Res<Terrain>, Res<Thickness>),
+    (anchor, terrain, air, base, door): (
+        Res<Anchor>,
+        Res<Terrain>,
+        Res<Thickness>,
+        Option<Res<Base>>,
+        Option<Res<Door>>,
+    ),
     mut flecks: ResMut<Flecks>,
     mut slots: Query<(&mut Fleck, &mut Transform, &mut Visibility)>,
     mut landed: MessageWriter<Landed>,
 ) {
+    let walls = wall::house(Some(&*anchor), base.as_deref(), door.as_deref());
     let (dt, floor) = (
         time.delta_secs(),
         Floor {
@@ -195,8 +216,9 @@ pub fn fly(
         let here = match fleck.rest {
             Some(_) => settle(&mut fleck, &mut place, dt),
             None => {
+                let from = place.translation;
                 landed.write_batch(travel(&mut fleck, &mut place, (&floor, air.0, dt)));
-                fleck.live
+                fleck.live && wall::stop(&mut fleck, &mut place, from, walls.as_ref())
             }
         };
         if !here || fleck.age > LIFE {

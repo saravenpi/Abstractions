@@ -99,8 +99,8 @@ pub fn reaches(special: BossSpecial, dist: f32, length: f32) -> bool {
 
 /// Returns the attack an animal `length` metres long starts on a robot `dist` metres off along the
 /// ground, among those its body is `able` to make: a stomp, else a quake, when its ring of dust
-/// reaches the robot; past it a charge, else a pounce, within its run or leap; a roar within its cone;
-/// a spit within the range of its spit; or nothing.
+/// reaches the robot; past it a charge within its run, or for a body that cannot charge a pounce
+/// within its leap; a roar within its cone; a spit within the range of its spit; or nothing.
 pub fn pick_special(
     dist: f32,
     length: f32,
@@ -112,7 +112,10 @@ pub fn pick_special(
         (near, Stomp),
         (near, Quake),
         (!near && reaches(Charge, dist, length), Charge),
-        (!near && reaches(Pounce, dist, length), Pounce),
+        (
+            !near && !able(Charge) && reaches(Pounce, dist, length),
+            Pounce,
+        ),
         (reaches(Roar, dist, length), Roar),
         (reaches(Spit, dist, length), Spit),
     ];

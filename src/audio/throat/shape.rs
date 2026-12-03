@@ -11,7 +11,11 @@
 //! 5543-5548). Stridulators strike the teeth of a file one by one, each stroke a pulse that falls about
 //! a tenth in pitch (Montealegre-Z et al. 2011, J Exp Biol 214, 2105-2117).
 
+use super::tune::{ANGRY_ROUGH, CALM_PITCH, CALM_PREDATOR, SCREECH_KG, SCREECH_ROUGH};
+use crate::audio::call::Call;
+use crate::audio::voice::{angry, predator};
 use crate::life::signs::calls::{Cry, Timbre};
+use crate::render::smoothstep;
 
 /// The organ that makes a call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,8 +120,28 @@ pub fn urgent(cry: Cry) -> bool {
     !matches!(cry, Cry::Contact | Cry::Young)
 }
 
-/// Returns true when a larynx lowers itself for `cry`, as a roaring stag does, lengthening its tract to
-/// sound bigger (Fitch and Reby 2001, Proc R Soc B 268, 1669-1675).
-pub fn lowered(cry: Cry) -> bool {
-    matches!(cry, Cry::Threat | Cry::Chase | Cry::Attack)
+/// Returns `organ` as `call` uses it: the calm or the angry voice of its species.
+///
+/// An angry larynx is rougher, more subharmonics and chaos. A predator at rest huffs and rumbles low
+/// and breathy instead of growling. A big animal's syrinx roughens, so its whistle grates into a
+/// screech; a bird-sized one stays clean.
+pub fn temper(organ: Organ, call: &Call) -> Organ {
+    let larynx = organ.source == Source::Larynx;
+    match call.cry {
+        c if larynx && angry(c) => Organ {
+            rough: organ.rough + ANGRY_ROUGH,
+            ..organ
+        },
+        Cry::Contact | Cry::Young if larynx && predator(call.voice.timbre) => Organ {
+            rough: CALM_PREDATOR.0,
+            breath: CALM_PREDATOR.1,
+            pitch: CALM_PITCH,
+            ..organ
+        },
+        _ if organ.source == Source::Syrinx => Organ {
+            rough: organ.rough + SCREECH_ROUGH * smoothstep(SCREECH_KG.0, SCREECH_KG.1, call.mass),
+            ..organ
+        },
+        _ => organ,
+    }
 }

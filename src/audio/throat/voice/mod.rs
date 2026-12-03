@@ -3,7 +3,9 @@
 //! The source is brought to a steady root mean square before its envelope, so a voice whose
 //! harmonics miss the formants is as loud as one whose harmonics hit them; the envelope, the trill
 //! and the distance then set its level. The sub of a big body joins it at the same level after the
-//! tract, which would strip it, and the buzz of a scream moves the level of both.
+//! tract, which would strip it, and the buzz of a scream moves the level of both. The scream over a
+//! roar rings its own resonance and joins the shaped body before the follower, so the three layers
+//! of a big call share one level.
 //!
 //! The follower learns each note afresh and holds through the rests, so a note never starts loud
 //! while it catches up ([`follow`]). A voice taken for another call fades out before it starts the
@@ -11,23 +13,22 @@
 
 mod follow;
 mod hand;
+mod organ;
 
-use super::folds::{Folds, Push};
+use super::folds::Push;
+use super::larynx::Larynx;
 use super::notes::Note;
 use super::plan::Plan;
 use super::pulses::Pulses;
 use super::shape::Source;
 use super::tract::Tract;
-use super::tune::{BODY_RMS, FOLLOW, RETUNE};
+use super::tune::{BODY_RMS, FOLLOW};
 use crate::audio::dsp::osc::{Phasor, sine};
 use crate::audio::dsp::rand::Noise;
 use crate::audio::spatial::{Ear, Spot};
-use crate::audio::voice::Layers;
+use crate::audio::voice::{Heft, Layers};
 use follow::Follow;
 use hand::Hand;
-
-/// Level of the second harmonic of a syrinx against its note.
-const SYRINX_SECOND: f32 = 0.12;
 
 /// One voice of an animal.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,8 +43,8 @@ pub struct Throat {
     rate: f32,
     /// The follower of the level of the shaped source.
     level: Follow,
-    /// The vocal folds.
-    folds: Folds,
+    /// The vocal folds, the grit and the scream.
+    larynx: Larynx,
     /// The file.
     pulses: Pulses,
     /// Phases of the syrinx, the vibrato and the trill.
@@ -71,7 +72,7 @@ impl Throat {
             at: 0.0,
             rate,
             level: Follow::new(FOLLOW, rate),
-            folds: Folds::new(0.5),
+            larynx: Larynx::new(0.5, &Heft::NONE, rate),
             pulses: Pulses::default(),
             osc: [Phasor(0.0); 3],
             layers: Layers::default(),
@@ -94,7 +95,7 @@ impl Throat {
         self.tract
             .tune((plan.formants, open), plan.muffled, self.rate);
         self.pulses.reset(plan.hz, plan.teeth.1, self.rate);
-        self.folds = Folds::new(seed);
+        self.larynx = Larynx::new(seed, &plan.heft, self.rate);
         self.layers = Layers::default();
         self.ear.place(spot, self.rate);
         (self.plan, self.live, self.hand) = (plan, true, None);
@@ -115,26 +116,13 @@ impl Throat {
         }
     }
 
-    /// Returns one sample of the file at `hz`, its teeth and its ring following the pitch.
-    fn scrape(&mut self, hz: f32) -> f32 {
-        if self.tick.is_multiple_of(RETUNE) {
-            self.pulses.tune(hz, self.plan.teeth.1, self.rate);
-        }
-        let teeth = self.plan.teeth.0 * hz / self.plan.hz.max(1.0);
-        self.pulses.tick(teeth, self.rate, &mut self.noise)
-    }
-
-    /// Returns one sample of the source for `note`, `u` into it, and one of the sub under it.
-    fn excite(&mut self, note: &Note, u: f32) -> (f32, f32) {
+    /// Returns one sample of the source for `note`, `u` into it, one of the scream over it, and one
+    /// of the sub under it.
+    fn excite(&mut self, note: &Note, u: f32) -> [f32; 3] {
         let hz = self.plan.hz * note.pitch(u) * self.wobble();
-        let x = match (self.plan.source, note.voiced) {
-            (Source::File, _) => self.scrape(hz),
-            (Source::Syrinx, true) => {
-                let turn = self.osc[0].tick(hz / self.rate);
-                let index = self.plan.heft.screech * note.rough(u);
-                let bend = self.layers.bend(hz, index, self.rate);
-                sine((turn + bend).rem_euclid(1.0)) + SYRINX_SECOND * sine((2.0 * turn).fract())
-            }
+        let (x, high) = match (self.plan.source, note.voiced) {
+            (Source::File, _) => (self.scrape(hz), 0.0),
+            (Source::Syrinx, true) => (self.whistle(hz, note.rough(u)), 0.0),
             (Source::Larynx, true) => {
                 let push = Push {
                     hz,
@@ -142,15 +130,15 @@ impl Throat {
                     breath: self.plan.breath,
                     second: self.plan.second,
                 };
-                self.folds.tick(&push, self.rate, &mut self.noise)
+                self.larynx.tick(&push, &self.plan.heft, u, &mut self.noise)
             }
-            _ => self.noise.tick(),
+            _ => (self.noise.tick(), 0.0),
         };
         let deep = match note.voiced && self.plan.heft.sub > 0.0 {
             true => BODY_RMS * self.plan.heft.sub * self.layers.sub(hz, self.rate),
             false => 0.0,
         };
-        (x, deep)
+        [x, high, deep]
     }
 
     /// Renders one sample of the call.
@@ -165,14 +153,11 @@ impl Throat {
             self.live = false;
             return 0.0;
         }
-        let (x, envelope, deep, onset) = match self.plan.at(t) {
-            Some((note, u)) => {
-                let (x, deep) = self.excite(&note, u);
-                (x, note.envelope(u), deep, Some(note.at))
-            }
-            None => (0.0, 0.0, 0.0, None),
+        let ([x, high, deep], envelope, onset) = match self.plan.at(t) {
+            Some((note, u)) => (self.excite(&note, u), note.envelope(u), Some(note.at)),
+            None => ([0.0; 3], 0.0, None),
         };
-        let shaped = self.tract.shape(x);
+        let shaped = self.tract.shape(x) + high;
         if let Some(onset) = onset {
             self.level.hear(shaped, onset);
         }

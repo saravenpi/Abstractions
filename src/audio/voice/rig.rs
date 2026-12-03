@@ -1,4 +1,4 @@
-//! The rig of the voice tests: a grazer of any size, its calls, and what is measured of them.
+//! The rig of the voice tests: a grazer or a hunter of any size, its calls, and what is measured of them.
 
 use crate::audio::call::Call;
 use crate::audio::cue::AudioCue;
@@ -17,6 +17,17 @@ pub fn grazer(index: u16, mass: f32, length: f32) -> Species {
     let mut one = species(
         index,
         role(Guild::Grazer, Habitat::Ground, Activity::Day, 2.0),
+        mass,
+    );
+    one.body.length = length;
+    one
+}
+
+/// Returns a hunter of `mass` kilograms, `length` metres long, as species number `index`.
+pub fn hunter(index: u16, mass: f32, length: f32) -> Species {
+    let mut one = species(
+        index,
+        role(Guild::Hunter, Habitat::Ground, Activity::Day, 2.0),
         mass,
     );
     one.body.length = length;

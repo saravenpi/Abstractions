@@ -49,3 +49,35 @@ pub const STRAIN: [(f32, f32, f32); 4] = [
 /// Mass in kilograms past which an animal is heard farther than the earshot of the hearing, as the
 /// cube root of its mass over it: 2.2 times as far at 10 tonnes.
 pub const FAR_KG: f32 = 1000.0;
+
+/// Masses in kilograms between which the sub under the larynx of a predator fades in: hunters
+/// rumble from a smaller size than grazers, the size cheat of a body that must sound bigger.
+pub const SUB_KG_PREDATOR: (f32, f32) = (120.0, 1200.0);
+
+/// Factor of the sub of a predator in an angry call, at most [`SUB`]: it sounds bigger when it threatens.
+pub const ANGRY_SUB: f32 = 1.5;
+
+/// Masses in kilograms between which the grit of a growl fades in: none under the first, so small
+/// grazers stay soft.
+pub const GRIT_KG: (f32, f32) = (3.0, 150.0);
+
+/// Level of the grit against the folds, 0 to 1: in an angry call, in a cry of fear or pain, and in the
+/// calm rumble of a predator.
+pub const GRIT: (f32, f32, f32) = (0.55, 0.3, 0.2);
+
+/// Masses in kilograms between which the scream over a roar fades in: none under the first.
+pub const SCREAM_KG: (f32, f32) = (30.0, 300.0);
+
+/// Level of the scream against the folds of the body: in an angry call, and in pain or death.
+pub const SCREAM: (f32, f32) = (0.6, 0.4);
+
+/// Least and most ratio of the pitch of the scream over that of the body, picked by the voice print:
+/// the high element layered over a low roar (Rydstrom's T. rex, a baby elephant over a tiger).
+pub const SCREAM_RATIO: (f32, f32) = (2.5, 4.0);
+
+/// Hertz of the resonance the scream rings for an animal of [`REF_KG`], and the exponent of the
+/// mass in it: a bigger throat rings a little lower.
+pub const SCREAM_RING: (f32, f32) = (2600.0, -0.08);
+
+/// Lowest and highest hertz of the resonance of the scream.
+pub const SCREAM_RING_SPAN: (f32, f32) = (1400.0, 4000.0);

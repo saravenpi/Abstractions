@@ -7,6 +7,11 @@
 //! big whatever its pitch (Fitch 1997, <https://doi.org/10.1121/1.421048>). A call from under water loses
 //! nearly everything the surface reflects; the way to the ear, distance and air, is the spatial path's.
 //!
+//! Each species has a calm voice and an angry one. A big animal roars in layers: it draws breath, then
+//! the low body of its folds with the grit of a growl in them, and a high, rough scream over them, and
+//! it blows the breath out after; a predator rumbles and huffs at rest and lowers its larynx further
+//! when it threatens.
+//!
 //! A pool of a few voices sounds the calls. Contact calls take turns: no more than [`tune::CHORUS`] at
 //! once, and an animal does not start over another of its species that has just begun, so a dawn
 //! chorus is a scene of answers and not a wall of noise. Alarms, threats and cries of pain never wait:
@@ -14,6 +19,7 @@
 //! call quieter than themselves, which fades out in a few milliseconds before it gives way.
 
 mod folds;
+mod larynx;
 mod notes;
 mod plan;
 mod pulses;
@@ -24,6 +30,8 @@ mod voice;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_cost;
 
 pub(super) use plan::{Plan, plan};
 #[cfg(test)]

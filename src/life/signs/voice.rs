@@ -8,10 +8,12 @@
 //! correlate with body size in rhesus macaques", JASA 102, 1213-1222, <https://doi.org/10.1121/1.421048>).
 //!
 //! How the body makes the sound picks the timbre. Animals that breathe air push it through a larynx
-//! or a syrinx and moan, hoot, whistle, growl or hiss by their way of life. Shelled animals have no
-//! lungs to voice with and stridulate, rubbing a ridged file on a scraper, which gives rasps and trains
-//! of clicks (<https://en.wikipedia.org/wiki/Stridulation>). Soft bodies only push fluid through
-//! themselves, a gurgle. A call made in water is muffled where a listener stands in air: the
+//! or a syrinx and moan, bellow, hoot, whistle, growl or hiss by their way of life and their size:
+//! hunters growl and ambushers hiss, fliers and small swimmers whistle, small browsers hoot, and
+//! every other big breather moans or bellows low, the herd animals and the whales of their world.
+//! Shelled animals have no lungs to voice with and stridulate, rubbing a ridged file on a scraper,
+//! which gives rasps and trains of clicks (<https://en.wikipedia.org/wiki/Stridulation>). Soft bodies
+//! only push fluid through themselves, a gurgle. A call made in water is muffled where a listener stands in air: the
 //! surface reflects almost all of it (<https://en.wikipedia.org/wiki/Acoustic_impedance>).
 //!
 //! The formants of a call are the resonances of the tract: a tube of length `L` closed at the source
@@ -44,6 +46,15 @@ const NECK: f32 = 0.85;
 /// Kilograms from which a stridulator rasps rather than clicks.
 const RASP_MASS: f32 = 2.0;
 
+/// Kilograms under which a breather that neither grazes, browses, hunts nor flies whistles: bird-sized.
+const WHISTLE_MASS: f32 = 8.0;
+
+/// Kilograms under which a browser hoots; heavier ones bellow.
+const HOOT_MASS: f32 = 15.0;
+
+/// Factor of the formant spacing of a boss: a longer tract than its size gives, so it sounds bigger.
+const BOSS_FORMANT: f32 = 0.85;
+
 /// Speed of sound in the warm, wet air of a vocal tract, in metres per second.
 const TRACT_SOUND: f32 = 350.0;
 
@@ -59,11 +70,12 @@ const PRINT: u64 = 0x0071_CE5E;
 /// How a call sounds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Timbre {
-    /// A low, falling moan: grazers that breathe air.
+    /// A low, falling moan or bellow: grazers, big browsers and big swimmers that breathe air.
     Low,
-    /// A round hoot: browsers.
+    /// A round hoot: small browsers.
     Hoot,
-    /// A whistle gliding up: flyers, swimmers, seed and fruit eaters.
+    /// A whistle gliding up: flyers and small swimmers and filter feeders; big fliers roughen it into a
+    /// screech.
     Whistle,
     /// A rough growl: hunters.
     Growl,
@@ -143,11 +155,22 @@ fn timbre(species: &Species, organ: Organ) -> Timbre {
         (_, Guild::Ambusher, _) => Timbre::Hiss,
         (_, Guild::Scavenger, _) => Timbre::Croak,
         (_, Guild::Decomposer | Guild::Parasite | Guild::Producer, _) => Timbre::Click,
-        (_, _, Habitat::Air | Habitat::Water) => Timbre::Whistle,
+        (_, _, Habitat::Air) => Timbre::Whistle,
         _ if flies => Timbre::Whistle,
-        (_, Guild::Grazer, _) => Timbre::Low,
-        (_, Guild::Browser, _) => Timbre::Hoot,
-        _ => Timbre::Whistle,
+        _ => breather(species),
+    }
+}
+
+/// Returns the timbre of a breather that neither hunts nor flies: grazers moan whatever their size,
+/// a small browser hoots, any other bird-sized animal whistles, and the rest moan or bellow low.
+fn breather(species: &Species) -> Timbre {
+    let mass = species.history.mass;
+    match species.role.guild {
+        Guild::Grazer => Timbre::Low,
+        Guild::Browser if mass < HOOT_MASS => Timbre::Hoot,
+        Guild::Browser => Timbre::Low,
+        _ if mass < WHISTLE_MASS => Timbre::Whistle,
+        _ => Timbre::Low,
     }
 }
 
@@ -162,7 +185,7 @@ fn tract(species: &Species, organ: Organ) -> f32 {
 }
 
 /// Returns the spacing in hertz of the formants of `species`: its tract is a share of its length
-/// plus its neck.
+/// plus its neck, and a boss sounds bigger still.
 pub fn formant(species: &Species) -> f32 {
     let neck: f32 = species
         .body
@@ -170,7 +193,8 @@ pub fn formant(species: &Species) -> f32 {
         .as_ref()
         .map_or(0.0, |neck| neck.lengths.iter().sum());
     let tract = (TRACT_SHARE * species.body.length + neck).max(1e-3);
-    (TRACT_SOUND / (2.0 * tract)).clamp(FORMANT_SPAN.0, FORMANT_SPAN.1)
+    let boss = if species.boss { BOSS_FORMANT } else { 1.0 };
+    (boss * TRACT_SOUND / (2.0 * tract)).clamp(FORMANT_SPAN.0, FORMANT_SPAN.1)
 }
 
 /// Returns the voice print of `species`: the same for every player, different for every species.

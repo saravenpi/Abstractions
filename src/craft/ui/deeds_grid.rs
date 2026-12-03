@@ -38,7 +38,7 @@ impl Deed<'_> {
             let title = self
                 .pack
                 .armor(*id)
-                .map_or_else(|| "armor".to_string(), |a| a.name());
+                .map_or_else(|| "armour".to_string(), |a| a.name());
             if self.pack.equip_armor_from_slot(at) {
                 self.bench.note = format!("Equipped {title}.");
             }

@@ -506,7 +506,7 @@ const CATALOG: &[Blueprint] = &[
     Blueprint {
         id: "armor_chestplate",
         name: "Mineral Chestplate",
-        summary: "Heavy torso, arm, and wing armor of the ore you choose.",
+        summary: "Heavy torso, arm, and wing armour of the ore you choose.",
         category: Category::Armor,
         inputs: &[plates(
             7,

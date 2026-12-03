@@ -34,7 +34,7 @@ On foot:
 | C | Dodge the way you move, or back: no blow touches you for an instant. It costs stamina |
 | R, Y | With a gun: reload, or load the next kind of round you carry (piercing, explosive, poison, fire, sleep or shock) |
 | T held | Draw the spear in hand back; let go to throw it. A thrown spear is marked on the compass, the map and over the world until you pick it up |
-| H | Break a piece off the rock you look at: you get the stone it looks like (basalt, flint, obsidian or ice) |
+| H | Break a piece off the rock, the ore vein or the crystal you look at. A stone needs a pickaxe one tier below the one its own head makes: basalt, flint and most ores break by hand, copper needs a stone pickaxe, siderite a copper one, corundum a siderite one, and moissanite and lonsdaleite a corundum one |
 | U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |
 | F | Use what you aim at, within about 2.5 m. Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground. At the home base: open or close the door of the habitat from either side, and start or stop the repair station while you stand in its cradle, in the repair bay |
 | Look down + W | Dive while swimming |

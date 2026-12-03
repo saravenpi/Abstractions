@@ -5,11 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-
-- In multiplayer, a grenade or shell that bursts beside another player's robot pushes it away from the blast anywhere on the planet, and a robot you strike staggers away from your swing on your screen.
-
-## [0.14.0] - 2026-12-02
+## [0.14.0] - 2026-12-03
 
 ### Added
 
@@ -49,8 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Five new guns: a double-barrelled shotgun, a burst carbine, a charge beam, a launcher and a recurve bow.
 - A workbench you can craft and place, which saves with the world and is shared in multiplayer.
 - Hide backpacks in three sizes that add rows to the pack and show on the robot's back.
-- Worn armor shows on the robot, on your body and on other players.
-- Drag and drop in the pack and the chest, and a pack screen that shows the robot with its armor and backpack slots.
+- Worn armour shows on the robot, on your body and on other players.
+- Drag and drop in the pack and the chest, and a pack screen that shows the robot with its armour and backpack slots.
 - Every ship has a passenger seat: in multiplayer a friend can ride with the pilot and take the pilot seat with `J` when the pilot leaves.
 - Toasts at the right edge of the screen say what just happened. Settings, Accessibility, Toasts: All, Important or Off.
 - The journey: an achievement tree of 42 nodes on its own screen behind `P`, with 15 optional quest steps for the first hour.
@@ -72,7 +68,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Mining follows one ladder: a stone needs the pickaxe one tier below the one its own head makes. Flint, quartz and most ores break by hand, copper needs a stone pick, siderite a copper pick, corundum a siderite pick, and moissanite and lonsdaleite a corundum pick.
 - Copper, quartz, siderite and corundum lie under every solid world, from 0.6, 1, 2 and 3.5 m down, and a dig strikes rare veins rarely: lonsdaleite is about one vein in fifty where it lies.
 - Where the field guide and the workshop say a mineral lies is written from where the game places it.
-- An armor piece, a gun or a hand weapon is made of the ore you pick in the workshop, else of the most common allowed ore you carry, and the workshop shows the item it will make.
+- An armour piece, a gun or a hand weapon is made of the ore you pick in the workshop, else of the most common allowed ore you carry, and the workshop shows the item it will make.
 - The rifle sights and the Aegis emitter take quartz, the chest takes copper hinges and the charge beam a cryolite coolant. Galena and cinnabar give sulfur for brimstone powder.
 - Minerals take their measured numbers: an ore that is not smelted is brittle rock, osmium is brittle, and each mineral has one name and one colour everywhere.
 - A backpack, a chest and a workbench take a slot each, and torches stack to 16.
@@ -90,7 +86,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The largest animal of a planet has no epic title, only the name of its kind.
 - The largest animal attacks with a stomp, a charge and a spit that its body shows before they hurt: only a robot under a falling forefoot is struck, a step aside avoids the charge, and the globs of spit fly under gravity.
 - Blows land where they look like they land: swings follow the arc of the blade, and bites and claws meet the drawn body of the robot.
-- The pause on a hit is 4, 7 or 11 frames by the weight of the blow.
 - Names over animals show only for the one you aim at and the one you fight.
 - The crosshair and the names of animals stay on screen while you jump, glide or swim.
 - The top left corner of the HUD is empty on foot most of the time: the weather shows for a few seconds when it changes.
@@ -211,6 +206,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Animals stay on the ground over hills, fall off ledges instead of sliding down through the air, and no longer walk through rocks.
 - The sun and the moon glint on the sea again, and Settings, Graphics, Sea glint turns that on and off.
 - On the 3D map, pins, home and the course mark stand where they really are, turned with their planet, at the place the HUD points at. In orbit, the map of the planet below shows you and your ship.
+- In multiplayer, a grenade or shell that bursts beside another player's robot pushes it away from the blast anywhere on the planet, and a robot you strike staggers away from your swing on your screen.
 
 ## [0.13.0] - 2026-11-25
 

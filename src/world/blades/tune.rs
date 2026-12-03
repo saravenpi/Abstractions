@@ -69,12 +69,13 @@ pub const RELIEF: f32 = 10.0;
 /// band arrives where they stand barely grown.
 pub const AHEAD: f32 = 1.0;
 
-/// Most bands landed, and most bands started, in one frame: a band finished off-thread waits for its turn. A
-/// band holds at most 2,560 blades.
-pub const LANDS: usize = 3;
+/// Most blades landed, and most started, in one frame: three of the densest bands, of 2,560 blades each. A far
+/// band holds 256, so the far bands, the most numerous, land ten a frame. A band finished off-thread waits for
+/// its turn; a band alone lands whatever it holds.
+pub const LANDS: usize = 7_680;
 
-/// Most bands being built at once.
-pub const FLIGHTS: usize = 8;
+/// Most blades being built at once: eight of the densest bands.
+pub const FLIGHTS: usize = 20_480;
 
 /// Threads of the pool the bands are built on, apart from the shared compute pool.
 pub const WORKERS: usize = 1;

@@ -181,6 +181,8 @@ mod tests_fade;
 #[cfg(test)]
 mod tests_pad;
 #[cfg(test)]
+mod tests_rebase;
+#[cfg(test)]
 mod tests_square;
 #[cfg(test)]
 mod tests_stream;

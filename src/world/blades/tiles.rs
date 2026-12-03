@@ -12,9 +12,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-pub use self::plan::Eye;
 #[cfg(test)]
 pub use self::plan::within;
+pub use self::plan::{Eye, fits, load};
 use super::flight::{Flight, fly, land};
 use super::tune::TILE;
 use super::{BladeAssets, Cropped, density};

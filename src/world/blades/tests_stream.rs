@@ -1,21 +1,14 @@
-//! Tests of the streaming of the bands of blades: a walker never sees bare ground near it, and a rebase of the
-//! anchor keeps every band where it stands.
+//! Tests of the streaming of the bands of blades: a walker never sees bare ground near it, the far grass keeps
+//! up with a walker and a glider, and a camera that lands on new ground sees the whole field within a second.
 
 use std::collections::HashMap;
-use std::sync::Arc;
 
-use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
 use super::fade::reach;
-use super::tiles::{Eye, Meadow, Spot, Tile, seen};
-use super::tune::{Density, FLIGHTS, LANDS};
-use crate::render::GameCamera;
+use super::tiles::{Eye, Meadow, Spot, Tile, fits, load};
+use super::tune::{Density, END, FLIGHTS, LANDS};
 use crate::settings::GrassDensity;
-use crate::space::{Anchor, Shift, rebased};
-use crate::universe::Universe;
-use crate::world::Terrain;
-use crate::world::globe::{Face, Globe};
 
 /// Frames a band takes from its start to its landing: two frames, though its pool builds it in a few ms.
 const LATE: u32 = 2;
@@ -26,11 +19,19 @@ const FPS: f32 = 30.0;
 /// Metres from the camera within which every band whose blades stand must be held.
 const NEAR: f32 = 25.0;
 
+/// Metres from the camera within which the far grass is checked: ten metres inside the farthest band, so a
+/// band that comes into reach has a third of a second to land at the speed of a glide.
+const FAR: f32 = 40.0;
+
+/// Most bands of the 257 whose blades stand within [`FAR`] that may be missing at once under a glider: a tenth.
+const GLIDE_GAP: usize = 25;
+
 /// The density of the densest step of the setting, which builds the most bands.
 const HIGH: Density = Density::of(GrassDensity::High);
 
-/// Runs one frame of the meadow for a camera at `eye`, building the bands the way `tend` does, at most
-/// [`LANDS`] landed and started a frame and [`FLIGHTS`] at once, each landing [`LATE`] frames after its start.
+/// Runs one frame of the meadow for a camera at `eye` the way `tend` does: lists the bands wanted, lands the
+/// bands done, at most [`LANDS`] blades a frame, each [`LATE`] frames after its start, then starts the bands of
+/// the list that are due.
 fn frame(
     meadow: &mut Meadow,
     eye: Eye,
@@ -47,7 +48,12 @@ fn frame(
         .map(|(s, _)| *s)
         .collect();
     done.sort_by_key(|(key, band)| (key.x, key.y, *band));
-    for spot in done.into_iter().take(LANDS) {
+    let mut landed = 0;
+    for spot in done {
+        if !fits(landed, spot.1, LANDS) {
+            break;
+        }
+        landed += load(spot.1);
         building.remove(&spot);
         let tile = Tile {
             entity: None,
@@ -55,46 +61,58 @@ fn frame(
         };
         meadow.tiles.insert(spot, tile);
     }
-    let free = wanted
-        .iter()
-        .filter(|w| !building.contains_key(&w.1) && !meadow.tiles.contains_key(&w.1));
-    let starts: Vec<Spot> = free
-        .map(|w| w.1)
-        .take(LANDS.min(FLIGHTS - building.len().min(FLIGHTS)))
-        .collect();
-    building.extend(starts.into_iter().map(|spot| (spot, now)));
+    start(meadow, &wanted, building, now);
     wanted
 }
 
-/// Returns how many bands whose blades stand within [`NEAR`] of the camera are missing at the worst frame of a
-/// walk of `seconds` at `speed` metres per second, after a first fill of six seconds standing.
-fn walk(speed: f32, seconds: f32) -> usize {
+/// Starts the bands of `wanted` that are due and not in `building`, at most [`LANDS`] blades a frame and
+/// [`FLIGHTS`] at once, as `fly` does.
+fn start(meadow: &Meadow, wanted: &[(f32, Spot)], building: &mut HashMap<Spot, u32>, now: u32) {
+    let mut started = 0;
+    let mut flying: usize = building.keys().map(|(_, band)| load(*band)).sum();
+    for &(_, spot) in wanted {
+        if building.contains_key(&spot) || !meadow.due(spot) {
+            continue;
+        }
+        if !fits(started, spot.1, LANDS) || !fits(flying, spot.1, FLIGHTS) {
+            break;
+        }
+        started += load(spot.1);
+        flying += load(spot.1);
+        building.insert(spot, now);
+    }
+}
+
+/// Returns, for a camera that stands `fill` frames and then walks `seconds` at `speed` metres per second, the
+/// most bands whose blades stand within `near` metres that are missing at a frame of the walk, and the first
+/// frame from the start with none missing.
+fn walk(speed: f32, (fill, seconds): (u32, f32), near: f32) -> (usize, Option<u32>) {
     let (mut meadow, mut building) = (Meadow::default(), HashMap::new());
     let ahead = Vec2::from_angle(0.3);
-    let (fill, frames) = ((6.0 * FPS) as u32, (seconds * FPS) as u32);
-    let mut worst = 0;
-    for now in 0..fill + frames {
+    let (mut worst, mut whole) = (0, None);
+    for now in 0..fill + (seconds * FPS) as u32 {
         let walked = now.saturating_sub(fill) as f32 / FPS * speed;
         let camera = Eye::new(Vec2::new(5.0, 3.0) + ahead * walked, 1.7, HIGH);
         let wanted = frame(&mut meadow, camera, &mut building, now);
         let standing = |band: usize| reach(band, camera.density).unwrap_or(0.0);
         let bare = wanted
             .iter()
-            .filter(|(away, (_, band))| *away < NEAR && *away < standing(*band));
+            .filter(|(away, (_, band))| *away < near && *away < standing(*band));
         let missing = bare
             .filter(|(_, spot)| !meadow.tiles.contains_key(spot))
             .count();
         worst = worst.max(missing * usize::from(now >= fill));
+        whole = whole.or((missing == 0).then_some(now));
     }
-    worst
+    (worst, whole)
 }
 
 /// At a walk of 6 m/s, and at the 8.5 m/s of a sprint, every band within 25 m whose blades stand is held at
-/// every frame of a minute.
+/// every frame of a minute, after a first fill of six seconds standing.
 #[test]
 fn a_walker_never_sees_bare_ground() {
     for speed in [6.0, 8.5] {
-        let missing = walk(speed, 60.0);
+        let (missing, _) = walk(speed, ((6.0 * FPS) as u32, 60.0), NEAR);
         assert_eq!(
             missing, 0,
             "{missing} bands missing near a walker at {speed} m/s"
@@ -102,110 +120,38 @@ fn a_walker_never_sees_bare_ground() {
     }
 }
 
-/// Returns a world on a planet of 30 km whose anchor stands at chart position (40, -25), with a player body far
-/// enough from it for a rebase and the game camera at its eyes, their global transforms those of the last frame,
-/// and the body and the camera.
-fn scene() -> (World, Entity, Entity) {
-    let globe = Arc::new(Globe::new(4, 30_000.0, 9.81));
-    let terrain = Terrain::on(globe.clone(), globe.face_chart(Face::PosX)).around(40.0, -25.0);
-    let anchor = Anchor::surface(
-        Universe::new(4).home(),
-        &terrain,
-        Vec3::new(40.0, 2.0, -25.0),
-    );
-    let mut world = World::new();
-    world.insert_resource(terrain);
-    world.insert_resource(anchor);
-    let body = Transform::from_xyz(420.0, 3.0, -60.0);
-    let eyes = Transform::from_xyz(0.0, 1.6, 0.0);
-    let parent = world.spawn((body, GlobalTransform::from(body))).id();
-    let camera = (
-        GameCamera,
-        eyes,
-        GlobalTransform::from(body * eyes),
-        ChildOf(parent),
-    );
-    let camera = world.spawn(camera).id();
-    (world, parent, camera)
-}
-
-/// Returns where `tend` sees the camera of `world`.
-fn eye_of(world: &mut World) -> Vec3 {
-    let look = |t: Res<Terrain>,
-                a: Res<Anchor>,
-                h: TransformHelper,
-                c: Query<Entity, With<GameCamera>>| {
-        seen(&t, &a, &h, c.single().expect("a camera"))
-    };
-    world
-        .run_system_once(look)
-        .expect("runs")
-        .expect("a camera pose")
-}
-
-/// Holds in `meadow` every band a camera at `at` wants, each with an entity of `world`.
-fn fill(meadow: &mut Meadow, world: &mut World, at: Vec3) {
-    let (mut wanted, mut gone) = (Vec::new(), Vec::new());
-    meadow.plan(Eye::new(at.xz(), 1.7, HIGH), &mut wanted, &mut gone);
-    for (_, spot) in wanted {
-        let tile = Tile {
-            entity: Some(world.spawn_empty().id()),
-            stale: false,
-        };
-        meadow.tiles.insert(spot, tile);
+/// At a walk and at a sprint, every band within 40 m whose blades stand is held at every frame of a minute: the
+/// far grass keeps up with the near.
+#[test]
+fn a_walker_sees_the_far_grass() {
+    for speed in [6.0, 8.5] {
+        let (missing, _) = walk(speed, ((6.0 * FPS) as u32, 60.0), FAR);
+        assert_eq!(
+            missing, 0,
+            "{missing} far bands missing for a walker at {speed} m/s"
+        );
     }
 }
 
-/// Rebases the anchor of `world` under `body` as the frame systems do in `FixedFirst`: the anchor and the
-/// transform of the body change, the global transforms stay those of the frame before. Returns where the global
-/// transform of `camera` would put it under the new anchor.
-fn rebase(world: &mut World, (body, camera): (Entity, Entity)) -> Vec3 {
-    let old = *world.resource::<Anchor>();
-    let radius = world.resource::<Terrain>().globe().radius();
-    let pose = *world.get::<Transform>(body).expect("a body");
-    let next = rebased(&old, radius, pose.translation).expect("far enough for a rebase");
-    let shift = Shift::between(&old, &next);
-    let moved = Transform {
-        translation: shift.point(pose.translation),
-        rotation: shift.turn(pose.rotation),
-        ..pose
-    };
-    world.entity_mut(body).insert(moved);
-    world.insert_resource(next);
-    let last = world.get::<GlobalTransform>(camera).expect("a pose");
-    world
-        .resource::<Terrain>()
-        .locate(next.to_frame(last.translation()))
+/// A camera that lands on bare ground, from a respawn or out of the ship, holds every band whose blades stand
+/// to the end of the grass within one second.
+#[test]
+fn a_landing_fills_the_field_within_a_second() {
+    let (_, whole) = walk(0.0, (0, 10.0), END);
+    let second = FPS as u32;
+    assert!(
+        whole.is_some_and(|frame| frame <= second),
+        "the field is whole at frame {whole:?}, not by {second}"
+    );
 }
 
-/// On the frame of a rebase, before the transforms are propagated, the camera is seen where it stands, so the
-/// meadow drops and wants no band; the global transform of the last frame would put it hundreds of metres off.
+/// A glider skimming the ground at 30 m/s for twenty seconds never misses more than a tenth of the bands whose
+/// blades stand within 40 m.
 #[test]
-fn a_rebase_keeps_the_bands() {
-    let (mut world, body, camera) = scene();
-    let before = eye_of(&mut world);
-    let mut meadow = Meadow::default();
-    fill(&mut meadow, &mut world, before);
-    let held = meadow.tiles.len();
-    let stale = rebase(&mut world, (body, camera));
-    let after = eye_of(&mut world);
+fn a_glider_keeps_the_far_grass() {
+    let (missing, _) = walk(30.0, ((6.0 * FPS) as u32, 20.0), FAR);
     assert!(
-        after.distance(before) < 0.01,
-        "moved {} m",
-        after.distance(before)
+        missing <= GLIDE_GAP,
+        "{missing} far bands missing under a glider"
     );
-    assert!(
-        stale.distance(before) > 100.0,
-        "the old pose is only {} m off",
-        stale.distance(before)
-    );
-    let (mut wanted, mut gone) = (Vec::new(), Vec::new());
-    meadow.plan(Eye::new(after.xz(), 1.7, HIGH), &mut wanted, &mut gone);
-    assert!(
-        gone.is_empty() && wanted.is_empty(),
-        "{} dropped, {} wanted",
-        gone.len(),
-        wanted.len()
-    );
-    assert_eq!(meadow.tiles.len(), held);
 }

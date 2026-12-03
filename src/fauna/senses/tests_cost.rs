@@ -40,6 +40,7 @@ fn scene() -> (Senser, Vec<Threat>) {
             herd: 0,
             robot: true,
             crouch: 0.0,
+            sheltered: false,
         })
         .collect();
     (me, threats)

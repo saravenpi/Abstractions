@@ -37,6 +37,7 @@ pub(super) fn robot(me: &Senser, local: Vec3, (speed, loud): (f32, f32)) -> Thre
         herd: 0,
         robot: true,
         crouch: 0.0,
+        sheltered: false,
     }
 }
 

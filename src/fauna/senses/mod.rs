@@ -32,6 +32,8 @@ mod tests_phase;
 #[cfg(test)]
 mod tests_recall;
 #[cfg(test)]
+mod tests_shelter;
+#[cfg(test)]
 mod tests_sight;
 #[cfg(test)]
 mod tests_stance;

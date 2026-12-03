@@ -22,11 +22,11 @@ use super::fight::tune::CUT_REST;
 use super::span::Drawn;
 use super::timing::Attacking;
 use crate::audio::{Impact, Sound};
-use crate::avatar::blow::Blow;
 use crate::effects::Fling;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
+use crate::fauna::shelter::Struck;
 use crate::fauna::tune::MAX_STEP;
 use crate::life::{Rung, Species};
 use crate::settings::{Persistent, Settings};
@@ -52,7 +52,7 @@ pub struct BossCtx<'w, 's> {
     /// Materials of the ring and the globs.
     pub(super) materials: ResMut<'w, Assets<StandardMaterial>>,
     /// Blows on the local robot.
-    pub(super) blows: MessageWriter<'w, Blow>,
+    pub(super) blows: Struck<'w, 's>,
     /// Sounds of the feet and the body that land.
     pub(super) sounds: MessageWriter<'w, Impact>,
     /// The growl of an animal that winds up.
@@ -89,6 +89,8 @@ pub(super) struct Scene {
     /// The robot the attack goes for: the robot of another player, or nothing for the local one, and
     /// its middle in the frame of the animal. The attack aims at it; it strikes only the local robot.
     pub(super) foe: (Option<Entity>, Vec3),
+    /// True when that robot stands inside the habitat of the base, where no attack starts on it.
+    pub(super) sheltered: bool,
     /// True when this machine steers the animal: it alone starts an attack and moves the body.
     pub(super) owned: bool,
     /// Seconds of the frame.
@@ -137,6 +139,7 @@ pub fn think(mut ctx: BossCtx, mut bosses: Query<Boss, Alive>) {
             robot_local: beast.spot.local(robot_planet),
             robot_render,
             foe: (foe, beast.spot.local(ctx.anchor.to_frame(at))),
+            sheltered: ctx.blows.shelter.covers(at),
             owned: ctx.foes.steers(beast.lead.key()),
             dt,
         };

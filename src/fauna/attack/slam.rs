@@ -26,6 +26,7 @@ use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::cave::floor_or;
 use crate::fauna::mind::ring::slot;
+use crate::fauna::shelter::Struck;
 use crate::fauna::tune::MAX_STEP;
 use crate::life::Species;
 use crate::player::Player;
@@ -52,7 +53,7 @@ pub struct Slams<'w, 's> {
     /// Materials of the rings.
     materials: Option<ResMut<'w, Assets<StandardMaterial>>>,
     /// Blows on the local robot.
-    blows: MessageWriter<'w, Blow>,
+    blows: Struck<'w, 's>,
 }
 
 /// Returns which part of a slam or a rear `attack` comes down on the ground this frame of `dt`

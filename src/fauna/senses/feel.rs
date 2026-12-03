@@ -32,6 +32,9 @@ pub struct Threat {
     pub robot: bool,
     /// How far a robot is crouched, from 0 to 1.
     pub crouch: f32,
+    /// True for a robot inside the habitat of the base: the walls hide it, so no animal notices it,
+    /// and one that knew of it keeps only where it was until its awareness runs out.
+    pub sheltered: bool,
 }
 
 /// One animal as it senses: its frame, its place, its eyes, its range and its herd.
@@ -140,7 +143,8 @@ pub fn perceive(
         let metres = local.distance(me.at);
         let held = meter.of(threat.key);
         let sure = held >= 1.0 - DRAIN * air.dt || (me.fleeing && held > 0.0);
-        let aware = if noticed(me, (threat, local, metres), air, (wind, sure)) {
+        let aware = if !threat.sheltered && noticed(me, (threat, local, metres), air, (wind, sure))
+        {
             let rate =
                 stealth(threat.speed, threat.loud, threat.crouch) / fill_seconds(metres / me.keen);
             meter.raise(threat.key, (rate + DRAIN) * air.dt)

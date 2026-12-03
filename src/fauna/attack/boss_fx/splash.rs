@@ -18,13 +18,14 @@ use crate::fauna::attack::boss_arc::force;
 use crate::fauna::attack::boss_dust::{count, thud};
 use crate::fauna::attack::tune::{FLECKS, SPLASH_REACH};
 use crate::fauna::cave::CaveBound;
+use crate::fauna::shelter::Struck;
 use crate::settings::{Persistent, Settings};
 use crate::space::Anchor;
 
 /// What a glob in flight or at its end writes to, and the setting that asks for less motion.
 #[derive(SystemParam)]
-pub struct Ends<'w> {
-    blows: MessageWriter<'w, Blow>,
+pub struct Ends<'w, 's> {
+    blows: Struck<'w, 's>,
     sounds: MessageWriter<'w, Impact>,
     /// The drops a glob sheds and throws.
     pub flings: MessageWriter<'w, Fling>,
@@ -33,7 +34,7 @@ pub struct Ends<'w> {
     settings: Option<Res<'w, Persistent<Settings>>>,
 }
 
-impl Ends<'_> {
+impl Ends<'_, '_> {
     /// Returns true when the player asked for less motion.
     pub fn calm(&self) -> bool {
         self.settings

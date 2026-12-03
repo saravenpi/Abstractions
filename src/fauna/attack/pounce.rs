@@ -1,6 +1,6 @@
 //! The attacks of the animals. Those that fight a robot share its tokens (see `super::fight::turns`).
 //! One that holds a turn lets its brain pick, hold or feint a move (see `super::fight::brain`), tracks
-//! the robot until it commits, and lands a [`Blow`] when its striking part, as drawn, touches the
+//! the robot until it commits, and lands a blow when its striking part, as drawn, touches the
 //! robot. The others circle and wait. Every phase goes out as a swing.
 
 use bevy::ecs::system::SystemParam;
@@ -22,12 +22,12 @@ use super::timing::Attacking;
 use super::touch::framed;
 use crate::audio::{Impact, Sound};
 use crate::avatar::Avatar;
-use crate::avatar::blow::Blow;
 use crate::avatar::hurt::Hurtboxes;
 use crate::combat::Ailing;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
+use crate::fauna::shelter::Struck;
 use crate::fauna::sync::RemoteFauna;
 use crate::fauna::tune::MAX_STEP;
 use crate::life::{Life, Rung, Species};
@@ -57,7 +57,7 @@ pub struct Fight<'w, 's> {
     /// The animals another machine steers, in a session.
     pub(super) remote: Option<Res<'w, RemoteFauna>>,
     /// Blows on the local robot.
-    pub(super) blows: MessageWriter<'w, Blow>,
+    pub(super) blows: Struck<'w, 's>,
     /// Sounds of the blows.
     pub(super) sounds: MessageWriter<'w, Impact>,
     /// The swings the attacks tell, the level of the fights and what the animals saw.

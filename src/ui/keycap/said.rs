@@ -83,7 +83,7 @@ fn flow(mut world: DeferredWorld, context: HookContext) {
 /// Spawns `piece` under `row`, after a gap unless it is the `first` piece or stands against the
 /// one before it. Words of a sentence are in its colour, the words of a line of keys follow the
 /// button around them.
-fn spawn(row: &mut ChildSpawnerCommands, piece: Piece, first: bool, read: Said) {
+fn spawn(row: &mut ChildSpawner, piece: Piece, first: bool, read: Said) {
     let (gap, colour) = match read {
         Said::Keys => (theme::S1, theme::TEXT),
         Said::Words(colour) => (theme::S2, colour),
@@ -99,18 +99,25 @@ fn spawn(row: &mut ChildSpawnerCommands, piece: Piece, first: bool, read: Said) 
     };
 }
 
-/// Builds again the pieces of every [`KeyWords`] row whose text changed.
+/// Replaces the pieces under `row` with `parts`, read as `read` says.
+fn lay(mut row: EntityWorldMut, parts: Vec<Piece>, read: Said) {
+    row.despawn_children();
+    row.with_children(|row| {
+        for (at, piece) in parts.into_iter().enumerate() {
+            spawn(row, piece, at == 0, read);
+        }
+    });
+}
+
+/// Builds again the pieces of every [`KeyWords`] row whose text changed. A row despawned before
+/// the commands run is left alone.
 pub fn spell(mut commands: Commands, rows: Query<(Entity, &KeyWords), Changed<KeyWords>>) {
     for (row, words) in &rows {
         let read = words.read;
         let parts = pieces(&words.said, read);
-        let mut entity = commands.entity(row);
-        entity.despawn_children();
-        entity.with_children(|row| {
-            for (at, piece) in parts.into_iter().enumerate() {
-                spawn(row, piece, at == 0, read);
-            }
-        });
+        commands
+            .entity(row)
+            .queue_silenced(move |row: EntityWorldMut| lay(row, parts, read));
     }
 }
 

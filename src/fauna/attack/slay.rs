@@ -36,7 +36,9 @@ fn fall(beast: &Beast, species: &Species, (key, terrain): (u64, &Terrain)) -> (L
     let (root, spot, body) = (&beast.motion.root, beast.spot, &species.body);
     let lain = Lain::under(root.at.xz(), root.turn * Vec3::NEG_Z, body.length);
     let cave = beast.cave.as_ref();
-    let placed = lain.rest(&spot, &|p: Vec2| floor_or(cave, p, |q| spot.ground(terrain, q)));
+    let placed = lain.rest(&spot, &|p: Vec2| {
+        floor_or(cave, p, |q| spot.ground(terrain, q))
+    });
     let mut pose = beast.motion.pose(body);
     framed(&spot, placed, &mut pose);
     let gravity = terrain.globe().gravity() as f32;

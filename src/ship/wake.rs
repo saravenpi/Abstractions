@@ -1,6 +1,7 @@
 //! The trails a ship leaves in flight: a vortex trail from each wing tip while the wing makes
 //! lift in air, a thin streak of light behind each navigation lamp, a contrail behind the engines
-//! in cold air and the vapour cone that wraps the hull through Mach 1 in wet air.
+//! in cold air, the vapour cone that wraps the hull through Mach 1 in wet air, and the glowing wake
+//! of an entry: a cooling trail, puffs of hot gas and embers ([`plasma`]).
 //!
 //! Everything is read from how the hull moves, frame after frame, and from the air at that
 //! place: the speed, the load on the wing, the thickness and the wetness of the air. The ship
@@ -11,12 +12,15 @@
 pub(super) mod cone;
 mod field;
 mod lay;
+mod plasma;
 mod sky;
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_arc;
+#[cfg(test)]
+mod tests_plasma;
 #[cfg(test)]
 mod tests_sky;
 
@@ -169,6 +173,13 @@ pub(super) fn plugin(app: &mut App) {
             .chain()
             .in_set(ShipSet::Report)
             .run_if(any_with_component::<Exhaust>),
+    )
+    .add_systems(
+        Update,
+        plasma::wake
+            .in_set(ShipSet::Report)
+            .after(super::heat::offer)
+            .run_if(plasma::hot),
     )
     .add_systems(
         PostUpdate,

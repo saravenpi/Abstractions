@@ -45,12 +45,12 @@ impl Terrain {
     /// flow, wherever a flow runs on the globe, and nothing elsewhere or on the legacy plane, which has none.
     /// The terrain meshes paint the bed with this rule, and the placers keep out of a river with it. A view
     /// too coarse for a channel finds a bed within `reach` metres of a river, so the river reads from the
-    /// air as a line of cells; a view too coarse for a region grid has none.
+    /// air as a line of cells; a view too coarse for a river valley has none.
     pub fn bed(&self, x: f32, z: f32, reach: f32) -> Option<Surface> {
         let reach = match self.grain {
             Grain::Fine => 0.0,
             Grain::Mid => reach,
-            Grain::Far => return None,
+            Grain::Broad | Grain::Far => return None,
         };
         match self.chart {
             Chart::Flat => None,

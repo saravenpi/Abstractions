@@ -1,9 +1,10 @@
 //! Grain: how far apart a reader samples the ground, which says what it is too coarse to see.
 //!
 //! A reader whose samples lie farther apart than a river is wide sees its valley but not its channel, and
-//! pays for no pond, and one
-//! whose samples lie farther apart than the nodes of a region grid pays for no grid and no crater either:
-//! it reads the bare shape of the land, and its climate from three ground samples.
+//! pays for no pond. One whose samples lie farther apart than the cells of the nearest sparse nodes pays for
+//! no flow map either, so a coarse node never pays for the rivers of the atlas cells under it. One whose
+//! samples lie farther apart than the nodes of a region grid pays for no grid and no crater either: it reads
+//! the bare shape of the land, and its climate from three ground samples.
 
 use bevy::math::{DVec3, Vec2};
 
@@ -16,6 +17,11 @@ use crate::world::biome::Biome;
 
 /// Widest channel in metres: samples farther apart cannot show a river, nor a pond, which is no wider.
 const CHANNEL: f32 = 24.0;
+
+/// Widest spacing in metres at which a reader still sees the river valleys and beds: the cells of the
+/// nearest sparse nodes, 64 m, and up to 90 m where the leaf level of a planet rounds down, but not the
+/// nodes a level up, each of which would pay for the flow maps of the atlas cells under it.
+const VALLEY: f32 = 96.0;
 
 /// Metres between two nodes of a region grid at the widest: samples farther apart gain nothing from a grid,
 /// and step over every crater.
@@ -30,6 +36,9 @@ pub enum Grain {
     /// Too coarse for a river channel or a pond: the ground with its craters and its river valleys, and
     /// biomes from the region grids.
     Mid,
+    /// Too coarse for a river valley: the ground with its craters and no flow, and biomes from the region
+    /// grids.
+    Broad,
     /// Too coarse for a region grid: the bare shape of the land, and biomes from three ground samples.
     Far,
 }
@@ -39,6 +48,8 @@ impl Grain {
     pub fn of(spacing: f32) -> Self {
         if spacing > REGION {
             Grain::Far
+        } else if spacing > VALLEY {
+            Grain::Broad
         } else if spacing > CHANNEL {
             Grain::Mid
         } else {
@@ -56,6 +67,7 @@ impl Globe {
             Grain::Fine => self.ground(p),
             _ if !self.has_ground() => SEA_LEVEL,
             Grain::Mid => self.valleyed(p, self.shaped(p)),
+            Grain::Broad => self.shaped(p),
             Grain::Far => self.formed(p, false).0,
         }
     }

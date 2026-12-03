@@ -44,8 +44,8 @@ fn plants_read_the_ground_as_it_is_painted() {
     );
 }
 
-/// The forest tracts keep their forest whole, the woodland half of it, the savanna a little and the steppe
-/// none but lone trees; tundra and alpine meadow keep no tree at all.
+/// The forest tracts keep their forest whole, the woodland half of it, the savanna less and the steppe less
+/// again, with lone trees; tundra and alpine meadow keep no tree at all.
 #[test]
 fn tracts_keep_their_forests() {
     let forest = |t: Tract| room(t)[0];

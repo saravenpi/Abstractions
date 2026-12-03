@@ -74,7 +74,6 @@ fn every_architecture_shows_many_looks() {
         }
     }
     let counts: Vec<(u8, usize)> = looks.iter().map(|(a, v)| (*a, v.len())).collect();
-    println!("LOOKS per architecture {counts:?}");
     assert!(looks.len() >= 6, "only {counts:?}");
     assert!(counts.iter().all(|&(_, n)| n >= 5), "{counts:?}");
 }
@@ -131,7 +130,6 @@ fn cover_keeps_the_plant_count() {
                 .count();
         }
     }
-    println!("COUNT big {big} all {all}, before {BEFORE:?}");
     let near = |n: usize, was: usize| (n as f32 / was as f32 - 1.0).abs() <= 0.3;
     assert!(
         near(big, BEFORE.0) && near(all, BEFORE.1),

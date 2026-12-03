@@ -64,15 +64,22 @@ fn builds() -> Vec<(Build, crate::craft::build::Figure)> {
     out
 }
 
-/// Every hand weapon reads as its figure and its drawn tip ends at its reach.
+/// Every hand weapon reads as its figure and its drawn tip ends at its reach. The head of a pickaxe
+/// lies across the shaft, so its top rises past the shaft and stays within the reach.
 #[test]
 fn weapons_read_as_their_figure_and_reach_their_tip() {
     for (build, expected) in builds() {
         assert_eq!(figure(&build), expected);
         let drawn = parts(&build, 0.0);
         let top = drawn.iter().map(|p| bounds(p).1.y).fold(f32::MIN, f32::max);
+        let fits = match expected {
+            crate::craft::build::Figure::Pickaxe => {
+                top > build.shaft.length && top < build.reach() + REACH_TOLERANCE
+            }
+            _ => (top - build.reach()).abs() < REACH_TOLERANCE,
+        };
         assert!(
-            (top - build.reach()).abs() < REACH_TOLERANCE,
+            fits,
             "{expected:?}: tip {top} against reach {}",
             build.reach()
         );

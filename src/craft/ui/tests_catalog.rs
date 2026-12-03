@@ -47,10 +47,10 @@ fn every_missing_ingredient_is_named() {
     let (chest, plank) = (recipe("chest"), Stuff::Wood(WoodKind::Plank));
     let name = called(&plank).to_lowercase();
     let mut pack = Pack::default();
-    let both = format!("Needs 8 {name}, 2 basalt, copper or ironstone");
+    let both = format!("Needs 8 {name}, 2 copper");
     assert_eq!(lacking(chest, &pack, Mineral::Basalt), both);
     pack.add_stack(plank, WoodKind::Plank.material(), 8);
-    let one = "Needs 2 basalt, copper or ironstone";
+    let one = "Needs 2 copper";
     assert_eq!(lacking(chest, &pack, Mineral::Basalt), one);
 }
 

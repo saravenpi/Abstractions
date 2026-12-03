@@ -124,7 +124,8 @@ fn a_part_left_out_only_costs_the_answers_that_need_it() {
 
 /// The 3D map and the HUD put a pin at one point. From orbit, a quarter of a day into the spin,
 /// the place the map draws the pin at in the universe is the star plus the point the HUD aims
-/// at in the frame of the star: the map turns the pin with the planet as the HUD does.
+/// at in the frame of the star, to a millionth of the radius of the planet: the map turns the
+/// pin with the planet as the HUD does.
 #[test]
 fn the_map_puts_a_pin_where_the_hud_aims() {
     let (universe, planet, spec) = home();
@@ -135,7 +136,7 @@ fn the_map_puts_a_pin_where_the_hud_aims() {
     let map = orbit.in_universe(place).expect("the map places the pin");
     let star = universe.star_position(spec.id.star).expect("the star");
     let seen = map - star;
-    assert!(seen.distance(hud) < 1.0, "{seen} {hud}");
+    assert!(seen.distance(hud) < 1e-6 * spec.radius, "{seen} {hud}");
     let ground = resolver((&universe, &planet), Frame::Surface(spec.id), time);
     let walked = ground.in_universe(place).expect("the map from the ground");
     assert!(

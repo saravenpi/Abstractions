@@ -6,7 +6,7 @@ use super::{Family, moveset_of};
 use crate::craft::build::Figure;
 
 /// Every figure names the family it fights like: a glaive swings as a greatsword, a javelin stabs
-/// as a spear, a maul and a club smash as a hammer.
+/// as a spear, a maul, a club and a pickaxe smash as a hammer.
 #[test]
 fn every_figure_plays_its_family() {
     let table = [
@@ -20,6 +20,7 @@ fn every_figure_plays_its_family() {
         (Figure::Hammer, 6),
         (Figure::Maul, 6),
         (Figure::Club, 6),
+        (Figure::Pickaxe, 6),
     ];
     assert_eq!(table.len(), Figure::ALL.len());
     for (figure, moveset) in table {

@@ -23,8 +23,8 @@ fn stocked() -> Pack {
     pack.add_stack(Stuff::Wood(WoodKind::Log), WoodKind::Log.material(), 2);
     pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 8);
     pack.add_stack(
-        Stuff::Mineral(Mineral::Basalt),
-        Mineral::Basalt.material(),
+        Stuff::Mineral(Mineral::Copper),
+        Mineral::Copper.material(),
         2,
     );
     pack

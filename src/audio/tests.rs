@@ -21,6 +21,7 @@ mod render_fauna;
 mod render_space;
 mod render_steps;
 mod render_tread;
+mod render_voices;
 mod render_water;
 mod rig;
 mod scene;

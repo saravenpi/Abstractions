@@ -80,10 +80,12 @@ pub(super) fn walkable(ground: Option<Ground>, rising: bool, held: bool) -> Opti
     ground.filter(|ground| !rising && ground.normal.y >= least)
 }
 
-/// Projects a horizontal velocity onto the ground plane and keeps its speed.
+/// Lifts a horizontal velocity straight up or down onto the ground plane of unit `normal` and keeps
+/// its speed. The lift keeps the heading seen from above, so laying the result flat again, as the
+/// next step does, gives back the same heading: no part of it grows from one step to the next.
 pub(super) fn slope_velocity(flat: Vec3, normal: Vec3) -> Vec3 {
-    let along = flat - normal * flat.dot(normal);
-    along.normalize_or_zero() * flat.length()
+    let rise = -(normal.x * flat.x + normal.z * flat.z) / normal.y.max(f32::EPSILON);
+    flat.with_y(rise).normalize_or_zero() * flat.length()
 }
 
 /// Returns the downward speed that closes a gap to the ground within one step.

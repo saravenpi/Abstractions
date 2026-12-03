@@ -24,11 +24,13 @@ pub(super) fn steep(floor: Option<Ground>, rising: bool) -> Option<Ground> {
 }
 
 /// Returns the velocity of a body sliding down `ground` too steep to stand on, kept on it: it
-/// gains speed downhill under friction up to [`footing::SLIDE_CAP`], and it cannot jump.
+/// gains speed downhill under friction, and with the pull that keeps it on the ground it is
+/// never faster than [`footing::SLIDE_CAP`]. It cannot jump.
 pub(super) fn slide_step(motion: &mut Motion, ground: Ground, step: &Step) -> Vec3 {
     motion.feet.coyote = 0.0;
     let along = footing::slide(motion.velocity, ground.normal, (step.gravity, step.dt));
-    along + Vec3::Y * snap_velocity(ground.gap, step.dt)
+    let kept = Vec3::Y * snap_velocity(ground.gap, step.dt);
+    (along + kept).clamp_length_max(footing::SLIDE_CAP)
 }
 
 /// Returns the ground a walking body stands on: walkable `floor`, held a little steeper when it

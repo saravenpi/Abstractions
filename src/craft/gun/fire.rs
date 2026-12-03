@@ -5,7 +5,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::ads::ads_step;
-use super::flash::{FlashLook, camera_kick, flash, smoke};
+use super::flash::{camera_kick, flame, flash, smoke};
 use super::reload::{LOAD_KEY, RELOAD_KEY, consume_round, tick_reload};
 use super::sight::{Sight, toward};
 use super::trigger::{Finger, cone, pull, spread_dir};
@@ -39,8 +39,6 @@ pub struct FireIo<'w, 's> {
     cameras: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     /// What the ray of the view meets, for the point the crosshair aims at.
     sight: Sight<'w, 's>,
-    /// The look of the flame of a muzzle flash, once built.
-    look: Option<Res<'w, FlashLook>>,
 }
 
 impl FireIo<'_, '_> {
@@ -58,7 +56,7 @@ pub struct FireOut<'w> {
     shots: MessageWriter<'w, ShotFired>,
     /// Spatial gunshot audio event writer.
     gunshots: MessageWriter<'w, crate::audio::Gunshot>,
-    /// Muzzle smoke puff writer.
+    /// Muzzle flame and smoke puff writer.
     puffs: MessageWriter<'w, Puff>,
     /// What the draw of a bow spends.
     stamina: Option<ResMut<'w, Stamina>>,
@@ -90,7 +88,8 @@ fn muzzle_fx(
         return;
     }
     let size = (0.7 + 0.3 * stats.kick) * (0.8 + 0.4 * luck(seed ^ 0x6d));
-    flash(&mut io.commands, io.look.as_deref(), (origin, way), size);
+    flash(&mut io.commands, origin);
+    flame(&mut out.puffs, (origin, way), size, seed);
     smoke(&mut out.puffs, origin, way, seed);
 }
 

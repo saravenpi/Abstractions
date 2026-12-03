@@ -56,10 +56,9 @@ fn firing() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         .after(ViewSet::Rig)
 }
 
-/// Returns the systems that build the flame of the flashes and the pool of casings once the meshes
-/// and the materials exist.
+/// Returns the system that builds the pool of casings once the meshes and the materials exist.
 fn muzzle_looks() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
-    (flash::build, casing::spawn)
+    casing::spawn
         .run_if(resource_exists::<Assets<Mesh>>)
         .run_if(resource_exists::<Assets<StandardMaterial>>)
 }

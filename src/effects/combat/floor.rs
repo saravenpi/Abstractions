@@ -1,5 +1,5 @@
-//! The marks that spread: a ring of shock that faces the eye or lies on the ground, the cracks and
-//! the dust of a heavy foot, and the lines a dodging body leaves behind it.
+//! The marks that spread: a ring of shock that faces the eye or lies on the ground, the cracks of a
+//! heavy foot laid on its ground, and the lines a dodging body leaves behind it.
 
 use std::f32::consts::TAU;
 
@@ -75,34 +75,6 @@ pub fn cracks(effect: &Effect, out: &mut [Quad]) -> usize {
         out[2 * i + 1] = quad(band(mid, centre + way * long, (0.6 * width, 0.0), axis));
     }
     2 * n
-}
-
-/// Draws the `count` puffs of dust of `effect`: diamonds facing the eye, thrown out round its place
-/// and rising, swelling and thinning as they go. Returns the quads written.
-pub fn puffs(effect: &Effect, view: &View, count: u8, out: &mut [Quad]) -> usize {
-    let share = effect.share();
-    let (grow, _) = curve(share);
-    let axis = effect.axis.normalize_or(view.up);
-    let (u, v) = axis.any_orthonormal_pair();
-    let size = effect.spec.size;
-    let colour = rgba(effect.spec.colour, 0.55 * (1.0 - share));
-    let n = usize::from(count).min(out.len());
-    for (i, quad) in out.iter_mut().take(n).enumerate() {
-        let roll = |salt: u32| luck(effect.seed ^ (i as u32).wrapping_mul(0xc2b2) ^ salt);
-        let angle = TAU * (i as f32 + roll(1)) / n as f32;
-        let way = u * angle.cos() + v * angle.sin();
-        let at = effect.at + way * size * (0.3 + 0.9 * grow) + axis * size * (0.2 + 0.6 * share);
-        let half = size * (0.35 + 0.45 * share) * (0.7 + 0.3 * roll(2));
-        let spin = roll(3) * TAU;
-        let r = (view.right * spin.cos() + view.up * spin.sin()) * half;
-        let w = (view.up * spin.cos() - view.right * spin.sin()) * half;
-        *quad = Quad {
-            corners: [at - w, at + r, at + w, at - r],
-            base: colour,
-            tip: colour,
-        };
-    }
-    n
 }
 
 /// Draws the lines of the dodge of `effect`: one at each of [`DASH_HEIGHTS`] over the feet, from

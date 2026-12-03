@@ -1,12 +1,12 @@
 //! The marks of what is not a blow landing: a parry, a dodge, the glint of a heavy windup, and the
-//! shocks of the ground under a heavy foot, a stomp and a splash.
+//! cracks a stomp lays on its ground, and how hard a shock of the ground shakes a view.
 
 use bevy::prelude::*;
 
 use super::look::{FLASH, Form, Plan, Spec};
 use super::tune::{
-    CRACK_TONE, DASH, DASH_LOOK, GLINT, GLINT_LOOK, GROUND_LIFE, PARRY, PERIL, PERIL_LOOK,
-    PUFF_TONE, SHAKE,
+    CRACK_LIFE, CRACK_SIZE, CRACK_TONE, DASH, DASH_LOOK, GLINT, GLINT_LOOK, PARRY, PERIL,
+    PERIL_LOOK, SHAKE,
 };
 use super::{Quake, Shock};
 
@@ -61,35 +61,18 @@ pub fn glint(perilous: bool) -> Plan {
     [Some(star), perilous.then_some(ring), None, None]
 }
 
-/// Returns the marks of `quake`: puffs of dust for a footfall, a ring of dust, cracks and puffs for
-/// a stomp or a blast, a star and a small ring of the spit for a splash.
+/// Returns the marks of `quake` on the canvas: the cracks of a stomp or a blast, laid on its ground.
+/// The dust, the spray and the mist of a shock are soft sprites ([`super::dust`]), not marks.
 pub fn of_quake(quake: &Quake) -> Plan {
-    let ground = Vec3::from_array(quake.colour);
-    let spec = |form, colour, (size, life): (f32, f32)| {
-        Some(Spec {
-            form,
-            colour,
-            size: quake.size * size,
-            life,
-        })
+    let cracks = Spec {
+        form: Form::Cracks,
+        colour: Vec3::from_array(quake.colour) * CRACK_TONE,
+        size: (quake.size * CRACK_SIZE.0).clamp(CRACK_SIZE.1, CRACK_SIZE.2),
+        life: CRACK_LIFE,
     };
-    let dust = ground * PUFF_TONE;
-    let puffs = (3.0 + 2.0 * quake.size).clamp(3.0, 8.0) as u8;
-    let step = spec(Form::Puffs(puffs), dust, (1.0, GROUND_LIFE.0));
     match quake.shock {
-        Shock::Step => [step, None, None, None],
-        Shock::Stomp | Shock::Blast => [
-            spec(Form::Floor, dust, (0.6, GROUND_LIFE.1)),
-            spec(Form::Cracks, ground * CRACK_TONE, (0.35, GROUND_LIFE.2)),
-            spec(Form::Puffs(8), dust, (0.3, GROUND_LIFE.0)),
-            None,
-        ],
-        Shock::Splash => [
-            spec(Form::Star(8), ground * 1.5, (1.0, 0.25)),
-            spec(Form::Floor, ground, (1.5, 0.4)),
-            None,
-            None,
-        ],
+        Shock::Stomp | Shock::Blast => [Some(cracks), None, None, None],
+        Shock::Step | Shock::Splash => [None; 4],
     }
 }
 

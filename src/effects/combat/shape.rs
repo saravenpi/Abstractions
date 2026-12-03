@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use super::burst::{flash, rake, star, streaks};
-use super::floor::{cracks, dash, puffs, ring};
+use super::floor::{cracks, dash, ring};
 use super::fx::Effect;
 use super::look::Form;
 use super::tune::{LEAST_ROWS, POP, ROW};
@@ -72,7 +72,6 @@ pub fn draw(effect: &Effect, view: &View, out: &mut [Quad]) -> usize {
         Form::Ring => ring(effect, view, false, out),
         Form::Floor => ring(effect, view, true, out),
         Form::Cracks => cracks(effect, out),
-        Form::Puffs(count) => puffs(effect, view, count, out),
         Form::Dash => dash(effect, view, out),
     }
 }

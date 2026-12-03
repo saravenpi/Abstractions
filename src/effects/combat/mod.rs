@@ -1,16 +1,19 @@
 //! The marks of a fight, in the manner of a fighting anime: the star of a blow with its sparks, the
 //! three slashes of claws, the ring of a heavy blow, the white flash of a crushing blow, a parry and
-//! a kill, the lines of a dodge, the red glint of a heavy windup, and the dust, the ring and the
-//! cracks a heavy foot lays on the ground. They read the messages of `crate::combat` and [`Quake`]
-//! only, so the fights of animals among themselves look as the fights of a boss do.
+//! a kill, the lines of a dodge, the red glint of a heavy windup, and the cracks a heavy foot lays on
+//! the ground. They read the messages of `crate::combat` and [`Quake`] only, so the fights of animals
+//! among themselves look as the fights of a boss do.
 //!
-//! Everything is drawn on one canvas: [`tune::SLOTS`] effects of [`tune::QUADS`] quads in one mesh
+//! The marks are drawn on one canvas: [`tune::SLOTS`] effects of [`tune::QUADS`] quads in one mesh
 //! rewritten in place, one material, one draw call, 960 triangles at most, and nothing allocated
-//! after the first frame. The chunks of a stomp are flecks of the pool of `crate::effects`.
+//! after the first frame. The dust a shock raises, its skirt and the spray of a shock in water are
+//! soft sprites of the pool of `crate::effects::soft`; the chunks it throws and the drops of its
+//! spray are flecks of the pool of `crate::effects`.
 
 mod burst;
 mod canvas;
 mod draw;
+mod dust;
 mod floor;
 mod fx;
 mod hear;
@@ -29,6 +32,10 @@ mod tune;
 
 use bevy::prelude::*;
 
+#[cfg(test)]
+pub(super) use dust::raise;
+pub(super) use tune::{LEAST_ROWS, ROW};
+
 use super::Sight;
 use crate::combat::{Evade, Hit, Swing};
 use crate::screens::{Screen, playing};
@@ -38,9 +45,10 @@ use crate::screens::{Screen, playing};
 pub enum Shock {
     /// The footfall of a heavy animal: puffs of dust.
     Step,
-    /// The stomp or the charge of a large one: a ring of dust, cracks, puffs and flying chunks.
+    /// The stomp or the charge of a large one: billows of dust, a skirt of it at the ring, cracks and
+    /// flying chunks; spray and drops in water.
     Stomp,
-    /// A glob of spit bursting: a star and a ring of the spit.
+    /// A glob of spit bursting: a mist of the spit.
     Splash,
     /// An explosion: the marks and the chunks of a stomp, and a boom heard far off.
     Blast,
@@ -60,6 +68,11 @@ pub struct Quake {
     pub colour: [f32; 3],
     /// What shook it.
     pub shock: Shock,
+    /// A point of the ground under it and the unit up of that ground, in render space: the floor of a
+    /// cave chamber, or a slope. The dust rolls on it and fades into it, the cracks lie on it, and the
+    /// chunks land on it when it lies under the terrain. With none, the ground is a plane through `at`
+    /// across `up`, and the chunks land on the terrain.
+    pub ground: Option<(Vec3, Vec3)>,
 }
 
 /// Registers the canvas, the effects and the systems that start, age and draw them.

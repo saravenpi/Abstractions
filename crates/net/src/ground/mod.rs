@@ -10,6 +10,8 @@
 //!   material that lies in the cube, wherever in it. Anything else is refused and stays with the
 //!   player who tried to put it down.
 //! - Nothing on the ground wears, rots or leaves by itself: the world is persistent.
+//! - No one takes a thing in the first [`WAIT`] seconds after it was put down, so a player who
+//!   drops a thing does not walk it straight back into the pack. A heap that grows waits again.
 
 mod rule;
 #[cfg(test)]
@@ -30,6 +32,9 @@ pub const GROUND_MAX: usize = 16_384;
 
 /// Distance within which a heap joins a heap of the same material, in metres.
 pub const MERGE: f64 = 2.0;
+
+/// Seconds after it was put down that a thing waits before anyone may take it.
+pub const WAIT: f64 = 2.0;
 
 /// Mass under which nothing of a heap is left, in kilograms.
 pub const CRUMB: f32 = 1.0e-4;

@@ -50,7 +50,7 @@ impl Room {
             Act::Attack(attack) => self.attack(conn, attack, out),
             Act::Rock(rock) => self.rock(conn, rock, out),
             Act::Drop(lying) => self.dropped(conn, (me, clock), lying, out),
-            Act::Take { id, mass } => self.picked(conn, me, (id, mass), out),
+            Act::Take { id, mass } => self.picked(conn, (me, clock), (id, mass), out),
             Act::Dose { animal, part, load } => self.dosed(conn, (animal, part, load), out),
         }
     }

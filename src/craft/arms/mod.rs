@@ -155,7 +155,7 @@ pub const WEAPONS: [Weapon; 18] = [
         "Pickaxe",
         Family::Hand(Figure::Pickaxe),
         "pickaxe_basalt",
-        (6, 11),
+        6,
         held(Pierce, [Heavy, Crushing], Trail::Heavy),
     ),
     arm(

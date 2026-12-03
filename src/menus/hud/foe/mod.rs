@@ -29,9 +29,9 @@ mod tests_shown;
 mod tests_track;
 
 pub(super) use boss::BossFrame;
-pub use lay::{Found, Label, lay};
 #[cfg(test)]
 pub use lay::FAR;
+pub use lay::{Found, Label, lay};
 #[cfg(test)]
 pub use place::{clear, hung, over};
 

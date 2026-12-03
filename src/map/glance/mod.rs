@@ -10,7 +10,9 @@ mod pin;
 mod wheel;
 
 pub(super) use pin::{drop_click, pick};
-pub(super) use wheel::{coast, leaving, recentre, wheel};
+#[cfg(test)]
+pub(super) use wheel::leaving;
+pub(super) use wheel::{coast, recentre, wheel};
 
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;

@@ -43,6 +43,6 @@ pub(super) fn long_head(out: &mut Vec<Tri>, figure: Figure, b: Vec3, head: [f32;
 /// tapering out on each side of the shaft.
 fn pick_head(out: &mut Vec<Tri>, b: Vec3, head: [f32; 3]) {
     let across = Vec3::new(-0.13, 0.15, 0.0);
-    push_prism(out, b, b + across, (0.04, 0.004), 4, head);
-    push_prism(out, b, b - across, (0.04, 0.004), 4, head);
+    push_prism(out, [b, b + across], (0.04, 0.004), 4, head);
+    push_prism(out, [b, b - across], (0.04, 0.004), 4, head);
 }

@@ -129,14 +129,25 @@ pub(super) fn aim((fields, areas): Under, board: Res<Board>, mut view: ResMut<Ma
     }
 }
 
+/// Returns true when the chart of `board` is of the place the ship is in: its own system,
+/// galaxy or the universe. On the chart of another system or galaxy the ship is not there.
+pub fn aboard(board: &Board) -> bool {
+    board
+        .inside
+        .is_none_or(|place| board.here.contains(&Some(place)))
+}
+
 /// Lays the chart out again when the table changed, to its near rows when home is far
-/// beyond them. Another tab opens as the way there asks, with nothing picked, and a cursor
-/// that moved to a row outside the map brings that row into view.
+/// beyond them, the ship only on the chart of its own place. Another tab opens as the way
+/// there asks, with nothing picked, and a cursor that moved to a row outside the map brings
+/// that row into view.
 pub(super) fn plot(board: Res<Board>, mut view: ResMut<MapView>) {
     if !board.is_changed() {
         return;
     }
     view.dots = chart(board.tab, &board.lines, board.ship);
+    let here = aboard(&board);
+    view.dots.retain(|(dot, _)| here || *dot != Dot::Ship);
     view.span = span(board.tab, &board.lines, board.ship);
     let (view, far) = (&mut *view, board.tab != Tab::System);
     spread(

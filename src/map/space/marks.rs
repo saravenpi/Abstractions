@@ -171,12 +171,23 @@ fn resolver<'a>(
     }
 }
 
+/// Returns the chart point the view draws the place `at` at, or nothing when it lies outside
+/// the system or the galaxy shown, behind the camera or far past the edge of the map. Far
+/// beyond the place shown, a marker would be drawn where the perspective puts it, on what the
+/// view shows, though it is not there.
+fn sight(orbit: &Orbit, at: UniPos, universe: Option<&Universe>) -> Option<Vec2> {
+    let shown = universe.zip(orbit.shown);
+    let held = shown.is_none_or(|(universe, place)| place.holds(at, universe));
+    let point = orbit.eye.project(at).filter(|_| held)?.0;
+    (point.abs().max_element() < EDGE).then_some(point)
+}
+
 /// What the markers are drawn from: the camera, the rows and the markers.
 type Seen<'w> = (Res<'w, Orbit>, Res<'w, Board>, Res<'w, Markers>);
 
 /// Places the icon and the name of every marker in view and hides the others, when the
 /// camera, the rows, the markers or the mark under the pointer changed, and keeps the marks
-/// drawn for the pointer.
+/// drawn for the pointer. A marker outside the system or the galaxy shown is not drawn.
 pub(super) fn marks(
     (orbit, board, markers): Seen,
     (world, planet): World,
@@ -191,16 +202,16 @@ pub(super) fn marks(
         .as_ref()
         .map(|(universe, clock, anchor)| (&**universe, &**clock, &**anchor));
     let places = sky.map(|sky| resolver(sky, planet.as_deref()));
+    let universe = sky.map(|(universe, ..)| universe);
     let (faces, drawn) = &mut *kept;
     faces.resize_with(MARKS, Face::default);
     drawn.clear();
     for (Mark(index), mut node) in &mut pool.slots {
         let found = mark(*index, board.ship, &markers.0, places.as_ref());
         let seen =
-            found.and_then(|(marker, look, at)| Some((marker, look, orbit.eye.project(at)?.0)));
+            found.and_then(|(marker, look, at)| Some((marker, look, sight(&orbit, at, universe)?)));
         let face = &mut faces[*index];
-        let Some((marker, look, point)) = seen.filter(|(.., at)| at.abs().max_element() < EDGE)
-        else {
+        let Some((marker, look, point)) = seen else {
             face.icon = None;
             hide(&mut node);
             continue;
@@ -215,3 +226,7 @@ pub(super) fn marks(
         marked.spots.clone_from(drawn);
     }
 }
+
+#[cfg(test)]
+#[path = "marks_tests.rs"]
+mod tests;

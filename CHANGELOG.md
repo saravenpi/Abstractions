@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A jump or a step off an edge on a slope no longer throws you forward: you leave the ground at the speed you walked over it, not at your speed along the slope, which was up to half as fast again on the steepest ground.
 - Grass far off no longer goes missing after a respawn, a landing or a fast glide: every band of blades was built twice, and the small far bands waited behind the near ones. The whole field now stands within a second of landing.
+- The map shows your ship only in the system, the galaxy and the universe it is in. In the 3D view of another system or galaxy, the ship, home, pins and friends from elsewhere were drawn where the perspective put them, on top of the stars and names of the place you were looking at, and the flat chart of another system pinned the ship to its edge.
 
 ## [0.14.0] - 2026-12-03
 

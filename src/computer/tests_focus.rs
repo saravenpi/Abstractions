@@ -1,10 +1,14 @@
 //! Computer tests: the zoom that frames a place, a double click that goes into it and sets
-//! no course, and Escape letting go of the selection before it closes the map.
+//! no course, Escape letting go of the selection before it closes the map, and the ship only
+//! on the chart of its own place.
 
+use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
+use super::chart::Dot;
 use super::pointer::framing;
+use super::pointer::plot;
 use super::tests_pointer::rig;
 use super::tests_rig::{game, run, tap};
 use super::view::Slot;
@@ -78,4 +82,37 @@ fn escape_lets_go_of_the_selection_before_it_closes() {
     tap(&mut app, KeyCode::Escape, None);
     run(&mut app, 2);
     assert!(!open(&app));
+}
+
+/// The ship is on the chart of its own system and galaxy, and not on the chart of another
+/// system, where it is not.
+#[test]
+fn the_ship_is_only_on_the_chart_of_its_place() {
+    let mut app = rig();
+    let drawn = |app: &App| {
+        let view = app.world().resource::<MapView>();
+        view.dots.iter().any(|(dot, _)| *dot == Dot::Ship)
+    };
+    assert!(drawn(&app));
+    let mut board = app.world_mut().resource_mut::<Board>();
+    let star = board.lines.iter().find_map(|line| match line.target {
+        Target::Star(star) => Some(star),
+        _ => None,
+    });
+    let star = star.unwrap();
+    board.here = [
+        None,
+        Some(Target::Star(star)),
+        Some(Target::Galaxy(star.galaxy)),
+    ];
+    board.inside = Some(Target::Star(star));
+    app.world_mut().run_system_once(plot).unwrap();
+    assert!(drawn(&app));
+    let other = Target::Star(StarId {
+        index: star.index.wrapping_add(1),
+        ..star
+    });
+    app.world_mut().resource_mut::<Board>().inside = Some(other);
+    app.world_mut().run_system_once(plot).unwrap();
+    assert!(!drawn(&app));
 }

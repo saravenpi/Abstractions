@@ -1,6 +1,8 @@
-//! The material of the soft sprites: the standard lit material, translucent, with a fragment stage
-//! (`soft.wesl`) that rounds each quad into a soft disc, fades it into its ground, and makes a wet mark
-//! glossy. The sheet that carries them is one entity, spawned when gameplay starts.
+//! The material of the soft sprites: the standard lit material with premultiplied alpha, and a
+//! fragment stage (`soft.wesl`) that rounds each quad into a soft disc or streak, fades it into its
+//! ground and what is behind it, makes a wet mark glossy, and makes hot gas and sparks glow and add
+//! their light (premultiplied colour with no coverage), so both blends share one draw call. The sheet
+//! that carries them is one entity, spawned when gameplay starts.
 
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::light::NotShadowCaster;
@@ -11,7 +13,7 @@ use bevy::shader::ShaderRef;
 
 use super::pool::Soft;
 use super::strip::mesh;
-use super::tune::EDGE;
+use super::tune::{EDGE, GLOW, HOT};
 use crate::screens::Screen;
 use crate::space::Rebased;
 
@@ -21,7 +23,8 @@ pub type SoftMaterial = ExtendedMaterial<StandardMaterial, Softness>;
 /// What the soft fragment stage adds to the standard material.
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, Default)]
 pub struct Softness {
-    /// The power of the radial falloff in `x`; the rest is unused.
+    /// The power of the radial falloff in `x`, the times a glowing sprite outshines its colour in `y`,
+    /// and in `z` the fade code at or under which a corner glows; `w` is unused.
     #[uniform(100)]
     pub look: Vec4,
 }
@@ -48,13 +51,14 @@ impl MaterialExtension for Softness {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Sheet;
 
-/// Returns the material of the sheet: lit as rough dust, translucent, with its colours in the vertices,
-/// fogged with the scene, and seen from both sides without turning its normals.
+/// Returns the material of the sheet: lit as rough dust, translucent with premultiplied alpha (the
+/// shader premultiplies), with its colours in the vertices, fogged with the scene, and seen from both
+/// sides without turning its normals.
 pub fn material() -> SoftMaterial {
     ExtendedMaterial {
         base: StandardMaterial {
             base_color: Color::WHITE,
-            alpha_mode: AlphaMode::Blend,
+            alpha_mode: AlphaMode::Premultiplied,
             perceptual_roughness: 1.0,
             reflectance: 0.3,
             cull_mode: None,
@@ -62,7 +66,7 @@ pub fn material() -> SoftMaterial {
             ..default()
         },
         extension: Softness {
-            look: Vec4::new(EDGE, 0.0, 0.0, 0.0),
+            look: Vec4::new(EDGE, GLOW, HOT, 0.0),
         },
     }
 }

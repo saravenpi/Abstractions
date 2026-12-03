@@ -6,9 +6,11 @@ use bevy::prelude::*;
 use super::floor::{Floor, Under};
 use super::pool::{Fleck, Flecks, claim};
 use super::rest::{Body, Kind, drawn, floor_for, kind, landing, meet};
-use super::tune::{LIFE, REST, TUMBLE};
+use super::streak::streak;
+use super::tune::{CHIPS, LIFE, REST, TUMBLE};
 use super::{Fling, Landed};
 use crate::condition::luck;
+use crate::effects::Puff;
 use crate::life::blood::drag;
 use crate::space::{Anchor, local_gravity};
 use crate::wind::Thickness;
@@ -70,10 +72,11 @@ type Slots<'w, 's> = Query<
     ),
 >;
 
-/// Takes a slot for every fleck thrown this frame.
+/// Takes a slot for every solid fleck thrown this frame, and hands every spark and untagged drop to
+/// the soft sheet as a streak.
 pub fn fling(
     mut flings: MessageReader<Fling>,
-    mut flecks: ResMut<Flecks>,
+    (mut flecks, mut puffs): (ResMut<Flecks>, MessageWriter<Puff>),
     mut materials: ResMut<Assets<StandardMaterial>>,
     (anchor, terrain): (Option<Res<Anchor>>, Option<Res<Terrain>>),
     mut slots: Slots,
@@ -81,6 +84,10 @@ pub fn fling(
     let floor = anchor.as_deref().zip(terrain.as_deref());
     let floor = floor.map(|(anchor, terrain)| Floor { anchor, terrain });
     for f in flings.read() {
+        if let Some(puff) = streak(f, floor) {
+            puffs.write(puff);
+            continue;
+        }
         let slot = claim(slots.iter().map(|(s, ..)| s.live.then_some(s.age)));
         let Some((mut fleck, mut place, mut shown, mut look, mut mesh)) =
             slots.iter_mut().nth(slot)
@@ -91,9 +98,8 @@ pub fn fling(
             flecks.live += 1;
         }
         *fleck = begin(f, floor);
-        let rock = fleck.kind == Kind::Chunk;
-        mesh.0 = if rock {
-            flecks.rock.clone()
+        mesh.0 = if fleck.kind == Kind::Chunk {
+            flecks.chips[slot % CHIPS].clone()
         } else {
             flecks.drop.clone()
         };

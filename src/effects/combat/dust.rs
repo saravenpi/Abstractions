@@ -13,7 +13,7 @@ use super::tune::{
 };
 use super::{Quake, Shock};
 use crate::condition::luck;
-use crate::effects::{Fling, Puff};
+use crate::effects::{Fling, Look, Puff};
 
 /// How one shock throws its dust: how many billows, their radius, speed and life, and its skirt.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -89,7 +89,7 @@ pub fn billow(
         colour: tint.map(|c| (c * shade).min(1.0)),
         alpha: alpha * (0.8 + 0.2 * roll(7)),
         ground: (point, up),
-        lie: None,
+        look: Look::Gas,
     }
 }
 

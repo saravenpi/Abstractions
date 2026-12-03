@@ -43,7 +43,7 @@ pub use bugs::{Buzz, Carrion};
 pub use combat::{Quake, Shock};
 pub use disc::soft_disc;
 pub use fleck::{Fling, Landed, SLOTS as FLECK_SLOTS};
-pub use soft::{Puff, Trail};
+pub use soft::{Look, Puff, Trail, ramp};
 pub use water::Churn;
 
 use crate::screens::{Screen, playing};

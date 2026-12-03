@@ -1,6 +1,17 @@
-//! Soft sprites: puffs of dust, spray and mist, wet marks laid on a surface, and the trails of flying
-//! globs. All of them are quads of one pooled mesh drawn with one lit, translucent material, so they
-//! cost one draw call together and nothing is allocated after the first frame.
+//! Soft sprites: every particle of the game that is not a solid chunk. Cool gas (dust, smoke, spray
+//! mist), hot gas (flame, plasma), wet marks laid on a surface, sparks and embers drawn as streaks
+//! stretched along their flight, falling drops and grains, and the trails of flying things. All of
+//! them are quads of one pooled mesh drawn with one material, so they cost one draw call together and
+//! nothing is allocated after the first frame. Cool gas and drops are lit and blended over what is
+//! behind them; hot gas and sparks glow and add their light (premultiplied alpha with no coverage),
+//! in the same draw call.
+//!
+//! The families follow common real-time practice: soft round sprites with a depth fade instead of
+//! hard quads (<https://vfxdoc.readthedocs.io/en/latest/shaders/fading/>), sparks stretched along
+//! their velocity, never round
+//! (<https://docs.unity.com/en-us/engine/current/script-reference/unityengine/particlesystemrenderer/lengthscale>),
+//! brightest early and at the leading edge, then a smooth fade with no linear curve, smoke lit and
+//! blended, fire additive (<https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips>).
 //!
 //! A sprite is round and soft: its opacity falls from its centre to its rim in the shader, it fades
 //! where it meets its ground (by its height over the ground plane, and by the depth prepass when the
@@ -9,12 +20,16 @@
 //! fades before it fills the view.
 
 mod draw;
+mod heat;
 mod material;
 mod pool;
 mod quad;
 mod ribbon;
 mod sim;
+mod streak;
 mod strip;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_soft;
 mod tune;
@@ -25,6 +40,7 @@ use bevy::pbr::MaterialPlugin;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
+pub use heat::ramp;
 use tune::TRAIL_POINTS;
 
 use super::eye::grounded;
@@ -44,15 +60,43 @@ pub struct Puff {
     pub grow: f32,
     /// Seconds it lives.
     pub life: f32,
-    /// Linear RGB colour of what it is made of: lit by the scene, not glowing.
+    /// Linear RGB colour of what it is made of, lit by the scene; for hot gas and sparks the colour
+    /// it glows with at its start, cooling as [`ramp`] says.
     pub colour: [f32; 3],
     /// Its opacity at the middle, 0 to 1.
     pub alpha: f32,
     /// A point of its ground and the unit up of that ground, in render space: it fades where it meets
     /// that plane. For a mark, the surface it lies on.
     pub ground: (Vec3, Vec3),
-    /// For a mark laid flat on its ground instead of facing the eye, its wetness, 0 to 1: 1 is glossy.
-    pub lie: Option<f32>,
+    /// What it is, which tells how it moves and how it is drawn.
+    pub look: Look,
+}
+
+/// The family of a soft sprite.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Look {
+    /// Cool gas: dust, smoke, steam, spray mist. Round, facing the eye, lit and blended, swelling and
+    /// thinning over its life, lifted by the air.
+    #[default]
+    Gas,
+    /// Hot gas: flame, exhaust, the plasma of an entry. Round, facing the eye, glowing and added to
+    /// what is behind it, cooling from its colour through orange to a dim red over its life.
+    Hot,
+    /// A mark laid flat on its ground, of the wetness given, 0 to 1: 1 is glossy.
+    Laid(f32),
+    /// A spark or an ember: a thin streak stretched along its flight, glowing and added, cooling as hot
+    /// gas does, falling under gravity and skipping off its ground.
+    Spark,
+    /// A drop of a liquid or a grain of dust, of the wetness given: a streak stretched along its flight,
+    /// lit and blended, glossy when wet, falling under gravity and gone where it meets its ground.
+    Drop(f32),
+}
+
+impl Look {
+    /// Returns true for the families that glow and add their light.
+    pub fn hot(self) -> bool {
+        matches!(self, Look::Hot | Look::Spark)
+    }
 }
 
 /// The trail of something flying: its past places, newest first, drawn as a soft ribbon that tapers
@@ -67,16 +111,27 @@ pub struct Trail {
     pub width: f32,
     /// Linear RGB colour.
     pub colour: [f32; 3],
+    /// True for the wake of something hot: it glows and adds its light instead of being lit.
+    pub hot: bool,
 }
 
 impl Trail {
-    /// Returns an empty trail `width` metres wide at its head, of linear RGB `colour`.
+    /// Returns an empty, wet trail `width` metres wide at its head, of linear RGB `colour`.
     pub fn new(width: f32, colour: [f32; 3]) -> Self {
         Self {
             points: [DVec3::ZERO; TRAIL_POINTS],
             count: 0,
             width,
             colour,
+            hot: false,
+        }
+    }
+
+    /// Returns an empty, glowing trail `width` metres wide at its head, of linear RGB `colour`.
+    pub fn glowing(width: f32, colour: [f32; 3]) -> Self {
+        Self {
+            hot: true,
+            ..Self::new(width, colour)
         }
     }
 

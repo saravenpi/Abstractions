@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::material::Sheet;
 use super::tune::SPRITES;
-use super::{Puff, Trail};
+use super::{Look, Puff, Trail};
 
 /// One sprite alive, in the frame of the sheet: positions are render positions less the place of the
 /// sheet, which follows anchor rebases.
@@ -29,8 +29,8 @@ pub struct Sprite {
     pub alpha: f32,
     /// A point of its ground and the unit up of that ground.
     pub ground: (Vec3, Vec3),
-    /// Its wetness when it lies flat on its ground as a mark, else nothing.
-    pub lie: Option<f32>,
+    /// What it is.
+    pub look: Look,
 }
 
 impl Sprite {
@@ -71,6 +71,15 @@ pub fn claim(sprites: &[Option<Sprite>]) -> usize {
     best.0
 }
 
+/// Returns `look` with its wetness, if it has one, kept between 0 and 1.
+fn wetted(look: Look) -> Look {
+    match look {
+        Look::Laid(wet) => Look::Laid(wet.clamp(0.0, 1.0)),
+        Look::Drop(wet) => Look::Drop(wet.clamp(0.0, 1.0)),
+        other => other,
+    }
+}
+
 impl Soft {
     /// Returns the number of sprites alive.
     pub fn live(&self) -> usize {
@@ -90,7 +99,7 @@ impl Soft {
             colour: puff.colour,
             alpha: puff.alpha.clamp(0.0, 1.0),
             ground: (puff.ground.0 - origin, puff.ground.1.normalize_or(Vec3::Y)),
-            lie: puff.lie.map(|wet| wet.clamp(0.0, 1.0)),
+            look: wetted(puff.look),
         });
     }
 }

@@ -1,16 +1,18 @@
 //! Each frame while a sprite lives or a trail flies: the sheet rewritten from the eye of this frame,
-//! the puffs from the farthest to the nearest so they blend in order, then the trails.
+//! the sprites from the farthest to the nearest so the blended ones blend in order (the glowing ones
+//! add, in any order), then the trails.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::Trail;
 use super::material::Sheet;
 use super::pool::Soft;
 use super::quad::{Quad, View, billboard, laid};
 use super::ribbon::ribbon;
+use super::streak::streak;
 use super::strip::{Strip, write};
-use super::tune::{SPRITES, TRAIL_POINTS, TRAILS};
+use super::tune::{HOT, SPRITES, TRAIL_POINTS, TRAIL_WET, TRAILS};
+use super::{Look, Trail};
 use crate::effects::eye::Eye;
 use crate::space::Anchor;
 
@@ -41,9 +43,10 @@ fn sprites(soft: &Soft, view: &View, work: &mut Work) {
         let Some(sprite) = soft.sprites[slot] else {
             continue;
         };
-        let quad = match sprite.lie {
-            Some(wet) => laid(&sprite, wet),
-            None => billboard(&sprite, view),
+        let quad = match sprite.look {
+            Look::Laid(wet) => laid(&sprite, wet),
+            Look::Spark | Look::Drop(_) => streak(&sprite, view),
+            Look::Gas | Look::Hot => billboard(&sprite, view),
         };
         work.strip.lay(index, &quad);
     }
@@ -63,7 +66,13 @@ fn trails<'a>(
         let placed = trail.points.iter().take(trail.count);
         work.points
             .extend(placed.map(|p: &DVec3| anchor.to_render(*p) - origin));
-        let n = ribbon(&work.points, (trail.width, trail.colour), view, &mut quads);
+        let code = if trail.hot { HOT } else { -TRAIL_WET };
+        let n = ribbon(
+            &work.points,
+            (trail.width, trail.colour, code),
+            view,
+            &mut quads,
+        );
         let first = SPRITES + k * (TRAIL_POINTS - 1);
         for (j, quad) in quads.iter().take(n).enumerate() {
             work.strip.lay(first + j, quad);

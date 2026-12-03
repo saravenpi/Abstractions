@@ -6,7 +6,7 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::rest::Kind;
-use super::tune::WET;
+use super::tune::{CHIPS, WET};
 use crate::condition::luck;
 use crate::screens::Screen;
 use crate::space::Rebased;
@@ -44,10 +44,11 @@ pub struct Fleck {
 /// The shared meshes, the materials made so far and how many flecks fly.
 #[derive(Resource, Debug, Default)]
 pub struct Flecks {
-    /// Unit sphere, a metre across: a drop or a spark.
+    /// Unit sphere, a metre across, stretched along its flight: a drop of blood.
     pub drop: Handle<Mesh>,
-    /// A lump of rock a metre across, faceted and uneven: a chunk.
-    pub rock: Handle<Mesh>,
+    /// Chips of rock, wood or soil about a metre across, faceted, flat and uneven: a chunk wears the
+    /// one of its slot.
+    pub chips: [Handle<Mesh>; CHIPS],
     /// The material of each colour, in 8 bits a channel, wet or not, glowing or not.
     looks: Vec<([u8; 3], bool, bool, Handle<StandardMaterial>)>,
     /// Flecks that fly now.
@@ -109,18 +110,26 @@ pub fn claim(ages: impl Iterator<Item = Option<f32>>) -> usize {
     best.0
 }
 
-/// Returns a lump of rock about a metre across: an icosphere whose corners are pushed in and out by a
-/// fixed roll, with flat faces, so a chunk reads as broken stone and its tumble shows.
-pub fn rock() -> Mesh {
-    let Ok(mut mesh) = Sphere::new(0.5).mesh().ico(1) else {
+/// Returns chip `variant` about a metre across: an icosahedron flattened and stretched by a roll of the
+/// variant, each of its twelve corners pushed in or out by another, with flat faces, so a chunk reads as
+/// a broken flake of stone or wood and its tumble shows. No two variants are alike, and none is a cube.
+pub fn chip(variant: u32) -> Mesh {
+    let roll =
+        |k: u32| luck(variant.wrapping_mul(0x9e37_79b9) ^ k.wrapping_mul(0x85eb_ca6b) ^ 0x5eed);
+    let Ok(mut mesh) = Sphere::new(0.5).mesh().ico(0) else {
         return Sphere::new(0.5).mesh().uv(6, 4);
     };
+    let squash = Vec3::new(
+        0.8 + 0.4 * roll(1),
+        0.4 + 0.3 * roll(2),
+        0.7 + 0.5 * roll(3),
+    );
     if let Some(VertexAttributeValues::Float32x3(corners)) =
         mesh.attribute_mut(Mesh::ATTRIBUTE_POSITION)
     {
         for (i, corner) in corners.iter_mut().enumerate() {
-            let push = 0.75 + 0.5 * luck(i as u32 ^ 0x5eed);
-            *corner = (Vec3::from_array(*corner) * push).to_array();
+            let push = 0.7 + 0.6 * roll(16 + i as u32);
+            *corner = (Vec3::from_array(*corner) * squash * push).to_array();
         }
     }
     mesh.duplicate_vertices();
@@ -141,7 +150,7 @@ pub fn spawn(
         return;
     }
     flecks.drop = meshes.add(Sphere::new(0.5).mesh().uv(8, 6));
-    flecks.rock = meshes.add(rock());
+    flecks.chips = std::array::from_fn(|k| meshes.add(chip(k as u32)));
     flecks.looks.clear();
     flecks.live = 0;
     let look = flecks.look(&mut materials, [0.5; 3], false);

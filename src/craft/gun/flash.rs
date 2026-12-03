@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::MuzzleFlash;
 use super::tune::{FLAME, FLASH_FRAMES, FLASH_LIGHT, KICK_SECONDS, KICK_TRAUMA};
 use crate::condition::luck;
-use crate::effects::Puff;
+use crate::effects::{Look, Puff};
 use crate::render::CameraShake;
 use crate::screens::Screen;
 
@@ -118,7 +118,7 @@ pub fn smoke(puffs: &mut MessageWriter<Puff>, origin: Vec3, dir: Vec3, seed: u32
             colour: [0.32, 0.32, 0.33],
             alpha: 0.35,
             ground,
-            lie: None,
+            look: Look::Gas,
         });
     }
 }

@@ -5,7 +5,7 @@
 //! trail and the later ones its splash and wet mark. Selected with `PROBE_STAGES=fx`; run it on
 //! `SMOKE_SEED=57`, whose home turns, for the night. The cave floor is covered by the tests, not here.
 
-use abstractions::effects::{Fling, Puff, Quake, Shock, Trail};
+use abstractions::effects::{Fling, Look, Puff, Quake, Shock, Trail};
 use abstractions::space::{Clock, Placed};
 use abstractions::world::Surface;
 use abstractions::world::globe::Globe;
@@ -251,7 +251,7 @@ fn splash(world: &mut World, (at, up): (DVec3, DVec3), way: DVec3) {
         colour: tone,
         alpha: 0.85,
         ground: (point, normal),
-        lie: Some(1.0),
+        look: Look::Laid(1.0),
     });
 }
 

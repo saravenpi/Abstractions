@@ -19,6 +19,7 @@ use bevy::prelude::*;
 use self::tune::{OCCLUSION_CEILING, OCCLUSION_MARGIN};
 use super::GameCamera;
 use super::fog::Clearance;
+use super::heat::Heat;
 use super::murk::Waterline;
 use super::warm::Warmed;
 use crate::settings::{Persistent, Settings};
@@ -72,12 +73,19 @@ fn sync(commands: &mut Commands, camera: Entity, have: (bool, bool), want: (bool
     }
 }
 
+/// Returns true while the sheath of an entry glows: its shader stops each view ray at the depth of the
+/// prepass, and without one it draws the glow behind the hull over the hull.
+fn sheathed(heat: Option<&Heat>) -> bool {
+    heat.is_some_and(|heat| heat.glow.heat > 0.0 || heat.glow.shine > 0.0)
+}
+
 /// Gives the camera ambient occlusion near the ground and paired depth/normal prepasses only when
-/// needed near liquid surfaces or for occlusion, avoiding un-dithered depth prepass artifacts.
-/// For half of the warm-up behind the boot screen it carries the [`other`] passes.
+/// needed near liquid surfaces, for occlusion or for the sheath of an entry, avoiding un-dithered
+/// depth prepass artifacts. For half of the warm-up behind the boot screen it carries the [`other`]
+/// passes.
 fn occlusion(
     mut commands: Commands,
-    (aloft, warmed): (Res<Clearance>, Option<Res<Warmed>>),
+    (aloft, warmed, heat): (Res<Clearance>, Option<Res<Warmed>>, Option<Res<Heat>>),
     settings: Res<Persistent<Settings>>,
     waterline: Option<Res<Waterline>>,
     cameras: Query<(Entity, Passes), With<GameCamera>>,
@@ -86,7 +94,8 @@ fn occlusion(
     let allowed = settings.graphics.ambient_occlusion;
     let water = waterline
         .as_deref()
-        .is_some_and(|w| w.sea && w.height < WATER_DEPTH_MARGIN);
+        .is_some_and(|w| w.sea && w.height < WATER_DEPTH_MARGIN)
+        || sheathed(heat.as_deref());
     for (camera, (has_ao, has_depth)) in &cameras {
         let want_ao = occluding(allowed, aloft.0, has_ao && !warming);
         let here = (want_ao, want_ao || water);
@@ -103,8 +112,10 @@ fn occlusion(
 pub(super) fn plugin(app: &mut App) {
     let water = resource_exists::<Waterline>.and_then(resource_changed::<Waterline>);
     let warm = resource_exists::<Warmed>.and_then(resource_changed::<Warmed>);
+    let glow = resource_exists::<Heat>.and_then(resource_changed::<Heat>);
     let changed = resource_changed::<Clearance>
         .or_else(resource_changed::<Persistent<Settings>>)
+        .or_else(glow)
         .or_else(water)
         .or_else(warm);
     app.add_systems(Update, occlusion.run_if(changed));

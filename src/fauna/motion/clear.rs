@@ -6,7 +6,7 @@
 //! fore foot, or two neighbours step past each other, their bones meet. The later leg turns its knee
 //! about the line from its hip to its ankle, which keeps its foot where it stands and every bone its
 //! length, by the least angle that leaves [`CLEAR`] times their radii of air between the two legs:
-//! outward first, the way a horse's stifle swings wide of its elbow.
+//! outward, the way a horse's stifle swings wide of its elbow, and never into a leg of the other side.
 
 use bevy::math::{Quat, Vec3};
 
@@ -39,12 +39,12 @@ fn room(body: &Body, (a, limb): (&Leg, &Limb), (b, other): (&Leg, &Limb)) -> f32
         .fold(f32::INFINITY, f32::min)
 }
 
-/// Returns true when leg `j` of `body` is a neighbour of leg `i` on its side, one rank ahead or
-/// behind, posed before it: its thigh comes earlier among the parts.
+/// Returns true when leg `j` of `body` is a neighbour of leg `i`, on either side, in its rank or one
+/// ahead or behind, posed before it: its thigh comes earlier among the parts.
 fn beside(body: &Body, i: usize, j: usize) -> bool {
     let (a, b) = (&body.legs[i], &body.legs[j]);
     let first = |l: &Leg| l.bones.first().copied().unwrap_or(u8::MAX);
-    j != i && a.side == b.side && a.rank.abs_diff(b.rank) == 1 && first(b) < first(a)
+    j != i && a.rank.abs_diff(b.rank) <= 1 && first(b) < first(a)
 }
 
 /// Returns the least room leg `i` of `body` posed as `limb` leaves to its neighbours posed in `posed`,
@@ -84,9 +84,10 @@ fn finest(
 }
 
 /// Returns `limb`, the joints of leg `i` of `body` on a body turned by `turn`, with its knee swung
-/// about the line from its hip to its ankle by the least of the angles [`SWING`] tries, outward first,
-/// so that it clears its neighbours on the same side already posed in `posed`. A knee none of them
-/// clears swings to the one that leaves the most room.
+/// outward about the line from its hip to its ankle by the least of the angles [`SWING`] tries, so
+/// that it clears its neighbours already posed in `posed`. A knee none of them clears swings to the
+/// one that leaves the most room. It never swings in, under the body, toward the legs of the other
+/// side.
 pub fn clear(body: &Body, i: usize, limb: Limb, posed: &[Limb], turn: Quat) -> Limb {
     let axis = (limb[2] - limb[0]).normalize_or_zero();
     let start = least(body, (i, &limb), posed);
@@ -99,12 +100,9 @@ pub fn clear(body: &Body, i: usize, limb: Limb, posed: &[Limb], turn: Quat) -> L
     } else {
         -1.0
     };
-    let tries = [sign, -sign].into_iter().flat_map(|s| {
-        let mut last = 0.0;
-        SWING.into_iter().map(move |a| {
-            let was = std::mem::replace(&mut last, s * a);
-            (was, s * a)
-        })
+    let tries = SWING.into_iter().scan(0.0, |last, a| {
+        let was = std::mem::replace(last, sign * a);
+        Some((was, sign * a))
     });
     let mut best = (start, limb);
     for (was, angle) in tries {

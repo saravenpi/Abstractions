@@ -161,6 +161,16 @@ pub const GAP: f32 = 1.5;
 /// at rest and lie close to the body once it has fallen.
 pub const SPLAY: [f32; 2] = [0.5, 0.15];
 
+/// Share of the distance along the body between the hips of two neighbouring legs of one side that a
+/// foot travels through its stance at most: the fore foot leaves before the hind foot passes where it
+/// stood, as a walking horse's hind foot lands at most in the print of its fore foot, so the two legs
+/// never cross.
+pub const SWEEP: f32 = 0.6;
+
+/// Least stride in leg lengths, however close the hips of a body sit: a body with legs nearly side by
+/// side along its length still steps instead of shuffling in place.
+pub const SHORTEST: f32 = 0.4;
+
 /// Air two neighbouring legs of one side keep between their bones, in sums of the mean radii of the
 /// two bones: a little more than touching.
 pub const CLEAR: f32 = 1.1;

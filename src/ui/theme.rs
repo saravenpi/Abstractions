@@ -99,8 +99,10 @@ pub const MENU_WIDTH: f32 = 300.0;
 pub const ROW_HEIGHT: f32 = 32.0;
 /// Height of one row of a dense table.
 pub const ROW_COMPACT: f32 = 28.0;
-/// Height of a row that shows two lines: a name with a fact under it.
+/// Height of a tall row, a tile or a large button.
 pub const ROW_TALL: f32 = S6;
+/// Height of a list row that shows a body line with a small line under it, with [`S2`] above and below.
+pub const ROW_PAIR: f32 = LINE_BODY + LINE_SMALL + 2.0 * S2;
 /// Distance from the screen edge to every panel, corner text and the prompt line: [`S5`].
 pub const EDGE: f32 = S5;
 /// Thickness of thin rules drawn as filled nodes. Not a border.

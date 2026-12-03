@@ -67,7 +67,7 @@ fn row(slot: usize) -> impl Bundle {
         cell(width(3), small(Part::Last)),
     ];
     (
-        table_row(0, theme::ROW_TALL, cells),
+        table_row(0, theme::ROW_PAIR, cells),
         Row(slot),
         Selected(false),
     )

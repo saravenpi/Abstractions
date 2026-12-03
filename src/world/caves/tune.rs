@@ -44,3 +44,7 @@ pub const SPAWNS_PER_FRAME: usize = 1;
 
 /// Metres of air kept between the floor of any cave and the sea level: no cave floods.
 pub const DRY: f32 = 1.0;
+
+/// Passes of the quarter, half, quarter blur over the half-sizes of the rings along a cave tube: three
+/// spread a change of size over about 2 m of wall on each side of a ring. A count of passes.
+pub const EASE: usize = 3;

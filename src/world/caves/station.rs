@@ -9,6 +9,7 @@ use bevy::prelude::*;
 
 use super::layout::FLOOR;
 use super::plan::SpineNode;
+use super::tune::EASE;
 
 /// Rings per segment of a spine: about 1.6 m apart on a tunnel whose nodes are about 5 m apart.
 pub const SUB: usize = 3;
@@ -63,7 +64,25 @@ fn segment(spine: &[SpineNode], k: usize, t: f32) -> Station {
     }
 }
 
-/// Returns the stations of a tube swept along `spine`: [`SUB`] per segment and one at its last node.
+/// Blurs the half-sizes of the inner `stations` [`EASE`] times, each taking half its own and a quarter of
+/// each neighbour's, so a room swelling over a few nodes, or a chamber narrower than the room before it,
+/// rounds off over several rings and never creases the wall at one. The first and last stations keep
+/// theirs, so the mouth and the dome still meet them.
+fn ease(stations: &mut [Station]) {
+    for _ in 0..EASE {
+        let sizes: Vec<Vec2> = stations
+            .iter()
+            .map(|st| Vec2::new(st.node.rx, st.node.ry))
+            .collect();
+        for (st, w) in stations.iter_mut().skip(1).zip(sizes.windows(3)) {
+            let size = w[0] * 0.25 + w[1] * 0.5 + w[2] * 0.25;
+            (st.node.rx, st.node.ry) = (size.x, size.y);
+        }
+    }
+}
+
+/// Returns the stations of a tube swept along `spine`: [`SUB`] per segment and one at its last node, their
+/// half-sizes eased along the tube.
 pub fn stations(spine: &[SpineNode]) -> Vec<Station> {
     let segments = spine.len().saturating_sub(1);
     let mut out = Vec::with_capacity(segments * SUB + 1);
@@ -73,6 +92,7 @@ pub fn stations(spine: &[SpineNode]) -> Vec<Station> {
     if segments > 0 {
         out.push(segment(spine, segments - 1, 1.0));
     }
+    ease(&mut out);
     out
 }
 

@@ -16,12 +16,11 @@ const VIEW: View = View {
     ahead: Vec3::NEG_Z,
 };
 
-/// Every form there is.
-const FORMS: [Form; 8] = [
+/// Every form the canvas draws: sparks are streaks of the soft sheet instead.
+const FORMS: [Form; 7] = [
     Form::Star(12),
     Form::Ring,
     Form::Floor,
-    Form::Streaks(12),
     Form::Rake,
     Form::Dash,
     Form::Flash,
@@ -46,7 +45,7 @@ fn effect(form: Form, share: f32) -> Effect {
     }
 }
 
-/// Every form writes some quads, no more than its share, all finite.
+/// Every form of the canvas writes some quads, no more than its share, all finite; sparks write none.
 #[test]
 fn every_form_stays_in_its_share() {
     for form in FORMS {
@@ -58,6 +57,7 @@ fn every_form_stays_in_its_share() {
     }
     let mut out = [Quad::default(); QUADS];
     assert_eq!(draw(&effect(Form::Star(6), 0.3), &VIEW, &mut out), 6);
+    assert_eq!(draw(&effect(Form::Streaks(12), 0.3), &VIEW, &mut out), 0);
 }
 
 /// An effect grows to full in its first quarter and fades to nothing at its end.

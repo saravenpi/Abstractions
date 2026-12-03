@@ -9,8 +9,10 @@ use super::canvas::Canvas;
 use super::fx::Fx;
 use super::look::{kept, of_hit};
 use super::moves::{dodge, glint, parry};
+use super::spark::shed;
 use super::tune::LIFT;
 use crate::combat::{Evade, Hit, Phase, Swing};
+use crate::effects::Puff;
 use crate::settings::{Flashes, Persistent, Settings};
 use crate::sim::PlayerId;
 use crate::space::{Anchor, up};
@@ -34,17 +36,27 @@ fn up_at(ground: &Ground, at: Vec3) -> Vec3 {
 }
 
 /// Starts the marks of every blow that landed, at its contact point, along the way out of the
-/// struck surface.
+/// struck surface: its sparks as glowing streaks of the soft sheet, the rest on the canvas.
 pub fn hits(
     mut hits: MessageReader<Hit>,
-    mut fx: ResMut<Fx>,
-    prefs: Prefs,
+    (mut fx, mut puffs): (ResMut<Fx>, MessageWriter<Puff>),
+    (prefs, ground): (Prefs, Ground),
     canvas: Single<&Transform, With<Canvas>>,
 ) {
     let (full, origin) = (full(&prefs), canvas.translation);
     for hit in hits.read() {
         let axis = hit.normal.normalize_or(Vec3::Y);
-        fx.place(kept(of_hit(hit), full), (hit.at - origin, axis), None);
+        let seed = hit
+            .at
+            .to_array()
+            .map(f32::to_bits)
+            .iter()
+            .fold(0, |a, b| a ^ b);
+        let place = (hit.at, axis, up_at(&ground, hit.at));
+        let plan = shed(kept(of_hit(hit), full), place, seed, &mut |p| {
+            puffs.write(p);
+        });
+        fx.place(plan, (hit.at - origin, axis), None);
     }
 }
 

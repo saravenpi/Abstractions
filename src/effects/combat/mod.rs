@@ -6,7 +6,8 @@
 //!
 //! The marks are drawn on one canvas: [`tune::SLOTS`] effects of [`tune::QUADS`] quads in one mesh
 //! rewritten in place, one material, one draw call, 960 triangles at most, and nothing allocated
-//! after the first frame. The dust a shock raises, its skirt and the spray of a shock in water are
+//! after the first frame. The sparks of a blow are glowing streaks of the soft sheet. The dust a shock
+//! raises, its skirt and the spray of a shock in water are
 //! soft sprites of the pool of `crate::effects::soft`; the chunks it throws and the drops of its
 //! spray are flecks of the pool of `crate::effects`.
 
@@ -20,6 +21,7 @@ mod hear;
 mod look;
 mod moves;
 mod shape;
+mod spark;
 #[cfg(test)]
 mod tests_fx;
 #[cfg(test)]
@@ -28,6 +30,8 @@ mod tests_look;
 mod tests_moves;
 #[cfg(test)]
 mod tests_shape;
+#[cfg(test)]
+mod tests_spark;
 mod tune;
 
 use bevy::prelude::*;

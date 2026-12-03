@@ -1,12 +1,12 @@
-//! The marks at the point of a blow: the star of spikes, the sparks thrown out of the struck
-//! surface, the three slashes of claws, and the flash over the picture. Bold, few and short, so they
-//! read on a 540-row picture with banded colours.
+//! The marks at the point of a blow: the star of spikes, the three slashes of claws, and the flash
+//! over the picture; its sparks are streaks of the soft sheet, see `spark`. Bold, few and short, so
+//! they read on a 540-row picture with banded colours.
 
 use std::f32::consts::TAU;
 
 use super::fx::Effect;
 use super::shape::{Quad, View, band, curve, least, rgba};
-use super::tune::{FLASH_AT, SPIKE_WIDTH, SPREAD, STREAK_REACH, STREAK_WIDTH};
+use super::tune::{FLASH_AT, SPIKE_WIDTH};
 use crate::condition::luck;
 
 /// Draws the star of `spikes` of `effect`: long and short spikes in turn, turned by its roll, in
@@ -31,32 +31,6 @@ pub fn star(effect: &Effect, view: &View, spikes: u8, out: &mut [Quad]) -> usize
         };
     }
     count
-}
-
-/// Draws the `count` sparks of `effect`: thrown out along its axis in a wide cone, their heads
-/// brightest, their tails catching up as they die. Returns the quads written.
-pub fn streaks(effect: &Effect, view: &View, count: u8, out: &mut [Quad]) -> usize {
-    let (grow, fade) = curve(effect.share());
-    let size = effect.spec.size;
-    let axis = effect.axis.normalize_or(view.up);
-    let (u, v) = axis.any_orthonormal_pair();
-    let n = usize::from(count).min(out.len());
-    for (i, quad) in out.iter_mut().take(n).enumerate() {
-        let roll = |salt: u32| luck(effect.seed ^ (i as u32).wrapping_mul(0x9e37) ^ salt);
-        let turn = roll(0x51) * TAU;
-        let lean = (u * turn.cos() + v * turn.sin()) * SPREAD * roll(0xa3);
-        let dir = (axis + lean).normalize_or(axis);
-        let reach = size * (STREAK_REACH + 0.6 * roll(0x7f)) * grow;
-        let head = effect.at + dir * reach;
-        let tail = effect.at + dir * reach * (0.2 + 0.7 * effect.share());
-        let width = (size * STREAK_WIDTH).max(least(view, head) / 3.0);
-        *quad = Quad {
-            corners: band(tail, head, (0.4 * width, width), view.eye - head),
-            base: rgba(effect.spec.colour, 0.6 * fade),
-            tip: rgba(effect.spec.colour, fade),
-        };
-    }
-    n
 }
 
 /// Draws the three slashes of claws of `effect`: parallel, on a diagonal its roll picks, wiped across

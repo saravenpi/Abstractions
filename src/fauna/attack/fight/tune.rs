@@ -38,12 +38,9 @@ pub const SNAP_LENGTH: f32 = 2.0;
 /// changes many times a second, so an animal does not make the same move each time.
 pub const ROLL: f32 = 7.31;
 
-/// Share of its wind-up after which an attack stops tracking the robot and strikes where it was.
+/// Share of its wind-up after which an attack stops tracking the robot and strikes where it was, at
+/// the Relaxed level of the "Combat" setting, for every move alike.
 pub const TRACK: f32 = 0.7;
-
-/// Animals that may hold a turn to attack one robot at once. One, as in the brawlers where the
-/// others circle and wait.
-pub const ATTACKERS: usize = 1;
 
 /// Seconds an animal backs off after its attack before it may ask for a turn again.
 pub const BACK_OFF: f32 = 1.4;
@@ -75,6 +72,59 @@ pub const NEARER: f32 = 0.05;
 /// Share every wind-up and every wait between two attacks takes at each level of the "Combat"
 /// setting: Relaxed, Normal and Hard.
 pub const GRIT: [f32; 3] = [1.3, 1.0, 0.8];
+
+/// What one level of the "Combat" setting asks of the minds of the animals that fight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dial {
+    /// Odds from 0 to 1 that an attack holds at the peak of its wind-up before it strikes.
+    pub delay: f32,
+    /// Odds from 0 to 1 that a held attack is a feint, which a real attack follows at once.
+    pub feint: f32,
+    /// Animals that may close in and strike one robot at once.
+    pub melee: usize,
+    /// Animals that may attack one robot from afar at once besides them: a spit, a roar.
+    pub ranged: usize,
+    /// Share of its wind-up after which a light blow, a run and a big move stop tracking the robot.
+    pub commit: [f32; 3],
+    /// Radians a bite or a lunge may still turn toward the robot after it committed.
+    pub bend: f32,
+    /// True when an animal grows enraged after a share of its health lost or a run of staggers.
+    pub rage: bool,
+}
+
+/// The minds of the animals at each level of the "Combat" setting. Relaxed fights as animals always
+/// did: one attacker, no delays, every move committed at [`TRACK`]. Normal tracks late with the light
+/// blows, early with the big ones, delays one attack in five and lets a ranged attack join the one in
+/// melee. Hard delays more, feints, sends two animals in at once and lets them grow enraged.
+pub const DIALS: [Dial; 3] = [
+    Dial {
+        delay: 0.0,
+        feint: 0.0,
+        melee: 1,
+        ranged: 0,
+        commit: [TRACK; 3],
+        bend: 0.0,
+        rage: false,
+    },
+    Dial {
+        delay: 0.2,
+        feint: 0.0,
+        melee: 1,
+        ranged: 1,
+        commit: [0.85, 0.6, 0.5],
+        bend: 0.26,
+        rage: false,
+    },
+    Dial {
+        delay: 0.3,
+        feint: 0.4,
+        melee: 2,
+        ranged: 1,
+        commit: [0.85, 0.6, 0.5],
+        bend: 0.26,
+        rage: true,
+    },
+];
 
 /// Least and most seconds of the wind-up of an attack of the largest animal of a planet, before the
 /// "Combat" setting: a player reads it, and must answer it at once.

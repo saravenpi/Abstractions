@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use super::deed::Deed;
 use super::node::{Branch, Node};
-use super::screen::layout::NAME_CHARS;
+use super::screen::shape::NAME_CHARS;
 use super::tree::{self, ROOT};
 
 /// Returns the ids of the nodes from `node` up to the node that needs nothing, following the

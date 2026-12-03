@@ -25,7 +25,7 @@ On foot:
 | N | Minimap range, then off |
 | B | Drop a pin where you stand, or remove the pin within 10 m. On the map, a pin under the pointer. You keep up to eight |
 | K | Field guide: the species of the planet underfoot |
-| P | Journey: the achievement tree and the quests of the first hour. It works in the ship too. Arrows select a node, W A S D or a drag pan, the wheel or - and = zoom, 0 recentres, X skips the current quest step, H hides or shows the quest line on the HUD |
+| P | Journey: the quests of the first hour and the achievements. It works in the ship too. Up and Down choose, Left shows the quests and Right the achievements, C goes back to the current quest step, X skips it, H hides or shows the quest line on the HUD |
 | I | Pack and workshop: what you carry on the left, the tools you can make for an intent on the right. The robot wakes with a stone spear in slot 1 and a stone knife in slot 2, empty-handed. Tab moves between the two. Crafting needs a station: the workbench in the habitat of the home base or a workbench you craft and place (aim at it and press F to open the workshop); away from both, the hands make planks, sticks, charcoal, torches, the workbench and stone, bone or wood tools. H breaks a placed chest, torch or workbench and gives it back with what it held. X puts the chosen tool or stack down on the ground, Shift X half the stack |
 | 1 to 6 | Hold the tool in that hotbar slot; the key of the held slot stows or draws it |
 | Left mouse | Swing the held tool or stab with a spear. Click again as the tool comes back for the next blow of a combo, or hold for a heavy blow. With a gun: shoot |

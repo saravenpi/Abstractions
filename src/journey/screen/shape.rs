@@ -1,16 +1,31 @@
-//! The two shapes of the journey screen, one function each: the tile of a node and the card.
-//! Whoever changes the look of the screen changes it here and nowhere else. Neither has a
-//! border, an outline or a ring: a node is told from another by its size, its fill and its
-//! icon, and the selected one by the fill of the button around it.
+//! The shapes of the journey screen, one function each: the tile of an entry, a row of the
+//! list, and the glass columns. Whoever changes the look of the screen changes it here and
+//! nowhere else. None has a border, an outline or a ring: an entry is told from another by the
+//! size and the fill of its tile, and the chosen one by the fill of its row.
 
 use bevy::prelude::*;
 
-use super::layout::TILE;
 use crate::journey::node::Standing;
-use crate::ui::theme;
+use crate::ui::{Icon, Role, picture, theme};
 
-/// Returns the fill of the tile of a node that stands `standing`, and the colour of its icon:
-/// a done node is a full white tile with a dark icon, an open one a light tile, a locked one a
+/// Side in pixels of the room of a tile: every tile takes the same room, so the names line up.
+pub const TILE: f32 = theme::S5;
+
+/// Width in pixels a name of an achievement is held to, so it reads at a glance in a row, in
+/// the panel and on the HUD.
+pub const NAME: f32 = 128.0;
+
+/// Letters of small text that fit in [`NAME`].
+pub const NAME_CHARS: usize = (NAME / Role::Small.glyph()) as usize;
+
+/// Width of the shelf, in pixels: five columns of the alignment grid.
+pub const SHELF: f32 = theme::span(5);
+
+/// Widest the panel grows, in pixels: nine columns of the alignment grid.
+pub const PANEL: f32 = theme::span(9);
+
+/// Returns the fill of the tile of an entry that stands `standing`, and the colour of its icon:
+/// a done one is a full white tile with a dark icon, an open one a light tile, a locked one a
 /// faint tile with a dim icon.
 pub fn tones(standing: Standing) -> (Color, Color) {
     match standing {
@@ -20,42 +35,63 @@ pub fn tones(standing: Standing) -> (Color, Color) {
     }
 }
 
-/// Returns the side in pixels of the tile of a node that stands `standing`, at `zoom`: a
-/// locked node is a smaller tile.
-pub fn side(standing: Standing, zoom: f32) -> f32 {
-    let full = match standing {
-        Standing::Locked => theme::S5,
+/// Returns the side in pixels of the tile of an entry that stands `standing`: a locked one is a
+/// smaller tile.
+pub fn side(standing: Standing) -> f32 {
+    match standing {
+        Standing::Locked => theme::S4,
         _ => TILE,
-    };
-    full * zoom
+    }
 }
 
-/// The tile of a node that stands `standing`, at `zoom`: a square that holds its icon.
-pub fn node_shape(standing: Standing, zoom: f32) -> impl Bundle {
-    let side = side(standing, zoom);
-    let node = Node {
-        width: px(side),
-        height: px(side),
+/// The tile of an entry that stands `standing` with its `icon`, in the middle of its room.
+pub fn tile(icon: Icon, standing: Standing) -> impl Bundle {
+    let room = Node {
+        width: px(TILE),
+        height: px(TILE),
         flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        justify_content: JustifyContent::Center,
+        ..default()
+    };
+    let (fill, paint) = tones(standing);
+    let square = Node {
+        width: px(side(standing)),
+        height: px(side(standing)),
         align_items: AlignItems::Center,
         justify_content: JustifyContent::Center,
         border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     };
-    (node, BackgroundColor(tones(standing).0))
+    let glyph = picture(icon, paint, side(standing) / 2.0);
+    (
+        room,
+        children![(square, BackgroundColor(fill), children![glyph])],
+    )
 }
 
-/// The card beside the picture: a column on the panel fill of a blurred screen.
-pub fn card_shape() -> impl Bundle {
-    let node = Node {
-        width: px(theme::span(5)),
+/// A row of the list: its tile beside its words, the full width of the shelf.
+pub fn row() -> Node {
+    Node {
+        width: percent(100),
         flex_shrink: 0.0,
-        flex_direction: FlexDirection::Column,
-        row_gap: px(theme::S2),
+        padding: UiRect::all(px(theme::S2)),
+        column_gap: px(theme::S2),
+        align_items: AlignItems::Center,
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
+        ..default()
+    }
+}
+
+/// A glass block over the blurred game, laid out by `node`: the [`theme::GLASS`] fill, padded
+/// [`theme::S4`] and rounded as a panel, clipped to itself so nothing it holds spills out.
+pub fn glass_column(node: Node) -> impl Bundle {
+    let node = Node {
+        min_height: px(0),
         padding: UiRect::all(px(theme::S4)),
         overflow: Overflow::clip(),
-        border_radius: BorderRadius::all(px(theme::RADIUS_M)),
-        ..default()
+        border_radius: BorderRadius::all(px(theme::RADIUS_L)),
+        ..node
     };
     (node, BackgroundColor(theme::GLASS))
 }

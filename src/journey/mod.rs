@@ -7,8 +7,8 @@
 //!   game says; [`judge`] unlocks the nodes it proves and tells the player.
 //! - [`quest`] is the chain of the first hour, one current step at a time.
 //! - [`save`] and [`keep`] keep the journey per world and per player.
-//! - [`screen`] is the full screen that draws the tree; [`hud`] is the line of the current
-//!   step over the game.
+//! - [`screen`] is the full screen of the quests and the achievements; [`hud`] is the line of
+//!   the current step over the game.
 //!
 //! The journey reads the areas under it and none of them knows it. A deed is read from the
 //! state of the game where it can be, so a world saved before the journey is credited with

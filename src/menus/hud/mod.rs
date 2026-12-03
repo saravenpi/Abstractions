@@ -191,7 +191,8 @@ fn readouts(app: &mut App) {
         (panel::refresh, panel::spool, switch::write).run_if(every()),
         prompt::update.run_if(every()),
         prompt::taught::count
-            .run_if(resource_exists::<Messages<Foraged>>.and(resource_exists::<Messages<Knocked>>)),
+            .run_if(resource_exists::<Messages<Foraged>>)
+            .run_if(resource_exists::<Messages<Knocked>>),
         marks.in_set(MarkerSet::Show),
         weather,
         banner::watch,

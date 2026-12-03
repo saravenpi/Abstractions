@@ -80,6 +80,7 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
+use crate::craft::pack::{Foraged, Knocked};
 use crate::screens::{Screen, in_control};
 use crate::ui::{OverWorld, theme};
 
@@ -189,6 +190,8 @@ fn readouts(app: &mut App) {
     let playing = (
         (panel::refresh, panel::spool, switch::write).run_if(every()),
         prompt::update.run_if(every()),
+        prompt::taught::count
+            .run_if(resource_exists::<Messages<Foraged>>.and(resource_exists::<Messages<Knocked>>)),
         marks.in_set(MarkerSet::Show),
         weather,
         banner::watch,

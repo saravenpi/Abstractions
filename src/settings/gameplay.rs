@@ -129,6 +129,9 @@ pub struct Gameplay {
     pub outline: super::Outline,
     /// How strongly the HUD shows the blows the robot takes.
     pub hit_indicators: super::HitIndicators,
+    /// Blows the player has landed by holding the left mouse button, counted up to the number past
+    /// which the prompt stops naming the hold.
+    pub held_blows: u8,
 }
 
 impl Gameplay {
@@ -157,6 +160,7 @@ impl Default for Gameplay {
             flashes: super::Flashes::Full,
             outline: super::Outline::Subtle,
             hit_indicators: super::HitIndicators::Full,
+            held_blows: 0,
         }
     }
 }

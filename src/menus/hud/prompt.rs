@@ -7,8 +7,11 @@
 
 mod cue;
 mod said;
+pub(super) mod taught;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_taught;
 
 use bevy::prelude::*;
 
@@ -215,7 +218,8 @@ pub(super) fn update(
     texts: Texts,
 ) {
     let labels = reach.labels.get();
-    let cap = |cue: Option<Cue>| cue.map_or(String::new(), |cue| cue.label(&labels));
+    let held = reach.settings.gameplay.held_blows;
+    let cap = |cue: Option<Cue>| cue.map_or(String::new(), |cue| cue.cap(&labels, held));
     let state = reach.state();
     let first = choose(&state).map(|(key, words)| (cap(key), words));
     let second = beside(&state).map(|(key, words)| (cap(Some(key)), words));

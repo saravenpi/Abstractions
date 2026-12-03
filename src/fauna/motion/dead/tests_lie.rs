@@ -1,12 +1,14 @@
 //! Tests of how a dead body lies: every body the generator makes rests on the ground and none of it
-//! is under it, the feet, the head and the tail lie on the ground, the head lies lower than the torso,
-//! the legs lie bent, and one carcass key always lies the same, however the animal stood as it died.
+//! is under it, the feet, the head and the tail lie on the ground or on a limb, the head lies lower
+//! than the torso, the legs lie bent, and one carcass key always lies the same, however the animal
+//! stood as it died.
 
 use bevy::math::Vec3;
 
 use super::super::pose::Placed;
 use super::super::rig::Motion;
 use super::hull::{Shape, locals, lowest};
+use super::pill::overlap;
 use super::rig::{KEYS, bodies, built, quadruped};
 use super::tune::CLEAR;
 use super::{Fall, lain};
@@ -14,6 +16,9 @@ use crate::life::body::{Body, PartKind};
 
 /// Metres over the ground within which a part rests on it.
 const ON: f32 = 0.06;
+
+/// Metres apart within which two limbs rest on each other.
+const REST: f32 = 0.01;
 
 /// Returns the height of the lowest point of each part of `body` posed `pose` as the carcass `key` lies.
 fn lows(body: &Body, pose: &[Placed], key: u64) -> Vec<f32> {
@@ -30,6 +35,22 @@ fn ends(shape: &Shape) -> Vec<usize> {
     let n = shape.limp.len();
     let hung = |i: usize| (i + 1..n).any(|c| shape.limp[c] && shape.parents[c] == Some(i));
     (1..n).filter(|&i| shape.limp[i] && !hung(i)).collect()
+}
+
+/// Returns whether part `i` of `shape` lying as `pose` rests on another limb it is not joined to: its
+/// capsule within [`REST`] of that limb's. A foot of the upper side that lies across a leg of the lower
+/// side rests on it, a limb thickness over the ground, as the module says: on the ground or on the
+/// body.
+fn propped(shape: &Shape, pose: &[Placed], i: usize) -> bool {
+    let Some(mine) = shape.pills[i].map(|p| p.at((pose[i].0, pose[i].1))) else {
+        return false;
+    };
+    let other = |j: usize| shape.pills[j].map(|p| p.at((pose[j].0, pose[j].1)));
+    let loose = |j: &usize| shape.joined[i] >> j & 1 == 0;
+    (0..pose.len().min(64))
+        .filter(loose)
+        .filter_map(other)
+        .any(|p| overlap(&mine, &p) > -REST)
 }
 
 /// Every body the generator makes, laid with any key, rests on the ground with no part under it.
@@ -51,8 +72,8 @@ fn every_body_rests_on_the_ground() {
     }
 }
 
-/// A dead quadruped rests each foot, its head and its tail tip on the ground, its head lower than its
-/// torso, and lies no higher than it stood at the hips.
+/// A dead quadruped rests each foot, its head and its tail tip on the ground, or a foot of the upper
+/// side on a leg under it, its head lower than its torso, and lies no higher than it stood at the hips.
 #[test]
 fn the_feet_the_head_and_the_tail_lie_on_the_ground() {
     for necks in [1, 4] {
@@ -63,7 +84,7 @@ fn the_feet_the_head_and_the_tail_lie_on_the_ground() {
             let lows = lows(&body, &pose, key);
             for i in ends(&shape) {
                 assert!(
-                    lows[i] < ON,
+                    lows[i] < ON || propped(&shape, &pose, i),
                     "{necks} necks, key {key}: part {i} lies {} m up",
                     lows[i]
                 );

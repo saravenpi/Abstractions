@@ -82,7 +82,7 @@ fn a_weapon_warns_only_on_a_defended_species() {
     );
     let worn = horn(&calm, own, 1.0);
     assert!(
-        worn.iter().zip(own).all(|(w, o)| w >= o),
+        worn.iter().zip(own).all(|(w, o)| *w >= o),
         "a worn tip {worn:?} is darker"
     );
     assert!(value(worn) > value(own), "a worn tip is not paler");

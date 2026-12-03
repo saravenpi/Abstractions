@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The load row of the Pack tab reads "Carried 23.0 of 25.0 kg" beside its meter, turns to the warning tone from nine tenths of what you can carry, and says "Too heavy: 26.6 of 25.0 kg" past it.
 - The details of a stone, a firearm or an armour piece no longer draw a meter over its label: "Hardness", "Toughness", "Velocity" and "Defense" sit in a label column wide enough for them, with the meter and the value after it, at every interface size.
 - Taking a thing from the ground weighs it against what you can carry, alone as online. Online, a take over the limit used to be granted and then dropped again at your feet without a word; now the take is refused with "Too heavy: the chest weighs 2 kg, room for 0.4 kg. Drop something first", and a rest that still does not fit says it lies at your feet.
 - H on a placed chest, torch or workbench puts it in your pack with everything the chest held, alone and online. It no longer drops it on the ground in front of you. When the pack cannot carry it, the chest stays where it stands and a toast says why with the numbers, such as "Too heavy: 26.6 of 25.0 kg with the chest. Drop something first".

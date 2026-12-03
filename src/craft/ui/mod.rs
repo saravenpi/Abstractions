@@ -46,6 +46,7 @@ mod keys;
 mod kind;
 pub mod legend;
 mod lines;
+mod load;
 mod make;
 pub mod models;
 mod models_geom;
@@ -105,6 +106,8 @@ mod tests_keys;
 mod tests_letters;
 #[cfg(test)]
 mod tests_lines;
+#[cfg(test)]
+mod tests_load;
 #[cfg(test)]
 mod tests_offer;
 #[cfg(test)]

@@ -8,6 +8,7 @@ use super::catalog_view::RecipesOnly;
 use super::click::Press;
 use super::here::Here;
 use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
+use super::load::load_bar;
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{
@@ -18,8 +19,7 @@ use crate::craft::build::Place;
 use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
-use crate::ui::units::fixed;
-use crate::ui::{Icon, Role, Tone, action, meter, notice_row, text, theme};
+use crate::ui::{Icon, Role, Tone, action, notice_row, text, theme};
 
 /// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
 fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note: &str) {
@@ -34,31 +34,6 @@ fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note:
         let words = text(note, Role::Small, theme::TEXT);
         parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
     }
-}
-
-/// Spawns the carry-load summary bar under `parent`: label, meter and carried over capacity.
-fn load_bar(parent: &mut ChildSpawnerCommands, burden: &Burden) {
-    let share = if burden.capacity > f32::EPSILON {
-        (burden.load / burden.capacity).clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let color = if burden.load > burden.capacity {
-        theme::WARN
-    } else {
-        theme::TEXT
-    };
-    let words = format!(
-        "{} / {} kg",
-        fixed(burden.load, 1),
-        fixed(burden.capacity, 1)
-    );
-    parent.spawn((
-        text("Load", Role::Small, theme::TEXT_2),
-        TextLayout::no_wrap(),
-    ));
-    parent.spawn(meter(theme::span(3), share));
-    parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }
 
 /// What a holder is filled from: the scene, the pack, the bench, the place and the station in

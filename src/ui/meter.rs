@@ -29,13 +29,18 @@ pub struct Stat;
 /// A meter `width` pixels wide filled to `share`, 0 to 1: the filled part in `TEXT` over the rest
 /// in `HAIRLINE`, the track of every bar.
 pub fn meter(width: f32, share: f32) -> impl Bundle {
+    meter_tinted(width, share, theme::TEXT)
+}
+
+/// A meter like [`meter`] whose filled part is `fill`: `WARN` where the share means a warning.
+pub fn meter_tinted(width: f32, share: f32, fill: Color) -> impl Bundle {
     let node = Node {
         width: px(width),
         height: px(METER),
         flex_shrink: 0.0,
         ..default()
     };
-    let fill = Node {
+    let filled = Node {
         width: percent(share.clamp(0.0, 1.0) * 100.0),
         height: percent(100),
         ..default()
@@ -43,7 +48,7 @@ pub fn meter(width: f32, share: f32) -> impl Bundle {
     (
         node,
         BackgroundColor(theme::HAIRLINE),
-        children![(fill, BackgroundColor(theme::TEXT))],
+        children![(filled, BackgroundColor(fill))],
     )
 }
 

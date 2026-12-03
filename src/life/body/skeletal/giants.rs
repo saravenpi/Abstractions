@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 
 use super::super::frame::aim;
 use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, legs, seat, spaced, stance};
+use super::super::leg::{LegSpec, PACED, legs, seat, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, plates, sail, tail};
@@ -20,13 +20,15 @@ pub(super) fn has(m: &Make, kind: FeatureKind) -> bool {
 
 /// Adds the quadruped torso `body` on four pillar legs of length `leg` and thigh radius `radius`, with
 /// front knees forward and hind knees back. Returns the torso index.
+///
+/// The fore and hind hips stand at most [`PACED`] hip heights apart, so the body paces: a body whose
+/// hips stood a little more than a hip height apart, as a box torso or a shelled one seats them, put
+/// its fore and hind feet into each other at a gallop.
 pub(super) fn four(m: &mut Make, body: Part, leg: f32, radius: f32) -> u8 {
     let extent = body.size;
-    let hip = seat(
-        &body,
-        Vec3::new(0.32 * extent.x, -0.3 * extent.y, 0.34 * extent.z),
-        radius,
-    );
+    let at = Vec3::new(0.32 * extent.x, -0.3 * extent.y, 0.34 * extent.z);
+    let hip = seat(&body, at, radius);
+    let hip = hip.with_z(hip.z.min(0.5 * PACED * stance(leg, 0.0)));
     let torso = m
         .kit
         .add(None, body.at(Vec3::Y * (stance(leg, 0.0) - hip.y)));

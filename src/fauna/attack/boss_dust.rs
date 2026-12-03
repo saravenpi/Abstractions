@@ -67,6 +67,7 @@ pub fn fleck(burst: &Burst, (i, count): (usize, usize)) -> Fling {
         colour: burst.colour,
         wet: burst.wet,
         tag: None,
+        ground: None,
     }
 }
 

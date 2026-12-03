@@ -139,7 +139,8 @@ fn slot_grid_caps_at_64_and_migrates_legacy_saves() {
     assert_eq!(migrated.count_of(&Stuff::Mineral(Mineral::Basalt)), 12);
 }
 
-/// Slot manipulation supports swap/merge, half split, hotbar quick-move, and category sorting.
+/// Slot manipulation supports swap/merge, half split, hotbar quick-move, and category sorting. A
+/// pick-up fills the hotbar first, so the quick-move goes from the hotbar to the pack.
 #[test]
 fn slot_ops_swap_split_quick_move_and_sort() {
     let mut p = Pack::default();
@@ -153,15 +154,15 @@ fn slot_ops_swap_split_quick_move_and_sort() {
         Mineral::Basalt.material(),
         6,
     );
-    assert!(p.grid[6].is_some() && p.grid[7].is_some());
-    assert!(p.quick_move(6));
-    assert!(p.grid[0].is_some() && p.grid[6].is_none());
-    let taken = p.split_slot(0).expect("half");
+    assert!(p.grid[0].is_some() && p.grid[1].is_some() && p.grid[6].is_none());
+    assert!(p.quick_move(0));
+    assert!(p.grid[6].is_some() && p.grid[0].is_none());
+    let taken = p.split_slot(6).expect("half");
     let SlotEntry::Stack { count, .. } = taken else {
         panic!("expected stack");
     };
     assert_eq!(count, 5);
-    assert!(p.swap_slots(0, 8));
+    assert!(p.swap_slots(6, 8));
     p.sort_grid();
-    assert!(p.grid[6].is_some() && p.grid[7].is_some());
+    assert!(p.grid[6].is_some() && p.grid[7].is_none() && p.grid[1].is_some());
 }

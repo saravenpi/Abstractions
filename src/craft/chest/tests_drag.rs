@@ -36,7 +36,7 @@ fn app() -> App {
         id: Some(id),
         selected: None,
     };
-    let from = ChestCursor::Pack(BAR_SLOTS);
+    let from = ChestCursor::Pack(0);
     assert!(ui_ops::click_slot(
         &mut world, &mut pack, &mut open, from, true
     ));

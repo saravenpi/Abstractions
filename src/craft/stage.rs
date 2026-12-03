@@ -1,9 +1,9 @@
 //! Shared test setups of the pack, the harvest and the workshop: a carried pack, home and a heavy
-//! world, and the life of a real home planet.
+//! world, the life of a real home planet, and a pack whose stuff lies in the grid.
 
 use crate::craft::build::Place;
 use crate::craft::matter::{Class, Grade, Mineral, Stuff, Treatments};
-use crate::craft::pack::{Pack, Stack};
+use crate::craft::pack::{BAR_SLOTS, Pack, Stack};
 use crate::life::{self, Life};
 use crate::universe::Universe;
 
@@ -55,7 +55,18 @@ pub fn pack() -> Pack {
     ] {
         pack.stow(stack, f32::INFINITY);
     }
+    in_grid(&mut pack);
     pack
+}
+
+/// Moves what a pick-up put on the hotbar of `pack` into the pack grid, slot by slot in order,
+/// for setups that keep the hotbar free: the first hotbar slot lands in the first grid slot.
+pub fn in_grid(pack: &mut Pack) {
+    for at in 0..BAR_SLOTS {
+        if pack.grid[at].is_some() {
+            pack.quick_move(at);
+        }
+    }
 }
 
 /// Returns the life of the first home planet among the first universes that has animals with

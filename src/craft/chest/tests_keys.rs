@@ -10,7 +10,7 @@ use super::ui_keys::{SORT_KEY, STACK_KEY, asked, keys};
 use super::{ChestCursor, ChestWorld, OpenChest, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::matter::{Stuff, WoodKind};
-use crate::craft::pack::{BAR_SLOTS, Pack};
+use crate::craft::pack::Pack;
 use crate::universe::BodyId;
 
 /// Returns an app with an open chest that holds 40 planks in its first slot, a pack that carries
@@ -27,7 +27,7 @@ fn app() -> App {
     let planks = (Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material());
     let mut pack = Pack::default();
     pack.add_stack(planks.0, planks.1, 40);
-    let from = ChestCursor::Pack(BAR_SLOTS);
+    let from = ChestCursor::Pack(0);
     assert!(ui_ops::click_slot(
         &mut world, &mut pack, &mut open, from, true
     ));

@@ -31,7 +31,8 @@ impl Pack {
         }
     }
 
-    /// Returns the slots in the order things are stowed: the grid and the backpack rows, then the hotbar.
+    /// Returns the slots in the order things are taken out and armour is put away: the grid and the
+    /// backpack rows, then the hotbar, so the hotbar keeps what the player put there longest.
     pub(super) fn stowing(&self) -> Chain<Range<usize>, Range<usize>> {
         (BAR_SLOTS..self.grid.len()).chain(0..BAR_SLOTS)
     }

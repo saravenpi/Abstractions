@@ -13,6 +13,7 @@ use crate::audio::AudioCue;
 use crate::craft::ground::Shed;
 use crate::craft::matter::{Stuff, WoodKind};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::craft::stage::in_grid;
 
 /// The first grid slot, with 40 planks.
 pub const PLANKS: usize = BAR_SLOTS;
@@ -29,6 +30,7 @@ pub fn app() -> App {
     let mut pack = Pack::default();
     pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 40);
     pack.add_stack(Stuff::Wood(WoodKind::Log), WoodKind::Log.material(), 10);
+    in_grid(&mut pack);
     let mut app = App::new();
     app.add_plugins(StatesPlugin)
         .init_state::<Workshop>()

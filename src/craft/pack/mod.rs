@@ -36,6 +36,8 @@ mod tests_ladder;
 #[cfg(test)]
 mod tests_lend;
 #[cfg(test)]
+mod tests_order;
+#[cfg(test)]
 mod tests_pick;
 
 pub use bar::{Bar, SLOTS};

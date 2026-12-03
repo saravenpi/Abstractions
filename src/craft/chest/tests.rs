@@ -9,7 +9,7 @@ use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_ops};
 use crate::craft::build::{Intent, solve};
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
-use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::craft::pack::{Pack, SlotEntry};
 use crate::craft::stage::{earth, pack};
 use crate::saves::WorldSave;
 use crate::universe::BodyId;
@@ -122,7 +122,7 @@ fn transfer_split_quick_stack_sort() {
         &mut world,
         &mut inv,
         &mut open,
-        ChestCursor::Pack(BAR_SLOTS),
+        ChestCursor::Pack(0),
         true
     ));
     assert_eq!(inv.count_of(&plank), 0);

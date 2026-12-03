@@ -100,7 +100,7 @@ fn geared() -> Pack {
     assert!(pack.equip_armor_from_slot(BAR_SLOTS));
     let rucksack = Stuff::Backpack(Bag::Rucksack);
     pack.add_stack(rucksack, Bag::Rucksack.material(), 1);
-    assert_eq!(pack.wear_backpack(BAR_SLOTS), Ok(Bag::Rucksack));
+    assert_eq!(pack.wear_backpack(0), Ok(Bag::Rucksack));
     pack
 }
 

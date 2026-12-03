@@ -63,7 +63,8 @@ fn put_down_on_another_item_swaps_and_holds_it() {
 }
 
 /// A stack put down on one of its kind merges up to the stack limit; on a full stack of its kind
-/// nothing moves and the pointer keeps it.
+/// nothing moves and the pointer keeps it. Planks picked up past a full stack go to the first
+/// empty hotbar slot.
 #[test]
 fn a_stack_merges_and_keeps_the_rest() {
     let mut app = app();
@@ -76,12 +77,10 @@ fn a_stack_merges_and_keeps_the_rest() {
     click(&mut app, FREE, false);
     assert_eq!((units(&app, PLANKS), units(&app, FREE)), (0, 40));
     let mut app = super::rig::app();
-    let full = {
-        let mut pack = app.world_mut().resource_mut::<Pack>();
-        pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 40);
-        pack.grid.iter().rposition(|slot| slot.is_some())
-    };
-    let extra = full.expect("the planks that did not fit the first stack");
+    let planks = (Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material());
+    let mut pack = app.world_mut().resource_mut::<Pack>();
+    assert_eq!(pack.add_stack(planks.0, planks.1, 40), 40);
+    let extra = 0;
     assert_eq!((units(&app, PLANKS), units(&app, extra)), (64, 16));
     click(&mut app, extra, false);
     click(&mut app, PLANKS, false);

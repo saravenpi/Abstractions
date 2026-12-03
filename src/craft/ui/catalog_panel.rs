@@ -12,6 +12,7 @@ use super::keys::{Bind, ORE_KEY, RECIPE_BINDS};
 use super::link::{hint_row, track_button};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
+use super::turn::Turning;
 use crate::craft::build::catalog::{Blueprint, IngredientNeed};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::catalog_ore::made_of;
@@ -138,7 +139,10 @@ pub fn recipe_head(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench
             ..default()
         },
     );
-    let picture = preview_badge(output_preview(bp, made), 56.0, false);
+    let picture = (
+        Turning,
+        preview_badge(output_preview(bp, made), 56.0, false),
+    );
     parent.spawn((row, children![picture, name]));
 }
 

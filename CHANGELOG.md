@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Track a recipe with F in the Workshop. Its name and ingredients stay on the HUD under the quest step while you walk or swim, with a check on each one you hold and where to find the first missing one on this planet. Making it stops the tracking.
 - The journey has a Mine branch: Stone pick, Copper, Copper pick, Iron pick, Corundum pick and Diamond hard, each saying how deep its pick digs. The quests of the first hour go on after the first tool: make a stone pickaxe, dig copper 0.6 m down, make a copper pickaxe.
 - The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
-- The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m."
+- The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m." Its picture at the top of the recipe panel turns once around.
 
 ### Changed
 

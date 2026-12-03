@@ -1,12 +1,13 @@
-//! Tests of the weapons and the wear of a coat: a weapon wears the warning colour on its tip only on a
-//! defended species and a worn pale tip on others, and scars grow with age and on the largest animal.
+//! Tests of the weapons, the wear and the membranes of a coat: a weapon wears the warning colour on its
+//! tip only on a defended species and a worn pale tip on others, scars grow with age and on the
+//! largest animal, and a bare fan is a membrane.
 
 use bevy::math::{Quat, Vec3};
 
 use super::fine::quadruped;
 use super::rig::value;
 use crate::life::body::fine::zone::{Bone, Genes, Spot, colour, worn};
-use crate::life::body::fine::{Cover, Look};
+use crate::life::body::fine::{Cover, Look, wear};
 use crate::life::body::{FeatureKind, PartKind, ShapeKind, frame};
 use crate::life::{Guild, Reaction, Species};
 
@@ -34,7 +35,7 @@ fn scarred(species: &Species, age: f32) -> usize {
     count
 }
 
-/// Returns a horn of a defended species and of a calm one, alike but for venom, each by its genes.
+/// Returns the genes of a calm species and of one alike but venomous.
 fn kin() -> (Genes, Genes) {
     let mut calm = quadruped(Guild::Grazer);
     calm.body.features.retain(|f| f.kind != FeatureKind::Spike);
@@ -101,4 +102,22 @@ fn scars_grow_with_age_and_on_the_largest_animal() {
         "the largest animal has {crowned}, a hunter {old}"
     );
     assert!(Genes::of(&Look::of(&boss)).wear > Genes::of(&Look::of(&hunter)).wear);
+}
+
+#[test]
+fn a_bare_fan_is_a_membrane_and_a_furred_one_stays_fur() {
+    let mut skinned = quadruped(Guild::Grazer);
+    skinned.history.mass = 4000.0;
+    let mut furred = quadruped(Guild::Grazer);
+    furred.tolerance.cold = 240.0;
+    for (mut species, fan) in [(skinned, Cover::Membrane), (furred, Cover::Fur)] {
+        let torso = species
+            .body
+            .parts
+            .iter()
+            .position(|p| p.kind == PartKind::Torso);
+        let torso = torso.expect("a quadruped has a torso");
+        species.body.parts[torso].shape = ShapeKind::Fan;
+        assert_eq!(wear(&species, torso), Some(fan));
+    }
 }

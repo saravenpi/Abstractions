@@ -1,11 +1,11 @@
-//! The coat of a part: which covering its tissue grows, fur, scales, bare skin, shell or horn, and the
-//! colour of every point of it, painted by body region in the frame of the body.
+//! The coat of a part: which covering its tissue grows, fur, scales, bare skin, shell, horn or a thin
+//! membrane, and the colour of every point of it, painted by body region in the frame of the body.
 
 use bevy::math::Vec3;
 
-use super::Look;
 use super::tune::FUR_TILE;
 use super::zone::{self, Bone, Genes, MEAN_AGE};
+use super::{Look, clad};
 use crate::life::body::{Part, PartKind};
 use crate::life::{Habitat, Species, Tissue, TissueKind};
 
@@ -35,11 +35,13 @@ pub enum Cover {
     Slick,
     /// The wet surface of an eye.
     Eye,
+    /// A thin sheet of skin that light shines through: a bare wing, a fin or a frill.
+    Membrane,
 }
 
 impl Cover {
     /// Every covering, in the order of their numbers.
-    pub const ALL: [Cover; 7] = [
+    pub const ALL: [Cover; 8] = [
         Cover::Fur,
         Cover::Scales,
         Cover::Skin,
@@ -47,6 +49,7 @@ impl Cover {
         Cover::Horn,
         Cover::Slick,
         Cover::Eye,
+        Cover::Membrane,
     ];
 }
 
@@ -132,7 +135,7 @@ impl Coat {
             bone,
             index: index as u8,
             own: tissue.colour,
-            cover: cover(look.species, tissue),
+            cover: clad(look.species, &body.parts[index], tissue),
             up: bone.rest.1.inverse() * Vec3::Y,
             shells: true,
         }

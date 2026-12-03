@@ -29,8 +29,8 @@ pub use fur::{PLAIN, layer, strand};
 pub use sheet::Skin;
 
 use super::paint::soup_toned;
-use super::{PartKind, ShapeKind};
-use crate::life::Species;
+use super::{Part, PartKind, ShapeKind};
+use crate::life::{Species, Tissue};
 use crate::universe::hash::child;
 
 /// Salt of the dice of the near look of a species, apart from the other uses of its seed.
@@ -112,6 +112,14 @@ pub fn wear(species: &Species, index: usize) -> Option<Cover> {
     let tissue = tissue(species, part)?;
     Some(match part.kind {
         PartKind::Eye => Cover::Eye,
-        _ => cover(species, tissue),
+        _ => clad(species, part, tissue),
     })
+}
+
+/// Returns what covers `part` of `species` made of `tissue`: a bare or scaled fan is a membrane.
+pub fn clad(species: &Species, part: &Part, tissue: &Tissue) -> Cover {
+    match (cover(species, tissue), part.shape) {
+        (Cover::Skin | Cover::Scales, ShapeKind::Fan) => Cover::Membrane,
+        (cover, _) => cover,
+    }
 }

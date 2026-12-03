@@ -90,7 +90,9 @@ pub fn colour(
     let region = bone.region(spot);
     let lift = spot.normal.y;
     let base = match cover {
-        Cover::Fur | Cover::Scales | Cover::Skin => hide(genes, spot, region, age),
+        Cover::Fur | Cover::Scales | Cover::Skin | Cover::Membrane => {
+            hide(genes, spot, region, age)
+        }
         Cover::Shell => toward(own, 1.0 - genes.counter * SHELL_COUNTER * lift),
         Cover::Horn | Cover::Slick | Cover::Eye => own,
     };

@@ -60,15 +60,13 @@ fn image() -> Image {
     image
 }
 
-/// Returns the material of fur with its texture added to `images`: matt, cut away where the texture
-/// is not whole, and as bright on average as the plain material drawn from afar.
-pub fn material(images: &mut Assets<Image>) -> StandardMaterial {
+/// Returns `plain`, the finish of fur, with the fur texture added to `images`: cut away where the
+/// texture is not whole, and as bright on average as the plain material drawn from afar.
+pub fn material(images: &mut Assets<Image>, plain: StandardMaterial) -> StandardMaterial {
     StandardMaterial {
         base_color: Color::linear_rgb(FUR_LIFT, FUR_LIFT, FUR_LIFT),
         base_color_texture: Some(images.add(image())),
-        perceptual_roughness: 0.95,
-        reflectance: 0.2,
         alpha_mode: AlphaMode::Mask(0.5),
-        ..default()
+        ..plain
     }
 }

@@ -28,7 +28,7 @@ fn a_shared_key_inside_one_group_is_a_conflict() {
     assert!(!conflicted(&keys, Bind::Thrust) && !conflicted(&keys, Bind::Back));
     assert_eq!(
         conflict_line(&keys, &KeyLabels::default()),
-        "W is bound to both \"Forward\" and \"Jump\""
+        "\u{27E6}W\u{27E7} is bound to both \"Forward\" and \"Jump\""
     );
     set_key(&mut s, Bind::Engage, KeyCode::KeyJ);
     let found = conflicts(&s.controls.keys);

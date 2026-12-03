@@ -85,7 +85,12 @@ fn rename() -> impl Bundle {
 
 /// The two answers to the delete question. Keeping is the one selected first.
 fn delete() -> impl Bundle {
-    let remove = action(Icon::Trash, "Delete for good", "Right, Enter", Tone::Danger);
+    let remove = action(
+        Icon::Trash,
+        "Delete for good",
+        "Right then Enter",
+        Tone::Danger,
+    );
     (
         Bar::Delete,
         strip(),

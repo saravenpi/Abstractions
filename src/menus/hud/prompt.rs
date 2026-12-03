@@ -26,7 +26,7 @@ use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::Orbital;
 use crate::space::{Location, Travel};
-use crate::ui::{HINT_GAP, KEY_GAP, Role, text, theme};
+use crate::ui::{HINT_GAP, KEY_GAP, KeyWords, theme};
 use crate::universe::Universe;
 use crate::wind::Thickness;
 
@@ -46,17 +46,16 @@ pub(super) struct PromptKey(usize);
 /// sentence, and the words.
 type Shown = [Option<(String, String)>; 2];
 
-/// The row of the prompt: the words of a hint, then the key that does it, and the same for a
-/// second hint a legend gap after the first. It has no panel behind it, and it is hidden until
-/// there is something to say.
+/// The row of the prompt: the words of a hint, then the key that does it in a keycap, and the
+/// same for a second hint a legend gap after the first. A key named in a sentence is a keycap
+/// too. It has no panel behind it, and it is hidden until there is something to say.
 fn row() -> impl Bundle {
     let hint = |at: usize| {
         let apart = Node {
             margin: UiRect::left(px([0.0, HINT_GAP - KEY_GAP][at])),
             ..default()
         };
-        let said = text("", Role::Small, theme::TEXT);
-        (PromptAction(at), apart, said, TextLayout::no_wrap())
+        (PromptAction(at), apart, KeyWords::words("", theme::TEXT))
     };
     let cap = |at: usize| (PromptKey(at), Node::default(), super::switch::cap());
     (
@@ -171,8 +170,7 @@ type Texts<'w, 's> = (
         's,
         (
             &'static PromptAction,
-            &'static mut Text,
-            &'static mut TextColor,
+            &'static mut KeyWords,
             &'static mut Node,
         ),
         (Without<PromptKey>, Without<Prompt>),
@@ -190,12 +188,11 @@ type Texts<'w, 's> = (
 /// a block, and in `TEXT` when it only tells a state.
 fn write((wanted, warning): (&Shown, bool), (mut actions, mut keys): Texts) {
     let on = |shown: bool| [Display::None, Display::Flex][usize::from(shown)];
-    for (at, mut text, mut color, mut node) in &mut actions {
+    for (at, mut said, mut node) in &mut actions {
         let hint = wanted[at.0].as_ref();
         let (cap, words) = hint.map_or(("", ""), |(cap, words)| (cap.as_str(), words.as_str()));
         let tone = [theme::TEXT, theme::WARN][usize::from(cap.is_empty() && warning)];
-        text.set_if_neq(Text(words.to_string()));
-        color.set_if_neq(TextColor(tone));
+        said.set_if_neq(KeyWords::words(words, tone));
         node.display = on(hint.is_some());
     }
     for (at, mut text, mut node) in &mut keys {

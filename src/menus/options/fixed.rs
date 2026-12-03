@@ -59,3 +59,21 @@ pub fn clashes(keys: &Keymap) -> Vec<(Bind, &'static str)> {
         })
         .collect()
 }
+
+/// Returns the key bound to jumping.
+fn jump(keys: &Keymap) -> KeyCode {
+    keys.jump
+}
+
+/// Returns the key bound to sprinting.
+fn sprint(keys: &Keymap) -> KeyCode {
+    keys.sprint
+}
+
+/// What a bound key on foot does besides its own action, in the air or in a fall: the binding
+/// it reads and what it does.
+pub const FOOT_HELD: [(fn(&Keymap) -> KeyCode, &str); 3] = [
+    (jump, "In the air: spread or fold the wings"),
+    (sprint, "In a fall: the boots brake"),
+    (sprint, "With the wings out: boost"),
+];

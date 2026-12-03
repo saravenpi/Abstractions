@@ -44,7 +44,7 @@ fn the_conflict_check_sees_fixed_keys() {
     assert!(conflicted(&keys, Bind::Mend));
     assert_eq!(
         conflict_line(&keys, &KeyLabels::default()),
-        "H is kept for \"Break, dig, chop\" and bound to \"Mend a part\""
+        "\u{27E6}H\u{27E7} is kept for \"Break, dig, chop\" and bound to \"Mend a part\""
     );
     set_key(&mut s, Bind::Mend, KeyCode::KeyU);
     set_key(&mut s, Bind::Wings, KeyCode::Digit3);

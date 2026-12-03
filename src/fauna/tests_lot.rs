@@ -8,6 +8,7 @@ use bevy::math::DVec3;
 use super::herds::{Land, herd_arc, read};
 use super::rig::{SEED, START, herd_of, planet};
 use super::senses::stance::plant_eater;
+use super::tune::LOT_CLEAR;
 use crate::life::herd::{Herd, Search, Watch};
 use crate::life::{Life, Species};
 use crate::universe::{PlanetSpec, Universe};
@@ -55,9 +56,10 @@ fn based(globe: &Arc<Globe>, at: DVec3) -> Arc<Globe> {
     Arc::new(globe.as_ref().clone().reserving(reserve))
 }
 
-/// A walking herd of plant eaters, which no chase bends, is given a base on a stretch it walks well away
-/// from its home: with the ground of the base reserved, its centre never comes over the footprint in
-/// the two and a half hours looked at, though without it the herd walked right across it.
+/// A walking herd of plant eaters, which no chase bends, is given a base on the walked stretch farthest
+/// from its home, which lies past the footprint and its clearance so the base leaves the home free: with
+/// the ground of the base reserved, its centre never comes over the footprint in the two and a half
+/// hours looked at, though without it the herd walked right across it.
 #[test]
 fn a_herd_walks_round_the_ground_of_the_base() {
     let (body, globe, life) = planet(true);
@@ -67,11 +69,13 @@ fn a_herd_walks_round_the_ground_of_the_base() {
     let herd = herd_of(&globe, &life, body, grazes).expect("a herd of plant eaters");
     let radius = globe.radius();
     let before = walk(&globe, (&life, &spec), herd.id, herd.centre);
-    let away = |h: &&Herd| h.speed > 0.1 && herd_arc(h.centre, h.home) * radius > 2.5 * FOOTPRINT;
+    let out = |h: &Herd| herd_arc(h.centre, h.home) * radius;
     let crossed = before
         .iter()
-        .find(away)
-        .expect("the herd walks away from its home");
+        .filter(|h| h.speed > 0.1)
+        .max_by(|a, b| out(*a).total_cmp(&out(*b)))
+        .filter(|h| out(*h) > FOOTPRINT + LOT_CLEAR)
+        .expect("the herd walks past a footprint from its home");
     let after = walk(
         &based(&globe, crossed.centre),
         (&life, &spec),

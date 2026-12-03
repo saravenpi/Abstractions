@@ -75,13 +75,16 @@ impl Drape<'_> {
 
     /// Returns part `i` hanging from `at`, turned by `carried` as its parent carries it, swung so that
     /// its axis points `down` radians under its heading, a negative angle pointing over it, its heading
-    /// turned `twist` radians about the vertical past its bend.
+    /// turned `twist` radians about the vertical past its bend. A knee only twists further the way it
+    /// folds: a twist the other way undid the fold, and the leg lay straight.
     fn aim(&self, i: usize, (at, carried): (Vec3, Quat), (down, twist): (f32, f32)) -> Quat {
         let dir = carried * self.shape.axes[i];
         let out = (at - self.middle).with_y(0.0).normalize_or_zero();
         let ahead = (dir.with_y(0.0) + out * OUT).normalize_or(Vec3::NEG_Z);
         let (angle, toward) = self.bends[i];
         let side = ahead.cross(toward).y.signum() * f32::from(u8::from(toward != Vec3::ZERO));
+        let knee = matches!(self.shape.roles[i], Role::Bone(_, bone) if bone > 0) && angle > 0.0;
+        let twist = [twist, twist.abs() * side][usize::from(knee)];
         let ahead = Quat::from_rotation_y(angle * side + twist) * ahead;
         let to = ahead * down.cos() + Vec3::NEG_Y * down.sin();
         Quat::from_rotation_arc(dir, to.normalize_or(dir)) * carried
@@ -96,8 +99,9 @@ impl Drape<'_> {
     }
 
     /// Returns whether part `i` hanging from `at` turned by `rot` keeps off the ground, and leaves each
-    /// limp part that hangs from it a way to keep off the ground too.
-    fn clear(&self, i: usize, (at, rot): (Vec3, Quat)) -> bool {
+    /// limp part that hangs from it a way to keep off the ground and out of the parts of `near` too: a
+    /// thigh laid so that every way of its shin went into the leg under it left the shin in that leg.
+    fn clear(&self, i: usize, (at, rot): (Vec3, Quat), near: Near) -> bool {
         if lowest(&self.shape.group[i], (at, rot)) < CLEAR {
             return false;
         }
@@ -110,7 +114,8 @@ impl Drape<'_> {
             (0..TRIES).any(|n| {
                 let down = -RISE + (most + RISE) * n as f32 / (TRIES - 1) as f32;
                 let rot = self.aim(c, (base, carried), (down, 0.0));
-                lowest(&shape.group[c], (base, rot)) >= CLEAR
+                let free = near.is_none_or(|n| worst(shape, c, (base, rot), n).is_none());
+                free && lowest(&shape.group[c], (base, rot)) >= CLEAR
             })
         })
     }
@@ -123,7 +128,7 @@ impl Drape<'_> {
         let ok = |down: f32| {
             let rot = aim(down);
             let free = near.is_none_or(|n| worst(self.shape, i, (held.0, rot), n).is_none());
-            free && self.clear(i, (held.0, rot))
+            free && self.clear(i, (held.0, rot), near)
         };
         let most = self.most(i);
         if ok(most) {

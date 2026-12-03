@@ -14,10 +14,10 @@ use super::pounce::attack;
 use super::touch::rod;
 use super::tune::{CONTACT, SPREAD, WEIGHT};
 use super::{Attacking, Dead};
-use crate::audio::Impact;
+use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
 use crate::avatar::{Avatar, AvatarPose};
-use crate::combat::{Phase, Swing};
+use crate::combat::{Evade, Phase, Swing};
 use crate::condition::tune::{BLUNT, CUT, PLATE};
 use crate::condition::{Condition, Part};
 use crate::fauna::beast::Beast;
@@ -84,8 +84,10 @@ fn provoke(app: &mut App, past: f32) -> Option<(Vec3, Vec3)> {
     found
 }
 
-/// Runs the attacks alone for `seconds`, in frames of a thirtieth of a second.
+/// Runs the attacks alone for `seconds`, in frames of a thirtieth of a second, with the dodges the
+/// animals watch and the roars they give.
 fn fight(app: &mut App, seconds: f32) {
+    app.add_message::<Evade>().add_message::<Sound>();
     for _ in 0..(seconds * 30.0) as u32 {
         let world = app.world_mut();
         world

@@ -2,14 +2,15 @@
 //! breaks it, or a parry of its attack, staggers it: the attack it was making stops where it is and
 //! goes straight into its recovery, the opening the player can punish, and the body is thrown back
 //! further than a flinch. A boss also breaks off its combo and its special and takes the whole rest
-//! between two combos. Only the machine that steers an animal stops its attack; the others drain
-//! the same poise from the same blows the hunt tells them, so the stagger reads the same on every
-//! screen.
+//! between two combos. A run of staggers enrages the animal (see `super::fight::brain::rage`). Only
+//! the machine that steers an animal stops its attack; the others drain the same poise from the same
+//! blows the hunt tells them, so the stagger reads the same on every screen.
 
 use bevy::prelude::*;
 
 use super::boss_mind::BossMind;
 use super::fight::Grit;
+use super::fight::brain::Brain;
 use super::gesture::Flinch;
 use super::timing::Attacking;
 use super::tune::{FLINCH_PUSH, FOLLOW};
@@ -72,17 +73,25 @@ pub fn steered(beast: &Beast, remote: Option<&RemoteFauna>) -> bool {
 
 /// Throws the animal `entity` back along `push` in its own frame as a stagger, stops its attack and,
 /// for a boss, breaks off its combo with a rest stretched by `grit`. The caller passes `stops` only
-/// when this machine steers it.
+/// when this machine steers it. Each stagger counts toward the rage of the animal.
 pub fn reel(commands: &mut Commands, entity: Entity, push: Vec3, stops: Stops, grit: f32) {
-    commands.entity(entity).insert(Flinch {
-        push: push * STAGGER_PUSH,
-        age: 0.0,
-    });
+    commands
+        .entity(entity)
+        .insert(Flinch {
+            push: push * STAGGER_PUSH,
+            age: 0.0,
+        })
+        .queue(|mut animal: EntityWorldMut| {
+            if let Some(mut brain) = animal.get_mut::<Brain>() {
+                brain.rage.broke();
+            }
+        });
     let (attack, mind) = stops;
     if let Some(mut attack) = attack {
         stagger(&mut attack);
     }
     if let Some(mut mind) = mind {
+        mind.plan.rage.broke();
         break_off(&mut mind, grit);
     }
 }

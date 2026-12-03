@@ -28,8 +28,11 @@ pub struct Stand {
     /// Seconds it has waited for a turn, or held the one it has.
     pub wait: f32,
     /// The place in its frame its attack is committed to: it stops tracking the robot late in the
-    /// wind-up and strikes there, so a late step aside dodges it.
+    /// wind-up and strikes there, so a late step aside dodges it. A bite or a lunge still bends it a
+    /// little toward the robot through its strike.
     pub aim: Option<Vec3>,
+    /// Where the robot stood when the attack committed: the bend of the aim is measured from there.
+    pub first: Option<Vec3>,
     /// True for an animal that closes on a robot that backs off instead of only standing its ground:
     /// the largest animal of a planet.
     pub chase: bool,

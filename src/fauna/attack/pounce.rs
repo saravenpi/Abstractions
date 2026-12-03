@@ -1,40 +1,36 @@
-//! The attacks of the animals. The animals that fight a robot share turns to attack it (see
-//! `super::fight::turns`): one that holds a turn picks one of the moves its body and its distance
-//! allow, not always the same, winds up where the robot can see it, stops tracking the robot late in
-//! the wind-up, and lands a [`Blow`] when the part that strikes, as it is drawn, touches the robot as
-//! the blow arrives. The others circle and wait. Every phase goes out as a swing.
+//! The attacks of the animals. Those that fight a robot share its tokens (see `super::fight::turns`).
+//! One that holds a turn lets its brain pick, hold or feint a move (see `super::fight::brain`), tracks
+//! the robot until it commits, and lands a [`Blow`] when its striking part, as drawn, touches the
+//! robot. The others circle and wait. Every phase goes out as a swing.
 
 use bevy::ecs::system::SystemParam;
-use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::Dead;
 use super::boss_mind::BossMind;
 use super::brace::hold;
 use super::fight::Rhythm;
-use super::fight::moves::Move;
-use super::fight::tune::ROLL;
-use super::fight::turns::{Seat, committed, share};
-use super::foe::{Foe, foe_of, shape};
+use super::fight::brain::Brain;
+use super::fight::brain::ground::under;
+use super::fight::brain::open::{Start, open, roar};
+use super::fight::brain::read::Watch;
+use super::fight::seat::{Robot, seat, target};
+use super::fight::turns::{Seat, share};
+use super::foe::shape;
 use super::land::advance;
-use super::span::Drawn;
 use super::timing::Attacking;
-use super::touch::{Rod, framed};
-use super::tune::RUN_SLACK;
-use crate::audio::Impact;
+use super::touch::framed;
+use crate::audio::{Impact, Sound};
 use crate::avatar::Avatar;
 use crate::avatar::blow::Blow;
 use crate::avatar::hurt::Hurtboxes;
-use crate::avatar::hurt::plates::PLATES;
 use crate::combat::Ailing;
 use crate::fauna::Frozen;
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
-use crate::fauna::senses::Stance;
-use crate::fauna::senses::tune::ALARM;
 use crate::fauna::sync::RemoteFauna;
 use crate::fauna::tune::MAX_STEP;
-use crate::life::Species;
+use crate::life::{Life, Rung, Species};
 use crate::player::Player;
 use crate::space::Anchor;
 use crate::world::Terrain;
@@ -46,125 +42,98 @@ type Remotes<'w, 's> =
 /// What the attacks read and write.
 #[derive(SystemParam)]
 pub struct Fight<'w, 's> {
-    commands: Commands<'w, 's>,
-    time: Res<'w, Time>,
-    terrain: Res<'w, Terrain>,
-    anchor: Res<'w, Anchor>,
-    robot: Query<'w, 's, &'static Transform, With<Player>>,
-    remotes: Remotes<'w, 's>,
-    remote: Option<Res<'w, RemoteFauna>>,
-    blows: MessageWriter<'w, Blow>,
-    sounds: MessageWriter<'w, Impact>,
-    rhythm: Rhythm<'w>,
-    hurt: Hurtboxes<'w, 's>,
+    /// Starts and ends the attacks.
+    pub(super) commands: Commands<'w, 's>,
+    /// Frame clock.
+    pub(super) time: Res<'w, Time>,
+    /// The planet the animals stand on.
+    pub(super) terrain: Res<'w, Terrain>,
+    /// Current render anchor.
+    pub(super) anchor: Res<'w, Anchor>,
+    /// The local robot.
+    pub(super) robot: Query<'w, 's, &'static Transform, With<Player>>,
+    /// The robots of the other players.
+    pub(super) remotes: Remotes<'w, 's>,
+    /// The animals another machine steers, in a session.
+    pub(super) remote: Option<Res<'w, RemoteFauna>>,
+    /// Blows on the local robot.
+    pub(super) blows: MessageWriter<'w, Blow>,
+    /// Sounds of the blows.
+    pub(super) sounds: MessageWriter<'w, Impact>,
+    /// The swings the attacks tell, the level of the fights and what the animals saw.
+    pub(super) rhythm: Rhythm<'w>,
+    /// The hurtboxes of the local robot.
+    pub(super) hurt: Hurtboxes<'w, 's>,
+    /// What the animals watch of the player.
+    pub(super) watch: Watch<'w, 's>,
+    /// The roar of an animal that grows enraged.
+    pub(super) calls: MessageWriter<'w, Sound>,
 }
 
-/// The robot an animal goes for: as the animal sees it, true when it is the local robot, and the
-/// puppet of another player or nothing for the local robot.
-type Target = (Foe, bool, Option<Entity>);
+/// A living animal, the attack it is making, its brain and whether it is a largest animal.
+type Acting<'a> = (
+    Entity,
+    &'a mut Beast,
+    Option<Mut<'a, Attacking>>,
+    &'a mut Brain,
+    bool,
+);
 
-/// The local robot, its place in the frame of the anchor and its hurtboxes there.
-type Robot<'a> = (&'a Transform, DVec3, Option<&'a [Rod; PLATES]>);
-
-/// Returns true when `beast` fights the robot `foe`: it attacks or stands its ground, and is aware of
-/// the robot where it stands.
-fn fights(beast: &Beast, foe: &Foe) -> bool {
-    let stance = matches!(beast.wits.stance, Stance::Attack | Stance::Threaten);
-    let aware = beast
-        .wits
-        .focus
-        .is_some_and(|f| f.aware >= ALARM && f.at.distance(foe.local) < 3.0);
-    stance && aware
-}
-
-/// Starts one of the moves `beast` of `species` can make at `foe` under `gravity`, its wind-up
-/// stretched by `grit`: among those its body has and its distance fits, the one its clock rolls. A
-/// charge or a trample runs long enough to cover the distance at its top speed, [`RUN_SLACK`] times
-/// over, so one opened from far off reaches the robot instead of stopping short.
-fn open(
-    commands: &mut Commands,
-    (entity, beast): (Entity, &Beast),
-    species: &Species,
-    (foe, gravity, grit): (&Foe, f32, f32),
+/// Lets the brain of `beast` of `species` on a planet where life reached `rung` watch the robot at
+/// `foe` in its frame over `dt` seconds, while it makes `going`: its rage runs on, and it roars as
+/// it grows enraged.
+fn heed(
+    f: &mut Fight,
+    (beast, brain): (&Beast, &mut Brain),
+    (species, rung): (&Species, Rung),
+    (foe, going, dt): (Vec3, Option<&Attacking>, f32),
 ) {
-    let (shape, drawn) = (shape(beast, foe.local), Drawn::of(beast, species));
-    let broken = beast.wits.broken;
-    let fits = |m: &Move| m.can(species, broken) && m.kind().fits(&drawn, shape);
-    let count = Move::CODES.into_iter().filter(fits).count();
-    let roll = (beast.motion.time * ROLL + beast.motion.beat.seed).fract();
-    let pick = ((roll * count as f32) as usize).min(count.saturating_sub(1));
-    if let Some(mv) = Move::CODES.into_iter().filter(fits).nth(pick) {
-        let maker = (species.body.length, species.boss);
-        let mut begun = Attacking::of(mv, maker, (gravity, grit));
-        if mv.kind().dashes() {
-            let run = RUN_SLACK * shape.0.length() / species.history.speed.max(0.1);
-            begun.active = begun.active.max(run);
-        }
-        commands.entity(entity).insert(begun);
+    brain.rage.on = f.rhythm.dial().rage;
+    brain.rage.tick(dt);
+    if brain.rage.wake(beast.wits.health.share()) {
+        roar(&mut f.calls, &f.anchor, beast, (species, rung));
     }
+    let (gap, facing) = shape(beast, foe);
+    let winding = going.is_some_and(|a| a.t < a.wind + a.hold);
+    let read = f.rhythm.read();
+    brain.watch(facing.dot(gap.normalize_or_zero()), (&read, winding), dt);
 }
 
-/// Returns the robot an attacking `beast` goes for: the one nearest what it watches.
-fn target(f: &Fight, beast: &Beast, (robot, here, _): Robot) -> Target {
-    let aim = beast.wits.focus.map_or_else(
-        || beast.spot.planet(beast.motion.root.at),
-        |focus| beast.spot.planet(focus.at),
-    );
-    let others = f
-        .remotes
-        .iter()
-        .map(|(e, t)| (t, f.anchor.to_frame(t.translation), Some(e)));
-    let (picked, pos, key) = others
-        .chain(std::iter::once((robot, here, None)))
-        .min_by(|a, b| {
-            a.1.distance_squared(aim)
-                .total_cmp(&b.1.distance_squared(aim))
-        })
-        .unwrap_or((robot, here, None));
-    (foe_of(&f.anchor, beast, (picked, pos)), key.is_none(), key)
-}
-
-/// Returns the seat of the animal `entity` of `species` in the sharing of the turns: whether it sits
-/// out, as a largest animal and a stunned or sleeping one do, and the attack it makes.
-fn seat(
-    f: &Fight,
-    (entity, beast, going, out): (Entity, &Beast, Option<&Attacking>, bool),
+/// Opens a move of `beast` of `species` with `brain`, the animal `entity`, at the robot at `foe` in
+/// its frame under `gravity`, when its brain finds one.
+fn begin(
+    f: &mut Fight,
+    (entity, beast, brain): (Entity, &Beast, &mut Brain),
     species: &Species,
-    robot: Robot,
-) -> Seat {
-    let (foe, _, key) = target(f, beast, robot);
-    let steers = !f
-        .remote
-        .as_deref()
-        .is_some_and(|r| r.contains(beast.lead.key()));
-    Seat {
-        entity,
-        foe: key,
-        dist: (foe.local - beast.motion.root.at).xz().length(),
-        length: species.body.length,
-        engaged: steers && !out && fights(beast, &foe),
-        elsewhere: !steers && !out && going.is_some(),
-        attack: going.map(|a| (a.kind.dashes(), committed(a.t, a.wind))),
-        at: foe.local,
-        seed: beast.motion.beat.seed,
-        stand: beast.mood.stand,
-    }
+    (foe, gravity): (Vec3, f32),
+) {
+    let start = Start {
+        gravity,
+        grit: f.rhythm.grit(),
+        now: f.rhythm.now(),
+        dial: f.rhythm.dial(),
+        read: f.rhythm.read(),
+    };
+    let commands = &mut f.commands;
+    under(beast, species, &f.terrain, |floor| {
+        open(
+            commands,
+            (entity, beast, brain),
+            species,
+            (foe, floor),
+            &start,
+        );
+    });
 }
 
-/// A living animal, the attack it is making and whether it is a largest animal.
-type Acting<'a> = (Entity, &'a mut Beast, Option<Mut<'a, Attacking>>, bool);
-
-/// Gives `beast` of `species` the `stand` it was shared, then lets it recover, strike or wind up, or
-/// open a move when it holds a turn. A largest animal keeps the stand its combos give it.
+/// Lets `beast` of `species` recover, strike or wind up, or open a move when its `stand` holds a turn.
+/// A largest animal opens no move here: its combos start them.
 fn act(
     f: &mut Fight,
-    (entity, beast, going, boss): Acting,
+    (entity, beast, going, brain, boss): Acting,
     species: &Species,
     (stand, robot, gravity, dt): (Stand, Robot, f32, f32),
 ) {
-    if !boss {
-        beast.mood.stand = stand;
-    }
     let (foe, local, _) = target(f, beast, robot);
     let hurt = framed(robot.2.filter(|_| local), |p| {
         beast.spot.local(f.anchor.to_frame(p))
@@ -184,13 +153,7 @@ fn act(
         None => {
             hold(beast, None, (length, foe.local));
             if stand.turn && !boss {
-                let grit = f.rhythm.grit();
-                open(
-                    &mut f.commands,
-                    (entity, &*beast),
-                    species,
-                    (&foe, gravity, grit),
-                );
+                begin(f, (entity, &*beast, brain), species, (foe.local, gravity));
             }
         }
     }
@@ -199,14 +162,70 @@ fn act(
 /// Filter of the animals that can act: not dead and not held still.
 type Alive = (Without<Dead>, Without<Frozen>);
 
-/// A living animal, the attack it is making, its mind when it is a boss and its ailments.
+/// A living animal, the attack it is making, its mind when it is a boss, its ailments and its
+/// brain.
 type Fighter = (
     Entity,
     &'static mut Beast,
     Option<&'static mut Attacking>,
     Option<&'static BossMind>,
     Option<&'static Ailing>,
+    Option<&'static mut Brain>,
 );
+
+/// Fills `seats` with the seat of every animal of `life` that fights a robot, at the level the
+/// rhythm of `f` reads.
+fn sit(
+    f: &Fight,
+    beasts: &Query<Fighter, Alive>,
+    seats: &mut Vec<Seat>,
+    (species, robot): (&[Species], Robot),
+) {
+    let dial = f.rhythm.dial();
+    seats.clear();
+    for (entity, beast, going, mind, ail, brain) in beasts {
+        if let Some(sp) = species.get(usize::from(beast.index)) {
+            let held = ail.is_some_and(Ailing::held);
+            let me = (entity, beast, going, (mind, held, brain));
+            seats.push(seat(f, me, sp, (robot, &dial)));
+        }
+    }
+}
+
+/// Moves the animal of `seat` of `life` on a frame against `robot`: one that is not a largest animal
+/// takes the stand it was shared and lets its brain watch, then it acts. It gets a brain the first
+/// time.
+fn one(
+    f: &mut Fight,
+    beasts: &mut Query<Fighter, Alive>,
+    seat: &Seat,
+    (life, robot): (&Life, Robot),
+    at: (f32, f32),
+) {
+    let Ok((entity, mut beast, going, mind, _, brain)) = beasts.get_mut(seat.entity) else {
+        return;
+    };
+    let Some(sp) = life.species.get(usize::from(beast.index)) else {
+        return;
+    };
+    let (missing, mut fresh) = (brain.is_none(), Brain::default());
+    let brain = brain.map_or(&mut fresh, Mut::into_inner);
+    if mind.is_none() {
+        beast.mood.stand = seat.stand;
+        let (foe, _, _) = target(f, &beast, robot);
+        heed(
+            f,
+            (&*beast, &mut *brain),
+            (sp, life.rung),
+            (foe.local, going.as_deref(), at.1),
+        );
+    }
+    let acting = (entity, &mut *beast, going, brain, mind.is_some());
+    act(f, acting, sp, (seat.stand, robot, at.0, at.1));
+    if missing {
+        f.commands.entity(entity).insert(fresh);
+    }
+}
 
 /// Shares the turns among the animals that fight a robot, every wait stretched by the grit of the
 /// "Combat" setting, then lets every one wind up, strike and recover. An animal a hitstop holds
@@ -214,29 +233,18 @@ type Fighter = (
 /// no turns and opens no move here: its combos start them (see `super::boss`).
 pub fn attack(mut f: Fight, mut beasts: Query<Fighter, Alive>, mut seats: Local<Vec<Seat>>) {
     let globe = f.terrain.globe().clone();
-    let (Some(life), Some(robot)) = (globe.life(), f.robot.single().ok().copied()) else {
+    let (Some(life), Some(me)) = (globe.life(), f.robot.single().ok().copied()) else {
         return;
     };
     let (gravity, dt) = (globe.gravity() as f32, f.time.delta_secs().min(MAX_STEP));
-    let (here, boxes) = (f.anchor.to_frame(robot.translation), f.hurt.local());
-    seats.clear();
-    for (entity, beast, going, mind, ail) in &beasts {
-        if let Some(sp) = life.species.get(usize::from(beast.index)) {
-            let out = mind.is_some() || ail.is_some_and(Ailing::held);
-            let seen = (entity, beast, going, out);
-            seats.push(seat(&f, seen, sp, (&robot, here, boxes.as_ref())));
-        }
-    }
-    share(&mut seats, dt / f.rhythm.grit().max(f32::EPSILON));
-    for s in seats.iter() {
-        let Ok((entity, mut beast, going, mind, _)) = beasts.get_mut(s.entity) else {
-            continue;
-        };
-        let Some(sp) = life.species.get(usize::from(beast.index)) else {
-            continue;
-        };
-        let acting = (entity, &mut *beast, going, mind.is_some());
-        let at = (&robot, here, boxes.as_ref());
-        act(&mut f, acting, sp, (s.stand, at, gravity, dt));
+    let (here, boxes) = (f.anchor.to_frame(me.translation), f.hurt.local());
+    let seen = f.watch.look();
+    f.rhythm.note(seen, dt);
+    let robot = (&me, here, boxes.as_ref());
+    sit(&f, &beasts, &mut seats, (&life.species, robot));
+    let pace = dt / f.rhythm.grit().max(f32::EPSILON);
+    share(&mut seats, &f.rhythm.dial(), pace);
+    for seat in seats.iter() {
+        one(&mut f, &mut beasts, seat, (life, robot), (gravity, dt));
     }
 }

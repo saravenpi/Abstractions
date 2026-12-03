@@ -1,6 +1,7 @@
 //! Tests of closing in, run through the walk and the attacks as the game runs them: an animal that
 //! goes for the robot runs up to where its attack reaches and lands a blow, and one that stands its
-//! ground goes for a robot that comes within its guard, never for one far off.
+//! ground goes for a robot that comes within its guard, never for one far off. A run at the robot
+//! across a ledge or into a rock is refused before it starts.
 
 use std::time::Duration;
 
@@ -9,15 +10,17 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
+use super::fight::brain::ground::Floor;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
 use super::span::Drawn;
 use super::timing::Attacking;
-use crate::audio::Impact;
+use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
-use crate::combat::Swing;
+use crate::combat::{Evade, Swing};
 use crate::fauna::beast::Beast;
+use crate::fauna::mind::ring::SLOTS;
 use crate::fauna::rig::app_of;
 use crate::fauna::senses::{Focus, Stance};
 use crate::fauna::stage::{put, run};
@@ -48,7 +51,9 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     assert!(herd.is_some(), "no herd of walkers that bite");
     app.add_message::<Blow>()
         .add_message::<Impact>()
-        .add_message::<Swing>();
+        .add_message::<Swing>()
+        .add_message::<Evade>()
+        .add_message::<Sound>();
     run(&mut app, 3.0, 1.0 / 30.0);
     let world = app.world_mut();
     let mut beasts = world.query::<&Beast>();
@@ -146,4 +151,35 @@ fn a_standing_animal_goes_for_a_robot_too_near() {
     let (least, blows) = hold(&mut app, (key, Stance::Threaten), near, 4.0);
     println!("closed to {least:.2} m, bite reach {reach:.2} m, {blows} blows");
     assert!(blows > 0, "no blow on a robot {} m off", reach + 2.0);
+}
+
+/// Returns the ledge fixture: flat ground that drops 4 m past `x = 5`.
+fn ledge(p: Vec2) -> f32 {
+    if p.x > 5.0 { -4.0 } else { 0.0 }
+}
+
+/// A charge at a robot across the ledge is refused, one along the top of it is not, and one into a
+/// rock 3 m ahead is refused even on flat ground.
+#[test]
+fn a_charge_over_a_ledge_is_refused() {
+    let floor = Floor {
+        ground: &ledge,
+        cave: None,
+        drop: 1.5,
+    };
+    let open = [f32::INFINITY; SLOTS];
+    let from = Vec3::ZERO;
+    assert!(
+        !floor.clear((from, Vec3::new(9.0, -4.0, 0.0)), &open),
+        "ran off the ledge"
+    );
+    assert!(
+        floor.clear((from, Vec3::new(0.0, 0.0, -9.0)), &open),
+        "refused flat ground"
+    );
+    let rock = [3.0; SLOTS];
+    assert!(
+        !floor.clear((from, Vec3::new(0.0, 0.0, -9.0)), &rock),
+        "ran into a rock"
+    );
 }

@@ -30,12 +30,15 @@ pub enum Paint {
     Own(usize),
 }
 
-/// One piece of a model: a box from corner to corner, or a prism from end to end with its two
-/// radii and its number of sides.
+/// One piece of a model: a box from corner to corner, a bar whose long edges are bevelled, or a
+/// prism from end to end with its two radii and its number of sides.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Piece {
     /// An axis-aligned box spanning two corners.
     Box([f32; 3], [f32; 3], Paint),
+    /// An axis-aligned box spanning two corners, its four edges along Z cut at 45 degrees this many
+    /// metres in, so it catches the light on its bevels as a machined or carved part does.
+    Bar([f32; 3], [f32; 3], f32, Paint),
     /// A prism from one end to the other, its radius at each end, its number of sides.
     Prism([f32; 3], [f32; 3], [f32; 2], usize, Paint),
 }
@@ -50,6 +53,9 @@ pub fn lay(out: &mut Vec<Tri>, pieces: &[Piece], palette: &[[f32; 3]]) {
     for piece in pieces {
         match *piece {
             Piece::Box(lo, hi, paint) => push_box(out, lo.into(), hi.into(), color(paint)),
+            Piece::Bar(lo, hi, cut, paint) => {
+                push_bar(out, [lo.into(), hi.into()], cut, color(paint))
+            }
             Piece::Prism(a, b, [ra, rb], sides, paint) => {
                 push_prism(out, [a.into(), b.into()], (ra, rb), sides, color(paint));
             }
@@ -86,6 +92,38 @@ pub fn push_box(out: &mut Vec<Tri>, min: Vec3, max: Vec3, color: [f32; 3]) {
             v: [c[a], c[d], c[e]],
             color,
         });
+    }
+}
+
+/// Appends a box spanning `[min..=max]` whose four edges along Z are bevelled `cut` metres in: an
+/// octagon drawn along Z, 28 outward triangles.
+pub fn push_bar(out: &mut Vec<Tri>, [min, max]: [Vec3; 2], cut: f32, color: [f32; 3]) {
+    let c = cut.clamp(0.0, 0.5 * (max.x - min.x).min(max.y - min.y));
+    let ring = [
+        (min.x + c, min.y),
+        (max.x - c, min.y),
+        (max.x, min.y + c),
+        (max.x, max.y - c),
+        (max.x - c, max.y),
+        (min.x + c, max.y),
+        (min.x, max.y - c),
+        (min.x, min.y + c),
+    ];
+    let at = |i: usize, z: f32| Vec3::new(ring[i % 8].0, ring[i % 8].1, z);
+    let mut tri = |v: [Vec3; 3]| out.push(Tri { v, color });
+    for i in 0..8 {
+        let (a0, a1, b0, b1) = (
+            at(i, min.z),
+            at(i + 1, min.z),
+            at(i, max.z),
+            at(i + 1, max.z),
+        );
+        tri([a0, a1, b1]);
+        tri([a0, b1, b0]);
+        if (1..7).contains(&i) {
+            tri([at(0, max.z), b0, b1]);
+            tri([at(0, min.z), a1, a0]);
+        }
     }
 }
 

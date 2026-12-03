@@ -1,7 +1,11 @@
-//! Unit tests for firearm ballistics energy, reload preference, firing wear, and ADS blend math.
+//! Unit tests for firearm ballistics energy, reload preference, firing wear, ADS blend math, the
+//! recoil spring and the bevelled bars of the gun meshes.
+
+use bevy::prelude::*;
 
 use super::ads::{ads_fov_scale, ads_step, step_recoil};
 use super::ballistics::bullet_energy;
+use super::mesh::push_bar;
 use super::reload::{consume_round, finish_reload};
 use super::{Gun, GunKind, GunState};
 use crate::craft::Pack;
@@ -101,5 +105,25 @@ fn recoil_returns_to_rest() {
         }
         let still = state.recoil.abs() < 1e-3 && state.recoil_vel.abs() < 1e-2;
         assert!(still, "{fps} fps: still kicking {state:?}");
+    }
+}
+
+/// A bevelled bar is 28 triangles, all facing out of its middle and inside its corners.
+#[test]
+fn a_bevelled_bar_faces_out() {
+    let (lo, hi) = (Vec3::new(-0.02, -0.03, -0.2), Vec3::new(0.02, 0.03, 0.1));
+    let mut tris = Vec::new();
+    push_bar(&mut tris, [lo, hi], 0.008, [0.5; 3]);
+    assert_eq!(tris.len(), 28);
+    let middle = (lo + hi) / 2.0;
+    for tri in tris {
+        let [a, b, c] = tri.v;
+        let out = (b - a).cross(c - a);
+        assert!(
+            out.dot((a + b + c) / 3.0 - middle) > 0.0,
+            "{tri:?} faces in"
+        );
+        let inside = |v: &Vec3| v.cmpge(lo - 1e-6).all() && v.cmple(hi + 1e-6).all();
+        assert!(tri.v.iter().all(inside), "{tri:?} leaves the box");
     }
 }

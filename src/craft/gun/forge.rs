@@ -2,8 +2,8 @@
 //! holds it. A gun points along -Z, its sights up +Y, its stock behind along +Z, its grip near the
 //! origin. Each kind has its own silhouette: a flintlock, a bolt rifle, twin barrels, a boxy
 //! carbine with a hanging magazine, a long emitter ringed by coils, a fat tube, a recurve bow. A
-//! dark frame carries light plates and one warm accent. Each gun is a table of boxes and prisms in
-//! metres, in `forge_parts`, drawn into one mesh.
+//! dark frame carries light plates and one warm accent. Each gun is a table of boxes, bevelled bars
+//! and prisms in metres, in `forge_parts`, drawn into one mesh.
 
 use bevy::prelude::*;
 

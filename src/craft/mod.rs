@@ -47,6 +47,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<pack::Foraged>()
         .add_message::<crate::audio::Impact>()
         .add_message::<crate::effects::Fling>()
+        .add_message::<build::Learnt>()
         .add_plugins((
             armor::plugin,
             chest::plugin,
@@ -76,6 +77,7 @@ fn systems(app: &mut App) {
             pack::fade.run_if(pack::fading),
             harvest::reap.run_if(on_message::<harvest::Harvest>),
             wield::wear.run_if(on_message::<Worn>),
+            build::book::learn.run_if(resource_changed::<Pack>),
             (pack::store, pack::weigh, wield::hold).run_if(changed),
         )
             .chain(),

@@ -57,7 +57,7 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::armor::Armor;
-use crate::craft::build::{Recipe, Stock};
+use crate::craft::build::{Book, Recipe, Stock};
 use crate::craft::gun::Gun;
 use crate::craft::matter::{Bag, Material, Stuff, WoodKind};
 use migrate::units_from_mass;
@@ -103,6 +103,9 @@ pub struct Pack {
     pub out: Vec<Out>,
     /// True once the pack was given the starter kit.
     pub kitted: bool,
+    /// The recipes learnt, made and tracked.
+    #[serde(default, skip_serializing_if = "Book::is_empty")]
+    pub book: Book,
 }
 
 impl Default for Pack {
@@ -119,6 +122,7 @@ impl Default for Pack {
             next: 0,
             out: Vec::new(),
             kitted: false,
+            book: Book::default(),
         }
     }
 }

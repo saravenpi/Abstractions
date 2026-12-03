@@ -6,8 +6,9 @@ use super::bench::Pane;
 use super::catalog_ui::filtered_recipes;
 use super::deeds::Deed;
 use crate::craft::armor::ArmorSlot;
+use crate::craft::build::book::make;
 use crate::craft::build::catalog::Category;
-use crate::craft::build::catalog_craft::{craft_blueprint, max_craftable};
+use crate::craft::build::catalog_craft::max_craftable;
 use crate::craft::ground::{Thing, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{BAR_SLOTS, SlotEntry};
@@ -148,10 +149,13 @@ impl Deed<'_> {
         } else {
             times
         };
-        self.bench.note = match craft_blueprint(bp, &mut self.pack, self.bench.bullet_mineral, n) {
+        self.bench.note = match make(bp, &mut self.pack, self.bench.bullet_mineral, n) {
             Ok(msg) => msg,
             Err(err) => err.to_string(),
         };
+        let recipes = filtered_recipes(self.bench.category, &self.pack, self.bench.bullet_mineral);
+        let kept = recipes.iter().position(|other| other.id == bp.id);
+        self.bench.recipe_idx = kept.unwrap_or(self.bench.recipe_idx);
     }
 
     /// Cycles [`Bench::bullet_mineral`] through carried minerals first, falling back to [`Mineral::ALL`].

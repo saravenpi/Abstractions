@@ -50,7 +50,7 @@ fn the_conflict_check_sees_fixed_keys() {
     set_key(&mut s, Bind::Wings, KeyCode::Digit3);
     assert!(conflicted(&s.controls.keys, Bind::Wings));
     set_key(&mut s, Bind::Wings, KeyCode::KeyG);
-    set_key(&mut s, Bind::Assist, RELOAD_KEY);
+    set_key(&mut s, Bind::Assist, LOAD_KEY);
     assert!(!conflicted(&s.controls.keys, Bind::Assist));
     set_key(&mut s, Bind::Assist, KeyCode::F1);
     assert!(conflicted(&s.controls.keys, Bind::Assist));

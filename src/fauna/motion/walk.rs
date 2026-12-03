@@ -11,7 +11,7 @@ use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
 use super::tread::{plant, sketch};
-use super::tune::{EASE, THUD};
+use super::tune::{EASE, LEDGE, THUD};
 use crate::life::body::Body;
 use crate::space::footing::ANIMAL_STEP;
 
@@ -136,7 +136,7 @@ fn held(
 pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
     let leg = body.height.max(0.05);
     let vel = travel(m, drive, true, dt);
-    let base = ride(m, ground, ANIMAL_STEP * leg);
+    let base = ride(m, ground, ANIMAL_STEP * leg + LEDGE * vel.length() * dt);
     let speed = vel.length();
     m.clock
         .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());

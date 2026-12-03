@@ -155,12 +155,28 @@ pub const HUG: f32 = 0.5;
 pub const GAP: f32 = 1.5;
 
 /// How far out a knee bends for each unit it bends forward or back: a hind knee that points forward
-/// (index 0) swings wide of the belly, as a horse's stifle does, and an elbow that points back (index 1)
-/// stays tucked against the chest. The knees of the fore and hind legs of one side, which point at
-/// each other, pass beside each other: when a hind foot lands just behind its fore foot, the two
-/// knees meet at the same height, and only the stifle swung out by about 50 degrees clears the
-/// thighs of each other.
-pub const SPLAY: [f32; 2] = [1.3, 0.0];
+/// (index 0) bends a little wide of the belly, as a horse's stifle does, and an elbow that points back
+/// (index 1) stays near the chest. Where the knees of the fore and hind legs of one side would meet,
+/// the later one swings further out of the way (see [`super::clear`]), so the legs keep this splay
+/// at rest and lie close to the body once it has fallen.
+pub const SPLAY: [f32; 2] = [0.5, 0.15];
+
+/// Air two neighbouring legs of one side keep between their bones, in sums of the mean radii of the
+/// two bones: a little more than touching.
+pub const CLEAR: f32 = 1.1;
+
+/// Radians a knee is tried swung about the line from its hip to its ankle, in turn, to clear its
+/// neighbour: each way up to 1.2, short of the right angle past which it would bend the wrong way.
+pub const SWING: [f32; 6] = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2];
+
+/// Halvings that narrow the swing that clears to the least one, so the knee moves smoothly from one
+/// frame to the next: four bring it within an eightieth of a radian.
+pub const SWING_FINE: u32 = 4;
+
+/// Metres the ground under a walker may fall away per metre it walks in one step before the drop counts
+/// as an edge it falls from: the steepest slope a body climbs, `tan(0.95)`, the tilt limit of
+/// [`super::stance`]. A small body running down a hill covers several hip heights a frame.
+pub const LEDGE: f32 = 1.4;
 
 /// Speed in metres per second under which a rolling body tips onto the face it leans toward.
 pub const ROLL_STILL: f32 = 0.05;

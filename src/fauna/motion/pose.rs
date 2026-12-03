@@ -11,6 +11,7 @@
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::brace::{held, pawed};
+use super::clear::clear;
 use super::frame::Role;
 use super::ik::{three_bone, two_bone, unit};
 use super::lane::bend;
@@ -123,7 +124,8 @@ impl Motion {
     }
 
     /// Returns part `i`, bone `bone` of leg `leg` of `body`, laid between the joints its leg solver
-    /// gives; the first bone of a leg solves the leg into `limbs` from where `base` puts its hip.
+    /// gives; the first bone of a leg solves the leg into `limbs` from where `base` puts its hip, its
+    /// knee swung clear of the legs beside it posed before.
     fn bone(
         &self,
         body: &Body,
@@ -132,7 +134,14 @@ impl Motion {
         limbs: &mut [[Vec3; 4]],
     ) -> Placed {
         if bone == 0 {
-            limbs[leg] = self.limb(body, leg, base.0);
+            let solved = clear(
+                body,
+                leg,
+                self.limb(body, leg, base.0),
+                limbs,
+                self.root.turn,
+            );
+            limbs[leg] = solved;
         }
         let (from, to) = (limbs[leg][bone.min(3)], limbs[leg][(bone + 1).min(3)]);
         (

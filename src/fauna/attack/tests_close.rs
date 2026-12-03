@@ -13,6 +13,7 @@ use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
 use super::span::Drawn;
+use super::timing::Attacking;
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
 use crate::combat::Swing;
@@ -68,6 +69,19 @@ fn meet(metres: impl Fn(f32) -> f32) -> (App, (u64, u8), f32, DVec3) {
     (app, key, reach, at)
 }
 
+/// Prints, twice a second of `frame`s, how far `beast` stands from the robot, `metres`, whether it
+/// holds its turn and stands still, and the move it is `going` through, so a failed close shows why.
+fn trace(frame: u32, metres: f32, (beast, going): (&Beast, Option<&Attacking>)) {
+    if frame % 15 == 0 {
+        let stand = beast.mood.stand;
+        let move_of = going.map(|a| (a.mv, a.t, a.wind, a.struck));
+        println!(
+            "{frame}: {metres:.2} m, turn {}, still {}, {move_of:?}",
+            stand.turn, stand.still
+        );
+    }
+}
+
 /// Runs the attacks and the walk for `seconds` in frames of a thirtieth of a second, the animal `key`
 /// held in `stance` towards the robot at planet position `robot`. Returns the least metres between
 /// them along the ground and the blows that landed.
@@ -78,19 +92,21 @@ fn hold(
     seconds: f32,
 ) -> (f32, usize) {
     let mut least = f32::MAX;
-    for _ in 0..(seconds * 30.0) as u32 {
+    for frame in 0..(seconds * 30.0) as u32 {
         let world = app.world_mut();
         let dt = 1.0 / 30.0;
         world
             .resource_mut::<Time>()
             .advance_by(Duration::from_secs_f32(dt));
         world.resource_mut::<Clock>().seconds += f64::from(dt);
-        let mut beasts = world.query::<&mut Beast>();
-        for mut beast in beasts.iter_mut(world).filter(|b| b.lead.key() == key) {
+        let mut beasts = world.query::<(&mut Beast, Option<&Attacking>)>();
+        for (mut beast, going) in beasts.iter_mut(world).filter(|b| b.0.lead.key() == key) {
             let at = beast.spot.local(robot);
             beast.wits.stance = stance;
             beast.wits.focus = Some(Focus { at, aware: 1.0 });
-            least = least.min((at - beast.motion.root.at).with_y(0.0).length());
+            let metres = (at - beast.motion.root.at).with_y(0.0).length();
+            least = least.min(metres);
+            trace(frame, metres, (&*beast, going));
         }
         world.run_system_once(attack).expect("the attacks run");
         world.run_system_once(walk).expect("the walk runs");

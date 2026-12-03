@@ -8,7 +8,7 @@ use super::every;
 use super::fine::{quadruped, species};
 use super::rig::{STEP, spot, value};
 use crate::life::body::fine::zone::{Genes, Spot, paint};
-use crate::life::body::fine::{Cover, Look};
+use crate::life::body::fine::{Cover, Look, wear};
 use crate::life::body::{Feature, FeatureKind, PartKind};
 use crate::life::{Guild, Reaction, Species};
 
@@ -32,7 +32,8 @@ fn sides(species: &Species) -> (f32, f32) {
 
 /// Returns how far apart, per channel, the paint of a point on the side of the joint of part `index`
 /// of `species` is when it follows the part and when it follows its parent; nothing for a part that is
-/// not a link of the trunk, the neck or the tail hung on another.
+/// not a link of the trunk, the neck or the tail hung on another of the same tissue and covering. A
+/// feather plume of bone on the tail tip is a tail part too, but another material, so it may differ.
 fn seam(species: &Species, index: usize) -> Option<f32> {
     let parts = &species.body.parts;
     let parent = usize::from(parts[index].parent?);
@@ -42,7 +43,9 @@ fn seam(species: &Species, index: usize) -> Option<f32> {
             PartKind::Torso | PartKind::Pelvis | PartKind::Neck | PartKind::Tail
         )
     };
-    if !(trunk(parts[index].kind) && trunk(parts[parent].kind)) {
+    let alike = parts[index].tissue == parts[parent].tissue
+        && wear(species, index) == wear(species, parent);
+    if !(alike && trunk(parts[index].kind) && trunk(parts[parent].kind)) {
         return None;
     }
     let look = Look::of(species);

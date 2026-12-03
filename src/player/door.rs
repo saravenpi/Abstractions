@@ -32,9 +32,9 @@ pub(super) fn hold(
     }
 }
 
-/// Offers to open or to close the door while the robot aims at its leaf, from either side, and
-/// does it when the interact key is pressed. The latch clicks whenever the door is asked the other
-/// way, by this player or by another.
+/// Offers to open or to close the door while the robot aims at its leaf or its doorway, from
+/// either side, and does it when the interact key is pressed. The latch clicks whenever the door
+/// is asked the other way, by this player or by another.
 pub(super) fn press(
     (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (anchor, base): (Res<Anchor>, Res<Base>),

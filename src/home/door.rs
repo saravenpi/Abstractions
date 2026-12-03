@@ -3,12 +3,17 @@
 //! the doorway until it has slid far enough for a body to pass. It moves only when a player uses it,
 //! and stays as it was left: a body that walks up to it never opens it, and a body in the doorway
 //! only stops it from shutting.
+//!
+//! The leaf is a child of the doorway, which stays put and is aimed at by its [`OPENING`]: an open
+//! leaf has slid outside the front wall, where no aim from the hall can reach it, but the doorway it
+//! left is always in sight from both sides.
 
 use avian3d::prelude::*;
-use bevy::math::Affine3A;
+use bevy::camera::primitives::Aabb;
+use bevy::math::{Affine3A, Vec3A};
 use bevy::prelude::*;
 
-use super::habitat::{DOOR, DOORWAY, SIZE};
+use super::habitat::{DOOR, DOORWAY, SIZE, THICK};
 use super::tune::{DOOR_AREAL, DOOR_FORCE, DOOR_PASS};
 use super::works::Works;
 
@@ -17,6 +22,14 @@ pub const LEAF: Vec3 = Vec3::new(DOORWAY.x + 0.1, DOORWAY.y + 0.04, 0.08);
 
 /// Distance in metres the leaf slides to clear the doorway.
 pub const SLIDE: f32 = LEAF.x + 0.05;
+
+/// The box the aim lands on to use the door, in the frame of the shut leaf: the hole of the doorway
+/// through the front wall, from the face of the wall in the hall to the face of the shut leaf
+/// outside.
+pub const OPENING: Aabb = Aabb {
+    center: Vec3A::new(0.0, (DOORWAY.y - LEAF.y) * 0.5, -THICK.0 * 0.5),
+    half_extents: Vec3A::new(DOORWAY.x * 0.5, DOORWAY.y * 0.5, (THICK.0 + LEAF.z) * 0.5),
+};
 
 /// The door of the habitat of this world.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]
@@ -47,7 +60,7 @@ impl Door {
     }
 }
 
-/// Marks the leaf of the door, a child of the base that slides.
+/// Marks the leaf of the door, a child of the doorway that slides.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Leaf;
 
@@ -77,9 +90,10 @@ impl Hinge {
         }
     }
 
-    /// Returns the centre of the leaf when the motor has run `phase` of its way.
+    /// Returns the centre of the leaf when the motor has run `phase` of its way, in the frame of
+    /// the doorway, where the shut leaf stands at the origin.
     pub fn at(&self, phase: f32) -> Vec3 {
-        self.shut + self.slide * travel(phase)
+        self.rot.inverse() * self.slide * travel(phase)
     }
 }
 

@@ -1,14 +1,16 @@
 //! A headless run of the habitat in the spawned base: its rooms are drawn only from near, its door
-//! opens and shuts, and a world that ends leaves the door shut.
+//! opens and shuts, it is aimed at by its doorway and its leaf, and a world that ends leaves the door
+//! shut.
 
 use avian3d::prelude::*;
+use bevy::camera::primitives::Aabb;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
-use super::door::{Barrier, Leaf};
+use super::door::{Barrier, Leaf, OPENING};
 use super::spawn::{Home, Inside};
 use super::tests_app::{count, focus, wait, world};
-use super::{Base, Door};
+use super::{Base, Door, Fixture};
 
 /// Returns an app whose base is found and spawned, with the focus three metres from its centre.
 fn spawned() -> App {
@@ -34,7 +36,7 @@ fn doorway_free(world: &mut World) -> bool {
     barriers.single(world).expect("one barrier")
 }
 
-/// Returns where the leaf of the door is, in the frame of the base.
+/// Returns where the leaf of the door is, in the frame of the doorway.
 fn leaf(world: &mut World) -> Vec3 {
     let mut leaves = world.query_filtered::<&Transform, With<Leaf>>();
     leaves.single(world).expect("one leaf").translation
@@ -88,4 +90,24 @@ fn the_door_opens_shuts_and_is_shut_by_a_new_world() {
     let ran = app.world_mut().run_system_once(forget);
     ran.expect("the world ends");
     assert_eq!(*app.world().resource::<Door>(), Door::default());
+}
+
+/// The door is aimed at by its doorway, which stays where the shut leaf is and spans the hole
+/// through the front wall, and by its leaf, which slides under the doorway.
+#[test]
+fn the_door_is_aimed_at_by_its_doorway_and_its_leaf() {
+    let mut app = spawned();
+    let world = app.world_mut();
+    let mut doorways = world.query_filtered::<(Entity, &Fixture, &Aabb), Without<Leaf>>();
+    let found: Vec<(Entity, Aabb)> = doorways
+        .iter(world)
+        .filter(|(_, fixture, _)| **fixture == Fixture::Door)
+        .map(|(doorway, _, aabb)| (doorway, *aabb))
+        .collect();
+    assert_eq!(found.len(), 1, "one doorway");
+    let (doorway, aabb) = found[0];
+    assert_eq!(aabb, OPENING);
+    let mut leaves = world.query_filtered::<(&Fixture, &ChildOf), With<Leaf>>();
+    let (fixture, of) = leaves.single(world).expect("one leaf");
+    assert_eq!((*fixture, of.parent()), (Fixture::Door, doorway));
 }

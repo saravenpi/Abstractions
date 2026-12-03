@@ -1,5 +1,6 @@
 //! The rig of the tests of the pointer on the pack screen: a pack with 40 planks and 10 logs,
-//! the systems that read the mouse on its cells, and the clicks and readings the tests share.
+//! the systems that read the mouse on its cells, and the clicks and readings the tests share,
+//! the cells of a screen and the pictures they show among them.
 
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
@@ -8,6 +9,7 @@ use super::Workshop;
 use super::bench::{Bench, Held};
 use super::drag::{Over, Pointed, Spot};
 use super::point::pointed;
+use super::render3d::Preview3d;
 use super::send::let_go;
 use crate::audio::AudioCue;
 use crate::craft::ground::Shed;
@@ -66,4 +68,32 @@ pub fn held(app: &App) -> Option<Held> {
 /// Returns the slots of the pack.
 pub fn grid(app: &App) -> Vec<Option<SlotEntry>> {
     app.world().resource::<Pack>().grid.clone()
+}
+
+/// Returns every cell of the screens, its entity and its spot, in a fixed order.
+pub fn cells(app: &mut App) -> Vec<(Entity, Spot)> {
+    let world = app.world_mut();
+    let mut found: Vec<_> = world
+        .query::<(Entity, &Spot)>()
+        .iter(world)
+        .map(|(e, s)| (e, *s))
+        .collect();
+    found.sort_by_key(|(entity, _)| *entity);
+    found
+}
+
+/// Returns how many pictures the cells show, and whether every one of them is set, kept in the
+/// assets and drawn opaque.
+pub fn pictures(app: &mut App) -> (usize, bool) {
+    let world = app.world_mut();
+    let mut previews = world.query_filtered::<&ImageNode, With<Preview3d>>();
+    let images: Vec<_> = previews
+        .iter(world)
+        .map(|image| (image.image.id(), image.color))
+        .collect();
+    let assets = world.resource::<Assets<Image>>();
+    let shown = images
+        .iter()
+        .all(|(id, color)| assets.contains(*id) && *color == Color::WHITE);
+    (images.len(), shown)
 }

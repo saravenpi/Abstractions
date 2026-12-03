@@ -10,6 +10,7 @@ use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use bevy::ui::ComputedNode;
+use bevy::window::PrimaryWindow;
 
 use super::glyph::snap;
 use super::models::ItemPreview;
@@ -107,10 +108,33 @@ type PreviewQuery<'w, 's> = Query<
     Or<(Added<Preview3d>, Changed<ComputedNode>)>,
 >;
 
+/// Returns the scale of the pixels of `computed` to its logical pixels, or `screen` while the
+/// node is not laid out yet: a node spawned this frame is painted at the scale it will show at.
+fn scale_of(computed: &ComputedNode, screen: f32) -> f32 {
+    match computed.size == Vec2::ZERO {
+        true => screen,
+        false => 1.0 / computed.inverse_scale_factor.max(f32::EPSILON),
+    }
+}
+
+/// The scale of the window and of the interface, which a node not laid out yet will show at.
+type Screen<'w, 's> = (
+    Option<Single<'w, 's, &'static Window, With<PrimaryWindow>>>,
+    Option<Res<'w, UiScale>>,
+);
+
 /// Rasterizes and assigns cached 3D thumbnails whenever a [`Preview3d`] node appears or rescales.
-pub(super) fn paint_previews(mut nodes: PreviewQuery, mut images: ResMut<Assets<Image>>) {
+/// A node is painted in the frame it appears, at the scale it will show at, so it never shows
+/// blank.
+pub(crate) fn paint_previews(
+    mut nodes: PreviewQuery,
+    mut images: ResMut<Assets<Image>>,
+    (window, ui): Screen,
+) {
+    let window = window.map_or(1.0, |window| window.scale_factor());
+    let screen = window * ui.map_or(1.0, |ui| ui.0);
     for (preview, computed, mut shown, mut node) in &mut nodes {
-        let scale = 1.0 / computed.inverse_scale_factor.max(f32::EPSILON);
+        let scale = scale_of(computed, screen);
         let (pixels, logical) = snap(preview.size, scale);
         let reach_px = [0, reach(scale) as u32][usize::from(preview.shadow)];
         let wanted = handle_3d(&preview.item, pixels, reach_px);

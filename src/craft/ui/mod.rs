@@ -43,6 +43,7 @@ pub mod here;
 mod hold;
 pub mod hotbar;
 mod intent;
+mod keep;
 mod keys;
 mod kind;
 pub mod legend;
@@ -73,7 +74,7 @@ mod tune;
 mod view;
 
 #[cfg(test)]
-mod rig;
+pub(crate) mod rig;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]
@@ -102,6 +103,8 @@ mod tests_hotbar;
 mod tests_hotbar_icon;
 #[cfg(test)]
 mod tests_icons;
+#[cfg(test)]
+mod tests_keep;
 #[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
@@ -149,6 +152,7 @@ fn screen(app: &mut App) {
     let changed = resource_changed::<Bench>
         .or_else(resource_changed::<Pack>)
         .or_else(resource_exists_and_changed::<crate::craft::chest::Near>);
+    let moved = resource_changed::<Bench>.or_else(resource_changed::<Pack>);
     let opened = in_state(Workshop::Open);
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
@@ -163,6 +167,7 @@ fn screen(app: &mut App) {
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),
                 (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
+                keep::restyle.run_if(opened.clone().and_then(moved)),
                 figure::stats.run_if(opened),
             )
                 .chain()
@@ -204,7 +209,7 @@ pub(crate) fn plugin(app: &mut App) {
             render3d::paint_previews
                 .run_if(any_with_component::<render3d::Preview3d>)
                 .after(hotbar::fill)
-                .after(paint::draw),
+                .after(keep::restyle),
         ),
     );
     dragging(app);

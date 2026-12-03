@@ -1,0 +1,101 @@
+//! Keeps the cells of the chest screen across a move: the grids are built once for a shape of the
+//! pack, and a move only draws again, in place, the cells whose face changed. A cell keeps its
+//! entity, its hover and its tint, so no slot flashes when an item moves.
+
+use abstractions_net::chest::{CHEST_SLOTS, ITEM_STACK, PlacedProp};
+use bevy::prelude::*;
+
+use super::ui::ChestHolder;
+use super::{ChestCursor, ChestWorld, OpenChest, codec};
+use crate::craft::build::Place;
+use crate::craft::pack::{BAR_SLOTS, Pack};
+use crate::craft::ui::drag::Spot;
+use crate::craft::ui::grid::{Drawn, Face, OnChest, cell, face, redraw};
+use crate::craft::ui::here::Here;
+use crate::ui::theme;
+
+/// The slots of the pack the grids of the chest screen were built for. They are built again only
+/// when this changes.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Built(pub usize);
+
+/// What the chest screen draws its cells from: the open chest, the pack, the place its tools are
+/// worn at and the chosen slot.
+pub(super) type Seen<'a> = (
+    Option<&'a PlacedProp>,
+    &'a Pack,
+    &'a Place,
+    Option<ChestCursor>,
+);
+
+/// Returns what slot `idx` of the chest `prop` shows: its picture and the count of a stack.
+fn chest_face(prop: Option<&PlacedProp>, idx: usize) -> Face {
+    let item = prop.and_then(|p| p.slots.get(idx)).and_then(Option::as_ref);
+    let badge = item
+        .filter(|i| i.kind == ITEM_STACK)
+        .map(|i| (format!("{}", i.count), theme::TEXT));
+    Face {
+        preview: item.and_then(codec::preview),
+        badge,
+        ..default()
+    }
+}
+
+/// Returns what the cell at `spot` of the chest screen shows and whether it is chosen.
+pub(super) fn drawn(spot: Spot, (prop, pack, place, selected): Seen<'_>) -> Drawn {
+    let (face, at) = match spot {
+        Spot::Chest(idx) => (chest_face(prop, idx), Some(ChestCursor::Chest(idx))),
+        Spot::Pack(idx) => (
+            face(pack, pack.grid.get(idx).and_then(Option::as_ref), place),
+            Some(ChestCursor::Pack(idx)),
+        ),
+        Spot::Armor(_) | Spot::Back => (Face::default(), None),
+    };
+    let chosen = at.is_some() && selected == at;
+    Drawn { face, chosen }
+}
+
+/// Spawns the cells at `spots` into `grid`, drawn as [`drawn`] says.
+pub(super) fn fill(
+    grid: &mut ChildSpawnerCommands,
+    spots: impl Iterator<Item = Spot>,
+    seen: Seen<'_>,
+) {
+    for spot in spots {
+        let Drawn { face, chosen } = drawn(spot, seen);
+        grid.spawn((cell(spot, face, chosen), OnChest));
+    }
+}
+
+/// Returns the rows of cells `holder` shows, for a pack of `capacity` slots: the slots of the
+/// chest, or the storage of the pack then its hotbar.
+pub(super) fn rows(holder: ChestHolder, capacity: usize) -> Vec<Vec<Spot>> {
+    match holder {
+        ChestHolder::ChestGrid => vec![(0..CHEST_SLOTS).map(Spot::Chest).collect()],
+        ChestHolder::PackGrid => vec![
+            (BAR_SLOTS..capacity).map(Spot::Pack).collect(),
+            (0..BAR_SLOTS).map(Spot::Pack).collect(),
+        ],
+    }
+}
+
+/// Run condition: the chest screen has something new to show, as the chests, the pack or the
+/// chosen slot changed.
+pub(super) fn dirty(world: Res<ChestWorld>, pack: Res<Pack>, open: Res<OpenChest>) -> bool {
+    world.is_changed() || pack.is_changed() || open.is_changed()
+}
+
+/// Draws again, in place, every cell of the chest screen whose face changed.
+pub(super) fn restyle(
+    (world, pack, open): (Res<ChestWorld>, Res<Pack>, Res<OpenChest>),
+    here: Here,
+    mut cells: Query<(Entity, &Spot, &mut Drawn), With<OnChest>>,
+    mut commands: Commands,
+) {
+    let prop = open.id.and_then(|id| world.chests.find(id));
+    let place = here.place();
+    for (entity, spot, mut shown) in &mut cells {
+        let next = drawn(*spot, (prop, &pack, &place, open.selected));
+        redraw(&mut commands, entity, &mut shown, next);
+    }
+}

@@ -151,7 +151,7 @@ pub fn figure() -> impl Bundle {
 
 /// Returns what the armor slot `slot` shows: the piece worn there with its defense, or the name
 /// of the body part while none is worn or the pointer holds it.
-fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
+pub(super) fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
     let tag = match slot {
         ArmorSlot::Head => "Head",
         ArmorSlot::Chest => "Chest",

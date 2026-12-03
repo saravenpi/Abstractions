@@ -17,6 +17,8 @@ mod tests_break;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]
+mod tests_keep;
+#[cfg(test)]
 mod tests_keys;
 #[cfg(test)]
 mod tests_stack;
@@ -24,6 +26,7 @@ mod tests_stack;
 mod tests_station;
 mod ui;
 mod ui_drag;
+mod ui_keep;
 mod ui_keys;
 mod ui_move;
 mod ui_ops;
@@ -39,7 +42,6 @@ use abstractions_net::wire::ChestAct;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
-use crate::craft::pack::Pack;
 use crate::craft::ui::drag::{self, Pointed};
 use crate::saves::ActiveWorld;
 use crate::screens::in_control;
@@ -68,7 +70,7 @@ pub fn shown(state: Option<Res<State<ChestScreen>>>) -> bool {
 pub enum ChestCursor {
     /// Slot index `0..24` inside the currently open chest.
     Chest(usize),
-    /// Slot index `0..30` inside [`Pack::grid`].
+    /// Slot index `0..30` inside [`crate::craft::pack::Pack::grid`].
     Pack(usize),
 }
 
@@ -194,9 +196,6 @@ fn props(app: &mut App) {
 /// Registers placed chests, flickering torches, dual-grid storage UI, and save hooks.
 pub fn plugin(app: &mut App) {
     stations(app);
-    let ui_dirty = resource_changed::<ChestWorld>
-        .or_else(resource_changed::<Pack>)
-        .or_else(resource_changed::<OpenChest>);
     let prop_near = in_control
         .and_then(on_foot)
         .and_then(any_with_component::<show::PropEntity>);
@@ -216,7 +215,10 @@ pub fn plugin(app: &mut App) {
                 breaking::break_prop.run_if(prop_near.clone()),
                 open::aim_and_open.run_if(prop_near),
                 open::close.run_if(open.clone()),
-                ui::paint.run_if(open.and_then(ui_dirty)),
+                (ui::paint, ui_keep::restyle)
+                    .chain()
+                    .run_if(open.and_then(ui_keep::dirty))
+                    .before(crate::craft::ui::render3d::paint_previews),
                 save::store.run_if(resource_changed::<ChestWorld>),
             )
                 .chain(),

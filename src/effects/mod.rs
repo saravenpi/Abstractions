@@ -31,6 +31,8 @@ mod soft;
 mod tests_flow;
 #[cfg(test)]
 mod tests_pool;
+#[cfg(test)]
+mod tests_source;
 mod tune;
 mod water;
 

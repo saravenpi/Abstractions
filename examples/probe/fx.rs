@@ -1,5 +1,7 @@
 //! The effects of a heavy fight, seen from where the robot stands: a stomp, a slam and a glob of spit
-//! landing on sand, on grass, on a 25 degree slope, in shallow water, and on grass at night. Each fires
+//! landing on sand, on grass, on a 25 degree slope, in shallow water, and on grass at night, and 3 m
+//! to the other side of the stomp the three particle families: spark streaks, a flame of hot gas and
+//! rock chips. Each fires
 //! once the ground has streamed in and is shot 0.1, 0.4, 1.0 and 2.5 s after, as `fx-<ground>-<time>`.
 //! The spit flies for half a second before the stomp, so the 0.1 s shot catches it in flight with its
 //! trail and the later ones its splash and wet mark. Selected with `PROBE_STAGES=fx`; run it on
@@ -145,8 +147,45 @@ fn find(world: &World, from: DVec3, ground: &Ground) -> Option<(DVec3, DVec3)> {
     })
 }
 
+/// Throws, from render `point` over ground of unit up `up`, the three families the effects draw beside
+/// the dust of a shock: twelve glowing sparks (streaks, never balls), a flame of hot gas cooling from
+/// white-yellow to red, and four chips of rock that tumble and rest.
+fn families(world: &mut World, point: Vec3, up: Vec3) {
+    let (u, v) = up.any_orthonormal_pair();
+    for i in 0..16 {
+        let angle = i as f32 * std::f32::consts::TAU / 12.0;
+        let out = u * angle.cos() + v * angle.sin();
+        let chip = i >= 12;
+        world.write_message(Fling {
+            at: point + up * 0.3,
+            velocity: out * (if chip { 2.0 } else { 6.0 }) + up * (if chip { 3.0 } else { 4.0 }),
+            radius: if chip { 0.05 } else { 0.01 },
+            colour: if chip {
+                [0.4, 0.36, 0.3]
+            } else {
+                [6.0, 3.5, 1.2]
+            },
+            wet: false,
+            tag: None,
+            ground: Some((point, up)),
+        });
+    }
+    world.write_message(Puff {
+        at: point + up * 1.0,
+        velocity: up * 1.5,
+        radius: 0.5,
+        grow: 1.5,
+        life: 1.2,
+        colour: [1.0, 0.9, 0.65],
+        alpha: 0.9,
+        ground: (point, up),
+        look: Look::Hot,
+    });
+}
+
 /// Lands a stomp at `at` and a slam 5 m to its side on the ground of unit up `up`, in the colour of
-/// `ground`: the dust, the cracks and the chunks the effects raise from a shock.
+/// `ground`: the dust, the cracks and the chunks the effects raise from a shock, and beside them the
+/// sparks, hot gas and chips of [`families`].
 fn fire(world: &mut World, (at, up): (DVec3, DVec3), ground: &Ground) {
     let anchor = *world.resource::<Anchor>();
     let side = up.any_orthonormal_vector() * 5.0;
@@ -162,6 +201,8 @@ fn fire(world: &mut World, (at, up): (DVec3, DVec3), ground: &Ground) {
             ground: Some((point, render_up)),
         });
     }
+    let beside = anchor.to_render(at - side * 0.6);
+    families(world, beside, render_up);
 }
 
 /// Flies the glob of the stage from `from` to `to` on a low arc, `flown` frames into its flight,

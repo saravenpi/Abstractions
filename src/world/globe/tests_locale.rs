@@ -45,9 +45,15 @@ fn a_living_world_holds_many_tracts() {
 /// the steppe keeps to its dry band and the land stays varied.
 #[test]
 fn no_tract_covers_most_of_the_land() {
-    for seed in [1, 7, 42] {
-        let survey = earth(seed).survey(2500);
-        for (tract, share) in &survey {
+    let surveys: Vec<(u64, Vec<(Tract, f32)>)> = [1, 7, 42]
+        .into_iter()
+        .map(|seed| (seed, earth(seed).survey(2500)))
+        .collect();
+    for (seed, survey) in &surveys {
+        println!("SURVEY seed {seed}: {survey:?}");
+    }
+    for (seed, survey) in &surveys {
+        for (tract, share) in survey {
             assert!(
                 *share <= 0.4,
                 "seed {seed}: {tract:?} covers {share}: {survey:?}"

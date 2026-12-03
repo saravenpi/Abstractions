@@ -117,10 +117,10 @@ pub const CEILING: f32 = 120.0;
 pub const CLOSURE: f32 = 0.9;
 
 /// Share of the forest density and of the lone trees of open ground each tract keeps, unitless; a tract not
-/// listed keeps both whole. Closed forest in the forest tracts, open woods with glades, a few trees on the
-/// savanna, the grassland and the marsh, lone trees on the steppe, the shrubland and the dry tracts, and no
-/// tree on the tundra and the alpine meadow, whose warm season is too cold for one,
-/// <https://en.wikipedia.org/wiki/Tree_line>.
+/// listed keeps both whole. Closed forest in the forest tracts, open woods with glades in the woodland and
+/// the grassland, whose dry air the forest field already thins, a few trees on the savanna and the marsh,
+/// lone trees on the steppe, the shrubland and the dry tracts, and no tree on the tundra and the alpine
+/// meadow, whose warm season is too cold for one, <https://en.wikipedia.org/wiki/Tree_line>.
 pub const ROOM: [(Tract, [f32; 2]); 15] = [
     (Tract::Rainforest, [1.0, 1.0]),
     (Tract::Forest, [1.0, 1.0]),
@@ -128,7 +128,7 @@ pub const ROOM: [(Tract, [f32; 2]); 15] = [
     (Tract::Mangrove, [1.0, 1.0]),
     (Tract::Woodland, [0.5, 1.0]),
     (Tract::Savanna, [0.12, 0.9]),
-    (Tract::Grassland, [0.08, 0.5]),
+    (Tract::Grassland, [0.5, 1.0]),
     (Tract::Marsh, [0.1, 0.5]),
     (Tract::Steppe, [0.0, 0.3]),
     (Tract::Shrubland, [0.0, 0.35]),

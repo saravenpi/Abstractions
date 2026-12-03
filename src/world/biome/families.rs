@@ -71,7 +71,7 @@ fn dry(family: Biome, l: &Locale) -> Kinds {
             (Tract::Steppe, steppe(l)),
             (
                 Tract::Shrubland,
-                smooth(0.15, 0.05, m) + 0.5 * smooth(0.3, 0.7, l.character),
+                smooth(0.125, 0.025, m) + 0.5 * smooth(0.3, 0.7, l.character),
             ),
             (Tract::Badlands, badlands(l)),
         ],
@@ -95,7 +95,7 @@ fn dry(family: Biome, l: &Locale) -> Kinds {
 /// driest, as the Whittaker table orders them.
 fn steppe(l: &Locale) -> f32 {
     let m = l.moisture;
-    smooth(0.2, 0.6, l.inland) * smooth(0.25, 0.18, m) * smooth(0.05, 0.12, m)
+    smooth(0.2, 0.6, l.inland) * smooth(0.25, 0.18, m) * smooth(0.03, 0.1, m)
 }
 
 /// Returns the weight of badlands: dry steep ground, gullied where the character noise says so.

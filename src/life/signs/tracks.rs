@@ -138,6 +138,7 @@ impl Print {
             facing: herd.heading,
             size,
             fresh: self.fresh,
+            floor: None,
         })
     }
 }

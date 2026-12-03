@@ -68,6 +68,7 @@ fn dung(herd: &Herd, (read, time, fresh): (i64, f64, f32), sight: &Sight, out: &
             facing: toward(at, rng.unit() * std::f64::consts::TAU),
             size,
             fresh,
+            floor: None,
         };
         sight.keep(sign, out);
     }
@@ -94,6 +95,7 @@ fn graze(
         facing: herd.heading,
         size,
         fresh,
+        floor: None,
     };
     let len = out.len();
     sight.keep(sign, out);

@@ -4,9 +4,9 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tune::TRAIL;
+use super::tune::{FLOOR, TRAIL};
 use crate::effects::Landed;
-use crate::fauna::place::east;
+use crate::fauna::place::{Spot, east};
 use crate::fauna::senses::{Blood as Marks, Drip};
 use crate::life::blood::{drop_volume, stain};
 use crate::settings::{Persistent, Settings};
@@ -29,6 +29,7 @@ pub fn drip(at: DVec3, heading: DVec3, (species, radius): (u16, f32), time: f64)
         species,
         size: stain(drop_volume(radius)).clamp(TRAIL[0], TRAIL[1]),
         time,
+        floor: None,
     }
 }
 
@@ -46,12 +47,28 @@ pub fn lay(
     let radius = terrain.globe().radius();
     for drop in landed.read() {
         let Some(species) = drop.tag else { continue };
-        let at = anchor.to_frame(drop.at).normalize();
+        let pos = anchor.to_frame(drop.at);
         let heading = anchor.rotation.inverse() * drop.heading.as_dvec3();
-        marks.bleed(
-            drip(at, heading, (species, drop.radius), clock.seconds),
-            None,
-            radius,
+        let mark = drip(
+            pos.normalize(),
+            heading,
+            (species, drop.radius),
+            clock.seconds,
         );
+        let mark = Drip {
+            floor: floor(&terrain, pos),
+            ..mark
+        };
+        marks.bleed(mark, None, radius);
     }
+}
+
+/// Returns the distance from the planet centre of the floor that planet position `pos` lies on, when
+/// it lies more than [`FLOOR`] metres over the drawn ground of `terrain`, as the floor of the habitat
+/// does; nothing on the ground itself.
+fn floor(terrain: &Terrain, pos: DVec3) -> Option<f64> {
+    let radius = terrain.globe().radius();
+    let ground = Spot::at(pos, radius).ground(terrain, Vec2::ZERO);
+    let over = pos.length() - radius - f64::from(ground);
+    (over > f64::from(FLOOR)).then_some(pos.length())
 }

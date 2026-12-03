@@ -27,6 +27,9 @@ pub struct Drip {
     pub size: f32,
     /// Universe time it fell, in seconds.
     pub time: f64,
+    /// Radius in metres from the planet centre of the floor it fell on, such as the floor of the
+    /// habitat, or `None` when it fell on the drawn ground.
+    pub floor: Option<f64>,
 }
 
 /// The drops of blood fallen on the planet under the anchor, oldest first.
@@ -74,6 +77,7 @@ impl Blood {
                 facing: drop.facing,
                 size: drop.size,
                 fresh: (1.0 - (now - drop.time) / TRAIL) as f32,
+                floor: drop.floor,
             });
         }
     }

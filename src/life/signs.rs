@@ -66,6 +66,9 @@ pub struct Sign {
     pub size: f32,
     /// How fresh it is, 1 new to 0 gone.
     pub fresh: f32,
+    /// Radius in metres from the planet centre of the floor it lies on, such as the floor of the
+    /// habitat, or `None` when it lies on the drawn ground.
+    pub floor: Option<f64>,
 }
 
 /// Fills `out` with every sign within the search radius at the search time, nearest first, at most

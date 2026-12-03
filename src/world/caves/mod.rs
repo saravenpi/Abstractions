@@ -9,6 +9,7 @@ mod build;
 mod details;
 mod entrance;
 pub mod fauna;
+mod floor;
 pub mod flora;
 pub mod kind;
 mod layout;
@@ -33,6 +34,8 @@ mod tests;
 mod tests_build;
 #[cfg(test)]
 mod tests_flank;
+#[cfg(test)]
+mod tests_floor;
 #[cfg(test)]
 mod tests_kind;
 #[cfg(test)]

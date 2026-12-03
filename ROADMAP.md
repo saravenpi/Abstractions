@@ -4,7 +4,7 @@ Abstractions is growing from an island game into a universe you explore as a sma
 
 Every version below has a status: **released**, **in progress** or **planned**. Planned versions are plans, not promises. Order and scope can change.
 
-The order from 0.12 on was set on 2026-11-20 from a study of what other exploration games did well and badly. Each planned version names the lesson it rests on, and the sources are at the end.
+The order from 0.12 on was set on 2026-11-20 from a study of what other exploration games did well and badly. Versions 0.12 to 0.14 then went to feel, gear and fights, and on 2026-12-03 the plans they did not ship moved to 0.16, 0.17 and 0.18. Each planned version names the lesson it rests on, and the sources are at the end.
 
 ## At a glance
 
@@ -17,18 +17,21 @@ The order from 0.12 on was set on 2026-11-20 from a study of what other explorat
 | 0.9 | Climate and terrain | released |
 | 0.10 | Multiplayer | released |
 | 0.11 | Living worlds at real size | released |
-| 0.12 | Places worth the trip | planned |
-| 0.13 | Ground you can shape | planned |
-| 0.14 | Real space | planned |
+| 0.12 | Feel, sound and light | released |
+| 0.13 | Minerals and gear | released |
+| 0.14 | Fights and polish | released |
 | 0.15 | Together | planned |
-| 0.16 | The thread | planned |
-| 0.17 | Hunting, mining, crafting and building | planned |
-| 0.18 | Life odds | planned |
-| 0.19 | Sapient species | planned |
-| 0.20 | Religion and history | planned |
-| 0.21 | Contact | planned |
-| 0.22 | Economy | planned |
-| 0.23 | Geopolitics and conflict | planned |
+| 0.16 | Places worth the trip | planned |
+| 0.17 | Ground you can shape | planned |
+| 0.18 | Real space | planned |
+| 0.19 | The thread | planned |
+| 0.20 | Hunting, mining, crafting and building | planned |
+| 0.21 | Life odds | planned |
+| 0.22 | Sapient species | planned |
+| 0.23 | Religion and history | planned |
+| 0.24 | Contact | planned |
+| 0.25 | Economy | planned |
+| 0.26 | Geopolitics and conflict | planned |
 
 ## The setting
 
@@ -130,21 +133,97 @@ Planets and the galaxy at their real size, each living planet with life that bel
 - Life chosen by physics: whether a planet lives and how far life has come, its chemistry, and plants shaped by its climate and its star's light.
 - A food web per planet: grazers, hunters and scavengers, with herds, tracks, calls, nests and carcasses. Animals act from their needs: they graze, hunt, flee and flock.
 - Tracks and calls lead you to animals, and a field guide on K fills in as you watch.
-- A first step of hunting: animals and the robot have health by part, blows have weight, animals bleed, you carry a pack and make tools, and rocks are quarried by mass. The full loop is 0.17.
+- A first step of hunting: animals and the robot have health by part, blows have weight, animals bleed, you carry a pack and make tools, and rocks are quarried by mass. The full loop is 0.20.
 - A redesigned ship with a working cockpit and real exhaust, a redesigned robot and companion, entry heat, and speed you can feel.
 - Light that adapts: exposure and white balance follow the light of the star, one ground colour at every range, and a Lighting quality setting.
 - A food web per planet: grazers, hunters, scavengers, pollinators and builders, with herds, nests and young.
 - Animals act from their needs: they graze, hunt, flee, flock and sleep.
 - Remove the hunters from a valley and the grazers rise, then the plants thin: cascades you can cause.
 - Tracks, calls and nests lead you to animals, and the companion's field guide fills in as you watch.
-- A first step of hunting: creatures and the robot have health, and rocks are quarried by mass. The full loop is 0.17.
+- A first step of hunting: creatures and the robot have health, and rocks are quarried by mass. The full loop is 0.20.
 - A reworked interface: one Go command, pins in place of waypoints and favourites, a HUD that shows only what applies, and markers on screen.
 - A saved place that is never lost: one seat per player on a server, orbits that come back, and a loading screen that always ends.
 - Multiplayer protocol 3, save format 3. Worlds made with 0.10 keep opening with 0.10. A 0.10 game cannot join a 0.11 server, and the public server started a new world.
 
-## 0.12: places worth the trip
+## 0.12: feel, sound and light
+
+**Status:** released
+
+Released on 2026-11-22, with 0.12.1 and 0.12.2 on 2026-11-24. The plan first set for 0.12, places worth the trip, moved to 0.16.
+
+- Keys follow your keyboard layout, and every key can be rebound and reset.
+- The robot wakes with a stone spear and a stone knife. Tools can be put down, thrown, found again by their marker and taken back.
+- A swing goes where the crosshair points, the whole body steps into a blow, and a blow stops on what it meets.
+- Calm water mirrors the robot, the companion, the ship and nearby animals.
+- Clouds have depth, keep their size at any distance and ride the wind, and their shadows move with them.
+- Sunrises and sunsets stay golden, and shade is lit by the blue sky.
+- The ship flies twice as fast low over a planet, roars like a jet and glows on entry. Home shows from orbit and is two minutes away.
+- A sound mix balanced by measurement, footsteps from each foot, and Dynamic range and Mono options.
+- 0.12.1 and 0.12.2: shared ships that any player aboard can fly, animals that collide with the base, rocks, ships and each other, animal positions synced in multiplayer, and a lighter pixel filter.
+
+## 0.13: minerals and gear
+
+**Status:** released
+
+Released on 2026-11-25. Digging arrived here, ahead of the plan for shaping the ground, which moved to 0.17.
+
+- 24 real minerals in six tiers of hardness, from soft sedimentary stone to lonsdaleite. They lie under every solid world, rarer the deeper they are, and a dig takes what lies at its depth.
+- Armour for the head, chest, legs and boots: mineral plates and recharging energy shields.
+- The first guns, a flintlock pistol and a mineral rifle, with reloading and aiming.
+- Chests with 24 slots, torches, and a pack grid with a hotbar of six slots.
+- Caves carved into the ground, with glowing plants, deep minerals and cave animals.
+- Giant animals up to 48 m, and a boss on each planet with special attacks you can see coming.
+- Trees you can fell.
+- Multiplayer protocol 7: chests, felled trees, digs, gunshots and packs are the same for every player, and 0.12.2 worlds still open.
+
+## 0.14: fights and polish
+
+**Status:** released
+
+Released on 2026-12-03. The plan first set for 0.14, real space, moved to 0.18.
+
+- A real fight: dodge, parry, stamina and poise, lock-on, combos of three blows with heavy, lunge and plunge blows, packs that take turns, and a boss that strings its attacks. A Combat setting: Relaxed, Normal or Hard.
+- Ten hand weapons, five new guns, and special rounds made from stones: piercing, explosive, poison, fire, sleep and shock. Every player sees the same ailments.
+- A pickaxe for each rung of the mining ladder.
+- Hits you can read: the side a blow came from, flinches by weight, marks on hits, screen shake and impact sounds, each with a setting.
+- Six kinds of cave from the ground they open in, with smooth walls, rooms by kind, and ore veins mined like the surface.
+- The base is a habitat you walk into, with a repair station where you wake.
+- 33 kinds of land from the climate, forests that cover whole regions, and small life around you.
+- A 3D map of space from a moon out to the universe, and solar eclipses.
+- The journey: an achievement tree, and quest steps for the first hour.
+- A workbench, backpacks, armour shown on the robot, and a passenger seat in every ship.
+- Walking, falling and landing on slopes behave the same at any frame rate, for the robot and for animals.
+- Multiplayer protocol 8.
+
+## 0.15: together
 
 **Status:** planned
+
+The people who play Abstractions play it with friends. This version is for them.
+
+Already there: shared ships with a passenger seat, and shared chests, digs and felled trees.
+
+**The lesson.** The makers of Sea of Thieves share every reward among the crew "so there's no disharmony", and do not separate friends by power, because then "you either have to play at the same pace or very close". Hello Games found that being in the same world was "of almost no value to the player" until there were things worth doing together. Death Stranding showed that the tracks of people who are not there still make you feel them.
+
+- **One crew, one progress.** What a crew finds, learns and earns belongs to all of it: the field guide, the charts, the pins and later the patterns. Nobody is left behind for missing an evening.
+- **Useful on the first evening.** Nothing a friend owns is out of reach of a newcomer. Gear can be lent and tools can be handed over.
+- **Names.** Whoever finds a place, a species or a comet names it, and the name carries who found it.
+- **Traces.** Robots leave tracks like animals do. Ground walked often wears into a path. You can build a cairn and leave a mark that others find.
+- **While you were away.** The companion tells you what your friends found and where they went since you last played.
+- **Stations aboard.** One flies, one reads the chart, one watches and scans. The stations ask for attention, not for levels.
+- **Things in the world, not menus.** A course is plotted on a chart everyone aboard can see and point at.
+- **A shared stock,** and shared earthworks from 0.17. A shared base follows when building arrives in 0.20.
+- **Faces and signals.** The robot's screen face shows expressions, and a light or a call carries across a valley.
+- **No harm between players** unless both ask for it.
+- **A cost test per player.** Players spread across a planet multiply the server's work, so each added player has a budget.
+
+**Played, not assumed.** A friend who joins for the first time is doing something that matters within ten minutes.
+
+## 0.16: places worth the trip
+
+**Status:** planned
+
+Planned for 0.12 at first, and moved here when 0.12 to 0.14 went to feel, gear and fights.
 
 A real-size planet has thousands of times more ground than the small ones before it. This version makes sure that ground is worth crossing.
 
@@ -166,9 +245,11 @@ A real-size planet has thousands of times more ground than the small ones before
 
 **Played, not assumed.** On a planet nobody has seen, each player can say at any moment where they are heading and why.
 
-## 0.13: ground you can shape
+## 0.17: ground you can shape
 
 **Status:** planned
+
+Digging came early, in 0.13: a dig takes the minerals of its depth, a pick must be harder than the rock, and every player sees the same holes. This version does the rest: filling, flattening and shaping, and the memory budget below.
 
 You can dig into the ground anywhere, take what comes out, and reshape the land. This version also makes the ground as light in memory as it can be, because digging on a real-size planet is only possible if it is.
 
@@ -204,13 +285,15 @@ Budgets, each one a test that fails the build:
 
 These numbers were computed from the data layout, not measured. The first task of this version is to measure them.
 
-Tunnels, caves you dig and building arrive with 0.17.
+Tunnels, caves you dig and building arrive with 0.20.
 
 **Played, not assumed.** Players reshape a place and come back to it.
 
-## 0.14: real space
+## 0.18: real space
 
 **Status:** planned
+
+Planned for 0.14 at first. Solar eclipses and a 3D map of space came early, in 0.14.
 
 Space is beautiful because of what is in it. Every object below comes from physical rules and is a place you can fly to.
 
@@ -235,35 +318,13 @@ You already drive a robot from far away. A probe is the same link to a smaller m
 - **The release is the skill.** Speed and angle matter under the real gravity and the real air. Too fast and it burns. On a small asteroid it bounces.
 - **The ship is the relay.** When the ship passes behind the planet the picture stops, so a fast-spinning world gives you a window to hold.
 - **A probe is lost for real.** There is no recall. It stays where it came to rest, and other players can find it.
-- **What it brings back:** the view, and what a robot would need to survive there (heat, pressure, acid). That is a reason to build protection in 0.17.
+- **What it brings back:** the view, and what a robot would need to survive there (heat, pressure, acid). That is a reason to build protection in 0.20.
 - **First on a world.** The first probe to reach a world leaves its owner's name there.
 - **A station for a crew.** One flies the ship and holds the link, the other guides the probe.
 
 **Played, not assumed.** Players go out of their way to reach an object they first saw as a dot in the sky. After a probe shows a place, they want to go and stand there.
 
-## 0.15: together
-
-**Status:** planned
-
-The people who play Abstractions play it with friends. This version is for them.
-
-**The lesson.** The makers of Sea of Thieves share every reward among the crew "so there's no disharmony", and do not separate friends by power, because then "you either have to play at the same pace or very close". Hello Games found that being in the same world was "of almost no value to the player" until there were things worth doing together. Death Stranding showed that the tracks of people who are not there still make you feel them.
-
-- **One crew, one progress.** What a crew finds, learns and earns belongs to all of it: the field guide, the charts, the pins and later the patterns. Nobody is left behind for missing an evening.
-- **Useful on the first evening.** Nothing a friend owns is out of reach of a newcomer. Gear can be lent and tools can be handed over.
-- **Names.** Whoever finds a place, a species or a comet names it, and the name carries who found it.
-- **Traces.** Robots leave tracks like animals do. Ground walked often wears into a path. You can build a cairn and leave a mark that others find.
-- **While you were away.** The companion tells you what your friends found and where they went since you last played.
-- **Stations aboard.** One flies, one reads the chart, one watches and scans. The stations ask for attention, not for levels.
-- **Things in the world, not menus.** A course is plotted on a chart everyone aboard can see and point at.
-- **A shared stock,** and shared earthworks from 0.13. A shared base follows when building arrives in 0.17.
-- **Faces and signals.** The robot's screen face shows expressions, and a light or a call carries across a valley.
-- **No harm between players** unless both ask for it.
-- **A cost test per player.** Players spread across a planet multiply the server's work, so each added player has a budget.
-
-**Played, not assumed.** A friend who joins for the first time is doing something that matters within ten minutes.
-
-## 0.16: the thread
+## 0.19: the thread
 
 **Status:** planned
 
@@ -283,17 +344,17 @@ A reason to go far: the story of the control container, of who is driving, and o
 
 **Played, not assumed.** A player who stops for two weeks opens the log and knows what to do next.
 
-## 0.17: hunting, mining, crafting and building
+## 0.20: hunting, mining, crafting and building
 
 **Status:** planned
+
+**Already there, from 0.11 to 0.14:** the pack and the hotbar, a workshop that proposes three tools for an intent from what you carry, weight and wear, 24 minerals mined by hardness with pickaxes, armour, guns and special rounds, chests and a workbench, felled trees, animals that fight with their bodies, bosses, and a spare body at the base. This version finishes the loop: tunnels, a base of your own, treatments, patterns, repair by piece, armour against the hazards of a planet, and the rules of death.
 
 **Goal:** hunt what lives on a planet, take what lies on it, and build gear from both. No recipe and no weapon is written by hand. Crafting is a physics question with many right answers, and the planet decides which ones you can reach.
 
 **The lesson.** Subnautica made sure "all the stuff that you crafted would help you traverse and find stuff". Valheim's food rewards and never kills. No Man's Sky spent years undoing small inventories and recharge timers. The makers of Noita warn that a physics simulation is hard to turn into a game. So this version starts small and every item must take you somewhere.
 
-**A prototype comes first.** Four intents on ten tissues, played by the crew, before the full grammar is built. If asking for a function is not fun at that size, the design changes there.
-
-0.17.0 is the complete loop, playable end to end. The rest follows as 0.17.x.
+0.20.0 is the complete loop, playable end to end. The rest follows as 0.20.x.
 
 ### Crafting, the idea
 
@@ -319,15 +380,8 @@ A reason to go far: the story of the control container, of who is driving, and o
 - **More than one way through a hazard.** A hot world can be met with plates, with a treatment, or by landing on the night side.
 - **Knowledge.** A tissue's numbers are unknown until the companion scans it or you use it. The field guide then remembers what it is good for.
 
-### In 0.17.0
+### In 0.20.0
 
-- **Inventory and HUD.**
-  - A hotbar of six slots at the bottom centre: small, black and white, the held item marked, wear shown as a thin bar.
-  - The inventory is a tab of the right-side panel (map, field guide, inventory and crafting share one panel, one key each). The game keeps running beside it.
-  - A list, not a grid of tiny icons: each row has the item's silhouette, its name, its signature, mass and wear. Sort and type-to-filter work as in the map list. Tissues stack by species, tissue and quality; items do not.
-  - Limits by mass, not slots: the robot carries what its frame can lift under this planet's gravity. The load shows on the robot and in how it moves.
-  - The ship and the base hold the rest, and sorting what you carry is never a task.
-  - Robot status in a HUD corner: frame integrity, and one line per hazard only while it applies (heat, cold, pressure, acid).
 - **No clock to feed.** The robot has no hunger and nothing that drains by time alone. Danger comes from where you are and how far you are from the ship.
 - **Harvesting**, with the tool rule above. Breaking a part in a fight drops that part. A crew shares the yield.
 - **Mining.** Outcrops and boulders placed by geology rules: veins near basalt, dense metal in craters, minerals in the river beds from 0.9, ice cores. A pick must be harder than the rock. The scanner gives odds, not a map. Minerals are tissues too (hardness, density, conductivity), so the same grammar uses them.
@@ -336,20 +390,19 @@ A reason to go far: the story of the control container, of who is driving, and o
 - **Gravity inside is real.** It weakens as you go down and is zero at the centre. Jump into a shaft through an asteroid and you fall past the middle and rise to the far side.
 - **Building.** A base of your own, from the same pieces, tissues and joints as gear: walls, floors, roofs and doors assembled by the grammar, not stacked cubes. A wall of hide and bone does not hold what a wall of stone holds.
 - **Crafting** as described: the four intents, the grammar, the explanations, the three proposals, treatments, patterns, repair, armour.
-- **Combat.** Creatures gain health per body part and attacks derived from their features: horns charge, tails sweep, necks lunge, and wind-up grows with mass so large animals telegraph. Aggression comes from guild and life history: hunters that take prey your size attack, and so does anything cornered and a parent near its young. Grazers still flee. Wounded animals behave wounded: they limp, run, or turn. The robot swings, thrusts and blocks along arcs set by the item's grip, mass and reach.
 - **Fair fights.** Animals act for themselves, which can be unfair to a player. Every attack can be seen coming, and there is always a way to leave.
 - **Tolerances.** Armour is checked against the planet record. A lava world breaks an unprotected frame; the plates of a heat-dweller open it. Each planet's life opens the next.
 - **A ladder per planet** follows from the web: plants, grazers, hunters, then the apex, each rung's tissues beating the next. The apex is the planet's boss without a script.
 - **Death.** A broken robot leaves the human unharmed: you wake in a spare body at the base and your gear waits where you fell. Nothing else is lost. Items are saved as recipes (tissue origins, pieces, treatments) and rebuilt from the seed.
 - **A zen server setting.** A server can turn off attacks on the robot and damage from planets, for a quiet game. The default is the full game.
 
-### Follows in 0.17.x
+### Follows in 0.20.x
 
 Ranged weapons from energy-store tissues (elastic, gas bladder, reactive gland, charged tissue); drill rigs; decay of untreated organic tissue; a silhouette critic that picks the most readable of 20 candidate builds; gas harvesting from giants; the intents reach, throw, launch and contain.
 
 **Played, not assumed.** Players make a tool because of a place they want to reach, and can say which place.
 
-## 0.18: life odds
+## 0.21: life odds
 
 **Status:** planned
 
@@ -362,7 +415,7 @@ The core rule, which planets live and how far life got, arrives with 0.11. This 
 
 The dice are biased, not the physics. Every planet stays coherent; living ones are just more common than in reality.
 
-## 0.19: sapient species
+## 0.22: sapient species
 
 **Status:** planned
 
@@ -382,7 +435,7 @@ Some worlds have people.
 
 **Played, not assumed.** A player can tell two peoples apart from their villages alone, before meeting anyone.
 
-## 0.20: religion and history
+## 0.23: religion and history
 
 **Status:** planned
 
@@ -401,7 +454,7 @@ What a people believes and remembers, shown in the world.
 
 **Played, not assumed.** A player follows a story to a place and finds what the story said.
 
-## 0.21: contact
+## 0.24: contact
 
 **Status:** planned
 
@@ -413,7 +466,7 @@ Meeting them.
 - **The words you need come first.** What a people says to you draws on the words for what is in front of you.
 - **Understanding changes what you can do.** Nothing explains a scene for you. A word you know opens a trade, a door or a warning.
 - **A crew learns together.** A word learned by one is known to all.
-- **Trade** and what each culture values. The economy behind it is 0.22.
+- **Trade** and what each culture values. The economy behind it is 0.25.
 - **Reputation** per culture, shaped by what you do.
 - **Species with spaceflight** that you meet in other systems, with stations and ships.
 - **Your companion as interpreter.** The more words of a people you know, the better you bargain.
@@ -422,7 +475,7 @@ This builds on the board computer and the discovery atlas from 0.6.
 
 **Played, not assumed.** A player uses a word they learned to get something they wanted.
 
-## 0.22: economy
+## 0.25: economy
 
 **Status:** planned
 
@@ -432,7 +485,7 @@ This version and the next are far ahead. Each will be cut to what a player can s
 
 - **Stock from the area.** Each settlement produces from its ecosystem and its ground, and consumes by its population. A village by a slime marsh sells gel; a mountain village sells crystal.
 - **Prices from scarcity and culture.** Rare here means dear here: heat scales are worth a fortune on an ice world and little at home. Culture adds taste: a people that values light pays well for anything that glows.
-- **Local makers use the 0.17 grammar.** Goods for sale are generated by the same crafting system, from local tissues and in the culture's style. One system serves the player and the people, so a trader's gear tells where it comes from.
+- **Local makers use the 0.20 grammar.** Goods for sale are generated by the same crafting system, from local tissues and in the culture's style. One system serves the player and the people, so a trader's gear tells where it comes from.
 - **Ways to exchange** follow culture and technology: barter for small groups; object money for village networks, where a rare, durable, light tissue of the region becomes the currency (shells, crystals, hard seeds); minted coins for advanced cultures, limited by their real reserves; gift and debt for communal cultures, where reputation is the currency.
 - **Exchange rates** come from the value of each currency's backing tissue in each region. Gaps between planets make trade worth it, and the ship becomes a freighter.
 - **Order books.** Settlements post buy and sell orders from their stock and shortages. In multiplayer, players add their own orders on top.
@@ -440,7 +493,7 @@ This version and the next are far ahead. Each will be cut to what a player can s
 - **Risk pays.** Rare tissues sit where planets are dangerous: hazards, dense predators, hostile peoples.
 - **Information is a resource.** You only know the prices of places you visited, as of your visit. The companion records them with their date. A deposit survey can be sold.
 - **Requests from shortages.** A settlement short of something posts a request, because 0.9 weather or overhunting really cut its supply. No quest is written by hand.
-- **Taboos.** A religion from 0.20 can make a species or a mountain sacred. Hunting or drilling there closes that people's market, or earns a contract to protect it.
+- **Taboos.** A religion from 0.23 can make a species or a mountain sacred. Hunting or drilling there closes that people's market, or earns a contract to protect it.
 - **Another way through tolerances.** If you cannot survive the lava world yet, buy the scales from a people who live there.
 - **Courier contracts with a deposit:** carry goods for a settlement or another player, and the deposit covers the cargo.
 - **Nothing runs in the background.** A settlement's stock and prices are a pure function of its seed and the time. Only what you changed is stored. Sell 50 gels and the price drops, then recovers by formula, like populations.
@@ -449,15 +502,15 @@ This version and the next are far ahead. Each will be cut to what a player can s
 
 Hunter, trader and maker are three ways to progress, and any mix works. Perishable goods, cargo mass and local currencies keep markets local, so no single hub swallows all trade.
 
-## 0.23: geopolitics and conflict
+## 0.26: geopolitics and conflict
 
 **Status:** planned
 
 Peoples with enough technology form states, draw borders, trade, ally, expand and fight, within their own species and between species. It stays coherent because it follows the same rule as everything else: history is a pure function of the seed, the universe clock and what players changed. Nothing runs in the background.
 
-- **Polities from geography and culture.** States form around fertile basins, rivers and coasts (from 0.11 terrain and 0.22 stock). Their size is limited by how far their technology can hold land, so stone-age peoples have tribes and valleys, and industrial ones have nations and empires. Culture from 0.19 sets how they govern and what they value.
+- **Polities from geography and culture.** States form around fertile basins, rivers and coasts (from 0.11 terrain and 0.25 stock). Their size is limited by how far their technology can hold land, so stone-age peoples have tribes and valleys, and industrial ones have nations and empires. Culture from 0.22 sets how they govern and what they value.
 - **Borders and claims.** A border is where two polities' reach meets, shaped by mountains, rivers and seas. Contested land is where reach overlaps.
-- **Diplomacy with reasons.** Alliances, rivalries and treaties come from shared or opposed interests: the same scarce resource, the same enemy, the same religion (0.20), trade that pays both sides (0.22).
+- **Diplomacy with reasons.** Alliances, rivalries and treaties come from shared or opposed interests: the same scarce resource, the same enemy, the same religion (0.23), trade that pays both sides (0.25).
 - **Wars that make sense.** A war starts from a cause the world holds: scarcity after a bad season, a border on a rich deposit, a sacred site, a broken treaty. Its course follows strength, supply lines, terrain and technology. Its outcome moves borders, ruins towns and shows in the world as forts, battlefields, refugees and new ruins. Wars are scheduled events like hunts, so every player sees the same war.
 - **Between species.** Two sapient species on one planet, or a spacefaring one meeting another, compete for the same land or worlds, or find a niche apart. Body plans and needs matter: a species that breathes ammonia does not want the same planets as one that breathes water, so some neighbours never fight at all.
 - **Expansion into space.** A spacefaring species spreads through nearby systems over centuries, its frontier growing along the stars it can reach and colonise (a percolation model: not every colony sends more colonies, so empires have holes and edges). The universe at a given time shows where each frontier stands.
@@ -468,7 +521,7 @@ Peoples with enough technology form states, draw borders, trade, ally, expand an
 
 **Status:** not yet ordered
 
-- Natural caves, underwater structures and things under the ice. They use the same local volumes as the tunnels of 0.17.
+- Underwater structures and things under the ice. They use the same local volumes as the tunnels of 0.20.
 - Crews that specialise (one hunts, one crafts, one hauls) and trade in any local currency. Items carry their maker's name.
 - Binary and multiple star systems, and eccentric orbits.
 - A galaxy map you can fly through.

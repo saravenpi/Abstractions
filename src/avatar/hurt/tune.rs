@@ -78,8 +78,9 @@ pub const LOST: f32 = 0.05;
 pub const STAGGER_MIN: f32 = 0.4;
 
 /// Impulse above which the robot loses its footing and falls, in metres per second, for a robot on
-/// its feet, not crouched and not braced.
-pub const FALL_AT: f32 = 3.0;
+/// its feet, not crouched and not braced: only a blow near the strongest shove lays it down, since the
+/// controller keeps walking while the body lies.
+pub const FALL_AT: f32 = 6.5;
 
 /// Impulse a robot on its feet absorbs without losing its balance for long, in metres per second:
 /// it sets the recovery time. A crouch doubles it and a block on the side of the blow adds [`BRACE`].
@@ -99,10 +100,10 @@ pub const ABSORB_MAX: f32 = 0.8;
 pub const RECOVER_S: f32 = 0.35;
 
 /// Least and most the recovery stretches by, in shares of [`RECOVER_S`].
-pub const RECOVER_SPAN: [f32; 2] = [0.5, 3.0];
+pub const RECOVER_SPAN: [f32; 2] = [0.5, 1.5];
 
 /// Lean of the body at the deepest of a stagger that stops short of a fall, in radians.
-pub const LEAN_MAX: f32 = 0.35;
+pub const LEAN_MAX: f32 = 0.2;
 
 /// Seconds the lean takes to build.
 pub const RISE: f32 = 0.08;

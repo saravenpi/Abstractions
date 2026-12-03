@@ -59,7 +59,7 @@ fn legend_lines(hints: &[Hint], window: Vec2) -> usize {
 /// Height of the content zone the panes of `pane` keep in `window` once the hotbar is under
 /// them, and the footer with every line of its legend. The legend, with every key and every
 /// gesture of the mouse, takes two lines at most.
-fn panes(window: Vec2, pane: Pane) -> f32 {
+pub(super) fn panes(window: Vec2, pane: Pane) -> f32 {
     let lines = [Category::Tools, Category::All]
         .map(|category| legend_lines(&of(pane, category), window))
         .into_iter()

@@ -19,8 +19,9 @@ fn ends(node: &ComputedNode, at: &UiGlobalTransform) -> (f32, f32) {
     (at.translation.y - half, at.translation.y + half)
 }
 
-/// Scrolls the column that holds each node marked [`Reveal`] until the node is in view, then
-/// takes the mark off a node that has been laid out.
+/// Scrolls the column that holds each node marked [`Reveal`] until the node is in view, and
+/// takes the mark off. A node not laid out yet has no place on screen: it keeps its mark and
+/// moves nothing until the layout has placed it.
 pub(super) fn keep_in_view(
     marked: Query<Entity, With<Reveal>>,
     parents: Query<&ChildOf>,
@@ -39,9 +40,10 @@ pub(super) fn keep_in_view(
         else {
             continue;
         };
-        if item.size().y > 0.0 {
-            commands.entity(target).remove::<Reveal>();
+        if item.size().y <= 0.0 {
+            continue;
         }
+        commands.entity(target).remove::<Reveal>();
         let Ok(mut position) = scrollers.get_mut(holder) else {
             continue;
         };
@@ -53,3 +55,7 @@ pub(super) fn keep_in_view(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "reveal_tests.rs"]
+mod tests;

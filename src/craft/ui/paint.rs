@@ -4,13 +4,15 @@
 use bevy::prelude::*;
 
 use super::bench::Bench;
+use super::catalog_view::RecipesOnly;
 use super::click::Press;
 use super::here::Here;
 use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
 use super::scene::{Ground, Scene, scene};
 use super::view::{Holder, Tabbed, ToolsOnly, Words};
 use super::{
-    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, legend, slots, tiles,
+    cards, catalog_panel, catalog_ui, figure, grid, grid_detail, intent, legend, shelf, slots,
+    tiles,
 };
 use crate::craft::build::Place;
 use crate::craft::build::catalog::Category;
@@ -59,12 +61,41 @@ fn load_bar(parent: &mut ChildSpawnerCommands, burden: &Burden) {
     parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
 }
 
+/// What a holder is filled from: the scene, the pack, the bench, the place and the station in
+/// reach.
+type Seen<'a> = (&'a Scene, &'a Pack, &'a Bench, &'a Place, Option<Station>);
+
+/// Spawns the category pills under `parent`, and the line that says why only hand recipes show
+/// when no `station` is in reach.
+fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Station>) {
+    catalog_ui::categories(parent, bench.category);
+    if station.is_none() {
+        let words = text(AWAY, Role::Small, theme::TEXT_2);
+        parent.spawn(notice_row(Icon::Info, words));
+    }
+}
+
+/// Spawns what a holder of the Workshop tab shows of `shown` under `parent`: the tools part
+/// under the Tools category, the recipe catalog under any other, each left empty while hidden.
+fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
+    let (shown, pack, bench, _, station) = seen;
+    let tools = bench.category == Category::Tools;
+    match holder {
+        Holder::Categories => pills(parent, bench, station),
+        Holder::Intents => tiles::intents(parent, bench.intent),
+        Holder::Cards if tools => cards::cards(parent, &shown.tools, bench.intent),
+        Holder::Deeds if tools => actions(parent, &MAKE_BINDS, shown.tools.is_ok(), &bench.note),
+        Holder::Recipes if !tools => shelf::recipe_list(parent, pack, (bench, station)),
+        Holder::Recipe if !tools => catalog_panel::recipe_head(parent, pack, bench),
+        Holder::Needs if !tools => catalog_panel::recipe_needs(parent, pack, bench),
+        Holder::Craft if !tools => catalog_panel::catalog_deeds(parent, pack, bench),
+        _ => {}
+    }
+}
+
 /// Spawns what `holder` shows of `shown` under `parent`.
-fn fill(
-    parent: &mut ChildSpawnerCommands,
-    holder: Holder,
-    (shown, pack, bench, place, station): (&Scene, &Pack, &Bench, &Place, Option<Station>),
-) {
+fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
+    let (shown, pack, bench, place, _) = seen;
     let at = bench.selected_slot;
     match holder {
         Holder::Tabs => tiles::tabs(parent, bench.pane),
@@ -73,43 +104,11 @@ fn fill(
         Holder::List => grid::pack_grid(parent, pack, bench, place),
         Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
         Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),
-        Holder::Categories => {
-            catalog_ui::categories(parent, bench.category);
-            if station.is_none() {
-                let words = text(AWAY, Role::Small, theme::TEXT_2);
-                parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
-            }
-        }
-        Holder::Intents => tiles::intents(parent, bench.intent),
-        Holder::Cards => {
-            if bench.category == Category::Tools {
-                cards::cards(parent, &shown.tools, bench.intent);
-            } else {
-                parent
-                    .spawn(Node {
-                        width: percent(100),
-                        flex_direction: FlexDirection::Row,
-                        column_gap: px(theme::GUTTER),
-                        align_items: AlignItems::FlexStart,
-                        ..default()
-                    })
-                    .with_children(|row| {
-                        catalog_ui::recipe_list(row, pack, (bench, station));
-                        catalog_panel::recipe_inspector(row, pack, bench);
-                    });
-            }
-        }
-        Holder::Deeds => {
-            if bench.category == Category::Tools {
-                actions(parent, &MAKE_BINDS, shown.tools.is_ok(), &bench.note);
-            } else {
-                catalog_panel::catalog_deeds(parent, pack, bench);
-            }
-        }
         Holder::Slots => slots::slots_from_pack(parent, pack, bench, place),
         Holder::Legend => {
             parent.spawn(legend::row(legend::of(bench.pane, bench.category)));
         }
+        _ => workshop(parent, holder, seen),
     }
 }
 
@@ -142,22 +141,27 @@ pub(super) fn draw(
     }
 }
 
-/// Shows the active tab pane and hides tool-intent rows when browsing crafting categories.
+/// Sets the display of `node` to shown when `on`, hidden otherwise, and marks it changed only
+/// when that changes it.
+fn show(mut node: Mut<Node>, on: bool) {
+    let display = [Display::None, Display::Flex][usize::from(on)];
+    if node.display != display {
+        node.display = display;
+    }
+}
+
+/// Shows the active tab pane, and in the Workshop the tools part under the Tools category or
+/// the recipe catalog under any other.
 pub(super) fn show_tab(
     bench: Res<Bench>,
     mut panes: Query<(&Tabbed, &mut Node)>,
-    mut tools_only: Query<&mut Node, (With<ToolsOnly>, Without<Tabbed>)>,
+    mut tools_only: Query<&mut Node, (With<ToolsOnly>, Without<Tabbed>, Without<RecipesOnly>)>,
+    mut recipes_only: Query<&mut Node, (With<RecipesOnly>, Without<Tabbed>, Without<ToolsOnly>)>,
 ) {
-    for (Tabbed(pane), mut node) in &mut panes {
-        let display = [Display::None, Display::Flex][usize::from(*pane == bench.pane)];
-        if node.display != display {
-            node.display = display;
-        }
+    for (Tabbed(pane), node) in &mut panes {
+        show(node, *pane == bench.pane);
     }
-    let tools_disp = [Display::None, Display::Flex][usize::from(bench.category == Category::Tools)];
-    for mut node in &mut tools_only {
-        if node.display != tools_disp {
-            node.display = tools_disp;
-        }
-    }
+    let tools = bench.category == Category::Tools;
+    tools_only.iter_mut().for_each(|node| show(node, tools));
+    recipes_only.iter_mut().for_each(|node| show(node, !tools));
 }

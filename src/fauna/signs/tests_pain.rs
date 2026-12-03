@@ -108,6 +108,7 @@ fn windup(by: Entity) -> Swing {
         move_id: 0,
         phase: Phase::Windup,
         heavy: false,
+        parryable: true,
     }
 }
 

@@ -4,7 +4,7 @@ use abstractions_net::log::PlayerId as Wired;
 use abstractions_net::wire::Blow as Told;
 use bevy::prelude::*;
 
-use super::super::duel::{meet, reach};
+use super::super::duel::meet;
 use super::super::hits::kind_of;
 use super::rig::{app, written};
 use crate::avatar::Avatar;

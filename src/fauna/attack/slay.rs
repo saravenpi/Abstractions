@@ -6,12 +6,12 @@ use bevy::prelude::*;
 
 use super::Dead;
 use super::boss_loot::BossSlain;
-use super::rest::lying;
-use super::slump::Slump;
-use super::tune::LEAN;
+use super::rest::Lain;
+use super::slump::{Slump, framed};
 use crate::craft::matter::Grade;
 use crate::fauna::beast::Beast;
 use crate::fauna::herds::Herds;
+use crate::fauna::motion::dead::Fall;
 use crate::fauna::want::{Lead, carcass_key};
 use crate::life::{Species, hunt};
 use crate::world::Terrain;
@@ -27,28 +27,17 @@ pub struct Carved {
     pub kill: Grade,
 }
 
-/// Returns the fall of `beast` of `species` at its place, lying on the side its key chooses.
-fn fall(beast: &Beast, species: &Species, (key, ground): (u64, f32)) -> Slump {
-    let root = &beast.motion.root;
-    let ahead = (root.turn * Vec3::NEG_Z)
-        .with_y(0.0)
-        .normalize_or(Vec3::NEG_Z);
-    let body = &species.body;
-    let pivot = Vec3::new(root.at.x, root.place.y.max(ground), root.at.z);
-    let axis = if key & 1 == 0 { ahead } else { -ahead };
-    let turn = Quat::from_axis_angle(axis, std::f32::consts::FRAC_PI_2);
-    Slump {
-        pivot,
-        axis,
-        side: lying(body, &beast.motion.pose(body), (pivot, turn)),
-        length: 2.0 * body.height,
-        angle: LEAN.0,
-        rate: LEAN.1,
-        rest: std::f32::consts::FRAC_PI_2,
-        air: pivot.y - ground,
-        fell: 0.0,
-        sink: 0.0,
-    }
+/// Returns how the carcass `key` of `beast` of `species` lies where the animal stood on `terrain`, the
+/// way it faced, and how its body falls there from the pose it died in.
+fn fall(beast: &Beast, species: &Species, (key, terrain): (u64, &Terrain)) -> (Lain, Slump) {
+    let (root, spot, body) = (&beast.motion.root, beast.spot, &species.body);
+    let lain = Lain::under(root.at.xz(), root.turn * Vec3::NEG_Z, body.length);
+    let placed = lain.rest(&spot, &|p: Vec2| spot.ground(terrain, p));
+    let mut pose = beast.motion.pose(body);
+    framed(&spot, placed, &mut pose);
+    let gravity = terrain.globe().gravity() as f32;
+    let fall = Fall::new(body, key, &pose, gravity);
+    (lain, Slump { fall, age: 0.0 })
 }
 
 /// Records the death of the animal `entity`, whose `beast` of `species` was killed with `kill`: in
@@ -72,7 +61,6 @@ pub fn slay(
     let at = beast.spot.planet(beast.motion.root.at).normalize();
     let carcass = hunt::slain(life, (id, slot, beast.index), at, now);
     let key = carcass_key(&carcass);
-    let ground = beast.spot.ground(terrain, beast.motion.root.at.xz());
     herds.ledger.kill(id, slot, now);
     herds.carved.push(Carved {
         key,
@@ -82,7 +70,7 @@ pub fn slay(
     herds.slain.push(carcass);
     commands
         .entity(entity)
-        .insert((Dead, fall(beast, species, (key, ground))));
+        .insert((Dead, fall(beast, species, (key, terrain))));
     if species.boss {
         let msg = BossSlain {
             species: beast.index,

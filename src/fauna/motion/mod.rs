@@ -9,6 +9,7 @@ pub mod brace;
 mod carry;
 pub mod chain;
 pub mod clear;
+pub mod dead;
 pub mod feet;
 pub mod footfall;
 pub mod frame;

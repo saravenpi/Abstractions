@@ -76,12 +76,6 @@ pub const FLINCH_PUSH: f32 = 0.25;
 /// Share of the pace left when every leg is broken.
 pub const LAME: f32 = 0.3;
 
-/// Radians the collapse starts leaning at, and its first speed in radians per second.
-pub const LEAN: (f32, f32) = (0.12, 0.3);
-
-/// Share of its speed a falling body keeps when it hits the ground.
-pub const BOUNCE: f32 = 0.25;
-
 /// Energy in joules, stiffness in gigapascals and mass in kilograms of the flint knife that cuts a
 /// part from a carcass, for the sound of the cut.
 pub const CARVE: (f32, f32, f32) = (6.0, 30.0, 0.3);

@@ -1,6 +1,6 @@
 //! Tests of the ring of dust of a stomp: every vertex of the ring sits on the ground under it, the
-//! ring strikes only a robot on the ground where it passes, less the farther out, and an animal
-//! stomps only where its ring will reach.
+//! floor of the chamber in a cave, the ring strikes only a robot on the ground where it passes, less
+//! the farther out, and an animal stomps only where its ring will reach.
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::mesh::VertexAttributeValues::Float32x3;
@@ -8,11 +8,13 @@ use bevy::prelude::*;
 
 use super::boss_arc::range;
 use super::boss_foe::pick_special;
+use super::boss_fx::plane;
 use super::boss_mind::BossSpecial;
 use super::tune::{
     CHARGE_FAR, WAVE_HIGH, WAVE_LEFT, WAVE_LIFT, WAVE_REACH, WAVE_SIDES, WAVE_WIDTH,
 };
-use super::wave::{Wave, lay, left, mesh, passes, vertex};
+use super::wave::{PROFILE, RINGS, Wave, lay, left, mesh, passes, vertex};
+use crate::fauna::cave::{CaveBound, floor_or};
 use crate::fauna::place::Spot;
 use crate::fauna::rig::planet;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
@@ -35,25 +37,27 @@ fn hills(at: Vec2) -> f32 {
     0.3 * at.x + 1.5 * (0.4 * at.y).sin()
 }
 
-/// Returns the height over the ground under it at which vertex `ring` of a wave lies.
-fn lift(ring: usize) -> f32 {
-    WAVE_LIFT + if ring == 1 { WAVE_HIGH } else { 0.0 }
-}
+/// Returns the height over the ground under it at which the vertices of ring `ring` of a wave lie.
+const LIFT: fn(usize) -> f32 = |ring| WAVE_LIFT + PROFILE[ring].1 * WAVE_HIGH;
 
-/// All the way round, each vertex of the three rings sits on the ground under it: its feet on it, its
-/// crest the height of the ridge over it. On a slope the ring is not flat.
+/// All the way round, each vertex of every ring sits on the ground under it: its feet on it, its
+/// shoulders and its crest the height of the rounded ridge over it, the crest highest and the most
+/// opaque, the feet clear. On a slope the ring is not flat.
 #[test]
 fn every_ring_vertex_sits_on_the_ground_under_it() {
     let spot = Spot::at(DVec3::Y, 6.0e6);
     let wave = wave(spot, Vec2::new(3.0, -2.0), 9.0);
+    let crest = PROFILE.iter().map(|p| p.1).fold(0.0, f32::max);
+    assert_eq!(crest, PROFILE[RINGS / 2].1);
+    assert!(PROFILE[0].2 == 0.0 && PROFILE[RINGS - 1].2 == 0.0 && PROFILE[RINGS / 2].2 == 1.0);
     let (mut low, mut high) = (f32::MAX, f32::MIN);
-    for ring in 0..3 {
+    for ring in 0..RINGS {
         for side in 0..WAVE_SIDES {
             let at = vertex(&wave, (ring, side), &hills);
             let over = at.y - hills(at.xz());
-            assert!((over - lift(ring)).abs() < 1e-4, "ring {ring} side {side}");
+            assert!((over - LIFT(ring)).abs() < 1e-4, "ring {ring} side {side}");
             let out = at.xz().distance(wave.centre);
-            let want = wave.radius + [-WAVE_WIDTH, 0.0, WAVE_WIDTH][ring];
+            let want = wave.radius + PROFILE[ring].0 * WAVE_WIDTH;
             assert!((out - want).abs() < 1e-3, "ring {ring} is {out} m out");
             (low, high) = (low.min(at.y), high.max(at.y));
         }
@@ -75,11 +79,11 @@ fn the_mesh_of_a_wave_is_laid_on_the_terrain() {
     let Some(Float32x3(points)) = laid.attribute(Mesh::ATTRIBUTE_POSITION) else {
         panic!("the mesh of the wave has no positions");
     };
-    assert_eq!(points.len(), 3 * WAVE_SIDES);
+    assert_eq!(points.len(), RINGS * WAVE_SIDES);
     for (i, point) in points.iter().enumerate() {
         let at = Vec3::from_array(*point);
         let over = at.y - spot.ground(&terrain, at.xz());
-        let want = lift(i / WAVE_SIDES);
+        let want = LIFT(i / WAVE_SIDES);
         assert!((over - want).abs() < 2e-3, "vertex {i} is {over} m up");
     }
 }
@@ -142,4 +146,38 @@ fn the_shake_of_a_stomp_fades_as_its_ring_runs_out() {
     assert!((at(40.0) - WAVE_LEFT).abs() < 1e-6);
     assert!(at(10.0) > at(30.0) && at(30.0) > at(40.0));
     assert!((at(80.0) - WAVE_LEFT).abs() < 1e-6, "past its reach");
+}
+
+/// In a cave every vertex of the ring lies on the floor of the chamber, tilted as it is, and not on
+/// the hill over it; the plane a stomp there is sent with is that floor.
+#[test]
+fn in_a_cave_the_ring_lies_on_the_chamber_floor() {
+    let spot = Spot::at(DVec3::Y, 6.0e6);
+    let cave = CaveBound {
+        floor_y: -30.0,
+        tilt: Vec2::new(0.2, -0.1),
+        center: Vec2::new(2.0, 1.0),
+        radius: 25.0,
+    };
+    let wave = wave(spot, Vec2::new(4.0, -3.0), 8.0);
+    let ground = |at: Vec2| floor_or(Some(&cave), at, hills);
+    for ring in 0..RINGS {
+        for side in 0..WAVE_SIDES {
+            let at = vertex(&wave, (ring, side), &ground);
+            let over = at.y - cave.floor(at.xz());
+            assert!(
+                (over - LIFT(ring)).abs() < 1e-4,
+                "ring {ring} side {side} is {over} m up"
+            );
+        }
+    }
+    let (point, up) = plane(&cave);
+    assert!((up.length() - 1.0).abs() < 1e-5 && up.y > 0.9);
+    for probe in [Vec2::ZERO, Vec2::new(7.0, -4.0), Vec2::new(-5.0, 9.0)] {
+        let on = Vec3::new(probe.x, cave.floor(probe), probe.y);
+        assert!(
+            (on - point).dot(up).abs() < 1e-4,
+            "{probe} is off the plane"
+        );
+    }
 }

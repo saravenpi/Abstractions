@@ -33,7 +33,7 @@ pub const AGES: usize = 3;
 
 /// Individuals of one tree species built at each age, each with its own branches and crown, so a stand of
 /// one species is no row of clones.
-pub const KIN: usize = 3;
+pub const KIN: usize = 5;
 
 /// The look of one grown plant: the dials of its species and the age it is built at.
 #[derive(Debug, Clone, Copy, PartialEq)]

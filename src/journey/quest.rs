@@ -6,7 +6,6 @@ use bevy::prelude::KeyCode;
 
 use super::progress::Progress;
 use super::tree;
-use crate::craft::pack::PICK_KEY;
 use crate::ui::{KeyLine, KeySlot, bound};
 
 /// The key a step asks the player to press.
@@ -16,12 +15,8 @@ pub enum Press {
     Journey,
     /// The key of the first hotbar slot.
     Slot,
-    /// The key that strikes a rock or a tree.
-    Pick,
     /// The key that opens the pack.
     Pack,
-    /// The key that boards, opens and cuts.
-    Interact,
     /// The key that opens the field guide.
     Guide,
     /// The jump key.
@@ -36,9 +31,7 @@ impl Press {
         match self {
             Press::Journey => bound(|keys| keys.journey),
             Press::Slot => KeySlot::Fixed(KeyCode::Digit1),
-            Press::Pick => KeySlot::Fixed(PICK_KEY),
             Press::Pack => bound(|keys| keys.pack),
-            Press::Interact => bound(|keys| keys.ship.board),
             Press::Guide => bound(|keys| keys.guide),
             Press::Jump => bound(|keys| keys.jump),
             Press::Rise => bound(|keys| keys.ship.rise),
@@ -81,27 +74,15 @@ pub static CHAIN: [Step; 18] = [
         "Press {} to hold your spear",
         Some(Press::Slot),
     ),
-    Step::new(
-        "first_stone",
-        "Look at a rock and press {}",
-        Some(Press::Pick),
-    ),
-    Step::new(
-        "first_wood",
-        "Look at a tree and press {}",
-        Some(Press::Pick),
-    ),
+    Step::new("first_stone", "Look at a rock and hold left click", None),
+    Step::new("first_wood", "Look at a tree and hold left click", None),
     Step::new(
         "planks",
         "Press {} and saw a log into planks",
         Some(Press::Pack),
     ),
     Step::new("workbench", "Hold a workbench and right click", None),
-    Step::new(
-        "first_tool",
-        "Press {} at the bench, make a tool",
-        Some(Press::Interact),
-    ),
+    Step::new("first_tool", "Right click the bench, make a tool", None),
     Step::new(
         "stone_pick",
         "Press {} and make a stone pickaxe",
@@ -109,8 +90,8 @@ pub static CHAIN: [Step; 18] = [
     ),
     Step::new(
         "copper",
-        "Aim at the ground, dig copper 0.6 m down with {}",
-        Some(Press::Pick),
+        "Aim at the ground, hold left click to dig copper 0.6 m down",
+        None,
     ),
     Step::new(
         "copper_pick",
@@ -123,17 +104,9 @@ pub static CHAIN: [Step; 18] = [
         "Press {} to read about it",
         Some(Press::Guide),
     ),
-    Step::new(
-        "first_cut",
-        "Bring one down, press {} to cut",
-        Some(Press::Interact),
-    ),
+    Step::new("first_cut", "Bring one down, right click to cut", None),
     Step::new("wings", "Jump off a height, {} again", Some(Press::Jump)),
-    Step::new(
-        "board",
-        "Go to your ship and press {}",
-        Some(Press::Interact),
-    ),
+    Step::new("board", "Go to your ship and right click it", None),
     Step::new("liftoff", "Hold {} to lift off", Some(Press::Rise)),
     Step::new("space", "Climb until the sky turns black", None),
     Step::new("orbit", "Fly fast along the horizon", None),

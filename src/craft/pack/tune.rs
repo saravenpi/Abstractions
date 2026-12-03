@@ -29,9 +29,6 @@ pub const REACH: f32 = 2.5;
 /// than [`REACH`] because the camera may stand behind the robot.
 pub const SIGHT: f32 = 12.0;
 
-/// The key that picks a stone up off the ground.
-pub const PICK_KEY: bevy::input::keyboard::KeyCode = bevy::input::keyboard::KeyCode::KeyH;
-
 /// Seconds a notice of what the robot picked up shows on the prompt line.
 pub const NOTICE: f32 = 2.5;
 

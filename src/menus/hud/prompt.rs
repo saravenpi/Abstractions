@@ -5,12 +5,14 @@
 //! pilot seat), or nothing. A passenger flies no course, so the line shows none. A thing with two
 //! actions shows two hints side by side, each with its key. `said` holds what the line says.
 
+mod cue;
 mod said;
 #[cfg(test)]
 mod tests;
 
 use bevy::prelude::*;
 
+pub use cue::Cue;
 pub use said::{State, beside, choose, gun_line, offered, other};
 
 use super::context::{Context, Element, Where};
@@ -131,6 +133,7 @@ impl Reach<'_, '_> {
             block,
             also: offer.and_then(|offer| other(offer, keys)),
             act: wings
+                .map(|(key, words)| (Cue::Key(key), words))
                 .or_else(|| offer.map(|offer| offered(offer, keys)))
                 .or(reload),
             note,
@@ -215,7 +218,7 @@ pub(super) fn update(
     texts: Texts,
 ) {
     let labels = reach.labels.get();
-    let cap = |key: Option<KeyCode>| key.map_or(String::new(), |key| labels.label(key));
+    let cap = |cue: Option<Cue>| cue.map_or(String::new(), |cue| cue.label(&labels));
     let state = reach.state();
     let first = choose(&state).map(|(key, words)| (cap(key), words));
     let second = beside(&state).map(|(key, words)| (cap(Some(key)), words));

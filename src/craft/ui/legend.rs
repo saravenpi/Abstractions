@@ -9,7 +9,6 @@ use bevy::prelude::*;
 use super::bench::Pane;
 use super::keys::DROP_KEY;
 use crate::craft::build::catalog::Category;
-use crate::craft::pack::PICK_KEY;
 use crate::ui::{HINT_GAP, KeyLine, Legend, key_hint, theme};
 
 /// One hint of a legend: what a key or a gesture of the mouse does, then the line that names it.
@@ -62,14 +61,14 @@ pub fn room() -> Node {
     }
 }
 
-/// The hint under an empty state that says to go and gather: the key that breaks stone off a
-/// rock, chops a tree and digs the ground, in line with the words of the empty state.
+/// The hint under an empty state that says to go and gather: the left mouse button held breaks
+/// stone off a rock, chops a tree and digs the ground, in line with the words of the empty state.
 pub fn gather() -> impl Bundle {
     let node = Node {
         padding: UiRect::left(px(theme::INSET + theme::ICON + theme::ICON_GAP)),
         ..default()
     };
-    let hints: Vec<Hint> = vec![("Break, chop or dig", PICK_KEY.into())];
+    let hints: Vec<Hint> = vec![("Break, chop or dig", KeyLine::from("Hold left mouse"))];
     (node, children![row(hints)])
 }
 

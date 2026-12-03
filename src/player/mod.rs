@@ -45,7 +45,8 @@ pub use camera::Lock;
 pub use controller::Motion;
 pub use floor::Floor;
 pub use interact::{
-    Aimable, Aimed, Interact, Interacting, Offer, SECONDARY, Secondary, Verb, hand, interacting,
+    Aimable, Aimed, Interact, Interacting, Offer, PRIMARY, SECONDARY, Secondary, Verb, hand,
+    interacting,
 };
 pub use keys::Squared;
 pub use motion::Feet;

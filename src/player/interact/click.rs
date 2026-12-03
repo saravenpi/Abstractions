@@ -1,5 +1,6 @@
-//! The right mouse button in context, as in Minecraft. Pressed while the prompt names a thing to
-//! use, it uses it, as the interact key does. Pressed anywhere else it is the hand's own: it places
+//! The mouse buttons in context, as in Minecraft. The left one held breaks, chops or digs what
+//! the last frame offered to break. The right one pressed while the prompt names a thing to
+//! use, uses it, as the interact key does. Pressed anywhere else it is the hand's own: it places
 //! what the hand holds, guards with a tool, aims a gun or draws a spear back. Use beats place
 //! beats guard: the choice is made at the press, from what is aimed at then, and holds until the
 //! release.
@@ -7,6 +8,9 @@
 use bevy::prelude::*;
 
 use super::{Interact, Verb};
+
+/// The button that breaks what the robot aims at, or swings the hand.
+pub const PRIMARY: MouseButton = MouseButton::Left;
 
 /// The button that uses what the robot aims at, or does what the hand holds.
 pub const SECONDARY: MouseButton = MouseButton::Right;
@@ -29,6 +33,14 @@ impl Verb {
     /// stone and mending keep their own keys.
     pub fn clicks(self) -> bool {
         !matches!(self, Verb::Leave | Verb::Helm | Verb::Stone | Verb::Mend)
+    }
+}
+
+impl Interact {
+    /// Returns true when the left mouse button held breaks, chops or digs what the robot aims at,
+    /// rather than swinging the hand: the last frame offered it.
+    pub fn digs(&self) -> bool {
+        self.dig.is_some()
     }
 }
 

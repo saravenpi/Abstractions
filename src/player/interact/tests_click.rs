@@ -1,5 +1,6 @@
-//! Tests of the right mouse button in context: it uses what the prompt names, and with nothing to
-//! use it is the hand's, to place, guard, aim or draw a spear. Use beats the hand.
+//! Tests of the mouse buttons in context: the right one uses what the prompt names, and with
+//! nothing to use it is the hand's, to place, guard, aim or draw a spear. Use beats the hand. The
+//! left one held breaks what the last frame offered to break.
 
 use bevy::prelude::*;
 
@@ -104,4 +105,19 @@ fn the_choice_holds_until_the_release() {
     assert_eq!(*app.world().resource::<Secondary>(), Secondary::Use);
     release(&mut app);
     assert_eq!(click(&mut app, &[]), Secondary::Hand);
+}
+
+/// An offer to break is kept for the left mouse button even when the prompt shows another action
+/// first, as a chest that opens and breaks; with no offer the next frame, the button swings again.
+#[test]
+fn the_left_button_breaks_what_was_offered() {
+    let mut app = app();
+    let mut interact = app.world_mut().resource_mut::<Interact>();
+    interact.offer(Verb::Open, "chest");
+    interact.offer(Verb::Stone, "chest");
+    app.update();
+    let interact = app.world().resource::<Interact>();
+    assert!(interact.is(Verb::Open) && interact.digs());
+    app.update();
+    assert!(!app.world().resource::<Interact>().digs());
 }

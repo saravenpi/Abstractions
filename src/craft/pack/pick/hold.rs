@@ -1,0 +1,90 @@
+//! Breaking with the left mouse button held, as in Minecraft: aimed at a rock, a tree or the
+//! ground, the robot strikes it blow after blow while the button stays down, and each blow that
+//! lands breaks a piece off, chops or digs. The wind-up of each blow is its progress. With bare
+//! hands, a tool slung on the back, a pickaxe or a hammer it breaks; an axe chops a tree. A drawn
+//! weapon or a held gun is offered nothing to break, so the button swings or fires as before.
+
+use bevy::prelude::*;
+
+use super::aim::Aim;
+use super::dig::{Below, dug_cm};
+use super::{Forage, HarvestTarget, Knock};
+use crate::craft::Pack;
+use crate::craft::build::Figure;
+use crate::craft::wield::Held;
+use crate::player::{Interact, PRIMARY, Squared, Verb};
+use crate::world::rocks::Rock;
+
+/// What the left mouse button breaks: a rock, or a tree or the ground.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Mark {
+    /// A rock or a mineral node of a cave, broken a piece at a time.
+    Rock(Rock),
+    /// A tree to chop or ground to dig.
+    Harvest(HarvestTarget),
+}
+
+/// Returns true when the left mouse button breaks rather than swings, the hotbar holding `held`,
+/// drawn when `drawn`, a gun in the hand when `gun`, aimed at a tree when `tree`: bare hands, a
+/// tool slung on the back, a pickaxe or a hammer break anything, an axe chops a tree, and any
+/// other drawn tool, a weapon, swings. A gun fires.
+pub fn breaks(held: &Held, (drawn, gun): (bool, bool), tree: bool) -> bool {
+    if gun {
+        return false;
+    }
+    let Some(hold) = held.0.as_ref().filter(|_| drawn) else {
+        return true;
+    };
+    match Figure::of(hold.intent, &hold.build) {
+        Figure::Pickaxe | Figure::Hammer => true,
+        Figure::Axe => tree,
+        _ => false,
+    }
+}
+
+/// Returns what the crosshair rests on that the left button could break, and where.
+fn marked(aim: &Aim) -> Option<(Mark, Vec3)> {
+    let rock = aim.rock().filter(|(rock, _)| rock.stone().is_some());
+    let tree = || aim.tree().map(|(tree, at)| (HarvestTarget::Tree(tree), at));
+    let ground = || aim.ground().map(|at| (HarvestTarget::Ground, at));
+    rock.map(|(rock, at)| (Mark::Rock(rock), at)).or_else(|| {
+        tree()
+            .or_else(ground)
+            .map(|(what, at)| (Mark::Harvest(what), at))
+    })
+}
+
+/// The hands: the tool of the hotbar, whether it is drawn, and the pack, which may hold a gun.
+type Hands<'w> = (Res<'w, Held>, Option<Res<'w, Squared>>, Res<'w, Pack>);
+
+/// Offers to break the rock, the tree or the ground under the crosshair when the hands break it,
+/// and, while the left mouse button is held on it, asks for a blow every frame: the swing paces
+/// them, one at a time.
+pub(crate) fn gather(
+    (buttons, aim): (Res<ButtonInput<MouseButton>>, Aim),
+    (mut interact, below): (ResMut<Interact>, Below),
+    (held, squared, pack): Hands,
+    (mut knocks, mut forages): (MessageWriter<Knock>, MessageWriter<Forage>),
+) {
+    let drawn = squared.is_some_and(|squared| squared.drawn);
+    let gun = pack.held_gun().is_some();
+    let tree = |mark: &Mark| matches!(mark, Mark::Harvest(HarvestTarget::Tree(_)));
+    let Some((mark, at)) = marked(&aim).filter(|(m, _)| breaks(&held, (drawn, gun), tree(m)))
+    else {
+        return;
+    };
+    match mark {
+        Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
+        Mark::Harvest(HarvestTarget::Ground) => {
+            interact.dug(Verb::Stone, "ground", dug_cm(at, &below))
+        }
+        Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),
+    }
+    if !(interact.digs() && buttons.pressed(PRIMARY)) {
+        return;
+    }
+    match mark {
+        Mark::Rock(rock) => _ = knocks.write(Knock { rock, at }),
+        Mark::Harvest(target) => _ = forages.write(Forage { target, at }),
+    }
+}

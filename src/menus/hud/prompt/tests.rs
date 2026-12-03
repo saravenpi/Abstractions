@@ -1,20 +1,19 @@
 //! Tests of the two hints of the prompt line: a thing with two actions names each with its own
-//! key, and no key is typed in the words. Also the held gun: empty or low it offers to reload on
+//! cue, and no key is typed in the words. Also the held gun: empty or low it offers to reload on
 //! its key, and empty with no round it says so.
 
-use bevy::prelude::KeyCode;
+use bevy::prelude::{KeyCode, MouseButton};
 
-use super::{gun_line, offered, other};
+use super::{Cue, gun_line, offered, other};
 use crate::craft::Pack;
 use crate::craft::gun::GunKind;
 use crate::craft::gun::reload::RELOAD_KEY;
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::PICK_KEY;
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
-/// A thing with two actions gives two hints, each with its own key and no key typed in the
-/// words: a chest and a workbench open on the interact key and break on the pick key. The
+/// A thing with two actions gives two hints, each with its own cue and no key typed in the
+/// words: a chest and a workbench open on the right mouse button and break on the left one. The
 /// workshop of the ship only opens, and a thing with one action has no second hint.
 #[test]
 fn a_chest_gives_two_hints() {
@@ -26,14 +25,18 @@ fn a_chest_gives_two_hints() {
         grams: None,
         down: None,
     };
-    let row = |key, words: &str| (key, words.to_string());
+    let row = |cue: Cue, words: &str| (cue, words.to_string());
+    let (right, left) = (
+        Cue::Mouse(MouseButton::Right),
+        Cue::Mouse(MouseButton::Left),
+    );
     for (thing, words) in [("chest", "Open chest"), ("workbench", "Open workbench")] {
-        assert_eq!(offered(open(thing), &keys), row(KeyCode::KeyT, words));
+        assert_eq!(offered(open(thing), &keys), row(right, words));
         let second = other(open(thing), &keys);
-        assert_eq!(second, Some(row(KeyCode::KeyH, "Break")), "{thing}");
+        assert_eq!(second, Some(row(left, "Break")), "{thing}");
     }
     let shop = open("workshop");
-    assert_eq!(offered(shop, &keys), row(KeyCode::KeyT, "Open workshop"));
+    assert_eq!(offered(shop, &keys), row(right, "Open workshop"));
     assert_eq!(other(shop, &keys), None);
     let take = Offer {
         verb: Verb::Take,
@@ -65,7 +68,7 @@ fn armed(loaded: u8, spare: u16) -> Pack {
 fn an_empty_gun_offers_to_reload() {
     let empty = armed(0, 5);
     assert!(empty.held_gun().is_some(), "the rifle is held");
-    let reload = Some((RELOAD_KEY, "Reload".to_string()));
+    let reload = Some((Cue::Key(RELOAD_KEY), "Reload".to_string()));
     assert_eq!(gun_line(&empty), (reload, None));
     let capacity = GunKind::MineralRifle.stats().capacity;
     assert_eq!(gun_line(&armed(capacity, 5)), (None, None));
@@ -74,7 +77,7 @@ fn an_empty_gun_offers_to_reload() {
     assert_eq!(gun_line(&Pack::default()), (None, None));
 }
 
-/// Ground dug 0.4 m deep says so on the pick key; untouched or barely scraped ground says only
+/// Ground dug 0.4 m deep says so on the left mouse button; untouched or barely scraped ground says only
 /// "Dig ground".
 #[test]
 fn the_ground_prompt_names_the_depth() {
@@ -86,7 +89,8 @@ fn the_ground_prompt_names_the_depth() {
         down,
     };
     let dug = offered(dig(Some(40)), &keys);
-    assert_eq!(dug, (PICK_KEY, "Dig ground, 0.4 m down".to_string()));
+    let left = Cue::Mouse(MouseButton::Left);
+    assert_eq!(dug, (left, "Dig ground, 0.4 m down".to_string()));
     assert_eq!(super::said::ground(Some(250)), "Dig ground, 2.5 m down");
     assert_eq!(offered(dig(Some(2)), &keys).1, "Dig ground");
     assert_eq!(offered(dig(None), &keys).1, "Dig ground");

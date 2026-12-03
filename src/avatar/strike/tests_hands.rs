@@ -1,6 +1,6 @@
 //! Tests of the buttons of the hands: the left button swings, the right one held guards with a
 //! tool or draws a spear made to be thrown back, as a trident in Minecraft, and a right press that
-//! used what the robot aims at does neither.
+//! used what the robot aims at does neither. A dig under the crosshair takes the left button.
 
 use bevy::prelude::*;
 
@@ -15,10 +15,29 @@ fn pressed(held: &[MouseButton]) -> ButtonInput<MouseButton> {
     buttons
 }
 
-/// Returns what `buttons` ask of free hands under `claims`.
+/// Returns what `buttons` ask of free hands whose right button is the hand's when `secondary`,
+/// holding a tool made to be thrown when `thrown`, the left button free to swing.
 fn ask(buttons: &ButtonInput<MouseButton>, secondary: bool, thrown: bool) -> Ask {
-    let claims = Claims { secondary, thrown };
+    let claims = Claims {
+        primary: true,
+        secondary,
+        thrown,
+    };
     asked(buttons, claims, true, Dir::default())
+}
+
+/// Aimed at a rock, the ground or a chest that the left button breaks, a click or a hold swings
+/// nothing: the dig takes the button. With a weapon drawn nothing is offered to break, and it swings.
+#[test]
+fn a_dig_takes_the_left_button() {
+    let buttons = pressed(&[PRIMARY]);
+    let claims = Claims {
+        primary: false,
+        secondary: true,
+        thrown: false,
+    };
+    let dig = asked(&buttons, claims, true, Dir::default());
+    assert!(!dig.strike && !dig.charge);
 }
 
 /// The left button swings and, held, charges; it never guards or throws.

@@ -47,10 +47,11 @@ fn kept((keys, action): (&'static [KeyCode], &'static str)) -> impl Bundle {
 }
 
 /// What the mouse and held keys do on foot, which no row can rebind.
-pub(super) const FOOT_FIXED: [(&str, &str); 8] = [
+pub(super) const FOOT_FIXED: [(&str, &str); 9] = [
     ("Mouse", "Look around"),
     ("Left mouse", "Swing, stab, fire"),
-    ("Right mouse", "Guard, parry, aim"),
+    ("Left mouse held", "Break, dig, chop"),
+    ("Right mouse", "Use, place, guard, aim, throw"),
     ("Middle mouse", "Lock on"),
     ("Wheel", "Zoom camera"),
     ("Jump in air", "Spread or fold"),

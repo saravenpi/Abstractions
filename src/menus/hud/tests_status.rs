@@ -6,7 +6,7 @@ use bevy::prelude::KeyCode;
 
 use super::course::{CANCEL, Course, words};
 use super::flight::{Flight, Gauge, reading};
-use super::prompt::{State, choose};
+use super::prompt::{Cue, State, choose};
 use crate::computer::{Keys, RouteStatus, status_line};
 
 /// Names of the keys of the tests.
@@ -40,7 +40,11 @@ fn the_prompt_offers_to_cancel_while_the_drive_runs() {
             ..State::default()
         };
         let row = choose(&state).expect("a row");
-        assert_eq!(row, (Some(KeyCode::KeyG), CANCEL.to_string()), "{route:?}");
+        assert_eq!(
+            row,
+            (Some(Cue::Key(KeyCode::KeyG)), CANCEL.to_string()),
+            "{route:?}"
+        );
     }
 }
 

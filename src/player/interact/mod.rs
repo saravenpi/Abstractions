@@ -22,7 +22,7 @@ mod tests_click;
 mod tests_door;
 
 pub use aim::{Aimable, Aimed, fixture};
-pub use click::{SECONDARY, Secondary, hand};
+pub use click::{PRIMARY, SECONDARY, Secondary, hand};
 pub use plugin::{Interacting, interacting};
 pub use sight::{aiming, forget, target};
 
@@ -108,6 +108,9 @@ pub struct Interact {
     chosen: Option<Offer>,
     /// True on the frame the right mouse button went down to do the chosen action.
     used: bool,
+    /// The offer to break, chop or dig made last frame, whatever the prompt shows first: what the
+    /// left mouse button held breaks.
+    dig: Option<Offer>,
 }
 
 impl Interact {
@@ -155,17 +158,18 @@ impl Interact {
         self.is(verb) && (keys.just_pressed(key) || (self.used && verb.clicks()))
     }
 
-    /// Keeps the first offer as the chosen action and forgets the offers. Returns false when
-    /// nothing changed.
+    /// Keeps the first offer as the chosen action and the offer to break as what the left mouse
+    /// button breaks, and forgets the offers. Returns false when nothing changed.
     pub fn settle(&mut self) -> bool {
         let next = Verb::ALL
             .into_iter()
             .find_map(|verb| self.offers[verb as usize]);
+        let dig = self.offers[Verb::Stone as usize];
         let idle = self.offers.iter().all(Option::is_none);
-        if next == self.chosen && idle {
+        if next == self.chosen && dig == self.dig && idle {
             return false;
         }
-        self.chosen = next;
+        (self.chosen, self.dig) = (next, dig);
         self.offers = [None; VERBS];
         true
     }

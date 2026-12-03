@@ -157,7 +157,11 @@ fn stations(app: &mut App) {
             .chain()
             .before(open::aim_and_open),
     );
-    app.add_systems(Update, breaking::settle.run_if(unspilled));
+    let landed = on_message::<crate::craft::pack::Foraged>;
+    app.add_message::<crate::craft::pack::Forage>()
+        .add_message::<crate::craft::pack::Foraged>()
+        .add_systems(Update, breaking::smash.run_if(landed))
+        .add_systems(Update, breaking::settle.run_if(unspilled));
 }
 
 /// Registers the mouse on the cells of the chest screen and the keys of its actions: what a click

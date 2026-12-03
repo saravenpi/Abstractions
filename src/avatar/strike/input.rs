@@ -1,4 +1,5 @@
-//! The hands of the local robot: the primary button swings, or stabs with a spear; the secondary
+//! The hands of the local robot: the primary button swings, or stabs with a spear, unless it
+//! breaks the rock, the ground or the placed thing aimed at (see `Interact::digs`); the secondary
 //! button held guards, or draws a spear made to be thrown back and its release throws it, as a
 //! trident in Minecraft; the mouse over the last moment picks the side; and the number key of the
 //! held hotbar slot draws or stows the tool. The secondary button is the hand's only when its press
@@ -19,7 +20,7 @@ use super::pay::pay;
 use crate::combat::{HitStop, Swing};
 use crate::condition::Stamina;
 use crate::craft::{Pack, wield::pressed};
-use crate::player::{Player, Secondary, hand};
+use crate::player::{Interact, Player, Secondary, hand};
 use crate::sim::PlayerId;
 
 #[cfg(test)]
@@ -27,7 +28,7 @@ use crate::sim::PlayerId;
 mod tests_hands;
 
 /// The button that swings, or stabs with a spear.
-pub const PRIMARY: MouseButton = MouseButton::Left;
+pub const PRIMARY: MouseButton = crate::player::PRIMARY;
 
 /// The button that holds a guard up, or draws a spear back.
 pub const SECONDARY: MouseButton = crate::player::SECONDARY;
@@ -82,10 +83,12 @@ fn context(pose: &AvatarPose) -> Option<Context> {
     })
 }
 
-/// What the buttons may do this frame: whether the secondary button is the hand's, and whether
-/// the held tool is made to be thrown.
+/// What the buttons may do this frame: whether each button is the hand's, and whether the held
+/// tool is made to be thrown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Claims {
+    /// The primary button breaks nothing the robot aims at: it swings.
+    pub primary: bool,
     /// The press of the secondary button used nothing the robot aims at.
     pub secondary: bool,
     /// The held tool is made to be thrown: the secondary button draws it instead of guarding.
@@ -98,11 +101,11 @@ pub struct Claims {
 pub fn asked(buttons: &ButtonInput<MouseButton>, claims: Claims, free: bool, dir: Dir) -> Ask {
     let hold = claims.secondary && buttons.pressed(SECONDARY);
     Ask {
-        strike: free && buttons.just_pressed(PRIMARY),
+        strike: free && claims.primary && buttons.just_pressed(PRIMARY),
         throw: free && claims.thrown && claims.secondary && buttons.just_pressed(SECONDARY),
         holding: claims.thrown && hold,
         guard: free && !claims.thrown && hold,
-        charge: free && buttons.pressed(PRIMARY),
+        charge: free && claims.primary && buttons.pressed(PRIMARY),
         dir,
     }
 }
@@ -129,12 +132,12 @@ fn tell(
     });
 }
 
-/// The local robot, its pack, what the secondary button does and the stamina that pays for a
+/// The local robot, its pack, what the buttons do in context and the stamina that pays for a
 /// swing.
 type Wielder<'w, 's> = (
     Robot<'w, 's>,
     Option<Res<'w, Pack>>,
-    Option<Res<'w, Secondary>>,
+    (Option<Res<'w, Interact>>, Option<Res<'w, Secondary>>),
     Option<ResMut<'w, Stamina>>,
 );
 
@@ -149,7 +152,7 @@ pub fn ask(
         Res<ButtonInput<KeyCode>>,
     ),
     (motion, mut strokes, stops): (Res<AccumulatedMouseMotion>, ResMut<Strokes>, Stops),
-    (robot, pack, secondary, mut stamina): Wielder,
+    (robot, pack, (interact, secondary), mut stamina): Wielder,
     mut bodies: Query<(&mut Strike, &mut Held, &AvatarPose, Option<&Dodging>)>,
     (mut loose, mut swings): (MessageWriter<Loose>, MessageWriter<Swing>),
 ) {
@@ -165,6 +168,7 @@ pub fn ask(
     let dashing = dodge.is_some_and(Dodging::untouchable);
     let moment = context(pose).filter(|_| held.out && !has_gun && !dashing);
     let claims = Claims {
+        primary: interact.is_none_or(|interact| !interact.digs()),
         secondary: hand(secondary.as_deref()),
         thrown: held.thrown(),
     };

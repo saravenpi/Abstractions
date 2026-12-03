@@ -9,6 +9,7 @@ pub mod brace;
 mod carry;
 pub mod chain;
 pub mod clear;
+pub mod curve;
 pub mod dead;
 pub mod feet;
 pub mod footfall;
@@ -60,6 +61,8 @@ mod tests_chain;
 mod tests_cost;
 #[cfg(test)]
 mod tests_cross;
+#[cfg(test)]
+mod tests_curve;
 #[cfg(test)]
 mod tests_flee;
 #[cfg(test)]

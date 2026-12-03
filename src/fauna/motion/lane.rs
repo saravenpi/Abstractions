@@ -5,9 +5,9 @@
 //! A foot lands at least its shin and its neighbour's shin, with room, behind the foot ahead of it on
 //! the same side. When its stride carries it further, as a hind foot overreaches a fore foot at speed,
 //! it passes beside that foot, outside it and as far ahead as its stride carries it, as a trotting
-//! horse's hind feet do. A hind knee that points forward bends wide out and an elbow that points back
-//! stays tucked, so the knees of the fore and hind legs of one side, which point at each other, pass
-//! beside each other too.
+//! horse's hind feet do. Knees that point forward or back bend a little out, and where the knees of
+//! the fore and hind legs of one side, which point at each other, would still meet, the later one
+//! swings out of the way (see [`super::clear`]).
 
 use bevy::math::Vec3;
 

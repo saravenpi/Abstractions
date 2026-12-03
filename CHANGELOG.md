@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Animals no longer cross their legs as they walk: a knee that would meet the leg beside it swings out of the way.
+- A dead animal lies on its side on the ground, its legs no longer sunk into it.
+- Small animals running down a hill stay on their legs instead of floating as if they fell off a ledge.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

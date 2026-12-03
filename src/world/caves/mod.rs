@@ -41,6 +41,8 @@ mod tests_kind;
 #[cfg(test)]
 mod tests_mouth;
 #[cfg(test)]
+mod tests_node;
+#[cfg(test)]
 mod tests_ore;
 #[cfg(test)]
 mod tests_shape;

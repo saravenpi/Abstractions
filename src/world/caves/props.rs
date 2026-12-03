@@ -117,8 +117,8 @@ fn push_spire(
     });
     for k in 0..5 {
         let (a, b) = (ring[k], ring[(k + 1) % 5]);
-        let n = (b - a).cross(tip - a).normalize_or(Vec3::Y).to_array();
-        pos.extend([a.to_array(), b.to_array(), tip.to_array()]);
+        let n = (tip - a).cross(b - a).normalize_or(Vec3::Y).to_array();
+        pos.extend([b.to_array(), a.to_array(), tip.to_array()]);
         norm.extend([n; 3]);
         col.extend([rgba; 3]);
     }

@@ -103,7 +103,7 @@ fn wanted(s: &Scan, life: &Life, from: From, (wants, scratch): (&mut Vec<Want>, 
     visitors(life, &s.herds.slain, from, wants);
     friends(s, life, from, (wants, scratch));
     if let Some(remote) = s.remote.as_deref() {
-        let held = (life, &s.herds.carcasses, &s.herds.ledger);
+        let held = (life, s.herds.carcasses.as_slice(), &s.herds.ledger);
         super::sync::fold_wants(remote, held, from, wants);
     }
 }

@@ -4,6 +4,7 @@ use avian3d::prelude::*;
 use bevy::prelude::*;
 
 use super::controller::Motion;
+use super::ride::Ride;
 use super::spawn::Home;
 use super::upright::{facing, yaw_toward};
 use super::{BODY_LENGTH, BODY_RADIUS, Player};
@@ -22,13 +23,14 @@ type Placed<'a> = (
     &'a mut Transform,
     &'a mut Motion,
     &'a mut Home,
-    Option<&'a mut Gear>,
+    (Option<&'a mut Gear>, &'a mut Ride),
 );
 
 /// Stands the body of the local player with its feet at render position `feet`, upright along the local
 /// vertical and looking along the render direction `toward`, at rest, with the flight gear
-/// folded. The spot becomes the place the body returns to if it falls out of the world, and
-/// the camera cuts to the new view instead of gliding there.
+/// folded and on no hull: a hull it rode before would carry it back to where it stood on it.
+/// The spot becomes the place the body returns to if it falls out of the world, and the camera
+/// cuts to the new view instead of gliding there.
 ///
 /// Does nothing without a world or a body, and on a planet without ground, where no body can stand.
 /// Queue it from a system with `commands.queue(move |world: &mut World| place(world, feet, toward))`.
@@ -47,11 +49,12 @@ pub fn place(world: &mut World, feet: Vec3, toward: Vec3) {
     let mine = bodies
         .iter_mut(world)
         .filter(|body| *body.0 == PlayerId::LOCAL);
-    for (_, mut transform, mut motion, mut back, gear) in mine {
+    for (_, mut transform, mut motion, mut back, (gear, mut ride)) in mine {
         *back = home;
         transform.translation = center;
         transform.rotation = facing(vertical, yaw);
         *motion = Motion { yaw, ..default() };
+        *ride = Ride::default();
         gear.into_iter()
             .for_each(|mut gear| *gear = Gear::default());
     }

@@ -80,9 +80,10 @@ pub fn resumes_on_foot(game: &mut Game, far: BodyId) {
     assert_eq!(chirps.iter().filter(delights).count(), 1);
 }
 
-/// A save taken in the seat of the flying ship loads seated, in the same flight.
+/// A save taken in the seat of the flying ship loads seated, in the same flight. The player boards
+/// facing the hull, as boarding asks the ship to be aimed at.
 pub fn resumes_in_flight(game: &mut Game, far: BodyId) {
-    assert!(game.get::<crate::ship::Hatch>().near);
+    super::ground::at_the_hatch(game);
     game.press(key(game, |keys| keys.ship.board));
     game.step(1);
     game.release(key(game, |keys| keys.ship.board));

@@ -98,8 +98,8 @@ impl Game {
 }
 
 /// On foot from a new game: a jump, then the boots, the wingsuit, powered flight, a fold and the
-/// boots again high above the ground, a shallow landing into a run, a glide into the sea, and a
-/// diagonal walk in third person. The view is switched and boarding is tried along the way.
+/// boots again high above the ground, a shallow landing into a run on the open ground in front of
+/// the habitat the player woke in, a glide into the sea, and a diagonal walk in third person. The view is switched and boarding is tried along the way.
 #[test]
 fn the_gear_flies_and_hands_back_to_walking_and_swimming() {
     let mut game = Game::full("aloft");
@@ -108,12 +108,13 @@ fn the_gear_flies_and_hands_back_to_walking_and_swimming() {
     game.until("the player to stand", 300, |game| game.walker().grounded);
     game.app.world_mut().resource_mut::<ViewPrefs>().on_foot = ViewMode::First;
     let mut watch = Watch::default();
-    let feet = ground::jumps(game, &mut watch);
+    ground::jumps(game, &mut watch);
     stages::boots(game, &mut watch);
     stages::glides(game, &mut watch);
     stages::flies(game, &mut watch);
     stages::folds(game, &mut watch);
-    ground::lands_running(game, &mut watch, feet);
+    let outside = game.get::<crate::home::Base>().wake;
+    ground::lands_running(game, &mut watch, outside);
     ground::walks_third_person(game, &mut watch);
     ground::glides_into_the_sea(game, &mut watch);
     watch.report();

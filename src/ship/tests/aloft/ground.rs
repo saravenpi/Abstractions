@@ -36,16 +36,13 @@ fn bend(start: DVec3, path: &[DVec3]) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// A tap of the jump key lifts the body off the ground and it lands again. Returns where the
-/// feet stood, in the anchor frame.
-pub fn jumps(game: &mut Game, watch: &mut Watch) -> DVec3 {
-    let feet = game.get::<Anchor>().to_frame(game.walker().feet);
+/// A tap of the jump key lifts the body off the ground and it lands again.
+pub fn jumps(game: &mut Game, watch: &mut Watch) {
     watch.step(game, 10);
     game.tap(game.bound(|keys| keys.jump), watch);
     watch.step(game, 30);
     assert!(watch.modes.contains(&Pose::Jump), "{:?}", watch.modes);
     game.until("the jump to land", 120, |game| game.walker().grounded);
-    feet
 }
 
 /// Length of the ground that must be solid ahead of a landing before it starts, in steps of 5 m.

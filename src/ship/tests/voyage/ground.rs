@@ -50,8 +50,9 @@ pub fn stands_on_home(game: &mut Game) {
     assert!(!walker.seated);
 }
 
-/// Standing at the hatch of the landed ship, the board key seats the player.
-pub fn boards(game: &mut Game) {
+/// Stands the player at the hatch of the landed ship, facing the hull, as boarding asks it to be
+/// aimed at.
+pub fn at_the_hatch(game: &mut Game) {
     let anchor = game.get::<Anchor>();
     let world = game.app.world_mut();
     let mut ships = world.query_filtered::<&Placed, With<crate::ship::Ship>>();
@@ -61,6 +62,11 @@ pub fn boards(game: &mut Game) {
     place(world, feet, toward - feet);
     game.step(2);
     assert!(game.get::<Hatch>().near, "the hatch is out of reach");
+}
+
+/// Standing at the hatch of the landed ship, the board key seats the player.
+pub fn boards(game: &mut Game) {
+    at_the_hatch(game);
     game.press(key(game, |keys| keys.ship.board));
     game.step(1);
     game.release(key(game, |keys| keys.ship.board));

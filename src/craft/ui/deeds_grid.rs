@@ -9,9 +9,8 @@ use crate::craft::armor::ArmorSlot;
 use crate::craft::build::book::make;
 use crate::craft::build::catalog::Category;
 use crate::craft::build::catalog_craft::max_craftable;
-use crate::craft::ground::{Thing, shed_slot};
+use crate::craft::ground::{shed_one, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::SlotEntry;
 
 impl Deed<'_> {
     /// Takes the armor worn in `slot` off into the first free slot of the pack, or says why it
@@ -33,34 +32,16 @@ impl Deed<'_> {
     }
 
     /// Drops the currently selected grid slot (or falls back to row cursor).
-    pub(super) fn drop_grid_or_row(&mut self, half: bool) -> bool {
+    pub(super) fn drop_grid_or_row(&mut self, whole: bool) -> bool {
         let Some(idx) = self.bench.selected_slot else {
             return false;
         };
         if self.pack.grid.get(idx).is_none_or(Option::is_none) {
             return false;
         }
-        if half {
-            if let Some(split) = self.pack.split_slot(idx) {
-                if let SlotEntry::Stack {
-                    stuff,
-                    material,
-                    count,
-                } = split
-                {
-                    let mass = f32::from(count) * stuff.unit_mass();
-                    self.shed.0.push(Thing::Heap(crate::craft::pack::Stack {
-                        stuff,
-                        material,
-                        mass,
-                    }));
-                } else {
-                    self.pack.grid[idx] = Some(split);
-                    self.pack.sync_views();
-                }
-            }
-        } else {
-            shed_slot(&mut self.pack, &mut self.shed, idx);
+        match whole {
+            true => shed_slot(&mut self.pack, &mut self.shed, idx),
+            false => shed_one(&mut self.pack, &mut self.shed, idx),
         }
         self.bench.held = None;
         true

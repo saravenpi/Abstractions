@@ -21,6 +21,8 @@ pub mod pack;
 mod stage;
 #[cfg(test)]
 mod tests_two;
+#[cfg(test)]
+mod tests_wield;
 pub mod ui;
 pub mod wield;
 

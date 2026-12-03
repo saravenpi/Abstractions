@@ -91,19 +91,18 @@ impl Deed<'_> {
         }
     }
 
-    /// Puts the selected tool or stack down on the ground, half the stack with Shift held, and keeps
-    /// the cursor on the list. Nothing is lost: a tool lies on the ground until it is taken back.
+    /// Puts the selected tool, or one of the selected stack, down on the ground, the whole stack
+    /// with Ctrl held, and keeps the cursor on the list. Nothing is lost: a tool lies on the ground
+    /// until it is taken back.
     fn drop_selected(&mut self) {
-        let half = self
-            .keys
-            .any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-        if self.drop_grid_or_row(half) {
+        let whole = self.keys.any_pressed(crate::craft::ground::WHOLE);
+        if self.drop_grid_or_row(whole) {
             return;
         }
         match self.selected() {
             Some(What::Item(id)) => shed_item(&mut self.pack, &mut self.shed, id),
             Some(What::Stack(at)) => {
-                let share = [1.0, 0.5][usize::from(half)];
+                let share = [0.0, 1.0][usize::from(whole)];
                 shed_stack(&mut self.pack, &mut self.shed, at, share);
             }
             None => return,

@@ -16,6 +16,7 @@ mod screen;
 mod ship;
 mod stage;
 mod steer;
+mod wheel;
 mod world;
 
 use bevy::prelude::*;

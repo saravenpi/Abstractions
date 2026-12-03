@@ -159,7 +159,9 @@ fn screen(app: &mut App) {
         .add_systems(
             Update,
             (
-                crate::screens::playing.pipe(open::toggle),
+                crate::screens::playing
+                    .pipe(open::toggle)
+                    .run_if(crate::craft::ground::grounded),
                 (keys::step, keys::act).run_if(opened.clone()),
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),

@@ -79,7 +79,7 @@ pub fn gestures(mouse: &[(&'static str, &'static str)]) -> Vec<Hint> {
 }
 
 /// Returns the moves the keys make in `pane`, as its legend shows them: Tab to the other tab,
-/// the arrows, the number keys of the hotbar, and in the pack Shift with the drop key. In the
+/// the arrows, the number keys of the hotbar, and in the pack Ctrl with the drop key. In the
 /// workshop the arrows choose an intent and a tool under the Tools `category`, a category and a
 /// recipe under any other.
 fn moves(pane: Pane, category: Category) -> Vec<Hint> {
@@ -89,11 +89,11 @@ fn moves(pane: Pane, category: Category) -> Vec<Hint> {
     let slot = ("Slot", KeyLine::new("{}-{}", digits));
     let sides = pair(KeyCode::ArrowLeft, KeyCode::ArrowRight);
     let rows = pair(KeyCode::ArrowUp, KeyCode::ArrowDown);
-    let half = KeyLine::new("Shift {}", [DROP_KEY.into()]);
+    let whole = KeyLine::new("Ctrl {}", [DROP_KEY.into()]);
     match (pane, category) {
         (Pane::Pack, _) => {
             let arrows = ("Pick", KeyLine::from("Arrows"));
-            vec![tab("Workshop"), arrows, slot, ("Drop half", half)]
+            vec![tab("Workshop"), arrows, slot, ("Drop stack", whole)]
         }
         (Pane::Workshop, Category::Tools) => {
             vec![tab("Pack"), ("Intent", sides), ("Tool", rows), slot]

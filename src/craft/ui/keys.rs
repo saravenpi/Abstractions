@@ -16,8 +16,9 @@ use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
 use crate::ui::Icon;
 
-/// Key that drops the chosen item of the pack, and half of its stack with Shift.
-pub const DROP_KEY: KeyCode = KeyCode::KeyX;
+/// Key that drops the chosen item of the pack, one of a stack, and the whole stack with Ctrl, as
+/// the drop key does on foot by default.
+pub const DROP_KEY: KeyCode = KeyCode::KeyQ;
 
 /// One action of a pane: what it does, how its button shows it, and its key.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

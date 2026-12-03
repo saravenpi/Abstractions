@@ -1,11 +1,12 @@
-//! The hand on the camera: the mouse, the wheel, the view key and the recentre key.
+//! The hand on the camera: the mouse, the wheel, the view keys and the recentre key. On foot the
+//! wheel picks the hotbar slot, so it zooms only in the air and in the ship.
 
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
 use super::io::{Kind, Look, Target};
 use super::mode::ViewPrefs;
-use super::tune::PIXELS_PER_NOTCH;
+use super::tune::{PIXELS_PER_NOTCH, VIEW_KEY};
 use crate::settings::{Persistent, Settings};
 
 /// Returns the mouse movement the view takes: all of it, except in the ship while the button
@@ -14,6 +15,23 @@ pub(super) fn free(motion: Vec2, kind: Kind, held: bool) -> Vec2 {
     match kind == Kind::Ship && held {
         true => Vec2::ZERO,
         false => motion,
+    }
+}
+
+/// Returns the wheel turn in notches, whether the device scrolls by lines or by pixels.
+pub fn notches(wheel: &AccumulatedMouseScroll) -> f32 {
+    match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y,
+        MouseScrollUnit::Pixel => wheel.delta.y / PIXELS_PER_NOTCH,
+    }
+}
+
+/// Returns the notches of the wheel that zoom the view: none on foot, where the wheel picks the
+/// hotbar slot.
+pub(super) fn zooms(kind: Kind, notches: f32) -> f32 {
+    match kind {
+        Kind::OnFoot => 0.0,
+        _ => notches,
     }
 }
 
@@ -28,27 +46,23 @@ pub(super) fn read_look(
 ) {
     let held = buttons.is_some_and(|buttons| buttons.pressed(MouseButton::Left));
     let controls = &settings.controls;
-    let notches = match wheel.unit {
-        MouseScrollUnit::Line => wheel.delta.y,
-        MouseScrollUnit::Pixel => wheel.delta.y / PIXELS_PER_NOTCH,
-    };
     *look = Look::from_mouse(
         free(motion.delta, target.kind, held),
-        notches,
+        zooms(target.kind, notches(&wheel)),
         controls.mouse_sensitivity,
         controls.invert_y,
     );
 }
 
 /// Switches between first and third person for what the camera follows now, on foot or in
-/// the ship, when the view key is pressed. The other situation keeps its own choice.
+/// the ship, when the view key or F5 is pressed. The other situation keeps its own choice.
 pub(super) fn toggle(
     keys: Res<ButtonInput<KeyCode>>,
     settings: Res<Persistent<Settings>>,
     target: Res<Target>,
     mut prefs: ResMut<ViewPrefs>,
 ) {
-    if keys.just_pressed(settings.controls.keys.view) {
+    if keys.any_just_pressed([settings.controls.keys.view, VIEW_KEY]) {
         prefs.toggle(target.kind);
     }
 }

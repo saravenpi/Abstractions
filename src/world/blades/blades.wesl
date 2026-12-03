@@ -44,6 +44,12 @@ const WIDE_NEAR: f32 = 1.2;
 const WIDE_FAR: f32 = 1.6;
 const GUST_PUSH: f32 = 0.5;
 
+// A blade keeps the way it faces, drawn from its seed, as real grass does, and turns toward the eye only as it
+// comes edge on, by up to EDGE of the way, and wholly from BLEND_FROM to BLEND_TO, where a blade is a smudge
+// of the ground. SLIM is its width as a share of its height: a blade is a narrow sheet, not a tongue.
+const EDGE: f32 = 0.6;
+const SLIM: f32 = 0.045;
+
 // A blade is lit as a rough diffuse sheet that leans to the local up: the lights of the scene with the
 // shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, the light of the place of the planet the way `relit` adds it, and the
 // ambient light. The colour of the carpet under a blade is two colours mixed by the share and the speckle
@@ -84,6 +90,15 @@ fn bend(root: vec3<f32>, up: vec3<f32>, seed: f32, blow: f32) -> vec3<f32> {
     return along * min(push * limp, 0.9);
 }
 
+fn facing(up: vec3<f32>, to_eye: vec3<f32>, own: vec3<f32>, far: f32) -> vec3<f32> {
+    let across = cross(up, to_eye);
+    let seen = select(vec3<f32>(1.0, 0.0, 0.0), across / max(length(across), 1e-4), length(across) > 1e-4);
+    let flat = normalize(own - up * dot(own, up));
+    let lined = select(-flat, flat, dot(flat, seen) >= 0.0);
+    let edge = 1.0 - abs(dot(flat, seen));
+    return normalize(mix(lined, seen, max(EDGE * edge * edge, far)));
+}
+
 @vertex
 fn vertex(packed: Vertex) -> VertexOutput {
     var out: VertexOutput;
@@ -108,13 +123,12 @@ fn vertex(packed: Vertex) -> VertexOutput {
     }
     let far = smoothstep(BLEND_FROM, BLEND_TO, distance);
     let height = turf.shape.x * v.tangent.z * (0.6 + 0.4 * thick) * grow;
-    let across = cross(up, to_eye);
-    let side = select(vec3<f32>(1.0, 0.0, 0.0), across / max(length(across), 1e-4), length(across) > 1e-4);
-    let wide = mix(WIDE_NEAR, WIDE_FAR, far);
-    let width = max(height * 0.08 * v.tangent.w, pixel(distance) * wide * saturate(grow * 3.0));
-    let t = v.uv.y;
     let east = (model * vec4<f32>(1.0, 0.0, 0.0, 0.0)).xyz;
     let ahead = (model * vec4<f32>(0.0, 0.0, 1.0, 0.0)).xyz;
+    let side = facing(up, to_eye, east * cos(seed * 2.0 * PI) + ahead * sin(seed * 2.0 * PI), far);
+    let wide = mix(WIDE_NEAR, WIDE_FAR, far);
+    let width = max(height * SLIM * v.tangent.w, pixel(distance) * wide * saturate(grow * 3.0));
+    let t = v.uv.y;
     let blow = gust(place_map, spot(v.uv_b));
     let lean = bend(root, up, seed, blow) + east * v.tangent.x + ahead * v.tangent.y;
     let spine = root + (up * (t - 0.35 * dot(lean, lean) * t * t) + lean * (t * t)) * height;

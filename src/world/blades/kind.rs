@@ -44,11 +44,11 @@ impl Kind {
     /// Returns how the kind shapes its blades.
     pub const fn form(self) -> Form {
         let [height, width, lean, pull, density] = match self {
-            Self::Turf => [0.6, 1.0, 0.25, 0.3, 1.0],
-            Self::Prairie => [1.5, 0.9, 0.35, 0.25, 0.85],
+            Self::Turf => [0.6, 1.0, 0.18, 0.3, 1.0],
+            Self::Prairie => [1.25, 0.9, 0.22, 0.25, 0.85],
             Self::Reeds => [2.4, 0.7, 0.08, 0.5, 0.6],
             Self::Moss => [0.2, 2.0, 0.1, 0.1, 1.0],
-            Self::Tussock => [1.1, 0.8, 0.45, 0.65, 0.4],
+            Self::Tussock => [1.0, 0.8, 0.32, 0.65, 0.4],
         };
         Form {
             height,

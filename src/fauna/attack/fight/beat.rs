@@ -20,9 +20,10 @@ impl Beat {
 }
 
 impl Attacking {
-    /// Returns the phase of the attack: the wind-up, the blow while it can land, then the recovery.
+    /// Returns the phase of the attack: the wind-up and any hold at its peak, the blow while it can
+    /// land, then the recovery.
     pub fn phase(&self) -> Phase {
-        if self.t < self.wind {
+        if self.t < self.thrown() {
             Phase::Windup
         } else if self.lands() {
             Phase::Active
@@ -32,13 +33,15 @@ impl Attacking {
     }
 
     /// Starts the next blow of a move of several once this one can land no more, and returns true:
-    /// it winds up for [`CHAIN`] of the first wind-up, from where the blow left the striking part.
+    /// it winds up for [`CHAIN`] of the first wind-up, from where the blow left the striking part, and
+    /// holds no more.
     pub fn chain(&mut self) -> bool {
-        let done = self.t >= self.wind + self.active + FOLLOW;
+        let done = self.t >= self.thrown() + self.active + FOLLOW;
         if self.left == 0 || !done {
             return false;
         }
-        self.t -= self.wind + self.active + FOLLOW;
+        self.t -= self.thrown() + self.active + FOLLOW;
+        self.hold = 0.0;
         self.left -= 1;
         self.carry = 1.0;
         self.wind = (CHAIN * self.wind).max(WIND_FLOOR);

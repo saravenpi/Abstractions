@@ -129,9 +129,5 @@ pub fn late(class: Class, (t, wind): (f32, f32), dial: &Dial) -> bool {
 /// Returns true once `attack` stopped tracking the robot at `dial`: past the share of its wind-up and
 /// its hold its class commits at.
 pub fn committed(attack: &Attacking, dial: &Dial) -> bool {
-    late(
-        class(attack.mv),
-        (attack.t, attack.wind + attack.hold),
-        dial,
-    )
+    late(class(attack.mv), (attack.t, attack.thrown()), dial)
 }

@@ -42,7 +42,8 @@ pub(super) fn approach(current: Vec3, target: Vec3, rate: f32, dt: f32) -> Vec3 
 
 /// Returns the vertical speed on land under `gravity`, in meters per second squared, with a jump
 /// of `leap` of its speed, and updates the coyote timer. A jump spends the jump that waited for
-/// the ground, see [`crate::space::footing::BUFFER`].
+/// the ground, see [`crate::space::footing::BUFFER`]. Its first step already takes half a step of
+/// gravity, so the arc the frames trace is the true one and a jump rises as high at any frame rate.
 pub(super) fn land_vertical(
     motion: &mut Motion,
     intent: &Intent,
@@ -57,7 +58,7 @@ pub(super) fn land_vertical(
     if intent.jump && motion.feet.coyote > 0.0 {
         (motion.feet.coyote, motion.feet.buffer) = (0.0, 0.0);
         motion.grounded = false;
-        return JUMP_SPEED * leap;
+        return JUMP_SPEED * leap - gravity * dt * 0.5;
     }
     if motion.grounded {
         return 0.0;
@@ -106,7 +107,7 @@ mod tests {
         };
         assert_eq!(
             land_vertical(&mut grounded, &intent, (22.0, 1.0), 0.016),
-            JUMP_SPEED
+            JUMP_SPEED - 22.0 * 0.016 * 0.5
         );
     }
 }

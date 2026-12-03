@@ -21,8 +21,9 @@ use crate::universe::PlanetSpec;
 /// the window leaves it, and its pixels are shares of that size.
 pub const SIZE: f32 = 240.0;
 
-/// Side in pixels of the frame around the ship while the pointer is on it.
-const SHIP_FRAME: f32 = 28.0;
+/// Side in pixels of the frame around the ship while the pointer is on it, which the names
+/// of the chart keep clear of.
+pub const SHIP_FRAME: f32 = 28.0;
 
 /// Pixels of the thinnest step of the arrow of the ship.
 const ARROW: f32 = 3.0;
@@ -107,10 +108,16 @@ pub fn frame(sheet: &mut ChildSpawnerCommands, at: Vec2, (side, color): (f32, Co
 
 /// Spawns `title` to the right of the chart point `at`, `gap` pixels away.
 pub fn name(sheet: &mut ChildSpawnerCommands, at: Vec2, gap: f32, title: &str) {
+    label_at(sheet, at, Vec2::new(gap, -0.5 * Role::Small.line()), title);
+}
+
+/// Spawns `title` with the top left corner of its words `corner` pixels away from the chart
+/// point `at`.
+pub fn label_at(sheet: &mut ChildSpawnerCommands, at: Vec2, corner: Vec2, title: &str) {
     let node = Node {
         width: auto(),
         height: auto(),
-        ..spot(at, Vec2::new(gap, -0.5 * Role::Small.line()), Vec2::ZERO)
+        ..spot(at, corner, Vec2::ZERO)
     };
     let words = text(title, Role::Small, theme::TEXT);
     sheet.spawn((node, words, TextLayout::no_wrap()));

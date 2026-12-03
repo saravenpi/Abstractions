@@ -1,7 +1,7 @@
 //! Map tests: a level fades in, the flat map opens where it was asked to look and no closer
-//! than its cap, pins cross the wire, and crowded names on it are left out.
+//! than its cap, pins cross the wire, and crowded names on it step aside.
 
-use bevy::math::{DVec2, DVec3, Vec2};
+use bevy::math::{DVec2, DVec3, Rect, Vec2};
 
 use super::fade::{FADE, shade};
 use super::level::{CLOSEST, GROUND, REFERENCE_MAP, WHOLE, first, framed};
@@ -67,21 +67,51 @@ fn pins_cross_the_wire() {
     assert!(was.distance(now) < 1e-6 && back.body == mine.body);
 }
 
-/// A name that would cross the player or a name before it, or run under the header words, is
-/// left out, and a marker far enough away keeps its name.
+/// Returns the room the words of a name of `chars` characters take, its top left corner
+/// `corner` pixels from the pixel `at` of its marker.
+fn words((at, chars, corner): (Vec2, usize, Vec2)) -> Rect {
+    use crate::ui::Role;
+    let size = Vec2::new(chars as f32 * Role::Small.glyph(), Role::Small.line());
+    Rect::from_corners(at + corner, at + corner + size)
+}
+
+/// Returns true when no name of `drawn` lies under a marker at one of `markers` or over
+/// another name.
+fn clear(drawn: &[(Vec2, usize, Vec2)], markers: &[Vec2]) -> bool {
+    use super::pins::GLYPH_SIZE;
+    let icon = |at: &Vec2| Rect::from_center_size(*at, Vec2::splat(GLYPH_SIZE));
+    let free = |one: Rect, others: &[(Vec2, usize, Vec2)]| {
+        let named = others
+            .iter()
+            .all(|other| words(*other).intersect(one).is_empty());
+        named && markers.iter().all(|at| icon(at).intersect(one).is_empty())
+    };
+    let mut rest = drawn.iter().enumerate();
+    rest.all(|(index, one)| free(words(*one), &drawn[index + 1..]))
+}
+
+/// Where markers crowd, each name steps aside from every marker and from the names placed
+/// before it, the player first: no name lies under a marker or over another name. A name
+/// that would run under the header words is left out, and a marker far enough away keeps its
+/// name on the right.
 #[test]
-fn crowded_names_are_left_out() {
-    use super::pins::POOL;
+fn crowded_names_step_aside() {
+    use super::pins::{NAME_GAP, POOL};
     use super::pins_draw::{Spot, named};
     let mut spots: [Spot; POOL] = [None; POOL];
     spots[0] = Some((Vec2::new(500.0, 358.0), 3));
     spots[1] = Some((Vec2::new(503.0, 359.0), 4));
     spots[2] = Some((Vec2::new(520.0, 362.0), 8));
     spots[3] = Some((Vec2::new(500.0, 420.0), 4));
-    let shown = named(&spots, 720.0);
-    assert_eq!(shown[..4], [true, false, false, true]);
-    spots[0] = None;
-    assert_eq!(named(&spots, 720.0)[..4], [false, true, false, true]);
+    let corners = named(&spots, 720.0);
+    let drawn: Vec<(Vec2, usize, Vec2)> = (0..4)
+        .filter_map(|at| Some((spots[at]?.0, spots[at]?.1, corners[at]?)))
+        .collect();
+    let markers: Vec<Vec2> = spots.iter().flatten().map(|(at, _)| *at).collect();
+    assert_eq!(drawn.len(), 4);
+    assert!(clear(&drawn, &markers));
+    let line = crate::ui::Role::Small.line();
+    assert_eq!(corners[3], Some(Vec2::new(NAME_GAP, -0.5 * line)));
     spots[3] = Some((Vec2::new(500.0, 10.0), 4));
-    assert!(!named(&spots, 720.0)[3]);
+    assert!(named(&spots, 720.0)[3].is_none());
 }

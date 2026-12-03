@@ -1,21 +1,22 @@
 //! Map tests: the 3D view draws each row and the ship where the camera sees them, hides what it
-//! does not see, and names what fits.
+//! does not see.
 
 use std::f32::consts::FRAC_PI_2;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::{Spots, balls, named, names};
+use super::{Spots, balls};
 use crate::computer::{Board, MapView, spot};
 use crate::map::level::Level;
 use crate::map::pins::PinLayer;
 use crate::map::space::eye::Eye;
 use crate::map::space::layer::{Ball, Mark, SpaceLayer, show, space_layer};
 use crate::map::space::marks::{Marked, marks};
+use crate::map::space::names::names;
 use crate::map::space::orbit::Orbit;
 use crate::map::space::rig::system;
-use crate::map::space::tune::{BALLS, LABELS};
+use crate::map::space::tune::BALLS;
 use crate::menus::Markers;
 
 /// Returns the 3D view looking at the origin from straight above, north up.
@@ -52,7 +53,7 @@ fn rig() -> App {
         .init_resource::<Marked>()
         .insert_resource(above())
         .insert_resource(board)
-        .add_systems(Update, (balls, names, marks, show).chain());
+        .add_systems(Update, (balls, marks, names, show).chain());
     app.world_mut().spawn(space_layer());
     app.world_mut().spawn((PinLayer, Node::default()));
     app.update();
@@ -130,24 +131,4 @@ fn the_layer_shows_only_in_space() {
     app.world_mut().resource_mut::<Orbit>().on = true;
     *app.world_mut().resource_mut::<Level>() = Level::Planet(Default::default());
     assert_eq!(shown(&mut app), (false, true));
-}
-
-/// A name that would cross a name kept before it is left out, the selected row is named first,
-/// and no more names are kept than the pool holds.
-#[test]
-fn names_do_not_cross() {
-    let spots = [
-        (0, Vec2::ZERO, 4.0),
-        (1, Vec2::new(0.01, 0.0), 2.0),
-        (2, Vec2::new(0.0, 0.5), 2.0),
-    ];
-    let rows = |kept: Vec<(usize, Vec2, f32)>| kept.iter().map(|spot| spot.0).collect::<Vec<_>>();
-    assert_eq!(rows(named(&spots, [None, None], &[6, 6, 6], 1.0)), [0, 2]);
-    assert_eq!(
-        rows(named(&spots, [Some(1), None], &[6, 6, 6], 1.0)),
-        [1, 2]
-    );
-    let spread = |row: usize| (row, Vec2::new(-0.9, 0.9 - 0.04 * row as f32), 1.0);
-    let many: Vec<(usize, Vec2, f32)> = (0..40).map(spread).collect();
-    assert!(named(&many, [None, None], &[1; 40], 4.0).len() <= LABELS);
 }

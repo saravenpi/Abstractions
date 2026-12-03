@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use crate::computer::{Line, Tab, Target, spot};
-use crate::ui::{Role, theme};
+use crate::ui::theme;
 
 /// How many times larger the selected ball is drawn than a ball under the pointer.
 pub const CHOSEN: f32 = 1.5;
@@ -16,10 +16,10 @@ pub fn round(point: Vec2, radius: f32) -> Node {
     spot(point, Vec2::splat(-radius), Vec2::splat(2.0 * radius))
 }
 
-/// Returns the node of the name beside a ball `radius` pixels in radius at `point`, padded so
-/// the fill of the selection stands clear of the words.
-pub fn tag(point: Vec2, radius: f32) -> Node {
-    let corner = Vec2::new(radius, -0.5 * Role::Small.line());
+/// Returns the node of the name of a row whose point is the chart point `point`, its top left
+/// corner `corner` pixels from it, padded so the fill of the selection stands clear of the
+/// words.
+pub fn tag(point: Vec2, corner: Vec2) -> Node {
     Node {
         width: auto(),
         height: auto(),

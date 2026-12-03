@@ -4,7 +4,8 @@
 //! step from where it should land. A body standing still or turning on the spot steps its feet
 //! back under it a few at a time. A foot stretched past its reach steps at once. A swinging foot
 //! aims at its rest point carried ahead by the velocity over what is left of the swing and half the
-//! stance, so the stance centres under the hip, and it lands exactly on the ground.
+//! stance, so the stance centres under the hip, and it lands exactly on the ground. A swinging foot
+//! stays behind the foot ahead of it on its side.
 
 use std::f32::consts::PI;
 
@@ -124,7 +125,7 @@ impl Foot {
             .keep(cue.rest + stride.vel * (left + 0.5 * stride.stance));
         let target = on(ground, ahead.x, ahead.z);
         if !self.planted {
-            self.swing(target, stride.lift, ground, dt);
+            self.swing((target, &cue.lane), stride.lift, ground, dt);
             return false;
         }
         if !self.lifts(cue, stride, target) {
@@ -135,8 +136,15 @@ impl Foot {
         true
     }
 
-    /// Carries a swinging foot toward `target` by `dt` seconds on an arc `lift` high, landing it on `ground`.
-    fn swing(&mut self, target: Vec3, lift: f32, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
+    /// Carries a swinging foot toward `target` by `dt` seconds on an arc `lift` high, landing it on `ground`,
+    /// kept behind the foot ahead of it in its `lane`.
+    fn swing(
+        &mut self,
+        (target, lane): (Vec3, &Lane),
+        lift: f32,
+        ground: &dyn Fn(Vec2) -> f32,
+        dt: f32,
+    ) {
         self.to = target;
         self.t = (self.t + dt / self.span.max(1e-3)).min(1.0);
         if self.t >= 1.0 {
@@ -144,7 +152,7 @@ impl Foot {
             return;
         }
         let ease = ramp(0.0, 1.0, self.t);
-        let path = self.from.lerp(target, ease);
+        let path = lane.behind(self.from.lerp(target, ease));
         let floor = ground(Vec2::new(path.x, path.z));
         self.at = path.with_y(path.y.max(floor) + lift * (PI * self.t).sin());
     }

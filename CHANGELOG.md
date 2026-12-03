@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- Animals no longer cross their legs as they walk: a knee that would meet the leg beside it swings out of the way.
+- Animals no longer cross their legs as they walk: four-legged animals bend their front knees forward and their hind knees back, short-bodied animals pace with the legs of each side together, as camels do, and a foot never overtakes the one ahead of it.
+- Arachnid striders have thinner legs, so the legs of their end pairs no longer grow into their neighbours.
 - A dead animal lies on its side on the ground, its legs no longer sunk into it.
 - Small animals running down a hill stay on their legs instead of floating as if they fell off a ledge.
 

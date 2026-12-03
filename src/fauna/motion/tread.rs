@@ -2,7 +2,8 @@
 //!
 //! A foot found far from under its hip was left behind by a body moved without walking: a teleport, a
 //! network correction, a cave wall. It is set down under the hip at once. Swinging it there would draw
-//! a leg stretched straight across the ground for a whole swing.
+//! a leg stretched straight across the ground for a whole swing. The feet of a side of a body that
+//! paces lift together.
 
 use bevy::math::{Vec2, Vec3};
 
@@ -45,7 +46,14 @@ pub fn plant(
     tread(m, body, (stride, slow), ground, dt);
 }
 
+/// Returns the bit of the side of leg `i` of `body`: 1 left, 2 right.
+fn side(body: &Body, i: usize) -> u8 {
+    1 << u8::from(body.legs[i].side > 0)
+}
+
 /// Steps every planted or swinging foot of `m` by `dt` seconds, and sets a lost foot down under its hip.
+/// The feet of a body that paces lift with the first foot of their side that lifts, so a foot sent up
+/// early by its reach never leaves its side out of step.
 fn tread(
     m: &mut Motion,
     body: &Body,
@@ -56,8 +64,10 @@ fn tread(
     let most = (m.feet.len() / 3).max(1);
     let lost = LOST * body.height.max(0.05);
     let mut up = m.feet.iter().filter(|f| !f.planted).count();
+    let mut sides = 0u8;
     for i in 0..m.feet.len() {
-        let cue = cue(m, body, i, slow && up < most);
+        let along = m.frame.paces && sides & side(body, i) != 0;
+        let cue = cue(m, body, i, (slow && up < most) || along);
         let was = m.feet[i].planted;
         let gone = (m.feet[i].at - cue.rest).with_y(0.0).length() > lost;
         if gone {
@@ -65,8 +75,29 @@ fn tread(
             m.root.easing = m.root.easing.max(HANDOFF);
         } else if m.feet[i].step(&cue, stride, ground, dt) {
             up += 1;
+            sides |= side(body, i);
         }
         fell(m, i, was || gone);
+    }
+    if m.frame.paces {
+        follow(m, body, (stride, sides), ground, dt);
+    }
+}
+
+/// Lifts every planted foot of `m` on the `sides` where a foot lifted in this step, which it already
+/// stepped before that foot lifted, when it is a step from where it lands.
+fn follow(
+    m: &mut Motion,
+    body: &Body,
+    (stride, sides): (&Stride, u8),
+    ground: &dyn Fn(Vec2) -> f32,
+    dt: f32,
+) {
+    for i in 0..m.feet.len() {
+        if m.feet[i].planted && sides & side(body, i) != 0 {
+            let cue = cue(m, body, i, true);
+            m.feet[i].step(&cue, stride, ground, dt);
+        }
     }
 }
 

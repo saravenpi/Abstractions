@@ -18,7 +18,7 @@ fn has(m: &Make, kind: FeatureKind) -> bool {
 }
 
 /// Adds a heavy quadruped torso of `extent` on four pillar legs of length `leg` and thigh radius
-/// `radius`, with front knees back and hind knees forward. Returns the torso index.
+/// `radius`, with front knees forward and hind knees back. Returns the torso index.
 fn four(m: &mut Make, extent: Vec3, leg: f32, radius: f32) -> u8 {
     let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
     let hip = seat(
@@ -38,7 +38,7 @@ fn four(m: &mut Make, extent: Vec3, leg: f32, radius: f32) -> u8 {
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
     };
-    for (rank, z, knee) in [(0, -1.0, Knee::Back), (1, 1.0, Knee::Forward)] {
+    for (rank, z, knee) in [(0, -1.0, Knee::Forward), (1, 1.0, Knee::Back)] {
         (spec.hip.z, spec.knee, spec.rank) = (hip.z * z, knee, rank);
         legs(&mut m.kit, torso, &spec);
     }

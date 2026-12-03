@@ -6,7 +6,9 @@
 //! hind pair then the fore pair. Hexapods walk slowly in a metachronal wave and turn it into an
 //! alternating tripod as they speed up: insect coordination runs from a wave at low speed to a tripod
 //! at high speed (Wilson 1966; Nirody 2021, https://arxiv.org/abs/2104.01203). Longer bodies carry a
-//! metachronal wave from the back to the front, the two sides half a stride apart.
+//! metachronal wave from the back to the front, the two sides half a stride apart. A body whose legs
+//! of one side stand too close to step apart paces in every gait: the legs of a side step together,
+//! the two sides half a stride apart.
 
 use super::gait::Mix;
 
@@ -47,6 +49,12 @@ pub fn of(seat: Seat, gait: usize) -> f32 {
             (back / ranks + 0.5 * side as f32).rem_euclid(1.0)
         }
     }
+}
+
+/// Returns the lag of a leg on `side` of a body that paces: the legs of a side together, the two sides
+/// half a stride apart.
+pub fn paced(side: i8) -> f32 {
+    0.5 * f32::from(u8::from(side > 0))
 }
 
 /// Returns `to` moved onto the turn of `from`, so that the two are less than half a stride apart.

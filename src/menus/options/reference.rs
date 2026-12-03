@@ -43,26 +43,22 @@ fn kept((keys, action): (KeyLine, &str)) -> impl Bundle {
 }
 
 /// What the mouse and held keys do on foot, which no row can rebind.
-pub(super) const FOOT_FIXED: [(&str, &str); 11] = [
+pub(super) const FOOT_FIXED: [(&str, &str); 7] = [
     ("Mouse", "Look around"),
     ("Left mouse", "Swing, stab, fire"),
-    ("Left mouse held", "Break, dig, chop"),
+    ("Hold Left mouse", "Break, dig, chop"),
     ("Right mouse", "Use, place, guard, aim, throw"),
     ("Middle mouse", "Lock on"),
     ("Wheel", "Hotbar slot"),
-    ("Wheel in air", "Zoom camera"),
-    ("Ctrl + drop", "Drop the stack"),
-    ("Jump in air", "Spread or fold"),
-    ("Sprint, fall", "Boots brake"),
-    ("Sprint, wings", "Boost"),
+    ("Wheel", "In the air: zoom camera"),
 ];
 
 /// What the mouse does in the ship.
 pub(super) const SHIP_FIXED: [(&str, &str); 2] =
     [("Mouse", "Look around"), ("Wheel", "Zoom camera")];
 
-/// The bound keys that do more on foot, with what they do.
-type Held = [(fn(&Keymap) -> KeyCode, &'static str)];
+/// The bound keys that do more on foot: the words of the keys, the binding, and what they do.
+type Held = [(&'static str, fn(&Keymap) -> KeyCode, &'static str)];
 
 /// The keys of one half of the reference: the mouse, the bound keys that do more, the keys that
 /// cannot be rebound, then the actions.
@@ -81,7 +77,7 @@ fn fixed_lines((mouse, held, keys, _): Half) -> Vec<(KeyLine, &'static str)> {
     let mouse = mouse.iter().map(|(key, does)| (KeyLine::from(*key), *does));
     let held = held
         .iter()
-        .map(|(of, does)| (KeyLine::new("{}", [KeySlot::Bound(*of)]), *does));
+        .map(|(words, of, does)| (KeyLine::new(*words, [KeySlot::Bound(*of)]), *does));
     let keys = keys.iter().map(|(keys, does)| (named(keys), *does));
     mouse.chain(held).chain(keys).collect()
 }

@@ -86,7 +86,8 @@ fn every_action_has_its_own_key() {
 }
 
 /// The map and waypoint keys are rows on foot and in the ship, and clash with keys of both. The
-/// turn keys also turn the wingsuit, so a map key on Q clashes with them in both groups.
+/// turn keys also turn the wingsuit, so a map key on Q clashes with them in both groups, and on
+/// foot with the drop, which is on Q too.
 #[test]
 fn the_map_and_waypoint_keys_conflict_in_both_groups() {
     assert!(Bind::FOOT.contains(&Bind::Map) && Bind::SHIP.contains(&Bind::Waypoint));
@@ -99,7 +100,11 @@ fn the_map_and_waypoint_keys_conflict_in_both_groups() {
     set_key(&mut s, Bind::Map, KeyCode::KeyQ);
     assert_eq!(
         conflicts(&s.controls.keys),
-        vec![(Bind::YawLeft, Bind::Map), (Bind::YawLeft, Bind::Map)]
+        vec![
+            (Bind::YawLeft, Bind::Map),
+            (Bind::Map, Bind::Drop),
+            (Bind::YawLeft, Bind::Map)
+        ]
     );
 }
 

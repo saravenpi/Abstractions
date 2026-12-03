@@ -70,10 +70,17 @@ fn sprint(keys: &Keymap) -> KeyCode {
     keys.sprint
 }
 
-/// What a bound key on foot does besides its own action, in the air or in a fall: the binding
-/// it reads and what it does.
-pub const FOOT_HELD: [(fn(&Keymap) -> KeyCode, &str); 3] = [
-    (jump, "In the air: spread or fold the wings"),
-    (sprint, "In a fall: the boots brake"),
-    (sprint, "With the wings out: boost"),
+/// Returns the key bound to dropping.
+fn drop_key(keys: &Keymap) -> KeyCode {
+    keys.drop
+}
+
+/// What a bound key on foot does besides its own action, in the air, in a fall or with a key
+/// held: the words of its keys with a `{}` for the bound one, the binding it reads, and what it
+/// does.
+pub const FOOT_HELD: [(&str, fn(&Keymap) -> KeyCode, &str); 4] = [
+    ("{}", jump, "In the air: open or fold wings"),
+    ("{}", sprint, "In a fall: boots brake"),
+    ("{}", sprint, "Wings out: boost"),
+    ("Ctrl + {}", drop_key, "Drop the stack"),
 ];

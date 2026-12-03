@@ -30,7 +30,7 @@ pub use parse::{CLOSE, OPEN, mark};
 pub use parse::{Piece, pieces};
 #[cfg(test)]
 pub use said::Said;
-pub(super) use said::spell;
+pub use said::spell;
 pub use said::{KeyWords, key_words};
 
 use super::role::Role;

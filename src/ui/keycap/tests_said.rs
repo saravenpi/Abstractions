@@ -40,7 +40,8 @@ fn a_sentence_splits_into_words_and_keycaps() {
 }
 
 /// A line of keys gives one keycap per key and keeps the words that join them as words: two
-/// arrows are two keycaps, a mouse button in two words is one, and hold and plus are words.
+/// arrows are two keycaps, a mouse button in two words is one, hold and plus are words, and
+/// keys marked with nothing between them share one keycap.
 #[test]
 fn a_line_of_keys_gives_one_keycap_per_key() {
     let glue = |said: &str| Piece::Glue(said.to_string());
@@ -56,6 +57,8 @@ fn a_line_of_keys_gives_one_keycap_per_key() {
     let read = pieces(&marked, Said::Keys);
     assert_eq!(read, [cap("Drag"), glue("or"), cap("W"), cap("A")]);
     assert!(pieces("", Said::Keys).is_empty());
+    let touching = ["W", "A", "S", "D"].map(mark).concat();
+    assert_eq!(pieces(&touching, Said::Keys), [cap("WASD")]);
 }
 
 /// The inline helper lays out "Dig 0.6 m down here: aim at the ground and press H" as its eleven

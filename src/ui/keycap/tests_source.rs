@@ -21,7 +21,7 @@ const FOLDERS: [&str; 7] = [
 
 /// The files or folders, by the start of their path under `src`, that may write a key as text,
 /// each with its reason.
-const ALLOWED: [(&str, &str); 7] = [
+const ALLOWED: [(&str, &str); 8] = [
     (
         "craft/",
         "for the lead: four tracks change src/craft/ui and src/craft/chest now; move their keys to \
@@ -38,6 +38,10 @@ const ALLOWED: [(&str, &str); 7] = [
     (
         "menus/hud/prompt.rs",
         "writes the label of a key into the keycap of the prompt",
+    ),
+    (
+        "menus/hud/prompt/cue.rs",
+        "names the key of a hint of the prompt: its words go into the keycap of the prompt",
     ),
     (
         "menus/options/format.rs",

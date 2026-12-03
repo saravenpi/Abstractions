@@ -15,6 +15,7 @@ use super::tune::{DEEP, EARS, SIGHT};
 use crate::audio::scene::AudioScene;
 use crate::audio::sense::Here;
 use crate::avatar::{Avatar, Own};
+use crate::home::Walls;
 use crate::player::above_sea;
 use crate::render::GameCamera;
 use crate::space::{Anchor, Frame, Location, Travel, altitude, up};
@@ -38,6 +39,8 @@ pub struct Listener {
     pub wet: bool,
     /// Whether they sit in the closed cabin of the ship: seated, with the view from the seat.
     pub cabin: bool,
+    /// The habitat of the base, when it stands on the planet the ears are on.
+    pub walls: Option<Walls>,
 }
 
 impl Default for Listener {
@@ -51,6 +54,7 @@ impl Default for Listener {
             air: Air::home(),
             wet: false,
             cabin: false,
+            walls: None,
         }
     }
 }
@@ -109,7 +113,8 @@ impl Ears<'_, '_> {
 }
 
 /// Writes where the ears are, the air around them, thinner and colder up high and none in space,
-/// and whether they sit in the cabin, into the listener and the scene.
+/// and whether they sit in the cabin, into the listener and the scene. The habitat round them is
+/// written next, by `house`.
 pub(in crate::audio) fn listen(
     ears: Ears,
     here: Res<Here>,
@@ -132,15 +137,15 @@ pub(in crate::audio) fn listen(
         .map_or(Vec3::Y, |anchor| up(anchor, near));
     let at = body.map_or(near, |body| body + up * EARS);
     let (air, wet) = ears.medium(&here, at);
-    let turn = camera.rotation();
     listener.set_if_neq(Listener {
         at,
-        turn,
+        turn: camera.rotation(),
         up,
         body,
         air,
         wet,
         cabin,
+        ..*listener
     });
     let inside = f32::from(u8::from(cabin));
     if (scene.absorb, scene.cabin) != (air.absorb, inside) {

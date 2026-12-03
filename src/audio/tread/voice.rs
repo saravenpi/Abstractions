@@ -41,8 +41,9 @@ pub struct Tread {
     step: Option<Step>,
     /// The ground under the foot.
     stuff: Material,
-    /// What the pool worked out of the step.
-    shape: Shape,
+    /// What the pool worked out of the step: its spot says how much of it the room round the ears
+    /// sends back.
+    pub(super) shape: Shape,
     /// Samples left to render, 0 when free.
     left: u32,
     /// The thud, the ring of the floor and the tick of the armour.

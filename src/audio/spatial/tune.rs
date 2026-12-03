@@ -2,6 +2,8 @@
 //! reach is the distance at which a source is heard at the level its recipe is written for: past
 //! it, its pressure falls as `1 / r`.
 
+use super::shape::Shape;
+
 /// Radius of the head of the robot: the far ear hears a sound fully to one side 0.66 ms later in
 /// the air of home, by Woodworth's law `a / c (theta + sin theta)`.
 pub const HEAD: f32 = 0.0875;
@@ -123,25 +125,63 @@ pub const SEAT: f32 = 0.63;
 /// relays and chimes there: heard at their level, a little below and ahead.
 pub const PANEL: ([f32; 3], f32) = ([0.0, -0.3, -0.5], 0.6);
 
-/// Samples the lines of the cabin hold: 10.7 milliseconds at 48 kHz, a power of two.
-pub const ROOM_LINE: usize = 512;
+/// Samples the lines of a room hold: 42.7 milliseconds at 48 kHz, past the farthest wall of the hall
+/// of the habitat, a power of two.
+pub const ROOM_LINE: usize = 2048;
 
-/// The early reflections of the cabin: the delay in milliseconds, the gain and the ear of each.
-/// The canopy and the panels of a cabin a metre or so across send them back within 2 to 6 ms.
-pub const TAPS: [(f32, f32, usize); 4] = [
-    (2.1, 0.42, 0),
-    (3.3, 0.36, 1),
-    (4.6, 0.3, 0),
-    (5.7, 0.26, 1),
-];
+/// The cabin of the ship, about 1.5 cubic metres: the canopy and the panels of a cabin a metre or so
+/// across send four reflections back within 2 to 6 ms (it has no fifth and sixth), its tail dies in
+/// 0.15 seconds over one loop of 7.1 ms (both loops the same), the walls damp it over 3500 Hz, and its
+/// modes add 3.5 dB at 350 Hz, the box of a small room. Its reflections are 0.35 of what is heard.
+pub const CABIN: Shape = Shape {
+    taps: [
+        (2.1, 0.42, 0),
+        (3.3, 0.36, 1),
+        (4.6, 0.3, 0),
+        (5.7, 0.26, 1),
+        (1.0, 0.0, 0),
+        (1.0, 0.0, 1),
+    ],
+    loops: [7.1, 7.1],
+    decay: 0.15,
+    damp: 3500.0,
+    modes: (350.0, 1.2, 0.5),
+    wet: 0.35,
+};
 
-/// The tail of the cabin: the delay of one pass in milliseconds, the seconds it takes to die by
-/// 60 dB, and the corner in hertz of the damping of the walls on each pass.
-pub const COMB: (f32, f32, f32) = (7.1, 0.15, 3500.0);
+/// Mean absorption coefficient of the inside of the habitat: painted metal panels and a hard floor
+/// take 5 to 10 percent, the lockers, the bed, the bench and the crates raise the mean to a quarter.
+/// Sabine's law gives the hall a tail of about 0.49 seconds with it.
+pub const ABSORB: f32 = 0.25;
 
-/// The modes of the cabin: the centre of their rise in hertz, its resonance and how much it adds:
-/// 3.5 dB at 350 Hz, the box of a small room.
-pub const BOX: (f32, f32, f32) = (350.0, 1.2, 0.5);
+/// Corner in hertz of the damping of the walls of the hall on each pass of its tail.
+pub const HALL_DAMP: f32 = 4000.0;
 
-/// Share of the reflections of the cabin in what the ears hear.
-pub const WET: f32 = 0.35;
+/// Length of the second loop of the tail of the hall against the first, which lasts the mean free
+/// path: not a ratio of small whole numbers, so the two never ring together.
+pub const LOOPS: f32 = 1.31;
+
+/// The modes of the hall at its Schroeder frequency: their resonance and how much they add, 2.3 dB.
+pub const HALL_MODES: (f32, f32) = (1.0, 0.3);
+
+/// Share of the pressure of a sound that the shut walls of the habitat let through, 15 dB down, and
+/// the corner in hertz they leave. A wall of that mass stops far more, but its windows, its vents and
+/// the gaps round its sliding door leak: a partition that would stop 40 dB stops 13 with 5 percent of
+/// it open, https://en.wikipedia.org/wiki/Sound_transmission_class.
+pub const WALL: (f32, f32) = (0.18, 650.0);
+
+/// Corner in hertz of each of the two poles of the low-pass the walls make on the beds of the open
+/// air: together 3 dB down near 650 Hz and 12 dB an octave over it.
+pub const WALL_POLE: f32 = 1000.0;
+
+/// Share of the way from the shut walls to the open air an open door gives a sound straight out of
+/// it, 2.6 of the 39 square metres of the front wall, and the share of that it still gives a sound
+/// from the side of the house or from behind it.
+pub const OPENING: (f32, f32) = (0.7, 0.3);
+
+/// Metres from the doorway within which ears in the habitat hear the open air through the open door
+/// at its full share; deeper in, the share falls as `1 / r`.
+pub const DOOR_NEAR: f32 = 2.0;
+
+/// Corner in hertz of a way with nothing in it, which the corner through an open door tends to.
+pub const CLEAR_HZ: f32 = 16_000.0;

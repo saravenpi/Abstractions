@@ -12,9 +12,12 @@
 
 mod air;
 pub(super) mod ear;
+pub(super) mod house;
 pub(super) mod iso;
 pub(super) mod listen;
 pub(super) mod room;
+mod rooms;
+mod shape;
 pub(super) mod spot;
 pub mod tune;
 
@@ -25,6 +28,10 @@ mod tests_cabin;
 #[cfg(test)]
 mod tests_ear;
 #[cfg(test)]
+mod tests_hall;
+#[cfg(test)]
+mod tests_house;
+#[cfg(test)]
 mod tests_room;
 #[cfg(test)]
 mod tests_spot;
@@ -32,7 +39,8 @@ mod tests_spot;
 pub use air::{Absorb, Air};
 pub use ear::{Ear, around};
 pub use listen::{Ground, Listener, hidden};
-pub use room::{Room, Seat};
+pub use room::Room;
+pub use rooms::{Place, Rooms};
 pub use spot::{Between, Origin, SPOT, Sound, Spot, spot};
 
 use bevy::prelude::*;

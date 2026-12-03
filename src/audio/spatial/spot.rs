@@ -5,12 +5,14 @@
 //! it pushes; the air takes its high end as ISO 9613-1 says; the delay is the distance over the
 //! speed of sound of that air. A vacuum carries nothing but what the body touches. Under water
 //! sound is faster, spreads over a cylinder in a shallow sea, and an ear there hears it dull and
-//! from nowhere in particular; across the surface little gets through.
+//! from nowhere in particular; across the surface little gets through. Across the walls of the
+//! habitat a sound comes dull and quiet, and less so through its open door.
 
 use bevy::prelude::*;
 
 use super::air::{Absorb, Air};
 use super::ear::around;
+use super::house::through;
 use super::listen::Listener;
 use super::tune::{
     CORNERS, CROSS, DENSE_CAP, FLOOR, HIDDEN, HULL, SEA_DEPTH, WATER_SOUND, WET_EAR,
@@ -68,7 +70,8 @@ pub struct Spot {
     pub corner: f32,
     /// Seconds the far ear hears it after the near one.
     pub gap: f32,
-    /// Share of it the cabin around ears in the seat sends back as reflections.
+    /// Share of it the room around the ears sends back as reflections: the cabin around ears in the
+    /// seat, the hall around ears in the habitat.
     pub room: f32,
 }
 
@@ -215,14 +218,15 @@ pub fn spot(ear: &Listener, from: Origin, between: Between) -> Spot {
     let toward = ear.turn.inverse() * to.normalize_or_zero();
     let side = toward.x * way.width;
     let (lose, dull) = walls(between, ear.cabin, metres);
+    let (pass, shut, room) = through(ear.walls.as_ref(), ear.at, at);
     Spot {
-        air: way.level(metres, reach) * lose,
+        air: way.level(metres, reach) * lose * pass,
         body,
         side,
         front: -toward.z,
         delay: if late { metres / way.sound } else { 0.0 },
-        corner: way.corner(metres).min(dull),
+        corner: way.corner(metres).min(dull).min(shut),
         gap: around(side, way.ear),
-        room: f32::from(u8::from(ear.cabin)),
+        room: f32::from(u8::from(ear.cabin)).max(room),
     }
 }

@@ -8,6 +8,7 @@ mod dsp;
 mod dusk;
 mod giant;
 mod harmony;
+mod indoors;
 mod loudness;
 mod meter;
 mod meter_checks;

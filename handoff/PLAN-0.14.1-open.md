@@ -129,3 +129,13 @@ Carving and carcass sync keep working.
 
 **Done when.** Tests show every part of several body kinds ends within a few centimetres above the ground,
 the head lower than the torso, the leg joints bent, and the same key gives the same pose.
+
+## Track F: the workshop screen scrolls as one page
+
+**Owner report.** "Only the left list should be scrollable, within a proper container so the texts don't
+overlap, and we should always see the recipe at the right without scrolling up to craft."
+
+**Goal.** A fixed two-column layout. Left: the category pills over a recipe list that alone scrolls,
+clipped to its glass container, its lines kept inside the column. Right: a fixed glass panel always in
+view with the recipe, its requirements and the craft action and key pinned at its bottom; only a long
+list of requirements scrolls inside it. Keyboard selection stays in view.

@@ -32,6 +32,8 @@ mod spawn;
 mod stage;
 mod steer;
 mod steps;
+mod takeoff;
+mod takeoff_after;
 mod wings;
 
 use std::f64::consts::TAU;

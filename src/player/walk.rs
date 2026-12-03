@@ -17,7 +17,7 @@ use crate::gear::{Gear, GearInput, jetting};
 use crate::space::footing;
 
 /// Walking speed in meters per second.
-const WALK_SPEED: f32 = 5.0;
+pub(super) const WALK_SPEED: f32 = 5.0;
 
 /// Sprinting speed in meters per second.
 const SPRINT_SPEED: f32 = 8.5;
@@ -80,14 +80,27 @@ fn horizontal(motion: &Motion, intent: &Intent, step: &Step, slope: f32) -> Vec3
     }
 }
 
+/// Returns the horizontal velocity a body leaves the ground with, its walk being `flat`: a body
+/// that stood on the ground, `footed`, kept its speed along it laid flat, see `controller::kept`, so it
+/// leaves with the level part of that walk lifted onto the ground of unit `normal` it stood on,
+/// and not with its speed along a slope; one already off it leaves with `flat` itself.
+fn leaving(flat: Vec3, normal: Vec3, footed: bool) -> Vec3 {
+    match footed {
+        true => slope_velocity(flat, normal).with_y(0.0),
+        false => flat,
+    }
+}
+
 /// Returns the walking velocity for this step, glued to walkable `ground`, or sliding down the
-/// `floor` under it when that is too steep to stand on.
+/// `floor` under it when that is too steep to stand on. A body that jumps or walks off the
+/// ground leaves it at the velocity it walked at, see [`leaving`].
 fn walk_step(
     motion: &mut Motion,
     intent: &Intent,
     (floor, ground): (Option<Ground>, Option<Ground>),
     step: &Step,
 ) -> Vec3 {
+    let footed = motion.grounded;
     motion.grounded = ground.is_some();
     let slid = steep(floor, motion.velocity.y > RISING_SPEED).filter(|_| !motion.grounded);
     motion.feet.sliding = slid.is_some();
@@ -102,7 +115,7 @@ fn walk_step(
     let vertical = land_vertical(motion, intent, (step.gravity, step.body.leap()), step.dt);
     match ground.filter(|_| motion.grounded) {
         Some(ground) => slope_velocity(flat, ground.normal),
-        None => flat + Vec3::Y * vertical,
+        None => leaving(flat, motion.feet.normal, footed) + Vec3::Y * vertical,
     }
 }
 

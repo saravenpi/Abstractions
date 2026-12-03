@@ -16,7 +16,7 @@ use crate::universe::BodyId;
 use crate::wind::Thickness;
 
 /// Frames a second of the stage.
-const FPS: f64 = 60.0;
+pub(super) const FPS: f64 = 60.0;
 
 /// Size of the deck in metres: long along its flight, a wing wide, half a metre thick.
 const DECK: Vec3 = Vec3::new(400.0, 0.5, 8.0);

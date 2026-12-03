@@ -4,8 +4,9 @@ use bevy::math::{Quat, Vec3};
 
 use super::feet::Foot;
 
-/// Largest pitch or roll the feet may give the body, in radians.
-const TILT: f32 = 0.6;
+/// Largest pitch or roll the feet may give the body, in radians: the steepest slope any body climbs,
+/// claws of many legs on a friction of 1.4, `atan(1.4)`, as `life::body::climb` gives.
+const TILT: f32 = 0.95;
 
 /// Returns the height of the ground under the body origin `at`, the pitch (nose up) and the roll
 /// (right side up) of the plane that best fits where `feet` stand or will land, seen from a body

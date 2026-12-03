@@ -6,8 +6,9 @@ use super::AvatarPose;
 use super::air::mix;
 use super::clock::Clock;
 use super::gait::{Foot, bob, foot};
-use super::ground::{Stance, planted};
+use super::ground::Stance;
 use super::pose::{Core, Limb, Pose};
+use super::soles::planted_on;
 use super::tune::{HEELS, HUNCH, SHORT_STEP, SINK, SQUAT};
 
 /// Returns `foot` with its reach and its lift cut to the short steps of a fully crouched body,
@@ -44,7 +45,7 @@ fn deep(input: &AvatarPose, clock: &Clock, walks: bool) -> Pose {
             shortened(foot(clock.phase + 0.5, speed)),
         ];
     }
-    planted(&stance)
+    planted_on(&stance, clock.ground)
         .with(Core::Spine, HUNCH.1)
         .with(Core::HeadPitch, HUNCH.0 + HUNCH.1)
         .both(Limb::Shoulder, 0.1)

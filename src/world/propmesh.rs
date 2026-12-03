@@ -28,6 +28,8 @@ use super::scatter::{Placement, Rig};
 use super::shapes::{FlatMesh, shade};
 use super::solids::{cone, fan, frustum, icosa};
 
+#[cfg(test)]
+pub use collider::boulder;
 pub use collider::{is_stone, stone_reach, stone_trimesh_on};
 #[cfg(test)]
 pub use merge::merge_props;

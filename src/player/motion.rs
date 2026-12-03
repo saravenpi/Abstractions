@@ -14,8 +14,8 @@ pub struct Motion {
     pub yaw: f32,
     /// Whether walkable ground was touched on the last step.
     pub grounded: bool,
-    /// Remaining seconds in which a jump is still allowed.
-    pub coyote: f32,
+    /// How the body meets the ground: its last normal, a slide, a crease, the jump timers.
+    pub feet: Feet,
     /// Whether the body is swimming instead of walking.
     pub swimming: bool,
     /// How far the body is crouched, from 0 (standing) to 1 (fully down).
@@ -32,7 +32,8 @@ pub struct Motion {
     pub steer: Steer,
     /// How the body turns to its heading.
     pub turn: Turn,
-    /// How far the eyes trail the body after a step-up, in the upright frame. It fades away.
+    /// How far the eyes trail the body after a step-up, a step down or a landing, in the upright
+    /// frame. It fades away.
     pub lag: Vec3,
     /// Frames in a row the flight gear has carried the body through the air with walkable
     /// ground under its soles. Past `flight::WATCH` the body is on the ground, whatever the
@@ -41,4 +42,23 @@ pub struct Motion {
     /// Seconds left of the sling that puts the tool on the back before the asked wings spread,
     /// see `asks::SLING`. The gear is told to spread them once it is over.
     pub sling: f32,
+}
+
+/// How a body meets the ground, beyond whether it stands on it.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Feet {
+    /// Remaining seconds in which a jump is still allowed, see `crate::space::footing::COYOTE`.
+    pub coyote: f32,
+    /// Seconds a jump pressed just before landing still waits for the ground, see
+    /// `crate::space::footing::BUFFER`.
+    pub buffer: f32,
+    /// Whether the body slides down ground too steep to stand on: neither standing nor falling.
+    pub sliding: bool,
+    /// Unit normal of the ground at the last touch, in the upright frame; zero before any.
+    pub normal: Vec3,
+    /// Normal of the walkable crease between two steep faces the body rests in, in the upright
+    /// frame: it stands there as on ground of that normal.
+    pub crease: Option<Vec3>,
+    /// Whether a roof keeps the crouched body down: it has no room to stand up.
+    pub stooped: bool,
 }

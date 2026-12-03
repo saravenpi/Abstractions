@@ -11,6 +11,7 @@ use super::intent::{Intent, wish_direction};
 use super::lead::View;
 use super::walk::Step;
 use crate::sim::{self, IntentOf, PlayerId};
+use crate::space::footing::{BUFFER, BUFFER_CLEARANCE, landing_in};
 
 /// Sink in metres per second past which a held run key fires the boots without a new press.
 /// It is faster than a jump on flat ground comes down, so a running jump never fires them.
@@ -126,20 +127,36 @@ fn slung(motion: &Motion, (opened, drawn): (bool, bool), dt: f32) -> f32 {
     }
 }
 
+/// Returns the seconds a jump pressed in the air waits for the ground after `dt` more: [`BUFFER`]
+/// when it `waits` from now on, else what was left of the wait.
+fn buffered(motion: &Motion, waits: bool, dt: f32) -> f32 {
+    match waits {
+        true => BUFFER,
+        false => (motion.feet.buffer - dt).max(0.0),
+    }
+}
+
 /// Returns what the player asks of a body this step, against the heading the movement keys
-/// hold.
+/// hold, the soles `clearance` metres over the ground.
 ///
 /// The gear only answers in the air. There a new press of the jump spreads or folds the
-/// wingsuit, as the wings intent does. The run fires the boots once it is pressed in the air,
-/// and keeps them on until let go: on the wings it boosts, folded it brakes. A run held since
-/// the ground fires them only in a folded fall past [`PLUNGE`], to brake it, and never on the
-/// wings: sprinting off a cliff and spreading them glides, and the run pressed again boosts. In
-/// the water the run held fires the boots at once: they jet the swimming body. Asked open with
-/// a tool in the hands, the wings wait for the sling, see [`SLING`].
-pub(super) fn ask(motion: &mut Motion, asks: &Intents, step: &Step) -> Intent {
+/// wingsuit, as the wings intent does, unless the wings are folded and the body comes down
+/// within [`BUFFER`] seconds, under [`BUFFER_CLEARANCE`]: then the jump waits for the ground and
+/// fires on landing. A body that slides down a slope is not in the air. The run fires the boots
+/// once it is pressed in the air, and keeps them on until let go: on the wings it boosts,
+/// folded it brakes. A run held since the ground fires them only in a folded fall past
+/// [`PLUNGE`], to brake it, and never on the wings: sprinting off a cliff and spreading them
+/// glides, and the run pressed again boosts. In the water the run held fires the boots at once:
+/// they jet the swimming body. Asked open with a tool in the hands, the wings wait for the
+/// sling, see [`SLING`].
+pub(super) fn ask(motion: &mut Motion, asks: &Intents, (step, clearance): (&Step, f32)) -> Intent {
     let yaw = motion.steer.step(step.view.yaw, asks.turn, asks.axes);
-    let aloft = !motion.grounded && !motion.swimming;
-    let again = motion.coyote <= 0.0 && asks.jump && !asks.held;
+    let aloft = !motion.grounded && !motion.swimming && !motion.feet.sliding;
+    let pressed = aloft && motion.feet.coyote <= 0.0 && asks.jump && !asks.held;
+    let soon = landing_in(clearance, motion.velocity.y, step.gravity) <= BUFFER;
+    let waits = pressed && !motion.wings && clearance < BUFFER_CLEARANCE && soon;
+    motion.feet.buffer = buffered(motion, waits, step.dt);
+    let again = pressed && !waits;
     let opened = aloft && (asks.wings || again) && !motion.wings;
     motion.wings ^= aloft && (asks.wings || again);
     motion.sling = slung(motion, (opened, asks.drawn), step.dt);
@@ -152,7 +169,7 @@ pub(super) fn ask(motion: &mut Motion, asks: &Intents, step: &Step) -> Intent {
         right: asks.axes.y,
         sprint: asks.boost,
         crouch: asks.crouch,
-        jump: asks.jump,
+        jump: asks.jump || motion.feet.buffer > 0.0,
         yaw: asks.yaw,
         steer: asks.steer,
     }

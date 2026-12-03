@@ -21,10 +21,15 @@ use crate::life::Species;
 use crate::player::Player;
 use crate::screens::playing;
 use crate::space::Anchor;
-use crate::world::{NOT_ANIMALS, Terrain};
+use crate::world::{NOT_ANIMALS, Terrain, is_ground};
 
-/// The colliders of the world, whose shape tells the ground from the things that stand on it.
-type Shapes<'w, 's> = Query<'w, 's, &'static Collider, (Without<Beast>, Without<Part>)>;
+/// The colliders of the world, whose shape and layers tell the ground from the things on it.
+type Shapes<'w, 's> = Query<
+    'w,
+    's,
+    (&'static Collider, Option<&'static CollisionLayers>),
+    (Without<Beast>, Without<Part>),
+>;
 
 /// The living animals that move.
 type Movers<'w, 's> = Query<'w, 's, &'static mut Beast, (Without<Frozen>, Without<Dead>)>;
@@ -89,12 +94,7 @@ pub fn feel(
     };
     let robot = anchor.to_frame(robot.translation);
     let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
-    let solid = |e: Entity| {
-        e != me
-            && shapes
-                .get(e)
-                .is_ok_and(|c| c.shape().as_trimesh().is_none())
-    };
+    let solid = |e: Entity| e != me && shapes.get(e).is_ok_and(|(c, layers)| !is_ground(c, layers));
     let steered = |b: &Beast| !remote.as_deref().is_some_and(|r| r.contains(b.lead.key()));
     for mut beast in &mut beasts {
         let species = life.species.get(usize::from(beast.index));

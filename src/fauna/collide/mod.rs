@@ -38,6 +38,9 @@ type RemoteFilter = (
     Without<Part>,
 );
 
+/// The shape and the layers of a collider of the world.
+type Shape = (&'static Collider, Option<&'static CollisionLayers>);
+
 /// Query selecting standing remote robot transforms.
 type RemotePoses<'w, 's> = Query<'w, 's, &'static Transform, RemoteFilter>;
 
@@ -56,8 +59,8 @@ pub struct Surround<'w, 's> {
     pub(super) player: PlayerPose<'w, 's>,
     /// Remote standing robot transforms.
     pub(super) remotes: RemotePoses<'w, 's>,
-    /// World collider shapes used to filter out terrain trimeshes.
-    pub(super) colliders: Query<'w, 's, &'static Collider, (Without<Beast>, Without<Part>)>,
+    /// World collider shapes and layers, which tell the ground from the solids on it.
+    pub(super) colliders: Query<'w, 's, Shape, (Without<Beast>, Without<Part>)>,
     /// Spatial query access over world colliders.
     pub(super) query: SpatialQuery<'w, 's>,
     /// Remotely steered creatures exempt from local collision pushes.

@@ -1,5 +1,6 @@
 //! Filling the pose input from what the player controller already tells: standing, walking,
-//! running, jumping, falling, landing, swimming, and sitting in the ship.
+//! running, jumping, falling, landing, sliding down a slope too steep to stand on, swimming, and
+//! sitting in the ship.
 
 use bevy::prelude::*;
 
@@ -32,8 +33,8 @@ pub const SWAY_RATE: f32 = 7.0;
 pub struct Memory {
     /// Whether the body was off the ground and out of the water last frame.
     pub airborne: bool,
-    /// Speed along the local up last frame, in meters per second.
-    pub vertical: f32,
+    /// Velocity last frame in the upright frame of the body, in meters per second.
+    pub moving: Vec3,
     /// Seconds of landing mode left.
     pub landing: f32,
     /// Ground speed last frame, in meters per second.
@@ -42,12 +43,14 @@ pub struct Memory {
     pub yaw: f32,
 }
 
-/// Returns the mode of a body moving as `motion` says, `seated` in the ship or not.
+/// Returns the mode of a body moving as `motion` says, `seated` in the ship or not. A body that
+/// slides down a slope too steep to stand on skids on its feet: it does not fall.
 pub fn classify(motion: &Motion, seated: bool) -> Mode {
     let speed = motion.velocity.with_y(0.0).length();
     match (seated, motion.swimming, motion.grounded) {
         (true, _, _) => Mode::Seated,
         (_, true, _) => Mode::Swim,
+        (_, _, false) if motion.feet.sliding => Mode::Skid,
         (_, _, false) if motion.velocity.y > 0.5 => Mode::Jump,
         (_, _, false) => Mode::Fall,
         _ if speed > RUN_ABOVE => Mode::Run,
@@ -74,7 +77,9 @@ fn sway(pose: &mut AvatarPose, memory: &mut Memory, motion: &Motion, (standing, 
 
 /// Writes one frame of `motion` into `pose`: the mode, the speeds and the distance walked. A body
 /// that was in the air and now stands lands for a moment, longer and harder the faster it was
-/// falling, and its knees take the landing in whether it stops or runs on.
+/// going into the ground it landed on, and its knees take the landing in whether it stops or
+/// runs on. Speed along a slope it lands on is no impact. A body that slides skids the way it
+/// slides, and lands on nothing when the slope ends.
 pub fn observe(
     pose: &mut AvatarPose,
     memory: &mut Memory,
@@ -85,15 +90,19 @@ pub fn observe(
     let speed = motion.velocity.with_y(0.0).length();
     let standing = matches!(mode, Mode::Idle | Mode::Walk | Mode::Run);
     if standing && memory.airborne {
-        pose.landed_hard = hardness(-memory.vertical);
-        pose.impact = (-memory.vertical).max(0.0);
+        let into = -memory.moving.dot(motion.feet.normal.normalize_or(Vec3::Y));
+        pose.landed_hard = hardness(into);
+        pose.impact = into.max(0.0);
         memory.landing = LAND_SECONDS + LAND_HOLD * pose.landed_hard;
+    }
+    if mode == Mode::Skid {
+        pose.struck = Quat::from_rotation_y(-motion.yaw) * motion.velocity;
     }
     pose.absorb = standing && memory.landing > 0.0;
     let landing = pose.absorb && speed <= RUN_ABOVE;
     memory.landing = if standing { memory.landing - dt } else { 0.0 };
     memory.airborne = matches!(mode, Mode::Jump | Mode::Fall);
-    memory.vertical = motion.velocity.y;
+    memory.moving = motion.velocity;
     pose.mode = if landing { Mode::Land } else { mode };
     pose.speed = speed;
     pose.crouch = motion.crouch;

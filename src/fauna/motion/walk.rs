@@ -13,6 +13,7 @@ use super::stance::{attitude, cap};
 use super::tread::{plant, sketch};
 use super::tune::{EASE, THUD};
 use crate::life::body::Body;
+use crate::space::footing::ANIMAL_STEP;
 
 /// Seconds a body eases onto newly seated or handoff feet before leg reach snaps cleanly.
 pub const HANDOFF: f32 = 1.1;
@@ -76,12 +77,13 @@ fn thud(m: &mut Motion, (leg, near): (f32, bool), dt: f32) -> f32 {
 /// Returns the height the body of `m` on legs of `body` is held at, held at `hold`, so that every planted
 /// foot stays in reach of its hip, and clamps the hold spring's position and upward velocity when it
 /// lowers the body. While it eases onto feet set down anew it lowers by no more than [`EASE`] hip heights
-/// a second, and stops easing once in reach; else it drops into reach at once.
+/// a second, and stops easing once in reach; else it drops into reach at once. It never sinks more
+/// than [`ANIMAL_STEP`] legs under the ground under its root, however low a planted foot was left.
 fn reach(m: &mut Motion, body: &Body, (was, hold): (f32, Vec3), dt: f32) -> f32 {
     let leg = body.height.max(0.05);
     let turn = heading(m) * Quat::from_rotation_x(hold.y) * Quat::from_rotation_z(hold.z);
     let cap = cap(&m.feet, hips(m, body), m.root.at, (turn, leg));
-    let capped = hold.x.min(cap);
+    let capped = hold.x.min(cap.max(m.root.floor - ANIMAL_STEP * leg));
     let held = if m.root.easing > 0.0 {
         let step = EASE * leg * dt;
         capped.clamp(was - step, was + step)
@@ -98,11 +100,43 @@ fn reach(m: &mut Motion, body: &Body, (was, hold): (f32, Vec3), dt: f32) -> f32 
     held
 }
 
+/// Drops the body of `m`, held `was` metres high and sinking at `rate` metres per second, `dt`
+/// seconds under `gravity` toward ground `floor` metres high, and returns its new height. A body
+/// whose ground dropped away by more than a step, off a ledge or pushed off it, falls: it is not
+/// carried down by its spring.
+fn fall(m: &mut Motion, (was, rate): (f32, f32), (floor, gravity): (f32, f32), dt: f32) -> f32 {
+    let rate = rate.min(0.0) - gravity * dt;
+    let at = (was + rate * dt).max(floor);
+    m.root.hold.at.x = at;
+    m.root.hold.vel.x = if at > floor { rate } else { 0.0 };
+    at
+}
+
+/// Returns the height, pitch and roll the body of `m` on the legs of `body` is held at after `dt`
+/// seconds toward `target` under `gravity`: on its spring, kept in reach of its feet when the body
+/// is near (`full`), or falling when the ground dropped away under it by more than a step.
+fn held(
+    m: &mut Motion,
+    body: &Body,
+    (target, gravity): (Vec3, f32),
+    (full, dt): (bool, f32),
+) -> Vec3 {
+    let leg = body.height.max(0.05);
+    let (was, rate) = (m.root.hold.at.x, m.root.hold.vel.x);
+    let mut hold = m.root.hold.step(&m.tune.body(), target, dt);
+    if was - target.x > ANIMAL_STEP * leg {
+        hold.x = fall(m, (was, rate), (target.x, gravity), dt);
+    } else if full {
+        hold.x = reach(m, body, (was, hold), dt);
+    }
+    hold
+}
+
 /// Walks `m` for `dt` seconds as `drive` asks over `ground`.
 pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) -> f32, dt: f32) {
     let leg = body.height.max(0.05);
     let vel = travel(m, drive, true, dt);
-    let base = ride(m, ground);
+    let base = ride(m, ground, ANIMAL_STEP * leg);
     let speed = vel.length();
     m.clock
         .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());
@@ -120,11 +154,8 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
         }
     };
     let sink = thud(m, (leg, drive.detail == Detail::Full), dt);
-    let was = m.root.hold.at.x;
-    let mut hold = m.root.hold.step(&m.tune.body(), target, dt);
-    if drive.detail == Detail::Full {
-        hold.x = reach(m, body, (was, hold), dt);
-    }
+    let full = drive.detail == Detail::Full;
+    let hold = held(m, body, (target, drive.gravity), (full, dt));
     let bob =
         -leg * (0.015 + 0.03 * m.clock.mix.trot) * walking * (2.0 * TAU * m.clock.phase).cos();
     let sway = 0.015 * leg * m.idle.shift() * (1.0 - walking);

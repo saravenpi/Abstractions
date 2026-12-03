@@ -15,7 +15,7 @@ use crate::life::body::Body;
 /// it; returns the speed.
 fn creep(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) -> f32, dt: f32) -> f32 {
     let speed = travel(m, drive, true, dt).length();
-    ride(m, ground);
+    ride(m, ground, f32::INFINITY);
     let under = slope(ground, m.root.at, heading(m), 0.25 * body.length.max(0.1));
     m.root.hold.step(&m.tune.body(), under, dt);
     speed
@@ -63,7 +63,7 @@ pub fn tumble(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) 
         return;
     };
     let vel = travel(m, drive, true, dt);
-    ride(m, ground);
+    ride(m, ground, f32::INFINITY);
     let yaw = heading(m);
     let under = slope(ground, m.root.at, yaw, wheel.reach.max(0.05));
     let ahead = yaw * Vec3::NEG_Z;

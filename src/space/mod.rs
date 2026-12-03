@@ -8,6 +8,9 @@ mod deck;
 #[cfg(test)]
 mod deck_tests;
 pub mod follow;
+pub mod footing;
+#[cfg(test)]
+mod footing_tests;
 mod frame;
 mod gravity;
 mod local;

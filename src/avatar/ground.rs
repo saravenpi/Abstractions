@@ -2,19 +2,16 @@
 
 use std::f32::consts::TAU;
 
+use bevy::prelude::*;
+
 use super::AvatarPose;
 use super::air::mix;
 use super::clock::{Clock, ramp};
-use super::gait::{Foot, bob, foot, leg_ik, run};
+use super::gait::{Foot, bob, foot, run};
 use super::pose::{Core, Limb, Pose};
+use super::soles::planted_on;
 use super::touch::tune::{HANDS, HANDS_DOWN};
-use super::tune::{
-    ANKLE_RISE, CROUCH, HIP, LEAN, LEAN_GAIN, PELVIS, PUSH_OFF, SHIN, SINK, SOLE_Y, THIGH,
-    TURN_BANK,
-};
-
-/// Distance from the ankle to the toes in meters, with a margin: it bounds how far lifted toes may dip.
-const TOE_REACH: f32 = 0.2;
+use super::tune::{CROUCH, LEAN, LEAN_GAIN, PUSH_OFF, SINK, TURN_BANK};
 
 /// How the pelvis is held over two feet.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -31,37 +28,10 @@ pub struct Stance {
     pub roll: f32,
 }
 
-/// Returns the hip swing, knee bend and ankle pitch that put one ankle where `foot` says.
-///
-/// The hip sits under the leaning pelvis, the leg is solved in the frame of the pelvis and the
-/// boot is kept level while it is planted. In the air the toes dip as far as the lift allows.
-/// `rise` is how far the roll of the pelvis lifts this hip, in meters.
-fn leg(stance: &Stance, foot: &Foot, rise: f32) -> [f32; 3] {
-    let (sin, cos) = stance.lean.sin_cos();
-    let hip = (PELVIS[1] + stance.lift + HIP[1] * cos + rise, -HIP[1] * sin);
-    let (y, z) = (SOLE_Y + ANKLE_RISE + foot.lift - hip.0, -foot.ahead - hip.1);
-    let (swing, knee) = leg_ik(-(y * sin + z * cos), -(y * cos - z * sin));
-    let dip = (foot.lift / TOE_REACH).min(0.85).asin();
-    [swing, knee, swing - knee - stance.lean + dip]
-}
-
-/// Returns the pose of a pelvis held by `stance`, with both legs reaching their feet. A rolled
-/// pelvis lifts one hip and drops the other: each leg is solved from where its own hip is and
-/// hangs straight down, so both feet stay on the ground.
+/// Returns the pose of a pelvis held by `stance` on the flat plane of the rest soles, with both
+/// legs reaching their feet, see [`planted_on`].
 pub fn planted(stance: &Stance) -> Pose {
-    let rise = HIP[0] * stance.roll.sin();
-    let left = leg(stance, &stance.feet[0], rise);
-    let right = leg(stance, &stance.feet[1], -rise);
-    let lean_out = stance.sway / (THIGH + SHIN) - stance.roll;
-    Pose::default()
-        .with(Core::Lift, stance.lift)
-        .with(Core::Roll, stance.roll)
-        .with(Core::Pitch, stance.lean)
-        .with(Core::Sway, stance.sway)
-        .pair(Limb::Hip, left[0], right[0])
-        .pair(Limb::Knee, left[1], right[1])
-        .pair(Limb::Ankle, left[2], right[2])
-        .pair(Limb::LegOut, lean_out, -lean_out)
+    planted_on(stance, [Vec2::ZERO; 2])
 }
 
 /// Returns the standing pose: a servo sway like breathing, a slow weight shift and a look around now and then.
@@ -73,7 +43,7 @@ pub fn idle(clock: &Clock) -> Pose {
     };
     let breath = clock.wave(1.4, 0.0);
     let glance = ramp(0.55, 0.9, clock.wave(0.17, 4.0));
-    planted(&stance)
+    planted_on(&stance, clock.ground)
         .with(Core::Spine, 0.02 + 0.012 * breath)
         .with(Core::HeadYaw, 0.5 * glance * clock.wave(0.53, 0.0))
         .with(
@@ -110,7 +80,7 @@ pub fn stride(input: &AvatarPose, clock: &Clock) -> Pose {
     };
     let beat = (TAU * (clock.phase - 0.08)).cos();
     let swing = (0.24 + 0.2 * pace) * beat;
-    planted(&stance)
+    planted_on(&stance, clock.ground)
         .with(Core::Spine, 0.03 + 0.03 * pace)
         .with(Core::Twist, (0.08 + 0.08 * pace) * beat)
         .with(Core::HeadPitch, 0.5 * stance.lean)
@@ -141,7 +111,7 @@ pub fn hands(base: Pose, input: &AvatarPose, clock: &Clock) -> Pose {
     };
     let spine = 0.16 + 0.44 * hands[0];
     let arm = |reach: f32| 0.15 + (stance.lean + spine - 0.15) * reach;
-    let deep = planted(&stance)
+    let deep = planted_on(&stance, clock.ground)
         .with(Core::Spine, spine)
         .with(Core::HeadPitch, 0.6 * hands[0])
         .pair(Limb::Shoulder, arm(hands[0]), arm(hands[1]))

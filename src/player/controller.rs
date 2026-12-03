@@ -7,10 +7,10 @@ use avian3d::prelude::*;
 use bevy::prelude::*;
 
 use super::asks::{Intents, ask, gather};
-use super::climb::{Reach, ease};
-use super::env::Env;
+use super::climb::ease;
+use super::env::{Env, Moved};
+use super::finish::{placed, plane, snapping};
 use super::flight::settle;
-use super::ground::snap;
 use super::intent::Intent;
 use super::keys::send;
 use super::lead::lead;
@@ -23,8 +23,13 @@ use super::{Player, PlayerSet};
 use crate::gear::Gear;
 use crate::screens::playing;
 use crate::sim::IntentOf;
-use crate::space::{DeckSet, on_foot, up};
+use crate::space::{DeckSet, footing, on_foot, up};
 use crate::view::ViewSet;
+
+/// Metres move and slide keeps between the body and what it meets: thicker than avian's default,
+/// so the capsule rides over the seam between two ground colliders instead of catching on the
+/// edge of the next one.
+const SLIDE_SKIN: f32 = 0.02;
 
 /// The parts of a player body the controller moves.
 type Body = (
@@ -37,15 +42,19 @@ type Body = (
     &'static mut Ride,
 );
 
-/// Moves every player body by the intents of its player, and tells when its wings change.
+/// Moves every player body by the intents of its player, and tells when its wings change. The
+/// move and slide settings are kept from frame to frame, so the ground plane they carry never
+/// allocates once warm.
 pub(super) fn drive(
     env: Env,
     mut players: Query<Body, With<Player>>,
     mut spread: Option<ResMut<Messages<Spread>>>,
+    mut config: Local<MoveAndSlideConfig>,
 ) {
+    config.skin_width = SLIDE_SKIN;
     for body in &mut players {
         let (entity, was) = (body.0, body.2.wings);
-        let now = step_body(&env, body);
+        let now = step_body(&env, &mut config, body);
         tell(spread.as_deref_mut(), entity, (was, now));
     }
 }
@@ -68,11 +77,44 @@ fn ridden(
     (held, ride.shed())
 }
 
+/// Returns the velocity a body that moved at `moved` and asked for `wanted`, in its upright
+/// frame, keeps for the next step. On the ground it keeps its full speed laid flat, so the next
+/// step starts from the speed it walked at along the slope, whatever the frame rate; in the air
+/// it never keeps more climb than it asked for.
+fn kept(motion: &Motion, gear: &mut Gear, (moved, wanted): (Vec3, Vec3)) -> Vec3 {
+    match (gear.state.mode.drives(), motion.grounded) {
+        (true, _) => settle(gear, moved),
+        (false, true) => moved.with_y(0.0).normalize_or_zero() * moved.length(),
+        (false, false) => moved.with_y(moved.y.min(wanted.y.max(0.0))),
+    }
+}
+
+/// Keeps what the move `moved` left the body of `motion`, whose upright frame `tilt` turns into
+/// render space: the crease of two steep faces it rests in, off the ground and on foot, and the
+/// velocity it goes on with: `wanted` when it `stepped` up a step, else what the move left of it
+/// with the part `shed` to the hull added back, see [`kept`].
+fn keep(
+    motion: &mut Motion,
+    gear: &mut Gear,
+    (moved, tilt): (&Moved, Quat),
+    (wanted, shed, stepped): (Vec3, Vec3, bool),
+) {
+    let on_foot = !gear.state.mode.drives();
+    let crease = moved.crease.filter(|_| !motion.grounded && on_foot);
+    motion.feet.crease = crease.map(|n| tilt.inverse() * n).or(motion.feet.crease);
+    let going = match stepped {
+        true => wanted,
+        false => tilt.inverse() * moved.out.projected_velocity + shed,
+    };
+    motion.velocity = kept(motion, gear, (going, wanted));
+}
+
 /// Runs one step of intents, ground detection, flight gear and collision-aware movement,
 /// climbing low steps when steep contact blocks footed motion. A body that rides a hull is
 /// first moved with it, and its velocity is then the one against the deck, see [`super::ride`].
 fn step_body(
     env: &Env,
+    config: &mut MoveAndSlideConfig,
     (entity, mut transform, mut motion, collider, mut gear, asks, mut ride): (
         Entity,
         Mut<Transform>,
@@ -86,12 +128,13 @@ fn step_body(
     env.decks.carry(&mut ride, (&mut *transform, &mut *motion));
     let step = env.step(transform.translation, asks);
     let to_render = tilt(up(&env.anchor, transform.translation));
-    let up_dir = to_render * Vec3::Y;
-    let intent = ask(&mut motion, asks, &step);
     let filter = SpatialQueryFilter::from_excluded_entities([entity]);
-    let floor = env.ground((collider, &transform), to_render, &filter);
+    let (was, speed) = (motion.grounded, motion.velocity.with_y(0.0).length());
+    let reach = footing::reach(speed, step.dt);
+    let floor = env.ground((collider, &transform), to_render, &filter, reach);
     let down = (transform.translation, to_render * Vec3::NEG_Y);
     let air = env.air(down, motion.grounded, &filter, &step);
+    let intent = ask(&mut motion, asks, (&step, air.clearance));
     let rider = Rider {
         pose: (collider, &*transform),
         tilt: to_render,
@@ -104,32 +147,22 @@ fn step_body(
     let (wanted, shed) = ridden(env, body, &rider, (&intent, &step));
     let wished = to_render * (wanted - shed);
     let on_foot = (!gear.state.mode.drives()).then_some(motion.grounded);
-    let (out, steep) = env.moved((collider, &transform), (wished, step.dt), on_foot, &filter);
-    let footed = motion.grounded && !motion.swimming && on_foot.is_some();
-    let stepped = (steep && footed)
-        .then(|| Reach::of(&env.query, (collider, &transform), &filter, to_render))
-        .and_then(|reach| reach.climb((transform.translation, out.position), wished * step.dt));
-    let step_lag = stepped.map_or(Vec3::ZERO, |to| to_render.inverse() * (to - out.position));
-    let at = stepped
-        .or_else(|| {
-            footed.then(|| {
-                let pose = (collider, out.position, transform.rotation);
-                snap(&env.query, pose, to_render, &filter).or_else(|| {
-                    env.bare((collider, transform.rotation))
-                        .snap(out.position, up_dir)
-                })
-            })?
-        })
-        .unwrap_or(out.position);
-    motion.lag = ease(motion.lag, step.dt) + step_lag;
-    let moved = stepped.map_or(to_render.inverse() * out.projected_velocity + shed, |_| {
-        wanted
-    });
-    motion.velocity = match (gear.state.mode.drives(), motion.grounded) {
-        (true, _) => settle(&mut gear, moved),
-        (false, true) => moved.with_y(0.0),
-        (false, false) => moved.with_y(moved.y.min(wanted.y.max(0.0))),
-    };
+    plane(config, &motion, (to_render, on_foot.is_some()));
+    let moved = env.moved(
+        (collider, &transform),
+        (wished, step.dt),
+        on_foot,
+        (&filter, config),
+    );
+    let snapped = snapping(&motion, (was, on_foot.is_some()), (reach, step.dt));
+    let (at, stepped, jump) = placed(env, &rider, &moved, (wished * step.dt, snapped));
+    motion.lag = ease(motion.lag, step.dt) + jump;
+    keep(
+        &mut motion,
+        &mut gear,
+        (&moved, to_render),
+        (wanted, shed, stepped),
+    );
     let toward = lead(&motion, &gear, &intent, &step.view);
     let body = &mut *motion;
     body.yaw = body.turn.step(body.yaw, toward, step.dt);
@@ -146,7 +179,8 @@ fn step_body(
 /// drawn on it and not a frame behind it.
 pub(super) fn plugin(app: &mut App) {
     let sets = (PlayerSet::Intend, PlayerSet::Move).chain().after(DeckSet);
-    let movement = (gather, drive.run_if(playing.and_then(on_foot))).chain();
+    let moving = playing.and_then(on_foot);
+    let movement = (gather, (drive, super::crouch::fit).chain().run_if(moving)).chain();
     app.add_message::<IntentOf>()
         .add_message::<Spread>()
         .configure_sets(Update, sets.after(ViewSet::Input).before(ViewSet::Rig))

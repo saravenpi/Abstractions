@@ -113,6 +113,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Stamina comes back at half its pace while the guard is up.
 - A hit pauses the fight once, for 4 frames on a light blow up to 12 on the heaviest; a glancing blow, a guarded one and a gun round pause shorter.
 - Drawing the bow costs stamina, up to 10 points for a full draw.
+- A jump pressed just before landing (up to 0.12 s) jumps on landing instead of opening the wingsuit.
 
 ### Fixed
 
@@ -172,6 +173,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - In multiplayer, a melee blow on another robot lands where the blade passes through its body, even on a fast swing, hits as hard as the move it is (heavy blows more), and pauses and shakes like a blow on an animal.
 - A dodged animal blow no longer clangs or throws sparks off the robot, and a blow that lands is heard once instead of twice.
 - Lock-on aims at the middle of the animal by its size instead of a fixed 0.8 m, so a big boss is no longer locked at the knees, and the flick that breaks the lock is the same at any frame rate.
+- Walking up and down slopes keeps the same speed at any frame rate: a little slower uphill, a little faster downhill.
+- Jumps are never cut short near the ground, and landing needs a real touch: the robot no longer snaps down from mid-air.
+- Slopes steeper than 50 degrees make the robot slide down on its feet, at most 8 m/s, instead of flickering between falling and standing.
+- The robot no longer gets stuck falling in a V-shaped crease, catches on the seam between ground chunks, or steps up onto a cave ceiling.
+- Crouching lowers the robot's capsule, so it fits under low roofs and stays down until there is room to stand.
+- The robot's feet stand on the real ground on slopes and steps: no floating downhill foot or buried uphill foot.
+- Animals stay on the ground over hills, fall off ledges instead of sliding down through the air, and no longer walk through rocks.
 
 ## [0.13.0] - 2026-11-25
 

@@ -26,7 +26,7 @@ use crate::world::mesh::{Frame, Rings, leaf_coord};
 use crate::world::props::{Cover, PropAssets, spawn_props};
 use crate::world::rocks::Taken;
 use crate::world::trees::Felled;
-use crate::world::{CHUNK_SIZE, Planet, Terrain, WorldReady};
+use crate::world::{CHUNK_SIZE, GROUND, Planet, Terrain, WorldReady};
 
 /// Meshes, the shared material and terrain, for spawning and refining chunks.
 #[derive(SystemParam)]
@@ -105,7 +105,8 @@ impl Spawner<'_> {
             NotShadowReceiver,
             Shadowless,
         );
-        let mut entity = commands.spawn((bundle, RigidBody::Static, hidden));
+        let layers = CollisionLayers::new(GROUND, LayerMask::ALL);
+        let mut entity = commands.spawn((bundle, RigidBody::Static, layers, hidden));
         if let Some(aabb) = aabb {
             entity.insert((aabb, NoAutoAabb));
         }

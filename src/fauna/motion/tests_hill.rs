@@ -13,12 +13,25 @@ use crate::life::body::{Body, slope};
 const SECONDS: f32 = 30.0;
 
 /// Seconds per step.
-const DT: f32 = 1.0 / 30.0;
+pub(super) const DT: f32 = 1.0 / 30.0;
 
 /// Walks `body` from the origin towards `goal` over `ground` in `detail`, and returns the root at every
 /// step.
 fn walk(body: &Body, goal: Vec3, ground: &dyn Fn(Vec2) -> f32, detail: Detail) -> Vec<Vec3> {
-    let mut motion = Motion::new(body, Vec3::ZERO, Vec3::X, 7);
+    let mut path = Vec::new();
+    track(body, (goal, detail), ground, |m| path.push(m.root.at));
+    path
+}
+
+/// Walks `body` from the ground at the origin towards `goal` over `ground` in `detail`, and shows
+/// every step of its motion to `seen`.
+pub(super) fn track(
+    body: &Body,
+    (goal, detail): (Vec3, Detail),
+    ground: &dyn Fn(Vec2) -> f32,
+    mut seen: impl FnMut(&Motion),
+) {
+    let mut motion = Motion::new(body, Vec3::Y * ground(Vec2::ZERO), Vec3::X, 7);
     let aim = Aim {
         place: goal,
         flow: Vec3::ZERO,
@@ -33,13 +46,11 @@ fn walk(body: &Body, goal: Vec3, ground: &dyn Fn(Vec2) -> f32, detail: Detail) -
         robot: (Vec3::splat(1e4), false),
     };
     let mood = Mood::default();
-    (0..(SECONDS / DT) as usize)
-        .map(|_| {
-            let d = drive(&motion, body, (&aim, &mood), pace, ground);
-            motion.step(body, &d, &|p| ground(p), DT);
-            motion.root.at
-        })
-        .collect()
+    for _ in 0..(SECONDS / DT) as usize {
+        let d = drive(&motion, body, (&aim, &mood), pace, ground);
+        motion.step(body, &d, &|p| ground(p), DT);
+        seen(&motion);
+    }
 }
 
 /// Returns the ground of a cliff: flat to x = 5 m, then rising 5 m per metre to 20 m.
@@ -48,7 +59,7 @@ fn cliff(p: Vec2) -> f32 {
 }
 
 /// Returns the ground of a ramp rising at `angle` radians from x = 2 m.
-fn ramp(p: Vec2, angle: f32) -> f32 {
+pub(super) fn ramp(p: Vec2, angle: f32) -> f32 {
     (p.x - 2.0).max(0.0) * angle.tan()
 }
 

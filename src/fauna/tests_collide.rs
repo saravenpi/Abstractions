@@ -24,9 +24,9 @@ use crate::life::Life;
 use crate::life::body::{Locomotion, frames};
 use crate::player::{BODY_RADIUS, Player};
 use crate::space::{Anchor, Location, Travel};
-use crate::world::Terrain;
 use crate::world::dither::Way;
 use crate::world::globe::Face;
+use crate::world::{GROUND, Terrain};
 
 /// Finds the first drawn walking species index in `life`.
 fn walker_index(life: &Life) -> usize {
@@ -37,7 +37,7 @@ fn walker_index(life: &Life) -> usize {
 }
 
 /// Spawns a bare `Beast` in `app` stepping in `spot` with local `pos` and `vel`.
-fn spawn_walker(
+pub(super) fn spawn_walker(
     app: &mut App,
     spot: Spot,
     life: &Life,
@@ -61,7 +61,8 @@ fn spawn_walker(
     app.world_mut().spawn(beast).id()
 }
 
-/// Spawns a static wall box and a static terrain trimesh in `app`, and steps once to index them.
+/// Spawns a static wall box and a static terrain trimesh on the ground layer in `app`, and steps
+/// once to index them.
 fn add_solids(app: &mut App, spot: Spot, base_y: f32) {
     let anchor = *app.world().resource::<Anchor>();
     let rot = anchor.rotation_to_render(spot.rot);
@@ -79,13 +80,14 @@ fn add_solids(app: &mut App, spot: Spot, base_y: f32) {
     app.world_mut().spawn((
         RigidBody::Static,
         floor,
+        CollisionLayers::new(GROUND, LayerMask::ALL),
         Transform::from_translation(tri_pos).with_rotation(rot),
     ));
     (0..3).for_each(|_| app.update());
 }
 
 /// Builds a minimal physics app on a real planet for running `collide::resolve`.
-fn physics_app() -> (App, Terrain, Spot, Life, usize) {
+pub(super) fn physics_app() -> (App, Terrain, Spot, Life, usize) {
     let (body, globe, life) = planet(true);
     let life = life.expect("living planet");
     let idx = walker_index(&life);
@@ -115,7 +117,8 @@ fn physics_app() -> (App, Terrain, Spot, Life, usize) {
     (app, terrain, spot, life, idx)
 }
 
-/// Non-aloft creatures slide along static wall colliders, ignore trimesh terrain and escape overlap.
+/// Non-aloft creatures slide along static wall colliders, ignore the trimesh of the ground and
+/// escape overlap.
 #[test]
 fn walkers_slide_along_solids_and_escape_overlap() {
     let (mut app, terrain, spot, life, idx) = physics_app();

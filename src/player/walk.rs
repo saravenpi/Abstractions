@@ -10,9 +10,11 @@ use super::ground::{Ground, RISING_SPEED, slope_velocity, walkable};
 use super::intent::{Intent, approach, land_vertical};
 use super::jet::jet_velocity;
 use super::lead::View;
+use super::stand::{creased, slide_step, steep, stood};
 use super::swim;
 use crate::condition::Condition;
 use crate::gear::{Gear, GearInput, jetting};
+use crate::space::footing;
 
 /// Walking speed in meters per second.
 const WALK_SPEED: f32 = 5.0;
@@ -51,8 +53,9 @@ pub(super) struct Step {
     pub(super) body: Condition,
 }
 
-/// Returns the horizontal velocity for this step.
-fn horizontal(motion: &Motion, intent: &Intent, step: &Step) -> Vec3 {
+/// Returns the horizontal velocity for this step, its goal speed scaled by `slope`, the factor
+/// the ground under the body gives its pace, see [`footing::pace`].
+fn horizontal(motion: &Motion, intent: &Intent, step: &Step, slope: f32) -> Vec3 {
     let base = if intent.sprint && !intent.crouch && motion.crouch <= 0.0 {
         SPRINT_SPEED
     } else {
@@ -66,7 +69,7 @@ fn horizontal(motion: &Motion, intent: &Intent, step: &Step) -> Vec3 {
     let current = Vec3::new(motion.velocity.x, 0.0, motion.velocity.z);
     let next = approach(
         current,
-        intent.wish * base * step.pace * swim::wade_factor(step.afloat),
+        intent.wish * base * step.pace * slope * swim::wade_factor(step.afloat),
         rate,
         step.dt,
     );
@@ -77,10 +80,25 @@ fn horizontal(motion: &Motion, intent: &Intent, step: &Step) -> Vec3 {
     }
 }
 
-/// Returns the walking velocity for this step, glued to walkable ground.
-fn walk_step(motion: &mut Motion, intent: &Intent, ground: Option<Ground>, step: &Step) -> Vec3 {
+/// Returns the walking velocity for this step, glued to walkable `ground`, or sliding down the
+/// `floor` under it when that is too steep to stand on.
+fn walk_step(
+    motion: &mut Motion,
+    intent: &Intent,
+    (floor, ground): (Option<Ground>, Option<Ground>),
+    step: &Step,
+) -> Vec3 {
     motion.grounded = ground.is_some();
-    let flat = horizontal(motion, intent, step);
+    let slid = steep(floor, motion.velocity.y > RISING_SPEED).filter(|_| !motion.grounded);
+    motion.feet.sliding = slid.is_some();
+    if let Some(touched) = ground.or(slid) {
+        motion.feet.normal = touched.normal;
+    }
+    if let Some(slid) = slid {
+        return slide_step(motion, slid, step);
+    }
+    let slope = ground.map_or(1.0, |g| footing::pace(intent.wish, g.normal));
+    let flat = horizontal(motion, intent, step, slope);
     let vertical = land_vertical(motion, intent, (step.gravity, step.body.leap()), step.dt);
     match ground.filter(|_| motion.grounded) {
         Some(ground) => slope_velocity(flat, ground.normal),
@@ -98,10 +116,10 @@ fn velocity_for(
     step: &Step,
 ) -> Vec3 {
     if !motion.swimming {
-        let ground = walkable(floor, motion.velocity.y > RISING_SPEED);
-        return walk_step(motion, intent, ground, step);
+        let ground = stood(motion, floor, step.dt);
+        return walk_step(motion, intent, (floor, ground), step);
     }
-    motion.grounded = false;
+    (motion.grounded, motion.feet.sliding) = (false, false);
     if jetting(&gear.input) {
         return jet_velocity(motion.velocity, gear, step);
     }
@@ -142,10 +160,12 @@ pub(super) fn velocity(
     air: &Air,
     step: &Step,
 ) -> Vec3 {
-    let gap = walkable(floor, false).map(|ground| ground.gap);
-    let ground = walkable(floor, motion.velocity.y > RISING_SPEED);
+    let floor = creased(motion, floor);
+    let gap = walkable(floor, false, true).map(|ground| ground.gap);
+    let ground = walkable(floor, motion.velocity.y > RISING_SPEED, motion.grounded);
     motion.swimming = swim::next_swimming(motion.swimming, step.afloat, gap);
-    let down = (intent.crouch || step.body.crawling()) && crouch::allowed(motion, gear);
+    let asked = intent.crouch || step.body.crawling() || motion.feet.stooped;
+    let down = asked && crouch::allowed(motion, gear);
     motion.crouch = crouch::settle(motion.crouch, down, step.dt);
     let (mode, speed) = (gear.state.mode, gear.state.velocity.length());
     motion.aground = aground(motion.aground, mode, ground, speed);
@@ -162,5 +182,6 @@ pub(super) fn velocity(
         return velocity_for((motion, gear), &hop, floor, step);
     };
     motion.grounded = !gear.state.mode.airborne();
+    motion.feet.sliding = false;
     velocity
 }

@@ -39,6 +39,7 @@ pub mod react;
 mod rig;
 mod seated;
 mod show;
+mod soles;
 mod spawn;
 pub mod strike;
 mod touch;
@@ -61,6 +62,7 @@ pub use own::Own;
 pub use show::Shown;
 pub use spawn::{Stock, puppet, studio};
 
+use avian3d::collider_tree::ColliderTrees;
 use bevy::prelude::*;
 
 use crate::player::PlayerSet;
@@ -201,6 +203,8 @@ pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Avatar, crate::world::Reflected>();
     systems(app);
     tread::plugin(app);
+    let feet = soles::soles.after(fill::fill).in_set(AvatarSet::Fill);
+    app.add_systems(Update, feet.run_if(resource_exists::<ColliderTrees>));
     app.add_message::<crate::view::Cut>();
     app.configure_sets(Update, (AvatarSet::Fill, AvatarSet::Animate).run_if(shown))
         .configure_sets(Update, AvatarSet::Fill.after(PlayerSet::Move))

@@ -119,3 +119,26 @@ fn distress_follows_the_hurt() {
     assert_eq!(calls(0.9, 0.25), calls(0.9, 1.0));
     assert!(calls(0.9, 1.0).len() > calls(0.2, 1.0).len());
 }
+
+/// Only fliers and small swimmers whistle and only small browsers hoot: grazers of any size, big
+/// browsers and big swimmers moan or bellow low, and a boss sounds bigger through lower formants.
+#[test]
+fn big_breathers_bellow() {
+    let of = |guild, habitat, kg| {
+        let one = species(1, role(guild, habitat, Activity::Day, 2.0), kg);
+        voice(&one, Rung::Skeletal).timbre
+    };
+    assert_eq!(of(Guild::Browser, Habitat::Ground, 400.0), Timbre::Low);
+    assert_eq!(of(Guild::Browser, Habitat::Ground, 10.0), Timbre::Hoot);
+    assert_eq!(of(Guild::Filter, Habitat::Water, 2000.0), Timbre::Low);
+    assert_eq!(of(Guild::Filter, Habitat::Water, 2.0), Timbre::Whistle);
+    assert_eq!(of(Guild::Grazer, Habitat::Ground, 2.0), Timbre::Low);
+    assert_eq!(of(Guild::Grazer, Habitat::Ground, 50.0), Timbre::Low);
+    assert_eq!(of(Guild::Grazer, Habitat::Air, 50.0), Timbre::Whistle);
+    assert_eq!(of(Guild::Hunter, Habitat::Ground, 500.0), Timbre::Growl);
+    let grazer = role(Guild::Grazer, Habitat::Ground, Activity::Day, 2.0);
+    let mut boss = species(2, grazer, 300.0);
+    let plain = voice(&boss, Rung::Skeletal).formant;
+    boss.boss = true;
+    assert!(voice(&boss, Rung::Skeletal).formant < 0.9 * plain);
+}

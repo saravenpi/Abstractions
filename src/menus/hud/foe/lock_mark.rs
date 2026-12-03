@@ -13,7 +13,7 @@ const SIDE: f32 = theme::ICON_SMALL;
 
 /// Marks the node of the mark of the lock-on.
 #[derive(Component)]
-pub(super) struct LockMark;
+pub(in crate::menus::hud) struct LockMark;
 
 /// The node of the mark, apart from the strips and their bars.
 pub(super) type Marker<'w, 's> =

@@ -84,7 +84,11 @@ fn caption(col: &mut ChildSpawner, (title, sub, wear, faint_sub): Words, tone: T
     if let Some(worn) = wear {
         col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
     } else if let Some(s) = sub {
-        let ink = if faint_sub { theme::TEXT_2 } else { theme::ACCENT };
+        let ink = if faint_sub {
+            theme::TEXT_2
+        } else {
+            theme::ACCENT
+        };
         col.spawn(text(s, Role::Small, ink));
     }
 }

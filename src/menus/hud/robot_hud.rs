@@ -31,7 +31,9 @@ const SHIELD: (Piece, Piece, Words) = (Piece::ShieldRow, Piece::ShieldFill, Word
 /// The pieces of the stamina line: the row, the fill of its meter and its word.
 const STAMINA: (Piece, Piece, Words) = (Piece::StaminaRow, Piece::StaminaFill, Words::Stamina);
 
-pub(super) use write::{plugin, shows};
+pub(super) use write::plugin;
+#[cfg(test)]
+pub(super) use write::shows;
 
 /// A node of the corner that follows the state of the robot.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

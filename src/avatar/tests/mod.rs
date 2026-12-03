@@ -68,6 +68,7 @@ pub fn scene(mode: Mode, k: f32) -> AvatarPose {
         turn: 3.0 * (0.5 - k),
         clearance: 40.0 * k,
         crouch: 0.0,
+        ground: [Vec2::ZERO; 2],
         prone: 1.0,
         load: 1.0,
         attitude: None,

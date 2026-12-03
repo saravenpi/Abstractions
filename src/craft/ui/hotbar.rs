@@ -132,9 +132,9 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
                     text(format!("{loaded}/{cap}"), Role::Small, theme::TEXT),
                 ));
             }
-            Some(HudSlot::Stack(p, count)) => {
+            Some(HudSlot::Stack(p, many)) => {
                 parent.spawn(preview_badge(p, HUD, true));
-                parent.spawn((count(), text(format!("{count}"), Role::Small, theme::TEXT)));
+                parent.spawn((count(), text(format!("{many}"), Role::Small, theme::TEXT)));
             }
             None => {}
         }

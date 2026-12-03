@@ -29,10 +29,11 @@ mod tests_shown;
 mod tests_track;
 
 pub(super) use boss::BossFrame;
-pub use lay::{FAR, Found, Label, lay};
-pub use place::over;
+pub use lay::{Found, Label, lay};
 #[cfg(test)]
-pub use place::{clear, hung};
+pub use lay::FAR;
+#[cfg(test)]
+pub use place::{clear, hung, over};
 
 use bevy::prelude::*;
 

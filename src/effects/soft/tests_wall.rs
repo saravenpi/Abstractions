@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::Look;
 use super::pool::Sprite;
 use super::sim::{advance, walled};
 use crate::home::Walls;
@@ -29,7 +30,7 @@ fn billow(at: Vec3, velocity: Vec3) -> Sprite {
         colour: [0.6; 3],
         alpha: 0.5,
         ground: (Vec3::new(0.0, -0.4, 0.0), Vec3::Y),
-        lie: None,
+        look: Look::Gas,
     }
 }
 

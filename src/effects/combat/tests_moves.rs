@@ -8,6 +8,7 @@ use super::look::Form;
 use super::moves::{dodge, glint, of_quake};
 use super::tune::DEBRIS;
 use super::{Quake, Shock};
+use crate::effects::Look;
 
 /// Returns a shock of `shock` of `size` metres at the origin, on level ground.
 fn quake(shock: Shock, size: f32) -> Quake {
@@ -57,7 +58,7 @@ fn heavier_feet_raise_more_dust() {
     });
     assert_eq!(puffs.len(), stomp.count + stomp.skirt);
     for p in puffs {
-        assert!(p.at.y > 0.0 && p.velocity.xz().length() > 0.0 && p.lie.is_none());
+        assert!(p.at.y > 0.0 && p.velocity.xz().length() > 0.0 && matches!(p.look, Look::Gas));
         assert!(p.ground == (Vec3::ZERO, Vec3::Y));
     }
 }

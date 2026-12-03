@@ -75,6 +75,25 @@ fn recipe_row(
     )
 }
 
+/// Returns the line at the end of the list that says how many recipes the book of `pack` has
+/// still to learn and how, or nothing once it knows them all.
+pub fn to_learn(pack: &Pack) -> Option<String> {
+    let left = pack.book.to_learn();
+    let noun = ["recipes", "recipe"][usize::from(left == 1)];
+    let how = "Carry a new material to learn what it makes.";
+    (left > 0).then(|| format!("{left} more {noun} to learn. {how}"))
+}
+
+/// Spawns why the category lists nothing under `parent`, and how to gather.
+fn nothing(parent: &mut ChildSpawnerCommands) {
+    parent.spawn(empty_state(
+        Icon::Pack,
+        "Nothing to make yet",
+        "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
+    ));
+    parent.spawn(super::legend::gather());
+}
+
 /// Spawns the rows of the recipe list under `parent`, the scrolling column of the shelf. The
 /// chosen row is brought into view, so the arrows never leave it out of sight. With no `station`
 /// in reach, a recipe that is not made by hand says it needs a workbench.
@@ -85,13 +104,7 @@ pub fn recipe_list(
 ) {
     let recipes = filtered_recipes(bench.category, pack, bench.bullet_mineral);
     if recipes.is_empty() {
-        parent.spawn(empty_state(
-            Icon::Pack,
-            "Nothing to make yet",
-            "Break rocks, chop trees or dig the ground, or switch to All to see every recipe.",
-        ));
-        parent.spawn(super::legend::gather());
-        return;
+        return nothing(parent);
     }
     let active = bench.recipe_idx.min(recipes.len() - 1);
     let col = Node {
@@ -111,4 +124,9 @@ pub fn recipe_list(
             }
         }
     });
+    parent.spawn(text(
+        to_learn(pack).unwrap_or_default(),
+        Role::Small,
+        theme::TEXT_2,
+    ));
 }

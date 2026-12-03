@@ -8,26 +8,32 @@ use super::models::ItemPreview;
 use crate::craft::arms::form_of;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category, catalog};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
+use crate::craft::build::learn::{Shelf, goal_words, shelf};
+use crate::craft::build::rank::{almost, place};
 use crate::craft::build::{Figure, Look};
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, Role, Selected, Tone, frame, label, theme};
 
-/// Returns blueprints belonging to `category`, checked against `pack` with `chosen` mineral.
+/// Returns the recipes `category` lists for `pack` with the `chosen` mineral: those the book of
+/// the pack knows and the goals it shows, what can be made first, see [`place`].
 pub fn filtered_recipes(
     category: Category,
     pack: &Pack,
     chosen: Mineral,
 ) -> Vec<&'static Blueprint> {
-    catalog()
+    let mut listed: Vec<_> = catalog()
         .iter()
+        .filter(|bp| shelf(&pack.book, bp) != Shelf::Hidden)
         .filter(|bp| match category {
             Category::All => true,
             Category::Craftable => max_craftable(bp, pack, chosen) > 0,
             Category::Tools => false,
             other => bp.category == other,
         })
-        .collect()
+        .collect();
+    listed.sort_by_key(|bp| place(bp, pack, chosen));
+    listed
 }
 
 /// Resolves the canonical 3D preview of `bp`'s produced item, made of `chosen`: pass the mineral
@@ -109,15 +115,24 @@ pub fn lacking(bp: &Blueprint, pack: &Pack, chosen: Mineral) -> String {
 }
 
 /// Returns where the recipe `bp` stands, as its row says it under its name: an icon, its tone
-/// and the words. A recipe `locked` away from a station needs a workbench, one the pack covers
-/// says how many it can make, and any other says what is missing. The icon and the words tell
-/// the three apart, not a colour.
+/// and the words. A goal says what to carry to learn it, a recipe `locked` away from a station
+/// needs a workbench, one the pack covers says how many it can make, one a find away says it is
+/// almost there, and any other says what is missing. The icon and the words tell them apart,
+/// not a colour.
 pub fn standing(
     bp: &Blueprint,
     (pack, chosen, locked): (&Pack, Mineral, bool),
 ) -> (Icon, Tone, String) {
+    if shelf(&pack.book, bp) == Shelf::Goal {
+        return (Icon::Star, Tone::Muted, goal_words(bp, pack));
+    }
+    let near = almost(bp, pack, chosen);
     match (locked, max_craftable(bp, pack, chosen)) {
         (true, _) => (Icon::Workshop, Tone::Muted, "Needs a workbench".to_string()),
+        (false, 0) if near => {
+            let words = lacking(bp, pack, chosen).replacen("Needs", "Almost: needs", 1);
+            (Icon::Plus, Tone::Plain, words)
+        }
         (false, 0) => (Icon::Danger, Tone::Muted, lacking(bp, pack, chosen)),
         (false, most) => (Icon::Check, Tone::Plain, format!("Can make {most}")),
     }

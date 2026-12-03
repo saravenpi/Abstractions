@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Recipes are learnt by carrying their key material: the Workshop starts with the hand recipes and what your kit makes, and the first copper you pick up teaches the copper pickaxe, the chest and more, each told by a toast. The next pickaxe is always listed as a goal, "Learn it: carry copper", and the list ends on how many recipes are left to learn.
+- The Workshop list opens on what you can make, then on what is one find away ("Almost: needs 1 copper"), then the rest.
 - The first time you make a recipe, a bright toast names it and says what it is for: "First Copper pickaxe", "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m."
 
 ### Changed

@@ -7,9 +7,10 @@ use bevy::state::app::StatesPlugin;
 
 use super::Workshop;
 use super::bench::{Bench, Pane};
+use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
-use crate::craft::build::catalog::catalog;
+use crate::craft::build::catalog::Category;
 use crate::craft::build::station::{NEEDED, Station};
 use crate::craft::chest::Near;
 use crate::craft::ground::Shed;
@@ -17,9 +18,10 @@ use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::Pack;
 use crate::craft::stage::pack;
 
-/// Returns a pack that can pay for planks and for a chest.
+/// Returns a pack that can pay for planks and for a chest, whose book learnt the chest.
 fn stocked() -> Pack {
     let mut pack = Pack::default();
+    pack.book.learnt.insert("chest".to_string());
     pack.add_stack(Stuff::Wood(WoodKind::Log), WoodKind::Log.material(), 2);
     pack.add_stack(Stuff::Wood(WoodKind::Plank), WoodKind::Plank.material(), 8);
     pack.add_stack(
@@ -50,10 +52,13 @@ fn app(carried: Pack, station: Option<Station>) -> App {
     app
 }
 
-/// Presses the craft key on the recipe `id` of the full list and returns what the screen says.
+/// Presses the craft key on the recipe `id` of the full list, as the screen lists it, and
+/// returns what the screen says.
 fn craft(app: &mut App, id: &'static str) -> String {
-    let at = catalog().iter().position(|recipe| recipe.id == id);
-    let at = at.expect("a recipe of the catalog");
+    let carried = app.world().resource::<Pack>();
+    let listed = filtered_recipes(Category::All, carried, Mineral::Basalt);
+    let at = listed.iter().position(|recipe| recipe.id == id);
+    let at = at.expect("a recipe the list shows");
     let ran = app.world_mut().run_system_once(move |mut deed: Deed| {
         deed.bench.recipe_idx = at;
         deed.press(Press::CraftBatch(1));

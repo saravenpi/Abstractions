@@ -18,6 +18,7 @@ mod inertia;
 pub mod learn;
 mod look;
 mod part;
+pub mod rank;
 mod recipe;
 mod solve;
 pub mod station;

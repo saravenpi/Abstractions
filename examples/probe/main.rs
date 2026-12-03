@@ -31,6 +31,8 @@
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
 //!   off the cliff with a tool drawn, slung before the wings spread (`open-cliff-armed`).
+//! - `guns` holds every gun kind in third person at the base, at the hip then at the aim, shots
+//!   `g01-<n>-<kind>-hip` and `g01-<n>-<kind>-aim` (see the `armed` module).
 //! - `entry` (a fall from a low orbit into the air, from a chase camera and from the seat) and `exit`
 //!   (the climb from the pad to orbit under the autopilot) shoot the heat of an entry and leaving the air;
 //!   `cloud` climbs through an overcast cloud base, a shot every 0.2 s from the chase camera and the seat,

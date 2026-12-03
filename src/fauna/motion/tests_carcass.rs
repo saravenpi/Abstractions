@@ -1,14 +1,15 @@
 //! Tests of a carcass lying on the ground: drawn again as it streams in, or fallen where it was killed,
 //! facing any way, on flat ground and on a slope, every part of it lies on the ground or on the body,
-//! none hanging in the air.
+//! none in the ground and none hanging in the air.
 
 use bevy::math::{DVec3, Quat, Vec2, Vec3};
 
+use super::dead::Fall;
 use super::fixtures::quadruped_with;
 use super::pose::Placed as Pose;
 use super::rig::Motion;
 use super::tests_size::HIDE;
-use crate::fauna::attack::{Lain, lying};
+use crate::fauna::attack::{Lain, framed};
 use crate::fauna::beast::lay;
 use crate::fauna::place::Spot;
 use crate::life::body::{Body, soup};
@@ -67,7 +68,7 @@ fn a_carcass_drawn_again_lies_on_the_ground() {
                 Quat::from_rotation_y(k as f32 * std::f32::consts::TAU / WAYS as f32) * Vec3::NEG_Z;
             let at = Vec3::new(2.0, ground(Vec2::new(2.0, -1.0)), -1.0);
             let mut pose = Motion::new(&body, at, facing, 3).pose(&body);
-            let (_, lain) = lay(&spot, &body, (at, facing), &mut pose);
+            let (_, lain) = lay(&spot, &body, (at, facing, 3), &mut pose);
             let placed = lain.expect("a carcass lies").rest(&spot, &ground);
             lies(
                 &body,
@@ -78,8 +79,8 @@ fn a_carcass_drawn_again_lies_on_the_ground() {
     }
 }
 
-/// An animal killed where it stood falls on its side about the way it faced and lies there, at every
-/// heading, on flat ground and on a slope.
+/// An animal killed where it stood falls where it faced and lies there, at every heading, on flat
+/// ground and on a slope.
 #[test]
 fn a_killed_animal_lies_on_the_ground() {
     let body = quadruped_with(1, 0.4);
@@ -89,14 +90,15 @@ fn a_killed_animal_lies_on_the_ground() {
             let facing =
                 Quat::from_rotation_y(k as f32 * std::f32::consts::TAU / WAYS as f32) * Vec3::NEG_Z;
             let at = Vec3::new(-1.0, ground(Vec2::new(-1.0, 3.0)), 3.0);
-            let pose = Motion::new(&body, at, facing, 5).pose(&body);
-            let tipped = Quat::from_axis_angle(facing, std::f32::consts::FRAC_PI_2);
-            let side = lying(&body, &pose, (at, tipped));
-            let lain = Lain::tipped(at, tipped, (side, body.height));
+            let mut pose = Motion::new(&body, at, facing, 5).pose(&body);
+            let lain = Lain::under(Vec2::new(at.x, at.z), facing, body.length);
             let placed = lain.rest(&spot, &ground);
+            framed(&spot, placed, &mut pose);
+            let fall = Fall::new(&body, k as u64, &pose, 9.81);
+            fall.pose(10.0, &mut pose);
             lies(
                 &body,
-                span(&spot, (&body, &pose), placed, ground),
+                span(&spot, (&body, &pose), lain.rest(&spot, &ground), ground),
                 &format!("ground {g}, heading {k}"),
             );
         }

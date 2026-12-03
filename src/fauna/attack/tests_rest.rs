@@ -80,11 +80,15 @@ fn a_carcass_lies_tilted_on_a_slope() {
 fn a_fallen_body_rests_its_pivot_on_the_slope() {
     let spot = spot();
     let pivot = Vec3::new(1.0, 2.5, 0.5);
-    let lain = Lain::tipped(
+    let turn = Quat::from_rotation_z(std::f32::consts::FRAC_PI_2);
+    let lain = Lain {
         pivot,
-        Quat::from_rotation_z(std::f32::consts::FRAC_PI_2),
-        (SIDE, 1.0),
-    );
+        turn,
+        at: Vec2::new(pivot.x, pivot.z),
+        middle: Vec2::new((turn * Vec3::Y).x, (turn * Vec3::Y).z),
+        side: SIDE,
+        reach: 1.0,
+    };
     let placed = lain.rest(&spot, &slope);
     let origin = spot.local(placed.pos);
     let turn = (spot.rot.inverse() * placed.rot).as_quat();

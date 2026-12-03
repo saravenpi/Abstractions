@@ -1,12 +1,15 @@
 //! Tests of the beat of an attack, the fall of a body that died and the attacks bodies have.
 
+use bevy::math::Vec3;
+
 use super::force::joules;
 use super::kinds::Kind;
 use super::limbs::Broken;
-use super::slump::{plunge, tip};
 use super::span::Drawn;
 use super::timing::{Attacking, wind};
-use super::tune::{LEAN, STRIKE};
+use super::tune::STRIKE;
+use crate::fauna::motion::Motion;
+use crate::fauna::motion::dead::{Fall, lain};
 use crate::fauna::rig::planet;
 use crate::life::body::frames;
 
@@ -34,23 +37,25 @@ fn the_swing_goes_back_then_out_then_home() {
     assert!(a.over() && a.swing() < 1e-3);
 }
 
-/// A body that died tips over to lie at its rest angle, still, in a few seconds, and a flyer lands.
+/// Every body of the home planet that died where it stood lies still within a few seconds, in the pose
+/// its carcass key gives, the pose a carcass drawn again lies in.
 #[test]
 fn a_body_that_died_falls_and_lies_still() {
-    let rest = std::f32::consts::FRAC_PI_2;
-    let (mut angle, mut rate, mut done) = (LEAN.0, LEAN.1, false);
-    for _ in 0..600 {
-        (angle, rate, done) = tip((angle, rate), (1.2, 9.8, rest), 1.0 / 60.0);
-        if done {
-            break;
-        }
+    let (_, _, life) = planet(true);
+    let life = life.expect("the home planet lives");
+    for (n, species) in life.species.iter().enumerate() {
+        let body = &species.body;
+        let start = Motion::new(body, Vec3::ZERO, Vec3::NEG_Z, n as u64).pose(body);
+        let fall = Fall::new(body, 7, &start, 9.8);
+        assert!(
+            !fall.done(0.0) && fall.done(6.0),
+            "{}: never lies still",
+            species.name
+        );
+        let mut pose = Vec::new();
+        fall.pose(6.0, &mut pose);
+        assert_eq!(pose, lain(body, 7), "{}: lies another way", species.name);
     }
-    assert!(done && (angle - rest).abs() < 1e-3);
-    let mut air = (6.0, 0.0, 0.0);
-    for _ in 0..600 {
-        air = plunge(air, 9.8, 1.0 / 60.0);
-    }
-    assert!(air.0 == 0.0 && (air.1 - 6.0).abs() < 1e-3);
 }
 
 /// A charge or a trample carries more energy than a bite of the same body.

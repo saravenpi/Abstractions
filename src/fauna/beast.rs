@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::Creature;
-use super::attack::{BossMind, Lain, lying};
+use super::attack::{BossMind, Lain};
 use super::cave::CaveBound;
 use super::fade::Fade;
 use super::motion::{self, Motion};
@@ -62,34 +62,20 @@ pub struct Birth<'a> {
     pub cave: Option<CaveBound>,
 }
 
-/// Returns the root of a body of `body` lying dead on its side at `at` in the frame `spot`, rolled over
-/// about the way it faces, `facing`, and how it lies there, so it is laid on the drawn ground; moves its
-/// standing `pose` about the middle of its torso into that root. Rolled about any other axis it stood
-/// on its head or its tail, half of it in the air.
+/// Returns the root of the carcass of key `key` of a body of `body` at `at` in the frame `spot`, facing
+/// `facing`, and how it lies there, so it is laid on the drawn ground; puts into `pose` the pose its fall
+/// ends in, so a carcass drawn again lies as it fell.
 pub(super) fn lay(
     spot: &Spot,
     body: &Body,
-    (at, facing): (Vec3, Vec3),
-    pose: &mut [motion::Placed],
+    (at, facing, key): (Vec3, Vec3, u64),
+    pose: &mut Vec<motion::Placed>,
 ) -> (Placed, Option<Lain>) {
-    let middle = at + Vec3::Y * body.height;
-    for part in pose.iter_mut() {
-        part.0 -= middle;
-    }
-    let along = facing.with_y(0.0).normalize_or(Vec3::NEG_Z);
-    let turn = Quat::from_axis_angle(along, std::f32::consts::FRAC_PI_2);
-    let side = lying(body, pose, (Vec3::ZERO, turn));
-    let lain = Lain {
-        pivot: Vec3::ZERO,
-        turn,
-        at: Vec2::new(at.x, at.z),
-        middle: Vec2::ZERO,
-        side,
-        reach: (0.5 * body.length).max(0.05),
-    };
+    *pose = motion::dead::lain(body, key);
+    let lain = Lain::under(Vec2::new(at.x, at.z), facing, body.length);
     let placed = Placed {
-        pos: spot.planet(at + Vec3::Y * side),
-        rot: (spot.rot * turn.as_dquat()).normalize(),
+        pos: spot.planet(at),
+        rot: (spot.rot * lain.turn.as_dquat()).normalize(),
     };
     (placed, Some(lain))
 }
@@ -159,7 +145,7 @@ pub fn spawn(
         rot: spot.rot,
     };
     let placed = match birth.lead {
-        Lead::Carcass { .. } => lay(&spot, &species.body, (at, facing), &mut pose),
+        Lead::Carcass { key, .. } => lay(&spot, &species.body, (at, facing, key), &mut pose),
         _ => (standing, None),
     };
     let root = root(commands, birth.lead, species, placed);

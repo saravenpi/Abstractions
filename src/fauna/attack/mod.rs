@@ -105,8 +105,10 @@ pub use kinds::Kind;
 pub use limbs::Broken;
 pub use poised::Battered;
 pub(in crate::fauna) use poised::{break_off, stagger, steered};
-pub use rest::{Lain, lying};
+pub use rest::Lain;
 pub use slay::{Carved, slay};
+#[cfg(test)]
+pub(in crate::fauna) use slump::framed;
 pub use span::Drawn;
 pub use timing::Attacking;
 pub(in crate::fauna) use touch::nearest;

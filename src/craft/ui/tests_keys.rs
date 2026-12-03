@@ -120,7 +120,7 @@ fn make_leads_the_workshop() {
 #[test]
 fn every_move_is_in_the_legend() {
     let sides = ["Tab", "Left Right", "Up Down", "1-6"].as_slice();
-    let wanted = [["Tab", "Arrows", "1-6", "Ctrl Q"].as_slice(), sides, sides];
+    let wanted = [["Tab", "Arrows", "1-6", "Ctrl + Q"].as_slice(), sides, sides];
     for ((pane, category), keys) in PANES.into_iter().zip(wanted) {
         let legend = read(&of(pane, category));
         for (at, (words, key)) in legend.iter().enumerate() {

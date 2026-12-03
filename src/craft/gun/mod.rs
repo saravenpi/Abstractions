@@ -104,6 +104,7 @@ pub fn plugin(app: &mut App) {
         .add_message::<RobotStruck>()
         .add_message::<crate::audio::Gunshot>()
         .add_message::<crate::effects::Fling>()
+        .add_message::<crate::effects::Puff>()
         .add_message::<crate::avatar::strike::Hit>()
         .add_message::<crate::avatar::blow::Blow>()
         .add_message::<crate::effects::Quake>()

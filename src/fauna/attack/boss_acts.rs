@@ -16,7 +16,7 @@ use super::kinds::Kind;
 use super::limbs::Broken;
 use super::ring::heard;
 use super::touch::{carries, gap, rod};
-use super::tune::{CLOD, CONTACT, FLECKS, GLOB, WAVE_REACH};
+use super::tune::{CLOD, FLECKS, GLOB, TREAD, WAVE_REACH};
 use super::wave::{self, Wave};
 use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
@@ -27,11 +27,11 @@ use crate::life::blood::drag;
 use crate::life::body::{Body, PartKind};
 
 /// Returns true when a front leg of `body`, drawn as `motion` poses it now and not `broken`, is
-/// within a hand of a robot whose middle is at `robot` in its frame.
+/// within [`TREAD`] of a robot whose middle is at `robot` in its frame.
 pub fn treads(motion: &Motion, body: &Body, broken: Broken, robot: Vec3) -> bool {
     let pose = motion.pose(body);
     let strikes = |i: usize| carries(Kind::Swipe, body, i) && !broken.has(i);
-    gap(body, &pose, robot, strikes) <= CONTACT
+    gap(body, &pose, robot, strikes) <= TREAD
 }
 
 /// Returns the middle of where the front feet of `body` are as `motion` holds them, in its frame, or

@@ -40,6 +40,10 @@ pub const CHARGE_CONE: f32 = 0.45;
 /// the width of a hand, so a blow lands only where the drawn body reaches.
 pub const CONTACT: f32 = 0.15;
 
+/// Metres of air between a forefoot and the robot under which a stomp lands: a foot coming down falls
+/// farther than [`CONTACT`] between two frames, and a stomp checked to a hand passed through the robot.
+pub const TREAD: f32 = 0.5;
+
 /// Seconds after the blow is thrown in which it still lands: a neck and a tail lag on their springs
 /// and arrive a little after the beat.
 pub const FOLLOW: f32 = 0.12;

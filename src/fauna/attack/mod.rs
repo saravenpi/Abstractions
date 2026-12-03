@@ -82,6 +82,8 @@ mod tests_harm;
 #[cfg(test)]
 mod tests_limbs;
 #[cfg(test)]
+mod tests_moves_ground;
+#[cfg(test)]
 mod tests_pose;
 #[cfg(test)]
 mod tests_pounce;

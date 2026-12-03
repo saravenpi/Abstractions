@@ -46,13 +46,13 @@ pub use rig::{Detail, Drive, Motion};
 pub use song::Song;
 
 #[cfg(test)]
-mod fixtures;
+pub(crate) mod fixtures;
 #[cfg(test)]
-mod fixtures_legs;
+pub(crate) mod fixtures_legs;
 #[cfg(test)]
 mod fixtures_life;
 #[cfg(test)]
-mod fixtures_soft;
+pub(crate) mod fixtures_soft;
 #[cfg(test)]
 mod tests_bodies;
 #[cfg(test)]

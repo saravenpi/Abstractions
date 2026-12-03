@@ -62,3 +62,22 @@ pub fn cap(
         .map(reach)
         .fold(f32::INFINITY, f32::min)
 }
+
+/// Returns `target` pulled back toward the foot's `rest` point, along the line between them, as far as
+/// it takes for a leg `span` long from `hip` to reach it: a foot never lands out of reach and pops into
+/// place as the body lowers, and it keeps to the side of the body its rest point is on.
+pub fn reachable((hip, span): (Vec3, f32), (rest, target): (Vec3, Vec3)) -> Vec3 {
+    let fits = |p: Vec3| p.distance(hip) <= span;
+    if fits(target) || !fits(rest) {
+        return target;
+    }
+    let (mut near, mut far) = (0.0, 1.0);
+    for _ in 0..12 {
+        let mid = 0.5 * (near + far);
+        match fits(rest.lerp(target, mid)) {
+            true => near = mid,
+            false => far = mid,
+        }
+    }
+    rest.lerp(target, near)
+}

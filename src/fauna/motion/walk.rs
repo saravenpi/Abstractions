@@ -61,6 +61,11 @@ pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
         phase: m.clock.own(lag),
         free,
         lane: lane(m, body, i),
+        hip: hips(m, body)
+            .nth(i)
+            .map_or((m.root.at, 0.0), |(hip, span)| {
+                (m.root.at + heading(m) * hip, span)
+            }),
     }
 }
 

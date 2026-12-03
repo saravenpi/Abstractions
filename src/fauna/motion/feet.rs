@@ -13,6 +13,7 @@ use bevy::math::{Vec2, Vec3};
 
 use super::gait::ramp;
 use super::lane::Lane;
+use super::stance::reachable;
 
 /// Metres a planted foot must move when seated again for the ground under it to count as drawn anew,
 /// over the rounding of reading the same ground through another chart slant.
@@ -67,6 +68,8 @@ pub struct Cue {
     pub free: bool,
     /// The lane the foot keeps to.
     pub lane: Lane,
+    /// The hip of the leg, and how far the leg reaches from it.
+    pub hip: (Vec3, f32),
 }
 
 /// Returns the horizontal distance between `a` and `b`.
@@ -123,7 +126,8 @@ impl Foot {
         let ahead = cue
             .lane
             .keep(cue.rest + stride.vel * (left + 0.5 * stride.stance));
-        let target = on(ground, ahead.x, ahead.z);
+        let reached = reachable(cue.hip, (cue.rest, on(ground, ahead.x, ahead.z)));
+        let target = on(ground, reached.x, reached.z);
         if !self.planted {
             self.swing((target, &cue.lane), stride.lift, ground, dt);
             return false;

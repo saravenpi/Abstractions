@@ -84,6 +84,28 @@ pub const ROOTED: f32 = 0.75;
 /// triangles, so the densest clump of a giant costs about 120 triangles of leaves and 56 of inner mass.
 pub const CARDS: (f32, f32, f32) = (8.0, 12.0, 10.0);
 
+/// Length of one step of a twig of a near broadleaf crown against the mean radius of its clumps, unitless:
+/// about a sixth of a metre on a small tree, a third on a big one.
+pub const STEP: f32 = 0.28;
+
+/// Distance within which a point of a crown pulls on a twig, against the mean radius of its clumps,
+/// unitless: from the tip of a bough a twig feels the whole clump round it and little of the next.
+pub const SENSE: f32 = 1.6;
+
+/// Distance within which a twig spends a point of its crown, in steps, unitless.
+pub const REACHED: f32 = 1.5;
+
+/// Points that pull the twigs into one clump of a near broadleaf crown: a crown of seven clumps grows from
+/// about 170 points, which costs well under a millisecond.
+pub const ATTRACT: u32 = 24;
+
+/// Most twig nodes a near broadleaf crown grows per bough: with every other node kept as a ring, its twigs
+/// cost about as many triangles as the three branches per bough they replace.
+pub const TWIGS: usize = 14;
+
+/// Radius in metres of a twig at its tip; a branch is as thick as the twigs it carries by the pipe model.
+pub const TWIG: f32 = 0.012;
+
 /// Radius of the inner mass of a conifer against the length of its branches at the same height, unitless.
 pub const CORE: f32 = 0.45;
 

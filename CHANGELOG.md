@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Animals have one continuous skin. The trunk, neck, tail and legs of an animal 0.3 m long or more are grown as a single smooth hide that bends at the knees, elbows, neck and tail roots instead of showing a seam where two pieces meet. Eyes, horns, jaws, plates, wings and fins stay their own pieces on top. Far animals keep the smooth skin with fewer triangles, their head in it, instead of faceted pieces. Gun, melee and aim hits land on the same parts as before.
 - Aiming at dug ground, the prompt says how deep the hole is: "Dig ground, 0.4 m down". A pick at its depth limit now says so, "This pick digs to 2.5 m. A copper pickaxe digs to 4.5 m.", instead of calling the stone too hard.
 
 - Animals come in many more body shapes: long low lizards, crocodiles and weasels, heavy boxy or humped rhinos, boars and bears, shelled tortoises and armadillos, tall deer on long legs, big eight-legged striders and segmented crawlers. Torsos are no longer always a ball: some are long barrels, boxes, teardrops or humped. Long necks are rare: only the titan browser and some browsers reach up on one, and the six-legged stalker, the sail-backed behemoth and the two-legged runners carry shorter necks. An animal too heavy for its soft or shelled body is rebuilt on a skeleton in a shape of its kind instead of always a long-necked quadruped.

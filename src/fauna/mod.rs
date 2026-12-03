@@ -43,6 +43,7 @@ mod shore;
 mod shove;
 mod signs;
 mod site;
+mod skin;
 mod slant;
 #[cfg(test)]
 mod stage;
@@ -174,7 +175,7 @@ pub(super) fn plugin(app: &mut App) {
 
 /// Registers what follows the walk each frame: flyers steered clear of colliders, the live herd marks,
 /// the bodies the player meets, once a second the walkers set back on the ground, the near looks, the
-/// footfalls of heavy animals and the peopling of the caves.
+/// footfalls of heavy animals, the peopling of the caves and the hides.
 fn after_walk(app: &mut App) {
     app.add_plugins((
         wing::plugin,
@@ -186,5 +187,6 @@ fn after_walk(app: &mut App) {
         mind::whisk::plugin,
         motion::footfall::plugin,
         cave::plugin,
+        skin::plugin,
     ));
 }

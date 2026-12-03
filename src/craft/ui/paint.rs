@@ -100,7 +100,7 @@ fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
     match holder {
         Holder::Tabs => tiles::tabs(parent, bench.pane),
         Holder::Load => load_bar(parent, &shown.burden),
-        Holder::Worn => figure::worn(parent, pack),
+        Holder::Worn => figure::worn(parent, pack, bench.held),
         Holder::List => grid::pack_grid(parent, pack, bench, place),
         Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
         Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),

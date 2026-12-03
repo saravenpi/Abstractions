@@ -1,8 +1,8 @@
-//! What a drop does on the pack screen: an item dragged from one slot to another moves, merges or
-//! swaps as a click on each would, the right button carries half a stack to an empty slot, and
-//! armor is worn by dropping it on its slot and taken off by dragging it back to the pack. Every
-//! move is one the pack already knows: nothing here decides what stacks or what fits. The
-//! backpack goes on and off the same way, in `bag`.
+//! What a drop does on the pack screen: a drag is a pick up where the button went down and a put
+//! down where it went up, as two clicks would be, the right button carrying half a stack. Armor
+//! is worn by dropping it on its slot and taken off by dragging it back to the pack, and the
+//! backpack goes on and off the same way, in `bag`. Every move is one the pack already knows:
+//! nothing here decides what stacks or what fits.
 
 use super::deeds::Deed;
 use super::drag::Spot;
@@ -10,46 +10,28 @@ use crate::craft::armor::{Armor, ArmorSlot};
 use crate::craft::pack::SlotEntry;
 
 impl Deed<'_> {
-    /// Drops what was dragged from `from` onto `to`, half of a stack when `half`. A drop the two
-    /// spots do not allow changes nothing.
+    /// Drops what was dragged from `from` onto `to`, half of a stack when `half`: a pick up and a
+    /// put down in one move, so a drag does what two clicks do. A drop the two spots do not allow
+    /// changes nothing, and the pointer holds nothing after.
     pub fn drop_on(&mut self, from: Spot, to: Spot, half: bool) {
-        self.bench.picked_slot = None;
+        self.bench.held = None;
+        self.lift(from, half);
+        if let Some(held) = self.bench.held {
+            self.put(held, to, held.count);
+        }
+        self.bench.held = None;
+    }
+
+    /// Moves an item between the pack and what the robot wears: armor onto the doll and off it,
+    /// the backpack onto the back and off it. A move the two spots do not allow changes nothing.
+    pub(super) fn fit(&mut self, from: Spot, to: Spot) {
         match (from, to) {
-            (Spot::Pack(from), Spot::Pack(to)) => self.carry(from, to, half),
             (Spot::Pack(from), Spot::Armor(slot)) => self.wear(from, slot),
             (Spot::Armor(slot), Spot::Pack(to)) => self.take_off(slot, to),
             (Spot::Pack(from), Spot::Back) => self.wear_backpack(from),
             (Spot::Back, Spot::Pack(_)) => self.take_off_backpack(),
             _ => {}
         }
-    }
-
-    /// Moves the item of slot `from` to slot `to`, merging or swapping with what is there, or
-    /// half of its stack when `half`. An empty slot carries nothing.
-    fn carry(&mut self, from: usize, to: usize, half: bool) {
-        if self.pack.grid.get(from).is_none_or(Option::is_none) {
-            return;
-        }
-        let moved = match half {
-            true => self.halve(from, to),
-            false => self.pack.swap_slots(from, to),
-        };
-        if moved {
-            self.bench.selected_slot = Some(to);
-        }
-    }
-
-    /// Puts half of the stack of slot `from` into the empty slot `to`, or the whole item when it
-    /// does not split. Returns whether anything moved.
-    fn halve(&mut self, from: usize, to: usize) -> bool {
-        if self.pack.grid.get(to).is_none_or(Option::is_some) {
-            self.bench.note = "Half a stack needs an empty slot.".to_string();
-            return false;
-        }
-        let half = self.pack.split_slot(from);
-        self.pack.grid[to] = half;
-        self.pack.sync_views();
-        half.is_some()
     }
 
     /// Wears the armor of slot `from` when it is made for `slot`, and puts the piece worn there

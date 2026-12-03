@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::drag::Spot;
 use crate::craft::build::Intent;
 use crate::craft::build::catalog::Category;
 use crate::craft::matter::Mineral;
@@ -27,6 +28,16 @@ impl Pane {
     }
 }
 
+/// What the pointer holds: a count of the item in a spot. The item stays in its spot until it is
+/// put down, so letting go of it returns it and nothing is ever lost.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Held {
+    /// The spot the item lies in.
+    pub from: Spot,
+    /// How many units of it the pointer holds: one for anything that is not a stack.
+    pub count: u16,
+}
+
 /// The state of the open screen.
 #[derive(Resource, Debug, Clone, PartialEq)]
 pub struct Bench {
@@ -46,8 +57,8 @@ pub struct Bench {
     pub note: String,
     /// Explicitly clicked 24+6 grid slot (`0..30`), overriding row-list cursor when set.
     pub selected_slot: Option<usize>,
-    /// Grid slot currently picked up for pointer swap/merge (`0..30`).
-    pub picked_slot: Option<usize>,
+    /// What the pointer holds, picked up from a slot of the pack, the doll or the back.
+    pub held: Option<Held>,
     /// Active workshop filter category tab.
     pub category: Category,
     /// Selected recipe index within the active workshop category list.
@@ -69,7 +80,7 @@ impl Default for Bench {
             made: None,
             note: String::new(),
             selected_slot: None,
-            picked_slot: None,
+            held: None,
             category: Category::All,
             recipe_idx: 0,
             bullet_mineral: Mineral::Basalt,

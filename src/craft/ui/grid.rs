@@ -1,5 +1,6 @@
-//! The grid of the pack and the cell every item sits in: on the pack grid, on the armor slots and
-//! in a chest. A cell is a [`Spot`] the mouse drags from and drops on.
+//! The grid of the pack and the cell every item sits in: on the pack grid, the hotbar, the armor
+//! slots and in a chest. A cell is a [`Spot`] the mouse picks up from, puts down on, drags from
+//! and drops on, and its tooltip names its item.
 //!
 //! The grid draws a cell for every slot under [`Pack::capacity`] behind the hotbar, six to a
 //! row, so a pack that grows gets its new rows with no change here.
@@ -12,9 +13,10 @@ use super::drag::Spot;
 use super::glyph::wear_bar;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
+use super::seen::{left, tip};
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
-use crate::ui::{Filled, Icon, Look, Role, Selected, empty_state, text, theme};
+use crate::ui::{Filled, Icon, Look, Role, Selected, TipText, empty_state, text, theme};
 
 /// Width and height in pixels of one cell.
 pub const CELL: f32 = 56.0;
@@ -39,6 +41,8 @@ pub struct Face {
     pub wear: Option<f32>,
     /// The word an empty cell shows, such as the body part of an armor slot.
     pub tag: Option<&'static str>,
+    /// The words of its tooltip: the name of the item and one short detail. Empty for none.
+    pub tip: String,
 }
 
 /// Returns the words in the corner of the cell of `entry` and their colour.
@@ -71,6 +75,9 @@ pub fn face(pack: &Pack, entry: Option<&SlotEntry>, place: &Place) -> Face {
         badge: entry.and_then(|entry| badge(pack, entry)),
         wear,
         tag: None,
+        tip: entry
+            .map(|entry| tip(pack, entry, place))
+            .unwrap_or_default(),
     }
 }
 
@@ -86,8 +93,8 @@ fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
     if chosen {
         let bar = Node {
             width: px(theme::S1),
-            top: px(0),
-            ..corner(px(0), auto(), px(0))
+            top: px(theme::RADIUS_S),
+            ..corner(px(0), auto(), px(theme::RADIUS_S))
         };
         cell.spawn((bar, BackgroundColor(theme::ACCENT)));
     }
@@ -107,8 +114,9 @@ fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
     }
 }
 
-/// A cell at `spot` that shows `face`: a square on a faint fill, tinted under the pointer and
-/// while `chosen`. The mouse drags from it and drops on it.
+/// A cell at `spot` that shows `face`: a rounded square on the raised glass of a slot, full or
+/// empty, tinted under the pointer and while `chosen`, with the tooltip of its item. The mouse
+/// picks up from it, puts down on it and drags from it and onto it.
 pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
     let node = Node {
         width: px(CELL),
@@ -116,25 +124,21 @@ pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
         justify_content: JustifyContent::Center,
+        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
         ..default()
     };
     let look = (Hovered::default(), Look::default(), Filled);
+    let words = TipText(face.tip.clone());
     let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
     (
         spot,
         look,
+        words,
         Selected(chosen),
-        BackgroundColor(theme::HOVER),
+        BackgroundColor(theme::GLASS_RAISED),
         node,
         Children::spawn(spawn),
     )
-}
-
-/// A bare spot at `spot` for a cell that draws itself, such as a slot of the hotbar: the mouse
-/// drags from it and drops on it, and it is tinted under the pointer.
-pub fn bare(spot: Spot) -> impl Bundle {
-    let look = (Hovered::default(), Look::default());
-    (spot, look, BackgroundColor(Color::NONE))
 }
 
 /// Returns the pack slot the arrow keys reach from slot `at` by `down` rows and `side` columns in
@@ -149,7 +153,8 @@ pub fn stepped(at: usize, (down, side): (isize, isize), capacity: usize) -> usiz
     BAR_SLOTS + ((row * cols + col) as usize).min(stored.saturating_sub(1))
 }
 
-/// Spawns the grid of the pack under `parent`: one cell per storage slot, then why the pack is
+/// Spawns the grid of the pack under `parent`: one cell per storage slot, empty ones as empty
+/// squares and the slot the pointer holds from showing what is left in it, then why the pack is
 /// empty when it is, with the key that gathers. The legend of the footer says what the mouse does.
 pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, place: &Place) {
     let grid = Node {
@@ -163,8 +168,8 @@ pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, 
     let slots = BAR_SLOTS..pack.capacity();
     parent.spawn(grid).with_children(|grid| {
         for at in slots {
-            let chosen = bench.selected_slot == Some(at) || bench.picked_slot == Some(at);
-            let shown = face(pack, pack.grid[at].as_ref(), place);
+            let chosen = bench.selected_slot == Some(at);
+            let shown = face(pack, left(pack, at, bench.held).as_ref(), place);
             grid.spawn(cell(Spot::Pack(at), shown, chosen));
         }
     });

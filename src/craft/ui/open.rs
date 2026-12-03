@@ -1,8 +1,9 @@
 //! Opening and closing the pack screen.
 //!
 //! The pack key opens it on foot while the player controls the game and the map and the field
-//! guide are closed. The same key or Escape closes it, and so does leaving the ground or opening a
-//! menu. The Close button of its footer runs the same deed as Escape.
+//! guide are closed. The same key or Escape closes it, Escape once the pointer holds nothing, and
+//! so does leaving the ground or opening a menu. The Close button of its footer runs the same
+//! deed as Escape.
 
 use bevy::prelude::*;
 
@@ -32,12 +33,14 @@ type Screens<'w> = (
     Option<Res<'w, State<crate::craft::chest::ChestScreen>>>,
 );
 
-/// Opens and closes the screen. `playing` says the world is shown with no menu open.
+/// Opens and closes the screen. `playing` says the world is shown with no menu open. Escape
+/// first lets go of what the pointer holds, in `send`, and closes the screen only after.
 pub(super) fn toggle(
     In(playing): In<bool>,
-    (keys, settings): (
+    (keys, settings, bench): (
         Res<ButtonInput<KeyCode>>,
         Res<crate::settings::Persistent<crate::settings::Settings>>,
+        Res<Bench>,
     ),
     (state, computer, guide, chest): Screens,
     location: Option<Res<Location>>,
@@ -48,7 +51,7 @@ pub(super) fn toggle(
     let open = *state.get() == Workshop::Open;
     let pressed = (
         keys.just_pressed(settings.controls.keys.pack),
-        keys.just_pressed(KeyCode::Escape),
+        keys.just_pressed(KeyCode::Escape) && bench.held.is_none(),
     );
     let can = playing
         && foot

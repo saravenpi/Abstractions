@@ -12,10 +12,10 @@ use super::cards::WORDS;
 use super::detail::BAR_LABEL;
 use super::figure::FIGURE;
 use super::glyph::{CARD, ROW};
+use super::grid::{CELL, GAP};
 use super::intent;
 use super::legend::{Hint, of};
 use super::rows::{FACT, NAME as ROW_NAME, WEAR};
-use super::slots::NAME;
 use crate::craft::build::catalog::Category;
 use crate::settings::{InterfaceSize, KeyLabels, Keymap};
 use crate::ui::{HINT_GAP, KEY_GAP, PAGE_FOOT, PAGE_HEAD, Role, STAT_METER, theme, ui_scale};
@@ -70,7 +70,7 @@ pub(super) fn panes(window: Vec2, pane: Pane) -> f32 {
     );
     let legend = lines as f32 * theme::LINE_SMALL + (lines - 1) as f32 * theme::S1;
     let foot = PAGE_FOOT - theme::ROW_HEIGHT + legend.max(theme::ROW_HEIGHT);
-    window.y - PAGE_HEAD - foot - theme::ROW_TALL - theme::S4
+    window.y - PAGE_HEAD - foot - CELL - theme::S3
 }
 
 /// Height of an action bar with its gap above.
@@ -133,13 +133,11 @@ fn header_needs() -> f32 {
 }
 
 /// The tabs and the load fit across the heading, the workshop fits the width on its tab, and so
-/// do the six hotbar slots. The footer wraps: `panes` holds its legend to two lines. On the Pack
+/// do the six hotbar slots under the grid. The footer wraps: `panes` holds its legend to two lines. On the Pack
 /// tab the figure of the robot and the grid fit side by side a clear gap apart; `tests_blocks`
 /// checks the rest of that tab.
 #[test]
 fn the_panes_fit_every_width() {
-    let words = wide(1, Role::Small.size()) + wide(NAME, Role::Small.size());
-    let slot = 2.0 * theme::INSET + words + 2.0 * theme::S2 + ROW;
     let row_room = PACK - 2.0 * theme::INSET - ROW - theme::ICON_GAP;
     let load_row = 2.0 * theme::INSET
         + wide(4, Role::Small.size())
@@ -163,6 +161,7 @@ fn the_panes_fit_every_width() {
         );
         assert!(load_row <= PACK, "{window}: load bar");
         assert!(detail_row <= DETAIL, "{window}: detail");
-        assert!(6.0 * slot + 5.0 * theme::S2 <= inner, "{window}: slots");
+        let slots = FIGURE + APART + 6.0 * CELL + 5.0 * GAP;
+        assert!(slots <= inner, "{window}: slots");
     }
 }

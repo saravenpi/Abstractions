@@ -1,8 +1,8 @@
-//! Pointer grid interactions and Crafting Workshop deeds separated to keep `deeds.rs` compact.
+//! Taking worn armor off, sorting the pack, putting a chosen slot down on the ground, and the
+//! deeds of the recipe catalog, kept apart so `deeds.rs` stays compact.
 
 use bevy::prelude::*;
 
-use super::bench::Pane;
 use super::catalog_ui::filtered_recipes;
 use super::deeds::Deed;
 use crate::craft::armor::ArmorSlot;
@@ -10,53 +10,12 @@ use crate::craft::build::catalog::Category;
 use crate::craft::build::catalog_craft::{craft_blueprint, max_craftable};
 use crate::craft::ground::{Thing, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::{BAR_SLOTS, SlotEntry};
+use crate::craft::pack::SlotEntry;
 
 impl Deed<'_> {
-    /// Handles left-clicking a slot of the pack: Shift quick-moves, else selects or swaps/merges.
-    /// A click on armor or on a backpack wears it.
-    pub fn click_grid_slot(&mut self, at: usize) {
-        self.bench.pane = Pane::Pack;
-        let shift = self
-            .keys
-            .any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-        if shift {
-            self.pack.quick_move(at);
-            self.bench.picked_slot = None;
-            self.bench.selected_slot = Some(at);
-            return;
-        }
-        if let Some(from) = self.bench.picked_slot.take() {
-            if from != at {
-                self.pack.swap_slots(from, at);
-            }
-            self.bench.selected_slot = Some(at);
-            return;
-        }
-        self.bench.selected_slot = Some(at);
-        if let Some(Some(SlotEntry::Armor(id))) = self.pack.grid.get(at) {
-            let title = self
-                .pack
-                .armor(*id)
-                .map_or_else(|| "armour".to_string(), |a| a.name());
-            if self.pack.equip_armor_from_slot(at) {
-                self.bench.note = format!("Equipped {title}.");
-            }
-            return;
-        }
-        if self.pack.backpack_at(at).is_some() {
-            self.wear_backpack(at);
-            return;
-        }
-        if self.pack.grid.get(at).is_some_and(Option::is_some) {
-            self.bench.picked_slot = Some(at);
-        }
-    }
-
-    /// Unequips the armor worn in `slot` back into the first free pack grid slot.
-    pub fn click_armor_slot(&mut self, slot: ArmorSlot) {
-        self.bench.pane = Pane::Pack;
-        self.bench.picked_slot = None;
+    /// Takes the armor worn in `slot` off into the first free slot of the pack, or says why it
+    /// stays on.
+    pub fn unequip(&mut self, slot: ArmorSlot) {
         let title = self.pack.equipped_armor(slot).map(|a| a.name());
         if self.pack.unequip_armor(slot) {
             self.bench.note = format!("Unequipped {}.", title.unwrap_or_default());
@@ -65,39 +24,10 @@ impl Deed<'_> {
         }
     }
 
-    /// Right-click splits a stack in slot `at` evenly into the first free slot.
-    pub fn split_grid_slot(&mut self, at: usize) {
-        self.bench.picked_slot = None;
-        self.bench.selected_slot = Some(at);
-        let Some(split) = self.pack.split_slot(at) else {
-            return;
-        };
-        let slots = self.pack.grid.len();
-        let free = (BAR_SLOTS..slots)
-            .chain(0..BAR_SLOTS)
-            .find(|&i| i != at && self.pack.grid[i].is_none());
-        if let Some(dst) = free {
-            self.pack.grid[dst] = Some(split);
-            self.pack.sync_views();
-        } else {
-            if let SlotEntry::Stack {
-                stuff,
-                material,
-                count,
-            } = split
-            {
-                self.pack.add_stack(stuff, material, count);
-            } else {
-                self.pack.grid[at] = Some(split);
-                self.pack.sync_views();
-            }
-        }
-    }
-
     /// Sorts and compacts all stacks inside the pack grid.
     pub fn sort_pack(&mut self) {
         self.pack.sort_grid();
-        self.bench.picked_slot = None;
+        self.bench.held = None;
         self.bench.note = "Sorted pack slots.".to_string();
     }
 
@@ -131,7 +61,7 @@ impl Deed<'_> {
         } else {
             shed_slot(&mut self.pack, &mut self.shed, idx);
         }
-        self.bench.picked_slot = None;
+        self.bench.held = None;
         true
     }
 

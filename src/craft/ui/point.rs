@@ -1,15 +1,13 @@
-//! What the mouse does on the cells of the pack screen: a click selects, picks up or equips as
-//! before, a click on the worn backpack takes it off, a right click splits a stack, and a drop
-//! runs [`Deed::drop_on`]. The spots of a chest
-//! belong to the chest screen.
+//! What the mouse does on the cells of the pack screen, the grid, the hotbar, the doll and the
+//! back alike: a click runs [`Deed::point`], which picks up, puts down or sends across, and a
+//! drop runs [`Deed::drop_on`]. While the pointer holds an item, a drop puts it down where the
+//! button went up, as a click there would. The spots of a chest belong to the chest screen.
 
 use bevy::prelude::*;
 
-use super::click::Press;
 use super::deeds::Deed;
 use super::drag::{Pointed, Spot};
 use crate::audio::AudioCue;
-use crate::craft::pack::BAR_SLOTS;
 
 /// Runs what the mouse did to the cells of the pack screen, with the sound of an action.
 pub(super) fn pointed(
@@ -18,26 +16,14 @@ pub(super) fn pointed(
     mut cues: MessageWriter<AudioCue>,
 ) {
     for event in events.read() {
+        let holding = deed.bench.held.is_some();
         match *event {
-            Pointed::Click {
-                at: Spot::Pack(at),
-                right: true,
-            } => deed.split_grid_slot(at),
-            Pointed::Click {
-                at: Spot::Pack(at), ..
-            } if at < BAR_SLOTS => deed.press(Press::Slot(at)),
-            Pointed::Click {
-                at: Spot::Pack(at), ..
-            } => deed.click_grid_slot(at),
-            Pointed::Click {
-                at: Spot::Armor(slot),
-                ..
-            } => deed.click_armor_slot(slot),
-            Pointed::Click { at: Spot::Back, .. } => deed.take_off_backpack(),
-            Pointed::Drop { from, to, half } => deed.drop_on(from, to, half),
             Pointed::Click {
                 at: Spot::Chest(_), ..
             } => continue,
+            Pointed::Click { at, right } => deed.point(at, right),
+            Pointed::Drop { to, half, .. } if holding => deed.point(to, half),
+            Pointed::Drop { from, to, half } => deed.drop_on(from, to, half),
         }
         cues.write(AudioCue::UiConfirm);
     }

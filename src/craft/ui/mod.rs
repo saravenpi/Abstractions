@@ -14,8 +14,8 @@
 //!
 //! - The Pack tab shows the robot itself, turning slowly, with the armor slots beside the parts
 //!   they cover and its health, shield and armor under it; the grid of the pack stands apart.
-//! - The mouse drags items between the grid, the hotbar, the armor slots and the backpack slot
-//!   ([`drag`]).
+//! - The mouse picks an item up onto the pointer and puts it down, or drags it, between the grid,
+//!   the hotbar, the armor slots and the backpack slot ([`drag`], `hold`, `send`).
 //!
 //! Every action is a button with its key; the keys and the pointer run the same deeds.
 
@@ -39,6 +39,7 @@ mod glyph;
 pub mod grid;
 mod grid_detail;
 pub mod here;
+mod hold;
 pub mod hotbar;
 mod intent;
 mod keys;
@@ -61,6 +62,8 @@ mod rounds;
 #[cfg(test)]
 mod rows;
 mod scene;
+mod seen;
+mod send;
 mod sheet;
 mod shelf;
 pub mod slots;
@@ -68,6 +71,8 @@ mod tiles;
 mod tune;
 mod view;
 
+#[cfg(test)]
+mod rig;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]
@@ -89,6 +94,8 @@ mod tests_fit;
 #[cfg(test)]
 mod tests_gate;
 #[cfg(test)]
+mod tests_hold;
+#[cfg(test)]
 mod tests_hotbar;
 #[cfg(test)]
 mod tests_icons;
@@ -108,6 +115,8 @@ mod tests_places;
 mod tests_preview3d;
 #[cfg(test)]
 mod tests_rounds;
+#[cfg(test)]
+mod tests_send;
 
 pub use bench::{Bench, Pane};
 pub use kind::material_icon;
@@ -141,12 +150,14 @@ fn screen(app: &mut App) {
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
     app.add_systems(OnEnter(Workshop::Open), open::enter)
+        .add_systems(OnExit(Workshop::Open), send::forget)
         .add_observer(click::on_activate)
         .add_systems(
             Update,
             (
                 crate::screens::playing.pipe(open::toggle),
                 (keys::step, keys::act).run_if(opened.clone()),
+                send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),
                 (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
                 figure::stats.run_if(opened),
@@ -156,11 +167,12 @@ fn screen(app: &mut App) {
         );
 }
 
-/// Registers the mouse on the cells of the pack screen and of the chest screen: the drag while
-/// either is open, and the picture that follows the pointer.
+/// Registers the mouse on the cells of the pack screen and of the chest screen: the cell under
+/// the pointer and the drag while either is open, and the picture that follows the pointer.
 fn dragging(app: &mut App) {
-    let pointing = shown.or_else(crate::craft::chest::shown);
+    let pointing = || shown.or_else(crate::craft::chest::shown);
     app.init_resource::<drag::Drag>()
+        .init_resource::<drag::Over>()
         .add_message::<drag::Pointed>()
         .add_systems(OnExit(Workshop::Open), drag::release)
         .add_systems(
@@ -170,7 +182,8 @@ fn dragging(app: &mut App) {
         .add_systems(
             Update,
             (
-                drag::track.run_if(pointing),
+                drag::hover.run_if(pointing()),
+                drag::track.run_if(pointing()),
                 drag::ghost.run_if(drag::showing),
             )
                 .chain(),

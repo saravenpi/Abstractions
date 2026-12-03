@@ -37,7 +37,7 @@ fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
         Stuff::Bullet(_) => vec![("Load the held gun", RELOAD_KEY.into())],
         Stuff::Round(..) => vec![("Pick it for the held gun", LOAD_KEY.into())],
         Stuff::Placeable(_) => vec![("Place the held one", "Right click".into())],
-        Stuff::Backpack(_) => vec![("Wear", "Click".into())],
+        Stuff::Backpack(_) => vec![("Wear", "Shift click".into())],
         _ => Vec::new(),
     }
 }
@@ -147,7 +147,7 @@ pub(super) fn inspect_armor(parent: &mut ChildSpawnerCommands, pack: &Pack, id: 
         let shield = format!("{} J", shd.round() as u32);
         parent.spawn(stat("Shield", (shd / 550.0).clamp(0.0, 1.0), shield));
     }
-    hint_row(parent, vec![("Wear", "Click".into())]);
+    hint_row(parent, vec![("Wear", "Shift click".into())]);
 }
 
 /// Shows the stack of `count` items of `stuff` and `material`: its mass, where it is found, its

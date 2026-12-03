@@ -2,11 +2,12 @@
 //! by some body of the rig planet, its last step leaves the long rest, no wind-up falls under its
 //! floor at Hard, and a boss tired after its rage still attacks within the ceiling.
 
-use super::super::boss_mind::BossMind;
+use super::super::boss_foe::pick_special;
+use super::super::boss_mind::{BossMind, BossSpecial};
 use super::super::limbs::Broken;
 use super::super::timing::Attacking;
 use super::brain::rage::{Mood, Rage};
-use super::combo::{COMBOS, Step};
+use super::combo::{Band, COMBOS, Step, choose};
 use super::moves::Move;
 use super::tests_combo::{CEILING, longest};
 use super::tune::{GRIT, WIND_FLOOR};
@@ -119,5 +120,49 @@ fn a_tired_boss_still_attacks_within_the_ceiling() {
         assert!(rest(rage(Mood::Tired(5.0))) > calm && rest(rage(Mood::Angry(5.0))) < calm);
         let slow = longest(hard, phase, rage(Mood::Tired(5.0)));
         assert!(slow <= CEILING, "phase {phase}: tired {slow} s");
+    }
+}
+
+/// A body 10 m long that cannot stomp quakes a robot within its ring, one that cannot charge pounces
+/// on one within its leap, and one that neither stomps nor quakes roars at one within its cone.
+#[test]
+fn the_new_specials_are_picked() {
+    let picks = [
+        (5.0, [BossSpecial::Stomp; 2], BossSpecial::Quake),
+        (30.0, [BossSpecial::Charge; 2], BossSpecial::Pounce),
+        (
+            12.0,
+            [BossSpecial::Stomp, BossSpecial::Quake],
+            BossSpecial::Roar,
+        ),
+    ];
+    for (dist, missing, picked) in picks {
+        let able = |s: BossSpecial| !missing.contains(&s);
+        assert_eq!(pick_special(dist, 10.0, able), Some(picked), "at {dist} m");
+    }
+}
+
+/// The combos of the robot near and at mid range make the roar, the quake and the pounce for some
+/// roll.
+#[test]
+fn the_combos_make_the_new_specials() {
+    let has = |c: u8, special: BossSpecial| {
+        let steps = COMBOS[usize::from(c)].steps;
+        steps
+            .iter()
+            .flatten()
+            .any(|(step, _)| *step == Step::Special(special))
+    };
+    let rolls = [Band::Near, Band::Mid]
+        .into_iter()
+        .flat_map(|b| (0..20).map(move |k| (b, k as f32 / 20.0)));
+    let picked: Vec<u8> = rolls
+        .filter_map(|(b, roll)| choose((b, 2), None, roll, |_| true))
+        .collect();
+    for special in [BossSpecial::Roar, BossSpecial::Quake, BossSpecial::Pounce] {
+        assert!(
+            picked.iter().any(|c| has(*c, special)),
+            "no combo picked makes {special:?}"
+        );
     }
 }

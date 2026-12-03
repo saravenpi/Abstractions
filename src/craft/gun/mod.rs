@@ -15,6 +15,7 @@ pub mod mesh;
 pub mod next;
 pub mod reload;
 pub mod shoot;
+pub mod sight;
 pub mod spec;
 pub mod state;
 pub mod trigger;
@@ -26,6 +27,8 @@ mod tests;
 mod tests_legacy;
 #[cfg(test)]
 mod tests_reload;
+#[cfg(test)]
+mod tests_sight;
 #[cfg(test)]
 mod tests_trigger;
 
@@ -40,6 +43,15 @@ pub use state::{BulletTracer, GunState, MuzzleFlash, RobotStruck, ShotFired};
 use crate::screens::{in_control, playing};
 use crate::view::ViewSet;
 
+/// Returns the firing system: while the player has control, once the colliders the crosshair ray
+/// meets are built, after the view of this frame is placed.
+fn firing() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    fire::fire
+        .run_if(in_control)
+        .run_if(resource_exists::<avian3d::collider_tree::ColliderTrees>)
+        .after(ViewSet::Rig)
+}
+
 /// Registers firearm state, shot events, ADS zoom, firing, and bullet ballistics.
 pub fn plugin(app: &mut App) {
     app.init_resource::<GunState>()
@@ -53,7 +65,7 @@ pub fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                fire::fire.run_if(in_control).after(ViewSet::Rig),
+                firing(),
                 ads::decay.run_if(playing),
                 ads::ads_fov.after(ViewSet::Rig).run_if(playing),
                 shoot::spawn_tracers

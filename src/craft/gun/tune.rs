@@ -23,3 +23,10 @@ pub const PELLET_AIM: f32 = 0.5;
 
 /// Seconds a round flies before it is dropped.
 pub const FLIGHT: f32 = 2.0;
+
+/// How far the view is searched for the point the crosshair aims at, in metres: past the flight
+/// of the fastest round.
+pub const AIM_RANGE: f32 = 400.0;
+
+/// How far ahead of the muzzle an aimed point must lie for a round to fly to it, in metres.
+pub const AIM_SHORT: f32 = 1.0;

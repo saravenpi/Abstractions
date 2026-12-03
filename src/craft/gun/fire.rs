@@ -6,6 +6,7 @@ use bevy::prelude::*;
 
 use super::ads::{FLASH_INTENSITY, ads_step};
 use super::reload::{LOAD_KEY, RELOAD_KEY, consume_round, tick_reload};
+use super::sight::{Sight, toward};
 use super::trigger::{Finger, cone, pull, spread_dir};
 use super::{Ammo, GunKind, GunState, Load, MuzzleFlash, ShotFired};
 use crate::combat::tune::DRAW_COST;
@@ -32,6 +33,8 @@ pub struct FireIo<'w, 's> {
     pose: Option<Res<'w, CameraPose>>,
     /// Fallback camera global transform when [`CameraPose`] is unavailable.
     cameras: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
+    /// What the ray of the view meets, for the point the crosshair aims at.
+    sight: Sight<'w, 's>,
 }
 
 /// Message writers used when a firearm discharges.
@@ -129,7 +132,8 @@ fn reload(io: &FireIo, (pack, state): (&mut ResMut<Pack>, &mut GunState), gun_id
 }
 
 /// Emits audio, a [`ShotFired`] per pellet, muzzle flash, and smoke for a round of `load`
-/// discharged with `power` of a full draw, and spends the stamina of the draw of a bow.
+/// discharged with `power` of a full draw, and spends the stamina of the draw of a bow. The rounds
+/// leave the muzzle toward the point the crosshair aims at.
 fn emit_shot(
     io: &mut FireIo,
     out: &mut FireOut,
@@ -138,10 +142,9 @@ fn emit_shot(
     (wear, power, load): (f32, f32, Load),
 ) {
     tire(out, kind, power);
-    let (cam_pos, cam_fwd) = aim(io);
-    let origin = state
-        .muzzle_world
-        .unwrap_or_else(|| cam_pos + cam_fwd * 0.65);
+    let view = aim(io);
+    let origin = state.muzzle_world.unwrap_or_else(|| view.0 + view.1 * 0.65);
+    let way = toward(origin, io.sight.point(view), view);
     let seed = (io.time.elapsed_secs() * 1000.0) as u32;
     let stats = kind.stats();
     let wide = cone(&stats, state.ads, wear);
@@ -150,7 +153,7 @@ fn emit_shot(
     for pellet in 0..u32::from(stats.pellets) {
         out.shots.write(ShotFired {
             origin,
-            dir: spread_dir(cam_fwd, wide, seed ^ pellet.wrapping_mul(0x9e37_79b9)),
+            dir: spread_dir(way, wide, seed ^ pellet.wrapping_mul(0x9e37_79b9)),
             kind,
             barrel,
             ammo,
@@ -159,7 +162,7 @@ fn emit_shot(
             power,
         });
     }
-    muzzle_fx(&mut io.commands, &mut out.flings, origin, cam_fwd, seed);
+    muzzle_fx(&mut io.commands, &mut out.flings, origin, way, seed);
 }
 
 /// Handles local firearm ADS, reload, the pick of the kind of round, and firing while the player has

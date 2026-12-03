@@ -1,6 +1,6 @@
 //! Tests of the held gun: for every kind, at the hip and at the aim, the muzzle is ahead of the
 //! grip along the look, the stock behind it, the off hand on the fore end, and the rounds leave from
-//! the front of the barrel, in third person and in first person.
+//! the front of the barrel toward the point the crosshair aims at, in third and in first person.
 
 use bevy::prelude::*;
 
@@ -9,6 +9,7 @@ use super::super::moves::ranged::{Hold, Ranged};
 use super::super::tune::HAND_GRIP;
 use super::hold::{first_person_offset, mouth};
 use super::stage::{gap, on_targets, past_muzzle, placed, posed, stances};
+use crate::craft::gun::sight::{aimed, toward};
 use crate::craft::gun::{GunKind, KINDS};
 
 /// How far ahead of or behind the hand a part must lie to count, in metres.
@@ -16,6 +17,9 @@ const CLEAR: f32 = 0.04;
 
 /// How far the muzzle may sit behind the front of the barrel, in metres.
 const FRONT: f32 = 0.03;
+
+/// How close a round must pass to the point the crosshair aims at, in metres.
+const AIMED: f32 = 0.02;
 
 /// Every gun but the bow, held in its hand targets, points its muzzle ahead of the grip along the
 /// look and its stock behind the hand, at the hip and at the aim, looking down, level and up.
@@ -104,5 +108,35 @@ fn the_posed_arms_hold_every_gun_ahead_at_the_aim() {
             "{kind:?}: muzzle {muzzle} right {right}"
         );
         assert!(back > grip.z, "{kind:?}: back {back} grip {grip}");
+    }
+}
+
+/// A round of every gun, from its muzzle in the hands in third person or before the eye in first
+/// person at the hip and at the aim, flies through the point the crosshair aims at 5 m and 50 m
+/// away.
+#[test]
+fn every_round_flies_to_the_aimed_point() {
+    let eye = Transform::from_xyz(0.0, 0.55, 0.0);
+    let behind =
+        Transform::from_xyz(0.45, 0.85, 2.6).looking_to(Vec3::new(0.0, -0.08, -1.0), Vec3::Y);
+    let ranged = Ranged {
+        aim: 1.0,
+        ..default()
+    };
+    for kind in KINDS {
+        let third = (behind, posed(kind, &ranged).0);
+        let first = [0.0, 1.0].map(|ads| (eye, eye * first_person_offset(ads, 0.0)));
+        for (camera, gun) in [third, first[0], first[1]] {
+            let view = (camera.translation, camera.forward().as_vec3());
+            let muzzle = mouth(gun, kind);
+            for far in [5.0, 50.0] {
+                let point = aimed(view, |from, to| Some(from + (to - from).normalize() * far));
+                let miss = (point - muzzle)
+                    .reject_from(toward(muzzle, point, view))
+                    .length();
+                assert!(miss < AIMED, "{kind:?} {camera:?} at {far} m: {miss}");
+                assert!(point.distance(view.0) > far - 1e-3, "{kind:?} at {far} m");
+            }
+        }
     }
 }

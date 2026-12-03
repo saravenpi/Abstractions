@@ -12,7 +12,8 @@ use crate::fauna::beast::Beast;
 use crate::fauna::ground::Heights;
 use crate::fauna::motion;
 use crate::fauna::place::Spot;
-use crate::life::body::Body;
+use crate::life::body::shape::geometry;
+use crate::life::body::{Body, Part};
 use crate::space::Placed;
 use crate::world::{Chunks, Terrain};
 
@@ -67,19 +68,28 @@ impl Lain {
     }
 }
 
+/// Returns the metres along the tipped up that the lowest corner of the drawn mesh of `part`, placed
+/// at `placed` and turned by `turn` about `pivot`, lies from `pivot`: a block or a ball spans its whole
+/// size about its joint, and a taper hangs its length from it.
+fn low(part: &Part, (at, rot, scale): motion::Placed, (pivot, turn): (Vec3, Quat)) -> f32 {
+    geometry(part)
+        .faces
+        .iter()
+        .flat_map(|face| face.corners)
+        .map(|corner| (turn * (at + rot * (corner * scale) - pivot)).y)
+        .fold(f32::INFINITY, f32::min)
+}
+
 /// Returns the metres the point `pivot` of a dead body of `body` posed as `pose` and tipped over about
-/// it by `turn` rests over the ground: 0.3 of its hip height, or more where a part reaches lower under
-/// it, as a hind knee splayed out from the side it lies on, so that the body rests on that part
-/// instead of going into the ground. Each part counts from its joint, less half its thickness.
+/// it by `turn` rests over the ground: 0.3 of its hip height, or more where the drawn mesh of a part
+/// reaches lower under it, as a knee and the shin under it splayed out from the side it lies on, so
+/// that the body rests on that part instead of going into the ground.
 pub fn lying(body: &Body, pose: &[motion::Placed], (pivot, turn): (Vec3, Quat)) -> f32 {
     let lowest = body
         .parts
         .iter()
         .zip(pose)
-        .map(|(part, &(at, _, scale))| {
-            let size = part.size * scale;
-            (turn * (at - pivot)).y - 0.5 * size.x.min(size.z)
-        })
+        .map(|(part, &placed)| low(part, placed, (pivot, turn)))
         .fold(0.0, f32::min);
     (0.3 * body.height).max(0.05).max(-lowest)
 }

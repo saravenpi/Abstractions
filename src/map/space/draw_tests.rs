@@ -1,5 +1,5 @@
 //! Map tests: the 3D view draws each row and the ship where the camera sees them, hides what it
-//! does not see.
+//! does not see, and draws a planet seen close in a faint tone.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -16,8 +16,9 @@ use crate::map::space::marks::{Marked, marks};
 use crate::map::space::names::names;
 use crate::map::space::orbit::Orbit;
 use crate::map::space::rig::system;
-use crate::map::space::tune::BALLS;
+use crate::map::space::tune::{BALLS, TRUE_SIZE};
 use crate::menus::Markers;
+use crate::universe::Universe;
 
 /// Returns the 3D view looking at the origin from straight above, north up.
 fn above() -> Orbit {
@@ -131,4 +132,38 @@ fn the_layer_shows_only_in_space() {
     app.world_mut().resource_mut::<Orbit>().on = true;
     *app.world_mut().resource_mut::<Level>() = Level::Planet(Default::default());
     assert_eq!(shown(&mut app), (false, true));
+}
+
+/// A planet seen close is drawn at its true size in a faint tone, not as a white square over
+/// the map, while a row seen from afar keeps the full tone of its mark.
+#[test]
+fn a_planet_seen_close_is_faint() {
+    let mut app = rig();
+    let fill = |app: &mut App, row: usize| {
+        let world = app.world_mut();
+        let mut balls = world.query::<(&Ball, &Node, &BackgroundColor)>();
+        let found = balls.iter(world).find(|(ball, ..)| ball.0 == row);
+        found
+            .map(|(_, node, fill)| (node.width, fill.0.alpha()))
+            .unwrap()
+    };
+    assert!(fill(&mut app, 0).1 > 0.5);
+    let universe = Universe::new(3);
+    let world = universe.planet(universe.home());
+    let close = 3.0 * world.radius;
+    let planet = {
+        let mut board = app.world_mut().resource_mut::<Board>();
+        board.worlds = vec![None, Some(world), None];
+        board.lines[1].at
+    };
+    let eye = above().eye;
+    app.world_mut().resource_mut::<Orbit>().eye = Eye {
+        focus: planet,
+        dist: close,
+        ..eye
+    };
+    app.update();
+    let (width, alpha) = fill(&mut app, 1);
+    assert!(matches!(width, Val::Px(side) if side > 100.0), "{width:?}");
+    assert!(alpha <= TRUE_SIZE + 1e-6, "{alpha}");
 }

@@ -29,6 +29,10 @@ pub const MARKS: usize = 16;
 /// Names in the pool.
 pub const LABELS: usize = 16;
 
+/// Share of its tone a body keeps when it is drawn at its true size, larger than its mark: the
+/// 8 percent of white of the flat map of a planet where nothing is painted.
+pub const TRUE_SIZE: f32 = 0.08;
+
 /// Side in pixels of one point of an orbit or of the course.
 pub const POINT: f32 = 2.0;
 

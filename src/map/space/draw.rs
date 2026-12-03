@@ -1,13 +1,13 @@
 //! Drawing the rows of the chart in the 3D view: each star, planet, moon and galaxy a square
-//! mark at its place in the universe, at its true size once that is larger than its mark.
-//! The ball under the pointer grows a step and the selected ball grows more. The rows of a
-//! level fade as the zoom carries the camera out of it. Only what changed is written. The
-//! names beside them are laid out by [`super::names`].
+//! mark at its place in the universe, at its true size once that is larger than its mark, in
+//! a faint tone then. The ball under the pointer grows a step and the selected ball grows
+//! more. The rows of a level fade as the zoom carries the camera out of it. Only what changed
+//! is written. The names beside them are laid out by [`super::names`].
 
 use bevy::prelude::*;
 
 use super::layer::Ball;
-use super::look::{CHOSEN, round, tone};
+use super::look::{CHOSEN, round, sized, tone};
 use super::orbit::Orbit;
 use super::tune::EDGE;
 use crate::computer::{Board, Dot, MapView, SIZE, selected, side};
@@ -68,7 +68,7 @@ pub(super) fn balls(
         let mark = 0.5 * side(line.target, lit) * [1.0, CHOSEN][usize::from(picked)];
         let radius = real.max(mark).min(view.side.max(SIZE));
         node.set_if_neq(round(point, radius));
-        let tint = tone(line, board.tab, shown);
+        let tint = sized(tone(line, board.tab, shown), real > mark);
         fill.set_if_neq(BackgroundColor(tint));
         if tint.alpha() > 0.0 {
             spots.0.push((*index, point, radius));

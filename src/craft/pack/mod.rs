@@ -2,6 +2,7 @@
 
 mod bag;
 mod bar;
+mod carry;
 mod find;
 mod grid_move;
 mod grid_ops;
@@ -25,6 +26,8 @@ mod tests;
 #[cfg(test)]
 mod tests_bag;
 #[cfg(test)]
+mod tests_carry;
+#[cfg(test)]
 mod tests_kit;
 #[cfg(test)]
 mod tests_knock;
@@ -36,6 +39,7 @@ mod tests_lend;
 mod tests_pick;
 
 pub use bar::{Bar, SLOTS};
+pub use carry::Carried;
 pub use item::Item;
 pub use kept::Kept;
 pub(crate) use kit::{kit, unkitted};

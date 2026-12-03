@@ -7,12 +7,12 @@
 
 use bevy::prelude::*;
 
+use super::bar_view::{HudSlot, Shown};
 use super::glyph::{HUD, wear_bar};
 use super::here::Here;
-use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::rounds;
-use crate::craft::pack::{Pack, SLOTS, SlotEntry};
+use crate::craft::pack::{Pack, SLOTS};
 use crate::player::Squared;
 use crate::screens::{Screen, in_control};
 use crate::space::on_foot;
@@ -35,7 +35,7 @@ pub const NUMBER: f32 = theme::S1;
 
 /// Marks the row of slots.
 #[derive(Component)]
-struct Hotbar;
+pub(super) struct Hotbar;
 
 /// Spawns the empty hotbar for the world being entered.
 fn spawn(mut commands: Commands) {
@@ -50,6 +50,7 @@ fn spawn(mut commands: Commands) {
     };
     commands.spawn((
         Hotbar,
+        Shown::default(),
         OverWorld,
         DespawnOnExit(Screen::Gameplay),
         node,
@@ -95,13 +96,6 @@ fn accent(held: bool) -> impl Bundle {
     )
 }
 
-/// Visual payload of one HUD hotbar slot.
-enum HudSlot {
-    Tool(ItemPreview, f32),
-    Gun(ItemPreview, u8, u8),
-    Stack(ItemPreview, u16),
-}
-
 /// Returns one slot: number, 3D thumbnail, and wear/ammo/count indicator, marked while `held`.
 fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl Bundle {
     let node = Node {
@@ -143,32 +137,24 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
     (node, BackgroundColor(back), Children::spawn(spawn))
 }
 
-/// Draws the slots again when the pack changes or the held item is drawn or slung, with the line
-/// of the rounds of the held gun and the key that picks the next.
-fn fill(
+/// Draws the slots again when what they show changed: a picture, a count, the wear of a tool,
+/// the held slot, the tool drawn or slung, or the line of the rounds of the held gun. A pack
+/// marked changed with nothing new to show keeps the slots and their pictures as they are.
+pub(super) fn fill(
     (pack, squared): (Res<Pack>, Res<Squared>),
     here: Here,
-    bars: Query<Entity, With<Hotbar>>,
+    mut bars: Query<(Entity, &mut Shown), With<Hotbar>>,
     mut commands: Commands,
 ) {
-    let place = here.place();
-    let resolve = |at: usize| -> Option<HudSlot> {
-        let entry = pack.grid[at].as_ref()?;
-        let preview = ItemPreview::from_slot(&pack, entry)?;
-        Some(match *entry {
-            SlotEntry::Tool(id) => HudSlot::Tool(preview, pack.item(id)?.worn(&place).0),
-            SlotEntry::Gun(id) => {
-                let g = pack.gun(id)?;
-                HudSlot::Gun(preview, g.loaded, g.kind.stats().capacity)
-            }
-            SlotEntry::Armor(id) => HudSlot::Tool(preview, pack.armor(id)?.wear),
-            SlotEntry::Stack { count, .. } => HudSlot::Stack(preview, count),
-        })
-    };
-    for bar in &bars {
+    let now = Shown::of(&pack, &here.place(), squared.drawn);
+    for (bar, mut shown) in &mut bars {
+        if *shown == now {
+            continue;
+        }
+        *shown = now.clone();
         commands.entity(bar).despawn_children();
         let slots: Vec<_> = (0..SLOTS)
-            .map(|at| slot(at, resolve(at), (at == pack.bar.held, squared.drawn)))
+            .map(|at| slot(at, now.slots[at], (at == now.held, now.drawn)))
             .collect();
         let rounds = rounds::action(&pack);
         commands.entity(bar).with_children(|parent| {

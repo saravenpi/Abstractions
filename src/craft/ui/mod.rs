@@ -20,6 +20,7 @@
 //! Every action is a button with its key; the keys and the pointer run the same deeds.
 
 mod bag;
+mod bar_view;
 mod bench;
 mod blocks;
 mod cards;
@@ -97,6 +98,8 @@ mod tests_gate;
 mod tests_hold;
 #[cfg(test)]
 mod tests_hotbar;
+#[cfg(test)]
+mod tests_hotbar_icon;
 #[cfg(test)]
 mod tests_icons;
 #[cfg(test)]
@@ -190,14 +193,18 @@ fn dragging(app: &mut App) {
         );
 }
 
-/// Registers the pack screen, the hotbar, tool bitmaps, and 3D isometric item previews.
+/// Registers the pack screen, the hotbar, tool bitmaps, and 3D isometric item previews. A preview
+/// is painted in the frame its slot is drawn, so a slot drawn again never shows without its picture.
 pub(crate) fn plugin(app: &mut App) {
     app.init_state::<Workshop>().init_resource::<Bench>();
     app.add_systems(
         Update,
         (
             glyph::paint.run_if(any_with_component::<glyph::Picture>),
-            render3d::paint_previews.run_if(any_with_component::<render3d::Preview3d>),
+            render3d::paint_previews
+                .run_if(any_with_component::<render3d::Preview3d>)
+                .after(hotbar::fill)
+                .after(paint::draw),
         ),
     );
     dragging(app);

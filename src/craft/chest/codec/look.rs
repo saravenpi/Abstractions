@@ -1,7 +1,9 @@
 //! What a chest payload reads as outside a slot: a ground [`Thing`] to spill, or a 3D UI
 //! [`ItemPreview`] thumbnail.
 
-use abstractions_net::chest::{CHEST_ITEM_BYTES, ChestItem, ITEM_ARMOR, ITEM_GUN, ITEM_STACK, ITEM_TOOL, valid_item};
+use abstractions_net::chest::{
+    CHEST_ITEM_BYTES, ChestItem, ITEM_ARMOR, ITEM_GUN, ITEM_STACK, ITEM_TOOL, valid_item,
+};
 
 use super::read;
 use crate::craft::armor::Armor;

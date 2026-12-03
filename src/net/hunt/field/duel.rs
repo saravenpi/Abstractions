@@ -162,7 +162,7 @@ pub fn duel(
         let motion = strike.chain.row().motion();
         let blow = blow_of(held, (now, along, met.at), (victim, &anchor, &body), motion);
         sounds.write(ring(held, &blow, met.at));
-        let reel = stagger(&blow, &body);
+        let reel = stagger(along, blow.momentum, &body);
         hits.write(told(
             (by, puppet),
             (&blow, held.style.intent()),

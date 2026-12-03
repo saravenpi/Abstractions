@@ -7,8 +7,9 @@ use std::sync::Arc;
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
+use super::kept::store;
 use super::rig::web;
-use super::seen::{SIGHT, STRANGER, Seen, sight, sighted, store};
+use super::seen::{SIGHT, STRANGER, Seen, sight, sighted};
 use crate::fauna::Creature;
 use crate::life::Guild;
 use crate::player::Player;

@@ -6,7 +6,6 @@ use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::BulletTracer;
 use super::boom::{Boom, boom, mark, spray, struck};
 use super::load::Load;
 use super::load::tissue::bite;

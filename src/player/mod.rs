@@ -44,7 +44,10 @@ pub use asks::{Intents, SLING};
 pub use camera::Lock;
 pub use controller::Motion;
 pub use floor::Floor;
-pub use interact::{Aimable, Aimed, Interact, Interacting, Offer, Verb, interacting};
+pub use interact::{
+    Aimable, Aimed, Interact, Interacting, Offer, PRIMARY, SECONDARY, Secondary, Verb, hand,
+    interacting,
+};
 pub use keys::Squared;
 pub use motion::Feet;
 pub use ride::Ride;

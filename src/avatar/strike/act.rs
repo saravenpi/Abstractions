@@ -77,14 +77,14 @@ impl Strike {
     }
 }
 
-/// What the buttons and the throw key ask this frame.
+/// What the mouse buttons ask this frame.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Ask {
     /// The primary button went down: a swing, or a stab with a spear.
     pub strike: bool,
-    /// The throw key went down: a spear in hand starts its draw.
+    /// The right mouse button went down with a spear in hand: its draw starts.
     pub throw: bool,
-    /// The throw key is held: the draw goes on, and its release throws.
+    /// The right mouse button is held: the draw goes on, and its release throws.
     pub holding: bool,
     /// The secondary button is held.
     pub guard: bool,
@@ -138,8 +138,8 @@ impl Timing {
     }
 }
 
-/// Returns the act that follows a ready body asked `ask`: a guard, a draw when the throw key goes
-/// down on a tool made to be thrown, else a wind-up on a click, a spear stabbing.
+/// Returns the act that follows a ready body asked `ask`: a guard, a draw when the right mouse
+/// button goes down on a tool made to be thrown, else a wind-up on a click, a spear stabbing.
 fn ready(ask: &Ask, thrown: bool) -> Act {
     match (ask.guard, ask.throw && thrown, ask.strike) {
         (true, _, _) => Act::Guard(0.0),
@@ -177,7 +177,7 @@ pub fn next(act: Act, ask: &Ask, timing: &Timing, thrown: bool, dt: f32) -> (Act
 }
 
 /// Returns the act of a spear drawn for `t` seconds under `ask`: cancelled by the guard, thrown on
-/// release of the throw key when drawn far enough.
+/// release of the right mouse button when drawn far enough.
 fn draw(t: f32, ask: &Ask, dt: f32) -> (Act, Option<f32>) {
     let share = (t / DRAW).min(1.0);
     match (ask.guard, ask.holding) {

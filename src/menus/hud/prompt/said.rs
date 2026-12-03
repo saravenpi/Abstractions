@@ -1,13 +1,15 @@
 //! The words of the prompt line: everything that can claim it, the one row it shows, and the key
-//! and words of each action a key does to what the robot looks at or stands by. A thing with two
-//! actions gives two hints side by side, each with its own key: a chest opens and breaks, and a
-//! passenger of a landed ship leaves it or takes its empty pilot seat.
+//! or mouse button and words of each action done to what the robot looks at or stands by. On foot
+//! the right mouse button uses what is aimed at and the left one held breaks it, as in Minecraft.
+//! A thing with two actions gives two hints side by side, each with its own cue: a chest opens and
+//! breaks, and a passenger of a landed ship leaves it or takes its empty pilot seat.
 
 use bevy::prelude::*;
 
+use super::cue::Cue;
 use crate::craft::gun::reload::{RELOAD_KEY, find_round};
-use crate::craft::pack::{PICK_KEY, Pack};
-use crate::player::{Offer, Verb};
+use crate::craft::pack::Pack;
+use crate::player::{Offer, PRIMARY, SECONDARY, Verb};
 use crate::settings::Keymap;
 use crate::ui::units::fixed;
 
@@ -20,10 +22,10 @@ pub struct State {
     pub running: Option<(KeyCode, String)>,
     /// A course ready to go: its key and what it will do.
     pub ready: Option<(KeyCode, String)>,
-    /// The action a key does right now: its key and its words.
-    pub act: Option<(KeyCode, String)>,
-    /// The other action of the thing `act` acts on: its key and its words.
-    pub also: Option<(KeyCode, String)>,
+    /// The action a key or a mouse button does right now: its cue and its words.
+    pub act: Option<(Cue, String)>,
+    /// The other action of the thing `act` acts on: its cue and its words.
+    pub also: Option<(Cue, String)>,
     /// A sentence with no key that tells a state, not a warning, shown when nothing else is.
     pub note: Option<String>,
 }
@@ -34,7 +36,7 @@ const LOW: f32 = 0.25;
 /// Returns what the prompt says of the held gun of `pack`: "Reload" on its key while the gun is
 /// empty or low and the pack holds a round for it, or, empty with no round, a sentence that says
 /// so. Nothing for a gun loaded enough, or with no gun held.
-pub fn gun_line(pack: &Pack) -> (Option<(KeyCode, String)>, Option<String>) {
+pub fn gun_line(pack: &Pack) -> (Option<(Cue, String)>, Option<String>) {
     let Some(gun) = pack.held_gun() else {
         return (None, None);
     };
@@ -43,17 +45,18 @@ pub fn gun_line(pack: &Pack) -> (Option<(KeyCode, String)>, Option<String>) {
         gun.loaded < stats.capacity && f32::from(gun.loaded) <= LOW * f32::from(stats.capacity);
     let held = find_round(pack, stats.ammo, (gun.pick, gun.ammo)).is_some();
     match (low, held, gun.loaded == 0) {
-        (true, true, _) => (Some((RELOAD_KEY, "Reload".to_string())), None),
+        (true, true, _) => (Some((Cue::Key(RELOAD_KEY), "Reload".to_string())), None),
         (_, false, true) => (None, Some("No rounds for this gun".to_string())),
         _ => (None, None),
     }
 }
 
-/// Returns the one row the line shows: its key, if it has one, and its words. A block beats a
+/// Returns the one row the line shows: its cue, if it has one, and its words. A block beats a
 /// running course, which beats a course ready to go, which beats the action of a key, which beats
 /// a note.
-pub fn choose(state: &State) -> Option<(Option<KeyCode>, String)> {
-    let key = |(key, words): &(KeyCode, String)| (Some(*key), words.clone());
+pub fn choose(state: &State) -> Option<(Option<Cue>, String)> {
+    let key = |(key, words): &(KeyCode, String)| (Some(Cue::Key(*key)), words.clone());
+    let act = |(cue, words): &(Cue, String)| (Some(*cue), words.clone());
     let said = |sentence: &String| (None, sentence.clone());
     state
         .block
@@ -61,41 +64,50 @@ pub fn choose(state: &State) -> Option<(Option<KeyCode>, String)> {
         .map(said)
         .or_else(|| state.running.as_ref().map(key))
         .or_else(|| state.ready.as_ref().map(key))
-        .or_else(|| state.act.as_ref().map(key))
+        .or_else(|| state.act.as_ref().map(act))
         .or_else(|| state.note.as_ref().map(said))
 }
 
 /// Returns the second hint of the row, shown beside the first: the other action of the thing,
-/// with its key. It shows only while the action of a key holds the line.
-pub fn beside(state: &State) -> Option<(KeyCode, String)> {
+/// with its cue. It shows only while the action of a key holds the line.
+pub fn beside(state: &State) -> Option<(Cue, String)> {
     let taken = state.block.is_some() || state.running.is_some() || state.ready.is_some();
     state.also.clone().filter(|_| !taken && state.act.is_some())
 }
 
-/// Returns the key that does the action of `offer` under the bindings `keys`, and the words that
-/// name it and what it acts on.
-pub fn offered(offer: Offer, keys: &Keymap) -> (KeyCode, String) {
+/// Returns the cue that does the action of `offer` under the bindings `keys`, and the words that
+/// name it and what it acts on: on foot the right mouse button uses, the left one held breaks,
+/// and leaving the ship, taking its pilot seat and mending keep their keys.
+pub fn offered(offer: Offer, keys: &Keymap) -> (Cue, String) {
     let (thing, weight) = (offer.thing, offer.weight());
-    match offer.verb {
-        Verb::Pull => (keys.ship.board, format!("Pull out the {thing}")),
-        Verb::Carve => (keys.ship.board, format!("Cut the {thing}{weight}")),
-        Verb::Take => (keys.ship.board, format!("Take the {thing}{weight}")),
-        Verb::Door | Verb::Repair => (keys.ship.board, thing.to_string()),
-        Verb::Open => (keys.ship.board, format!("Open {thing}")),
-        Verb::Board if thing.is_empty() => (keys.ship.board, "Board".to_string()),
-        Verb::Board => (keys.ship.board, format!("Board as {thing}")),
-        Verb::Leave => (keys.ship.board, "Leave the ship".to_string()),
-        Verb::Helm => (keys.ship.warp, "Take the pilot seat".to_string()),
-        Verb::Stone => (
-            PICK_KEY,
-            match thing {
-                "tree" => "Chop tree".to_string(),
-                "ground" => ground(offer.down),
-                "chest" | "torch" | "workbench" => format!("Break {thing}"),
-                _ => "Break off stone".to_string(),
-            },
-        ),
-        Verb::Mend => (keys.mend, format!("Mend the {}", thing.to_lowercase())),
+    let words = match offer.verb {
+        Verb::Pull => format!("Pull out the {thing}"),
+        Verb::Carve => format!("Cut the {thing}{weight}"),
+        Verb::Take => format!("Take the {thing}{weight}"),
+        Verb::Door | Verb::Repair => thing.to_string(),
+        Verb::Open => format!("Open {thing}"),
+        Verb::Board if thing.is_empty() => "Board".to_string(),
+        Verb::Board => format!("Board as {thing}"),
+        Verb::Leave => return (Cue::Key(keys.ship.board), "Leave the ship".to_string()),
+        Verb::Helm => return (Cue::Key(keys.ship.warp), "Take the pilot seat".to_string()),
+        Verb::Stone => return (Cue::Mouse(PRIMARY), broken(thing, offer.down)),
+        Verb::Mend => {
+            return (
+                Cue::Key(keys.mend),
+                format!("Mend the {}", thing.to_lowercase()),
+            );
+        }
+    };
+    (Cue::Mouse(SECONDARY), words)
+}
+
+/// Returns the words of breaking `thing`, ground dug `down` centimetres deep.
+fn broken(thing: &str, down: Option<u32>) -> String {
+    match thing {
+        "tree" => "Chop tree".to_string(),
+        "ground" => ground(down),
+        "chest" | "torch" | "workbench" => format!("Break {thing}"),
+        _ => "Break off stone".to_string(),
     }
 }
 
@@ -113,13 +125,15 @@ pub fn ground(down: Option<u32>) -> String {
 
 /// Returns the other action of what `offer` acts on, with its key under the bindings `keys`, or
 /// nothing for a thing with one action. A chest or a workbench that opens also breaks, on the
-/// pick key; the workshop of the ship does not. A passenger who may leave a landed ship whose
+/// left mouse button held; the workshop of the ship does not. A passenger who may leave a landed ship whose
 /// pilot seat is empty may also take that seat, on the key that takes it.
-pub fn other(offer: Offer, keys: &Keymap) -> Option<(KeyCode, String)> {
+pub fn other(offer: Offer, keys: &Keymap) -> Option<(Cue, String)> {
     match (offer.verb, offer.thing) {
         (Verb::Open, "workshop") => None,
-        (Verb::Open, _) => Some((PICK_KEY, "Break".to_string())),
-        (Verb::Leave, "helm") => Some((keys.ship.warp, "Take the pilot seat".to_string())),
+        (Verb::Open, _) => Some((Cue::Mouse(PRIMARY), "Break".to_string())),
+        (Verb::Leave, "helm") => {
+            Some((Cue::Key(keys.ship.warp), "Take the pilot seat".to_string()))
+        }
         _ => None,
     }
 }

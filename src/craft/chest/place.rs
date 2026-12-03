@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use super::{ChestWorld, codec};
 use crate::craft::matter::{PlaceableKind, Stuff};
 use crate::craft::pack::{Pack, SlotEntry};
-use crate::player::Player;
+use crate::player::{Player, SECONDARY, Secondary, hand};
 use crate::render::GameCamera;
 use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
@@ -61,15 +61,16 @@ pub(super) type AimQueries<'w, 's> = (
     Query<'w, 's, Entity, With<Player>>,
 );
 
-/// Places a held chest, torch or workbench where the camera aims on right-click.
+/// Places a held chest, torch or workbench where the camera aims on right-click, unless the press
+/// used what the robot aims at: use beats place.
 pub(super) fn place(
-    buttons: Res<ButtonInput<MouseButton>>,
+    (buttons, secondary): (Res<ButtonInput<MouseButton>>, Option<Res<Secondary>>),
     anchor: Option<Res<Anchor>>,
     (camera, player): AimQueries,
     space: SpatialQuery,
     (mut pack, mut world, mut told): (ResMut<Pack>, ResMut<ChestWorld>, MessageWriter<PropPlaced>),
 ) {
-    if !buttons.just_pressed(MouseButton::Right) {
+    if !buttons.just_pressed(SECONDARY) || !hand(secondary.as_deref()) {
         return;
     }
     let (Some(anchor), Ok(eye), Ok(me)) = (anchor, camera.single(), player.single()) else {

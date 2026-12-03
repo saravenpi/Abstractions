@@ -88,6 +88,12 @@ pub struct Lying {
 }
 
 impl Lying {
+    /// Returns true when anyone may take it at universe time `now`: [`crate::ground::WAIT`]
+    /// seconds after it was put down.
+    pub fn ready(&self, now: f64) -> bool {
+        now >= self.since + crate::ground::WAIT
+    }
+
     /// Returns true when a server may keep it: every number finite, a mass above zero and within
     /// [`LYING_MASS`], a known kind and at most [`LYING_BYTES`] of bytes.
     pub fn sane(&self) -> bool {

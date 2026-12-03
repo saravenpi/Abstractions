@@ -43,12 +43,18 @@ fn kept((keys, action): (KeyLine, &str)) -> impl Bundle {
 }
 
 /// What the mouse and held keys do on foot, which no row can rebind.
-pub(super) const FOOT_FIXED: [(&str, &str); 5] = [
+pub(super) const FOOT_FIXED: [(&str, &str); 11] = [
     ("Mouse", "Look around"),
     ("Left mouse", "Swing, stab, fire"),
-    ("Right mouse", "Guard, parry, aim"),
+    ("Left mouse held", "Break, dig, chop"),
+    ("Right mouse", "Use, place, guard, aim, throw"),
     ("Middle mouse", "Lock on"),
-    ("Wheel", "Zoom camera"),
+    ("Wheel", "Hotbar slot"),
+    ("Wheel in air", "Zoom camera"),
+    ("Ctrl + drop", "Drop the stack"),
+    ("Jump in air", "Spread or fold"),
+    ("Sprint, fall", "Boots brake"),
+    ("Sprint, wings", "Boost"),
 ];
 
 /// What the mouse does in the ship.

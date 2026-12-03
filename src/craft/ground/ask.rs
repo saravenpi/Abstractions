@@ -97,8 +97,11 @@ impl Ground {
     }
 
     /// Keeps `lying` as the server says it lies, and forgets the drop of this player, `you`, that it
-    /// answers.
+    /// answers, or the take of it, which the server answers so when it was asked too early.
     pub fn heard(&mut self, lying: Lying, you: Option<PlayerId>) {
+        if self.asked == Some(lying.id) {
+            self.asked = None;
+        }
         if lying.tag != 0 && you == Some(lying.by) {
             self.pending.retain(|(tag, _)| *tag != lying.tag);
         }

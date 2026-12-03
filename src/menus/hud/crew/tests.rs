@@ -1,10 +1,10 @@
 //! Tests of the two seats on the prompt line: the seat boarding gives is named, the key that
 //! takes the pilot seat is a hint of its own beside the hint of leaving, and a full ship says so.
 
-use bevy::prelude::KeyCode;
+use bevy::prelude::{KeyCode, MouseButton};
 
 use super::FULL;
-use crate::menus::hud::prompt::{State, beside, choose, offered, other};
+use crate::menus::hud::prompt::{Cue, State, beside, choose, offered, other};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -18,26 +18,25 @@ fn offer(verb: Verb, thing: &'static str) -> Offer {
     }
 }
 
-/// In a session boarding names the seat it gives, on the board key; out of one, where the only
-/// seat taken is the pilot seat, it stays "Board". Taking the pilot seat is on the warp key.
+/// In a session boarding names the seat it gives, on the right mouse button as every use on foot;
+/// out of one, where the only seat taken is the pilot seat, it stays "Board". Taking the pilot
+/// seat is on the warp key.
 #[test]
 fn boarding_names_the_seat() {
     let mut keys = Keymap::default();
     (keys.ship.board, keys.ship.warp) = (KeyCode::KeyT, KeyCode::KeyU);
     let said = |verb, thing| offered(offer(verb, thing), &keys);
-    let row = |key, words: &str| (key, words.to_string());
-    assert_eq!(said(Verb::Board, ""), row(KeyCode::KeyT, "Board"));
-    assert_eq!(
-        said(Verb::Board, "pilot"),
-        row(KeyCode::KeyT, "Board as pilot")
-    );
+    let row = |cue: Cue, words: &str| (cue, words.to_string());
+    let right = Cue::Mouse(MouseButton::Right);
+    assert_eq!(said(Verb::Board, ""), row(right, "Board"));
+    assert_eq!(said(Verb::Board, "pilot"), row(right, "Board as pilot"));
     assert_eq!(
         said(Verb::Board, "passenger"),
-        row(KeyCode::KeyT, "Board as passenger")
+        row(right, "Board as passenger")
     );
     assert_eq!(
         said(Verb::Helm, ""),
-        row(KeyCode::KeyU, "Take the pilot seat")
+        row(Cue::Key(KeyCode::KeyU), "Take the pilot seat")
     );
 }
 
@@ -49,7 +48,7 @@ fn leaving_shows_the_pilot_seat_as_a_second_hint() {
     let mut keys = Keymap::default();
     (keys.ship.board, keys.ship.warp) = (KeyCode::KeyT, KeyCode::KeyU);
     let leave = offer(Verb::Leave, "helm");
-    let row = |key, words: &str| (key, words.to_string());
+    let row = |key: KeyCode, words: &str| (Cue::Key(key), words.to_string());
     assert_eq!(offered(leave, &keys), row(KeyCode::KeyT, "Leave the ship"));
     let seat = other(leave, &keys);
     assert_eq!(seat, Some(row(KeyCode::KeyU, "Take the pilot seat")));

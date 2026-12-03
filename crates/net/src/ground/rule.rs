@@ -29,11 +29,12 @@ impl Pile {
             .map(|(at, _)| at)
     }
 
-    /// Adds `heap` to the heap at `at`, which then carries the name of its drop, and returns it.
+    /// Adds `heap` to the heap at `at`, which then carries the name and the time of its drop, and
+    /// returns it.
     fn join(&mut self, at: usize, heap: &Lying) -> Placed {
         let kept = &mut self.lying[at];
         kept.mass += heap.mass;
-        (kept.by, kept.tag) = (heap.by, heap.tag);
+        (kept.by, kept.tag, kept.since) = (heap.by, heap.tag, heap.since);
         Placed::Joined(kept.clone())
     }
 

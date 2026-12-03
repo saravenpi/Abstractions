@@ -1,8 +1,9 @@
 //! Tuning constants of the ground: where a thing is put down, how near it is taken and drawn.
 
 /// Distance ahead of the robot, past half the length of the thing, at which it is put down, in
-/// metres: clear of the robot's body, at its feet.
-pub const AHEAD: f32 = 0.6;
+/// metres: thrown forward clear of the robot, as in Minecraft, past the reach of the magnet along
+/// the ground.
+pub const AHEAD: f32 = 1.5;
 
 /// Turns about the robot's up, in radians, at which a tool is tried in turn when another thing
 /// lies where it would go: ahead, then to each side, then further around the feet.
@@ -16,6 +17,13 @@ pub const FALL: f32 = 3.0;
 
 /// Farthest from the robot the aim may land on a thing and the thing still be taken, in metres.
 pub const REACH: f32 = 2.5;
+
+/// Distance from the middle of the robot within which a thing on the ground ready to take is
+/// drawn to it and taken, in metres: about 1.2 m along the ground from the feet.
+pub const MAGNET: f32 = 1.5;
+
+/// Seconds a thing on the ground takes to fly into the robot once it is drawn to it.
+pub const PULL: f32 = 0.15;
 
 /// Distance from the robot within which the things on the ground are drawn, in metres.
 pub const DRAW: f64 = 150.0;

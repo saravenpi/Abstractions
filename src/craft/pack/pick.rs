@@ -1,29 +1,27 @@
-//! Picking stones up: the pick key has the robot strike the rock under the crosshair, within its
-//! reach, and the blow breaks a piece off it. The stone is the one the rock looks like: a basalt
-//! column gives basalt, a flint nodule flint. A pick takes at most
-//! [`HANDFUL`] kilograms and what the robot can still carry; the rock keeps the rest, shrinks as it
+//! Picking stones up: the left mouse button held has the robot strike the rock under the
+//! crosshair, within its reach, blow after blow, and each blow breaks a piece off it. The stone
+//! is the one the rock looks like: a basalt column gives basalt, a flint nodule flint. A pick
+//! takes at most [`HANDFUL`] kilograms and what the robot can still carry; the rock keeps the rest, shrinks as it
 //! is quarried and is gone when its mass is used up.
 
 mod aim;
 pub(crate) mod chop;
 pub(crate) mod dig;
+pub(crate) mod hold;
 pub mod limit;
 pub mod tier;
 
 use bevy::prelude::*;
 
-use self::aim::Aim;
-use self::dig::{Below, dug_cm};
 use self::tier::{mineral_tier, quarry_scale, tier_name, tool_tier};
 use super::notice::Notice;
-use super::tune::{FIST_JOULES, FIST_MASS, FIST_STIFFNESS, HANDFUL, NOTICE, PICK_KEY, PIECE_SPEED};
+use super::tune::{FIST_JOULES, FIST_MASS, FIST_STIFFNESS, HANDFUL, NOTICE, PIECE_SPEED};
 use super::{Pack, Stack};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::{Place, swing};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
-use crate::player::{Interact, Verb};
 use crate::space::{Anchor, Location, up};
 use crate::world::Terrain;
 use crate::world::rocks::tune::QUARRY_MAX;
@@ -37,6 +35,8 @@ pub enum HarvestTarget {
     Tree(Tree),
     /// Terrain surface to dig into an underground vein.
     Ground,
+    /// A placed chest, torch or workbench, by its id: the blow breaks it.
+    Prop(u64),
 }
 
 /// Request to swing at a tree or ground patch under the crosshair.
@@ -121,36 +121,6 @@ pub(super) fn take(
     tools: (&mut Pack, &mut Taken),
 ) -> Option<(RockId, f32)> {
     take_scaled(rock, room, 1.0, tools)
-}
-
-/// Offers to harvest the rock, tree, or terrain under the crosshair on [`PICK_KEY`].
-pub(crate) fn gather(
-    (keys, aim): (Res<ButtonInput<KeyCode>>, Aim),
-    (mut interact, below): (ResMut<Interact>, Below),
-    (mut knocks, mut forages): (MessageWriter<Knock>, MessageWriter<Forage>),
-) {
-    if let Some((rock, at)) = aim.rock().filter(|(rock, _)| stone_of(rock).is_some()) {
-        interact.offer(Verb::Stone, "rock");
-        if keys.just_pressed(PICK_KEY) {
-            knocks.write(Knock { rock, at });
-        }
-    } else if let Some((tree, at)) = aim.tree() {
-        interact.offer(Verb::Stone, "tree");
-        if keys.just_pressed(PICK_KEY) {
-            forages.write(Forage {
-                target: HarvestTarget::Tree(tree),
-                at,
-            });
-        }
-    } else if let Some(at) = aim.ground() {
-        interact.dug(Verb::Stone, "ground", dug_cm(at, &below));
-        if keys.just_pressed(PICK_KEY) {
-            forages.write(Forage {
-                target: HarvestTarget::Ground,
-                at,
-            });
-        }
-    }
 }
 
 /// Returns the head that struck a rock and the energy of its blow on a world of `place`: the head

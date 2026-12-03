@@ -38,16 +38,25 @@ impl Room {
         }
     }
 
-    /// Gives the thing `id`, or `mass` kilograms of its heap, to the player `by` who asks first,
-    /// and tells everyone what is left. A player who asks for a thing that is gone hears
-    /// [`Event::Denied`].
+    /// Gives the thing `id`, or `mass` kilograms of its heap, to the player `by` who asks first at
+    /// universe time `clock`, and tells everyone what is left. A player who asks for a thing that
+    /// is gone hears [`Event::Denied`]; one who asks before it is ready to take hears how it lies,
+    /// and it stays.
     pub(super) fn picked(
         &mut self,
         conn: ConnId,
-        by: PlayerId,
+        (by, clock): (PlayerId, f64),
         (id, mass): (u64, f32),
         out: &mut Outbox,
     ) {
+        if let Some(early) = self.ground.get(id).filter(|lying| !lying.ready(clock)) {
+            let early = Lying {
+                tag: 0,
+                ..early.clone()
+            };
+            out.send(conn, ServerMsg::Hunt(Event::Lies(early)));
+            return;
+        }
         let Some(took) = self.ground.take(id, mass) else {
             out.send(conn, ServerMsg::Hunt(Event::Denied(id)));
             return;

@@ -14,7 +14,7 @@ use crate::craft::build::catalog::{Blueprint, Category, Ingredient};
 use crate::craft::build::catalog_craft::ingredient_have;
 use crate::craft::build::hint::{Hint, maker};
 use crate::craft::matter::Mineral;
-use crate::craft::pack::{PICK_KEY, Pack};
+use crate::craft::pack::Pack;
 use crate::ui::{Icon, Role, Tone, action, key_cap, text, theme};
 
 /// Key that goes to the recipe of the first missing ingredient that is itself made.
@@ -30,7 +30,7 @@ fn shown_if(on: bool, node: Node) -> Node {
 }
 
 /// Returns the hint row under an ingredient, shown while the pack is short of it: the words,
-/// then the pick key when it gathers the ingredient here, or a button to the recipe that makes
+/// then the left mouse button held when it gathers the ingredient here, or a button to the recipe that makes
 /// it, on [`GOTO_KEY`].
 pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle + use<> {
     let row = Node {
@@ -42,7 +42,7 @@ pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle + use<> {
     };
     let key = (
         shown_if(hint.pick, Node::default()),
-        children![key_cap(PICK_KEY)],
+        children![key_cap("Hold left mouse")],
     );
     let (id, name) = hint.maker.map_or(("", ""), |bp| (bp.id, bp.name));
     let words = format!("Go to {name}");

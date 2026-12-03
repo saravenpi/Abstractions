@@ -1,23 +1,23 @@
-//! The keys of play that no setting moves, each with what it does: the hotbar digits, the pick,
-//! the two gun keys and the key that hides the interface. A rebindable action put on one of them
+//! The keys of play that no setting moves, each with what it does: the hotbar digits, the two
+//! gun keys, F5 for the view and the key that hides the interface. A rebindable action put on one of them
 //! is a key conflict, and the reference and the pause page list them.
 
 use bevy::prelude::KeyCode;
 
 use super::binds::Bind;
 use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
-use crate::craft::pack::PICK_KEY;
 use crate::craft::wield::KEYS;
 use crate::screens::HIDE_KEY;
 use crate::settings::Keymap;
 use crate::ui::{KeyLine, KeySlot};
+use crate::view::tune::VIEW_KEY;
 
 /// The keys on foot that no setting moves, each with what it does.
 pub const FOOT_KEYS: [(&[KeyCode], &str); 4] = [
     (&KEYS, "Hold a hotbar slot"),
-    (&[PICK_KEY], "Break, dig, chop"),
     (&[RELOAD_KEY], "Reload the gun"),
     (&[LOAD_KEY], "Next kind of round"),
+    (&[VIEW_KEY], "Switch view"),
 ];
 
 /// The key that hides the interface, on foot and in the ship.

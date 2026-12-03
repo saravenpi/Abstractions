@@ -19,6 +19,8 @@ mod tests_body;
 #[cfg(test)]
 mod tests_feedback;
 #[cfg(test)]
+mod tests_hold;
+#[cfg(test)]
 mod tests_knap;
 #[cfg(test)]
 mod tests_stow;

@@ -1,5 +1,6 @@
-//! Tests of the ground the room keeps: a drop gets its id and reaches everyone, the first take wins,
-//! a full cube hands the thing back, and a player who joins later, or after a restart, finds it.
+//! Tests of the ground the room keeps: a drop gets its id and reaches everyone, the first take wins
+//! once the thing is ready, a take asked too early leaves it lying, a full cube hands the thing
+//! back, and a player who joins later, or after a restart, finds it.
 
 use super::hunt_kit::{act, events};
 use super::kit::{hello, join};
@@ -54,8 +55,8 @@ fn two_players_ask_for_one_thing_and_one_gets_it() {
     );
     out.clear();
     let take = Act::Take { id: 1, mass: 25.0 };
-    act(&mut room, bob, take.clone(), (102.0, &mut out));
-    act(&mut room, ada, take, (102.0, &mut out));
+    act(&mut room, bob, take.clone(), (104.0, &mut out));
+    act(&mut room, ada, take, (104.0, &mut out));
     let gone = Event::Gone {
         id: 1,
         by: PlayerId(2),
@@ -82,7 +83,7 @@ fn a_part_of_a_heap_leaves_the_rest() {
         &mut room,
         bob,
         Act::Take { id: 1, mass: 1.0 },
-        (102.0, &mut out),
+        (104.0, &mut out),
     );
     let left = lies(&events(&out, ada));
     assert_eq!(
@@ -142,4 +143,26 @@ fn the_ground_is_found_later_and_after_a_restart() {
     let found: Vec<(u64, f32)> = found.iter().map(|l| (l.id, l.mass)).collect();
     assert_eq!(found, [(1, 2.0)]);
     assert!(told_on_joining(&mut super::kit::room(4, None), 100.0).is_empty());
+}
+
+/// A take asked 1.5 s after the drop, even by the one who dropped it, leaves the thing lying and
+/// tells that player how it lies; after the wait the take is granted once.
+#[test]
+fn a_take_waits_for_the_drop_to_settle() {
+    let (mut room, ada, bob, mut out) = pair();
+    let tool = Act::Drop(thing(TOOL, 1, 1.0, 0.0));
+    act(&mut room, ada, tool, (101.0, &mut out));
+    out.clear();
+    let take = Act::Take { id: 1, mass: 25.0 };
+    act(&mut room, ada, take.clone(), (102.5, &mut out));
+    assert!(matches!(events(&out, ada).as_slice(), [Event::Lies(l)] if l.id == 1 && l.tag == 0));
+    assert!(events(&out, bob).is_empty());
+    assert_eq!(room.snapshot(102.6).ground.len(), 1);
+    out.clear();
+    act(&mut room, ada, take.clone(), (103.5, &mut out));
+    act(&mut room, ada, take, (103.6, &mut out));
+    let granted = events(&out, ada);
+    assert!(matches!(granted.first(), Some(Event::Granted(got)) if got.id == 1));
+    assert_eq!(granted.last(), Some(&Event::Denied(1)));
+    assert!(room.snapshot(104.0).ground.is_empty());
 }

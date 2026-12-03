@@ -3,8 +3,12 @@
 /// Radians of rotation per mouse pixel at sensitivity 1.0, the value the walking camera always had.
 pub const RADIANS_PER_PIXEL: f32 = 0.0022;
 
-/// Wheel pixels that count as one zoom notch on devices that scroll by pixels.
+/// Wheel pixels that count as one notch on devices that scroll by pixels.
 pub const PIXELS_PER_NOTCH: f32 = 40.0;
+
+/// The key that no setting moves and that switches between first and third person, as in
+/// Minecraft, beside the view key of the settings.
+pub const VIEW_KEY: bevy::prelude::KeyCode = bevy::prelude::KeyCode::F5;
 
 /// Largest look-up or look-down angle (89 degrees).
 pub const PITCH_LIMIT: f32 = 1.553_343;

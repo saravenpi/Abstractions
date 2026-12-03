@@ -1,9 +1,10 @@
 //! The ground: tools and heaps of material the robot puts down, real objects that lie where they
 //! were put until someone takes them into a pack.
 //!
-//! The pack screen drops a thing into [`Shed`], and the game puts it down ahead of the robot's
-//! feet. The interact key takes the thing under the eyes back into the pack, as much as the pack
-//! has room for. [`Ground::pile`] holds what lies, under the rule of [`abstractions_net::ground`]:
+//! The pack screen and the drop key drop a thing into [`Shed`], and the game puts it down ahead of
+//! the robot's feet. Walking over a thing takes it once it is ready, see [`magnet`], and the use
+//! button takes the thing under the eyes, as much as the pack has room for. [`Ground::pile`]
+//! holds what lies, under the rule of [`abstractions_net::ground`]:
 //! alone, the game is its authority and the save keeps it; in a session the server is, and
 //! [`Ground::remote`] turns every drop and take into an ask that the network sends and answers.
 
@@ -11,22 +12,30 @@ mod ask;
 mod codec;
 mod hand;
 mod lay;
+mod magnet;
 mod save;
 mod show;
 mod take;
+mod toss;
 mod tune;
 
 #[cfg(test)]
 mod tests_full;
 #[cfg(test)]
+mod tests_magnet;
+#[cfg(test)]
 mod tests_round;
 #[cfg(test)]
 mod tests_spread;
+#[cfg(test)]
+mod tests_toss;
 
 pub use ask::{NO_ROOM, TAKEN};
 pub use codec::{lying, thing};
 pub use hand::{restore, shed_item, shed_slot, shed_stack};
 pub use show::Lies;
+pub use toss::{WHOLE, drop_held, grounded, shed_one};
+pub use tune::MAGNET;
 
 use std::time::Duration;
 
@@ -92,8 +101,14 @@ pub(super) fn plugin(app: &mut App) {
             Update,
             (
                 save::load.run_if(resource_added::<ActiveWorld>),
+                toss::toss.run_if(in_control.and_then(on_foot).and_then(grounded)),
                 lay::lay.run_if(shedding),
                 take::take.run_if(
+                    in_control
+                        .and_then(on_foot)
+                        .and_then(any_with_component::<Lies>),
+                ),
+                magnet::magnet.run_if(
                     in_control
                         .and_then(on_foot)
                         .and_then(any_with_component::<Lies>),

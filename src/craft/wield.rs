@@ -1,9 +1,10 @@
 //! The held tool: the item of the held hotbar slot, as the swing system reads it, and the wear its
-//! blows leave.
+//! blows leave. The number keys and, on foot, the mouse wheel pick the slot.
 //!
 //! [`Held`] is the one place the swing code reads the held tool from. It sends [`Worn`] once a blow
 //! of that tool lands, and the joints of the item count it.
 
+use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 
 use super::build::{Build, Intent};
@@ -43,9 +44,30 @@ pub fn pressed(keys: &ButtonInput<KeyCode>) -> Option<usize> {
     KEYS.iter().position(|key| keys.just_pressed(*key))
 }
 
-/// Holds the hotbar slot whose number key was pressed.
-pub(crate) fn choose(keys: Res<ButtonInput<KeyCode>>, mut pack: ResMut<Pack>) {
-    if let Some(slot) = pressed(&keys).filter(|slot| *slot != pack.bar.held) {
+/// Returns the slot the wheel moves `held` to when it turned `notches`, and the part of a notch
+/// left over: up goes to the slot before, down to the slot after, as in Minecraft, round the bar.
+pub fn scrolled(held: usize, notches: f32) -> (usize, f32) {
+    let steps = notches.trunc();
+    let slots = SLOTS as i32;
+    let slot = (held as i32 - steps as i32).rem_euclid(slots) as usize;
+    (slot, notches - steps)
+}
+
+/// Holds the hotbar slot whose number key was pressed, or that the wheel turned to. `rest` keeps
+/// the part of a notch a device that scrolls by pixels has turned.
+pub(crate) fn choose(
+    (keys, wheel): (
+        Res<ButtonInput<KeyCode>>,
+        Option<Res<AccumulatedMouseScroll>>,
+    ),
+    mut rest: Local<f32>,
+    mut pack: ResMut<Pack>,
+) {
+    let turned = wheel.map_or(0.0, |wheel| crate::view::notches(&wheel));
+    let (slot, left) = scrolled(pack.bar.held, *rest + turned);
+    *rest = left;
+    let slot = pressed(&keys).unwrap_or(slot);
+    if slot != pack.bar.held {
         pack.bar.select(slot);
     }
 }

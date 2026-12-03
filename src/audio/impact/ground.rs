@@ -94,7 +94,7 @@ pub fn forages(
 ) {
     for swing in foraged.read() {
         let (kind, matter) = match swing.target {
-            HarvestTarget::Tree(_) => (Kind::Chop, Matter::Wood),
+            HarvestTarget::Tree(_) | HarvestTarget::Prop(_) => (Kind::Chop, Matter::Wood),
             HarvestTarget::Ground => (Kind::Dig, Matter::Soil),
         };
         let strike = Strike::of(kind, matter, TOOL_LEVEL);

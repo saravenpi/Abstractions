@@ -10,11 +10,10 @@ use super::fixed::{FOOT_KEYS, clashes};
 use super::hint::conflict_line;
 use super::reference::SHIP_FIXED;
 use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
-use crate::craft::pack::PICK_KEY;
 use crate::craft::wield::KEYS;
 use crate::settings::{KeyLabels, Settings};
 
-/// The controls page names no key to fly home in the ship: the H key is the stone key on foot.
+/// The controls page names no key to fly home in the ship: H has no action in play.
 #[test]
 fn no_key_flies_home() {
     assert!(
@@ -38,13 +37,13 @@ fn default_bindings_leave_the_fixed_keys_free() {
 #[test]
 fn the_conflict_check_sees_fixed_keys() {
     let mut s = Settings::default();
-    set_key(&mut s, Bind::Mend, PICK_KEY);
+    set_key(&mut s, Bind::Mend, RELOAD_KEY);
     let keys = s.controls.keys;
-    assert_eq!(clashes(&keys), vec![(Bind::Mend, "Break, dig, chop")]);
+    assert_eq!(clashes(&keys), vec![(Bind::Mend, "Reload the gun")]);
     assert!(conflicted(&keys, Bind::Mend));
     assert_eq!(
         conflict_line(&keys, &KeyLabels::default()),
-        "\u{27E6}H\u{27E7} is kept for \"Break, dig, chop\" and bound to \"Mend a part\""
+        "\u{27E6}R\u{27E7} is kept for \"Reload the gun\" and bound to \"Mend a part\""
     );
     set_key(&mut s, Bind::Mend, KeyCode::KeyU);
     set_key(&mut s, Bind::Wings, KeyCode::Digit3);
@@ -56,15 +55,15 @@ fn the_conflict_check_sees_fixed_keys() {
     assert!(conflicted(&s.controls.keys, Bind::Assist));
 }
 
-/// The reference lists the hotbar digits, the pick, reload and the next round, and says what the
-/// mouse buttons do with a gun.
+/// The reference lists the hotbar digits, reload and the next round, and says what the mouse
+/// buttons do: fire and aim with a gun, and the left one held breaks.
 #[test]
 fn the_reference_lists_every_fixed_key() {
     let listed: Vec<KeyCode> = FOOT_KEYS
         .iter()
         .flat_map(|(keys, _)| keys.iter().copied())
         .collect();
-    for key in KEYS.into_iter().chain([PICK_KEY, RELOAD_KEY, LOAD_KEY]) {
+    for key in KEYS.into_iter().chain([RELOAD_KEY, LOAD_KEY]) {
         assert!(listed.contains(&key), "{key:?}");
     }
     let mouse = super::reference::FOOT_FIXED;
@@ -77,5 +76,10 @@ fn the_reference_lists_every_fixed_key() {
         mouse
             .iter()
             .any(|(key, does)| *key == "Right mouse" && does.contains("aim"))
+    );
+    assert!(
+        mouse
+            .iter()
+            .any(|(key, does)| *key == "Left mouse held" && does.contains("Break"))
     );
 }

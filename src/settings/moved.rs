@@ -1,0 +1,77 @@
+//! Keys that older settings files bound where a newer key now sits, moved as the file is read.
+//! A key the player chose stays where they put it; only a default that a newer version moved
+//! follows it.
+
+use bevy::prelude::*;
+use serde::Deserialize;
+
+use super::model::Keymap;
+
+/// The bindings as a file holds them, with the drop key apart: a file without it was written
+/// before the controls followed Minecraft.
+#[derive(Deserialize)]
+struct Read {
+    /// Every binding the file holds, the drop key aside.
+    #[serde(flatten)]
+    keys: Keymap,
+    /// The drop key, missing from files written before it existed.
+    drop: Option<KeyCode>,
+}
+
+/// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
+/// the minimap to N in files written before the map had M, the wings from R, which the held gun
+/// reloads with, to G, and in a file from before the drop key, the pack and the drop as
+/// [`older`] says.
+pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
+    let Read { mut keys, drop } = Read::deserialize(reader)?;
+    if keys.minimap == KeyCode::KeyM && keys.map == KeyCode::KeyM {
+        keys.minimap = KeyCode::KeyN;
+    }
+    if keys.wings == KeyCode::KeyR {
+        keys.wings = KeyCode::KeyG;
+    }
+    match drop {
+        Some(key) => keys.drop = key,
+        None => older(&mut keys),
+    }
+    Ok(keys)
+}
+
+/// Moves the keys of a file written before the controls followed Minecraft: the pack from its old
+/// default I to E, unless another action on the ground holds E, and the new drop key off Q to X
+/// when another action on the ground holds Q, as a custom strafe key may.
+fn older(keys: &mut Keymap) {
+    if keys.pack == KeyCode::KeyI && taken(keys, KeyCode::KeyE) == 0 {
+        keys.pack = KeyCode::KeyE;
+    }
+    if taken(keys, keys.drop) > 1 && taken(keys, KeyCode::KeyX) == 0 {
+        keys.drop = KeyCode::KeyX;
+    }
+}
+
+/// Returns how many actions used on the ground `key` is bound to in `keys`. The turn keys of the
+/// wingsuit are not counted: they act only in the air with the wings spread.
+fn taken(keys: &Keymap, key: KeyCode) -> usize {
+    let ground = [
+        keys.forward,
+        keys.back,
+        keys.left,
+        keys.right,
+        keys.jump,
+        keys.sprint,
+        keys.crouch,
+        keys.wings,
+        keys.view,
+        keys.minimap,
+        keys.map,
+        keys.waypoint,
+        keys.guide,
+        keys.pack,
+        keys.drop,
+        keys.mend,
+        keys.journey,
+        keys.dodge,
+        keys.ship.board,
+    ];
+    ground.iter().filter(|bound| **bound == key).count()
+}

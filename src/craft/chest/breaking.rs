@@ -1,4 +1,5 @@
-//! Breaking a placed chest, torch or workbench with the strike key: the prop goes into the pack
+//! Breaking a placed chest, torch or workbench with the left mouse button held: the robot strikes
+//! it, and when the blow lands the prop goes into the pack
 //! with everything a chest held, in the order a pick-up fills the pack, so it can be carried and
 //! placed again.
 //!
@@ -21,8 +22,8 @@ use super::{ChestWorld, codec};
 use crate::craft::ground::{Shed, Thing};
 use crate::craft::matter::Stuff;
 use crate::craft::pack::tune::NOTICE;
-use crate::craft::pack::{Burden, Notice, PICK_KEY, Pack, Stack};
-use crate::player::{Interact, Verb};
+use crate::craft::pack::{Burden, Forage, Foraged, HarvestTarget, Notice, Pack, Stack};
+use crate::player::{Interact, PRIMARY, Verb};
 
 /// Maximum raycast reach in metres for breaking a placed chest, torch or workbench.
 const BREAK_REACH: f32 = 5.0;
@@ -102,45 +103,54 @@ pub fn spill(
     told
 }
 
-/// What a break reads and writes: the props, the pack and what it carries here, the prompt and
-/// its notice.
+/// What a break reads and writes: the left mouse button, the props, the prompt and the blows asked.
 type Hands<'w> = (
-    ResMut<'w, ChestWorld>,
-    (Res<'w, Pack>, Res<'w, Burden>),
+    Res<'w, ButtonInput<MouseButton>>,
+    Res<'w, ChestWorld>,
     ResMut<'w, Interact>,
-    ResMut<'w, Notice>,
+    MessageWriter<'w, Forage>,
 );
 
-/// Offers to break the placed prop under the crosshair, and asks for it on the strike key. The middle
-/// button locks on to an animal instead. A refusal says why on the prompt line.
+/// Offers to break the placed prop under the crosshair, with whatever the hands hold, and while
+/// the left mouse button is held on it asks for a blow every frame: the swing paces them.
 pub(super) fn break_prop(
-    keys: Res<ButtonInput<KeyCode>>,
     (camera, player): AimQueries,
     props: Query<&PropEntity>,
     space: SpatialQuery,
-    (mut world, (pack, burden), mut interact, mut notice): Hands,
+    (buttons, world, mut interact, mut blows): Hands,
 ) {
     let (Ok(eye), Ok(me)) = (camera.single(), player.single()) else {
         return;
     };
     let filter = SpatialQueryFilter::default();
-    let hit = space.cast_ray_predicate(
-        eye.translation(),
-        eye.forward(),
-        BREAK_REACH,
-        true,
-        &filter,
-        &|e| e != me,
-    );
-    let Some(prop) = hit.and_then(|hit| props.get(hit.entity).ok()) else {
+    let (from, ahead) = (eye.translation(), eye.forward());
+    let hit = space.cast_ray_predicate(from, ahead, BREAK_REACH, true, &filter, &|e| e != me);
+    let Some((prop, hit)) = hit.and_then(|hit| Some((props.get(hit.entity).ok()?, hit))) else {
         return;
     };
     interact.offer(Verb::Stone, codec::from_net_kind(prop.kind).name());
-    if !keys.just_pressed(PICK_KEY) {
-        return;
+    let standing = world.chests.find(prop.id).is_some();
+    if standing && interact.digs() && buttons.pressed(PRIMARY) {
+        let at = from + ahead.as_vec3() * hit.distance;
+        let target = HarvestTarget::Prop(prop.id);
+        blows.write(Forage { target, at });
     }
-    if let Err(line) = break_placed(prop.id, &mut world, &pack, burden.capacity) {
-        *notice = Notice { line, left: NOTICE };
+}
+
+/// Asks to break each prop a blow of the robot reached, into the pack its robot can still carry. A
+/// refusal says why on the prompt line.
+pub(super) fn smash(
+    mut landed: MessageReader<Foraged>,
+    (mut world, pack, burden): (ResMut<ChestWorld>, Res<Pack>, Res<Burden>),
+    mut notice: ResMut<Notice>,
+) {
+    for blow in landed.read() {
+        let HarvestTarget::Prop(id) = blow.target else {
+            continue;
+        };
+        if let Err(line) = break_placed(id, &mut world, &pack, burden.capacity) {
+            *notice = Notice { line, left: NOTICE };
+        }
     }
 }
 

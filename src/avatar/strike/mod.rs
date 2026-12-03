@@ -197,7 +197,7 @@ fn spears() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
             javelin::rig.run_if(javelin::bare),
             javelin::trace.run_if(any_with_component::<javelin::Streak>),
         ),
-        pull::pull
+        (pull::pull, pull::sweep)
             .run_if(any_with_component::<Spear>)
             .run_if(crate::screens::in_control.and_then(crate::space::on_foot)),
         (stray::note, stray::ground)

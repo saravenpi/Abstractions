@@ -11,10 +11,10 @@
 //! [Legs ]  |       |            [ ][ ][ ][ ][ ][ ]                Condition [#####-]
 //! [Boots]  +-------+            [ ][ ][ ][ ][ ][ ]                Reach     [###---]
 //! Health [#####] 100%          [ ][ ][ ][ ][ ][ ]
-//! Hold Enter   Sort S   Drop X
+//! Hold Enter   Sort S   Drop Q
 //!                               [1 ][2 ][3 ][4 ][5 ][6 ]
 //!                               [==]
-//! Close Esc      Craft Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Take Click
+//! Close Esc      Craft Tab   Pick Arrows   Slot 1-6   Drop stack Ctrl Q   Take Click
 //!                Move Drag   Half Right drag   Split Right click   To hotbar Shift click
 //! ```
 //!

@@ -48,6 +48,7 @@ mod tests;
 mod tests_speed;
 
 pub use io::{BodyFade, CameraPose, Heading, Kind, Look, Moment, Occluder, Shown, Target};
+pub use keys::notches;
 pub use mode::{ViewMode, ViewPrefs};
 pub use rig::Rig;
 pub use roll::on_screen;

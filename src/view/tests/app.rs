@@ -51,7 +51,7 @@ fn engine() -> App {
 
 /// Puts a wall behind a turned player body and a camera that is a child of that body in a
 /// game. Returns the game and the camera.
-fn game() -> (App, Entity) {
+pub(super) fn game() -> (App, Entity) {
     let mut app = engine();
     let body = Transform::from_xyz(4.0, 0.9, 2.0).with_rotation(Quat::from_rotation_y(0.5));
     let world = app.world_mut();
@@ -75,7 +75,7 @@ fn camera_at(app: &App, camera: Entity) -> Vec3 {
 }
 
 /// Runs `frames` frames of the game.
-fn play(app: &mut App, frames: usize) {
+pub(super) fn play(app: &mut App, frames: usize) {
     (0..frames).for_each(|_| app.update());
 }
 

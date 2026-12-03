@@ -1,7 +1,7 @@
-//! Tests of the rule of the ground: heaps of one material merge, a full cube refuses, and a take
-//! gets a tool whole or the part of a heap asked.
+//! Tests of the rule of the ground: heaps of one material merge, a full cube refuses, a take gets a
+//! tool whole or the part of a heap asked, and a thing waits before it may be taken.
 
-use super::{CELL_MAX, MERGE, Pile, Placed};
+use super::{CELL_MAX, MERGE, Pile, Placed, WAIT};
 use crate::ids::BodyId;
 use crate::log::PlayerId;
 use crate::wire::{HEAP, Lying, TOOL};
@@ -109,4 +109,20 @@ fn ids_grow_and_survive_a_new_pile() {
     again.told(Lying { mass: 4.0, ..b });
     assert_eq!(again.lying.len(), 2);
     assert_eq!(again.get(2).map(|l| l.mass), Some(4.0));
+}
+
+/// A thing may be taken [`WAIT`] seconds after it was put down, not before, and a heap that grows
+/// waits again from the drop that grew it.
+#[test]
+fn a_thing_waits_before_it_is_taken() {
+    let mut pile = Pile::default();
+    let first = laid(pile.lay(thing(HEAP, 1, 1.0, 0.0)));
+    assert!(!first.ready(10.0 + WAIT - 0.5) && first.ready(10.0 + WAIT));
+    let later = Lying {
+        since: 30.0,
+        ..thing(HEAP, 1, 1.0, 0.5)
+    };
+    let grown = laid(pile.lay(later));
+    assert_eq!((grown.id, grown.since), (first.id, 30.0));
+    assert!(!grown.ready(31.0) && grown.ready(30.0 + WAIT));
 }

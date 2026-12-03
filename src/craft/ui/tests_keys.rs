@@ -116,11 +116,11 @@ fn make_leads_the_workshop() {
 }
 
 /// The legend of each pane names Tab, the arrows it reads and the number keys of the hotbar, each
-/// with a word, and the pack names Shift with the drop key. No hint is said twice.
+/// with a word, and the pack names Ctrl with the drop key. No hint is said twice.
 #[test]
 fn every_move_is_in_the_legend() {
     let sides = ["Tab", "Left Right", "Up Down", "1-6"].as_slice();
-    let wanted = [["Tab", "Arrows", "1-6", "Shift X"].as_slice(), sides, sides];
+    let wanted = [["Tab", "Arrows", "1-6", "Ctrl Q"].as_slice(), sides, sides];
     for ((pane, category), keys) in PANES.into_iter().zip(wanted) {
         let legend = read(&of(pane, category));
         for (at, (words, key)) in legend.iter().enumerate() {

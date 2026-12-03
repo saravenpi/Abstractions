@@ -6,7 +6,7 @@
 //! ```text
 //! +- goal ------------------------------------------------------------------------+
 //! | [route] Step 3 of 15: Stone in hand        Quests [###-------] 2 of 15  [Skip X] |
-//! |         Look at a rock and press F                                              |
+//! |         Look at a rock and hold left click                                      |
 //! +---------------------------------------------------------------------------------+
 //! +- shelf ---------------------+   +- panel ---------------------------------------+
 //! | [Quests <-] [Achievements ->]|   | [#] Stone in hand            (fixed)          |

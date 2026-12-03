@@ -22,6 +22,7 @@ mod snout;
 mod socket;
 mod teeth;
 mod tune;
+pub mod zone;
 
 pub use coat::{Cover, accent, cover, tissue};
 pub use far::far;

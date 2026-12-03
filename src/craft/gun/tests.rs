@@ -1,6 +1,6 @@
 //! Unit tests for firearm ballistics energy, reload preference, firing wear, and ADS blend math.
 
-use super::ads::{ads_fov_scale, ads_step};
+use super::ads::{ads_fov_scale, ads_step, step_recoil};
 use super::ballistics::bullet_energy;
 use super::reload::{consume_round, finish_reload};
 use super::{Gun, GunKind, GunState};
@@ -79,4 +79,27 @@ fn ads_blend_and_fov_scale_math() {
     assert!(up > 0.0 && up < 1.0, "{up}");
     let down = ads_step(1.0, false, 0.1);
     assert!(down > 0.0 && down < 1.0, "{down}");
+}
+
+/// The recoil spring of the hardest gun climbs at a burst of three shots, never past its bound,
+/// and comes back to rest within a second, whatever the frame rate.
+#[test]
+fn recoil_returns_to_rest() {
+    let kick = GunKind::Launcher.stats().kick;
+    for fps in [30.0_f32, 60.0, 144.0] {
+        let mut state = GunState::default();
+        for _ in 0..3 {
+            state.recoil_vel += 2.6 * kick;
+            state.recoil = (state.recoil + 0.35 * kick).min(1.2);
+        }
+        for _ in 0..fps as usize {
+            step_recoil(&mut state, 1.0 / fps);
+            assert!(
+                (-0.15..=1.5).contains(&state.recoil),
+                "{fps} fps: {state:?}"
+            );
+        }
+        let still = state.recoil.abs() < 1e-3 && state.recoil_vel.abs() < 1e-2;
+        assert!(still, "{fps} fps: still kicking {state:?}");
+    }
 }

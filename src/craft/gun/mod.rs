@@ -5,7 +5,9 @@ pub mod ads;
 pub mod ballistics;
 mod blast;
 mod boom;
+mod casing;
 pub mod fire;
+mod flash;
 mod forge;
 mod forge_parts;
 pub mod impact;
@@ -54,7 +56,48 @@ fn firing() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         .after(ViewSet::Rig)
 }
 
-/// Registers firearm state, shot events, ADS zoom, firing, and bullet ballistics.
+/// Returns the systems that build the flame of the flashes and the pool of casings once the meshes
+/// and the materials exist.
+fn muzzle_looks() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    (flash::build, casing::spawn)
+        .run_if(resource_exists::<Assets<Mesh>>)
+        .run_if(resource_exists::<Assets<StandardMaterial>>)
+}
+
+/// Returns the systems that follow a shot: the flash fades by the frame, the casings are thrown and
+/// fly while any lies, the shots of the other players included.
+fn after_shot() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    (
+        flash::fade.run_if(any_with_component::<MuzzleFlash>),
+        casing::eject
+            .run_if(on_message::<ShotFired>)
+            .run_if(resource_exists::<casing::Casings>),
+        casing::roll.run_if(casing::lying).run_if(landed),
+    )
+        .chain()
+        .after(fire::fire)
+}
+
+/// Returns the flight of the rounds: once the transforms of this frame are placed, while a round
+/// flies and the colliders it meets are built.
+fn tracing() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    ballistics::step_tracers
+        .after(TransformSystems::Propagate)
+        .run_if(playing)
+        .run_if(any_with_component::<BulletTracer>)
+        .run_if(resource_exists::<avian3d::collider_tree::ColliderTrees>)
+}
+
+/// Run condition: the anchor and the ground a casing falls on exist.
+fn landed(
+    anchor: Option<Res<crate::space::Anchor>>,
+    terrain: Option<Res<crate::world::Terrain>>,
+) -> bool {
+    anchor.is_some() && terrain.is_some()
+}
+
+/// Registers firearm state, shot events, ADS zoom, firing, the flash, the casings, and bullet
+/// ballistics.
 pub fn plugin(app: &mut App) {
     app.init_resource::<GunState>()
         .add_message::<ShotFired>()
@@ -64,10 +107,13 @@ pub fn plugin(app: &mut App) {
         .add_message::<crate::avatar::strike::Hit>()
         .add_message::<crate::avatar::blow::Blow>()
         .add_message::<crate::effects::Quake>()
+        .add_message::<crate::render::CameraShake>()
+        .add_systems(OnEnter(crate::screens::Screen::Gameplay), muzzle_looks())
         .add_systems(
             Update,
             (
                 firing(),
+                after_shot(),
                 ads::decay.run_if(playing),
                 ads::ads_fov.after(ViewSet::Rig).run_if(playing),
                 shoot::spawn_tracers
@@ -77,12 +123,5 @@ pub fn plugin(app: &mut App) {
                     .run_if(resource_exists::<Assets<StandardMaterial>>),
             ),
         )
-        .add_systems(
-            PostUpdate,
-            ballistics::step_tracers
-                .after(TransformSystems::Propagate)
-                .run_if(playing)
-                .run_if(any_with_component::<BulletTracer>)
-                .run_if(resource_exists::<avian3d::collider_tree::ColliderTrees>),
-        );
+        .add_systems(PostUpdate, tracing());
 }

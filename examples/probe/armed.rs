@@ -1,7 +1,7 @@
 //! The robot with something in its hands. The opening of the wingsuit off a cliff with a tool in
 //! the hands: the hand slings the tool over the back first, and the arms spread once it let go.
 //! Shot as the other openings, with the tool in hand or not on each `PROBE glide` line. And every
-//! gun held in third person at the base, at the hip and at the aim.
+//! gun held in third person at the base, at the hip and at the aim, and fired from the aim.
 
 use abstractions::craft::Pack;
 use abstractions::craft::gun::{GunKind, KINDS};
@@ -10,8 +10,9 @@ use abstractions::craft::pack::{BAR_SLOTS, SlotEntry};
 
 use super::*;
 
-/// Frames each gun is held for: drawn, shot at the hip, raised to the aim and shot again.
-const GUN_FRAMES: u32 = 90;
+/// Frames each gun is held for: drawn, shot at the hip, raised to the aim, fired, and shot again
+/// at the aim once still.
+const GUN_FRAMES: u32 = 110;
 
 /// A run off a cliff with the first swung tool of the hotbar drawn: the slot held over the first
 /// two frames, then the robot 160 m over the ground at 8.5 m/s and the jump key pressed at once.
@@ -53,8 +54,8 @@ fn gun_slot(pack: &Pack) -> Option<(usize, u32)> {
     pack.grid.iter().take(BAR_SLOTS).enumerate().find_map(gun)
 }
 
-/// Puts a gun of `kind` in the hotbar: the first gun there turned into that kind, or else a new
-/// one kept in the first free slot. Returns false when no slot of the hotbar takes it.
+/// Puts a loaded gun of `kind` in the hotbar: the first gun there turned into that kind, or else a
+/// new one kept in the first free slot. Returns false when no slot of the hotbar takes it.
 fn arm(world: &mut World, kind: GunKind) -> bool {
     let mut pack = world.resource_mut::<Pack>();
     if gun_slot(&pack).is_none() {
@@ -67,6 +68,8 @@ fn arm(world: &mut World, kind: GunKind) -> bool {
         return false;
     };
     gun.kind = kind;
+    gun.loaded = kind.stats().capacity;
+    gun.ammo = Some(Mineral::Basalt);
     true
 }
 
@@ -84,7 +87,11 @@ fn disarm(world: &mut World) {
 /// Every gun kind in the hands in third person at the base, each at the hip then at the aim:
 /// shots `g01-<n>-<kind>-hip` and `g01-<n>-<kind>-aim`. Look for the barrel pointing where the
 /// robot looks, the right hand on the grip behind the trigger, the stock behind it at the
-/// shoulder for long guns, the left hand under the fore end, and the bow in the left hand.
+/// shoulder for long guns, the left hand under the fore end, and the bow in the left hand. From
+/// the aim each gun fires: `-flash` the frame after the trigger, with the flame and the light at
+/// the muzzle, `-recoil` mid-kick with the gun pushed back and climbing, `-loose` the frame after
+/// a drawn bow or a charged beam lets go, and `-impact` with the dust or sparks where the round
+/// struck and, for the rifle and the carbine, a brass casing in the air or on the ground.
 pub fn armed_guns(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let Some(base) = world.get_resource::<Base>().copied() else {
         return Act::Fail("no home base".into());
@@ -109,8 +116,14 @@ pub fn armed_guns(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     match step {
         40 => shot(world, &format!("{name}-hip")),
         45 => mouse(world, MouseButton::Right, true),
-        85 => shot(world, &format!("{name}-aim")),
-        89 => mouse(world, MouseButton::Right, false),
+        50 => mouse(world, MouseButton::Left, true),
+        51 => shot(world, &format!("{name}-flash")),
+        55 => shot(world, &format!("{name}-recoil")),
+        70 => mouse(world, MouseButton::Left, false),
+        71 => shot(world, &format!("{name}-loose")),
+        80 => shot(world, &format!("{name}-impact")),
+        105 => shot(world, &format!("{name}-aim")),
+        109 => mouse(world, MouseButton::Right, false),
         _ => {}
     }
     Act::Wait

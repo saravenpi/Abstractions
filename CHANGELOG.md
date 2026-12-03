@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Guns fire with a flash of flame at the muzzle for three frames, smoke, and a small kick of the camera, harder for a harder gun. The rifle and the carbine throw a brass casing out to the right at each round; it bounces, settles and lies on the ground for a few seconds.
 - Bullets, pellets, bolts and arrows show where they hit. Rock and ore throw sparks, stone chips and a puff of dust; earth, sand and snow a spray of dirt in the colour of the ground; trees splinters; water a splash; an animal a spurt of its blood; the ship, the base and other robots sparks. Explosive, fire, poison, shock and sleep rounds keep their coloured flecks over it. The shots of other players show it too.
 - Recipes are learnt by carrying their key material: the Workshop starts with the hand recipes and what your kit makes, and the first copper you pick up teaches the copper pickaxe, the chest and more, each told by a toast. The next pickaxe is always listed as a goal, "Learn it: carry copper", and the list ends on how many recipes are left to learn.
 - The hint under a missing ingredient is written for the planet you stand on: "Dig 0.6 m down here: aim at the ground and press H", "Break it off the rocks here", or "Not on this world" with where it lies. An ingredient that is itself made has a "Go to" button, key G, that opens its recipe in place of "Make it in the Basics tab".

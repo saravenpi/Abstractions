@@ -4,18 +4,18 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::ads::{FLASH_INTENSITY, ads_step};
+use super::ads::ads_step;
+use super::flash::{FlashLook, camera_kick, flash, smoke};
 use super::reload::{LOAD_KEY, RELOAD_KEY, consume_round, tick_reload};
 use super::sight::{Sight, toward};
 use super::trigger::{Finger, cone, pull, spread_dir};
-use super::{Ammo, GunKind, GunState, Load, MuzzleFlash, ShotFired};
+use super::{Ammo, GunKind, GunState, Load, ShotFired};
 use crate::combat::tune::DRAW_COST;
 use crate::condition::{Stamina, luck};
 use crate::craft::Pack;
 use crate::craft::matter::Mineral;
 use crate::effects::Fling;
-use crate::render::GameCamera;
-use crate::screens::Screen;
+use crate::render::{CameraShake, GameCamera};
 use crate::view::CameraPose;
 
 /// Inputs and camera read by [`fire`].
@@ -35,6 +35,8 @@ pub struct FireIo<'w, 's> {
     cameras: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     /// What the ray of the view meets, for the point the crosshair aims at.
     sight: Sight<'w, 's>,
+    /// The look of the flame of a muzzle flash, once built.
+    look: Option<Res<'w, FlashLook>>,
 }
 
 /// Message writers used when a firearm discharges.
@@ -48,6 +50,8 @@ pub struct FireOut<'w> {
     flings: MessageWriter<'w, Fling>,
     /// What the draw of a bow spends.
     stamina: Option<ResMut<'w, Stamina>>,
+    /// The kick a shot gives the camera.
+    kicks: MessageWriter<'w, CameraShake>,
 }
 
 /// Spends the stamina of a draw of `power` of a full one when a gun of `kind` shoots arrows.
@@ -58,42 +62,24 @@ fn tire(out: &mut FireOut, kind: GunKind, power: f32) {
     }
 }
 
-/// Spawns the warm muzzle light and dark gunsmoke puff at `origin` along `dir`.
+/// Shows the muzzle of a shot of a gun of `kind` at `origin` along `way`, picked by `seed`: the
+/// flash, longer for a harder gun, its smoke, and the kick of the camera. A bow flashes nothing
+/// and smokes nothing.
 fn muzzle_fx(
-    commands: &mut Commands,
-    flings: &mut MessageWriter<Fling>,
-    origin: Vec3,
-    dir: Vec3,
+    io: &mut FireIo,
+    out: &mut FireOut,
+    kind: GunKind,
+    (origin, way): (Vec3, Vec3),
     seed: u32,
 ) {
-    let light = PointLight {
-        intensity: FLASH_INTENSITY,
-        range: 10.0,
-        radius: 0.12,
-        color: Color::srgb(1.0, 0.72, 0.35),
-        shadow_maps_enabled: false,
-        ..default()
-    };
-    let at = Transform::from_translation(origin);
-    let flash = MuzzleFlash { age: 0.0 };
-    commands.spawn((flash, light, at, DespawnOnExit(Screen::Gameplay)));
-    let (u, v) = dir.any_orthonormal_pair();
-    let (at, colour, wet, tag) = (origin, [0.22, 0.22, 0.24], false, None);
-    for k in 0..4u32 {
-        let rx = luck(seed ^ k.wrapping_mul(0x9e37) ^ 0x51) * 2.0 - 1.0;
-        let ry = luck(seed ^ k.wrapping_mul(0x9e37) ^ 0xa3) * 2.0 - 1.0;
-        let puff = (dir + (u * rx + v * ry) * 0.35).normalize_or(dir);
-        let velocity = puff * (2.6 + 1.4 * luck(seed ^ k ^ 0x3c));
-        let radius = 0.028 + 0.008 * k as f32;
-        flings.write(Fling {
-            at,
-            velocity,
-            radius,
-            colour,
-            wet,
-            tag,
-        });
+    let stats = kind.stats();
+    out.kicks.write(camera_kick(stats.kick));
+    if stats.ammo == Ammo::Arrow {
+        return;
     }
+    let size = (0.7 + 0.3 * stats.kick) * (0.8 + 0.4 * luck(seed ^ 0x6d));
+    flash(&mut io.commands, io.look.as_deref(), (origin, way), size);
+    smoke(&mut out.flings, origin, way, seed);
 }
 
 /// Returns where the view is and where it looks: the posed view of this frame, else the camera.
@@ -162,7 +148,7 @@ fn emit_shot(
             power,
         });
     }
-    muzzle_fx(&mut io.commands, &mut out.flings, origin, way, seed);
+    muzzle_fx(io, out, kind, (origin, way), seed);
 }
 
 /// Handles local firearm ADS, reload, the pick of the kind of round, and firing while the player has

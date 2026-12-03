@@ -97,8 +97,5 @@ pub const RING_LOOK: (f32, f32) = (1.0, 1.0);
 /// least metres.
 pub const DROP: (f32, f32) = (1.5, 1.0);
 
-/// Metres between two reads of the ground along a run.
-pub const RUN_STEP: f32 = 1.0;
-
 /// How hard the roar of an animal that grows enraged is pushed: the most a cry takes.
 pub const ROAR_FORCE: u8 = 3;

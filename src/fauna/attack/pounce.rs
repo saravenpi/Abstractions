@@ -11,7 +11,7 @@ use super::boss_mind::BossMind;
 use super::brace::hold;
 use super::fight::Rhythm;
 use super::fight::brain::Brain;
-use super::fight::brain::ground::under;
+use super::fight::brain::ground::felt;
 use super::fight::brain::open::{Start, open, roar};
 use super::fight::brain::read::Watch;
 use super::fight::seat::{Robot, seat, target};
@@ -94,7 +94,7 @@ fn heed(
         roar(&mut f.calls, &f.anchor, beast, (species, rung));
     }
     let (gap, facing) = shape(beast, foe);
-    let winding = going.is_some_and(|a| a.t < a.wind + a.hold);
+    let winding = going.is_some_and(|a| a.t < a.thrown());
     let read = f.rhythm.read();
     brain.watch(facing.dot(gap.normalize_or_zero()), (&read, winding), dt);
 }
@@ -115,7 +115,7 @@ fn begin(
         read: f.rhythm.read(),
     };
     let commands = &mut f.commands;
-    under(beast, species, &f.terrain, |floor| {
+    felt(beast, &f.terrain, |floor| {
         open(
             commands,
             (entity, beast, brain),

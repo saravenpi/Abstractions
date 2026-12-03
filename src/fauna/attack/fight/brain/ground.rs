@@ -1,13 +1,14 @@
 //! The ground a fight is on. A waiting animal circles only where the ring around the robot stays on
-//! ground it can stand on: no point over a ledge, none outside the chamber of its cave. A run at the
-//! robot starts only along clear ground: no drop and no rock or trunk across its line.
+//! ground it can stand on: no point over a ledge, none outside the chamber of its cave. The ground
+//! each move needs is read through [`Ground`] (see `super::super::moves::fits`).
 
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
-use super::tune::{DROP, RUN_STEP};
+use super::super::super::area::Ground;
+use super::tune::DROP;
 use crate::fauna::beast::Beast;
 use crate::fauna::cave::{CaveBound, floor_or};
-use crate::fauna::mind::ring::{SLOTS, way};
+use crate::fauna::mind::ring::slot;
 use crate::life::Species;
 use crate::world::Terrain;
 
@@ -27,25 +28,6 @@ impl Floor<'_> {
     pub fn safe(&self, from: f32, to: Vec2) -> bool {
         let inside = self.cave.is_none_or(|c| to.distance(c.center) <= c.radius);
         inside && (self.ground)(to) > from - self.drop
-    }
-
-    /// Returns true when a run from `from` to `to` keeps on ground the animal stands on, read every
-    /// [`RUN_STEP`] metres, and passes no solid thing: `solid` gives the free metres along each way
-    /// of the ring of the animal.
-    pub fn clear(&self, (from, to): (Vec3, Vec3), solid: &[f32; SLOTS]) -> bool {
-        let run = (to - from).xz();
-        let steps = (run.length() / RUN_STEP).ceil().max(1.0) as u32;
-        let mut height = (self.ground)(from.xz());
-        for k in 1..=steps {
-            let at = from.xz() + run * (k as f32 / steps as f32);
-            if !self.safe(height, at) {
-                return false;
-            }
-            height = (self.ground)(at);
-        }
-        let dir = run.normalize_or_zero();
-        let slot = (0..SLOTS).max_by(|a, b| way(*a).dot(dir).total_cmp(&way(*b).dot(dir)));
-        slot.is_none_or(|s| solid[s] >= run.length())
     }
 }
 
@@ -112,4 +94,16 @@ pub fn under<R>(
         drop: (DROP.0 * species.body.height).max(DROP.1),
     };
     then(&floor)
+}
+
+/// Returns what `then` makes of the ground the moves of `beast` over `terrain` need: the floor of its
+/// chamber or the drawn ground, the solid things its whiskers felt, and its cave.
+pub fn felt<R>(beast: &Beast, terrain: &Terrain, then: impl FnOnce(&Ground) -> R) -> R {
+    let height = |p: Vec2| floor_or(beast.cave.as_ref(), p, |q| beast.spot.ground(terrain, q));
+    let free = |way: Vec2| beast.wits.mind.solid[slot(way)];
+    then(&Ground {
+        height: &height,
+        free: &free,
+        cave: beast.cave.as_ref(),
+    })
 }

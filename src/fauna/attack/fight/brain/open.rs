@@ -1,22 +1,22 @@
 //! The start of a move by an animal that holds a turn: the brain picks it among the moves the body
-//! has, the place fits and the ground allows, draws whether it holds or feints, and stretches it when
-//! the animal is tired. Its voice tells when it grows enraged.
+//! has, the place fits and the ground has room for, draws whether it holds or feints, and stretches
+//! it when the animal is tired. Its voice tells when it grows enraged.
 
 use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
+use super::super::super::area::Ground;
 use super::super::super::foe::shape;
 use super::super::super::span::Drawn;
 use super::super::super::timing::Attacking;
 use super::super::super::tune::RUN_SLACK;
 use super::super::moves::Move;
 use super::super::tune::{Dial, ROLL};
-use super::ground::Floor;
+use super::Brain;
 use super::pick::{Situation, pick};
 use super::read::Read;
 use super::tune::{ROAR_FORCE, TIRED_SLOW};
 use super::vary::{odds, vary};
-use super::{Brain, Class, class};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::fauna::beast::Beast;
@@ -42,20 +42,19 @@ pub struct Start {
 }
 
 /// Returns the move `beast` of `species` with `brain` makes at the robot at `foe` in its frame on
-/// `floor`: among those its body has, its place fits and, for a run, the ground lets it run, the one
-/// its clock rolls by their weights.
+/// `ground` under `gravity`: among those its body has, its place fits and the ground has room for,
+/// the one its clock rolls by their weights.
 fn choose(
     (beast, brain): (&Beast, &Brain),
     species: &Species,
-    (foe, floor): (Vec3, &Floor),
-    read: Read,
+    (foe, ground): (Vec3, &Ground),
+    (read, gravity): (Read, f32),
 ) -> Option<Move> {
     let (gap, facing) = shape(beast, foe);
     let drawn = Drawn::of(beast, species);
-    let broken = beast.wits.broken;
-    let line = (beast.motion.root.at, foe);
-    let runs = |m: &Move| class(*m) != Class::Run || floor.clear(line, &beast.wits.mind.solid);
-    let fits = |m: &Move| m.can(species, broken) && m.kind().fits(&drawn, (gap, facing)) && runs(m);
+    let (broken, root) = (beast.wits.broken, beast.motion.root.at);
+    let placed = |m: &Move| m.can(species, broken) && m.fits(&drawn, (gap, facing), gravity);
+    let fits = |m: &Move| placed(m) && m.room(ground, &drawn, (root, gap), gravity);
     let situation = Situation {
         cos: facing.dot(gap.normalize_or_zero()),
         behind: brain.behind,
@@ -92,7 +91,7 @@ fn begin(
     );
     let mut begun = Attacking::varied(mv, maker, world, (hold, feint));
     begun.recover *= slow;
-    if mv.kind().dashes() && !feint {
+    if mv.dashes() && !feint {
         let gap = (foe - beast.motion.root.at).xz().length();
         let run = RUN_SLACK * gap / species.history.speed.max(0.1);
         begun.active = begun.active.max(run);
@@ -102,15 +101,16 @@ fn begin(
 }
 
 /// Starts the move the brain of the animal `entity` picks at the robot at `foe` in its frame on
-/// `floor`, if any fits; with none, the animal turns to face the robot.
+/// `ground`, if any fits; with none, the animal turns to face the robot.
 pub fn open(
     commands: &mut Commands,
     (entity, beast, brain): (Entity, &Beast, &mut Brain),
     species: &Species,
-    (foe, floor): (Vec3, &Floor),
+    (foe, ground): (Vec3, &Ground),
     start: &Start,
 ) {
-    let Some(mv) = choose((beast, brain), species, (foe, floor), start.read) else {
+    let read = (start.read, start.gravity);
+    let Some(mv) = choose((beast, brain), species, (foe, ground), read) else {
         return;
     };
     let begun = begin(mv, (beast, brain), species, (foe, start));

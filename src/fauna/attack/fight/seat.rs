@@ -70,7 +70,7 @@ pub fn target(f: &Fight, beast: &Beast, (robot, here, _): Robot) -> Target {
 /// Returns `attack` as the turns see it at `dial`.
 fn swung(attack: &Attacking, dial: &Dial) -> Swung {
     Swung {
-        dash: attack.kind.dashes(),
+        dash: attack.mv.dashes(),
         late: committed(attack, dial),
         ranged: false,
         feint: attack.feint,

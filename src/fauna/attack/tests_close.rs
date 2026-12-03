@@ -10,24 +10,26 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::{DVec3, Vec3Swizzles};
 use bevy::prelude::*;
 
-use super::fight::brain::ground::Floor;
+use super::fight::moves::Move;
 use super::kinds::Kind;
 use super::limbs::Broken;
 use super::pounce::attack;
+use super::rig::{G, flat, on, open};
 use super::span::Drawn;
 use super::timing::Attacking;
 use crate::audio::{Impact, Sound};
 use crate::avatar::blow::Blow;
 use crate::combat::{Evade, Swing};
 use crate::fauna::beast::Beast;
-use crate::fauna::mind::ring::SLOTS;
 use crate::fauna::rig::app_of;
+use crate::fauna::rig::planet;
 use crate::fauna::senses::{Focus, Stance};
 use crate::fauna::stage::{put, run};
 use crate::fauna::walk::walk;
 use crate::fauna::want::Lead;
 use crate::life::Species;
 use crate::life::body::Locomotion;
+use crate::life::body::frames;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
 use crate::space::Clock;
 use crate::world::Terrain;
@@ -153,33 +155,39 @@ fn a_standing_animal_goes_for_a_robot_too_near() {
     assert!(blows > 0, "no blow on a robot {} m off", reach + 2.0);
 }
 
-/// Returns the ledge fixture: flat ground that drops 4 m past `x = 5`.
-fn ledge(p: Vec2) -> f32 {
-    if p.x > 5.0 { -4.0 } else { 0.0 }
-}
-
-/// A charge at a robot across the ledge is refused, one along the top of it is not, and one into a
-/// rock 3 m ahead is refused even on flat ground.
+/// The largest animal of the rig planet refuses a charge at a robot past a 4 m drop one body length
+/// ahead, but charges a robot on the near side of it, and on flat ground charges no robot past a
+/// rock its whiskers felt.
 #[test]
 fn a_charge_over_a_ledge_is_refused() {
-    let floor = Floor {
-        ground: &ledge,
-        cave: None,
-        drop: 1.5,
+    let (_, _, life) = planet(true);
+    let life = life.expect("the home planet lives");
+    let boss = life
+        .species
+        .iter()
+        .find(|s| s.boss)
+        .expect("a largest animal");
+    let rest = frames(&boss.body.parts);
+    let drawn = Drawn {
+        body: &boss.body,
+        rest: &rest,
     };
-    let open = [f32::INFINITY; SLOTS];
-    let from = Vec3::ZERO;
+    let edge = 1.5 * boss.body.length;
+    let ledge = move |p: Vec2| if p.x > edge { -4.0 } else { 0.0 };
+    let ground = on(&ledge, &open, None);
+    let (past, near) = (Vec2::X * (edge + 6.0), Vec2::X * 0.4 * edge);
     assert!(
-        !floor.clear((from, Vec3::new(9.0, -4.0, 0.0)), &open),
+        !Move::Charge.room(&ground, &drawn, (Vec3::ZERO, past), G),
         "ran off the ledge"
     );
     assert!(
-        floor.clear((from, Vec3::new(0.0, 0.0, -9.0)), &open),
-        "refused flat ground"
+        Move::Charge.room(&ground, &drawn, (Vec3::ZERO, near), G),
+        "refused the near side"
     );
-    let rock = [3.0; SLOTS];
+    let rock = |_: Vec2| 0.2 * edge;
+    let blocked = on(&flat, &rock, None);
     assert!(
-        !floor.clear((from, Vec3::new(0.0, 0.0, -9.0)), &rock),
+        !Move::Charge.room(&blocked, &drawn, (Vec3::ZERO, past), G),
         "ran into a rock"
     );
 }

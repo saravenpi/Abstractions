@@ -2,7 +2,7 @@
 //! wait is over, it picks a combo by where the robot is (`super::fight::combo`), then starts each
 //! step in turn: one of its own attacks, or a move of its body, which it cuts short to go on with the
 //! combo. A step that does not reach the robot yet waits for it while the animal closes in, then is
-//! dropped. A run starts only along clear ground. Between combos it stalks the robot close,
+//! dropped. A step starts only where the ground has room for it. Between combos it stalks the robot close,
 //! circling; it never stands off. Its attacks track the robot through their wind-up, commit by the
 //! level of the "Combat" setting and aim where the robot was going. A move of its body may hold at its
 //! peak or feint as the brain draws it, and an enraged animal makes the combos of its wounded phase.
@@ -12,10 +12,10 @@ use bevy::prelude::*;
 use super::boss::{BossCtx, Fighting, Scene};
 use super::boss_foe::{pick_special, reaches};
 use super::boss_mind::{BossMind, BossSpecial};
-use super::fight::brain::ground::under;
+use super::fight::brain::ground::felt;
 use super::fight::brain::tune::{DODGY, EARLY_TWICE, TIRED_SLOW};
 use super::fight::brain::vary::{odds, vary};
-use super::fight::brain::{Class, class, committed, late, special};
+use super::fight::brain::{committed, late, special};
 use super::fight::combo::{Band, Step, band, choose};
 use super::fight::moves::Move;
 use super::fight::plan::Plan;
@@ -98,7 +98,7 @@ fn plan(mind: &mut BossMind, beast: &Beast, species: &Species, scene: &Scene) ->
 }
 
 /// Returns true when the step `step` of `beast` of `species` reaches the robot of `scene` now on the
-/// ground of `terrain`: a run only along ground it stands on and past no solid thing.
+/// ground of `terrain`, which has room for it: a charge needs the run its body charge needs.
 fn ready(
     step: Step,
     (beast, species): (&Beast, &Species),
@@ -106,22 +106,17 @@ fn ready(
     terrain: &Terrain,
 ) -> bool {
     let (gap, facing) = shape(beast, scene.foe.1);
-    let broken = beast.wits.broken;
-    let runs = match step {
-        Step::Special(special) => special == BossSpecial::Charge,
-        Step::Move(mv) => class(mv) == Class::Run,
+    let (drawn, g) = (Drawn::of(beast, species), scene.gravity);
+    let (reach, body) = match step {
+        Step::Special(s) => {
+            let runs = (s == BossSpecial::Charge).then_some(Move::Charge);
+            (reaches(s, gap.length(), species.body.length), runs)
+        }
+        Step::Move(mv) => (mv.fits(&drawn, (gap, facing), g), Some(mv)),
     };
-    let line = (beast.motion.root.at, scene.foe.1);
-    let clear = || {
-        under(beast, species, terrain, |floor| {
-            floor.clear(line, &beast.wits.mind.solid)
-        })
-    };
-    let reach = match step {
-        Step::Special(special) => reaches(special, gap.length(), species.body.length),
-        Step::Move(mv) => mv.kind().fits(&Drawn::of(beast, species), (gap, facing)),
-    };
-    step.can(species, broken) && reach && (!runs || clear())
+    let at = (beast.motion.root.at, gap);
+    let room = |mv: Move| felt(beast, terrain, |ground| mv.room(ground, &drawn, at, g));
+    step.can(species, beast.wits.broken) && reach && body.is_none_or(room)
 }
 
 /// Returns `mv` begun by the largest animal `beast` with `plan` in `world`, at universe second `now`,
@@ -222,8 +217,7 @@ pub(super) fn stand(
 ) {
     mind.plan.rage.tick(scene.dt);
     let running = mind.active == Some(BossSpecial::Charge) && mind.beat.striking(mind.timer);
-    let planted =
-        (mind.active.is_some() && !running) || attacking.is_some_and(|a| !a.kind.dashes());
+    let planted = (mind.active.is_some() && !running) || attacking.is_some_and(|a| !a.mv.dashes());
     let dial = &mind.plan.dial;
     let fixed = match (mind.active, attacking) {
         (Some(s), _) => late(special(s), (mind.timer, mind.beat.wind), dial),

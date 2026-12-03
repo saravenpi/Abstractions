@@ -1,5 +1,5 @@
-//! Taking: the interact key takes the thing on the ground the robot aims at into the pack, as much as
-//! the pack has room for. The prompt names the thing and its mass.
+//! Taking: the use button takes the thing on the ground the robot aims at into the pack, as much as
+//! the pack has room for, once it is ready to take. The prompt names the thing and its mass.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -10,9 +10,10 @@ use super::{Ground, Note, Shed, Thing};
 use crate::craft::Pack;
 use crate::player::{Aimed, Interact, Verb};
 use crate::settings::{Persistent, Settings};
+use crate::space::Clock;
 
 /// What a take reads: the keys and their bindings, the action the interact key does, the thing
-/// aimed at and the things drawn on the ground.
+/// aimed at, the things drawn on the ground and the universe time.
 #[derive(SystemParam)]
 pub struct Hands<'w, 's> {
     keys: Res<'w, ButtonInput<KeyCode>>,
@@ -20,17 +21,24 @@ pub struct Hands<'w, 's> {
     interact: ResMut<'w, Interact>,
     aim: Res<'w, Aimed>,
     lying: Query<'w, 's, &'static Lies>,
+    clock: Option<Res<'w, Clock>>,
 }
 
 impl Hands<'_, '_> {
-    /// Returns the thing on the ground the robot aims at.
-    fn aimed(&self) -> Option<Lies> {
-        self.lying.get(self.aim.entity?).ok().copied()
+    /// Returns the thing on the ground the robot aims at, when it is ready to take.
+    fn aimed(&self, ground: &Ground) -> Option<Lies> {
+        let lies = self.lying.get(self.aim.entity?).ok().copied()?;
+        let now = self.clock.as_ref().map_or(f64::MAX, |clock| clock.seconds);
+        let ready = ground
+            .pile
+            .get(lies.id)
+            .is_none_or(|lying| lying.ready(now));
+        ready.then_some(lies)
     }
 }
 
 /// Returns the mass room in kilograms allowed by `pack`'s 24+6 slots for ground entry `id`.
-fn slot_room(ground: &Ground, pack: &Pack, id: u64) -> f32 {
+pub(super) fn slot_room(ground: &Ground, pack: &Pack, id: u64) -> f32 {
     let Some(lying) = ground.pile.get(id) else {
         return f32::MAX;
     };
@@ -54,7 +62,7 @@ pub(super) fn take(
     (mut ground, mut pack, mut shed): (ResMut<Ground>, ResMut<Pack>, ResMut<Shed>),
     mut notes: MessageWriter<Note>,
 ) {
-    let Some(lies) = hands.aimed() else {
+    let Some(lies) = hands.aimed(&ground) else {
         return;
     };
     let grams = (lies.mass * 1e3).round() as u32;

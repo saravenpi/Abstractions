@@ -1,8 +1,7 @@
-//! Taking a thrown tool again: only the interact key does it, through the one prompt. A javelin
-//! that lies on the ground is taken, one planted in the ground or stuck in an animal pulled out, when
-//! the robot aims at it within reach.
-//! Walking over a javelin leaves it where it is. One of the robot's own pack goes back to its
-//! hotbar slot whatever the hands hold; one of another player needs empty hands.
+//! Taking a thrown tool again. A javelin that lies on the ground is taken when the robot walks
+//! over it, as in Minecraft, or aims at it within reach and uses it; one planted in the ground or
+//! stuck in an animal is pulled out only through the prompt. One of the robot's own pack goes
+//! back to its hotbar slot whatever the hands hold; one of another player needs empty hands.
 
 use bevy::prelude::*;
 
@@ -12,6 +11,7 @@ use super::input::Robot;
 use super::javelin::tune::{TAKE_AIM, TAKE_REACH};
 use super::tune::PULL;
 use crate::craft::Pack;
+use crate::craft::ground::MAGNET;
 use crate::fauna::Creature;
 use crate::player::{Aimable, Aimed, Interact, Player, Verb};
 use crate::render::GameCamera;
@@ -136,6 +136,30 @@ pub fn take(commands: &mut Commands, body: Entity, spear: &Spear, pack: Option<&
             commands.entity(body).insert(spear.item.clone());
         }
     }
+}
+
+/// Takes back a thrown tool that lies on the ground within [`MAGNET`] metres of the robot, one a
+/// frame, as a thing of the ground is taken by walking over it.
+pub fn sweep(
+    mut commands: Commands,
+    robot: Robot,
+    (players, full): (Query<&Transform, With<Player>>, Query<(), With<Held>>),
+    mut pack: Option<ResMut<Pack>>,
+    spears: Query<(Entity, &Spear, &GlobalTransform)>,
+) {
+    let Some((body, player)) = robot.pair() else {
+        return;
+    };
+    let Ok(at) = players.get(player) else { return };
+    let free = !full.contains(body);
+    let near = |placed: &GlobalTransform| placed.translation().distance(at.translation) <= MAGNET;
+    let Some((entity, spear, _)) = spears.iter().find(|(_, spear, placed)| {
+        spear.rest == Rest::Lying && (free || spear.lent.is_some()) && near(placed)
+    }) else {
+        return;
+    };
+    take(&mut commands, body, spear, pack.as_deref_mut());
+    commands.entity(entity).despawn();
 }
 
 /// Makes each thrown tool a thing to aim at: the box of its shaft, which runs from its point at

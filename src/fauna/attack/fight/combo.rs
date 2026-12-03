@@ -4,13 +4,17 @@
 //! rest short, so the next one follows hard on it. Each step waits its own beat before it starts: the
 //! rhythm changes, so a player who rolls on the beat is caught by a late blow. A dodged charge is
 //! followed by a stomp or another charge, a sweep covers the side a player rolls to, and stomps throw
-//! rings of dust that a player who stands still cannot avoid.
+//! rings of dust that a player who stands still cannot avoid. A roar opens some combos and staggers a
+//! player who stands too close for what follows, a pounce lands into a quake, and a tail spun round
+//! at a player behind is followed by a charge.
 
-use self::BossSpecial::{Charge, Spit, Stomp};
-use self::Step::{Move as M, Special as S};
+use self::BossSpecial::{Charge, Pounce, Quake, Roar, Spit, Stomp};
 use super::super::boss_mind::BossSpecial;
+use super::super::limbs::Broken;
+pub use super::combos::COMBOS;
 use super::moves::Move;
 use super::tune::BOSS_MOVES;
+use crate::life::Species;
 
 /// One step of a combo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,106 +50,19 @@ pub struct Combo {
     pub steps: [Option<(Step, f32)>; 3],
 }
 
-/// Returns a combo of `band` and `phase` of up to three steps.
-const fn combo(band: Band, phase: u8, steps: [Option<(Step, f32)>; 3]) -> Combo {
-    Combo { band, phase, steps }
-}
-
-/// Every combo. The phase 2 combos are faster, longer, and bring the grab: a new attack that hauls a
-/// player who stands close into the stomp that follows.
-pub const COMBOS: [Combo; 14] = [
-    combo(
-        Band::Near,
-        1,
-        [Some((M(Move::Bite), 0.0)), Some((S(Stomp), 0.25)), None],
-    ),
-    combo(
-        Band::Near,
-        1,
-        [
-            Some((M(Move::Swipe), 0.0)),
-            Some((M(Move::Bite), 0.6)),
-            None,
-        ],
-    ),
-    combo(
-        Band::Near,
-        1,
-        [
-            Some((M(Move::Bite), 0.0)),
-            Some((M(Move::Sweep), 0.15)),
-            None,
-        ],
-    ),
-    combo(Band::Near, 1, [Some((S(Stomp), 0.0)), None, None]),
-    combo(
-        Band::Behind,
-        1,
-        [Some((M(Move::Sweep), 0.0)), Some((S(Stomp), 0.2)), None],
-    ),
-    combo(
-        Band::Mid,
-        1,
-        [Some((S(Charge), 0.0)), Some((S(Stomp), 0.2)), None],
-    ),
-    combo(
-        Band::Far,
-        1,
-        [Some((S(Spit), 0.0)), Some((S(Charge), 0.3)), None],
-    ),
-    combo(Band::Far, 1, [Some((S(Spit), 0.0)), None, None]),
-    combo(
-        Band::Near,
-        2,
-        [Some((M(Move::Grab), 0.0)), Some((S(Stomp), 0.1)), None],
-    ),
-    combo(
-        Band::Near,
-        2,
-        [
-            Some((M(Move::Rake), 0.0)),
-            Some((M(Move::Bite), 0.5)),
-            Some((S(Stomp), 0.1)),
-        ],
-    ),
-    combo(
-        Band::Near,
-        2,
-        [Some((S(Stomp), 0.0)), Some((S(Stomp), 0.45)), None],
-    ),
-    combo(
-        Band::Behind,
-        2,
-        [
-            Some((M(Move::Sweep), 0.0)),
-            Some((M(Move::Sweep), 0.35)),
-            Some((S(Stomp), 0.1)),
-        ],
-    ),
-    combo(
-        Band::Mid,
-        2,
-        [
-            Some((S(Charge), 0.0)),
-            Some((S(Charge), 0.2)),
-            Some((S(Stomp), 0.1)),
-        ],
-    ),
-    combo(
-        Band::Far,
-        2,
-        [
-            Some((S(Spit), 0.0)),
-            Some((S(Spit), 0.5)),
-            Some((S(Charge), 0.2)),
-        ],
-    ),
-];
-
 impl Step {
-    /// Returns true for the steps after which the animal rests long: its stomp and its charge.
+    /// Returns true for the steps after which the animal rests long: its stomp, its charge, its
+    /// quake and its pounce.
     pub fn big(self) -> bool {
-        matches!(self, Step::Special(Stomp | Charge))
+        matches!(self, Step::Special(Stomp | Charge | Quake | Pounce))
+    }
+
+    /// Returns true when the body of `species`, its parts broken as `broken`, makes the step.
+    pub fn can(self, species: &Species, broken: Broken) -> bool {
+        match self {
+            Step::Special(special) => special.can(species, broken),
+            Step::Move(mv) => mv.can(species, broken),
+        }
     }
 
     /// Returns the number the move or the special of the step has in a swing.
@@ -164,9 +81,9 @@ pub fn band(
     pick: impl Fn(f32, f32) -> Option<BossSpecial>,
 ) -> Option<Band> {
     Some(match pick(dist, length)? {
-        Stomp if behind => Band::Behind,
-        Stomp => Band::Near,
-        Charge => Band::Mid,
+        Stomp | Quake | Roar if behind => Band::Behind,
+        Stomp | Quake | Roar => Band::Near,
+        Charge | Pounce => Band::Mid,
         Spit => Band::Far,
     })
 }

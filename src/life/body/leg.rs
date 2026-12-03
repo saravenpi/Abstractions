@@ -24,6 +24,12 @@ const WIDEST: f32 = 0.9;
 /// [`HAUNCH`] times this radius at the root fit side by side with room.
 const SPACE: f32 = 0.35;
 
+/// Most distance along the body between the hips of two neighbouring legs of one side, in hip heights,
+/// for a body whose feet would otherwise meet in its stride. Under the 1 hip height at which the motion
+/// model has the legs of a side step together (`fauna::motion::tune::PACE`), with room, so such a body
+/// paces and its legs of a side swing side by side.
+pub const PACED: f32 = 0.8;
+
 /// Root width of a thigh over its plain width: the haunch or the shoulder, wide where it joins the
 /// body and narrowing to the knee.
 const HAUNCH: f32 = 1.3;

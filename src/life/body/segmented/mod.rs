@@ -9,7 +9,7 @@ pub(super) use self::more::arachnid;
 use self::more::mantid;
 use super::frame::aim;
 use super::head::head;
-use super::leg::{LegSpec, legs, spaced, stance};
+use super::leg::{LegSpec, PACED, legs, spaced, stance};
 use super::make::Make;
 use super::piece::piece;
 use super::{Chain, FeatureKind, Knee, Part, PartKind, ShapeKind};
@@ -66,13 +66,15 @@ fn crawler(m: &mut Make) {
 }
 
 /// Builds a crawler of `pairs` segments with one pair of thin, splayed legs on each, a head and feelers.
+/// A segment is at most [`PACED`] hip heights long, so the legs of a side step together: a crawler of
+/// three or four long segments put the feet of neighbouring legs into each other at a run.
 pub(super) fn legged(m: &mut Make, pairs: usize) {
     let s = m.t.size;
-    let link = s / pairs as f32;
     let width = 0.16 * s * m.t.round;
     let leg = 0.4 * s * m.t.reach * m.vary(0.1);
     let splay = 0.55 * leg;
-    let front = Vec3::new(0.0, stance(leg, splay), -0.5 * s);
+    let link = (s / pairs as f32).min(PACED * stance(leg, splay));
+    let front = Vec3::new(0.0, stance(leg, splay), -0.5 * link * pairs as f32);
     let chain = spine(m, front, (pairs, link, width));
     for (rank, &segment) in chain.parts.iter().enumerate() {
         let spec = LegSpec {

@@ -80,7 +80,8 @@ fn pose_of(beast: &Beast, release: bool) -> FaunaPose {
     }
 }
 
-/// Rebuilds `owned` from currently drawn living non-carcass beasts not owned remotely, and fills
+/// Rebuilds `owned` from currently drawn living non-carcass beasts not owned remotely, leaving out
+/// those of the caves, which every machine peoples on its own, and fills
 /// `poses` with those due in this batch given where the `peers` stand. A beast that fades out here is
 /// no longer owned: its pose goes out as a release, so a peer that still sees it takes it over at once.
 fn gather_poses(net: &mut FaunaNet, beasts: &Query<(&Beast, Has<Dead>)>, peers: &[DVec3]) {
@@ -89,7 +90,7 @@ fn gather_poses(net: &mut FaunaNet, beasts: &Query<(&Beast, Has<Dead>)>, peers: 
     net.tick = net.tick.wrapping_add(1);
     for (beast, dead) in beasts {
         let key = beast.lead.key();
-        let skip = dead || matches!(beast.lead, Lead::Carcass { .. });
+        let skip = dead || beast.cave.is_some() || matches!(beast.lead, Lead::Carcass { .. });
         if skip || net.owners.contains_key(&key) {
             continue;
         }

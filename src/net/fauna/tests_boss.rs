@@ -43,6 +43,7 @@ fn boss(app: &mut App) {
         temper: Temper::of(species),
         wits: Wits::of(species),
         fade: Fade::new(Way::In, 0.0),
+        cave: None,
     };
     app.world_mut().spawn((beast, BossMind::new()));
 }

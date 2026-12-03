@@ -17,7 +17,7 @@ use super::beast::{Beast, Part};
 use super::sync::RemoteFauna;
 use super::tune::MAX_STEP;
 use super::want::Lead;
-use super::{CaveBound, Dead, Frozen, near, walk, wing};
+use super::{Dead, Frozen, near, walk, wing};
 use crate::avatar::Avatar;
 use crate::life::Species;
 use crate::life::body::Locomotion;
@@ -79,9 +79,8 @@ pub struct Scratch {
 /// Living beasts that participate in collision response.
 type Living = (Without<Dead>, Without<Frozen>);
 
-/// Query over living beasts with their optional cave bounds.
-type Beasts<'w, 's> =
-    Query<'w, 's, (Entity, &'static mut Beast, Option<&'static CaveBound>), Living>;
+/// Query over living beasts.
+type Beasts<'w, 's> = Query<'w, 's, (Entity, &'static mut Beast), Living>;
 
 /// Returns true for open-air flyers whose world avoidance runs in `wing::clear`.
 fn aloft(locomotion: Locomotion) -> bool {
@@ -103,7 +102,7 @@ fn gather(surround: &Surround, beasts: &Beasts, species: &[Species], scratch: &m
     for t in &surround.remotes {
         scratch.robots.push(surround.anchor.to_frame(t.translation));
     }
-    for (entity, beast, _) in beasts {
+    for (entity, beast) in beasts {
         if matches!(beast.lead, Lead::Carcass { .. })
             || surround
                 .remote
@@ -130,10 +129,10 @@ fn separate_beasts(scratch: &mut Scratch, beasts: &mut Beasts) {
             };
             scratch.actors[i].shift += pa;
             scratch.actors[j].shift += pb;
-            if let Ok((_, mut ba, _)) = beasts.get_mut(scratch.actors[i].entity) {
+            if let Ok((_, mut ba)) = beasts.get_mut(scratch.actors[i].entity) {
                 strip_inward(&mut ba.motion.root.vel.at, pa);
             }
-            if let Ok((_, mut bb, _)) = beasts.get_mut(scratch.actors[j].entity) {
+            if let Ok((_, mut bb)) = beasts.get_mut(scratch.actors[j].entity) {
                 strip_inward(&mut bb.motion.root.vel.at, pb);
             }
         }
@@ -144,7 +143,7 @@ fn separate_beasts(scratch: &mut Scratch, beasts: &mut Beasts) {
 fn separate_robots(scratch: &mut Scratch, species: &[Species], beasts: &mut Beasts) {
     for actor in &mut scratch.actors {
         let spec = &species[actor.species];
-        let Ok((_, mut beast, _)) = beasts.get_mut(actor.entity) else {
+        let Ok((_, mut beast)) = beasts.get_mut(actor.entity) else {
             continue;
         };
         let facing = (beast.motion.root.turn * Vec3::NEG_Z).xz();
@@ -173,7 +172,7 @@ fn finish_beasts(
     let on_surface = surround.anchor.frame == Frame::Surface(surround.location.body);
     let dt = surround.time.delta_secs().min(MAX_STEP);
     for actor in &scratch.actors {
-        let Ok((_, mut beast, cave)) = beasts.get_mut(actor.entity) else {
+        let Ok((_, mut beast)) = beasts.get_mut(actor.entity) else {
             continue;
         };
         let body = &species[actor.species].body;
@@ -188,7 +187,7 @@ fn finish_beasts(
             desired_xz
         };
         apply_shift(
-            (&mut beast, cave),
+            &mut beast,
             body,
             &surround.terrain,
             final_xz - before_xz,

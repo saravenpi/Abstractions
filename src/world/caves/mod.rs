@@ -1,6 +1,7 @@
 //! Procedural subterranean caves: a deterministic planner that reads the ground for the kind of cave
 //! and the slope for its mouth, a merged shell and trimesh collider built off the main thread,
-//! bioluminescent flora, pooled natural lighting, deep mineral nodes, and cave fauna streaming.
+//! bioluminescent flora, pooled natural lighting and deep mineral nodes. Each cave root carries its
+//! plan as a [`Cavern`], which the fauna read to people it.
 
 mod alcove;
 mod branch;
@@ -8,7 +9,6 @@ mod buf;
 mod build;
 mod details;
 mod entrance;
-pub mod fauna;
 mod floor;
 pub mod flora;
 pub mod kind;
@@ -65,8 +65,12 @@ pub use shelter::{inside, keep_rim};
 use crate::render::Warm;
 use crate::screens::Screen;
 use crate::universe::BodyId;
-use crate::world::mesh::Frame as ChunkFrame;
 use crate::world::rocks::{Mineral, RockTaken};
+
+/// The plan of the cave whose root carries it. The root is placed on the frame of the cave, so a
+/// place of the plan is a place under the root.
+#[derive(Component, Debug, Clone)]
+pub struct Cavern(pub CavePlan);
 
 /// One currently streamed cave instance in the world.
 struct LoadedCave {
@@ -74,12 +78,6 @@ struct LoadedCave {
     root: Entity,
     /// Entrance center in planet frame metres.
     entry_planet: DVec3,
-    /// Tangent frame of the cave root.
-    frame: ChunkFrame,
-    /// Spawned cave creature entities.
-    fauna: Vec<Entity>,
-    /// Deterministic layout used for lazy fauna streaming.
-    plan: CavePlan,
 }
 
 /// Resource tracking streamed caves and shared cave materials.
@@ -126,7 +124,7 @@ fn warm(
     warm.add(mesh, glow);
 }
 
-/// Registers procedural cave streaming, building, lighting, mineral syncing and cave fauna systems.
+/// Registers procedural cave streaming, building, lighting and mineral syncing.
 /// The caves stream while the world loads too: a body resumed in a cave finds its floor there when
 /// play begins.
 pub fn plugin(app: &mut App) {
@@ -151,7 +149,6 @@ pub fn plugin(app: &mut App) {
                 (
                     lights::pulse_cave_lights,
                     minerals::sync_taken_nodes.run_if(on_message::<RockTaken>),
-                    fauna::step_cave_fauna,
                 )
                     .run_if(in_state(Screen::Gameplay)),
             ),

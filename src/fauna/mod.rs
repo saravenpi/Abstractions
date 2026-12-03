@@ -5,13 +5,15 @@
 //! `life::herd::Watch` around the local robot. A few times a second the scan spawns the members near
 //! the robot and fades out those that went; every frame the senses fill each one's awareness of the
 //! robots and hunters near it and set its stance, the walk steps it towards its place in its herd
-//! through that stance, and the voice moves its body to the calls it makes.
+//! through that stance, and the voice moves its body to the calls it makes. The streamed caves are
+//! peopled too: their animals are animals like these, bound to the floor of their chamber.
 
 mod ail;
 mod attack;
 mod beast;
 pub mod bleed;
 mod bulk;
+mod cave;
 mod chase;
 mod collide;
 mod cover;
@@ -131,19 +133,6 @@ pub type Live = (With<Creature>, Without<Dead>);
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Frozen;
 
-/// Bounds a cave-dwelling animal to an underground cavern floor, ceiling and horizontal radius.
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct CaveBound {
-    /// Cavern floor elevation in the animal's local frame, in metres.
-    pub floor_y: f32,
-    /// Cavern ceiling elevation in the animal's local frame, in metres.
-    pub ceiling_y: f32,
-    /// Cavern centre in the animal's local frame.
-    pub center: Vec3,
-    /// Horizontal cavern radius in metres.
-    pub radius: f32,
-}
-
 /// The set of the walk, which poses every drawn animal and its parts for the frame: what reads
 /// where an animal is drawn this frame runs after it.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -184,8 +173,8 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 /// Registers what follows the walk each frame: flyers steered clear of colliders, the live herd marks,
-/// the bodies the player meets, once a second the walkers set back on the ground, the near looks and the
-/// footfalls of heavy animals.
+/// the bodies the player meets, once a second the walkers set back on the ground, the near looks, the
+/// footfalls of heavy animals and the peopling of the caves.
 fn after_walk(app: &mut App) {
     app.add_plugins((
         wing::plugin,
@@ -196,5 +185,6 @@ fn after_walk(app: &mut App) {
         detail::plugin,
         mind::whisk::plugin,
         motion::footfall::plugin,
+        cave::plugin,
     ));
 }

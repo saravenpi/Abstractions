@@ -43,6 +43,7 @@ fn add_beast(app: &mut App, species: usize, key: (u64, u8), local: Vec3) {
         species: (sp, species as u16),
         at: (spot, at, Vec3::NEG_Z),
         now: 0.0,
+        cave: None,
     };
     let entity = super::beast::spawn(&mut app.world_mut().commands(), birth, &[], &[]);
     app.update();

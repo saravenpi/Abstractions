@@ -57,6 +57,7 @@ pub(super) fn spawn_walker(
         temper: Temper::of(spec),
         wits: Wits::of(spec),
         fade: Fade::new(Way::In, 0.0),
+        cave: None,
     };
     app.world_mut().spawn(beast).id()
 }

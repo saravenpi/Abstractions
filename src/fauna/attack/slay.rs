@@ -1,5 +1,6 @@
 //! A kill: the animal goes into the kill ledger with where and when, leaves a carcass that every
-//! player sees, and falls where it stood.
+//! player sees, and falls where it stood. An animal of a cave falls on the floor of its chamber and
+//! leaves no carcass to the surface: its carcass is the body lying in the cave.
 
 use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
@@ -11,9 +12,11 @@ use super::slump::Slump;
 use super::tune::LEAN;
 use crate::craft::matter::Grade;
 use crate::fauna::beast::Beast;
+use crate::fauna::cave::floor_or;
 use crate::fauna::herds::Herds;
 use crate::fauna::want::{Lead, carcass_key};
-use crate::life::{Species, hunt};
+use crate::life::Species;
+use crate::life::hunt::{self, Carcass};
 use crate::world::Terrain;
 
 /// What was taken from one carcass and how cleanly its animal was killed.
@@ -72,26 +75,44 @@ pub fn slay(
     let at = beast.spot.planet(beast.motion.root.at).normalize();
     let carcass = hunt::slain(life, (id, slot, beast.index), at, now);
     let key = carcass_key(&carcass);
-    let ground = beast.spot.ground(terrain, beast.motion.root.at.xz());
-    herds.ledger.kill(id, slot, now);
+    let spot = beast.spot;
+    let ground = floor_or(beast.cave.as_ref(), beast.motion.root.at.xz(), |p| {
+        spot.ground(terrain, p)
+    });
+    record(herds, carcass, (kill, beast.cave.is_some()), now);
+    commands
+        .entity(entity)
+        .insert((Dead, fall(beast, species, (key, ground))));
+    if species.boss {
+        told(commands, beast, species);
+    }
+    beast.lead = Lead::Carcass { key, at };
+}
+
+/// Records `carcass`, killed with `kill` at universe time `now`, in the ledger and with how it was
+/// killed; a carcass on the surface also joins the slain that scavengers come to. One in a cave,
+/// `below`, does not: what comes to the slain walks the ground over the cave.
+fn record(herds: &mut Herds, carcass: Carcass, (kill, below): (Grade, bool), now: f64) {
+    let key = carcass_key(&carcass);
+    herds.ledger.kill(carcass.herd, carcass.slot, now);
     herds.carved.push(Carved {
         key,
         taken: 0,
         kill,
     });
-    herds.slain.push(carcass);
-    commands
-        .entity(entity)
-        .insert((Dead, fall(beast, species, (key, ground))));
-    if species.boss {
-        let msg = BossSlain {
-            species: beast.index,
-            name: species.name.clone(),
-            planet: species.id.planet,
-        };
-        commands.queue(move |world: &mut World| {
-            world.write_message(msg);
-        });
+    if !below {
+        herds.slain.push(carcass);
     }
-    beast.lead = Lead::Carcass { key, at };
+}
+
+/// Tells the world that the boss `beast` of `species` is slain.
+fn told(commands: &mut Commands, beast: &Beast, species: &Species) {
+    let msg = BossSlain {
+        species: beast.index,
+        name: species.name.clone(),
+        planet: species.id.planet,
+    };
+    commands.queue(move |world: &mut World| {
+        world.write_message(msg);
+    });
 }

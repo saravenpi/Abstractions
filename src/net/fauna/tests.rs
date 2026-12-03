@@ -193,6 +193,7 @@ pub(super) fn spawn_beasts(app: &mut App, planet: BodyId, pos: DVec3, count: usi
             temper: Temper::of(species),
             wits: Wits::of(species),
             fade: Fade::new(Way::In, 0.0),
+            cave: None,
         });
     }
 }

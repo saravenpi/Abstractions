@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Creatures in caves are real animals: they have a name, you can lock on to them, they block you, they can be hurt, killed and carved, and they enter the field guide. They walk the floor of their chamber, never the hill above it, and glowing species glow in the dark.
+
 ## [0.14.0] - 2026-12-03
 
 ### Added

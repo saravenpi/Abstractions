@@ -10,6 +10,7 @@ use super::stance::{Foe, Me, choose};
 use super::tune::{ALARM, BLOOD_PER_KG, CORNER_PROBE, CORNER_RISE, LOOKOUT};
 use super::{Blood, Drip, Focus, Stance};
 use crate::fauna::beast::Beast;
+use crate::fauna::cave::floor_or;
 use crate::fauna::ground::Heights;
 use crate::life::Species;
 use crate::life::herd::{Herd, HerdState, lookout};
@@ -78,14 +79,14 @@ fn cornered(ground: &dyn Fn(Vec2) -> f32, at: Vec3, threat: Vec3, height: f32) -
 }
 
 /// Returns `stance` and `focus`, turned to flight from what the lookout of herd `own` fled last frame
-/// when the animal itself is calm or wary.
+/// when the animal itself is calm or wary and no `boss`.
 fn alarmed(
     ctx: &Ctx,
-    own: u64,
+    (own, boss): (u64, bool),
     beast: &Beast,
     (stance, focus): (Stance, Option<Focus>),
 ) -> (Stance, Option<Focus>) {
-    let calm = matches!(stance, Stance::Calm | Stance::Wary);
+    let calm = matches!(stance, Stance::Calm | Stance::Wary) && !boss;
     match ctx
         .alarms
         .iter()
@@ -162,15 +163,14 @@ pub fn judge(
     let (own, slot) = beast.lead.key();
     let herd = ctx.herds.iter().find(|h| h.id == own);
     let watch = herd.is_some_and(|h| lookout(h) == slot);
-    let spot = beast.spot;
-    let feet = beast.motion.root.at.xz();
+    let (spot, cave, feet) = (beast.spot, beast.cave, beast.motion.root.at.xz());
     let slant = OnceCell::new();
-    let ground = |p: Vec2| {
+    let mesh = |x: f32, z: f32| ctx.heights.mesh(ctx.terrain, x, z);
+    let surface = |p: Vec2| {
         let slant = slant.get_or_init(|| spot.slant(ctx.terrain, feet));
-        spot.ground_near(ctx.terrain, (slant, p), |x, z| {
-            ctx.heights.mesh(ctx.terrain, x, z)
-        })
+        spot.ground_near(ctx.terrain, (slant, p), mesh)
     };
+    let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
     let senser = senser(beast, species, (watch, ctx.light));
     let air = Air {
         wind: ctx.wind,
@@ -181,11 +181,7 @@ pub fn judge(
     let moods = (ctx.grace, beast.wits.provoked > 0.0);
     let me = me(species, (herd, slot), beast.wits.health.share(), moods);
     let felt = weigh(ctx, (&senser, me, species.body.height), best, &ground);
-    let (stance, focus) = if species.boss {
-        felt
-    } else {
-        alarmed(ctx, own, beast, felt)
-    };
+    let (stance, focus) = alarmed(ctx, (own, species.boss), beast, felt);
     if let Some(f) = felt.1.filter(|_| watch && felt.0 == Stance::Flee) {
         raised.push((own, spot.planet(f.at)));
     }
@@ -194,7 +190,8 @@ pub fn judge(
 }
 
 /// Wears down the grudge of `beast`, points it, wounded, at the den of `herd` nearest it, or the herd's
-/// home, and lets it bleed; an unhurt one keeps no den.
+/// home, and lets it bleed; an unhurt one keeps no den. One in a cave leaves no blood trail: the
+/// trails are painted on the ground over it.
 fn wound(
     ctx: &Ctx,
     (beast, species): (&mut Beast, &Species),
@@ -210,7 +207,7 @@ fn wound(
     let here = beast.spot.planet(beast.motion.root.at);
     let dir = here.normalize();
     beast.wits.den = herd.map(|h| den(h, species, radius, dir).unwrap_or(h.home));
-    if !beast.wits.leaking {
+    if !beast.wits.leaking || beast.cave.is_some() {
         return;
     }
     let ahead = (beast.motion.root.turn * Vec3::NEG_Z)

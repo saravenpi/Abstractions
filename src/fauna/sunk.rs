@@ -1,6 +1,7 @@
 //! The sunk check: how deep the feet of a walking animal stand under the drawn ground, and, once a
 //! second, the walkers whose feet stand more than [`SUNK`] under it set back on it; a dev build also
-//! logs the deepest. No species burrows: a foot under the ground is a defect.
+//! logs the deepest. No species burrows: a foot under the ground is a defect. The ground of an animal
+//! that lives in a cave is the floor of its chamber.
 //!
 //! Only walkers stand on their feet. The feet of a flyer, a swimmer or a floater are where its legs
 //! rested when it came into view, and its plan never moves them: a swimmer drawn on the bed of a lake
@@ -10,6 +11,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 use super::beast::Beast;
+use super::cave::floor_or;
 use super::ground::Heights;
 use super::tune::SUNK;
 use super::{Creature, Dead, Frozen};
@@ -65,9 +67,10 @@ pub fn check(
         if !species.is_some_and(|s| s.body.locomotion == Locomotion::Walk) {
             continue;
         }
-        let spot = beast.spot;
+        let (spot, cave) = (beast.spot, beast.cave);
         let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
-        let ground = |p: Vec2| spot.ground_by(&terrain, p, drawn);
+        let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
         if let Some(deep) = mend(&mut beast, &ground) {
             worst = worst.filter(|w| w.0 >= deep).or(Some((deep, *creature)));
         }

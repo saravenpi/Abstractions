@@ -629,3 +629,11 @@ Failed, not cited:
 - https://realtimevfx.com/t/vfx-tips-from-the-realtimevfx-community/1033 (404)
 - https://www.gamedeveloper.com/design/the-quest-for-the-perfect-telegraph-in-games (a list, no article)
 - https://www.gdcvault.com/play/1023313/Animation-Bootcamp-An-Indie-Approach (another talk)
+
+## Decisions (2026-12-03)
+
+The lead took the proposed answers, since the owner asked for harder fights through more and better
+attacks: Relaxed stays close to today, Normal gains the new moves, tracking and delays, Hard adds feints, a
+second melee attacker and enrage. Damage is unchanged. The dodge is unchanged. The roar staggers only from
+a boss, within 1.5 body lengths, and a raised guard blocks it. Effects try the height fade first. Moves stay
+within network codes 9 to 15 and boss codes 19 to 21. Tracks start from `fix-caves-leaves` at `fada3623`.

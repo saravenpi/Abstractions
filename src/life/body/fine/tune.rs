@@ -1,5 +1,5 @@
-//! Tuning of the coverings of a near body: the length and the layers of fur, the rows of scales, the
-//! folds of bare skin and the strength of the large marks of a hide.
+//! Tuning of the coverings of a near body: the length and the layers of fur, the rows of scales and the
+//! folds of bare skin.
 
 /// Metres of fur on the trunk of an animal one metre long; fur grows with the square root of the
 /// body length. Longer than on a real animal, so the coat still breaks the outline ten metres away.
@@ -59,21 +59,3 @@ pub const FOLD_WIDE: f32 = 0.25;
 
 /// Brightness of the bottom of a fold.
 pub const FOLD_TONE: f32 = 0.66;
-
-/// Share of the mark colour in the cloudy patches of a coat of fur.
-pub const PATCH: f32 = 0.35;
-
-/// Share of its brightness a coat of fur loses along the ridge of the back.
-pub const RIDGE: f32 = 0.15;
-
-/// Share of the mark colour in the saddles across a scaled back.
-pub const SADDLE: f32 = 0.6;
-
-/// Saddles along one length of a scaled part.
-pub const SADDLES: f32 = 3.0;
-
-/// Share of the mark colour in the blotches of bare skin.
-pub const BLOTCH: f32 = 0.3;
-
-/// Share of its brightness a hide loses on the back and gains on the belly: fur, scales, bare skin.
-pub const COUNTER: [f32; 3] = [0.22, 0.3, 0.18];

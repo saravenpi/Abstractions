@@ -14,10 +14,13 @@ mod joined;
 mod joints;
 mod legs;
 mod mesh;
+mod rig;
 mod rules;
 mod shapes;
 mod stature;
 mod variety;
+mod wear;
+mod zone;
 
 /// Every plan.
 pub const PLANS: [Plan; 6] = [

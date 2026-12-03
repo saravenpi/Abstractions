@@ -20,6 +20,7 @@ use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::units::fixed;
 use crate::ui::{Icon, Role, Tone, action, meter, notice_row, text, theme};
+use crate::universe::PlanetRecord;
 
 /// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
 fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note: &str) {
@@ -63,7 +64,13 @@ fn load_bar(parent: &mut ChildSpawnerCommands, burden: &Burden) {
 
 /// What a holder is filled from: the scene, the pack, the bench, the place and the station in
 /// reach.
-type Seen<'a> = (&'a Scene, &'a Pack, &'a Bench, &'a Place, Option<Station>);
+type Seen<'a> = (
+    &'a Scene,
+    &'a Pack,
+    &'a Bench,
+    &'a Place,
+    (Option<Station>, Option<&'a PlanetRecord>),
+);
 
 /// Spawns the category pills under `parent`, and the line that says why only hand recipes show
 /// when no `station` is in reach.
@@ -78,7 +85,7 @@ fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Stati
 /// Spawns what a holder of the Workshop tab shows of `shown` under `parent`: the tools part
 /// under the Tools category, the recipe catalog under any other, each left empty while hidden.
 fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (shown, pack, bench, _, station) = seen;
+    let (shown, pack, bench, _, (station, record)) = seen;
     let tools = bench.category == Category::Tools;
     match holder {
         Holder::Categories => pills(parent, bench, station),
@@ -87,7 +94,7 @@ fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
         Holder::Deeds if tools => actions(parent, &MAKE_BINDS, shown.tools.is_ok(), &bench.note),
         Holder::Recipes if !tools => shelf::recipe_list(parent, pack, (bench, station)),
         Holder::Recipe if !tools => catalog_panel::recipe_head(parent, pack, bench),
-        Holder::Needs if !tools => catalog_panel::recipe_needs(parent, pack, bench),
+        Holder::Needs if !tools => catalog_panel::recipe_needs(parent, (pack, bench), record),
         Holder::Craft if !tools => catalog_panel::catalog_deeds(parent, pack, bench),
         _ => {}
     }
@@ -121,6 +128,7 @@ pub(super) fn draw(
     mut commands: Commands,
 ) {
     let place = here.place();
+    let record = here.planet().map(|planet| planet.record);
     let ground = Ground {
         place,
         life: here.life(),
@@ -136,7 +144,13 @@ pub(super) fn draw(
     for (entity, holder) in &holders {
         let mut held = commands.entity(entity);
         held.despawn_children();
-        let seen = (&shown, &*pack, &*bench, &place, here.station());
+        let seen = (
+            &shown,
+            &*pack,
+            &*bench,
+            &place,
+            (here.station(), record.as_ref()),
+        );
         held.with_children(|parent| fill(parent, *holder, seen));
     }
 }

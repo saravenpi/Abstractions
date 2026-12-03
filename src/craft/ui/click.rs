@@ -25,6 +25,10 @@ pub enum Press {
     CraftBatch(u16),
     /// Cycles the mineral used when crafting bullets.
     CycleMineral,
+    /// Chooses the recipe of this id, the one that makes a missing ingredient.
+    Goto(&'static str),
+    /// Tracks the chosen recipe on the HUD, or stops tracking it.
+    Track,
     /// Asks the workshop for this intent.
     Intent(Intent),
     /// Focuses the tool card at this index.

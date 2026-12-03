@@ -45,6 +45,7 @@ mod keys;
 mod kind;
 pub mod legend;
 mod lines;
+mod link;
 mod make;
 pub mod models;
 mod models_geom;

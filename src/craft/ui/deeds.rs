@@ -55,6 +55,8 @@ impl Deed<'_> {
             Press::Recipe(idx) => self.bench.recipe_idx = idx,
             Press::CraftBatch(n) => self.craft_batch(n),
             Press::CycleMineral => self.cycle_mineral(),
+            Press::Goto(id) => self.go_to(id),
+            Press::Track => self.track(),
             Press::Intent(intent) => self.ask(intent, pick),
             Press::Card(at) => self.ask(intent, at),
             Press::Hold => self.hold(),

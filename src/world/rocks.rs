@@ -7,6 +7,7 @@
 //! saved in the world file.
 
 mod id;
+mod lode;
 mod save;
 #[cfg(test)]
 pub mod stage;
@@ -26,6 +27,7 @@ use std::f32::consts::PI;
 use bevy::prelude::*;
 
 pub use self::id::{id_of, is_rock, key, spare};
+pub use self::lode::Lode;
 pub use self::save::{load, store};
 pub use self::stand::Stand;
 pub use self::stone::{Mineral, mineral_of};

@@ -10,7 +10,7 @@ use super::hud::{StepName, TOP, Tracker, WIDTH, fill, show, spawn, visible};
 use super::progress::Progress;
 use super::quest::CHAIN;
 use crate::settings::{Persistent, Settings};
-use crate::ui::{OverWorld, Role, theme};
+use crate::ui::{KeyName, OverWorld, Role, spell, theme};
 
 /// Width in pixels of the compass at the top centre of the HUD.
 const COMPASS: f32 = 360.0;
@@ -40,7 +40,7 @@ fn app(tag: &str, control: bool) -> App {
     app.init_resource::<Progress>()
         .insert_resource(settings(tag))
         .add_systems(Startup, spawn)
-        .add_systems(Update, (fill, showing).chain());
+        .add_systems(Update, (fill, spell, showing).chain());
     app.update();
     app
 }
@@ -104,14 +104,15 @@ fn the_tracker_writes_the_current_step() {
 
 /// The tracker is a HUD element: under a root over the world, with no panel behind it, no
 /// border, and every text of it at the small size. Every node carries a `BackgroundColor`,
-/// which Bevy requires, so a panel is a fill that is not the clear default.
+/// which Bevy requires, so a panel is a fill that is not the clear default. The keycap of the
+/// key the step names is the one fill: it is the key, not a panel.
 #[test]
 fn the_tracker_follows_the_hud_rules() {
     let mut app = app("rules", true);
     let world = app.world_mut();
     let mut roots = world.query_filtered::<Entity, (With<Tracker>, With<OverWorld>)>();
     assert_eq!(roots.iter(world).count(), 1);
-    let mut fills = world.query::<&BackgroundColor>();
+    let mut fills = world.query_filtered::<&BackgroundColor, Without<KeyName>>();
     let clear = |fill: &BackgroundColor| *fill == BackgroundColor::DEFAULT;
     assert!(fills.iter(world).all(clear), "the tracker has no panel");
     let mut fonts = world.query::<&TextFont>();

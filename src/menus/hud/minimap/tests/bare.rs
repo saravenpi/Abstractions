@@ -1,6 +1,7 @@
 //! The owner's rule of 2026-11-21: the in-game HUD has no panels. No node of it that holds a
 //! text or an icon has a fill, the elements that had a panel pad nothing, and each corner
-//! element starts on the edge margin. The minimap picture keeps its veil and its image.
+//! element starts on the edge margin. The minimap picture keeps its veil and its image, and a
+//! keycap keeps its own light fill: the box is how a key reads as a key, not a panel.
 
 use bevy::prelude::*;
 
@@ -14,7 +15,7 @@ use crate::menus::hud::coords::Coords;
 use crate::menus::hud::minimap::widget::{Caption, Part};
 use crate::menus::hud::panel::Instruments;
 use crate::menus::hud::prompt::Prompt;
-use crate::ui::theme;
+use crate::ui::{KeyName, theme};
 
 /// The elements that sat on a panel or a strip before the rule.
 type Bared = Or<(
@@ -51,6 +52,8 @@ fn parent<T: Component>(app: &mut App) -> Node {
 }
 
 /// No node of the HUD off the minimap picture that is or holds a text or an icon has a fill.
+/// A keycap is the one text with a fill of its own: its fill is the key, and no other text of
+/// the HUD sits on it.
 #[test]
 fn no_hud_text_sits_on_a_fill() {
     let mut app = hud();
@@ -61,7 +64,8 @@ fn no_hud_text_sits_on_a_fill() {
     let drawn = under(world, picture);
     let mut seen = 0;
     for entity in under(world, root) {
-        if drawn.contains(&entity) || !holds_text(world, entity) {
+        let cap = world.get::<KeyName>(entity).is_some();
+        if drawn.contains(&entity) || cap || !holds_text(world, entity) {
             continue;
         }
         let fill = world.get::<BackgroundColor>(entity).map(|fill| fill.0);

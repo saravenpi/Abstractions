@@ -115,7 +115,7 @@ pub use glass::{glass, glass_card};
 pub use icon::{ICON_FONT, Icon, icon, icon_sized, icon_slot, picture};
 pub use item::{entry, frame, item, item_with, link, step_button};
 pub use key_line::{KeyLine, KeySlot, bound};
-pub use keycap::{KeyName, KeyWords, key_face, key_words, mark};
+pub use keycap::{KeyName, KeyWords, key_face, key_words, mark, spell};
 pub use keys::{HINT_GAP, HintLabel, KEY_GAP, Legend, footer, hints, key_cap, key_hint, legend};
 pub use kit::button::{button, button_large, icon_button, key_button};
 pub use kit::choice::{Choice, ChoiceOption, TabRow, choice, tabs};

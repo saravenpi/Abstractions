@@ -16,16 +16,20 @@ use crate::ui::{HINT_GAP, KeyLine, Legend, key_hint, theme};
 pub type Hint = (&'static str, KeyLine);
 
 /// What the mouse does on the six slots of the hotbar, on both tabs: the deed, then the gesture.
-pub const BAR_MOUSE: [(&str, &str); 3] = [
+/// A click takes an item onto the pointer and the next one puts it down; the right button takes
+/// half a stack or puts one down.
+pub const BAR_MOUSE: [(&str, &str); 4] = [
+    ("Take", "Click"),
     ("Move", "Drag"),
     ("Half", "Right drag"),
     ("Split", "Right click"),
 ];
 
 /// What the mouse does on the cells of the Pack tab: the grid, the hotbar and the worn slots. A
-/// click wears armor or a backpack and takes a worn piece off.
+/// click takes an item onto the pointer and the next one puts it down, and a click with Shift
+/// sends it across: between the hotbar and the pack, onto the doll or the back where it fits.
 pub const PACK_MOUSE: [(&str, &str); 5] = [
-    ("Wear", "Click"),
+    ("Take", "Click"),
     ("Move", "Drag"),
     ("Half", "Right drag"),
     ("Split", "Right click"),

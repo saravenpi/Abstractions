@@ -3,6 +3,7 @@
 //! line in the words of [`Kept`].
 
 use super::deeds::Deed;
+use super::drag::Spot;
 use super::grid::{COLS, Face};
 use super::models::ItemPreview;
 use crate::craft::matter::Stuff;
@@ -45,12 +46,16 @@ impl Deed<'_> {
         self.forget_gone();
     }
 
-    /// Forgets the chosen and the picked slot when the pack no longer has them, as after a
+    /// Forgets the chosen slot and what the pointer holds when the pack no longer has them, as after a
     /// backpack with more rows came off.
     fn forget_gone(&mut self) {
         let room = self.pack.capacity();
         let kept = |slot: Option<usize>| slot.filter(|at| *at < room);
         self.bench.selected_slot = kept(self.bench.selected_slot);
-        self.bench.picked_slot = kept(self.bench.picked_slot);
+        let held = self.bench.held;
+        self.bench.held = held.filter(|held| match held.from {
+            Spot::Pack(at) => at < room,
+            _ => true,
+        });
     }
 }

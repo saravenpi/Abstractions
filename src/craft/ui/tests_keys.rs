@@ -131,10 +131,10 @@ fn every_move_is_in_the_legend() {
 
 /// Every gesture of the mouse has a hint. On the Pack tab: a click, a drag, a drag and a click
 /// of the right button, and a click with Shift. On the Workshop tab, where the only cells are
-/// those of the hotbar: a drag, and a drag and a click of the right button.
+/// those of the hotbar: a click, a drag, and a drag and a click of the right button.
 #[test]
 fn every_gesture_of_the_mouse_is_in_the_legend() {
-    let bar = ["Drag", "Right drag", "Right click"].as_slice();
+    let bar = ["Click", "Drag", "Right drag", "Right click"].as_slice();
     let pack = ["Click", "Drag", "Right drag", "Right click", "Shift click"].as_slice();
     for ((pane, category), gestures) in PANES.into_iter().zip([pack, bar, bar]) {
         let legend = read(&of(pane, category));

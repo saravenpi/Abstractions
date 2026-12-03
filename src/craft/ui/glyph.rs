@@ -25,8 +25,9 @@ use crate::ui::{Icon, Tone, icon_sized, meter, reach};
 /// Logical size of the icon of a tool in a slot of the hotbar of the game, the icon slot size.
 pub const HUD: f32 = 24.0;
 
-/// Logical size of the icon of a tool or a material in a row of the pack, and in a slot of the
-/// hotbar of the pack screen: the icon slot of every row.
+/// Logical size of the icon of a tool or a material in a row of the pack, the icon slot of every
+/// row. Only the rows the tests still lay out use it.
+#[cfg(test)]
 pub const ROW: f32 = 24.0;
 
 /// Logical size of the icon of a tool on a workshop card.

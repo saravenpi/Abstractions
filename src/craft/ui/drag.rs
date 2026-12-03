@@ -8,21 +8,22 @@
 //!   stack.
 //! - Release away from every spot drops nothing.
 //!
-//! While the button is held away from where it went down, a picture of the item follows the
-//! pointer.
+//! While the button is held away from where it went down, or while the pack screen holds an item
+//! on the pointer, a picture of the item follows the pointer.
 
 use bevy::ecs::system::SystemParam;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
+use super::bench::Bench;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::chest::{ChestWorld, OpenChest, codec};
 use crate::craft::matter::Stuff;
 use crate::craft::pack::Pack;
-use crate::ui::theme;
+use crate::ui::{Role, text, theme};
 
 /// Width and height in pixels of the picture that follows the pointer.
 const GHOST: f32 = 40.0;
@@ -69,6 +70,10 @@ pub struct Drag {
     /// Whether the pointer has left that spot since.
     pub away: bool,
 }
+
+/// The spot under the pointer, if any: the number keys send what it holds to the hotbar.
+#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Over(pub Option<Spot>);
 
 /// Marks the picture that follows the pointer.
 #[derive(Component, Debug, Clone, Copy)]
@@ -150,50 +155,79 @@ pub(crate) fn track(
     };
 }
 
-/// Run condition: a drag is under way, or its picture is still shown.
-pub(crate) fn showing(drag: Res<Drag>, ghosts: Query<(), With<Ghost>>) -> bool {
-    drag.held.is_some() || !ghosts.is_empty()
+/// Run condition: the pointer holds an item, a drag is under way, or its picture is still shown.
+pub(crate) fn showing(drag: Res<Drag>, bench: Res<Bench>, ghosts: Query<(), With<Ghost>>) -> bool {
+    drag.held.is_some() || bench.held.is_some() || !ghosts.is_empty()
 }
 
-/// Shows the picture of the dragged item beside the pointer once it left its spot, moves it with
-/// the pointer, and removes it when the drag ends. It sits down and right of the pointer, so the
-/// pointer always rests on the cell under it.
-pub(crate) fn ghost(
-    drag: Res<Drag>,
-    sight: Sight,
-    (windows, scale): (Query<&Window, With<PrimaryWindow>>, Res<UiScale>),
-    mut ghosts: Query<(Entity, &mut Node), With<Ghost>>,
-    mut commands: Commands,
-) {
-    let item = drag
-        .held
-        .filter(|_| drag.away)
-        .and_then(|(from, _)| sight.preview(from));
-    let cursor = windows.iter().find_map(Window::cursor_position);
-    let (Some(item), Some(cursor)) = (item, cursor) else {
-        for (entity, _) in &ghosts {
-            commands.entity(entity).despawn();
-        }
-        return;
-    };
-    let at = cursor / scale.0.max(f32::EPSILON) + Vec2::splat(theme::S2);
-    if let Some((_, mut node)) = ghosts.iter_mut().next() {
-        (node.left, node.top) = (px(at.x), px(at.y));
-        return;
+/// Returns what the picture beside the pointer shows and how many: the item the pointer holds,
+/// else the item dragged once the pointer left its spot.
+fn carried(drag: &Drag, bench: &Bench, sight: &Sight) -> Option<(ItemPreview, u16)> {
+    if let Some(held) = bench.held {
+        return Some((sight.preview(held.from)?, held.count));
     }
+    let (from, _) = drag.held.filter(|_| drag.away)?;
+    Some((sight.preview(from)?, 1))
+}
+
+/// Returns the picture of `count` of `item` with its top left corner at `at`: above everything
+/// else, and never under the pointer for picking. A count of more than one shows in its corner.
+fn picture(item: ItemPreview, count: u16, at: Vec2) -> impl Bundle {
     let node = Node {
         position_type: PositionType::Absolute,
         left: px(at.x),
         top: px(at.y),
         ..default()
     };
+    let corner = Node {
+        position_type: PositionType::Absolute,
+        right: px(0),
+        bottom: px(0),
+        ..default()
+    };
+    let many = (count > 1).then(|| count.to_string()).unwrap_or_default();
+    let words = (corner, text(many, Role::Small, theme::TEXT));
     let over = (GlobalZIndex(i32::MAX - 2), Pickable::IGNORE);
-    commands.spawn((
+    (
         Ghost,
         node,
         over,
-        children![preview_badge(item, GHOST, false)],
-    ));
+        children![preview_badge(item, GHOST, false), words],
+    )
+}
+
+/// Shows the picture of the held or dragged item beside the pointer, moves it with the pointer,
+/// draws it again when what is held changed, and removes it when nothing is carried. It sits
+/// down and right of the pointer, so the pointer always rests on the cell under it.
+pub(crate) fn ghost(
+    (drag, bench): (Res<Drag>, Res<Bench>),
+    sight: Sight,
+    (windows, scale): (Query<&Window, With<PrimaryWindow>>, Res<UiScale>),
+    mut ghosts: Query<(Entity, &mut Node), With<Ghost>>,
+    mut commands: Commands,
+) {
+    let item = carried(&drag, &bench, &sight);
+    let cursor = windows.iter().find_map(Window::cursor_position);
+    let at = cursor.map(|cursor| cursor / scale.0.max(f32::EPSILON) + Vec2::splat(theme::S2));
+    let stale = bench.is_changed() || sight.pack.is_changed() || item.is_none();
+    if let (false, Some(at)) = (stale, at)
+        && let Some((_, mut node)) = ghosts.iter_mut().next()
+    {
+        (node.left, node.top) = (px(at.x), px(at.y));
+        return;
+    }
+    for (entity, _) in &ghosts {
+        commands.entity(entity).despawn();
+    }
+    if let (Some((item, count)), Some(at)) = (item, at) {
+        commands.spawn(picture(item, count, at));
+    }
+}
+
+/// Writes down the spot under the pointer, so a key can act on it.
+pub(crate) fn hover(spots: Query<(&Spot, &Hovered)>, mut over: ResMut<Over>) {
+    let now = spots.iter().find(|(_, hovered)| hovered.get());
+    over.set_if_neq(Over(now.map(|(spot, _)| *spot)));
 }
 
 /// Ends the drag when a screen closes, so nothing is carried into the next one.

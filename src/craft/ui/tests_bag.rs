@@ -1,6 +1,6 @@
-//! Tests of the backpack slot of the pack screen: a backpack dropped on it or clicked in the grid
-//! is worn, a click on the worn backpack takes it off, and a backpack whose rows hold items stays
-//! on and the note line says why.
+//! Tests of the backpack slot of the pack screen: a backpack dropped on it or sent with a Shift
+//! click from the grid is worn, the worn backpack put down in the pack comes off, and a backpack
+//! whose rows hold items stays on and the note line says why.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
@@ -67,37 +67,47 @@ fn a_backpack_dropped_on_its_slot_is_worn() {
     assert!(back_face(pack).preview.is_some() && pack.grid[BAR_SLOTS].is_none());
 }
 
-/// A click on a backpack that lies in the grid wears it, as before the mouse dragged.
+/// A click with Shift on a backpack that lies in the grid wears it. A plain click only takes it
+/// onto the pointer, and the pack keeps it where it lay.
 #[test]
-fn a_click_on_a_backpack_in_the_grid_wears_it() {
+fn a_shift_click_on_a_backpack_in_the_grid_wears_it() {
     let mut app = app();
-    app.world_mut().write_message(Pointed::Click {
+    let click = Pointed::Click {
         at: Spot::Pack(BAR_SLOTS),
         right: false,
-    });
+    };
+    app.world_mut().write_message(click);
+    app.update();
+    let pack = app.world().resource::<Pack>();
+    assert_eq!((pack.backpack, pack.capacity()), (None, TOTAL_SLOTS));
+    assert!(app.world().resource::<Bench>().held.is_some());
+    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+    keys.press(KeyCode::ShiftLeft);
+    app.world_mut().write_message(click);
     app.update();
     let pack = app.world().resource::<Pack>();
     assert_eq!(pack.backpack, Some(Bag::Satchel));
     assert_eq!(pack.capacity(), TOTAL_SLOTS + COLUMNS);
+    assert_eq!(app.world().resource::<Bench>().held, None);
 }
 
-/// A click on the worn backpack takes it off into the pack, the row it added goes, and a slot
-/// chosen in that row is forgotten.
+/// The worn backpack taken onto the pointer and put down on a slot of the pack comes off, the
+/// row it added goes, and a slot chosen in that row is forgotten.
 #[test]
-fn a_click_on_the_worn_backpack_takes_it_off() {
+fn the_worn_backpack_put_down_in_the_pack_comes_off() {
     let mut app = app();
     after(&mut app, |deed| deed.wear_backpack(BAR_SLOTS));
     app.world_mut().resource_mut::<Bench>().selected_slot = Some(TOTAL_SLOTS + 2);
-    app.world_mut().write_message(Pointed::Click {
-        at: Spot::Back,
-        right: false,
-    });
-    app.update();
+    for at in [Spot::Back, Spot::Pack(BAR_SLOTS)] {
+        app.world_mut()
+            .write_message(Pointed::Click { at, right: false });
+        app.update();
+    }
     let pack = app.world().resource::<Pack>();
     assert_eq!((pack.backpack, pack.capacity()), (None, TOTAL_SLOTS));
     assert_eq!(pack.count_of(&Stuff::Backpack(Bag::Satchel)), 1);
     let bench = app.world().resource::<Bench>();
-    assert_eq!(bench.selected_slot, None);
+    assert_eq!((bench.selected_slot, bench.held), (None, None));
     assert_eq!(bench.note, "Took off the hide satchel.");
 }
 

@@ -19,6 +19,7 @@
 use bevy::prelude::*;
 
 use super::bag::back_face;
+use super::bench::Held;
 use super::doll::DollView;
 use super::drag::Spot;
 use super::grid::{CELL, Face, cell};
@@ -149,15 +150,15 @@ pub fn figure() -> impl Bundle {
 }
 
 /// Returns what the armor slot `slot` shows: the piece worn there with its defense, or the name
-/// of the body part.
-fn worn_face(pack: &Pack, slot: ArmorSlot) -> Face {
+/// of the body part while none is worn or the pointer holds it.
+fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
     let tag = match slot {
         ArmorSlot::Head => "Head",
         ArmorSlot::Chest => "Chest",
         ArmorSlot::Legs => "Legs",
         ArmorSlot::Boots => "Boots",
     };
-    let Some(armor) = pack.equipped_armor(slot) else {
+    let Some(armor) = pack.equipped_armor(slot).filter(|_| !lifted) else {
         return Face {
             tag: Some(tag),
             ..default()
@@ -171,20 +172,28 @@ fn worn_face(pack: &Pack, slot: ArmorSlot) -> Face {
             shielded: armor.shielded,
         }),
         badge: Some((format!("{defense}%"), theme::ACCENT)),
+        tip: format!("{}, {defense}% defense", armor.name()),
         ..default()
     }
 }
 
 /// Spawns the slots around the picture under `parent`: the four armor slots down its left side,
 /// each beside its body part, and the backpack slot on its right at the height of the back. A
-/// backpack dropped on that slot is put on, and a click on it takes the backpack off.
-pub fn worn(parent: &mut ChildSpawnerCommands, pack: &Pack) {
+/// backpack put on that slot is worn, and Shift and a click take it off. A slot the pointer
+/// `held` from shows empty.
+pub fn worn(parent: &mut ChildSpawnerCommands, pack: &Pack, held: Option<Held>) {
+    let lifted = |spot: Spot| held.is_some_and(|held| held.from == spot);
     for (slot, top) in ArmorSlot::ALL.into_iter().zip(TOPS) {
-        let shown = cell(Spot::Armor(slot), worn_face(pack, slot), false);
+        let face = worn_face(pack, slot, lifted(Spot::Armor(slot)));
+        let shown = cell(Spot::Armor(slot), face, false);
         parent.spawn((placed(0.0, top), children![shown]));
     }
-    let back = cell(Spot::Back, back_face(pack), false);
-    let why = Tip("Backpack: drop one here to wear it, click it to take it off");
+    let face = match lifted(Spot::Back) {
+        true => back_face(&Pack::default()),
+        false => back_face(pack),
+    };
+    let back = cell(Spot::Back, face, false);
+    let why = Tip("Backpack: put one here to wear it, Shift click to take it off");
     parent.spawn((placed(FIGURE - CELL, TOPS[1]), children![(back, why)]));
 }
 

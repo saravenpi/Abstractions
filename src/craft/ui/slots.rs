@@ -1,143 +1,46 @@
-//! The hotbar under both Pack and Workshop panes: shows all 6 hotbar slots with 3D previews.
-//! Each slot is a [`Spot`] of the pack, so the mouse drags to and from it as on the grid.
+//! The hotbar on the pack screen, under both tabs: its six slots as cells of the same size and
+//! glass as the grid of the pack, so it reads as one more row of slots. Each slot shows its number
+//! key in its top left corner, the held slot is marked by the accent bar along its foot, and an
+//! empty slot is an empty square. Each slot is a [`Spot`] of the pack, so the mouse picks up,
+//! puts down and drags to and from it as on the grid.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
 use super::drag::Spot;
-use super::glyph::{ROW, wear_bar};
-use super::grid::bare;
-use super::models::ItemPreview;
-use super::render3d::preview_badge;
+use super::grid::{cell, face};
+use super::seen::left;
 use crate::craft::build::Place;
-use crate::craft::gun::Gun;
-use crate::craft::pack::{Pack, SLOTS, SlotEntry, called};
+use crate::craft::pack::{Pack, SLOTS};
 use crate::craft::wield::KEYS;
-use crate::fauna::guide::show::clip;
-use crate::ui::{Role, Selected, Tone, key_cap, label, line, text, theme};
+use crate::ui::{key_cap, theme};
 
-/// Characters of small text the word for a tool or item in a slot shows.
-pub const NAME: usize = 7;
-
-/// Width in pixels of the wear bar of a slot.
-pub const WEAR: f32 = 32.0;
-
-/// Returns the node of a slot: a sixth of the row, its key and its contents on one line.
-fn node() -> Node {
-    Node {
-        flex_grow: 1.0,
-        flex_basis: px(0),
-        min_width: px(0),
-        height: percent(100),
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S2),
-        padding: UiRect::horizontal(px(theme::INSET)),
-        overflow: Overflow::clip(),
+/// Returns the number key of hotbar slot `at`, in the top left corner of its cell.
+fn number(at: usize) -> impl Bundle {
+    let corner = Node {
+        position_type: PositionType::Absolute,
+        left: px(theme::S1),
+        top: px(0),
         ..default()
-    }
-}
-
-/// What a slot says: its name, the line under it, the wear of its tool and whether that line warns.
-type Words = (String, Option<String>, Option<f32>, bool);
-
-/// Returns the words of an empty slot.
-fn empty() -> Words {
-    ("Empty".to_string(), None, None, false)
-}
-
-/// Returns the words of a slot holding the firearm `g`: its name and its rounds, warning when none
-/// is loaded.
-fn gun_words(g: &Gun) -> Words {
-    let cap = g.kind.stats().capacity;
-    (
-        clip(&g.name(), NAME),
-        Some(format!("{}/{cap}", g.loaded)),
-        None,
-        g.loaded == 0,
-    )
-}
-
-/// Returns the words of the slot holding `entry` of `pack`, its tools worn as they are at `place`.
-fn words(entry: Option<SlotEntry>, pack: &Pack, place: &Place) -> Words {
-    match entry {
-        Some(SlotEntry::Tool(id)) => pack.item(id).map_or_else(empty, |it| {
-            (clip(&it.name(), NAME), None, Some(it.worn(place).0), false)
-        }),
-        Some(SlotEntry::Gun(id)) => pack.gun(id).map_or_else(empty, gun_words),
-        Some(SlotEntry::Armor(id)) => pack.armor(id).map_or_else(empty, |a| {
-            (clip(&a.name(), NAME), None, Some(a.wear), false)
-        }),
-        Some(SlotEntry::Stack { stuff, count, .. }) => (
-            clip(called(&stuff), NAME),
-            Some(format!("x{count}")),
-            None,
-            false,
-        ),
-        None => empty(),
-    }
-}
-
-/// Spawns into `col` the name of a slot in `tone` and under it the wear bar of its tool or its
-/// line.
-fn caption(col: &mut ChildSpawner, (title, sub, wear, faint_sub): Words, tone: Tone) {
-    col.spawn(label(title, Role::Small, tone));
-    if let Some(worn) = wear {
-        col.spawn((line(Role::Small), children![wear_bar(WEAR, worn)]));
-    } else if let Some(s) = sub {
-        let ink = if faint_sub {
-            theme::TEXT_2
-        } else {
-            theme::ACCENT
-        };
-        col.spawn(text(s, Role::Small, ink));
-    }
-}
-
-/// Spawns into `parent` the 3D picture of what a slot holds, or an empty square of its size.
-fn picture(parent: &mut ChildSpawner, preview: Option<ItemPreview>) {
-    if let Some(p) = preview {
-        parent.spawn(preview_badge(p, ROW, false));
-    } else {
-        parent.spawn(Node {
-            width: px(ROW),
-            height: px(ROW),
-            flex_shrink: 0.0,
-            ..default()
-        });
-    }
-}
-
-/// Spawns one live hotbar slot for `pack.grid[at]`, lit when held or picked and tinted under the
-/// pointer.
-fn slot_bundle(at: usize, pack: &Pack, place: &Place, held: bool, picked: bool) -> impl Bundle {
-    let entry = pack.grid[at];
-    let preview = entry.as_ref().and_then(|e| ItemPreview::from_slot(pack, e));
-    let said = words(entry, pack, place);
-    let tone = if entry.is_some() {
-        Tone::Plain
-    } else {
-        Tone::Muted
     };
-    let spawn = SpawnWith(move |parent: &mut ChildSpawner| {
-        parent.spawn(key_cap(KEYS[at]));
-        picture(parent, preview);
-        parent
-            .spawn(Node {
-                flex_direction: FlexDirection::Column,
-                min_width: px(0),
-                ..default()
-            })
-            .with_children(|col| caption(col, said, tone));
-    });
-    (
-        bare(Spot::Pack(at)),
-        Selected(held || picked),
-        node(),
-        Children::spawn(spawn),
-    )
+    (corner, key_cap(KEYS[at]))
 }
 
-/// Spawns all six hotbar slots under `parent` reading directly from `pack.grid[0..6]`.
+/// Returns the accent bar along the foot of the held slot, kept clear of its rounded corners.
+fn mark() -> impl Bundle {
+    let foot = Node {
+        position_type: PositionType::Absolute,
+        left: px(theme::RADIUS_S),
+        right: px(theme::RADIUS_S),
+        bottom: px(0),
+        height: px(theme::S1),
+        ..default()
+    };
+    (foot, BackgroundColor(theme::ACCENT))
+}
+
+/// Spawns the six hotbar slots under `parent` from the first six slots of `pack`, each showing
+/// what is left in it while the pointer holds part of it, the chosen one tinted.
 pub fn slots_from_pack(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -145,8 +48,16 @@ pub fn slots_from_pack(
     place: &Place,
 ) {
     for at in 0..SLOTS {
+        let shown = face(pack, left(pack, at, bench.held).as_ref(), place);
+        let chosen = bench.selected_slot == Some(at);
         let held = at == pack.bar.held;
-        let picked = bench.picked_slot == Some(at) || bench.selected_slot == Some(at);
-        parent.spawn(slot_bundle(at, pack, place, held, picked));
+        parent
+            .spawn(cell(Spot::Pack(at), shown, chosen))
+            .with_children(|slot| {
+                slot.spawn(number(at));
+                if held {
+                    slot.spawn(mark());
+                }
+            });
     }
 }

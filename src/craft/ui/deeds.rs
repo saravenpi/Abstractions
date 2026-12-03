@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use super::Workshop;
 use super::bench::{Bench, Pane};
 use super::click::Press;
+use super::drag::Over;
 use super::here::Here;
 use super::lines::{Line, What, lines};
 use crate::craft::ground::{Shed, shed_item, shed_stack};
@@ -28,6 +29,8 @@ pub struct Deed<'w> {
     pub(super) shed: ResMut<'w, Shed>,
     /// The keys held, for Shift.
     pub(super) keys: Res<'w, ButtonInput<KeyCode>>,
+    /// The cell under the pointer, where the pack screen tracks it.
+    pub(super) over: Option<Res<'w, Over>>,
 }
 
 impl Deed<'_> {
@@ -107,21 +110,18 @@ impl Deed<'_> {
         self.bench.cursor = self.bench.cursor.min(last);
     }
 
-    /// Puts a tool in hotbar slot `slot` (or finishes a picked grid swap into `slot`).
+    /// Runs the number key of hotbar slot `slot`. On the pack it sends the item under the pointer
+    /// or the chosen slot there, and holds that slot when there is none. In the workshop it puts
+    /// the tool made last there, or holds the slot.
     fn slot(&mut self, slot: usize) {
-        if let Some(from) = self.bench.picked_slot.take() {
-            self.pack.swap_slots(from, slot);
-            self.bench.selected_slot = Some(slot);
+        if self.bench.pane == Pane::Pack && self.send_to_bar(slot) {
             return;
         }
-        let tool = match self.bench.pane {
-            Pane::Pack => match self.selected() {
-                Some(What::Item(id)) => Some(id),
-                _ => None,
-            },
+        let made = match self.bench.pane {
+            Pane::Pack => None,
             Pane::Workshop => self.bench.made,
         };
-        match tool.filter(|id| self.pack.item(*id).is_some()) {
+        match made.filter(|id| self.pack.item(*id).is_some()) {
             Some(id) => {
                 self.pack.put_bar(slot, id);
                 self.bench.note = format!("In slot {}: press {} to hold it.", slot + 1, slot + 1);

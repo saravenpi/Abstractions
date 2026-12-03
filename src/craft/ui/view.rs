@@ -12,13 +12,15 @@
 //! [Boots]  +-------+            [ ][ ][ ][ ][ ][ ]                Reach     [###---]
 //! Health [#####] 100%          [ ][ ][ ][ ][ ][ ]
 //! Hold Enter   Sort S   Drop X
-//! [ 1 Flint knife ][ 2 Empty ][ 3 Empty ][ 4 Empty ][ 5 Empty ][ 6 Empty ]
-//! Close Esc      Workshop Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Wear Click
+//!                               [1 ][2 ][3 ][4 ][5 ][6 ]
+//!                               [==]
+//! Close Esc      Workshop Tab   Pick Arrows   Slot 1-6   Drop half Shift X   Take Click
 //!                Move Drag   Half Right drag   Split Right click   To hotbar Shift click
 //! ```
 //!
-//! The legend names every move of the keys and every gesture of the mouse that has no button,
-//! and wraps to a second line when the window is narrow.
+//! The hotbar is a row of the same cells as the grid, right under it, each with its number key,
+//! the held one marked along its foot. The legend names every move of the keys and every gesture
+//! of the mouse that has no button, and wraps to a second line when the window is narrow.
 //!
 //! The Workshop tab shows, under the Tools category, the intent tiles, the line on the intent,
 //! the tool cards and the actions on the focused one; under any other category it shows the
@@ -28,9 +30,11 @@ use bevy::prelude::*;
 
 use super::Workshop;
 use super::bench::Pane;
-use super::blocks::pack_pane;
+use super::blocks::{APART, pack_pane};
 use super::catalog_view::catalog_view;
 use super::click::Press;
+use super::figure::FIGURE;
+use super::grid::{CELL, GAP};
 use super::legend;
 use crate::ui::{
     Role, back, line, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text,
@@ -185,10 +189,10 @@ fn body() -> impl Bundle {
         ..default()
     };
     let slots = Node {
-        height: px(theme::ROW_TALL),
+        height: px(CELL),
         flex_shrink: 0.0,
-        column_gap: px(theme::S2),
-        margin: UiRect::top(px(theme::S4)),
+        column_gap: px(GAP),
+        margin: UiRect::new(px(FIGURE + APART), px(0), px(theme::S3), px(0)),
         ..default()
     };
     (

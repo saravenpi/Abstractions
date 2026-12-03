@@ -101,20 +101,6 @@ fn nearest_step<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<u32, D::E
     Ok(RENDER_STEPS[render_step(rings)].1)
 }
 
-/// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
-/// the minimap to N in files written before the map had M, and the wings from R, which the held
-/// gun reloads with, to G.
-fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
-    let mut keys = Keymap::deserialize(reader)?;
-    if keys.minimap == KeyCode::KeyM && keys.map == KeyCode::KeyM {
-        keys.minimap = KeyCode::KeyN;
-    }
-    if keys.wings == KeyCode::KeyR {
-        keys.wings = KeyCode::KeyG;
-    }
-    Ok(keys)
-}
-
 impl Default for Graphics {
     fn default() -> Self {
         Self {
@@ -142,7 +128,7 @@ pub struct Controls {
     /// Whether moving the mouse up looks down.
     pub invert_y: bool,
     /// Key bindings.
-    #[serde(deserialize_with = "moved_keys")]
+    #[serde(deserialize_with = "super::moved::moved_keys")]
     pub keys: Keymap,
 }
 
@@ -194,8 +180,12 @@ pub struct Keymap {
     pub waypoint: KeyCode,
     /// Open and close the field guide of the planet underfoot.
     pub guide: KeyCode,
-    /// Open and close the pack and the workshop, on foot.
+    /// Open and close the pack and the workshop, on foot. In the air with the wings spread the
+    /// key turns the wingsuit instead, as the turn keys of the ship.
     pub pack: KeyCode,
+    /// Put the held item down ahead of the robot: one of a stack, or the whole stack with Ctrl.
+    /// In the air with the wings spread the key turns the wingsuit instead.
+    pub drop: KeyCode,
     /// Patch the worst damaged part of the robot with what the pack holds, on foot.
     pub mend: KeyCode,
     /// Open and close the journey: the achievement tree and the quests.
@@ -226,7 +216,8 @@ impl Default for Keymap {
             map: KeyCode::KeyM,
             waypoint: KeyCode::KeyB,
             guide: KeyCode::KeyK,
-            pack: KeyCode::KeyI,
+            pack: KeyCode::KeyE,
+            drop: KeyCode::KeyQ,
             mend: KeyCode::KeyU,
             journey: KeyCode::KeyP,
             dodge: KeyCode::KeyC,

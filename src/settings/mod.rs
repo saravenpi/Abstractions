@@ -15,6 +15,7 @@ mod layout;
 mod lighting;
 mod markers;
 mod model;
+mod moved;
 mod outline;
 mod prefs;
 mod reflect;
@@ -40,6 +41,8 @@ mod tests_lighting;
 mod tests_markers;
 #[cfg(test)]
 mod tests_motion;
+#[cfg(test)]
+mod tests_moved;
 #[cfg(test)]
 mod tests_outline;
 #[cfg(test)]

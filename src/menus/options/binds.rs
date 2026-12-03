@@ -6,7 +6,7 @@ use super::fixed::clashes;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 35] = [
+const LABELS: [&str; 36] = [
     "Forward",
     "Back",
     "Left",
@@ -42,6 +42,7 @@ const LABELS: [&str; 35] = [
     "Headlight",
     "Journey",
     "Dodge",
+    "Drop held item",
 ];
 
 /// One rebindable action.
@@ -82,13 +83,14 @@ pub enum Bind {
     Headlight,
     Journey,
     Dodge,
+    Drop,
 }
 
 impl Bind {
     /// The actions used on foot, in display order. The view and board keys work in the ship too,
-    /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack and the
-    /// field repair work on foot only.
-    pub const FOOT: [Bind; 20] = [
+    /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack, the
+    /// drop and the field repair work on foot only.
+    pub const FOOT: [Bind; 21] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -106,6 +108,7 @@ impl Bind {
         Bind::Waypoint,
         Bind::Guide,
         Bind::Pack,
+        Bind::Drop,
         Bind::Mend,
         Bind::Dodge,
         Bind::Journey,
@@ -161,6 +164,7 @@ impl Bind {
             Bind::Waypoint => &mut keys.waypoint,
             Bind::Guide => &mut keys.guide,
             Bind::Pack => &mut keys.pack,
+            Bind::Drop => &mut keys.drop,
             Bind::Mend => &mut keys.mend,
             Bind::Journey => &mut keys.journey,
             Bind::Dodge => &mut keys.dodge,
@@ -199,13 +203,22 @@ impl Bind {
     }
 }
 
+/// Returns true when `first` and `second` are never used at the same moment: a turn key of the
+/// wingsuit acts only in the air with the wings spread, the pack and the drop only out of it.
+fn apart(first: Bind, second: Bind) -> bool {
+    let turn = |bind| matches!(bind, Bind::YawLeft | Bind::YawRight);
+    let ground = |bind| matches!(bind, Bind::Pack | Bind::Drop);
+    (turn(first) && ground(second)) || (ground(first) && turn(second))
+}
+
 /// Returns every pair of actions that share a key while both are in use: two actions on foot,
-/// or two actions in the ship. An action on foot and one in the ship may share a key.
+/// or two actions in the ship. An action on foot and one in the ship may share a key, and so may
+/// a turn of the wingsuit and the pack or the drop, as Q and E are by default.
 pub fn conflicts(keys: &Keymap) -> Vec<(Bind, Bind)> {
     let mut pairs = Vec::new();
     for group in [&Bind::FOOT[..], &Bind::SHIP[..]] {
         for (at, &first) in group.iter().enumerate() {
-            let same = |other: &&Bind| other.key(keys) == first.key(keys);
+            let same = |other: &&Bind| other.key(keys) == first.key(keys) && !apart(first, **other);
             pairs.extend(
                 group[at + 1..]
                     .iter()

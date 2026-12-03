@@ -52,14 +52,14 @@ pub const MANE: f32 = 0.14;
 /// Length of a grown horn over the plain horn length of its head, unitless.
 pub const HORN: f32 = 1.0;
 
-/// Shoulder plate extent over torso extent, unitless.
-pub const PLATE: Vec3 = Vec3::new(0.08, 0.35, 0.28);
+/// Shoulder plate extent over the extent of the back that carries it, unitless.
+pub const PLATE: Vec3 = Vec3::new(0.08, 0.5, 0.28);
 
 /// Outward tilt of a shoulder plate on the right side, in radians.
 pub const PLATE_TILT: f32 = 0.35;
 
-/// Where a shoulder plate sits over torso extent, unitless: out, up and forward of the middle.
-pub const PLATE_AT: Vec3 = Vec3::new(0.24, 0.42, -0.25);
+/// Where a shoulder plate sits over the extent of its back, unitless: out, up and forward of the middle.
+pub const PLATE_AT: Vec3 = Vec3::new(0.24, 0.46, -0.25);
 
 /// Half axes of a shoulder or haunch mass over the half extent of the torso, at a donor share of 1.
 pub const GIRDLE: Vec3 = Vec3::new(0.7, 0.6, 0.45);

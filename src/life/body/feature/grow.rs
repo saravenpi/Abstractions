@@ -137,18 +137,27 @@ fn mane(m: &mut Make, f: f32) {
     m.kit.feature(FeatureKind::Mane, height, 0);
 }
 
-/// Grows a pair of armour plates over the shoulders of a round or boxy torso, [`PLATE`] of its extent
-/// and `f` times as tall, inside the torso along its length so a gap of hide stays at the neck.
+/// Grows a pair of armour plates over the shoulders, [`PLATE`] of the extent of what carries them and
+/// `f` times as tall, inside it along its length so a gap of hide stays at the neck. They sit on the
+/// hump of a humped back, which is the top of the back there: on the torso under it they were hidden
+/// in the hump and did not change the outline.
 fn shoulders(m: &mut Make, f: f32) {
-    let torso = m.kit.body.parts.first().copied();
-    let Some(torso) = torso.filter(|t| !t.shape.hangs() && m.kit.fits(2)) else {
+    let parts = &m.kit.body.parts;
+    let hump = parts
+        .iter()
+        .position(|p| p.kind == PartKind::Torso && p.parent == Some(0));
+    let host = hump.unwrap_or(0);
+    let Some(back) = parts.get(host).copied() else {
         return;
     };
-    let size = PLATE * torso.size * Vec3::new(1.0, f, 1.0);
+    if back.shape.hangs() || !m.kit.fits(2) {
+        return;
+    }
+    let size = PLATE * back.size * Vec3::new(1.0, f, 1.0);
     let plate = piece(PartKind::Plate, ShapeKind::Block, size)
-        .at(PLATE_AT * torso.size)
+        .at(PLATE_AT * back.size)
         .turned(Quat::from_rotation_z(-PLATE_TILT))
         .of(1, 1.0);
-    m.kit.pair([0; 2], plate);
+    m.kit.pair([host as u8; 2], plate);
     m.kit.feature(FeatureKind::Plate, size.y, 1);
 }

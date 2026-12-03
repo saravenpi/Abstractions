@@ -7,7 +7,7 @@ use super::super::dir::Dir;
 use super::super::pay::{cost, pay};
 use super::super::stage::blade;
 use super::stage::{FRAME, click, run, tick};
-use super::tune::HEAVY_COST;
+use super::tune::{HEAVY_COST, HOLD};
 use super::{Context, Kind, advance, timed};
 use crate::combat::Weight;
 use crate::combat::tune::STAMINA;
@@ -16,7 +16,9 @@ use crate::condition::Stamina;
 /// Energy of a thrust of the arm, in joules, as `crate::craft::build` gives every stab.
 const THRUST: f32 = 60.0;
 
-/// A tap swings light at the cocked key; the button held past it winds up heavy for the heavy row.
+/// A tap swings light at the cocked key. The button held stops the tool at the cocked key, still
+/// light, until [`HOLD`] seconds from the click; then it winds up heavy for the heavy row. Until
+/// 0.15 the blow turned heavy at the cocked key, which a quick click often outlasted.
 #[test]
 fn a_held_button_winds_up_heavy() {
     let (held, mut tap) = (blade(), Strike::default());
@@ -31,7 +33,10 @@ fn a_held_button_winds_up_heavy() {
         strike: false,
         ..pressed
     };
-    run(&mut hold, &held, &holding, light.windup + FRAME);
+    run(&mut hold, &held, &holding, HOLD - 2.0 * FRAME);
+    assert_eq!(hold.act, Act::Windup(light.cock));
+    assert!(!hold.chain.heavy, "{hold:?}");
+    run(&mut hold, &held, &holding, 3.0 * FRAME);
     assert!(
         matches!(hold.act, Act::Windup(_)) && hold.chain.heavy,
         "{hold:?}"

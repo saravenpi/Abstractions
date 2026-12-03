@@ -1,8 +1,8 @@
 //! Movesets: what each weapon family does with a click, a held click, a click at a run and a click
 //! in the air, and how long each move takes.
 //!
-//! A family has a string of three light blows, a heavy blow wound up by holding the button past the
-//! cocked key, a running blow and a plunge. Each move is a way through the paths of
+//! A family has a string of three light blows, a heavy blow wound up by holding the button for
+//! [`tune::HOLD`], a running blow and a plunge. Each move is a way through the paths of
 //! [`super::path::Path`] and a row of seconds from [`tune`]. A weapon names its family by a
 //! moveset id, see [`Family::id`]; a tool with no id takes the family its shape reads as.
 
@@ -21,6 +21,8 @@ mod tests;
 mod tests_combo;
 #[cfg(test)]
 mod tests_heavy;
+#[cfg(test)]
+mod tests_pace;
 #[cfg(test)]
 mod tests_ranged;
 

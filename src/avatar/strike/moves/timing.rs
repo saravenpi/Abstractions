@@ -1,11 +1,11 @@
-//! The clock of a move: its path and its seconds for the build in the hands, the coil of a heavy
-//! wind-up, and the phase a blow is in as the other systems read it.
+//! The clock of a move: its path and its seconds for the build in the hands, the wait at the cocked
+//! key and the coil of a heavy wind-up, and the phase a blow is in as the other systems read it.
 
-use super::super::act::{Act, Strike, Timing};
+use super::super::act::{Act, Ask, Strike, Timing};
 use super::super::held::Held;
 use super::super::key::Key;
 use super::super::path::Path;
-use super::tune::{HEAVY_COIL, PACE};
+use super::tune::{HEAVY_COIL, HOLD, PACE};
 use super::{Family, Kind};
 use crate::combat::Phase;
 
@@ -42,6 +42,27 @@ pub fn timed(strike: &Strike, held: &Held) -> Timing {
         chain: row[3] * pace,
     }
     .felt(&strike.hurt)
+}
+
+/// Returns `timing` as the button held past the cocked key leaves the blow of `strike` with `held`
+/// this step of `dt` seconds, and true while the tool waits at the cocked key: until [`HOLD`]
+/// seconds from the click the blow may still be a tap, then it winds up heavy.
+pub(super) fn charged(
+    strike: &mut Strike,
+    held: &Held,
+    ask: &Ask,
+    (timing, dt): (Timing, f32),
+) -> (Timing, bool) {
+    let cocked = matches!(strike.act, Act::Windup(t) if t + dt >= timing.cock);
+    let charging = cocked && ask.charge && strike.chain.kind.light() && !strike.chain.heavy;
+    match (charging, strike.chain.kept >= HOLD) {
+        (false, _) => (timing, false),
+        (true, false) => (timing, true),
+        (true, true) => {
+            strike.chain.heavy = true;
+            (timed(strike, held).braked(strike.result), false)
+        }
+    }
 }
 
 /// Returns `key`, the cocked key of a wind-up `t` seconds in, coiled deeper as far as a heavy

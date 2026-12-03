@@ -138,10 +138,10 @@ fn shown(app: &mut App) -> (String, Vec<Act>) {
     let world = app.world_mut();
     let acts = world.query::<&Act>().iter(world).copied().collect();
     let said = world
-        .query_filtered::<&Text, With<Sentence>>()
+        .query_filtered::<&crate::ui::KeyWords, With<Sentence>>()
         .single(world)
         .unwrap();
-    (said.0.clone(), acts)
+    (said.said.clone(), acts)
 }
 
 /// With no row picked the card says how to pick one. Picking a row far from the player gives it

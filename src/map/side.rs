@@ -8,7 +8,9 @@ use bevy::ui::RelativeCursorPosition;
 use super::side_act::RENAME_KEY;
 use super::side_buttons::{button, go_button};
 use crate::computer::{LIST_ROW, heading, heading_row, row_node};
-use crate::ui::{Icon, Role, Selected, Tip, Tone, column, frame, label, picture, text, theme};
+use crate::ui::{
+    Icon, KeyWords, Role, Selected, Tip, Tone, column, frame, label, picture, text, theme,
+};
 
 /// Pins listed at most: every pin a player can keep.
 pub const PINS: usize = super::places::MAX;
@@ -161,7 +163,7 @@ pub fn pin_card() -> impl Bundle {
 /// selected pin does, or how to drop the first one.
 pub fn pins() -> impl Bundle {
     let rows = Children::spawn(SpawnIter((0..PINS).map(pin)));
-    let said = (PinHint, text("", Role::Small, theme::TEXT_2));
+    let said = (PinHint, KeyWords::words("", theme::TEXT_2));
     (
         column(percent(100), 0.0),
         children![

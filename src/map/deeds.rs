@@ -14,7 +14,8 @@ use crate::settings::{Keymap, Labels, Persistent, Settings};
 use crate::ship::ShipTelemetry;
 use crate::space::{Location, Travel};
 use crate::ui::{
-    Icon, KeyName, Line, Role, Selected, Tone, column, frame, icon_slot, label, spacer, text, theme,
+    Icon, KeyLine, KeyWords, Line, Role, Selected, Tone, column, frame, icon_slot, key_cap, label,
+    spacer, text, theme,
 };
 use crate::universe::Universe;
 
@@ -22,7 +23,7 @@ use crate::universe::Universe;
 #[derive(Component)]
 pub struct Deeds;
 
-/// Marks the line that says what Go does, or why it cannot.
+/// Marks the line that says what Go does, or why it cannot, its keys in keycaps.
 #[derive(Component)]
 pub struct Sentence;
 
@@ -76,7 +77,7 @@ pub fn deeds() -> impl Bundle {
     };
     (
         column(percent(100), theme::S1),
-        children![(Deeds, row), (Sentence, text("", Role::Small, theme::TEXT))],
+        children![(Deeds, row), (Sentence, KeyWords::words("", theme::TEXT))],
     )
 }
 
@@ -101,8 +102,7 @@ fn spawn(row: &mut ChildSpawnerCommands, button: Button, key: &str) {
         return;
     }
     let shown = label(name, Role::Body, Tone::Accent);
-    let cap = label(key, Role::Small, Tone::Key);
-    let cap = (KeyName, cap, TextColor(theme::TEXT_2));
+    let cap = key_cap(KeyLine::from(key.to_string()));
     let mark = icon_slot(Some(icon), Tone::Accent);
     let pieces = children![mark, shown, spacer(), cap];
     row.spawn((frame(), Selected(true), Act::Go, line, pieces));
@@ -187,7 +187,7 @@ type Shown = (Option<Target>, Option<Button>, String);
 pub(super) fn write(
     source: Source,
     (rows, fresh): (Query<Entity, With<Deeds>>, Query<(), Added<Deeds>>),
-    mut sentences: Query<&mut Text, With<Sentence>>,
+    mut sentences: Query<&mut KeyWords, With<Sentence>>,
     mut commands: Commands,
     mut last: Local<Option<Shown>>,
 ) {
@@ -201,8 +201,8 @@ pub(super) fn write(
     }
     let shown = pick.or(source.destination.0.filter(|_| running(*source.route)));
     let (offered, key) = source.offer(shown);
-    for mut text in &mut sentences {
-        text.set_if_neq(Text(offered.sentence.clone()));
+    for mut words in &mut sentences {
+        words.set_if_neq(KeyWords::words(offered.sentence.clone(), theme::TEXT));
     }
     let now = (pick, offered.button, key);
     if last.as_ref() == Some(&now) && fresh.is_empty() {

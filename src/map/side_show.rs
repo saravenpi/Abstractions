@@ -18,12 +18,13 @@ use crate::menus::{Marker, MarkerKind, Markers};
 use crate::net::Link;
 use crate::saves::Pin;
 use crate::settings::{Keymap, Labels, Persistent, Settings};
-use crate::ui::Selected;
 use crate::ui::units::distance_short;
+use crate::ui::{KeyWords, Selected, mark, theme};
 use crate::universe::{BodyId, Universe};
 
-/// What the line under the pins says while a pin can be selected and none is.
-pub const PICK: &str = "Click a pin to select it.";
+/// What the line under the pins says while a pin can be selected and none is, the click in a
+/// keycap.
+pub const PICK: &str = "\u{27E6}Click\u{27E7} a pin to select it.";
 
 /// The rows and blocks of the panel that show or hide.
 type Rows<'w, 's> = Query<
@@ -64,7 +65,7 @@ pub struct Faces<'w, 's> {
     /// How far each pin is.
     far: Of<'w, 's, PinFar, NotFar>,
     /// The line under the pins.
-    hint: Query<'w, 's, &'static mut Text, Hint>,
+    hint: Query<'w, 's, &'static mut KeyWords, Hint>,
     /// The names of the players.
     players: Of<'w, 's, PlayerName, NotPlayer>,
     /// The colours of the players.
@@ -91,10 +92,13 @@ fn shown(places: &Places, typing: &Typing, index: usize) -> Option<String> {
 
 /// Returns the line under the pins for `count` pins and the selected one: the planet it is on
 /// and how far it is when the player is on that planet. With no pin it says how to drop one,
-/// with `key`, the name of the pin key.
+/// with `key`, the name of the pin key, marked as the mouse button is.
 pub fn words(count: usize, picked: Option<(&str, Option<f64>)>, key: &str) -> String {
     match (count, picked) {
-        (0, _) => format!("No pins yet. Press {key} or right-click the ground to drop one."),
+        (0, _) => format!(
+            "No pins yet. Press {key} or {} the ground to drop one.",
+            mark("Right click")
+        ),
         (_, None) => PICK.to_string(),
         (_, Some((_, Some(away)))) => format!("Follow it by compass: {}.", distance_short(away)),
         (_, Some((planet, None))) => {
@@ -114,12 +118,12 @@ fn away(pin: &Pin, here: Option<(BodyId, DVec3)>, radius: f64) -> Option<f64> {
 /// What names the pin key: the labels of the keys and the bindings.
 type PinKey<'w> = (Labels<'w>, Option<Res<'w, Persistent<Settings>>>);
 
-/// Returns the name of the pin key, as the layout of the player prints it.
+/// Returns the name of the pin key, as the layout of the player prints it, marked.
 fn pin_key((labels, settings): &PinKey) -> String {
     let keys = settings
         .as_ref()
         .map_or_else(Keymap::default, |s| s.controls.keys);
-    labels.get().label(keys.waypoint)
+    mark(&labels.get().label(keys.waypoint))
 }
 
 /// What the pins are written from: the pins, the name typed, where the player is, and the name
@@ -155,8 +159,8 @@ fn pins_text((places, typing, me, universe, key): &Kept, faces: &mut Faces, know
         }
     }
     let said = hint(places, (here, &**universe), known, &pin_key(key));
-    for mut text in &mut faces.hint {
-        text.set_if_neq(Text(said.clone()));
+    for mut words in &mut faces.hint {
+        words.set_if_neq(KeyWords::words(said.clone(), theme::TEXT_2));
     }
 }
 

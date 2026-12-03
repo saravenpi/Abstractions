@@ -67,6 +67,10 @@ fn quadruped(m: &mut Make, browser: bool) {
 /// close to geometric similarity (Alexander and others 1979, "Allometry of the limb bones of mammals
 /// from shrews (Sorex) to elephant (Loxodonta)", <https://doi.org/10.1111/j.1469-7998.1979.tb03964.x>),
 /// so a 75 kg grazer stands about 0.8 m at the hip and a 500 kg one about 1.5 m.
+///
+/// The front knees point forward and the hind knees back, as the knee and the hock of a horse do, so
+/// the two legs of a side bend away from each other: hips closer together than the two knees reach
+/// would put knees that point at each other into each other.
 fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     let s = m.t.size;
     let leg = LEG * s * m.t.reach * if browser { 1.5 } else { 1.0 } * m.vary(0.1);
@@ -83,7 +87,7 @@ fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     let torso = m
         .kit
         .add(None, body.at(Vec3::Y * (stance(leg, 0.0) - hip.y)));
-    for (rank, z, knee) in [(0, -1.0, Knee::Back), (1, 1.0, Knee::Forward)] {
+    for (rank, z, knee) in [(0, -1.0, Knee::Forward), (1, 1.0, Knee::Back)] {
         let spec = LegSpec {
             hip: hip * Vec3::new(1.0, 1.0, z),
             bones: [0.48 * leg, 0.52 * leg, 0.0],

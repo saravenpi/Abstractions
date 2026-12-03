@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 use super::feelers;
 use crate::life::body::frame::aim;
 use crate::life::body::head::head;
-use crate::life::body::leg::{LegSpec, legs, spaced, stance};
+use crate::life::body::leg::{LegSpec, legs, seat, spaced, stance};
 use crate::life::body::make::Make;
 use crate::life::body::piece::piece;
 use crate::life::body::{FeatureKind, Knee, PartKind, ShapeKind};
@@ -64,7 +64,8 @@ pub(super) fn mantid(m: &mut Make) {
 }
 
 /// Builds a high-legged arachnid strider: a compact domed carapace suspended on four pairs of tall,
-/// wide-splayed jointed legs that tower over the ground.
+/// wide-splayed jointed legs that tower over the ground. Its legs are thinned for the hips of its end
+/// pairs as they are seated: sunk into the round dome, they come nearer the middle pairs.
 pub(super) fn arachnid(m: &mut Make) {
     let s = m.t.size;
     let extent = Vec3::new(0.42 * s * m.t.round, 0.34 * s * m.t.hide, 0.52 * s);
@@ -73,12 +74,15 @@ pub(super) fn arachnid(m: &mut Make) {
     let hip = Vec3::new(0.36 * extent.x, 0.0, 0.0);
     let dome =
         piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stance(leg, splay) - hip.y));
+    let plain = 0.032 * s * m.t.thick;
+    let seated = |z: f32| seat(&dome, hip + Vec3::Z * z * extent.z, plain);
+    let radius = spaced(plain, seated(-0.36).distance(seated(-0.12)));
     let torso = m.kit.add(None, dome);
     for (rank, z) in [-0.36, -0.12, 0.12, 0.36].into_iter().enumerate() {
         let spec = LegSpec {
             hip: hip + Vec3::Z * z * extent.z,
             bones: [0.46 * leg, 0.54 * leg, 0.0],
-            radius: spaced(0.032 * s * m.t.thick, 0.24 * extent.z),
+            radius,
             knee: Knee::Out,
             out: Vec3::new(splay, 0.0, 0.35 * z * splay),
             rank: rank as u8,

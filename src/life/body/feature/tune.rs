@@ -25,6 +25,10 @@ pub const HEAVY: (f32, f32) = (0.4, 3.0);
 /// a world about 21 kelvin under 288.
 pub const MANE_COLD: f32 = 0.35;
 
+/// Danger, 0 to 1, from which a reptile build grows a ridge of spines or plates down its back: a hunter
+/// of about 80 kg, a grazer of about a tonne on a home-gravity world.
+pub const RIDGE_DANGER: f32 = 0.45;
+
 /// Decades of mass over 1 kg at which the belly sags all it can on a home-gravity world: 10 tonnes.
 pub const SAG_DECADES: f32 = 4.0;
 
@@ -39,12 +43,6 @@ pub const CREST_LONG: f32 = 0.8;
 
 /// Club radius over tail width, unitless.
 pub const CLUB: f32 = 1.2;
-
-/// Spine length past the tail surface over the body length scale, unitless.
-pub const SPINE: f32 = 0.2;
-
-/// Most spines in the row on a tail, in parts.
-pub const SPINES: usize = 2;
 
 /// Mane height past the neck surface over the body length scale, unitless.
 pub const MANE: f32 = 0.14;

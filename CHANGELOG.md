@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Some animals carry a ridge of spines down the back, over the torso and on along the neck and the tail, where only the tail had a pair of spines before. The spines are tallest over the shoulders and shrink towards the head and the tip of the tail, swept back like the crest of an iguana. Armoured animals grow a row of plates instead, tallest over the hips like a stegosaur's. Dangerous reptile-like animals grow it (sprawlers, stalkers, theropods, behemoths and shelled animals that hunt, ambush or grow large), and it can be the feature an animal is known by; grazing mammals do not. A ridge has 3 to 9 spines and costs at most one body part per segment that carries it.
+
 ### Changed
 
 - Four-legged animals are built like real ones. Their chest is deeper than wide, their legs have three bones in a zigzag (the elbow back, the knee forward, the hock back over a cannon bone), the legs join the body at the shoulder and the hip rather than under the belly, and small animals stand crouched while large ones stand on straighter legs. Every species is rebuilt from its seed, so known animals look different.

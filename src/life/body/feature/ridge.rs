@@ -1,0 +1,181 @@
+//! Growing a dorsal ridge: a row of spines, or of plates on an armoured build, along the midline of the
+//! back, over the torso and on along the first links of the neck and the tail. Each carrying part gets
+//! one ridge part that draws its whole row, so a ridge of up to [`MOST`] blades costs at most one part
+//! for the back and [`LINKS`] for each of the neck and the tail.
+//!
+//! The row is graded as a real one is: tallest over the shoulders for spines and over the hips for
+//! plates, falling towards the head and the tip of the tail, across every joint.
+
+use bevy::math::{Mat3, Quat, Vec3};
+
+use super::super::frame::frame;
+use super::super::make::Make;
+use super::super::piece::piece;
+use super::super::ridge::count;
+use super::super::ridge::tune::{
+    COVER, COVER_LINK, FALL, HIPS, JOIN, LEAST, LINKS, MOST, PITCH, PLATE, PLATE_THIN, SHOULDERS,
+    SPINE, SPINE_THICK,
+};
+use super::super::{Body, Chain, Part, PartKind, ShapeKind};
+use super::FeatureKind;
+use super::grow::dorsal;
+
+/// One row of the ridge, before it is laid: where it goes and how tall its tallest blade is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Row {
+    /// Index of the part that carries it.
+    host: u8,
+    /// Its socket on the back of the host, in the frame of the host, metres.
+    socket: Vec3,
+    /// Unit direction out of the back, in the frame of the host.
+    up: Vec3,
+    /// Unit direction along the back towards the tail, in the frame of the host.
+    back: Vec3,
+    /// Length of the row, metres.
+    long: f32,
+    /// Where along the row its tallest blade stands, 0 at the front to 1 at the back.
+    peak: f32,
+    /// Height of its tallest blade, metres.
+    height: f32,
+}
+
+/// Grows a dorsal ridge on the body in `m`, its blades `f` times their plain height: plates when the
+/// body is armoured, which it shows by listing plates, spines otherwise. Lays rows while parts fit and
+/// blades are left, the torso first, then the tail and the neck link by link from the torso out.
+pub fn ridge(m: &mut Make, f: f32) {
+    let plated = m
+        .kit
+        .body
+        .features
+        .iter()
+        .any(|x| x.kind == FeatureKind::Plate);
+    let tall = if plated { PLATE } else { SPINE } * m.t.size * f;
+    let rows = rows(&m.kit.body, tall, plated);
+    let tallest = rows.iter().map(|r| r.height).fold(0.0, f32::max);
+    let mut left = MOST;
+    for row in &rows {
+        if left == 0 || !m.kit.fits(1) {
+            break;
+        }
+        left -= lay(m, row, left, plated);
+    }
+    if left < MOST {
+        m.kit.feature(FeatureKind::Spike, tallest, 1);
+    }
+}
+
+/// Returns the rows of a ridge of tallest blade `tall` on `body`, first laid first: the back, then the
+/// links of the tail and of the neck in turn, each starting a little under where the row before it ends.
+fn rows(body: &Body, tall: f32, plated: bool) -> Vec<Row> {
+    let torso = back(body).map(|host| over(body, host, tall, plated));
+    let ends = |t: Row| {
+        let front = t.height * (1.0 - FALL * t.peak);
+        (front, t.height * (1.0 - FALL * (1.0 - t.peak)))
+    };
+    let (front, rear) = torso.map_or((tall, tall), ends);
+    let neck = chain(body, body.neck.as_ref(), 1.0, front);
+    let tail = chain(body, body.tail.as_ref().or(body.spine.as_ref()), -1.0, rear);
+    let mut out: Vec<Row> = torso.into_iter().collect();
+    for i in 0..LINKS {
+        out.extend(tail.get(i).copied());
+        out.extend(neck.get(i).copied());
+    }
+    out
+}
+
+/// Returns the part whose top is the top of the back of `body`: the torso, or the hump on it when it
+/// stands higher. A shell is of another tissue and carries nothing, so plates rise through it from the
+/// torso. Nothing when the root hangs, as the spine of a crawler does, or when a
+/// sail or a fin already stands on that midline.
+fn back(body: &Body) -> Option<u8> {
+    let parts = &body.parts;
+    if parts.first().is_none_or(|p| p.shape.hangs()) {
+        return None;
+    }
+    let on = |i: &usize| {
+        let p = &parts[*i];
+        let kind = p.kind == PartKind::Torso && p.tissue == 0;
+        *i == 0 || (p.parent == Some(0) && p.side == 0 && kind && !p.shape.hangs())
+    };
+    let top = |i: &usize| {
+        let (at, turn) = frame(parts, *i);
+        (at + turn * Vec3::Y * 0.5 * parts[*i].size.y).y
+    };
+    let host = (0..parts.len())
+        .filter(on)
+        .max_by(|a, b| top(a).total_cmp(&top(b)))?;
+    let carried = |p: &&Part| p.parent.is_some_and(|q| q == 0 || usize::from(q) == host);
+    let sailed = parts
+        .iter()
+        .filter(carried)
+        .any(|p| p.shape == ShapeKind::Fan && p.side == 0);
+    (!sailed).then_some(host as u8)
+}
+
+/// Returns the row over part `host` of `body`, a round or boxy back, of tallest blade at most `tall`:
+/// lower when the back is short, so the row holds at least [`LEAST`] blades.
+fn over(body: &Body, host: u8, tall: f32, plated: bool) -> Row {
+    let part = body.parts[usize::from(host)];
+    let (_, turn) = frame(&body.parts, usize::from(host));
+    let up = (turn.inverse() * Vec3::Y).normalize_or(Vec3::Y);
+    let back = (turn.inverse() * Vec3::Z)
+        .reject_from(up)
+        .normalize_or(Vec3::Z);
+    let long = COVER * part.size.z;
+    Row {
+        host,
+        socket: up * 0.5 * part.size.y,
+        up,
+        back,
+        long,
+        peak: if plated { HIPS } else { SHOULDERS },
+        height: tall.min(long / (LEAST as f32 * PITCH)),
+    }
+}
+
+/// Returns the rows on the first [`LINKS`] links of `chain` of `body`, from the torso out: on a neck,
+/// whose links run away from the tail, `sign` is 1, on a tail -1. The first is [`JOIN`] times `start`
+/// tall, and each next one as tall as the one before it ends.
+fn chain(body: &Body, chain: Option<&Chain>, sign: f32, start: f32) -> Vec<Row> {
+    let links = chain.map_or(&[][..], |c| c.parts.as_slice());
+    let mut height = start * JOIN;
+    let mut make = |&index: &u8| {
+        let part = body.parts[usize::from(index)];
+        let up = dorsal(&body.parts, index);
+        let row = Row {
+            host: index,
+            socket: Vec3::new(0.0, -0.5 * part.size.y, 0.0)
+                + up * 0.5 * part.size.x.max(part.size.z),
+            up,
+            back: Vec3::Y * sign,
+            long: COVER_LINK * part.size.y,
+            peak: 0.5 + 0.5 * sign,
+            height,
+        };
+        height *= (1.0 - FALL) * JOIN;
+        row
+    };
+    links.iter().take(LINKS).map(&mut make).collect()
+}
+
+/// Lays `row` on the body in `m` as one ridge part of at most `left` blades, its row shortened when it
+/// would carry more, and returns how many it carries.
+fn lay(m: &mut Make, row: &Row, left: usize, plated: bool) -> usize {
+    let thick = if plated { PLATE_THIN } else { SPINE_THICK } * row.height;
+    let mut size = Vec3::new(thick, row.height, row.long);
+    let n = count(size).min(left);
+    if n < count(size) {
+        size.z = n as f32 * PITCH * row.height;
+    }
+    let part = piece(PartKind::Horn, ShapeKind::Fan, size)
+        .at(row.socket)
+        .turned(turn(row.up, row.back))
+        .of(1, row.peak);
+    m.kit.add(Some(row.host), part);
+    n
+}
+
+/// Returns the rest rotation that hangs a ridge out along `up` with its row running along `back`.
+fn turn(up: Vec3, back: Vec3) -> Quat {
+    Quat::from_mat3(&Mat3::from_cols(back.cross(up), -up, back))
+}

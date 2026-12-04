@@ -3,7 +3,8 @@
 //!
 //! Each skeletal archetype reads as two real donor animals (`donor`), which set its muscle masses and
 //! the focal features it prefers. The causes of a species (`cause`) come first: the cold grows a mane,
-//! a charger a horn set, an ambusher a crest, an armoured build its plates. The focal feature grows
+//! a charger a horn set, a dangerous or ambushing reptile build a ridge down its back, an ambusher a
+//! crest, an armoured build its plates. The focal feature grows
 //! with the danger of the species, up to [`tune::GAIN`] more on the largest hunters and on bosses.
 
 mod cause;
@@ -11,6 +12,7 @@ mod donor;
 mod focal;
 mod grow;
 mod masses;
+mod ridge;
 mod tune;
 
 pub use cause::{Cause, cause};

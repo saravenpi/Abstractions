@@ -16,6 +16,7 @@ mod make;
 mod paint;
 mod piece;
 mod radial;
+mod ridge;
 mod rules;
 mod segmented;
 pub mod shape;
@@ -114,7 +115,7 @@ pub struct Part {
     pub shape: ShapeKind,
     /// Extent: width, length along its axis, depth.
     pub size: Vec3,
-    /// Tip size over base size, for tapers.
+    /// Tip size over base size, for tapers; for a dorsal ridge, where along its row its tallest blade stands.
     pub taper: f32,
     /// Index into the species' tissues.
     pub tissue: u8,

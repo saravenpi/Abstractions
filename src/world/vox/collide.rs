@@ -1,12 +1,14 @@
 //! The entities of the bricks: one per brick with a surface, a child of the chunk of its region, with
-//! its mesh and its trimesh collider in the frame of that chunk.
+//! its mesh and its trimesh collider in the frame of that chunk, and its crystals as its children.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use super::crystal::Crystal;
 use super::embed::Shape;
 use super::lit::{Lit, Shown};
+use super::sprout::Grower;
 use crate::world::props::PropAssets;
 use crate::world::{Chunks, GROUND};
 
@@ -23,6 +25,8 @@ pub struct Kit<'w, 's> {
     meshes: ResMut<'w, Assets<Mesh>>,
     /// The ground material.
     assets: Res<'w, PropAssets>,
+    /// Grows the crystals of a brick.
+    grower: Grower<'w>,
 }
 
 /// Returns how a brick hangs from a chunk that draws its finest mesh when `near`: drawn, else hidden
@@ -50,10 +54,15 @@ fn spawn(kit: &mut Kit, (host, near): (Entity, bool), drawn: &(Handle<Mesh>, Col
 }
 
 impl Kit<'_, '_> {
-    /// Draws brick `brick` of `shown` with `shape`, or takes it away when it has no surface.
+    /// Draws brick `brick` of `shown` with `shape`, or takes it away when it has no surface. Its
+    /// crystals are those of the new surface: the ones of the surface before go.
     pub fn install(&mut self, shown: &mut Shown, (brick, shape): (IVec3, Option<Shape>)) {
+        for sprout in shown.sprouts.remove(&brick).unwrap_or_default() {
+            self.commands.entity(sprout).try_despawn();
+        }
         let Some(shape) = shape else {
             shown.drawn.remove(&brick);
+            shown.crystals.remove(&brick);
             if let Some(entity) = shown.entities.remove(&brick) {
                 self.commands.entity(entity).try_despawn();
             }
@@ -68,9 +77,23 @@ impl Kit<'_, '_> {
             shown.entities.insert(brick, entity);
         }
         shown.drawn.insert(brick, drawn);
+        self.sprout(shown, brick, &shape.crystals);
+        shown.crystals.insert(brick, shape.crystals);
     }
 
-    /// Hangs every drawn brick of `shown` from chunk `host` again, which drew its finest mesh when `near`.
+    /// Grows `crystals` on the entity of brick `brick` of `shown`, when it has one.
+    fn sprout(&mut self, shown: &mut Shown, brick: IVec3, crystals: &[Crystal]) {
+        let Some(entity) = shown.entities.get(&brick).copied() else {
+            return;
+        };
+        let grown = self
+            .grower
+            .grow((&mut self.commands, &mut *self.meshes), entity, crystals);
+        shown.sprouts.insert(brick, grown);
+    }
+
+    /// Hangs every drawn brick of `shown` from chunk `host` again, which drew its finest mesh when `near`,
+    /// with its crystals.
     fn rehost(&mut self, shown: &mut Shown, (host, near): (Entity, bool)) {
         for entity in shown.entities.values() {
             self.commands.entity(*entity).try_despawn();
@@ -83,6 +106,11 @@ impl Kit<'_, '_> {
             .map(|(brick, drawn)| (*brick, spawn(self, (host, near), drawn)))
             .collect();
         shown.entities = spawned.into_iter().collect();
+        shown.sprouts.clear();
+        for (brick, crystals) in std::mem::take(&mut shown.crystals) {
+            self.sprout(shown, brick, &crystals);
+            shown.crystals.insert(brick, crystals);
+        }
     }
 }
 

@@ -28,6 +28,8 @@ pub struct Paint {
     soil: [f32; 2],
     /// The colour of the stone of the planet.
     stone: [f32; 2],
+    /// The linear colours of soil and of stone, which a vein is mixed into.
+    bare: [[f32; 4]; 2],
 }
 
 /// Returns the colour lookup of sRGB colour `rgb`.
@@ -114,6 +116,7 @@ pub fn paint(
         tops,
         soil: lookup(SOIL_RGB),
         stone: lookup(rock),
+        bare: [SOIL_RGB, rock].map(|(r, g, b)| srgb(r, g, b)),
     }
 }
 
@@ -131,5 +134,13 @@ impl Paint {
             matter::SOIL => self.soil,
             _ => self.stone,
         }
+    }
+
+    /// Returns the colour lookup of dug ground of material `stuff` where a vein runs through it:
+    /// `share` of the linear colour `tone` of its mineral mixed into the soil or the stone.
+    pub fn veined(&self, stuff: u8, tone: [f32; 3], share: f32) -> [f32; 2] {
+        let from = self.bare[usize::from(stuff != matter::SOIL)];
+        let mixed = |i: usize| from[i] + (tone[i] - from[i]) * share;
+        colormap::uv([mixed(0), mixed(1), mixed(2), 1.0])
     }
 }

@@ -9,6 +9,7 @@ mod cap;
 mod carve;
 mod collide;
 mod contour;
+mod crystal;
 mod cut;
 mod embed;
 mod grid;
@@ -24,6 +25,7 @@ mod region;
 mod rig;
 mod save;
 mod sdf;
+mod sprout;
 mod store;
 pub mod tune;
 mod view;
@@ -32,6 +34,8 @@ mod view;
 mod tests_contour;
 #[cfg(test)]
 mod tests_cost;
+#[cfg(test)]
+mod tests_crystal;
 #[cfg(test)]
 mod tests_cut;
 #[cfg(test)]

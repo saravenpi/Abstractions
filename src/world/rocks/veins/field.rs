@@ -29,6 +29,13 @@ pub struct Vein {
     seed: u64,
 }
 
+impl PartialEq for Vein {
+    /// Returns true when both fields are those of the same planet: the noise follows from the seed.
+    fn eq(&self, other: &Self) -> bool {
+        self.seed == other.seed && self.record == other.record
+    }
+}
+
 impl Vein {
     /// Returns the vein field of the planet of `(record, seed)`. Build it once per mesh or per cave:
     /// the field is the same for every caller on the planet.
@@ -39,6 +46,11 @@ impl Vein {
             record: *record,
             seed,
         }
+    }
+
+    /// Returns the seed of the planet the field belongs to.
+    pub fn seed(&self) -> u64 {
+        self.seed
     }
 
     /// Returns how near planet position `pos`, in metres from the planet centre, lies to the middle of

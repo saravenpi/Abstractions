@@ -101,8 +101,13 @@ impl Base {
         (steps as i8, matter_at(dug - y))
     }
 
-    /// Returns the colour lookup a vertex of material `stuff` at `(x, z)` cells is drawn with.
-    pub fn colour(&self, stuff: u8, x: f32, z: f32) -> [f32; 2] {
-        self.paint.of(stuff, x * CELL / STEP, z * CELL / STEP)
+    /// Returns the colour lookup a triangle of material `stuff` whose middle lies at `(x, z)` cells is
+    /// drawn with. Dug ground, soil or stone, that a vein crosses takes `vein`, the linear colour of the
+    /// mineral and its share; the undug top never does.
+    pub fn colour(&self, stuff: u8, (x, z): (f32, f32), vein: Option<([f32; 3], f32)>) -> [f32; 2] {
+        match vein.filter(|_| stuff != matter::TOP) {
+            Some((tone, share)) => self.paint.veined(stuff, tone, share),
+            None => self.paint.of(stuff, x * CELL / STEP, z * CELL / STEP),
+        }
     }
 }

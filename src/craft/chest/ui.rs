@@ -1,5 +1,5 @@
-//! The chest screen: the grid of the chest above, the grid of the pack and the hotbar below. Its
-//! cells are the cells of the pack screen, so the mouse clicks and drags them the same way. The
+//! The chest screen: the grid of the chest on the left, the grid of the pack and the hotbar on
+//! the right, so both fit a low window. Its cells are the cells of the pack screen, so the mouse clicks and drags them the same way. The
 //! legend of its footer names every gesture of the mouse; Quick stack and Sort show their keys
 //! on their buttons.
 
@@ -65,30 +65,37 @@ fn actions() -> impl Bundle {
     )
 }
 
-/// Spawns the dual-grid chest overlay skeleton on entering [`ChestScreen::Open`].
-pub(super) fn spawn(mut commands: Commands) {
-    let head = page_head(children![page_title("Chest")]);
+/// Returns the content of the chest screen: the chest and its actions, then the pack beside it.
+fn sides() -> impl Bundle {
     let col = Node {
         flex_direction: FlexDirection::Column,
         row_gap: px(theme::S2),
         ..default()
     };
-    let body = (
-        page_body(FlexDirection::Column),
-        children![
-            heading("Chest storage"),
-            (ChestHolder::ChestGrid, col.clone()),
-            actions(),
-            heading("Pack and hotbar"),
-            (ChestHolder::PackGrid, col),
-        ],
-    );
+    let chest = children![
+        heading("Chest storage"),
+        (ChestHolder::ChestGrid, col.clone()),
+        actions()
+    ];
+    let pack = children![
+        heading("Pack and hotbar"),
+        (ChestHolder::PackGrid, col.clone())
+    ];
+    (
+        page_body(FlexDirection::Row),
+        children![(col.clone(), chest), (col, pack)],
+    )
+}
+
+/// Spawns the chest overlay skeleton on entering [`ChestScreen::Open`].
+pub(super) fn spawn(mut commands: Commands) {
+    let head = page_head(children![page_title("Chest")]);
     let hints = legend::row(legend::gestures(&MOUSE));
     let foot = page_foot(children![
         (ChestPress::Close, back("Close")),
         (legend::room(), children![hints])
     ]);
-    commands.spawn((DespawnOnExit(ChestScreen::Open), page(head, body, foot)));
+    commands.spawn((DespawnOnExit(ChestScreen::Open), page(head, sides(), foot)));
 }
 
 /// Draws the chest grid, then the pack grid with as many slots as the pack has and the hotbar

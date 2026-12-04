@@ -1,10 +1,9 @@
 //! What the open screen keeps between frames: the tab the keys drive, the cursor of the pack, the
-//! intent, proposal and swaps of the tools, and which recipes a tab lists.
+//! chosen category and recipe, and which recipes a tab lists.
 
 use bevy::prelude::*;
 
 use super::drag::Spot;
-use crate::craft::build::Intent;
 use crate::craft::build::book::Book;
 use crate::craft::build::catalog::{Blueprint, Category};
 use crate::craft::build::learn::{Shelf, shelf};
@@ -44,8 +43,7 @@ impl Pane {
     }
 }
 
-/// The categories the guide shows: no Craftable, since the guide makes nothing, and no Tools,
-/// which are built from the pack rather than listed.
+/// The categories the guide shows: no Craftable, since the guide makes nothing.
 pub const GUIDE_CATEGORIES: [Category; 5] = [
     Category::All,
     Category::Basics,
@@ -109,14 +107,6 @@ pub struct Bench {
     pub pane: Pane,
     /// The selected row of the pack, counted over every group from the top.
     pub cursor: usize,
-    /// The intent asked of the workshop.
-    pub intent: Intent,
-    /// The focused proposal: lightest, hardest-hitting, most durable.
-    pub pick: usize,
-    /// How many materials on the shaft and the head were swapped from the proposal, in stock order.
-    pub swap: [usize; 2],
-    /// The id of the tool the workshop made last, which the number keys put in a slot.
-    pub made: Option<u32>,
     /// What the last action did, in words.
     pub note: String,
     /// Explicitly clicked 24+6 grid slot (`0..30`), overriding row-list cursor when set.
@@ -138,10 +128,6 @@ impl Default for Bench {
         Self {
             pane: Pane::Pack,
             cursor: 0,
-            intent: Intent::Cut,
-            pick: 0,
-            swap: [0, 0],
-            made: None,
             note: String::new(),
             selected_slot: None,
             held: None,
@@ -157,13 +143,4 @@ impl Bench {
     pub fn listing(&self, station: Option<Station>) -> Listing {
         Listing::of(self.pane, station)
     }
-}
-
-/// Every intent in the order the workshop shows them.
-pub const INTENTS: [Intent; 4] = [Intent::Cut, Intent::Pierce, Intent::Crush, Intent::Throw];
-
-/// Returns the intent `by` places after `intent`, wrapping around.
-pub fn step_intent(intent: Intent, by: isize) -> Intent {
-    let at = INTENTS.iter().position(|i| *i == intent).unwrap_or(0) as isize;
-    INTENTS[(at + by).rem_euclid(INTENTS.len() as isize) as usize]
 }

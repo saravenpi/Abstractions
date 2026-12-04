@@ -5,10 +5,9 @@ use abstractions_net::wire::{Act, Lying};
 use bevy::math::DVec3;
 
 use super::{Ground, Shed, Thing, lying, shed_item, shed_stack};
-use crate::craft::build::{Intent, solve};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::Pack;
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{earth, knife, pack};
 use crate::saves::WorldSave;
 use crate::universe::BodyId;
 
@@ -22,12 +21,10 @@ fn record(thing: &Thing, x: f64) -> Lying {
     lying(thing, spot(x), &earth(), 50.0).expect("a record")
 }
 
-/// Returns the test pack with a cutting tool made and worn by a few blows, and its id.
+/// Returns the test pack with a flint knife kept and worn by a few blows, and its id.
 pub(super) fn worn_pack() -> (Pack, u32) {
     let mut pack = pack();
-    let stock = pack.stock();
-    let proposals = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = pack.make(&proposals.lightest, &stock).expect("made");
+    let id = knife(&mut pack);
     let at = pack
         .items
         .iter()

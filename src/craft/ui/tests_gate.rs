@@ -18,7 +18,6 @@ use crate::craft::chest::Near;
 use crate::craft::ground::Shed;
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::Pack;
-use crate::craft::stage::pack;
 
 /// Returns a pack that can pay for planks and for a chest, whose book learnt the chest.
 fn stocked() -> Pack {
@@ -122,14 +121,25 @@ fn hand_recipes_work_anywhere() {
     assert_eq!(app.world().resource::<Pack>().count_of(&planks), 12);
 }
 
-/// A tool knapped from stone and bone is made by hand with no station in reach.
+/// A stone pickaxe is a hand recipe, made with no station in reach. A knife is a recipe of the
+/// workbench as every weapon: away from one the Craft tab does not list it, at one it makes it.
 #[test]
-fn a_stone_tool_is_made_anywhere() {
-    let mut app = app(pack(), None);
-    let ran = app.world_mut().run_system_once(|mut deed: Deed| {
-        deed.press(Press::Make);
-        deed.bench.note.clone()
-    });
-    assert_ne!(ran.expect("the deed ran"), NEEDED);
-    assert_eq!(app.world().resource::<Pack>().items.len(), 1);
+fn a_stone_pickaxe_is_made_anywhere_and_a_knife_at_a_bench() {
+    let (stick, basalt) = (WoodKind::Stick, Mineral::Basalt);
+    let mut pack = Pack::default();
+    pack.book.learnt.insert("knife".to_string());
+    pack.add_stack(Stuff::Wood(stick), stick.material(), 5);
+    pack.add_stack(Stuff::Mineral(basalt), basalt.material(), 4);
+    let mut away = app(pack.clone(), None);
+    assert_ne!(craft(&mut away, "pickaxe_basalt"), NEEDED);
+    let carried = away.world().resource::<Pack>();
+    assert_eq!(carried.items.len(), 1);
+    assert!(carried.items[0].name().contains("pickaxe"));
+    let listed = filtered_recipes(Listing::Here(None), Category::All, carried, basalt);
+    assert!(listed.iter().all(|recipe| recipe.id != "knife"));
+    let mut bench = app(pack, Some(Station::Workbench));
+    assert_ne!(craft(&mut bench, "knife"), NEEDED);
+    let carried = bench.world().resource::<Pack>();
+    assert_eq!(carried.items.len(), 1);
+    assert!(carried.items[0].name().contains("knife"));
 }

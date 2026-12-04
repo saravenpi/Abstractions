@@ -1,10 +1,12 @@
-//! Tests of the pack: what the robot carries under gravity, stacks, the hotbar, making a tool and
-//! treating a tissue, and the pack surviving the world file.
+//! Tests of the pack: what the robot carries under gravity, stacks, the hotbar, making a weapon
+//! from its recipe, and the pack surviving the world file.
 
 use super::*;
-use crate::craft::build::{Intent, solve};
-use crate::craft::matter::{Class, Mineral, Treatment};
-use crate::craft::stage::{PLANET, earth, pack, stone, tissue};
+use crate::craft::build::Figure;
+use crate::craft::build::catalog::catalog;
+use crate::craft::build::catalog_craft::craft_blueprint;
+use crate::craft::matter::{Class, Mineral, WoodKind};
+use crate::craft::stage::{PLANET, armed, pack, stone, tissue};
 use crate::saves::WorldSave;
 
 /// The robot carries 25 kg under 9.81 m/s², less under heavier gravity, and walks slower only
@@ -53,37 +55,26 @@ fn the_hotbar_holds_one_item_per_slot() {
     assert_eq!(bar.held(), None);
 }
 
-/// Making a proposal takes its materials, keeps the tool on the hotbar and weighs what it took.
+/// Making the knife of the catalogue takes its sticks and its head stone, keeps the knife on the
+/// hotbar with a head of that stone, and a pack without the materials makes nothing.
 #[test]
 fn making_consumes_the_materials() {
-    let mut pack = pack();
-    let before = pack.mass();
-    let stock = pack.stock();
-    let proposals = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = pack.make(&proposals.lightest, &stock).expect("made");
-    let item = pack.item(id).expect("kept");
-    assert_eq!(pack.bar.slots[0], Some(id));
-    assert!(
-        pack.mass() <= before + 0.05 && pack.mass() >= before - 0.85,
-        "{} {before}",
-        pack.mass()
-    );
-    assert!(pack.stacks.iter().map(|s| s.mass).sum::<f32>() <= before - item.mass() + 0.05);
-    assert!(item.build().is_some() && !item.name().is_empty());
+    let knife = catalog().iter().find(|bp| bp.id == "knife").expect("it");
+    let (stick, flint) = (Stuff::Wood(WoodKind::Stick), Stuff::Mineral(Mineral::Flint));
+    let mut pack = Pack::default();
+    pack.add_stack(stick, WoodKind::Stick.material(), 5);
+    pack.add_stack(flint, Mineral::Flint.material(), 3);
+    craft_blueprint(knife, &mut pack, Mineral::Flint, 1).expect("made");
+    assert_eq!((pack.count_of(&stick), pack.count_of(&flint)), (3, 2));
+    let item = pack.items.first().expect("kept");
+    assert!(pack.bar.slots.contains(&Some(item.id)));
+    assert_eq!(item.recipe.stuff, vec![stick, flint]);
+    let build = item.build().expect("it builds");
+    assert_eq!(Figure::of(item.intent(), &build), Figure::Knife);
+    assert_eq!(item.name(), "flint knife");
     let mut poor = Pack::default();
-    assert!(poor.make(&proposals.lightest, &stock).is_none());
-}
-
-/// Treating a tissue moves its whole stack to the treated stuff, once; a stone takes nothing.
-#[test]
-fn treating_moves_the_stack() {
-    let mut pack = pack();
-    let wood = pack.stacks[1].stuff;
-    assert!(pack.treat(&wood, Treatment::SunDry));
-    assert!(!pack.stacks.iter().any(|s| s.stuff == wood));
-    let dried = pack.stacks.last().expect("dried").stuff;
-    assert!(!pack.treat(&dried, Treatment::SunDry));
-    assert!(!pack.treat(&stone(Mineral::Flint, 0.0).stuff, Treatment::SunDry));
+    assert!(craft_blueprint(knife, &mut poor, Mineral::Flint, 1).is_err());
+    assert!(poor.items.is_empty());
 }
 
 /// The pack, a planet seed past i64::MAX included, survives the TOML world file.
@@ -93,9 +84,7 @@ fn the_pack_survives_the_world_file() {
         pack: pack(),
         ..WorldSave::default()
     };
-    let stock = save.pack.stock();
-    let made = solve(Intent::Crush, &stock, &earth()).expect("a crush");
-    save.pack.make(&made.durable, &stock);
+    armed(&mut save.pack, Figure::Hammer, Mineral::Flint);
     let text = toml::to_string(&save).expect("written");
     assert!(text.contains(&PLANET.to_string()));
     let back: WorldSave = toml::from_str(&text).expect("read");

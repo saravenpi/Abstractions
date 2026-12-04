@@ -1,7 +1,7 @@
-//! Shared test setups for builds: the worked example, home and heavy places, and a carried stock.
+//! Shared test setups for builds: the worked example, and home and heavy places.
 
 use super::*;
-use crate::craft::matter::{Class, Grade, Material, Mineral, Stuff, Treatments};
+use crate::craft::matter::{Class, Material};
 
 /// Returns the home place of the worked example: Earth gravity and sea-level air.
 pub(super) fn earth() -> Place {
@@ -40,36 +40,4 @@ pub(super) fn example(form: Form, head: Material) -> Build {
         binding: Some(Class::Hide.anchor()),
         hands: Hands::One,
     }
-}
-
-/// Returns a carried tissue of `class` from species 3 of a planet, `mass` kilograms of it.
-pub(super) fn tissue(class: Class, tissue: u8, mass: f32) -> Stock {
-    Stock {
-        stuff: Stuff::Tissue {
-            planet: 0x9E37_79B9_7F4A_7C15,
-            species: 3,
-            tissue,
-            class,
-            grade: Grade::Clean,
-            treated: Treatments::default(),
-        },
-        material: class.anchor(),
-        mass,
-    }
-}
-
-/// Returns a carried stock: bone, wood and hide from one species, and flint and obsidian.
-pub(super) fn stock() -> Vec<Stock> {
-    let stone = |mineral: Mineral| Stock {
-        stuff: Stuff::Mineral(mineral),
-        material: mineral.material(),
-        mass: 1.5,
-    };
-    vec![
-        tissue(Class::Bone, 0, 3.0),
-        tissue(Class::Wood, 1, 3.0),
-        tissue(Class::Hide, 2, 1.0),
-        stone(Mineral::Flint),
-        stone(Mineral::Obsidian),
-    ]
 }

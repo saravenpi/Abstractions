@@ -20,28 +20,25 @@ pub enum Category {
     All,
     /// Only recipes whose ingredients are currently satisfied in the pack.
     Craftable,
-    /// Lumber milling, charcoal, and propellant powders.
+    /// Lumber milling, charcoal, propellant powders and the pickaxes.
     Basics,
-    /// Firearms and mineral ammunition.
+    /// Hand weapons, firearms and ammunition.
     Weapons,
     /// Wearable mineral plate and shielded Aegis armor sets, and hide backpacks.
     Armor,
     /// Placeable storage chests, torches and workbenches.
     Base,
-    /// Procedural melee and harvesting tool solver (knives, axes, spears, pickaxes).
-    Tools,
 }
 
 impl Category {
     /// Ordered filter bar tabs shown in the workshop.
-    pub const ALL: [Category; 7] = [
+    pub const ALL: [Category; 6] = [
         Category::All,
         Category::Craftable,
         Category::Basics,
         Category::Weapons,
         Category::Armor,
         Category::Base,
-        Category::Tools,
     ];
 
     /// Short display label for the category tab button.
@@ -53,7 +50,6 @@ impl Category {
             Category::Weapons => "Weapons",
             Category::Armor => "Armour",
             Category::Base => "Base",
-            Category::Tools => "Tools",
         }
     }
 }

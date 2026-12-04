@@ -31,7 +31,6 @@ pub fn filtered_recipes(
         .filter(|bp| match category {
             Category::All => true,
             Category::Craftable => max_craftable(bp, pack, chosen) > 0,
-            Category::Tools => false,
             other => bp.category == other,
         })
         .collect();

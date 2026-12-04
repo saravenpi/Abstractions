@@ -5,10 +5,10 @@
 
 use bevy::prelude::*;
 
-use super::bench::{Bench, Pane};
+use super::bench::Bench;
 use super::catalog_panel::chosen;
 use super::link::track_button;
-use crate::craft::build::catalog::{Blueprint, Category};
+use crate::craft::build::catalog::Blueprint;
 use crate::craft::build::station::Station;
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, Role, Tone, notice_row, text, theme};
@@ -18,12 +18,6 @@ pub const MAKES_NOTHING: &str = "The guide makes nothing. Make it on the Craft t
 
 /// The line under the category pills of the guide.
 pub const GUIDE_LINE: &str = "Every recipe you know and where it is made.";
-
-/// Returns true when the open tab shows the tools of the Craft tab: the Tools category, never on
-/// the guide, which lists recipes only.
-pub fn tools_shown(bench: &Bench) -> bool {
-    bench.category == Category::Tools && bench.pane != Pane::Recipes
-}
 
 /// Returns where `bp` is made, as an icon and a short word: by hand, or at a workbench.
 pub fn made_where(bp: &Blueprint) -> (Icon, &'static str) {

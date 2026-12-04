@@ -38,7 +38,7 @@ pub fn play_pack(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
         101 | 102 => tap(world, KeyCode::Tab, frame, 101),
         140 => {
             say(STAGE, &format!("e72 {}", offer_words(world)));
-            shot(world, "e72-workshop-loot");
+            shot(world, "e72-craft-loot");
         }
         141 | 142 => tap(world, pack_key, frame, 141),
         165 => return Act::Next,

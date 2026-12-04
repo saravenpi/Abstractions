@@ -6,7 +6,7 @@ use super::deeds::Deed;
 use super::drag::Spot;
 use super::grid::{COLS, Face};
 use super::models::ItemPreview;
-use super::reason::capital;
+use super::seen::capital;
 use crate::craft::matter::Stuff;
 use crate::craft::pack::{Kept, Pack};
 use crate::ui::theme;

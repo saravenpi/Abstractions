@@ -116,7 +116,7 @@ pub fn strike(blow: &Blow, layers: &[Layer]) -> Strike {
     }
 }
 
-/// Returns the reference target the solver scores against: a shell-like cuticle 3 mm thick over
+/// Returns the reference target every tool is scored against: a shell-like cuticle 3 mm thick over
 /// 10 mm of hide, both at their anchor numbers.
 pub fn reference() -> [Layer; 2] {
     [

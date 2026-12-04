@@ -22,10 +22,9 @@
 //! the held one marked along its foot. The legend names every move of the keys and every gesture
 //! of the mouse that has no button, and wraps to a second line when the window is narrow.
 //!
-//! The Craft tab shows, under the Tools category, the intent tiles, the line on the intent, the
-//! tool cards and the actions on the focused one; under any other category it shows the recipe
-//! catalog of `catalog_view` in place of the three blocks of the pack. The Recipes guide is drawn
-//! on the same catalog, read only.
+//! The Craft tab shows the recipe catalog of `catalog_view` in place of the three blocks of the
+//! pack: every tool and weapon is a recipe of it. The Recipes guide is drawn on the same catalog,
+//! read only.
 
 use bevy::prelude::*;
 
@@ -37,18 +36,11 @@ use super::click::Press;
 use super::figure::FIGURE;
 use super::grid::{CELL, GAP};
 use super::legend;
-use crate::ui::{
-    Role, back, line, page, page_body, page_foot, page_head, page_status, scroll_area, strip, text,
-    theme,
-};
+use crate::ui::{Role, back, line, page, page_body, page_foot, page_head, page_status, theme};
 
 /// Marks the pane of a tab: only the pane of the open tab shows.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tabbed(pub Pane);
-
-/// Marks the part of the Workshop shown only when the Tools category is active.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ToolsOnly;
 
 /// The holders `paint` fills again when what they show changes.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,14 +57,8 @@ pub enum Holder {
     Detail,
     /// The actions under the pack.
     PackDeeds,
-    /// The crafting category pills in the Workshop, over the tools and over the recipe list.
+    /// The crafting category pills, over the recipe list.
     Categories,
-    /// The four intent tiles (Tools category).
-    Intents,
-    /// The tool cards (Tools category).
-    Cards,
-    /// The actions under the tool cards.
-    Deeds,
     /// The rows of the recipe list, in the scrolling column of the shelf.
     Recipes,
     /// The picture and the name of the chosen recipe, at the top of the recipe panel.
@@ -92,79 +78,10 @@ pub enum Holder {
 pub enum Words {
     /// The load, at the right of the heading zone.
     Status,
-    /// The line that explains the chosen intent.
-    Explain,
 }
 
-/// Returns the row of the four intent tiles, at the top of the procedural Tools view.
-fn intent_row() -> impl Bundle {
-    let node = Node {
-        height: px(theme::ROW_TALL),
-        flex_shrink: 0.0,
-        column_gap: px(theme::S2),
-        ..default()
-    };
-    (Holder::Intents, node)
-}
-
-/// Returns the line that explains the chosen intent, on the label line of the tiles.
-fn explain_line() -> impl Bundle {
-    let node = Node {
-        min_height: px(theme::LINE_SMALL),
-        margin: UiRect::new(px(theme::INSET), px(0), px(theme::S2), px(0)),
-        flex_shrink: 0.0,
-        ..default()
-    };
-    (
-        Words::Explain,
-        text("", Role::Small, theme::TEXT_2),
-        TextLayout::no_wrap(),
-        node,
-    )
-}
-
-/// Returns the room of the tool cards: it takes the height the pane has left, and scrolls.
-fn cards_area() -> impl Bundle {
-    let node = Node {
-        flex_grow: 1.0,
-        flex_basis: px(0),
-        min_height: px(0),
-        flex_direction: FlexDirection::Column,
-        margin: UiRect::top(px(theme::S3)),
-        ..default()
-    };
-    (node, children![scroll_area(Holder::Cards)])
-}
-
-/// Returns the tools part of the workshop pane: the category pills, the intent tiles, the line
-/// on the chosen intent, the tool cards in a scroll area and the actions under them.
-fn tools_view() -> impl Bundle {
-    let node = Node {
-        flex_grow: 1.0,
-        flex_basis: px(0),
-        min_height: px(0),
-        flex_direction: FlexDirection::Column,
-        ..default()
-    };
-    let pills = Node {
-        flex_direction: FlexDirection::Column,
-        ..default()
-    };
-    (
-        ToolsOnly,
-        node,
-        children![
-            (Holder::Categories, pills),
-            intent_row(),
-            explain_line(),
-            cards_area(),
-            (Holder::Deeds, strip()),
-        ],
-    )
-}
-
-/// Returns the pane of the Craft tab: the tools part under the Tools category, the recipe catalog
-/// under any other. It shows on Craft and on the Recipes guide.
+/// Returns the pane of the Craft tab: the recipe catalog. It shows on Craft and on the Recipes
+/// guide.
 fn workshop_pane() -> impl Bundle {
     let node = Node {
         display: Display::None,
@@ -174,11 +91,7 @@ fn workshop_pane() -> impl Bundle {
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    (
-        Tabbed(Pane::Craft),
-        node,
-        children![tools_view(), catalog_view()],
-    )
+    (Tabbed(Pane::Craft), node, children![catalog_view()])
 }
 
 /// Returns the content zone: the pane of the open tab, the hotbar under it on both tabs.

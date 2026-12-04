@@ -1,7 +1,7 @@
-//! Tuning constants of the workshop: the full scale of each bar a tool card draws. A number at its
+//! Tuning constants of the pack screen: the full scale of each bar the details of a tool draw. A number at its
 //! full scale fills its bar; one past it fills it and no more.
 
-/// Reach that fills the reach bar, in metres: the longest shaft the solver tries, with its grip.
+/// Reach that fills the reach bar, in metres: the longest haft of the catalogue, with its grip.
 pub const FULL_REACH: f32 = 1.6;
 
 /// Mass that fills the mass bar, in kilograms.

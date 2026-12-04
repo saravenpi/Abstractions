@@ -10,11 +10,10 @@ use super::bench::Bench;
 use super::click::Press;
 use super::deeds::Deed;
 use super::lines::What;
-use crate::craft::build::{Intent, solve};
 use crate::craft::ground::{Shed, Thing};
 use crate::craft::matter::Stuff;
 use crate::craft::pack::{Pack, Stack};
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{knife, pack};
 
 /// Returns an app with the screen state, `carried` as the pack and Ctrl held when `ctrl`.
 fn app(carried: Pack, ctrl: bool) -> App {
@@ -47,9 +46,7 @@ fn drop_row(app: &mut App, what: What) {
 #[test]
 fn a_dropped_tool_goes_to_the_ground() {
     let mut carried = pack();
-    let stock = carried.stock();
-    let proposals = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = carried.make(&proposals.lightest, &stock).expect("made");
+    let id = knife(&mut carried);
     let tool = carried.item(id).cloned().expect("kept");
     let mut app = app(carried, false);
     drop_row(&mut app, What::Item(id));

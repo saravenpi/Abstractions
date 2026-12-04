@@ -69,7 +69,7 @@ fn the_kit_is_not_a_tool_made() {
     let universe = Universe::new(3);
     let planet = universe.planet(universe.home());
     let mut pack = Pack::default();
-    assert_eq!(pack.equip(&planet.record, planet.gravity), 2);
+    assert_eq!(pack.equip(&planet.record), 2);
     assert_eq!(proves(&pack, Deed::Tool), 0);
     let third = pack.items[0].clone();
     pack.items.push(third);

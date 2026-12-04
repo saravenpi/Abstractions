@@ -5,7 +5,6 @@
 use super::catalog::{Blueprint, BlueprintOutput, IngredientNeed, catalog, output_material};
 use super::catalog_craft::craft_blueprint;
 use super::catalog_ore::{made_of, material_input};
-use super::station::HAND_STONES;
 use crate::craft::arms::HEADS;
 use crate::craft::gun::{Ammo, LOADS};
 use crate::craft::matter::{ChargeKind, Mineral, Stuff};
@@ -78,8 +77,8 @@ fn every_choice_of_mineral_shapes_the_item() {
     }
 }
 
-/// Every mineral of the ground goes into a recipe, a weapon head, a cell, a hand-knapped tool or the
-/// core of a special round.
+/// Every mineral of the ground goes into a recipe, a weapon head, a cell or the core of a special
+/// round. Ice goes into nothing but the slug of a mineral bullet, which takes any stone.
 #[test]
 fn every_mineral_has_a_use() {
     let recipes = catalog()
@@ -88,7 +87,7 @@ fn every_mineral_has_a_use() {
     let used: Vec<Mineral> = recipes
         .chain(HEADS)
         .chain(Ammo::Cell.minerals().iter().copied())
-        .chain(HAND_STONES)
+        .chain([Mineral::Ice])
         .chain(LOADS.into_iter().filter_map(|load| load.core()))
         .collect();
     for mineral in Mineral::ALL {

@@ -5,17 +5,14 @@ use super::Workshop;
 use super::kind::Kind;
 use super::lines::{What, lines};
 use super::open::next_state;
-use crate::craft::build::{Intent, solve};
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{earth, knife, pack};
 
 /// Tools come first and show their wear and their picture; the materials follow in groups, in the
 /// order of the kinds, each group heaviest first, with their grade and the icon of what they are.
 #[test]
 fn rows_are_grouped_by_kind() {
     let mut pack = pack();
-    let stock = pack.stock();
-    let made = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = pack.make(&made.hardest, &stock).expect("made");
+    let id = knife(&mut pack);
     let all = lines(&pack, &earth(), None);
     assert_eq!(all[0].what, What::Item(id));
     assert_eq!((all[0].kind, all[0].wear), (Kind::Tool, Some(0.0)));

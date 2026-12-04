@@ -77,7 +77,7 @@ pub fn first_pane(asked: bool) -> Pane {
 }
 
 /// Opens on the pack tab at its first row, or on Craft when the right mouse button asked for it at a
-/// station, keeps the intent and the focused card, and spawns the screen.
+/// station, keeps the chosen category and recipe, and spawns the screen.
 pub(super) fn enter(
     mut bench: ResMut<Bench>,
     near: Option<ResMut<crate::craft::chest::Near>>,
@@ -86,7 +86,6 @@ pub(super) fn enter(
     let asked = near.is_some_and(|mut near| std::mem::take(&mut near.asked));
     bench.pane = first_pane(asked);
     bench.cursor = 0;
-    bench.made = None;
     bench.note.clear();
     spawn(&mut commands);
 }

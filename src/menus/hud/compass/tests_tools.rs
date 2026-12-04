@@ -15,7 +15,7 @@ fn kitted() -> Pack {
     let universe = Universe::new(3);
     let planet = universe.planet(universe.home());
     let mut pack = Pack::default();
-    pack.equip(&planet.record, planet.gravity);
+    pack.equip(&planet.record);
     pack
 }
 

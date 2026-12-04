@@ -3,7 +3,6 @@
 
 use bevy::math::Vec2;
 
-use super::bench::INTENTS;
 use super::glyph::{CARD, HUD, ROW, snap};
 use super::kind::material_icon;
 use super::raster::{BYTES, raster, shade};
@@ -74,7 +73,7 @@ fn every_tool_kind_has_an_icon() {
 /// an icon from the icon font.
 #[test]
 fn every_bare_tool_and_material_has_an_icon() {
-    for intent in INTENTS {
+    for intent in [Intent::Cut, Intent::Pierce, Intent::Crush, Intent::Throw] {
         assert!(Look::bare(intent).figure.is_none());
         assert!(
             raster(&Look::bare(intent), 24)

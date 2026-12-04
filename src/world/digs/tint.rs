@@ -83,7 +83,8 @@ pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32]) {
         let base = tri_idx * 3;
         let peak = depths[base].max(depths[base + 1]).max(depths[base + 2]);
         if peak > 0.04 {
-            tri.fill(tinted(tri[0], peak));
+            let shade = tinted(tri[0], peak);
+            tri.fill(shade);
         }
     }
 }

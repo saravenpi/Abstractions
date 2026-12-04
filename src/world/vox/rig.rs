@@ -71,7 +71,7 @@ pub fn drawn(live: &Live) -> Vec<Lattice> {
     let held = live
         .bricks
         .keys()
-        .filter(|brick| holds(live.foot, brick.xz()));
+        .filter(|brick| holds(live.foot, bevy::math::IVec2::new(brick.x, brick.z)));
     held.map(|brick| contour(&live.view(*brick), *brick))
         .collect()
 }

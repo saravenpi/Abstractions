@@ -43,11 +43,15 @@ fn held(d: i32) -> i8 {
     d.clamp(-127, 127) as i8
 }
 
-/// Returns the point `(d, m)` once the shape at distance `s` is carved out of it or filled into it.
+/// Returns the point `(d, m)` once the shape at distance `s` is carved out of it or filled into it. A
+/// fill gives its material to the air it fills only: ground already solid keeps its own.
 pub fn shaped(s: i32, mode: Mode, (d, m): (i8, u8)) -> (i8, u8) {
     match mode {
         Mode::Carve => (held(i32::from(d).max(-s)), m),
-        Mode::Fill(stuff) => (held(i32::from(d).min(s)), if s <= 0 { stuff } else { m }),
+        Mode::Fill(stuff) => {
+            let filled = s <= 0 && d > 0;
+            (held(i32::from(d).min(s)), if filled { stuff } else { m })
+        }
     }
 }
 

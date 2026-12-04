@@ -16,6 +16,7 @@ mod joints;
 mod legs;
 mod masses;
 mod mesh;
+mod ridge;
 mod rig;
 mod rules;
 mod shapes;

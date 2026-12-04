@@ -1,6 +1,7 @@
 //! Growing a focal feature as real parts of existing kinds, hung on parts the body already has: a horn
-//! set or a crest on the head, a club or a row of spines on the tail, a mane along the neck, and
-//! armour plates over the shoulders. Each is drawn `f` times its plain size, and none spans a joint.
+//! set or a crest on the head, a club on the tail, a ridge of spines or plates down the back (`ridge`),
+//! a mane along the neck, and armour plates over the shoulders. Each is drawn `f` times its plain size,
+//! and none spans a joint.
 
 use bevy::math::{Quat, Vec3};
 
@@ -10,9 +11,8 @@ use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::{Part, PartKind, ShapeKind};
 use super::FeatureKind;
-use super::tune::{
-    CLUB, CREST, CREST_LONG, HORN, MANE, PLATE, PLATE_AT, PLATE_TILT, SPINE, SPINES,
-};
+use super::ridge::ridge;
+use super::tune::{CLUB, CREST, CREST_LONG, HORN, MANE, PLATE, PLATE_AT, PLATE_TILT};
 
 /// Grows a focal feature of `kind` on the body in `m`, `f` times its plain size, if it has room and the
 /// part it hangs on. Returns the indices of the parts it added, or nothing when it grew none.
@@ -22,7 +22,7 @@ pub fn grow(m: &mut Make, kind: FeatureKind, f: f32) -> Option<Vec<u8>> {
         FeatureKind::Horn => horn(m, f),
         FeatureKind::Crest => crest(m, f),
         FeatureKind::Club => club(m, f),
-        FeatureKind::Spike => spines(m, f),
+        FeatureKind::Spike => ridge(m, f),
         FeatureKind::Mane => mane(m, f),
         FeatureKind::Plate => shoulders(m, f),
         FeatureKind::Tail | FeatureKind::Neck | FeatureKind::Jaw | FeatureKind::Gland => {}
@@ -81,34 +81,10 @@ fn club(m: &mut Make, f: f32) {
 
 /// Returns the direction away from the back of part `index` of `parts`, in its own frame: up, and back
 /// along a neck that rises, square to the axis the part hangs along.
-fn dorsal(parts: &[Part], index: u8) -> Vec3 {
+pub(super) fn dorsal(parts: &[Part], index: u8) -> Vec3 {
     let (_, turn) = frame(parts, usize::from(index));
     let up = turn.inverse() * Vec3::new(0.0, 1.0, 0.6);
     up.reject_from(Vec3::Y).normalize_or(Vec3::Z)
-}
-
-/// Grows a row of spines along the back of the tail, or of the spine of a crawler: one on the middle
-/// of each of its first [`SPINES`] links, swept back, [`SPINE`] of the body scale past the surface.
-fn spines(m: &mut Make, f: f32) {
-    let chain = m.kit.body.tail.as_ref().or(m.kit.body.spine.as_ref());
-    let links = chain.map_or_else(Vec::new, |c| c.parts.clone());
-    let free = m.kit.cap.saturating_sub(m.kit.body.parts.len());
-    let count = links.len().min(SPINES).min(free);
-    let reach = SPINE * m.t.size * f;
-    for &link in &links[..count] {
-        let host = m.kit.body.parts[usize::from(link)].size;
-        let girth = host.x.min(host.z);
-        let dir = (dorsal(&m.kit.body.parts, link) + 0.35 * Vec3::NEG_Y).normalize();
-        let size = Vec3::new(0.35 * girth, 0.5 * girth + reach, 0.35 * girth);
-        let spine = piece(PartKind::Horn, ShapeKind::Spike, size)
-            .at(Vec3::new(0.0, -0.5 * host.y, 0.0))
-            .turned(aim(dir))
-            .of(1, 1.0);
-        m.kit.add(Some(link), spine);
-    }
-    if count > 0 {
-        m.kit.feature(FeatureKind::Spike, reach, 1);
-    }
 }
 
 /// Grows a mane along the back of the first neck link: a fan of hair in the tissue of the hide, as long

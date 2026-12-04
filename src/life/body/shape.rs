@@ -6,6 +6,7 @@ use std::f32::consts::TAU;
 
 use bevy::math::{Vec2, Vec3};
 
+use super::ridge;
 use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
 
@@ -31,6 +32,7 @@ pub fn geometry(part: &Part) -> Soup {
         ShapeKind::Ball => ball(half, n, part.kind != PartKind::Eye),
         ShapeKind::Taper => taper(part.size, part.taper.max(0.05), n),
         ShapeKind::Spike => spike(part.size, n),
+        ShapeKind::Fan if ridge::is(part) => ridge::geometry(part),
         ShapeKind::Fan => fan(part.size),
     }
 }

@@ -13,6 +13,7 @@ mod horn;
 mod math;
 mod mouth;
 mod pipe;
+mod ridge;
 mod rows;
 mod sheet;
 mod skin;
@@ -93,6 +94,7 @@ fn dress(species: &Species, index: usize, shells: bool) -> Option<Skin> {
         (PartKind::Eye, _) => eye::ball(&look, index),
         (PartKind::Head, ShapeKind::Ball | ShapeKind::Block) => skull::head(&look, index, &coat),
         (PartKind::Horn, ShapeKind::Spike) => horn::grow(&look, index, &coat),
+        (PartKind::Horn, ShapeKind::Fan) => ridge::near(&look, part, &coat),
         (PartKind::Jaw, ShapeKind::Taper) => mouth::jaw(&look, part, &coat),
         (PartKind::Jaw, ShapeKind::Spike) => mouth::beak(&look, part, &coat),
         _ => forms::plain(&look, part, &coat),
@@ -116,10 +118,13 @@ pub fn wear(species: &Species, index: usize) -> Option<Cover> {
     })
 }
 
-/// Returns what covers `part` of `species` made of `tissue`: a bare or scaled fan is a membrane.
+/// Returns what covers `part` of `species` made of `tissue`: a bare or scaled fan is a membrane, but
+/// not the blades of a dorsal ridge.
 pub fn clad(species: &Species, part: &Part, tissue: &Tissue) -> Cover {
     match (cover(species, tissue), part.shape) {
-        (Cover::Skin | Cover::Scales, ShapeKind::Fan) => Cover::Membrane,
+        (Cover::Skin | Cover::Scales, ShapeKind::Fan) if part.kind != PartKind::Horn => {
+            Cover::Membrane
+        }
         (cover, _) => cover,
     }
 }

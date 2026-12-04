@@ -2,6 +2,7 @@
 
 use bevy::math::{IVec3, Vec3};
 
+use super::ridge;
 use super::shape::sides;
 use super::soup::{Face, Soup};
 use super::{Part, PartKind, ShapeKind};
@@ -36,6 +37,7 @@ pub fn triangles(part: &Part) -> usize {
         ShapeKind::Ball => 8 * n,
         ShapeKind::Taper => 6 * n - 2,
         ShapeKind::Spike => 4 * n - 2,
+        ShapeKind::Fan if ridge::is(part) => ridge::triangles(part),
         ShapeKind::Fan => 36,
     }
 }

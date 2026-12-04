@@ -1,4 +1,5 @@
 //! Dodge: a short dash the way the movement keys point, or a step back without one, for stamina.
+//! The body rolls over its shoulder along the dash and kicks up the dust of the ground it leaves.
 //! For its first moments no blow touches the robot, the invulnerability frames of an action game;
 //! a blow that arrives after them lands as any other.
 
@@ -10,8 +11,15 @@ use super::super::own::Own;
 use crate::combat::Evade;
 use crate::combat::tune::{DODGE_COST, DODGE_IFRAMES, DODGE_SPEED, DODGE_TIME};
 use crate::condition::Stamina;
+use crate::effects::{Quake, Shock};
 use crate::player::{Motion, Player};
 use crate::settings::{Keymap, Persistent, Settings};
+
+/// Linear RGB colour of the dust a dodge kicks up.
+const DUST: [f32; 3] = [0.42, 0.38, 0.33];
+
+/// Reach of the dust a dodge kicks up, in metres.
+const KICKED: f32 = 0.7;
 
 /// A dodge under way, on the root of the body.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
@@ -62,13 +70,14 @@ pub fn dodge(
     (input, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (own, mut stamina): (Own, ResMut<Stamina>),
     mut players: Query<&mut Motion, With<Player>>,
-    bodies: Query<(Has<Dodging>, &AvatarPose)>,
-    (mut commands, mut evades): (Commands, MessageWriter<Evade>),
+    bodies: Query<(Has<Dodging>, &AvatarPose, &GlobalTransform)>,
+    (mut commands, mut evades, mut quakes): (Commands, MessageWriter<Evade>, MessageWriter<Quake>),
 ) {
     let Some((player, body)) = own.body() else {
         return;
     };
-    let (Ok(mut motion), Ok((dodging, pose))) = (players.get_mut(player), bodies.get(body)) else {
+    let (Ok(mut motion), Ok((dodging, pose, place))) = (players.get_mut(player), bodies.get(body))
+    else {
         return;
     };
     let standing = matches!(pose.mode, Mode::Idle | Mode::Walk | Mode::Run | Mode::Land);
@@ -83,6 +92,30 @@ pub fn dodge(
     motion.velocity = dash * DODGE_SPEED + Vec3::Y * motion.velocity.y;
     commands.entity(body).insert(Dodging::default());
     evades.write(Evade::Dodge { by: body });
+    quakes.write(Quake {
+        at: place.translation(),
+        up: place.up().as_vec3(),
+        size: KICKED,
+        colour: DUST,
+        shock: Shock::Step,
+        ground: None,
+    });
+}
+
+/// Poses every dodging body as a roll along its dash: over the shoulder the way it goes, forward,
+/// back or to a side. The tuck and the turn of the trunk are those of a landing roll.
+pub fn tumble(
+    mut bodies: Query<(&mut AvatarPose, &ChildOf), With<Dodging>>,
+    players: Query<&Motion, With<Player>>,
+) {
+    for (mut pose, parent) in &mut bodies {
+        let Ok(motion) = players.get(parent.parent()) else {
+            continue;
+        };
+        pose.mode = Mode::Roll;
+        pose.struck = Quat::from_rotation_y(-motion.yaw) * motion.velocity.with_y(0.0);
+        pose.lost = 0.0;
+    }
 }
 
 /// Ages every dodge and lets it go once it is over.

@@ -81,10 +81,3 @@ pub fn chunk_mesh_cut(
 ) -> Mesh {
     drawn(terrain, coord, heights, lod, foot).0.into_mesh()
 }
-
-/// Returns the colours the finest mesh of chunk `coord` gives the two triangles of each 2 m cell over
-/// its full grid of `heights`, cell `(i, j)` at `i * 32 + j`: what a region drawing that ground paints
-/// it with.
-pub fn chunk_colours(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Vec<[[f32; 4]; 2]> {
-    drawn(terrain, coord, heights, Lod::Near, 0).1
-}

@@ -121,7 +121,8 @@ fn count(world: &mut World, what: &str) {
         let half = aabb.half_extents.x.max(aabb.half_extents.z);
         if half > 7.0 || dug {
             let width = (half * 2.0).round() as i32;
-            *big.entry((width, seen.get(), !dark, ranged, dug)).or_insert(0) += 1;
+            *big.entry((width, seen.get(), !dark, ranged, dug))
+                .or_insert(0) += 1;
         }
     }
     say(

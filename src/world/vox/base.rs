@@ -79,12 +79,9 @@ impl Base {
             land.push(height);
             dug.push(height - crater_depth(craters, way, radius));
         }
-        let grid: Vec<Vec<f32>> = (0..=32)
-            .map(|i| (0..=32).map(|j| dug[at(i, j)]).collect())
-            .collect();
         let crater =
             |i: usize, j: usize| land[at(i as i32, j as i32)] - dug[at(i as i32, j as i32)];
-        let paint = paint(globe, key, (&grid, &crater), lerp(&land, 32.0, 32.0));
+        let paint = paint(globe, key, (&|x, z| lerp(&dug, x, z), &crater));
         Self { dug, paint }
     }
 

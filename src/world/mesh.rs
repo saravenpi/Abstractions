@@ -41,7 +41,7 @@ pub use self::coarser::morphing_mesh;
 #[cfg(test)]
 pub use self::coarser::node_mesh;
 pub use self::frame::Frame;
-pub use self::hole::{chunk_colours, chunk_mesh_cut};
+pub use self::hole::chunk_mesh_cut;
 pub use self::lod::{Lod, ring_distance, subsample};
 pub use self::morph::Relief;
 pub use self::node::{cells_of, fill_node, node_cells, node_frame};

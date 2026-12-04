@@ -1,6 +1,5 @@
-//! The colours of dug ground: the top takes, triangle by triangle, the colour the finest chunk mesh gives
-//! the 2 m triangle it lies on, its crater tint included, and the ground under it is soil, then the stone
-//! of the planet.
+//! The colours of dug ground: the top takes, cell by cell, the colour the land has there, with the crater
+//! tint a chunk gives each triangle, and the ground under it is soil, then the stone of the planet.
 
 use std::sync::Arc;
 
@@ -10,9 +9,9 @@ use super::brick::matter;
 use super::key::{RegionKey, dir};
 use crate::world::colormap;
 use crate::world::digs::tinted;
-use crate::world::mesh::{chunk_colours, leaf_coord};
+use crate::world::mesh::leaf_coord;
 use crate::world::shapes::srgb;
-use crate::world::{CHUNK_SIZE, Globe, Surface, Terrain};
+use crate::world::{CHUNK_SIZE, Globe, Reading, Surface, Terrain};
 
 /// sRGB colour of the soil under the surface: the colour dug craters are tinted toward.
 const SOIL_RGB: (f32, f32, f32) = (0.24, 0.19, 0.14);
@@ -58,23 +57,59 @@ fn peak(crater: &dyn Fn(usize, usize) -> f32, (i, j, half): (usize, usize, usize
         .fold(0.0, f32::max)
 }
 
-/// Paints region `key` of `globe` from the heights its leaf chunk draws, `dug`, row `i` along x, the
-/// crater depth at each 2 m vertex, `crater`, and the height of its middle, `middle`.
+/// Returns the colour of the land over 2 m cell `(i, j)` of region `key` of `globe`, whose heights `land`
+/// gives at metres from the low corner of the region: the colour of the ground at the reading of the
+/// cell, in its own biome and with no dither.
+fn top(
+    globe: &Globe,
+    key: RegionKey,
+    land: &dyn Fn(f32, f32) -> f32,
+    (i, j): (usize, usize),
+) -> [f32; 2] {
+    let (x, z) = (i as f32 * 2.0 + 1.0, j as f32 * 2.0 + 1.0);
+    let way = dir(
+        key,
+        globe.leaf_level(),
+        (i * 4 + 2) as f64,
+        (j * 4 + 2) as f64,
+    );
+    let rise = Vec2::new(
+        land(x + 1.0, z) - land(x - 1.0, z),
+        land(x, z + 1.0) - land(x, z - 1.0),
+    );
+    let reading = Reading {
+        height: land(x, z),
+        slope: rise.length() * 0.5,
+    };
+    let (biome, locale) = (globe.biome(way), globe.locale(way));
+    let bed = globe.mark(way, 0.0);
+    let (rgb, _) = globe
+        .lands()
+        .colour(reading, [biome; 2], Some(&locale), bed);
+    lookup(rgb)
+}
+
+/// Paints region `key` of `globe` from the heights its leaf chunk draws, `land`, at metres from its low
+/// corner, and the crater depth at each 2 m vertex, `crater`. Each 2 m cell takes one colour for its
+/// two triangles, each tinted by the craters as a chunk tints it.
+///
+/// The colours are not read through the chunk mesher: its per-triangle colours fell one step of the
+/// colour lookup away from what the chunks draw on open ground, which showed as scattered triangles.
 pub fn paint(
     globe: &Arc<Globe>,
     key: RegionKey,
-    (dug, crater): (&[Vec<f32>], &dyn Fn(usize, usize) -> f32),
-    middle: f32,
+    (land, crater): (&dyn Fn(f32, f32) -> f32, &dyn Fn(usize, usize) -> f32),
 ) -> Paint {
-    let (view, coord) = leaf(globe, key);
-    let colours = chunk_colours(&view, coord, dug);
-    let top = |(k, pair): (usize, &[[f32; 4]; 2])| {
-        let (i, j) = (k / CELLS, k % CELLS);
-        [0, 1].map(|half| tinted(colormap::uv(pair[half]), peak(crater, (i, j, half))))
+    let cells = (0..CELLS).flat_map(|i| (0..CELLS).map(move |j| (i, j)));
+    let tinted_pair = |(i, j): (usize, usize)| {
+        let colour = top(globe, key, land, (i, j));
+        [0, 1].map(|half| tinted(colour, peak(crater, (i, j, half))))
     };
-    let tops = colours.iter().enumerate().map(top).collect();
+    let tops = cells.map(tinted_pair).collect();
     let way = dir(key, globe.leaf_level(), 64.0, 64.0);
-    let rock = globe.lands().rgb(Surface::Rock, globe.biome(way), middle);
+    let rock = globe
+        .lands()
+        .rgb(Surface::Rock, globe.biome(way), land(32.0, 32.0));
     Paint {
         tops,
         soil: lookup(SOIL_RGB),

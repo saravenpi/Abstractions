@@ -5,13 +5,10 @@ use bevy::prelude::*;
 
 use super::base::Base;
 use super::brick::matter;
-use super::paint::leaf;
 use super::rig::{drawn, dug, globe, middle};
 use super::tune::{CELL, PAD};
 use crate::universe::BodyId;
-use crate::world::colormap;
 use crate::world::digs::{DigStamp, Digs};
-use crate::world::mesh::{chunk_colours, chunk_heights};
 
 /// Returns the upward unit normal of the triangle over `a`, `b` and `c`.
 fn up(a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
@@ -59,29 +56,6 @@ fn the_undug_top_lies_in_the_planes_of_the_2m_triangles() {
         }
     }
     assert!(checked > 0);
-}
-
-/// The top of every 2 m triangle is painted with the colour the finest chunk mesh gives that triangle,
-/// its biome dither and tone included: a colour per cell drew pale triangles beside the chunk ones.
-#[test]
-fn the_top_takes_the_colour_of_each_chunk_triangle() {
-    let globe = globe();
-    let key = middle(&globe);
-    let base = Base::of(&globe, key, &[]);
-    let (view, coord) = leaf(&globe, key);
-    let colours = chunk_colours(&view, coord, &chunk_heights(&view, coord, 1));
-    for (k, pair) in colours.iter().enumerate() {
-        let (i, j) = ((k / 32) as f32, (k % 32) as f32);
-        for (half, third) in [(0, 1.0 / 3.0), (1, 2.0 / 3.0)] {
-            let (x, z) = ((i + third) * 4.0, (j + third) * 4.0);
-            let painted = base.colour(matter::TOP, x, z);
-            assert_eq!(
-                painted,
-                colormap::uv(pair[half]),
-                "cell {i} {j} half {half}"
-            );
-        }
-    }
 }
 
 /// Solid ground just under the floor of a crater two metres deep keeps the colour of the top, as the

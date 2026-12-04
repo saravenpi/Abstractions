@@ -17,6 +17,7 @@ use super::tune::REST_SPEED;
 use crate::audio::Impact;
 use crate::fauna::Live;
 use crate::space::{Rebased, local_gravity};
+use crate::world::SolidGround;
 
 /// Lands `spear`, the entity `entity` placed at `place`, on what it met at `touch`: it plants
 /// there and quivers, or glances off and, once slow on the ground, lies on it. It sounds a thud on
@@ -68,14 +69,18 @@ pub fn soar(
     mut spears: Query<(Entity, &mut Spear, &mut Transform)>,
 ) {
     let dt = time.delta_secs();
-    let (Some(anchor), Some(terrain)) = (land.0.as_deref(), land.1.as_deref()) else {
+    let (Some(anchor), Some(solid)) = (land.0.as_deref(), land.1.as_ref().map(SolidGround::solid))
+    else {
         return;
     };
-    let ground = Planet::new(anchor, terrain, land.2.as_deref());
+    let (ground, globe) = (
+        Planet::new(anchor, solid, land.2.as_deref()),
+        solid.terrain().globe(),
+    );
     for (entity, mut spear, mut place) in
         spears.iter_mut().filter(|(_, s, _)| s.rest == Rest::Flying)
     {
-        let gravity = local_gravity(anchor, terrain.globe(), place.translation);
+        let gravity = local_gravity(anchor, globe, place.translation);
         let from = place.translation;
         let (to, velocity) = fly(from, spear.velocity, gravity, spear.item.throw.drag, dt);
         spear.was = from;

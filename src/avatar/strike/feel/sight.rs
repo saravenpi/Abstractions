@@ -89,14 +89,14 @@ fn aimed(
     (held, act): (&Held, Act),
     placed: &GlobalTransform,
     (ray, metres, point): ((Vec3, Vec3), Option<f32>, Vec3),
-    (anchor, terrain, chunks): &Land,
+    (anchor, solid, chunks): &Land,
 ) -> Vec3 {
     let to_body = placed.affine().inverse();
     if held.thrown() && matches!(act, Act::Draw(_)) {
         let ground = anchor
             .as_deref()
-            .zip(terrain.as_deref())
-            .map(|(anchor, terrain)| Planet::new(anchor, terrain, chunks.as_deref()));
+            .zip(solid.as_ref())
+            .map(|(anchor, solid)| Planet::new(anchor, solid.solid(), chunks.as_deref()));
         return to_body.transform_point3(far(ground.as_ref(), ray, metres));
     }
     let local = to_body.transform_point3(point);

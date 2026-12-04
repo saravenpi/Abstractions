@@ -1,11 +1,13 @@
 //! The ground under a fleck, read through the anchor: how far over it the fleck is, which way is up
-//! from it, and whether it is dry. It is the drawn terrain, or the sea over it, or the plane of a cave
-//! floor the fleck was given.
+//! from it, and whether it is dry. It is the drawn terrain with the digs taken out of it, so a fleck
+//! thrown into a hole lands in the hole, or the sea over it, or the plane of a cave floor the fleck was
+//! given.
 
 use bevy::prelude::*;
 
-use crate::space::{Anchor, altitude, up};
-use crate::world::Terrain;
+use crate::space::{Anchor, Frame, altitude, up};
+use crate::world::digs::Digs;
+use crate::world::{Drawn, Terrain};
 
 /// Metres between the three points the slope of the terrain under a fleck is read from.
 const SPAN: f32 = 0.5;
@@ -29,13 +31,36 @@ pub struct Floor<'a> {
     pub anchor: &'a Anchor,
     /// The terrain.
     pub terrain: &'a Terrain,
+    /// The holes dug in it, when there are any.
+    pub digs: Option<&'a Digs>,
 }
 
-impl Floor<'_> {
-    /// Returns the height above sea level of the drawn ground under render position `pos`.
+impl<'a> Floor<'a> {
+    /// Returns the planet under `anchor` with the ground of `terrain` dug by `digs`, or nothing while
+    /// no anchor or no terrain is loaded.
+    pub fn over(
+        anchor: Option<&'a Anchor>,
+        terrain: Option<&'a Terrain>,
+        digs: Option<&'a Digs>,
+    ) -> Option<Self> {
+        let (anchor, terrain) = anchor.zip(terrain)?;
+        Some(Self {
+            anchor,
+            terrain,
+            digs,
+        })
+    }
+
+    /// Returns the height above sea level of the drawn ground under render position `pos`: the floor of
+    /// the hole where the planet of the anchor was dug there.
     fn ground(&self, pos: Vec3) -> f32 {
         let at = self.terrain.locate(self.anchor.to_frame(pos));
-        self.terrain.mesh_height(at.x, at.z)
+        match (self.digs, self.anchor.frame) {
+            (Some(digs), Frame::Surface(planet)) => {
+                Drawn::FINE.dug_height(self.terrain, (digs, planet), at.xz())
+            }
+            _ => self.terrain.mesh_height(at.x, at.z),
+        }
     }
 
     /// Returns how many metres under the drawn ground render position `pos` lies, negative over it.

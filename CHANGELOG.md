@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The keys of the 3D map view fit their four lines under the side panel again: the panel is 16 pixels wider.
 - A drop of blood that lands on the floor of the house leaves its stain on that floor, not on the ground under the house.
 - Resting the pointer on a slot of a chest names its item, as the slots of the pack already did: "Wood plank x40" and its mass, a tool with its wear, a gun with its rounds, an armour piece with its defense. Item names in these tooltips start with a capital. The backpack slot names the backpack worn and the slots it adds. No tooltip shows while an item follows the pointer.
+- Dirt, stone chips, dust and sparks thrown by digging fall back into the hole and settle on its floor, instead of hanging in the air at the height of the ground before it was dug. Shots and blows that hit the floor of a hole do the same.
 
 ## [0.15.2] - 2026-12-04
 

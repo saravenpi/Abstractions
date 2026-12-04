@@ -6,7 +6,8 @@
 //! breathes, swells with a breath held for a spit and squashes as it lands. The knees of a body that
 //! spins bend the way it turns. A calling body lifts its head, drops its jaw and pumps its chest on
 //! every note, and rises for a threat display. A rigid roller keeps its torso its own size, so it
-//! rolls on the outline it was measured by.
+//! rolls on the outline it was measured by. A walker's head is held level against the pitch of its
+//! bob and its hips tuck as its back arches (see [`super::bounce`]).
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -20,6 +21,7 @@ use super::rest::{Place, carry, ridden};
 use super::rig::Motion;
 use super::root::heading;
 use super::song::{JAW, Song};
+use super::tune::STEADY;
 use crate::life::body::{Body, Locomotion};
 
 /// A part's position, rotation and scale in the local frame.
@@ -94,15 +96,21 @@ impl Motion {
     }
 
     /// Returns the turn a part of `role` gets on top of its rest: the head looks and reaches as it
-    /// calls, the jaw drops, wings flap and an antenna flicks when its side's timer fires.
+    /// calls and turns back against the pitch of the bob, the hips tuck as the back arches, the jaw
+    /// drops, wings flap and an antenna flicks when its side's timer fires.
     fn swing(&self, role: Role) -> Quat {
         let turn = self.root.turn;
         let song = self.sung();
+        let across = turn * Vec3::X;
         match role {
-            Role::Head => tilt(self.look.at + Vec2::Y * song.map_or(0.0, Song::pitch), turn),
+            Role::Head => {
+                let level = Quat::from_axis_angle(across, -STEADY * self.root.bounce.pitch);
+                level * tilt(self.look.at + Vec2::Y * song.map_or(0.0, Song::pitch), turn)
+            }
+            Role::Pelvis => Quat::from_axis_angle(across, self.root.bounce.flex),
             Role::Jaw => {
                 let open = song.map_or(0.0, Song::open).max(self.brace.gape);
-                Quat::from_axis_angle(turn * Vec3::X, -JAW * open)
+                Quat::from_axis_angle(across, -JAW * open)
             }
             Role::Wing(side) => self.brace.folded(side, self.beat.wing, turn),
             Role::Antenna(side) => {
@@ -112,7 +120,7 @@ impl Motion {
                 } else {
                     0.0
                 };
-                Quat::from_axis_angle(turn * Vec3::X, -shown)
+                Quat::from_axis_angle(across, -shown)
             }
             _ => Quat::IDENTITY,
         }

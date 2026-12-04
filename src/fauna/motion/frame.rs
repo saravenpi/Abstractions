@@ -9,6 +9,8 @@ pub enum Role {
     Free,
     /// The root part, which breathes.
     Torso,
+    /// The hips behind the torso, which tuck under as the back arches.
+    Pelvis,
     /// Bone `bone` of leg `leg`, placed by the leg solver.
     Bone(u8, u8),
     /// Joint `joint` of strand `strand`, placed by its chain.
@@ -80,6 +82,7 @@ pub fn roles(body: &Body) -> Vec<Role> {
 fn own(kind: PartKind, side: i8) -> Role {
     match kind {
         PartKind::Head => Role::Head,
+        PartKind::Pelvis => Role::Pelvis,
         PartKind::Jaw => Role::Jaw,
         PartKind::Antenna => Role::Antenna(side),
         PartKind::Bell | PartKind::Blob => Role::Squash,

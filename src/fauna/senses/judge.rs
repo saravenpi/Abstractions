@@ -219,6 +219,7 @@ fn wound(
         species: beast.index,
         size: BLOOD_PER_KG * species.history.mass.cbrt(),
         time: ctx.time,
+        floor: None,
     };
     beast.wits.bled = Some(blood.bleed(drip, beast.wits.bled, radius));
 }

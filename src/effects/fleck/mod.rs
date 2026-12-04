@@ -56,7 +56,7 @@ pub struct Fling {
 /// A fleck that landed on the ground, for the one who threw it to read.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
 pub struct Landed {
-    /// Where it landed, in render space.
+    /// Where it landed, in render space: the point of the ground or floor under its middle.
     pub at: Vec3,
     /// Radius of the sphere it was, in metres.
     pub radius: f32,

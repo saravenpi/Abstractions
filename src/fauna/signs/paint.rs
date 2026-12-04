@@ -68,7 +68,7 @@ pub fn paint(mesh: &mut Mesh, signs: &[Sign], canvas: &Canvas) -> usize {
         let lie = flat(canvas, sign.at, sign.facing);
         let blood = (canvas.blood)(sign.species, sign.fresh);
         quads(sign, lie, blood, &mut |q| {
-            put((&mut positions, &mut colours), &q, canvas)
+            put((&mut positions, &mut colours), (&q, sign.floor), canvas)
         });
     }
     let drawn = positions.len() / 4;
@@ -87,11 +87,12 @@ fn flat(canvas: &Canvas, at: DVec3, facing: DVec3) -> (Vec2, Vec2) {
     (local.xz(), way.xz().normalize_or(Vec2::NEG_Y))
 }
 
-/// Adds the four corners of `quad` on the ground of `canvas` and their colour to the buffers, unless
-/// they are full.
+/// Adds the four corners of `quad` and their colour to the buffers, unless they are full: on the
+/// floor `floor` metres from the planet centre when the sign lies on one, else on the ground of
+/// `canvas`.
 fn put(
     (positions, colours): (&mut Vec<[f32; 3]>, &mut Vec<[f32; 4]>),
-    quad: &Quad,
+    (quad, floor): (&Quad, Option<f64>),
     canvas: &Canvas,
 ) {
     if positions.len() >= QUADS * 4 {
@@ -101,7 +102,7 @@ fn put(
     let across = quad.along.perp();
     for (u, v) in CORNERS {
         let xz = quad.centre + quad.along * (u * quad.half.x) + across * (v * quad.half.y);
-        let y = (canvas.ground)(xz) + LIFT;
+        let y = floor.map_or_else(|| (canvas.ground)(xz), |r| canvas.spot.rise(xz, r)) + LIFT;
         positions.push(Vec3::new(xz.x, y, xz.y).to_array());
     }
 }

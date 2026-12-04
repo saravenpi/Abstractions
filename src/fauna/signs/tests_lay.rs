@@ -1,5 +1,5 @@
 //! Tests of the drawn signs: they lie around the robot on a living planet within the mesh budget, the
-//! mesh never grows, and a dead planet shows none.
+//! mesh never grows, a stain on a floor lies on it, and a dead planet shows none.
 
 use super::Trail;
 use super::paint::{Canvas, mesh, paint};
@@ -55,6 +55,7 @@ fn the_mesh_keeps_its_size() {
         facing: crate::fauna::place::east(dir),
         size: 1.0,
         fresh: 1.0,
+        floor: None,
     };
     let signs = vec![sign; MOST];
     let ground = |_| 0.0;
@@ -87,6 +88,7 @@ fn blood_is_painted_in_the_colour_of_its_species() {
         facing: crate::fauna::place::east(dir),
         size: 0.1,
         fresh: 1.0,
+        floor: None,
     };
     let ground = |_| 0.0;
     let blue = |_: u16, _: f32| [0.0, 0.2, 0.6];
@@ -104,4 +106,40 @@ fn blood_is_painted_in_the_colour_of_its_species() {
         panic!("the mesh has colours");
     };
     assert_eq!(colours[0][..3], [0.0, 0.2, 0.6]);
+}
+
+/// A stain on a floor over the ground, as the floor of the habitat, is painted on that floor and not
+/// on the ground under it.
+#[test]
+fn a_stain_on_a_floor_lies_on_the_floor() {
+    let dir = bevy::math::DVec3::new(0.3, 0.9, 0.1).normalize();
+    let sign = Sign {
+        mark: Mark::Blood,
+        species: 3,
+        at: dir,
+        facing: crate::fauna::place::east(dir),
+        size: 0.1,
+        fresh: 1.0,
+        floor: Some(6002.0),
+    };
+    let ground = |_| 0.0;
+    let canvas = Canvas {
+        spot: Spot::at(dir, 6000.0),
+        radius: 6000.0,
+        ground: &ground,
+        blood: &|_, _| [0.4, 0.0, 0.0],
+    };
+    let mut mesh = mesh();
+    assert!(paint(&mut mesh, &[sign], &canvas) > 0);
+    let Some(bevy::mesh::VertexAttributeValues::Float32x3(corners)) =
+        mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_POSITION)
+    else {
+        panic!("the mesh has positions");
+    };
+    for y in corners[..4].iter().map(|c| c[1]) {
+        assert!(
+            (y - 2.0 - super::tune::LIFT).abs() < 0.01,
+            "a corner of the stain at {y} m"
+        );
+    }
 }

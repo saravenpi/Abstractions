@@ -59,13 +59,16 @@ fn based(globe: &Arc<Globe>, at: DVec3) -> Arc<Globe> {
 /// A walking herd of plant eaters, which no chase bends, is given a base on the walked stretch farthest
 /// from its home, which lies past the footprint and its clearance so the base leaves the home free: with
 /// the ground of the base reserved, its centre never comes over the footprint in the two and a half
-/// hours looked at, though without it the herd walked right across it.
+/// hours looked at, though without it the herd walked right across it. The herd is of a species whose
+/// home range reaches twice past the footprint and its clearance: a small plant eater of a few kilograms
+/// has a home range under 55 m, so its walk never leaves room for a base beside its home.
 #[test]
 fn a_herd_walks_round_the_ground_of_the_base() {
     let (body, globe, life) = planet(true);
     let life = life.expect("the rig's home planet lives");
     let spec = Universe::new(SEED).planet(body);
-    let grazes = |s: &Species| plant_eater(s.role.guild);
+    let roams = 2.0 * (FOOTPRINT + LOT_CLEAR);
+    let grazes = |s: &Species| plant_eater(s.role.guild) && f64::from(s.history.range) > roams;
     let herd = herd_of(&globe, &life, body, grazes).expect("a herd of plant eaters");
     let radius = globe.radius();
     let before = walk(&globe, (&life, &spec), herd.id, herd.centre);

@@ -30,6 +30,7 @@ pub(super) fn lay(life: &Life, carcasses: &[Carcass], search: &Search, out: &mut
             facing: toward(c.at, angle),
             size: species.body.length.max(0.2),
             fresh: (1.0 - age).sqrt() as f32,
+            floor: None,
         });
     }
 }

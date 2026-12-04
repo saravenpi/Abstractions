@@ -202,13 +202,16 @@ fn chamber(
 ///
 /// The cave is laid out in the metric view around its entrance, whose offsets are the metres of the
 /// cave frame, so the ground it keeps clear of is the ground really over it anywhere on a cube face.
+/// The chamber centres on the third node from the end, never on the first ring: the ramp from the
+/// hole climbs behind that ring, so a short cave had half its chamber on the slope under the hole.
 pub fn build_plan(terrain: &Terrain, portal: CavePortal) -> CavePlan {
     let terrain = &terrain.around(portal.entry_xz.x, portal.entry_xz.y);
     let shape = Shape::of(portal.kind);
     let mut spine = Vec::with_capacity(shape.steps + 7);
     let yaw = tunnel(terrain, &portal, &shape, &mut spine);
     let ch_rx = chamber(terrain, &portal, &shape, (yaw, &mut spine));
-    let mid = spine[spine.len().saturating_sub(3).min(spine.len() - 1)];
+    let last = spine.len() - 1;
+    let mid = spine[last.saturating_sub(2).max(last.min(1))];
     let alcoves = alcoves(terrain, &portal, &shape, &spine);
     CavePlan {
         id: portal.id,

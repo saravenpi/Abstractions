@@ -34,6 +34,7 @@ fn blood_falls_every_two_metres_and_fades() {
             species: 0,
             size: 0.1,
             time: f64::from(step),
+            floor: None,
         };
         last = Some(blood.bleed(drip, last, radius));
     }

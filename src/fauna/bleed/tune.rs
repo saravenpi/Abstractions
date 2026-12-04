@@ -43,6 +43,11 @@ pub const THIN: f32 = 0.001;
 /// Least and most size of a stain on the ground that a trail drop leaves, in metres.
 pub const TRAIL: [f32; 2] = [0.03, 0.6];
 
+/// Least height in metres over the drawn ground of the point a drop landed on for its stain to lie
+/// there, on a floor such as the habitat's, and not on the ground. Under the 0.03 m the signs float
+/// over the ground, so a stain laid on the ground over a lower floor still shows.
+pub const FLOOR: f32 = 0.02;
+
 /// Share of the energy of a blow that throws chips off a hard layer, unitless.
 pub const CHIP_SHARE: f32 = 0.02;
 

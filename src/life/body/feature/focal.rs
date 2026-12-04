@@ -109,17 +109,20 @@ fn found(body: &Body, kind: FeatureKind) -> Option<Vec<u8>> {
     (!parts.is_empty() && (listed || !plain)).then_some(parts)
 }
 
-/// Returns whether part `index` of `body` draws the feature `kind` by [`DRAWN`]. A jaw is any jaw.
+/// Returns whether part `index` of `body` draws the feature `kind` by [`DRAWN`]. A jaw is any jaw. A
+/// crest stands on the midline: the pair of ear frills of a grazer or a browser is no crest, since it
+/// points out sideways and adds nothing to the outline seen from the side.
 fn draws(body: &Body, index: usize, kind: FeatureKind) -> bool {
     let part = &body.parts[index];
     let host = part.parent.map(|p| body.parts[usize::from(p)].kind);
+    let midline = kind != FeatureKind::Crest || part.side == 0;
     let fits = |(k, made, shape, from): &Drawn| {
         *k == kind
             && part.kind == *made
             && shape.is_none_or(|s| s == part.shape)
             && host == Some(*from)
     };
-    DRAWN.iter().any(fits) || (kind == FeatureKind::Jaw && part.kind == PartKind::Jaw)
+    (midline && DRAWN.iter().any(fits)) || (kind == FeatureKind::Jaw && part.kind == PartKind::Jaw)
 }
 
 /// Draws `parts` of the body in `m` `f` times as long, a spine a little thicker too, each seated anew in

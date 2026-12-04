@@ -19,10 +19,10 @@ use crate::ui::Role;
 /// usual interface size scales by 0.75 and lays out like this.
 pub const SMALLEST: Vec2 = Vec2::new(1280.0, 720.0);
 
-/// Width in pixels of the side panel: a line of small text holds 38 characters. At 1280 by 720
-/// it is a third of the window and the square picture beside it is as large as the height
-/// allows.
-pub const SIDE: f32 = 416.0;
+/// Width in pixels of the side panel: a line of small text holds 40 characters, and the legend
+/// of the 3D view its eleven hints on four lines. At 1280 by 720 it is a third of the window and
+/// the square picture beside it is as large as the height allows.
+pub const SIDE: f32 = 432.0;
 
 /// Margin in pixels between the two panels of the screen and the edges of the window.
 pub const EDGE: f32 = theme::EDGE;

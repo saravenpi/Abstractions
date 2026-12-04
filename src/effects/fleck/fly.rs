@@ -171,7 +171,7 @@ fn travel(
     let (to, velocity) = step(at, fleck.velocity, (pull, thick), (fleck.radius, dt));
     fleck.plane = fleck.plane.map(|(way, up)| (way - (to - at), up));
     let ground = under(fleck, floor, to);
-    let landed = landing(fleck, to, velocity);
+    let landed = landing(fleck, to - ground.normal * ground.clear, velocity);
     if ground.clear <= fleck.radius && (fleck.kind != Kind::Chunk || !ground.dry) {
         (place.translation, fleck.live) = (to, false);
         return ground.dry.then_some(landed);

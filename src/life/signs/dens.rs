@@ -63,6 +63,7 @@ pub(super) fn lay(herd: &Herd, sight: &Sight, out: &mut Vec<Sign>) {
             facing,
             size,
             fresh: 1.0,
+            floor: None,
         };
         out.push(sign);
     }

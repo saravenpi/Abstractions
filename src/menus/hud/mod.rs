@@ -16,6 +16,7 @@ mod coords;
 mod course;
 mod crew;
 mod cruise;
+mod dig;
 mod eye;
 mod fade;
 mod flight;
@@ -133,6 +134,7 @@ fn spawn(mut commands: Commands) {
             hurt::layer(),
             stack(),
             prompt::line(),
+            dig::line(),
             banner::block(),
             compass::bar(),
             coords::corner(),
@@ -190,6 +192,7 @@ fn readouts(app: &mut App) {
     let playing = (
         (panel::refresh, panel::spool, switch::write).run_if(every()),
         prompt::update.run_if(every()),
+        dig::write.run_if(every()),
         prompt::taught::count
             .run_if(resource_exists::<Messages<Foraged>>)
             .run_if(resource_exists::<Messages<Knocked>>),

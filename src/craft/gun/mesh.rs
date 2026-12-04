@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
-pub use super::forge::{grip, gun_tris, muzzle};
+pub use super::forge::{grip, gun_tris, muzzle, sight};
 pub use crate::craft::model::Tri;
 use crate::craft::model::mesh::mesh;
 

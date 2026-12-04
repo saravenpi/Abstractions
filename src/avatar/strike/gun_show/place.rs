@@ -77,7 +77,7 @@ fn place_one(
         && let Ok((cam_tf, cam_of)) = view.cameras.single()
     {
         let cam_world = resolve_world(cam_tf, cam_of, &view.parents);
-        let gun_world = cam_world * first_person_offset(ads, recoil, dip);
+        let gun_world = cam_world * first_person_offset(kind, ads, recoil, dip);
         let in_body =
             GlobalTransform::from(gun_world).reparented_to(&GlobalTransform::from(body_world));
         return (in_body, Some(mouth(gun_world, kind)));

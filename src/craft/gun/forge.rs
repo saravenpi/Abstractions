@@ -38,6 +38,21 @@ pub fn grip(kind: GunKind) -> Vec3 {
     }
 }
 
+/// Returns where the eye sits to aim a gun of `kind`, in local firearm space: behind its rear
+/// sight, a few millimetres over the highest part of the gun, so nothing of it covers the point
+/// aimed at. The eye of an archer is beside the riser, where the arrow rests.
+pub fn sight(kind: GunKind) -> Vec3 {
+    match kind {
+        GunKind::FlintlockPistol => Vec3::new(0.0, 0.082, 0.34),
+        GunKind::MineralRifle => Vec3::new(0.0, 0.083, 0.26),
+        GunKind::Shotgun => Vec3::new(0.0, 0.078, 0.30),
+        GunKind::BurstCarbine => Vec3::new(0.0, 0.106, 0.22),
+        GunKind::ChargeBeam => Vec3::new(0.0, 0.107, 0.24),
+        GunKind::Launcher => Vec3::new(0.0, 0.140, 0.22),
+        GunKind::Bow => Vec3::new(0.05, 0.02, 0.40),
+    }
+}
+
 /// Returns the triangles of the firearm `(kind, barrel)`, the barrel's mineral tinting its metal
 /// and cutting the crystal of a charge beam.
 pub fn gun_tris(kind: GunKind, barrel: Mineral) -> Vec<Tri> {

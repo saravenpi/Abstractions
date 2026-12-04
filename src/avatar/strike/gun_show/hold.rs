@@ -9,15 +9,18 @@ use super::super::super::rig::Seg;
 use super::super::layer::Layer;
 use super::super::tune::HAND_GRIP;
 use crate::craft::gun::GunKind;
-use crate::craft::gun::mesh::{grip, muzzle};
+use crate::craft::gun::mesh::{grip, muzzle, sight};
 
-/// Returns the camera-space transform for a firearm held in first person, between the hip and the
-/// sights by `ads`, pushed back, climbing and rolling a little with the `recoil` spring, and
-/// brought down, tipped up and rolled over by `dip` while a reload seats a load.
-pub fn first_person_offset(ads: f32, recoil: f32, dip: f32) -> Transform {
-    let hip = Vec3::new(0.22, -0.18, -0.38);
-    let sight = Vec3::new(0.0, -0.075, -0.32);
-    let mut pos = hip.lerp(sight, ads.clamp(0.0, 1.0));
+/// Where a gun at the hip hangs from where it is aimed, in camera space: to the right, lower and a
+/// little farther.
+const HIP: Vec3 = Vec3::new(0.22, -0.105, -0.06);
+
+/// Returns the camera-space transform for a firearm of `kind` held in first person, between the hip
+/// and the sights by `ads`: aimed, the eye is at the sight of the gun, over its highest part.
+/// The gun is pushed back, climbs and rolls a little with the `recoil` spring, and is brought down,
+/// tipped up and rolled over by `dip` while a reload seats a load.
+pub fn first_person_offset(kind: GunKind, ads: f32, recoil: f32, dip: f32) -> Transform {
+    let mut pos = HIP * (1.0 - ads.clamp(0.0, 1.0)) - sight(kind);
     pos += Vec3::new(-0.04 * dip, -0.12 * dip, 0.08 * recoil + 0.04 * dip);
     let climb = Quat::from_rotation_x(recoil * 0.22 + 0.35 * dip);
     let roll = Quat::from_rotation_z(0.05 * recoil + 0.5 * dip);

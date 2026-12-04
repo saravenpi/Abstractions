@@ -14,7 +14,6 @@ use crate::fauna::shelter::Struck;
 use crate::fauna::tune::MAX_STEP;
 use crate::player::{BODY_LENGTH, BODY_RADIUS};
 use crate::space::Anchor;
-use crate::world::{Chunks, Terrain};
 
 /// Returns true when `wave`, whose crest was `was` metres out a frame ago, passes over a robot whose
 /// middle is at `robot` in its frame, standing over ground `floor` high: the ridge, as wide as it is
@@ -70,13 +69,13 @@ pub fn spread(
     mut waves: Query<(Entity, &mut Wave, &Mesh3d)>,
     heights: Local<Heights>,
 ) {
-    if s.terrain.is_changed() {
+    if s.ground.changed() {
         heights.clear();
     }
     heights.regrid();
     let dt = s.time.delta_secs().min(MAX_STEP);
     let robot = s.robot.single().ok().map(|t| t.translation);
-    let (terrain, chunks): (&Terrain, Option<&Chunks>) = (&s.terrain, s.chunks.as_deref());
+    let (solid, chunks) = (s.ground.solid(), s.chunks.as_deref());
     for (entity, mut wave, mesh) in &mut waves {
         let was = wave.radius;
         if was >= wave.reach {
@@ -85,9 +84,9 @@ pub fn spread(
         }
         wave.radius = was + WAVE_SPEED * dt;
         let (spot, cave) = (wave.spot, chamber(&s.beasts, &wave.spot));
-        let slant = spot.slant(terrain, wave.centre);
-        let drawn = |x: f32, z: f32| heights.drawn(terrain, chunks, x, z);
-        let surface = |at: Vec2| spot.ground_near(terrain, (&slant, at), drawn);
+        let slant = spot.slant(solid.terrain(), wave.centre);
+        let drawn = |x: f32, z: f32| heights.drawn(&solid, chunks, x, z);
+        let surface = |at: Vec2| spot.ground_near(solid.terrain(), (&slant, at), drawn);
         let ground = |at: Vec2| floor_or(cave.as_ref(), at, surface);
         if let Some(mut mesh) = s.meshes.get_mut(&mesh.0) {
             lay(&mut mesh, &wave, &ground);

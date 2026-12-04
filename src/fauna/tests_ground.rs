@@ -15,7 +15,7 @@ use super::sunk::{depth, mend};
 use super::want::Lead;
 use crate::life::body::Locomotion;
 use crate::world::globe::Face;
-use crate::world::{Globe, Terrain};
+use crate::world::{Globe, Solid, Terrain};
 
 /// Chart units a rebase moves the root of the chart by along each axis: one block.
 const BLOCK: f64 = 3840.0;
@@ -23,8 +23,8 @@ const BLOCK: f64 = 3840.0;
 /// Returns the height of the drawn ground of `terrain` in the frame `spot` over `at`, read through a
 /// fresh cache as the walk reads it once the chart changed.
 fn read(spot: &Spot, terrain: &Terrain, at: Vec2) -> f32 {
-    let heights = Heights::default();
-    spot.ground_by(terrain, at, |x, z| heights.drawn(terrain, None, x, z))
+    let (heights, solid) = (Heights::default(), Solid::new(terrain, None, None));
+    spot.ground_by(terrain, at, |x, z| heights.drawn(&solid, None, x, z))
 }
 
 /// The ground under an animal, in its own frame, is the same before and after the chart is rooted a

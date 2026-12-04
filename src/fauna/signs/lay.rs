@@ -22,7 +22,7 @@ use crate::life::signs::Mark;
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::space::{Anchor, Clock, Placed};
-use crate::world::{Cropped, Terrain};
+use crate::world::{Cropped, SolidGround, Terrain};
 
 /// What the lay reads and writes.
 #[derive(SystemParam)]
@@ -30,6 +30,7 @@ pub struct Lay<'w, 's> {
     commands: Commands<'w, 's>,
     clock: Res<'w, Clock>,
     terrain: Res<'w, Terrain>,
+    ground: SolidGround<'w>,
     anchor: Res<'w, Anchor>,
     spec: Res<'w, Spec>,
     trail: ResMut<'w, Trail>,
@@ -56,7 +57,7 @@ pub fn lay(mut l: Lay, heights: Local<Heights>) {
     l.blood.lay((at, RADIUS), span, &mut l.trail.signs);
     slain(&mut l, (life, at), globe.radius());
     crop(&l.trail, &mut l.cropped);
-    if l.terrain.is_changed() {
+    if l.ground.changed() {
         heights.clear();
     }
     draw(&mut l, Spot::at(at, globe.radius()), &heights);
@@ -101,8 +102,9 @@ fn draw(l: &mut Lay, spot: Spot, heights: &Heights) {
     if let Ok(mut at) = l.placed.get_mut(entity) {
         *at = placed;
     }
-    let terrain = &l.terrain;
-    let ground = |xz: Vec2| spot.ground_by(terrain, xz, |x, z| heights.mesh(terrain, x, z));
+    let solid = l.ground.solid();
+    let terrain = solid.terrain();
+    let ground = |xz: Vec2| spot.ground_by(terrain, xz, |x, z| heights.mesh(&solid, x, z));
     let life = terrain.globe().life();
     let blood = |species: u16, fresh: f32| {
         let species = life.and_then(|l| Some((l, l.species.get(usize::from(species))?)));

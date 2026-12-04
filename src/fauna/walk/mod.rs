@@ -30,7 +30,7 @@ use crate::home::Base;
 use crate::life::{Species, herd::Herd, hunt::Hunt};
 use crate::player::Player;
 use crate::space::{Anchor, Clock, Placed};
-use crate::world::{Chunks, Terrain};
+use crate::world::{Chunks, Solid, SolidGround, Terrain};
 
 #[cfg(test)]
 pub(super) use self::aim::close;
@@ -41,6 +41,7 @@ pub struct Walk<'w, 's> {
     clock: Res<'w, Clock>,
     time: Res<'w, Time>,
     terrain: Res<'w, Terrain>,
+    ground: SolidGround<'w>,
     chunks: Option<Res<'w, Chunks>>,
     anchor: Res<'w, Anchor>,
     spec: Res<'w, Spec>,
@@ -88,7 +89,7 @@ pub struct Scratch {
 
 /// What every animal reads this frame.
 struct Ctx<'a> {
-    terrain: &'a Terrain,
+    solid: Solid<'a>,
     chunks: Option<&'a Chunks>,
     time: f64,
     dt: f32,
@@ -114,7 +115,7 @@ pub fn walk(mut w: Walk, mut scratch: Local<Scratch>) {
     };
     gather(&mut scratch, &mut w, land, at);
     let ctx = Ctx {
-        terrain: &w.terrain,
+        solid: w.ground.solid(),
         chunks: w.chunks.as_deref(),
         time: w.clock.seconds,
         dt: w.time.delta_secs().min(MAX_STEP),
@@ -134,9 +135,9 @@ pub fn walk(mut w: Walk, mut scratch: Local<Scratch>) {
 
 /// Readies the scratch for this frame: fills it with the robots and herds of the drawn animals, those
 /// of the caves left out as they belong to no herd of the planet, forgets which grid each chunk is
-/// drawn on, and every height read when the terrain changed.
+/// drawn on, and every height read when the terrain changed or a hole was dug.
 fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
-    if w.terrain.is_changed() {
+    if w.ground.changed() {
         scratch.heights.clear();
         scratch.minds.clear();
     }
@@ -186,7 +187,7 @@ fn step(
 ) {
     let pace = pace(ctx, beast, species);
     if let Some(target) = ctx.remote.and_then(|r| r.get(beast.lead.key())) {
-        let src = (ctx.terrain, ctx.chunks, &ctx.scratch.heights);
+        let src = (&ctx.solid, ctx.chunks, &ctx.scratch.heights);
         let when = (target, ctx.time, ctx.dt);
         super::sync::follow(src, (beast, placed), (species, parts), when, pace);
         return;
@@ -200,7 +201,7 @@ fn step(
         let at = cave.hold(beast.motion.root.at.xz());
         beast.motion.root.at = Vec3::new(at.x, cave.floor(at), at.y);
     } else if beast.motion.root.at.xz().length() > DRIFT {
-        super::sync::refit(ctx.terrain, (beast, placed));
+        super::sync::refit(ctx.solid.terrain(), (beast, placed));
     }
     pose(beast, species, parts);
 }
@@ -213,12 +214,12 @@ fn stride(ctx: &Ctx, beast: &mut Beast, species: &Species, pace: Pace) {
     let temper = beast.temper;
     beast.mood.feel(&temper, sensed, ctx.dt);
     let (spot, cave, heights) = (beast.spot, beast.cave, &ctx.scratch.heights);
-    let slant = spot.slant(ctx.terrain, beast.motion.root.at.xz());
-    let drawn = |x: f32, z: f32| heights.drawn(ctx.terrain, ctx.chunks, x, z);
-    let surface = |p: Vec2| spot.ground_near(ctx.terrain, (&slant, p), drawn);
+    let slant = spot.slant(ctx.solid.terrain(), beast.motion.root.at.xz());
+    let drawn = |x: f32, z: f32| heights.drawn(&ctx.solid, ctx.chunks, x, z);
+    let surface = |p: Vec2| spot.ground_near(ctx.solid.terrain(), (&slant, p), drawn);
     let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
     let place = Place {
-        terrain: ctx.terrain,
+        terrain: ctx.solid.terrain(),
         slant: &slant,
         caved: cave.is_some(),
         dt: ctx.dt,

@@ -3,6 +3,7 @@
 //! `v01` to `v04`, with `PROBE dig` lines that count the regions, their ops and the brick entities.
 
 use abstractions::craft::pack::{Foraged, HarvestTarget};
+use abstractions::world::Chunks;
 use abstractions::world::digs::Digs;
 use abstractions::world::vox::{Dug, Op, Vox, locate};
 
@@ -82,6 +83,14 @@ fn count(world: &mut World, what: &str) {
     let vox = world.resource::<Vox>();
     let regions = vox.regions(body).count();
     let ops: usize = vox.regions(body).map(|(_, region)| region.ops.len()).sum();
+    let level = world.resource::<Planet>().globe.leaf_level();
+    let chunks = world.resource::<Chunks>();
+    let loaded = vox
+        .regions(body)
+        .filter(|(key, _)| chunks.leaf(key.id(level)).is_some())
+        .count();
+    let census = world.resource::<abstractions::world::vox::Lit>().census();
+    say(STAGE, &format!("{what}: {loaded} leaves loaded, lit {census:?}"));
     let bricks = world.query_filtered::<(), With<Dug>>().iter(world).count();
     say(
         STAGE,
@@ -101,15 +110,15 @@ fn pick_floor(world: &mut World, Pit { shaft, side, .. }: Pit, held: u32) {
         );
         count(world, "v03 before the pick");
     }
-    if held == 20 {
+    if held == 120 {
         let anchor = *world.resource::<Anchor>();
-        let at = anchor.to_render(ground(world, shaft, -6.2));
+        let at = anchor.to_render(ground(world, shaft + side * 3.0, -0.3));
         world.write_message(Foraged {
             target: HarvestTarget::Ground,
             at,
         });
     }
-    if held == 60 {
+    if held == 600 {
         count(world, "v03 after the pick");
         shot(world, "v03-pick-shaft-floor");
     }
@@ -120,7 +129,7 @@ fn look(world: &mut World, (feet, at, pitch): (DVec3, DVec3, f32), held: u32, na
     if held == 1 {
         stand(world, feet, at, pitch);
     }
-    if held == 40 {
+    if held == 600 {
         count(world, name);
         shot(world, name);
     }
@@ -152,7 +161,7 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 "a carve came near a cube face edge and was refused",
             );
         }
-        0 => held >= 90,
+        0 => held >= 900,
         1 => {
             look(
                 world,
@@ -160,7 +169,7 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 held,
                 "v01-shaft",
             );
-            held >= 41
+            held >= 601
         }
         2 => {
             let (from, at) = (
@@ -168,16 +177,16 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 ground(world, mouth + ahead * 6.0, -2.5),
             );
             look(world, (from, at, -0.2), held, "v02-tunnel-roof");
-            held >= 41
+            held >= 601
         }
         3 => {
             pick_floor(world, pit, held);
-            held >= 61
+            held >= 601
         }
         4 => {
             let edge = ground(world, shaft + side * 6.0, 0.0);
             look(world, (edge + side * 5.0, edge, -0.4), held, "v04-seam-5m");
-            held >= 41
+            held >= 601
         }
         _ => {
             world.remove_resource::<Pit>();

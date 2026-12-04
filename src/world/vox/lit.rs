@@ -141,6 +141,13 @@ impl Lit {
         live.is_some_and(|live| holds(live.foot, column) && live.point(p).0 >= 0)
     }
 
+    /// Returns how many regions live, how many are drawn, how many jobs run and how many brick
+    /// entities stand: what a probe logs.
+    pub fn census(&self) -> [usize; 4] {
+        let bricks = self.shown.values().map(|shown| shown.entities.len()).sum();
+        [self.regions.len(), self.shown.len(), self.jobs.len(), bricks]
+    }
+
     /// Returns true while work runs off the main thread.
     pub(super) fn busy(&self) -> bool {
         !self.jobs.is_empty()

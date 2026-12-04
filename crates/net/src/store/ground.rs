@@ -26,10 +26,17 @@ pub fn pack<T: Serialize + ?Sized>(value: &T) -> io::Result<Vec<u8>> {
     zstd::bulk::compress(&raw, LEVEL)
 }
 
-/// Returns the value `bytes` hold, as [`pack`] wrote it. Bytes that are damaged, or that hold more than
-/// `cap` bytes once decompressed, are refused.
+/// Returns the value `bytes` hold, as [`pack`] wrote it. Bytes that are damaged, or that say they hold
+/// more than `cap` bytes once decompressed, are refused before anything is decompressed.
 pub fn unpack<T: DeserializeOwned>(bytes: &[u8], cap: usize) -> io::Result<T> {
-    let raw = zstd::bulk::decompress(bytes, cap)?;
+    let said = zstd::zstd_safe::get_frame_content_size(bytes)
+        .ok()
+        .flatten();
+    let size = said.and_then(|size| usize::try_from(size).ok());
+    let Some(size) = size.filter(|size| *size <= cap) else {
+        return Err(io::ErrorKind::InvalidData.into());
+    };
+    let raw = zstd::bulk::decompress(bytes, size)?;
     postcard::from_bytes(&raw).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 

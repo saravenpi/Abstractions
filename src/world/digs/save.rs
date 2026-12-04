@@ -3,10 +3,18 @@
 use bevy::prelude::*;
 
 use super::Digs;
-use crate::saves::ActiveWorld;
+use crate::saves::{ActiveWorld, Unsaved};
 
-/// Loads saved terrain dig craters when a world starts.
-pub fn load(active: Option<Res<ActiveWorld>>, mut digs: ResMut<Digs>) {
+/// Loads saved terrain dig craters when a world starts. A world that lives on a server keeps the
+/// craters the server sent while it joined, which arrive before the world loads.
+pub fn load(
+    active: Option<Res<ActiveWorld>>,
+    unsaved: Option<Res<Unsaved>>,
+    mut digs: ResMut<Digs>,
+) {
+    if unsaved.is_some() {
+        return;
+    }
     let mut loaded = Digs::default();
     if let Some(active) = active {
         loaded.set(active.0.save.digs.clone());

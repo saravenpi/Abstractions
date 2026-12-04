@@ -20,7 +20,7 @@ use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
 use crate::world::rocks::vein_mineral;
-use crate::world::vox::{Shared, Vox};
+use crate::world::vox::{Vox, worn_words};
 
 /// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
 /// deeper and yields more.
@@ -86,8 +86,10 @@ fn reject_dig(
     *notice = Notice { line, left: NOTICE };
 }
 
-/// Digs the ground at `at`: in single player a deep dig carves a voxel region, any other stamps one
-/// crater. Samples the ore vein at the dug point and spills its chunks on the ground as a heap.
+/// Digs the ground at `at`: a deep dig carves a voxel region, any other stamps one crater, whose
+/// direction is rounded to the `f32` the network carries so every player holds the same stamp. Ground
+/// dug to its cap refuses the dig and says why. Samples the ore vein at the dug point and spills its
+/// chunks on the ground as a heap.
 pub(super) fn dig_ground(
     at: Vec3,
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
@@ -118,10 +120,16 @@ pub(super) fn dig_ground(
         return;
     }
     let dig = (location.body, pos_m, depth);
-    if !vox.is_some_and(|vox| tunnel(globe, dig, deep, vox, digs)) {
+    let carved = vox.map_or(Ok(false), |vox| tunnel(globe, dig, deep, vox, digs));
+    if let Err(why) = carved {
+        let line = worn_words(why).to_string();
+        reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
+        return;
+    }
+    if carved != Ok(true) {
         let stamp = DigStamp {
             planet: location.body,
-            dir: dir.to_array(),
+            dir: dir.as_vec3().as_dvec3().to_array(),
             radius: DIG_RADIUS,
             depth,
         };
@@ -173,12 +181,7 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
-    (mut spills, mut digs, mut vox, shared): (
-        MessageWriter<Spill>,
-        ResMut<Digs>,
-        Option<ResMut<Vox>>,
-        Option<Res<Shared>>,
-    ),
+    (mut spills, mut digs, mut vox): (MessageWriter<Spill>, ResMut<Digs>, Option<ResMut<Vox>>),
     (mut dug_tx, mut sounds, mut flings, mut notice): (
         MessageWriter<TerrainDug>,
         MessageWriter<Impact>,
@@ -186,14 +189,12 @@ pub(crate) fn handle_dig(
         ResMut<Notice>,
     ),
 ) {
-    let solo = shared.is_none_or(|shared| !shared.0);
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
-            let vox = vox.as_deref_mut().filter(|_| solo);
             dig_ground(
                 ev.at,
                 (&terrain, &location, &held, &anchor),
-                (&mut spills, &mut digs, vox),
+                (&mut spills, &mut digs, vox.as_deref_mut()),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),
             );
         }

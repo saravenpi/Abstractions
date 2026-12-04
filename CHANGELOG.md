@@ -7,19 +7,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- Tunnels. In single player, a dig deeper than 1.5 m, or a dig into ground already dug that way, carves a round hole out of the ground instead of pressing a crater into it. Dig on and the hole becomes a shaft or a tunnel, with walls, overhangs and a roof you can walk under. The floor of a tunnel is solid, and a robot standing in one is not put back on the surface. In multiplayer, digging still presses craters.
-- The dug ground of a world is saved beside its world file, in `<world>.ground4.bin`. The craters of an older world move there on its next save.
+- Tunnels. A dig deeper than 1.5 m, or a dig into ground already dug that way, carves a round hole out of the ground instead of pressing a crater into it. Dig on and the hole becomes a shaft or a tunnel, with walls, overhangs and a roof you can walk under. The floor of a tunnel is solid, and a robot standing in one is not put back on the surface.
+- The dug ground of a world is saved beside its world file, in `<world>.ground4.bin`, compressed. The craters of an older world move there on its next save.
+- Tunnels in multiplayer. On a server or in a world open to LAN, a deep dig carves the same hole for every player, and a player who joins gets every tunnel dug before. A world dug alone keeps its tunnels when it is opened to LAN. The server saves them in `regions4.bin` beside its world file. One patch of ground of 64 m takes 4,096 cuts and a world 262,144: past that the pick is refused and the HUD says "This ground has been dug too much to dig further" with the reason.
 - Mining has weight. A rock, an ore node or the ground cracks before it breaks: dark cracks grow on the spot you strike in three stages, more blows for harder stone and fewer for a better pick, and they heal after three seconds without a blow. The blow that breaks throws up to eight chunks of stone, ore or soil that tumble, bounce and settle in the hole, then go after twenty seconds.
 - Each blow on stone freezes the swing for a moment, longer the harder the stone, and kicks the camera, harder when it breaks. The Hitstop and Screen shake settings scale both, to nothing when off. Soil thuds, stone rings short and crystals such as quartz and corundum ring high. Corundum, moissanite and lonsdaleite throw sparks off the pick, fewer and dimmer with Flashes reduced. Reduce motion throws half the chunks.
 
 ### Changed
 
+- Multiplayer protocol 11: a game that digs tunnels with others cannot play with a 0.16 game or server. Worlds load unchanged.
 - The boot screen can no longer be skipped. No key or click lifts it: the world shows once every shader has been drawn and the ground around you has loaded. It used to lift after 20 seconds whatever was missing; that hard end is now 120 seconds, the same as the loading screen before it.
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 
 ### Fixed
 
+- A crater dug by one player has the same place for every player: its direction is rounded to what the network carries before it is pressed. A host no longer digs each of its own craters twice when it opens its world to LAN, and a player who joins keeps the craters the server sent while the world loads.
 - Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
 
 ## [0.16.0] - 2026-12-04

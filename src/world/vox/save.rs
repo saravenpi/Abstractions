@@ -1,19 +1,23 @@
 //! Saving the dug ground: the crater stamps and the regions of every body in `<world>.ground4.bin`
-//! beside the world file, in postcard, which the saves write atomically. A world file from before keeps
-//! its stamps in its TOML; they load from there until the next save writes them here.
+//! beside the world file, in postcard compressed with zstd, which the saves write atomically. A world
+//! file from before keeps its stamps in its TOML; they load from there until the next save writes them
+//! here. The bytes are made when a world is captured for a save, not on each change.
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::sync::Arc;
 
-use abstractions_net::wire::{decode, encode};
+use abstractions_net::store::{pack, unpack};
+use abstractions_net::wire::decode;
+use bevy::ecs::change_detection::Tick;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::key::RegionKey;
 use super::region::Region;
 use super::store::Vox;
-use crate::saves::{ActiveWorld, SaveDir, Unsaved, ground_path};
+use crate::saves::{ActiveWorld, SaveDir, Unsaved, WorldSave, ground_path};
 use crate::universe::BodyId;
 use crate::world::digs::{DigStamp, Digs};
 
@@ -29,17 +33,26 @@ pub struct Ground4 {
     pub bodies: Bodies,
 }
 
-/// Returns `ground` as the bytes of its file, or nothing when it is past the 4 MB a file may hold.
+/// Most bytes the dug ground file may hold once decompressed: far above a world dug to its cap.
+const RAW: usize = 64 << 20;
+
+/// The change ticks of the stamps and of the regions when they were last encoded for a save: nothing
+/// before the first time.
+#[derive(Resource, Debug, Default)]
+pub struct Encoded(pub(super) Option<(Tick, Tick)>);
+
+/// Returns `ground` as the bytes of its file: postcard compressed with zstd.
 pub fn to_bytes(ground: &Ground4) -> Option<Vec<u8>> {
-    encode(ground).ok()
+    pack(ground).ok()
 }
 
-/// Returns the dug ground the bytes of a file hold, or nothing when they are damaged.
+/// Returns the dug ground the bytes of a file hold, or nothing when they are damaged. A file of a
+/// development build of 0.17, postcard behind its length and not compressed, still reads.
 pub fn from_bytes(bytes: &[u8]) -> Option<Ground4> {
-    decode::<Ground4>(bytes, usize::MAX)
+    let plain = || decode::<Ground4>(bytes, usize::MAX).ok().flatten();
+    unpack(bytes, RAW)
         .ok()
-        .flatten()
-        .map(|(ground, _)| ground)
+        .or_else(|| plain().map(|(ground, _)| ground))
 }
 
 impl Vox {
@@ -68,42 +81,63 @@ impl Vox {
     }
 }
 
-/// Puts the stamps of `digs` and the regions of `vox` into `active`, for the next save to write beside it.
-fn keep(digs: &Digs, vox: &Vox, active: &mut ActiveWorld) {
-    let ground = Ground4 {
-        stamps: digs.all().to_vec(),
-        bodies: vox.all(),
-    };
-    match to_bytes(&ground) {
-        Some(bytes) => active.0.save.ground4 = Some(Arc::new(bytes)),
-        None => warn!("the dug ground is too large to save: the last saved ground is kept"),
+/// The dug ground as a save takes it: encoded when a world is captured, and only when it changed
+/// since the capture before, never on each stroke of the pick.
+#[derive(SystemParam)]
+pub struct Kept<'w> {
+    /// The crater stamps.
+    digs: Option<Res<'w, Digs>>,
+    /// The regions.
+    vox: Option<Res<'w, Vox>>,
+    /// What was last encoded.
+    encoded: Option<ResMut<'w, Encoded>>,
+    /// Present while the world lives on a server, which keeps its dug ground itself.
+    unsaved: Option<Res<'w, Unsaved>>,
+}
+
+impl Kept<'_> {
+    /// Puts the stamps and the regions into `save`, for its writer to write beside the world file,
+    /// when either changed since the last time. Ground too large to encode leaves the last one kept.
+    pub fn record(&mut self, save: &mut WorldSave) {
+        let (Some(digs), Some(vox)) = (self.digs.as_ref(), self.vox.as_ref()) else {
+            return;
+        };
+        let now = Some((digs.last_changed(), vox.last_changed()));
+        let encoded = self.encoded.as_deref_mut().filter(|last| last.0 != now);
+        let Some(encoded) = encoded.filter(|_| self.unsaved.is_none()) else {
+            return;
+        };
+        let ground = Ground4 {
+            stamps: digs.all().to_vec(),
+            bodies: vox.all(),
+        };
+        match to_bytes(&ground) {
+            Some(bytes) => save.ground4 = Some(Arc::new(bytes)),
+            None => warn!("the dug ground is too large to save: the last saved ground is kept"),
+        }
+        encoded.0 = now;
     }
 }
 
 /// Loads the dug ground file of the world that starts, when it has one: its stamps replace those of the
-/// world file. A world without one keeps the stamps of its world file, starts with no region, and has
-/// them ready for its first save, since the world file no longer holds them.
+/// world file. A world without one keeps the stamps of its world file and starts with no region. Either
+/// way the regions changed, so the first save writes the ground: the world file no longer holds the
+/// stamps. A world that lives on a server is left alone: the server sends its dug ground.
 pub fn load(
-    active: Option<ResMut<ActiveWorld>>,
+    active: Option<Res<ActiveWorld>>,
     (dir, unsaved): (Res<SaveDir>, Option<Res<Unsaved>>),
-    mut vox: ResMut<Vox>,
-    mut digs: ResMut<Digs>,
+    (mut vox, mut digs): (ResMut<Vox>, ResMut<Digs>),
 ) {
+    if unsaved.is_some() {
+        return;
+    }
     *vox = Vox::default();
-    let Some(mut active) = active.filter(|_| unsaved.is_none()) else {
+    let Some(active) = active else {
         return;
     };
     let read = fs::read(ground_path(&dir.0, &active.0.id)).ok();
     if let Some(ground) = read.and_then(|bytes| from_bytes(&bytes)) {
         digs.set(ground.stamps);
         vox.set(ground.bodies);
-    }
-    keep(&digs, &vox, &mut active);
-}
-
-/// Puts the stamps and the regions into the active world when either changed.
-pub fn store(digs: Res<Digs>, vox: Res<Vox>, active: Option<ResMut<ActiveWorld>>) {
-    if let Some(mut active) = active {
-        keep(&digs, &vox, &mut active);
     }
 }

@@ -61,7 +61,8 @@ impl Vox {
     /// Writes `op`, given in the lattice of region `key` of `body` on `globe`, into every region it
     /// reaches. A region that starts, or whose footprint grows, takes in the stamps of `digs` that reach
     /// its leaf. Returns the op as written into each region it changes, for a peer to replay with
-    /// [`Vox::push`], or nothing, and writes nothing, when it would reach near a cube face edge.
+    /// [`Vox::push`], or nothing, and writes nothing, when it would reach near a cube face edge, or when
+    /// a region it cuts or starts takes no more: see [`Vox::worn`].
     pub fn carve(
         &mut self,
         globe: &Globe,
@@ -71,6 +72,13 @@ impl Vox {
     ) -> Option<Vec<(RegionKey, Op)>> {
         let (level, radius) = (globe.leaf_level(), globe.radius());
         let reached = reached(key, level, op)?;
+        let counted = |r: &Reached| r.2 || self.region(body, r.0).is_none();
+        if reached
+            .iter()
+            .any(|r| counted(r) && self.worn(body, r.0).is_some())
+        {
+            return None;
+        }
         for (there, moved, changes, foot) in &reached {
             let middle = dir(*there, level, 64.0, 64.0);
             let stamps = digs.near(body, middle, radius);
@@ -104,6 +112,8 @@ fn lacking(vox: &Vox, globe: &Globe, body: BodyId, digs: &Digs) -> Vec<(RegionKe
 /// Takes into the regions of the streamed planet the crater stamps pressed beside or over them since
 /// they started: a crater dug at the edge of a region, or by a peer, lowers the height field under the
 /// seam, and the region must lower its own ground with it or a gap opens between the two.
+/// A region a peer sent comes without its craters and takes them in here too, so every machine ends
+/// with the same ones.
 pub fn take_in(mut vox: ResMut<Vox>, digs: Res<Digs>, planet: Res<Planet>) {
     let lacking = lacking(&vox, &planet.globe, planet.body, &digs);
     for (key, stamps) in lacking {

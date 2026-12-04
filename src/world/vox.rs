@@ -5,6 +5,7 @@
 
 mod base;
 mod brick;
+mod cap;
 mod carve;
 mod collide;
 mod contour;
@@ -43,6 +44,7 @@ mod tests_save;
 use bevy::prelude::*;
 
 pub use self::brick::matter;
+pub use self::cap::worn_words;
 pub use self::collide::Dug;
 pub use self::cut::cuts_cell;
 pub use self::key::{RegionKey, locate};
@@ -50,16 +52,11 @@ pub use self::lit::Lit;
 pub use self::mend::Recut;
 pub use self::op::{Mode, Op};
 pub use self::region::Region;
-pub use self::save::{Bodies, Ground4};
+pub use self::save::{Bodies, Ground4, Kept};
 pub use self::store::{Cuts, Vox};
 use crate::screens::Screen;
 use crate::world::digs::{self, Digs};
 use crate::world::{Planet, chunks, streaming};
-
-/// Whether the session is shared with other players: then a pick leaves crater stamps, which the
-/// network carries, and opens no region. Set by the network from its session.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Shared(pub bool);
 
 /// Run condition: the streamed planet has a region, or a region is still drawn.
 fn lively(vox: Res<Vox>, lit: Res<Lit>, planet: Option<Res<Planet>>) -> bool {
@@ -76,7 +73,7 @@ fn forget(mut lit: ResMut<Lit>) {
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Vox>()
         .init_resource::<Lit>()
-        .init_resource::<Shared>()
+        .init_resource::<save::Encoded>()
         .add_message::<Recut>()
         .add_systems(
             OnEnter(Screen::Loading),
@@ -85,9 +82,9 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                save::store.run_if(resource_changed::<Vox>.or_else(resource_changed::<Digs>)),
                 (
-                    carve::take_in.run_if(resource_changed::<Digs>),
+                    carve::take_in
+                        .run_if(resource_changed::<Digs>.or_else(resource_changed::<Vox>)),
                     mend::warm,
                     collide::host,
                 )

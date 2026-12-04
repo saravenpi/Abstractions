@@ -1,6 +1,8 @@
-//! Digging past the craters: in single player a dig that goes deeper than a crater may, or that strikes
-//! dug ground, carves a sphere out of a voxel region instead of stamping a crater.
+//! Digging past the craters: a dig that goes deeper than a crater may, or that strikes dug ground,
+//! carves a sphere out of a voxel region instead of stamping a crater. In a session the network sends
+//! what the carve wrote to the other players.
 
+use abstractions_net::wire::CarveRefusal;
 use bevy::math::DVec3;
 
 use crate::universe::BodyId;
@@ -20,23 +22,26 @@ pub fn sunk(globe: &Globe, pos: DVec3) -> f32 {
 
 /// Carves a dig of `depth` metres at planet position `pos` of `body` into the regions of `vox` when it
 /// strikes a region, or when `deep`, the depth already dug there, and the dig together pass the depth a
-/// region starts at. Returns false when the dig must stamp a crater instead: it stays shallow, or it
-/// comes near a cube face edge.
+/// region starts at, and returns true. Returns false when the dig must stamp a crater instead: it stays
+/// shallow, or it comes near a cube face edge. Returns why when the ground there takes no more cuts.
 pub fn tunnel(
     globe: &Globe,
     (body, pos, depth): (BodyId, DVec3, f32),
     deep: f32,
     vox: &mut Vox,
     digs: &Digs,
-) -> bool {
+) -> Result<bool, CarveRefusal> {
     let (key, local) = locate(pos, (globe.leaf_level(), globe.radius()));
     let struck = vox.covers(body, key, local.round().as_ivec3());
     if !struck && deep + depth <= START_DEPTH {
-        return false;
+        return Ok(false);
+    }
+    if let Some(why) = vox.worn(body, key) {
+        return Err(why);
     }
     let op = Op::Sphere {
         centre_q4: (local * 4.0).round().as_ivec3().to_array(),
         r_q4: (depth * FREE_REACH / CELL * 4.0).round() as u16,
     };
-    vox.carve(globe, (body, key), op, digs).is_some()
+    Ok(vox.carve(globe, (body, key), op, digs).is_some())
 }

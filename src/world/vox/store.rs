@@ -50,13 +50,18 @@ impl Vox {
         self.cuts.get(&body).cloned().unwrap_or_default()
     }
 
-    /// Writes `op` into region `key` of `body` and grows its footprint by `foot`, as a carve that split
-    /// across regions or a peer that sent it does. Nothing else is read: the op is already in the lattice
-    /// of that region.
-    pub fn push(&mut self, (body, key): (BodyId, RegionKey), op: Option<Op>, foot: u64) {
+    /// Writes `ops` into region `key` of `body`, in order, and grows its footprint by `foot`, as a carve
+    /// that split across regions or a peer that sent them does: one op, none when only the footprint
+    /// grew, or a whole log. Nothing else is read: the ops are already in the lattice of that region.
+    pub fn push(
+        &mut self,
+        (body, key): (BodyId, RegionKey),
+        ops: impl IntoIterator<Item = Op>,
+        foot: u64,
+    ) {
         let region = self.entry(body, key);
         region.foot |= foot;
-        region.ops.extend(op);
+        region.ops.extend(ops);
         self.recut(body);
     }
 

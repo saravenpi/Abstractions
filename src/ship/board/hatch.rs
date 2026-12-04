@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::Dock;
 use crate::player::{Aimable, Verb};
 use crate::ship::Ship;
 
@@ -44,4 +45,10 @@ pub fn near_hatch(hatch: Option<Res<Hatch>>) -> bool {
 pub fn aimable(add: On<Add<Ship>>, mut commands: Commands) {
     let aim = Aimable::new(Verb::Board).within(BOARD_REACH);
     commands.entity(add.entity).insert(aim);
+}
+
+/// Returns true when the ship hangs in the air of the world the player walks on, with nothing
+/// else under the crosshair: it is then boarded from where the player stands.
+pub(super) fn adrift(dock: &Dock, ship: &Ship) -> bool {
+    !ship.landed && dock.anchor.frame == ship.frame && dock.aim.entity.is_none()
 }

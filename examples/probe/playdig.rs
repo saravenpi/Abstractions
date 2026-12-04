@@ -2,7 +2,12 @@
 //! through the pick at the floor of the shaft, and the seam with the height field from 5 m. Shots
 //! `v01` to `v04`, with `PROBE dig` lines that count the regions, their ops and the brick entities.
 
+use abstractions::craft::arms::form_of;
+use abstractions::craft::build::Figure;
+use abstractions::craft::matter::Mineral;
+use abstractions::craft::pack::mode::{DigMode, Digging};
 use abstractions::craft::pack::{Foraged, HarvestTarget};
+use abstractions::craft::{Held, Hold};
 use abstractions::world::Chunks;
 use abstractions::world::digs::Digs;
 use abstractions::world::vox::{Dug, Op, Vox, locate};
@@ -162,6 +167,71 @@ fn pick_floor(world: &mut World, Pit { shaft, side, .. }: Pit, held: u32) {
     }
 }
 
+/// Returns a hand holding a flint pickaxe.
+fn pickaxe() -> Held {
+    let form = form_of(Figure::Pickaxe).expect("a catalogue tool");
+    let build = form.build(Mineral::Flint).expect("the tool builds");
+    Held(Some(Hold {
+        id: 1,
+        intent: form.intent,
+        build,
+    }))
+}
+
+/// Digs in `mode` with a pickaxe beside the pit and saves a shot: a room of three by three blocks, two
+/// deep, or a pad levelled half a metre under the ground by a first blow that locks the height and six
+/// more along a line.
+fn shaped(
+    world: &mut World,
+    Pit {
+        shaft, side, ahead, ..
+    }: Pit,
+    held: u32,
+    mode: DigMode,
+) {
+    let block = mode == DigMode::Block;
+    let site = shaft - ahead * 20.0 + side * if block { 0.0 } else { 9.0 };
+    world.resource_mut::<Held>().set_if_neq(pickaxe());
+    if held == 1 {
+        *world.resource_mut::<Digging>() = Digging { mode, ..default() };
+        stand(
+            world,
+            ground(world, site + ahead * 5.0, 0.0),
+            ground(world, site, -1.0),
+            -0.6,
+        );
+    }
+    let blow = held.checked_sub(60).filter(|h| h % 10 == 0).map(|h| h / 10);
+    let at = match (block, blow) {
+        (true, Some(k)) if k < 18 => {
+            let (row, col, deep) = (f64::from(k % 3), f64::from(k / 3 % 3), f64::from(k / 9));
+            let over = site + side * (row - 1.0) + ahead * (col - 1.0);
+            Some(ground(world, over, -0.3 - deep))
+        }
+        (false, Some(k)) if k < 7 => {
+            let over = site + side * (f64::from(k.max(1)) - 1.0) * 1.5;
+            Some(ground(world, over, -0.5))
+        }
+        _ => None,
+    };
+    if let Some(at) = at {
+        let anchor = *world.resource::<Anchor>();
+        world.write_message(Foraged {
+            target: HarvestTarget::Ground,
+            at: anchor.to_render(at),
+        });
+    }
+    if held == 400 {
+        let name = if block {
+            "v06-block-room"
+        } else {
+            "v07-level-pad"
+        };
+        count(world, name);
+        shot(world, name);
+    }
+}
+
 /// Stands the robot at `feet` looking at `at` with `pitch`, then after 40 frames saves shot `name`.
 fn look(world: &mut World, (feet, at, pitch): (DVec3, DVec3, f32), held: u32, name: &str) {
     if held == 1 {
@@ -237,7 +307,16 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
             );
             held >= 401
         }
+        6 => {
+            shaped(world, pit, held, DigMode::Block);
+            held >= 401
+        }
+        7 => {
+            shaped(world, pit, held, DigMode::Level);
+            held >= 401
+        }
         _ => {
+            *world.resource_mut::<Digging>() = Digging::default();
             world.remove_resource::<Pit>();
             tidy(world);
             return Act::Next;

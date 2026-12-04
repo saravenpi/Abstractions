@@ -6,12 +6,12 @@ use bevy::math::Vec3;
 
 use super::super::Look;
 use super::super::coat::{Cover, cover};
-use super::super::math::{at_luma, ease, luma};
+use super::super::math::ease;
 use super::motif::Motif;
+use super::palette::mark;
 use super::tune::{
-    BOSS_WEAR, COUNTER, COUNTER_NIGHT, COUNTER_OPEN, COUNTER_PREY, COUNTER_RANGE, DARK_GROUND,
-    MARK_DARK, MARK_PALE, PALE_POINTS, POINTS, POINTS_COLD, POINTS_SPAN, REVERSE_ODDS, REVERSED,
-    SCARS_MOST, WARNINGS,
+    BOSS_WEAR, COUNTER, COUNTER_NIGHT, COUNTER_OPEN, COUNTER_PREY, COUNTER_RANGE, PALE_POINTS,
+    POINTS, POINTS_COLD, POINTS_SPAN, REVERSE_ODDS, REVERSED, SCARS_MOST, WARNINGS,
 };
 use super::wear::{Streak, streaks};
 use crate::life::body::FeatureKind;
@@ -32,8 +32,10 @@ pub struct Genes {
     pub points: f32,
     /// The one pattern over its whole body.
     pub motif: Motif,
-    /// Its body length in metres, the scale of its pattern and its scars.
+    /// Its body length in metres, the scale of its scars and its mottle.
     pub length: f32,
+    /// Metres of one repeat of its pattern.
+    pub grain: f32,
     /// True when venom, acid, charge or spines defend it.
     pub defended: bool,
     /// How scarred it gets, against a fighter of mean age.
@@ -56,14 +58,16 @@ impl Genes {
         let trunk = species.body.parts.first();
         let trunk = trunk.map_or((Vec3::ZERO, Vec3::ONE), |t| (t.socket, t.size));
         let length = species.body.length.max(0.05);
+        let motif = motif(look, ground).sized(species.history.mass, length);
         Self {
             ground: colour,
             mark: mark(species, ground, colour),
             warn: toxic.map_or(spare, |t| t.colour),
             counter: counter(species) * if strong { -REVERSED } else { 1.0 },
             points: points(look),
-            motif: motif(look, ground),
+            motif,
             length,
+            grain: motif.grain(length),
             defended: toxic.is_some() || spiny,
             wear: wear(species),
             seed: look.seed,
@@ -97,21 +101,6 @@ fn hide(species: &Species) -> Option<&Tissue> {
         .iter()
         .find(skin)
         .or(species.tissues.first())
-}
-
-/// Returns the colour of the marks of `species` on the `colour` of its hide tissue `ground`: the hue
-/// of its first other tissue, dark on a pale ground and pale on a dark one, so a pattern always reads.
-fn mark(species: &Species, ground: Option<&Tissue>, colour: [f32; 3]) -> [f32; 3] {
-    let other = species
-        .tissues
-        .iter()
-        .find(|t| ground.is_none_or(|g| !std::ptr::eq(*t, g)));
-    let hue = other.map_or(colour, |t| t.colour);
-    let base = luma(colour);
-    match base.powf(1.0 / 2.2) < DARK_GROUND {
-        true => at_luma(hue, base + (1.0 - base) * MARK_PALE),
-        false => at_luma(hue, base * MARK_DARK),
-    }
 }
 
 /// Returns the countershading of `species`: stronger on prey of open ground, swimmers and flyers,

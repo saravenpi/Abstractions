@@ -67,7 +67,7 @@ fn spilled(held: &Held, removed: u32, (at, mineral): (Vec3, Mineral)) -> Option<
 }
 
 /// Returns the sound of a blow of `tool` with `joules` on ground of `mineral` at `at`.
-fn thud(at: Vec3, mineral: Mineral, (tool, joules): (Body, f32)) -> Impact {
+pub(in super::super) fn thud(at: Vec3, mineral: Mineral, (tool, joules): (Body, f32)) -> Impact {
     Impact {
         at,
         joules,

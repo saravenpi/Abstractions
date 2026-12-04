@@ -1,5 +1,6 @@
-//! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, and the ground
-//! of the base, which no dig opens.
+//! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, the ground of
+//! the base and the rock of a cave, which no dig opens, and the ground beside a cave mouth, which
+//! only a shallow dig lowers.
 
 use bevy::math::DVec3;
 
@@ -7,6 +8,7 @@ use super::tier::{dig_depth_limit, tier_name};
 use crate::home::Base;
 use crate::ui::units::fixed;
 use crate::universe::BodyId;
+use crate::world::{Terrain, caves};
 
 /// Metres past the footprint of the base where the ground still may not be dug: wider than the widest
 /// dig, so no dig beside the base eats into its ground or the things that stand on it.
@@ -19,6 +21,34 @@ pub const BASE_WORDS: &str = "The ground of the base stays whole. Dig further ou
 /// whole: its footprint and [`BASE_MARGIN`] around it. A world with no base guards nothing.
 pub fn guarded(base: Option<&Base>, body: BodyId, pos: DVec3) -> bool {
     base.is_some_and(|base| base.body == body && base.covers(pos, BASE_MARGIN))
+}
+
+/// What a dig on the rock of a cave, on the ground over it or on the ground of its mouth is told.
+pub const CAVE_WORDS: &str = "The rock of a cave stays whole here. Dig further out.";
+
+/// What a dig beside a cave mouth is told when it would open dug ground there.
+pub const MOUTH_WORDS: &str =
+    "This close to a cave mouth the ground takes only shallow freeform digs. Dig further out.";
+
+/// Returns the words that refuse every dig at `pos`, in metres from the centre of planet `body`,
+/// which `terrain` shows: the ground `base` keeps whole, see [`guarded`], or the rock of a cave and
+/// the ground of its mouth, see [`caves::keeps`]. Nothing where the ground may be dug.
+pub fn kept(
+    base: Option<&Base>,
+    (terrain, body): (&Terrain, BodyId),
+    pos: DVec3,
+) -> Option<&'static str> {
+    if guarded(base, body, pos) {
+        return Some(BASE_WORDS);
+    }
+    caves::keeps(terrain, pos).then_some(CAVE_WORDS)
+}
+
+/// Returns the words that refuse a dig at `pos`, in metres from the centre of the planet `terrain`
+/// shows, when it `carves` dug ground, as a deep, a block or a level dig does, and the region it
+/// opens would draw its ground over a cave mouth, see [`caves::plugs`]. A crater is never refused.
+pub fn sealed(terrain: &Terrain, pos: DVec3, carves: bool) -> Option<&'static str> {
+    (carves && caves::plugs(terrain, pos)).then_some(MOUTH_WORDS)
 }
 
 /// Returns the stone a pickaxe of `tier` is made of, as its recipe names it.

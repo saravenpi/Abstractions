@@ -1,14 +1,18 @@
-//! Tests of the two refusals of a dig: a pick at its depth limit says how deep it digs and which
-//! pick digs deeper, and a stone too hard for it names the pick it needs.
+//! Tests of the refusals of a dig: a pick at its depth limit says how deep it digs and which pick
+//! digs deeper, a stone too hard for it names the pick it needs, and the ground of the base, the rock
+//! of a cave and the ground beside its mouth say that they stay whole.
 
 use bevy::math::DVec3;
+use bevy::prelude::*;
 
-use super::pick::limit::{BASE_MARGIN, guarded};
+use super::pick::limit::{BASE_MARGIN, CAVE_WORDS, MOUTH_WORDS, guarded, kept, sealed};
 use super::pick::limit::{depth_refusal, refusal};
 use super::pick::tier::{dig_depth_limit, mineral_tier};
 use crate::craft::matter::Mineral;
 use crate::home::{Base, FOOTPRINT};
 use crate::universe::BodyId;
+use crate::world::Terrain;
+use crate::world::caves::plan::{build_plan, portal_in_cell};
 
 /// A tier 1 pick at its limit names its depth and the copper pickaxe; bare hands name the stone
 /// pick; the last limited tier says the next digs without end.
@@ -74,4 +78,35 @@ fn the_ground_of_the_base_is_guarded() {
         out(FOOTPRINT + BASE_MARGIN + 0.5)
     ));
     assert!(!guarded(None, here, out(0.0)));
+}
+
+/// A dig on the floor of the chamber of a cave or on the ground of its mouth is told the rock of a
+/// cave stays whole, and the air far over it is told nothing. A dig that carves a brick column away
+/// from the mouth is told it is too close, a crater there is not, and 40 m out neither is.
+#[test]
+fn a_cave_keeps_its_rock_and_its_mouth() {
+    let terrain = Terrain::new(42);
+    let cells = (-8..=8).flat_map(|x| (-8..=8).map(move |z| IVec2::new(x, z)));
+    let portal = cells
+        .filter_map(|cell| portal_in_cell(&terrain, cell))
+        .next()
+        .expect("no cave in the scanned cells");
+    let plan = build_plan(&terrain, portal);
+    let planet = |local: Vec3| {
+        let chart = plan.entry_xz + local.xz();
+        terrain.embed(chart.x, local.y, chart.y)
+    };
+    let world = (&terrain, BodyId::default());
+    let floor = plan.chamber_center.with_y(plan.chamber_floor_y);
+    let entry = Vec3::Y * plan.entry_y;
+    assert_eq!(kept(None, world, planet(floor)), Some(CAVE_WORDS));
+    assert_eq!(kept(None, world, planet(entry)), Some(CAVE_WORDS));
+    assert_eq!(kept(None, world, planet(entry + Vec3::Y * 30.0)), None);
+    let beside = |metres: f32| {
+        let chart = plan.entry_xz + Vec2::X * metres;
+        terrain.embed(chart.x, plan.entry_y, chart.y)
+    };
+    assert_eq!(sealed(&terrain, beside(12.0), true), Some(MOUTH_WORDS));
+    assert_eq!(sealed(&terrain, beside(12.0), false), None);
+    assert_eq!(sealed(&terrain, beside(40.0), true), None);
 }

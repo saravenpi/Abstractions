@@ -61,6 +61,8 @@ pub struct Limbs {
     pub fore: ([f32; 3], Knee),
     /// Bone shares and knee of the hind legs.
     pub hind: ([f32; 3], Knee),
+    /// True when the hips are kept close along the body so it paces, as a boxy or shelled body must.
+    pub paced: bool,
 }
 
 /// Legs of a mammal: the elbow points back and the knee forward, and a cannon bone stands under each,
@@ -69,6 +71,7 @@ pub const MAMMAL: Limbs = Limbs {
     socket: SHOULDER,
     fore: (FORE, Knee::Back),
     hind: (HIND, Knee::Forward),
+    paced: false,
 };
 
 /// Legs of a tortoise or an armadillo: two-bone pillars under the shell, the front knees forward and
@@ -77,4 +80,5 @@ pub const COLUMN: Limbs = Limbs {
     socket: LOW,
     fore: (PILLAR, Knee::Forward),
     hind: (PILLAR, Knee::Back),
+    paced: true,
 };

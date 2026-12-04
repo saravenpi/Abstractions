@@ -126,13 +126,13 @@ fn bones(spec: &LegSpec, turns: [Quat; 3]) -> Vec<Part> {
             .of(0, 0.75 / HAUNCH),
         bone(PartKind::Shin, spec.shapes[1], (b, 1.5 * r))
             .at(Vec3::NEG_Y * a)
-            .of(0, 0.7),
+            .of(0, if c > 0.0 { 0.6 } else { 0.7 }),
     ];
     if c > 0.0 {
         out.push(
-            bone(PartKind::Foot, ShapeKind::Taper, (c, 1.4 * r))
+            bone(PartKind::Foot, ShapeKind::Taper, (c, 0.95 * r))
                 .at(Vec3::NEG_Y * b)
-                .of(0, 0.8),
+                .of(0, 0.9),
         );
     }
     out.iter()

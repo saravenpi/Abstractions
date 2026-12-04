@@ -28,7 +28,11 @@ pub(super) fn has(m: &Make, kind: FeatureKind) -> bool {
 pub(super) fn four(m: &mut Make, body: Part, (leg, radius): (f32, f32), limbs: &Limbs) -> u8 {
     let height = stance(m.t.stand, leg, 0.0);
     let hip = seat(&body, limbs.socket * body.size, radius);
-    let hip = hip.with_z(hip.z.min(0.5 * PACED * height));
+    let reach = match limbs.paced {
+        true => 0.5 * PACED * height,
+        false => f32::MAX,
+    };
+    let hip = hip.with_z(hip.z.min(reach));
     let torso = m.kit.add(None, body.at(Vec3::Y * (height - hip.y)));
     for (rank, z, (split, knee)) in [(0, -1.0, limbs.fore), (1, 1.0, limbs.hind)] {
         let spec = LegSpec {

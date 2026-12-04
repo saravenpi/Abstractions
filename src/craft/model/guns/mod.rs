@@ -55,12 +55,6 @@ const fn side(x: f32) -> [[f32; 3]; 3] {
     [[x, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]]
 }
 
-/// The plane of a view from above at height `y`: the first coordinate of an outline runs across
-/// +X, the second back along +Z.
-const fn top(y: f32) -> [[f32; 3]; 3] {
-    [[0.0, y, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]
-}
-
 /// Returns the triangles of a gun of `kind` whose barrel is of a stone of the linear colour
 /// `stone`: its metal takes a share of that colour.
 pub fn gun(kind: GunKind, stone: [f32; 3]) -> Vec<Tri> {

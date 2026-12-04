@@ -20,8 +20,8 @@ use crate::ui::Toast;
 pub struct Heard {
     /// Seconds the notice of the pack had left when it was read last.
     pub notice: f32,
-    /// The tool made last and the note of the workshop, once read.
-    pub bench: Option<(Option<u32>, String)>,
+    /// The note of the workshop, once read.
+    pub bench: Option<String>,
     /// Which parts of the robot were broken, once read.
     pub broken: Option<[bool; PARTS]>,
     /// The damage of the ship at its last touchdown, once known.
@@ -42,7 +42,7 @@ pub fn reset(
     ships: Query<&Ship>,
 ) {
     commands.insert_resource(Heard {
-        bench: bench.map(|bench| (bench.made, bench.note.clone())),
+        bench: bench.map(|bench| bench.note.clone()),
         broken: condition.map(|condition| broken(&condition)),
         damage: ships.iter().next().map(|ship| ship.damage),
         ..Heard::default()
@@ -98,12 +98,11 @@ pub fn friends(
 /// Tells what the workshop made or the robot put on, when the note of the screen says so anew.
 /// The toast waits for the screen to close.
 pub fn crafted(bench: Res<Bench>, mut heard: ResMut<Heard>, mut toasts: MessageWriter<Toast>) {
-    let same = |(made, note): &(Option<u32>, String)| *made == bench.made && *note == bench.note;
-    if heard.bench.as_ref().is_some_and(same) {
+    if heard.bench.as_ref() == Some(&bench.note) {
         return;
     }
     let first = heard.bench.is_none();
-    heard.bench = Some((bench.made, bench.note.clone()));
+    heard.bench = Some(bench.note.clone());
     if let Some(toast) = words::bench(&bench.note).filter(|_| !first) {
         toasts.write(toast);
     }

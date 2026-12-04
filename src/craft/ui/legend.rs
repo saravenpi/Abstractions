@@ -8,7 +8,6 @@ use bevy::prelude::*;
 
 use super::bench::Pane;
 use super::keys::DROP_KEY;
-use crate::craft::build::catalog::Category;
 use crate::ui::{HINT_GAP, KeyLine, Legend, key_hint, theme};
 
 /// One hint of a legend: what a key or a gesture of the mouse does, then the line that names it.
@@ -79,10 +78,9 @@ pub fn gestures(mouse: &[(&'static str, &'static str)]) -> Vec<Hint> {
 }
 
 /// Returns the moves the keys make in `pane`, as its legend shows them: Tab to the next tab, the
-/// arrows, the number keys of the hotbar, and in the pack Ctrl with the drop key. On Craft the
-/// arrows choose an intent and a tool under the Tools `category`, a category and a recipe under
-/// any other; on the guide always a category and a recipe.
-fn moves(pane: Pane, category: Category) -> Vec<Hint> {
+/// arrows, the number keys of the hotbar, and in the pack Ctrl with the drop key. On Craft and on
+/// the guide the arrows choose a category and a recipe.
+fn moves(pane: Pane) -> Vec<Hint> {
     let pair = |one: KeyCode, other: KeyCode| KeyLine::new("{} {}", [one.into(), other.into()]);
     let tab = |to: &'static str| (to, KeyLine::from(KeyCode::Tab));
     let digits = [KeyCode::Digit1.into(), KeyCode::Digit6.into()];
@@ -90,18 +88,15 @@ fn moves(pane: Pane, category: Category) -> Vec<Hint> {
     let sides = pair(KeyCode::ArrowLeft, KeyCode::ArrowRight);
     let rows = pair(KeyCode::ArrowUp, KeyCode::ArrowDown);
     let whole = KeyLine::new("Ctrl + {}", [DROP_KEY.into()]);
-    match (pane, category) {
-        (Pane::Pack, _) => {
+    match pane {
+        Pane::Pack => {
             let arrows = ("Pick", KeyLine::from("Arrows"));
             vec![tab("Craft"), arrows, slot, ("Drop stack", whole)]
         }
-        (Pane::Craft, Category::Tools) => {
-            vec![tab("Recipes"), ("Intent", sides), ("Tool", rows), slot]
-        }
-        (Pane::Craft, _) => {
+        Pane::Craft => {
             vec![tab("Recipes"), ("Category", sides), ("Recipe", rows), slot]
         }
-        (Pane::Recipes, _) => {
+        Pane::Recipes => {
             vec![tab("Pack"), ("Category", sides), ("Recipe", rows), slot]
         }
     }
@@ -109,11 +104,11 @@ fn moves(pane: Pane, category: Category) -> Vec<Hint> {
 
 /// Returns the legend of `pane`: the moves of its keys, then what the mouse does on its cells.
 /// Craft and the guide have the cells of the hotbar only.
-pub fn of(pane: Pane, category: Category) -> Vec<Hint> {
+pub fn of(pane: Pane) -> Vec<Hint> {
     let mouse = match pane {
         Pane::Pack => &PACK_MOUSE[..],
         Pane::Craft | Pane::Recipes => &BAR_MOUSE[..],
     };
-    let keys = moves(pane, category).into_iter();
+    let keys = moves(pane).into_iter();
     keys.chain(gestures(mouse)).collect()
 }

@@ -1,12 +1,12 @@
 //! Tests that the label column of every stat row holds its longest label, so no meter starts
-//! inside a label: the rows of the robot figure and of the tool cards in the plain column, the
-//! rows of the item details in the wide one. `UiScale` scales the text and the columns alike, so
+//! inside a label: the rows of the robot figure in the plain column, the rows of the item details,
+//! those of a tool included, in the wide one. `UiScale` scales the text and the columns alike, so
 //! a label that fits at the 720 pixel reference fits at every interface size.
 
-use super::bench::INTENTS;
 use super::detail::BAR_LABEL;
 use super::sheet::{Sheet, gauges};
 use super::tests_fit::wide;
+use crate::craft::build::Intent;
 use crate::ui::{Role, STAT_LABEL};
 
 /// The labels of the rows of the robot figure.
@@ -30,9 +30,8 @@ fn fits(label: &str, column: f32) -> bool {
     wide(label.chars().count(), Role::Small.size()) <= column
 }
 
-/// The figure and the tool cards fit the plain column, every tool gauge included; the details fit
-/// the wide one. "Toughness" is why the details need it: in the plain column its meter starts
-/// inside the word.
+/// The figure fits the plain column; the details fit the wide one, every tool gauge included.
+/// "Toughness" is why the details need it: in the plain column its meter starts inside the word.
 #[test]
 fn every_stat_label_fits_its_column() {
     let sheet = Sheet {
@@ -42,11 +41,14 @@ fn every_stat_label_fits_its_column() {
         depth: 1.0,
         life: 1.0,
     };
-    let tools = INTENTS.iter().flat_map(|intent| gauges(&sheet, *intent));
-    for label in FIGURE.into_iter().chain(tools.map(|gauge| gauge.label)) {
+    let intents = [Intent::Cut, Intent::Pierce, Intent::Crush, Intent::Throw];
+    let tools = intents
+        .into_iter()
+        .flat_map(|intent| gauges(&sheet, intent));
+    for label in FIGURE {
         assert!(fits(label, STAT_LABEL), "{label} in {STAT_LABEL} px");
     }
-    for label in DETAILS {
+    for label in DETAILS.into_iter().chain(tools.map(|gauge| gauge.label)) {
         assert!(fits(label, BAR_LABEL), "{label} in {BAR_LABEL} px");
     }
     assert!(!fits("Toughness", STAT_LABEL));

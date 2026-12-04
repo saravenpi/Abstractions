@@ -74,7 +74,7 @@ pub struct Design {
 impl Design {
     /// Returns a design for `intent` with a shaft of `length` metres and a head of `head` kilograms,
     /// the shaft, head and binding made of the materials at `of` (a binding of [`u8::MAX`] is none):
-    /// a plain grip, a shaft as slender as the solver builds them, no counterweight, one hand.
+    /// a plain grip, a slender shaft, no counterweight, one hand.
     pub fn of(intent: Intent, length: f32, head: f32, of: [u8; 3]) -> Self {
         Self {
             intent,

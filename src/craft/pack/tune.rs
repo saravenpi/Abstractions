@@ -12,9 +12,6 @@ pub const SLOW_FROM: f32 = 0.6;
 /// Share of the walking speed left at a full load, unitless.
 pub const SLOWEST: f32 = 0.5;
 
-/// Mass of sinew or resin one binding takes, in kilograms.
-pub const BINDING: f32 = 0.02;
-
 /// Mass under which a stack is used up, in kilograms.
 pub const CRUMB: f32 = 1.0e-4;
 
@@ -43,10 +40,6 @@ pub const FIST_MASS: f32 = 0.5;
 
 /// Speed a piece broken off a rock flies off at, in metres per second.
 pub const PIECE_SPEED: f32 = 2.5;
-
-/// Kilograms of each stone underfoot the workshop may draw on to make the kit, more than any of its
-/// tools weighs. The kit takes nothing from the pack: the robot wakes with its tools made.
-pub const KIT_STONE: f32 = 10.0;
 
 /// Cubic metres of trunk, as the chop reads it, that give one more log when a tree falls: a tree of 8 m
 /// gives one, a forest tree of 20 m about eight, a giant the most.

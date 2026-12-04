@@ -1,15 +1,12 @@
 //! Tests of lending a tool: a thrown tool leaves the pack and its slot, and comes back to the slot.
 
-use crate::craft::build::{Intent, solve};
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{knife, pack};
 
 /// A lent tool is out of the pack and off the hotbar, and restored to the slot it stood in.
 #[test]
 fn a_lent_tool_comes_back_to_its_slot() {
     let mut pack = pack();
-    let stock = pack.stock();
-    let proposals = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = pack.make(&proposals.lightest, &stock).expect("made");
+    let id = knife(&mut pack);
     pack.bar.put(3, id);
     let before = pack.mass();
     let lent = pack.lend(id).expect("the tool is there");
@@ -24,9 +21,7 @@ fn a_lent_tool_comes_back_to_its_slot() {
 /// Returns the test pack with one tool made and lent out, the id of the tool and what was lent.
 fn lent_out() -> (crate::craft::Pack, u32, crate::craft::Lent) {
     let mut pack = pack();
-    let stock = pack.stock();
-    let proposals = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = pack.make(&proposals.lightest, &stock).expect("made");
+    let id = knife(&mut pack);
     let lent = pack.lend(id).expect("the tool is there");
     (pack, id, lent)
 }

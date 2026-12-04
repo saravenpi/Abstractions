@@ -1,24 +1,13 @@
-//! Procedural 3D triangle geometry shared by the item meshes: boxes, prisms and models laid from
-//! tables of pieces. The firearms are forged in `forge`.
+//! The plain pieces of the props and the armour: boxes, bevelled bars and prisms laid from tables,
+//! as flat matte triangles of [`crate::craft::model`]. The firearms are forged in `forge`.
 
 use std::f32::consts::TAU;
 
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::GunKind;
-pub use super::forge::{grip, gun_tris, muzzle};
-use crate::craft::matter::Mineral;
-
-/// Flat-shaded linear-RGB triangle in local object space.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Tri {
-    /// Counter-clockwise vertex positions.
-    pub v: [Vec3; 3],
-    /// Linear RGB facet reflectance.
-    pub color: [f32; 3],
-}
+pub use super::forge::{grip, gun_tris, muzzle, sight};
+pub use crate::craft::model::Tri;
+use crate::craft::model::mesh::mesh;
 
 /// The colour of a piece: a fixed linear RGB, or the colour the model gives a slot of its own
 /// palette, such as the metal of a barrel's mineral or the trim of an armour piece.
@@ -84,14 +73,8 @@ pub fn push_box(out: &mut Vec<Tri>, min: Vec3, max: Vec3, color: [f32; 3]) {
         [1, 2, 6, 5],
     ];
     for [a, b, d, e] in quads {
-        out.push(Tri {
-            v: [c[a], c[b], c[d]],
-            color,
-        });
-        out.push(Tri {
-            v: [c[a], c[d], c[e]],
-            color,
-        });
+        out.push(Tri::flat([c[a], c[b], c[d]], color));
+        out.push(Tri::flat([c[a], c[d], c[e]], color));
     }
 }
 
@@ -110,7 +93,7 @@ pub fn push_bar(out: &mut Vec<Tri>, [min, max]: [Vec3; 2], cut: f32, color: [f32
         (min.x, min.y + c),
     ];
     let at = |i: usize, z: f32| Vec3::new(ring[i % 8].0, ring[i % 8].1, z);
-    let mut tri = |v: [Vec3; 3]| out.push(Tri { v, color });
+    let mut tri = |v: [Vec3; 3]| out.push(Tri::flat(v, color));
     for i in 0..8 {
         let (a0, a1, b0, b1) = (
             at(i, min.z),
@@ -144,57 +127,16 @@ pub fn push_prism(
     for i in 0..sides {
         let (a0, a1) = (ring(a, ra, i), ring(a, ra, i + 1));
         let (b0, b1) = (ring(b, rb, i), ring(b, rb, i + 1));
-        out.push(Tri {
-            v: [a0, b0, b1],
-            color,
-        });
-        out.push(Tri {
-            v: [a0, b1, a1],
-            color,
-        });
+        out.push(Tri::flat([a0, b0, b1], color));
+        out.push(Tri::flat([a0, b1, a1], color));
         if i >= 1 && i + 1 < sides {
-            out.push(Tri {
-                v: [ring(a, ra, 0), ring(a, ra, i + 1), a0],
-                color,
-            });
-            out.push(Tri {
-                v: [ring(b, rb, 0), b0, ring(b, rb, i + 1)],
-                color,
-            });
+            out.push(Tri::flat([ring(a, ra, 0), ring(a, ra, i + 1), a0], color));
+            out.push(Tri::flat([ring(b, rb, 0), b0, ring(b, rb, i + 1)], color));
         }
     }
 }
 
-/// Converts flat-shaded triangles into a vertex-colored Bevy [`Mesh`].
+/// Returns the triangles `tris` as one vertex-coloured Bevy [`Mesh`].
 pub fn tris_mesh(tris: &[Tri]) -> Mesh {
-    let n = tris.len() * 3;
-    let (mut pos, mut norm, mut col) = (
-        Vec::with_capacity(n),
-        Vec::with_capacity(n),
-        Vec::with_capacity(n),
-    );
-    for tri in tris {
-        let normal = (tri.v[1] - tri.v[0])
-            .cross(tri.v[2] - tri.v[0])
-            .normalize_or(Vec3::Y);
-        let rgba = [tri.color[0], tri.color[1], tri.color[2], 1.0];
-        for v in tri.v {
-            pos.push(v.to_array());
-            norm.push(normal.to_array());
-            col.push(rgba);
-        }
-    }
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, norm)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col)
-    .with_inserted_indices(Indices::U32((0..n as u32).collect()))
-}
-
-/// Builds a Bevy `Mesh` with positions, flat normals, and vertex colors for a held firearm.
-pub fn gun_mesh(kind: GunKind, barrel: Mineral) -> Mesh {
-    tris_mesh(&gun_tris(kind, barrel))
+    mesh(tris)
 }

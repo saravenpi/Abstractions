@@ -156,14 +156,11 @@ pub(super) fn fill(
         let slots: Vec<_> = (0..SLOTS)
             .map(|at| slot(at, now.slots[at], (at == now.held, now.drawn)))
             .collect();
-        let rounds = rounds::action(&pack);
         commands.entity(bar).with_children(|parent| {
             for one in slots {
                 parent.spawn(one);
             }
-            if let Some(action) = rounds {
-                parent.spawn(action);
-            }
+            rounds::action(parent, &pack);
         });
     }
 }

@@ -2,8 +2,8 @@
 //!
 //! A build is a grip, a shaft, a head and an optional counterweight, each a mass at a distance from
 //! the hand. From those follow the moment of inertia, the swing and thrust speeds, the hold torque on
-//! this world, the damage against a target's layers and the wear of each joint. [`solve`] answers an
-//! intent with three proposals from what a player carries; [`Recipe`] stores an item in a few bytes.
+//! this world, the damage against a target's layers and the wear of each joint. Every tool and weapon
+//! is a fixed form of [`crate::craft::arms`] built this way; [`Recipe`] stores an item in a few bytes.
 
 mod blow;
 pub mod book;
@@ -21,14 +21,12 @@ mod look;
 mod part;
 pub mod rank;
 mod recipe;
-mod solve;
 pub mod station;
 mod swing;
 mod throw;
 pub mod track;
 mod tune;
 mod wear;
-mod why;
 
 #[cfg(test)]
 mod rig;
@@ -51,8 +49,6 @@ mod tests_learn;
 #[cfg(test)]
 mod tests_recipe;
 #[cfg(test)]
-mod tests_solve;
-#[cfg(test)]
 mod tests_station;
 #[cfg(test)]
 mod tests_wear;
@@ -64,12 +60,9 @@ pub use inertia::{Piece, balance, inertia, mass, moment};
 pub use look::{Figure, Look, Tint};
 pub use part::{Build, Form, Head, Shaft, Weight};
 pub use recipe::{Design, Recipe, Sizes};
-pub use solve::{Proposal, Proposals, Stock, assess, solve};
 pub use swing::{Swing, swing, tip_speed};
 pub use throw::{Throw, throw};
-pub use tune::EDGE_MIN;
 pub use wear::{Joint, Wear, lives};
-pub use why::{Why, explain};
 
 use serde::{Deserialize, Serialize};
 

@@ -90,7 +90,7 @@ fn the_guide_offers_track_and_no_make() {
     let mut presses = world.query::<&Press>();
     let found: Vec<Press> = presses.iter(&world).copied().collect();
     assert!(found.contains(&Press::Track));
-    let makes = |press: &Press| matches!(press, Press::CraftBatch(_) | Press::Make);
+    let makes = |press: &Press| matches!(press, Press::CraftBatch(_));
     assert!(!found.iter().any(makes), "{found:?}");
 }
 

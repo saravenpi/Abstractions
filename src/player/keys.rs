@@ -17,15 +17,16 @@ use crate::view::{Heading, Look, ViewPrefs};
 pub struct Squared {
     /// True while a tool is in the hands.
     pub drawn: bool,
-    /// True while that tool strikes, guards, throws or is slung.
+    /// True while that tool strikes, guards, throws or is slung, and all the while a gun is in the
+    /// hands.
     pub striking: bool,
 }
 
 impl Squared {
-    /// Returns true when the body faces the view: a tool drawn, and a strike under way or the
-    /// body not `moving`.
+    /// Returns true when the body faces the view: a strike under way or a gun in the hands, or a
+    /// tool drawn and the body not `moving`.
     pub fn squares(self, moving: bool) -> bool {
-        self.drawn && (self.striking || !moving)
+        self.striking || self.drawn && !moving
     }
 }
 

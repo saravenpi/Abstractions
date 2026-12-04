@@ -1,6 +1,6 @@
 //! Drawing: every thing within [`DRAW`] metres of the robot lies as a real object at its place, the
-//! blocks of its tool or the cube of its heap, as the icons of the pack draw them, with a collider,
-//! resting on the ground. What lies farther stays stored and is not drawn.
+//! model the hand holds and the pack draws, on its side, with a collider, resting on the ground.
+//! What lies farther stays stored and is not drawn.
 
 use std::f64::consts::TAU;
 
@@ -11,8 +11,12 @@ use bevy::prelude::*;
 
 use super::tune::{DRAW, HEAP_SIDE, REACH, THIN};
 use super::{Ground, Thing, codec};
-use crate::avatar::strike::{Kit, blocks, kit, tool};
-use crate::craft::matter::Stuff;
+use crate::avatar::strike::drawn::model;
+use crate::avatar::strike::{Kit, kit};
+use crate::craft::gun::mesh::gun_tris;
+use crate::craft::model::mesh::dress;
+use crate::craft::model::{Fit, Tri, bounds, set};
+use crate::craft::ui::models::ItemPreview;
 use crate::player::{Aimable, Player, Verb};
 use crate::screens::Screen;
 use crate::space::{Anchor, Frame, Placed};
@@ -29,28 +33,48 @@ pub struct Lies {
     pub name: &'static str,
 }
 
-/// Returns the size of `thing` as it lies, in metres across, up and along, and for a tool the
-/// shift along its shaft that centres its blocks. Nothing for a tool that lost a material.
-pub(super) fn extent(thing: &Thing) -> Option<(Vec3, f32)> {
-    let item = match thing {
-        Thing::Tool(item) => item,
-        Thing::Gun(gun) => return Some((Vec3::from_array(gun.kind.lying()), 0.0)),
+/// Returns the model of `thing` as it is held, the turn that lays it down, and for a heap how wide
+/// it is: the cube of its volume. Nothing for a tool that lost a material.
+fn held(thing: &Thing) -> Option<(Vec<Tri>, Quat, Option<f32>)> {
+    let quarter = std::f32::consts::FRAC_PI_2;
+    Some(match thing {
+        Thing::Tool(item) => (
+            model(&item.build()?, 0.0),
+            Quat::from_rotation_x(quarter),
+            None,
+        ),
+        Thing::Gun(gun) => (
+            gun_tris(gun.kind, gun.barrel),
+            Quat::from_rotation_z(quarter),
+            None,
+        ),
         Thing::Heap(stack) => {
             let volume = stack.mass / stack.material.density.max(1.0);
             let side = volume.cbrt().clamp(HEAP_SIDE.0, HEAP_SIDE.1);
-            return Some((Vec3::splat(side), 0.0));
+            let tris = ItemPreview::from_stuff(&stack.stuff).tris();
+            (tris, Quat::IDENTITY, Some(side))
         }
-    };
-    let parts = blocks(&item.build()?, 0.0);
-    let ends = |&(at, size, _): &(Vec3, Vec3, usize)| (at - size * 0.5, at + size * 0.5);
-    let (lo, hi) = parts
-        .iter()
-        .map(ends)
-        .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), (low, high)| {
-            (lo.min(low), hi.max(high))
-        });
-    let size = (hi - lo).max(Vec3::splat(THIN));
-    Some((Vec3::new(size.x, size.z, size.y), -(lo.y + hi.y) * 0.5))
+    })
+}
+
+/// Returns the model of `thing` as it lies, its middle at the origin, and its size in metres
+/// across, up and along: a tool flat along its shaft, a gun on its side, a heap as wide as the cube
+/// of its volume. Nothing for a tool that lost a material.
+pub(super) fn lain(thing: &Thing) -> Option<(Vec<Tri>, Vec3)> {
+    let (mut tris, rot, wide) = held(thing)?;
+    set(&mut tris, &Fit::turned(rot, Vec3::ZERO));
+    let (lo, hi) = bounds(&tris);
+    let scale = wide.map_or(1.0, |side| side / (hi - lo).max_element().max(1e-3));
+    set(
+        &mut tris,
+        &Fit::sized(Vec3::splat(scale), -(lo + hi) * 0.5 * scale),
+    );
+    Some((tris, ((hi - lo) * scale).max(Vec3::splat(THIN))))
+}
+
+/// Returns the size of `thing` as it lies, in metres across, up and along.
+pub(super) fn extent(thing: &Thing) -> Option<Vec3> {
+    lain(thing).map(|(_, size)| size)
 }
 
 /// Returns how `lying` is turned in the frame of its body: upright on the ground, spun about the
@@ -66,7 +90,7 @@ fn turn(anchor: &Anchor, lying: &Lying) -> DQuat {
 
 /// Spawns `thing`, the thing of `lying`, drawn from `kit`, resting on the ground where it lies.
 fn raise(commands: &mut Commands, kit: &Kit, (lying, thing): (&Lying, Thing), anchor: &Anchor) {
-    let Some((size, shift)) = extent(&thing) else {
+    let Some((tris, size)) = lain(&thing) else {
         return;
     };
     let rot = turn(anchor, lying);
@@ -90,39 +114,7 @@ fn raise(commands: &mut Commands, kit: &Kit, (lying, thing): (&Lying, Thing), an
     );
     let placed = (Placed { pos, rot }, shown, Visibility::default());
     let root = commands.spawn((marks, placed, solid)).id();
-    dress(commands, kit, root, (thing, size, shift));
-}
-
-/// Draws `thing` under `root`, `size` metres as it lies: a tool lies flat along its shaft, its
-/// blocks moved `shift` along it to centre them; a heap is a cube of its volume.
-fn dress(
-    commands: &mut Commands,
-    kit: &Kit,
-    root: Entity,
-    (thing, size, shift): (Thing, Vec3, f32),
-) {
-    match thing {
-        Thing::Tool(item) => {
-            let Some(build) = item.build() else { return };
-            let drawn = tool(commands, kit, &build, Some(root), shift);
-            let flat = Quat::from_rotation_x(std::f32::consts::FRAC_PI_2);
-            commands
-                .entity(drawn)
-                .insert(Transform::from_rotation(flat));
-        }
-        Thing::Gun(_) => {
-            let look = (
-                Mesh3d(kit.cube.clone()),
-                MeshMaterial3d(kit.paint[1].clone()),
-            );
-            commands.spawn((look, Transform::from_scale(size), ChildOf(root)));
-        }
-        Thing::Heap(stack) => {
-            let paint = kit.paint[usize::from(matches!(stack.stuff, Stuff::Mineral(_)))].clone();
-            let look = (Mesh3d(kit.cube.clone()), MeshMaterial3d(paint));
-            commands.spawn((look, Transform::from_scale(size), ChildOf(root)));
-        }
-    }
+    dress(commands, root, tris, kit.paint.clone());
 }
 
 /// Returns true when `lying` lies on the body of `here` within `reach` metres of the robot there.
@@ -130,12 +122,8 @@ fn near(lying: &Lying, here: Option<(BodyId, DVec3)>, reach: f64) -> bool {
     here.is_some_and(|(body, me)| lying.body == body && DVec3::from(lying.at).distance(me) < reach)
 }
 
-/// The kit of drawn tools, when it is made, and the stores it is made in.
-type Stores<'w> = (
-    Option<Res<'w, Kit>>,
-    ResMut<'w, Assets<Mesh>>,
-    ResMut<'w, Assets<StandardMaterial>>,
-);
+/// The kit of drawn tools, when it is made, and the store it is made in.
+type Stores<'w> = (Option<Res<'w, Kit>>, ResMut<'w, Assets<StandardMaterial>>);
 
 /// The robot, and what is drawn on the ground already.
 type Seen<'w, 's> = (
@@ -148,7 +136,7 @@ type Seen<'w, 's> = (
 pub(super) fn show(
     mut commands: Commands,
     (ground, anchor): (Res<Ground>, Res<Anchor>),
-    (shown, mut meshes, mut materials): Stores,
+    (shown, mut materials): Stores,
     (robot, drawn): Seen,
     mut ids: Local<Vec<u64>>,
 ) {
@@ -172,7 +160,7 @@ pub(super) fn show(
         let Some(thing) = codec::thing(lying) else {
             continue;
         };
-        let paints = made.get_or_insert_with(|| kit(&mut meshes, &mut materials));
+        let paints = made.get_or_insert_with(|| kit(&mut materials));
         raise(&mut commands, paints, (lying, thing), &anchor);
     }
     if let Some(made) = made.filter(|_| !had) {

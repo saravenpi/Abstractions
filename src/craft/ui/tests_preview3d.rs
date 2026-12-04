@@ -24,13 +24,14 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
         items.push(ItemPreview::Mineral(m));
     }
     for f in Figure::ALL {
-        items.push(ItemPreview::Tool(Look {
+        let look = Look {
             intent: Intent::Cut,
             figure: Some(f),
             length: 2,
             head: Tint::Stone,
             shaft: Tint::Wood,
-        }));
+        };
+        items.push(ItemPreview::Tool(look, Some(Mineral::Flint)));
     }
     items.extend(KINDS.map(|kind| ItemPreview::Gun(kind, Mineral::Cobaltite)));
     for w in [

@@ -1,19 +1,16 @@
 //! Draws the open screen from the bench and the pack: the worn slots, the pack grid, the Craft tab
-//! and the Recipes guide, 3D previews, hotbar slots, and tool solver cards.
+//! and the Recipes guide, 3D previews and hotbar slots.
 
 use bevy::prelude::*;
 
 use super::bench::{Bench, Pane};
-use super::catalog_view::RecipesOnly;
-use super::click::Press;
 use super::here::Here;
-use super::keys::{Bind, MAKE_BINDS, PACK_BINDS};
+use super::keys::{Bind, PACK_BINDS};
 use super::load::load_bar;
 use super::scene::{Ground, Scene, scene};
-use super::view::{Holder, Tabbed, ToolsOnly, Words};
+use super::view::{Holder, Tabbed, Words};
 use super::{
-    cards, catalog_panel, catalog_ui, figure, grid_detail, guide, intent, keep, legend, shelf,
-    slots, tiles,
+    catalog_panel, catalog_ui, figure, grid_detail, guide, keep, legend, shelf, slots, tiles,
 };
 use crate::craft::build::Place;
 use crate::craft::build::station::{AWAY, Station};
@@ -22,13 +19,10 @@ use crate::ui::{Icon, Role, Tone, action, notice_row, text, theme};
 use crate::universe::PlanetRecord;
 
 /// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
-fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], shown: bool, note: &str) {
-    for bind in binds.iter().filter(|_| shown) {
-        let tone = match bind.press {
-            Press::Make => Tone::Accent,
-            _ => Tone::Plain,
-        };
-        parent.spawn((bind.press, action(bind.icon, bind.label, bind.code, tone)));
+fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], note: &str) {
+    for bind in binds {
+        let button = action(bind.icon, bind.label, bind.code, Tone::Plain);
+        parent.spawn((bind.press, button));
     }
     if !note.is_empty() {
         let words = text(note, Role::Small, theme::TEXT);
@@ -63,25 +57,18 @@ fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Stati
     }
 }
 
-/// Spawns what a holder of the Craft tab or the guide shows of `shown` under `parent`: the tools
-/// part under the Tools category, the recipe catalog under any other, each left empty while
-/// hidden. The guide ends its panel with where to make the recipe, not with Make.
+/// Spawns what a holder of the Craft tab or the guide shows under `parent`: the recipe catalog.
+/// The guide ends its panel with where to make the recipe, not with Make.
 fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (shown, pack, bench, _, (station, record)) = seen;
-    let tools = guide::tools_shown(bench);
+    let (_, pack, bench, _, (station, record)) = seen;
     let on_guide = bench.pane == Pane::Recipes;
     match holder {
         Holder::Categories => pills(parent, bench, station),
-        Holder::Intents => tiles::intents(parent, bench.intent),
-        Holder::Cards if tools => cards::cards(parent, &shown.tools, bench.intent),
-        Holder::Deeds if tools => actions(parent, &MAKE_BINDS, shown.tools.is_ok(), &bench.note),
-        Holder::Recipes if !tools => shelf::recipe_list(parent, pack, (bench, station)),
-        Holder::Recipe if !tools => catalog_panel::recipe_head(parent, pack, (bench, station)),
-        Holder::Needs if !tools => {
-            catalog_panel::recipe_needs(parent, (pack, bench, station), record);
-        }
+        Holder::Recipes => shelf::recipe_list(parent, pack, (bench, station)),
+        Holder::Recipe => catalog_panel::recipe_head(parent, pack, (bench, station)),
+        Holder::Needs => catalog_panel::recipe_needs(parent, (pack, bench, station), record),
         Holder::Craft if on_guide => guide::deeds(parent, pack, (bench, station)),
-        Holder::Craft if !tools => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
+        Holder::Craft => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
         _ => {}
     }
 }
@@ -96,10 +83,10 @@ fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
         Holder::Worn => figure::worn(parent, pack, bench.held),
         Holder::List => keep::pack_grid(parent, pack, bench, place),
         Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
-        Holder::PackDeeds => actions(parent, &PACK_BINDS, true, &bench.note),
+        Holder::PackDeeds => actions(parent, &PACK_BINDS, &bench.note),
         Holder::Slots => slots::slots_from_pack(parent, pack, bench, place),
         Holder::Legend => {
-            parent.spawn(legend::row(legend::of(bench.pane, bench.category)));
+            parent.spawn(legend::row(legend::of(bench.pane)));
         }
         _ => workshop(parent, holder, seen),
     }
@@ -111,7 +98,7 @@ pub(super) fn draw(
     (bench, pack, burden): (Res<Bench>, Res<Pack>, Res<Burden>),
     here: Here,
     holders: Query<(Entity, &Holder, Option<&keep::Built>)>,
-    mut words: Query<(&mut Text, &Words)>,
+    mut words: Query<&mut Text, With<Words>>,
     mut commands: Commands,
 ) {
     let place = here.place();
@@ -122,11 +109,8 @@ pub(super) fn draw(
         burden: *burden,
     };
     let shown = scene(&bench, &pack, &ground);
-    for (mut said, which) in &mut words {
-        said.0 = match which {
-            Words::Status => shown.status.clone(),
-            Words::Explain => intent::line(bench.intent).to_string(),
-        };
+    for mut said in &mut words {
+        said.0.clone_from(&shown.status);
     }
     for (entity, holder, built) in &holders {
         let shape = keep::shape(*holder, &pack);
@@ -158,18 +142,9 @@ fn show(mut node: Mut<Node>, on: bool) {
     }
 }
 
-/// Shows the pane of the open tab, the guide on the pane of Craft, and there the tools part under
-/// the Tools category or the recipe catalog under any other.
-pub(super) fn show_tab(
-    bench: Res<Bench>,
-    mut panes: Query<(&Tabbed, &mut Node)>,
-    mut tools_only: Query<&mut Node, (With<ToolsOnly>, Without<Tabbed>, Without<RecipesOnly>)>,
-    mut recipes_only: Query<&mut Node, (With<RecipesOnly>, Without<Tabbed>, Without<ToolsOnly>)>,
-) {
+/// Shows the pane of the open tab, the guide on the pane of Craft.
+pub(super) fn show_tab(bench: Res<Bench>, mut panes: Query<(&Tabbed, &mut Node)>) {
     for (Tabbed(pane), node) in &mut panes {
         show(node, *pane == bench.pane.drawn_on());
     }
-    let tools = guide::tools_shown(&bench);
-    tools_only.iter_mut().for_each(|node| show(node, tools));
-    recipes_only.iter_mut().for_each(|node| show(node, !tools));
 }

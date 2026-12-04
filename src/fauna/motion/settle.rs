@@ -98,8 +98,9 @@ fn braced(brace: &Brace, (kind, chain): (Kind, &Chain), rest: &mut [Vec3], turn:
                 *tip = thrown(anchor, *tip, brace, (turn, length));
             }
         }
-        Kind::Tail if brace.lash != 0.0 => {
-            let swing = Quat::from_axis_angle(turn * Vec3::Y, brace.lash);
+        Kind::Tail if brace.lash != 0.0 || brace.flick != 0.0 => {
+            let side = Quat::from_axis_angle(turn * Vec3::Y, brace.lash);
+            let swing = side * Quat::from_axis_angle(turn * Vec3::X, brace.flick);
             for point in rest.iter_mut().skip(1) {
                 *point = anchor + swing * (*point - anchor);
             }

@@ -5,6 +5,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every tool, weapon, gun and material has a new model, and it is the same one in the hand, on the ground and in the pack. A sword has a fullered blade, a guard, a wrapped grip and a pommel; an axe has a curved bit on a shaped haft; a spear has a leaf blade in a bound socket; the pickaxe has a curved double point. The seven guns are rebuilt with round barrels, shaped stocks, locks, trigger guards, sights and magazines, of about a thousand triangles each where they had about twenty boxes. The head of a tool takes the colour and shine of its stone: copper is copper, obsidian is black glass.
+- Minerals show as what they are: quartz, amethyst, beryl and their kin stand as crystals on a bed of rock, pyrite and galena grow in cubes, native metals are nuggets, obsidian, flint and ice are flakes, malachite swells in grapes, jade is a pebble. Logs, planks, sticks, charcoal, hides, bones, antlers, horns, shells, glands, powder pouches, cartridges, the chest and the torch are redrawn the same way.
+- Things on the ground are their real models. A dropped gun lies on its side as the gun it is, and a heap of ore is a piece of that ore, where both were plain cubes.
+- Pack icons are drawn finer, with smooth edges, and metal and crystal catch the light. The icon of a tool shows the stone of its head.
+- Tools and weapons are fixed types now, as in Monster Hunter. The Craft tab no longer asks what a tool should do (cut, pierce, crush or throw) and no longer proposes builds from the pack with a reason for each. Every tool is a recipe of the catalogue: the stone pickaxes by hand under Basics, and at a workbench the knife, sword, greatsword, glaive, axe, spear, javelin, hammer, maul and club under Weapons, each with the stone you choose as its head. The Tools category, its Make, head, shaft and treat keys and its tool cards are gone. Tools made the old way still load and work.
+- The robot wakes with a javelin and a knife of the catalogue, their heads of the first common stone of the planet. The dev starter key F8 gives a basalt javelin, then a basalt club.
+- The bow is a recurve bow with an arrow on its string. Holding the trigger bends the limbs and pulls the string and the arrow back; the arrow is gone from the string when none is loaded.
+- A rocket or an explosive round bursts in a fireball: a white flash, rolling flame, sparks thrown far and dark smoke that lingers, with a flash of light on the ground around it and a shake of the camera that fades with distance.
+- Bullet impacts throw more and larger sparks, chips, dirt and splinters, and raise more dust, so a hit reads from a distance.
+- The dodge is a roll over the shoulder along the dash, forward, back or to a side, and kicks up dust where it starts.
+- Animals wind up and strike with more of their body: a deeper crouch and shift of weight, the neck drawn further back before a bite, a higher paw before a swipe, a wider cock of the tail, and more follow-through past the blow.
+- The tail of an animal takes part in every attack: it lifts as the animal winds up a bite, a lunge, a charge or a trample and whips down as the blow goes out, and it swings away from the paw of a swipe.
+- Fights with animals move more: an animal comes back in sooner after its attack, circles faster and turns about more often, feints more often, and gives up a turn it does not use sooner.
+- Beside the hotbar, a held gun shows the kind of round it loads and how many the pack still holds, "Fire bullets: 34 spare", over the key that changes the kind.
+
+### Fixed
+
+- With a gun in the hands the robot turns with the view, so it faces the crosshair while it aims.
+- In first person each gun is held so that the eye looks down its own sights when aiming, and the rifle and the bow no longer fill the middle of the view.
+- The light of the robot's eyes no longer makes a bright spot on a wall the robot stands against.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

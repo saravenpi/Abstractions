@@ -1,6 +1,9 @@
-//! Software orthographic isometric 3D z-buffered thumbnail renderer and UI image cache.
+//! Software orthographic isometric 3D z-buffered thumbnail renderer and UI image cache: each model
+//! is drawn finer than its picture, lit by its finish, and averaged down to soft edges.
 
+mod finish;
 mod raster;
+mod shade;
 
 use std::marker::PhantomData;
 
@@ -16,7 +19,8 @@ use super::glyph::snap;
 use super::models::ItemPreview;
 use super::tune::TURNS;
 use crate::ui::reach;
-use raster::{add_outline, raster_tris};
+use finish::picture;
+use raster::raster_tris;
 
 /// Distinct top-16-bit prefix separating 3D item thumbnails from 2D tool silhouettes.
 const KIN3D: u128 = 0x91E4_0000_0000_0000 << 64;
@@ -39,9 +43,8 @@ pub struct Preview3d {
 pub fn render_preview(item: &ItemPreview, pixels: u32, shadow_reach: u32, turn: u8) -> Vec<u8> {
     let tris = item.tris();
     let yaw = std::f32::consts::TAU * f32::from(turn) / f32::from(TURNS);
-    let mut data = raster_tris(&tris, pixels, yaw);
-    add_outline(&mut data, pixels.max(8) as usize, shadow_reach as usize);
-    data
+    let size = pixels.max(8) as usize;
+    picture(&raster_tris(&tris, size, yaw), size, shadow_reach as usize)
 }
 
 /// Returns the deterministic cached Bevy image handle for `item` at `(pixels, shadow_reach)`,

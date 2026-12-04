@@ -105,4 +105,6 @@ pub struct BulletTracer {
 pub struct MuzzleFlash {
     /// Frames it has been lit.
     pub frames: u32,
+    /// Its intensity in its first frame, in lumens.
+    pub peak: f32,
 }

@@ -1,12 +1,15 @@
 //! Canonical 3D thumbnail identity covering every craftable tool, gun, mineral, and supply.
 
-use super::models_geom::build_tris;
+use bevy::prelude::*;
+
+use super::models_geom::armor_tris;
 use crate::craft::armor::ArmorSlot;
-use crate::craft::build::Look;
+use crate::craft::build::{Figure, Look};
 use crate::craft::gun::GunKind;
-use crate::craft::gun::mesh::Tri;
+use crate::craft::gun::mesh::gun_tris;
 use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, Stuff, WoodKind};
-use crate::craft::pack::{Pack, SlotEntry};
+use crate::craft::model::{Fit, Skin, Tri, goods, set, stones, tools};
+use crate::craft::pack::{Item, Pack, SlotEntry};
 
 /// High-bit namespace mask preventing collisions with UI bitmap handles.
 const KIND_MASK: u64 = 0x3C00_0000_0000_0000;
@@ -14,8 +17,8 @@ const KIND_MASK: u64 = 0x3C00_0000_0000_0000;
 /// Canonical 3D item variant rendered into isometric UI preview images.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ItemPreview {
-    /// Procedural hand tool silhouette rendered in 3D.
-    Tool(Look),
+    /// A hand tool: its look, and the stone of its head when it is of stone.
+    Tool(Look, Option<Mineral>),
     /// Crafted flintlock pistol or mineral rifle with mineral barrel accent.
     Gun(GunKind, Mineral),
     /// Surface or underground mineral ore crystal.
@@ -56,10 +59,24 @@ impl ItemPreview {
         }
     }
 
+    /// Returns the preview of the tool `item`: its look and the stone of its head.
+    pub fn from_tool(item: &Item) -> Option<Self> {
+        let design = &item.recipe.design;
+        let head = design
+            .of
+            .get(1)
+            .and_then(|at| item.recipe.stuff.get(usize::from(*at)));
+        let stone = match head {
+            Some(Stuff::Mineral(stone)) => Some(*stone),
+            _ => None,
+        };
+        Some(ItemPreview::Tool(item.shape()?, stone))
+    }
+
     /// Resolves a 3D preview descriptor for inventory `entry` in `pack`.
     pub fn from_slot(pack: &Pack, entry: &SlotEntry) -> Option<Self> {
         match *entry {
-            SlotEntry::Tool(id) => Some(ItemPreview::Tool(pack.item(id)?.shape()?)),
+            SlotEntry::Tool(id) => Self::from_tool(pack.item(id)?),
             SlotEntry::Gun(id) => {
                 let gun = pack.gun(id)?;
                 Some(ItemPreview::Gun(gun.kind, gun.barrel))
@@ -79,7 +96,10 @@ impl ItemPreview {
     /// Returns a collision-free 48-bit discriminant + payload key under `KIND_MASK`.
     pub fn code(&self) -> u64 {
         let tag = match *self {
-            ItemPreview::Tool(look) => (1 << 36) | u64::from(look.code()),
+            ItemPreview::Tool(look, stone) => {
+                let stone = stone.map_or(0, |stone| stone as u64 + 1);
+                (1 << 36) | (stone << 16) | u64::from(look.code())
+            }
             ItemPreview::Gun(k, m) => (2 << 36) | ((k as u64) << 16) | (m as u64),
             ItemPreview::Mineral(m) => (3 << 36) | (m as u64),
             ItemPreview::Wood(w) => (4 << 36) | (w as u64),
@@ -96,8 +116,53 @@ impl ItemPreview {
         KIND_MASK | tag
     }
 
-    /// Generates the flat-shaded 3D triangles for this item.
+    /// Returns the model of this item: the one the hand holds and the ground shows.
     pub fn tris(self) -> Vec<Tri> {
-        build_tris(self)
+        match self {
+            ItemPreview::Tool(look, stone) => leant(look.figure, stone),
+            ItemPreview::Gun(kind, barrel) => gun_tris(kind, barrel),
+            ItemPreview::Mineral(mineral) => stones::stone(mineral),
+            ItemPreview::Wood(kind) => goods::wood(kind),
+            ItemPreview::Tissue(class) => goods::tissue(class),
+            ItemPreview::Charge(charge) => goods::charge(Skin::matte(dust(charge))),
+            ItemPreview::Bullet(tip) => goods::bullet(Skin::metal(stones::skin(tip).rgb)),
+            ItemPreview::Placeable(kind) => placeable(kind),
+            ItemPreview::Armor {
+                slot,
+                mineral,
+                shielded,
+            } => armor_tris(slot, mineral, shielded),
+        }
+    }
+}
+
+/// Returns the model of a tool of `figure` with a head of `stone`, leant across its picture with its
+/// flat to the eye, so a long tool fills the square.
+fn leant(figure: Option<Figure>, stone: Option<Mineral>) -> Vec<Tri> {
+    let mut tris = tools::tool(figure.unwrap_or(Figure::Knife), tools::head(stone), None);
+    let lean = Quat::from_rotation_y(0.68) * Quat::from_rotation_z(-0.8);
+    set(&mut tris, &Fit::turned(lean, Vec3::ZERO));
+    tris
+}
+
+/// Returns the linear RGB of the dust of the powder `charge`.
+fn dust(charge: ChargeKind) -> [f32; 3] {
+    match charge {
+        ChargeKind::SparkPowder => [0.52, 0.56, 0.62],
+        ChargeKind::BrimstonePowder => [0.92, 0.80, 0.14],
+    }
+}
+
+/// Returns the model of the placeable `kind`; a workbench is the one that stands in the world, at
+/// half its size.
+fn placeable(kind: PlaceableKind) -> Vec<Tri> {
+    match kind {
+        PlaceableKind::Chest => goods::chest(),
+        PlaceableKind::Torch => goods::torch(),
+        PlaceableKind::Workbench => {
+            let mut tris = crate::craft::chest::bench_tris();
+            set(&mut tris, &Fit::sized(Vec3::splat(0.5), Vec3::ZERO));
+            tris
+        }
     }
 }

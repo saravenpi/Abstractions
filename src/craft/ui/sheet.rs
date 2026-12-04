@@ -1,4 +1,4 @@
-//! The numbers a player compares tools by, and the four bars a tool card draws from them.
+//! The numbers a player compares tools by, and the four bars the details of a tool draw from them.
 
 use super::tune::{FULL_DEPTH, FULL_MASS, FULL_REACH, FULL_SPEED};
 use crate::craft::build::{Build, Intent, Place, blow, lives, mass, reference, strike, swing};
@@ -19,7 +19,7 @@ pub struct Sheet {
     pub life: f32,
 }
 
-/// One bar of a tool card: what it measures, how full it is, 0 to 1, and the number in words.
+/// One bar of the details of a tool or a material: what it measures, how full it is, 0 to 1, and the number in words.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gauge {
     /// What the bar measures.

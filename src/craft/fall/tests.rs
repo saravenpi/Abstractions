@@ -36,10 +36,10 @@ fn a_fall_gives_no_second_kit() {
     let universe = crate::universe::Universe::new(3);
     let planet = universe.planet(universe.home());
     let mut carried = Pack::default();
-    assert_eq!(carried.equip(&planet.record, planet.gravity), 2);
+    assert_eq!(carried.equip(&planet.record), 2);
     let mut left = Left::default();
     leave(&mut left, &mut carried, (BodyId::default(), DVec3::ZERO));
     assert!(carried.kitted && carried.items.is_empty());
-    assert_eq!(carried.equip(&planet.record, planet.gravity), 0);
+    assert_eq!(carried.equip(&planet.record), 0);
     assert_eq!(left.0.expect("a cache").pack.items.len(), 2);
 }

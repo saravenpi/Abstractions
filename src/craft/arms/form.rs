@@ -1,6 +1,6 @@
 //! Forms of the hand weapons: the sizes each melee weapon of the catalogue is built to, as a
 //! build of the crafting physics. Its mass, reach, swing and blow all follow from these numbers,
-//! the head material and the world, as for any tool the solver makes.
+//! the head material and the world.
 //!
 //! Sizes follow real weapons: a knife of 25 cm, an arming sword of about 0.9 kg and 85 cm, a
 //! two-handed sword under 2 kg and 1.2 m, a polearm head on a 1.3 m haft, a 2 kg maul head

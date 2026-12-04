@@ -50,7 +50,11 @@ const BOOTS: &[Piece] = &[
 ];
 
 /// Builds 3D geometry for mineral plate and shielded Aegis armor pieces.
-pub(super) fn armor_tris(slot: ArmorSlot, mineral: Mineral, shielded: bool) -> Vec<Tri> {
+pub(in crate::craft::ui) fn armor_tris(
+    slot: ArmorSlot,
+    mineral: Mineral,
+    shielded: bool,
+) -> Vec<Tri> {
     let base = mineral.linear();
     let hi = lit(base, 1.24, 0.06);
     let trim = if shielded { [0.22, 0.85, 1.0] } else { hi };

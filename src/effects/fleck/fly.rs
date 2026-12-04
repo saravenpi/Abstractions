@@ -17,6 +17,7 @@ use crate::life::blood::drag;
 use crate::space::{Anchor, local_gravity};
 use crate::wind::Thickness;
 use crate::world::Terrain;
+use crate::world::digs::Digs;
 
 /// Returns where a fleck of `radius` metres goes from `at` with `velocity` in `dt` seconds under
 /// `gravity` in air `thick` times as dense as at home, and its new velocity: the speed falls as
@@ -74,10 +75,11 @@ type Slots<'w, 's> = Query<
     ),
 >;
 
-/// The anchor, the terrain, the base and its door, each when there is one.
+/// The anchor, the terrain, the holes dug in it, the base and its door, each when there is one.
 type Around<'w> = (
     Option<Res<'w, Anchor>>,
     Option<Res<'w, Terrain>>,
+    Option<Res<'w, Digs>>,
     Option<Res<'w, Base>>,
     Option<Res<'w, Door>>,
 );
@@ -88,12 +90,11 @@ pub fn fling(
     mut flings: MessageReader<Fling>,
     (mut flecks, mut puffs): (ResMut<Flecks>, MessageWriter<Puff>),
     mut materials: ResMut<Assets<StandardMaterial>>,
-    (anchor, terrain, base, door): Around,
+    (anchor, terrain, digs, base, door): Around,
     mut slots: Slots,
 ) {
     let walls = wall::house(anchor.as_deref(), base.as_deref(), door.as_deref());
-    let floor = anchor.as_deref().zip(terrain.as_deref());
-    let floor = floor.map(|(anchor, terrain)| Floor { anchor, terrain });
+    let floor = Floor::over(anchor.as_deref(), terrain.as_deref(), digs.as_deref());
     for f in flings.read() {
         if let Some(puff) = streak(f, floor) {
             puffs.write(puff);
@@ -195,9 +196,10 @@ fn travel(
 /// that flies into the habitat stops at its wall.
 pub fn fly(
     time: Res<Time>,
-    (anchor, terrain, air, base, door): (
+    (anchor, terrain, digs, air, base, door): (
         Res<Anchor>,
         Res<Terrain>,
+        Option<Res<Digs>>,
         Res<Thickness>,
         Option<Res<Base>>,
         Option<Res<Door>>,
@@ -212,6 +214,7 @@ pub fn fly(
         Floor {
             anchor: &anchor,
             terrain: &terrain,
+            digs: digs.as_deref(),
         },
     );
     for (mut fleck, mut place, mut shown) in &mut slots {

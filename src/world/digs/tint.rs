@@ -54,7 +54,11 @@ pub(super) fn vertex_depths(
         pos.iter()
             .map(|p| {
                 let world = frame.origin + frame.rot * Vec3::from_array(*p).as_dvec3();
-                sample_stamps(&active, world.normalize_or(DVec3::Y), globe_radius)
+                sample_stamps(
+                    active.iter().copied(),
+                    world.normalize_or(DVec3::Y),
+                    globe_radius,
+                )
             })
             .collect(),
     )

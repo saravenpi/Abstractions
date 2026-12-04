@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Dirt, stone chips, dust and sparks thrown by digging fall back into the hole and settle on its floor, instead of hanging in the air at the height of the ground before it was dug. Shots and blows that hit the floor of a hole do the same.
+
 ## [0.15.2] - 2026-12-04
 
 ### Fixed

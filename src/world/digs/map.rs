@@ -25,7 +25,11 @@ pub(super) const CHUNK_CULL_MARGIN: f64 = CHUNK_SIZE as f64 * 0.85;
 pub struct Digs(Arc<Vec<DigStamp>>);
 
 /// Evaluates cumulative crater depression in metres at unit direction `dir` across `stamps`.
-pub(super) fn sample_stamps(stamps: &[&DigStamp], dir: DVec3, globe_radius: f64) -> f32 {
+pub(super) fn sample_stamps<'a>(
+    stamps: impl IntoIterator<Item = &'a DigStamp>,
+    dir: DVec3,
+    globe_radius: f64,
+) -> f32 {
     let mut total = 0.0_f32;
     for stamp in stamps {
         let sd = DVec3::from_array(stamp.dir).normalize_or(DVec3::Y);
@@ -67,20 +71,8 @@ impl Digs {
 
     /// Returns total dug depth in metres at planet `planet` and unit direction `dir`.
     pub fn depth_at(&self, planet: BodyId, dir: DVec3, globe_radius: f64) -> f32 {
-        let nearby: Vec<&DigStamp> = self
-            .0
-            .iter()
-            .filter(|s| {
-                s.planet == planet
-                    && dir.distance(DVec3::from_array(s.dir).normalize_or(DVec3::Y)) * globe_radius
-                        <= f64::from(s.radius)
-            })
-            .collect();
-        if nearby.is_empty() {
-            0.0
-        } else {
-            sample_stamps(&nearby, dir, globe_radius)
-        }
+        let here = self.0.iter().filter(|s| s.planet == planet);
+        sample_stamps(here, dir, globe_radius)
     }
 
     /// Returns true if `stamp` overlaps chunk `coord` on `terrain`.
@@ -114,7 +106,7 @@ impl Digs {
         let mut touched = false;
         for (i, col) in heights.iter_mut().enumerate().take(GRID_POINTS) {
             for (j, h) in col.iter_mut().enumerate().take(GRID_POINTS) {
-                let d = sample_stamps(&active, span.dir(i, j), globe_radius);
+                let d = sample_stamps(active.iter().copied(), span.dir(i, j), globe_radius);
                 if d > 0.0 {
                     *h -= d;
                     touched = true;

@@ -5,9 +5,12 @@
 //! coarse node its own grid. Over a hollow a coarser grid is drawn above the finer one, over a bump
 //! below it: a body on the 2 m ground beside a coarser mesh sinks into it or floats over it.
 
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::Chunks;
+use crate::universe::BodyId;
+use crate::world::digs::Digs;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{GRID_STEP, leaf_coord, leaf_node, node_cells};
 use crate::world::{CHUNK_SIZE, Terrain};
@@ -51,13 +54,30 @@ impl Drawn {
     /// Returns the height the triangles of this grid draw at chart position `at` of `terrain`: the
     /// heights of the three corners of the triangle under it, interpolated.
     pub fn height(&self, terrain: &Terrain, at: Vec2) -> f32 {
+        self.lerp(at, |corner| terrain.height(corner.x, corner.y))
+    }
+
+    /// Returns the height the triangles of this grid draw at chart position `at` of `terrain` once the
+    /// digs of `planet` are taken out of its corners, as a chunk takes them out of its grid: the floor of
+    /// a hole where one was dug.
+    pub fn dug_height(&self, terrain: &Terrain, (digs, planet): (&Digs, BodyId), at: Vec2) -> f32 {
+        let radius = terrain.globe().radius();
+        self.lerp(at, |corner| {
+            let dir = terrain
+                .embed(corner.x, 0.0, corner.y)
+                .normalize_or(DVec3::Y);
+            terrain.height(corner.x, corner.y) - digs.depth_at(planet, dir, radius)
+        })
+    }
+
+    /// Returns what the triangles of this grid draw at chart position `at` when the vertex at chart
+    /// position `corner` stands at `corner_height(corner)`: the three corners of the triangle under it,
+    /// interpolated.
+    fn lerp(&self, at: Vec2, corner_height: impl Fn(Vec2) -> f32) -> f32 {
         let cell = (at - self.origin) / self.step;
         let (i, j) = (cell.x.floor(), cell.y.floor());
         let (u, v) = (cell.x - i, cell.y - j);
-        let h = |a: f32, b: f32| {
-            let corner = self.origin + Vec2::new(i + a, j + b) * self.step;
-            terrain.height(corner.x, corner.y)
-        };
+        let h = |a: f32, b: f32| corner_height(self.origin + Vec2::new(i + a, j + b) * self.step);
         if u + v <= 1.0 {
             h(0.0, 0.0) + u * (h(1.0, 0.0) - h(0.0, 0.0)) + v * (h(0.0, 1.0) - h(0.0, 0.0))
         } else {

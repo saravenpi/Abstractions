@@ -20,6 +20,8 @@ mod wall;
 #[cfg(test)]
 mod tests_chip;
 #[cfg(test)]
+mod tests_dug;
+#[cfg(test)]
 mod tests_fleck;
 #[cfg(test)]
 mod tests_land;

@@ -33,7 +33,7 @@ pub struct Mode {
 }
 
 /// Returns how `matter` sounds. The frictions are our estimates, ordered as measured: metal rings
-/// longest, then stone, horn, plate and bone, then wood, and flesh and soil not at all.
+/// longest, then crystal and stone, horn, plate and bone, then wood, and flesh and soil not at all.
 pub fn mode(matter: Matter) -> Mode {
     let (hz, damp, bar) = match matter {
         Matter::Flesh => (160.0, 0.2, false),
@@ -46,6 +46,7 @@ pub fn mode(matter: Matter) -> Mode {
         Matter::Stone => (2300.0, 0.005, true),
         Matter::Wood => (700.0, 0.025, true),
         Matter::Soil => (110.0, 0.3, false),
+        Matter::Crystal => (3400.0, 0.0012, false),
     };
     Mode { hz, damp, bar }
 }

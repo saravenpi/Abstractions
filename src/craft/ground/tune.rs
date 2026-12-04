@@ -39,3 +39,7 @@ pub const THIN: f32 = 0.03;
 
 /// Mass of free room under which the pack takes nothing of a heap, in kilograms.
 pub const CRUMB: f32 = 0.01;
+
+/// How far from a break toward the robot a heap it spills is laid, and from how high over the ground
+/// there the ray that finds it starts, in metres.
+pub const SPILL: (f32, f32) = (0.4, 0.5);

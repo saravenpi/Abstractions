@@ -5,17 +5,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.16.0] - 2026-12-04
-
 ### Added
 
 - Tunnels. In single player, a dig deeper than 1.5 m, or a dig into ground already dug that way, carves a round hole out of the ground instead of pressing a crater into it. Dig on and the hole becomes a shaft or a tunnel, with walls, overhangs and a roof you can walk under. The floor of a tunnel is solid, and a robot standing in one is not put back on the surface. In multiplayer, digging still presses craters.
 - The dug ground of a world is saved beside its world file, in `<world>.ground4.bin`. The craters of an older world move there on its next save.
-- Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.
+- Mining has weight. A rock, an ore node or the ground cracks before it breaks: dark cracks grow on the spot you strike in three stages, more blows for harder stone and fewer for a better pick, and they heal after three seconds without a blow. The blow that breaks throws up to eight chunks of stone, ore or soil that tumble, bounce and settle in the hole, then go after twenty seconds.
+- Each blow on stone freezes the swing for a moment, longer the harder the stone, and kicks the camera, harder when it breaks. The Hitstop and Screen shake settings scale both, to nothing when off. Soil thuds, stone rings short and crystals such as quartz and corundum ring high. Corundum, moissanite and lonsdaleite throw sparks off the pick, fewer and dimmer with Flashes reduced. Reduce motion throws half the chunks.
 
 ### Changed
 
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
+- A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
+
+### Fixed
+
+- Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
+
+## [0.16.0] - 2026-12-04
+
+### Added
+
+- Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.
+
+### Changed
+
 - Multiplayer protocol 10: a game with the shared course cannot play with a 0.15 game or server. Worlds load unchanged.
 - The right mouse button is the one use button, as in Minecraft. F no longer opens doors, chests, the workshop or a workbench, takes things, cuts carcasses, pulls spears or boards the ship, and the controls no longer list an interact key. The pilot of a landed ship leaves it with the right mouse button too. The line at the bottom of the screen and the computer say "Right click" where they said F. A settings file that still binds F to interact loads as before and ignores it.
 
@@ -25,7 +38,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A drop of blood that lands on the floor of the house leaves its stain on that floor, not on the ground under the house.
 - Resting the pointer on a slot of a chest names its item, as the slots of the pack already did: "Wood plank x40" and its mass, a tool with its wear, a gun with its rounds, an armour piece with its defense. Item names in these tooltips start with a capital. The backpack slot names the backpack worn and the slots it adds. No tooltip shows while an item follows the pointer.
 - Dirt, stone chips, dust and sparks thrown by digging fall back into the hole and settle on its floor, instead of hanging in the air at the height of the ground before it was dug. Shots and blows that hit the floor of a hole do the same.
-- Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
 - The name of a friend stays over its head while it sits in a ship or stands on a moving hull. It was placed at the newest record of the player, which runs ahead of the robot drawn a little in the past, so in flight it floated ahead of the ship and jumped between records.
 - Both companions stay in the ship when two players fly together. The companion of the friend rides in the cockpit beside its seat, at the cockpit size of yours, instead of trailing behind the ship or vanishing, and leaves the ship when its robot stands up.
 - The first left click after you come back to the game window no longer does nothing. Every click that grabbed the mouse was thrown away, also after switching windows from the keyboard or after a notification took the focus, so the first try at breaking, digging or chopping failed. Now only the click that brings the window forward is thrown away. A right click into the game grabs the mouse too, so using a door no longer leaves the view stuck until a left click.

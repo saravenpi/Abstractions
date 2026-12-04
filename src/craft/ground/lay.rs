@@ -1,5 +1,6 @@
 //! Putting down: each thing the pack let go of lies ahead of the robot's feet, on the ground under
-//! that spot, and goes into the ground of the world.
+//! that spot, and goes into the ground of the world. A heap spilled by a break, the ore of a dig or
+//! the piece of a rock, lies a step from the break toward the robot.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -7,10 +8,11 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::show::{Lies, extent};
-use super::tune::{AHEAD, FALL, RECENT, TURNS};
+use super::tune::{AHEAD, FALL, RECENT, SPILL, TURNS};
 use super::{Ground, Note, Shed, Thing, codec, restore};
 use crate::craft::Pack;
 use crate::craft::build::Place;
+use crate::craft::pack::Stack;
 use crate::player::{BODY_LENGTH, BODY_RADIUS, Player};
 use crate::render::GameCamera;
 use crate::space::{Anchor, Clock, Frame, up};
@@ -19,6 +21,16 @@ use crate::world::Terrain;
 
 /// The line when there is no ground to put a thing down on.
 const NOWHERE: &str = "Nothing to put it down on here";
+
+/// A heap a break spills on the ground instead of into the pack: the ore of a dig, the piece of a
+/// rock. The ground lays it near `at` and the magnet takes it as any heap.
+#[derive(Message, Debug, Clone, Copy, PartialEq)]
+pub struct Spill {
+    /// Where it broke, in render space.
+    pub at: Vec3,
+    /// What spills.
+    pub stack: Stack,
+}
 
 /// Where a thing is put down: the robot, the eyes, the ground under them and the time.
 #[derive(SystemParam)]
@@ -60,6 +72,30 @@ impl Spot<'_, '_> {
             .space
             .cast_ray_predicate(over, down, FALL, true, &filter, &open);
         let drop = hit.map_or(BODY_RADIUS + BODY_LENGTH * 0.5, |hit| hit.distance);
+        Some((body, anchor.to_frame(over - up * drop)))
+    }
+
+    /// Returns the body and the place in its turning frame where a heap spilled at `at` lies: the
+    /// first of [`SPILL`] from the break toward the robot, on the ground under that spot, or at the
+    /// break when the ray finds no ground. Nothing off the surface of a body.
+    fn below(&self, at: Vec3) -> Option<(BodyId, DVec3)> {
+        let anchor = self.anchor.as_deref()?;
+        let Frame::Surface(body) = anchor.frame else {
+            return None;
+        };
+        let (me, robot) = self.robot.single().ok()?;
+        let up = up(anchor, at);
+        let toward = (robot.translation - at)
+            .reject_from_normalized(up)
+            .normalize_or_zero();
+        let over = at + toward * SPILL.0 + up * SPILL.1;
+        let down = Dir3::new(-up).ok()?;
+        let open = |entity: Entity| entity != me && !self.lies.contains(entity);
+        let filter = SpatialQueryFilter::default();
+        let hit = self
+            .space
+            .cast_ray_predicate(over, down, FALL, true, &filter, &open);
+        let drop = hit.map_or(SPILL.1, |hit| hit.distance);
         Some((body, anchor.to_frame(over - up * drop)))
     }
 
@@ -139,6 +175,32 @@ pub(super) fn lay(
             continue;
         };
         recent.push((record.body, DVec3::from(record.at), since));
+        if let Some(line) = ground.put(record, thing, &mut pack) {
+            notes.write(Note(line.to_string()));
+        }
+    }
+}
+
+/// Lays every heap a break spilled near where it broke, joined to a heap of its material there. A
+/// heap the ground refuses goes into the pack, and the banner says why.
+pub(super) fn spill(
+    mut spills: MessageReader<Spill>,
+    (mut ground, mut pack): (ResMut<Ground>, ResMut<Pack>),
+    spot: Spot,
+    mut notes: MessageWriter<Note>,
+) {
+    let Some((place, since)) = spot.now() else {
+        return;
+    };
+    for spilled in spills.read() {
+        let thing = Thing::Heap(spilled.stack);
+        let record = spot
+            .below(spilled.at)
+            .and_then(|at| codec::lying(&thing, at, &place, since));
+        let Some(record) = record else {
+            restore(&mut pack, thing);
+            continue;
+        };
         if let Some(line) = ground.put(record, thing, &mut pack) {
             notes.write(Note(line.to_string()));
         }

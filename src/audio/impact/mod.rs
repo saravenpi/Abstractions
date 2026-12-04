@@ -43,7 +43,7 @@ use super::cue::AudioCue;
 use super::spatial::{Origin, Sound};
 use crate::combat::{Evade, Hit, Swing};
 use crate::craft::gun::GunState;
-use crate::craft::pack::{Foraged, Knocked};
+use crate::craft::pack::{Foraged, Hewn, Knocked};
 use crate::effects::Quake;
 use crate::fauna::BossMind;
 
@@ -70,6 +70,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<Footfall>()
         .add_message::<Knocked>()
         .add_message::<Foraged>()
+        .add_message::<Hewn>()
         .add_message::<Gunshot>()
         .add_message::<Quake>()
         .init_resource::<Rotor>()
@@ -83,6 +84,7 @@ pub(super) fn plugin(app: &mut App) {
                 ground::footfalls.run_if(on_message::<Footfall>),
                 ground::knocks.run_if(on_message::<Knocked>),
                 ground::forages.run_if(on_message::<Foraged>),
+                ground::hews.run_if(on_message::<Hewn>),
                 guns::shots.run_if(on_message::<Gunshot>),
                 guns::reloads.run_if(resource_exists::<GunState>),
                 guns::blasts.run_if(on_message::<Quake>),

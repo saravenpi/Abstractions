@@ -78,8 +78,9 @@ pub const SLING: [f32; 3] = [0.12, -0.05, 0.15];
 /// the back to the left shoulder.
 pub const SLING_AXIS: [f32; 3] = [-0.35, 1.0, 0.05];
 
-/// Seconds of a knap: the wind-up, the blow down to the rock, and the rebound back.
-pub const KNAP: [f32; 3] = [0.20, 0.08, 0.24];
+/// Seconds of a knap: the wind-up, the blow down to the rock, and the rebound back. The wind-up is
+/// long and the blow short, so the pick reads heavy and bites hard.
+pub const KNAP: [f32; 3] = [0.26, 0.07, 0.24];
 
 /// Share of the overhead path at which the head of a tool meets what it aims at: where the path
 /// points straight ahead of the shoulder.
@@ -91,6 +92,12 @@ pub const KNAP_REBOUND: f32 = 0.28;
 /// Contact stiffness above which a blow on stone throws sparks, in gigapascals: flint on a hard
 /// head sparks, a fist or a soft head does not.
 pub const SPARKING: f32 = 15.0;
+
+/// Least tier of a mineral whose blows throw sparks off the pick: corundum and harder.
+pub const SPARK_TIER: u8 = 3;
+
+/// Sparks one blow of a pick throws off a hard mineral.
+pub const ORE_SPARKS: u32 = 10;
 
 /// Seconds a hit mark shows at the crosshair.
 pub const MARK_LIFE: f32 = 0.35;

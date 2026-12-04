@@ -1,9 +1,21 @@
-//! Shared ship messages: who sits in which seat of which player's ship, and requests to board
-//! or leave it.
+//! Shared ship messages: who sits in which seat of which player's ship, requests to board or
+//! leave it, and the course its crew shares.
 
 use serde::{Deserialize, Serialize};
 
+use crate::ids::{BodyId, GalaxyId, StarId};
 use crate::log::PlayerId;
+
+/// Where the crew of a ship sets its course: a planet or moon, a star or a galaxy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum Course {
+    /// A planet or a moon.
+    Body(BodyId),
+    /// A star, which stands for its whole system.
+    Star(StarId),
+    /// A galaxy.
+    Galaxy(GalaxyId),
+}
 
 /// One of the two seats of a ship.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
@@ -34,6 +46,9 @@ pub enum ShipAct {
     Board(PlayerId),
     /// Releases the seat the player holds in `PlayerId`'s ship.
     Leave(PlayerId),
+    /// Sets the course of `PlayerId`'s ship, or clears it with nothing. Only a player seated in
+    /// that ship is heard.
+    Course(PlayerId, Option<Course>),
 }
 
 /// What the server tells players about ship seats and authority.
@@ -63,4 +78,14 @@ pub enum ShipEvent {
     Denied(PlayerId),
     /// A disconnected owner's unoccupied ship left the session.
     Gone(PlayerId),
+    /// A player seated in a ship set its course, or cleared it with nothing. A player who
+    /// boards a ship with a course is told it too.
+    Course {
+        /// Ship owner id.
+        ship: PlayerId,
+        /// Player id that set the course.
+        by: PlayerId,
+        /// The course, or nothing when cleared.
+        course: Option<Course>,
+    },
 }

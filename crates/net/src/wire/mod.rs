@@ -35,6 +35,8 @@ mod cells_tests;
 #[cfg(test)]
 mod chest_tests;
 #[cfg(test)]
+mod course_tests;
+#[cfg(test)]
 mod far_tests;
 #[cfg(test)]
 mod fauna_tests;
@@ -74,7 +76,7 @@ pub use fauna::{
 pub use field::{
     Attack, BOSS_ATTACK, Blow, CLEAN, DEFLECTED, Impact, MISS, Opened, Rock, STOPPED, Wound, finite,
 };
-pub use fleet::{Seat, ShipAct, ShipEvent, ShipPilot};
+pub use fleet::{Course, Seat, ShipAct, ShipEvent, ShipPilot};
 pub use frame::{Frame, Kind};
 pub use ground::{GROUND_CHUNK, GUN, HEAP, LYING_BYTES, LYING_MASS, Lying, TOOL};
 pub use hunt::{
@@ -95,7 +97,7 @@ pub use vitals::{HARM_PARTS, VitalsBody, WEAR_BYTES};
 
 /// Version of the protocol. A player and a server must hold the same number to play together.
 /// Raise it whenever bytes on the wire change meaning.
-pub const PROTOCOL: u16 = 9;
+pub const PROTOCOL: u16 = 10;
 
 /// Default UDP port of the game.
 pub const GAME_PORT: u16 = 24650;

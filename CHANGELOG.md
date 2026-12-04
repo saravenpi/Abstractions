@@ -5,12 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.
+
+### Changed
+
+- Multiplayer protocol 10: a game with the shared course cannot play with a 0.15 game or server. Worlds load unchanged.
+
 ### Fixed
 
 - The keys of the 3D map view fit their four lines under the side panel again: the panel is 16 pixels wider.
 - A drop of blood that lands on the floor of the house leaves its stain on that floor, not on the ground under the house.
 - Resting the pointer on a slot of a chest names its item, as the slots of the pack already did: "Wood plank x40" and its mass, a tool with its wear, a gun with its rounds, an armour piece with its defense. Item names in these tooltips start with a capital. The backpack slot names the backpack worn and the slots it adds. No tooltip shows while an item follows the pointer.
 - Dirt, stone chips, dust and sparks thrown by digging fall back into the hole and settle on its floor, instead of hanging in the air at the height of the ground before it was dug. Shots and blows that hit the floor of a hole do the same.
+- The name of a friend stays over its head while it sits in a ship or stands on a moving hull. It was placed at the newest record of the player, which runs ahead of the robot drawn a little in the past, so in flight it floated ahead of the ship and jumped between records.
+- Both companions stay in the ship when two players fly together. The companion of the friend rides in the cockpit beside its seat, at the cockpit size of yours, instead of trailing behind the ship or vanishing, and leaves the ship when its robot stands up.
 
 ## [0.15.2] - 2026-12-04
 

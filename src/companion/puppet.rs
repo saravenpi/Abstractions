@@ -44,7 +44,8 @@ pub fn moved(anchor: &Anchor, was: Option<(Frame, DVec3)>, now: DVec3, dt: f32) 
 type Brainless = (With<Companion>, Without<Brain>);
 
 /// Measures how every companion without a brain moves, from its pose alone: its velocity, how
-/// fast that changes, and how far it is into flight, which is how fast it goes.
+/// fast that changes, and how far it is into flight, which is how fast it goes. One that rides
+/// in a seat is carried by the hull and does not move of its own: it only hovers.
 pub fn track(
     time: Res<Time>,
     anchor: Res<Anchor>,
@@ -53,8 +54,8 @@ pub fn track(
     let dt = time.delta_secs().min(MAX_STEP);
     for (at, mut float, mut tracked) in &mut bots {
         let now = anchor.to_frame(at.translation);
-        let vel = moved(&anchor, tracked.0, now, dt);
-        tracked.0 = Some((anchor.frame, now));
+        let vel = moved(&anchor, tracked.0.filter(|_| !float.seated), now, dt);
+        tracked.0 = (!float.seated).then_some((anchor.frame, now));
         let gained = (vel - float.vel) / dt.max(1e-4);
         let eased = float.gain + (gained - float.gain) * blend(GAIN_RATE, dt);
         (float.gain, float.vel) = (eased, vel);

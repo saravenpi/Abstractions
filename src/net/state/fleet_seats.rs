@@ -119,7 +119,8 @@ fn listed(
     }
 }
 
-/// Applies one server `ShipEvent` to `remotes` and optional `fleet`.
+/// Applies one server `ShipEvent` to `remotes` and optional `fleet`. The course of a ship is
+/// taken by `net::crew`.
 pub(super) fn apply_event(
     event: &ShipEvent,
     (commands, remotes, bodies): Parts,
@@ -147,5 +148,6 @@ pub(super) fn apply_event(
                 drop_puppet(commands, &mut track);
             }
         }
+        ShipEvent::Course { .. } => {}
     }
 }

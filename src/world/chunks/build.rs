@@ -30,6 +30,7 @@ use crate::world::props::build_grass_on;
 use crate::world::props::{stone_collider_on, trunk_collider_on};
 use crate::world::rocks::{Stand, Taken, key, spare};
 use crate::world::scatter::{Placement, Rig, Scatter, scatter_over};
+use crate::world::vox::cuts_cell;
 
 /// Radius in metres around the reserved ground of a planet kept free of plants.
 const RESERVE_CLEARING: f64 = 3.0;
@@ -100,17 +101,17 @@ pub fn coarse(terrain: &Terrain, over: Option<&Relief>, id: ChunkId) -> NodeData
     }
 }
 
-/// Returns the ground collider of chunk `coord`: the triangles of its finest mesh, in its frame.
-pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Collider {
+/// Returns the ground collider of chunk `coord`: the triangles of its finest mesh, in its frame, less the
+/// cells of a cave mouth and of footprint `foot`, whose ground a cave or a region holds.
+pub(super) fn ground(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], foot: u64) -> Collider {
     let patch = chunk_patch(terrain, coord, heights);
-    let tris = match portal_in_chunk(terrain, coord) {
-        Some(portal) => {
-            let origin = coord.as_vec2() * crate::world::CHUNK_SIZE;
-            let step = crate::world::CHUNK_SIZE / patch.cells() as f32;
-            patch.triangles_kept(|i, j, _| !portal.cuts(origin, step, (i, j)))
-        }
-        None => patch.triangles(),
-    };
+    let portal = portal_in_chunk(terrain, coord);
+    let origin = coord.as_vec2() * crate::world::CHUNK_SIZE;
+    let step = crate::world::CHUNK_SIZE / patch.cells() as f32;
+    let tris = patch.triangles_kept(|i, j, _| {
+        let mouth = portal.is_some_and(|portal| portal.cuts(origin, step, (i, j)));
+        !mouth && !cuts_cell(foot, step, (i, j))
+    });
     Collider::trimesh_with_config(
         patch.positions().to_vec(),
         tris,
@@ -228,7 +229,7 @@ pub fn generate(
         props: (!scatter.props.is_empty()).then(props),
         bodies: trunk_collider_on(&scatter.props, &rig),
         stone_bodies: stone_collider_on(&scatter.props, &rig),
-        heights: ground(terrain, coord, &heights),
+        heights: ground(terrain, coord, &heights, 0),
         canopy: canopy_on(terrain, coord, (&scatter.props, &scatter.grass), &rig),
         stand: Stand::of(key(terrain, coord), &scatter.props, &rig, taken),
         lod,

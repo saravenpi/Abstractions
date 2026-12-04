@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::log::warn;
@@ -60,17 +60,31 @@ pub fn list(dir: &Path) -> Vec<WorldEntry> {
     worlds
 }
 
-/// Writes a world atomically: a temporary file first, then a rename.
+/// Returns the path of the dug ground file of world `id` in `dir`, beside its world file.
+pub fn ground_path(dir: &Path, id: &str) -> PathBuf {
+    dir.join(format!("{id}.ground4.bin"))
+}
+
+/// Writes a world atomically, and its dug ground file beside it when it has dug ground.
 pub fn write(dir: &Path, id: &str, save: &WorldSave) -> io::Result<()> {
     fs::create_dir_all(dir)?;
+    if let Some(ground) = &save.ground4 {
+        let temporary = dir.join(format!("{id}.ground4.bin.tmp"));
+        fs::write(&temporary, ground.as_slice())?;
+        fs::rename(&temporary, ground_path(dir, id))?;
+    }
     let text = toml::to_string(save).map_err(io::Error::other)?;
     let temporary = dir.join(format!("{id}.toml.tmp"));
     fs::write(&temporary, text)?;
     fs::rename(&temporary, dir.join(format!("{id}.toml")))
 }
 
-/// Removes a world file.
+/// Removes a world file and its dug ground file.
 pub fn delete(dir: &Path, id: &str) -> io::Result<()> {
+    match fs::remove_file(ground_path(dir, id)) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
     fs::remove_file(dir.join(format!("{id}.toml")))
 }
 

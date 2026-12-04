@@ -26,6 +26,7 @@ use crate::world::mesh::{Frame, Rings, leaf_coord};
 use crate::world::props::{Cover, PropAssets, Stone, spawn_props};
 use crate::world::rocks::Taken;
 use crate::world::trees::Felled;
+use crate::world::vox::Vox;
 use crate::world::{CHUNK_SIZE, GROUND, Planet, Terrain, WorldReady};
 
 /// Meshes, the shared material and terrain, for spawning and refining chunks.
@@ -41,6 +42,7 @@ pub struct Spawner<'w> {
     pub(super) taken: Option<Res<'w, Taken>>,
     pub(super) felled: Option<Res<'w, Felled>>,
     pub(super) digs: Option<Res<'w, Digs>>,
+    pub(super) vox: Option<Res<'w, Vox>>,
     pub(super) planet: Option<Res<'w, Planet>>,
 }
 

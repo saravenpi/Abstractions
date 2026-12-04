@@ -38,6 +38,7 @@ mod tests_enter;
 mod tests_footing;
 pub mod trees;
 mod underground;
+pub mod vox;
 
 pub use biome::{Biome, Blend, Locale, Look, Tract, ground_rgb};
 pub use blades::{BladeAssets, BladeMaterial, Cropped, TurfUniform, turf_at};
@@ -216,6 +217,7 @@ pub(super) fn plugin(app: &mut App) {
         blades::plugin,
         caves::plugin,
         underground::plugin,
+        vox::plugin,
     ));
     stream_systems(app);
     chunks::near_looks(app);

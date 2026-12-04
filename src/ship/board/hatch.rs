@@ -47,8 +47,17 @@ pub fn aimable(add: On<Add<Ship>>, mut commands: Commands) {
     commands.entity(add.entity).insert(aim);
 }
 
-/// Returns true when the ship hangs in the air of the world the player walks on, with nothing
-/// else under the crosshair: it is then boarded from where the player stands.
-pub(super) fn adrift(dock: &Dock, ship: &Ship) -> bool {
-    !ship.landed && dock.anchor.frame == ship.frame && dock.aim.entity.is_none()
+/// Returns whether the local ship can be boarded by the player on foot, and then whether a press
+/// boards it: nothing out of reach, true once it is aimed at from `near`, and true with no aim for
+/// an `owned` ship that hangs in the air of the world the player walks on with nothing else under
+/// the crosshair, which is boarded from where the player stands.
+pub(super) fn hail(
+    dock: &Dock,
+    (ship, hull): (&Ship, Entity),
+    near: bool,
+    owned: bool,
+) -> Option<bool> {
+    let here = dock.anchor.frame == ship.frame;
+    let aloft = owned && !ship.landed && here && dock.aim.entity.is_none();
+    (near || aloft).then(|| aloft || dock.aim.is(hull))
 }

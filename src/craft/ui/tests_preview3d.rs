@@ -7,12 +7,13 @@ use crate::craft::build::{Figure, Intent, Look, Tint};
 use crate::craft::gun::KINDS;
 use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, WoodKind};
 
-/// Counts opaque foreground pixels (`alpha == 255`) inside a rendered thumbnail buffer.
+/// Counts the pixels of a rendered thumbnail that read as the item: at least half covered. A slender
+/// blade is under two pixels wide at 32, so few of its pixels are fully covered.
 fn opaque_count(buf: &[u8]) -> usize {
     buf.as_chunks::<4>()
         .0
         .iter()
-        .filter(|px| px[3] == 255)
+        .filter(|px| px[3] >= 128)
         .count()
 }
 

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A ship left in the air can be boarded from the ground. On foot, with the ship hanging over the planet the robot walks on and nothing else under the crosshair, the right mouse button seats the robot from any distance, so a ship that stayed up after a lost connection is no longer out of reach.
+
 ### Changed
 
 - Every tool, weapon, gun and material has a new model, and it is the same one in the hand, on the ground and in the pack. A sword has a fullered blade, a guard, a wrapped grip and a pommel; an axe has a curved bit on a shaped haft; a spear has a leaf blade in a bound socket; the pickaxe has a curved double point. The seven guns are rebuilt with round barrels, shaped stocks, locks, trigger guards, sights and magazines, of about a thousand triangles each where they had about twenty boxes. The head of a tool takes the colour and shine of its stone: copper is copper, obsidian is black glass.
@@ -24,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The chest screen shows every slot in a low window: the chest is on the left and the pack with its hotbar on the right, where they were stacked and the last rows of the pack were cut off.
 - With a gun in the hands the robot turns with the view, so it faces the crosshair while it aims.
 - In first person each gun is held so that the eye looks down its own sights when aiming, and the rifle and the bow no longer fill the middle of the view.
 - The light of the robot's eyes no longer makes a bright spot on a wall the robot stands against.

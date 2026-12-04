@@ -143,8 +143,7 @@ pub fn board(
         .is_none_or(|f| !f.online || f.active.is_some());
     let near_local = owned && docked && in_reach(&dock, &ship, &placed, player.translation);
     if dock.location.travel == Travel::OnFoot {
-        let aloft = owned && hatch::adrift(&dock, &ship);
-        let local = ((near_local || aloft) && !busy).then(|| aloft || dock.aim.is(entity));
+        let local = hatch::hail(&dock, (&ship, entity), near_local, owned).filter(|_| !busy);
         embark(&mut dock, &mut commands, local, busy);
         return;
     }

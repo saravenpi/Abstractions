@@ -87,17 +87,17 @@ pub const CUT_RANGE: f32 = 3.5;
 pub const CUT_SLACK: f32 = 0.25;
 
 /// How far the hips drop in the wind-up of an attack of full commitment, as a share of the hip height.
-pub const CROUCH: f32 = 0.42;
+pub const CROUCH: f32 = 0.28;
 
 /// Metres of a body length that the weight moves back in the wind-up of an attack of full commitment,
 /// and forward again as it is thrown.
-pub const WEIGHT: f32 = 0.3;
+pub const WEIGHT: f32 = 0.21;
 
 /// Radians a rearing body pitches nose up in the wind-up of a trample, and of a downward swipe.
 pub const REAR: [f32; 2] = [0.7, 0.45];
 
 /// Radians the head end drops in the wind-up of a charge and of a lunge, nose down.
-pub const DUCK: [f32; 2] = [0.3, 0.2];
+pub const DUCK: [f32; 2] = [0.2, 0.2];
 
 /// Radians a body turns its flank to the target in the wind-up of a tail sweep, and swings its hips
 /// back through in the blow.

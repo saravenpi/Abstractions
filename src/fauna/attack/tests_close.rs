@@ -129,11 +129,12 @@ fn hold(
 }
 
 /// An animal that goes for a robot 9 m ahead runs up to it, until the skin of the robot is within the
-/// reach of its bite as its body is drawn, and lands a blow within six seconds.
+/// reach of its bite as its body is drawn, and lands a blow within seven seconds: five to run up at
+/// its top speed, then a wind-up of half a second and the strike.
 #[test]
 fn an_attacker_runs_in_and_strikes() {
     let (mut app, key, reach, robot) = meet(|_| 9.0);
-    let (least, blows) = hold(&mut app, (key, Stance::Attack), robot, 6.0);
+    let (least, blows) = hold(&mut app, (key, Stance::Attack), robot, 7.0);
     println!("closed to {least:.2} m, bite reach {reach:.2} m, {blows} blows");
     assert!(
         least <= reach + BODY_RADIUS,

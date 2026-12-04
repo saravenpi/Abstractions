@@ -18,7 +18,7 @@ use crate::space::{Anchor, Location, up};
 use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
-use crate::world::rocks::mined_vein;
+use crate::world::rocks::vein_mineral;
 use crate::world::vox::{Shared, Vox};
 
 /// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
@@ -33,7 +33,7 @@ pub fn dig_power(breaker: Breaker) -> (f32, u16) {
 
 /// Samples the underground mineral vein struck at `(pos_m, total_depth)`, falling back to surface rock.
 pub fn dug_mineral(record: &PlanetRecord, seed: u64, pos_m: DVec3, total_depth: f32) -> Mineral {
-    mined_vein(record, seed, pos_m, total_depth)
+    vein_mineral(record, seed, pos_m, total_depth)
         .or_else(|| Mineral::SURFACE.into_iter().find(|m| m.lies_on(record)))
         .unwrap_or(Mineral::Basalt)
 }
@@ -127,7 +127,7 @@ pub(super) fn dig_ground(
     let mineral = dug_mineral(
         globe.record(),
         globe.seed(),
-        dir * globe.radius(),
+        pos_m - dir * f64::from(depth),
         deep + depth,
     );
     if let Some(line) = refusal(deep, tool_tier(held), mineral_tier(mineral)) {

@@ -61,6 +61,8 @@ use bevy::tasks::Task;
 
 use build::{Built, speck};
 pub use minerals::CaveMineralNode;
+#[cfg(test)]
+pub(crate) use ore::Ores;
 pub use plan::{CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, caves_near};
 pub use shelter::{inside, keep_rim};
 

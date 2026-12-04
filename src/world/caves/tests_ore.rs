@@ -60,7 +60,7 @@ fn minerals_grow_in_every_kind() {
     for kind in CaveKind::ALL {
         let plan = on_high(&terrain, kind);
         let frame = Frame::at(&terrain, plan.entry_xz);
-        let ores = Ores::new(terrain.globe(), &frame, &plan);
+        let ores = Ores::new(&terrain, &frame);
         let built = body(&plan, &rim(&terrain, &plan, &frame), &ores);
         assert!(
             built.sites.len() >= 8,
@@ -90,7 +90,7 @@ fn rarer_minerals_lie_deeper() {
     let terrain = Terrain::new(42);
     let plan = on_high(&terrain, CaveKind::Karst);
     let frame = Frame::at(&terrain, plan.entry_xz);
-    let ores = Ores::new(terrain.globe(), &frame, &plan);
+    let ores = Ores::new(&terrain, &frame);
     let (high, low) = (Vec3::Y * plan.entry_y, Vec3::Y * (plan.entry_y - 12.0));
     assert!(ores.depth(low) > ores.depth(high));
     let record = terrain.globe().record();

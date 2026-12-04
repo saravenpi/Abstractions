@@ -1,20 +1,19 @@
 //! Underground mineral veins: planet-specific ores discovered by digging below the surface.
 //!
 //! Where each ore lies is one table, [`SEAMS`], and the hint the player reads is written from it, so
-//! the hint and the dig never disagree. Which vein a dig strikes is weighted by [`RARITY`].
+//! the hint and the dig never disagree. Which vein a dig strikes is weighted by [`RARITY`], and where
+//! veins run at all is the planet-wide field of [`Vein`].
+
+mod field;
 
 use bevy::math::DVec3;
 
 use super::Mineral;
-use super::tune::{OUTCROP_ROOT, RARITY, SEAMS};
+use super::tune::{OUTCROP_ROOT, RARITY, SEAMS, VEIN_METRES};
 use crate::universe::hash::cell;
 use crate::universe::{PlanetClass, PlanetRecord};
 
-/// Lateral spacing of underground ore pockets, in metres.
-const VEIN_METRES: f64 = 18.0;
-
-/// Vertical thickness of each geological vein stratum, in metres.
-const STRATUM_METRES: f32 = 1.5;
+pub use self::field::{Vein, vein_mineral};
 
 /// Salt mixed with planet seed when sampling underground veins.
 const VEIN_SALT: u64 = 0x7E1A_5EED_4D19_u64;
@@ -116,19 +115,19 @@ fn worlds(on: &[PlanetClass]) -> String {
     }
 }
 
-/// Returns the underground mineral vein struck at world position `pos_m` and `depth` metres on the
-/// planet of `(record, seed)`, picked among the veins open there by their [`RARITY`], or nothing on
-/// a gas giant.
+/// Returns the mineral a vein carries at planet position `pos_m`, `depth` metres down, on the planet
+/// of `(record, seed)`: picked among the veins open at that depth by their [`RARITY`], one pick per
+/// cell of [`VEIN_METRES`] whatever the depth, so a vein keeps its mineral down its band until a
+/// deeper seam opens. Nothing on a gas giant. Whether a vein runs there at all is [`Vein`]'s.
 pub fn mined_vein(record: &PlanetRecord, seed: u64, pos_m: DVec3, depth: f32) -> Option<Mineral> {
     let mut pool = Mineral::ALL
         .into_iter()
         .filter(|m| m.mined_on(record, depth));
     let total: f32 = pool.clone().map(Mineral::rarity).sum();
-    let layer = (depth / STRATUM_METRES).floor() as i32;
     let q = (pos_m / VEIN_METRES).floor();
     let coord = bevy::math::IVec3::new(
         (q.x as i64).rem_euclid(1_000_000) as i32,
-        layer + (q.y as i64).rem_euclid(1_000_000) as i32,
+        (q.y as i64).rem_euclid(1_000_000) as i32,
         (q.z as i64).rem_euclid(1_000_000) as i32,
     );
     let roll = (cell(seed ^ VEIN_SALT, coord) % (1 << 24)) as f32 / 16_777_216.0 * total;

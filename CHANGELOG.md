@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
 - Multiplayer protocol 10: a game with the shared course cannot play with a 0.15 game or server. Worlds load unchanged.
 - The right mouse button is the one use button, as in Minecraft. F no longer opens doors, chests, the workshop or a workbench, takes things, cuts carcasses, pulls spears or boards the ship, and the controls no longer list an interact key. The pilot of a landed ship leaves it with the right mouse button too. The line at the bottom of the screen and the computer say "Right click" where they said F. A settings file that still binds F to interact loads as before and ignores it.
 

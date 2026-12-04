@@ -3,10 +3,12 @@
 use std::sync::Arc;
 
 use super::base::Base;
+use super::contour::{Lattice, contour};
 use super::key::RegionKey;
 use super::live::Live;
 use super::mend::site_of;
 use super::op::Op;
+use super::region::holds;
 use super::store::Vox;
 use crate::universe::BodyId;
 use crate::world::Globe;
@@ -32,7 +34,12 @@ pub fn middle(globe: &Globe) -> RegionKey {
 
 /// Returns a sphere of `radius` cells whose centre lies `under` cells below the ground at `(x, z)` cells
 /// of region `key` of `globe`.
-pub fn hole(globe: &Globe, key: RegionKey, (x, z): (i32, i32), (under, radius): (i32, u16)) -> Op {
+pub fn hole(
+    globe: &Arc<Globe>,
+    key: RegionKey,
+    (x, z): (i32, i32),
+    (under, radius): (i32, u16),
+) -> Op {
     let ground = Base::of(globe, key, &[]).floor(x as f32, z as f32).round() as i32;
     Op::Sphere {
         centre_q4: [x * 4, (ground - under) * 4, z * 4],
@@ -50,6 +57,21 @@ pub fn dug(globe: &Arc<Globe>, digs: &Digs) -> (Vox, Live) {
     vox.carve(globe, (body, key), op, digs)
         .expect("the middle region is far from every edge");
     let region = vox.region(body, key).expect("the dig opened the region");
-    let live = Live::warm(globe, body, region, site_of(globe, key));
+    let live = Live::warm(
+        globe,
+        body,
+        (region, vox.feet(body, key)),
+        site_of(globe, key),
+    );
     (vox, live)
+}
+
+/// Returns the surface of every brick `live` draws.
+pub fn drawn(live: &Live) -> Vec<Lattice> {
+    let held = live
+        .bricks
+        .keys()
+        .filter(|brick| holds(live.foot, brick.xz()));
+    held.map(|brick| contour(&live.view(*brick), *brick))
+        .collect()
 }

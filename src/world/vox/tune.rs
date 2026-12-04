@@ -39,14 +39,13 @@ pub const FREE_REACH: f32 = 1.25;
 /// Weight that pulls a vertex toward the mean of its crossings, against their planes.
 pub const BIAS: f32 = 0.05;
 
-/// Metres under the original ground above which solid ground keeps the colour of the surface.
+/// Metres under the ground the region starts from, craters taken out, above which solid ground keeps
+/// the colour the chunk mesh gives that ground.
 pub const TOPSOIL: f32 = 0.5;
 
-/// Metres under the original ground above which solid ground is soil, and under which it is stone.
+/// Metres under the ground the region starts from above which solid ground is soil, and under which
+/// it is stone.
 pub const SOIL: f32 = 0.6;
-
-/// Metres of crater under which a column still counts as undug, for its colour.
-pub const UNDUG: f32 = 0.05;
 
 /// Cells a level op clears above its height.
 pub const LEVEL_UP: i32 = 16;

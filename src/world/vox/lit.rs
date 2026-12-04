@@ -2,6 +2,7 @@
 //! colliders drawn for them, and the work still running off the main thread.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use avian3d::prelude::*;
 use bevy::math::DVec3;
@@ -106,9 +107,15 @@ pub fn meshed(view: &View, site: &Site, brick: IVec3) -> Option<Shape> {
     shape(&contour(view, brick), site, &view.base)
 }
 
-/// Brings region `key` of `body` on `globe` to life at `site` and meshes every brick of its footprint.
-pub fn warmed(globe: &Globe, body: BodyId, region: &Region, site: Site) -> (Live, Shapes) {
-    let live = Live::warm(globe, body, region, site);
+/// Brings region `key` of `body` on `globe` to life at `site` against footprints `feet` of it and the
+/// regions around it, and meshes every brick of its footprint.
+pub fn warmed(
+    globe: &Arc<Globe>,
+    body: BodyId,
+    (region, feet): (&Region, [u64; 9]),
+    site: Site,
+) -> (Live, Shapes) {
+    let live = Live::warm(globe, body, (region, feet), site);
     let drawn = live
         .bricks
         .keys()

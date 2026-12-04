@@ -39,6 +39,10 @@ mod tests_op;
 mod tests_region;
 #[cfg(test)]
 mod tests_save;
+#[cfg(test)]
+mod tests_seam;
+#[cfg(test)]
+mod tests_top;
 
 use bevy::prelude::*;
 

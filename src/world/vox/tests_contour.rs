@@ -13,8 +13,7 @@ struct Cut(Op);
 impl Field for Cut {
     /// Returns the ground under height ten with the box taken out.
     fn point(&self, p: IVec3) -> (i8, u8) {
-        let ground = ((p.y - 10) * STEPS).clamp(-127, 127) as i8;
-        self.0.edit(p, (ground, 0))
+        self.0.edit(p, self.ground(p))
     }
 
     /// Returns true: every column is drawn.
@@ -25,6 +24,11 @@ impl Field for Cut {
     /// Returns the height of the ground.
     fn floor(&self, _: f32, _: f32) -> f32 {
         10.0
+    }
+
+    /// Returns the ground under height ten.
+    fn ground(&self, p: IVec3) -> (i8, u8) {
+        (((p.y - 10) * STEPS).clamp(-127, 127) as i8, 0)
     }
 }
 

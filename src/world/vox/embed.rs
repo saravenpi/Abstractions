@@ -45,18 +45,37 @@ fn placed(lattice: &Lattice, site: &Site) -> (Vec<Vec3>, Vec<Vec3>) {
     lattice.at.iter().map(on).unzip()
 }
 
-/// Returns the surface of `tris` over `at` and `uv` with a vertex of its own for each corner of each
-/// triangle and the normal of the triangle on all three: flat faces, lit as the height field around them
-/// is, so that the dug ground and the ground it is cut out of take the light the same way.
-fn faceted(at: &[Vec3], uv: &[[f32; 2]], tris: &[[u32; 3]], up: &[Vec3]) -> Facets {
-    let mut flat = Facets::default();
-    for tri in tris {
+/// A triangle drawn: its three vertices, its colour lookup and the normal it is lit with.
+type Facet = ([u32; 3], [f32; 2], Vec3);
+
+/// Returns the triangles of `lattice` placed at `at`, each with one colour, that of the ground under its
+/// middle, and the normal of its face, or `up` at its first corner where it has none. One colour and one
+/// plane per triangle, read where the 2 m triangle it lies in is read, is how the chunk mesh draws ground:
+/// the undug top and the height field around it take the light and the paint the same way.
+fn facets(lattice: &Lattice, base: &Base, (at, up): (&[Vec3], &[Vec3])) -> Vec<Facet> {
+    let facet = |tri: &[u32; 3]| {
         let [a, b, c] = tri.map(|i| at[i as usize]);
+        let middle = tri.iter().map(|i| lattice.at[*i as usize]).sum::<Vec3>() / 3.0;
+        let stuff = tri
+            .iter()
+            .map(|i| lattice.stuff[*i as usize])
+            .min()
+            .unwrap_or(0);
         let face = (b - a).cross(c - a).normalize_or(up[tri[0] as usize]);
+        (*tri, base.colour(stuff, middle.x, middle.z), face)
+    };
+    lattice.tris.iter().map(facet).collect()
+}
+
+/// Returns the surface of `drawn` over `at` with a vertex of its own for each corner of each triangle:
+/// flat faces.
+fn faceted(at: &[Vec3], drawn: &[Facet]) -> Facets {
+    let mut flat = Facets::default();
+    for (tri, uv, face) in drawn {
         for i in tri.map(|i| i as usize) {
             flat.at.push(at[i]);
-            flat.uv.push(uv[i]);
-            flat.normal.push(face);
+            flat.uv.push(*uv);
+            flat.normal.push(*face);
         }
     }
     flat
@@ -73,30 +92,31 @@ struct Facets {
     normal: Vec<Vec3>,
 }
 
-/// Returns the triangles of a skirt hung under every edge of `tris` that lies on the seam, facing both
-/// ways, adding its lower vertices to `at`, `uv` and `up`.
+/// Returns the triangles of a skirt hung under every edge of `drawn`, the triangles of `lattice`, that
+/// lies on the seam, facing both ways with the colour and the normal of the triangle it hangs from,
+/// adding its lower vertices to `at` and `up`.
 fn skirt(
     lattice: &Lattice,
-    (at, uv, up): (&mut Vec<Vec3>, &mut Vec<[f32; 2]>, &mut Vec<Vec3>),
-) -> Vec<[u32; 3]> {
-    let mut tris = Vec::new();
-    for tri in &lattice.tris {
+    drawn: &[Facet],
+    (at, up): (&mut Vec<Vec3>, &mut Vec<Vec3>),
+) -> Vec<Facet> {
+    let mut hung = Vec::new();
+    for (tri, uv, face) in drawn {
         for (a, b) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
             if !(lattice.seam[a as usize] && lattice.seam[b as usize]) {
                 continue;
             }
-            let low = at.len() as u32;
+            let (la, lb) = (at.len() as u32, at.len() as u32 + 1);
             for i in [a as usize, b as usize] {
-                let hung = (at[i] - up[i] * SKIRT, uv[i], up[i]);
-                at.push(hung.0);
-                uv.push(hung.1);
-                up.push(hung.2);
+                let low = (at[i] - up[i] * SKIRT, up[i]);
+                at.push(low.0);
+                up.push(low.1);
             }
-            let (la, lb) = (low, low + 1);
-            tris.extend([[a, lb, b], [a, la, lb], [a, b, lb], [a, lb, la]]);
+            let sides = [[a, lb, b], [a, la, lb], [a, b, lb], [a, lb, la]];
+            hung.extend(sides.map(|side| (side, *uv, *face)));
         }
     }
-    tris
+    hung
 }
 
 /// Returns the mesh of the flat faces `flat`, with the attributes the ground material reads.
@@ -122,17 +142,16 @@ pub fn shape(lattice: &Lattice, site: &Site, base: &Base) -> Option<Shape> {
         return None;
     }
     let (mut at, mut up) = placed(lattice, site);
-    let colour = |(p, m): (&Vec3, &u8)| base.colour(*m, p.x, p.z);
-    let mut uv: Vec<[f32; 2]> = lattice.at.iter().zip(&lattice.stuff).map(colour).collect();
     let collider = Collider::trimesh_with_config(
         at.clone(),
         lattice.tris.clone(),
         TrimeshFlags::FIX_INTERNAL_EDGES,
     );
-    let hung = skirt(lattice, (&mut at, &mut uv, &mut up));
-    let tris: Vec<[u32; 3]> = lattice.tris.iter().chain(&hung).copied().collect();
+    let mut drawn = facets(lattice, base, (&at, &up));
+    let hung = skirt(lattice, &drawn, (&mut at, &mut up));
+    drawn.extend(hung);
     Some(Shape {
-        mesh: mesh(faceted(&at, &uv, &tris, &up)),
+        mesh: mesh(faceted(&at, &drawn)),
         collider,
     })
 }

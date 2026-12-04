@@ -50,6 +50,16 @@ impl Vox {
         self.cuts.get(&body).cloned().unwrap_or_default()
     }
 
+    /// Returns the footprints of region `key` of `body` and of the eight regions around it on its face,
+    /// region `(x, z)` leaves away at `(x + 1) * 3 + z + 1`: none where a region does not exist.
+    pub fn feet(&self, body: BodyId, key: RegionKey) -> [u64; 9] {
+        std::array::from_fn(|at| {
+            let by = IVec2::new(at as i32 / 3 - 1, at as i32 % 3 - 1);
+            self.region(body, key.beside(by))
+                .map_or(0, |region| region.foot)
+        })
+    }
+
     /// Writes `op` into region `key` of `body` and grows its footprint by `foot`, as a carve that split
     /// across regions or a peer that sent it does. Nothing else is read: the op is already in the lattice
     /// of that region.

@@ -10,7 +10,7 @@ use super::base::Base;
 use super::brick::{Brick, holding, origin};
 use super::grid::Field;
 use super::op::Op;
-use super::region::holds;
+use super::region::opens;
 
 /// The parts of a region one brick is meshed from.
 #[derive(Clone)]
@@ -21,8 +21,8 @@ pub struct View {
     pub bricks: HashMap<IVec3, Arc<Brick>>,
     /// The ops of the region with a shape, for the points no brick holds.
     pub ops: Arc<Vec<Op>>,
-    /// The footprint of the region.
-    pub foot: u64,
+    /// The footprints of the region and of the regions around it, as [`super::region::side`] orders them.
+    pub feet: [u64; 9],
 }
 
 /// Returns the point `p` of the ground `base` once every op of `ops` that reaches it is applied.
@@ -39,7 +39,7 @@ pub fn replayed(base: &Base, ops: &[Op], p: IVec3) -> (i8, u8) {
 impl View {
     /// Returns the view of brick `brick` and its neighbours out of `bricks`.
     pub fn around(
-        (base, ops, foot): (&Arc<Base>, &Arc<Vec<Op>>, u64),
+        (base, ops, feet): (&Arc<Base>, &Arc<Vec<Op>>, [u64; 9]),
         bricks: &HashMap<IVec3, Arc<Brick>>,
         brick: IVec3,
     ) -> Self {
@@ -50,7 +50,7 @@ impl View {
             base: base.clone(),
             bricks: held.collect(),
             ops: ops.clone(),
-            foot,
+            feet,
         }
     }
 }
@@ -65,13 +65,19 @@ impl Field for View {
         }
     }
 
-    /// Returns true when the footprint holds the column.
+    /// Returns true when the footprint of the region, or of the region beside it that holds the column,
+    /// holds it: a column the region beside draws is no seam.
     fn open(&self, column: IVec2) -> bool {
-        holds(self.foot, column)
+        opens(&self.feet, column)
     }
 
     /// Returns the height of the ground the region starts from.
     fn floor(&self, x: f32, z: f32) -> f32 {
         self.base.floor(x, z)
+    }
+
+    /// Returns the point of the ground the region starts from.
+    fn ground(&self, p: IVec3) -> (i8, u8) {
+        self.base.sample(p)
     }
 }

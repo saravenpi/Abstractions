@@ -3,7 +3,7 @@
 
 /// Least seconds of wind-up of any attack. A player reads a cue and starts to move in about a quarter
 /// second, and a wind-up and strike of under a third of a second cannot be read at all.
-pub const WIND_FLOOR: f32 = 0.4;
+pub const WIND_FLOOR: f32 = 0.5;
 
 /// Least seconds a blow can land in.
 pub const ACTIVE_FLOOR: f32 = 0.1;
@@ -23,10 +23,10 @@ pub const ROLL: f32 = 7.31;
 pub const TRACK: f32 = 0.7;
 
 /// Seconds an animal backs off after its attack before it may ask for a turn again.
-pub const BACK_OFF: f32 = 1.4;
+pub const BACK_OFF: f32 = 0.9;
 
 /// Seconds an animal holds a turn without attacking before it gives it up.
-pub const PATIENCE: f32 = 5.0;
+pub const PATIENCE: f32 = 3.5;
 
 /// Metres past its strike a waiting animal keeps from the robot, and more per metre of its body.
 pub const RING: (f32, f32) = (2.0, 0.5);
@@ -35,13 +35,13 @@ pub const RING: (f32, f32) = (2.0, 0.5);
 pub const BACK: f32 = 2.0;
 
 /// Share of its top speed a waiting animal circles at.
-pub const CIRCLE: f32 = 0.3;
+pub const CIRCLE: f32 = 0.45;
 
 /// Seconds a waiting animal circles one way before it turns about.
-pub const SWAP: f32 = 2.5;
+pub const SWAP: f32 = 1.8;
 
 /// Seconds between two feints of a waiting animal, and seconds a feint lasts.
-pub const FEINT: (f32, f32) = (3.2, 0.6);
+pub const FEINT: (f32, f32) = (2.2, 0.6);
 
 /// Metres past its strike a feint steps in to.
 pub const FEINT_HOLD: f32 = 0.6;

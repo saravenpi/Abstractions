@@ -36,6 +36,8 @@ pub struct Brace {
     pub claw: f32,
     /// Radians the tail swings to the right about its root.
     pub lash: f32,
+    /// Radians the tail lifts about its root, tip up; negative whips it down.
+    pub flick: f32,
     /// How far the jaw opens for a bite, 0 shut to 1 wide.
     pub gape: f32,
     /// Metres per metre ahead the thrown head drops more than at ease, to go for a target lower than

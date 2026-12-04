@@ -87,44 +87,48 @@ pub const CUT_RANGE: f32 = 3.5;
 pub const CUT_SLACK: f32 = 0.25;
 
 /// How far the hips drop in the wind-up of an attack of full commitment, as a share of the hip height.
-pub const CROUCH: f32 = 0.25;
+pub const CROUCH: f32 = 0.42;
 
 /// Metres of a body length that the weight moves back in the wind-up of an attack of full commitment,
 /// and forward again as it is thrown.
-pub const WEIGHT: f32 = 0.18;
+pub const WEIGHT: f32 = 0.3;
 
 /// Radians a rearing body pitches nose up in the wind-up of a trample, and of a downward swipe.
-pub const REAR: [f32; 2] = [0.6, 0.3];
+pub const REAR: [f32; 2] = [0.8, 0.45];
 
 /// Radians the head end drops in the wind-up of a charge and of a lunge, nose down.
-pub const DUCK: [f32; 2] = [0.15, 0.1];
+pub const DUCK: [f32; 2] = [0.3, 0.2];
 
 /// Radians a body turns its flank to the target in the wind-up of a tail sweep, and swings its hips
 /// back through in the blow.
-pub const FLANK: f32 = 0.5;
+pub const FLANK: f32 = 0.75;
 
 /// Radians a body is pitched forward, off balance, at the start of its recovery for a full
 /// commitment.
-pub const OFF_BALANCE: f32 = 0.2;
+pub const OFF_BALANCE: f32 = 0.32;
 
 /// Commitment of each attack, in the order of [`super::kinds::Kind`]: how much of its body goes into
 /// it, from 0 to 1. A charge throws the whole weight, a bite only the head.
-pub const COMMIT: [f32; 6] = [1.0, 0.3, 0.6, 0.5, 0.4, 0.8];
+pub const COMMIT: [f32; 6] = [1.0, 0.55, 0.75, 0.7, 0.6, 0.9];
 
 /// Radians a bite or a lunge draws the neck back about its root in the wind-up, head up and back.
-pub const DRAW_BACK: f32 = 0.4;
+pub const DRAW_BACK: f32 = 0.7;
 
 /// Radians a charge drops the head about the root of the neck, horns forward.
-pub const HEAD_DOWN: f32 = 0.35;
+pub const HEAD_DOWN: f32 = 0.5;
 
 /// How high a swipe lifts the forefoot and how far ahead it strikes, as shares of the leg.
-pub const PAW: [f32; 2] = [0.45, 0.8];
+pub const PAW: [f32; 2] = [0.7, 0.9];
 
 /// How high a trample lifts the forefeet and how far ahead it stamps them down, as shares of the leg.
 pub const STAMP: [f32; 2] = [0.5, 0.25];
 
+/// Radians the tail lifts in the wind-up of an attack the tail does not make, to balance the body,
+/// and the share of it the tail whips down past rest as the blow is thrown.
+pub const FLICK: (f32, f32) = (0.55, 0.6);
+
 /// Radians a tail sweep cocks the tail to one side in the wind-up and sweeps it through to the other.
-pub const LASH: f32 = 0.45;
+pub const LASH: f32 = 0.7;
 
 /// Body lengths from the forefeet the ring of dust of a stomp runs before it dies.
 pub const WAVE_REACH: f32 = 1.35;

@@ -3,7 +3,7 @@
 
 /// Size of the counter-move at the start of a wind-up: the load dips below rest by about a quarter of
 /// this, the other way, before it builds. Unitless.
-pub const COUNTER: f32 = 0.45;
+pub const COUNTER: f32 = 0.6;
 
 /// Share of the load a held wind-up gives up as it trembles, and the tremble in hertz: a muscle held
 /// at its limit shivers.
@@ -11,11 +11,11 @@ pub const TREMBLE: (f32, f32) = (0.06, 7.0);
 
 /// Share of the strike a part goes past its strike pose before it springs back: this plan's start
 /// value, between 5 and 15 percent, to tune on the probe.
-pub const OVERSHOOT: f32 = 0.1;
+pub const OVERSHOOT: f32 = 0.15;
 
 /// Share of the recovery the body stays thrown out, swinging about its strike pose, before it comes
 /// home.
-pub const LULL: f32 = 0.25;
+pub const LULL: f32 = 0.4;
 
 /// Share of a strike a feint throws, and the seconds it takes at least: a checked lunge.
 pub const FEINT: (f32, f32) = (0.3, 0.12);

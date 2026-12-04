@@ -27,7 +27,7 @@ use crate::fauna::shelter::Struck;
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::space::{Anchor, Placed};
-use crate::world::{Chunks, Terrain};
+use crate::world::{Chunks, SolidGround};
 
 /// A ring of dust running out over the ground from where the forefeet of a stomp landed.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -49,7 +49,8 @@ pub struct Wave {
 pub struct Shock<'w, 's> {
     commands: Commands<'w, 's>,
     time: Res<'w, Time>,
-    terrain: Res<'w, Terrain>,
+    /// The solid ground the rings lie on.
+    ground: SolidGround<'w>,
     chunks: Option<Res<'w, Chunks>>,
     anchor: Res<'w, Anchor>,
     meshes: ResMut<'w, Assets<Mesh>>,

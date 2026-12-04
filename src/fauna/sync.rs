@@ -21,7 +21,7 @@ use crate::life::herd::Ledger;
 use crate::life::hunt::Carcass;
 use crate::life::{Life, Species};
 use crate::space::Placed;
-use crate::world::{Chunks, Terrain};
+use crate::world::{Chunks, Solid, Terrain};
 
 /// Maximum forward extrapolation window (seconds) beyond a snapshot timestamp.
 const LEAD_MAX: f64 = 0.35;
@@ -223,7 +223,7 @@ fn snap_follower(
 /// owner stands, the follower keeps the owner's heading and only shuffles onto its place, so a small
 /// error never turns the whole body around.
 pub(super) fn follow(
-    (terrain, chunks, heights): (&Terrain, Option<&Chunks>, &super::ground::Heights),
+    (solid, chunks, heights): (&Solid, Option<&Chunks>, &super::ground::Heights),
     (beast, placed): (&mut Beast, &mut Placed),
     (species, parts): (&Species, &mut Parts),
     (target, time, dt): (&SyncTarget, f64, f32),
@@ -243,7 +243,7 @@ pub(super) fn follow(
         .distance(goal_planet)
         <= f64::from(SNAP_DIST);
     if close && beast.motion.root.at.xz().length() > DRIFT {
-        refit(terrain, (beast, placed));
+        refit(solid.terrain(), (beast, placed));
     }
     let is_ground = grounded(species.body.locomotion);
     let goal_local = beast.spot.local(goal_planet);
@@ -257,7 +257,7 @@ pub(super) fn follow(
     if out_of_spot || gap > SNAP_DIST {
         let respot = out_of_spot || gap > RESITE_DIST;
         snap_follower(
-            terrain,
+            solid.terrain(),
             (beast, placed),
             &species.body,
             (goal_planet, vel_planet, fwd_planet),
@@ -283,9 +283,9 @@ pub(super) fn follow(
             excite: target.excite,
             detail: pace.detail,
         };
-        let slant = spot.slant(terrain, beast.motion.root.at.xz());
-        let drawn = |x: f32, z: f32| heights.drawn(terrain, chunks, x, z);
-        let ground = |p: Vec2| spot.ground_near(terrain, (&slant, p), drawn);
+        let slant = spot.slant(solid.terrain(), beast.motion.root.at.xz());
+        let drawn = |x: f32, z: f32| heights.drawn(solid, chunks, x, z);
+        let ground = |p: Vec2| spot.ground_near(solid.terrain(), (&slant, p), drawn);
         let was = beast.motion.root.yaw.at;
         beast.motion.step(&species.body, &drive, &ground, dt);
         if vel_mag <= STILL_VEL {

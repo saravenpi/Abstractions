@@ -16,7 +16,7 @@ use crate::home::Base;
 use crate::render::{DayClock, daylight, smoothstep};
 use crate::space::{Anchor, Target};
 use crate::wind::{Thickness, Wind};
-use crate::world::{SEA_LEVEL, Terrain};
+use crate::world::{SEA_LEVEL, SolidGround, Terrain};
 
 /// Most respawns, and so terrain lookups, in one frame.
 const MAX_RESPAWNS: usize = 24;
@@ -30,6 +30,7 @@ pub struct Env<'w> {
     air: Res<'w, Thickness>,
     clock: Res<'w, DayClock>,
     terrain: Res<'w, Terrain>,
+    ground: SolidGround<'w>,
     anchor: Res<'w, Anchor>,
     eye: Res<'w, Eye>,
     pool: Res<'w, Pool>,
@@ -162,7 +163,7 @@ pub fn step(
 ) {
     let air = Air::around(env.wind.velocity().length(), env.air.0, &env.sensed.sky);
     env.sensed.bypass_change_detection().shed.weigh(&air);
-    let ground = Ground::new(&env.anchor, &env.terrain, &env.eye);
+    let ground = Ground::new(&env.anchor, env.ground.solid(), &env.eye);
     let mut budget = MAX_RESPAWNS;
     let mut rng = *env.rng;
     let mut spawn = spawner(&env, ground, &mut rng);

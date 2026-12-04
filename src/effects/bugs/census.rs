@@ -26,7 +26,8 @@ use crate::space::{Anchor, Clock, Frame};
 use crate::universe::NO_AIR;
 use crate::universe::hash::mix;
 use crate::wind::Wind;
-use crate::world::{Globe, Terrain};
+use crate::world::digs::Digs;
+use crate::world::{Globe, Solid, Terrain};
 
 /// Metres under the ground under it from which the camera counts as in a cave.
 const UNDER: f32 = 2.0;
@@ -53,6 +54,8 @@ pub struct Census<'w, 's> {
     anchor: Option<Res<'w, Anchor>>,
     /// The ground under the camera, on a planet.
     terrain: Option<Res<'w, Terrain>>,
+    /// The holes dug in the ground.
+    digs: Option<Res<'w, Digs>>,
     /// The camera this frame.
     eye: Res<'w, Eye>,
     /// The weather and the plants around the camera.
@@ -207,8 +210,12 @@ pub fn census(mut c: Census, mut wants: Local<Vec<Want>>) {
     };
     let globe = terrain.globe().clone();
     arrive(&mut c, &globe);
-    let eye = *c.eye;
-    let ground = Ground::new(&anchor, &terrain, &eye);
+    let (eye, digs) = (*c.eye, c.digs.as_deref().cloned());
+    let ground = Ground::new(
+        &anchor,
+        Solid::under(&terrain, &anchor, digs.as_ref()),
+        &eye,
+    );
     let clime = clime(&c, &ground, &globe);
     let level = c
         .settings

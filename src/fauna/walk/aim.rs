@@ -29,7 +29,7 @@ pub(super) fn aim(ctx: &Ctx, beast: &Beast, species: &Species) -> Aim {
     if let Some(cave) = beast.cave {
         return cave.roam(beast.lead.key(), ctx.time);
     }
-    let radius = ctx.terrain.globe().radius();
+    let radius = ctx.solid.terrain().globe().radius();
     if let Some(den) = beast.wits.den {
         return Aim {
             place: beast.spot.local(den * radius),
@@ -69,7 +69,7 @@ pub(super) fn pace(ctx: &Ctx, beast: &Beast, species: &Species) -> Pace {
     let nearest = ctx.robots.iter().copied().min_by(dist).unwrap_or(here);
     let kept = beast.motion.detail == Some(Detail::Full);
     let near = close(here.distance(nearest), species.body.length, kept);
-    let globe = ctx.terrain.globe();
+    let globe = ctx.solid.terrain().globe();
     let level = globe.radius() + f64::from(globe.sea_level());
     let rise = beast.spot.rise(beast.motion.root.at.xz(), level);
     let wet = globe.has_sea() && beast.cave.is_none();

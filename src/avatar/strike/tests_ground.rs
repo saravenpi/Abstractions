@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::javelin::{Ground, Planet, cross};
 use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
-use crate::world::Terrain;
+use crate::world::{Solid, Terrain};
 
 /// A step that ends a metre under the drawn ground meets it on the ground, with the local up as its
 /// normal on flat land; a step a metre over it flies on.
@@ -22,7 +22,7 @@ fn a_spear_under_the_ground_lands_on_it() {
     };
     let ground = Planet {
         anchor: &anchor,
-        terrain: &terrain,
+        solid: Solid::new(&terrain, None, None),
         chunks: None,
     };
     let (x, z) = (40.0, -25.0);

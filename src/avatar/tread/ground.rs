@@ -11,7 +11,7 @@ use crate::audio::StepSurface;
 use crate::home::Base;
 use crate::space::{Anchor, Location};
 use crate::weather::Weather;
-use crate::world::{Biome, Surface, Terrain};
+use crate::world::{Biome, SolidGround, Surface, Terrain};
 
 /// The world around the feet.
 #[derive(SystemParam)]
@@ -20,6 +20,8 @@ pub struct Site<'w> {
     pub time: Res<'w, Time>,
     /// The ground.
     pub terrain: Res<'w, Terrain>,
+    /// The solid ground, dug where it was dug: a foot in a hole stands on its floor, not raised.
+    pub solid: SolidGround<'w>,
     /// The frame of the render anchor.
     pub anchor: Res<'w, Anchor>,
     /// The planet the player is on.
@@ -85,7 +87,7 @@ pub fn natural(terrain: &Terrain, feet: Vec3, rain: f32) -> Option<(StepSurface,
 pub fn footing(site: &Site, feet: Vec3) -> Option<(StepSurface, f32)> {
     let (terrain, at) = (&*site.terrain, site.anchor.to_frame(feet));
     let chart = terrain.locate(at);
-    let raised = chart.y - terrain.height(chart.x, chart.z) > RAISED;
+    let raised = chart.y - site.solid.solid().floor(chart) > RAISED;
     let rain = site.weather.as_ref().map_or(0.0, |weather| weather.rain);
     let base = site
         .base

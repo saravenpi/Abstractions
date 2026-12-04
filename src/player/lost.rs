@@ -17,7 +17,7 @@ use crate::gear::Gear;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, on_foot, up};
 use crate::view::{Cut, ViewSet};
-use crate::world::{Terrain, caves};
+use crate::world::{SolidGround, Terrain, caves};
 
 /// Gap in metres left between the feet and the collider a rescued body is stood on.
 const LIFT: f32 = 0.05;
@@ -72,7 +72,12 @@ type Lost = (
 );
 
 /// What a rescue reads of the world.
-type Ground<'w> = (Res<'w, Anchor>, Res<'w, Terrain>, Res<'w, Time>);
+type Ground<'w> = (
+    Res<'w, Anchor>,
+    Res<'w, Terrain>,
+    Res<'w, Time>,
+    SolidGround<'w>,
+);
 
 /// Returns the render position of the centre of a body stood on the collider under render
 /// position `back`, or nothing when no collider is loaded there.
@@ -111,7 +116,7 @@ fn strand(commands: &mut Commands, entity: Entity, left: Option<Stranded>) {
 /// position is never written: it would break the physics of the body. The camera of the local body
 /// cuts when it is moved there and when it stands.
 pub(super) fn recover(
-    (anchor, terrain, time): Ground,
+    (anchor, terrain, time, under): Ground,
     floor: Floor,
     mut rescues: ResMut<Rescues>,
     mut player: Query<Lost, With<Player>>,
@@ -120,7 +125,7 @@ pub(super) fn recover(
     for (entity, id, mut transform, mut motion, mut gear, home, stranded) in &mut player {
         let held = stranded.map(|held| anchor.to_render(held.0));
         let at = transform.translation;
-        let sunk = || rescue(&anchor, &terrain, at, home.0);
+        let sunk = || rescue(&anchor, &under.solid(), at, home.0);
         let lost = held.or_else(|| sunk().filter(|_| !sheltered(&floor, &anchor, &terrain, at)));
         let Some(back) = lost.filter(|back| back.is_finite()) else {
             continue;

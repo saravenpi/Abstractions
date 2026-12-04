@@ -30,14 +30,14 @@ use crate::render::{DayClock, daylight};
 use crate::space::Clock;
 use crate::universe::BodyId;
 use crate::wind::Wind;
-use crate::world::Terrain;
+use crate::world::SolidGround;
 
 /// What the senses read and write.
 #[derive(SystemParam)]
 pub struct Sense<'w, 's> {
     clock: Res<'w, Clock>,
     time: Res<'w, Time>,
-    terrain: Res<'w, Terrain>,
+    ground: SolidGround<'w>,
     shelter: Shelter<'w>,
     wind: Option<Res<'w, Wind>>,
     herds: Res<'w, Herds>,
@@ -80,7 +80,7 @@ pub struct Scratch {
 
 /// Senses the threats of every drawn animal and sets its stance.
 pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
-    let globe = s.terrain.globe().clone();
+    let globe = s.ground.solid().terrain().globe().clone();
     let (Some(life), Ok((me, robot))) = (globe.life(), s.robot.single()) else {
         return;
     };
@@ -91,7 +91,7 @@ pub fn sense(mut s: Sense, mut scratch: Local<Scratch>) {
     ready(&s, &mut scratch, life, (me, at, now));
     let scratch = &mut *scratch;
     let ctx = Ctx {
-        terrain: &s.terrain,
+        solid: s.ground.solid(),
         herds: &s.herds.herds,
         time: s.clock.seconds,
         dt: s.time.delta_secs().min(MAX_STEP) * SENSE_EVERY as f32,
@@ -125,7 +125,7 @@ fn turn(entity: Entity, frame: u32) -> bool {
 /// around the local robot `me` at planet position `at` at game second `now`, and, every third frame,
 /// the alarms of the last three.
 fn ready(s: &Sense, scratch: &mut Scratch, life: &Life, (me, at, now): (Entity, DVec3, f32)) {
-    if s.terrain.is_changed() {
+    if s.ground.changed() {
         scratch.heights.clear();
     }
     land(&mut scratch.landed, footing(&s.shelter.anchor), at, now);

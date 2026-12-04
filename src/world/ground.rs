@@ -12,6 +12,7 @@ use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, Tex
 use bevy::shader::ShaderRef;
 
 mod season;
+mod solid;
 
 use super::blades::TurfUniform;
 use super::props::PropAssets;
@@ -19,6 +20,7 @@ use super::sea::OFFING_TEXELS;
 use crate::render::{CloudShade, PlaceLight, PlaceLit, PlaceUniform, SeasonLight, SeasonLit};
 
 pub use season::season_map;
+pub use solid::{Solid, SolidGround};
 
 /// Texel of the light texture that holds the wind gusts over the turf, after the open sea: how far the gusts
 /// have drifted along the two chart axes in metres, wrapped to the period of the turf, and how strong they

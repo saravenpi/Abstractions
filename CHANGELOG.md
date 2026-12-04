@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-04
+
+### Fixed
+
+- A robot with a hurt leg no longer walks as if tilted. The limp bent the hurt leg after its foot was planted, so the boot sank up to 8 cm into the ground and the other one stood on it. The hurt leg still strides shorter, and both boots now stay on the ground. Other players limp the same way.
+
 ## [0.15.1] - 2026-12-04
 
 ### Fixed

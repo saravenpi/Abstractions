@@ -52,7 +52,7 @@ fn the_pose_blends_between_records() {
 
 /// Returns the track of a robot that sits, drawn by the puppet `robot`.
 fn sitting(robot: Entity) -> Track<RobotBody> {
-    let mut track = Track::new(wire::Frame::Surface(Default::default()));
+    let mut track = Track::<RobotBody>::new(wire::Frame::Surface(Default::default()));
     let rank = Mode::ALL.iter().position(|mode| *mode == Mode::Seated);
     track.latest.mode = rank.expect("a seated mode") as u8;
     track.puppet = Some(robot);

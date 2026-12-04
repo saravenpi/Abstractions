@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Four-legged animals move their bodies like animals. The hips and the chest bob as two balls out of step, each dropping as its own legs take the weight, so the back rocks between them; the head bobs less than the chest, a little after it, and stays level. At a gallop the back arches and stretches with the stride, swinging the neck, the tail and the hips. Light animals bounce and heavy ones lumber with a flatter bob.
+
 ## [0.17.0] - 2026-12-04
 
 ### Added

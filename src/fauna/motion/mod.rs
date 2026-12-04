@@ -5,6 +5,7 @@
 //! copies [`Motion::pose`] onto the parts.
 
 pub mod beat;
+pub mod bounce;
 pub mod brace;
 mod carry;
 pub mod chain;
@@ -55,6 +56,8 @@ mod fixtures_life;
 pub(crate) mod fixtures_soft;
 #[cfg(test)]
 mod tests_bodies;
+#[cfg(test)]
+mod tests_bounce;
 #[cfg(test)]
 mod tests_carcass;
 #[cfg(test)]

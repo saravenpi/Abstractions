@@ -7,6 +7,7 @@
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::beat::Beat;
+use super::bounce::Bounce;
 use super::brace::Brace;
 use super::feet::Foot;
 use super::frame::chains;
@@ -76,6 +77,8 @@ pub struct Root {
     pub easing: f32,
     /// Metres the body sinks under its hold on its footfalls, negative down, and how fast.
     pub sink: Follow<f32>,
+    /// How the hips, the chest and the head of a walker bob over its feet, and how its back arches.
+    pub bounce: Bounce,
     /// Attitude of bodies that tilt into their way.
     pub tilt: Turn,
     /// Drawn place of the root this step.
@@ -135,6 +138,7 @@ impl Root {
             floor: at.y,
             easing: 0.0,
             sink: Follow::new(0.0, 0.0),
+            bounce: Bounce::default(),
             tilt: Turn::new(turn),
             place: at,
             turn,

@@ -80,8 +80,6 @@ pub enum Block {
 /// be drawn in a keycap.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Keys {
-    /// Boards the ship.
-    pub board: String,
     /// Lifts the ship off the ground.
     pub rise: String,
     /// Sends the ship to the selected place, or stops the route it flies.
@@ -92,7 +90,6 @@ impl Keys {
     /// Returns the names of the keys of the bindings `map`, as `labels` prints them, marked.
     pub fn of(map: &Keymap, labels: &KeyLabels) -> Keys {
         Keys {
-            board: mark(&labels.label(map.ship.board)),
             rise: mark(&labels.label(map.ship.rise)),
             go: mark(&labels.label(map.engage)),
         }
@@ -104,8 +101,8 @@ impl Block {
     pub fn words(self, keys: &Keys) -> String {
         match self {
             Block::OnFoot => format!(
-                "Board your ship first: walk to the hatch and press {}.",
-                keys.board
+                "Board your ship first: walk to the hatch and {} it.",
+                mark("Right click")
             ),
             Block::Landed => format!("Take off first: hold {}.", keys.rise),
             Block::Lost => format!(

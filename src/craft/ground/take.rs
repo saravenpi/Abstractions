@@ -11,15 +11,12 @@ use super::tune::CRUMB;
 use super::{Ground, Note, Shed, Thing};
 use crate::craft::{Burden, Pack};
 use crate::player::{Aimed, Interact, Verb};
-use crate::settings::{Persistent, Settings};
 use crate::space::Clock;
 
-/// What a take reads: the keys and their bindings, the action the interact key does, the thing
-/// aimed at, the things drawn on the ground, the mass the robot still carries and the universe time.
+/// What a take reads: the action the right mouse button does, the thing aimed at, the things
+/// drawn on the ground, the mass the robot still carries and the universe time.
 #[derive(SystemParam)]
 pub struct Hands<'w, 's> {
-    keys: Res<'w, ButtonInput<KeyCode>>,
-    settings: Res<'w, Persistent<Settings>>,
     interact: ResMut<'w, Interact>,
     aim: Res<'w, Aimed>,
     lying: Query<'w, 's, &'static Lies>,
@@ -58,7 +55,7 @@ pub(super) fn slot_room(ground: &Ground, pack: &Pack, id: u64) -> f32 {
     }
 }
 
-/// Offers to take the thing the robot looks at, and takes it when the interact key goes down while
+/// Offers to take the thing the robot looks at, and takes it when the right mouse button goes down while
 /// the prompt names the take, within the slots of the pack and the mass the robot still carries.
 /// A pack without a slot, or too heavy for it, says so in the banner.
 pub(super) fn take(
@@ -71,12 +68,11 @@ pub(super) fn take(
     };
     let grams = (lies.mass * 1e3).round() as u32;
     hands.interact.weighed(Verb::Take, lies.name, Some(grams));
-    let key = hands.settings.controls.keys.ship.board;
     let named = hands
         .interact
         .chosen()
         .is_some_and(|o| o.thing == lies.name);
-    if !named || !hands.interact.pressed(Verb::Take, &hands.keys, key) {
+    if !named || !hands.interact.pressed(Verb::Take) {
         return;
     }
     let slots = slot_room(&ground, &pack, lies.id);

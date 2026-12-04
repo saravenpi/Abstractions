@@ -1,4 +1,4 @@
-//! Carving: the interact key cuts the part of a carcass the robot looks at within its reach, with a
+//! Carving: the right mouse button cuts the part of a carcass the robot looks at within its reach, with a
 //! tool or bare hands, when the prompt names that cut and what it gives. The tool rule of the harvest
 //! decides what it gives, and the part is gone from the body for everyone who sees it, with all that
 //! hung on it: each of those pieces is harvested as a cut of its own.
@@ -20,19 +20,16 @@ use crate::life::body::hung;
 use crate::life::{Life, Species};
 use crate::player::{Aimed, Interact, Player, Verb};
 use crate::render::GameCamera;
-use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
 use crate::world::Terrain;
 
-/// What reads the key and the view: the camera, the local robot whose reach the cut is, the keys,
-/// their bindings, the action the interact key does, the tool in the hand and the thing aimed at.
+/// What reads the button and the view: the camera, the local robot whose reach the cut is, the
+/// action the right mouse button does, the tool in the hand and the thing aimed at.
 #[derive(SystemParam)]
 pub struct Eyes<'w, 's> {
     aim: Res<'w, Aimed>,
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     robots: Query<'w, 's, (&'static GlobalTransform, &'static PlayerId), With<Player>>,
-    keys: Res<'w, ButtonInput<KeyCode>>,
-    settings: Res<'w, Persistent<Settings>>,
     interact: ResMut<'w, Interact>,
     held: Option<Res<'w, Held>>,
 }
@@ -45,15 +42,14 @@ impl Eyes<'_, '_> {
     }
 
     /// Offers `cut` of a carcass of `species` of `life` on the planet `seed`, named with what it
-    /// gives with the tool in the hand, bare hands giving less, and returns true when the interact
-    /// key takes it now.
+    /// gives with the tool in the hand, bare hands giving less, and returns true when the right
+    /// mouse button takes it now.
     fn offer(&mut self, (life, seed): (&Life, u64), (species, cut): (&Species, Cut)) -> bool {
         let tool = self.held.as_deref().and_then(tool);
         let grams = harvest(life, seed, cut, tool).map(|stack| (stack.mass * 1e3).round() as u32);
         let name = named(species, usize::from(cut.part));
         self.interact.weighed(Verb::Carve, name, grams);
-        let key = self.settings.controls.keys.ship.board;
-        self.interact.pressed(Verb::Carve, &self.keys, key)
+        self.interact.pressed(Verb::Carve)
     }
 }
 
@@ -126,8 +122,8 @@ fn knife(species: &Species, index: usize, at: Vec3) -> Impact {
     impact(species, index, (at, CARVE.0, true), edge)
 }
 
-/// Offers to cut the part of the carcass the robot aims at, and cuts it when the interact key goes
-/// down while the prompt names that cut. The part leaves the body at once with all that hangs on it;
+/// Offers to cut the part of the carcass the robot aims at, and cuts it when the right mouse button
+/// goes down while the prompt names that cut. The part leaves the body at once with all that hangs on it;
 /// in a session their tissue enters the pack once the server gives it to this player.
 pub fn carve(
     mut eyes: Eyes,

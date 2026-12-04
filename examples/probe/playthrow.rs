@@ -105,13 +105,12 @@ fn flight(world: &mut World, play: &mut Play, held: u32) -> bool {
     held > 400
 }
 
-/// The rock: the planted javelin pulled out with the interact key, the robot 6 m from a rock, a
+/// The rock: the planted javelin pulled out with the right mouse button, the robot 6 m from a rock, a
 /// throw at it, and the shot of the javelin where it came to rest after glancing off.
 fn rock(world: &mut World, play: &mut Play, held: u32) -> bool {
-    let interact = bound(world, |s| s.controls.keys.ship.board);
     match held {
-        2 => key(world, interact, true),
-        3 => key(world, interact, false),
+        2 => mouse(world, MouseButton::Right, true),
+        3 => mouse(world, MouseButton::Right, false),
         8 => read(world, "after the pull"),
         _ => {}
     }

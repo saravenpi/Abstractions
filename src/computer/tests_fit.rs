@@ -155,7 +155,6 @@ fn every_measure_writes_its_unit() {
 #[test]
 fn the_go_sentences_fit_two_lines() {
     let keys = Keys {
-        board: "Num Enter".to_string(),
         rise: "Space".to_string(),
         go: "Num Enter".to_string(),
     };

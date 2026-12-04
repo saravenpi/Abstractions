@@ -9,18 +9,11 @@ use bevy::prelude::*;
 use super::leaving::boards;
 use super::rig::{FRAME, Game};
 use crate::player::{Interact, Player, Verb};
-use crate::settings::{Persistent, Settings};
 use crate::ship::{Hatch, Ship};
 use crate::space::{Anchor, Location, Travel, up};
 
 /// Filter of what moves and must not stop the probe ray: ships and the player.
 type Movers = Or<(With<Ship>, With<Player>)>;
-
-/// Returns the interact key.
-fn key(game: &Game) -> KeyCode {
-    let settings = game.app.world().resource::<Persistent<Settings>>();
-    settings.controls.keys.ship.board
-}
 
 /// Returns true while the prompt names leaving the ship.
 fn offered(game: &mut Game) -> bool {
@@ -44,12 +37,9 @@ fn gap(game: &mut Game) -> Option<f32> {
         .expect("the probe runs")
 }
 
-/// Presses the interact key for one frame and lets go of it after.
+/// Clicks the right mouse button for one frame and lets go of it after.
 fn tap(game: &mut Game) {
-    let key = key(game);
-    game.press(key);
-    game.step(1);
-    game.release(key);
+    game.use_click();
 }
 
 /// Stands the player beside the ship, then for 20, 30 and 60 frames a second and a press 0, 1

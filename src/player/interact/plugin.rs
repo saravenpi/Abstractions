@@ -1,4 +1,4 @@
-//! The plugin of the interact key: the resource and the system that settles the offers of each
+//! The plugin of the use button: the resource and the system that settles the offers of each
 //! frame before the systems of the next one read them.
 
 use bevy::prelude::*;

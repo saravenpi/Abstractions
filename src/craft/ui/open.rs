@@ -70,13 +70,13 @@ pub(super) fn toggle(
     }
 }
 
-/// Returns the tab the screen opens on: the pack, or Craft when the interact key `asked` for it
+/// Returns the tab the screen opens on: the pack, or Craft when the right mouse button `asked` for it
 /// at a station.
 pub fn first_pane(asked: bool) -> Pane {
     if asked { Pane::Craft } else { Pane::Pack }
 }
 
-/// Opens on the pack tab at its first row, or on Craft when the interact key asked for it at a
+/// Opens on the pack tab at its first row, or on Craft when the right mouse button asked for it at a
 /// station, keeps the intent and the focused card, and spawns the screen.
 pub(super) fn enter(
     mut bench: ResMut<Bench>,

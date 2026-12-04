@@ -20,12 +20,10 @@ pub fn reset(settings: &mut Settings, tab: Tab) {
     }
 }
 
-/// Returns the binds the ship tab shows: every key of the ship but boarding and the view key,
-/// which are on the controls tab.
+/// Returns the binds the ship tab shows: every key of the ship but the view key, which is on the
+/// controls tab.
 pub fn ship_only() -> impl Iterator<Item = Bind> {
-    Bind::SHIP
-        .into_iter()
-        .filter(|bind| ![Bind::Board, Bind::View].contains(bind))
+    Bind::SHIP.into_iter().filter(|bind| *bind != Bind::View)
 }
 
 /// Puts the keys of `binds` in `settings` back on those of `base`.

@@ -1,5 +1,5 @@
 //! How the thing the crosshair aims at is outlined: a light line around the outer border of what
-//! the interact key would use.
+//! the right mouse button would use.
 
 use serde::{Deserialize, Serialize};
 

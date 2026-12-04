@@ -34,8 +34,6 @@ pub struct ShipKeys {
     /// Spool the warp drive, or drop out of warp. Above the air of a planet, inside its lock
     /// sphere, start or stop the orbital cruise instead.
     pub warp: KeyCode,
-    /// Interact: board the ship or leave it, cut a part off a carcass, pull a spear out.
-    pub board: KeyCode,
     /// Switch the headlight in the nose on or off.
     pub headlight: KeyCode,
 }
@@ -56,7 +54,6 @@ impl Default for ShipKeys {
             assist: KeyCode::KeyZ,
             cut: KeyCode::KeyX,
             warp: KeyCode::KeyJ,
-            board: KeyCode::KeyF,
             headlight: KeyCode::KeyL,
         }
     }

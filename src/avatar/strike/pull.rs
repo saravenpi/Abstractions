@@ -15,7 +15,6 @@ use crate::craft::ground::MAGNET;
 use crate::fauna::Creature;
 use crate::player::{Aimable, Aimed, Interact, Player, Verb};
 use crate::render::GameCamera;
-use crate::settings::{Persistent, Settings};
 
 /// What the robot's reach reads: the players, the hands that are full and the animals.
 pub type Reach<'w, 's> = (
@@ -24,11 +23,9 @@ pub type Reach<'w, 's> = (
     Query<'w, 's, (), With<Creature>>,
 );
 
-/// What a take reads and writes: the keys, the settings that bind them, the pack, the action the
-/// interact key does and the thing aimed at.
+/// What a take reads and writes: the pack, the action the right mouse button does and the thing
+/// aimed at.
 type Hand<'w> = (
-    Res<'w, ButtonInput<KeyCode>>,
-    Res<'w, Persistent<Settings>>,
     Option<ResMut<'w, Pack>>,
     ResMut<'w, Interact>,
     Res<'w, Aimed>,
@@ -94,10 +91,10 @@ type Looking<'w, 's> = (
 );
 
 /// Offers to take the thrown tool the robot aims at, and gives it back to the robot when the
-/// interact key goes down while the prompt names that take.
+/// right mouse button goes down while the prompt names that take.
 pub fn pull(
     mut commands: Commands,
-    (keys, settings, mut pack, mut interact, aim): Hand,
+    (mut pack, mut interact, aim): Hand,
     (robot, camera, mut names): Looking,
     spears: Query<(Entity, &Spear, &GlobalTransform, Option<&ChildOf>)>,
     (players, full, creatures): Reach,
@@ -121,7 +118,7 @@ pub fn pull(
     let grams = (verb == Verb::Take).then(|| (spear.item.throw.mass * 1e3).round() as u32);
     interact.weighed(verb, name, grams);
     let mine = interact.chosen().is_some_and(|offer| offer.thing == name);
-    if mine && interact.pressed(verb, &keys, settings.controls.keys.ship.board) {
+    if mine && interact.pressed(verb) {
         take(&mut commands, body, spear, pack.as_deref_mut());
         commands.entity(entity).despawn();
     }

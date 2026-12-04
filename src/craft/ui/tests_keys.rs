@@ -172,7 +172,7 @@ fn every_press_has_a_hint() {
     }
 }
 
-/// The screen opens on the pack, and on Craft when the interact key asked at a station.
+/// The screen opens on the pack, and on Craft when the right mouse button asked at a station.
 #[test]
 fn the_interact_key_at_a_station_opens_the_craft_tab() {
     assert_eq!(first_pane(false), Pane::Pack);

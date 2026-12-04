@@ -54,8 +54,11 @@ pub(super) const FOOT_FIXED: [(&str, &str); 7] = [
 ];
 
 /// What the mouse does in the ship.
-pub(super) const SHIP_FIXED: [(&str, &str); 2] =
-    [("Mouse", "Look around"), ("Wheel", "Zoom camera")];
+pub(super) const SHIP_FIXED: [(&str, &str); 3] = [
+    ("Mouse", "Look around"),
+    ("Wheel", "Zoom camera"),
+    ("Right mouse", "Leave the landed ship"),
+];
 
 /// The bound keys that do more on foot: the words of the keys, the binding, and what they do.
 type Held = [(&'static str, fn(&Keymap) -> KeyCode, &'static str)];

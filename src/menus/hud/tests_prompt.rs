@@ -64,7 +64,6 @@ fn the_course_words_follow_the_route() {
         gap: None,
     };
     let key = &Keys {
-        board: "F".to_string(),
         rise: "Space".to_string(),
         go: "G".to_string(),
     };
@@ -79,18 +78,16 @@ fn the_course_words_follow_the_route() {
     let walking = words(&course(RouteStatus::Idle), false, key);
     assert_eq!(
         walking.block.as_deref(),
-        Some("Board your ship first: walk to the hatch and press F.")
+        Some("Board your ship first: walk to the hatch and \u{27E6}Right click\u{27E7} it.")
     );
 }
 
-/// Every action names itself and what it acts on, with what does it: on foot the right mouse
-/// button for those the interact key shares, the door and the repair station of the home base in
-/// the words they offer, the left mouse button held for stone; leaving the ship keeps the board
-/// key and a patch the mend key, as they are bound.
+/// Every action names itself and what it acts on, with what does it: the right mouse button for
+/// every use, leaving the ship included, the door and the repair station of the home base in the
+/// words they offer, the left mouse button held for stone, and a patch the mend key, as bound.
 #[test]
 fn every_offered_action_names_its_key_and_its_thing() {
     let mut keys = Keymap::default();
-    keys.ship.board = KeyCode::KeyT;
     keys.mend = KeyCode::KeyY;
     let said = |verb, thing| {
         let mut interact = Interact::default();
@@ -111,8 +108,8 @@ fn every_offered_action_names_its_key_and_its_thing() {
         assert_eq!(said(verb, thing), row(right, thing));
     }
     assert_eq!(said(Verb::Board, ""), row(right, "Board"));
-    let (leave, left) = (Cue::Key(KeyCode::KeyT), Cue::Mouse(MouseButton::Left));
-    assert_eq!(said(Verb::Leave, ""), row(leave, "Leave the ship"));
+    let left = Cue::Mouse(MouseButton::Left);
+    assert_eq!(said(Verb::Leave, ""), row(right, "Leave the ship"));
     assert_eq!(said(Verb::Stone, ""), row(left, "Break off stone"));
     assert_eq!(
         said(Verb::Mend, "Left arm"),
@@ -123,8 +120,7 @@ fn every_offered_action_names_its_key_and_its_thing() {
 /// A take names what it takes and its mass, in kilograms or in grams, on the right mouse button.
 #[test]
 fn a_take_names_the_thing_and_its_mass() {
-    let mut keys = Keymap::default();
-    keys.ship.board = KeyCode::KeyT;
+    let keys = Keymap::default();
     let flint = Offer {
         verb: Verb::Take,
         thing: "flint",
@@ -160,8 +156,7 @@ fn an_action_on_foot_beats_the_course() {
 /// the left one.
 #[test]
 fn a_cut_and_a_stone_name_themselves() {
-    let mut keys = Keymap::default();
-    keys.ship.board = KeyCode::KeyF;
+    let keys = Keymap::default();
     let cut = Offer {
         verb: Verb::Carve,
         thing: "thigh",
@@ -201,7 +196,7 @@ fn the_cap_names_the_key_as_the_layout_prints_it() {
     let typed = bevy::input::keyboard::Key::Character("a".into());
     learned.learn(keys.ship.turn_left, &typed);
     assert_eq!(learned.label(keys.ship.turn_left), "A");
-    assert_eq!(Keys::of(&keys, &learned).board, crate::ui::mark("F"));
+    assert_eq!(Keys::of(&keys, &learned).rise, crate::ui::mark("Space"));
     assert_eq!(Keys::of(&keys, &french).go, crate::ui::mark("G"));
     let stuck = Block::Landed.words(&Keys::of(&keys, &french));
     assert_eq!(stuck, "Take off first: hold \u{27E6}Space\u{27E7}.");

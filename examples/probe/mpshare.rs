@@ -1,5 +1,5 @@
 //! The two games share a stone: after the acts, `a` puts 2 kg of basalt down, `b` sees it on the
-//! ground, walks to it and takes it with the interact key, and `a` sees it gone. Each logs a line
+//! ground, walks to it and takes it with the right mouse button, and `a` sees it gone. Each logs a line
 //! `MP share` the script checks, and shoots what it sees.
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -76,8 +76,8 @@ fn giver(world: &mut World, into: f64) -> Act {
     Act::Wait
 }
 
-/// Stands `b` a metre from the stone at `at`, through its own eyes looking down at it, and presses
-/// the interact key while the prompt names the take.
+/// Stands `b` a metre from the stone at `at`, through its own eyes looking down at it, and clicks
+/// the right mouse button while the prompt names the take.
 fn reach_for(world: &mut World, at: DVec3, frame: u32) {
     let up = at.normalize();
     let side = up.cross(DVec3::X).normalize_or(DVec3::Z);
@@ -88,9 +88,8 @@ fn reach_for(world: &mut World, at: DVec3, frame: u32) {
         let pitch = (at - eye).normalize().dot(up).asin() as f32;
         stand(world, feet, at, pitch);
     }
-    let board = bound(world, |s| s.controls.keys.ship.board);
     let offered = world.resource::<Interact>().is(Verb::Take);
-    key(world, board, offered && frame % 6 < 3);
+    mouse(world, MouseButton::Right, offered && frame % 6 < 3);
     if offered && first(2) {
         info!("MP share b is offered the take");
     }

@@ -144,7 +144,7 @@ pub struct OpenChest {
 }
 
 /// Registers the stations: the sweep that finds the one aimed at, whenever the aim changes and
-/// now and then besides, and the interact key that opens the workshop screen there. Also puts
+/// now and then besides, and the right mouse button that opens the workshop screen there. Also puts
 /// the props this player broke in the pack, whoever settled the break.
 fn stations(app: &mut App) {
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));

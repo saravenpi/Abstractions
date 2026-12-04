@@ -1,4 +1,4 @@
-//! What can be aimed at, and what is: every thing the interact key uses carries [`Aimable`], and
+//! What can be aimed at, and what is: every thing the right mouse button uses carries [`Aimable`], and
 //! [`Aimed`] names the one the crosshair is on this frame. Only that one may offer its action.
 
 use bevy::prelude::*;

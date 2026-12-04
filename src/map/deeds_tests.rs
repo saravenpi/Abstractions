@@ -13,7 +13,6 @@ use crate::universe::Universe;
 /// Returns the names of the default keys.
 fn keys() -> Keys {
     Keys {
-        board: "F".to_string(),
         rise: "Space".to_string(),
         go: "G".to_string(),
     }

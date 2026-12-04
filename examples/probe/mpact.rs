@@ -10,27 +10,39 @@ const CROUCH: f64 = 40.0;
 /// Seconds the acting player walks forward.
 const WALKING: f64 = 20.0;
 
-/// Seconds into the phase the player first goes to the hatch, and the second it presses the
-/// board key.
+/// Seconds into the phase the player first goes to the hatch, and the second it clicks the right
+/// mouse button to board.
 const HATCH: (f64, f64) = (2.0, 6.0);
 
 /// Seconds into the phase between which the throttle is held.
 const THROTTLE: (f64, f64) = (10.0, 30.0);
 
 /// Seconds into the phase at which the acting player presses the key that cuts the engine, and
-/// the second it presses the board key to step out.
+/// the second it clicks the right mouse button to step out.
 const OUT: (f64, f64) = (32.0, 40.0);
 
 /// Seconds into the phase of each shot: the canopy up, the actor in the act, the end of it.
 const MARKS: [f64; 3] = [4.5, 12.0, 24.0];
 
-/// Sends `code` pressed or released, only when its state changes. `bit` says which key it is.
-fn hold(world: &mut World, bit: u32, code: KeyCode, down: bool) {
+/// What a held input is: a key, or the right mouse button that boards and steps out.
+#[derive(Clone, Copy)]
+enum Input {
+    /// A key of the keyboard.
+    Key(KeyCode),
+    /// The right mouse button.
+    Use,
+}
+
+/// Sends `input` pressed or released, only when its state changes. `bit` says which input it is.
+fn hold(world: &mut World, bit: u32, input: Input, down: bool) {
     let was = HELD.load(Ordering::Relaxed) & (1 << bit) != 0;
     if was == down {
         return;
     }
-    key(world, code, down);
+    match input {
+        Input::Key(code) => key(world, code, down),
+        Input::Use => mouse(world, MouseButton::Right, down),
+    }
     match down {
         true => HELD.fetch_or(1 << bit, Ordering::Relaxed),
         false => HELD.fetch_and(!(1 << bit), Ordering::Relaxed),
@@ -51,28 +63,27 @@ fn act(world: &mut World, action: u32, into: f64, frame: u32) {
         (
             s.controls.keys.crouch,
             s.controls.keys.forward,
-            s.controls.keys.ship.board,
             s.controls.keys.ship.throttle_up,
             s.controls.keys.ship.cut,
         )
     };
-    let (crouch, forward, board, throttle, cut) = keys(world.resource::<Persistent<Settings>>());
+    let (crouch, forward, throttle, cut) = keys(world.resource::<Persistent<Settings>>());
     let travel = world.resource::<Location>().travel;
     let tap = frame % 6 < 3;
     let climbs = action >= 2;
     let on_foot = travel == Travel::OnFoot;
-    hold(world, 0, crouch, action == 0 && into < CROUCH);
-    hold(world, 1, forward, action == 1 && into < WALKING);
+    hold(world, 0, Input::Key(crouch), action == 0 && into < CROUCH);
+    hold(world, 1, Input::Key(forward), action == 1 && into < WALKING);
     if climbs && on_foot && (HATCH.0..HATCH.1).contains(&into) {
         beside_hatch(world);
     }
     let sits = climbs && on_foot && (HATCH.1..OUT.0).contains(&into) && tap;
     let rises = action == 3 && (OUT.0..OUT.1).contains(&into) && tap;
     let stands = climbs && !on_foot && into >= OUT.1 && tap;
-    hold(world, 2, board, sits || stands);
+    hold(world, 2, Input::Use, sits || stands);
     let thrust = action == 3 && (THROTTLE.0..THROTTLE.1).contains(&into);
-    hold(world, 3, throttle, thrust);
-    hold(world, 4, cut, rises);
+    hold(world, 3, Input::Key(throttle), thrust);
+    hold(world, 4, Input::Key(cut), rises);
 }
 
 /// The script: in each phase one player acts and the other looks. Shots at [`MARKS`] seconds

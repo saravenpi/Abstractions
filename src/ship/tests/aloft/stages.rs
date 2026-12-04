@@ -66,7 +66,9 @@ pub fn glides(game: &mut Game, watch: &mut Watch) {
     let mut last = energy(&game.body(), g);
     for second in 0..6 {
         if second == 2 {
-            game.tap(game.bound(|keys| keys.ship.board), watch);
+            game.mouse(crate::player::SECONDARY, true);
+            watch.step(game, 1);
+            game.mouse(crate::player::SECONDARY, false);
             game.tap(game.bound(|keys| keys.view), watch);
         }
         watch.step(game, 30);

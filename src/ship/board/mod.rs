@@ -64,7 +64,7 @@ pub struct Dock<'w, 's> {
     /// Where the feet went down beside the hatch on the last frame leaving was offered, in the
     /// frame of the anchor: the spot a press acts on when this frame finds none.
     spot: Local<'s, Option<DVec3>>,
-    /// The action the interact key does this frame, which boarding and leaving are offered to.
+    /// The action the right mouse button does this frame, which boarding and leaving are offered to.
     interact: ResMut<'w, Interact>,
     /// The terrain of the planet, whose drawn ground the feet go down on before its collider loads.
     pub(super) terrain: Option<Res<'w, Terrain>>,
@@ -115,7 +115,7 @@ fn settle(dock: &mut Dock, commands: &mut Commands, (entity, ship, placed, vis):
     true
 }
 
-/// Seats the player near a landed ship on the interact key, and on the same key puts the
+/// Seats the player near a landed ship on the right mouse button, and on the same button puts the
 /// player back on the ground beside the hatch, with the motors stopped and the autopilot off.
 /// In a session the server gives the seat: the pilot seat, or the passenger seat of a ship that
 /// has a pilot.
@@ -179,8 +179,7 @@ fn disembark(
         dock.interact
             .offer(Verb::Leave, if free { "helm" } else { "" });
     }
-    let key = dock.settings.controls.keys.ship.board;
-    let pressed = dock.interact.pressed(Verb::Leave, &dock.keys, key);
+    let pressed = dock.interact.pressed(Verb::Leave);
     if let Some(spot) = spot.filter(|_| pressed) {
         let feet = dock.anchor.to_render(spot);
         leave(dock, commands, (ship, placed), (eyes, feet));
@@ -206,8 +205,7 @@ fn embark(dock: &mut Dock, commands: &mut Commands, local: Option<Entity>, busy:
         return;
     }
     dock.interact.offer(Verb::Board, berth.seat);
-    let key = dock.settings.controls.keys.ship.board;
-    if !dock.interact.pressed(Verb::Board, &dock.keys, key) {
+    if !dock.interact.pressed(Verb::Board) {
         return;
     }
     if berth.online {

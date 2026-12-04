@@ -147,15 +147,14 @@ pub fn land(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
 
 /// Out of the seat onto the new planet.
 pub fn step_out(world: &mut World, _: &mut Notes, frame: u32) -> Act {
-    let board = bound(world, |s| s.controls.keys.ship.board);
     match frame {
         30 => {
             pace(world, WALK);
-            key(world, board, true);
+            mouse(world, MouseButton::Right, true);
             Act::Wait
         }
         31 => {
-            key(world, board, false);
+            mouse(world, MouseButton::Right, false);
             Act::Wait
         }
         120 => match world.resource::<Location>().travel {

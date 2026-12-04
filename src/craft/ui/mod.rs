@@ -1,7 +1,7 @@
 //! The pack and the workshop: one screen over the blurred game, opened on its key on foot.
 //!
 //! - Three tabs, Pack, Craft and Recipes, show one pane at a time; the inventory key opens the
-//!   Pack tab, and the interact key at a station opens Craft.
+//!   Pack tab, and the right mouse button at a station opens Craft.
 //! - The Pack tab lists what the robot carries, grouped by kind, each row with its
 //!   mass and the wear of a tool.
 //! - The Craft tab lists only what can be made where the robot stands: by hand away from a

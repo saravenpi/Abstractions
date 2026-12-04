@@ -154,7 +154,7 @@ pub fn lands(game: &mut Game, far: BodyId) {
     assert!(game.get::<Atlas>().visited(Target::Body(far)));
 }
 
-/// The board key puts the player on the ground of the new planet beside the ship, and the
+/// The right mouse button puts the player on the ground of the new planet beside the ship, and the
 /// companion is delighted by the first steps there.
 pub fn steps_out(game: &mut Game, far: BodyId) {
     game.pace(FRAME);
@@ -162,9 +162,7 @@ pub fn steps_out(game: &mut Game, far: BodyId) {
     game.wait("the ground under the ship", |game| game.has_ground(seat));
     let offered = |game: &mut Game| game.get::<Interact>().is(Verb::Leave);
     game.wait("leaving to be offered", offered);
-    game.press(key(game, |keys| keys.ship.board));
-    game.step(1);
-    game.release(key(game, |keys| keys.ship.board));
+    game.use_click();
     game.step(2);
     assert_eq!(game.get::<Location>().travel, Travel::OnFoot);
     assert!(game.get::<Log>().ship.contains(&ShipEvent::Left));

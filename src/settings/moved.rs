@@ -71,7 +71,6 @@ fn taken(keys: &Keymap, key: KeyCode) -> usize {
         keys.mend,
         keys.journey,
         keys.dodge,
-        keys.ship.board,
     ];
     ground.iter().filter(|bound| **bound == key).count()
 }

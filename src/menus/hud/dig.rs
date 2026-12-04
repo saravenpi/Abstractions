@@ -14,7 +14,7 @@ use crate::craft::pack::mode::{DigMode, Digging};
 use crate::craft::pack::tier::{Breaker, breaker};
 use crate::craft::ui::hotbar::SIDE;
 use crate::settings::{Labels, Persistent, Settings};
-use crate::ui::units::fixed;
+use crate::ui::units::height;
 use crate::ui::{KeyWords, mark, theme};
 use crate::world::vox::tune::CELL;
 
@@ -44,7 +44,7 @@ pub(super) fn line() -> impl Bundle {
 pub fn words(mode: DigMode, level: Option<i32>) -> String {
     match (mode, level) {
         (DigMode::Level, Some(cells)) => {
-            format!("Dig: level at {} m", fixed(cells as f32 * CELL, 1))
+            format!("Dig: level at {}", height(f64::from(cells as f32 * CELL)))
         }
         (DigMode::Level, None) => "Dig: level, the first blow locks the height".to_string(),
         _ => format!("Dig: {}", mode.name()),

@@ -59,6 +59,12 @@ fn gradient(grid: &Grid, p: IVec3) -> Vec3 {
 /// Elsewhere the vertex sits on the planes of the crossings, with the material of the solid corner
 /// nearest the surface.
 fn vertex(field: &dyn Field, grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
+    let solid = span(c, c + IVec3::ONE)
+        .filter(|p| grid.at(*p).0 < 0)
+        .count();
+    if solid == 0 || solid == 8 {
+        return None;
+    }
     let (mut points, mut normals) = (Vec::with_capacity(6), Vec::with_capacity(6));
     for (a, b) in EDGES {
         let (da, db) = (grid.at(c + a).0, grid.at(c + b).0);
@@ -71,19 +77,16 @@ fn vertex(field: &dyn Field, grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
         points.push(a.as_vec3().lerp(b.as_vec3(), t));
         normals.push(normal.normalize_or(away.as_vec3()));
     }
-    if points.is_empty() {
-        return None;
-    }
-    if grid.kept(c) {
+    if grid.kept(field, c) {
         let (x, z) = ((c.x + 1) as f32, (c.z + 1) as f32);
         return Some((Vec3::new(x, field.floor(x, z), z), matter::TOP));
     }
     let solid = span(c, c + IVec3::ONE)
         .map(|p| grid.at(p))
-        .filter(|(d, _, _)| *d < 0);
+        .filter(|(d, _)| *d < 0);
     let stuff = solid
-        .max_by_key(|(d, _, _)| *d)
-        .map_or(matter::TOP, |(_, m, _)| m);
+        .max_by_key(|(d, _)| *d)
+        .map_or(matter::TOP, |(_, m)| m);
     Some((c.as_vec3() + place(&points, &normals), stuff))
 }
 

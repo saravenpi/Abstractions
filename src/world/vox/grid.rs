@@ -29,8 +29,6 @@ pub struct Grid {
     d: Vec<i8>,
     /// The material of each point.
     m: Vec<u8>,
-    /// Whether each point is still that of the ground the region starts from.
-    kept: Vec<bool>,
 }
 
 /// Points held along each axis: the brick and [`PAD`] more on each side.
@@ -45,28 +43,26 @@ impl Grid {
         let first = origin(brick) - IVec3::splat(PAD);
         let count = (SIDE * SIDE * SIDE) as usize;
         let (mut d, mut m) = (Vec::with_capacity(count), Vec::with_capacity(count));
-        let mut kept = Vec::with_capacity(count);
         for p in span(first, first + IVec3::splat(SIDE - 1)) {
             let (distance, stuff) = field.point(p);
             d.push(distance);
             m.push(stuff);
-            kept.push(field.ground(p) == (distance, stuff));
         }
-        Self { first, d, m, kept }
+        Self { first, d, m }
     }
 
-    /// Returns the distance and the material of lattice point `p`, held to the points read, and whether
-    /// it is still that of the ground the region starts from.
-    pub fn at(&self, p: IVec3) -> (i8, u8, bool) {
+    /// Returns the distance and the material of lattice point `p`, held to the points read.
+    pub fn at(&self, p: IVec3) -> (i8, u8) {
         let r = (p - self.first).clamp(IVec3::ZERO, IVec3::splat(SIDE - 1));
         let i = ((r.x * SIDE + r.y) * SIDE + r.z) as usize;
-        (self.d[i], self.m[i], self.kept[i])
+        (self.d[i], self.m[i])
     }
 
-    /// Returns true when no op changed any corner of cell `c`: its surface is the ground the region
-    /// starts from.
-    pub fn kept(&self, c: IVec3) -> bool {
-        span(c, c + IVec3::ONE).all(|p| self.at(p).2)
+    /// Returns true when no op changed any corner of cell `c` of `field`: its surface is the ground the
+    /// region starts from. The ground is read here, for the few cells the surface crosses, and not for
+    /// every point of the brick.
+    pub fn kept(&self, field: &dyn Field, c: IVec3) -> bool {
+        span(c, c + IVec3::ONE).all(|p| field.ground(p) == self.at(p))
     }
 
     /// Returns the index of cell `c` in a list of the cells that may hold a vertex.

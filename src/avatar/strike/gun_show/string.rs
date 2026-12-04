@@ -22,6 +22,18 @@ pub struct Strung {
     nocked: bool,
 }
 
+/// The held bows, with how each is drawn now, its parts and its paints.
+type Bows<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static Strung>,
+        Option<&'static Children>,
+        &'static Skins,
+    ),
+    With<GunModel>,
+>;
+
 /// The pack and the state of the gun of the local robot.
 type Hands<'w> = (Option<Res<'w, Pack>>, Option<Res<'w, GunState>>);
 
@@ -46,7 +58,7 @@ pub fn string(
     mut commands: Commands,
     (own, hands): (Own, Hands),
     bodies: Query<(Entity, &WieldedGun)>,
-    guns: Query<(Option<&Strung>, Option<&Children>, &Skins), With<GunModel>>,
+    guns: Bows,
 ) {
     let mine = own.body().map(|(_, body)| body);
     let rest = Strung {

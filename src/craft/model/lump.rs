@@ -121,7 +121,7 @@ fn swell(dir: Vec3, rough: Rough) -> f32 {
         let seed = rough.seed.wrapping_mul(31).wrapping_add(k * 7);
         let way = Vec3::new(hash(seed), hash(seed + 1), hash(seed + 2)) * 2.0 - 1.0;
         let pace = 1.6 + 2.6 * hash(seed + 3);
-        (way.normalize_or(Vec3::X).dot(dir) * pace + hash(seed + 4) * 6.28).sin()
+        (way.normalize_or(Vec3::X).dot(dir) * pace + hash(seed + 4) * std::f32::consts::TAU).sin()
     };
     1.0 + rough.rough * (wave(0) + wave(1) * 0.7 + wave(2) * 0.5) / 2.2
 }

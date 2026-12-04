@@ -94,7 +94,7 @@ pub const CROUCH: f32 = 0.42;
 pub const WEIGHT: f32 = 0.3;
 
 /// Radians a rearing body pitches nose up in the wind-up of a trample, and of a downward swipe.
-pub const REAR: [f32; 2] = [0.8, 0.45];
+pub const REAR: [f32; 2] = [0.7, 0.45];
 
 /// Radians the head end drops in the wind-up of a charge and of a lunge, nose down.
 pub const DUCK: [f32; 2] = [0.3, 0.2];
@@ -234,9 +234,6 @@ pub const PUFF_KG: f32 = 1000.0;
 
 /// Reach in metres of the dust of a footfall of [`PUFF_KG`]; it grows as the cube root of the load.
 pub const FOOT_REACH: f32 = 0.6;
-
-/// Seconds of flight a glob of spit trails behind it, and the opacity of that trail.
-pub const TAIL: (f32, f32) = (0.06, 0.45);
 
 /// Emissive share of its colour every glob of spit glows with, unitless, a gland or not.
 pub const GLOB_GLOW: f32 = 0.6;

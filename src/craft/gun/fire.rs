@@ -17,7 +17,6 @@ use crate::craft::matter::Mineral;
 use crate::effects::Puff;
 use crate::player::{SECONDARY, Secondary, hand};
 use crate::render::{CameraShake, GameCamera};
-use crate::screens::Screen;
 use crate::view::CameraPose;
 
 /// Inputs and camera read by [`fire`].

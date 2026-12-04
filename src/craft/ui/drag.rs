@@ -186,7 +186,11 @@ fn picture(item: ItemPreview, count: u16, at: Vec2) -> impl Bundle {
         bottom: px(0),
         ..default()
     };
-    let many = (count > 1).then(|| count.to_string()).unwrap_or_default();
+    let many = if count > 1 {
+        count.to_string()
+    } else {
+        String::new()
+    };
     let words = (corner, text(many, Role::Small, theme::TEXT));
     let over = (GlobalZIndex(i32::MAX - 2), Pickable::IGNORE, NoTips);
     (

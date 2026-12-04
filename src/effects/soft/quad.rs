@@ -9,7 +9,9 @@ use bevy::prelude::*;
 use super::Look;
 use super::heat::tint;
 use super::pool::Sprite;
-use super::tune::{DOME, EDGE, FADE_IN, HOT, LAY_LIFT, NEAR};
+#[cfg(test)]
+use super::tune::EDGE;
+use super::tune::{DOME, FADE_IN, HOT, LAY_LIFT, NEAR};
 use crate::effects::combat::{LEAST_ROWS, ROW};
 use crate::render::smoothstep;
 
@@ -53,12 +55,14 @@ const CORNERS: [Vec2; 4] = [
 
 /// Returns the opacity of a sprite at place `uv` in it, as the shader gives it: 1 at the middle, falling
 /// smoothly to 0 at the rim and nothing past it.
+#[cfg(test)]
 pub fn radial(uv: Vec2) -> f32 {
     (1.0 - uv.length_squared()).max(0.0).powf(EDGE)
 }
 
 /// Returns the opacity of a puff at place `uv`, `height` metres over its ground, which it fades in from
 /// over `fade` metres: none where it meets the ground, none under it.
+#[cfg(test)]
 pub fn faded(uv: Vec2, height: f32, fade: f32) -> f32 {
     radial(uv) * smoothstep(0.0, fade.max(1e-4), height)
 }

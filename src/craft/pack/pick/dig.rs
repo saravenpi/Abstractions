@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::limit::refusal;
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
+use super::tunnel::{sunk, tunnel};
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
@@ -18,6 +19,7 @@ use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
 use crate::world::rocks::mined_vein;
+use crate::world::vox::{Shared, Vox};
 
 /// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
 /// deeper and yields more.
@@ -83,11 +85,30 @@ fn reject_dig(
     *notice = Notice { line, left: NOTICE };
 }
 
-/// Stamps one crater, samples an underground ore vein, and deposits discrete chunks in `pack`.
+/// Puts up to `want` chunks of `mineral` in `pack` and says on `notice` what went in, or that it is full.
+fn grant(pack: &mut Pack, (mineral, want): (Mineral, u16), notice: &mut Notice) {
+    let stuff = Stuff::Mineral(mineral);
+    let room = pack.room_for(&stuff);
+    let grant = want.min(room.min(u32::from(u16::MAX)) as u16);
+    let added = if grant > 0 {
+        pack.add_stack(stuff, mineral.material(), grant)
+    } else {
+        0
+    };
+    if added > 0 {
+        *notice = Notice::of(&stuff, f32::from(added) * stuff.unit_mass());
+    } else {
+        notice.line = "Pack full!".to_string();
+        notice.left = NOTICE;
+    }
+}
+
+/// Digs the ground at `at`: in single player a deep dig carves a voxel region, any other stamps one
+/// crater. Samples an underground ore vein and deposits discrete chunks in `pack`.
 pub(super) fn dig_ground(
     at: Vec3,
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
-    (pack, digs): (&mut Pack, &mut Digs),
+    (pack, digs, vox): (&mut Pack, &mut Digs, Option<&mut Vox>),
     (dug_tx, sounds, flings, notice): (
         &mut MessageWriter<TerrainDug>,
         &mut MessageWriter<Impact>,
@@ -100,56 +121,45 @@ pub(super) fn dig_ground(
     let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
-    let cur_depth = digs.depth_at(location.body, dir, globe.radius());
-    let have = tool_tier(held);
+    let deep = digs
+        .depth_at(location.body, dir, globe.radius())
+        .max(sunk(globe, pos_m));
     let mineral = dug_mineral(
         globe.record(),
         globe.seed(),
         dir * globe.radius(),
-        cur_depth + depth,
+        deep + depth,
     );
-    if let Some(line) = refusal(cur_depth, have, mineral_tier(mineral)) {
+    if let Some(line) = refusal(deep, tool_tier(held), mineral_tier(mineral)) {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
     }
-    let stamp = DigStamp {
-        planet: location.body,
-        dir: dir.to_array(),
-        radius: DIG_RADIUS,
-        depth,
-    };
-    digs.push(stamp);
-    dug_tx.write(TerrainDug(stamp));
-    let stuff = Stuff::Mineral(mineral);
-    let room = pack.room_for(&stuff);
-    let grant = want_chunks.min(room.min(u32::from(u16::MAX)) as u16);
-    let added = if grant > 0 {
-        pack.add_stack(stuff, mineral.material(), grant)
-    } else {
-        0
-    };
-    if added > 0 {
-        *notice = Notice::of(&stuff, f32::from(added) * stuff.unit_mass());
-    } else {
-        notice.line = "Pack full!".to_string();
-        notice.left = NOTICE;
+    let dig = (location.body, pos_m, depth);
+    if !vox.is_some_and(|vox| tunnel(globe, dig, deep, vox, digs)) {
+        let stamp = DigStamp {
+            planet: location.body,
+            dir: dir.to_array(),
+            radius: DIG_RADIUS,
+            depth,
+        };
+        digs.push(stamp);
+        dug_tx.write(TerrainDug(stamp));
     }
+    grant(pack, (mineral, want_chunks), notice);
     let (tool, joules) = striker(held, &place);
-    let mat = mineral.material();
     sounds.write(Impact {
         at,
         joules,
         cut: false,
         outer: Outer::Ground,
         struck: Body {
-            stiffness: mat.stiffness,
+            stiffness: mineral.material().stiffness,
             mass: 40.0,
         },
         tool,
         deflected: false,
     });
-    let up_dir = up(anchor, at);
-    for clod in dig_clods(mineral, at, up_dir) {
+    for clod in dig_clods(mineral, at, up(anchor, at)) {
         flings.write(clod);
     }
 }
@@ -177,7 +187,12 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
-    (mut pack, mut digs): (ResMut<Pack>, ResMut<Digs>),
+    (mut pack, mut digs, mut vox, shared): (
+        ResMut<Pack>,
+        ResMut<Digs>,
+        Option<ResMut<Vox>>,
+        Option<Res<Shared>>,
+    ),
     (mut dug_tx, mut sounds, mut flings, mut notice): (
         MessageWriter<TerrainDug>,
         MessageWriter<Impact>,
@@ -185,12 +200,14 @@ pub(crate) fn handle_dig(
         ResMut<Notice>,
     ),
 ) {
+    let solo = shared.is_none_or(|shared| !shared.0);
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
+            let vox = vox.as_deref_mut().filter(|_| solo);
             dig_ground(
                 ev.at,
                 (&terrain, &location, &held, &anchor),
-                (&mut pack, &mut digs),
+                (&mut pack, &mut digs, vox),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),
             );
         }

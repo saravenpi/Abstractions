@@ -10,6 +10,7 @@ pub(crate) mod dig;
 pub(crate) mod hold;
 pub mod limit;
 pub mod tier;
+mod tunnel;
 
 use bevy::prelude::*;
 

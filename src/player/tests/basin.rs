@@ -19,7 +19,7 @@ use crate::player::{BODY_LENGTH, BODY_RADIUS, above_sea};
 use crate::space::Anchor;
 use crate::universe::{EARTH_RADIUS, PlanetClass, PlanetRecord, STANDARD_GRAVITY, Universe, Water};
 use crate::world::globe::Chart;
-use crate::world::{Globe, Terrain};
+use crate::world::{Globe, Solid, Terrain};
 
 /// Altitude of the body centre in the basin every class is walked in, in metres.
 const DEEP: f32 = -20.0;
@@ -158,6 +158,7 @@ fn the_deepest_dry_basin_is_no_fall_out_of_the_world() {
     let dry = classes()[5].0;
     let globe = Globe::new(7, EARTH_RADIUS, STANDARD_GRAVITY).with_record(dry);
     let terrain = Terrain::on(Arc::new(globe), Chart::Flat);
+    let solid = Solid::new(&terrain, None, None);
     let floor = lowest(&terrain);
     assert!(floor.y < -25.0 && floor.y > -50.0, "floor at {}", floor.y);
     let body = Universe::new(7).home();
@@ -165,10 +166,10 @@ fn the_deepest_dry_basin_is_no_fall_out_of_the_world() {
     let home = terrain.embed(0.0, 100.0, 0.0);
     let stand = BODY_LENGTH * 0.5 + BODY_RADIUS;
     let at = |lift: f32| anchor.to_render(terrain.embed(floor.x, floor.y + lift, floor.z));
-    assert_eq!(rescue(&anchor, &terrain, at(stand), home), None);
-    assert_eq!(rescue(&anchor, &terrain, at(-2.0), home), None);
-    let lifted = rescue(&anchor, &terrain, at(-4.0), home).expect("a sunk body is lifted");
+    assert_eq!(rescue(&anchor, &solid, at(stand), home), None);
+    assert_eq!(rescue(&anchor, &solid, at(-2.0), home), None);
+    let lifted = rescue(&anchor, &solid, at(-4.0), home).expect("a sunk body is lifted");
     assert!((lifted.y - at(stand).y).abs() < 0.1 && lifted.x == at(stand).x);
-    let lost = rescue(&anchor, &terrain, at(-60.0), home);
+    let lost = rescue(&anchor, &solid, at(-60.0), home);
     assert_eq!(lost, Some(anchor.to_render(home)));
 }

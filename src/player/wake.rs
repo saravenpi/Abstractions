@@ -12,7 +12,8 @@ use crate::saves::{ActiveWorld, unplayed};
 use crate::screens::Screen;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Frame, altitude, up};
-use crate::world::{Terrain, WorldReady};
+use crate::world::digs::Digs;
+use crate::world::{Solid, Terrain, WorldReady};
 
 /// The robots of the other players of a session: puppets with no parent.
 pub type Others = (With<Avatar>, Without<ChildOf>, Without<Player>);
@@ -76,14 +77,16 @@ fn wake_at_base(
     berth(&mut commands, (&anchor, &base), others);
 }
 
-/// Stands the body of the local player on the ground under it, or on the sea where the ground is
-/// under the sea, looking the way it looked. Does nothing without a world or a body.
+/// Stands the body of the local player on the solid ground under it, the floor of a hole where one
+/// was dug, or on the sea where the ground is under the sea, looking the way it looked. Does nothing
+/// without a world or a body.
 ///
 /// The loading screen queues it for a body whose place did not get ready in time, with
 /// `commands.queue(land)`. The body is then where the ground is asked for at its finest.
 pub fn land(world: &mut World) {
     let anchor = world.get_resource::<Anchor>().copied();
     let terrain = world.get_resource::<Terrain>().cloned();
+    let digs = world.get_resource::<Digs>().cloned();
     let (Some(anchor), Some(terrain)) = (anchor, terrain) else {
         return;
     };
@@ -93,8 +96,8 @@ pub fn land(world: &mut World) {
         return;
     };
     let chart = terrain.locate(anchor.to_frame(at.translation));
-    let floor = terrain
-        .height(chart.x, chart.z)
+    let floor = Solid::under(&terrain, &anchor, digs.as_ref())
+        .floor(chart)
         .max(terrain.globe().sea_level());
     let height = altitude(&anchor, terrain.globe(), at.translation);
     let feet = at.translation + up(&anchor, at.translation) * (floor - height);

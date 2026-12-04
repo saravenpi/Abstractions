@@ -19,7 +19,7 @@ use crate::screens::{in_control, shown};
 use crate::settings::{Persistent, Settings};
 use crate::ship::Ship;
 use crate::space::Anchor;
-use crate::world::{NOT_ANIMALS, Terrain};
+use crate::world::{NOT_ANIMALS, SolidGround};
 
 /// Whether the rig drives the game camera. Off by default.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -64,8 +64,8 @@ struct Sight<'w, 's> {
     hidden: Query<'w, 's, (), Hidden>,
     /// The camera sphere.
     ball: Res<'w, Ball>,
-    /// The terrain, whose drawn ground stops the camera where no collider is loaded.
-    terrain: Option<Res<'w, Terrain>>,
+    /// The solid ground, which stops the camera where no collider is loaded.
+    ground: SolidGround<'w>,
     /// The render anchor.
     anchor: Option<Res<'w, Anchor>>,
 }
@@ -73,12 +73,11 @@ struct Sight<'w, 's> {
 impl Occluder for Sight<'_, '_> {
     fn cast(&self, origin: Vec3, direction: Vec3, max: f32, radius: f32) -> Option<f32> {
         let hit = self.collide(origin, direction, max, radius);
-        let (Some(terrain), Some(anchor)) = (self.terrain.as_deref(), self.anchor.as_deref())
-        else {
+        let (Some(solid), Some(anchor)) = (self.ground.solid(), self.anchor.as_deref()) else {
             return hit;
         };
         let reach = hit.unwrap_or(max);
-        super::ground::drawn((terrain, anchor), (origin, direction), reach, radius).or(hit)
+        super::ground::drawn((&solid, anchor), (origin, direction), reach, radius).or(hit)
     }
 }
 

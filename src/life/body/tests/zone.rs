@@ -6,29 +6,11 @@ use bevy::math::Vec3;
 
 use super::every;
 use super::fine::{quadruped, species};
-use super::rig::{STEP, spot, value};
+use super::rig::{STEP, sides, spot, value};
 use crate::life::body::fine::zone::{Genes, Spot, paint};
 use crate::life::body::fine::{Cover, Look, wear};
 use crate::life::body::{Feature, FeatureKind, PartKind};
 use crate::life::{Guild, Reaction, Species};
-
-/// Returns the mean value of the back and of the belly of the trunk of `species`, over its length.
-fn sides(species: &Species) -> (f32, f32) {
-    let (look, size) = (Look::of(species), species.body.parts[0].size);
-    let mean = |up: f32| {
-        let values = (0..17).map(|k| {
-            let off = Vec3::new(
-                0.3 * size.x,
-                0.4 * up * size.y,
-                (k as f32 / 16.0 - 0.5) * size.z,
-            );
-            let facing = Vec3::new(0.6, 0.8 * up, 0.0);
-            value(paint(&look, &spot(species, 0, (off, facing), 0.5)).colour)
-        });
-        values.sum::<f32>() / 17.0
-    };
-    (mean(1.0), mean(-1.0))
-}
 
 /// Returns how far apart, per channel, the paint of a point on the side of the joint of part `index`
 /// of `species` is when it follows the part and when it follows its parent; nothing for a part that is

@@ -9,6 +9,7 @@ use crate::universe::hash::Rng;
 
 mod anatomy;
 mod attached;
+mod coat;
 mod cover;
 mod fine;
 mod joined;
@@ -21,6 +22,7 @@ mod rules;
 mod shapes;
 mod silhouette;
 mod stature;
+mod tones;
 mod variety;
 mod wear;
 mod zone;

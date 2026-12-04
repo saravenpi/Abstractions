@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Animal coats follow real patterns. A tail and the lower legs carry rings that grow out of the body pattern, so a spotted animal may have a ringed tail but never a spotted tail; very small animals (under half a kilogram or too short for the marks to read) and very large ones (over two tonnes) are plain. Marks are a duller shade of the hide's own colour with a light tint of the accent, never a loud blotch of another colour, and no mark is narrower than about 5 cm. Backs are darker than bellies, a little less than before, and the face, the tail tip and the lower legs show their darker or paler points more clearly. Every existing species looks a little different.
+
 ## [0.17.0] - 2026-12-04
 
 ### Added

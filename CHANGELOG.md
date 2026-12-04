@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
 ### Added
 
 - Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.

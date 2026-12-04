@@ -10,8 +10,8 @@ use super::region::{Region, columns, holds, touched};
 use super::store::Vox;
 use super::tune::{BRICK, COLUMNS, EDGE_COLUMNS, REGION};
 use crate::universe::BodyId;
-use crate::world::Globe;
-use crate::world::digs::Digs;
+use crate::world::digs::{DigStamp, Digs};
+use crate::world::{Globe, Planet};
 
 /// Returns true when the brick column `column` of region `key`, counted from its low corner, lies far
 /// enough from every edge of its face, on a planet whose leaves are at `level`.
@@ -84,5 +84,29 @@ impl Vox {
         self.recut(body);
         let written = reached.into_iter().filter(|r| r.2);
         Some(written.map(|(there, moved, ..)| (there, moved)).collect())
+    }
+}
+
+/// Returns the regions of `body` on `globe` that lack a stamp of `digs` reaching their leaf, each with
+/// the stamps that reach it.
+fn lacking(vox: &Vox, globe: &Globe, body: BodyId, digs: &Digs) -> Vec<(RegionKey, Vec<DigStamp>)> {
+    let (level, radius) = (globe.leaf_level(), globe.radius());
+    let near = |key: &RegionKey| digs.near(body, dir(*key, level, 64.0, 64.0), radius);
+    let lacks = |(key, region): (&RegionKey, &Region)| {
+        let stamps = near(key);
+        let taken = region.craters(body);
+        let new = stamps.iter().any(|stamp| !taken.contains(stamp));
+        new.then_some((*key, stamps))
+    };
+    vox.regions(body).filter_map(lacks).collect()
+}
+
+/// Takes into the regions of the streamed planet the crater stamps pressed beside or over them since
+/// they started: a crater dug at the edge of a region, or by a peer, lowers the height field under the
+/// seam, and the region must lower its own ground with it or a gap opens between the two.
+pub fn take_in(mut vox: ResMut<Vox>, digs: Res<Digs>, planet: Res<Planet>) {
+    let lacking = lacking(&vox, &planet.globe, planet.body, &digs);
+    for (key, stamps) in lacking {
+        vox.entry(planet.body, key).absorb(&stamps);
     }
 }

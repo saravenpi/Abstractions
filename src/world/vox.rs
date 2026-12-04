@@ -86,7 +86,11 @@ pub(super) fn plugin(app: &mut App) {
             Update,
             (
                 save::store.run_if(resource_changed::<Vox>.or_else(resource_changed::<Digs>)),
-                (mend::warm, collide::host)
+                (
+                    carve::take_in.run_if(resource_changed::<Digs>),
+                    mend::warm,
+                    collide::host,
+                )
                     .chain()
                     .run_if(streaming.and_then(lively)),
                 chunks::mend_cuts.run_if(on_message::<Recut>.and_then(streaming)),

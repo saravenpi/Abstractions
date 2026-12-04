@@ -11,6 +11,7 @@ use bevy::tasks::futures_lite::future::poll_once;
 use bevy::tasks::{Task, block_on};
 
 use super::contour::contour;
+use super::crystal::Crystal;
 use super::embed::{Shape, Site, shape};
 use super::key::{RegionKey, locate};
 use super::live::Live;
@@ -74,6 +75,10 @@ pub struct Shown {
     pub entities: HashMap<IVec3, Entity>,
     /// How many ops the log held when each brick was last meshed.
     pub fresh: HashMap<IVec3, usize>,
+    /// The crystals that stick out of each brick, quarried or not.
+    pub crystals: HashMap<IVec3, Vec<Crystal>>,
+    /// The entities of the crystals of each brick, children of its entity.
+    pub sprouts: HashMap<IVec3, Vec<Entity>>,
 }
 
 impl Shown {

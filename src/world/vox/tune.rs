@@ -52,3 +52,23 @@ pub const LEVEL_UP: i32 = 16;
 
 /// Cells a level op fills under its height.
 pub const LEVEL_DOWN: i32 = 4;
+
+/// Closeness to the middle of a vein, from 0 to 1, from which a dug face lies in its core: crystals
+/// grow there.
+pub const CORE: f32 = 0.55;
+
+/// One lattice cell in this many of the core of a vein may grow a crystal.
+pub const CRYSTAL_ODDS: u64 = 3;
+
+/// Metres two crystals of a brick stand apart at the least.
+pub const CRYSTAL_SPACING: f32 = 1.5;
+
+/// The most crystals one brick grows.
+pub const CRYSTALS: usize = 4;
+
+/// Scale of the smallest crystal against a mineral node of a cave, and how much more the largest
+/// has, both ratios: a cluster 0.4 m to 0.6 m tall.
+pub const CRYSTAL_SCALE: (f32, f32) = (0.32, 0.16);
+
+/// Metres a crystal sinks into the wall it grows from, so its foot never floats.
+pub const CRYSTAL_SINK: f32 = 0.06;

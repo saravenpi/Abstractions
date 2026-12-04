@@ -65,7 +65,7 @@ pub(super) fn shared_materials(
 
 /// Returns the material of a node of `mineral`: one glowing material per crystal, made once, or the
 /// shared mineral material for an ore.
-pub(super) fn node_material(
+pub(crate) fn node_material(
     active: &mut ActiveCaves,
     materials: &mut Assets<StandardMaterial>,
     mineral: Mineral,
@@ -139,7 +139,7 @@ fn flat_mesh(pos: Vec<[f32; 3]>, norm: Vec<[f32; 3]>, col: Vec<[f32; 4]>) -> Mes
 
 /// Builds the node mesh of `mineral`, growing up its Y axis: a cluster of five tall crystal spires, or
 /// five squat lumps of ore spread wide.
-pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
+pub(crate) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
     let mut rng = Rng::new(seed);
     let tone = mineral.linear();
     let (tall, wide, lean) = if crystal(mineral) {

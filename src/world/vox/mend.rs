@@ -18,6 +18,7 @@ use super::paint::leaf;
 use super::store::Vox;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::Frame;
+use crate::world::rocks::Vein;
 use crate::world::scatter::chunk_center;
 use crate::world::{Chunks, Globe, Planet};
 
@@ -35,6 +36,7 @@ pub fn site_of(globe: &Arc<Globe>, key: RegionKey) -> Site {
         level,
         radius: globe.radius(),
         frame,
+        vein: Vein::new(globe.record(), globe.seed()),
     }
 }
 

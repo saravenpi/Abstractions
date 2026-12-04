@@ -3,17 +3,21 @@
 
 use avian3d::prelude::*;
 use bevy::asset::RenderAssetUsages;
+use bevy::math::DVec3;
 use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 
 use super::base::Base;
+use super::brick::matter;
 use super::contour::Lattice;
+use super::crystal::{Band, Crystal, Outcrop, crystals};
 use super::key::{RegionKey, dir, point};
-use super::tune::SKIRT;
+use super::tune::{CELL, SKIRT};
 use crate::world::mesh::Frame;
+use crate::world::rocks::Vein;
 
-/// Where the lattice of a region lies: its key, the leaf level and sea level radius of its planet, and the
-/// frame of its chunk.
+/// Where the lattice of a region lies: its key, the leaf level and sea level radius of its planet, the
+/// frame of its chunk, and the vein field of the planet, which dug ground shows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Site {
     /// The region.
@@ -24,6 +28,24 @@ pub struct Site {
     pub radius: f64,
     /// The frame of the chunk of the region.
     pub frame: Frame,
+    /// The vein field of the planet.
+    pub vein: Vein,
+}
+
+impl Site {
+    /// Returns the vein that ground of `base` crosses at `cells`, in cells of the lattice, which lies at
+    /// `local` in the frame of the chunk: nothing in the soil or in the stone between the veins. The
+    /// depth is counted from the ground the region starts from.
+    pub fn band(&self, base: &Base, cells: Vec3, local: Vec3) -> Option<Band> {
+        let pos: DVec3 = self.frame.origin + self.frame.rot * local.as_dvec3();
+        let depth = (base.floor(cells.x, cells.z) - cells.y) * CELL;
+        let (mineral, share) = self.vein.tint(pos, depth)?;
+        Some(Band {
+            mineral,
+            share,
+            near: self.vein.closeness(pos),
+        })
+    }
 }
 
 /// The mesh and the collider of one brick, in the frame of its chunk.
@@ -32,6 +54,8 @@ pub struct Shape {
     pub mesh: Mesh,
     /// The surface the robot stands on.
     pub collider: Collider,
+    /// The crystals that stick out of it where it crosses the core of a vein.
+    pub crystals: Vec<Crystal>,
 }
 
 /// Returns the frame position of each vertex of `lattice` and the direction away from the planet centre
@@ -52,7 +76,16 @@ type Facet = ([u32; 3], [f32; 2], Vec3);
 /// middle, and the normal of its face, or `up` at its first corner where it has none. One colour and one
 /// plane per triangle, read where the 2 m triangle it lies in is read, is how the chunk mesh draws ground:
 /// the undug top and the height field around it take the light and the paint the same way.
-fn facets(lattice: &Lattice, base: &Base, (at, up): (&[Vec3], &[Vec3])) -> Vec<Facet> {
+///
+/// A triangle of dug ground, soil or stone, reads the vein field of `site` once, at its middle: in a vein
+/// it takes the tint of the vein, and in the core of one it is returned as a place a crystal may grow.
+/// The undug top never reads the field.
+fn facets(
+    lattice: &Lattice,
+    (base, site): (&Base, &Site),
+    (at, up): (&[Vec3], &[Vec3]),
+) -> (Vec<Facet>, Vec<Outcrop>) {
+    let mut outcrops = Vec::new();
     let facet = |tri: &[u32; 3]| {
         let [a, b, c] = tri.map(|i| at[i as usize]);
         let middle = tri.iter().map(|i| lattice.at[*i as usize]).sum::<Vec3>() / 3.0;
@@ -62,9 +95,16 @@ fn facets(lattice: &Lattice, base: &Base, (at, up): (&[Vec3], &[Vec3])) -> Vec<F
             .min()
             .unwrap_or(0);
         let face = (b - a).cross(c - a).normalize_or(up[tri[0] as usize]);
-        (*tri, base.colour(stuff, middle.x, middle.z), face)
+        let local = (a + b + c) / 3.0;
+        let dug = (stuff != matter::TOP).then_some(());
+        let band = dug.and_then(|()| site.band(base, middle, local));
+        let grown = band.and_then(|band| band.outcrop(middle.floor().as_ivec3(), (local, face)));
+        outcrops.extend(grown);
+        let vein = band.map(|band| (band.mineral.linear(), band.share));
+        (*tri, base.colour(stuff, (middle.x, middle.z), vein), face)
     };
-    lattice.tris.iter().map(facet).collect()
+    let drawn = lattice.tris.iter().map(facet).collect();
+    (drawn, outcrops)
 }
 
 /// Returns the surface of `drawn` over `at` with a vertex of its own for each corner of each triangle:
@@ -147,11 +187,12 @@ pub fn shape(lattice: &Lattice, site: &Site, base: &Base) -> Option<Shape> {
         lattice.tris.clone(),
         TrimeshFlags::FIX_INTERNAL_EDGES,
     );
-    let mut drawn = facets(lattice, base, (&at, &up));
+    let (mut drawn, outcrops) = facets(lattice, (base, site), (&at, &up));
     let hung = skirt(lattice, &drawn, (&mut at, &mut up));
     drawn.extend(hung);
     Some(Shape {
         mesh: mesh(faceted(&at, &drawn)),
         collider,
+        crystals: crystals(site.vein.seed(), site.key, &outcrops),
     })
 }

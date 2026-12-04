@@ -246,5 +246,5 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(Update, (swings(), evaded.run_if(playing)));
     moves::plugin(app);
     #[cfg(feature = "dev")]
-    app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));
+    starter::plugin(app);
 }

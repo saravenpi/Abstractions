@@ -9,6 +9,7 @@ mod mesh;
 #[cfg(test)]
 mod tests;
 mod wear;
+mod whole;
 
 use std::time::Duration;
 
@@ -17,6 +18,7 @@ use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
+pub use self::whole::{hide_binds, hide_meshes};
 use super::beast::Beast;
 use super::detail::{Finery, Stores};
 use super::looks::Looks;

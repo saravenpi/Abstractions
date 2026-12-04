@@ -2,7 +2,9 @@
 //! own circle, switching walk, trot and gallop every few seconds, under a free orbit camera.
 //!
 //! Selected with `PROBE_STAGES=zoo`. The seed is `SMOKE_SEED`, default `DEFAULT_SEED`.
-//! - With `SMOKE_DIR` set, it saves `walk.png`, `trot.png` and `gallop.png` there, then exits.
+//! - With `SMOKE_DIR` set, it saves `walk.png`, `trot.png` and `gallop.png` there, then one side
+//!   portrait per animal, `portrait-NN.png`, then exits.
+//! - With `ZOO_CLAY` set, every animal is drawn in one matt clay, to judge its form without its coat.
 //! - With `ZOO_FIND=<count>`, it prints the life of the home planet of seeds 0 to `count`, then exits.
 //!
 //! Drag with the left mouse button to orbit, wheel to zoom.
@@ -40,6 +42,9 @@ pub const ROW: usize = 8;
 
 /// Fixed step of the shots mode, seconds.
 pub const STEP: f32 = 1.0 / 30.0;
+
+/// Frames each portrait holds its camera before the next.
+pub const HOLD: u32 = 6;
 
 /// One animal of the zoo.
 pub struct Beast {

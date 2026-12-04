@@ -47,7 +47,7 @@ fn hides(mut check: impl FnMut(&Body, &Hide, Grain)) -> usize {
 /// Returns the number of edges of `hide` and how many of them are not shared by two triangles.
 fn open(hide: &Hide) -> (usize, usize) {
     let mut edges: HashMap<(u32, u32), u32> = HashMap::new();
-    for t in hide.corners.chunks_exact(3) {
+    for t in hide.corners.as_chunks::<3>().0 {
         for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
             *edges.entry((a.min(b), a.max(b))).or_default() += 1;
         }

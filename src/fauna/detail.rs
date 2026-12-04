@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
 use super::beast::Beast;
-use super::cover::Covers;
+use super::cover::{Covers, HideMaterial, TuftMaterial};
 use super::glow::lit;
 use super::looks::Looks;
 use super::mesh::{bare_mesh, fine_mesh};
@@ -89,9 +89,18 @@ impl Finery {
 }
 
 impl Finery {
-    /// Returns the material of `cover`, made the first time in `stores`.
-    pub(super) fn cover(&mut self, cover: Cover, stores: &mut Stores) -> Handle<StandardMaterial> {
-        self.covers.paint(cover, (&mut *stores.2, &mut *stores.1))
+    /// Returns the material of a hide in `cover`, made the first time in `hides`.
+    pub(super) fn hide(
+        &mut self,
+        cover: Cover,
+        hides: &mut Assets<HideMaterial>,
+    ) -> Handle<HideMaterial> {
+        self.covers.hide(cover, hides)
+    }
+
+    /// Returns the material of the shells of fur over a hide, made the first time in `tufts`.
+    pub(super) fn tufts(&mut self, tufts: &mut Assets<TuftMaterial>) -> Handle<TuftMaterial> {
+        self.covers.tufts(tufts)
     }
 }
 

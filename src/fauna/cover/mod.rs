@@ -3,14 +3,22 @@
 //! its gloss: fur is matt and cut into clumps by the fur texture, scales shine under a thin clear
 //! coat, shell and chitin under a thick tight one, bare skin is satin, horn matt, wet tissue glossy,
 //! an eye glassy, and a membrane lets light through. The colours and the marks stay in the mesh.
+//!
+//! A hide, the one skin of a whole animal, has no texture to read: its material (`pelt`) draws the
+//! surface of its covering from where each point sits on the body at rest, in features large enough
+//! to read: locks of fur, scales, folds, growth rings.
 
 mod fur;
+mod pelt;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pelt;
 mod tune;
 
 use bevy::prelude::*;
 
+pub use self::pelt::{HideMaterial, TuftMaterial, plugin};
 use crate::life::body::fine::Cover;
 
 /// How a covering catches the light.
@@ -40,11 +48,41 @@ pub fn finish(cover: Cover) -> Finish {
     }
 }
 
+/// The surface a hide material draws for a covering.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Relief {
+    /// Number of the pattern in `hide.wesl`.
+    pub kind: f32,
+    /// Height of the relief, in features.
+    pub depth: f32,
+    /// Tone step between the dark and the light of the pattern, as a share of the colour.
+    pub step: f32,
+    /// Tone swing of the broad mottling, as a share of the colour.
+    pub mottle: f32,
+}
+
+/// Returns the surface a hide material draws for `cover`.
+pub fn relief(cover: Cover) -> Relief {
+    match cover {
+        Cover::Fur => tune::FUR_RELIEF,
+        Cover::Scales => tune::SCALES_RELIEF,
+        Cover::Skin => tune::SKIN_RELIEF,
+        Cover::Shell => tune::SHELL_RELIEF,
+        Cover::Horn => tune::HORN_RELIEF,
+        Cover::Slick | Cover::Membrane => tune::SMOOTH_RELIEF,
+        Cover::Eye => tune::EYE_RELIEF,
+    }
+}
+
 /// The materials of the coverings, each made the first time it is asked for.
 #[derive(Debug, Default)]
 pub struct Covers {
-    /// Materials by the number of their covering.
+    /// Materials of the parts by the number of their covering.
     made: [Option<Handle<StandardMaterial>>; Cover::ALL.len()],
+    /// Materials of the hides by the number of their covering.
+    hides: [Option<Handle<HideMaterial>>; Cover::ALL.len()],
+    /// The material of the shells of fur over a hide.
+    tufts: Option<Handle<TuftMaterial>>,
 }
 
 impl Covers {
@@ -58,13 +96,31 @@ impl Covers {
             .get_or_insert_with(|| materials.add(material(cover, images)))
             .clone()
     }
+
+    /// Returns the material of a hide in `cover`, added to `materials` the first time.
+    pub fn hide(
+        &mut self,
+        cover: Cover,
+        materials: &mut Assets<HideMaterial>,
+    ) -> Handle<HideMaterial> {
+        self.hides[cover as usize]
+            .get_or_insert_with(|| materials.add(pelt::hide(cover)))
+            .clone()
+    }
+
+    /// Returns the material of the shells of fur over a hide, added to `materials` the first time.
+    pub fn tufts(&mut self, materials: &mut Assets<TuftMaterial>) -> Handle<TuftMaterial> {
+        self.tufts
+            .get_or_insert_with(|| materials.add(pelt::tufts()))
+            .clone()
+    }
 }
 
-/// Returns the material of `cover`, white so the colours of the mesh show as they are. Fur adds its
-/// texture to `images`.
-pub fn material(cover: Cover, images: &mut Assets<Image>) -> StandardMaterial {
+/// Returns the plain material of `cover`: its finish, white so the colours of the mesh show as
+/// they are, with no texture.
+pub fn plain(cover: Cover) -> StandardMaterial {
     let finish = finish(cover);
-    let plain = StandardMaterial {
+    StandardMaterial {
         perceptual_roughness: finish.rough,
         reflectance: finish.reflectance,
         clearcoat: finish.coat.0,
@@ -72,9 +128,13 @@ pub fn material(cover: Cover, images: &mut Assets<Image>) -> StandardMaterial {
         diffuse_transmission: finish.through,
         metallic: 0.0,
         ..default()
-    };
+    }
+}
+
+/// Returns the material of a part in `cover`. Fur adds its texture to `images`.
+pub fn material(cover: Cover, images: &mut Assets<Image>) -> StandardMaterial {
     match cover {
-        Cover::Fur => fur::material(images, plain),
-        _ => plain,
+        Cover::Fur => fur::material(images, plain(cover)),
+        _ => plain(cover),
     }
 }

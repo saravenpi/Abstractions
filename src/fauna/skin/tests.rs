@@ -1,5 +1,5 @@
 //! Tests of the hides of a real planet: every species that grows one gets a painted skinned mesh with
-//! a finish per point that reads the solid row of the fur texture, a
+//! a finish per point and its place in the pattern of its covering, a
 //! hide at rest stays where it was grown, a trotting body bends its hide without tearing it, and a
 //! hide grows within its time budget.
 
@@ -7,12 +7,13 @@ use bevy::math::{Mat4, Vec2, Vec3};
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::Mesh;
 
+use super::lay::Lay;
 use super::mesh::{binds, skin_mesh};
 use crate::fauna::motion::{Detail, Drive, Motion, Placed};
 use crate::fauna::rig::planet;
 use crate::life::Species;
 use crate::life::body::Locomotion;
-use crate::life::body::fine::{Cover, PLAIN};
+use crate::life::body::fine::Cover;
 use crate::life::body::hide::{Grain, Hide, grow};
 use crate::world::cpu::busy;
 
@@ -64,7 +65,8 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
         assert_eq!(hide.finishes.len(), count, "{}", species.name);
         let most = Cover::ALL.len();
         assert!(hide.finishes.iter().all(|&f| usize::from(f) < most));
-        let mesh: Mesh = skin_mesh(hide).expect("a hide has joints");
+        let lay = Lay::of(&species.body, Cover::Scales);
+        let mesh: Mesh = skin_mesh(hide, &lay).expect("a hide has joints");
         assert!(mesh.skinned_mesh_bounds().is_some(), "{}", species.name);
         let Some(VertexAttributeValues::Float32x4(colours)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR)
         else {
@@ -75,16 +77,21 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
             "vertex alpha must be 1"
         );
         assert_eq!(colours.len(), count);
-        assert!(plain(&mesh), "{} misses the solid row", species.name);
+        assert!(placed(&mesh, count), "{} has no lay", species.name);
     }
 }
 
-/// Returns true when every point of `mesh` reads the solid row of the covering textures.
-fn plain(mesh: &Mesh) -> bool {
-    match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
-        Some(VertexAttributeValues::Float32x2(uvs)) => uvs.iter().all(|uv| uv[1] == PLAIN),
-        _ => false,
-    }
+/// Returns true when each of the `count` points of `mesh` carries a finite place in the pattern of
+/// its covering in both coordinate sets.
+fn placed(mesh: &Mesh, count: usize) -> bool {
+    [Mesh::ATTRIBUTE_UV_0, Mesh::ATTRIBUTE_UV_1]
+        .into_iter()
+        .all(|set| match mesh.attribute(set) {
+            Some(VertexAttributeValues::Float32x2(uvs)) => {
+                uvs.len() == count && uvs.iter().flatten().all(|v| v.is_finite())
+            }
+            _ => false,
+        })
 }
 
 #[test]

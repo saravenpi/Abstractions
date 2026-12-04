@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
-use abstractions::fauna::mesh::{Covers, fine_mesh, hide_binds, hide_meshes};
+use abstractions::fauna::mesh::{
+    Covers, HideMaterial, TuftMaterial, fine_mesh, hide_binds, hide_meshes,
+};
 use abstractions::fauna::motion::Motion;
 use abstractions::life::body::fine::{Cover, wear};
 use abstractions::life::body::{Body, Locomotion};
@@ -116,6 +118,7 @@ pub fn setup(
         ResMut<Assets<Image>>,
         ResMut<Assets<SkinnedMeshInverseBindposes>>,
     ),
+    (mut hides, mut tufts): (ResMut<Assets<HideMaterial>>, ResMut<Assets<TuftMaterial>>),
     mut zoo: ResMut<Zoo>,
     species: Res<Kinds>,
 ) {
@@ -171,7 +174,8 @@ pub fn setup(
         }),
     };
     for (beast, s) in zoo.beasts.iter_mut().zip(&species.0) {
-        let (pieces, mask) = hide_meshes(s).unwrap_or_default();
+        let cut = hide_meshes(s).unwrap_or_default();
+        let mask = cut.parts;
         beast.parts = (0..s.body.parts.len())
             .map(|part| {
                 let mut entity = commands.spawn((Transform::default(), Visibility::default()));
@@ -184,23 +188,29 @@ pub fn setup(
             })
             .collect();
         let joints: Vec<Entity> = beast.parts.iter().flatten().copied().collect();
-        let binds = binds.add(hide_binds(s));
-        for (mesh, cover) in pieces {
-            let skin = paints.paint(cover, (&mut *images, &mut *materials));
-            commands.spawn((
-                Mesh3d(meshes.add(paints.strip(mesh))),
-                MeshMaterial3d(skin),
-                SkinnedMesh {
-                    inverse_bindposes: binds.clone(),
-                    joints: joints.clone(),
-                },
-                DynamicSkinnedMeshBounds,
-            ));
+        let bent = SkinnedMesh {
+            inverse_bindposes: binds.add(hide_binds(s)),
+            joints,
+        };
+        for (mesh, cover) in cut.pieces {
+            let drawn = (Mesh3d(meshes.add(paints.strip(mesh))), bent.clone());
+            let mut skin = commands.spawn((drawn, DynamicSkinnedMeshBounds));
+            match &paints.clay {
+                Some(clay) => skin.insert(MeshMaterial3d(clay.clone())),
+                None => skin.insert(MeshMaterial3d(paints.covers.hide(cover, &mut hides))),
+            };
+        }
+        if let (Some(mesh), None) = (cut.tufts, &paints.clay) {
+            let fur = MeshMaterial3d(paints.covers.tufts(&mut tufts));
+            let drawn = (Mesh3d(meshes.add(mesh)), fur, bent);
+            commands.spawn((drawn, DynamicSkinnedMeshBounds));
         }
     }
 }
 
-/// The materials of the zoo: the coverings of the game, or one matt clay for every animal.
+/// The materials of the zoo: the coverings of the game, or one matt clay for every animal. A hide
+/// wears the hide material of its covering and, on fur, shells in the tuft material; in clay it
+/// wears the clay and no shells.
 pub struct Paints {
     /// The coverings of the game.
     pub covers: Covers,
@@ -209,7 +219,7 @@ pub struct Paints {
 }
 
 impl Paints {
-    /// Returns the material of `cover`, or the clay.
+    /// Returns the material of a rigid part in `cover`, or the clay.
     pub fn paint(
         &mut self,
         cover: Cover,

@@ -1,10 +1,12 @@
 //! The pieces of an animal in its hide: its rigid parts in their looks, the parts the hide draws
-//! bare but for the box the hits read, the entity that draws the hide and its joints.
+//! bare but for the box the hits read, the entities that draw the hide and the shells of its fur,
+//! and their joints.
 
 use bevy::camera::visibility::DynamicSkinnedMeshBounds;
 use bevy::mesh::skinning::SkinnedMesh;
 use bevy::prelude::*;
 
+use super::hides::Worn;
 use super::mesh::bounds;
 use super::{Here, Kit};
 use crate::fauna::beast::Beast;
@@ -105,4 +107,37 @@ pub fn robe(
         skin.insert(shown);
     }
     skin.id()
+}
+
+/// Spawns the skins of the hide `worn` under the animal of `root`, `beast`, and returns them: one
+/// per covering in the hide material of that covering, and the shells of its fur in the tuft
+/// material. An animal that glows all over wears `lamp` on every covering instead, and no shells,
+/// which its lamp could not cut into locks.
+pub fn drape(
+    commands: &mut Commands,
+    kit: &mut Kit,
+    here: Here,
+    (root, beast): (Entity, &Beast),
+    (worn, lamp): (Worn, Option<Handle<StandardMaterial>>),
+) -> Vec<Entity> {
+    let bent = skinned(kit, here, (root, beast));
+    let blank = kit.hides.blank(&mut kit.stores.0);
+    let mut skins = Vec::with_capacity(worn.pieces.len() + 1);
+    for (mesh, cover) in worn.pieces {
+        let skin = robe(commands, (root, beast), blank.clone());
+        let mut entity = commands.entity(skin);
+        entity.try_insert((Mesh3d(mesh), bent.clone()));
+        match &lamp {
+            Some(lit) => entity.try_insert(MeshMaterial3d(lit.clone())),
+            None => entity.try_insert(MeshMaterial3d(kit.finery.hide(cover, &mut kit.pelts))),
+        };
+        skins.push(skin);
+    }
+    if let (Some(mesh), None) = (worn.tufts, &lamp) {
+        let skin = robe(commands, (root, beast), blank);
+        let fur = MeshMaterial3d(kit.finery.tufts(&mut kit.furs));
+        commands.entity(skin).try_insert((Mesh3d(mesh), fur, bent));
+        skins.push(skin);
+    }
+    skins
 }

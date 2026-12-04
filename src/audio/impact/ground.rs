@@ -1,6 +1,7 @@
 //! The ground: the footfalls of big animals, a rock knapped, the ground dug and a tree chopped. The
 //! tool that strikes keeps the ring of its contact from [`crate::audio::Impact`]; these add what
-//! breaks, crumbles and falls.
+//! breaks, crumbles and falls, in the voice of what was struck: soil thuds, stone rings short and
+//! crystal rings high and long. A blow that only cracks sounds lighter than the one that breaks.
 
 use bevy::prelude::*;
 
@@ -10,11 +11,13 @@ use super::rotor::Rotor;
 use super::strike::Strike;
 use super::tune::{FOOT_MIN_KG, FOOT_REACH, PERSON_KG};
 use super::{far, send};
+use crate::audio::Outer;
 use crate::audio::spatial::tune::HIT;
 use crate::audio::spatial::{Listener, Sound};
 use crate::craft::Held;
+use crate::craft::pack::crack::outer_of;
 use crate::craft::pack::tier::{mineral_tier, tool_tier};
-use crate::craft::pack::{Foraged, HarvestTarget, Knocked};
+use crate::craft::pack::{Foraged, HarvestTarget, Hewn, Knocked};
 
 /// A foot of a heavy animal landing: send it where the foot meets the ground, with the weight of the
 /// animal. Feet of animals under [`FOOT_MIN_KG`] are not heard.
@@ -62,8 +65,8 @@ pub fn knock(have: u8, need: u8) -> Kind {
     if have < need { Kind::Clank } else { Kind::Chip }
 }
 
-/// Plays every knock of the robot on a rock: chips and grit when a piece breaks off, a clank when
-/// the tool is too soft for the stone.
+/// Plays the clank of every knock of the robot on a rock its tool is too soft for, in the voice of
+/// the stone; a blow that bites is heard through [`hews`].
 pub fn knocks(
     mut knocked: MessageReader<Knocked>,
     (held, listener): (Option<Res<Held>>, Res<Listener>),
@@ -75,7 +78,11 @@ pub fn knocks(
         let Some(stone) = blow.rock.stone() else {
             continue;
         };
-        let strike = Strike::of(knock(have, mineral_tier(stone)), Matter::Stone, TOOL_LEVEL);
+        let kind = knock(have, mineral_tier(stone));
+        if kind != Kind::Clank {
+            continue;
+        }
+        let strike = Strike::of(kind, Matter::of(outer_of(stone)), TOOL_LEVEL);
         send(
             &mut sounds,
             rotor.turn(strike),
@@ -84,8 +91,8 @@ pub fn knocks(
     }
 }
 
-/// Plays every swing of the robot that reached a tree or the ground: the axe in the wood, the
-/// spade in the soil.
+/// Plays every swing of the robot that reached a tree or a placed prop: the axe in the wood. The
+/// ground is heard through [`hews`].
 pub fn forages(
     mut foraged: MessageReader<Foraged>,
     listener: Res<Listener>,
@@ -93,15 +100,47 @@ pub fn forages(
     mut sounds: MessageWriter<Sound>,
 ) {
     for swing in foraged.read() {
-        let (kind, matter) = match swing.target {
-            HarvestTarget::Tree(_) | HarvestTarget::Prop(_) => (Kind::Chop, Matter::Wood),
-            HarvestTarget::Ground => (Kind::Dig, Matter::Soil),
-        };
-        let strike = Strike::of(kind, matter, TOOL_LEVEL);
+        if matches!(swing.target, HarvestTarget::Ground | HarvestTarget::Face) {
+            continue;
+        }
+        let strike = Strike::of(Kind::Chop, Matter::Wood, TOOL_LEVEL);
         send(
             &mut sounds,
             rotor.turn(strike),
             origin(&listener, swing.at, HIT.0),
+        );
+    }
+}
+
+/// Returns the sound of a blow `hewn` on stone or ground: chips off stone and crystal, a dig in
+/// soil, in the voice of what was struck; the blow that breaks is heavier and louder.
+pub fn hew(hewn: &Hewn) -> Strike {
+    let kind = match hewn.outer {
+        Outer::Soil => Kind::Dig,
+        _ => Kind::Chip,
+    };
+    let (heft, level) = match hewn.broke {
+        true => (2, TOOL_LEVEL * 1.3),
+        false => (0, TOOL_LEVEL * 0.75),
+    };
+    Strike {
+        heft,
+        ..Strike::of(kind, Matter::of(hewn.outer), level)
+    }
+}
+
+/// Plays every blow of the robot judged on stone or ground, from where it landed.
+pub fn hews(
+    mut hewn: MessageReader<Hewn>,
+    listener: Res<Listener>,
+    mut rotor: ResMut<Rotor>,
+    mut sounds: MessageWriter<Sound>,
+) {
+    for blow in hewn.read() {
+        send(
+            &mut sounds,
+            rotor.turn(hew(blow)),
+            origin(&listener, blow.at, HIT.0),
         );
     }
 }

@@ -33,7 +33,7 @@ use super::hit::Hit;
 use super::input::ask;
 use super::layer::lay;
 use crate::audio::Impact;
-use crate::craft::pack::{Forage, Foraged, Knock, Knocked};
+use crate::craft::pack::{Forage, Foraged, Hewn, Knock, Knocked};
 use crate::effects::Fling;
 use crate::player::{PlayerSet, Squared};
 use crate::screens::{in_control, playing};
@@ -50,6 +50,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<Knocked>()
         .add_message::<Forage>()
         .add_message::<Foraged>()
+        .add_message::<Hewn>()
         .add_systems(
             Update,
             (
@@ -69,6 +70,7 @@ pub(super) fn plugin(app: &mut App) {
                 mark::note.run_if(on_message::<Hit>),
                 mark::age.run_if(mark::marking),
                 spark::scatter.run_if(on_message::<Impact>),
+                spark::glint.run_if(on_message::<Hewn>),
             )
                 .run_if(playing),
         );

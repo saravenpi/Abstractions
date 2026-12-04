@@ -30,7 +30,7 @@ mod tests_wall;
 
 use bevy::prelude::*;
 
-pub use pool::SLOTS;
+pub use pool::{SLOTS, chip};
 
 use crate::screens::{Screen, playing};
 

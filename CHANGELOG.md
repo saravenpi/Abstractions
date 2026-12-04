@@ -8,9 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.
+- Mining has weight. A rock, an ore node or the ground cracks before it breaks: dark cracks grow on the spot you strike in three stages, more blows for harder stone and fewer for a better pick, and they heal after three seconds without a blow. The blow that breaks throws up to eight chunks of stone, ore or soil that tumble, bounce and settle in the hole, then go after twenty seconds.
+- Each blow on stone freezes the swing for a moment, longer the harder the stone, and kicks the camera, harder when it breaks. The Hitstop and Screen shake settings scale both, to nothing when off. Soil thuds, stone rings short and crystals such as quartz and corundum ring high. Corundum, moissanite and lonsdaleite throw sparks off the pick, fewer and dimmer with Flashes reduced. Reduce motion throws half the chunks.
 
 ### Changed
 
+- A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 - Multiplayer protocol 10: a game with the shared course cannot play with a 0.15 game or server. Worlds load unchanged.
 
 ### Fixed

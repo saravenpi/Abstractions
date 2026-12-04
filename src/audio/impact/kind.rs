@@ -142,11 +142,13 @@ pub enum Matter {
     Wood,
     /// Soil: a thud with no ring.
     Soil,
+    /// A clear crystal or a glass: a high, long ring.
+    Crystal,
 }
 
 impl Matter {
     /// Every matter, in code order.
-    pub const ALL: [Matter; 10] = [
+    pub const ALL: [Matter; 11] = [
         Matter::Flesh,
         Matter::Hide,
         Matter::Shell,
@@ -157,6 +159,7 @@ impl Matter {
         Matter::Stone,
         Matter::Wood,
         Matter::Soil,
+        Matter::Crystal,
     ];
 
     /// Returns the matter of the outer layer `outer` of a struck body.
@@ -169,7 +172,9 @@ impl Matter {
             Outer::Bone => Matter::Bone,
             Outer::Horn => Matter::Horn,
             Outer::RobotPlate => Matter::Robot,
-            Outer::Ground => Matter::Soil,
+            Outer::Ground | Outer::Soil => Matter::Soil,
+            Outer::Stone => Matter::Stone,
+            Outer::Crystal => Matter::Crystal,
         }
     }
 

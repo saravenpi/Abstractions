@@ -10,7 +10,7 @@ use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
 
 /// The outer layers, in the order of their numbers.
-const OUTERS: [Outer; 8] = [
+const OUTERS: [Outer; 11] = [
     Outer::Flesh,
     Outer::Hide,
     Outer::Shell,
@@ -19,6 +19,9 @@ const OUTERS: [Outer; 8] = [
     Outer::Horn,
     Outer::RobotPlate,
     Outer::Ground,
+    Outer::Soil,
+    Outer::Stone,
+    Outer::Crystal,
 ];
 
 /// Returns the number of an outer layer on the network.
@@ -46,6 +49,9 @@ pub fn struck_of(outer: Outer) -> Body {
         Outer::Horn => (4.0, 3.0),
         Outer::RobotPlate => (70.0, 80.0),
         Outer::Ground => (30.0, 500.0),
+        Outer::Soil => (0.5, 500.0),
+        Outer::Stone => (60.0, 200.0),
+        Outer::Crystal => (95.0, 50.0),
     };
     Body { stiffness, mass }
 }

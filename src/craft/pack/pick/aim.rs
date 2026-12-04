@@ -5,6 +5,7 @@ use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use super::debris::Chunk;
 use crate::craft::pack::tune::{REACH, SIGHT};
 use crate::player::Player;
 use crate::render::GameCamera;
@@ -15,13 +16,13 @@ use crate::world::rocks::Rock;
 use crate::world::trees::Tree;
 
 /// What the aim reads: the camera, the local robot, the physics world, the loaded chunks and the
-/// mineral nodes of the caves.
+/// mineral nodes of the caves. The robot and the debris of a break are looked through.
 #[derive(SystemParam)]
 pub struct Aim<'w, 's> {
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
     players: Query<'w, 's, (&'static GlobalTransform, &'static PlayerId), With<Player>>,
     space: SpatialQuery<'w, 's>,
-    hidden: Query<'w, 's, (), With<Player>>,
+    hidden: Query<'w, 's, (), Or<(With<Player>, With<Chunk>)>>,
     placed: Query<'w, 's, &'static GlobalTransform>,
     chunks: Res<'w, Chunks>,
     nodes: Query<'w, 's, &'static CaveMineralNode>,

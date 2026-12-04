@@ -11,7 +11,8 @@ use bevy::prelude::*;
 
 use super::tune::{DRAW, HEAP_SIDE, REACH, THIN};
 use super::{Ground, Thing, codec};
-use crate::avatar::strike::{Kit, kit, model};
+use crate::avatar::strike::drawn::model;
+use crate::avatar::strike::{Kit, kit};
 use crate::craft::gun::mesh::gun_tris;
 use crate::craft::model::mesh::dress;
 use crate::craft::model::{Fit, Tri, bounds, set};

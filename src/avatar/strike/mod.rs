@@ -16,7 +16,7 @@ mod canvas;
 mod cramp;
 mod deflect;
 mod dir;
-mod drawn;
+pub mod drawn;
 mod feel;
 mod flight;
 mod gun_show;
@@ -94,7 +94,6 @@ mod tests_trail;
 
 pub use act::{Act, Strike};
 pub use dir::Dir;
-pub use drawn::model;
 pub use feel::knap::Knap;
 pub use feel::mark::Mark;
 pub use feel::sight::Sight;

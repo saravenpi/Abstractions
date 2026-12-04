@@ -106,7 +106,7 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
     let thin = 0.5 * THINNEST * cell;
     let mut solids: Vec<Solid> = picks
         .iter()
-        .map(|&i| Solid::of(&body.parts[i], i as u8, at[i], thin))
+        .map(|&i| Solid::grown(body, i, at[i], thin))
         .collect();
     let parts = solids.len();
     masses(body, &at, thin, &mut solids);

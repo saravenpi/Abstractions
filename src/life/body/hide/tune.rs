@@ -37,3 +37,7 @@ pub const ROUNDING: f32 = 0.35;
 
 /// Empty cells kept around the body on every side of the grid, so the surface never meets its edge.
 pub const PAD: f32 = 2.0;
+
+/// Least and most of where a section of a lofted trunk is widest, from 0 on its belly line to 1 on its
+/// back line, unitless: outside it one half of the section would be a sliver.
+pub const WIDEST: (f32, f32) = (0.25, 0.75);

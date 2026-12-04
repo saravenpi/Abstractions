@@ -5,6 +5,7 @@
 //! crawler.
 
 mod giants;
+mod loft;
 mod low;
 mod odds;
 mod stout;
@@ -41,6 +42,7 @@ pub(super) const LEG: f32 = 0.7;
 /// theropod predator, 6 skeletal hexapod stalker, 7 sail-backed behemoth, 8 sprawling lizard or
 /// crocodile, 9 long low weasel, 10 heavy rhino, boar or bear, 11 shelled tortoise or armadillo,
 /// 12 tall-legged deer, 13 eight-legged strider, 14 segmented crawler on three or four pairs of legs.
+/// Then gives the body its lofted trunk, when its archetype has one.
 pub fn build(m: &mut Make, archetype: u8) {
     match archetype % COUNT {
         0 => quadruped(m, false),
@@ -63,6 +65,8 @@ pub fn build(m: &mut Make, archetype: u8) {
             legged(m, pairs);
         }
     }
+    let trunk = loft::trunk(m, archetype % COUNT);
+    m.kit.body.trunk = trunk;
 }
 
 /// Builds a four-legged body, with a towering 4 segment neck and pillar legs for a titan browser. A

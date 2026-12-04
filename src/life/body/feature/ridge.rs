@@ -113,7 +113,8 @@ fn back(body: &Body) -> Option<u8> {
 }
 
 /// Returns the row over part `host` of `body`, a round or boxy back, of tallest blade at most `tall`:
-/// lower when the back is short, so the row holds at least [`LEAST`] blades.
+/// lower when the back is short, so the row holds at least [`LEAST`] blades. On a lofted trunk the row
+/// sits on the lowest point of the back line under it, so no blade stands in the air over the dip.
 fn over(body: &Body, host: u8, tall: f32, plated: bool) -> Row {
     let part = body.parts[usize::from(host)];
     let (_, turn) = frame(&body.parts, usize::from(host));
@@ -122,9 +123,11 @@ fn over(body: &Body, host: u8, tall: f32, plated: bool) -> Row {
         .reject_from(up)
         .normalize_or(Vec3::Z);
     let long = COVER * part.size.z;
+    let lofted = body.trunk.as_ref().filter(|_| host == 0);
+    let low = lofted.map_or(1.0, |loft| loft.back(COVER));
     Row {
         host,
-        socket: up * 0.5 * part.size.y,
+        socket: up * 0.5 * part.size.y * low,
         up,
         back,
         long,

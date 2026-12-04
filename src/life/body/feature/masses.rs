@@ -1,6 +1,7 @@
 //! Muscle and fat masses of a skeletal body, from its donor animals: shoulder and haunch masses over
 //! the hips, flight muscles at the wing roots, a neck that widens into the chest, a belly that sags by
-//! mass and gravity, and thighs thicker than the shins. Each mass stays inside its part, or bulges out
+//! mass and gravity (a smaller one under a lofted trunk, which has its own belly line), and thighs
+//! thicker than the shins. Each mass stays inside its part, or bulges out
 //! of it by at most [`BULGE`] of its half extent, so reach and contact, which read the plain parts,
 //! stay true.
 
@@ -9,7 +10,10 @@ use bevy::math::Vec3;
 use super::super::{Body, Part};
 use super::Mass;
 use super::donor::Donor;
-use super::tune::{BELLY, BULGE, DROP, GIRDLE, NECK_IN, NECK_LONG, RISE, THIGH_AT, THIGH_LONG};
+use super::tune::{
+    BELLY, BULGE, DROP, GIRDLE, NECK_IN, NECK_LONG, PAUNCH, PAUNCH_AT, PAUNCH_DROP, RISE, THIGH_AT,
+    THIGH_LONG,
+};
 
 /// Returns the muscle masses of `body`, built as its donor animals `donor` with a belly sag of `sag`.
 /// A body whose root hangs, as the spine of a crawler does, has none.
@@ -20,7 +24,10 @@ pub fn masses(body: &Body, donor: &Donor, sag: f32) -> Vec<Mass> {
     };
     girdles(body, donor, &mut out);
     out.extend(neck(body, donor));
-    out.extend(belly(torso, donor, sag));
+    out.extend(match body.trunk {
+        Some(_) => paunch(torso, donor, sag),
+        None => belly(torso, donor, sag),
+    });
     thighs(body, donor, &mut out);
     out
 }
@@ -94,6 +101,17 @@ fn belly(torso: &Part, donor: &Donor, sag: f32) -> Option<Mass> {
     let radii = half * BELLY;
     let drop = half.y - radii.y + DROP * sag * donor.belly * half.y;
     let at = Vec3::new(0.0, -drop, 0.0);
+    (donor.belly > 0.0).then(|| inside(torso, 0, at, radii))
+}
+
+/// Returns the belly under the lofted trunk drawn over `torso`, which already has its belly line: a
+/// smaller mass under the ribs that hides inside the trunk at rest and hangs out of it by `sag` times
+/// the share of its donors.
+fn paunch(torso: &Part, donor: &Donor, sag: f32) -> Option<Mass> {
+    let half = 0.5 * torso.size;
+    let radii = half * PAUNCH;
+    let floor = PAUNCH_AT.y + PAUNCH_DROP * sag * donor.belly;
+    let at = Vec3::new(0.0, radii.y - floor * half.y, PAUNCH_AT.z * half.z);
     (donor.belly > 0.0).then(|| inside(torso, 0, at, radii))
 }
 

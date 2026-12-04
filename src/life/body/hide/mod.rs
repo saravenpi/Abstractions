@@ -1,7 +1,8 @@
 //! The hide of a body: one continuous skin grown over its solid parts at rest, blended at every
 //! joint, with the weights that bend it on the part bones and the colours of its coat.
 //!
-//! The solid parts become a distance field in the body frame (`field`), the field is sampled on a
+//! The solid parts become a distance field in the body frame (`field`), the trunk as a loft where the
+//! body has one (`loft`), the field is sampled on a
 //! grid fitted to the body and meshed by surface nets (`nets`), every point is weighed on the parts
 //! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, wings and fins are
 //! not in the hide: they stay rigid pieces on their parts.
@@ -9,12 +10,17 @@
 mod blend;
 mod field;
 mod grid;
+mod loft;
 mod nets;
 mod solid;
 mod split;
 mod spot;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_loft;
+#[cfg(test)]
+mod tests_trunk;
 mod tune;
 mod weights;
 

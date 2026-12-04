@@ -50,6 +50,7 @@ impl Kit {
             features: Vec::new(),
             masses: Vec::new(),
             focal: None,
+            trunk: None,
         };
         Self { body, cap, guild }
     }

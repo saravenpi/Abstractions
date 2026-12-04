@@ -71,6 +71,18 @@ pub const BELLY: Vec3 = Vec3::new(0.8, 0.55, 0.75);
 /// Share of the torso half height the belly drops at full sag, unitless.
 pub const DROP: f32 = 0.3;
 
+/// Half axes of the belly under a lofted trunk over the half extent of the torso, unitless: shorter and
+/// narrower than [`BELLY`], since the loft already draws the chest and the flank.
+pub const PAUNCH: Vec3 = Vec3::new(0.7, 0.45, 0.4);
+
+/// Where the belly under a lofted trunk sits over the half extent of the torso, unitless: how far under
+/// the middle its lowest point lies without sag (y, inside the belly line of every loft), and how far
+/// towards the head its centre lies (z, under the ribs).
+pub const PAUNCH_AT: Vec3 = Vec3::new(0.0, 0.8, -0.1);
+
+/// Share of the torso half height the belly under a lofted trunk drops at full sag, unitless.
+pub const PAUNCH_DROP: f32 = 0.5;
+
 /// Where the neck root mass sits over the socket of the neck in the torso, unitless: lower and further
 /// back, into the chest.
 pub const NECK_IN: Vec3 = Vec3::new(1.0, 0.8, 0.85);

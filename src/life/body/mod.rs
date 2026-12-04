@@ -12,6 +12,7 @@ mod head;
 pub mod hide;
 mod kit;
 mod leg;
+mod loft;
 mod make;
 mod paint;
 mod piece;
@@ -32,6 +33,7 @@ pub use climb::slope;
 pub use feature::{Feature, FeatureKind, Focal, Mass};
 pub use frame::{frame, frames, hung, length};
 pub use kit::MAX_PARTS;
+pub use loft::{Loft, Station};
 pub use paint::{soup, soup_toned, triangles};
 pub use rules::{Traits, gravity, lift, traits};
 pub use segmented::CRAWLER_PARTS;
@@ -223,6 +225,8 @@ pub struct Body {
     pub masses: Vec<Mass>,
     /// The one feature the species is told by, none on a body without one.
     pub focal: Option<Focal>,
+    /// The trunk as a loft, which the hide draws in place of the plain root torso; none for a plain trunk.
+    pub trunk: Option<Loft>,
 }
 #[cfg(test)]
 mod tests;

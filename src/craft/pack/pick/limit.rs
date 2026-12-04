@@ -1,7 +1,25 @@
-//! The words of the two gates of a dig: a pick that digs no deeper, and a stone too hard for it.
+//! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, and the ground
+//! of the base, which no dig opens.
+
+use bevy::math::DVec3;
 
 use super::tier::{dig_depth_limit, tier_name};
+use crate::home::Base;
 use crate::ui::units::fixed;
+use crate::universe::BodyId;
+
+/// Metres past the footprint of the base where the ground still may not be dug: wider than the widest
+/// dig, so no dig beside the base eats into its ground or the things that stand on it.
+pub const BASE_MARGIN: f64 = 6.0;
+
+/// What a dig on the ground of the base is told.
+pub const BASE_WORDS: &str = "The ground of the base stays whole. Dig further out.";
+
+/// Returns true when `pos`, in metres from the centre of planet `body`, lies on the ground `base` keeps
+/// whole: its footprint and [`BASE_MARGIN`] around it. A world with no base guards nothing.
+pub fn guarded(base: Option<&Base>, body: BodyId, pos: DVec3) -> bool {
+    base.is_some_and(|base| base.body == body && base.covers(pos, BASE_MARGIN))
+}
 
 /// Returns the stone a pickaxe of `tier` is made of, as its recipe names it.
 pub fn pick_stone(tier: u8) -> &'static str {

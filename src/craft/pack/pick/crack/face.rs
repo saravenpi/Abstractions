@@ -7,7 +7,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::super::dig::{dig_power, dug_mineral};
-use super::super::limit::refusal;
+use super::super::limit::{guarded, refusal};
 use super::super::mode::Digging;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
@@ -17,16 +17,18 @@ use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
 use crate::craft::matter::Mineral;
 use crate::craft::wield::Held;
+use crate::home::Base;
 use crate::space::{Anchor, Location};
 use crate::world::Terrain;
 use crate::world::digs::Digs;
 
-/// What a blow on the ground reads: the world, where the robot is, the anchor and the digs.
+/// What a blow on the ground reads: the world, where the robot is, the anchor, the digs and the base.
 type Scene<'w> = (
     Res<'w, Terrain>,
     Res<'w, Location>,
     Res<'w, Anchor>,
     Res<'w, Digs>,
+    Option<Res<'w, Base>>,
 );
 
 /// What a face struck at a point is: the stone under it, what the blow meets, the blows it takes to
@@ -44,10 +46,11 @@ struct Met {
 }
 
 /// Returns what a blow of `held` at `at` meets on the ground of `scene`, or nothing when the dig is
-/// refused there: too deep for the pick, or a stone too hard for it.
-fn met(at: Vec3, (terrain, location, anchor, digs): &Scene, held: &Held) -> Option<Met> {
+/// refused there: too deep for the pick, a stone too hard for it, or the ground of the base.
+fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -> Option<Met> {
     let globe = terrain.globe();
     let frame = anchor.to_frame(at);
+    (!guarded(base.as_deref(), location.body, frame)).then_some(())?;
     let dir = frame.normalize_or(DVec3::Y);
     let depth = digs.depth_at(location.body, dir, globe.radius());
     let reach = depth + dig_power(breaker(held)).0;

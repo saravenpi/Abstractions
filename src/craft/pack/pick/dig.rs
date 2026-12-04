@@ -3,7 +3,7 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::limit::refusal;
+use super::limit::{BASE_WORDS, guarded, refusal};
 use super::mode::Shaping;
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
 use super::tunnel::{sunk, tunnel};
@@ -16,6 +16,7 @@ use crate::craft::pack::Notice;
 use crate::craft::pack::tune::{NOTICE, PIECE_SPEED};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
+use crate::home::Base;
 use crate::space::{Anchor, Location, up};
 use crate::universe::PlanetRecord;
 use crate::world::Terrain;
@@ -178,7 +179,20 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
     Some((depth.max(0.0) * 100.0).round() as u32)
 }
 
-/// ECS system handling `Foraged` ground dig strikes: a pick or a hammer in block or level mode
+/// Refuses a dig at `at` on the ground of the base: the blow glances off and the HUD says why.
+fn refuse_base(
+    at: Vec3,
+    (terrain, _, held, anchor): (&Terrain, &Location, &Held, &Anchor),
+    (sounds, notice): (&mut MessageWriter<Impact>, &mut Notice),
+) {
+    let globe = terrain.globe();
+    let place = Place::on(globe.gravity(), globe.record());
+    let mineral = dug_mineral(globe.record(), globe.seed(), anchor.to_frame(at), 0.0);
+    let told = (mineral, BASE_WORDS.to_string());
+    reject_dig(at, told, striker(held, &place), sounds, notice);
+}
+
+/// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base is refused; a pick or a hammer in block or level mode
 /// makes its shaped dig, anything else digs freeform.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
@@ -190,11 +204,15 @@ pub(crate) fn handle_dig(
         MessageWriter<Fling>,
         ResMut<Notice>,
     ),
-    mut shaping: Shaping,
+    (mut shaping, base): (Shaping, Option<Res<Base>>),
 ) {
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
             let scene = (&*terrain, &*location, &*held, &*anchor);
+            if guarded(base.as_deref(), location.body, anchor.to_frame(ev.at)) {
+                refuse_base(ev.at, scene, (&mut sounds, &mut notice));
+                continue;
+            }
             if !shaping.free(&held) {
                 let told = (&mut sounds, &mut flings, &mut *notice);
                 shaping.dig(

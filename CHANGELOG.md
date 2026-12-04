@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The ground of the base cannot be dug. A dig on the base or within 6 m of its edge glances off and the HUD says so: bare hands, a pick, block and level digs alike. Ground dug there in an older world stays as it is.
 - Multiplayer protocol 11: a game that digs tunnels with others cannot play with a 0.16 game or server. Worlds load unchanged.
 - The boot screen can no longer be skipped. No key or click lifts it: the world shows once every shader has been drawn and the ground around you has loaded. It used to lift after 20 seconds whatever was missing; that hard end is now 120 seconds, the same as the loading screen before it.
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.

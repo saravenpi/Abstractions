@@ -9,6 +9,7 @@
 mod berth;
 mod chest;
 mod conn;
+mod course;
 mod fauna;
 mod ground;
 mod hold;
@@ -26,6 +27,8 @@ mod terrain;
 
 #[cfg(test)]
 mod chest_tests;
+#[cfg(test)]
+mod course_tests;
 #[cfg(test)]
 mod explored_tests;
 #[cfg(test)]

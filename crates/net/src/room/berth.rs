@@ -9,8 +9,8 @@ use crate::wire::{ServerMsg, ShipEvent};
 
 impl Room {
     /// Gives `player` a seat of `ship_id` and tells everyone: the pilot seat with the authority
-    /// when it is free, else the passenger seat. With both seats taken by others, or no such
-    /// ship, the player alone is told it was refused.
+    /// when it is free, else the passenger seat; the player is then told the course of the ship.
+    /// With both seats taken by others, or no such ship, the player alone is told it was refused.
     pub(super) fn board_ship(
         &mut self,
         conn: ConnId,
@@ -36,6 +36,7 @@ impl Room {
             seat,
         };
         self.broadcast(&ServerMsg::Ship(boarded), out);
+        self.tell_course(conn, idx, out);
     }
 
     /// Takes `player` out of the seat they hold in `ship_id`, if any.

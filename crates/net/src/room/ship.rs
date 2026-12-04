@@ -5,7 +5,7 @@ use super::Room;
 use super::seat::{Recent, Sent};
 use crate::host::{ConnId, Outbox};
 use crate::log::PlayerId;
-use crate::wire::{Record, ShipAct};
+use crate::wire::{Course, Record, ShipAct};
 
 /// State buffer and control ownership for one player's ship in the room.
 #[derive(Debug)]
@@ -20,6 +20,8 @@ pub(super) struct ShipHold {
     pub(super) passenger: Option<PlayerId>,
     /// True after the owner left the session while a friend still pilots this ship.
     pub(super) owner_gone: bool,
+    /// The course its crew set, with the player who set it, or nothing.
+    pub(super) course: Option<(PlayerId, Course)>,
     /// Circular buffer of recent ship state records.
     pub(super) recent: Recent,
 }
@@ -62,6 +64,7 @@ impl Fleet {
             pilot: None,
             passenger: None,
             owner_gone: false,
+            course: None,
             recent: Recent::default(),
         });
         for row in &mut self.sent {
@@ -111,6 +114,7 @@ impl Room {
         match act {
             ShipAct::Board(ship_id) => self.board_ship(conn, player, ship_id, out),
             ShipAct::Leave(ship_id) => self.leave_ship(player, ship_id, out),
+            ShipAct::Course(ship_id, course) => self.set_course(player, ship_id, course, out),
         }
     }
 }

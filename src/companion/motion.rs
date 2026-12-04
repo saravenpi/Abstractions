@@ -31,7 +31,8 @@ pub struct Float {
     pub flight: f32,
     /// How the body is posed on top of floating.
     pub pose: Pose,
-    /// True while it rides in the cockpit as a child of the player body in the pilot seat.
+    /// True while it rides in a cockpit: the companion of this machine as a child of the player
+    /// body in its seat, the one of another player hung from the seat of its robot.
     pub seated: bool,
     /// How the head is turned from the body, which follows it.
     pub neck: Neck,

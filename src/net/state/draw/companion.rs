@@ -1,14 +1,17 @@
 //! The companions of the other players: the shared companion look with no brain, placed and
 //! posed from the records. The companion code measures how it moves, leans and bobs it, moves
 //! its hands and lays its trail from that motion and the pose. Its face shows the expression
-//! and the gaze of the records, with blinks and changes of its own.
+//! and the gaze of the records, with blinks and changes of its own. While its robot sits in a
+//! hull drawn here it rides in that cockpit, hung from the seat of its robot, as the companion
+//! of this machine rides beside its own seat; seated in a hull not drawn here, it is hidden.
 
 use abstractions_net::jitter::View;
 use abstractions_net::wire::CompanionBody;
 use bevy::prelude::*;
 
 use super::{Eye, Sight, drop_puppet, seen, shown, visible};
-use crate::avatar::Mode;
+use crate::avatar::{Avatar, Mode};
+use crate::companion::tune::{SEAT, SEAT_SCALE};
 use crate::companion::{self, Face, Float, Frame, Look, Pose, Stock};
 use crate::net::state::Remote;
 use crate::net::state::robot::mode;
@@ -20,7 +23,8 @@ type Bots<'w, 's> = Query<
     'w,
     's,
     (
-        &'static mut Placed,
+        Option<&'static mut Placed>,
+        Option<&'static ChildOf>,
         &'static mut Visibility,
         &'static mut Float,
         &'static mut Face,
@@ -28,6 +32,9 @@ type Bots<'w, 's> = Query<
     ),
     (With<Remote>, With<companion::Companion>),
 >;
+
+/// The seats the robot puppets hang from: the parent of a seated robot.
+pub(super) type Hung<'w, 's> = Query<'w, 's, &'static ChildOf, (With<Avatar>, With<Remote>)>;
 
 /// What spawning a companion puppet needs.
 type Spawner<'w, 's> = (Commands<'w, 's>, Stock<'w>, Res<'w, Time>);
@@ -60,13 +67,43 @@ pub(super) fn posed(view: &View<CompanionBody>) -> Pose {
     }
 }
 
-/// Draws one companion of `track`, hidden while its player sits in the ship when `seated`.
+/// Returns the pose of a companion that rides in the seat it hangs from: beside the seat, at
+/// its cockpit size, as [`companion::tune::SEAT`] places the companion of this machine.
+pub(super) fn aboard() -> Transform {
+    Transform::from_translation(Vec3::from_array(SEAT)).with_scale(Vec3::splat(SEAT_SCALE))
+}
+
+/// Hangs the companion `entity`, which hangs from `parent`, from `seat`, or stands it at
+/// `placed` again when no seat holds it. Its pose is no longer placed while it hangs.
+pub(super) fn ride(
+    commands: &mut Commands,
+    entity: Entity,
+    (parent, seat): (Option<Entity>, Option<Entity>),
+    placed: Placed,
+) {
+    match seat {
+        Some(seat) if parent != Some(seat) => {
+            commands
+                .entity(entity)
+                .remove::<Placed>()
+                .insert((ChildOf(seat), aboard()));
+        }
+        None if parent.is_some() => {
+            let free = (placed, Transform::IDENTITY);
+            commands.entity(entity).remove::<ChildOf>().insert(free);
+        }
+        _ => {}
+    }
+}
+
+/// Draws one companion of `track`, riding in `seat` when its robot hangs from one, hidden while
+/// its player sits in a ship not drawn here when `seated`.
 fn draw(
     (spawner, bots): (&mut Spawner, &mut Bots),
     sight: &mut Sight,
     eye: &Eye,
     track: &mut Track<CompanionBody>,
-    seated: bool,
+    (seated, seat): (bool, Option<Entity>),
 ) {
     let Some((view, placed)) = sight.locate(track, eye) else {
         return;
@@ -75,22 +112,39 @@ fn draw(
         track.puppet = Some(spawn(spawner, eye, placed));
         return;
     };
-    let Ok((mut at, mut shown, mut float, mut face, mut look)) = bots.get_mut(entity) else {
+    let Ok((at, parent, mut shown, mut float, mut face, mut look)) = bots.get_mut(entity) else {
         track.puppet = None;
         return;
     };
-    *at = placed;
+    match (at, seat) {
+        (Some(mut at), None) => *at = placed,
+        _ => ride(
+            &mut spawner.0,
+            entity,
+            (parent.map(ChildOf::parent), seat),
+            placed,
+        ),
+    }
+    float.seated = seat.is_some();
     float.pose = posed(&view);
     let wire = Frame::unpack(view.newer.expr, view.newer.face);
     face.advance(wire.expr, spawner.2.delta_secs());
     look.set_if_neq(Look(wire.gaze));
     let (_, far) = seen(eye, &placed);
-    shown.set_if_neq(visible(far, seated));
+    shown.set_if_neq(visible(far, seated && seat.is_none()));
 }
 
-/// Returns whether the robot of `track`, whose player flies a ship when `aboard`, sits in it.
-fn seated(track: Option<&Track<abstractions_net::wire::RobotBody>>, aboard: bool) -> bool {
-    aboard && track.is_some_and(|track| mode(track.latest.mode) == Mode::Seated)
+/// Returns whether the robot of `track` sits in a ship, and the seat its puppet hangs from in
+/// a hull drawn here, if any.
+pub(super) fn seated(
+    track: Option<&Track<abstractions_net::wire::RobotBody>>,
+    hung: &Hung,
+) -> (bool, Option<Entity>) {
+    let Some(track) = track.filter(|track| mode(track.latest.mode) == Mode::Seated) else {
+        return (false, None);
+    };
+    let seat = track.puppet.and_then(|robot| hung.get(robot).ok());
+    (true, seat.map(ChildOf::parent))
 }
 
 /// Draws the companion of every other player at the body this player is at, and takes away
@@ -99,23 +153,20 @@ pub fn companions(
     mut spawner: Spawner,
     mut sight: Sight,
     mut remotes: ResMut<Remotes>,
-    mut bots: Bots,
+    (mut bots, hung): (Bots, Hung),
 ) {
     let Some(eye) = sight.eye() else {
         return;
     };
     let Remotes {
-        robots,
-        ships,
-        companions,
-        ..
+        robots, companions, ..
     } = &mut *remotes;
     for (player, track) in companions.iter_mut() {
         if !shown(track.frame, eye.body) {
             drop_puppet(&mut spawner.0, track);
             continue;
         }
-        let sitting = seated(robots.get(player), ships.contains_key(player));
+        let sitting = seated(robots.get(player), &hung);
         draw((&mut spawner, &mut bots), &mut sight, &eye, track, sitting);
     }
 }

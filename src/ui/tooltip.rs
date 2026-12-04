@@ -1,7 +1,8 @@
 //! The tooltip: the name of an icon control, shown on a panel under it after the pointer rested
 //! on it for [`motion::TOOLTIP_DELAY`] seconds, faded in over [`motion::FADE`]. Put a [`Tip`]
 //! next to the `Hovered` of a button to give it one. The panel stays inside the window: it moves
-//! in at a side edge, and goes above the control when there is no room under it.
+//! in at a side edge, and goes above the control when there is no room under it. While a node
+//! marked [`NoTips`] exists, such as the picture of a dragged item, no tooltip shows.
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -19,6 +20,11 @@ pub struct Tip(pub &'static str);
 /// whose text is empty shows no tooltip.
 #[derive(Component, Debug, Clone, PartialEq, Eq, Default)]
 pub struct TipText(pub String);
+
+/// Marks a node that hides every tooltip while it exists, such as the picture of an item the
+/// pointer carries.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct NoTips;
 
 /// Marks the one tooltip panel.
 #[derive(Component)]
@@ -116,8 +122,10 @@ fn move_under(
     if let Ok((mut node, _, _, bubble, target)) = panel.single_mut() {
         let screen = target.physical_size().as_vec2() * scale;
         let corner = place(control, bubble.size * bubble.inverse_scale_factor, screen);
-        node.left = px(corner.x);
-        node.top = px(corner.y);
+        let (left, top) = (px(corner.x), px(corner.y));
+        if node.left != left || node.top != top {
+            (node.left, node.top) = (left, top);
+        }
     }
     if let Ok((mut text, _)) = words.single_mut() {
         text.set_if_neq(Text(tip.to_string()));
@@ -143,15 +151,17 @@ fn tint(alpha: f32, (panel, words): &mut Parts) {
 type Tipping = Or<(With<Tip>, With<TipText>)>;
 
 /// Moves the tooltip under the control the pointer rests on, once it rested long enough, and
-/// fades it away when the pointer leaves.
+/// fades it away when the pointer leaves or a node marked [`NoTips`] shows. The panel is moved
+/// and written only when its place or its words change.
 pub(super) fn update(
-    time: Res<Time>,
+    (time, hush): (Res<Time>, Query<(), With<NoTips>>),
     tips: Query<Tipped, Tipping>,
     mut parts: Parts,
     mut rest: Local<Rest>,
 ) {
     let over = tips
         .iter()
+        .filter(|_| hush.is_empty())
         .find(|(_, hovered, tip, text, ..)| hovered.get() && !said(*tip, *text).is_empty());
     let entity = over.map(|(entity, ..)| entity);
     if entity != rest.over {

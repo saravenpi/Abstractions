@@ -72,7 +72,7 @@ mod rounds;
 #[cfg(test)]
 mod rows;
 mod scene;
-mod seen;
+pub mod seen;
 mod send;
 mod sheet;
 mod shelf;

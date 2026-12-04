@@ -15,7 +15,7 @@ pub struct Reason {
 }
 
 /// Returns `words` with its first letter in capitals.
-fn capital(words: &str) -> String {
+pub(super) fn capital(words: &str) -> String {
     let mut letters = words.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(letters).collect()

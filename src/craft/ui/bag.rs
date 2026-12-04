@@ -6,22 +6,26 @@ use super::deeds::Deed;
 use super::drag::Spot;
 use super::grid::{COLS, Face};
 use super::models::ItemPreview;
+use super::reason::capital;
 use crate::craft::matter::Stuff;
 use crate::craft::pack::{Kept, Pack};
 use crate::ui::theme;
 
 /// Returns what the backpack slot shows: the backpack worn with the slots it adds, or the name
-/// of the slot.
+/// of the slot. Its tooltip names the backpack worn, or says how to wear one.
 pub fn back_face(pack: &Pack) -> Face {
     let Some(bag) = pack.backpack else {
         return Face {
             tag: Some("Back"),
+            tip: "Backpack: put one here to wear it, Shift click to take it off".to_string(),
             ..Face::default()
         };
     };
+    let slots = bag.rows() * COLS;
     Face {
         preview: Some(ItemPreview::from_stuff(&Stuff::Backpack(bag))),
-        badge: Some((format!("+{}", bag.rows() * COLS), theme::ACCENT)),
+        badge: Some((format!("+{slots}"), theme::ACCENT)),
+        tip: format!("{}, +{slots} slots", capital(bag.name())),
         ..Face::default()
     }
 }

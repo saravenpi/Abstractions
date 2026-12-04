@@ -7,6 +7,7 @@
 //! of them around the same star, the newest once a second elsewhere.
 
 mod berth;
+mod carve;
 mod chest;
 mod conn;
 mod course;
@@ -25,6 +26,8 @@ mod ship;
 mod ship_relay;
 mod terrain;
 
+#[cfg(test)]
+mod carve_tests;
 #[cfg(test)]
 mod chest_tests;
 #[cfg(test)]
@@ -70,6 +73,7 @@ use std::collections::HashMap;
 
 pub use map::{BODIES_MAX, RUNS_MAX};
 
+use carve::Carved;
 use chest::PropState;
 use conn::Conn;
 use hunt::Hunting;
@@ -137,6 +141,8 @@ pub struct Room {
     fauna: fauna::FaunaRelay,
     /// Placed chests, torches, felled trees, and terrain digs in the room.
     props: PropState,
+    /// The logs of the dug voxel regions.
+    carved: Carved,
 }
 
 impl Room {
@@ -148,6 +154,7 @@ impl Room {
         let hunting = Hunting::new(std::mem::take(&mut world.hunt));
         let ground = Pile::new(std::mem::take(&mut world.ground));
         let props = PropState::from_world(&mut world);
+        let carved = Carved::new(std::mem::take(&mut world.regions));
         Self {
             config,
             world,
@@ -168,11 +175,12 @@ impl Room {
             fleet: ship::Fleet::new(cap),
             fauna: fauna::FaunaRelay::new(cap),
             props,
+            carved,
         }
     }
 
     /// Returns the world to save: the universe clock advanced to `now`, every record kept, the
-    /// explored ground, the hunt, the things on the ground, chests, felled trees, and digs.
+    /// explored ground, the hunt, the things on the ground, chests, felled trees, digs, and dug regions.
     pub fn snapshot(&self, now: f64) -> World {
         World {
             clock: self.clock(now),
@@ -182,6 +190,7 @@ impl Room {
             chests: self.props.chests.clone(),
             trees: self.props.trees.clone(),
             digs: self.props.digs.clone(),
+            regions: self.carved.logs.clone(),
             ..self.world.clone()
         }
     }

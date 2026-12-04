@@ -5,12 +5,14 @@
 //! through a temporary file, so a crash leaves either the old file or the new one, and keeps
 //! the last three copies. The explored ground goes beside it in `explored3.bin`, the hunt in
 //! `hunt3.bin`, the things on the ground in `ground3.bin`, placed props in `chests3.bin`, felled
-//! trees in `trees3.bin`, and terrain digs in `digs3.bin`, written the same safe way.
+//! trees in `trees3.bin`, terrain digs in `digs3.bin`, and the dug voxel regions in `regions4.bin`,
+//! written the same safe way.
 //! [`import`] reads a single-player world of the game. [`place`] checks the place kept of each
 //! player.
 
 mod explored;
 mod file;
+mod ground;
 mod hunt;
 mod import;
 pub mod place;
@@ -32,6 +34,7 @@ mod place_tests;
 
 pub use explored::EXPLORED_FILE;
 pub use file::{FILE, load_or_create, save};
+pub use ground::{REGIONS_FILE, pack, unpack};
 pub use hunt::{CHESTS_FILE, DIGS_FILE, GROUND_FILE, HUNT_FILE, TREES_FILE};
 pub use import::import;
 
@@ -43,7 +46,7 @@ use crate::chest::Chests;
 use crate::ids::BodyId;
 use crate::leaves::Run;
 use crate::log::Changes;
-use crate::wire::{DigOp, HuntWorld, Lying, PlayerRecord, TreeFell};
+use crate::wire::{DigOp, HuntWorld, Lying, PlayerRecord, RegionLog, TreeFell};
 
 /// What the server keeps of one player between sessions.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -130,6 +133,9 @@ pub struct World {
     /// Terrain craters dug by players. It lives in [`DIGS_FILE`], not in the world file.
     #[serde(skip)]
     pub digs: Vec<DigOp>,
+    /// The logs of the dug voxel regions. They live in [`REGIONS_FILE`], not in the world file.
+    #[serde(skip)]
+    pub regions: Vec<RegionLog>,
 }
 
 impl Default for World {
@@ -150,6 +156,7 @@ impl Default for World {
             chests: Chests::default(),
             trees: Vec::new(),
             digs: Vec::new(),
+            regions: Vec::new(),
         }
     }
 }

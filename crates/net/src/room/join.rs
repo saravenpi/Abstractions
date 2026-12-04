@@ -52,6 +52,7 @@ impl Room {
         self.tell_chests(conn, out);
         self.tell_trees(conn, out);
         self.tell_digs(conn, out);
+        self.tell_regions(conn, out);
         self.tell_door(conn, out);
         self.rejoin_ship(id);
         self.tell_ships(conn, out);

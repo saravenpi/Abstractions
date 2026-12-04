@@ -48,6 +48,7 @@ impl Host for Room {
             ClientMsg::Dig(dig) => self.dig(conn, dig, out),
             ClientMsg::Shot(shot) => self.shot(conn, shot, out),
             ClientMsg::Door(open) => self.door(conn, open, out),
+            ClientMsg::Carve(carve) => self.carve(conn, carve, out),
         }
     }
 

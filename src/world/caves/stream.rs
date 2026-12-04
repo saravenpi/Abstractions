@@ -59,7 +59,7 @@ fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
 /// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider, its
 /// flora, its three lights and its mineral nodes. No geometry is made here.
 fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
-    let (shell_mat, _) = props::shared_materials(&mut s.active, &mut s.materials);
+    let shell_mat = props::shell_material(&mut s.active, &mut s.materials);
     let (pos, rot) = (built.frame.origin, built.frame.rot);
     let root = (
         Name::new("Cave"),

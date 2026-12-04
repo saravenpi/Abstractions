@@ -8,7 +8,8 @@ use bevy::prelude::*;
 
 use super::crystal::{Crystal, standing};
 use crate::world::NOT_ANIMALS;
-use crate::world::caves::props::{build_node_mesh, node_material};
+use crate::world::caves::node::build_node_mesh;
+use crate::world::caves::props::node_material;
 use crate::world::caves::{ActiveCaves, CaveMineralNode};
 use crate::world::rocks::Taken;
 

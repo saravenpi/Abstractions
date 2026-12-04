@@ -43,8 +43,8 @@ fn site(world: &mut World) -> Pit {
     let side = up.cross(DVec3::Y).normalize_or(DVec3::X);
     let ahead = up.cross(side);
     Pit {
-        shaft: feet + side * 40.0,
-        mouth: feet + side * 40.0 + ahead * 12.0,
+        shaft: feet + side * 90.0,
+        mouth: feet + side * 90.0 + ahead * 12.0,
         side,
         ahead,
     }

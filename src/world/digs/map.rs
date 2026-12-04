@@ -44,7 +44,7 @@ pub(super) fn sample_stamps<'a>(
 }
 
 /// Returns whether a dig stamp is near enough to touch a chunk centred at `center`.
-fn stamp_near_chunk(center: DVec3, stamp: &DigStamp, globe_radius: f64) -> bool {
+pub(super) fn stamp_near_chunk(center: DVec3, stamp: &DigStamp, globe_radius: f64) -> bool {
     let sd = DVec3::from_array(stamp.dir).normalize_or(DVec3::Y);
     center.distance(sd) * globe_radius <= CHUNK_CULL_MARGIN + f64::from(stamp.radius.max(0.0))
 }

@@ -13,9 +13,10 @@ use crate::world::Chunks;
 use crate::world::caves::CaveMineralNode;
 use crate::world::rocks::Rock;
 use crate::world::trees::Tree;
+use crate::world::vox::Dug;
 
-/// What the aim reads: the camera, the local robot, the physics world, the loaded chunks and the
-/// mineral nodes of the caves.
+/// What the aim reads: the camera, the local robot, the physics world, the loaded chunks, the
+/// mineral nodes of the caves and the bricks of dug ground.
 #[derive(SystemParam)]
 pub struct Aim<'w, 's> {
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
@@ -25,6 +26,7 @@ pub struct Aim<'w, 's> {
     placed: Query<'w, 's, &'static GlobalTransform>,
     chunks: Res<'w, Chunks>,
     nodes: Query<'w, 's, &'static CaveMineralNode>,
+    dug: Query<'w, 's, (), With<Dug>>,
 }
 
 impl Aim<'_, '_> {
@@ -69,9 +71,11 @@ impl Aim<'_, '_> {
             .map(|tree| (tree, point))
     }
 
-    /// Returns the world point on loaded terrain under the crosshair when within [`REACH`].
+    /// Returns the world point on loaded terrain or on dug ground under the crosshair when within
+    /// [`REACH`].
     pub fn ground(&self) -> Option<Vec3> {
         let (entity, point) = self.ray()?;
-        self.chunks.is_terrain(entity).then_some(point)
+        let ground = self.chunks.is_terrain(entity) || self.dug.contains(entity);
+        ground.then_some(point)
     }
 }

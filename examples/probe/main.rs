@@ -29,6 +29,8 @@
 //!   tool at the wall of the base, raised out of it and swung into it (see the `playwall` module).
 //!   `moves` forces the new moves of the animals on the herd whose body makes the most of them (see
 //!   the `playmoves` module).
+//!   `dig`, run only when named, carves a shaft and a tunnel under a roof beside the robot, digs the floor of the shaft with
+//!   the pick, and shoots the seam with the height field from 5 m (see the `playdig` module).
 //!   The title, loading, boot and wake stages always run.
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
@@ -155,6 +157,7 @@ mod play;
 mod playbook;
 mod playboss;
 mod playcarve;
+mod playdig;
 mod playfeel;
 mod playfight;
 mod playframe;
@@ -229,6 +232,7 @@ use play::*;
 use playbook::*;
 use playboss::*;
 use playcarve::*;
+use playdig::*;
 use playfeel::*;
 use playfight::*;
 use playframe::*;

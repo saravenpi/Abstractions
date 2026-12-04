@@ -55,6 +55,8 @@ pub(crate) use state::Remotes;
 
 use bevy::prelude::*;
 
+use crate::world::vox::Shared;
+
 /// Where the game stands with other players.
 #[derive(Resource, Debug, Clone, PartialEq, Eq, Default)]
 pub enum Session {
@@ -109,6 +111,11 @@ pub fn joined(session: Option<Res<Session>>) -> bool {
     session.is_some_and(|session| matches!(*session, Session::Joined { .. }))
 }
 
+/// Tells the world whether the session is shared, so a pick there stamps craters the network carries.
+fn share(session: Res<Session>, mut shared: ResMut<Shared>) {
+    shared.set_if_neq(Shared(*session != Session::Offline));
+}
+
 /// Registers the session state, the lists and every message of the interface.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Session>()
@@ -123,5 +130,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<PlayerJoined>()
         .add_message::<PlayerLeft>()
         .add_message::<SessionNotice>()
-        .add_message::<PasswordNeeded>();
+        .add_message::<PasswordNeeded>()
+        .init_resource::<Shared>()
+        .add_systems(PreUpdate, share.run_if(resource_changed::<Session>));
 }

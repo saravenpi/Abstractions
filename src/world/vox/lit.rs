@@ -1,0 +1,143 @@
+//! The regions of the streamed planet brought to life around the player: their bricks, the meshes and
+//! colliders drawn for them, and the work still running off the main thread.
+
+use std::collections::HashMap;
+
+use avian3d::prelude::*;
+use bevy::math::DVec3;
+use bevy::prelude::*;
+use bevy::tasks::futures_lite::future::poll_once;
+use bevy::tasks::{Task, block_on};
+
+use super::contour::contour;
+use super::embed::{Shape, Site, shape};
+use super::key::{RegionKey, locate};
+use super::live::Live;
+use super::region::{Region, holds};
+use super::tune::BRICK;
+use super::view::View;
+use crate::universe::BodyId;
+use crate::world::Globe;
+
+/// The surfaces of bricks built off the main thread: none for a brick without one.
+pub type Shapes = Vec<(IVec3, Option<Shape>)>;
+
+/// Work on a region running off the main thread.
+pub enum Job {
+    /// A region brought to life with every brick of its footprint meshed.
+    Warm(RegionKey, Task<(Live, Shapes)>),
+    /// Bricks of a living region meshed again.
+    Mesh(RegionKey, Task<Shapes>),
+}
+
+/// What a finished job gave.
+pub enum Landed {
+    /// A region brought to life.
+    Warm(RegionKey, Live, Shapes),
+    /// Bricks meshed again.
+    Mesh(RegionKey, Shapes),
+}
+
+impl Job {
+    /// Returns the region the job works on.
+    pub fn key(&self) -> RegionKey {
+        match self {
+            Job::Warm(key, _) | Job::Mesh(key, _) => *key,
+        }
+    }
+
+    /// Returns what the job gave once it is done, else the job again.
+    pub fn poll(mut self) -> Result<Landed, Job> {
+        let landed = match &mut self {
+            Job::Warm(key, task) => {
+                block_on(poll_once(task)).map(|(live, shapes)| Landed::Warm(*key, live, shapes))
+            }
+            Job::Mesh(key, task) => {
+                block_on(poll_once(task)).map(|shapes| Landed::Mesh(*key, shapes))
+            }
+        };
+        landed.ok_or(self)
+    }
+}
+
+/// The bricks of a region drawn in the world.
+#[derive(Default)]
+pub struct Shown {
+    /// The chunk entity they hang from.
+    pub host: Option<Entity>,
+    /// Whether that chunk draws its finest mesh, the only one cut for them.
+    pub near: bool,
+    /// The mesh and the collider of each brick with a surface.
+    pub drawn: HashMap<IVec3, (Handle<Mesh>, Collider)>,
+    /// The entity of each brick drawn.
+    pub entities: HashMap<IVec3, Entity>,
+}
+
+/// The living regions of the streamed planet.
+#[derive(Resource, Default)]
+pub struct Lit {
+    /// The planet.
+    pub(super) body: Option<BodyId>,
+    /// Its leaf level and sea level radius.
+    pub(super) scale: (u8, f64),
+    /// Its living regions.
+    pub(super) regions: HashMap<RegionKey, Live>,
+    /// What is drawn of them.
+    pub(super) shown: HashMap<RegionKey, Shown>,
+    /// The work running.
+    pub(super) jobs: Vec<Job>,
+}
+
+/// Returns the surface of brick `brick` read through `view`, placed at `site`.
+pub fn meshed(view: &View, site: &Site, brick: IVec3) -> Option<Shape> {
+    shape(&contour(view, brick), site, &view.base)
+}
+
+/// Brings region `key` of `body` on `globe` to life at `site` and meshes every brick of its footprint.
+pub fn warmed(globe: &Globe, body: BodyId, region: &Region, site: Site) -> (Live, Shapes) {
+    let live = Live::warm(globe, body, region, site);
+    let drawn = live
+        .bricks
+        .keys()
+        .filter(|brick| holds(live.foot, brick.xz()));
+    let shapes = drawn.map(|brick| (*brick, meshed(&live.view(*brick), &live.site, *brick)));
+    let shapes = shapes.collect();
+    (live, shapes)
+}
+
+impl Lit {
+    /// Forgets every region and starts over on planet `body` of leaf level and radius `scale`.
+    pub(super) fn reset(&mut self, body: BodyId, scale: (u8, f64)) {
+        *self = Self {
+            body: Some(body),
+            scale,
+            ..default()
+        };
+    }
+
+    /// Returns true when planet position `pos` lies in the air of a living region: a body there stands
+    /// in a dug hole, under the height the planet gives, and is not lost.
+    pub fn air(&self, pos: DVec3) -> bool {
+        if self.regions.is_empty() {
+            return false;
+        }
+        let (key, local) = locate(pos, self.scale);
+        let p = local.round().as_ivec3();
+        let column = p.xz().div_euclid(IVec2::splat(BRICK));
+        let live = self.regions.get(&key);
+        live.is_some_and(|live| holds(live.foot, column) && live.point(p).0 >= 0)
+    }
+
+    /// Returns true while work runs off the main thread.
+    pub(super) fn busy(&self) -> bool {
+        !self.jobs.is_empty()
+    }
+}
+
+/// Returns the surfaces of `views`, each placed at `site`.
+pub fn mesh_all(views: &[(IVec3, View)], site: &Site) -> Shapes {
+    views
+        .iter()
+        .map(|(brick, view)| (*brick, meshed(view, site, *brick)))
+        .collect()
+}

@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Tunnels. In single player, a dig deeper than 1.5 m, or a dig into ground already dug that way, carves a round hole out of the ground instead of pressing a crater into it. Dig on and the hole becomes a shaft or a tunnel, with walls, overhangs and a roof you can walk under. The floor of a tunnel is solid, and a robot standing in one is not put back on the surface. In multiplayer, digging still presses craters.
+- The dug ground of a world is saved beside its world file, in `<world>.ground4.bin`. The craters of an older world move there on its next save.
 - Two players in one ship share one course. When the pilot or the passenger sets a course on the map or the computer, the other gets it as their own course, on the compass, over the world, on the map and on the line at the bottom of the screen, and a toast says who set it: "Ada set the course to Kepler". A passenger who boards takes the course the ship already has. Only the pilot can press Go.
 
 ### Changed

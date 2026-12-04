@@ -1,0 +1,192 @@
+//! Voxel tunnels in single player: a shaft and a tunnel under a roof carved beside the robot, a dig
+//! through the pick at the floor of the shaft, and the seam with the height field from 5 m. Shots
+//! `v01` to `v04`, with `PROBE dig` lines that count the regions, their ops and the brick entities.
+
+use abstractions::craft::pack::{Foraged, HarvestTarget};
+use abstractions::world::digs::Digs;
+use abstractions::world::vox::{Dug, Op, Vox, locate};
+
+use super::*;
+
+/// The name of the stage in the log.
+const STAGE: &str = "dig";
+
+/// Where the stage digs, fixed on its first frame.
+#[derive(Resource, Clone, Copy)]
+struct Pit {
+    /// The top of the shaft, on the ground.
+    shaft: DVec3,
+    /// The mouth of the tunnel, on the ground.
+    mouth: DVec3,
+    /// A direction along the ground, from the robot to the shaft.
+    side: DVec3,
+    /// A direction along the ground at right angles to it, the way the tunnel runs.
+    ahead: DVec3,
+}
+
+/// Returns where the stage digs around the robot's feet.
+fn site(world: &mut World) -> Pit {
+    let anchor = *world.resource::<Anchor>();
+    let me = world
+        .query_filtered::<&Transform, With<Player>>()
+        .iter(world)
+        .next()
+        .map_or(Vec3::ZERO, |t| t.translation);
+    let feet = ground(world, anchor.to_frame(me), 0.0);
+    let up = feet.normalize();
+    let side = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    let ahead = up.cross(side);
+    Pit {
+        shaft: feet + side * 8.0,
+        mouth: feet + ahead * 10.0,
+        side,
+        ahead,
+    }
+}
+
+/// Carves a sphere of `radius` metres around planet position `at` into the regions, as a pick in single
+/// player does. Returns false when the regions refused it, near a cube face edge.
+fn carve(world: &mut World, at: DVec3, radius: f32) -> bool {
+    let planet = world.resource::<Planet>();
+    let (globe, body) = (planet.globe.clone(), planet.body);
+    let digs = world.resource::<Digs>().clone();
+    let (key, local) = locate(at, (globe.leaf_level(), globe.radius()));
+    let op = Op::Sphere {
+        centre_q4: (local * 4.0).round().as_ivec3().to_array(),
+        r_q4: (radius * 8.0).round() as u16,
+    };
+    let mut vox = world.resource_mut::<Vox>();
+    vox.carve(&globe, (body, key), op, &digs).is_some()
+}
+
+/// Carves a shaft 6 m deep, and a ramp from the mouth down to a tunnel 2.5 m under the ground running
+/// 8 m ahead, its roof left standing.
+fn dig_all(world: &mut World, pit: Pit) -> bool {
+    let mut fine = true;
+    for k in 0..9 {
+        let deep = 0.5 + f64::from(k) * 0.7;
+        fine &= carve(world, ground(world, pit.shaft, -deep), 1.0);
+    }
+    for k in 0..16 {
+        let along = f64::from(k) * 0.75;
+        let deep = (along * 0.6).min(2.5);
+        let at = ground(world, pit.mouth + pit.ahead * along, -deep);
+        fine &= carve(world, at, 1.2);
+    }
+    fine
+}
+
+/// Logs the regions of the streamed planet, their ops and the brick entities drawn, as `what`.
+fn count(world: &mut World, what: &str) {
+    let body = world.resource::<Planet>().body;
+    let vox = world.resource::<Vox>();
+    let regions = vox.regions(body).count();
+    let ops: usize = vox.regions(body).map(|(_, region)| region.ops.len()).sum();
+    let bricks = world.query_filtered::<(), With<Dug>>().iter(world).count();
+    say(
+        STAGE,
+        &format!("{what}: {regions} regions, {ops} ops, {bricks} brick entities"),
+    );
+}
+
+/// The pick at the floor of the shaft: the robot stands at its rim, a dig lands at the floor, and the
+/// ops are counted before and after, which must grow.
+fn pick_floor(world: &mut World, Pit { shaft, side, .. }: Pit, held: u32) {
+    if held == 1 {
+        stand(
+            world,
+            ground(world, shaft + side * 1.6, 0.0),
+            ground(world, shaft, -5.0),
+            -1.2,
+        );
+        count(world, "v03 before the pick");
+    }
+    if held == 20 {
+        let anchor = *world.resource::<Anchor>();
+        let at = anchor.to_render(ground(world, shaft, -6.2));
+        world.write_message(Foraged {
+            target: HarvestTarget::Ground,
+            at,
+        });
+    }
+    if held == 60 {
+        count(world, "v03 after the pick");
+        shot(world, "v03-pick-shaft-floor");
+    }
+}
+
+/// Stands the robot at `feet` looking at `at` with `pitch`, then after 40 frames saves shot `name`.
+fn look(world: &mut World, (feet, at, pitch): (DVec3, DVec3, f32), held: u32, name: &str) {
+    if held == 1 {
+        stand(world, feet, at, pitch);
+    }
+    if held == 40 {
+        count(world, name);
+        shot(world, name);
+    }
+}
+
+/// A shaft, a tunnel under a roof, a pick at the floor of the shaft and the seam: shots `v01` to `v04`.
+pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
+    if frame == 1 {
+        notes.play.start(frame);
+        noon(world);
+        view(world, ViewMode::Third, ViewMode::First);
+        let pit = site(world);
+        world.insert_resource(pit);
+    }
+    let pit = *world.resource::<Pit>();
+    let Pit {
+        shaft,
+        mouth,
+        side,
+        ahead,
+    } = pit;
+    let play = &mut notes.play;
+    let held = play.held(frame);
+    let done = match play.step {
+        0 if held == 2 && !dig_all(world, pit) => {
+            return gave_up(
+                world,
+                STAGE,
+                "a carve came near a cube face edge and was refused",
+            );
+        }
+        0 => held >= 90,
+        1 => {
+            look(
+                world,
+                (shaft + side * 4.0, ground(world, shaft, -4.0), -0.7),
+                held,
+                "v01-shaft",
+            );
+            held >= 41
+        }
+        2 => {
+            let (from, at) = (
+                ground(world, mouth - ahead * 3.0, 0.0),
+                ground(world, mouth + ahead * 6.0, -2.5),
+            );
+            look(world, (from, at, -0.2), held, "v02-tunnel-roof");
+            held >= 41
+        }
+        3 => {
+            pick_floor(world, pit, held);
+            held >= 61
+        }
+        4 => {
+            let edge = ground(world, shaft + side * 6.0, 0.0);
+            look(world, (edge + side * 5.0, edge, -0.4), held, "v04-seam-5m");
+            held >= 41
+        }
+        _ => {
+            world.remove_resource::<Pit>();
+            tidy(world);
+            return Act::Next;
+        }
+    };
+    if done {
+        play.next(frame);
+    }
+    Act::Wait
+}

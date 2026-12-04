@@ -10,8 +10,11 @@ use super::sink::{limb, root, sink};
 use super::{Body, Chain, Feature, FeatureKind, Locomotion, Part, PartKind};
 use crate::life::Guild;
 
-/// Most parts in one body, so that every individual stays cheap to draw and to move.
-pub const MAX_PARTS: usize = 24;
+/// Most parts in one body, so that every individual stays cheap to draw and to move: room for a
+/// four-legged body on three-bone legs (12 parts) with its neck, head, tail and features. Each part
+/// is one bit of the `u64` masks of the hide and one joint of its skin, far under the 256 joints of
+/// Bevy 0.20.
+pub const MAX_PARTS: usize = 32;
 
 /// Returns true when `part` grows from `host` as a limb from the body: a limb of another kind than its
 /// host, legs aside.

@@ -4,19 +4,22 @@
 use bevy::math::Vec3;
 
 use super::super::head::head;
-use super::super::leg::{LegSpec, legs, spaced, stance};
+use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
 use super::super::make::Make;
 use super::super::trunk::{DROOP, LEVEL, neck, plates, tail};
 use super::super::{Knee, Part, ShapeKind};
 use super::giants::four;
 use super::torso::{Trunk, draw, dress, shell};
+use super::tune::{COLUMN, MAMMAL};
 
 /// Adds the long low torso `body` on two pairs of short legs of length `leg` that sprawl out to the
 /// sides with their knees up, as the legs of a lizard do. Returns the torso index.
 fn sprawl(m: &mut Make, body: Part, leg: f32) -> u8 {
     let (s, extent) = (m.t.size, body.size);
     let splay = 0.4 * leg;
-    let torso = m.kit.add(None, body.at(Vec3::Y * stance(leg, splay)));
+    let torso = m
+        .kit
+        .add(None, body.at(Vec3::Y * stance(REACH, leg, splay)));
     let mut spec = LegSpec {
         hip: Vec3::new(0.38 * extent.x, 0.0, 0.0),
         bones: [0.45 * leg, 0.55 * leg, 0.0],
@@ -51,14 +54,14 @@ pub(super) fn sprawler(m: &mut Make) {
     }
 }
 
-/// Builds a long low weasel: a long round or teardrop body on four short upright legs, a small head
+/// Builds a long low weasel: a long round or teardrop body on four short three-bone legs, a small head
 /// on a short neck held forward and a long tail laid out behind.
 pub(super) fn weasel(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.26 * s * girth, 0.22 * s * girth, 0.85 * s * m.vary(0.1));
     let leg = 0.4 * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [3, 0, 2, 0]);
-    let torso = four(m, trunk.part(extent), leg, 0.036 * s * m.t.thick);
+    let torso = four(m, trunk.part(extent), (leg, 0.036 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
@@ -78,7 +81,12 @@ pub(super) fn shelled(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.42 * s * girth, 0.3 * s * girth, 0.7 * s * m.vary(0.1));
     let leg = 0.42 * s * m.t.reach * m.vary(0.1);
-    let torso = four(m, Trunk::Round.part(extent), leg, 0.05 * s * m.t.thick);
+    let torso = four(
+        m,
+        Trunk::Round.part(extent),
+        (leg, 0.05 * s * m.t.thick),
+        &COLUMN,
+    );
     shell(m, torso, extent);
     let socket = Vec3::new(0.0, 0.0, -0.44 * extent.z);
     let (tip, link) = neck(

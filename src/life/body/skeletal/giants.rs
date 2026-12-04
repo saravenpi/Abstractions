@@ -5,12 +5,13 @@ use bevy::math::Vec3;
 
 use super::super::frame::aim;
 use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, PACED, legs, seat, spaced, stance};
+use super::super::leg::{LegSpec, PACED, REACH, legs, seat, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, plates, sail, tail};
 use super::super::{FeatureKind, Knee, Part, PartKind, ShapeKind};
 use super::torso::{draw, dress};
+use super::tune::{BEHEMOTH, CHARGER, Limbs, MAMMAL};
 use super::{LEG, biped};
 
 /// Returns whether the body under construction already lists a feature of `kind`.
@@ -18,31 +19,27 @@ pub(super) fn has(m: &Make, kind: FeatureKind) -> bool {
     m.kit.body.features.iter().any(|f| f.kind == kind)
 }
 
-/// Adds the quadruped torso `body` on four pillar legs of length `leg` and thigh radius `radius`, with
-/// front knees forward and hind knees back. Returns the torso index.
+/// Adds the quadruped torso `body` on four legs of length `leg` and thigh radius `radius`, laid out as
+/// `limbs`, standing as far bent as the mass of the body asks. Returns the torso index.
 ///
 /// The fore and hind hips stand at most [`PACED`] hip heights apart, so the body paces: a body whose
 /// hips stood a little more than a hip height apart, as a box torso or a shelled one seats them, put
 /// its fore and hind feet into each other at a gallop.
-pub(super) fn four(m: &mut Make, body: Part, leg: f32, radius: f32) -> u8 {
-    let extent = body.size;
-    let at = Vec3::new(0.32 * extent.x, -0.3 * extent.y, 0.34 * extent.z);
-    let hip = seat(&body, at, radius);
-    let hip = hip.with_z(hip.z.min(0.5 * PACED * stance(leg, 0.0)));
-    let torso = m
-        .kit
-        .add(None, body.at(Vec3::Y * (stance(leg, 0.0) - hip.y)));
-    let mut spec = LegSpec {
-        hip,
-        bones: [0.48 * leg, 0.52 * leg, 0.0],
-        radius,
-        knee: Knee::Back,
-        out: Vec3::ZERO,
-        rank: 0,
-        shapes: [ShapeKind::Taper; 2],
-    };
-    for (rank, z, knee) in [(0, -1.0, Knee::Forward), (1, 1.0, Knee::Back)] {
-        (spec.hip.z, spec.knee, spec.rank) = (hip.z * z, knee, rank);
+pub(super) fn four(m: &mut Make, body: Part, (leg, radius): (f32, f32), limbs: &Limbs) -> u8 {
+    let height = stance(m.t.stand, leg, 0.0);
+    let hip = seat(&body, limbs.socket * body.size, radius);
+    let hip = hip.with_z(hip.z.min(0.5 * PACED * height));
+    let torso = m.kit.add(None, body.at(Vec3::Y * (height - hip.y)));
+    for (rank, z, (split, knee)) in [(0, -1.0, limbs.fore), (1, 1.0, limbs.hind)] {
+        let spec = LegSpec {
+            hip: hip * Vec3::new(1.0, 1.0, z),
+            bones: split.map(|f| f * leg),
+            radius,
+            knee,
+            out: Vec3::ZERO,
+            rank,
+            shapes: [ShapeKind::Taper; 2],
+        };
         legs(&mut m.kit, torso, &spec);
     }
     torso
@@ -52,10 +49,10 @@ pub(super) fn four(m: &mut Make, body: Part, leg: f32, radius: f32) -> u8 {
 /// dorsal armour plates and a heavy clubbed tail.
 pub(super) fn charger(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
-    let extent = Vec3::new(0.46 * s * girth, 0.4 * s * girth, 0.76 * s * m.vary(0.1));
+    let extent = CHARGER * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 0.78 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 1, 0, 0]);
-    let torso = four(m, trunk.part(extent), leg, 0.068 * s * m.t.thick);
+    let torso = four(m, trunk.part(extent), (leg, 0.068 * s * m.t.thick), &MAMMAL);
     let socket = Vec3::new(0.0, 0.12 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
         m,
@@ -125,7 +122,8 @@ pub(super) fn basilisk(m: &mut Make) {
     let extent = Vec3::new(0.34 * s * girth, 0.28 * s * girth, 0.86 * s * m.vary(0.1));
     let leg = 0.72 * s * m.t.reach * m.vary(0.1);
     let splay = 0.32 * leg;
-    let body = piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * stance(leg, splay));
+    let body =
+        piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * stance(REACH, leg, splay));
     let torso = m.kit.add(None, body);
     let mut spec = LegSpec {
         hip: Vec3::new(0.35 * extent.x, 0.0, 0.0),
@@ -155,10 +153,10 @@ pub(super) fn basilisk(m: &mut Make) {
 /// sail, a short sturdy neck held forward and a long sweeping tail.
 pub(super) fn behemoth(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
-    let extent = Vec3::new(0.42 * s * girth, 0.44 * s * girth, 0.82 * s * m.vary(0.1));
+    let extent = BEHEMOTH * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 1.15 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 0, 0, 1]);
-    let torso = four(m, trunk.part(extent), leg, 0.062 * s * m.t.thick);
+    let torso = four(m, trunk.part(extent), (leg, 0.062 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     sail(m, torso, extent, 0.48 * s * m.t.append);
     if m.chance(0.35) {

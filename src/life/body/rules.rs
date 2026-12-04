@@ -1,5 +1,6 @@
 //! The rule table: how the planet and the role of a species shape its body.
 
+use super::tune::{CROUCH, LARGE, SMALL, UPRIGHT};
 use crate::life::{Activity, Habitat, History, Role, World};
 use crate::universe::{EARTH_RADIUS, NO_AIR, STANDARD_GRAVITY};
 
@@ -33,6 +34,9 @@ pub struct Traits {
     pub thick: f32,
     /// Limb length over the plain one: long on light worlds, short in the cold.
     pub reach: f32,
+    /// Hip to rest foot distance over the leg length of an upright leg: crouched when small, straight
+    /// when large.
+    pub stand: f32,
     /// Tail, ear and neck length over the plain one: short in the cold (Allen).
     pub append: f32,
     /// Torso width and depth over the plain one: round in the cold (Bergmann).
@@ -57,12 +61,21 @@ pub fn traits(role: &Role, history: &History, world: &World) -> Traits {
         size,
         thick: (g.sqrt() * (mass / 50.0).powf(0.08)).clamp(0.35, 3.8),
         reach: (g.powf(-0.25) * (1.0 - 0.15 * cold)).clamp(0.55, 1.6),
+        stand: posture(mass),
         append: (1.0 - 0.3 * cold).clamp(0.6, 1.4),
         round: (1.0 + 0.2 * cold).clamp(0.8, 1.25),
         hide: 1.0 + 0.15 * cold.max(0.0),
         eye: eye(world, role.activity),
         wing: wing(world, mass),
     }
+}
+
+/// Returns the hip to rest foot distance over the leg length of an upright leg on a body of `mass`
+/// kilograms: from [`CROUCH`] at [`SMALL`] to [`UPRIGHT`] at [`LARGE`], growing with the log of the
+/// mass as the log of the limb's mechanical advantage does (see `tune`).
+fn posture(mass: f32) -> f32 {
+    let share = (mass.max(SMALL) / SMALL).ln() / (LARGE / SMALL).ln();
+    CROUCH + (UPRIGHT - CROUCH) * share.min(1.0)
 }
 
 /// Returns the surface gravity in standard gravities, the pull of the Earth being 1.

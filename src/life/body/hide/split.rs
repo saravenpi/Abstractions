@@ -28,7 +28,7 @@ fn piece(hide: &Hide, of: &[u8], finish: u8) -> Hide {
         cell: hide.cell,
         ..Hide::default()
     };
-    let triangles = hide.corners.chunks_exact(3).zip(of);
+    let triangles = hide.corners.as_chunks::<3>().0.iter().zip(of);
     for (t, _) in triangles.filter(|(_, f)| **f == finish) {
         for &c in t {
             let slot = &mut index[c as usize];
@@ -47,7 +47,9 @@ fn piece(hide: &Hide, of: &[u8], finish: u8) -> Hide {
 pub fn split(hide: &Hide) -> Vec<(u8, Hide)> {
     let finishes: Vec<u8> = hide
         .corners
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|t| majority(&hide.finishes, t))
         .collect();
     let mut kinds = finishes.clone();

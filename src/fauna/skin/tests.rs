@@ -155,7 +155,7 @@ fn bent(species: &Species, hide: &Hide, pose: &[Placed]) {
             species.name
         );
     }
-    for t in hide.corners.chunks_exact(3) {
+    for t in hide.corners.as_chunks::<3>().0 {
         for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
             let (a, b) = (a as usize, b as usize);
             let was = hide.points[a].distance(hide.points[b]);

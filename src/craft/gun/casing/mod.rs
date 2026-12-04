@@ -9,6 +9,7 @@ mod pool;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
 pub use fly::{Casing, oldest, spent, step, thrown};
 pub use pool::{Casings, eject, lying, roll, spawn};
 

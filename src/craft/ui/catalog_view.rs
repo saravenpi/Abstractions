@@ -1,4 +1,4 @@
-//! The recipe catalog of the Workshop tab, empty: two glass columns that fill the pane and never
+//! The recipe catalog of the Craft tab and of the Recipes guide, empty: two glass columns that fill the pane and never
 //! scroll as a whole. `paint` fills the holders.
 //!
 //! ```text
@@ -29,10 +29,6 @@ pub const SHELF: f32 = theme::span(5);
 /// Widest the recipe panel grows, in pixels: nine columns of the alignment grid, so its rows
 /// never stretch across a wide window.
 pub const PANEL: f32 = theme::span(9);
-
-/// Marks the recipe catalog: it shows under every category but Tools.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RecipesOnly;
 
 /// Returns a glass column of the catalog over the blurred game, laid out by `node`: the
 /// [`theme::GLASS`] fill, padded [`theme::S4`] and rounded as a panel, clipped to itself.
@@ -108,5 +104,5 @@ pub fn catalog_view() -> impl Bundle {
         column_gap: px(theme::GUTTER),
         ..default()
     };
-    (RecipesOnly, node, children![shelf(), panel()])
+    (node, children![shelf(), panel()])
 }

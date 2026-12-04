@@ -16,6 +16,7 @@ pub mod gun;
 pub mod harvest;
 pub mod matter;
 pub mod mend;
+pub mod model;
 pub mod pack;
 #[cfg(test)]
 mod stage;

@@ -14,8 +14,8 @@
 //!   `mapzoom` opens the map of the home planet on the explored ground and shoots it from the closest zoom
 //!   out to the first zoom with tiles, then two pans at the closest zoom, early and baked (see the
 //!   `playzoom` module).
-//!   `craft` shoots the pack and the workshop on a staged pack: empty, stones and a hide, each intent,
-//!   a card focused and a tool made (see the `workshop` module).
+//!   `craft` shoots the pack and the workshop on a staged pack: empty, stones and a hide, each category,
+//!   a recipe chosen and made (see the `workshop` module).
 //!   `door` aims at the open door of the habitat from the hall and from the porch (see the `base` module).
 //!   `journey` opens the journey screen: the quests on the current step, a later step, the
 //!   achievements grouped by branch and scrolled far down, then back on the current step (see the

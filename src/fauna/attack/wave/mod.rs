@@ -8,7 +8,9 @@
 mod run;
 mod tune;
 
-pub use run::{left, passes, spread};
+pub use run::spread;
+#[cfg(test)]
+pub use run::{left, passes};
 pub use tune::{PROFILE, RINGS};
 
 use std::f32::consts::TAU;

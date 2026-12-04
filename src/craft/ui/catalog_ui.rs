@@ -31,7 +31,6 @@ pub fn filtered_recipes(
         .filter(|bp| match category {
             Category::All => true,
             Category::Craftable => max_craftable(bp, pack, chosen) > 0,
-            Category::Tools => false,
             other => bp.category == other,
         })
         .collect();
@@ -65,7 +64,10 @@ fn melee(figure: Figure, chosen: Mineral) -> ItemPreview {
     let shaft = Stuff::Wood(WoodKind::Stick);
     form.build(chosen)
         .map_or(ItemPreview::Mineral(chosen), |build| {
-            ItemPreview::Tool(Look::of(&build, form.intent, Some(&head), Some(&shaft)))
+            ItemPreview::Tool(
+                Look::of(&build, form.intent, Some(&head), Some(&shaft)),
+                Some(chosen),
+            )
         })
 }
 

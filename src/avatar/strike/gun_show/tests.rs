@@ -94,7 +94,7 @@ fn the_rounds_leave_the_front_of_the_barrel() {
     }
     for kind in KINDS {
         for ads in [0.0, 1.0] {
-            let gun = first_person_offset(ads, 0.0, 0.0);
+            let gun = first_person_offset(kind, ads, 0.0, 0.0);
             let past = past_muzzle(kind, gun);
             assert!(past < FRONT, "{kind:?} first person {ads}: {past}");
             assert!(mouth(gun, kind).z < -0.3, "{kind:?} first person {ads}");
@@ -143,7 +143,7 @@ fn every_round_flies_to_the_aimed_point() {
     };
     for kind in KINDS {
         let third = (behind, posed(kind, &ranged).0);
-        let first = [0.0, 1.0].map(|ads| (eye, eye * first_person_offset(ads, 0.0, 0.0)));
+        let first = [0.0, 1.0].map(|ads| (eye, eye * first_person_offset(kind, ads, 0.0, 0.0)));
         for (camera, gun) in [third, first[0], first[1]] {
             let view = (camera.translation, camera.forward().as_vec3());
             let muzzle = mouth(gun, kind);

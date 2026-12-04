@@ -16,6 +16,7 @@ mod canvas;
 mod cramp;
 mod deflect;
 mod dir;
+pub mod drawn;
 mod feel;
 mod flight;
 mod gun_show;
@@ -37,15 +38,10 @@ mod pull;
 mod recoil;
 mod ribbon;
 pub mod sense;
-mod shape;
-mod shape_long;
-mod shape_mesh;
 mod show;
 mod solid;
 #[cfg(feature = "dev")]
 mod starter;
-#[cfg(any(test, feature = "dev"))]
-mod stock;
 mod stop;
 mod stray;
 mod swish;
@@ -88,8 +84,6 @@ mod tests_shape;
 #[cfg(test)]
 mod tests_stab;
 #[cfg(test)]
-mod tests_stock;
-#[cfg(test)]
 mod tests_stray;
 #[cfg(test)]
 mod tests_take;
@@ -111,7 +105,7 @@ pub use hurt::Hurt;
 pub use layer::Layer;
 pub use outcome::Outcome;
 pub use sense::landed;
-pub use show::{Kit, blocks, kit, tool};
+pub use show::{Kit, kit, tool};
 pub use solid::{Land, Meets, Solids};
 pub use stop::Hitstop;
 pub use swish::Missed;
@@ -252,5 +246,5 @@ pub(super) fn plugin(app: &mut App) {
     app.add_systems(Update, (swings(), evaded.run_if(playing)));
     moves::plugin(app);
     #[cfg(feature = "dev")]
-    app.add_systems(Update, starter::give.run_if(in_control).before(input::ask));
+    starter::plugin(app);
 }

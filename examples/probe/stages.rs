@@ -73,6 +73,7 @@ pub const STAGES: [(&str, &str, Stage); 188] = [
     ("ship-round", "tour", round),
     ("tp-stand", "tour", tp_stand),
     ("armed-guns", "guns", armed_guns),
+    ("armed-guns-first", "guns", armed_guns_first),
     ("tp-walk", "tour", tp_walk),
     ("tp-takeoff", "tour", tp_takeoff),
     ("tp-glide", "tour", tp_glide),

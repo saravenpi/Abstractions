@@ -6,7 +6,7 @@ use super::deeds::Deed;
 use super::drag::Spot;
 use super::grid::{COLS, Face};
 use super::models::ItemPreview;
-use super::reason::capital;
+use super::seen::capital;
 use crate::craft::matter::Stuff;
 use crate::craft::pack::{Kept, Pack};
 use crate::ui::theme;
@@ -54,8 +54,7 @@ impl Deed<'_> {
     /// backpack with more rows came off.
     fn forget_gone(&mut self) {
         let room = self.pack.capacity();
-        let kept = |slot: Option<usize>| slot.filter(|at| *at < room);
-        self.bench.selected_slot = kept(self.bench.selected_slot);
+        self.bench.selected_slot = self.bench.selected_slot.filter(|at| *at < room);
         let held = self.bench.held;
         self.bench.held = held.filter(|held| match held.from {
             Spot::Pack(at) => at < room,

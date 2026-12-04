@@ -7,7 +7,6 @@ use bevy::ui_widgets::Activate;
 
 use super::bench::Pane;
 use super::deeds::Deed;
-use crate::craft::build::Intent;
 use crate::craft::build::catalog::Category;
 
 /// What a button of the screen does when it is activated.
@@ -29,23 +28,12 @@ pub enum Press {
     Goto(&'static str),
     /// Tracks the chosen recipe on the HUD, or stops tracking it.
     Track,
-    /// Asks the workshop for this intent.
-    Intent(Intent),
-    /// Focuses the tool card at this index.
-    Card(usize),
     /// Holds the selected tool.
     Hold,
     /// Puts the selected tool or stack of the pack down on the ground, half the stack with Shift.
     Drop,
-    /// Makes the focused tool.
-    Make,
-    /// Swaps the head material of the focused tool for the next one carried.
-    Head,
-    /// Swaps the shaft material of the focused tool for the next one carried.
-    Shaft,
-    /// Treats the head material of the focused tool.
-    Treat,
-    /// Puts the selected or the new tool in the hotbar slot at this index, or holds the slot.
+    /// Sends the item under the pointer or the chosen slot of the pack to the hotbar slot at this
+    /// index, or holds that slot.
     Slot(usize),
     /// Closes the screen.
     Close,

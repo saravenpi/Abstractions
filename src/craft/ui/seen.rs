@@ -4,7 +4,6 @@
 
 use super::bench::Held;
 use super::drag::Spot;
-use super::reason::capital;
 use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SlotEntry, called};
 use crate::ui::units::mass;
@@ -16,6 +15,14 @@ pub fn left(pack: &Pack, at: usize, held: Option<Held>) -> Option<SlotEntry> {
     let here = held.filter(|held| held.from == Spot::Pack(at));
     let taken = here.map_or(0, |held| held.count);
     entry.part(entry.units().saturating_sub(taken))
+}
+
+/// Returns `words` with its first letter in capitals.
+pub(super) fn capital(words: &str) -> String {
+    let mut letters = words.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
 }
 
 /// Returns the words of the tooltip of `entry` used at `place`: its name with a capital, then one

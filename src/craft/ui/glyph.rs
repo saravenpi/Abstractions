@@ -1,5 +1,5 @@
-//! The icon of a tool, one picture wherever the tool shows: the workshop cards, the pack rows, the
-//! hotbar of the pack screen and the hotbar of the game. Each place shows it at its own size.
+//! The icon of a tool, one picture wherever the tool shows: the pack rows, the details of the pack,
+//! the hotbar of the pack screen and the hotbar of the game. Each place shows it at its own size.
 //!
 //! A picture is drawn once for each look and each size in physical pixels, the first time a node
 //! shows it, and kept as an image under a handle made from the two, so every later node of the
@@ -30,7 +30,7 @@ pub const HUD: f32 = 24.0;
 #[cfg(test)]
 pub const ROW: f32 = 24.0;
 
-/// Logical size of the icon of a tool on a workshop card.
+/// Logical size of the icon of a tool or a material in the details of the pack.
 pub const CARD: f32 = 48.0;
 
 /// The high bits of the handle of every tool picture, so none meets a handle of another kind.

@@ -29,7 +29,7 @@ fn a_charge_is_as_fast_as_its_run_allows() {
     assert_eq!(at(0.0), 0.0);
     assert_eq!(at(400.0), 16.0);
     let drop = contact(Kind::Trample, (14.0, 0.0), (2.2, G));
-    assert!((drop - 3.49).abs() < 0.05, "{drop}");
+    assert!((drop - 3.73).abs() < 0.05, "{drop}");
 }
 
 /// The robot stands free, so no blow lands with more than its own mass, however heavy the animal;
@@ -73,7 +73,7 @@ fn a_big_charge_breaks_parts_and_throws_but_rarely_destroys() {
     assert!(robot.ruined());
 }
 
-/// A 600 kg body that tramples destroys the leg it lands on and not the robot: 3.6 kJ blunt on a
+/// A 600 kg body that tramples destroys the leg it lands on and not the robot: 4.1 kJ blunt on a
 /// leg, where it carried 60 kJ at its top speed before.
 #[test]
 fn a_trample_breaks_a_leg() {

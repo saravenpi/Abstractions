@@ -16,7 +16,8 @@ use super::brace_moves::gesture;
 use super::kinds::Kind;
 use super::timing::Attacking;
 use super::tune::{
-    COMMIT, CROUCH, DRAW_BACK, DUCK, FLANK, HEAD_DOWN, LASH, OFF_BALANCE, PAW, REAR, STAMP, WEIGHT,
+    COMMIT, CROUCH, DRAW_BACK, DUCK, FLANK, FLICK, HEAD_DOWN, LASH, OFF_BALANCE, PAW, REAR, STAMP,
+    WEIGHT,
 };
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::brace::Brace;
@@ -82,13 +83,24 @@ pub fn shaped(kind: Kind, (load, thrown): (f32, f32), length: f32) -> Brace {
     }
 }
 
+/// Returns the brace of a body whose tail balances an attack `load` wound up and `thrown` out: the
+/// tail lifts with the wind-up and whips down past rest with the blow.
+fn balanced(load: f32, thrown: f32) -> Brace {
+    Brace {
+        flick: FLICK.0 * (load - (1.0 + FLICK.1) * thrown),
+        ..Brace::default()
+    }
+}
+
 /// Returns the brace of the part that makes an attack of `kind`, `load` wound up and `thrown` out,
 /// each 0 to 1, the body itself at ease: a bite or a lunge draws the neck back and opens the jaw, then
 /// throws the head out along the neck's reach; a charge drops the head and drives the horns ahead; a
 /// swipe lifts a forefoot and strikes ahead with it; a trample lifts the forefeet and stamps them
-/// down; a tail sweep cocks the tail and sweeps it through. Joints turn, lengths stay.
+/// down; a tail sweep cocks the tail and sweeps it through. In every other attack the tail lifts
+/// with the wind-up and whips down as the blow is thrown, and swings to the side away from a
+/// swiping paw. Joints turn, lengths stay.
 fn striker(kind: Kind, (load, thrown): (f32, f32)) -> Brace {
-    let at_ease = Brace::default();
+    let at_ease = balanced(load, thrown);
     match kind {
         Kind::Bite | Kind::Lunge => Brace {
             neck: DRAW_BACK * load,
@@ -104,6 +116,7 @@ fn striker(kind: Kind, (load, thrown): (f32, f32)) -> Brace {
         Kind::Swipe => Brace {
             lift: PAW[0] * (load + 0.5 * thrown).min(1.0),
             claw: PAW[1] * thrown,
+            lash: -0.5 * LASH * (load - thrown),
             ..at_ease
         },
         Kind::Trample => Brace {
@@ -113,7 +126,7 @@ fn striker(kind: Kind, (load, thrown): (f32, f32)) -> Brace {
         },
         Kind::Sweep => Brace {
             lash: LASH * (load - thrown),
-            ..at_ease
+            ..Brace::default()
         },
     }
 }

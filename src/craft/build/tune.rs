@@ -63,9 +63,6 @@ pub const BIND_SHEAR: [f32; 2] = [5.0, 20.0];
 /// Exponent of joint life against its safety margin, unitless: life in hits = margin^power.
 pub const WEAR_POWER: f32 = 6.0;
 
-/// Least Mohs hardness a material needs to hold an edge or a point.
-pub const EDGE_MIN: f32 = 3.0;
-
 /// Drag coefficient of a spear in flight, unitless.
 pub const DRAG: f32 = 0.8;
 
@@ -75,34 +72,15 @@ pub const THROW_RANGE: f32 = 15.0;
 /// Air density at home sea level, in kilograms per cubic metre.
 pub const SEA_AIR: f64 = 1.225;
 
-/// Head masses the solver tries per intent (cut, pierce, crush, throw), in kilograms.
-pub const HEAD_MASSES: [[f32; 3]; 4] = [
-    [0.3, 0.6, 1.0],
-    [0.1, 0.2, 0.4],
-    [0.6, 1.2, 2.0],
-    [0.1, 0.2, 0.3],
-];
-
-/// Shaft lengths the solver tries per intent, in metres.
-pub const SHAFT_LENGTHS: [[f32; 3]; 4] = [
-    [0.4, 0.6, 0.8],
-    [0.8, 1.1, 1.4],
-    [0.4, 0.6, 0.9],
-    [1.0, 1.2, 1.4],
-];
-
-/// Shaft length from which an edge on a haft is a glaive, in metres: longer than any blade the
-/// solver makes.
+/// Shaft length from which an edge on a haft is a glaive, in metres: longer than the blade of
+/// a greatsword.
 pub const POLE: f32 = 1.2;
 
-/// Grip length the solver uses, in metres.
+/// Grip length of a plain design, in metres.
 pub const GRIP: f32 = 0.12;
 
-/// Shaft diameter per metre of shaft the solver uses, unitless, kept within [`BORE`].
+/// Shaft diameter per metre of shaft of a plain design, unitless, kept within [`BORE`].
 pub const SLENDER: f32 = 1.0 / 30.0;
 
 /// Thinnest and thickest shaft, in metres.
 pub const BORE: [f32; 2] = [0.012, 0.04];
-
-/// Most combinations the solver scores for one request.
-pub const COMBINATIONS: usize = 200;

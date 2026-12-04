@@ -3,7 +3,7 @@
 //! other.
 
 use super::*;
-use crate::craft::matter::Mineral;
+use crate::craft::matter::{Mineral, WoodKind};
 use crate::craft::stage::in_grid;
 
 /// Returns a pack with 40 planks in its first grid slot and 10 logs in its second.

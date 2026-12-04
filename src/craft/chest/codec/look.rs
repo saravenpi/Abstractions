@@ -61,7 +61,7 @@ pub fn preview(item: &ChestItem) -> Option<ItemPreview> {
                 recipe,
                 materials,
             };
-            tool.shape().map(ItemPreview::Tool)
+            ItemPreview::from_tool(&tool)
         }
         ITEM_GUN => {
             let gun = legacy::read(&item.data, CHEST_ITEM_BYTES)?;

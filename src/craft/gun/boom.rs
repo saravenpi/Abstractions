@@ -8,13 +8,16 @@ use bevy::prelude::*;
 
 use super::ballistics::{TraceHits, TraceWorld};
 use super::blast::{blast_blow, burst};
+use super::fireball::fireball;
+use super::flash::glare;
 use super::{BulletTracer, RobotStruck};
 use crate::avatar::blow::Blow;
 use crate::combat;
 use crate::condition::luck;
-use crate::effects::{Fling, Quake, Shock};
+use crate::effects::{Fling, Puff, Quake, Shock};
 use crate::life::TissueKind;
 use crate::player::Player;
+use crate::render::CameraShake;
 use crate::space::up;
 
 /// Flecks the impact of a special round throws.
@@ -26,6 +29,22 @@ const FRAGMENTS: f32 = 0.5;
 /// Linear RGB colour of the dust an explosion raises.
 const DUST: [f32; 3] = [0.42, 0.38, 0.33];
 
+/// How many times brighter than a muzzle the flash of a burst is, for each metre of its reach.
+const BLAST_GLARE: f32 = 6.0;
+
+/// Returns the shake a burst of `size` metres at `at` gives the camera: hard beside it, none past
+/// eight times its reach.
+fn shake(boom: &Boom, at: Vec3, size: f32) -> CameraShake {
+    let far = boom
+        .robot
+        .single()
+        .map_or(f32::MAX, |robot| robot.translation().distance(at));
+    CameraShake {
+        amount: (0.7 * (1.0 - far / (8.0 * size.max(0.1)))).clamp(0.0, 0.7),
+        seconds: 0.45,
+    }
+}
+
 /// What a special round writes where it lands, and the robot of this machine it may hurt.
 #[derive(SystemParam)]
 pub struct Boom<'w, 's> {
@@ -33,6 +52,12 @@ pub struct Boom<'w, 's> {
     pub(super) flings: MessageWriter<'w, Fling>,
     /// The dust of an impact, and the dust and the ring an explosion lays on the ground.
     pub(super) quakes: MessageWriter<'w, Quake>,
+    /// The fireball of an explosion.
+    puffs: MessageWriter<'w, Puff>,
+    /// The shake an explosion gives the camera.
+    kicks: MessageWriter<'w, CameraShake>,
+    /// Spawns the flash of an explosion.
+    commands: Commands<'w, 's>,
     /// The blow a burst lands on the robot of this machine.
     blows: MessageWriter<'w, Blow>,
     /// The robot of this machine.
@@ -146,6 +171,15 @@ pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, tracer: &BulletTracer
         shock: Shock::Blast,
         ground: None,
     });
+    let seed = at.x.to_bits() ^ at.y.to_bits() ^ at.z.to_bits();
+    fireball(&mut boom.puffs, (at, ground), tracer.blast, seed);
+    glare(
+        &mut boom.commands,
+        at + ground * 0.5,
+        BLAST_GLARE * tracer.blast,
+    );
+    let kick = shake(boom, at, tracer.blast);
+    boom.kicks.write(kick);
     spray(boom, at, tracer);
 }
 

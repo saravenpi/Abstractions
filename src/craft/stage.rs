@@ -1,7 +1,9 @@
 //! Shared test setups of the pack, the harvest and the workshop: a carried pack, home and a heavy
-//! world, the life of a real home planet, and a pack whose stuff lies in the grid.
+//! world, the life of a real home planet, a pack whose stuff lies in the grid, and a weapon of the
+//! catalogue kept in a pack.
 
-use crate::craft::build::Place;
+use crate::craft::arms::form_of;
+use crate::craft::build::{Figure, Place};
 use crate::craft::matter::{Class, Grade, Mineral, Stuff, Treatments};
 use crate::craft::pack::{BAR_SLOTS, Pack, Stack};
 use crate::life::{self, Life};
@@ -57,6 +59,19 @@ pub fn pack() -> Pack {
     }
     in_grid(&mut pack);
     pack
+}
+
+/// Keeps the catalogue weapon of `figure` with a head of `head` in `pack`, taking nothing from it,
+/// and returns its id.
+pub fn armed(pack: &mut Pack, figure: Figure, head: Mineral) -> u32 {
+    let form = form_of(figure).expect("a weapon of the catalogue");
+    let (recipe, materials) = form.made(head);
+    pack.keep(recipe, materials)
+}
+
+/// Keeps a flint knife in `pack` and returns its id.
+pub fn knife(pack: &mut Pack) -> u32 {
+    armed(pack, Figure::Knife, Mineral::Flint)
 }
 
 /// Moves what a pick-up put on the hotbar of `pack` into the pack grid, slot by slot in order,

@@ -93,6 +93,18 @@ fn disarm(world: &mut World) {
 /// a drawn bow or a charged beam lets go, and `-impact` with the dust or sparks where the round
 /// struck and, for the rifle and the carbine, a brass casing in the air or on the ground.
 pub fn armed_guns(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    guns(world, frame, (ViewMode::Third, "g01"))
+}
+
+/// Every gun kind before the eye in first person, at the hip then at the aim and fired: the shots
+/// of [`armed_guns`] named `g02`. Look for the whole gun in view at the hip, and at the aim the
+/// sights under the middle of the screen with nothing of the gun over it.
+pub fn armed_guns_first(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    guns(world, frame, (ViewMode::First, "g02"))
+}
+
+/// Holds, aims and fires every gun kind at the base seen through `mode`, its shots named `tag`.
+fn guns(world: &mut World, frame: u32, (mode, tag): (ViewMode, &str)) -> Act {
     let Some(base) = world.get_resource::<Base>().copied() else {
         return Act::Fail("no home base".into());
     };
@@ -102,7 +114,7 @@ pub fn armed_guns(world: &mut World, _: &mut Notes, frame: u32) -> Act {
         return Act::Next;
     };
     if step == 1 {
-        view(world, ViewMode::Third, ViewMode::First);
+        view(world, mode, ViewMode::First);
         let feet = ground(world, base.wake, 0.0);
         stand(world, feet, base.pad, -0.1);
         if !arm(world, kind) {
@@ -112,7 +124,7 @@ pub fn armed_guns(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     if let Some((slot, _)) = gun_slot(world.resource::<Pack>()) {
         hold_slot(world, slot, step);
     }
-    let name = format!("g01-{index}-{kind:?}");
+    let name = format!("{tag}-{index}-{kind:?}");
     match step {
         40 => shot(world, &format!("{name}-hip")),
         45 => mouse(world, MouseButton::Right, true),

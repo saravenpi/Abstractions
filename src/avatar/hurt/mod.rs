@@ -83,6 +83,10 @@ fn dodges(app: &mut App) {
                     .run_if(in_control)
                     .before(crate::player::PlayerSet::Move),
                 dodge::settle.run_if(any_with_component::<Dodging>),
+                dodge::tumble
+                    .after(super::dress::wear)
+                    .before(super::AvatarSet::Animate)
+                    .run_if(any_with_component::<Dodging>),
                 pause::pause.run_if(on_message::<crate::combat::Hit>),
             )
                 .run_if(playing),

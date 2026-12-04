@@ -58,11 +58,18 @@ pub fn flat(listener: &Listener, cue: AudioCue) -> Spot {
     }
 }
 
+/// The anchor of the world, the base and its door, each where there is one.
+type Home<'w> = (
+    Option<Res<'w, Anchor>>,
+    Option<Res<'w, Base>>,
+    Option<Res<'w, Door>>,
+);
+
 /// Writes the habitat round the ears into the listener, and into the scene how far they are in it and
 /// how much of the open air its door lets in where they stand: all of it within [`DOOR_NEAR`] of the
 /// doorway, falling as `1 / r` deeper in.
 pub(in crate::audio) fn house(
-    (anchor, base, door): (Option<Res<Anchor>>, Option<Res<Base>>, Option<Res<Door>>),
+    (anchor, base, door): Home,
     mut listener: ResMut<Listener>,
     mut scene: ResMut<AudioScene>,
 ) {

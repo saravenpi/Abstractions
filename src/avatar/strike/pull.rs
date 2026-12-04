@@ -135,12 +135,18 @@ pub fn take(commands: &mut Commands, body: Entity, spear: &Spear, pack: Option<&
     }
 }
 
+/// The players, and the tools still in a hand.
+type Near<'w, 's> = (
+    Query<'w, 's, &'static Transform, With<Player>>,
+    Query<'w, 's, (), With<Held>>,
+);
+
 /// Takes back a thrown tool that lies on the ground within [`MAGNET`] metres of the robot, one a
 /// frame, as a thing of the ground is taken by walking over it.
 pub fn sweep(
     mut commands: Commands,
     robot: Robot,
-    (players, full): (Query<&Transform, With<Player>>, Query<(), With<Held>>),
+    (players, full): Near,
     mut pack: Option<ResMut<Pack>>,
     spears: Query<(Entity, &Spear, &GlobalTransform)>,
 ) {

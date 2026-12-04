@@ -1,4 +1,5 @@
-//! Boarding: taking a seat of the landed ship and stepping out beside its hatch.
+//! Boarding: taking a seat of the landed ship and stepping out beside its hatch. A ship left in
+//! the air, as after a lost connection, is boarded from the ground at any distance.
 
 mod crew;
 mod fleet;
@@ -142,7 +143,7 @@ pub fn board(
         .is_none_or(|f| !f.online || f.active.is_some());
     let near_local = owned && docked && in_reach(&dock, &ship, &placed, player.translation);
     if dock.location.travel == Travel::OnFoot {
-        let local = (near_local && !busy).then_some(entity);
+        let local = hatch::hail(&dock, (&ship, entity), near_local, owned).filter(|_| !busy);
         embark(&mut dock, &mut commands, local, busy);
         return;
     }
@@ -190,8 +191,8 @@ fn disembark(
 /// session the remote ship in reach, unless the board computer is open and the player `busy`. It
 /// seats the player at once out of a session, and asks the server for a seat in one. At a ship
 /// whose two seats are taken it only says so. The hatch reads near the local ship aimed at or not,
-/// and no spot to step out at is kept.
-fn embark(dock: &mut Dock, commands: &mut Commands, local: Option<Entity>, busy: bool) {
+/// and no spot to step out at is kept. `local` is true once the ship is aimed at or adrift.
+fn embark(dock: &mut Dock, commands: &mut Commands, local: Option<bool>, busy: bool) {
     *dock.spot = None;
     let near_local = local.is_some();
     let fleet = dock.fleet.as_deref();
@@ -201,7 +202,7 @@ fn embark(dock: &mut Dock, commands: &mut Commands, local: Option<Entity>, busy:
         full: !near && !busy && berth.full,
         ..Hatch::near(near)
     });
-    if !near || local.is_some_and(|hull| !dock.aim.is(hull)) {
+    if !near || local == Some(false) {
         return;
     }
     dock.interact.offer(Verb::Board, berth.seat);

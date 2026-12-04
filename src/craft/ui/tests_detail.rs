@@ -7,9 +7,8 @@ use super::detail::Detail;
 use super::lines::What;
 use super::rows::fact;
 use super::scene::{Ground, scene};
-use crate::craft::build::{Intent, solve};
 use crate::craft::pack::{Burden, Pack};
-use crate::craft::stage::{earth, pack};
+use crate::craft::stage::{earth, knife, pack};
 
 /// Returns the ground of a pack of `mass` kilograms on Earth.
 fn ground(mass: f32) -> Ground<'static> {
@@ -71,9 +70,7 @@ fn stone_stack_shows_material_gauges() {
 #[test]
 fn tool_shows_tool_gauges_condition_and_slot() {
     let mut carried = pack();
-    let stock = carried.stock();
-    let made = solve(Intent::Cut, &stock, &earth()).expect("a cut");
-    let id = carried.make(&made.durable, &stock).expect("made");
+    let id = knife(&mut carried);
     let slot = carried
         .bar
         .slots

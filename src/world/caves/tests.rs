@@ -113,7 +113,7 @@ fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
     let plan = first_cave(&terrain);
     let frame = Frame::at(&terrain, plan.entry_xz);
     let lip = rim(&terrain, &plan, &frame);
-    let shell = build_cave_shell(&plan, &lip, &Ores::new(terrain.globe(), &frame, &plan));
+    let shell = build_cave_shell(&plan, &lip, &Ores::new(&terrain, &frame));
     let mesh = shell.mesh;
     let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {

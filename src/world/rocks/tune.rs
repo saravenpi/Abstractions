@@ -185,3 +185,19 @@ pub const RARITY: [(Mineral, f32); 24] = [
     (Mineral::Moissanite, 0.03),
     (Mineral::Lonsdaleite, 0.02),
 ];
+
+/// Metres of the wavelength of the Perlin field the veins of a planet follow.
+pub const VEIN_SPAN: f64 = 9.0;
+
+/// Value of the vein field under which a point lies in a vein, unitless: a band about a metre wide.
+pub const VEIN_WIDTH: f32 = 0.11;
+
+/// Metres of soil over the rock, measured down the normal from the drawn ground: no vein shows in it.
+pub const SOIL_DEPTH: f32 = 0.6;
+
+/// Share of the colour of its mineral the middle of a vein takes on a wall, from 0 to 1.
+pub const VEIN_TINT: f32 = 0.85;
+
+/// Size of the cells of planet space one mineral fills along a vein, in metres: a vein changes its
+/// mineral at most this often along its band.
+pub const VEIN_METRES: f64 = 18.0;

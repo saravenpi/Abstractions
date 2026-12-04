@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-04
+
 ### Added
 
 - A ship left in the air can be boarded from the ground. On foot, with the ship hanging over the planet the robot walks on and nothing else under the crosshair, the right mouse button seats the robot from any distance, so a ship that stayed up after a lost connection is no longer out of reach.

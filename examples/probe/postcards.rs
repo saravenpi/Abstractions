@@ -146,7 +146,7 @@ pub fn park(world: &mut World, notes: &mut Notes) {
 }
 
 /// Starts a card and brings the robot to its feet or to the seat of the parked ship, with the
-/// game's own board key. Returns the frames since the robot is where the card wants it, from 1,
+/// game's own use button, the right mouse. Returns the frames since the robot is where the card wants it, from 1,
 /// or nothing while it changes place. On the first frame the interface is hidden, the camera is
 /// freed and the ship is parked.
 pub fn card_ready(world: &mut World, notes: &mut Notes, frame: u32, seated: bool) -> Option<u32> {
@@ -165,14 +165,13 @@ pub fn card_ready(world: &mut World, notes: &mut Notes, frame: u32, seated: bool
         notes.ready = Some(frame - 1);
         return Some(1);
     }
-    let board = bound(world, |s| s.controls.keys.ship.board);
     match (frame % 90, ship(world)) {
         (2, Some(hull)) if seated => {
             let beside = hull.pos + hull.rot * DVec3::new(-1.7, -1.2, -1.5);
             stand(world, beside, hull.pos, 0.0);
         }
-        (30, _) => key(world, board, true),
-        (31, _) => key(world, board, false),
+        (30, _) => mouse(world, MouseButton::Right, true),
+        (31, _) => mouse(world, MouseButton::Right, false),
         _ => {}
     }
     None

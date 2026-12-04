@@ -1,8 +1,9 @@
 //! A whole game without a window: every gameplay plugin that runs without a GPU, on a manual
-//! clock, driven through the keyboard the way a player drives it.
+//! clock, driven through the keyboard and the mouse the way a player drives it.
 
 mod drive;
 mod look;
+mod mouse;
 mod sight;
 mod worlds;
 

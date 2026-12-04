@@ -203,7 +203,7 @@ fn every_line_under_the_rows_wraps_in_its_lines() {
     ));
     let mut settings = Settings::default();
     set_key(&mut settings, Bind::Sprint, KeyCode::NumpadMemorySubtract);
-    set_key(&mut settings, Bind::Board, KeyCode::NumpadMemorySubtract);
+    set_key(&mut settings, Bind::Mend, KeyCode::NumpadMemorySubtract);
     said.push(conflict_line(
         &settings.controls.keys,
         &KeyLabels::default(),

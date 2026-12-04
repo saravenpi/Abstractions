@@ -24,7 +24,7 @@ fn offer(verb: Verb, thing: &'static str) -> Offer {
 #[test]
 fn boarding_names_the_seat() {
     let mut keys = Keymap::default();
-    (keys.ship.board, keys.ship.warp) = (KeyCode::KeyT, KeyCode::KeyU);
+    keys.ship.warp = KeyCode::KeyU;
     let said = |verb, thing| offered(offer(verb, thing), &keys);
     let row = |cue: Cue, words: &str| (cue, words.to_string());
     let right = Cue::Mouse(MouseButton::Right);
@@ -41,17 +41,18 @@ fn boarding_names_the_seat() {
 }
 
 /// A passenger of a landed ship whose pilot left reads two hints side by side: leaving on the
-/// board key, and taking the pilot seat on the key bound to it, with no key typed in the words.
-/// Leaving any other ship is one hint.
+/// right mouse button, and taking the pilot seat on the key bound to it, with no key typed in the
+/// words. Leaving any other ship is one hint.
 #[test]
 fn leaving_shows_the_pilot_seat_as_a_second_hint() {
     let mut keys = Keymap::default();
-    (keys.ship.board, keys.ship.warp) = (KeyCode::KeyT, KeyCode::KeyU);
+    keys.ship.warp = KeyCode::KeyU;
     let leave = offer(Verb::Leave, "helm");
-    let row = |key: KeyCode, words: &str| (Cue::Key(key), words.to_string());
-    assert_eq!(offered(leave, &keys), row(KeyCode::KeyT, "Leave the ship"));
+    let right = (Cue::Mouse(MouseButton::Right), "Leave the ship".to_string());
+    assert_eq!(offered(leave, &keys), right);
     let seat = other(leave, &keys);
-    assert_eq!(seat, Some(row(KeyCode::KeyU, "Take the pilot seat")));
+    let pilot = (Cue::Key(KeyCode::KeyU), "Take the pilot seat".to_string());
+    assert_eq!(seat, Some(pilot));
     let state = State {
         act: Some(offered(leave, &keys)),
         also: seat.clone(),

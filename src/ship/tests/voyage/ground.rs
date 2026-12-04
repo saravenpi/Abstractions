@@ -64,12 +64,10 @@ pub fn at_the_hatch(game: &mut Game) {
     assert!(game.get::<Hatch>().near, "the hatch is out of reach");
 }
 
-/// Standing at the hatch of the landed ship, the board key seats the player.
+/// Standing at the hatch of the landed ship, the right mouse button seats the player.
 pub fn boards(game: &mut Game) {
     at_the_hatch(game);
-    game.press(key(game, |keys| keys.ship.board));
-    game.step(1);
-    game.release(key(game, |keys| keys.ship.board));
+    game.use_click();
     game.step(2);
     assert_eq!(game.get::<Location>().travel, Travel::InShip);
     assert!(game.walker().seated && !game.get::<Hatch>().near);

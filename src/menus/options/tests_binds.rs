@@ -39,24 +39,42 @@ fn a_shared_key_inside_one_group_is_a_conflict() {
     assert!(conflict_line(&s.controls.keys, &KeyLabels::default()).ends_with(", and 1 more"));
 }
 
-/// The board key is used on foot and in the ship, so it conflicts with both groups.
+/// The view key is used on foot and in the ship, so it conflicts with both groups.
 #[test]
-fn the_board_key_conflicts_with_both_groups() {
+fn the_view_key_conflicts_with_both_groups() {
     let mut s = Settings::default();
-    set_key(&mut s, Bind::Board, KeyCode::Space);
+    set_key(&mut s, Bind::View, KeyCode::Space);
     let found = conflicts(&s.controls.keys);
     assert_eq!(
         found,
-        vec![(Bind::Jump, Bind::Board), (Bind::Up, Bind::Board)]
+        vec![(Bind::Jump, Bind::View), (Bind::Up, Bind::View)]
     );
-    set_key(&mut s, Bind::Board, KeyCode::Tab);
+    set_key(&mut s, Bind::View, KeyCode::Tab);
     assert_eq!(
         conflicts(&s.controls.keys),
-        vec![(Bind::Board, Bind::Computer)]
+        vec![(Bind::View, Bind::Computer)]
     );
 }
 
-/// Every action reads and writes its own key, and the 15 ship keys all have a row.
+/// No row binds a key to use things: the right mouse button uses them, as in Minecraft, so the
+/// controls show no dead binding for it. A file that still binds the old interact key loads, and
+/// keeps its other ship keys.
+#[test]
+fn no_row_binds_a_use_key() {
+    let all: Vec<Bind> = Bind::FOOT.into_iter().chain(Bind::SHIP).collect();
+    let named = |bind: &Bind| {
+        let label = bind.label().to_lowercase();
+        label.contains("interact") || label.contains("board,")
+    };
+    assert!(!all.iter().any(named));
+    let toml = toml::to_string(&ShipKeys::default()).unwrap();
+    assert!(!toml.contains("board"), "{toml}");
+    let old = "[controls.keys.ship]\nboard = \"KeyF\"\nwarp = \"KeyK\"\n";
+    let keys = toml::from_str::<Settings>(old).unwrap().controls.keys;
+    assert_eq!(keys.ship.warp, KeyCode::KeyK);
+}
+
+/// Every action reads and writes its own key, and the 14 ship keys all have a row.
 #[test]
 fn every_action_has_its_own_key() {
     let all: Vec<Bind> = Bind::FOOT.into_iter().chain(Bind::SHIP).collect();
@@ -77,7 +95,7 @@ fn every_action_has_its_own_key() {
         ..ship
     };
     assert_eq!(ship, twelve);
-    assert_eq!(toml::to_string(&ship).unwrap().matches("F12").count(), 15);
+    assert_eq!(toml::to_string(&ship).unwrap().matches("F12").count(), 14);
     assert_eq!(
         (s.controls.keys.computer, s.controls.keys.engage),
         (KeyCode::F12, KeyCode::F12)

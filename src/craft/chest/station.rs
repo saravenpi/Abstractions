@@ -1,6 +1,6 @@
 //! The stations in the world: which one the robot aims at, the workshop of the home base or a
-//! placed workbench, the interact key that opens the workshop screen there, and the mesh of the
-//! workbench.
+//! placed workbench, the right mouse button that opens the workshop screen there, and the mesh of
+//! the workbench.
 
 use abstractions_net::chest::PlaceableKind;
 use bevy::prelude::*;
@@ -11,7 +11,6 @@ use crate::craft::gun::mesh::{Tri, push_box};
 use crate::craft::ui::Workshop;
 use crate::home::{Base, Fixture};
 use crate::player::{Aimable, Aimed, Interact, Player, Verb};
-use crate::settings::{Persistent, Settings};
 use crate::space::Anchor;
 
 /// Linear RGB of the top, the legs, the shelf, the vise and the mallet of the workbench.
@@ -28,7 +27,7 @@ const TONES: [[f32; 3]; 5] = [
 pub struct Near {
     /// The station aimed at, or nothing when the robot aims at none.
     pub station: Option<Station>,
-    /// True when the interact key asked for the workshop at a station: the screen opens on its
+    /// True when the right mouse button asked for the workshop at a station: the screen opens on its
     /// Workshop tab, then clears this.
     pub asked: bool,
 }
@@ -110,9 +109,8 @@ pub(super) fn sense(
 }
 
 /// Offers [`Verb::Open`] on the workshop or the workbench the robot aims at, and opens the
-/// workshop screen on its Workshop tab when the interact key is pressed.
+/// workshop screen on its Workshop tab when the right mouse button is pressed.
 pub(super) fn offer(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (mut interact, mut near): (ResMut<Interact>, ResMut<Near>),
     mut next: ResMut<NextState<Workshop>>,
 ) {
@@ -120,7 +118,7 @@ pub(super) fn offer(
         return;
     };
     interact.offer(Verb::Open, station.name());
-    if interact.pressed(Verb::Open, &keys, settings.controls.keys.ship.board) {
+    if interact.pressed(Verb::Open) {
         near.asked = true;
         next.set(Workshop::Open);
     }

@@ -84,9 +84,7 @@ pub fn resumes_on_foot(game: &mut Game, far: BodyId) {
 /// facing the hull, as boarding asks the ship to be aimed at.
 pub fn resumes_in_flight(game: &mut Game, far: BodyId) {
     super::ground::at_the_hatch(game);
-    game.press(key(game, |keys| keys.ship.board));
-    game.step(1);
-    game.release(key(game, |keys| keys.ship.board));
+    game.use_click();
     game.press(key(game, |keys| keys.ship.rise));
     game.pace(FLIGHT);
     game.until("the ship to climb", 600, |game| {

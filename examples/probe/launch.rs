@@ -19,7 +19,6 @@ pub fn board(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let Some(hull) = ship(world) else {
         return Act::Fail("no ship".into());
     };
-    let key_board = bound(world, |s| s.controls.keys.ship.board);
     match frame {
         1 => {
             let beside = hull.pos + hull.rot * DVec3::new(-1.7, -1.2, -1.5);
@@ -31,16 +30,16 @@ pub fn board(world: &mut World, _: &mut Notes, frame: u32) -> Act {
             Act::Wait
         }
         62 => {
-            key(world, key_board, true);
+            mouse(world, MouseButton::Right, true);
             Act::Wait
         }
         63 => {
-            key(world, key_board, false);
+            mouse(world, MouseButton::Right, false);
             Act::Wait
         }
         90 => match world.resource::<Location>().travel {
             Travel::InShip => Act::Shoot("17-seated".into()),
-            Travel::OnFoot => Act::Fail("the board key did not seat the player".into()),
+            Travel::OnFoot => Act::Fail("the right mouse button did not seat the player".into()),
         },
         _ => Act::Wait,
     }

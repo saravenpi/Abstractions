@@ -5,10 +5,9 @@ use super::course::{Ask, FLY_HOME, HERE, Press, READY, card_line, hud_line, pres
 use super::route::{Block, Keys, RouteStatus, Target};
 use crate::universe::Universe;
 
-/// Returns the names of the default keys: the board key F, the rise key Space and the Go key G.
+/// Returns the names of the default keys: the rise key Space and the Go key G.
 fn keys() -> Keys {
     Keys {
-        board: "F".to_string(),
         rise: "Space".to_string(),
         go: "G".to_string(),
     }
@@ -48,18 +47,17 @@ fn the_block_words_are_the_sentences_of_the_spec() {
     assert_eq!(
         said,
         [
-            "Board your ship first: walk to the hatch and press F.",
+            "Board your ship first: walk to the hatch and \u{27E6}Right click\u{27E7} it.",
             "Take off first: hold Space.",
             "Too close to the planet: fly away from it, then press G.",
             "Too close to the star: fly away from it, then press G.",
         ]
     );
     let rebound = Keys {
-        board: "E".to_string(),
         rise: "Up".to_string(),
         go: "Enter".to_string(),
     };
-    assert!(Block::OnFoot.words(&rebound).ends_with("press E."));
+    assert_eq!(Block::OnFoot.words(&rebound), said[0]);
     assert_eq!(Block::Landed.words(&rebound), "Take off first: hold Up.");
 }
 
@@ -83,7 +81,7 @@ fn the_card_line_says_why_go_cannot_start() {
         status: landed,
         ..base
     };
-    let board = "Board your ship first: walk to the hatch and press F.";
+    let board = "Board your ship first: walk to the hatch and \u{27E6}Right click\u{27E7} it.";
     assert_eq!(card_line(&on_foot), (false, board.to_string()));
     let stuck = Ask {
         status: landed,

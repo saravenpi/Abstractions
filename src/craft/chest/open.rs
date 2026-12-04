@@ -1,4 +1,4 @@
-//! Opening a placed chest on interact (`F`) and closing the overlay on Escape, Tab, or Pack.
+//! Opening a placed chest on the right mouse button and closing the overlay on Escape, Tab, or Pack.
 
 use abstractions_net::chest::PlaceableKind;
 use bevy::prelude::*;
@@ -20,9 +20,9 @@ fn aimed(aimed: &Aimed, props: &Query<&PropEntity>) -> Option<u64> {
     (prop.kind == PlaceableKind::Chest).then_some(prop.id)
 }
 
-/// Offers [`Verb::Open`] on the aimed chest and opens [`ChestScreen::Open`] when interact is pressed.
+/// Offers [`Verb::Open`] on the aimed chest and opens [`ChestScreen::Open`] when the right mouse
+/// button uses it.
 pub(super) fn aim_and_open(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (mut interact, mut open, mut next): (
         ResMut<Interact>,
         ResMut<OpenChest>,
@@ -35,8 +35,7 @@ pub(super) fn aim_and_open(
         return;
     };
     interact.offer(Verb::Open, "chest");
-    let key = settings.controls.keys.ship.board;
-    if !interact.pressed(Verb::Open, &keys, key) {
+    if !interact.pressed(Verb::Open) {
         return;
     }
     open.id = Some(id);

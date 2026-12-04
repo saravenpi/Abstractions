@@ -1,6 +1,6 @@
 //! The mouse buttons in context, as in Minecraft. The left one held breaks, chops or digs what
 //! the last frame offered to break. The right one pressed while the prompt names a thing to
-//! use, uses it, as the interact key does. Pressed anywhere else it is the hand's own: it places
+//! use, uses it: it is the only use button. Pressed anywhere else it is the hand's own: it places
 //! what the hand holds, guards with a tool, aims a gun or draws a spear back. Use beats place
 //! beats guard: the choice is made at the press, from what is aimed at then, and holds until the
 //! release.
@@ -28,11 +28,11 @@ pub enum Secondary {
 }
 
 impl Verb {
-    /// Returns true for an action the right mouse button does on foot as the interact key does:
-    /// what is aimed at or stood by is used. Leaving the ship, taking its pilot seat, breaking
-    /// stone and mending keep their own keys.
+    /// Returns true for an action the right mouse button does: what is aimed at or stood by is
+    /// used, and the pilot of a landed ship steps out. Taking the pilot seat, breaking stone and
+    /// mending keep their own keys.
     pub fn clicks(self) -> bool {
-        !matches!(self, Verb::Leave | Verb::Helm | Verb::Stone | Verb::Mend)
+        !matches!(self, Verb::Helm | Verb::Stone | Verb::Mend)
     }
 }
 

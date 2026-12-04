@@ -2,7 +2,7 @@
 //! cue, and no key is typed in the words. Also the held gun: empty or low it offers to reload on
 //! its key, and empty with no round it says so.
 
-use bevy::prelude::{KeyCode, MouseButton};
+use bevy::prelude::MouseButton;
 
 use super::{Cue, gun_line, offered, other};
 use crate::craft::Pack;
@@ -17,8 +17,7 @@ use crate::settings::Keymap;
 /// workshop of the ship only opens, and a thing with one action has no second hint.
 #[test]
 fn a_chest_gives_two_hints() {
-    let mut keys = Keymap::default();
-    keys.ship.board = KeyCode::KeyT;
+    let keys = Keymap::default();
     let open = |thing| Offer {
         verb: Verb::Open,
         thing,

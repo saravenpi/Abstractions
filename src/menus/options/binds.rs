@@ -6,7 +6,7 @@ use super::fixed::clashes;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 36] = [
+const LABELS: [&str; 35] = [
     "Forward",
     "Back",
     "Left",
@@ -15,7 +15,6 @@ const LABELS: [&str; 36] = [
     "Sprint / boots",
     "Crouch (hold)",
     "Wings (toggle)",
-    "Interact, board",
     "Throttle up",
     "Throttle down",
     "Turn left",
@@ -56,7 +55,6 @@ pub enum Bind {
     Sprint,
     Crouch,
     Wings,
-    Board,
     Thrust,
     Brake,
     YawLeft,
@@ -87,10 +85,10 @@ pub enum Bind {
 }
 
 impl Bind {
-    /// The actions used on foot, in display order. The view and board keys work in the ship too,
+    /// The actions used on foot, in display order. The view key works in the ship too,
     /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack, the
     /// drop and the field repair work on foot only.
-    pub const FOOT: [Bind; 21] = [
+    pub const FOOT: [Bind; 20] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -102,7 +100,6 @@ impl Bind {
         Bind::YawLeft,
         Bind::YawRight,
         Bind::View,
-        Bind::Board,
         Bind::Minimap,
         Bind::Map,
         Bind::Waypoint,
@@ -115,7 +112,7 @@ impl Bind {
     ];
 
     /// The actions used while seated in the ship, in display order.
-    pub const SHIP: [Bind; 23] = [
+    pub const SHIP: [Bind; 22] = [
         Bind::Thrust,
         Bind::Brake,
         Bind::PitchDown,
@@ -132,7 +129,6 @@ impl Bind {
         Bind::Headlight,
         Bind::View,
         Bind::Recentre,
-        Bind::Board,
         Bind::Computer,
         Bind::Engage,
         Bind::Minimap,
@@ -177,7 +173,6 @@ impl Bind {
     /// Returns the key of a ship action inside `ship`, or nothing for an action on foot.
     fn ship_slot(self, ship: &mut ShipKeys) -> Option<&mut KeyCode> {
         Some(match self {
-            Bind::Board => &mut ship.board,
             Bind::Thrust => &mut ship.throttle_up,
             Bind::Brake => &mut ship.throttle_down,
             Bind::PitchDown => &mut ship.pitch_down,

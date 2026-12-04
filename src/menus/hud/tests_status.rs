@@ -12,7 +12,6 @@ use crate::computer::{Keys, RouteStatus, status_line};
 /// Names of the keys of the tests.
 fn keys() -> Keys {
     Keys {
-        board: "F".to_string(),
         rise: "Space".to_string(),
         go: "G".to_string(),
     }

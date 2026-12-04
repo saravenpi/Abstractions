@@ -1,6 +1,6 @@
-//! The door of the habitat of the home base, as the robot uses it: the interact key opens and
-//! closes it from either side, and any robot that stands in the doorway keeps it from shutting on
-//! it. Nothing opens it but the key.
+//! The door of the habitat of the home base, as the robot uses it: the right mouse button opens
+//! and closes it from either side, and any robot that stands in the doorway keeps it from shutting
+//! on it. Nothing opens it but the button.
 
 use bevy::prelude::*;
 
@@ -8,7 +8,6 @@ use super::wake::Others;
 use super::{Aimed, Interact, Player, Verb};
 use crate::audio::AudioCue;
 use crate::home::{Base, Door, Fixture};
-use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
 
 /// Returns true when the anchor is on the round ground of the planet of `base`, where its points
@@ -33,10 +32,9 @@ pub(super) fn hold(
 }
 
 /// Offers to open or to close the door while the robot aims at its leaf or its doorway, from
-/// either side, and does it when the interact key is pressed. The latch clicks whenever the door
+/// either side, and does it when the right mouse button is pressed. The latch clicks whenever the door
 /// is asked the other way, by this player or by another.
 pub(super) fn press(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (anchor, base): (Res<Anchor>, Res<Base>),
     (aimed, fixtures): (Res<Aimed>, Query<&Fixture>),
     (mut interact, mut door): (ResMut<Interact>, ResMut<Door>),
@@ -54,7 +52,7 @@ pub(super) fn press(
     }
     let thing = if door.open { "Close door" } else { "Open door" };
     interact.offer(Verb::Door, thing);
-    if interact.pressed(Verb::Door, &keys, settings.controls.keys.ship.board) {
+    if interact.pressed(Verb::Door) {
         door.open = !door.open;
     }
 }

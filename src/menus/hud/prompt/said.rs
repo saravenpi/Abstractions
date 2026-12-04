@@ -1,6 +1,7 @@
 //! The words of the prompt line: everything that can claim it, the one row it shows, and the key
-//! or mouse button and words of each action done to what the robot looks at or stands by. On foot
-//! the right mouse button uses what is aimed at and the left one held breaks it, as in Minecraft.
+//! or mouse button and words of each action done to what the robot looks at or stands by. The
+//! right mouse button uses what is aimed at, and steps out of a landed ship, and the left one held
+//! breaks, as in Minecraft.
 //! A thing with two actions gives two hints side by side, each with its own cue: a chest opens and
 //! breaks, and a passenger of a landed ship leaves it or takes its empty pilot seat.
 
@@ -76,8 +77,8 @@ pub fn beside(state: &State) -> Option<(Cue, String)> {
 }
 
 /// Returns the cue that does the action of `offer` under the bindings `keys`, and the words that
-/// name it and what it acts on: on foot the right mouse button uses, the left one held breaks,
-/// and leaving the ship, taking its pilot seat and mending keep their keys.
+/// name it and what it acts on: the right mouse button uses and leaves the ship, the left one held
+/// breaks, and taking the pilot seat and mending keep their keys.
 pub fn offered(offer: Offer, keys: &Keymap) -> (Cue, String) {
     let (thing, weight) = (offer.thing, offer.weight());
     let words = match offer.verb {
@@ -88,7 +89,7 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (Cue, String) {
         Verb::Open => format!("Open {thing}"),
         Verb::Board if thing.is_empty() => "Board".to_string(),
         Verb::Board => format!("Board as {thing}"),
-        Verb::Leave => return (Cue::Key(keys.ship.board), "Leave the ship".to_string()),
+        Verb::Leave => "Leave the ship".to_string(),
         Verb::Helm => return (Cue::Key(keys.ship.warp), "Take the pilot seat".to_string()),
         Verb::Stone => return (Cue::Mouse(PRIMARY), broken(thing, offer.down)),
         Verb::Mend => {

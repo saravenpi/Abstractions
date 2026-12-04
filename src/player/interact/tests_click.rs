@@ -37,8 +37,8 @@ fn release(app: &mut App) {
     app.update();
 }
 
-/// On a door, a chest, a carcass, a spear or the ship, the right button does what the interact
-/// key does, once, and the hand gets nothing of the press.
+/// On a door, a chest, a carcass, a spear or the ship, and seated in the landed ship, the right
+/// button does the action the prompt names, once, and the hand gets nothing of the press.
 #[test]
 fn the_right_button_uses_what_the_prompt_names() {
     let mut app = app();
@@ -49,45 +49,36 @@ fn the_right_button_uses_what_the_prompt_names() {
         Verb::Pull,
         Verb::Take,
         Verb::Board,
+        Verb::Leave,
     ] {
         assert_eq!(click(&mut app, &[verb]), Secondary::Use, "{verb:?}");
         let interact = app.world().resource::<Interact>();
-        let keys = app.world().resource::<ButtonInput<KeyCode>>();
-        assert!(interact.pressed(verb, keys, KeyCode::KeyF), "{verb:?}");
+        assert!(interact.pressed(verb), "{verb:?}");
         assert!(!hand(Some(app.world().resource::<Secondary>())));
         app.world_mut()
             .resource_mut::<ButtonInput<MouseButton>>()
             .clear();
         app.update();
         let interact = app.world().resource::<Interact>();
-        let keys = app.world().resource::<ButtonInput<KeyCode>>();
-        assert!(
-            !interact.pressed(verb, keys, KeyCode::KeyF),
-            "once: {verb:?}"
-        );
+        assert!(!interact.pressed(verb), "once: {verb:?}");
         release(&mut app);
         assert_eq!(*app.world().resource::<Secondary>(), Secondary::Up);
     }
 }
 
-/// With nothing to use, or an action the button does not do (leaving the ship, breaking stone,
-/// mending), the press is the hand's: it places, guards, aims or draws.
+/// With nothing to use, or an action the button does not do (taking the pilot seat, breaking
+/// stone, mending), the press is the hand's: it places, guards, aims or draws.
 #[test]
 fn with_nothing_to_use_the_right_button_is_the_hands() {
     let mut app = app();
     let none: [Verb; 0] = [];
-    let alone = [[Verb::Leave], [Verb::Stone], [Verb::Mend]];
+    let alone = [[Verb::Helm], [Verb::Stone], [Verb::Mend]];
     let cases = [&none[..], &alone[0][..], &alone[1][..], &alone[2][..]];
     for verbs in cases {
         assert_eq!(click(&mut app, verbs), Secondary::Hand, "{verbs:?}");
         assert!(hand(Some(app.world().resource::<Secondary>())));
         let interact = app.world().resource::<Interact>();
-        let keys = app.world().resource::<ButtonInput<KeyCode>>();
-        assert!(
-            verbs
-                .iter()
-                .all(|verb| !interact.pressed(*verb, keys, KeyCode::KeyF))
-        );
+        assert!(verbs.iter().all(|verb| !interact.pressed(*verb)));
         release(&mut app);
     }
 }

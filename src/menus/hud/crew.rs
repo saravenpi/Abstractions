@@ -1,5 +1,5 @@
-//! The two seats of a ship on the prompt line: the sentences that say why the board key or the
-//! leave key does nothing, and whether the player rides as a passenger, who flies no course. The
+//! The two seats of a ship on the prompt line: the sentences that say why the right mouse button
+//! boards or leaves nothing, and whether the player rides as a passenger, who flies no course. The
 //! hint of the key a passenger takes the empty pilot seat with is in `prompt`, beside the hint
 //! of leaving.
 
@@ -22,7 +22,7 @@ pub const FULL: &str = "Both seats are taken.";
 /// What the seats of the ship put on the line.
 #[derive(SystemParam)]
 pub(super) struct Crew<'w> {
-    /// Whether the player stands at a hatch, and what keeps the key from working there.
+    /// Whether the player stands at a hatch, and what keeps the button from working there.
     hatch: Option<Res<'w, Hatch>>,
     /// Which seat the player sits in, in a session.
     fleet: Option<Res<'w, Fleet>>,

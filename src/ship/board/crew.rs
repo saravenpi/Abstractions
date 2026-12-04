@@ -91,7 +91,7 @@ pub(super) fn apply_grant(
 
 /// Offers the empty pilot seat to the passenger of a ship, on the warp key, which a passenger
 /// has no other use for, and asks the server for it on a press. The key is its own, so it acts
-/// whatever the interact key is offered.
+/// whatever the right mouse button is offered.
 pub(super) fn take_helm(dock: &mut Dock) {
     let key = dock.settings.controls.keys.ship.warp;
     let pressed = dock.keys.just_pressed(key);

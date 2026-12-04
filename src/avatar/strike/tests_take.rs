@@ -1,37 +1,20 @@
 //! Tests of taking a thrown javelin again: walking over one leaves it on the ground, and the
-//! interact key takes it only once the robot aims at it and the prompt named the take.
-
-use std::sync::atomic::{AtomicUsize, Ordering};
+//! right mouse button takes it only once the robot aims at it and the prompt named the take. The
+//! old interact key F takes nothing.
 
 use bevy::prelude::*;
-use bevy_persistent::StorageFormat;
 
 use super::super::Avatar;
 use super::flight::{Rest, Spear};
 use super::held::Held;
 use super::pull::pull;
 use super::stage::spear;
-use crate::player::{Aimable, Aimed, Interact, Interacting, Player, Verb};
+use crate::player::{Aimable, Aimed, Interact, Interacting, Player, SECONDARY, Verb};
 use crate::render::GameCamera;
-use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
 
 /// Where the eyes of the robot are, in the world of the test.
 const EYE: Vec3 = Vec3::new(0.0, 0.7, -0.16);
-
-/// Returns default settings in a file of their own, so that tests running at once never share one.
-fn settings() -> Persistent<Settings> {
-    static MADE: AtomicUsize = AtomicUsize::new(0);
-    let made = MADE.fetch_add(1, Ordering::Relaxed);
-    let name = format!("abstractions-take-{}-{made}", std::process::id());
-    Persistent::<Settings>::builder()
-        .name("settings")
-        .format(StorageFormat::Toml)
-        .path(std::env::temp_dir().join(name).join("settings.toml"))
-        .default(Settings::default())
-        .build()
-        .expect("settings in a scratch directory")
-}
 
 /// Returns an app with the take, the local robot standing at the origin with empty hands, its
 /// camera at the eyes looking level ahead, and a javelin lying across its feet. Returns the app,
@@ -40,7 +23,7 @@ fn stage() -> (App, Entity, Entity, Entity) {
     let mut app = App::new();
     app.add_plugins(Interacting)
         .init_resource::<ButtonInput<KeyCode>>()
-        .insert_resource(settings())
+        .init_resource::<ButtonInput<MouseButton>>()
         .add_systems(Update, pull);
     let world = app.world_mut();
     let player = world
@@ -72,10 +55,10 @@ fn named(app: &App) -> Option<(Verb, &'static str)> {
 }
 
 /// Standing over a lying javelin and looking ahead leaves it on the ground and offers nothing;
-/// looking down at it, once the aim lands on it, the prompt names the take, and the interact key
-/// then puts it in the hands.
+/// looking down at it, once the aim lands on it, the prompt names the take; F leaves it there, and
+/// the right mouse button then puts it in the hands.
 #[test]
-fn a_javelin_is_taken_with_the_key_only() {
+fn a_javelin_is_taken_with_the_right_mouse_only() {
     let (mut app, body, camera, javelin) = stage();
     for _ in 0..3 {
         app.update();
@@ -93,16 +76,18 @@ fn a_javelin_is_taken_with_the_key_only() {
     app.update();
     assert_eq!(named(&app), Some((Verb::Take, "javelin")));
     assert!(app.world().get_entity(javelin).is_ok(), "looking took it");
-    let settings = app.world().resource::<Persistent<Settings>>();
-    let key = settings.controls.keys.ship.board;
+    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+    keys.press(KeyCode::KeyF);
+    app.update();
+    assert!(app.world().get_entity(javelin).is_ok(), "F took it");
     app.world_mut()
-        .resource_mut::<ButtonInput<KeyCode>>()
-        .press(key);
+        .resource_mut::<ButtonInput<MouseButton>>()
+        .press(SECONDARY);
     app.update();
     let taken = app.world().get_entity(javelin).is_err();
     assert!(
         taken && app.world().get::<Held>(body).is_some(),
-        "the key did not take it"
+        "the right mouse button did not take it"
     );
 }
 

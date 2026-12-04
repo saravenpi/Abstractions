@@ -1,11 +1,12 @@
-//! What a key does right now: one press does one thing, the thing the prompt names.
+//! What a press does right now: one press does one thing, the thing the prompt names.
 //!
-//! Every system that acts on a key press offers its action each frame it is possible, with the
-//! name of what it would act on. Before the next frame's systems run, [`Interact::settle`] keeps
-//! the one offer that comes first in [`Verb::ALL`]. The prompt line shows it, and a system that
-//! shares the interact key acts only when its own action is the one kept. So the key does what the
-//! player read on the line, and nothing else. The right mouse button is a second use key on foot,
-//! see [`click`], and the left one held breaks what [`Verb::Stone`] names.
+//! Every system that acts on a press offers its action each frame it is possible, with the name of
+//! what it would act on. Before the next frame's systems run, [`Interact::settle`] keeps the one
+//! offer that comes first in [`Verb::ALL`]. The prompt line shows it, and a system that acts on the
+//! right mouse button acts only when its own action is the one kept. So the button does what the
+//! player read on the line, and nothing else. The right mouse button is the one use button, as in
+//! Minecraft, see [`click`]; the left one held breaks what [`Verb::Stone`] names, and taking the
+//! pilot seat and mending keep keys of their own.
 
 mod aim;
 mod click;
@@ -59,9 +60,9 @@ pub enum Verb {
 }
 
 impl Verb {
-    /// Every action, the one the prompt prefers first. The eight that share the interact key
-    /// come first, so the one of them that is kept is also the one the line shows. Taking the
-    /// pilot seat has a key of its own and comes last, so it keeps no other action from its key.
+    /// Every action, the one the prompt prefers first. The eight that share the right mouse
+    /// button come first, so the one of them that is kept is also the one the line shows. Taking
+    /// the pilot seat has a key of its own and comes last, so it keeps no other action from its key.
     pub const ALL: [Verb; VERBS] = [
         Verb::Pull,
         Verb::Carve,
@@ -104,7 +105,7 @@ impl Offer {
 pub struct Interact {
     /// The offer of each action possible this frame, by the number of its verb.
     offers: [Option<Offer>; VERBS],
-    /// The action the prompt shows and the interact key does this frame.
+    /// The action the prompt shows and the right mouse button does this frame.
     chosen: Option<Offer>,
     /// True on the frame the right mouse button went down to do the chosen action.
     used: bool,
@@ -147,15 +148,15 @@ impl Interact {
     }
 
     /// Returns true when `verb` is the action the prompt shows this frame: the only action of
-    /// the interact key that may act on a press.
+    /// the right mouse button that may act on a press.
     pub fn is(&self, verb: Verb) -> bool {
         self.chosen.is_some_and(|offer| offer.verb == verb)
     }
 
-    /// Returns true on the frame `key`, or the right mouse button for an action it does, goes
-    /// down while `verb` is the action the prompt shows.
-    pub fn pressed(&self, verb: Verb, keys: &ButtonInput<KeyCode>, key: KeyCode) -> bool {
-        self.is(verb) && (keys.just_pressed(key) || (self.used && verb.clicks()))
+    /// Returns true on the frame the right mouse button goes down while `verb`, an action it
+    /// does, is the action the prompt shows. No key of the keyboard does it.
+    pub fn pressed(&self, verb: Verb) -> bool {
+        self.is(verb) && self.used && verb.clicks()
     }
 
     /// Keeps the first offer as the chosen action and the offer to break as what the left mouse

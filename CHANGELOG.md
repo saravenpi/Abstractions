@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Multiplayer protocol 10: a game with the shared course cannot play with a 0.15 game or server. Worlds load unchanged.
+- The right mouse button is the one use button, as in Minecraft. F no longer opens doors, chests, the workshop or a workbench, takes things, cuts carcasses, pulls spears or boards the ship, and the controls no longer list an interact key. The pilot of a landed ship leaves it with the right mouse button too. The line at the bottom of the screen and the computer say "Right click" where they said F. A settings file that still binds F to interact loads as before and ignores it.
 
 ### Fixed
 
@@ -21,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Dirt, stone chips, dust and sparks thrown by digging fall back into the hole and settle on its floor, instead of hanging in the air at the height of the ground before it was dug. Shots and blows that hit the floor of a hole do the same.
 - The name of a friend stays over its head while it sits in a ship or stands on a moving hull. It was placed at the newest record of the player, which runs ahead of the robot drawn a little in the past, so in flight it floated ahead of the ship and jumped between records.
 - Both companions stay in the ship when two players fly together. The companion of the friend rides in the cockpit beside its seat, at the cockpit size of yours, instead of trailing behind the ship or vanishing, and leaves the ship when its robot stands up.
+- The first left click after you come back to the game window no longer does nothing. Every click that grabbed the mouse was thrown away, also after switching windows from the keyboard or after a notification took the focus, so the first try at breaking, digging or chopping failed. Now only the click that brings the window forward is thrown away. A right click into the game grabs the mouse too, so using a door no longer leaves the view stuck until a left click.
 
 ## [0.15.2] - 2026-12-04
 

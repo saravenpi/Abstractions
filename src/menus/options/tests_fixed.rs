@@ -83,3 +83,14 @@ fn the_reference_lists_every_fixed_key() {
             .any(|(key, does)| *key == "Hold Left mouse" && does.contains("Break"))
     );
 }
+
+/// The ship half of the reference names the right mouse button that leaves the landed ship, now
+/// that no key does.
+#[test]
+fn the_ship_reference_leaves_on_the_right_mouse() {
+    assert!(
+        SHIP_FIXED
+            .iter()
+            .any(|(key, action)| *key == "Right mouse" && action.contains("Leave"))
+    );
+}

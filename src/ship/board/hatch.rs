@@ -10,18 +10,18 @@ use crate::ship::Ship;
 /// the hull stands higher than the robot, and its hatch is under the canopy.
 const BOARD_REACH: f32 = 3.5;
 
-/// Whether the player on foot stands at the hatch of the landed ship, where the board key
+/// Whether the player on foot stands at the hatch of the landed ship, where the right mouse button
 /// works, and whether the pilot waits for the ground beside it. The ship refreshes it every
 /// frame of play; anything may read it, for a prompt.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Hatch {
-    /// True while the board key would seat the player.
+    /// True while the right mouse button would seat the player.
     pub near: bool,
     /// True while the pilot of the landed ship cannot step out: no ground collider is loaded
     /// beside the hatch yet.
     pub waiting: bool,
     /// True while the player on foot stands at the hatch of a ship whose two seats are taken,
-    /// so the board key does nothing.
+    /// so the right mouse button does nothing.
     pub full: bool,
 }
 

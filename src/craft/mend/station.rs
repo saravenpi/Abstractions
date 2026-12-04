@@ -1,6 +1,6 @@
 //! Repair at the home base: the robot stands in the cradle of the repair station, in the repair bay
-//! of the habitat, and starts it with the interact key. While it works every part mends, for free.
-//! It stops when the robot is whole, when it steps out of the cradle, or on the same key.
+//! of the habitat, and starts it with the right mouse button. While it works every part mends, for
+//! free. It stops when the robot is whole, when it steps out of the cradle, or on the same button.
 
 use bevy::prelude::*;
 
@@ -8,7 +8,6 @@ use super::tune::STATION_RATE;
 use crate::condition::{Condition, Part};
 use crate::home::{Base, Bay, Fixture};
 use crate::player::{Aimed, Interact, Player, Verb};
-use crate::settings::{Persistent, Settings};
 use crate::space::{Anchor, Frame};
 
 /// The thing aimed at and the fixtures of the habitat.
@@ -45,9 +44,8 @@ pub fn tend(
 }
 
 /// Offers to start the repair station while a hurt robot stands in its cradle and aims at the
-/// station, or to stop it while it works, and does it when the interact key is pressed.
+/// station, or to stop it while it works, and does it when the right mouse button is pressed.
 pub fn press(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (anchor, base, aim): (Res<Anchor>, Res<Base>, Aim),
     (player, condition): (Robot, Res<Condition>),
     (mut interact, mut bay): (ResMut<Interact>, ResMut<Bay>),
@@ -62,7 +60,7 @@ pub fn press(
     }
     let thing = if bay.working { "Stop repair" } else { "Repair" };
     interact.offer(Verb::Repair, thing);
-    if interact.pressed(Verb::Repair, &keys, settings.controls.keys.ship.board) {
+    if interact.pressed(Verb::Repair) {
         bay.working = !bay.working;
     }
 }

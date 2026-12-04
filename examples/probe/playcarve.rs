@@ -1,5 +1,5 @@
 //! A kill and what is taken from it: an animal hunted with the held tool until it dies, its
-//! carcass on the ground, parts cut from it with the interact key, and a spear pulled out of an
+//! carcass on the ground, parts cut from it with the right mouse button, and a spear pulled out of an
 //! animal: shots `e55` to `e59`.
 
 use abstractions::avatar::strike::{Act as Hands, Rest};
@@ -196,10 +196,9 @@ fn body_at(world: &mut World, entity: Entity) -> Option<DVec3> {
 }
 
 /// The carcass: seen from 3 m behind the robot, then through its eyes from 1.8 m, then three
-/// presses of the interact key that each cut the part the robot looks at.
+/// clicks of the right mouse button that each cut the part the robot looks at.
 fn carve_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     let held = play.held(frame);
-    let cut = bound(world, |s| s.controls.keys.ship.board);
     let Some(at) = play.beast.and_then(|e| body_at(world, e)) else {
         return Some(gave_up(world, STAGE, "the carcass is gone"));
     };
@@ -241,7 +240,7 @@ fn carve_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
         }
         131..165 => (131..165)
             .step_by(10)
-            .for_each(|at| tap(world, cut, held, at)),
+            .for_each(|at| use_click(world, held, at)),
         165 => {
             let gained = world.resource::<Pack>().mass() - play.mark;
             let carved = format!("{:?}", world.resource::<Herds>().carved);
@@ -261,10 +260,9 @@ fn carve_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
 }
 
 /// The spear: the hands emptied, the robot beside the animal the spear is stuck in, the shot,
-/// then the interact key that pulls it out.
+/// then the right mouse button that pulls it out.
 fn spear_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     let held = play.held(frame);
-    let pull = bound(world, |s| s.controls.keys.ship.board);
     let Some(holder) = speared(world)
         .filter(|_| held < 41)
         .or(play.beast.filter(|_| held >= 41))
@@ -302,7 +300,7 @@ fn spear_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             );
             shot(world, "e58-spear-stuck");
         }
-        41 | 42 => tap(world, pull, held, 41),
+        41 | 42 => use_click(world, held, 41),
         65 => {
             let left = spears(world);
             say(

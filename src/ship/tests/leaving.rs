@@ -8,25 +8,15 @@ use bevy::prelude::*;
 use super::rig::Game;
 use crate::computer::Target;
 use crate::player::place;
-use crate::settings::{Persistent, Settings};
 use crate::ship::pilot::Autopilot;
 use crate::ship::warp::Warp;
 use crate::space::{Anchor, Location, Placed, Travel};
 use crate::universe::Universe;
 
-/// Taps the board key, which also leaves the seat, and runs two frames more.
+/// Clicks the right mouse button, which boards and also leaves the seat, and runs two frames
+/// more.
 pub(super) fn tap_board(game: &mut Game) {
-    let key = game
-        .app
-        .world()
-        .resource::<Persistent<Settings>>()
-        .controls
-        .keys
-        .ship
-        .board;
-    game.press(key);
-    game.step(1);
-    game.release(key);
+    game.use_click();
     game.step(2);
 }
 

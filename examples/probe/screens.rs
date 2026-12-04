@@ -17,6 +17,17 @@ pub fn tap(world: &mut World, code: KeyCode, frame: u32, at: u32) {
     }
 }
 
+/// Presses and releases the right mouse button, the use button, over two frames, the first
+/// being `at`.
+pub fn use_click(world: &mut World, frame: u32, at: u32) {
+    if frame == at {
+        mouse(world, MouseButton::Right, true);
+    }
+    if frame == at + 1 {
+        mouse(world, MouseButton::Right, false);
+    }
+}
+
 /// Opens the menu `menu`.
 fn open(world: &mut World, menu: Menu) {
     world.resource_mut::<NextState<Menu>>().set(menu);

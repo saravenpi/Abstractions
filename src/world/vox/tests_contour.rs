@@ -58,3 +58,34 @@ fn box_cut_has_flat_floor_and_vertical_wall() {
     assert!(wall.iter().all(|at| (at.x - 4.0).abs() < 0.01), "{wall:?}");
     assert!(lattice.seam.iter().all(|seam| !seam));
 }
+
+/// Returns how far, in cells, vertex `at` lies from the surface of flat ground ten cells high with a
+/// sphere of `radius` cells carved out around `centre`.
+fn off_bowl(at: Vec3, centre: Vec3, radius: f32) -> f32 {
+    let ball = (at - centre).length() - radius;
+    let ground = at.y - 10.0;
+    let rim = Vec2::new((at - centre).xz().length() - radius, ground).length();
+    if ball < 0.0 && ground.abs() < 0.5 {
+        return rim.min(ball.abs());
+    }
+    ball.abs().min(ground.abs())
+}
+
+/// A bowl carved by one stroke of the pick meshes as a round bowl: every vertex lies close to the
+/// ground or to the sphere, and none flies off to a cell corner, which showed as a zigzag rim.
+#[test]
+fn a_carved_bowl_is_round() {
+    let field = Cut(Op::Sphere {
+        centre_q4: [32, 40, 32],
+        r_q4: 10,
+    });
+    let lattice = contour(&field, IVec3::ZERO);
+    assert!(!lattice.tris.is_empty());
+    let centre = Vec3::new(8.0, 10.0, 8.0);
+    let worst = lattice
+        .at
+        .iter()
+        .map(|at| off_bowl(*at, centre, 2.5))
+        .fold(0.0, f32::max);
+    assert!(worst < 0.2, "a vertex lies {worst} cells off the bowl");
+}

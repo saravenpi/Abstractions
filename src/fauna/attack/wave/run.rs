@@ -84,7 +84,7 @@ pub fn spread(
             continue;
         }
         wave.radius = was + WAVE_SPEED * dt;
-        let (spot, cave) = (wave.spot, chamber(&s.beasts, &wave.spot));
+        let (spot, cave) = (wave.spot, chamber(s.beasts.iter(), &wave.spot));
         let slant = spot.slant(terrain, wave.centre);
         let drawn = |x: f32, z: f32| heights.drawn(terrain, chunks, x, z);
         let surface = |at: Vec2| spot.ground_near(terrain, (&slant, at), drawn);

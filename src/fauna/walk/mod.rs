@@ -216,7 +216,7 @@ fn stride(ctx: &Ctx, beast: &mut Beast, species: &Species, pace: Pace) {
     let slant = spot.slant(ctx.terrain, beast.motion.root.at.xz());
     let drawn = |x: f32, z: f32| heights.drawn(ctx.terrain, ctx.chunks, x, z);
     let surface = |p: Vec2| spot.ground_near(ctx.terrain, (&slant, p), drawn);
-    let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+    let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
     let place = Place {
         terrain: ctx.terrain,
         slant: &slant,

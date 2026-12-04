@@ -70,7 +70,7 @@ pub fn check(
         let (spot, cave) = (beast.spot, beast.cave);
         let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
         let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
-        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
         if let Some(deep) = mend(&mut beast, &ground) {
             worst = worst.filter(|w| w.0 >= deep).or(Some((deep, *creature)));
         }

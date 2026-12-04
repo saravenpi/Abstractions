@@ -170,7 +170,7 @@ pub fn judge(
         let slant = slant.get_or_init(|| spot.slant(ctx.terrain, feet));
         spot.ground_near(ctx.terrain, (slant, p), mesh)
     };
-    let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+    let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
     let senser = senser(beast, species, (watch, ctx.light));
     let air = Air {
         wind: ctx.wind,

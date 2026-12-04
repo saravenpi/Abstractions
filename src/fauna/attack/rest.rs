@@ -84,7 +84,7 @@ pub fn settle(
         let (spot, cave) = (beast.spot, beast.cave);
         let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
         let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
-        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
         placed.set_if_neq(lain.rest(&spot, &ground));
     }
 }

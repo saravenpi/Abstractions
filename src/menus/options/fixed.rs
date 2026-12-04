@@ -75,10 +75,13 @@ fn drop_key(keys: &Keymap) -> KeyCode {
     keys.drop
 }
 
+/// One line of [`FOOT_HELD`]: the words of its keys, the binding it reads, and what it does.
+pub type Held = (&'static str, fn(&Keymap) -> KeyCode, &'static str);
+
 /// What a bound key on foot does besides its own action, in the air, in a fall or with a key
 /// held: the words of its keys with a `{}` for the bound one, the binding it reads, and what it
 /// does.
-pub const FOOT_HELD: [(&str, fn(&Keymap) -> KeyCode, &str); 4] = [
+pub const FOOT_HELD: [Held; 4] = [
     ("{}", jump, "In the air: open or fold wings"),
     ("{}", sprint, "In a fall: boots brake"),
     ("{}", sprint, "Wings out: boost"),

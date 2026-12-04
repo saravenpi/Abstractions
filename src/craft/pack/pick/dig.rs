@@ -197,7 +197,12 @@ pub(crate) fn handle_dig(
             let scene = (&*terrain, &*location, &*held, &*anchor);
             if !shaping.free(&held) {
                 let told = (&mut sounds, &mut flings, &mut *notice);
-                shaping.dig(ev.at, scene, (&mut spills, &*digs, vox.as_deref_mut()), told);
+                shaping.dig(
+                    ev.at,
+                    scene,
+                    (&mut spills, &*digs, vox.as_deref_mut()),
+                    told,
+                );
                 continue;
             }
             dig_ground(

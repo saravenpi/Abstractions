@@ -38,7 +38,7 @@ On foot:
 | C | Dodge the way you move, or back: no blow touches you for an instant. It costs stamina |
 | R, Y | With a gun: reload, or load the next kind of round you carry (piercing, explosive, poison, fire, sleep or shock) |
 | U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |
-| F | Use what you aim at, within about 2.5 m, as right mouse does. Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground. At the home base: open or close the door of the habitat from either side, and start or stop the repair station while you stand in its cradle, in the repair bay |
+| F | Use what you aim at, within about 2.5 m, as right mouse does. Board the ship: in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind. Both share one course: the one either sets is the course of the other. Cut a part off the carcass you look at, pull out a stuck spear, or take the tool or stone you look at off the ground. At the home base: open or close the door of the habitat from either side, and start or stop the repair station while you stand in its cradle, in the repair bay |
 | Look down + W | Dive while swimming |
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | Esc | Pause menu, or back |

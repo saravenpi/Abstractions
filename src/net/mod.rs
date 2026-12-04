@@ -18,6 +18,8 @@ mod door;
 pub mod driver;
 mod fauna;
 mod friends;
+#[cfg(test)]
+mod friends_tests;
 mod ground;
 mod host;
 mod hunt;

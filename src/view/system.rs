@@ -65,7 +65,7 @@ struct Sight<'w, 's> {
     /// The camera sphere.
     ball: Res<'w, Ball>,
     /// The solid ground, which stops the camera where no collider is loaded.
-    ground: SolidGround<'w>,
+    ground: Option<SolidGround<'w>>,
     /// The render anchor.
     anchor: Option<Res<'w, Anchor>>,
 }
@@ -73,7 +73,8 @@ struct Sight<'w, 's> {
 impl Occluder for Sight<'_, '_> {
     fn cast(&self, origin: Vec3, direction: Vec3, max: f32, radius: f32) -> Option<f32> {
         let hit = self.collide(origin, direction, max, radius);
-        let (Some(solid), Some(anchor)) = (self.ground.solid(), self.anchor.as_deref()) else {
+        let solid = self.ground.as_ref().map(SolidGround::solid);
+        let (Some(solid), Some(anchor)) = (solid, self.anchor.as_deref()) else {
             return hit;
         };
         let reach = hit.unwrap_or(max);

@@ -74,11 +74,12 @@ impl<'a> Solid<'a> {
     }
 }
 
-/// The solid ground as a system reads it: the terrain view, the digs and the planet of the anchor.
+/// The solid ground as a system reads it: the terrain view, the digs and the planet of the anchor. A
+/// system that runs before any terrain is loaded takes it as `Option<SolidGround>`.
 #[derive(SystemParam)]
 pub struct SolidGround<'w> {
     /// The terrain view.
-    terrain: Option<Res<'w, Terrain>>,
+    terrain: Res<'w, Terrain>,
     /// The holes dug on every planet.
     digs: Option<Res<'w, Digs>>,
     /// The render anchor, which names the planet.
@@ -86,21 +87,19 @@ pub struct SolidGround<'w> {
 }
 
 impl SolidGround<'_> {
-    /// Returns the solid ground, or nothing while no terrain is loaded. Without an anchor no dig is read.
-    pub fn solid(&self) -> Option<Solid<'_>> {
-        let terrain = self.terrain.as_deref()?;
+    /// Returns the solid ground. Without an anchor no dig is read.
+    pub fn solid(&self) -> Solid<'_> {
         let digs = self.digs.as_deref();
-        Some(match self.anchor.as_deref() {
-            Some(anchor) => Solid::under(terrain, anchor, digs),
-            None => Solid::new(terrain, digs, None),
-        })
+        match self.anchor.as_deref() {
+            Some(anchor) => Solid::under(&self.terrain, anchor, digs),
+            None => Solid::new(&self.terrain, digs, None),
+        }
     }
 
     /// Returns true when the solid ground may have changed since the system last ran: a new terrain
     /// view or a new dig. A cache of it is cleared then.
     pub fn changed(&self) -> bool {
-        let terrain = self.terrain.as_ref().is_some_and(|t| t.is_changed());
-        terrain || self.digs.as_ref().is_some_and(|d| d.is_changed())
+        self.terrain.is_changed() || self.digs.as_ref().is_some_and(|d| d.is_changed())
     }
 }
 

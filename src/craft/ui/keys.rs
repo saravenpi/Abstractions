@@ -1,12 +1,12 @@
-//! The keys of the open screen: Tab to the next tab, the arrows through the pack, the intents and
-//! the cards, the categories and the recipes, the number keys for the hotbar, and the actions of
+//! The keys of the open screen: Tab to the next tab, the arrows through the pack, the categories
+//! and the recipes, the number keys for the hotbar, and the actions of
 //! each tab. The guide has no action of its own but Track. Each action is a
 //! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
 //! the moves that have no button.
 
 use bevy::prelude::*;
 
-use super::bench::{Listing, Pane, step_intent};
+use super::bench::{Listing, Pane};
 use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
@@ -57,36 +57,8 @@ pub const PACK_BINDS: [Bind; 3] = [
     },
 ];
 
-/// The actions of the workshop pane, on the focused card. Make comes first: it is the primary one.
-pub const MAKE_BINDS: [Bind; 4] = [
-    Bind {
-        press: Press::Make,
-        icon: Some(Icon::Plus),
-        label: "Make",
-        code: KeyCode::Enter,
-    },
-    Bind {
-        press: Press::Head,
-        icon: Some(Icon::Shuffle),
-        label: "Other head",
-        code: KeyCode::KeyH,
-    },
-    Bind {
-        press: Press::Shaft,
-        icon: Some(Icon::Shuffle),
-        label: "Other shaft",
-        code: KeyCode::KeyJ,
-    },
-    Bind {
-        press: Press::Treat,
-        icon: None,
-        label: "Treat",
-        code: KeyCode::KeyT,
-    },
-];
-
-/// The actions of the workshop pane on the focused recipe of the catalog: one vocabulary with
-/// the tools, Make. The last one makes as many as the pack covers.
+/// The actions of the Craft tab on the focused recipe of the catalog. Make comes first: it is the
+/// primary one. The last one makes as many as the pack covers.
 pub const RECIPE_BINDS: [Bind; 3] = [
     Bind {
         press: Press::CraftBatch(1),
@@ -111,14 +83,13 @@ pub const RECIPE_BINDS: [Bind; 3] = [
 /// Key that takes the next ore a recipe is made of, as its button shows it.
 pub const ORE_KEY: KeyCode = KeyCode::KeyO;
 
-/// Returns the actions of `pane`: on Craft, those of a tool card under the Tools `category` and
-/// those of a recipe under any other. The guide makes nothing, so it has none.
-pub fn binds(pane: Pane, category: Category) -> &'static [Bind] {
-    match (pane, category) {
-        (Pane::Pack, _) => &PACK_BINDS,
-        (Pane::Craft, Category::Tools) => &MAKE_BINDS,
-        (Pane::Craft, _) => &RECIPE_BINDS,
-        (Pane::Recipes, _) => &[],
+/// Returns the actions of `pane`: those of the pack, or on Craft those of a recipe. The guide
+/// makes nothing, so it has none.
+pub fn binds(pane: Pane) -> &'static [Bind] {
+    match pane {
+        Pane::Pack => &PACK_BINDS,
+        Pane::Craft => &RECIPE_BINDS,
+        Pane::Recipes => &[],
     }
 }
 
@@ -131,8 +102,8 @@ fn moved(keys: &ButtonInput<KeyCode>, moves: &[(KeyCode, isize)]) -> isize {
         .sum()
 }
 
-/// Opens the next tab on Tab, moves through slots, intents and cards, or categories and recipes
-/// with the arrow keys.
+/// Opens the next tab on Tab, and moves through slots, or categories and recipes, with the arrow
+/// keys.
 pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if keys.just_pressed(KeyCode::Tab) {
         let next = deed.bench.pane.next();
@@ -144,7 +115,6 @@ pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if down == 0 && side == 0 {
         return;
     }
-    let tools = deed.bench.category == Category::Tools;
     match deed.bench.pane {
         Pane::Pack => {
             if let Some(cur) = deed.bench.selected_slot.filter(|s| *s >= BAR_SLOTS) {
@@ -154,11 +124,6 @@ pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
                 let last = deed.lines().len().saturating_sub(1);
                 deed.bench.cursor = deed.bench.cursor.saturating_add_signed(down).min(last);
             }
-        }
-        Pane::Craft if tools => {
-            let pick = (deed.bench.pick as isize + down).rem_euclid(3) as usize;
-            let intent = step_intent(deed.bench.intent, side);
-            deed.ask(intent, pick);
         }
         Pane::Craft | Pane::Recipes => deed.browse(down, side),
     }
@@ -184,7 +149,7 @@ impl Deed<'_> {
     }
 
     /// Opens the tab `pane` and keeps the chosen recipe chosen when its list shows it, else
-    /// chooses its first. The guide has no Tools nor Craftable category: it opens on All.
+    /// chooses its first. The guide has no Craftable category: it opens on All.
     pub fn open_pane(&mut self, pane: Pane) {
         let kept = chosen(&self.pack, &self.bench, self.here.station()).map(|bp| bp.id);
         let shown = Listing::of(pane, self.here.station()).categories();
@@ -209,8 +174,8 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if let Some(slot) = pressed(&keys) {
         deed.press(Press::Slot(slot));
     }
-    let (pane, category) = (deed.bench.pane, deed.bench.category);
-    let recipes = pane == Pane::Recipes || (pane == Pane::Craft && category != Category::Tools);
+    let pane = deed.bench.pane;
+    let recipes = pane != Pane::Pack;
     if recipes && keys.just_pressed(ORE_KEY) {
         deed.press(Press::CycleMineral);
     }
@@ -221,7 +186,7 @@ pub(super) fn act(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
     if let Some(id) = go.then(|| deed.link()).flatten() {
         deed.press(Press::Goto(id));
     }
-    let all = binds(pane, category).iter();
+    let all = binds(pane).iter();
     for bind in all.filter(|b| keys.just_pressed(b.code)) {
         deed.press(bind.press);
     }

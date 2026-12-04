@@ -1,4 +1,4 @@
-//! Pack row formatting helpers: mass, hotbar slot, grade, and uses text.
+//! Pack row formatting helpers: mass, hotbar slot, grade and signature text.
 
 use super::scene::Row;
 use crate::ui::units::fixed;
@@ -12,13 +12,12 @@ pub const FACT: usize = 34;
 /// Width in pixels of the wear bar of a tool.
 pub const WEAR: f32 = 32.0;
 
-/// Returns the line under the name of `row`: its mass, then what the focused card takes from it,
-/// or its hotbar slot when equipped, grade and signature.
+/// Returns the line under the name of `row`: its hotbar slot when it is in one, its mass, then
+/// its grade and signature.
 pub fn fact(row: &Row) -> String {
     let mass = fixed(row.line.mass, 2);
-    match (row.uses, row.line.slot) {
-        (Some(kg), _) => format!("uses {} of {mass} kg", fixed(kg, 2)),
-        (None, Some(slot)) => format!("#{slot}, {mass} kg, {}", row.line.signature),
-        (None, None) => format!("{mass} kg, {}", row.line.signature),
+    match row.line.slot {
+        Some(slot) => format!("#{slot}, {mass} kg, {}", row.line.signature),
+        None => format!("{mass} kg, {}", row.line.signature),
     }
 }

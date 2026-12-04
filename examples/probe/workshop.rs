@@ -1,13 +1,13 @@
 //! The Pack, Craft and Recipes tabs on a staged pack, the rest of the HUD hidden under the
 //! screen: the Pack tab empty, then with stones and a hide and the icon of each material; Tab to
-//! the Craft tab, "by hand" beside its name, each intent with its proposals and their tool icons,
-//! the most durable card focused, a tool made going into the hotbar slot with the icon of its
-//! card; Tab to the Recipes guide, its rows naming where each recipe is made and no Make button;
+//! the Craft tab, "by hand" beside its name, its recipes under All, Craftable, Basics and Weapons,
+//! the first recipe that can be made chosen and made, a tool going into the hotbar slot with the
+//! icon of its recipe; Tab to the Recipes guide, its rows naming where each recipe is made and no Make button;
 //! Tab back to the Pack tab with the tool in its row; then the hotbar of the game with that icon
 //! once the screen is closed: shots `f0` to `f9`.
 
 use abstractions::craft::Pack;
-use abstractions::craft::matter::{Class, Grade, Mineral, Stuff, Treatments};
+use abstractions::craft::matter::{Class, Grade, Mineral, Stuff, Treatments, WoodKind};
 use abstractions::craft::pack::Stack;
 use abstractions::craft::ui::{Bench, Workshop};
 
@@ -74,13 +74,20 @@ fn start(world: &mut World, pack_key: KeyCode, frame: u32) {
     tap(world, pack_key, frame, 10);
 }
 
-/// Each intent in turn with the Right arrow, from Cut: shots `f2` to `f5`.
-fn intents(world: &mut World, frame: u32) {
+/// Puts six sticks in the pack, the shaft of a stone pickaxe.
+fn sticks(world: &mut World) {
+    let stick = WoodKind::Stick;
+    let mut pack = world.resource_mut::<Pack>();
+    pack.add_stack(Stuff::Wood(stick), stick.material(), 6);
+}
+
+/// Each category in turn with the Right arrow, from All: shots `f2` to `f5`.
+fn categories(world: &mut World, frame: u32) {
     let names = [
-        "f2-workshop-cut",
-        "f3-workshop-pierce",
-        "f4-workshop-crush",
-        "f5-workshop-throw",
+        "f2-craft-all",
+        "f3-craft-craftable",
+        "f4-craft-basics",
+        "f5-craft-weapons",
     ];
     let at = ((frame - 120) / 30) as usize;
     if (frame - 120).is_multiple_of(30) {
@@ -91,8 +98,9 @@ fn intents(world: &mut World, frame: u32) {
     }
 }
 
-/// The staged pack on the screen, step by step: empty, stones and a hide, then bone and wood for
-/// shafts, each intent, the most durable card focused, a tool made, and the hotbar of the game.
+/// The staged pack on the screen, step by step: empty, stones and a hide, then bone, wood and
+/// sticks, each category, back to Craftable with its first recipe chosen and made, and the hotbar
+/// of the game.
 pub fn play_workshop(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let pack_key = bound(world, |s| s.controls.keys.pack);
     start(world, pack_key, frame);
@@ -117,12 +125,13 @@ pub fn play_workshop(world: &mut World, _: &mut Notes, frame: u32) -> Act {
                 tissue(planet, Class::Wood, 3.0),
             ],
         ),
+        86 => sticks(world),
         90..=91 => tap(world, KeyCode::Tab, frame, 90),
-        120..=210 => intents(world, frame),
+        120..=210 => categories(world, frame),
         211..=216 => [211, 214]
             .into_iter()
-            .for_each(|at| tap(world, KeyCode::ArrowDown, frame, at)),
-        240 => shoot(world, "f6-card-focused"),
+            .for_each(|at| tap(world, KeyCode::ArrowLeft, frame, at)),
+        240 => shoot(world, "f6-recipe-chosen"),
         241..=242 => tap(world, KeyCode::Enter, frame, 241),
         270 => shoot(world, "f7-made"),
         271..=272 => tap(world, KeyCode::Tab, frame, 271),

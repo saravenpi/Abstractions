@@ -42,8 +42,6 @@ mod show;
 mod solid;
 #[cfg(feature = "dev")]
 mod starter;
-#[cfg(any(test, feature = "dev"))]
-mod stock;
 mod stop;
 mod stray;
 mod swish;
@@ -85,8 +83,6 @@ mod tests_pace;
 mod tests_shape;
 #[cfg(test)]
 mod tests_stab;
-#[cfg(test)]
-mod tests_stock;
 #[cfg(test)]
 mod tests_stray;
 #[cfg(test)]

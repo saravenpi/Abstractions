@@ -1,7 +1,6 @@
-//! Stones picked from a rock, the pack that holds them, the workshop that proposes tools from
-//! them, a tool made and the hotbar that holds it: shots `e20` to `e24`.
+//! Stones picked from a rock, the pack that holds them, the Craft tab and its recipes, its weapon
+//! recipes, and the hotbar with the tool in hand: shots `e20` to `e24`.
 
-use abstractions::craft::build::{Intent, Place, mass, solve};
 use abstractions::craft::matter::Stuff;
 use abstractions::craft::ui::{Bench, Workshop};
 use abstractions::craft::{Held, Pack};
@@ -159,30 +158,18 @@ fn pick(world: &mut World, play: &mut Play, frame: u32) -> bool {
     true
 }
 
-/// Returns what the workshop proposes for the intent of its bench from what the pack holds, in
-/// words: the masses of its three proposals, or why it proposes nothing.
+/// Returns what the Craft tab shows, in words: the open tab, the category, the place of the chosen
+/// recipe in its list and the note of the last action.
 pub fn offer_words(world: &World) -> String {
     let bench = world.resource::<Bench>();
-    let globe = world.resource::<Terrain>().globe();
-    let place = Place::on(globe.gravity(), globe.record());
-    let stock = world.resource::<Pack>().stock();
-    let said = match solve(bench.intent, &stock, &place) {
-        Ok(three) => format!(
-            "three proposals: lightest {:.2} kg, hardest hitting {:.2} kg, most durable {:.2} kg",
-            mass(&three.lightest.build.pieces()),
-            mass(&three.hardest.build.pieces()),
-            mass(&three.durable.build.pieces())
-        ),
-        Err(why) => format!("no proposal: {why}"),
-    };
     format!(
-        "workshop pane {:?}, intent {:?}, pick {}, {said}; note \"{}\"",
-        bench.pane, bench.intent, bench.pick, bench.note
+        "tab {:?}, category {:?}, recipe {}; note \"{}\"",
+        bench.pane, bench.category, bench.recipe_idx, bench.note
     )
 }
 
-/// The pack opened on its key with the stones in it, then the workshop on Tab with its three
-/// proposals, and the chosen one made on Enter.
+/// The pack opened on its key with the stones in it, then the Craft tab on Tab with the recipes
+/// made by hand, and Enter pressed on the chosen one.
 fn bench_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     let held = play.held(frame);
     let pack_key = bound(world, |s| s.controls.keys.pack);
@@ -204,7 +191,7 @@ fn bench_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             press(world, KeyCode::Tab, held);
             if held == 40 {
                 say(STAGE, &format!("e22 {}", offer_words(world)));
-                shot(world, "e22-workshop-cut");
+                shot(world, "e22-craft-recipes");
                 play.next(frame);
             }
         }
@@ -213,7 +200,7 @@ fn bench_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             if held == 12 {
                 say(
                     STAGE,
-                    &format!("Enter in the workshop: {}", offer_words(world)),
+                    &format!("Enter on the Craft tab: {}", offer_words(world)),
                 );
                 play.next(frame);
             }
@@ -223,8 +210,8 @@ fn bench_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     None
 }
 
-/// The workshop asked for a tool to throw and Enter pressed on it, the pack closed on its key,
-/// then the robot seen from behind with the hotbar and the tool it holds.
+/// The Craft tab moved three categories to the right, to Weapons, the pack closed on its key, then
+/// the robot seen from behind with the hotbar and the tool it holds.
 fn hotbar_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     let held = play.held(frame);
     let pack_key = bound(world, |s| s.controls.keys.pack);
@@ -234,18 +221,11 @@ fn hotbar_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             for at in [1, 9, 17] {
                 tap(world, KeyCode::ArrowRight, held, at);
             }
-            tap(world, KeyCode::Enter, held, 40);
             if held == 30 {
                 say(STAGE, &format!("e23 {}", offer_words(world)));
-                shot(world, "e23-workshop-throw");
+                shot(world, "e23-craft-weapons");
             }
             if held == 55 {
-                let intent = world.resource::<Bench>().intent;
-                let asked = intent == Intent::Throw;
-                say(
-                    STAGE,
-                    &format!("asked to throw: {asked}; {}", offer_words(world)),
-                );
                 play.next(frame);
             }
         }
@@ -255,7 +235,7 @@ fn hotbar_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             if held == 20 && bare {
                 say(
                     STAGE,
-                    "the workshop made no tool from the stones: pressing the dev starter key F8",
+                    "the pack holds no tool: pressing the dev starter key F8",
                 );
                 key(world, STARTER, true);
             }
@@ -282,7 +262,7 @@ fn hotbar_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
     None
 }
 
-/// Stones picked from a rock with H, the pack, the workshop and its proposals, a tool made and
+/// Stones picked from a rock with H, the pack, the Craft tab and its weapon recipes, and a tool
 /// held: shots `e20` to `e24`.
 pub fn play_loot(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     if frame == 1 {

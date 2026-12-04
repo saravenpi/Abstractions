@@ -5,10 +5,8 @@
 //! - The Pack tab lists what the robot carries, grouped by kind, each row with its
 //!   mass and the wear of a tool.
 //! - The Craft tab lists only what can be made where the robot stands: by hand away from a
-//!   station, everything at one. Under Tools it asks for an intent and shows the solver's three
-//!   proposals as tool cards: its icon, the one reason that matters, what it takes from the pack,
-//!   and its numbers as bars. Make takes the focused one. Under the other categories it shows the
-//!   recipes: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
+//!   station, everything at one. Every tool and weapon is a recipe of the catalogue, as anything
+//!   else: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
 //! - The Recipes tab is the guide: every recipe known and the goals, with where each is made and
 //!   Track, never Make.
 //! - The hotbar runs under every tab, so a made tool is seen going into its slot.
@@ -28,7 +26,6 @@ mod bag;
 mod bar_view;
 mod bench;
 mod blocks;
-mod cards;
 mod catalog_panel;
 mod catalog_ui;
 mod catalog_view;
@@ -56,16 +53,13 @@ pub mod legend;
 mod lines;
 mod link;
 mod load;
-mod make;
 pub mod models;
 mod models_geom;
-mod offer;
 mod open;
 mod paint;
 mod point;
 mod raster;
 mod raster_long;
-mod reason;
 pub mod render3d;
 mod rounds;
 #[cfg(test)]
@@ -125,15 +119,13 @@ mod tests_lines;
 #[cfg(test)]
 mod tests_load;
 #[cfg(test)]
-mod tests_offer;
-#[cfg(test)]
-mod tests_parts;
-#[cfg(test)]
 mod tests_places;
 #[cfg(test)]
 mod tests_preview3d;
 #[cfg(test)]
 mod tests_rounds;
+#[cfg(test)]
+mod tests_scene;
 #[cfg(test)]
 mod tests_send;
 #[cfg(test)]

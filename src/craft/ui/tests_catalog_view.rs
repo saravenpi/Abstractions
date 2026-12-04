@@ -1,17 +1,17 @@
 //! Tests of the layout of the recipe catalog, read from its nodes: the list of recipes alone
 //! scrolls inside a shelf that clips it, the recipe panel is no part of the list, its name and
 //! its actions sit outside any scrolling column, the chosen row is brought into view, and the
-//! catalog shows under every category but Tools.
+//! catalog shows on Craft and on the guide.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 use bevy::ui::OverflowAxis;
 
-use super::bench::Bench;
-use super::catalog_view::{RecipesOnly, SHELF, catalog_view};
+use super::bench::{Bench, Pane};
+use super::catalog_view::{SHELF, catalog_view};
 use super::paint::show_tab;
 use super::shelf::recipe_list;
-use super::view::{Holder, ToolsOnly};
+use super::view::{Holder, Tabbed};
 use crate::craft::build::catalog::Category;
 use crate::craft::stage::pack;
 use crate::ui::{Reveal, Scroller};
@@ -115,26 +115,27 @@ fn the_chosen_row_is_brought_into_view() {
     assert_eq!(world.get::<Node>(column).unwrap().flex_shrink, 0.0);
 }
 
-/// Returns the display of the catalog and of the tools part once the bench shows `category`.
-fn shown(category: Category) -> (Display, Display) {
-    let mut world = catalog();
-    world.spawn((ToolsOnly, Node::default()));
+/// Returns the displays of the pane of the Pack tab and of the pane of the Craft tab once the
+/// bench is on `pane`.
+fn shown(pane: Pane) -> (Display, Display) {
+    let mut world = World::new();
+    let pack = world.spawn((Tabbed(Pane::Pack), Node::default())).id();
+    let craft = world.spawn((Tabbed(Pane::Craft), Node::default())).id();
     world.insert_resource(Bench {
-        category,
+        pane,
         ..Bench::default()
     });
     world.run_system_once(show_tab).expect("show_tab runs");
-    let mut recipes = world.query_filtered::<&Node, With<RecipesOnly>>();
-    let mut tools = world.query_filtered::<&Node, With<ToolsOnly>>();
-    let recipes = recipes.single(&world).unwrap().display;
-    (recipes, tools.single(&world).unwrap().display)
+    let display = |entity: Entity| world.get::<Node>(entity).map(|node| node.display);
+    (display(pack).unwrap(), display(craft).unwrap())
 }
 
-/// The recipe catalog shows under every category but Tools, and the tools part only under it.
+/// The recipe catalog shows on Craft and on the guide, whatever the category, and the pack only
+/// on its own tab: no other part of the Craft tab stands in for the catalog.
 #[test]
-fn the_catalog_shows_under_every_category_but_tools() {
-    assert_eq!(shown(Category::Tools), (Display::None, Display::Flex));
-    for category in [Category::All, Category::Craftable] {
-        assert_eq!(shown(category), (Display::Flex, Display::None));
+fn the_catalog_shows_on_craft_and_on_the_guide() {
+    assert_eq!(shown(Pane::Pack), (Display::Flex, Display::None));
+    for pane in [Pane::Craft, Pane::Recipes] {
+        assert_eq!(shown(pane), (Display::None, Display::Flex));
     }
 }

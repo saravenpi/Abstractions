@@ -11,7 +11,6 @@ mod kept;
 mod kit;
 mod lend;
 mod load;
-mod make;
 mod migrate;
 mod notice;
 mod pick;
@@ -51,7 +50,6 @@ pub use kept::Kept;
 pub(crate) use kit::{kit, unkitted};
 pub use lend::{Lent, Out};
 pub use load::{Burden, capacity, pace};
-pub use make::cost;
 pub use notice::Notice;
 pub(crate) use notice::{fade, fading};
 pub use pick::{Forage, Foraged, HarvestTarget, Knock, Knocked};
@@ -64,9 +62,9 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::craft::armor::Armor;
-use crate::craft::build::{Book, Recipe, Stock};
+use crate::craft::build::{Book, Recipe};
 use crate::craft::gun::Gun;
-use crate::craft::matter::{Bag, Material, Stuff, WoodKind};
+use crate::craft::matter::{Bag, Material, Stuff};
 use migrate::units_from_mass;
 use tune::CRUMB;
 
@@ -183,26 +181,5 @@ impl Pack {
         }
         self.sync_views();
         id
-    }
-
-    /// Returns the materials usable by the procedural tool solver.
-    pub fn stock(&self) -> Vec<Stock> {
-        let usable = |s: &Stack| {
-            matches!(
-                s.stuff,
-                Stuff::Tissue { .. }
-                    | Stuff::Mineral(_)
-                    | Stuff::Wood(WoodKind::Log | WoodKind::Plank | WoodKind::Stick)
-            )
-        };
-        self.stacks
-            .iter()
-            .filter(|s| usable(s))
-            .map(|s| Stock {
-                stuff: s.stuff,
-                material: s.material,
-                mass: s.mass,
-            })
-            .collect()
     }
 }

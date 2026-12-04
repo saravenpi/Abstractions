@@ -6,11 +6,10 @@ use abstractions_net::wire::ChestAct;
 
 use super::place::place_prop;
 use super::{ChestCursor, ChestWorld, OpenChest, codec, ui_ops};
-use crate::craft::build::{Intent, solve};
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::{Pack, SlotEntry};
-use crate::craft::stage::{earth, in_grid, pack};
+use crate::craft::stage::{in_grid, knife, pack};
 use crate::saves::WorldSave;
 use crate::universe::BodyId;
 
@@ -79,9 +78,7 @@ fn place_chest_and_torch() {
 #[test]
 fn codec_round_trip() {
     let mut src = pack();
-    let stock = src.stock();
-    let props = solve(Intent::Cut, &stock, &earth()).expect("cut proposals");
-    let tool_id = src.make(&props.lightest, &stock).expect("tool crafted");
+    let tool_id = knife(&mut src);
     let gun_id = src
         .keep_gun(GunKind::FlintlockPistol, Mineral::Flint)
         .expect("gun crafted");

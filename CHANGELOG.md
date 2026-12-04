@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Tools and weapons are fixed types now, as in Monster Hunter. The Craft tab no longer asks what a tool should do (cut, pierce, crush or throw) and no longer proposes builds from the pack with a reason for each. Every tool is a recipe of the catalogue: the stone pickaxes by hand under Basics, and at a workbench the knife, sword, greatsword, glaive, axe, spear, javelin, hammer, maul and club under Weapons, each with the stone you choose as its head. The Tools category, its Make, head, shaft and treat keys and its tool cards are gone. Tools made the old way still load and work.
+- The robot wakes with a javelin and a knife of the catalogue, their heads of the first common stone of the planet. The dev starter key F8 gives a basalt javelin, then a basalt club.
+
 ## [0.16.0] - 2026-12-04
 
 ### Added

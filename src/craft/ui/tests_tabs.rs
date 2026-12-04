@@ -69,14 +69,19 @@ fn craft_opens_on_what_can_be_made() {
     assert_eq!(ids(Listing::Here(None), &pack).first(), Some(&"planks"));
 }
 
-/// Craft shows every category, Tools included, since stone tools are knapped by hand; the guide
-/// shows neither Tools nor Craftable, since it makes nothing.
+/// Craft shows every category; the guide shows all but Craftable, since it makes nothing. No
+/// list has a category for tools built from the pack: every tool is a recipe.
 #[test]
 fn the_guide_shows_only_recipe_categories() {
     assert_eq!(Listing::Here(None).categories(), &Category::ALL);
     let guide = Listing::Guide.categories();
     assert_eq!(guide, &GUIDE_CATEGORIES);
-    assert!(!guide.contains(&Category::Tools) && !guide.contains(&Category::Craftable));
+    assert!(!guide.contains(&Category::Craftable));
+    assert!(
+        Category::ALL
+            .iter()
+            .all(|category| category.label() != "Tools")
+    );
     assert_eq!(Listing::of(Pane::Recipes, None), Listing::Guide);
     let at = Some(Station::Workbench);
     assert_eq!(Listing::of(Pane::Craft, at), Listing::Here(at));

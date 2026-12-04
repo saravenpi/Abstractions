@@ -62,7 +62,7 @@ fn catalog_reports_max_craftable_and_clear_location_hints() {
         hint.contains("1.6m") || hint.contains("cobaltite") || hint.contains("Dig"),
         "{hint}"
     );
-    assert_eq!(Category::ALL.len(), 7);
+    assert_eq!(Category::ALL.len(), 6);
 }
 
 /// An armor piece is made of the plate ore chosen in the workshop when the pack holds it, else of

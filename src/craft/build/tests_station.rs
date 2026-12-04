@@ -3,7 +3,7 @@
 
 use super::catalog::{HAND, catalog};
 use super::catalog_craft::craft_blueprint;
-use super::station::{NEEDED, Station, knapped, refused, refused_tool};
+use super::station::{NEEDED, Station, refused};
 use crate::craft::matter::{Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::pack::Pack;
 
@@ -47,18 +47,4 @@ fn a_workbench_is_made_by_hand_from_logs() {
     }
     let bench = Stuff::Placeable(PlaceableKind::Workbench);
     assert_eq!(pack.count_of(&bench), 1);
-}
-
-/// A tool with a head of knappable stone, bone or wood is made by hand; an ore or crystal head
-/// needs a station.
-#[test]
-fn stone_tools_are_knapped_by_hand_and_ore_tools_are_not() {
-    let stone = |mineral: Mineral| Stuff::Mineral(mineral);
-    assert!(knapped(&stone(Mineral::Flint)) && knapped(&stone(Mineral::Basalt)));
-    assert!(knapped(&Stuff::Wood(WoodKind::Stick)));
-    assert!(!knapped(&stone(Mineral::Ironstone)) && !knapped(&stone(Mineral::Corundum)));
-    assert_eq!(refused_tool(&stone(Mineral::Flint), None), None);
-    assert_eq!(refused_tool(&stone(Mineral::Ironstone), None), Some(NEEDED));
-    let bench = Some(Station::Workbench);
-    assert_eq!(refused_tool(&stone(Mineral::Ironstone), bench), None);
 }

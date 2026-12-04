@@ -1,6 +1,6 @@
-//! The deeds of the screen, one place for the keys and the pointer: choosing a row, an intent or a
-//! card, holding and slotting a tool, and putting a tool or a stack of the pack down on the ground.
-//! Making and treating are in `make`.
+//! The deeds of the screen, one place for the keys and the pointer: choosing a row, holding and
+//! slotting a tool, and putting a tool or a stack of the pack down on the ground. Making a recipe
+//! is in `deeds_grid`.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -50,7 +50,6 @@ impl Deed<'_> {
             self.bench.note = why.to_string();
             return;
         }
-        let (intent, pick) = (self.bench.intent, self.bench.pick);
         match press {
             Press::Pane(pane) => self.open_pane(pane),
             Press::SortPack => self.sort_pack(),
@@ -60,27 +59,11 @@ impl Deed<'_> {
             Press::CycleMineral => self.cycle_mineral(),
             Press::Goto(id) => self.go_to(id),
             Press::Track => self.track(),
-            Press::Intent(intent) => self.ask(intent, pick),
-            Press::Card(at) => self.ask(intent, at),
             Press::Hold => self.hold(),
             Press::Drop => self.drop_selected(),
-            Press::Make => self.make(),
-            Press::Head => self.bench.swap[1] += 1,
-            Press::Shaft => self.bench.swap[0] += 1,
-            Press::Treat => self.treat(),
             Press::Slot(slot) => self.slot(slot),
             Press::Close => self.next.set(Workshop::Closed),
         }
-    }
-
-    /// Asks the workshop for `intent` and focuses its card at `pick`, with no swap.
-    pub fn ask(&mut self, intent: crate::craft::build::Intent, pick: usize) {
-        let bench = &mut self.bench;
-        if (bench.pane, bench.intent, bench.pick) == (Pane::Craft, intent, pick) {
-            return;
-        }
-        (bench.pane, bench.intent, bench.pick) = (Pane::Craft, intent, pick.min(2));
-        (bench.swap, bench.note) = ([0, 0], String::new());
     }
 
     /// Puts the selected tool in the held slot.
@@ -112,22 +95,12 @@ impl Deed<'_> {
     }
 
     /// Runs the number key of hotbar slot `slot`. On the pack it sends the item under the pointer
-    /// or the chosen slot there, and holds that slot when there is none. On the Craft tab it puts
-    /// the tool made last there, or holds the slot.
+    /// or the chosen slot there, and holds that slot when there is none. On the other tabs it
+    /// holds the slot.
     fn slot(&mut self, slot: usize) {
         if self.bench.pane == Pane::Pack && self.send_to_bar(slot) {
             return;
         }
-        let made = match self.bench.pane {
-            Pane::Craft => self.bench.made,
-            Pane::Pack | Pane::Recipes => None,
-        };
-        match made.filter(|id| self.pack.item(*id).is_some()) {
-            Some(id) => {
-                self.pack.put_bar(slot, id);
-                self.bench.note = format!("In slot {}: press {} to hold it.", slot + 1, slot + 1);
-            }
-            None => self.pack.bar.select(slot),
-        }
+        self.pack.bar.select(slot);
     }
 }

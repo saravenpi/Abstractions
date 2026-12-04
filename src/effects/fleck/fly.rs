@@ -16,8 +16,8 @@ use crate::home::{Base, Door};
 use crate::life::blood::drag;
 use crate::space::{Anchor, local_gravity};
 use crate::wind::Thickness;
-use crate::world::Terrain;
 use crate::world::digs::Digs;
+use crate::world::{SolidGround, Terrain};
 
 /// Returns where a fleck of `radius` metres goes from `at` with `velocity` in `dt` seconds under
 /// `gravity` in air `thick` times as dense as at home, and its new velocity: the speed falls as
@@ -168,7 +168,7 @@ fn travel(
     (floor, thick, dt): (&Floor, f32, f32),
 ) -> Option<Landed> {
     let at = place.translation;
-    let pull = local_gravity(floor.anchor, floor.terrain.globe(), at);
+    let pull = local_gravity(floor.anchor, floor.solid.terrain().globe(), at);
     let (to, velocity) = step(at, fleck.velocity, (pull, thick), (fleck.radius, dt));
     fleck.plane = fleck.plane.map(|(way, up)| (way - (to - at), up));
     let ground = under(fleck, floor, to);
@@ -196,10 +196,9 @@ fn travel(
 /// that flies into the habitat stops at its wall.
 pub fn fly(
     time: Res<Time>,
-    (anchor, terrain, digs, air, base, door): (
+    (anchor, ground, air, base, door): (
         Res<Anchor>,
-        Res<Terrain>,
-        Option<Res<Digs>>,
+        SolidGround,
         Res<Thickness>,
         Option<Res<Base>>,
         Option<Res<Door>>,
@@ -213,8 +212,7 @@ pub fn fly(
         time.delta_secs(),
         Floor {
             anchor: &anchor,
-            terrain: &terrain,
-            digs: digs.as_deref(),
+            solid: ground.solid(),
         },
     );
     for (mut fleck, mut place, mut shown) in &mut slots {

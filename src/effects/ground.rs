@@ -4,54 +4,50 @@ use bevy::prelude::*;
 
 use super::eye::Eye;
 use crate::space::{Anchor, altitude, up};
-use crate::world::Terrain;
+use crate::world::Solid;
 
 /// The anchored planet as the effects read it: every position is a render position.
 ///
-/// Heights are meters above sea level along the local vertical, never render `y`. Terrain is
-/// read through whatever chart the shared terrain view has, so a change of cube face changes
-/// nothing here.
+/// Heights are meters above sea level along the local vertical, never render `y`. The ground is
+/// the solid ground, dug where it was dug, read through whatever chart the shared terrain view has,
+/// so a change of cube face changes nothing here.
 #[derive(Clone, Copy)]
 pub struct Ground<'a> {
     /// The active frame anchor, mapping between frame coordinates and render space.
     pub anchor: &'a Anchor,
-    terrain: &'a Terrain,
+    /// The solid ground of the planet.
+    solid: Solid<'a>,
     /// The camera this frame. Its local frame, +Y up, is the one headings and offsets use.
     pub eye: &'a Eye,
 }
 
 impl<'a> Ground<'a> {
-    /// Returns the ground read through `anchor` and `terrain` around `eye`.
-    pub fn new(anchor: &'a Anchor, terrain: &'a Terrain, eye: &'a Eye) -> Self {
-        Self {
-            anchor,
-            terrain,
-            eye,
-        }
+    /// Returns the ground `solid` read through `anchor` around `eye`.
+    pub fn new(anchor: &'a Anchor, solid: Solid<'a>, eye: &'a Eye) -> Self {
+        Self { anchor, solid, eye }
     }
 
     /// Returns the chart position `(x, z)` of render position `pos` in the terrain view, and
     /// its height above sea level in `y`.
     pub fn chart(&self, pos: Vec3) -> Vec3 {
-        self.terrain.locate(self.anchor.to_frame(pos))
+        self.solid.terrain().locate(self.anchor.to_frame(pos))
     }
 
     /// Returns the height of render position `pos` above sea level.
     pub fn altitude(&self, pos: Vec3) -> f32 {
-        altitude(self.anchor, self.terrain.globe(), pos)
+        altitude(self.anchor, self.solid.terrain().globe(), pos)
     }
 
-    /// Returns the height above sea level of the ground under render position `pos`. This
-    /// samples the terrain.
+    /// Returns the height above sea level of the solid ground under render position `pos`: the
+    /// floor of the hole where one was dug.
     pub fn height(&self, pos: Vec3) -> f32 {
-        let at = self.chart(pos);
-        self.terrain.height(at.x, at.z)
+        self.solid.floor(self.chart(pos))
     }
 
     /// Returns the height of the liquid surface of the planet, which is below any ground where the planet
     /// has no sea: the floor under whatever floats or flies.
     pub fn sea_level(&self) -> f32 {
-        self.terrain.globe().sea_level()
+        self.solid.terrain().globe().sea_level()
     }
 
     /// Returns `pos` moved along its vertical to `level` meters above sea level.

@@ -53,6 +53,8 @@ game_acts() {
     check "$v sees the exhaust of $o's ship with throttle" "exhaust $EX against $IDLE seated" "$EX" 0.15 \
       "$OUT/$v/shots-game/3[67]-*-$v-sees.png"
   done
+  DUG=$(best b "[01]" false cuts)
+  check "b holds the shaft a dug" "$DUG cuts in the regions of b" "$DUG" 3.5 "$OUT/b/shots-game/30-*-b-sees.png"
 }
 
 # Says PASS when VALUE is above THRESHOLD and a shot exists: check NAME EVIDENCE VALUE THRESHOLD SHOTGLOB.

@@ -5,15 +5,18 @@
 //! `ready-<role>` there once it has met the other, and waits for the file `t0` the script writes
 //! when both are ready: a Unix time in seconds. The acts run in phases of [`PHASE`] seconds from
 //! it, so two games that load at different speeds still look at each other doing the same thing.
+//! In the first phase the first player digs a shaft, and both games log the cuts their regions hold.
 //! `PROBE_T0`, a Unix time, stands in for the file.
 
-use std::sync::atomic::AtomicU32;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use abstractions::avatar::AvatarPose;
 use abstractions::net::{LeaveSession, Players, Remote, Session};
 use abstractions::ship::Engine;
 use abstractions::ship::cockpit::Canopy;
+use abstractions::world::digs::Digs;
+use abstractions::world::vox::{Op, Vox, locate};
 
 use super::*;
 
@@ -34,6 +37,50 @@ pub static HELD: AtomicU32 = AtomicU32::new(0);
 
 /// The two-second tick of the last report of the acts.
 pub static TICK: AtomicU32 = AtomicU32::new(u32::MAX);
+
+/// True once the first player dug its shaft.
+static DUG: AtomicBool = AtomicBool::new(false);
+
+/// Returns how many dug regions the streamed planet has and how many cuts they hold: the same in both
+/// games once the cuts of one reached the other.
+fn dug(world: &World) -> (usize, usize) {
+    let Some(planet) = world.get_resource::<Planet>() else {
+        return (0, 0);
+    };
+    let regions = world.resource::<Vox>().regions(planet.body);
+    regions.fold((0, 0), |(regions, cuts), (_, region)| {
+        let shaped = region.ops.iter().filter(|op| op.shape().is_some());
+        (regions + 1, cuts + shaped.count())
+    })
+}
+
+/// Digs a shaft of four spheres beside the place the players meet, off the line between them, once:
+/// the carve of a pick, which the network sends to the other game.
+pub fn mp_dig(world: &mut World) {
+    let Some(base) = world.get_resource::<Base>().copied() else {
+        return;
+    };
+    if DUG.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    let up = base.wake.normalize();
+    let side = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    let at = base.wake + side * (APART / 2.0) + side.cross(up) * 3.0;
+    let planet = world.resource::<Planet>();
+    let (globe, body) = (planet.globe.clone(), planet.body);
+    let digs = world.resource::<Digs>().clone();
+    for k in 0..4 {
+        let centre = ground(world, at, -0.5 - 0.7 * f64::from(k));
+        let (key, local) = locate(centre, (globe.leaf_level(), globe.radius()));
+        let op = Op::Sphere {
+            centre_q4: (local * 4.0).round().as_ivec3().to_array(),
+            r_q4: 8,
+        };
+        let mut vox = world.resource_mut::<Vox>();
+        let written = vox.carve(&globe, (body, key), op, &digs).is_some();
+        info!("MP dig {k}: carved {written}");
+    }
+}
 
 /// Returns true when this game joined a server.
 pub fn joined() -> bool {
@@ -129,7 +176,9 @@ pub fn mp_report(world: &mut World, label: &str) {
         exhaust(world),
         canopy(world),
     );
-    let mine = format!("me {travel:?} exhaust {lift:.2} canopy {open:.2}");
+    let (regions, cuts) = dug(world);
+    let mine =
+        format!("me {travel:?} exhaust {lift:.2} canopy {open:.2} cuts {cuts} regions {regions}");
     match remote(world) {
         Some((at, pose)) => info!(
             "MP {label}: {session:?} players {players:?}; remote {:.2} m away, mode {:?} speed {:.2} crouch {:.2} wings {:.2}; {mine}",

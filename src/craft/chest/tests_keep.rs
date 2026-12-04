@@ -1,15 +1,17 @@
 //! Tests that a move on the chest screen keeps its cells: the grids of the chest and of the pack
 //! keep the same entities, and every picture they show stays set and opaque in the frame of the
-//! move.
+//! move. A slot of the chest names its item under the pointer.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::asset::AssetPlugin;
 use bevy::prelude::*;
 
 use super::ui::ChestHolder;
-use super::{ChestCursor, ChestWorld, OpenChest, ui, ui_keep, ui_ops};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, ui, ui_keep, ui_ops};
+use crate::craft::build::Place;
 use crate::craft::matter::{Stuff, WoodKind};
-use crate::craft::pack::{BAR_SLOTS, Pack};
+use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::craft::ui::drag::Spot;
 use crate::craft::ui::render3d::paint_previews;
 use crate::craft::ui::rig::{cells, pictures};
 use crate::universe::BodyId;
@@ -69,4 +71,32 @@ fn a_move_keeps_the_cells_and_their_pictures() {
         assert_eq!(cells(&mut app), before, "the same cells after {from:?}");
         assert_eq!(pictures(&mut app), (2, true), "pictures after {from:?}");
     }
+}
+
+/// A slot of the chest names what it holds in its tooltip, as the pack names it, with a capital:
+/// 40 planks read "Wood plank x40", and an empty slot names nothing.
+#[test]
+fn a_chest_slot_names_its_item() {
+    let mut world = ChestWorld::default();
+    let mut prop = world
+        .chests
+        .place(BodyId::default(), [0.0, 1.0, 0.0], 0.0, NetKind::Chest)
+        .expect("a chest");
+    let planks = SlotEntry::Stack {
+        stuff: Stuff::Wood(WoodKind::Plank),
+        material: WoodKind::Plank.material(),
+        count: 40,
+    };
+    prop.slots[0] = codec::encode_slot(&planks, &Pack::default());
+    let (pack, place) = (
+        Pack::default(),
+        Place {
+            gravity: 9.81,
+            air: 1.225,
+        },
+    );
+    let seen = (Some(&prop), &pack, &place, None);
+    let full = ui_keep::drawn(Spot::Chest(0), seen).face.tip;
+    assert!(full.starts_with("Wood plank x40"), "{full}");
+    assert_eq!(ui_keep::drawn(Spot::Chest(1), seen).face.tip, "");
 }

@@ -1,8 +1,10 @@
 //! What a cell of the pack shows on the pack screen besides its picture: what is left in its slot
-//! while the pointer holds part of it, and the words of its tooltip under the pointer.
+//! while the pointer holds part of it, and the words of its tooltip under the pointer. The chest
+//! screen names its slots in the same words.
 
 use super::bench::Held;
 use super::drag::Spot;
+use super::reason::capital;
 use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SlotEntry, called};
 use crate::ui::units::mass;
@@ -16,8 +18,14 @@ pub fn left(pack: &Pack, at: usize, held: Option<Held>) -> Option<SlotEntry> {
     entry.part(entry.units().saturating_sub(taken))
 }
 
-/// Returns the words of the tooltip of `entry` used at `place`: its name and one short detail.
+/// Returns the words of the tooltip of `entry` used at `place`: its name with a capital, then one
+/// short detail.
 pub fn tip(pack: &Pack, entry: &SlotEntry, place: &Place) -> String {
+    capital(&words(pack, entry, place))
+}
+
+/// Returns the name of `entry` used at `place` and one short detail, as the names are written.
+fn words(pack: &Pack, entry: &SlotEntry, place: &Place) -> String {
     let percent = |share: f32| (share * 100.0).round() as u32;
     match *entry {
         SlotEntry::Tool(id) => pack.item(id).map_or_else(String::new, |item| {

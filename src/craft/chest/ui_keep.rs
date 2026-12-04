@@ -2,7 +2,7 @@
 //! pack, and a move only draws again, in place, the cells whose face changed. A cell keeps its
 //! entity, its hover and its tint, so no slot flashes when an item moves.
 
-use abstractions_net::chest::{CHEST_SLOTS, ITEM_STACK, PlacedProp};
+use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK, PlacedProp};
 use bevy::prelude::*;
 
 use super::ui::ChestHolder;
@@ -12,6 +12,7 @@ use crate::craft::pack::{BAR_SLOTS, Pack};
 use crate::craft::ui::drag::Spot;
 use crate::craft::ui::grid::{Drawn, Face, OnChest, cell, face, redraw};
 use crate::craft::ui::here::Here;
+use crate::craft::ui::seen::tip;
 use crate::ui::theme;
 
 /// The slots of the pack the grids of the chest screen were built for. They are built again only
@@ -28,8 +29,18 @@ pub(super) type Seen<'a> = (
     Option<ChestCursor>,
 );
 
-/// Returns what slot `idx` of the chest `prop` shows: its picture and the count of a stack.
-fn chest_face(prop: Option<&PlacedProp>, idx: usize) -> Face {
+/// Returns the words of the tooltip of the chest `item` used at `place`, as a slot of the pack
+/// names the same item.
+fn chest_tip(item: &ChestItem, place: &Place) -> String {
+    let mut scratch = Pack::default();
+    codec::decode_to_pack(item, &mut scratch)
+        .map(|entry| tip(&scratch, &entry, place))
+        .unwrap_or_default()
+}
+
+/// Returns what slot `idx` of the chest `prop` shows at `place`: its picture, the count of a
+/// stack and the tooltip that names it.
+fn chest_face(prop: Option<&PlacedProp>, idx: usize, place: &Place) -> Face {
     let item = prop.and_then(|p| p.slots.get(idx)).and_then(Option::as_ref);
     let badge = item
         .filter(|i| i.kind == ITEM_STACK)
@@ -37,6 +48,7 @@ fn chest_face(prop: Option<&PlacedProp>, idx: usize) -> Face {
     Face {
         preview: item.and_then(codec::preview),
         badge,
+        tip: item.map(|i| chest_tip(i, place)).unwrap_or_default(),
         ..default()
     }
 }
@@ -44,7 +56,7 @@ fn chest_face(prop: Option<&PlacedProp>, idx: usize) -> Face {
 /// Returns what the cell at `spot` of the chest screen shows and whether it is chosen.
 pub(super) fn drawn(spot: Spot, (prop, pack, place, selected): Seen<'_>) -> Drawn {
     let (face, at) = match spot {
-        Spot::Chest(idx) => (chest_face(prop, idx), Some(ChestCursor::Chest(idx))),
+        Spot::Chest(idx) => (chest_face(prop, idx, place), Some(ChestCursor::Chest(idx))),
         Spot::Pack(idx) => (
             face(pack, pack.grid.get(idx).and_then(Option::as_ref), place),
             Some(ChestCursor::Pack(idx)),

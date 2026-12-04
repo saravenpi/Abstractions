@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Resting the pointer on a slot of a chest names its item, as the slots of the pack already did: "Wood plank x40" and its mass, a tool with its wear, a gun with its rounds, an armour piece with its defense. Item names in these tooltips start with a capital. The backpack slot names the backpack worn and the slots it adds. No tooltip shows while an item follows the pointer.
+
 ## [0.15.2] - 2026-12-04
 
 ### Fixed

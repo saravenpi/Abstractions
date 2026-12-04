@@ -29,7 +29,7 @@ use super::view::Holder;
 use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::pack::{BAR_SLOTS, Pack};
-use crate::ui::{Tip, stat, theme};
+use crate::ui::{stat, theme};
 
 /// Width in pixels of the figure: an armor slot, the picture and the backpack slot, on the grid.
 pub const FIGURE: f32 = theme::span(4);
@@ -197,8 +197,7 @@ pub fn worn(parent: &mut ChildSpawnerCommands, pack: &Pack, held: Option<Held>) 
         false => back_face(pack),
     };
     let back = cell(Spot::Back, face, false);
-    let why = Tip("Backpack: put one here to wear it, Shift click to take it off");
-    parent.spawn((placed(FIGURE - CELL, TOPS[1]), children![(back, why)]));
+    parent.spawn((placed(FIGURE - CELL, TOPS[1]), children![back]));
 }
 
 /// Writes the numbers under the figure again when one of them changed.

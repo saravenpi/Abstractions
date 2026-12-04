@@ -3,7 +3,7 @@
 use super::*;
 
 /// The stages in order: name, group and function. The `core` stages always run.
-pub const STAGES: [(&str, &str, Stage); 187] = [
+pub const STAGES: [(&str, &str, Stage); 188] = [
     ("menus", "ui", menus),
     ("title", "core", title),
     ("loading", "core", loading),
@@ -56,6 +56,7 @@ pub const STAGES: [(&str, &str, Stage); 187] = [
     ("play-feel", "feel", play_feel),
     ("play-throw", "throw", play_throw),
     ("play-wall", "feel", play_wall),
+    ("play-dig", "dig", play_dig),
     ("play-carve", "play", play_carve),
     ("play-frame", "play", play_frame),
     ("play-pack", "play", play_pack),

@@ -44,12 +44,12 @@ pub fn grip(kind: GunKind) -> Vec3 {
 pub fn sight(kind: GunKind) -> Vec3 {
     match kind {
         GunKind::FlintlockPistol => Vec3::new(0.0, 0.082, 0.34),
-        GunKind::MineralRifle => Vec3::new(0.0, 0.083, 0.26),
+        GunKind::MineralRifle => Vec3::new(0.0, 0.083, 0.40),
         GunKind::Shotgun => Vec3::new(0.0, 0.078, 0.30),
         GunKind::BurstCarbine => Vec3::new(0.0, 0.106, 0.22),
         GunKind::ChargeBeam => Vec3::new(0.0, 0.107, 0.24),
         GunKind::Launcher => Vec3::new(0.0, 0.140, 0.22),
-        GunKind::Bow => Vec3::new(0.05, 0.02, 0.40),
+        GunKind::Bow => Vec3::new(0.09, 0.075, 0.42),
     }
 }
 

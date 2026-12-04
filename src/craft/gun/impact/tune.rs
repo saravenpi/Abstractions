@@ -25,8 +25,8 @@ pub const NONE: Throw = Throw { count: 0, ..SPARKS };
 
 /// The hot sparks of a round on metal.
 pub const SPARKS: Throw = Throw {
-    count: 8,
-    radius: 0.006,
+    count: 12,
+    radius: 0.011,
     speed: 7.0,
     colour: [5.0, 2.6, 0.9],
     wet: false,
@@ -36,15 +36,15 @@ pub const SPARKS: Throw = Throw {
 
 /// The few sparks of a round on rock.
 pub const ROCK_SPARKS: Throw = Throw {
-    count: 3,
+    count: 5,
     speed: 5.0,
     ..SPARKS
 };
 
 /// The stone chips of a round on rock, in the colour of the rock.
 pub const CHIPS: Throw = Throw {
-    count: 5,
-    radius: 0.012,
+    count: 8,
+    radius: 0.02,
     speed: 3.2,
     colour: [0.4, 0.38, 0.35],
     wet: false,
@@ -54,8 +54,8 @@ pub const CHIPS: Throw = Throw {
 
 /// The dirt a round throws up from soft ground, in the colour of the ground.
 pub const DIRT: Throw = Throw {
-    count: 9,
-    radius: 0.014,
+    count: 12,
+    radius: 0.022,
     speed: 3.6,
     colour: [0.3, 0.24, 0.17],
     wet: false,
@@ -65,8 +65,8 @@ pub const DIRT: Throw = Throw {
 
 /// The splinters of a round on wood.
 pub const SPLINTERS: Throw = Throw {
-    count: 6,
-    radius: 0.01,
+    count: 8,
+    radius: 0.017,
     speed: 3.8,
     colour: [0.62, 0.46, 0.27],
     wet: false,
@@ -109,10 +109,10 @@ pub const SAWDUST: [f32; 3] = [0.6, 0.48, 0.32];
 pub const FOAM: [f32; 3] = [0.82, 0.9, 0.95];
 
 /// Reach of the dust of an impact on rock or soil, in metres.
-pub const DUST: f32 = 0.3;
+pub const DUST: f32 = 0.55;
 
 /// Reach of the dust of an impact on wood, in metres.
-pub const WOOD_DUST: f32 = 0.18;
+pub const WOOD_DUST: f32 = 0.3;
 
 /// Reach of the splash of an impact on water, in metres.
 pub const SPLASH: f32 = 0.45;

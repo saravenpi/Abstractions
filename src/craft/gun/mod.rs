@@ -7,6 +7,7 @@ mod blast;
 mod boom;
 mod casing;
 pub mod fire;
+mod fireball;
 mod flash;
 mod forge;
 pub mod impact;

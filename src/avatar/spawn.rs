@@ -12,7 +12,7 @@ use super::face::paint::picture;
 use super::fx::{boots, face, plume_color, wings};
 use super::kick::Kick;
 use super::looks::{Looks, paint};
-use super::mesh::{SCREEN_FRONT, fabric};
+use super::mesh::fabric;
 use super::outfit::Outfit;
 use super::pose::Pose;
 use super::rig::{SEGS, Seg, locals};
@@ -21,9 +21,6 @@ use super::tune::{ANKLE_RISE, HEAD, LIGHT_RANGE, NECK, NOZZLE};
 use super::wing::Panel;
 use super::{Avatar, AvatarPose};
 use crate::player::Player;
-
-/// How far in front of the screen the light sits, in meters, so it does not burn a spot on the bezel.
-const LAMP_REACH: f32 = 0.16;
 
 /// Distance from the camera, in meters, at which a body changes between its rich meshes and its
 /// light ones: there it is under thirty game pixels tall and the two look the same.
@@ -48,7 +45,9 @@ pub struct Kit {
     pub dim: f32,
 }
 
-/// Marks the faint light in front of the screen of the body whose root it names.
+/// Marks the faint light of the screen of the body whose root it names. It sits in the middle of the
+/// head, never nearer a wall than the body is wide: in front of the face it burnt a white spot on
+/// any wall the robot stood against, and passed through thin ones.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Lamp(pub Entity);
 
@@ -132,7 +131,7 @@ fn glows(
         shadow_maps_enabled: false,
         ..default()
     };
-    let ahead = Transform::from_xyz(NECK[0], NECK[1] + HEAD.0, -(SCREEN_FRONT + LAMP_REACH));
+    let ahead = Transform::from_xyz(NECK[0], NECK[1] + HEAD.0, 0.0);
     let torso = bones[Seg::Torso as usize];
     commands.spawn((Lamp(root), light, ahead, ChildOf(torso)));
     let burn = MeshMaterial3d(kit.glow.clone());

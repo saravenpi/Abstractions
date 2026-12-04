@@ -22,16 +22,25 @@ pub fn glow(frames: u32) -> Option<f32> {
 
 /// Spawns the light of the flash of a shot at the muzzle `origin`.
 pub fn flash(commands: &mut Commands, origin: Vec3) {
+    glare(commands, origin, 1.0);
+}
+
+/// Spawns a flash at `origin`, `size` times as bright and as far-reaching as that of a shot: 1 for
+/// a muzzle, more for a burst.
+pub fn glare(commands: &mut Commands, origin: Vec3, size: f32) {
     let light = PointLight {
-        intensity: FLASH_LIGHT,
-        range: 10.0,
+        intensity: FLASH_LIGHT * size,
+        range: 10.0 * size.sqrt(),
         radius: 0.12,
         color: Color::srgb(1.0, 0.72, 0.35),
         shadow_maps_enabled: false,
         ..default()
     };
     let at = Transform::from_translation(origin);
-    let flash = MuzzleFlash { frames: 0 };
+    let flash = MuzzleFlash {
+        frames: 0,
+        peak: FLASH_LIGHT * size,
+    };
     commands.spawn((flash, light, at, DespawnOnExit(Screen::Gameplay)));
 }
 
@@ -69,7 +78,7 @@ pub fn fade(
             commands.entity(entity).despawn();
             continue;
         };
-        light.intensity = FLASH_LIGHT * bright;
+        light.intensity = flash.peak * bright;
         flash.frames += 1;
     }
 }

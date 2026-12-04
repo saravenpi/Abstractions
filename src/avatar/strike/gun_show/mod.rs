@@ -15,6 +15,7 @@ mod hold;
 mod place;
 #[cfg(test)]
 mod stage;
+mod string;
 #[cfg(test)]
 mod tests;
 
@@ -37,6 +38,10 @@ pub struct WieldedGun {
     /// Barrel mineral currently displayed.
     pub barrel: Mineral,
 }
+
+/// The materials a drawn firearm was drawn with, on its root, for the parts drawn again later.
+#[derive(Component, Debug, Clone)]
+pub struct Skins(pub Paints);
 
 /// Marker on the root of a drawn firearm: its meshes are its children.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -78,7 +83,13 @@ fn set_gun(
     };
     let vis = (Transform::default(), Visibility::default());
     let entity = commands
-        .spawn((Name::new("Gun"), GunModel, vis, ChildOf(body)))
+        .spawn((
+            Name::new("Gun"),
+            GunModel,
+            Skins(paint.clone()),
+            vis,
+            ChildOf(body),
+        ))
         .id();
     dress(commands, entity, gun_tris(kind, barrel), paint);
     commands.entity(body).insert(WieldedGun {
@@ -122,6 +133,9 @@ pub fn sync(
 pub(super) fn systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
         sync.after(crate::craft::wield::choose),
+        string::string
+            .after(sync)
+            .run_if(any_with_component::<WieldedGun>),
         place
             .after(super::super::AvatarSet::Animate)
             .after(sync)

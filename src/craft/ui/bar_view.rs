@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::models::ItemPreview;
-use super::rounds::rounds_line;
+use super::rounds::{rounds_line, spare_line};
 use crate::craft::build::Place;
 use crate::craft::pack::{Pack, SLOTS, SlotEntry};
 
@@ -32,6 +32,8 @@ pub struct Shown {
     pub drawn: bool,
     /// The words of the action of the held gun beside the slots, if any.
     pub rounds: Option<String>,
+    /// The kind of round the held gun loads and how many the pack holds, if a gun is held.
+    pub spare: Option<String>,
 }
 
 /// Returns what slot `at` of `pack` shows, its tools worn as they are at `place`.
@@ -57,6 +59,7 @@ impl Shown {
             held: pack.bar.held,
             drawn,
             rounds: rounds_line(pack),
+            spare: spare_line(pack),
         }
     }
 }

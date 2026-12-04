@@ -10,6 +10,8 @@ mod pistol;
 mod rifle;
 mod shotgun;
 
+pub use bow::bow;
+
 use super::{Finish, Fit, Ink, Part, Skin, Tri, lay};
 use crate::craft::gun::GunKind;
 
@@ -66,6 +68,9 @@ pub fn gun(kind: GunKind, stone: [f32; 3]) -> Vec<Tri> {
         },
         Skin::gem(stone),
     ];
+    if kind == GunKind::Bow {
+        return bow(0.0, false);
+    }
     let mut out = Vec::with_capacity(1400);
     lay(&mut out, table(kind), &palette, &Fit::SAME);
     out

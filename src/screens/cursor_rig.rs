@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 
-use super::cursor::CAPTURE;
+use super::cursor::FORWARD;
 use crate::computer::Computer;
 use crate::craft::chest::ChestScreen;
 use crate::screens::Screen;
@@ -36,14 +36,19 @@ pub(super) fn cursor(app: &mut App) -> (bool, CursorGrabMode) {
     (options.visible, options.grab_mode)
 }
 
-/// Presses the capture button for one frame and returns whether the game still saw it held.
+/// Presses the left mouse button for one frame and returns whether the game still saw it held.
 pub(super) fn click(app: &mut App) -> bool {
+    click_with(app, FORWARD)
+}
+
+/// Presses `button` for one frame and returns whether the game still saw it held.
+pub(super) fn click_with(app: &mut App, button: MouseButton) -> bool {
     app.world_mut()
         .resource_mut::<ButtonInput<MouseButton>>()
-        .press(CAPTURE);
+        .press(button);
     app.update();
     let mut buttons = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
-    let seen = buttons.pressed(CAPTURE);
+    let seen = buttons.pressed(button);
     buttons.reset_all();
     seen
 }

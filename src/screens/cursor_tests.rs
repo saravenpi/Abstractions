@@ -1,12 +1,13 @@
 //! Tests of the cursor grab: the pointer is locked only while the window has the focus, the
-//! player walks and has clicked into the game, and free while a screen that takes the mouse is
-//! open, the chest included, or while another window is in front.
+//! player walks and has clicked into the game with either button, and free while a screen that
+//! takes the mouse is open, the chest included, or while another window is in front. Only the
+//! left click that brings the window forward is swallowed.
 
 use bevy::prelude::*;
 use bevy::window::CursorGrabMode;
 
-use super::cursor::{grabbed, taken};
-use super::cursor_rig::{app, chest, click, cursor, focus, moved};
+use super::cursor::{Focus, grabbed, swallowed, taken};
+use super::cursor_rig::{app, chest, click, click_with, cursor, focus, moved};
 use crate::craft::chest::ChestScreen;
 
 /// The cursor shown and free.
@@ -15,15 +16,27 @@ const FREE: (bool, CursorGrabMode) = (true, CursorGrabMode::None);
 /// The cursor hidden and locked.
 const LOCKED: (bool, CursorGrabMode) = (false, CursorGrabMode::Locked);
 
-/// Nothing grabs the cursor on its own: the first click in the game does, and that click is
-/// swallowed, so it does not also strike.
+/// Nothing grabs the cursor on its own: the first click in a window that has the focus does, and
+/// that click also reaches the game, so a first left click breaks or strikes as any other.
 #[test]
-fn the_first_click_captures_the_cursor_and_is_swallowed() {
+fn the_first_click_captures_the_cursor_and_acts() {
     let mut app = app();
     assert_eq!(cursor(&mut app), FREE);
-    assert!(!click(&mut app), "the capture click reached the game");
+    assert!(click(&mut app), "the capture click was swallowed");
     assert_eq!(cursor(&mut app), LOCKED);
     assert!(click(&mut app), "a click while captured is a normal click");
+}
+
+/// The right mouse button captures the pointer too, and its click always reaches the game: a
+/// door used by a right click leaves the mouse turning the view.
+#[test]
+fn a_right_click_captures_the_cursor_and_acts() {
+    let mut app = app();
+    assert!(
+        click_with(&mut app, MouseButton::Right),
+        "the use was swallowed"
+    );
+    assert_eq!(cursor(&mut app), LOCKED);
 }
 
 /// Walking, the cursor is hidden and locked. With a chest open it shows and moves freely, so
@@ -40,19 +53,35 @@ fn the_chest_screen_leaves_the_cursor_visible() {
 }
 
 /// Losing the focus frees the cursor in the same frame. Getting it back does not grab: the
-/// next click does.
+/// next click does. A left click in the frames the focus comes back is the click that brought the
+/// window forward, and is swallowed; one a few frames later acts, as after switching windows
+/// from the keyboard.
 #[test]
 fn losing_focus_frees_the_cursor_until_a_click() {
     let mut app = app();
     click(&mut app);
     focus(&mut app, false);
     assert_eq!(cursor(&mut app), FREE);
-    click(&mut app);
+    assert!(
+        !click(&mut app),
+        "a click on a window in the back reached the game"
+    );
     assert_eq!(cursor(&mut app), FREE, "an unfocused window grabbed");
     focus(&mut app, true);
-    app.update();
     assert_eq!(cursor(&mut app), FREE, "the focus alone grabbed");
-    assert!(!click(&mut app));
+    assert!(
+        !click(&mut app),
+        "the click that brought the window forward struck"
+    );
+    assert_eq!(cursor(&mut app), LOCKED);
+    focus(&mut app, false);
+    focus(&mut app, true);
+    app.update();
+    app.update();
+    assert!(
+        click(&mut app),
+        "a click into a window focused a while ago was swallowed"
+    );
     assert_eq!(cursor(&mut app), LOCKED);
 }
 
@@ -90,7 +119,9 @@ fn the_mouse_turns_only_while_grabbed() {
     assert_eq!(moved(&mut app, delta), Vec2::ZERO);
 }
 
-/// The rule itself: all three must hold to grab, and only the focus keeps a capture.
+/// The rule itself: all three must hold to grab, and only the focus keeps a capture. A left click
+/// is swallowed only in control, uncaptured, and fresh: without the focus or in the two frames it
+/// comes back.
 #[test]
 fn the_rule_needs_focus_control_and_a_capture() {
     assert!(grabbed(true, true, true));
@@ -100,4 +131,12 @@ fn the_rule_needs_focus_control_and_a_capture() {
     assert!(taken(true, false, true));
     assert!(taken(true, true, false));
     assert!(!taken(false, true, true));
+    assert!(swallowed(true, true, false, true));
+    assert!(!swallowed(false, true, false, true));
+    assert!(!swallowed(true, false, false, true));
+    assert!(!swallowed(true, true, true, true));
+    let mut focus = Focus::default();
+    assert!(!focus.fresh(true), "a window that starts focused is fresh");
+    assert!(focus.fresh(false));
+    assert!(focus.fresh(true) && focus.fresh(true) && !focus.fresh(true));
 }

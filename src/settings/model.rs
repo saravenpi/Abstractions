@@ -193,6 +193,8 @@ pub struct Keymap {
     /// Dodge: a short dash the way the movement keys point, or back without one, that no blow
     /// touches for its first moments.
     pub dodge: KeyCode,
+    /// Step the dig of a held pick or hammer through its modes: freeform, block and level.
+    pub dig_mode: KeyCode,
     /// Ship controls, used while seated in the ship and to board it.
     pub ship: ShipKeys,
 }
@@ -221,6 +223,7 @@ impl Default for Keymap {
             mend: KeyCode::KeyU,
             journey: KeyCode::KeyP,
             dodge: KeyCode::KeyC,
+            dig_mode: KeyCode::KeyT,
             ship: ShipKeys::default(),
         }
     }

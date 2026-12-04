@@ -54,9 +54,10 @@ pub use load::{Burden, capacity, pace};
 pub use make::cost;
 pub use notice::Notice;
 pub(crate) use notice::{fade, fading};
-pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, ore};
+pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode, ore};
 pub(crate) use pick::{
-    chop::handle_chop, crack, debris, dig::handle_dig, hold::gather, jolt, split::split, tier,
+    chop::handle_chop, crack, debris, dig::handle_dig, hold::gather, jolt, picking, split::split,
+    tier,
 };
 pub(crate) use save::{load, store, weigh};
 pub use slot::{BAR_SLOTS, COLUMNS, GRID_SLOTS, MAX_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};

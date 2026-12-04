@@ -8,7 +8,7 @@ use crate::world::Globe;
 use crate::world::digs::Digs;
 use crate::world::globe::Grain;
 use crate::world::vox::tune::{CELL, FREE_REACH, START_DEPTH};
-use crate::world::vox::{Op, Vox, locate};
+use crate::world::vox::{Op, RegionKey, Vox, locate};
 
 /// Returns how deep planet position `pos` lies under the ground of `globe` before anyone dug it, in
 /// metres: none above it.
@@ -39,4 +39,18 @@ pub fn tunnel(
         r_q4: (depth * FREE_REACH / CELL * 4.0).round() as u16,
     };
     vox.carve(globe, (body, key), op, digs).is_some()
+}
+
+/// Writes the op of a block or level dig, given in the lattice of region `key` of `body` on `globe`,
+/// into the regions of `vox`: the one door every shaped dig goes through. Returns the op as written
+/// into each region it changes, for a peer to replay, or nothing, with nothing written, when it would
+/// reach near a cube face edge.
+pub fn shape(
+    globe: &Globe,
+    (body, key): (BodyId, RegionKey),
+    op: Op,
+    vox: &mut Vox,
+    digs: &Digs,
+) -> Option<Vec<(RegionKey, Op)>> {
+    vox.carve(globe, (body, key), op, digs)
 }

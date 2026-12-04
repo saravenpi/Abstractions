@@ -13,6 +13,7 @@ pub(crate) mod dig;
 pub(crate) mod hold;
 pub(crate) mod jolt;
 pub mod limit;
+pub mod mode;
 pub(crate) mod split;
 pub mod tier;
 pub mod tune;
@@ -98,6 +99,12 @@ pub struct Hewn {
     pub outer: Outer,
     /// True when the blow broke a piece off or dug the face.
     pub broke: bool,
+}
+
+/// Registers the cracks of what is struck and the modes of a dig.
+pub(crate) fn picking(app: &mut App) {
+    crack::plugin(app);
+    mode::plugin(app);
 }
 
 /// Returns the stone the rock `rock` gives: the ore of a cave node, the one its look shows, or nothing

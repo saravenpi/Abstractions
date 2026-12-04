@@ -65,7 +65,10 @@ fn melee(figure: Figure, chosen: Mineral) -> ItemPreview {
     let shaft = Stuff::Wood(WoodKind::Stick);
     form.build(chosen)
         .map_or(ItemPreview::Mineral(chosen), |build| {
-            ItemPreview::Tool(Look::of(&build, form.intent, Some(&head), Some(&shaft)))
+            ItemPreview::Tool(
+                Look::of(&build, form.intent, Some(&head), Some(&shaft)),
+                Some(chosen),
+            )
         })
 }
 

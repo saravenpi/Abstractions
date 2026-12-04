@@ -1,5 +1,5 @@
-//! The tool drawn in the hands: plain blocks sized from the build, the grip in the right hand and
-//! the shaft along the axis of the strike, or slung over the back while stowed.
+//! The tool drawn in the hands: the model of its figure with the skin of its head, the grip in the
+//! right hand and the shaft along the axis of the strike, or slung over the back while stowed.
 
 use bevy::prelude::*;
 
@@ -8,26 +8,22 @@ use super::super::own::Own;
 use super::super::rig::{Seg, globals};
 use super::super::show::Shown;
 use super::act::{Act, Strike};
+use super::drawn::model;
 use super::feel::tune::{SLING, SLING_AXIS};
 use super::held::Held;
 use super::layer::Layer;
-use super::shape::parts;
-use super::shape_mesh::Meshes;
 use super::tune::HAND_GRIP;
 use crate::craft::build::Build;
+use crate::craft::model::mesh::{Paints, dress, paints};
 
 /// Colour of the head of a drawn tool, as sRGB: the trail of a swing takes a share of it.
 pub const HEAD: [f32; 3] = [0.32, 0.32, 0.34];
 
-/// The meshes and the materials every drawn tool shares.
+/// The materials every drawn tool shares.
 #[derive(Resource, Debug, Clone)]
 pub struct Kit {
-    /// A unit cube, kept for ground heaps and shared cuboids.
-    pub cube: Handle<Mesh>,
-    /// Unit procedural meshes for every tool figure.
-    pub parts: Meshes,
-    /// The shaft, the head and the dark binding or crossguard.
-    pub paint: [Handle<StandardMaterial>; 3],
+    /// The material of each finish of a model: matte, metal and crystal.
+    pub paint: Paints,
 }
 
 /// The drawn tool of a body, on its root.
@@ -35,34 +31,14 @@ pub struct Kit {
 pub struct Wielded(pub Entity);
 
 /// Returns the kit, made once.
-pub fn kit(meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>) -> Kit {
-    let paint = |colour: Color, roughness: f32| StandardMaterial {
-        base_color: colour,
-        perceptual_roughness: roughness,
-        ..default()
-    };
-    let parts = Meshes::new(meshes);
+pub fn kit(materials: &mut Assets<StandardMaterial>) -> Kit {
     Kit {
-        cube: parts.cube.clone(),
-        parts,
-        paint: [
-            materials.add(paint(Color::srgb(0.55, 0.48, 0.38), 0.9)),
-            materials.add(paint(Color::srgb(HEAD[0], HEAD[1], HEAD[2]), 0.55)),
-            materials.add(paint(Color::srgb(0.24, 0.18, 0.14), 0.85)),
-        ],
+        paint: paints(materials),
     }
 }
 
-/// Returns the axis-aligned extent boxes of `build` along +Y from the hand, shifted by `shift`.
-pub fn blocks(build: &Build, shift: f32) -> Vec<(Vec3, Vec3, usize)> {
-    parts(build, shift)
-        .into_iter()
-        .map(|part| (part.at, part.size, part.paint.min(1)))
-        .collect()
-}
-
-/// Spawns the drawn tool of `build` under `parent` and returns its root, its parts shifted by
-/// `shift` along it.
+/// Spawns the drawn tool of `build` under `parent` and returns its root, its model moved `shift`
+/// along its shaft.
 pub fn tool(
     commands: &mut Commands,
     kit: &Kit,
@@ -77,16 +53,7 @@ pub fn tool(
             Visibility::default(),
         ))
         .id();
-    for part in parts(build, shift) {
-        let place = Transform::from_translation(part.at)
-            .with_rotation(part.rot)
-            .with_scale(part.size.max(Vec3::splat(1e-3)));
-        let look = (
-            Mesh3d(kit.parts.get(part.mesh).clone()),
-            MeshMaterial3d(kit.paint[part.paint].clone()),
-        );
-        commands.spawn((look, place, ChildOf(root)));
-    }
+    dress(commands, root, model(build, shift), kit.paint.clone());
     if let Some(parent) = parent {
         commands.entity(root).insert(ChildOf(parent));
     }
@@ -94,17 +61,13 @@ pub fn tool(
 }
 
 /// The drawn tool's kit and the stores of meshes and materials it is built in.
-type Stores<'w> = (
-    Option<Res<'w, Kit>>,
-    ResMut<'w, Assets<Mesh>>,
-    ResMut<'w, Assets<StandardMaterial>>,
-);
+type Stores<'w> = (Option<Res<'w, Kit>>, ResMut<'w, Assets<StandardMaterial>>);
 
 /// Draws the tool of every body whose held item is new or changed, in place of the one drawn
 /// before, and takes the drawn tool away from every body whose hands are empty.
 pub fn wield(
     mut commands: Commands,
-    (kit, mut meshes, mut materials): Stores,
+    (kit, mut materials): Stores,
     held: Query<(Entity, &Held, Option<&Wielded>), Changed<Held>>,
     empty: Query<(Entity, &Wielded), Without<Held>>,
 ) {
@@ -115,10 +78,7 @@ pub fn wield(
     if held.is_empty() {
         return;
     }
-    let kit = kit.map_or_else(
-        || kit_new(&mut meshes, &mut materials, &mut commands),
-        |kit| kit.clone(),
-    );
+    let kit = kit.map_or_else(|| kit_new(&mut materials, &mut commands), |kit| kit.clone());
     for (body, item, before) in &held {
         if let Some(before) = before {
             commands.entity(before.0).despawn();
@@ -129,12 +89,8 @@ pub fn wield(
 }
 
 /// Returns a new kit and keeps it as a resource.
-fn kit_new(
-    meshes: &mut Assets<Mesh>,
-    materials: &mut Assets<StandardMaterial>,
-    commands: &mut Commands,
-) -> Kit {
-    let made = kit(meshes, materials);
+fn kit_new(materials: &mut Assets<StandardMaterial>, commands: &mut Commands) -> Kit {
+    let made = kit(materials);
     commands.insert_resource(made.clone());
     made
 }

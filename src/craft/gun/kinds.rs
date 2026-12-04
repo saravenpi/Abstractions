@@ -227,17 +227,4 @@ impl GunKind {
             GunKind::Bow => 0.2,
         }
     }
-
-    /// Returns the size of the gun as it lies on the ground, in metres across, up and along.
-    pub fn lying(self) -> [f32; 3] {
-        match self {
-            GunKind::FlintlockPistol => [0.06, 0.14, 0.34],
-            GunKind::MineralRifle => [0.07, 0.16, 0.92],
-            GunKind::Shotgun => [0.08, 0.15, 0.9],
-            GunKind::BurstCarbine => [0.06, 0.2, 0.74],
-            GunKind::ChargeBeam => [0.09, 0.16, 0.96],
-            GunKind::Launcher => [0.12, 0.2, 0.78],
-            GunKind::Bow => [0.06, 0.1, 1.06],
-        }
-    }
 }

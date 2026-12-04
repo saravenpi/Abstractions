@@ -101,7 +101,7 @@ fn tool_card(at: usize, tool: &Tool) -> impl Bundle {
     let shape = tool.shape;
     let icon = SpawnWith(move |parent: &mut ChildSpawner| {
         if let Some(look) = shape.filter(|l| l.figure.is_some()) {
-            parent.spawn(preview_badge(ItemPreview::Tool(look), CARD, false));
+            parent.spawn(preview_badge(ItemPreview::Tool(look, None), CARD, false));
         } else {
             parent.spawn(badge(shape, None, CARD, false));
         }

@@ -31,8 +31,8 @@ pub const DRAW: f64 = 150.0;
 /// Seconds between two looks for things that came into or left the drawing distance.
 pub const LOOK: f32 = 0.5;
 
-/// Smallest and largest side of a drawn heap, in metres: a heap is a cube of its volume.
-pub const HEAP_SIDE: (f32, f32) = (0.04, 0.8);
+/// Narrowest and widest a drawn heap is, in metres: a heap is as wide as the cube of its volume.
+pub const HEAP_SIDE: (f32, f32) = (0.1, 0.8);
 
 /// Thinnest a drawn tool is across, in metres.
 pub const THIN: f32 = 0.03;

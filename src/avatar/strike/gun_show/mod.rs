@@ -5,9 +5,10 @@ use bevy::prelude::*;
 use super::super::Avatar;
 use super::super::own::Own;
 use crate::craft::Pack;
-use crate::craft::gun::mesh::gun_mesh;
+use crate::craft::gun::mesh::gun_tris;
 use crate::craft::gun::{GunKind, GunState};
 use crate::craft::matter::Mineral;
+use crate::craft::model::mesh::{Paints, dress, paints};
 use place::place;
 
 mod hold;
@@ -29,7 +30,7 @@ pub struct RemoteGun {
 /// Child firearm mesh spawned on an avatar body.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WieldedGun {
-    /// Child entity carrying the procedural gun mesh.
+    /// Child entity that carries the meshes of the gun.
     pub entity: Entity,
     /// Firearm chassis currently displayed.
     pub kind: GunKind,
@@ -37,15 +38,14 @@ pub struct WieldedGun {
     pub barrel: Mineral,
 }
 
-/// Marker on the child entity carrying a rendered firearm mesh.
+/// Marker on the root of a drawn firearm: its meshes are its children.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct GunModel;
 
-/// Mesh, material, and cached white material handle bundle for gun spawning.
+/// The store of materials and the cached materials of the three finishes.
 type GunAssets<'w, 's> = (
-    ResMut<'w, Assets<Mesh>>,
     ResMut<'w, Assets<StandardMaterial>>,
-    Local<'s, Option<Handle<StandardMaterial>>>,
+    Local<'s, Option<Paints>>,
 );
 
 /// Avatar bodies carrying optional remote or wielded firearm markers.
@@ -60,17 +60,11 @@ type AvatarGuns<'w, 's> = Query<
     With<Avatar>,
 >;
 
-/// Mesh, material, and cache tuple used when spawning held firearm models.
-type GunRes<'a> = (
-    &'a mut Assets<Mesh>,
-    &'a mut Assets<StandardMaterial>,
-    &'a mut Option<Handle<StandardMaterial>>,
-);
-
-/// Replaces `wielded` on `body` with `want`, spawning or despawning child gun meshes as needed.
+/// Replaces `wielded` on `body` with `want`, drawn with `paint`: the old model goes with its
+/// meshes, the new one is the model the pack and the ground draw.
 fn set_gun(
     commands: &mut Commands,
-    (meshes, materials, cache): GunRes,
+    paint: Paints,
     body: Entity,
     wielded: Option<&WieldedGun>,
     want: Option<(GunKind, Mineral)>,
@@ -82,23 +76,11 @@ fn set_gun(
         commands.entity(body).remove::<WieldedGun>();
         return;
     };
-    let mat = cache
-        .get_or_insert_with(|| {
-            materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                perceptual_roughness: 0.5,
-                ..default()
-            })
-        })
-        .clone();
-    let look = (
-        Mesh3d(meshes.add(gun_mesh(kind, barrel))),
-        MeshMaterial3d(mat),
-    );
     let vis = (Transform::default(), Visibility::default());
     let entity = commands
-        .spawn((Name::new("Gun"), GunModel, look, vis, ChildOf(body)))
+        .spawn((Name::new("Gun"), GunModel, vis, ChildOf(body)))
         .id();
+    dress(commands, entity, gun_tris(kind, barrel), paint);
     commands.entity(body).insert(WieldedGun {
         entity,
         kind,
@@ -110,7 +92,7 @@ fn set_gun(
 pub fn sync(
     mut commands: Commands,
     (pack, own, mut state): (Option<Res<Pack>>, Own, Option<ResMut<GunState>>),
-    (mut meshes, mut materials, mut cache): GunAssets,
+    (mut materials, mut cache): GunAssets,
     bodies: AvatarGuns,
 ) {
     let mine = own.body().map(|(_, body)| body);
@@ -130,13 +112,8 @@ pub fn sync(
             remote.map(|r| (r.kind, r.barrel))
         };
         if want != wielded.map(|w| (w.kind, w.barrel)) {
-            set_gun(
-                &mut commands,
-                (&mut meshes, &mut materials, &mut cache),
-                body,
-                wielded,
-                want,
-            );
+            let paint = cache.get_or_insert_with(|| paints(&mut materials)).clone();
+            set_gun(&mut commands, paint, body, wielded, want);
         }
     }
 }

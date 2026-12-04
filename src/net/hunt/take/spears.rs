@@ -46,16 +46,13 @@ impl Stage<'_, '_> {
 
 /// Returns a new kit of drawn tools and keeps it as a resource.
 fn made(commands: &mut Commands, stores: &mut Stores) -> Kit {
-    let made = kit(&mut stores.0, &mut stores.1);
+    let made = kit(stores);
     commands.insert_resource(made.clone());
     made
 }
 
-/// The stores of meshes and materials the kit is made in.
-type Stores<'a, 'b> = (
-    ResMut<'a, Assets<Mesh>>,
-    ResMut<'b, Assets<StandardMaterial>>,
-);
+/// The store of materials the kit is made in.
+type Stores<'a> = ResMut<'a, Assets<StandardMaterial>>;
 
 /// Takes away the spears the others pulled out, and draws the ones they planted in animals that are
 /// drawn here. A spear whose animal is not drawn waits; one of another body, or that cannot be

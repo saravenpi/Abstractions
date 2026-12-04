@@ -90,18 +90,14 @@ fn raise(commands: &mut Commands, kit: &Kit, spear: Spear, at: Vec3) {
 }
 
 /// The stores the kit of drawn tools is made in, and the kit when it is made.
-type Stores<'w> = (
-    Option<Res<'w, Kit>>,
-    ResMut<'w, Assets<Mesh>>,
-    ResMut<'w, Assets<StandardMaterial>>,
-);
+type Stores<'w> = (Option<Res<'w, Kit>>, ResMut<'w, Assets<StandardMaterial>>);
 
 /// Puts every tool of the pack that is out and has no spear back in the world, near the local
 /// robot: a spear that falls to the ground from where the tool last rested.
 pub fn ground(
     mut commands: Commands,
     (anchor, terrain, pack): (Res<Anchor>, Res<Terrain>, Res<Pack>),
-    (shown, mut meshes, mut materials): Stores,
+    (shown, mut materials): Stores,
     (robot, players): (Robot, Query<&Transform, With<Player>>),
     spears: Query<&Spear>,
 ) {
@@ -125,7 +121,7 @@ pub fn ground(
         else {
             continue;
         };
-        let made = shown.get_or_insert_with(|| kit(&mut meshes, &mut materials));
+        let made = shown.get_or_insert_with(|| kit(&mut materials));
         raise(&mut commands, made, spear, at);
     }
     if let Some(made) = shown.filter(|_| !had) {

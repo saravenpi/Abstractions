@@ -127,7 +127,7 @@ pub(super) fn lay(
     let since = now.map_or(0.0, |(_, since)| since);
     recent.retain(|(_, _, at)| since - at < RECENT);
     for thing in std::mem::take(&mut shed.0) {
-        let half = extent(&thing).map_or(0.1, |(size, _)| size.x.max(size.z) * 0.5);
+        let half = extent(&thing).map_or(0.1, |size| size.x.max(size.z) * 0.5);
         let tool = matches!(thing, Thing::Tool(_));
         let at = spot.free((half, tool), &taken(&ground, &recent));
         let record = at

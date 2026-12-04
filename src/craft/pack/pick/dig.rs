@@ -4,6 +4,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::limit::refusal;
+use super::mode::Shaping;
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
 use super::tunnel::{sunk, tunnel};
 use super::{Foraged, HarvestTarget, striker};
@@ -40,7 +41,7 @@ pub fn dug_mineral(record: &PlanetRecord, seed: u64, pos_m: DVec3, total_depth: 
 }
 
 /// Returns dirt and mineral flecks flung out of a fresh dig hole.
-fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
+pub(super) fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
     let (u, v) = up_dir.any_orthonormal_pair();
     let stone_tone = mineral.linear();
     std::array::from_fn(|k| {
@@ -63,7 +64,7 @@ fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
 }
 
 /// Emits a deflected dig impact and the HUD words `line` that say why the dig failed.
-fn reject_dig(
+pub(super) fn reject_dig(
     at: Vec3,
     (mineral, line): (Mineral, String),
     (tool, joules): (Body, f32),
@@ -177,7 +178,8 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
     Some((depth.max(0.0) * 100.0).round() as u32)
 }
 
-/// ECS system handling `Foraged` ground dig strikes.
+/// ECS system handling `Foraged` ground dig strikes: a pick or a hammer in block or level mode
+/// makes its shaped dig, anything else digs freeform.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
@@ -188,12 +190,19 @@ pub(crate) fn handle_dig(
         MessageWriter<Fling>,
         ResMut<Notice>,
     ),
+    mut shaping: Shaping,
 ) {
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
+            let scene = (&*terrain, &*location, &*held, &*anchor);
+            if !shaping.free(&held) {
+                let told = (&mut sounds, &mut flings, &mut *notice);
+                shaping.dig(ev.at, scene, (&mut spills, &*digs, vox.as_deref_mut()), told);
+                continue;
+            }
             dig_ground(
                 ev.at,
-                (&terrain, &location, &held, &anchor),
+                scene,
                 (&mut spills, &mut digs, vox.as_deref_mut()),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),
             );

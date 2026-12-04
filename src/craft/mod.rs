@@ -54,7 +54,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<crate::view::Kick>()
         .init_resource::<pack::debris::Pile>()
         .add_plugins((
-            pack::crack::plugin,
+            pack::picking,
             armor::plugin,
             chest::plugin,
             fall::plugin,

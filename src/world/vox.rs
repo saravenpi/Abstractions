@@ -47,7 +47,7 @@ pub use self::brick::matter;
 pub use self::cap::worn_words;
 pub use self::collide::Dug;
 pub use self::cut::cuts_cell;
-pub use self::key::{RegionKey, locate};
+pub use self::key::{RegionKey, locate, point};
 pub use self::lit::Lit;
 pub use self::mend::Recut;
 pub use self::op::{Mode, Op};

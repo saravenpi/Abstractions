@@ -8,6 +8,7 @@ use bevy::prelude::*;
 
 use super::super::dig::{dig_power, dug_mineral};
 use super::super::limit::refusal;
+use super::super::mode::Digging;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
 use super::super::{Foraged, HarvestTarget, Hewn, striker};
@@ -91,11 +92,12 @@ type Told<'w> = (
 );
 
 /// Judges every blow that landed on a face of the ground: a dig the pick may not make goes on to be
-/// refused; else the face cracks and sounds, and the blow that breaks it goes on as a dig.
+/// refused; else the face cracks and sounds, and the blow that breaks it goes on as a dig. The mode
+/// of the dig says how many blows that takes: a level dig acts at each blow.
 pub(crate) fn face(
     (mut cursor, mut landed): (Local<MessageCursor<Foraged>>, Local<Vec<Vec3>>),
     mut foraged: ResMut<Messages<Foraged>>,
-    (scene, held): (Scene, Res<Held>),
+    (scene, held, digging): (Scene, Res<Held>, Res<Digging>),
     (mut crack, mut hewn, mut sounds): Told,
 ) {
     landed.clear();
@@ -114,12 +116,13 @@ pub(crate) fn face(
             foraged.write(dig);
             continue;
         };
-        let broke = crack.strike((Spot::Face, met.at), met.need);
+        let (need, digs) = digging.judged(digging.of(&held), met.need);
+        let broke = crack.strike((Spot::Face, met.at), need);
         hewn.write(Hewn {
             at,
             mineral: met.mineral,
             outer: met.outer,
-            broke,
+            broke: broke && digs,
         });
         match broke {
             true => _ = foraged.write(dig),

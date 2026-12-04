@@ -32,8 +32,9 @@ pub struct Aim<'w, 's> {
 }
 
 impl Aim<'_, '_> {
-    /// Casts a reach-bounded ray along the camera forward axis, returning hit entity and world point.
-    fn ray(&self) -> Option<(Entity, Vec3)> {
+    /// Casts a reach-bounded ray along the camera forward axis, returning the entity hit, the world
+    /// point and the unit normal of the surface there.
+    fn cast(&self) -> Option<(Entity, Vec3, Vec3)> {
         let eye = self.camera.single().ok()?;
         let body = self
             .players
@@ -46,7 +47,21 @@ impl Aim<'_, '_> {
             self.space
                 .cast_ray_predicate(eye.translation(), dir, SIGHT, true, &filter, &seen)?;
         let point = eye.translation() + *dir * hit.distance;
-        (point.distance(body.0.translation()) <= REACH).then_some((hit.entity, point))
+        let near = point.distance(body.0.translation()) <= REACH;
+        near.then_some((hit.entity, point, hit.normal))
+    }
+
+    /// Casts the same ray, returning the entity hit and the world point.
+    fn ray(&self) -> Option<(Entity, Vec3)> {
+        self.cast().map(|(entity, point, _)| (entity, point))
+    }
+
+    /// Returns the world point and the unit normal of the face of loaded terrain or dug ground
+    /// under the crosshair when within [`REACH`].
+    pub fn face(&self) -> Option<(Vec3, Vec3)> {
+        let (entity, point, normal) = self.cast()?;
+        let ground = self.chunks.is_terrain(entity) || self.dug.contains(entity);
+        ground.then_some((point, normal))
     }
 
     /// Returns the rock under the crosshair when within [`REACH`] of the local robot: a rock prop of

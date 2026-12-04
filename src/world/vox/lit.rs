@@ -26,23 +26,23 @@ pub type Shapes = Vec<(IVec3, Option<Shape>)>;
 pub enum Job {
     /// A region brought to life with every brick of its footprint meshed.
     Warm(RegionKey, Task<(Live, Shapes)>),
-    /// Bricks of a living region meshed again.
-    Mesh(RegionKey, Task<Shapes>),
+    /// Bricks of a living region meshed again, from its log when it held this many ops.
+    Mesh(RegionKey, usize, Task<Shapes>),
 }
 
 /// What a finished job gave.
 pub enum Landed {
     /// A region brought to life.
     Warm(RegionKey, Live, Shapes),
-    /// Bricks meshed again.
-    Mesh(RegionKey, Shapes),
+    /// Bricks meshed again, from the log when it held this many ops.
+    Mesh(RegionKey, usize, Shapes),
 }
 
 impl Job {
     /// Returns the region the job works on.
     pub fn key(&self) -> RegionKey {
         match self {
-            Job::Warm(key, _) | Job::Mesh(key, _) => *key,
+            Job::Warm(key, _) | Job::Mesh(key, _, _) => *key,
         }
     }
 
@@ -52,8 +52,8 @@ impl Job {
             Job::Warm(key, task) => {
                 block_on(poll_once(task)).map(|(live, shapes)| Landed::Warm(*key, live, shapes))
             }
-            Job::Mesh(key, task) => {
-                block_on(poll_once(task)).map(|shapes| Landed::Mesh(*key, shapes))
+            Job::Mesh(key, applied, task) => {
+                block_on(poll_once(task)).map(|shapes| Landed::Mesh(*key, *applied, shapes))
             }
         };
         landed.ok_or(self)
@@ -71,6 +71,19 @@ pub struct Shown {
     pub drawn: HashMap<IVec3, (Handle<Mesh>, Collider)>,
     /// The entity of each brick drawn.
     pub entities: HashMap<IVec3, Entity>,
+    /// How many ops the log held when each brick was last meshed.
+    pub fresh: HashMap<IVec3, usize>,
+}
+
+impl Shown {
+    /// Returns true when a mesh of brick `brick` made from a log of `applied` ops is not older than
+    /// the one drawn, and notes it as the one drawn.
+    pub fn newer(&mut self, brick: IVec3, applied: usize) -> bool {
+        let last = self.fresh.entry(brick).or_default();
+        let newer = applied >= *last;
+        *last = applied.max(*last);
+        newer
+    }
 }
 
 /// The living regions of the streamed planet.

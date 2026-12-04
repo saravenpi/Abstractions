@@ -2,7 +2,6 @@
 //! dug ground, carves a sphere out of a voxel region instead of stamping a crater.
 
 use bevy::math::DVec3;
-use bevy::prelude::*;
 
 use crate::universe::BodyId;
 use crate::world::Globe;

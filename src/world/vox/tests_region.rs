@@ -48,3 +48,15 @@ fn absorbs_stamps_once() {
     assert_eq!(craters, 1);
     assert_eq!(region.ops.iter().filter(|op| **op == first).count(), 2);
 }
+
+/// A mesh of a brick made from an older log never replaces the one drawn from a newer log: a
+/// brick meshed off the main thread can land after the stroke that meshed it again at once.
+#[test]
+fn an_older_mesh_never_replaces_a_newer_one() {
+    let mut shown = super::lit::Shown::default();
+    let brick = bevy::math::IVec3::new(1, -1, 2);
+    assert!(shown.newer(brick, 3));
+    assert!(shown.newer(brick, 4));
+    assert!(!shown.newer(brick, 3));
+    assert!(shown.newer(brick, 4));
+}

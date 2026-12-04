@@ -44,7 +44,7 @@ pub struct Boom<'w, 's> {
 pub fn struck(world: &TraceWorld, (victim, part): (Entity, Entity)) -> Option<(TissueKind, f32)> {
     let beast = world.beasts.get(victim).ok()?;
     let index = beast.parts.iter().position(|p| *p == Some(part))?;
-    let terrain = world.land.1.as_deref()?;
+    let terrain = world.land.1.as_ref().map(|land| land.solid().terrain())?;
     let species = terrain
         .globe()
         .life()?

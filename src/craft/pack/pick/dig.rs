@@ -9,9 +9,10 @@ use super::tunnel::{sunk, tunnel};
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
-use crate::craft::matter::{Mineral, Stuff};
+use crate::craft::ground::Spill;
+use crate::craft::matter::Mineral;
+use crate::craft::pack::Notice;
 use crate::craft::pack::tune::{NOTICE, PIECE_SPEED};
-use crate::craft::pack::{Notice, Pack};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
 use crate::space::{Anchor, Location, up};
@@ -85,30 +86,12 @@ fn reject_dig(
     *notice = Notice { line, left: NOTICE };
 }
 
-/// Puts up to `want` chunks of `mineral` in `pack` and says on `notice` what went in, or that it is full.
-fn grant(pack: &mut Pack, (mineral, want): (Mineral, u16), notice: &mut Notice) {
-    let stuff = Stuff::Mineral(mineral);
-    let room = pack.room_for(&stuff);
-    let grant = want.min(room.min(u32::from(u16::MAX)) as u16);
-    let added = if grant > 0 {
-        pack.add_stack(stuff, mineral.material(), grant)
-    } else {
-        0
-    };
-    if added > 0 {
-        *notice = Notice::of(&stuff, f32::from(added) * stuff.unit_mass());
-    } else {
-        notice.line = "Pack full!".to_string();
-        notice.left = NOTICE;
-    }
-}
-
 /// Digs the ground at `at`: in single player a deep dig carves a voxel region, any other stamps one
-/// crater. Samples an underground ore vein and deposits discrete chunks in `pack`.
+/// crater. Samples the ore vein at the dug point and spills its chunks on the ground as a heap.
 pub(super) fn dig_ground(
     at: Vec3,
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
-    (pack, digs, vox): (&mut Pack, &mut Digs, Option<&mut Vox>),
+    (spills, digs, vox): (&mut MessageWriter<Spill>, &mut Digs, Option<&mut Vox>),
     (dug_tx, sounds, flings, notice): (
         &mut MessageWriter<TerrainDug>,
         &mut MessageWriter<Impact>,
@@ -145,7 +128,10 @@ pub(super) fn dig_ground(
         digs.push(stamp);
         dug_tx.write(TerrainDug(stamp));
     }
-    grant(pack, (mineral, want_chunks), notice);
+    spills.write(Spill {
+        at,
+        stack: super::ore(mineral, want_chunks),
+    });
     let (tool, joules) = striker(held, &place);
     sounds.write(Impact {
         at,
@@ -187,8 +173,8 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
-    (mut pack, mut digs, mut vox, shared): (
-        ResMut<Pack>,
+    (mut spills, mut digs, mut vox, shared): (
+        MessageWriter<Spill>,
         ResMut<Digs>,
         Option<ResMut<Vox>>,
         Option<Res<Shared>>,
@@ -207,7 +193,7 @@ pub(crate) fn handle_dig(
             dig_ground(
                 ev.at,
                 (&terrain, &location, &held, &anchor),
-                (&mut pack, &mut digs, vox),
+                (&mut spills, &mut digs, vox),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),
             );
         }

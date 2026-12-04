@@ -88,6 +88,7 @@ fn mend_one(
     let (now, later): (Vec<IVec3>, Vec<IVec3>) = dirty.into_iter().partition(now);
     let shown = lit.shown.entry(key).or_default();
     for brick in now {
+        shown.newer(brick, live.applied);
         kit.install(shown, (brick, meshed(&live.view(brick), &live.site, brick)));
     }
     queue(&mut lit.jobs, live, (key, later));
@@ -108,7 +109,7 @@ fn queue(jobs: &mut Vec<Job>, live: &Live, (key, bricks): (RegionKey, Vec<IVec3>
         .collect();
     let site = live.site;
     let task = AsyncComputeTaskPool::get().spawn(async move { mesh_all(&views, &site) });
-    jobs.push(Job::Mesh(key, task));
+    jobs.push(Job::Mesh(key, live.applied, task));
 }
 
 /// Brings every living region up to its op log and footprint.
@@ -129,19 +130,23 @@ pub fn land(mut lit: ResMut<Lit>, mut kit: Kit, mut recut: MessageWriter<Recut>)
             Err(job) => lit.jobs.push(job),
             Ok(Landed::Warm(key, live, shapes)) => {
                 let shown = lit.shown.entry(key).or_default();
-                shapes
-                    .into_iter()
-                    .for_each(|shaped| kit.install(shown, shaped));
+                for shaped in shapes {
+                    if shown.newer(shaped.0, live.applied) {
+                        kit.install(shown, shaped);
+                    }
+                }
                 recut.write(Recut(key.id(live.site.level)));
                 lit.regions.insert(key, live);
             }
-            Ok(Landed::Mesh(key, shapes)) => {
+            Ok(Landed::Mesh(key, applied, shapes)) => {
                 let Some(shown) = lit.shown.get_mut(&key) else {
                     continue;
                 };
-                shapes
-                    .into_iter()
-                    .for_each(|shaped| kit.install(shown, shaped));
+                for shaped in shapes {
+                    if shown.newer(shaped.0, applied) {
+                        kit.install(shown, shaped);
+                    }
+                }
             }
         }
     }

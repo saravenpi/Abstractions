@@ -9,8 +9,10 @@ use super::piece::piece;
 use super::sink::sink;
 use super::{Knee, Leg, Part, PartKind, ShapeKind};
 
-/// Hip to rest foot distance over the leg length, inside the 0.6 to 0.95 the motion model can reach.
-const REACH: f32 = 0.8;
+/// Hip to rest foot distance over the leg length of a sprawling or many-legged body, whatever its
+/// mass, inside the 0.6 to 0.95 the motion model can reach: a lizard, a spider or a crab holds its
+/// legs bent out to the side. Upright legs stand by the mass of their body instead (`Traits::stand`).
+pub const REACH: f32 = 0.8;
 
 /// Least distance of a rest foot from the midline, in thigh radii: two feet of a pair stand apart by
 /// more than their shins are wide, so a pair of thick legs under a narrow body does not rub.
@@ -53,9 +55,10 @@ pub struct LegSpec {
     pub shapes: [ShapeKind; 2],
 }
 
-/// Returns the hip height of a leg of length `leg` whose foot rests `splay` metres out from under the hip.
-pub fn stance(leg: f32, splay: f32) -> f32 {
-    let reach = REACH * leg;
+/// Returns the hip height of a leg of length `leg` whose foot rests `stand` of its length from the hip
+/// and `splay` metres out from under it.
+pub fn stance(stand: f32, leg: f32, splay: f32) -> f32 {
+    let reach = stand * leg;
     (reach * reach - splay * splay).max(0.0).sqrt()
 }
 

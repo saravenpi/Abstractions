@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Four-legged animals are built like real ones. Their chest is deeper than wide, their legs have three bones in a zigzag (the elbow back, the knee forward, the hock back over a cannon bone), the legs join the body at the shoulder and the hip rather than under the belly, and small animals stand crouched while large ones stand on straighter legs. Every species is rebuilt from its seed, so known animals look different.
+
 ## [0.17.0] - 2026-12-04
 
 ### Added

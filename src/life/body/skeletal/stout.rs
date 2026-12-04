@@ -10,15 +10,16 @@ use super::super::trunk::{DROOP, neck, tail};
 use super::LEG;
 use super::giants::{four, has};
 use super::torso::{draw, dress};
+use super::tune::{BRUTE, DEER, MAMMAL};
 
 /// Builds a heavy brute: a boxy or shoulder-humped body on short thick legs, a big head carried low
 /// on a short neck, horns on most and a short tail.
 pub(super) fn brute(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
-    let extent = Vec3::new(0.48 * s * girth, 0.42 * s * girth, 0.78 * s * m.vary(0.1));
+    let extent = BRUTE * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 0.62 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [0, 3, 0, 2]);
-    let torso = four(m, trunk.part(extent), leg, 0.07 * s * m.t.thick);
+    let torso = four(m, trunk.part(extent), (leg, 0.07 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.05 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
@@ -39,10 +40,10 @@ pub(super) fn brute(m: &mut Make) {
 /// the head up, horns on most and a short tail.
 pub(super) fn deer(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
-    let extent = Vec3::new(0.3 * s * girth, 0.3 * s * girth, 0.58 * s);
+    let extent = DEER * Vec3::new(girth, girth, 1.0) * s;
     let leg = 1.15 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [3, 0, 1, 0]);
-    let torso = four(m, trunk.part(extent), leg, 0.04 * s * m.t.thick);
+    let torso = four(m, trunk.part(extent), (leg, 0.04 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.3 * extent.y, -0.42 * extent.z);
     let (tip, link) = neck(

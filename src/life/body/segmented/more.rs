@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 use super::feelers;
 use crate::life::body::frame::aim;
 use crate::life::body::head::head;
-use crate::life::body::leg::{LegSpec, legs, seat, spaced, stance};
+use crate::life::body::leg::{LegSpec, REACH, legs, seat, spaced, stance};
 use crate::life::body::make::Make;
 use crate::life::body::piece::piece;
 use crate::life::body::{FeatureKind, Knee, PartKind, ShapeKind};
@@ -47,7 +47,9 @@ pub(super) fn mantid(m: &mut Make) {
     let (s, leg) = (m.t.size, 0.58 * m.t.size * m.t.reach * m.vary(0.1));
     let ext = Vec3::new(0.34 * m.t.round, 0.24 * m.t.hide, 0.68) * s;
     let body = piece(PartKind::Torso, ShapeKind::Ball, ext);
-    let torso = m.kit.add(None, body.at(Vec3::Y * stance(leg, 0.52 * leg)));
+    let torso = m
+        .kit
+        .add(None, body.at(Vec3::Y * stance(REACH, leg, 0.52 * leg)));
     for (rank, z) in [(0u8, -0.15 * ext.z), (1, 0.28 * ext.z)] {
         let spec = LegSpec {
             hip: Vec3::new(0.36 * ext.x, 0.0, z),
@@ -72,8 +74,8 @@ pub(in crate::life::body) fn arachnid(m: &mut Make) {
     let leg = 0.85 * s * m.t.reach * m.vary(0.1);
     let splay = 0.75 * leg;
     let hip = Vec3::new(0.36 * extent.x, 0.0, 0.0);
-    let dome =
-        piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stance(leg, splay) - hip.y));
+    let dome = piece(PartKind::Torso, ShapeKind::Ball, extent)
+        .at(Vec3::Y * (stance(REACH, leg, splay) - hip.y));
     let plain = 0.032 * s * m.t.thick;
     let seated = |z: f32| seat(&dome, hip + Vec3::Z * z * extent.z, plain);
     let radius = spaced(plain, seated(-0.36).distance(seated(-0.12)));

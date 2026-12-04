@@ -9,12 +9,15 @@ mod low;
 mod odds;
 mod stout;
 mod torso;
+mod tune;
 
 pub use odds::{pick, skeleton};
 
 use bevy::math::Vec3;
 
+use self::giants::four;
 use self::torso::{Trunk, draw, dress};
+use self::tune::{GRAZER, MAMMAL, TITAN};
 use super::frame::aim;
 use super::head::head;
 use super::leg::{LegSpec, legs, seat, stance};
@@ -28,8 +31,10 @@ use crate::life::Guild;
 /// Number of skeletal archetypes.
 pub const COUNT: u8 = 15;
 
-/// Leg length of a quadruped over its body length scale.
-pub(super) const LEG: f32 = 0.75;
+/// Leg length of a quadruped over its body length scale, hip joint to the ground along its three
+/// bones. With the straight posture of a large body (`tune::UPRIGHT`) a 500 kg grazer stands about
+/// 1.6 m at the hip, as a horse does, and a small one stands lower on bent legs.
+pub(super) const LEG: f32 = 0.7;
 
 /// Builds skeletal archetype `archetype`: 0 quadruped grazer, 1 towering titan browser, 2 agile biped
 /// runner, 3 winged flyer (or flightless terror-bird strider), 4 armoured siege charger, 5 apex
@@ -84,46 +89,27 @@ fn quadruped(m: &mut Make, browser: bool) {
     armour(m, torso, extent);
 }
 
-/// Adds the torso and the four legs of a quadruped, with tall pillar legs (`1.5 * LEG`) for a titan
-/// browser. Returns the torso and its extent.
+/// Adds the torso and the four legs of a quadruped, with tall pillar legs (`1.5 * LEG`) and a deeper
+/// chest for a titan browser. Returns the torso and its extent.
 ///
 /// The leg is [`LEG`] of the body length, which grows as `mass^(1/3)`: mammal limb bones scale
 /// close to geometric similarity (Alexander and others 1979, "Allometry of the limb bones of mammals
 /// from shrews (Sorex) to elephant (Loxodonta)", <https://doi.org/10.1111/j.1469-7998.1979.tb03964.x>),
-/// so a 75 kg grazer stands about 0.8 m at the hip and a 500 kg one about 1.5 m.
+/// and a larger body stands on straighter legs (`Traits::stand`), so a 75 kg grazer stands about
+/// 0.85 m at the hip and a 500 kg one about 1.6 m.
 ///
-/// The front knees point forward and the hind knees back, as the knee and the hock of a horse do, so
-/// the two legs of a side bend away from each other: hips closer together than the two knees reach
-/// would put knees that point at each other into each other.
+/// The legs are a mammal's: the elbow points back, the knee forward and the hock back, each over a
+/// cannon bone that stands straight down. Where an elbow and a knee of one side meet, the motion
+/// model swings the knee out of the way.
 fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     let s = m.t.size;
     let leg = LEG * s * m.t.reach * if browser { 1.5 } else { 1.0 } * m.vary(0.1);
     let girth = m.t.round * m.t.hide;
-    let height = if browser { 0.42 } else { 0.34 } * s * girth;
-    let extent = Vec3::new(0.36 * s * girth, height, 0.7 * s * m.vary(0.1));
+    let chest = if browser { TITAN } else { GRAZER };
+    let extent = chest * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let radius = (if browser { 0.052 } else { 0.045 }) * s * m.t.thick;
     let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
-    let hip = seat(
-        &body,
-        Vec3::new(0.3 * extent.x, -0.3 * extent.y, 0.34 * extent.z),
-        radius,
-    );
-    let torso = m
-        .kit
-        .add(None, body.at(Vec3::Y * (stance(leg, 0.0) - hip.y)));
-    for (rank, z, knee) in [(0, -1.0, Knee::Forward), (1, 1.0, Knee::Back)] {
-        let spec = LegSpec {
-            hip: hip * Vec3::new(1.0, 1.0, z),
-            bones: [0.48 * leg, 0.52 * leg, 0.0],
-            radius,
-            knee,
-            out: Vec3::ZERO,
-            rank,
-            shapes: [ShapeKind::Taper; 2],
-        };
-        legs(&mut m.kit, torso, &spec);
-    }
-    (torso, extent)
+    (four(m, body, (leg, radius), &MAMMAL), extent)
 }
 
 /// Builds a two-legged runner, round or teardrop, with back-bending ankles and a tail for balance.
@@ -199,9 +185,10 @@ pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32
         Vec3::new(0.28 * extent.x, -0.3 * extent.y, 0.1 * extent.z),
         radius,
     );
-    let torso = m
-        .kit
-        .add(None, body.at(Vec3::Y * (stance(leg, 0.0) - hip.y)));
+    let torso = m.kit.add(
+        None,
+        body.at(Vec3::Y * (stance(m.t.stand, leg, 0.0) - hip.y)),
+    );
     let spec = LegSpec {
         hip,
         bones: split.map(|f| f * leg),

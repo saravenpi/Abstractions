@@ -24,6 +24,7 @@ mod skeletal;
 mod soft;
 mod soup;
 mod trunk;
+mod tune;
 
 pub use build::{archetypes, build, pick, skeleton};
 pub use climb::slope;

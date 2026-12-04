@@ -1,0 +1,22 @@
+//! Tuning of the posture of upright legs: how far a leg stands bent with the mass of its body.
+//!
+//! Biewener 2005, "Biomechanical consequences of scaling", J Exp Biol 208
+//! (<https://www.sccs.swarthmore.edu/users/08/bblonder/phys120/docs/biewener.pdf>): the effective
+//! mechanical advantage of mammal limbs grows as `mass^0.25` from about 0.04 to 300 kg, because larger
+//! animals stand on straighter legs. Past 300 kg it stops growing.
+
+/// Hip to rest foot distance over the leg length of the smallest animals, unitless: a shrew or a mouse
+/// runs crouched on deeply bent limbs (Biewener 2005). Over the 0.6 the motion model reaches.
+pub const CROUCH: f32 = 0.7;
+
+/// Hip to rest foot distance over the leg length of the largest animals, unitless: a horse stands on
+/// nearly straight legs (Biewener 2005). Under the 0.9 a foot is moved out to for its lane.
+pub const UPRIGHT: f32 = 0.86;
+
+/// Mass in kilograms at and under which an animal stands as crouched as [`CROUCH`]: the lightest
+/// mammals of Biewener's range.
+pub const SMALL: f32 = 0.04;
+
+/// Mass in kilograms from which an animal stands as straight as [`UPRIGHT`]: the heaviest mammals of
+/// Biewener's range, a horse.
+pub const LARGE: f32 = 300.0;

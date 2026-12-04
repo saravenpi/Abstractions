@@ -23,7 +23,7 @@ use crate::craft::armor::ArmorSlot;
 use crate::craft::chest::{ChestWorld, OpenChest, codec};
 use crate::craft::matter::Stuff;
 use crate::craft::pack::Pack;
-use crate::ui::{Role, text, theme};
+use crate::ui::{NoTips, Role, text, theme};
 
 /// Width and height in pixels of the picture that follows the pointer.
 const GHOST: f32 = 40.0;
@@ -172,6 +172,7 @@ fn carried(drag: &Drag, bench: &Bench, sight: &Sight) -> Option<(ItemPreview, u1
 
 /// Returns the picture of `count` of `item` with its top left corner at `at`: above everything
 /// else, and never under the pointer for picking. A count of more than one shows in its corner.
+/// While it shows, no tooltip does.
 fn picture(item: ItemPreview, count: u16, at: Vec2) -> impl Bundle {
     let node = Node {
         position_type: PositionType::Absolute,
@@ -187,7 +188,7 @@ fn picture(item: ItemPreview, count: u16, at: Vec2) -> impl Bundle {
     };
     let many = (count > 1).then(|| count.to_string()).unwrap_or_default();
     let words = (corner, text(many, Role::Small, theme::TEXT));
-    let over = (GlobalZIndex(i32::MAX - 2), Pickable::IGNORE);
+    let over = (GlobalZIndex(i32::MAX - 2), Pickable::IGNORE, NoTips);
     (
         Ghost,
         node,

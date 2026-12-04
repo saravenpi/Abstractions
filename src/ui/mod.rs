@@ -155,7 +155,7 @@ pub use table::{cell, head, row_with, table_head, table_row, value_cell};
 pub use text::{Paint, label, text};
 pub use tile::{Tile, card};
 pub use toast::{Toast, Weight};
-pub use tooltip::{Tip, TipText};
+pub use tooltip::{NoTips, Tip, TipText};
 pub use widgets::{Overlay, caps, column, panel, root, root_on, yielding};
 
 use bevy::input_focus::InputFocus;

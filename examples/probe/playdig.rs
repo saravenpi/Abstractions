@@ -38,8 +38,8 @@ fn site(world: &mut World) -> Pit {
     let side = up.cross(DVec3::Y).normalize_or(DVec3::X);
     let ahead = up.cross(side);
     Pit {
-        shaft: feet + side * 8.0,
-        mouth: feet + ahead * 10.0,
+        shaft: feet + side * 40.0,
+        mouth: feet + side * 40.0 + ahead * 12.0,
         side,
         ahead,
     }
@@ -68,6 +68,11 @@ fn dig_all(world: &mut World, pit: Pit) -> bool {
         let deep = 0.5 + f64::from(k) * 0.7;
         fine &= carve(world, ground(world, pit.shaft, -deep), 1.0);
     }
+    for k in 0..10 {
+        let deep = 0.3 + f64::from(k) * 0.4;
+        let at = ground(world, pit.shaft - pit.ahead * 10.0, -deep);
+        fine &= carve(world, at, 0.6);
+    }
     for k in 0..16 {
         let along = f64::from(k) * 0.75;
         let deep = (along * 0.6).min(2.5);
@@ -89,8 +94,21 @@ fn count(world: &mut World, what: &str) {
         .regions(body)
         .filter(|(key, _)| chunks.leaf(key.id(level)).is_some())
         .count();
+    let keys: Vec<_> = vox.regions(body).map(|(key, _)| key.id(level)).collect();
+    let mut near: Vec<_> = chunks.leaves_loaded().collect();
+    near.sort_by_key(|id| {
+        (
+            id.x.abs_diff(keys[0].x) + id.y.abs_diff(keys[0].y),
+            id.level,
+        )
+    });
+    near.truncate(4);
+    say(STAGE, &format!("regions {keys:?} loaded near {near:?}"));
     let census = world.resource::<abstractions::world::vox::Lit>().census();
-    say(STAGE, &format!("{what}: {loaded} leaves loaded, lit {census:?}"));
+    say(
+        STAGE,
+        &format!("{what}: {loaded} leaves loaded, lit {census:?}"),
+    );
     let bricks = world.query_filtered::<(), With<Dug>>().iter(world).count();
     say(
         STAGE,
@@ -118,7 +136,7 @@ fn pick_floor(world: &mut World, Pit { shaft, side, .. }: Pit, held: u32) {
             at,
         });
     }
-    if held == 600 {
+    if held == 400 {
         count(world, "v03 after the pick");
         shot(world, "v03-pick-shaft-floor");
     }
@@ -129,7 +147,7 @@ fn look(world: &mut World, (feet, at, pitch): (DVec3, DVec3, f32), held: u32, na
     if held == 1 {
         stand(world, feet, at, pitch);
     }
-    if held == 600 {
+    if held == 400 {
         count(world, name);
         shot(world, name);
     }
@@ -161,7 +179,7 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 "a carve came near a cube face edge and was refused",
             );
         }
-        0 => held >= 900,
+        0 => held >= 400,
         1 => {
             look(
                 world,
@@ -169,7 +187,7 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 held,
                 "v01-shaft",
             );
-            held >= 601
+            held >= 401
         }
         2 => {
             let (from, at) = (
@@ -177,16 +195,27 @@ pub fn play_dig(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
                 ground(world, mouth + ahead * 6.0, -2.5),
             );
             look(world, (from, at, -0.2), held, "v02-tunnel-roof");
-            held >= 601
+            held >= 401
         }
         3 => {
             pick_floor(world, pit, held);
-            held >= 601
+            held >= 401
         }
         4 => {
             let edge = ground(world, shaft + side * 6.0, 0.0);
             look(world, (edge + side * 5.0, edge, -0.4), held, "v04-seam-5m");
-            held >= 601
+            held >= 401
+        }
+        5 => {
+            let hand = shaft - ahead * 10.0;
+            let from = ground(world, hand + side * 2.5, 0.0);
+            look(
+                world,
+                (from, ground(world, hand, -1.0), -0.9),
+                held,
+                "v05-hand-pit",
+            );
+            held >= 401
         }
         _ => {
             world.remove_resource::<Pit>();

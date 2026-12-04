@@ -145,7 +145,12 @@ impl Lit {
     /// entities stand: what a probe logs.
     pub fn census(&self) -> [usize; 4] {
         let bricks = self.shown.values().map(|shown| shown.entities.len()).sum();
-        [self.regions.len(), self.shown.len(), self.jobs.len(), bricks]
+        [
+            self.regions.len(),
+            self.shown.len(),
+            self.jobs.len(),
+            bricks,
+        ]
     }
 
     /// Returns true while work runs off the main thread.

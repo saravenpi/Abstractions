@@ -32,6 +32,11 @@ pub(super) fn drawn_mesh(
 }
 
 impl Chunks {
+    /// Returns every loaded leaf chunk: what a probe logs beside the regions.
+    pub fn leaves_loaded(&self) -> impl Iterator<Item = ChunkId> + '_ {
+        self.loaded.keys().copied()
+    }
+
     /// Returns the terrain entity of leaf chunk `id` and whether it draws its finest mesh, while it is
     /// loaded.
     pub fn leaf(&self, id: ChunkId) -> Option<(Entity, bool)> {

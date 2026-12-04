@@ -3,7 +3,7 @@
 
 use avian3d::prelude::*;
 use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 
 use super::base::Base;
@@ -45,26 +45,39 @@ fn placed(lattice: &Lattice, site: &Site) -> (Vec<Vec3>, Vec<Vec3>) {
     lattice.at.iter().map(on).unzip()
 }
 
-/// Returns the normal of each vertex: the sum of the faces around it, or `up` when it has none.
-fn normals(at: &[Vec3], tris: &[[u32; 3]], up: &[Vec3]) -> Vec<Vec3> {
-    let mut sum = vec![Vec3::ZERO; at.len()];
+/// Returns the surface of `tris` over `at` and `uv` with a vertex of its own for each corner of each
+/// triangle and the normal of the triangle on all three: flat faces, lit as the height field around them
+/// is, so that the dug ground and the ground it is cut out of take the light the same way.
+fn faceted(at: &[Vec3], uv: &[[f32; 2]], tris: &[[u32; 3]], up: &[Vec3]) -> Facets {
+    let mut flat = Facets::default();
     for tri in tris {
         let [a, b, c] = tri.map(|i| at[i as usize]);
-        let face = (b - a).cross(c - a);
-        tri.iter().for_each(|i| sum[*i as usize] += face);
+        let face = (b - a).cross(c - a).normalize_or(up[tri[0] as usize]);
+        for i in tri.map(|i| i as usize) {
+            flat.at.push(at[i]);
+            flat.uv.push(uv[i]);
+            flat.normal.push(face);
+        }
     }
-    sum.iter()
-        .zip(up)
-        .map(|(n, up)| n.normalize_or(*up))
-        .collect()
+    flat
+}
+
+/// The corners of a flat-faced surface, three for each triangle in turn.
+#[derive(Default)]
+struct Facets {
+    /// Position of each corner.
+    at: Vec<Vec3>,
+    /// Colour lookup of each corner.
+    uv: Vec<[f32; 2]>,
+    /// Normal of the triangle of each corner.
+    normal: Vec<Vec3>,
 }
 
 /// Returns the triangles of a skirt hung under every edge of `tris` that lies on the seam, facing both
-/// ways, adding its lower vertices to `at`, `uv` and `normal`.
+/// ways, adding its lower vertices to `at`, `uv` and `up`.
 fn skirt(
     lattice: &Lattice,
-    (at, uv, normal): (&mut Vec<Vec3>, &mut Vec<[f32; 2]>, &mut Vec<Vec3>),
-    up: &[Vec3],
+    (at, uv, up): (&mut Vec<Vec3>, &mut Vec<[f32; 2]>, &mut Vec<Vec3>),
 ) -> Vec<[u32; 3]> {
     let mut tris = Vec::new();
     for tri in &lattice.tris {
@@ -74,10 +87,10 @@ fn skirt(
             }
             let low = at.len() as u32;
             for i in [a as usize, b as usize] {
-                let hung = (at[i] - up[i] * SKIRT, uv[i], normal[i]);
+                let hung = (at[i] - up[i] * SKIRT, uv[i], up[i]);
                 at.push(hung.0);
                 uv.push(hung.1);
-                normal.push(hung.2);
+                up.push(hung.2);
             }
             let (la, lb) = (low, low + 1);
             tris.extend([[a, lb, b], [a, la, lb], [a, b, lb], [a, lb, la]]);
@@ -86,21 +99,20 @@ fn skirt(
     tris
 }
 
-/// Returns the mesh of `at`, `uv`, `normal` and `tris`, with the attributes the ground material reads.
-fn mesh(at: Vec<Vec3>, uv: Vec<[f32; 2]>, normal: Vec<Vec3>, tris: &[[u32; 3]]) -> Mesh {
-    let count = at.len();
+/// Returns the mesh of the flat faces `flat`, with the attributes the ground material reads.
+fn mesh(flat: Facets) -> Mesh {
+    let count = flat.at.len();
     Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::RENDER_WORLD,
     )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, at)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normal)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, flat.at)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, flat.normal)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, flat.uv)
     .with_inserted_attribute(
         Mesh::ATTRIBUTE_TANGENT,
         vec![[1.0f32, 0.0, 0.0, 1.0]; count],
     )
-    .with_inserted_indices(Indices::U32(tris.iter().flatten().copied().collect()))
 }
 
 /// Returns the mesh and the collider of the surface `lattice` of a region at `site` starting from
@@ -109,8 +121,7 @@ pub fn shape(lattice: &Lattice, site: &Site, base: &Base) -> Option<Shape> {
     if lattice.tris.is_empty() {
         return None;
     }
-    let (mut at, up) = placed(lattice, site);
-    let mut normal = normals(&at, &lattice.tris, &up);
+    let (mut at, mut up) = placed(lattice, site);
     let colour = |(p, m): (&Vec3, &u8)| base.colour(*m, p.x, p.z);
     let mut uv: Vec<[f32; 2]> = lattice.at.iter().zip(&lattice.stuff).map(colour).collect();
     let collider = Collider::trimesh_with_config(
@@ -118,10 +129,10 @@ pub fn shape(lattice: &Lattice, site: &Site, base: &Base) -> Option<Shape> {
         lattice.tris.clone(),
         TrimeshFlags::FIX_INTERNAL_EDGES,
     );
-    let hung = skirt(lattice, (&mut at, &mut uv, &mut normal), &up);
+    let hung = skirt(lattice, (&mut at, &mut uv, &mut up));
     let tris: Vec<[u32; 3]> = lattice.tris.iter().chain(&hung).copied().collect();
     Some(Shape {
-        mesh: mesh(at, uv, normal, &tris),
+        mesh: mesh(faceted(&at, &uv, &tris, &up)),
         collider,
     })
 }

@@ -31,6 +31,7 @@ mod curve;
 mod ground;
 mod io;
 mod keys;
+mod kick;
 mod mode;
 mod occlude;
 mod rig;
@@ -49,6 +50,7 @@ mod tests_speed;
 
 pub use io::{BodyFade, CameraPose, Heading, Kind, Look, Moment, Occluder, Shown, Target};
 pub use keys::notches;
+pub use kick::Kick;
 pub use mode::{ViewMode, ViewPrefs};
 pub use rig::Rig;
 pub use roll::on_screen;
@@ -59,5 +61,5 @@ use bevy::prelude::*;
 
 /// Registers the view systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins(system::plugin);
+    app.add_plugins((system::plugin, kick::plugin));
 }

@@ -1,4 +1,5 @@
-//! What moves the camera besides the look: lag, steps, landings, banking, looking ahead and zoom.
+//! What moves the camera besides the look: lag, steps, landings, banking, looking ahead, zoom and
+//! the kick of a blow on stone.
 
 use std::f32::consts::{E, TAU};
 
@@ -6,6 +7,7 @@ use bevy::prelude::*;
 
 use super::basis::Stance;
 use super::io::{Kind, Moment};
+use super::kick::Jolt;
 use super::roll::Roll;
 use super::shot::Shot;
 use super::smooth::{Spring, closed};
@@ -33,6 +35,8 @@ pub(super) struct Sway {
     pub zoom: f32,
     /// How much speed widens the view: 0 at rest, 1 at full speed, more during a warp.
     pub rush: f32,
+    /// The kick of a blow on stone, springing back.
+    pub(super) kick: Jolt,
 }
 
 /// Returns how much the speed of the target should widen the view.
@@ -100,6 +104,7 @@ impl Sway {
         self.zoom += (moment.prefs.zoom - self.zoom) * stance.gain(ZOOM_RATE);
         let goal = rush(target.kind, stance.drift.length()) * moment.prefs.speed_fx.clamp(0.0, 1.0);
         self.rush += (goal - self.rush) * stance.gain(RUSH_RATE);
+        self.kick.step(stance.dt, stance.fresh);
     }
 
     /// Returns true when every value of the state is a finite number.
@@ -108,7 +113,7 @@ impl Sway {
         let walk = Vec3::new(self.stride, self.bob, self.fall).is_finite();
         let view =
             Vec3::new(self.lead.x, self.lead.y, self.zoom).is_finite() && self.rush.is_finite();
-        lag && walk && view && self.roll.sound()
+        lag && walk && view && self.roll.sound() && self.kick.sound()
     }
 
     /// Returns the offset of the camera in the axes of the target: the lag and the head bob.

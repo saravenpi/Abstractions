@@ -203,5 +203,11 @@ pub const CHASE_ALONG: f32 = 0.5;
 /// Speeds between which the chase camera starts to follow the velocity.
 pub const CHASE_BAND: (f32, f32) = (20.0, 120.0);
 
+/// Deepest pitch of the view a full kick of a blow on stone gives, in radians (about 1.4 degrees).
+pub const KICK_PITCH: f32 = 0.025;
+
+/// Stiffness of the spring the kick of a blow comes back on, per second: deepest after 36 ms.
+pub const KICK_STIFF: f32 = 28.0;
+
 /// Share of the way the chase camera levels from the roof of the ship to the local up near a surface.
 pub const CHASE_LEVEL: f32 = 0.85;

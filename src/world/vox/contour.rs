@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use super::brick::origin;
+use super::brick::{matter, origin};
 use super::grid::{Field, Grid};
 use super::op::span;
 use super::qef::place;
@@ -42,8 +42,23 @@ const EDGES: [(IVec3, IVec3); 12] = [
 /// Unit steps along x, y and z.
 const AXES: [IVec3; 3] = [IVec3::X, IVec3::Y, IVec3::Z];
 
+/// Returns the slope of the distance of `grid` at lattice point `p`, in steps per cell.
+fn gradient(grid: &Grid, p: IVec3) -> Vec3 {
+    let step = |axis: IVec3| {
+        let (up, down) = (grid.at(p + axis).0, grid.at(p - axis).0);
+        (f32::from(up) - f32::from(down)) * 0.5
+    };
+    Vec3::new(step(IVec3::X), step(IVec3::Y), step(IVec3::Z))
+}
+
 /// Returns the vertex of cell `c` and its material, or nothing when the surface does not cross it.
-fn vertex(grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
+///
+/// A cell no op changed takes the corner of the ground it starts from over its high corner, with the
+/// colour of the top: the cells around a lattice edge then make a square of the 2 m triangles, so the
+/// undug top is the height field the chunk mesh draws, its triangles in the planes of the 2 m ones.
+/// Elsewhere the vertex sits on the planes of the crossings, with the material of the solid corner
+/// nearest the surface.
+fn vertex(field: &dyn Field, grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
     let (mut points, mut normals) = (Vec::with_capacity(6), Vec::with_capacity(6));
     for (a, b) in EDGES {
         let (da, db) = (grid.at(c + a).0, grid.at(c + b).0);
@@ -51,7 +66,7 @@ fn vertex(grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
             continue;
         }
         let t = f32::from(da) / (f32::from(da) - f32::from(db));
-        let normal = grid.gradient(c + a).lerp(grid.gradient(c + b), t);
+        let normal = gradient(grid, c + a).lerp(gradient(grid, c + b), t);
         let away = if da < 0 { b - a } else { a - b };
         points.push(a.as_vec3().lerp(b.as_vec3(), t));
         normals.push(normal.normalize_or(away.as_vec3()));
@@ -59,10 +74,16 @@ fn vertex(grid: &Grid, c: IVec3) -> Option<(Vec3, u8)> {
     if points.is_empty() {
         return None;
     }
-    let corners = EDGES
-        .iter()
-        .flat_map(|(a, b)| [grid.at(c + *a), grid.at(c + *b)]);
-    let stuff = corners.min_by_key(|(d, _)| *d).map_or(0, |(_, m)| m);
+    if grid.kept(c) {
+        let (x, z) = ((c.x + 1) as f32, (c.z + 1) as f32);
+        return Some((Vec3::new(x, field.floor(x, z), z), matter::TOP));
+    }
+    let solid = span(c, c + IVec3::ONE)
+        .map(|p| grid.at(p))
+        .filter(|(d, _, _)| *d < 0);
+    let stuff = solid
+        .max_by_key(|(d, _, _)| *d)
+        .map_or(matter::TOP, |(_, m, _)| m);
     Some((c.as_vec3() + place(&points, &normals), stuff))
 }
 
@@ -92,7 +113,7 @@ pub fn contour(field: &dyn Field, brick: IVec3) -> Lattice {
     let mut lattice = Lattice::default();
     let mut ids = vec![u32::MAX; Grid::CELLS.pow(3) as usize];
     for c in span(low, low + IVec3::splat(BRICK + 1)) {
-        if let Some((at, stuff)) = vertex(&grid, c) {
+        if let Some((at, stuff)) = vertex(field, &grid, c) {
             ids[grid.cell(c)] = lattice.at.len() as u32;
             let (at, seam) = snap(field, brick, (c, at));
             lattice.at.push(at);
@@ -109,7 +130,8 @@ pub fn contour(field: &dyn Field, brick: IVec3) -> Lattice {
 }
 
 /// Adds the quad across the edge from lattice point `p` along `axis` when the surface crosses it and the
-/// brick owns it.
+/// brick owns it, split on the diagonal the 2 m triangles take and without the triangles that cells laid
+/// on one corner fold flat.
 fn quad(
     lattice: &mut Lattice,
     (grid, ids): (&Grid, &[u32]),
@@ -121,15 +143,18 @@ fn quad(
     if from == to || !owns(field, brick, p, axis) {
         return;
     }
-    let mut corners = around(p, axis).map(|c| ids[grid.cell(c)]);
+    let corners = around(p, axis).map(|c| ids[grid.cell(c)]);
     if corners.contains(&u32::MAX) {
         return;
     }
-    if to {
-        corners.reverse();
-    }
     let [a, b, c, d] = corners;
-    lattice.tris.extend([[a, b, c], [a, c, d]]);
+    let at = |i: u32| lattice.at[i as usize];
+    let area = |[a, b, c]: [u32; 3]| (at(b) - at(a)).cross(at(c) - at(a)).length_squared();
+    let wound = |[a, b, c]: [u32; 3]| if to { [a, c, b] } else { [a, b, c] };
+    let split = [[a, b, d], [b, c, d]]
+        .into_iter()
+        .filter(|tri| area(*tri) > 1e-10);
+    lattice.tris.extend(split.map(wound));
 }
 
 /// Returns vertex `at` of cell `c`, moved onto the seam when the column of the cell is not drawn: held

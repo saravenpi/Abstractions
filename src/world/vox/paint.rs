@@ -1,31 +1,30 @@
-//! The colours of dug ground: the top keeps the colour the land has around it, read cell by cell as the
-//! near chunk mesh reads it, and the ground under it is soil, then the stone of the planet.
+//! The colours of dug ground: the top takes, triangle by triangle, the colour the finest chunk mesh gives
+//! the 2 m triangle it lies on, its crater tint included, and the ground under it is soil, then the stone
+//! of the planet.
+
+use std::sync::Arc;
 
 use bevy::prelude::*;
 
 use super::brick::matter;
 use super::key::{RegionKey, dir};
 use crate::world::colormap;
+use crate::world::digs::tinted;
+use crate::world::mesh::{chunk_colours, leaf_coord};
 use crate::world::shapes::srgb;
-use crate::world::{Globe, Reading, Surface};
+use crate::world::{CHUNK_SIZE, Globe, Surface, Terrain};
 
 /// sRGB colour of the soil under the surface: the colour dug craters are tinted toward.
 const SOIL_RGB: (f32, f32, f32) = (0.24, 0.19, 0.14);
 
-/// First 2 m cell painted along each axis, one past the low edge of the region.
-const FIRST: i32 = -1;
-
-/// Last 2 m cell painted along each axis, one past the high edge of the region.
-const LAST: i32 = 32;
-
-/// Cells painted along each axis.
-const SIDE: i32 = LAST - FIRST + 1;
+/// 2 m cells along each side of a region.
+const CELLS: usize = 32;
 
 /// The colour lookups of the ground of a region.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Paint {
-    /// The colour of the top of each 2 m cell.
-    tops: Vec<[f32; 2]>,
+    /// The colours of the two triangles of each 2 m cell, cell `(i, j)` at `i * 32 + j`.
+    tops: Vec<[[f32; 2]; 2]>,
     /// The colour of soil.
     soil: [f32; 2],
     /// The colour of the stone of the planet.
@@ -37,46 +36,45 @@ fn lookup(rgb: (f32, f32, f32)) -> [f32; 2] {
     colormap::uv(srgb(rgb.0, rgb.1, rgb.2))
 }
 
-/// Returns the colour of the land over 2 m cell `(i, j)` of region `key` of `globe`, whose original
-/// heights `land` gives at metres from the low corner of the region.
-fn top(
-    globe: &Globe,
-    key: RegionKey,
-    land: &dyn Fn(f32, f32) -> f32,
-    (i, j): (i32, i32),
-) -> [f32; 2] {
-    let (x, z) = (i as f32 * 2.0 + 1.0, j as f32 * 2.0 + 1.0);
-    let way = dir(
-        key,
-        globe.leaf_level(),
-        f64::from(i * 4 + 2),
-        f64::from(j * 4 + 2),
-    );
-    let rise = Vec2::new(
-        land(x + 1.0, z) - land(x - 1.0, z),
-        land(x, z + 1.0) - land(x, z - 1.0),
-    );
-    let reading = Reading {
-        height: land(x, z),
-        slope: rise.length() * 0.5,
-    };
-    let biome = globe.biome(way);
-    let locale = globe.locale(way);
-    let bed = globe.mark(way, 0.0);
-    let (rgb, _) = globe
-        .lands()
-        .colour(reading, [biome; 2], Some(&locale), bed);
-    lookup(rgb)
+/// Returns the view the leaf chunk of region `key` of `globe` is built in, and its coordinate there.
+pub(super) fn leaf(globe: &Arc<Globe>, key: RegionKey) -> (Terrain, IVec2) {
+    let id = key.id(globe.leaf_level());
+    let face = Terrain::on(globe.clone(), globe.face_chart(id.face));
+    let view = face.home(leaf_coord(&face, id), CHUNK_SIZE).view;
+    let coord = leaf_coord(&view, id);
+    (view, coord)
 }
 
-/// Paints region `key` of `globe`, whose original heights `land` gives at metres from its low corner.
-pub fn paint(globe: &Globe, key: RegionKey, land: &dyn Fn(f32, f32) -> f32) -> Paint {
-    let cells = (FIRST..=LAST).flat_map(|i| (FIRST..=LAST).map(move |j| (i, j)));
-    let tops = cells.map(|cell| top(globe, key, land, cell)).collect();
-    let middle = dir(key, globe.leaf_level(), 64.0, 64.0);
-    let rock = globe
-        .lands()
-        .rgb(Surface::Rock, globe.biome(middle), land(32.0, 32.0));
+/// Returns how deep the craters dug the deepest corner of triangle `half` of 2 m cell `(i, j)`, from
+/// `crater`, the crater depth at each 2 m vertex: what a chunk tints that triangle by.
+fn peak(crater: &dyn Fn(usize, usize) -> f32, (i, j, half): (usize, usize, usize)) -> f32 {
+    let corners = [
+        [(i, j), (i, j + 1), (i + 1, j)],
+        [(i + 1, j), (i, j + 1), (i + 1, j + 1)],
+    ];
+    corners[half]
+        .iter()
+        .map(|(a, b)| crater(*a, *b))
+        .fold(0.0, f32::max)
+}
+
+/// Paints region `key` of `globe` from the heights its leaf chunk draws, `dug`, row `i` along x, the
+/// crater depth at each 2 m vertex, `crater`, and the height of its middle, `middle`.
+pub fn paint(
+    globe: &Arc<Globe>,
+    key: RegionKey,
+    (dug, crater): (&[Vec<f32>], &dyn Fn(usize, usize) -> f32),
+    middle: f32,
+) -> Paint {
+    let (view, coord) = leaf(globe, key);
+    let colours = chunk_colours(&view, coord, dug);
+    let top = |(k, pair): (usize, &[[f32; 4]; 2])| {
+        let (i, j) = (k / CELLS, k % CELLS);
+        [0, 1].map(|half| tinted(colormap::uv(pair[half]), peak(crater, (i, j, half))))
+    };
+    let tops = colours.iter().enumerate().map(top).collect();
+    let way = dir(key, globe.leaf_level(), 64.0, 64.0);
+    let rock = globe.lands().rgb(Surface::Rock, globe.biome(way), middle);
     Paint {
         tops,
         soil: lookup(SOIL_RGB),
@@ -85,13 +83,15 @@ pub fn paint(globe: &Globe, key: RegionKey, land: &dyn Fn(f32, f32) -> f32) -> P
 }
 
 impl Paint {
-    /// Returns the colour lookup of material `stuff` at `(i, j)` in 2 m cells from the low corner.
-    pub fn of(&self, stuff: u8, i: f32, j: f32) -> [f32; 2] {
+    /// Returns the colour lookup of material `stuff` at `(x, z)` in 2 m cells from the low corner: for
+    /// the top, the colour of the 2 m triangle under that point.
+    pub fn of(&self, stuff: u8, x: f32, z: f32) -> [f32; 2] {
         match stuff {
             matter::TOP => {
-                let (i, j) = (i.floor() as i32, j.floor() as i32);
-                let (i, j) = (i.clamp(FIRST, LAST) - FIRST, j.clamp(FIRST, LAST) - FIRST);
-                self.tops[(i * SIDE + j) as usize]
+                let last = (CELLS - 1) as f32;
+                let (i, j) = (x.floor().clamp(0.0, last), z.floor().clamp(0.0, last));
+                let half = usize::from((x - i) + (z - j) > 1.0);
+                self.tops[i as usize * CELLS + j as usize][half]
             }
             matter::SOIL => self.soil,
             _ => self.stone,

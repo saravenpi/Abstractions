@@ -14,11 +14,12 @@ use super::key::RegionKey;
 use super::lit::{Job, Landed, Lit, mesh_all, meshed, warmed};
 use super::live::Live;
 use super::op::Op;
+use super::paint::leaf;
 use super::store::Vox;
 use crate::world::globe::ChunkId;
-use crate::world::mesh::{Frame, leaf_coord};
+use crate::world::mesh::Frame;
 use crate::world::scatter::chunk_center;
-use crate::world::{CHUNK_SIZE, Chunks, Globe, Planet, Terrain};
+use crate::world::{Chunks, Globe, Planet};
 
 /// Asks the chunk of a leaf to cut its height field again: the footprint of its region grew.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
@@ -27,10 +28,8 @@ pub struct Recut(pub ChunkId);
 /// Returns where the lattice of region `key` of `globe` lies: in the frame its chunk is built in.
 pub fn site_of(globe: &Arc<Globe>, key: RegionKey) -> Site {
     let level = globe.leaf_level();
-    let id = key.id(level);
-    let face = Terrain::on(globe.clone(), globe.face_chart(id.face));
-    let view = face.home(leaf_coord(&face, id), CHUNK_SIZE).view;
-    let frame = Frame::at(&view, chunk_center(leaf_coord(&view, id)));
+    let (view, coord) = leaf(globe, key);
+    let frame = Frame::at(&view, chunk_center(coord));
     Site {
         key,
         level,
@@ -58,7 +57,9 @@ pub fn warm(mut lit: ResMut<Lit>, vox: Res<Vox>, planet: Res<Planet>, chunks: Re
             continue;
         }
         let (globe, body, region, key) = (planet.globe.clone(), planet.body, region.clone(), *key);
-        let task = pool.spawn(async move { warmed(&globe, body, &region, site_of(&globe, key)) });
+        let feet = vox.feet(body, key);
+        let task =
+            pool.spawn(async move { warmed(&globe, body, (&region, feet), site_of(&globe, key)) });
         lit.jobs.push(Job::Warm(key, task));
     }
 }
@@ -69,21 +70,23 @@ fn struck(ops: &[Op], from: usize) -> Option<IVec3> {
     Some(holding((newest.0 + newest.1) / 2))
 }
 
-/// Brings living region `key` up to `vox`: the brick the newest op hit, or every brick when the
-/// footprint grew, meshed now, the others queued. Returns nothing when it must be brought to life again.
+/// Brings living region `key` up to `vox`: the brick the newest op hit, or every brick when its
+/// footprint or one beside it grew, meshed now, the others queued. Returns nothing when it must be
+/// brought to life again.
 fn mend_one(
     lit: &mut Lit,
     kit: &mut Kit,
     (vox, key): (&Vox, RegionKey),
     recut: &mut MessageWriter<Recut>,
 ) -> Option<()> {
-    let region = vox.region(lit.body?, key)?;
+    let (region, feet) = (vox.region(lit.body?, key)?, vox.feet(lit.body?, key));
     let live = lit.regions.get_mut(&key)?;
-    if live.applied == region.ops.len() && live.foot == region.foot {
+    if live.applied == region.ops.len() && live.feet == feet {
         return Some(());
     }
-    let (hit, grown) = (struck(&region.ops, live.applied), live.foot != region.foot);
-    let dirty = live.catch_up(region)?;
+    let (hit, grown) = (struck(&region.ops, live.applied), live.feet != feet);
+    let cut = live.foot != region.foot;
+    let dirty = live.catch_up((region, feet))?;
     let now = |brick: &IVec3| grown || Some(*brick) == hit;
     let (now, later): (Vec<IVec3>, Vec<IVec3>) = dirty.into_iter().partition(now);
     let shown = lit.shown.entry(key).or_default();
@@ -92,7 +95,7 @@ fn mend_one(
         kit.install(shown, (brick, meshed(&live.view(brick), &live.site, brick)));
     }
     queue(&mut lit.jobs, live, (key, later));
-    if grown {
+    if cut {
         recut.write(Recut(key.id(live.site.level)));
     }
     Some(())

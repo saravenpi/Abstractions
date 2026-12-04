@@ -11,7 +11,7 @@ use super::brick::{Brick, origin};
 use super::embed::Site;
 use super::op::Op;
 use super::region::{Region, columns, holds};
-use super::tune::{BRICK, PAD};
+use super::tune::{BRICK, COLUMNS, PAD};
 use super::view::{View, replayed};
 use crate::universe::BodyId;
 use crate::world::Globe;
@@ -32,6 +32,8 @@ pub struct Live {
     pub craters: usize,
     /// The footprint the bricks cover.
     pub foot: u64,
+    /// The footprints of the region and of the regions around it the bricks were meshed against.
+    pub feet: [u64; 9],
 }
 
 /// Returns true when the points brick `brick` is meshed from reach into the box from `low` to `high`.
@@ -63,8 +65,14 @@ fn range(base: &Base, ops: &[Op], column: IVec2) -> (i32, i32) {
 }
 
 impl Live {
-    /// Builds region `key` of `body` on `globe` at `site`, with every brick of its footprint.
-    pub fn warm(globe: &Globe, body: BodyId, region: &Region, site: Site) -> Self {
+    /// Builds region `key` of `body` on `globe` at `site`, with every brick of its footprint, meshed
+    /// against footprints `feet` of the region and the regions around it.
+    pub fn warm(
+        globe: &Arc<Globe>,
+        body: BodyId,
+        (region, feet): (&Region, [u64; 9]),
+        site: Site,
+    ) -> Self {
         let craters = region.craters(body);
         let base = Arc::new(Base::of(globe, site.key, &craters));
         let ops: Vec<Op> = region
@@ -81,6 +89,7 @@ impl Live {
             applied: region.ops.len(),
             craters: craters.len(),
             foot: region.foot,
+            feet,
         };
         live.fill();
         live
@@ -104,9 +113,10 @@ impl Live {
         made
     }
 
-    /// Brings the bricks up to the log and the footprint of `region`, and returns the bricks to mesh
-    /// again, or nothing when its craters changed and the region must be warmed again.
-    pub fn catch_up(&mut self, region: &Region) -> Option<HashSet<IVec3>> {
+    /// Brings the bricks up to the log and the footprint of `region` and footprints `feet` of the regions
+    /// around it, and returns the bricks to mesh again, or nothing when its craters changed and the region
+    /// must be warmed again.
+    pub fn catch_up(&mut self, (region, feet): (&Region, [u64; 9])) -> Option<HashSet<IVec3>> {
         if region.ops.iter().filter(|op| op.shape().is_none()).count() != self.craters {
             return None;
         }
@@ -118,11 +128,17 @@ impl Live {
             Arc::make_mut(&mut self.ops).push(*op);
             dirty.extend(self.apply(op));
         }
-        let grown = region.foot & !self.foot;
-        self.foot = region.foot;
-        self.applied = region.ops.len();
+        let by = |at: usize| IVec2::new(at as i32 / 3 - 1, at as i32 % 3 - 1) * COLUMNS;
+        let moved =
+            (0..9).flat_map(|at| columns(self.feet[at] ^ feet[at]).map(move |c| c + by(at)));
+        let moved: Vec<IVec2> = moved.collect();
+        (self.foot, self.feet, self.applied) = (region.foot, feet, region.ops.len());
         dirty.extend(self.fill());
-        let near = |key: &&IVec3| columns(grown).any(|c| (key.xz() - c).abs().max_element() <= 1);
+        let near = |key: &&IVec3| {
+            moved
+                .iter()
+                .any(|c| (key.xz() - *c).abs().max_element() <= 1)
+        };
         dirty.extend(self.bricks.keys().filter(near).copied().collect::<Vec<_>>());
         Some(
             dirty
@@ -150,7 +166,7 @@ impl Live {
 
     /// Returns what the mesher reads to mesh brick `brick`.
     pub fn view(&self, brick: IVec3) -> View {
-        View::around((&self.base, &self.ops, self.foot), &self.bricks, brick)
+        View::around((&self.base, &self.ops, self.feet), &self.bricks, brick)
     }
 
     /// Returns the distance and the material of lattice point `p`.

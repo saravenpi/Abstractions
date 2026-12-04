@@ -7,7 +7,7 @@ use super::contour::contour;
 use super::cut::cuts_cell;
 use super::region::columns;
 use super::rig::{dug, globe, middle};
-use super::tune::BRICK;
+use super::tune::{BRICK, CELL};
 use crate::world::digs::Digs;
 use crate::world::mesh::{chunk_heights, leaf_coord};
 use crate::world::{CHUNK_SIZE, Terrain};
@@ -38,7 +38,7 @@ fn seam() -> (Vec<Vec3>, u64, Vec<Vec<f32>>, Vec<f32>) {
     let drawn = chunk_heights(&view, leaf_coord(&view, id), 1);
     let land = (0..=32).flat_map(|i| (0..=32).map(move |j| (i, j)));
     let land = land
-        .map(|(i, j)| live.base.land((i * 4) as f32, (j * 4) as f32))
+        .map(|(i, j)| live.base.floor((i * 4) as f32, (j * 4) as f32) * CELL)
         .collect();
     (on, live.foot, drawn, land)
 }

@@ -64,6 +64,15 @@ pub(super) fn vertex_depths(
     )
 }
 
+/// Returns colour lookup `uv` of a facet whose deepest corner a crater dug `peak` metres, tinted toward
+/// exposed soil as a dug chunk facet is: unchanged when the facet is barely dug.
+pub fn tinted(uv: [f32; 2], peak: f32) -> [f32; 2] {
+    if peak <= 0.04 {
+        return uv;
+    }
+    blend_uv(uv, (peak / 1.6).clamp(0.22, 0.65))
+}
+
 /// Updates facet UVs on `mesh` wherever `depths` indicate freshly dug craters.
 pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32]) {
     let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute_mut(Mesh::ATTRIBUTE_UV_0)
@@ -73,11 +82,8 @@ pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32]) {
     for (tri_idx, tri) in uvs.as_chunks_mut::<3>().0.iter_mut().enumerate() {
         let base = tri_idx * 3;
         let peak = depths[base].max(depths[base + 1]).max(depths[base + 2]);
-        if peak <= 0.04 {
-            continue;
+        if peak > 0.04 {
+            tri.fill(tinted(tri[0], peak));
         }
-        let mix = (peak / 1.6).clamp(0.22, 0.65);
-        let tinted = blend_uv(tri[0], mix);
-        tri.fill(tinted);
     }
 }

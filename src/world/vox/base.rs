@@ -2,12 +2,14 @@
 //! by the craters the region took in. Lying on those triangles is what makes the seam with the chunk
 //! mesh exact.
 
+use std::sync::Arc;
+
 use bevy::prelude::*;
 
 use super::brick::matter;
 use super::key::{RegionKey, dir};
 use super::paint::{Paint, paint};
-use super::tune::{CELL, SOIL, STEPS, TOPSOIL, UNDUG};
+use super::tune::{CELL, SOIL, STEPS, TOPSOIL};
 use crate::world::Globe;
 use crate::world::digs::{DigStamp, crater_depth};
 use crate::world::globe::Grain;
@@ -27,9 +29,7 @@ const STEP: f32 = 2.0;
 /// The heights of the 2 m grid over a region and one vertex around it, and the colours of its cells.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Base {
-    /// Heights of the original ground, in metres above sea level.
-    land: Vec<f32>,
-    /// Heights once the craters of the region are taken out.
+    /// Heights of the ground once the craters of the region are taken out, in metres above sea level.
     dug: Vec<f32>,
     /// The colours ground is drawn in.
     paint: Paint,
@@ -55,10 +55,10 @@ fn lerp(grid: &[f32], x: f32, z: f32) -> f32 {
     }
 }
 
-/// Returns the material of solid ground `depth` metres under the original ground, in a column the
-/// craters lowered by `crater` metres.
-fn matter_at(depth: f32, crater: f32) -> u8 {
-    if depth < TOPSOIL && crater < UNDUG {
+/// Returns the material of solid ground `depth` metres under the ground the region starts from: the
+/// surface the chunk mesh draws, craters included, so a crater floor keeps the colour the chunk gives it.
+fn matter_at(depth: f32) -> u8 {
+    if depth < TOPSOIL {
         matter::TOP
     } else if depth < SOIL {
         matter::SOIL
@@ -69,7 +69,7 @@ fn matter_at(depth: f32, crater: f32) -> u8 {
 
 impl Base {
     /// Reads the base of region `key` of `globe` with the craters `craters` taken out.
-    pub fn of(globe: &Globe, key: RegionKey, craters: &[DigStamp]) -> Self {
+    pub fn of(globe: &Arc<Globe>, key: RegionKey, craters: &[DigStamp]) -> Self {
         let (level, radius) = (globe.leaf_level(), globe.radius());
         let mut land = Vec::with_capacity((SIDE * SIDE) as usize);
         let mut dug = Vec::with_capacity((SIDE * SIDE) as usize);
@@ -79,8 +79,13 @@ impl Base {
             land.push(height);
             dug.push(height - crater_depth(craters, way, radius));
         }
-        let paint = paint(globe, key, &|x, z| lerp(&land, x, z));
-        Self { land, dug, paint }
+        let grid: Vec<Vec<f32>> = (0..=32)
+            .map(|i| (0..=32).map(|j| dug[at(i, j)]).collect())
+            .collect();
+        let crater =
+            |i: usize, j: usize| land[at(i as i32, j as i32)] - dug[at(i as i32, j as i32)];
+        let paint = paint(globe, key, (&grid, &crater), lerp(&land, 32.0, 32.0));
+        Self { dug, paint }
     }
 
     /// Returns the height of the ground the region starts from at `(x, z)` cells, in cells.
@@ -88,21 +93,15 @@ impl Base {
         lerp(&self.dug, x * CELL, z * CELL) / CELL
     }
 
-    /// Returns the height of the original ground at `(x, z)` cells, in metres.
-    #[cfg(test)]
-    pub fn land(&self, x: f32, z: f32) -> f32 {
-        lerp(&self.land, x * CELL, z * CELL)
-    }
-
     /// Returns the distance and the material of lattice point `p` before any op.
     pub fn sample(&self, p: IVec3) -> (i8, u8) {
         let (x, z) = (p.x as f32 * CELL, p.z as f32 * CELL);
-        let (land, dug) = (lerp(&self.land, x, z), lerp(&self.dug, x, z));
+        let dug = lerp(&self.dug, x, z);
         let y = p.y as f32 * CELL;
         let steps = ((y - dug) / CELL * STEPS as f32)
             .round()
             .clamp(-127.0, 127.0);
-        (steps as i8, matter_at(land - y, land - dug))
+        (steps as i8, matter_at(dug - y))
     }
 
     /// Returns the colour lookup a vertex of material `stuff` at `(x, z)` cells is drawn with.

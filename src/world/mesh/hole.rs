@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::style::Style;
-use super::tris::fill;
+use super::tris::fill_to;
 use super::{GRID_POINTS, Lod, Span, cover, dithered, patch_above, wrap};
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::lands::Verdure;
@@ -29,16 +29,17 @@ fn holes(
     }
 }
 
-/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle
-/// biome dither, leaving out at the finest level the cells of a cave mouth and of footprint `foot`.
-/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
-pub fn chunk_mesh_cut(
+/// Builds the flat mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a
+/// per-triangle biome dither, leaving out at the finest level the cells of a cave mouth and of footprint
+/// `foot`, and returns it with the colours of the two triangles of every cell, cell `(i, j)` at
+/// `i * cells + j`, those left out included.
+fn drawn(
     terrain: &Terrain,
     coord: IVec2,
     heights: &[Vec<f32>],
     lod: Lod,
     foot: u64,
-) -> Mesh {
+) -> (FlatMesh, Vec<[[f32; 4]; 2]>) {
     let span = Span::leaf(terrain, coord, (GRID_POINTS - 1) / lod.stride());
     let lands = terrain.globe().lands();
     let style = Style::chunk(lod, span.step(), lands);
@@ -60,10 +61,30 @@ pub fn chunk_mesh_cut(
     let read = |w: Vec2| cover::at((&carpet, &spread), w);
     let thick = (carpet.is_some() || spread.is_some()).then_some(&read as &dyn Fn(Vec2) -> f32);
     let holed = holes(terrain, coord, lod, (span.step(), foot));
-    fill(&mut mesh, &patch, (style, turf), &|i, j| {
+    let colours = fill_to(&mut mesh, (&patch, None), (style, turf), &|i, j| {
         let mut cell = dithered(terrain, &span, (i, j), thick);
         cell.hole = [holed(i, j); 2];
         cell
     });
-    mesh.into_mesh()
+    (mesh, colours)
+}
+
+/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle
+/// biome dither, leaving out at the finest level the cells of a cave mouth and of footprint `foot`.
+/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
+pub fn chunk_mesh_cut(
+    terrain: &Terrain,
+    coord: IVec2,
+    heights: &[Vec<f32>],
+    lod: Lod,
+    foot: u64,
+) -> Mesh {
+    drawn(terrain, coord, heights, lod, foot).0.into_mesh()
+}
+
+/// Returns the colours the finest mesh of chunk `coord` gives the two triangles of each 2 m cell over
+/// its full grid of `heights`, cell `(i, j)` at `i * 32 + j`: what a region drawing that ground paints
+/// it with.
+pub fn chunk_colours(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Vec<[[f32; 4]; 2]> {
+    drawn(terrain, coord, heights, Lod::Near, 0).1
 }

@@ -29,6 +29,21 @@ pub fn holds(foot: u64, column: IVec2) -> bool {
     bit(column).is_some_and(|bit| foot & bit != 0)
 }
 
+/// Returns the side of a region that brick column `column`, counted from its low corner, lies on, as
+/// an index into the footprints of the regions around it: `(x + 1) * 3 + z + 1` for the region `(x, z)`
+/// leaves away, `4` for its own. Nothing past the regions around it.
+pub fn side(column: IVec2) -> Option<usize> {
+    let by = column.div_euclid(IVec2::splat(COLUMNS));
+    (by.abs().max_element() <= 1).then(|| ((by.x + 1) * 3 + by.y + 1) as usize)
+}
+
+/// Returns true when footprints `feet` of a region and the regions around it, as [`side`] orders them,
+/// draw brick column `column`, counted from the low corner of the region.
+pub fn opens(feet: &[u64; 9], column: IVec2) -> bool {
+    let local = column.rem_euclid(IVec2::splat(COLUMNS));
+    side(column).is_some_and(|at| holds(feet[at], local))
+}
+
 /// Returns every brick column of footprint `foot`.
 pub fn columns(foot: u64) -> impl Iterator<Item = IVec2> {
     let all = (0..COLUMNS).flat_map(|x| (0..COLUMNS).map(move |z| IVec2::new(x, z)));

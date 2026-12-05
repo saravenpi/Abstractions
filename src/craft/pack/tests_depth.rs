@@ -48,6 +48,19 @@ fn a_dig_at_the_limit_is_refused_for_depth_and_siderite_for_hardness() {
     assert_eq!(refusal(100.0, 5, mineral_tier(Mineral::Lonsdaleite)), None);
 }
 
+/// Lonsdaleite breaks under a corundum pick, but its veins start 9 m down, under the 8.5 m that pick
+/// digs to: the dig is refused for its depth, and only a tier 5 pick, which digs without limit,
+/// reaches them.
+#[test]
+fn lonsdaleite_lies_under_the_reach_of_the_corundum_pick() {
+    let (start, _) = Mineral::Lonsdaleite.seam().expect("a seam");
+    let need = mineral_tier(Mineral::Lonsdaleite);
+    assert_eq!((start, need), (9.0, 4));
+    assert!(start > dig_depth_limit(4) && start < dig_depth_limit(5));
+    assert_eq!(refusal(start, 4, need), Some(depth_refusal(4)));
+    assert_eq!(refusal(start, 5, need), None);
+}
+
 /// A robot at the bottom of a 3 m shaft with bare hands digs the wall above its soles, whatever the
 /// depth, and not the floor or the foot of the wall: a dig rises when the whole hole it carves, 0.6 m
 /// around the blow of a hand, lies at or above the soles. With no robot the gate holds.

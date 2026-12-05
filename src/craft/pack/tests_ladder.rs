@@ -13,7 +13,7 @@ use crate::craft::build::catalog::{BlueprintOutput, HAND, catalog};
 use crate::craft::build::catalog_ore::made_of;
 use crate::craft::matter::{Material, Mineral};
 use crate::craft::wield::{Held, Hold};
-use crate::universe::PlanetRecord;
+use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::rocks::stage::worlds;
 
 /// Deepest a test digs, in metres: deeper than every seam starts.
@@ -112,7 +112,10 @@ fn a_head_cut_from_an_animal_is_at_most_a_stone_pick() {
 }
 
 /// On every class of solid world the picks climb from bare hands, each made of what the one before
-/// breaks, to a tier that breaks and reaches every stone of that world.
+/// breaks, to a tier that breaks and reaches every stone of that world but lonsdaleite, whose veins
+/// start 9 m down, under the reach of the corundum pick. The moissanite pick reaches them: a lava,
+/// desert or barren world makes it from its own ground, and an ice world, which has lonsdaleite and
+/// no moissanite, needs it brought from another world.
 #[test]
 fn the_pick_ladder_climbs_from_bare_hands_on_every_world() {
     let picks = picks();
@@ -133,7 +136,9 @@ fn the_pick_ladder_climbs_from_bare_hands_on_every_world() {
         }
         assert!(tier >= 4, "{:?} tops out at tier {tier}", world.class);
         let all = reach(&world, 5);
-        assert_eq!(reach(&world, tier), all, "{:?} at tier {tier}", world.class);
+        let short = usize::from(world.class == PlanetClass::Ice);
+        let own = reach(&world, tier).len();
+        assert_eq!(own + short, all.len(), "{:?} at tier {tier}", world.class);
         let present = Mineral::ALL
             .into_iter()
             .filter(|m| m.lies_on(&world) || m.mined_on(&world, DEEPEST));

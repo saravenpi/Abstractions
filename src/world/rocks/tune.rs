@@ -87,7 +87,9 @@ const SOLID: &[PlanetClass] = &[
 /// The underground seams: the shallowest depth in metres a vein of each ore starts at, and the
 /// classes of world it lies under. Copper, quartz, siderite and corundum lie under every solid world,
 /// so the pickaxe ladder climbs on any of them: copper lies 0.6 m down where a stone pick reaches,
-/// siderite 2 m where a copper pick reaches, corundum 3.5 m where a siderite pick reaches.
+/// siderite 2 m where a copper pick reaches, corundum 3.5 m where a siderite pick reaches. Lonsdaleite
+/// lies 9 m down, under the 8.5 m a corundum pick digs to, so only the moissanite pick, which digs
+/// without limit, reaches its veins.
 pub const SEAMS: [(Mineral, f32, &[PlanetClass]); 16] = [
     (Mineral::Copper, 0.6, SOLID),
     (Mineral::Quartz, 1.0, SOLID),
@@ -146,7 +148,7 @@ pub const SEAMS: [(Mineral, f32, &[PlanetClass]); 16] = [
     ),
     (
         Mineral::Lonsdaleite,
-        7.5,
+        9.0,
         &[
             PlanetClass::Desert,
             PlanetClass::Ice,
@@ -162,7 +164,7 @@ pub const OUTCROP_ROOT: f32 = 0.9;
 
 /// How often a vein of each stone turns up where it can, unitless weights of the pick among the
 /// veins open at a depth: common rock most, the deep crystals least, so a lonsdaleite vein is about
-/// one in fifty of the veins open at 7.5 m and not one in twenty. The ores the pickaxe ladder climbs
+/// one in fifty of the veins open at 9 m and not one in twenty. The ores the pickaxe ladder climbs
 /// on are kept findable on the home world, where a vein holds one mineral over [`VEIN_METRES`]:
 /// copper is one vein in five at 0.7 m, siderite one in sixteen at 2 m and corundum one in twenty-six
 /// at 3.5 m, so the tunnel that finds the next rung is some hundreds of metres long and not a

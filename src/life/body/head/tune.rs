@@ -115,14 +115,11 @@ pub const EYE_SHRINK: f32 = 0.35;
 pub const EYE_RANGE: (f32, f32) = (0.85, 1.2);
 
 /// Smallest and largest radius of an eye over the height of the head: an eye is never under about a
-/// quarter of the head height across, so it reads from afar, and never over 0.44 of it. Large eyes set
+/// quarter of the head height across, so it reads from afar, and never over 0.38 of it: with its lids
+/// the eye that shows is then under a third of the head height, and no frog's. Large eyes set
 /// low in a large domed head read as an infant (Lorenz 1943, the baby schema), so an adult keeps them
 /// under that.
-pub const EYE_SPAN: (f32, f32) = (0.14, 0.22);
-
-/// Size of an eye over the one the light of its star and its hours give it, unitless: drawn larger
-/// than life, since a face is found by its eyes.
-pub const EYE_GROWN: f32 = 1.15;
+pub const EYE_SPAN: (f32, f32) = (0.14, 0.19);
 
 /// Most radius of an eye over the width of its head, unitless.
 pub const EYE_WIDE: f32 = 0.34;

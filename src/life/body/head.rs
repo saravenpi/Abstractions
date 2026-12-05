@@ -19,8 +19,7 @@ use bevy::math::{Quat, Vec3};
 
 use self::mouth::{beak, frill, gland, jaw, sieve};
 use self::tune::{
-    BOXY, CROWN, EYE_GROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, EYE_WIDE, FACE_SIZE, HORNED, NASAL,
-    NUB,
+    BOXY, CROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, EYE_WIDE, FACE_SIZE, HORNED, NASAL, NUB,
 };
 use super::fine::skull::Skull;
 use super::frame::{aim, frame};
@@ -71,7 +70,7 @@ fn eyes(m: &mut Make, head: u8, skull: &Skull) {
     }
     let size = 2.0 * skull.half;
     let shrink = (m.t.size / FACE_SIZE).powf(-EYE_SHRINK);
-    let plain = EYE_GROWN * m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1);
+    let plain = m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1);
     let share = plain.clamp(EYE_SPAN.0, EYE_SPAN.1);
     let radius = (share * size.y).min(EYE_WIDE * size.x);
     let (along, turn) = match m.guild {

@@ -7,7 +7,7 @@ use bevy::math::Vec3;
 use super::Look;
 use super::math::{ease, luma, shade, toward};
 use super::sheet::Skin;
-use super::tune::{BROW, DARK_FACE, EYEBALL, LID_LINE, LID_OPEN, LID_RIM, LID_RING};
+use super::tune::{BROW, DARK_FACE, EYE_SUNK, EYEBALL, LID_LINE, LID_OPEN, LID_RIM, LID_RING};
 use crate::life::Guild;
 use crate::life::body::{Part, PartKind};
 
@@ -91,7 +91,7 @@ pub fn gaze(look: &Look, index: usize) -> Gaze {
         .reject_from(axis)
         .normalize_or(axis.any_orthonormal_vector());
     Gaze {
-        heart: -axis * 0.15 * eye.size.x,
+        heart: -axis * EYE_SUNK * eye.size.x,
         axis,
         up,
         side: axis.cross(up),

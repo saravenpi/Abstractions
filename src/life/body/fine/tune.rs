@@ -207,7 +207,11 @@ pub const DARK_FACE: f32 = 0.18;
 pub const LID_RING: f32 = 0.8;
 
 /// Radius of the eyeball over the width of its eye part, unitless. The plain ball drawn from afar is 0.5.
-pub const EYEBALL: f32 = 0.45;
+pub const EYEBALL: f32 = 0.42;
+
+/// How far behind the middle of its eye part the middle of the eyeball lies, over the width of that
+/// part, unitless: the eye sits in its socket and does not bulge.
+pub const EYE_SUNK: f32 = 0.2;
 
 /// Radius of the painted rim of the lids over the radius of the eyeball, on a pale and on a dark face.
 pub const LID_RIM: (f32, f32) = (1.13, 1.2);

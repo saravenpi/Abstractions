@@ -18,6 +18,10 @@ use crate::life::body::{Body, Locomotion};
 /// One walking skeleton in this many grows its hide, to keep the test short.
 const EVERY: usize = 12;
 
+/// Least weight of a point on a part for the point to count as following it: a few hundredths of a
+/// point move it by less than the hide shows.
+const HELD: f32 = 0.1;
+
 /// Returns the bones of `body` between its part `bone` and its torso, the nearest first.
 fn between(body: &Body, bone: u8) -> impl Iterator<Item = u8> + '_ {
     let up = |&p: &u8| body.parts[usize::from(p)].parent;
@@ -36,7 +40,7 @@ fn webbed(body: &Body, hide: &Hide) -> Option<(usize, [u16; 4], [f32; 4])> {
     pairs
         .map(|(i, (joints, weights))| (i, *joints, *weights))
         .find(|(_, joints, weights)| {
-            let on = |part: u8| (0..4).any(|s| weights[s] > 0.0 && joints[s] == u16::from(part));
+            let on = |part: u8| (0..4).any(|s| weights[s] >= HELD && joints[s] == u16::from(part));
             let skips = |&end: &u8| on(end) && between(body, end).any(|p| !on(p));
             on(0) && ends.iter().any(skips)
         })

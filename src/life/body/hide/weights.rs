@@ -16,7 +16,7 @@ use bevy::math::Vec3;
 
 use super::field::Field;
 use super::solid::Solid;
-use super::tune::SPREAD;
+use super::tune::{FAINT, SPREAD};
 
 /// Joint indices and weights of one point: four parts, heaviest first, weights summing to 1.
 pub type Weight = ([u16; 4], [f32; 4]);
@@ -56,7 +56,8 @@ fn link(solids: &[Solid], a: usize, b: usize) -> Option<f32> {
 
 /// Fills `picks` with the parts a point shares itself among, and their unscaled weights: the part of
 /// its nearest solid `first` of `field`, and the parts it is linked to (see [`link`]), by the
-/// distances `near` from the point to every solid.
+/// distances `near` from the point to every solid. A part that would hold under [`FAINT`] of the
+/// point is left out.
 fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>) {
     let solids = &field.solids;
     let floor = 2.0 * field.grid.cell;
@@ -74,6 +75,8 @@ fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>
     picks.retain(|(_, w)| *w > 0.0);
     picks.sort_by(|a, b| b.1.total_cmp(&a.1));
     picks.truncate(4);
+    let total: f32 = picks.iter().map(|(_, w)| w).sum();
+    picks.retain(|(_, w)| *w >= FAINT * total);
 }
 
 /// Returns the weight of the point `p` on the parts of `field`, with `near` and `picks` as scratch.

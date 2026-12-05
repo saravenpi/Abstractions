@@ -40,8 +40,17 @@ pub const FAR_TRIANGLES: usize = 2_400;
 /// Thinnest a solid part is drawn, in cells of the grid: thinner ones would fall between samples.
 pub const THINNEST: f32 = 1.5;
 
-/// Shortest body in metres that grows a hide. Smaller animals keep the meshes of their parts.
-pub const SHORTEST: f32 = 0.3;
+/// Shortest body in metres that grows a hide: under it an animal is a speck at any distance it is
+/// drawn from, and keeps the meshes of its parts.
+pub const SHORTEST: f32 = 0.05;
+
+/// Body length in metres under which a near hide is grown on [`SMALL_CELLS`]: a swarm member or an
+/// insect is many and small on screen, so it gets fewer triangles than a large animal.
+pub const SMALL: f32 = 0.3;
+
+/// Cells of the grid along the body length of the near hide of a body shorter than [`SMALL`]: about
+/// 8 mm on a 0.3 m animal, still some 20 cells across its trunk.
+pub const SMALL_CELLS: f32 = 36.0;
 
 /// Most corners of the grid of one hide, a cap on its build time for a tall or wide body.
 pub const MOST_CORNERS: usize = 160_000;

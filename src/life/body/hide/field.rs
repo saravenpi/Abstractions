@@ -8,7 +8,9 @@ use super::Grain;
 use super::blend::{share, smooth};
 use super::grid::{Grid, corner};
 use super::solid::Solid;
-use super::tune::{FAR_CELLS, MASS_BLEND, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, THINNEST};
+use super::tune::{
+    FAR_CELLS, MASS_BLEND, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, SMALL, SMALL_CELLS, THINNEST,
+};
 use crate::life::body::{Body, Locomotion, Mass, Part, PartKind, ShapeKind, frames};
 
 /// The solid parts of a body and the grid that samples them.
@@ -23,15 +25,17 @@ pub struct Field {
 }
 
 /// Returns whether `part` of a body that moves by `moves` is drawn by the hide of grain `grain`: the
-/// trunk, the neck, the tail, the limbs and the segments, the lobes of a slime; the head and the jaw
-/// too from afar, where teeth and lids do not read. Eyes, horns, plates, crystals, antennae, wings,
-/// fins and the gland on a head stay rigid pieces.
+/// trunk, the neck, the tail, the limbs, the segments, the bell of a jelly, the lobes of a slime and
+/// the core of a crystal; the head and the jaw too from afar, where teeth and lids do not read. Eyes,
+/// horns, plates, the prisms of a crystal, antennae, wings, fins and the gland on a head stay rigid
+/// pieces.
 pub fn drawn(part: &Part, grain: Grain, moves: Locomotion) -> bool {
     let kind = match part.kind {
         PartKind::Torso | PartKind::Pelvis | PartKind::Neck | PartKind::Tail => true,
         PartKind::Thigh | PartKind::Shin | PartKind::Foot => true,
-        PartKind::Segment | PartKind::Tentacle => true,
+        PartKind::Segment | PartKind::Tentacle | PartKind::Bell => true,
         PartKind::Blob => moves == Locomotion::Ooze,
+        PartKind::Crystal => part.parent.is_none(),
         PartKind::Head | PartKind::Jaw => grain == Grain::Far,
         _ => false,
     };
@@ -43,20 +47,18 @@ pub fn drawn(part: &Part, grain: Grain, moves: Locomotion) -> bool {
 
 impl Field {
     /// Returns the field of `body` at grain `grain` without the parts of `keep`, one bit per part
-    /// index, on cells `coarse` times as wide as the grain asks, or nothing for a body too short, too
-    /// few solid parts, or a motion the hide does not follow.
+    /// index, on cells `coarse` times as wide as the grain asks, or nothing for a body shorter than
+    /// [`SHORTEST`] or with no solid part. A near hide of a body shorter than [`SMALL`] is grown on
+    /// [`SMALL_CELLS`].
     pub fn of(body: &Body, grain: Grain, keep: u64, coarse: f32) -> Option<Self> {
-        let moves = !matches!(
-            body.locomotion,
-            Locomotion::Pulse | Locomotion::Swarm | Locomotion::Tumble
-        );
         let picks: Vec<usize> = (0..body.parts.len().min(64))
             .filter(|&i| keep >> i & 1 == 0 && drawn(&body.parts[i], grain, body.locomotion))
             .collect();
-        if !moves || body.length < SHORTEST || picks.len() < 2 {
+        if body.length < SHORTEST || picks.is_empty() {
             return None;
         }
         let cells = match grain {
+            Grain::Near if body.length < SMALL => SMALL_CELLS,
             Grain::Near => NEAR_CELLS,
             Grain::Far => FAR_CELLS,
         };

@@ -4,8 +4,8 @@
 //! The solid parts become a distance field in the body frame (`field`), the trunk as a loft where the
 //! body has one (`loft`), the field is sampled on a
 //! grid fitted to the body and meshed by surface nets (`nets`), every point is weighed on the parts
-//! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, wings and fins are
-//! not in the hide: they stay rigid pieces on their parts.
+//! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, the prisms of a
+//! crystal, wings and fins are not in the hide: they stay rigid pieces on their parts.
 
 mod blend;
 mod field;
@@ -19,6 +19,8 @@ mod spot;
 mod tests;
 #[cfg(test)]
 mod tests_loft;
+#[cfg(test)]
+mod tests_plans;
 #[cfg(test)]
 mod tests_trunk;
 #[cfg(test)]
@@ -37,7 +39,7 @@ use crate::life::body::fine::tissue;
 /// How finely a hide is grown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Grain {
-    /// For animals near the camera: about 48 cells along the body.
+    /// For animals near the camera: about 48 cells along the body, 36 on one under 0.3 m.
     Near,
     /// For animals afar: about 20 cells along the body, the head and the jaw in the hide too.
     Far,
@@ -83,8 +85,9 @@ fn net(body: &Body, grain: Grain, keep: u64) -> Option<(field::Field, nets::Net)
 }
 
 /// Returns the unpainted hide of `body` at grain `grain` without the parts of `keep`, one bit per
-/// part index, or nothing for a body that grows none: shorter than 0.3 m, with fewer than two solid
-/// parts, or a jelly, a swarm or a tumbling crystal. The lobes of a slime grow one hide.
+/// part index, or nothing for a body that grows none: shorter than 5 cm or with no solid part. The
+/// lobes of a slime grow one hide, a jelly grows one over its bell and its tentacles, and a crystal
+/// over its core, its prisms left rigid.
 pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
     let (field, net) = net(body, grain, keep)?;
     if net.corners.is_empty() {

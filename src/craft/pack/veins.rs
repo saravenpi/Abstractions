@@ -1,5 +1,5 @@
-//! The first vein of each mineral: the first time the pack gains a mineral that takes a pickaxe to
-//! break, in a world, a toast names its vein. The book of the pack remembers which were told, so it
+//! The first find of each mineral: the first time the pack gains a mineral that takes a pickaxe to
+//! break, in a world, a toast names it. The book of the pack remembers which were told, so it
 //! is said once per world and survives a fall. A mineral the pack gains while the player does not
 //! control the robot, as a world loads or from a chest, is noted without a word, and so is what a
 //! world from before the recipe book already held.
@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::Pack;
 use super::tier::mineral_tier;
-use super::words::{capital, mineral_name};
+use super::words::mineral_name;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::screens::in_control;
 use crate::ui::{Icon, Toast, Weight};
@@ -24,12 +24,14 @@ pub fn fresh(pack: &Pack) -> Vec<Mineral> {
     Mineral::ALL.iter().copied().filter(new).collect()
 }
 
-/// Returns the toast for the first vein of `mineral`: rare, named for it.
+/// Returns the toast for the first find of `mineral`: good news, named for it. It does not say
+/// vein, since the stone may come off a rock or from what an animal left, and it is not rare: the
+/// achievement of the first ore is the rare one.
 pub fn struck(mineral: Mineral) -> Toast {
-    let title = format!("{} vein", capital(mineral_name(mineral)));
+    let title = format!("First {}", mineral_name(mineral));
     Toast::note(Icon::Crystal, title)
-        .with_detail("First find in this world")
-        .weighing(Weight::Great)
+        .with_detail("A stone only a pickaxe breaks")
+        .weighing(Weight::Good)
 }
 
 /// Notes every pick-gated mineral the pack holds for the first time, and tells each one when the

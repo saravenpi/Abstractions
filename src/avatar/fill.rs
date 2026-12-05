@@ -104,7 +104,7 @@ pub fn observe(
     memory.airborne = matches!(mode, Mode::Jump | Mode::Fall);
     memory.moving = motion.velocity;
     pose.mode = if landing { Mode::Land } else { mode };
-    pose.speed = speed;
+    (pose.speed, pose.dodge) = (speed, 0.0);
     pose.crouch = motion.crouch;
     pose.vertical_speed = motion.velocity.y;
     pose.airspeed = motion.velocity.length();

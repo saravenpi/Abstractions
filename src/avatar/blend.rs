@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::clock::Clock;
 use super::pose::{Core, Pose};
-use super::touch::tune::RISE_SECONDS;
+use super::touch::tune::{RISE_SECONDS, ROLL_SECONDS};
 use super::tune::BLEND_SECONDS;
 use super::{AvatarPose, Mode, air, crouch, flight, ground, lean, leap, touch, water};
 use crate::player::wrap;
@@ -39,16 +39,20 @@ impl Weights {
     ///
     /// The whole change takes the short blend time, or the long one while a sweeping mode is
     /// involved or the body lies `flat` in the arch of a fall. A change into or out of a roll or
-    /// a skid takes longer still: the whole body goes down onto the ground and gets up again.
-    pub fn step(&mut self, mode: Mode, dt: f32, flat: bool) {
+    /// a skid takes longer still: the whole body goes down onto the ground and gets up again. A
+    /// change between the feet and the roll of a dodge, when the last roll was one, takes
+    /// [`ROLL_SECONDS`].
+    pub fn step(&mut self, mode: Mode, dt: f32, (flat, dodged): (bool, bool)) {
         let held = |of: fn(Mode) -> bool| {
             let mut weights = Mode::ALL.into_iter().zip(self.0);
             weights.any(|(mode, weight)| weight > 0.0 && of(mode))
         };
         let sweeping = mode.sweeping() || flat || held(Mode::sweeping);
         let floored = mode.floored() || held(Mode::floored);
+        let quick = dodged && !flat && mode.rolls_afoot() && !held(|m| !m.rolls_afoot());
         let rate = dt
             / match (floored, sweeping) {
+                (true, _) if quick => ROLL_SECONDS,
                 (true, _) => RISE_SECONDS,
                 (false, true) => BLEND_SECONDS.1,
                 (false, false) => BLEND_SECONDS.0,

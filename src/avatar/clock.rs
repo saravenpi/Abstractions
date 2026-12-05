@@ -64,6 +64,12 @@ pub struct Clock {
     pub reach: f32,
     /// Seconds since the roll began.
     pub rolling: f32,
+    /// Whole turns the roll under way makes on each axis, see `touch::roll::turns`, read from the
+    /// way the body goes: a dash that comes to rest keeps the way it was turning.
+    pub spins: Vec2,
+    /// Whether the last roll was a dodge, read as it began: a dodge tucks and gets up quicker
+    /// than a roll of the landing gear.
+    pub dodged: bool,
     /// How far the body lies along the ground, from 0 (on its feet) to 1 (on its belly): what it
     /// came in with, held from the touchdown on.
     pub lain: f32,

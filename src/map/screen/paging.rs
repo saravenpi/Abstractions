@@ -1,14 +1,13 @@
 //! The pages of the facts of the detail panel. The facts are rows of different heights, so
 //! the panel never shows part of one: Page Down brings the first row cut at the bottom to the
 //! top, Page Up brings back the rows above that fill the view, and a row not whole in view, as
-//! after the wheel or on the last page, is hidden until it is. The line under the facts names
-//! the page keys only while a row waits below the view.
+//! after the wheel or on the last page, is hidden until it is.
 
 use bevy::prelude::*;
 use bevy::ui::{ComputedNode, UiGlobalTransform};
 
 use super::frame::FactsBody;
-use super::keys::{Facts, PageHint};
+use super::keys::Facts;
 
 /// A row of the facts: its top and its bottom under the top of the facts, in logical pixels.
 pub type Span = (f32, f32);
@@ -22,11 +21,6 @@ pub const PAGES: [(KeyCode, bool); 2] = [(KeyCode::PageUp, false), (KeyCode::Pag
 /// Returns true when `row` is whole in a view `view` pixels tall scrolled by `offset` pixels.
 pub fn whole(row: Span, offset: f32, view: f32) -> bool {
     row.0 >= offset - SLACK && row.1 <= offset + view + SLACK
-}
-
-/// Returns true when a row of `rows` ends under the bottom of the view: there is more below.
-pub fn below(rows: &[Span], offset: f32, view: f32) -> bool {
-    rows.iter().any(|row| row.1 > offset + view + SLACK)
 }
 
 /// Returns the offset of the next page of `rows` in a view `view` pixels tall scrolled by
@@ -104,13 +98,11 @@ pub(super) fn turn(
 }
 
 /// Hides every row of the facts that is not whole in view, after the layout of this frame and
-/// before the visibility is passed down, so no frame shows part of a row. Shows the line that
-/// names the page keys while a row waits below the view.
+/// before the visibility is passed down, so no frame shows part of a row.
 pub(super) fn clip(
     views: Query<&ComputedNode, With<Facts>>,
     laid: Laid,
     mut seen: Query<&mut Visibility>,
-    mut hints: Query<&mut Node, With<PageHint>>,
     mut spans: Local<Vec<Span>>,
 ) {
     let Ok(view) = views.single() else {
@@ -127,10 +119,6 @@ pub(super) fn clip(
         if let Ok(mut shown) = seen.get_mut(*row) {
             shown.set_if_neq(wanted);
         }
-    }
-    let display = [Display::None, Display::Flex][usize::from(below(&spans, offset, height))];
-    for mut node in hints.iter_mut().filter(|node| node.display != display) {
-        node.display = display;
     }
 }
 

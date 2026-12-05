@@ -1,5 +1,5 @@
-//! Tests of the two hints of the prompt line: a thing with two actions names each with its own
-//! cue, and no key is typed in the words. Also the held gun: empty or low it offers to reload on
+//! Tests of the hints of the prompt line: a chest names one action, not its break click, and no
+//! key is typed in the words. Also the held gun: empty or low it offers to reload on
 //! its key, and empty with no round it says so.
 
 use bevy::prelude::MouseButton;
@@ -12,11 +12,11 @@ use crate::craft::matter::{Mineral, Stuff};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
-/// A thing with two actions gives two hints, each with its own cue and no key typed in the
-/// words: a chest and a workbench open on the right mouse button and break on the left one. The
-/// workshop of the ship only opens, and a thing with one action has no second hint.
+/// A chest and a workbench give one hint: they open on the right mouse button, with no key typed
+/// in the words, and their break on the left button is not named beside it. The workshop of the
+/// ship only opens, and a thing with one action has no second hint.
 #[test]
-fn a_chest_gives_two_hints() {
+fn a_chest_gives_one_hint() {
     let keys = Keymap::default();
     let open = |thing| Offer {
         verb: Verb::Open,
@@ -25,14 +25,10 @@ fn a_chest_gives_two_hints() {
         down: None,
     };
     let row = |cue: Cue, words: &str| (cue, words.to_string());
-    let (right, left) = (
-        Cue::Mouse(MouseButton::Right),
-        Cue::Mouse(MouseButton::Left),
-    );
+    let right = Cue::Mouse(MouseButton::Right);
     for (thing, words) in [("chest", "Open chest"), ("workbench", "Open workbench")] {
         assert_eq!(offered(open(thing), &keys), row(right, words));
-        let second = other(open(thing), &keys);
-        assert_eq!(second, Some(row(left, "Break")), "{thing}");
+        assert_eq!(other(open(thing), &keys), None, "{thing}");
     }
     let shop = open("workshop");
     assert_eq!(offered(shop, &keys), row(right, "Open workshop"));

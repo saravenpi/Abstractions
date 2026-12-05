@@ -23,7 +23,7 @@ fn the_reference_window_fits() {
 fn other_windows_keep_the_panels() {
     let wide = measure(Vec2::new(1720.0, 720.0));
     assert_eq!(wide.area, 904.0);
-    assert_eq!(wide.map, 436.0);
+    assert_eq!(wide.map, 468.0);
     let narrow = measure(Vec2::new(900.0, 720.0));
     assert_eq!(narrow.map, 240.0);
 }

@@ -97,13 +97,25 @@ impl Keys {
 }
 
 impl Block {
-    /// Returns the reason in plain words, with what to do about it and the keys to press.
+    /// Returns the reason in plain words with what to do about it, naming no key: what the card
+    /// of the map says, where the keys of the flight do nothing.
+    pub fn why(self) -> String {
+        match self {
+            Block::OnFoot => "Board your ship first: walk to its hatch.".to_string(),
+            Block::Landed => "Take off first.".to_string(),
+            Block::Lost => "The course came no nearer and was dropped.".to_string(),
+            Block::Inside { star, .. } => {
+                let body = ["planet", "star"][usize::from(star)];
+                format!("Too close to the {body}: fly away from it first.")
+            }
+        }
+    }
+
+    /// Returns the reason in plain words, with what to do about it and the key to press where the
+    /// key works now: in flight. On foot the prompt of the hatch names its own key.
     pub fn words(self, keys: &Keys) -> String {
         match self {
-            Block::OnFoot => format!(
-                "Board your ship first: walk to the hatch and {} it.",
-                mark("Right click")
-            ),
+            Block::OnFoot => self.why(),
             Block::Landed => format!("Take off first: hold {}.", keys.rise),
             Block::Lost => format!(
                 "The course came no nearer and was dropped: press {} to try again.",

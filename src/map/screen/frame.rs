@@ -1,5 +1,5 @@
 //! The frame of the map screen: a bar of tabs over three columns, the list of the level, the
-//! map and the detail panel, and one line of keys under them. Each part is spawned
+//! map and the detail panel, and one quiet line of keys under them. Each part is spawned
 //! empty here and filled by its own module. All three panels are opaque enough to read on
 //! any game picture behind them: the thin rings and names of a diagram need the dark as much
 //! as the facts do.
@@ -12,7 +12,6 @@ use super::cover::{field_node, info};
 use super::desk::Scope;
 use super::diagram::diagram_layer;
 use super::keys::Facts;
-use super::legend::pages;
 use super::measure::{BAR, DETAIL, GAP, KEYS, LIST, REFERENCE, measure};
 use super::search::search_box;
 use crate::computer::Computer;
@@ -121,8 +120,7 @@ fn area() -> impl Bundle {
 }
 
 /// The detail panel: the name of the thing selected as its title, one line under it, its
-/// facts, which scroll, the keys that scroll them while there is more to read, and its
-/// buttons over the sentence that says what Go does.
+/// facts, which scroll, and its buttons over the sentence that says what Go does.
 fn detail() -> impl Bundle {
     let facts = (FactsBody, column(percent(100), theme::S2));
     let facts = (Facts, children![facts]);
@@ -141,7 +139,7 @@ fn detail() -> impl Bundle {
     (
         panel(DETAIL),
         BackgroundColor(theme::PANEL),
-        children![title, under, scroll_area(facts), pages(), deeds, sentence],
+        children![title, under, scroll_area(facts), deeds, sentence],
     )
 }
 

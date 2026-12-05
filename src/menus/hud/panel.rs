@@ -8,7 +8,6 @@ use super::flight::{Flight, Gauge, reading, symbol};
 use crate::computer::{Destination, RouteStatus, status_line};
 use crate::gear::Gear;
 use crate::player::Player;
-use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::{Ship, ShipTelemetry, WarpState};
 use crate::space::{Anchor, Frame, altitude};
 use crate::ui::{Icon, Role, Tone, cell, icon_sized, text, theme};
@@ -64,7 +63,6 @@ fn row((gauge, name): (Gauge, &'static str)) -> impl Bundle {
                 text("", Role::Small, theme::TEXT),
                 TextLayout::no_wrap()
             ),
-            super::switch::slot(gauge),
         ],
     )
 }
@@ -115,8 +113,6 @@ pub(super) struct Source<'w, 's> {
     universe: Option<Res<'w, Universe>>,
     ships: Query<'w, 's, &'static Ship>,
     glider: Glider<'w, 's>,
-    settings: Option<Res<'w, Persistent<Settings>>>,
-    labels: Labels<'w>,
     destination: Option<Res<'w, Destination>>,
     route: Option<Res<'w, RouteStatus>>,
 }
@@ -167,16 +163,7 @@ impl Source<'_, '_> {
             giant,
             glide: self.glider.reading(),
             gear: self.ships.iter().next().map(|ship| ship.gear),
-            headlight: self.ships.iter().next().zip(self.settings.as_deref()).map(
-                |(ship, settings)| {
-                    (
-                        ship.headlight,
-                        self.labels
-                            .get()
-                            .label(settings.controls.keys.ship.headlight),
-                    )
-                },
-            ),
+            headlight: self.ships.iter().next().map(|ship| ship.headlight),
         }
     }
 }

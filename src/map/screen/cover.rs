@@ -7,7 +7,6 @@ use bevy::prelude::*;
 
 use super::desk::Scope;
 use super::frame::Field;
-use super::legend::roam;
 use crate::map::level::Level;
 use crate::map::ruler::scale;
 use crate::map::{caption, coords};
@@ -66,7 +65,7 @@ pub fn info_node(planet: bool) -> Node {
 }
 
 /// The box of the words of the map: one line that says what is under the pointer and the
-/// scale, then the keys that move the map. Nothing in it casts a shadow on the picture.
+/// scale. Nothing in it casts a shadow on the picture.
 pub fn info() -> impl Bundle {
     let line = Node {
         width: percent(100),
@@ -81,7 +80,7 @@ pub fn info() -> impl Bundle {
         Unshaded,
         info_node(false),
         BackgroundColor(Color::NONE),
-        children![status, roam()],
+        children![status],
     )
 }
 

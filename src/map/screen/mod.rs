@@ -7,9 +7,10 @@
 //!   only pans and zooms; a surface is the flat map of the planet.
 //! - One thing is selected at a time ([`Desk`]): a row of the list ([`entries`], [`list`]) or
 //!   a body of the map, which light each other. The detail panel ([`sheet`], [`detail`])
-//!   shows its facts and its actions ([`offers`]) as buttons with their keys. Its facts turn
+//!   shows its facts and its actions ([`offers`]) as buttons. Its facts turn
 //!   by pages of whole rows ([`paging`]).
-//! - The pointer and the keys do the same things through one [`actions::Doer`].
+//! - The pointer and the keys do the same things through one [`actions::Doer`]. Only three keys
+//!   show, on the quiet line under the map ([`legend`]): the rest are in Options, Controls.
 
 pub mod actions;
 mod acts;

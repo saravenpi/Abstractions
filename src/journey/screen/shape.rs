@@ -1,12 +1,12 @@
 //! The shapes of the journey screen, one function each: the tile of an entry, a row of the
-//! list, and the glass columns. Whoever changes the look of the screen changes it here and
+//! list, the glass columns and the pill of an action. Whoever changes the look of the screen changes it here and
 //! nowhere else. None has a border, an outline or a ring: an entry is told from another by the
 //! size and the fill of its tile, and the chosen one by the fill of its row.
 
 use bevy::prelude::*;
 
 use crate::journey::node::Standing;
-use crate::ui::{Icon, Role, picture, theme};
+use crate::ui::{Icon, Primary, Role, Tone, entry, frame, picture, theme};
 
 /// Side in pixels of the room of a tile: every tile takes the same room, so the names line up.
 pub const TILE: f32 = theme::S5;
@@ -94,4 +94,25 @@ pub fn glass_column(node: Node) -> impl Bundle {
         ..node
     };
     (node, BackgroundColor(theme::GLASS))
+}
+
+/// A pointer button with an icon and a label and no key: `ui::action` without its keycap. A label
+/// of [`Tone::Accent`] makes it the primary action, filled white. Its key, when it has one, still
+/// works and is listed in Options, Controls.
+pub fn pill(symbol: Icon, words: &str, tone: Tone) -> impl Bundle + use<> {
+    let node = Node {
+        align_items: AlignItems::Center,
+        height: px(theme::ROW_HEIGHT),
+        flex_shrink: 0.0,
+        padding: UiRect::horizontal(px(theme::INSET)),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
+        ..default()
+    };
+    let face = entry(symbol, words, Role::Small, tone);
+    (
+        frame(),
+        Primary(tone == Tone::Accent),
+        node,
+        children![face],
+    )
 }

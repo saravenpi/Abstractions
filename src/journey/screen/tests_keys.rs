@@ -1,6 +1,7 @@
 //! Tests of the screen driven by its keys and its clicks: the arrows move the choice and keep
 //! the chosen row in view, Left and Right switch lists, a locked achievement says what opens it
-//! in its row and in the panel, and a click chooses a row or skips the current step.
+//! in its row and in the panel, a click chooses a row or skips the current step, and the screen
+//! shows three keys at most.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -8,12 +9,12 @@ use bevy::ui_widgets::Activate;
 use super::foot::Press;
 use super::order::achievements;
 use super::page::Holder;
-use super::rig::{app, holder, row, tap, texts};
+use super::rig::{app, count, holder, row, tap, texts};
 use super::shelf::Entry;
 use super::{List, View};
 use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
-use crate::ui::{Reveal, Selected};
+use crate::ui::{KeyName, Reveal, Selected, spell};
 
 /// Returns the place of the one row marked to be brought into view, and whether it is chosen.
 fn revealed(app: &mut App) -> (usize, bool) {
@@ -118,4 +119,17 @@ fn a_click_chooses_a_row_or_skips_the_step() {
     let progress = app.world().resource::<Progress>();
     assert!(progress.skipped.contains(quest::CHAIN[0].node));
     assert_eq!(app.world().resource::<View>().quest, 1);
+}
+
+/// The screen shows three keycaps at most, with the current step chosen in the quests: the
+/// step in the goal and in the panel, and the key that closes. No tab, action or legend shows
+/// one.
+#[test]
+fn the_screen_shows_three_keys_at_most() {
+    let mut app = app(Progress::default());
+    app.add_systems(Update, spell);
+    app.update();
+    app.update();
+    let shown = count::<KeyName>(&mut app);
+    assert!((1..=3).contains(&shown), "{shown} keycaps");
 }

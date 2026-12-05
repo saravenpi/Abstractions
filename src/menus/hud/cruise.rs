@@ -1,10 +1,11 @@
 //! The words of the orbital cruise on the prompt line: that a cruise can start and with which
-//! key, how far the target is and how long it takes, the glide down, and why a cruise ended.
+//! key, how far the target is and how long it takes, the glide down, and why a cruise ended. A
+//! cruise ready to start is offered once a flight, for a few seconds, see [`super::offer`].
 
 use bevy::prelude::*;
 
 use super::course::Words;
-use crate::home::Base;
+use super::offer::Offer;
 use crate::settings::Keymap;
 use crate::ship::{Note, Orbital, Reading, Regime};
 use crate::space::{Location, Travel};
@@ -23,8 +24,12 @@ pub struct Said {
     pub reading: Option<Reading>,
     /// Why the last cruise ended, while it is still said.
     pub note: Option<Note>,
-    /// Whether the home base stands on the planet below.
+    /// Whether the offer is to fly home: there is a base, and it is worth flying to.
     pub home: bool,
+    /// Whether the offer of this flight shows now.
+    pub offered: bool,
+    /// Whether a course is set, which the prompt offers instead of home.
+    pub set: bool,
     /// Height in metres above sea level the cruise holds.
     pub held: f64,
 }
@@ -111,22 +116,23 @@ pub fn lines(said: &Said, keys: &Keymap) -> Lines {
     if let Some(note) = said.note {
         return noted(note, keys);
     }
-    let start = match said.home {
-        true => (keys.map, "Fly home from the map".to_string()),
-        false => (warp, "Orbital cruise".to_string()),
+    let start = match (said.home, said.set) {
+        (true, true) => None,
+        (true, false) => Some((keys.map, "Fly home from the map".to_string())),
+        (false, _) => Some((warp, "Orbital cruise".to_string())),
     };
     Lines {
-        ready: said.ready.then_some(start),
+        ready: start.filter(|_| said.ready && said.offered),
         ..default()
     }
 }
 
-/// Returns what the cruise of `orbital` puts on the prompt line for a player `at` a place with
-/// the home base where it is, with the bindings `keys`, when a course is `set` or not: nothing
+/// Returns what the cruise of `orbital` puts on the prompt line for a player `at` a place, with
+/// the `offer` of the flight and the bindings `keys`, when a course is `set` or not: nothing
 /// while on foot. A climb with no course set is a climb home.
 pub fn read(
     orbital: Option<&Orbital>,
-    (at, base): (Option<&Location>, Option<&Base>),
+    (at, offer): (Option<&Location>, Offer),
     set: bool,
     keys: &Keymap,
 ) -> Lines {
@@ -140,7 +146,9 @@ pub fn read(
         climbing: orbital.pending() && !set,
         reading: orbital.reading(),
         note: orbital.note(),
-        home: base.zip(at).is_some_and(|(base, at)| base.body == at.body),
+        home: offer.home,
+        offered: offer.shown(),
+        set,
         held: orbital.height(),
     };
     lines(&said, keys)

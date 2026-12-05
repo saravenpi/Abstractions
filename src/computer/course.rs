@@ -8,8 +8,8 @@ use crate::ui::units::{distance, duration};
 /// Slowest speed in metres per second a time to arrival is worked out from.
 pub const SLOWEST: f64 = 1.0;
 
-/// What the card says while no place is selected, the click in a keycap.
-pub const NO_PLACE: &str = "\u{27E6}Click\u{27E7} a place to see how to get there.";
+/// What the card says while no place is selected.
+pub const NO_PLACE: &str = "Select a place to see how to get there.";
 
 /// What the card says when the place is where the player is.
 pub const HERE: &str = "You are here.";
@@ -90,8 +90,6 @@ pub struct Ask<'a> {
     pub status: RouteStatus,
     /// The time to get there, such as `about 4 min`, while the ship moves.
     pub eta: Option<&'a str>,
-    /// The names of the keys the sentences mention.
-    pub keys: &'a Keys,
     /// Whether the place is the home planet: Go flies home through the orbital cruise, from
     /// anywhere, its own air and orbit included.
     pub home: bool,
@@ -108,11 +106,12 @@ fn sentence(words: &str) -> String {
 
 /// Returns whether Go can start now on the place `ask` describes, and the one sentence under
 /// its button: why it cannot and what to do, what the route does, or how long the trip takes.
-/// While the route to the place is flown the sentence says so, and the button reads Stop.
+/// While the route to the place is flown the sentence says so, and the button reads Stop. The
+/// sentence names no key: the buttons of the card and the line of keys under the map do.
 pub fn card_line(ask: &Ask) -> (bool, String) {
     let flown = !matches!(ask.status, RouteStatus::Idle | RouteStatus::Blocked(_));
     if ask.ours && flown {
-        return (false, hud_line(ask.name, ask.status, ask.keys));
+        return (false, format!("{}.", status_line(ask.name, ask.status)));
     }
     if ask.home && ask.seated {
         return (true, FLY_HOME.to_string());
@@ -121,10 +120,10 @@ pub fn card_line(ask: &Ask) -> (bool, String) {
         return (false, HERE.to_string());
     }
     if !ask.seated {
-        return (false, Block::OnFoot.words(ask.keys));
+        return (false, Block::OnFoot.why());
     }
     match ask.status {
-        RouteStatus::Blocked(block) if block != Block::Lost => (false, block.words(ask.keys)),
+        RouteStatus::Blocked(block) if block != Block::Lost => (false, block.why()),
         _ => (true, ask.eta.map_or(READY.to_string(), sentence)),
     }
 }

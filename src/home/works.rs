@@ -78,14 +78,14 @@ fn metal() -> StandardMaterial {
     }
 }
 
-/// Returns the material of the panes: clear glass with a faint blue tint, which the eye and the
-/// light of the sun pass through.
+/// Returns the material of the panes: clear glass, all but neutral so the warm light of the rooms
+/// shows through it at night, which the eye and the light of the sun pass through.
 fn pane() -> StandardMaterial {
     StandardMaterial {
-        base_color: Color::srgba(0.62, 0.78, 0.86, 0.22),
+        base_color: Color::srgba(0.8, 0.82, 0.84, 0.14),
         alpha_mode: AlphaMode::Blend,
         perceptual_roughness: 0.08,
-        reflectance: 0.5,
+        reflectance: 0.2,
         ..default()
     }
 }

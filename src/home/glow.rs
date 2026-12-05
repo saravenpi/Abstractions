@@ -71,7 +71,7 @@ impl Glow {
     /// Returns the linear colour of the glow at full strength.
     pub(super) fn tint(self, notice: f32) -> Vec3 {
         match self {
-            Glow::Strip => Vec3::new(0.25, 0.95, 0.8),
+            Glow::Strip => Vec3::new(1.0, 0.82, 0.58),
             Glow::Room => Vec3::new(1.0, 0.8, 0.56).lerp(Vec3::new(1.0, 0.9, 0.74), notice),
             Glow::Pulse => Vec3::new(0.45, 0.7, 1.0),
             Glow::Dock => Vec3::new(1.0, 0.9, 0.74),
@@ -91,7 +91,7 @@ impl Glow {
             Glow::Room => 0.97 + 0.06 * wave(9.0),
             Glow::Screen => 0.9 + 0.2 * wave(2.3),
             Glow::Pulse => 0.25 + 3.0 * wave(PERIODS.1).powi(3),
-            Glow::Beacon => 0.12 + 0.88 * flash(seconds),
+            Glow::Beacon => 0.3 + 0.7 * flash(seconds),
             _ => 1.0,
         }
     }
@@ -104,8 +104,8 @@ impl Glow {
             Glow::Pulse => (0.8, 1.0, 0.0),
             Glow::Dock => (1.0, 2.0, 0.0),
             Glow::Beacon => (2.5, 10.0, 0.0),
-            Glow::Corner => (0.9, 1.8, 0.0),
-            Glow::Post => (0.6, 3.0, 0.0),
+            Glow::Corner => (0.9, 1.2, 0.0),
+            Glow::Post => (0.6, 2.2, 0.0),
             Glow::Repair => (0.5, 0.5, 0.0),
             Glow::Screen => (1.2, 1.2, 0.0),
         };

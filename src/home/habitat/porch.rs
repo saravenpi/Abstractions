@@ -72,8 +72,8 @@ fn awning(draft: &mut Draft) {
     });
 }
 
-/// Adds the status strip over the doorway, the lit switch of the door outside and inside, and the
-/// hazard marks on the floor at the threshold.
+/// Adds the status strip over the doorway with the lamp under it that lights the porch, the lit
+/// switch of the door outside and inside, and the hazard marks on the floor at the threshold.
 fn fittings(draft: &mut Draft) {
     let (front, inner, x) = (SIZE.z * 0.5, SIZE.z * 0.5 - THICK.0, DOOR.x);
     draft.light(
@@ -81,6 +81,7 @@ fn fittings(draft: &mut Draft) {
         Vec3::new(x - 0.4, RAIL + 0.1, front),
         Vec3::new(x + 0.4, RAIL + 0.15, front + 0.04),
     );
+    draft.lamp(Glow::Strip, Vec3::new(x, RAIL - 0.2, front + 0.7));
     let side = x - DOORWAY.x * 0.5 - 0.3;
     for (near, far) in [(front, front + 0.03), (inner - 0.03, inner)] {
         draft.light(

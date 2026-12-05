@@ -35,9 +35,10 @@ pub fn gained(had: Option<f32>, mass: f32) -> bool {
 }
 
 /// Returns true when pulling the trigger gives a dry click: a gun is held with `loaded` rounds,
-/// none of them, and no reload is `reloading`.
-pub fn dry(loaded: Option<u8>, reloading: f32) -> bool {
-    loaded == Some(0) && reloading <= 0.0
+/// none of them, and it is not `busy`, the seconds left of a reload or of the gap after a shot,
+/// so the pull that fires the last round does not click too.
+pub fn dry(loaded: Option<u8>, busy: f32) -> bool {
+    loaded == Some(0) && busy <= 0.0
 }
 
 /// Ticks softly when the pack gains mass while the player controls the robot, `control`: a thing
@@ -76,7 +77,8 @@ fn click(
     let gun = pack.held_gun();
     let fired = gun.filter(|gun| !matches!(gun.kind.stats().ammo, Ammo::Arrow));
     let loaded = fired.map(|gun| gun.loaded);
-    if dry(loaded, state.reloading) && due(&mut last, time.elapsed_secs(), CLICK_EVERY) {
+    let busy = state.reloading.max(state.cooldown);
+    if dry(loaded, busy) && due(&mut last, time.elapsed_secs(), CLICK_EVERY) {
         cues.write(AudioCue::Switch);
     }
 }

@@ -72,14 +72,16 @@ pub(super) fn plugin(app: &mut App) {
     let struck = on_message::<Knocked>
         .or_else(on_message::<Foraged>)
         .or_else(on_message::<Hewn>);
-    app.init_resource::<Mined>().add_systems(
-        Update,
-        (
-            play::blows.run_if(struck),
-            play::refusals
-                .run_if(on_message::<Impact>)
-                .after(play::blows),
-            play::pickups.run_if(resource_exists_and_changed::<Burden>),
-        ),
-    );
+    app.init_resource::<Mined>()
+        .add_message::<Impact>()
+        .add_systems(
+            Update,
+            (
+                play::blows.run_if(struck),
+                play::refusals
+                    .run_if(on_message::<Impact>)
+                    .after(play::blows),
+                play::pickups.run_if(resource_exists_and_changed::<Burden>),
+            ),
+        );
 }

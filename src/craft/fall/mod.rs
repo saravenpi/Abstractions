@@ -67,16 +67,18 @@ pub(crate) fn wake(
 
 /// Registers the fall, the cache and the way back to it.
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<Left>().add_systems(
-        Update,
-        (
-            (cache::load, health::load),
-            cache::store.run_if(resource_changed::<Left>),
-            health::store.run_if(resource_changed::<Condition>),
-            wake.run_if(on_message::<Respawn>.and_then(destroyed)),
-            show::show.run_if(show::wanted.and_then(resource_exists::<Scars>)),
-            show::recover.run_if(any_with_component::<show::Waiting>),
-        )
-            .chain(),
-    );
+    app.init_resource::<Left>()
+        .add_message::<Respawn>()
+        .add_systems(
+            Update,
+            (
+                (cache::load, health::load),
+                cache::store.run_if(resource_changed::<Left>),
+                health::store.run_if(resource_changed::<Condition>),
+                wake.run_if(on_message::<Respawn>.and_then(destroyed)),
+                show::show.run_if(show::wanted.and_then(resource_exists::<Scars>)),
+                show::recover.run_if(any_with_component::<show::Waiting>),
+            )
+                .chain(),
+        );
 }

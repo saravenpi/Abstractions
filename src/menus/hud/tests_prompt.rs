@@ -78,7 +78,7 @@ fn the_course_words_follow_the_route() {
     let walking = words(&course(RouteStatus::Idle), false, key);
     assert_eq!(
         walking.block.as_deref(),
-        Some("Board your ship first: walk to the hatch and \u{27E6}Right click\u{27E7} it.")
+        Some("Board your ship first: walk to its hatch.")
     );
 }
 

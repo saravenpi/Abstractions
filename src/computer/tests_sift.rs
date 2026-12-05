@@ -65,10 +65,7 @@ fn the_filter_takes_letters_and_the_empty_list_says_why() {
     assert_eq!(filter.chars().count(), FILTER_CHARS);
     assert!(!type_into(&mut filter, "z"));
     assert_eq!(empty(0, ""), NOTHING);
-    assert_eq!(
-        empty(0, "zz"),
-        "No place is called \"zz\". Press \u{27E6}Esc\u{27E7} to clear the search."
-    );
+    assert_eq!(empty(0, "zz"), "No place is called \"zz\".");
     assert_eq!(empty(3, "zz"), "");
 }
 

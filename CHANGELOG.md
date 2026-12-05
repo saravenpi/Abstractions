@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `abstractions-server import` brings the tunnels and the block and level cuts of a world dug alone. It reads the dug ground file beside the world file, `<world>.ground4.bin`, and takes its craters from there too; a world from before 0.18 without that file still takes its craters from the world file.
 - Keys no longer reach the robot or the ship behind a screen. While the map, the journey, the pack or a text field is open, the movement keys, the jump, the crouch, the wings, the helm, the headlight and boarding do nothing, and typing a name or a search moves nothing in the world.
 - Turning bloom off no longer makes the game stutter. It took the high dynamic range off the camera as well, so every material had to be prepared again, on a Mac while you play. Bloom off now only takes the glow away.
+- Far shadows no longer shimmer and flash as the view tilts or speeds up. The shadow maps grew and shrank with the field of view, so their grid moved under every far shadow edge; they now keep their size.
 
 ## [0.18.0] - 2026-12-05
 

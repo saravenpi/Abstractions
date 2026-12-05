@@ -21,3 +21,8 @@ pub const MOON_SHADOW_LUX: f32 = 60.0;
 /// about a sixtieth of it (the night is about 310 lux), and where its range ends. It is what the
 /// 3.5 m range of the lamp of the robot, 850 lm, gives under the inverse square law. Unit: lux.
 pub const LOCAL_FLOOR_LUX: f32 = 5.5;
+
+/// Steps per octave the size of a shadow cascade is rounded up to, so a field of view that
+/// breathes with pitch, speed and shake changes the size of a shadow texel only when it crosses a
+/// step, and far shadow edges stop swimming. Eight steps cost at most 9 percent of the sharpness.
+pub const CASCADE_STEPS: f32 = 8.0;

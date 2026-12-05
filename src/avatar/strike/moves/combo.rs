@@ -5,6 +5,7 @@
 
 use super::super::act::{Act, Ask, Strike, Timing, next};
 use super::super::dir::Dir;
+use super::super::feel::bend::low;
 use super::super::held::Held;
 use super::super::outcome::Outcome;
 use super::timing::{charged, timed};
@@ -78,10 +79,16 @@ impl Chain {
 }
 
 /// Starts a blow of `kind` with `held` in `strike`, from the side its way takes after the mouse
-/// asked `asked`: nothing landed yet, nothing buffered.
+/// asked `asked`: nothing landed yet, nothing buffered. A rising blow at a target below the hips
+/// comes overhead instead, down onto it, since looking down at it asks from below.
 fn begin(strike: &mut Strike, held: &Held, kind: Kind, asked: Dir) {
     let way = kind.of(Family::of_shape(held)).way;
-    strike.dir = way.side(asked, strike.dir);
+    let side = way.side(asked, strike.dir);
+    let under = strike.aim.is_some_and(|aim| low(aim.y) > 0.0);
+    strike.dir = match (side, under) {
+        (Dir::Down, true) => Dir::Up,
+        _ => side,
+    };
     strike.chain = Chain {
         kind,
         ..Chain::default()

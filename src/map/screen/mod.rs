@@ -7,7 +7,8 @@
 //!   only pans and zooms; a surface is the flat map of the planet.
 //! - One thing is selected at a time ([`Desk`]): a row of the list ([`entries`], [`list`]) or
 //!   a body of the map, which light each other. The detail panel ([`sheet`], [`detail`])
-//!   shows its facts and its actions ([`offers`]) as buttons with their keys.
+//!   shows its facts and its actions ([`offers`]) as buttons with their keys. Its facts turn
+//!   by pages of whole rows ([`paging`]).
 //! - The pointer and the keys do the same things through one [`actions::Doer`].
 
 pub mod actions;
@@ -24,6 +25,7 @@ pub mod levels;
 mod list;
 pub mod measure;
 pub mod offers;
+mod paging;
 mod search;
 pub mod sheet;
 mod source;
@@ -34,7 +36,9 @@ pub use desk::{Desk, Pick, Scope};
 pub use diagram::ChartLayer;
 pub use frame::{Area, Field};
 
+use bevy::camera::visibility::VisibilitySystems;
 use bevy::prelude::*;
+use bevy::ui::UiSystems;
 use bevy::ui_widgets::Activate;
 
 use self::actions::Doer;
@@ -100,6 +104,7 @@ fn input() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
         search::type_filter,
         keys::keys,
+        paging::turn,
         chart.chain().run_if(charting),
         settle,
         list::hover,
@@ -118,11 +123,18 @@ fn output() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         list::show,
         keys::rewind,
         detail::write,
-        keys::paged,
         legend::write,
         chart.chain().run_if(charting),
     )
         .chain()
+}
+
+/// Hides the rows of the facts cut by the edge of their view, after the layout and before
+/// the visibility is passed down.
+fn clipped() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    paging::clip
+        .after(UiSystems::Layout)
+        .before(VisibilitySystems::VisibilityPropagate)
 }
 
 /// Run condition: the map screen is open.
@@ -142,7 +154,8 @@ pub(super) fn plugin(app: &mut App) {
             (frame::spawn, fresh.after(crate::map::level::open)),
         )
         .add_systems(OnExit(Computer::Open), search::stop_typing)
-        .add_systems(Update, (read, written).run_if(open));
+        .add_systems(Update, (read, written).run_if(open))
+        .add_systems(PostUpdate, clipped().run_if(open));
 }
 
 #[cfg(test)]

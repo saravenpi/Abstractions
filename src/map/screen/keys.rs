@@ -1,8 +1,8 @@
 //! The keys of the map screen. The arrows up and down move the selection, the arrows left
 //! and right and the digits change the level, and each button of the detail panel has its
 //! key. Nothing here pans the map: the pan keys are other keys, so an arrow always does the
-//! same thing wherever the pointer is. The page keys scroll the facts, and a line says so
-//! while there is more to read.
+//! same thing wherever the pointer is. The page keys turn the pages of the facts, see
+//! [`super::paging`].
 
 use bevy::prelude::*;
 
@@ -12,14 +12,13 @@ use super::levels::{self, LEVELS};
 use super::offers::Act;
 use super::source::Source;
 use crate::settings::{Keymap, Persistent, Settings};
-use crate::ui::Role;
 
-/// Marks the facts of the detail panel, which the page keys scroll.
+/// Marks the facts of the detail panel, which the page keys turn by pages.
 #[derive(Component)]
 pub struct Facts;
 
-/// Marks the line under the facts that names the keys that scroll them, shown only while the
-/// facts are taller than their room.
+/// Marks the line under the facts that names the keys that turn their pages, shown only while
+/// a row waits below the view.
 #[derive(Component)]
 pub struct PageHint;
 
@@ -48,9 +47,6 @@ pub const RENAME_KEY: KeyCode = KeyCode::KeyR;
 
 /// The key that goes back to the level before.
 pub const BACK_KEY: KeyCode = KeyCode::Backspace;
-
-/// The keys that scroll the facts, with how many lines each scrolls them down.
-pub const PAGES: [(KeyCode, f32); 2] = [(KeyCode::PageUp, -6.0), (KeyCode::PageDown, 6.0)];
 
 /// The keys that do what a button of the detail panel does, the Go key aside: it is bound in
 /// the settings.
@@ -88,7 +84,6 @@ fn turn(keys: &ButtonInput<KeyCode>, doer: &mut Doer) {
 pub(super) fn keys(
     keys: Res<ButtonInput<KeyCode>>,
     settings: Option<Res<Persistent<Settings>>>,
-    mut facts: Query<&mut ScrollPosition, With<Facts>>,
     mut doer: Doer,
 ) {
     if !doer.typing.is_off() || doer.typing.is_changed() {
@@ -109,25 +104,6 @@ pub(super) fn keys(
         .chain(back.then_some(Act::Back));
     for act in all {
         doer.run(act);
-    }
-    let lines: f32 = pressed(&keys, &PAGES);
-    for mut scroll in facts.iter_mut().filter(|_| lines != 0.0) {
-        scroll.0.y = (scroll.0.y + lines * Role::Body.line()).max(0.0);
-    }
-}
-
-/// Shows the line that names the keys that scroll the facts while the facts are taller than
-/// their room, and hides it while they fit, so it is there only when it is of use.
-pub(super) fn paged(
-    facts: Query<&ComputedNode, With<Facts>>,
-    mut hints: Query<&mut Node, With<PageHint>>,
-) {
-    let over = facts
-        .iter()
-        .any(|view| view.content_size.y > view.size().y + 0.5);
-    let wanted = [Display::None, Display::Flex][usize::from(over)];
-    for mut node in hints.iter_mut().filter(|node| node.display != wanted) {
-        node.display = wanted;
     }
 }
 

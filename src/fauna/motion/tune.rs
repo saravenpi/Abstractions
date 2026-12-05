@@ -154,6 +154,10 @@ pub const HUG: f32 = 0.5;
 /// Room between two feet one behind the other on the same side, over the sum of their shin radii.
 pub const GAP: f32 = 1.5;
 
+/// Least travel of a foot through its stance on a body of more than four legs, over the spacing of
+/// its ranks, unitless: a gap wider than the spacing never stops it walking.
+pub const ROOM: f32 = 0.25;
+
 /// How far out a knee bends for each unit it bends forward or back, so it clears the belly. Where the
 /// knees of two legs of one side would still meet, the later one swings further out of the way (see
 /// [`super::clear`]), so the legs keep this splay at rest and lie close to the body once it has fallen.

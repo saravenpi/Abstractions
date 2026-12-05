@@ -70,15 +70,20 @@ pub struct Clock {
 impl Clock {
     /// Advances the clock by `moved` metres walked at `speed` on legs `leg` long under `gravity`, for a
     /// body that `lumber`s from 0 to 1: a body that lumbers never gallops and keeps two feet down, its
-    /// duty factor held over [`LUMBER_DUTY`]. A foot travels no more than [`STANCE`] legs through its
-    /// stance, so the stride is cut short where that asks.
-    pub fn advance(&mut self, (moved, speed): (f32, f32), (gravity, leg): (f32, f32), lumber: f32) {
+    /// duty factor held over [`LUMBER_DUTY`]. A foot travels no more than [`STANCE`] legs, nor `room`
+    /// metres, through its stance, so the stride is cut short where that asks.
+    pub fn advance(
+        &mut self,
+        (moved, speed): (f32, f32),
+        (gravity, leg, room): (f32, f32, f32),
+        lumber: f32,
+    ) {
         let fr = froude(speed, gravity, leg);
         self.mix = Mix::of(fr);
         self.mix.gallop *= 1.0 - lumber;
         let duty = self.mix.duty(fr);
         self.duty = duty + (duty.max(LUMBER_DUTY) - duty) * lumber;
-        self.stride = stride(fr, leg).min(STANCE * leg / self.duty.max(0.05));
+        self.stride = stride(fr, leg).min((STANCE * leg).min(room) / self.duty.max(0.05));
         self.phase = (self.phase + moved / self.stride).rem_euclid(1.0);
     }
 

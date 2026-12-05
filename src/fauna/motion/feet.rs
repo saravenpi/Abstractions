@@ -96,7 +96,9 @@ impl Foot {
         }
     }
 
-    /// Returns whether the foot, planted, should lift now toward `target`.
+    /// Returns whether the foot, planted, should lift now toward `target`: in its window when it is far
+    /// from it, or at any time when it strays out of reach, into the inner half of its lane, or is crowded
+    /// by the foot behind.
     fn lifts(&mut self, cue: &Cue, stride: &Stride, target: Vec3) -> bool {
         if cue.phase < stride.duty {
             self.armed = true;
@@ -106,7 +108,9 @@ impl Foot {
         if window && !far {
             self.armed = false;
         }
-        let stray = flat(self.at, cue.rest) > stride.reach || cue.lane.crossed(self.at);
+        let stray = flat(self.at, cue.rest) > stride.reach
+            || cue.lane.crossed(self.at)
+            || cue.lane.crowded(self.at);
         (window && far) || (cue.free && far) || stray
     }
 

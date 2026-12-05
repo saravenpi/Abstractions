@@ -157,8 +157,17 @@ pub const PALE_MUZZLE: f32 = 0.3;
 pub const FACE_STYLES: [f32; 4] = [0.3, 0.5, 0.7, 0.85];
 
 /// Half width of the dark of the lips about the mouth line, as a share of the depth of the lower
-/// jaw, and the share of its brightness the mouth line loses.
-pub const LIPS: (f32, f32) = (0.5, 0.55);
+/// jaw, and the share of its brightness the mouth line loses: wide and dark enough to read as a mouth
+/// on an animal 100 pixels tall.
+pub const LIPS: (f32, f32) = (0.62, 0.78);
+
+/// Share of the length of a head over which the corner of the mouth shows, and how much wider than the
+/// rest of the mouth line it is drawn there: the line ends on a dark corner, not by fading out.
+pub const CORNER: (f32, f32) = (0.05, 0.9);
+
+/// Width of the lips about the mouth line over the width of its dark, and the share of its brightness
+/// the muzzle loses there: lips are a little darker than the muzzle around them.
+pub const LIP_ZONE: (f32, f32) = (3.0, 0.16);
 
 /// Share of the muzzle along which the mouth of a species without a jaw of its own opens; a hunter
 /// opens to under the eye.
@@ -175,3 +184,19 @@ pub const BILL_LONG: (f32, f32) = (0.8, 0.08);
 
 /// Linear RGB colour of a bill.
 pub const BILL: [f32; 3] = [0.3, 0.24, 0.13];
+
+/// Half width and half height of the opening between the lids of an eye, in radians on the eyeball:
+/// wide open, so the dark of the eye shows from afar. A real eye is narrower.
+pub const LID_OPEN: (f32, f32) = (0.82, 0.62);
+
+/// How far the brow swells the upper lid, as a share of the radius of the lid.
+pub const BROW: f32 = 0.14;
+
+/// Brightness of the rim of the lids on a pale face: a dark line around the eye.
+pub const LID_LINE: f32 = 0.22;
+
+/// Relative luminance of a face under which it is dark, so that a dark eye would not show on it.
+pub const DARK_FACE: f32 = 0.12;
+
+/// Share of the way to white the rim of the lids takes on a dark face: a pale ring around the eye.
+pub const LID_RING: f32 = 0.55;

@@ -130,14 +130,27 @@ fn a_dangerous_reptile_grows_a_graded_ridge_on_its_back() {
     }
 }
 
-/// A grazer of a mammal build grows no ridge, small or giant, and a harmless reptile grazer neither.
+/// A grazer of a mammal build grows no ridge, small or giant. A harmless reptile grazer grows no ridge
+/// either: the most it carries is its armour, one row of plates over its torso and none on its neck or
+/// its tail.
+///
+/// Rewritten when armour changed from a pair of slabs to a row of plates drawn as a ridge part: the
+/// sprawler was asked for no ridge part at all, and is now asked for no spines and no row off its torso.
 #[test]
 fn a_grazing_mammal_grows_no_ridge() {
     for seed in 0..12 {
-        for (archetype, mass) in [(0, 200.0), (0, 20_000.0), (12, 300.0), (8, 20.0)] {
+        for (archetype, mass) in [(0, 200.0), (0, 20_000.0), (12, 300.0)] {
             let grazer = body(archetype, (Guild::Grazer, mass), seed);
             let ridges = grazer.parts.iter().filter(|p| is(p)).count();
             assert_eq!(ridges, 0, "archetype {archetype} {mass} kg seed {seed}");
         }
+        let lizard = body(8, (Guild::Grazer, 20.0), seed);
+        let rows: Vec<&Part> = lizard.parts.iter().filter(|p| is(p)).collect();
+        let armour = lizard.features.iter().any(|f| f.kind == FeatureKind::Plate);
+        assert_eq!(rows.len(), usize::from(armour), "sprawler seed {seed}");
+        let plates = rows
+            .iter()
+            .all(|p| p.parent == Some(0) && blades(p)[0].plate);
+        assert!(plates, "sprawler seed {seed}: its row is no armour");
     }
 }

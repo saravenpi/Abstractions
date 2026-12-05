@@ -38,26 +38,44 @@ pub const BULGE: f32 = 0.15;
 /// Crest height over head height, unitless.
 pub const CREST: f32 = 0.7;
 
-/// Crest length over head length, unitless.
-pub const CREST_LONG: f32 = 0.8;
+/// Shares along the head between which the base of a crest lies: this far behind the eye, where the
+/// forehead has risen, and this far along the skull, before its back closes round. Unitless.
+pub const CREST_SPAN: (f32, f32) = (0.12, 0.84);
+
+/// Thickness of the base of a crest over the width of the head, unitless.
+pub const CREST_THICK: f32 = 0.22;
+
+/// Where along its base the crown of a crest stands, 0 at the brow to 1 at the nape: it sweeps back.
+pub const CREST_PEAK: f32 = 0.7;
 
 /// Club radius over tail width, unitless.
 pub const CLUB: f32 = 1.2;
 
-/// Mane height past the neck surface over the body length scale, unitless.
+/// Mane height over the nape over the body length scale, unitless.
 pub const MANE: f32 = 0.14;
 
 /// Length of a grown horn over the plain horn length of its head, unitless.
 pub const HORN: f32 = 1.0;
 
-/// Shoulder plate extent over the extent of the back that carries it, unitless.
-pub const PLATE: Vec3 = Vec3::new(0.08, 0.5, 0.28);
+/// Shares down a neck link, from its root, between which the base of a mane lies. Unitless.
+pub const MANE_SPAN: (f32, f32) = (0.1, 0.9);
 
-/// Outward tilt of a shoulder plate on the right side, in radians.
-pub const PLATE_TILT: f32 = 0.35;
+/// Thickness of the base of a mane over the width of the neck, unitless.
+pub const MANE_THICK: f32 = 0.5;
 
-/// Where a shoulder plate sits over the extent of its back, unitless: out, up and forward of the middle.
-pub const PLATE_AT: Vec3 = Vec3::new(0.24, 0.46, -0.25);
+/// Where along its base the crown of a mane stands, 0 at the head end to 1 at the shoulders.
+pub const MANE_PEAK: f32 = 0.6;
+
+/// Height of the plates an armoured build carries before any grows them, over the height of the plates
+/// of a ridge of its size, unitless: low scutes, not a stegosaur's.
+pub const ARMOUR: f32 = 0.6;
+
+/// Where the base of a dorsal sail starts and ends along the torso, from -1 at its head end to 1 at
+/// its tail end: from behind the withers to over the hips, inside the stations of every loft.
+pub const SAIL_SPAN: (f32, f32) = (-0.45, 0.65);
+
+/// Places along the base of a sail at which the back line under it is read, in places.
+pub const SAMPLES: usize = 32;
 
 /// Half axes of a shoulder or haunch mass over the half extent of the torso, at a donor share of 1.
 pub const GIRDLE: Vec3 = Vec3::new(0.7, 0.6, 0.45);

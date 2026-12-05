@@ -1,7 +1,8 @@
 //! Heads shaped by the donor animals of the archetype, the diet and the size of the species: a cranium
 //! and a muzzle on one skull (`face`), eyes at the junction of the two, and at the mouth a lower jaw
 //! and horns for hunters, a beak for seed and fruit eaters, a sieve for filter feeders, a gland for
-//! decomposers. Eyes grow where light is dim and shrink against the head on large animals.
+//! decomposers. Eyes grow where light is dim and shrink against the head on large animals, within the
+//! span that keeps them readable.
 
 mod face;
 mod kin;
@@ -17,7 +18,7 @@ pub use self::shape::Nose;
 use bevy::math::{Quat, Vec3};
 
 use self::mouth::{beak, frill, gland, jaw, sieve};
-use self::tune::{BOXY, CROWN, EYE_MOST, EYE_RANGE, EYE_SHRINK, FACE_SIZE, NASAL};
+use self::tune::{BOXY, CROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, FACE_SIZE, NASAL};
 use super::fine::skull::Skull;
 use super::frame::{aim, frame};
 use super::make::Make;
@@ -59,14 +60,16 @@ pub fn head(m: &mut Make, parent: u8, socket: Vec3, length: f32) -> u8 {
 
 /// Adds a pair of eyes on the head `head` whose skull is `skull`, if they fit, where the cranium
 /// meets the face: in front and close to look forward on a hunter, further back and on the sides of
-/// a plant eater that watches all around. A larger animal has smaller eyes against its head.
+/// a plant eater that watches all around. A larger animal has smaller eyes against its head, but
+/// never so small that they cannot be seen from afar.
 fn eyes(m: &mut Make, head: u8, skull: &Skull) {
     if !m.kit.fits(2) {
         return;
     }
     let size = 2.0 * skull.half;
     let shrink = (m.t.size / FACE_SIZE).powf(-EYE_SHRINK);
-    let share = (m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1)).min(EYE_MOST);
+    let plain = m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1);
+    let share = plain.clamp(EYE_SPAN.0, EYE_SPAN.1);
     let radius = (share * size.y).min(0.3 * size.x);
     let (along, turn) = match m.guild {
         Guild::Hunter | Guild::Ambusher => (-0.02, 0.62),

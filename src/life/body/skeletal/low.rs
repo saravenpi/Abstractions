@@ -3,10 +3,11 @@
 
 use bevy::math::Vec3;
 
+use super::super::feature::armour;
 use super::super::head::head;
 use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
 use super::super::make::Make;
-use super::super::trunk::{DROOP, LEVEL, neck, plates, tail};
+use super::super::trunk::{DROOP, LEVEL, neck, tail};
 use super::super::{Knee, Part, ShapeKind};
 use super::giants::four;
 use super::torso::{Trunk, draw, dress, shell};
@@ -37,7 +38,7 @@ fn sprawl(m: &mut Make, body: Part, leg: f32) -> u8 {
 }
 
 /// Builds a sprawling lizard or crocodile: a long low barrel on four splayed legs, a flat head on a
-/// short neck held level, a long tail laid out behind and, on some, plates down the back.
+/// short neck held level, a long tail laid out behind and, on some, a row of low plates down the back.
 pub(super) fn sprawler(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.3 * s * girth, 0.2 * s * girth, 0.8 * s * m.vary(0.1));
@@ -50,11 +51,11 @@ pub(super) fn sprawler(m: &mut Make) {
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (3, 0.95 * s * m.t.append));
     if m.chance(0.5) {
-        plates(m, torso, extent);
+        armour(m);
     }
 }
 
-/// Builds a long low weasel: a long round or teardrop body on four short three-bone legs, a small head
+/// Builds a long low weasel: a long round or teardrop body on four short three-bone legs, a head
 /// on a short neck held forward and a long tail laid out behind.
 pub(super) fn weasel(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
@@ -68,9 +69,9 @@ pub(super) fn weasel(m: &mut Make) {
         m,
         torso,
         (socket, Vec3::new(0.0, 0.5, -1.0)),
-        (1, 0.2 * s * m.t.append),
+        (1, 0.24 * s * m.t.append),
     );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.24 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.3 * s);
     let back = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (2, 0.6 * s * m.t.append));
 }
@@ -95,7 +96,7 @@ pub(super) fn shelled(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.3, -1.0)),
         (1, 0.24 * s * m.t.append),
     );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.24 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
     let (count, long) = if m.chance(0.4) { (2, 0.45) } else { (1, 0.15) };
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, DROOP), (count, long * s * m.t.append));

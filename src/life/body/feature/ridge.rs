@@ -5,19 +5,25 @@
 //!
 //! The row is graded as a real one is: tallest over the shoulders for spines and over the hips for
 //! plates, falling towards the head and the tip of the tail, across every joint.
+//!
+//! Armour is the same row: an armoured build carries a row of small graded plates over its torso
+//! ([`plates`]), where it once carried a pair of slabs. A ridge that grows on such a body draws that
+//! row taller and carries it on along the neck and the tail.
 
-use bevy::math::{Mat3, Quat, Vec3};
+use bevy::math::Vec3;
 
 use super::super::frame::frame;
 use super::super::make::Make;
 use super::super::piece::piece;
-use super::super::ridge::count;
 use super::super::ridge::tune::{
-    COVER, COVER_LINK, FALL, HIPS, JOIN, LEAST, LINKS, MOST, PITCH, PLATE, PLATE_THIN, SHOULDERS,
-    SPINE, SPINE_THICK,
+    COVER, COVER_LINK, FALL, HIPS, JOIN, LEAST, LINKS, MOST, PITCH, PLATE, PLATE_THIN, ROW,
+    SHOULDERS, SPINE, SPINE_THICK,
 };
+use super::super::ridge::{count, is};
+use super::super::sail::stand;
 use super::super::{Body, Chain, Part, PartKind, ShapeKind};
 use super::FeatureKind;
+use super::back::back;
 use super::grow::dorsal;
 
 /// One row of the ridge, before it is laid: where it goes and how tall its tallest blade is.
@@ -39,35 +45,61 @@ struct Row {
     height: f32,
 }
 
+/// Returns whether `body` is armoured, which it shows by listing plates.
+fn armoured(body: &Body) -> bool {
+    body.features.iter().any(|x| x.kind == FeatureKind::Plate)
+}
+
 /// Grows a dorsal ridge on the body in `m`, its blades `f` times their plain height: plates when the
-/// body is armoured, which it shows by listing plates, spines otherwise. Lays rows while parts fit and
-/// blades are left, the torso first, then the tail and the neck link by link from the torso out.
-pub fn ridge(m: &mut Make, f: f32) {
-    let plated = m
-        .kit
-        .body
-        .features
-        .iter()
-        .any(|x| x.kind == FeatureKind::Plate);
+/// body is armoured, spines otherwise. Lays rows while parts fit and blades are left, the torso first,
+/// then the tail and the neck link by link from the torso out. Returns the parts that draw it, in part
+/// order.
+pub fn ridge(m: &mut Make, f: f32) -> Vec<u8> {
+    let plated = armoured(&m.kit.body);
     let tall = if plated { PLATE } else { SPINE } * m.t.size * f;
     let rows = rows(&m.kit.body, tall, plated);
     let tallest = rows.iter().map(|r| r.height).fold(0.0, f32::max);
-    let mut left = MOST;
+    let (mut left, mut laid) = (MOST, Vec::new());
     for row in &rows {
-        if left == 0 || !m.kit.fits(1) {
+        let more = (left > 0).then(|| lay(m, row, left, plated));
+        let Some((part, blades)) = more.flatten() else {
             break;
-        }
-        left -= lay(m, row, left, plated);
+        };
+        left -= blades;
+        laid.push(part);
     }
-    if left < MOST {
+    if !laid.is_empty() {
         m.kit.feature(FeatureKind::Spike, tallest, 1);
     }
+    laid.sort_unstable();
+    laid
+}
+
+/// Lays the armour of the body in `m`: one row of plates over its torso, `f` times their plain height,
+/// or the row it has drawn that tall. Lists the plates. Returns the part that draws them, or nothing
+/// when the body has no free back or no room.
+pub fn plates(m: &mut Make, f: f32) -> Vec<u8> {
+    let tall = PLATE * m.t.size * f;
+    let body = &m.kit.body;
+    let Some(row) = back(body).map(|host| over(body, host, tall, true)) else {
+        return Vec::new();
+    };
+    let laid = lay(m, &row, ROW, true);
+    if laid.is_some() && !armoured(&m.kit.body) {
+        m.kit.feature(FeatureKind::Plate, row.height, 1);
+    }
+    laid.map(|(part, _)| part).into_iter().collect()
 }
 
 /// Returns the rows of a ridge of tallest blade `tall` on `body`, first laid first: the back, then the
 /// links of the tail and of the neck in turn, each starting a little under where the row before it ends.
+/// A body whose back is taken by a sail gets none; one whose root hangs gets the rows of its links.
 fn rows(body: &Body, tall: f32, plated: bool) -> Vec<Row> {
+    let hung = body.parts.first().is_none_or(|p| p.shape.hangs());
     let torso = back(body).map(|host| over(body, host, tall, plated));
+    if torso.is_none() && !hung {
+        return Vec::new();
+    }
     let ends = |t: Row| {
         let front = t.height * (1.0 - FALL * t.peak);
         (front, t.height * (1.0 - FALL * (1.0 - t.peak)))
@@ -81,35 +113,6 @@ fn rows(body: &Body, tall: f32, plated: bool) -> Vec<Row> {
         out.extend(neck.get(i).copied());
     }
     out
-}
-
-/// Returns the part whose top is the top of the back of `body`: the torso, or the hump on it when it
-/// stands higher. A shell is of another tissue and carries nothing, so plates rise through it from the
-/// torso. Nothing when the root hangs, as the spine of a crawler does, or when a
-/// sail or a fin already stands on that midline.
-fn back(body: &Body) -> Option<u8> {
-    let parts = &body.parts;
-    if parts.first().is_none_or(|p| p.shape.hangs()) {
-        return None;
-    }
-    let on = |i: &usize| {
-        let p = &parts[*i];
-        let kind = p.kind == PartKind::Torso && p.tissue == 0;
-        *i == 0 || (p.parent == Some(0) && p.side == 0 && kind && !p.shape.hangs())
-    };
-    let top = |i: &usize| {
-        let (at, turn) = frame(parts, *i);
-        (at + turn * Vec3::Y * 0.5 * parts[*i].size.y).y
-    };
-    let host = (0..parts.len())
-        .filter(on)
-        .max_by(|a, b| top(a).total_cmp(&top(b)))?;
-    let carried = |p: &&Part| p.parent.is_some_and(|q| q == 0 || usize::from(q) == host);
-    let sailed = parts
-        .iter()
-        .filter(carried)
-        .any(|p| p.shape == ShapeKind::Fan && p.side == 0);
-    (!sailed).then_some(host as u8)
 }
 
 /// Returns the row over part `host` of `body`, a round or boxy back, of tallest blade at most `tall`:
@@ -162,8 +165,9 @@ fn chain(body: &Body, chain: Option<&Chain>, sign: f32, start: f32) -> Vec<Row> 
 }
 
 /// Lays `row` on the body in `m` as one ridge part of at most `left` blades, its row shortened when it
-/// would carry more, and returns how many it carries.
-fn lay(m: &mut Make, row: &Row, left: usize, plated: bool) -> usize {
+/// would carry more: in place of the row its host already carries, or as a new part when one fits.
+/// Returns the part and how many blades it carries, or nothing when there is no room.
+fn lay(m: &mut Make, row: &Row, left: usize, plated: bool) -> Option<(u8, usize)> {
     let thick = if plated { PLATE_THIN } else { SPINE_THICK } * row.height;
     let mut size = Vec3::new(thick, row.height, row.long);
     let n = count(size).min(left);
@@ -172,13 +176,22 @@ fn lay(m: &mut Make, row: &Row, left: usize, plated: bool) -> usize {
     }
     let part = piece(PartKind::Horn, ShapeKind::Fan, size)
         .at(row.socket)
-        .turned(turn(row.up, row.back))
+        .turned(stand(row.up, row.back))
         .of(1, row.peak);
-    m.kit.add(Some(row.host), part);
-    n
-}
-
-/// Returns the rest rotation that hangs a ridge out along `up` with its row running along `back`.
-fn turn(up: Vec3, back: Vec3) -> Quat {
-    Quat::from_mat3(&Mat3::from_cols(back.cross(up), -up, back))
+    let parts = &m.kit.body.parts;
+    let old = (0..parts.len()).find(|&i| is(&parts[i]) && parts[i].parent == Some(row.host));
+    let index = match old {
+        Some(i) => {
+            let socket = m.kit.socket(Some(row.host), &part);
+            m.kit.body.parts[i] = Part {
+                parent: Some(row.host),
+                socket,
+                ..part
+            };
+            i as u8
+        }
+        None if m.kit.fits(1) => m.kit.add(Some(row.host), part),
+        None => return None,
+    };
+    Some((index, n))
 }

@@ -11,8 +11,8 @@ use super::coat::{Coat, Cover};
 use super::math::{ease, mix, shade, toward};
 use super::skull::Skull;
 use super::tune::{
-    BILL, BILL_LONG, BLAZE, EYE_RING, FACE_STYLES, GAPE, LIPS, MASK, MASK_POINTS, NOSE, PAD,
-    PALE_MUZZLE, PATTERN,
+    BILL, BILL_LONG, BLAZE, CORNER, EYE_RING, FACE_STYLES, GAPE, LIP_ZONE, LIPS, MASK, MASK_POINTS,
+    NOSE, PAD, PALE_MUZZLE, PATTERN,
 };
 use super::zone::Motif;
 use crate::life::body::head::{Nose, beaked, jawed};
@@ -115,8 +115,9 @@ impl Mask {
     }
 
     /// Returns `colour` at `p`, at the share `t` of the length of the head, with what the mouth and
-    /// the nose add: a nose pad or a bill, and the dark of the lips along the mouth line. A head
-    /// whose mouth is a beak has none of them.
+    /// the nose add: a nose pad or a bill, lips a little darker than the muzzle, and the dark mouth
+    /// line between them, which widens into the corner of the mouth where it ends. A head whose
+    /// mouth is a beak has none of them.
     fn mouth(&self, colour: [f32; 3], p: Vec3, t: f32) -> [f32; 3] {
         if self.gape <= 0.0 {
             return colour;
@@ -133,7 +134,13 @@ impl Mask {
             }
             Nose::Bare => colour,
         };
-        let lip = (1.0 - ease((p.y - lips).abs() / band)) * (1.0 - ease((t - self.gape) / 0.04));
-        shade(nosed, 1.0 - LIPS.1 * lip)
+        let end = 1.0 - ease((t - self.gape) / 0.04);
+        let corner = 1.0 - ease((t - self.gape).abs() / CORNER.0);
+        let off = (p.y - lips).abs() / (band * (1.0 + CORNER.1 * corner));
+        let (line, flesh) = (1.0 - ease(off), 1.0 - ease(off / LIP_ZONE.0));
+        shade(
+            nosed,
+            (1.0 - LIPS.1 * line * end) * (1.0 - LIP_ZONE.1 * flesh * end),
+        )
     }
 }

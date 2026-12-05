@@ -110,12 +110,15 @@ pub const FACE_RANGE: (f32, f32) = (0.85, 1.3);
 /// <https://news.cornell.edu/node/281291>).
 pub const EYE_SHRINK: f32 = 0.35;
 
-/// Least and most size of an eye over its plain one.
-pub const EYE_RANGE: (f32, f32) = (0.55, 1.2);
+/// Least and most size of an eye over its plain one. The least is higher than a real giant's: an eye
+/// that shrank as far as a whale's could not be seen on an animal 100 pixels tall.
+pub const EYE_RANGE: (f32, f32) = (0.85, 1.2);
 
-/// Largest radius of an eye over the height of the head. Large eyes set low in a large domed head
-/// read as an infant (Lorenz 1943, the baby schema), so an adult keeps them small.
-pub const EYE_MOST: f32 = 0.2;
+/// Smallest and largest radius of an eye over the height of the head: an eye is never under about a
+/// fifth of the head height across, so it reads from afar, and never over two fifths. Large eyes set
+/// low in a large domed head read as an infant (Lorenz 1943, the baby schema), so an adult keeps them
+/// under that.
+pub const EYE_SPAN: (f32, f32) = (0.11, 0.2);
 
 /// Squareness of the sections of a skull from which its plain shape is a block.
 pub const BOXY: f32 = 2.9;

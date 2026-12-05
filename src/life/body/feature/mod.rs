@@ -4,9 +4,11 @@
 //! Each skeletal archetype reads as two real donor animals (`donor`), which set its muscle masses and
 //! the focal features it prefers. The causes of a species (`cause`) come first: the cold grows a mane,
 //! a charger a horn set, a dangerous or ambushing reptile build a ridge down its back, an ambusher a
-//! crest, an armoured build its plates. The focal feature grows
+//! crest, an armoured build its plates. A back carries one dorsal feature: a sail, or a row of spines or
+//! of plates. The focal feature grows
 //! with the danger of the species, up to [`tune::GAIN`] more on the largest hunters and on bosses.
 
+pub(super) mod back;
 mod cause;
 mod donor;
 mod focal;
@@ -96,10 +98,17 @@ pub fn room((plan, archetype): (Plan, u8)) -> usize {
     }
 }
 
-/// Gives the body in `m`, of `form`, its focal feature by `cause` and, on a skeleton, the muscle
-/// masses of its donor animals. A body of another plan grows nothing: its focal feature is the most
-/// telling feature it already has.
+/// Lays the armour of an armoured build on the body in `m`: a row of low graded plates along the
+/// midline of its back, if it has a free back and room.
+pub fn armour(m: &mut Make) {
+    ridge::plates(m, tune::ARMOUR);
+}
+
+/// Roots what the body in `m` carries on its back on its back line, then gives it, of `form`, its focal
+/// feature by `cause` and, on a skeleton, the muscle masses of its donor animals. A body of another
+/// plan grows nothing: its focal feature is the most telling feature it already has.
 pub fn anatomy(m: &mut Make, (plan, archetype): (Plan, u8), cause: Cause) {
+    back::settle(m);
     let skeletal = plan == Plan::Skeletal;
     let donor = donor(archetype % COUNT, m.t.wing.is_some());
     let wants = match skeletal {

@@ -1,12 +1,14 @@
 //! The near look of a dorsal ridge: each blade a smooth cone or leaf that curls back a little, darker
 //! towards its tip, on the line from its base to the tip of its far blade, so its reach is the same.
+//! A low keel of flesh runs under the row from its first blade to its last: the blades rise out of it,
+//! so the row is one whole and reads as grown from the back, not as thorns set on it one by one.
 
 use bevy::math::{Vec2, Vec3};
 
 use super::Look;
 use super::coat::Coat;
 use super::math::{ease, shade};
-use super::pipe::{Bow, pipe};
+use super::pipe::{Bow, oval, pipe};
 use super::sheet::Skin;
 use crate::life::body::Part;
 use crate::life::body::ridge::tune::CURL;
@@ -35,11 +37,35 @@ fn rings(blade: &Blade) -> Vec<Vec<Vec3>> {
     rings
 }
 
+/// Half width of the keel over the half thickness of the blade over it, and its half height over the
+/// half length of the base of that blade.
+const KEEL: (f32, f32) = (1.15, 0.5);
+
+/// Returns the rings of the keel under `blades`: an oval about the base of each, closed past the first
+/// and the last, so the base of every blade lies inside it.
+fn keel(blades: &[Blade]) -> Vec<Vec<Vec3>> {
+    let (Some(first), Some(last)) = (blades.first(), blades.last()) else {
+        return Vec::new();
+    };
+    let ring = |b: &Blade| {
+        let axes = [Vec3::X * KEEL.0 * b.half.x, Vec3::Y * KEEL.1 * b.half.y];
+        oval(SIDES, b.base, axes, 2.0)
+    };
+    let mut rings = vec![vec![first.base - Vec3::Z * first.half.y; SIDES]];
+    rings.extend(blades.iter().map(ring));
+    rings.push(vec![last.base + Vec3::Z * last.half.y; SIDES]);
+    rings
+}
+
 /// Returns the near skin of the ridge `part` of the species of `look`, painted with `coat`.
 pub fn near(look: &Look, part: &Part, coat: &Coat) -> Skin {
     let mut skin = Skin::default();
-    for blade in blades(part) {
-        skin.tube(&rings(&blade), look.tile);
+    let blades = blades(part);
+    for blade in &blades {
+        skin.tube(&rings(blade), look.tile);
+    }
+    if blades.len() > 1 {
+        skin.tube(&keel(&blades), look.tile);
     }
     let tall = part.size.y.max(1e-3);
     skin.paint(0, |p, n| {

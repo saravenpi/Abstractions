@@ -5,6 +5,7 @@
 use bevy::math::Vec3;
 
 use super::{every, kind, world};
+use crate::life::body::ridge::{blades, is};
 use crate::life::body::{Body, FeatureKind, Part, PartKind, ShapeKind, build};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -103,41 +104,42 @@ fn focal_features_grow_with_danger() {
     assert!(scale(Guild::Grazer, 5.0) < 1.05);
 }
 
-/// Returns whether armour plate `plate`, a block, lies inside `host` along the axis it bends at: its
-/// length for a round or boxy host, its bone for a hanging one, within `slack` metres.
-fn within(plate: &Part, host: &Part, slack: f32) -> bool {
-    let half = 0.5 * plate.size;
-    let sign = |i: u32, bit: u32| ((i >> bit) & 1) as f32 * 2.0 - 1.0;
-    let mut corners = (0..8u32).map(|i| {
-        let corner = Vec3::new(sign(i, 0), sign(i, 1), sign(i, 2));
-        plate.socket + plate.rest * (half * corner)
+/// Returns whether the row of the ridge `row`, spines or armour plates, lies inside `host` along the
+/// axis it bends at: its length for a round or boxy host, its bone for a hanging one, within `slack`
+/// metres. Both ends of the base of every blade are read.
+fn within(row: &Part, host: &Part, slack: f32) -> bool {
+    let mut ends = blades(row).into_iter().flat_map(|blade| {
+        let reach = Vec3::Z * blade.half.y;
+        [blade.base - reach, blade.base + reach].map(|p| row.socket + row.rest * p)
     });
     match host.shape.hangs() {
-        true => corners.all(|c| c.y <= slack && c.y >= -host.size.y - slack),
-        false => corners.all(|c| c.z.abs() <= 0.5 * host.size.z + slack),
+        true => ends.all(|c| c.y <= slack && c.y >= -host.size.y - slack),
+        false => ends.all(|c| c.z.abs() <= 0.5 * host.size.z + slack),
     }
 }
 
-/// No armour plate spans a joint: every block plate lies inside the part it grows from, so a gap of
-/// hide stays at the neck, the hips and every joint of the tail.
+/// No armour plate spans a joint: armour is a row of plates on the midline, and every row of plates or
+/// of spines lies inside the part it grows from, so a gap of hide stays at the neck, the hips and every
+/// joint of the tail. No body carries the slabs armour once was: a block plate is gone.
+///
+/// Rewritten when armour changed from a pair of block slabs to a row of graded plates: it read block
+/// plates, of which there are none now, and reads the rows that took their place.
 #[test]
 fn no_plate_spans_a_joint() {
-    let mut plates = 0;
+    let mut rows = 0;
     every(|body, form, _| {
         let slack = 1e-4 * body.length.max(0.01);
         for (i, part) in body.parts.iter().enumerate() {
-            let armour = part.kind == PartKind::Plate && part.shape == ShapeKind::Block;
+            let slab = part.kind == PartKind::Plate && part.shape == ShapeKind::Block;
+            assert!(!slab, "{form:?} part {i} is a slab");
             let Some(host) = part.parent.map(|p| &body.parts[usize::from(p)]) else {
                 continue;
             };
-            if armour {
-                assert!(
-                    within(part, host, slack),
-                    "{form:?} plate {i} spans a joint"
-                );
-                plates += 1;
+            if is(part) {
+                assert!(within(part, host, slack), "{form:?} row {i} spans a joint");
+                rows += 1;
             }
         }
     });
-    assert!(plates > 200, "only {plates} plates");
+    assert!(rows > 200, "only {rows} rows");
 }

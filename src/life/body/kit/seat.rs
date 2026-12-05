@@ -14,13 +14,16 @@ use crate::life::Guild;
 use crate::life::body::fine::skull::Skull;
 use crate::life::body::shape::geometry;
 use crate::life::body::sink::core;
-use crate::life::body::{Face, Part, PartKind, ShapeKind};
+use crate::life::body::{Face, Part, PartKind, ShapeKind, sail};
 
 /// Steps of the search for the place where a socket holds.
 const STEPS: u32 = 20;
 
 /// Share of its length a fan is sunk at its root.
 const FAN: f32 = 0.1;
+
+/// Share of the thickness of its base a sail is sunk along its whole base, which lies on the body.
+const SAIL: f32 = 0.25;
 
 /// Share of its smallest extent a ball or a block is sunk at its middle.
 const ROUND: f32 = 0.1;
@@ -59,13 +62,15 @@ impl Solid {
 
 /// Returns how deep in metres the socket of `part` must lie inside what it grows from. A spike has a
 /// flat open base, so its whole base ring goes under the surface. A taper closes with a dome and
-/// needs half its root radius. A fan is rooted by a share of its length, and a ball or a block bulges
+/// needs half its root radius. A fan is rooted by a share of its length, a sail by a share of its
+/// thickness, since its whole base lies along the body, and a ball or a block bulges
 /// out from a middle just under the surface.
 pub fn hold(part: &Part) -> f32 {
     let size = part.size;
     match part.shape {
         ShapeKind::Spike => 0.5 * size.x.max(size.z),
         ShapeKind::Taper => 0.25 * size.x.min(size.z),
+        ShapeKind::Fan if sail::is(part) => SAIL * size.x,
         ShapeKind::Fan => FAN * size.y,
         ShapeKind::Ball | ShapeKind::Block => ROUND * size.min_element(),
     }

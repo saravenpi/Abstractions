@@ -1,34 +1,51 @@
 //! Growing a focal feature as real parts of existing kinds, hung on parts the body already has: a horn
 //! set or a crest on the head, a club on the tail, a ridge of spines or plates down the back (`ridge`),
-//! a mane along the neck, and armour plates over the shoulders. Each is drawn `f` times its plain size,
-//! and none spans a joint.
+//! a mane along the neck, and a row of armour plates over the back. Each is drawn `f` times its plain
+//! size, and none spans a joint.
+//!
+//! A crest and a mane are sails (`sail`): each rises from a long base that lies on the skull or on the
+//! nape, thick where it leaves the body, and not from one point as a fan stuck on it would.
 
-use bevy::math::{Quat, Vec3};
+use std::f32::consts::FRAC_PI_2;
 
-use super::super::frame::{aim, frame};
+use bevy::math::Vec3;
+
+use super::super::fine::skull::Skull;
+use super::super::frame::frame;
 use super::super::head::horns;
 use super::super::make::Make;
 use super::super::piece::piece;
+use super::super::sail::stand;
 use super::super::{Part, PartKind, ShapeKind};
 use super::FeatureKind;
-use super::ridge::ridge;
-use super::tune::{CLUB, CREST, CREST_LONG, HORN, MANE, PLATE, PLATE_AT, PLATE_TILT};
+use super::ridge::{plates, ridge};
+use super::tune::{
+    CLUB, CREST, CREST_PEAK, CREST_SPAN, CREST_THICK, HORN, MANE, MANE_PEAK, MANE_SPAN, MANE_THICK,
+};
 
 /// Grows a focal feature of `kind` on the body in `m`, `f` times its plain size, if it has room and the
-/// part it hangs on. Returns the indices of the parts it added, or nothing when it grew none.
+/// part it hangs on. Returns the indices of the parts that draw it, or nothing when it grew none: the
+/// rows a ridge or armour laid, or else the parts it added.
 pub fn grow(m: &mut Make, kind: FeatureKind, f: f32) -> Option<Vec<u8>> {
     let before = m.kit.body.parts.len();
+    let rows = match kind {
+        FeatureKind::Spike => ridge(m, f),
+        FeatureKind::Plate => plates(m, f),
+        _ => Vec::new(),
+    };
     match kind {
         FeatureKind::Horn => horn(m, f),
         FeatureKind::Crest => crest(m, f),
         FeatureKind::Club => club(m, f),
-        FeatureKind::Spike => ridge(m, f),
         FeatureKind::Mane => mane(m, f),
-        FeatureKind::Plate => shoulders(m, f),
-        FeatureKind::Tail | FeatureKind::Neck | FeatureKind::Jaw | FeatureKind::Gland => {}
+        _ => {}
     }
-    let after = m.kit.body.parts.len();
-    (after > before).then(|| (before..after).map(|i| i as u8).collect())
+    let added = (before..m.kit.body.parts.len()).map(|i| i as u8);
+    let all: Vec<u8> = match rows.is_empty() {
+        true => added.collect(),
+        false => rows,
+    };
+    (!all.is_empty()).then_some(all)
 }
 
 /// Grows a horn set on the head, [`HORN`] times its plain length.
@@ -40,24 +57,25 @@ fn horn(m: &mut Make, f: f32) {
     }
 }
 
-/// Grows a crest on the midline of the head, swept up and back, as a casque or a frill the animal can
-/// raise: [`CREST`] of the head height tall, [`CREST_LONG`] of its length long.
+/// Grows a crest on the midline of the head, as a casque or a frill the animal can raise: a sail whose
+/// base lies on the skull from behind the brow to the nape, [`CREST`] of the head height tall, its
+/// crown towards the back.
 fn crest(m: &mut Make, f: f32) {
     let parts = &m.kit.body.parts;
     let head = parts.iter().position(|p| p.kind == PartKind::Head);
     let Some(head) = head.filter(|_| m.kit.fits(1)) else {
         return;
     };
-    let size = parts[head].size;
+    let (size, skull) = (parts[head].size, Skull::of(&parts[head], m.guild));
+    let from = (skull.face.muzzle + CREST_SPAN.0).min(CREST_SPAN.1 - 0.2);
+    let (brow, nape) = (skull.at(from, FRAC_PI_2), skull.at(CREST_SPAN.1, FRAC_PI_2));
+    let back = (nape - brow).normalize_or(Vec3::Z);
     let height = CREST * size.y * f;
-    let fan = piece(
-        PartKind::Plate,
-        ShapeKind::Fan,
-        Vec3::new(0.02 * size.x, height, CREST_LONG * size.z),
-    )
-    .at(Vec3::new(0.0, 0.45 * size.y, 0.1 * size.z))
-    .turned(aim(Vec3::new(0.0, 1.0, 0.6)))
-    .of(1, 1.0);
+    let extent = Vec3::new(CREST_THICK * size.x, height, brow.distance(nape));
+    let fan = piece(PartKind::Plate, ShapeKind::Fan, extent)
+        .at(0.5 * (brow + nape))
+        .turned(stand(Vec3::new(0.0, back.z, -back.y), back))
+        .of(1, CREST_PEAK);
     m.kit.add(Some(head as u8), fan);
     m.kit.feature(FeatureKind::Crest, height, 1);
 }
@@ -87,53 +105,33 @@ pub(super) fn dorsal(parts: &[Part], index: u8) -> Vec3 {
     up.reject_from(Vec3::Y).normalize_or(Vec3::Z)
 }
 
-/// Grows a mane along the back of the first neck link: a fan of hair in the tissue of the hide, as long
-/// as most of the link and [`MANE`] of the body scale past the surface.
+/// Returns the point of the nape of the neck link `host` the share `u` down its length, in its frame:
+/// on its surface along `up`, a unit direction square to its axis. The link is oval and tapers.
+fn nape(host: &Part, up: Vec3, u: f32) -> Vec3 {
+    let half = (0.5 * Vec3::new(host.size.x, 1.0, host.size.z)).max(Vec3::splat(1e-4));
+    let oval = ((up.x / half.x).powi(2) + (up.z / half.z).powi(2)).sqrt();
+    let wide = 1.0 + (host.taper - 1.0) * u;
+    Vec3::new(0.0, -u * host.size.y, 0.0) + up * wide / oval.max(1e-4)
+}
+
+/// Grows a mane along the nape of the first neck link: a sail of hair in the tissue of the hide, its
+/// base on the nape along most of the link and [`MANE`] of the body scale tall.
 fn mane(m: &mut Make, f: f32) {
-    let first = m
-        .kit
-        .body
-        .neck
-        .as_ref()
-        .and_then(|n| n.parts.first().copied());
+    let neck = m.kit.body.neck.as_ref();
+    let first = neck.and_then(|n| n.parts.first().copied());
     let Some(link) = first.filter(|_| m.kit.fits(1)) else {
         return;
     };
-    let host = m.kit.body.parts[usize::from(link)].size;
-    let height = 0.5 * host.x + MANE * m.t.size * f;
-    let fan = piece(
-        PartKind::Plate,
-        ShapeKind::Fan,
-        Vec3::new(0.02, height, 0.9 * host.y),
-    )
-    .at(Vec3::new(0.0, -0.5 * host.y, 0.0))
-    .turned(aim(dorsal(&m.kit.body.parts, link)))
-    .of(0, 1.0);
+    let host = m.kit.body.parts[usize::from(link)];
+    let up = dorsal(&m.kit.body.parts, link);
+    let (front, rear) = (nape(&host, up, MANE_SPAN.1), nape(&host, up, MANE_SPAN.0));
+    let back = (rear - front).normalize_or(Vec3::Y);
+    let height = MANE * m.t.size * f;
+    let extent = Vec3::new(MANE_THICK * host.size.x, height, front.distance(rear));
+    let fan = piece(PartKind::Plate, ShapeKind::Fan, extent)
+        .at(0.5 * (front + rear))
+        .turned(stand(up.reject_from(back).normalize_or(up), back))
+        .of(0, MANE_PEAK);
     m.kit.add(Some(link), fan);
     m.kit.feature(FeatureKind::Mane, height, 0);
-}
-
-/// Grows a pair of armour plates over the shoulders, [`PLATE`] of the extent of what carries them and
-/// `f` times as tall, inside it along its length so a gap of hide stays at the neck. They sit on the
-/// hump of a humped back, which is the top of the back there: on the torso under it they were hidden
-/// in the hump and did not change the outline.
-fn shoulders(m: &mut Make, f: f32) {
-    let parts = &m.kit.body.parts;
-    let hump = parts
-        .iter()
-        .position(|p| p.kind == PartKind::Torso && p.parent == Some(0));
-    let host = hump.unwrap_or(0);
-    let Some(back) = parts.get(host).copied() else {
-        return;
-    };
-    if back.shape.hangs() || !m.kit.fits(2) {
-        return;
-    }
-    let size = PLATE * back.size * Vec3::new(1.0, f, 1.0);
-    let plate = piece(PartKind::Plate, ShapeKind::Block, size)
-        .at(PLATE_AT * back.size)
-        .turned(Quat::from_rotation_z(-PLATE_TILT))
-        .of(1, 1.0);
-    m.kit.pair([host as u8; 2], plate);
-    m.kit.feature(FeatureKind::Plate, size.y, 1);
 }

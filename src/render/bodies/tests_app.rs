@@ -10,6 +10,7 @@ use bevy::prelude::*;
 use super::Body;
 use super::bake::cloudy;
 use super::material::BodyMaterial;
+use crate::render::PlaceLight;
 use crate::render::air::Air;
 use crate::render::observer::Observer;
 use crate::render::vantage::{LocalSystem, Nearby, Vantage};
@@ -116,7 +117,8 @@ fn moons_and_rings_follow_their_planet() {
 }
 
 /// Every planet and moon is lit through its own air by its own star, from where that star
-/// stands for it: its shader gets the block of its own place, and nothing of the camera's.
+/// stands for it: its shader gets the block of its own place, and nothing of the camera's, past the
+/// reach of the veil of the planet under the camera.
 #[test]
 fn every_body_is_lit_as_its_own_place() {
     let (near, giant, _) = system();
@@ -181,4 +183,34 @@ fn the_veil_stands_in_until_chunks_cover_the_globe() {
     app.insert_resource(body_res(&moon));
     app.update();
     let _ = shown(&mut app, Body::Veil(giant.id));
+}
+
+/// Within the reach of its veil the planet under the camera is lit by the light block of the ground,
+/// the one the ground under it is drawn with this very frame, so the veil and the ground agree.
+#[test]
+fn the_planet_under_the_camera_takes_the_light_of_the_ground_near_it() {
+    let (near, giant, _) = system();
+    let mut app = sky(&near, &giant);
+    let center = giant.position(0.0);
+    let observer = Observer {
+        eye: center + DVec3::Y * (giant.radius * 1.3),
+        center,
+        ..Observer::default()
+    };
+    app.insert_resource(Vantage::of(&observer, &near, &giant, Vec3::ZERO));
+    app.update();
+    app.update();
+    let ground = app.world().resource::<PlaceLight>().0;
+    assert!(ground.air.z > 0.0, "{ground:?}");
+    let mut lit = app
+        .world_mut()
+        .query::<(&Body, &MeshMaterial3d<BodyMaterial>)>();
+    let materials = app.world().resource::<Assets<BodyMaterial>>();
+    let found = lit
+        .iter(app.world())
+        .find(|(body, _)| **body == Body::Planet(giant.id));
+    let (_, handle) = found.expect("the planet is spawned");
+    let material = materials.get(&handle.0).expect("a body has its material");
+    assert_eq!(material.place, ground);
+    assert_eq!(material.body.veil.z, 1.0);
 }

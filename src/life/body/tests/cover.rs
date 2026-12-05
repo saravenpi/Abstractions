@@ -2,6 +2,7 @@
 //! skin folds, no covering is one flat colour, the near and the far look agree in colour, and the same
 //! species gets the same look twice.
 
+use super::census::census;
 use super::fine::quadruped;
 use crate::life::body::fine::{Cover, PLAIN, bare, far, layer, skin, wear};
 use crate::life::body::{PartKind, ShapeKind};
@@ -130,7 +131,11 @@ fn the_near_and_the_far_look_agree_in_colour_and_come_out_the_same_twice() {
             let (near, _) = spread(&bare(&species, index).unwrap().colours);
             let (far, _) = spread(&afar(&species, index));
             let off = (near - far).abs() / near;
-            assert!(off < AGREE, "{cover:?} {kind:?}: {near} near, {far} afar");
+            let made = census(&species, index);
+            assert!(
+                off < AGREE,
+                "{cover:?} {kind:?}: {near} near, {far} afar\n{made}"
+            );
         }
     }
 }

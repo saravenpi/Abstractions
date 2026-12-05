@@ -65,12 +65,13 @@ fn shares_follow_the_strata() {
     );
 }
 
-/// A place with no locale takes all of the material of its hard surface.
+/// A place with no locale takes all of the material of its hard surface: desert sand 20 metres up, under
+/// the tuned rock line of 38 metres.
 #[test]
 fn a_surface_without_strata_is_one_material() {
     let desert = lands(Desert, 0.0);
     let reading = Reading {
-        height: 40.0,
+        height: SEA_LEVEL + 20.0,
         slope: 0.05,
     };
     let biomes = [Biome::Desert; 2];

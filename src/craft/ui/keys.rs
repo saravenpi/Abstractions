@@ -143,7 +143,7 @@ impl Deed<'_> {
         if side != 0 {
             let at = GROUP_TABS.iter().position(|g| *g == self.bench.group);
             let next = (at.unwrap_or(0) as isize + side).rem_euclid(GROUP_TABS.len() as isize);
-            self.bench.group = GROUP_TABS[next as usize];
+            self.press(Press::Group(GROUP_TABS[next as usize]));
         }
         let slots = slots(&self.entries());
         if let Some(next) = pick_step(&slots, self.bench.selected_slot, down).filter(|_| down != 0)

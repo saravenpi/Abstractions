@@ -93,7 +93,7 @@ impl Reading {
 }
 
 /// What the details say of the robot while no slot is chosen.
-pub const ROBOT: (&str, &str) = ("Robot", "Choose an item in the list or the grid.");
+pub const ROBOT: (&str, &str) = ("Robot", "Choose an item in the list or grid.");
 
 /// Returns the details of the robot, shown while no slot is chosen: its picture, turning, its
 /// name and the holder of its numbers.

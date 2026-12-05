@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use abstractions::render::Vantage;
+use bevy::material::descriptor::PipelineDescriptor;
 use bevy::mesh::MeshTag;
 use bevy::render::render_resource::PipelineCache;
 use bevy::render::{Render, RenderApp};
@@ -68,9 +69,29 @@ pub fn watch_plugin(app: &mut App) {
         .add_systems(Render, count_pipelines);
 }
 
-/// Notes the pipelines in the render cache.
-fn count_pipelines(cache: Res<PipelineCache>) {
-    PIPELINES.store(cache.pipelines().count(), Ordering::Relaxed);
+/// Notes the pipelines in the render cache, and writes a `PIPELINE` line with the label and the
+/// sorted vertex shader defs of each one added since the last frame, so a variant first drawn in
+/// play can be named and warmed.
+fn count_pipelines(cache: Res<PipelineCache>, mut seen: Local<usize>) {
+    for cached in cache.pipelines().skip(*seen) {
+        let PipelineDescriptor::RenderPipelineDescriptor(drawn) = &cached.descriptor else {
+            continue;
+        };
+        let mut defs: Vec<String> = drawn
+            .vertex
+            .shader_defs
+            .iter()
+            .map(|d| format!("{d:?}"))
+            .collect();
+        defs.sort();
+        eprintln!(
+            "PIPELINE {} {}",
+            drawn.label.as_deref().unwrap_or("-"),
+            defs.join(" ")
+        );
+    }
+    *seen = cache.pipelines().count();
+    PIPELINES.store(*seen, Ordering::Relaxed);
 }
 
 /// Counts the meshes added this frame and their bytes, read before a render-only mesh hands its

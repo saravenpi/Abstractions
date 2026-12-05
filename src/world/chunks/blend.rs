@@ -1,13 +1,13 @@
 //! The geomorph of a detail chunk: a chunk that changes level moves nothing on the screen.
 //!
 //! A chunk drawn on a finer grid than before arrives as a mesh that carries the shape of the grid it
-//! replaces as its morph target, see [`morph_toward`], drawn at factor 1, and eases to its own shape.
+//! replaces as its parent shape, see [`morph_toward`], drawn at factor 1, and eases to its own shape.
 //! A chunk that goes coarser first eases to the shape of the coarser grid, then swaps. A new chunk
 //! carries the shape of its leaf node, the 8 m grid of the far level, so it replaces the node with
 //! no jump either. Once at rest the chunk draws its plain mesh, which keeps its turf.
 //!
-//! The weight and the tag of a mesh are always written in the frame and the command that gives the
-//! mesh, see [`drawn_at`], so a mesh never shows for a frame with the factor of the last one.
+//! The tag of a mesh is always written in the frame and the command that gives the mesh, see
+//! [`drawn_at`], so a mesh never shows for a frame with the factor of the last one.
 
 use std::collections::HashMap;
 
@@ -15,7 +15,6 @@ use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::camera::visibility::NoAutoAabb;
 use bevy::math::Vec3A;
 use bevy::mesh::MeshTag;
-use bevy::mesh::morph::MeshMorphWeights;
 use bevy::prelude::*;
 
 use super::build::render_only;
@@ -25,7 +24,7 @@ use super::morph::{Morphed, drawn_at, eased, step, write};
 use super::plan::Loaded;
 use crate::world::Terrain;
 use crate::world::globe::ChunkId;
-use crate::world::mesh::{Lod, morph_toward};
+use crate::world::mesh::{Lod, morph_toward, parent_reach};
 
 /// A mesh ready to hand to the main thread, with the box that holds it at every step of its morph.
 pub type Baked = (Mesh, Option<Aabb>);
@@ -34,7 +33,7 @@ pub type Baked = (Mesh, Option<Aabb>);
 pub struct Shaped {
     /// The mesh the chunk draws at rest.
     pub plain: Baked,
-    /// The finer of the two levels with the shape of the coarser as its morph target, or nothing when
+    /// The finer of the two levels with the shape of the coarser as its parent shape, or nothing when
     /// both levels share one grid.
     pub morphing: Option<Baked>,
 }
@@ -61,17 +60,16 @@ pub struct Blend {
 }
 
 impl Blend {
-    /// Returns the weight and the tag of the mesh at the factor drawn now.
-    pub fn weights(&self) -> (MeshMorphWeights, MeshTag) {
+    /// Returns the tag of the mesh at the factor drawn now.
+    pub fn tag(&self) -> MeshTag {
         drawn_at(self.shown)
     }
 }
 
-/// Returns `mesh` with its box grown by the farthest its morph target moves a vertex, and without its
+/// Returns `mesh` with its box grown by the farthest its parent shape moves a vertex, and without its
 /// CPU copy once uploaded.
 fn baked(mesh: Mesh) -> Baked {
-    let shifts = mesh.morph_targets().into_iter().flatten();
-    let reach = shifts.map(|s| s.position.length()).fold(0.0, f32::max);
+    let reach = parent_reach(&mesh).unwrap_or(0.0);
     let aabb = mesh.get_aabb().map(|aabb| Aabb {
         half_extents: aabb.half_extents + Vec3A::splat(reach),
         ..aabb
@@ -140,8 +138,8 @@ pub fn draw(
         chunk.try_insert((aabb, NoAutoAabb));
     }
     match blend {
-        Some(blend) => chunk.try_insert(blend.weights()),
-        None => chunk.try_remove::<(MeshMorphWeights, MeshTag)>(),
+        Some(blend) => chunk.try_insert(blend.tag()),
+        None => chunk.try_remove::<MeshTag>(),
     };
 }
 
@@ -153,10 +151,10 @@ fn ease(commands: &mut Commands, l: &mut Loaded, delta: f32, drawn: &mut Morphed
     };
     let next = eased(blend.shown, blend.aim, delta);
     if step(next) != step(blend.shown) {
-        let Ok((mut weights, mut tag)) = drawn.get_mut(l.entity) else {
+        let Ok(mut tag) = drawn.get_mut(l.entity) else {
             return false;
         };
-        write(&mut weights, &mut tag, step(next));
+        write(&mut tag, step(next));
     }
     blend.shown = next;
     if next != blend.aim {

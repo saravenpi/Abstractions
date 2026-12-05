@@ -1,13 +1,15 @@
 //! What a dive records every frame: each node and detail chunk on the screen with the factor it is
 //! drawn at, every jump of a factor faster than a morph allows, every swap that changes the shape on
-//! the screen, and what the frame cost.
+//! the screen, every mesh whose tag, the factor its vertex stages read, is not the factor counted, and
+//! what the frame cost.
 
 use std::collections::{HashMap, HashSet};
 
+use bevy::mesh::MeshTag;
 use bevy::prelude::*;
 
 use super::super::Chunks;
-use super::super::morph::{MORPH_SECONDS, STEPS};
+use super::super::morph::{MORPH_SECONDS, STEPS, step};
 use super::super::plan::Loaded;
 use super::super::tests_fly::rig::Laps;
 use crate::world::globe::ChunkId;
@@ -33,8 +35,10 @@ pub struct Cost {
     pub gone: usize,
     /// Meshes added.
     pub meshes: usize,
-    /// Bytes of vertices and morph targets of the meshes added.
+    /// Bytes of vertices of the meshes added, the parent shape of those that morph included.
     pub bytes: usize,
+    /// Meshes added with a Bevy morph target, which no terrain mesh may have.
+    pub targets: usize,
 }
 
 /// The record of a flight.
@@ -72,6 +76,7 @@ impl Watch {
             .map(|(id, l)| (*id, (l.detail.lod.stride(), blend(l))))
             .collect();
         let most = delta / MORPH_SECONDS + 1.0 / STEPS as f32;
+        self.tags(world);
         if !self.costs.is_empty() {
             self.jumps(&nodes, &drawn, most);
             self.nodes_joined(&nodes, &drawn, most);
@@ -170,6 +175,25 @@ impl Watch {
         self.pops.extend(pops);
     }
 
+    /// Notes every node and detail chunk on the screen whose tag is not the step of the factor it is
+    /// drawn at: the vertex stages would draw it in another shape than the one counted. A mesh with no
+    /// other shape has no tag.
+    fn tags(&mut self, world: &World) {
+        let chunks = world.resource::<Chunks>();
+        let nodes = chunks.nodes.live.iter().filter(|(_, n)| n.visible);
+        let nodes = nodes.map(|(id, n)| (*id, n.entity, n.morph));
+        let blend = |l: &Loaded| l.detail.blend.as_ref().map(|b| b.shown);
+        let shown = chunks.loaded.iter().filter(|(_, l)| l.shown);
+        let chunks = shown.map(|(id, l)| (*id, l.entity, blend(l)));
+        for (id, entity, factor) in nodes.chain(chunks) {
+            let tag = world.get::<MeshTag>(entity).map(|tag| tag.value);
+            if tag != factor.map(step) {
+                self.pops
+                    .push(format!("{id:?} drawn at {factor:?} with the tag {tag:?}"));
+            }
+        }
+    }
+
     /// Returns the count and the bytes of the meshes added since the last frame.
     fn added(&mut self, meshes: &Assets<Mesh>) -> Cost {
         let mut cost = Cost::default();
@@ -178,10 +202,9 @@ impl Watch {
             .filter(|id| !self.meshes.contains(id))
             .collect();
         for mesh in new.iter().filter_map(|id| meshes.get(*id)) {
-            let targets = mesh.morph_targets().map_or(0, Vec::len);
-            let morphs = targets * size_of::<bevy::mesh::morph::MorphAttributes>();
             cost.meshes += 1;
-            cost.bytes += mesh.get_vertex_buffer_size() + morphs;
+            cost.bytes += mesh.get_vertex_buffer_size();
+            cost.targets += usize::from(mesh.morph_targets().is_some());
         }
         self.meshes.extend(new);
         cost

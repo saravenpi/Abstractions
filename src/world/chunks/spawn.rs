@@ -114,7 +114,7 @@ impl Spawner<'_> {
             entity.insert((aabb, NoAutoAabb));
         }
         if let Some(blend) = &blend {
-            entity.insert(blend.weights());
+            entity.insert(blend.tag());
         }
         (entity.id(), blend)
     }

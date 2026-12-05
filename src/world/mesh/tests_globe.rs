@@ -112,16 +112,23 @@ fn dithered_biomes_never_change_the_surface() {
 
 /// Every skirt vertex moves, turns and changes colour at factor 1 with the edge vertex it hangs from,
 /// and keeps its normal and its colour.
+///
+/// Rewritten on purpose: the parent shape is no longer a morph target of moves but the positions,
+/// normals and colours the parent draws, so a skirt vertex has the move of its edge vertex, not the
+/// same value.
 #[test]
 fn a_skirt_morphs_with_its_edge() {
     let (own, _, (n, _, _)) = morphing();
-    let morphs = own.morphs.as_ref().expect("the node has a morph target");
+    let parents = own.parents.as_ref().expect("the node has a parent shape");
     let tops = [(0, 0, 0, 1), (n, 0, 0, 1), (0, 0, 1, 0), (0, n, 1, 0)];
     for (side, (i0, j0, di, dj)) in tops.into_iter().enumerate() {
         for k in 0..=n {
             let top = (i0 + di * k) * (n + 1) + j0 + dj * k;
             let skirt = (n + 1) * (n + 1) + side * (n + 1) + k;
-            assert_eq!(morphs[skirt], morphs[top], "skirt {side} {k}");
+            let moved = |v: usize| parents.at[v] - own.at[v];
+            assert!(moved(skirt).distance(moved(top)) < 1e-3, "skirt {side} {k}");
+            assert_eq!(parents.normal[skirt], parents.normal[top]);
+            assert_eq!(parents.colour[skirt], parents.colour[top]);
             assert_eq!(own.normal[skirt], own.normal[top]);
             assert_eq!(own.colour[skirt], own.colour[top]);
         }

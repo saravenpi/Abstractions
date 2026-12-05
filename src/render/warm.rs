@@ -65,7 +65,8 @@ impl Warm {
     }
 
     /// Draws `mesh` with `material` and the components `with` during every warm-up: what else
-    /// selects its pipeline, such as the weights of a mesh with a morph target.
+    /// selects its pipeline or what its shader reads, such as the range of a dithered fade or the tag
+    /// of a terrain mesh that morphs.
     pub fn add_with<M: Material, B: Bundle + Clone>(
         &mut self,
         mesh: Handle<Mesh>,

@@ -21,6 +21,7 @@ use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{
     Frame, Lod, Relief, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
+    parent_reach,
 };
 #[cfg(test)]
 use crate::world::mesh::{chunk_mesh, subsample};
@@ -60,7 +61,8 @@ pub struct NodeData {
     pub(super) frame: Frame,
     pub(super) bounds: Bounds,
     pub(super) aabb: Option<Aabb>,
-    /// Whether the mesh carries the shape of the parent of the node as a morph target.
+    /// Whether the mesh carries the shape of the parent of the node, see
+    /// [`crate::world::mesh::parent_reach`].
     pub(super) morphs: bool,
     /// What the node drew, when its children morph to it.
     pub(super) relief: Option<Arc<Relief>>,
@@ -80,10 +82,8 @@ pub fn render_only(mut mesh: Mesh) -> Mesh {
 /// `terrain` must be the face chart view of the face of the node.
 pub fn coarse(terrain: &Terrain, over: Option<&Relief>, id: ChunkId) -> NodeData {
     let ((mesh, relief), frame) = (morphing_mesh(terrain, over, id), node_frame(terrain, id));
-    let shifts = mesh.morph_targets().into_iter().flatten();
-    let reach = shifts
-        .map(|shift| shift.position.length())
-        .fold(0.0, f32::max);
+    let morphs = parent_reach(&mesh);
+    let reach = morphs.unwrap_or(0.0);
     let mut bounds = Bounds::of((id, cells_of(terrain, id)), &mesh, &frame);
     bounds.radii.0 -= f64::from(reach);
     bounds.radii.1 += f64::from(reach);
@@ -94,7 +94,7 @@ pub fn coarse(terrain: &Terrain, over: Option<&Relief>, id: ChunkId) -> NodeData
     NodeData {
         bounds,
         aabb,
-        morphs: mesh.has_morph_targets(),
+        morphs: morphs.is_some(),
         relief: relief.map(Arc::new),
         mesh: render_only(mesh),
         frame,

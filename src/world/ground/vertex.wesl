@@ -1,61 +1,47 @@
 // The vertex stage of the ground material: the vertex stage of the standard material, line for line, so the
-// main pass puts every vertex where the depth prepass and the shadow passes put it, and on a terrain mesh it
-// hands on the shares of the ground materials and the share of the sky each vertex sees.
+// main pass puts every vertex where the depth prepass and the shadow passes put it, see `prepass.wesl`. On a
+// terrain mesh it hands on the shares of the ground materials and the share of the sky each vertex sees, and
+// on a mesh that morphs it moves, turns and tints each vertex toward the shape of its parent by the share its
+// tag holds. No mesh drawn with the ground material has a Bevy morph target.
 
 import bevy_pbr::render::{
-    mesh_bindings::mesh,
     mesh_functions,
     skinning,
-    morph,
-    morph::{morph_position, morph_normal, morph_tangent},
-    forward_io::{Vertex, UncompressedVertex, decompress_vertex},
+    forward_io::{Vertex, decompress_vertex},
     view_transformations::position_world_to_clip,
 };
 import package::world::ground::io::GroundOut;
-
-// The morph of `mesh.wesl`: the vertex moved and turned by every weight of its targets. The instance index
-// is passed apart, as the standard stage does, against a bug of wgpu on dx12.
-@if(MORPH_TARGETS)
-fn morph_vertex(vertex_in: UncompressedVertex, instance_index: u32) -> UncompressedVertex {
-    var vertex = vertex_in;
-    let first_vertex = mesh[instance_index].first_vertex_index;
-    let vertex_index = vertex.index - first_vertex;
-    let morph_descriptor_index = mesh[instance_index].morph_descriptor_index;
-    let weight_count = morph::layer_count(morph_descriptor_index);
-    for (var i: u32 = 0u; i < weight_count; i ++) {
-        let weight = morph::weight_at(i, morph_descriptor_index);
-        if weight == 0.0 {
-            continue;
-        }
-        vertex.position += weight * morph_position(vertex_index, i, morph_descriptor_index);
-        @if(VERTEX_NORMALS)
-        vertex.normal += weight * morph_normal(vertex_index, i, morph_descriptor_index);
-        @if(VERTEX_TANGENTS)
-        vertex.tangent += vec4(weight * morph_tangent(vertex_index, i, morph_descriptor_index), 0.0);
-    }
-    return vertex;
-}
+@if(GROUND_PARENT)
+import package::world::ground::parent::parent_share;
 
 @vertex
 fn vertex(
-    vertex_no_morph: Vertex,
+    vertex_in: Vertex,
     @if(GROUND_STRATA) @location(8) strata: vec4<f32>,
     @if(GROUND_SHELTER) @location(9) shelter: f32,
+    @if(GROUND_PARENT) @location(10) parent_position: vec3<f32>,
+    @if(GROUND_PARENT) @location(11) parent_normal: vec3<f32>,
+    @if(GROUND_PARENT) @location(12) parent_colour: vec4<f32>,
 ) -> GroundOut {
     var out: GroundOut;
-    let uncompressed_vertex_no_morph = decompress_vertex(vertex_no_morph, vertex_no_morph.instance_index);
-@if(MORPH_TARGETS)
-    var vertex = morph_vertex(uncompressed_vertex_no_morph, vertex_no_morph.instance_index);
-@else
-    var vertex = uncompressed_vertex_no_morph;
+    var vertex = decompress_vertex(vertex_in, vertex_in.instance_index);
 
-    let mesh_world_from_local = mesh_functions::get_world_from_local(vertex_no_morph.instance_index);
+@if(GROUND_PARENT)
+    let share = parent_share(vertex_in.instance_index);
+@if(GROUND_PARENT)
+    vertex.position = mix(vertex.position, parent_position, share);
+@if(GROUND_PARENT && VERTEX_NORMALS)
+    vertex.normal = mix(vertex.normal, parent_normal, share);
+@if(GROUND_PARENT && VERTEX_COLORS)
+    vertex.color = mix(vertex.color, parent_colour, share);
+
+    let mesh_world_from_local = mesh_functions::get_world_from_local(vertex_in.instance_index);
 
 @if(SKINNED)
     var world_from_local = skinning::skin_model(
         vertex.joint_indices,
         vertex.joint_weights,
-        vertex_no_morph.instance_index
+        vertex_in.instance_index
     );
 @else
     var world_from_local = mesh_world_from_local;
@@ -63,7 +49,7 @@ fn vertex(
 @if(VERTEX_NORMALS && SKINNED)
     out.world_normal = skinning::skin_normals(world_from_local, vertex.normal);
 @if(VERTEX_NORMALS && !SKINNED)
-    out.world_normal = mesh_functions::mesh_normal_local_to_world(vertex.normal, vertex_no_morph.instance_index);
+    out.world_normal = mesh_functions::mesh_normal_local_to_world(vertex.normal, vertex_in.instance_index);
 
 @if(VERTEX_POSITIONS)
     out.world_position =
@@ -80,18 +66,18 @@ fn vertex(
     out.world_tangent = mesh_functions::mesh_tangent_local_to_world(
         world_from_local,
         vertex.tangent,
-        vertex_no_morph.instance_index
+        vertex_in.instance_index
     );
 
 @if(VERTEX_COLORS)
     out.color = vertex.color;
 
 @if(VERTEX_OUTPUT_INSTANCE_INDEX)
-    out.instance_index = vertex_no_morph.instance_index;
+    out.instance_index = vertex_in.instance_index;
 
 @if(VISIBILITY_RANGE_DITHER)
     out.visibility_range_dither = mesh_functions::get_visibility_range_dither_level(
-        vertex_no_morph.instance_index, mesh_world_from_local[3]);
+        vertex_in.instance_index, mesh_world_from_local[3]);
 
 @if(GROUND_STRATA)
     out.strata = strata;

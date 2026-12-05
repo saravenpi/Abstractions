@@ -31,7 +31,10 @@ use super::sea::OFFING_TEXELS;
 use crate::render::{CloudShade, PlaceLight, PlaceLit, PlaceUniform, SeasonLight, SeasonLit};
 
 pub use layers::KindsUniform;
-pub use look::{ATTRIBUTE_SHELTER, ATTRIBUTE_STRATA};
+pub use look::{
+    ATTRIBUTE_PARENT_COLOUR, ATTRIBUTE_PARENT_NORMAL, ATTRIBUTE_PARENT_POSITION, ATTRIBUTE_SHELTER,
+    ATTRIBUTE_STRATA,
+};
 pub use season::season_map;
 pub use solid::{Solid, SolidGround};
 

@@ -4,8 +4,6 @@ import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main
 @if(VISIBILITY_RANGE_DITHER)
 import bevy_pbr::render::pbr_functions::visibility_range_dither;
 import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-@if(VERTEX_COLORS && VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX)
-import bevy_pbr::render::mesh_functions::get_tag;
 import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, relit_under};
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, SHEEN, carpet, cover, gust, spot};
@@ -27,19 +25,15 @@ import package::world::ground::shelter::sheltered;
 // the light as level ground does, whatever the facet under it.
 const SOFT: f32 = 0.6;
 
-// Steps of the morph factor that the tag of a morphing mesh holds: the `STEPS` of `chunks/morph.rs`.
-const MORPH_STEPS: f32 = 255.0;
-
 // What the alpha of a terrain vertex colour starts from, the `TERRAIN` of `mesh/smooth.rs`: from it on
 // land to it plus 1 on the flat sea. Props drawn with this material keep their alpha at 1 or under.
 const TERRAIN: f32 = 2.0;
 
 // A terrain vertex carries its linear colour in the vertex colour, not through the colour lookup, so
 // the rasteriser blends it across the triangle. A turfed chunk has how thick its turf grows in the
-// first uv `x` and the wrapped turf position in the second uv set. A coarse node that morphs to the
-// shape of its parent has a morph target, which moves its vertices and turns their normals in the
-// vertex stage of every pass, and the colour of the parent at each vertex: red and green in the first
-// uv set, blue and the sea share in the second. The colour follows by the same factor here.
+// first uv `x` and the wrapped turf position in the second uv set. A mesh that morphs to the shape of
+// its parent has its colour mixed with its parent's in the vertex stage, see `ground/vertex.wesl`, so
+// it reaches here as the colour drawn.
 struct Ground {
     // Linear colour of the ground.
     colour: vec3<f32>,
@@ -59,7 +53,7 @@ fn ground_of(in: VertexOutput) -> Ground {
     var ground: Ground;
     ground.terrain = false;
     ground.thick = 0.0;
-    @if(VERTEX_UVS_B && !MORPH_TARGETS) {
+    @if(VERTEX_UVS_B) {
         ground.thick = cover(turf, in.uv_b);
         ground.spot = spot(in.uv_b);
     }
@@ -69,14 +63,9 @@ fn ground_of(in: VertexOutput) -> Ground {
             ground.colour = in.color.rgb;
             ground.sea = in.color.a - TERRAIN;
             ground.thick = 0.0;
-            @if(VERTEX_UVS_A && VERTEX_UVS_B && !MORPH_TARGETS) {
+            @if(VERTEX_UVS_A && VERTEX_UVS_B) {
                 ground.thick = clamp(in.uv.x, 0.0, 1.0) * turf.low.a;
                 ground.spot = in.uv_b;
-            }
-            @if(VERTEX_UVS_A && VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX) {
-                let share = f32(get_tag(in.instance_index) & 255u) / MORPH_STEPS;
-                ground.colour = mix(in.color.rgb, vec3<f32>(in.uv, in.uv_b.x), share);
-                ground.sea = mix(ground.sea, in.uv_b.y, share);
             }
         }
     }

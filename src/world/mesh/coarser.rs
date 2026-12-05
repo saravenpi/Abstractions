@@ -47,8 +47,9 @@ fn kept(terrain: &Terrain, (id, n): (ChunkId, usize)) -> bool {
 }
 
 /// Builds the terrain-only mesh of quadtree node `id`, with the cells per side of [`cells_of`]. With
-/// `over`, the relief its parent drew, the mesh carries the shape of the parent as its morph
-/// target, see [`Morph`]. Returns with it the relief of the node when its own children morph to it.
+/// `over`, the relief its parent drew, the mesh carries the shape of the parent in its parent
+/// attributes, see [`Morph`] and [`super::parent`]. Returns with it the relief of the node when its
+/// own children morph to it.
 pub fn morphing_mesh(
     terrain: &Terrain,
     over: Option<&Relief>,
@@ -62,7 +63,7 @@ pub fn morphing_mesh(
     (mesh.into_mesh(), drawn.filter(|_| kept(terrain, node)))
 }
 
-/// Builds the terrain-only mesh of quadtree node `id` with no morph target.
+/// Builds the terrain-only mesh of quadtree node `id` with no parent shape.
 #[cfg(test)]
 pub fn node_mesh(terrain: &Terrain, id: ChunkId) -> Mesh {
     morphing_mesh(terrain, None, id).0

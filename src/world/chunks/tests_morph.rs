@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use super::Chunks;
 use super::horizon::Bounds;
-use super::morph::{MORPH_SECONDS, STEPS, eased, step};
+use super::morph::{MORPH_SECONDS, STEPS, as_parent, drawn_at, eased, step};
 use super::nodes::Node;
 use super::pace::Pace;
 use crate::world::colormap;
@@ -67,6 +67,17 @@ fn the_step_of_a_factor_spans_the_tag() {
     assert_eq!(step(0.5), 128);
     assert_eq!(step(-3.0), 0);
     assert_eq!(step(7.0), STEPS);
+}
+
+/// The tag of a mesh, the one value its vertex stages mix its own shape and its parent's by, holds the
+/// step of the factor it is drawn at, and a new node starts whole in the shape of its parent. No Bevy
+/// morph weight goes with it.
+#[test]
+fn the_tag_of_a_mesh_holds_its_step() {
+    assert_eq!(as_parent().value, STEPS);
+    for factor in [0.0, 0.25, 0.5, 0.999, 1.0] {
+        assert_eq!(drawn_at(factor).value, step(factor));
+    }
 }
 
 /// A merge waits while a child on the screen has not taken the shape of its parent whole, and

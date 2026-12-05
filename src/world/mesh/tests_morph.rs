@@ -1,13 +1,16 @@
-//! Tests of the morph target of a coarse node: at factor 1 the node is drawn exactly as its parent
+//! Tests of the parent shape of a coarse node: at factor 1 the node is drawn exactly as its parent
 //! draws that ground, position, normal and colour, and a node with the grid of its parent has none.
+//!
+//! Rewritten on purpose: the parent shape was a Bevy morph target with the parent colour in the uv
+//! sets; it is now three plain vertex attributes, and no mesh has a morph target.
 
 use bevy::math::DVec3;
-use bevy::mesh::morph::MorphAttributes;
 use bevy::mesh::{MeshVertexAttribute, VertexAttributeValues};
 use bevy::prelude::*;
 
 use super::smooth::TERRAIN;
 use super::tests_globe::{globe, view};
+use super::tests_parent::Parents;
 use super::*;
 use crate::world::globe::quadtree::parent;
 use crate::world::globe::{ChunkId, Face};
@@ -17,15 +20,17 @@ pub(super) struct Read {
     /// The frame the mesh is stored in.
     frame: Frame,
     /// The position of every vertex, in the frame.
-    at: Vec<Vec3>,
+    pub(super) at: Vec<Vec3>,
     /// The normal of every vertex, in the frame.
     pub(super) normal: Vec<Vec3>,
     /// The colour of every vertex.
     pub(super) colour: Vec<Vec4>,
     /// The first and the second uv set.
     uv: [Option<Vec<[f32; 2]>>; 2],
-    /// The morph target.
-    pub(super) morphs: Option<Vec<MorphAttributes>>,
+    /// The parent shape.
+    pub(super) parents: Option<Parents>,
+    /// Whether the mesh has a Bevy morph target.
+    targets: bool,
     /// The relief the node keeps for its children.
     relief: Option<Relief>,
     /// Cells along one side of the node.
@@ -56,7 +61,8 @@ impl Read {
             normal: threes(Mesh::ATTRIBUTE_NORMAL),
             colour,
             uv: [twos(Mesh::ATTRIBUTE_UV_0), twos(Mesh::ATTRIBUTE_UV_1)],
-            morphs: mesh.morph_targets().cloned(),
+            parents: Parents::of(&mesh),
+            targets: mesh.morph_targets().is_some(),
             relief,
             cells: cells_of(terrain, id),
         }
@@ -125,26 +131,22 @@ fn assert_drawn_as_parent(
     weights: [(usize, f32); 3],
 ) {
     let v = i * (own.cells + 1) + j;
-    let morph = own.morphs.as_ref().expect("the node has a morph target")[v];
+    let parents = own.parents.as_ref().expect("the node has a parent shape");
     let mix = |f: &dyn Fn(usize) -> Vec4| weights.iter().map(|(k, w)| f(*k) * *w).sum::<Vec4>();
     let drawn = over.frame.origin
         + over.frame.rot * DVec3::from(mix(&|k| over.at[k].extend(0.0)).truncate());
-    let p = own.frame.origin + own.frame.rot * DVec3::from(own.at[v] + morph.position);
+    let p = own.frame.origin + own.frame.rot * DVec3::from(parents.at[v]);
     assert!(
         p.distance(drawn) < 0.01,
         "vertex {i},{j} is {} m off",
         p.distance(drawn)
     );
     let lit = over.frame.rot * DVec3::from(mix(&|k| over.normal[k].extend(0.0)).truncate());
-    let turned = own.frame.rot * DVec3::from(own.normal[v] + morph.normal);
+    let turned = own.frame.rot * DVec3::from(parents.normal[v]);
     assert!((turned - lit).length() < 1e-4, "normal of vertex {i},{j}");
-    let [Some(rg), Some(b_sea)] = &own.uv else {
-        panic!("the node has the colours of its parent");
-    };
-    let far = Vec4::new(rg[v][0], rg[v][1], b_sea[v][0], b_sea[v][1] + TERRAIN);
     let paint = mix(&|k| over.colour[k]);
     assert!(
-        (far - paint).abs().max_element() < 1e-5,
+        (parents.colour[v] - paint).abs().max_element() < 1e-5,
         "colour of vertex {i},{j}"
     );
 }
@@ -156,8 +158,12 @@ fn a_node_at_factor_1_is_drawn_as_its_parent() {
     let (own, over, (n, across, ratio)) = morphing();
     let id = pair(&view(&globe(), Face::PosY)).0;
     assert!(ratio >= 2, "{n} cells under {across}");
-    let morphs = own.morphs.as_ref().expect("the node has a morph target");
-    assert_eq!(morphs.len(), own.at.len());
+    let parents = own.parents.as_ref().expect("the node has a parent shape");
+    assert_eq!(parents.at.len(), own.at.len());
+    assert_eq!(parents.normal.len(), own.at.len());
+    assert_eq!(parents.colour.len(), own.at.len());
+    assert!(!own.targets, "the node has a Bevy morph target");
+    assert!(own.uv.iter().all(Option::is_none), "the node has a uv set");
     for (i, j) in (0..=n).flat_map(|i| (0..=n).map(move |j| (i, j))) {
         assert_drawn_as_parent(&own, &over, (i, j), blend(id, (i, j), (ratio, across)));
     }
@@ -168,7 +174,7 @@ fn a_node_at_factor_1_is_drawn_as_its_parent() {
 fn a_vertex_at_factor_1_is_the_vertex_of_the_parent() {
     let (own, over, (n, across, ratio)) = morphing();
     let id = pair(&view(&globe(), Face::PosY)).0;
-    let morphs = own.morphs.as_ref().expect("the node has a morph target");
+    let parents = own.parents.as_ref().expect("the node has a parent shape");
     let mut shared = 0;
     for (i, j) in (0..=n).flat_map(|i| (0..=n).map(move |j| (i, j))) {
         if i % ratio != 0 || j % ratio != 0 {
@@ -178,7 +184,7 @@ fn a_vertex_at_factor_1_is_the_vertex_of_the_parent() {
         let weights = blend(id, (i, j), (ratio, across));
         let found = weights.into_iter().find(|(_, w)| *w == 1.0);
         let (k, _) = found.expect("a vertex of the parent");
-        let p = own.frame.origin + own.frame.rot * DVec3::from(own.at[v] + morphs[v].position);
+        let p = own.frame.origin + own.frame.rot * DVec3::from(parents.at[v]);
         assert!(p.distance(over.frame.origin + over.frame.rot * DVec3::from(over.at[k])) < 0.01);
         shared += 1;
     }
@@ -186,10 +192,10 @@ fn a_vertex_at_factor_1_is_the_vertex_of_the_parent() {
 }
 
 /// A whole face has no parent, and a leaf is drawn on the very grid of its parent, which keeps no
-/// relief for it: neither has a morph target nor a uv set, and a node built without the relief of
-/// its parent has none either. All carry their colours as vertex colours.
+/// relief for it: neither has a parent shape nor a uv set, and a node built without the relief of
+/// its parent has none either. None has a Bevy morph target. All carry their colours as vertex colours.
 #[test]
-fn a_node_with_nothing_to_morph_to_has_no_morph_target() {
+fn a_node_with_nothing_to_morph_to_has_no_parent_shape() {
     let terrain = view(&globe(), Face::PosY);
     let (id, _) = pair(&terrain);
     let leaf = ChunkId {
@@ -210,7 +216,8 @@ fn a_node_with_nothing_to_morph_to_has_no_morph_target() {
     );
     for node in [leaf, face, id] {
         let read = Read::of(&terrain, above.relief.as_ref(), node);
-        assert!(read.morphs.is_none(), "{node:?} has a morph target");
+        assert!(read.parents.is_none(), "{node:?} has a parent shape");
+        assert!(!read.targets, "{node:?} has a Bevy morph target");
         assert!(read.uv.iter().all(Option::is_none), "{node:?} has a uv set");
         assert!(
             read.colour

@@ -12,6 +12,7 @@ mod morph;
 mod node;
 mod normals;
 mod paint;
+mod parent;
 mod patch;
 mod read;
 mod rings;
@@ -33,6 +34,8 @@ mod tests_morph;
 #[cfg(test)]
 mod tests_normals;
 #[cfg(test)]
+mod tests_parent;
+#[cfg(test)]
 mod tests_read;
 #[cfg(test)]
 mod tests_seams;
@@ -51,6 +54,7 @@ pub use self::hole::chunk_mesh_cut;
 pub use self::lod::{Lod, ring_distance, subsample};
 pub use self::morph::Relief;
 pub use self::node::{cells_of, fill_node, node_cells, node_frame};
+pub use self::parent::parent_reach;
 pub use self::patch::Patch;
 pub use self::rings::Rings;
 pub use self::smooth::warm_samples;

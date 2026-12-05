@@ -3,13 +3,15 @@
 //!
 //! Both meshes are stored in the frame of the chunk, whose `y` is up. Every vertex of the finer mesh
 //! moves up or down onto the surface the coarser mesh draws over the same spot, turns to the normal
-//! that surface has there and takes its colour, read on the coarser triangle that holds the middle
-//! of its own triangle. A skirt moves by as much as the ground it hangs from. Only the meshes are
-//! read, not how they were built, so it holds for any vertex layout.
+//! that surface has there and takes the colour the rasteriser blends there, read on the coarser
+//! triangle that holds the middle of its own triangle. A skirt moves by as much as the ground it hangs
+//! from. Only the meshes are read, not how they were built, so it holds for any vertex layout, turf
+//! included.
 
-use bevy::mesh::morph::MorphAttributes;
 use bevy::mesh::{MeshVertexAttribute, VertexAttributeValues};
 use bevy::prelude::*;
+
+use super::parent::{self, Parent};
 
 /// Buckets along one side of the grid that finds the triangle under a point.
 const SIDE: usize = 16;
@@ -27,8 +29,8 @@ struct Sheet {
     points: Vec<Vec3>,
     /// The normal of every vertex.
     normals: Vec<Vec3>,
-    /// The colour coordinates of every vertex.
-    uvs: Vec<[f32; 2]>,
+    /// The linear colour of every vertex, alpha as a terrain mesh lays it out.
+    colours: Vec<[f32; 4]>,
     /// Every triangle, by its corners.
     all: Vec<[usize; 3]>,
     /// The triangles that cover ground, by their corners.
@@ -51,7 +53,7 @@ fn weights([a, b, c]: [Vec2; 3], p: Vec2) -> Vec3 {
 }
 
 impl Sheet {
-    /// Reads `mesh`, or nothing when it lacks positions, normals or colour coordinates.
+    /// Reads `mesh`, or nothing when it lacks positions, normals or vertex colours.
     fn of(mesh: &Mesh) -> Option<Self> {
         let vectors = |id: MeshVertexAttribute| {
             let values = mesh.attribute(id)?.as_float3()?;
@@ -61,7 +63,7 @@ impl Sheet {
             vectors(Mesh::ATTRIBUTE_POSITION)?,
             vectors(Mesh::ATTRIBUTE_NORMAL)?,
         );
-        let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0)
+        let Some(VertexAttributeValues::Float32x4(colours)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR)
         else {
             return None;
         };
@@ -73,7 +75,7 @@ impl Sheet {
         let mut sheet = Sheet {
             points,
             normals,
-            uvs: uvs.clone(),
+            colours: colours.clone(),
             all,
             tris: Vec::new(),
             low: Vec2::ZERO,
@@ -134,10 +136,10 @@ impl Sheet {
         near.or_else(|| (0..self.tris.len()).map(fit).max_by(best))
     }
 
-    /// Returns the height, the normal and the colour coordinates of the surface at `hit`: the height
-    /// on the plane of the triangle, the normal blended between its corners, and the colour of the
-    /// corner it lies nearest.
-    fn surface(&self, (k, w): Hit) -> (f32, Vec3, [f32; 2]) {
+    /// Returns the height, the normal and the colour of the surface at `hit`: the height on the plane
+    /// of the triangle, the normal blended between its corners, and the colour blended as the
+    /// rasteriser blends it, by the weights of the corners held to the triangle.
+    fn surface(&self, (k, w): Hit) -> (f32, Vec3, [f32; 4]) {
         let [a, b, c] = self.tris[k];
         let height = w.dot(Vec3::new(
             self.points[a].y,
@@ -145,47 +147,43 @@ impl Sheet {
             self.points[c].y,
         ));
         let normal = self.normals[a] * w.x + self.normals[b] * w.y + self.normals[c] * w.z;
-        let nearest = [(w.x, a), (w.y, b), (w.z, c)]
-            .into_iter()
-            .max_by(|x, y| x.0.total_cmp(&y.0));
-        let uv = self.uvs[nearest.map_or(a, |(_, v)| v)];
-        (height, normal.normalize_or(Vec3::Y), uv)
+        let held = w.max(Vec3::ZERO) / w.max(Vec3::ZERO).element_sum().max(f32::EPSILON);
+        let tint = |v: usize| Vec4::from_array(self.colours[v]);
+        let colour = tint(a) * held.x + tint(b) * held.y + tint(c) * held.z;
+        (height, normal.normalize_or(Vec3::Y), colour.to_array())
     }
 
-    /// Returns how vertex `v` of this sheet moves onto triangle `k` of `over`, and the colour it
-    /// takes there. It moves straight up or down by the height between the ground under it in each,
-    /// so a skirt moves with the edge it hangs from.
-    fn shift(&self, v: usize, over: &Sheet, k: usize) -> (MorphAttributes, [f32; 2]) {
+    /// Returns where vertex `v` of this sheet lies on triangle `k` of `over`, the normal it takes
+    /// there and its colour. It moves straight up or down by the height between the ground under it
+    /// in each, so a skirt moves with the edge it hangs from.
+    fn shift(&self, v: usize, over: &Sheet, k: usize) -> Parent {
         let p = self.points[v];
         let ground = self.under(p.xz()).map_or(p.y, |hit| self.surface(hit).0);
         let corners = over.tris[k].map(|c| over.points[c].xz());
-        let (height, normal, uv) = over.surface((k, weights(corners, p.xz())));
-        let turn = normal - self.normals[v];
-        let attributes = MorphAttributes::new(Vec3::Y * (height - ground), turn, Vec3::ZERO);
-        (attributes, uv)
+        let (height, normal, colour) = over.surface((k, weights(corners, p.xz())));
+        (p + Vec3::Y * (height - ground), normal, colour)
     }
 }
 
-/// Returns `fine` with the shape `coarse` draws as its morph target, and the colours of `coarse` as
-/// its second uv set, which the ground shader reads for a mesh with a morph target: drawn at factor 1
-/// it is `coarse`, vertex for vertex. Both are meshes of the same chunk in its frame, with their CPU
-/// data. Nothing when either lacks positions, normals or colours.
+/// Returns `fine` with the shape `coarse` draws as its parent shape, see [`super::parent`]: drawn at
+/// factor 1 it is `coarse`, vertex for vertex, light and colour included. It keeps its own uv sets, so a
+/// turfed chunk keeps its turf. Both are meshes of the same chunk in its frame, with their CPU data.
+/// Nothing when either lacks positions, normals or vertex colours.
 pub fn morph_toward(fine: &Mesh, coarse: &Mesh) -> Option<Mesh> {
     let (own, over) = (Sheet::of(fine)?, Sheet::of(coarse)?);
-    let count = own.points.len();
-    let mut targets = vec![MorphAttributes::default(); count];
-    let mut colours = vec![[0.0f32; 2]; count];
-    for tri in own.all.clone() {
+    let mut shape: Vec<Parent> = (0..own.points.len())
+        .map(|v| (own.points[v], own.normals[v], own.colours[v]))
+        .collect();
+    for tri in &own.all {
         let middle = tri.iter().map(|v| own.points[*v].xz()).sum::<Vec2>() / 3.0;
         let Some((k, _)) = over.under(middle) else {
             continue;
         };
-        for v in tri {
-            (targets[v], colours[v]) = own.shift(v, &over, k);
+        for v in *tri {
+            shape[v] = own.shift(v, &over, k);
         }
     }
     let mut mesh = fine.clone();
-    mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, colours);
-    mesh.set_morph_targets(targets);
+    parent::give(&mut mesh, shape.into_iter());
     Some(mesh)
 }

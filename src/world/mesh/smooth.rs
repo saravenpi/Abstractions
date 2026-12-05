@@ -9,15 +9,14 @@
 //! - the shares of the strata over it in [`ATTRIBUTE_STRATA`];
 //! - on a detail chunk with turf, how thick the turf grows in the first uv `x` and the wrapped chart
 //!   position of the turf in the second uv set;
-//! - on a node that morphs to its parent, the shape its parent draws there: the move and the turn of
-//!   the normal as the one morph target, and the parent colour, red and green in the first uv set,
-//!   blue and the sea share in the second.
+//! - on a node that morphs to its parent, the shape its parent draws there: its position, normal and
+//!   colour in the parent attributes of [`super::parent`]. No terrain mesh has a Bevy morph target.
 
 use bevy::asset::RenderAssetUsages;
-use bevy::mesh::morph::MorphAttributes;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::parent::{self, Parent};
 use crate::world::ground::{ATTRIBUTE_SHELTER, ATTRIBUTE_STRATA};
 use crate::world::shapes::FlatMesh;
 
@@ -94,7 +93,7 @@ impl SmoothMesh {
     }
 
     /// Converts the triangles into a Bevy mesh: positions, normals, colours, strata and `u32` indices,
-    /// and the uv sets and the morph target of a turfed chunk or of a node that morphs.
+    /// the uv sets of a turfed chunk and the parent shape of a node that morphs.
     pub fn into_mesh(self) -> Mesh {
         let column = |f: fn(&Vertex) -> [f32; 4]| self.vertices.iter().map(f).collect::<Vec<_>>();
         let mut mesh = Mesh::new(
@@ -118,73 +117,65 @@ impl SmoothMesh {
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, column(|v| v.colour))
         .with_inserted_attribute(ATTRIBUTE_STRATA, column(|v| v.strata))
         .with_inserted_attribute(ATTRIBUTE_SHELTER, vec![1.0_f32; self.vertices.len()]);
-        uvs(&mut mesh, &self.vertices);
+        dress(&mut mesh, &self.vertices);
         mesh.insert_indices(Indices::U32(self.indices));
         mesh
     }
 }
 
-/// Gives `mesh` the uv sets of `vertices`, and their morph target when they have one: the parent's
-/// shape when every vertex has one, else the turf when every vertex has one, else nothing.
-fn uvs(mesh: &mut Mesh, vertices: &[Vertex]) {
-    let towards: Option<Vec<Toward>> = vertices.iter().map(|v| v.toward).collect();
+/// Gives `mesh` the parent shape of `vertices` when every vertex has one, and their turf in the two uv
+/// sets when every vertex has one.
+fn dress(mesh: &mut Mesh, vertices: &[Vertex]) {
+    let parents: Option<Vec<Parent>> = vertices
+        .iter()
+        .map(|v| {
+            v.toward
+                .map(|t| (v.at + t.shift, v.normal + t.turn, t.colour))
+        })
+        .collect();
+    if let Some(parents) = parents.filter(|p| !p.is_empty()) {
+        parent::give(mesh, parents.into_iter());
+    }
     let turfs: Option<Vec<[f32; 3]>> = vertices.iter().map(|v| v.turf).collect();
-    let (first, second): (Vec<[f32; 2]>, Vec<[f32; 2]>) = match (towards, turfs) {
-        (Some(towards), _) if !towards.is_empty() => {
-            let targets = towards
-                .iter()
-                .map(|t| MorphAttributes::new(t.shift, t.turn, Vec3::ZERO));
-            mesh.set_morph_targets(targets.collect());
-            let c = |t: &Toward| t.colour;
-            let first = towards.iter().map(|t| [c(t)[0], c(t)[1]]).collect();
-            let second = towards
-                .iter()
-                .map(|t| [c(t)[2], c(t)[3] - TERRAIN])
-                .collect();
-            (first, second)
-        }
-        (_, Some(turfs)) if !turfs.is_empty() => {
-            let first = turfs.iter().map(|t| [t[2], 0.0]).collect();
-            (first, turfs.iter().map(|t| [t[0], t[1]]).collect())
-        }
-        _ => return,
+    let Some(turfs) = turfs.filter(|t| !t.is_empty()) else {
+        return;
     };
+    let first: Vec<[f32; 2]> = turfs.iter().map(|t| [t[2], 0.0]).collect();
     mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, first);
+    let second: Vec<[f32; 2]> = turfs.iter().map(|t| [t[0], t[1]]).collect();
     mesh.insert_attribute(Mesh::ATTRIBUTE_UV_1, second);
 }
 
 /// Returns one triangle in each vertex layout a terrain mesh can have: a plain node or chunk, a turfed
-/// chunk and a node that morphs to its parent. The warm-up draws them behind the boot screen, so no
-/// terrain pipeline is first compiled in play.
-pub fn warm_samples() -> [Mesh; 3] {
+/// chunk, a node that morphs to its parent, and a turfed chunk that morphs to the grid it replaces. The
+/// warm-up draws them behind the boot screen, so no terrain pipeline is first compiled in play.
+pub fn warm_samples() -> [Mesh; 4] {
     let colour = [0.5, 0.5, 0.5, TERRAIN];
-    let toward = Some(Toward {
+    let parent = Some(Toward {
         shift: Vec3::ZERO,
         turn: Vec3::ZERO,
         colour,
     });
-    let corner = |at: Vec3| Vertex {
-        at,
-        normal: Vec3::Y,
-        colour,
-        strata: [0.0; 4],
-        turf: None,
-        toward: None,
-    };
-    let build = |dress: &dyn Fn(Vertex) -> Vertex| {
+    let build = |turf: Option<[f32; 3]>, toward: Option<Toward>| {
         let mut mesh = SmoothMesh::default();
         for at in [Vec3::ZERO, Vec3::Z, Vec3::X] {
-            mesh.push(dress(corner(at)));
+            mesh.push(Vertex {
+                at,
+                normal: Vec3::Y,
+                colour,
+                strata: [0.0; 4],
+                turf,
+                toward,
+            });
         }
         mesh.tri([0, 1, 2]);
         mesh.into_mesh()
     };
+    let turf = Some([0.0; 3]);
     [
-        build(&|v| v),
-        build(&|v| Vertex {
-            turf: Some([0.0; 3]),
-            ..v
-        }),
-        build(&|v| Vertex { toward, ..v }),
+        build(None, None),
+        build(turf, None),
+        build(None, parent),
+        build(turf, parent),
     ]
 }

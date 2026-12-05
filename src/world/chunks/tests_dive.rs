@@ -2,7 +2,8 @@
 //! turns hard low over it, while the whole streaming chain runs with the morph, and a watch notes
 //! every node and detail chunk on the screen at every frame. Nothing may pop: no factor moves faster
 //! than a morph allows, no level is swapped for one in another shape, and no frame costs the chain
-//! more than its budgets allow.
+//! more than its budgets allow. No mesh the streamer builds has a Bevy morph target: the parent shape
+//! rides in plain vertex attributes, mixed by the tag of the mesh.
 
 mod flight;
 mod watch;
@@ -133,8 +134,8 @@ fn assert_smooth(watch: &Watch, what: &str) {
         "{what}: more than {BORN} nodes in a frame"
     );
     assert!(
-        costs.iter().all(|c| c.meshes <= MESHES),
-        "{what}: more than {MESHES} meshes in a frame"
+        costs.iter().all(|c| c.meshes <= MESHES && c.targets == 0),
+        "{what}: more than {MESHES} meshes in a frame, or one with a Bevy morph target"
     );
 }
 

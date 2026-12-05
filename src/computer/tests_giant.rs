@@ -3,10 +3,9 @@
 
 use bevy::math::{DVec3, Vec3};
 
-use super::detail::{Row, brief, card, visible};
+use super::detail::{Row, brief, card};
 use super::giant::NO_GROUND;
 use super::tests_card::{fact, stat};
-use super::tests_detail::ROWS;
 use super::tests_detail::world;
 use super::*;
 use crate::space::Frame;
@@ -57,7 +56,6 @@ fn a_gas_giant_card_says_it_has_no_ground() {
     assert_eq!(fact(&shown, "Moons"), Some("3"));
     assert_eq!(fact(&shown, "Rings"), Some("80 000 km to 140 000 km"));
     assert_eq!(stat(&shown, "Radius").map(|(value, _)| value), Some("6 km"));
-    assert!(visible(&shown.rows, false).len() <= ROWS);
     let bare = card(&line, Some(&PlanetSpec { moons: 1, ..planet }), &universe);
     assert_eq!(
         (fact(&bare, "Moons"), fact(&bare, "Rings")),

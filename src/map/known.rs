@@ -1,4 +1,4 @@
-//! The names and radii of the planets the side panel writes about, kept between frames.
+//! The names and radii of the planets the map writes about, kept between frames.
 //!
 //! Reading one planet of the universe generates its whole star system again. The side panel
 //! names planets and measures pins on every frame it is open, so it asks this cache, which

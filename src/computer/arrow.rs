@@ -8,15 +8,10 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::scene::Scene;
 use crate::ui::theme;
 
 /// Shortest length a direction keeps on the plane of the chart and still counts as one.
 const FLAT: f32 = 1e-4;
-
-/// Marks the arrow of the ship on the map of the computer, which turns every frame.
-#[derive(Component)]
-pub(super) struct ShipArrow;
 
 /// Returns the clockwise turn in radians from up of an arrow that shows a ship with its nose
 /// along `nose` and its top along `top`, both in the axes of the chart.
@@ -53,18 +48,4 @@ pub fn arrow(unit: f32) -> impl Bundle {
         UiTransform::default(),
         children![bar(1.0), bar(3.0), bar(5.0)],
     )
-}
-
-/// Turns the arrow of the ship on the map to where the nose points, every frame, so it turns
-/// as smoothly as the ship does.
-pub(super) fn turn(scene: Scene, mut arrows: Query<&mut UiTransform, With<ShipArrow>>) {
-    let Some(angle) = scene.facing() else {
-        return;
-    };
-    let wanted = Rot2::radians(angle);
-    for mut arrow in &mut arrows {
-        if arrow.rotation != wanted {
-            arrow.rotation = wanted;
-        }
-    }
 }

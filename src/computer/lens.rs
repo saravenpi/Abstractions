@@ -14,9 +14,6 @@ pub const MAX_ZOOM: f32 = 32.0;
 /// How close to its goal an easing lens snaps onto it: a quarter of a pixel.
 const SNAP: f32 = 0.002;
 
-/// Share of the visible map kept between a revealed mark and the edge.
-const MARGIN: f32 = 0.15;
-
 /// How the map is looked at.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lens {
@@ -89,17 +86,5 @@ impl Lens {
             true => goal,
             false => Lens { zoom, centre },
         }
-    }
-
-    /// Returns the lens moved by the least that shows the chart point `at` with a margin
-    /// around it. A point already in view leaves the lens as it is.
-    pub fn revealing(self, at: Vec2) -> Lens {
-        let room = Vec2::splat((1.0 - MARGIN) / self.zoom);
-        let gap = at - self.centre;
-        Lens {
-            centre: self.centre + gap - gap.clamp(-room, room),
-            ..self
-        }
-        .clamped()
     }
 }

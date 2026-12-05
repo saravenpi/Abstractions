@@ -2,8 +2,8 @@
 //! ship, each drawn as its icon with its name, over nothing: no square sits behind a marker.
 //!
 //! A fixed pool of nodes is spawned with the map and moved every frame, so a moving friend
-//! costs no spawn. On a planet every marker on it is drawn; on a chart the friends and the
-//! waypoints, on the mark of the body they are on.
+//! costs no spawn. On a planet every marker on it is drawn. A chart draws none of them: its
+//! diagram tags the body each one is on.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec2;
@@ -12,8 +12,6 @@ use bevy::prelude::*;
 use super::geo::to_chart;
 use super::level::Level;
 use super::me::Me;
-use super::spots::place;
-use crate::computer::{Board, MapView};
 use crate::menus::{MarkerKind, Markers, Resolver};
 use crate::space::{Anchor, Clock};
 use crate::ui::{Icon, Role, picture, text, theme};
@@ -122,10 +120,6 @@ pub struct Source<'w, 's> {
     markers: Res<'w, Markers>,
     /// Where the player is.
     me: Me<'w, 's>,
-    /// The rows of the chart.
-    board: Res<'w, Board>,
-    /// The dots of the chart.
-    view: Res<'w, MapView>,
     /// The universe, its time and the render anchor.
     world: Option<(Res<'w, Universe>, Res<'w, Clock>, Res<'w, Anchor>)>,
     /// The streamed planet, which turns a place given from orbit onto its ground.
@@ -154,19 +148,6 @@ impl Source<'_, '_> {
         let place = (marker.kind != MarkerKind::Course).then_some(marker.place)?;
         Some(to_chart(self.places().on_body(place, body)?))
     }
-
-    /// Returns the chart point of the marker at `index` on the chart shown: friends and
-    /// the active pin only, since the chart draws home and the ship itself.
-    fn on_chart(&self, index: usize) -> Option<DVec2> {
-        let marker = self.markers.0.get(index)?;
-        let kinds = [MarkerKind::Friend, MarkerKind::Waypoint];
-        let chart = (&*self.board, self.view.dots.as_slice(), self.view.span);
-        let places = self.places();
-        let at = kinds
-            .contains(&marker.kind)
-            .then(|| place(marker, chart, &places))??;
-        Some(at.as_dvec2())
-    }
 }
 
 /// Finds where every marker is drawn on the level shown, the player first on its planet. The
@@ -183,13 +164,8 @@ pub(super) fn collect(source: Source, mut pins: ResMut<Pins>, mut found: Local<P
             marker: None,
         });
     }
-    let planet = matches!(*source.level, Level::Planet(_));
     for index in 0..source.markers.0.len() {
-        let at = match planet {
-            true => source.on_planet(index),
-            false => source.on_chart(index),
-        };
-        if let Some(at) = at.filter(|_| list.len() < POOL) {
+        if let Some(at) = source.on_planet(index).filter(|_| list.len() < POOL) {
             list.push(Pin {
                 at,
                 marker: Some(index),

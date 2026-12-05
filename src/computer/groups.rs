@@ -1,5 +1,5 @@
 //! The groups of rows of the card of a planet: size and gravity, air and heat, day and year, water
-//! and life, and the rarer facts behind the More row.
+//! and life, and the rarer facts in a last group.
 
 use super::detail::Row;
 use super::feel::{day_feel, gravity_feel, heat, versus};
@@ -104,12 +104,15 @@ pub fn wet_group(planet: &PlanetSpec) -> Vec<Row> {
         .collect()
 }
 
-/// Returns the More row and the rarer facts behind it: the light, the zone, the tilt, the moons
-/// and the rings.
+/// The heading of the last group of a planet, its rarer facts.
+pub const SKY: &str = "Sky";
+
+/// Returns the last group, the rarer facts: the light, the zone, the tilt, the moons and the
+/// rings.
 pub fn rarer(planet: &PlanetSpec) -> Vec<Row> {
     let record = &planet.record;
     let facts = [
-        Row::More,
+        Row::Heading(Icon::Light, SKY),
         fact(Icon::Light, "Light", flux(record.flux)),
         fact(Icon::Zone, "Zone", zone(record.zone).to_string()),
         fact(Icon::Tilt, "Tilt", tilt(record.tilt)),

@@ -9,7 +9,6 @@ use super::me::Me;
 use super::planet::Tile;
 use super::sight::Sight;
 use crate::computer::{Hand, SIZE};
-use crate::universe::BodyId;
 
 /// How fast the lens closes the gap to its goal, per second, as on the charts.
 const EASE: f32 = 12.0;
@@ -41,21 +40,16 @@ pub struct Surface {
     pub focus: Option<DVec3>,
     /// The selected marker, by its place in the list of drawn markers.
     pub chosen: Option<usize>,
-    /// The lens the next planet opened is looked through, when the zoom goes into it.
-    pub again: Option<Sight>,
     /// Where the pointer was when the right button went down on the map, until it is let go.
     pub right: Option<Vec2>,
-    /// The planet the map just came out of, which the 3D view of its system frames.
-    pub left: Option<BodyId>,
 }
 
 /// Marks the sheet the flat map is drawn on, which the lens moves and sizes.
 #[derive(Component)]
 pub struct PlanetSheet;
 
-/// Looks at the planet anew when the map opens one: where a list asked, on the player on it,
-/// or at the whole planet, or as the zoom of the 3D view asked going into it. Any level shown anew
-/// starts still.
+/// Looks at the planet anew when the map opens one: where the list asked, on the player on
+/// it, or at the whole planet. Any level shown anew starts still.
 pub(super) fn enter(
     level: Res<Level>,
     me: Me,
@@ -67,10 +61,7 @@ pub(super) fn enter(
         return;
     };
     let here = me.spot().filter(|(on, _)| *on == body).map(|(_, at)| at);
-    let lens = surface
-        .again
-        .take()
-        .unwrap_or_else(|| first(surface.focus.take(), here));
+    let lens = first(surface.focus.take(), here);
     *surface = Surface {
         lens,
         goal: lens,

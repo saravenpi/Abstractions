@@ -1,5 +1,5 @@
-//! Computer tests: typing does not outlive the screen, and the Go key with the screen open
-//! starts an idle route and stops one that is flown.
+//! Computer tests: typing does not outlive the screen, the arrows select a row, and the Go
+//! key with the screen open starts an idle route and stops one that is flown.
 
 use bevy::prelude::*;
 
@@ -44,7 +44,7 @@ struct Calls {
 }
 
 /// Returns the index of the first row of the table that is not where the player is.
-pub(super) fn elsewhere(app: &App) -> usize {
+fn elsewhere(app: &App) -> usize {
     let board = app.world().resource::<Board>();
     let away = |line: &Line| !board.here.contains(&Some(line.target));
     board.lines.iter().position(away).expect("a place to go to")
@@ -79,8 +79,23 @@ fn the_go_key_stops_a_route_and_starts_an_idle_one() {
     assert!(!open(&app));
 }
 
-/// A player on foot who presses Enter on a row gets no course and no route: the card says to
-/// board the ship first.
+/// Shows the chart of the system and moves the selection with the arrows to the first row
+/// that is not where the player is. Returns the index of that row.
+fn reach(app: &mut App) -> usize {
+    tap(app, KeyCode::Digit2, None);
+    run(app, 3);
+    let at = elsewhere(app);
+    let from = app.world().resource::<Board>().cursor;
+    let key = [KeyCode::ArrowUp, KeyCode::ArrowDown][usize::from(at > from)];
+    for _ in 0..at.abs_diff(from) {
+        tap(app, key, None);
+    }
+    at
+}
+
+/// A player on foot who presses the Go key on a row of the system gets no course and no
+/// route: the panel says to board the ship first. Enter no longer flies anywhere: it opens
+/// the selected place, and only the Go key and its button fly.
 #[test]
 fn go_does_nothing_on_foot() {
     let mut app = game("go-foot");
@@ -88,12 +103,34 @@ fn go_does_nothing_on_foot() {
     app.add_observer(|_: On<Engage>, mut calls: ResMut<Calls>| calls.engaged += 1);
     tap(&mut app, KeyCode::Tab, None);
     run(&mut app, 5);
-    let at = elsewhere(&app);
-    app.world_mut().resource_mut::<Board>().step(at as isize);
+    let at = reach(&mut app);
+    assert_eq!(app.world().resource::<Board>().cursor, at);
     app.world_mut()
         .resource_mut::<crate::space::Location>()
         .travel = crate::space::Travel::OnFoot;
-    tap(&mut app, KeyCode::Enter, None);
+    tap(&mut app, KeyCode::KeyG, None);
     assert_eq!(app.world().resource::<Calls>().engaged, 0);
     assert_eq!(app.world().resource::<Destination>().0, None);
+}
+
+/// The keyboard selects and goes: on the chart of the system the arrows move the selection,
+/// and the Go key sends the ship to the selected row, sets the course there and closes the
+/// map. Delete does not clear the course. It replaces the test of Enter on a row of the old
+/// list: Enter now opens the place.
+#[test]
+fn the_keyboard_selects_and_goes() {
+    let mut app = game("keys");
+    tap(&mut app, KeyCode::Tab, None);
+    run(&mut app, 5);
+    let at = reach(&mut app);
+    let row = app.world().resource::<Board>().lines[at].clone();
+    assert_eq!(app.world().resource::<Board>().cursor, at);
+    tap(&mut app, KeyCode::KeyG, None);
+    run(&mut app, 3);
+    assert_eq!(app.world().resource::<Destination>().0, Some(row.target));
+    assert!(!open(&app));
+    tap(&mut app, KeyCode::Tab, None);
+    run(&mut app, 3);
+    tap(&mut app, KeyCode::Delete, None);
+    assert_eq!(app.world().resource::<Destination>().0, Some(row.target));
 }

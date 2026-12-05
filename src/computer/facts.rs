@@ -15,9 +15,9 @@ use crate::universe::{GalaxyId, PlanetSpec, SUN_MASS, StarId, Universe, YEAR};
 
 /// Returns the rows of the record of a planet or a moon whose record is known, against the home
 /// planet `home`: four groups, size and gravity, air and heat, day and year, water and life with
-/// the stones of the ground, then the More row and the rarer facts behind it, the whole list of
-/// the stones last. The line on life goes at the end of the last group, where the screen puts
-/// it. How far the place is shows in its row of the list.
+/// the stones of the ground, then the rarer facts under the Sky heading, the whole list of the
+/// stones last. The line on life goes at the end of the group on water and life, where the screen
+/// puts it. How far the place is shows in its row of the list.
 pub fn planet(planet: &PlanetSpec, home: &PlanetSpec) -> Vec<Row> {
     let mut rows = size(planet, home, true);
     rows.extend(climate(planet));

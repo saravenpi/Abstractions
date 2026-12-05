@@ -1,9 +1,7 @@
-//! Computer tests: the lens of the map and the mark under the pointer.
+//! Computer tests: the lens of the map.
 
 use bevy::math::Vec2;
 
-use super::chart::Dot;
-use super::chart::hit;
 use super::lens::{Lens, MAX_ZOOM};
 use super::map::SIZE;
 
@@ -79,54 +77,4 @@ fn panning_stops_at_the_edge_of_the_chart() {
     let tamed = wild.clamped();
     assert_eq!(tamed.zoom, MAX_ZOOM);
     assert!(tamed.centre.abs().max_element() < 1.0);
-}
-
-/// A mark outside the map is brought inside with a margin, and a mark in view moves nothing.
-#[test]
-fn revealing_brings_a_mark_into_view() {
-    let lens = Lens::default().zoomed(Vec2::splat(SIZE * 0.5), 8.0);
-    let seen = Vec2::new(0.05, -0.05);
-    assert_eq!(lens.revealing(seen), lens);
-    for mark in [
-        Vec2::new(0.8, 0.1),
-        Vec2::new(-0.88, -0.3),
-        Vec2::new(0.0, 0.88),
-    ] {
-        let shown = lens.revealing(mark);
-        let pixel = shown.to_map(mark);
-        let inside = pixel.min_element() >= 10.0 && pixel.max_element() <= SIZE - 10.0;
-        assert!(inside, "{mark} is drawn at {pixel}");
-        assert_eq!(shown.zoom, lens.zoom);
-        assert!(close(shown.revealing(mark).centre, shown.centre));
-    }
-    assert_eq!(
-        Lens::default().revealing(Vec2::new(0.88, -0.88)),
-        Lens::default()
-    );
-}
-
-/// The pointer is on the nearest row or ship within reach, never on an orbit dot, and on
-/// nothing when every mark is too far.
-#[test]
-fn the_pointer_hits_the_nearest_mark() {
-    let dots = [
-        (Dot::Row(0), Vec2::ZERO),
-        (Dot::Orbit, Vec2::new(0.5, 0.0)),
-        (Dot::Row(1), Vec2::new(0.5, 0.05)),
-        (Dot::Row(2), Vec2::new(0.6, 0.05)),
-        (Dot::Ship, Vec2::new(-0.5, -0.5)),
-    ];
-    let whole = Lens::default();
-    let on = |lens: Lens, pixel: Vec2| hit(&dots, lens, pixel, 10.0);
-    assert_eq!(on(whole, Vec2::new(121.0, 119.0)), Some(Dot::Row(0)));
-    assert_eq!(on(whole, Vec2::new(180.0, 120.0)), Some(Dot::Row(1)));
-    assert_eq!(on(whole, Vec2::new(187.0, 114.0)), Some(Dot::Row(2)));
-    assert_eq!(on(whole, Vec2::new(185.0, 114.0)), Some(Dot::Row(1)));
-    assert_eq!(on(whole, Vec2::new(60.0, 185.0)), Some(Dot::Ship));
-    assert_eq!(on(whole, Vec2::new(150.0, 150.0)), None);
-    assert_eq!(on(whole, Vec2::new(180.0, 131.0)), None);
-    let closer = whole.zoomed(whole.to_map(dots[2].1), 8.0);
-    assert_eq!(on(closer, closer.to_map(dots[2].1)), Some(Dot::Row(1)));
-    assert_eq!(on(closer, closer.to_map(dots[1].1)), None);
-    assert_eq!(hit(&[], whole, Vec2::ZERO, 10.0), None);
 }

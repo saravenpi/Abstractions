@@ -101,26 +101,4 @@ impl Board {
         window.step(self.lines.len(), self.window(), by);
         (self.cursor, self.top) = (window.cursor, window.top);
     }
-
-    /// Scrolls by `by` rows, stopping at both ends, and drags the cursor to keep it drawn.
-    pub fn scroll(&mut self, by: isize) {
-        let mut window = Window {
-            cursor: self.cursor,
-            top: self.top,
-        };
-        window.scroll(self.lines.len(), self.window(), by);
-        (self.cursor, self.top) = (window.cursor, window.top);
-    }
-
-    /// Returns the row drawn in `slot`, counted from the top of the screen.
-    pub fn at(&self, slot: usize) -> Option<&Line> {
-        self.lines.get(self.top + slot)
-    }
-
-    /// Moves the cursor to the row drawn in `slot`, when there is one.
-    pub fn pick(&mut self, slot: usize) {
-        if self.at(slot).is_some() {
-            self.cursor = self.top + slot;
-        }
-    }
 }

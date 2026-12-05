@@ -6,13 +6,9 @@ use std::f64::consts::PI;
 use bevy::prelude::*;
 
 use super::chart::{GRID, mark};
-use super::detail::{UNCHARTED, brief, card, visible, worlds};
+use super::detail::{UNCHARTED, brief, card, worlds};
 use super::*;
 use crate::universe::{PlanetClass, PlanetRecord, PlanetSpec, StarId, Universe, Water, Zone};
-
-/// Most rows a card shows under its title and its subtitle with its rarer facts folded, its
-/// line on life and its row of stones included.
-pub(super) const ROWS: usize = 18;
 
 /// One hand-built record per class, in the order of `PlanetClass::ALL`, none the home record.
 pub(super) fn records() -> [PlanetRecord; 6] {
@@ -124,8 +120,7 @@ fn a_record_is_known_once_the_system_is_visited() {
         assert_eq!(line.target, Target::Body(planet.id));
         assert!(line.facts().starts_with(&brief(Some(&planet.record))));
         let shown = card(line, Some(planet), &universe);
-        let rows = visible(&shown.rows, false).len();
-        assert!((12..=ROWS).contains(&rows), "{rows}");
+        assert!(shown.rows.len() >= 12, "{shown:?}");
     }
     let grown = toml::to_string(&atlas).unwrap().len() - saved;
     assert!(grown < 200, "a visit stores one id, not {grown} bytes");

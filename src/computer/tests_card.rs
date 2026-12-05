@@ -1,7 +1,7 @@
 //! Computer tests: the card of a planet in the side panel, its subtitle and its stats in their
 //! groups, for each class and for a planet not charted.
 
-use super::detail::{Card, Row, card, visible};
+use super::detail::{Card, Row, card};
 use super::tests_detail::{records, world};
 use super::*;
 use crate::universe::{PlanetRecord, PlanetSpec, Universe};
@@ -79,8 +79,8 @@ const CLASSES: [[&str; 9]; 6] = [
 ];
 
 /// What the rows of the card of a planet with neither moons nor rings are, in order: the
-/// headings and the labels, a meaning as `~` and the More row as `+`. The whole list of the
-/// stones follows, one meaning per line of it.
+/// headings and the labels, and a meaning as `~`. The whole list of the stones follows, one
+/// meaning per line of it.
 const ORDER: [&str; 20] = [
     "Size and gravity",
     "Radius",
@@ -97,7 +97,7 @@ const ORDER: [&str; 20] = [
     "Water and life",
     "Water",
     "Stones",
-    "+",
+    "Sky",
     "Light",
     "Zone",
     "Tilt",
@@ -123,7 +123,7 @@ pub(super) fn stat<'a>(card: &'a Card, label: &str) -> Option<(&'a str, &'a str)
 }
 
 /// The card of each class names its kind and its star, and says the record in stats with units
-/// and plain words, and the rarer facts behind More.
+/// and plain words, and the rarer facts under their own heading.
 #[test]
 fn the_card_says_the_whole_record_of_each_class() {
     let universe = Universe::new(7);
@@ -145,7 +145,7 @@ fn the_card_says_the_whole_record_of_each_class() {
 }
 
 /// The card of a planet goes through size and gravity, air and heat, day and year, then water
-/// and life, with the rarer facts behind More. Nothing says how far the place is, which its row
+/// and life, then the rarer facts under their own heading. Nothing says how far the place is, which its row
 /// of the list shows. A planet not charted gives its size and what to do to learn more.
 #[test]
 fn the_card_groups_the_stats_in_order() {
@@ -157,7 +157,6 @@ fn the_card_groups_the_stats_in_order() {
         Row::Heading(_, name) | Row::Note(name) => name.to_string(),
         Row::Stat { label, .. } => label.to_string(),
         Row::Meaning(_) => "~".to_string(),
-        Row::More => "+".to_string(),
     };
     let order: Vec<String> = home.rows.iter().map(name).collect();
     assert_eq!(order[..ORDER.len()], ORDER);
@@ -170,9 +169,6 @@ fn the_card_groups_the_stats_in_order() {
     let versus = [0, 2, 3].map(|at| stats[at].unwrap().1);
     assert!(versus.iter().all(|note| note.ends_with(" x home")));
     assert_eq!(fact(&home, "From you"), None);
-    let folded = visible(&home.rows, false);
-    assert_eq!(folded.last(), Some(&Row::More));
-    assert_eq!(visible(&home.rows, true).len(), home.rows.len());
     let uncharted = card(&line, None, &universe);
     assert!(uncharted.subtitle.starts_with("Uncharted planet of "));
     let advice = Row::Note("Not visited. Fly there to learn its air, water and climate.");

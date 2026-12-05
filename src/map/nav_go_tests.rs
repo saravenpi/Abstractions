@@ -1,42 +1,38 @@
-//! Map tests: a double click that goes one level in, Backspace that goes up one level, and
-//! the path that jumps to a level.
+//! Map tests: opening a place goes one level in, Back returns to the level before or goes up
+//! one level, and a tab jumps to its level. They replace the tests of the double click, the
+//! Backspace key and the path of the old screen: the rules are the same, the controls are
+//! the ones of the new screen.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
-use bevy::ui_widgets::Activate;
 
 use super::Place;
-use super::Trail;
-use super::bar::{Crumb, back_key, on_press};
-use super::go::descend;
+use super::go::Nav;
 use super::tests::places;
-use crate::computer::{Board, MapView, Tab, Target, Typing};
+use crate::computer::{Board, Tab, Target};
 use crate::map::level::Level;
+use crate::map::screen::{Desk, Pick, Scope};
 use crate::map::surface::Surface;
 
-/// Builds an app that holds the levels of the map without drawing them, on the universe chart.
+/// Builds an app that holds the levels of the map without drawing them, on the chart of the
+/// galaxies.
 fn rig() -> App {
     let mut app = App::new();
     app.add_plugins(MinimalPlugins)
         .init_resource::<Level>()
-        .init_resource::<MapView>()
         .init_resource::<Surface>()
-        .init_resource::<Trail>()
-        .init_resource::<Typing>()
-        .init_resource::<ButtonInput<KeyCode>>()
-        .add_observer(on_press);
+        .init_resource::<Desk>()
+        .init_resource::<Scope>();
     let mut board = Board::default();
     board.open(Tab::Universe, None);
     app.insert_resource(board);
     app
 }
 
-/// Asks the map to go into `target` as a double click does, once the chart eased onto it.
-fn double_click(app: &mut App, target: Target) {
-    let mut view = app.world_mut().resource_mut::<MapView>();
-    view.into = Some(target);
-    view.lens = view.goal;
-    app.world_mut().run_system_once(descend).unwrap();
+/// Runs `act` on the levels of `app`.
+fn with(app: &mut App, act: impl Fn(&mut Nav) + Send + Sync + 'static) {
+    let system = move |mut nav: Nav| act(&mut nav);
+    app.world_mut().run_system_once(system).unwrap();
 }
 
 /// Returns the level shown: the tab of the chart and what it charts, and the level.
@@ -45,87 +41,66 @@ fn shown(app: &App) -> (Tab, Option<Target>, Level) {
     (board.tab, board.inside, *app.world().resource::<Level>())
 }
 
-/// A double click goes exactly one level in: the universe into a galaxy, the galaxy into a
-/// system, the system into a planet. A double click on the level shown stays.
+/// Opening a place goes into its level: the galaxies into a galaxy, the galaxy into a system,
+/// the system into the surface of a planet. Opening the level shown stays and leaves nothing
+/// to go back to.
 #[test]
-fn a_double_click_goes_one_level_in() {
+fn opening_goes_one_level_in() {
     let (galaxy, star, body) = places();
     let mut app = rig();
-    double_click(&mut app, Target::Galaxy(galaxy));
-    assert_eq!(
-        shown(&app),
-        (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart)
-    );
-    double_click(&mut app, Target::Star(star));
-    assert_eq!(
-        shown(&app),
-        (Tab::System, Some(Target::Star(star)), Level::Chart)
-    );
-    double_click(&mut app, Target::Star(star));
-    assert_eq!(
-        shown(&app),
-        (Tab::System, Some(Target::Star(star)), Level::Chart)
-    );
-    double_click(&mut app, Target::Body(body));
+    with(&mut app, move |nav| nav.enter(Place::Galaxy(galaxy)));
+    let stars = (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart);
+    assert_eq!(shown(&app), stars);
+    with(&mut app, move |nav| nav.enter(Place::System(star)));
+    let system = (Tab::System, Some(Target::Star(star)), Level::Chart);
+    assert_eq!(shown(&app), system);
+    with(&mut app, move |nav| nav.enter(Place::System(star)));
+    assert_eq!(app.world().resource::<Desk>().trail.len(), 2);
+    with(&mut app, move |nav| nav.enter(Place::Planet(body)));
     assert_eq!(shown(&app).2, Level::Planet(body));
-    assert_eq!(app.world().resource::<Trail>().pending, None);
+    assert_eq!(app.world().resource::<Desk>().pick, Pick::None);
 }
 
-/// Presses Backspace for one frame of the key that goes back.
-fn backspace(app: &mut App) {
-    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-    keys.press(KeyCode::Backspace);
-    app.world_mut().run_system_once(back_key).unwrap();
-    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
-    keys.release(KeyCode::Backspace);
-    keys.clear();
-}
-
-/// Goes into the galaxy, then into the system.
-fn into_the_system(app: &mut App) {
-    let (galaxy, star, _) = places();
-    double_click(app, Target::Galaxy(galaxy));
-    double_click(app, Target::Star(star));
-}
-
-/// Backspace types while a search is typed, and goes back once nothing is.
+/// Back returns to each level left on the way in, the last one first, and the diagram is
+/// seen whole again. With no level left it goes up one level, and at the galaxies it says
+/// there is nowhere to go.
 #[test]
-fn backspace_goes_back_unless_something_is_typed() {
-    let mut app = rig();
-    into_the_system(&mut app);
-    *app.world_mut().resource_mut::<Typing>() = Typing::Search;
-    backspace(&mut app);
-    assert_eq!(shown(&app).0, Tab::System);
-    *app.world_mut().resource_mut::<Typing>() = Typing::Off;
-    backspace(&mut app);
-    assert_eq!(shown(&app).0, Tab::Galaxy);
-}
-
-/// Backspace goes up one level, whatever was shown before: from a planet to its system, which
-/// then frames that planet, to its galaxy, to the universe, and no further. After the path
-/// jumped from a system to the universe, Backspace stays at the universe.
-#[test]
-fn back_goes_up_one_level() {
+fn back_returns_then_goes_up() {
     let (galaxy, star, body) = places();
     let mut app = rig();
-    into_the_system(&mut app);
-    double_click(&mut app, Target::Body(body));
-    backspace(&mut app);
-    assert_eq!(
-        shown(&app),
-        (Tab::System, Some(Target::Star(star)), Level::Chart)
-    );
-    assert_eq!(app.world().resource::<Surface>().left, Some(body));
-    backspace(&mut app);
-    assert_eq!(
-        shown(&app),
-        (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart)
-    );
-    assert_eq!(app.world().resource::<Surface>().left, None);
-    double_click(&mut app, Target::Star(star));
-    let crumb = app.world_mut().spawn(Crumb(Place::Universe)).id();
-    app.world_mut().trigger(Activate { entity: crumb });
-    assert_eq!(shown(&app).0, Tab::Universe);
-    backspace(&mut app);
-    assert_eq!(shown(&app).0, Tab::Universe);
+    with(&mut app, move |nav| nav.enter(Place::Planet(body)));
+    assert_eq!(shown(&app).2, Level::Planet(body));
+    with(&mut app, |nav| assert!(nav.back()));
+    assert_eq!(shown(&app), (Tab::Universe, None, Level::Chart));
+    assert!(!app.world().resource::<Desk>().can_go_back());
+    with(&mut app, |nav| assert!(!nav.back()));
+    with(&mut app, move |nav| nav.show(Place::System(star)));
+    assert!(!app.world().resource::<Desk>().can_go_back());
+    with(&mut app, |nav| assert!(nav.back()));
+    let stars = (Tab::Galaxy, Some(Target::Galaxy(galaxy)), Level::Chart);
+    assert_eq!(shown(&app), stars);
+    assert_eq!(app.world().resource::<Desk>().pick, Pick::Row);
+}
+
+/// A tab jumps to its level without leaving a level to go back to, and the tabs under the
+/// level shown lead back to the deepest place looked at. Coming out of a world, its row is
+/// the one the list opens on.
+#[test]
+fn tabs_lead_back_to_the_place_looked_at() {
+    let (galaxy, star, body) = places();
+    let mut app = rig();
+    with(&mut app, move |nav| nav.show(Place::Planet(body)));
+    with(&mut app, move |nav| nav.show(Place::Galaxy(galaxy)));
+    let wanted = [
+        Some(Place::Planet(body)),
+        Some(Place::System(star)),
+        Some(Place::Galaxy(galaxy)),
+        Some(Place::Universe),
+    ];
+    with(&mut app, move |nav| assert_eq!(nav.tabs(), wanted));
+    let seek = app.world().resource::<Board>().seek;
+    assert_eq!(seek, Some(Target::Star(star)));
+    with(&mut app, move |nav| nav.show(Place::System(star)));
+    let seek = app.world().resource::<Board>().seek;
+    assert_eq!(seek, Some(Target::Body(body)));
 }

@@ -4,12 +4,8 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::chart::{Dot, chart, hit};
-use super::lens::Lens;
-use super::pointer::{MapView, tap};
-use super::show::cell_text;
+use super::chart::{Dot, chart};
 use super::sift::arrange;
-use super::view::Part;
 use super::*;
 use crate::space::UniPos;
 use crate::universe::{BodyId, StarId};
@@ -69,12 +65,6 @@ fn moons_stay_with_their_planet_in_the_list() {
     assert_eq!(names(arrange(system(), "ash", Sort::Name)), ["Dune", "Ash"]);
     assert_eq!(names(arrange(system(), "ola", Sort::Near)), ["Rhea", "Ola"]);
     assert!(arrange(system(), "xx", Sort::Name).is_empty());
-    let marks = (false, false);
-    let title = |line: &Line| cell_text(line, Part::Title, marks).0;
-    assert_eq!(
-        (title(&system()[2]), title(&system()[1])),
-        ("  Zed".into(), "Rhea".into())
-    );
 }
 
 /// Returns the chart point of row `index` among `dots`.
@@ -115,39 +105,18 @@ fn moons_sit_on_tiny_orbits_around_their_planet() {
     assert_eq!(point(&centred, 5), Vec2::ZERO);
 }
 
-/// Below the zoom that parts them a moon is hidden and the pointer finds its planet; from
-/// that zoom the pointer finds the moon, and a click on it selects it like any body, which a
-/// double click keeps selected.
+/// Below the zoom that parts them the small charts hide the moons, and from that zoom they
+/// show them. Pointing at a moon on the diagram of the map is tested with it, in
+/// `crate::map::screen::diagram::spots`.
 #[test]
-fn a_moon_is_pointed_at_once_the_zoom_parts_it() {
+fn a_moon_shows_once_the_zoom_parts_it() {
     let lines = system();
     let dots = chart(Tab::System, &lines, UniPos::default());
-    let zed = point(&dots, 2);
     let shown = |zoom: f32| {
-        let kept = dots.iter().filter(|(dot, _)| seen(*dot, &lines, zoom));
-        kept.copied().collect::<Vec<_>>()
+        dots.iter()
+            .filter(|(dot, _)| seen(*dot, &lines, zoom))
+            .count()
     };
-    let whole = Lens::default();
-    assert_eq!(
-        hit(&shown(1.0), whole, whole.to_map(zed), 10.0),
-        Some(Dot::Row(1))
-    );
-    assert_eq!(shown(1.0).len(), dots.len() - 3);
-    let close = whole.zoomed(whole.to_map(zed), MOON_ZOOM);
-    assert_eq!(
-        hit(&shown(MOON_ZOOM), close, close.to_map(zed), 4.0),
-        Some(Dot::Row(2))
-    );
-    let mut board = Board {
-        lines: system(),
-        ..default()
-    };
-    let mut view = MapView {
-        hover: Some(Dot::Row(2)),
-        ..default()
-    };
-    tap(&mut view, &mut board, 1.0);
-    assert!(board.cursor == 2 && view.picked);
-    tap(&mut view, &mut board, 1.2);
-    assert!(board.cursor == 2 && view.picked);
+    assert_eq!(shown(1.0), dots.len() - 3);
+    assert_eq!(shown(MOON_ZOOM), dots.len());
 }

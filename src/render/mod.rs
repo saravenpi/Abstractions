@@ -58,6 +58,8 @@ mod tests;
 #[cfg(test)]
 mod tests_air;
 #[cfg(test)]
+mod tests_climb;
+#[cfg(test)]
 mod tests_dither;
 #[cfg(test)]
 mod tests_eclipse;
@@ -135,7 +137,6 @@ pub use warp::{Drive, Lens, Phase, Sequence};
 pub use weather::{LocalWeather, WeatherLook};
 
 use bevy::prelude::*;
-use bevy::render::render_asset::RenderAssetBytesPerFrame;
 
 /// Marker for the player's first-person 3D camera.
 ///
@@ -206,21 +207,16 @@ pub(super) fn sky(app: &mut App) {
     warm_material::<bodies::RingMaterial>(app);
 }
 
-/// Most bytes of meshes and images uploaded to the GPU in one frame. A burst of streamed chunks
-/// spreads over a few frames instead of stalling one.
-const UPLOAD_BYTES: usize = 16 << 20;
-
 /// Registers the render plugins.
 pub(super) fn plugin(app: &mut App) {
-    app.insert_resource(RenderAssetBytesPerFrame::new(UPLOAD_BYTES))
-        .add_plugins((
-            pixelate::plugin,
-            outline::plugin,
-            murk::pass,
-            lowres::plugin,
-            ranges::plugin,
-            sky,
-        ));
+    app.add_plugins((
+        pixelate::plugin,
+        outline::plugin,
+        murk::pass,
+        lowres::plugin,
+        ranges::plugin,
+        sky,
+    ));
     #[cfg(feature = "dev")]
     app.add_plugins(hollow::plugin);
 }

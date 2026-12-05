@@ -44,7 +44,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let shock = jet.form.y;
     let layer = in.color.x;
     let turn = in.uv.x;
-    let along = in.uv.y;
+    let along = saturate(in.uv.y);
 
     let normal = normalize(in.world_normal);
     let eye = normalize(view.world_position - in.world_position.xyz);

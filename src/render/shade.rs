@@ -10,6 +10,8 @@ mod tune;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_flap;
+#[cfg(test)]
 mod tests_warm;
 
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};

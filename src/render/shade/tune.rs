@@ -17,5 +17,7 @@ pub const OCCLUSION_RANGE: (f32, f32) = (30.0, 90.0);
 pub const OCCLUSION_CEILING: f32 = 90.0;
 
 /// Metres above [`OCCLUSION_CEILING`] the camera must climb before the pass goes, so it does not
-/// flicker on and off at the ceiling.
-pub const OCCLUSION_MARGIN: f32 = 10.0;
+/// flicker on and off at the ceiling. The height is read over the ground right under the camera, so
+/// flying level over hills a few tens of metres high moves it by as much: each switch re-specialises
+/// every material, and at 10 m the passes went on and off every few frames.
+pub const OCCLUSION_MARGIN: f32 = 60.0;

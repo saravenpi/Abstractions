@@ -1,0 +1,75 @@
+//! Tests of what drew black tiles and green flashes while climbing in 0.18.0.
+//!
+//! Metal and Vulkan give NaN for the power of a negative number, and one NaN pixel in the HDR image is
+//! spread by bloom into black squares and turns the tone mapping a wrong colour. And Bevy 0.20 never
+//! picks a pipeline for a newly shown mesh whose upload a per-frame byte cap put off to a later frame:
+//! it skips it without queueing it again, so a streamed node stays undrawn until its mesh changes.
+
+use std::fs;
+use std::path::Path;
+
+/// Returns every shader file under `dir`, with its text.
+fn shaders(dir: &Path, found: &mut Vec<(String, String)>) {
+    for entry in fs::read_dir(dir)
+        .expect("the source folder reads")
+        .flatten()
+    {
+        let path = entry.path();
+        let shader = matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("wesl" | "wgsl")
+        );
+        if path.is_dir() {
+            shaders(&path, found);
+        } else if shader {
+            let text = fs::read_to_string(&path).expect("a shader reads");
+            found.push((path.display().to_string(), text));
+        }
+    }
+}
+
+/// Returns the names `x` of every `pow(1.0 - x, ...)` in `text`.
+fn complements(text: &str) -> Vec<&str> {
+    text.split("pow(1.0 - ")
+        .skip(1)
+        .filter_map(|rest| rest.split(',').next())
+        .collect()
+}
+
+/// Returns whether `text` binds `name` to a value held in 0 to 1.
+fn held(text: &str, name: &str) -> bool {
+    ["saturate(", "clamp("].iter().any(|bound| {
+        text.contains(&format!("let {name} = {bound}"))
+            || text.contains(&format!("var {name} = {bound}"))
+    })
+}
+
+/// Every `pow(1.0 - x, ...)` of every shader reads an `x` held in 0 to 1, so rounding past one at a
+/// mesh tip or a view straight down never raises a negative number to a power.
+#[test]
+fn no_shader_raises_a_negative_to_a_power() {
+    let mut found = Vec::new();
+    shaders(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut found,
+    );
+    let loose: Vec<String> = found
+        .iter()
+        .flat_map(|(path, text)| {
+            complements(text)
+                .into_iter()
+                .filter(|name| !held(text, name))
+                .map(move |name| format!("{path}: pow(1.0 - {name}, ...)"))
+        })
+        .collect();
+    assert!(!found.is_empty());
+    assert!(loose.is_empty(), "{}", loose.join("\n"));
+}
+
+/// The game sets no cap on the bytes uploaded to the GPU in a frame: the streamer already spreads
+/// its chunks over frames by the milliseconds it spends on them, and a cap left nodes undrawn.
+#[test]
+fn no_cap_holds_back_an_upload() {
+    let render = include_str!("mod.rs");
+    assert!(!render.contains("RenderAssetBytesPerFrame"));
+}

@@ -181,7 +181,8 @@ fn screen(app: &mut App) {
             (
                 crate::screens::playing
                     .pipe(open::toggle)
-                    .run_if(crate::craft::ground::grounded),
+                    .run_if(crate::craft::ground::grounded)
+                    .run_if(not(crate::ui::typing)),
                 (keys::step, keys::act).run_if(opened.clone()),
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),

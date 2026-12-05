@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A chat, as in Minecraft. T opens a one-line field at the bottom left, and / opens it with a / typed. Enter sends the line and Esc closes the field. While it is open every key types into it and no key of the game acts. The last 8 lines show above the field for 8 seconds after they are said, then fade; all of them show while the chat is open. A line shows in your own game only for now: chat with other players comes with 0.19. The chat key can be rebound under Controls.
 - Some animals carry a ridge of spines down the back, over the torso and on along the neck and the tail, where only the tail had a pair of spines before. The spines are tallest over the shoulders and shrink towards the head and the tip of the tail, swept back like the crest of an iguana. Armoured animals grow a row of plates instead, tallest over the hips like a stegosaur's. Dangerous reptile-like animals grow it (sprawlers, stalkers, theropods, behemoths and shelled animals that hunt, ambush or grow large), and it can be the feature an animal is known by; grazing mammals do not. A ridge has 3 to 9 spines and costs at most one body part per segment that carries it.
 
 ### Changed

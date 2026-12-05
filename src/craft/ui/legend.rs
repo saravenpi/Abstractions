@@ -1,6 +1,6 @@
 //! The quiet line of keys at the bottom of the pack screen and of the chest screen. It names at
-//! most [`MOST`] gestures, only those no click shows: what a drag does on the cells, the keys
-//! that move through a list and the gesture that gathers. Every other action is a button.
+//! most [`MOST`] gestures, only those no click shows: what a drag does on the cells and the keys
+//! that move through a list. Every other action is a button.
 
 use bevy::prelude::*;
 
@@ -53,13 +53,9 @@ pub fn gestures(mouse: &[(&'static str, &'static str)]) -> Vec<Hint> {
     mouse.iter().map(hint).collect()
 }
 
-/// The words and the gesture that gather what a recipe needs: the left mouse button held breaks
-/// stone off a rock, chops a tree and digs the ground.
-const GATHER: (&str, &str) = ("Break, chop or dig", "Hold left mouse");
-
 /// Returns the line of keys of `pane`: on the Pack tab the gestures of the mouse on its cells,
-/// on Craft and on the guide the arrows that move through the categories and the recipes, and
-/// the gesture that gathers what a recipe needs.
+/// on Craft and on the guide the arrows that move through the categories and the recipes. The tabs
+/// and the actions are buttons, so the line names nothing else.
 pub fn of(pane: Pane) -> Vec<Hint> {
     let pair = |one: KeyCode, other: KeyCode| KeyLine::new("{} {}", [one.into(), other.into()]);
     match pane {
@@ -67,7 +63,6 @@ pub fn of(pane: Pane) -> Vec<Hint> {
         Pane::Craft | Pane::Recipes => vec![
             ("Recipe", pair(KeyCode::ArrowUp, KeyCode::ArrowDown)),
             ("Category", pair(KeyCode::ArrowLeft, KeyCode::ArrowRight)),
-            (GATHER.0, KeyLine::from(GATHER.1)),
         ],
     }
 }

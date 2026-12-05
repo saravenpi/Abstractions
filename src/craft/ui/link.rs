@@ -1,5 +1,5 @@
 //! The links of the recipe panel: the hint under a missing ingredient, written for the planet
-//! underfoot, with the pick key that gathers it or a button to the recipe that makes it, and the
+//! underfoot, with a button to the recipe that makes it when one does, and the
 //! button that tracks the chosen recipe on the HUD while the player gathers for it, on the Craft
 //! tab and on the guide alike. A link to a recipe that cannot be made here opens the guide on it.
 

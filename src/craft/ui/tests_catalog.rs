@@ -1,11 +1,11 @@
-//! Tests of the words of the recipe catalog: the row of a recipe names what the pack lacks or
-//! says how many it can make, the guide lists the goals, and the buttons say Make.
+//! Tests of the words of the recipe catalog: the centre names what the pack lacks or says how
+//! many it can make, a row says it in a word, the guide lists the goals, and the buttons say Make.
 
 use super::bench::Listing;
 use super::catalog_panel::batch_words;
 use super::catalog_ui::{filtered_recipes, lacking, standing};
 use super::keys::RECIPE_BINDS;
-use super::shelf::{row_fact, to_learn};
+use super::shelf::{row_fact, row_name, to_learn};
 use crate::craft::build::catalog::{Blueprint, Category, catalog};
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::craft::pack::{Pack, called};
@@ -17,16 +17,16 @@ fn recipe(id: &str) -> &'static Blueprint {
     found.expect("a recipe of the catalog")
 }
 
-/// Returns the icon and the words of the row of `bp` for `pack`.
+/// Returns the icon and the words of where `bp` stands for `pack`, as the centre says it.
 fn row(bp: &Blueprint, pack: &Pack) -> (Icon, String) {
     let (icon, _, words) = standing(bp, (pack, Mineral::Basalt));
     (icon, words)
 }
 
 /// An empty pack says what the recipe needs by count and name, with the warning icon; one plank
-/// short of two is almost there. Once it covers the recipe the row says how many it can make.
+/// short of two is almost there. Once it covers the recipe the centre says how many it can make.
 #[test]
-fn a_recipe_row_names_what_is_missing() {
+fn the_centre_names_what_is_missing() {
     let (sticks, plank) = (recipe("sticks"), Stuff::Wood(WoodKind::Plank));
     let name = called(&plank).to_lowercase();
     let mut pack = Pack::default();
@@ -87,15 +87,25 @@ fn the_buttons_of_a_recipe_say_make() {
     assert_eq!(tones(0), [Tone::Muted; 3]);
 }
 
-/// A row of the list says on one line how many the pack makes, "Short" when it lacks a part, and
+/// A row of the list says on one line how many the pack makes, "Missing" when it lacks a part, and
 /// "Goal" for a recipe still to learn.
 #[test]
 fn a_recipe_row_says_its_fact_in_a_word() {
     let (sticks, plank) = (recipe("sticks"), Stuff::Wood(WoodKind::Plank));
     let mut pack = Pack::default();
-    assert_eq!(row_fact(sticks, (&pack, Mineral::Basalt)), "Short");
+    assert_eq!(row_fact(sticks, (&pack, Mineral::Basalt)), "Missing");
     pack.add_stack(plank, WoodKind::Plank.material(), 8);
     assert_eq!(row_fact(sticks, (&pack, Mineral::Basalt)), "4");
     let goal = recipe("pickaxe_copper");
     assert_eq!(row_fact(goal, (&pack, Mineral::Basalt)), "Goal");
+}
+
+/// The centre names how many a recipe of more than one makes, as "Sticks, makes 4"; a recipe of
+/// one is named alone. A row shows the bare name, which fits its one line.
+#[test]
+fn the_centre_names_how_many_a_recipe_makes() {
+    let sticks = recipe("sticks");
+    assert!(row_name(sticks).starts_with(&format!("{}, makes ", sticks.name)));
+    let pickaxe = recipe("pickaxe_copper");
+    assert_eq!(row_name(pickaxe), pickaxe.name);
 }

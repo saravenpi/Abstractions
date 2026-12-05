@@ -69,12 +69,12 @@ pub fn edge_line(bp: &Blueprint, made: Mineral, place: &Place) -> Option<String>
     Some(format!("Edge life: {} blows", fixed(blows(life), 0)))
 }
 
-/// Returns the heading over what `bp` makes of `made`: "Makes", with the ore when the recipe
-/// takes one, as "Makes, of basalt".
+/// Returns the heading over what `bp` makes of `made`: "Result", with the ore when the recipe
+/// takes one, as "Result in basalt".
 pub fn makes_heading(bp: &Blueprint, made: Mineral) -> String {
     match takes_ore(bp) {
-        true => format!("Makes, of {}", called(&Stuff::Mineral(made)).to_lowercase()),
-        false => "Makes".to_string(),
+        true => format!("Result in {}", called(&Stuff::Mineral(made)).to_lowercase()),
+        false => "Result".to_string(),
     }
 }
 

@@ -134,7 +134,7 @@ pub fn recipe_head(
     (bench, station): (&Bench, Option<Station>),
 ) {
     let Some(bp) = chosen(pack, bench, station) else {
-        let why = "This category lists no recipe yet. Pick another in the list.";
+        let why = "Choose a recipe in the list, or another category over it.";
         parent.spawn(empty_state(Icon::Workshop, "No recipe chosen", why));
         return;
     };
@@ -192,8 +192,8 @@ pub fn recipe_needs(
 }
 
 /// Spawns the bottom of the detail panel, which never scrolls: what the last action did, then
-/// Make, Make 5 and Make all with how many the pack covers, and Track. One the pack does not cover
-/// is dimmed.
+/// Make, Make 5 and Make all with how many the pack covers, and Track under them. One the pack
+/// does not cover is dimmed.
 pub fn catalog_deeds(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -211,7 +211,7 @@ pub fn catalog_deeds(
         width: percent(100),
         align_items: AlignItems::Center,
         flex_wrap: FlexWrap::Wrap,
-        column_gap: px(theme::S3),
+        column_gap: px(theme::S2),
         row_gap: px(theme::S1),
         ..default()
     };
@@ -220,8 +220,8 @@ pub fn catalog_deeds(
             let (words, tone) = batch_words(bind, most);
             row.spawn((bind.press, action_no_key(bind.icon, &words, tone)));
         }
-        row.spawn(track_button(bp, pack));
     });
+    parent.spawn((Node::default(), children![track_button(bp, pack)]));
 }
 
 /// Returns the words and the tone of the button of `bind` for a recipe the pack covers `most`

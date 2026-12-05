@@ -1,8 +1,8 @@
 //! The keys of the open screen: Tab to the next tab, the arrows through the groups and the rows
 //! of the pack, the categories and the recipes, the number keys for the hotbar, and the actions of
 //! each tab. The guide has no action of its own but Track. Each action is a
-//! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
-//! the moves that have no button.
+//! [`Bind`]: the button that does it on screen carries the same label, and its key works with no
+//! cap shown. `legend` names the moves that have no button.
 
 use bevy::prelude::*;
 
@@ -30,7 +30,7 @@ pub struct Bind {
     pub icon: Option<Icon>,
     /// The word of its button.
     pub label: &'static str,
-    /// Its key. The button names it as the keyboard layout of the player prints it.
+    /// Its key, which does what the button does.
     pub code: KeyCode,
 }
 
@@ -86,7 +86,7 @@ pub const RECIPE_BINDS: [Bind; 3] = [
     },
 ];
 
-/// Key that takes the next ore a recipe is made of, as its button shows it.
+/// Key that takes the next ore a recipe is made of, as its button does.
 pub const ORE_KEY: KeyCode = KeyCode::KeyO;
 
 /// Returns the actions of `pane`: those of the pack, or on Craft those of a recipe. The guide

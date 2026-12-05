@@ -91,14 +91,12 @@ fn the_interact_key_at_a_station_opens_the_craft_tab() {
     assert_eq!(first_pane(true), Pane::Craft);
 }
 
-/// The line of keys of Craft and of the guide names the arrows and the gesture that gathers, the
-/// one thing a recipe asks that no button on the screen does, and not the tabs, which are
-/// buttons.
+/// The line of keys of Craft and of the guide names only the arrows through the list: the tabs
+/// and the actions are buttons, and gathering is done in the world, not on this screen.
 #[test]
-fn the_recipe_line_names_how_to_gather() {
+fn the_recipe_line_names_only_the_arrows() {
     for pane in [Pane::Craft, Pane::Recipes] {
         let words: Vec<&str> = of(pane).iter().map(|(words, _)| *words).collect();
-        assert!(words.contains(&"Break, chop or dig"), "{pane:?}");
-        assert!(!words.contains(&"Next tab"), "{pane:?}");
+        assert_eq!(words, ["Recipe", "Category"], "{pane:?}");
     }
 }

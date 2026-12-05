@@ -77,7 +77,7 @@ fn the_makes_heading_names_the_ore_taken() {
     let flint = called(&Stuff::Mineral(Mineral::Flint)).to_lowercase();
     assert_eq!(
         makes_heading(ore[0], Mineral::Flint),
-        format!("Makes, of {flint}")
+        format!("Result in {flint}")
     );
-    assert_eq!(makes_heading(plain[0], Mineral::Flint), "Makes");
+    assert_eq!(makes_heading(plain[0], Mineral::Flint), "Result");
 }

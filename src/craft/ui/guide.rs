@@ -1,5 +1,5 @@
 //! The Recipes guide of the pack screen: every recipe the robot knows and the goals to learn next,
-//! each with where it is made, read only. It shares the shelf and the panel of the Craft tab, but
+//! read only, its panel saying where each is made. It shares the shelf and the panel of the Craft tab, but
 //! the bottom of its panel says where to make the chosen recipe and offers Track, never Make.
 
 use bevy::prelude::*;

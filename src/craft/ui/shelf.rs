@@ -1,7 +1,6 @@
 //! The rows of the shelf of the Craft tab and of the Recipes guide: each recipe of the open
-//! category on one line, with its picture, its name, a short fact and the dot of what the pack can
-//! make now, in the column of the shelf that scrolls. The centre says where the recipe stands in
-//! full.
+//! category on one line, with its picture, its name and a short fact, in the column of the shelf
+//! that scrolls. The centre says where the recipe stands in full.
 
 use bevy::prelude::*;
 
@@ -33,19 +32,19 @@ pub(super) fn row_name(bp: &Blueprint) -> String {
 }
 
 /// Returns the short fact at the end of the row of `bp`: how many the pack makes of it with the
-/// `chosen` mineral, "Goal" for a recipe still to learn, or "Short" when the pack lacks a part.
+/// `chosen` mineral, "Goal" for a recipe still to learn, or "Missing" when the pack lacks a part.
 pub fn row_fact(bp: &Blueprint, (pack, chosen): (&Pack, Mineral)) -> String {
     if shelf(&pack.book, bp) == Shelf::Goal {
         return "Goal".to_string();
     }
     match max_craftable(bp, pack, chosen) {
-        0 => "Short".to_string(),
+        0 => "Missing".to_string(),
         most => format!("{most}"),
     }
 }
 
-/// Spawns one recipe row of the shelf under `list`: its picture, its name, its fact and the dot
-/// when the pack makes it now. The `selected` row is on the selection fill and kept in view.
+/// Spawns one recipe row of the shelf under `list`: its picture, its name and its fact. The
+/// `selected` row is on the selection fill and kept in view.
 fn recipe_row(
     list: &mut ChildSpawnerCommands,
     (list_idx, bp): (usize, &Blueprint),
@@ -54,7 +53,7 @@ fn recipe_row(
     let fact = row_fact(bp, (pack, chosen));
     let face = PickRow {
         title: clipped(bp.name, room(&fact)),
-        dot: max_craftable(bp, pack, chosen) > 0,
+        dot: false,
         fact,
         selected,
     };
@@ -87,7 +86,7 @@ pub fn nothing_words(listing: Listing) -> &'static str {
     }
 }
 
-/// Spawns why `listing` shows nothing under `parent`, and how to gather.
+/// Spawns why `listing` shows nothing under `parent`, and where to gather.
 fn nothing(parent: &mut ChildSpawnerCommands, listing: Listing) {
     let why = match listing {
         Listing::Guide => "Carry a new material to learn what it makes.",
@@ -100,7 +99,7 @@ fn nothing(parent: &mut ChildSpawnerCommands, listing: Listing) {
 
 /// Spawns the rows of the recipe list of the open tab under `parent`, the scrolling column of
 /// the shelf: on Craft what can be made with `station` in reach, on the guide every known recipe
-/// with where it is made. The chosen row is brought into view, so the arrows never leave it out
+/// and the goals. The chosen row is brought into view, so the arrows never leave it out
 /// of sight.
 pub fn recipe_list(
     parent: &mut ChildSpawnerCommands,

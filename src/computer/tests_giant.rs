@@ -3,7 +3,7 @@
 
 use bevy::math::{DVec3, Vec3};
 
-use super::detail::{Row, brief, card};
+use super::detail::{brief, card};
 use super::giant::NO_GROUND;
 use super::tests_card::{fact, stat};
 use super::tests_detail::world;
@@ -49,8 +49,9 @@ fn a_gas_giant_card_says_it_has_no_ground() {
         "{}",
         shown.subtitle
     );
-    assert!(shown.rows.contains(&Row::Meaning(NO_GROUND.to_string())));
-    assert_eq!(stat(&shown, "Deck air"), Some(("5 x home", "5 bar")));
+    let pull = stat(&shown, "Gravity").map(|(_, note)| note);
+    assert_eq!(pull, Some(NO_GROUND));
+    assert_eq!(stat(&shown, "Deck air"), Some(("5 bar", "")));
     assert_eq!(stat(&shown, "Water"), None);
     assert_eq!(stat(&shown, "Air"), None);
     assert_eq!(fact(&shown, "Moons"), Some("3"));
@@ -75,7 +76,7 @@ fn a_solid_planet_names_its_moons_and_a_moon_its_orbit() {
         ..planet.clone()
     };
     let shown = card(&line, Some(&ringed), &universe);
-    assert_eq!(stat(&shown, "Air"), Some(("1 x home", "1 bar")));
+    assert_eq!(fact(&shown, "Air"), Some("1 bar"));
     assert_eq!(fact(&shown, "Moons"), Some("2"));
     assert!(fact(&shown, "Rings").is_some());
     let moon = PlanetSpec {

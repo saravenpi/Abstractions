@@ -2,7 +2,7 @@
 //! known, and a value not known says how to learn it.
 
 use super::{UNKNOWN, alive, mark, place, veiled};
-use crate::computer::{Line, Row, SKY, Target, record};
+use crate::computer::{Line, Row, Target, record};
 use crate::map::here::Here;
 use crate::ui::Icon;
 use crate::universe::Universe;
@@ -58,25 +58,23 @@ fn an_unknown_world_keeps_every_row() {
     assert_eq!(rows.last(), Some(&Row::Note("Fly there.")));
 }
 
-/// The lines on life close the group on water and life: they come before the rarer facts,
-/// and last on a card without them.
+/// The line on life leads the card, with what it means after its value on the same row.
 #[test]
-fn the_lines_on_life_come_before_the_rarer_facts() {
-    let life = || {
-        [
-            stat("Life", "Plants"),
-            Row::Meaning("Something grows".to_string()),
-        ]
+fn the_line_on_life_leads_the_card() {
+    let life = [
+        stat("Life", "Plants"),
+        Row::Meaning("Something grows".to_string()),
+    ];
+    let rows = vec![stat("Gravity", "9.8 m/s2"), stat("Tilt", "3 deg")];
+    let shown = alive(rows, life);
+    assert_eq!(labels(&shown), ["Life", "Gravity", "Tilt"]);
+    let said = Row::Stat {
+        icon: Icon::Info,
+        label: "Life",
+        value: "Plants".to_string(),
+        note: "Something grows".to_string(),
     };
-    let sky = Row::Heading(Icon::Light, SKY);
-    let rows = vec![stat("Water", "Liquid"), sky.clone(), stat("Tilt", "3 deg")];
-    let shown = alive(rows, life());
-    assert_eq!(labels(&shown), ["Water", "Life", "Tilt"]);
-    assert_eq!(shown[3], sky);
-    assert_eq!(
-        labels(&alive(vec![stat("Water", "Ice")], life())),
-        ["Water", "Life"]
-    );
+    assert_eq!(shown[0], said);
 }
 
 /// The panel of a real planet lists exactly the measures of its record, known or not, and a

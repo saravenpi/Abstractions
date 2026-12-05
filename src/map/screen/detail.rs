@@ -30,9 +30,10 @@ pub fn key(act: Act) -> KeyLine {
     }
 }
 
-/// Spawns one measure under `facts`: its icon and its label on the left, its value on the
-/// right, on the next line when both do not fit, and under them the few words that compare it
-/// or say what it means. A value not known is dimmed.
+/// Spawns one measure under `facts` as one row: its icon and its label on the left, and on
+/// the right its value followed by the few words that compare it or say what it means, in
+/// secondary text. Value and words go to the next line together when the row is too narrow.
+/// A value not known is dimmed.
 fn stat(facts: &mut ChildSpawnerCommands, (icon, name): (Icon, &str), value: &str, note: &str) {
     let wrap = Node {
         width: percent(100),
@@ -42,7 +43,7 @@ fn stat(facts: &mut ChildSpawnerCommands, (icon, name): (Icon, &str), value: &st
         column_gap: px(theme::S3),
         ..default()
     };
-    let left = Node {
+    let side = || Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::ICON_GAP),
         ..default()
@@ -52,11 +53,11 @@ fn stat(facts: &mut ChildSpawnerCommands, (icon, name): (Icon, &str), value: &st
         picture(icon, theme::TEXT_2, theme::ICON),
         label(name.to_string(), Role::Body, theme::TEXT_2)
     ];
-    let shown = label(value.to_string(), Role::Body, paint);
-    facts.spawn((wrap, children![(left, named), shown]));
-    if !note.is_empty() {
-        facts.spawn(text(note.to_string(), Role::Small, theme::TEXT_2));
-    }
+    let shown = children![
+        label(value.to_string(), Role::Body, paint),
+        label(note.to_string(), Role::Small, theme::TEXT_2)
+    ];
+    facts.spawn((wrap, children![(side(), named), (side(), shown)]));
 }
 
 /// Spawns one row of a card under `facts`.

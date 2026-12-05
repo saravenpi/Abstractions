@@ -6,9 +6,9 @@ use super::tests_detail::{records, world};
 use super::*;
 use crate::universe::{PlanetRecord, PlanetSpec, Universe};
 
-/// For each class in the order of `records`: the start of the subtitle, then the value and the
-/// note of the air, the water, the value and the note of the temperature, the light, the zone
-/// and the tilt.
+/// For each class in the order of `records`: the start of the subtitle, the air as a multiple
+/// of home, which the card no longer writes, then what it writes: the air in bar, the water,
+/// the value and the note of the temperature, the light, the zone and the tilt.
 const CLASSES: [[&str; 9]; 6] = [
     [
         "Ocean planet",
@@ -79,24 +79,20 @@ const CLASSES: [[&str; 9]; 6] = [
 ];
 
 /// What the rows of the card of a planet with neither moons nor rings are, in order: the
-/// headings and the labels, and a meaning as `~`. The whole list of the stones follows, one
-/// meaning per line of it.
-const ORDER: [&str; 20] = [
-    "Size and gravity",
-    "Radius",
+/// headings and the labels, and a meaning as `~`. The first four stand under no heading. The
+/// whole list of the stones follows, one meaning per line of it.
+const ORDER: [&str; 16] = [
     "Gravity",
-    "~",
-    "Air and heat",
     "Air",
     "Temperature",
-    "~",
+    "Stones",
+    "World",
+    "Radius",
+    "Water",
     "Day and year",
     "Day",
     "Year",
     "~",
-    "Water and life",
-    "Water",
-    "Stones",
     "Sky",
     "Light",
     "Zone",
@@ -137,16 +133,16 @@ fn the_card_says_the_whole_record_of_each_class() {
         let heat = stat(&card, "Temperature").unwrap_or_default();
         let water = stat(&card, "Water").unwrap_or_default().0;
         let more = ["Light", "Zone", "Tilt"].map(|label| fact(&card, label).unwrap_or_default());
-        let said = [
-            air.0, air.1, water, heat.0, heat.1, more[0], more[1], more[2],
-        ];
-        assert_eq!(said, wanted[1..], "{}", wanted[0]);
+        let said = [air.0, water, heat.0, heat.1, more[0], more[1], more[2]];
+        assert_eq!(said, wanted[2..], "{}", wanted[0]);
+        assert!(!air.1.is_empty() && !air.1.contains(':'), "{}", air.1);
     }
 }
 
-/// The card of a planet goes through size and gravity, air and heat, day and year, then water
-/// and life, then the rarer facts under their own heading. Nothing says how far the place is, which its row
-/// of the list shows. A planet not charted gives its size and what to do to learn more.
+/// The card of a planet opens, under no heading, on what decides whether to go there: its pull,
+/// its air, its temperature and its stones. Then come its size and water, its day and year and
+/// the rarer facts under their headings. Nothing says how far the place is, which its row of
+/// the list shows. A planet not charted gives its size and what to do to learn more.
 #[test]
 fn the_card_groups_the_stats_in_order() {
     let universe = Universe::new(7);
@@ -164,8 +160,9 @@ fn the_card_groups_the_stats_in_order() {
     assert!(order[ORDER.len()..].iter().all(|name| name == "~"));
     let stats = ["Radius", "Gravity", "Day", "Year"].map(|label| stat(&home, label));
     let value = |at: usize| stats[at].map(|(value, _)| value);
-    let shown = ["6 km", "1 x home", "24 min", "3 h 20 min"];
-    assert_eq!([0, 1, 2, 3].map(value), shown.map(Some));
+    let shown = ["6 km", "24 min", "3 h 20 min"];
+    assert_eq!([0, 2, 3].map(value), shown.map(Some));
+    assert!(value(1).is_some_and(|pull| pull.ends_with(" m/s2")));
     let versus = [0, 2, 3].map(|at| stats[at].unwrap().1);
     assert!(versus.iter().all(|note| note.ends_with(" x home")));
     assert_eq!(fact(&home, "From you"), None);
@@ -173,26 +170,28 @@ fn the_card_groups_the_stats_in_order() {
     assert!(uncharted.subtitle.starts_with("Uncharted planet of "));
     let advice = Row::Note("Not visited. Fly there to learn its air, water and climate.");
     assert_eq!(uncharted.rows.last(), Some(&advice));
-    assert_eq!(uncharted.rows.len(), 5);
+    assert_eq!(uncharted.rows.len(), 4);
+    assert!(stat(&uncharted, "Gravity").is_some());
 }
 
-/// Against itself, the home planet reads "1.0 x home" for its radius, its day and its year, "1 x home"
-/// for its gravity and its air, and a stat always writes its unit.
+/// The home planet is not measured against itself: its radius, its gravity, its day and its
+/// year give their value and nothing after it. A stat always writes its unit.
 #[test]
-fn the_home_planet_reads_one_against_itself() {
+fn the_home_planet_is_not_compared_to_itself() {
     let universe = Universe::new(7);
     let home = universe.planet(universe.home());
     let (line, _) = world(PlanetRecord::TEMPERATE);
     let shown = card(&line, Some(&home), &universe);
-    for label in ["Radius", "Day", "Year"] {
+    for label in ["Radius", "Gravity", "Day", "Year"] {
         let (_, note) = stat(&shown, label).unwrap();
-        assert_eq!(note, "1.0 x home", "{label}");
+        assert_eq!(note, "", "{label}");
     }
-    let units = [
-        ("Radius", " km"),
-        ("Gravity", " x home"),
-        ("Air", " x home"),
-    ];
+    assert!(
+        !shown
+            .rows
+            .contains(&Row::Meaning("Days like home".to_string()))
+    );
+    let units = [("Radius", " km"), ("Gravity", " m/s2"), ("Air", " bar")];
     for (label, unit) in units {
         let (value, _) = stat(&shown, label).unwrap();
         assert!(value.ends_with(unit), "{label}: {value}");

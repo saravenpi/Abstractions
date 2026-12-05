@@ -4,7 +4,7 @@
 
 use super::detail::{Row, advice};
 use super::format::short;
-use super::groups::{climate, fact, rarer, size, time, wet_group};
+use super::groups::{decisive, fact, rarer, size, time};
 use super::route::Target;
 use super::rows::Line;
 use super::stones;
@@ -14,16 +14,15 @@ use crate::ui::units::distance;
 use crate::universe::{GalaxyId, PlanetSpec, SUN_MASS, StarId, Universe, YEAR};
 
 /// Returns the rows of the record of a planet or a moon whose record is known, against the home
-/// planet `home`: four groups, size and gravity, air and heat, day and year, water and life with
-/// the stones of the ground, then the rarer facts under the Sky heading, the whole list of the
-/// stones last. The line on life goes at the end of the group on water and life, where the screen
-/// puts it. How far the place is shows in its row of the list.
+/// planet `home`, in the order a traveller asks: first, under no heading, its pull, its air,
+/// its temperature and its stones in short; then its size and water, its day and year, the
+/// rarer facts under the Sky heading, and the whole list of the stones last. The screen puts
+/// the line on life at the very top. How far the place is shows in its row of the list.
 pub fn planet(planet: &PlanetSpec, home: &PlanetSpec) -> Vec<Row> {
-    let mut rows = size(planet, home, true);
-    rows.extend(climate(planet));
-    rows.extend(time(planet, home));
-    rows.extend(wet_group(planet));
+    let mut rows = decisive(planet, home);
     rows.extend(stones::row(&planet.record, &home.record));
+    rows.extend(size(planet, home, true));
+    rows.extend(time(planet, home));
     rows.extend(rarer(planet));
     rows.extend(stones::full(&planet.record, &home.record));
     rows

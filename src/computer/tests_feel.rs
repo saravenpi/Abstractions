@@ -46,3 +46,12 @@ fn ratios_and_lengths_read_with_their_unit() {
     assert_eq!(versus(1500.0, 1.0), "1500 x home");
     assert_eq!(versus(1.0, 0.0), "");
 }
+
+/// The end of a row takes what follows the colon of a sentence, or the whole of a sentence
+/// without one, with a capital.
+#[test]
+fn a_row_ends_on_the_short_form() {
+    assert_eq!(super::feel::tail("Very light: huge jumps"), "Huge jumps");
+    assert_eq!(super::feel::tail("Like home"), "Like home");
+    assert_eq!(super::feel::tail(""), "");
+}

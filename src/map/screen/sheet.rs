@@ -5,7 +5,7 @@
 //! system was not visited shows the same rows, so the player sees what there is to learn, with
 //! [`UNKNOWN`] in place of each value the computer does not have.
 
-use crate::computer::{Card, Line, Row, SKY, Target, card, record};
+use crate::computer::{Card, Line, Row, Target, card, record};
 use crate::map::here::Here;
 use crate::universe::{PlanetSpec, Universe};
 
@@ -45,12 +45,25 @@ pub fn veiled(full: Vec<Row>, known: &[Row]) -> Vec<Row> {
     rows
 }
 
-/// Returns `rows` with the two lines on life, `life`, at the end of the group on water and
-/// life: before the heading of the rarer facts, or last when there is none.
-pub fn alive(mut rows: Vec<Row>, life: [Row; 2]) -> Vec<Row> {
-    let sky = |row: &Row| matches!(row, Row::Heading(_, name) if *name == SKY);
-    let at = rows.iter().position(sky).unwrap_or(rows.len());
-    rows.splice(at..at, life);
+/// Returns `rows` led by the line on life, with the sentence that says what it means after its
+/// value: life is the first thing a traveller asks of a world.
+pub fn alive(mut rows: Vec<Row>, [life, meaning]: [Row; 2]) -> Vec<Row> {
+    let said = match meaning {
+        Row::Meaning(words) => words,
+        _ => String::new(),
+    };
+    let first = match life {
+        Row::Stat {
+            icon, label, value, ..
+        } => Row::Stat {
+            icon,
+            label,
+            value,
+            note: said,
+        },
+        other => other,
+    };
+    rows.insert(0, first);
     rows
 }
 

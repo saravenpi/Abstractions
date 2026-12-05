@@ -3,25 +3,20 @@
 //! `crate::map::screen::detail`, which replace the width tests of the old side panel.
 
 use super::detail::{Card, Row, card};
-use super::groups::SKY;
 use super::tests_detail::{records, world};
 use super::{Atlas, View};
 use crate::universe::{BodyId, PlanetClass, PlanetSpec, Rings, Universe};
 
-/// Returns the card of `planet` on `line`, with its line on life at the end of its last group
-/// as the panel shows it.
+/// Returns the card of `planet` on `line`, led by its line on life with what it means after its
+/// value, as the panel shows it.
 fn alive(line: &super::Line, planet: &PlanetSpec, universe: &Universe) -> Card {
     let mut shown = card(line, Some(planet), universe);
-    let life = [
-        super::odds::row(universe, planet, line.visited),
-        super::odds::meaning(universe, planet, line.visited),
-    ];
-    let more = shown
-        .rows
-        .iter()
-        .position(|row| matches!(row, Row::Heading(_, name) if *name == SKY));
-    let at = more.unwrap_or(shown.rows.len());
-    shown.rows.splice(at..at, life);
+    let meaning = super::odds::meaning(universe, planet, line.visited);
+    let mut life = super::odds::row(universe, planet, line.visited);
+    if let (Row::Stat { note, .. }, Row::Meaning(words)) = (&mut life, meaning) {
+        *note = words;
+    }
+    shown.rows.insert(0, life);
     shown
 }
 
@@ -74,16 +69,17 @@ pub fn far(universe: &Universe) -> Vec<Card> {
     lines.map(|line| card(&line, None, universe)).collect()
 }
 
-/// Every measure of every planet card writes its unit: kilometres, multiples of home, degrees Celsius, and
+/// Every measure of every planet card writes its unit: kilometres, metres per second squared, bar,
+/// degrees Celsius, and
 /// minutes, hours or days for time.
 #[test]
 fn every_measure_writes_its_unit() {
     let universe = Universe::new(7);
     let units = [
         ("Radius", " km"),
-        ("Gravity", " x home"),
-        ("Air", " x home"),
-        ("Deck air", " x home"),
+        ("Gravity", " m/s2"),
+        ("Air", " bar"),
+        ("Deck air", " bar"),
         ("Temperature", " C"),
     ];
     for shown in planets(&universe) {

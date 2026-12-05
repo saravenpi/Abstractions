@@ -105,7 +105,6 @@ pub use detail::{Card, Row, card};
 pub use empty::empty;
 pub use facts::planet as record;
 pub use go::Go;
-pub use groups::SKY;
 pub use hand::{
     DOUBLE_CLICK, Hand, KEY_ZOOM, REACH, RESET_KEY, SLOP, ZOOM_STEP, swipe, to_map, turn, zoom_keys,
 };

@@ -2,15 +2,15 @@
 //! planet, or the cloud deck of a gas giant with no ground, and the moons and the rings.
 
 use super::detail::Row;
-use super::feel::lift;
+use super::feel::{lift, tail};
 use super::groups::{fact, stat};
 use super::words::water;
 use crate::ui::Icon;
-use crate::ui::units::{distance, pressure_bar, pressure_ratio};
-use crate::universe::{PlanetClass, PlanetSpec, Rings, STANDARD_GRAVITY};
+use crate::ui::units::{distance, pressure_bar};
+use crate::universe::{PlanetClass, PlanetSpec, Rings};
 
-/// What the card says of the ground of a gas giant.
-pub const NO_GROUND: &str = "No ground: gas giant";
+/// What the row of the pull of a gas giant says after its value.
+pub const NO_GROUND: &str = "No ground";
 
 /// Formats the rings of a planet by their inner and outer radius.
 pub fn rings(rings: Rings) -> String {
@@ -22,43 +22,16 @@ pub fn is_giant(planet: &PlanetSpec) -> bool {
     planet.record.class == PlanetClass::GasGiant
 }
 
-/// Returns the line that says what the pull means for a player: that a gas giant has no ground
-/// to land on, and for a solid planet how the jumps feel.
-pub fn ground(planet: &PlanetSpec) -> Row {
-    match is_giant(planet) {
-        true => Row::Meaning(NO_GROUND.to_string()),
-        false => {
-            let ratio = planet.gravity / STANDARD_GRAVITY;
-            Row::Meaning(super::feel::gravity_feel(ratio).to_string())
-        }
-    }
-}
-
-/// Returns the row of the air of `planet`: its pressure and a word for it. A gas giant has no
-/// ground: its air is measured at the cloud deck.
+/// Returns the row of the air of `planet`: its pressure in bar and, for a planet with ground,
+/// what that air does for the wings of the player. A gas giant has no ground: its air is
+/// measured at the cloud deck.
 pub fn surface(planet: &PlanetSpec) -> Row {
     let pressure = planet.record.pressure;
+    let bar = pressure_bar(pressure);
     match is_giant(planet) {
-        true => stat(
-            Icon::Pressure,
-            "Deck air",
-            pressure_ratio(pressure),
-            pressure_bar(pressure),
-        ),
-        false => stat(
-            Icon::Air,
-            "Air",
-            pressure_ratio(pressure),
-            pressure_bar(pressure),
-        ),
+        true => stat(Icon::Pressure, "Deck air", bar, String::new()),
+        false => stat(Icon::Air, "Air", bar, tail(lift(pressure))),
     }
-}
-
-/// Returns the line that says what the air does for the wings of the player, for a planet with
-/// ground.
-pub fn flying(planet: &PlanetSpec) -> Option<Row> {
-    let words = lift(planet.record.pressure);
-    (!is_giant(planet)).then(|| Row::Meaning(words.to_string()))
 }
 
 /// Returns the row of the water of `planet`, for a planet with ground.

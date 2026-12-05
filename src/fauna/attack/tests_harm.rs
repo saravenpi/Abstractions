@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::downed::downed;
 use super::harm::{Dead, harm};
 use super::slump::Slump;
 use crate::avatar::strike::{Hit, Outcome, Tip};
@@ -13,6 +14,7 @@ use crate::fauna::herds::Herds;
 use crate::fauna::rig::app;
 use crate::fauna::stage::run;
 use crate::fauna::want::Lead;
+use crate::ui::{Toast, Weight};
 
 /// Returns a blow of `energy` joules on `victim`.
 fn hit(victim: Entity, energy: f32) -> Hit {
@@ -82,4 +84,35 @@ fn a_blow_hurts_and_a_big_one_kills() {
     };
     let now = app.world().resource::<crate::space::Clock>().seconds;
     assert!(app.world().resource::<Herds>().ledger.dead(id, slot, now));
+}
+
+/// An animal the robot kills is told once as brought down, by the name of its species, in a title
+/// of one line; an animal that dies with no wound of the robot on it is not told.
+#[test]
+fn a_kill_of_the_robot_is_told_and_another_death_is_not() {
+    let (mut app, _) = app(true);
+    app.add_message::<Hit>()
+        .add_message::<crate::combat::Hit>()
+        .add_message::<Harvest>()
+        .add_message::<Toast>()
+        .add_systems(Update, (harm, downed).chain());
+    run(&mut app, 3.0, 1.0 / 30.0);
+    let world = app.world_mut();
+    let mut herds = world.query::<(Entity, &Beast)>();
+    let mut living = herds
+        .iter(world)
+        .filter(|(_, b)| matches!(b.lead, Lead::Herd { .. }))
+        .map(|(e, b)| (e, b.wits.health.max));
+    let (victim, health) = living.next().expect("an animal of a herd is drawn");
+    let other = living.next().map(|(entity, _)| entity);
+    if let Some(other) = other {
+        world.entity_mut(other).insert(Dead);
+    }
+    world.write_message(hit(victim, health * 2.0));
+    world.run_schedule(Update);
+    world.run_schedule(Update);
+    let told: Vec<Toast> = world.resource_mut::<Messages<Toast>>().drain().collect();
+    assert_eq!(told.len(), 1, "{told:?}");
+    let told = (&*told[0].title, told[0].weight, told[0].detail.is_some());
+    assert_eq!(told, ("Brought down", Weight::Good, true));
 }

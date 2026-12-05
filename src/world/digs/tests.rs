@@ -66,7 +66,7 @@ fn digs_cap_depth_and_darken_mesh_facets() {
     let mut mesh_clean = chunk_mesh(&terrain, coord, &base, Lod::Near);
     let mut mesh_dug = chunk_mesh(&terrain, coord, &dug, Lod::Near);
     let frame = Frame::at(&terrain, span.center());
-    digs.tint_mesh(&mut mesh_dug, planet, &frame, terrain.globe().radius());
+    digs.tint_mesh(&mut mesh_dug, planet, &frame, &globe);
     let _ = &mut mesh_clean;
     let bevy::mesh::VertexAttributeValues::Float32x2(uv_clean) =
         mesh_clean.attribute(Mesh::ATTRIBUTE_UV_0).unwrap()

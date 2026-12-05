@@ -1,7 +1,7 @@
 //! The map of ground that was explored: the land around the base as the map opens on it, the
 //! region from further out, the system, the card of a planet and the card of a pin.
 
-use abstractions::computer::{Board, Computer, MapView};
+use abstractions::computer::{Board, Computer};
 use abstractions::map::explored::{Explored, reach};
 use abstractions::map::raster::Rasters;
 use abstractions::map::{Level, Places, Surface};
@@ -116,8 +116,8 @@ fn zoom_out(world: &mut World, held: u32) {
     }
 }
 
-/// Selects the last pin the way a click on its row does: it is the selected pin, no row of the
-/// list is picked, and the map looks at it on its planet. Returns what it selected, in words.
+/// Selects the last pin the way a click on its row does: it is the selected pin, which the
+/// screen makes its one selection, and the map looks at it on its planet. Returns what it selected, in words.
 fn select_pin(world: &mut World) -> String {
     let (index, pin) = {
         let places = world.resource::<Places>();
@@ -127,7 +127,6 @@ fn select_pin(world: &mut World) -> String {
         (places.pins.len() - 1, pin)
     };
     world.resource_mut::<Places>().selected = Some(index);
-    world.resource_mut::<MapView>().picked = false;
     world.resource_mut::<Surface>().focus = Some(DVec3::from_array(pin.dir));
     *world.resource_mut::<Level>() = Level::Planet(pin.body);
     let radius = world.resource::<Planet>().globe.radius();
@@ -203,16 +202,16 @@ fn chart_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             shot(world, "e13-map-planet-card");
             play.next(frame);
         }
-        5 if held == 1 => {
+        10 if held == 1 => {
             let facts = select_pin(world);
             say(STAGE, &format!("e14 the pin card: {facts}"));
         }
-        5 if settled(world, play, frame, (150, 20.0)) => {
+        10 if settled(world, play, frame, (150, 20.0)) => {
             say(STAGE, &format!("e14 {}", map_words(world)));
             shot(world, "e14-map-pin-card");
             play.next(frame);
         }
-        6 => {
+        11 => {
             press(world, map_key, held);
             if held >= 30 {
                 tidy(world);
@@ -246,6 +245,7 @@ pub fn play_map(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let step = play.step;
     let ended = match step {
         0..=2 => ground_steps(world, play, frame),
+        5..=9 => far_steps(world, play, frame),
         _ => chart_steps(world, play, frame),
     };
     ended.unwrap_or(Act::Wait)

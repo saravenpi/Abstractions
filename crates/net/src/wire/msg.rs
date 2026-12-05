@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::act::{Act, Event};
+use super::carve::{CarveOp, CarveRefusal};
 use super::chest::{ChestAct, ChestEvent, DigOp, Shot, TreeFell};
 use super::fleet::{ShipAct, ShipEvent};
 use crate::chest::PlacedProp;
@@ -167,6 +168,8 @@ pub enum ClientMsg {
     Shot(Shot),
     /// The player opened the door of the habitat of the home base, or closed it with false.
     Door(bool),
+    /// The player cut the dug ground of a region, or grew its footprint.
+    Carve(CarveOp),
 }
 
 /// A message from a server to a player.
@@ -236,4 +239,11 @@ pub enum ServerMsg {
     /// Another player opened the door of the habitat of the home base, or closed it with false. Also
     /// sent after joining while the door is open.
     Door(bool),
+    /// Another player cut the dug ground of a region, or grew its footprint.
+    Carve(CarveOp),
+    /// Logs of dug regions sent in batches after joining: a list of [`super::RegionLog`] in postcard,
+    /// compressed with zstd.
+    Regions(Vec<u8>),
+    /// The cut the player sent is not kept: the ground there was dug too much.
+    CarveRefused(CarveRefusal),
 }

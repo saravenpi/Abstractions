@@ -13,7 +13,7 @@ use crate::fauna::ground::Heights;
 use crate::fauna::motion::root::yaw_of;
 use crate::fauna::place::Spot;
 use crate::space::Placed;
-use crate::world::{Chunks, Terrain};
+use crate::world::{Chunks, SolidGround, Terrain};
 
 /// How a dead body lies in the flat frame of its animal, before it is laid on the ground.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -70,21 +70,20 @@ impl Lain {
 /// the ground when a chunk under it streams in at another level. A carcass in a cave lies on the floor
 /// of its chamber.
 pub fn settle(
-    terrain: Res<Terrain>,
-    chunks: Option<Res<Chunks>>,
+    (terrain, chunks, under): (Res<Terrain>, Option<Res<Chunks>>, SolidGround),
     mut bodies: Query<(&Beast, &Lain, &mut Placed)>,
     heights: Local<Heights>,
 ) {
-    if terrain.is_changed() {
+    if under.changed() {
         heights.clear();
     }
     heights.regrid();
-    let chunks = chunks.as_deref();
+    let (chunks, solid) = (chunks.as_deref(), under.solid());
     for (beast, lain, mut placed) in &mut bodies {
         let (spot, cave) = (beast.spot, beast.cave);
-        let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
+        let drawn = |x: f32, z: f32| heights.drawn(&solid, chunks, x, z);
         let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
-        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
         placed.set_if_neq(lain.rest(&spot, &ground));
     }
 }

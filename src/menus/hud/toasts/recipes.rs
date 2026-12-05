@@ -15,16 +15,17 @@ use crate::ui::{Icon, Toast, Weight};
 const CHOSEN: Mineral = Mineral::Basalt;
 
 /// Returns the toast for the recipes called `names`, just learnt: "New recipe: Copper pickaxe",
-/// or how many with their names. Nothing for none.
+/// or how many with their names, as something the player worked for. Nothing for none.
 pub fn learnt_toast(names: &[&str]) -> Option<Toast> {
-    match names {
-        [] => None,
-        [one] => Some(Toast::note(Icon::Workshop, format!("New recipe: {one}"))),
+    let toast = match names {
+        [] => return None,
+        [one] => Toast::note(Icon::Workshop, format!("New recipe: {one}")),
         many => {
             let title = format!("{} new recipes", many.len());
-            Some(Toast::note(Icon::Workshop, title).with_detail(many.join(", ")))
+            Toast::note(Icon::Workshop, title).with_detail(many.join(", "))
         }
-    }
+    };
+    Some(toast.weighing(Weight::Good))
 }
 
 /// Returns `toast` with how far it got the tracked recipe of `pack` as its detail, when it is

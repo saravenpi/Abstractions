@@ -177,9 +177,11 @@ pub fn wake(
         (anchor.frame, nose),
     );
     let flying = ship.frame == anchor.frame;
-    let velocity = flying
-        .then(|| (anchor.rotation * ship.vel).as_vec3())
-        .unwrap_or_default();
+    let velocity = if flying {
+        (anchor.rotation * ship.vel).as_vec3()
+    } else {
+        Vec3::ZERO
+    };
     let calm = settings.is_some_and(|s| s.gameplay.reduce_motion);
     let at = anchor.to_render(nose);
     let place = (at, velocity, up(&anchor, at));

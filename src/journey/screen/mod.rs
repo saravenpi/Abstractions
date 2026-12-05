@@ -69,7 +69,7 @@ pub fn shown(state: Option<Res<State<Journey>>>) -> bool {
 /// The two lists of the shelf.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum List {
-    /// The steps of the first hour, in order.
+    /// The steps of the quests, in order.
     #[default]
     Quests,
     /// Every achievement of the tree, grouped by branch.

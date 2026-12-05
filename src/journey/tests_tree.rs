@@ -23,10 +23,10 @@ fn climb(node: &Node) -> Option<Vec<&'static str>> {
     Some(path)
 }
 
-/// The tree has about forty nodes and exactly one of them needs nothing: the landing.
+/// The tree has about fifty nodes and exactly one of them needs nothing: the landing.
 #[test]
 fn the_tree_has_one_root() {
-    assert!((38..=48).contains(&tree::len()), "{} nodes", tree::len());
+    assert!((50..=60).contains(&tree::len()), "{} nodes", tree::len());
     let roots: Vec<_> = tree::nodes().filter(|node| node.needs.is_empty()).collect();
     assert_eq!(roots.len(), 1);
     assert_eq!(roots[0].id, ROOT);

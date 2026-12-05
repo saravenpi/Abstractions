@@ -1,4 +1,5 @@
-//! Darkening dug terrain facets via the palette lookup coordinates in `ATTRIBUTE_UV_0`.
+//! Darkening dug terrain facets via the palette lookup coordinates in `ATTRIBUTE_UV_0`, and showing the
+//! vein a crater lays bare.
 
 use bevy::math::DVec3;
 use bevy::mesh::VertexAttributeValues;
@@ -9,6 +10,7 @@ use super::map::{CHUNK_CULL_MARGIN, sample_stamps};
 use crate::universe::BodyId;
 use crate::world::colormap;
 use crate::world::mesh::Frame;
+use crate::world::rocks::Vein;
 use crate::world::shapes::srgb;
 
 /// Exposed subsoil sRGB tint blended into dug crater facets.
@@ -64,8 +66,51 @@ pub(super) fn vertex_depths(
     )
 }
 
-/// Updates facet UVs on `mesh` wherever `depths` indicate freshly dug craters.
-pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32]) {
+/// Returns colour lookup `uv` of a facet whose deepest corner a crater dug `peak` metres, tinted toward
+/// exposed soil as a dug chunk facet is: unchanged when the facet is barely dug.
+fn tinted(uv: [f32; 2], peak: f32) -> [f32; 2] {
+    if peak <= 0.04 {
+        return uv;
+    }
+    blend_uv(uv, (peak / 1.6).clamp(0.22, 0.65))
+}
+
+/// Returns the colour lookup of ground of linear colour `from` that a vein crosses: `share` of the
+/// linear colour `tone` of its mineral mixed into it. The one mix of a vein into dug ground, for a
+/// crater floor and a tunnel wall alike.
+pub fn veined(from: [f32; 3], tone: [f32; 3], share: f32) -> [f32; 2] {
+    let mixed = |i: usize| from[i] + (tone[i] - from[i]) * share;
+    colormap::uv([mixed(0), mixed(1), mixed(2), 1.0])
+}
+
+/// Returns the colour lookup of a triangle of ground of lookup `uv` whose deepest corner a crater dug
+/// `peak` metres: the soil shade of [`tinted`], and over it the tint of the vein of `vein` the crater
+/// lays bare at `middle`, the planet position of the middle of the dug triangle, where a seam is open
+/// `peak` metres down. `middle` is read only for a dug triangle, and the vein field once.
+pub fn crater(uv: [f32; 2], peak: f32, vein: &Vein, middle: impl FnOnce() -> DVec3) -> [f32; 2] {
+    if peak <= 0.04 {
+        return uv;
+    }
+    let shade = tinted(uv, peak);
+    match vein.tint(middle(), peak) {
+        Some((mineral, share)) => veined(colormap::colour(shade), mineral.linear(), share),
+        None => shade,
+    }
+}
+
+/// Updates facet UVs on `mesh`, drawn in `frame`, wherever `depths` indicate freshly dug craters, with
+/// the vein of `vein` each one lays bare.
+pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32], (frame, vein): (&Frame, &Vein)) {
+    let Some(VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+    else {
+        return;
+    };
+    let middles: Vec<Vec3> = at
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|tri| (Vec3::from(tri[0]) + Vec3::from(tri[1]) + Vec3::from(tri[2])) / 3.0)
+        .collect();
     let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute_mut(Mesh::ATTRIBUTE_UV_0)
     else {
         return;
@@ -73,11 +118,8 @@ pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32]) {
     for (tri_idx, tri) in uvs.as_chunks_mut::<3>().0.iter_mut().enumerate() {
         let base = tri_idx * 3;
         let peak = depths[base].max(depths[base + 1]).max(depths[base + 2]);
-        if peak <= 0.04 {
-            continue;
-        }
-        let mix = (peak / 1.6).clamp(0.22, 0.65);
-        let tinted = blend_uv(tri[0], mix);
-        tri.fill(tinted);
+        let middle = || frame.origin + frame.rot * middles[tri_idx].as_dvec3();
+        let shade = crater(tri[0], peak, vein, middle);
+        tri.fill(shade);
     }
 }

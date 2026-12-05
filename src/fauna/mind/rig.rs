@@ -3,7 +3,7 @@
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 
-use super::ring::{SLOTS, way};
+use super::ring::way;
 use crate::fauna::beast::Beast;
 use crate::fauna::fade::Fade;
 use crate::fauna::motion::{Detail, Motion};
@@ -118,13 +118,13 @@ impl Lab {
     /// collider.
     pub fn whisk(&mut self, rock: Rock) {
         let at = self.at();
-        for i in 0..SLOTS {
+        for (i, solid) in self.beast.wits.mind.solid.iter_mut().enumerate() {
             let gap = rock.0 - at;
             let along = gap.dot(way(i));
             let off = gap.length_squared() - along * along;
             let hits = along > 0.0 && off < rock.1 * rock.1;
             let free = along - (rock.1 * rock.1 - off).max(0.0).sqrt();
-            self.beast.wits.mind.solid[i] = if hits { free.max(0.0) } else { f32::INFINITY };
+            *solid = if hits { free.max(0.0) } else { f32::INFINITY };
         }
     }
 

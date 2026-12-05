@@ -1,6 +1,7 @@
-//! The line of the card on life, a stat with the leaf icon: the chance of life on a planet or a
-//! moon the player has not flown down to, and what lives there on one they have. Both come from
-//! the life model, on the same world it builds when the planet is entered.
+//! The line of the card on life, one row with the leaf icon: the chance of life on a planet or a
+//! moon the player has not flown down to, and what lives there on one they have, each followed
+//! by one word on what it means. Both come from the life model, on the same world it builds
+//! when the planet is entered.
 
 use super::detail::Row;
 use super::groups::stat;
@@ -8,15 +9,26 @@ use crate::life::{Rung, World, odds};
 use crate::ui::Icon;
 use crate::universe::{BodyId, PlanetSpec, Universe};
 
-/// Returns what lives on a planet whose life reached `rung`, in plain words.
+/// Returns what lives on a planet whose life reached `rung`, in a word or two, short enough to
+/// share the row with its label.
 pub fn lives(rung: Option<Rung>) -> &'static str {
     match rung {
         None => "none",
         Some(Rung::Mats) => "microbial mats",
-        Some(Rung::Soft) => "soft-bodied life",
-        Some(Rung::Shelled) => "shelled life",
-        Some(Rung::Skeletal) => "animals with skeletons",
-        Some(Rung::Old) => "ancient life",
+        Some(Rung::Soft) => "soft-bodied",
+        Some(Rung::Shelled) => "shelled",
+        Some(Rung::Skeletal) => "skeletons",
+        Some(Rung::Old) => "ancient",
+    }
+}
+
+/// Returns one word on a `chance` of life from 0 to 1, for the end of the row.
+pub fn likely(chance: f32) -> &'static str {
+    match chance {
+        c if c < 0.05 => "Very unlikely",
+        c if c < 0.3 => "Unlikely",
+        c if c < 0.6 => "Possible",
+        _ => "Likely",
     }
 }
 
@@ -39,61 +51,47 @@ pub fn world(universe: &Universe, body: &PlanetSpec) -> World {
     World::of(body, &star)
 }
 
-/// Returns the line on life of `body`: what lives there once `landed`, and the chance of life
-/// before.
+/// Returns the line on life of `body`, always one row named Life: what lives there once
+/// `landed`, then whether the world is alive or barren, and before a landing the chance of
+/// life, then how likely that is in a word.
 pub fn row(universe: &Universe, body: &PlanetSpec, landed: bool) -> Row {
     let world = world(universe, body);
-    match landed {
+    let (value, note) = match landed {
         true => {
-            let living = lives(odds::rung(&world, body.seed)).to_string();
-            stat(Icon::Life, "Life", living, String::new())
+            let rung = odds::rung(&world, body.seed);
+            let state = ["Barren", "Alive"][usize::from(rung.is_some())];
+            (lives(rung).to_string(), state)
         }
         false => {
-            let chance = percent(odds::chance(&world));
-            stat(Icon::Life, "Chance of life", chance, String::new())
+            let chance = odds::chance(&world);
+            (percent(chance), likely(chance))
         }
-    }
-}
-
-/// Returns what the line on life means for the player, in one plain sentence.
-pub fn meaning(universe: &Universe, body: &PlanetSpec, landed: bool) -> Row {
-    let world = world(universe, body);
-    let words = match landed {
-        true if odds::rung(&world, body.seed).is_none() => "Barren: nothing lives here",
-        true => "Alive: go down and look",
-        false => match odds::chance(&world) {
-            c if c < 0.05 => "Life is very unlikely",
-            c if c < 0.3 => "Life is unlikely",
-            c if c < 0.6 => "Life is possible",
-            _ => "Life is likely",
-        },
     };
-    Row::Meaning(words.to_string())
+    stat(Icon::Life, "Life", value, note.to_string())
 }
 
-/// The line on life of the last body shown with the sentence under it, kept while the same body
-/// stays selected.
+/// The line on life of the last body shown, kept while the same body stays selected.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Odds {
-    /// The body, its seed and whether it was landed on, when the lines were worked out.
+    /// The body, its seed and whether it was landed on, when the line was worked out.
     key: Option<(BodyId, u64, bool)>,
-    /// The lines worked out for it.
-    rows: Option<[Row; 2]>,
-    /// How many times the lines were worked out, for the cost tests.
+    /// The line worked out for it.
+    kept: Option<Row>,
+    /// How many times the line was worked out, for the cost tests.
     pub worked: usize,
 }
 
 impl Odds {
-    /// Returns the line on life of `body` and its meaning, working them out again only for
-    /// another body or after a landing.
-    pub fn rows(&mut self, universe: &Universe, body: &PlanetSpec, landed: bool) -> [Row; 2] {
+    /// Returns the line on life of `body`, working it out again only for another body or
+    /// after a landing.
+    pub fn row(&mut self, universe: &Universe, body: &PlanetSpec, landed: bool) -> Row {
         let key = Some((body.id, body.seed, landed));
-        match (&self.rows, self.key == key) {
-            (Some(rows), true) => rows.clone(),
+        match (&self.kept, self.key == key) {
+            (Some(row), true) => row.clone(),
             _ => {
-                let rows = [row(universe, body, landed), meaning(universe, body, landed)];
-                (self.key, self.rows, self.worked) = (key, Some(rows.clone()), self.worked + 1);
-                rows
+                let row = row(universe, body, landed);
+                (self.key, self.kept, self.worked) = (key, Some(row.clone()), self.worked + 1);
+                row
             }
         }
     }

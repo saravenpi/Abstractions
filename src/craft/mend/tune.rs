@@ -9,11 +9,15 @@ pub const PATCH: f32 = 0.25;
 /// Health a patch in the field cannot lift a part above: only the repair station makes it whole.
 pub const PATCH_CAP: f32 = 0.8;
 
-/// Mass of hard material a plate patch takes, in kilograms.
-pub const PLATE_MASS: f32 = 0.15;
+/// Mass of hard material a plate patch takes, in kilograms: four units of stone, a plate of the
+/// robot's own size and not a chip of one.
+pub const PLATE_MASS: f32 = 1.0;
 
-/// Mass of binding a joint patch takes, in kilograms.
-pub const BIND_MASS: f32 = 0.05;
+/// Mass of binding a joint patch takes, in kilograms: one unit of hide or resin.
+pub const BIND_MASS: f32 = 0.25;
+
+/// Seconds a patch takes to set before the next one can go on.
+pub const SETTING: f32 = 3.0;
 
 /// Least Mohs hardness of a material that patches a plate: bone and horn hold, hide and wood do not.
 pub const HARD: f32 = 2.5;

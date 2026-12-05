@@ -19,8 +19,14 @@ pub enum Outer {
     Horn,
     /// The plate of the robot.
     RobotPlate,
-    /// Soil or rock.
+    /// Soil or rock, as a body lands on it.
     Ground,
+    /// Soil a pick or a fist strikes: a thud with no ring.
+    Soil,
+    /// Stone or ore a pick or a fist strikes: a bright, short ring.
+    Stone,
+    /// A clear crystal or a glass a pick or a fist strikes: a high, long ring.
+    Crystal,
 }
 
 /// A body in a blow, as the sound needs it.

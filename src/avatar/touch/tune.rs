@@ -31,6 +31,10 @@ pub const LAND_HOLD: f32 = 0.45;
 /// this, a tumble is held to it and catches up as the body slows.
 pub const SPIN_MAX: f32 = 33.0;
 
+/// Speed in metres per second the body must move at for a roll to read its turns from the way it
+/// goes; slower, as a dash comes to rest, it keeps the turns it was making.
+pub const SPIN_HELD: f32 = 1.0;
+
 /// Spring rate per second at which a trunk left part way through a turn finishes it.
 pub const SETTLE_RATE: f32 = 12.0;
 
@@ -42,3 +46,12 @@ pub const LAIN_SECONDS: f32 = 0.4;
 /// going down flat from a glide or rising from the belly never jumps a joint. The turn of a roll
 /// does not wait for it.
 pub const RISE_SECONDS: f32 = 0.9;
+
+/// Seconds a change between the feet and a roll takes, when nothing of the air, the water or a
+/// skid is in the pose: a dodge tucks and gets up at once. Under a quarter second a joint would
+/// jump more than a blend may in a frame.
+pub const ROLL_SECONDS: f32 = 0.26;
+
+/// Seconds at the start of a dodge before the trunk turns, while the body dips into its tuck,
+/// and at its end after the turn, while it opens to get up.
+pub const DODGE_TURN: (f32, f32) = (0.1, 0.04);

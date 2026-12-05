@@ -13,7 +13,9 @@ mod codec;
 mod hand;
 mod lay;
 mod magnet;
+mod rest;
 mod save;
+mod settle;
 mod show;
 mod take;
 mod toss;
@@ -26,6 +28,10 @@ mod tests_magnet;
 #[cfg(test)]
 mod tests_round;
 #[cfg(test)]
+mod tests_settle;
+#[cfg(test)]
+mod tests_spill;
+#[cfg(test)]
 mod tests_spread;
 #[cfg(test)]
 mod tests_toss;
@@ -33,6 +39,7 @@ mod tests_toss;
 pub use ask::{NO_ROOM, TAKEN};
 pub use codec::{lying, thing};
 pub use hand::{restore, shed_item, shed_slot, shed_stack};
+pub use lay::Spill;
 pub use show::Lies;
 pub use toss::{WHOLE, drop_held, grounded, shed_one};
 pub use tune::MAGNET;
@@ -97,12 +104,15 @@ pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Ground>()
         .init_resource::<Shed>()
         .add_message::<Note>()
+        .add_message::<Spill>()
+        .add_plugins(settle::plugin)
         .add_systems(
             Update,
             (
                 save::load.run_if(resource_added::<ActiveWorld>),
                 toss::toss.run_if(in_control.and_then(on_foot).and_then(grounded)),
                 lay::lay.run_if(shedding),
+                lay::spill.run_if(on_message::<Spill>),
                 take::take.run_if(
                     in_control
                         .and_then(on_foot)

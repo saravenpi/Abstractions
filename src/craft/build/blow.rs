@@ -16,7 +16,7 @@ fn mode(build: &Build) -> Mode {
     }
 }
 
-/// Returns the blow `build` lands for `intent` at `place`.
+/// Returns the blow `build` lands for `intent` at `place`, its edge fresh.
 ///
 /// Cut and crush swing, so they carry ½Iω². Pierce thrusts, carrying the arm's thrust work. Throw
 /// carries the spear's kinetic energy on arrival at the judging range; a spear balanced behind its
@@ -29,6 +29,7 @@ pub fn blow(build: &Build, intent: Intent, place: &Place) -> Blow {
         width: head.width(),
         area: head.area(),
         hardness: head.material.hardness,
+        dull: false,
     };
     match intent {
         Intent::Cut | Intent::Crush => base,

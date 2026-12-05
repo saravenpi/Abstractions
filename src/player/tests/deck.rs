@@ -10,7 +10,7 @@ use crate::player::spawn::{Home, rescue};
 use crate::player::{Motion, Player, place};
 use crate::universe::{BodyId, PlanetClass, PlanetRecord};
 use crate::world::globe::Face;
-use crate::world::{Globe, Planet, Terrain};
+use crate::world::{Globe, Planet, Solid, Terrain};
 
 /// Returns a 3 km gas giant.
 fn giant() -> Arc<Globe> {
@@ -40,8 +40,9 @@ fn nothing_stands_the_body_on_a_giant() {
     place(&mut world, Vec3::new(18.0, 0.4, -9.0), Vec3::X);
     assert_eq!(*world.get::<Transform>(body).unwrap(), start);
     let terrain = Terrain::on(globe.clone(), globe.face_chart(Face::PosY));
+    let solid = Solid::new(&terrain, None, None);
     for height in [-400.0, -3.0, 0.5, 50.0] {
         let at = Vec3::Y * height;
-        assert_eq!(rescue(&anchor, &terrain, at, DVec3::Y * 4000.0), None);
+        assert_eq!(rescue(&anchor, &solid, at, DVec3::Y * 4000.0), None);
     }
 }

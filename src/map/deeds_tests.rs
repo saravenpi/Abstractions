@@ -1,14 +1,8 @@
-//! Map tests: the Go card follows the picked place, the course and the route.
+//! Map tests: what Go offers for a place, the course and the route. Which buttons the detail
+//! panel draws from it is tested with the panel, in `crate::map::screen::offers`.
 
-use bevy::ecs::system::RunSystemOnce;
-use bevy::prelude::*;
-
-use super::deeds::{Button, Deeds, Sentence, deeds, offer, write};
-use crate::computer::{
-    Act, Ask, Block, Board, Destination, Keys, Line, MapView, NO_PLACE, RouteStatus, Target,
-};
-use crate::space::{Location, Travel};
-use crate::universe::Universe;
+use super::deeds::{Button, offer};
+use crate::computer::{Ask, Block, Keys, NO_PLACE, RouteStatus};
 
 /// Returns the names of the default keys.
 fn keys() -> Keys {
@@ -91,74 +85,4 @@ fn the_offer_stops_a_flown_route_and_explains_a_blocked_one() {
     let foot = offer(Some(&on_foot));
     assert_eq!(foot.button, Some(dim));
     assert!(foot.sentence.starts_with("Board your ship first"));
-}
-
-/// Returns an app with a table of one non-home planet, the player seated, the route idle, and the
-/// card.
-fn rig() -> (App, Target) {
-    let universe = Universe::new(7);
-    let home = universe.home();
-    let planet = universe
-        .system(home.star)
-        .planets
-        .into_iter()
-        .find(|planet| planet.id != home)
-        .map_or(Target::Star(home.star), |planet| Target::Body(planet.id));
-    let mut app = App::new();
-    app.add_plugins(MinimalPlugins)
-        .init_resource::<Board>()
-        .init_resource::<MapView>()
-        .init_resource::<Destination>()
-        .init_resource::<RouteStatus>()
-        .insert_resource(Location {
-            body: home,
-            travel: Travel::InShip,
-        })
-        .insert_resource(universe);
-    app.world_mut().spawn(deeds());
-    (app, planet)
-}
-
-/// Returns the row of the planet `target` in a table, with no distance to speak of.
-fn row(target: Target) -> Line {
-    Line {
-        title: "Kolva".to_string(),
-        detail: String::new(),
-        target,
-        distance: 0.0,
-        visited: true,
-        at: default(),
-    }
-}
-
-/// Writes the card and returns its sentence and the acts of its buttons.
-fn shown(app: &mut App) -> (String, Vec<Act>) {
-    app.world_mut().run_system_once(write).unwrap();
-    let world = app.world_mut();
-    let acts = world.query::<&Act>().iter(world).copied().collect();
-    let said = world
-        .query_filtered::<&crate::ui::KeyWords, With<Sentence>>()
-        .single(world)
-        .unwrap();
-    (said.said.clone(), acts)
-}
-
-/// With no row picked the card says how to pick one. Picking a row far from the player gives it
-/// the Go button, and the card of the player's own place says so and has none that works.
-#[test]
-fn the_card_follows_the_picked_row() {
-    let (mut app, planet) = rig();
-    assert_eq!(shown(&mut app), (NO_PLACE.to_string(), vec![]));
-    let mut board = app.world_mut().resource_mut::<Board>();
-    board.fill("Varena system".to_string(), vec![row(planet)]);
-    assert_eq!(shown(&mut app), (NO_PLACE.to_string(), vec![]));
-    app.world_mut().resource_mut::<MapView>().picked = true;
-    let (said, acts) = shown(&mut app);
-    assert_eq!(acts, vec![Act::Go]);
-    assert_eq!(said, "The autopilot flies there.");
-    app.world_mut().resource_mut::<Board>().here[0] = Some(planet);
-    let (said, acts) = shown(&mut app);
-    assert_eq!((said.as_str(), acts), ("You are here.", vec![]));
-    let mut rows = app.world_mut().query_filtered::<Entity, With<Deeds>>();
-    assert_eq!(rows.iter(app.world()).count(), 1);
 }

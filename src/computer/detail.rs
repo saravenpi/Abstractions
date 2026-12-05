@@ -1,7 +1,7 @@
 //! The card of the row under the cursor: the name of the place, what it is, and its facts in
 //! small groups. A planet shows four groups of two stats, each with an icon, a label, a value
-//! with its unit, a comparison with home and a plain meaning, and keeps its rarer facts behind a
-//! More row.
+//! with its unit, a comparison with home and a plain meaning, and ends with its rarer facts in a group
+//! of their own.
 
 use super::atlas::Atlas;
 use super::facts::{galaxy, planet, star, uncharted};
@@ -35,17 +35,6 @@ pub enum Row {
     },
     /// What the group above means for the player, in one plain line.
     Meaning(String),
-    /// The row that shows or hides the rarer facts. Every row after it is one of them.
-    More,
-}
-
-/// Returns the rows of a card as they are shown: all of them when `open`, and otherwise those
-/// up to and with the [`Row::More`] row.
-pub fn visible(rows: &[Row], open: bool) -> &[Row] {
-    match (open, rows.iter().position(|row| matches!(row, Row::More))) {
-        (false, Some(at)) => &rows[..=at],
-        _ => rows,
-    }
 }
 
 /// The card of a place: its name, one line on what it is and where, and its rows.

@@ -1,8 +1,8 @@
 //! The wake-up sequence: the robot's boot screen, shown over the loaded world before it fades in.
 //!
-//! A new world gets the full sequence. A resumed one gets a single line. Any key skips it.
+//! A new world gets the full sequence. A resumed one gets a single line. No key skips it: the
+//! world shows only once it is loaded.
 
-use bevy::input::mouse::MouseButton;
 use bevy::prelude::*;
 use bevy::text::LetterSpacing;
 
@@ -16,8 +16,9 @@ use crate::world::Calm;
 /// Width of the label column of the boot lines, in pixels.
 const LABEL_WIDTH: f32 = 250.0;
 
-/// Seconds after which the boot screen lifts even if the world around the player is not complete.
-const HOLD_LIMIT: f32 = 20.0;
+/// Seconds after which the boot screen lifts even if the world around the player is not complete: the
+/// hard end of a world that never settles, as long as the loading screen waits before it.
+const HOLD_LIMIT: f32 = super::stall::START_AFTER;
 
 /// The clock of the boot screen.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Default)]
@@ -32,7 +33,7 @@ pub(super) struct Boot {
 #[derive(Component)]
 struct BootScreen;
 
-/// Marks the block of lines and the skip hint, which go dark when the fade starts.
+/// Marks the block of lines, which goes dark when the fade starts.
 #[derive(Component)]
 struct Lines;
 
@@ -67,20 +68,6 @@ fn line((index, (label, status)): (usize, (&'static str, String))) -> impl Bundl
     )
 }
 
-/// The hint that any key skips the sequence, in the bottom-left corner.
-fn hint() -> impl Bundle {
-    (
-        Lines,
-        text("Press any key to skip", Role::Small, theme::TEXT_2),
-        Node {
-            position_type: PositionType::Absolute,
-            left: percent(5),
-            bottom: px(theme::EDGE),
-            ..default()
-        },
-    )
-}
-
 /// Covers the world with the boot screen and starts its clock.
 fn enter(mut commands: Commands, arrival: Option<Res<Arrival>>) {
     let fallback = Arrival::of(None, 0);
@@ -105,37 +92,24 @@ fn enter(mut commands: Commands, arrival: Option<Res<Arrival>>) {
                 },
                 Children::spawn(SpawnIter(lines.into_iter().enumerate().map(line))),
             ),
-            hint(),
             warm_up(),
         ],
     ));
 }
 
-/// The keyboard and the mouse buttons, either of which skips the sequence.
-type Buttons<'w> = (
-    Res<'w, ButtonInput<KeyCode>>,
-    Option<Res<'w, ButtonInput<MouseButton>>>,
-);
-
 /// What the fade waits for: every pipeline drawn once and the world around the player complete.
 type Readiness<'w> = (Option<Res<'w, Warmed>>, Option<Res<'w, Calm>>);
 
-/// Advances the clock, jumps to the fade on any key or click, and hands the world over when
-/// the fade ends. The fade does not start before the warm-up has run and the streaming has caught
+/// Advances the clock and hands the world over when the fade ends. No key or click skips it. The
+/// fade does not start before the warm-up has run and the streaming has caught
 /// up, or [`HOLD_LIMIT`] seconds have passed.
 fn advance(
     time: Res<Time>,
-    (keys, mouse): Buttons,
     (warmed, calm): Readiness,
     mut boot: ResMut<Boot>,
     mut warm: ResMut<NextState<WarmUp>>,
 ) {
-    let clicked = mouse.is_some_and(|mouse| mouse.get_just_pressed().next().is_some());
-    let skip = keys.get_just_pressed().next().is_some() || clicked;
     boot.clock += time.delta_secs();
-    if skip && boot.clock < boot.fade_at {
-        boot.fade_at = boot.clock;
-    }
     let ready = warmed.is_none_or(|w| w.done) && calm.is_none_or(|c| c.0);
     if !ready && boot.clock < HOLD_LIMIT && boot.clock >= boot.fade_at {
         boot.fade_at = boot.clock;

@@ -39,8 +39,11 @@ pub(in crate::map) fn name_keys(
     mut typing: ResMut<Typing>,
     mut places: ResMut<Places>,
 ) {
-    let Typing::Name(index, name) = &mut *typing else {
+    if !matches!(*typing, Typing::Name(..)) {
         typed.clear();
+        return;
+    }
+    let Typing::Name(index, name) = &mut *typing else {
         return;
     };
     let index = *index;

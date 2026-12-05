@@ -6,7 +6,7 @@ use super::fixed::clashes;
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 35] = [
+const LABELS: [&str; 36] = [
     "Forward",
     "Back",
     "Left",
@@ -42,6 +42,7 @@ const LABELS: [&str; 35] = [
     "Journey",
     "Dodge",
     "Drop held item",
+    "Dig mode",
 ];
 
 /// One rebindable action.
@@ -82,13 +83,14 @@ pub enum Bind {
     Journey,
     Dodge,
     Drop,
+    DigMode,
 }
 
 impl Bind {
     /// The actions used on foot, in display order. The view key works in the ship too,
     /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack, the
     /// drop and the field repair work on foot only.
-    pub const FOOT: [Bind; 20] = [
+    pub const FOOT: [Bind; 21] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -107,6 +109,7 @@ impl Bind {
         Bind::Pack,
         Bind::Drop,
         Bind::Mend,
+        Bind::DigMode,
         Bind::Dodge,
         Bind::Journey,
     ];
@@ -164,6 +167,7 @@ impl Bind {
             Bind::Mend => &mut keys.mend,
             Bind::Journey => &mut keys.journey,
             Bind::Dodge => &mut keys.dodge,
+            Bind::DigMode => &mut keys.dig_mode,
             Bind::Computer => &mut keys.computer,
             Bind::Engage => &mut keys.engage,
             ship => ship.ship_slot(&mut keys.ship).expect("a ship key"),

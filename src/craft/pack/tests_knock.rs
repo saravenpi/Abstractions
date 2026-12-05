@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::notice::Notice;
-use super::pick::{Knocked, crack, piece, striker};
+use super::pick::{Knocked, piece, sound_of, striker};
 use super::tune::HANDFUL;
 use crate::audio::Outer;
 use crate::craft::build::Place;
@@ -29,8 +29,9 @@ fn knocked() -> Knocked {
     }
 }
 
-/// The blow that reaches a rock cracks it with the sound of stone struck by the fist, throws off
-/// the piece as a stone of its own mass, and the prompt line says what was picked up.
+/// The blow that reaches a rock cracks it with the sound of stone, flint ringing as stone, struck by
+/// the fist, throws off the piece as a stone of its own mass, and the prompt line says what was
+/// picked up.
 #[test]
 fn the_blow_cracks_the_rock_and_says_what_it_gave() {
     let knocked = knocked();
@@ -40,10 +41,10 @@ fn the_blow_cracks_the_rock_and_says_what_it_gave() {
     };
     let (fist, joules) = striker(&Held::default(), &place);
     assert!(joules > 0.0 && fist.stiffness > 10.0);
-    let sound = crack(Mineral::Flint, &knocked, (fist, joules));
+    let sound = sound_of(Mineral::Flint, &knocked, (fist, joules));
     assert_eq!(
         (sound.outer, sound.at, sound.cut),
-        (Outer::Ground, knocked.at, false)
+        (Outer::Stone, knocked.at, false)
     );
     assert_eq!(sound.struck.stiffness, Mineral::Flint.material().stiffness);
     let thrown = piece(Mineral::Flint, &knocked, (HANDFUL, Vec3::Y));

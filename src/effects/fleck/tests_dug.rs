@@ -48,17 +48,13 @@ fn a_fleck_meets_the_floor_of_a_hole_not_the_old_surface() {
         surface - bottom
     );
     let fleck = Vec3::new(SPOT.x, bottom + 0.1, SPOT.y);
-    let dug = Floor {
-        anchor: &anchor,
-        terrain: &terrain,
-        digs: Some(&digs),
-    };
+    let dug = Floor::over(Some(&anchor), Some(&terrain), Some(&digs)).expect("a floor");
     let depth = dug.depth(fleck);
     assert!(
         (depth + 0.1).abs() < 0.02,
         "the fleck is {depth} m under the dug ground"
     );
-    let undug = Floor { digs: None, ..dug };
+    let undug = Floor::over(Some(&anchor), Some(&terrain), None).expect("a floor");
     assert!(
         undug.depth(fleck) > 1.3,
         "without the digs the old surface is over it"

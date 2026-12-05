@@ -7,16 +7,16 @@ use bevy::prelude::*;
 
 use super::javelin::{Ground, Planet, Soil, cross};
 use crate::space::Anchor;
-use crate::world::{Chunks, NOT_ANIMALS, Terrain};
+use crate::world::{Chunks, NOT_ANIMALS, SolidGround};
 
 /// Metres from the drawn ground within which a collider counts as the ground itself.
 const ON_GROUND: f32 = 0.5;
 
-/// What a tool reads of the world besides its colliders: where render space sits, the height field
+/// What a tool reads of the world besides its colliders: where render space sits, the solid ground
 /// and the meshes drawn.
 pub type Land<'w> = (
     Option<Res<'w, Anchor>>,
-    Option<Res<'w, Terrain>>,
+    Option<SolidGround<'w>>,
     Option<Res<'w, Chunks>>,
 );
 
@@ -53,11 +53,11 @@ pub struct Solids<'a, 'w, 's> {
 impl<'a, 'w, 's> Solids<'a, 'w, 's> {
     /// Returns the world of `world` and `land` for a tool of the body `own`.
     pub fn new(world: &'a SpatialQuery<'w, 's>, land: &'a Land, own: Entity) -> Self {
-        let (anchor, terrain, chunks) = land;
+        let (anchor, solid, chunks) = land;
         let ground = anchor
             .as_deref()
-            .zip(terrain.as_deref())
-            .map(|(anchor, terrain)| Planet::new(anchor, terrain, chunks.as_deref()));
+            .zip(solid.as_ref())
+            .map(|(anchor, solid)| Planet::new(anchor, solid.solid(), chunks.as_deref()));
         let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS).with_excluded_entities([own]);
         Self {
             world,

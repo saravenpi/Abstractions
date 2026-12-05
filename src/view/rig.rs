@@ -37,8 +37,8 @@ pub struct Rig {
     blend: Blend,
     /// The look angles.
     aim: Aim,
-    /// Lag, steps, roll, zoom and widening.
-    sway: Sway,
+    /// Lag, steps, roll, zoom, widening and the kick of a blow.
+    pub(super) sway: Sway,
     /// Turn of the camera away from the axes of the target: the lag behind the rotation of the ship.
     rel: Quat,
     /// How much shorter than asked the boom is, because something blocks the view.
@@ -176,8 +176,8 @@ impl Rig {
         let swing = stance.frame * (self.sway.offset() + look * curve::boom(&shot, &bend));
         let probe = Probe::along(pivot, swing, stance.frame * Vec3::Y);
         let gap = self.place(probe, &stance, world);
-        let lead =
-            Quat::from_rotation_y(self.sway.lead.x) * Quat::from_rotation_x(self.sway.lead.y);
+        let lead = Quat::from_rotation_y(self.sway.lead.x)
+            * Quat::from_rotation_x(self.sway.lead.y + self.sway.kick.pitch());
         let position = pivot + swing.normalize_or_zero() * gap;
         let head = target.position + stance.frame * Vec3::Y * HEAD_CENTRE;
         let pose = CameraPose {

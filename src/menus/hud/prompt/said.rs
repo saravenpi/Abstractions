@@ -102,12 +102,14 @@ pub fn offered(offer: Offer, keys: &Keymap) -> (Cue, String) {
     (Cue::Mouse(SECONDARY), words)
 }
 
-/// Returns the words of breaking `thing`, ground dug `down` centimetres deep.
+/// Returns the words of breaking `thing`, ground dug `down` centimetres deep. Ground named by a stone is
+/// a vein of it laid bare: "Dig ground, 1.2 m down: copper vein".
 fn broken(thing: &str, down: Option<u32>) -> String {
     match thing {
         "tree" => "Chop tree".to_string(),
         "ground" => ground(down),
         "chest" | "torch" | "workbench" => format!("Break {thing}"),
+        vein if down.is_some() => format!("{}: {vein} vein", ground(down)),
         _ => "Break off stone".to_string(),
     }
 }

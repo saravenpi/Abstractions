@@ -1,50 +1,15 @@
-//! Computer tests: the measures of the side panel, the words of the footer, and the open panel
-//! leaving the game running.
+//! Computer tests: the words of the course line, and the open map leaving the game running.
+//! The measures of the screen are tested with it, in `crate::map::screen::measure`.
 
 use avian3d::prelude::{Physics, PhysicsTime};
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 
 use super::course::{arrival, course};
-use super::layout::{BETWEEN, EDGE, RESULTS, SIDE, SMALLEST, measure};
-use super::tests_lists::{TIGHTEST, body};
 use super::tests_rig::{game, run, tap};
-use super::view::{Panel, Slot};
 use super::*;
 use crate::menus::Menu;
 use crate::screens::{in_control, playing};
-
-/// At every window size both panels sit inside the margins of the screen with their gap, the
-/// side panel keeps its width, the map is the largest square its panel holds, and the places
-/// of the list take their rows within their fewest and most. At the reference
-/// layout, 1280 by 720 logical pixels, the map is as large as the height allows.
-#[test]
-fn the_screen_fits_every_window() {
-    for height in [540.0, 600.0, 720.0, 900.0, 1080.0, 1200.0, 1440.0, 2160.0] {
-        for width in [960.0, 1280.0, 1920.0, 2560.0, 3840.0] {
-            let window = Vec2::new(width, height);
-            let fit = measure(window);
-            let room = Vec2::new(width - SIDE - BETWEEN, height) - 2.0 * EDGE;
-            assert!(fit.map <= room.x && fit.map <= room.y, "{window}: {fit:?}");
-            assert!(fit.map == room.x || fit.map == room.y, "{window}: {fit:?}");
-            assert!((RESULTS.0..=RESULTS.1).contains(&fit.rows), "{window}");
-        }
-    }
-    let usual = measure(SMALLEST);
-    assert_eq!((usual.side, usual.map), (SIDE, 720.0 - 2.0 * EDGE));
-    assert!(body(SMALLEST) > 0.0);
-    assert_eq!(SIDE % 4.0, 0.0);
-}
-
-/// The side panel is a third of the reference window and never more than half of the tightest
-/// one, where the picture keeps a square at least as wide as the panel.
-#[test]
-fn the_panel_leaves_the_picture_its_room() {
-    const { assert!(SIDE / SMALLEST.x < 0.34) };
-    let tight = measure(TIGHTEST);
-    assert!(tight.map >= SIDE, "{tight:?}");
-    assert!(tight.rows >= RESULTS.0 && body(TIGHTEST) > 0.0);
-}
 
 /// The course line gives a time to arrival only while the ship moves, and says nothing without
 /// a course.
@@ -76,14 +41,6 @@ fn the_open_panel_leaves_the_game_running() {
     assert!(!app.world().resource::<Time<Virtual>>().is_paused());
     assert!(app.world_mut().run_system_once(playing).unwrap());
     assert!(!app.world_mut().run_system_once(in_control).unwrap());
-    let mut panels = app.world_mut().query_filtered::<&Node, With<Panel>>();
-    let panel = panels.single(app.world()).unwrap();
-    assert_eq!((panel.width, panel.height), (percent(100), percent(100)));
-    let mut slots = app.world_mut().query::<(&Slot, &Node)>();
-    let drawn = slots
-        .iter(app.world())
-        .filter(|(_, node)| node.display != Display::None);
-    assert!(drawn.count() <= measure(SMALLEST).rows);
     tap(&mut app, KeyCode::Escape, None);
     run(&mut app, 2);
     assert!(!open(&app) && menu(&app) == Menu::None);

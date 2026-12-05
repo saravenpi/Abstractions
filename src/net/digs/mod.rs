@@ -50,9 +50,11 @@ fn reset(link: Res<Link>, mut sync: ResMut<DigSync>, mut digs: ResMut<Digs>) {
     }
 }
 
-/// Applies dig snapshots and live remote digs into [`Digs`] and emits guarded [`TerrainDug`].
+/// Applies dig snapshots and live remote digs into [`Digs`] and emits guarded [`TerrainDug`]. A host
+/// skips the snapshot: it holds the craters its own server sends back, and would dig each twice.
 fn receive(
     mut from: MessageReader<FromServer>,
+    link: Res<Link>,
     mut sync: ResMut<DigSync>,
     mut digs: ResMut<Digs>,
     mut dug: MessageWriter<TerrainDug>,
@@ -65,6 +67,7 @@ fn receive(
     };
     for FromServer(msg) in from.read() {
         match msg {
+            ServerMsg::Digs(_) if link.role == Role::Host => {}
             ServerMsg::Digs(batch) => batch.iter().copied().for_each(&mut push),
             ServerMsg::Dig(op) => push(*op),
             _ => {}

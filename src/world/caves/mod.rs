@@ -11,18 +11,21 @@ mod details;
 mod entrance;
 mod floor;
 pub mod flora;
+mod keep;
 pub mod kind;
 mod layout;
 mod lights;
 mod mesh;
 mod minerals;
 pub mod mouth;
+pub mod node;
 mod ore;
 pub mod plan;
 pub mod props;
 #[cfg(test)]
 mod rig;
 mod ring;
+mod room;
 mod shape;
 mod shelter;
 mod site;
@@ -36,6 +39,8 @@ mod tests_build;
 mod tests_flank;
 #[cfg(test)]
 mod tests_floor;
+#[cfg(test)]
+mod tests_keep;
 #[cfg(test)]
 mod tests_kind;
 #[cfg(test)]
@@ -60,7 +65,10 @@ use bevy::prelude::*;
 use bevy::tasks::Task;
 
 use build::{Built, speck};
+pub use keep::{keeps, plugs};
 pub use minerals::CaveMineralNode;
+#[cfg(test)]
+pub(crate) use ore::Ores;
 pub use plan::{CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, caves_near};
 pub use shelter::{inside, keep_rim};
 
@@ -73,6 +81,10 @@ use crate::world::rocks::{Mineral, RockTaken};
 /// place of the plan is a place under the root.
 #[derive(Component, Debug, Clone)]
 pub struct Cavern(pub CavePlan);
+
+/// The shell of a cave: its rock, which a pick strikes and no dig opens.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaveRock;
 
 /// The systems that stream caves in and out: what reads [`Cavern`] runs after them, so it never
 /// meets a cave despawned this frame.
@@ -100,10 +112,8 @@ pub struct ActiveCaves {
     scanned: Option<DVec3>,
     /// Shared subterranean rock material using vertex colours.
     shell_mat: Option<Handle<StandardMaterial>>,
-    /// Shared mineral ore material using vertex colours.
-    mineral_mat: Option<Handle<StandardMaterial>>,
-    /// Glowing material of the crystals of each mineral, made once.
-    glows: HashMap<Mineral, Handle<StandardMaterial>>,
+    /// Material of the nodes of each mineral, made once.
+    nodes: HashMap<Mineral, Handle<StandardMaterial>>,
 }
 
 /// Clears active cave tracking when returning to the title screen: the caves still building are
@@ -115,7 +125,12 @@ fn clear_caves(mut active: ResMut<ActiveCaves>) {
     active.scanned = None;
 }
 
-/// Hands the cave materials, rock, mineral and flora, and the vertex layout of every cave mesh to
+/// Puts the grey ramp of the mineral nodes in the image store, once.
+fn keep_ramp(mut images: ResMut<Assets<Image>>) {
+    let _ = images.insert(&props::RAMP, node::ramp());
+}
+
+/// Hands the cave materials, rock, mineral and flora, and the vertex layouts of the cave meshes to
 /// the pipeline warm-up, so the first cave the player looks into compiles nothing.
 fn warm(
     mut warm: ResMut<Warm>,
@@ -123,12 +138,14 @@ fn warm(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let (shell, mineral) = props::shared_materials(&mut active, &mut materials);
+    let shell = props::shell_material(&mut active, &mut materials);
+    let lit = props::node_material(&mut active, &mut materials, Mineral::Quartz);
     let mesh = meshes.add(speck());
     let glow = materials.add(props::glow_material(LinearRgba::WHITE));
-    warm.add(mesh.clone(), shell);
-    warm.add(mesh.clone(), mineral);
-    warm.add(mesh, glow);
+    let node = meshes.add(node::build_node_mesh(Mineral::Quartz, 0));
+    warm.add(mesh, shell);
+    warm.add(node.clone(), glow);
+    warm.add(node, lit);
 }
 
 /// Registers procedural cave streaming, building, lighting and mineral syncing.
@@ -141,7 +158,10 @@ pub fn plugin(app: &mut App) {
         .run_if(resource_exists::<Assets<StandardMaterial>>);
     app.init_resource::<ActiveCaves>()
         .add_systems(OnEnter(Screen::Title), clear_caves)
-        .add_systems(Startup, warmed)
+        .add_systems(
+            Startup,
+            (warmed, keep_ramp.run_if(resource_exists::<Assets<Image>>)),
+        )
         .add_systems(
             Update,
             (

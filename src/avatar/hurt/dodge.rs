@@ -115,6 +115,7 @@ pub fn tumble(
         pose.mode = Mode::Roll;
         pose.struck = Quat::from_rotation_y(-motion.yaw) * motion.velocity.with_y(0.0);
         pose.lost = 0.0;
+        pose.dodge = DODGE_TIME;
     }
 }
 

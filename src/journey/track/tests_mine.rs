@@ -1,6 +1,6 @@
 //! Tests of the deeds of the mining branch: copper carried proves the ore, a copper pickaxe made
-//! from it proves the copper pick, and the quest steps after the first tool name the depth the
-//! copper seam really starts at.
+//! from it proves the copper pick, and the copper step of the quests says how a vein is found
+//! without promising copper at a depth.
 
 use super::pack::carried;
 use crate::craft::Pack;
@@ -9,7 +9,6 @@ use crate::craft::build::catalog_craft::craft_blueprint;
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::journey::deed::Deed;
 use crate::journey::quest::CHAIN;
-use crate::ui::units::fixed;
 
 /// Returns the level `pack` proves for `deed`.
 fn proves(pack: &Pack, deed: Deed) -> u32 {
@@ -36,15 +35,19 @@ fn a_copper_pickaxe_proves_the_copper_pick() {
     assert_eq!(proves(&pack, Deed::Pick), 2);
 }
 
-/// The three steps after the first tool climb the ladder in order, and the copper step names
-/// the depth the copper seam starts at.
+/// The three steps after the first tool climb the ladder in order. The copper step says to dig
+/// pits and follow a coloured band, which holds whether the vein shows on the floor of a pit or
+/// in the prompt, and names no depth: copper lies in veins, not under every spot.
 #[test]
 fn the_quest_climbs_the_ladder_after_the_first_tool() {
     let at = CHAIN.iter().position(|step| step.node == "first_tool");
     let at = at.expect("the first tool step");
     let next: Vec<_> = CHAIN[at + 1..at + 4].iter().map(|step| step.node).collect();
     assert_eq!(next, ["stone_pick", "copper", "copper_pick"]);
-    let (start, _) = Mineral::Copper.seam().expect("copper lies in a seam");
-    let depth = format!("{} m down", fixed(start, 1));
-    assert!(CHAIN[at + 2].words.contains(&depth), "{depth}");
+    let words = CHAIN[at + 2].words;
+    assert!(words.contains("coloured band") && words.ends_with("copper"));
+    assert!(
+        !words.contains(" m down") && !words.contains("prompt"),
+        "{words}"
+    );
 }

@@ -61,10 +61,10 @@ pub fn ball(body: &Body) -> (f32, f32) {
 fn sweep(beast: &mut Beast, species: &Species, cast: &dyn Fn(Vec3, Vec3, f32) -> Option<f32>) {
     let (_, far) = reach(species);
     let from = beast.motion.root.at + Vec3::Y * ball(&species.body).1;
-    for i in 0..SLOTS {
+    for (i, solid) in beast.wits.mind.solid.iter_mut().enumerate() {
         let dir = way(i);
         let free = cast(from, Vec3::new(dir.x, 0.0, dir.y), far);
-        beast.wits.mind.solid[i] = free.unwrap_or(f32::INFINITY);
+        *solid = free.unwrap_or(f32::INFINITY);
     }
 }
 

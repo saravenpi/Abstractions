@@ -8,7 +8,7 @@ use super::shed::Shedding;
 use super::sky::Sky;
 use crate::space::Anchor;
 use crate::weather::Weather;
-use crate::world::{Biome, Surface, Terrain};
+use crate::world::{Biome, Solid, Surface, Terrain};
 
 /// Seconds between two samples.
 const INTERVAL: f32 = 0.5;
@@ -53,7 +53,7 @@ pub fn sense(
     }
     *wait = INTERVAL;
     let (anchor, terrain, eye) = place;
-    let at = Ground::new(&anchor, &terrain, &eye).chart(eye.at);
+    let at = Ground::new(&anchor, Solid::new(&terrain, None, None), &eye).chart(eye.at);
     sensed.biome = terrain.biome(at.x, at.z);
     sensed.surface = terrain.surface(at.x, at.z);
     sensed.sky = weather.map_or(Sky::default(), |weather| Sky::of(&weather));

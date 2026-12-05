@@ -46,3 +46,14 @@ fn ratios_and_lengths_read_with_their_unit() {
     assert_eq!(versus(1500.0, 1.0), "1500 x home");
     assert_eq!(versus(1.0, 0.0), "");
 }
+
+/// The end of a row takes what follows the colon of a sentence, or the whole of a sentence
+/// without one, up to its first comma, with a capital.
+#[test]
+fn a_row_ends_on_the_short_form() {
+    assert_eq!(super::feel::tail("Very light: huge jumps"), "Huge jumps");
+    assert_eq!(super::feel::tail("Like home"), "Like home");
+    let thick = "Strong lift, hard on the wings";
+    assert_eq!(super::feel::tail(thick), "Strong lift");
+    assert_eq!(super::feel::tail(""), "");
+}

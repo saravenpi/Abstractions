@@ -24,6 +24,9 @@ const OUT: (f64, f64) = (32.0, 40.0);
 /// Seconds into the phase of each shot: the canopy up, the actor in the act, the end of it.
 const MARKS: [f64; 3] = [4.5, 12.0, 24.0];
 
+/// Seconds into the first phase at which the first player digs its shaft.
+const DIG: f64 = 6.0;
+
 /// What a held input is: a key, or the right mouse button that boards and steps out.
 #[derive(Clone, Copy)]
 enum Input {
@@ -110,6 +113,9 @@ pub fn mp_act(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     }
     if acts {
         act(world, phase / 2, into, frame);
+    }
+    if acts && phase == 0 && into >= DIG {
+        mp_dig(world);
     }
     if !acts && frame.is_multiple_of(60) {
         face(world);

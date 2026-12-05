@@ -17,7 +17,8 @@ use crate::gear::Gear;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, on_foot, up};
 use crate::view::{Cut, ViewSet};
-use crate::world::{Terrain, caves};
+use crate::world::vox::Lit;
+use crate::world::{SolidGround, Terrain, caves};
 
 /// Gap in metres left between the feet and the collider a rescued body is stood on.
 const LIFT: f32 = 0.05;
@@ -71,8 +72,14 @@ type Lost = (
     Option<&'static Stranded>,
 );
 
-/// What a rescue reads of the world.
-type Ground<'w> = (Res<'w, Anchor>, Res<'w, Terrain>, Res<'w, Time>);
+/// What a rescue reads of the world: the anchor, the planet, the time and the living dug regions.
+type Ground<'w> = (
+    Res<'w, Anchor>,
+    Res<'w, Terrain>,
+    Res<'w, Time>,
+    SolidGround<'w>,
+    Option<Res<'w, Lit>>,
+);
 
 /// Returns the render position of the centre of a body stood on the collider under render
 /// position `back`, or nothing when no collider is loaded there.
@@ -86,10 +93,18 @@ fn stand(floor: &Floor, anchor: &Anchor, back: Vec3) -> Option<Vec3> {
 
 /// Returns true when a body at render position `at`, under the height the planet gives, is where
 /// a body can be: a fixed collider lies under it, as the floor of a cave or of a dug hole does, or
-/// it is inside a cave whose shell is not streamed in yet. Only a body with nothing under it fell
-/// through the world.
-fn sheltered(floor: &Floor, anchor: &Anchor, terrain: &Terrain, at: Vec3) -> bool {
-    floor.below(at, up(anchor, at)) || caves::inside(terrain, anchor.to_frame(at))
+/// it is inside a cave whose shell is not streamed in yet, or in the air of a dug region of `lit`.
+/// Only a body with nothing under it fell through the world.
+fn sheltered(
+    floor: &Floor,
+    anchor: &Anchor,
+    (terrain, lit): (&Terrain, Option<&Lit>),
+    at: Vec3,
+) -> bool {
+    let pos = anchor.to_frame(at);
+    floor.below(at, up(anchor, at))
+        || caves::inside(terrain, pos)
+        || lit.is_some_and(|lit| lit.air(pos))
 }
 
 /// Marks `entity` as held at `left`, or no longer held when there is nothing.
@@ -111,7 +126,7 @@ fn strand(commands: &mut Commands, entity: Entity, left: Option<Stranded>) {
 /// position is never written: it would break the physics of the body. The camera of the local body
 /// cuts when it is moved there and when it stands.
 pub(super) fn recover(
-    (anchor, terrain, time): Ground,
+    (anchor, terrain, time, under, lit): Ground,
     floor: Floor,
     mut rescues: ResMut<Rescues>,
     mut player: Query<Lost, With<Player>>,
@@ -120,8 +135,9 @@ pub(super) fn recover(
     for (entity, id, mut transform, mut motion, mut gear, home, stranded) in &mut player {
         let held = stranded.map(|held| anchor.to_render(held.0));
         let at = transform.translation;
-        let sunk = || rescue(&anchor, &terrain, at, home.0);
-        let lost = held.or_else(|| sunk().filter(|_| !sheltered(&floor, &anchor, &terrain, at)));
+        let sunk = || rescue(&anchor, &under.solid(), at, home.0);
+        let world = (&*terrain, lit.as_deref());
+        let lost = held.or_else(|| sunk().filter(|_| !sheltered(&floor, &anchor, world, at)));
         let Some(back) = lost.filter(|back| back.is_finite()) else {
             continue;
         };

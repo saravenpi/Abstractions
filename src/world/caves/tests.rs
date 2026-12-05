@@ -105,15 +105,25 @@ fn portal_hole_removes_surface_triangles() {
     assert_eq!(mid.count_vertices(), (nm * nm * 2 + nm * 8) * 3);
 }
 
-/// The merged cave shell has finite vertices and unit normals, and the smooth normals of the rings of
-/// its main tube, its first vertices, point into the tube.
+/// Returns the centre of the ring of the main tube of `plan` nearest `p`.
+fn axis(plan: &CavePlan, p: Vec3) -> Vec3 {
+    let rings = stations(&plan.main_spine);
+    let far = |ring: &Vec3| ring.distance(p);
+    let centres = rings.iter().map(|ring| ring.node.pos);
+    centres
+        .min_by(|a, b| far(a).total_cmp(&far(b)))
+        .expect("a ring")
+}
+
+/// The merged cave shell has finite vertices and unit normals, flat ones, one for each triangle, and
+/// those of the walls of its main tube, its first triangles, point into the tube.
 #[test]
 fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
     let terrain = Terrain::new(42);
     let plan = first_cave(&terrain);
     let frame = Frame::at(&terrain, plan.entry_xz);
     let lip = rim(&terrain, &plan, &frame);
-    let shell = build_cave_shell(&plan, &lip, &Ores::new(terrain.globe(), &frame, &plan));
+    let shell = build_cave_shell(&plan, &lip, &Ores::new(&terrain, &frame));
     let mesh = shell.mesh;
     let Some(VertexAttributeValues::Float32x3(pos)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
@@ -126,12 +136,12 @@ fn merged_cave_shell_has_finite_vertices_and_inward_normals() {
     assert!(pos.len() >= 900, "too few shell vertices: {}", pos.len());
     assert!(pos.iter().all(|p| p.iter().all(|v| v.is_finite())));
     assert!(norm.iter().all(|n| Vec3::from(*n).length() > 0.9));
-    let rings = stations(&plan.main_spine);
-    let total = rings.len() * RING_SIDES;
+    assert!(norm.chunks(3).all(|n| n[0] == n[1] && n[1] == n[2]));
+    let total = (stations(&plan.main_spine).len() - 1) * RING_SIDES * 2;
     let inward = (0..total)
-        .filter(|v| {
-            let centre = rings[v / RING_SIDES].node.pos;
-            Vec3::from(norm[*v]).dot(centre - Vec3::from(pos[*v])) > 0.0
+        .filter(|t| {
+            let mid = (0..3).map(|k| Vec3::from(pos[t * 3 + k])).sum::<Vec3>() / 3.0;
+            Vec3::from(norm[t * 3]).dot(axis(&plan, mid) - mid) > 0.0
         })
         .count();
     assert!(

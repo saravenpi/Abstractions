@@ -18,6 +18,7 @@ impl Glow {
     /// casts, or nothing for a glow that lights nothing around it.
     pub fn lamp(self) -> Option<(f32, f32)> {
         match self {
+            Glow::Strip => Some((8_000.0, 6.0)),
             Glow::Room => Some((9_000.0, 6.0)),
             Glow::Post => Some((16_000.0, 12.0)),
             Glow::Repair => Some((1_500.0, 4.0)),

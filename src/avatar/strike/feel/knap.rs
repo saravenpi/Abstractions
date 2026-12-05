@@ -1,6 +1,6 @@
 //! Knapping: the robot strikes the rock it breaks a piece off, overhead with the held tool or with
 //! a punch of its fist, stooping to a low rock, and the piece comes away at the moment the blow
-//! reaches the rock.
+//! reaches the rock. The knap stands still while the hit-stop of the blow holds the world.
 
 use bevy::ecs::message::Messages;
 use bevy::prelude::*;
@@ -15,6 +15,7 @@ use super::super::path::Path;
 use super::bend::Bend;
 use super::body::still;
 use super::tune::{KNAP, KNAP_MEET, KNAP_REBOUND, STEP};
+use crate::combat::HitStop;
 use crate::craft::build::Hands;
 use crate::craft::pack::{Forage, Foraged, Knock, Knocked};
 use crate::world::rocks::Rock;
@@ -158,14 +159,15 @@ type Knapping<'w, 's> = Query<
 >;
 
 /// Runs every knap a frame over the strike layer: the body winds up, strikes the target and comes
-/// back; the blow reaching the target says so once, and the knap ends.
+/// back; the blow reaching the target says so once, and the knap ends. A hit-stop under way holds it.
 pub fn knap(
-    (time, mut commands): (Res<Time>, Commands),
+    (time, stop, mut commands): (Res<Time>, Option<Res<HitStop>>, Commands),
     mut bodies: Knapping,
     mut knocked: MessageWriter<Knocked>,
     mut foraged: Option<ResMut<Messages<Foraged>>>,
 ) {
-    let dt = time.delta_secs();
+    let held = stop.is_some_and(|stop| stop.left > 0.0);
+    let dt = if held { 0.0 } else { time.delta_secs() };
     for (body, placed, mut knap, mut layer, held, pose) in &mut bodies {
         knap.t += dt;
         let local = placed.affine().inverse().transform_point3(knap.at);

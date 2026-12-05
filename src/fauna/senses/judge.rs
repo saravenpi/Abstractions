@@ -16,12 +16,12 @@ use crate::life::Species;
 use crate::life::herd::{Herd, HerdState, lookout};
 use crate::life::signs::den;
 use crate::life::signs::tune::NEST_CARE;
-use crate::world::Terrain;
+use crate::world::Solid;
 
 /// What every animal reads this frame.
 pub struct Ctx<'a> {
-    /// The drawn terrain.
-    pub terrain: &'a Terrain,
+    /// The solid ground, dug where it was dug.
+    pub solid: Solid<'a>,
     /// The herds at the last scan.
     pub herds: &'a [Herd],
     /// Universe time in seconds.
@@ -165,12 +165,12 @@ pub fn judge(
     let watch = herd.is_some_and(|h| lookout(h) == slot);
     let (spot, cave, feet) = (beast.spot, beast.cave, beast.motion.root.at.xz());
     let slant = OnceCell::new();
-    let mesh = |x: f32, z: f32| ctx.heights.mesh(ctx.terrain, x, z);
+    let mesh = |x: f32, z: f32| ctx.heights.mesh(&ctx.solid, x, z);
     let surface = |p: Vec2| {
-        let slant = slant.get_or_init(|| spot.slant(ctx.terrain, feet));
-        spot.ground_near(ctx.terrain, (slant, p), mesh)
+        let slant = slant.get_or_init(|| spot.slant(ctx.solid.terrain(), feet));
+        spot.ground_near(ctx.solid.terrain(), (slant, p), mesh)
     };
-    let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+    let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
     let senser = senser(beast, species, (watch, ctx.light));
     let air = Air {
         wind: ctx.wind,
@@ -203,7 +203,7 @@ fn wound(
         beast.wits.den = None;
         return;
     }
-    let radius = ctx.terrain.globe().radius();
+    let radius = ctx.solid.terrain().globe().radius();
     let here = beast.spot.planet(beast.motion.root.at);
     let dir = here.normalize();
     beast.wits.den = herd.map(|h| den(h, species, radius, dir).unwrap_or(h.home));

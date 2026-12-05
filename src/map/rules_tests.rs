@@ -1,4 +1,4 @@
-//! Tests of the rules of the map: no border and no rounded corner, no menu of a right click and
+//! Tests of the rules of the map: no border and only token radii, no menu of a right click and
 //! no second pin system left in its code, and the sentences of its empty states.
 
 use std::fs;
@@ -37,17 +37,20 @@ fn code() -> Vec<(String, String)> {
     found
 }
 
-/// Nothing in the map or the computer draws a border or a rounded corner.
+/// Nothing in the map or the computer draws a border or an outline. Its panels, rows and
+/// buttons are rounded as the rest of the interface is since 2026-12-02, and the bodies of a
+/// diagram are discs: each of those corners is a radius token of the theme, which the rule
+/// test of the interface checks line by line. This replaces the ban on any rounded corner.
 #[test]
-fn the_map_has_no_border_and_no_rounded_corner() {
-    let banned = [
-        concat!("border", "_radius"),
-        concat!("Border", "Radius"),
-        concat!("Border", "Color"),
-    ];
+fn the_map_has_no_border_and_only_token_radii() {
+    let banned = [concat!("Border", "Color"), concat!("Out", "line")];
+    let radius = concat!("Border", "Radius::");
     for (name, text) in code() {
         for word in banned {
             assert!(!text.contains(word), "{name} has {word}");
+        }
+        for line in text.lines().filter(|line| line.contains(radius)) {
+            assert!(line.contains("theme::RADIUS_"), "{name}: {line}");
         }
     }
 }

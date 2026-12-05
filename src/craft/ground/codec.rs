@@ -33,7 +33,8 @@ pub fn lying(
     let (kind, material, item, mass, wear) = match thing {
         Thing::Tool(item) => {
             let rest = bytes(&(&item.recipe, &item.materials))?;
-            (TOOL, Vec::new(), rest, item.mass(), item.worn(place).0)
+            let worn = item.worn(place).unwrap_or(0.0);
+            (TOOL, Vec::new(), rest, item.mass(), worn)
         }
         Thing::Gun(gun) => {
             let rest = bytes(gun)?;

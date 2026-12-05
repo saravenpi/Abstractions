@@ -31,6 +31,8 @@ mod wear;
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
+mod tests_afar;
+#[cfg(test)]
 mod tests_ammo;
 #[cfg(test)]
 mod tests_bag;
@@ -62,7 +64,7 @@ pub use part::{Build, Form, Head, Shaft, Weight};
 pub use recipe::{Design, Recipe, Sizes};
 pub use swing::{Swing, swing, tip_speed};
 pub use throw::{Throw, throw};
-pub use wear::{Joint, Wear, lives};
+pub use wear::{Joint, WEAR_BITES, Wear, edged, lives};
 
 use serde::{Deserialize, Serialize};
 

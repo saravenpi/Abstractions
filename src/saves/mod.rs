@@ -42,7 +42,7 @@ pub use model::Pin;
 pub use model::{GAME_VERSION, OLDER_VERSION, Place, SAVE_VERSION, WorldEntry, WorldSave};
 pub use snapshot::Snapshot;
 pub use start::{Starter, unplayed};
-pub use store::{delete, list, new_entry, now, write};
+pub use store::{delete, ground_path, list, new_entry, now, write};
 pub use writer::Writer;
 
 use std::path::PathBuf;

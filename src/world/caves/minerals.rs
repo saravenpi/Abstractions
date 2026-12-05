@@ -1,15 +1,23 @@
 //! The mineral nodes of a cave: crystal clusters and ore lumps growing out of its walls, floor and roof
-//! where its veins run, see [`super::ore`]. Built in the task that builds the cave, spawned once the
-//! quarry ledger says what is left. Each carries a [`Rock`], so the pick breaks it up exactly as it
-//! breaks a rock of the surface, and the [`Taken`] ledger keeps what was mined in the world file.
+//! where its veins run, see [`super::ore`], as ore shows in the walls of Deep Rock Galactic
+//! (<https://deeprockgalactic.fandom.com/wiki/Ores?oldid=2185>): more of them in a longer and deeper
+//! cave. Built in the task that builds the cave, spawned once the quarry ledger says what is left. Each
+//! carries a [`Rock`], so the pick breaks it up exactly as it breaks a rock of the surface, and the
+//! [`Taken`] ledger keeps what was mined in the world file.
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
 use super::ActiveCaves;
-use super::ore::Site;
+use super::buf::ShellBuf;
+use super::kind::CaveKind;
+use super::node::build_node_mesh;
+use super::ore::Ores;
 use super::plan::CavePlan;
-use super::props::{build_node_mesh, node_material};
+use super::props::node_material;
+use super::ring::RING_SIDES;
+use super::station::SUB;
+use super::tube::{Tube, inward};
 use crate::universe::hash::{Rng, child};
 use crate::world::NOT_ANIMALS;
 use crate::world::rocks::{Mineral, Rock, RockId, RockTaken, Taken};
@@ -19,6 +27,25 @@ const NODE_SALT: u64 = 0x04E5_CA7E_9911_3301;
 
 /// Metres a node sinks into the wall it grows from, so its foot never floats.
 const SINK: f32 = 0.12;
+
+/// Metres two mineral nodes stand apart at the least.
+const SPACING: f32 = 3.5;
+
+/// The vertex of a ring in the middle of its floor.
+const FLOOR_SIDE: usize = RING_SIDES * 3 / 4;
+
+/// A place on the wall of a cave where a mineral node grows.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Site {
+    /// Where it grows, on the wall, in the cave frame.
+    pub pos: Vec3,
+    /// The way into the cave from there.
+    pub inward: Vec3,
+    /// The mineral of the vein there.
+    pub mineral: Mineral,
+    /// Metres of rock over it, as the veins count it.
+    pub depth: f32,
+}
 
 /// One quarryable underground mineral boulder or crystal node inside a cave.
 #[derive(Component, Debug, Clone, Copy)]
@@ -80,7 +107,7 @@ fn rock_of(node: &NodeBuilt, left: f32, scale: f32) -> Rock {
 }
 
 /// Spawns the mineral `nodes` of a cave as children of `root`, each shrunk to what `taken` says is
-/// left of it, and none that was quarried away. Crystals take a glowing material of their tone.
+/// left of it, and none that was quarried away. Each takes the lit material of its mineral.
 pub fn spawn_cave_minerals(
     commands: &mut Commands,
     nodes: Vec<NodeBuilt>,
@@ -140,4 +167,63 @@ pub fn sync_taken_nodes(
             tf.scale = Vec3::splat(node.rock.scale);
         }
     }
+}
+
+/// Returns every vertex of the rings of `tubes` a node may grow at, with the way into the cave there
+/// and how near it lies to a vein: not by the mouth of the first tube, not in the middle of a floor.
+fn candidates(buf: &ShellBuf, tubes: &[&Tube], ores: &Ores) -> Vec<(f32, Vec3, Vec3)> {
+    let mut out = Vec::new();
+    for (t, tube) in tubes.iter().enumerate() {
+        let rings = tube.rings.iter().zip(&tube.stations).enumerate();
+        for (_, (ring, station)) in rings.filter(|(k, _)| t > 0 || *k >= 2 * SUB) {
+            let walls = ring
+                .iter()
+                .enumerate()
+                .filter(|(s, _)| !(FLOOR_SIDE - 1..=FLOOR_SIDE + 1).contains(s));
+            out.extend(walls.map(|(s, &i)| {
+                let p = buf.position(i);
+                (ores.closeness(p), p, inward(buf, ring, s, station.node.pos))
+            }));
+        }
+    }
+    out
+}
+
+/// Returns how many mineral nodes the cave of `plan` grows along `rings` rings reaching `deepest`
+/// metres of rock: one per four rings and one per three metres of depth, more in a crystal grotto.
+fn count(plan: &CavePlan, rings: usize, deepest: f32) -> usize {
+    let base = rings as f32 / 4.0 + deepest / 3.0;
+    let grotto = if plan.kind == CaveKind::Grotto {
+        1.4
+    } else {
+        1.0
+    };
+    (base * grotto).clamp(8.0, 28.0) as usize
+}
+
+/// Returns the sites of the mineral nodes of the cave of `plan` on the rings of `tubes`: the vertices
+/// nearest the middle of a vein, [`SPACING`] metres apart at the least. The cave reaches as deep as
+/// the rock over its lowest vertex.
+pub fn sites(buf: &ShellBuf, tubes: &[&Tube], (ores, plan): (&Ores, &CavePlan)) -> Vec<Site> {
+    let mut found = candidates(buf, tubes, ores);
+    let lowest = found.iter().map(|c| c.1).min_by(|a, b| a.y.total_cmp(&b.y));
+    let deepest = lowest.map_or(0.0, |p| ores.depth(p));
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let want = count(plan, found.len() / (RING_SIDES - 3), deepest);
+    let mut out: Vec<Site> = Vec::with_capacity(want);
+    for (_, pos, inward) in found {
+        if out.len() >= want {
+            break;
+        }
+        if out.iter().all(|site| site.pos.distance(pos) >= SPACING) {
+            let (mineral, depth) = (ores.mineral(pos), ores.depth(pos));
+            out.push(Site {
+                pos,
+                inward,
+                mineral,
+                depth,
+            });
+        }
+    }
+    out
 }

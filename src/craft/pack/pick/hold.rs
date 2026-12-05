@@ -1,13 +1,16 @@
 //! Breaking with the left mouse button held, as in Minecraft: aimed at a rock, a tree or the
-//! ground, the robot strikes it blow after blow while the button stays down, and each blow that
-//! lands breaks a piece off, chops or digs. The wind-up of each blow is its progress. With bare
-//! hands, a tool slung on the back, a pickaxe or a hammer it breaks; an axe chops a tree. A drawn
-//! weapon or a held gun is offered nothing to break, so the button swings or fires as before.
+//! ground, the robot strikes it blow after blow while the button stays down. Each blow that lands
+//! cracks stone and ground, and the one that breaks it takes a piece off or digs; a tree is chopped.
+//! The wind-up of each blow is its progress. With bare hands, a tool slung on the back, a pickaxe or
+//! a hammer it breaks; an axe chops a tree. A drawn weapon or a held gun is offered nothing to
+//! break, so the button swings or fires as before.
 
 use bevy::prelude::*;
 
 use super::aim::Aim;
-use super::dig::{Below, dug_cm};
+use super::dig::dig_power;
+use super::strike::{Below, named};
+use super::tier::breaker;
 use super::{Forage, HarvestTarget, Knock};
 use crate::craft::Pack;
 use crate::craft::build::Figure;
@@ -76,15 +79,21 @@ pub(crate) fn gather(
     match mark {
         Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
         Mark::Harvest(HarvestTarget::Ground) => {
-            interact.dug(Verb::Stone, "ground", dug_cm(at, &below))
+            let (thing, down) = named(at, &below, dig_power(breaker(&held)).0);
+            interact.dug(Verb::Stone, thing, down)
         }
         Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),
     }
     if !(interact.digs() && buttons.pressed(PRIMARY)) {
         return;
     }
-    match mark {
-        Mark::Rock(rock) => _ = knocks.write(Knock { rock, at }),
-        Mark::Harvest(target) => _ = forages.write(Forage { target, at }),
-    }
+    let target = match mark {
+        Mark::Rock(rock) => {
+            knocks.write(Knock { rock, at });
+            return;
+        }
+        Mark::Harvest(HarvestTarget::Ground) => HarvestTarget::Face,
+        Mark::Harvest(target) => target,
+    };
+    forages.write(Forage { target, at });
 }

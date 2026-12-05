@@ -12,8 +12,8 @@ use bevy::prelude::*;
 use super::explored::Explored;
 use super::level::Level;
 use super::raster::{Rasters, Tiles, tile_layer};
+use super::screen::ChartLayer;
 use super::surface::{PlanetSheet, Surface};
-use crate::computer::ChartLayer;
 use crate::ui::{Role, text, theme};
 
 /// Tone of the flat map where its picture is clear: while it is not painted yet, and wherever
@@ -84,7 +84,7 @@ fn note() -> impl Bundle {
         ..default()
     };
     let words = Node {
-        max_width: px(crate::computer::ROOM),
+        max_width: px(theme::span(4)),
         padding: UiRect::axes(px(theme::S3), px(theme::S2)),
         ..default()
     };

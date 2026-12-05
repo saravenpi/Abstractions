@@ -4,11 +4,14 @@
 use bevy::math::{Rect, Vec2};
 
 use super::chart::span;
-use super::draw::side;
-use super::labels::{BAR, GLYPH, MOST_LABELS, Plea, around, place, priority, room, scale_bar};
-use super::layout::LINE_HEIGHT;
+use super::labels::{BAR, GLYPH, MOST_LABELS, Plea, around, place, room, scale_bar};
+use super::map::side;
 use super::*;
+use crate::ui::Role;
 use crate::universe::{BodyId, GalaxyId, StarId, Universe};
+
+/// Height in pixels of one line of a label.
+const LINE_HEIGHT: f32 = Role::Small.line();
 
 /// A name takes the room of its characters to the right of its mark, centred on its height.
 #[test]
@@ -60,22 +63,6 @@ fn the_lower_priority_label_steps_aside() {
     let left = place(&[at(0.0, 0.0)], &mut Vec::new(), (MOST_LABELS, west));
     assert!(left[0].unwrap().max.x <= 0.0);
     assert!(kept(&[]).is_empty());
-}
-
-/// A label matters most under the cursor or the pointer, then on the destination, then on a
-/// visited place.
-#[test]
-fn labels_rank_by_importance() {
-    let ranks = [
-        (true, true, false),
-        (false, true, true),
-        (false, false, true),
-    ];
-    assert_eq!(
-        ranks.map(|(under, chosen, seen)| priority(under, chosen, seen)),
-        [0, 1, 2]
-    );
-    assert_eq!(priority(false, false, false), 3);
 }
 
 /// However many names ask for room, no more than the cap are drawn.

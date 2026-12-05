@@ -3,21 +3,29 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::limit::refusal;
+use super::limit::{kept, refusal, sealed};
+use super::mode::{Shaping, thud};
+use super::stance::{Stance, gated};
+use super::strike::{host, struck};
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
+use super::tunnel::tunnel;
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
-use crate::craft::matter::{Mineral, Stuff};
+use crate::craft::ground::Spill;
+use crate::craft::matter::Mineral;
+use crate::craft::pack::Notice;
 use crate::craft::pack::tune::{NOTICE, PIECE_SPEED};
-use crate::craft::pack::{Notice, Pack};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
+use crate::home::Base;
 use crate::space::{Anchor, Location, up};
 use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
-use crate::world::rocks::mined_vein;
+use crate::world::rocks::vein_mineral;
+use crate::world::vox::tune::START_DEPTH;
+use crate::world::vox::{Vox, worn_words};
 
 /// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
 /// deeper and yields more.
@@ -31,13 +39,11 @@ pub fn dig_power(breaker: Breaker) -> (f32, u16) {
 
 /// Samples the underground mineral vein struck at `(pos_m, total_depth)`, falling back to surface rock.
 pub fn dug_mineral(record: &PlanetRecord, seed: u64, pos_m: DVec3, total_depth: f32) -> Mineral {
-    mined_vein(record, seed, pos_m, total_depth)
-        .or_else(|| Mineral::SURFACE.into_iter().find(|m| m.lies_on(record)))
-        .unwrap_or(Mineral::Basalt)
+    vein_mineral(record, seed, pos_m, total_depth).unwrap_or_else(|| host(record))
 }
 
 /// Returns dirt and mineral flecks flung out of a fresh dig hole.
-fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
+pub(super) fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
     let (u, v) = up_dir.any_orthonormal_pair();
     let stone_tone = mineral.linear();
     std::array::from_fn(|k| {
@@ -60,7 +66,7 @@ fn dig_clods(mineral: Mineral, at: Vec3, up_dir: Vec3) -> [Fling; 4] {
 }
 
 /// Emits a deflected dig impact and the HUD words `line` that say why the dig failed.
-fn reject_dig(
+pub(super) fn reject_dig(
     at: Vec3,
     (mineral, line): (Mineral, String),
     (tool, joules): (Body, f32),
@@ -83,11 +89,16 @@ fn reject_dig(
     *notice = Notice { line, left: NOTICE };
 }
 
-/// Stamps one crater, samples an underground ore vein, and deposits discrete chunks in `pack`.
+/// Digs the ground at `at`: a deep dig carves a voxel region, any other stamps one crater, whose
+/// direction is rounded to the `f32` the network carries so every player holds the same stamp. Ground
+/// dug to its cap refuses the dig and says why, and so does a deep dig beside a cave mouth. The depth
+/// gate is lifted for bare hands that dig up from soles `soles` metres from the centre of the
+/// planet, see [`gated`]. Spills the stone the blow struck, as [`struck`] reads it, on the ground as
+/// a heap.
 pub(super) fn dig_ground(
-    at: Vec3,
+    (at, soles): (Vec3, Option<f64>),
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
-    (pack, digs): (&mut Pack, &mut Digs),
+    (spills, digs, vox): (&mut MessageWriter<Spill>, &mut Digs, Option<&mut Vox>),
     (dug_tx, sounds, flings, notice): (
         &mut MessageWriter<TerrainDug>,
         &mut MessageWriter<Impact>,
@@ -97,100 +108,99 @@ pub(super) fn dig_ground(
 ) {
     let (depth, want_chunks) = dig_power(breaker(held));
     let pos_m = anchor.to_frame(at);
-    let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
-    let cur_depth = digs.depth_at(location.body, dir, globe.radius());
-    let have = tool_tier(held);
-    let mineral = dug_mineral(
-        globe.record(),
-        globe.seed(),
-        dir * globe.radius(),
-        cur_depth + depth,
-    );
-    if let Some(line) = refusal(cur_depth, have, mineral_tier(mineral)) {
+    let hit = struck(globe, digs, (location.body, pos_m), depth);
+    let (deep, mineral) = (hit.deep, hit.mineral);
+    let near_mouth = || sealed(terrain, pos_m, deep + depth > START_DEPTH).map(str::to_string);
+    let gate = gated(deep, pos_m, breaker(held), soles);
+    let barred = refusal(gate, tool_tier(held), mineral_tier(mineral)).or_else(near_mouth);
+    if let Some(line) = barred {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
     }
-    let stamp = DigStamp {
-        planet: location.body,
-        dir: dir.to_array(),
-        radius: DIG_RADIUS,
-        depth,
-    };
-    digs.push(stamp);
-    dug_tx.write(TerrainDug(stamp));
-    let stuff = Stuff::Mineral(mineral);
-    let room = pack.room_for(&stuff);
-    let grant = want_chunks.min(room.min(u32::from(u16::MAX)) as u16);
-    let added = if grant > 0 {
-        pack.add_stack(stuff, mineral.material(), grant)
-    } else {
-        0
-    };
-    if added > 0 {
-        *notice = Notice::of(&stuff, f32::from(added) * stuff.unit_mass());
-    } else {
-        notice.line = "Pack full!".to_string();
-        notice.left = NOTICE;
+    let dig = (location.body, pos_m, depth);
+    let carved = vox.map_or(Ok(false), |vox| tunnel(globe, dig, deep, vox, digs));
+    if let Err(why) = carved {
+        let line = worn_words(why).to_string();
+        reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
+        return;
     }
-    let (tool, joules) = striker(held, &place);
-    let mat = mineral.material();
-    sounds.write(Impact {
+    if carved != Ok(true) {
+        let stamp = DigStamp {
+            planet: location.body,
+            dir: pos_m.normalize_or(DVec3::Y).as_vec3().as_dvec3().to_array(),
+            radius: DIG_RADIUS,
+            depth,
+        };
+        digs.push(stamp);
+        dug_tx.write(TerrainDug(stamp));
+    }
+    spills.write(Spill {
         at,
-        joules,
-        cut: false,
-        outer: Outer::Ground,
-        struck: Body {
-            stiffness: mat.stiffness,
-            mass: 40.0,
-        },
-        tool,
-        deflected: false,
+        stack: super::ore(mineral, want_chunks),
     });
-    let up_dir = up(anchor, at);
-    for clod in dig_clods(mineral, at, up_dir) {
+    sounds.write(thud(at, mineral, striker(held, &place)));
+    for clod in dig_clods(mineral, at, up(anchor, at)) {
         flings.write(clod);
     }
 }
 
-/// What the depth under the crosshair reads: the dig marks, the world, where the robot is and the
-/// anchor of render space, each missing while no world is loaded.
-pub(crate) type Below<'w> = (
-    Option<Res<'w, Digs>>,
-    Option<Res<'w, Terrain>>,
-    Option<Res<'w, Location>>,
-    Option<Res<'w, Anchor>>,
-);
-
-/// Returns how deep the ground at `at`, a point in render space, is dug, in centimetres, or
-/// nothing while no world is loaded.
-pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Option<u32> {
-    let (digs, terrain) = (digs.as_ref()?, terrain.as_ref()?);
-    let (location, anchor) = (location.as_ref()?, anchor.as_ref()?);
-    let dir = anchor.to_frame(at).normalize_or(DVec3::Y);
-    let depth = digs.depth_at(location.body, dir, terrain.globe().radius());
-    Some((depth.max(0.0) * 100.0).round() as u32)
+/// Refuses a dig at `at` on ground no dig opens, with the `words` that say why: the blow glances off
+/// and the HUD says them.
+fn refuse_kept(
+    at: Vec3,
+    (terrain, _, held, anchor): (&Terrain, &Location, &Held, &Anchor),
+    words: &str,
+    (sounds, notice): (&mut MessageWriter<Impact>, &mut Notice),
+) {
+    let globe = terrain.globe();
+    let place = Place::on(globe.gravity(), globe.record());
+    let mineral = dug_mineral(globe.record(), globe.seed(), anchor.to_frame(at), 0.0);
+    let told = (mineral, words.to_string());
+    reject_dig(at, told, striker(held, &place), sounds, notice);
 }
 
-/// ECS system handling `Foraged` ground dig strikes.
+/// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base, on the rock of a
+/// cave or, for a dig that carves, beside a cave mouth is refused; a pick or a hammer in block or
+/// level mode makes its shaped dig, anything else digs freeform, and bare hands whatever the depth
+/// when they dig up from the soles of the robot.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
-    (mut pack, mut digs): (ResMut<Pack>, ResMut<Digs>),
+    (mut spills, mut digs, mut vox): (MessageWriter<Spill>, ResMut<Digs>, Option<ResMut<Vox>>),
     (mut dug_tx, mut sounds, mut flings, mut notice): (
         MessageWriter<TerrainDug>,
         MessageWriter<Impact>,
         MessageWriter<Fling>,
         ResMut<Notice>,
     ),
+    (mut shaping, base, stance): (Shaping, Option<Res<Base>>, Stance),
 ) {
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
+            let scene = (&*terrain, &*location, &*held, &*anchor);
+            let (pos, shaped) = (anchor.to_frame(ev.at), !shaping.free(&held));
+            let barred = kept(base.as_deref(), (&*terrain, location.body), pos)
+                .or_else(|| sealed(&terrain, pos, shaped));
+            if let Some(words) = barred {
+                refuse_kept(ev.at, scene, words, (&mut sounds, &mut notice));
+                continue;
+            }
+            if shaped {
+                let told = (&mut sounds, &mut flings, &mut *notice);
+                shaping.dig(
+                    ev.at,
+                    scene,
+                    (&mut spills, &*digs, vox.as_deref_mut()),
+                    told,
+                );
+                continue;
+            }
             dig_ground(
-                ev.at,
-                (&terrain, &location, &held, &anchor),
-                (&mut pack, &mut digs),
+                (ev.at, stance.soles(&anchor)),
+                scene,
+                (&mut spills, &mut digs, vox.as_deref_mut()),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),
             );
         }

@@ -39,7 +39,7 @@ fn every_stat_label_fits_its_column() {
         reach: 1.0,
         speed: 1.0,
         depth: 1.0,
-        life: 1.0,
+        life: Some(1.0),
     };
     let intents = [Intent::Cut, Intent::Pierce, Intent::Crush, Intent::Throw];
     let tools = intents

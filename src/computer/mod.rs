@@ -1,61 +1,44 @@
-//! The board computer: the atlas of discovered systems and galaxies, fast travel, and the map
-//! screen that shows them from a planet out to the universe.
+//! The board computer: the atlas of discovered systems and galaxies, the course and fast
+//! travel, the rows of each level of the map and the pieces a chart is drawn with. The map
+//! screen itself is `crate::map::screen`.
 
 mod arrow;
 mod atlas;
 mod board;
 mod chart;
-mod chrome;
 mod coast;
 mod course;
 mod detail;
-mod draw;
 mod empty;
-mod face;
 mod facts;
 mod feel;
 mod format;
-mod gaps;
 mod giant;
-mod glide;
 mod go;
 mod groups;
 mod hand;
-mod header;
-mod hold;
 mod home;
-mod hover;
-mod keys;
 mod labels;
-mod layout;
-mod legend;
 mod lens;
 mod locate;
 mod map;
 mod moons;
-mod names;
 mod odds;
 mod open;
 mod orbits;
-mod pointer;
-mod readout;
-mod results;
 mod reveal;
-mod rim;
 mod route;
 mod rows;
 mod scale;
 mod scene;
 mod season;
-mod section;
-mod semantic;
 mod show;
 pub(crate) mod sift;
+mod stones;
 mod tab;
 mod track;
 mod trip;
 mod typing;
-mod view;
 mod words;
 
 #[cfg(test)]
@@ -71,9 +54,7 @@ mod tests_detail;
 #[cfg(test)]
 mod tests_feel;
 #[cfg(test)]
-mod tests_fit;
-#[cfg(test)]
-mod tests_focus;
+pub(crate) mod tests_fit;
 #[cfg(test)]
 mod tests_giant;
 #[cfg(test)]
@@ -89,8 +70,6 @@ mod tests_labels;
 #[cfg(test)]
 mod tests_lens;
 #[cfg(test)]
-mod tests_lists;
-#[cfg(test)]
 mod tests_moons;
 #[cfg(test)]
 mod tests_nav;
@@ -99,27 +78,19 @@ mod tests_odds;
 #[cfg(test)]
 mod tests_panel;
 #[cfg(test)]
-mod tests_pointer;
+pub(crate) mod tests_rig;
 #[cfg(test)]
-mod tests_rig;
-#[cfg(test)]
-mod tests_rim;
+mod tests_rows;
 #[cfg(test)]
 mod tests_scale;
 #[cfg(test)]
-mod tests_screen;
-#[cfg(test)]
-mod tests_semantic;
-#[cfg(test)]
 mod tests_sift;
+#[cfg(test)]
+mod tests_stones;
 #[cfg(test)]
 mod tests_tables;
 #[cfg(test)]
 mod tests_trip;
-#[cfg(test)]
-mod tests_wheel;
-#[cfg(test)]
-mod tests_width;
 #[cfg(test)]
 mod tests_words;
 
@@ -127,45 +98,40 @@ pub use crate::ui::units::distance;
 pub use arrow::{arrow, bearing};
 pub use atlas::Atlas;
 pub use board::{Board, VISIBLE_ROWS};
-pub use chart::{Dot, FILL, GRID, chart, hit, mark, span};
-pub use coast::keyed;
+pub use chart::{Dot, FILL, GRID, chart, flat, mark, span};
+pub use coast::{KEY_SPEED, keyed};
 pub use course::{
-    Act, Ask, FLY_HOME, HERE, NO_PLACE, Press, arrival, card_line, hud_line, press, running,
-    status_line,
+    Ask, FLY_HOME, HERE, NO_PLACE, Press, arrival, card_line, hud_line, press, running, status_line,
 };
-pub use draw::side;
+pub use detail::{Card, Row, card};
+pub use empty::empty;
+pub use facts::planet as record;
 pub use go::Go;
-pub use hand::{Hand, KEY_ZOOM, swipe, to_map, turn, zoom_keys};
+pub use hand::{
+    DOUBLE_CLICK, Hand, KEY_ZOOM, REACH, RESET_KEY, SLOP, ZOOM_STEP, swipe, to_map, turn, zoom_keys,
+};
 pub use home::{arranged, beacon, homes, homeward, pinned, tab_of, toward};
-pub use labels::{Plea, place, priority, room, scale_bar};
-pub use layout::{GLYPH, LIST_ROW, ROOM, clear_of_bands};
-pub use legend::{NorthArrow, ScaleBar, ScaleText};
+pub use labels::{MOST_LABELS, Plea, place, room, scale_bar};
 pub use lens::{Lens, MAX_ZOOM};
 pub use locate::{body_point, here, ship_position, target_position, whereabouts};
-pub use map::{ChartLayer, Field, SIZE, Sheet, body, field, frame, name, ring, ship, spot};
-pub use moons::{MOON_STEP, MOON_ZOOM, is_moon, seen};
+pub use map::{SIZE, body, frame, label_at, ring, side, spot};
+pub use moons::{MOON_STEP, MOON_ZOOM, host, is_moon, seen};
+pub use odds::Odds;
 pub use open::Computer;
-pub use orbits::satellites;
-pub use pointer::{
-    DOUBLE_CLICK, MapView, REACH, RESET_KEY, SLOP, ZOOM_STEP, aboard, aimed, selected, tap,
-};
-pub use readout::PlaceCard;
+pub use orbits::{circle, satellites};
 pub use reveal::{HOME_NEIGHBOURS, REVEAL_CELLS, REVEAL_LY};
-pub use rim::{APART, home_row, rank, rim, spread};
 pub use route::{
     Block, Cancel, Destination, Engage, HOME_LABEL, Homeward, Keys, RouteStatus, Target,
 };
 pub use rows::{Line, View};
-pub use scale::{ship_dot, system_point};
+pub use scale::ship_dot;
+pub use scene::Scene;
 pub use season::{climate_line, direction};
-pub use section::{heading, heading_row, row_node};
-pub use semantic::{DIVE, entry};
-pub use sift::Sort;
+pub use sift::{Sort, type_into};
 pub use tab::Tab;
 pub use track::Known;
 pub use trip::{pace, same_galaxy, trip_seconds};
 pub use typing::Typing;
-pub use view::{Area, SearchBox, Slot};
 pub use words::temperature;
 
 use bevy::prelude::*;
@@ -186,12 +152,6 @@ pub(super) fn logic(app: &mut App) {
 
 /// Registers the computer resources and systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((
-        logic,
-        open::plugin,
-        hand::plugin,
-        keys::plugin,
-        pointer::plugin,
-        show::plugin,
-    ));
+    app.init_resource::<Typing>()
+        .add_plugins((logic, open::plugin, hand::plugin, show::plugin));
 }

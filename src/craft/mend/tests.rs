@@ -1,15 +1,16 @@
-//! Tests of mending: the grammar of a field patch, the cap on it and the reach of the repair station.
+//! Tests of mending: the grammar of a field patch, its cost, the cap on it, the wait between two and
+//! the reach of the repair station.
 
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::field::{patch, refusal, supply};
+use super::field::{patch, refusal, setting, supply};
 use super::station::at_station;
-use super::tune::PATCH_CAP;
+use super::tune::{BIND_MASS, PATCH_CAP, PLATE_MASS, SETTING};
 use crate::condition::{Condition, Part};
-use crate::craft::matter::Class;
+use crate::craft::matter::{Class, Mineral, UNIT_MASS};
 use crate::craft::pack::Pack;
-use crate::craft::stage::{pack, tissue};
+use crate::craft::stage::{pack, stone, tissue};
 use crate::home::Base;
 use crate::space::{Anchor, Frame};
 use crate::universe::BodyId;
@@ -102,4 +103,30 @@ fn mending_nothing_says_why() {
     body.mend(Part::ArmL, 0.85, 0.9);
     assert!(body.of(Part::ArmL) > PATCH_CAP);
     assert_eq!(refusal(&body).0, "A patch reaches no further");
+}
+
+/// A plate patch takes four units of hard stone, so three units of basalt patch nothing and four
+/// patch once and are gone; a joint takes one unit of binding.
+#[test]
+fn a_patch_costs_whole_units() {
+    assert!((PLATE_MASS - 4.0 * UNIT_MASS).abs() < 1e-6 && (BIND_MASS - UNIT_MASS).abs() < 1e-6);
+    let mut body = Condition::default();
+    body.hurt(Part::Head, 1.0e6, true);
+    let mut few = Pack::default();
+    few.stow(stone(Mineral::Basalt, 3.0 * UNIT_MASS), f32::INFINITY);
+    assert_eq!(patch(&mut body, &mut few), None);
+    let mut enough = Pack::default();
+    enough.stow(stone(Mineral::Basalt, 4.0 * UNIT_MASS), f32::INFINITY);
+    assert_eq!(patch(&mut body, &mut enough), Some(Part::Head));
+    assert_eq!(patch(&mut body, &mut enough), None);
+}
+
+/// A patch sets for three seconds: none sets before the first, the next is refused one second
+/// after it and goes on once the three seconds have passed.
+#[test]
+fn a_patch_sets_before_the_next() {
+    assert!((SETTING - 3.0).abs() < 1e-6);
+    assert!(!setting(None, 0.0));
+    assert!(setting(Some(10.0), 11.0));
+    assert!(!setting(Some(10.0), 13.0));
 }

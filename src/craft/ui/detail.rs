@@ -1,5 +1,5 @@
 //! Focused pack item details: what the selected tool or material stack is, its mass and share of
-//! the pack load, its condition and joint life when it is a tool, and four property bars.
+//! the pack load, the condition and the life of its edge when it is a tool, and four property bars.
 
 use bevy::prelude::*;
 
@@ -23,7 +23,7 @@ const ZERO_SHEET: Sheet = Sheet {
     reach: 0.0,
     speed: 0.0,
     depth: 0.0,
-    life: 0.0,
+    life: None,
 };
 
 /// Details of the focused row of the pack, shown beside the list.
@@ -41,9 +41,9 @@ pub struct Detail {
     pub shape: Shape,
     /// Its material icon, when it is a stack.
     pub icon: Option<Icon>,
-    /// Remaining condition, 0 broken to 1 new, when it is a tool.
+    /// What is left of its edge, 0 dull to 1 fresh, when it is a tool with an edge.
     pub condition: Option<f32>,
-    /// Blows the weakest joint lasts, when it is a tool.
+    /// Blows its edge lasts, when it is a tool with an edge.
     pub life: Option<f32>,
     /// Hotbar slot number, 1 to 6, when it is a slotted tool.
     pub slot: Option<usize>,
@@ -79,7 +79,7 @@ fn tool_detail(item: &Item, line: &Line, place: &Place, load_share: f32) -> Deta
         shape: line.shape,
         icon: line.icon,
         condition: line.wear.map(|w| (1.0 - w).clamp(0.0, 1.0)),
-        life: Some(blows(numbers.life)),
+        life: numbers.life.map(blows),
         slot: line.slot,
         gauges: gauges(&numbers, item.intent()),
     }
@@ -151,7 +151,8 @@ fn header(shown: &Detail) -> impl Bundle {
     )
 }
 
-/// Spawns the mass, load share and optional tool condition lines under `parent`.
+/// Spawns the mass and load share under `parent`, then the line of a tool: the condition of its
+/// edge and its hotbar slot.
 fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
     let pct = fixed(shown.load_share * 100.0, 0);
     let mass = format!("{} kg, {pct} % of load", fixed(shown.mass, 2));
@@ -159,23 +160,9 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
         text(mass, Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     ));
-    let Some(cond) = shown.condition else {
-        return;
-    };
-    let color = match cond {
-        c if c < 0.25 => theme::DANGER,
-        c if c < 0.50 => theme::WARN,
-        _ => theme::TEXT_2,
-    };
-    let life = fixed(shown.life.unwrap_or(0.0), 0);
-    let words = match shown.slot {
-        Some(slot) => format!(
-            "Condition {}%, {life} blows, #{slot}",
-            fixed(cond * 100.0, 0)
-        ),
-        None => format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0)),
-    };
-    parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
+    if let Some((words, color)) = super::worn::line(shown) {
+        parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
+    }
 }
 
 /// Returns one property bar row for `gauge`: label, meter and value on one small line, the label

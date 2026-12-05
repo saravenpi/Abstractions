@@ -141,20 +141,11 @@ fn paint_cell(
     pair
 }
 
-/// Adds the triangles and skirts of `patch` to `mesh`, asking `cell_at(i, j)` for the biome of each cell,
+/// Adds the triangles and skirts of a patch to `mesh`, asking `cell_at(i, j)` for the biome of each cell,
 /// the biome dithered for each of its two triangles, its channel bed and its reading, and `turf(i, j)`,
-/// when given, for the wrapped chart position of each vertex and how thick the turf grows there.
-pub fn fill(
-    mesh: &mut FlatMesh,
-    patch: &Patch,
-    look: (Style, Option<Turf>),
-    cell_at: &dyn Fn(usize, usize) -> Cell,
-) {
-    fill_to(mesh, (patch, None), look, cell_at);
-}
-
-/// Adds the triangles and skirts of a patch to `mesh` as [`fill`] does, and gives every vertex the
-/// shape the morph of the patch, when it has one, draws it with on the parent of its node: the skirts
+/// when given, for the wrapped chart position of each vertex and how thick the turf grows there. Gives
+/// every vertex the shape the morph of the patch, when it has one, draws it with on the parent of its
+/// node: the skirts
 /// move with the edge they hang from and keep their light. Returns the colours of the two triangles
 /// of every cell, cell `(i, j)` at `i * n + j`.
 pub fn fill_to(

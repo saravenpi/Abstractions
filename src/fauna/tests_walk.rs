@@ -11,7 +11,7 @@ use super::tune::{MOST, NEAR, NEAR_SLACK};
 use super::walk::{close, walk};
 use super::want::Lead;
 use crate::life::body::Locomotion;
-use crate::world::Terrain;
+use crate::world::{Solid, Terrain};
 
 /// Returns the locomotion of the species of `beast` on the planet of `terrain`.
 fn moves(terrain: &Terrain, beast: &Beast) -> Option<Locomotion> {
@@ -92,10 +92,11 @@ fn cached_ground_is_the_drawn_ground() {
     let (app, _) = app(true);
     let terrain = app.world().resource::<Terrain>();
     let heights = super::ground::Heights::default();
+    let solid = Solid::new(terrain, None, None);
     for round in 0..2 {
         for k in 0..400 {
             let (x, z) = (k as f32 * 0.37 - 70.0, (k * 7 % 400) as f32 * 0.29 - 55.0);
-            let gap = (heights.mesh(terrain, x, z) - terrain.mesh_height(x, z)).abs();
+            let gap = (heights.mesh(&solid, x, z) - terrain.mesh_height(x, z)).abs();
             assert!(gap < 1e-3, "round {round}: {gap} m at {x}, {z}");
         }
     }

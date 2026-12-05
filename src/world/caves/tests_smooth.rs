@@ -24,7 +24,7 @@ const BEND: f32 = 45.0;
 fn tubes(terrain: &Terrain, plan: &CavePlan) -> (Body, Rim) {
     let frame = Frame::at(terrain, plan.entry_xz);
     let lip = rim(terrain, plan, &frame);
-    let built = body(plan, &lip, &Ores::new(terrain.globe(), &frame, plan));
+    let built = body(plan, &lip, &Ores::new(terrain, &frame));
     (built, lip)
 }
 

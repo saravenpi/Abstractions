@@ -69,7 +69,7 @@ pub fn stomps(
 ) {
     for (entity, wave) in &waves {
         commands.entity(entity).insert(Felt);
-        let cave = chamber(&beasts, &wave.spot);
+        let cave = chamber(beasts.iter(), &wave.spot);
         let foot = floor_or(cave.as_ref(), wave.centre, |at| {
             wave.spot.ground(&terrain, at)
         });

@@ -70,7 +70,11 @@ fn classify(world: &TraceWorld, (from, at): (Vec3, Vec3), own: Entity) -> (Struc
     if hit.is_some_and(|e| world.stones.contains(e)) {
         return (Struck::Rock(STONE), at);
     }
-    let land = world.land.0.as_deref().zip(world.land.1.as_deref());
+    let land = world
+        .land
+        .0
+        .as_deref()
+        .zip(world.land.1.as_ref().map(|land| land.solid().terrain()));
     match land {
         Some(land) if hit.is_none() || grounded(land, at) => ground(land, at),
         Some(_) => (Struck::Metal, at),
@@ -85,7 +89,7 @@ pub fn flesh(world: &TraceWorld, victim: Entity) -> Struck {
     let shown = world.settings.as_deref().is_none_or(|s| s.gameplay.blood);
     let beast = world.beasts.get(victim).ok();
     let blood = beast
-        .zip(world.land.1.as_deref())
+        .zip(world.land.1.as_ref().map(|land| land.solid().terrain()))
         .and_then(|(beast, terrain)| {
             let life = terrain.globe().life()?;
             let species = life.species.get(usize::from(beast.index))?;

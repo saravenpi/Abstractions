@@ -48,7 +48,7 @@ fn a_tool_comes_back_as_it_went() {
     assert_eq!(ground.put(record(&thing, 0.0), thing, &mut pack), None);
     let lies = ground.pile.lying[0].clone();
     assert!((lies.mass - item.mass()).abs() < 1e-6);
-    assert_eq!(lies.wear, item.worn(&earth()).0);
+    assert_eq!(lies.wear, item.worn(&earth()).unwrap_or(0.0));
     ground
         .reach(lies.id, 25.0, (&mut pack, &mut shed))
         .expect("taken");

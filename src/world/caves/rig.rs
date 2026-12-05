@@ -93,7 +93,7 @@ pub(super) fn sharing(tris: &[Tri], a: Vec3, b: Vec3) -> usize {
 pub(super) fn shell(terrain: &Terrain, plan: &CavePlan) -> (Rim, Vec<Tri>, Collider) {
     let frame = Frame::at(terrain, plan.entry_xz);
     let lip = rim(terrain, plan, &frame);
-    let built = build_cave_shell(plan, &lip, &Ores::new(terrain.globe(), &frame, plan));
+    let built = build_cave_shell(plan, &lip, &Ores::new(terrain, &frame));
     (lip, triangles(&built.mesh), built.collider)
 }
 

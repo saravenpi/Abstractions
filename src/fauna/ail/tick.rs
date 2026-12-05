@@ -11,7 +11,6 @@ use crate::combat::Ailing;
 use crate::combat::ail::size;
 use crate::craft::matter::Grade;
 use crate::fauna::attack::{break_off, stagger, steered};
-use crate::fauna::senses::Health;
 use crate::fauna::{Attacking, Beast, BossMind, Dead, Grit, Herds, RemoteFauna, slay};
 use crate::space::Clock;
 use crate::world::Terrain;
@@ -67,10 +66,10 @@ fn calm(
     }
 }
 
-/// Returns the joules a second `ail` drains from an animal of `mass` kilograms: its share of the
-/// health of an ordinary body of that mass, without the extra health of a boss, cut by its size.
-pub fn loss(ail: &Ailing, mass: f32) -> f32 {
-    ail.drain() * size(mass) * Health::of(mass).max
+/// Returns the joules a second `ail` drains from an animal of `mass` kilograms and `full` joules of
+/// health when unhurt: its share of that health, cut by its size.
+pub fn loss(ail: &Ailing, mass: f32, full: f32) -> f32 {
+    ail.drain() * size(mass) * full
 }
 
 /// Returns the mass of `beast` in kilograms, from its species on the planet of `terrain`.
@@ -88,8 +87,9 @@ pub fn tick(mut commands: Commands, mut sick: Sick, mut ill: Ill) {
     let grit = sick.grit.as_deref().map_or(1.0, |grit| grit.0);
     for (entity, mut beast, mut ail, attack, mind) in &mut ill {
         let steers = steered(&beast, sick.remote.as_deref());
-        let full = ail.drain() * beast.wits.health.max;
-        let lost = mass_of(&sick.terrain, &beast).map_or(full, |kg| loss(&ail, kg));
+        let full = beast.wits.health.max;
+        let whole = ail.drain() * full;
+        let lost = mass_of(&sick.terrain, &beast).map_or(whole, |kg| loss(&ail, kg, full));
         let killed = beast.wits.health.hurt(lost * dt);
         if steers {
             calm(&mut beast, &ail, (attack, mind), grit);

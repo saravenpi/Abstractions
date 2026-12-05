@@ -32,7 +32,7 @@ pub use self::save::{load, store};
 pub use self::stand::Stand;
 pub use self::stone::{Mineral, mineral_of};
 pub use self::taken::{Quarry, Taken};
-pub use self::veins::mined_vein;
+pub use self::veins::{Vein, mined_vein, vein_mineral};
 pub use super::propmesh::Plant;
 use super::props::extent;
 use crate::universe::BodyId;
@@ -79,6 +79,16 @@ impl Rock {
     /// nothing for a prop that gives no stone.
     pub fn stone(&self) -> Option<Mineral> {
         self.stone.or_else(|| mineral_of(self.plant))
+    }
+
+    /// Returns the most mass in kilograms the rock gives before it is gone: [`tune::NODE_MAX`] for a
+    /// crystal or a mineral node, which carry their own ore, and [`tune::QUARRY_MAX`] for a rock prop.
+    pub fn most(&self) -> f32 {
+        if self.stone.is_some() {
+            tune::NODE_MAX
+        } else {
+            tune::QUARRY_MAX
+        }
     }
 
     /// Returns the mass in kilograms of the rock at the size it is drawn, when its stone weighs

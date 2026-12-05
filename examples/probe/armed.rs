@@ -46,7 +46,7 @@ pub fn open_cliff_armed(world: &mut World, _: &mut Notes, frame: u32) -> Act {
 }
 
 /// Returns the first hotbar slot that holds a gun, and the id of that gun.
-fn gun_slot(pack: &Pack) -> Option<(usize, u32)> {
+pub fn gun_slot(pack: &Pack) -> Option<(usize, u32)> {
     let gun = |(slot, entry): (usize, &Option<SlotEntry>)| match entry {
         Some(SlotEntry::Gun(id)) => Some((slot, *id)),
         _ => None,
@@ -56,7 +56,7 @@ fn gun_slot(pack: &Pack) -> Option<(usize, u32)> {
 
 /// Puts a loaded gun of `kind` in the hotbar: the first gun there turned into that kind, or else a
 /// new one kept in the first free slot. Returns false when no slot of the hotbar takes it.
-fn arm(world: &mut World, kind: GunKind) -> bool {
+pub fn arm(world: &mut World, kind: GunKind) -> bool {
     let mut pack = world.resource_mut::<Pack>();
     if gun_slot(&pack).is_none() {
         pack.keep_gun(kind, Mineral::Ironstone);
@@ -75,7 +75,7 @@ fn arm(world: &mut World, kind: GunKind) -> bool {
 
 /// Takes the gun out of the hotbar and the pack again, so the stages after this one find the hands
 /// as they were.
-fn disarm(world: &mut World) {
+pub fn disarm(world: &mut World) {
     let mut pack = world.resource_mut::<Pack>();
     if let Some((slot, id)) = gun_slot(&pack) {
         pack.grid[slot] = None;

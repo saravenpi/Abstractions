@@ -39,7 +39,7 @@ pub(super) const PICKS: &[Blueprint] = &[
     ),
     pick(
         ("pickaxe_copper", "Copper pickaxe"),
-        "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m.",
+        "Tier 2. Breaks siderite, the meteoric iron in veins from 2 m down, and digs to 4.5 m.",
         &[sticks(3), ore(Mineral::Copper, 3)],
     ),
     pick(
@@ -49,17 +49,17 @@ pub(super) const PICKS: &[Blueprint] = &[
     ),
     pick(
         ("pickaxe_corundum", "Corundum pickaxe"),
-        "Tier 4. Breaks moissanite and lonsdaleite and digs to 8.5 m.",
+        "Tier 4. Breaks moissanite, not lonsdaleite, and digs to 8.5 m.",
         &[sticks(3), ore(Mineral::Corundum, 3)],
     ),
     pick(
         ("pickaxe_moissanite", "Moissanite pickaxe"),
-        "Tier 5, the top of the ladder: breaks every stone and digs as deep as you go.",
+        "Tier 5, the top: breaks lonsdaleite and digs as deep as you go, to its veins from 9 m.",
         &[sticks(3), ore(Mineral::Moissanite, 3)],
     ),
     pick(
         ("pickaxe_lonsdaleite", "Lonsdaleite pickaxe"),
-        "Tier 5, the top of the ladder: breaks every stone and digs as deep as you go.",
+        "Tier 5, the top: breaks lonsdaleite and digs as deep as you go, to its veins from 9 m.",
         &[sticks(3), ore(Mineral::Lonsdaleite, 3)],
     ),
 ];

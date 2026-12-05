@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use crate::computer::SLOP;
 use crate::map::level::Level;
-use crate::map::pins::Pins;
+use crate::map::pins::{Pin, Pins};
 use crate::map::places::Places;
 use crate::map::surface::Surface;
 use crate::menus::{MarkerKind, MarkerPlace, Markers};
@@ -68,6 +68,23 @@ pub(in crate::map) fn pick(
         _ => None,
     };
     places.selected = at;
+}
+
+/// Returns the drawn marker that stands for the selected pin of `places`, so a pin picked in
+/// the list is drawn as the selected one on the map too.
+pub(in crate::map) fn listed(places: &Places, pins: &Pins, markers: &Markers) -> Option<usize> {
+    let wanted = places.selected?;
+    let stands = |pin: &Pin| {
+        let marker = pin.marker.and_then(|at| markers.0.get(at));
+        let own = marker.filter(|marker| marker.owner == 0);
+        let kept = own
+            .filter(|marker| matches!(marker.kind, MarkerKind::Waypoint | MarkerKind::Favourite));
+        match kept.map(|marker| marker.place) {
+            Some(MarkerPlace::Body(body, pos)) => places.at(body, pos) == Some(wanted),
+            _ => false,
+        }
+    };
+    pins.0.iter().position(stands)
 }
 
 #[cfg(test)]

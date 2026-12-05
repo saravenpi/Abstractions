@@ -52,8 +52,8 @@ fn a_pick_up_merges_hotbar_first_then_pack() {
 #[test]
 fn a_full_hotbar_sends_the_pick_up_to_the_pack() {
     let mut pack = Pack::default();
-    for at in 0..BAR_SLOTS {
-        pack.grid[at] = Some(of(Mineral::Basalt, 64));
+    for slot in pack.grid.iter_mut().take(BAR_SLOTS) {
+        *slot = Some(of(Mineral::Basalt, 64));
     }
     pack.grid[BAR_SLOTS] = Some(of(Mineral::Basalt, 64));
     pack.sync_views();

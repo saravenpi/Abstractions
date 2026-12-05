@@ -1,6 +1,7 @@
 //! The planet record in plain words: temperature, air, water, light, tilt and year.
 
 use crate::saves::play_time;
+use crate::ui::units::fixed;
 use crate::universe::{NO_AIR, PlanetClass, PlanetRecord, Water, Zone};
 
 use super::format::short;
@@ -62,6 +63,16 @@ pub const fn zone(zone: Zone) -> &'static str {
 /// Formats the tilt of a spin axis, given in radians, as whole degrees.
 pub fn tilt(radians: f64) -> String {
     format!("{} deg", radians.to_degrees().round() as i64)
+}
+
+/// Formats the length of a day: hours and minutes of play, or days with one decimal from two
+/// days up, where the hours of a slow turn no longer read as a length.
+pub fn day(seconds: f64) -> String {
+    if seconds < LONG_YEAR {
+        play_time(seconds)
+    } else {
+        format!("{} days", fixed(seconds / DAY, 1))
+    }
 }
 
 /// Formats the length of a year: hours and minutes of play, or whole days from two days up.

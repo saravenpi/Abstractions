@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use super::build::{Built, start, take_ready};
 use super::plan::{CavePortal, portals_near};
 use super::tune::{RESCAN_M, SPAWNS_PER_FRAME};
-use super::{ActiveCaves, Cavern, LoadedCave, lights, minerals, props};
+use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, lights, minerals, props};
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::sim::PlayerId;
@@ -56,10 +56,10 @@ fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
     active.scanned = None;
 }
 
-/// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider, its
-/// flora, its three lights and its mineral nodes. No geometry is made here.
+/// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider,
+/// marked as its rock, its flora, its lights and its mineral nodes. No geometry is made here.
 fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
-    let (shell_mat, _) = props::shared_materials(&mut s.active, &mut s.materials);
+    let shell_mat = props::shell_material(&mut s.active, &mut s.materials);
     let (pos, rot) = (built.frame.origin, built.frame.rot);
     let root = (
         Name::new("Cave"),
@@ -70,8 +70,9 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     let shell = (Mesh3d(s.meshes.add(built.shell)), MeshMaterial3d(shell_mat));
     let solid = (RigidBody::Static, built.collider);
     let layers = CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL);
+    let rock = (shell, solid, layers, CaveRock);
     s.commands
-        .spawn((shell, solid, layers, Transform::default(), ChildOf(root)));
+        .spawn((rock, Transform::default(), ChildOf(root)));
     let flora = Mesh3d(s.meshes.add(built.flora));
     let glow = MeshMaterial3d(s.materials.add(props::glow_material(built.glow)));
     s.commands

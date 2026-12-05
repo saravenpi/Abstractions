@@ -52,7 +52,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let plan = build_plan(terrain, portal);
     let frame = Frame::at(terrain, plan.entry_xz);
     let entry_planet = terrain.embed(plan.entry_xz.x, plan.entry_y, plan.entry_xz.y);
-    let ores = Ores::new(terrain.globe(), &frame, &plan);
+    let ores = Ores::new(terrain, &frame);
     let shell = build_cave_shell(&plan, &rim(terrain, &plan, &frame), &ores);
     let accent = cave_accent(terrain.globe(), &frame, &plan);
     let (flora, glow) = build_flora_mesh(&plan, accent);
@@ -103,7 +103,7 @@ pub fn take_ready(
     out
 }
 
-/// Returns one tiny triangle with the vertex layout of every cave mesh, positions, normals and
+/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals and
 /// colours, for the pipeline warm-up.
 pub fn speck() -> Mesh {
     Mesh::new(

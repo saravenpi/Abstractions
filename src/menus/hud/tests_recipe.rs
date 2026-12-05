@@ -19,7 +19,7 @@ fn pack(tracked: bool) -> Pack {
 }
 
 /// With no recipe tracked the tracker is empty; with the copper pickaxe tracked on a desert, the
-/// sticks are met and the copper says how deep it lies here.
+/// sticks are met and the copper says from how deep its veins run.
 #[test]
 fn the_tracker_says_where_the_missing_ore_lies() {
     let desert = worlds()
@@ -37,7 +37,7 @@ fn the_tracker_says_where_the_missing_ore_lies() {
     );
     let (words, met) = &lines[1];
     assert!(
-        !met && words.ends_with("0 / 3, dig 0.6 m down here"),
+        !met && words.ends_with("0 / 3, in veins from 0.6 m down"),
         "{words}"
     );
 }

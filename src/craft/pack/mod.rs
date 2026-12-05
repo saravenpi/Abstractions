@@ -3,6 +3,7 @@
 mod bag;
 mod bar;
 mod carry;
+mod edge;
 mod find;
 mod grid_move;
 mod grid_ops;
@@ -14,10 +15,13 @@ mod load;
 mod migrate;
 mod notice;
 mod pick;
+mod pour;
 mod save;
 mod slot;
 mod slots;
+mod timber;
 pub mod tune;
+mod veins;
 mod words;
 
 #[cfg(test)]
@@ -28,6 +32,8 @@ mod tests_bag;
 mod tests_carry;
 #[cfg(test)]
 mod tests_depth;
+#[cfg(test)]
+mod tests_edge;
 #[cfg(test)]
 mod tests_hold;
 #[cfg(test)]
@@ -42,6 +48,10 @@ mod tests_lend;
 mod tests_order;
 #[cfg(test)]
 mod tests_pick;
+#[cfg(test)]
+mod tests_timber;
+#[cfg(test)]
+mod tests_veins;
 
 pub use bar::{Bar, SLOTS};
 pub use carry::Carried;
@@ -52,11 +62,18 @@ pub use lend::{Lent, Out};
 pub use load::{Burden, capacity, pace};
 pub use notice::Notice;
 pub(crate) use notice::{fade, fading};
-pub use pick::{Forage, Foraged, HarvestTarget, Knock, Knocked};
-pub(crate) use pick::{chop::handle_chop, dig::handle_dig, hold::gather, split, tier};
+#[cfg(test)]
+pub(crate) use pick::limit;
+pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode, ore};
+pub(crate) use pick::{
+    chop::handle_chop, crack, debris, dig::handle_dig, hold::gather, jolt, picking, split::split,
+    tier,
+};
 pub(crate) use save::{load, store, weigh};
 pub use slot::{BAR_SLOTS, COLUMNS, GRID_SLOTS, MAX_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
-pub use words::{called, mineral_name, noun};
+pub(crate) use timber::plugin as timber;
+pub(crate) use veins::plugin as veins;
+pub use words::{called, capital, mineral_name, noun};
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};

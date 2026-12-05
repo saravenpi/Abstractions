@@ -10,6 +10,7 @@ pub mod armor;
 pub mod arms;
 pub mod build;
 pub mod chest;
+mod cues;
 pub mod fall;
 pub mod ground;
 pub mod gun;
@@ -20,6 +21,8 @@ pub mod model;
 pub mod pack;
 #[cfg(test)]
 mod stage;
+#[cfg(test)]
+mod tests_cues;
 #[cfg(test)]
 mod tests_two;
 #[cfg(test)]
@@ -51,16 +54,26 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<crate::audio::Impact>()
         .add_message::<crate::effects::Fling>()
         .add_message::<build::Learnt>()
+        .add_message::<pack::Hewn>()
+        .add_message::<crate::view::Kick>()
+        .init_resource::<pack::debris::Pile>()
         .add_plugins((
+            pack::picking,
             armor::plugin,
             chest::plugin,
-            fall::plugin,
+            told,
             ground::plugin,
             gun::plugin,
             mend::plugin,
             ui::plugin,
         ));
     systems(app);
+}
+
+/// Registers the fall of the robot and what tells the player a deed worked: the toast of a felled
+/// tree, the first vein of a mineral and the small cues.
+fn told(app: &mut App) {
+    app.add_plugins((fall::plugin, pack::timber, pack::veins, cues::plugin));
 }
 
 /// Registers the crafting update systems.
@@ -75,6 +88,7 @@ fn systems(app: &mut App) {
             pack::kit.run_if(crate::screens::in_control.and_then(pack::unkitted)),
             pack::gather.run_if(crate::screens::in_control.and_then(crate::space::on_foot)),
             pack::split.run_if(on_message::<pack::Knocked>),
+            pack::crack::face.run_if(on_message::<pack::Foraged>),
             pack::handle_chop.run_if(on_message::<pack::Foraged>),
             pack::handle_dig.run_if(on_message::<pack::Foraged>),
             pack::fade.run_if(pack::fading),
@@ -84,5 +98,14 @@ fn systems(app: &mut App) {
             (pack::store, pack::weigh, wield::hold).run_if(changed),
         )
             .chain(),
+    );
+    app.add_systems(
+        Update,
+        (
+            (pack::jolt::jolt, pack::debris::burst).run_if(on_message::<pack::Hewn>),
+            pack::debris::settle.run_if(pack::debris::lying),
+            pack::crack::fade.run_if(pack::crack::cracking),
+        )
+            .after(pack::handle_dig),
     );
 }

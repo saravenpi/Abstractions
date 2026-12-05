@@ -9,6 +9,7 @@ mod act;
 mod body;
 mod bytes;
 mod cadence;
+mod carve;
 mod chest;
 mod companion;
 mod fauna;
@@ -30,6 +31,8 @@ mod vitals;
 mod body_tests;
 #[cfg(test)]
 mod cadence_tests;
+#[cfg(test)]
+mod carve_tests;
 #[cfg(test)]
 mod cells_tests;
 #[cfg(test)]
@@ -64,6 +67,10 @@ mod switch_tests;
 pub use act::{Act, Event, HuntWorld};
 pub use body::{BODY_MAX, Body};
 pub use cadence::{Cadence, Cadences, MOVING, RESTING};
+pub use carve::{
+    CarveOp, CarveRefusal, Cut, CutMode, REGION_OPS_MAX, REGIONS_BATCH, REGIONS_RAW, RegionId,
+    RegionLog, WORLD_OPS_MAX, worn,
+};
 pub use chest::{
     CHEST_CHUNK, ChestAct, ChestEvent, DIG_CHUNK, DIGS_MAX, DigOp, Shot, TREE_CHUNK, TREE_ID_MAX,
     TREES_MAX, TreeFell,
@@ -97,7 +104,7 @@ pub use vitals::{HARM_PARTS, VitalsBody, WEAR_BYTES};
 
 /// Version of the protocol. A player and a server must hold the same number to play together.
 /// Raise it whenever bytes on the wire change meaning.
-pub const PROTOCOL: u16 = 10;
+pub const PROTOCOL: u16 = 11;
 
 /// Default UDP port of the game.
 pub const GAME_PORT: u16 = 24650;

@@ -39,3 +39,30 @@ pub const THIN: f32 = 0.03;
 
 /// Mass of free room under which the pack takes nothing of a heap, in kilograms.
 pub const CRUMB: f32 = 0.01;
+
+/// How far from a break toward the robot a heap it spills is laid, and from how high over the ground
+/// there the ray that finds it starts, in metres.
+pub const SPILL: (f32, f32) = (0.4, 0.5);
+
+/// Seconds after the ground was dug during which the things drawn near the dig are set on it again,
+/// frame by frame: long enough for the dug ground to take a carve in, which it does within a frame
+/// or two, a new region within a few.
+pub const SETTLE: f32 = 0.5;
+
+/// Farthest a thing on the ground drops to the floor of a hole dug under it, in metres: the deepest a
+/// crater goes. With no floor that near it stays where it lies.
+pub const DROP: f32 = 12.0;
+
+/// Farthest a thing ground was filled over is lifted to the top of the fill, in metres: a little more
+/// than the deepest fill of a level dig.
+pub const LIFT: f32 = 2.5;
+
+/// Least height between a thing and the ground under it for which it is moved, in metres.
+pub const SLACK: f32 = 0.05;
+
+/// Least depth of the craters under a thing for which the ground there counts as dug, in metres.
+pub const DUG: f32 = 0.04;
+
+/// Most new craters in one frame that are each remembered as a place to look at: past it every thing
+/// drawn is looked at, as when a world loads.
+pub const FRESH: usize = 8;

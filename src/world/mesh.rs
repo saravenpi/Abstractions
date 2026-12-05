@@ -4,6 +4,7 @@ mod bands;
 mod coarser;
 mod cover;
 mod frame;
+mod hole;
 mod lattice;
 mod lod;
 mod morph;
@@ -40,6 +41,7 @@ pub use self::coarser::morphing_mesh;
 #[cfg(test)]
 pub use self::coarser::node_mesh;
 pub use self::frame::Frame;
+pub use self::hole::chunk_mesh_cut;
 pub use self::lod::{Lod, ring_distance, subsample};
 pub use self::morph::Relief;
 pub use self::node::{cells_of, fill_node, node_cells, node_frame};
@@ -47,12 +49,11 @@ pub use self::patch::Patch;
 use self::read::scale;
 pub use self::rings::Rings;
 pub use self::span::{Span, leaf_coord, leaf_node};
-use self::style::{Style, tone};
-use self::tris::{Cell, fill};
+use self::style::tone;
+use self::tris::Cell;
 use self::tune::COARSE;
 use super::globe::Chart;
-use super::lands::{Reading, Verdure};
-use super::shapes::FlatMesh;
+use super::lands::Reading;
 use super::{CHUNK_SIZE, Terrain};
 
 /// Distance between two terrain vertices.
@@ -122,41 +123,10 @@ pub fn chunk_patch(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Pat
 }
 
 /// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle biome dither.
-/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
+/// Every level but the finest draws a flat sea over the sea bed, like a coarse node.
+#[cfg(test)]
 pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lod) -> Mesh {
-    let span = Span::leaf(terrain, coord, (GRID_POINTS - 1) / lod.stride());
-    let lands = terrain.globe().lands();
-    let style = Style::chunk(lod, span.step(), lands);
-    let style = style.grown(span.step(), Verdure::of(terrain, span.center()));
-    let patch = patch_above(terrain, coord, heights, style.floor);
-    let mut mesh = FlatMesh::default();
-    let (carpet, spread) = cover::of(terrain, coord, &span, lod);
-    let chart = &span;
-    let turf = carpet.as_ref().map(|carpet| {
-        move |i: usize, j: usize| {
-            let w = chart.chart(i, j, 0.0);
-            let [x, z] = wrap(coord, w);
-            [x, z, carpet.at(w)]
-        }
-    });
-    let turf = turf
-        .as_ref()
-        .map(|t| t as &dyn Fn(usize, usize) -> [f32; 3]);
-    let read = |w: Vec2| cover::at((&carpet, &spread), w);
-    let thick = (carpet.is_some() || spread.is_some()).then_some(&read as &dyn Fn(Vec2) -> f32);
-    let portal = (lod == Lod::Near)
-        .then(|| super::caves::plan::portal_in_chunk(terrain, coord))
-        .flatten();
-    let step = span.step();
-    fill(&mut mesh, &patch, (style, turf), &|i, j| {
-        let mut cell = dithered(terrain, &span, (i, j), thick);
-        if let Some(p) = portal {
-            let origin = coord.as_vec2() * CHUNK_SIZE;
-            cell.hole = [p.cuts(origin, step, (i, j)); 2];
-        }
-        cell
-    });
-    mesh.into_mesh()
+    chunk_mesh_cut(terrain, coord, heights, lod, 0)
 }
 
 /// Returns chart position `w` of chunk `coord` wrapped for the turf noise: the chunk corner taken to its

@@ -11,6 +11,7 @@
 //! [`Link::you`], the id the server gave this player. The local body itself always carries
 //! [`crate::sim::PlayerId::LOCAL`].
 
+mod carve;
 mod chest;
 mod clock;
 mod crew;

@@ -2,13 +2,14 @@
 //!
 //! Every file operation goes through the public functions of `crate::saves`.
 
+use std::fs;
 use std::io;
 use std::path::Path;
 
 use super::Listed;
 use super::when::place_name;
 use crate::menus::name::{self, MAX_CHARS};
-use crate::saves::{WorldEntry, WorldSave, delete, list, new_entry, write};
+use crate::saves::{WorldEntry, WorldSave, delete, ground_path, list, new_entry, write};
 
 /// How the list of worlds is ordered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -100,7 +101,7 @@ pub fn rename(
 }
 
 /// Writes a copy of `world` under a new id and a "(copy)" name, and returns it. The copy keeps
-/// the seed, the place, the play time and everything else of the original.
+/// the seed, the place, the play time, the dug ground file and everything else of the original.
 pub fn duplicate(dir: &Path, world: &WorldEntry, taken: &[&str]) -> io::Result<WorldEntry> {
     let name = copy_name(&world.save.name, taken);
     let fresh = new_entry(dir, &name, world.save.seed);
@@ -112,6 +113,10 @@ pub fn duplicate(dir: &Path, world: &WorldEntry, taken: &[&str]) -> io::Result<W
             ..world.save.clone()
         },
     };
+    let ground = ground_path(dir, &world.id);
+    if ground.exists() {
+        fs::copy(ground, ground_path(dir, &copy.id))?;
+    }
     write(dir, &copy.id, &copy.save)?;
     Ok(copy)
 }

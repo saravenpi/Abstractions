@@ -29,12 +29,26 @@
 //!   tool at the wall of the base, raised out of it and swung into it (see the `playwall` module).
 //!   `moves` forces the new moves of the animals on the herd whose body makes the most of them (see
 //!   the `playmoves` module).
+//!   `dig`, run only when named, carves a shaft and a tunnel under a roof beside the robot, digs the floor of the shaft with
+//!   the pick, and shoots the seam with the height field from 5 m (see the `playdig` module).
+//!   `cave`, run only when named, walks the nearest cave: its mouth from outside, its tunnel, its chamber, a
+//!   crystal node from two sides, an ore node, a pick blow at the cave wall and the cave at night (see the
+//!   `playcave` module; `PROBE_CAVE=<n>` walks the cave after the `n` nearest).
 //!   The title, loading, boot and wake stages always run.
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
 //!   off the cliff with a tool drawn, slung before the wings spread (`open-cliff-armed`).
 //! - `guns` holds every gun kind in third person at the base, at the hip then at the aim, shots
-//!   `g01-<n>-<kind>-hip` and `g01-<n>-<kind>-aim` (see the `armed` module).
+//!   `g01-<n>-<kind>-hip` and `g01-<n>-<kind>-aim` (see the `armed` module), then the pistol and the
+//!   rifle through a reload, shots `g03-<n>-<kind>-<percent>` (see the `reload` module).
+//! - `chest` places a chest under the robot and opens the chest screen on a staged pack: empty, a few stacks,
+//!   full, a slot chosen (see the `chest` module).
+//! - `basenight` moves the clock to deep night and shoots the base from 30 m, from the pad and from the porch
+//!   (see the `basenight` module). Run it with `SMOKE_SEED=57`.
+//! - `roll` dodges forward, to the side and back with no key at the wake point, a shot a frame from the press of
+//!   the dodge key (see the `roll` module).
+//! - `gait` walks, sprints and walks crouched across the view from the robot's left, then stops, a shot
+//!   every other frame through one stride of each (see the `gait` module).
 //! - `entry` (a fall from a low orbit into the air, from a chase camera and from the seat) and `exit`
 //!   (the climb from the pad to orbit under the autopilot) shoot the heat of an entry and leaving the air;
 //!   `cloud` climbs through an overcast cloud base, a shot every 0.2 s from the chase camera and the seat,
@@ -112,6 +126,7 @@ use bevy::window::PrimaryWindow;
 mod air;
 mod armed;
 mod base;
+mod basenight;
 mod boot;
 mod burn;
 mod cabin;
@@ -120,6 +135,7 @@ mod cards_air;
 mod cards_foot;
 mod cards_land;
 mod cards_life;
+mod chest;
 mod cloud;
 mod coarse;
 mod cruise;
@@ -130,6 +146,7 @@ mod farshots;
 mod feel;
 mod foot;
 mod fx;
+mod gait;
 mod grass;
 mod ground;
 mod herd;
@@ -155,6 +172,9 @@ mod play;
 mod playbook;
 mod playboss;
 mod playcarve;
+mod playcave;
+mod playdig;
+mod playfar;
 mod playfeel;
 mod playfight;
 mod playframe;
@@ -167,6 +187,8 @@ mod playwall;
 mod playzoom;
 mod poses;
 mod postcards;
+mod reload;
+mod roll;
 mod saved;
 mod screens;
 mod seen;
@@ -188,6 +210,7 @@ mod zoo;
 use air::*;
 use armed::*;
 use base::*;
+use basenight::*;
 use boot::*;
 use burn::*;
 use cabin::*;
@@ -196,6 +219,7 @@ use cards_air::*;
 use cards_foot::*;
 use cards_land::*;
 use cards_life::*;
+use chest::*;
 use cloud::*;
 use coarse::*;
 use cruise::*;
@@ -206,6 +230,7 @@ use farshots::*;
 use feel::*;
 use foot::*;
 use fx::*;
+use gait::*;
 use grass::*;
 use ground::*;
 use herd::*;
@@ -229,6 +254,9 @@ use play::*;
 use playbook::*;
 use playboss::*;
 use playcarve::*;
+use playcave::*;
+use playdig::*;
+use playfar::*;
 use playfeel::*;
 use playfight::*;
 use playframe::*;
@@ -240,6 +268,8 @@ use playthrow::*;
 use playwall::*;
 use playzoom::*;
 use postcards::*;
+use reload::*;
+use roll::*;
 use saved::*;
 use screens::*;
 use seen::*;

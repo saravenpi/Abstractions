@@ -21,6 +21,16 @@ pub fn lift(pressure: f64) -> &'static str {
     LIFT[at]
 }
 
+/// Returns the short form of a sentence of a card, for the end of a row: what follows its
+/// colon, or all of it, up to its first comma, with a capital. "Very light: huge jumps" gives
+/// "Huge jumps" and "Strong lift, hard on the wings" gives "Strong lift".
+pub fn tail(words: &str) -> String {
+    let end = words.rsplit(": ").next().unwrap_or(words);
+    let mut letters = end.split(", ").next().unwrap_or(end).chars();
+    let first = letters.next().map(|first| first.to_ascii_uppercase());
+    first.into_iter().chain(letters).collect()
+}
+
 /// Returns what a gravity `ratio` times that of home means for a player on foot.
 pub fn gravity_feel(ratio: f64) -> &'static str {
     match ratio {

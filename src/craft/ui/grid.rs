@@ -85,7 +85,7 @@ fn badge(pack: &Pack, entry: &SlotEntry) -> Option<(String, Color)> {
 /// used at `place`. An empty slot shows nothing.
 pub fn face(pack: &Pack, entry: Option<&SlotEntry>, place: &Place) -> Face {
     let wear = entry.and_then(|entry| match *entry {
-        SlotEntry::Tool(id) => pack.item(id).map(|item| item.worn(place).0),
+        SlotEntry::Tool(id) => pack.item(id).and_then(|item| item.worn(place)),
         _ => None,
     });
     Face {
@@ -110,9 +110,9 @@ fn corner(left: Val, right: Val, bottom: Val) -> Node {
     }
 }
 
-/// Spawns the marks of a cell: the accent bar down the side of a `chosen` one, the number key of
-/// a hotbar slot and the accent bar along the foot of the held one.
-fn marks(cell: &mut ChildSpawner, face: &Face, chosen: bool) {
+/// Spawns the marks of a cell: the accent bar down the side of a `chosen` one, the key `number`
+/// of a hotbar slot and the accent bar along the foot of the held one, `held`.
+fn marks(cell: &mut ChildSpawner, (number, held): (Option<usize>, bool), chosen: bool) {
     if chosen {
         let bar = Node {
             width: px(theme::S1),
@@ -121,22 +121,24 @@ fn marks(cell: &mut ChildSpawner, face: &Face, chosen: bool) {
         };
         cell.spawn((bar, BackgroundColor(theme::ACCENT)));
     }
-    if let Some(at) = face.number {
+    if let Some(at) = number {
         cell.spawn(slots::number(at));
     }
-    if face.mark {
+    if held {
         cell.spawn(slots::mark());
     }
 }
 
-/// Spawns what `face` shows inside a cell, with the marks of a `chosen` one.
+/// Spawns what `face` shows inside a cell, with the marks of a `chosen` one drawn over the
+/// picture and under the corner words.
 fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
-    marks(cell, &face, chosen);
+    let marked = (face.number, face.mark);
     if let Some(item) = face.preview {
         cell.spawn(preview_badge(item, CELL - theme::S3, false));
     } else if let Some(tag) = face.tag {
         cell.spawn(text(tag, Role::Small, theme::TEXT_2));
     }
+    marks(cell, marked, chosen);
     if let Some((words, color)) = face.badge {
         let words = text(words, Role::Small, color);
         let at = corner(auto(), px(theme::S1), px(0));

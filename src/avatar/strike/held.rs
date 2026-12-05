@@ -7,7 +7,7 @@ use super::layer::Layer;
 use super::tune::{HEAVY_HEAD, LIGHT, PARRY, PARRY_LIGHT};
 use crate::craft::arms::{Family, moveset_of};
 use crate::craft::build::{
-    Build, Figure, Form, Intent, Place, Recipe, Swing, Throw, mass, swing, throw,
+    Build, Figure, Form, Intent, Place, Recipe, Swing, Throw, edged, lives, mass, swing, throw,
 };
 
 /// How a build is swung, from its shape.
@@ -63,14 +63,20 @@ pub struct Held {
     pub style: Style,
     /// True while it is in the hands, false while it is stowed.
     pub out: bool,
+    /// True when its edge or its point is worn out: every blow of it glances until it is dressed.
+    /// A blunt head is never dull.
+    pub dull: bool,
 }
 
 impl Held {
-    /// Returns the item of `recipe`, built as `build`, in the hands at `place`.
+    /// Returns the item of `recipe`, built as `build`, in the hands at `place`, its edge dull when
+    /// the blows counted on the recipe have reached its life.
     pub fn new(recipe: Recipe, build: Build, place: Place) -> Self {
+        let swung = swing(&build, &place);
         Self {
             id: 0,
-            swing: swing(&build, &place),
+            dull: edged(&build) && recipe.wear.dull(&lives(&build, &swung)),
+            swing: swung,
             throw: throw(&build, &place),
             style: Style::of(&build),
             recipe,

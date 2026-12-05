@@ -19,7 +19,7 @@ use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Rebased, altitude, up};
 use crate::view::{Cut, Heading};
-use crate::world::{SpawnPoint, StreamAnchor, Terrain};
+use crate::world::{Solid, SpawnPoint, StreamAnchor, Terrain};
 
 /// Height above the spawn point where the body appears.
 const SPAWN_LIFT: f32 = 2.0;
@@ -152,17 +152,17 @@ fn spawn_player(
 }
 
 /// Returns where a body at render position `at` goes when it is lost: back `home` once it fell
-/// out of the world, or straight up onto the ground once it sank more than [`SUNK`] under it,
-/// as when the ground loaded after the body passed. Nothing while it is where a body can be:
-/// a body on or over the ground never fell out, however deep the dry basin it stands in. Nothing
-/// on a planet without ground either: there is no ground to put it back on.
-pub(super) fn rescue(anchor: &Anchor, terrain: &Terrain, at: Vec3, home: DVec3) -> Option<Vec3> {
+/// out of the world, or straight up onto the solid ground `solid` once it sank more than [`SUNK`]
+/// under it, as when the ground loaded after the body passed. Nothing while it is where a body can
+/// be: a body on or over the ground never fell out, however deep the dry basin or the dug hole it
+/// stands in. Nothing on a planet without ground either: there is no ground to put it back on.
+pub(super) fn rescue(anchor: &Anchor, solid: &Solid, at: Vec3, home: DVec3) -> Option<Vec3> {
+    let terrain = solid.terrain();
     if !terrain.globe().has_ground() {
         return None;
     }
     let height = altitude(anchor, terrain.globe(), at);
-    let chart = terrain.locate(anchor.to_frame(at));
-    let ground = terrain.height(chart.x, chart.z);
+    let ground = solid.floor(terrain.locate(anchor.to_frame(at)));
     if height < KILL_HEIGHT.min(ground - SUNK) {
         return Some(anchor.to_render(home));
     }

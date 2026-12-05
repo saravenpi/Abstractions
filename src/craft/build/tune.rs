@@ -63,6 +63,11 @@ pub const BIND_SHEAR: [f32; 2] = [5.0, 20.0];
 /// Exponent of joint life against its safety margin, unitless: life in hits = margin^power.
 pub const WEAR_POWER: f32 = 6.0;
 
+/// Fewest blows an edge lasts before it is dull, in blows. Fatigue alone gives a glass edge
+/// (obsidian, K_IC 0.75) less than one blow; a knapped blade does cut a few times before its edge
+/// has chipped away, so the most brittle edges are held to this.
+pub const EDGE_FLOOR: f32 = 8.0;
+
 /// Drag coefficient of a spear in flight, unitless.
 pub const DRAG: f32 = 0.8;
 

@@ -16,7 +16,7 @@ use super::ground::Heights;
 use super::tune::SUNK;
 use super::{Creature, Dead, Frozen};
 use crate::life::body::Locomotion;
-use crate::world::{Chunks, Terrain};
+use crate::world::{Chunks, SolidGround, Terrain};
 
 /// The living animals, drawn and not frozen.
 type Living = (Without<Dead>, Without<Frozen>);
@@ -52,7 +52,7 @@ pub fn mend(beast: &mut Beast, ground: &dyn Fn(Vec2) -> f32) -> Option<f32> {
 /// Sets back on the drawn ground every living walker whose feet sank under it, and in a dev build logs
 /// the deepest with its species, its herd and its place in the herd.
 pub fn check(
-    (terrain, chunks): (Res<Terrain>, Option<Res<Chunks>>),
+    (terrain, chunks, under): (Res<Terrain>, Option<Res<Chunks>>, SolidGround),
     mut beasts: Query<(&mut Beast, &Creature), Living>,
     heights: Local<Heights>,
 ) {
@@ -60,7 +60,7 @@ pub fn check(
         return;
     };
     heights.clear();
-    let chunks = chunks.as_deref();
+    let (chunks, solid) = (chunks.as_deref(), under.solid());
     let mut worst: Option<(f32, Creature)> = None;
     for (mut beast, creature) in &mut beasts {
         let species = life.species.get(usize::from(beast.index));
@@ -68,9 +68,9 @@ pub fn check(
             continue;
         }
         let (spot, cave) = (beast.spot, beast.cave);
-        let drawn = |x: f32, z: f32| heights.drawn(&terrain, chunks, x, z);
+        let drawn = |x: f32, z: f32| heights.drawn(&solid, chunks, x, z);
         let surface = |p: Vec2| spot.ground_by(&terrain, p, drawn);
-        let ground = |p: Vec2| floor_or(cave.as_ref(), p, &surface);
+        let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
         if let Some(deep) = mend(&mut beast, &ground) {
             worst = worst.filter(|w| w.0 >= deep).or(Some((deep, *creature)));
         }

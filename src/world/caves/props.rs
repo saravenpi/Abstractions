@@ -1,21 +1,27 @@
-//! The shared cave materials, and the crystal clusters and ore lumps of the minerals of caves, in the
-//! colours of [`Mineral::linear`]: crystals glow with the material of the cave flora, ores do not.
+//! The shared cave materials: the rock of the shell, the glow of the flora, and one lit material per
+//! mineral for the crystal clusters and ore lumps of [`super::node`], in the colours of
+//! [`Mineral::linear`]. A crystal glows and an ore barely shows, and both keep their facets.
 
-use std::f32::consts::TAU;
-
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::asset::uuid_handle;
 use bevy::prelude::*;
 
 use super::ActiveCaves;
 use super::plan::CavePlan;
-use crate::universe::hash::Rng;
 use crate::world::Globe;
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
 
-/// Factor on the tone of a crystal for its glow.
-const CRYSTAL_GLOW: f32 = 1.6;
+/// Share of its tone the brightest face of a crystal gives off. It stays under 1: the glow is added
+/// to the light the crystal catches, and a glow over its tone drowns that light and the hue with it.
+/// Unit: none.
+pub const CRYSTAL_GLOW: f32 = 0.6;
+
+/// Share of its tone the brightest face of an ore lump gives off: enough for a lump in the dark end of
+/// an alcove to show the colour of its mineral, and too little to read as a glow. Unit: none.
+pub const ORE_LIFT: f32 = 0.1;
+
+/// The grey ramp of [`super::node::ramp`], which scales the glow of each face of a node.
+pub const RAMP: Handle<Image> = uuid_handle!("7a3d9c14-5e2b-4f86-b1d0-93c6e8a2f7b5");
 
 /// Returns true when `mineral` grows in clear crystals that glow in the dark of a cave, false for an
 /// ore or a rock that sits in dull lumps.
@@ -33,139 +39,64 @@ pub fn crystal(mineral: Mineral) -> bool {
     )
 }
 
-/// Returns shared cave rock and mineral materials, initializing them once.
-pub(super) fn shared_materials(
+/// Returns the shared rock material of the cave shells, made once.
+pub(super) fn shell_material(
     active: &mut ActiveCaves,
     materials: &mut Assets<StandardMaterial>,
-) -> (Handle<StandardMaterial>, Handle<StandardMaterial>) {
-    let shell = active
-        .shell_mat
-        .get_or_insert_with(|| {
-            materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                perceptual_roughness: 0.92,
-                ..default()
-            })
-        })
-        .clone();
-    let mineral = active
-        .mineral_mat
-        .get_or_insert_with(|| {
-            materials.add(StandardMaterial {
-                base_color: Color::WHITE,
-                emissive: LinearRgba::rgb(0.05, 0.05, 0.06),
-                perceptual_roughness: 0.35,
-                metallic: 0.45,
-                ..default()
-            })
-        })
-        .clone();
-    (shell, mineral)
-}
-
-/// Returns the material of a node of `mineral`: one glowing material per crystal, made once, or the
-/// shared mineral material for an ore.
-pub(super) fn node_material(
-    active: &mut ActiveCaves,
-    materials: &mut Assets<StandardMaterial>,
-    mineral: Mineral,
 ) -> Handle<StandardMaterial> {
-    if !crystal(mineral) {
-        return shared_materials(active, materials).1;
-    }
-    let [r, g, b] = mineral.linear().map(|c| c * CRYSTAL_GLOW);
-    let glow = LinearRgba::rgb(r, g, b);
-    let made = active.glows.entry(mineral);
-    made.or_insert_with(|| materials.add(glow_material(glow)))
-        .clone()
+    let made = active.shell_mat.get_or_insert_with(|| {
+        materials.add(StandardMaterial {
+            base_color: Color::WHITE,
+            perceptual_roughness: 0.92,
+            ..default()
+        })
+    });
+    made.clone()
 }
 
-/// Returns the material of cave flora and crystals glowing `emissive`: two-sided, so a leaf shows from
-/// both faces. Every one shares one pipeline, which the warm-up compiles.
-pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
+/// Returns the look of a node of `mineral`: lit, in the colours of its mesh, a crystal smooth and
+/// gleaming, an ore dull. Its glow is its tone times [`CRYSTAL_GLOW`] or [`ORE_LIFT`], scaled face by
+/// face by the grey ramp, so the glow adds to the shading and never replaces it.
+pub fn node_look(mineral: Mineral) -> StandardMaterial {
+    let (glow, perceptual_roughness, reflectance) = if crystal(mineral) {
+        (CRYSTAL_GLOW, 0.2, 0.7)
+    } else {
+        (ORE_LIFT, 0.7, 0.4)
+    };
+    let [r, g, b] = mineral.linear().map(|c| c * glow);
     StandardMaterial {
         base_color: Color::WHITE,
-        emissive,
-        perceptual_roughness: 0.45,
-        cull_mode: None,
+        emissive: LinearRgba::rgb(r, g, b),
+        emissive_texture: Some(RAMP),
+        perceptual_roughness,
+        reflectance,
         ..default()
     }
 }
 
-/// Mutable vertex attribute buffers for procedural crystal node meshes.
-type RawBufs<'a> = (
-    &'a mut Vec<[f32; 3]>,
-    &'a mut Vec<[f32; 3]>,
-    &'a mut Vec<[f32; 4]>,
-);
-
-/// Appends one pointed 5-sided spire to raw mesh buffers, leaning `tilt` toward `ang`, `h` tall and
-/// `r` wide at its base.
-fn push_spire(
-    (pos, norm, col): RawBufs<'_>,
-    (ang, tilt, h, r): (f32, f32, f32, f32),
-    rgba: [f32; 4],
-) {
-    let tip = Vec3::new(ang.cos() * tilt * h, h, ang.sin() * tilt * h);
-    let ring: [Vec3; 5] = std::array::from_fn(|k| {
-        let a = TAU * k as f32 / 5.0;
-        Vec3::new(
-            a.cos() * r + ang.cos() * 0.18,
-            0.0,
-            a.sin() * r + ang.sin() * 0.18,
-        )
-    });
-    for k in 0..5 {
-        let (a, b) = (ring[k], ring[(k + 1) % 5]);
-        let n = (tip - a).cross(b - a).normalize_or(Vec3::Y).to_array();
-        pos.extend([b.to_array(), a.to_array(), tip.to_array()]);
-        norm.extend([n; 3]);
-        col.extend([rgba; 3]);
-    }
+/// Returns the material of a node of `mineral`, made once per mineral.
+pub(crate) fn node_material(
+    active: &mut ActiveCaves,
+    materials: &mut Assets<StandardMaterial>,
+    mineral: Mineral,
+) -> Handle<StandardMaterial> {
+    let made = active.nodes.entry(mineral);
+    made.or_insert_with(|| materials.add(node_look(mineral)))
+        .clone()
 }
 
-/// Returns the flat-shaded triangle list of positions `pos`, normals `norm` and colours `col`.
-fn flat_mesh(pos: Vec<[f32; 3]>, norm: Vec<[f32; 3]>, col: Vec<[f32; 4]>) -> Mesh {
-    let count = pos.len() as u32;
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, norm)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, col)
-    .with_inserted_indices(Indices::U32((0..count).collect()))
-}
-
-/// Builds the node mesh of `mineral`, growing up its Y axis: a cluster of five tall crystal spires, or
-/// five squat lumps of ore spread wide.
-pub(super) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
-    let mut rng = Rng::new(seed);
-    let tone = mineral.linear();
-    let (tall, wide, lean) = if crystal(mineral) {
-        (1.0, 1.0, 0.38)
-    } else {
-        (0.42, 1.45, 0.9)
-    };
-    let (mut pos, mut norm, mut col) = (Vec::new(), Vec::new(), Vec::new());
-    for spire in 0..5 {
-        let ang = TAU * spire as f32 / 5.0 + rng.unit() as f32 * 0.6;
-        let (h, r) = if spire == 0 {
-            (1.2, 0.36)
-        } else {
-            (0.6 + rng.unit() as f32 * 0.4, 0.24)
-        };
-        let params = (
-            ang,
-            if spire == 0 { 0.06 } else { lean },
-            h * tall,
-            r * wide,
-        );
-        let s = 0.85 + spire as f32 * 0.06;
-        let rgba = [tone[0] * s, tone[1] * s, tone[2] * s, 1.0];
-        push_spire((&mut pos, &mut norm, &mut col), params, rgba);
+/// Returns the material of cave flora glowing `emissive` on its brightest face, scaled face by face by
+/// the grey ramp as a node is, so a glowing spire keeps its facets: two-sided, so a leaf shows from both
+/// faces. Every one shares one pipeline, which the warm-up compiles.
+pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
+    StandardMaterial {
+        base_color: Color::WHITE,
+        emissive,
+        emissive_texture: Some(RAMP),
+        perceptual_roughness: 0.45,
+        cull_mode: None,
+        ..default()
     }
-    flat_mesh(pos, norm, col)
 }
 
 /// Samples the planet's deep underground vein at the cavern chamber for the accent colour of crystal

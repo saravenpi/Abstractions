@@ -1,11 +1,11 @@
-//! Tests of picking stones up: a rock under the crosshair gives a piece of the stone it looks like, at
-//! most a handful and at most the room, and keeps the rest. Nothing under the crosshair gives nothing.
+//! Tests of breaking stones: a rock under the crosshair gives a piece of the stone it looks like, at
+//! most a handful, and keeps the rest. Nothing under the crosshair gives nothing.
 
 use bevy::prelude::*;
 
 use super::Pack;
 use super::pick::tier::Breaker;
-use super::pick::{Knocked, chips, piece, stone_of, take};
+use super::pick::{Knocked, chips, piece, quarry, stone_of};
 use super::tune::HANDFUL;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::world::rocks::{Plant, Rock, RockId, Taken};
@@ -23,19 +23,17 @@ fn rock(id: u64, scale: f32) -> Rock {
     }
 }
 
-/// With no rock under the ray, nothing is stowed and nothing is taken.
+/// With no rock under the ray, nothing breaks and nothing is taken.
 #[test]
-fn no_rock_under_the_ray_stows_nothing() {
-    let (mut pack, mut taken) = (Pack::default(), Taken::default());
-    let hit = take(None, 25.0, (&mut pack, &mut taken));
-    assert_eq!(hit, None);
-    assert!(pack.stacks.is_empty());
+fn no_rock_under_the_ray_breaks_nothing() {
+    let mut taken = Taken::default();
+    assert_eq!(quarry(None, 1.0, &mut taken), None);
     assert_eq!(taken, Taken::default());
 }
 
 /// A rock gives the stone it looks like, whatever its id: basalt columns and the basalt block of the
 /// deep floor give basalt, a flint nodule flint, obsidian shards obsidian, an ice block ice, and the
-/// stone that lands in the pack is that one. Sandstone crumbles and gives nothing.
+/// piece that breaks off is that stone. Sandstone crumbles and gives nothing.
 #[test]
 fn a_rock_gives_the_stone_it_looks_like() {
     let looks = [
@@ -59,10 +57,8 @@ fn a_rock_gives_the_stone_it_looks_like() {
                 ..rock(n, 1.0)
             };
             assert_eq!(stone_of(&rock), want, "{plant:?}");
-            let (mut pack, mut taken) = (Pack::default(), Taken::default());
-            let hit = take(Some(rock), 25.0, (&mut pack, &mut taken));
-            assert_eq!(hit.is_some(), want.is_some(), "{plant:?}");
-            let got = pack.stacks.first().map(|stack| stack.stuff);
+            let hit = quarry(Some(rock), 1.0, &mut Taken::default());
+            let got = hit.map(|(_, stack)| stack.stuff);
             assert_eq!(got, want.map(Stuff::Mineral), "{plant:?}");
         }
     }
@@ -79,70 +75,90 @@ fn a_cave_node_gives_its_ore() {
             ..rock(40 + ore as u64, 1.0)
         };
         assert_eq!(stone_of(&node), Some(ore));
-        let (mut pack, mut taken) = (Pack::default(), Taken::default());
-        let hit = take(Some(node), 25.0, (&mut pack, &mut taken));
-        assert!(hit.is_some_and(|(id, _)| id == node.id), "{ore:?}");
-        let got = pack.stacks.first().map(|stack| stack.stuff);
-        assert_eq!(got, Some(Stuff::Mineral(ore)));
+        let mut taken = Taken::default();
+        let (id, stack) = quarry(Some(node), 1.0, &mut taken).expect("a piece");
+        assert_eq!((id, stack.stuff), (node.id, Stuff::Mineral(ore)));
         assert!(taken.left(node.id) < 1.0);
     }
 }
 
-/// A pick takes at most a handful, and the rock keeps the rest: its taken mass grows by the piece.
+/// A crystal or a cave node gives 5 kg and is gone, where a rock of the surface as big gives 20 kg:
+/// the ledger keeps the cap as the whole of the rock, which is what goes on the wire.
 #[test]
-fn a_pick_takes_at_most_a_handful_and_the_rock_keeps_the_rest() {
-    let (mut pack, mut taken) = (Pack::default(), Taken::default());
+fn a_node_gives_a_quarter_of_what_a_rock_gives() {
+    use crate::world::rocks::tune::{NODE_MAX, QUARRY_MAX};
+
+    let surface = rock(60, 1.0);
+    let node = Rock {
+        stone: Some(Mineral::Copper),
+        ..rock(61, 1.0)
+    };
+    for (rock, most) in [(surface, QUARRY_MAX), (node, NODE_MAX)] {
+        let mut taken = Taken::default();
+        let mut mass = 0.0;
+        while let Some((_, stack)) = quarry(Some(rock), 1.0, &mut taken) {
+            mass += stack.mass;
+        }
+        assert_eq!(taken.whole(rock.id), Some(most));
+        assert!((mass - most).abs() < 1.0e-3, "{mass} of {most}");
+        assert_eq!(taken.left(rock.id), 0.0);
+    }
+    assert_eq!((NODE_MAX, QUARRY_MAX), (5.0, 20.0));
+}
+
+/// A break takes at most a handful, and the rock keeps the rest: its taken mass grows by the piece.
+#[test]
+fn a_break_takes_at_most_a_handful_and_the_rock_keeps_the_rest() {
+    let mut taken = Taken::default();
     let big = rock(4, 1.0);
-    let hit = take(Some(big), 25.0, (&mut pack, &mut taken));
-    assert_eq!(hit, Some((RockId(4), HANDFUL)));
-    assert!((pack.mass() - HANDFUL).abs() < 1.0e-4);
+    let (id, stack) = quarry(Some(big), 1.0, &mut taken).expect("a piece");
+    assert_eq!(id, RockId(4));
+    assert!((stack.mass - HANDFUL).abs() < 1.0e-4);
     assert!((taken.kilograms(RockId(4)) - HANDFUL).abs() < 1.0e-4);
     assert!(taken.left(RockId(4)) < 1.0 && taken.left(RockId(4)) > 0.5);
-    take(Some(big), 25.0, (&mut pack, &mut taken));
+    quarry(Some(big), 1.0, &mut taken);
     assert!((taken.kilograms(RockId(4)) - 2.0 * HANDFUL).abs() < 1.0e-4);
 }
 
-/// A pick takes no more than the room left in the pack, and nothing when there is none.
+/// A rock whose mass is used up breaks nothing more, and its ledger stays as it was.
 #[test]
-fn a_pick_takes_at_most_the_room_and_nothing_without_it() {
-    let (mut pack, mut taken) = (Pack::default(), Taken::default());
-    take(Some(rock(4, 1.0)), 1.0, (&mut pack, &mut taken));
-    assert!((pack.mass() - 1.0).abs() < 1.0e-4);
-    let (mut full, mut kept) = (Pack::default(), Taken::default());
-    let hit = take(Some(rock(4, 1.0)), 0.0, (&mut full, &mut kept));
-    assert_eq!(hit, None);
-    assert!(full.stacks.is_empty());
-    assert_eq!(kept, Taken::default());
+fn a_used_up_rock_gives_nothing() {
+    let mut taken = Taken::default();
+    let small = rock(4, 0.08);
+    quarry(Some(small), 1.0, &mut taken).expect("the whole rock");
+    let before = taken.clone();
+    assert_eq!(quarry(Some(small), 1.0, &mut taken), None);
+    assert_eq!(taken, before);
 }
 
 /// A rock small enough to carry goes whole, and is gone: it weighs its volume times its density.
 #[test]
 fn a_small_rock_goes_whole_and_is_gone() {
-    let (mut pack, mut taken) = (Pack::default(), Taken::default());
+    let mut taken = Taken::default();
     let small = rock(4, 0.08);
-    let hit = take(Some(small), 25.0, (&mut pack, &mut taken));
-    let (id, kilograms) = hit.expect("a piece");
-    let density = pack.stacks[0].material.density;
+    let (id, stack) = quarry(Some(small), 1.0, &mut taken).expect("a piece");
     let volume = 2.0 / 3.0 * std::f32::consts::PI * 0.056 * 0.056 * 0.072;
-    assert!((kilograms - volume * density).abs() < 1.0e-3);
-    assert!(kilograms < HANDFUL);
+    assert!((stack.mass - volume * stack.material.density).abs() < 1.0e-3);
+    assert!(stack.mass < HANDFUL);
     assert_eq!(taken.left(id), 0.0);
 }
 
-/// A rock is gone only when its mass is used up: a pick at a time, the handful of each adds up to the
-/// whole rock and not a gram more.
+/// A rock is gone only when its mass is used up: a break at a time, the pieces add up to the whole
+/// rock and not a gram more.
 #[test]
 fn picks_add_up_to_the_whole_rock() {
-    let (mut pack, mut taken) = (Pack::default(), Taken::default());
+    let mut taken = Taken::default();
     let small = rock(4, 0.3);
-    let mut picks = 0;
-    while taken.left(RockId(4)) > 0.0 && picks < 1000 {
-        take(Some(small), 100.0, (&mut pack, &mut taken));
+    let (mut picks, mut mass) = (0, 0.0);
+    while let Some((_, stack)) = quarry(Some(small), 1.0, &mut taken) {
+        mass += stack.mass;
         picks += 1;
+        assert!(picks < 1000);
     }
     let whole = taken.whole(RockId(4)).expect("a quarry");
     assert!(picks > 1);
-    assert!((pack.mass() - whole).abs() < 1.0e-2);
+    assert!((mass - whole).abs() < 1.0e-2);
+    assert_eq!(taken.left(RockId(4)), 0.0);
 }
 
 /// Breaking a piece off a stone throws five smaller angular chips fanned outward around the normal.
@@ -167,7 +183,6 @@ fn breaking_a_rock_sprays_five_outward_chips() {
 fn cut_and_crush_tools_boost_chopping_and_mining() {
     use super::pick::chop::{apply_chop, chop_power};
     use super::pick::dig::{dig_power, dug_mineral};
-    use super::pick::take_scaled;
     use crate::craft::build::Intent;
     use crate::craft::matter::WoodKind;
     use crate::universe::Universe;
@@ -192,18 +207,15 @@ fn cut_and_crush_tools_boost_chopping_and_mining() {
     let m = dug_mineral(&rec, 33, DVec3::new(0.0, 6_400_000.0, 0.0), 1.6);
     assert!(m.mined_on(&rec, 1.6) || m.lies_on(&rec));
 
-    let (mut p_bare, mut t_bare) = (Pack::default(), Taken::default());
-    let (mut p_pick, mut t_pick) = (Pack::default(), Taken::default());
-    let (_, kg_bare) =
-        take_scaled(Some(rock(12, 1.0)), 100.0, 1.0, (&mut p_bare, &mut t_bare)).unwrap();
-    let (_, kg_pick) =
-        take_scaled(Some(rock(12, 1.0)), 100.0, 2.5, (&mut p_pick, &mut t_pick)).unwrap();
-    assert!(kg_pick > kg_bare * 2.0);
+    let (_, bare) = quarry(Some(rock(12, 1.0)), 1.0, &mut Taken::default()).unwrap();
+    let (_, pick) = quarry(Some(rock(12, 1.0)), 2.5, &mut Taken::default()).unwrap();
+    assert!(pick.mass > bare.mass * 2.0);
 }
 
 /// The ladder gates the stones by the tier of the pick their own head makes, one lower, and deeper
 /// strata by tier: every stone of the ground but copper, siderite, corundum, moissanite and
-/// lonsdaleite breaks by hand, and each of those needs the pick made of the one before it.
+/// lonsdaleite breaks by hand, and each of those needs the pick made of the one before it, but
+/// lonsdaleite, the hardest, which needs the top tier as moissanite makes it.
 #[test]
 fn six_tier_mining_progression_and_depth_limits() {
     use super::pick::tier::{dig_depth_limit, mineral_tier, quarry_scale, tool_tier};
@@ -214,7 +226,7 @@ fn six_tier_mining_progression_and_depth_limits() {
         (Mineral::Siderite, 2),
         (Mineral::Corundum, 3),
         (Mineral::Moissanite, 4),
-        (Mineral::Lonsdaleite, 4),
+        (Mineral::Lonsdaleite, 5),
     ];
     for mineral in Mineral::ALL {
         let want = rungs

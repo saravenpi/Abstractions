@@ -48,3 +48,39 @@ pub const DRY: f32 = 1.0;
 /// Passes of the quarter, half, quarter blur over the half-sizes of the rings along a cave tube: three
 /// spread a change of size over about 2 m of wall on each side of a ring. A count of passes.
 pub const EASE: usize = 3;
+
+/// Lumens a light of a cave gives for each square metre of the half-width of the cave around it, squared:
+/// about 500 lux on its walls, a thirtieth of the day outside, which the camera, metered on the sky, still
+/// shows as a dim place and not as a black one. Unit: lumens per square metre.
+pub const LIGHT: f32 = 6000.0;
+
+/// Rings of the main tunnel from one light to the next: about 15 m, three times the width of a tunnel.
+/// A count of rings.
+pub const LIGHT_EVERY: usize = 3;
+
+/// Reach of a light as a multiple of the half-width of the cave around it: past the walls beside it and
+/// short of the next light but one. Unit: none.
+pub const LIGHT_REACH: f32 = 4.0;
+
+/// Metres around the rock of a cave, counted from the point a dig strikes, that no dig opens: the reach
+/// of the widest carve, 1.25 m, and half a metre of wall left standing.
+pub const KEEP_ROCK: f32 = 1.75;
+
+/// Metres past the hole of a mouth where no dig lowers the ground: the stones around the mouth stand up
+/// to 5 m past the hole, and the widest crater reaches 1.85 m.
+pub const KEEP_MOUTH: f32 = 7.0;
+
+/// Metres over and under the entrance of a mouth within which the ground around it is kept: more than
+/// the ground of the steepest slope a mouth opens in climbs over [`KEEP_MOUTH`] past its hole.
+pub const KEEP_TALL: f32 = 20.0;
+
+/// Metres from the point a carve strikes to the furthest brick column it changes or its mesher reads:
+/// the widest carve with its falloff and the pad of the mesher.
+pub const CARVE_SPAN: f32 = 5.0;
+
+/// Metres past the hole of a mouth that the cells it cuts reach: half the diagonal of a 2 m cell.
+pub const CUT_REACH: f32 = 1.5;
+
+/// Metres from a carve within which a mouth it could plug opens: the footprint of the carve, three
+/// brick columns either way, and the widest hole.
+pub const PLUG_SCAN: f32 = 40.0;

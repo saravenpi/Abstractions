@@ -35,6 +35,7 @@ pub(super) fn venom(victim: Entity, part: Entity) -> Hit {
             width: 0.012,
             area: 1.2e-4,
             hardness: 5.0,
+            dull: false,
         },
         intent: Intent::Pierce,
         tip: Tip {

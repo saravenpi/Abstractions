@@ -71,7 +71,7 @@ pub const NODES: [Node; 6] = [
         [
             "diamond_pick",
             "Diamond hard",
-            "Make a moissanite or lonsdaleite pickaxe, which digs as deep as you like.",
+            "Make a moissanite pickaxe, which digs as deep as you like.",
         ],
         Icon::Crystal,
         &["corundum_pick"],

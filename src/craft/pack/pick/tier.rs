@@ -4,12 +4,14 @@
 //! holds by its strength; that gives the tier of the pick it makes. A stone needs a pick one tier
 //! below the pick its own head makes, so each tier is made from what the tier under it breaks and
 //! no tier is skipped: basalt or flint 1, copper 2, siderite 3, corundum 4, moissanite or
-//! lonsdaleite 5. A pickaxe breaks rock at the tier of its head; a hammer, a maul or a club, which
-//! strike with a flat face, one tier lower. A head cut from an animal or a plant is at most a stone
-//! pick. How deep each tier digs is the second gate, see [`dig_depth_limit`].
+//! lonsdaleite 5. The hardest stone is the one exception: lonsdaleite, past [`APEX`], needs the top
+//! tier itself, so the corundum pick breaks moissanite and only the moissanite pick lonsdaleite. A
+//! pickaxe breaks rock at the tier of its head; a hammer, which strikes with a flat face, one tier
+//! lower. A head cut from an animal or a plant is at most a stone pick. How deep each tier
+//! digs is the second gate, see [`dig_depth_limit`].
 
-use super::super::tune::{BITE, BRITTLE, METAL, TOUGH};
-use crate::craft::build::{Figure, Intent};
+use super::super::tune::{APEX, BITE, BRITTLE, METAL, TOUGH};
+use crate::craft::build::Figure;
 use crate::craft::matter::{Material, Mineral};
 use crate::craft::wield::Held;
 
@@ -20,20 +22,22 @@ pub enum Breaker {
     Hands,
     /// A pickaxe: a heavy point swung across the shaft.
     Pick,
-    /// A hammer, a maul or a club: a flat face.
+    /// A hammer: a flat face.
     Hammer,
     /// Any other tool.
     Other,
 }
 
-/// Returns what `held` breaks rock with.
+/// Returns what `held` breaks rock with: the two tools the left mouse button breaks with when
+/// drawn, see [`super::hold::breaks`], and any other tool as itself. A maul and a club are weapons:
+/// drawn they swing, so they have no dig mode and no tier.
 pub fn breaker(held: &Held) -> Breaker {
     let Some(hold) = held.0.as_ref() else {
         return Breaker::Hands;
     };
-    match (Figure::of(hold.intent, &hold.build), hold.intent) {
-        (Figure::Pickaxe, _) => Breaker::Pick,
-        (_, Intent::Crush) => Breaker::Hammer,
+    match Figure::of(hold.intent, &hold.build) {
+        Figure::Pickaxe => Breaker::Pick,
+        Figure::Hammer => Breaker::Hammer,
         _ => Breaker::Other,
     }
 }
@@ -64,13 +68,15 @@ pub fn head_tier(material: &Material) -> u8 {
 }
 
 /// Returns the minimum pickaxe tier (`0..=5`) required to break `mineral`: one under the tier of
-/// the pick its own head makes.
+/// the pick its own head makes, or that tier itself for a stone as hard as [`APEX`].
 pub fn mineral_tier(mineral: Mineral) -> u8 {
-    head_tier(&mineral.material()).saturating_sub(1)
+    let material = mineral.material();
+    let below = u8::from(material.hardness < APEX);
+    head_tier(&material).saturating_sub(below)
 }
 
 /// Returns the mining tier (`0..=5`) of `held`: 0 for bare hands and tools that do not strike rock,
-/// the tier of its head for a pickaxe, one lower for a hammer, a maul or a club. A head that is no
+/// the tier of its head for a pickaxe, one lower for a hammer. A head that is no
 /// stone of the ground, cut from an animal or a plant, is at most a stone pick.
 pub fn tool_tier(held: &Held) -> u8 {
     let Some(hold) = held.0.as_ref() else {

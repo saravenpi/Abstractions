@@ -9,7 +9,7 @@ use super::flight::{Rest, Spear, fly, pierces, vane};
 use super::hit::Hit;
 use super::javelin::tune::LIE;
 use super::javelin::{Ground, Meet, Planet, Quiver, lie, meet, planted};
-use super::landing::{arrival, grounded, steady};
+use super::landing::{arrival, grounded, spent, steady};
 use super::outcome::Outcome;
 use super::sense::{Parts, first};
 use super::solid::{Land, Meets, Solids, Touch};
@@ -17,6 +17,7 @@ use super::tune::REST_SPEED;
 use crate::audio::Impact;
 use crate::fauna::Live;
 use crate::space::{Rebased, local_gravity};
+use crate::world::SolidGround;
 
 /// Lands `spear`, the entity `entity` placed at `place`, on what it met at `touch`: it plants
 /// there and quivers, or glances off and, once slow on the ground, lies on it. It sounds a thud on
@@ -68,14 +69,18 @@ pub fn soar(
     mut spears: Query<(Entity, &mut Spear, &mut Transform)>,
 ) {
     let dt = time.delta_secs();
-    let (Some(anchor), Some(terrain)) = (land.0.as_deref(), land.1.as_deref()) else {
+    let (Some(anchor), Some(solid)) = (land.0.as_deref(), land.1.as_ref().map(SolidGround::solid))
+    else {
         return;
     };
-    let ground = Planet::new(anchor, terrain, land.2.as_deref());
+    let (ground, globe) = (
+        Planet::new(anchor, solid, land.2.as_deref()),
+        solid.terrain().globe(),
+    );
     for (entity, mut spear, mut place) in
         spears.iter_mut().filter(|(_, s, _)| s.rest == Rest::Flying)
     {
-        let gravity = local_gravity(anchor, terrain.globe(), place.translation);
+        let gravity = local_gravity(anchor, globe, place.translation);
         let from = place.translation;
         let (to, velocity) = fly(from, spear.velocity, gravity, spear.item.throw.drag, dt);
         spear.was = from;
@@ -92,7 +97,7 @@ pub fn soar(
 }
 
 /// Lands every javelin in the air on the first animal part its last step went through: it stays in
-/// the animal when the blow gets through, else it falls away.
+/// the animal when the blow gets through, else it falls away. The blow counts on its point.
 pub fn pierce(
     mut commands: Commands,
     mut spears: Query<(Entity, &mut Spear, &GlobalTransform)>,
@@ -115,6 +120,7 @@ pub fn pierce(
             hit.outcome = Outcome::Deflected;
         }
         hits.write(hit);
+        spent(&mut spear);
         match (stuck, roots.get(victim)) {
             (true, Ok(root)) => {
                 spear.rest = Rest::Stuck;

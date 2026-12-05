@@ -1,5 +1,7 @@
 //! The on-disk record of one world.
 
+use std::sync::Arc;
+
 use abstractions_net::chest::Chests;
 use abstractions_net::ground::Pile;
 use abstractions_net::leaves::Run;
@@ -128,9 +130,15 @@ pub struct WorldSave {
     /// Choppable tree damage and felled tree ids. A file from before 0.13 has none.
     #[serde(default)]
     pub felled: Vec<String>,
-    /// Player-dug terrain crater stamps. A file from before 0.13 has none.
+    /// Player-dug terrain crater stamps. The dug ground file beside the world file holds them too and
+    /// wins on load, see [`WorldSave::ground4`]; the world file keeps them so a world of 0.17 that has no
+    /// dug ground file yet keeps its craters when the menu renames it.
     #[serde(default)]
     pub digs: Vec<crate::world::digs::DigStamp>,
+    /// The bytes of the dug ground file written beside the world file: the stamps and the voxel regions.
+    /// Never in the world file itself; nothing when the world has no dug ground to write.
+    #[serde(skip)]
+    pub ground4: Option<Arc<Vec<u8>>>,
     /// Placed chests and torches on planets of the world. A file from before 0.13 has none.
     #[serde(default)]
     pub chests: Chests,
@@ -201,6 +209,7 @@ impl Default for WorldSave {
             ground: Pile::default(),
             felled: Vec::new(),
             digs: Vec::new(),
+            ground4: None,
             chests: Chests::default(),
         }
     }

@@ -121,6 +121,15 @@ pub const CORNER_RISE: f32 = 1.5;
 /// and tissue scale (Kleiber 1932, "Body size and metabolism", Hilgardia 6, 315-353).
 pub const HEALTH: f32 = 30.0;
 
+/// Health of the largest animal of a planet, in joules of damage per kilogram to the power 0.5. A
+/// body carries a weight that grows with its mass on bones whose section grows with its mass to the
+/// power 2/3, so the largest bodies stand nearer the load that breaks them (Biewener 1989, "Scaling
+/// body support in mammals", Science 245, 45-48): the reserve of a giant loses a fourth root of its
+/// mass against [`HEALTH`], the root that shrinks an ailment in `crate::combat::ail::size`. At 220 a
+/// giant of 18, 50 and 95 tonnes takes 29.5, 49.2 and 67.8 kJ: 1.8, 3.1 and 4.2 minutes of a rifle
+/// that lands every dense round, about 268 J a second.
+pub const GIANT: f32 = 220.0;
+
 /// Share of health under which an animal is wounded.
 pub const WOUNDED: f32 = 0.4;
 

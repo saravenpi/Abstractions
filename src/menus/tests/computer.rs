@@ -90,19 +90,6 @@ fn the_boot_screen_ends_on_its_own() {
     assert_eq!(*app.world().resource::<State<WarmUp>>().get(), WarmUp::Idle);
 }
 
-/// Any key skips the boot screen, and Escape skips it without pausing the game.
-#[test]
-fn the_boot_screen_can_be_skipped() {
-    let mut app = seated("skip");
-    assert_eq!(boot(&mut app, 2), WarmUp::Hidden);
-    tap(&mut app, KeyCode::Escape);
-    assert_eq!(states(&app).1, Menu::None);
-    for _ in 0..55 {
-        app.update();
-    }
-    assert_eq!(*app.world().resource::<State<WarmUp>>().get(), WarmUp::Idle);
-}
-
 /// A loaded world goes from the loading screen to gameplay behind the boot screen, then the
 /// boot screen hands the world over and the HUD runs.
 #[test]

@@ -1,7 +1,5 @@
 //! Narrowing and ordering the list: the filter typed on the keyboard and the sort order.
 
-use super::format::clip;
-use super::layout::SUMMARY_CHARS;
 use super::route::Target;
 use super::rows::Line;
 
@@ -80,29 +78,4 @@ pub fn arrange(lines: Vec<Line>, filter: &str, sort: Sort) -> Vec<Line> {
         rows.sort_by(|a, b| a.0.0.cmp(&b.0.0));
     }
     rows.into_iter().map(|((_, line), _)| line).collect()
-}
-
-/// Returns the line of the header that names the list: the filter or the heading, which rows
-/// are drawn while the list does not fit, and the order when it is by name. It fits the right
-/// end of the heading of the search: a long heading is cut short, and dropped when only the
-/// rows fit. A list with no rows counts nothing: the list says why it is empty itself.
-pub fn summary(
-    heading: &str,
-    (first, last, count): (usize, usize, usize),
-    view: (&str, Sort),
-) -> String {
-    let (filter, sort) = view;
-    let tail = match (first, last, count) {
-        (_, _, 0) => String::new(),
-        (1, last, count) if last == count => sort.label().to_string(),
-        _ => format!(" - {first}-{last} of {count}{}", sort.label()),
-    };
-    let head = match filter.is_empty() {
-        true => heading.to_string(),
-        false => format!("\"{filter}\""),
-    };
-    match SUMMARY_CHARS.saturating_sub(tail.chars().count()) {
-        room if room < 4 => tail.trim_start_matches(" - ").to_string(),
-        room => format!("{}{tail}", clip(&head, room)),
-    }
 }

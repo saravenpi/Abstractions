@@ -87,7 +87,7 @@ pub fn under<R>(
     then: impl FnOnce(&Floor) -> R,
 ) -> R {
     let surface = |p: Vec2| beast.spot.ground(terrain, p);
-    let height = |p: Vec2| floor_or(beast.cave.as_ref(), p, &surface);
+    let height = |p: Vec2| floor_or(beast.cave.as_ref(), p, surface);
     let floor = Floor {
         ground: &height,
         cave: beast.cave.as_ref(),

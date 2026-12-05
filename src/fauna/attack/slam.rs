@@ -131,12 +131,12 @@ fn shakes(s: &Slams, beast: &Beast, disc: &Disc) -> bool {
     ground.shakes(disc, beast.motion.root.at.xz(), &hurt)
 }
 
+/// An animal that is neither dead nor frozen.
+type Awake = (Without<Dead>, Without<Frozen>);
+
 /// Lands the slams and the rears of every animal as their bodies come down: the disc each shakes
 /// strikes the local robot once per attack, and a slam sends its short ring of dust.
-pub fn slam(
-    mut s: Slams,
-    mut beasts: Query<(Entity, &Beast, &mut Attacking), (Without<Dead>, Without<Frozen>)>,
-) {
+pub fn slam(mut s: Slams, mut beasts: Query<(Entity, &Beast, &mut Attacking), Awake>) {
     let globe = s.terrain.globe().clone();
     let (Some(life), Ok(robot)) = (globe.life(), s.robot.single().copied()) else {
         return;

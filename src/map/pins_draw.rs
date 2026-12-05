@@ -9,10 +9,14 @@ use bevy::math::DVec2;
 use bevy::prelude::*;
 
 use super::geo::copy_near;
+use super::glance::listed;
 use super::level::Level;
 use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
+use super::pins_join::told;
+use super::places::Places;
+use super::screen::Scope;
 use super::surface::Surface;
-use crate::computer::{MapView, Plea, SIZE, clear_of_bands, place};
+use crate::computer::{Plea, SIZE, place};
 use crate::menus::{Marker, MarkerKind, Markers};
 use crate::ui::{Icon, Role, theme};
 
@@ -71,17 +75,17 @@ pub fn dress(marker: Option<&Marker>) -> Dress<'_> {
 pub type Spot = Option<(Vec2, usize)>;
 
 /// Returns the corner of the name of each marker, in pixels from its point, on a map `side`
-/// pixels high, or nothing where it is left out. Each name takes the first free place around
+/// pixels wide, or nothing where it is left out. Each name takes the first free place around
 /// its marker, right, left, above or under it: clear of the icon of every marker, centred on
-/// its point or lifted onto it as a pin is, of the names placed before it and of the header
-/// and footer words. The player comes first, so their name shows wherever there is room.
+/// its point or lifted onto it as a pin is, and of the names placed before it, and inside
+/// the map. The player comes first, so their name shows wherever there is room.
 pub fn named(spots: &[Spot; POOL], side: f32) -> [Option<Vec2>; POOL] {
     let half = 0.5 * GLYPH_SIZE;
     let icon = |at: Vec2| Rect::from_corners(at - Vec2::new(half, GLYPH_SIZE), at + half);
     let drawn = || spots.iter().flatten();
     let mut taken: Vec<Rect> = drawn().map(|(at, _)| icon(*at)).collect();
     let asks: Vec<Plea> = drawn().map(|(at, chars)| (*at, NAME_GAP, *chars)).collect();
-    let fits = |room: Rect| clear_of_bands(room, side);
+    let fits = |room: Rect| room.min.min_element() >= 0.0 && room.max.max_element() <= side;
     let mut rooms = place(&asks, &mut taken, (POOL, fits)).into_iter();
     std::array::from_fn(|index| {
         let (at, _) = spots[index]?;
@@ -107,13 +111,11 @@ pub struct Pool<'w, 's> {
         Without<PinLabel>,
     >,
     /// Their names.
-    labels: Query<
-        'w,
-        's,
-        (&'static PinLabel, &'static mut Text, &'static mut Node),
-        (Without<PinDot>, Without<PinSlot>),
-    >,
+    labels: Query<'w, 's, Label, (Without<PinDot>, Without<PinSlot>)>,
 }
+
+/// The name of a pin: which pin, its text and where it sits.
+type Label = (&'static PinLabel, &'static mut Text, &'static mut Node);
 
 /// Moves each node of the pool to its marker and hides the nodes left over.
 fn moved(pool: &mut Pool, wanted: impl Fn(usize) -> Option<Vec2>) {
@@ -151,27 +153,26 @@ fn paint<'a>(pool: &mut Pool, look: &impl Fn(usize) -> Option<Dress<'a>>, chosen
     }
 }
 
-/// Draws every marker of [`Pins`] on the level shown, with the names [`named`] places, and the
+/// Draws every marker of [`Pins`] on the level shown, the player and the ship under one name
+/// while they stand together, with the names [`named`] places, and the
 /// name of the selected and of the hovered marker besides, to the right of its icon when no
-/// place is free. The selected marker of a planet is drawn larger.
+/// place is free. The selected marker of a planet is drawn larger: the one clicked on the map,
+/// or the one of the pin selected in the list.
 pub(super) fn draw(
     (pins, markers, level): (Res<Pins>, Res<Markers>, Res<Level>),
-    (surface, view): (Res<Surface>, Res<MapView>),
+    (surface, scope, places): (Res<Surface>, Res<Scope>, Res<Places>),
     mut pool: Pool,
 ) {
-    let side = [SIZE, view.side][usize::from(view.side > 0.0)];
-    let lenses = (&*surface, &*view);
-    let look = |index: usize| {
-        pins.0
-            .get(index)
-            .map(|pin| dress(pin.marker.and_then(|at| markers.0.get(at))))
-    };
-    let spots: [Spot; POOL] = std::array::from_fn(|index| {
-        let at = pixel(*level, lenses, pins.0.get(index)?.at) / SIZE * side;
-        look(index).map(|dress| (at, dress.name.chars().count()))
-    });
+    let side = [SIZE, scope.side][usize::from(scope.side > 0.0)];
+    let at = |index: usize| Some(pixel(&surface, pins.0.get(index)?.at) / SIZE * side);
+    let points: [Option<Vec2>; POOL] = std::array::from_fn(at);
+    let looks = told(&pins, &markers, &points);
+    let look = |index: usize| looks.get(index).copied().flatten();
+    let spots: [Spot; POOL] =
+        std::array::from_fn(|index| Some((points[index]?, look(index)?.name.chars().count())));
     let flat = |pick: Option<usize>| pick.filter(|_| *level != Level::Chart);
-    let (chosen, hover) = (flat(surface.chosen), flat(surface.hover));
+    let picked = surface.chosen.or_else(|| listed(&places, &pins, &markers));
+    let (chosen, hover) = (flat(picked), flat(surface.hover));
     let beside = Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
     let mut corners = named(&spots, side);
     for pick in [chosen, hover]
@@ -208,11 +209,8 @@ fn write_names<'a>(
     }
 }
 
-/// Returns the pixel of the map the chart point `at` is drawn at on the level shown: on a
-/// planet, its copy nearest the longitude the lens looks at.
-pub(super) fn pixel(level: Level, (surface, view): (&Surface, &MapView), at: DVec2) -> Vec2 {
-    match level {
-        Level::Chart => view.lens.to_map(at.as_vec2()),
-        Level::Planet(_) => surface.lens.to_map(copy_near(at, surface.lens.centre.x)),
-    }
+/// Returns the pixel of the flat map the chart point `at` is drawn at: its copy nearest the
+/// longitude the lens looks at.
+pub(super) fn pixel(surface: &Surface, at: DVec2) -> Vec2 {
+    surface.lens.to_map(copy_near(at, surface.lens.centre.x))
 }

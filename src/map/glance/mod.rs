@@ -4,14 +4,12 @@
 //! A click selects the marker under the pointer, or lets go of the selection on bare ground, and
 //! picks the place. A double click focuses the map on the marker or the place. A right click on
 //! bare ground drops a pin; a right drag drops nothing. No click sets a course. The wheel zooms
-//! around the pointer and, out from the whole planet, goes up to its system.
+//! around the pointer and stops at the whole planet: the tabs go up to its system.
 
 mod pin;
 mod wheel;
 
-pub(super) use pin::{drop_click, pick};
-#[cfg(test)]
-pub(super) use wheel::leaving;
+pub(super) use pin::{drop_click, listed, pick};
 pub(super) use wheel::{coast, recentre, wheel};
 
 use bevy::prelude::*;
@@ -20,8 +18,9 @@ use bevy::ui::RelativeCursorPosition;
 use super::geo::{copy_near, from_chart, wrapped};
 use super::pins::Pins;
 use super::roam::{focused, slid};
+use super::screen::{Area, Field, Scope};
 use super::surface::Surface;
-use crate::computer::{Area, DOUBLE_CLICK, Field, Hand, MapView, REACH, SIZE, SLOP};
+use crate::computer::{DOUBLE_CLICK, Hand, REACH, SIZE, SLOP};
 
 /// The square map and the room around it, which say where the pointer is.
 type Under<'w, 's> = (
@@ -47,18 +46,20 @@ pub(super) fn aim(
     (fields, areas): Under,
     pins: Res<Pins>,
     mut surface: ResMut<Surface>,
-    mut view: ResMut<MapView>,
+    mut scope: ResMut<Scope>,
 ) {
     let share = fields.iter().next().and_then(|field| field.normalized);
     let over = areas.iter().next().is_some_and(|area| area.cursor_over);
     let at = share.map_or(surface.at, |share| (share + 0.5) * SIZE);
+    if scope.over != over {
+        scope.over = over;
+    }
     if (at, over) == (surface.at, surface.over) && !pins.is_changed() {
         return;
     }
     let point = from_chart(wrapped(surface.lens.to_chart(at))).filter(|_| over);
     let hover = nearest(&pins, &surface, at).filter(|_| over && surface.held.is_none());
     (surface.at, surface.over, surface.point, surface.hover) = (at, over, point, hover);
-    view.over = over;
 }
 
 /// Applies one click at `now` seconds: selects the marker under the pointer, lets go of the

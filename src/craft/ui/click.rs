@@ -30,6 +30,8 @@ pub enum Press {
     Track,
     /// Holds the selected tool.
     Hold,
+    /// Dresses the edge of the selected tool at a workshop or a workbench.
+    Dress,
     /// Puts the selected tool or stack of the pack down on the ground, half the stack with Shift.
     Drop,
     /// Sends the item under the pointer or the chosen slot of the pack to the hotbar slot at this

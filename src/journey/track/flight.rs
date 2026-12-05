@@ -8,7 +8,7 @@ use crate::journey::progress::Progress;
 use crate::player::Spread;
 use crate::ship::{ShipEvent, ShipTelemetry, WarpState};
 use crate::space::{Frame, Location, Travel};
-use crate::universe::{BodyId, Universe};
+use crate::universe::{BodyId, GalaxyId, PlanetClass, Universe};
 
 /// Speed in metres per second under which a touchdown on the gear does not hurt the ship.
 pub const SOFT: f64 = 6.0;
@@ -91,6 +91,44 @@ pub(super) fn aloft(
         .into_iter()
         .flatten()
     {
+        note(&mut progress, deed, 1);
+    }
+}
+
+/// Returns the deeds the frame of the ship proves: a skim when it flies in the surface frame of
+/// a world of `class` that is a gas giant, a frame a ship enters under the top of the air, and
+/// a far galaxy when its `galaxy` is not the `home` one.
+pub fn deeds_beyond(
+    class: Option<PlanetClass>,
+    galaxy: GalaxyId,
+    home: GalaxyId,
+) -> [Option<Deed>; 2] {
+    let skims = class == Some(PlanetClass::GasGiant);
+    [
+        skims.then_some(Deed::Giant),
+        (galaxy != home).then_some(Deed::Galaxy),
+    ]
+}
+
+/// Marks a skim through the air of a gas giant and a flight in another galaxy. It reads the
+/// world of the ship only when the ship changes frame.
+pub(super) fn beyond(
+    telemetry: Res<ShipTelemetry>,
+    universe: Option<Res<Universe>>,
+    mut last: Local<Option<Frame>>,
+    mut progress: ResMut<Progress>,
+) {
+    let Some(universe) = universe.filter(|_| *last != Some(telemetry.frame)) else {
+        return;
+    };
+    *last = Some(telemetry.frame);
+    let (class, galaxy) = match telemetry.frame {
+        Frame::Surface(body) => (Some(universe.planet(body).record.class), body.star.galaxy),
+        Frame::System(star) => (None, star.galaxy),
+        Frame::Galaxy(galaxy) => (None, galaxy),
+    };
+    let home = universe.home().star.galaxy;
+    for deed in deeds_beyond(class, galaxy, home).into_iter().flatten() {
         note(&mut progress, deed, 1);
     }
 }

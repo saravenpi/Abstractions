@@ -27,7 +27,7 @@ pub struct Coords;
 pub fn caption() -> impl Bundle {
     (
         Caption,
-        text("", Role::Small, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }
@@ -36,10 +36,13 @@ pub fn caption() -> impl Bundle {
 pub fn coords() -> impl Bundle {
     (
         Coords,
-        text("", Role::Small, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }
+
+/// What the caption says about the ground the map shows in grey.
+pub const GREY: &str = "Grey: not explored yet";
 
 /// Returns the caption of the level: the climate at `time` seconds of the planet shown, which
 /// the path names, and nothing on a chart, whose list already names it.
@@ -47,7 +50,8 @@ pub fn title(level: Level, (universe, time): (Option<&Universe>, f64)) -> String
     match (level, universe) {
         (Level::Planet(body), Some(universe)) => {
             let planet = universe.planet(body);
-            climate_line(&planet, crate::climate::season(&planet, time))
+            let climate = climate_line(&planet, crate::climate::season(&planet, time));
+            format!("{}  {GREY}", climate.replacen(" - ", ": ", 1))
         }
         _ => String::new(),
     }

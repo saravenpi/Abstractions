@@ -10,6 +10,8 @@ mod rows;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_dug;
+#[cfg(test)]
 mod tests_show;
 mod view;
 mod when;

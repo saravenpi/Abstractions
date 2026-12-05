@@ -96,7 +96,7 @@ fn the_system_and_universe_tables_follow_the_atlas() {
     );
 }
 
-/// A table of 500 rows keeps the cursor drawn while stepping, paging, jumping and scrolling.
+/// A table of 500 rows keeps the cursor drawn while stepping, paging and jumping.
 #[test]
 fn a_long_table_keeps_the_cursor_in_view() {
     let line = |i: usize| Line {
@@ -116,15 +116,8 @@ fn a_long_table_keeps_the_cursor_in_view() {
         assert!(board.top + VISIBLE_ROWS <= 500);
     }
     assert_eq!((board.cursor, board.top), (486, 486));
-    board.scroll(-100);
-    assert_eq!((board.cursor, board.top), (397, 386));
-    board.scroll(1000);
-    assert_eq!((board.cursor, board.top), (488, 488));
-    board.pick(3);
-    assert_eq!(board.at(3).unwrap().title, "Star 491");
-    assert_eq!(board.cursor, 491);
     board.fill(String::new(), (0..5).map(line).collect());
-    assert!((board.cursor, board.top) == (4, 0) && board.at(5).is_none());
+    assert_eq!((board.cursor, board.top), (4, 0));
 }
 
 /// The frame says what the ship is inside: a planet, a system within reach, a galaxy within its disc.

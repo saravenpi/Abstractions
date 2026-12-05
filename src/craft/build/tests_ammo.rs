@@ -1,5 +1,6 @@
 //! Tests of the recipes of special rounds: one for every round a gun fires, from things the world
-//! gives, and a craft that turns a gland and powder into poison bullets.
+//! gives, a craft that turns a gland and powder into poison bullets, and one that tips piercing
+//! bullets with bone.
 
 use super::catalog::{BlueprintOutput, IngredientNeed, catalog};
 use super::catalog_ammo::ROUNDS;
@@ -139,4 +140,31 @@ fn a_gland_and_powder_make_poison_bullets() {
     assert_eq!(pack.count_of(&gland), 0);
     assert_eq!(pack.count_of(&bead), 0);
     assert_eq!(Load::Poison.core(), Some(Mineral::Malachite));
+}
+
+/// A bone, a flint core and a powder make six piercing bullets: bone tips a round as horn does.
+#[test]
+fn a_bone_tips_piercing_bullets() {
+    let mut pack = Pack::default();
+    let bone = Stuff::Tissue {
+        planet: 1,
+        species: 2,
+        tissue: 0,
+        class: Class::Bone,
+        grade: Grade::Good,
+        treated: Treatments::default(),
+    };
+    pack.add_stack(bone, Class::Bone.anchor(), 1);
+    let powder = Stuff::Charge(ChargeKind::SparkPowder);
+    pack.add_stack(powder, powder.material(None).expect("powder"), 1);
+    let core = Stuff::Mineral(Mineral::Flint);
+    pack.add_stack(core, Mineral::Flint.material(), 1);
+    let recipe = ROUNDS
+        .iter()
+        .find(|b| b.id == "piercing_bullets")
+        .expect("recipe");
+    craft_blueprint(recipe, &mut pack, Mineral::Basalt, 1).expect("crafted");
+    let made = Stuff::Round(crate::craft::gun::Ammo::Bullet, Load::Piercing);
+    assert_eq!(pack.count_of(&made), 6);
+    assert_eq!(pack.count_of(&bone), 0);
 }

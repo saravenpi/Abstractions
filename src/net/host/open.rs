@@ -22,6 +22,7 @@ use super::Hosted;
 use crate::computer::Atlas;
 use crate::craft::chest::ChestWorld;
 use crate::map::explored::Explored;
+use crate::net::carve::logs;
 use crate::net::digs::to_op;
 use crate::net::join::{open, opts};
 use crate::net::link::{Link, Role};
@@ -32,6 +33,7 @@ use crate::sim::Changes;
 use crate::space::Clock;
 use crate::world::digs::Digs;
 use crate::world::trees::Felled;
+use crate::world::vox::Vox;
 
 /// The ports a host tries, in order: the game port and the ten after it.
 pub const PORTS: RangeInclusive<u16> = GAME_PORT..=GAME_PORT + 10;
@@ -103,6 +105,8 @@ pub struct Opening<'w, 's> {
     felled: Option<Res<'w, Felled>>,
     /// Terrain craters dug in the world.
     digs: Option<Res<'w, Digs>>,
+    /// The dug voxel regions of the world.
+    vox: Option<Res<'w, Vox>>,
 }
 
 impl Opening<'_, '_> {
@@ -126,9 +130,17 @@ impl Opening<'_, '_> {
         (trees, digs)
     }
 
+    /// Returns an empty server world that holds the logs of the dug voxel regions of the local world.
+    fn dug(&self) -> World {
+        World {
+            regions: self.vox.as_deref().map(logs).unwrap_or_default(),
+            ..World::default()
+        }
+    }
+
     /// Returns the server's world of the world being played: its name, seed, universe time,
-    /// log, atlas, explored ground, placed chests, felled trees, terrain digs and the things on
-    /// the ground, with no player records. Nothing without a world.
+    /// log, atlas, explored ground, placed chests, felled trees, terrain digs, dug regions and the
+    /// things on the ground, with no player records. Nothing without a world.
     fn world(&self) -> Option<World> {
         let save = &self.active.as_deref()?.0.save;
         let atlas = self
@@ -162,7 +174,7 @@ impl Opening<'_, '_> {
             chests,
             trees,
             digs,
-            ..World::default()
+            ..self.dug()
         })
     }
 

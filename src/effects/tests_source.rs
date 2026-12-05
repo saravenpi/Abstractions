@@ -39,7 +39,7 @@ const PRIMITIVES: [&str; 8] = [
 
 /// The primitive meshes left, by the start of their path under `src` and the primitive, each with its
 /// reason.
-const ALLOWED: [(&str, &str, &str); 6] = [
+const ALLOWED: [(&str, &str, &str); 8] = [
     (
         "effects/pool.rs",
         "RegularPolygon::",
@@ -72,6 +72,16 @@ const ALLOWED: [(&str, &str, &str); 6] = [
         "render/heat/sheath.rs",
         "Sphere::",
         "the bound the shader integrates the glowing shock in; no sphere is seen",
+    ),
+    (
+        "craft/pack/pick/crack/look.rs",
+        "Rectangle::",
+        "the quad the crack shader draws on, laid on the struck stone or ground; no quad is seen",
+    ),
+    (
+        "craft/pack/pick/mode/ghost.rs",
+        "Cuboid::",
+        "the darkened block a block dig will take: a preview of the cut, the size of the block itself",
     ),
 ];
 

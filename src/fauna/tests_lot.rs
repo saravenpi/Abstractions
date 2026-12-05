@@ -76,8 +76,8 @@ fn a_herd_walks_round_the_ground_of_the_base() {
     let crossed = before
         .iter()
         .filter(|h| h.speed > 0.1)
-        .max_by(|a, b| out(*a).total_cmp(&out(*b)))
-        .filter(|h| out(*h) > FOOTPRINT + LOT_CLEAR)
+        .max_by(|a, b| out(a).total_cmp(&out(b)))
+        .filter(|h| out(h) > FOOTPRINT + LOT_CLEAR)
         .expect("the herd walks past a footprint from its home");
     let after = walk(
         &based(&globe, crossed.centre),

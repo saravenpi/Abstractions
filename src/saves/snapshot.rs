@@ -17,6 +17,7 @@ use crate::render::DayClock;
 use crate::ship::Logbook;
 use crate::sim::PlayerId;
 use crate::view::Heading;
+use crate::world::vox::Kept;
 
 /// The body of the local player and the look angles of the camera rig.
 #[derive(SystemParam)]
@@ -48,11 +49,13 @@ pub struct Snapshot<'w, 's> {
     unsaved: Option<Res<'w, Unsaved>>,
     /// Where the game stands with other players.
     session: Option<Res<'w, Session>>,
+    /// The dug ground, encoded when it changed.
+    ground: Kept<'w>,
 }
 
 impl Snapshot<'_, '_> {
-    /// Captures the pose, the ship, the clocks and the atlas into the active world, and returns
-    /// it. Nothing is written.
+    /// Captures the pose, the ship, the clocks, the atlas and the dug ground into the active world,
+    /// and returns it. Nothing is written.
     ///
     /// The heading and the pitch are those the camera rig holds, never read back from a
     /// transform, so a third person camera saves the same angles as the eyes. Seated in the
@@ -72,6 +75,7 @@ impl Snapshot<'_, '_> {
             save.ship = Some(ship);
         }
         self.site.record(save);
+        self.ground.record(save);
         save.day_phase = self.clock.phase;
         save.last_played = now();
         Some(active)

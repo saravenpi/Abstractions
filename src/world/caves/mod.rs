@@ -26,6 +26,7 @@ pub mod props;
 mod rig;
 mod ring;
 mod room;
+mod shade;
 mod shape;
 mod shelter;
 mod site;
@@ -51,6 +52,8 @@ mod tests_mouth;
 mod tests_node;
 #[cfg(test)]
 mod tests_ore;
+#[cfg(test)]
+mod tests_shade;
 #[cfg(test)]
 mod tests_shape;
 #[cfg(test)]
@@ -159,6 +162,7 @@ pub fn plugin(app: &mut App) {
         .run_if(resource_exists::<Assets<Mesh>>)
         .run_if(resource_exists::<Assets<StandardMaterial>>);
     app.init_resource::<ActiveCaves>()
+        .add_plugins(shade::plugin)
         .add_systems(OnEnter(Screen::Title), clear_caves)
         .add_systems(
             Startup,

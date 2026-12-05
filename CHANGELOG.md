@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Caves have shadows. The three cave lights nearest you cast shadows, so rocks, plants and creatures in a cave now throw them on the walls. As you walk on, a light hands its shadows to the next over 0.6 seconds, so no light pops. Your own robot lamp casts shadows in caves too, whenever the sun's shadows are on. With shadows off in the settings, caves stay as before.
+
 ## [0.18.1] - 2026-12-05
 
 ### Added

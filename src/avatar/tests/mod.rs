@@ -20,6 +20,7 @@ mod gait;
 mod hands;
 mod hunch;
 mod jetting;
+mod lamp;
 mod landing;
 mod life;
 mod limping;

@@ -76,7 +76,7 @@ pub struct Dock<'w, 's> {
     aim: Res<'w, Aimed>,
     /// What the hand holds: a ship left in the air is boarded only while the hand holds nothing
     /// that takes the right mouse button.
-    hand: hatch::Hand<'w, 's>,
+    hand: hatch::Hand<'w>,
 }
 
 /// Returns true when the player on foot stands close enough to the landed ship to board it.

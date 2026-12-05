@@ -5,12 +5,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::Dock;
-use crate::avatar::Avatar;
-use crate::avatar::strike::Held;
 use crate::craft::Pack;
-use crate::player::{Aimable, Player, Verb};
+use crate::player::{Aimable, Squared, Verb};
 use crate::ship::Ship;
-use crate::sim::PlayerId;
 
 /// Farthest from the robot, in metres, the aim may land on the hull and the ship still be boarded:
 /// the hull stands higher than the robot, and its hatch is under the canopy.
@@ -18,25 +15,17 @@ const BOARD_REACH: f32 = 3.5;
 
 /// What the hand of the local robot holds, and whether a tool in it is drawn or slung on the back.
 #[derive(SystemParam)]
-pub struct Hand<'w, 's> {
+pub struct Hand<'w> {
     /// The pack, whose held slot says what is in the hand.
     pack: Option<Res<'w, Pack>>,
-    /// The hands of every body, with the player each belongs to.
-    bodies: Query<'w, 's, (&'static Held, &'static ChildOf), With<Avatar>>,
-    /// The id of every player, to find the local robot among the bodies.
-    ids: Query<'w, 's, &'static PlayerId, With<Player>>,
+    /// Whether a tool is drawn in the hands of the local robot.
+    squared: Option<Res<'w, Squared>>,
 }
 
-impl Hand<'_, '_> {
+impl Hand<'_> {
     /// Returns true when the hand holds something that takes the right mouse button.
     fn takes_right(&self) -> bool {
-        let drawn = self.bodies.iter().any(|(held, of)| {
-            held.out
-                && self
-                    .ids
-                    .get(of.parent())
-                    .is_ok_and(|id| *id == PlayerId::LOCAL)
-        });
+        let drawn = self.squared.as_deref().is_some_and(|squared| squared.drawn);
         self.pack
             .as_deref()
             .is_some_and(|pack| pack.held_takes_right(drawn))

@@ -61,6 +61,8 @@ fn spawn_one(
         shooter: shot.local.then_some(shooter).flatten(),
         blast: blast(stats.blast, stats.ammo, shot.load),
         drop: if lob { LOB_DROP } else { BULLET_DROP },
+        range: stats.range,
+        flown: 0.0,
         local: shot.local,
     };
     let at = Transform::from_translation(shot.origin)

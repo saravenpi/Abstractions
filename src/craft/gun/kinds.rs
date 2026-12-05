@@ -6,6 +6,10 @@
 //! quiet draw that rewards patience. Distinct roles, as each of the weapons of Dead Cells feels
 //! different
 //! (https://www.gamedeveloper.com/design/designing-each-of-the-50-weapons-in-i-dead-cells-i-to-feel-distinctive).
+//!
+//! The range follows the round: a wide cone (the shotgun) or a slow round (the pistol, the bow, the
+//! lobbed shell) falls off early, a fast and tight one (the rifle, the beam) late. Each range stays
+//! under half the distance a round flies in its [`super::tune::FLIGHT`], so the fall-off is seen.
 
 use serde::{Deserialize, Serialize};
 
@@ -101,6 +105,7 @@ const PLAIN: GunStats = GunStats {
     kick: 0.75,
     charge: 0.0,
     blast: 0.0,
+    range: 25.0,
     ammo: Ammo::Bullet,
 };
 
@@ -117,6 +122,7 @@ const STATS: [GunStats; 7] = [
         cadence: 0.55,
         reload: 1.9,
         base_mass: 3.1,
+        range: 90.0,
         kick: 1.0,
         ..PLAIN
     },
@@ -129,6 +135,7 @@ const STATS: [GunStats; 7] = [
         base_mass: 3.4,
         pellets: 8,
         spread: 0.075,
+        range: 12.0,
         kick: 1.4,
         ..PLAIN
     },
@@ -141,6 +148,7 @@ const STATS: [GunStats; 7] = [
         base_mass: 2.6,
         burst: 3,
         spread: 0.018,
+        range: 45.0,
         kick: 0.45,
         ..PLAIN
     },
@@ -154,6 +162,7 @@ const STATS: [GunStats; 7] = [
         spread: 0.004,
         kick: 0.6,
         charge: 1.2,
+        range: 140.0,
         ammo: Ammo::Cell,
         ..PLAIN
     },
@@ -166,6 +175,7 @@ const STATS: [GunStats; 7] = [
         spread: 0.01,
         kick: 1.6,
         blast: 3.5,
+        range: 35.0,
         ammo: Ammo::Shell,
         ..PLAIN
     },
@@ -178,6 +188,7 @@ const STATS: [GunStats; 7] = [
         spread: 0.006,
         kick: 0.15,
         charge: 0.9,
+        range: 40.0,
         ammo: Ammo::Arrow,
         ..PLAIN
     },

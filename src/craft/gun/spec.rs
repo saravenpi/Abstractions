@@ -36,6 +36,8 @@ pub struct GunStats {
     pub charge: f32,
     /// Radius of the blast where the projectile stops, in metres, or 0 for none.
     pub blast: f32,
+    /// Useful range in metres, past which a round's damage falls off ([`super::range::falloff`]).
+    pub range: f32,
     /// What the gun is loaded with.
     pub ammo: Ammo,
 }

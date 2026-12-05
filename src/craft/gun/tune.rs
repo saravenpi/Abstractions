@@ -21,6 +21,12 @@ pub const BLAST_JOULES: f32 = 420.0;
 /// Share of the hip-fire cone a spread of pellets keeps when aimed down the sights, 0 to 1.
 pub const PELLET_AIM: f32 = 0.5;
 
+/// Share of its damage a round keeps once it has flown [`FALLOFF_FAR`] times its gun's range, 0 to 1.
+pub const FALLOFF_FLOOR: f32 = 0.25;
+
+/// Distance, as a multiple of its gun's range, at which a round's damage reaches [`FALLOFF_FLOOR`].
+pub const FALLOFF_FAR: f32 = 2.0;
+
 /// Seconds a round flies before it is dropped.
 pub const FLIGHT: f32 = 2.0;
 

@@ -54,7 +54,7 @@ fn deeds(parent: &mut ChildSpawnerCommands, at: ChestCursor, split: bool) {
     parent.spawn(row).with_children(|row| {
         row.spawn((
             ChestPress::Send,
-            pointer_button(Icon::Send, across(at), Skin::Glass),
+            pointer_button(Icon::Send, across(at), Skin::Primary),
         ));
         if split {
             row.spawn((
@@ -66,7 +66,7 @@ fn deeds(parent: &mut ChildSpawnerCommands, at: ChestCursor, split: bool) {
 }
 
 /// Spawns under `parent` the details of the chosen slot of `seen` and its buttons, or how to
-/// choose a slot while none is.
+/// choose a slot while none is chosen or the chosen one is empty.
 pub(super) fn detail(parent: &mut ChildSpawnerCommands, (prop, pack, place, selected): Seen<'_>) {
     let Some(at) = selected else {
         let why = "Click an item in the chest or the pack to see it here.";
@@ -75,6 +75,8 @@ pub(super) fn detail(parent: &mut ChildSpawnerCommands, (prop, pack, place, sele
     };
     let mut scratch = Pack::default();
     let Some((holder, entry, found)) = item(at, (prop, pack), &mut scratch) else {
+        let why = "The item left this slot. Click another in the chest or the pack.";
+        parent.spawn(empty_state(Icon::Pack, "This slot is empty", why));
         return;
     };
     inspect_entry(parent, holder, entry, (place, &found));

@@ -47,8 +47,8 @@ fn material_bars(parent: &mut ChildSpawnerCommands, m: &Material) {
     parent.spawn(bar("Stiffness", m.stiffness, FULL_STIFFNESS, "GPa", 1));
 }
 
-/// Shows the tool `id` of `pack`, which lies where `found` says: its gauges, and the condition and the life of
-/// its edge at `place` when its head has one.
+/// Shows the tool `id` of `pack`, which lies where `found` says: its gauges, and the condition
+/// and the life of its edge at `place` when its head has one.
 pub(super) fn inspect_tool(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -75,8 +75,8 @@ pub(super) fn inspect_tool(
     }
 }
 
-/// Shows the firearm `id` of `pack`, which lies where `found` says: its rounds and mass, its velocity, damage and
-/// reload.
+/// Shows the firearm `id` of `pack`, which lies where `found` says: its rounds and mass, its
+/// velocity, damage and reload.
 pub(super) fn inspect_gun(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -101,8 +101,8 @@ pub(super) fn inspect_gun(
     parent.spawn(row("Reload", (1.0 - st.reload / 3.0).max(0.1), reload));
 }
 
-/// Shows the armour piece `id` of `pack`, which lies where `found` says: where it is worn and its mass, its defense
-/// and its shield.
+/// Shows the armour piece `id` of `pack`, which lies where `found` says: where it is worn and
+/// its mass, its defense and its shield.
 pub(super) fn inspect_armor(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,

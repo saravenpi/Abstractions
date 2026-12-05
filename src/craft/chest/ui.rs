@@ -4,19 +4,19 @@
 //! clicks and drags them the same way. The line at the bottom names the three gestures of the
 //! mouse no button shows; Quick stack and Sort keep their keys with no cap shown.
 
+use abstractions_net::chest::{CHEST_SLOTS, PlacedProp};
 use bevy::prelude::*;
-use bevy::window::PrimaryWindow;
 
 use super::ui_keep::{self, Built};
 use super::{ChestCursor, ChestScreen, ChestWorld, OpenChest, ui_detail, ui_drag, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::pack::Pack;
-use crate::craft::ui::chest_page::{detail_side, heading, page, roomy, side};
+use crate::craft::ui::chest_page::{DetailSide, detail_side, heading, page, side, stored_words};
 use crate::craft::ui::drag::{Pointed, Spot};
 use crate::craft::ui::grid::{CELL, COLS, GAP};
 use crate::craft::ui::here::Here;
 use crate::craft::ui::legend;
-use crate::ui::{Icon, Skin, column, pointer_button, scroll_area, strip, theme};
+use crate::ui::{Icon, Role, Skin, Tip, column, label, pointer_button, scroll_area, strip, theme};
 
 /// What the mouse does on the cells of the chest screen that no button shows, as its line of keys
 /// says it: the deed, then the gesture. A Shift click sends an item to the other side.
@@ -39,7 +39,8 @@ pub(super) enum ChestHolder {
     Detail,
 }
 
-/// The action buttons of the chest screen. `ui_keys` runs them, from the pointer and from their keys.
+/// The action buttons of the chest screen. `ui_keys` runs them from the pointer, and Quick stack
+/// and Sort from their keys as well.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ChestPress {
     /// Deposit matching pack stacks into the open chest.
@@ -54,25 +55,36 @@ pub(super) enum ChestPress {
     Split,
 }
 
-/// Marks the column of the details, hidden on a window too narrow for it.
+/// Marks the words beside the heading of the chest that say how full it is.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct DetailSide;
+pub(super) struct Stored;
 
-/// Returns the row of the chest actions: Quick stack and Sort.
-fn actions() -> impl Bundle {
+/// Returns the end of the heading of the chest: how full it is, then Sort, as the pack shows its
+/// count and Sort over its grid.
+fn stored_and_sort() -> impl Bundle {
+    let row = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S3),
+        ..default()
+    };
+    let sort = (
+        ChestPress::Sort,
+        pointer_button(Icon::Shuffle, "Sort", Skin::Glass),
+    );
     (
-        strip(),
-        children![
-            (
-                ChestPress::QuickStack,
-                pointer_button(Icon::Pack, "Quick stack", Skin::Glass)
-            ),
-            (
-                ChestPress::Sort,
-                pointer_button(Icon::Shuffle, "Sort", Skin::Glass)
-            ),
-        ],
+        row,
+        children![(Stored, label("", Role::Small, theme::TEXT_2)), sort],
     )
+}
+
+/// Returns the row under the chest: Quick stack, named by its tooltip.
+fn actions() -> impl Bundle {
+    let stack = (
+        ChestPress::QuickStack,
+        Tip("Put the stacks the chest already holds into it"),
+        pointer_button(Icon::Pack, "Quick stack", Skin::Glass),
+    );
+    (strip(), children![stack])
 }
 
 /// Returns the three columns: the chest over its actions, the pack over its hotbar, and the
@@ -80,7 +92,7 @@ fn actions() -> impl Bundle {
 fn columns() -> impl Bundle {
     let rows = || column(auto(), theme::S2);
     let chest = side(children![
-        heading("Chest", ()),
+        heading("Chest", stored_and_sort()),
         scroll_area(children![(ChestHolder::ChestGrid, rows())]),
         actions()
     ]);
@@ -112,37 +124,26 @@ pub(super) fn spawn(mut commands: Commands) {
     commands.spawn((DespawnOnExit(ChestScreen::Open), screen));
 }
 
-/// The window and the interface scale, which say whether the details have room.
-type Fit<'w, 's> = (
-    Option<Single<'w, 's, &'static Window, With<PrimaryWindow>>>,
-    Option<Res<'w, UiScale>>,
-    Query<'w, 's, &'static mut Node, With<DetailSide>>,
-);
-
-/// Shows the column of the details only on a window wide enough for it.
-fn fit((window, scale, mut sides): Fit) {
-    let scale = scale.map_or(1.0, |scale| scale.0);
-    let shown = window.is_none_or(|window| roomy(window.width() / scale));
-    let display = [Display::None, Display::Flex][usize::from(shown)];
-    for mut node in &mut sides {
-        if node.display != display {
-            node.display = display;
-        }
+/// Writes how full the open chest `prop` is into the words beside its heading.
+fn write_stored(prop: Option<&PlacedProp>, stored: &mut Query<&mut Text, With<Stored>>) {
+    let used = prop.map_or(0, |prop| prop.slots.iter().flatten().count());
+    for mut words in stored.iter_mut() {
+        words.0 = stored_words(used, CHEST_SLOTS);
     }
 }
 
 /// Draws the chest grid, the pack grid with as many slots as the pack has and the hotbar when the
-/// pack grows or shrinks, and the details of the chosen slot on every change. [`ui_keep::restyle`]
-/// draws the cells again in place on any other change.
+/// pack grows or shrinks, how full the chest is and the details of the chosen slot on every
+/// change. [`ui_keep::restyle`] draws the cells again in place on any other change.
 pub(super) fn paint(
     mut commands: Commands,
     (world, pack, open): (Res<ChestWorld>, Res<Pack>, Res<OpenChest>),
     here: Here,
     holders: Query<(Entity, &ChestHolder, Option<&Built>)>,
-    room: Fit,
+    mut stored: Query<&mut Text, With<Stored>>,
 ) {
-    fit(room);
     let prop = open.id.and_then(|id| world.chests.find(id));
+    write_stored(prop, &mut stored);
     let place = here.place();
     let seen = (prop, &*pack, &place, open.selected);
     let shape = Built(pack.capacity());

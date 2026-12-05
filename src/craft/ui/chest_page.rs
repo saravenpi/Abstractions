@@ -3,6 +3,7 @@
 //! and the details of an item.
 
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 use super::grid::GRID;
 use super::view::{APART, DETAIL_LEAST, band, panel};
@@ -58,4 +59,38 @@ pub fn detail_side(parts: impl Bundle) -> impl Bundle {
 /// two grids.
 pub fn roomy(wide: f32) -> bool {
     wide >= ROOM
+}
+
+/// Marks the column of the details, hidden on a window too narrow for it.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DetailSide;
+
+/// The window and the interface scale, which say whether the details have room, and the column
+/// of the details.
+type Fit<'w, 's> = (
+    Option<Single<'w, 's, &'static Window, With<PrimaryWindow>>>,
+    Option<Res<'w, UiScale>>,
+    Query<'w, 's, &'static mut Node, With<DetailSide>>,
+);
+
+/// Shows the column of the details only on a window wide enough for it, every frame the chest
+/// screen is open, so a change of the window or of the interface size shows or hides it at once.
+pub fn fit((window, scale, mut sides): Fit) {
+    let scale = scale.map_or(1.0, |scale| scale.0);
+    let shown = window.is_none_or(|window| roomy(window.width() / scale));
+    let display = [Display::None, Display::Flex][usize::from(shown)];
+    for mut node in &mut sides {
+        if node.display != display {
+            node.display = display;
+        }
+    }
+}
+
+/// Returns how full a store that holds `used` of its `slots` is: "Empty", "Full", or "12 / 24".
+pub fn stored_words(used: usize, slots: usize) -> String {
+    match used {
+        0 => "Empty".to_string(),
+        full if full >= slots => "Full".to_string(),
+        _ => format!("{used} / {slots}"),
+    }
 }

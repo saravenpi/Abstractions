@@ -1,6 +1,6 @@
-//! Tests of the keys of the chest screen: the key Quick stack shows stores the stacks the chest
-//! already holds, the key Sort shows packs the chest from its first slot, and the legend names
-//! every gesture of the mouse.
+//! Tests of the keys and buttons of the chest screen: the key of Quick stack stores the stacks the
+//! chest already holds, the key of Sort packs the chest from its first slot, the line of keys
+//! names three gestures of the mouse at most, and Split and Send act on the chosen slot.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::prelude::*;
@@ -91,7 +91,7 @@ fn the_sort_key_sorts_the_chest() {
 /// is the Split button of the details, as sending across is To pack or To chest. Quick stack and
 /// Sort keep their keys, and Sort is on S as in the pack.
 #[test]
-fn every_gesture_of_the_mouse_is_in_the_legend() {
+fn the_legend_names_three_gestures_at_most() {
     assert_eq!(SORT_KEY, KeyCode::KeyS);
     assert!(MOUSE.len() <= crate::craft::ui::legend::MOST);
     assert_eq!(across(ChestCursor::Chest(0)), "To pack");

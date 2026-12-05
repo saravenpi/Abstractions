@@ -4,7 +4,7 @@
 
 use bevy::math::Vec3;
 
-use super::{every, kind, world};
+use super::{PLANET, every, kind, world};
 use crate::life::body::ridge::{blades, is};
 use crate::life::body::{Body, FeatureKind, Part, PartKind, ShapeKind, build};
 use crate::life::{Guild, Habitat, Plan};
@@ -67,7 +67,13 @@ fn every_vertebrate_has_one_focal_feature() {
 fn focal(archetype: u8, guild: Guild, (mass, kelvin): (f32, f32), seed: u64) -> FeatureKind {
     let (role, history) = kind(guild, Habitat::Ground, mass);
     let w = world(1.0, 1.0, kelvin);
-    let body = build(seed, (Plan::Skeletal, archetype), &role, &history, &w);
+    let body = build(
+        (PLANET, seed),
+        (Plan::Skeletal, archetype),
+        &role,
+        &history,
+        &w,
+    );
     body.focal
         .map(|f| f.kind)
         .expect("a vertebrate has a focal feature")
@@ -95,7 +101,7 @@ fn focal_features_grow_with_danger() {
     let scale = |guild: Guild, mass: f32| {
         let (role, history) = kind(guild, Habitat::Ground, mass);
         let w = world(1.0, 1.0, 288.0);
-        let body = build(3, (Plan::Skeletal, 4), &role, &history, &w);
+        let body = build((PLANET, 3), (Plan::Skeletal, 4), &role, &history, &w);
         body.focal.map_or(0.0, |f| f.scale)
     };
     assert!(scale(Guild::Hunter, 2_000.0) > scale(Guild::Grazer, 2_000.0));

@@ -5,7 +5,7 @@
 
 use bevy::math::Vec3;
 
-use super::{every, kind, world};
+use super::{PLANET, every, kind, world};
 use crate::life::body::{Body, Leg, MAX_PARTS, PartKind, ShapeKind, build, frames};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -70,7 +70,7 @@ fn homely(form: (Plan, u8)) -> Vec<Body> {
     cases
         .map(|(mass, seed)| {
             let (role, history) = kind(Guild::Hunter, Habitat::Ground, mass);
-            build(seed, form, &role, &history, &w)
+            build((PLANET, seed), form, &role, &history, &w)
         })
         .collect()
 }

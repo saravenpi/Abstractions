@@ -7,7 +7,7 @@ use bevy::math::Vec3;
 use super::field::Field;
 use super::solid::Solid;
 use super::{Grain, shape};
-use crate::life::body::tests::{every, kind, world};
+use crate::life::body::tests::{PLANET, every, kind, world};
 use crate::life::body::{Body, PartKind, build, frames};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -18,7 +18,7 @@ const THIN: f32 = 0.005;
 fn grazer(seed: u64) -> Body {
     let (role, history) = kind(Guild::Grazer, Habitat::Ground, 300.0);
     build(
-        seed,
+        (PLANET, seed),
         (Plan::Skeletal, 0),
         &role,
         &history,

@@ -7,7 +7,7 @@ use bevy::math::Vec3;
 
 use super::fine::species;
 use super::rig::value;
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::fine::far;
 use crate::life::body::{Face, build};
 use crate::life::{Guild, Habitat, Pattern, Plan};
@@ -24,7 +24,13 @@ fn crystals(check: impl Fn(u8, &[Face], &[f32])) {
     let (role, history) = kind(Guild::Grazer, Habitat::Ground, 80.0);
     let w = world(1.0, 1.0, 288.0);
     for (archetype, seed) in (0..2u8).flat_map(|a| (0..8u64).map(move |s| (a, s))) {
-        let body = build(seed, (Plan::Crystalline, archetype), &role, &history, &w);
+        let body = build(
+            (PLANET, seed),
+            (Plan::Crystalline, archetype),
+            &role,
+            &history,
+            &w,
+        );
         let mut crystal = species(&body, &role, seed as u16);
         for tissue in &mut crystal.tissues {
             tissue.pattern = Pattern::Plain;

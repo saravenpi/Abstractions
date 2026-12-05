@@ -1,5 +1,6 @@
-//! Tuning of the posture of upright legs, how far a leg stands bent with the mass of its body, and of
-//! the neck and the dorsal sail every build shares, and of the lobes of a mounded soft body.
+//! Tuning of the posture of upright legs, how far a leg stands bent with the mass of its body, of the
+//! neck and the dorsal sail every build shares, of the lobes of a mounded soft body, and of the bias
+//! the animals of one planet share.
 //!
 //! Biewener 2005, "Biomechanical consequences of scaling", J Exp Biol 208
 //! (<https://www.sccs.swarthmore.edu/users/08/bblonder/phys120/docs/biewener.pdf>): the effective
@@ -74,3 +75,15 @@ pub const LOBE: [f32; 3] = [0.8, 0.9, 0.76];
 /// lobe under it, so only a dome a quarter of that lobe high rises from it, and it leans toward the
 /// head end.
 pub const LOBE_AT: (f32, f32) = (0.3, 0.1);
+
+/// Most share by which the animals of one planet all have longer or shorter limbs, unitless. Under the
+/// 10 percent the dice of each species draw, so species differ more than planets do.
+pub const LEG_BIAS: f32 = 0.08;
+
+/// Most share by which the animals of one planet all have longer or shorter muzzles, unitless. Under
+/// the 15 percent the dice of each species draw (`head::tune::MUZZLE_VARY`).
+pub const SNOUT_BIAS: f32 = 0.08;
+
+/// Most share by which the animals of one planet all have wider and deeper or slimmer torsos,
+/// unitless.
+pub const BUILD_BIAS: f32 = 0.06;

@@ -4,7 +4,7 @@
 
 use bevy::math::Vec3;
 
-use super::{every, kind, world};
+use super::{PLANET, every, kind, world};
 use crate::life::body::fine::{Cover, cover, skin, wear};
 use crate::life::body::{Body, Part, PartKind, ShapeKind, build};
 use crate::life::{
@@ -75,7 +75,7 @@ pub fn species(body: &Body, role: &Role, index: u16) -> Species {
 pub fn quadruped(guild: Guild) -> Species {
     let (role, history) = kind(guild, Habitat::Ground, 80.0);
     let body = build(
-        11,
+        (PLANET, 11),
         (Plan::Skeletal, 0),
         &role,
         &history,

@@ -7,7 +7,7 @@
 //! crocodile 0.25 to 0.3 of its trunk for the skull alone and more with its long snout. The builds
 //! here carry them a little larger than life, so a head still reads on an animal 100 pixels tall.
 
-use super::{every, kind, world};
+use super::{PLANET, every, kind, world};
 use crate::life::body::{Body, Part, PartKind, build};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -63,7 +63,13 @@ fn a_head_is_as_long_against_its_trunk_as_its_kin() {
     let w = world(1.0, 1.0, 288.0);
     for (archetype, least, most) in HEADS {
         for seed in 0..12 {
-            let body = build(seed, (Plan::Skeletal, archetype), &role, &history, &w);
+            let body = build(
+                (PLANET, seed),
+                (Plan::Skeletal, archetype),
+                &role,
+                &history,
+                &w,
+            );
             let long = share(&body).expect("a vertebrate has a head");
             assert!(
                 (least..=most).contains(&long),

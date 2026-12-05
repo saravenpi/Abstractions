@@ -1,7 +1,7 @@
 //! Tests of the proportions of four-legged skeletons: a chest deeper than wide on three-bone legs,
 //! and a posture that straightens with mass.
 
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::tune::{CROUCH, UPRIGHT};
 use crate::life::body::{Body, build};
 use crate::life::{Guild, Habitat, Plan};
@@ -13,7 +13,7 @@ const DEEP: [u8; 6] = [0, 1, 4, 7, 10, 12];
 fn grown(archetype: u8, mass: f32, seed: u64) -> Body {
     let (role, history) = kind(Guild::Grazer, Habitat::Ground, mass);
     build(
-        seed,
+        (PLANET, seed),
         (Plan::Skeletal, archetype),
         &role,
         &history,

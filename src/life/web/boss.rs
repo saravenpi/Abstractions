@@ -86,11 +86,12 @@ fn pick_cave(species: &[Species], rng: &mut Rng) -> Option<usize> {
     Some(eligible[rng.below(eligible.len() as u32) as usize])
 }
 
-/// Rebuilds the life history, body and gravity-capped walking speed of `sp` at `mass` kilograms.
+/// Rebuilds the life history, body and gravity-capped walking speed of `sp` at `mass` kilograms, on
+/// the planet its id names.
 fn rebuild_body(sp: &mut Species, seed: u64, mass: f32, setting: &Setting) {
     let mut hist = history::of(seed, &sp.role, mass, setting.rung, &setting.world);
     let built = body::build(
-        seed,
+        (sp.id.planet, seed),
         (sp.plan, sp.archetype),
         &sp.role,
         &hist,

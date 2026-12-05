@@ -3,7 +3,7 @@
 //! plan and archetype over many seeds and on the largest animals. Nothing hangs on a part that may
 //! not be drawn, and a cut takes all that hangs on the part with it.
 
-use super::{PLANS, every, kind, world};
+use super::{PLANET, PLANS, every, kind, world};
 use crate::life::body::kit::seat::{Solid, hold};
 use crate::life::body::sink::core;
 use crate::life::body::{Body, Part, archetypes, build, hung, limb};
@@ -27,7 +27,7 @@ fn giants(mut check: impl FnMut(&Body, (Plan, u8), &Role)) {
     for (seed, mass, guild) in cases {
         let (role, history) = kind(guild, Habitat::Ground, mass);
         for form in forms.clone() {
-            let body = build(seed as u64, form, &role, &history, &w);
+            let body = build((PLANET, seed as u64), form, &role, &history, &w);
             check(&body, form, &role);
         }
     }

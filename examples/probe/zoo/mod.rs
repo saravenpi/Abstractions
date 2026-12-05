@@ -121,6 +121,7 @@ pub fn run() -> AppExit {
     println!("{}: {} animals", zoo.title, zoo.beasts.len());
     let mut app = App::new();
     app.add_plugins(DefaultPlugins)
+        .add_plugins(abstractions::fauna::mesh::hide_plugin)
         .insert_resource(zoo)
         .insert_resource(Kinds(species))
         .insert_resource(ClearColor(Color::srgb(0.62, 0.72, 0.82)))

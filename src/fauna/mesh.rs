@@ -6,8 +6,8 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-pub use super::cover::Covers;
-pub use super::skin::{hide_binds, hide_meshes};
+pub use super::cover::{Covers, HideMaterial, TuftMaterial, plugin as hide_plugin};
+pub use super::skin::{Cut, hide_binds, hide_meshes};
 use crate::life::Species;
 use crate::life::body::fine::Skin;
 use crate::life::body::{self, Part};

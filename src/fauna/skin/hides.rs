@@ -9,18 +9,21 @@ use bevy::tasks::{
     AsyncComputeTaskPool, Task, TaskPool, block_on, futures_lite::future::poll_once,
 };
 
-use super::mesh::{binds, skin_mesh};
+use super::mesh::binds;
+use super::whole::cut;
 use crate::fauna::glow::lit;
 use crate::life::body::fine::Cover;
-use crate::life::body::hide::{Grain, Hide, grow, split};
+use crate::life::body::hide::{Grain, Hide, grow};
 use crate::life::{Life, Species};
 
-/// A grown hide as it is drawn: one skinned mesh per covering, and the parts it draws, one bit per
-/// part index.
+/// A grown hide as it is drawn: one skinned mesh per covering, the shells of its fur, and the
+/// parts it draws, one bit per part index.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Worn {
     /// The skinned meshes, each with the covering its material is made for.
     pub pieces: Vec<(Handle<Mesh>, Cover)>,
+    /// The shells of its fur, on a near hide with fur.
+    pub tufts: Option<Handle<Mesh>>,
     /// The parts it draws.
     pub parts: u64,
 }
@@ -82,7 +85,7 @@ impl Hides {
         if matches!(slot, Slot::Unasked) {
             *slot = Slot::Growing(start(species, grain));
         }
-        ripen(slot, meshes)
+        ripen(slot, (species, near), meshes)
     }
 
     /// Returns the inverse bind poses of the parts of species `index` of `body`, made the first time.
@@ -128,20 +131,26 @@ fn start(species: &Species, grain: Grain) -> Task<Option<Hide>> {
     pool.spawn(async move { grow(&own, grain, keep) })
 }
 
-/// Returns the hide of `slot` once grown, taking it from its task, cutting it by covering and adding
-/// its meshes to `meshes` when the task just finished; nothing while it grows.
-fn ripen(slot: &mut Slot, meshes: &mut Assets<Mesh>) -> Option<Worn> {
+/// Returns the hide of `slot` once grown, taking it from its task, cutting it by covering for the
+/// body of `species`, with the shells of its fur when `near` says so, and adding its meshes to
+/// `meshes` when the task just finished; nothing while it grows.
+fn ripen(
+    slot: &mut Slot,
+    (species, near): (&Species, bool),
+    meshes: &mut Assets<Mesh>,
+) -> Option<Worn> {
     if let Slot::Growing(task) = slot {
         let grown = block_on(poll_once(task))?;
-        let worn = grown.map(|hide| Worn {
-            pieces: split(&hide)
-                .into_iter()
-                .filter_map(|(finish, piece)| {
-                    let cover = Cover::ALL.get(usize::from(finish)).copied()?;
-                    skin_mesh(piece).map(|mesh| (meshes.add(mesh), cover))
-                })
-                .collect(),
-            parts: hide.parts,
+        let worn = grown.map(|hide| {
+            let cut = cut(&hide, &species.body, near);
+            let pieces = cut.pieces.into_iter();
+            Worn {
+                pieces: pieces
+                    .map(|(mesh, cover)| (meshes.add(mesh), cover))
+                    .collect(),
+                tufts: cut.tufts.map(|mesh| meshes.add(mesh)),
+                parts: cut.parts,
+            }
         });
         let worn = worn.filter(|w| !w.pieces.is_empty());
         *slot = Slot::Grown(worn);

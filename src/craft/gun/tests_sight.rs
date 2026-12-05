@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::shoot::flight;
-use super::sight::{aimed, lofted, target};
+use super::sight::{aimed, launched, lofted, target};
 use super::tune::{AIM_RANGE, AIM_SHORT};
 use super::{GunKind, KINDS};
 
@@ -74,12 +74,38 @@ fn a_round_is_raised_to_fall_onto_the_point() {
     }
 }
 
-/// A point past the reach of the round, such as the far end of a ray into the sky, is shot at
-/// straight, not lobbed at it.
+/// A point past the reach of the round is shot at straight, not lobbed at it.
 #[test]
 fn a_point_out_of_reach_is_shot_at_straight() {
     let (speed, drop) = flight(GunKind::Bow, 1.0);
     let point = Vec3::new(0.0, 20.0, -1000.0);
     let way = lofted(Vec3::ZERO, point, (speed, drop, Vec3::Y));
     assert!(way.distance(point.normalize()) < 1e-5, "{way}");
+}
+
+/// A ray into the sky that meets nothing sends every round straight along it, at the crosshair,
+/// where a point the ray met is lofted onto.
+#[test]
+fn only_a_point_the_ray_met_is_lofted_onto() {
+    let muzzle = Vec3::new(0.2, 0.3, -0.6);
+    let view = (
+        Vec3::new(0.45, 1.4, 2.8),
+        Vec3::new(0.0, 0.2, -1.0).normalize(),
+    );
+    let sky = aimed(view, |_, _| None);
+    let met = view.0 + view.1 * 30.0;
+    for kind in KINDS {
+        let (speed, drop) = flight(kind, 1.0);
+        let air = (speed, drop, Vec3::Y);
+        let way = launched(muzzle, sky, view, air);
+        assert!(
+            way.distance((sky - muzzle).normalize()) < 1e-5,
+            "{kind:?}: {way}"
+        );
+        let way = launched(muzzle, met, view, air);
+        assert!(
+            way.distance(lofted(muzzle, met, air)) < 1e-5,
+            "{kind:?}: {way}"
+        );
+    }
 }

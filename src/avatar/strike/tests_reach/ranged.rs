@@ -18,7 +18,7 @@ use super::stage::Animal;
 use crate::combat::{Capsule, sweep};
 use crate::craft::gun::GunKind;
 use crate::craft::gun::shoot::flight;
-use crate::craft::gun::sight::{aimed, lofted, target};
+use crate::craft::gun::sight::{aimed, launched};
 
 /// Seconds of one frame: sixty a second.
 const DT: f32 = 1.0 / 60.0;
@@ -57,7 +57,7 @@ pub fn shot(kind: GunKind, view: (Vec3, Vec3), muzzle: Vec3, animal: &Animal) ->
         met(&boxes, (a, wall.unwrap_or(b)), 0.0).or(wall)
     });
     let (speed, drop) = flight(kind, 1.0);
-    let way = lofted(muzzle, target(muzzle, point, view), (speed, drop, Vec3::Y));
+    let way = launched(muzzle, point, view, (speed, drop, Vec3::Y));
     let (mut at, mut velocity) = (muzzle, way * speed);
     for _ in 0..120 {
         velocity -= Vec3::Y * drop * DT;

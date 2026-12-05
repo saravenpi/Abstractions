@@ -7,7 +7,8 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tune::{HOLLOW_DEPTH, HOLLOW_GAIN, SEA_DROP};
+use super::ball::NODE_CELLS;
+use super::tune::{HOLLOW_DEPTH, HOLLOW_GAIN, READ_CELLS, READ_LEVEL, SEA_DROP};
 use crate::world::SEA_LEVEL;
 use crate::world::globe::{Face, Globe, Grain};
 
@@ -30,12 +31,11 @@ struct Corners {
 }
 
 impl Corners {
-    /// Reads the heights at the corners of the `side` by `side` texels of `face` of `globe`, as a reader
-    /// whose samples lie one texel apart sees them, no lower than the flat sea of the coarse nodes of the
-    /// world where the planet has one, [`SEA_DROP`] under sea level.
+    /// Reads the heights at the corners of the `side` by `side` texels of `face` of `globe` at the
+    /// [`grain`] the nodes of the map read the ground at, no lower than the flat sea of the coarse nodes
+    /// of the world where the planet has one, [`SEA_DROP`] under sea level.
     fn read(globe: &Globe, face: Face, side: usize) -> Self {
-        let spacing = (globe.radius() * std::f64::consts::FRAC_PI_2 / side as f64) as f32;
-        let grain = Grain::of(spacing);
+        let grain = grain(globe, side);
         let floor = [f32::NEG_INFINITY, SEA_LEVEL - SEA_DROP][usize::from(globe.has_sea())];
         let corners = (0..=side).flat_map(|j| (0..=side).map(move |i| (i, j)));
         let heights = corners
@@ -78,6 +78,18 @@ impl Corners {
         let depth = (mean - inner.iter().sum::<f32>() / 4.0) / (spacing * HOLLOW_DEPTH);
         1.0 - HOLLOW_GAIN * depth.clamp(0.0, 1.0)
     }
+}
+
+/// Returns the grain the nodes that tile a map of `side` texels a side read the ground at, nodes of
+/// [`NODE_CELLS`] cells or one node of `side` cells, as `fill_node` of the world reads a node: from
+/// [`READ_LEVEL`] levels over the leaves at the spacing of [`READ_CELLS`] cells at most, else of its
+/// own cells. The colour of the map comes from those nodes, and its relief from the same ground.
+pub fn grain(globe: &Globe, side: usize) -> Grain {
+    let cells = side.min(NODE_CELLS);
+    let nodes = (side / cells).max(1);
+    let sparse = globe.leaf_level() >= nodes.trailing_zeros() as u8 + READ_LEVEL;
+    let read = [cells, cells.min(READ_CELLS)][usize::from(sparse)];
+    Grain::of((globe.radius() * std::f64::consts::FRAC_PI_2 / (nodes * read) as f64) as f32)
 }
 
 /// Returns the unit direction of corner `(i, j)` of the `side` by `side` texels of `face`.

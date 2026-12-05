@@ -8,8 +8,8 @@ use bevy::math::DVec3;
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
-use super::relief::normal;
-use super::tune::{HOLLOW_GAIN, SEA_DROP};
+use super::relief::{grain, normal};
+use super::tune::{HOLLOW_GAIN, READ_CELLS, READ_LEVEL, SEA_DROP};
 use super::{Map, NODE_CELLS, SIDES, face};
 use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::SEA_LEVEL;
@@ -70,6 +70,12 @@ fn the_map_leans_as_the_near_nodes() {
         include_str!("../../mesh/style.rs").contains(&drop),
         "{drop}"
     );
+    for read in [
+        format!("pub const READ_LEVEL: u8 = {READ_LEVEL};"),
+        format!("pub const READ_CELLS: usize = {READ_CELLS};"),
+    ] {
+        assert!(include_str!("../../mesh/tune.rs").contains(&read), "{read}");
+    }
     let solid = |class: &PlanetClass| *class != PlanetClass::GasGiant;
     for class in PlanetClass::ALL.into_iter().filter(solid) {
         let globe = globe(class, 0.5);
@@ -121,11 +127,11 @@ fn the_land_leans_and_the_sea_lies_level() {
     );
 }
 
-/// Returns the point of the ground of `globe` at face coordinates `(u, v)` of `at`, read as a reader
-/// whose samples lie `spacing` metres apart, no lower than the flat sea of the coarse nodes.
-fn ground(globe: &Globe, at: Face, (u, v): (f64, f64), spacing: f32) -> DVec3 {
+/// Returns the point of the ground of `globe` at face coordinates `(u, v)` of `at`, read at `grain`,
+/// no lower than the flat sea of the coarse nodes.
+fn ground(globe: &Globe, at: Face, (u, v): (f64, f64), grain: Grain) -> DVec3 {
     let dir = at.dir(u, v);
-    let height = globe.height_seen(dir, Grain::of(spacing));
+    let height = globe.height_seen(dir, grain);
     dir * (globe.radius() + f64::from(height.max(SEA_LEVEL - SEA_DROP)))
 }
 
@@ -136,11 +142,10 @@ fn a_texel_leans_as_the_height_function_at_its_middle() {
     let globe = globe(PlanetClass::Island, 0.3);
     let side = SIDES[0];
     let map = face(&globe, Face::NegX, side);
-    let spacing = (globe.radius() * std::f64::consts::FRAC_PI_2 / side as f64) as f32;
+    let read = grain(&globe, side);
     let at = |k: usize| 2.0 * k as f64 / side as f64 - 1.0;
     for (i, j) in [(0, 0), (5, 9), (31, 32), (40, 7), (63, 63), (12, 50)] {
-        let corner =
-            |a: usize, b: usize| ground(&globe, Face::NegX, (at(i + a), at(j + b)), spacing);
+        let corner = |a: usize, b: usize| ground(&globe, Face::NegX, (at(i + a), at(j + b)), read);
         let across = (corner(0, 1) - corner(1, 0)).cross(corner(1, 1) - corner(0, 0));
         let middle = |k: usize| (2.0 * k as f64 + 1.0) / side as f64 - 1.0;
         let up = Face::NegX.dir(middle(i), middle(j));

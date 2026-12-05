@@ -8,6 +8,7 @@
 //! - [`fauna`] reads the species met, the cuts and the bosses.
 //! - [`flight`] reads the wingsuit and the ship.
 //! - [`places`] reads the worlds walked on, the map, the autopilot and other players.
+//! - [`worlds`] reads the class of ground of each world walked on.
 //! - [`credit`] reads the file of a world saved before the journey.
 
 pub mod craft;
@@ -16,6 +17,7 @@ pub mod fauna;
 pub mod flight;
 pub mod pack;
 pub mod places;
+pub mod worlds;
 
 #[cfg(test)]
 mod rig;
@@ -33,6 +35,8 @@ mod tests_mine;
 mod tests_pack;
 #[cfg(test)]
 mod tests_places;
+#[cfg(test)]
+mod tests_worlds;
 
 use std::time::Duration;
 
@@ -56,6 +60,7 @@ use crate::player::Spread;
 use crate::screens::playing;
 use crate::ship::{ShipEvent, ShipTelemetry, seated};
 use crate::space::on_foot;
+use crate::universe::Universe;
 
 /// Seconds between two counts of the animals met on the planet underfoot.
 const COUNT: u64 = 5;
@@ -106,7 +111,8 @@ fn hands(app: &mut App) {
 
 /// Registers the trackers that read flight, places and company.
 fn travels(app: &mut App) {
-    let aloft = resource_exists::<ShipTelemetry>.and_then(seated);
+    let aloft = || resource_exists::<ShipTelemetry>.and_then(seated);
+    let charted = resource_exists_and_changed::<Universe>.or_else(recounting);
     let pinned = resource_exists_and_changed::<Places>.or_else(recounting);
     let joined =
         resource_exists_and_changed::<Session>.or_else(resource_exists_and_changed::<Players>);
@@ -115,8 +121,10 @@ fn travels(app: &mut App) {
         (
             flight::wings.run_if(on_message::<Spread>),
             flight::ship.run_if(on_message::<ShipEvent>),
-            flight::aloft.run_if(aloft),
+            flight::aloft.run_if(aloft()),
+            flight::beyond.run_if(aloft()),
             places::walk.run_if(on_foot),
+            worlds::revisit.run_if(charted),
             places::pins.run_if(pinned),
             places::course.run_if(resource_exists_and_changed::<RouteStatus>),
             places::session.run_if(joined),

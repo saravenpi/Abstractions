@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::note;
+use super::worlds::classed;
 use crate::computer::RouteStatus;
 use crate::journey::deed::Deed;
 use crate::journey::progress::Progress;
@@ -12,7 +13,7 @@ use crate::net::{Link, Players, Session};
 use crate::space::{Anchor, Frame, Location, Travel};
 use crate::universe::Universe;
 
-/// Records the world the robot walks on, once per world.
+/// Records the world the robot walks on, once per world, and the class of its ground.
 pub(super) fn walk(
     location: Res<Location>,
     anchor: Option<Res<Anchor>>,
@@ -25,6 +26,7 @@ pub(super) fn walk(
     let on = location.travel == Travel::OnFoot && anchor.frame == Frame::Surface(location.body);
     if on && !progress.walked.contains(&location.body) {
         progress.walk(location.body, universe.home());
+        classed(&mut progress, &universe, location.body);
     }
 }
 

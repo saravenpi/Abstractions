@@ -3,7 +3,8 @@
 //! made thing. A recipe of wood alone, and a recipe made by hand, is known from the start.
 //!
 //! The next rung of the mining ladder is listed before it is learnt, as a goal: the player sees
-//! which pickaxe comes next and what to carry to learn it.
+//! which pickaxe comes next and what to carry to learn it. A recipe whose key stone the home
+//! planet lacks is listed the same way, so the player learns it exists and where its stone lies.
 
 use super::book::Book;
 use super::catalog::{Blueprint, Ingredient, IngredientNeed, catalog};
@@ -21,12 +22,18 @@ pub const LADDER: [&[&str]; 5] = [
     &["pickaxe_moissanite", "pickaxe_lonsdaleite"],
 ];
 
+/// The recipes whose key stone lies on other worlds only, each with the recipe that must be
+/// known before it is listed as a goal: the Charge Beam needs cryolite, dug under ice worlds, and
+/// shows once the copper pickaxe is known, copper being its other ore.
+pub const AFAR: [(&str, &str); 1] = [("charge_beam", "pickaxe_copper")];
+
 /// Where a recipe stands on the list of the workshop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shelf {
     /// Learnt or known from the start: listed.
     Known,
-    /// Not learnt yet, the next rung of a ladder: listed as a goal.
+    /// Not learnt yet, the next rung of a ladder or a recipe of a stone from afar: listed as a
+    /// goal.
     Goal,
     /// Not learnt yet: not listed.
     Hidden,
@@ -73,8 +80,8 @@ pub fn knows(book: &Book, bp: &Blueprint) -> bool {
     bp.by_hand() || key(bp).is_none() || book.learnt.contains(bp.id)
 }
 
-/// Returns where `bp` stands on the list for `book`: known, the next rung of the ladder above a
-/// known one, or hidden.
+/// Returns where `bp` stands on the list for `book`: known, a goal for the next rung of the
+/// ladder above a known one and for a recipe of [`AFAR`] whose gate is known, or hidden.
 pub fn shelf(book: &Book, bp: &Blueprint) -> Shelf {
     if knows(book, bp) {
         return Shelf::Known;
@@ -82,7 +89,8 @@ pub fn shelf(book: &Book, bp: &Blueprint) -> Shelf {
     let rung = LADDER.iter().position(|ids| ids.contains(&bp.id));
     let below = rung.and_then(|at| at.checked_sub(1)).map(|at| LADDER[at]);
     let known = |id: &&str| catalog().iter().any(|b| b.id == *id && knows(book, b));
-    match below.is_some_and(|ids| ids.iter().any(known)) {
+    let afar = AFAR.iter().any(|(id, after)| *id == bp.id && known(after));
+    match afar || below.is_some_and(|ids| ids.iter().any(known)) {
         true => Shelf::Goal,
         false => Shelf::Hidden,
     }

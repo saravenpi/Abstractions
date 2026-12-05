@@ -31,6 +31,8 @@ mod wear;
 #[cfg(test)]
 mod rig;
 #[cfg(test)]
+mod tests_afar;
+#[cfg(test)]
 mod tests_ammo;
 #[cfg(test)]
 mod tests_bag;

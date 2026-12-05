@@ -54,7 +54,8 @@ pub fn hurt(condition: Res<Condition>, mut heard: ResMut<Heard>, mut toasts: Mes
     }
 }
 
-/// Tells a landing that damaged the ship, with what is left of its frame.
+/// Tells a landing that damaged the ship. It gives no number: nothing reads or repairs the
+/// frame of the ship.
 pub fn landed(
     mut events: MessageReader<ShipEvent>,
     mut heard: ResMut<Heard>,
@@ -66,9 +67,7 @@ pub fn landed(
         };
         let before = heard.damage.replace(damage).unwrap_or(damage);
         if damage > before {
-            let left = ((1.0 - damage) * 100.0).round().max(0.0);
             let toast = Toast::note(Icon::ShipDamaged, "Hard landing");
-            let toast = toast.with_detail(format!("Ship frame at {left}%"));
             toasts.write(toast.weighing(Weight::Warn));
         }
     }

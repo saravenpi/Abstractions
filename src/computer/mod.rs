@@ -51,6 +51,7 @@ mod section;
 mod semantic;
 mod show;
 pub(crate) mod sift;
+mod stones;
 mod tab;
 mod track;
 mod trip;
@@ -112,6 +113,8 @@ mod tests_screen;
 mod tests_semantic;
 #[cfg(test)]
 mod tests_sift;
+#[cfg(test)]
+mod tests_stones;
 #[cfg(test)]
 mod tests_tables;
 #[cfg(test)]

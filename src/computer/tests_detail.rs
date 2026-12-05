@@ -11,8 +11,8 @@ use super::*;
 use crate::universe::{PlanetClass, PlanetRecord, PlanetSpec, StarId, Universe, Water, Zone};
 
 /// Most rows a card shows under its title and its subtitle with its rarer facts folded, its
-/// line on life included.
-pub(super) const ROWS: usize = 17;
+/// line on life and its row of stones included.
+pub(super) const ROWS: usize = 18;
 
 /// One hand-built record per class, in the order of `PlanetClass::ALL`, none the home record.
 pub(super) fn records() -> [PlanetRecord; 6] {

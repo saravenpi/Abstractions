@@ -7,8 +7,7 @@ use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
 
 /// What the goal says once every step of the quests is met or skipped.
-pub const OVER: &str =
-    "The quests of the first hour are done. Switch to Achievements and pick any marked Next.";
+pub const OVER: &str = "The quests are done. Switch to Achievements and pick any marked Next.";
 
 /// How a step of the quests stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -79,8 +79,9 @@ const CLASSES: [[&str; 9]; 6] = [
 ];
 
 /// What the rows of the card of a planet with neither moons nor rings are, in order: the
-/// headings and the labels, a meaning as `~` and the More row as `+`.
-const ORDER: [&str; 18] = [
+/// headings and the labels, a meaning as `~` and the More row as `+`. The whole list of the
+/// stones follows, one meaning per line of it.
+const ORDER: [&str; 20] = [
     "Size and gravity",
     "Radius",
     "Gravity",
@@ -95,10 +96,12 @@ const ORDER: [&str; 18] = [
     "~",
     "Water and life",
     "Water",
+    "Stones",
     "+",
     "Light",
     "Zone",
     "Tilt",
+    "Stones",
 ];
 
 /// Returns the value of the fact labelled `label` on `card`, if it has one.
@@ -157,7 +160,9 @@ fn the_card_groups_the_stats_in_order() {
         Row::More => "+".to_string(),
     };
     let order: Vec<String> = home.rows.iter().map(name).collect();
-    assert_eq!(order, ORDER);
+    assert_eq!(order[..ORDER.len()], ORDER);
+    assert!(order.len() > ORDER.len());
+    assert!(order[ORDER.len()..].iter().all(|name| name == "~"));
     let stats = ["Radius", "Gravity", "Day", "Year"].map(|label| stat(&home, label));
     let value = |at: usize| stats[at].map(|(value, _)| value);
     let shown = ["6 km", "1 x home", "24 min", "3 h 20 min"];

@@ -1,6 +1,7 @@
-//! The default quests: the first hour as a chain of steps along the tree, from the first steps
-//! to the first orbit. One step is current at a time. A step suggests and never blocks: it is
-//! met when its achievement unlocks, however the player got there, and the player may skip it.
+//! The default quests: a chain of steps along the tree, from the first steps to the first orbit,
+//! then to another world and back, and on to what the workbench makes for the next trip. One
+//! step is current at a time. A step suggests and never blocks: it is met when its achievement
+//! unlocks, however the player got there, and the player may skip it.
 
 use bevy::prelude::KeyCode;
 
@@ -27,6 +28,10 @@ pub enum Press {
     Left,
     /// The right mouse button, which places, uses and cuts.
     Right,
+    /// The key that opens the map.
+    Map,
+    /// The key that hands the place picked on the map to the autopilot.
+    Go,
 }
 
 impl Press {
@@ -41,6 +46,8 @@ impl Press {
             Press::Rise => bound(|keys| keys.ship.rise),
             Press::Left => KeySlot::Named("Left click"),
             Press::Right => KeySlot::Named("Right click"),
+            Press::Map => bound(|keys| keys.map),
+            Press::Go => bound(|keys| keys.engage),
         }
     }
 }
@@ -68,8 +75,9 @@ impl Step {
     }
 }
 
-/// The first hour, in order.
-pub static CHAIN: [Step; 18] = [
+/// The steps, in order: the first hour up to orbit, then the way to another world and back, then
+/// what to make for the next trip.
+pub static CHAIN: [Step; 27] = [
     Step::new(
         "journey",
         "Press {} to open your journey",
@@ -77,7 +85,7 @@ pub static CHAIN: [Step; 18] = [
     ),
     Step::new(
         "hold_tool",
-        "Press {} to hold your spear",
+        "Press {} to hold your javelin",
         Some(Press::Slot),
     ),
     Step::new(
@@ -102,7 +110,7 @@ pub static CHAIN: [Step; 18] = [
     ),
     Step::new(
         "first_tool",
-        "{} the bench, make a tool",
+        "{} the bench, make an axe",
         Some(Press::Right),
     ),
     Step::new(
@@ -112,7 +120,7 @@ pub static CHAIN: [Step; 18] = [
     ),
     Step::new(
         "copper",
-        "Dig with {} until the prompt names a copper vein",
+        "Dig pits with {} and follow a coloured band to copper",
         Some(Press::Left),
     ),
     Step::new(
@@ -132,6 +140,31 @@ pub static CHAIN: [Step; 18] = [
     Step::new("liftoff", "Hold {} to lift off", Some(Press::Rise)),
     Step::new("space", "Climb until the sky turns black", None),
     Step::new("orbit", "Fly fast along the horizon", None),
+    Step::new("map", "Press {} to open the map", Some(Press::Map)),
+    Step::new(
+        "course",
+        "In the ship, pick a world on the map and press {}",
+        Some(Press::Go),
+    ),
+    Step::new(
+        "offworld",
+        "Land on another planet or a moon and step out",
+        None,
+    ),
+    Step::new("homecoming", "Fly back and land on your home planet", None),
+    Step::new("armor", "Make a piece of armour and wear it", None),
+    Step::new(
+        "chest",
+        "Hold a chest and {} to place it",
+        Some(Press::Right),
+    ),
+    Step::new("backpack", "Sew a backpack from hide and wear it", None),
+    Step::new("gun", "Make a firearm", None),
+    Step::new(
+        "siderite_pick",
+        "Dig below 2 m for a siderite vein, make an iron pickaxe",
+        None,
+    ),
 ];
 
 /// Returns the current step: the first one that is neither met nor skipped. Nothing once the

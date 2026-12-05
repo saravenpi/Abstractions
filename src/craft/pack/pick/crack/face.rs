@@ -48,8 +48,8 @@ struct Met {
 }
 
 /// Returns what a blow of `held` at `at` meets on the ground of `scene`, or nothing when the dig is
-/// refused there: too deep for the pick, unless it rises from soles that stand `soles` metres from
-/// the centre of the planet, a stone too hard for it, the ground of the base or the rock of a cave.
+/// refused there: too deep for the pick, unless bare hands dig up from soles that stand `soles`
+/// metres from the centre of the planet, a stone too hard for it, the ground of the base or the rock of a cave.
 fn met(
     at: Vec3,
     (terrain, location, anchor, digs, base): &Scene,
@@ -64,7 +64,7 @@ fn met(
     let hit = struck(globe, digs, (location.body, frame), reach);
     let (depth, mineral) = (hit.deep, hit.mineral);
     let (have, need) = (tool_tier(held), mineral_tier(mineral));
-    let gate = gated(depth, (frame, reach), soles);
+    let gate = gated(depth, frame, breaker(held), soles);
     refusal(gate, have, need).is_none().then_some(())?;
     let outer = match depth < SOIL_DEPTH {
         true => Outer::Soil,

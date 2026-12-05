@@ -1,12 +1,16 @@
-//! Where the robot stands against a dig: the depth gate of a pick stops a dig that goes down, and
-//! never one that rises. A freeform dig whose whole cut lies at or above the soles of the robot is
+//! Where the robot stands against a dig: the depth gate stops bare hands that dig down, and never
+//! bare hands that dig up. A dig by hand whose whole cut lies at or above the soles of the robot is
 //! not judged by its depth, so a robot at the bottom of a shaft with no pick cuts a step or a ramp
-//! upward with its hands. The hardness of the stone is judged as everywhere.
+//! upward. The hardness of the stone is judged as everywhere, and every tool keeps its depth gate
+//! whichever way it digs: a robot with a pick is never stuck, and no pick tunnels under its limit
+//! through a hillside.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::dig::dig_power;
+use super::tier::Breaker;
 use crate::player::{BODY_LENGTH, BODY_RADIUS, Player};
 use crate::sim::PlayerId;
 use crate::space::Anchor;
@@ -37,11 +41,12 @@ pub fn rises(face: f64, reach: f32, soles: Option<f64>) -> bool {
     soles.is_some_and(|soles| face - f64::from(reach * FREE_REACH) >= soles)
 }
 
-/// Returns the depth the gate of the pick judges a freeform dig by, when it reaches `reach` metres
-/// at planet position `pos` on a face `deep` metres down and the robot's soles stand `soles` metres
-/// from the centre of the planet: none for a dig that rises, see [`rises`], else `deep`.
-pub fn gated(deep: f32, (pos, reach): (DVec3, f32), soles: Option<f64>) -> f32 {
-    match rises(pos.length(), reach, soles) {
+/// Returns the depth the gate judges a freeform dig of `breaker` by, at planet position `pos` on a
+/// face `deep` metres down, when the robot's soles stand `soles` metres from the centre of the
+/// planet: none for bare hands that dig up, see [`rises`], else `deep`.
+pub fn gated(deep: f32, pos: DVec3, breaker: Breaker, soles: Option<f64>) -> f32 {
+    let reach = dig_power(Breaker::Hands).0;
+    match breaker == Breaker::Hands && rises(pos.length(), reach, soles) {
         true => 0.0,
         false => deep,
     }

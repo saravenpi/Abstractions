@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The hint under a missing ore says "In veins from 0.6 m down: dig until the prompt names one", and the tracked recipe on the HUD "in veins from 0.6 m down". They said "Dig 0.6 m down here", as if the ore lay under every spot at that depth.
 - Copper veins are twice as common. On the home world about one vein in three open at 0.7 m is copper, where it was one in five, and about one in five or six at 2 m, where it was one in ten. A copper vein gives the second pickaxe, so the first tunnel finds one sooner.
 - Lonsdaleite veins start 9 m down, where they started at 7.5 m. A corundum pickaxe digs to 8.5 m, so it no longer reaches them: the moissanite pickaxe, which digs without limit, does. An ice world has lonsdaleite and no moissanite, so its lonsdaleite veins need a moissanite pickaxe made on a lava, desert or barren world. The summaries of the two pickaxes say so.
 - A robot in a pit can always dig its way up. The depth limit of bare hands or of a pick stops a dig that goes down, and no longer one that rises: a freeform dig whose whole hole lies at or above your feet is made whatever the depth, so a robot at the bottom of a shaft with no pick cuts steps into the wall and climbs out. With bare hands that is a blow on the wall from about knee height up. A stone too hard for the tool is still refused, and block and level digs keep the limit.

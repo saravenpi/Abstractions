@@ -50,7 +50,7 @@ pub(super) fn block() -> impl Bundle {
     )
 }
 
-/// Returns the first words of a hint, up to its first colon or full stop: "Dig 0.6 m down here".
+/// Returns the first words of a hint, up to its first colon or full stop: "In veins from 0.6 m down".
 fn short(words: &str) -> &str {
     let cut = words.split(": ").next().unwrap_or(words);
     cut.split(". ").next().unwrap_or(cut).trim_end_matches('.')

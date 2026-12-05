@@ -83,6 +83,8 @@ mod tests_idle;
 #[cfg(test)]
 mod tests_ik;
 #[cfg(test)]
+mod tests_insect;
+#[cfg(test)]
 mod tests_joined;
 #[cfg(test)]
 mod tests_ledge;

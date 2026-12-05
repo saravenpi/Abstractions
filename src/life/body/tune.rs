@@ -51,8 +51,9 @@ pub const NECK_REACH: [f32; 3] = [1.0, 1.2, 1.0];
 /// holds its head level and low before its chest, a grazer holds it higher.
 pub const NECK_PITCH: [f32; 3] = [-0.15, 0.2, 0.0];
 
-/// Width and depth of a neck over its plain ones for the same three diets, unitless: a predator's
-/// neck is thick with the muscles that hold its bite.
+/// Depth of a neck over its plain one for the same three diets, unitless: a predator's neck is deep
+/// from crest to throat with the muscles that hold its bite, and no wider, so that its root keeps
+/// clear of the shoulders.
 pub const NECK_GIRTH: [f32; 3] = [1.2, 1.0, 1.0];
 
 /// Thickness, length and width of the plume at the tip of a tail over the body length scale, unitless.

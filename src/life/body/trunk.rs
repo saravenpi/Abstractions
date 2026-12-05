@@ -53,7 +53,7 @@ fn links(
 /// Adds a neck of `count` links and total `length` under `parent`, from `socket` along `dir`: deeper
 /// than wide, half as deep at its root as the chest it leaves, and tapering link by link to the width
 /// of the head, a long neck further than a short one. It is never so short that the head would sit in
-/// the chest. The guild shortens, thickens and lowers the neck of a predator and lengthens and raises
+/// the chest. The guild shortens, deepens and lowers the neck of a predator and lengthens and raises
 /// the neck of a grazer (`NECK_REACH`, `NECK_GIRTH`, `NECK_PITCH`). Returns the index of its last
 /// link and the length of one link.
 pub fn neck(
@@ -65,7 +65,7 @@ pub fn neck(
     let host = m.kit.body.parts[usize::from(parent)].size;
     let thick = m.diet(NECK_GIRTH);
     let dir = Quat::from_rotation_x(m.diet(NECK_PITCH)) * dir;
-    let wide = (NECK.0 * m.t.size * m.t.hide).max(NECK_FLAT * NECK.1 * host.y) * thick;
+    let wide = (NECK.0 * m.t.size * m.t.hide).max(NECK_FLAT * NECK.1 * host.y);
     let length = (length * m.diet(NECK_REACH)).max(0.5 * wide + NECK_CLEAR * host.z);
     let wide = wide.min(0.8 * length);
     let deep = (NECK.1 * host.y * thick).min(0.8 * length).max(wide);

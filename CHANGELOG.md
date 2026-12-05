@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A harvest says what it gave. Cutting a part from a carcass shows a toast such as "Hide +0.8 kg" with the grade of the tissue under it, and cuts of the same tissue count up in one toast. When the pack cannot take a cut, the rest is laid on the ground at your feet as a heap and a "Pack full" toast says so. Before, the cut entered the pack without a word and what did not fit was destroyed.
 - A tree falls. The blow that fells a tree adds a heavy crack of wood, lower and longer for a tall tree and heard from 30 m, and a toast says "Tree down" with the logs the pack gained, such as "+5 logs". Nothing is said when the pack took none.
 - Small confirmations by ear. The pack ticks softly when it gains something while you play (a pick-up, a heap the magnet draws in, a cut), at most once every 0.1 s. Putting down a workbench, a chest or a torch plays the confirm sound. Pulling the trigger on an empty gun gives a dry click. The energy shield cracks when a blow takes its last charge.
+- First veins. The first time in a world that you dig out or pick up a mineral that takes a pickaxe to break, a rare toast names it: "Copper vein". The world file remembers which were told, in the recipe book of the pack, and an older world loads unchanged: what it already holds is noted without a word.
 
 ### Changed
 

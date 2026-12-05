@@ -3,7 +3,7 @@
 
 use crate::craft::matter::{Grade, Stuff};
 use crate::craft::pack::tune::CRUMB;
-use crate::craft::pack::{Pack, Stack, called};
+use crate::craft::pack::{Pack, Stack, called, capital};
 use crate::ui::{Icon, Toast, Weight};
 
 /// Mass under which a gain is told in grams, in kilograms.
@@ -18,13 +18,6 @@ fn graded(grade: Grade) -> &'static str {
     }
 }
 
-/// Returns the name of `stuff` with a capital first letter.
-fn named(stuff: &Stuff) -> String {
-    let name = called(stuff);
-    let (first, rest) = name.split_at(name.len().min(1));
-    format!("{}{rest}", first.to_ascii_uppercase())
-}
-
 /// Returns the toast for `kept` kilograms of `stack` cut into the pack, such as `Hide +0.8 kg`,
 /// in grams under a tenth of a kilogram, with the grade of a tissue under it.
 pub fn gained(stack: &Stack, kept: f32) -> Toast {
@@ -32,7 +25,10 @@ pub fn gained(stack: &Stack, kept: f32) -> Toast {
         true => format!("{:.0} g", kept * 1.0e3),
         false => format!("{kept:.1} kg"),
     };
-    let toast = Toast::note(Icon::Pack, format!("{} +{amount}", named(&stack.stuff)));
+    let toast = Toast::note(
+        Icon::Pack,
+        format!("{} +{amount}", capital(called(&stack.stuff))),
+    );
     match stack.stuff {
         Stuff::Tissue { grade, .. } => toast.with_detail(graded(grade)),
         _ => toast,

@@ -4,6 +4,12 @@ use crate::craft::build::{Build, Figure, Intent};
 use crate::craft::gun::load::round_name;
 use crate::craft::matter::{Mineral, Stuff};
 
+/// Returns `name` with a capital first letter, as a toast or a line starts: names are ASCII.
+pub fn capital(name: &str) -> String {
+    let (first, rest) = name.split_at(name.len().min(1));
+    format!("{}{rest}", first.to_ascii_uppercase())
+}
+
 /// Returns the lowercase name of `mineral`.
 pub fn mineral_name(mineral: Mineral) -> &'static str {
     match mineral {

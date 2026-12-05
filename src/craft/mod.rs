@@ -71,9 +71,9 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 /// Registers the fall of the robot and what tells the player a deed worked: the toast of a felled
-/// tree and the small cues.
+/// tree, the first vein of a mineral and the small cues.
 fn told(app: &mut App) {
-    app.add_plugins((fall::plugin, pack::timber, cues::plugin));
+    app.add_plugins((fall::plugin, pack::timber, pack::veins, cues::plugin));
 }
 
 /// Registers the crafting update systems.

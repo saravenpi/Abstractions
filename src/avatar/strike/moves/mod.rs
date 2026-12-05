@@ -8,6 +8,7 @@
 
 mod aim;
 pub mod beats;
+mod bow;
 mod combo;
 pub mod ranged;
 mod sets;
@@ -18,6 +19,8 @@ pub mod tune;
 mod stage;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_bow;
 #[cfg(test)]
 mod tests_combo;
 #[cfg(test)]

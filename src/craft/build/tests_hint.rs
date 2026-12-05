@@ -1,5 +1,5 @@
 //! Tests of the hints written for the planet underfoot: a stone says it lies on the rocks here, or
-//! how deep its seam starts here from the one table that places it, or that it is not on this
+//! from how deep its veins run here from the one table that places it, or that it is not on this
 //! world; a made ingredient names the recipe that makes it.
 
 use super::catalog::{IngredientNeed, catalog, missing_hint};
@@ -10,7 +10,8 @@ use crate::world::rocks::Lode;
 use crate::world::rocks::stage::worlds;
 
 /// On every class of world each stone is told as the table places it: a stone of the rocks to
-/// break with the pick key, a seam at its own depth to dig with it, or not on this world.
+/// break with the pick key, veins from the depth of its seam to dig for with it, or not on this
+/// world. No seam is told as lying under the spot.
 #[test]
 fn every_stone_is_told_as_the_tables_place_it() {
     for world in worlds() {
@@ -25,7 +26,13 @@ fn every_stone_is_told_as_the_tables_place_it() {
                 Lode::Rocks => assert!(said.words.contains("rocks here") && said.pick),
                 Lode::Seam(down) => {
                     assert_eq!(stone.seam().map(|(start, _)| start), Some(down));
-                    assert!(said.words.contains(&format!("{down:.1} m down here")) && said.pick);
+                    let veins = format!("In veins from {down:.1} m down: dig until the prompt");
+                    assert!(
+                        said.words.starts_with(&veins) && said.pick,
+                        "{}",
+                        said.words
+                    );
+                    assert!(!said.words.contains("here"), "{}", said.words);
                 }
                 Lode::Away => assert!(said.words.starts_with("Not on this world") && !said.pick),
             }
@@ -34,7 +41,7 @@ fn every_stone_is_told_as_the_tables_place_it() {
     }
 }
 
-/// Copper lies 0.6 m down on a desert world; cryolite lies only under ice worlds, so a desert
+/// Copper runs in veins from 0.6 m down on a desert world; cryolite lies only under ice worlds, so a desert
 /// says it is not here.
 #[test]
 fn a_desert_names_copper_here_and_not_cryolite() {
@@ -48,7 +55,7 @@ fn a_desert_names_copper_here_and_not_cryolite() {
         Some(&desert),
     );
     assert!(
-        copper.words.starts_with("Dig 0.6 m down here"),
+        copper.words == "In veins from 0.6 m down: dig until the prompt names one, with",
         "{}",
         copper.words
     );

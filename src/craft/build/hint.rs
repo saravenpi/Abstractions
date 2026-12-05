@@ -1,6 +1,7 @@
 //! The hint under a missing ingredient, written for the planet underfoot. A stone says whether
-//! it lies on the rocks here or how deep its seam starts here, and then the pick key does it, or
-//! that it is not on this world and where it lies. Of a choice of stones, the one easiest to get
+//! it lies on the rocks here or from how deep its veins run here, and then the pick key does it, or
+//! that it is not on this world and where it lies. A seam is told as veins to dig for, never as a
+//! depth under the spot: most digs strike no vein. Of a choice of stones, the one easiest to get
 //! here is named. An ingredient that is itself made names the recipe that makes it, which the
 //! workshop links to.
 
@@ -26,7 +27,7 @@ fn stone_here(stone: Mineral, record: &PlanetRecord) -> (String, bool) {
     match stone.lode(record) {
         Lode::Rocks => ("Break it off the rocks here: aim at one and".into(), true),
         Lode::Seam(down) => (
-            format!("Dig {down:.1} m down here: aim at the ground and"),
+            format!("In veins from {down:.1} m down: dig until the prompt names one, with"),
             true,
         ),
         Lode::Away => (format!("Not on this world. {}", stone.where_found()), false),

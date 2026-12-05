@@ -15,6 +15,7 @@ pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
 pub(crate) mod split;
+pub(crate) mod stance;
 pub mod strike;
 pub mod tier;
 pub mod tune;
@@ -35,7 +36,6 @@ use crate::craft::build::{Place, swing};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::wield::Held;
 use crate::effects::Fling;
-use crate::world::rocks::tune::QUARRY_MAX;
 use crate::world::rocks::{Rock, RockId, Taken};
 use crate::world::trees::Tree;
 
@@ -116,16 +116,16 @@ pub fn stone_of(rock: &Rock) -> Option<Mineral> {
     rock.stone()
 }
 
-/// Breaks a piece off `rock` scaled by `scale`, at most a handful and what the rock has left, and
-/// notes the mass removed: the piece is the stack of its stone that the ground lays as a heap. A
-/// piece that would leave less than a unit of stone takes the rest.
+/// Breaks a piece off `rock` scaled by `scale`, at most a handful and what the rock has left of the
+/// most it gives ([`Rock::most`]), and notes the mass removed: the piece is the stack of its stone
+/// that the ground lays as a heap. A piece that would leave less than a unit of stone takes the rest.
 pub(super) fn quarry(rock: Option<Rock>, scale: f32, taken: &mut Taken) -> Option<(RockId, Stack)> {
     let rock = rock?;
     let stone = stone_of(&rock)?;
     let material = stone.material();
     let whole = taken
         .whole(rock.id)
-        .unwrap_or_else(|| rock.mass(material.density).min(QUARRY_MAX));
+        .unwrap_or_else(|| rock.mass(material.density).min(rock.most()));
     let remaining = whole - taken.kilograms(rock.id);
     (remaining > 0.0).then_some(())?;
     let stuff = Stuff::Mineral(stone);

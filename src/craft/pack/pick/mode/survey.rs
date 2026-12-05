@@ -1,6 +1,8 @@
-//! What a shaped dig would do, read before it is made: how many cells of ground it removes, how many
-//! cells of air it fills, and the first cell the pick may not remove. The depth and tier gate of a
-//! freeform dig holds for every cell removed, so no block or level dig goes past it sideways.
+//! What a shaped dig would do, read before it is made: how many cells of ground it removes and of
+//! which stone, how many cells of air it fills, the blows its hardest cell takes and the first cell
+//! the pick may not remove. The depth and tier gate of a freeform dig holds for every cell removed,
+//! so no block or level dig goes past it sideways, and the dig pays the blows of the hardest stone
+//! it cuts and gives each cell its own stone.
 
 use std::cell::Cell;
 use std::f32::consts::PI;
@@ -8,9 +10,14 @@ use std::f32::consts::PI;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::super::crack::{blows_to_break, mohs, outer_of};
 use super::super::dig::dug_mineral;
 use super::super::limit::refusal;
 use super::super::tier::mineral_tier;
+use super::super::tune::SOIL_DEPTH;
+use super::{DigMode, Target};
+use crate::audio::Outer;
+use crate::craft::matter::Mineral;
 use crate::universe::BodyId;
 use crate::world::Globe;
 use crate::world::digs::Digs;
@@ -23,10 +30,8 @@ use crate::world::vox::{Lit, RegionKey, Vox, locate, point};
 pub struct Sample {
     /// Metres its middle lies under the ground before anyone dug it: negative above it.
     pub depth: f32,
-    /// Whether it is air: nothing to remove, something to fill.
-    pub air: bool,
-    /// The tier of pick its stone needs.
-    pub need: u8,
+    /// The stone it is made of, or nothing for air: nothing to remove, something to fill.
+    pub stone: Option<Mineral>,
 }
 
 /// What a shaped dig would do.
@@ -38,6 +43,32 @@ pub struct Survey {
     pub filled: u32,
     /// Why a pick of the tier may not remove one of the cells, when it may not.
     pub refusal: Option<String>,
+    /// Blows the hardest cell it removes takes with the pick: none when it removes nothing.
+    pub blows: u8,
+    /// The cells it removes, counted by their stone, in the order met.
+    pub stones: Vec<(Mineral, u32)>,
+}
+
+impl Survey {
+    /// Counts one cell of `stone` whose middle lies `depth` metres down as removed with a pick of
+    /// `tier`: its stone, the blows it takes, as a face of the ground takes them, and the refusal
+    /// of the pick when it may not remove it.
+    fn take(&mut self, (depth, stone): (f32, Mineral), tier: u8) {
+        self.removed += 1;
+        match self.stones.iter_mut().find(|(known, _)| *known == stone) {
+            Some((_, cells)) => *cells += 1,
+            None => self.stones.push((stone, 1)),
+        }
+        let need = mineral_tier(stone);
+        let outer = match depth < SOIL_DEPTH {
+            true => Outer::Soil,
+            false => outer_of(stone),
+        };
+        let blows = blows_to_break(mohs(outer, stone), tier.saturating_sub(need));
+        self.blows = self.blows.max(blows);
+        let refused = || refusal(depth, tier, need);
+        self.refusal = self.refusal.take().or_else(refused);
+    }
 }
 
 /// Returns what a dig over `cells` would do with a pick of `tier`. Each cell comes with true when
@@ -50,13 +81,9 @@ pub fn survey(
     let mut found = Survey::default();
     for (at, carve) in cells {
         let cell = probe(at);
-        match (carve, cell.air) {
-            (true, false) => {
-                found.removed += 1;
-                let refused = || refusal(cell.depth, tier, cell.need);
-                found.refusal = found.refusal.take().or_else(refused);
-            }
-            (false, true) => found.filled += 1,
+        match (carve, cell.stone) {
+            (true, Some(stone)) => found.take((cell.depth, stone), tier),
+            (false, None) => found.filled += 1,
             _ => {}
         }
     }
@@ -73,6 +100,28 @@ pub fn chunks(want: u16, removed: u32, depth: f32) -> u16 {
     let free = 4.0 / 3.0 * PI * (depth * FREE_REACH).powi(3);
     let volume = removed as f32 * CELL.powi(3);
     ((f32::from(want) * volume / free).round() as u16).max(1)
+}
+
+/// Returns the heaps a shaped dig that removed the cells `stones`, counted by their stone, spills
+/// when a freeform dig of `depth` metres spills `want`: each stone by the cells of it removed, the
+/// stone of the fewest cells first, and as many chunks in all as [`chunks`] gives the whole cut, so
+/// the stone of the most cells takes what is left.
+pub fn heaps(want: u16, depth: f32, stones: &[(Mineral, u32)]) -> Vec<(Mineral, u16)> {
+    let removed = stones.iter().map(|(_, cells)| cells).sum();
+    let mut left = chunks(want, removed, depth);
+    let mut sorted = stones.to_vec();
+    sorted.sort_by_key(|(_, cells)| *cells);
+    let last = sorted.len().saturating_sub(1);
+    let share = |(n, (mineral, cells)): (usize, (Mineral, u32))| {
+        let count = match n == last {
+            true => left,
+            false => chunks(want, cells, depth).min(left),
+        };
+        left -= count;
+        (mineral, count)
+    };
+    let given = sorted.into_iter().enumerate().map(share);
+    given.filter(|(_, count)| *count > 0).collect()
 }
 
 /// Reads the cells of the lattice of one region for a survey: the ground the planet gave, the
@@ -122,7 +171,19 @@ impl Probe<'_> {
             false => depth < crater,
         };
         let stone = || dug_mineral(self.globe.record(), self.globe.seed(), pos, depth.max(0.0));
-        let need = if air { 0 } else { mineral_tier(stone()) };
-        Sample { depth, air, need }
+        Sample {
+            depth,
+            stone: (!air).then(stone),
+        }
+    }
+
+    /// Returns what a dig of `mode` on `target` would do with a pick of `tier`: the cells of the
+    /// column of a level dig, of the block of any other.
+    pub fn found(&self, mode: DigMode, target: &Target, tier: u8) -> Survey {
+        let cell = |at: IVec3| self.cell(at);
+        match mode {
+            DigMode::Level => survey(target.level_cells(), cell, tier),
+            _ => survey(target.block_cells(), cell, tier),
+        }
     }
 }

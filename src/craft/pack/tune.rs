@@ -52,6 +52,10 @@ pub const TIMBER_MOST: u16 = 16;
 /// stone pick, corundum from 8.5 cuts at tier 4, silicon carbide and diamond from 9.25 at tier 5.
 pub const BITE: [(u8, f32); 3] = [(1, 3.0), (4, 8.5), (5, 9.25)];
 
+/// Hardness from which a stone yields only to a pick of the top tier, in Mohs: lonsdaleite, at 10,
+/// is past it and moissanite, at 9.5, is not, so the moissanite pick is the one that opens it.
+pub const APEX: f32 = 9.75;
+
 /// Strength a tough metal head must reach to hold at a tier, as `(tier, MPa)`: native copper at
 /// tier 2, meteoric iron at tier 3.
 pub const METAL: [(u8, f32); 2] = [(2, 200.0), (3, 350.0)];

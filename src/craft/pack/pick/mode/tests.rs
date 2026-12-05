@@ -26,16 +26,15 @@ fn scale() -> (u8, f64) {
 }
 
 /// Returns a region near the middle of a face of the test planet.
-fn region() -> RegionKey {
+pub(super) fn region() -> RegionKey {
     locate(DVec3::new(0.01, 1.0, 0.01) * scale().1, scale()).0
 }
 
-/// Returns a probe of flat ground at sea level: solid under it, of a stone that needs `need`.
-fn flat(need: u8) -> impl Fn(IVec3) -> Sample {
+/// Returns a probe of flat ground at sea level: air over it, `stone` under it.
+pub(super) fn flat(stone: Mineral) -> impl Fn(IVec3) -> Sample {
     move |at: IVec3| Sample {
         depth: -(at.y as f32 + 0.5) * CELL,
-        air: at.y >= 0,
-        need,
+        stone: (at.y < 0).then_some(stone),
     }
 }
 
@@ -70,18 +69,23 @@ fn level_locks_height() {
         mode: DigMode::Level,
         ..default()
     };
-    assert_eq!(digging.judged(DigMode::Level, 4), (1, false));
+    assert_eq!(
+        digging.aimed(DigMode::Level, up * radius, (level, radius)),
+        None
+    );
     let first = digging.struck(DigMode::Level, up * (radius + 1.6), (level, radius));
     assert_eq!((first, digging.level), (None, Some(3)));
-    assert_eq!(digging.judged(DigMode::Level, 4), (1, true));
     let higher = up * (radius + 4.2);
     let (target, op) = digging
         .struck(DigMode::Level, higher, (level, radius))
         .expect("a locked level dig levels");
     assert_eq!(target, level_target(higher, 3, (level, radius)));
+    assert_eq!(
+        digging.aimed(DigMode::Level, higher, (level, radius)),
+        Some(target)
+    );
     assert_eq!((target.at.y, level_height(higher, radius)), (3, 8));
     assert!(matches!(op, Op::Level { centre, radius: 3, .. } if centre[1] == 3));
-    assert_eq!(digging.judged(DigMode::Block, 4), (4, true));
     digging.cycle();
     assert_eq!(digging, Digging::default());
     assert_eq!(DigMode::Free.next().next(), DigMode::Level);
@@ -96,17 +100,23 @@ fn the_gate_refuses_a_block_under_the_limit() {
         key: region(),
         at: IVec3::new(64, y, 64),
     };
-    let deep = survey(block(-6).block_cells(), flat(0), 1);
+    let deep = survey(block(-6).block_cells(), flat(Mineral::Basalt), 1);
     assert_eq!((deep.removed, deep.filled), (8, 0));
     assert_eq!(deep.refusal, Some(depth_refusal(1)));
-    assert_eq!(survey(block(-4).block_cells(), flat(0), 1).refusal, None);
-    assert_eq!(survey(block(-6).block_cells(), flat(0), 2).refusal, None);
-    let hard = survey(block(-2).block_cells(), flat(3), 1);
+    assert_eq!(
+        survey(block(-4).block_cells(), flat(Mineral::Basalt), 1).refusal,
+        None
+    );
+    assert_eq!(
+        survey(block(-6).block_cells(), flat(Mineral::Basalt), 2).refusal,
+        None
+    );
+    let hard = survey(block(-2).block_cells(), flat(Mineral::Corundum), 1);
     assert!(
         hard.refusal
             .is_some_and(|line| line.starts_with("Too hard!"))
     );
-    let open = survey(block(0).block_cells(), flat(3), 0);
+    let open = survey(block(0).block_cells(), flat(Mineral::Corundum), 0);
     assert_eq!((open.removed, open.refusal), (0, None));
 }
 
@@ -118,7 +128,7 @@ fn fill_needs_material() {
         key: region(),
         at: IVec3::new(64, 2, 64),
     };
-    let found = survey(column.level_cells(), flat(0), 1);
+    let found = survey(column.level_cells(), flat(Mineral::Basalt), 1);
     assert_eq!((found.removed, found.filled), (0, 64));
     assert_eq!((units(0), units(1), units(found.filled)), (0, 1, 16));
     let mut pack = Pack::default();

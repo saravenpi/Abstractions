@@ -81,6 +81,16 @@ impl Rock {
         self.stone.or_else(|| mineral_of(self.plant))
     }
 
+    /// Returns the most mass in kilograms the rock gives before it is gone: [`tune::NODE_MAX`] for a
+    /// crystal or a mineral node, which carry their own ore, and [`tune::QUARRY_MAX`] for a rock prop.
+    pub fn most(&self) -> f32 {
+        if self.stone.is_some() {
+            tune::NODE_MAX
+        } else {
+            tune::QUARRY_MAX
+        }
+    }
+
     /// Returns the mass in kilograms of the rock at the size it is drawn, when its stone weighs
     /// `density` kilograms per cubic metre. The rock fills the ellipsoid inscribed in its collider, which is a cylinder.
     pub fn mass(&self, density: f32) -> f32 {

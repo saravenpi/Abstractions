@@ -97,20 +97,13 @@ impl Digging {
     /// locks the height struck and works on nothing; the later ones level the column struck at
     /// that height. A block dig takes the block the crosshair rests on, else the one under the blow.
     pub fn struck(&mut self, mode: DigMode, pos: DVec3, scale: (u8, f64)) -> Option<(Target, Op)> {
-        match (mode, self.level) {
-            (DigMode::Level, None) => {
-                self.level = Some(level_height(pos, scale.1));
-                None
-            }
-            (DigMode::Level, Some(height)) => {
-                let target = level_target(pos, height, scale);
-                Some((target, target.level()))
-            }
-            _ => {
-                let under = || block_target(pos, pos.normalize_or(DVec3::Y), scale);
-                let target = self.aim.unwrap_or_else(under);
-                Some((target, target.block()))
-            }
+        let target = self.aimed(mode, pos, scale);
+        if mode == DigMode::Level && target.is_none() {
+            self.level = Some(level_height(pos, scale.1));
         }
+        target.map(|target| match mode {
+            DigMode::Level => (target, target.level()),
+            _ => (target, target.block()),
+        })
     }
 }

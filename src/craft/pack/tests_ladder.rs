@@ -13,7 +13,7 @@ use crate::craft::build::catalog::{BlueprintOutput, HAND, catalog};
 use crate::craft::build::catalog_ore::made_of;
 use crate::craft::matter::{Material, Mineral};
 use crate::craft::wield::{Held, Hold};
-use crate::universe::PlanetRecord;
+use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::rocks::stage::worlds;
 
 /// Deepest a test digs, in metres: deeper than every seam starts.
@@ -55,7 +55,8 @@ fn reach(record: &PlanetRecord, tier: u8) -> Vec<Mineral> {
 }
 
 /// The pickaxes climb basalt and flint, copper, siderite, corundum, then moissanite and lonsdaleite,
-/// and the first two are made by hand.
+/// and the first two are made by hand. Each head breaks with the pick below it, but lonsdaleite,
+/// which no corundum pick breaks: it needs the tier 5 pick that moissanite makes.
 #[test]
 fn each_pickaxe_recipe_mines_at_its_tier() {
     let want = [
@@ -70,11 +71,8 @@ fn each_pickaxe_recipe_mines_at_its_tier() {
     assert_eq!(picks(), want);
     assert!(HAND.contains(&"pickaxe_basalt") && HAND.contains(&"pickaxe_flint"));
     for (head, tier) in want {
-        assert_eq!(
-            mineral_tier(head),
-            tier - 1,
-            "{head:?} breaks with the pick below it"
-        );
+        let need = tier - u8::from(head != Mineral::Lonsdaleite);
+        assert_eq!(mineral_tier(head), need, "{head:?}");
     }
 }
 
@@ -112,7 +110,10 @@ fn a_head_cut_from_an_animal_is_at_most_a_stone_pick() {
 }
 
 /// On every class of solid world the picks climb from bare hands, each made of what the one before
-/// breaks, to a tier that breaks and reaches every stone of that world.
+/// breaks, to a tier that breaks and reaches every stone of that world but lonsdaleite, too hard
+/// for the corundum pick and 9 m down, under its reach. The moissanite pick breaks and reaches it: a lava,
+/// desert or barren world makes it from its own ground, and an ice world, which has lonsdaleite and
+/// no moissanite, needs it brought from another world.
 #[test]
 fn the_pick_ladder_climbs_from_bare_hands_on_every_world() {
     let picks = picks();
@@ -133,7 +134,9 @@ fn the_pick_ladder_climbs_from_bare_hands_on_every_world() {
         }
         assert!(tier >= 4, "{:?} tops out at tier {tier}", world.class);
         let all = reach(&world, 5);
-        assert_eq!(reach(&world, tier), all, "{:?} at tier {tier}", world.class);
+        let short = usize::from(world.class == PlanetClass::Ice);
+        let own = reach(&world, tier).len();
+        assert_eq!(own + short, all.len(), "{:?} at tier {tier}", world.class);
         let present = Mineral::ALL
             .into_iter()
             .filter(|m| m.lies_on(&world) || m.mined_on(&world, DEEPEST));

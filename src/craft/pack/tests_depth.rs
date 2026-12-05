@@ -7,7 +7,8 @@ use bevy::prelude::*;
 
 use super::pick::limit::{BASE_MARGIN, CAVE_WORDS, MOUTH_WORDS, guarded, kept, sealed};
 use super::pick::limit::{depth_refusal, refusal};
-use super::pick::tier::{dig_depth_limit, mineral_tier};
+use super::pick::stance::{gated, rises};
+use super::pick::tier::{Breaker, dig_depth_limit, mineral_tier};
 use crate::craft::matter::Mineral;
 use crate::home::{Base, FOOTPRINT};
 use crate::universe::BodyId;
@@ -45,6 +46,52 @@ fn a_dig_at_the_limit_is_refused_for_depth_and_siderite_for_hardness() {
     );
     assert_eq!(refusal(1.0, 1, copper), None);
     assert_eq!(refusal(100.0, 5, mineral_tier(Mineral::Lonsdaleite)), None);
+}
+
+/// Lonsdaleite is shut to a corundum pick twice: it is too hard for it wherever it shows, in a cave
+/// or a hillside, and its veins start 9 m down, under the 8.5 m that pick digs to. Moissanite still
+/// breaks under the corundum pick, and the tier 5 pick it makes breaks and reaches lonsdaleite.
+#[test]
+fn lonsdaleite_lies_under_the_reach_of_the_corundum_pick() {
+    let (start, _) = Mineral::Lonsdaleite.seam().expect("a seam");
+    let need = mineral_tier(Mineral::Lonsdaleite);
+    assert_eq!((start, need), (9.0, 5));
+    assert_eq!(mineral_tier(Mineral::Moissanite), 4);
+    let hard = "Too hard! Needs a tier 5 pickaxe (moissanite or lonsdaleite)".to_string();
+    assert_eq!(refusal(1.0, 4, need), Some(hard));
+    assert!(start > dig_depth_limit(4) && start < dig_depth_limit(5));
+    assert_eq!(refusal(start, 4, need), Some(depth_refusal(4)));
+    assert_eq!(refusal(start, 5, need), None);
+}
+
+/// A robot at the bottom of a 3 m shaft with bare hands digs the wall above its soles, whatever the
+/// depth, and not the floor or the foot of the wall: a dig rises when the whole hole it carves, 0.6 m
+/// around the blow of a hand, lies at or above the soles. With no robot the gate holds, and it holds
+/// for every tool whichever way it digs: a stone pick at its 2.5 m limit digs no wall above it.
+#[test]
+fn bare_hands_dig_upward_out_of_a_shaft() {
+    let ground = 6_000_000.0_f64;
+    let soles = Some(ground - 3.0);
+    let face = |over: f64| DVec3::Y * (ground - 3.0 + over);
+    let told = |over: f64, soles: Option<f64>| {
+        let deep = (3.0 - over) as f32;
+        refusal(gated(deep, face(over), Breaker::Hands, soles), 0, 0)
+    };
+    for tool in [Breaker::Pick, Breaker::Hammer, Breaker::Other] {
+        assert_eq!(gated(2.5, face(1.5), tool, soles), 2.5, "{tool:?}");
+    }
+    let pick = refusal(gated(2.5, face(1.5), Breaker::Pick, soles), 1, 0);
+    assert_eq!(pick, Some(depth_refusal(1)));
+    assert_eq!(told(1.0, soles), None);
+    assert_eq!(told(0.7, soles), None);
+    assert_eq!(told(0.5, soles), Some(depth_refusal(0)));
+    assert_eq!(told(0.0, soles), Some(depth_refusal(0)));
+    assert_eq!(told(-0.2, soles), Some(depth_refusal(0)));
+    assert_eq!(told(1.0, None), Some(depth_refusal(0)));
+    assert!(rises(ground, 0.85, Some(ground - 1.1)) && !rises(ground, 0.85, Some(ground - 1.0)));
+    let siderite = mineral_tier(Mineral::Siderite);
+    let hard = refusal(gated(2.0, face(1.0), Breaker::Hands, soles), 0, siderite);
+    assert!(hard.is_some_and(|line| line.starts_with("Too hard!")));
 }
 
 /// The ground of the base and six metres around it may not be dug; the ground past it, the same place

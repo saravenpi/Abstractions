@@ -2,12 +2,14 @@
 //! takes out the 1 m block behind the face struck, on a grid, for clean floors, walls, stairs and
 //! rooms. Level sets the ground to one height: the first blow locks the height aimed at, and each
 //! later blow carves what stands above it and fills what lies under it with stone from the pack. One
-//! key steps through the modes; the wheel stays with the hotbar.
+//! key steps through the modes; the wheel stays with the hotbar. A block or a level cut takes the
+//! blows of the hardest stone it removes and gives each cell its own stone, see [`Gauge`].
 //!
 //! [`Digging`] is a resource beside [`Held`] and not a field of it: the held tool is written again
 //! from the pack each time the pack changes, and bare hands hold nothing a mode could live on.
 
 mod fill;
+mod gauge;
 mod ghost;
 mod shape;
 mod sight;
@@ -18,10 +20,14 @@ pub mod tune;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_cut;
+#[cfg(test)]
 mod tests_shown;
 
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
+pub(crate) use self::gauge::Gauge;
 pub(crate) use self::shape::Shaping;
 pub(super) use self::shape::thud;
 pub use self::target::{Target, block_target, level_height, level_target};
@@ -93,12 +99,15 @@ impl Digging {
         };
     }
 
-    /// Returns the blows a face takes in `mode` when its stone takes `need`, and whether the last
-    /// of them digs: a level blow acts at once, and the first one only locks the height.
-    pub fn judged(&self, mode: DigMode, need: u8) -> (u8, bool) {
-        match mode {
-            DigMode::Level => (1, self.level.is_some()),
-            DigMode::Free | DigMode::Block => (need, true),
+    /// Returns what a blow of `mode` at planet position `pos` works on, on a planet of leaf level
+    /// and sea level radius `scale`: the column of a level dig on its locked height, or nothing
+    /// before a blow locked it; else the block the crosshair rests on, or the one under the blow.
+    pub fn aimed(&self, mode: DigMode, pos: DVec3, scale: (u8, f64)) -> Option<Target> {
+        let under = || block_target(pos, pos.normalize_or(DVec3::Y), scale);
+        match (mode, self.level) {
+            (DigMode::Level, None) => None,
+            (DigMode::Level, Some(height)) => Some(level_target(pos, height, scale)),
+            _ => Some(self.aim.unwrap_or_else(under)),
         }
     }
 }

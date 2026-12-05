@@ -17,6 +17,8 @@ pub mod tune;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_shown;
 
 use bevy::prelude::*;
 
@@ -130,6 +132,7 @@ pub(crate) fn plugin(app: &mut App) {
                 step.run_if(afoot()),
                 unlock.run_if(resource_changed::<Held>),
                 sight::sight.run_if(afoot().and_then(sight::shaping)),
+                sight::rest.run_if(not(afoot()).and_then(sight::aimed)),
                 ghost::show.run_if(ghost::wanted),
             )
                 .chain(),

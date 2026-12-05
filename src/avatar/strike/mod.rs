@@ -41,7 +41,7 @@ pub mod sense;
 mod show;
 mod solid;
 #[cfg(feature = "dev")]
-mod starter;
+pub mod starter;
 mod stop;
 mod stray;
 mod swish;
@@ -245,6 +245,4 @@ pub(super) fn plugin(app: &mut App) {
     let evaded = deflect::evaded.run_if(on_message::<crate::combat::Evade>);
     app.add_systems(Update, (swings(), evaded.run_if(playing)));
     moves::plugin(app);
-    #[cfg(feature = "dev")]
-    starter::plugin(app);
 }

@@ -195,6 +195,8 @@ pub struct Keymap {
     pub dodge: KeyCode,
     /// Step the dig of a held pick or hammer through its modes: freeform, block and level.
     pub dig_mode: KeyCode,
+    /// Open the chat, on foot and in the ship.
+    pub chat: KeyCode,
     /// Ship controls, used while seated in the ship and to board it.
     pub ship: ShipKeys,
 }
@@ -223,7 +225,8 @@ impl Default for Keymap {
             mend: KeyCode::KeyU,
             journey: KeyCode::KeyP,
             dodge: KeyCode::KeyC,
-            dig_mode: KeyCode::KeyT,
+            dig_mode: KeyCode::KeyF,
+            chat: KeyCode::KeyT,
             ship: ShipKeys::default(),
         }
     }

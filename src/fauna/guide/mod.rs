@@ -89,7 +89,8 @@ pub(crate) fn plugin(app: &mut App) {
                 kept::store,
                 crate::screens::playing
                     .pipe(open::toggle)
-                    .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),
+                    .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown))
+                    .run_if(not(crate::ui::typing)),
             ),
         );
     screen(app);

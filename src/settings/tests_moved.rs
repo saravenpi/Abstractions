@@ -1,7 +1,8 @@
 //! Tests of old settings files under the controls that follow Minecraft: a file written before the
 //! drop key moves the pack from its old default I to E and keeps a pack key the player chose; the
 //! drop key takes Q, or X when the file binds Q on the ground; the old throw key is ignored. A file
-//! that has the drop key keeps every key as it is.
+//! that has the drop key keeps every key as it is. A dig mode saved on T, where the chat now opens,
+//! moves to F.
 
 use bevy::prelude::KeyCode;
 
@@ -58,4 +59,20 @@ fn a_new_file_keeps_its_keys() {
     let saved = toml::to_string(&Settings::default()).expect("saved");
     let back: Settings = toml::from_str(&saved).expect("read back");
     assert_eq!(back.controls.keys, Keymap::default());
+}
+
+/// The dig mode is on F and the chat on T. A file that saved the dig mode on T moves it to F, and
+/// keeps it on T when another action on the ground holds F.
+#[test]
+fn a_dig_mode_on_t_moves_to_f() {
+    let keys = Keymap::default();
+    assert_eq!((keys.dig_mode, keys.chat), (KeyCode::KeyF, KeyCode::KeyT));
+    let moved = read("dig_mode = \"KeyT\"\ndrop = \"KeyQ\"\n");
+    assert_eq!((moved.dig_mode, moved.chat), (KeyCode::KeyF, KeyCode::KeyT));
+    let kept = read("dig_mode = \"KeyT\"\nguide = \"KeyF\"\ndrop = \"KeyQ\"\n");
+    assert_eq!((kept.dig_mode, kept.guide), (KeyCode::KeyT, KeyCode::KeyF));
+    assert_eq!(
+        read("dig_mode = \"KeyY\"\ndrop = \"KeyQ\"\n").dig_mode,
+        KeyCode::KeyY
+    );
 }

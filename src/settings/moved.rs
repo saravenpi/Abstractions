@@ -20,8 +20,8 @@ struct Read {
 
 /// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
 /// the minimap to N in files written before the map had M, the wings from R, which the held gun
-/// reloads with, to G, and in a file from before the drop key, the pack and the drop as
-/// [`older`] says.
+/// reloads with, to G, the dig mode from T, which opens the chat, to F when F is free, and in a
+/// file from before the drop key, the pack and the drop as [`older`] says.
 pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
     let Read { mut keys, drop } = Read::deserialize(reader)?;
     if keys.minimap == KeyCode::KeyM && keys.map == KeyCode::KeyM {
@@ -29,6 +29,9 @@ pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<
     }
     if keys.wings == KeyCode::KeyR {
         keys.wings = KeyCode::KeyG;
+    }
+    if keys.dig_mode == KeyCode::KeyT && taken(&keys, KeyCode::KeyF) == 0 {
+        keys.dig_mode = KeyCode::KeyF;
     }
     match drop {
         Some(key) => keys.drop = key,
@@ -72,6 +75,7 @@ fn taken(keys: &Keymap, key: KeyCode) -> usize {
         keys.journey,
         keys.dodge,
         keys.dig_mode,
+        keys.chat,
     ];
     ground.iter().filter(|bound| **bound == key).count()
 }

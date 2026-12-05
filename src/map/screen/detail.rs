@@ -9,7 +9,7 @@ use bevy::ui::InteractionDisabled;
 
 use super::frame::{DeedsBox, FactsBody, Sentence, Subtitle, Title};
 use super::measure::FACT_GAP;
-use super::offers::{Act, Deed, deeds};
+use super::offers::{Deed, deeds};
 use super::sheet::UNKNOWN;
 use super::source::Source;
 use super::tell;

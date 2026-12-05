@@ -78,10 +78,17 @@ fn feet((robot, anchor, terrain): &Feet) -> Option<f32> {
     Some(over as f32 - BODY_RADIUS - BODY_LENGTH * 0.5)
 }
 
+/// The dig mode, the held thing and where the player is, as the dig line reads them.
+type Said<'w> = (
+    Option<Res<'w, Digging>>,
+    Option<Res<'w, Held>>,
+    Option<Res<'w, Where>>,
+);
+
 /// Writes the mode and its key on the line, and quiets the line while no pick or hammer is held
 /// or the player is not on foot.
 pub(super) fn write(
-    (digging, held, now): (Option<Res<Digging>>, Option<Res<Held>>, Option<Res<Where>>),
+    (digging, held, now): Said,
     (settings, labels): (Res<Persistent<Settings>>, Labels),
     line: Single<(&mut KeyWords, &mut Quiet), With<DigLine>>,
     robot: Feet,

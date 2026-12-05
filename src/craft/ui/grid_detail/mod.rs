@@ -1,81 +1,79 @@
-//! Slot detail inspector for the 24+6 grid view: large 3D thumbnail, properties, and source hints.
-//! The details of an item end with a row of key hints: what a key or a click does with it. What
-//! each kind of item shows is in `kinds`.
+//! The details of the chosen slot, on the right of the Pack tab: its picture large, its name and
+//! what it is, then its facts. What each kind of item shows is in `kinds`; what can be done with
+//! it is in `offers`. With no slot chosen, the details are the robot's.
 
 mod kinds;
+pub mod offers;
 
 use bevy::prelude::*;
 
-use super::detail::{Detail, panel as legacy_panel};
-use super::legend::{Hint, row};
+use super::figure::robot;
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
-use crate::ui::{Role, Tone, label, theme};
+use crate::ui::sheet_title;
 use kinds::{inspect_armor, inspect_gun, inspect_stack, inspect_tool};
 
-/// Spawns the row of `hints` that ends the details of an item, if it has any.
-fn hint_row(parent: &mut ChildSpawnerCommands, hints: Vec<Hint>) {
-    if !hints.is_empty() {
-        parent.spawn(row(hints));
-    }
-}
+/// Width in pixels of the label column of a bar of the details, wide enough for "Toughness".
+pub const BAR_LABEL: f32 = 96.0;
 
-/// Spawns header (64px 3D thumbnail, item title, subtitle) in the inspector.
+/// Width and height in pixels of the picture of the chosen item.
+pub const PICTURE: f32 = 128.0;
+
+/// Spawns the head of the details: the `title` of the item and the line under it on top, where
+/// the map puts its titles, then its picture large and centred.
 fn header(parent: &mut ChildSpawnerCommands, preview: ItemPreview, title: &str, subtitle: &str) {
-    let row = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S3),
-        margin: UiRect::bottom(px(theme::S3)),
+    let stage = Node {
+        width: percent(100),
+        flex_shrink: 0.0,
+        justify_content: JustifyContent::Center,
         ..default()
     };
-    let words = Node {
-        flex_direction: FlexDirection::Column,
-        ..default()
-    };
-    parent.spawn(row).with_children(|r| {
-        r.spawn(preview_badge(preview, 64.0, false));
-        r.spawn(words).with_children(|w| {
-            w.spawn(label(title, Role::Body, Tone::Plain));
-            w.spawn(label(subtitle, Role::Small, Tone::Muted));
-        });
-    });
+    parent.spawn(sheet_title(title, subtitle));
+    parent.spawn((stage, children![preview_badge(preview, PICTURE, false)]));
 }
 
-/// Returns what the inspector says of the empty slot `idx`.
-fn empty(idx: usize) -> String {
-    if idx < BAR_SLOTS {
-        format!("Hotbar slot {} (empty)", idx + 1)
-    } else {
-        format!("Pack slot {} (empty)", idx - BAR_SLOTS + 1)
+/// Returns where slot `at` is: on the hotbar with its number, or in the pack.
+pub fn whereabouts(at: usize) -> String {
+    match at < BAR_SLOTS {
+        true => format!("hotbar slot {}", at + 1),
+        false => "in the pack".to_string(),
     }
 }
 
-/// Renders details for explicitly selected slot `slot_idx`, or delegates to `legacy_panel`.
+/// Returns slot `at` of `pack` with what it holds, or nothing while no slot is chosen or the
+/// slot is empty.
+pub fn chosen(pack: &Pack, at: Option<usize>) -> Option<(usize, SlotEntry)> {
+    at.and_then(|at| {
+        pack.grid
+            .get(at)
+            .copied()
+            .flatten()
+            .map(|entry| (at, entry))
+    })
+}
+
+/// Spawns the details of slot `at` of `pack` under `parent`, a tool's wear read at `place`, or
+/// the robot's while no slot holds something.
 pub fn inspect_slot(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
-    slot_idx: Option<usize>,
+    at: Option<usize>,
     place: &Place,
-    fallback: Option<&Detail>,
 ) {
-    let Some(idx) = slot_idx else {
-        legacy_panel(parent, fallback);
+    let Some((at, entry)) = chosen(pack, at) else {
+        parent.spawn(robot());
         return;
     };
-    let Some(entry) = pack.grid.get(idx).and_then(|s| s.as_ref()) else {
-        parent.spawn(label(empty(idx), Role::Body, Tone::Muted));
-        return;
-    };
-    match *entry {
-        SlotEntry::Tool(id) => inspect_tool(parent, pack, (id, idx), place),
-        SlotEntry::Gun(id) => inspect_gun(parent, pack, id),
-        SlotEntry::Armor(id) => inspect_armor(parent, pack, id),
+    match entry {
+        SlotEntry::Tool(id) => inspect_tool(parent, pack, (id, at), place),
+        SlotEntry::Gun(id) => inspect_gun(parent, pack, (id, at)),
+        SlotEntry::Armor(id) => inspect_armor(parent, pack, (id, at)),
         SlotEntry::Stack {
             stuff,
             material,
             count,
-        } => inspect_stack(parent, &stuff, &material, count),
+        } => inspect_stack(parent, (&stuff, &material), (count, at)),
     }
 }

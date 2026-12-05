@@ -1,24 +1,21 @@
-//! What the slot inspector shows of each kind of item: a tool, a firearm, an armour piece or a
-//! stack.
+//! What the details show of each kind of item: a tool, a firearm, an armour piece or a stack.
+//! What can be done with it is not said here: the buttons under the details do it.
 
 use bevy::prelude::*;
 
-use super::super::detail::BAR_LABEL;
-use super::super::legend::Hint;
+use super::super::lines::stack_signature;
 use super::super::models::ItemPreview;
 use super::super::sheet::{armor_gauges, blows, gauges, sheet};
 use super::super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
-use super::{header, hint_row};
+use super::{BAR_LABEL, header, whereabouts};
 use crate::craft::build::{Place, WEAR_BITES};
 use crate::craft::gun::load::round_hint;
-use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
 use crate::craft::matter::{Material, Stuff};
-use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
+use crate::craft::pack::{Pack, SlotEntry, called};
 use crate::ui::units::fixed;
 use crate::ui::{Role, Tone, label, stat_in};
 
-/// Returns where a stack item is found or what it is for, in the slot inspector. It names no key:
-/// [`stack_keys`] gives the hints.
+/// Returns where a stack item is found or what it is for.
 fn stack_hint(stuff: &Stuff) -> String {
     match *stuff {
         Stuff::Mineral(m) => m.where_found(),
@@ -29,17 +26,6 @@ fn stack_hint(stuff: &Stuff) -> String {
         Stuff::Placeable(_) => "Placed from the hotbar where the robot looks".to_string(),
         Stuff::Backpack(_) => "Worn, it adds rows of slots".to_string(),
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
-    }
-}
-
-/// Returns the hints of what a key or a click does with a stack item, or none.
-fn stack_keys(stuff: &Stuff) -> Vec<Hint> {
-    match *stuff {
-        Stuff::Bullet(_) => vec![("Load the held gun", RELOAD_KEY.into())],
-        Stuff::Round(..) => vec![("Pick it for the held gun", LOAD_KEY.into())],
-        Stuff::Placeable(_) => vec![("Place the held one", "Right click".into())],
-        Stuff::Backpack(_) => vec![("Wear", "Shift click".into())],
-        _ => Vec::new(),
     }
 }
 
@@ -73,12 +59,8 @@ pub(super) fn inspect_tool(
     let Some(preview) = ItemPreview::from_slot(pack, &SlotEntry::Tool(id)) else {
         return;
     };
-    let slot_tag = if idx < BAR_SLOTS {
-        format!("Hotbar slot {}", idx + 1)
-    } else {
-        "Pack storage".to_string()
-    };
-    header(parent, preview, &item.name(), &slot_tag);
+    let under = format!("Tool, {}", whereabouts(idx));
+    header(parent, preview, &item.name(), &under);
     if let Some(worn) = item.worn(place) {
         parent.spawn(super::super::worn::row(worn));
     }
@@ -93,17 +75,18 @@ pub(super) fn inspect_tool(
     }
 }
 
-/// Shows the firearm `id` of `pack`: its rounds and mass, its velocity, damage and reload, and its
-/// keys.
-pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, id: u32) {
+/// Shows the firearm `id` of `pack` in slot `at`: its rounds and mass, its velocity, damage and
+/// reload.
+pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, (id, at): (u32, usize)) {
     let Some(gun) = pack.gun(id) else { return };
     let preview = ItemPreview::Gun(gun.kind, gun.barrel);
     let st = gun.kind.stats();
     let sub = format!(
-        "{}/{} rounds  {}",
+        "{}/{} rounds, {}, {}",
         gun.loaded,
         st.capacity,
-        crate::ui::units::mass(f64::from(gun.mass()))
+        crate::ui::units::mass(f64::from(gun.mass())),
+        whereabouts(at)
     );
     header(parent, preview, &gun.name(), &sub);
     let row = |name, share: f32, value| stat_in(BAR_LABEL, name, share.clamp(0.0, 1.0), value);
@@ -112,16 +95,15 @@ pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, id: u3
     parent.spawn(row("Damage", st.damage / 100.0, fixed(st.damage, 0)));
     let reload = crate::ui::units::duration(f64::from(st.reload));
     parent.spawn(row("Reload", (1.0 - st.reload / 3.0).max(0.1), reload));
-    let shoot: [Hint; 2] = [("Shoot", "Click".into()), ("Aim", "Right click".into())];
-    let reload: [Hint; 2] = [
-        ("Reload", RELOAD_KEY.into()),
-        ("Next round", LOAD_KEY.into()),
-    ];
-    hint_row(parent, shoot.into_iter().chain(reload).collect());
 }
 
-/// Shows the armour piece `id` of `pack`: its slot and mass, its defense and its shield.
-pub(super) fn inspect_armor(parent: &mut ChildSpawnerCommands, pack: &Pack, id: u32) {
+/// Shows the armour piece `id` of `pack` in slot `at`: where it is worn and its mass, its defense
+/// and its shield.
+pub(super) fn inspect_armor(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (id, at): (u32, usize),
+) {
     let Some(armor) = pack.armor(id) else { return };
     let preview = ItemPreview::Armor {
         slot: armor.slot,
@@ -129,33 +111,33 @@ pub(super) fn inspect_armor(parent: &mut ChildSpawnerCommands, pack: &Pack, id: 
         shielded: armor.shielded,
     };
     let sub = format!(
-        "{} slot  {}",
-        armor.slot.label(),
-        crate::ui::units::mass(f64::from(armor.slot.mass_kg()))
+        "Worn on the {}, {}, {}",
+        armor.slot.label().to_lowercase(),
+        crate::ui::units::mass(f64::from(armor.slot.mass_kg())),
+        whereabouts(at)
     );
     header(parent, preview, &armor.name(), &sub);
     for bar in armor_gauges(armor) {
         parent.spawn(stat_in(BAR_LABEL, bar.label, bar.share, bar.value));
     }
-    hint_row(parent, vec![("Wear", "Shift click".into())]);
 }
 
-/// Shows the stack of `count` items of `stuff` and `material`: its mass, where it is found, its
-/// material and its keys.
+/// Shows the stack of `count` items of `stuff` and `material` in slot `at`: its mass, where it is
+/// found and its material.
 pub(super) fn inspect_stack(
     parent: &mut ChildSpawnerCommands,
-    stuff: &Stuff,
-    material: &Material,
-    count: u16,
+    (stuff, material): (&Stuff, &Material),
+    (count, at): (u16, usize),
 ) {
     let preview = ItemPreview::from_stuff(stuff);
     let kg = f32::from(count) * stuff.unit_mass();
+    let mass = crate::ui::units::mass(f64::from(kg));
     let sub = format!(
-        "x{count} ({})  {}",
-        crate::ui::units::mass(f64::from(kg)),
-        stack_hint(stuff)
+        "\u{d7}{count}, {}, {mass}, {}",
+        stack_signature(stuff),
+        whereabouts(at)
     );
     header(parent, preview, called(stuff), &sub);
+    parent.spawn(label(stack_hint(stuff), Role::Small, Tone::Muted));
     material_bars(parent, material);
-    hint_row(parent, stack_keys(stuff));
 }

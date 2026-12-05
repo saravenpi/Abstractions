@@ -5,30 +5,18 @@ use bevy::prelude::*;
 
 use super::bench::{Bench, Pane};
 use super::here::Here;
-use super::keys::{Bind, PACK_BINDS};
 use super::load::load_bar;
 use super::scene::{Ground, Scene, scene};
-use super::view::{Holder, Tabbed, Words};
+use super::view::{Count, Holder, Tabbed};
 use super::{
-    catalog_panel, catalog_ui, figure, grid_detail, guide, keep, legend, shelf, slots, tiles,
+    catalog_panel, catalog_ui, figure, grid_detail, guide, keep, legend, shelf, slots, stock_rows,
+    tiles,
 };
 use crate::craft::build::Place;
 use crate::craft::build::station::{AWAY, Station};
 use crate::craft::pack::{Burden, Pack};
-use crate::ui::{Icon, Role, Tone, action, notice_row, text, theme};
+use crate::ui::{Icon, Line, Role, caps, notice_row, text, theme};
 use crate::universe::PlanetRecord;
-
-/// Spawns action buttons cleanly inside a horizontal strip alongside an optional note.
-fn actions(parent: &mut ChildSpawnerCommands, binds: &[Bind], note: &str) {
-    for bind in binds {
-        let button = action(bind.icon, bind.label, bind.code, Tone::Plain);
-        parent.spawn((bind.press, button));
-    }
-    if !note.is_empty() {
-        let words = text(note, Role::Small, theme::TEXT);
-        parent.spawn(notice_row(Icon::Info, (words, TextLayout::no_wrap())));
-    }
-}
 
 /// What a holder is filled from: the scene, the pack, the bench, the place and the station in
 /// reach.
@@ -40,11 +28,19 @@ type Seen<'a> = (
     (Option<Station>, Option<&'a PlanetRecord>),
 );
 
-/// Spawns the category pills of the open tab under `parent`, then on the guide the line that says
-/// what it lists, and on Craft the line that says why only hand recipes show when no `station`
-/// is in reach.
+/// Spawns the category pills of the open tab under `parent`, on Craft under where it makes
+/// things, then on the guide the line that says what it lists, and on Craft the line that says
+/// why only hand recipes show when no `station` is in reach.
 fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Station>) {
     let listing = bench.listing(station);
+    if bench.pane == Pane::Craft {
+        let line = Node {
+            width: percent(100),
+            ..default()
+        };
+        let head = tiles::craft_head(station);
+        parent.spawn((line, Line(Role::Small), children![caps(&head)]));
+    }
     catalog_ui::categories(parent, bench.category, listing.categories());
     let line = match (bench.pane, station) {
         (Pane::Recipes, _) => Some(guide::GUIDE_LINE),
@@ -77,15 +73,18 @@ fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
 
 /// Spawns what `holder` shows of `shown` under `parent`.
 fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (shown, pack, bench, place, (station, _)) = seen;
+    let (shown, pack, bench, place, _) = seen;
     let at = bench.selected_slot;
+    let empty = pack.grid.iter().all(Option::is_none);
     match holder {
-        Holder::Tabs => tiles::tabs(parent, bench.pane, station),
+        Holder::Tabs => tiles::tabs(parent, bench.pane),
         Holder::Load => load_bar(parent, &shown.burden),
+        Holder::Groups => stock_rows::group_tabs(parent, bench.group),
+        Holder::Rows => stock_rows::spawn_rows(parent, &shown.list, (at, empty)),
         Holder::Worn => figure::worn(parent, pack, bench.held),
         Holder::List => keep::pack_grid(parent, pack, bench, place),
-        Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place, shown.detail.as_ref()),
-        Holder::PackDeeds => actions(parent, &PACK_BINDS, &bench.note),
+        Holder::Detail => grid_detail::inspect_slot(parent, pack, at, place),
+        Holder::PackDeeds => grid_detail::offers::spawn_deeds(parent, pack, at, &bench.note),
         Holder::Slots => slots::slots_from_pack(parent, pack, bench, place),
         Holder::Legend => {
             parent.spawn(legend::row(legend::of(bench.pane)));
@@ -100,7 +99,7 @@ pub(super) fn draw(
     (bench, pack, burden): (Res<Bench>, Res<Pack>, Res<Burden>),
     here: Here,
     holders: Query<(Entity, &Holder, Option<&keep::Built>)>,
-    mut words: Query<&mut Text, With<Words>>,
+    mut words: Query<&mut Text, With<Count>>,
     mut commands: Commands,
 ) {
     let place = here.place();
@@ -112,7 +111,7 @@ pub(super) fn draw(
     };
     let shown = scene(&bench, &pack, &ground);
     for mut said in &mut words {
-        said.0.clone_from(&shown.status);
+        said.0.clone_from(&shown.count);
     }
     for (entity, holder, built) in &holders {
         let shape = keep::shape(*holder, &pack);

@@ -5,7 +5,7 @@
 use super::bench::{GUIDE_CATEGORIES, Listing, Pane};
 use super::catalog_ui::filtered_recipes;
 use super::shelf::nothing_words;
-use super::tiles::{TAB_NAMES, craft_place};
+use super::tiles::{TAB_PANES, craft_head, craft_place, tab_name};
 use crate::craft::build::catalog::Category;
 use crate::craft::build::station::Station;
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
@@ -25,15 +25,16 @@ fn ids(listing: Listing, pack: &Pack) -> Vec<&'static str> {
     listed.into_iter().map(|bp| bp.id).collect()
 }
 
-/// The tabs read Pack, Craft and Recipes, in the order Tab moves through them, and wrap. Craft
-/// says it makes by hand away from a station, and names the station in reach.
+/// The tabs read Pack, Craft and Recipes, in the order Tab moves through them, and wrap. The list
+/// of Craft heads with "By hand" away from a station, and names the station in reach.
 #[test]
 fn the_tabs_are_named_by_what_they_do_and_where() {
-    let names = TAB_NAMES.map(|(_, name)| name);
-    assert_eq!(names, ["Pack", "Craft", "Recipes"]);
-    for (pane, _) in TAB_NAMES {
-        let after = TAB_NAMES.iter().position(|(p, _)| *p == pane).unwrap_or(0) + 1;
-        assert_eq!(pane.next(), TAB_NAMES[after % 3].0, "{pane:?}");
+    assert_eq!(TAB_PANES.map(tab_name), ["Pack", "Craft", "Recipes"]);
+    assert_eq!(craft_head(None), "By hand");
+    assert_eq!(craft_head(Some(Station::Workbench)), "At workbench");
+    for pane in TAB_PANES {
+        let after = TAB_PANES.iter().position(|p| *p == pane).unwrap_or(0) + 1;
+        assert_eq!(pane.next(), TAB_PANES[after % 3], "{pane:?}");
     }
     assert_eq!(craft_place(None), "by hand");
     assert_eq!(craft_place(Some(Station::Workbench)), "workbench");

@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use super::detail::BAR_LABEL;
+use super::grid_detail::BAR_LABEL;
 use super::sheet::{Gauge, armor_gauges, blows, gauges, sheet};
 use crate::craft::armor::Armor;
 use crate::craft::arms::form_of;

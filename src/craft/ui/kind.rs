@@ -1,45 +1,8 @@
-//! The kinds the pack groups its rows by: made tools first, then each family of material, each with
-//! its name and its icon, and the icon of each material.
+//! The icon of each material, from the icon font.
 
 use crate::craft::gun::Load;
 use crate::craft::matter::{Class, Mineral, Stuff};
 use crate::ui::{Icon, sign};
-
-/// A group of the pack.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Kind {
-    /// Made tools.
-    Tool,
-    /// Stones from the ground, and glassy crystal tissue.
-    Stone,
-    /// Bone and antler.
-    Bone,
-    /// Horn sheaths and shells.
-    Shell,
-    /// Skin and sinew, and glands.
-    Hide,
-    /// Plant fibre and resin.
-    Wood,
-}
-
-impl Kind {
-    /// Returns the kind of a carried material.
-    pub fn of(stuff: &Stuff) -> Kind {
-        match stuff {
-            Stuff::Wood(_) => Kind::Wood,
-            Stuff::Mineral(_) | Stuff::Bullet(_) | Stuff::Round(..) => Kind::Stone,
-            Stuff::Charge(_) | Stuff::Placeable(_) => Kind::Wood,
-            Stuff::Backpack(_) => Kind::Hide,
-            Stuff::Tissue { class, .. } => match class {
-                Class::Glass => Kind::Stone,
-                Class::Bone | Class::Antler => Kind::Bone,
-                Class::Keratin | Class::Cuticle => Kind::Shell,
-                Class::Hide | Class::Gland => Kind::Hide,
-                Class::Wood | Class::Resin => Kind::Wood,
-            },
-        }
-    }
-}
 
 /// Returns the fallback icon-font glyph for a carried material.
 pub fn material_icon(stuff: &Stuff) -> Icon {

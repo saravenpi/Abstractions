@@ -5,15 +5,18 @@
 //! so does leaving the ground or opening a menu. The Close button of its footer runs the same
 //! deed as Escape.
 
+use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 
 use super::Workshop;
 use super::bench::{Bench, Pane};
+use super::search::typing;
 use super::view::spawn;
 use crate::audio::AudioCue;
 use crate::computer::Computer;
 use crate::fauna::guide::Guide;
 use crate::space::{Location, Travel};
+use crate::ui::TextField;
 
 /// Returns the state the screen moves to, if any: it opens on its key where it `can` be open,
 /// and closes on its key, on Escape, or once it cannot be open.
@@ -33,15 +36,27 @@ type Screens<'w> = (
     Option<Res<'w, State<crate::craft::chest::ChestScreen>>>,
 );
 
+/// Where the keyboard focus is and the text fields it may be on.
+type Focus<'w, 's> = (
+    Option<Res<'w, InputFocus>>,
+    Query<'w, 's, (), With<TextField>>,
+);
+
+/// What the keys ask of the screen: the keys held, the settings that bind them, the bench and
+/// the focus of a field.
+type Asked<'w, 's> = (
+    Res<'w, ButtonInput<KeyCode>>,
+    Res<'w, crate::settings::Persistent<crate::settings::Settings>>,
+    Res<'w, Bench>,
+    Focus<'w, 's>,
+);
+
 /// Opens and closes the screen. `playing` says the world is shown with no menu open. Escape
-/// first lets go of what the pointer holds, in `send`, and closes the screen only after.
+/// first lets go of what the pointer holds, in `send`, and closes the screen only after. While
+/// a field has the focus its key and Escape are the field's: the search takes them first.
 pub(super) fn toggle(
     In(playing): In<bool>,
-    (keys, settings, bench): (
-        Res<ButtonInput<KeyCode>>,
-        Res<crate::settings::Persistent<crate::settings::Settings>>,
-        Res<Bench>,
-    ),
+    (keys, settings, bench, focus): Asked,
     (state, computer, guide, chest): Screens,
     location: Option<Res<Location>>,
     (mut next, mut cues): (ResMut<NextState<Workshop>>, MessageWriter<AudioCue>),
@@ -49,9 +64,10 @@ pub(super) fn toggle(
     let map = computer.is_some_and(|c| *c.get() == Computer::Open);
     let foot = location.is_some_and(|l| l.travel == Travel::OnFoot);
     let open = *state.get() == Workshop::Open;
+    let free = !typing(focus.0, focus.1);
     let pressed = (
-        keys.just_pressed(settings.controls.keys.pack),
-        keys.just_pressed(KeyCode::Escape) && bench.held.is_none(),
+        free && keys.just_pressed(settings.controls.keys.pack),
+        free && keys.just_pressed(KeyCode::Escape) && bench.held.is_none(),
     );
     let can = playing
         && foot
@@ -77,7 +93,8 @@ pub fn first_pane(asked: bool) -> Pane {
 }
 
 /// Opens on the pack tab at its first row, or on Craft when the right mouse button asked for it at a
-/// station, keeps the chosen category and recipe, and spawns the screen.
+/// station, keeps the chosen category and recipe, starts with an empty search as its field does,
+/// and spawns the screen.
 pub(super) fn enter(
     mut bench: ResMut<Bench>,
     near: Option<ResMut<crate::craft::chest::Near>>,
@@ -85,7 +102,7 @@ pub(super) fn enter(
 ) {
     let asked = near.is_some_and(|mut near| std::mem::take(&mut near.asked));
     bench.pane = first_pane(asked);
-    bench.cursor = 0;
     bench.note.clear();
+    bench.pack_search.clear();
     spawn(&mut commands);
 }

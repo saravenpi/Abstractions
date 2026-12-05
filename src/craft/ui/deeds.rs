@@ -1,6 +1,6 @@
-//! The deeds of the screen, one place for the keys and the pointer: choosing a row, holding,
-//! slotting and dressing a tool, and putting a tool or a stack of the pack down on the ground.
-//! Making a recipe is in `deeds_grid`.
+//! The deeds of the screen, one place for the keys and the pointer: choosing a slot, holding it,
+//! sending it across, dressing a tool, and putting what a slot holds down on the ground. Making
+//! a recipe is in `deeds_grid`.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -8,11 +8,11 @@ use bevy::prelude::*;
 use super::Workshop;
 use super::bench::{Bench, Pane};
 use super::click::Press;
-use super::drag::Over;
+use super::drag::{Over, Spot};
 use super::here::Here;
-use super::lines::{Line, What, lines};
-use crate::craft::ground::{Shed, shed_item, shed_stack};
-use crate::craft::pack::{Pack, SlotEntry};
+use super::stock::{Entry, entries};
+use crate::craft::ground::Shed;
+use crate::craft::pack::{Pack, SLOTS, SlotEntry};
 
 /// What a deed reads and changes: the pack, the bench, the world underfoot and the screen state.
 #[derive(SystemParam)]
@@ -34,14 +34,11 @@ pub struct Deed<'w> {
 }
 
 impl Deed<'_> {
-    /// Returns the rows of the pack, in the order the pane shows them.
-    pub fn lines(&self) -> Vec<Line> {
-        lines(&self.pack, &self.here.place(), self.here.life())
-    }
-
-    /// Returns what the cursor of the pack stands on.
-    fn selected(&self) -> Option<What> {
-        self.lines().get(self.bench.cursor).map(|line| line.what)
+    /// Returns the rows of the list of the pack, narrowed as the list shows them.
+    pub fn entries(&self) -> Vec<Entry> {
+        let place = self.here.place();
+        let narrow = (self.bench.group, self.bench.pack_search.as_str());
+        entries(&self.pack, (&place, self.here.life()), narrow)
     }
 
     /// Runs `press`, or says why it cannot be done here: see [`Deed::barred`].
@@ -50,43 +47,73 @@ impl Deed<'_> {
             self.bench.note = why.to_string();
             return;
         }
+        if self.press_pack(press) {
+            return;
+        }
         match press {
             Press::Pane(pane) => self.open_pane(pane),
-            Press::SortPack => self.sort_pack(),
             Press::Category(cat) => self.pick_category(cat),
             Press::Recipe(idx) => self.bench.recipe_idx = idx,
             Press::CraftBatch(n) => self.craft_batch(n),
             Press::CycleMineral => self.cycle_mineral(),
             Press::Goto(id) => self.go_to(id),
             Press::Track => self.track(),
-            Press::Hold => self.hold(),
-            Press::Dress => self.dress(),
-            Press::Drop => self.drop_selected(),
             Press::Slot(slot) => self.slot(slot),
             Press::Close => self.next.set(Workshop::Closed),
+            _ => {}
         }
     }
 
-    /// Puts the selected tool in the held slot.
+    /// Runs `press` when it is one of the Pack tab, and returns whether it was.
+    fn press_pack(&mut self, press: Press) -> bool {
+        match press {
+            Press::Group(group) => {
+                self.bench.group = group;
+                let chosen = self.bench.selected_slot;
+                if !self.entries().iter().any(|entry| Some(entry.at) == chosen) {
+                    self.bench.selected_slot = None;
+                }
+            }
+            Press::Pick(at) => self.bench.selected_slot = Some(at),
+            Press::Send => self.send_chosen(),
+            Press::SortPack => self.sort_pack(),
+            Press::Hold => self.hold(),
+            Press::Dress => self.dress(),
+            Press::Drop => self.drop_chosen(false),
+            Press::DropAll => self.drop_chosen(true),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Returns the chosen slot of the pack while it holds something.
+    pub(super) fn chosen_slot(&self) -> Option<usize> {
+        let at = self.bench.selected_slot?;
+        (self.units(Spot::Pack(at)) > 0).then_some(at)
+    }
+
+    /// Holds what the chosen slot holds: a hotbar slot becomes the held one, and a slot of the
+    /// pack trades places with the held slot of the hotbar.
     fn hold(&mut self) {
-        if let Some(What::Item(id)) = self.selected() {
-            let held = self.pack.bar.held;
-            self.pack.put_bar(held, id);
+        let Some(at) = self.chosen_slot() else {
+            return;
+        };
+        let mut slot = at;
+        if at >= SLOTS {
+            slot = self.pack.bar.held;
+            self.bench.held = None;
+            self.pack.swap_slots(at, slot);
+            self.bench.selected_slot = Some(slot);
         }
+        self.pack.bar.select(slot);
     }
 
-    /// Dresses the edge of the tool of the chosen slot, or of the selected row when no slot is
-    /// chosen, for one unit of the mineral of its head, and says what it did or why it did nothing.
+    /// Dresses the edge of the tool of the chosen slot, for one unit of the mineral of its head,
+    /// and says what it did or why it did nothing.
     fn dress(&mut self) {
-        let tool = match self.bench.selected_slot {
-            Some(at) => match self.pack.grid.get(at) {
-                Some(Some(SlotEntry::Tool(id))) => Some(*id),
-                _ => None,
-            },
-            None => match self.selected() {
-                Some(What::Item(id)) => Some(id),
-                _ => None,
-            },
+        let tool = match self.chosen_slot().and_then(|at| self.pack.grid[at]) {
+            Some(SlotEntry::Tool(id)) => Some(id),
+            _ => None,
         };
         let place = self.here.place();
         let done = match tool {
@@ -97,24 +124,11 @@ impl Deed<'_> {
         self.bench.note = said;
     }
 
-    /// Puts the selected tool, or one of the selected stack, down on the ground, the whole stack
-    /// with Ctrl held, and keeps the cursor on the list. Nothing is lost: a tool lies on the ground
-    /// until it is taken back.
-    fn drop_selected(&mut self) {
-        let whole = self.keys.any_pressed(crate::craft::ground::WHOLE);
-        if self.drop_grid_or_row(whole) {
-            return;
-        }
-        match self.selected() {
-            Some(What::Item(id)) => shed_item(&mut self.pack, &mut self.shed, id),
-            Some(What::Stack(at)) => {
-                let share = [0.0, 1.0][usize::from(whole)];
-                shed_stack(&mut self.pack, &mut self.shed, at, share);
-            }
-            None => return,
-        }
-        let last = self.lines().len().saturating_sub(1);
-        self.bench.cursor = self.bench.cursor.min(last);
+    /// Puts one of the chosen slot down on the ground, the whole of it when `whole` or with Ctrl
+    /// held. Nothing is lost: it lies on the ground until it is taken back.
+    fn drop_chosen(&mut self, whole: bool) {
+        let whole = whole || self.keys.any_pressed(crate::craft::ground::WHOLE);
+        self.drop_grid_or_row(whole);
     }
 
     /// Runs the number key of hotbar slot `slot`. On the pack it sends the item under the pointer

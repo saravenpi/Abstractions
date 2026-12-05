@@ -25,16 +25,13 @@
 mod bag;
 mod bar_view;
 mod bench;
-mod blocks;
 mod catalog_panel;
 mod catalog_result;
 mod catalog_ui;
-mod catalog_view;
 mod click;
 mod deeds;
 mod deeds_drag;
 mod deeds_grid;
-mod detail;
 mod doll;
 pub mod drag;
 mod figure;
@@ -46,7 +43,6 @@ mod guide;
 pub mod here;
 mod hold;
 pub mod hotbar;
-mod intent;
 mod keep;
 mod keys;
 mod kind;
@@ -59,23 +55,23 @@ mod models_geom;
 mod open;
 mod paint;
 mod point;
-mod raster;
-mod raster_long;
 pub mod render3d;
 mod rounds;
-#[cfg(test)]
-mod rows;
 mod scene;
+mod search;
 pub mod seen;
 mod send;
 mod sheet;
 mod shelf;
 pub mod slots;
 mod spin;
+mod stock;
+mod stock_rows;
 mod tiles;
 mod tune;
 mod turn;
 mod view;
+mod view_tabs;
 mod worn;
 
 #[cfg(test)]
@@ -89,9 +85,6 @@ mod tests_catalog;
 #[cfg(test)]
 mod tests_catalog_fit;
 #[cfg(test)]
-mod tests_catalog_view;
-#[cfg(test)]
-mod tests_detail;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]
@@ -173,21 +166,24 @@ fn screen(app: &mut App) {
     let opened = in_state(Workshop::Open);
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
+    let free = opened.clone().and_then(not(search::typing));
     app.add_systems(OnEnter(Workshop::Open), open::enter)
         .add_systems(OnExit(Workshop::Open), send::forget)
         .add_observer(click::on_activate)
+        .add_observer(search::typed)
         .add_systems(
             Update,
             (
                 crate::screens::playing
                     .pipe(open::toggle)
                     .run_if(crate::craft::ground::grounded),
-                (keys::step, keys::act).run_if(opened.clone()),
+                search::leave.run_if(opened.clone().and_then(search::typing)),
+                (keys::step, keys::act).run_if(free),
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),
                 (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
                 keep::restyle.run_if(opened.clone().and_then(moved)),
-                figure::stats.run_if(opened),
+                (figure::stats, view::fit_list).run_if(opened),
             )
                 .chain()
                 .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),
@@ -227,7 +223,6 @@ pub(crate) fn plugin(app: &mut App) {
         (
             turn::start.run_if(resource_changed::<Bench>),
             turn::spin.run_if(turn::turning),
-            glyph::paint.run_if(any_with_component::<glyph::Picture>),
             render3d::paint_previews
                 .run_if(any_with_component::<render3d::Preview3d>)
                 .after(hotbar::fill)

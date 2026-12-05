@@ -21,6 +21,14 @@ impl Deed<'_> {
             .any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight])
     }
 
+    /// Sends the chosen slot across, as a click with Shift does.
+    pub(super) fn send_chosen(&mut self) {
+        if let Some(at) = self.chosen_slot() {
+            self.bench.held = None;
+            self.send(Spot::Pack(at));
+        }
+    }
+
     /// Sends what lies in `at` across: from a slot of the pack as [`Deed::send_slot`] does, worn
     /// armor and the worn backpack back into the pack.
     pub(super) fn send(&mut self, at: Spot) {

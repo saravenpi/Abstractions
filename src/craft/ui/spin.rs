@@ -12,7 +12,6 @@ use bevy::window::PrimaryWindow;
 use super::doll::{DollView, Pivot};
 use super::drag::Over;
 use super::tune::{DOLL_EASE, DOLL_FLING, DOLL_GRAB, DOLL_TURN};
-use crate::ui::{key_hint, theme};
 
 /// How the doll stands and turns: its angle about its height, its speed, and whether a hand
 /// holds it.
@@ -53,17 +52,6 @@ impl Spin {
         self.rate = DOLL_TURN + (self.rate - DOLL_TURN) * keep;
         self.yaw = (self.yaw + self.rate * dt).rem_euclid(TAU);
     }
-}
-
-/// Returns the hint under the picture of the robot: a drag on it turns it. It stands there, not
-/// in the legend of the footer, which has no room left on the narrowest window.
-pub(super) fn hint() -> impl Bundle {
-    let node = Node {
-        justify_content: JustifyContent::Center,
-        margin: UiRect::top(px(theme::S2)),
-        ..default()
-    };
-    (node, children![key_hint("Turn", "Drag")])
 }
 
 /// Turns the doll while the left button, pressed on its picture away from every cell, is held:

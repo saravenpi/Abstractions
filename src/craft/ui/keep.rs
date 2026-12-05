@@ -14,20 +14,18 @@ use super::seen::left;
 use super::view::Holder;
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack, SLOTS};
-use crate::ui::{Icon, empty_state, theme};
 
-/// The shape a holder of cells was built for: the slots the pack has and whether it is empty.
-/// The holder is built again only when this changes.
+/// The shape a holder of cells was built for: the slots the pack has. The holder is built again
+/// only when this changes.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Built(usize, bool);
+pub struct Built(usize);
 
 /// Returns the shape `holder` is built for from `pack`, or nothing for a holder that is not made
 /// of cells and is built again on every change.
 pub fn shape(holder: Holder, pack: &Pack) -> Option<Built> {
-    let empty = pack.grid.iter().all(Option::is_none) && pack.armors.is_empty();
     match holder {
-        Holder::List => Some(Built(pack.capacity(), empty)),
-        Holder::Slots | Holder::Worn => Some(Built(0, false)),
+        Holder::List => Some(Built(pack.capacity())),
+        Holder::Slots | Holder::Worn => Some(Built(0)),
         _ => None,
     }
 }
@@ -60,15 +58,14 @@ pub fn pack_cell(parent: &mut ChildSpawnerCommands, at: usize, seen: (&Pack, &Be
 }
 
 /// Spawns the grid of the pack under `parent`: one cell per storage slot, empty ones as empty
-/// squares and the slot the pointer holds from showing what is left in it, then why the pack is
-/// empty when it is, with the key that gathers. The legend of the footer says what the mouse does.
+/// squares and the slot the pointer holds from showing what is left in it. The list beside it
+/// says why the pack is empty when it is.
 pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, place: &Place) {
     let grid = Node {
         display: Display::Grid,
         grid_template_columns: RepeatedGridTrack::px(COLS as u16, CELL),
         column_gap: px(GAP),
         row_gap: px(GAP),
-        margin: UiRect::bottom(px(theme::S2)),
         ..default()
     };
     parent.spawn(grid).with_children(|grid| {
@@ -76,14 +73,6 @@ pub fn pack_grid(parent: &mut ChildSpawnerCommands, pack: &Pack, bench: &Bench, 
             pack_cell(grid, at, (pack, bench, place));
         }
     });
-    if shape(Holder::List, pack).is_some_and(|Built(_, empty)| empty) {
-        parent.spawn(empty_state(
-            Icon::Pack,
-            "The pack is empty",
-            "Break rocks, chop trees or dig the ground to gather minerals and wood.",
-        ));
-        parent.spawn(super::legend::gather());
-    }
 }
 
 /// Draws again, in place, every cell of the pack screen whose face changed.

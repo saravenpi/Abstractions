@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Bared rock no longer looks like water. The rock a pit, a tunnel wall or a level cut lays bare under the soil is a warm dark grey-brown on every world, where it was a dark blue-grey that read as teal under the sky. Veins still show as bands of their mineral's colour in it. Open rock on the surface is unchanged.
+- Cave lights no longer shine through the rock. Each light of a cave now stops a metre short of the nearest ground, so the ground over a cave and the slopes beside it stay dark at night. A spot under rock too thin for a light to reach 2.5 m has none.
 
 ## [0.18.0] - 2026-12-05
 

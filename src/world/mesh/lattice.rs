@@ -26,14 +26,6 @@ fn on_face(face: Face, total: i64, gi: i64, gj: i64) -> DVec3 {
     DVec3::new(axis(cube.x, half), axis(cube.y, half), axis(cube.z, half)).normalize()
 }
 
-/// Returns the unit direction of vertex `(i, j)` of node `id` cut into `n` cells per side.
-///
-/// The direction only depends on where the vertex lies on the cube, so two nodes that share a
-/// vertex get the same bits, also across a face edge.
-pub fn dir(id: ChunkId, i: usize, j: usize, n: usize) -> DVec3 {
-    dir_at(id, i as i64, j as i64, n)
-}
-
 /// Returns the unit direction of vertex `(i, j)` of node `id` cut into `n` cells per side, where `i`
 /// or `j` may lie one step outside the node: within the face, the vertex of the neighbour node there,
 /// and past the face edge, the vertex of the next face one step from the edge. Either way it is the

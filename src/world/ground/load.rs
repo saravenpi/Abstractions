@@ -91,13 +91,13 @@ pub(super) fn plugin(app: &mut App) {
     if !app.world().contains_resource::<Assets<Shader>>() {
         return;
     }
-    let unbuilt = not(resource_exists::<Building>.or(resource_exists::<GroundLayers>));
-    let rebind = resource_added::<GroundLayers>.or(resource_changed::<PropAssets>);
-    let moved = resource_added::<GroundLayers>.or(resource_changed::<Anchor>);
+    let unbuilt = not(resource_exists::<Building>.or_else(resource_exists::<GroundLayers>));
+    let rebind = resource_added::<GroundLayers>.or_else(resource_changed::<PropAssets>);
+    let moved = resource_added::<GroundLayers>.or_else(resource_changed::<Anchor>);
     app.add_systems(
         Update,
         (
-            start.run_if(resource_exists::<PropAssets>.and(unbuilt)),
+            start.run_if(resource_exists::<PropAssets>.and_then(unbuilt)),
             finish.run_if(resource_exists::<Building>),
         ),
     )
@@ -106,13 +106,13 @@ pub(super) fn plugin(app: &mut App) {
         (
             bind.run_if(
                 resource_exists::<GroundLayers>
-                    .and(resource_exists::<PropAssets>)
-                    .and(rebind),
+                    .and_then(resource_exists::<PropAssets>)
+                    .and_then(rebind),
             ),
             follow.run_if(
                 resource_exists::<GroundLayers>
-                    .and(resource_exists::<Anchor>)
-                    .and(moved),
+                    .and_then(resource_exists::<Anchor>)
+                    .and_then(moved),
             ),
         )
             .chain()

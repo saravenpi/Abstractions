@@ -69,7 +69,7 @@ impl Sheet {
             Some(indices) => indices.iter().collect(),
             None => (0..points.len()).collect(),
         };
-        let all: Vec<[usize; 3]> = order.chunks_exact(3).map(|t| [t[0], t[1], t[2]]).collect();
+        let all: Vec<[usize; 3]> = order.as_chunks::<3>().0.to_vec();
         let mut sheet = Sheet {
             points,
             normals,

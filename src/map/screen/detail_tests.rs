@@ -5,14 +5,11 @@
 use crate::computer::tests_fit::{far, planets};
 use crate::computer::{Block, Keys, RouteStatus, Row, hud_line};
 use crate::map::screen::keys::ACTS;
-use crate::map::screen::measure::DETAIL;
+use crate::map::screen::measure::INNER;
 use crate::map::screen::offers::Act;
 use crate::map::screen::sheet::UNKNOWN;
 use crate::ui::{Role, theme};
 use crate::universe::Universe;
-
-/// Width in pixels the panel leaves for its rows, inside its padding.
-const INNER: f32 = DETAIL - 2.0 * theme::S4;
 
 /// Returns the width in pixels of `words` written in `role`.
 fn wide(words: &str, role: Role) -> f32 {

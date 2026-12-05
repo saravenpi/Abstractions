@@ -80,6 +80,8 @@ mod tests_panel;
 #[cfg(test)]
 pub(crate) mod tests_rig;
 #[cfg(test)]
+mod tests_rows;
+#[cfg(test)]
 mod tests_scale;
 #[cfg(test)]
 mod tests_sift;

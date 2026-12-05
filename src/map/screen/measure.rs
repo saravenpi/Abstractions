@@ -16,6 +16,12 @@ pub const LIST: f32 = 304.0;
 /// Width of the detail panel.
 pub const DETAIL: f32 = 400.0;
 
+/// Width the detail panel leaves for a row of facts, inside its padding.
+pub const INNER: f32 = DETAIL - 2.0 * theme::S4;
+
+/// Space between the label of a fact and its value at the least, in a row of the detail panel.
+pub const FACT_GAP: f32 = theme::S2;
+
 /// Space between two columns and between two bands.
 pub const GAP: f32 = theme::S4;
 

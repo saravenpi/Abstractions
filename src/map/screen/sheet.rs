@@ -9,8 +9,9 @@ use crate::computer::{Card, Line, Row, Target, card, record};
 use crate::map::here::Here;
 use crate::universe::{PlanetSpec, Universe};
 
-/// What a fact reads while the computer does not know it.
-pub const UNKNOWN: &str = "Unknown: visit to chart";
+/// What a fact reads while the computer does not know it. The sentence that ends the card
+/// says how to learn it, so the word stays short enough to share the row with its label.
+pub const UNKNOWN: &str = "Unknown";
 
 /// What the panel says with nothing selected on a chart.
 pub const NOTHING: &str = "Nothing selected";
@@ -45,34 +46,19 @@ pub fn veiled(full: Vec<Row>, known: &[Row]) -> Vec<Row> {
     rows
 }
 
-/// Returns `rows` led by the line on life, with the sentence that says what it means after its
-/// value: life is the first thing a traveller asks of a world.
-pub fn alive(mut rows: Vec<Row>, [life, meaning]: [Row; 2]) -> Vec<Row> {
-    let said = match meaning {
-        Row::Meaning(words) => words,
-        _ => String::new(),
-    };
-    let first = match life {
-        Row::Stat {
-            icon, label, value, ..
-        } => Row::Stat {
-            icon,
-            label,
-            value,
-            note: said,
-        },
-        other => other,
-    };
-    rows.insert(0, first);
+/// Returns `rows` led by `life`, the line on life: life is the first thing a traveller asks
+/// of a world.
+pub fn alive(mut rows: Vec<Row>, life: Row) -> Vec<Row> {
+    rows.insert(0, life);
     rows
 }
 
 /// Returns what the panel says about the row `line`: the whole record of `world` for a planet
-/// or a moon whose record is known, with its lines on life `life`, every row of its record
+/// or a moon whose record is known, with its line on life `life`, every row of its record
 /// with [`UNKNOWN`] for one without, and the facts of a star or a galaxy.
 pub fn place(
     line: &Line,
-    (world, life): (Option<&PlanetSpec>, Option<[Row; 2]>),
+    (world, life): (Option<&PlanetSpec>, Option<Row>),
     universe: &Universe,
 ) -> Card {
     let known = card(line, world, universe);

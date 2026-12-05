@@ -58,23 +58,19 @@ fn an_unknown_world_keeps_every_row() {
     assert_eq!(rows.last(), Some(&Row::Note("Fly there.")));
 }
 
-/// The line on life leads the card, with what it means after its value on the same row.
+/// The line on life leads the card, as it was worked out.
 #[test]
 fn the_line_on_life_leads_the_card() {
-    let life = [
-        stat("Life", "Plants"),
-        Row::Meaning("Something grows".to_string()),
-    ];
-    let rows = vec![stat("Gravity", "9.8 m/s2"), stat("Tilt", "3 deg")];
-    let shown = alive(rows, life);
-    assert_eq!(labels(&shown), ["Life", "Gravity", "Tilt"]);
-    let said = Row::Stat {
+    let life = Row::Stat {
         icon: Icon::Info,
         label: "Life",
-        value: "Plants".to_string(),
-        note: "Something grows".to_string(),
+        value: "23 %".to_string(),
+        note: "Unlikely".to_string(),
     };
-    assert_eq!(shown[0], said);
+    let rows = vec![stat("Gravity", "9.8 m/s2"), stat("Tilt", "3 deg")];
+    let shown = alive(rows, life.clone());
+    assert_eq!(labels(&shown), ["Life", "Gravity", "Tilt"]);
+    assert_eq!(shown[0], life);
 }
 
 /// The panel of a real planet lists exactly the measures of its record, known or not, and a

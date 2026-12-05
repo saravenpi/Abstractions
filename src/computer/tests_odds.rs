@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use super::detail::Row;
-use super::odds::{Odds, lives, percent, row, world};
+use super::odds::{Odds, likely, lives, percent, row, world};
 use crate::life::{Rung, odds};
 use crate::ui::Icon;
 use crate::universe::Universe;
@@ -16,7 +16,7 @@ fn a_chance_reads_in_whole_percent() {
     assert_eq!(said, ["0 %", "1 %", "42 %", "72 %", "99 %", "100 %"]);
 }
 
-/// Each rung reads in plain words, and a dead world says none.
+/// Each rung reads in a word or two, a dead world says none, and a chance reads as one word.
 #[test]
 fn what_lives_reads_in_plain_words() {
     let rungs = [
@@ -27,13 +27,18 @@ fn what_lives_reads_in_plain_words() {
     ];
     let higher = [Some(Rung::Skeletal), Some(Rung::Old)];
     let said: Vec<&str> = rungs.into_iter().chain(higher).map(lives).collect();
-    let plain = ["none", "microbial mats", "soft-bodied life", "shelled life"];
+    let plain = ["none", "microbial mats", "soft-bodied", "shelled"];
     assert_eq!(said[..4], plain);
-    assert_eq!(said[4..], ["animals with skeletons", "ancient life"]);
+    assert_eq!(said[4..], ["skeletons", "ancient"]);
+    let chances = [0.0, 0.04, 0.05, 0.29, 0.3, 0.59, 0.6, 1.0].map(likely);
+    assert_eq!(chances[..3], ["Very unlikely", "Very unlikely", "Unlikely"]);
+    assert_eq!(chances[3..6], ["Unlikely", "Possible", "Possible"]);
+    assert_eq!(chances[6..], ["Likely", "Likely"]);
 }
 
-/// Before a landing the card gives the chance of the life model, after one what the model put
-/// there, the same rung the planet is entered with. Prints both for the home planet.
+/// Before a landing the card gives the chance of the life model and how likely that is, after
+/// one what the model put there, the same rung the planet is entered with, and that it is
+/// alive. Both are one row named Life. Prints both for the home planet.
 #[test]
 fn the_line_follows_the_landing() {
     let universe = Universe::new(7);
@@ -44,14 +49,15 @@ fn the_line_follows_the_landing() {
     let before = row(&universe, &home, false);
     let after = row(&universe, &home, true);
     println!("home: {before:?}, then {after:?}");
-    let life = |label, value: String| Row::Stat {
+    let life = |value: String, note: &str| Row::Stat {
         icon: Icon::Life,
-        label,
+        label: "Life",
         value,
-        note: String::new(),
+        note: note.to_string(),
     };
-    assert_eq!(before, life("Chance of life", percent(chance)));
-    assert_eq!(after, life("Life", lives(rung).to_string()));
+    let state = ["Barren", "Alive"][usize::from(rung.is_some())];
+    assert_eq!(before, life(percent(chance), likely(chance)));
+    assert_eq!(after, life(lives(rung).to_string(), state));
     assert!(chance > 0.5);
 }
 
@@ -68,15 +74,15 @@ fn the_line_is_kept_while_the_body_stays_selected() {
         .unwrap();
     let mut kept = Odds::default();
     let start = Instant::now();
-    let first = kept.rows(&universe, &home, false);
+    let first = kept.row(&universe, &home, false);
     let once = start.elapsed();
     let start = Instant::now();
-    assert!((0..1000).all(|_| kept.rows(&universe, &home, false) == first));
+    assert!((0..1000).all(|_| kept.row(&universe, &home, false) == first));
     let again = start.elapsed();
     println!("one line in {once:?}, a thousand kept ones in {again:?}");
     assert_eq!(kept.worked, 1);
-    kept.rows(&universe, &other, false);
-    kept.rows(&universe, &other, true);
+    kept.row(&universe, &other, false);
+    kept.row(&universe, &other, true);
     assert_eq!(kept.worked, 3);
     assert!(
         once.as_millis() < 20 && again.as_millis() < 5,

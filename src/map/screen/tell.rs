@@ -65,7 +65,7 @@ pub fn card(source: &Source, odds: &mut Odds) -> Card {
             .map(|(name, said)| sheet::named(&name, said, FRIEND_NOTE)),
         (Kind::Nothing, _) => None,
         _ => source.line().map(|(line, world)| {
-            let life = world.map(|body| odds.rows(universe, body, line.visited));
+            let life = world.map(|body| odds.row(universe, body, line.visited));
             sheet::place(line, (world, life), universe)
         }),
     };

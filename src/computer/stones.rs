@@ -6,7 +6,7 @@
 use super::detail::Row;
 use super::groups::fact;
 use crate::craft::pack::mineral_name;
-use crate::map::screen::measure::DETAIL;
+use crate::map::screen::measure::{FACT_GAP, INNER};
 use crate::ui::Icon;
 use crate::ui::Role;
 use crate::ui::theme;
@@ -14,7 +14,7 @@ use crate::universe::PlanetRecord;
 use crate::world::rocks::{Lode, Mineral};
 
 /// Most characters of small text one line of the detail panel holds, inside its padding.
-pub const LINE_CHARS: usize = ((DETAIL - 2.0 * theme::S4) / Role::Small.glyph()) as usize;
+pub const LINE_CHARS: usize = (INNER / Role::Small.glyph()) as usize;
 
 /// The label of the row of the stones, and the heading of their whole list.
 pub const LABEL: &str = "Stones";
@@ -22,9 +22,13 @@ pub const LABEL: &str = "Stones";
 /// What the short row writes before the stones the home planet lacks.
 pub const NEW: &str = "new: ";
 
-/// Most characters the value of the short row holds: a line less the three of its icon, its
-/// label and a space.
-pub const VALUE_CHARS: usize = LINE_CHARS - 4 - LABEL.len();
+/// Most characters of body text the short row holds after its icon and the gap to its value.
+const ROW_CHARS: usize =
+    ((INNER - theme::ICON - theme::ICON_GAP - FACT_GAP) / Role::Body.glyph()) as usize;
+
+/// Most characters the value of the short row holds, so that it stays on the row of its
+/// label: what the row holds less its label and one character to spare.
+pub const VALUE_CHARS: usize = ROW_CHARS - LABEL.len() - 1;
 
 /// Most characters of one line of the whole list, which wraps on two lines of the panel at most.
 pub const LIST_CHARS: usize = LINE_CHARS + LINE_CHARS / 2;
@@ -56,12 +60,14 @@ pub fn short(stones: &[Mineral], room: usize) -> String {
 }
 
 /// Returns the short row of the stones of `record` against `home`: the stones home lacks after
-/// [`NEW`], or the stones of the world when home has them all. Nothing for a world with no
-/// ground.
+/// [`NEW`], which a first name too long for the row drops, or the stones of the world when
+/// home has them all. Nothing for a world with no ground.
 pub fn row(record: &PlanetRecord, home: &PlanetRecord) -> Option<Row> {
     let (new, same) = sorted(record, home);
+    let fresh = format!("{NEW}{}", short(&new, VALUE_CHARS - NEW.len()));
     let value = match (new.is_empty(), same.is_empty()) {
-        (false, _) => format!("{NEW}{}", short(&new, VALUE_CHARS - NEW.len())),
+        (false, _) if fresh.len() <= VALUE_CHARS => fresh,
+        (false, _) => short(&new, VALUE_CHARS),
         (true, false) => short(&same, VALUE_CHARS),
         (true, true) => return None,
     };

@@ -3,7 +3,7 @@
 use std::f64::consts::PI;
 
 use super::feel::lift;
-use super::words::{AIR, LONG_YEAR, flux, state, temperature, tilt, water, year, zone};
+use super::words::{AIR, LONG_YEAR, day, flux, state, temperature, tilt, water, year, zone};
 use crate::ui::units::{pressure_bar, pressure_ratio};
 use crate::universe::{PlanetClass, PlanetRecord, Water, Zone};
 
@@ -147,7 +147,9 @@ fn tilts_read_in_degrees() {
     }
 }
 
-/// A year reads in minutes, then hours and minutes, then whole days from two days up.
+/// A year reads in minutes, then hours and minutes, then whole days from two days up. A day
+/// reads the same way, with one decimal from two days up: a slow turn of a thousand hours
+/// is told in days.
 #[test]
 fn years_read_in_play_time_then_days() {
     let cases = [
@@ -162,4 +164,6 @@ fn years_read_in_play_time_then_days() {
     for (seconds, shown) in cases {
         assert_eq!(year(seconds), shown, "{seconds}");
     }
+    let turns = [LONG_YEAR - 1.0, LONG_YEAR, 3_663_120.0].map(day);
+    assert_eq!(turns, ["47 h 59 min", "2.0 days", "42.4 days"]);
 }

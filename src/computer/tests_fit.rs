@@ -7,15 +7,10 @@ use super::tests_detail::{records, world};
 use super::{Atlas, View};
 use crate::universe::{BodyId, PlanetClass, PlanetSpec, Rings, Universe};
 
-/// Returns the card of `planet` on `line`, led by its line on life with what it means after its
-/// value, as the panel shows it.
+/// Returns the card of `planet` on `line`, led by its line on life, as the panel shows it.
 fn alive(line: &super::Line, planet: &PlanetSpec, universe: &Universe) -> Card {
     let mut shown = card(line, Some(planet), universe);
-    let meaning = super::odds::meaning(universe, planet, line.visited);
-    let mut life = super::odds::row(universe, planet, line.visited);
-    if let (Row::Stat { note, .. }, Row::Meaning(words)) = (&mut life, meaning) {
-        *note = words;
-    }
+    let life = super::odds::row(universe, planet, line.visited);
     shown.rows.insert(0, life);
     shown
 }

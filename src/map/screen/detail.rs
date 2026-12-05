@@ -7,6 +7,7 @@ use bevy::ui::InteractionDisabled;
 
 use super::frame::{DeedsBox, FactsBody, Sentence, Subtitle, Title};
 use super::keys::ACTS;
+use super::measure::FACT_GAP;
 use super::offers::{Act, Deed, deeds};
 use super::sheet::UNKNOWN;
 use super::source::Source;
@@ -32,15 +33,15 @@ pub fn key(act: Act) -> KeyLine {
 
 /// Spawns one measure under `facts` as one row: its icon and its label on the left, and on
 /// the right its value followed by the few words that compare it or say what it means, in
-/// secondary text. Value and words go to the next line together when the row is too narrow.
-/// A value not known is dimmed.
+/// secondary text, when it has some. Value and words go to the next line together when the
+/// row is too narrow. A value not known is dimmed.
 fn stat(facts: &mut ChildSpawnerCommands, (icon, name): (Icon, &str), value: &str, note: &str) {
     let wrap = Node {
         width: percent(100),
         flex_wrap: FlexWrap::Wrap,
         justify_content: JustifyContent::SpaceBetween,
         align_items: AlignItems::Center,
-        column_gap: px(theme::S3),
+        column_gap: px(FACT_GAP),
         ..default()
     };
     let side = || Node {
@@ -53,11 +54,15 @@ fn stat(facts: &mut ChildSpawnerCommands, (icon, name): (Icon, &str), value: &st
         picture(icon, theme::TEXT_2, theme::ICON),
         label(name.to_string(), Role::Body, theme::TEXT_2)
     ];
-    let shown = children![
-        label(value.to_string(), Role::Body, paint),
-        label(note.to_string(), Role::Small, theme::TEXT_2)
-    ];
-    facts.spawn((wrap, children![(side(), named), (side(), shown)]));
+    facts.spawn(wrap).with_children(|row| {
+        row.spawn((side(), named));
+        row.spawn(side()).with_children(|shown| {
+            shown.spawn(label(value.to_string(), Role::Body, paint));
+            if !note.is_empty() {
+                shown.spawn(label(note.to_string(), Role::Small, theme::TEXT_2));
+            }
+        });
+    });
 }
 
 /// Spawns one row of a card under `facts`.

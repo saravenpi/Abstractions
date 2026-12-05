@@ -4,8 +4,7 @@
 use super::detail::Row;
 use super::feel::{day_feel, gravity_feel, heat, tail, versus};
 use super::giant::{NO_GROUND, company, is_giant, surface, wet};
-use super::words::{flux, temperature, tilt, year, zone};
-use crate::saves::play_time;
+use super::words::{self, flux, temperature, tilt, year, zone};
 use crate::ui::Icon;
 use crate::ui::units::{distance, gravity_si};
 use crate::universe::{PlanetSpec, STANDARD_GRAVITY};
@@ -92,7 +91,7 @@ pub fn time(planet: &PlanetSpec, home: &PlanetSpec) -> Vec<Row> {
         stat(
             Icon::Day,
             "Day",
-            play_time(day),
+            words::day(day),
             against(day, home.day_seconds.abs()),
         ),
         stat(Icon::Year, turn, year(planet.orbit_seconds), orbit),

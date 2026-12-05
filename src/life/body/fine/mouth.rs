@@ -46,13 +46,15 @@ pub fn jaw(look: &Look, index: usize, coat: &Coat) -> Skin {
     let mask = Mask::of(look, head, &Coat::of(look, head, hide));
     let mut built = Skin::default();
     let first = built.tube(&skull.rings(true), look.tile);
-    built.paint(first, |p, n| {
+    let floor = |p: Vec3, n: Vec3| {
         let t = 0.5 * (p.z / skull.half.z.max(1e-4) + 1.0);
-        match n.y > 0.6 && p.y > skull.face.lips(t) * skull.half.y {
-            true => GUM,
-            false => mask.tone(p, n),
-        }
+        n.y > 0.6 && p.y > skull.face.lips(t) * skull.half.y
+    };
+    built.paint(first, |p, n| match floor(p, n) {
+        true => GUM,
+        false => mask.tone(p, n),
     });
+    built.mark(first, |p, n| floor(p, n) || mask.bare(p));
     tongue(&skull, look, &mut built);
     rows(&skull, look, &mut built, true);
     let back = part.rest.inverse();
@@ -75,6 +77,7 @@ fn tongue(skull: &Skull, look: &Look, skin: &mut Skin) {
     let mut lobe = Skin::default();
     let first = lobe.tube(&round(size, 10, 2.0), look.tile);
     lobe.paint(first, |_, _| TONGUE);
+    lobe.mark(first, |_, _| true);
     let at = Vec3::new(0.0, roof * half.y, (2.0 * t - 1.0) * half.z);
     skin.join(&lobe, (at, Quat::from_rotation_x(FRAC_PI_2)));
 }

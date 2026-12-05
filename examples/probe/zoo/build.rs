@@ -205,12 +205,22 @@ pub fn setup(
             let drawn = (Mesh3d(meshes.add(mesh)), fur, bent);
             commands.spawn((drawn, DynamicSkinnedMeshBounds));
         }
+        for (part, mesh, cover) in cut.trims {
+            let Some(host) = beast.parts.get(part).copied().flatten() else {
+                continue;
+            };
+            let skin = paints.paint(cover, (&mut *images, &mut *materials));
+            let drawn = (Mesh3d(meshes.add(paints.strip(mesh))), MeshMaterial3d(skin));
+            let placed = (Transform::default(), Visibility::default(), ChildOf(host));
+            commands.spawn((drawn, placed));
+        }
     }
 }
 
 /// The materials of the zoo: the coverings of the game, or one matt clay for every animal. A hide
 /// wears the hide material of its covering and, on fur, shells in the tuft material; in clay it
-/// wears the clay and no shells.
+/// wears the clay and no shells. As in the game, the near hide draws the surface of the head and
+/// the jaw too, and their trim, teeth, gums, nose pad and lids, is a rigid mesh under the part.
 pub struct Paints {
     /// The coverings of the game.
     pub covers: Covers,

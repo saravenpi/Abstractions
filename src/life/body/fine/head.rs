@@ -34,15 +34,16 @@ pub fn head(look: &Look, index: usize, coat: &Coat) -> Skin {
     let jaw = jaws.map(|p| p.shape).next();
     let hinged = jaw == Some(ShapeKind::Taper);
     let (mut skin, tile) = (Skin::default(), coat.tile(look));
+    let roof = |p: Vec3, n: Vec3| hinged && palate(&skull, p, n);
     let first = skin.tube(&skull.rings(false), tile);
-    skin.paint(first, |p, n| match hinged && palate(&skull, p, n) {
+    if !hinged {
+        skin.tube(&skull.rings(true), tile);
+    }
+    skin.paint(first, |p, n| match roof(p, n) {
         true => GUM,
         false => mask.tone(p, n),
     });
-    if !hinged {
-        let first = skin.tube(&skull.rings(true), tile);
-        skin.paint(first, |p, n| mask.tone(p, n));
-    }
+    skin.mark(first, |p, n| roof(p, n) || mask.bare(p));
     snout::ears(&skull, &mask, (&mut skin, tile));
     if coat.furred() {
         grow(&mut skin, look, &parts[index], coat.up);

@@ -26,6 +26,7 @@ mod shapes;
 mod silhouette;
 mod stature;
 mod tones;
+mod trim;
 mod variety;
 mod wear;
 mod zone;

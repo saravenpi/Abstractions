@@ -60,6 +60,7 @@ pub fn nostrils(skull: &Skull, look: &Look, skin: &mut Skin) {
     let mut hole = Skin::default();
     let first = hole.tube(&round(size, 8, 2.0), look.tile);
     hole.paint(first, |_, _| HOLE);
+    hole.mark(first, |_, _| true);
     for turn in [turn, PI - turn] {
         skin.join(&hole, (skull.at(NOSTRIL_AT, turn), Quat::IDENTITY));
     }

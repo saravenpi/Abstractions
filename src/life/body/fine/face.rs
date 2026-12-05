@@ -124,16 +124,37 @@ impl Mask {
         let (face, half) = (&self.skull.face, self.skull.half);
         let lips = face.lips(t) * half.y;
         let band = LIPS.0 * (lips - face.chin(t) * half.y).max(1e-4);
-        let over = f32::from(u8::from(p.y > lips));
-        let nosed = match face.shape.nose {
-            Nose::Pad => mix(colour, NOSE, over * (1.0 - ease((t - PAD.0) / PAD.1))),
-            Nose::Bill => {
-                let bill = 1.0 - ease((t - BILL_LONG.0 * face.muzzle) / BILL_LONG.1);
-                mix(colour, BILL, bill)
-            }
-            Nose::Bare => colour,
-        };
+        let (share, paint) = self.nose(p, t);
+        let nosed = mix(colour, paint, share);
         let lip = (1.0 - ease((p.y - lips).abs() / band)) * (1.0 - ease((t - self.gape) / 0.04));
         shade(nosed, 1.0 - LIPS.1 * lip)
+    }
+
+    /// Returns how much of the head at `p`, at the share `t` of its length, is a nose pad or a
+    /// bill, from 0 to 1, and the colour of that pad or bill. A head whose mouth is a beak has
+    /// neither.
+    fn nose(&self, p: Vec3, t: f32) -> (f32, [f32; 3]) {
+        let (face, half) = (&self.skull.face, self.skull.half);
+        if self.gape <= 0.0 {
+            return (0.0, NOSE);
+        }
+        match face.shape.nose {
+            Nose::Pad => {
+                let over = f32::from(u8::from(p.y > face.lips(t) * half.y));
+                (over * (1.0 - ease((t - PAD.0) / PAD.1)), NOSE)
+            }
+            Nose::Bill => (
+                1.0 - ease((t - BILL_LONG.0 * face.muzzle) / BILL_LONG.1),
+                BILL,
+            ),
+            Nose::Bare => (0.0, NOSE),
+        }
+    }
+
+    /// Returns true when the head at `p` in its frame is bare of its hide: more nose pad or bill
+    /// than coat.
+    pub fn bare(&self, p: Vec3) -> bool {
+        let t = 0.5 * (p.z / self.skull.half.z.max(1e-4) + 1.0);
+        self.nose(p, t).0 > 0.5
     }
 }

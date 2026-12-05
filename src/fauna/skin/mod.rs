@@ -8,11 +8,14 @@
 //! near hide with fur wears shells of it (`tufts`) that break its outline.
 
 mod dress;
+mod heads;
 mod hides;
 mod lay;
 mod mesh;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_heads;
 #[cfg(test)]
 mod tests_lay;
 #[cfg(test)]

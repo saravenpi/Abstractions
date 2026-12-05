@@ -27,6 +27,7 @@ mod hurt;
 mod markers;
 mod minimap;
 mod needle;
+mod offer;
 mod onscreen;
 mod panel;
 mod prompt;
@@ -34,7 +35,6 @@ mod recipe;
 mod reticle;
 mod robot_hud;
 mod snow;
-mod switch;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -71,6 +71,7 @@ mod tests_status;
 mod tests_tire;
 mod tire;
 mod toasts;
+mod tune;
 mod units;
 
 pub use climate::HudWeather;
@@ -190,7 +191,8 @@ fn readouts(app: &mut App) {
         .run_if(context::shows_climate)
         .run_if(on_timer(Duration::from_secs_f32(CLIMATE_EVERY)));
     let playing = (
-        (panel::refresh, panel::spool, switch::write).run_if(every()),
+        (panel::refresh, panel::spool).run_if(every()),
+        offer::watch.run_if(resource_exists::<crate::ship::Orbital>),
         prompt::update.run_if(every()),
         dig::write.run_if(every()),
         prompt::taught::count
@@ -240,6 +242,7 @@ pub(super) fn plugin(app: &mut App) {
     hurt(app);
     app.init_resource::<banner::Banner>()
         .init_resource::<context::Where>()
+        .init_resource::<offer::Offer>()
         .add_plugins((minimap::plugin, onscreen::plugin))
         .add_systems(OnEnter(Screen::Gameplay), spawn);
     steps(app);

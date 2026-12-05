@@ -11,6 +11,8 @@ pub(super) mod taught;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_hints;
+#[cfg(test)]
 mod tests_taught;
 
 use bevy::prelude::*;
@@ -24,14 +26,14 @@ use super::crew::Crew;
 use super::cruise::{merge, read};
 use super::fade::gate;
 use super::glide::{Bodies, mine, spoken};
+use super::offer::Offer;
 use crate::computer::{Destination, Keys, RouteStatus};
 use crate::craft::Pack;
-use crate::home::Base;
 use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::Orbital;
 use crate::space::{Location, Travel};
-use crate::ui::{HINT_GAP, KEY_GAP, KeyWords, theme};
+use crate::ui::{HINT_GAP, KEY_GAP, KeyWords, key_face, theme};
 use crate::universe::Universe;
 use crate::wind::Thickness;
 
@@ -62,7 +64,7 @@ fn row() -> impl Bundle {
         };
         (PromptAction(at), apart, KeyWords::words("", theme::TEXT))
     };
-    let cap = |at: usize| (PromptKey(at), Node::default(), super::switch::cap());
+    let cap = |at: usize| (PromptKey(at), Node::default(), key_face(""));
     (
         Prompt,
         gate(Element::Prompt),
@@ -106,7 +108,7 @@ pub(super) struct Reach<'w, 's> {
     air: Option<Res<'w, Thickness>>,
     players: Bodies<'w, 's>,
     orbital: Option<Res<'w, Orbital>>,
-    base: Option<Res<'w, Base>>,
+    offer: Option<Res<'w, Offer>>,
     pack: Option<Res<'w, Pack>>,
 }
 
@@ -158,7 +160,8 @@ impl Reach<'_, '_> {
             .course()
             .filter(|_| flying)
             .map(|course| words(&course, seated, &Keys::of(keys, &self.labels.get())));
-        let found = (self.location.as_deref(), self.base.as_deref());
+        let offer = self.offer.as_deref().copied().unwrap_or_default();
+        let found = (self.location.as_deref(), offer);
         let set = self.destination.0.is_some();
         let cruise = read(self.orbital.as_deref().filter(|_| flying), found, set, keys);
         let (block, running, ready) = merge(cruise, told.unwrap_or_default(), keys.engage);

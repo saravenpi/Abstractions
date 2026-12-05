@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Crystals, fungi, vines, mineral nodes, stalactites and stalagmites in caves rest on the rock. They were placed by the size of the tunnel rather than on its real wall, so some hung in the air, and a mineral node could grow in the opening where a side passage leaves. Each now stands on the rock the robot walks on, along its own up, on floors, walls and roofs.
+- Cave crystal spires and giant cave fungi are solid. The robot, animals, the ship and shots stopped going through them. Vines stay soft.
+- Stalk-and-cap plants and crystal clusters on the surface are solid all through, not only at a thin trunk in their middle, up to the height a robot stands. Smooth stones of the shallows, fallen logs and driftwood are solid too.
+- The ship no longer sinks into boulders, rocks and mineral outcrops, or lands through an animal: its hull meets them as it meets trees and buildings.
+
 ## [0.18.1] - 2026-12-05
 
 ### Added

@@ -110,7 +110,7 @@ pub fn paint(
         false => 1.0,
     };
     let [r, g, b, _] = srgb(rgb.0 * gain, rgb.1 * gain, rgb.2 * gain);
-    let strata = strata_at(reading, surface, site.locale.as_ref());
+    let strata = style.lands.shares(reading, site.biomes, place);
     ([r, g, b, TERRAIN], strata, surface)
 }
 
@@ -132,11 +132,4 @@ fn carpet(
 pub fn slope(normal: Vec3, up: Vec3) -> f32 {
     let cos = normal.dot(up);
     (1.0 - cos * cos).max(0.0).sqrt() / cos.max(0.01)
-}
-
-/// Returns the shares of the strata over a vertex at `reading` whose surface is `surface`, at the place
-/// `locale`: rock, scree, snow and sand, see [`super::smooth::ATTRIBUTE_STRATA`]. The hook the ground
-/// materials fill in; until then every vertex is open ground.
-pub fn strata_at(_reading: Reading, _surface: Surface, _locale: Option<&Locale>) -> [f32; 4] {
-    [0.0; 4]
 }

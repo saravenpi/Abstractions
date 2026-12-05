@@ -66,13 +66,6 @@ pub(super) fn lines_in(locale: Option<&Locale>, biome: Biome) -> Lines {
 }
 
 /// Returns the shares of a surface with no strata: all of the one material it is made of.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the smooth terrain builder calls it for each vertex at the merge"
-    )
-)]
 fn by_surface(surface: Surface) -> [f32; 4] {
     match surface {
         Surface::Rock => [1.0, 0.0, 0.0, 0.0],
@@ -85,13 +78,6 @@ fn by_surface(surface: Surface) -> [f32; 4] {
 
 /// Returns the shares of `strata` as the colour lays them: the open ground, then scree, rock and snow over
 /// it by their shares, so each share counts only where the ones laid over it leave room.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the smooth terrain builder calls it for each vertex at the merge"
-    )
-)]
 fn by_strata(strata: &Strata) -> [f32; 4] {
     let snow = strata.snow;
     let rock = strata.rock * (1.0 - snow);
@@ -124,13 +110,6 @@ impl Lands {
     /// the channel `bed`, read as [`Lands::colour_with`] reads the colour: rock, scree, snow less the share
     /// the sea soaks, and sand. The rest is open ground, grass or soil. The terrain builder writes them in
     /// each vertex as `ground::ATTRIBUTE_STRATA`.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "the smooth terrain builder calls it for each vertex at the merge"
-        )
-    )]
     pub fn shares(
         self,
         reading: Reading,

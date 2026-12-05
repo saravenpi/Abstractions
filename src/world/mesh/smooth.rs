@@ -15,19 +15,15 @@
 
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::morph::MorphAttributes;
-use bevy::mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexFormat};
+use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use crate::world::ground::{ATTRIBUTE_SHELTER, ATTRIBUTE_STRATA};
 use crate::world::shapes::FlatMesh;
 
 /// What the alpha of a terrain vertex colour starts from: terrain alpha runs from this, on land, to
 /// this plus 1, on the flat sea. Any other mesh drawn with the ground material keeps alpha at 1 or under.
 pub const TERRAIN: f32 = 2.0;
-
-/// The shares of the strata over a terrain vertex, each from 0 to 1: rock, scree, snow and sand, the
-/// rest open ground.
-pub const ATTRIBUTE_STRATA: MeshVertexAttribute =
-    MeshVertexAttribute::new("Terrain_Strata", 0x5354_5241_5441, VertexFormat::Float32x4);
 
 /// The shape the parent of a node draws one of its vertices with.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -120,7 +116,8 @@ impl SmoothMesh {
                 .collect::<Vec<_>>(),
         )
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, column(|v| v.colour))
-        .with_inserted_attribute(ATTRIBUTE_STRATA, column(|v| v.strata));
+        .with_inserted_attribute(ATTRIBUTE_STRATA, column(|v| v.strata))
+        .with_inserted_attribute(ATTRIBUTE_SHELTER, vec![1.0_f32; self.vertices.len()]);
         uvs(&mut mesh, &self.vertices);
         mesh.insert_indices(Indices::U32(self.indices));
         mesh

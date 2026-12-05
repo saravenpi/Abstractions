@@ -7,6 +7,7 @@ mod guns;
 mod hew;
 mod reach;
 mod sound;
+mod timber;
 
 use super::bank::Bank;
 use super::strike::Strike;

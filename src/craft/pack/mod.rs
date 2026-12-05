@@ -18,6 +18,7 @@ mod pour;
 mod save;
 mod slot;
 mod slots;
+mod timber;
 pub mod tune;
 mod words;
 
@@ -43,6 +44,8 @@ mod tests_lend;
 mod tests_order;
 #[cfg(test)]
 mod tests_pick;
+#[cfg(test)]
+mod tests_timber;
 
 pub use bar::{Bar, SLOTS};
 pub use carry::Carried;
@@ -60,6 +63,7 @@ pub(crate) use pick::{
 };
 pub(crate) use save::{load, store, weigh};
 pub use slot::{BAR_SLOTS, COLUMNS, GRID_SLOTS, MAX_SLOTS, STACK_MAX, SlotEntry, TOTAL_SLOTS};
+pub(crate) use timber::plugin as timber;
 pub use words::{called, mineral_name, noun};
 
 use bevy::prelude::*;

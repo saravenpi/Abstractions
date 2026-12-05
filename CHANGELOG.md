@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Veins in dug ground. A dug wall or floor that crosses a vein shows it as a band in the colour of its mineral, strongest in the middle, so a vein can be followed by digging; the band is the same one the caves show. Where a dug face crosses the core of a vein, a few small crystals of that mineral stick out of it, the same ones for every player and after a reload. The pick breaks one up like a small ore node, and a crystal mined away stays gone, in the save and in multiplayer. Digging the wall away takes its crystals with it.
 - A kill is confirmed. When an animal you wounded dies, at your blow or later of its bleeding, a toast says "Brought down" with the name of its species. Animals that other animals kill are not told, and a boss keeps its own toast.
 - A harvest says what it gave. Cutting a part from a carcass shows a toast such as "Hide +0.8 kg" with the grade of the tissue under it, and cuts of the same tissue count up in one toast. When the pack cannot take a cut, the rest is laid on the ground at your feet as a heap and a "Pack full" toast says so. Before, the cut entered the pack without a word and what did not fit was destroyed.
+- A tree falls. The blow that fells a tree adds a heavy crack of wood, lower and longer for a tall tree and heard from 30 m, and a toast says "Tree down" with the logs the pack gained, such as "+5 logs". Nothing is said when the pack took none.
 
 ### Changed
 

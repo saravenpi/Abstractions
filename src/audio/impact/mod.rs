@@ -26,6 +26,7 @@ mod layers;
 mod pick;
 mod rotor;
 mod strike;
+mod timber;
 pub mod tune;
 
 #[cfg(test)]
@@ -46,6 +47,7 @@ use crate::craft::gun::GunState;
 use crate::craft::pack::{Foraged, Hewn, Knocked};
 use crate::effects::Quake;
 use crate::fauna::BossMind;
+use crate::world::trees::Felled;
 
 /// Sends `strike` as a sound of the world, from `from`.
 fn send(sounds: &mut MessageWriter<Sound>, strike: Strike, from: Origin) {
@@ -85,6 +87,9 @@ pub(super) fn plugin(app: &mut App) {
                 ground::knocks.run_if(on_message::<Knocked>),
                 ground::forages.run_if(on_message::<Foraged>),
                 ground::hews.run_if(on_message::<Hewn>),
+                timber::falls
+                    .run_if(on_message::<Foraged>.and_then(resource_exists::<Felled>))
+                    .after(crate::craft::pack::handle_chop),
                 guns::shots.run_if(on_message::<Gunshot>),
                 guns::reloads.run_if(resource_exists::<GunState>),
                 guns::blasts.run_if(on_message::<Quake>),

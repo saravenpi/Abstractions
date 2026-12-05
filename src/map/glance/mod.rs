@@ -1,8 +1,9 @@
 //! The pointer on the flat map of a planet: pointing at a marker or a place, clicking it and
 //! dragging the map.
 //!
-//! A click selects the marker under the pointer, or lets go of the selection on bare ground, and
-//! picks the place. A double click focuses the map on the marker or the place. A right click on
+//! A click on a marker selects it, in the list too, and focuses the map on it. A click on bare
+//! ground lets go of the selection and picks the place, and a double click there focuses the
+//! map on the place. A right click on
 //! bare ground drops a pin; a right drag drops nothing. No click sets a course. The wheel zooms
 //! around the pointer and stops at the whole planet: the tabs go up to its system.
 
@@ -62,23 +63,22 @@ pub(super) fn aim(
     (surface.at, surface.over, surface.point, surface.hover) = (at, over, point, hover);
 }
 
-/// Applies one click at `now` seconds: selects the marker under the pointer, lets go of the
-/// selection on bare ground, and on a double click focuses the map on the marker of `pins` or
-/// on the place under the pointer.
+/// Applies one click at `now` seconds: selects the marker of `pins` under the pointer and
+/// focuses the map on it at once, or on bare ground lets go of the selection and, on a second
+/// click within [`DOUBLE_CLICK`], focuses the map on the place under the pointer.
 pub fn tap(surface: &mut Surface, pins: &Pins, now: f32) {
     let last = surface.clicked.replace((surface.hover, now));
     surface.picked = surface.point.or(surface.picked);
-    let same = last.is_some_and(|(mark, _)| mark == surface.hover);
-    if same && last.is_some_and(|(_, then)| now - then < DOUBLE_CLICK) {
-        let x = surface.lens.centre.x;
-        let pin = surface.hover.and_then(|pin| pins.0.get(pin));
-        let at = pin.map_or(surface.lens.to_chart(surface.at), |pin| {
-            copy_near(pin.at, x)
-        });
-        (surface.goal, surface.clicked) = (focused(at, surface.goal.zoom), None);
-        return;
-    }
     surface.chosen = surface.hover;
+    let x = surface.lens.centre.x;
+    let pin = surface.hover.and_then(|pin| pins.0.get(pin));
+    let again = last.is_some_and(|(mark, then)| mark.is_none() && now - then < DOUBLE_CLICK);
+    let at = match pin {
+        Some(pin) => copy_near(pin.at, x),
+        None if again => surface.lens.to_chart(surface.at),
+        None => return,
+    };
+    (surface.goal, surface.clicked) = (focused(at, surface.goal.zoom), None);
 }
 
 /// What a press of the pointer reads: its buttons and the time.

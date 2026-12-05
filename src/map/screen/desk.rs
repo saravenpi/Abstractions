@@ -35,8 +35,6 @@ pub struct Desk {
     pub trail: Vec<Place>,
     /// The deepest place looked at, which the tabs under the level shown lead back to.
     pub deep: Option<Place>,
-    /// The row clicked last and when, in seconds, which a second click opens.
-    pub clicked: Option<(usize, f32)>,
 }
 
 impl Desk {
@@ -48,7 +46,7 @@ impl Desk {
     /// Notes that the map now shows `place`: nothing is under the pointer any more.
     pub fn turned(&mut self, place: Place) {
         self.deep = levels::deepest(self.deep, place);
-        (self.hover, self.clicked) = (None, None);
+        self.hover = None;
     }
 }
 

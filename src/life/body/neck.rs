@@ -16,7 +16,7 @@ use super::piece::piece;
 use super::trunk::BEND;
 use super::tune::{
     CARRIAGE, LATCH, NECK, NECK_CLEAR, NECK_FLAT, NECK_GIRTH, NECK_PITCH, NECK_REACH, NECK_ROOM,
-    NECK_VARY, NECK_WAIST,
+    NECK_VARY, NECK_WAIST, STUB,
 };
 use super::{FeatureKind, Part, PartKind, ShapeKind};
 
@@ -67,12 +67,30 @@ fn links(spine: &Spine, (socket, turn): (Vec3, Quat), girth: Vec2) -> Vec<Part> 
     out
 }
 
+/// Returns the spine `ask` lays, with the `asked` links its builder asked for instead when the
+/// links added for a waist would leave the first shorter than [`STUB`] of the width of the neck: a
+/// stub sunk in the chest, from which the next link starts inside the torso.
+fn lay(ask: Ask, asked: usize) -> Spine {
+    let spine = Spine::lay(&ask);
+    let stub = spine
+        .lengths
+        .first()
+        .is_some_and(|&l| l < STUB * ask.girth.x);
+    match ask.count > asked && stub {
+        true => Spine::lay(&Ask {
+            count: asked,
+            ..ask
+        }),
+        false => spine,
+    }
+}
+
 /// Adds a neck of `count` links and plain length `length` under `parent`, from `socket` along `dir`
 /// in its frame, and a head of plain length `skull` at its end. A neck asked for one link gets two
-/// when the body has room, so it can have a waist. The guild shortens, deepens and lowers the neck
-/// of a predator and lengthens and raises the neck of a grazer (`NECK_REACH`, `NECK_GIRTH`,
-/// `NECK_PITCH`); the head pitches with the end of the neck and hangs by the carriage of its kin and
-/// its diet (`CARRIAGE`). Returns the index of the head.
+/// when the body has room and neither is a stub, so it can have a waist. The guild shortens, deepens
+/// and lowers the neck of a predator and lengthens and raises the neck of a grazer (`NECK_REACH`,
+/// `NECK_GIRTH`, `NECK_PITCH`); the head pitches with the end of the neck and hangs by the carriage
+/// of its kin and its diet (`CARRIAGE`). Returns the index of the head.
 pub fn neck(
     m: &mut Make,
     parent: u8,
@@ -82,6 +100,7 @@ pub fn neck(
 ) -> u8 {
     let (_, turn) = frame(&m.kit.body.parts, usize::from(parent));
     let (girth, length) = girth(m, parent, length);
+    let asked = count;
     let count = count.max(1 + usize::from(m.kit.fits(NECK_ROOM)));
     let (size, code) = Face::draw(m, skull);
     let ask = Ask {
@@ -93,7 +112,7 @@ pub fn neck(
         head: size,
         hang: m.kin.shape().carry + m.diet(CARRIAGE),
     };
-    let spine = Spine::lay(&ask);
+    let spine = lay(ask, asked);
     let laid = links(&spine, (socket, turn), girth);
     let chain = m.kit.chain(Some(parent), &laid, BEND);
     let tip = chain.parts.last().copied().unwrap_or(parent);

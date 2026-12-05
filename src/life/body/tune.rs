@@ -94,6 +94,10 @@ pub const SHOWN: f32 = 0.45;
 /// link has no waist.
 pub const NECK_ROOM: usize = 9;
 
+/// Least length of the first link of a neck split in two for its waist, over the width of the neck,
+/// unitless: a shorter first link is a stub sunk in the chest, and the neck keeps one link.
+pub const STUB: f32 = 0.75;
+
 /// Least width of the root of a neck over its depth, unitless: a neck is an oval, not a blade.
 pub const NECK_FLAT: f32 = 0.5;
 

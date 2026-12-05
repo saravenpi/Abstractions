@@ -1,7 +1,8 @@
 //! The lights of a cave, hung along its tunnel and in its alcoves, without shadows, that breathe
 //! gently: the glow of its life, cool and bright through ice, a dim ember red in a lava tube, the colour
 //! of its flora elsewhere. A light without shadows shines through rock, so each one stops short of the
-//! nearest ground: none lights the ground over a cave or a slope beside it.
+//! nearest ground: none lights the ground over a cave or a slope beside it. The few nearest the camera
+//! cast shadows through a twin: see [`super::shade`].
 
 use std::f32::consts::TAU;
 
@@ -9,6 +10,7 @@ use bevy::prelude::*;
 
 use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan};
+use super::shade::{Shadowed, Twin};
 use super::tune::{COVER_SKIN, COVER_STEP, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
 use crate::world::Terrain;
 
@@ -118,10 +120,22 @@ pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, lamps: &[Lamp
     }
 }
 
-/// Gently pulses active cave point lights for living bioluminescent ambience.
-pub fn pulse_cave_lights(time: Res<Time>, mut lights: Query<(&CaveLight, &mut PointLight)>) {
+/// Gently pulses active cave point lights for living bioluminescent ambience. A light handing over to
+/// its twin with shadows keeps the share the twin does not give, so the two together give the light
+/// of one.
+pub fn pulse_cave_lights(
+    time: Res<Time>,
+    mut lights: Query<(&CaveLight, Option<&Shadowed>, &mut PointLight), Without<Twin>>,
+    mut twins: Query<&mut PointLight, With<Twin>>,
+) {
     let t = time.elapsed_secs();
-    for (cfg, mut light) in &mut lights {
-        light.intensity = cfg.base_intensity * (0.86 + 0.14 * (t * 1.35 + cfg.phase).sin());
+    for (cfg, shadowed, mut light) in &mut lights {
+        let pulsed = cfg.base_intensity * (0.86 + 0.14 * (t * 1.35 + cfg.phase).sin());
+        let share = shadowed.map_or(0.0, |shadowed| shadowed.share);
+        light.intensity = pulsed * (1.0 - share);
+        let twin = shadowed.and_then(|shadowed| shadowed.twin);
+        if let Some(mut twin) = twin.and_then(|twin| twins.get_mut(twin).ok()) {
+            twin.intensity = pulsed * share;
+        }
     }
 }

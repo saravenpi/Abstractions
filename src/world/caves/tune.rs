@@ -96,3 +96,13 @@ pub const CUT_REACH: f32 = 1.5;
 /// Metres from a carve within which a mouth it could plug opens: the footprint of the carve, three
 /// brick columns either way, and the widest hole.
 pub const PLUG_SCAN: f32 = 40.0;
+
+/// Most lights of a cave that cast shadows at once: the ones nearest the camera. Each costs a cube of
+/// shadow maps. A count of lights.
+pub const SHADOWED: usize = 3;
+
+/// Metres from the camera past which a light of a cave casts no shadow, however few lights are nearer.
+pub const SHADOW_REACH: f32 = 40.0;
+
+/// Seconds a light of a cave takes to hand its light to its twin with shadows, or back. Unit: seconds.
+pub const SHADOW_FADE: f32 = 0.6;

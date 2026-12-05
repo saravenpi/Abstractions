@@ -228,3 +228,7 @@ pub const HEELS: f32 = 0.06;
 
 /// Share of the step height and reach a fully crouched stride keeps: the steps are short.
 pub const SHORT_STEP: f32 = 0.6;
+
+/// Share of the open sky's ambient light below which the camera counts as under rock, from 0 to 1:
+/// there the own lamp casts shadows whenever the sun does, since the lamp is all the light there is.
+pub const UNDER_ROCK: f32 = 0.5;

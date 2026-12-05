@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - The map shows three keys, on one quiet line under the columns: Pan WASD, Zoom = -, Go G. Its buttons, tabs and search box no longer carry key chips, and the lines "Pan WASD Zoom wheel or + - Whole 0" and "More below: Page Up, Page Down" are gone. Every key still works, and the full list is in Options, Controls. The sentence under Go and the empty lists name no key either.
+- The journey drops its footer of keys (Choose, Switch list, Close) and the key chips on its tabs and on Skip step, Current step and Hide tracker. The quest step still names the key it asks for.
 
 ### Fixed
 

@@ -5,11 +5,11 @@
 use bevy::prelude::*;
 
 use super::foot::Press;
-use super::hands::SKIP;
+use super::shape::pill;
 use super::words::{OVER, met, so_far};
 use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
-use crate::ui::{Icon, Role, Tone, action, empty_state, key_words, picture, stat, text, theme};
+use crate::ui::{Icon, Role, Tone, empty_state, key_words, picture, stat, text, theme};
 
 /// The name and the words of the current step, which wrap in the room left of the meters.
 fn said(step: &quest::Step, progress: &Progress) -> impl Bundle {
@@ -54,6 +54,6 @@ pub fn write(parent: &mut ChildSpawnerCommands, progress: &Progress) {
     parent.spawn(picture(Icon::Route, theme::TEXT, theme::ICON));
     parent.spawn(said(step, progress));
     meters(parent, step, progress);
-    let skip = action(Icon::ChevronRight, "Skip step", SKIP, Tone::Plain);
+    let skip = pill(Icon::ChevronRight, "Skip step", Tone::Plain);
     parent.spawn((Press::Skip, skip));
 }

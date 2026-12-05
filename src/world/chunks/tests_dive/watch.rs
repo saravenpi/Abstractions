@@ -52,6 +52,9 @@ pub struct Watch {
     meshes: HashSet<AssetId<Mesh>>,
     /// The nodes that had a mesh last frame.
     live: HashSet<ChunkId>,
+    /// The nodes that have a mesh and no other shape than their parent's own: the deepest levels,
+    /// which share one grid.
+    flat: HashSet<ChunkId>,
     /// Every swap or jump the player could see, in words.
     pub pops: Vec<String>,
     /// The cost of every frame.
@@ -65,7 +68,8 @@ fn at(factor: Option<f32>, end: f32, most: f32) -> bool {
 }
 
 impl Watch {
-    /// Notes what a frame of `delta` seconds drew and cost in `world`.
+    /// Notes what a frame of `delta` seconds drew and cost in `world`. The first frame only sets the
+    /// record: what it holds was built before the flight, not in that frame.
     pub fn look(&mut self, world: &World, delta: f32) {
         let chunks = world.resource::<Chunks>();
         let visible = chunks.nodes.live.iter().filter(|(_, n)| n.visible);
@@ -76,8 +80,11 @@ impl Watch {
             .map(|(id, l)| (*id, (l.detail.lod.stride(), blend(l))))
             .collect();
         let most = delta / MORPH_SECONDS + 1.0 / STEPS as f32;
+        let flat = chunks.nodes.live.iter().filter(|(_, n)| n.morph.is_none());
+        self.flat = flat.map(|(id, _)| *id).collect();
+        let first = self.live.is_empty();
         self.tags(world);
-        if !self.costs.is_empty() {
+        if !first {
             self.jumps(&nodes, &drawn, most);
             self.nodes_joined(&nodes, &drawn, most);
             self.chunks_joined(&nodes, &drawn, most);
@@ -87,7 +94,9 @@ impl Watch {
         cost.millis = world.resource::<Laps>().millis.iter().sum();
         cost.born = live.difference(&self.live).count();
         cost.gone = self.live.difference(&live).count();
-        self.costs.push(cost);
+        if !first {
+            self.costs.push(cost);
+        }
         (self.nodes, self.chunks, self.live) = (nodes, drawn, live);
     }
 
@@ -148,15 +157,24 @@ impl Watch {
         self.pops.extend(pops);
     }
 
-    /// Notes every chunk that joined the screen in a shape other than its node's, or changed its
-    /// grid without starting a morph from the shape it showed.
+    /// Returns the factor of the node a chunk replaced: its leaf, or the nearest node above it that
+    /// left the screen when every node in between has no other shape than that one, since the
+    /// deepest levels share one grid.
+    fn replaced(&self, nodes: &Shown, id: ChunkId) -> Option<Option<f32>> {
+        let mut here = Some(id);
+        while let Some(node) = here {
+            let left = self.nodes.get(&node).filter(|_| !nodes.contains_key(&node));
+            if let Some(factor) = left {
+                return Some(*factor);
+            }
+            here = parent(node).filter(|_| self.flat.contains(&node));
+        }
+        None
+    }
+
+    /// Notes every chunk that joined the screen in a shape other than the node it replaced, or
+    /// changed its grid without starting a morph from the shape it showed.
     fn chunks_joined(&mut self, nodes: &Shown, drawn: &Drawn, most: f32) {
-        let left = |id: &ChunkId| {
-            self.nodes
-                .get(id)
-                .filter(|_| !nodes.contains_key(id))
-                .copied()
-        };
         let mut pops = Vec::new();
         for (id, (stride, blend)) in drawn {
             let blended = |end: f32| blend.is_some_and(|f| (f - end).abs() <= most);
@@ -164,7 +182,11 @@ impl Watch {
             let fine = match self.chunks.get(id) {
                 Some((was, _)) if was == stride => true,
                 Some((was, _)) => blended([0.0, 1.0][usize::from(stride < was)]),
-                None => left(id).is_some_and(|node| at(node, 0.0, 0.0)) && first,
+                None => {
+                    self.replaced(nodes, *id)
+                        .is_some_and(|node| at(node, 0.0, 0.0))
+                        && first
+                }
             };
             if !fine {
                 pops.push(format!(

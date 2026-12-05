@@ -1,5 +1,5 @@
-//! Harness of the panel tests: the screens, the menus, the interface and the computer in an
-//! app without a window, with the player seated in the ship of a loaded world.
+//! Harness of the map tests: the screens, the menus, the interface, the computer and the map
+//! screen in an app without a window, with the player seated in the ship of a loaded world.
 
 use std::time::Duration;
 
@@ -68,7 +68,7 @@ fn seat(app: &mut App) {
 }
 
 /// Builds the app, seated in the ship of the home planet, a few frames into the game.
-pub(super) fn game(tag: &str) -> App {
+pub(crate) fn game(tag: &str) -> App {
     let mut app = App::new();
     let core = (MinimalPlugins, AssetPlugin::default(), StatesPlugin);
     app.add_plugins((core, InputPlugin, InputFocusPlugin));
@@ -78,7 +78,12 @@ pub(super) fn game(tag: &str) -> App {
         crate::menus::plugin,
         crate::net::plugin,
     );
-    app.add_plugins((game, crate::ui::plugin, super::plugin));
+    app.add_plugins((
+        game,
+        crate::ui::plugin,
+        super::plugin,
+        crate::map::rig::bare,
+    ));
     run(&mut app, 3);
     seat(&mut app);
     run(&mut app, 3);
@@ -86,14 +91,14 @@ pub(super) fn game(tag: &str) -> App {
 }
 
 /// Runs `frames` frames.
-pub(super) fn run(app: &mut App, frames: usize) {
+pub(crate) fn run(app: &mut App, frames: usize) {
     for _ in 0..frames {
         app.update();
     }
 }
 
 /// Presses and releases one key over two frames. A key that types sends `text` with it.
-pub(super) fn tap(app: &mut App, code: KeyCode, text: Option<&str>) {
+pub(crate) fn tap(app: &mut App, code: KeyCode, text: Option<&str>) {
     let logical = match (code, text) {
         (KeyCode::Escape, _) => Key::Escape,
         (KeyCode::Enter, _) => Key::Enter,

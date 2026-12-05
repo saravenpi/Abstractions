@@ -1,15 +1,13 @@
-//! Computer tests: the filter and the order of the list, alone and typed into the open panel.
+//! Computer tests: the filter and the order of the list, alone and typed into the open map.
+//! The look of a row is tested with the list of the map, `crate::map::screen::faces`.
 
 use bevy::prelude::*;
 
 use super::empty::{NOTHING, empty};
-use super::show::cell_text;
-use super::sift::{FILTER_CHARS, arrange, matches, summary, type_into};
+use super::sift::{FILTER_CHARS, arrange, matches, type_into};
 use super::tests_rig::{game, run, tap};
-use super::view::Part;
 use super::*;
-use crate::ui::{Icon, Tone};
-use crate::universe::{BodyId, GalaxyId, StarId, Universe};
+use crate::universe::{GalaxyId, Universe};
 
 /// Returns a row named `title`, `distance` metres away.
 fn line(title: &str, distance: f64) -> Line {
@@ -56,66 +54,22 @@ fn the_filter_narrows_the_rows_and_the_order_sorts_them() {
     assert_eq!(Sort::default(), Sort::Near);
 }
 
-/// Only letters are typed into the filter, in lower case and up to its length, and the
-/// header says the order and the filter, and the list says what to do when nothing is left.
+/// Only letters are typed into the filter, in lower case and up to its length, and the list
+/// says what to do when nothing is left.
 #[test]
-fn the_filter_takes_letters_and_shows_in_the_header() {
+fn the_filter_takes_letters_and_the_empty_list_says_why() {
     let mut filter = String::new();
     assert!(type_into(&mut filter, "K") && type_into(&mut filter, "o"));
     assert!(!type_into(&mut filter, "0") && !type_into(&mut filter, " ") && filter == "ko");
     assert!(type_into(&mut filter, "abcdefghijklmnopqrstuvwxyz"));
     assert_eq!(filter.chars().count(), FILTER_CHARS);
     assert!(!type_into(&mut filter, "z"));
-    let shown = |count: usize, filter: &'static str| {
-        summary(
-            "Varena system",
-            (1, count.min(6), count),
-            (filter, Sort::Near),
-        )
-    };
-    assert_eq!(shown(9, ""), "Varena system - 1-6 of 9");
-    assert_eq!(shown(2, "ko"), "\"ko\"");
-    assert_eq!(shown(0, ""), "Varena system");
-    assert_eq!(shown(0, "zz"), "\"zz\"");
     assert_eq!(empty(0, ""), NOTHING);
     assert_eq!(
         empty(0, "zz"),
         "No place is called \"zz\". Press \u{27E6}Esc\u{27E7} to clear the search."
     );
     assert_eq!(empty(3, "zz"), "");
-    let by_name = summary("Known universe", (1, 4, 4), ("", Sort::Name));
-    assert_eq!(by_name, "Known universe by name");
-}
-
-/// A row wears the icon of what it is, a pin when it is the destination and the ship where
-/// the ship is, and a place never visited is dimmed.
-#[test]
-fn a_row_shows_what_it_is_and_whether_it_was_visited() {
-    let star = Line {
-        target: Target::Star(StarId::default()),
-        ..line("Varena", 0.0)
-    };
-    let planet = Line {
-        target: Target::Body(BodyId::default()),
-        visited: true,
-        ..line("Kolva", 0.0)
-    };
-    let mark = |line: &Line, marks| cell_text(line, Part::Mark, marks);
-    let (galaxy, plain) = (line("Aru", 0.0), (false, false));
-    let cases = [
-        (&star, plain, Icon::Star, Tone::Muted),
-        (&planet, plain, Icon::Planet, Tone::Plain),
-        (&galaxy, plain, Icon::Galaxy, Tone::Muted),
-        (&star, (false, true), Icon::ShipParked, Tone::Plain),
-        (&star, (true, true), Icon::Go, Tone::Accent),
-    ];
-    for (row, marks, icon, tone) in cases {
-        assert_eq!(mark(row, marks), (icon.glyph(), tone));
-    }
-    let title = |line: &Line, marks| cell_text(line, Part::Title, marks).1;
-    assert_eq!(title(&star, (false, false)), Tone::Muted);
-    assert_eq!(title(&planet, (false, false)), Tone::Plain);
-    assert_eq!(title(&planet, (true, false)), Tone::Accent);
 }
 
 /// A search left over once typing went elsewhere, as after naming a favourite, is cleared by

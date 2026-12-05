@@ -96,7 +96,7 @@ fn press_home(app: &mut App, (frame, at): (Frame, DVec3)) -> (Option<Target>, bo
 /// In the open panel, Fly home on the card of the home planet sets the course to the home planet
 /// and hands it to the autopilot in one command, from the home system, from elsewhere in the
 /// home galaxy and from another galaxy, asks the ship to fly home to the base, and the map
-/// closes each time. No key of its own does it. The saved atlas holds nothing but the visits and
+/// closes each time. The saved atlas holds nothing but the visits and
 /// the course.
 #[test]
 fn fly_home_on_the_map_flies_home_in_one_command() {

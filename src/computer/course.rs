@@ -2,22 +2,8 @@
 //! a rough time to arrival, and the sentences of the card and the HUD that say what Go does
 //! now, why it cannot, or how far along the route is.
 
-use crate::ui::units::distance;
-use bevy::prelude::*;
-
 use super::route::{Block, Keys, RouteStatus, Target};
-use crate::ui::units::duration;
-
-/// What a button or a key of the map does to the course.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Act {
-    /// Send the ship to the selected place, or stop the route it flies.
-    Go,
-    /// Fly home in one command.
-    Home,
-    /// Show or hide the rarer facts of the card.
-    More,
-}
+use crate::ui::units::{distance, duration};
 
 /// Slowest speed in metres per second a time to arrival is worked out from.
 pub const SLOWEST: f64 = 1.0;

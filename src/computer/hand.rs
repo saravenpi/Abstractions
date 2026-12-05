@@ -10,7 +10,21 @@ use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
 use super::map::SIZE;
-use super::pointer::ZOOM_STEP;
+
+/// Pixels around a mark within which the pointer is on it.
+pub const REACH: f32 = 10.0;
+
+/// Pixels the pointer travels with the button held before a click becomes a drag.
+pub const SLOP: f32 = 3.0;
+
+/// How much closer one notch of the wheel brings the map, the same on every level.
+pub const ZOOM_STEP: f32 = 1.5;
+
+/// Seconds between two clicks on the same thing that still count as a double click.
+pub const DOUBLE_CLICK: f32 = 0.4;
+
+/// The key that shows the whole level again.
+pub const RESET_KEY: KeyCode = KeyCode::Digit0;
 
 /// Notches of the wheel a zoom key is worth each second it is held.
 pub const KEY_ZOOM: f32 = 6.0;

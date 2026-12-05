@@ -27,7 +27,7 @@ pub struct Coords;
 pub fn caption() -> impl Bundle {
     (
         Caption,
-        text("", Role::Small, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }
@@ -36,7 +36,7 @@ pub fn caption() -> impl Bundle {
 pub fn coords() -> impl Bundle {
     (
         Coords,
-        text("", Role::Small, theme::TEXT_2),
+        text("", Role::Small, theme::TEXT),
         TextLayout::no_wrap(),
     )
 }

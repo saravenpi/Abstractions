@@ -4,8 +4,10 @@
 
 use bevy::math::{Rect, Vec2};
 
-use super::layout::LINE_HEIGHT;
 use crate::ui::Role;
+
+/// Height in pixels of one line of a label.
+const LINE_HEIGHT: f32 = Role::Small.line();
 
 /// Width in pixels of one character of a label.
 pub const GLYPH: f32 = Role::Small.glyph();
@@ -15,17 +17,6 @@ pub const MOST_LABELS: usize = 48;
 
 /// Longest scale bar in pixels. The bar is never shorter than two fifths of it.
 pub const BAR: f64 = 80.0;
-
-/// Returns how much a label matters, the lowest first: the row under the cursor or the
-/// pointer, then the destination, then the visited places, then the others.
-pub fn priority(under: bool, chosen: bool, visited: bool) -> u8 {
-    match (under, chosen, visited) {
-        (true, _, _) => 0,
-        (_, true, _) => 1,
-        (_, _, true) => 2,
-        _ => 3,
-    }
-}
 
 /// Returns the room a label of `chars` characters takes when its left edge is `gap` pixels to
 /// the right of the pixel `at` and its middle at the height of `at`.

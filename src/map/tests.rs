@@ -91,9 +91,10 @@ fn clear(drawn: &[(Vec2, usize, Vec2)], markers: &[Vec2]) -> bool {
 }
 
 /// Where markers crowd, each name steps aside from every marker and from the names placed
-/// before it, the player first: no name lies under a marker or over another name. A name
-/// that would run under the header words is left out, and a marker far enough away keeps its
-/// name on the right.
+/// before it, the player first: no name lies under a marker or over another name. A marker
+/// far enough away keeps its name on the right, and one at the right edge of the map has its
+/// name on its left: nothing is written over the map but the names, so a name only has to stay
+/// inside it.
 #[test]
 fn crowded_names_step_aside() {
     use super::pins::{NAME_GAP, POOL};
@@ -112,6 +113,7 @@ fn crowded_names_step_aside() {
     assert!(clear(&drawn, &markers));
     let line = crate::ui::Role::Small.line();
     assert_eq!(corners[3], Some(Vec2::new(NAME_GAP, -0.5 * line)));
-    spots[3] = Some((Vec2::new(500.0, 10.0), 4));
-    assert!(named(&spots, 720.0)[3].is_none());
+    spots[3] = Some((Vec2::new(716.0, 420.0), 4));
+    let left = named(&spots, 720.0)[3];
+    assert!(left.is_some_and(|corner| corner.x < 0.0), "{left:?}");
 }

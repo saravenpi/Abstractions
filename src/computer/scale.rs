@@ -53,13 +53,6 @@ pub(super) fn squash(offset: Vec2, radial: Radial) -> Vec2 {
     offset.normalize_or_zero() * radial.share(offset.length()) * FILL
 }
 
-/// Returns the chart point of the place `at` on the system chart of `lines`, or nothing for a
-/// chart with no row. Markers that stand on no row are placed with it.
-pub fn system_point(lines: &[Line], at: UniPos) -> Option<Vec2> {
-    let (origin, radial) = reading(lines)?;
-    Some(squash(flat(at - origin), radial))
-}
-
 /// Returns where the ship at `ship` is drawn on the system chart of `lines` whose dots are
 /// `dots`, the way a full chart draws it: beside the row nearest to it, as far from that row
 /// as it is in space. It reads the rows and the dots as they are and allocates nothing, so a

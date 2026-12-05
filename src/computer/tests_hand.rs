@@ -1,14 +1,11 @@
-//! Computer tests: the wheel by lines, the swipe by pixels, the pinch, the zoom keys, the drag
-//! that keeps the grabbed point under the pointer, the drift after it and the pan keys.
+//! Computer tests: the wheel by lines, the swipe by pixels, the pinch, the zoom keys, the
+//! drift after a drag and the pan keys. The drag and the swipe on the diagram are tested with
+//! it, in `crate::map::screen::diagram`.
 
-use bevy::ecs::system::RunSystemOnce;
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
 use super::coast::{STOP, keyed};
-use super::map::SIZE;
-use super::pointer::zoom;
-use super::tests_pointer::{click, point, rig};
 use super::*;
 
 /// Returns one frame of scrolling by `delta` in `unit`.
@@ -40,43 +37,6 @@ fn the_wheel_zooms_and_the_trackpad_pans() {
     assert_eq!(zoom_keys(&keys, false, 1.0), 0.0);
 }
 
-/// A swipe over the chart pans it and never zooms it nor changes the level, however long it
-/// lasts.
-#[test]
-fn a_trackpad_swipe_pans_the_chart_and_keeps_the_level() {
-    let mut app = rig();
-    let closer = Lens::default().zoomed(Vec2::splat(SIZE * 0.5), 4.0);
-    let mut view = app.world_mut().resource_mut::<MapView>();
-    (view.lens, view.goal) = (closer, closer);
-    point(&mut app, Vec2::new(60.0, 60.0));
-    app.insert_resource(scroll(MouseScrollUnit::Pixel, Vec2::new(0.0, -4.0)));
-    for _ in 0..10 {
-        app.world_mut().run_system_once(zoom).unwrap();
-    }
-    let view = app.world().resource::<MapView>();
-    assert_eq!(view.goal.zoom, 4.0);
-    assert!(view.goal.centre != closer.centre && view.tab == Tab::System);
-    assert_eq!(app.world().resource::<Board>().tab, Tab::System);
-}
-
-/// A drag pans the chart one to one: the chart point grabbed stays under the pointer, and the
-/// drag leaves no click behind.
-#[test]
-fn a_drag_keeps_the_grabbed_point_under_the_pointer() {
-    let mut app = rig();
-    let closer = Lens::default().zoomed(Vec2::splat(SIZE * 0.5), 6.0);
-    let mut view = app.world_mut().resource_mut::<MapView>();
-    (view.lens, view.goal, view.dots) = (closer, closer, Vec::new());
-    let from = Vec2::new(100.0, 150.0);
-    point(&mut app, from);
-    let grabbed = closer.to_chart(from);
-    let drag = Vec2::new(-55.0, 32.0);
-    click(&mut app, drag);
-    let view = app.world().resource::<MapView>();
-    assert!(view.lens.to_map(grabbed).distance(from + drag) < 1e-2);
-    assert!(view.clicked.is_none() && !view.picked);
-}
-
 /// A fast drag leaves the map drifting, and the drift dies down to a stop within a second or
 /// two of frames. A still pointer at the end of a drag leaves no drift.
 #[test]
@@ -100,19 +60,19 @@ fn a_drag_drifts_on_and_slows_to_a_stop() {
     assert!(hand.drift.length() < STOP);
 }
 
-/// W, A, S and D pan whenever asked; the arrows only while the pointer is over the map. W
-/// shows what is north, so it moves the picture down.
+/// W, A, S and D pan and the arrows never do: they move the selection. W shows what is
+/// north, so it moves the picture down. The arrows panned while the pointer was over the old
+/// map, which made them do two things.
 #[test]
 fn the_pan_keys_move_the_picture() {
     let mut keys = ButtonInput::<KeyCode>::default();
     keys.press(KeyCode::KeyW);
-    assert_eq!(keyed(&keys, false), Vec2::Y);
+    assert_eq!(keyed(&keys), Vec2::Y);
     keys.press(KeyCode::ArrowLeft);
-    assert_eq!(keyed(&keys, false), Vec2::Y);
-    assert_eq!(keyed(&keys, true), Vec2::new(1.0, 1.0).normalize());
+    assert_eq!(keyed(&keys), Vec2::Y);
     let mut hand = Hand::default();
-    let step = hand.coast(keyed(&keys, false), 0.5);
+    let step = hand.coast(keyed(&keys), 0.5);
     assert!(step.y > 0.0 && step.x == 0.0);
     keys.release_all();
-    assert_eq!(keyed(&keys, true), Vec2::ZERO);
+    assert_eq!(keyed(&keys), Vec2::ZERO);
 }

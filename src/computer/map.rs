@@ -1,5 +1,5 @@
-//! The map of the map screen and the pieces a chart is drawn with: the field, the sheet,
-//! and the marks of a body, the ship, an orbit, a frame and a name.
+//! The pieces a chart is drawn with, on the map screen and on the minimap: the marks of a body,
+//! an orbit, a frame and a name.
 //!
 //! The marks are plain squares on the translucent panel of the map, like the rest of the interface. They sit on
 //! a sheet at a share of its width and height, so zooming and panning move and size the
@@ -7,74 +7,17 @@
 //! drawn as the mark of its class.
 
 use bevy::prelude::*;
-use bevy::ui::RelativeCursorPosition;
 
-use super::arrow::{ShipArrow, arrow};
 use super::chart::{GRID, mark};
-use super::layout::{SMALLEST, measure};
+use super::moons::is_moon;
 use super::orbits::{cell, circle};
-use super::rim::pin;
+use super::route::Target;
 use crate::ui::{Role, text, theme};
 use crate::universe::PlanetSpec;
 
 /// Width and height of the map in the units the lens counts in. The map is drawn at the size
 /// the window leaves it, and its pixels are shares of that size.
 pub const SIZE: f32 = 240.0;
-
-/// Side in pixels of the frame around the ship while the pointer is on it, which the names
-/// of the chart keep clear of.
-pub const SHIP_FRAME: f32 = 28.0;
-
-/// Pixels of the thinnest step of the arrow of the ship.
-const ARROW: f32 = 3.0;
-
-/// The name the map gives the ship.
-const SHIP: &str = "Ship";
-
-/// Marks the field the map is seen through. It knows where the pointer is over it.
-#[derive(Component)]
-pub struct Field;
-
-/// Marks the sheet the chart is drawn on, which the lens moves and sizes inside the field.
-#[derive(Component)]
-pub struct Sheet;
-
-/// Marks what is drawn of the charts of a system, a galaxy and the universe: the sheet, the
-/// pin toward home, the letter for north and the scale. It is hidden while the map shows a planet.
-#[derive(Component)]
-pub struct ChartLayer;
-
-/// The empty map: a square that knows where the pointer is, holding the chart and the pin
-/// that points home, the planet and the markers of the players. `draw`
-/// fills the chart. The room around the square cuts what leaves it, so a zoomed chart runs
-/// on to the edges of the screen.
-pub fn field() -> impl Bundle {
-    let side = px(measure(SMALLEST).map);
-    let cover = Node {
-        position_type: PositionType::Absolute,
-        width: percent(100),
-        height: percent(100),
-        ..default()
-    };
-    let sheet = (Sheet, cover.clone());
-    let chart = (ChartLayer, cover, children![sheet, pin()]);
-    (
-        Field,
-        RelativeCursorPosition::default(),
-        Node {
-            width: side,
-            height: side,
-            flex_shrink: 0.0,
-            ..default()
-        },
-        children![
-            crate::map::planet_layer(),
-            chart,
-            crate::map::space_layer(),
-            crate::map::pin_layer()
-        ],
-    )
-}
 
 /// Returns a node of `size` pixels whose top left corner is `corner` pixels away from the
 /// chart point `at`.
@@ -104,11 +47,6 @@ pub fn frame(sheet: &mut ChildSpawnerCommands, at: Vec2, (side, color): (f32, Co
     let node = spot(at, Vec2::splat(-0.5 * side), Vec2::splat(side));
     let tone = color.with_alpha(color.alpha() * FRAME_TONE);
     sheet.spawn((node, BackgroundColor(tone)));
-}
-
-/// Spawns `title` to the right of the chart point `at`, `gap` pixels away.
-pub fn name(sheet: &mut ChildSpawnerCommands, at: Vec2, gap: f32, title: &str) {
-    label_at(sheet, at, Vec2::new(gap, -0.5 * Role::Small.line()), title);
 }
 
 /// Spawns `title` with the top left corner of its words `corner` pixels away from the chart
@@ -146,24 +84,22 @@ pub fn body(
     }
 }
 
-/// Spawns the ship at `at`, an arrow that `arrow::turn` points where the nose points, framed
-/// and named while the pointer is on it.
-pub fn ship(sheet: &mut ChildSpawnerCommands, at: Vec2, pointed: bool) {
-    let side = 5.0 * ARROW;
-    let node = Node {
-        justify_content: JustifyContent::Center,
-        align_items: AlignItems::Center,
-        ..spot(at, Vec2::splat(-0.5 * side), Vec2::splat(side))
-    };
-    sheet.spawn(node).with_child((ShipArrow, arrow(ARROW)));
-    if pointed {
-        frame(sheet, at, (SHIP_FRAME, theme::TEXT_2));
-        name(sheet, at, 0.5 * SHIP_FRAME + theme::GAP_XS, SHIP);
-    }
-}
-
 /// Returns the hairline of an orbit `radius` chart units around the middle of the chart. It
 /// is the one round thing of the interface: an orbit is a circle.
 pub fn ring(radius: f32) -> impl Bundle {
     circle(Vec2::ZERO, radius)
+}
+
+/// Returns the side in pixels of the mark of a star, a planet or a galaxy on a small chart,
+/// larger while it is under the cursor or the pointer. A star is drawn larger than the planets
+/// around it, and a planet larger than its moons.
+pub fn side(target: Target, under: bool) -> f32 {
+    match (target, is_moon(target), under) {
+        (Target::Star(_), _, false) => 8.0,
+        (Target::Star(_), _, true) => 10.0,
+        (_, true, false) => 3.0,
+        (_, true, true) => 6.0,
+        (_, false, false) => 4.0,
+        (_, false, true) => 8.0,
+    }
 }

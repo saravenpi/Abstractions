@@ -1,8 +1,8 @@
 //! Moving the map without zooming: the speed a drag leaves it with, the drift that slows to a
 //! stop after the button is let go, and the keys that pan it.
 //!
-//! W, A, S and D pan the map whenever nothing is typed. The arrows pan it too while the
-//! pointer is over the map; elsewhere they move through the list, as before.
+//! W, A, S and D pan the map whenever nothing is typed. The arrows never pan: they move the
+//! selection and change the level.
 
 use bevy::prelude::*;
 
@@ -32,28 +32,13 @@ const WASD: [(KeyCode, Vec2); 4] = [
     (KeyCode::KeyD, Vec2::NEG_X),
 ];
 
-/// The arrows, which pan the map the same way while the pointer is over it.
-const ARROWS: [(KeyCode, Vec2); 4] = [
-    (KeyCode::ArrowUp, Vec2::Y),
-    (KeyCode::ArrowDown, Vec2::NEG_Y),
-    (KeyCode::ArrowLeft, Vec2::X),
-    (KeyCode::ArrowRight, Vec2::NEG_X),
-];
-
-/// Returns the way the held pan keys move the picture, one unit long or zero. The arrows
-/// count only when `arrows` is true.
-pub fn keyed(keys: &ButtonInput<KeyCode>, arrows: bool) -> Vec2 {
-    let held = |pairs: &[(KeyCode, Vec2)]| {
-        let pressed = pairs.iter().filter(|(key, _)| keys.pressed(*key));
-        pressed.map(|(_, way)| *way).sum::<Vec2>()
-    };
-    let arrowed = [Vec2::ZERO, held(&ARROWS)][usize::from(arrows)];
-    (held(&WASD) + arrowed).normalize_or_zero()
-}
-
-/// Returns true for the arrows, which pan the map instead while the pointer is over it.
-pub fn arrow(key: KeyCode) -> bool {
-    ARROWS.iter().any(|(arrow, _)| *arrow == key)
+/// Returns the way the held pan keys move the picture, one unit long or zero.
+pub fn keyed(keys: &ButtonInput<KeyCode>) -> Vec2 {
+    let pressed = WASD.iter().filter(|(key, _)| keys.pressed(*key));
+    pressed
+        .map(|(_, way)| *way)
+        .sum::<Vec2>()
+        .normalize_or_zero()
 }
 
 impl Hand {

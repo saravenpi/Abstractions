@@ -1,26 +1,14 @@
-//! Going in and out of the levels of the map. The map shows one level at a time: the universe,
-//! a galaxy, a system or a planet. A double click on a place goes one level into it, Backspace
-//! goes up one level, as the path over the map reads, and each part of the path jumps straight
-//! to its level. In the 3D view and on the flat map of a planet the wheel goes in and out of
-//! the levels too.
+//! Going in and out of the levels of the map. The map shows one level at a time: the galaxies,
+//! the stars of a galaxy, a system or the surface of a world. Opening a place goes one level
+//! into it, the tabs over the map jump to a level, and Back returns to the level before.
 
-mod bar;
 mod go;
 
-pub use bar::{BACK_KEY, path};
-pub(super) use go::Nav;
+pub use go::Nav;
 
-use bevy::math::DVec3;
-use bevy::prelude::*;
-
-use crate::computer::{Computer, Tab, Target};
+use crate::computer::{Tab, Target};
 use crate::map::level::Level;
-use crate::map::sight::Sight;
-use crate::space::UniPos;
-use crate::universe::{BodyId, GalaxyId, StarId, Universe, system_reach};
-
-/// Seconds the map eases onto a place before it goes into it.
-pub const DIVE_TIME: f32 = 0.35;
+use crate::universe::{BodyId, GalaxyId, StarId, Universe};
 
 /// A level of the map, with the place it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,7 +34,7 @@ impl Place {
         }
     }
 
-    /// Returns the level a double click on `target` goes into.
+    /// Returns the level that opening `target` goes into.
     pub fn of(target: Target) -> Place {
         match target {
             Target::Body(body) => Place::Planet(body),
@@ -88,57 +76,6 @@ impl Place {
             Place::Planet(body) => universe.planet(body).name,
         }
     }
-
-    /// Returns true when the point `at` of the universe lies in this place: within the reach of
-    /// the system of its star, or the radius of its galaxy. The universe holds everything, and
-    /// a planet is not a place of a chart.
-    pub fn holds(self, at: UniPos, universe: &Universe) -> bool {
-        let (centre, reach) = match self {
-            Place::System(star) => (
-                universe.star_position(star),
-                universe.star(star).map(|spec| system_reach(&spec)),
-            ),
-            Place::Galaxy(galaxy) => {
-                let spec = universe.galaxy(galaxy);
-                let centre = spec.as_ref().map(|spec| spec.locate(DVec3::ZERO));
-                (centre, spec.map(|spec| spec.radius))
-            }
-            Place::Universe | Place::Planet(_) => return true,
-        };
-        centre
-            .zip(reach)
-            .is_some_and(|(centre, reach)| at.distance(centre) <= reach)
-    }
-}
-
-/// A level to show, and how the flat map of a planet opens when it is one.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Stop {
-    /// The level.
-    pub place: Place,
-    /// How the flat map of a planet is looked at first, or nothing for the way it opens.
-    pub lens: Option<Sight>,
-}
-
-/// A place the map eases onto before it goes into it, with the seconds left.
-#[derive(Resource, Debug, Clone, Default, PartialEq)]
-pub struct Trail {
-    /// The place the map goes into once it has eased onto it.
-    pub pending: Option<(Place, f32)>,
-}
-
-/// Registers the way in and out of the levels: the trail starts empty each time the map opens.
-pub(super) fn plugin(app: &mut App) {
-    let fresh = |mut trail: ResMut<Trail>| *trail = Trail::default();
-    app.init_resource::<Trail>()
-        .add_observer(bar::on_press)
-        .add_systems(OnEnter(Computer::Open), fresh);
-}
-
-/// The systems of the open map that go into a place asked for, go up on Backspace and write
-/// the path over the map.
-pub(super) fn systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
-    (go::descend, bar::back_key, bar::write).chain()
 }
 
 #[cfg(test)]

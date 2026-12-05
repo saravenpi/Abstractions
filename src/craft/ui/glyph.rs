@@ -122,14 +122,16 @@ fn room_of(size: f32) -> Node {
 }
 
 /// Returns a wear bar `width` pixels wide, filled with what is left of the edge of a tool `worn` 0
-/// to 1: empty once the edge is dull. It takes no room and draws nothing while wear does nothing,
-/// see [`super::worn`].
+/// to 1: empty once the edge is dull. The bar of an unworn tool keeps its room but is hidden, so it
+/// is never taken for the accent bar of the held slot. It takes no room and draws nothing while wear
+/// does nothing, see [`super::worn`].
 pub fn wear_bar(width: f32, worn: f32) -> impl Bundle {
     let node = Node {
         display: super::worn::display(),
         ..default()
     };
-    (node, children![meter(width, 1.0 - worn)])
+    let shown = [Visibility::Inherited, Visibility::Hidden][usize::from(worn <= 0.0)];
+    (node, shown, children![meter(width, 1.0 - worn)])
 }
 
 /// The pictures to draw or to size again: new ones, and those whose layout changed.

@@ -62,4 +62,7 @@ pub struct AvatarPose {
     /// over the rest soles, `y` how much it rises per metre ahead, both in meters in the frame of
     /// the body. Zero where nothing reads it: the feet then stand on the flat plane of the soles.
     pub ground: [Vec2; 2],
+    /// Seconds the dodge the body rolls in lasts, or 0 when no dodge is under way: a roll of the
+    /// landing gear is paced by the distance it carries the body.
+    pub dodge: f32,
 }

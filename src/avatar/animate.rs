@@ -106,7 +106,8 @@ impl Anim {
             input.mode.winged() || matches!(input.mode, Mode::Jump | Mode::Fall | Mode::BootFall);
         let drop = if aloft { f32::MAX } else { dt / RISE_SECONDS };
         self.lie = Vec2::new(input.prone, input.wings).max(self.lie - drop);
-        self.weights.step(input.mode, dt, self.clock.belly > 0.0);
+        let (flat, dodged) = (self.clock.belly > 0.0, self.clock.dodged);
+        self.weights.step(input.mode, dt, (flat, dodged));
         let flown = AvatarPose {
             pitch: self.path,
             bank: self.trim.x,

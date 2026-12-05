@@ -8,8 +8,7 @@ use super::tests_fit::{layouts, panes, wide};
 use super::view::{DETAIL_LEAST, LIST_LEAST};
 use crate::craft::build::catalog::Category;
 use crate::craft::build::station::AWAY;
-use crate::settings::{KeyLabels, Keymap};
-use crate::ui::{KEY_GAP, KeyLine, Role, theme};
+use crate::ui::{Role, theme};
 
 /// Returns how many lines boxes of `widths` take in a row `room` pixels wide that wraps, `gap`
 /// pixels apart, and the height of those lines, each `tall` pixels with [`theme::S1`] between.
@@ -26,25 +25,18 @@ fn wrapped(widths: &[f32], room: f32, (gap, tall): (f32, f32)) -> (usize, f32) {
 }
 
 /// Returns the widths of the three Make buttons of a recipe the pack covers 999 times: padding,
-/// the room of the icon, the words, the gap and the name of the key.
+/// the room of the icon, the gap and the words. The buttons show no key.
 fn make_buttons() -> Vec<f32> {
-    let (map, labels) = (Keymap::default(), KeyLabels::default());
     let small = Role::Small.size();
     let button = |bind| {
         let (words, _) = batch_words(bind, 999);
-        let key = KeyLine::from(bind.code).words(&map, &labels);
-        2.0 * theme::INSET
-            + theme::ICON
-            + theme::S2
-            + wide(words.len(), small)
-            + KEY_GAP
-            + wide(key.len(), small)
+        2.0 * theme::INSET + theme::ICON + theme::S2 + wide(words.len(), small)
     };
     RECIPE_BINDS.iter().map(button).collect()
 }
 
 /// The detail panel keeps a line of note and its Make buttons in view, and still has a row of
-/// room for what the recipe gives, in every window.
+/// room for what the recipe makes, which scrolls over them, in every window.
 #[test]
 fn the_recipe_panel_keeps_its_actions_in_view() {
     for window in layouts() {

@@ -1,6 +1,6 @@
 //! Tests of the owner's rule for keys since the redesign: actions are buttons in the detail
-//! panel, each with its key when it has one, and the line of keys at the bottom names at most
-//! three gestures that no button shows. This replaces the rule of one hint for every key.
+//! panel, which show no key, and the line of keys at the bottom names at most three gestures
+//! that no button shows. This replaces the rule of one hint for every key.
 
 use bevy::prelude::KeyCode;
 
@@ -89,4 +89,16 @@ fn make_leads_the_workshop() {
 fn the_interact_key_at_a_station_opens_the_craft_tab() {
     assert_eq!(first_pane(false), Pane::Pack);
     assert_eq!(first_pane(true), Pane::Craft);
+}
+
+/// The line of keys of Craft and of the guide names the arrows and the gesture that gathers, the
+/// one thing a recipe asks that no button on the screen does, and not the tabs, which are
+/// buttons.
+#[test]
+fn the_recipe_line_names_how_to_gather() {
+    for pane in [Pane::Craft, Pane::Recipes] {
+        let words: Vec<&str> = of(pane).iter().map(|(words, _)| *words).collect();
+        assert!(words.contains(&"Break, chop or dig"), "{pane:?}");
+        assert!(!words.contains(&"Next tab"), "{pane:?}");
+    }
 }

@@ -109,7 +109,6 @@ fn nothing(parent: &mut ChildSpawnerCommands, listing: Listing) {
         }
     };
     parent.spawn(empty_state(Icon::Pack, nothing_words(listing), why));
-    parent.spawn(super::legend::gather());
 }
 
 /// Spawns the rows of the recipe list of the open tab under `parent`, the scrolling column of

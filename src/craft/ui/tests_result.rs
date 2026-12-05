@@ -2,10 +2,11 @@
 //! of an armour piece follow the ore chosen, a recipe of a plain stack shows none, and an edged
 //! weapon says how many blows its edge lasts.
 
-use super::catalog_result::{edge_line, result_gauges};
+use super::catalog_result::{edge_line, makes_heading, result_gauges, takes_ore};
 use crate::craft::build::Figure;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, catalog};
-use crate::craft::matter::Mineral;
+use crate::craft::matter::{Mineral, Stuff};
+use crate::craft::pack::called;
 use crate::craft::stage::earth;
 
 /// Returns the first recipe of the catalogue whose output `fits`.
@@ -66,4 +67,17 @@ fn an_edged_weapon_says_the_life_of_its_edge() {
     assert_eq!(edge_line(maul, Mineral::Basalt, &place), None);
     let armor = recipe(|out| matches!(out, BlueprintOutput::Armor { .. }));
     assert_eq!(edge_line(armor, Mineral::Basalt, &place), None);
+}
+
+/// The heading over what a recipe makes names the ore only when the recipe takes one.
+#[test]
+fn the_makes_heading_names_the_ore_taken() {
+    let (ore, plain): (Vec<&Blueprint>, Vec<&Blueprint>) =
+        catalog().iter().partition(|bp| takes_ore(bp));
+    let flint = called(&Stuff::Mineral(Mineral::Flint)).to_lowercase();
+    assert_eq!(
+        makes_heading(ore[0], Mineral::Flint),
+        format!("Makes, of {flint}")
+    );
+    assert_eq!(makes_heading(plain[0], Mineral::Flint), "Makes");
 }

@@ -10,8 +10,8 @@ use super::scene::{Ground, Scene, scene};
 use super::view::{Count, Holder, Tabbed};
 use super::view_tabs::pill_row;
 use super::{
-    catalog_panel, catalog_ui, figure, grid_detail, guide, keep, legend, shelf, slots, stock_rows,
-    tiles,
+    catalog_panel, catalog_result, catalog_ui, figure, grid_detail, guide, keep, legend, shelf,
+    slots, stock_rows, tiles,
 };
 use crate::craft::build::Place;
 use crate::craft::build::station::{AWAY, Station};
@@ -61,9 +61,8 @@ fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
         Holder::Categories => pills(parent, bench, station),
         Holder::Recipes => shelf::recipe_list(parent, pack, (bench, station)),
         Holder::Recipe => catalog_panel::recipe_head(parent, pack, (bench, station)),
-        Holder::Needs => {
-            catalog_panel::recipe_needs(parent, (pack, bench, station), (record, place))
-        }
+        Holder::Needs => catalog_panel::recipe_needs(parent, (pack, bench, station), record),
+        Holder::Makes => catalog_result::recipe_makes(parent, (pack, bench, station), place),
         Holder::Craft if on_guide => guide::deeds(parent, pack, (bench, station)),
         Holder::Craft => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
         _ => {}

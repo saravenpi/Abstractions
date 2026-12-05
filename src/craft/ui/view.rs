@@ -96,10 +96,12 @@ pub enum Holder {
     Categories,
     /// The rows of the list of recipes.
     Recipes,
-    /// The picture and the name of the chosen recipe, in the centre.
+    /// The name, the summary and the turning model of the chosen recipe, in the centre.
     Recipe,
-    /// What the chosen recipe is and needs, in the centre, which scrolls.
+    /// The ore and the ingredients the chosen recipe needs, in the centre, which scrolls.
     Needs,
+    /// What the chosen recipe makes, in the detail panel, which scrolls.
+    Makes,
     /// The note and the buttons on the chosen recipe, in the detail panel.
     Craft,
     /// The keys of the open tab, at the bottom.

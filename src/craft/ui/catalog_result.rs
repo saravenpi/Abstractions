@@ -1,4 +1,4 @@
-//! What the chosen recipe gives, in the recipe panel: the bars of the hand weapon or pickaxe it
+//! What the chosen recipe makes, at the top of the detail panel: the bars of the hand weapon or pickaxe it
 //! makes, as the pack draws them for a made one, and the defense of an armour piece, read for the
 //! ore chosen. Taking the next ore changes them, so the choice has an outcome the player sees. Under
 //! the bars of an edged weapon stands the life of its edge in blows: a hard stone cuts everything
@@ -6,16 +6,20 @@
 
 use bevy::prelude::*;
 
+use super::bench::Bench;
+use super::catalog_panel::chosen;
 use super::grid_detail::BAR_LABEL;
 use super::sheet::{Gauge, armor_gauges, blows, gauges, sheet};
 use crate::craft::armor::Armor;
 use crate::craft::arms::form_of;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, IngredientNeed};
+use crate::craft::build::catalog_ore::made_of;
+use crate::craft::build::station::Station;
 use crate::craft::build::{Figure, Place};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::called;
+use crate::craft::pack::{Pack, called};
 use crate::ui::units::fixed;
-use crate::ui::{Role, Tone, label, stat_in};
+use crate::ui::{Line, Role, Tone, caps, label, stat_in};
 
 /// Returns true when `bp` takes an ore the player chooses.
 pub fn takes_ore(bp: &Blueprint) -> bool {
@@ -65,23 +69,41 @@ pub fn edge_line(bp: &Blueprint, made: Mineral, place: &Place) -> Option<String>
     Some(format!("Edge life: {} blows", fixed(blows(life), 0)))
 }
 
-/// Spawns under `col` what `bp` gives when made of `made` at `place`: a heading that names the
-/// ore when the recipe takes one, then one bar a line, then the life of the edge of an edged
-/// weapon. Nothing for a recipe with no bars.
-pub fn result(col: &mut ChildSpawnerCommands, bp: &Blueprint, made: Mineral, place: &Place) {
+/// Returns the heading over what `bp` makes of `made`: "Makes", with the ore when the recipe
+/// takes one, as "Makes, of basalt".
+pub fn makes_heading(bp: &Blueprint, made: Mineral) -> String {
+    match takes_ore(bp) {
+        true => format!("Makes, of {}", called(&Stuff::Mineral(made)).to_lowercase()),
+        false => "Makes".to_string(),
+    }
+}
+
+/// Spawns under `col` what `bp` makes of `made` at `place`: a heading that names the ore when
+/// the recipe takes one, then one bar a line, then the life of the edge of an edged weapon.
+/// Nothing for a recipe with no bars.
+fn result(col: &mut ChildSpawnerCommands, bp: &Blueprint, made: Mineral, place: &Place) {
     let bars = result_gauges(bp, made, place);
     if bars.is_empty() {
         return;
     }
-    let heading = match takes_ore(bp) {
-        true => format!("Result with {}", called(&Stuff::Mineral(made))),
-        false => "Result".to_string(),
-    };
-    col.spawn(label(heading, Role::Small, Tone::Muted));
+    let heading = caps(&makes_heading(bp, made));
+    col.spawn((Node::default(), Line(Role::Small), children![heading]));
     for bar in bars {
         col.spawn(stat_in(BAR_LABEL, bar.label, bar.share, bar.value));
     }
     if let Some(line) = edge_line(bp, made, place) {
         col.spawn(label(line, Role::Small, Tone::Muted));
+    }
+}
+
+/// Spawns at the top of the detail panel what the chosen recipe makes at `place`, made of the
+/// ore it takes from the pack.
+pub fn recipe_makes(
+    parent: &mut ChildSpawnerCommands,
+    (pack, bench, station): (&Pack, &Bench, Option<Station>),
+    place: &Place,
+) {
+    if let Some(bp) = chosen(pack, bench, station) {
+        result(parent, bp, made_of(bp, pack, bench.bullet_mineral), place);
     }
 }

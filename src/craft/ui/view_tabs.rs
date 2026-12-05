@@ -1,7 +1,7 @@
 //! The three columns of each tab of the screen, empty: on the Pack tab the list of the pack, the
 //! centre with the worn row, the grid and the hotbar, and the details of the chosen slot; on the
-//! Craft tab, which the Recipes guide shares, the recipes, the chosen recipe large and what it
-//! gives with its buttons. `view` frames them; `paint` fills the holders.
+//! Craft tab, which the Recipes guide shares, the recipes, the chosen recipe large with what it
+//! needs, and what it makes with its buttons. `view` frames them; `paint` fills the holders.
 
 use bevy::prelude::*;
 
@@ -113,7 +113,7 @@ pub(super) fn pack_tab() -> impl Bundle {
 }
 
 /// Returns the columns of the Craft tab, which the Recipes guide shares: the recipes, the chosen
-/// recipe large, and what it makes with its buttons.
+/// recipe large with what it needs, and what it makes over its buttons.
 pub(super) fn craft_tab() -> impl Bundle {
     let list = recipe_list();
     let head = Node {
@@ -127,12 +127,6 @@ pub(super) fn craft_tab() -> impl Bundle {
         RECIPE_LEAST,
         children![(Holder::Recipe, head), scroll_area(children![needs])],
     );
-    let foot = Node {
-        width: percent(100),
-        flex_direction: FlexDirection::Column,
-        row_gap: px(theme::S2),
-        ..default()
-    };
-    let detail = panel(Some(DETAIL), DETAIL_LEAST, children![(Holder::Craft, foot)]);
+    let detail = detail(Holder::Makes, Holder::Craft);
     columns(Pane::Craft, children![list, centre, detail])
 }

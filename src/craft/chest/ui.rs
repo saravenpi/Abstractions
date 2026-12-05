@@ -65,7 +65,8 @@ fn actions() -> impl Bundle {
     )
 }
 
-/// Returns the content of the chest screen: the chest and its actions, then the pack beside it.
+/// Returns the content of the chest screen: the chest and its actions, then the pack beside it,
+/// its hotbar set a step apart under its storage.
 fn sides() -> impl Bundle {
     let col = Node {
         flex_direction: FlexDirection::Column,
@@ -77,10 +78,11 @@ fn sides() -> impl Bundle {
         (ChestHolder::ChestGrid, col.clone()),
         actions()
     ];
-    let pack = children![
-        heading("Pack and hotbar"),
-        (ChestHolder::PackGrid, col.clone())
-    ];
+    let apart = Node {
+        row_gap: px(theme::S4),
+        ..col.clone()
+    };
+    let pack = children![heading("Pack and hotbar"), (ChestHolder::PackGrid, apart)];
     (
         page_body(FlexDirection::Row),
         children![(col.clone(), chest), (col, pack)],

@@ -38,6 +38,17 @@ fn chest_tip(item: &ChestItem, place: &Place) -> String {
         .unwrap_or_default()
 }
 
+/// Returns what slot `idx` of `pack` shows at `place`: a hotbar slot shows its number key and,
+/// held, the accent bar along its foot, as on the pack screen.
+fn pack_face(pack: &Pack, idx: usize, place: &Place) -> Face {
+    let bar = idx < BAR_SLOTS;
+    Face {
+        number: bar.then_some(idx),
+        mark: bar && idx == pack.bar.held,
+        ..face(pack, pack.grid.get(idx).and_then(Option::as_ref), place)
+    }
+}
+
 /// Returns what slot `idx` of the chest `prop` shows at `place`: its picture, the count of a
 /// stack and the tooltip that names it.
 fn chest_face(prop: Option<&PlacedProp>, idx: usize, place: &Place) -> Face {
@@ -57,10 +68,7 @@ fn chest_face(prop: Option<&PlacedProp>, idx: usize, place: &Place) -> Face {
 pub(super) fn drawn(spot: Spot, (prop, pack, place, selected): Seen<'_>) -> Drawn {
     let (face, at) = match spot {
         Spot::Chest(idx) => (chest_face(prop, idx, place), Some(ChestCursor::Chest(idx))),
-        Spot::Pack(idx) => (
-            face(pack, pack.grid.get(idx).and_then(Option::as_ref), place),
-            Some(ChestCursor::Pack(idx)),
-        ),
+        Spot::Pack(idx) => (pack_face(pack, idx, place), Some(ChestCursor::Pack(idx))),
         Spot::Armor(_) | Spot::Back => (Face::default(), None),
     };
     let chosen = at.is_some() && selected == at;

@@ -48,7 +48,8 @@ pub struct Place<'a> {
     pub terrain: &'a Terrain,
     /// The chart around the animal.
     pub slant: &'a Slant,
-    /// True for an animal bound to a cavern, which has no mouth to mind.
+    /// True for an animal bound to a cavern, which has no mouth to mind and keeps pacing its chamber
+    /// while it watches a threat.
     pub caved: bool,
     /// Seconds of this frame.
     pub dt: f32,
@@ -109,7 +110,13 @@ impl Minds {
         ground: &dyn Fn(Vec2) -> f32,
     ) -> Drive {
         let body = &species.body;
-        let (velocity, look) = wish(&beast.motion, body, (aim, &beast.mood), &pace, ground);
+        let (velocity, look) = wish(
+            &beast.motion,
+            body,
+            (aim, &beast.mood, place.caved),
+            &pace,
+            ground,
+        );
         let scene = Scene {
             bodies: &self.bodies,
             discs: &self.discs,

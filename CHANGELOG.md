@@ -5,8 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+
 ### Changed
 
+- Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 - The surface map covers the whole middle panel of the map screen, with no empty bands left and right. A wider window shows more ground east and west instead of a larger planet. The climate line, the place under the pointer, the scale and the keys that move the map now sit on a dark box over the bottom edge of the map. Pins, names, you, home and the ship stay on their places, and clicks, right-click pins, panning and zooming follow. The system, stars and galaxies charts are unchanged.
 - The map shows three keys, on one quiet line under the columns: Pan WASD, Zoom = -, Go G. Its buttons, tabs and search box no longer carry key chips, and the lines "Pan WASD Zoom wheel or + - Whole 0" and "More below: Page Up, Page Down" are gone. Every key still works, and the full list is in Options, Controls. The sentence under Go and the empty lists name no key either.
 - The journey drops its footer of keys (Choose, Switch list, Close) and the key chips on its tabs and on Skip step, Current step and Hide tracker. The quest step still names the key it asks for.

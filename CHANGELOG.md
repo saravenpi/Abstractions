@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The facts of the map's detail panel no longer show a row cut in half at the bottom. Page Down now brings the first row that did not fit to the top, Page Up goes back a full page, and a row that does not fit whole is hidden until it does. "More below" shows only while a row is waiting below.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

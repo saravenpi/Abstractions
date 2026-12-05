@@ -176,12 +176,8 @@ fn bent(species: &Species, hide: &Hide, pose: &[Placed]) {
             let now = moved[a].distance(moved[b]);
             assert!(
                 now <= STRETCH * most * was + 2.0 * hide.cell,
-                "{} edge tore: {was} m to {now} m, parts {:?} and {:?}, weights {:?} and {:?}",
-                species.name,
-                hide.joints[a],
-                hide.joints[b],
-                hide.weights[a],
-                hide.weights[b]
+                "{} edge tore: {was} m to {now} m",
+                species.name
             );
         }
     }

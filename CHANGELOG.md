@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-05
+
 ### Added
 
 - Tunnels. A dig deeper than 1.5 m, or a dig into ground already dug that way, carves a round hole out of the ground instead of pressing a crater into it. Dig on and the hole becomes a shaft or a tunnel, with walls, overhangs and a roof you can walk under. The floor of a tunnel is solid, and a robot standing in one is not put back on the surface.

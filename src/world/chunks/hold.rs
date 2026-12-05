@@ -43,18 +43,17 @@ impl Chunks {
 
     /// Returns true when the merge of `id` waits at `now` seconds. It waits at any pace, but never
     /// longer than its children need to morph, [`MORPH_SECONDS`], from the frame it was first asked
-    /// or the last frame a detail chunk of a child was on the screen, and never longer than
-    /// [`LONGEST`] in all: a fast focus still frees the room the ground ahead needs.
+    /// or the last frame a detail chunk of a child still coarsened to the grid of its node, see
+    /// [`Chunks::leaving`], and never longer than [`LONGEST`] in all. A chunk already on that grid
+    /// buys no more time: the merges behind a fast focus free the room the ground ahead needs.
     fn waits(&mut self, id: ChunkId, now: f64) -> bool {
         let kids = children(id);
         if kids.iter().all(|kid| self.whole(*kid)) {
             return false;
         }
-        let chunked = kids
-            .iter()
-            .any(|kid| self.loaded.get(kid).is_some_and(|loaded| loaded.shown));
+        let leaving = kids.iter().any(|kid| self.leaving(*kid));
         let (first, clear) = self.nodes.held.entry(id).or_insert((now, now));
-        if chunked {
+        if leaving {
             *clear = now;
         }
         now - *clear < f64::from(MORPH_SECONDS) + SLACK && now - *first < LONGEST

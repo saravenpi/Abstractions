@@ -111,7 +111,8 @@ pub(super) enum Work {
 
 /// Runs the per-frame detail work for every loaded chunk: ground cover follows the rings and
 /// terrain meshes swap atomically within the frame budget, while newly appearing ground cover fades
-/// in where visible.
+/// in where visible. A swap wakes the morph, see [`super::morph`]: the blend it opens moves
+/// only while the morph runs, and a morph at rest would leave it part way for good.
 pub fn refine(
     mut commands: Commands,
     mut chunks: ResMut<Chunks>,
@@ -124,13 +125,20 @@ pub fn refine(
     let cover = spawner.reach().cover();
     let mut spend = Spend::of(chunks.stretch.millis(spawner.shares().swaps));
     let (eye, now) = (scene.eye(), scene.now());
-    let Chunks { loaded, fades, .. } = &mut *chunks;
+    let Chunks {
+        loaded,
+        fades,
+        nodes,
+        ..
+    } = &mut *chunks;
     let mut busy = 0;
     for (id, l) in loaded.iter_mut() {
         let rings = (around.rank(*id), cover);
         let turf = &mut l.detail.turf;
         let grass = turf.tend(&mut commands, l.entity, rings, (&mut spawner, &mut spend));
-        let _ = swap_finished(&mut commands, l, &mut spawner, &mut spend);
+        if swap_finished(&mut commands, l, &mut spawner, &mut spend) {
+            nodes.rested = None;
+        }
         if let Some(grass) = grass.filter(|_| l.shown && eye.is_some_and(|eye| eye.sees(*id))) {
             fades.begin(&mut commands, grass, vec![grass], (Way::In, now));
         }

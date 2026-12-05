@@ -53,7 +53,7 @@ impl Chunks {
     /// Returns true when the chunk of leaf `id` is on the screen in another shape than its node:
     /// finer than the 8 m grid, or on its way between two levels. Its node shares
     /// that grid, so once there the chunk goes and nothing moves.
-    fn leaving(&self, id: ChunkId) -> bool {
+    pub(super) fn leaving(&self, id: ChunkId) -> bool {
         self.loaded.get(&id).is_some_and(|l| {
             l.shown && (l.detail.lod.stride() < Lod::Far.stride() || l.detail.blend.is_some())
         })

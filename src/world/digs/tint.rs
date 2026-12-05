@@ -119,6 +119,7 @@ pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32], (frame, vein): (&Fr
         let base = tri_idx * 3;
         let peak = depths[base].max(depths[base + 1]).max(depths[base + 2]);
         let middle = || frame.origin + frame.rot * middles[tri_idx].as_dvec3();
-        tri.fill(crater(tri[0], peak, vein, middle));
+        let shade = crater(tri[0], peak, vein, middle);
+        tri.fill(shade);
     }
 }

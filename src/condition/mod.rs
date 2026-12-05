@@ -5,6 +5,7 @@
 //! the companion read it without importing the body. Whatever hurts the robot lowers a part with
 //! [`Condition::hurt`]; the body draws the harm and the HUD lists it.
 
+mod cost;
 mod effects;
 mod gear;
 mod luck;
@@ -21,6 +22,8 @@ pub use stamina::Stamina;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_health;
 
 use bevy::prelude::*;
 

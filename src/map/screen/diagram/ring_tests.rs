@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::{DASH, DISTANCE, Kind, ORBIT, ORBIT_CHOSEN, OVERLAP, frame, marks, rounds, tag_size};
+use super::{DISTANCE, Kind, ORBIT, ORBIT_CHOSEN, frame, marks, rounds, tag_size};
 use crate::computer::{Board, Tab};
 use crate::map::screen::diagram::spots::rings;
 use crate::map::screen::diagram::system::{layout, tests::system};

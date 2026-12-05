@@ -73,11 +73,11 @@ fn one_click_focuses_a_marker_and_a_double_click_the_place() {
         ..Sight::default()
     };
     assert_eq!(surface.goal, wanted);
-    let whole = Sight {
+    let far = Sight {
         zoom: WHOLE,
         ..Sight::default()
     };
-    assert_eq!(focused(wanted.centre, whole), wanted);
+    assert_eq!(focused(wanted.centre, far), wanted);
     assert!(surface.chosen == Some(0) && surface.clicked.is_none() && surface.lens.zoom == WHOLE);
     let mut ground = whole(None);
     tap(&mut ground, &pins, 5.0);

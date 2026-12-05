@@ -129,14 +129,17 @@ fn resources(app: &mut App) {
 /// The keys of the map outside its screen: the pin key, the name of a pin and the Go key. The
 /// name reads its keys before the screen does, so the key that starts or ends it is not also a
 /// key of the map.
-fn keys() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
-    (
-        places::drop_key.run_if(playing.and_then(not_typing)),
-        places::name_keys
-            .before(crate::computer::Input)
-            .run_if(open),
-        action::go.run_if(in_control.and_then(not_typing)),
-    )
+fn keys(app: &mut App) {
+    app.add_systems(
+        Update,
+        (
+            places::drop_key.run_if(playing.and_then(not_typing)),
+            places::name_keys
+                .before(crate::computer::Input)
+                .run_if(open),
+            action::go.run_if(in_control.and_then(not_typing)),
+        ),
+    );
 }
 
 /// Registers the map.
@@ -149,13 +152,13 @@ pub(super) fn plugin(app: &mut App) {
         screen::plugin,
     );
     resources(app);
+    keys(app);
     app.add_plugins(parts)
         .add_systems(
             Update,
             (
                 (places::load, places::store).chain(),
                 places::fill.in_set(MarkerSet::Fill),
-                keys(),
                 places::settled(),
                 places::arrive.run_if(playing).run_if(places::leading),
                 places::announce,

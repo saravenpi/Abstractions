@@ -1,9 +1,10 @@
-//! Looking up what the pack holds: a tool, a firearm or an armour piece by its id, and what the
-//! selected hotbar slot holds.
+//! Looking up what the pack holds: a tool, a firearm or an armour piece by its id, what the
+//! selected hotbar slot holds, and whether that takes the right mouse button.
 
 use super::{Item, Pack, SlotEntry};
 use crate::craft::armor::Armor;
 use crate::craft::gun::Gun;
+use crate::craft::matter::Stuff;
 
 impl Pack {
     /// Returns the tool with `id`.
@@ -45,5 +46,19 @@ impl Pack {
             SlotEntry::Gun(id) => self.gun(*id),
             _ => None,
         }
+    }
+
+    /// Returns true when what the hand holds takes the right mouse button: a gun aims with it, a
+    /// tool strikes with it, and a chest, torch or workbench is placed with it. Stones, food and
+    /// armour leave it free.
+    pub fn held_takes_right(&self) -> bool {
+        matches!(
+            self.held_entry(),
+            Some(SlotEntry::Gun(_) | SlotEntry::Tool(_))
+                | Some(SlotEntry::Stack {
+                    stuff: Stuff::Placeable(_),
+                    ..
+                })
+        )
     }
 }

@@ -1,6 +1,7 @@
 //! Tests that a move on the chest screen keeps its cells: the grids of the chest and of the pack
 //! keep the same entities, and every picture they show stays set and opaque in the frame of the
-//! move. A slot of the chest names its item under the pointer.
+//! move. A slot of the chest names its item under the pointer, and a hotbar slot of the pack shows
+//! its key.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::asset::AssetPlugin;
@@ -99,4 +100,21 @@ fn a_chest_slot_names_its_item() {
     let full = ui_keep::drawn(Spot::Chest(0), seen).face.tip;
     assert!(full.starts_with("Wood plank x40"), "{full}");
     assert_eq!(ui_keep::drawn(Spot::Chest(1), seen).face.tip, "");
+}
+
+/// On the chest screen a hotbar slot of the pack shows its number key and the held one the
+/// accent bar along its foot, as on the pack screen; a storage slot shows neither.
+#[test]
+fn hotbar_slots_show_their_keys_on_the_chest_screen() {
+    let mut pack = Pack::default();
+    pack.bar.held = 2;
+    let place = Place {
+        gravity: 9.81,
+        air: 1.225,
+    };
+    let face = |idx: usize| ui_keep::drawn(Spot::Pack(idx), (None, &pack, &place, None)).face;
+    assert_eq!((face(0).number, face(0).mark), (Some(0), false));
+    assert_eq!((face(2).number, face(2).mark), (Some(2), true));
+    let stored = face(BAR_SLOTS);
+    assert_eq!((stored.number, stored.mark), (None, false));
 }

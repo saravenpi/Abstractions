@@ -1,12 +1,13 @@
 //! A ship left in the air of the planet the robot walks on is boarded from the ground with the
-//! right mouse button while nothing is aimed at, and only with an empty hand: with a gun in the
-//! hand that button aims the gun, so boarding is neither offered nor done.
+//! right mouse button while nothing is aimed at, and only while the hand holds nothing that takes
+//! that button: with a gun in the hand it aims the gun, so boarding is neither offered nor done;
+//! stones in the hand leave it free.
 
 use super::leaving::tap_board;
 use super::rig::Game;
 use crate::craft::Pack;
 use crate::craft::gun::GunKind;
-use crate::craft::matter::Mineral;
+use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::SlotEntry;
 use crate::home::Base;
 use crate::player::{Interact, Verb, place};
@@ -35,6 +36,15 @@ fn gun(game: &mut Game) -> Option<SlotEntry> {
     pack.grid[kept].take()
 }
 
+/// Returns a stack of sixteen basalt stones, which take no mouse button.
+fn stones() -> Option<SlotEntry> {
+    Some(SlotEntry::Stack {
+        stuff: Stuff::Mineral(Mineral::Basalt),
+        material: Mineral::Basalt.material(),
+        count: 16,
+    })
+}
+
 /// Leaves the ship hanging in the air over where it stood, and stands the robot 30 m from the
 /// base, looking away from it, with nothing to aim at.
 fn adrift(game: &mut Game) {
@@ -57,9 +67,9 @@ fn offered(game: &Game) -> bool {
 }
 
 /// With a gun in hand the ship left in the air is not offered and a right click leaves the robot
-/// on its feet; with the hand emptied, boarding is offered and the same click seats the robot.
+/// on its feet; with stones in the hand boarding is offered, and the same click seats the robot.
 #[test]
-fn a_ship_left_aloft_is_boarded_with_an_empty_hand_only() {
+fn a_ship_left_aloft_is_boarded_with_a_free_right_button_only() {
     let mut game = Game::full("adrift");
     game.start("Adrift", None);
     game.until("the player to stand", 300, |game| game.walker().grounded);
@@ -71,9 +81,9 @@ fn a_ship_left_aloft_is_boarded_with_an_empty_hand_only() {
     assert!(!offered(&game), "boarding offered with a gun in hand");
     tap_board(&mut game);
     assert_eq!(game.get::<Location>().travel, Travel::OnFoot);
-    hold(&mut game, None);
+    hold(&mut game, stones());
     game.step(10);
-    assert!(offered(&game), "boarding not offered with an empty hand");
+    assert!(offered(&game), "boarding not offered with stones in hand");
     tap_board(&mut game);
     assert_eq!(game.get::<Location>().travel, Travel::InShip);
 }

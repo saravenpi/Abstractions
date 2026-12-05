@@ -110,25 +110,35 @@ fn corner(left: Val, right: Val, bottom: Val) -> Node {
     }
 }
 
-/// Spawns the marks of a cell: the number key `number` of a hotbar slot and the accent bar along
-/// the foot of the held one, `mark`. A chosen cell has no mark: its fill tells it.
-fn marks(cell: &mut ChildSpawner, (number, mark): (Option<usize>, bool)) {
+/// Spawns the marks of a cell: the accent bar down the side of a `chosen` one, the key `number`
+/// of a hotbar slot and the accent bar along the foot of the held one, `held`.
+fn marks(cell: &mut ChildSpawner, (number, held): (Option<usize>, bool), chosen: bool) {
+    if chosen {
+        let bar = Node {
+            width: px(theme::S1),
+            top: px(theme::RADIUS_S),
+            ..corner(px(0), auto(), px(theme::RADIUS_S))
+        };
+        cell.spawn((bar, BackgroundColor(theme::ACCENT)));
+    }
     if let Some(at) = number {
         cell.spawn(slots::number(at));
     }
-    if mark {
+    if held {
         cell.spawn(slots::mark());
     }
 }
 
-/// Spawns what `face` shows inside a cell, with its marks drawn last, over the picture.
-fn fill(cell: &mut ChildSpawner, face: Face) {
+/// Spawns what `face` shows inside a cell, with the marks of a `chosen` one drawn over the
+/// picture and under the corner words.
+fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
     let marked = (face.number, face.mark);
     if let Some(item) = face.preview {
         cell.spawn(preview_badge(item, CELL - theme::S3, false));
     } else if let Some(tag) = face.tag {
         cell.spawn(text(tag, Role::Small, theme::TEXT_2));
     }
+    marks(cell, marked, chosen);
     if let Some((words, color)) = face.badge {
         let words = text(words, Role::Small, color);
         let at = corner(auto(), px(theme::S1), px(0));
@@ -138,7 +148,6 @@ fn fill(cell: &mut ChildSpawner, face: Face) {
         let at = corner(px(theme::S1), auto(), px(theme::S1));
         cell.spawn((at, children![wear_bar(CELL - theme::S2, worn)]));
     }
-    marks(cell, marked);
 }
 
 /// A cell at `spot` that shows `face`: a rounded square on the raised glass of a slot, full or
@@ -160,7 +169,7 @@ pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
         face: face.clone(),
         chosen,
     };
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face));
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
     (
         (spot, drawn),
         look,
@@ -180,7 +189,7 @@ pub fn redraw(commands: &mut Commands, cell: Entity, drawn: &mut Drawn, next: Dr
     }
     let Drawn { face, chosen } = next.clone();
     let tip = TipText(face.tip.clone());
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face));
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
     let mut held = commands.entity(cell);
     held.despawn_children();
     held.insert((tip, Selected(chosen), Children::spawn(spawn)));

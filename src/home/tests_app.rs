@@ -67,9 +67,9 @@ fn assert_whole(world: &mut World) {
     let (_, transform, _, children) = roots.single(world).expect("one base");
     assert!(transform.translation.length() < 1e-3);
     assert!(transform.rotation.angle_between(Quat::IDENTITY) < 1e-4);
-    assert_eq!(children.len(), 2 + Glow::ALL.len() + 6 + 3);
-    assert_eq!(count::<Lamp>(world), 10);
-    assert_eq!(count::<PointLight>(world), 10);
+    assert_eq!(children.len(), 2 + Glow::ALL.len() + 7 + 3);
+    assert_eq!(count::<Lamp>(world), 11);
+    assert_eq!(count::<PointLight>(world), 11);
     assert_eq!(count::<Glow>(world), Glow::ALL.len());
     let mut rooms = world.query::<(&Inside, &Children)>();
     let inside = rooms.single(world).expect("one inside").1.len();

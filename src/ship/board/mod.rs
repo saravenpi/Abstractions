@@ -75,7 +75,8 @@ pub struct Dock<'w, 's> {
     fleet: Option<ResMut<'w, Fleet>>,
     /// The thing the robot aims at: the local ship is boarded only while it is aimed at.
     aim: Res<'w, Aimed>,
-    /// What the hand holds: a ship left in the air is boarded only with an empty hand.
+    /// What the hand holds: a ship left in the air is boarded only while the hand holds nothing
+    /// that takes the right mouse button.
     pack: Option<Res<'w, Pack>>,
 }
 

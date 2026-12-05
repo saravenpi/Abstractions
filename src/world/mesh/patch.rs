@@ -49,6 +49,7 @@ impl Patch {
     }
 
     /// Returns the two triangles of every cell as indices into [`Patch::positions`].
+    #[cfg(test)]
     pub fn triangles(&self) -> Vec<[u32; 3]> {
         self.triangles_kept(|_, _, _| true)
     }

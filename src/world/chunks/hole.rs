@@ -26,7 +26,7 @@ pub(super) fn drawn_mesh(
     if dug {
         let frame = Embedding::of(terrain, coord).frame();
         mods.digs
-            .tint_mesh(&mut mesh, mods.planet, &frame, terrain.globe().radius());
+            .tint_mesh(&mut mesh, mods.planet, &frame, terrain.globe());
     }
     mesh
 }

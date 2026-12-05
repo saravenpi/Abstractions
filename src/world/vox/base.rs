@@ -103,7 +103,8 @@ impl Base {
 
     /// Returns the colour lookup a triangle of material `stuff` whose middle lies at `(x, z)` cells is
     /// drawn with. Dug ground, soil or stone, that a vein crosses takes `vein`, the linear colour of the
-    /// mineral and its share; the undug top never does.
+    /// mineral and its share; the top never does: a crater floor shows the vein it lays bare through
+    /// the paint of the region.
     pub fn colour(&self, stuff: u8, (x, z): (f32, f32), vein: Option<([f32; 3], f32)>) -> [f32; 2] {
         match vein.filter(|_| stuff != matter::TOP) {
             Some((tone, share)) => self.paint.veined(stuff, tone, share),

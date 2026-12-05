@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Bared rock no longer looks like water. The rock a pit, a tunnel wall or a level cut lays bare under the soil is a warm dark grey-brown on every world, where it was a dark blue-grey that read as teal under the sky. Veins still show as bands of their mineral's colour in it. Open rock on the surface is unchanged.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

@@ -5,7 +5,7 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tools::{mark, tools};
+use super::tools::{gear, mark, tools};
 use crate::craft::Pack;
 use crate::menus::{MarkerKind, MarkerPlace, Markers};
 use crate::universe::{BodyId, Universe};
@@ -49,4 +49,34 @@ fn a_tool_out_in_the_world_is_marked_until_it_is_back() {
         .run_system_once(tools)
         .expect("the markers run");
     assert_eq!(count(&app), 0);
+}
+
+/// The cache of a destroyed robot is marked where it lies, as "Your gear", with the marker of a
+/// tool that is out, and its marker goes once the cache is taken back.
+#[test]
+fn the_cache_of_a_fall_is_marked_until_it_is_taken_back() {
+    use crate::craft::fall::{Cache, Left};
+    let cache = Cache {
+        at: [4.0, 5.0, 6.0],
+        ..Cache::default()
+    };
+    let marker = gear(&cache);
+    assert_eq!(
+        (marker.kind, marker.label.as_str()),
+        (MarkerKind::Tool, "Your gear")
+    );
+    let at = DVec3::new(4.0, 5.0, 6.0);
+    assert_eq!(marker.place, MarkerPlace::Body(BodyId::default(), at));
+    let mut app = App::new();
+    app.init_resource::<Markers>()
+        .insert_resource(Left(Some(cache)));
+    app.world_mut()
+        .run_system_once(tools)
+        .expect("the markers run");
+    assert_eq!(app.world().resource::<Markers>().0.len(), 1);
+    app.world_mut().resource_mut::<Left>().0 = None;
+    app.world_mut()
+        .run_system_once(tools)
+        .expect("the markers run");
+    assert!(app.world().resource::<Markers>().0.is_empty());
 }

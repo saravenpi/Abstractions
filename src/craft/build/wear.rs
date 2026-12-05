@@ -13,6 +13,10 @@ use super::swing::Swing;
 use super::tune::{BIND_SHARE, BIND_SHEAR, CONTACT, FIT_SHEAR, SOCKET, SWING_ARC, WEAR_POWER};
 use crate::craft::matter::Material;
 
+/// Whether wear has an effect yet. The blows are counted on the joints of every tool, but nothing
+/// weakens or breaks from them, so the pack and the hotbar show no condition while this is false.
+pub const WEAR_BITES: bool = false;
+
 /// A place where a build can fail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Joint {

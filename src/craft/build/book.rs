@@ -27,6 +27,9 @@ pub struct Book {
     /// True once the book was first filled from the pack: what the pack held before, a kit or a
     /// world saved before the book, is learnt without a word.
     pub opened: bool,
+    /// The minerals that take a pickaxe to break whose first find in this world was told. A file
+    /// from before 0.18 has none.
+    pub veins: Vec<Mineral>,
 }
 
 impl Book {

@@ -78,3 +78,32 @@ fn real_parts_give_tissue() {
     };
     assert!(harvest(&life, seed, none, None).is_none());
 }
+
+/// A cut that fits is told as a gain that counts up, with its grade under it, and a small one in
+/// grams; a cut the pack has no slot for is not lost: all of it comes back to be laid on the
+/// ground, with a warning whose title fits one line.
+#[test]
+fn a_cut_is_told_and_what_the_pack_refuses_is_kept() {
+    use crate::craft::stage::tissue;
+    use crate::ui::Weight;
+    let hide = tissue(Class::Hide, 2, 0.8);
+    let mut pack = Pack::default();
+    let (kept, rest) = told::stowed(&mut pack, hide, f32::INFINITY);
+    assert!(kept > 0.0 && rest.is_none());
+    let gain = told::gained(&hide, 0.8);
+    assert_eq!(gain.title, "Hide +0.8 kg");
+    assert_eq!(gain.detail.as_deref(), Some("Clean grade"));
+    assert_eq!(told::gained(&hide, 0.04).title, "Hide +40 g");
+    let (kept, rest) = told::stowed(&mut pack, hide, 0.0);
+    assert_eq!(kept, 0.0);
+    assert_eq!(rest.map(|rest| rest.mass), Some(0.8));
+    let warn = told::refused(&hide, true);
+    assert_eq!(
+        (warn.title.as_str(), warn.weight),
+        ("Pack full", Weight::Warn)
+    );
+    assert!(
+        warn.detail
+            .is_some_and(|detail| detail.contains("on the ground"))
+    );
+}

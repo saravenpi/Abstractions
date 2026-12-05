@@ -10,6 +10,7 @@
 //! the server to say the part is this player's.
 
 mod claim;
+mod told;
 mod tune;
 
 #[cfg(test)]
@@ -22,10 +23,13 @@ pub use claim::Claims;
 use bevy::prelude::*;
 
 use crate::craft::build::Intent;
+use crate::craft::ground::Spill;
 use crate::craft::matter::{Class, Grade, Stuff, Treatments, material};
 use crate::craft::pack::{Burden, Pack, Stack};
 use crate::craft::wield::Held;
 use crate::life::Life;
+use crate::player::Player;
+use crate::ui::Toast;
 use crate::world::Terrain;
 use tune::{BLUNT, FILL, RUINED, SKIN};
 
@@ -124,23 +128,36 @@ pub(crate) fn tool(held: &Held) -> Option<Tool> {
 }
 
 /// Answers every [`Harvest`] with the held tool, from the life underfoot, into the pack as far as
-/// the robot can carry it.
+/// the robot can carry it. A toast says what each cut gave; what the pack cannot take is laid on
+/// the ground at the feet of the robot as a heap, and a toast warns of it.
 pub(crate) fn reap(
     mut asked: MessageReader<Harvest>,
     (terrain, held): (Option<Res<Terrain>>, Res<Held>),
-    burden: Res<Burden>,
-    mut pack: ResMut<Pack>,
+    (burden, mut pack): (Res<Burden>, ResMut<Pack>),
+    robot: Query<&GlobalTransform, With<Player>>,
+    (mut spills, mut toasts): (Option<MessageWriter<Spill>>, Option<MessageWriter<Toast>>),
 ) {
     let Some(terrain) = terrain else {
         asked.clear();
         return;
     };
+    let feet = robot.single().ok().map(GlobalTransform::translation);
     let mut room = burden.room();
     for Harvest(cut) in asked.read() {
         let life = terrain.globe().life();
         let Some(stack) = life.and_then(|l| harvest(l, terrain.seed(), *cut, tool(&held))) else {
             continue;
         };
-        room -= pack.stow(stack, room);
+        let (kept, rest) = told::stowed(&mut pack, stack, room);
+        room -= kept;
+        let gain = (kept > 0.0).then(|| told::gained(&stack, kept));
+        let spot = rest.zip(feet).zip(spills.as_mut());
+        let warn = rest.map(|rest| told::refused(&rest, spot.is_some()));
+        if let Some(((stack, at), spills)) = spot {
+            spills.write(Spill { at, stack });
+        }
+        if let Some(toasts) = toasts.as_mut() {
+            toasts.write_batch(gain.into_iter().chain(warn));
+        }
     }
 }

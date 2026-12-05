@@ -60,13 +60,15 @@ fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Stati
 /// Spawns what a holder of the Craft tab or the guide shows under `parent`: the recipe catalog.
 /// The guide ends its panel with where to make the recipe, not with Make.
 fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (_, pack, bench, _, (station, record)) = seen;
+    let (_, pack, bench, place, (station, record)) = seen;
     let on_guide = bench.pane == Pane::Recipes;
     match holder {
         Holder::Categories => pills(parent, bench, station),
         Holder::Recipes => shelf::recipe_list(parent, pack, (bench, station)),
         Holder::Recipe => catalog_panel::recipe_head(parent, pack, (bench, station)),
-        Holder::Needs => catalog_panel::recipe_needs(parent, (pack, bench, station), record),
+        Holder::Needs => {
+            catalog_panel::recipe_needs(parent, (pack, bench, station), (record, place))
+        }
         Holder::Craft if on_guide => guide::deeds(parent, pack, (bench, station)),
         Holder::Craft => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
         _ => {}

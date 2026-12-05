@@ -1,11 +1,12 @@
 //! The recipe panel of the Craft tab and of the Recipes guide, beside the shelf: the picture and
-//! the name of the chosen recipe at the top, what it is and what it needs in the middle, each
+//! the name of the chosen recipe at the top, what it is, gives and needs in the middle, each
 //! ingredient with how many the pack has of how many it takes, and on Craft the buttons that make
 //! one, five or all of it at the bottom, each with its key. The guide has its own bottom, `guide`.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
+use super::catalog_result::{result, takes_ore};
 use super::catalog_ui::{filtered_recipes, output_preview};
 use super::click::Press;
 use super::keys::{Bind, ORE_KEY, RECIPE_BINDS};
@@ -13,6 +14,7 @@ use super::link::{hint_row, track_button};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::turn::Turning;
+use crate::craft::build::Place;
 use crate::craft::build::catalog::{Blueprint, IngredientNeed};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::catalog_ore::made_of;
@@ -158,16 +160,18 @@ pub fn recipe_head(
 }
 
 /// Spawns the middle of the recipe panel, which scrolls when it is long: what the chosen recipe
-/// is, the ore it is made of when it takes one, and every ingredient it needs.
+/// is, the ore it is made of when it takes one, what it gives made of that ore at `place`, and
+/// every ingredient it needs.
 pub fn recipe_needs(
     parent: &mut ChildSpawnerCommands,
     (pack, bench, station): (&Pack, &Bench, Option<Station>),
-    record: Option<&PlanetRecord>,
+    (record, place): (Option<&PlanetRecord>, &Place),
 ) {
     let Some(bp) = chosen(pack, bench, station) else {
         return;
     };
     let mineral = bench.bullet_mineral;
+    let made = made_of(bp, pack, mineral);
     let column = Node {
         width: percent(100),
         flex_shrink: 0.0,
@@ -175,17 +179,12 @@ pub fn recipe_needs(
         row_gap: px(theme::S2),
         ..default()
     };
-    let ores = bp.inputs.iter().any(|i| {
-        matches!(
-            i.need,
-            IngredientNeed::ChosenMineral | IngredientNeed::AnyMineral { .. }
-        )
-    });
     parent.spawn(column).with_children(|col| {
         col.spawn(text(bp.summary, Role::Small, theme::TEXT_2));
-        if ores {
-            col.spawn(ore_button(made_of(bp, pack, mineral)));
+        if takes_ore(bp) {
+            col.spawn(ore_button(made));
         }
+        result(col, bp, made, place);
         col.spawn(label("Requirements", Role::Small, Tone::Muted));
         for ing in bp.inputs {
             ingredient_row(col, ing.need, ing.count, (pack, mineral, record));

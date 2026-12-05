@@ -36,6 +36,12 @@ pub const FOOT_MIN_KG: f32 = 150.0;
 /// How much farther a stomp of the ground reaches than a footfall of the same animal.
 pub const QUAKE_REACH: f32 = 4.0;
 
+/// Reach of a tree that falls: heard across a clearing, well past a blow of the axe.
+pub const FELL_REACH: f32 = 30.0;
+
+/// Height of a person in metres, the size 1 the height of a tree is measured against.
+pub const PERSON_M: f32 = 1.8;
+
 /// Longest reach of anything here: past it a sound gains no more range.
 pub const REACH_MAX: f32 = 80.0;
 

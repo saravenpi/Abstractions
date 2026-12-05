@@ -1,6 +1,8 @@
-//! The numbers a player compares tools by, and the four bars the details of a tool draw from them.
+//! The numbers a player compares tools by, the four bars the details of a tool draw from them, and
+//! the bars of an armour piece.
 
-use super::tune::{FULL_DEPTH, FULL_MASS, FULL_REACH, FULL_SPEED};
+use super::tune::{FULL_DEFENSE, FULL_DEPTH, FULL_MASS, FULL_REACH, FULL_SHIELD, FULL_SPEED};
+use crate::craft::armor::Armor;
 use crate::craft::build::{Build, Intent, Place, blow, lives, mass, reference, strike, swing};
 use crate::ui::units::fixed;
 
@@ -90,4 +92,23 @@ pub fn gauges(sheet: &Sheet, intent: Intent) -> [Gauge; 4] {
             value: format!("{} m/s", fixed(sheet.speed, 1)),
         },
     ]
+}
+
+/// Returns the bars of the armour piece `armor`: its defense in percent of a blow, and its shield
+/// in joules when it has one.
+pub fn armor_gauges(armor: &Armor) -> Vec<Gauge> {
+    let (defense, shield) = (armor.defense(), armor.shield_joules());
+    let mut bars = vec![Gauge {
+        label: "Defense",
+        share: share(defense, FULL_DEFENSE),
+        value: format!("{}%", (defense * 100.0).round() as u32),
+    }];
+    if shield > 0.0 {
+        bars.push(Gauge {
+            label: "Shield",
+            share: share(shield, FULL_SHIELD),
+            value: format!("{} J", shield.round() as u32),
+        });
+    }
+    bars
 }

@@ -41,6 +41,7 @@ mod boss_told;
 mod brace;
 mod brace_moves;
 mod carve;
+mod downed;
 mod fight;
 mod foe;
 mod force;
@@ -200,6 +201,7 @@ pub(super) fn plugin(app: &mut App) {
 /// staggers the animal. The phases of their attacks are told where the attacks run.
 fn phases(app: &mut App) {
     rest::plugin(app);
+    downed::plugin(app);
     app.add_message::<crate::combat::Hit>()
         .add_message::<crate::combat::Evade>()
         .add_message::<crate::combat::Swing>()

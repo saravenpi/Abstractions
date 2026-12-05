@@ -121,9 +121,14 @@ fn room_of(size: f32) -> Node {
     }
 }
 
-/// Returns a wear bar `width` pixels wide, filled with what is left of a tool `worn` 0 to 1.
+/// Returns a wear bar `width` pixels wide, filled with what is left of a tool `worn` 0 to 1. It
+/// takes no room and draws nothing while wear does nothing, see [`super::worn`].
 pub fn wear_bar(width: f32, worn: f32) -> impl Bundle {
-    meter(width, 1.0 - worn)
+    let node = Node {
+        display: super::worn::display(),
+        ..default()
+    };
+    (node, children![meter(width, 1.0 - worn)])
 }
 
 /// The pictures to draw or to size again: new ones, and those whose layout changed.

@@ -77,7 +77,7 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     let glow = MeshMaterial3d(s.materials.add(props::glow_material(built.glow)));
     s.commands
         .spawn((flora, glow, Transform::default(), ChildOf(root)));
-    lights::spawn_cave_lights(&mut s.commands, &built.plan, root);
+    lights::spawn_cave_lights(&mut s.commands, &built.plan, &built.lamps, root);
     let stores = (&mut *s.meshes, &mut *s.active, &mut *s.materials);
     minerals::spawn_cave_minerals(&mut s.commands, built.nodes, stores, (&s.taken, root));
     s.commands.entity(root).insert(Cavern(built.plan));

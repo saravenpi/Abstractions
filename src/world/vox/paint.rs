@@ -1,6 +1,6 @@
 //! The colours of dug ground: the top takes, cell by cell, the colour the land has there, with the crater
 //! tint and the bared vein a chunk gives each triangle, and the ground under it is soil, then the stone
-//! of the planet.
+//! of the planet in the warm grey of bared rock.
 
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ use super::brick::matter;
 use super::key::{RegionKey, dir, point};
 use super::tune::CELL;
 use crate::world::colormap;
-use crate::world::digs::{crater, veined};
+use crate::world::digs::{bedrock, crater, veined};
 use crate::world::mesh::leaf_coord;
 use crate::world::rocks::Vein;
 use crate::world::shapes::srgb;
@@ -30,7 +30,7 @@ pub struct Paint {
     tops: Vec<[[f32; 2]; 2]>,
     /// The colour of soil.
     soil: [f32; 2],
-    /// The colour of the stone of the planet.
+    /// The colour of the stone of the planet as a dig lays it bare: the warm grey of [`bedrock`].
     stone: [f32; 2],
     /// The linear colours of soil and of stone, which a vein is mixed into.
     bare: [[f32; 4]; 2],
@@ -132,9 +132,11 @@ pub fn paint(globe: &Arc<Globe>, key: RegionKey, (land, dug): Ground) -> Paint {
     };
     let tops = cells.map(tinted_pair).collect();
     let way = dir(key, globe.leaf_level(), 64.0, 64.0);
-    let rock = globe
-        .lands()
-        .rgb(Surface::Rock, globe.biome(way), land(32.0, 32.0));
+    let rock = bedrock(
+        globe
+            .lands()
+            .rgb(Surface::Rock, globe.biome(way), land(32.0, 32.0)),
+    );
     Paint {
         tops,
         soil: lookup(SOIL_RGB),

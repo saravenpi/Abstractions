@@ -15,6 +15,7 @@ pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
 pub(crate) mod split;
+pub(crate) mod stance;
 pub mod strike;
 pub mod tier;
 pub mod tune;

@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::pick::limit::{BASE_MARGIN, CAVE_WORDS, MOUTH_WORDS, guarded, kept, sealed};
 use super::pick::limit::{depth_refusal, refusal};
+use super::pick::stance::{gated, rises};
 use super::pick::tier::{dig_depth_limit, mineral_tier};
 use crate::craft::matter::Mineral;
 use crate::home::{Base, FOOTPRINT};
@@ -45,6 +46,30 @@ fn a_dig_at_the_limit_is_refused_for_depth_and_siderite_for_hardness() {
     );
     assert_eq!(refusal(1.0, 1, copper), None);
     assert_eq!(refusal(100.0, 5, mineral_tier(Mineral::Lonsdaleite)), None);
+}
+
+/// A robot at the bottom of a 3 m shaft with bare hands digs the wall above its soles, whatever the
+/// depth, and not the floor or the foot of the wall: a dig rises when the whole hole it carves, 0.6 m
+/// around the blow of a hand, lies at or above the soles. With no robot the gate holds.
+#[test]
+fn bare_hands_dig_upward_out_of_a_shaft() {
+    let (ground, hand) = (6_000_000.0_f64, 0.48);
+    let soles = Some(ground - 3.0);
+    let face = |over: f64| DVec3::Y * (ground - 3.0 + over);
+    let told = |over: f64, soles: Option<f64>| {
+        let deep = (3.0 - over) as f32;
+        refusal(gated(deep, (face(over), hand), soles), 0, 0)
+    };
+    assert_eq!(told(1.0, soles), None);
+    assert_eq!(told(0.7, soles), None);
+    assert_eq!(told(0.5, soles), Some(depth_refusal(0)));
+    assert_eq!(told(0.0, soles), Some(depth_refusal(0)));
+    assert_eq!(told(-0.2, soles), Some(depth_refusal(0)));
+    assert_eq!(told(1.0, None), Some(depth_refusal(0)));
+    assert!(rises(ground, 0.85, Some(ground - 1.1)) && !rises(ground, 0.85, Some(ground - 1.0)));
+    let siderite = mineral_tier(Mineral::Siderite);
+    let hard = refusal(gated(2.0, (face(1.0), hand), soles), 0, siderite);
+    assert!(hard.is_some_and(|line| line.starts_with("Too hard!")));
 }
 
 /// The ground of the base and six metres around it may not be dug; the ground past it, the same place

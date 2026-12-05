@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use super::super::dig::dig_power;
 use super::super::limit::{kept, refusal};
 use super::super::mode::Gauge;
+use super::super::stance::{Stance, gated};
 use super::super::strike::struck;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
@@ -47,9 +48,14 @@ struct Met {
 }
 
 /// Returns what a blow of `held` at `at` meets on the ground of `scene`, or nothing when the dig is
-/// refused there: too deep for the pick, a stone too hard for it, the ground of the base or the
-/// rock of a cave.
-fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -> Option<Met> {
+/// refused there: too deep for the pick, unless it rises from soles that stand `soles` metres from
+/// the centre of the planet, a stone too hard for it, the ground of the base or the rock of a cave.
+fn met(
+    at: Vec3,
+    (terrain, location, anchor, digs, base): &Scene,
+    held: &Held,
+    soles: Option<f64>,
+) -> Option<Met> {
     let globe = terrain.globe();
     let frame = anchor.to_frame(at);
     let whole = kept(base.as_deref(), (&**terrain, location.body), frame);
@@ -58,7 +64,8 @@ fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -
     let hit = struck(globe, digs, (location.body, frame), reach);
     let (depth, mineral) = (hit.deep, hit.mineral);
     let (have, need) = (tool_tier(held), mineral_tier(mineral));
-    refusal(depth, have, need).is_none().then_some(())?;
+    let gate = gated(depth, (frame, reach), soles);
+    refusal(gate, have, need).is_none().then_some(())?;
     let outer = match depth < SOIL_DEPTH {
         true => Outer::Soil,
         false => outer_of(mineral),
@@ -74,9 +81,15 @@ fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -
 
 /// Returns what a blow of `held` at `at` meets on the ground of `scene`, with the blows the face
 /// takes in the mode of the dig and whether the last of them digs, as `gauge` reads them. Nothing
-/// when the dig is refused, there or anywhere a block or a level cut reaches.
-fn judged(at: Vec3, scene: &Scene, held: &Held, gauge: &Gauge) -> Option<(Met, (u8, bool))> {
-    let met = met(at, scene, held)?;
+/// when the dig is refused, there or anywhere a block or a level cut reaches. The depth gate is
+/// read against the soles of the robot of `stance`.
+fn judged(
+    at: Vec3,
+    scene: &Scene,
+    held: &Held,
+    (gauge, stance): (&Gauge, &Stance),
+) -> Option<(Met, (u8, bool))> {
+    let met = met(at, scene, held, stance.soles(&scene.2))?;
     let ground = (&**scene.0.globe(), scene.1.body);
     let blows = gauge.judged(held, ground, &scene.3, (met.at, met.need))?;
     Some((met, blows))
@@ -113,7 +126,7 @@ type Told<'w> = (
 pub(crate) fn face(
     (mut cursor, mut landed): (Local<MessageCursor<Foraged>>, Local<Vec<Vec3>>),
     mut foraged: ResMut<Messages<Foraged>>,
-    (scene, held, gauge): (Scene, Res<Held>, Gauge),
+    (scene, held, gauge, stance): (Scene, Res<Held>, Gauge, Stance),
     (mut crack, mut hewn, mut sounds): Told,
 ) {
     landed.clear();
@@ -128,7 +141,7 @@ pub(crate) fn face(
             target: HarvestTarget::Ground,
             at,
         };
-        let Some((met, (need, digs))) = judged(at, &scene, &held, &gauge) else {
+        let Some((met, (need, digs))) = judged(at, &scene, &held, (&gauge, &stance)) else {
             foraged.write(dig);
             continue;
         };

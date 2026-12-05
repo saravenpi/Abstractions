@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::limit::{kept, refusal, sealed};
 use super::mode::{Shaping, thud};
+use super::stance::{Stance, gated};
 use super::strike::{host, struck};
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
 use super::tunnel::tunnel;
@@ -90,10 +91,12 @@ pub(super) fn reject_dig(
 
 /// Digs the ground at `at`: a deep dig carves a voxel region, any other stamps one crater, whose
 /// direction is rounded to the `f32` the network carries so every player holds the same stamp. Ground
-/// dug to its cap refuses the dig and says why, and so does a deep dig beside a cave mouth. Spills
-/// the stone the blow struck, as [`struck`] reads it, on the ground as a heap.
+/// dug to its cap refuses the dig and says why, and so does a deep dig beside a cave mouth. The depth
+/// gate of the pick is lifted for a dig that rises from soles `soles` metres from the centre of the
+/// planet, see [`gated`]. Spills the stone the blow struck, as [`struck`] reads it, on the ground as
+/// a heap.
 pub(super) fn dig_ground(
-    at: Vec3,
+    (at, soles): (Vec3, Option<f64>),
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
     (spills, digs, vox): (&mut MessageWriter<Spill>, &mut Digs, Option<&mut Vox>),
     (dug_tx, sounds, flings, notice): (
@@ -105,13 +108,13 @@ pub(super) fn dig_ground(
 ) {
     let (depth, want_chunks) = dig_power(breaker(held));
     let pos_m = anchor.to_frame(at);
-    let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
     let hit = struck(globe, digs, (location.body, pos_m), depth);
     let (deep, mineral) = (hit.deep, hit.mineral);
     let near_mouth = || sealed(terrain, pos_m, deep + depth > START_DEPTH).map(str::to_string);
-    let barred = refusal(deep, tool_tier(held), mineral_tier(mineral)).or_else(near_mouth);
+    let gate = gated(deep, (pos_m, depth), soles);
+    let barred = refusal(gate, tool_tier(held), mineral_tier(mineral)).or_else(near_mouth);
     if let Some(line) = barred {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
@@ -126,7 +129,7 @@ pub(super) fn dig_ground(
     if carved != Ok(true) {
         let stamp = DigStamp {
             planet: location.body,
-            dir: dir.as_vec3().as_dvec3().to_array(),
+            dir: pos_m.normalize_or(DVec3::Y).as_vec3().as_dvec3().to_array(),
             radius: DIG_RADIUS,
             depth,
         };
@@ -160,7 +163,8 @@ fn refuse_kept(
 
 /// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base, on the rock of a
 /// cave or, for a dig that carves, beside a cave mouth is refused; a pick or a hammer in block or
-/// level mode makes its shaped dig, anything else digs freeform.
+/// level mode makes its shaped dig, anything else digs freeform, whatever the depth when it rises
+/// from the soles of the robot.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
@@ -171,7 +175,7 @@ pub(crate) fn handle_dig(
         MessageWriter<Fling>,
         ResMut<Notice>,
     ),
-    (mut shaping, base): (Shaping, Option<Res<Base>>),
+    (mut shaping, base, stance): (Shaping, Option<Res<Base>>, Stance),
 ) {
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
@@ -194,7 +198,7 @@ pub(crate) fn handle_dig(
                 continue;
             }
             dig_ground(
-                ev.at,
+                (ev.at, stance.soles(&anchor)),
                 scene,
                 (&mut spills, &mut digs, vox.as_deref_mut()),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),

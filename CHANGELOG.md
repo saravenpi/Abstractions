@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- A robot in a pit can always dig its way up. The depth limit of bare hands or of a pick stops a dig that goes down, and no longer one that rises: a freeform dig whose whole hole lies at or above your feet is made whatever the depth, so a robot at the bottom of a shaft with no pick cuts steps into the wall and climbs out. With bare hands that is a blow on the wall from about knee height up. A stone too hard for the tool is still refused, and block and level digs keep the limit.
 - A crystal in a dug wall and a mineral node of a cave give 5 kg of ore, about twenty pieces, and are gone. They gave up to 20 kg, most of a pack from one find. Rocks on the surface still give up to 20 kg. A node already mined in an older world keeps the size it had.
 - Siderite and corundum veins are more common: on the home world about one vein in sixteen at 2 m is siderite and one in twenty-six at 3.5 m is corundum, where they were one in forty and one in sixty. A vein holds one mineral for about 18 m, so the tunnel that finds the next pickaxe is a few hundred metres long, not close to a kilometre.
 - The journey step for copper says to dig until the prompt names a copper vein. It used to say copper lies 0.6 m down, as if under every spot: only about one dig in twenty strikes it.

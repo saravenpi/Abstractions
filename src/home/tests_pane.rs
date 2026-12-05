@@ -4,8 +4,8 @@ use bevy::color::Alpha;
 
 use super::works::pane;
 
-/// A pane glows warm, red over blue, and its glow shows through its alpha, which counts twice, at
-/// more than a fifth: enough to read as a lit room from the path.
+/// A pane glows warm, red over blue, and its glow shows through its alpha, which counts twice,
+/// between a tenth and a fifth: warm from the path, and thin enough to show the room behind.
 #[test]
 fn a_pane_shows_the_warm_light_of_its_room() {
     let pane = pane();

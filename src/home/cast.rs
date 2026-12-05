@@ -19,7 +19,7 @@ impl Glow {
     pub fn lamp(self) -> Option<(f32, f32)> {
         match self {
             Glow::Strip => Some((8_000.0, 6.0)),
-            Glow::Room => Some((9_000.0, 6.0)),
+            Glow::Room => Some((15_000.0, 6.0)),
             Glow::Post => Some((16_000.0, 12.0)),
             Glow::Repair => Some((1_500.0, 4.0)),
             Glow::Dock => Some((14_000.0, 7.0)),

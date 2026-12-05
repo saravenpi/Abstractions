@@ -1,11 +1,13 @@
-//! Soft archetypes. Amorphous: the slime blob and the stacked blob. Colonial: the members of a swarm,
-//! a drifting mote and a bead with feelers. The swarm is many of them.
+//! Soft archetypes. Amorphous: the slime blob and the mounded blob, whose lobes rise out of each
+//! other. Colonial: the members of a swarm, a drifting mote and a bead with feelers. The swarm is many
+//! of them.
 
 use bevy::math::Vec3;
 
 use super::frame::aim;
 use super::make::Make;
 use super::piece::piece;
+use super::tune::{LOBE, LOBE_AT};
 use super::{PartKind, ShapeKind};
 
 /// Number of amorphous archetypes.
@@ -17,7 +19,8 @@ pub const COLONIAL: u8 = 2;
 /// Longest swarm member in metres.
 const MEMBER: f32 = 0.12;
 
-/// Builds amorphous archetype `archetype`: 0 slime blob, 1 stacked blob.
+/// Builds amorphous archetype `archetype`: 0 slime blob, 1 mounded blob: one or two smaller lobes
+/// that rise out of the one under them and lean forward, as the body of a slug or a sea hare does.
 pub fn amorphous(m: &mut Make, archetype: u8) {
     let s = m.t.size;
     let extent = Vec3::new(s * m.t.round, 0.55 * s, 1.1 * s * m.t.round);
@@ -26,8 +29,8 @@ pub fn amorphous(m: &mut Make, archetype: u8) {
     if archetype % AMORPHOUS == 1 {
         let count = 1 + m.rng.below(2);
         for _ in 0..count {
-            let size = top.1 * 0.7;
-            let socket = Vec3::Y * (0.3 * top.1.y + 0.35 * size.y);
+            let size = top.1 * Vec3::from(LOBE);
+            let socket = Vec3::new(0.0, LOBE_AT.0 * top.1.y, -LOBE_AT.1 * top.1.z);
             let next = piece(PartKind::Blob, ShapeKind::Ball, size).at(socket);
             top = (m.kit.add(Some(top.0), next), size);
         }

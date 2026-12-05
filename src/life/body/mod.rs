@@ -38,7 +38,6 @@ pub use kit::MAX_PARTS;
 pub use loft::{Loft, Station};
 pub use paint::{soup, soup_toned, triangles};
 pub use rules::{Traits, gravity, lift, traits};
-pub use segmented::CRAWLER_PARTS;
 pub use sink::{depth, limb, root};
 pub use soup::{Face, Soup};
 

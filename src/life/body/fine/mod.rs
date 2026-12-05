@@ -8,6 +8,7 @@ mod antler;
 mod coat;
 mod eye;
 mod face;
+mod facet;
 mod far;
 mod forms;
 mod fur;
@@ -35,7 +36,6 @@ pub use sheet::Skin;
 
 use bevy::math::Vec3;
 
-use super::paint::soup_toned;
 use super::{Part, PartKind, ShapeKind};
 use crate::life::{Species, Tissue};
 use crate::universe::hash::child;
@@ -96,7 +96,7 @@ fn dress(species: &Species, index: usize, shells: bool) -> Option<Skin> {
     let mut coat = coat::Coat::of(&look, index, tissue);
     coat.shells = shells;
     let mut skin = match (part.kind, part.shape) {
-        (PartKind::Crystal, _) => Skin::facets(&soup_toned(part, tissue, accent(species, part))),
+        (PartKind::Crystal, _) => Skin::facets(&facet::crystal(&look, part, tissue)),
         (PartKind::Eye, _) => eye::ball(&look, index),
         (PartKind::Head, ShapeKind::Ball | ShapeKind::Block) => head::head(&look, index, &coat),
         (PartKind::Horn, ShapeKind::Spike) => horn::grow(&look, index, &coat),

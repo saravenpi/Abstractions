@@ -8,10 +8,12 @@ use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 use crate::universe::hash::Rng;
 
 mod anatomy;
+mod arthropod;
 mod attached;
 mod coat;
 mod cover;
 mod faces;
+mod facets;
 mod feet;
 mod fine;
 mod heads;

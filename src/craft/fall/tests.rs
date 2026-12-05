@@ -1,7 +1,7 @@
 //! Tests of the fall: the gear lands in the cache, keeps its mass and comes back.
 
 use super::show::{regain, regained};
-use super::{Cache, Left, fallen, leave};
+use super::{Cache, Left, leave};
 use crate::craft::Pack;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
@@ -70,7 +70,7 @@ fn geared() -> Pack {
 
 /// A fall takes the firearm, the worn armour and the worn backpack into the cache with the rest,
 /// and the cache gives them back: the helmet is worn again, the satchel is on the back, and
-/// nothing is left behind. The fall and the return each have a toast whose title fits one line.
+/// nothing is left behind. The return has a toast whose title fits one line.
 #[test]
 fn guns_armour_and_the_backpack_wait_in_the_cache_and_come_back() {
     let mut carried = geared();
@@ -90,10 +90,9 @@ fn guns_armour_and_the_backpack_wait_in_the_cache_and_come_back() {
     assert!(back.equipped_armor(ArmorSlot::Head).is_some());
     assert_eq!(back.backpack, Some(Bag::Satchel));
     assert!((back.mass() - mass).abs() < 1e-3);
-    for toast in [fallen(true), fallen(false), regained(true), regained(false)] {
+    for toast in [regained(true), regained(false)] {
         assert!(toast.title.chars().count() <= 28, "{}", toast.title);
     }
-    assert!(fallen(true).detail.is_some() && fallen(false).detail.is_none());
 }
 
 /// A pack with no free slot takes nothing it has no room for: the firearm stays in the cache,

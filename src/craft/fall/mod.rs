@@ -20,7 +20,6 @@ use crate::condition::{Condition, Respawn};
 use crate::home::Base;
 use crate::player::{Others, Player, berth};
 use crate::space::{Anchor, Frame};
-use crate::ui::{Icon, Toast, Weight};
 
 /// Run condition: the head or the torso of the robot is gone.
 fn destroyed(condition: Res<Condition>) -> bool {
@@ -44,35 +43,19 @@ pub fn leave(left: &mut Left, pack: &mut Pack, (body, at): (crate::universe::Bod
     left.0 = (!cache.pack.bare()).then_some(cache);
 }
 
-/// Returns the toast of a fall: the robot was destroyed, and where its gear is when it left a
-/// cache.
-pub fn fallen(cached: bool) -> Toast {
-    let toast = Toast::note(Icon::Danger, "Your robot was destroyed").weighing(Weight::Warn);
-    match cached {
-        true => toast.with_detail("Your gear waits where it fell"),
-        false => toast,
-    }
-}
-
 /// Replaces a destroyed robot with a spare one: the gear it carried goes into the cache where it
 /// fell, every part is whole again, and the body stands on the pad of the repair station of the
 /// base, or beside it when another player stands there, when the planet it fell on is the one the
-/// base stands on. A toast says so, once.
+/// base stands on. The death panel of [`crate::menus::death`] has said so already.
 pub(crate) fn wake(
     mut commands: Commands,
     (mut condition, mut pack, mut left): (ResMut<Condition>, ResMut<Pack>, ResMut<Left>),
     (anchor, base): (Res<Anchor>, Option<Res<Base>>),
     (player, others): (Query<&Transform, With<Player>>, Query<&Transform, Others>),
-    mut toasts: Option<MessageWriter<Toast>>,
 ) {
-    let mut cached = false;
     if let (Ok(body), Frame::Surface(planet)) = (player.single(), anchor.frame) {
         let at = anchor.to_frame(body.translation);
         leave(&mut left, &mut pack, (planet, at));
-        cached = left.0.is_some();
-    }
-    if let Some(toasts) = toasts.as_mut() {
-        toasts.write(fallen(cached));
     }
     *condition = Condition::default();
     let Some(base) = base.filter(|base| anchor.frame == Frame::Surface(base.body)) else {

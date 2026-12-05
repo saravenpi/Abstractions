@@ -48,7 +48,7 @@ use bevy::prelude::*;
 use self::stack::Stack;
 use crate::audio::{AudioCue, ChirpKind};
 use crate::computer::RouteStatus;
-use crate::condition::Condition;
+use crate::condition::{Condition, Respawn};
 use crate::craft::Pack;
 use crate::craft::build::Learnt;
 use crate::craft::ground::Note;
@@ -114,7 +114,8 @@ fn busy(stack: Res<Stack>) -> bool {
     !stack.idle()
 }
 
-/// Empties the stack for the world being entered.
+/// Empties the stack for the world being entered, or for the robot that rises again: what it was
+/// told before it fell is no longer true.
 fn clear(mut stack: ResMut<Stack>) {
     *stack = Stack::default();
 }
@@ -150,9 +151,11 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<PlayerLeft>()
         .add_message::<ShipEvent>()
         .add_message::<Learnt>()
+        .add_message::<Respawn>()
         .init_resource::<Stack>()
         .init_resource::<feed::Heard>()
         .add_systems(OnEnter(Screen::Gameplay), (clear, feed::reset))
+        .add_systems(Update, clear.run_if(on_message::<Respawn>).before(take))
         .add_systems(
             Update,
             (

@@ -1,7 +1,7 @@
 //! A ship left in the air of the planet the robot walks on is boarded from the ground with the
 //! right mouse button while nothing is aimed at, and only while the hand holds nothing that takes
-//! that button: with a gun in the hand it aims the gun, so boarding is neither offered nor done;
-//! stones in the hand leave it free.
+//! that button: with a gun or a drawn tool in the hand the button is theirs, so boarding is neither
+//! offered nor done; stones or a slung tool leave it free.
 
 use super::leaving::tap_board;
 use super::rig::Game;
@@ -86,4 +86,23 @@ fn a_ship_left_aloft_is_boarded_with_a_free_right_button_only() {
     assert!(offered(&game), "boarding not offered with stones in hand");
     tap_board(&mut game);
     assert_eq!(game.get::<Location>().travel, Travel::InShip);
+}
+
+/// A tool in the hand keeps the right mouse button only while it is drawn: slung on the back it
+/// strikes nothing, so a ship left in the air may still be boarded with it.
+#[test]
+fn a_tool_takes_the_right_button_only_when_drawn() {
+    let mut pack = Pack::default();
+    let held = pack.bar.held;
+    pack.grid[held] = Some(SlotEntry::Tool(1));
+    assert!(
+        pack.held_takes_right(true),
+        "a drawn tool left the button free"
+    );
+    assert!(
+        !pack.held_takes_right(false),
+        "a slung tool kept the button"
+    );
+    pack.grid[held] = stones();
+    assert!(!pack.held_takes_right(true), "stones kept the button");
 }

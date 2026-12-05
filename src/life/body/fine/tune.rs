@@ -222,3 +222,21 @@ pub const GUM_IN: f32 = 0.7;
 
 /// Radius of the rim of bare skin about an eye over the radius of its eye part, unitless.
 pub const EYE_CLEAR: f32 = 1.7;
+
+/// Most a facet of a crystal that looks straight up is paled, and one that looks straight down
+/// darkened, as a share of its tone, no unit: the top of a mineral body catches the sky.
+pub const FACET_SKY: f32 = 0.22;
+
+/// Most a facet of a crystal steps lighter or darker than the tone its direction gives, as a share of
+/// its tone, no unit. Over the tenth a tone step needs to read at the game's resolution.
+pub const FACET_STEP: f32 = 0.16;
+
+/// Share of the facets of a crystal that carry an inclusion of the second tissue of the species.
+pub const FACET_VEINED: f32 = 0.22;
+
+/// Share of the way to the colour of the second tissue an inclusion takes its facet, no unit.
+pub const FACET_VEIN: f32 = 0.4;
+
+/// Steps per unit of a facet normal within which two facets count as pointing the same way, no unit:
+/// the two triangles of a flat four-sided face take one tone.
+pub const FACET_GRID: f32 = 6.0;

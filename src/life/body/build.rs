@@ -35,9 +35,9 @@ pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world:
     if role.guild == Guild::Producer {
         return finish(Kit::new(0, role.guild).body, form.0, role.habitat);
     }
-    let (cap, t) = (cap(form), traits(role, history, world));
+    let t = traits(role, history, world);
     let mut m = Make {
-        kit: Kit::new(cap - feature::room(form), role.guild),
+        kit: Kit::new(MAX_PARTS - feature::room(form), role.guild),
         t,
         guild: role.guild,
         habitat: role.habitat,
@@ -45,17 +45,9 @@ pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world:
         rng: Rng::new(child(seed, SALT)),
     };
     plan(&mut m, form);
-    m.kit.cap = cap;
+    m.kit.cap = MAX_PARTS;
     feature::anatomy(&mut m, form, feature::cause(role, history, world));
     finish(m.kit.body, form.0, role.habitat)
-}
-
-/// Returns the most parts a body of `form` may hold: fewer for the segmented crawler.
-fn cap((plan, archetype): (Plan, u8)) -> usize {
-    match plan == Plan::Segmented && archetype % segmented::COUNT == 0 {
-        true => segmented::CRAWLER_PARTS,
-        false => MAX_PARTS,
-    }
 }
 
 /// Builds the parts of a body of `form`, its plan and archetype, into `m`.

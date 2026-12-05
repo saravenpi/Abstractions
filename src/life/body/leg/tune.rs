@@ -67,3 +67,49 @@ pub const UPRIGHT: [Width; 3] = [[2.2, 3.2, 0.55], [1.4, 1.8, 0.55], [0.72, 0.72
 /// narrowing to about a third at the ankle. The shank under it is a thin round bone of 0.6, a quarter
 /// of the thigh. Design rule after the leg of an ostrich.
 pub const DRUM: [Width; 3] = [[2.5, 3.4, 0.6], [1.7, 2.2, 0.35], [0.6, 0.6, 0.9]];
+
+/// Hip to rest foot distance over the leg length of the jointed leg of a spider, a crab, an insect or a
+/// centipede, unitless: more bent than [`REACH`], inside the 0.6 to 0.95 the motion model can reach, so
+/// the knee has room to stand over the hip.
+pub const CROUCHED: f32 = 0.7;
+
+/// Hip height over the leg length of a jointed leg, unitless. With [`CROUCHED`] and [`FEMUR`] the knee
+/// stands about 0.18 leg lengths over the hip and the foot 0.6 leg lengths out from it: the femur
+/// goes up and out, the tibia comes down to the ground outside the body.
+pub const RISE: f32 = 0.36;
+
+/// Length of the femur over the length of a jointed leg, unitless: the tibia is the longer bone.
+pub const FEMUR: f32 = 0.42;
+
+/// Least hip height of a body on jointed legs over how far its belly hangs under its hips, unitless:
+/// the legs grow until the belly clears the ground by a quarter of that.
+pub const CLEARANCE: f32 = 1.25;
+
+/// Radius of a jointed leg at the hip over the width of the body it carries, unitless, on a body of
+/// plain limb thickness: the leg of a spider or a crab is about a twentieth of its body wide.
+pub const SLIM: f32 = 0.055;
+
+/// Power of the limb thickness of a body by which its jointed legs thicken, unitless: a thin leg
+/// stays thin under strong gravity, between 0.04 and 0.08 body widths over the whole range of worlds.
+pub const SLIM_POWER: f32 = 0.25;
+
+/// Depth the hip of a jointed leg is sunk in the body it grows from, in hip radii: deeper than its own
+/// width, so a thin leg leaves the body from well inside it at every level of detail.
+pub const ROOTED: f32 = 2.6;
+
+/// The bones of a jointed leg, femur then tibia, and a foot that is never drawn: round, the femur two
+/// radii wide at the hip and narrowing to the knee, where the tibia takes over at the same width and
+/// narrows to a blunt tip a little over a quarter as wide as the hip.
+pub const SLENDER: [Width; 3] = [[2.0, 2.0, 0.7], [1.4, 1.4, 0.4], [0.56, 0.56, 0.6]];
+
+/// Arm length of a star walker over the body length scale, unitless.
+pub const STAR_LEG: f32 = 0.75;
+
+/// Distance of the root of an arm of a star walker from the middle of its disc over the width of the
+/// disc, unitless, when its arms need not grow closer still to step together: the arms come out from
+/// under the disc, not from its rim.
+pub const STAR_HIP: f32 = 0.3;
+
+/// Width of the body an arm of a star walker is as thick for, over the width of its disc, unitless:
+/// its arms are half again as thick as the legs of a spider of its width.
+pub const STAR_ARM: f32 = 1.4;

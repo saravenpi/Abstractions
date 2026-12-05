@@ -2,21 +2,16 @@
 //! under strong gravity, no wings without air, rounder bodies in the cold.
 
 use super::{every, kind, world};
-use crate::life::body::{Body, CRAWLER_PARTS, Locomotion, MAX_PARTS, PartKind, build, triangles};
+use crate::life::body::{Body, Locomotion, MAX_PARTS, PartKind, build, triangles};
 use crate::life::{Guild, Habitat, Plan};
 use crate::universe::NO_AIR;
 
 #[test]
 fn bodies_stay_within_their_budgets() {
     every(|body, form, _| {
-        let cap = if form == (Plan::Segmented, 0) {
-            CRAWLER_PARTS
-        } else {
-            MAX_PARTS
-        };
         let tris: usize = body.parts.iter().map(triangles).sum();
         assert!(
-            body.parts.len() <= cap,
+            body.parts.len() <= MAX_PARTS,
             "{form:?} has {} parts",
             body.parts.len()
         );
@@ -34,7 +29,7 @@ fn bodies_stay_within_their_budgets() {
 }
 
 #[test]
-fn crawlers_have_six_to_fourteen_legs() {
+fn crawlers_have_six_to_ten_legs() {
     let (role, history) = kind(Guild::Hunter, Habitat::Ground, 2.0);
     let counts: Vec<usize> = (0..64)
         .map(|s| {
@@ -49,8 +44,8 @@ fn crawlers_have_six_to_fourteen_legs() {
             .len()
         })
         .collect();
-    assert!(counts.iter().all(|n| (6..=14).contains(n) && n % 2 == 0));
-    assert!(counts.contains(&6) && counts.contains(&14));
+    assert!(counts.iter().all(|n| (6..=10).contains(n) && n % 2 == 0));
+    assert!(counts.contains(&6) && counts.contains(&10));
 }
 
 /// Legged forms checked for gravity-driven limb thickness and reach.

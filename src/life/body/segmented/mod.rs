@@ -1,30 +1,34 @@
-//! Segmented archetypes: the many-legged crawler, the legless worm, the shelled hexapod, the rearing
-//! mantid stalker and the high-legged arachnid strider.
+//! Segmented archetypes: the many-legged crawler, the legless worm, the hexapod with its thorax and
+//! abdomen, the rearing mantid stalker and the eight-legged arachnid. They stand on thin jointed legs
+//! whose knees rise over their hips (`leg::joint`).
 
 use bevy::math::{Quat, Vec3};
 
 mod more;
+mod tune;
 
 pub(super) use self::more::arachnid;
-use self::more::mantid;
+use self::more::{abdomen, belly, hind, mantid};
+use self::tune::{
+    CRAWLER_FAN, CRAWLER_LEG, CRAWLER_LENGTH, CRAWLER_TAIL, CRAWLER_WIDTH, DEEP, HEXAPOD_ABDOMEN,
+    HEXAPOD_FAN, HEXAPOD_LEG, NAPE, OVERLAP, RING, SWELL, TAIL, TAIL_TIP,
+};
 use super::frame::aim;
 use super::head::head;
-use super::leg::{LegSpec, PACED, REACH, legs, spaced, stance};
+use super::leg::joint::{crouch, jointed, slender};
+use super::leg::{PACED, spaced};
 use super::make::Make;
 use super::piece::piece;
-use super::{Chain, FeatureKind, Knee, Part, PartKind, ShapeKind};
+use super::{Chain, FeatureKind, Part, PartKind, ShapeKind};
 
 /// Number of segmented archetypes.
 pub const COUNT: u8 = 5;
 
-/// Most parts of a many-legged crawler: a head, seven segments, fourteen legs of two bones, eyes and feelers.
-pub const CRAWLER_PARTS: usize = 40;
-
 /// Largest bend between two segments, in radians.
 const BEND: f32 = 0.35;
 
-/// Builds segmented archetype `archetype`: 0 many-legged crawler, 1 legless worm, 2 shelled hexapod,
-/// 3 rearing mantid stalker, 4 high-legged arachnid strider.
+/// Builds segmented archetype `archetype`: 0 many-legged crawler, 1 legless worm, 2 hexapod,
+/// 3 rearing mantid stalker, 4 eight-legged arachnid.
 pub fn build(m: &mut Make, archetype: u8) {
     match archetype % COUNT {
         0 => crawler(m),
@@ -35,12 +39,24 @@ pub fn build(m: &mut Make, archetype: u8) {
     }
 }
 
-/// Adds a spine of `count` hanging segments laid backward from the front end at `front`, each `link` long
-/// and `width` wide and thinning toward the tail, and returns it.
+/// Returns the width of segment `i` of a chain of `count` over the width of its widest: it swells
+/// from the nape behind the head to its widest at [`SWELL`], then thins to the tail.
+fn girth(i: usize, count: usize) -> f32 {
+    let along = i as f32 / (count.max(2) - 1) as f32;
+    match along < SWELL {
+        true => NAPE + (1.0 - NAPE) * along / SWELL,
+        false => 1.0 + (TAIL - 1.0) * (along - SWELL) / (1.0 - SWELL),
+    }
+}
+
+/// Adds a spine of `count` hanging segments laid backward from the front end at `front`, joined every
+/// `link` metres and `width` wide at its widest, and returns it. Each segment reaches inside the next
+/// and ends a little narrower than the next begins, so the chain thins from its head end to a pointed
+/// tail with a ring at every joint.
 fn spine(m: &mut Make, front: Vec3, (count, link, width): (usize, f32, f32)) -> Chain {
     let segment = |i: usize| {
-        let scale = 1.0 - 0.4 * i as f32 / count as f32;
-        let size = Vec3::new(width * scale, link, width * scale * 0.8);
+        let wide = width * girth(i, count);
+        let size = Vec3::new(wide, OVERLAP * link, DEEP * wide);
         let (at, rest) = match i {
             0 => (front, aim(Vec3::Z)),
             _ => (Vec3::new(0.0, -link, 0.0), Quat::IDENTITY),
@@ -50,46 +66,49 @@ fn spine(m: &mut Make, front: Vec3, (count, link, width): (usize, f32, f32)) -> 
         } else {
             PartKind::Segment
         };
+        let tip = match i + 1 == count {
+            true => TAIL_TIP,
+            false => (RING * girth(i + 1, count) / girth(i, count)).min(1.0),
+        };
         piece(kind, ShapeKind::Taper, size)
             .at(at)
             .turned(rest)
-            .of(0, 0.85)
+            .of(0, tip)
     };
     let links: Vec<Part> = (0..count).map(segment).collect();
     m.kit.chain(None, &links, BEND)
 }
 
-/// Builds a crawler with one pair of thin, splayed legs on each of its 3 to 7 segments.
+/// Builds a crawler with one pair of short, splayed legs on each of its 3 to 5 leading segments.
 fn crawler(m: &mut Make) {
-    let pairs = 3 + m.rng.below(5) as usize;
+    let pairs = 3 + m.rng.below(3) as usize;
     legged(m, pairs);
 }
 
-/// Builds a crawler of `pairs` segments with one pair of thin, splayed legs on each, a head and feelers.
-/// A segment is at most [`PACED`] hip heights long, so the legs of a side step together: a crawler of
-/// three or four long segments put the feet of neighbouring legs into each other at a run.
+/// Builds a crawler of `pairs` leading segments with one pair of short jointed legs on each, then
+/// [`CRAWLER_TAIL`] segments with none, a head and feelers. Its legs fan from forward at the head end
+/// to backward at the tail. A segment is at most [`PACED`] hip heights long, so the legs of a side step
+/// together: a crawler of three or four long segments put the feet of neighbouring legs into each
+/// other at a run.
 pub(super) fn legged(m: &mut Make, pairs: usize) {
     let s = m.t.size;
-    let width = 0.16 * s * m.t.round;
-    let leg = 0.4 * s * m.t.reach * m.vary(0.1);
-    let splay = 0.55 * leg;
-    let link = (s / pairs as f32).min(PACED * stance(REACH, leg, splay));
-    let front = Vec3::new(0.0, stance(REACH, leg, splay), -0.5 * link * pairs as f32);
-    let chain = spine(m, front, (pairs, link, width));
-    for (rank, &segment) in chain.parts.iter().enumerate() {
-        let spec = LegSpec {
-            hip: Vec3::new(0.4 * width, -0.5 * link, 0.0),
-            bones: [0.45 * leg, 0.55 * leg, 0.0],
-            radius: spaced(0.03 * s * m.t.thick, link),
-            knee: Knee::Out,
-            out: Vec3::X * splay,
-            rank: rank as u8,
-            shapes: [ShapeKind::Spike; 2],
-        };
-        legs(&mut m.kit, segment, &spec);
+    let width = CRAWLER_WIDTH * s * m.t.round;
+    let leg = CRAWLER_LEG * s * m.t.reach * m.vary(0.1);
+    let stand = crouch(leg, 0.5 * DEEP * width);
+    let count = pairs + CRAWLER_TAIL;
+    let link = (CRAWLER_LENGTH * s / count as f32).min(PACED * stand.hip);
+    let front = Vec3::new(0.0, stand.hip, -0.5 * link * count as f32);
+    let chain = spine(m, front, (count, link, width));
+    for (rank, &segment) in chain.parts.iter().take(pairs).enumerate() {
+        let wide = width * girth(rank, count);
+        let hip = Vec3::new(0.42 * wide, -0.5 * link, 0.0);
+        let fan = CRAWLER_FAN * (2.0 * rank as f32 / (pairs.max(2) - 1) as f32 - 1.0);
+        let radius = spaced(slender(wide, m.t.thick), link);
+        let spec = stand.pair(hip, radius, (fan, rank as u8));
+        jointed(&mut m.kit, segment, &spec);
     }
-    let index = head(m, chain.parts[0], Vec3::ZERO, 0.3 * s);
-    feelers(m, index, 0.3 * s);
+    let index = head(m, chain.parts[0], Vec3::ZERO, 0.26 * s);
+    feelers(m, index, 0.26 * s);
     m.kit.body.spine = Some(chain);
 }
 
@@ -108,30 +127,27 @@ fn worm(m: &mut Make) {
     m.kit.body.spine = Some(chain);
 }
 
-/// Builds a hexapod under a hard shell: three pairs of splayed legs from the sides of its shell, a head
-/// and feelers.
+/// Builds a hexapod: a thorax that carries three pairs of jointed legs on its sides, the front pair
+/// reaching ahead and the hind pair back, a larger abdomen behind it, a head and feelers.
 fn hexapod(m: &mut Make) {
     let s = m.t.size;
-    let extent = Vec3::new(0.5 * s * m.t.round, 0.3 * s * m.t.hide, 0.75 * s);
-    let leg = 0.55 * s * m.t.reach * m.vary(0.1);
-    let splay = 0.5 * leg;
-    let hip = Vec3::new(0.38 * extent.x, 0.0, 0.0);
-    let shell = piece(PartKind::Torso, ShapeKind::Ball, extent)
-        .at(Vec3::Y * (stance(REACH, leg, splay) - hip.y));
+    let extent = Vec3::new(0.42 * m.t.round, 0.3 * m.t.hide, 0.5) * s;
+    let hind = hind(m, HEXAPOD_ABDOMEN);
+    let leg = HEXAPOD_LEG * s * m.t.reach * m.vary(0.1);
+    let stand = crouch(leg, belly(extent, hind));
+    let shell = piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * stand.hip);
     let torso = m.kit.add(None, shell);
-    for (rank, z) in [-0.3, 0.0, 0.3].into_iter().enumerate() {
-        let spec = LegSpec {
-            hip: hip + Vec3::Z * z * extent.z,
-            bones: [0.4 * leg, 0.6 * leg, 0.0],
-            radius: spaced(0.035 * s * m.t.thick, 0.3 * extent.z),
-            knee: Knee::Out,
-            out: Vec3::X * splay,
-            rank: rank as u8,
-            shapes: [ShapeKind::Taper, ShapeKind::Spike],
-        };
-        legs(&mut m.kit, torso, &spec);
+    abdomen(m, torso, extent, hind);
+    let gap = stand.gap(0.3 * extent.z);
+    let radius = spaced(slender(extent.x, m.t.thick), gap);
+    for rank in 0..3u8 {
+        let k = f32::from(rank) - 1.0;
+        let hip = Vec3::new(0.38 * extent.x, 0.0, (k - 0.2) * gap);
+        let spec = stand.pair(hip, radius, (HEXAPOD_FAN * k, rank));
+        jointed(&mut m.kit, torso, &spec);
     }
-    m.kit.feature(FeatureKind::Plate, extent.z, 0);
+    m.kit
+        .feature(FeatureKind::Plate, extent.z + 0.5 * hind.z, 0);
     let index = head(m, torso, Vec3::new(0.0, 0.0, -0.5 * extent.z), 0.3 * s);
     feelers(m, index, 0.3 * s);
 }

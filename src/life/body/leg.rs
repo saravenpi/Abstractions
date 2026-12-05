@@ -1,19 +1,22 @@
 //! Legs: a pair of two or three bone legs, posed at rest with the foot on the ground under the hip, or
 //! out from it far enough that the two feet of a pair stand apart. An upright three-bone leg is thick
-//! at the thigh, thinner at the shin and thin at the cannon (`tune`).
+//! at the thigh, thinner at the shin and thin at the cannon (`tune`). The thin legs of a spider, a crab,
+//! an insect or a centipede stand crouched with their knees up (`joint`).
 
+pub mod joint;
+mod pose;
 pub mod tune;
 
 use bevy::math::{Quat, Vec3};
 
-use super::frame::{aim, frame};
 use super::kit::Kit;
 use super::piece::piece;
 use super::sink::sink;
 use super::{Knee, Leg, Part, PartKind, ShapeKind};
 
+use self::pose::pose;
+use self::tune::{HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, Width};
 pub use self::tune::{DRUM, LANE, PACED, REACH};
-use self::tune::{HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, WIDEST, Width};
 
 /// One pair of legs, described by its right leg.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,54 +57,21 @@ pub fn seat(body: &Part, hip: Vec3, radius: f32) -> Vec3 {
     sink(body, hip, HAUNCH * radius)
 }
 
-/// Returns the knee of a two bone limb from `hip` to `target` with bone lengths `bones`, bent toward `pole`.
-fn bend(hip: Vec3, target: Vec3, (a, b): (f32, f32), pole: Vec3) -> Vec3 {
-    let d = target - hip;
-    let dist = d.length().clamp(1e-4, (a + b) * 0.999);
-    let dir = d.normalize_or(Vec3::NEG_Y);
-    let side = pole
-        .reject_from(dir)
-        .normalize_or(dir.any_orthonormal_vector());
-    let cos = ((a * a + dist * dist - b * b) / (2.0 * a * dist)).clamp(-1.0, 1.0);
-    hip + (dir * cos + side * (1.0 - cos * cos).sqrt()) * a
+/// Returns the widths of the bones of `spec`: as thick as [`UPRIGHT`] gives for a three-bone leg that
+/// bends forward or back, round as [`JOINTED`] or [`TWO`] otherwise.
+fn rows(spec: &LegSpec) -> &'static [Width; 3] {
+    match (spec.bones[2] > 0.0, spec.knee) {
+        (false, _) => &TWO,
+        (true, Knee::Out) => &JOINTED,
+        (true, _) => &UPRIGHT,
+    }
 }
 
-/// Returns the rest rotations of the thigh, shin and foot of the right leg, and its foot rest point.
-fn pose(kit: &Kit, parent: u8, spec: &LegSpec) -> ([Quat; 3], Vec3) {
-    let (at, turn) = frame(&kit.body.parts, usize::from(parent));
-    let hip = at + turn * spec.hip;
-    let rest = Vec3::new(hip.x, 0.0, hip.z) + spec.out;
+/// Returns the bones of the right leg of `spec` with the rest rotations `turns`, hip first, each as
+/// wide as its row of `rows` gives.
+fn bones(spec: &LegSpec, turns: [Quat; 3], rows: &[Width; 3]) -> Vec<Part> {
     let [a, b, c] = spec.bones;
-    let room = (WIDEST * (a + b + c)).powi(2) - hip.y * hip.y - (rest.z - hip.z).powi(2);
-    let lane = (LANE * spec.radius).min(hip.x + room.max(0.0).sqrt());
-    let rest = rest.with_x(rest.x.max(lane));
-    let target = rest + Vec3::Y * c;
-    let pole = match spec.knee {
-        Knee::Forward => Vec3::NEG_Z,
-        Knee::Back => Vec3::Z,
-        Knee::Out => Vec3::Y + spec.out.normalize_or_zero(),
-    };
-    let knee = bend(hip, target, (a, b), pole);
-    let thigh = aim(turn.inverse() * (knee - hip));
-    let shin = aim((turn * thigh).inverse() * (target - knee));
-    let foot = aim((turn * thigh * shin).inverse() * Vec3::NEG_Y);
-    ([thigh, shin, foot], rest)
-}
-
-/// Returns the bones of the right leg of `spec` with the rest rotations `turns`, hip first, as thick
-/// as `widths` gives, or without them as [`UPRIGHT`] gives for a three-bone leg that bends forward or
-/// back and round as [`JOINTED`] or [`TWO`] otherwise.
-fn bones(spec: &LegSpec, turns: [Quat; 3], widths: Option<&[Width; 3]>) -> Vec<Part> {
-    let [a, b, c] = spec.bones;
-    let plain = match (c > 0.0, spec.knee) {
-        (false, _) => TWO,
-        (true, Knee::Out) => JOINTED,
-        (true, _) => UPRIGHT,
-    };
-    let (count, rows) = (
-        if c > 0.0 { 3 } else { 2 },
-        widths.copied().unwrap_or(plain),
-    );
+    let count = if c > 0.0 { 3 } else { 2 };
     let kinds = [PartKind::Thigh, PartKind::Shin, PartKind::Foot];
     let shapes = [spec.shapes[0], spec.shapes[1], ShapeKind::Taper];
     let sockets = [spec.hip, Vec3::NEG_Y * a, Vec3::NEG_Y * b];
@@ -132,10 +102,16 @@ pub fn legs(kit: &mut Kit, parent: u8, spec: &LegSpec) {
 /// `spec` puts it: for a builder that seats its hips itself. Its bones are as thick as `widths`
 /// gives, or as the kind of leg asks without them.
 pub fn set(kit: &mut Kit, parent: u8, spec: &LegSpec, widths: Option<&[Width; 3]>) {
+    put(kit, parent, spec, widths.unwrap_or(rows(spec)));
+}
+
+/// Adds the pair of legs `spec` under `parent`, left leg first, its bones as wide as `rows` gives, and
+/// lists both legs.
+fn put(kit: &mut Kit, parent: u8, spec: &LegSpec, rows: &[Width; 3]) {
     let (turns, rest) = pose(kit, parent, spec);
     let mut above = [parent; 2];
     let mut pairs = Vec::with_capacity(3);
-    for part in bones(spec, turns, widths) {
+    for part in bones(spec, turns, rows) {
         above = kit.pair(above, part);
         pairs.push(above);
     }

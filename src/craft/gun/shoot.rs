@@ -39,6 +39,18 @@ fn glow(shot: &ShotFired) -> [f32; 3] {
     shot.load.hint().unwrap_or(shot.ammo.linear())
 }
 
+/// Returns the speed a round of `kind` leaves the muzzle at with `power` of a full draw, in metres
+/// per second, and how fast it falls, in metres per second squared: a shell or an arrow is lobbed
+/// and falls faster than a bullet.
+pub fn flight(kind: GunKind, power: f32) -> (f32, f32) {
+    let stats = kind.stats();
+    let drop = match stats.ammo {
+        Ammo::Shell | Ammo::Arrow => LOB_DROP,
+        _ => BULLET_DROP,
+    };
+    (stats.speed * power.clamp(0.0, 1.0).sqrt(), drop)
+}
+
 /// Builds and spawns a single tracer entity for `shot`.
 fn spawn_one(
     commands: &mut Commands,
@@ -49,18 +61,18 @@ fn spawn_one(
     let dir = shot.dir.normalize_or(Vec3::NEG_Z);
     let stats = shot.kind.stats();
     let power = shot.power.clamp(0.0, 1.0);
-    let lob = matches!(stats.ammo, Ammo::Shell | Ammo::Arrow);
+    let (speed, drop) = flight(shot.kind, power);
     let tracer = BulletTracer {
         prev: shot.origin,
         pos: shot.origin,
-        vel: dir * stats.speed * power.sqrt(),
+        vel: dir * speed,
         life: FLIGHT,
         damage: stats.damage * power,
         ammo: shot.ammo,
         load: shot.load,
         shooter: shot.local.then_some(shooter).flatten(),
         blast: blast(stats.blast, stats.ammo, shot.load),
-        drop: if lob { LOB_DROP } else { BULLET_DROP },
+        drop,
         range: stats.range,
         flown: 0.0,
         local: shot.local,

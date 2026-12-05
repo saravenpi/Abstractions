@@ -1,7 +1,8 @@
 //! The reach matrix: every hand weapon of the catalogue against grown animals of 0.4, 5, 60 and
-//! 600 kg standing 0.5, 1, 1.5 and 2 m ahead on flat ground, a gun and a javelin at 2, 10, 30 and
-//! 40 m, the crosshair on the middle of the animal, in first and in third person. Every blow the
-//! crosshair says is in reach lands; the gun and the javelin are in reach at every gap.
+//! 600 kg standing 0.5, 1, 1.5 and 2 m ahead on flat ground, every gun, the bow and the javelin at
+//! 2, 10, 30 and 40 m, the crosshair on the middle of the animal, in first and in third person.
+//! Every blow the crosshair says is in reach lands; the guns and the javelin are in reach at every
+//! gap, and every weapon lands on the two small animals at its nearest gap.
 
 mod melee;
 mod ranged;
@@ -14,6 +15,7 @@ use super::moves::Family;
 use super::stage::earth;
 use crate::craft::arms::FORMS;
 use crate::craft::build::Figure;
+use crate::craft::gun::KINDS;
 use crate::craft::matter::Mineral;
 use stage::{Animal, MASSES, View, animal, view};
 
@@ -84,7 +86,7 @@ fn cells(gaps: [f32; 4], blow: impl Fn((Vec3, Vec3), &Animal) -> Cell, seen: Vie
 }
 
 /// Returns every row of the matrix: each hand weapon of the catalogue but the javelin swung, then
-/// a gun and the javelin.
+/// each gun and the bow, and the javelin.
 fn matrix() -> Vec<Row> {
     let mut rows = Vec::new();
     for seen in [View::Third, View::First] {
@@ -98,8 +100,11 @@ fn matrix() -> Vec<Row> {
             let name = format!("{figure:?} ({family:?}) {seen:?}");
             rows.push((name, cells(NEAR, blow, seen)));
         }
-        let gun = |v, beast: &Animal| Cell::of(ranged::shot(v, muzzle(seen, v), beast), true);
-        rows.push((format!("gun and bow {seen:?}"), cells(FAR, gun, seen)));
+        for kind in KINDS {
+            let gun =
+                |v, beast: &Animal| Cell::of(ranged::shot(kind, v, muzzle(seen, v), beast), true);
+            rows.push((format!("{kind:?} {seen:?}"), cells(FAR, gun, seen)));
+        }
         let javelin = made(Figure::Javelin);
         let throw = |v, beast: &Animal| {
             let reach = beast.centre().length() <= javelin.throw.range;
@@ -120,7 +125,8 @@ fn muzzle(view: View, (eye, dir): (Vec3, Vec3)) -> Vec3 {
 }
 
 /// With the crosshair on an animal of any size within the reach of the tool, every melee blow, every
-/// round and every javelin lands on it, in first and in third person.
+/// round and every javelin lands on it, in first and in third person, and every weapon lands on an
+/// animal of 0.4 and of 5 kg at its nearest gap.
 #[test]
 fn every_blow_within_reach_lands() {
     let rows = matrix();
@@ -131,7 +137,11 @@ fn every_blow_within_reach_lands() {
             .map(|four| four.iter().map(|c| c.mark()).collect())
             .collect();
         println!("{name:<34} {}", marks.join(" "));
-        if hits.contains(&Cell::Miss) {
+        let short = hits
+            .chunks(4)
+            .take(2)
+            .any(|four| !matches!(four[0], Cell::Hit | Cell::Past));
+        if short || hits.contains(&Cell::Miss) {
             missed.push(name.clone());
         }
     }

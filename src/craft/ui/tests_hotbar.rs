@@ -1,10 +1,10 @@
 //! Tests that a slot of the hotbar of the game holds its number, the 24 pixel icon of its tool
 //! and its wear bar without overlap at every interface size, and that the icon lands on whole
-//! pixels there.
+//! pixels there, and that only a worn tool shows its wear bar.
 
-use bevy::math::Vec2;
+use bevy::prelude::*;
 
-use super::glyph::{HUD, snap};
+use super::glyph::{HUD, snap, wear_bar};
 use super::hotbar::{BAR, GAP, NUMBER, SIDE};
 use crate::settings::InterfaceSize;
 use crate::ui::{METER, Role, theme, ui_scale};
@@ -45,4 +45,15 @@ fn the_hotbar_icon_is_pixel_aligned_and_fits() {
             assert!(6.0 * SIDE + 5.0 * theme::S2 <= across, "{window} {size:?}");
         }
     }
+}
+
+/// The wear bar of an unworn tool keeps its room but is hidden, so it is never taken for the
+/// accent bar of the held slot; the bar of a worn tool shows.
+#[test]
+fn only_a_worn_tool_shows_its_wear_bar() {
+    let mut world = World::new();
+    let fresh = world.spawn(wear_bar(BAR, 0.0)).id();
+    let worn = world.spawn(wear_bar(BAR, 0.3)).id();
+    assert_eq!(world.get::<Visibility>(fresh), Some(&Visibility::Hidden));
+    assert_eq!(world.get::<Visibility>(worn), Some(&Visibility::Inherited));
 }

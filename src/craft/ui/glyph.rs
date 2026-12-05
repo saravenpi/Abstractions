@@ -121,9 +121,12 @@ fn room_of(size: f32) -> Node {
     }
 }
 
-/// Returns a wear bar `width` pixels wide, filled with what is left of a tool `worn` 0 to 1.
+/// Returns a wear bar `width` pixels wide, filled with what is left of a tool `worn` 0 to 1. The
+/// bar of an unworn tool keeps its room but is hidden, so it is never taken for the accent bar of
+/// the held slot.
 pub fn wear_bar(width: f32, worn: f32) -> impl Bundle {
-    meter(width, 1.0 - worn)
+    let shown = [Visibility::Inherited, Visibility::Hidden][usize::from(worn <= 0.0)];
+    (meter(width, 1.0 - worn), shown)
 }
 
 /// The pictures to draw or to size again: new ones, and those whose layout changed.

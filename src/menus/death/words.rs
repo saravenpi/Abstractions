@@ -6,11 +6,12 @@ use crate::ui::Icon;
 use crate::ui::units::distance;
 
 impl Fallen {
-    /// Returns where the robot fell, "840 m from the base", or that it fell on another planet.
+    /// Returns where the robot fell to the metre, "840 m from the base", or that it fell on another
+    /// planet.
     pub fn place_line(&self) -> String {
         self.from_base.map_or_else(
             || "Away from the planet of the base".to_string(),
-            |metres| format!("{} from the base", distance(metres)),
+            |metres| format!("{} from the base", distance(metres.round())),
         )
     }
 

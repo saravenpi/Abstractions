@@ -150,7 +150,7 @@ Creature solver changes belong to fangafunk-58 and go there as exact changes.
 | Pair | Should | Today | Code | Status |
 | --- | --- | --- | --- | --- |
 | Dropped item against terrain | Rest on the ground | Placed static | `craft/ground` | CHECK |
-| Item dropped inside a wall | Laid outside the wall | Not checked | `craft/ground/toss.rs` | CHECK |
+| Item dropped inside a wall | Laid outside the wall | FIXED: a ray from the robot along the drop finds the first solid, and the item stops half its width short of it, at the feet at the closest | `craft/ground/wall.rs`, `lay.rs` | `craft::ground::tests_wall` (3) |
 | Debris against terrain, debris, props | Bounce and rest | avian solver | `debris/throw.rs` | OK |
 | Javelin, bullets, arrows against solids | Stop and stick or spark | Ray each step against `NOT_ANIMALS` | `avatar/strike/solid.rs`, `craft/gun/ballistics.rs` | OK, and now stopped by the new prop colliders. Logs throw sparks, as stones do |
 | Projectiles against creatures | Hit the parts | Custom part tests | W1, W2 | out of W7 |
@@ -161,11 +161,11 @@ Creature solver changes belong to fangafunk-58 and go there as exact changes.
 | Case | Today | Status |
 | --- | --- | --- |
 | A creature spawning inside a prop | Pushed out by `unstick` (two passes, then a fixed push) | CHECK |
-| The robot landing the ship on a creature | The ship ignores the creature; the creature pushes itself out | PART |
-| A dug voxel hole under a prop | Not read yet | CHECK |
+| The robot landing the ship on a creature | FIXED: the hull meets animal bodies (`ship/hull_cast.rs`), test `ship::tests::meets::the_hull_meets_an_animal` |
+| A dug voxel hole under a prop | GAP: a crater replants the props over the dug ground, a tunnel or block cut leaves them hanging (see Resting) |
 | A remote player standing on the local ship | Works on their client through the remote hull | OK |
 | Two robots in one ship seat | Seat claims through the server | CHECK |
-| Items dropped inside a wall | Not read yet | CHECK |
+| Items dropped inside a wall | FIXED: the item stops half its width short of the wall (`craft/ground/wall.rs`), test `craft::ground::tests_wall` |
 | A creature pushed into the cave ceiling | Clamped by `hold` | CHECK |
 
 ## Resting: every prop sits on what holds it

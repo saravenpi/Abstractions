@@ -20,6 +20,7 @@ mod show;
 mod take;
 mod toss;
 mod tune;
+mod wall;
 
 #[cfg(test)]
 mod tests_full;
@@ -35,6 +36,8 @@ mod tests_spill;
 mod tests_spread;
 #[cfg(test)]
 mod tests_toss;
+#[cfg(test)]
+mod tests_wall;
 
 pub use ask::{NO_ROOM, TAKEN};
 pub use codec::{lying, thing};

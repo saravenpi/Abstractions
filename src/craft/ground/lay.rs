@@ -9,6 +9,7 @@ use bevy::prelude::*;
 
 use super::show::{Lies, extent};
 use super::tune::{AHEAD, FALL, RECENT, SPILL, TURNS};
+use super::wall::room;
 use super::{Ground, Note, Shed, Thing, codec, restore};
 use crate::craft::Pack;
 use crate::craft::build::Place;
@@ -46,9 +47,9 @@ pub struct Spot<'w, 's> {
 
 impl Spot<'_, '_> {
     /// Returns the body and the place in its turning frame where a thing `half` metres across from
-    /// its middle lies, ahead of the robot turned by `turn` radians about its up: on the ground
-    /// under the spot, or at the height of the feet when the ray finds no ground. Nothing off the
-    /// surface of a body.
+    /// its middle lies, ahead of the robot turned by `turn` radians about its up and short of any
+    /// wall there: on the ground under the spot, or at the height of the feet when the ray finds no
+    /// ground. Nothing off the surface of a body.
     fn ahead(&self, half: f32, turn: f32) -> Option<(BodyId, DVec3)> {
         let anchor = self.anchor.as_deref()?;
         let Frame::Surface(body) = anchor.frame else {
@@ -63,10 +64,11 @@ impl Spot<'_, '_> {
         let ahead = look
             .reject_from_normalized(up)
             .normalize_or(up.any_orthonormal_vector());
-        let ahead = Quat::from_axis_angle(up, turn) * ahead;
-        let over = at.translation + ahead * (AHEAD + half);
-        let down = Dir3::new(-up).ok()?;
+        let ahead = Dir3::new(Quat::from_axis_angle(up, turn) * ahead).ok()?;
         let open = |entity: Entity| entity != me && !self.lies.contains(entity);
+        let way = (at.translation, ahead);
+        let over = at.translation + ahead * room(&self.space, way, (AHEAD + half, half), &open);
+        let down = Dir3::new(-up).ok()?;
         let filter = SpatialQueryFilter::default();
         let hit = self
             .space

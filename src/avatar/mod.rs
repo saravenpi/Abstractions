@@ -130,6 +130,15 @@ impl Mode {
         self.winged() || self.wet() || self.floored() || self == Mode::Seated
     }
 
+    /// Returns whether the mode stands on the feet or rolls over the ground from them: a dodge
+    /// goes from one to the other and back.
+    pub fn rolls_afoot(self) -> bool {
+        matches!(
+            self,
+            Mode::Idle | Mode::Walk | Mode::Run | Mode::Land | Mode::Roll
+        )
+    }
+
     /// Returns whether the mode lays the whole body on the ground, not only the feet.
     pub fn floored(self) -> bool {
         matches!(self, Mode::Roll | Mode::Skid)

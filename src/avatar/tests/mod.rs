@@ -7,6 +7,7 @@ mod bodies;
 mod body;
 mod crouching;
 mod diving;
+mod dodging;
 mod dressing;
 mod dust;
 mod face;
@@ -73,6 +74,7 @@ pub fn scene(mode: Mode, k: f32) -> AvatarPose {
         prone: 1.0,
         load: 1.0,
         attitude: None,
+        dodge: 0.0,
     }
 }
 

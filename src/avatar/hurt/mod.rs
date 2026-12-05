@@ -25,6 +25,8 @@ mod take;
 pub mod tune;
 
 #[cfg(test)]
+mod tests_dodge;
+#[cfg(test)]
 mod tests_judge;
 #[cfg(test)]
 mod tests_look;

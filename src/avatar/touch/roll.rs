@@ -5,7 +5,9 @@ use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
-use super::tune::{FLAIL, SETTLE_RATE, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS};
+use super::tune::{
+    DODGE_TURN, FLAIL, SETTLE_RATE, SPIN_HELD, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS,
+};
 use super::{Touch, touch};
 use crate::avatar::air::mix;
 use crate::avatar::clock::{Clock, ramp, spring};
@@ -63,25 +65,39 @@ fn settle(clock: &mut Clock, dt: f32) {
     }
 }
 
+/// Returns how far through its turns the trunk of a roll is: as far as the body is through the
+/// distance the roll carries it, or through the time of the roll if something holds it back.
+/// The roll of a dodge of `dodge` seconds turns by the clock instead, eased in after the dip of
+/// [`DODGE_TURN`] and out before the body opens, so it never spins before it is tucked.
+fn along(clock: &Clock, dodge: f32) -> f32 {
+    if dodge > 0.0 {
+        let (lead, tail) = DODGE_TURN;
+        return ramp(lead, dodge - tail, clock.rolling);
+    }
+    let travelled = clock.rolled / clock.reach.max(0.05);
+    travelled.max(clock.rolling / ROLL_TIME).min(1.0)
+}
+
 /// Turns the trunk of a body in the state `input` on by `dt` seconds.
 ///
-/// While it rolls, the trunk is as far through its turns as the body is through the distance
-/// the roll carries it, or through the time of the roll if something holds it back, never
-/// turning faster than [`SPIN_MAX`]. Any other time a trunk left part way finishes its turn.
+/// While it rolls, the trunk is as far through its turns as [`along`] says, never turning faster
+/// than [`SPIN_MAX`]. The turns follow the way the body goes, see [`turns`], and are held once it
+/// moves slower than [`SPIN_HELD`]. Any other time a trunk left part way finishes its turn.
 pub fn spin(clock: &mut Clock, input: &AvatarPose, dt: f32) {
     if input.mode != Mode::Roll {
         (clock.rolled, clock.rolling) = (0.0, 0.0);
         return settle(clock, dt);
     }
     if clock.rolling == 0.0 {
-        clock.reach = reach(input.speed);
+        (clock.reach, clock.dodged) = (reach(input.speed), input.dodge > 0.0);
+    }
+    if clock.rolling == 0.0 || input.struck.length() > SPIN_HELD {
+        clock.spins = turns(input, clock.reach);
     }
     clock.rolled += input.speed * dt;
     clock.rolling += dt;
-    let along = (clock.rolled / clock.reach.max(0.05))
-        .max(clock.rolling / ROLL_TIME)
-        .min(1.0);
-    let goal = turns(input, clock.reach) * TAU * along;
+    let along = along(clock, input.dodge);
+    let goal = clock.spins * TAU * along;
     let moved = (goal - clock.turn).clamp_length_max(SPIN_MAX * dt);
     clock.turn += moved;
     clock.turn_rate = match clock.turn == goal {

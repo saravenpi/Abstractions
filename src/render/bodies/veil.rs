@@ -9,8 +9,8 @@
 //!
 //! The veil stands in the depth of the frame on a sphere over the highest ground, so it covers
 //! every mountain of the world under it whatever the depth of each: a blend of two pictures, not of
-//! two surfaces that cross. It writes no depth, so whatever is drawn later over the ground is drawn
-//! over the veil as well.
+//! two surfaces that cross. It writes the depth of that sphere, so the stars and rings drawn after it
+//! stay hidden behind the planet.
 //!
 //! On the way down the world only comes back under the band, so the veil, whole until the ground is
 //! there, fades out over [`VEIL_SECONDS`] instead.

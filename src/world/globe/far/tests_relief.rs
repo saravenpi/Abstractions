@@ -9,7 +9,7 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::relief::normal;
-use super::tune::HOLLOW_GAIN;
+use super::tune::{HOLLOW_GAIN, SEA_DROP};
 use super::{Map, NODE_CELLS, SIDES, face};
 use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::SEA_LEVEL;
@@ -62,9 +62,14 @@ fn block_tilt(map: &Map, nodes: usize, (x, y): (usize, usize)) -> Vec3 {
 }
 
 /// Each block of the map leans as the coarse node of the world it stands for, whose vertices stand
-/// on the same corners, to within 0.01, on every solid class.
+/// on the same corners over the same flat sea, to within 0.01, on every solid class.
 #[test]
 fn the_map_leans_as_the_near_nodes() {
+    let drop = format!("const SEA_DROP: f32 = {SEA_DROP:?};");
+    assert!(
+        include_str!("../../mesh/style.rs").contains(&drop),
+        "{drop}"
+    );
     let solid = |class: &PlanetClass| *class != PlanetClass::GasGiant;
     for class in PlanetClass::ALL.into_iter().filter(solid) {
         let globe = globe(class, 0.5);
@@ -117,11 +122,11 @@ fn the_land_leans_and_the_sea_lies_level() {
 }
 
 /// Returns the point of the ground of `globe` at face coordinates `(u, v)` of `at`, read as a reader
-/// whose samples lie `spacing` metres apart, no lower than the sea.
+/// whose samples lie `spacing` metres apart, no lower than the flat sea of the coarse nodes.
 fn ground(globe: &Globe, at: Face, (u, v): (f64, f64), spacing: f32) -> DVec3 {
     let dir = at.dir(u, v);
     let height = globe.height_seen(dir, Grain::of(spacing));
-    dir * (globe.radius() + f64::from(height.max(SEA_LEVEL)))
+    dir * (globe.radius() + f64::from(height.max(SEA_LEVEL - SEA_DROP)))
 }
 
 /// The tilt of a texel is the normal of the height function at its middle less the way up there: the

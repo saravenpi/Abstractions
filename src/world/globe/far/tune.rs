@@ -8,3 +8,8 @@ pub const HOLLOW_DEPTH: f32 = 1.0;
 /// Most of the open sky a texel at the bottom of a hollow loses, the sine squared of a horizon 34
 /// degrees up. A share of 1.
 pub const HOLLOW_GAIN: f32 = 0.3;
+
+/// How far under sea level the ground of the ball stops, as the coarse nodes of the world draw their
+/// flat sea so that the real sea covers it: `SEA_DROP` of `world/mesh/style.rs`, which a test reads.
+/// The slopes of the coasts lean the same on the ball as on the ground. Metres.
+pub const SEA_DROP: f32 = 1.5;

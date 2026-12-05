@@ -6,6 +6,7 @@ use bevy::prelude::*;
 
 use super::super::giant::Giant;
 use super::super::material::{BodyMaterial, BodyUniform};
+use super::super::tune::VEIL_REACH;
 use super::super::veil::target;
 use super::{detail, star_light};
 use crate::render::air::Air;
@@ -85,16 +86,19 @@ pub(super) fn relit(
 }
 
 /// Lights `material` of a planet whose centre is `radii` of its radii from the camera as the planet
-/// under the camera when `below` holds, through `ground`, the light block of the ground of the
-/// world when there is one, so the ball, its veil and the ground give the same light, and fades its
-/// cloud shell in over the band of the hand-over. Any other planet keeps its own block and its
-/// whole shell.
+/// under the camera when `below` holds, and fades its cloud shell in over the band of the hand-over.
+/// Within [`VEIL_REACH`], where its veil may be drawn at its true place and size, it takes the light
+/// block of the ground of the world held in `below` when there is one, so the veil and the ground
+/// give the same light. Farther out, and for any other planet, the ball keeps its own block: the
+/// block of the ground is measured from the camera, and the lens may move and grow a far ball. Any
+/// other planet keeps its whole shell.
 pub(super) fn placed(
     material: &mut BodyMaterial,
     below: Option<Option<&PlaceUniform>>,
     radii: f64,
 ) {
-    let lit = below.flatten().filter(|place| place.air.z > 0.0);
+    let near = radii <= VEIL_REACH;
+    let lit = below.flatten().filter(|place| near && place.air.z > 0.0);
     material.body.veil.z = f32::from(u8::from(lit.is_some()));
     material.body.veil.w = below.map_or(1.0, |_| target(radii, true));
     if let Some(place) = lit {

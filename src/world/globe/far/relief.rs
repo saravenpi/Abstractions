@@ -7,7 +7,7 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::tune::{HOLLOW_DEPTH, HOLLOW_GAIN};
+use super::tune::{HOLLOW_DEPTH, HOLLOW_GAIN, SEA_DROP};
 use crate::world::SEA_LEVEL;
 use crate::world::globe::{Face, Globe, Grain};
 
@@ -31,11 +31,12 @@ struct Corners {
 
 impl Corners {
     /// Reads the heights at the corners of the `side` by `side` texels of `face` of `globe`, as a reader
-    /// whose samples lie one texel apart sees them, no lower than the flat sea where the planet has one.
+    /// whose samples lie one texel apart sees them, no lower than the flat sea of the coarse nodes of the
+    /// world where the planet has one, [`SEA_DROP`] under sea level.
     fn read(globe: &Globe, face: Face, side: usize) -> Self {
         let spacing = (globe.radius() * std::f64::consts::FRAC_PI_2 / side as f64) as f32;
         let grain = Grain::of(spacing);
-        let floor = [f32::NEG_INFINITY, SEA_LEVEL][usize::from(globe.has_sea())];
+        let floor = [f32::NEG_INFINITY, SEA_LEVEL - SEA_DROP][usize::from(globe.has_sea())];
         let corners = (0..=side).flat_map(|j| (0..=side).map(move |i| (i, j)));
         let heights = corners
             .map(|(i, j)| {

@@ -234,7 +234,7 @@ pub(super) fn plugin(app: &mut App) {
             veil::fade.before(follow),
             follow.after(super::warp::run),
             (lod::shape, lod::sharpen).after(follow),
-            light::planets.after(follow),
+            light::planets.after(follow).after(super::PlaceLit),
             veil::dress.after(light::planets),
             light::rings,
         )

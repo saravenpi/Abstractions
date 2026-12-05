@@ -1,14 +1,16 @@
 //! The shells of the fur of a hide: copies of the furred skin lifted along its normals, layer over
-//! layer up to the length of the fur, which the tuft material cuts into locks. Seen from the side
-//! the locks stand out of the body, so a furred animal has a ragged outline and not a smooth one.
+//! layer up to the length of the fur, which the tuft material cuts into locks. The coat is combed to
+//! the tail and down: it lies flat along the back and the flanks and stands out at the belly, the
+//! chest, the rump and the tail.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
 
 use super::lay::Lay;
-use super::tune::SHELLS;
+use super::tune::{COMB, LEAN, RAGGED, SHELLS};
 use crate::life::body::hide::Hide;
+use crate::universe::hash::cell;
 
 /// Returns the share of the length of the fur at which shell `layer` of [`SHELLS`] lies, the
 /// lowest being 0: from just over the skin to the tips.
@@ -16,16 +18,35 @@ pub fn height(layer: usize) -> f32 {
     (layer + 1) as f32 / SHELLS as f32
 }
 
-/// Returns the points of the shells of `hide`, shell after shell: each point of the hide lifted
-/// along its normal by the share of its fur by `lay` that the shell lies at.
+/// Returns the unit direction a hair grows in from a hide that faces `normal`: out of the hide,
+/// laid over along the comb of the coat by [`LEAN`] on the back, half as far on the flanks and not
+/// at all under the belly, and only as far as the hide runs along the comb.
+fn grown(normal: Vec3) -> Vec3 {
+    let lie = LEAN * (0.5 + 0.5 * normal.y) * COMB.normalize().reject_from_normalized(normal);
+    normal * (1.0 - lie.length_squared()).max(0.0).sqrt() + lie
+}
+
+/// Returns the share of its length the fur at `at` keeps, from 1 less [`RAGGED`] to 1, the same
+/// for two points at one place: no two neighbours end at one height, so the shells do not step.
+fn ragged(at: Vec3) -> f32 {
+    let roll = (cell(0x7AF7, (at * 1000.0).as_ivec3()) >> 40) as f32 / (1u64 << 24) as f32;
+    1.0 - RAGGED * roll
+}
+
+/// Returns the points of the shells of `hide`, shell after shell: each point of the hide moved the
+/// way its hair grows by the share of its fur by `lay` that the shell lies at.
 fn lifted(hide: &Hide, lay: &Lay) -> Vec<[f32; 3]> {
     let count = hide.points.len();
     let piles: Vec<f32> = (0..count)
-        .map(|i| lay.pile(hide.normals[i], &hide.joints[i], &hide.weights[i]))
+        .map(|i| {
+            lay.pile(hide.normals[i], &hide.joints[i], &hide.weights[i]) * ragged(hide.points[i])
+        })
         .collect();
     let shells = (0..SHELLS).flat_map(|layer| {
         let points = hide.points.iter().zip(&hide.normals).zip(&piles);
-        points.map(move |((&at, &normal), &pile)| (at + normal * pile * height(layer)).to_array())
+        points.map(move |((&at, &normal), &pile)| {
+            (at + grown(normal) * pile * height(layer)).to_array()
+        })
     });
     shells.collect()
 }

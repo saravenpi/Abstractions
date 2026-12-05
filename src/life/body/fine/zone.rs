@@ -31,7 +31,7 @@ use super::coat::{Cover, tissue};
 use super::math::{ease, mix, noise, shade, toward};
 use super::{Look, wear as covering};
 use tune::{
-    CREST, DARK_TIP, FACE_POINTS, INNER, MOTTLE, MOTTLES, SAIL, SAIL_BAND, SCAR_LIGHT,
+    CREST, CREST_LIFT, DARK_TIP, FACE_POINTS, INNER, MOTTLE, MOTTLES, SAIL, SAIL_BAND, SCAR_LIGHT,
     SHELL_COUNTER, THROAT, TIP, WORN_TIP,
 };
 
@@ -87,8 +87,8 @@ pub fn worn(look: &Look, spot: &Spot, age: f32) -> Paint {
 
 /// Returns the colour of `spot` on `bone` of a species of `genes` at `age`, where its own tissue has
 /// the colour `own` and is covered by `cover`. A hide and a sail take the coat of the species, a
-/// shell the earth tone of its tissue, horn its keratin, and wet tissue its own colour, tamed unless
-/// it warns; an eye keeps its own. Then the region paints over it.
+/// shell the earth tone of its tissue, horn its keratin, and wet tissue its colour in the family of
+/// its planet at its boldest, unless it warns; an eye keeps its own. Then the region paints over it.
 pub fn colour(
     genes: &Genes,
     bone: &Bone,
@@ -101,13 +101,13 @@ pub fn colour(
     let base = match cover {
         Cover::Eye => own,
         Cover::Slick if genes.defended && own == genes.accent => own,
-        Cover::Slick => natural(own, 1.0, None),
+        Cover::Slick => natural(own, 1.0, Some(genes.family)),
         _ if region == Region::Sail => sail(genes, bone, spot, (cover, age)),
         Cover::Fur | Cover::Scales | Cover::Skin | Cover::Membrane => {
             hide(genes, bone, spot, region, age)
         }
         Cover::Shell => toward(
-            natural(own, genes.vivid, Some(genes.band)),
+            natural(own, genes.vivid, Some(genes.family)),
             1.0 - genes.counter * SHELL_COUNTER * lift,
         ),
         Cover::Horn => keratin(own, genes.ground),
@@ -159,7 +159,10 @@ fn zoned(genes: &Genes, region: Region, spot: &Spot, colour: [f32; 3], age: f32)
         Region::Inner => toward(colour, 1.0 + genes.counter * INNER),
         Region::Foot | Region::TailTip => toward(colour, 1.0 - genes.points),
         Region::Face => toward(colour, 1.0 - genes.points * FACE_POINTS),
-        Region::Crest => mix(colour, crest, CREST),
+        Region::Crest => {
+            let top = ease((spot.normal.y - CREST_LIFT) / (1.0 - CREST_LIFT));
+            mix(colour, crest, CREST * top)
+        }
         Region::Weapon if genes.defended => toward(colour, 1.0 - DARK_TIP * tip),
         Region::Weapon => toward(colour, 1.0 + WORN_TIP * tip * age),
         Region::Back | Region::Flank | Region::Belly | Region::Sail => colour,

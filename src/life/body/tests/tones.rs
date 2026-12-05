@@ -50,9 +50,10 @@ fn marks_are_a_duller_relative_of_the_hide() {
         );
         let lean = chroma(mark).normalize().dot(chroma(hide).normalize());
         assert!(lean > 0.8, "{mark:?} leaves the hue of {hide:?}: {lean}");
+        let (pale, dark) = (value(hide).max(value(mark)), value(hide).min(value(mark)));
         assert!(
-            value(ground) >= (1.0 + STEP) * value(mark),
-            "{mark:?} on {ground:?} does not read"
+            pale >= (1.0 + STEP) * dark,
+            "{mark:?} on {hide:?} does not read"
         );
     }
 }

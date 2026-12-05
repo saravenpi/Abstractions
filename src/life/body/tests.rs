@@ -15,6 +15,7 @@ mod faces;
 mod feet;
 mod fine;
 mod heads;
+mod heavy;
 mod joined;
 mod joints;
 mod legs;

@@ -10,7 +10,10 @@
 use super::super::coat::Cover;
 use super::super::math::{ease, lerp, mix};
 use super::family::place;
-use super::tune::{BAND, BOLD, BOLD_MASS, EARTH, GAMMA, HIDE_IN, HIDE_SAT, HIDE_VALUE, KERATIN};
+use super::tune::{
+    BAND, BOLD, BOLD_MASS, EARTH, GAMMA, HIDE_IN, HIDE_SAT, HIDE_SAT_MOST, HIDE_VALUE, KERATIN,
+    SHADES, VALUE_GAP,
+};
 use crate::life::{Habitat, Species};
 
 /// Returns the hue in degrees, the saturation and the value of `colour`, each channel from 0 to 1.
@@ -72,17 +75,36 @@ pub fn vivid(species: &Species, cover: Cover) -> f32 {
     share * (1.0 - ease(weight))
 }
 
+/// Returns the display value of a hide whose tissue has the display value `val`, on a species as
+/// bold as `vivid`. With the dice `shade` of the species, from 0 to 1, the hide is dark or pale and
+/// never inside [`VALUE_GAP`], so the species of one planet differ in value and none has the value
+/// of the ground; without it the value follows the tissue alone.
+fn value(val: f32, vivid: f32, shade: Option<f32>) -> f32 {
+    let lit = ((val - HIDE_IN.0) / (HIDE_IN.1 - HIDE_IN.0)).clamp(0.0, 1.0);
+    let top = lerp(HIDE_VALUE.1, HIDE_VALUE.2, vivid);
+    let Some(shade) = shade else {
+        return lerp(HIDE_VALUE.0, top, lit);
+    };
+    let (dark, own) = SHADES;
+    let pick = lerp(lit, shade, own);
+    match pick < dark {
+        true => lerp(HIDE_VALUE.0, VALUE_GAP.0, pick / dark),
+        false => lerp(VALUE_GAP.1, top, (pick - dark) / (1.0 - dark)),
+    }
+}
+
 /// Returns the linear colour a hide shows for a tissue of the linear `colour` on a species as bold
-/// as `vivid`, on a planet whose band of hide hues starts at `band` degrees: its earth hue placed
-/// in the band, its saturation and its value brought into the natural ranges. A bold species keeps
-/// more of its saturation and of its value. Without a band, as for wet tissue, the hue is kept.
-pub fn natural(colour: [f32; 3], vivid: f32, band: Option<f32>) -> [f32; 3] {
+/// as `vivid`, of the `family` of its planet: the hue in degrees at which the band of hide hues of
+/// the planet starts, and the dice of the species for its value. Its earth hue is placed in the
+/// band, its saturation and its value brought into the natural ranges. A bold species keeps more
+/// of its saturation and of its value. Without a family the hue is kept.
+pub fn natural(colour: [f32; 3], vivid: f32, family: Option<(f32, f32)>) -> [f32; 3] {
     let [hue, sat, val] = hsv(shown(colour));
     let (home, share) = earth(hue);
-    let hue = band.map_or(hue, |start| start + BAND * place(home));
+    let hue = family.map_or(hue, |(start, _)| start + BAND * place(home));
     let sat = sat * lerp(share, 1.0, vivid) * lerp(HIDE_SAT.0, HIDE_SAT.1, vivid);
-    let lit = ((val - HIDE_IN.0) / (HIDE_IN.1 - HIDE_IN.0)).clamp(0.0, 1.0);
-    let val = lerp(HIDE_VALUE.0, lerp(HIDE_VALUE.1, HIDE_VALUE.2, vivid), lit);
+    let sat = sat.min(lerp(HIDE_SAT_MOST.0, HIDE_SAT_MOST.1, vivid));
+    let val = value(val, vivid, family.map(|(_, shade)| shade));
     rgb([hue, sat, val]).map(|c| c.clamp(0.0, 1.0).powf(GAMMA))
 }
 

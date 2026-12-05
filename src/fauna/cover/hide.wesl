@@ -30,7 +30,8 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 // colours. Each shell is cut into strands, STRANDS across a feature, each of its own height and thinner
 // to its tip: a fragment is kept where its strand stands at least TUFT_TOP of that high. So the coat
 // thins out evenly from the skin to the tips instead of ending in slabs, and is a little paler with
-// height.
+// height. The grid of the strands is bent by a slow noise, so its rows never line up with the shells in
+// chevrons, and the strands fade into an even, shorter coat before they are smaller than a pixel.
 const FUR: i32 = 0;
 const SCALES: i32 = 1;
 const SKIN: i32 = 2;
@@ -44,7 +45,7 @@ const PROBE: f32 = 0.12;
 const FADE_FROM: f32 = 0.6;
 const FADE_TO: f32 = 1.6;
 const MOTTLE_RATE: f32 = 0.22;
-const GLOSS: f32 = 0.2;
+const GLOSS: f32 = 0.1;
 const TUFT_TOP: f32 = 0.85;
 const STRANDS: f32 = 5.0;
 const FINE_FROM: f32 = 0.1;
@@ -135,21 +136,28 @@ fn fur(q: vec3<f32>, fine: f32) -> vec2<f32> {
 
 // The height of the hair of a shell at a place, from 0 to 1: one strand in each cell, of its own height,
 // taller in the middle of a lock, and thinner the higher it is cut.
-fn tuft(q: vec3<f32>) -> f32 {
-    let p = q * STRANDS;
+fn tuft(q: vec3<f32>, fine: f32) -> f32 {
+    let slow = q * 1.3;
+    let bend = vec3<f32>(
+        noise(slow + vec3<f32>(3.1)),
+        noise(slow + vec3<f32>(17.0)),
+        noise(slow + vec3<f32>(31.0)),
+    );
+    let p = q * STRANDS + 2.0 * bend;
     let off = fract(p) - vec3<f32>(0.5);
     let tall = mix(hash(floor(p)), noise(q * 2.2), 0.3);
-    return tall * (1.0 - 1.6 * dot(off, off));
+    return mix(0.5, tall * (1.0 - 1.6 * dot(off, off)), fine);
 }
 
 // Scales: plates, each its own tone and raised to its free edge, which laps over the next to the tail,
-// in dark grooves of soft skin that widen where the hide bends.
+// in darker grooves of soft skin that widen where the hide bends. Their size drifts along the body, so
+// the hide is not one even cobble.
 fn scales(q: vec3<f32>, joint: f32) -> vec2<f32> {
-    let cell = cells(q);
+    let cell = cells(q * (0.85 + 0.4 * noise(q * 0.21 + vec3<f32>(9.0))));
     let plate = smoothstep(0.04, mix(0.2, 0.42, joint), cell.edge);
     let tilt = clamp(0.5 + dot(cell.off, LAP), 0.0, 1.0);
     let high = plate * (0.5 + 0.5 * tilt);
-    let shade = mix(-1.0, 0.25 + 1.2 * (cell.tone - 0.5) + 0.3 * (tilt - 0.5), plate);
+    let shade = mix(-0.5, 0.25 + 1.2 * (cell.tone - 0.5) + 0.3 * (tilt - 0.5), plate);
     return vec2<f32>(high, clamp(shade, -1.0, 1.0));
 }
 
@@ -159,8 +167,8 @@ fn skin(q: vec3<f32>, joint: f32) -> vec2<f32> {
     let cell = cells(q * 1.7);
     let pebble = smoothstep(0.02, 0.16, cell.edge);
     let fold = noise(q * 2.3 + vec3<f32>(3.3));
-    let line = 1.0 - smoothstep(0.0, mix(0.03, 0.2, joint), abs(2.0 * fold - 1.0));
-    let crease = line * mix(0.3, 1.0, joint);
+    let line = 1.0 - smoothstep(0.0, mix(0.02, 0.2, joint), abs(2.0 * fold - 1.0));
+    let crease = line * mix(0.1, 1.0, joint);
     let high = (0.6 + 0.4 * pebble) * (1.0 - crease);
     let shade = 0.3 + 0.5 * (cell.tone - 0.5) - 0.4 * (1.0 - pebble) - 1.3 * crease;
     return vec2<f32>(high, clamp(shade, -1.0, 1.0));
@@ -232,7 +240,7 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     var base = pbr_input.material.base_color;
     var tone = 1.0 + (noise(q * MOTTLE_RATE + vec3<f32>(17.0)) - 0.5) * 2.0 * pelt.look.w;
     if (kind == TUFT) {
-        base = vec4<f32>(base.rgb, step(layer * TUFT_TOP, tuft(q)));
+        base = vec4<f32>(base.rgb, step(layer * TUFT_TOP, tuft(q, fine)));
         tone = tone * (1.0 + pelt.look.z * (2.0 * layer - 1.0));
     } else {
         let here = surface(kind, q, joint, fine);

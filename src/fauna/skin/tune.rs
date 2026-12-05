@@ -4,6 +4,8 @@
 //! The game renders 360 to 540 rows, so one pixel is about 3 cm at 10 m: only features over about
 //! 5 cm and tone steps over 10 percent read at play distance. Every size below follows from that.
 
+use bevy::math::Vec3;
+
 use super::warp::REGIONS;
 
 /// Metres of one feature, a lock of fur, a scale or the gap between two folds, on a body
@@ -51,15 +53,29 @@ pub const SHELLS: usize = 6;
 /// hair of a horse or a deer, and still long enough to soften the outline near the camera, since
 /// "the silhouette play a critical role in perceiving the characteristics" of fur
 /// (<https://www.hhoppe.com/fur.pdf>).
-pub const PILE: f32 = 0.5;
+pub const PILE: f32 = 0.35;
+
+/// Share of its length the fur of a point may lose at random, no unit, so the shells of two
+/// neighbours do not end at one height and the outline does not step.
+pub const RAGGED: f32 = 0.25;
 
 /// How much longer the fur hangs where the hide faces straight down, as a share of its length: the
 /// fringe of the belly.
 pub const FRINGE: f32 = 0.3;
 
 /// Length of the fur of each region as a share of [`PILE`], in the order of the regions: long on
-/// the neck and the tail, short on the face and the lower legs, as on a real coat.
-pub const PILES: [f32; REGIONS] = [1.0, 0.35, 1.3, 1.4, 0.7, 0.35];
+/// the neck and the tail, short on the legs and the face, and next to none from the knee to the
+/// toe, where a pile turns a foot into a pom-pom.
+pub const PILES: [f32; REGIONS] = [1.0, 0.2, 1.3, 1.4, 0.4, 0.05];
+
+/// The way a coat is combed in the body frame at rest, not a unit vector: to the tail, +z, and down.
+pub const COMB: Vec3 = Vec3::new(0.0, -0.45, 0.9);
+
+/// How far a hair on the back lies over along [`COMB`] where the hide runs along it, as the sine
+/// of its angle to the normal, no unit. The coat lies flat on the back, so the outline is smooth
+/// there; under the belly it hangs straight, and where the hide faces along the comb or against
+/// it, on the chest and the rump, a hair has nowhere to lie and stands out.
+pub const LEAN: f32 = 0.88;
 
 /// Fur by region, in the order of the regions: how many times longer than wide a lock lies along
 /// the bone, and how many times finer than on the trunk. Guard hairs "have nearly straight shafts"

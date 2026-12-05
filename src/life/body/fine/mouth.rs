@@ -22,10 +22,10 @@ use crate::life::Guild;
 use crate::life::body::{Part, PartKind};
 
 /// Linear RGB colour of the gums, the palate and the floor of a mouth.
-pub(super) const GUM: [f32; 3] = [0.4, 0.1, 0.1];
+pub(super) const GUM: [f32; 3] = [0.2, 0.09, 0.08];
 
 /// Linear RGB colour of a tongue.
-const TONGUE: [f32; 3] = [0.62, 0.2, 0.22];
+const TONGUE: [f32; 3] = [0.4, 0.19, 0.19];
 
 /// Half width of a tongue over the half width of the jaw, its half length over the length of the
 /// mouth, and its half thickness over the overlap of the jaws.

@@ -32,8 +32,9 @@ pub struct Genes {
     pub accent: [f32; 3],
     /// How bold its colours may be, from 0 for the dullest earth tones to 1.
     pub vivid: f32,
-    /// Hue in degrees at which the band of hide hues of its planet starts.
-    pub band: f32,
+    /// Hue in degrees at which the band of hide hues of its planet starts, and its own dice from 0
+    /// to 1 for how dark or pale it is among the species of its planet.
+    pub family: (f32, f32),
     /// Share of brightness its back loses and its belly gains; under 0 the belly is the dark side.
     pub counter: f32,
     /// Share of brightness its points lose: its face, its lower legs and its tail tip are the
@@ -62,8 +63,8 @@ impl Genes {
         let (toxic, spiny) = defence(species);
         let hide = hide(species);
         let vivid = hide.map_or(0.0, |t| vivid(species, cover(species, t)));
-        let band = band(species.id.planet);
-        let ground = natural(hide.map_or(GREY, |t| t.colour), vivid, Some(band));
+        let family = (band(species.id.planet), look.roll(0x5AD3));
+        let ground = natural(hide.map_or(GREY, |t| t.colour), vivid, Some(family));
         let strong = toxic.is_some() && (spiny || look.roll(0x2EB) < REVERSE_ODDS);
         let trunk = species.body.parts.first();
         let trunk = trunk.map_or((Vec3::ZERO, Vec3::ONE), |t| (t.socket, t.size));
@@ -75,7 +76,7 @@ impl Genes {
             mark,
             accent: accent(look, toxic, (hide, mark)),
             vivid,
-            band,
+            family,
             counter: counter(species) * if strong { -REVERSED } else { 1.0 },
             points: points(look),
             motif,

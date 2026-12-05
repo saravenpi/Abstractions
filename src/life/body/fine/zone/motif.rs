@@ -15,7 +15,7 @@ use super::Spot;
 use super::genes::Genes;
 use super::region::Bone;
 use super::tune::{
-    FEW_REPEATS, LEAST_WAVE, PATCH, PLAIN_HEAVY, PLAIN_LIGHT, REPEATS, RING_IN, RINGS_LEAST,
+    BLOTCH, FEW_REPEATS, LEAST_WAVE, PATCH, PLAIN_HEAVY, PLAIN_LIGHT, REPEATS, RING_IN, RINGS_LEAST,
 };
 use crate::life::body::PartKind;
 
@@ -26,7 +26,7 @@ pub enum Motif {
     Plain,
     /// Wavy stripes across the body axis that ring the legs.
     Stripes,
-    /// Broad, sharp rings around the body, the warning pattern.
+    /// Broad rings around the body, the warning pattern.
     Bands,
     /// Round spots.
     Spots,
@@ -64,14 +64,16 @@ fn share(motif: Motif, seed: u64, p: Vec3, lift: f32) -> f32 {
     let wobble = noise(seed ^ 0x3B, even * 0.35) - 0.5;
     match motif {
         Motif::Plain => PATCH * ease((noise(seed ^ 0xF07, even) - 0.6) / 0.15),
-        Motif::Stripes => ease((wave(p.z + 0.6 * p.y + 0.8 * wobble) - 0.55) / 0.15),
-        Motif::Bands => ease((wave(p.z + 0.1 * p.y) - 0.45) / 0.08),
-        Motif::Spots => ease((noise(seed ^ 0x5207, p) - 0.62) / 0.06),
+        Motif::Stripes => ease((wave(p.z + 0.6 * p.y + 0.8 * wobble) - 0.45) / 0.35),
+        Motif::Bands => ease((wave(p.z + 0.1 * p.y) - 0.38) / 0.22),
+        Motif::Spots => ease((noise(seed ^ 0x5207, p) - 0.58) / 0.12),
         Motif::Rosettes => rosette(noise(seed ^ 0x2053, p)),
-        Motif::Saddles => ease((wave(p.z + 0.6 * wobble) - 0.5) / 0.15) * ease(lift / 0.5),
+        Motif::Saddles => ease((wave(p.z + 0.6 * wobble) - 0.4) / 0.35) * ease(lift / 0.5),
         Motif::Blotches => {
-            let blot = ease((noise(seed ^ 0xB10, even) - 0.55) / 0.12);
-            0.7 * blot * ease((lift + 0.2) / 0.6)
+            let broad = noise(seed ^ 0xB10, even);
+            let fine = noise(seed ^ 0xB11, even * 2.3 + Vec3::splat(0.37));
+            let blot = ease((0.65 * broad + 0.35 * fine - 0.47) / 0.2);
+            BLOTCH * blot * ease((lift + 0.2) / 0.6)
         }
     }
 }
@@ -110,9 +112,9 @@ fn thin(bone: &Bone, spot: &Spot) -> Option<(f32, f32, f32)> {
 }
 
 /// Returns the share of the mark colour on a ring pattern `turns` repeats from the root of a thin
-/// part: a sharp band once per repeat.
+/// part: a band with soft edges once per repeat.
 fn ring(turns: f32) -> f32 {
-    ease((wave(turns) - 0.5) / 0.1)
+    ease((wave(turns) - 0.38) / 0.3)
 }
 
 /// Returns a smooth wave from 0 to 1 that repeats once per unit of `s`.

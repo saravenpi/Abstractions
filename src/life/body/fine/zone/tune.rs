@@ -34,10 +34,11 @@ pub const SHELL_COUNTER: f32 = 0.5;
 pub const BACK_LIFT: f32 = 0.35;
 
 /// Lift over which a surface of the trunk, the neck or the tail is the crest along the spine.
-pub const CREST_LIFT: f32 = 0.93;
+pub const CREST_LIFT: f32 = 0.85;
 
-/// Share of the crest colour along the spine.
-pub const CREST: f32 = 0.7;
+/// Share of the crest colour on the very top of the spine; it fades out down to [`CREST_LIFT`], so
+/// the stripe has no edge.
+pub const CREST: f32 = 0.5;
 
 /// Share of the way to white a throat and a chin take.
 pub const THROAT: f32 = 0.3;
@@ -85,8 +86,12 @@ pub const DARK_GROUND: f32 = 0.35;
 /// mark reads and still blends with the hide.
 pub const MARK_DARK: f32 = 0.5;
 
-/// Share of the way to white a pale mark on a dark ground takes.
-pub const MARK_PALE: f32 = 0.45;
+/// Times the display brightness of a dark ground its pale marks have, and the most display
+/// brightness of a pale mark: a lighter tint of the hide, cream or buff, never white.
+pub const MARK_PALE: (f32, f32) = (1.7, 0.75);
+
+/// Share of the mark colour in the middle of a blotch.
+pub const BLOTCH: f32 = 0.55;
 
 /// How far a mottle moves the brightness of a hide either way, as a share.
 pub const MOTTLE: f32 = 0.05;
@@ -138,12 +143,20 @@ pub const EARTH_SPAN: (f32, f32) = (-10.0, 120.0);
 pub const SLATE_SPAN: (f32, f32) = (210.0, 225.0);
 
 /// Width in degrees of the band of hide hues of one planet. A design rule: the animals of one world
-/// are relatives, about a seventh of the hue circle apart at most.
-pub const BAND: f32 = 50.0;
+/// are relatives, about a fifth of the hue circle apart at most.
+pub const BAND: f32 = 70.0;
 
-/// Hue in degrees at which the band of a planet starts, at the least and at the most, so the whole
-/// band stays inside [`EARTH_SPAN`].
-pub const BAND_START: (f32, f32) = (-10.0, 70.0);
+/// Hue in degrees at which the band of a planet starts, at the least and at the most. It ends at 90
+/// degrees at the most: rufous, rust, tan, ochre and a yellow olive, never the green of grass.
+pub const BAND_START: (f32, f32) = (-10.0, 20.0);
+
+/// Display values no hide takes, from and to, those of open ground and grass: a species is darker
+/// or paler. A design rule; the colour of the ground is not known where a hide is painted.
+pub const VALUE_GAP: (f32, f32) = (0.42, 0.62);
+
+/// Share of the species of a planet that are dark, and share of its own dice in how dark or pale a
+/// species is; the rest follows the value of its tissue.
+pub const SHADES: (f32, f32) = (0.45, 0.7);
 
 /// Degrees a species may turn its accent from the accent hue of its planet, either way, and the
 /// least display saturation of an accent.
@@ -153,12 +166,16 @@ pub const ACCENT: (f32, f32) = (15.0, 0.45);
 /// species. A design rule.
 pub const HIDE_SAT: (f32, f32) = (0.85, 0.95);
 
+/// Most display saturation of a hide, on the dullest and on the boldest species: past it a rust
+/// reads as paint.
+pub const HIDE_SAT_MOST: (f32, f32) = (0.36, 0.62);
+
 /// Display value of a tissue that maps to the darkest hide, and the one that maps to the palest.
 pub const HIDE_IN: (f32, f32) = (0.4, 0.95);
 
 /// Display value of the darkest hide, of the palest hide of the dullest species and of the palest
 /// hide of the boldest, from 0 black to 1 white. A design rule: no hide is as bright as a toy.
-pub const HIDE_VALUE: (f32, f32, f32) = (0.22, 0.66, 0.8);
+pub const HIDE_VALUE: (f32, f32, f32) = (0.2, 0.72, 0.82);
 
 /// How bold the colour of a furred, a bare-skinned and a shelled species may be at most, from 0 for
 /// earth tones only to 1 for the hue of its tissue. Scales, feathers and wet tissue reach 1: strong
@@ -180,10 +197,10 @@ pub const KERATIN: (f32, f32, f32) = (0.25, 0.28, 0.9);
 
 /// Share along a sail, a fan or a mane at which its accent starts, and the share over which it
 /// comes in.
-pub const SAIL_BAND: (f32, f32) = (0.15, 0.45);
+pub const SAIL_BAND: (f32, f32) = (0.4, 0.4);
 
 /// Share of the accent colour in the band of a sail, and share of its brightness its rim loses.
-pub const SAIL: (f32, f32) = (0.7, 0.3);
+pub const SAIL: (f32, f32) = (0.4, 0.3);
 
 /// Repeats along one body length of plain patches, stripes, bands, spots, rosettes, saddles and
 /// blotches, in [`super::Motif`] order.

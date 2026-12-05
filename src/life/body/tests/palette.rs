@@ -32,7 +32,13 @@ const TOYS: [[f32; 3]; 14] = [
 ];
 
 /// Least and most display value of a hide, and the most on an animal of 100 kg or more.
-const VALUES: (f32, f32, f32) = (0.22, 0.8, 0.66);
+const VALUES: (f32, f32, f32) = (0.2, 0.82, 0.72);
+
+/// Display values no hide takes, from and to: those of open ground and grass.
+const GROUND: (f32, f32) = (0.43, 0.61);
+
+/// Most display saturation of the hide of an animal of 100 kg or more.
+const DULL: f32 = 0.36;
 
 /// Most display saturation of horn and plates.
 const KERATIN: f32 = 0.28;
@@ -45,7 +51,7 @@ const SLACK: f32 = 0.01;
 
 /// Returns a quadruped number `index` of `mass` kilograms whose three tissues take the colours of
 /// [`TOYS`] from `pick` on.
-fn toy(index: u16, mass: f32, pick: usize) -> Species {
+pub(super) fn toy(index: u16, mass: f32, pick: usize) -> Species {
     let mut species = quadruped(Guild::Grazer);
     species.id.index = index;
     species.history.mass = mass;
@@ -86,13 +92,13 @@ fn a_hide_is_an_earth_tone_in_the_natural_ranges_and_duller_when_heavy() {
                 assert!(sat <= hsv(shown(raw))[1] + SLACK, "{name}: more colour");
                 assert!(val >= VALUES.0 - SLACK && val <= VALUES.1 + SLACK, "{name}");
                 assert!(earthy(hue, sat), "{name}: hue {hue} at {sat}");
-                assert!(
-                    mass < 100.0 || val <= VALUES.2 + SLACK,
-                    "{name}: value {val}"
-                );
+                let calm = val <= VALUES.2 + SLACK && sat <= DULL + SLACK;
+                assert!(mass < 100.0 || calm, "{name}: value {val}, {sat}");
+                assert!(!(GROUND.0..=GROUND.1).contains(&val), "{name}: the ground");
             }
         }
-        let [bold, dull] = [1.0, 0.0].map(|vivid| hsv(shown(natural(raw, vivid, Some(20.0))))[1]);
+        let [bold, dull] =
+            [1.0, 0.0].map(|vivid| hsv(shown(natural(raw, vivid, Some((20.0, 0.5)))))[1]);
         assert!(dull <= bold + SLACK, "{raw:?} is bolder when heavy");
     }
 }
@@ -153,7 +159,7 @@ fn plain_without_its_accent(species: &Species) {
     let mut genes = Genes::of(&look);
     genes.accent = genes.ground;
     let earths = species.tissues.iter();
-    let band = Some(genes.band);
+    let band = Some(genes.family);
     let earths = earths.map(|t| hsv(shown(natural(t.colour, genes.vivid, band)))[1]);
     let most = earths.fold(KERATIN, f32::max);
     let normals = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z];

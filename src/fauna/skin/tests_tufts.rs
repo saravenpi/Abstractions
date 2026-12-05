@@ -1,5 +1,5 @@
-//! Tests of the shells of fur: they stand over the hide layer by layer, each point lifted along
-//! its normal by no more than the length of the fur, and carry the height of their shell.
+//! Tests of the shells of fur: they stand over the hide layer by layer, each point lifted off the
+//! hide by no more than the length of the fur, and carry the height of their shell.
 
 use bevy::math::Vec3;
 use bevy::mesh::VertexAttributeValues;

@@ -45,15 +45,15 @@ pub const FUR_RELIEF: Relief = Relief {
 /// (<https://animallogic.com/wp-content/uploads/2023/06/RepTile-How-To-Skin-A-Dinosaur.pdf>).
 pub const SCALES_RELIEF: Relief = Relief {
     kind: SCALES_KIND,
-    depth: 0.28,
-    step: 0.22,
+    depth: 0.16,
+    step: 0.14,
     mottle: 0.08,
 };
 
 /// Bare skin: pebbles and hairline folds, which widen and darken only where it bends.
 pub const SKIN_RELIEF: Relief = Relief {
     kind: SKIN_KIND,
-    depth: 0.14,
+    depth: 0.08,
     step: 0.15,
     mottle: 0.1,
 };
@@ -121,27 +121,28 @@ pub const SKIN: Finish = Finish {
     through: 0.0,
 };
 
-/// Shell, plates and chitin: semi-gloss, a clear coat over a satin shell.
+/// Shell, plates and chitin: satin under a thin, broad clear coat. No hide is smoother than 0.6: a
+/// tight highlight on a large animal reads as plastic.
 pub const SHELL: Finish = Finish {
-    rough: 0.5,
-    reflectance: 0.5,
-    coat: (0.3, 0.25),
+    rough: 0.62,
+    reflectance: 0.4,
+    coat: (0.15, 0.4),
     through: 0.0,
 };
 
-/// Horn and bone: semi-gloss, as polished keratin, no coat.
+/// Horn and bone: satin, as worn keratin, no coat.
 pub const HORN: Finish = Finish {
-    rough: 0.55,
-    reflectance: 0.45,
+    rough: 0.65,
+    reflectance: 0.4,
     coat: (0.0, 0.0),
     through: 0.0,
 };
 
-/// Wet tissue, gel, glands, resin and crystal: glossy under a light clear coat.
+/// Wet tissue, gel, glands, resin and crystal: damp under a thin, broad clear coat, never a mirror.
 pub const SLICK: Finish = Finish {
-    rough: 0.35,
-    reflectance: 0.5,
-    coat: (0.25, 0.1),
+    rough: 0.6,
+    reflectance: 0.45,
+    coat: (0.2, 0.3),
     through: 0.0,
 };
 

@@ -1,11 +1,13 @@
-//! Tests of the thrown spear: ballistic flight, drag, driving into soil and glancing.
+//! Tests of the thrown spear: ballistic flight, drag, driving into soil, glancing, and a dull point
+//! that sticks in nothing.
 
 use bevy::prelude::*;
 
-use super::flight::{depth, fly, glance};
+use super::flight::{depth, fly, glance, pierces};
 use super::javelin::tune::{DEEPEST, SKID, SOILS};
 use super::stage::spear;
 use super::tune::{RESTITUTION, STICK};
+use crate::craft::build::{Blow, Intent, blow};
 
 /// Without drag the spear follows the parabola of the planet's gravity; with it, the speed falls as
 /// e^(−drag·distance).
@@ -51,4 +53,20 @@ fn a_glance_reflects_and_skids() {
     let after = glance(Vec3::new(3.0, -4.0, 0.0), Vec3::Y);
     let wanted = Vec3::new(3.0 * SKID, 4.0 * RESTITUTION, 0.0);
     assert!(after.distance(wanted) < 1e-5, "{after} {wanted}");
+}
+
+/// A sharp flint point with energy to spare gets through the hide of the reference target, so the
+/// spear stays in the animal. The same point dull gets through nothing, so it glances off.
+#[test]
+fn a_dull_point_pierces_nothing() {
+    let held = spear();
+    let sharp = Blow {
+        energy: 1.0e4,
+        ..blow(&held.build, Intent::Pierce, &held.place)
+    };
+    assert!(pierces(&sharp));
+    assert!(!pierces(&Blow {
+        dull: true,
+        ..sharp
+    }));
 }

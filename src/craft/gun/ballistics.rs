@@ -85,6 +85,7 @@ fn make_hit(
         width: 0.012,
         area: 1.2e-4,
         hardness: mat.hardness,
+        dull: false,
     };
     Hit {
         attacker,

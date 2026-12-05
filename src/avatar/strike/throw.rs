@@ -9,7 +9,7 @@ use super::flight::{Rest, Spear, fly, pierces, vane};
 use super::hit::Hit;
 use super::javelin::tune::LIE;
 use super::javelin::{Ground, Meet, Planet, Quiver, lie, meet, planted};
-use super::landing::{arrival, grounded, steady};
+use super::landing::{arrival, grounded, spent, steady};
 use super::outcome::Outcome;
 use super::sense::{Parts, first};
 use super::solid::{Land, Meets, Solids, Touch};
@@ -97,7 +97,7 @@ pub fn soar(
 }
 
 /// Lands every javelin in the air on the first animal part its last step went through: it stays in
-/// the animal when the blow gets through, else it falls away.
+/// the animal when the blow gets through, else it falls away. The blow counts on its point.
 pub fn pierce(
     mut commands: Commands,
     mut spears: Query<(Entity, &mut Spear, &GlobalTransform)>,
@@ -120,6 +120,7 @@ pub fn pierce(
             hit.outcome = Outcome::Deflected;
         }
         hits.write(hit);
+        spent(&mut spear);
         match (stuck, roots.get(victim)) {
             (true, Ok(root)) => {
                 spear.rest = Rest::Stuck;

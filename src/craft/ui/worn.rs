@@ -1,6 +1,7 @@
-//! What the pack and the hotbar show of the wear of a tool. Blows are counted on its joints, but
-//! while [`WEAR_BITES`] is false no tool weakens or breaks, so a "Condition 0%" in red or a wear
-//! bar would warn of nothing: they stay hidden, and the count is kept for the day wear bites.
+//! What the pack and the hotbar show of the wear of a tool: what is left of its edge, which is dull
+//! once it has taken the blows of its life and glances off everything until it is dressed at a
+//! workbench. A blunt head has no edge to lose and shows no condition. All of it follows
+//! [`WEAR_BITES`].
 
 use bevy::prelude::*;
 
@@ -17,9 +18,10 @@ pub fn display() -> Display {
     }
 }
 
-/// Returns the line under the mass of the tool `shown` and its colour: its condition, the blows
-/// its weakest joint lasts and its hotbar slot. While wear does nothing it is the slot alone, and
-/// nothing for a tool in no slot or for a row that is no tool.
+/// Returns the line under the mass of the tool `shown` and its colour: the condition of its edge,
+/// the blows that edge lasts and its hotbar slot, or that the edge is dull and where to dress it.
+/// For a blunt head it is the slot alone, and nothing for a tool in no slot or a row that is no
+/// tool.
 pub fn line(shown: &Detail) -> Option<(String, Color)> {
     let slot = shown.slot.map(|slot| format!("#{slot}"));
     let Some(cond) = shown.condition.filter(|_| WEAR_BITES) else {
@@ -31,7 +33,10 @@ pub fn line(shown: &Detail) -> Option<(String, Color)> {
         _ => theme::TEXT_2,
     };
     let life = fixed(shown.life.unwrap_or(0.0), 0);
-    let said = format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0));
+    let said = match cond > 0.0 {
+        true => format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0)),
+        false => "Edge dull, dress it at a workbench".to_string(),
+    };
     let words = match slot {
         Some(slot) => format!("{said}, {slot}"),
         None => said,
@@ -39,8 +44,8 @@ pub fn line(shown: &Detail) -> Option<(String, Color)> {
     Some((words, color))
 }
 
-/// Returns the row of the condition of a tool `worn` 0 to 1 in the tooltip of the pack: the word
-/// and a meter of what is left, hidden while wear does nothing.
+/// Returns the row of the condition of a tool whose edge is `worn` 0 to 1 in the tooltip of the
+/// pack: the word and a meter of what is left, hidden while wear does nothing.
 pub fn row(worn: f32) -> impl Bundle {
     (
         Node {

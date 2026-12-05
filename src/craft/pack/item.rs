@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::words::{called, noun};
-use crate::craft::build::{Build, Intent, Joint, Look, Place, Recipe, lives, mass, swing};
+use crate::craft::build::{Build, Intent, Look, Recipe, mass};
 use crate::craft::matter::{Material, Stuff};
 
 /// A made tool in the pack.
@@ -37,7 +37,7 @@ impl Item {
     }
 
     /// Returns the material at slot `at` of the design: shaft, head, binding.
-    fn part(&self, at: usize) -> Option<&Stuff> {
+    pub(super) fn part(&self, at: usize) -> Option<&Stuff> {
         let index = usize::from(*self.recipe.design.of.get(at)?);
         self.recipe.stuff.get(index)
     }
@@ -59,20 +59,6 @@ impl Item {
             Some(bind) => format!("{head} on {shaft}, {bind} bound"),
             None => format!("{head} on {shaft}"),
         }
-    }
-
-    /// Returns how worn the item is at `place`, 0 new to 1 broken: the joint furthest into its
-    /// life, and that joint.
-    pub fn worn(&self, place: &Place) -> (f32, Joint) {
-        let Some(build) = self.build() else {
-            return (1.0, Joint::Head);
-        };
-        let lives = lives(&build, &swing(&build, place));
-        let used = |j: Joint| {
-            f32::from(self.recipe.wear.0[j as usize]) / lives[j as usize].max(f32::EPSILON)
-        };
-        let joint = self.recipe.wear.weakest(&lives);
-        (used(joint).clamp(0.0, 1.0), joint)
     }
 
     /// Returns the look the icon of the item is drawn from: its head, shaft and materials, or the

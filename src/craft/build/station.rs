@@ -8,6 +8,9 @@ use super::catalog::Blueprint;
 pub const NEEDED: &str =
     "Needs a workshop or a workbench. By hand: wood recipes, torch, workbench, stone pickaxes.";
 
+/// What the screen says when an edge is to be dressed with no station in reach.
+pub const DRESS_NEEDED: &str = "Dress an edge at a workshop or a workbench.";
+
 /// What the screen says under the recipe tabs while no station is in reach.
 pub const AWAY: &str = "No workshop or workbench in reach: hand recipes only.";
 

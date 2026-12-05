@@ -45,6 +45,7 @@ fn blunt_blows_break_or_stop() {
         width: 0.06,
         area: 0.0036,
         hardness: 6.0,
+        dull: false,
     };
     assert!(strike(&blow(200.0), &layers[..1]).passed == 1);
     let weak = strike(&blow(0.5), &layers[..1]);

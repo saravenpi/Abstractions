@@ -95,7 +95,7 @@ fn slots(pack: &Pack, place: &Place) -> Vec<Slot> {
             Slot {
                 name: item.map(|i| word(&i.name())),
                 shape: item.and_then(|i| i.shape()),
-                worn: item.map_or(0.0, |i| i.worn(place).0),
+                worn: item.and_then(|i| i.worn(place)).unwrap_or(0.0),
                 held: at == pack.bar.held,
             }
         })

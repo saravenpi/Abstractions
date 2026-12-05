@@ -3,19 +3,27 @@
 //! Each joint has a safety margin, what it holds over what a blow asks of it. Its life in blows is
 //! margin^6, the steep curve of fatigue (Basquin's law, https://en.wikipedia.org/wiki/Fatigue_(material)):
 //! a joint at margin 1 breaks on the first blow, one at margin 2 lasts about 64.
+//!
+//! Of the four joints the edge is the one that bites: once it has taken the blows of its life it is
+//! dull, and a dull edge glances off everything until it is dressed at a workbench. A blunt head has
+//! no edge to lose. The sockets and the shaft are counted and hold for the life of every catalogue
+//! weapon.
 
 use std::f32::consts::PI;
 
 use serde::{Deserialize, Serialize};
 
 use super::Build;
+use super::part::Form;
 use super::swing::Swing;
-use super::tune::{BIND_SHARE, BIND_SHEAR, CONTACT, FIT_SHEAR, SOCKET, SWING_ARC, WEAR_POWER};
+use super::tune::{
+    BIND_SHARE, BIND_SHEAR, CONTACT, EDGE_FLOOR, FIT_SHEAR, SOCKET, SWING_ARC, WEAR_POWER,
+};
 use crate::craft::matter::Material;
 
-/// Whether wear has an effect yet. The blows are counted on the joints of every tool, but nothing
-/// weakens or breaks from them, so the pack and the hotbar show no condition while this is false.
-pub const WEAR_BITES: bool = false;
+/// Whether wear has an effect. The blows are counted on the joints of every tool and a worn-out
+/// edge is dull, so the pack and the hotbar show the condition of an edge.
+pub const WEAR_BITES: bool = true;
 
 /// A place where a build can fail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -65,9 +73,20 @@ fn margins(build: &Build, swing: &Swing) -> [f32; 4] {
     ]
 }
 
-/// Returns how many blows each joint of `build` lasts under `swing`, in [`Joint::ALL`] order.
+/// Returns how many blows each joint of `build` lasts under `swing`, in [`Joint::ALL`] order. The
+/// edge lasts [`EDGE_FLOOR`] blows at least, so the most brittle stone is a short-lived blade and
+/// not one that is dull before its first cut.
 pub fn lives(build: &Build, swing: &Swing) -> [f32; 4] {
-    margins(build, swing).map(|m| m.powf(WEAR_POWER))
+    let mut lives = margins(build, swing).map(|m| m.powf(WEAR_POWER));
+    let edge = &mut lives[Joint::Edge as usize];
+    *edge = edge.max(EDGE_FLOOR);
+    lives
+}
+
+/// Returns true when the head of `build` has an edge or a point to lose: a blade or a spike, not a
+/// block.
+pub fn edged(build: &Build) -> bool {
+    build.head.form != Form::Mass
 }
 
 /// Blows each joint has taken since it was last made or replaced, in [`Joint::ALL`] order.
@@ -85,26 +104,16 @@ impl Wear {
         self.0[joint as usize] = 0;
     }
 
-    /// Returns the joint that has broken given each joint's `lives`, the one furthest past its life.
-    pub fn broken(&self, lives: &[f32; 4]) -> Option<Joint> {
-        Joint::ALL
-            .into_iter()
-            .filter(|&j| f32::from(self.0[j as usize]) >= lives[j as usize])
-            .max_by(|&a, &b| {
-                let over =
-                    |j: Joint| f32::from(self.0[j as usize]) / lives[j as usize].max(f32::EPSILON);
-                over(a).total_cmp(&over(b))
-            })
+    /// Returns how far into its life the edge of a tool is given each joint's `lives`, 0 fresh to
+    /// 1 dull.
+    pub fn edge(&self, lives: &[f32; 4]) -> f32 {
+        let at = Joint::Edge as usize;
+        (f32::from(self.0[at]) / lives[at].max(f32::EPSILON)).clamp(0.0, 1.0)
     }
 
-    /// Returns the joint that will break first given `lives`: the least blows left.
-    pub fn weakest(&self, lives: &[f32; 4]) -> Joint {
-        Joint::ALL
-            .into_iter()
-            .min_by(|&a, &b| {
-                let left = |j: Joint| lives[j as usize] - f32::from(self.0[j as usize]);
-                left(a).total_cmp(&left(b))
-            })
-            .unwrap_or(Joint::Head)
+    /// Returns true when the edge has taken the blows of its life given each joint's `lives`: it is
+    /// dull until it is dressed.
+    pub fn dull(&self, lives: &[f32; 4]) -> bool {
+        f32::from(self.0[Joint::Edge as usize]) >= lives[Joint::Edge as usize]
     }
 }

@@ -13,11 +13,12 @@ use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::{Intent, blow};
 
 /// Returns the hit `spear` lands now on `part` of `victim` at `at`, carrying its kinetic energy
-/// ½mv².
+/// ½mv², dull when its point is worn out.
 pub fn arrival(spear: &Spear, (victim, part, at): (Entity, Entity, Vec3)) -> Hit {
     let speed = spear.velocity.length();
     let mut landed = blow(&spear.item.build, Intent::Throw, &spear.item.place);
     landed.energy = 0.5 * spear.item.throw.mass * speed * speed;
+    landed.dull = spear.item.dull;
     Hit {
         attacker: spear.body,
         item: spear.item.id,
@@ -33,6 +34,16 @@ pub fn arrival(spear: &Spear, (victim, part, at): (Entity, Entity, Vec3)) -> Hit
         },
         outcome: Outcome::Clean,
         load: crate::craft::gun::Load::Plain,
+    }
+}
+
+/// Counts the blow `spear` just landed on the tool it carries out of the pack, whose joints the
+/// pack cannot reach while it is out, and dulls its point once that has taken the blows of its life.
+pub fn spent(spear: &mut Spear) {
+    let place = spear.item.place;
+    if let Some((item, _)) = spear.lent.as_mut() {
+        item.recipe.wear.hit();
+        spear.item.dull = item.dull(&place);
     }
 }
 

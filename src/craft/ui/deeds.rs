@@ -1,6 +1,6 @@
-//! The deeds of the screen, one place for the keys and the pointer: choosing a row, holding and
-//! slotting a tool, and putting a tool or a stack of the pack down on the ground. Making a recipe
-//! is in `deeds_grid`.
+//! The deeds of the screen, one place for the keys and the pointer: choosing a row, holding,
+//! slotting and dressing a tool, and putting a tool or a stack of the pack down on the ground.
+//! Making a recipe is in `deeds_grid`.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -12,7 +12,7 @@ use super::drag::Over;
 use super::here::Here;
 use super::lines::{Line, What, lines};
 use crate::craft::ground::{Shed, shed_item, shed_stack};
-use crate::craft::pack::Pack;
+use crate::craft::pack::{Pack, SlotEntry};
 
 /// What a deed reads and changes: the pack, the bench, the world underfoot and the screen state.
 #[derive(SystemParam)]
@@ -60,6 +60,7 @@ impl Deed<'_> {
             Press::Goto(id) => self.go_to(id),
             Press::Track => self.track(),
             Press::Hold => self.hold(),
+            Press::Dress => self.dress(),
             Press::Drop => self.drop_selected(),
             Press::Slot(slot) => self.slot(slot),
             Press::Close => self.next.set(Workshop::Closed),
@@ -72,6 +73,28 @@ impl Deed<'_> {
             let held = self.pack.bar.held;
             self.pack.put_bar(held, id);
         }
+    }
+
+    /// Dresses the edge of the tool of the chosen slot, or of the selected row when no slot is
+    /// chosen, for one unit of the mineral of its head, and says what it did or why it did nothing.
+    fn dress(&mut self) {
+        let tool = match self.bench.selected_slot {
+            Some(at) => match self.pack.grid.get(at) {
+                Some(Some(SlotEntry::Tool(id))) => Some(*id),
+                _ => None,
+            },
+            None => match self.selected() {
+                Some(What::Item(id)) => Some(id),
+                _ => None,
+            },
+        };
+        let place = self.here.place();
+        let done = match tool {
+            Some(id) => self.pack.dress(id, &place),
+            None => Err("Choose a tool to dress its edge.".to_string()),
+        };
+        let (Ok(said) | Err(said)) = done;
+        self.bench.note = said;
     }
 
     /// Puts the selected tool, or one of the selected stack, down on the ground, the whole stack

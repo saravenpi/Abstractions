@@ -20,6 +20,7 @@ fn blow(mode: Mode, energy: f32) -> Blow {
         width: 0.05,
         area: 0.01,
         hardness: 9.9,
+        dull: false,
     }
 }
 

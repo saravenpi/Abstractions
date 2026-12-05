@@ -45,6 +45,7 @@ pub fn blast_blow(distance: f32, radius: f32, load: Load) -> Blow {
         width: 0.2,
         area: 0.04,
         hardness: 2.5,
+        dull: false,
     }
 }
 

@@ -68,11 +68,13 @@ pub fn opened(species: &Species, index: usize, blow: &Blow) -> Option<Opening> {
     })
 }
 
-/// Returns true when an edge or a point of `blow` is refused by the outer layer of part `index` of
-/// `species`: the layer is at least as hard as the edge, so the blow glances off it.
+/// Returns true when an edge or a point of `blow` is refused by part `index` of `species`, so the
+/// blow glances off it: its outer layer is at least as hard as the edge, or the edge is dull, which
+/// no tissue lets in, bare hide included. A blunt blow is never refused.
 pub fn refused(species: &Species, index: usize, blow: &Blow) -> bool {
     let (layers, skin) = stack(species, index);
-    skin > 0 && blow.mode != Mode::Blunt && blow.hardness <= layers[0].material.hardness
+    let harder = skin > 0 && blow.hardness <= layers[0].material.hardness;
+    blow.mode != Mode::Blunt && (blow.dull || harder)
 }
 
 /// Returns the stiffness of the outer layer of part `index` of `species` in gigapascals: what the

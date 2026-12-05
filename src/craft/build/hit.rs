@@ -1,7 +1,8 @@
 //! Hits: a blow against a target's layers, tested layer by layer as Dwarf Fortress does.
 //!
 //! An edge or a point cuts a layer only when it is harder than the layer and carries the work the cut
-//! needs; when it fails, the blow turns blunt for that layer and every one after. A blunt blow breaks
+//! needs; when it fails, the blow turns blunt for that layer and every one after. A dull edge cuts
+//! nothing: it is blunt from the first layer. A blunt blow breaks
 //! a stiff layer when it carries the strain energy the layer stores at breaking; a soft layer only
 //! bruises, and the blow stops there. Each layer passed costs its work and about 5 % of the momentum
 //! (https://dwarffortresswiki.org/index.php/Material_science).
@@ -44,6 +45,8 @@ pub struct Blow {
     pub area: f32,
     /// Mohs hardness of what meets the target.
     pub hardness: f32,
+    /// True when the edge or the point is worn out: it cuts no layer, whatever its hardness.
+    pub dull: bool,
 }
 
 /// What a blow did to a target.
@@ -92,7 +95,7 @@ fn break_work(area: f32, layer: &Layer) -> f32 {
 /// Returns what `blow` does to `layers`, outermost first.
 pub fn strike(blow: &Blow, layers: &[Layer]) -> Strike {
     let mut out = Strike::default();
-    let (mut energy, mut sharp) = (blow.energy, blow.mode != Mode::Blunt);
+    let (mut energy, mut sharp) = (blow.energy, blow.mode != Mode::Blunt && !blow.dull);
     for (i, layer) in layers.iter().enumerate() {
         if sharp && blow.hardness <= layer.material.hardness {
             out.soft = out.soft.or(Some(i as u8));

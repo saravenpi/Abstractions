@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Death has a sequence and a respawn button. When your robot is destroyed it powers down with a falling whine, the world slows to 30 % (alone in the world; in multiplayer it never slows) and darkens. After 1.5 s a panel says "Robot destroyed", why ("Killed by a <animal>", "Caught in a blast", "Crushed", "Killed by another robot"), how far from the base it fell and whether your gear waits there. "Respawn at base" works from 2.5 s; nothing respawns by itself. The robot then wakes at the base under a black veil that clears.
 - Repair at the base is heard and shown. The station hums while it works, its pitch rising as the robot comes back whole, the condition corner says "Repairing, 4 s to whole", and when the robot is whole a chime rises and a "Fully repaired" toast shows.
 - A kill marks the crosshair twice as large and for longer than a blow. An animal under the crosshair but out of the reach of the held tool dims the reticle.
 

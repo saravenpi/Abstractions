@@ -90,12 +90,14 @@ pub fn playing(
     world && menu.is_none_or(|menu| *menu.get() == Menu::None) && !hidden
 }
 
-/// The screens that cover the game with their own keys: the field guide, the pack, and chests.
+/// The screens that cover the game with their own keys: the field guide, the pack, chests, the
+/// journey and the death sequence.
 type Covers<'w> = (
     Option<Res<'w, State<Guide>>>,
     Option<Res<'w, State<crate::craft::ui::Workshop>>>,
     Option<Res<'w, State<crate::craft::chest::ChestScreen>>>,
     Option<Res<'w, State<crate::journey::Journey>>>,
+    Option<Res<'w, crate::menus::death::Fallen>>,
 );
 
 /// Run condition: true while the keyboard and the mouse drive the player or the ship: playing,
@@ -108,13 +110,14 @@ pub fn in_control(
     menu: Option<Res<State<Menu>>>,
     warm: Option<Res<State<WarmUp>>>,
     (computer, entry): (Option<Res<State<Computer>>>, crate::ui::Entry),
-    (guide, bench, chest, journey): Covers,
+    (guide, bench, chest, journey, fallen): Covers,
 ) -> bool {
     let open = computer.is_some_and(|computer| *computer.get() == Computer::Open);
     let over = crate::fauna::guide::shown(guide)
         || crate::craft::ui::shown(bench)
         || crate::craft::chest::shown(chest)
-        || crate::journey::shown(journey);
+        || crate::journey::shown(journey)
+        || crate::menus::death::shown(fallen);
     playing(screen, menu, warm) && !open && !over && !crate::ui::typing(entry)
 }
 

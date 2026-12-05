@@ -16,10 +16,9 @@ use bevy::prelude::*;
 use super::Pack;
 use super::pack::MAX_SLOTS;
 use crate::avatar::hurt::Scars;
-use crate::condition::Condition;
+use crate::condition::{Condition, Respawn};
 use crate::home::Base;
 use crate::player::{Others, Player, berth};
-use crate::screens::playing;
 use crate::space::{Anchor, Frame};
 use crate::ui::{Icon, Toast, Weight};
 
@@ -91,7 +90,7 @@ pub(super) fn plugin(app: &mut App) {
             (cache::load, health::load),
             cache::store.run_if(resource_changed::<Left>),
             health::store.run_if(resource_changed::<Condition>),
-            wake.run_if(destroyed).run_if(playing),
+            wake.run_if(on_message::<Respawn>.and_then(destroyed)),
             show::show.run_if(show::wanted.and_then(resource_exists::<Scars>)),
             show::recover.run_if(any_with_component::<show::Waiting>),
         )

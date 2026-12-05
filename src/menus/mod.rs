@@ -2,6 +2,7 @@
 //! the in-game HUD.
 
 mod board;
+pub mod death;
 #[cfg(feature = "dev")]
 mod gallery;
 mod hud;
@@ -65,6 +66,7 @@ pub(super) fn plugin(app: &mut App) {
     app.add_plugins((
         nav::plugin,
         hud::plugin,
+        death::plugin,
         main_menu::plugin,
         worlds::plugin,
         new_game::plugin,

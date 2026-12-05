@@ -205,6 +205,7 @@ pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32
         out: Vec3::ZERO,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
+        drum: true,
     };
     legs(&mut m.kit, torso, &spec);
     torso

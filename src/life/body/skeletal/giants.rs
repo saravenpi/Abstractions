@@ -98,6 +98,7 @@ pub(super) fn basilisk(m: &mut Make) {
         out: Vec3::X * splay,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
+        drum: false,
     };
     for (rank, z) in [-0.34, 0.0, 0.34].into_iter().enumerate() {
         (spec.hip.z, spec.rank) = (z * extent.z, rank as u8);

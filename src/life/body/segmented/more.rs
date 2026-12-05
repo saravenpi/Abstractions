@@ -59,6 +59,7 @@ pub(super) fn mantid(m: &mut Make) {
             out: Vec3::X * 0.52 * leg,
             rank,
             shapes: [ShapeKind::Taper, ShapeKind::Spike],
+            drum: false,
         };
         legs(&mut m.kit, torso, &spec);
     }
@@ -89,14 +90,11 @@ pub(in crate::life::body) fn arachnid(m: &mut Make) {
             out: Vec3::new(splay, 0.0, 0.35 * z * splay),
             rank: rank as u8,
             shapes: [ShapeKind::Spike; 2],
+            drum: false,
         };
         legs(&mut m.kit, torso, &spec);
     }
-    let index = head(
-        m,
-        torso,
-        Vec3::new(0.0, -0.05 * extent.y, -0.46 * extent.z),
-        0.24 * s,
-    );
+    let front = Vec3::new(0.0, -0.05 * extent.y, -0.46 * extent.z);
+    let index = head(m, torso, front, 0.24 * s);
     feelers(m, index, 0.24 * s);
 }

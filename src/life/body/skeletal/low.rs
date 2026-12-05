@@ -29,6 +29,7 @@ fn sprawl(m: &mut Make, body: Part, leg: f32) -> u8 {
         out: Vec3::X * splay,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
+        drum: false,
     };
     for (rank, z) in [-0.3, 0.3].into_iter().enumerate() {
         (spec.hip.z, spec.rank) = (z * extent.z, rank as u8);

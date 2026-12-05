@@ -107,6 +107,7 @@ fn star(m: &mut Make) {
             out: dir * splay,
             rank: rank as u8,
             shapes: [ShapeKind::Taper, ShapeKind::Spike],
+            drum: false,
         };
         legs(&mut m.kit, disc, &spec);
     }

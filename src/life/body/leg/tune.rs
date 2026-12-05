@@ -61,3 +61,9 @@ pub const JOINTED: [Width; 3] = [
 /// round bone of 0.72: a third of the thigh from the side, as a horse's cannon is to its forearm and
 /// its gaskin (design rule after Cuyer).
 pub const UPRIGHT: [Width; 3] = [[2.2, 3.2, 0.55], [1.4, 1.8, 0.55], [0.72, 0.72, 0.9]];
+
+/// The bones of the leg of a biped, a running bird's or a theropod's. The thigh lies against the body,
+/// 2.5 radii wide and 3.4 from front to back. The shin is the drumstick: 1.7 by 2.2 at the knee,
+/// narrowing to about a third at the ankle. The shank under it is a thin round bone of 0.6, a quarter
+/// of the thigh. Design rule after the leg of an ostrich.
+pub const DRUM: [Width; 3] = [[2.5, 3.4, 0.6], [1.7, 2.2, 0.35], [0.6, 0.6, 0.9]];

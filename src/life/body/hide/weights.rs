@@ -3,12 +3,14 @@
 //!
 //! A point weighs a part by how much farther that part's surface is than the nearest one, over the
 //! blend radius of their joint. It shares with the part its nearest part hangs from, with the one
-//! that part hangs from, and with those that hang from it likewise: a forearm folded against the
-//! chest meets the trunk in one surface with no joint of its own between them, and a point there that
-//! followed one part alone would tear from its neighbour as the leg swings. Across two joints the
-//! share falls over two cells of the grid, so it reaches only where the two surfaces touch. It never
-//! reaches across three joints, so a cannon never follows the trunk, and two limbs never share, so a
-//! leg does not drag the leg it stands close to. A mass of muscle or fat belongs to its part.
+//! that part hangs from, with those that hang from it likewise, and with the parts that hang from the
+//! same part as it does: a forearm folded against the chest, or the two thighs of a small animal that
+//! touch under its belly, meet in one surface with no joint of their own between them, and a point
+//! there that followed one part alone would tear from its neighbour as the legs swing. Without a
+//! joint between them the share falls over two cells of the grid, so it reaches only where the two
+//! surfaces touch. The last bone of a limb shares only across its own joint, and nothing reaches
+//! across three joints, so the end of a leg never follows the trunk. A mass of muscle or fat belongs
+//! to its part.
 
 use bevy::math::Vec3;
 
@@ -31,17 +33,29 @@ pub fn weigh(field: &Field, points: &[Vec3]) -> Vec<Weight> {
 
 /// Returns the blend radius in metres over which solid `low` of `solids` shares a point with solid
 /// `high`, when it hangs from it: the blend of their joint when `high` is its parent, none when
-/// `high` is the parent of its parent. Nothing when it hangs from it further off or not at all.
+/// `high` is the parent of its parent and `low` carries a part of its own. Nothing when it hangs
+/// from it further off or not at all, or when it is the last bone of its limb two joints down.
 fn under(solids: &[Solid], high: usize, low: usize) -> Option<f32> {
     let parent = solids[low].parent?;
     if parent == high {
         return Some(solids[low].blend);
     }
-    (solids[parent].parent == Some(high)).then_some(0.0)
+    let carries = || solids.iter().any(|s| !s.mass && s.parent == Some(low));
+    (solids[parent].parent == Some(high) && carries()).then_some(0.0)
+}
+
+/// Returns the blend radius in metres over which solids `a` and `b` of `solids` share a point: across
+/// the joints between them when one hangs from the other, none when both hang from one part, and
+/// nothing otherwise.
+fn link(solids: &[Solid], a: usize, b: usize) -> Option<f32> {
+    let twins = solids[a].parent.is_some() && solids[a].parent == solids[b].parent;
+    under(solids, a, b)
+        .or_else(|| under(solids, b, a))
+        .or(twins.then_some(0.0))
 }
 
 /// Fills `picks` with the parts a point shares itself among, and their unscaled weights: the part of
-/// its nearest solid `first` of `field`, and the parts at most two joints up or down from it, by the
+/// its nearest solid `first` of `field`, and the parts it is linked to (see [`link`]), by the
 /// distances `near` from the point to every solid.
 fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>) {
     let solids = &field.solids;
@@ -53,8 +67,7 @@ fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>
     picks.clear();
     picks.push((u16::from(solids[first].part), 1.0));
     for other in (0..solids.len()).filter(|&s| s != first && !solids[s].mass) {
-        let blend = under(solids, other, first).or_else(|| under(solids, first, other));
-        if let Some(blend) = blend {
+        if let Some(blend) = link(solids, other, first) {
             picks.push((u16::from(solids[other].part), fall(other, blend)));
         }
     }

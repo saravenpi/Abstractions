@@ -12,7 +12,7 @@ use super::piece::piece;
 use super::sink::sink;
 use super::{Knee, Leg, Part, PartKind, ShapeKind};
 
-use self::tune::{HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, WIDEST};
+use self::tune::{DRUM, HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, WIDEST};
 pub use self::tune::{LANE, PACED, REACH};
 
 /// One pair of legs, described by its right leg.
@@ -32,6 +32,8 @@ pub struct LegSpec {
     pub rank: u8,
     /// Shapes of the thigh and the shin: tapers, or spikes for thin insect legs.
     pub shapes: [ShapeKind; 2],
+    /// True for the leg of a body on two legs: a drumstick over a thin shank (`tune::DRUM`).
+    pub drum: bool,
 }
 
 /// Returns the hip height of a leg of length `leg` whose foot rests `stand` of its length from the hip
@@ -89,14 +91,15 @@ fn pose(kit: &Kit, parent: u8, spec: &LegSpec) -> ([Quat; 3], Vec3) {
 }
 
 /// Returns the bones of the right leg of `spec` with the rest rotations `turns`, hip first: as thick
-/// as [`UPRIGHT`] gives for a three-bone leg that bends forward or back, round as [`JOINTED`] or
-/// [`TWO`] otherwise.
+/// as [`UPRIGHT`] gives for a three-bone leg that bends forward or back, or as [`DRUM`] for the leg
+/// of a biped, round as [`JOINTED`] or [`TWO`] otherwise.
 fn bones(spec: &LegSpec, turns: [Quat; 3]) -> Vec<Part> {
     let [a, b, c] = spec.bones;
-    let (count, rows) = match (c > 0.0, spec.knee) {
-        (false, _) => (2, TWO),
-        (true, Knee::Out) => (3, JOINTED),
-        (true, _) => (3, UPRIGHT),
+    let (count, rows) = match (c > 0.0, spec.knee, spec.drum) {
+        (false, ..) => (2, TWO),
+        (true, Knee::Out, _) => (3, JOINTED),
+        (true, _, true) => (3, DRUM),
+        (true, _, false) => (3, UPRIGHT),
     };
     let kinds = [PartKind::Thigh, PartKind::Shin, PartKind::Foot];
     let shapes = [spec.shapes[0], spec.shapes[1], ShapeKind::Taper];

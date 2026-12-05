@@ -11,7 +11,7 @@ mod limbs;
 use bevy::math::Vec3;
 
 pub use self::limbs::{
-    APART, BELLY, COLUMN, CURSOR, DEEP, LOWEST, Limbs, MAMMAL, REST, THIN, TRACK, UNDER,
+    APART, BELLY, COLUMN, CURSOR, DEEP, LOWEST, Limbs, MAMMAL, REST, SIT, THIN, TRACK, UNDER,
 };
 
 /// Chest of the plain grazer, in body length scales: deeper than wide by a third, as the chest of a

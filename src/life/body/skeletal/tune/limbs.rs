@@ -67,12 +67,18 @@ pub const UNDER: f32 = 0.9;
 /// clear the belly: a squat body on short bent legs carries them lower on its sides. Design rule.
 pub const LOWEST: f32 = 0.27;
 
+/// Least height of a hip over the belly line of the trunk where it sits, over the half height of the
+/// torso: a lowered hip stays in the trunk the hide draws, where the trunk is still wide.
+pub const SIT: f32 = 0.35;
+
 /// Air an elbow and a knee that point at each other keep between them at rest, in thigh radii: legs
-/// thicker than the room between the shoulder and the hip allows are thinned to it. Design rule.
-pub const APART: f32 = 4.0;
+/// thicker than the room between the shoulder and the hip allows are thinned to it. At a gallop the
+/// upper arm swings back and the thigh forward, and the two, each 1.1 radii thick from the side, must
+/// still pass. Design rule.
+pub const APART: f32 = 6.0;
 
 /// Least thigh radius a leg keeps when it is thinned, over its plain radius, unitless.
-pub const THIN: f32 = 0.35;
+pub const THIN: f32 = 0.28;
 
 /// How much further from the midline the hind feet stand than the fore feet, in thigh radii: a hind
 /// leg that reaches forward passes outside the fore leg, as the hind feet of a trotting horse track

@@ -13,7 +13,7 @@ use super::super::leg::{LANE, LegSpec, set, stance};
 use super::super::make::Make;
 use super::super::sink::depth;
 use super::super::{Knee, Part, ShapeKind};
-use super::tune::{APART, BELLY, DEEP, LOWEST, Limbs, REST, THIN, TRACK, UNDER};
+use super::tune::{APART, BELLY, DEEP, LOWEST, Limbs, REST, SIT, THIN, TRACK, UNDER};
 
 /// Tries of the search that moves a hip in from the side of the drawn torso.
 const STEPS: u32 = 24;
@@ -27,18 +27,22 @@ fn spread(limbs: &Limbs, height: f32, long: f32) -> f32 {
 }
 
 /// Returns how far under the middle of `body` the hips of legs `leg` metres long sit, on a body
-/// `height` metres high at the hip: where `limbs` puts its sockets, or lower, down to [`LOWEST`], until
-/// the top of the cannon stands [`BELLY`] clear under the belly. A leg without a cannon keeps its
-/// sockets.
-fn lowered(body: &Part, (height, leg): (f32, f32), limbs: &Limbs) -> f32 {
+/// `height` metres high at the hip, its shoulders and hips `reach` metres from its middle: where
+/// `limbs` puts its sockets, or lower, down to [`LOWEST`], until the top of the cannon stands [`BELLY`]
+/// clear under the belly. A hip is never lowered nearer than [`SIT`] to the belly line of the trunk of
+/// the body in `m`, and a leg without a cannon keeps its sockets.
+fn lowered(m: &Make, body: &Part, (height, leg): (f32, f32), limbs: &Limbs, reach: f32) -> f32 {
     let drop = -limbs.socket.y * body.size.y;
     let cannon = limbs.fore.0[2].max(limbs.hind.0[2]);
     if cannon <= 0.0 {
         return drop;
     }
+    let along = 2.0 * reach / body.size.z.max(1e-4);
+    let belly = |z: f32| girth(body, m.kit.body.trunk.as_ref(), z).bottom;
+    let most = -(belly(along).max(belly(-along)) + SIT) * 0.5 * body.size.y;
     let floor = BELLY * body.size.z + UNDER * 0.5 * body.size.y;
     let lack = cannon * leg + floor - height;
-    drop.max(lack.min(LOWEST * body.size.y))
+    drop.max(lack.min(LOWEST * body.size.y).min(most))
 }
 
 /// Returns how far the elbow or the knee of a leg stands out of the line from its hip to its ankle, in
@@ -104,6 +108,7 @@ fn hang(
             out: Vec3::X * (lane - hip.x).clamp(0.0, room),
             rank,
             shapes: [ShapeKind::Taper; 2],
+            drum: false,
         };
         set(&mut m.kit, torso, &spec);
     }
@@ -130,7 +135,7 @@ pub(super) fn four(
         size: body.size.with_z(long),
         ..body
     };
-    let drop = lowered(&body, (height, leg), limbs);
+    let drop = lowered(m, &body, (height, leg), limbs, reach);
     let side = Vec3::new(limbs.socket.x * body.size.x, -drop, reach);
     let torso = m.kit.add(None, body.at(Vec3::Y * (height + drop)));
     let room = ((REST * leg).powi(2) - height * height).max(0.0).sqrt();

@@ -1,5 +1,5 @@
 //! The lower leg past its bones: a foot under every leg, by the stance of the donor animals, and the
-//! joints of an upright leg, each a little wider than the bone under it.
+//! joints of an upright leg, each a touch wider than the bone under it.
 //!
 //! Mammals stand in one of three postures: plantigrade on the whole sole (bears), digitigrade on the
 //! toes (cats, dogs), unguligrade on the tip of a hoof (deer, horses); Cuyer 1905, "Anatomy for
@@ -16,9 +16,7 @@ use bevy::math::{Quat, Vec3};
 use super::super::{Body, Part, ShapeKind, frames, length};
 use super::Mass;
 use super::masses::inside;
-use super::tune::{
-    FETLOCK, FETLOCK_AT, FOOT_LEVEL, FOOT_THIN, HOOF, JOINT, Lobe, PAW, PILLAR, SOLE, TOES,
-};
+use super::tune::{FOOT_LEVEL, FOOT_THIN, HOOF, JOINT, Lobe, PAW, PILLAR, SOLE, TOES};
 
 /// The foot a leg ends in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -95,21 +93,17 @@ pub fn feet(body: &Body, stance: Stance, out: &mut Vec<Mass>) {
     }
 }
 
-/// Adds the joints of every three-bone leg of `body`: an elbow or a knee at the end of its first bone,
-/// a hock at the end of its second, each [`JOINT`] times as wide as the bone under it, and a fetlock
-/// low on its cannon.
+/// Adds the joints of every three-bone leg of `body`: an elbow or a knee at the end of its first bone
+/// and a hock at the end of its second, each [`JOINT`] times as wide as the bone under it. The cannon
+/// carries no knob: with the foot under it, it read as two beads on a stick.
 pub fn joints(body: &Body, out: &mut Vec<Mass>) {
     let part = |i: u8| body.parts[usize::from(i)];
     for leg in body.legs.iter().filter(|l| l.bones.len() == 3) {
         for pair in leg.bones.windows(2) {
             let (upper, lower) = (part(pair[0]), part(pair[1]));
-            let radii = 0.5 * JOINT * Vec3::new(lower.size.x, lower.size.z, lower.size.z);
+            let radii = 0.5 * JOINT * Vec3::new(lower.size.x, lower.size.x, lower.size.z);
             let end = Vec3::NEG_Y * upper.size.y;
             out.push(inside(&upper, pair[0], end, radii));
         }
-        let cannon = part(leg.bones[2]);
-        let radius = 0.5 * FETLOCK * cannon.taper * cannon.size.x.min(cannon.size.z);
-        let at = Vec3::NEG_Y * FETLOCK_AT * cannon.size.y;
-        out.push(inside(&cannon, leg.bones[2], at, Vec3::splat(radius)));
     }
 }

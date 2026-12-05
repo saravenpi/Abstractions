@@ -100,8 +100,8 @@ fn the_marks_sit_where_their_targets_lie() {
     assert_eq!(settle(&mut app), 250.0);
     assert_eq!(at(&mut app, Part::Arrow), Some((50, 50)));
     assert_eq!(at(&mut app, Part::Home), Some((50, 30)));
-    assert_eq!(at(&mut app, Part::Ship), Some((93, 50)));
-    assert_eq!(at(&mut app, Part::North), Some((50, 7)));
+    assert_eq!(at(&mut app, Part::Ship), Some((91, 50)));
+    assert_eq!(at(&mut app, Part::North), Some((50, 9)));
     assert_eq!(caption(&mut app), "250 m");
 }
 
@@ -142,8 +142,8 @@ fn the_map_turns_and_slides_with_the_player() {
     let painted = app.world().resource::<Scope>().patch;
     look(&mut app, ground(0.0, 0.0), DVec3::NEG_Z);
     assert_eq!(at(&mut app, Part::Home), Some((30, 50)));
-    assert_eq!(at(&mut app, Part::Ship), Some((50, 7)));
-    assert_eq!(at(&mut app, Part::North), Some((7, 50)));
+    assert_eq!(at(&mut app, Part::Ship), Some((50, 9)));
+    assert_eq!(at(&mut app, Part::North), Some((9, 50)));
     assert_eq!(at(&mut app, Part::Arrow), Some((50, 50)));
     assert!((turn(&mut app).rotation.as_radians() + FRAC_PI_2).abs() < 1e-3);
     look(&mut app, ground(50.0, 0.0), DVec3::Y);

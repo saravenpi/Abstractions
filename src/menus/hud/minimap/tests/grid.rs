@@ -1,12 +1,14 @@
 //! Every place and size the HUD sets in pixels sits on the 4 pixel grid, so its elements line up
-//! with each other and with the edge. The minimap picture is a picture: its marks centre on their
-//! own half sizes and are left out.
+//! with each other and with the edge. The minimap picture, the crosshair, thin rules and turned
+//! nodes, such as the crack of the hurt layer, are drawings: their marks and lines centre on their
+//! own half sizes or sit on an edge by a line, and are left out.
 
 use bevy::prelude::*;
 
 use super::read::{square, under};
 use super::rig::app;
 use crate::menus::hud::HudRoot;
+use crate::ui::{crosshair, theme};
 
 /// Returns every length of `node` that is set in pixels and off the 4 pixel grid.
 fn off_grid(node: &Node) -> Vec<f32> {
@@ -33,8 +35,20 @@ fn off_grid(node: &Node) -> Vec<f32> {
     .collect()
 }
 
-/// No node of the HUD off the minimap picture sets a place, a size, a margin or a gap off the
-/// 4 pixel grid.
+/// Tells whether `entity` is a piece of a drawing: a piece of the crosshair, a rule one
+/// [`theme::LINE`] thick, or a turned line.
+fn drawing(world: &World, entity: Entity) -> bool {
+    let turned = world
+        .get::<UiTransform>(entity)
+        .is_some_and(|placed| placed.rotation.as_radians().abs() > 1e-3);
+    let thin = world
+        .get::<Node>(entity)
+        .is_some_and(|node| [node.width, node.height].contains(&px(theme::LINE)));
+    turned || thin || world.get::<crosshair::Part>(entity).is_some()
+}
+
+/// No node of the HUD off the minimap picture and off the drawings sets a place, a size, a
+/// margin or a gap off the 4 pixel grid.
 #[test]
 fn every_hud_length_sits_on_the_grid() {
     let mut app = app("grid");
@@ -44,17 +58,18 @@ fn every_hud_length_sits_on_the_grid() {
     let picture = square(&mut app);
     let world = app.world();
     let drawn = under(world, picture);
-    let mut seen = 0;
-    for entity in under(world, root)
+    let nodes: Vec<(Entity, &Node)> = under(world, root)
         .into_iter()
-        .filter(|e| !drawn.contains(e))
-    {
-        let Some(node) = world.get::<Node>(entity) else {
-            continue;
-        };
-        let off = off_grid(node);
-        assert!(off.is_empty(), "{entity:?} sets {off:?} px: {node:?}");
-        seen += 1;
-    }
+        .filter(|e| !drawn.contains(e) && !drawing(world, *e))
+        .filter_map(|e| world.get::<Node>(e).map(|node| (e, node)))
+        .collect();
+    let seen = nodes.len();
+    let off: Vec<String> = nodes
+        .into_iter()
+        .map(|(e, node)| (e, off_grid(node), node))
+        .filter(|(_, off, _)| !off.is_empty())
+        .map(|(e, off, node)| format!("{e:?} sets {off:?} px at {:?} {:?}", node.left, node.top))
+        .collect();
+    assert!(off.is_empty(), "{}", off.join("\n"));
     assert!(seen > 40, "only {seen} nodes");
 }

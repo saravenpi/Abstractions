@@ -9,7 +9,7 @@ use bevy::math::Vec2;
 
 /// Share of the half width of the map kept between a pinned mark and the frame: enough that a
 /// mark pinned in a corner of the smallest map clears the rounded corner.
-pub const INSET: f32 = 0.17;
+pub const INSET: f32 = 0.18;
 
 /// How the image of the ground sits in the frame.
 #[derive(Debug, Clone, Copy, PartialEq)]

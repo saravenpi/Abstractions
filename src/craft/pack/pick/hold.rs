@@ -8,7 +8,9 @@
 use bevy::prelude::*;
 
 use super::aim::Aim;
-use super::dig::{Below, dug_cm};
+use super::dig::dig_power;
+use super::strike::{Below, named};
+use super::tier::breaker;
 use super::{Forage, HarvestTarget, Knock};
 use crate::craft::Pack;
 use crate::craft::build::Figure;
@@ -77,7 +79,8 @@ pub(crate) fn gather(
     match mark {
         Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
         Mark::Harvest(HarvestTarget::Ground) => {
-            interact.dug(Verb::Stone, "ground", dug_cm(at, &below))
+            let (thing, down) = named(at, &below, dig_power(breaker(&held)).0);
+            interact.dug(Verb::Stone, thing, down)
         }
         Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),
     }

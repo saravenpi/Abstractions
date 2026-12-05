@@ -15,12 +15,15 @@ pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
 pub(crate) mod split;
+pub mod strike;
 pub mod tier;
 pub mod tune;
 mod tunnel;
 
 #[cfg(test)]
 mod tests_feel;
+#[cfg(test)]
+mod tests_strike;
 
 use bevy::prelude::*;
 

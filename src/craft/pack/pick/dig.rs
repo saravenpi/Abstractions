@@ -5,8 +5,9 @@ use bevy::prelude::*;
 
 use super::limit::{BASE_WORDS, guarded, refusal};
 use super::mode::Shaping;
+use super::strike::{host, struck};
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
-use super::tunnel::{sunk, tunnel};
+use super::tunnel::tunnel;
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
@@ -36,9 +37,7 @@ pub fn dig_power(breaker: Breaker) -> (f32, u16) {
 
 /// Samples the underground mineral vein struck at `(pos_m, total_depth)`, falling back to surface rock.
 pub fn dug_mineral(record: &PlanetRecord, seed: u64, pos_m: DVec3, total_depth: f32) -> Mineral {
-    vein_mineral(record, seed, pos_m, total_depth)
-        .or_else(|| Mineral::SURFACE.into_iter().find(|m| m.lies_on(record)))
-        .unwrap_or(Mineral::Basalt)
+    vein_mineral(record, seed, pos_m, total_depth).unwrap_or_else(|| host(record))
 }
 
 /// Returns dirt and mineral flecks flung out of a fresh dig hole.
@@ -90,8 +89,8 @@ pub(super) fn reject_dig(
 
 /// Digs the ground at `at`: a deep dig carves a voxel region, any other stamps one crater, whose
 /// direction is rounded to the `f32` the network carries so every player holds the same stamp. Ground
-/// dug to its cap refuses the dig and says why. Samples the ore vein at the dug point and spills its
-/// chunks on the ground as a heap.
+/// dug to its cap refuses the dig and says why. Spills the stone the blow struck, as [`struck`] reads
+/// it, on the ground as a heap.
 pub(super) fn dig_ground(
     at: Vec3,
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
@@ -108,15 +107,8 @@ pub(super) fn dig_ground(
     let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
-    let deep = digs
-        .depth_at(location.body, dir, globe.radius())
-        .max(sunk(globe, pos_m));
-    let mineral = dug_mineral(
-        globe.record(),
-        globe.seed(),
-        pos_m - dir * f64::from(depth),
-        deep + depth,
-    );
+    let hit = struck(globe, digs, (location.body, pos_m), depth);
+    let (deep, mineral) = (hit.deep, hit.mineral);
     if let Some(line) = refusal(deep, tool_tier(held), mineral_tier(mineral)) {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
@@ -158,25 +150,6 @@ pub(super) fn dig_ground(
     for clod in dig_clods(mineral, at, up(anchor, at)) {
         flings.write(clod);
     }
-}
-
-/// What the depth under the crosshair reads: the dig marks, the world, where the robot is and the
-/// anchor of render space, each missing while no world is loaded.
-pub(crate) type Below<'w> = (
-    Option<Res<'w, Digs>>,
-    Option<Res<'w, Terrain>>,
-    Option<Res<'w, Location>>,
-    Option<Res<'w, Anchor>>,
-);
-
-/// Returns how deep the ground at `at`, a point in render space, is dug, in centimetres, or
-/// nothing while no world is loaded.
-pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Option<u32> {
-    let (digs, terrain) = (digs.as_ref()?, terrain.as_ref()?);
-    let (location, anchor) = (location.as_ref()?, anchor.as_ref()?);
-    let dir = anchor.to_frame(at).normalize_or(DVec3::Y);
-    let depth = digs.depth_at(location.body, dir, terrain.globe().radius());
-    Some((depth.max(0.0) * 100.0).round() as u32)
 }
 
 /// Refuses a dig at `at` on the ground of the base: the blow glances off and the HUD says why.

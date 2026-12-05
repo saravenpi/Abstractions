@@ -94,3 +94,18 @@ fn the_ground_prompt_names_the_depth() {
     assert_eq!(offered(dig(Some(2)), &keys).1, "Dig ground");
     assert_eq!(offered(dig(None), &keys).1, "Dig ground");
 }
+
+/// A vein laid bare is named after the depth of the ground; a rock, which has no depth, is not.
+#[test]
+fn the_ground_prompt_names_a_bare_vein() {
+    let keys = Keymap::default();
+    let aimed = |thing, down| Offer {
+        verb: Verb::Stone,
+        thing,
+        grams: None,
+        down,
+    };
+    let vein = offered(aimed("copper", Some(120)), &keys).1;
+    assert_eq!(vein, "Dig ground, 1.2 m down: copper vein");
+    assert_eq!(offered(aimed("rock", None), &keys).1, "Break off stone");
+}

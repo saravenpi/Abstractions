@@ -5,7 +5,7 @@ use bevy::math::Vec3;
 
 use super::super::feature::armour;
 use super::super::head::{head, horns, jawed};
-use super::super::leg::{LegSpec, REACH, legs, set, spaced, stance};
+use super::super::leg::{LegSpec, REACH, set, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, sail, tail};

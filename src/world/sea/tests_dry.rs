@@ -25,10 +25,12 @@ fn a_hole_dug_on_land_holds_no_sea() {
     assert_eq!(kept(-0.5, 1.0), 1.0, "a beach the waves wash");
     assert_eq!(kept(4.0, 1.0), 1.0, "the sea");
     assert_eq!(kept(-3.0, 0.0), 1.0, "past the floor map");
-    assert!(
-        DRY_LAND < LAND,
-        "the floor map stores land high enough to tell it dry"
-    );
+    const {
+        assert!(
+            DRY_LAND < LAND,
+            "the floor map stores land high enough to tell it dry"
+        )
+    };
     assert!(!wet(&encode(-DRY_LAND, false)));
 }
 

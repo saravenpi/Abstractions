@@ -87,8 +87,10 @@ fn the_course_words_follow_the_route() {
 /// words they offer, the left mouse button held for stone, and a patch the mend key, as bound.
 #[test]
 fn every_offered_action_names_its_key_and_its_thing() {
-    let mut keys = Keymap::default();
-    keys.mend = KeyCode::KeyY;
+    let keys = Keymap {
+        mend: KeyCode::KeyY,
+        ..Default::default()
+    };
     let said = |verb, thing| {
         let mut interact = Interact::default();
         interact.offer(verb, thing);

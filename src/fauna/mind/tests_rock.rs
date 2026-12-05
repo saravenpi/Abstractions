@@ -89,18 +89,21 @@ fn tell(lab: &Lab) {
     );
 }
 
-/// Six animals whose places move together at 2 m/s past a rock 3 m round on their way all stay within
-/// 9 m of their places as they pass it, and are back within 2.5 m of them ten seconds later: the herd
-/// opens round the rock and closes again.
+/// Six animals whose places move together at four fifths of their top speed past a rock 3 m round on
+/// their way all stay within 9 m of their places as they pass it, and are back within 2.5 m of them
+/// when the places have stood still for a while: the herd opens round the rock and closes again. The
+/// places stop 19 m past the rock. A herd never walks faster than its members can, so one that fell
+/// behind at the rock has speed left to catch up.
 #[test]
 fn a_herd_stays_together_round_a_rock() {
     let rock: Rock = (Vec2::new(25.0, 0.5), 3.0);
     let seat = |k: u64| Vec2::new(-2.5 * (k / 2) as f32, 2.5 * (k % 2) as f32 - 1.25);
     let mut herd: Vec<Lab> = (0..6).map(|k| Lab::new(k, seat(k))).collect();
     tell(&herd[0]);
+    let (pace, far) = (0.8 * herd[0].species.history.speed, 44.0);
     let mut worst = 0.0_f32;
-    for frame in 0..(30.0 / DT) as usize {
-        let lead = Vec2::X * 2.0 * (frame as f32 * DT).min(22.0);
+    for frame in 0..((far / pace + 8.0) / DT) as usize {
+        let lead = Vec2::X * (pace * frame as f32 * DT).min(far);
         let all: Vec<_> = herd
             .iter()
             .map(|l| {
@@ -120,7 +123,7 @@ fn a_herd_stays_together_round_a_rock() {
     }
     assert!(worst < 9.0, "a member fell {worst} m behind its place");
     for (k, lab) in herd.iter().enumerate() {
-        let left = lab.at().distance(Vec2::X * 44.0 + seat(k as u64));
+        let left = lab.at().distance(Vec2::X * far + seat(k as u64));
         assert!(left < 2.5, "member {k} ended {left} m from its place");
     }
 }

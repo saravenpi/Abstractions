@@ -108,13 +108,11 @@ pub struct Pool<'w, 's> {
         Without<PinLabel>,
     >,
     /// Their names.
-    labels: Query<
-        'w,
-        's,
-        (&'static PinLabel, &'static mut Text, &'static mut Node),
-        (Without<PinDot>, Without<PinSlot>),
-    >,
+    labels: Query<'w, 's, Label, (Without<PinDot>, Without<PinSlot>)>,
 }
+
+/// The name of a pin: which pin, its text and where it sits.
+type Label = (&'static PinLabel, &'static mut Text, &'static mut Node);
 
 /// Moves each node of the pool to its marker and hides the nodes left over.
 fn moved(pool: &mut Pool, wanted: impl Fn(usize) -> Option<Vec2>) {

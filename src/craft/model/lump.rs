@@ -62,7 +62,7 @@ pub fn hash(n: u32) -> f32 {
 }
 
 /// The golden ratio, which places the corners of a ball of 20 facets.
-const T: f32 = 1.618_034;
+const T: f32 = std::f32::consts::GOLDEN_RATIO;
 
 /// The twelve corners of a ball of 20 facets, before they are brought to its surface.
 #[rustfmt::skip]

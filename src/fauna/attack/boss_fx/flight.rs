@@ -65,7 +65,7 @@ pub fn tick_projectiles(
     for (entity, mut glob, mut placed, mut shape, mut trail) in &mut globs {
         let was = glob.at;
         step(&mut glob, dt, thick);
-        let cave = chamber(&world.beasts, &glob.spot);
+        let cave = chamber(world.beasts.iter(), &glob.spot);
         *placed = pose(&glob);
         shape.scale = stretch(&glob);
         trail.push(placed.pos);

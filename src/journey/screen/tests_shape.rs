@@ -36,5 +36,5 @@ fn every_tile_fits_its_room_on_the_grid() {
     for size in [TILE, SHELF, PANEL] {
         assert_eq!(size % 4.0, 0.0, "{size}");
     }
-    assert!(SHELF < PANEL);
+    const { assert!(SHELF < PANEL) };
 }

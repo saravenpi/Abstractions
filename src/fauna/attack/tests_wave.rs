@@ -51,13 +51,13 @@ fn every_ring_vertex_sits_on_the_ground_under_it() {
     assert_eq!(crest, PROFILE[RINGS / 2].1);
     assert!(PROFILE[0].2 == 0.0 && PROFILE[RINGS - 1].2 == 0.0 && PROFILE[RINGS / 2].2 == 1.0);
     let (mut low, mut high) = (f32::MAX, f32::MIN);
-    for ring in 0..RINGS {
+    for (ring, row) in PROFILE.iter().enumerate() {
         for side in 0..WAVE_SIDES {
             let at = vertex(&wave, (ring, side), &hills);
             let over = at.y - hills(at.xz());
             assert!((over - LIFT(ring)).abs() < 1e-4, "ring {ring} side {side}");
             let out = at.xz().distance(wave.centre);
-            let want = wave.radius + PROFILE[ring].0 * WAVE_WIDTH;
+            let want = wave.radius + row.0 * WAVE_WIDTH;
             assert!((out - want).abs() < 1e-3, "ring {ring} is {out} m out");
             (low, high) = (low.min(at.y), high.max(at.y));
         }

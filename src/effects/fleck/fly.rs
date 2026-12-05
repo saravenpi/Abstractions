@@ -191,18 +191,22 @@ fn travel(
     (body.bounced && !was).then_some(landed)
 }
 
+/// What stands around a fleck in flight: the anchor, the ground as it is dug, the air, and the
+/// habitat with its door.
+type Flight<'w, 's> = (
+    Res<'w, Anchor>,
+    SolidGround<'w, 's>,
+    Res<'w, Thickness>,
+    Option<Res<'w, Base>>,
+    Option<Res<'w, Door>>,
+);
+
 /// Flies every live fleck one frame, and lets go of the ones that landed, faded or lived too long. A
 /// fleck that lands on dry ground sends a [`Landed`]; a chunk sends it when it first strikes. A fleck
 /// that flies into the habitat stops at its wall.
 pub fn fly(
     time: Res<Time>,
-    (anchor, ground, air, base, door): (
-        Res<Anchor>,
-        SolidGround,
-        Res<Thickness>,
-        Option<Res<Base>>,
-        Option<Res<Door>>,
-    ),
+    (anchor, ground, air, base, door): Flight,
     mut flecks: ResMut<Flecks>,
     mut slots: Query<(&mut Fleck, &mut Transform, &mut Visibility)>,
     mut landed: MessageWriter<Landed>,

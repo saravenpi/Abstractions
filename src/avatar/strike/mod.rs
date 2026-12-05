@@ -80,6 +80,8 @@ mod tests_outcome;
 #[cfg(test)]
 mod tests_pace;
 #[cfg(test)]
+mod tests_reach;
+#[cfg(test)]
 mod tests_shape;
 #[cfg(test)]
 mod tests_stab;

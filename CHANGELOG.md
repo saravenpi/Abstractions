@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Weapons reach animals smaller than the robot. A blow now aims at the part of the animal under the crosshair, where it aimed at the edge of a padded box around it, up to 27 cm above a small animal, so the swing passed over it. The robot stoops to a low target and the crosshair judges the reach from there, without a lunge the blow never made: what it calls in reach is hit, by every hand weapon, on animals of 0.4 to 600 kg.
 - Guns and the bow hit an animal close below the muzzle. A round aimed at a point less than 1 m ahead of the muzzle along the view flew past it to the far end of the view; now only a point behind the muzzle, such as a leaf between the camera and the robot, is passed by.
 - A thrown javelin lands where the crosshair points. It is thrown above the point by as much as it falls on the way, where it flew straight at it and dropped short past a few metres. It sees an animal under the crosshair as far as it can be thrown, not only 12 m. It strikes an animal it passes before it plants in the ground under it, and one closer than its own length.
 - On a server, the gear a destroyed robot leaves where it fell is kept by the server. Before, only the game of the player kept it, so a player who died and left before picking it up found nothing there on rejoining. The server keeps it with the pack, with no change to the protocol: a 0.18.0 server keeps it too, and a 0.18.0 game ignores it.

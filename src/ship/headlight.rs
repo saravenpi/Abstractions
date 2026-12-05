@@ -7,27 +7,27 @@ use bevy::prelude::*;
 
 use super::ShipEvent;
 use super::body::Ship;
-use crate::computer::Computer;
 use crate::settings::{Persistent, Settings};
 use crate::space::{Location, Travel};
 
 /// Returns the headlight after a frame: switched over when its key was `pressed` while the pilot
-/// is `seated` and the keyboard is not taken by the board computer, else as it was.
+/// is `seated` and the keyboard is not `taken` by a screen or a text entry, else as it was.
 pub fn switched(on: bool, pressed: bool, (seated, taken): (bool, bool)) -> bool {
     on ^ (pressed && seated && !taken)
 }
 
 /// Switches the headlight of the ship the player flies on its key, and says so. The ship does
-/// not switch it by itself: by day and at night the pilot decides.
+/// not switch it by itself: by day and at night the pilot decides. Out of `control` the key does
+/// nothing.
 pub fn switch(
+    In(control): In<bool>,
     (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     location: Res<Location>,
-    computer: Option<Res<State<Computer>>>,
     mut ship: Single<&mut Ship>,
     mut events: MessageWriter<ShipEvent>,
 ) {
     let pressed = keys.just_pressed(settings.controls.keys.ship.headlight);
-    let taken = computer.is_some_and(|state| *state.get() == Computer::Open);
+    let taken = !control;
     let seated = location.travel == Travel::InShip;
     let next = switched(ship.headlight, pressed, (seated, taken));
     if next != ship.headlight {

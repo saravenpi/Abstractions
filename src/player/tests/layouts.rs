@@ -65,7 +65,9 @@ fn labels(typed: [&str; 3]) -> KeyLabels {
 fn the_same_physical_keys_walk_and_pick_on_every_layout() {
     for (name, typed, printed) in LAYOUTS {
         let mut world = pressed(typed);
-        world.run_system_once(send).expect("the intents are sent");
+        world
+            .run_system_once_with(send, true)
+            .expect("the intents are sent");
         let mut out = world.resource_mut::<Messages<IntentOf>>();
         let sent: Vec<Intent> = out.drain().map(|message| message.intent).collect();
         let walk = Intent::Move {

@@ -122,7 +122,7 @@ fn both(keys: &mut App, told: &mut App, plan: Plan) -> (f32, bool) {
 fn intents_drive_the_body_exactly_as_the_keys_did() {
     let local = [(PlayerId::LOCAL, 0.0)];
     let (mut keys, mut told) = (app(&local), app(&local));
-    keys.add_systems(Update, (send, gather, drive).chain());
+    keys.add_systems(Update, ((|| true).pipe(send), gather, drive).chain());
     told.add_systems(Update, (gather, drive).chain());
     let start = body(&mut keys, PlayerId::LOCAL).0.translation;
     let (mut top, mut flew) = (f32::MIN, false);
@@ -144,7 +144,7 @@ fn intents_drive_the_body_exactly_as_the_keys_did() {
 fn a_second_player_moves_by_its_own_intents() {
     let other = PlayerId(1);
     let mut app = app(&[(PlayerId::LOCAL, 0.0), (other, 20.0)]);
-    app.add_systems(Update, (send, gather, drive, aim).chain());
+    app.add_systems(Update, ((|| true).pipe(send), gather, drive, aim).chain());
     let at = |app: &mut App, id| body(app, id).0.translation;
     let (mine, theirs) = (at(&mut app, PlayerId::LOCAL), at(&mut app, other));
     let (ahead, aside) = (Vec2::X, Vec2::Y);

@@ -21,7 +21,7 @@ use super::upright::{facing, tilt};
 use super::walk::{Step, velocity};
 use super::{Player, PlayerSet};
 use crate::gear::Gear;
-use crate::screens::playing;
+use crate::screens::{in_control, playing};
 use crate::sim::IntentOf;
 use crate::space::{DeckSet, footing, on_foot, up};
 use crate::view::ViewSet;
@@ -187,6 +187,6 @@ pub(super) fn plugin(app: &mut App) {
     app.add_message::<IntentOf>()
         .add_message::<Spread>()
         .configure_sets(Update, sets.after(ViewSet::Input).before(ViewSet::Rig))
-        .add_systems(Update, send.in_set(PlayerSet::Intend))
+        .add_systems(Update, in_control.pipe(send).in_set(PlayerSet::Intend))
         .add_systems(Update, movement.in_set(PlayerSet::Move));
 }

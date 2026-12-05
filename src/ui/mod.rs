@@ -102,6 +102,7 @@ mod theme_tests;
 mod tile;
 mod toast;
 mod tooltip;
+mod typing;
 pub mod units;
 mod widgets;
 
@@ -156,6 +157,7 @@ pub use text::{Paint, label, text};
 pub use tile::{Tile, card};
 pub use toast::{Toast, Weight};
 pub use tooltip::{NoTips, Tip, TipText};
+pub use typing::{Entry, Typing, typing};
 pub use widgets::{Overlay, caps, column, panel, root, root_on, yielding};
 
 use bevy::input_focus::InputFocus;
@@ -184,7 +186,8 @@ fn overlay(app: &mut App) {
 /// Registers the UI camera, the fonts, the backdrop, the widget looks and the interface sounds.
 pub(super) fn plugin(app: &mut App) {
     overlay(app);
-    app.add_plugins((backdrop::plugin, shade::plugin, kit::plugin))
+    app.init_resource::<Typing>()
+        .add_plugins((backdrop::plugin, shade::plugin, kit::plugin))
         .add_message::<Toast>()
         .add_observer(sound::activated)
         .add_systems(

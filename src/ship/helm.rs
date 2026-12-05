@@ -13,7 +13,6 @@ use super::body::Ship;
 use super::flight::Controls;
 use super::pilot::Autopilot;
 use super::warp::Warp;
-use crate::computer::Computer;
 use crate::settings::{Keymap, Persistent, Settings};
 use crate::space::{Frame, Location, Travel};
 use mouse::{Mouse, deflection};
@@ -49,20 +48,11 @@ pub struct Devices<'w> {
     settings: Res<'w, Persistent<Settings>>,
     /// Frame time.
     time: Res<'w, Time>,
-    /// Whether the board computer is open.
-    computer: Option<Res<'w, State<Computer>>>,
     /// Which seat the player sits in, in a session.
     fleet: Option<Res<'w, Fleet>>,
 }
 
 impl Devices<'_> {
-    /// Returns true while the board computer is open: it owns the keyboard and the mouse.
-    fn taken(&self) -> bool {
-        self.computer
-            .as_deref()
-            .is_some_and(|state| *state.get() == Computer::Open)
-    }
-
     /// Returns true while the player sits in the passenger seat: the controls are the pilot's.
     fn riding(&self) -> bool {
         let fleet = self.fleet.as_deref();
@@ -117,19 +107,20 @@ pub fn steerable(warp: Warp, asked: DVec3) -> DVec3 {
 }
 
 /// Reads the helm while the player is seated in the pilot seat, and lets go of every control
-/// while on foot, in the passenger seat or while the board computer is open. The throttle lever
+/// while on foot, in the passenger seat or out of `control`: while a screen such as the board
+/// computer covers the game, or a text entry has the keys. The throttle lever
 /// stays where it was. With the assist on over a planet the turn keys ease in over
 /// [`RAMP`](super::assist::RAMP), so that a tap is a small correction; without it, and in
 /// space, they act at once. The mouse adds its stick to the keys while its left button is
 /// held, and nothing while it is up.
 pub fn read(
+    In(control): In<bool>,
     devices: Devices,
     location: Res<Location>,
-    mut helm: ResMut<Helm>,
-    mut autopilot: ResMut<Autopilot>,
+    (mut helm, mut autopilot): (ResMut<Helm>, ResMut<Autopilot>),
     mut ship: Single<&mut Ship>,
 ) {
-    if location.travel != Travel::InShip || devices.taken() || devices.riding() {
+    if location.travel != Travel::InShip || !control || devices.riding() {
         helm.set_if_neq(Helm::default());
         return;
     }

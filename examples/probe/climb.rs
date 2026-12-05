@@ -74,28 +74,45 @@ const DIVE: f64 = 30.0;
 /// Frames between two shots of the dive: one every 300 m.
 const DIVE_EVERY: u32 = 10;
 
-/// Dives the ship from [`TOP`] to [`START`] over the player at 300 m/s after the ground under the top
-/// has settled, shooting every [`DIVE_EVERY`] frames, so a freeze, a flicker or ground that jumps on
-/// the way down shows on the frames and in the hitch lines of the log file. `PROBE_BLOOM=off` dives
-/// with bloom off.
-pub fn dive(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+/// Returns the frames since the robot sat in the ship with the warm-up over, or nothing while it is
+/// still boarding or the boot screen still draws the warm-up: a dive measured before that measures
+/// the warm-up, not the dive.
+fn seated(world: &mut World, notes: &mut Notes, frame: u32) -> Option<u32> {
+    let warming = world
+        .get_resource::<State<WarmUp>>()
+        .is_some_and(|state| *state.get() == WarmUp::Hidden);
+    if warming {
+        notes.ready = None;
+        return None;
+    }
+    card_ready(world, notes, frame, true)
+}
+
+/// Dives the ship from [`TOP`] to [`START`] over the player at 300 m/s, once the robot sits in the
+/// ship, the warm-up is over and the ground under the top has settled for [`SETTLE`] frames, shooting
+/// every [`DIVE_EVERY`] frames, so a freeze, a flicker or ground that jumps on the way down shows on
+/// the frames and in the `WATCH` lines. It boards by itself. `PROBE_BLOOM=off` dives with bloom off.
+pub fn dive(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
+    let Some(t) = seated(world, notes, frame) else {
+        return card_wait(frame);
+    };
     let at = player_at(world);
     let up = at.normalize();
     let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
-    if frame == 1 {
+    if t == 1 {
         world.resource_mut::<abstractions::screens::HideHud>().0 = true;
         pace(world, FLIGHT);
         if std::env::var("PROBE_BLOOM").as_deref() == Ok("off") {
             world.resource_mut::<Persistent<Settings>>().graphics.bloom = false;
         }
     }
-    let fall = f64::from(frame.saturating_sub(SETTLE)) * DIVE;
+    let fall = f64::from(t.saturating_sub(SETTLE)) * DIVE;
     let high = TOP - fall;
     if high < START {
         return Act::Next;
     }
     hover(world, up, high, (east, PITCH));
-    if frame >= SETTLE && (frame - SETTLE).is_multiple_of(DIVE_EVERY) {
+    if t >= SETTLE && (t - SETTLE).is_multiple_of(DIVE_EVERY) {
         let clearance = world.resource::<ShipTelemetry>().altitude_ground;
         eprintln!(
             "PROBE dive {high:.0} m over the sea, {clearance:.0} m clear, passes {}",

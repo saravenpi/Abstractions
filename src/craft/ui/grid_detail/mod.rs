@@ -66,14 +66,25 @@ pub fn inspect_slot(
         parent.spawn(robot());
         return;
     };
+    inspect_entry(parent, pack, entry, (place, &whereabouts(at)));
+}
+
+/// Spawns the details of `entry`, an item of `pack`, under `parent`: a tool's wear read at
+/// `place`, and `found`, where it lies, as "in the pack" or "in the chest".
+pub fn inspect_entry(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    entry: SlotEntry,
+    (place, found): (&Place, &str),
+) {
     match entry {
-        SlotEntry::Tool(id) => inspect_tool(parent, pack, (id, at), place),
-        SlotEntry::Gun(id) => inspect_gun(parent, pack, (id, at)),
-        SlotEntry::Armor(id) => inspect_armor(parent, pack, (id, at)),
+        SlotEntry::Tool(id) => inspect_tool(parent, pack, (id, found), place),
+        SlotEntry::Gun(id) => inspect_gun(parent, pack, (id, found)),
+        SlotEntry::Armor(id) => inspect_armor(parent, pack, (id, found)),
         SlotEntry::Stack {
             stuff,
             material,
             count,
-        } => inspect_stack(parent, (&stuff, &material), (count, at)),
+        } => inspect_stack(parent, (&stuff, &material), (count, found)),
     }
 }

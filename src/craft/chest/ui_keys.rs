@@ -1,5 +1,6 @@
-//! The actions of the chest screen, Quick Stack and Sort: each runs from its button and from the
-//! key the button shows, through one function.
+//! The actions of the chest screen: Quick Stack and Sort, each from its button and from its key,
+//! which no cap shows, and Send and Split on the chosen slot from their buttons, through one
+//! function.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -9,10 +10,10 @@ use super::{ChestScreen, ChestWorld, OpenChest, stack, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::pack::Pack;
 
-/// Key of Quick Stack, as its button shows it.
+/// Key of Quick Stack, which does what its button does.
 pub(super) const STACK_KEY: KeyCode = KeyCode::KeyQ;
 
-/// Key of Sort, as its button shows it.
+/// Key of Sort, which does what its button does.
 pub(super) const SORT_KEY: KeyCode = KeyCode::KeyS;
 
 /// What an action of the chest screen changes: the chests, the pack and the open chest.
@@ -23,7 +24,8 @@ type Stores<'w> = (
 );
 
 /// Runs `press` on the open chest: Quick Stack puts the stacks of the pack that the chest already
-/// holds into it, Sort orders the chest. Returns whether it asked to close the screen.
+/// holds into it, Sort orders the chest, Send moves the chosen item to the other side and Split
+/// halves the chosen stack. Returns whether it asked to close the screen.
 pub(super) fn run(
     press: ChestPress,
     world: &mut ChestWorld,
@@ -37,6 +39,16 @@ pub(super) fn run(
         (ChestPress::Sort, Some(id)) => {
             stack::sort(world, id);
             open.selected = None;
+        }
+        (ChestPress::Send, _) => {
+            if let Some(at) = open.selected {
+                ui_ops::click_slot(world, pack, open, at, true);
+            }
+        }
+        (ChestPress::Split, _) => {
+            if let Some(at) = open.selected {
+                ui_ops::split_slot(world, pack, open, at);
+            }
         }
         _ => {}
     }

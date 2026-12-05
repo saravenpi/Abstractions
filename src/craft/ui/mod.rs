@@ -28,6 +28,7 @@ mod bench;
 mod catalog_panel;
 mod catalog_result;
 mod catalog_ui;
+pub mod chest_page;
 mod click;
 mod deeds;
 mod deeds_drag;
@@ -85,6 +86,7 @@ mod tests_catalog;
 #[cfg(test)]
 mod tests_catalog_fit;
 #[cfg(test)]
+mod tests_chest_page;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]

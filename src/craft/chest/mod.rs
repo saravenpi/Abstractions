@@ -28,6 +28,7 @@ mod tests_stack;
 #[cfg(test)]
 mod tests_station;
 mod ui;
+mod ui_detail;
 mod ui_drag;
 mod ui_keep;
 mod ui_keys;

@@ -51,7 +51,7 @@ fn recipe_list() -> impl Bundle {
 }
 
 /// Returns a heading line of the centre in spaced capitals, with `rest` at its right end.
-fn heading(name: &str, rest: impl Bundle) -> impl Bundle {
+pub fn heading(name: &str, rest: impl Bundle) -> impl Bundle {
     let node = Node {
         width: percent(100),
         flex_shrink: 0.0,

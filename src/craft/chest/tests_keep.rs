@@ -41,7 +41,11 @@ fn app() -> App {
             Update,
             (ui::paint, ui_keep::restyle, paint_previews).chain(),
         );
-    for holder in [ChestHolder::ChestGrid, ChestHolder::PackGrid] {
+    for holder in [
+        ChestHolder::ChestGrid,
+        ChestHolder::PackGrid,
+        ChestHolder::Hotbar,
+    ] {
         app.world_mut().spawn((holder, Node::default()));
     }
     app.update();

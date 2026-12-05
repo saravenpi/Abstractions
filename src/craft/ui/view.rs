@@ -113,7 +113,7 @@ pub enum Holder {
 pub struct Count;
 
 /// Returns the node of a band of the screen `height` pixels high, or as high as the room left.
-fn band(height: Option<f32>) -> Node {
+pub fn band(height: Option<f32>) -> Node {
     Node {
         width: percent(100),
         height: height.map_or(auto(), px),

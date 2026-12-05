@@ -7,7 +7,7 @@ use super::super::lines::stack_signature;
 use super::super::models::ItemPreview;
 use super::super::sheet::{armor_gauges, blows, gauges, sheet};
 use super::super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
-use super::{BAR_LABEL, header, whereabouts};
+use super::{BAR_LABEL, header};
 use crate::craft::build::{Place, WEAR_BITES};
 use crate::craft::gun::load::round_hint;
 use crate::craft::matter::{Material, Stuff};
@@ -47,19 +47,19 @@ fn material_bars(parent: &mut ChildSpawnerCommands, m: &Material) {
     parent.spawn(bar("Stiffness", m.stiffness, FULL_STIFFNESS, "GPa", 1));
 }
 
-/// Shows the tool `id` of `pack` held in slot `idx`: its gauges, and the condition and the life of
+/// Shows the tool `id` of `pack`, which lies where `found` says: its gauges, and the condition and the life of
 /// its edge at `place` when its head has one.
 pub(super) fn inspect_tool(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
-    (id, idx): (u32, usize),
+    (id, found): (u32, &str),
     place: &Place,
 ) {
     let Some(item) = pack.item(id) else { return };
     let Some(preview) = ItemPreview::from_slot(pack, &SlotEntry::Tool(id)) else {
         return;
     };
-    let under = format!("Tool, {}", whereabouts(idx));
+    let under = format!("Tool, {found}");
     header(parent, preview, &item.name(), &under);
     if let Some(worn) = item.worn(place) {
         parent.spawn(super::super::worn::row(worn));
@@ -75,9 +75,13 @@ pub(super) fn inspect_tool(
     }
 }
 
-/// Shows the firearm `id` of `pack` in slot `at`: its rounds and mass, its velocity, damage and
+/// Shows the firearm `id` of `pack`, which lies where `found` says: its rounds and mass, its velocity, damage and
 /// reload.
-pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, (id, at): (u32, usize)) {
+pub(super) fn inspect_gun(
+    parent: &mut ChildSpawnerCommands,
+    pack: &Pack,
+    (id, found): (u32, &str),
+) {
     let Some(gun) = pack.gun(id) else { return };
     let preview = ItemPreview::Gun(gun.kind, gun.barrel);
     let st = gun.kind.stats();
@@ -86,7 +90,7 @@ pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, (id, a
         gun.loaded,
         st.capacity,
         crate::ui::units::mass(f64::from(gun.mass())),
-        whereabouts(at)
+        found
     );
     header(parent, preview, &gun.name(), &sub);
     let row = |name, share: f32, value| stat_in(BAR_LABEL, name, share.clamp(0.0, 1.0), value);
@@ -97,12 +101,12 @@ pub(super) fn inspect_gun(parent: &mut ChildSpawnerCommands, pack: &Pack, (id, a
     parent.spawn(row("Reload", (1.0 - st.reload / 3.0).max(0.1), reload));
 }
 
-/// Shows the armour piece `id` of `pack` in slot `at`: where it is worn and its mass, its defense
+/// Shows the armour piece `id` of `pack`, which lies where `found` says: where it is worn and its mass, its defense
 /// and its shield.
 pub(super) fn inspect_armor(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
-    (id, at): (u32, usize),
+    (id, found): (u32, &str),
 ) {
     let Some(armor) = pack.armor(id) else { return };
     let preview = ItemPreview::Armor {
@@ -114,7 +118,7 @@ pub(super) fn inspect_armor(
         "Worn on the {}, {}, {}",
         armor.slot.label().to_lowercase(),
         crate::ui::units::mass(f64::from(armor.slot.mass_kg())),
-        whereabouts(at)
+        found
     );
     header(parent, preview, &armor.name(), &sub);
     for bar in armor_gauges(armor) {
@@ -122,12 +126,12 @@ pub(super) fn inspect_armor(
     }
 }
 
-/// Shows the stack of `count` items of `stuff` and `material` in slot `at`: its mass, where it is
-/// found and its material.
+/// Shows the stack of `count` items of `stuff` and `material`, which lies where `found` says: its
+/// mass, where it is found and its material.
 pub(super) fn inspect_stack(
     parent: &mut ChildSpawnerCommands,
     (stuff, material): (&Stuff, &Material),
-    (count, at): (u16, usize),
+    (count, found): (u16, &str),
 ) {
     let preview = ItemPreview::from_stuff(stuff);
     let kg = f32::from(count) * stuff.unit_mass();
@@ -135,7 +139,7 @@ pub(super) fn inspect_stack(
     let sub = format!(
         "\u{d7}{count}, {}, {mass}, {}",
         stack_signature(stuff),
-        whereabouts(at)
+        found
     );
     header(parent, preview, called(stuff), &sub);
     parent.spawn(label(stack_hint(stuff), Role::Small, Tone::Muted));

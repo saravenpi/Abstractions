@@ -1,7 +1,8 @@
-//! The built solids the ship meets: houses, roofs, stalls and the base, as the static colliders
-//! the world streams near the player. The hull shape is swept against them and rays find the
-//! decks under the contact points, in the render space the collider trees were last built in.
-//! The terrain keeps its own height: its colliders are left out.
+//! The built solids the ship meets: houses, roofs, stalls, the base, trees, rocks and boulders, as
+//! the static colliders the world streams near the player, and the bodies of the animals. The hull
+//! shape is swept against them and rays find the decks under the contact points, in the render
+//! space the collider trees were last built in. The ground keeps its own height: its colliders are
+//! left out.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -12,6 +13,7 @@ use super::gear::GEAR;
 use super::hull::{Hit, SKIN};
 use super::mesh::hulls;
 use crate::space::{Anchor, Frame};
+use crate::world::{ANIMALS, is_ground};
 
 /// Metres above a contact point a deck ray starts: more than a fast ship sinks in one step.
 const LIFT: f64 = 1.0;
@@ -75,8 +77,16 @@ pub struct Solids<'w, 's> {
     query: SpatialQuery<'w, 's>,
     /// The anchor the trees were built with.
     built: Res<'w, Built>,
-    /// Every collider and the body it belongs to.
-    colliders: Query<'w, 's, (&'static Collider, &'static ColliderOf)>,
+    /// Every collider, the body it belongs to and its layers.
+    colliders: Query<
+        'w,
+        's,
+        (
+            &'static Collider,
+            &'static ColliderOf,
+            Option<&'static CollisionLayers>,
+        ),
+    >,
     /// The kind of every rigid body.
     bodies: Query<'w, 's, &'static RigidBody>,
     /// Remote ship entities included alongside static solids.
@@ -86,14 +96,16 @@ pub struct Solids<'w, 's> {
 }
 
 impl Solids<'_, '_> {
-    /// Returns true for a collider the hull meets: a static solid or another player's hull that
-    /// is not the terrain trimesh.
+    /// Returns true for a collider the hull meets: a static solid, the body of an animal or another
+    /// player's hull, but not the ground, whose height the hull reads by itself.
     fn keeps(&self, entity: Entity) -> bool {
-        let Ok((collider, of)) = self.colliders.get(entity) else {
+        let Ok((collider, of, layers)) = self.colliders.get(entity) else {
             return false;
         };
         let fixed = self.bodies.get(of.body).is_ok_and(RigidBody::is_static);
-        (fixed || self.others.contains(of.body)) && collider.shape().as_trimesh().is_none()
+        let animal = layers.is_some_and(|l| l.memberships.has_all(ANIMALS));
+        let meets = fixed || animal || self.others.contains(of.body);
+        meets && !is_ground(collider, layers)
     }
 
     /// Returns the anchor to cast with for positions in `frame`, when the trees are in it.

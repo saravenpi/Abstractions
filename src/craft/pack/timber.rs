@@ -1,6 +1,6 @@
-//! A tree down: when a swing of the robot fells a tree, a toast says so with the logs the pack
-//! gained by it. The chop itself decides the logs; this only counts what the pack holds before and
-//! after, so it says nothing when the pack took none.
+//! A tree down: when a swing of the robot fells a tree, a toast says so. The notice of the chop
+//! already counts the wood, as "Log +4.4 kg", so the toast gives no number of its own. This only
+//! compares what the pack holds before and after, and says nothing when the pack took none.
 
 use bevy::prelude::*;
 
@@ -9,15 +9,12 @@ use crate::craft::matter::{Stuff, WoodKind};
 use crate::ui::{Icon, Toast, Weight};
 use crate::world::trees::Felled;
 
-/// Returns the toast for a felled tree that gave the pack `logs` logs.
-pub fn down(logs: u32) -> Toast {
-    let noun = if logs == 1 { "log" } else { "logs" };
-    Toast::note(Icon::Tree, "Tree down")
-        .with_detail(format!("+{logs} {noun}"))
-        .weighing(Weight::Good)
+/// Returns the toast for a felled tree that gave the pack logs.
+pub fn down() -> Toast {
+    Toast::note(Icon::Tree, "Tree down").weighing(Weight::Good)
 }
 
-/// Tells a tree a swing just felled, with the logs the pack gained since this last ran: it runs
+/// Tells a tree a swing just felled, when the pack gained logs since this last ran: it runs
 /// after the chop, on every change of the pack, so `had` is the count before the blow.
 pub(super) fn tree_down(
     mut foraged: MessageReader<Foraged>,
@@ -30,7 +27,7 @@ pub(super) fn tree_down(
     let fell = |swing: &&Foraged| matches!(swing.target, HarvestTarget::Tree(tree) if felled.gone(tree.id));
     let trees = foraged.read().filter(fell).count();
     if let Some(toasts) = toasts.as_mut().filter(|_| trees > 0 && gained > 0) {
-        toasts.write(down(gained));
+        toasts.write(down());
     }
 }
 

@@ -1,5 +1,6 @@
-//! Tests of the toast of a felled tree: it counts the logs the pack gained by the blow, and is not
-//! said for a blow that fells nothing or a pack that took nothing.
+//! Tests of the toast of a felled tree: it is said once for the blow that fells, gives no count
+//! beside the one of the pick-up notice, and is not said for a blow that fells nothing or a pack
+//! that took nothing.
 
 use bevy::prelude::*;
 
@@ -40,8 +41,8 @@ fn chop(app: &mut App, logs: u16, id: u64) -> Vec<Toast> {
     toasts.drain().collect()
 }
 
-/// A blow that fells a tree is told once with the logs it gave; a blow on a tree still standing
-/// and a fall that gave the pack nothing are not told.
+/// A blow that fells a tree is told once, with no count of its own: the notice of the chop gives
+/// the wood. A blow on a tree still standing and a fall that gave the pack nothing are not told.
 #[test]
 fn a_felled_tree_is_told_with_its_logs() {
     let mut app = App::new();
@@ -56,12 +57,11 @@ fn a_felled_tree_is_told_with_its_logs() {
         .resource_mut::<Felled>()
         .mark_gone(TreeId(1));
     let told = chop(&mut app, 5, 1);
-    assert_eq!(told, [down(5)]);
+    assert_eq!(told, [down()]);
     assert_eq!(
         (told[0].title.as_str(), told[0].weight),
         ("Tree down", Weight::Good)
     );
-    assert_eq!(told[0].detail.as_deref(), Some("+5 logs"));
-    assert_eq!(down(1).detail.as_deref(), Some("+1 log"));
+    assert_eq!(told[0].detail, None);
     assert!(chop(&mut app, 0, 1).is_empty());
 }

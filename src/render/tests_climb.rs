@@ -10,7 +10,8 @@ use std::path::Path;
 
 use bevy::prelude::*;
 
-use super::fresh::{FRESH_FRAMES, Fresh};
+use super::fresh::Fresh;
+use super::tune::FRESH_FRAMES;
 
 /// Returns every shader file under `dir`, with its text.
 fn shaders(dir: &Path, found: &mut Vec<(String, String)>) {

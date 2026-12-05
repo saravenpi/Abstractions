@@ -121,7 +121,6 @@ pub use dome::SkyDome;
 pub use entry::FlightFx;
 pub use exposure::scene_lux;
 pub use fog::Clearance;
-pub use fresh::FRESH_FRAMES;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,
     glowing, kelvin_of, temperature,
@@ -138,6 +137,7 @@ pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
 pub use shelter::Shelter;
 pub use starfield::Starfield;
 pub use sun::SunDir;
+pub use tune::FRESH_FRAMES;
 pub use vantage::{LocalSystem, Vantage};
 pub use warm::{WARM_FRAMES, Warm, Warmed, warm_material};
 pub use warp::{Drive, Lens, Phase, Sequence};
@@ -217,7 +217,7 @@ pub(super) fn sky(app: &mut App) {
 
 /// Registers the render plugins.
 pub(super) fn plugin(app: &mut App) {
-    app.insert_resource(RenderAssetBytesPerFrame::new(fresh::UPLOAD_BYTES))
+    app.insert_resource(RenderAssetBytesPerFrame::new(tune::UPLOAD_BYTES))
         .add_plugins((
             fresh::plugin,
             compiling::plugin,

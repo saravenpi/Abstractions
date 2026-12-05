@@ -21,7 +21,7 @@ pub const PLATE: f32 = 0.2;
 pub const SPINE_THICK: f32 = 0.4;
 
 /// Thickness of a plate across the back over its height, unitless: a stegosaur plate is thin.
-pub const PLATE_THIN: f32 = 0.12;
+pub const PLATE_THIN: f32 = 0.07;
 
 /// Thickness over height under which a blade is drawn as a plate and not a spine, unitless.
 pub const FLAT: f32 = 0.25;
@@ -31,6 +31,17 @@ pub const PITCH: f32 = 0.9;
 
 /// Share of its slot along the row the base of the tallest blade fills, unitless.
 pub const FILL: f32 = 0.7;
+
+/// Share of its slot along the row the base of the tallest plate fills, unitless: over 1, so each plate
+/// laps over the next.
+pub const LAP: f32 = 1.2;
+
+/// Share of the height of a plate at which it is widest, and its width there over that of its base,
+/// unitless: the shoulder of the pentagon.
+pub const SHOULDER: f32 = 0.45;
+
+/// Width of a plate at its shoulder over the width of its base, unitless.
+pub const WIDEST: f32 = 1.25;
 
 /// Most blades in the row of one part, in blades.
 pub const ROW: usize = 4;
@@ -65,8 +76,9 @@ pub const COVER_LINK: f32 = 0.8;
 /// the shoulders, as on an iguana.
 pub const SHOULDERS: f32 = 0.3;
 
-/// Where along the row over the torso the tallest plate stands: over the hips, as on a stegosaur.
-pub const HIPS: f32 = 0.7;
+/// Where along the row over the torso the tallest plate stands: over the middle of the back, a little
+/// towards the hips, so the row is largest in its middle.
+pub const HIPS: f32 = 0.55;
 
 /// Most links of a neck or a tail that carry a row, in parts.
 pub const LINKS: usize = 2;

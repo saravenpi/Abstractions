@@ -67,7 +67,7 @@ impl Kit {
     pub fn socket(&self, parent: Option<u8>, part: &Part) -> Vec3 {
         match parent.and_then(|p| self.body.parts.get(usize::from(p))) {
             Some(host) if grows(part, host) => sink(host, part.socket, root(part)),
-            Some(host) if !limb(part.kind) => seated(host, part, self.guild),
+            Some(host) if !limb(part.kind) => seated(host, part, self.guild, false),
             _ => part.socket,
         }
     }
@@ -85,11 +85,15 @@ impl Kit {
     }
 
     /// Adds `right`, a part on the right side, and its mirrored twin on the left under `parents`
-    /// (left parent, right parent). The right one is joined to its parent once and the left one is
-    /// its exact mirror image: seating the twin again from the mirrored place could move it, since a
-    /// socket that just holds may read as a hair too shallow there. Returns the indices, left first.
+    /// (left parent, right parent). The right one is joined to its parent once, where its mirror
+    /// image holds too, and the left one is its exact mirror image: seating the twin again from the
+    /// mirrored place could move it, since a socket that just holds may read as a hair too shallow
+    /// there. Returns the indices, left first.
     pub fn pair(&mut self, parents: [u8; 2], right: Part) -> [u8; 2] {
-        let socket = self.socket(Some(parents[1]), &right);
+        let socket = match self.body.parts.get(usize::from(parents[1])) {
+            Some(host) if !limb(right.kind) => seated(host, &right, self.guild, true),
+            _ => self.socket(Some(parents[1]), &right),
+        };
         let right = Part {
             side: 1,
             socket,

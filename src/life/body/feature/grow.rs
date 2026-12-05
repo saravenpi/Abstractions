@@ -20,7 +20,8 @@ use super::super::{Part, PartKind, ShapeKind};
 use super::FeatureKind;
 use super::ridge::{plates, ridge};
 use super::tune::{
-    CLUB, CREST, CREST_PEAK, CREST_SPAN, CREST_THICK, HORN, MANE, MANE_PEAK, MANE_SPAN, MANE_THICK,
+    CLUB, CREST, CREST_LEAN, CREST_PEAK, CREST_SPAN, CREST_THICK, HORN, MANE, MANE_PEAK, MANE_SPAN,
+    MANE_THICK,
 };
 
 /// Grows a focal feature of `kind` on the body in `m`, `f` times its plain size, if it has room and the
@@ -70,14 +71,15 @@ fn crest(m: &mut Make, f: f32) {
     let from = (skull.face.muzzle + CREST_SPAN.0).min(CREST_SPAN.1 - 0.2);
     let (brow, nape) = (skull.at(from, FRAC_PI_2), skull.at(CREST_SPAN.1, FRAC_PI_2));
     let back = (nape - brow).normalize_or(Vec3::Z);
-    let height = CREST * size.y * f;
-    let extent = Vec3::new(CREST_THICK * size.x, height, brow.distance(nape));
+    let long = brow.distance(nape);
+    let height = (CREST * size.y * f).min(CREST_LEAN * long);
+    let extent = Vec3::new(CREST_THICK * size.x, height, long);
     let fan = piece(PartKind::Plate, ShapeKind::Fan, extent)
         .at(0.5 * (brow + nape))
         .turned(stand(Vec3::new(0.0, back.z, -back.y), back))
-        .of(1, CREST_PEAK);
+        .of(0, CREST_PEAK);
     m.kit.add(Some(head as u8), fan);
-    m.kit.feature(FeatureKind::Crest, height, 1);
+    m.kit.feature(FeatureKind::Crest, height, 0);
 }
 
 /// Grows a club at the tip of the tail: a wide, flat ball [`CLUB`] tail widths in radius, centred on

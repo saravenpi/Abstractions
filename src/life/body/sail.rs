@@ -15,10 +15,13 @@ use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
 
 /// Thickness of a sail near its rim over the thickness of its base, unitless.
-const THIN: f32 = 0.12;
+const THIN: f32 = 0.05;
 
 /// Depth its base lies under its socket line over the thickness of its base, unitless.
 const SKIRT: f32 = 0.35;
+
+/// Power of the slope of the rim behind the crown: 1 is a straight line, more is hollow.
+const SLOPE: f32 = 1.15;
 
 /// Spans along a sail drawn from afar.
 const SPANS: usize = 6;
@@ -41,14 +44,14 @@ pub fn stand(up: Vec3, back: Vec3) -> Quat {
 }
 
 /// Returns the height of the rim of `part` over its base at the share `u` of its base, over the height
-/// of its crown: a quarter of an oval up to the crown and another down from it, so the outline is round.
+/// of its crown: a quarter of an oval up to the crown, steep at the front, and a long slope down from
+/// it to the back, a little hollow, so the outline is no half disc.
 pub fn rise(part: &Part, u: f32) -> f32 {
     let peak = part.taper.clamp(0.2, 0.8);
-    let s = match u < peak {
-        true => u / peak,
-        false => (1.0 - u) / (1.0 - peak),
-    };
-    (1.0 - (1.0 - s.clamp(0.0, 1.0)).powi(2)).max(0.0).sqrt()
+    match u < peak {
+        true => (1.0 - (1.0 - (u / peak).clamp(0.0, 1.0)).powi(2)).sqrt(),
+        false => ((1.0 - u) / (1.0 - peak)).clamp(0.0, 1.0).powf(SLOPE),
+    }
 }
 
 /// Returns the point of the surface of `part` at the share `u` of its base and the share `v` of the way

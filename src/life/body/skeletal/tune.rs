@@ -35,14 +35,16 @@ pub const BRUTE: Vec3 = Vec3::new(0.42, 0.46, 0.78);
 /// Chest of the tall-legged deer, in body length scales: narrow and deep, as a deer's or an antelope's.
 pub const DEER: Vec3 = Vec3::new(0.24, 0.32, 0.58);
 
-/// Plain length of the head of the plain grazer over the body length scale, unitless: with the skull
-/// of its kin about 0.42 of the trunk, the head of a horse or a wolf drawn a little larger than life so
-/// it reads from afar (a horse's is about 0.4 of its trunk, a wolf's 0.35 to 0.4, estimates from side
-/// views).
-pub const GRAZER_HEAD: f32 = 0.3;
-
-/// Plain length of the head of the titan browser over the body length scale, unitless.
-pub const TITAN_HEAD: f32 = 0.28;
+/// Plain length of the head over the length of the trunk, unitless, for each archetype in the order
+/// of `build`, the flightless strider at 3, then the flyer. The skull of the kin is longer or shorter
+/// than plain (`head::kin`), so the heads come out at about 0.42 of the trunk on the wolf or horse
+/// build, 0.36 on the titan, 0.4 to 0.5 on the heavy and the low builds, and 0.6 to 0.7 on the three
+/// bipeds, whose trunk is short. A horse's head is about 0.4 of its trunk and a wolf's 0.35 to 0.4
+/// (estimates from side views); the heads here are a little larger than life so they read from afar.
+/// A share of the trunk and not of the body scale: a trunk lengthened to seat its legs keeps its head.
+pub const HEADS: [f32; 14] = [
+    0.41, 0.31, 0.54, 0.6, 0.43, 0.56, 0.34, 0.44, 0.45, 0.38, 0.46, 0.37, 0.36, 0.43,
+];
 
 /// Spread of the half widths of a lofted trunk from one species to the next, unitless.
 pub const LOFT_WIDTH: f32 = 0.08;

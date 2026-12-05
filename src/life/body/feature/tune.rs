@@ -37,14 +37,18 @@ pub const SAG_DECADES: f32 = 4.0;
 pub const BULGE: f32 = 0.15;
 
 /// Crest height over head height, unitless.
-pub const CREST: f32 = 0.7;
+pub const CREST: f32 = 0.45;
+
+/// Most height of a crest over the length of its base, unitless: on a short head a tall crest stood
+/// like a dish on the back of the skull.
+pub const CREST_LEAN: f32 = 0.5;
 
 /// Shares along the head between which the base of a crest lies: this far behind the eye, where the
 /// forehead has risen, and this far along the skull, before its back closes round. Unitless.
 pub const CREST_SPAN: (f32, f32) = (0.12, 0.84);
 
 /// Thickness of the base of a crest over the width of the head, unitless.
-pub const CREST_THICK: f32 = 0.22;
+pub const CREST_THICK: f32 = 0.16;
 
 /// Where along its base the crown of a crest stands, 0 at the brow to 1 at the nape: it sweeps back.
 pub const CREST_PEAK: f32 = 0.7;

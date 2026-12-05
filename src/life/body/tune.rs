@@ -6,6 +6,8 @@
 //! mechanical advantage of mammal limbs grows as `mass^0.25` from about 0.04 to 300 kg, because larger
 //! animals stand on straighter legs. Past 300 kg it stops growing.
 
+use bevy::math::Vec3;
+
 /// Hip to rest foot distance over the leg length of the smallest animals, unitless: a shrew or a mouse
 /// runs crouched on deeply bent limbs (Biewener 2005). Over the 0.6 the motion model reaches.
 pub const CROUCH: f32 = 0.7;
@@ -27,14 +29,24 @@ pub const LARGE: f32 = 300.0;
 /// deep at its root as the front of the chest. Both shares are estimates read off side views.
 pub const NECK: (f32, f32) = (0.12, 0.5);
 
-/// Girth of a neck at the head over its girth at the root, unitless: it tapers to the skull.
-pub const NECK_END: f32 = 0.6;
+/// Girth of a neck at the head over its girth at the root, unitless, for a short neck and for one of
+/// more than two links: it tapers to the skull, and a long neck, a giraffe's or a camel's, is two to
+/// three times as deep where it leaves the withers as under the head (an estimate from side views).
+pub const NECK_END: (f32, f32) = (0.6, 0.42);
 
-/// Depth of a neck of more than two links over that of a short one, unitless: a long neck is a slim one.
-pub const NECK_SLIM: f32 = 0.6;
+/// Least width of the root of a neck over its depth, unitless: a neck is an oval, not a blade.
+pub const NECK_FLAT: f32 = 0.5;
+
+/// Least length of a neck past the part of its root that is sunk in the chest, over the length of the
+/// trunk, unitless: the head stands clear of the chest, however short the appendages of a cold world.
+pub const NECK_CLEAR: f32 = 0.15;
+
+/// Thickness, length and width of the plume at the tip of a tail over the body length scale, unitless.
+pub const PLUME: Vec3 = Vec3::new(0.03, 0.3, 0.16);
 
 /// Thickness of the base of a dorsal sail over the width of the torso, unitless.
-pub const SAIL_THICK: f32 = 0.3;
+pub const SAIL_THICK: f32 = 0.2;
 
-/// Where along its base the crown of a dorsal sail stands, 0 at the front to 1 at the back.
-pub const SAIL_PEAK: f32 = 0.45;
+/// Where along its base the crown of a dorsal sail stands, 0 at the front to 1 at the back: over the
+/// front third, as on a Dimetrodon, so it slopes down to the hips.
+pub const SAIL_PEAK: f32 = 0.3;

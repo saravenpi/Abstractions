@@ -17,6 +17,7 @@ use super::pipe::{Bow, pipe};
 use super::sheet::Skin;
 use super::skull::Skull;
 use super::teeth::rows;
+use super::tune::{GUM_IN, JAW_WIDE};
 use crate::life::Guild;
 use crate::life::body::{Part, PartKind};
 
@@ -48,7 +49,8 @@ pub fn jaw(look: &Look, index: usize, coat: &Coat) -> Skin {
     let first = built.tube(&skull.rings(true), look.tile);
     let floor = |p: Vec3, n: Vec3| {
         let t = 0.5 * (p.z / skull.half.z.max(1e-4) + 1.0);
-        n.y > 0.6 && p.y > skull.face.lips(t) * skull.half.y
+        let within = p.x.abs() < GUM_IN * JAW_WIDE * skull.face.wide(t) * skull.half.x;
+        n.y > 0.6 && p.y > skull.face.lips(t) * skull.half.y && within
     };
     built.paint(first, |p, n| match floor(p, n) {
         true => GUM,

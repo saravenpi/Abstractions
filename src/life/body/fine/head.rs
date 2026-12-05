@@ -12,13 +12,16 @@ use super::sheet::Skin;
 use super::skull::Skull;
 use super::snout;
 use super::teeth::rows;
+use super::tune::{GUM_IN, JAW_FROM, JAW_WIDE};
 use crate::life::body::{PartKind, ShapeKind};
 
 /// Returns true when the point `p` of `skull` that faces `normal` is its palate: the underside of
-/// the skull in front of the hinge, which shows only when the jaw drops.
+/// the skull in front of the hinge and inside the lower jaw, which shows only when the jaw drops.
+/// The edge of the underside, which the closed jaw does not cover, keeps the colour of the face.
 fn palate(skull: &Skull, p: Vec3, normal: Vec3) -> bool {
     let t = 0.5 * (p.z / skull.half.z.max(1e-4) + 1.0);
-    normal.y < -0.6 && t < skull.face.hinge()
+    let within = p.x.abs() < GUM_IN * JAW_WIDE * skull.face.wide(t) * skull.half.x;
+    normal.y < -0.6 && t < skull.face.hinge() && t > 2.0 * JAW_FROM && within
 }
 
 /// Returns the near skin of the head at part `index` of the species of `look`, in the colours of

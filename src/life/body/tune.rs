@@ -1,4 +1,5 @@
-//! Tuning of the posture of upright legs: how far a leg stands bent with the mass of its body.
+//! Tuning of the posture of upright legs, how far a leg stands bent with the mass of its body, and of
+//! the neck and the dorsal sail every build shares.
 //!
 //! Biewener 2005, "Biomechanical consequences of scaling", J Exp Biol 208
 //! (<https://www.sccs.swarthmore.edu/users/08/bblonder/phys120/docs/biewener.pdf>): the effective
@@ -20,3 +21,20 @@ pub const SMALL: f32 = 0.04;
 /// Mass in kilograms from which an animal stands as straight as [`UPRIGHT`]: the heaviest mammals of
 /// Biewener's range, a horse.
 pub const LARGE: f32 = 300.0;
+
+/// Width of the root of a neck over the body length scale (first), and its depth from nape to throat
+/// over the depth of the chest it leaves (second), unitless: a neck is deeper than wide and about as
+/// deep at its root as the front of the chest. Both shares are estimates read off side views.
+pub const NECK: (f32, f32) = (0.12, 0.5);
+
+/// Girth of a neck at the head over its girth at the root, unitless: it tapers to the skull.
+pub const NECK_END: f32 = 0.6;
+
+/// Depth of a neck of more than two links over that of a short one, unitless: a long neck is a slim one.
+pub const NECK_SLIM: f32 = 0.6;
+
+/// Thickness of the base of a dorsal sail over the width of the torso, unitless.
+pub const SAIL_THICK: f32 = 0.3;
+
+/// Where along its base the crown of a dorsal sail stands, 0 at the front to 1 at the back.
+pub const SAIL_PEAK: f32 = 0.45;

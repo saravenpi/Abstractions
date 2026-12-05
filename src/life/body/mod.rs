@@ -19,6 +19,7 @@ mod piece;
 mod radial;
 mod ridge;
 mod rules;
+mod sail;
 mod segmented;
 pub mod shape;
 mod sink;

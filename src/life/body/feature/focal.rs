@@ -70,9 +70,12 @@ pub fn crown(m: &mut Make, wants: &[FeatureKind], danger: f32) {
 }
 
 /// Returns the parts of the focal feature `kind` of the body in `m`, `f` times its plain size: the ones
-/// it draws, enlarged, or else the ones it grows. Nothing when it can do neither.
+/// it draws, enlarged, or else the ones it grows. Nothing when it can do neither. A ridge of spines is
+/// always grown, whatever spikes the body draws elsewhere: a pair of spikes on the tip of the tail is
+/// no ridge, and a body that wants a ridge was told by those two spikes alone.
 fn pick(m: &mut Make, kind: FeatureKind, f: f32) -> Option<Vec<u8>> {
-    match found(&m.kit.body, kind) {
+    let drawn = found(&m.kit.body, kind).filter(|_| kind != FeatureKind::Spike);
+    match drawn {
         Some(parts) => {
             enlarge(m, &parts, f);
             Some(parts)

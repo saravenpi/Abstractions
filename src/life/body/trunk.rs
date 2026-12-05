@@ -1,12 +1,14 @@
-//! Parts many archetypes share: necks, tails, dorsal sails, crests and armour plates on the back.
+//! Parts many archetypes share: necks, tails and dorsal sails.
 
 use std::f32::consts::FRAC_PI_2;
 
-use bevy::math::{Quat, Vec3};
+use bevy::math::{Quat, Vec2, Vec3};
 
 use super::frame::aim;
 use super::make::Make;
 use super::piece::piece;
+use super::sail::stand;
+use super::tune::{NECK, NECK_END, NECK_SLIM, SAIL_PEAK, SAIL_THICK};
 use super::{FeatureKind, Part, PartKind, ShapeKind};
 
 /// Largest bend per joint of a neck or a tail, in radians.
@@ -19,39 +21,36 @@ pub const DROOP: Vec3 = Vec3::new(0.0, -0.4, 1.0);
 /// lies out behind over the ground instead of into it.
 pub const LEVEL: Vec3 = Vec3::new(0.0, 0.12, 1.0);
 
-/// Returns `count` hanging links of `kind`, each `length` long and `width` wide, the first at `socket`
-/// pointing along `dir` in the parent frame and each next one bent by `curl` radians about X.
+/// Returns `count` hanging links of `kind`, each `length` long and `girth` wide and deep at the root of
+/// the chain, the first at `socket` pointing along `dir` in the parent frame and each next one bent by
+/// `curl` radians about X. `form` gives each link its girth over that of the root and its taper.
 fn links(
     kind: PartKind,
     (socket, dir): (Vec3, Vec3),
-    (count, length, width): (usize, f32, f32),
+    (count, length, girth): (usize, f32, Vec2),
     curl: f32,
+    form: impl Fn(usize) -> (f32, f32),
 ) -> Vec<Part> {
-    let size = Vec3::new(width, length, width);
+    let size = Vec3::new(girth.x, length, girth.y);
     (0..count)
         .map(|i| {
-            let first = i == 0;
-            let at = if first {
-                socket
-            } else {
-                Vec3::new(0.0, -length, 0.0)
+            let (at, rest) = match i {
+                0 => (socket, aim(dir)),
+                _ => (Vec3::new(0.0, -length, 0.0), Quat::from_rotation_x(curl)),
             };
-            let rest = if first {
-                aim(dir)
-            } else {
-                Quat::from_rotation_x(curl)
-            };
-            let scale = 1.0 - 0.15 * i as f32;
+            let (scale, taper) = form(i);
             piece(kind, ShapeKind::Taper, size * Vec3::new(scale, 1.0, scale))
                 .at(at)
                 .turned(rest)
-                .of(0, 0.8)
+                .of(0, taper)
         })
         .collect()
 }
 
-/// Adds a neck of `count` links and total `length` under `parent`, from `socket` along `dir`.
-/// Returns the index of its last link and the length of one link.
+/// Adds a neck of `count` links and total `length` under `parent`, from `socket` along `dir`: deeper
+/// than wide, about as deep at its root as the front of the chest it leaves, and tapering link by link
+/// to [`NECK_END`] of that at the head. A neck of more than two links is slimmer. Returns the index of
+/// its last link and the length of one link.
 pub fn neck(
     m: &mut Make,
     parent: u8,
@@ -59,8 +58,15 @@ pub fn neck(
     (count, length): (usize, f32),
 ) -> (u8, f32) {
     let link = length / count as f32;
-    let width = (0.11 * m.t.size * m.t.hide).min(0.8 * link.max(0.05));
-    let parts = links(PartKind::Neck, (socket, dir), (count, link, width), -0.15);
+    let chest = m.kit.body.parts[usize::from(parent)].size.y;
+    let slim = if count > 2 { NECK_SLIM } else { 1.0 };
+    let most = 0.8 * link.max(0.05);
+    let wide = (NECK.0 * m.t.size * m.t.hide).min(most);
+    let deep = (NECK.1 * chest * slim).min(most).max(wide);
+    let at = |k: usize| 1.0 + (NECK_END - 1.0) * k as f32 / count as f32;
+    let form = |i: usize| (at(i), at(i + 1) / at(i));
+    let girth = (count, link, Vec2::new(wide, deep));
+    let parts = links(PartKind::Neck, (socket, dir), girth, -0.15, form);
     let chain = m.kit.chain(Some(parent), &parts, BEND);
     let tip = chain.parts.last().copied().unwrap_or(parent);
     m.kit.body.neck = Some(chain);
@@ -78,8 +84,9 @@ pub fn tail(m: &mut Make, parent: u8, (socket, dir): (Vec3, Vec3), (count, lengt
         return;
     }
     let link = length / count as f32;
-    let width = 0.09 * m.t.size;
-    let parts = links(PartKind::Tail, (socket, dir), (count, link, width), 0.2);
+    let girth = (count, link, Vec2::splat(0.09 * m.t.size));
+    let form = |i: usize| (1.0 - 0.15 * i as f32, 0.8);
+    let parts = links(PartKind::Tail, (socket, dir), girth, 0.2, form);
     let chain = m.kit.chain(Some(parent), &parts, BEND);
     let tip = chain.parts.last().copied().unwrap_or(parent);
     m.kit.body.tail = Some(chain);
@@ -116,54 +123,27 @@ pub fn club(m: &mut Make, tip: u8, link: f32) {
     m.kit.feature(FeatureKind::Spike, 2.2 * width, 1);
 }
 
-/// Adds armour plates, a dorsal sail, or paired dorsal shoulder spines along `torso`, if they fit.
-pub fn armour(m: &mut Make, torso: u8, extent: Vec3) {
-    match m.rng.below(4) {
-        0 => plates(m, torso, extent),
-        1 => sail(m, torso, extent, 0.28 * m.t.size * m.t.append),
-        2 if m.kit.fits(2) => {
-            let spine = piece(
-                PartKind::Horn,
-                ShapeKind::Spike,
-                Vec3::new(0.11, 0.34, 0.11) * m.t.size,
-            )
-            .at(Vec3::new(
-                0.18 * extent.x,
-                0.42 * extent.y,
-                -0.08 * extent.z,
-            ))
-            .turned(aim(Vec3::new(0.25, 1.0, 0.35)))
-            .of(1, 1.0);
-            m.kit.pair([torso; 2], spine);
-            m.kit.feature(FeatureKind::Spike, 0.34 * m.t.size, 1);
-        }
-        _ => {}
+/// Adds a dorsal sail along `torso` of extent `extent` on one body in four, if it fits. A back carries
+/// one dorsal feature at most: the pair of slabs and the pair of shoulder spines some bodies also drew
+/// here stood on the hide like things set down on it, and are gone.
+pub fn finback(m: &mut Make, torso: u8, extent: Vec3) {
+    if m.rng.below(4) == 1 {
+        sail(m, torso, extent, 0.28 * m.t.size * m.t.append);
     }
 }
 
-/// Adds a pair of heavy dorsal armour plates along the back of `torso` of extent `extent`, if they fit.
-pub fn plates(m: &mut Make, torso: u8, extent: Vec3) {
-    if !m.kit.fits(2) {
-        return;
-    }
-    let size = Vec3::new(0.06 * extent.x, 0.45 * extent.y, 0.6 * extent.z);
-    let plate = piece(PartKind::Plate, ShapeKind::Block, size)
-        .at(Vec3::new(0.22 * extent.x, 0.45 * extent.y, 0.0))
-        .turned(Quat::from_rotation_z(-0.35));
-    m.kit.pair([torso; 2], plate.of(1, 1.0));
-    m.kit.feature(FeatureKind::Plate, size.y, 1);
-}
-
-/// Adds a tall dorsal spine sail or ridge along the centre of `torso` of extent `extent`, if it fits.
+/// Adds a dorsal sail `height` tall along the centre of `torso` of extent `extent`, if it fits: a fleshy
+/// base [`SAIL_THICK`] of the torso wide along the spine, from behind the shoulders to the hips. It is
+/// laid level here, and fitted to the back line once the trunk of the body is known (`feature`).
 pub fn sail(m: &mut Make, torso: u8, extent: Vec3, height: f32) {
     if !m.kit.fits(1) {
         return;
     }
-    let size = Vec3::new(0.03 * m.t.size, height, 0.72 * extent.z);
+    let size = Vec3::new(SAIL_THICK * extent.x, height, 0.6 * extent.z);
     let fin = piece(PartKind::Plate, ShapeKind::Fan, size)
-        .at(Vec3::new(0.0, 0.42 * extent.y, 0.0))
-        .turned(aim(Vec3::Y));
-    m.kit.add(Some(torso), fin.of(1, 1.0));
+        .at(Vec3::new(0.0, 0.42 * extent.y, 0.05 * extent.z))
+        .turned(stand(Vec3::Y, Vec3::Z));
+    m.kit.add(Some(torso), fin.of(1, SAIL_PEAK));
     m.kit.feature(FeatureKind::Plate, height, 1);
 }
 

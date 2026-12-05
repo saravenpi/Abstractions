@@ -3,12 +3,12 @@
 
 use bevy::math::Vec3;
 
-use super::super::frame::aim;
+use super::super::feature::armour;
 use super::super::head::{head, horns};
 use super::super::leg::{LegSpec, PACED, REACH, legs, seat, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
-use super::super::trunk::{DROOP, club, neck, plates, sail, tail};
+use super::super::trunk::{DROOP, club, neck, sail, tail};
 use super::super::{FeatureKind, Knee, Part, PartKind, ShapeKind};
 use super::torso::{draw, dress};
 use super::tune::{BEHEMOTH, CHARGER, Limbs, MAMMAL};
@@ -50,7 +50,7 @@ pub(super) fn four(m: &mut Make, body: Part, (leg, radius): (f32, f32), limbs: &
 }
 
 /// Builds an armoured siege charger: a wide round or boxy body on thick pillar legs, horned skull,
-/// dorsal armour plates and a heavy clubbed tail.
+/// a row of low armour plates along the back and a heavy clubbed tail.
 pub(super) fn charger(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = CHARGER * Vec3::new(girth, girth, m.vary(0.1)) * s;
@@ -62,13 +62,13 @@ pub(super) fn charger(m: &mut Make) {
         m,
         torso,
         (socket, Vec3::new(0.0, 0.35, -1.0)),
-        (1, 0.24 * s * m.t.append),
+        (1, 0.27 * s * m.t.append),
     );
     let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.34 * s);
     if !has(m, FeatureKind::Horn) {
         horns(m, skull, Vec3::splat(0.32 * s), 1.3);
     }
-    plates(m, torso, extent);
+    armour(m);
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (2, 0.55 * s * m.t.append));
     let end = m
@@ -84,8 +84,9 @@ pub(super) fn charger(m: &mut Make) {
     }
 }
 
-/// Builds an apex theropod predator: a heavy-jawed biped on muscular three-bone legs with short
-/// clawed forelimbs and a long balancing tail.
+/// Builds an apex theropod predator: a heavy-jawed biped on muscular three-bone legs with a long
+/// balancing tail and, on some, a sail along the back. It has no forelimbs: the pair of spikes that
+/// stood for them left the chest like thorns.
 pub(super) fn theropod(m: &mut Make) {
     let s = m.t.size;
     let leg = 0.88 * s * m.t.reach * m.vary(0.1);
@@ -101,17 +102,6 @@ pub(super) fn theropod(m: &mut Make) {
         (2, 0.42 * s * m.t.append),
     );
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.36 * s);
-    if m.kit.fits(2) {
-        let at = Vec3::new(0.34 * extent.x, -0.15 * extent.y, -0.3 * extent.z);
-        let claw = piece(
-            PartKind::Horn,
-            ShapeKind::Spike,
-            Vec3::new(0.07, 0.28, 0.07) * s,
-        )
-        .at(at)
-        .turned(aim(Vec3::new(0.15, -0.8, -0.8)));
-        m.kit.pair([torso; 2], claw.of(1, 1.0));
-    }
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (3, 0.9 * s * m.t.append));
     if m.chance(0.35) {
@@ -163,15 +153,12 @@ pub(super) fn behemoth(m: &mut Make) {
     let torso = four(m, trunk.part(extent), (leg, 0.062 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     sail(m, torso, extent, 0.48 * s * m.t.append);
-    if m.chance(0.35) {
-        plates(m, torso, extent);
-    }
     let at = (
         Vec3::new(0.0, 0.25 * extent.y, -0.44 * extent.z),
         Vec3::new(0.0, 0.4, -1.0),
     );
     let (tip, link) = neck(m, torso, at, (2, 0.4 * s * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.28 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.34 * s);
     let tail_at = Vec3::new(0.0, 0.12 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (3, 0.8 * s * m.t.append));
 }

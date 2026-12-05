@@ -31,6 +31,15 @@ pub const BRUTE: Vec3 = Vec3::new(0.42, 0.46, 0.78);
 /// Chest of the tall-legged deer, in body length scales: narrow and deep, as a deer's or an antelope's.
 pub const DEER: Vec3 = Vec3::new(0.24, 0.32, 0.58);
 
+/// Plain length of the head of the plain grazer over the body length scale, unitless: with the skull
+/// of its kin about 0.42 of the trunk, the head of a horse or a wolf drawn a little larger than life so
+/// it reads from afar (a horse's is about 0.4 of its trunk, a wolf's 0.35 to 0.4, estimates from side
+/// views).
+pub const GRAZER_HEAD: f32 = 0.3;
+
+/// Plain length of the head of the titan browser over the body length scale, unitless.
+pub const TITAN_HEAD: f32 = 0.28;
+
 /// Shares of a front leg in its upper arm, forearm and cannon with the hoof, unitless, close to a
 /// horse's: humerus about 0.3, radius about 0.38, cannon, pastern and hoof about 0.32 of the free leg.
 pub const FORE: [f32; 3] = [0.3, 0.38, 0.32];

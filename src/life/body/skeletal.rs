@@ -18,14 +18,14 @@ use bevy::math::Vec3;
 
 use self::giants::four;
 use self::torso::{Trunk, draw, dress};
-use self::tune::{GRAZER, MAMMAL, TITAN};
+use self::tune::{GRAZER, GRAZER_HEAD, MAMMAL, TITAN, TITAN_HEAD};
 use super::frame::aim;
 use super::head::head;
 use super::leg::{LegSpec, legs, seat, stance};
 use super::make::Make;
 use super::piece::piece;
 use super::segmented::{arachnid, legged};
-use super::trunk::{DROOP, armour, flat, neck, tail};
+use super::trunk::{DROOP, finback, flat, neck, tail};
 use super::{Knee, PartKind, ShapeKind, Wings};
 use crate::life::Guild;
 
@@ -82,15 +82,16 @@ fn quadruped(m: &mut Make, browser: bool) {
     let long = browser || (m.guild == Guild::Browser && m.chance(0.35));
     let (count, reach, dir) = match long {
         true => (4, 1.3 * s, Vec3::new(0.0, 1.0, -0.35)),
-        false => (1, 0.3 * s, Vec3::new(0.0, 0.55, -1.0)),
+        false => (1, 0.34 * s, Vec3::new(0.0, 0.55, -1.0)),
     };
     let socket = Vec3::new(0.0, 0.28 * extent.y, -0.42 * extent.z);
     let (tip, link) = neck(m, torso, (socket, dir), (count, reach * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
+    let skull = if browser { TITAN_HEAD } else { GRAZER_HEAD };
+    head(m, tip, Vec3::new(0.0, -link, 0.0), skull * s);
     let tail_len = if browser { 0.65 } else { 0.45 } * s * m.t.append;
     let tail_at = Vec3::new(0.0, 0.15 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (2, tail_len));
-    armour(m, torso, extent);
+    finback(m, torso, extent);
 }
 
 /// Adds the torso and the four legs of a quadruped, with tall pillar legs (`1.5 * LEG`) and a deeper
@@ -130,7 +131,7 @@ fn runner(m: &mut Make) {
     head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
     let root = Vec3::new(0.0, 0.0, 0.45 * extent.z);
     tail(m, torso, (root, DROOP), (2, 0.7 * s * m.t.append));
-    armour(m, torso, extent);
+    finback(m, torso, extent);
 }
 
 /// Builds a tall flightless terror-bird strider when the air or mass cannot carry a flyer.
@@ -167,7 +168,7 @@ fn flyer(m: &mut Make) {
     wings(m, torso, extent);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.45 * extent.z);
     let (tip, link) = neck(m, torso, (socket, Vec3::new(0.0, 0.5, -1.0)), (1, 0.15 * s));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.24 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
     if m.kit.fits(1) {
         let fan = piece(
             PartKind::Tail,

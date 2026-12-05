@@ -26,7 +26,7 @@ pub(super) fn brute(m: &mut Make) {
         m,
         torso,
         (socket, Vec3::new(0.0, -0.1, -1.0)),
-        (1, 0.2 * s * m.t.append),
+        (1, 0.23 * s * m.t.append),
     );
     let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.36 * s);
     if !has(m, FeatureKind::Horn) && m.chance(0.6) {

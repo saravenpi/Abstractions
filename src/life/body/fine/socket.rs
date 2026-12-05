@@ -5,8 +5,9 @@
 use bevy::math::Vec3;
 
 use super::Look;
-use super::math::{ease, shade};
+use super::math::{ease, luma, shade, toward};
 use super::sheet::Skin;
+use super::tune::{BROW, DARK_FACE, LID_LINE, LID_OPEN, LID_RING};
 use crate::life::Guild;
 use crate::life::body::{Part, PartKind};
 
@@ -105,8 +106,8 @@ fn rings(gaze: &Gaze) -> Vec<Vec<Vec3>> {
         (0..AROUND)
             .map(|i| (i as f32 + 0.5) / AROUND as f32 * std::f32::consts::TAU)
             .map(|turn| {
-                let angle = share * oval(0.74, 0.44, turn) + more;
-                let swell = radius * (1.0 + 0.08 * brow * turn.sin().max(0.0));
+                let angle = share * oval(LID_OPEN.0, LID_OPEN.1, turn) + more;
+                let swell = radius * (1.0 + BROW * brow * turn.sin().max(0.0));
                 gaze.heart + (gaze.at(angle, turn) - gaze.heart) * swell
             })
             .collect()
@@ -115,7 +116,8 @@ fn rings(gaze: &Gaze) -> Vec<Vec<Vec3>> {
 }
 
 /// Adds to `skin`, the near skin of part `index` of the species of `look`, the lids of every eye that
-/// sits on it, in the colours `tone` gives that part with a dark rim.
+/// sits on it, in the colours `tone` gives that part. The rim of the lids sets the eye off from the
+/// face: a dark line on a pale face, a pale ring on a dark one, where a dark line would not show.
 pub fn lids(look: &Look, index: usize, tone: impl Fn(Vec3, Vec3) -> [f32; 3], skin: &mut Skin) {
     let parts = &look.species.body.parts;
     for (child, eye) in parts.iter().enumerate() {
@@ -130,8 +132,12 @@ pub fn lids(look: &Look, index: usize, tone: impl Fn(Vec3, Vec3) -> [f32; 3], sk
         let heart = eye.socket + eye.rest * gaze.heart;
         let rim = 1.13 * gaze.radius;
         skin.paint(first, |p, n| {
-            let dark = if p.distance(heart) < rim { 0.3 } else { 0.85 };
-            shade(tone(p, n), dark)
+            let face = tone(p, n);
+            match (p.distance(heart) < rim, luma(face) < DARK_FACE) {
+                (true, true) => toward(face, 1.0 + LID_RING),
+                (true, false) => shade(face, LID_LINE),
+                (false, _) => shade(face, 0.85),
+            }
         });
         skin.mark(first, |_, _| true);
     }

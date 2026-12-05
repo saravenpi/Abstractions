@@ -4,7 +4,6 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::{HERE, Places};
-use crate::computer::Typing;
 use crate::map::link::WaypointChanged;
 use crate::map::me::Me;
 use crate::net::SessionNotice;
@@ -13,11 +12,7 @@ use crate::settings::{Persistent, Settings};
 use crate::universe::{BodyId, Universe};
 
 /// What the pin key reads.
-type Asked<'w> = (
-    Res<'w, ButtonInput<KeyCode>>,
-    Res<'w, Persistent<Settings>>,
-    Res<'w, Typing>,
-);
+type Asked<'w> = (Res<'w, ButtonInput<KeyCode>>, Res<'w, Persistent<Settings>>);
 
 /// Applies the pin key at the point `at` of `body`, a body `radius` metres wide: the pin within
 /// [`super::NEAR`] metres of it is removed, else a pin is dropped there, and a far pin never is
@@ -34,16 +29,16 @@ pub fn press(places: &mut Places, (body, at): (BodyId, DVec3), radius: f64) -> S
 }
 
 /// Drops a pin at the feet of the player, or at the ship while seated, on the pin key, or
-/// removes the pin there. A search or a name being typed takes the key. The banner says what
-/// happened.
+/// removes the pin there. It runs only while nothing is typed, see [`crate::map::not_typing`].
+/// The banner says what happened.
 pub(in crate::map) fn drop_key(
-    (keys, settings, typing): Asked,
+    (keys, settings): Asked,
     me: Me,
     universe: Option<Res<Universe>>,
     mut places: ResMut<Places>,
     mut notices: MessageWriter<SessionNotice>,
 ) {
-    if !(keys.just_pressed(settings.controls.keys.waypoint) && typing.is_off()) {
+    if !keys.just_pressed(settings.controls.keys.waypoint) {
         return;
     }
     let (Some((body, at)), Some(universe)) = (me.spot(), universe) else {

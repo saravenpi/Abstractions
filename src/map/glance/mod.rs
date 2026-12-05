@@ -11,7 +11,7 @@ mod pin;
 mod wheel;
 
 pub(super) use pin::{drop_click, listed, pick};
-pub(super) use wheel::{coast, recentre, wheel};
+pub(super) use wheel::{coast, pan, recentre, wheel, zoom};
 
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;

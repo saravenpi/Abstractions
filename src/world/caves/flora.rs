@@ -11,6 +11,10 @@ use bevy::prelude::*;
 use super::kind::CaveKind;
 use super::node::{ramp_u, shade};
 use super::plan::{CaveBiome, CavePlan, SpineNode};
+use super::ring::Grain;
+use super::stand::{Perch, perch};
+use super::station::stations;
+use super::tune::FUNGUS_SINK;
 use crate::universe::hash::{Rng, child};
 
 /// Triangle soup builder for one merged bioluminescent flora and crystal mesh.
@@ -110,15 +114,15 @@ fn add_fungus(
     }
 }
 
-/// Populates biome-specific glowing foliage, crystals, or fungal caps at one spine node.
+/// Populates biome-specific glowing foliage at one spine node: vines under its roof, and crystals or
+/// fungal caps grown out of the wall at `stand`, none where it has no place to stand.
 fn add_node_flora(
     buf: &mut FloraBuf,
     biome: CaveBiome,
-    (node, i, seed): (SpineNode, usize, u64),
+    (node, stand, i, seed): (SpineNode, Option<Perch>, usize, u64),
     (c1, c2): ([f32; 4], [f32; 4]),
 ) {
     let mut rng = Rng::new(child(seed, 0x1000 + i as u64));
-    let side = if i % 2 == 0 { 1.0 } else { -1.0 };
     match biome {
         CaveBiome::BioluminescentGrotto => {
             let off = Vec3::new(
@@ -135,32 +139,18 @@ fn add_node_flora(
             );
         }
         CaveBiome::CrystalSpire => {
-            let base = Vec3::new(
-                node.pos.x + side * node.rx * 0.72,
-                node.pos.y - node.ry * 0.38,
-                node.pos.z,
-            );
-            let dir = Vec3::new(-side * 0.35, 1.0, (rng.unit() as f32 - 0.5) * 0.4);
-            add_crystal(
-                buf,
-                base,
-                dir,
-                (
-                    0.28 + rng.unit() as f32 * 0.24,
-                    1.5 + rng.unit() as f32 * 2.1,
-                ),
-                if i % 3 == 0 { c2 } else { c1 },
-            );
+            let Some(stand) = stand else { return };
+            let dir = stand.grow(0.35, (rng.unit() as f32 - 0.5) * 0.4);
+            let radius = 0.28 + rng.unit() as f32 * 0.24;
+            let len = 1.5 + rng.unit() as f32 * 2.1;
+            let col = if i % 3 == 0 { c2 } else { c1 };
+            add_crystal(buf, stand.sunk(radius), dir, (radius, len), col);
         }
         CaveBiome::MycelialDepths => {
-            let base = Vec3::new(
-                node.pos.x + side * node.rx * 0.66,
-                node.pos.y - node.ry * 0.42,
-                node.pos.z,
-            );
+            let Some(stand) = stand else { return };
             add_fungus(
                 buf,
-                base,
+                stand.sunk(FUNGUS_SINK),
                 (
                     0.9 + rng.unit() as f32 * 1.3,
                     0.55 + rng.unit() as f32 * 0.75,
@@ -231,8 +221,10 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba)
         let seed = child(plan.seed, 0xE00 + k as u64);
         add_vine(&mut buf, lip, 1.4 + (k % 3) as f32 * 0.4, c1, seed);
     }
+    let (stations, grain) = (stations(&plan.main_spine), Grain::new(plan.kind, plan.seed));
     for (i, &node) in plan.main_spine.iter().enumerate().skip(2) {
-        add_node_flora(&mut buf, plan.biome, (node, i, plan.seed), (c1, c2));
+        let stand = perch(plan, (&stations, &grain), i, i % 2 == 0);
+        add_node_flora(&mut buf, plan.biome, (node, stand, i, plan.seed), (c1, c2));
     }
     add_pool(&mut buf, plan, c1);
     let count = buf.positions.len() as u32;

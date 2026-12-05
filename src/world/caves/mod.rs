@@ -30,6 +30,7 @@ mod shade;
 mod shape;
 mod shelter;
 mod site;
+mod stand;
 mod station;
 mod stream;
 #[cfg(test)]
@@ -60,6 +61,8 @@ mod tests_shape;
 mod tests_shelter;
 #[cfg(test)]
 mod tests_smooth;
+#[cfg(test)]
+mod tests_stand;
 mod tube;
 mod tune;
 

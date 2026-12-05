@@ -106,3 +106,6 @@ pub const SHADOW_REACH: f32 = 40.0;
 
 /// Seconds a light of a cave takes to hand its light to its twin with shadows, or back. Unit: seconds.
 pub const SHADOW_FADE: f32 = 0.6;
+
+/// Metres a fungal cap's stem sinks into the rock it stands on, a little over its widest radius.
+pub const FUNGUS_SINK: f32 = 0.3;

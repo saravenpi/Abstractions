@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Caves have shadows. The three cave lights nearest you cast shadows, so rocks, plants and creatures in a cave now throw them on the walls. As you walk on, a light hands its shadows to the next over 0.6 seconds, so no light pops. Your own robot lamp casts shadows in caves too, whenever the sun's shadows are on. With shadows off in the settings, caves stay as before.
 
+### Fixed
+
+- Crystals and fungal caps in caves grow out of the wall. They hung in the air beside it, set a fixed step from the middle of the tunnel whatever its shape. Each now stands on the rock of the wall, its foot sunk into it, and takes the other wall where a side passage opens.
+
 ## [0.18.1] - 2026-12-05
 
 ### Added

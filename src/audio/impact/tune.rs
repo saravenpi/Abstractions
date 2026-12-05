@@ -79,3 +79,15 @@ pub const STEAL_FADE: f32 = 0.005;
 
 /// Seconds a layer may sound late when no voice is free in time; past it the layer is dropped.
 pub const LATE: f32 = 0.05;
+
+/// Share of its pitch a seeded strike moves up or down as a whole: a pick never lands twice alike.
+pub const SEED_PITCH: f32 = 0.03;
+
+/// Share of its pitch each layer of a seeded strike moves on its own, on top of [`SEED_PITCH`].
+pub const SEED_SPREAD: f32 = 0.01;
+
+/// Seconds each layer after the first of a seeded strike may start later than written.
+pub const SEED_LATE: f32 = 0.008;
+
+/// Least share of its level a layer after the first of a seeded strike keeps.
+pub const SEED_FADE: f32 = 0.5;

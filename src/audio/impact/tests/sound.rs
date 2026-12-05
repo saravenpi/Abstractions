@@ -45,8 +45,8 @@ fn the_biggest_of_every_kind_ends() {
     }
 }
 
-/// A strike survives its packing: the names and the variant exactly, the level and the size within
-/// a step.
+/// A strike survives its packing: the names, the variant and the seed exactly, the level and the
+/// size within a step.
 #[test]
 fn strikes_pack_and_unpack() {
     for (i, kind) in Kind::ALL.into_iter().enumerate() {
@@ -55,11 +55,15 @@ fn strikes_pack_and_unpack() {
             heft: (i % 3) as u8,
             size: 0.3 + 0.27 * i as f32,
             variant: (i % 4) as u8,
+            seed: (i * 37 % 256) as u8,
             ..Strike::of(kind, matter, i as f32 / (Kind::ALL.len() - 1) as f32)
         };
         let back = Strike::unpack(strike.pack()).expect("packed");
         assert_eq!((back.kind, back.matter), (kind, matter));
-        assert_eq!((back.heft, back.variant), (strike.heft, strike.variant));
+        assert_eq!(
+            (back.heft, back.variant, back.seed),
+            (strike.heft, strike.variant, strike.seed)
+        );
         assert!((back.level - strike.level).abs() <= 0.5 / 31.0 + 1e-6);
         assert!(
             (back.size / strike.size).log2().abs() <= 0.5 / 8.0 + 1e-4,

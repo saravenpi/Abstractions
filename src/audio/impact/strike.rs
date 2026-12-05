@@ -1,10 +1,11 @@
 //! One impact sound as it crosses to the audio thread: which recipe, on what, how heavy, how loud,
-//! how big and which of its variants. Where it is travels with it as a [`crate::audio::Sound`].
+//! how big, which of its variants and the seed that scatters its layers. Where it is travels with it
+//! as a [`crate::audio::Sound`].
 
 use super::kind::{Kind, Matter};
 
-/// Width in bits of each packed field, in the order kind, matter, heft, level, size, variant.
-const WIDTHS: [u32; 6] = [6, 4, 2, 5, 6, 2];
+/// Width in bits of each packed field, in the order kind, matter, heft, level, size, variant, seed.
+const WIDTHS: [u32; 7] = [6, 4, 2, 5, 6, 2, 8];
 
 /// Steps the level is stored in.
 const LEVELS: f32 = 31.0;
@@ -34,10 +35,14 @@ pub struct Strike {
     pub size: f32,
     /// Which variant of the recipe, below [`VARIANTS`].
     pub variant: u8,
+    /// The seed that moves the pitch, the timing and the weight of each layer a little, see
+    /// [`super::layers`]; 0 leaves the recipe as written.
+    pub seed: u8,
 }
 
 impl Strike {
-    /// Returns a strike of `kind` on `matter` at `level`, light, of a person's size, variant 0.
+    /// Returns a strike of `kind` on `matter` at `level`, light, of a person's size, variant 0 and
+    /// seed 0.
     pub fn of(kind: Kind, matter: Matter, level: f32) -> Self {
         Self {
             kind,
@@ -46,11 +51,12 @@ impl Strike {
             level,
             size: 1.0,
             variant: 0,
+            seed: 0,
         }
     }
 
     /// Returns the fields as unsigned numbers, in the order of [`WIDTHS`].
-    fn fields(self) -> [u64; 6] {
+    fn fields(self) -> [u64; 7] {
         let size = SIZE_STEPS * (self.size.max(1.0e-3).log2() - SIZE_FLOOR);
         let top = |i: usize| ((1u64 << WIDTHS[i]) - 1) as f32;
         [
@@ -60,10 +66,11 @@ impl Strike {
             (self.level.clamp(0.0, 1.0) * LEVELS).round() as u64,
             size.round().clamp(0.0, top(4)) as u64,
             u64::from(self.variant % VARIANTS),
+            u64::from(self.seed),
         ]
     }
 
-    /// Packs the strike into 25 bits, so that it crosses to the audio thread in one word.
+    /// Packs the strike into 33 bits, so that it crosses to the audio thread in one word.
     pub fn pack(self) -> u64 {
         let mut shift = 0;
         let mut bits = 0;
@@ -77,7 +84,7 @@ impl Strike {
     /// Unpacks a strike packed by [`Strike::pack`], or nothing when the bits hold none.
     pub fn unpack(bits: u64) -> Option<Self> {
         let mut shift = 0;
-        let mut f = [0u64; 6];
+        let mut f = [0u64; 7];
         for (slot, width) in f.iter_mut().zip(WIDTHS) {
             *slot = (bits >> shift) & ((1 << width) - 1);
             shift += width;
@@ -89,6 +96,7 @@ impl Strike {
             level: f[3] as f32 / LEVELS,
             size: (f[4] as f32 / SIZE_STEPS + SIZE_FLOOR).exp2(),
             variant: f[5] as u8,
+            seed: f[6] as u8,
         })
     }
 }

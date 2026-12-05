@@ -43,11 +43,13 @@ pub enum Kind {
     Ramrod,
     /// A round seated: a click.
     Load,
-    /// A piece knocked off a rock: a crack, the ring of the stone, chips and grit.
+    /// A pick on stone, ore or crystal that does not break it: the tick of the point, three modes
+    /// of what was struck, grit, and a low knock as heavy as the matter is dense.
     Chip,
-    /// A tool too soft for the stone: a ring and a bounce, and nothing breaks.
+    /// A blow refused: a tool too soft for the stone, ground no dig opens or a fill the pack cannot
+    /// pay. The point ticks, the stone rings short, the tool rings back and bounces once.
     Clank,
-    /// The ground dug: a crunch, a thud and a trickle.
+    /// A pick in soil: a crunch of grains, a dull thud and a trickle, and no ring.
     Dig,
     /// An axe in wood: a hollow thock and splinters.
     Chop,
@@ -80,11 +82,23 @@ pub enum Kind {
     Hurt,
     /// The robot of this machine hurt hard: a muffled, heavy clank and a longer stutter.
     Wrecked,
+    /// Bare hands in the ground: a pat of the palm, a crumble and a trickle, and no tool.
+    Scoop,
+    /// A crack that grows: ticks of the fracture and a short groan of the stone, or a crumble of
+    /// soil. It rises in pitch and level with the stage of the crack.
+    Creak,
+    /// The blow that breaks: the snap of the fracture, a low thump, the lower modes of the piece
+    /// that comes free and a burst of grit.
+    Split,
+    /// The debris of a break settling: ticks of chips that fall over about 0.6 s, and a trickle.
+    Debris,
+    /// A piece taken into the pack: a small tick and a soft knock.
+    Pickup,
 }
 
 impl Kind {
     /// Every kind, in code order.
-    pub const ALL: [Kind; 37] = [
+    pub const ALL: [Kind; 42] = [
         Kind::Slash,
         Kind::Pierce,
         Kind::Blunt,
@@ -122,6 +136,11 @@ impl Kind {
         Kind::Breech,
         Kind::Hurt,
         Kind::Wrecked,
+        Kind::Scoop,
+        Kind::Creak,
+        Kind::Split,
+        Kind::Debris,
+        Kind::Pickup,
     ];
 }
 
@@ -150,11 +169,15 @@ pub enum Matter {
     Soil,
     /// A clear crystal or a glass: a high, long ring.
     Crystal,
+    /// A soft, dense ore such as copper or galena: a low clink that dies fast.
+    SoftOre,
+    /// A hard, dense ore such as ironstone or chromite: a heavy, short clink.
+    HardOre,
 }
 
 impl Matter {
     /// Every matter, in code order.
-    pub const ALL: [Matter; 11] = [
+    pub const ALL: [Matter; 13] = [
         Matter::Flesh,
         Matter::Hide,
         Matter::Shell,
@@ -166,6 +189,8 @@ impl Matter {
         Matter::Wood,
         Matter::Soil,
         Matter::Crystal,
+        Matter::SoftOre,
+        Matter::HardOre,
     ];
 
     /// Returns the matter of the outer layer `outer` of a struck body.

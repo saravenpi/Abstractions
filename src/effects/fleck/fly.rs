@@ -193,9 +193,9 @@ fn travel(
 
 /// What stands around a fleck in flight: the anchor, the ground as it is dug, the air, and the
 /// habitat with its door.
-type Flight<'w, 's> = (
+type Flight<'w> = (
     Res<'w, Anchor>,
-    SolidGround<'w, 's>,
+    SolidGround<'w>,
     Res<'w, Thickness>,
     Option<Res<'w, Base>>,
     Option<Res<'w, Door>>,

@@ -1,4 +1,5 @@
-//! The fly branch: the wingsuit, the map, the ship, orbit and the worlds past it.
+//! The fly branch: the wingsuit, the map, the ship, orbit and the worlds past it, each class of
+//! ground, the air of a gas giant and another galaxy.
 
 use super::super::deed::Deed;
 use super::super::node::{Branch, Node};
@@ -9,7 +10,7 @@ use crate::ui::Icon;
 const B: Branch = Branch::Fly;
 
 /// The fly branch, each node after its parent.
-pub const NODES: [Node; 16] = [
+pub const NODES: [Node; 23] = [
     Node::new(
         B,
         ["map", "Chart room", "Open the map."],
@@ -141,5 +142,62 @@ pub const NODES: [Node; 16] = [
         Icon::Star,
         &["warp"],
         (Deed::Star, 1),
+    ),
+    Node::new(
+        B,
+        ["desert", "Dune walker", "Walk on a desert world."],
+        Icon::Dust,
+        &["offworld"],
+        (Deed::Desert, 1),
+    ),
+    Node::new(
+        B,
+        ["ice", "Cold feet", "Walk on an ice world."],
+        Icon::Snow,
+        &["offworld"],
+        (Deed::Ice, 1),
+    ),
+    Node::new(
+        B,
+        ["barren", "Bare rock", "Walk on a barren world."],
+        Icon::Terrain,
+        &["offworld"],
+        (Deed::Barren, 1),
+    ),
+    Node::new(
+        B,
+        ["lava", "Hot ground", "Walk on a lava world."],
+        Icon::Temperature,
+        &["offworld"],
+        (Deed::Lava, 1),
+    ),
+    Node::new(
+        B,
+        [
+            "far_shore",
+            "Far shore",
+            "Walk on an ocean or island world that is not your home.",
+        ],
+        Icon::Water,
+        &["offworld"],
+        (Deed::Shore, 1),
+    ),
+    Node::new(
+        B,
+        [
+            "giant",
+            "Cloud skimmer",
+            "Fly the ship through the air of a gas giant.",
+        ],
+        Icon::Cloudy,
+        &["space"],
+        (Deed::Giant, 1),
+    ),
+    Node::new(
+        B,
+        ["galaxy2", "Far galaxy", "Fly into another galaxy."],
+        Icon::Galaxy,
+        &["star2"],
+        (Deed::Galaxy, 1),
     ),
 ];

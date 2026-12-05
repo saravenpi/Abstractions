@@ -84,11 +84,25 @@ pub enum Deed {
     Pick,
     /// The hardest ore carried, as the tier of the pick its head would make.
     Ore,
+    /// Walked on a desert world.
+    Desert,
+    /// Walked on an ice world.
+    Ice,
+    /// Walked on a barren world.
+    Barren,
+    /// Walked on a lava world.
+    Lava,
+    /// Walked on an ocean or island world that is not home.
+    Shore,
+    /// Flew the ship in the air of a gas giant.
+    Giant,
+    /// Flew in another galaxy.
+    Galaxy,
 }
 
 impl Deed {
     /// Every deed with its key, in declaration order.
-    pub const ALL: [(Deed, &'static str); 39] = [
+    pub const ALL: [(Deed, &'static str); 46] = [
         (Deed::Woke, "woke"),
         (Deed::Journal, "journal"),
         (Deed::Held, "held"),
@@ -128,6 +142,13 @@ impl Deed {
         (Deed::Company, "company"),
         (Deed::Pick, "pick"),
         (Deed::Ore, "ore"),
+        (Deed::Desert, "desert"),
+        (Deed::Ice, "ice"),
+        (Deed::Barren, "barren"),
+        (Deed::Lava, "lava"),
+        (Deed::Shore, "shore"),
+        (Deed::Giant, "giant"),
+        (Deed::Galaxy, "galaxy"),
     ];
 
     /// Returns the key of the deed in a save file. It never changes.

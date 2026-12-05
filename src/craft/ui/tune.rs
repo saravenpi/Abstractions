@@ -67,6 +67,12 @@ pub const DOLL_LIGHT: f32 = 4000.0;
 /// Ambient light on the doll, in candela per square metre, so its far side stays readable.
 pub const DOLL_AMBIENT: f32 = 600.0;
 
+/// Defense of an armour piece that fills its bar: the most any plate gives, as a share of a blow.
+pub const FULL_DEFENSE: f32 = 0.84;
+
+/// Shield of an armour piece that fills its bar, in joules.
+pub const FULL_SHIELD: f32 = 550.0;
+
 /// Seconds the picture of a recipe takes to turn once around after its first craft.
 pub const FIRST_TURN: f32 = 2.4;
 

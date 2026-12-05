@@ -27,6 +27,7 @@ mod bar_view;
 mod bench;
 mod blocks;
 mod catalog_panel;
+mod catalog_result;
 mod catalog_ui;
 mod catalog_view;
 mod click;
@@ -123,6 +124,8 @@ mod tests_load;
 mod tests_places;
 #[cfg(test)]
 mod tests_preview3d;
+#[cfg(test)]
+mod tests_result;
 #[cfg(test)]
 mod tests_rounds;
 #[cfg(test)]

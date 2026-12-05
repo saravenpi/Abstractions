@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::super::detail::BAR_LABEL;
 use super::super::legend::Hint;
 use super::super::models::ItemPreview;
-use super::super::sheet::{blows, gauges, sheet};
+use super::super::sheet::{armor_gauges, blows, gauges, sheet};
 use super::super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
 use super::{header, hint_row};
 use crate::craft::build::{Place, WEAR_BITES};
@@ -132,17 +132,8 @@ pub(super) fn inspect_armor(parent: &mut ChildSpawnerCommands, pack: &Pack, id: 
         crate::ui::units::mass(f64::from(armor.slot.mass_kg()))
     );
     header(parent, preview, &armor.name(), &sub);
-    let def = armor.defense();
-    let row = |name, share: f32, value| stat_in(BAR_LABEL, name, share.clamp(0.0, 1.0), value);
-    let defense = format!("{}%", (def * 100.0).round() as u32);
-    parent.spawn(row("Defense", def / 0.84, defense));
-    let shd = armor.shield_joules();
-    if shd > 0.0 {
-        parent.spawn(row(
-            "Shield",
-            shd / 550.0,
-            format!("{} J", shd.round() as u32),
-        ));
+    for bar in armor_gauges(armor) {
+        parent.spawn(stat_in(BAR_LABEL, bar.label, bar.share, bar.value));
     }
     hint_row(parent, vec![("Wear", "Shift click".into())]);
 }

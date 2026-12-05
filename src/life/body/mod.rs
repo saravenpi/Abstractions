@@ -8,6 +8,7 @@ mod crystal;
 mod feature;
 pub mod fine;
 mod frame;
+mod girth;
 mod head;
 pub mod hide;
 mod kit;

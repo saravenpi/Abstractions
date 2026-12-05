@@ -1,5 +1,6 @@
-//! Tuning of anatomy: how much room the focal feature keeps, how it grows with danger, its sizes, and
-//! the shares of the muscle masses.
+//! Tuning of anatomy: how much room the focal feature keeps, how it grows with danger, its sizes, the
+//! shares of the muscle masses, and the joints and the feet of the legs. The shapes of the masses,
+//! the joints and the feet are design rules: they are sized to read on the hide, not measured.
 
 use bevy::math::Vec3;
 
@@ -77,10 +78,10 @@ pub const SAIL_SPAN: (f32, f32) = (-0.45, 0.65);
 /// Places along the base of a sail at which the back line under it is read, in places.
 pub const SAMPLES: usize = 32;
 
-/// Half axes of a shoulder or haunch mass over the half extent of the torso, at a donor share of 1.
-pub const GIRDLE: Vec3 = Vec3::new(0.7, 0.6, 0.45);
+/// Half axes of a flight muscle over the half extent of the torso, at a donor share of 1.
+pub const FLIGHT: Vec3 = Vec3::new(0.7, 0.6, 0.45);
 
-/// Height of a shoulder or haunch mass over its hip, as a share of the torso half height.
+/// Height of a flight muscle over the root of its wing, as a share of the torso half height.
 pub const RISE: f32 = 0.6;
 
 /// Half axes of the belly over the half extent of the torso, unitless.
@@ -113,3 +114,76 @@ pub const THIGH_AT: f32 = 0.35;
 
 /// Half length of the thigh muscle over the thigh length, unitless.
 pub const THIGH_LONG: f32 = 0.3;
+
+/// How far under its hip a shoulder or a haunch reaches, over the half height of the torso: down over
+/// the root of the upper arm or the thigh, so the leg grows out of the muscle of the trunk.
+pub const GIRDLE_LOW: f32 = 0.25;
+
+/// How high a shoulder or a haunch reaches, as a share of the height of the back line over it: it
+/// stays under the withers and the croup and never stands over the back.
+pub const GIRDLE_HIGH: f32 = 0.9;
+
+/// Half thickness of a shoulder or a haunch from side to side over the half width of the torso, at a
+/// donor share of 1: a flat slab against the ribs, as a scapula with its muscles is.
+pub const GIRDLE_THICK: f32 = 0.32;
+
+/// How far a shoulder or a haunch stands out of the side of the trunk over the half width of the
+/// torso, at a donor share of 1: enough to read on the outline, not a ball beside it.
+pub const GIRDLE_PROUD: f32 = 0.12;
+
+/// Half length of a shoulder or a haunch along the body over the half length of the torso, at a donor
+/// share of 1.
+pub const GIRDLE_LONG: f32 = 0.45;
+
+/// How far toward the middle of the torso a shoulder or a haunch sits from its hip, over the half
+/// length of the torso: the scapula runs back from the point of the shoulder, the haunch forward from
+/// the hip joint.
+pub const GIRDLE_IN: f32 = 0.08;
+
+/// Furthest a shoulder or a haunch reaches along the body, over the half length of the torso: short
+/// of the breast and of the root of the tail.
+pub const GIRDLE_END: f32 = 0.95;
+
+/// Half axes of a joint of a leg over the half widths of the bone under it, unitless: an elbow, a knee
+/// or a hock a little wider than the bone it carries.
+pub const JOINT: f32 = 1.2;
+
+/// Radius of a fetlock over the radius of the cannon at its tip, unitless.
+pub const FETLOCK: f32 = 1.25;
+
+/// Share of the cannon from its top at which the fetlock sits, unitless: just over the foot.
+pub const FETLOCK_AT: f32 = 0.85;
+
+/// Least radius of a foot and of the cannon it is sized on, over the body length: the thinnest radius
+/// the near hide draws is a sixty-fourth of the body length, and a foot thinner than that would be
+/// drawn thicker, into the ground.
+pub const FOOT_THIN: f32 = 0.025;
+
+/// Least cosine of the lean of the last bone of a leg from upright for its foot to keep its shape. A
+/// bone that leans more, as the shin of a sprawling leg does, ends in a round pad.
+pub const FOOT_LEVEL: f32 = 0.95;
+
+/// One lobe of a foot, in radii of the cannon at its tip: its half width, its half height, its half
+/// length, and how far ahead of the tip of the cannon its middle lies.
+pub type Lobe = [f32; 4];
+
+/// The flat foot of a bear or a badger, plantigrade: the whole sole on the ground, long ahead of the
+/// ankle with the heel just behind it.
+pub const SOLE: [Lobe; 1] = [[1.8, 0.9, 3.4, 1.5]];
+
+/// The paw of a cat or a wolf, digitigrade: compact and round, the toes ahead of the leg.
+pub const PAW: [Lobe; 1] = [[1.9, 1.1, 2.2, 0.8]];
+
+/// The hoof of a deer, a bovid or a horse, unguligrade: a small wedge a little wider than the cannon.
+pub const HOOF: [Lobe; 1] = [[1.35, 1.25, 1.6, 0.35]];
+
+/// The pillar foot of an elephant or a rhinoceros: a round pad under the column of the leg.
+pub const PILLAR: [Lobe; 1] = [[1.7, 1.2, 1.7, 0.1]];
+
+/// The foot of a running bird or a theropod: a long middle toe, the spread of the two toes beside it,
+/// and a short spur behind.
+pub const TOES: [Lobe; 3] = [
+    [0.9, 0.8, 3.4, 2.4],
+    [2.4, 0.8, 1.9, 1.3],
+    [0.7, 0.7, 1.3, -1.2],
+];

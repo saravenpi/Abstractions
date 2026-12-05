@@ -9,7 +9,7 @@ use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
 use super::super::make::Make;
 use super::super::trunk::{DROOP, LEVEL, neck, tail};
 use super::super::{Knee, Part, ShapeKind};
-use super::giants::four;
+use super::girdle::four;
 use super::torso::{Trunk, draw, dress, shell};
 use super::tune::{COLUMN, MAMMAL};
 
@@ -62,7 +62,7 @@ pub(super) fn weasel(m: &mut Make) {
     let extent = Vec3::new(0.26 * s * girth, 0.22 * s * girth, 0.85 * s * m.vary(0.1));
     let leg = 0.4 * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [3, 0, 2, 0]);
-    let torso = four(m, trunk.part(extent), (leg, 0.036 * s * m.t.thick), &MAMMAL);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.036 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
@@ -82,7 +82,7 @@ pub(super) fn shelled(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.42 * s * girth, 0.3 * s * girth, 0.7 * s * m.vary(0.1));
     let leg = 0.42 * s * m.t.reach * m.vary(0.1);
-    let torso = four(
+    let (torso, extent) = four(
         m,
         Trunk::Round.part(extent),
         (leg, 0.05 * s * m.t.thick),

@@ -9,8 +9,8 @@ use super::tune::{LOFT_LINE, LOFT_WIDTH, LOFTS};
 /// body in `m`, or nothing for an archetype whose trunk stays plain and for the flyer.
 ///
 /// Three factors vary it: its width, how far its back falls under its withers, and how far its belly
-/// rises from its chest. They are drawn from a copy of the dice of the body, so the body is built as it
-/// was before it had a loft.
+/// rises from its chest. They are drawn from a copy of the dice of the body, so the builder that follows
+/// draws the same proportions with or without a loft.
 pub fn trunk(m: &Make, archetype: u8) -> Option<Loft> {
     let flies = archetype == 3 && m.t.wing.is_some();
     let rows = LOFTS[usize::from(archetype) % LOFTS.len()].filter(|_| !flies)?;

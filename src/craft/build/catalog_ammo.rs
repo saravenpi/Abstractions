@@ -54,12 +54,13 @@ const PYRITE: Ingredient = exact(Stuff::Mineral(Mineral::Pyrite), 1);
 /// One amethyst: the bead that holds the sedative of a sleep round.
 const AMETHYST: Ingredient = exact(Stuff::Mineral(Mineral::Amethyst), 1);
 
-/// A hard tip: horn, antler or shell cut from a carcass.
+/// A hard tip: horn, antler, shell or bone cut from a carcass. Bone points tipped arrows and
+/// spears long before metal did.
 const TIP: Ingredient = Ingredient {
     need: IngredientNeed::AnyPart {
-        label: "horn, antler or shell (any animal)",
-        classes: &[Class::Keratin, Class::Antler, Class::Cuticle],
-        hint: "Cut a horn off a carcass with an edged tool, or break off an antler or a shell with a crushing one",
+        label: "horn, antler, shell or bone (any animal)",
+        classes: &[Class::Keratin, Class::Antler, Class::Cuticle, Class::Bone],
+        hint: "Cut a horn off a carcass with an edged tool, or break off an antler, a shell or a bone with a crushing one",
     },
     count: 1,
 };
@@ -115,7 +116,7 @@ const fn round(
 pub const ROUNDS: &[Blueprint] = &[
     round(
         ("piercing_bullets", "Piercing Bullets"),
-        "Horn-capped flint cores that go through shell, bone and a small animal. Less flesh damage.",
+        "Flint cores under a cap of horn, shell or bone that go through shell, bone and a small animal. Less flesh damage.",
         (Ammo::Bullet, Load::Piercing, 6),
         &[POWDER, TIP, FLINT],
     ),

@@ -55,13 +55,23 @@ fn trophy_tissue(species: &Species, planet: u64) -> Option<Thing> {
     }))
 }
 
-/// Appends the 5 minerals, 12 heavy bullets and 4 propellant charges the animal leaves.
-fn append_cache(shed: &mut Vec<Thing>, species: u16) {
+/// Units of each mineral of [`APEX_TROPHIES`] the animal leaves: what the head of one pickaxe takes.
+pub(super) const TROPHY_UNITS: f32 = 3.0;
+
+/// Returns the line that says the animal `who` died, as the toast of a kill reads it: "Slain", who,
+/// then what to do after the dash.
+pub(super) fn said(who: &str) -> String {
+    format!("Slain: {who} — What it dropped lies on the ground.")
+}
+
+/// Appends the 5 minerals, [`TROPHY_UNITS`] of each, the 12 heavy bullets and the 4 propellant
+/// charges the animal leaves.
+pub(super) fn append_cache(shed: &mut Vec<Thing>, species: u16) {
     for mineral in APEX_TROPHIES {
         shed.push(Thing::Heap(Stack {
             stuff: Stuff::Mineral(mineral),
             material: mineral.material(),
-            mass: UNIT_MASS,
+            mass: TROPHY_UNITS * UNIT_MASS,
         }));
     }
     let ammo = [Mineral::Wolframite, Mineral::Osmium][usize::from(species & 1)];
@@ -95,13 +105,7 @@ pub fn drop_trophy(
         append_cache(&mut shed.0, ev.species);
         let known = species.zip(seen.as_deref());
         let known = known.is_some_and(|(species, seen)| seen.has(species.id));
-        let who = if known {
-            ev.name.as_str()
-        } else {
-            "The animal"
-        };
-        notes.write(Note(format!(
-            "{who} is dead. What it dropped lies on the ground."
-        )));
+        let who = if known { ev.name.as_str() } else { "an animal" };
+        notes.write(Note(said(who)));
     }
 }

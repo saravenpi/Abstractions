@@ -1,9 +1,10 @@
 //! Mending in the field: a plate is patched with something hard, a joint is bound with sinew or
-//! resin. The robot spends what it carries, and no patch lifts a part past [`PATCH_CAP`].
+//! resin. The robot spends what it carries, no patch lifts a part past [`PATCH_CAP`], and a patch
+//! sets for [`SETTING`] seconds before the next one goes on.
 
 use bevy::prelude::*;
 
-use super::tune::{BIND_MASS, HARD, PATCH, PATCH_CAP, PLATE_MASS};
+use super::tune::{BIND_MASS, HARD, PATCH, PATCH_CAP, PLATE_MASS, SETTING};
 use crate::condition::{Condition, Part};
 use crate::craft::matter::{Class, Stuff};
 use crate::craft::pack::{Pack, Stack};
@@ -87,29 +88,47 @@ pub fn refusal(condition: &Condition) -> (&'static str, &'static str) {
     }
 }
 
+/// What the toast says when the mend key is pressed while the last patch still sets.
+const WAIT: (&str, &str) = ("Patch setting", "Wait a moment for the next one.");
+
+/// Returns true while a patch made at `last` seconds still sets at `now` seconds: the next one has
+/// to wait [`SETTING`] seconds. Nothing sets before the first patch.
+pub fn setting(last: Option<f32>, now: f32) -> bool {
+    last.is_some_and(|at| now - at < SETTING)
+}
+
 /// Offers to patch the worst part of the robot while the pack can supply it, and patches it when the
-/// mend key is pressed; pressed with nothing to patch, a toast says why. The part is looked for
-/// again only when the robot or the pack changed.
+/// mend key is pressed, at most once every [`SETTING`] seconds; pressed sooner, or with nothing to
+/// patch, a toast says why. The part is looked for again only when the robot or the pack changed.
 pub fn press(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
+    (keys, settings, time): (
+        Res<ButtonInput<KeyCode>>,
+        Res<Persistent<Settings>>,
+        Res<Time>,
+    ),
     (mut condition, mut pack): (ResMut<Condition>, ResMut<Pack>),
     (mut interact, mut toasts): (ResMut<Interact>, Option<MessageWriter<Toast>>),
-    mut found: Local<Option<Part>>,
+    (mut found, mut last): (Local<Option<Part>>, Local<Option<f32>>),
 ) {
     if condition.is_changed() || pack.is_changed() {
         *found = worst(&condition, &pack).map(|(part, ..)| part);
     }
-    let Some(part) = *found else {
-        if keys.just_pressed(settings.controls.keys.mend)
-            && let Some(toasts) = toasts.as_mut()
-        {
-            let (title, why) = refusal(&condition);
-            toasts.write(Toast::note(Icon::Repair, title).with_detail(why));
-        }
+    if let Some(part) = *found {
+        interact.offer(Verb::Mend, part.name());
+    }
+    if !keys.just_pressed(settings.controls.keys.mend) {
         return;
+    }
+    let now = time.elapsed_secs();
+    let said = match (*found, setting(*last, now)) {
+        (None, _) => Some(refusal(&condition)),
+        (Some(_), true) => Some(WAIT),
+        (Some(_), false) => {
+            *last = patch(&mut condition, &mut pack).map(|_| now);
+            None
+        }
     };
-    interact.offer(Verb::Mend, part.name());
-    if keys.just_pressed(settings.controls.keys.mend) {
-        patch(&mut condition, &mut pack);
+    if let Some(((title, why), toasts)) = said.zip(toasts.as_mut()) {
+        toasts.write(Toast::note(Icon::Repair, title).with_detail(why));
     }
 }

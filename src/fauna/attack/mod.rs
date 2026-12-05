@@ -85,6 +85,8 @@ mod tests_boss_beat;
 #[cfg(test)]
 mod tests_boss_body;
 #[cfg(test)]
+mod tests_boss_loot;
+#[cfg(test)]
 mod tests_brace;
 #[cfg(test)]
 mod tests_break;

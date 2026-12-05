@@ -1,5 +1,4 @@
-//! Darkening dug terrain facets via the palette lookup coordinates in `ATTRIBUTE_UV_0`, and showing the
-//! vein a crater lays bare.
+//! Darkening dug terrain vertices through their vertex colours, and showing the vein a crater lays bare.
 
 use bevy::math::DVec3;
 use bevy::mesh::VertexAttributeValues;
@@ -108,28 +107,24 @@ pub fn crater(uv: [f32; 2], peak: f32, vein: &Vein, middle: impl FnOnce() -> DVe
     }
 }
 
-/// Updates facet UVs on `mesh`, drawn in `frame`, wherever `depths` indicate freshly dug craters, with
-/// the vein of `vein` each one lays bare.
-pub(super) fn apply_uv_tint(mesh: &mut Mesh, depths: &[f32], (frame, vein): (&Frame, &Vein)) {
+/// Updates the vertex colours of `mesh`, drawn in `frame`, wherever `depths` indicate a freshly dug
+/// crater, with the vein of `vein` each one lays bare. A vertex barely dug keeps its colour as it was.
+pub(super) fn apply_colour_tint(mesh: &mut Mesh, depths: &[f32], (frame, vein): (&Frame, &Vein)) {
     let Some(VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
         return;
     };
-    let middles: Vec<Vec3> = at
-        .as_chunks::<3>()
-        .0
-        .iter()
-        .map(|tri| (Vec3::from(tri[0]) + Vec3::from(tri[1]) + Vec3::from(tri[2])) / 3.0)
-        .collect();
-    let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute_mut(Mesh::ATTRIBUTE_UV_0)
+    let points: Vec<Vec3> = at.iter().map(|p| Vec3::from(*p)).collect();
+    let Some(VertexAttributeValues::Float32x4(colours)) = mesh.attribute_mut(Mesh::ATTRIBUTE_COLOR)
     else {
         return;
     };
-    for (tri_idx, tri) in uvs.as_chunks_mut::<3>().0.iter_mut().enumerate() {
-        let base = tri_idx * 3;
-        let peak = depths[base].max(depths[base + 1]).max(depths[base + 2]);
-        let middle = || frame.origin + frame.rot * middles[tri_idx].as_dvec3();
-        let shade = crater(tri[0], peak, vein, middle);
-        tri.fill(shade);
+    for ((colour, depth), point) in colours.iter_mut().zip(depths).zip(&points) {
+        if *depth <= 0.04 {
+            continue;
+        }
+        let middle = || frame.origin + frame.rot * point.as_dvec3();
+        let [r, g, b] = colormap::colour(crater(colormap::uv(*colour), *depth, vein, middle));
+        *colour = [r, g, b, colour[3]];
     }
 }

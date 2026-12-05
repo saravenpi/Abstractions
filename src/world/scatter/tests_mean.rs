@@ -5,24 +5,19 @@ use bevy::prelude::*;
 use super::tests_cover::planet;
 use super::zones::hold;
 
-/// Returns the mean sRGB colour of the first `top` vertices of `mesh`, its ground without the skirts, read back
-/// from the colour lookup uvs the triangles carry: 32 levels per channel, blue tiles of 32 reds along u.
+/// Returns the mean sRGB colour of the first `top` vertices of `mesh`, its ground without the skirts, read
+/// from the linear vertex colours.
 fn mean_colour(mesh: &Mesh, top: usize) -> Vec3 {
-    let Some(bevy::mesh::VertexAttributeValues::Float32x2(uvs)) =
-        mesh.attribute(Mesh::ATTRIBUTE_UV_0)
+    let Some(bevy::mesh::VertexAttributeValues::Float32x4(colours)) =
+        mesh.attribute(Mesh::ATTRIBUTE_COLOR)
     else {
-        panic!("the mesh has colour uvs");
+        panic!("the mesh has vertex colours");
     };
-    let sum: Vec3 = uvs[..top]
+    let sum: Vec3 = colours[..top]
         .iter()
-        .map(|uv| {
-            let texel = (uv[0] * 1024.0) as u32;
-            let level = |n: u32| n as f32 / 31.0;
-            Vec3::new(
-                level(texel % 32),
-                level((uv[1] * 32.0) as u32),
-                level(texel / 32),
-            )
+        .map(|c| {
+            let shown = Srgba::from(LinearRgba::rgb(c[0], c[1], c[2]));
+            Vec3::new(shown.red, shown.green, shown.blue)
         })
         .sum();
     sum / top as f32
@@ -41,7 +36,7 @@ fn a_chunk_keeps_its_mean_colour_at_every_level() {
             let cells = (GRID_POINTS - 1) / lod.stride();
             mean_colour(
                 &chunk_mesh(terrain, coord, &heights, lod),
-                cells * cells * 6,
+                (cells + 1) * (cells + 1),
             )
         };
         let (near, far) = (mean(Lod::Near), mean(Lod::Distant));

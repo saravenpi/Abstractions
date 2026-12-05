@@ -6,7 +6,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::DigStamp;
-use super::tint::{apply_uv_tint, vertex_depths};
+use super::tint::{apply_colour_tint, vertex_depths};
 use crate::universe::BodyId;
 use crate::world::mesh::{Frame, GRID_POINTS, Span};
 use crate::world::rocks::Vein;
@@ -117,12 +117,12 @@ impl Digs {
         touched
     }
 
-    /// Darkens triangle facets of `mesh`, drawn in `frame`, whose vertices lie inside dug craters on
+    /// Darkens the vertices of `mesh`, drawn in `frame`, that lie inside dug craters on
     /// `planet`, the body of `globe`, and tints those that lay a vein bare with its colour.
     pub fn tint_mesh(&self, mesh: &mut Mesh, planet: BodyId, frame: &Frame, globe: &Globe) {
         if let Some(depths) = vertex_depths(&self.0, mesh, planet, frame, globe.radius()) {
             let vein = Vein::new(globe.record(), globe.seed());
-            apply_uv_tint(mesh, &depths, (frame, &vein));
+            apply_colour_tint(mesh, &depths, (frame, &vein));
         }
     }
 }

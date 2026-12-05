@@ -1,5 +1,7 @@
 //! Tests of the panes of the windows: at night they show the warm light of the rooms, not the sky.
 
+use bevy::color::Alpha;
+
 use super::works::pane;
 
 /// A pane glows warm, red over blue, and its glow shows through its alpha, which counts twice, at

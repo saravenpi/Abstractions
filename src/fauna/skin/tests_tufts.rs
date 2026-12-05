@@ -34,7 +34,8 @@ fn stands(hide: &Hide, lay: &Lay) {
     assert!(mesh.skinned_mesh_bounds().is_some());
     let (points, alphas) = shells(&mesh);
     assert_eq!(points.len(), SHELLS * count);
-    let longest = 2.0 * PILE * lay.feature;
+    let longest = lay.longest.min(2.0 * PILE * lay.feature);
+    assert!(longest <= 0.06, "fur of {longest} m");
     for (i, (point, alpha)) in points.iter().zip(alphas).enumerate() {
         assert_eq!(alpha, height(i / count));
         let lifted = (*point - hide.points[i % count]).dot(hide.normals[i % count]);

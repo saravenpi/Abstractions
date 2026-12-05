@@ -55,6 +55,10 @@ pub const SHELLS: usize = 6;
 /// (<https://www.hhoppe.com/fur.pdf>).
 pub const PILE: f32 = 0.35;
 
+/// The longest fur of any body in metres, and the longest as a share of the length of its body: a
+/// feature grows with the body, and fur that grew with it stood off a giant in sheets.
+pub const PILE_MOST: (f32, f32) = (0.06, 0.02);
+
 /// Share of its length the fur of a point may lose at random, no unit, so the shells of two
 /// neighbours do not end at one height and the outline does not step.
 pub const RAGGED: f32 = 0.25;
@@ -75,7 +79,7 @@ pub const COMB: Vec3 = Vec3::new(0.0, -0.45, 0.9);
 /// of its angle to the normal, no unit. The coat lies flat on the back, so the outline is smooth
 /// there; under the belly it hangs straight, and where the hide faces along the comb or against
 /// it, on the chest and the rump, a hair has nowhere to lie and stands out.
-pub const LEAN: f32 = 0.88;
+pub const LEAN: f32 = 0.7;
 
 /// Fur by region, in the order of the regions: how many times longer than wide a lock lies along
 /// the bone, and how many times finer than on the trunk. Guard hairs "have nearly straight shafts"

@@ -12,7 +12,7 @@ use super::super::math::{ease, lerp, mix};
 use super::family::place;
 use super::tune::{
     BAND, BOLD, BOLD_MASS, EARTH, GAMMA, HIDE_IN, HIDE_SAT, HIDE_SAT_MOST, HIDE_VALUE, KERATIN,
-    SHADES, VALUE_GAP,
+    PALE_HIDE, SHADES, VALUE_GAP,
 };
 use crate::life::{Habitat, Species};
 
@@ -97,7 +97,8 @@ fn value(val: f32, vivid: f32, shade: Option<f32>) -> f32 {
 /// as `vivid`, of the `family` of its planet: the hue in degrees at which the band of hide hues of
 /// the planet starts, and the dice of the species for its value. Its earth hue is placed in the
 /// band, its saturation and its value brought into the natural ranges. A bold species keeps more
-/// of its saturation and of its value. Without a family the hue is kept.
+/// of its saturation and of its value, and a pale hide is cream, sand or grey. Without a family the
+/// hue is kept.
 pub fn natural(colour: [f32; 3], vivid: f32, family: Option<(f32, f32)>) -> [f32; 3] {
     let [hue, sat, val] = hsv(shown(colour));
     let (home, share) = earth(hue);
@@ -105,6 +106,10 @@ pub fn natural(colour: [f32; 3], vivid: f32, family: Option<(f32, f32)>) -> [f32
     let sat = sat * lerp(share, 1.0, vivid) * lerp(HIDE_SAT.0, HIDE_SAT.1, vivid);
     let sat = sat.min(lerp(HIDE_SAT_MOST.0, HIDE_SAT_MOST.1, vivid));
     let val = value(val, vivid, family.map(|(_, shade)| shade));
+    let (hue, sat) = match family.is_some() && val >= VALUE_GAP.1 {
+        true => (lerp(hue, PALE_HIDE.1, PALE_HIDE.2), sat.min(PALE_HIDE.0)),
+        false => (hue, sat),
+    };
     rgb([hue, sat, val]).map(|c| c.clamp(0.0, 1.0).powf(GAMMA))
 }
 

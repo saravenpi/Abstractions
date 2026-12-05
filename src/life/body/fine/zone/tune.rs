@@ -88,7 +88,7 @@ pub const MARK_DARK: f32 = 0.5;
 
 /// Times the display brightness of a dark ground its pale marks have, and the most display
 /// brightness of a pale mark: a lighter tint of the hide, cream or buff, never white.
-pub const MARK_PALE: (f32, f32) = (1.7, 0.75);
+pub const MARK_PALE: (f32, f32) = (1.45, 0.75);
 
 /// Share of the mark colour in the middle of a blotch.
 pub const BLOTCH: f32 = 0.55;
@@ -158,12 +158,10 @@ pub const VALUE_GAP: (f32, f32) = (0.42, 0.62);
 /// species is; the rest follows the value of its tissue.
 pub const SHADES: (f32, f32) = (0.45, 0.7);
 
-/// Degrees a species may turn its accent from the accent hue of its planet, either way, and the
-/// least display saturation of an accent.
+/// Degrees a species may turn its accent from that of its planet, and its least display saturation.
 pub const ACCENT: (f32, f32) = (15.0, 0.45);
 
-/// Share of the display saturation of its tissue a hide keeps, on the dullest and on the boldest
-/// species. A design rule.
+/// Share of the display saturation of its tissue a hide keeps, on the dullest and boldest species.
 pub const HIDE_SAT: (f32, f32) = (0.85, 0.95);
 
 /// Most display saturation of a hide, on the dullest and on the boldest species: past it a rust
@@ -177,15 +175,17 @@ pub const HIDE_IN: (f32, f32) = (0.4, 0.95);
 /// hide of the boldest, from 0 black to 1 white. A design rule: no hide is as bright as a toy.
 pub const HIDE_VALUE: (f32, f32, f32) = (0.2, 0.72, 0.82);
 
-/// How bold the colour of a furred, a bare-skinned and a shelled species may be at most, from 0 for
-/// earth tones only to 1 for the hue of its tissue. Scales, feathers and wet tissue reach 1: strong
-/// colour is common in small reptiles, birds and amphibians and rare in mammals (Caro 2005). The
-/// shares themselves are a design rule.
+/// How bold a furred, a bare-skinned and a shelled species may be at most, from 0 for earth tones
+/// only to 1 for the hue of its tissue, which scales, feathers and wet tissue reach (Caro 2005).
 pub const BOLD: (f32, f32, f32) = (0.3, 0.7, 0.8);
 
 /// Mass in kilograms under which a species is as bold as its covering allows, and over which it
-/// wears earth tones only. A design rule: large land animals are drab.
+/// wears earth tones only.
 pub const BOLD_MASS: (f32, f32) = (1.0, 100.0);
+
+/// Most display saturation of a pale hide, the hue in degrees it leans to, and by what share: a
+/// pale hide is cream, sand or grey, since a pale red reads as raw skin.
+pub const PALE_HIDE: (f32, f32, f32) = (0.18, 40.0, 0.6);
 
 /// Odds that a species without venom shows the accent of its planet; the others show their mark
 /// colour there.

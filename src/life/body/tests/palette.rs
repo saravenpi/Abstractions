@@ -37,6 +37,9 @@ const VALUES: (f32, f32, f32) = (0.2, 0.82, 0.72);
 /// Display values no hide takes, from and to: those of open ground and grass.
 const GROUND: (f32, f32) = (0.43, 0.61);
 
+/// Most display saturation of a pale hide, which is cream, sand or grey and never a naked pink.
+const PALE: f32 = 0.18;
+
 /// Most display saturation of the hide of an animal of 100 kg or more.
 const DULL: f32 = 0.36;
 
@@ -95,6 +98,10 @@ fn a_hide_is_an_earth_tone_in_the_natural_ranges_and_duller_when_heavy() {
                 let calm = val <= VALUES.2 + SLACK && sat <= DULL + SLACK;
                 assert!(mass < 100.0 || calm, "{name}: value {val}, {sat}");
                 assert!(!(GROUND.0..=GROUND.1).contains(&val), "{name}: the ground");
+                assert!(
+                    val < GROUND.1 || sat <= PALE + SLACK,
+                    "{name}: a pale {sat}"
+                );
             }
         }
         let [bold, dull] =

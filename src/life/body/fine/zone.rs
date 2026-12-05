@@ -28,7 +28,7 @@ pub use tune::{BAND, MEAN_AGE};
 use bevy::math::Vec3;
 
 use super::coat::{Cover, tissue};
-use super::math::{ease, mix, noise, shade, toward};
+use super::math::{ease, luma, mix, noise, shade, toward};
 use super::{Look, wear as covering};
 use tune::{
     CREST, CREST_LIFT, DARK_TIP, FACE_POINTS, INNER, MOTTLE, MOTTLES, SAIL, SAIL_BAND, SCAR_LIGHT,
@@ -115,11 +115,16 @@ pub fn colour(
     zoned(genes, region, spot, base, age).map(|c| c.clamp(0.0, 1.0))
 }
 
-/// Returns the coat of a hide of `genes` at `spot` on `bone` in `region` at `age`: its pattern, fading
-/// under the belly, its countershading, its scars on the back and the flanks, and a faint mottle.
+/// Returns the coat of a hide of `genes` at `spot` on `bone` in `region` at `age`: its pattern, dark
+/// marks fading under the belly and pale ones running all round, its countershading, its scars on
+/// the back and the flanks, and a faint mottle.
 fn hide(genes: &Genes, bone: &Bone, spot: &Spot, region: Region, age: f32) -> [f32; 3] {
     let (q, lift) = (spot.at / genes.length, spot.normal.y);
-    let share = marked(genes, bone, spot) * ease((lift + 0.6) / 0.6);
+    let under = match luma(genes.mark) > luma(genes.ground) {
+        true => 1.0,
+        false => ease((lift + 0.6) / 0.6),
+    };
+    let share = marked(genes, bone, spot) * under;
     let painted = toward(
         mix(genes.ground, genes.mark, share),
         1.0 - genes.counter * lift,

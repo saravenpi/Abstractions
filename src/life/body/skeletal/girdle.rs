@@ -11,7 +11,7 @@ use bevy::math::Vec3;
 use super::super::girth::girth;
 use super::super::leg::{LANE, LegSpec, set, stance};
 use super::super::make::Make;
-use super::super::sink::depth;
+use super::super::sink::{depth, sink};
 use super::super::{Knee, Part, ShapeKind};
 use super::tune::{APART, BELLY, DEEP, LOWEST, Limbs, REST, SIT, THIN, TRACK, UNDER};
 
@@ -69,7 +69,8 @@ fn bows(limbs: &Limbs, stand: (f32, f32)) -> Option<f32> {
 
 /// Returns the hip `at` in the frame of `body`, moved in from the side until it lies [`DEEP`] thigh
 /// radii `radius` inside the trunk the hide draws, the loft of the body in `m` when it has one, and
-/// inside the plain torso the far meshes draw. It keeps its height and its place along the body.
+/// inside the plain torso the far meshes draw. It keeps its height and its place along the body, unless
+/// no place at that height is inside the torso: then it is sunk into it by the shortest way.
 pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
     let half = 0.5 * body.size;
     let section = girth(body, m.kit.body.trunk.as_ref(), at.z / half.z.max(1e-4));
@@ -81,7 +82,11 @@ pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
         }
         x *= 0.9;
     }
-    at.with_x(x)
+    let hip = at.with_x(x);
+    match depth(body, hip) >= DEEP * radius {
+        true => hip,
+        false => sink(body, hip, DEEP * radius),
+    }
 }
 
 /// Hangs the fore and the hind pair of legs of `limbs` on `torso`, the part `body`, from the sockets

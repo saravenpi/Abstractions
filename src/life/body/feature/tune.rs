@@ -36,7 +36,7 @@ pub const SAG_DECADES: f32 = 4.0;
 /// Share of its half extent a muscle mass may stand out past its part, unitless.
 pub const BULGE: f32 = 0.15;
 
-/// Crest height over head height, unitless.
+/// Crest height clear of the plain head over head height, unitless.
 pub const CREST: f32 = 0.45;
 
 /// Most height of a crest over the length of its base, unitless: on a short head a tall crest stood
@@ -46,6 +46,10 @@ pub const CREST_LEAN: f32 = 0.5;
 /// Shares along the head between which the base of a crest lies: this far behind the eye, where the
 /// forehead has risen, and this far along the skull, before its back closes round. Unitless.
 pub const CREST_SPAN: (f32, f32) = (0.12, 0.84);
+
+/// Depth of the base of a crest under the top of the skull over its thickness, unitless: twice what
+/// a sail needs to hold, so it holds wherever the skull is thin.
+pub const CREST_SUNK: f32 = 0.5;
 
 /// Thickness of the base of a crest over the width of the head, unitless.
 pub const CREST_THICK: f32 = 0.16;

@@ -1,7 +1,7 @@
 //! The facets of a crystal: a mineral body keeps its flat faces, and each face takes a tone of its
-//! own from the way it points, as the faces of a cut stone do. Faces that look up are paler, faces
-//! that look down deeper, every face steps a little lighter or darker than its neighbours, and a few
-//! carry the second tissue of the species as an inclusion.
+//! own from the way it points, as the faces of a cut stone do. Faces that look up keep the colour of
+//! the mineral, faces that look level or down are deeper, every face steps a little lighter or darker
+//! than its neighbours, and a few carry the second tissue of the species as an inclusion.
 //!
 //! A face is read in the frame of its part, and a face and its mirror image on the other side of the
 //! body take the same tone. The same faces are drawn near and from afar, so a crystal keeps its look
@@ -44,7 +44,8 @@ pub fn crystal(look: &Look, part: &Part, tissue: &Tissue) -> Soup {
             Some(vein) => mix(face.colour, vein.colour, FACET_VEIN),
             None => face.colour,
         };
-        face.colour = toward(base, 1.0 + FACET_SKY * face.normal.y + FACET_STEP * step);
+        let shade = FACET_SKY * (1.0 - face.normal.y.max(0.0));
+        face.colour = toward(base, 1.0 - shade + FACET_STEP * step);
     }
     soup
 }

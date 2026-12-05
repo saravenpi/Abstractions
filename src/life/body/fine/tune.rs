@@ -227,13 +227,14 @@ pub const GUM_IN: f32 = 0.7;
 /// Radius of the rim of bare skin about an eye over the radius of its eye part, unitless.
 pub const EYE_CLEAR: f32 = 1.7;
 
-/// Most a facet of a crystal that looks straight up is paled, and one that looks straight down
-/// darkened, as a share of its tone, no unit: the top of a mineral body catches the sky.
-pub const FACET_SKY: f32 = 0.22;
+/// Share of its tone a facet of a crystal that looks level or down loses against one that looks
+/// straight up, no unit: the top of a mineral body catches the sky and its sides stand in shade. At
+/// 0.45 a top facet is about 30 percent higher in value than a side one.
+pub const FACET_SKY: f32 = 0.45;
 
 /// Most a facet of a crystal steps lighter or darker than the tone its direction gives, as a share of
 /// its tone, no unit. Over the tenth a tone step needs to read at the game's resolution.
-pub const FACET_STEP: f32 = 0.16;
+pub const FACET_STEP: f32 = 0.2;
 
 /// Share of the facets of a crystal that carry an inclusion of the second tissue of the species.
 pub const FACET_VEINED: f32 = 0.22;

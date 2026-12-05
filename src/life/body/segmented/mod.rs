@@ -128,10 +128,12 @@ fn worm(m: &mut Make) {
 }
 
 /// Builds a hexapod: a thorax that carries three pairs of jointed legs on its sides, the front pair
-/// reaching ahead and the hind pair back, a larger abdomen behind it, a head and feelers.
+/// reaching ahead and the hind pair back, a larger abdomen behind it, a head and feelers. Its thorax is
+/// low against the length of its femurs: a dead one lies on its belly, and a femur that hangs steeply
+/// from a high hip turns its tibia in under the body.
 fn hexapod(m: &mut Make) {
     let s = m.t.size;
-    let extent = Vec3::new(0.42 * m.t.round, 0.3 * m.t.hide, 0.5) * s;
+    let extent = Vec3::new(0.42 * m.t.round, 0.26 * m.t.hide, 0.5) * s;
     let hind = hind(m, HEXAPOD_ABDOMEN);
     let leg = HEXAPOD_LEG * s * m.t.reach * m.vary(0.1);
     let stand = crouch(leg, belly(extent, hind));

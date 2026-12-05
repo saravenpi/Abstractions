@@ -1,7 +1,7 @@
-//! Health: how much damage an animal takes before it dies, from its mass, and the limp of a wounded
-//! one.
+//! Health: how much damage an animal takes before it dies, from its mass, less per kilogram for the
+//! largest animal of a planet, and the limp of a wounded one.
 
-use super::tune::{HEALTH, LIMP, WOUNDED};
+use super::tune::{GIANT, HEALTH, LIMP, WOUNDED};
 use crate::life::Species;
 
 /// The health of one animal, in joules of damage.
@@ -21,14 +21,21 @@ impl Health {
         Self { max, now: max }
     }
 
-    /// Returns the full health of an animal of `species`: bosses have 2.5 times normal health.
+    /// Returns the full health of the largest animal of a planet, of `mass` kilograms: [`GIANT`]
+    /// joules per kilogram to the power 0.5.
+    pub fn giant(mass: f32) -> Self {
+        let max = GIANT * mass.max(0.01).sqrt();
+        Self { max, now: max }
+    }
+
+    /// Returns the full health of an animal of `species`: [`Health::giant`] for the largest animal
+    /// of its planet, [`Health::of`] for every other.
     pub fn of_species(species: &Species) -> Self {
-        let mut health = Self::of(species.history.mass);
         if species.boss {
-            health.max *= 2.5;
-            health.now = health.max;
+            Self::giant(species.history.mass)
+        } else {
+            Self::of(species.history.mass)
         }
-        health
     }
 
     /// Returns the share of health left, 0 to 1.

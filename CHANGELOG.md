@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The boot screen can no longer be skipped. No key or click lifts it: the world shows once every shader has been drawn and the ground around you has loaded. It used to lift after 20 seconds whatever was missing; that hard end is now 120 seconds, the same as the loading screen before it.
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
+- The largest animal of a planet can be killed in a fight of minutes. Its health grows with the square root of its mass: 29.5, 49.2 and 67.8 kJ at 18, 50 and 95 tonnes, where it had 116, 251 and 406 kJ. A rifle that lands every copper round takes about 2, 3 and 4 minutes, where it took 7, 16 and 25. Poison and fire drain a share of that health, so a slot of fire rounds burns a quarter to two fifths of it. Every other animal is unchanged.
 
 ### Fixed
 

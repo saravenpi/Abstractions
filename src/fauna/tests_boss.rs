@@ -22,8 +22,8 @@ use crate::life::{Activity, Guild, Rung, SpeciesId};
 use crate::player::BODY_RADIUS;
 use crate::universe::Universe;
 
-/// Living skeletal worlds have a largest animal that lives alone, with boosted health and a 120 s
-/// grudge, plus compact subterranean cave species.
+/// Living skeletal worlds have a largest animal that lives alone, with the health of a giant, under
+/// what its mass gives any other animal, and a 120 s grudge, plus compact subterranean cave species.
 #[test]
 fn boss_and_cave_species_emerge_with_expected_traits() {
     let (_, _, life) = planet(true);
@@ -34,8 +34,9 @@ fn boss_and_cave_species_emerge_with_expected_traits() {
     assert!(boss.history.mass >= 7_000.0 && boss.body.length >= 8.0);
     assert!(boss.glow.is_some());
     assert!((Temper::of(boss).grudge - 120.0).abs() < 1e-4);
-    let normal_hp = Health::of(boss.history.mass).max;
-    assert!((Health::of_species(boss).max / normal_hp - 2.5).abs() < 1e-4);
+    let giant = Health::giant(boss.history.mass).max;
+    assert!((Health::of_species(boss).max - giant).abs() < 1e-3);
+    assert!(giant < Health::of(boss.history.mass).max);
     let cave = life.species.iter().find(|s| s.cave).expect("cave species");
     assert!(cave.body.height <= 3.2 && cave.role.activity == Activity::Night);
     assert!(cave.glow.is_some());

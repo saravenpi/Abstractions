@@ -5,6 +5,10 @@
 use abstractions_net::wire::CarveRefusal;
 use bevy::math::DVec3;
 
+use super::dig::{dig_power, dug_mineral};
+use super::tier::breaker;
+use crate::craft::matter::Mineral;
+use crate::craft::wield::Held;
 use crate::universe::BodyId;
 use crate::world::Globe;
 use crate::world::digs::Digs;
@@ -18,6 +22,26 @@ pub fn sunk(globe: &Globe, pos: DVec3) -> f32 {
     let dir = pos.normalize_or(DVec3::Y);
     let ground = globe.radius() + f64::from(globe.height_seen(dir, Grain::Fine));
     (ground - pos.length()).max(0.0) as f32
+}
+
+/// Returns what a dig of `held` at planet position `pos` of `body` meets: how deep the ground there
+/// is dug already, by its craters or under the first ground in a tunnel, and the stone the blow
+/// reaches. The crack of the face and the dig itself both read it, so a dig that is refused is
+/// refused at its first blow, and the ore that spills is the stone that cracked.
+pub fn reached(
+    globe: &Globe,
+    digs: &Digs,
+    (body, pos): (BodyId, DVec3),
+    held: &Held,
+) -> (f32, Mineral) {
+    let depth = dig_power(breaker(held)).0;
+    let dir = pos.normalize_or(DVec3::Y);
+    let deep = digs
+        .depth_at(body, dir, globe.radius())
+        .max(sunk(globe, pos));
+    let under = pos - dir * f64::from(depth);
+    let mineral = dug_mineral(globe.record(), globe.seed(), under, deep + depth);
+    (deep, mineral)
 }
 
 /// Carves a dig of `depth` metres at planet position `pos` of `body` into the regions of `vox` when it

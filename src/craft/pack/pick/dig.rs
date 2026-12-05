@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::limit::{BASE_WORDS, guarded, refusal};
 use super::mode::Shaping;
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
-use super::tunnel::{sunk, tunnel};
+use super::tunnel::{reached, tunnel};
 use super::{Foraged, HarvestTarget, striker};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::build::Place;
@@ -108,15 +108,7 @@ pub(super) fn dig_ground(
     let dir = pos_m.normalize_or(DVec3::Y);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
-    let deep = digs
-        .depth_at(location.body, dir, globe.radius())
-        .max(sunk(globe, pos_m));
-    let mineral = dug_mineral(
-        globe.record(),
-        globe.seed(),
-        pos_m - dir * f64::from(depth),
-        deep + depth,
-    );
+    let (deep, mineral) = reached(globe, digs, (location.body, pos_m), held);
     if let Some(line) = refusal(deep, tool_tier(held), mineral_tier(mineral)) {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;

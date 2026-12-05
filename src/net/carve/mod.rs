@@ -1,12 +1,15 @@
 //! Dug voxel ground in a session. What the player of this machine carved, any op of any tool, is found
 //! by comparing the regions with what the server already knows, and sent: each cut with the footprint
 //! of its region, and a footprint that grew without a cut on its own. What the server relays of the
-//! others, and the logs it sends after joining, are written into the regions and never sent back.
+//! others, and the logs it sends after joining, are written into the regions and never sent back. A cut
+//! the server refused is taken back out of the regions, so the ground matches the server's again.
 //! Craters are not sent: they travel as dig stamps and each machine takes them into its regions.
 
 mod sync;
 mod wire;
 
+#[cfg(test)]
+mod refuse_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -15,7 +18,7 @@ mod wire_tests;
 pub(crate) use wire::logs;
 
 use abstractions_net::store::unpack;
-use abstractions_net::wire::{ClientMsg, REGIONS_RAW, ServerMsg};
+use abstractions_net::wire::{CarveRefusal, ClientMsg, REGIONS_RAW, ServerMsg};
 use bevy::prelude::*;
 
 use self::sync::{CarveSync, part};
@@ -36,7 +39,7 @@ fn reset(link: Res<Link>, mut sync: ResMut<CarveSync>, mut vox: ResMut<Vox>) {
 /// Writes what the server sends of the dug ground into the regions: the cuts of the others and the
 /// logs after joining, which a host skips: they are its own. What this machine carved and did not send
 /// yet goes first, so it is never taken for something the server knows. A cut the server refused shows
-/// why on the HUD.
+/// why on the HUD and is taken back.
 fn receive(
     mut from: MessageReader<FromServer>,
     mut link: ResMut<Link>,
@@ -49,16 +52,32 @@ fn receive(
             ServerMsg::Regions(_) if link.role == Role::Host => continue,
             ServerMsg::Regions(bytes) => unpack(bytes, REGIONS_RAW).unwrap_or_default(),
             ServerMsg::CarveRefused(why) => {
-                if let Some(notice) = notice.as_deref_mut() {
-                    let line = worn_words(*why).to_string();
-                    *notice = Notice { line, left: NOTICE };
-                }
+                refuse(
+                    *why,
+                    (&mut *link, &mut *sync, &mut *vox),
+                    notice.as_deref_mut(),
+                );
                 continue;
             }
             _ => continue,
         };
         tell(&mut link, &mut sync, &vox);
         logs.iter().for_each(|log| sync.take(&mut vox, log));
+    }
+}
+
+/// Takes back the cuts the server refused, after sending what it does not know yet so that every cut
+/// it may refuse is one it was sent, and shows why on the HUD: the ground then matches the server's.
+fn refuse(
+    why: CarveRefusal,
+    (link, sync, vox): (&mut Link, &mut CarveSync, &mut Vox),
+    notice: Option<&mut Notice>,
+) {
+    tell(link, sync, vox);
+    sync.undo(vox);
+    if let Some(notice) = notice {
+        let line = worn_words(why).to_string();
+        *notice = Notice { line, left: NOTICE };
     }
 }
 

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A dig the server refuses is undone. When two players dig the last cuts of a patch of ground at once, the one the server refuses no longer keeps a hole that nobody else sees: it fills back in, and the ground matches every other player's again.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

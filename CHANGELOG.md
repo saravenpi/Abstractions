@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-05
+
 ### Added
 
 - A log file. Each run writes its log to the `logs` folder beside the worlds and keeps the last five. It names the version, the system, the GPU and the settings at the start, each settings change, each switch of the camera passes, and frames slower than 50 ms, at most one line a second, with what happened in them and where the camera was.

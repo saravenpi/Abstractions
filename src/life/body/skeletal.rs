@@ -5,6 +5,7 @@
 //! crawler.
 
 mod giants;
+mod girdle;
 mod loft;
 mod low;
 mod odds;
@@ -16,9 +17,9 @@ pub use odds::{pick, skeleton};
 
 use bevy::math::Vec3;
 
-use self::giants::four;
+use self::girdle::four;
 use self::torso::{Trunk, draw, dress};
-use self::tune::{GRAZER, MAMMAL, TITAN};
+use self::tune::{CURSOR, GRAZER, MAMMAL, TITAN};
 use super::frame::aim;
 use super::head::head;
 use super::leg::{LegSpec, legs, seat, stance};
@@ -42,8 +43,11 @@ pub(super) const LEG: f32 = 0.7;
 /// theropod predator, 6 skeletal hexapod stalker, 7 sail-backed behemoth, 8 sprawling lizard or
 /// crocodile, 9 long low weasel, 10 heavy rhino, boar or bear, 11 shelled tortoise or armadillo,
 /// 12 tall-legged deer, 13 eight-legged strider, 14 segmented crawler on three or four pairs of legs.
-/// Then gives the body its lofted trunk, when its archetype has one.
+/// The body gets its lofted trunk first, when its archetype has one, so its builder can set the hips
+/// on the trunk the hide will draw.
 pub fn build(m: &mut Make, archetype: u8) {
+    let trunk = loft::trunk(m, archetype % COUNT);
+    m.kit.body.trunk = trunk;
     match archetype % COUNT {
         0 => quadruped(m, false),
         1 => quadruped(m, true),
@@ -65,8 +69,6 @@ pub fn build(m: &mut Make, archetype: u8) {
             legged(m, pairs);
         }
     }
-    let trunk = loft::trunk(m, archetype % COUNT);
-    m.kit.body.trunk = trunk;
 }
 
 /// Builds a four-legged body, with a towering 4 segment neck and pillar legs for a titan browser. A
@@ -94,7 +96,7 @@ fn quadruped(m: &mut Make, browser: bool) {
 }
 
 /// Adds the torso and the four legs of a quadruped, with tall pillar legs (`1.5 * LEG`) and a deeper
-/// chest for a titan browser. Returns the torso and its extent.
+/// chest for a titan browser. Returns the torso and its extent, which the legs may have lengthened.
 ///
 /// The leg is [`LEG`] of the body length, which grows as `mass^(1/3)`: mammal limb bones scale
 /// close to geometric similarity (Alexander and others 1979, "Allometry of the limb bones of mammals
@@ -103,8 +105,8 @@ fn quadruped(m: &mut Make, browser: bool) {
 /// 0.85 m at the hip and a 500 kg one about 1.6 m.
 ///
 /// The legs are a mammal's: the elbow points back, the knee forward and the hock back, each over a
-/// cannon bone that stands straight down. Where an elbow and a knee of one side meet, the motion
-/// model swings the knee out of the way.
+/// cannon bone that stands straight down. A grazer trots on hips set well behind its shoulders; the
+/// titan paces on straight legs, as a giraffe does (`tune::CURSOR`).
 fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     let s = m.t.size;
     let leg = LEG * s * m.t.reach * if browser { 1.5 } else { 1.0 } * m.vary(0.1);
@@ -113,7 +115,8 @@ fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
     let extent = chest * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let radius = (if browser { 0.052 } else { 0.045 }) * s * m.t.thick;
     let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
-    (four(m, body, (leg, radius), &MAMMAL), extent)
+    let limbs = if browser { CURSOR } else { MAMMAL };
+    four(m, body, (leg, radius), &limbs)
 }
 
 /// Builds a two-legged runner, round or teardrop, with back-bending ankles and a tail for balance.

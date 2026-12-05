@@ -1,5 +1,6 @@
 //! Anatomy past the bones: the listed features a body carries, the muscle and fat masses under its
-//! hide, and the one focal feature a species is told by from afar.
+//! hide with the joints and the feet of its legs, and the one focal feature a species is told by from
+//! afar.
 //!
 //! Each skeletal archetype reads as two real donor animals (`donor`), which set its muscle masses and
 //! the focal features it prefers. The causes of a species (`cause`) come first: the cold grows a mane,
@@ -10,6 +11,8 @@
 mod cause;
 mod donor;
 mod focal;
+mod foot;
+mod girdle;
 mod grow;
 mod masses;
 mod ridge;
@@ -73,6 +76,9 @@ pub struct Mass {
     pub at: Vec3,
     /// Half axes along the X, Y and Z of that frame, metres.
     pub radii: Vec3,
+    /// True for a foot: it stands on the ground under the last bone of a leg and may reach out of that
+    /// bone forward and to the sides, where every other mass stays within its part.
+    pub foot: bool,
 }
 
 /// The one feature a species is told by from afar.

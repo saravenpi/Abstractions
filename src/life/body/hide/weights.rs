@@ -2,12 +2,18 @@
 //! a joint shares itself with the part across that joint, so the skin bends there as one surface.
 //!
 //! A point weighs a part by how much farther that part's surface is than the nearest one, over the
-//! blend radius of their joint. It only shares with the parent and the children of its nearest part,
-//! so a leg never drags the belly it stands close to. A mass of muscle or fat belongs to its part.
+//! blend radius of their joint. It shares with the part its nearest part hangs from, with the one
+//! that part hangs from, and with those that hang from it likewise: a forearm folded against the
+//! chest meets the trunk in one surface with no joint of its own between them, and a point there that
+//! followed one part alone would tear from its neighbour as the leg swings. Across two joints the
+//! share falls over two cells of the grid, so it reaches only where the two surfaces touch. It never
+//! reaches across three joints, so a cannon never follows the trunk, and two limbs never share, so a
+//! leg does not drag the leg it stands close to. A mass of muscle or fat belongs to its part.
 
 use bevy::math::Vec3;
 
 use super::field::Field;
+use super::solid::Solid;
 use super::tune::SPREAD;
 
 /// Joint indices and weights of one point: four parts, heaviest first, weights summing to 1.
@@ -23,27 +29,45 @@ pub fn weigh(field: &Field, points: &[Vec3]) -> Vec<Weight> {
         .collect()
 }
 
-/// Returns the weight of the point `p` on the parts of `field`, with `near` and `picks` as scratch.
-fn one(field: &Field, p: Vec3, (near, picks): (&mut Vec<f32>, &mut Vec<(u16, f32)>)) -> Weight {
-    measure(field, p, near);
-    let first = (0..near.len()).fold(0, |b, i| if near[i] < near[b] { i } else { b });
+/// Returns the blend radius in metres over which solid `low` of `solids` shares a point with solid
+/// `high`, when it hangs from it: the blend of their joint when `high` is its parent, none when
+/// `high` is the parent of its parent. Nothing when it hangs from it further off or not at all.
+fn under(solids: &[Solid], high: usize, low: usize) -> Option<f32> {
+    let parent = solids[low].parent?;
+    if parent == high {
+        return Some(solids[low].blend);
+    }
+    (solids[parent].parent == Some(high)).then_some(0.0)
+}
+
+/// Fills `picks` with the parts a point shares itself among, and their unscaled weights: the part of
+/// its nearest solid `first` of `field`, and the parts at most two joints up or down from it, by the
+/// distances `near` from the point to every solid.
+fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>) {
+    let solids = &field.solids;
     let floor = 2.0 * field.grid.cell;
     let fall = |other: usize, blend: f32| {
         let t = (near[other] - near[first]) / (blend * SPREAD).max(floor);
         (1.0 - t).clamp(0.0, 1.0).powi(2)
     };
-    let solids = &field.solids;
     picks.clear();
     picks.push((u16::from(solids[first].part), 1.0));
-    if let Some(up) = solids[first].parent {
-        picks.push((u16::from(solids[up].part), fall(up, solids[first].blend)));
+    for other in (0..solids.len()).filter(|&s| s != first && !solids[s].mass) {
+        let blend = under(solids, other, first).or_else(|| under(solids, first, other));
+        if let Some(blend) = blend {
+            picks.push((u16::from(solids[other].part), fall(other, blend)));
+        }
     }
-    let children =
-        (0..solids.len()).filter(|&c| solids[c].parent == Some(first) && !solids[c].mass);
-    picks.extend(children.map(|c| (u16::from(solids[c].part), fall(c, solids[c].blend))));
     picks.retain(|(_, w)| *w > 0.0);
     picks.sort_by(|a, b| b.1.total_cmp(&a.1));
     picks.truncate(4);
+}
+
+/// Returns the weight of the point `p` on the parts of `field`, with `near` and `picks` as scratch.
+fn one(field: &Field, p: Vec3, (near, picks): (&mut Vec<f32>, &mut Vec<(u16, f32)>)) -> Weight {
+    measure(field, p, near);
+    let first = (0..near.len()).fold(0, |b, i| if near[i] < near[b] { i } else { b });
+    shares(field, first, near, picks);
     let total: f32 = picks.iter().map(|(_, w)| w).sum();
     let mut weight = ([0u16; 4], [0.0f32; 4]);
     for (slot, (joint, w)) in picks.iter().enumerate() {

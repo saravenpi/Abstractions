@@ -21,6 +21,8 @@ mod tests;
 mod tests_loft;
 #[cfg(test)]
 mod tests_trunk;
+#[cfg(test)]
+mod tests_web;
 mod tune;
 mod weights;
 

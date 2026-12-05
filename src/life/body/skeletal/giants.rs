@@ -5,48 +5,19 @@ use bevy::math::Vec3;
 
 use super::super::frame::aim;
 use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, PACED, REACH, legs, seat, spaced, stance};
+use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, plates, sail, tail};
-use super::super::{FeatureKind, Knee, Part, PartKind, ShapeKind};
+use super::super::{FeatureKind, Knee, PartKind, ShapeKind};
+use super::girdle::four;
 use super::torso::{draw, dress};
-use super::tune::{BEHEMOTH, CHARGER, Limbs, MAMMAL};
+use super::tune::{BEHEMOTH, CHARGER, MAMMAL};
 use super::{LEG, biped};
 
 /// Returns whether the body under construction already lists a feature of `kind`.
 pub(super) fn has(m: &Make, kind: FeatureKind) -> bool {
     m.kit.body.features.iter().any(|f| f.kind == kind)
-}
-
-/// Adds the quadruped torso `body` on four legs of length `leg` and thigh radius `radius`, laid out as
-/// `limbs`, standing as far bent as the mass of the body asks. Returns the torso index.
-///
-/// The fore and hind hips stand at most [`PACED`] hip heights apart, so the body paces: a body whose
-/// hips stood a little more than a hip height apart, as a box torso or a shelled one seats them, put
-/// its fore and hind feet into each other at a gallop.
-pub(super) fn four(m: &mut Make, body: Part, (leg, radius): (f32, f32), limbs: &Limbs) -> u8 {
-    let height = stance(m.t.stand, leg, 0.0);
-    let hip = seat(&body, limbs.socket * body.size, radius);
-    let reach = match limbs.paced {
-        true => 0.5 * PACED * height,
-        false => f32::MAX,
-    };
-    let hip = hip.with_z(hip.z.min(reach));
-    let torso = m.kit.add(None, body.at(Vec3::Y * (height - hip.y)));
-    for (rank, z, (split, knee)) in [(0, -1.0, limbs.fore), (1, 1.0, limbs.hind)] {
-        let spec = LegSpec {
-            hip: hip * Vec3::new(1.0, 1.0, z),
-            bones: split.map(|f| f * leg),
-            radius,
-            knee,
-            out: Vec3::ZERO,
-            rank,
-            shapes: [ShapeKind::Taper; 2],
-        };
-        legs(&mut m.kit, torso, &spec);
-    }
-    torso
 }
 
 /// Builds an armoured siege charger: a wide round or boxy body on thick pillar legs, horned skull,
@@ -56,7 +27,7 @@ pub(super) fn charger(m: &mut Make) {
     let extent = CHARGER * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 0.78 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 1, 0, 0]);
-    let torso = four(m, trunk.part(extent), (leg, 0.068 * s * m.t.thick), &MAMMAL);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.068 * s * m.t.thick), &MAMMAL);
     let socket = Vec3::new(0.0, 0.12 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
         m,
@@ -160,7 +131,7 @@ pub(super) fn behemoth(m: &mut Make) {
     let extent = BEHEMOTH * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 1.15 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 0, 0, 1]);
-    let torso = four(m, trunk.part(extent), (leg, 0.062 * s * m.t.thick), &MAMMAL);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.062 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     sail(m, torso, extent, 0.48 * s * m.t.append);
     if m.chance(0.35) {

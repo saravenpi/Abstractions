@@ -31,3 +31,10 @@ pub fn busy() -> f64 {
     assert_eq!(failed, 0);
     time.seconds as f64 + time.nanos as f64 * 1.0e-9
 }
+
+/// Returns the median of `runs`: one run slowed by a busy machine moves it less than it moves a
+/// mean or a single run.
+pub fn median(mut runs: Vec<f64>) -> f64 {
+    runs.sort_by(f64::total_cmp);
+    runs[runs.len() / 2]
+}

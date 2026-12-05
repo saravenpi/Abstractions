@@ -10,6 +10,12 @@ pub fn shot(world: &mut World, name: &str) {
         .observe(save_to_disk(format!("{dir}/{name}.png")));
 }
 
+/// Returns true once the shot `name` is saved on disk.
+pub fn saved(name: &str) -> bool {
+    let dir = std::env::var("SMOKE_DIR").unwrap_or_default();
+    std::path::Path::new(&format!("{dir}/{name}.png")).exists()
+}
+
 /// Sets the simulated seconds per frame.
 pub fn pace(world: &mut World, seconds: f64) {
     world.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(

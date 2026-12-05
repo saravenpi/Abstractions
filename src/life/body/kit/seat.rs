@@ -51,6 +51,17 @@ impl Solid {
         Self { faces, skull }
     }
 
+    /// Returns the middle of the near skull of a head at the place of `socket` along it, when it
+    /// lies `hold` metres deep: a socket pulled there keeps its place along the head, so a tusk or
+    /// a nasal horn stays on the muzzle instead of sliding back into the cheek toward the middle of
+    /// the head. Nothing for a part that is not a head, or where the skull is thinner than that.
+    fn toward(&self, socket: Vec3, hold: f32) -> Option<Vec3> {
+        let skull = self.skull?;
+        let t = 0.5 * (socket.z / skull.half.z.max(1e-4) + 1.0);
+        let heart = skull.upper(t.clamp(0.0, 1.0)).0;
+        (self.depth(heart) >= hold).then_some(heart)
+    }
+
     /// Returns how deep in metres point `p` of the frame of the part lies inside it at every level of
     /// detail, negative outside. A ball of that radius about `p` lies inside the plain shape.
     pub fn depth(&self, p: Vec3) -> f32 {
@@ -101,6 +112,7 @@ fn seat(depth: impl Fn(Vec3) -> f32, core: Vec3, socket: Vec3, hold: f32) -> Vec
 
 /// Returns the socket of `part` seated in `host`, on a species that eats as `guild`. A socket on the
 /// core of its host is a joint of a chain or of a leg, or a head on the end of its neck, and stays.
+/// On a head a socket is pulled toward the middle of the skull where it stands along the head.
 /// One of a pair, `twin`, is seated where its mirror image holds too: a host is drawn from flat
 /// faces that are not the same on both sides, so a socket that just holds on the right could hang a
 /// hair out on the left.
@@ -115,5 +127,7 @@ pub fn seated(host: &Part, part: &Part, guild: Guild, twin: bool) -> Vec3 {
         true => solid.depth(p).min(solid.depth(p * flip)),
         false => solid.depth(p),
     };
-    seat(depth, core, part.socket, hold(part))
+    let held = hold(part);
+    let core = solid.toward(part.socket, held).unwrap_or(core);
+    seat(depth, core, part.socket, held)
 }

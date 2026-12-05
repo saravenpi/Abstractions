@@ -21,12 +21,12 @@ use self::girdle::four;
 use self::torso::{Trunk, draw, dress};
 use self::tune::{BENT, CURSOR, GRAZER, HEADS, MAMMAL, TITAN};
 use super::frame::aim;
-use super::head::head;
 use super::leg::{DRUM, LegSpec, seat, set, stance};
 use super::make::Make;
+use super::neck::neck;
 use super::piece::piece;
 use super::segmented::{arachnid, legged};
-use super::trunk::{DROOP, finback, flat, neck, tail};
+use super::trunk::{DROOP, finback, flat, tail};
 use super::{Knee, PartKind, ShapeKind, Wings};
 use crate::life::Guild;
 
@@ -87,9 +87,8 @@ fn quadruped(m: &mut Make, browser: bool) {
         false => (1, 0.34 * s, Vec3::new(0.0, 0.55, -1.0)),
     };
     let socket = Vec3::new(0.0, 0.28 * extent.y, -0.42 * extent.z);
-    let (tip, link) = neck(m, torso, (socket, dir), (count, reach * m.t.append));
     let skull = HEADS[usize::from(browser)] * extent.z;
-    head(m, tip, Vec3::new(0.0, -link, 0.0), skull);
+    neck(m, torso, (socket, dir), (count, reach * m.t.append), skull);
     let tail_len = if browser { 0.65 } else { 0.45 } * s * m.t.append;
     let tail_at = Vec3::new(0.0, 0.15 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (2, tail_len));
@@ -132,8 +131,9 @@ fn runner(m: &mut Make) {
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.3 * extent.y, -0.4 * extent.z);
     let dir = Vec3::new(0.0, 1.0, -0.6);
-    let (tip, link) = neck(m, torso, (socket, dir), (2, 0.32 * s * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[2] * extent.z);
+    let at = (socket, dir);
+    let head = HEADS[2] * extent.z;
+    neck(m, torso, at, (2, 0.32 * s * m.t.append), head);
     let root = Vec3::new(0.0, 0.0, 0.45 * extent.z);
     tail(m, torso, (root, DROOP), (2, 0.7 * s * m.t.append));
     finback(m, torso, extent);
@@ -147,13 +147,8 @@ fn strider(m: &mut Make) {
     let bones = (leg, [0.34, 0.4, 0.26], 0.055 * s * m.t.thick);
     let torso = biped(m, extent, bones, Knee::Forward);
     let socket = Vec3::new(0.0, 0.32 * extent.y, -0.38 * extent.z);
-    let (tip, link) = neck(
-        m,
-        torso,
-        (socket, Vec3::new(0.0, 1.0, -0.3)),
-        (2, 0.4 * s * m.t.append),
-    );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[3] * extent.z);
+    let at = (socket, Vec3::new(0.0, 1.0, -0.3));
+    neck(m, torso, at, (2, 0.4 * s * m.t.append), HEADS[3] * extent.z);
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.45 * extent.z);
     tail(m, torso, (tail_at, DROOP), (1, 0.35 * s * m.t.append));
 }
@@ -174,8 +169,8 @@ fn flyer(m: &mut Make) {
     );
     wings(m, torso, extent);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.45 * extent.z);
-    let (tip, link) = neck(m, torso, (socket, Vec3::new(0.0, 0.5, -1.0)), (1, 0.15 * s));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[13] * extent.z);
+    let at = (socket, Vec3::new(0.0, 0.5, -1.0));
+    neck(m, torso, at, (1, 0.15 * s), HEADS[13] * extent.z);
     if m.kit.fits(1) {
         let fan = piece(
             PartKind::Tail,

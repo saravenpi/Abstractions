@@ -95,7 +95,8 @@ impl Skull {
     /// radians around the ring from the right side, a quarter turn being the top.
     pub fn at(&self, t: f32, turn: f32) -> Vec3 {
         let (heart, half) = self.upper(t);
-        let curve = |v: f32| v.signum() * v.abs().powf(2.0 / self.face.shape.power);
+        let power = self.face.power(t);
+        let curve = |v: f32| v.signum() * v.abs().powf(2.0 / power);
         heart + Vec3::new(half.x * curve(turn.cos()), half.y * curve(turn.sin()), 0.0)
     }
 }

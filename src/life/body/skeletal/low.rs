@@ -4,10 +4,10 @@
 use bevy::math::Vec3;
 
 use super::super::feature::armour;
-use super::super::head::head;
 use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
 use super::super::make::Make;
-use super::super::trunk::{DROOP, LEVEL, neck, tail};
+use super::super::neck::neck;
+use super::super::trunk::{DROOP, LEVEL, tail};
 use super::super::{Knee, Part, ShapeKind};
 use super::girdle::four;
 use super::torso::{Trunk, draw, dress, shell};
@@ -46,8 +46,8 @@ pub(super) fn sprawler(m: &mut Make) {
     let torso = sprawl(m, Trunk::Round.part(extent), leg);
     let socket = Vec3::new(0.0, 0.1 * extent.y, -0.44 * extent.z);
     let at = (socket, Vec3::new(0.0, 0.15, -1.0));
-    let (tip, link) = neck(m, torso, at, (1, 0.16 * s * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[8] * extent.z);
+    let head = HEADS[8] * extent.z;
+    neck(m, torso, at, (1, 0.16 * s * m.t.append), head);
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (3, 0.95 * s * m.t.append));
     if m.chance(0.5) {
@@ -65,13 +65,9 @@ pub(super) fn weasel(m: &mut Make) {
     let (torso, extent) = four(m, trunk.part(extent), (leg, 0.036 * s * m.t.thick), &MAMMAL);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.44 * extent.z);
-    let (tip, link) = neck(
-        m,
-        torso,
-        (socket, Vec3::new(0.0, 0.5, -1.0)),
-        (1, 0.24 * s * m.t.append),
-    );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[9] * extent.z);
+    let at = (socket, Vec3::new(0.0, 0.5, -1.0));
+    let head = HEADS[9] * extent.z;
+    neck(m, torso, at, (1, 0.24 * s * m.t.append), head);
     let back = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (2, 0.6 * s * m.t.append));
 }
@@ -90,13 +86,9 @@ pub(super) fn shelled(m: &mut Make) {
     );
     shell(m, torso, extent);
     let socket = Vec3::new(0.0, 0.0, -0.44 * extent.z);
-    let (tip, link) = neck(
-        m,
-        torso,
-        (socket, Vec3::new(0.0, 0.3, -1.0)),
-        (1, 0.24 * s * m.t.append),
-    );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[11] * extent.z);
+    let at = (socket, Vec3::new(0.0, 0.3, -1.0));
+    let head = HEADS[11] * extent.z;
+    neck(m, torso, at, (1, 0.24 * s * m.t.append), head);
     let (count, long) = if m.chance(0.4) { (2, 0.45) } else { (1, 0.15) };
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, DROOP), (count, long * s * m.t.append));

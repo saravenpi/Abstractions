@@ -31,9 +31,67 @@ pub const RISE_LAST: f32 = 0.92;
 /// Share of the rise from the nose to the crown that a full stop cuts out of the bridge of the nose.
 pub const STOP: f32 = 0.35;
 
-/// Power of the curve the lower outline of the jaw follows from the chin down to its angle: under 1
-/// it deepens early, the deep plate of the jaw under the cheek muscle.
-pub const JOWL: f32 = 0.8;
+/// Power of the curve the lower outline of the jaw follows from the chin down to its angle, for a
+/// hunter or an ambusher, a grazer or a browser, and any other eater, unitless: under 1 it deepens
+/// early, the deep plate of the jaw under the cheek muscle, deepest on a predator.
+pub const JOWL: [f32; 3] = [0.6, 0.85, 0.8];
+
+/// Height of the brow ridge over the line of the forehead, in half heights of the head, for the
+/// same three diets: the ridge over the orbit, heaviest on a predator.
+pub const BROW: [f32; 3] = [0.09, 0.05, 0.06];
+
+/// Share of the length of the head behind the eye at which the brow ridge stands.
+pub const BROW_AT: f32 = 0.05;
+
+/// Half the share of the length of the head the brow ridge spans.
+pub const BROW_SPAN: f32 = 0.08;
+
+/// Height of the vault of the cranium over the line of the crown, in half heights of the head, for
+/// the same three diets: the dome over the braincase, behind the brow.
+pub const VAULT: [f32; 3] = [0.07, 0.04, 0.06];
+
+/// Where the top of the vault stands, as a share of the way from the brow ridge to the back of the
+/// skull.
+pub const VAULT_AT: f32 = 0.55;
+
+/// Half the span of the vault, as a share of the length from the brow ridge to the back of the skull.
+pub const VAULT_SPAN: f32 = 0.45;
+
+/// Squareness added to the section of the tip of the muzzle over that of the cranium of the kin,
+/// for the same three diets, unitless (2 is a round section): a predator has a boxy snout, a grazer
+/// a rounder muzzle (<https://en.wikipedia.org/wiki/Snout>).
+pub const SQUARE: [f32; 3] = [0.5, -0.2, 0.0];
+
+/// How much the dice of a species add to the squareness of its muzzle or take from it, unitless.
+pub const SQUARE_VARY: f32 = 0.3;
+
+/// Least and most squareness of the section of a muzzle, unitless: round to nearly a box.
+pub const POWER_RANGE: (f32, f32) = (2.0, 3.4);
+
+/// Share of the head behind the hinge over which the lower jaw rises from its angle to the throat,
+/// for the same three diets: a short run is a sharp angle under the ear, as on a predator's deep jaw.
+pub const GONION: [f32; 3] = [0.3, 0.55, 0.45];
+
+/// Share by which the nostrils widen the tip of the muzzle, for the same three diets: a grazer has
+/// the widest nostrils.
+pub const FLARE: [f32; 3] = [0.05, 0.1, 0.06];
+
+/// Share of the length of the head from the nose over which the nostrils widen it.
+pub const FLARE_SPAN: f32 = 0.12;
+
+/// Share by which the cheekbones stand out of the muzzle and the nape, for the same three diets:
+/// broad zygomatic arches carry the jaw muscles of a predator (Cuyer, Artistic Anatomy of Animals,
+/// <https://www.gutenberg.org/files/38315/38315-h/38315-h.htm>).
+pub const ZYGOMA: [f32; 3] = [0.14, 0.06, 0.08];
+
+/// Where the cheekbones stand out most, as a share of the way from the eye to the hinge of the jaw.
+pub const ZYGOMA_AT: f32 = 0.6;
+
+/// Half the share of the length of the head the cheekbones span.
+pub const ZYGOMA_SPAN: f32 = 0.2;
+
+/// Share by which the dice of a species raise or lower each mass of its relief.
+pub const RELIEF_VARY: f32 = 0.3;
 
 /// Height of the lower outline of the head where it meets the neck.
 pub const NAPE_LOW: f32 = -0.5;

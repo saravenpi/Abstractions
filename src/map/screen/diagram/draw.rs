@@ -5,11 +5,12 @@
 
 use bevy::prelude::*;
 
+use super::ring::ring;
 use super::spots::{pixel, rings};
 use super::tags::{COURSE, YOU, order, route, title, you};
 use super::{Sheet, system};
 use crate::computer::{
-    Board, Destination, Line, MOST_LABELS, Plea, Tab, Target, circle, distance, is_moon, label_at,
+    Board, Destination, Line, MOST_LABELS, Plea, Tab, Target, distance, host, is_moon, label_at,
     place, room, span, spot,
 };
 use crate::map::screen::desk::{Desk, Pick, Scope};
@@ -48,14 +49,17 @@ fn disc(sheet: &mut ChildSpawnerCommands, at: Vec2, (width, color): (f32, Color)
     sheet.spawn((node, BackgroundColor(color)));
 }
 
-/// Spawns the rings: the orbit of each planet of a system, or the rings of distance of a
-/// chart of far things, each named with the distance it stands for.
-fn orbits(sheet: &mut ChildSpawnerCommands, board: &Board, spots: &[Vec2]) {
+/// Spawns the rings: the orbit of each planet of a system, the one of the selected row or of
+/// the planet of a selected moon a little brighter, or the rings of distance of a chart of
+/// far things, each named with the distance it stands for.
+fn orbits(sheet: &mut ChildSpawnerCommands, board: &Board, spots: &[Vec2], chosen: Option<usize>) {
     if board.tab == Tab::System {
-        let planet = |line: &&Line| matches!(line.target, Target::Body(_)) && !is_moon(line.target);
-        for (line, at) in board.lines.iter().zip(spots) {
-            if planet(&line) {
-                sheet.spawn(circle(Vec2::ZERO, at.length()));
+        let planet = |line: &Line| matches!(line.target, Target::Body(_)) && !is_moon(line.target);
+        let own = chosen.map(|row| host(&board.lines, row).unwrap_or(row));
+        for (index, (line, at)) in board.lines.iter().zip(spots).enumerate() {
+            let color = [theme::HAIRLINE, theme::TEXT_OFF][usize::from(own == Some(index))];
+            if planet(line) {
+                sheet.spawn(ring(at.length(), color));
             }
         }
         return;
@@ -64,22 +68,27 @@ fn orbits(sheet: &mut ChildSpawnerCommands, board: &Board, spots: &[Vec2]) {
         return;
     };
     for radius in rings() {
-        sheet.spawn(circle(Vec2::ZERO, radius));
+        sheet.spawn(ring(radius, theme::HAIRLINE));
         let far = distance(f64::from(radius) * span);
-        label_at(
-            sheet,
-            Vec2::new(0.0, radius),
-            Vec2::new(theme::S1, theme::S1),
-            &far,
-        );
+        let corner = Vec2::new(theme::S1, theme::S1);
+        label_at(sheet, Vec2::new(0.0, radius), corner, &far);
     }
 }
 
 /// Returns the name each row shows: its title, then that the player is there, that the course
-/// leads there, and the name of each other player and of the active pin on it.
-fn names(board: &Board, course: Option<Target>, markers: &Markers) -> Vec<String> {
+/// leads there, and the name of each other player and of the active pin on it. The row
+/// `chosen`, the selected one, also says its class when its record is known.
+fn names(
+    board: &Board,
+    (course, chosen): (Option<Target>, Option<usize>),
+    markers: &Markers,
+) -> Vec<String> {
     let me = you(&board.lines, board.here);
     let shown = [MarkerKind::Friend, MarkerKind::Waypoint];
+    let class = |index: usize| {
+        let known = board.worlds.get(index)?.as_ref()?;
+        (chosen == Some(index)).then(|| known.record.class.label().to_string())
+    };
     let name = |(index, line): (usize, &Line)| {
         let here = (me == Some(index)).then(|| YOU.to_string());
         let aimed = (course == Some(line.target)).then(|| COURSE.to_string());
@@ -91,7 +100,12 @@ fn names(board: &Board, course: Option<Target>, markers: &Markers) -> Vec<String
             .iter()
             .filter(on)
             .map(|marker| marker.label.clone());
-        title(&line.title, here.into_iter().chain(aimed).chain(others))
+        let tags = class(index)
+            .into_iter()
+            .chain(here)
+            .chain(aimed)
+            .chain(others);
+        title(&line.title, tags)
     };
     board.lines.iter().enumerate().map(name).collect()
 }
@@ -128,8 +142,9 @@ fn labels(
     }
 }
 
-/// Spawns the discs, the selected one and the one under the pointer each on a halo. A place
-/// never visited is dimmed, as its row of the list is.
+/// Spawns the discs, each in the colour of its class when its record is known, the selected
+/// one and the one under the pointer each on a halo. A place never visited is dimmed, as its
+/// row of the list is.
 fn bodies(sheet: &mut ChildSpawnerCommands, (board, scope): (&Board, &Scope), key: &Key) {
     let [chosen, hover] = key.marked;
     for (index, (line, at)) in board.lines.iter().zip(&scope.spots).enumerate() {
@@ -140,7 +155,9 @@ fn bodies(sheet: &mut ChildSpawnerCommands, (board, scope): (&Board, &Scope), ke
         if chosen == Some(index) {
             disc(sheet, *at, (width + 2.0 * HALO, theme::HAIRLINE));
         }
-        let color = [theme::TEXT_2, theme::TEXT][usize::from(line.visited)];
+        let own = scope.paints.get(index).copied().flatten();
+        let full = own.unwrap_or(theme::TEXT);
+        let color = [full.with_alpha(theme::TEXT_2.alpha()), full][usize::from(line.visited)];
         disc(sheet, *at, (width, color));
     }
 }
@@ -192,10 +209,10 @@ pub fn draw(
     else {
         return;
     };
-    let names = names(&board, course.0, &markers);
+    let names = names(&board, (course.0, chosen), &markers);
     commands.entity(sheet).despawn_children();
     commands.entity(sheet).with_children(|sheet| {
-        orbits(sheet, &board, &scope.spots);
+        orbits(sheet, &board, &scope.spots, chosen);
         course_line(sheet, &board, &scope.spots, &key);
         bodies(sheet, (&board, &scope), &key);
         labels(sheet, (&board, &scope), &key, &names);

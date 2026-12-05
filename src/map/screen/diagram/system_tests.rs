@@ -3,7 +3,9 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::{GIANT, MOON, MOON_DROP, MOON_PITCH, PLANET, RIM, STAR, disc, layout, ring};
+use super::{
+    GIANT, LARGE, MOON, MOON_DROP, MOON_PITCH, PLANET, RIM, SMALL, STAR, disc, layout, ring, solid,
+};
 use crate::computer::{Line, Target};
 use crate::space::UniPos;
 use crate::universe::{BodyId, PlanetClass, StarId, Universe};
@@ -81,15 +83,19 @@ fn odd_charts_still_lay_out() {
     assert_eq!(layout(&lines)[1], Vec2::X * RIM);
 }
 
-/// A disc is sized by what the body is: a star, a gas giant, another planet or a moon. A
-/// planet whose class is not known is drawn as any planet.
+/// A disc is sized by what the body is: a star, a gas giant, a planet with ground in three
+/// steps by its radius, or a moon. A planet whose record is not known takes the middle step.
 #[test]
 fn discs_are_sized_by_class() {
     let universe = Universe::new(2);
     let mut world = universe.planet(universe.home());
     let star = Target::Star(StarId::default());
     assert_eq!(disc(star, None, true), STAR);
+    world.radius = 6.0e6;
     assert_eq!(disc(body(0, 0), Some(&world), true), PLANET);
+    assert_eq!(solid(Some(2.0e6)), SMALL);
+    assert_eq!(solid(Some(2.0e7)), LARGE);
+    assert!(SMALL < PLANET && PLANET < LARGE && LARGE < GIANT);
     world.record.class = PlanetClass::GasGiant;
     assert_eq!(disc(body(0, 0), Some(&world), true), GIANT);
     assert_eq!(disc(body(0, 0), None, true), PLANET);

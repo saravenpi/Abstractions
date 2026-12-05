@@ -3,11 +3,12 @@
 
 use bevy::prelude::*;
 
+use super::diagram::paint;
 use super::diagram::tags::you;
 use super::entries::{Entry, Why, entries};
 use super::keys::PIN_KEY;
 use super::source::Source;
-use crate::computer::{Line, Target, Typing, distance, empty, host, is_moon};
+use crate::computer::{Line, Tab, Target, Typing, distance, empty, host, is_moon};
 use crate::map::here;
 use crate::settings::KeyLabels;
 use crate::ui::units::distance_short;
@@ -32,6 +33,8 @@ pub struct Face {
     pub fact: String,
     /// True for a moon, set in under its planet.
     pub inset: bool,
+    /// The colour of its disc, drawn in place of the icon: that of the same body on the map.
+    pub disc: Option<Color>,
 }
 
 /// Returns the face of an entry that shows `title` with `icon` and `fact`.
@@ -42,6 +45,7 @@ fn face(entry: Entry, icon: Option<(Icon, Color)>, title: &str, fact: String) ->
         title: title.to_string(),
         fact,
         inset: false,
+        disc: None,
     }
 }
 
@@ -72,19 +76,32 @@ pub fn short(lines: &[Line], index: usize) -> &str {
         .unwrap_or(title)
 }
 
-/// Returns the face of the row `index` of the board: a star, a planet, a moon or a galaxy,
-/// with how far it is. The one row the player is at says so instead.
+/// Returns the face of the row `index` of the board: a star, a planet, a moon or a galaxy, as
+/// a disc of the colour it has on the map when that is known and the course does not lead
+/// there. A planet, a star and a galaxy say how far they are, a moon what it is, since it is
+/// as far as its planet, and the one row the player is at says so instead.
 fn row(source: &Source, index: usize) -> Option<Face> {
     let lines = &source.board.lines;
     let line = lines.get(index)?;
-    let icon = badge(line, source.course.0.0 == Some(line.target));
-    let fact = match you(lines, source.board.here) == Some(index) {
-        true => HERE.to_string(),
-        false => distance(line.distance),
+    let course = source.course.0.0 == Some(line.target);
+    let world = source.board.worlds.get(index).and_then(Option::as_ref);
+    let star = source.universe.as_deref();
+    let star = star.filter(|_| source.board.tab == Tab::System);
+    let fact = match (you(lines, source.board.here) == Some(index), world) {
+        (true, _) => HERE.to_string(),
+        (false, Some(moon)) if is_moon(line.target) => moon.record.class.label().to_string(),
+        (false, _) if is_moon(line.target) => String::new(),
+        (false, _) => distance(line.distance),
     };
     Some(Face {
         inset: is_moon(line.target),
-        ..face(Entry::Row(index), Some(icon), short(lines, index), fact)
+        disc: paint::of(line.target, world, star).filter(|_| !course),
+        ..face(
+            Entry::Row(index),
+            Some(badge(line, course)),
+            short(lines, index),
+            fact,
+        )
     })
 }
 

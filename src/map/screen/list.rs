@@ -61,7 +61,35 @@ fn wash(entry: Entry) -> impl Bundle {
     )
 }
 
-/// Spawns the row of the entry `face` shows under `list`: its icon, its name, which gives way
+/// Width in pixels of the disc of a body in its row.
+const DISC: f32 = 12.0;
+
+/// Spawns what stands at the start of the row of `face`: the disc of a body in its colour, in
+/// a box as wide as an icon so the names stay in line, or else its icon.
+fn sign(row: &mut ChildSpawnerCommands, face: &Face) {
+    let Some(color) = face.disc else {
+        let (icon, paint) = face.icon.unzip();
+        row.spawn(picture(icon, paint.unwrap_or(theme::TEXT), theme::ICON));
+        return;
+    };
+    let slot = Node {
+        width: px(theme::ICON),
+        height: px(theme::ICON),
+        flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        justify_content: JustifyContent::Center,
+        ..default()
+    };
+    let disc = Node {
+        width: px(DISC),
+        height: px(DISC),
+        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
+        ..default()
+    };
+    row.spawn((slot, children![(disc, BackgroundColor(color))]));
+}
+
+/// Spawns the row of the entry `face` shows under `list`: its disc or its icon, its name, which gives way
 /// when the row is too narrow, and its fact at the right end.
 fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
     let name = Node {
@@ -70,7 +98,6 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
         overflow: Overflow::clip(),
         ..default()
     };
-    let (icon, paint) = face.icon.unzip();
     let node = row_node([0.0, theme::S3][usize::from(face.inset)]);
     let row = (
         EntryButton(face.entry),
@@ -81,7 +108,7 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
     );
     list.spawn(row).with_children(|row| {
         row.spawn(wash(face.entry));
-        row.spawn(picture(icon, paint.unwrap_or(theme::TEXT), theme::ICON));
+        sign(row, face);
         row.spawn((
             name,
             children![label(face.title.clone(), Role::Small, theme::TEXT)],

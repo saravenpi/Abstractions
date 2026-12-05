@@ -26,8 +26,18 @@ pub const STAR: f32 = 28.0;
 /// Width in pixels of the disc of a gas giant.
 pub const GIANT: f32 = 24.0;
 
-/// Width in pixels of the disc of any other planet, and of one whose class is not known.
+/// Width in pixels of the disc of a planet with ground of a middle size, and of one whose
+/// record is not known.
 pub const PLANET: f32 = 16.0;
+
+/// Width in pixels of the disc of a small planet with ground.
+pub const SMALL: f32 = 12.0;
+
+/// Width in pixels of the disc of a large planet with ground.
+pub const LARGE: f32 = 20.0;
+
+/// Radius in metres under which a planet is drawn small, and from which it is drawn large.
+pub const SIZES: (f64, f64) = (4.0e6, 1.0e7);
 
 /// Width in pixels of the disc of a moon.
 pub const MOON: f32 = 8.0;
@@ -35,15 +45,26 @@ pub const MOON: f32 = 8.0;
 /// Width in pixels of the disc of a star or a galaxy on a chart of far things.
 pub const FAR: f32 = 10.0;
 
-/// Returns the width in pixels of the disc of `target`, by what it is and not by its true
-/// size: `world` is its record when it is known, and `system` is true on a system diagram.
+/// Returns the width in pixels of the disc of a planet with ground `radius` metres in radius,
+/// in three steps, the middle one when the radius is not known.
+pub fn solid(radius: Option<f64>) -> f32 {
+    match radius {
+        Some(radius) if radius < SIZES.0 => SMALL,
+        Some(radius) if radius >= SIZES.1 => LARGE,
+        _ => PLANET,
+    }
+}
+
+/// Returns the width in pixels of the disc of `target`, in steps and not to scale: a star, a
+/// gas giant, a planet with ground by its radius, a moon. `world` is its record when it is
+/// known, and `system` is true on a system diagram.
 pub fn disc(target: Target, world: Option<&PlanetSpec>, system: bool) -> f32 {
     let giant = world.is_some_and(|world| world.record.class == PlanetClass::GasGiant);
     match (target, system) {
         (Target::Star(_), true) => STAR,
         (Target::Body(id), _) if id.is_moon() => MOON,
         (Target::Body(_), _) if giant => GIANT,
-        (Target::Body(_), _) => PLANET,
+        (Target::Body(_), _) => solid(world.map(|world| world.radius)),
         _ => FAR,
     }
 }

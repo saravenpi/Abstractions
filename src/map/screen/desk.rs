@@ -61,6 +61,8 @@ pub struct Scope {
     pub spots: Vec<Vec2>,
     /// How wide the disc of each row is drawn, in pixels.
     pub widths: Vec<f32>,
+    /// The colour of the disc of each row, or nothing for one whose record is not known.
+    pub paints: Vec<Option<Color>>,
     /// True while the pointer is over the panel of the map.
     pub over: bool,
     /// Where the pointer is on the map, in pixels from its top left corner.
@@ -79,6 +81,7 @@ impl Scope {
         self.lens = Lens::default();
         self.spots.clear();
         self.widths.clear();
+        self.paints.clear();
         (self.held, self.dragged) = (None, false);
     }
 }

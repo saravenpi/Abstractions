@@ -10,6 +10,7 @@
 //! The range follows the round: a wide cone (the shotgun) or a slow round (the pistol, the bow, the
 //! lobbed shell) falls off early, a fast and tight one (the rifle, the beam) late. Each range stays
 //! under half the distance a round flies in its [`super::tune::FLIGHT`], so the fall-off is seen.
+//! The blast of a shell is the same at any range: only its direct hit falls off.
 
 use serde::{Deserialize, Serialize};
 

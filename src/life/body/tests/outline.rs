@@ -2,7 +2,7 @@
 //! lower against its trunk on a shorter neck than a grazer, and its waist is shallower and narrower
 //! against its chest.
 
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::{Body, PartKind, Station, build, frames};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -14,7 +14,7 @@ const SEEDS: u64 = 16;
 fn grown(guild: Guild, seed: u64) -> Body {
     let (role, history) = kind(guild, Habitat::Ground, 80.0);
     build(
-        seed,
+        (PLANET, seed),
         (Plan::Skeletal, 0),
         &role,
         &history,

@@ -125,7 +125,11 @@ fn room_of(size: f32) -> Node {
 /// bar of an unworn tool keeps its room but is hidden, so it is never taken for the accent bar of
 /// the held slot.
 pub fn wear_bar(width: f32, worn: f32) -> impl Bundle {
-    let shown = [Visibility::Inherited, Visibility::Hidden][usize::from(worn <= 0.0)];
+    let shown = if worn <= 0.0 {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
     (meter(width, 1.0 - worn), shown)
 }
 

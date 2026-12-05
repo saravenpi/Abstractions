@@ -1,6 +1,6 @@
 //! Speeds and times as plain words.
 
-use super::number::{fixed, plain};
+use super::number::plain;
 use crate::universe::SPEED_OF_LIGHT;
 
 /// Returns a speed: "12 m/s" on foot, "7.5 km/s" in space and "1 200 x light speed" in warp.
@@ -11,11 +11,6 @@ pub fn speed(metres_per_second: f64) -> String {
         s if s < SPEED_OF_LIGHT => format!("{} km/s", plain(s / 1e3)),
         s => format!("{} x light speed", plain(s / SPEED_OF_LIGHT)),
     }
-}
-
-/// Returns a height above or below sea level to the half metre: "124.5 m" or "-2.0 m".
-pub fn height(metres: f64) -> String {
-    format!("{} m", fixed(metres, 1))
 }
 
 /// Returns a time: "45 s", "3 min", "2 h 10 min", "5 days" or "3 years".

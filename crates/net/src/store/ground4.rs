@@ -48,14 +48,13 @@ enum SavedOp {
     },
     /// A crater stamp the region took in: each machine takes it in again from the dig stamps, so its
     /// fields are read past and never used.
-    #[allow(dead_code)]
     Crater {
         /// Unit direction of the centre from the centre of the planet.
-        dir: [f64; 3],
+        _dir: [f64; 3],
         /// Radius along the surface, in metres.
-        radius: f32,
+        _radius: f32,
         /// Depth at the centre, in metres.
-        depth: f32,
+        _depth: f32,
     },
 }
 

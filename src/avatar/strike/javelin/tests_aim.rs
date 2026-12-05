@@ -34,7 +34,7 @@ fn a_short_throw_passes_through_the_aimed_point() {
     let g = Vec3::new(0.0, -9.81, 0.0);
     for (distance, pitch) in [(3.0_f32, -0.3_f32), (4.5, 0.0), (6.0, 0.2)] {
         let target = eye + Vec3::new(0.0, pitch.sin(), -pitch.cos()) * distance;
-        let (tip, way) = launch(grip, target, 1.1);
+        let (tip, way) = launch(grip, target, 1.1, (24.0, Vec3::ZERO, 0.0));
         let speed = 24.0;
         let (mut at, mut v, mut nearest) = (tip, way * speed, f32::MAX);
         for _ in 0..600 {

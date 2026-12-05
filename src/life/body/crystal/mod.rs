@@ -23,12 +23,13 @@ pub fn build(m: &mut Make, archetype: u8) {
     }
 }
 
-/// Builds a druse: a low, broad bed of crystal that sits flat on the ground, with a cluster of prisms
-/// on the back half of its top and a pair of eyes at its front.
+/// Builds a druse: a low, broad bed of crystal rounded like a worn stone, that sits on the ground,
+/// with a cluster of prisms on the back half of its top and a pair of eyes at its front. A boxy bed
+/// read as a crate under its smooth hide.
 fn druse(m: &mut Make) {
     let s = m.t.size;
     let extent = tune::BED * Vec3::new(s * m.t.round, s, s);
-    let bed = piece(PartKind::Crystal, ShapeKind::Block, extent).at(Vec3::Y * 0.5 * extent.y);
+    let bed = piece(PartKind::Crystal, ShapeKind::Ball, extent).at(Vec3::Y * 0.5 * extent.y);
     let body = m.kit.add(None, bed);
     cluster(m, (body, extent), &tune::DRUSE);
     let radius = (m.t.eye * extent.y * 0.5).min(0.15 * extent.x);

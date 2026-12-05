@@ -26,16 +26,23 @@ pub fn archetypes(plan: Plan) -> u8 {
     }
 }
 
-/// Returns the body of a species whose `form` is its plan and archetype, with `role` and `history` on `world`.
+/// Returns the body of a species of seed `seed` whose `form` is its plan and archetype, with `role` and
+/// `history` on `world`, the planet of seed `planet`.
 ///
 /// A producer has an empty body: flora draws it. Every other body follows the rule table in `rules`,
 /// keeps its parts parents first and mirrors every part off the centre line. A vertebrate is built with
 /// a few parts kept free, then grows its focal feature in them and gets its muscle masses.
-pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world: &World) -> Body {
+pub fn build(
+    (planet, seed): (u64, u64),
+    form: (Plan, u8),
+    role: &Role,
+    history: &History,
+    world: &World,
+) -> Body {
     if role.guild == Guild::Producer {
         return finish(Kit::new(0, role.guild).body, form.0, role.habitat);
     }
-    let t = traits(role, history, world);
+    let t = traits(role, history, world, planet);
     let mut m = Make {
         kit: Kit::new(MAX_PARTS - feature::room(form), role.guild),
         t,

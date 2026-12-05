@@ -2,6 +2,7 @@
 //! Body frame: +Y up, -Z forward (Bevy's forward), +X right, origin on the ground under the centre
 //! of the torso. Limbs hang along -Y of their own frame, like the robot's rig. Lengths are metres.
 
+mod bias;
 mod build;
 mod climb;
 mod crystal;

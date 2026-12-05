@@ -51,7 +51,8 @@ fn vary(code: f32, salt: u64, spread: f32) -> f32 {
 impl Face {
     /// Draws the head of the body in `m`, of plain length `length`, and returns its extent and the
     /// number its part carries. The muzzle grows with the size of the animal and the cranium does
-    /// not, so a large animal has a longer face on a head that is no wider.
+    /// not, so a large animal has a longer face on a head that is no wider. The dice of the species
+    /// draw its muzzle around the length its planet gives every animal (`Traits::snout`).
     pub fn draw(m: &mut Make, length: f32) -> (Vec3, f32) {
         let shape = m.kin.shape();
         let (long, share) = match beaked(m.guild) {
@@ -60,7 +61,8 @@ impl Face {
         };
         let grown = (m.t.size / FACE_SIZE).powf(FACE_GROWTH);
         let base = length * long;
-        let muzzle = base * share * m.vary(MUZZLE_VARY) * grown.clamp(FACE_RANGE.0, FACE_RANGE.1);
+        let drawn = m.vary(MUZZLE_VARY) * m.t.snout;
+        let muzzle = base * share * drawn * grown.clamp(FACE_RANGE.0, FACE_RANGE.1);
         let whole = muzzle + base * (1.0 - share);
         let code = f32::from(m.kin as u8) + (muzzle / whole).clamp(MUZZLE_RANGE.0, MUZZLE_RANGE.1);
         let face = Self::read(code, m.guild);

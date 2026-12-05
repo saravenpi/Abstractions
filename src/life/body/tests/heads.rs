@@ -5,7 +5,7 @@
 use bevy::math::Vec3;
 
 use super::fine::species;
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::fine::skin;
 use crate::life::body::head::Face;
 use crate::life::body::skeletal::COUNT;
@@ -17,7 +17,13 @@ use crate::life::{Guild, Habitat, Plan};
 fn grown(archetype: u8, guild: Guild, mass: f32, seed: u64) -> Body {
     let (role, history) = kind(guild, Habitat::Ground, mass);
     let form = (Plan::Skeletal, archetype);
-    build(seed, form, &role, &history, &world(1.0, 1.0, 288.0))
+    build(
+        (PLANET, seed),
+        form,
+        &role,
+        &history,
+        &world(1.0, 1.0, 288.0),
+    )
 }
 
 /// Returns the head of `body` and its index.

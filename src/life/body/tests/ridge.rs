@@ -4,7 +4,7 @@
 
 use bevy::math::Vec3;
 
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::ridge::tune::{LINKS, MOST};
 use crate::life::body::ridge::{Blade, blades, count, is};
 use crate::life::body::{Body, FeatureKind, MAX_PARTS, Part, build, frames};
@@ -15,7 +15,13 @@ use crate::life::{Guild, Habitat, Plan};
 fn body(archetype: u8, (guild, mass): (Guild, f32), seed: u64) -> Body {
     let (role, history) = kind(guild, Habitat::Ground, mass);
     let w = world(1.0, 1.0, 300.0);
-    build(seed, (Plan::Skeletal, archetype), &role, &history, &w)
+    build(
+        (PLANET, seed),
+        (Plan::Skeletal, archetype),
+        &role,
+        &history,
+        &w,
+    )
 }
 
 /// A blade of a ridge placed in the body frame at rest, with its height out of its own row.

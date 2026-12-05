@@ -3,7 +3,7 @@
 use super::*;
 
 /// The stages in order: name, group and function. The `core` stages always run.
-pub const STAGES: [(&str, &str, Stage); 188] = [
+pub const STAGES: [(&str, &str, Stage); 193] = [
     ("menus", "ui", menus),
     ("title", "core", title),
     ("loading", "core", loading),
@@ -13,6 +13,7 @@ pub const STAGES: [(&str, &str, Stage); 188] = [
     ("map-card", "ui", map_card),
     ("map-pin", "ui", map_pin),
     ("books", "ui", books),
+    ("chest", "chest", chest_screen),
     ("mp-meet", "mp", mp_meet),
     ("mp-act", "mp", mp_act),
     ("mp-share", "mp", mp_share),
@@ -66,6 +67,7 @@ pub const STAGES: [(&str, &str, Stage); 188] = [
     ("stones-slope", "stones", stones_slope),
     ("stones-peak", "stones", stones_peak),
     ("base", "tour", base_view),
+    ("base-night", "basenight", base_night),
     ("door", "door", door_view),
     ("door-safe", "door", door_safe),
     ("pad", "tour", pad_view),
@@ -73,7 +75,10 @@ pub const STAGES: [(&str, &str, Stage); 188] = [
     ("tp-stand", "tour", tp_stand),
     ("armed-guns", "guns", armed_guns),
     ("armed-guns-first", "guns", armed_guns_first),
+    ("armed-reload", "guns", armed_reload),
     ("tp-walk", "tour", tp_walk),
+    ("gait", "gait", gait),
+    ("roll", "roll", roll),
     ("tp-takeoff", "tour", tp_takeoff),
     ("tp-glide", "tour", tp_glide),
     ("tp-fly", "tour", tp_fly),

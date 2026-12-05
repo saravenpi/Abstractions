@@ -8,6 +8,7 @@ use super::here::Here;
 use super::load::load_bar;
 use super::scene::{Ground, Scene, scene};
 use super::view::{Count, Holder, Tabbed};
+use super::view_tabs::pill_row;
 use super::{
     catalog_panel, catalog_ui, figure, grid_detail, guide, keep, legend, shelf, slots, stock_rows,
     tiles,
@@ -28,20 +29,18 @@ type Seen<'a> = (
     (Option<Station>, Option<&'a PlanetRecord>),
 );
 
-/// Spawns the category pills of the open tab under `parent`, on Craft under where it makes
-/// things, then on the guide the line that says what it lists, and on Craft the line that says
-/// why only hand recipes show when no `station` is in reach.
+/// Spawns the category pills of the open tab under `parent` in a row that wraps, on Craft under
+/// where it makes things, then on its own line, which wraps, on the guide what it lists, and on
+/// Craft why only hand recipes show when no `station` is in reach.
 fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Station>) {
     let listing = bench.listing(station);
     if bench.pane == Pane::Craft {
-        let line = Node {
-            width: percent(100),
-            ..default()
-        };
         let head = tiles::craft_head(station);
-        parent.spawn((line, Line(Role::Small), children![caps(&head)]));
+        parent.spawn((Node::default(), Line(Role::Small), children![caps(&head)]));
     }
-    catalog_ui::categories(parent, bench.category, listing.categories());
+    parent.spawn(pill_row()).with_children(|row| {
+        catalog_ui::categories(row, bench.category, listing.categories());
+    });
     let line = match (bench.pane, station) {
         (Pane::Recipes, _) => Some(guide::GUIDE_LINE),
         (_, None) => Some(AWAY),

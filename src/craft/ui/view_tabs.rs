@@ -13,7 +13,7 @@ use super::view::{
 use crate::ui::{Line, Role, TextField, caps, column, scroll_area, search_field, spacer, theme};
 
 /// Returns the node of the row the tabs over a list wrap in.
-fn pills() -> Node {
+pub(super) fn pill_row() -> Node {
     Node {
         width: percent(100),
         flex_shrink: 0.0,
@@ -30,7 +30,7 @@ fn pack_list() -> impl Bundle {
     let search = search_field(0, TextField::new("Search", SEARCH_CAP));
     let body = (Holder::Rows, column(percent(100), 0.0));
     let parts = children![
-        (Holder::Groups, pills()),
+        (Holder::Groups, pill_row()),
         (Finder, search),
         scroll_area(children![body])
     ];
@@ -43,7 +43,10 @@ fn recipe_list() -> impl Bundle {
     panel(
         Some(LIST),
         LIST_LEAST,
-        children![(Holder::Categories, pills()), scroll_area(children![body])],
+        children![
+            (Holder::Categories, column(percent(100), theme::S2)),
+            scroll_area(children![body])
+        ],
     )
 }
 

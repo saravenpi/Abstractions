@@ -6,8 +6,8 @@ use bevy::audio::Volume;
 use bevy::prelude::*;
 
 use super::cue::AudioCue;
-use super::scene::AudioScene;
-use super::shared::Shared;
+use super::scene::{AudioScene, Waking};
+use super::shared::{Param, Shared, unit};
 use super::source::Synth;
 use super::spatial::house::flat;
 use super::spatial::{Ground, Listener, Sound, Spot, spot};
@@ -47,9 +47,17 @@ fn unity(mut sinks: Query<&mut AudioSink, (With<Speaker>, Added<AudioSink>)>) {
     }
 }
 
-/// Publishes the scene and the volume settings.
-fn publish(scene: Res<AudioScene>, settings: Res<Persistent<Settings>>, bridge: Res<Bridge>) {
+/// Publishes the scene and the volume settings, the sounds of the world held to how far they
+/// have come up after a load.
+fn publish(
+    scene: Res<AudioScene>,
+    settings: Res<Persistent<Settings>>,
+    waking: Res<Waking>,
+    bridge: Res<Bridge>,
+) {
     bridge.0.publish(&scene, &settings.audio);
+    let world = bridge.0.get(Param::World) * unit(waking.0);
+    bridge.0.set(Param::World, world);
 }
 
 /// A cue to cross this frame: how much it matters, the cue, and how it reaches the ears.
@@ -108,6 +116,7 @@ fn forward(
 /// Registers the feeding systems.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Bridge>()
+        .init_resource::<Waking>()
         .add_systems(Startup, start)
         .add_systems(Update, unity)
         .add_systems(PostUpdate, (publish, forward));

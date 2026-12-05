@@ -1,6 +1,7 @@
 //! Full-page game states: title, loading, the wake-up boot screen and gameplay.
 
 mod boot;
+mod cover;
 #[cfg(test)]
 mod crosshair_tests;
 mod cursor;
@@ -14,6 +15,9 @@ mod gameplay;
 #[cfg(test)]
 mod hide_tests;
 mod loading;
+mod ready;
+#[cfg(test)]
+mod ready_tests;
 mod slides;
 #[cfg(test)]
 mod slides_app_tests;
@@ -129,6 +133,8 @@ pub(super) fn plugin(app: &mut App) {
         loading::plugin,
         stall::plugin,
         boot::plugin,
+        ready::plugin,
+        cover::plugin,
         cursor::plugin,
         gameplay::plugin,
     ));

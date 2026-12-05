@@ -176,7 +176,7 @@ impl Mixer {
         for param in Param::ALL {
             self.targets[param as usize] = self.shared.get(param);
         }
-        let still = self.targets[Param::World as usize] < 0.5;
+        let still = self.targets[Param::World as usize] <= 0.0;
         while let Some((cue, spot)) = self.shared.pop() {
             if still && !cue.is_interface() {
                 continue;

@@ -12,6 +12,7 @@ mod celestial;
 mod clock;
 mod clouds;
 mod cloudshade;
+mod compiling;
 mod daylight;
 mod dome;
 mod eclipse;
@@ -114,11 +115,13 @@ pub use celestial::{daylight, smoothstep, sun_direction};
 pub use clock::{DayClock, START_PHASE, catch_up};
 pub use clouds::{CloudCover, CloudCrossing, CloudMaterial, CloudShell};
 pub use cloudshade::CloudShade;
+pub use compiling::Compiling;
 pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light};
 pub use dome::SkyDome;
 pub use entry::FlightFx;
 pub use exposure::scene_lux;
 pub use fog::Clearance;
+pub use fresh::FRESH_FRAMES;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,
     glowing, kelvin_of, temperature,
@@ -217,6 +220,7 @@ pub(super) fn plugin(app: &mut App) {
     app.insert_resource(RenderAssetBytesPerFrame::new(fresh::UPLOAD_BYTES))
         .add_plugins((
             fresh::plugin,
+            compiling::plugin,
             pixelate::plugin,
             outline::plugin,
             murk::pass,

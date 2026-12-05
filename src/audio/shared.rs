@@ -62,7 +62,8 @@ pub enum Param {
     Reduced,
     /// Whether both ears get the same sound.
     Mono,
-    /// Level of the sounds of the world: 0 while the game is paused, 1 otherwise.
+    /// Level of the sounds of the world: 0 while the game is paused, 1 otherwise, and under the
+    /// loading cover as far as [`super::Waking`] has come.
     World,
     /// How loud the small life around the listener is.
     Chirr,

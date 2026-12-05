@@ -46,7 +46,7 @@ pub use cue::{AudioCue, ChirpKind, StepSurface};
 pub(crate) use dsp::rand::Rand;
 pub use hit::{Body, Gunshot, Impact, Outer, Whoosh};
 pub use impact::Footfall;
-pub use scene::{AudioScene, altitude_fade};
+pub use scene::{AudioScene, Waking, altitude_fade};
 pub use ship::feed::{Ch, HULLS, HullSound};
 pub use ship::tune::EARSHOT;
 pub use spatial::{Listener, Origin, Sound};

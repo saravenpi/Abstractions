@@ -43,6 +43,7 @@ mod treads;
 mod treads_heard;
 mod views;
 mod voices;
+mod waking;
 mod weather;
 mod wire;
 

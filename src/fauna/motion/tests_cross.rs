@@ -23,8 +23,9 @@ const CASES: [(f32, f32, f32); 8] = [
     (2.0, 0.8, 0.4),
 ];
 
-/// One drawn leg segment: its ends and its mean radius, and the leg it belongs to.
-type Rod = (Vec3, Vec3, f32, usize);
+/// One drawn leg segment: its ends and its mean radius, the leg it belongs to and its bone in that leg,
+/// from the hip.
+type Rod = (Vec3, Vec3, f32, usize, usize);
 
 /// Returns the closest distance between segments `a0 a1` and `b0 b1`.
 fn apart((a0, a1): (Vec3, Vec3), (b0, b1): (Vec3, Vec3)) -> f32 {
@@ -86,7 +87,7 @@ fn rods(body: &Body, motion: &Motion, pose: &[Placed], rods: &mut Vec<Rod>) {
         for (k, pair) in joints.windows(2).enumerate() {
             let part = &body.parts[usize::from(leg.bones[k])];
             let radius = 0.25 * part.size.x.min(part.size.z) * (1.0 + part.taper);
-            rods.push((pair[0], pair[1], radius, n));
+            rods.push((pair[0], pair[1], radius, n, k));
         }
     }
 }
@@ -101,8 +102,8 @@ fn tangled(body: &Body, motion: &Motion, scratch: &mut Vec<Rod>) -> Option<Strin
             let gap = apart((a.0, a.1), (b.0, b.1));
             if gap < a.2 + b.2 {
                 return Some(format!(
-                    "legs {} and {} {gap} m apart, radii {} {}",
-                    a.3, b.3, a.2, b.2
+                    "legs {} and {} bones {} and {} {gap} m apart, radii {} {}",
+                    a.3, b.3, a.4, b.4, a.2, b.2
                 ));
             }
         }

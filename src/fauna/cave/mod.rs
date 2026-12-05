@@ -7,13 +7,15 @@ mod people;
 mod rig;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_walk;
 mod tune;
 
 use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
-use self::tune::{ROAM_EVERY, ROAM_REACH};
+use self::tune::{ROAM_EVERY, ROAM_REACH, WALL_RISE};
 use super::steer::Aim;
 use crate::screens::playing;
 use crate::universe::hash::{Rng, child};
@@ -41,6 +43,14 @@ impl CaveBound {
     /// Returns the height of the floor of the chamber under `at`.
     pub fn floor(&self, at: Vec2) -> f32 {
         self.floor_y + self.tilt.dot(at - self.center)
+    }
+
+    /// Returns the height of the ground under `at` as the mind of an animal of the chamber judges its
+    /// way on: the floor within [`CaveBound::radius`] of the middle, rising [`WALL_RISE`] metres a
+    /// metre past it, so ways past the radius close as at the foot of a wall.
+    pub fn walled(&self, at: Vec2) -> f32 {
+        let past = (at.distance(self.center) - self.radius).max(0.0);
+        self.floor(at) + WALL_RISE * past
     }
 
     /// Returns the height of the roof of the chamber over `at`: [`CaveBound::height`] over its floor.
@@ -76,6 +86,13 @@ impl CaveBound {
 /// chamber, or the ground `surface` gives for one that lives outside.
 pub fn floor_or(cave: Option<&CaveBound>, at: Vec2, surface: impl Fn(Vec2) -> f32) -> f32 {
     cave.map_or_else(|| surface(at), |c| c.floor(at))
+}
+
+/// Returns the height of the ground under `at` an animal bound to `cave` judges its way on: the
+/// walled floor of its chamber (see [`CaveBound::walled`]), or the ground `surface` gives for one that
+/// lives outside.
+pub fn walled_or(cave: Option<&CaveBound>, at: Vec2, surface: impl Fn(Vec2) -> f32) -> f32 {
+    cave.map_or_else(|| surface(at), |c| c.walled(at))
 }
 
 /// Ties an animal to the cave it lives in, so it despawns with that cave.

@@ -9,7 +9,7 @@ use super::motion::{Detail, Drive, Motion};
 use super::react::{Act, Mood};
 use super::shore::shore;
 use super::shove::aside;
-use super::tune::{FLEE_SPEED, GUARD, LOOK, PULL, SETTLE};
+use super::tune::{CAVE_PACE, FLEE_SPEED, GUARD, LOOK, PULL, SETTLE};
 use crate::life::body::{Body, Locomotion};
 
 /// Where an animal should be and how fast its herd goes, in the animal's frame.
@@ -71,39 +71,42 @@ fn graze(motion: &Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32) -> Vec3 {
 /// Returns the velocity and the look of `motion` for `body` doing what `mood` calls for, `towards`
 /// being the velocity that keeps it on its herd place. An animal that stands its ground goes for a
 /// threat that comes within [`GUARD`] metres of its strike; one in a fight keeps where its stand says
-/// (see [`keep`]), and looks at the place its attack is committed to once it is.
+/// (see [`keep`]), and looks at the place its attack is committed to once it is. Outside, an alert
+/// animal creeps and one that stands its ground stands; one `caved` paces its chamber at
+/// [`CAVE_PACE`] of its pull, watching the threat, as a robot in a chamber is always near.
 fn motive(
     (motion, body): (&Motion, &Body),
-    (towards, mood): (Vec3, &Mood),
+    (towards, mood, caved): (Vec3, &Mood, bool),
     pace: &Pace,
     ground: &dyn Fn(Vec2) -> f32,
 ) -> (Vec3, Option<Vec3>) {
     let at = motion.root.at;
     let gap = (mood.threat - at).with_y(0.0);
     let look = Some(mood.stand.aim.unwrap_or(mood.threat));
+    let pacing = towards * [0.0, CAVE_PACE][usize::from(caved)];
     match mood.act() {
         Act::Graze if towards.length() < 0.3 => (towards, Some(graze(motion, body, ground))),
         Act::Graze => (towards, None),
+        Act::Alert if caved => (pacing, look),
         Act::Alert => (towards * 0.2, look),
-        Act::Threaten if gap.length() > pace.strike + GUARD && !mood.stand.chase => {
-            (Vec3::ZERO, look)
-        }
+        Act::Threaten if gap.length() > pace.strike + GUARD && !mood.stand.chase => (pacing, look),
         Act::Threaten | Act::Approach => (keep(gap, pace, &mood.stand), look),
         Act::Flee => (-gap.normalize_or(Vec3::NEG_X) * pace.top * FLEE_SPEED, look),
     }
 }
 
 /// Returns the velocity `motion` of `body` wishes towards `aim` in `mood` over `ground`, before its
-/// mind and the ground have their say, and the point its head looks at.
+/// mind and the ground have their say, and the point its head looks at; `caved` for an animal of a
+/// cave.
 pub fn wish(
     motion: &Motion,
     body: &Body,
-    (aim, mood): (&Aim, &Mood),
+    (aim, mood, caved): (&Aim, &Mood, bool),
     pace: &Pace,
     ground: &dyn Fn(Vec2) -> f32,
 ) -> (Vec3, Option<Vec3>) {
     let towards = follow(motion.root.at, aim, pace.top);
-    motive((motion, body), (towards, mood), pace, ground)
+    motive((motion, body), (towards, mood, caved), pace, ground)
 }
 
 /// Returns the drive of `motion` for `body` at the `velocity` it settled on, looking at `look`, roused
@@ -146,7 +149,7 @@ pub fn drive(
     pace: Pace,
     ground: &dyn Fn(Vec2) -> f32,
 ) -> Drive {
-    let (velocity, look) = wish(motion, body, (aim, mood), &pace, ground);
+    let (velocity, look) = wish(motion, body, (aim, mood, false), &pace, ground);
     let excite = mood.alarm.max(aim.excite);
     finish(
         (motion, body),

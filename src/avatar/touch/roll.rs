@@ -6,11 +6,11 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::tune::{
-    DODGE_TURN, FLAIL, SETTLE_RATE, SPIN_HELD, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS,
+    DODGE_TURN, FLAIL, SETTLE_RATE, SPIN_HELD, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS, TURN_EASE,
 };
 use super::{Touch, touch};
 use crate::avatar::air::mix;
-use crate::avatar::clock::{Clock, ramp, spring};
+use crate::avatar::clock::{Clock, even, ramp, spring};
 use crate::avatar::pose::{Core, Limb, Pose};
 use crate::avatar::{AvatarPose, Mode};
 use crate::gear::Mode as Flight;
@@ -67,12 +67,13 @@ fn settle(clock: &mut Clock, dt: f32) {
 
 /// Returns how far through its turns the trunk of a roll is: as far as the body is through the
 /// distance the roll carries it, or through the time of the roll if something holds it back.
-/// The roll of a dodge of `dodge` seconds turns by the clock instead, eased in after the dip of
-/// [`DODGE_TURN`] and out before the body opens, so it never spins before it is tucked.
+/// The roll of a dodge of `dodge` seconds turns by the clock instead, after the dip of
+/// [`DODGE_TURN`] and before the body opens, so it never spins before it is tucked, at an even
+/// rate eased over [`TURN_EASE`] at each end, so no frame of the middle turns much more than another.
 fn along(clock: &Clock, dodge: f32) -> f32 {
     if dodge > 0.0 {
         let (lead, tail) = DODGE_TURN;
-        return ramp(lead, dodge - tail, clock.rolling);
+        return even(lead, dodge - tail, TURN_EASE, clock.rolling);
     }
     let travelled = clock.rolled / clock.reach.max(0.05);
     travelled.max(clock.rolling / ROLL_TIME).min(1.0)
@@ -132,16 +133,16 @@ fn flail(clock: &Clock) -> Pose {
 /// the trunk comes from the clock, see [`spin`].
 pub fn roll(input: &AvatarPose, clock: &Clock) -> Pose {
     let tuck = Pose::default()
-        .with(Core::Pitch, 0.2)
-        .with(Core::Spine, 0.5)
-        .with(Core::HeadPitch, -0.5)
-        .both(Limb::Hip, 1.3)
-        .both(Limb::Knee, 1.5)
-        .both(Limb::Ankle, -0.2)
-        .both(Limb::LegOut, 0.12)
-        .both(Limb::Shoulder, 1.0)
-        .both(Limb::ArmOut, 0.35)
-        .both(Limb::Elbow, 1.1);
+        .with(Core::Pitch, 0.35)
+        .with(Core::Spine, 0.6)
+        .with(Core::HeadPitch, -0.85)
+        .both(Limb::Hip, 1.55)
+        .both(Limb::Knee, 1.65)
+        .both(Limb::Ankle, -0.3)
+        .both(Limb::LegOut, 0.1)
+        .both(Limb::Shoulder, 1.2)
+        .both(Limb::ArmOut, 0.3)
+        .both(Limb::Elbow, 1.4);
     let wild = FLAIL * ramp(TUMBLE_LOST.0, TUMBLE_LOST.1, input.lost);
     mix(&tuck, &flail(clock), wild)
 }

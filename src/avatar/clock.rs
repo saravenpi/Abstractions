@@ -78,6 +78,20 @@ pub struct Clock {
     pub ground: [Vec2; 2],
 }
 
+/// Ramp from 0 at `low` to 1 at `high` at an even rate, eased in and out over the share `ease` of
+/// the way at each end: its fastest rate is only `1 / (1 - ease)` times its mean, where the Hermite
+/// [`ramp`] reaches 1.5 times.
+pub fn even(low: f32, high: f32, ease: f32, x: f32) -> f32 {
+    let t = ((x - low) / (high - low)).clamp(0.0, 1.0);
+    let peak = 1.0 / (1.0 - ease);
+    let edge = |t: f32| peak * t * t / (2.0 * ease);
+    match t {
+        t if t < ease => edge(t),
+        t if t > 1.0 - ease => 1.0 - edge(1.0 - t),
+        t => peak * (t - ease / 2.0),
+    }
+}
+
 /// Hermite ramp from 0 at `low` to 1 at `high`.
 pub fn ramp(low: f32, high: f32, x: f32) -> f32 {
     let t = ((x - low) / (high - low)).clamp(0.0, 1.0);

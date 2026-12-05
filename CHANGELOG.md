@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A kill is confirmed. When an animal you wounded dies, at your blow or later of its bleeding, a toast says "Brought down" with the name of its species. Animals that other animals kill are not told, and a boss keeps its own toast.
 - A harvest says what it gave. Cutting a part from a carcass shows a toast such as "Hide +0.8 kg" with the grade of the tissue under it, and cuts of the same tissue count up in one toast. When the pack cannot take a cut, the rest is laid on the ground at your feet as a heap and a "Pack full" toast says so. Before, the cut entered the pack without a word and what did not fit was destroyed.
 - A tree falls. The blow that fells a tree adds a heavy crack of wood, lower and longer for a tall tree and heard from 30 m, and a toast says "Tree down" with the logs the pack gained, such as "+5 logs". Nothing is said when the pack took none.
+- Small confirmations by ear. The pack ticks softly when it gains something while you play (a pick-up, a heap the magnet draws in, a cut), at most once every 0.1 s. Putting down a workbench, a chest or a torch plays the confirm sound. Pulling the trigger on an empty gun gives a dry click. The energy shield cracks when a blow takes its last charge.
 
 ### Changed
 
@@ -29,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 - A destroyed robot keeps its gear. The cache where it fell now holds the firearms, the armour (worn pieces included) and the backpack with the tools and stacks, and gives them back when you walk to it: worn armour is worn again and the backpack is back on. Before, guns, armour and the backpack were gone for good. On waking a toast says "Your robot was destroyed" and that the gear waits where it fell; the cache is marked "Your gear" on the compass, the minimap, the map and over the world, like a thrown spear. What the pack has no slot for stays in the cache, and a toast says so. A robot that carried nothing leaves no cache.
+- A recipe learnt is told as good news: its toast has the soft sound of something you worked for. Before it was silent.
 
 ### Fixed
 

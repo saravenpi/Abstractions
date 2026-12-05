@@ -27,7 +27,8 @@ fn a_first_craft_is_great_and_says_what_it_opens() {
     );
 }
 
-/// One new recipe is named in the title; several are counted and named in the detail.
+/// One new recipe is named in the title; several are counted and named in the detail. Both are
+/// good news, with the sound of one.
 #[test]
 fn new_recipes_are_named() {
     assert_eq!(learnt_toast(&[]), None);
@@ -36,6 +37,7 @@ fn new_recipes_are_named() {
     let two = learnt_toast(&["Copper pickaxe", "Storage Chest"]).expect("two");
     assert_eq!(two.title, "2 new recipes");
     assert_eq!(two.detail.as_deref(), Some("Copper pickaxe, Storage Chest"));
+    assert_eq!((one.weight, two.weight), (Weight::Good, Weight::Good));
 }
 
 /// A pick-up of copper while the copper pickaxe is tracked says how far it got; one of wood

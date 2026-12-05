@@ -6,6 +6,7 @@ mod game;
 mod guns;
 mod hew;
 mod reach;
+mod shield;
 mod sound;
 mod timber;
 

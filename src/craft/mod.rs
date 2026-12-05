@@ -10,6 +10,7 @@ pub mod armor;
 pub mod arms;
 pub mod build;
 pub mod chest;
+mod cues;
 pub mod fall;
 pub mod ground;
 pub mod gun;
@@ -20,6 +21,8 @@ pub mod model;
 pub mod pack;
 #[cfg(test)]
 mod stage;
+#[cfg(test)]
+mod tests_cues;
 #[cfg(test)]
 mod tests_two;
 #[cfg(test)]
@@ -68,9 +71,9 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 /// Registers the fall of the robot and what tells the player a deed worked: the toast of a felled
-/// tree.
+/// tree and the small cues.
 fn told(app: &mut App) {
-    app.add_plugins((fall::plugin, pack::timber));
+    app.add_plugins((fall::plugin, pack::timber, cues::plugin));
 }
 
 /// Registers the crafting update systems.

@@ -25,6 +25,7 @@ mod kind;
 mod layers;
 mod pick;
 mod rotor;
+mod shield;
 mod strike;
 mod timber;
 pub mod tune;
@@ -43,6 +44,7 @@ use super::Gunshot;
 use super::cue::AudioCue;
 use super::spatial::{Origin, Sound};
 use crate::combat::{Evade, Hit, Swing};
+use crate::condition::Shield;
 use crate::craft::gun::GunState;
 use crate::craft::pack::{Foraged, Hewn, Knocked};
 use crate::effects::Quake;
@@ -87,6 +89,7 @@ pub(super) fn plugin(app: &mut App) {
                 ground::knocks.run_if(on_message::<Knocked>),
                 ground::forages.run_if(on_message::<Foraged>),
                 ground::hews.run_if(on_message::<Hewn>),
+                shield::shields.run_if(resource_exists_and_changed::<Shield>),
                 timber::falls
                     .run_if(on_message::<Foraged>.and_then(resource_exists::<Felled>))
                     .after(crate::craft::pack::handle_chop),

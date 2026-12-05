@@ -21,6 +21,8 @@ mod look;
 mod recipes;
 mod stack;
 #[cfg(test)]
+mod tests_dull;
+#[cfg(test)]
 mod tests_feed;
 #[cfg(test)]
 mod tests_landing;
@@ -129,6 +131,7 @@ fn feeds(app: &mut App) {
         recipes::ready.run_if(resource_exists_and_changed::<Pack>),
         feed_world::arrived.run_if(resource_exists_and_changed::<RouteStatus>),
         feed_world::hurt.run_if(resource_exists_and_changed::<Condition>),
+        feed_world::dulled.run_if(resource_exists_and_changed::<Pack>),
         feed_world::landed.run_if(on_message::<ShipEvent>),
     );
     app.add_observer(feed_world::engaged).add_systems(

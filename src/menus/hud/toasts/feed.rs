@@ -26,6 +26,8 @@ pub struct Heard {
     pub broken: Option<[bool; PARTS]>,
     /// The damage of the ship at its last touchdown, once known.
     pub damage: Option<f64>,
+    /// The ids of the tools whose edge was dull, once read.
+    pub dull: Option<Vec<u32>>,
 }
 
 /// Returns which parts of the robot are broken in `condition`, in the order of `Part::ALL`.

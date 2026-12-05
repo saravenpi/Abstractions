@@ -59,6 +59,8 @@ mod tests;
 #[cfg(test)]
 mod tests_air;
 #[cfg(test)]
+mod tests_bloom;
+#[cfg(test)]
 mod tests_climb;
 #[cfg(test)]
 mod tests_dither;

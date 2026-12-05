@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The map tells orbits from distances. On the system view the orbits of the planets are a quieter solid line. On the stars and galaxies views the rings around the middle are rings of distance: dashed, quieter still, each with its distance at its lowest point. Planets, stars and pins stay the brightest things on every view.
 - `abstractions-server import` brings the tunnels and the block and level cuts of a world dug alone. It reads the dug ground file beside the world file, `<world>.ground4.bin`, and takes its craters from there too; a world from before 0.18 without that file still takes its craters from the world file.
 - Keys no longer reach the robot or the ship behind a screen. While the map, the journey, the pack or a text field is open, the movement keys, the jump, the crouch, the wings, the helm, the headlight and boarding do nothing, and typing a name or a search moves nothing in the world.
+- Turning bloom off no longer makes the game stutter. It took the high dynamic range off the camera as well, so every material had to be prepared again, on a Mac while you play. Bloom off now only takes the glow away.
 
 ## [0.18.0] - 2026-12-05
 

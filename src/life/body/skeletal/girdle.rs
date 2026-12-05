@@ -9,6 +9,7 @@
 use bevy::math::Vec3;
 
 use super::super::girth::girth;
+use super::super::kit::seat::Solid;
 use super::super::leg::{LANE, LegSpec, set, stance};
 use super::super::make::Make;
 use super::super::sink::depth;
@@ -69,14 +70,16 @@ fn bows(limbs: &Limbs, stand: (f32, f32)) -> Option<f32> {
 
 /// Returns the hip `at` in the frame of `body`, moved in from the side until it lies [`DEEP`] thigh
 /// radii `radius` inside the trunk the hide draws, the loft of the body in `m` when it has one, and
-/// inside the plain torso the far meshes draw. It keeps its height and its place along the body.
+/// inside the plain torso and its faceted shape, which the far meshes draw. It keeps its height and its place along the body.
 pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
     let half = 0.5 * body.size;
     let section = girth(body, m.kit.body.trunk.as_ref(), at.z / half.z.max(1e-4));
     let wide = section.width(at.y / half.y.max(1e-4)) * half.x - DEEP * radius;
+    let drawn = Solid::of(body, m.guild);
+    let inside = |p: Vec3| depth(body, p).min(drawn.depth(p));
     let mut x = at.x.min(wide).max(0.0);
     for _ in 0..STEPS {
-        if depth(body, at.with_x(x)) >= DEEP * radius {
+        if inside(at.with_x(x)) >= DEEP * radius {
             break;
         }
         x *= 0.9;

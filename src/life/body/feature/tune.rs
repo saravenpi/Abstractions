@@ -125,11 +125,11 @@ pub const GIRDLE_HIGH: f32 = 0.9;
 
 /// Half thickness of a shoulder or a haunch from side to side over the half width of the torso, at a
 /// donor share of 1: a flat slab against the ribs, as a scapula with its muscles is.
-pub const GIRDLE_THICK: f32 = 0.32;
+pub const GIRDLE_THICK: f32 = 0.28;
 
 /// How far a shoulder or a haunch stands out of the side of the trunk over the half width of the
 /// torso, at a donor share of 1: enough to read on the outline, not a ball beside it.
-pub const GIRDLE_PROUD: f32 = 0.12;
+pub const GIRDLE_PROUD: f32 = 0.05;
 
 /// Half length of a shoulder or a haunch along the body over the half length of the torso, at a donor
 /// share of 1.
@@ -150,9 +150,9 @@ pub const GIRDLE_END: f32 = 0.95;
 pub const JOINT: f32 = 1.1;
 
 /// Least radius of a foot and of the cannon it is sized on, over the body length: the thinnest radius
-/// the near hide draws, a sixty-fourth of the body length. A foot is sized on the cannon as it is
-/// drawn, and no thicker.
-pub const FOOT_THIN: f32 = 0.016;
+/// the near hide draws is a sixty-fourth of the body length, and a foot is sized on the cannon about
+/// as it is drawn. No foot is wider than 1.3 times that.
+pub const FOOT_THIN: f32 = 0.02;
 
 /// Least cosine of the lean of the last bone of a leg from upright for its foot to keep its shape. A
 /// bone that leans more, as the shin of a sprawling leg does, ends in a round pad.
@@ -164,24 +164,24 @@ pub const FOOT_LEVEL: f32 = 0.95;
 pub type Lobe = [f32; 4];
 
 /// The flat foot of a bear or a badger, plantigrade: the whole sole on the ground, long ahead of the
-/// ankle and low, 1.4 cannon widths wide.
-pub const SOLE: [Lobe; 1] = [[1.4, 0.55, 2.4, 1.1]];
+/// ankle and low, 1.3 cannon widths wide.
+pub const SOLE: [Lobe; 1] = [[1.3, 0.5, 2.6, 1.3]];
 
-/// The paw of a cat or a wolf, digitigrade: short and low, 1.5 cannon widths wide.
-pub const PAW: [Lobe; 1] = [[1.5, 0.7, 1.7, 0.5]];
+/// The paw of a cat or a wolf, digitigrade: short and low, 1.3 cannon widths wide.
+pub const PAW: [Lobe; 1] = [[1.3, 0.65, 1.8, 0.7]];
 
 /// The hoof of a deer, a bovid or a horse, unguligrade: 1.25 cannon widths wide, as wide as the
 /// fetlock, and hardly longer.
-pub const HOOF: [Lobe; 1] = [[1.25, 0.9, 1.4, 0.25]];
+pub const HOOF: [Lobe; 1] = [[1.25, 0.8, 1.5, 0.35]];
 
-/// The pillar foot of an elephant or a rhinoceros: a round pad under the column of the leg, the one
-/// wide foot.
-pub const PILLAR: [Lobe; 1] = [[1.6, 0.8, 1.6, 0.0]];
+/// The pillar foot of an elephant or a rhinoceros: a round pad barely wider than the column of the
+/// leg over it.
+pub const PILLAR: [Lobe; 1] = [[1.3, 0.7, 1.4, 0.1]];
 
 /// The foot of a running bird or a theropod: a long middle toe, the spread of the two toes beside it,
 /// and a short spur behind, all low.
 pub const TOES: [Lobe; 3] = [
     [0.6, 0.5, 2.6, 2.0],
-    [1.7, 0.5, 1.2, 1.0],
+    [1.3, 0.5, 1.2, 1.0],
     [0.5, 0.45, 1.1, -0.9],
 ];

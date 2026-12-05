@@ -19,10 +19,10 @@ use bevy::math::Vec3;
 
 use self::girdle::four;
 use self::torso::{Trunk, draw, dress};
-use self::tune::{CURSOR, GRAZER, GRAZER_HEAD, MAMMAL, TITAN, TITAN_HEAD};
+use self::tune::{BENT, CURSOR, GRAZER, GRAZER_HEAD, MAMMAL, TITAN, TITAN_HEAD};
 use super::frame::aim;
 use super::head::head;
-use super::leg::{LegSpec, legs, seat, stance};
+use super::leg::{DRUM, LegSpec, seat, set, stance};
 use super::make::Make;
 use super::piece::piece;
 use super::segmented::{arachnid, legged};
@@ -121,9 +121,10 @@ fn stand(m: &mut Make, browser: bool) -> (u8, Vec3) {
 }
 
 /// Builds a two-legged runner, round or teardrop, with back-bending ankles and a tail for balance.
+/// Its legs are a little longer than its trunk.
 fn runner(m: &mut Make) {
     let s = m.t.size;
-    let leg = 0.75 * s * m.t.reach * m.vary(0.1);
+    let leg = 0.64 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.32, 0.34 * m.t.hide, 0.55 / m.t.round) * s * m.t.round;
     let torso = biped(m, extent, (leg, [0.36, 0.38, 0.26], 0.05 * s * m.t.thick));
     let trunk = draw(m, [1, 0, 1, 0]);
@@ -140,7 +141,7 @@ fn runner(m: &mut Make) {
 /// Builds a tall flightless terror-bird strider when the air or mass cannot carry a flyer.
 fn strider(m: &mut Make) {
     let s = m.t.size;
-    let leg = 0.95 * s * m.t.reach * m.vary(0.1);
+    let leg = 0.82 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.34, 0.38 * m.t.hide, 0.58 / m.t.round) * s * m.t.round;
     let torso = biped(m, extent, (leg, [0.34, 0.4, 0.26], 0.055 * s * m.t.thick));
     let socket = Vec3::new(0.0, 0.32 * extent.y, -0.38 * extent.z);
@@ -184,8 +185,12 @@ fn flyer(m: &mut Make) {
     }
 }
 
-/// Adds a torso of extent `extent` on a pair of back-kneed legs of length `leg`, split into bones by
-/// `split`, of thigh radius `radius`. Returns the torso.
+/// Adds a torso of extent `extent` on the pair of legs of a bird or a theropod, of length `leg`, split
+/// into bones by `split`, of thigh radius `radius`. Returns the torso.
+///
+/// The thigh lies forward against the body, the knee points forward and the ankle back, and the leg
+/// stands bent however heavy the body is ([`BENT`]): an ostrich holds its thigh in its flank and its
+/// knee under its chest. Before, the knee pointed back and a heavy biped stood on straight poles.
 pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32; 3], f32)) -> u8 {
     let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
     let hip = seat(
@@ -195,19 +200,18 @@ pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32
     );
     let torso = m.kit.add(
         None,
-        body.at(Vec3::Y * (stance(m.t.stand, leg, 0.0) - hip.y)),
+        body.at(Vec3::Y * (stance(m.t.stand.min(BENT), leg, 0.0) - hip.y)),
     );
     let spec = LegSpec {
         hip,
         bones: split.map(|f| f * leg),
         radius,
-        knee: Knee::Back,
+        knee: Knee::Forward,
         out: Vec3::ZERO,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
-        drum: true,
     };
-    legs(&mut m.kit, torso, &spec);
+    set(&mut m.kit, torso, &spec, Some(&DRUM));
     torso
 }
 

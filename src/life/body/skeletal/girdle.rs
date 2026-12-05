@@ -72,7 +72,7 @@ fn slim(limbs: &Limbs, radius: f32, (height, leg): (f32, f32), span: f32) -> f32
 /// Returns the hip `at` in the frame of `body`, moved in from the side until it lies [`DEEP`] thigh
 /// radii `radius` inside the trunk the hide draws, the loft of the body in `m` when it has one, and
 /// inside the plain torso the far meshes draw. It keeps its height and its place along the body.
-fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
+pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
     let half = 0.5 * body.size;
     let section = girth(body, m.kit.body.trunk.as_ref(), at.z / half.z.max(1e-4));
     let wide = section.width(at.y / half.y.max(1e-4)) * half.x - DEEP * radius;
@@ -108,9 +108,8 @@ fn hang(
             out: Vec3::X * (lane - hip.x).clamp(0.0, room),
             rank,
             shapes: [ShapeKind::Taper; 2],
-            drum: false,
         };
-        set(&mut m.kit, torso, &spec);
+        set(&mut m.kit, torso, &spec, None);
     }
 }
 

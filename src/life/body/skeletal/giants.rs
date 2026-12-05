@@ -5,14 +5,14 @@ use bevy::math::Vec3;
 
 use super::super::feature::armour;
 use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, REACH, legs, spaced, stance};
+use super::super::leg::{LegSpec, REACH, set, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, sail, tail};
 use super::super::{FeatureKind, Knee, PartKind, ShapeKind};
-use super::girdle::four;
+use super::girdle::{four, seated};
 use super::torso::{draw, dress};
-use super::tune::{BEHEMOTH, CHARGER, MAMMAL};
+use super::tune::{BEHEMOTH, CHARGER, HEAVY};
 use super::{LEG, biped};
 
 /// Returns whether the body under construction already lists a feature of `kind`.
@@ -27,7 +27,7 @@ pub(super) fn charger(m: &mut Make) {
     let extent = CHARGER * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 0.78 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 1, 0, 0]);
-    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.068 * s * m.t.thick), &MAMMAL);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.085 * s * m.t.thick), &HEAVY);
     let socket = Vec3::new(0.0, 0.12 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
         m,
@@ -60,7 +60,7 @@ pub(super) fn charger(m: &mut Make) {
 /// stood for them left the chest like thorns.
 pub(super) fn theropod(m: &mut Make) {
     let s = m.t.size;
-    let leg = 0.88 * s * m.t.reach * m.vary(0.1);
+    let leg = 0.76 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.36, 0.4 * m.t.hide, 0.72 / m.t.round) * s * m.t.round;
     let torso = biped(m, extent, (leg, [0.35, 0.39, 0.26], 0.065 * s * m.t.thick));
     let trunk = draw(m, [1, 0, 1, 0]);
@@ -81,7 +81,9 @@ pub(super) fn theropod(m: &mut Make) {
 }
 
 /// Builds a skeletal hexapod stalker: a sleek body on six wide-striding legs, a short neck held low
-/// and forward with a horned head, and a long whip tail.
+/// and forward with a horned head, and a long whip tail. Its three pairs of hips stand 0.38 of the
+/// trunk apart, each moved in from the side only: sunk toward the middle of the trunk, the end pairs
+/// came to stand against the middle pair.
 pub(super) fn basilisk(m: &mut Make) {
     let (s, girth) = (m.t.size, m.t.round * m.t.hide);
     let extent = Vec3::new(0.34 * s * girth, 0.28 * s * girth, 0.86 * s * m.vary(0.1));
@@ -93,16 +95,16 @@ pub(super) fn basilisk(m: &mut Make) {
     let mut spec = LegSpec {
         hip: Vec3::new(0.35 * extent.x, 0.0, 0.0),
         bones: [0.46 * leg, 0.54 * leg, 0.0],
-        radius: spaced(0.042 * s * m.t.thick, 0.34 * extent.z),
+        radius: spaced(0.042 * s * m.t.thick, 0.38 * extent.z),
         knee: Knee::Out,
         out: Vec3::X * splay,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
-        drum: false,
     };
-    for (rank, z) in [-0.34, 0.0, 0.34].into_iter().enumerate() {
-        (spec.hip.z, spec.rank) = (z * extent.z, rank as u8);
-        legs(&mut m.kit, torso, &spec);
+    for (rank, z) in [-0.38, 0.0, 0.38].into_iter().enumerate() {
+        let side = Vec3::new(0.35 * extent.x, 0.0, z * extent.z);
+        (spec.hip, spec.rank) = (seated(m, &body, side, spec.radius), rank as u8);
+        set(&mut m.kit, torso, &spec, None);
     }
     let socket = Vec3::new(0.0, 0.22 * extent.y, -0.44 * extent.z);
     let at = (socket, Vec3::new(0.0, 0.35, -1.0));
@@ -122,7 +124,7 @@ pub(super) fn behemoth(m: &mut Make) {
     let extent = BEHEMOTH * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 1.15 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 0, 0, 1]);
-    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.062 * s * m.t.thick), &MAMMAL);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.08 * s * m.t.thick), &HEAVY);
     dress(m, torso, extent, trunk);
     sail(m, torso, extent, 0.48 * s * m.t.append);
     let at = (

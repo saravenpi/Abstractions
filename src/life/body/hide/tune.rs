@@ -20,6 +20,10 @@ pub const LIMB_BLEND: f32 = 0.25;
 /// Large, so the neck widens into the chest and the tail into the haunch.
 pub const ROOT_BLEND: f32 = 0.5;
 
+/// Blend radius of a mass of muscle or fat with the part it sits on, as a share of the smaller radius
+/// of the two. Large, so a shoulder, a haunch or a thigh runs into its part with no crease.
+pub const MASS_BLEND: f32 = 0.6;
+
 /// Thinnest a solid part is drawn, in cells of the grid: thinner ones would fall between samples.
 pub const THINNEST: f32 = 1.5;
 

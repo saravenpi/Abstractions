@@ -85,7 +85,6 @@ pub(super) fn legged(m: &mut Make, pairs: usize) {
             out: Vec3::X * splay,
             rank: rank as u8,
             shapes: [ShapeKind::Spike; 2],
-            drum: false,
         };
         legs(&mut m.kit, segment, &spec);
     }
@@ -129,7 +128,6 @@ fn hexapod(m: &mut Make) {
             out: Vec3::X * splay,
             rank: rank as u8,
             shapes: [ShapeKind::Taper, ShapeKind::Spike],
-            drum: false,
         };
         legs(&mut m.kit, torso, &spec);
     }

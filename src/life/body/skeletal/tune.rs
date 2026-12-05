@@ -11,7 +11,8 @@ mod limbs;
 use bevy::math::Vec3;
 
 pub use self::limbs::{
-    APART, BELLY, COLUMN, CURSOR, DEEP, LOWEST, Limbs, MAMMAL, REST, SIT, THIN, TRACK, UNDER,
+    APART, BELLY, BENT, COLUMN, CURSOR, DEEP, HEAVY, LOWEST, Limbs, MAMMAL, REST, SIT, THIN, TRACK,
+    UNDER,
 };
 
 /// Chest of the plain grazer, in body length scales: deeper than wide by a third, as the chest of a
@@ -140,16 +141,16 @@ pub const SPRAWLER_LOFT: &[[f32; 5]] = &[
     [0.90, 0.50, 0.60, -0.60, 0.42],
 ];
 
-/// Trunk of the long low weasel, a stoat or an otter: a long even tube, its back a little arched over
-/// the loin and its flank hardly tucked.
+/// Trunk of the long low weasel, a stoat or an otter: a long tube, its chest deeper than its loin, its
+/// back a little arched over the loin and its flank tucked before the hind legs.
 /// Each station is its place along the half length (-1 at the head end), its half width, its back line,
 /// its belly line and where it is widest, as `Station` gives them, unitless.
 pub const WEASEL_LOFT: &[[f32; 5]] = &[
-    [-0.90, 0.60, 0.60, -0.60, 0.50],
-    [-0.60, 0.90, 0.94, -0.96, 0.45],
-    [-0.15, 0.94, 0.96, -0.94, 0.48],
-    [0.30, 0.90, 1.00, -0.86, 0.50],
-    [0.66, 0.92, 0.94, -0.90, 0.50],
+    [-0.90, 0.60, 0.60, -0.62, 0.50],
+    [-0.60, 0.94, 0.96, -1.00, 0.42],
+    [-0.15, 0.92, 0.94, -0.92, 0.46],
+    [0.30, 0.82, 0.98, -0.74, 0.50],
+    [0.66, 0.90, 0.92, -0.84, 0.50],
     [0.90, 0.58, 0.60, -0.50, 0.50],
 ];
 

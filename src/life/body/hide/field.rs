@@ -8,7 +8,7 @@ use super::Grain;
 use super::blend::{share, smooth};
 use super::grid::{Grid, corner};
 use super::solid::Solid;
-use super::tune::{FAR_CELLS, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, THINNEST};
+use super::tune::{FAR_CELLS, MASS_BLEND, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, THINNEST};
 use crate::life::body::{Body, Locomotion, Mass, Part, PartKind, ShapeKind, frames};
 
 /// The solid parts of a body and the grid that samples them.
@@ -100,7 +100,8 @@ impl Field {
 }
 
 /// Returns the solids of the parts `picks` of `body` on a grid of cells `cell` metres wide, then the
-/// masses on them, each joined to the solid of its parent part with the blend radius of that joint.
+/// masses on them, each part joined to the solid of its parent part with the blend radius of that
+/// joint and each mass to its part with [`MASS_BLEND`].
 fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
     let at: Vec<(Vec3, Quat)> = frames(&body.parts);
     let thin = 0.5 * THINNEST * cell;
@@ -119,7 +120,11 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
         if let Some(p) = parent {
             let radius = solids[n].radius.min(solids[p].radius);
             solids[n].parent = Some(p);
-            solids[n].blend = share(solids[n].kind, solids[p].kind) * radius;
+            let joint = match solids[n].mass {
+                true => MASS_BLEND,
+                false => share(solids[n].kind, solids[p].kind),
+            };
+            solids[n].blend = joint * radius;
         }
     }
     solids

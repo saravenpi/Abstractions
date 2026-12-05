@@ -140,3 +140,21 @@ pub const COLUMN: Limbs = Limbs {
     span: (0.0, PACED),
     straight: 0.0,
 };
+
+/// Least hip to rest foot distance over the leg length of a heavy body, a rhinoceros, an elephant or
+/// a bear, unitless: it stands on columns held nearly straight, whatever its own mass. Under the 0.9
+/// a foot is moved out to for its lane. Design rule.
+pub const COLUMNAR: f32 = 0.88;
+
+/// Legs of a heavy mammal: a mammal's, held as straight as [`COLUMNAR`].
+pub const HEAVY: Limbs = Limbs {
+    socket: SHOULDER,
+    fore: (FORE, Knee::Back),
+    hind: (HIND, Knee::Forward),
+    span: (FAR, f32::MAX),
+    straight: COLUMNAR,
+};
+
+/// Most hip to rest foot distance over the leg length of a body on two legs, unitless: a bird or a
+/// theropod stands with its knee bent under its chest. Design rule.
+pub const BENT: f32 = 0.8;

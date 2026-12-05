@@ -1,6 +1,6 @@
 //! Legs that keep apart: over every grown walker at a walk and a run, straight and turning, on flat
 //! ground and up a slope, no two leg segments of one animal come closer than the sum of their radii
-//! where they show outside the body, and no foot crosses the midline. The thighs of one pair may meet.
+//! where they show outside the body, and no foot crosses the midline.
 
 use bevy::math::{Quat, Vec2, Vec3};
 
@@ -93,17 +93,12 @@ fn rods(body: &Body, motion: &Motion, pose: &[Placed], rods: &mut Vec<Rod>) {
 }
 
 /// Returns why the legs of `body` posed by `motion` are wrong, if they are: two segments of different
-/// legs closer than the sum of their radii, or a foot across the midline. The two thighs of one pair
-/// are left out: they are the haunches of the animal, flesh that its hide draws as one with the trunk,
-/// and on a heavy animal they meet under it.
+/// legs closer than the sum of their radii, or a foot across the midline.
 fn tangled(body: &Body, motion: &Motion, scratch: &mut Vec<Rod>) -> Option<String> {
     let pose = motion.pose(body);
     rods(body, motion, &pose, scratch);
-    let twins =
-        |a: &Rod, b: &Rod| a.4 == 0 && b.4 == 0 && body.legs[a.3].rank == body.legs[b.3].rank;
     for (i, a) in scratch.iter().enumerate() {
-        let others = scratch[i + 1..].iter().filter(|b| b.3 != a.3);
-        for b in others.filter(|b| !twins(a, b)) {
+        for b in scratch[i + 1..].iter().filter(|b| b.3 != a.3) {
             let gap = apart((a.0, a.1), (b.0, b.1));
             if gap < a.2 + b.2 {
                 return Some(format!(

@@ -60,7 +60,7 @@ pub const JOINTED: [Width; 3] = [
 /// hip. The forearm or the gaskin starts at 1.4 by 1.8 and narrows to its joint. The cannon is a thin
 /// round bone of 0.72: a third of the thigh from the side, as a horse's cannon is to its forearm and
 /// its gaskin (design rule after Cuyer).
-pub const UPRIGHT: [Width; 3] = [[2.2, 3.2, 0.55], [0.95, 1.8, 0.7], [0.72, 0.72, 0.9]];
+pub const UPRIGHT: [Width; 3] = [[2.2, 3.2, 0.55], [1.4, 1.8, 0.55], [0.72, 0.72, 0.9]];
 
 /// The bones of the leg of a biped, a running bird's or a theropod's. The thigh lies against the body,
 /// 2.5 radii wide and 3.4 from front to back. The shin is the drumstick: 1.7 by 2.2 at the knee,
@@ -100,7 +100,7 @@ pub const ROOTED: f32 = 2.6;
 /// The bones of a jointed leg, femur then tibia, and a foot that is never drawn: round, the femur two
 /// radii wide at the hip and narrowing to the knee, where the tibia takes over at the same width and
 /// narrows to a blunt tip a little over a quarter as wide as the hip.
-pub const SLENDER: [Width; 3] = [[2.0, 2.0, 0.7], [1.0, 1.0, 0.56], [0.56, 0.56, 0.6]];
+pub const SLENDER: [Width; 3] = [[2.0, 2.0, 0.7], [1.4, 1.4, 0.4], [0.56, 0.56, 0.6]];
 
 /// Arm length of a star walker over the body length scale, unitless.
 pub const STAR_LEG: f32 = 0.75;

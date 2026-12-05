@@ -1,15 +1,19 @@
 //! The colours of dug ground: the top takes, cell by cell, the colour the land has there, with the crater
-//! tint a chunk gives each triangle, and the ground under it is soil, then the stone of the planet.
+//! tint and the bared vein a chunk gives each triangle, and the ground under it is soil, then the stone
+//! of the planet.
 
 use std::sync::Arc;
 
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::brick::matter;
-use super::key::{RegionKey, dir};
+use super::key::{RegionKey, dir, point};
+use super::tune::CELL;
 use crate::world::colormap;
-use crate::world::digs::tinted;
+use crate::world::digs::{crater, veined};
 use crate::world::mesh::leaf_coord;
+use crate::world::rocks::Vein;
 use crate::world::shapes::srgb;
 use crate::world::{CHUNK_SIZE, Globe, Reading, Surface, Terrain};
 
@@ -91,21 +95,40 @@ fn top(
     lookup(rgb)
 }
 
+/// Returns the planet position of the middle of triangle `half` of 2 m cell `(i, j)` of region `key` of
+/// `globe`, on the dug ground `land` gives at metres from the low corner of the region: where a chunk
+/// reads the vein a crater lays bare on that triangle.
+fn bared(
+    globe: &Globe,
+    key: RegionKey,
+    land: &dyn Fn(f32, f32) -> f32,
+    (i, j, half): (usize, usize, usize),
+) -> DVec3 {
+    let third = (1 + half) as f32 / 3.0;
+    let (x, z) = ((i as f32 + third) * 2.0, (j as f32 + third) * 2.0);
+    let cells = Vec3::new(x, land(x, z), z) / CELL;
+    point(key, (globe.leaf_level(), globe.radius()), cells)
+}
+
 /// Paints region `key` of `globe` from the heights its leaf chunk draws, `land`, at metres from its low
-/// corner, and the crater depth at each 2 m vertex, `crater`. Each 2 m cell takes one colour for its
-/// two triangles, each tinted by the craters as a chunk tints it.
+/// corner, and the crater depth at each 2 m vertex, `dug`. Each 2 m cell takes one colour for its two
+/// triangles, each tinted by the craters and by the vein they lay bare as a chunk tints it.
 ///
 /// The colours are not read through the chunk mesher: its per-triangle colours fell one step of the
 /// colour lookup away from what the chunks draw on open ground, which showed as scattered triangles.
 pub fn paint(
     globe: &Arc<Globe>,
     key: RegionKey,
-    (land, crater): (&dyn Fn(f32, f32) -> f32, &dyn Fn(usize, usize) -> f32),
+    (land, dug): (&dyn Fn(f32, f32) -> f32, &dyn Fn(usize, usize) -> f32),
 ) -> Paint {
     let cells = (0..CELLS).flat_map(|i| (0..CELLS).map(move |j| (i, j)));
+    let vein = Vein::new(globe.record(), globe.seed());
     let tinted_pair = |(i, j): (usize, usize)| {
         let colour = top(globe, key, land, (i, j));
-        [0, 1].map(|half| tinted(colour, peak(crater, (i, j, half))))
+        [0, 1].map(|half| {
+            let middle = || bared(globe, key, land, (i, j, half));
+            crater(colour, peak(dug, (i, j, half)), &vein, middle)
+        })
     };
     let tops = cells.map(tinted_pair).collect();
     let way = dir(key, globe.leaf_level(), 64.0, 64.0);
@@ -139,8 +162,7 @@ impl Paint {
     /// Returns the colour lookup of dug ground of material `stuff` where a vein runs through it:
     /// `share` of the linear colour `tone` of its mineral mixed into the soil or the stone.
     pub fn veined(&self, stuff: u8, tone: [f32; 3], share: f32) -> [f32; 2] {
-        let from = self.bare[usize::from(stuff != matter::SOIL)];
-        let mixed = |i: usize| from[i] + (tone[i] - from[i]) * share;
-        colormap::uv([mixed(0), mixed(1), mixed(2), 1.0])
+        let [r, g, b, _] = self.bare[usize::from(stuff != matter::SOIL)];
+        veined([r, g, b], tone, share)
     }
 }

@@ -34,10 +34,9 @@ fn app(burden: Burden) -> (App, f32) {
     ground.put(record, thing, &mut pack);
     let laid = ground.pile.lying[0].clone();
     let mut app = App::new();
+    let step = TimeUpdateStrategy::ManualDuration(Duration::from_millis(16));
     app.add_plugins(MinimalPlugins)
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            16,
-        )))
+        .insert_resource(step)
         .insert_resource(ground)
         .insert_resource(pack)
         .insert_resource(burden)
@@ -50,6 +49,7 @@ fn app(burden: Burden) -> (App, f32) {
         id: laid.id,
         mass: laid.mass,
         name: "bone",
+        rise: 0.0,
     };
     let beside = Transform::from_xyz(1.0, -0.83, 0.0);
     app.world_mut().spawn((lies, beside));

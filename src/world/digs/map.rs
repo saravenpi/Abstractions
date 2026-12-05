@@ -9,7 +9,8 @@ use super::DigStamp;
 use super::tint::{apply_uv_tint, vertex_depths};
 use crate::universe::BodyId;
 use crate::world::mesh::{Frame, GRID_POINTS, Span};
-use crate::world::{CHUNK_SIZE, Terrain};
+use crate::world::rocks::Vein;
+use crate::world::{CHUNK_SIZE, Globe, Terrain};
 
 /// Maximum cumulative dig depth below original ground height, in metres.
 pub const MAX_DIG_DEPTH: f32 = 12.0;
@@ -116,10 +117,12 @@ impl Digs {
         touched
     }
 
-    /// Darkens triangle facets of `mesh` whose vertices lie inside dug craters on `planet`.
-    pub fn tint_mesh(&self, mesh: &mut Mesh, planet: BodyId, frame: &Frame, globe_radius: f64) {
-        if let Some(depths) = vertex_depths(&self.0, mesh, planet, frame, globe_radius) {
-            apply_uv_tint(mesh, &depths);
+    /// Darkens triangle facets of `mesh`, drawn in `frame`, whose vertices lie inside dug craters on
+    /// `planet`, the body of `globe`, and tints those that lay a vein bare with its colour.
+    pub fn tint_mesh(&self, mesh: &mut Mesh, planet: BodyId, frame: &Frame, globe: &Globe) {
+        if let Some(depths) = vertex_depths(&self.0, mesh, planet, frame, globe.radius()) {
+            let vein = Vein::new(globe.record(), globe.seed());
+            apply_uv_tint(mesh, &depths, (frame, &vein));
         }
     }
 }

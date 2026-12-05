@@ -12,7 +12,7 @@ use super::super::limit::{SEAM_WORDS, SHARED_WORDS, fill_words};
 use super::super::tier::{breaker, tool_tier};
 use super::super::tunnel::{shape, sunk};
 use super::super::{ore, striker};
-use super::survey::{Probe, chunks, survey};
+use super::survey::{Probe, Survey, heaps};
 use super::{DigMode, Digging, fill};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::Pack;
@@ -51,17 +51,20 @@ enum Outcome {
     Nothing,
     /// It may not be made, for this reason.
     Refused(String),
-    /// It writes this op into this region, removes so many cells and costs so many units of stone.
-    Dig((BodyId, RegionKey), Op, u32, u16),
+    /// It writes this op into this region, removes the cells of this survey and costs so many
+    /// units of stone.
+    Dig((BodyId, RegionKey), Op, Survey, u16),
 }
 
-/// Returns the ore a shaped dig with `held` that removes `removed` cells spills at `at`, of the
-/// `mineral` dug there, or nothing when it removes no ground.
-fn spilled(held: &Held, removed: u32, (at, mineral): (Vec3, Mineral)) -> Option<Spill> {
+/// Returns the heaps a shaped dig with `held` that removed the cells `found` spills at `at`: each
+/// stone it cut by the cells of it, and none when it removes no ground.
+fn spilled(held: &Held, found: &Survey, at: Vec3) -> impl Iterator<Item = Spill> + use<> {
     let (depth, want) = dig_power(breaker(held));
-    let count = chunks(want, removed, depth);
-    let stack = ore(mineral, count);
-    (count > 0).then_some(Spill { at, stack })
+    let stacks = heaps(want, depth, &found.stones).into_iter();
+    stacks.map(move |(mineral, count)| Spill {
+        at,
+        stack: ore(mineral, count),
+    })
 }
 
 /// Returns the sound of a blow of `tool` with `joules` on ground of `mineral` at `at`.
@@ -110,17 +113,13 @@ impl Shaping<'_> {
             dug,
             last,
         };
-        let cell = |at: IVec3| probe.cell(at);
-        let found = match mode {
-            DigMode::Level => survey(target.level_cells(), cell, tool_tier(held)),
-            _ => survey(target.block_cells(), cell, tool_tier(held)),
-        };
+        let found = probe.found(mode, &target, tool_tier(held));
         let cost = fill::units(found.filled);
         let lacking = || fill::lacking(&self.pack, cost);
         match found.refusal.clone().or_else(lacking) {
             Some(line) => Outcome::Refused(line),
             None if found.removed + found.filled == 0 => Outcome::Nothing,
-            None => Outcome::Dig(place, op, found.removed, cost),
+            None => Outcome::Dig(place, op, found, cost),
         }
     }
 
@@ -135,7 +134,7 @@ impl Shaping<'_> {
 
     /// Digs the block or levels the column the blow at `at` broke into: refuses it with the reason
     /// when it may not be made, else writes its op, takes the basalt of the fill from the pack, says
-    /// what it took and spills the ore of the ground removed.
+    /// what it took and spills the stone of each cell removed, a heap for each stone.
     pub(in super::super) fn dig(
         &mut self,
         at: Vec3,
@@ -155,9 +154,9 @@ impl Shaping<'_> {
             let why = (mineral, SHARED_WORDS.to_string());
             return reject_dig(at, why, blow, sounds, notice);
         };
-        let (place, op, removed, cost) =
+        let (place, op, found, cost) =
             match self.plan(pos, (globe, location.body, held), (digs, &*vox)) {
-                Outcome::Dig(place, op, removed, cost) => (place, op, removed, cost),
+                Outcome::Dig(place, op, found, cost) => (place, op, found, cost),
                 Outcome::Refused(line) => {
                     return reject_dig(at, (mineral, line), blow, sounds, notice);
                 }
@@ -171,7 +170,7 @@ impl Shaping<'_> {
             return reject_dig(at, (mineral, SEAM_WORDS.to_string()), blow, sounds, notice);
         }
         self.pay(cost);
-        spills.write_batch(spilled(held, removed, (at, mineral)));
+        spills.write_batch(spilled(held, &found, at));
         sounds.write(thud(at, mineral, blow));
         flings.write_batch(dig_clods(mineral, at, up(anchor, at)));
     }

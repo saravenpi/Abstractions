@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::super::dig::dig_power;
 use super::super::limit::{kept, refusal};
-use super::super::mode::Digging;
+use super::super::mode::Gauge;
 use super::super::strike::struck;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
@@ -72,6 +72,16 @@ fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -
     })
 }
 
+/// Returns what a blow of `held` at `at` meets on the ground of `scene`, with the blows the face
+/// takes in the mode of the dig and whether the last of them digs, as `gauge` reads them. Nothing
+/// when the dig is refused, there or anywhere a block or a level cut reaches.
+fn judged(at: Vec3, scene: &Scene, held: &Held, gauge: &Gauge) -> Option<(Met, (u8, bool))> {
+    let met = met(at, scene, held)?;
+    let ground = (&**scene.0.globe(), scene.1.body);
+    let blows = gauge.judged(held, ground, &scene.3, (met.at, met.need))?;
+    Some((met, blows))
+}
+
 /// Returns the sound of a blow of `held` on the face `met` at `at`, on a world of `place`.
 fn contact(at: Vec3, met: &Met, held: &Held, place: &Place) -> Impact {
     let (tool, joules) = striker(held, place);
@@ -98,11 +108,12 @@ type Told<'w> = (
 
 /// Judges every blow that landed on a face of the ground: a dig the pick may not make goes on to be
 /// refused; else the face cracks and sounds, and the blow that breaks it goes on as a dig. The mode
-/// of the dig says how many blows that takes: a level dig acts at each blow.
+/// of the dig says how many blows that takes, see [`Gauge::judged`]: a block or a level cut takes
+/// those of the hardest stone it removes.
 pub(crate) fn face(
     (mut cursor, mut landed): (Local<MessageCursor<Foraged>>, Local<Vec<Vec3>>),
     mut foraged: ResMut<Messages<Foraged>>,
-    (scene, held, digging): (Scene, Res<Held>, Res<Digging>),
+    (scene, held, gauge): (Scene, Res<Held>, Gauge),
     (mut crack, mut hewn, mut sounds): Told,
 ) {
     landed.clear();
@@ -117,11 +128,10 @@ pub(crate) fn face(
             target: HarvestTarget::Ground,
             at,
         };
-        let Some(met) = met(at, &scene, &held) else {
+        let Some((met, (need, digs))) = judged(at, &scene, &held, &gauge) else {
             foraged.write(dig);
             continue;
         };
-        let (need, digs) = digging.judged(digging.of(&held), met.need);
         let broke = crack.strike((Spot::Face, met.at), need);
         hewn.write(Hewn {
             at,

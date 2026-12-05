@@ -57,12 +57,15 @@ pub(super) fn charger(m: &mut Make) {
 
 /// Builds an apex theropod predator: a heavy-jawed biped on muscular three-bone legs with a long
 /// balancing tail and, on some, a sail along the back. It has no forelimbs: the pair of spikes that
-/// stood for them left the chest like thorns.
+/// stood for them left the chest like thorns. Its first leg joint points back: with the knee forward
+/// its leg went straight at a sprint up a steep slope and the knee flipped
+/// (`fauna::motion::tests_legs::grown_legs_keep_their_lengths_and_knees`).
 pub(super) fn theropod(m: &mut Make) {
     let s = m.t.size;
     let leg = 0.76 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.36, 0.4 * m.t.hide, 0.72 / m.t.round) * s * m.t.round;
-    let torso = biped(m, extent, (leg, [0.35, 0.39, 0.26], 0.065 * s * m.t.thick));
+    let bones = (leg, [0.35, 0.39, 0.26], 0.065 * s * m.t.thick);
+    let torso = biped(m, extent, bones, Knee::Back);
     let trunk = draw(m, [1, 0, 1, 0]);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.28 * extent.y, -0.42 * extent.z);

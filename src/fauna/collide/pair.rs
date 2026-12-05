@@ -31,7 +31,7 @@ fn between((a, p): (&Actor, Rod), (b, q): (&Actor, Rod), up: DVec3) -> (DVec3, f
 fn contact(a: (&Actor, Rod), b: (&Actor, Rod), up: DVec3, share: f64) -> Option<(DVec3, f64)> {
     let (away, dist) = between(a, b, up);
     let reach = f64::from(a.1.2 + b.1.2);
-    (dist < reach).then(|| (away, (reach - dist) * share))
+    (dist < reach).then_some((away, (reach - dist) * share))
 }
 
 /// Returns the deepest contact of `a` and `b` under the unit `up`: trunk to trunk in full, trunk to

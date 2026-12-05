@@ -109,15 +109,18 @@ pub fn zoo(seed: u64, shots: Option<PathBuf>) -> (Zoo, Vec<Species>) {
     (zoo, species)
 }
 
+/// The stores of plain materials, images and skin binds the zoo draws with.
+type Stores<'w> = (
+    ResMut<'w, Assets<StandardMaterial>>,
+    ResMut<'w, Assets<Image>>,
+    ResMut<'w, Assets<SkinnedMeshInverseBindposes>>,
+);
+
 /// Spawns the ground, the lights, the camera, the label and one entity per drawn part.
 pub fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
-    (mut materials, mut images, mut binds): (
-        ResMut<Assets<StandardMaterial>>,
-        ResMut<Assets<Image>>,
-        ResMut<Assets<SkinnedMeshInverseBindposes>>,
-    ),
+    (mut materials, mut images, mut binds): Stores,
     (mut hides, mut tufts): (ResMut<Assets<HideMaterial>>, ResMut<Assets<TuftMaterial>>),
     mut zoo: ResMut<Zoo>,
     species: Res<Kinds>,

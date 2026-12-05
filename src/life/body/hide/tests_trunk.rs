@@ -117,11 +117,11 @@ fn a_body_without_a_loft_keeps_its_plain_solids() {
         ..body.clone()
     };
     let at = frames(&plain.parts);
-    for i in 0..plain.parts.len() {
-        let old = Solid::of(&plain.parts[i], i as u8, at[i], THIN);
-        assert_eq!(Solid::grown(&plain, i, at[i], THIN), old, "part {i}");
+    for (i, &frame) in at.iter().enumerate() {
+        let old = Solid::of(&plain.parts[i], i as u8, frame, THIN);
+        assert_eq!(Solid::grown(&plain, i, frame, THIN), old, "part {i}");
         assert_eq!(
-            Solid::grown(&body, i, at[i], THIN) == old,
+            Solid::grown(&body, i, frame, THIN) == old,
             i > 0,
             "part {i}"
         );

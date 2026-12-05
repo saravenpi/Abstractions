@@ -9,7 +9,6 @@ use bevy::ui::{ComputedNode, UiGlobalTransform};
 
 use super::frame::FactsBody;
 use super::keys::{Facts, PageHint};
-use crate::computer::Typing;
 
 /// A row of the facts: its top and its bottom under the top of the facts, in logical pixels.
 pub type Span = (f32, f32);
@@ -82,11 +81,10 @@ fn measure<'a>((bodies, rows): &'a Laid, spans: &mut Vec<Span>) -> Option<&'a Ch
     Some(children)
 }
 
-/// Turns the page of the facts on Page Up and Page Down, unless a search or a name is typed
-/// or was just ended, to the top of a row and inside what the facts can scroll.
+/// Turns the page of the facts on Page Up and Page Down, to the top of a row and inside what
+/// the facts can scroll. It runs only while nothing is typed, see [`crate::map::not_typing`].
 pub(super) fn turn(
     keys: Res<ButtonInput<KeyCode>>,
-    typing: Res<Typing>,
     mut views: Query<(&ComputedNode, &mut ScrollPosition), With<Facts>>,
     laid: Laid,
     mut spans: Local<Vec<Span>>,
@@ -95,9 +93,6 @@ pub(super) fn turn(
     let (Some((_, down)), Ok((view, mut scroll))) = (pressed, views.single_mut()) else {
         return;
     };
-    if !typing.is_off() || typing.is_changed() {
-        return;
-    }
     measure(&laid, &mut spans);
     let scale = view.inverse_scale_factor;
     let (offset, height) = (view.scroll_position.y * scale, view.size().y * scale);

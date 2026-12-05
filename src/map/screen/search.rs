@@ -123,9 +123,10 @@ pub(super) fn show_search(
 }
 
 /// Ends any typing and clears the search, so neither outlives the screen: the keys of the
-/// game work again once it closes, and Escape closes it once it opens again.
+/// game work again once it closes, and Escape closes it once it opens again. Typing already
+/// off is not written, so the keys of the map do not stand down a frame for nothing.
 pub(super) fn stop_typing(mut typing: ResMut<Typing>, mut board: ResMut<Board>) {
-    *typing = Typing::Off;
+    typing.set_if_neq(Typing::Off);
     if !board.filter.is_empty() {
         (board.filter, board.stale) = (String::new(), true);
     }

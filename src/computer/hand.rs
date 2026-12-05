@@ -65,11 +65,9 @@ pub fn swipe(scroll: &AccumulatedMouseScroll) -> Vec2 {
     }
 }
 
-/// Returns the notches the zoom keys held turn in `dt` seconds, unless something is typed.
-pub fn zoom_keys(keys: &ButtonInput<KeyCode>, free: bool, dt: f32) -> f32 {
-    let held = ZOOM_KEYS
-        .iter()
-        .filter(|(key, _)| free && keys.pressed(*key));
+/// Returns the notches the zoom keys held turn in `dt` seconds.
+pub fn zoom_keys(keys: &ButtonInput<KeyCode>, dt: f32) -> f32 {
+    let held = ZOOM_KEYS.iter().filter(|(key, _)| keys.pressed(*key));
     held.map(|(_, way)| way).sum::<f32>() * KEY_ZOOM * dt
 }
 

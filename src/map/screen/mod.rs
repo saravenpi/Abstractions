@@ -48,6 +48,7 @@ use self::search::SearchBox;
 use self::tabs::TabButton;
 use crate::computer::{Computer, Input, Typing};
 use crate::map::level::{Level, charting};
+use crate::map::not_typing;
 use crate::menus::MarkerSet;
 
 /// The parts of a button of the screen that say what it does.
@@ -93,18 +94,20 @@ fn settle(mut doer: Doer) {
     doer.settle();
 }
 
-/// The systems that read the pointer and the keys, in the order they act.
+/// The systems that read the pointer and the keys, in the order they act. The search reads
+/// every key first; the keys of the map run only while nothing is typed.
 fn input() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     let chart = (
         diagram::place,
         diagram::pointer::aim,
         diagram::pointer::press,
         diagram::pointer::view,
+        diagram::pointer::view_keys.run_if(not_typing),
     );
     (
         search::type_filter,
-        keys::keys,
-        paging::turn,
+        keys::keys.run_if(not_typing),
+        paging::turn.run_if(not_typing),
         chart.chain().run_if(charting),
         settle,
         list::hover,

@@ -27,11 +27,13 @@ impl Sort {
     }
 }
 
-/// Adds the letters of `text` to `filter`, up to [`FILTER_CHARS`], and returns true when the
-/// filter grew. Anything that is not a letter is left out, so digits stay free for other keys.
+/// Adds the printable characters of `text` to `filter`, letters, digits, spaces and signs, up
+/// to [`FILTER_CHARS`], and returns true when the filter grew. Control characters, as a Tab or
+/// a Backspace sends, are left out. The keys of the map stand down while the search is typed,
+/// so no character is kept back for them.
 pub fn type_into(filter: &mut String, text: &str) -> bool {
     let room = FILTER_CHARS.saturating_sub(filter.chars().count());
-    let letters = text.chars().filter(|c| c.is_alphabetic()).take(room);
+    let letters = text.chars().filter(|c| !c.is_control()).take(room);
     let before = filter.len();
     filter.extend(letters.flat_map(char::to_lowercase));
     filter.len() > before

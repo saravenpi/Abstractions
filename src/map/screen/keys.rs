@@ -78,17 +78,14 @@ fn turn(keys: &ButtonInput<KeyCode>, doer: &mut Doer) {
     }
 }
 
-/// Runs the keys of the map, unless a search or a name is typed or was just ended: the key
-/// that ends it is not also a key of the map. Escape goes back while there is a level to go
-/// back to; with none, it closes the map.
+/// Runs the keys of the map. It runs only while nothing is typed, see
+/// [`crate::map::not_typing`]. Escape goes back while there is a level to go back to; with
+/// none, it closes the map.
 pub(super) fn keys(
     keys: Res<ButtonInput<KeyCode>>,
     settings: Option<Res<Persistent<Settings>>>,
     mut doer: Doer,
 ) {
-    if !doer.typing.is_off() || doer.typing.is_changed() {
-        return;
-    }
     let by: isize = pressed(&keys, &MOVES);
     if by != 0 {
         doer.step(by);

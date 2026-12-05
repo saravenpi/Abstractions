@@ -8,8 +8,8 @@ use bevy::ui::RelativeCursorPosition;
 
 use super::spots::hit;
 use crate::computer::{
-    DOUBLE_CLICK, Hand, KEY_SPEED, Lens, RESET_KEY, SIZE, SLOP, Typing, ZOOM_STEP, keyed, swipe,
-    to_map, turn, zoom_keys,
+    DOUBLE_CLICK, Hand, KEY_SPEED, Lens, RESET_KEY, SIZE, SLOP, ZOOM_STEP, keyed, swipe, to_map,
+    turn, zoom_keys,
 };
 use crate::map::screen::actions::Doer;
 use crate::map::screen::desk::{Desk, Scope};
@@ -106,14 +106,11 @@ pub fn press(
     drag(&buttons, time.elapsed_secs(), &mut doer);
 }
 
-/// What the view keys read: the scroll, the pinch, the keys, the time and the typing.
-type Scroll<'w> = (
-    Res<'w, AccumulatedMouseScroll>,
-    Res<'w, Hand>,
-    Res<'w, ButtonInput<KeyCode>>,
-    Res<'w, Time>,
-    Res<'w, Typing>,
-);
+/// What the wheel reads: the scroll and the pinch.
+type Scroll<'w> = (Res<'w, AccumulatedMouseScroll>, Res<'w, Hand>);
+
+/// What the view keys read: the keys and the time.
+type Keys<'w> = (Res<'w, ButtonInput<KeyCode>>, Res<'w, Time>);
 
 /// What the hands ask of the view in one frame.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -149,25 +146,39 @@ pub fn moved(lens: Lens, moves: Moves) -> Lens {
     next
 }
 
-/// Zooms around the pointer with the wheel and a pinch and around the middle with the zoom
-/// keys, pans with a swipe of two fingers and with the pan keys, and shows the whole diagram
-/// again on the reset key. The wheel and the swipe count only over the map, and the keys
-/// only while nothing is typed.
-pub fn view((scroll, hand, keys, time, typing): Scroll, mut scope: ResMut<Scope>) {
-    let free = typing.is_off();
-    let over = f32::from(u8::from(scope.over));
-    let held = [Vec2::ZERO, keyed(&keys)][usize::from(free)];
-    let moves = Moves {
-        wheel: hand.notches(turn(&scroll) * over) * over,
-        keys: zoom_keys(&keys, free, time.delta_secs()),
-        pan: to_map(swipe(&scroll) * over, scope.side) + held * KEY_SPEED * time.delta_secs(),
-        at: to_map(scope.at, scope.side),
-        reset: free && keys.just_pressed(RESET_KEY),
-    };
+/// Moves the view of `scope` by one frame of `moves`, and leaves it unchanged when they move
+/// nothing.
+fn apply(scope: &mut Scope, moves: Moves) {
     let lens = moved(scope.lens, moves);
     if scope.lens != lens {
         scope.lens = lens;
     }
+}
+
+/// Zooms around the pointer with the wheel and a pinch and pans with a swipe of two fingers,
+/// both only over the map.
+pub fn view((scroll, hand): Scroll, mut scope: ResMut<Scope>) {
+    let over = f32::from(u8::from(scope.over));
+    let moves = Moves {
+        wheel: hand.notches(turn(&scroll) * over) * over,
+        pan: to_map(swipe(&scroll) * over, scope.side),
+        at: to_map(scope.at, scope.side),
+        ..default()
+    };
+    apply(&mut scope, moves);
+}
+
+/// Zooms around the middle with the zoom keys, pans with the pan keys and shows the whole
+/// diagram again on the reset key. It runs only while nothing is typed, see
+/// [`crate::map::not_typing`].
+pub fn view_keys((keys, time): Keys, mut scope: ResMut<Scope>) {
+    let moves = Moves {
+        keys: zoom_keys(&keys, time.delta_secs()),
+        pan: keyed(&keys) * KEY_SPEED * time.delta_secs(),
+        reset: keys.just_pressed(RESET_KEY),
+        ..default()
+    };
+    apply(&mut scope, moves);
 }
 
 #[cfg(test)]

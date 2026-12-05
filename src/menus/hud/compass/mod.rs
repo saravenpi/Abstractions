@@ -185,7 +185,7 @@ pub(super) fn bar() -> impl Bundle {
         Node {
             position_type: PositionType::Absolute,
             width: percent(100),
-            top: px(theme::EDGE),
+            top: px(theme::HUD_EDGE),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Center,
             ..default()

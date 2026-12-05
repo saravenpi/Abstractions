@@ -23,7 +23,7 @@ use crate::ui::{METER, Role, text, theme};
 pub(super) const WIDTH: f32 = theme::span(6);
 
 /// Distance from the top of the screen to the name, in pixels: under the compass and its line.
-pub(super) const TOP: f32 = theme::EDGE + compass::HEIGHT + theme::S2;
+pub(super) const TOP: f32 = theme::HUD_EDGE + compass::HEIGHT + theme::S2;
 
 /// Returns the boss life bar, hidden until a boss is near: a column centred on the screen that
 /// is [`WIDTH`] wide whatever the name. A name longer than the meter runs past it on both sides.

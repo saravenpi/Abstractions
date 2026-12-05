@@ -138,8 +138,8 @@ fn the_corner_sits_under_the_instruments() {
     let column = world.get::<Node>(stack).expect("the stack node");
     assert_eq!(world.get::<Children>(stack).map(|kids| kids.len()), Some(2));
     assert_eq!(column.flex_direction, FlexDirection::Column);
-    assert_eq!(column.left, px(theme::EDGE));
-    assert_eq!(column.bottom, px(theme::EDGE));
+    assert_eq!(column.left, px(theme::HUD_EDGE));
+    assert_eq!(column.bottom, px(theme::HUD_EDGE));
 }
 
 /// No node of the corner has a border, a padding or a rounded corner, every position and size

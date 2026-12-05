@@ -21,7 +21,7 @@ const FOV: f32 = 1.3;
 /// pixels, measured from the layout itself: the compass, the hotbar, the prompt row, the place
 /// strip, the minimap and, while `seated`, the instruments.
 fn elements(screen: Vec2, seated: bool) -> Vec<Rect> {
-    let (mid, edge) = (screen.x * 0.5, theme::EDGE);
+    let (mid, edge) = (screen.x * 0.5, theme::HUD_EDGE);
     let bar = (6.0 * SIDE + 5.0 * theme::S2) * 0.5;
     let floor = screen.y - edge;
     let map = (screen.y * widget::SIDE / 1080.0).clamp(widget::LIMITS.0, widget::LIMITS.1);

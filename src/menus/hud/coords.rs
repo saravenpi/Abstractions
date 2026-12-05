@@ -24,8 +24,8 @@ pub(super) fn corner() -> impl Bundle {
     (
         Node {
             position_type: PositionType::Absolute,
-            top: px(theme::EDGE),
-            left: px(theme::EDGE),
+            top: px(theme::HUD_EDGE),
+            left: px(theme::HUD_EDGE),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::Stretch,
             ..default()

@@ -12,7 +12,7 @@ use crate::ui::{METER, Role, theme};
 const _: () = assert!(TOP % 4.0 == 0.0 && WIDTH % 4.0 == 0.0);
 
 /// The bar stands below the compass.
-const _: () = assert!(TOP >= theme::EDGE + crate::menus::hud::compass::HEIGHT);
+const _: () = assert!(TOP >= theme::HUD_EDGE + crate::menus::hud::compass::HEIGHT);
 
 /// Returns the size in pixels, the colour and the words of the one text marked `T`.
 fn written<T: Component>(world: &mut World) -> (f32, Color, String) {

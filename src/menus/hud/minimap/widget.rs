@@ -162,8 +162,8 @@ pub fn frame() -> impl Bundle {
         gate(Element::Minimap),
         Node {
             position_type: PositionType::Absolute,
-            top: px(theme::EDGE),
-            right: px(theme::EDGE),
+            top: px(theme::HUD_EDGE),
+            right: px(theme::HUD_EDGE),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::FlexEnd,
             ..default()

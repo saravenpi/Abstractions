@@ -67,7 +67,7 @@ fn spawn(mut commands: Commands) {
     let node = Node {
         position_type: PositionType::Absolute,
         top: px(theme::S6 * 2.0),
-        left: px(theme::EDGE),
+        left: px(theme::HUD_EDGE),
         ..default()
     };
     let words = text("", Role::Small, theme::TEXT);

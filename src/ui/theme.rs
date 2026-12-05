@@ -103,8 +103,11 @@ pub const ROW_COMPACT: f32 = 28.0;
 pub const ROW_TALL: f32 = S6;
 /// Height of a list row that shows a body line with a small line under it, with [`S2`] above and below.
 pub const ROW_PAIR: f32 = LINE_BODY + LINE_SMALL + 2.0 * S2;
-/// Distance from the screen edge to every panel, corner text and the prompt line: [`S5`].
+/// Distance from the screen edge to every panel and full screen: [`S5`].
 pub const EDGE: f32 = S5;
+/// Distance from the screen edge to every element of the in-game HUD, under an `OverWorld` root:
+/// [`S3`]. The HUD hugs the edges closer than the panels do, so it covers less of the world.
+pub const HUD_EDGE: f32 = S3;
 /// Thickness of thin rules drawn as filled nodes. Not a border.
 pub const LINE: f32 = 1.0;
 

@@ -25,9 +25,9 @@ const PROMPT: f32 = 36.0;
 /// from the sides by the edge margin, under the compass row, above the prompt and the hotbar,
 /// each with the room of the arrow or of the words.
 pub fn safe(screen: Vec2) -> Rect {
-    let side = theme::EDGE + ARROW_REACH + theme::ICON * 0.5 + theme::S1 * 0.5;
-    let top = theme::EDGE + HEIGHT + theme::S2 + HALF.1;
-    let below = theme::EDGE + hotbar::SIDE + theme::S2 + PROMPT + theme::S2 + HALF.1;
+    let side = theme::HUD_EDGE + ARROW_REACH + theme::ICON * 0.5 + theme::S1 * 0.5;
+    let top = theme::HUD_EDGE + HEIGHT + theme::S2 + HALF.1;
+    let below = theme::HUD_EDGE + hotbar::SIDE + theme::S2 + PROMPT + theme::S2 + HALF.1;
     let (min, max) = (Vec2::new(side, top), screen - Vec2::new(side, below));
     Rect::from_corners(min, max.max(min))
 }
@@ -36,7 +36,7 @@ pub fn safe(screen: Vec2) -> Rect {
 /// top left, the minimap and its caption top right and, while `seated`, the instruments bottom
 /// left.
 pub fn corners(screen: Vec2, seated: bool) -> [Rect; 3] {
-    let gap = theme::EDGE + theme::S2;
+    let gap = theme::HUD_EDGE + theme::S2;
     let map = (screen.y * widget::SIDE / 1080.0).clamp(widget::LIMITS.0, widget::LIMITS.1);
     let deck = DECK * f32::from(u8::from(seated));
     [

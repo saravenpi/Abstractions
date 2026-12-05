@@ -88,12 +88,12 @@ fn no_hud_element_pads_its_text() {
     }
 }
 
-/// Each corner element starts on the edge margin: the place lines top left, the compass at the
+/// Each corner element starts on the HUD edge margin: the place lines top left, the compass at the
 /// top, the minimap top right and the instruments with the frame rows bottom left.
 #[test]
 fn hud_elements_sit_on_the_edge_margin() {
     let mut app = hud();
-    let edge = px(theme::EDGE);
+    let edge = px(theme::HUD_EDGE);
     let place = parent::<Coords>(&mut app);
     assert_eq!((place.left, place.top), (edge, edge));
     let stack = parent::<Instruments>(&mut app);

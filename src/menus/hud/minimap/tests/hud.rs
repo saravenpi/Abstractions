@@ -38,7 +38,7 @@ fn hud_shown(app: &mut App) -> bool {
 fn the_minimap_is_a_square_of_the_hud() {
     let mut app = app("square");
     let frame = part(&mut app, Part::Frame);
-    let (margin, side) = (px(theme::EDGE), Val::Vh(100.0 * SIDE / 1080.0));
+    let (margin, side) = (px(theme::HUD_EDGE), Val::Vh(100.0 * SIDE / 1080.0));
     assert_eq!((frame.top, frame.right), (margin, margin));
     assert_eq!(frame.padding, UiRect::ZERO);
     let picture = square(&mut app);

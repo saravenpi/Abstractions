@@ -35,7 +35,7 @@ pub type Row = (String, bool);
 pub(super) fn block() -> impl Bundle {
     let node = Node {
         position_type: PositionType::Absolute,
-        left: px(theme::EDGE),
+        left: px(theme::HUD_EDGE),
         top: px(TOP + BELOW_QUEST),
         width: px(WIDTH),
         flex_direction: FlexDirection::Column,

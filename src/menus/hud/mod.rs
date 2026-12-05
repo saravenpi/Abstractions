@@ -3,7 +3,7 @@
 //! minimap and the markers over the world. Everything hides behind menus and the computer.
 //!
 //! What shows is one rule: `context::shown` maps where the player is to the elements that
-//! mean something there, and every element asks it. One edge margin, `theme::EDGE`, frames
+//! mean something there, and every element asks it. One edge margin, `theme::HUD_EDGE`, frames
 //! the screen: top left the place, top centre the compass, top right the minimap, bottom left
 //! the instruments and frame, bottom centre the prompt line, the toasts at the right edge above
 //! it. Nothing but a toast lies on a fill: texts and icons carry the HUD shadow of `ui::shade`.
@@ -98,8 +98,8 @@ fn stack() -> impl Bundle {
     (
         Node {
             position_type: PositionType::Absolute,
-            left: px(theme::EDGE),
-            bottom: px(theme::EDGE),
+            left: px(theme::HUD_EDGE),
+            bottom: px(theme::HUD_EDGE),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::FlexStart,
             row_gap: px(theme::S2),

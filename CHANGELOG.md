@@ -72,6 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 - Getting hit sounds like the robot: a short clank of its plate and a servo that stutters, louder the more the blow took, muffled and heavy for a hard blow. A burst of blows sounds once. It replaces the thin ping of a blow on a robot.
 - The minimap has rounded corners. Its ground, which turns with you, is cut to them, and the marks waiting on its rim sit a little further in so none is cut at a corner.
+- The HUD sits closer to the screen edges: 16 pixels from the edge at 720p instead of 32, so it covers less of the world. Menus and full screens keep their margins.
 
 ### Fixed
 

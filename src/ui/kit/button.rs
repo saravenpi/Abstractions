@@ -111,3 +111,10 @@ pub fn icon_button(symbol: Icon, tip: &'static str, skin: Skin) -> impl Bundle {
     let round = (frame(), skin, Primary(skin.primary()), node);
     (round, Tip(tip), children![icon(symbol, skin.tone())])
 }
+
+/// A pointer button with a picture and a name and no key cap, for a screen that keeps its key
+/// hints to one line at the bottom. It takes no keyboard focus.
+pub fn pill_button(symbol: impl Into<Option<Icon>>, content: &str, skin: Skin) -> impl Bundle {
+    let words = face(symbol.into(), content, Role::Small, skin);
+    (pill(skin, CONTROL), children![words])
+}

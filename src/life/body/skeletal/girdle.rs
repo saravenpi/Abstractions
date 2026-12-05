@@ -14,7 +14,9 @@ use super::super::leg::{LANE, LegSpec, set, stance};
 use super::super::make::Make;
 use super::super::sink::depth;
 use super::super::{Knee, Part, ShapeKind};
-use super::tune::{APART, BELLY, DEEP, LOWEST, Limbs, REST, SIT, THIN, TRACK, UNDER};
+use super::tune::{
+    APART, BELLY, BROAD, DEEP, LOWEST, Limbs, REST, SIT, SLIM, SNUG, SPREAD, THIN, TRACK, UNDER,
+};
 
 /// Tries of the search that moves a hip in from the side of the drawn torso.
 const STEPS: u32 = 24;
@@ -70,7 +72,8 @@ fn bows(limbs: &Limbs, stand: (f32, f32)) -> Option<f32> {
 
 /// Returns the hip `at` in the frame of `body`, moved in from the side until it lies [`DEEP`] thigh
 /// radii `radius` inside the trunk the hide draws, the loft of the body in `m` when it has one, and
-/// inside the plain torso and its faceted shape, which the far meshes draw. It keeps its height and its place along the body.
+/// inside the plain torso and its faceted shape, which the far meshes draw. It keeps its height and
+/// its place along the body.
 pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
     let half = 0.5 * body.size;
     let section = girth(body, m.kit.body.trunk.as_ref(), at.z / half.z.max(1e-4));
@@ -85,6 +88,33 @@ pub(super) fn seated(m: &Make, body: &Part, at: Vec3, radius: f32) -> Vec3 {
         x *= 0.9;
     }
     at.with_x(x)
+}
+
+/// Returns `body` widened until each hip of the sockets `side`, seated for a thigh of radius
+/// `radius`, lies [`SPREAD`] thigh radii from the midline, or until the trunk is [`BROAD`] of its
+/// depth wide, and the thigh radius the widened trunk seats [`SNUG`] radii out, down to [`SLIM`] of
+/// `radius`. A trunk wide enough is returned as it is, with `radius`.
+fn widened(m: &Make, body: Part, side: Vec3, radius: f32) -> (Part, f32) {
+    let least = |body: &Part, side: Vec3, radius: f32| {
+        [-1.0, 1.0]
+            .map(|z| seated(m, body, side * Vec3::new(1.0, 1.0, z), radius).x)
+            .into_iter()
+            .fold(f32::INFINITY, f32::min)
+    };
+    let x = least(&body, side, radius);
+    let scale = ((SPREAD + DEEP) * radius / (x + DEEP * radius).max(1e-4)).max(1.0);
+    let wide = (scale * body.size.x)
+        .min(BROAD * body.size.y)
+        .max(body.size.x);
+    let side = side * Vec3::new(wide / body.size.x, 1.0, 1.0);
+    let body = Part {
+        size: body.size.with_x(wide),
+        ..body
+    };
+    let fit = radius
+        .min(least(&body, side, radius) / SNUG)
+        .max(SLIM * radius);
+    (body, fit)
 }
 
 /// Hangs the fore and the hind pair of legs of `limbs` on `torso`, the part `body`, from the sockets
@@ -140,16 +170,12 @@ pub(super) fn four(
         ..body
     };
     let drop = lowered(m, &body, (height, leg), limbs, reach);
-    let side = Vec3::new(limbs.socket.x * body.size.x, -drop, reach);
+    let side = |body: &Part| Vec3::new(limbs.socket.x * body.size.x, -drop, reach);
+    let fit = |b: f32| radius.min((2.0 * reach - b) / APART).max(THIN * radius);
+    let radius = bent.map_or(radius, fit);
+    let (body, radius) = widened(m, body, side(&body), radius);
     let torso = m.kit.add(None, body.at(Vec3::Y * (height + drop)));
     let room = ((REST * leg).powi(2) - height * height).max(0.0).sqrt();
-    let fit = |b: f32| radius.min((2.0 * reach - b) / APART).max(THIN * radius);
-    hang(
-        m,
-        (torso, &body),
-        side,
-        limbs,
-        (leg, bent.map_or(radius, fit), room),
-    );
+    hang(m, (torso, &body), side(&body), limbs, (leg, radius, room));
     (torso, body.size)
 }

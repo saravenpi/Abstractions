@@ -89,6 +89,24 @@ pub const TRACK: f32 = 1.0;
 /// thigh, so the rest of the thigh stands out of the trunk as the shoulder or the haunch.
 pub const DEEP: f32 = 0.3;
 
+/// Least distance of a hip from the midline, in thigh radii: a trunk too narrow at its hips to seat
+/// them that far out is widened, so the two thighs of a pair do not grow out of the body into each
+/// other. A heavy body on thick columns had its hips moved in to half a radius and its thighs met.
+pub const SPREAD: f32 = 1.0;
+
+/// Widest a trunk is widened for its hips, over its depth, unitless: a four-legged chest stays deeper
+/// than wide.
+pub const BROAD: f32 = 0.97;
+
+/// Least distance of a hip from the midline, in thigh radii, once its trunk is as broad as it may be:
+/// a thigh that would still grow into its twin is thinned to it, down to [`SLIM`] of its radius.
+/// Design rule.
+pub const SNUG: f32 = 0.7;
+
+/// Least thigh radius a thigh thinned to fit its twin keeps, over its plain radius, unitless: thinner,
+/// the legs of a heavy world came out thinner than those of a light one.
+pub const SLIM: f32 = 0.85;
+
 /// Longest hip to rest foot distance over the leg length a hind foot is moved out to for its track,
 /// unitless: inside the 0.9 a foot is moved out to for its lane.
 pub const REST: f32 = 0.88;

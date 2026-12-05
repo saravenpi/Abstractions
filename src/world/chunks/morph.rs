@@ -17,6 +17,7 @@ use bevy::prelude::*;
 
 use super::Chunks;
 use super::blend;
+use super::budget::{Budget, COVERED};
 use super::grow::path_of;
 use super::nodes::Node;
 use super::reach::Reach;
@@ -110,12 +111,14 @@ fn advance(node: &mut Node, wanted: f32, delta: f32, drawn: &mut Morphed) -> boo
 /// nothing is worked out again until the focus moves by [`STILL`] metres or a node appears, goes,
 /// splits or merges. A leaf with a detail chunk goes to its own shape, the shape the chunk shows
 /// first. A node on the screen that comes to rest in its own shape asks the draw cut to look again:
-/// its children, or its detail chunk, may now take its place.
+/// its children, or its detail chunk, may now take its place. Behind the loading or the boot screen,
+/// with the [`COVERED`] budget, nothing shows, so every morph lands at once and the ground settles
+/// without waiting a morph for each level.
 pub fn morph(
     mut commands: Commands,
     mut chunks: ResMut<Chunks>,
     scene: Scene,
-    (terrain, reach): (Res<Terrain>, Option<Res<Reach>>),
+    (terrain, reach, budget): (Res<Terrain>, Option<Res<Reach>>, Option<Res<Budget>>),
     mut drawn: Morphed,
 ) {
     let Some(at) = scene.at().filter(|_| !chunks.far.active()) else {
@@ -127,7 +130,8 @@ pub fn morph(
     }
     let reach = reach.as_deref().copied().unwrap_or(Reach::of(None));
     let path = path_of(&chunks, &terrain, at, &reach);
-    let delta = scene.delta() as f32;
+    let covered = budget.is_none_or(|budget| budget.0 == COVERED);
+    let delta = [scene.delta() as f32, f32::INFINITY][usize::from(covered)];
     let chunks = &mut *chunks;
     let (tree, mut rested, mut landed) = (&chunks.tree, true, false);
     for (id, node) in chunks.nodes.live.iter_mut() {

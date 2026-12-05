@@ -13,7 +13,7 @@ use super::scene::Scene;
 use super::spawn::{Spawner, spawn_chunk};
 use super::{Chunks, Settled};
 use crate::world::globe::{Chart, ChunkId};
-use crate::world::mesh::leaf_coord;
+use crate::world::mesh::{Lod, leaf_coord};
 
 impl Chunks {
     /// Returns the leaves of the deepest level, the only nodes that can carry detail.
@@ -23,14 +23,23 @@ impl Chunks {
         leaves
     }
 
-    /// Despawns chunks and cancels tasks that are not `kept`: no longer leaves, or out of range.
-    fn drop_far(&mut self, commands: &mut Commands, kept: &HashSet<ChunkId>) {
-        let stale: Vec<ChunkId> = self
+    /// Despawns chunks and cancels tasks that no longer stay: no longer `leaves` of the deepest
+    /// level, or out of range of `around`. A chunk that leaves the lane while it draws a finer grid
+    /// than its node stays until it has coarsened, see [`Chunks::leaving`]. Returns true when one
+    /// stayed that way.
+    fn drop_far(&mut self, commands: &mut Commands, around: &Around, leaves: &[ChunkId]) -> bool {
+        let deepest: HashSet<ChunkId> = leaves.iter().copied().collect();
+        let kept: HashSet<ChunkId> = leaves
+            .iter()
+            .copied()
+            .filter(|id| around.keeps(*id))
+            .collect();
+        let (leaving, stale): (Vec<ChunkId>, Vec<ChunkId>) = self
             .loaded
             .keys()
             .copied()
             .filter(|id| !kept.contains(id))
-            .collect();
+            .partition(|id| deepest.contains(id) && self.leaving(*id));
         self.stamp += stale.len() as u64;
         for id in stale {
             if let Some(l) = self.loaded.remove(&id) {
@@ -38,6 +47,16 @@ impl Chunks {
             }
         }
         self.pending.retain(|id, _| kept.contains(id));
+        !leaving.is_empty()
+    }
+
+    /// Returns true when the chunk of leaf `id` is on the screen in another shape than its node:
+    /// finer than the 8 m grid, or on its way between two levels. Its node shares
+    /// that grid, so once there the chunk goes and nothing moves.
+    fn leaving(&self, id: ChunkId) -> bool {
+        self.loaded.get(&id).is_some_and(|l| {
+            l.shown && (l.detail.lod.stride() < Lod::Far.stride() || l.detail.blend.is_some())
+        })
     }
 
     /// Starts generation tasks for the leaves of `wanted`, in order, while there is room; the
@@ -104,13 +123,13 @@ pub fn stream(mut commands: Commands, mut chunks: ResMut<Chunks>, scene: Scene, 
         return;
     }
     let leaves = chunks.leaves(spawner.terrain.globe().leaf_level());
-    let kept = leaves.iter().copied().filter(|id| around.keeps(*id));
-    chunks.drop_far(&mut commands, &kept.collect());
+    let leaving = chunks.drop_far(&mut commands, &around, &leaves);
     for (id, loaded) in chunks.loaded.iter_mut() {
         loaded.set_solid(&mut commands, around.solid(*id));
     }
     let wanted = wanted(&chunks, leaves, &around);
-    chunks.settled = (wanted.is_empty() && chunks.pending.is_empty()).then_some(key);
+    let done = wanted.is_empty() && chunks.pending.is_empty() && !leaving;
+    chunks.settled = done.then_some(key);
     chunks.start(wanted, &around, &spawner);
 }
 

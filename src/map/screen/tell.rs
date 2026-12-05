@@ -104,6 +104,10 @@ fn flight(source: &Source, target: Target, universe: &Universe) -> Offer {
     offer(Some(&ask))
 }
 
+/// What Go says for a pin on the planet the player stands on. How far the pin is stands
+/// under its name, once.
+pub const PIN_GO: &str = "Go follows it by compass.";
+
 /// Returns what Go offers for the thing selected. A pin on the planet the player stands on
 /// is followed by compass, so its Go always works. A mark or a player has no Go.
 pub fn go(source: &Source) -> Offer {
@@ -117,16 +121,13 @@ pub fn go(source: &Source) -> Offer {
     let here = source.marks.2.spot().map(|(body, _)| body);
     let near = source.pin().filter(|(_, pin)| Some(pin.body) == here);
     match (source.kind(), near, source.target()) {
-        (Kind::Pin, Some((_, pin)), _) => Offer {
+        (Kind::Pin, Some(_), _) => Offer {
             button: Some(Button {
                 stop: false,
                 enabled: true,
                 home: false,
             }),
-            sentence: format!(
-                "Go follows it by compass: {}.",
-                pin_said(pin, source, universe)
-            ),
+            sentence: PIN_GO.to_string(),
         },
         (Kind::Nothing, ..) => offer(None),
         (_, _, Some(target)) => flight(source, target, universe),

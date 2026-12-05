@@ -1,5 +1,5 @@
 //! The frame of the map screen: a bar of tabs over three columns, the list of the level, the
-//! square map and the detail panel, and two lines of keys under them. Each part is spawned
+//! square map and the detail panel, and one line of keys under them. Each part is spawned
 //! empty here and filled by its own module. All three panels are opaque enough to read on
 //! any game picture behind them: the thin rings and names of a diagram need the dark as much
 //! as the facts do.

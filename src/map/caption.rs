@@ -51,7 +51,7 @@ pub fn title(level: Level, (universe, time): (Option<&Universe>, f64)) -> String
         (Level::Planet(body), Some(universe)) => {
             let planet = universe.planet(body);
             let climate = climate_line(&planet, crate::climate::season(&planet, time));
-            format!("{climate}  {GREY}")
+            format!("{}  {GREY}", climate.replacen(" - ", ": ", 1))
         }
         _ => String::new(),
     }

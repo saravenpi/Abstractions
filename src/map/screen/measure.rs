@@ -1,7 +1,7 @@
 //! The measures of the map screen, in logical pixels at the 720 pixel reference, which the
 //! interface scale turns into the pixels of any window.
 //!
-//! Three columns stand side by side under a bar of tabs and over two lines of keys: the list of
+//! Three columns stand side by side under a bar of tabs and over one line of keys: the list of
 //! the level, the square map and the detail panel. At 1280 by 720 the list is 304 wide, the
 //! map panel 464 and the detail 400, with 24 between them and 32 at the edges. A window scaled
 //! from 1920 by 1080 lays out the same. A wider window gives the map the room.
@@ -22,9 +22,8 @@ pub const GAP: f32 = theme::S4;
 /// Height of the bar of tabs: one control.
 pub const BAR: f32 = theme::ROW_HEIGHT;
 
-/// Height of the keys at the bottom: two lines of small text, for the keys of a level do not
-/// fit one line of the reference window.
-pub const KEYS: f32 = 2.0 * Role::Small.line() + theme::S1;
+/// Height of the keys at the bottom: one line of small text and the room its keycaps take.
+pub const KEYS: f32 = Role::Small.line() + theme::S1;
 
 /// Height of a row of the list: the smallest hit target of the kit.
 pub const ROW: f32 = theme::ROW_HEIGHT;

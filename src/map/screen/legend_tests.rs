@@ -26,7 +26,7 @@ fn keys_of(list: &[Said], name: &str) -> Option<String> {
 fn every_control_names_its_key() {
     for surface in [true, false] {
         let list = said(surface);
-        assert!(list.len() >= 8);
+        assert!((6..=7).contains(&list.len()));
         let named = |(words, key): &Said| !words.is_empty() && !key.is_empty();
         assert!(list.iter().all(named));
     }
@@ -38,7 +38,7 @@ fn every_control_names_its_key() {
 fn each_level_shows_its_own_controls() {
     let (surface, chart) = (said(true), said(false));
     assert!(keys_of(&surface, "Pin there").is_some());
-    assert!(keys_of(&surface, "Pin at feet").is_some());
+    assert!(keys_of(&surface, "Open").is_some() && keys_of(&chart, "Go").is_some());
     assert!(keys_of(&chart, "Pin there").is_none());
     assert!(keys_of(&chart, "Back").unwrap().contains("Right click"));
     assert!(!keys_of(&surface, "Back").unwrap().contains("Right click"));

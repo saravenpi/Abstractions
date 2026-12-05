@@ -74,7 +74,8 @@ fn dot(index: usize) -> impl Bundle {
     )
 }
 
-/// The name of a node of the pool, to the right of its icon.
+/// The name of a node of the pool, to the right of its icon, on the fill of a panel so it
+/// reads on any ground. An empty name has no width, so its fill does not show.
 fn name(index: usize) -> impl Bundle {
     let node = Node {
         position_type: PositionType::Absolute,
@@ -83,7 +84,8 @@ fn name(index: usize) -> impl Bundle {
         ..default()
     };
     let words = text("", Role::Small, theme::TEXT);
-    (PinLabel(index), node, words, TextLayout::no_wrap())
+    let backing = BackgroundColor(theme::PANEL);
+    (PinLabel(index), node, words, TextLayout::no_wrap(), backing)
 }
 
 /// One hidden node of the pool.

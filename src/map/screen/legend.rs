@@ -1,59 +1,54 @@
-//! The keys under the map, on two lines: every control of the screen that has no button of its own,
-//! each with its key in a keycap. The buttons of the detail panel and the tabs show their own
-//! keys, so they are not said twice.
+//! The keys under the map, on one line: the six controls used most, each with its key in a
+//! keycap. The buttons of the detail panel, the tabs and the search box show their own keys.
+//! Panning and zooming are done with the pointer and have no line here.
 
 use bevy::prelude::*;
 
 use super::frame::LegendBox;
 use super::keys::BACK_KEY;
-use super::search::SEARCH_KEY;
-use crate::computer::RESET_KEY;
 use crate::map::level::Level;
-use crate::ui::{HINT_GAP, KeyLine, KeySlot, bound, key_hint, theme};
+use crate::ui::{HINT_GAP, KEY_GAP, KeyLine, KeySlot, Role, bound, key_cap, label, theme};
 
 /// Returns the line of `template` that names the fixed keys `keys`.
 fn fixed<const N: usize>(template: &'static str, keys: [KeyCode; N]) -> KeyLine {
     KeyLine::new(template, keys.map(KeySlot::Fixed))
 }
 
-/// Returns the controls every level has, with their keys.
-fn shared() -> Vec<(&'static str, KeyLine)> {
-    use KeyCode::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, KeyA, KeyD, KeyS, KeyW};
-    use KeyCode::{Equal, Minus, PageDown, PageUp};
-    let zoom = [
-        KeySlot::Named("Wheel"),
-        KeySlot::Fixed(Equal),
-        KeySlot::Fixed(Minus),
-    ];
-    vec![
+/// Returns the controls of the map with their keys, in the order they are shown: the six most
+/// used, which fit one line. A surface adds the click that drops a pin, which has no button;
+/// a chart goes back on that click. Every other key is on its button or its tab.
+pub fn controls(surface: bool) -> Vec<(&'static str, KeyLine)> {
+    use KeyCode::{ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Enter, Escape};
+    let click = KeySlot::Named("Right click");
+    let back = match surface {
+        true => fixed("{}", [BACK_KEY]),
+        false => KeyLine::new("{} {}", [KeySlot::Fixed(BACK_KEY), click]),
+    };
+    let mut list = vec![
         ("Select", fixed("{} {}", [ArrowUp, ArrowDown])),
         ("Level", fixed("{} {}", [ArrowLeft, ArrowRight])),
-        ("Search", fixed("{}", [SEARCH_KEY])),
-        ("Pan", fixed("{}{}{}{}", [KeyW, KeyA, KeyS, KeyD])),
-        ("Zoom", KeyLine::new("{} {} {}", zoom)),
-        ("Whole view", fixed("{}", [RESET_KEY])),
-        ("Scroll facts", fixed("{} {}", [PageUp, PageDown])),
-    ]
+        ("Open", fixed("{}", [Enter])),
+        ("Go", KeyLine::new("{}", [bound(|keys| keys.engage)])),
+        ("Back", back),
+        ("Close", fixed("{}", [Escape])),
+    ];
+    if surface {
+        list.insert(4, ("Pin there", KeyLine::new("{}", [click])));
+    }
+    list
 }
 
-/// Returns the controls of the map with their keys, in the order they are shown. A surface
-/// drops a pin on a right click; a chart goes back on it.
-pub fn controls(surface: bool) -> Vec<(&'static str, KeyLine)> {
-    let click = KeySlot::Named("Right click");
-    let feet = bound(|keys| keys.waypoint);
-    let pins = [
-        ("Pin there", KeyLine::new("{}", [click])),
-        ("Pin at feet", KeyLine::new("{}", [feet])),
-        ("Back", fixed("{}", [BACK_KEY])),
-    ];
-    let back = [KeySlot::Fixed(BACK_KEY), KeySlot::Named("Right click")];
-    let mut list = shared();
-    match surface {
-        true => list.extend(pins),
-        false => list.push(("Back", KeyLine::new("{} {}", back))),
-    }
-    list.push(("Close", fixed("{}", [KeyCode::Escape])));
-    list
+/// Returns one control of the line: what it does in secondary text, so the line stays under
+/// the title and the selection, then its key.
+fn hint(words: &'static str, key: KeyLine) -> impl Bundle {
+    let node = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(KEY_GAP),
+        flex_shrink: 0.0,
+        ..default()
+    };
+    let said = label(words, Role::Small, theme::TEXT_2);
+    (node, children![said, key_cap(key)])
 }
 
 /// Writes the keys when the level changes between a surface and a chart, or the
@@ -84,7 +79,7 @@ pub(super) fn write(
     commands.entity(line).with_children(|line| {
         line.spawn(wrap).with_children(|row| {
             for (words, key) in controls(surface) {
-                row.spawn(key_hint(words, key));
+                row.spawn(hint(words, key));
             }
         });
     });

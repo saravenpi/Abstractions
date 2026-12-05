@@ -1,5 +1,6 @@
 //! What the corner writes of the health of the robot: the number, the repair under way or the
-//! word "Critical" near the fall, and the hurt parts with what each costs.
+//! word "Critical" near the fall with the vital part at stake, and the hurt parts with what each
+//! costs.
 
 use super::super::frame::View;
 use super::super::units::percent;
@@ -38,14 +39,16 @@ impl View {
         View { mending, ..self }
     }
 
-    /// Returns the words after the health: "Repairing, 4 s to whole" while the station works,
-    /// "Critical" near the fall, else nothing.
+    /// Returns the words after the health: "Repairing, 4 s" while the station works, "Critical:
+    /// torso" near the fall with the vital part that holds the health down, else nothing.
     pub fn state_line(&self) -> String {
         let left = (1.0 - self.worst.1).max(0.0) / STATION_RATE;
-        match (self.mending, self.critical()) {
-            (true, _) => format!("Repairing, {} to whole", duration(f64::from(left).ceil())),
-            (false, true) => "Critical".to_string(),
-            (false, false) => String::new(),
+        let fatal = self.fatal().map(|part| part.name().to_lowercase());
+        match (self.mending, self.critical(), fatal) {
+            (true, _, _) => format!("Repairing, {}", duration(f64::from(left).ceil())),
+            (false, true, Some(part)) => format!("Critical: {part}"),
+            (false, true, None) => "Critical".to_string(),
+            (false, false, _) => String::new(),
         }
     }
 
@@ -55,10 +58,13 @@ impl View {
         [theme::DANGER, theme::TEXT][usize::from(self.mending)]
     }
 
-    /// Returns the hurt part of `rank`, worst first, among those under [`COSTLY`].
+    /// Returns the hurt part of `rank`, worst first, among those under [`COSTLY`], but for the
+    /// vital part the health line names already.
     pub fn costly(&self, rank: usize) -> Option<Part> {
+        let named = self.fatal();
         let hurt = self.body.damaged().into_iter();
-        hurt.filter(|part| self.body.of(*part) < COSTLY).nth(rank)
+        let mut costs = hurt.filter(|part| self.body.of(*part) < COSTLY && Some(*part) != named);
+        costs.nth(rank)
     }
 
     /// Returns the line of the hurt part of `rank`, "Left leg 20%: slower", or nothing.

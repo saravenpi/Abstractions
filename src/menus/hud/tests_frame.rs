@@ -38,8 +38,9 @@ fn a_whole_body_shows_nothing() {
 }
 
 /// A hurt robot writes its health as one number, the lowest of its mean health and of its head
-/// and torso, and "Critical" under a quarter. Each part under three quarters gets a line with
-/// what it costs, worst first.
+/// and torso, and "Critical" under a quarter, with the head or the torso that holds it down named
+/// there and not again. Each other part under three quarters gets a line with what it costs, worst
+/// first.
 #[test]
 fn the_health_is_one_number_and_each_hurt_part_its_cost() {
     let mut body = Condition::default();
@@ -59,8 +60,10 @@ fn the_health_is_one_number_and_each_hurt_part_its_cost() {
     let near = bare(&body);
     assert_eq!(near.health_line(), "Health 20%");
     assert!(near.critical());
-    assert_eq!(near.state_line(), "Critical");
-    assert_eq!(near.cost_line(1), "Head 20%: fatal at 0%");
+    assert_eq!(near.state_line(), "Critical: head");
+    assert_eq!(near.fatal(), Some(Part::Head));
+    assert_eq!(near.cost_line(0), "Left arm 10%: broken");
+    assert_eq!(near.cost_line(1), "Right leg 40%: slower");
     body.hurt(Part::WingL, 300.0, true);
     assert_eq!(bare(&body).cost_line(0), "Left wing 0%: less lift");
 }

@@ -6,6 +6,7 @@
 use bevy::prelude::*;
 
 use super::bodies::Bodies;
+use super::hurt::Hurting;
 use super::kind::{Kind, Matter};
 use super::pick::{blow, loud, origin, reach, size};
 use super::rotor::Rotor;
@@ -77,10 +78,11 @@ type Scratch<'s> = (Local<'s, Vec<Hit>>, Local<'s, Vec<(Entity, Entity)>>);
 
 /// Plays every blow that landed, from where it landed: the first strike, then what follows it.
 /// The hits of one frame on one body merge into one strike, so the pellets of a shot sound as one.
+/// A blow that hurt the robot of this machine is heard as its own plate and servos instead.
 pub fn hits(
     (mut hits, mut evades): (MessageReader<Hit>, MessageReader<Evade>),
     bodies: Bodies,
-    (listener, mut rotor): (Res<Listener>, ResMut<Rotor>),
+    (listener, mut rotor, mut hurting): (Res<Listener>, ResMut<Rotor>, Hurting),
     (mut merged, mut parries): Scratch,
     mut sounds: MessageWriter<Sound>,
 ) {
@@ -90,11 +92,15 @@ pub fn hits(
         Evade::Dodge { .. } => None,
     }));
     merge(hits.read(), &mut merged);
+    let lost = hurting.read();
     for hit in merged.iter() {
         let matter = bodies.matter(hit.on);
         let mass = bodies.species(hit.on).map_or(PERSON_KG, |s| s.history.mass);
         let from = origin(&listener, hit.at, reach(hit.joules));
-        let blow = (!parried(hit, &parries)).then(|| first(hit, matter));
+        let blow = match hurting.mine(hit, lost) {
+            true => hurting.sound(hit, lost),
+            false => (!parried(hit, &parries)).then(|| first(hit, matter)),
+        };
         for strike in blow.into_iter().chain(after(hit, matter, size(mass))) {
             send(&mut sounds, rotor.turn(strike), from);
         }

@@ -5,6 +5,7 @@ mod blast;
 mod game;
 mod guns;
 mod hew;
+mod hurt;
 mod reach;
 mod shield;
 mod sound;

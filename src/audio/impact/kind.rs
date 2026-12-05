@@ -76,11 +76,15 @@ pub enum Kind {
     Magazine,
     /// A shotgun broken open: the clack of the action and the two spent hulls that pop out.
     Breech,
+    /// The robot of this machine hurt: a short clank of its plate and the stutter of a servo.
+    Hurt,
+    /// The robot of this machine hurt hard: a muffled, heavy clank and a longer stutter.
+    Wrecked,
 }
 
 impl Kind {
     /// Every kind, in code order.
-    pub const ALL: [Kind; 35] = [
+    pub const ALL: [Kind; 37] = [
         Kind::Slash,
         Kind::Pierce,
         Kind::Blunt,
@@ -116,6 +120,8 @@ impl Kind {
         Kind::Slide,
         Kind::Magazine,
         Kind::Breech,
+        Kind::Hurt,
+        Kind::Wrecked,
     ];
 }
 

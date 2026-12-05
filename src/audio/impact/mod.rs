@@ -21,6 +21,7 @@ mod boss;
 mod fight;
 mod ground;
 mod guns;
+mod hurt;
 mod kind;
 mod layers;
 mod pick;

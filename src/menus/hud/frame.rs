@@ -1,5 +1,5 @@
 //! What the robot condition corner reads from the body, the shield and the armor: whether it
-//! shows at all, the fill of each part, the worst part in words, the shield and the armor.
+//! shows at all, the fill of each part, the shield and the armor.
 
 use bevy::prelude::*;
 
@@ -38,6 +38,8 @@ pub struct View {
     pub stamina: Option<f32>,
     /// Whether the robot ran out of stamina and is winded.
     pub winded: bool,
+    /// Whether the repair station of the base mends the robot.
+    pub mending: bool,
 }
 
 impl View {
@@ -62,6 +64,7 @@ impl View {
             armor: (stopped > 0.0).then_some(stopped),
             stamina: None,
             winded: false,
+            mending: false,
         }
     }
 
@@ -69,25 +72,6 @@ impl View {
     /// spent. A whole, rested body behind a full shield, or with none, shows nothing.
     pub fn shown(&self) -> bool {
         self.hurt() || self.stamina.is_some()
-    }
-
-    /// Returns whether the line that names the worst part shows: that part is under half.
-    pub fn named(&self) -> bool {
-        self.worst.1 < 0.5
-    }
-
-    /// Returns whether the worst part is under a quarter, where its line carries the danger icon.
-    pub fn alarm(&self) -> bool {
-        tone(self.worst.1) == theme::DANGER
-    }
-
-    /// Returns the line that names the worst part, "Left arm 22 %", or nothing over half.
-    pub fn worst_line(&self) -> String {
-        let (part, health) = self.worst;
-        match self.named() {
-            true => format!("{} {}", part.name(), percent(f64::from(health))),
-            false => String::new(),
-        }
     }
 
     /// Returns the word after the shield meter: "Recharging" while it fills back up.

@@ -5,8 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Repair at the base is heard and shown. The station hums while it works, its pitch rising as the robot comes back whole, the condition corner says "Repairing, 4 s to whole", and when the robot is whole a chime rises and a "Fully repaired" toast shows.
+
 ### Changed
 
+- The condition corner at the bottom left reads at a glance. One line says "Health 64%" over a bar, white, then orange under half and red under a quarter, where it adds "Critical". The health is the lowest of the mean of the parts and of the head and the torso, so it reaches 0 exactly when the robot falls. Up to three hurt parts say what they cost: "Right leg 20%: slower", "Left arm 10%: broken", "Head 20%: fatal at 0%". The figure of the ten parts is a small picture beside them, and the shield and stamina meters line up under the bar.
 - Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 
 ## [0.18.1] - 2026-12-05

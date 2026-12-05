@@ -24,13 +24,13 @@ fn fall(since: f32) -> Fallen {
     }
 }
 
-/// The panel waits 1.5 s and the button 2.5 s; the veil waits half a second, then covers the
+/// The panel waits 1.5 s and the button 2.5 s; the veil waits 0.8 s, then covers the
 /// world by 1.5 s.
 #[test]
 fn the_panel_and_the_button_wait_their_turn() {
     assert!(!fall(1.4).panel() && fall(1.6).panel());
     assert!(!fall(2.4).ready() && fall(2.6).ready());
-    assert_eq!(fall(0.4).veil(), 0.0);
+    assert_eq!(fall(0.7).veil(), 0.0);
     assert_eq!(fall(1.5).veil(), 1.0);
 }
 

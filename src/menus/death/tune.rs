@@ -13,7 +13,7 @@ pub const SLOW: f32 = 0.3;
 pub const EASE: f32 = 0.5;
 
 /// Seconds the world stays clear after the fall, so the player sees the robot go down.
-pub const VEIL_HOLD: f32 = 0.5;
+pub const VEIL_HOLD: f32 = 0.8;
 
 /// Seconds from the fall to the moment the dark veil covers the world.
 pub const VEIL_IN: f32 = 1.5;

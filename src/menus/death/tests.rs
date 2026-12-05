@@ -52,6 +52,8 @@ fn each_cause_says_why() {
     assert_eq!(Cause::Crushed.words(), "Crushed");
     assert_eq!(Cause::Unknown.words(), "It took one blow too many");
     assert_eq!(fall(2.0).place_line(), "840 m from the base");
+    let near = Fallen::new(Cause::Crushed, Some(9.64), false);
+    assert_eq!(near.place_line(), "10 m from the base");
     assert_eq!(fall(2.0).loss_line(), "Your gear waits where it fell");
     assert_eq!(fall(2.0).button_line(), "Respawn at base");
     let away = Fallen::new(Cause::Unknown, None, false);

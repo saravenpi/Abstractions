@@ -10,12 +10,3 @@ pub(super) fn short(value: f64) -> String {
         v => fixed(v, 0),
     }
 }
-
-/// Returns `text` cut to at most `chars` characters, ending in `..` when it was cut.
-pub fn clip(text: &str, chars: usize) -> String {
-    if text.chars().count() <= chars {
-        return text.to_string();
-    }
-    let kept: String = text.chars().take(chars.saturating_sub(2)).collect();
-    format!("{kept}..")
-}

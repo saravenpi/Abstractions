@@ -1,15 +1,20 @@
 //! The stones of the card of a planet: which minerals its ground holds, on its rocks or in a
 //! seam, read from the tables that place them. The stones the home planet lacks come first,
 //! since they are the reason to fly there. One short row shows on the card and the whole list
-//! waits behind the More row.
+//! closes it.
 
 use super::detail::Row;
 use super::groups::fact;
-use super::layout::LINE_CHARS;
 use crate::craft::pack::mineral_name;
+use crate::map::screen::measure::DETAIL;
 use crate::ui::Icon;
+use crate::ui::Role;
+use crate::ui::theme;
 use crate::universe::PlanetRecord;
 use crate::world::rocks::{Lode, Mineral};
+
+/// Most characters of small text one line of the detail panel holds, inside its padding.
+pub const LINE_CHARS: usize = ((DETAIL - 2.0 * theme::S4) / Role::Small.glyph()) as usize;
 
 /// The label of the row of the stones, and the heading of their whole list.
 pub const LABEL: &str = "Stones";
@@ -80,7 +85,7 @@ fn wrapped(lead: &str, stones: &[Mineral]) -> Vec<Row> {
     lines.into_iter().map(Row::Meaning).collect()
 }
 
-/// Returns the whole list of the stones of `record` against `home`, for behind the More row: a
+/// Returns the whole list of the stones of `record` against `home`, for the end of the card: a
 /// heading, the stones home lacks, then those it has too. Nothing for a world with no ground.
 pub fn full(record: &PlanetRecord, home: &PlanetRecord) -> Vec<Row> {
     let (new, same) = sorted(record, home);

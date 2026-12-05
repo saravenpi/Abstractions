@@ -77,7 +77,7 @@ impl Pack {
 
     /// Moves the armour `from` wears onto this pack: worn where nothing is worn yet, else into a
     /// free slot, else left on `from`. Returns how many pieces moved.
-    fn dress(&mut self, from: &mut Pack) -> usize {
+    fn don(&mut self, from: &mut Pack) -> usize {
         let mut moved = 0;
         for slot in 0..from.equipped.len() {
             let free = self.grid.iter().position(Option::is_none);
@@ -137,7 +137,7 @@ impl Pack {
             self.grow();
             moved += 1;
         }
-        moved += self.dress(from);
+        moved += self.don(from);
         for at in 0..from.grid.len() {
             moved += usize::from(self.draw(from, at));
         }

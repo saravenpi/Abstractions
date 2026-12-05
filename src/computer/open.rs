@@ -98,7 +98,7 @@ pub(super) fn next_state(
 }
 
 /// What the map screen tells the key that closes it.
-type Screen<'w> = (
+type Told<'w> = (
     Res<'w, Board>,
     Res<'w, Typing>,
     Option<Res<'w, crate::map::Desk>>,
@@ -114,7 +114,7 @@ fn toggle(
     seat: Seat,
     state: Res<State<Computer>>,
     mut next: ResMut<NextState<Computer>>,
-    (board, typing, desk): Screen,
+    (board, typing, desk): Told,
     mut cues: MessageWriter<AudioCue>,
 ) {
     let open = *state.get() == Computer::Open;

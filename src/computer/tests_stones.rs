@@ -1,7 +1,7 @@
 //! Computer tests: the stones of the card of a planet, the ones home lacks first, the short row
-//! on the card and the whole list behind More.
+//! on the card and the whole list at its end.
 
-use super::detail::{Row, card, visible};
+use super::detail::{Row, card};
 use super::stones::{LABEL, LIST_CHARS, NEW, VALUE_CHARS, full, row, short, sorted};
 use super::tests_card::fact;
 use super::tests_detail::{records, world};
@@ -79,18 +79,16 @@ fn a_world_with_nothing_new_lists_what_it_holds() {
     assert!(full(&giant, &island).is_empty());
 }
 
-/// The card of a charted planet shows the short row before More and the whole list behind it.
+/// The card of a charted planet shows the short row and the whole list.
 /// A planet not charted says nothing of its stones, like its class and its air.
 #[test]
 fn the_card_shows_stones_only_for_a_charted_planet() {
     let universe = Universe::new(7);
     let (line, planet) = world(records()[3]);
     let known = card(&line, Some(&planet), &universe);
-    let folded = visible(&known.rows, false);
     let short = |row: &Row| matches!(row, Row::Stat { label, .. } if *label == LABEL);
-    assert!(folded.iter().any(short), "{folded:?}");
+    assert!(known.rows.iter().any(short), "{:?}", known.rows);
     let heading = |row: &Row| matches!(row, Row::Heading(_, name) if *name == LABEL);
-    assert!(!folded.iter().any(heading));
     assert!(known.rows.iter().any(heading));
     let hidden = card(&line, None, &universe);
     assert_eq!(fact(&hidden, LABEL), None);

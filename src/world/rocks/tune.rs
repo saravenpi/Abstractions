@@ -158,7 +158,11 @@ pub const OUTCROP_ROOT: f32 = 0.9;
 
 /// How often a vein of each stone turns up where it can, unitless weights of the pick among the
 /// veins open at a depth: common rock most, the deep crystals least, so a lonsdaleite vein is about
-/// one in fifty of the veins open at 7.5 m and not one in twenty.
+/// one in fifty of the veins open at 7.5 m and not one in twenty. The ores the pickaxe ladder climbs
+/// on are kept findable on the home world, where a vein holds one mineral over [`VEIN_METRES`]:
+/// copper is one vein in five at 0.7 m, siderite one in sixteen at 2 m and corundum one in twenty-six
+/// at 3.5 m, so the tunnel that finds the next rung is some hundreds of metres long and not a
+/// kilometre.
 pub const RARITY: [(Mineral, f32); 24] = [
     (Mineral::Basalt, 1.0),
     (Mineral::Obsidian, 0.6),
@@ -169,7 +173,7 @@ pub const RARITY: [(Mineral, f32); 24] = [
     (Mineral::Ironstone, 0.6),
     (Mineral::Malachite, 0.3),
     (Mineral::Brimstone, 0.5),
-    (Mineral::Siderite, 0.12),
+    (Mineral::Siderite, 0.3),
     (Mineral::Copper, 0.5),
     (Mineral::Pyrite, 0.4),
     (Mineral::Galena, 0.35),
@@ -180,7 +184,7 @@ pub const RARITY: [(Mineral, f32); 24] = [
     (Mineral::Cryolite, 0.3),
     (Mineral::Chromite, 0.2),
     (Mineral::Wolframite, 0.12),
-    (Mineral::Corundum, 0.08),
+    (Mineral::Corundum, 0.2),
     (Mineral::Osmium, 0.04),
     (Mineral::Moissanite, 0.03),
     (Mineral::Lonsdaleite, 0.02),

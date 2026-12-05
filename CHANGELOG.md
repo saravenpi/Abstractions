@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Siderite and corundum veins are more common: on the home world about one vein in sixteen at 2 m is siderite and one in twenty-six at 3.5 m is corundum, where they were one in forty and one in sixty. A vein holds one mineral for about 18 m, so the tunnel that finds the next pickaxe is a few hundred metres long, not close to a kilometre.
+- The journey step for copper says to dig until the prompt names a copper vein. It used to say copper lies 0.6 m down, as if under every spot: only about one dig in twenty strikes it.
 - The ground of the base cannot be dug. A dig on the base or within 6 m of its edge glances off and the HUD says so: bare hands, a pick, block and level digs alike. Ground dug there in an older world stays as it is.
 - Multiplayer protocol 11: a game that digs tunnels with others cannot play with a 0.16 game or server. Worlds load unchanged.
 - The boot screen can no longer be skipped. No key or click lifts it: the world shows once every shader has been drawn and the ground around you has loaded. It used to lift after 20 seconds whatever was missing; that hard end is now 120 seconds, the same as the loading screen before it.

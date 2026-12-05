@@ -128,21 +128,25 @@ fn flail(clock: &Clock) -> Pose {
         .pair(Limb::Knee, 0.8 + 0.4 * c, 0.8 - 0.4 * a)
 }
 
-/// Returns the body of a landing roll: chin in, knees to the chest, arms wrapped in front. After
-/// a crash, as far as it lost more speed than a roll takes, the limbs flail out of the tuck. The turn of
-/// the trunk comes from the clock, see [`spin`].
+/// Returns the body of a roll: chin in, knees to the chest, arms wrapped in front. A dodge balls
+/// up deeper; a landing roll keeps the shallower tuck, which a body coming off a fast landing
+/// reaches without a joint jumping in a frame. After a crash, as far as it lost more speed than a
+/// roll takes, the limbs flail out of the tuck. The turn of the trunk comes from the clock, see
+/// [`spin`].
 pub fn roll(input: &AvatarPose, clock: &Clock) -> Pose {
+    let deep = f32::from(u8::from(input.dodge > 0.0));
+    let at = |landing: f32, dodging: f32| landing + (dodging - landing) * deep;
     let tuck = Pose::default()
-        .with(Core::Pitch, 0.35)
-        .with(Core::Spine, 0.6)
-        .with(Core::HeadPitch, -0.85)
-        .both(Limb::Hip, 1.55)
-        .both(Limb::Knee, 1.65)
-        .both(Limb::Ankle, -0.3)
-        .both(Limb::LegOut, 0.1)
-        .both(Limb::Shoulder, 1.2)
-        .both(Limb::ArmOut, 0.3)
-        .both(Limb::Elbow, 1.4);
+        .with(Core::Pitch, at(0.2, 0.35))
+        .with(Core::Spine, at(0.5, 0.6))
+        .with(Core::HeadPitch, at(-0.5, -0.85))
+        .both(Limb::Hip, at(1.3, 1.55))
+        .both(Limb::Knee, at(1.5, 1.65))
+        .both(Limb::Ankle, at(-0.2, -0.3))
+        .both(Limb::LegOut, at(0.12, 0.1))
+        .both(Limb::Shoulder, at(1.0, 1.2))
+        .both(Limb::ArmOut, at(0.35, 0.3))
+        .both(Limb::Elbow, at(1.1, 1.4));
     let wild = FLAIL * ramp(TUMBLE_LOST.0, TUMBLE_LOST.1, input.lost);
     mix(&tuck, &flail(clock), wild)
 }

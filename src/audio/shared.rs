@@ -70,10 +70,14 @@ pub enum Param {
     Indoors,
     /// Share of the open air the door of the habitat lets in to the listener.
     Leak,
+    /// Health of the robot of this machine.
+    Health,
+    /// Whether the repair station mends the robot of this machine.
+    Mending,
 }
 
 /// Number of [`Param`] values.
-pub const PARAMS: usize = 29;
+pub const PARAMS: usize = 31;
 
 impl Param {
     /// Every parameter, in index order.
@@ -107,6 +111,8 @@ impl Param {
         Param::Chirr,
         Param::Indoors,
         Param::Leak,
+        Param::Health,
+        Param::Mending,
     ];
 }
 
@@ -145,6 +151,7 @@ impl Default for Shared {
             hulls: Deck::default(),
         };
         shared.publish(&AudioScene::default(), &Volumes::default());
+        shared.publish_body(1.0, false);
         shared
     }
 }

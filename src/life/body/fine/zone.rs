@@ -30,6 +30,7 @@ use bevy::math::Vec3;
 use super::coat::{Cover, tissue};
 use super::math::{ease, luma, mix, noise, shade, toward};
 use super::{Look, wear as covering};
+use crate::life::body::PartKind;
 use tune::{
     CREST, CREST_LIFT, DARK_TIP, FACE_POINTS, INNER, MOTTLE, MOTTLES, SAIL, SAIL_BAND, SCAR_LIGHT,
     SHELL_COUNTER, THROAT, TIP, WORN_TIP,
@@ -117,7 +118,9 @@ pub fn colour(
 
 /// Returns the coat of a hide of `genes` at `spot` on `bone` in `region` at `age`: its pattern, dark
 /// marks fading under the belly and pale ones running all round, its countershading, its scars on
-/// the back and the flanks, and a faint mottle.
+/// the back and the flanks, and a faint mottle. A limb is not countershaded by how its surface
+/// faces: its inner side is paler instead, so the ends of a limb, hidden in its joints, do not
+/// change its colour.
 fn hide(genes: &Genes, bone: &Bone, spot: &Spot, region: Region, age: f32) -> [f32; 3] {
     let (q, lift) = (spot.at / genes.length, spot.normal.y);
     let under = match luma(genes.mark) > luma(genes.ground) {
@@ -125,9 +128,13 @@ fn hide(genes: &Genes, bone: &Bone, spot: &Spot, region: Region, age: f32) -> [f
         false => ease((lift + 0.6) / 0.6),
     };
     let share = marked(genes, bone, spot) * under;
+    let shaded = match bone.kind {
+        PartKind::Thigh | PartKind::Shin | PartKind::Foot | PartKind::Tentacle => 0.0,
+        _ => lift,
+    };
     let painted = toward(
         mix(genes.ground, genes.mark, share),
-        1.0 - genes.counter * lift,
+        1.0 - genes.counter * shaded,
     );
     let scarred = match region {
         Region::Back | Region::Flank => wear::scar(genes, spot.at, age),

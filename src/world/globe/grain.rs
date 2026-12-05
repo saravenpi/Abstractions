@@ -1,10 +1,10 @@
 //! Grain: how far apart a reader samples the ground, which says what it is too coarse to see.
 //!
 //! A reader whose samples lie farther apart than a river is wide sees its valley but not its channel, and
-//! pays for no pond. One whose samples lie farther apart than the cells of the nearest sparse nodes pays for
-//! no flow map either, so a coarse node never pays for the rivers of the atlas cells under it. One whose
-//! samples lie farther apart than the nodes of a region grid pays for no grid and no crater either: it reads
-//! the bare shape of the land, and its climate from three ground samples.
+//! pays for no pond. One whose samples lie farther apart than the cells of the nodes four levels over the
+//! leaves pays for no flow map either, so a coarse node never pays for the rivers of the atlas cells under
+//! it. One whose samples lie farther apart than the nodes of a region grid pays for no grid and no crater
+//! either: it reads the bare shape of the land, and its climate from three ground samples.
 
 use bevy::math::{DVec3, Vec2};
 
@@ -19,9 +19,10 @@ use crate::world::biome::Biome;
 const CHANNEL: f32 = 24.0;
 
 /// Widest spacing in metres at which a reader still sees the river valleys and beds: the cells of the
-/// nearest sparse nodes, 64 m, and up to 90 m where the leaf level of a planet rounds down, but not the
-/// nodes a level up, each of which would pay for the flow maps of the atlas cells under it.
-const VALLEY: f32 = 96.0;
+/// nodes four levels over the leaves, 32 per side of a leaf 45 to 90 m wide, so 22.6 to 45.25 m, but not
+/// the nodes a level up, 45.25 m or more, each of which would pay for the flow maps of the atlas cells
+/// under it.
+const VALLEY: f32 = 45.0;
 
 /// Metres between two nodes of a region grid at the widest: samples farther apart gain nothing from a grid,
 /// and step over every crater.

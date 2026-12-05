@@ -7,13 +7,13 @@ use bevy::prelude::*;
 use super::Guide;
 use super::layout::{BETWEEN, CARD, EDGE, FOOT, HEAD, LIST, ROW, measure};
 use crate::ui::{
-    Blurred, HINT_GAP, Icon, KeyLine, Legend, Line, Overlay, Role, Selected, Tone, bound, frame,
-    icon, icon_sized, key_hint, label, line, scroll_area, text, theme,
+    Blurred, HINT_GAP, Icon, Legend, Line, Overlay, Role, Selected, Tone, frame, icon, icon_sized,
+    key_hint, label, line, scroll_area, text, theme,
 };
 
 /// The keys of the guide in its footer: what each does, then the key. Only what no click
-/// shows: paging the list, and closing, which no button on the guide does.
-pub const HINTS: [(&str, &str); 2] = [("Page", "PgUp PgDn"), ("Close", "K")];
+/// shows: paging the list. Closing has no hint, as for every screen.
+pub const HINTS: [(&str, &str); 1] = [("Page", "PgUp PgDn")];
 
 /// Marks the count line under the title.
 #[derive(Component)]
@@ -184,11 +184,7 @@ fn footer() -> impl Bundle {
         row_gap: px(theme::S1),
         ..default()
     };
-    let close = KeyLine::new("{}", [bound(|keys| keys.guide)]);
-    let pairs = children![
-        key_hint(HINTS[0].0, HINTS[0].1),
-        key_hint(HINTS[1].0, close),
-    ];
+    let pairs = children![key_hint(HINTS[0].0, HINTS[0].1)];
     (foot, children![(Legend, row, pairs)])
 }
 

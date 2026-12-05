@@ -1,7 +1,7 @@
-//! Tests of the hide of a heavy land animal and of pale marks: whatever its tissue, soft, wet or
-//! crystal, a heavy animal on a skeleton wears a dull hide and never a wet gloss, a crystal body
-//! stays glossy, wet tissue takes the hues of its planet, and a pale mark is a lighter tint of a
-//! dark hide, never white.
+//! Tests of the hide of a heavy land animal, of a body with no head and of pale marks: whatever
+//! its tissue, a heavy animal on a skeleton wears a dull hide and never a wet gloss, a crystal body
+//! stays glossy, wet tissue takes the hues of its planet, a slime grows no fur, and a pale mark is
+//! a lighter tint of a dark hide, never white.
 
 use bevy::math::Vec3;
 
@@ -72,6 +72,22 @@ fn a_crystal_body_and_a_small_wet_one_stay_glossy_in_the_hues_of_their_planet() 
         let [hue, sat, _] = hsv(shown(tone));
         let into = (hue - genes.family.0 + SLACK).rem_euclid(360.0);
         assert!(sat < 0.03 || into <= BAND + 2.0 * SLACK, "hue {hue}");
+    }
+}
+
+#[test]
+fn a_body_with_no_head_and_no_tail_grows_no_fur() {
+    for plan in [Plan::Amorphous, Plan::Radial] {
+        for kind in [TissueKind::Gel, TissueKind::Fibre, TissueKind::Hide] {
+            let mut species = toy(5, 40.0, 0);
+            species.plan = plan;
+            species.tolerance.cold = 240.0;
+            species.tissues[0].kind = kind;
+            for index in 0..species.body.parts.len() {
+                let cover = wear(&species, index);
+                assert_ne!(cover, Some(Cover::Fur), "{plan:?} {kind:?}: part {index}");
+            }
+        }
     }
 }
 

@@ -31,7 +31,7 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 // to its tip: a fragment is kept where its strand stands at least TUFT_TOP of that high. So the coat
 // thins out evenly from the skin to the tips instead of ending in slabs, and is a little paler with
 // height. The grid of the strands is bent by a slow noise, so its rows never line up with the shells in
-// chevrons, and the strands fade into an even, shorter coat before they are smaller than a pixel.
+// chevrons, and the strands shorten to nothing before they are smaller than a pixel: far off the hide alone is seen.
 const FUR: i32 = 0;
 const SCALES: i32 = 1;
 const SKIN: i32 = 2;
@@ -146,7 +146,7 @@ fn tuft(q: vec3<f32>, fine: f32) -> f32 {
     let p = q * STRANDS + 2.0 * bend;
     let off = fract(p) - vec3<f32>(0.5);
     let tall = mix(hash(floor(p)), noise(q * 2.2), 0.3);
-    return mix(0.5, tall * (1.0 - 1.6 * dot(off, off)), fine);
+    return fine * tall * (1.0 - 1.6 * dot(off, off));
 }
 
 // Scales: plates, each its own tone and raised to its free edge, which laps over the next to the tail,

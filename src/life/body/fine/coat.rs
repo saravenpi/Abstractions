@@ -83,10 +83,11 @@ pub fn accent<'a>(species: &'a Species, part: &Part) -> Option<&'a Tissue> {
 /// water or on a land animal under [`SLICK_MASS`]; on a heavier one it is covered as its hide is, since a
 /// big wet hide shines like a balloon. Crystal follows the same rule on a body that is not a crystal:
 /// the largest animal of a planet is rebuilt on a skeleton and keeps the tissues of its old plan.
+/// A body with no head and no tail, a slime or a radial animal, grows no fur: it is bare skin.
 pub fn cover(species: &Species, tissue: &Tissue) -> Cover {
     let wet = species.role.habitat == Habitat::Water || species.history.mass < SLICK_MASS;
     let gem = species.plan == Plan::Crystalline;
-    match tissue.kind {
+    let grown = match tissue.kind {
         TissueKind::Bone => Cover::Horn,
         TissueKind::Shell => Cover::Shell,
         TissueKind::Fibre => Cover::Fur,
@@ -97,6 +98,10 @@ pub fn cover(species: &Species, tissue: &Tissue) -> Cover {
                 false => hide(species),
             }
         }
+    };
+    match (grown, species.plan) {
+        (Cover::Fur, Plan::Amorphous | Plan::Radial) => Cover::Skin,
+        (cover, _) => cover,
     }
 }
 

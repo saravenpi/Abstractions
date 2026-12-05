@@ -9,7 +9,8 @@
 use bevy::math::{Mat3, Vec3};
 
 use super::tune::{
-    CREASE_GAIN, CREASE_LOW, CREASE_SPAN, FEATURE, FEWEST, FINEST, FRINGE, GROWTH, PILE, REFERENCE,
+    CREASE_GAIN, CREASE_LOW, CREASE_SPAN, FEATURE, FEWEST, FINEST, FRINGE, GROWTH, PILE, PILE_MOST,
+    REFERENCE,
 };
 use super::warp::{pile, warp};
 use crate::life::body::fine::Cover;
@@ -34,6 +35,8 @@ struct Chart {
 pub struct Lay {
     /// Metres of one feature on this body.
     pub feature: f32,
+    /// Metres of the longest fur this body grows.
+    pub longest: f32,
     /// The chart of each part, in part order.
     charts: Vec<Chart>,
 }
@@ -82,6 +85,7 @@ impl Lay {
         }
         Self {
             feature: feature(body.length),
+            longest: PILE_MOST.0.min(PILE_MOST.1 * body.length),
             charts,
         }
     }
@@ -110,12 +114,13 @@ impl Lay {
     }
 
     /// Returns the metres of fur on a point facing `normal` at rest that follows `joints` by
-    /// `weights`: the length of its region, longer where the hide faces down.
+    /// `weights`: the length of its region, longer where the hide faces down, and never over the
+    /// longest fur of the body.
     pub fn pile(&self, normal: Vec3, joints: &[u16; 4], weights: &[f32; 4]) -> f32 {
         let own = joints.iter().zip(weights);
         let share = own.fold(0.0, |sum, (&joint, &weight)| {
             sum + self.charts.get(usize::from(joint)).map_or(1.0, |c| c.pile) * weight
         });
-        self.feature * PILE * share * (1.0 + FRINGE * (-normal.y).max(0.0))
+        (self.feature * PILE * share * (1.0 + FRINGE * (-normal.y).max(0.0))).min(self.longest)
     }
 }

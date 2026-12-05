@@ -116,7 +116,7 @@ pub fn place(
         vis.set_if_neq([Visibility::Inherited, Visibility::Hidden][usize::from(hidden)]);
         let body_world = resolve_world(body_tf, of, &view.parents);
         let spec = (anim, layer, wielded.kind, body_world);
-        let brought = dip(left, wielded.kind.stats().reload);
+        let brought = dip(wielded.kind, left);
         let (in_body, muzzle) = place_one(&view, (is_local, shown), spec, (ads, recoil, brought));
         *gun_tf = in_body;
         muzzle_out = muzzle.or(muzzle_out);

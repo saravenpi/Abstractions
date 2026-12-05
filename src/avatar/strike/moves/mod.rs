@@ -7,6 +7,7 @@
 //! moveset id, see [`Family::id`]; a tool with no id takes the family its shape reads as.
 
 mod aim;
+pub mod beats;
 mod combo;
 pub mod ranged;
 mod sets;

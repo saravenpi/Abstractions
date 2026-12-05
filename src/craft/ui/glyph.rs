@@ -130,7 +130,11 @@ pub fn wear_bar(width: f32, worn: f32) -> impl Bundle {
         display: super::worn::display(),
         ..default()
     };
-    let shown = [Visibility::Inherited, Visibility::Hidden][usize::from(worn <= 0.0)];
+    let shown = if worn <= 0.0 {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
     (node, shown, children![meter(width, 1.0 - worn)])
 }
 

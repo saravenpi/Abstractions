@@ -41,7 +41,7 @@ fn keys(world: &mut World, frame: u32) {
 
 /// Brings the third person camera in to the closest zoom and stops it drifting behind the robot
 /// while `near`, so the legs fill the shots; puts both back as they were by default otherwise.
-fn close(world: &mut World, near: bool) {
+pub fn close(world: &mut World, near: bool) {
     let mut prefs = world.resource_mut::<ViewPrefs>();
     (prefs.zoom, prefs.auto_follow) = if near { (0.5, false) } else { (1.0, true) };
 }

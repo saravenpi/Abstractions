@@ -25,7 +25,6 @@ use super::hold::idle;
 use super::pilot::Autopilot;
 use super::sky::Skies;
 use crate::computer::Computer;
-use crate::craft::Pack;
 use crate::player::{Aimed, EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
@@ -77,7 +76,7 @@ pub struct Dock<'w, 's> {
     aim: Res<'w, Aimed>,
     /// What the hand holds: a ship left in the air is boarded only while the hand holds nothing
     /// that takes the right mouse button.
-    pack: Option<Res<'w, Pack>>,
+    hand: hatch::Hand<'w>,
 }
 
 /// Returns true when the player on foot stands close enough to the landed ship to board it.

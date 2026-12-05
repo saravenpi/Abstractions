@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::super::moves::Family;
 use super::super::moves::ranged::{Hold, Ranged};
 use super::super::tune::HAND_GRIP;
-use super::hold::{first_person_offset, mouth};
+use super::hold::{dip, first_person_offset, mouth};
 use super::stage::{gap, on_targets, past_muzzle, placed, posed, stances};
 use crate::craft::gun::sight::{aimed, toward};
 use crate::craft::gun::{GunKind, KINDS};
@@ -176,4 +176,16 @@ fn both_hands_reach_a_long_gun() {
             }
         }
     }
+}
+
+/// As a load seats, a gun in first person is shoved past its full dip, and a bow, which seats no
+/// load, is not.
+#[test]
+fn only_a_gun_that_seats_a_load_is_shoved() {
+    let at = |kind: GunKind| dip(kind, kind.stats().reload * (1.0 - 0.765));
+    assert!(
+        at(GunKind::FlintlockPistol) > 1.1,
+        "the pistol was not shoved"
+    );
+    assert!(at(GunKind::Bow) <= 1.0, "the bow was shoved");
 }

@@ -49,16 +49,14 @@ impl Pack {
     }
 
     /// Returns true when what the hand holds takes the right mouse button: a gun aims with it, a
-    /// tool strikes with it, and a chest, torch or workbench is placed with it. Stones, food and
-    /// armour leave it free.
-    pub fn held_takes_right(&self) -> bool {
-        matches!(
-            self.held_entry(),
-            Some(SlotEntry::Gun(_) | SlotEntry::Tool(_))
-                | Some(SlotEntry::Stack {
-                    stuff: Stuff::Placeable(_),
-                    ..
-                })
-        )
+    /// tool strikes with it while `drawn`, and a chest, torch or workbench is placed with it. A
+    /// tool slung on the back, stones, food and armour leave it free.
+    pub fn held_takes_right(&self, drawn: bool) -> bool {
+        match self.held_entry() {
+            Some(SlotEntry::Gun(_)) => true,
+            Some(SlotEntry::Tool(_)) => drawn,
+            Some(SlotEntry::Stack { stuff, .. }) => matches!(stuff, Stuff::Placeable(_)),
+            _ => false,
+        }
     }
 }

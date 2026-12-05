@@ -89,9 +89,10 @@ fn open(world: &mut World, id: u64) {
 
 /// Opens a chest under the robot on a pack with six stones: shots `chest-0-empty` with the
 /// chest empty, `chest-1-some` with a few stacks, `chest-2-full` with every slot taken and
-/// `chest-3-chosen` with its first slot chosen. Look for the two grids side by side with their
-/// headings over them, the Quick stack and Sort pills under the chest, the legend in the footer
-/// on one line, nothing cut at the edges, and the same gaps between cells on both sides.
+/// `chest-3-chosen` with its first slot chosen; the chest is taken away when the screen closes.
+/// Look for the two grids side by side with their headings over them, the Quick stack and Sort
+/// pills under the chest, the legend in the footer on one line, nothing cut at the edges, and the
+/// same gaps between cells on both sides.
 pub fn chest_screen(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     if frame == 1 {
         tidy(world);
@@ -113,10 +114,13 @@ pub fn chest_screen(world: &mut World, _: &mut Notes, frame: u32) -> Act {
         (70, Some(_)) => shot(world, "chest-2-full"),
         (72, Some(_)) => world.resource_mut::<OpenChest>().selected = Some(ChestCursor::Chest(0)),
         (90, Some(_)) => shot(world, "chest-3-chosen"),
-        (92, _) => {
+        (92, id) => {
             world
                 .resource_mut::<NextState<ChestScreen>>()
                 .set(ChestScreen::Closed);
+            if let Some(id) = id {
+                world.resource_mut::<ChestWorld>().chests.forget(id);
+            }
         }
         (100, _) => {
             unstow(world);

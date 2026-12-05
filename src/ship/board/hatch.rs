@@ -1,15 +1,36 @@
 //! The hatch: what the ship tells the rest of the game about boarding, for a prompt and for the
 //! canopy.
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::Dock;
-use crate::player::{Aimable, Verb};
+use crate::craft::Pack;
+use crate::player::{Aimable, Squared, Verb};
 use crate::ship::Ship;
 
 /// Farthest from the robot, in metres, the aim may land on the hull and the ship still be boarded:
 /// the hull stands higher than the robot, and its hatch is under the canopy.
 const BOARD_REACH: f32 = 3.5;
+
+/// What the hand of the local robot holds, and whether a tool in it is drawn or slung on the back.
+#[derive(SystemParam)]
+pub struct Hand<'w> {
+    /// The pack, whose held slot says what is in the hand.
+    pack: Option<Res<'w, Pack>>,
+    /// Whether a tool is drawn in the hands of the local robot.
+    squared: Option<Res<'w, Squared>>,
+}
+
+impl Hand<'_> {
+    /// Returns true when the hand holds something that takes the right mouse button.
+    fn takes_right(&self) -> bool {
+        let drawn = self.squared.as_deref().is_some_and(|squared| squared.drawn);
+        self.pack
+            .as_deref()
+            .is_some_and(|pack| pack.held_takes_right(drawn))
+    }
+}
 
 /// Whether the player on foot stands at the hatch of the landed ship, where the right mouse button
 /// works, and whether the pilot waits for the ground beside it. The ship refreshes it every
@@ -51,7 +72,8 @@ pub fn aimable(add: On<Add<Ship>>, mut commands: Commands) {
 /// boards it: nothing out of reach, true once it is aimed at from `near`, and true with no aim for
 /// an `owned` ship that hangs in the air of the world the player walks on with nothing else under
 /// the crosshair and nothing in the hand that takes the right mouse button, which is boarded from
-/// where the player stands. A gun keeps that button to aim, a tool to strike, a chest to be placed.
+/// where the player stands. A gun keeps that button to aim, a drawn tool to strike, a chest to be
+/// placed.
 pub(super) fn hail(
     dock: &Dock,
     (ship, hull): (&Ship, Entity),
@@ -59,10 +81,7 @@ pub(super) fn hail(
     owned: bool,
 ) -> Option<bool> {
     let here = dock.anchor.frame == ship.frame;
-    let bare = dock
-        .pack
-        .as_deref()
-        .is_none_or(|pack| !pack.held_takes_right());
+    let bare = !dock.hand.takes_right();
     let aloft = owned && !ship.landed && here && bare && dock.aim.entity.is_none();
     (near || aloft).then(|| aloft || dock.aim.is(hull))
 }

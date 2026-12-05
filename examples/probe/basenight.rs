@@ -36,7 +36,7 @@ fn spot(base: &Base, index: u32) -> Option<(DVec3, DVec3)> {
 /// `n01-base`, `n02-pad` and `n03-door`. Run it with `SMOKE_SEED=57`, a home that turns. Look
 /// for the path posts, the pad corners and the beacon reading as lights from afar without
 /// burning out, the lit ground under the posts and the door, the windows warm, and nothing so
-/// bright that the robot is lost against it.
+/// bright that the robot is lost against it. The clock is set back to day after the last shot.
 pub fn base_night(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let Some(base) = world.get_resource::<Base>().copied() else {
         return Act::Fail("no home base".into());
@@ -44,6 +44,7 @@ pub fn base_night(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let (index, step) = (frame / VIEW, frame % VIEW);
     let Some((from, at)) = spot(&base, index) else {
         pace(world, WALK);
+        clock_at(world, 0.5, true);
         return Act::Next;
     };
     if step == 1 {

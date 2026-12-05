@@ -11,6 +11,7 @@ mod blows;
 mod fight;
 mod ground;
 mod guns;
+mod hurt;
 pub(super) mod modes;
 
 use super::kind::{Kind, Matter};
@@ -91,6 +92,8 @@ const RECIPES: [Recipe; Kind::ALL.len()] = [
     arms::slide,
     arms::magazine,
     arms::breech,
+    hurt::hurt,
+    hurt::wrecked,
 ];
 
 /// Returns the low layer a blow of `heft` adds under its body: none for a light blow, a short sub

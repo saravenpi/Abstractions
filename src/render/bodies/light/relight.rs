@@ -6,6 +6,7 @@ use bevy::prelude::*;
 
 use super::super::giant::Giant;
 use super::super::material::{BodyMaterial, BodyUniform};
+use super::super::veil::target;
 use super::{detail, star_light};
 use crate::render::air::Air;
 use crate::render::clouds::toward_second;
@@ -81,4 +82,22 @@ pub(super) fn relit(
     dress(&mut next.body, planet, to_fixed, clouds);
     next.cover = map;
     next
+}
+
+/// Lights `material` of a planet whose centre is `radii` of its radii from the camera as the planet
+/// under the camera when `below` holds, through `ground`, the light block of the ground of the
+/// world when there is one, so the ball, its veil and the ground give the same light, and fades its
+/// cloud shell in over the band of the hand-over. Any other planet keeps its own block and its
+/// whole shell.
+pub(super) fn placed(
+    material: &mut BodyMaterial,
+    below: Option<Option<&PlaceUniform>>,
+    radii: f64,
+) {
+    let lit = below.flatten().filter(|place| place.air.z > 0.0);
+    material.body.veil.z = f32::from(u8::from(lit.is_some()));
+    material.body.veil.w = below.map_or(1.0, |_| target(radii, true));
+    if let Some(place) = lit {
+        material.place = *place;
+    }
 }

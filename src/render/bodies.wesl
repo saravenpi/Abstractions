@@ -1,8 +1,10 @@
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
-import bevy_pbr::render::pbr_types::pbr_input_new;
+import bevy_pbr::render::pbr_types::{PbrInput, pbr_input_new};
 import package::render::cloud_field::{OCTAVES, broad_cover, day_side, dither, lone, puff, shade};
-import package::render::daylight::{Place, light_at, sky_response, sun_response, transmit};
+import package::render::daylight::{
+    Place, aerial, bounce_of, ground_of, height_at, hemisphere, light_at, sky_response, sun_response, transmit,
+};
 import package::render::season::{Season, look_at, tinted};
 
 struct Body {
@@ -23,6 +25,12 @@ struct Body {
     fixed_z: vec4<f32>,
     drift: vec4<f32>,
     orb: vec4<f32>,
+    veil: vec4<f32>,
+}
+
+struct Out {
+    @location(0) color: vec4<f32>,
+    @builtin(frag_depth) depth: f32,
 }
 
 struct Seen {
@@ -98,7 +106,7 @@ fn clouds(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, texel: vec2<f32>, span: f32)
     let cover = broad_cover(cover_map, cover_sampler, dir, body.cloud.w);
     let spot = dir * body.map.w;
     let cloud = puff(spot, body.drift, to_fixed * l, dot(n, v), cover, span * body.map.w, OCTAVES);
-    if (cloud.density * lone(cloud, cover) * body.sun.w * body.map.z <= dither(texel)) {
+    if (cloud.density * lone(cloud, cover) * body.sun.w * body.map.z * body.veil.w <= dither(texel)) {
         discard;
     }
     return shade(day_side(body.cloud.rgb, n, l), cloud, true);
@@ -141,10 +149,11 @@ fn face_at(n: vec3<f32>, span: f32) -> vec4<f32> {
     return vec4<f32>(at, lod);
 }
 
-fn lean(at: vec4<f32>) -> vec3<f32> {
-    let stored = textureSampleLevel(relief_map, relief_sampler, at.xy, i32(at.z), at.w).xyz;
+// The tilt of the ground in render axes, and in w the share of the open sky it sees.
+fn lean(at: vec4<f32>) -> vec4<f32> {
+    let stored = textureSampleLevel(relief_map, relief_sampler, at.xy, i32(at.z), at.w);
     let to_fixed = mat3x3<f32>(body.fixed_x.xyz, body.fixed_y.xyz, body.fixed_z.xyz);
-    return transpose(to_fixed) * (stored * 2.0 - 1.0);
+    return vec4<f32>(transpose(to_fixed) * (stored.xyz * 2.0 - 1.0), stored.w);
 }
 
 fn seen(in: VertexOutput) -> Seen {
@@ -178,8 +187,72 @@ fn veiled(lit: vec3<f32>, sun: vec3<f32>, facing: f32) -> vec3<f32> {
     return lit * through + haze * (vec3<f32>(1.0) - through);
 }
 
+fn depth_of(at: vec3<f32>) -> f32 {
+    let clip = view.clip_from_world * vec4<f32>(at, 1.0);
+    return clip.z / clip.w;
+}
+
+// The veil stands in the depth of the frame where the ray of the pixel first meets the sphere of
+// `body.veil.y` radii over the highest ground, so it is drawn over every ground of the world under
+// it; a camera inside that sphere sees it at the depth of the ball. Any other body keeps `rest`.
+fn veil_depth(hit: Seen, rest: f32) -> f32 {
+    let top = body.veil.y;
+    if (top <= 1.0 || body.orb.w <= 0.0) {
+        return rest;
+    }
+    let eye = view.world_position;
+    let d = -hit.v;
+    let o = (eye - body.orb.xyz) / body.orb.w;
+    let b = dot(o, d);
+    let c = dot(o, o) - top * top;
+    if (c <= 0.0) {
+        return depth_of(hit.at);
+    }
+    let t = -b - sqrt(max(b * b - c, 0.0));
+    return depth_of(eye + d * (t * body.orb.w));
+}
+
+// The light the ground of the world gets at the point of `in`, by the rule `relit_under` of
+// `daylight.wesl` gives it past the shadow maps and the occlusion pass: the sun of the place, the
+// sky over it by direction with the light the ground sends back, and the twilight arch. `up` is
+// the way up there and `open` the share of the sky the ground sees.
+fn placed(in: PbrInput, site: Place, up: vec3<f32>, open: f32) -> vec3<f32> {
+    let at = height_at(site, in.world_position.xyz);
+    let here = light_at(site, at.x, at.y);
+    let sun = here.sun * (sun_response(in, site.star.xyz) * ring_shade(up, site.star.xyz) * body.light.w);
+    let ground = bounce_of(ground_of(site), here.sun, at.x, here.sky);
+    let lean = site.star.xyz - up * dot(site.star.xyz, up);
+    let toward = select(0.0, saturate(dot(in.N, lean / max(length(lean), 0.000001))), length(lean) > 0.001);
+    let around = hemisphere(here.sky, ground, dot(in.N, up)) + here.glow * toward;
+    return sun + around * open * sky_response(in);
+}
+
+// The light of a body seen from afar through its own air, lit point by point by the rule of its
+// ground, with the light `ember` it gives off by itself.
+fn afar(in: PbrInput, n: vec3<f32>, facing: f32, limb: f32, ember: vec3<f32>) -> vec3<f32> {
+    let l = body.light.xyz;
+    let here = light_at(place, dot(n, l), 0.0);
+    let direct = here.sun * (sun_response(in, l) * (ring_shade(n, l) * body.light.w * place.air.z));
+    let around = sky_response(in) * here.sky * place.air.z;
+    return veiled((direct + around) * limb * view.exposure + ember, here.sun, facing);
+}
+
+// The light of the planet under the camera: the light of its ground and the air between it and the
+// camera, as `ground.wesl` draws them, with the light `ember` it gives off by itself.
+fn below(in: PbrInput, n: vec3<f32>, open: f32, ember: vec3<f32>) -> vec3<f32> {
+    let near = placed(in, place, n, open) * view.exposure + ember;
+    return aerial(vec4<f32>(near, 1.0), in.world_position.xyz, place).rgb;
+}
+
+fn shown(color: vec3<f32>, alpha: f32, depth: f32) -> Out {
+    var lit: Out;
+    lit.color = vec4<f32>(color, alpha);
+    lit.depth = depth;
+    return lit;
+}
+
 @fragment
-fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+fn fragment(in: VertexOutput) -> Out {
     let hit = seen(in);
     let n = hit.n;
     let v = hit.v;
@@ -189,14 +262,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         discard;
     }
     if (body.color.w > 0.0) {
-        return vec4<f32>(body.color.rgb * body.color.w * (0.65 + 0.35 * facing), 1.0);
+        return shown(body.color.rgb * body.color.w * (0.65 + 0.35 * facing), 1.0, in.position.z);
     }
-    let l = body.light.xyz;
     if (in.uv.x > SHELL) {
-        return vec4<f32>(clouds(n, v, l, in.position.xy, span), 1.0);
+        return shown(clouds(n, v, body.light.xyz, in.position.xy, span), 1.0, in.position.z);
     }
     var mapped = vec4<f32>(body.color.rgb, 0.0);
-    var tilt = vec3<f32>(0.0);
+    var tilt = vec4<f32>(0.0, 0.0, 0.0, 1.0);
     if (body.glow.w > 0.0) {
         let at = face_at(n, span);
         mapped = textureSampleLevel(surface_map, surface_sampler, at.xy, i32(at.z), at.w);
@@ -206,7 +278,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let albedo = mix(surface(n), baked, body.map.z);
     let ember = mix(body.ember.rgb, body.glow.rgb * mapped.a, body.map.z);
     let limb = select(1.0, mix(LIMB, 1.0, sqrt(facing)), body.axis.w > 0.0);
-    let bent = normalize(n + tilt * body.map.z);
+    let bent = normalize(n + tilt.xyz * body.map.z);
     var ground = pbr_input_new();
     ground.material.base_color = vec4<f32>(albedo, 1.0);
     ground.material.perceptual_roughness = ROUGHNESS;
@@ -215,9 +287,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     ground.world_normal = bent;
     ground.N = bent;
     ground.V = v;
-    let here = light_at(place, dot(n, l), 0.0);
-    let direct = here.sun * (sun_response(ground, l) * (ring_shade(n, l) * body.light.w * place.air.z));
-    let around = sky_response(ground) * here.sky * place.air.z;
-    let lit = (direct + around) * limb * view.exposure + ember;
-    return vec4<f32>(veiled(lit, here.sun, facing), 1.0);
+    var lit = vec3<f32>(0.0);
+    if (body.veil.z > 0.0) {
+        lit = below(ground, n, mix(1.0, tilt.w, body.map.z), ember);
+    } else {
+        lit = afar(ground, n, facing, limb, ember);
+    }
+    return shown(lit, body.veil.x, veil_depth(hit, in.position.z));
 }

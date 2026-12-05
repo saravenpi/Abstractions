@@ -3,22 +3,23 @@
 //! surface, the storm of a gas giant turning with it, and the rings from their star.
 
 use bevy::ecs::system::SystemParam;
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 mod relight;
 
-use self::relight::relit;
+use self::relight::{placed, relit};
 use super::Body;
 use super::material::{BodyMaterial, BodyUniform};
 use super::rings::RingMaterial;
 use crate::render::celestial::smoothstep;
 use crate::render::clouds::CloudMaps;
-use crate::render::daylight::{PlaceUniform, starlight};
+use crate::render::daylight::{PlaceLight, PlaceUniform, starlight};
 use crate::render::moonlight::{Moonlight, STARLIGHT};
 use crate::render::palette::Palette;
 use crate::render::scatter::peak;
 use crate::render::sky::linear;
-use crate::render::vantage::Scene;
+use crate::render::vantage::{Nearby, Scene};
 use crate::settings::{Persistent, Settings};
 use crate::universe::PlanetSpec;
 
@@ -67,16 +68,41 @@ fn drawn(uniform: &mut BodyUniform, ground: &Transform, shell: f32) {
     uniform.map.x = shell;
 }
 
+/// Returns `old`, the material of the planet of `found` at its position, lit for this frame through
+/// its own air as [`relit`] does, its clouds drawn when `skies` has their cover map. The planet
+/// under the camera shares the night of the ground under the moonlight and the light block of the
+/// ground of `below`, see [`placed`].
+fn lit(
+    old: &BodyMaterial,
+    world: (&Scene, &Nearby),
+    found: (&PlanetSpec, DVec3),
+    skies: &mut Skies,
+    (moon, place): (Option<&Moonlight>, Option<&PlaceUniform>),
+) -> BodyMaterial {
+    let (planet, pos) = found;
+    let vantage = &*world.0.vantage;
+    let below = vantage.is(planet.id);
+    let stars = moon.filter(|_| below).map_or(STARLIGHT, starlight);
+    let away = pos.distance(vantage.observer.eye).max(1.0);
+    let angle = (planet.radius / away) as f32;
+    let map = skies.map(planet, below || detail(angle) > 0.0);
+    let mut next = relit(old, world, found, (stars, angle, map));
+    placed(&mut next, below.then_some(place), away / planet.radius);
+    next
+}
+
 /// Lights every planet and moon from the direction of its star, dimmed where another body of
 /// its planet hides the star, and turns its spin axis, its surface, its clouds and the storm of
 /// a giant into render axes. Each is lit through its own air, and the one under the camera
-/// shares the night of the ground, under `moon`. Each is told where its ball and its cloud
+/// shares the night of the ground, under `moon`, and the light block `place` of the ground, so the
+/// ball and the ground give the same light. Each is told where its ball and its cloud
 /// shell are drawn, once [`super::follow`] has placed them. A material is written only when
-/// what it holds changes, and a body that is hidden keeps the light it was last given.
+/// what it holds changes, and a body that is hidden keeps the light it was last given, but for the
+/// one under the camera, whose veil is drawn from it.
 pub(super) fn planets(
     scene: Scene,
     mut skies: Skies,
-    moon: Option<Res<Moonlight>>,
+    (moon, place): (Option<Res<Moonlight>>, Option<Res<PlaceLight>>),
     planets: Query<(
         &Body,
         &MeshMaterial3d<BodyMaterial>,
@@ -96,21 +122,18 @@ pub(super) fn planets(
         let (Some((planet, pos)), Some(old)) = (scene.body(id), materials.get(&handle.0)) else {
             continue;
         };
-        if *seen == Visibility::Hidden && old.place != PlaceUniform::default() {
+        if *seen == Visibility::Hidden && !vantage.is(id) && old.place != PlaceUniform::default() {
             continue;
         }
-        let below = moon.as_deref().filter(|_| vantage.is(planet.id));
-        let stars = below.map_or(STARLIGHT, starlight);
-        let angle = (planet.radius / pos.distance(vantage.observer.eye).max(1.0)) as f32;
-        let map = skies.map(planet, vantage.is(planet.id) || detail(angle) > 0.0);
-        let mut next = relit(old, (&scene, near), (planet, pos), (stars, angle, map));
+        let below = (moon.as_deref(), place.as_deref().map(|light| &light.0));
+        let mut next = lit(old, (&scene, near), (planet, pos), &mut skies, below);
         let shell = planets.iter().find(|found| *found.0 == Body::Clouds(id));
         drawn(
             &mut next.body,
             ground,
             shell.map_or(0.0, |found| found.3.scale.x),
         );
-        let changed = next.body != old.body || next.place != old.place || next.cover != old.cover;
+        let changed = next != *old;
         if changed && let Some(mut material) = materials.get_mut(&handle.0) {
             *material = next;
         }

@@ -14,8 +14,12 @@ use crate::render::GameCamera;
 use crate::render::vantage::Vantage;
 use crate::world::globe::far::{LEAVE, SIDES};
 
-/// Reference vertical game pixels used to budget baked planet surfaces and far spheres.
+/// Reference vertical game pixels used to budget far spheres.
 const BODY_ROWS: f32 = 360.0;
+
+/// Vertical game pixels the baked surface is budgeted for: one texel to a pixel of a 720 row view
+/// where the ball is nearest, at the foot of the hand-over.
+pub const SURFACE_ROWS: f32 = 720.0;
 
 /// Vertical field of view in radians the detail is chosen for without a game camera: the default
 /// of the settings, 75 degrees.
@@ -33,9 +37,14 @@ pub const KEEP: f32 = 8.0;
 /// is not baked finer: there the world draws it, and the camera has time to climb to [`LEAVE`].
 pub const BAKE_FROM: f32 = 1.2;
 
-/// Returns the pixels per radian a sphere or baked surface budgets for at vertical FOV `fov`.
+/// Returns the pixels per radian a sphere budgets for at vertical FOV `fov`.
 pub fn pixels_per_radian(fov: f32) -> f32 {
-    BODY_ROWS / (2.0 * (0.5 * fov).tan())
+    rows_per_radian(BODY_ROWS, fov)
+}
+
+/// Returns the pixels per radian of a view `rows` pixels tall at vertical FOV `fov`.
+pub fn rows_per_radian(rows: f32, fov: f32) -> f32 {
+    rows / (2.0 * (0.5 * fov).tan())
 }
 
 /// Returns the texels a face of the surface of a body of `radius` needs along a side to give a
@@ -60,13 +69,13 @@ pub fn rim_pixels(ppr: f32, share: f32) -> f32 {
     ppr * sine / (1.0 - sine * sine).sqrt()
 }
 
-/// Returns the pixels a radian covers in the game view now.
-fn ppr(cameras: &Query<&Projection, With<GameCamera>>) -> f32 {
+/// Returns the vertical field of view of the game view now.
+fn fov(cameras: &Query<&Projection, With<GameCamera>>) -> f32 {
     let fov = cameras.iter().find_map(|projection| match projection {
         Projection::Perspective(perspective) => Some(perspective.fov),
         _ => None,
     });
-    pixels_per_radian(fov.unwrap_or(FOV))
+    fov.unwrap_or(FOV)
 }
 
 /// Gives every shown star, planet, moon, halo and cloud shell the sphere its size on the screen
@@ -77,12 +86,12 @@ pub(super) fn shape(
     mut spheres: ResMut<Spheres>,
     mut bodies: Query<(&Body, &Transform, &Visibility, &mut Mesh3d)>,
 ) {
-    let ppr = ppr(&cameras);
+    let ppr = pixels_per_radian(fov(&cameras));
     for (body, transform, seen, mut mesh) in &mut bodies {
         let shell = match body {
             Body::Rings(_) => continue,
             Body::Clouds(_) => true,
-            Body::Star | Body::Planet(_) | Body::Halo(_) => false,
+            Body::Star | Body::Planet(_) | Body::Veil(_) | Body::Halo(_) => false,
         };
         if *seen == Visibility::Hidden {
             continue;
@@ -106,7 +115,7 @@ pub(super) fn sharpen(
     mut bodies: Query<(&Transform, &mut Surface, &MeshMaterial3d<BodyMaterial>)>,
     mut materials: ResMut<Assets<BodyMaterial>>,
 ) {
-    let ppr = ppr(&cameras);
+    let ppr = rows_per_radian(SURFACE_ROWS, fov(&cameras));
     for (transform, mut surface, handle) in &mut bodies {
         let (radius, distance) = (
             transform.scale.x,

@@ -27,7 +27,7 @@ use bevy::prelude::*;
 
 pub use ail::Ailing;
 pub use poise::Poise;
-pub use shape::Capsule;
+pub use shape::{Capsule, nearest};
 pub use stop::{lengthen, pause_of};
 pub use sweep::{Contact, sweep};
 

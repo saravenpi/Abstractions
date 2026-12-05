@@ -98,7 +98,7 @@ fn kit_new(materials: &mut Assets<StandardMaterial>, commands: &mut Commands) ->
 /// Returns where the grip of a tool is and which way it points in the frame of the body, from the
 /// bones `bones` of the body: in the right hand along the axis of the `layer` while `out`, else
 /// slung over the back.
-fn grip(bones: &[Transform], layer: &Layer, out: bool) -> (Vec3, Vec3) {
+pub(super) fn grip(bones: &[Transform], layer: &Layer, out: bool) -> (Vec3, Vec3) {
     let (torso, hand) = (bones[Seg::Torso as usize], bones[Seg::HandR as usize]);
     match out {
         true => (

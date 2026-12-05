@@ -154,7 +154,7 @@ fn pierce(tracer: &mut BulletTracer, (at, mass): (Vec3, f32)) -> bool {
         return false;
     }
     let on = at + tracer.vel.normalize_or(Vec3::NEG_Z) * PIERCE_GAP;
-    tracer.flown -= tracer.pos.distance(on);
+    tracer.flown -= tracer.pos.distance(at) - PIERCE_GAP;
     tracer.pos = on;
     tracer.damage *= PIERCE_KEEP;
     tracer.load = Load::Plain;

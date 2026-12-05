@@ -45,14 +45,15 @@ pub fn aiming(bodies: Query<(), Aiming>) -> bool {
 }
 
 /// Returns what the gun of the local robot does, from the state of its firearm: the aim, the share
-/// of a reload under way and the kick, with the look of `pose`. Another body holds its gun at the
-/// hip.
+/// of a reload under way, the kick and the share of a full draw its trigger was held for, with the
+/// look of `pose`. Another body holds its gun at the hip, undrawn.
 fn state(kind: WieldedGun, local: Option<&GunState>, pose: &AvatarPose) -> Ranged {
     let pitch = pose.look.y;
     let Some(state) = local else {
         return Ranged { pitch, ..default() };
     };
-    let total = kind.kind.stats().reload.max(f32::EPSILON);
+    let stats = kind.kind.stats();
+    let total = stats.reload.max(f32::EPSILON);
     let reload = match state.reloading > 0.0 {
         true => 1.0 - state.reloading / total,
         false => 0.0,
@@ -61,6 +62,7 @@ fn state(kind: WieldedGun, local: Option<&GunState>, pose: &AvatarPose) -> Range
         aim: state.ads,
         reload,
         recoil: state.recoil.abs(),
+        draw: (state.charge / stats.charge.max(f32::EPSILON)).clamp(0.0, 1.0),
         pitch,
     }
 }

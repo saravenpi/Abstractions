@@ -133,3 +133,13 @@ pub const HOLD: f32 = 0.2;
 
 /// Least free height under the body for a click to plunge rather than swing, in metres.
 pub const PLUNGE_HEIGHT: f32 = 0.6;
+
+/// How far the chest turns right at the full aim of a bow, in radians, so the left shoulder leads
+/// toward the target as an archer stands side-on; the hands turn back as far, so the arrow stays on
+/// the look.
+pub const SIDE_ON: f32 = 0.85;
+
+/// The kick of the gun spring that counts as a just-loosed bow string, unitless: a bow kicks it to
+/// about 0.06 the instant the arrow leaves, and the right hand stays flicked past the anchor while
+/// the spring is above this, then settles as it falls, over about a quarter of a second.
+pub const LOOSE: f32 = 0.05;

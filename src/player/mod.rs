@@ -24,6 +24,7 @@ mod keys;
 mod lead;
 mod lost;
 mod motion;
+mod puppet;
 pub mod ride;
 mod sea;
 mod seat;
@@ -50,6 +51,7 @@ pub use interact::{
 };
 pub use keys::Squared;
 pub use motion::Feet;
+pub use puppet::puppet_body;
 pub use ride::Ride;
 pub use sea::above_sea;
 pub use seat::{place, seat};

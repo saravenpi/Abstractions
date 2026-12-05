@@ -26,6 +26,7 @@ mod lost;
 mod opener;
 mod respread;
 mod riding;
+mod robots;
 mod sends;
 mod slopes;
 mod spawn;

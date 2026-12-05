@@ -81,7 +81,9 @@ fn lap<const N: usize>(mut laps: ResMut<Laps>) {
     laps.last = now;
 }
 
-/// Adds the streaming chain with a lap after every step, all on the calling thread.
+/// Adds the streaming chain with a lap after every step, all on the calling thread. The morph of the
+/// nodes and the chunks runs as in the game, after the draw cut: a node gives way to its children only
+/// once it is settled, so without it nothing finer than a whole face would show.
 fn chain(app: &mut App) {
     let planet = chunks::change_planet.run_if(resource_exists_and_changed::<Planet>);
     app.add_systems(
@@ -93,7 +95,7 @@ fn chain(app: &mut App) {
             (chunks::stream, lap::<3>).chain(),
             (chunks::collect, lap::<4>).chain(),
             (chunks::refine, lap::<5>).chain(),
-            (chunks::show, lap::<6>).chain(),
+            (chunks::show, chunks::morph, lap::<6>).chain(),
             (chunks::mark_ready, chunks::place, lap::<7>).chain(),
         )
             .chain(),

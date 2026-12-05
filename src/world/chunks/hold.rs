@@ -1,0 +1,50 @@
+//! Merges held back while the children on the screen take the shape of their parent, so a merge
+//! moves nothing, at every pace of the focus.
+
+use super::Chunks;
+use super::morph::MORPH_SECONDS;
+use crate::world::globe::ChunkId;
+use crate::world::globe::quadtree::{Changes, children};
+
+/// Seconds past [`MORPH_SECONDS`] a merge may still wait: the frame in which its children land on
+/// the shape of their parent comes after the frame that asked for it.
+const SLACK: f64 = 0.1;
+
+impl Chunks {
+    /// Returns true when the child `kid` of a merging node shows the shape of its parent whole:
+    /// drawn as a node at factor 1, not on the screen, or with no morph. A child drawn by its detail
+    /// chunk is not: the chunk shows the child's own shape until it goes.
+    fn whole(&self, kid: ChunkId) -> bool {
+        let chunked = self.loaded.get(&kid).is_some_and(|loaded| loaded.shown);
+        let node = self.nodes.live.get(&kid);
+        let drawn =
+            node.is_none_or(|node| !node.visible || node.morph.is_none_or(|shown| shown >= 1.0));
+        drawn && !chunked
+    }
+
+    /// Takes out of `changes` the merge of every node whose children on the screen have not yet
+    /// taken its shape whole, and returns true when it held one back. The children are on their
+    /// way, see [`super::morph`], and the merge passes a moment later with nothing left to move.
+    ///
+    /// A merge waits at any pace, but never longer than the children need to morph, [`MORPH_SECONDS`]
+    /// at `now` seconds from the frame it was first asked: a fast focus still frees the room the
+    /// ground ahead needs.
+    pub(super) fn hold(&mut self, changes: &mut Changes, now: f64) -> bool {
+        let before = changes.merges.len();
+        let asked = changes.merges.clone();
+        self.nodes.held.retain(|id, _| asked.contains(id));
+        let waits: Vec<ChunkId> = asked
+            .into_iter()
+            .filter(|id| {
+                let since = *self.nodes.held.get(id).unwrap_or(&now);
+                let young = now - since < f64::from(MORPH_SECONDS) + SLACK;
+                young && !children(*id).into_iter().all(|kid| self.whole(kid))
+            })
+            .collect();
+        for id in &waits {
+            self.nodes.held.entry(*id).or_insert(now);
+        }
+        changes.merges.retain(|id| !waits.contains(id));
+        changes.merges.len() < before
+    }
+}

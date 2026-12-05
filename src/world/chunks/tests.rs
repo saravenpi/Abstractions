@@ -5,11 +5,11 @@ use std::sync::Arc;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
-use super::cut::visible;
 use super::embed::Embedding;
 use super::face::{next_face, rehome};
 use super::near::Around;
 use super::place::{Sited, pose};
+use super::settle::visible;
 use crate::space::Anchor;
 use crate::universe::Universe;
 use crate::world::focus::Link;

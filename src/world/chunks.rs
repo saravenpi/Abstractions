@@ -1,6 +1,7 @@
 //! Chunk streaming: a quadtree of coarse terrain nodes over the whole planet, and detail chunks
 //! with props and colliders built off-thread around the focus.
 
+mod blend;
 mod budget;
 mod build;
 mod calm;
@@ -16,6 +17,7 @@ mod far;
 mod fine;
 mod finery;
 mod grow;
+mod hold;
 mod hole;
 mod horizon;
 mod lane;
@@ -30,6 +32,7 @@ mod plan;
 mod reach;
 mod ready;
 mod scene;
+mod settle;
 mod sight;
 mod spawn;
 mod stream;
@@ -40,6 +43,8 @@ mod tests;
 mod tests_bodies;
 #[cfg(test)]
 mod tests_caps;
+#[cfg(test)]
+mod tests_dive;
 #[cfg(test)]
 mod tests_drawn;
 #[cfg(test)]

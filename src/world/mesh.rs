@@ -38,6 +38,7 @@ mod tests_read;
 mod tests_seams;
 #[cfg(test)]
 mod tests_sparse;
+mod toward;
 mod tune;
 
 use bevy::prelude::*;
@@ -54,6 +55,7 @@ pub use self::patch::Patch;
 pub use self::rings::Rings;
 pub use self::smooth::warm_samples;
 pub use self::span::{Span, leaf_coord, leaf_node};
+pub use self::toward::morph_toward;
 use super::{CHUNK_SIZE, Terrain};
 
 /// Distance between two terrain vertices.

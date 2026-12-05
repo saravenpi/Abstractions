@@ -7,7 +7,6 @@ use bevy::ecs::system::RunSystemOnce;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::cut::visible;
 use super::place::{Sited, pose};
 use super::{Chunks, FRAME_BUDGET};
 use crate::space::Anchor;
@@ -41,6 +40,7 @@ pub(super) fn world() -> App {
             super::collect,
             super::refine,
             super::show,
+            super::morph,
             super::mark_ready,
             super::place,
         )
@@ -69,19 +69,22 @@ pub(super) fn go(app: &mut App, to: Option<DVec3>, what: &str, done: impl Fn(&Wo
     }
 }
 
-/// Returns true when every node has its mesh and no detail chunk is missing or being built. A
-/// planet without ground never wants a detail chunk: its quadtree only has to be grown.
+/// Returns true when every node has its mesh, no detail chunk is missing or being built, and the
+/// draw cut and the morphs on the screen are at rest. A planet without ground never wants a detail
+/// chunk: its quadtree only has to be grown.
 pub(super) fn idle(world: &World) -> bool {
     let chunks = world.resource::<Chunks>();
     let whole = chunks.tree.leaves().iter().all(|id| chunks.nodes.has(*id));
     let deck = !world.resource::<Terrain>().globe().has_ground() && chunks.grown.is_some();
-    whole && (chunks.settled.is_some() || deck) && chunks.pending.is_empty()
+    let rested = chunks.far.active() || chunks.nodes.rested.is_some();
+    let still = chunks.drawn == Some(chunks.stamp) && rested;
+    whole && still && (chunks.settled.is_some() || deck) && chunks.pending.is_empty()
 }
 
 /// Asserts that what is drawn covers the globe exactly once and sits where the anchor puts it.
 pub(super) fn assert_drawn_once(app: &mut App) {
     let chunks = app.world().resource::<Chunks>();
-    let cut = visible(&chunks.tree, &|id| chunks.nodes.has(id));
+    let cut = chunks.cut();
     let area: f64 = cut.iter().map(|id| 0.25f64.powi(i32::from(id.level))).sum();
     assert_eq!(area, 6.0);
     for id in &cut {
@@ -97,7 +100,7 @@ pub(super) fn assert_drawn_once(app: &mut App) {
         chunks
             .loaded
             .iter()
-            .all(|(id, l)| l.shown == cut.contains(id))
+            .all(|(id, l)| l.shown == (cut.contains(id) && chunks.chunk_drawn(*id)))
     );
     let anchor = *app.world().resource::<Anchor>();
     let link = Link {

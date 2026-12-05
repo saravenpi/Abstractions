@@ -1,0 +1,189 @@
+//! What a dive records every frame: each node and detail chunk on the screen with the factor it is
+//! drawn at, every jump of a factor faster than a morph allows, every swap that changes the shape on
+//! the screen, and what the frame cost.
+
+use std::collections::{HashMap, HashSet};
+
+use bevy::prelude::*;
+
+use super::super::Chunks;
+use super::super::morph::{MORPH_SECONDS, STEPS};
+use super::super::plan::Loaded;
+use super::super::tests_fly::rig::Laps;
+use crate::world::globe::ChunkId;
+use crate::world::globe::quadtree::{children, parent};
+
+/// The nodes on the screen and the factor each is drawn at.
+type Shown = HashMap<ChunkId, Option<f32>>;
+
+/// The detail chunks on the screen, with the stride of their grid and their blend factor.
+type Drawn = HashMap<ChunkId, (usize, Option<f32>)>;
+
+/// Grid stride of the far level, the grid of a leaf node.
+const LEAF_STRIDE: usize = 4;
+
+/// What a frame cost the streaming chain.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Cost {
+    /// Processor milliseconds of the chain on the main thread.
+    pub millis: f64,
+    /// Nodes that got a mesh.
+    pub born: usize,
+    /// Nodes that lost theirs.
+    pub gone: usize,
+    /// Meshes added.
+    pub meshes: usize,
+    /// Bytes of vertices and morph targets of the meshes added.
+    pub bytes: usize,
+}
+
+/// The record of a flight.
+#[derive(Default)]
+pub struct Watch {
+    /// The nodes on the screen last frame and the factor each was drawn at.
+    nodes: Shown,
+    /// The chunks on the screen last frame, with the stride of their grid and their blend factor.
+    chunks: Drawn,
+    /// The meshes seen so far.
+    meshes: HashSet<AssetId<Mesh>>,
+    /// The nodes that had a mesh last frame.
+    live: HashSet<ChunkId>,
+    /// Every swap or jump the player could see, in words.
+    pub pops: Vec<String>,
+    /// The cost of every frame.
+    pub costs: Vec<Cost>,
+}
+
+/// Returns true when `factor` is within `most` of `end`, one frame of morph past the swap, or there
+/// is no factor: a mesh with no other shape.
+fn at(factor: Option<f32>, end: f32, most: f32) -> bool {
+    factor.is_none_or(|f| (f - end).abs() <= most)
+}
+
+impl Watch {
+    /// Notes what a frame of `delta` seconds drew and cost in `world`.
+    pub fn look(&mut self, world: &World, delta: f32) {
+        let chunks = world.resource::<Chunks>();
+        let visible = chunks.nodes.live.iter().filter(|(_, n)| n.visible);
+        let nodes: Shown = visible.map(|(id, n)| (*id, n.morph)).collect();
+        let shown = chunks.loaded.iter().filter(|(_, l)| l.shown);
+        let blend = |l: &Loaded| l.detail.blend.as_ref().map(|b| b.shown);
+        let drawn: Drawn = shown
+            .map(|(id, l)| (*id, (l.detail.lod.stride(), blend(l))))
+            .collect();
+        let most = delta / MORPH_SECONDS + 1.0 / STEPS as f32;
+        if !self.costs.is_empty() {
+            self.jumps(&nodes, &drawn, most);
+            self.nodes_joined(&nodes, &drawn, most);
+            self.chunks_joined(&nodes, &drawn, most);
+        }
+        let live: HashSet<ChunkId> = chunks.nodes.live.keys().copied().collect();
+        let mut cost = self.added(world.resource::<Assets<Mesh>>());
+        cost.millis = world.resource::<Laps>().millis.iter().sum();
+        cost.born = live.difference(&self.live).count();
+        cost.gone = self.live.difference(&live).count();
+        self.costs.push(cost);
+        (self.nodes, self.chunks, self.live) = (nodes, drawn, live);
+    }
+
+    /// Notes every factor on the screen in both frames that moved more than `most`, what a frame
+    /// allows with one step of slack. A chunk that changed its grid is checked by
+    /// [`Self::chunks_joined`].
+    fn jumps(&mut self, nodes: &Shown, drawn: &Drawn, most: f32) {
+        let mut check = |what: &str, id: &ChunkId, before: Option<f32>, now: Option<f32>| {
+            let (Some(before), Some(now)) = (before, now) else {
+                return;
+            };
+            if (now - before).abs() > most {
+                self.pops
+                    .push(format!("{what} {id:?} jumped from {before} to {now}"));
+            }
+        };
+        for (id, now) in nodes {
+            check("node", id, self.nodes.get(id).copied().flatten(), *now);
+        }
+        for (id, (stride, now)) in drawn {
+            let before = self.chunks.get(id).filter(|(was, _)| was == stride);
+            check("chunk", id, before.and_then(|(_, f)| *f), *now);
+        }
+    }
+
+    /// Notes every node that joined the screen in a shape other than the one it replaced: children
+    /// in place of a parent drawn part way, a parent in place of children or of a detail chunk not
+    /// in its shape.
+    fn nodes_joined(&mut self, nodes: &Shown, drawn: &Drawn, most: f32) {
+        let left = |id: &ChunkId| {
+            self.nodes
+                .get(id)
+                .filter(|_| !nodes.contains_key(id))
+                .copied()
+        };
+        let mut pops = Vec::new();
+        for (id, now) in nodes.iter().filter(|(id, _)| !self.nodes.contains_key(*id)) {
+            let up = parent(*id).and_then(|up| left(&up));
+            let kids: Vec<Option<f32>> = children(*id).iter().filter_map(left).collect();
+            let unchunked = self.chunks.get(id).filter(|_| !drawn.contains_key(id));
+            let fine = match (up, kids.is_empty(), unchunked) {
+                (Some(before), _, _) => at(*now, 1.0, most) && at(before, 0.0, 0.0),
+                (None, false, _) => {
+                    at(*now, 0.0, most) && kids.iter().all(|kid| at(*kid, 1.0, 0.0))
+                }
+                (None, true, Some((stride, blend))) => {
+                    at(*now, 0.0, most) && *stride == LEAF_STRIDE && blend.is_none()
+                }
+                (None, true, None) => true,
+            };
+            let chunked = |kid: &ChunkId| self.chunks.contains_key(kid) && !drawn.contains_key(kid);
+            if !fine || children(*id).iter().any(chunked) {
+                pops.push(format!(
+                    "node {id:?} joined at {now:?} over {up:?} {kids:?} {unchunked:?}"
+                ));
+            }
+        }
+        self.pops.extend(pops);
+    }
+
+    /// Notes every chunk that joined the screen in a shape other than its node's, or changed its
+    /// grid without starting a morph from the shape it showed.
+    fn chunks_joined(&mut self, nodes: &Shown, drawn: &Drawn, most: f32) {
+        let left = |id: &ChunkId| {
+            self.nodes
+                .get(id)
+                .filter(|_| !nodes.contains_key(id))
+                .copied()
+        };
+        let mut pops = Vec::new();
+        for (id, (stride, blend)) in drawn {
+            let blended = |end: f32| blend.is_some_and(|f| (f - end).abs() <= most);
+            let first = blended(1.0) || (*stride == LEAF_STRIDE && blend.is_none());
+            let fine = match self.chunks.get(id) {
+                Some((was, _)) if was == stride => true,
+                Some((was, _)) => blended([0.0, 1.0][usize::from(stride < was)]),
+                None => left(id).is_some_and(|node| at(node, 0.0, 0.0)) && first,
+            };
+            if !fine {
+                pops.push(format!(
+                    "chunk {id:?} showed at stride {stride} blend {blend:?}"
+                ));
+            }
+        }
+        self.pops.extend(pops);
+    }
+
+    /// Returns the count and the bytes of the meshes added since the last frame.
+    fn added(&mut self, meshes: &Assets<Mesh>) -> Cost {
+        let mut cost = Cost::default();
+        let new: Vec<AssetId<Mesh>> = meshes
+            .ids()
+            .filter(|id| !self.meshes.contains(id))
+            .collect();
+        for mesh in new.iter().filter_map(|id| meshes.get(*id)) {
+            let targets = mesh.morph_targets().map_or(0, Vec::len);
+            let morphs = targets * size_of::<bevy::mesh::morph::MorphAttributes>();
+            cost.meshes += 1;
+            cost.bytes += mesh.get_vertex_buffer_size() + morphs;
+        }
+        self.meshes.extend(new);
+        cost
+    }
+}

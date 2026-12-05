@@ -119,7 +119,7 @@ pub fn grow(
     let ready = |id| chunks.nodes.has(id);
     let most = stretch.count(splits(path.view.deepest));
     let mut changes = select_along(&chunks.tree, &path, &ready, most);
-    let held = chunks.hold(&mut changes);
+    let held = chunks.hold(&mut changes, scene.now());
     chunks.reshape(&mut commands, &changes);
     let mut wanted = chunks.tree.leaves();
     wanted.retain(|id| chunks.nodes.missing(*id));

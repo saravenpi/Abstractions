@@ -46,6 +46,7 @@ pub enum Field {
     Hitstop,
     WorldMarkers,
     Blood,
+    DebugLog,
     Interface,
     ReduceMotion,
     CrosshairSize,
@@ -122,10 +123,9 @@ fn step_view(view: &mut ViewPrefs, field: Field, dir: i32) {
 
 /// Steps a setting by `dir`. Toggles flip, numbers move and clamp, keys are untouched.
 pub fn step(settings: &mut Settings, field: Field, dir: i32) {
-    let (c, a, updates, play) = (
+    let (c, a, play) = (
         &mut settings.controls,
         &mut settings.audio,
-        &mut settings.updates,
         &mut settings.gameplay,
     );
     step_graphics(&mut settings.graphics, field, dir);
@@ -140,7 +140,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::Range => a.range = a.range.toggled(),
         Field::Mono => a.mono = !a.mono,
         Field::CompanionVoice => a.companion = a.companion.moved(dir),
-        Field::CheckUpdates => updates.check_at_launch = !updates.check_at_launch,
+        Field::CheckUpdates => settings.updates.check_at_launch ^= true,
         Field::WorldMarkers => play.set_markers(play.markers().moved(dir)),
         Field::Blood => play.blood = !play.blood,
         Field::Interface => play.interface = play.interface.moved(dir),

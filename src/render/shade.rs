@@ -105,6 +105,13 @@ fn occlusion(
             true => other(allowed, here),
             false => here,
         };
+        if want != (has_ao, has_depth) {
+            info!(
+                "camera passes: occlusion {}, prepass {} at {:.0} m clearance",
+                want.0, want.1, aloft.0
+            );
+            crate::debug::bump(&mut commands, |counters| counters.passes += 1);
+        }
         sync(&mut commands, camera, (has_ao, has_depth), want);
     }
 }

@@ -108,6 +108,7 @@ impl Spawner<'_> {
             Shadowless,
         );
         let layers = CollisionLayers::new(GROUND, LayerMask::ALL);
+        crate::debug::bump(commands, |counters| counters.chunks += 1);
         let mut entity = commands.spawn((bundle, RigidBody::Static, layers, hidden));
         if let Some(aabb) = aabb {
             entity.insert((aabb, NoAutoAabb));

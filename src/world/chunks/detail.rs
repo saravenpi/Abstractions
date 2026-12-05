@@ -93,6 +93,7 @@ fn swap_finished(
     if let Some(aabb) = aabb {
         chunk.try_insert((aabb, NoAutoAabb));
     }
+    crate::debug::bump(commands, |counters| counters.swaps += 1);
     true
 }
 

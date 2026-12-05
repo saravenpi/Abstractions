@@ -118,6 +118,7 @@ pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light};
 pub use dome::SkyDome;
 pub use entry::FlightFx;
 pub use exposure::scene_lux;
+pub use fog::Clearance;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,
     glowing, kelvin_of, temperature,

@@ -137,6 +137,8 @@ mise run run
 
 Other tasks: `mise run test`, `mise run check`, `mise run build-release`.
 
+To profile with [Tracy](https://github.com/wolfpld/tracy), build with `cargo run --release --features trace` and connect the Tracy profiler.
+
 ## Install
 
 Every release publishes the same three file names, so these links always fetch the latest version:
@@ -217,6 +219,16 @@ Settings live in `settings.toml` inside the `abstractions` folder of your config
 - Windows: `%APPDATA%\abstractions\settings.toml`
 
 A missing or broken file is replaced by the defaults.
+
+## Logs
+
+Each run writes its log to the `logs` folder beside the worlds, in the data directory, and keeps the last five:
+
+- Linux: `~/.local/share/abstractions/logs/`
+- macOS: `~/Library/Application Support/abstractions/logs/`
+- Windows: `%APPDATA%\abstractions\logs\`
+
+The log names the version, the system, the GPU and the settings at the start, each settings change, and every frame slower than 50 ms with what happened in it. Settings, General, Debug logging adds the debug lines from the next start; so does `ABSTRACTIONS_LOG=debug`. A debug overlay of the frame times, the counters and the camera can show over the game; no key opens it, the `/debug` command of the dev chat will (0.18.2).
 
 ## Source layout
 

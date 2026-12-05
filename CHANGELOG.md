@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A log file. Each run writes its log to the `logs` folder beside the worlds and keeps the last five. It names the version, the system, the GPU and the settings at the start, each settings change, each switch of the camera passes, and every frame slower than 50 ms with what happened in it and where the camera was.
+- Debug logging, under Settings, General: more detail in the log from the next start. `ABSTRACTIONS_LOG=debug` does the same.
+- A debug overlay, off by default, for the coming `/debug` command of the dev chat: no key opens it. It shows the frame rate, the mean and worst frame, the meshes, chunks and level swaps of the last moment, the height of the camera, the shadow reach and whether ambient occlusion is on.
+
 ### Changed
 
 - The surface map covers the whole middle panel of the map screen, with no empty bands left and right. A wider window shows more ground east and west instead of a larger planet. The climate line, the place under the pointer, the scale and the keys that move the map now sit on a dark box over the bottom edge of the map. Pins, names, you, home and the ship stay on their places, and clicks, right-click pins, panning and zooming follow. The system, stars and galaxies charts are unchanged.

@@ -1,6 +1,6 @@
 //! Moving a pack of an older save into the slot grid: its tools, guns and mass heaps.
 
-use super::slot::{STACK_MAX, SlotEntry};
+use super::slot::{MAX_SLOTS, STACK_MAX, SlotEntry};
 use super::tune::CRUMB;
 use super::{Pack, Stack};
 use crate::craft::matter::Stuff;
@@ -23,6 +23,28 @@ impl Pack {
         self.migrate_tools_and_guns();
         self.migrate_legacy_stacks();
         self.sync_views();
+    }
+
+    /// Names every tool that no slot names in a free slot, on a grid grown to [`MAX_SLOTS`]: a
+    /// tool kept by a full pack, as a cache left before 0.18 holds them, is carried and shown
+    /// nowhere. A tool that still finds no slot stays as it was.
+    pub(super) fn seat(&mut self) {
+        let named = |grid: &[Option<SlotEntry>], id: u32| {
+            let names =
+                |slot: &Option<SlotEntry>| matches!(slot, Some(SlotEntry::Tool(has)) if *has == id);
+            grid.iter().any(names)
+        };
+        let ids = self.items.iter().map(|item| item.id);
+        let loose: Vec<u32> = ids.filter(|id| !named(&self.grid, *id)).collect();
+        if loose.is_empty() {
+            return;
+        }
+        self.grid.resize(self.grid.len().max(MAX_SLOTS), None);
+        for id in loose {
+            if let Some(slot) = self.grid.iter_mut().find(|slot| slot.is_none()) {
+                *slot = Some(SlotEntry::Tool(id));
+            }
+        }
     }
 
     /// Moves existing `items` and `guns` into `grid`, honoring existing hotbar slot bindings.

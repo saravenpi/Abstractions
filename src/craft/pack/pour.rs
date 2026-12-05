@@ -124,11 +124,13 @@ impl Pack {
 
     /// Pours everything `from` carries into this pack and returns how many things moved. A pack
     /// that wears no backpack puts on the one `from` wears first, so its rows take what follows;
-    /// then the worn armour, then every slot in order. What finds no room stays in `from`. The
+    /// then the worn armour, then every slot in order, a tool of `from` that no slot named
+    /// included. What finds no room stays in `from`. The
     /// tools that are out, the recipe book and the kit mark stay where they are.
     pub fn pour(&mut self, from: &mut Pack) -> usize {
         self.ensure_grid();
         from.ensure_grid();
+        from.seat();
         let mut moved = 0;
         if self.backpack.is_none() && from.backpack.is_some() {
             self.backpack = from.backpack.take();

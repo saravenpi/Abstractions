@@ -1,7 +1,7 @@
 //! Tests of the fall: the gear lands in the cache, keeps its mass and comes back.
 
 use super::show::{regain, regained};
-use super::{Left, fallen, leave};
+use super::{Cache, Left, fallen, leave};
 use crate::craft::Pack;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
@@ -119,4 +119,29 @@ fn what_does_not_fit_stays_in_the_cache() {
         (BodyId::default(), DVec3::ZERO),
     );
     assert_eq!(left.0, None);
+}
+
+/// A cache left before 0.18 could hold tools that no slot named, beside a full grid. They come
+/// back with the rest, and the cache is gone.
+#[test]
+fn tools_no_slot_names_come_back() {
+    let universe = crate::universe::Universe::new(3);
+    let planet = universe.planet(universe.home());
+    let mut old = Pack::default();
+    assert_eq!(old.equip(&planet.record), 2);
+    let flint = SlotEntry::Stack {
+        stuff: Stuff::Mineral(Mineral::Flint),
+        material: Mineral::Flint.material(),
+        count: 1,
+    };
+    old.grid.fill(Some(flint));
+    let cache = Cache {
+        body: BodyId::default(),
+        at: [0.0; 3],
+        pack: old,
+    };
+    let (back, rest) = regain(&Pack::default(), &cache);
+    let back = back.expect("the gear came back");
+    assert_eq!((back.items.len(), rest), (2, None));
+    assert_eq!(back.count_of(&Stuff::Mineral(Mineral::Flint)), 30);
 }

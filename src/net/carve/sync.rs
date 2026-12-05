@@ -7,14 +7,11 @@ use std::collections::{HashMap, VecDeque};
 use abstractions_net::wire::{CarveOp, Cut, RegionLog};
 use bevy::prelude::*;
 
+use super::tune::SENT;
 use super::wire::{from_cut, from_region, to_cut, to_region};
 use crate::universe::BodyId;
 use crate::world::globe::Face;
 use crate::world::vox::{Op, Region, RegionKey, Vox};
-
-/// Most cuts this machine remembers sending, the newest kept: far more than are on their way to the
-/// server, the only ones it can still refuse.
-const SENT: usize = 1024;
 
 /// What the server knows of the dug ground: how many ops of each region were sent to it or came from
 /// it, craters counted, and the footprint it holds.

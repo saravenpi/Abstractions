@@ -16,6 +16,10 @@ pub struct Region {
     pub ops: Vec<Op>,
     /// The brick columns it draws, bit `x * 8 + z` for column `(x, z)`.
     pub foot: u64,
+    /// How many times an op was taken out of its log, never saved: a living region built before the
+    /// last one must be built again, whatever the length of the log.
+    #[serde(skip)]
+    pub taken: u32,
 }
 
 /// Returns the bit of brick column `column` in a footprint, or nothing off the region.

@@ -6,6 +6,7 @@
 //! Craters are not sent: they travel as dig stamps and each machine takes them into its regions.
 
 mod sync;
+mod tune;
 mod wire;
 
 #[cfg(test)]

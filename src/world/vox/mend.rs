@@ -83,7 +83,7 @@ fn mend_one(
 ) -> Option<()> {
     let (region, feet) = (vox.region(lit.body?, key)?, vox.feet(lit.body?, key));
     let live = lit.regions.get_mut(&key)?;
-    if live.applied == region.ops.len() && live.feet == feet {
+    if live.applied == region.ops.len() && live.taken == region.taken && live.feet == feet {
         return Some(());
     }
     let (hit, grown) = (struck(&region.ops, live.applied), live.feet != feet);

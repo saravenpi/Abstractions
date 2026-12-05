@@ -82,10 +82,16 @@ fn eyes(m: &mut Make, head: u8, skull: &Skull) {
 /// kin has no ear, a lower jaw, a beak, a sieve or a gland.
 fn mouth(m: &mut Make, head: u8, skull: &Skull) {
     let (size, eared) = (2.0 * skull.half, skull.face.shape.ear > 0.0);
+    let bare = !eared && m.kit.fits(2);
+    let horned = match m.guild {
+        Guild::Grazer => m.chance(0.55),
+        Guild::Browser => !bare && m.chance(0.5),
+        _ => false,
+    };
     match m.guild {
-        Guild::Grazer if m.chance(0.55) => horns(m, head, size, 0.95),
-        Guild::Grazer | Guild::Browser if !eared && m.kit.fits(2) => frill(m, head, size),
-        Guild::Browser if m.chance(0.5) => horns(m, head, size, 0.85),
+        Guild::Grazer if horned => horns(m, head, size, 0.95),
+        Guild::Grazer | Guild::Browser if bare => frill(m, head, size),
+        Guild::Browser if horned => horns(m, head, size, 0.85),
         Guild::Hunter => {
             jaw(m, head, skull);
             horns(m, head, size, 1.0);

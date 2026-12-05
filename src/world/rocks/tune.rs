@@ -13,6 +13,10 @@ pub const SHRINK_STEP: f32 = 0.01;
 /// shrinks it in view.
 pub const QUARRY_MAX: f32 = 20.0;
 
+/// Most mass in kilograms a crystal of dug ground or a mineral node of a cave gives before it is
+/// gone: one good find of about twenty units of ore, not a pack full.
+pub const NODE_MAX: f32 = 5.0;
+
 /// Mass in kilograms under which what is left of a rock counts as nothing: the rock is gone.
 pub const LEAST: f32 = 1.0e-3;
 

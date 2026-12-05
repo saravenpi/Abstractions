@@ -82,6 +82,30 @@ fn a_cave_node_gives_its_ore() {
     }
 }
 
+/// A crystal or a cave node gives 5 kg and is gone, where a rock of the surface as big gives 20 kg:
+/// the ledger keeps the cap as the whole of the rock, which is what goes on the wire.
+#[test]
+fn a_node_gives_a_quarter_of_what_a_rock_gives() {
+    use crate::world::rocks::tune::{NODE_MAX, QUARRY_MAX};
+
+    let surface = rock(60, 1.0);
+    let node = Rock {
+        stone: Some(Mineral::Copper),
+        ..rock(61, 1.0)
+    };
+    for (rock, most) in [(surface, QUARRY_MAX), (node, NODE_MAX)] {
+        let mut taken = Taken::default();
+        let mut mass = 0.0;
+        while let Some((_, stack)) = quarry(Some(rock), 1.0, &mut taken) {
+            mass += stack.mass;
+        }
+        assert_eq!(taken.whole(rock.id), Some(most));
+        assert!((mass - most).abs() < 1.0e-3, "{mass} of {most}");
+        assert_eq!(taken.left(rock.id), 0.0);
+    }
+    assert_eq!((NODE_MAX, QUARRY_MAX), (5.0, 20.0));
+}
+
 /// A break takes at most a handful, and the rock keeps the rest: its taken mass grows by the piece.
 #[test]
 fn a_break_takes_at_most_a_handful_and_the_rock_keeps_the_rest() {

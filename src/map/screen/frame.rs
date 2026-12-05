@@ -1,5 +1,5 @@
 //! The frame of the map screen: a bar of tabs over three columns, the list of the level, the
-//! square map and the detail panel, and one line of keys under them. Each part is spawned
+//! square map and the detail panel, and one quiet line of keys under them. Each part is spawned
 //! empty here and filled by its own module. All three panels are opaque enough to read on
 //! any game picture behind them: the thin rings and names of a diagram need the dark as much
 //! as the facts do.
@@ -11,7 +11,6 @@ use bevy::window::PrimaryWindow;
 use super::desk::Scope;
 use super::diagram::diagram_layer;
 use super::keys::Facts;
-use super::legend::{pages, roam};
 use super::measure::{BAR, DETAIL, GAP, KEYS, LIST, REFERENCE, measure};
 use super::search::search_box;
 use crate::computer::Computer;
@@ -110,8 +109,7 @@ fn field() -> impl Bundle {
 }
 
 /// The panel of the map: the square map and, under it, one line that says what is under the
-/// pointer and the scale, then the keys that move the map. Nothing is written over the
-/// picture.
+/// pointer and the scale. Nothing is written over the picture.
 fn area() -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
@@ -131,13 +129,12 @@ fn area() -> impl Bundle {
         RelativeCursorPosition::default(),
         node,
         BackgroundColor(theme::PANEL),
-        children![field(), status, roam()],
+        children![field(), status],
     )
 }
 
 /// The detail panel: the name of the thing selected as its title, one line under it, its
-/// facts, which scroll, the keys that scroll them while there is more to read, and its
-/// buttons over the sentence that says what Go does.
+/// facts, which scroll, and its buttons over the sentence that says what Go does.
 fn detail() -> impl Bundle {
     let facts = (FactsBody, column(percent(100), theme::S2));
     let facts = (Facts, children![facts]);
@@ -156,7 +153,7 @@ fn detail() -> impl Bundle {
     (
         panel(DETAIL),
         BackgroundColor(theme::PANEL),
-        children![title, under, scroll_area(facts), pages(), deeds, sentence],
+        children![title, under, scroll_area(facts), deeds, sentence],
     )
 }
 

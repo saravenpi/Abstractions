@@ -1,9 +1,11 @@
 //! Tests of the map screen in the running game, without a window: what it shows as it opens,
-//! the tabs and the keys that change the level, and the way back.
+//! the tabs and the keys that change the level, the way back, and the three keys it shows at
+//! most.
 
 use bevy::prelude::*;
 
-use super::frame::{Subtitle, Title};
+use super::frame::{Screen, Subtitle, Title};
+use super::legend::MOST;
 use super::list::EntryButton;
 use super::offers::Act;
 use super::tabs::TabButton;
@@ -11,7 +13,7 @@ use super::{Desk, Pick};
 use crate::computer::tests_rig::{game, run, tap};
 use crate::computer::{Board, Computer, Tab, Target};
 use crate::map::level::Level;
-use crate::ui::Selected;
+use crate::ui::{KeyName, Selected};
 use crate::universe::Universe;
 
 /// Opens the map of a game seated in the ship of the home planet.
@@ -35,6 +37,37 @@ fn open_tab(app: &mut App) -> Vec<usize> {
     let mut tabs = world.query::<(&TabButton, &Selected)>();
     let open = tabs.iter(world).filter(|(_, selected)| selected.0);
     open.map(|(tab, _)| tab.0).collect()
+}
+
+/// Returns how many keycaps the screen shows: every keycap under its root.
+fn keycaps(app: &mut App) -> usize {
+    let world = app.world_mut();
+    let mut roots = world.query_filtered::<Entity, With<Screen>>();
+    let mut stack: Vec<Entity> = roots.iter(world).collect();
+    let mut found = 0;
+    while let Some(at) = stack.pop() {
+        found += usize::from(world.get::<KeyName>(at).is_some());
+        if let Some(children) = world.get::<Children>(at) {
+            stack.extend(children.into_iter().copied());
+        }
+    }
+    found
+}
+
+/// The screen shows three keys at most, on a chart and on a surface: the line under the map
+/// names them, and no button, tab, row or sentence shows one.
+#[test]
+fn the_map_shows_three_keys_at_most() {
+    let mut app = opened("screen-keycaps");
+    let chart = keycaps(&mut app);
+    tap(&mut app, KeyCode::Digit1, None);
+    run(&mut app, 3);
+    let surface = keycaps(&mut app);
+    assert!((1..=MOST).contains(&chart), "{chart} keycaps on a chart");
+    assert!(
+        (1..=MOST).contains(&surface),
+        "{surface} keycaps on a surface"
+    );
 }
 
 /// The test game has no ship on the ground, so its map opens as it does in space: on the

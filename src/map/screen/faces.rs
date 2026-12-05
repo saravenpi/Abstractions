@@ -6,13 +6,11 @@ use bevy::prelude::*;
 use super::diagram::paint;
 use super::diagram::tags::you;
 use super::entries::{Entry, Why, entries};
-use super::keys::PIN_KEY;
 use super::source::Source;
 use crate::computer::{Line, Target, Typing, empty, host, is_moon};
 use crate::map::here;
-use crate::settings::KeyLabels;
 use crate::ui::units::distance_short;
-use crate::ui::{Icon, mark, theme};
+use crate::ui::{Icon, theme};
 
 /// What the right end of the row the player is at says.
 pub const HERE: &str = "Here";
@@ -124,15 +122,14 @@ fn pin(source: &Source, index: usize) -> Option<Face> {
     Some(face(Entry::Pin(index), icon, &title, fact))
 }
 
-/// Returns the sentence of an empty group, the key that fills it in a keycap.
+/// What the pins say while there is none: where to drop one, with the button that does it.
+pub const NO_PIN: &str = "No pins yet. On a surface map, Pin map centre drops one.";
+
+/// Returns the sentence of an empty group. It names no key: the button it names does it.
 fn why(source: &Source, why: Why) -> String {
-    let labels: KeyLabels = source.keys.1.get();
     match why {
         Why::NoPlace => empty(0, &source.board.filter),
-        Why::NoPin => format!(
-            "No pins yet. On a surface map, {} drops one in the middle.",
-            mark(&labels.label(PIN_KEY))
-        ),
+        Why::NoPin => NO_PIN.to_string(),
         Why::Alone => ALONE.to_string(),
     }
 }

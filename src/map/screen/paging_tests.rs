@@ -1,8 +1,7 @@
 //! Tests of the pages of the facts: a row cut by the bottom of the view is hidden, Page Down
-//! brings it whole to the top, nothing is skipped, and the line under the facts says there is
-//! more below only while there is.
+//! brings it whole to the top, and nothing is skipped.
 
-use super::{Span, below, page, whole};
+use super::{SLACK, Span, page, whole};
 use crate::computer::Row;
 use crate::computer::tests_fit::planets;
 use crate::map::screen::measure::{INNER, REFERENCE, measure};
@@ -10,11 +9,16 @@ use crate::ui::{Role, theme};
 use crate::universe::Universe;
 
 /// The room the facts have at the reference window: the columns less the padding of the
-/// panel, its title, the line under it, one line of buttons, a sentence of two lines, the
-/// line of the page keys and the five gaps between those six parts.
+/// panel, its title, the line under it, one line of buttons, a sentence of two lines and the
+/// four gaps between those five parts.
 fn room() -> f32 {
-    let parts = Role::Heading.line() + 4.0 * Role::Small.line() + theme::ROW_HEIGHT;
-    measure(REFERENCE).height - 2.0 * theme::S4 - parts - 5.0 * theme::S3
+    let parts = Role::Heading.line() + 3.0 * Role::Small.line() + theme::ROW_HEIGHT;
+    measure(REFERENCE).height - 2.0 * theme::S4 - parts - 4.0 * theme::S3
+}
+
+/// Returns true when a row of `rows` ends under the bottom of the view: there is more below.
+fn below(rows: &[Span], offset: f32, view: f32) -> bool {
+    rows.iter().any(|row| row.1 > offset + view + SLACK)
 }
 
 /// Returns the height of `row` as the panel lays it out, and the margin over it.
@@ -97,9 +101,9 @@ fn every_shown_row_is_whole_on_the_first_two_pages() {
     assert_eq!(second, left.0);
 }
 
-/// On the last page nothing is below, Page Down stays, and the line of the page keys hides.
+/// On the last page nothing is below and Page Down stays.
 #[test]
-fn the_hint_tells_the_truth_on_the_last_page() {
+fn page_down_stays_on_the_last_page() {
     let spans: Vec<Span> = (0..10)
         .map(|i| (i as f32 * 36.0, i as f32 * 36.0 + 28.0))
         .collect();

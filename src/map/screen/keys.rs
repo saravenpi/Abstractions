@@ -1,8 +1,8 @@
 //! The keys of the map screen. The arrows up and down move the selection, the arrows left
 //! and right and the digits change the level, and each button of the detail panel has its
-//! key. Nothing here pans the map: the pan keys are other keys, so an arrow always does the
-//! same thing wherever the pointer is. The page keys turn the pages of the facts, see
-//! [`super::paging`].
+//! key, which its button does not show. Nothing here pans the map: the pan keys are other
+//! keys, so an arrow always does the same thing wherever the pointer is. The page keys turn
+//! the pages of the facts, see [`super::paging`].
 
 use bevy::prelude::*;
 
@@ -16,11 +16,6 @@ use crate::settings::{Keymap, Persistent, Settings};
 /// Marks the facts of the detail panel, which the page keys turn by pages.
 #[derive(Component)]
 pub struct Facts;
-
-/// Marks the line under the facts that names the keys that turn their pages, shown only while
-/// a row waits below the view.
-#[derive(Component)]
-pub struct PageHint;
 
 /// The keys that move the selection, with how far each moves it down the list.
 pub const MOVES: [(KeyCode, isize); 2] = [(KeyCode::ArrowUp, -1), (KeyCode::ArrowDown, 1)];

@@ -1,5 +1,6 @@
 //! Ship tests: pure flight, ground and drive checks that need no window.
 
+mod adrift;
 mod air;
 mod airless;
 mod aloft;

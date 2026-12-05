@@ -1,5 +1,6 @@
 //! Boarding: taking a seat of the landed ship and stepping out beside its hatch. A ship left in
-//! the air, as after a lost connection, is boarded from the ground at any distance.
+//! the air, as after a lost connection, is boarded from the ground at any distance, with an empty
+//! hand.
 
 mod crew;
 mod fleet;
@@ -24,6 +25,7 @@ use super::hold::idle;
 use super::pilot::Autopilot;
 use super::sky::Skies;
 use crate::computer::Computer;
+use crate::craft::Pack;
 use crate::player::{Aimed, EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
@@ -73,6 +75,9 @@ pub struct Dock<'w, 's> {
     fleet: Option<ResMut<'w, Fleet>>,
     /// The thing the robot aims at: the local ship is boarded only while it is aimed at.
     aim: Res<'w, Aimed>,
+    /// What the hand holds: a ship left in the air is boarded only while the hand holds nothing
+    /// that takes the right mouse button.
+    pack: Option<Res<'w, Pack>>,
 }
 
 /// Returns true when the player on foot stands close enough to the landed ship to board it.

@@ -2,7 +2,7 @@
 //! of the first universes, to pick the seeds whose zoo shows the range of bodies.
 
 use super::variety::{Look, look, outline};
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::{Locomotion, build};
 use crate::life::{self, Guild, Habitat, Plan};
 use crate::universe::Universe;
@@ -29,7 +29,13 @@ fn each_archetype_draws_its_silhouette() {
     ];
     for (archetype, want) in named {
         for seed in 0..16 {
-            let body = build(seed, (Plan::Skeletal, archetype), &role, &history, &w);
+            let body = build(
+                (PLANET, seed),
+                (Plan::Skeletal, archetype),
+                &role,
+                &history,
+                &w,
+            );
             assert_eq!(look(&body), want, "archetype {archetype} seed {seed}");
         }
     }

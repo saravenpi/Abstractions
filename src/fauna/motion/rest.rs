@@ -79,8 +79,13 @@ fn axes(body: &Body) -> Vec<Vec3> {
 }
 
 /// Returns whether the hips of two neighbouring legs of one side of `body`, at their places `rest`, lie
-/// under [`PACE`] hip heights apart along the body.
+/// under [`PACE`] hip heights apart along the body. Only a body on four legs or fewer paces: an insect
+/// or a spider grows its legs close together on a short thorax and still steps them in a wave or in
+/// alternating tripods, never the legs of a side together.
 fn paces(body: &Body, rest: &[Place]) -> bool {
+    if body.legs.len() > 4 {
+        return false;
+    }
     let hip = |l: &Leg| {
         l.bones
             .first()

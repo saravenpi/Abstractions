@@ -1,6 +1,7 @@
 //! Eyeballs: a pale sclera, an iris with its fibres and a dark edge, and a pupil shaped by the life of
 //! the species: a bar for grazers that watch the horizon, a slit for hunters that wait or hunt in the
-//! dark, a round one for the others. The wet highlight comes from the gloss of its material.
+//! dark, a round one for the others. A small pale catchlight is painted high on the eye, so it reads
+//! as an eye from afar; the wet highlight comes from the gloss of its material.
 
 use std::f32::consts::{PI, TAU};
 
@@ -10,6 +11,7 @@ use super::Look;
 use super::math::{ease, mix, noise, shade};
 use super::sheet::Skin;
 use super::socket::{AROUND, Gaze, IRIS, gaze, oval};
+use super::tune::CATCH;
 use crate::life::{Activity, Guild};
 
 /// Iris colours a species draws from: amber, gold, green, ice blue, brown and red.
@@ -24,6 +26,9 @@ const IRISES: [[f32; 3]; 6] = [
 
 /// Colour of a pupil.
 const PUPIL: [f32; 3] = [0.012, 0.01, 0.01];
+
+/// Colour of the catchlight.
+const LIGHT: [f32; 3] = [0.95, 0.95, 0.92];
 
 /// Colour of the sclera at the edge of the iris.
 const SCLERA: [f32; 3] = [0.66, 0.62, 0.55];
@@ -92,7 +97,9 @@ impl Iris {
         let pupil = oval(self.wide, self.tall, turn);
         let fibre = noise(self.seed, Vec3::new(turn * 9.0, angle * 6.0, 0.0));
         let rim = ease((angle - pupil) / (IRIS - pupil).max(1e-3));
+        let sky = gaze.axis * CATCH.0.cos() + gaze.up * CATCH.0.sin();
         match angle {
+            _ if out.dot(sky) > CATCH.1.cos() => LIGHT,
             a if a < pupil + 0.018 => PUPIL,
             a if a < IRIS - 0.02 => shade(self.colour, (0.75 + 0.6 * fibre) * (1.0 - 0.35 * rim)),
             a if a < IRIS + 0.03 => shade(self.colour, 0.2),

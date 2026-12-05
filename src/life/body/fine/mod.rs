@@ -1,18 +1,23 @@
 //! The near look of a body: every part as a smooth, finely divided skin, with real eyeballs under
-//! lids, curved ridged horns, antlers grown by a rule, jaws with teeth and beaks. The plain shapes of
+//! lids, curved ridged horns, antlers grown by a rule, jaws with teeth and beaks. A head is a skull with a
+//! muzzle, a mouth line, ears and a face of its own (`skull`, `head`, `face`). The plain shapes of
 //! `shape` stay what is drawn from afar; a near skin stays inside the reach of the plain shape of its
 //! part, so what reports the size of a part holds for both.
 
 mod antler;
 mod coat;
 mod eye;
+mod face;
+mod facet;
 mod far;
 mod forms;
 mod fur;
+mod head;
 mod horn;
-mod math;
+pub(super) mod math;
 mod mouth;
 mod pipe;
+mod ridge;
 mod rows;
 mod sheet;
 mod skin;
@@ -20,6 +25,7 @@ pub(super) mod skull;
 mod snout;
 mod socket;
 mod teeth;
+mod trim;
 mod tune;
 pub mod zone;
 
@@ -28,7 +34,8 @@ pub use far::far;
 pub use fur::{PLAIN, layer, strand};
 pub use sheet::Skin;
 
-use super::paint::soup_toned;
+use bevy::math::Vec3;
+
 use super::{Part, PartKind, ShapeKind};
 use crate::life::{Species, Tissue};
 use crate::universe::hash::child;
@@ -89,15 +96,18 @@ fn dress(species: &Species, index: usize, shells: bool) -> Option<Skin> {
     let mut coat = coat::Coat::of(&look, index, tissue);
     coat.shells = shells;
     let mut skin = match (part.kind, part.shape) {
-        (PartKind::Crystal, _) => Skin::facets(&soup_toned(part, tissue, accent(species, part))),
+        (PartKind::Crystal, _) => Skin::facets(&facet::crystal(&look, part, tissue)),
         (PartKind::Eye, _) => eye::ball(&look, index),
-        (PartKind::Head, ShapeKind::Ball | ShapeKind::Block) => skull::head(&look, index, &coat),
+        (PartKind::Head, ShapeKind::Ball | ShapeKind::Block) => head::head(&look, index, &coat),
         (PartKind::Horn, ShapeKind::Spike) => horn::grow(&look, index, &coat),
-        (PartKind::Jaw, ShapeKind::Taper) => mouth::jaw(&look, part, &coat),
+        (PartKind::Horn, ShapeKind::Fan) => ridge::near(&look, part, &coat),
+        (PartKind::Jaw, ShapeKind::Taper) => mouth::jaw(&look, index, &coat),
         (PartKind::Jaw, ShapeKind::Spike) => mouth::beak(&look, part, &coat),
         _ => forms::plain(&look, part, &coat),
     };
-    socket::lids(&look, index, &coat, &mut skin);
+    let mask = (part.kind == PartKind::Head).then(|| face::Mask::of(&look, index, &coat));
+    let tone = |p: Vec3, n: Vec3| mask.map_or_else(|| coat.tone(p, n), |m| m.tone(p, n));
+    socket::lids(&look, index, tone, &mut skin);
     if coat.furred() {
         let plain = skin.furred.min(skin.uvs.len());
         skin.uvs[plain..].fill([0.0, PLAIN]);
@@ -116,10 +126,13 @@ pub fn wear(species: &Species, index: usize) -> Option<Cover> {
     })
 }
 
-/// Returns what covers `part` of `species` made of `tissue`: a bare or scaled fan is a membrane.
+/// Returns what covers `part` of `species` made of `tissue`: a bare or scaled fan is a membrane, but
+/// not the blades of a dorsal ridge.
 pub fn clad(species: &Species, part: &Part, tissue: &Tissue) -> Cover {
     match (cover(species, tissue), part.shape) {
-        (Cover::Skin | Cover::Scales, ShapeKind::Fan) => Cover::Membrane,
+        (Cover::Skin | Cover::Scales, ShapeKind::Fan) if part.kind != PartKind::Horn => {
+            Cover::Membrane
+        }
         (cover, _) => cover,
     }
 }

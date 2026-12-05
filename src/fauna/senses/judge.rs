@@ -10,7 +10,7 @@ use super::stance::{Foe, Me, choose};
 use super::tune::{ALARM, BLOOD_PER_KG, CORNER_PROBE, CORNER_RISE, LOOKOUT};
 use super::{Blood, Drip, Focus, Stance};
 use crate::fauna::beast::Beast;
-use crate::fauna::cave::floor_or;
+use crate::fauna::cave::{floor_or, walled_or};
 use crate::fauna::ground::Heights;
 use crate::life::Species;
 use crate::life::herd::{Herd, HerdState, lookout};
@@ -154,7 +154,8 @@ pub fn recalled(last: Option<Focus>, weighed: (Stance, Option<Focus>)) -> (Stanc
 }
 
 /// Senses the threats of `beast` of `species` and sets its stance, adding its herd to `raised` when
-/// it is the lookout and flees, and its blood to `blood` when wounded.
+/// it is the lookout and flees, and its blood to `blood` when wounded. One in a cave weighs whether it
+/// is cornered on the walled floor of its chamber, so one at the edge stands its ground.
 pub fn judge(
     ctx: &Ctx,
     (beast, species): (&mut Beast, &Species),
@@ -171,6 +172,7 @@ pub fn judge(
         spot.ground_near(ctx.solid.terrain(), (slant, p), mesh)
     };
     let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
+    let walled = |p: Vec2| walled_or(cave.as_ref(), p, surface);
     let senser = senser(beast, species, (watch, ctx.light));
     let air = Air {
         wind: ctx.wind,
@@ -180,7 +182,7 @@ pub fn judge(
     let best = perceive(&mut beast.wits.meter, &senser, ctx.threats, &air);
     let moods = (ctx.grace, beast.wits.provoked > 0.0);
     let me = me(species, (herd, slot), beast.wits.health.share(), moods);
-    let felt = weigh(ctx, (&senser, me, species.body.height), best, &ground);
+    let felt = weigh(ctx, (&senser, me, species.body.height), best, &walled);
     let (stance, focus) = alarmed(ctx, (own, species.boss), beast, felt);
     if let Some(f) = felt.1.filter(|_| watch && felt.0 == Stance::Flee) {
         raised.push((own, spot.planet(f.at)));

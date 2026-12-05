@@ -10,8 +10,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use self::aim::{aim, pace};
-use super::bulk::capsule;
-use super::cave::floor_or;
+use super::cave::{floor_or, walled_or};
+use super::collide::actor::axis;
 use super::herds::{Herds, Land};
 use super::steer::Pace;
 use super::sync::RemoteFauna;
@@ -153,9 +153,9 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     scratch.minds.house = house(w);
     for (beast, _, _) in &w.beasts {
         let species = land.life.species.get(usize::from(beast.index));
-        let radius = species.map_or(0.2, |s| capsule(s.body.length, s.body.height).0);
         let here = beast.spot.planet(beast.motion.root.at);
-        scratch.minds.bodies.push((beast.lead.key(), here, radius));
+        let (ends, radius) = species.map_or(((here, here), 0.2), |s| axis(beast, s));
+        scratch.minds.bodies.push((beast.lead.key(), ends, radius));
         let (Lead::Herd { id, .. }, None) = (beast.lead, beast.cave) else {
             continue;
         };
@@ -207,7 +207,8 @@ fn step(
 }
 
 /// Moves `beast` of `species` one step at `pace` towards its aim, through its mood and its mind, on
-/// the drawn ground, or on the floor of its cave.
+/// the drawn ground, or on the floor of its cave. The mind of an animal of a cave judges its way on
+/// the walled floor, so it turns along the edge of its chamber instead of pushing into it.
 fn stride(ctx: &Ctx, beast: &mut Beast, species: &Species, pace: Pace) {
     let aim = aim(ctx, beast, species);
     let sensed = beast.wits.focus.map(|f| (f.at, beast.wits.stance));
@@ -218,6 +219,7 @@ fn stride(ctx: &Ctx, beast: &mut Beast, species: &Species, pace: Pace) {
     let drawn = |x: f32, z: f32| heights.drawn(&ctx.solid, ctx.chunks, x, z);
     let surface = |p: Vec2| spot.ground_near(ctx.solid.terrain(), (&slant, p), drawn);
     let ground = |p: Vec2| floor_or(cave.as_ref(), p, surface);
+    let walled = |p: Vec2| walled_or(cave.as_ref(), p, surface);
     let place = Place {
         terrain: ctx.solid.terrain(),
         slant: &slant,
@@ -225,7 +227,7 @@ fn stride(ctx: &Ctx, beast: &mut Beast, species: &Species, pace: Pace) {
         dt: ctx.dt,
     };
     let minds = &ctx.scratch.minds;
-    let drive = minds.urge(&place, (&mut *beast, species), (&aim, pace), &ground);
+    let drive = minds.urge(&place, (&mut *beast, species), (&aim, pace), &walled);
     beast.motion.step(&species.body, &drive, &ground, ctx.dt);
 }
 

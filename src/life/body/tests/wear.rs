@@ -1,18 +1,18 @@
-//! Tests of the weapons, the wear and the membranes of a coat: a weapon wears the warning colour on its
-//! tip only on a defended species and a worn pale tip on others, scars grow with age and on the
-//! largest animal, and a bare fan is a membrane.
+//! Tests of the weapons, the wear and the membranes of a coat: a weapon is keratin, with a dark tip on
+//! a defended species and a worn pale tip on others, scars grow with age and on the largest animal,
+//! and a bare fan is a membrane.
 
 use bevy::math::{Quat, Vec3};
 
 use super::fine::quadruped;
-use super::rig::value;
-use crate::life::body::fine::zone::{Bone, Genes, Spot, colour, worn};
+use super::rig::{STEP, value};
+use crate::life::body::fine::zone::{Bone, Genes, Spot, colour, hsv, keratin, shown, worn};
 use crate::life::body::fine::{Cover, Look, wear};
 use crate::life::body::{FeatureKind, PartKind, ShapeKind, frame};
 use crate::life::{Guild, Reaction, Species};
 
-/// Most a warning tip may differ from the warning colour, per channel.
-const NEAR: f32 = 0.16;
+/// Most display saturation of horn, from 0 grey to 1 a pure hue.
+const DULL: f32 = 0.3;
 
 /// Returns the number of points of a grid over both flanks of the trunk of `species` that a scar
 /// pales at `age`, against the same animal young.
@@ -64,28 +64,33 @@ fn horn(genes: &Genes, own: [f32; 3], along: f32) -> [f32; 3] {
 }
 
 #[test]
-fn a_weapon_warns_only_on_a_defended_species() {
+fn a_weapon_is_keratin_with_a_dark_tip_when_defended_and_a_worn_one_otherwise() {
     let (calm, armed) = kin();
     assert!(!calm.defended && armed.defended);
     let own = [0.7, 0.62, 0.48];
-    let warned = horn(&armed, own, 1.0);
-    let off = warned.iter().zip(armed.warn).map(|(a, b)| (a - b).abs());
+    for genes in [&calm, &armed] {
+        let root = horn(genes, own, 0.0);
+        assert_eq!(
+            root,
+            keratin(own, genes.ground),
+            "the root is plain keratin"
+        );
+        for along in [0.0, 0.5, 1.0] {
+            let [_, sat, _] = hsv(shown(horn(genes, own, along)));
+            assert!(sat <= DULL, "a horn of saturation {sat} at {along}");
+        }
+    }
+    let (root, tip) = (horn(&armed, own, 0.0), horn(&armed, own, 1.0));
     assert!(
-        off.fold(0.0, f32::max) <= NEAR,
-        "{warned:?} against {:?}",
-        armed.warn
+        value(root) >= (1.0 + STEP) * value(tip),
+        "the tip {tip:?} of a defended weapon is not darker than its root {root:?}"
     );
-    assert_eq!(
-        horn(&armed, own, 0.0),
-        own,
-        "the root of a weapon keeps its colour"
-    );
-    let worn = horn(&calm, own, 1.0);
+    let (root, worn) = (horn(&calm, own, 0.0), horn(&calm, own, 1.0));
     assert!(
-        worn.iter().zip(own).all(|(w, o)| *w >= o),
+        worn.iter().zip(root).all(|(w, r)| *w >= r),
         "a worn tip {worn:?} is darker"
     );
-    assert!(value(worn) > value(own), "a worn tip is not paler");
+    assert!(value(worn) > value(root), "a worn tip is not paler");
 }
 
 #[test]

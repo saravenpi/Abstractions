@@ -1,6 +1,6 @@
-//! Moving a creature that a collision pushed: its root, its feet and its drawn parts shift together,
-//! and a body on the ground is set back on the ground under its new place, or on the floor of its
-//! cave for one that lives in a cave.
+//! Moving a creature that a collision pushed: its root, its feet, its tail and the other joints of its
+//! chains, and its drawn parts shift together, and a body on the ground is set back on the ground under
+//! its new place, or on the floor of its cave for one that lives in a cave.
 
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
@@ -29,16 +29,24 @@ pub(super) fn apply_shift(
     let flat = Vec3::new(shift_xz.x, 0.0, shift_xz.y);
     beast.motion.root.at += flat;
     beast.motion.root.place += flat;
-    for foot in &mut beast.motion.feet {
-        foot.at += flat;
-        foot.to += flat;
-    }
+    slide(beast, flat);
     let dy = ground_sync(beast, body, terrain);
     let delta = Vec3::new(shift_xz.x, dy, shift_xz.y);
     for part in beast.parts.iter().flatten() {
         if let Ok(mut place) = parts.get_mut(*part) {
             place.translation += delta;
         }
+    }
+}
+
+/// Moves the feet of `beast` and every joint of its strands by `flat`, so its tail goes with its body.
+fn slide(beast: &mut Beast, flat: Vec3) {
+    for foot in &mut beast.motion.feet {
+        foot.at += flat;
+        foot.to += flat;
+    }
+    for strand in &mut beast.motion.strands {
+        strand.points.iter_mut().for_each(|p| *p += flat);
     }
 }
 

@@ -28,6 +28,9 @@ pub struct Skin {
     /// Number of corners that are fur: the skin under a coat and its shells, the first ones. Their
     /// hide coordinates read the fur texture.
     pub furred: usize,
+    /// True for each corner that is trim and no hide: a tooth, a gum, a tongue, a nose pad, a
+    /// nostril, a lid. The corners past its end are hide.
+    pub trim: Vec<bool>,
 }
 
 /// Returns the cell of the welding grid that holds `p`.

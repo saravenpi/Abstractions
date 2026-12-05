@@ -1,30 +1,39 @@
 //! The paint of a body by region: where a point lies on the body at rest, and the colour and the
 //! finish it takes there. A skin reads its colours from [`paint`] only, so it never decides a colour.
 //!
-//! A hide starts from the hide colour of its species, wears one pattern drawn in the body frame, a
-//! back darker than its belly (reversed on strongly defended species), a pale throat, points on the
-//! feet, the face and the tail tip that grow on cold worlds, a crest along the spine, warning colours
-//! on the weapons of defended species and pale scars that grow with age.
+//! A hide starts from the hide colour of its species, wears one pattern drawn in the body frame that
+//! turns into rings down the tail and the lower legs, a back darker than its belly (reversed on
+//! strongly defended species), a pale throat, darker points on the feet, the face and the tail tip
+//! that grow on cold worlds, a stripe along the spine and pale scars that grow with age. The colour of
+//! a tissue is shown as an earth tone (`earth`) in the band of hues of its planet (`family`). Horn,
+//! spikes and plates are keratin whatever their tissue, and a sail, a fan or a mane is the hide,
+//! with the one accent of the species in a band and a darker rim.
 
+mod earth;
+mod family;
 mod genes;
 mod motif;
+mod palette;
 mod region;
 mod tune;
 mod wear;
 
+pub use earth::{hsv, keratin, natural, shown};
 pub use genes::Genes;
-pub use motif::Motif;
+pub use motif::{Motif, marked};
+pub use palette::saturation;
 pub use region::{Bone, Region};
-pub use tune::MEAN_AGE;
+pub use tune::{BAND, MEAN_AGE};
 
 use bevy::math::Vec3;
 
 use super::coat::{Cover, tissue};
-use super::math::{ease, mix, noise, toward};
+use super::math::{ease, luma, mix, noise, shade, toward};
 use super::{Look, wear as covering};
+use crate::life::body::PartKind;
 use tune::{
-    CREST, FACE_POINTS, INNER, MOTTLE, MOTTLES, SCAR_LIGHT, SHELL_COUNTER, THROAT, TIP, WARN,
-    WORN_TIP,
+    CREST, CREST_LIFT, DARK_TIP, FACE_POINTS, INNER, MOTTLE, MOTTLES, SAIL, SAIL_BAND, SCAR_LIGHT,
+    SHELL_COUNTER, THROAT, TIP, WORN_TIP,
 };
 
 /// Where a point of a body lies, in body terms, at rest.
@@ -78,8 +87,9 @@ pub fn worn(look: &Look, spot: &Spot, age: f32) -> Paint {
 }
 
 /// Returns the colour of `spot` on `bone` of a species of `genes` at `age`, where its own tissue has
-/// the colour `own` and is covered by `cover`. A hide takes the coat of its species, any other
-/// covering keeps its own colour; then the region paints over both.
+/// the colour `own` and is covered by `cover`. A hide and a sail take the coat of the species, a
+/// shell the earth tone of its tissue, horn its keratin, and wet tissue its colour in the family of
+/// its planet at its boldest, unless it warns; an eye keeps its own. Then the region paints over it.
 pub fn colour(
     genes: &Genes,
     bone: &Bone,
@@ -90,23 +100,41 @@ pub fn colour(
     let region = bone.region(spot);
     let lift = spot.normal.y;
     let base = match cover {
+        Cover::Eye => own,
+        Cover::Slick if genes.defended && own == genes.accent => own,
+        Cover::Slick => natural(own, 1.0, Some(genes.family)),
+        _ if region == Region::Sail => sail(genes, bone, spot, (cover, age)),
         Cover::Fur | Cover::Scales | Cover::Skin | Cover::Membrane => {
-            hide(genes, spot, region, age)
+            hide(genes, bone, spot, region, age)
         }
-        Cover::Shell => toward(own, 1.0 - genes.counter * SHELL_COUNTER * lift),
-        Cover::Horn | Cover::Slick | Cover::Eye => own,
+        Cover::Shell => toward(
+            natural(own, genes.vivid, Some(genes.family)),
+            1.0 - genes.counter * SHELL_COUNTER * lift,
+        ),
+        Cover::Horn => keratin(own, genes.ground),
     };
     zoned(genes, region, spot, base, age).map(|c| c.clamp(0.0, 1.0))
 }
 
-/// Returns the coat of a hide of `genes` at `spot` in `region` at `age`: its pattern, fading under
-/// the belly, its countershading, its scars on the back and the flanks, and a faint mottle.
-fn hide(genes: &Genes, spot: &Spot, region: Region, age: f32) -> [f32; 3] {
+/// Returns the coat of a hide of `genes` at `spot` on `bone` in `region` at `age`: its pattern, dark
+/// marks fading under the belly and pale ones running all round, its countershading, its scars on
+/// the back and the flanks, and a faint mottle. A limb is not countershaded by how its surface
+/// faces: its inner side is paler instead, so the ends of a limb, hidden in its joints, do not
+/// change its colour.
+fn hide(genes: &Genes, bone: &Bone, spot: &Spot, region: Region, age: f32) -> [f32; 3] {
     let (q, lift) = (spot.at / genes.length, spot.normal.y);
-    let share = motif::share(genes.motif, genes.seed, q, lift) * ease((lift + 0.6) / 0.6);
+    let under = match luma(genes.mark) > luma(genes.ground) {
+        true => 1.0,
+        false => ease((lift + 0.6) / 0.6),
+    };
+    let share = marked(genes, bone, spot) * under;
+    let shaded = match bone.kind {
+        PartKind::Thigh | PartKind::Shin | PartKind::Foot | PartKind::Tentacle => 0.0,
+        _ => lift,
+    };
     let painted = toward(
         mix(genes.ground, genes.mark, share),
-        1.0 - genes.counter * lift,
+        1.0 - genes.counter * shaded,
     );
     let scarred = match region {
         Region::Back | Region::Flank => wear::scar(genes, spot.at, age),
@@ -116,12 +144,25 @@ fn hide(genes: &Genes, spot: &Spot, region: Region, age: f32) -> [f32; 3] {
     toward(toward(painted, 1.0 + SCAR_LIGHT * scarred), mottle)
 }
 
+/// Returns the colour of `spot` on the sail, the fan or the mane `bone` of a species of `genes` at
+/// `age`, covered by `cover`: the hide of the species, a band of its accent, or of its mark colour
+/// on a mane of hair, and a rim darker than its root.
+fn sail(genes: &Genes, bone: &Bone, spot: &Spot, (cover, age): (Cover, f32)) -> [f32; 3] {
+    let flag = match cover {
+        Cover::Fur => genes.mark,
+        _ => genes.accent,
+    };
+    let band = SAIL.0 * ease((spot.along - SAIL_BAND.0) / SAIL_BAND.1);
+    let body = hide(genes, bone, spot, Region::Sail, age);
+    shade(mix(body, flag, band), 1.0 - SAIL.1 * ease(spot.along))
+}
+
 /// Returns `colour` with the paint of `region` over it: a pale throat, an inner limb on the belly
-/// side, points, the crest colour, and warning or worn tips on weapons.
+/// side, darker points, the stripe along the spine, and dark or worn tips on weapons.
 fn zoned(genes: &Genes, region: Region, spot: &Spot, colour: [f32; 3], age: f32) -> [f32; 3] {
     let tip = ease((spot.along - TIP.0) / TIP.1);
     let crest = if genes.defended {
-        genes.warn
+        genes.accent
     } else {
         genes.mark
     };
@@ -130,9 +171,12 @@ fn zoned(genes: &Genes, region: Region, spot: &Spot, colour: [f32; 3], age: f32)
         Region::Inner => toward(colour, 1.0 + genes.counter * INNER),
         Region::Foot | Region::TailTip => toward(colour, 1.0 - genes.points),
         Region::Face => toward(colour, 1.0 - genes.points * FACE_POINTS),
-        Region::Crest => mix(colour, crest, CREST),
-        Region::Weapon if genes.defended => mix(colour, genes.warn, WARN * tip),
+        Region::Crest => {
+            let top = ease((spot.normal.y - CREST_LIFT) / (1.0 - CREST_LIFT));
+            mix(colour, crest, CREST * top)
+        }
+        Region::Weapon if genes.defended => toward(colour, 1.0 - DARK_TIP * tip),
         Region::Weapon => toward(colour, 1.0 + WORN_TIP * tip * age),
-        Region::Back | Region::Flank | Region::Belly => colour,
+        Region::Back | Region::Flank | Region::Belly | Region::Sail => colour,
     }
 }

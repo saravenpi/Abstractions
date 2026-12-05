@@ -7,13 +7,17 @@ use super::tune::FUR_TILE;
 use super::zone::{self, Bone, Genes, MEAN_AGE};
 use super::{Look, clad};
 use crate::life::body::{Part, PartKind};
-use crate::life::{Habitat, Species, Tissue, TissueKind};
+use crate::life::{Habitat, Plan, Species, Tissue, TissueKind};
 
 /// Coldest temperature in kelvin a species stands under which its hide grows fur.
 pub(super) const FROST: f32 = 268.0;
 
 /// Mass in kilograms over which a land animal of a mild world has bare, thick skin.
 const BARE_MASS: f32 = 900.0;
+
+/// Mass in kilograms from which the soft tissue of a land animal is covered as a hide and not left
+/// wet: the largest land slugs and amphibians weigh a few kilograms.
+const SLICK_MASS: f32 = 5.0;
 
 /// Driest moisture a species stands under which its hide grows scales.
 const ARID: f32 = 0.2;
@@ -75,16 +79,29 @@ pub fn accent<'a>(species: &'a Species, part: &Part) -> Option<&'a Tissue> {
     others.find(|(index, _)| *index != own).map(|(_, t)| t)
 }
 
-/// Returns what covers a part of `species` made of `tissue`.
+/// Returns what covers a part of `species` made of `tissue`: soft tissue stays wet and glossy only in
+/// water or on a land animal under [`SLICK_MASS`]; on a heavier one it is covered as its hide is, since a
+/// big wet hide shines like a balloon. Crystal follows the same rule on a body that is not a crystal:
+/// the largest animal of a planet is rebuilt on a skeleton and keeps the tissues of its old plan.
+/// A body with no head and no tail, a slime or a radial animal, grows no fur: it is bare skin.
 pub fn cover(species: &Species, tissue: &Tissue) -> Cover {
-    match tissue.kind {
+    let wet = species.role.habitat == Habitat::Water || species.history.mass < SLICK_MASS;
+    let gem = species.plan == Plan::Crystalline;
+    let grown = match tissue.kind {
         TissueKind::Bone => Cover::Horn,
         TissueKind::Shell => Cover::Shell,
         TissueKind::Fibre => Cover::Fur,
         TissueKind::Hide => hide(species),
-        TissueKind::Gel | TissueKind::Crystal | TissueKind::Resin | TissueKind::Gland => {
-            Cover::Slick
+        TissueKind::Crystal | TissueKind::Gel | TissueKind::Resin | TissueKind::Gland => {
+            match wet || (gem && tissue.kind == TissueKind::Crystal) {
+                true => Cover::Slick,
+                false => hide(species),
+            }
         }
+    };
+    match (grown, species.plan) {
+        (Cover::Fur, Plan::Amorphous | Plan::Radial) => Cover::Skin,
+        (cover, _) => cover,
     }
 }
 
@@ -110,7 +127,7 @@ fn hide(species: &Species) -> Cover {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Coat {
     /// The coat genes of the species.
-    genes: Genes,
+    pub(super) genes: Genes,
     /// The part, as the paint reads it.
     bone: Bone,
     /// Number of the part in its body.

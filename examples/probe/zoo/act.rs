@@ -87,19 +87,49 @@ pub fn orbit(
     }
 }
 
-/// In shots mode, saves one screenshot late in each gait, then exits once they are written.
-pub fn shoot(mut commands: Commands, mut zoo: ResMut<Zoo>, mut exit: MessageWriter<AppExit>) {
+/// Returns the camera that looks at `beast` from its side, level with its body.
+pub fn portrait(beast: &Beast) -> Orbit {
+    let at = beast.motion.root.at;
+    let out = (at - beast.centre).with_y(0.0).normalize_or(Vec3::X);
+    let body = &beast.body;
+    Orbit {
+        yaw: out.x.atan2(out.z),
+        pitch: 0.06,
+        distance: (2.0 * body.length).max(4.0 * body.height).max(1.5),
+        target: at + Vec3::Y * body.height,
+    }
+}
+
+/// Saves a shot of each gait, then a side portrait of each animal, then exits.
+pub fn shoot(
+    mut commands: Commands,
+    mut zoo: ResMut<Zoo>,
+    mut cameras: Query<&mut Orbit>,
+    mut exit: MessageWriter<AppExit>,
+) {
     let Some(dir) = zoo.shots.clone() else {
         return;
     };
     let shown = (zoo.time / GAIT_SECONDS) as usize;
     if shown >= GAITS.len() {
+        let (index, frame) = ((zoo.done / HOLD) as usize, zoo.done % HOLD);
         zoo.done += 1;
-        let written = GAITS
-            .iter()
-            .all(|g| dir.join(format!("{}.png", g.0)).exists());
-        if (written && zoo.done > 10) || zoo.done > 300 {
-            exit.write(AppExit::Success);
+        let Some(beast) = zoo.beasts.get(index) else {
+            if index > zoo.beasts.len() + 2 {
+                exit.write(AppExit::Success);
+            }
+            return;
+        };
+        if frame == 0 {
+            for mut orbit in &mut cameras {
+                *orbit = portrait(beast);
+            }
+        }
+        if frame == HOLD - 2 {
+            let path = dir.join(format!("portrait-{index:02}.png"));
+            commands
+                .spawn(Screenshot::primary_window())
+                .observe(save_to_disk(path));
         }
         return;
     }

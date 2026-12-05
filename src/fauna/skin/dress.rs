@@ -1,10 +1,12 @@
 //! The pieces of an animal in its hide: its rigid parts in their looks, the parts the hide draws
-//! bare but for the box the hits read, the entity that draws the hide and its joints.
+//! bare but for the box the hits read, the entities that draw the hide, the shells of its fur and
+//! the trim of its head, and their joints.
 
 use bevy::camera::visibility::DynamicSkinnedMeshBounds;
 use bevy::mesh::skinning::SkinnedMesh;
 use bevy::prelude::*;
 
+use super::hides::{Trims, Worn};
 use super::mesh::bounds;
 use super::{Here, Kit};
 use crate::fauna::beast::Beast;
@@ -105,4 +107,74 @@ pub fn robe(
         skin.insert(shown);
     }
     skin.id()
+}
+
+/// Spawns the skins of the hide `worn` under the animal of `root`, `beast`, and returns them: one
+/// per covering in the hide material of that covering, the shells of its fur in the tuft material,
+/// and the trims of its head and its jaw. An animal that glows all over wears `lamp` on every
+/// covering instead, and no shells, which its lamp could not cut into locks.
+pub fn drape(
+    commands: &mut Commands,
+    kit: &mut Kit,
+    here: Here,
+    (root, beast): (Entity, &Beast),
+    (worn, lamp): (Worn, Option<Handle<StandardMaterial>>),
+) -> Vec<Entity> {
+    let bent = skinned(kit, here, (root, beast));
+    let blank = kit.hides.blank(&mut kit.stores.0);
+    let mut skins = Vec::with_capacity(worn.pieces.len() + 1);
+    for (mesh, cover) in worn.pieces {
+        let skin = robe(commands, (root, beast), blank.clone());
+        let mut entity = commands.entity(skin);
+        entity.try_insert((Mesh3d(mesh), bent.clone()));
+        match &lamp {
+            Some(lit) => entity.try_insert(MeshMaterial3d(lit.clone())),
+            None => {
+                let pelt = kit.finery.covers().hide(cover, &mut kit.pelts);
+                entity.try_insert(MeshMaterial3d(pelt))
+            }
+        };
+        skins.push(skin);
+    }
+    if let (Some(mesh), None) = (worn.tufts, &lamp) {
+        let skin = robe(commands, (root, beast), blank.clone());
+        let fur = MeshMaterial3d(kit.finery.covers().tufts(&mut kit.furs));
+        commands.entity(skin).try_insert((Mesh3d(mesh), fur, bent));
+        skins.push(skin);
+    }
+    skins.extend(trimmed(commands, kit, beast, (worn.trims, lamp, blank)));
+    skins
+}
+
+/// Spawns the trims of the heads and the jaws whose surface the hide of `beast` took, each a rigid
+/// mesh under its part with the fade of the animal, and returns them: in the plain material of the
+/// covering of the part, or in `lamp` on an animal that glows all over. Each names the empty
+/// `blank` as its silhouette, so the outline follows the part.
+fn trimmed(
+    commands: &mut Commands,
+    kit: &mut Kit,
+    beast: &Beast,
+    (trims, lamp, blank): (Trims, Option<Handle<StandardMaterial>>, Handle<Mesh>),
+) -> Vec<Entity> {
+    let shown = (beast.fade.level < LEVELS).then(|| range(beast.fade.way, beast.fade.level));
+    let mut skins = Vec::with_capacity(trims.len());
+    for (index, mesh, cover) in trims {
+        let Some(part) = beast.parts.get(index).copied().flatten() else {
+            continue;
+        };
+        let stores = (&mut *kit.stores.2, &mut *kit.stores.1);
+        let paint = match &lamp {
+            Some(lit) => lit.clone(),
+            None => kit.finery.covers().paint(cover, stores),
+        };
+        let look = (Mesh3d(mesh), MeshMaterial3d(paint));
+        let marks = (Name::new("Trim"), Silhouette(blank.clone()));
+        let placed = (Transform::default(), Visibility::default(), ChildOf(part));
+        let mut skin = commands.spawn((look, marks, placed));
+        if let Some(shown) = shown.clone() {
+            skin.insert(shown);
+        }
+        skins.push(skin.id());
+    }
+    skins
 }

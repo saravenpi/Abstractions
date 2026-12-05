@@ -8,22 +8,45 @@ use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 use crate::universe::hash::Rng;
 
 mod anatomy;
+mod arthropod;
 mod attached;
+mod census;
+mod cluster;
+mod coat;
 mod cover;
+mod faces;
+mod facets;
+mod feet;
 mod fine;
+mod heads;
+mod heavy;
 mod joined;
 mod joints;
 mod legs;
+mod limbs;
+mod lineage;
 mod masses;
 mod mesh;
+mod necks;
+mod outline;
+mod palette;
+mod proportions;
+mod ridge;
 mod rig;
+mod rooted;
 mod rules;
 mod shapes;
 mod silhouette;
+mod slime;
 mod stature;
+mod tones;
+mod trim;
 mod variety;
 mod wear;
 mod zone;
+
+/// Seed of the planet the test bodies grow on: its shared bias is near 1 (`body::bias`).
+pub const PLANET: u64 = 1;
 
 /// Every plan.
 pub const PLANS: [Plan; 6] = [
@@ -110,7 +133,13 @@ pub fn every(mut check: impl FnMut(&Body, (Plan, u8), &Role)) {
         let (w, role, history) = case(&mut rng, seed);
         for plan in PLANS {
             for archetype in 0..archetypes(plan) {
-                let body = build(seed as u64, (plan, archetype), &role, &history, &w);
+                let body = build(
+                    (PLANET, seed as u64),
+                    (plan, archetype),
+                    &role,
+                    &history,
+                    &w,
+                );
                 check(&body, (plan, archetype), &role);
             }
         }
@@ -123,13 +152,16 @@ fn the_same_seed_gives_the_same_body_and_seeds_vary() {
     let w = world(1.0, 1.0, 288.0);
     for plan in PLANS {
         for archetype in 0..archetypes(plan) {
-            let a = build(11, (plan, archetype), &role, &history, &w);
-            assert_eq!(a, build(11, (plan, archetype), &role, &history, &w));
+            let a = build((PLANET, 11), (plan, archetype), &role, &history, &w);
+            assert_eq!(
+                a,
+                build((PLANET, 11), (plan, archetype), &role, &history, &w)
+            );
             assert!(!a.parts.is_empty(), "{plan:?} {archetype} has no parts");
         }
     }
     let many: Vec<Body> = (0..8)
-        .map(|s| build(s, (Plan::Skeletal, 0), &role, &history, &w))
+        .map(|s| build((PLANET, s), (Plan::Skeletal, 0), &role, &history, &w))
         .collect();
     assert!(
         many.windows(2).any(|p| p[0] != p[1]),

@@ -1,7 +1,7 @@
 //! Tests of stature: a quadruped grazer stands on legs that grow as the cube root of its mass, about
 //! 0.19 m per cube-root kilogram at the hip on a world of home gravity, as mammals do.
 
-use super::{kind, world};
+use super::{PLANET, kind, world};
 use crate::life::body::{Locomotion, build};
 use crate::life::{Guild, Habitat, Plan};
 
@@ -17,7 +17,7 @@ fn hip_height_grows_as_the_cube_root_of_mass() {
     for mass in [10.0, 30.0, 75.0, 200.0, 500.0, 2000.0_f32] {
         let (role, history) = kind(Guild::Grazer, Habitat::Ground, mass);
         for seed in 0..8 {
-            let body = build(seed, (Plan::Skeletal, 0), &role, &history, &w);
+            let body = build((PLANET, seed), (Plan::Skeletal, 0), &role, &history, &w);
             assert_eq!(body.locomotion, Locomotion::Walk);
             let ratio = body.height / (MAMMAL * mass.cbrt());
             assert!(

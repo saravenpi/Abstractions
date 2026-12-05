@@ -2,6 +2,7 @@
 
 use super::super::{Guild, Habitat, History, Plan, Role, World};
 use super::frame::{frame, length};
+use super::head::Kin;
 use super::kit::{Kit, MAX_PARTS};
 use super::make::Make;
 use super::rules::traits;
@@ -25,35 +26,35 @@ pub fn archetypes(plan: Plan) -> u8 {
     }
 }
 
-/// Returns the body of a species whose `form` is its plan and archetype, with `role` and `history` on `world`.
+/// Returns the body of a species of seed `seed` whose `form` is its plan and archetype, with `role` and
+/// `history` on `world`, the planet of seed `planet`.
 ///
 /// A producer has an empty body: flora draws it. Every other body follows the rule table in `rules`,
 /// keeps its parts parents first and mirrors every part off the centre line. A vertebrate is built with
 /// a few parts kept free, then grows its focal feature in them and gets its muscle masses.
-pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world: &World) -> Body {
+pub fn build(
+    (planet, seed): (u64, u64),
+    form: (Plan, u8),
+    role: &Role,
+    history: &History,
+    world: &World,
+) -> Body {
     if role.guild == Guild::Producer {
         return finish(Kit::new(0, role.guild).body, form.0, role.habitat);
     }
-    let cap = cap(form);
+    let t = traits(role, history, world, planet);
     let mut m = Make {
-        kit: Kit::new(cap - feature::room(form), role.guild),
-        t: traits(role, history, world),
+        kit: Kit::new(MAX_PARTS - feature::room(form), role.guild),
+        t,
         guild: role.guild,
         habitat: role.habitat,
+        kin: Kin::of(form, t.wing.is_some()),
         rng: Rng::new(child(seed, SALT)),
     };
     plan(&mut m, form);
-    m.kit.cap = cap;
+    m.kit.cap = MAX_PARTS;
     feature::anatomy(&mut m, form, feature::cause(role, history, world));
     finish(m.kit.body, form.0, role.habitat)
-}
-
-/// Returns the most parts a body of `form` may hold: fewer for the segmented crawler.
-fn cap((plan, archetype): (Plan, u8)) -> usize {
-    match plan == Plan::Segmented && archetype % segmented::COUNT == 0 {
-        true => segmented::CRAWLER_PARTS,
-        false => MAX_PARTS,
-    }
 }
 
 /// Builds the parts of a body of `form`, its plan and archetype, into `m`.

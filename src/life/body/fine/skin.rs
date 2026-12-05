@@ -29,6 +29,8 @@ impl Skin {
         self.tangents.extend(other.tangents.iter().map(turned));
         self.uvs.extend(&other.uvs);
         self.colours.extend(&other.colours);
+        self.trim.resize(base as usize, false);
+        self.trim.extend(&other.trim);
         self.corners.extend(other.corners.iter().map(|i| i + base));
     }
 

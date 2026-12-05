@@ -1,22 +1,17 @@
 //! Tests of the rule table and the budgets: part and triangle caps, at most two accent tissues, thicker legs
 //! under strong gravity, no wings without air, rounder bodies in the cold.
 
-use super::{every, kind, world};
-use crate::life::body::{Body, CRAWLER_PARTS, Locomotion, MAX_PARTS, PartKind, build, triangles};
+use super::{PLANET, every, kind, world};
+use crate::life::body::{Body, Locomotion, MAX_PARTS, PartKind, build, triangles};
 use crate::life::{Guild, Habitat, Plan};
 use crate::universe::NO_AIR;
 
 #[test]
 fn bodies_stay_within_their_budgets() {
     every(|body, form, _| {
-        let cap = if form == (Plan::Segmented, 0) {
-            CRAWLER_PARTS
-        } else {
-            MAX_PARTS
-        };
         let tris: usize = body.parts.iter().map(triangles).sum();
         assert!(
-            body.parts.len() <= cap,
+            body.parts.len() <= MAX_PARTS,
             "{form:?} has {} parts",
             body.parts.len()
         );
@@ -34,12 +29,12 @@ fn bodies_stay_within_their_budgets() {
 }
 
 #[test]
-fn crawlers_have_six_to_fourteen_legs() {
+fn crawlers_have_six_to_ten_legs() {
     let (role, history) = kind(Guild::Hunter, Habitat::Ground, 2.0);
     let counts: Vec<usize> = (0..64)
         .map(|s| {
             build(
-                s,
+                (PLANET, s),
                 (Plan::Segmented, 0),
                 &role,
                 &history,
@@ -49,8 +44,8 @@ fn crawlers_have_six_to_fourteen_legs() {
             .len()
         })
         .collect();
-    assert!(counts.iter().all(|n| (6..=14).contains(n) && n % 2 == 0));
-    assert!(counts.contains(&6) && counts.contains(&14));
+    assert!(counts.iter().all(|n| (6..=10).contains(n) && n % 2 == 0));
+    assert!(counts.contains(&6) && counts.contains(&10));
 }
 
 /// Legged forms checked for gravity-driven limb thickness and reach.
@@ -74,7 +69,7 @@ fn heavy_worlds_give_thicker_legs() {
     for form in LEGGED {
         for seed in 0..16 {
             let thigh = |g: f32| {
-                let body = build(seed, form, &role, &history, &world(g, 1.0, 288.0));
+                let body = build((PLANET, seed), form, &role, &history, &world(g, 1.0, 288.0));
                 let leg = &body.legs[0];
                 (
                     body.parts[usize::from(leg.bones[0])].size.x / body.length,
@@ -99,7 +94,7 @@ fn no_air_means_no_wings() {
     let flyer = |seed: u64, pressure: f32, mass: f32| {
         let (role, history) = kind(Guild::Nectar, Habitat::Air, mass);
         build(
-            seed,
+            (PLANET, seed),
             (Plan::Skeletal, 3),
             &role,
             &history,
@@ -124,7 +119,7 @@ fn the_cold_gives_rounder_bodies_with_shorter_tails() {
     let (role, history) = kind(Guild::Grazer, Habitat::Ground, 60.0);
     let body = |kelvin: f32| {
         build(
-            5,
+            (PLANET, 5),
             (Plan::Skeletal, 0),
             &role,
             &history,
@@ -147,7 +142,7 @@ fn producers_have_an_empty_body() {
     let (mut role, history) = kind(Guild::Producer, Habitat::Ground, 5.0);
     role.level = 1.0;
     let body = build(
-        3,
+        (PLANET, 3),
         (Plan::Colonial, 0),
         &role,
         &history,

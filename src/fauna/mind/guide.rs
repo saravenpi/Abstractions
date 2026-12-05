@@ -15,6 +15,7 @@ use super::tune::{
     UPHILL,
 };
 use super::{Around, Wish};
+use crate::fauna::attack::nearest;
 use crate::fauna::beast::Beast;
 use crate::fauna::react::Act;
 use crate::fauna::steer::{Aim, Pace};
@@ -28,8 +29,9 @@ const ROBOT_RADIUS: f32 = 0.35;
 /// Metres of water a land animal steps in before it counts as wading: the tolerance of the shore.
 const DAMP: f32 = 0.05;
 
-/// Another drawn animal: its identity, its planet position and the radius of its body.
-pub type Other = ((u64, u8), DVec3, f32);
+/// Another drawn animal: its identity, the two ends of its axis in planet axes, from its nose to the tip
+/// of its tail or to its rump, and the radius of its body.
+pub type Other = ((u64, u8), (DVec3, DVec3), f32);
 
 /// What the walk hands the mind of one animal this frame.
 pub struct Scene<'a> {
@@ -67,7 +69,8 @@ pub fn medium(species: &Species) -> Medium {
 }
 
 /// Fills the discs of `scene` with what stands within `far` metres of `beast`: the other animals, the
-/// nearest robot at `robot` in its frame, the mouth of the cave and the grounds of the habitat.
+/// nearest robot at `robot` in its frame, the mouth of the cave and the grounds of the habitat. The disc
+/// of another animal sits at the point of its axis nearest `beast`, so a long body is met along its length.
 fn gather(scene: &Scene, beast: &Beast, robot: Vec3, far: f32) {
     let mut discs = scene.discs.borrow_mut();
     discs.clear();
@@ -81,11 +84,16 @@ fn gather(scene: &Scene, beast: &Beast, robot: Vec3, far: f32) {
     });
     let here = beast.spot.planet(beast.motion.root.at);
     let own = beast.lead.key();
-    for (key, pos, radius) in scene.bodies {
+    for (key, (front, back), radius) in scene.bodies {
+        let rel = |p: DVec3| (p - here).as_vec3();
+        let pos = here
+            + nearest((rel(*front), rel(*back)), (Vec3::ZERO, Vec3::ZERO))
+                .0
+                .as_dvec3();
         let reach = f64::from(far + radius + 1.0);
         if *key != own && pos.distance_squared(here) < reach * reach {
             discs.push(Disc {
-                at: beast.spot.local(*pos).xz(),
+                at: beast.spot.local(pos).xz(),
                 radius: *radius,
                 level: SOFT,
                 firm: false,

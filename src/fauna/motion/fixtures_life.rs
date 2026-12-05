@@ -7,6 +7,9 @@ use crate::life::{Activity, Guild, Habitat, History, Plan, Role, World};
 /// Gravity of the home-like test world, metres per second squared.
 pub const G: f32 = 9.81;
 
+/// Seed of the planet the test bodies grow on: its shared bias is near 1 (`life::body::bias`).
+const PLANET: u64 = 1;
+
 /// Every animal plan.
 const PLANS: [Plan; 5] = [
     Plan::Skeletal,
@@ -76,7 +79,7 @@ pub fn grown(habitat: Habitat) -> Vec<Grown> {
             for (seed, mass) in [(3u64, 0.4f32), (8, 30.0), (21, 400.0)] {
                 let guild = [Guild::Grazer, Guild::Hunter][(seed % 2) as usize];
                 let (role, history) = kind(guild, habitat, mass);
-                let body = build(seed, (plan, archetype), &role, &history, &w);
+                let body = build((PLANET, seed), (plan, archetype), &role, &history, &w);
                 out.push(Grown {
                     plan,
                     archetype,

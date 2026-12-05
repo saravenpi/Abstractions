@@ -89,6 +89,11 @@ pub const SETTLE: f32 = 0.4;
 /// Rise of the alarm per second while a threat is near, a share of the gap to its level.
 pub const ALARM_RISE: f32 = 4.0;
 
+/// Share of its pull to its next place an animal of a cave keeps while alert, or while it stands its
+/// ground out of reach of the threat: unitless. It paces its chamber at a walk instead of freezing,
+/// as a robot in a chamber is never far.
+pub const CAVE_PACE: f32 = 0.6;
+
 /// Share of its top speed an animal flees at.
 pub const FLEE_SPEED: f32 = 0.8;
 

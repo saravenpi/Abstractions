@@ -1,5 +1,5 @@
 //! Tests of the hides of a real planet: every species that grows one gets a painted skinned mesh with
-//! a finish per point that reads the solid row of the fur texture, a
+//! a finish per point and its place in the pattern of its covering, a
 //! hide at rest stays where it was grown, a trotting body bends its hide without tearing it, and a
 //! hide grows within its time budget.
 
@@ -7,20 +7,28 @@ use bevy::math::{Mat4, Vec2, Vec3};
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::Mesh;
 
+use super::lay::Lay;
 use super::mesh::{binds, skin_mesh};
 use crate::fauna::motion::{Detail, Drive, Motion, Placed};
 use crate::fauna::rig::planet;
 use crate::life::Species;
 use crate::life::body::Locomotion;
-use crate::life::body::fine::{Cover, PLAIN};
+use crate::life::body::fine::Cover;
 use crate::life::body::hide::{Grain, Hide, grow};
 use crate::world::cpu::busy;
 
-/// Most milliseconds of processor time a near hide may take to grow, with its paint.
-const NEAR_MS: f64 = 15.0;
+/// Most milliseconds of processor time a near hide may take to grow, with its paint, as the median of
+/// [`TRIES`] grows: three times the 15 ms it was held to, as the timing tests of 0.18.1 are, since the
+/// CI runner of 0.18.0 took 18.3 ms under load alone.
+const NEAR_MS: f64 = 45.0;
 
-/// Most milliseconds of processor time a far hide may take to grow, with its paint.
-const FAR_MS: f64 = 3.0;
+/// Most milliseconds of processor time a far hide may take to grow, with its paint, as the median of
+/// [`TRIES`] grows: three times the 3 ms it was held to.
+const FAR_MS: f64 = 9.0;
+
+/// Grows of one hide timed, of which the median is held to its budget, so one grow slowed by a busy
+/// machine does not fail the test.
+const TRIES: usize = 5;
 
 /// Most times its rest length, at the largest scale of the pose, an edge of a hide may stretch to.
 const STRETCH: f32 = 3.0;
@@ -64,7 +72,8 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
         assert_eq!(hide.finishes.len(), count, "{}", species.name);
         let most = Cover::ALL.len();
         assert!(hide.finishes.iter().all(|&f| usize::from(f) < most));
-        let mesh: Mesh = skin_mesh(hide).expect("a hide has joints");
+        let lay = Lay::of(&species.body, Cover::Scales);
+        let mesh: Mesh = skin_mesh(hide, &lay).expect("a hide has joints");
         assert!(mesh.skinned_mesh_bounds().is_some(), "{}", species.name);
         let Some(VertexAttributeValues::Float32x4(colours)) = mesh.attribute(Mesh::ATTRIBUTE_COLOR)
         else {
@@ -75,16 +84,21 @@ fn every_hide_of_the_planet_makes_a_painted_skinned_mesh() {
             "vertex alpha must be 1"
         );
         assert_eq!(colours.len(), count);
-        assert!(plain(&mesh), "{} misses the solid row", species.name);
+        assert!(placed(&mesh, count), "{} has no lay", species.name);
     }
 }
 
-/// Returns true when every point of `mesh` reads the solid row of the covering textures.
-fn plain(mesh: &Mesh) -> bool {
-    match mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
-        Some(VertexAttributeValues::Float32x2(uvs)) => uvs.iter().all(|uv| uv[1] == PLAIN),
-        _ => false,
-    }
+/// Returns true when each of the `count` points of `mesh` carries a finite place in the pattern of
+/// its covering in both coordinate sets.
+fn placed(mesh: &Mesh, count: usize) -> bool {
+    [Mesh::ATTRIBUTE_UV_0, Mesh::ATTRIBUTE_UV_1]
+        .into_iter()
+        .all(|set| match mesh.attribute(set) {
+            Some(VertexAttributeValues::Float32x2(uvs)) => {
+                uvs.len() == count && uvs.iter().flatten().all(|v| v.is_finite())
+            }
+            _ => false,
+        })
 }
 
 #[test]
@@ -162,7 +176,7 @@ fn bent(species: &Species, hide: &Hide, pose: &[Placed]) {
             let now = moved[a].distance(moved[b]);
             assert!(
                 now <= STRETCH * most * was + 2.0 * hide.cell,
-                "{} edge tore",
+                "{} edge tore: {was} m to {now} m",
                 species.name
             );
         }
@@ -175,12 +189,18 @@ fn a_hide_grows_within_its_budget() {
     let life = life.expect("the test planet is alive");
     for species in life.species.iter().filter(|s| !s.body.parts.is_empty()) {
         for (grain, budget) in [(Grain::Near, NEAR_MS), (Grain::Far, FAR_MS)] {
-            let start = busy();
-            let hide = grow(species, grain, 0);
-            let ms = (busy() - start) * 1000.0;
+            let mut times = [0.0; TRIES];
+            let mut hide = None;
+            for time in &mut times {
+                let start = busy();
+                hide = grow(species, grain, 0);
+                *time = (busy() - start) * 1000.0;
+            }
+            times.sort_by(f64::total_cmp);
+            let ms = times[TRIES / 2];
             assert!(
                 hide.is_none() || ms < budget,
-                "{} {grain:?} hide took {ms:.1} ms",
+                "{} {grain:?} hide took {ms:.1} ms, the median of {TRIES}",
                 species.name
             );
         }

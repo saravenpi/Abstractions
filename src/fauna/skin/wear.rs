@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-use super::dress::{rigid, robe, skinned};
+use super::dress::{drape, rigid};
 use super::hides::Worn;
 use super::{Clad, Here, Kit, Wearer};
 use crate::fauna::beast::Beast;
@@ -88,7 +88,8 @@ fn pick(kit: &mut Kit, here: Here, beast: &Beast, near: bool) -> Option<(Worn, b
 
 /// Dresses the animal of `wearer` in the hide `worn`, near when the flag says so: its rigid parts in
 /// their looks for that distance, the parts the hide draws bare, and each covering of the hide on a
-/// skin entity of its own in the material of that covering. The skins it wore before go.
+/// skin entity of its own in the hide material of that covering, or in its lamp when it glows all
+/// over. The skins it wore before go.
 fn clothe(
     commands: &mut Commands,
     kit: &mut Kit,
@@ -101,24 +102,15 @@ fn clothe(
     for skin in clad.iter().flat_map(|c| &c.skins) {
         commands.entity(*skin).try_despawn();
     }
-    let lamp = lamp(here, beast).then(|| plain.get(worn.parts.trailing_zeros() as usize));
-    let bent = skinned(kit, here, (root, beast));
-    let blank = kit.hides.blank(&mut kit.stores.0);
-    let mut skins = Vec::with_capacity(worn.pieces.len());
-    for (mesh, cover) in worn.pieces {
-        let paint = match lamp.flatten() {
-            Some(lit) => lit.clone(),
-            None => kit.finery.cover(cover, &mut kit.stores),
-        };
-        let skin = robe(commands, (root, beast), blank.clone());
-        let look = (Mesh3d(mesh), MeshMaterial3d(paint), bent.clone());
-        skins.push(commands.entity(skin).try_insert(look).id());
-    }
+    let first = worn.parts.trailing_zeros() as usize;
+    let lamp = lamp(here, beast).then(|| plain.get(first).cloned());
+    let parts = worn.parts;
+    let skins = drape(commands, kit, here, (root, beast), (worn, lamp.flatten()));
     let dressed = Clad {
         skins,
         near,
         joints: beast.parts.clone(),
-        parts: worn.parts,
+        parts,
     };
     let mut root = commands.entity(root);
     root.try_insert(dressed);

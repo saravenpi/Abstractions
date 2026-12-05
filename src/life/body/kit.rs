@@ -10,8 +10,11 @@ use super::sink::{limb, root, sink};
 use super::{Body, Chain, Feature, FeatureKind, Locomotion, Part, PartKind};
 use crate::life::Guild;
 
-/// Most parts in one body, so that every individual stays cheap to draw and to move.
-pub const MAX_PARTS: usize = 24;
+/// Most parts in one body, so that every individual stays cheap to draw and to move: room for a
+/// four-legged body on three-bone legs (12 parts) with its neck, head, tail and features. Each part
+/// is one bit of the `u64` masks of the hide and one joint of its skin, far under the 256 joints of
+/// Bevy 0.20.
+pub const MAX_PARTS: usize = 32;
 
 /// Returns true when `part` grows from `host` as a limb from the body: a limb of another kind than its
 /// host, legs aside.
@@ -47,6 +50,7 @@ impl Kit {
             features: Vec::new(),
             masses: Vec::new(),
             focal: None,
+            trunk: None,
         };
         Self { body, cap, guild }
     }
@@ -63,7 +67,7 @@ impl Kit {
     pub fn socket(&self, parent: Option<u8>, part: &Part) -> Vec3 {
         match parent.and_then(|p| self.body.parts.get(usize::from(p))) {
             Some(host) if grows(part, host) => sink(host, part.socket, root(part)),
-            Some(host) if !limb(part.kind) => seated(host, part, self.guild),
+            Some(host) if !limb(part.kind) => seated(host, part, self.guild, false),
             _ => part.socket,
         }
     }
@@ -81,17 +85,30 @@ impl Kit {
     }
 
     /// Adds `right`, a part on the right side, and its mirrored twin on the left under `parents`
-    /// (left parent, right parent). The right one is joined to its parent first and the left one
-    /// mirrors it, so the two match. Returns the indices, left first.
+    /// (left parent, right parent). The right one is joined to its parent once, where its mirror
+    /// image holds too, and the left one is its exact mirror image: seating the twin again from the
+    /// mirrored place could move it, since a socket that just holds may read as a hair too shallow
+    /// there. It is put on its side before it is seated: how deep a part must hold depends on what it
+    /// is, and a fan on the midline is a sail, which holds by its thickness and not by its length.
+    /// Returns the indices, left first.
     pub fn pair(&mut self, parents: [u8; 2], right: Part) -> [u8; 2] {
-        let socket = self.socket(Some(parents[1]), &right);
+        let right = Part { side: 1, ..right };
+        let socket = match self.body.parts.get(usize::from(parents[1])) {
+            Some(host) if !limb(right.kind) => seated(host, &right, self.guild, true),
+            _ => self.socket(Some(parents[1]), &right),
+        };
         let right = Part {
-            side: 1,
             socket,
+            parent: Some(parents[1]),
             ..right
         };
-        let left = self.add(Some(parents[0]), mirror(right));
-        [left, self.add(Some(parents[1]), right)]
+        let twin = Part {
+            parent: Some(parents[0]),
+            ..mirror(right)
+        };
+        let left = self.body.parts.len() as u8;
+        self.body.parts.extend([twin, right]);
+        [left, left + 1]
     }
 
     /// Adds `links` as a chain under `parent`, or as the root for none, each link the child of the one

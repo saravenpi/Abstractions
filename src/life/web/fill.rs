@@ -65,19 +65,20 @@ fn tolerance(mass: f32, habitat: Habitat, setting: &Setting) -> Tolerance {
     }
 }
 
-/// Fills a species of `plan`, `archetype`, `role` and `mass` from `seed`: its history, tissues,
-/// glow, tolerance and body. Name, epithet and signature stay empty for the names step.
-fn reform(seed: u64, form: (Plan, u8), role: Role, mass: f32, setting: &Setting) -> Species {
-    let mut rng = Rng::new(child(seed, 2));
-    let mut history = history::of(seed, &role, mass, setting.rung, &setting.world);
-    let mut tissues = tissue::of(seed, form.0, &role, setting);
+/// Fills a species of `plan`, `archetype`, `role` and `mass` from `ids`, the seed of its planet and
+/// its own: its history, tissues, glow, tolerance and body. Name, epithet and signature stay empty
+/// for the names step.
+fn reform(ids: (u64, u64), form: (Plan, u8), role: Role, mass: f32, setting: &Setting) -> Species {
+    let mut rng = Rng::new(child(ids.1, 2));
+    let mut history = history::of(ids.1, &role, mass, setting.rung, &setting.world);
+    let mut tissues = tissue::of(ids.1, form.0, &role, setting);
     let glow = guild::glow(&role, &tissues, setting, &mut rng);
     if let (Some(glow), Some(last)) = (glow, tissues.last_mut()) {
         last.glow = glow.strength;
     }
     let body = match role.guild {
         Guild::Producer => empty(),
-        _ => body::build(seed, form, &role, &history, &setting.world),
+        _ => body::build(ids, form, &role, &history, &setting.world),
     };
     history.speed = legged(&history, &body, setting.world.gravity);
     Species {
@@ -127,6 +128,7 @@ fn empty() -> Body {
         features: Vec::new(),
         masses: Vec::new(),
         focal: None,
+        trunk: None,
     }
 }
 
@@ -188,7 +190,7 @@ pub(super) fn species(
         true => producer(web, index, architecture),
         false => consumer(seed, web, index, setting),
     };
-    let mut species = reform(seed, form, role, mass, setting);
+    let mut species = reform((planet, seed), form, role, mass, setting);
     species.id = SpeciesId {
         planet,
         index: index as u16,

@@ -89,9 +89,10 @@ impl Finery {
 }
 
 impl Finery {
-    /// Returns the material of `cover`, made the first time in `stores`.
-    pub(super) fn cover(&mut self, cover: Cover, stores: &mut Stores) -> Handle<StandardMaterial> {
-        self.covers.paint(cover, (&mut *stores.2, &mut *stores.1))
+    /// Returns the materials of the coverings, which the hides, the shells of their fur and the
+    /// trim of their heads are drawn with too.
+    pub(super) fn covers(&mut self) -> &mut Covers {
+        &mut self.covers
     }
 }
 

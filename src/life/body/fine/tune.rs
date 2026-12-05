@@ -19,7 +19,7 @@ pub const MANE: f32 = 2.2;
 pub const SHELLS: usize = 3;
 
 /// Parts over which a body grows one shell less on every part.
-pub const CROWD: usize = 24;
+pub const CROWD: usize = 28;
 
 /// Height in the fur texture of the outermost shell, from 0 at the skin to 1 at the longest strand.
 pub const FUR_TOP: f32 = 0.85;

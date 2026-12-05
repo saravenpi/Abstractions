@@ -180,7 +180,10 @@ fn every_part_off_the_centre_has_a_mirrored_twin() {
                     (0..body.parts.len())
                         .filter(|j| body.parts[*j].side == 1)
                         .any(|j| twin(&j)),
-                    "{form:?} part {i}"
+                    "{form:?} part {i}, a {:?} {:?} on part {:?}",
+                    part.kind,
+                    part.shape,
+                    part.parent
                 ),
                 _ => assert!(at[i].0.x > -1e-4, "{form:?} right part {i} on the left"),
             }

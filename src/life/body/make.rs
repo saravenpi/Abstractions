@@ -35,4 +35,14 @@ impl Make {
     pub fn chance(&mut self, odds: f32) -> bool {
         self.rng.unit() < f64::from(odds)
     }
+
+    /// Returns the first of `by` for a hunter or an ambusher, the second for a grazer or a browser and
+    /// the third for any other eater: how a proportion follows the guild.
+    pub fn diet(&self, [hunter, grazer, other]: [f32; 3]) -> f32 {
+        match self.guild {
+            Guild::Hunter | Guild::Ambusher => hunter,
+            Guild::Grazer | Guild::Browser => grazer,
+            _ => other,
+        }
+    }
 }

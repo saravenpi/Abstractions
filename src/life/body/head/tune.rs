@@ -73,6 +73,10 @@ pub const JOWLS: f32 = 1.06;
 /// Times as wide the tip of the muzzle of a grazer is: it crops with a broad mouth.
 pub const GRAZER_TIP: f32 = 1.15;
 
+/// Times as wide the tip of the muzzle of a hunter or an ambusher is: a predator has a broad muzzle
+/// to hold what it bites.
+pub const HUNTER_TIP: f32 = 1.12;
+
 /// Times as wide the tip of the muzzle of a browser is: it picks with a narrow one.
 pub const BROWSER_TIP: f32 = 0.9;
 

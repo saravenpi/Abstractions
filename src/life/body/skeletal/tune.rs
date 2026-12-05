@@ -54,6 +54,32 @@ pub const LOFT_WIDTH: f32 = 0.08;
 /// line rises from its chest, from one species to the next, unitless.
 pub const LOFT_LINE: f32 = 0.15;
 
+/// How far the back line of a lofted trunk falls under its withers over its plain fall, unitless, for
+/// a hunter or an ambusher, a grazer or a browser, and any other eater: a predator runs on a level
+/// back.
+pub const LOFT_FALL: [f32; 3] = [0.7, 1.0, 1.0];
+
+/// Where the waist of a lofted trunk lies along its half length, from -1 at the head end, and how far
+/// along it its shaping fades to nothing, both unitless: the flank between the ribs and the hips.
+pub const WAIST: (f32, f32) = (0.35, 0.3);
+
+/// Share of the way the belly line at the waist moves up to the back line, or down to the line of the
+/// chest when negative, for the three diets of [`LOFT_FALL`], unitless: a predator's flank is tucked
+/// up under a deep chest, a grazer's belly hangs as a round barrel.
+pub const TUCK: [f32; 3] = [0.18, -0.25, 0.0];
+
+/// Share of its half width the trunk loses at the waist for the three diets of [`LOFT_FALL`],
+/// unitless, a widening when negative: a predator is lean in the flank, a grazer full in the belly.
+pub const LEAN: [f32; 3] = [0.12, -0.06, 0.0];
+
+/// Whether the lofted trunk of each skeletal archetype, in archetype order, takes the waist of its
+/// guild: only the four-legged builds whose hips stand behind the waist. The bipeds stand on hips at
+/// their waist and the sprawler on hips at its middle, so their flanks stay as drawn.
+pub const WAISTED: [bool; 15] = [
+    true, true, false, false, true, false, false, true, false, true, true, false, true, false,
+    false,
+];
+
 /// Trunk of the plain grazer, a horse: the breast, the withers highest over a chest deepest and widest
 /// low down, the ribcage under the dip of the back, the loin over a flank that rises, the croup a little
 /// under the withers, and the rump rounding down to the root of the tail.

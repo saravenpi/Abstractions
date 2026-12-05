@@ -30,3 +30,15 @@ fn a_point_behind_the_muzzle_is_passed_by() {
     let near = muzzle + Vec3::NEG_Z * AIM_SHORT * 2.0;
     assert!(toward(muzzle, near, view).distance(Vec3::NEG_Z) < 1e-4);
 }
+
+/// Looking down at a small animal at the feet, the round flies to it: it lies below the muzzle and
+/// only a little ahead of it along the view.
+#[test]
+fn a_small_animal_at_the_feet_is_shot_at() {
+    let eye = Vec3::new(0.45, 1.4, 2.8);
+    let muzzle = Vec3::new(0.2, 0.3, -0.6);
+    let rat = Vec3::new(0.0, -0.85, -1.0);
+    let view = (eye, (rat - eye).normalize());
+    let way = toward(muzzle, rat, view);
+    assert!(way.distance((rat - muzzle).normalize()) < 1e-4, "{way}");
+}

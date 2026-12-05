@@ -28,8 +28,10 @@ pub const FLIGHT: f32 = 2.0;
 /// of the fastest round.
 pub const AIM_RANGE: f32 = 400.0;
 
-/// How far ahead of the muzzle an aimed point must lie for a round to fly to it, in metres.
-pub const AIM_SHORT: f32 = 1.0;
+/// How far ahead of the muzzle along the view an aimed point must lie for a round to fly to it, in
+/// metres: a leaf between the camera and the robot lies behind the muzzle, while a small animal at
+/// the feet seen from above lies a few tens of centimetres ahead of it.
+pub const AIM_SHORT: f32 = 0.1;
 
 /// Frames a muzzle flash is lit, whatever the frame rate.
 pub const FLASH_FRAMES: u32 = 3;

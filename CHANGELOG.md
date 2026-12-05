@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Guns and the bow hit an animal close below the muzzle. A round aimed at a point less than 1 m ahead of the muzzle along the view flew past it to the far end of the view; now only a point behind the muzzle, such as a leaf between the camera and the robot, is passed by.
 - On a server, the gear a destroyed robot leaves where it fell is kept by the server. Before, only the game of the player kept it, so a player who died and left before picking it up found nothing there on rejoining. The server keeps it with the pack, with no change to the protocol: a 0.18.0 server keeps it too, and a 0.18.0 game ignores it.
 - The largest animal drops its loot once. In multiplayer, every player who saw it die dropped a full copy, so a kill with two players gave 6 units of each ore instead of 3. Now only the player whose blow or bleeding killed it drops the loot; the others see it fall and get the toast.
 - The map search takes every key. Digits, spaces and signs now go into the search, where only letters did, and while the search or a pin's name is typed no key of the map acts: the digits, the arrows, Enter, G, H, P, R, Delete, W A S D, + - 0, Page Up and Page Down, the pin key, the map key and the board computer key only type. Backspace takes a character off the search instead of going back a level. Escape leaves the search and keeps the map open; the next Escape goes back or closes it.

@@ -6,6 +6,7 @@ use abstractions::craft::Pack;
 use abstractions::craft::gun::GunKind;
 use abstractions::craft::gun::reload::RELOAD_KEY;
 use abstractions::craft::matter::Mineral;
+use abstractions::craft::pack::SlotEntry;
 
 use super::*;
 
@@ -44,6 +45,19 @@ fn empty(world: &mut World) {
     pack.add_stack(stuff, Mineral::Basalt.material(), ROUNDS);
 }
 
+/// Takes the rounds of the reloaded guns back out of the pack, so the stages after this one find
+/// the hotbar as they would have.
+fn unload(world: &mut World) {
+    let rounds = RELOADED.map(|kind| kind.stats().ammo.stuff(Mineral::Basalt));
+    let mut pack = world.resource_mut::<Pack>();
+    for entry in &mut pack.grid {
+        if matches!(entry, Some(SlotEntry::Stack { stuff, .. }) if rounds.contains(stuff)) {
+            *entry = None;
+        }
+    }
+    pack.sync_views();
+}
+
 /// The pistol and the rifle reloaded at the base, close behind the robot and then in first person:
 /// shots `g03-<n>-<view>-<kind>-<percent>`. An armed robot faces where the camera looks, so the
 /// third person shots see its back, as the player does. Look for the gun brought in to the chest
@@ -63,6 +77,7 @@ pub fn armed_reload(world: &mut World, _: &mut Notes, frame: u32) -> Act {
         close(world, false);
         view(world, ViewMode::Third, ViewMode::First);
         disarm(world);
+        unload(world);
         return Act::Next;
     }
     if step == 1 {

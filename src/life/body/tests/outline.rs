@@ -40,7 +40,8 @@ fn neck(body: &Body) -> f32 {
 /// between the middle and the hips, over those of its chest, the stations ahead of the middle.
 fn waist(body: &Body) -> (f32, f32) {
     let loft = body.trunk.as_ref().expect("a quadruped has a lofted trunk");
-    let (chest, flank): (Vec<_>, Vec<_>) = loft.stations.iter().partition(|s| s.along < 0.0);
+    let (chest, flank): (Vec<&Station>, Vec<&Station>) =
+        loft.stations.iter().partition(|s| s.along < 0.0);
     let flank = flank.into_iter().filter(|s| s.along < 0.6);
     let most = |f: fn(&&Station) -> f32| chest.iter().map(f).fold(0.0, f32::max);
     let (deep, wide) = flank.fold((f32::MAX, f32::MAX), |(d, w), s| {

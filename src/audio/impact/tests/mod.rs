@@ -4,8 +4,9 @@
 mod blast;
 mod game;
 mod guns;
-mod hew;
 mod hurt;
+mod mining;
+mod mining_vary;
 mod reach;
 mod shield;
 mod sound;

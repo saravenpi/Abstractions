@@ -3,8 +3,8 @@
 //!
 //! The recipes are written for a person-sized body at full level. [`layers`] then scales them: the
 //! level sets the gain, a bigger body sounds lower and lasts longer, a heavier blow adds a low layer,
-//! and the variant and the jitter move the pitch and the timing a little. Nothing is allocated: this
-//! runs on the audio thread.
+//! and the variant, the seed and the jitter move the pitch and the timing a little. Nothing is
+//! allocated: this runs on the audio thread.
 
 mod arms;
 mod blows;
@@ -12,7 +12,9 @@ mod fight;
 mod ground;
 mod guns;
 mod hurt;
+mod mine;
 pub(super) mod modes;
+mod seed;
 
 use super::kind::{Kind, Matter};
 use super::strike::Strike;
@@ -94,6 +96,11 @@ const RECIPES: [Recipe; Kind::ALL.len()] = [
     arms::breech,
     hurt::hurt,
     hurt::wrecked,
+    mine::scoop,
+    mine::creak,
+    mine::split,
+    mine::debris,
+    mine::pickup,
 ];
 
 /// Returns the low layer a blow of `heft` adds under its body: none for a light blow, a short sub
@@ -112,7 +119,8 @@ pub fn gain(level: f32) -> f32 {
     0.08 + 0.4 * level.clamp(0.0, 1.0)
 }
 
-/// Returns the layers of `strike`, its pitch moved by the factor `jitter` on top of its variant.
+/// Returns the layers of `strike`, its pitch moved by the factor `jitter` on top of its variant and
+/// its seed.
 /// A body `size` times a person sounds lower by the square root of it, half the octave its length
 /// alone would give, so that the thump of a giant stays on small speakers, and lasts longer by the
 /// same factor.
@@ -123,6 +131,7 @@ pub fn layers(strike: &Strike, jitter: f32) -> Layers {
         out.add(low);
     }
     RECIPES[kind](&mut out, strike.matter);
+    seed::scatter(&mut out, strike.seed);
     let vary = VARY[usize::from(strike.variant) % VARY.len()];
     let stretch = strike.size.clamp(SIZES.0, SIZES.1).sqrt();
     let pitch = vary * jitter / stretch;

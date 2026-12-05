@@ -11,8 +11,9 @@
 //! On the audio thread a [`Bank`] of its own voices lays the layers of the recipe over each other:
 //! a transient, a body, a tail. Struck matter rings as a few modes whose decay its damping sets.
 //!
-//! The close shot of a gun, the whoosh of a held tool and the contact of a tool on stone, wood or
-//! flesh stay in [`crate::audio::hit`]: this module adds the layers that physics alone does not give.
+//! The close shot of a gun, the whoosh of a held tool and the contact of a tool on wood or flesh
+//! stay in [`crate::audio::hit`]: this module adds the layers that physics alone does not give. The
+//! blows of mining of this robot sound here alone, see [`mining`].
 
 mod arsenal;
 mod bank;
@@ -24,6 +25,7 @@ mod guns;
 mod hurt;
 mod kind;
 mod layers;
+mod mining;
 mod pick;
 mod rotor;
 mod shield;
@@ -38,10 +40,13 @@ use bevy::prelude::*;
 
 pub use bank::Bank;
 pub use ground::Footfall;
+pub(super) use mining::{Mined, blows};
 pub use strike::Strike;
 
 #[cfg(test)]
 pub(super) use kind::{Kind, Matter};
+#[cfg(test)]
+pub(super) use mining::{Stroke, hew};
 
 use self::rotor::Rotor;
 use super::Gunshot;
@@ -82,6 +87,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_message::<Gunshot>()
         .add_message::<Quake>()
         .init_resource::<Rotor>()
+        .add_plugins(mining::plugin)
         .add_systems(
             Update,
             (
@@ -90,9 +96,7 @@ pub(super) fn plugin(app: &mut App) {
                 fight::evades.run_if(on_message::<Evade>),
                 boss::bosses.run_if(any_with_component::<BossMind>),
                 ground::footfalls.run_if(on_message::<Footfall>),
-                ground::knocks.run_if(on_message::<Knocked>),
                 ground::forages.run_if(on_message::<Foraged>),
-                ground::hews.run_if(on_message::<Hewn>),
                 shield::shields.run_if(resource_exists_and_changed::<Shield>),
                 timber::falls
                     .run_if(on_message::<Foraged>.and_then(resource_exists::<Felled>))

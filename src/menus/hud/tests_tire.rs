@@ -34,9 +34,11 @@ fn spent_stamina_alone_shows_its_meter_alone() {
     assert_eq!(shows(&tired, Piece::StaminaRow), Some(true));
     for piece in [
         Piece::Figure,
+        Piece::HealthRow,
+        Piece::HealthBar,
         Piece::ShieldRow,
         Piece::Armor,
-        Piece::WorstRow,
+        Piece::Cost(0),
     ] {
         assert_eq!(shows(&tired, piece), Some(false), "{piece:?}");
     }

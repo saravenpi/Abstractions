@@ -7,9 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Repair at the base is heard and shown. The station hums while it works, its pitch rising as the robot comes back whole, the condition corner says "Repairing, 4 s to whole", and when the robot is whole a chime rises and a "Fully repaired" toast shows.
 
 ### Changed
 
+- The condition corner at the bottom left reads at a glance. One line says "Health 64%" over a bar, white, then orange under half and red under a quarter, where it adds "Critical". The health is the lowest of the mean of the parts and of the head and the torso, so it reaches 0 exactly when the robot falls. Up to three hurt parts say what they cost: "Right leg 20%: slower", "Left arm 10%: broken", "Head 20%: fatal at 0%". The figure of the ten parts is a small picture beside them, and the shield and stamina meters line up under the bar.
 - Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 - The surface map covers the whole middle panel of the map screen, with no empty bands left and right. A wider window shows more ground east and west instead of a larger planet. The climate line, the place under the pointer, the scale and the keys that move the map now sit on a dark box over the bottom edge of the map. Pins, names, you, home and the ship stay on their places, and clicks, right-click pins, panning and zooming follow. The system, stars and galaxies charts are unchanged.
 - The map shows three keys, on one quiet line under the columns: Pan WASD, Zoom = -, Go G. Its buttons, tabs and search box no longer carry key chips, and the lines "Pan WASD Zoom wheel or + - Whole 0" and "More below: Page Up, Page Down" are gone. Every key still works, and the full list is in Options, Controls. The sentence under Go and the empty lists name no key either.

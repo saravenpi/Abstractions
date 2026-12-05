@@ -1,13 +1,13 @@
 //! The palette of a coat, after No Man's Sky (Grant Duncan, GDC 2015,
 //! https://www.youtube.com/watch?v=vcEA41eBOGs): no random colour, a base colour, and marks in a
 //! related, duller colour that blends with it. A species has one accent at most: the warning colour
-//! of its venom, or the hue of its hide tissue at full strength, shown on a small feature only.
+//! of its venom, or the accent hue its whole planet shares, shown on a small feature only.
 
 use bevy::math::Vec3;
 
 use super::super::Look;
 use super::super::math::{at_luma, luma, mix};
-use super::earth::natural;
+use super::family::flag;
 use super::tune::{ACCENTED, DARK_GROUND, MARK_DARK, MARK_HUE, MARK_LEAN, MARK_PALE, MARK_SAT};
 use crate::life::{Species, Tissue};
 
@@ -65,8 +65,8 @@ pub fn mark(species: &Species, ground: Option<&Tissue>, colour: [f32; 3]) -> [f3
 }
 
 /// Returns the one accent of the species of `look`, whose hide tissue is `hide` and whose marks have
-/// the colour `mark`: the colour of its `toxic` tissue as a warning, else on some species the hue of
-/// its hide tissue at full strength, else its mark colour, which is no accent at all.
+/// the colour `mark`: the colour of its `toxic` tissue as a warning, else on some species the accent
+/// of its planet or a near neighbour, else its mark colour, which is no accent at all.
 pub fn accent(
     look: &Look,
     toxic: Option<&Tissue>,
@@ -74,7 +74,9 @@ pub fn accent(
 ) -> [f32; 3] {
     match (toxic, hide) {
         (Some(toxic), _) => toxic.colour,
-        (None, Some(hide)) if look.roll(0xACC7) < ACCENTED => natural(hide.colour, 1.0),
+        (None, Some(hide)) if look.roll(0xACC7) < ACCENTED => {
+            flag(look.species.id.planet, look.roll(0x4EA2), hide.colour)
+        }
         _ => mark,
     }
 }

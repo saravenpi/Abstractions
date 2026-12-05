@@ -1,6 +1,7 @@
 //! The natural colour of a hide. The chemistry of a tissue gives it any hue; an animal shows that hue
-//! as an earth tone, duller and darker the heavier it is, and only small scaled, feathered or wet
-//! species keep more of it. Horn, spikes and plates are keratin: bone, grey, dark brown or black.
+//! as an earth tone inside the band of its planet (`family`), duller and darker the heavier it is,
+//! and only small scaled, feathered or wet species keep more of its strength. Horn, spikes and
+//! plates are keratin: bone, grey, dark brown or black.
 //!
 //! The rule that mammals are drab follows their pigments (Caro 2005, "The adaptive significance of
 //! coloration in mammals", BioScience 55(2):125-136); the ranges themselves are design rules, set in
@@ -8,7 +9,8 @@
 
 use super::super::coat::Cover;
 use super::super::math::{ease, lerp, mix};
-use super::tune::{BOLD, BOLD_MASS, EARTH, GAMMA, HIDE_IN, HIDE_SAT, HIDE_VALUE, KERATIN};
+use super::family::place;
+use super::tune::{BAND, BOLD, BOLD_MASS, EARTH, GAMMA, HIDE_IN, HIDE_SAT, HIDE_VALUE, KERATIN};
 use crate::life::{Habitat, Species};
 
 /// Returns the hue in degrees, the saturation and the value of `colour`, each channel from 0 to 1.
@@ -28,7 +30,7 @@ pub fn hsv(colour: [f32; 3]) -> [f32; 3] {
 }
 
 /// Returns the colour of hue `hue` in degrees, saturation `sat` and value `val`.
-fn rgb([hue, sat, val]: [f32; 3]) -> [f32; 3] {
+pub fn rgb([hue, sat, val]: [f32; 3]) -> [f32; 3] {
     let part = |n: f32| {
         let k = (n + hue / 60.0).rem_euclid(6.0);
         val - val * sat * k.min(4.0 - k).clamp(0.0, 1.0)
@@ -53,8 +55,9 @@ fn earth(hue: f32) -> (f32, f32) {
     })
 }
 
-/// Returns how bold the colours of `species` may be when `cover` is its hide, from 0 for earth
-/// tones only to 1 for the hue of its tissue: by its covering, and less the heavier it is. Wet
+/// Returns how bold the colours of `species` may be when `cover` is its hide, from 0 for the
+/// dullest earth tones to 1 for the strength of its tissue: by its covering, and less the heavier
+/// it is. Wet
 /// tissue is bold at any size.
 pub fn vivid(species: &Species, cover: Cover) -> f32 {
     let share = match (cover, species.role.habitat) {
@@ -70,16 +73,17 @@ pub fn vivid(species: &Species, cover: Cover) -> f32 {
 }
 
 /// Returns the linear colour a hide shows for a tissue of the linear `colour` on a species as bold
-/// as `vivid`: its hue pulled to the nearest earth hue, its saturation and its value brought into
-/// the natural ranges. A bold species keeps its hue and more of its saturation.
-pub fn natural(colour: [f32; 3], vivid: f32) -> [f32; 3] {
+/// as `vivid`, on a planet whose band of hide hues starts at `band` degrees: its earth hue placed
+/// in the band, its saturation and its value brought into the natural ranges. A bold species keeps
+/// more of its saturation and of its value. Without a band, as for wet tissue, the hue is kept.
+pub fn natural(colour: [f32; 3], vivid: f32, band: Option<f32>) -> [f32; 3] {
     let [hue, sat, val] = hsv(shown(colour));
     let (home, share) = earth(hue);
-    let turn = (home - hue + 540.0).rem_euclid(360.0) - 180.0;
+    let hue = band.map_or(hue, |start| start + BAND * place(home));
     let sat = sat * lerp(share, 1.0, vivid) * lerp(HIDE_SAT.0, HIDE_SAT.1, vivid);
     let lit = ((val - HIDE_IN.0) / (HIDE_IN.1 - HIDE_IN.0)).clamp(0.0, 1.0);
     let val = lerp(HIDE_VALUE.0, lerp(HIDE_VALUE.1, HIDE_VALUE.2, vivid), lit);
-    rgb([hue + turn * (1.0 - vivid), sat, val]).map(|c| c.clamp(0.0, 1.0).powf(GAMMA))
+    rgb([hue, sat, val]).map(|c| c.clamp(0.0, 1.0).powf(GAMMA))
 }
 
 /// Returns the linear colour of the keratin of a horn, a spike or a plate whose tissue has the

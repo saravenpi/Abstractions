@@ -8,6 +8,7 @@ use super::super::Look;
 use super::super::coat::{Cover, cover};
 use super::super::math::ease;
 use super::earth::{natural, vivid};
+use super::family::band;
 use super::motif::Motif;
 use super::palette::{accent, mark};
 use super::tune::{
@@ -22,15 +23,17 @@ use crate::life::{Activity, Guild, Habitat, Pattern, Reaction, Species, Tissue, 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Genes {
     /// Linear RGB colour of its hide, the ground every hide region starts from: the colour of its
-    /// hide tissue as an earth tone.
+    /// hide tissue as an earth tone, in the band of hues of its planet.
     pub ground: [f32; 3],
     /// Colour of its pattern, of the stripe along its spine and of its mane.
     pub mark: [f32; 3],
     /// Its one accent, on a sail, a fan or a crest, and along the spine when it is defended: the
-    /// warning colour of its venom, the full hue of its hide tissue, or its mark colour for none.
+    /// warning colour of its venom, the accent of its planet, or its mark colour for none.
     pub accent: [f32; 3],
-    /// How bold its colours may be, from 0 for earth tones only to 1 for the hue of its tissues.
+    /// How bold its colours may be, from 0 for the dullest earth tones to 1.
     pub vivid: f32,
+    /// Hue in degrees at which the band of hide hues of its planet starts.
+    pub band: f32,
     /// Share of brightness its back loses and its belly gains; under 0 the belly is the dark side.
     pub counter: f32,
     /// Share of brightness its points lose: its face, its lower legs and its tail tip are the
@@ -59,7 +62,8 @@ impl Genes {
         let (toxic, spiny) = defence(species);
         let hide = hide(species);
         let vivid = hide.map_or(0.0, |t| vivid(species, cover(species, t)));
-        let ground = natural(hide.map_or(GREY, |t| t.colour), vivid);
+        let band = band(species.id.planet);
+        let ground = natural(hide.map_or(GREY, |t| t.colour), vivid, Some(band));
         let strong = toxic.is_some() && (spiny || look.roll(0x2EB) < REVERSE_ODDS);
         let trunk = species.body.parts.first();
         let trunk = trunk.map_or((Vec3::ZERO, Vec3::ONE), |t| (t.socket, t.size));
@@ -71,6 +75,7 @@ impl Genes {
             mark,
             accent: accent(look, toxic, (hide, mark)),
             vivid,
+            band,
             counter: counter(species) * if strong { -REVERSED } else { 1.0 },
             points: points(look),
             motif,

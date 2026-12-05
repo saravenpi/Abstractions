@@ -110,8 +110,9 @@ pub const MARK_LEAN: f32 = 0.95;
 /// value of a hide are set on display channels, where an artist reads them.
 pub const GAMMA: f32 = 2.2;
 
-/// The earth hues a hide is pulled to, a design rule after the pigments of mammal hair, which are
-/// only the black to brown eumelanin and the red to yellow pheomelanin (Caro 2005, "The adaptive
+/// The earth hues a tissue colour is read as, before the band of its planet places it, a design
+/// rule after the pigments of mammal hair, which are only the black to brown eumelanin and the red
+/// to yellow pheomelanin (Caro 2005, "The adaptive
 /// significance of coloration in mammals", BioScience 55(2):125-136). Each knot is a hue of the
 /// tissue in degrees, the hue of the hide in degrees, and the share of its saturation the hide keeps;
 /// between two knots all three run straight. Reds become rust, yellows ochre, greens olive, mint and
@@ -128,6 +129,25 @@ pub const EARTH: [(f32, f32, f32); 10] = [
     (330.0, 365.0, 0.9),
     (360.0, 372.0, 1.0),
 ];
+
+/// Earth hue in degrees of the first and of the last hide of [`EARTH`] but the slate greys, counted
+/// through 0: a rufous brown at -10, a grey green at 120.
+pub const EARTH_SPAN: (f32, f32) = (-10.0, 120.0);
+
+/// Earth hue in degrees of the first and of the last slate grey of [`EARTH`].
+pub const SLATE_SPAN: (f32, f32) = (210.0, 225.0);
+
+/// Width in degrees of the band of hide hues of one planet. A design rule: the animals of one world
+/// are relatives, about a seventh of the hue circle apart at most.
+pub const BAND: f32 = 50.0;
+
+/// Hue in degrees at which the band of a planet starts, at the least and at the most, so the whole
+/// band stays inside [`EARTH_SPAN`].
+pub const BAND_START: (f32, f32) = (-10.0, 70.0);
+
+/// Degrees a species may turn its accent from the accent hue of its planet, either way, and the
+/// least display saturation of an accent.
+pub const ACCENT: (f32, f32) = (15.0, 0.45);
 
 /// Share of the display saturation of its tissue a hide keeps, on the dullest and on the boldest
 /// species. A design rule.
@@ -150,8 +170,8 @@ pub const BOLD: (f32, f32, f32) = (0.3, 0.7, 0.8);
 /// wears earth tones only. A design rule: large land animals are drab.
 pub const BOLD_MASS: (f32, f32) = (1.0, 100.0);
 
-/// Odds that a species without venom shows the hue of its tissue as its one accent; the others
-/// show their mark colour there.
+/// Odds that a species without venom shows the accent of its planet; the others show their mark
+/// colour there.
 pub const ACCENTED: f32 = 0.5;
 
 /// Share of the hide colour in a horn, a spike or a plate, most display saturation of its keratin,

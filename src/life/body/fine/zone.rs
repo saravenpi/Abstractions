@@ -5,11 +5,12 @@
 //! turns into rings down the tail and the lower legs, a back darker than its belly (reversed on
 //! strongly defended species), a pale throat, darker points on the feet, the face and the tail tip
 //! that grow on cold worlds, a stripe along the spine and pale scars that grow with age. The colour of
-//! a tissue is shown as an earth tone (`earth`). Horn, spikes and plates are keratin whatever their
-//! tissue, and a sail, a fan or a mane is the hide, with the one accent of the species in a band and
-//! a darker rim.
+//! a tissue is shown as an earth tone (`earth`) in the band of hues of its planet (`family`). Horn,
+//! spikes and plates are keratin whatever their tissue, and a sail, a fan or a mane is the hide,
+//! with the one accent of the species in a band and a darker rim.
 
 mod earth;
+mod family;
 mod genes;
 mod motif;
 mod palette;
@@ -22,7 +23,7 @@ pub use genes::Genes;
 pub use motif::{Motif, marked};
 pub use palette::saturation;
 pub use region::{Bone, Region};
-pub use tune::MEAN_AGE;
+pub use tune::{BAND, MEAN_AGE};
 
 use bevy::math::Vec3;
 
@@ -100,13 +101,13 @@ pub fn colour(
     let base = match cover {
         Cover::Eye => own,
         Cover::Slick if genes.defended && own == genes.accent => own,
-        Cover::Slick => natural(own, 1.0),
+        Cover::Slick => natural(own, 1.0, None),
         _ if region == Region::Sail => sail(genes, bone, spot, (cover, age)),
         Cover::Fur | Cover::Scales | Cover::Skin | Cover::Membrane => {
             hide(genes, bone, spot, region, age)
         }
         Cover::Shell => toward(
-            natural(own, genes.vivid),
+            natural(own, genes.vivid, Some(genes.band)),
             1.0 - genes.counter * SHELL_COUNTER * lift,
         ),
         Cover::Horn => keratin(own, genes.ground),

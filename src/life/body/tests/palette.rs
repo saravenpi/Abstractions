@@ -34,9 +34,6 @@ const TOYS: [[f32; 3]; 14] = [
 /// Least and most display value of a hide, and the most on an animal of 100 kg or more.
 const VALUES: (f32, f32, f32) = (0.22, 0.8, 0.66);
 
-/// Most display saturation of a slate grey hide, the one earth tone on the blue side.
-const SLATE: f32 = 0.27;
-
 /// Most display saturation of horn and plates.
 const KERATIN: f32 = 0.28;
 
@@ -59,10 +56,9 @@ fn toy(index: u16, mass: f32, pick: usize) -> Species {
 }
 
 /// Returns true when a hide of display hue `hue` in degrees and saturation `sat` is an earth tone:
-/// rust to olive, a rufous brown, a slate grey, or a grey.
+/// rust to olive, a rufous brown, or a grey.
 fn earthy(hue: f32, sat: f32) -> bool {
-    let slate = (209.0..=226.0).contains(&hue) && sat <= SLATE;
-    sat < 0.03 || hue <= 121.0 || hue >= 349.0 || slate
+    sat < 0.03 || hue <= 121.0 || hue >= 349.0
 }
 
 /// Returns the colour of a species of `genes` on the side of `bone`, `along` it, where no scar
@@ -89,12 +85,14 @@ fn a_hide_is_an_earth_tone_in_the_natural_ranges_and_duller_when_heavy() {
                 let name = format!("{raw:?} at {mass} kg gives {ground:?}");
                 assert!(sat <= hsv(shown(raw))[1] + SLACK, "{name}: more colour");
                 assert!(val >= VALUES.0 - SLACK && val <= VALUES.1 + SLACK, "{name}");
-                let light = mass < 100.0;
-                assert!(light || earthy(hue, sat), "{name}: hue {hue} at {sat}");
-                assert!(light || val <= VALUES.2 + SLACK, "{name}: value {val}");
+                assert!(earthy(hue, sat), "{name}: hue {hue} at {sat}");
+                assert!(
+                    mass < 100.0 || val <= VALUES.2 + SLACK,
+                    "{name}: value {val}"
+                );
             }
         }
-        let [bold, dull] = [1.0, 0.0].map(|vivid| hsv(shown(natural(raw, vivid)))[1]);
+        let [bold, dull] = [1.0, 0.0].map(|vivid| hsv(shown(natural(raw, vivid, Some(20.0))))[1]);
         assert!(dull <= bold + SLACK, "{raw:?} is bolder when heavy");
     }
 }
@@ -155,7 +153,8 @@ fn plain_without_its_accent(species: &Species) {
     let mut genes = Genes::of(&look);
     genes.accent = genes.ground;
     let earths = species.tissues.iter();
-    let earths = earths.map(|t| hsv(shown(natural(t.colour, genes.vivid)))[1]);
+    let band = Some(genes.band);
+    let earths = earths.map(|t| hsv(shown(natural(t.colour, genes.vivid, band)))[1]);
     let most = earths.fold(KERATIN, f32::max);
     let normals = [Vec3::X, Vec3::NEG_X, Vec3::Y, Vec3::NEG_Y, Vec3::Z];
     for (index, part) in species.body.parts.iter().enumerate() {

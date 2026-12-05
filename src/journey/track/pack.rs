@@ -62,7 +62,7 @@ fn picks(pack: &Pack) -> u32 {
 fn ores(pack: &Pack) -> u32 {
     let tiers = stuffs(pack)
         .filter_map(stone)
-        .map(|kind| tier::mineral_tier(kind) + 1);
+        .map(|kind| (tier::mineral_tier(kind) + 1).min(5));
     tiers.map(u32::from).max().unwrap_or(0)
 }
 

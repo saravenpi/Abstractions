@@ -214,7 +214,8 @@ fn cut_and_crush_tools_boost_chopping_and_mining() {
 
 /// The ladder gates the stones by the tier of the pick their own head makes, one lower, and deeper
 /// strata by tier: every stone of the ground but copper, siderite, corundum, moissanite and
-/// lonsdaleite breaks by hand, and each of those needs the pick made of the one before it.
+/// lonsdaleite breaks by hand, and each of those needs the pick made of the one before it, but
+/// lonsdaleite, the hardest, which needs the top tier as moissanite makes it.
 #[test]
 fn six_tier_mining_progression_and_depth_limits() {
     use super::pick::tier::{dig_depth_limit, mineral_tier, quarry_scale, tool_tier};
@@ -225,7 +226,7 @@ fn six_tier_mining_progression_and_depth_limits() {
         (Mineral::Siderite, 2),
         (Mineral::Corundum, 3),
         (Mineral::Moissanite, 4),
-        (Mineral::Lonsdaleite, 4),
+        (Mineral::Lonsdaleite, 5),
     ];
     for mineral in Mineral::ALL {
         let want = rungs

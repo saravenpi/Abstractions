@@ -53,7 +53,7 @@ fn the_health_is_one_number_and_each_hurt_part_its_cost() {
     assert_eq!(bare(&body).cost_line(0), "Right leg 40%: slower");
     body.hurt(Part::ArmL, 540.0, true);
     let view = bare(&body);
-    assert_eq!(view.cost_line(0), "Left arm 10%: broken");
+    assert_eq!(view.cost_line(0), "Left arm 10%: holds nothing");
     assert_eq!(view.cost_line(1), "Right leg 40%: slower");
     assert!(view.cost_line(2).is_empty());
     body.hurt(Part::Head, 720.0, true);
@@ -62,7 +62,7 @@ fn the_health_is_one_number_and_each_hurt_part_its_cost() {
     assert!(near.critical());
     assert_eq!(near.state_line(), "Critical: head");
     assert_eq!(near.fatal(), Some(Part::Head));
-    assert_eq!(near.cost_line(0), "Left arm 10%: broken");
+    assert_eq!(near.cost_line(0), "Left arm 10%: holds nothing");
     assert_eq!(near.cost_line(1), "Right leg 40%: slower");
     body.hurt(Part::WingL, 300.0, true);
     assert_eq!(bare(&body).cost_line(0), "Left wing 0%: less lift");

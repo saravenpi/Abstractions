@@ -19,7 +19,7 @@ fn health_reaches_zero_when_the_robot_falls() {
 }
 
 /// Each hurt part says what it costs: a leg slows, both legs badly hurt crawl, an arm under a
-/// quarter is broken, and the head and the torso warn that they end the robot.
+/// quarter holds nothing, and the head and the torso warn that they end the robot.
 #[test]
 fn a_hurt_part_says_what_it_costs() {
     let mut body = Condition::default();
@@ -30,7 +30,7 @@ fn a_hurt_part_says_what_it_costs() {
     body.hurt(Part::ArmR, 300.0, true);
     assert_eq!(body.cost(Part::ArmR), "weaker swing");
     body.hurt(Part::ArmR, 180.0, true);
-    assert_eq!(body.cost(Part::ArmR), "broken");
+    assert_eq!(body.cost(Part::ArmR), "holds nothing");
     assert_eq!(body.cost(Part::WingL), "less lift");
     assert_eq!(body.cost(Part::BootR), "less thrust");
     assert_eq!(body.cost(Part::Head), "fatal at 0%");

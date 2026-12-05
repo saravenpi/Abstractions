@@ -13,7 +13,7 @@ impl Condition {
             Part::Head | Part::Torso => "fatal at 0%",
             Part::LegL | Part::LegR if self.crawling() => "crawling",
             Part::LegL | Part::LegR => "slower",
-            Part::ArmL | Part::ArmR if health < BROKEN => "broken",
+            Part::ArmL | Part::ArmR if health < BROKEN => "holds nothing",
             Part::ArmL | Part::ArmR => "weaker swing",
             Part::WingL | Part::WingR => "less lift",
             Part::BootL | Part::BootR => "less thrust",

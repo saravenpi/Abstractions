@@ -20,6 +20,7 @@ mod queue;
 mod render;
 mod render_body;
 mod render_fauna;
+mod render_mining;
 mod render_space;
 mod render_steps;
 mod render_tread;

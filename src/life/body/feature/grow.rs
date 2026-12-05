@@ -20,8 +20,8 @@ use super::super::{Part, PartKind, ShapeKind};
 use super::FeatureKind;
 use super::ridge::{plates, ridge};
 use super::tune::{
-    CLUB, CREST, CREST_LEAN, CREST_PEAK, CREST_SPAN, CREST_SUNK, CREST_THICK, HORN, MANE,
-    MANE_PEAK, MANE_SPAN, MANE_THICK,
+    CLUB, CREST, CREST_LEAN, CREST_PEAK, CREST_SPAN, CREST_SUNK, CREST_THICK, CREST_TOLD, HORN,
+    MANE, MANE_PEAK, MANE_SPAN, MANE_THICK,
 };
 
 /// Grows a focal feature of `kind` on the body in `m`, `f` times its plain size, if it has room and the
@@ -61,8 +61,8 @@ fn horn(m: &mut Make, f: f32) {
 /// Grows a crest on the midline of the head, as a casque or a frill the animal can raise: a sail whose
 /// base lies level in the top of the skull from behind the brow to the nape, its crown towards the
 /// back. Its base is sunk under the top of the skull, and its height is counted from the plain ball
-/// the head is from afar, which stands over the skull: [`CREST`] of the head height clear of it, `f`
-/// times that on the species told by it, so a crest shows at every distance.
+/// the head is from afar, which stands over the skull: [`CREST`] of the head height clear of it on
+/// a harmless species, and up to 3.5 times that on a boss, whose crest must show from 30 metres.
 fn crest(m: &mut Make, f: f32) {
     let parts = &m.kit.body.parts;
     let head = parts.iter().position(|p| p.kind == PartKind::Head);
@@ -79,7 +79,8 @@ fn crest(m: &mut Make, f: f32) {
         .max(0.0)
         .sqrt();
     let clear = (0.5 * size.y * round - socket.y).max(0.0);
-    let height = clear + (CREST * size.y).min(CREST_LEAN * long) * f;
+    let told = 1.0 + CREST_TOLD * (f - 1.0);
+    let height = clear + (CREST * size.y).min(CREST_LEAN * long) * told;
     let fan = piece(
         PartKind::Plate,
         ShapeKind::Fan,

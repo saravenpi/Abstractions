@@ -1,7 +1,8 @@
 //! The frame of the map screen: a bar of tabs over three columns, the list of the level, the
 //! square map and the detail panel, and two lines of keys under them. Each part is spawned
-//! empty here and filled by its own module. The two side panels are opaque enough to read on
-//! any game picture behind them; only the map shows it through.
+//! empty here and filled by its own module. All three panels are opaque enough to read on
+//! any game picture behind them: the thin rings and names of a diagram need the dark as much
+//! as the facts do.
 
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
@@ -127,7 +128,7 @@ fn area() -> impl Bundle {
         Area,
         RelativeCursorPosition::default(),
         node,
-        BackgroundColor(theme::GLASS),
+        BackgroundColor(theme::PANEL),
         children![field(), status],
     )
 }

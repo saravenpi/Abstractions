@@ -9,8 +9,10 @@ use bevy::math::DVec2;
 use bevy::prelude::*;
 
 use super::geo::copy_near;
+use super::glance::listed;
 use super::level::Level;
 use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
+use super::places::Places;
 use super::screen::Scope;
 use super::surface::Surface;
 use crate::computer::{Plea, SIZE, place};
@@ -152,10 +154,11 @@ fn paint<'a>(pool: &mut Pool, look: &impl Fn(usize) -> Option<Dress<'a>>, chosen
 
 /// Draws every marker of [`Pins`] on the level shown, with the names [`named`] places, and the
 /// name of the selected and of the hovered marker besides, to the right of its icon when no
-/// place is free. The selected marker of a planet is drawn larger.
+/// place is free. The selected marker of a planet is drawn larger: the one clicked on the map,
+/// or the one of the pin selected in the list.
 pub(super) fn draw(
     (pins, markers, level): (Res<Pins>, Res<Markers>, Res<Level>),
-    (surface, scope): (Res<Surface>, Res<Scope>),
+    (surface, scope, places): (Res<Surface>, Res<Scope>, Res<Places>),
     mut pool: Pool,
 ) {
     let side = [SIZE, scope.side][usize::from(scope.side > 0.0)];
@@ -169,7 +172,8 @@ pub(super) fn draw(
         look(index).map(|dress| (at, dress.name.chars().count()))
     });
     let flat = |pick: Option<usize>| pick.filter(|_| *level != Level::Chart);
-    let (chosen, hover) = (flat(surface.chosen), flat(surface.hover));
+    let picked = surface.chosen.or_else(|| listed(&places, &pins, &markers));
+    let (chosen, hover) = (flat(picked), flat(surface.hover));
     let beside = Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
     let mut corners = named(&spots, side);
     for pick in [chosen, hover]

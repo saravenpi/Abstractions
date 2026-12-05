@@ -1,11 +1,12 @@
 //! Drawing the diagram on its sheet: the rings, a disc for each body sized by what it is, a
-//! halo around the selected one and the one under the pointer, and the names. It is drawn
+//! halo around the selected one and the one under the pointer, the dotted line of the course
+//! and the names. It is drawn
 //! again only when what it shows changed; panning moves the sheet and draws nothing.
 
 use bevy::prelude::*;
 
 use super::spots::{pixel, rings};
-use super::tags::{COURSE, YOU, order, title, you};
+use super::tags::{COURSE, YOU, order, route, title, you};
 use super::{Sheet, system};
 use crate::computer::{
     Board, Destination, Line, MOST_LABELS, Plea, Tab, Target, circle, distance, is_moon, label_at,
@@ -17,7 +18,7 @@ use crate::menus::{Marker, MarkerKind, Markers};
 use crate::ui::theme;
 
 /// Pixels a halo reaches past the edge of its disc.
-const HALO: f32 = 6.0;
+const HALO: f32 = 10.0;
 
 /// Pixels between the edge of a disc and its name.
 const NAME_GAP: f32 = 6.0;
@@ -144,6 +145,22 @@ fn bodies(sheet: &mut ChildSpawnerCommands, (board, scope): (&Board, &Scope), ke
     }
 }
 
+/// Pixels across of a dot of the line of the course.
+const DOT: f32 = 4.0;
+
+/// Spawns the dotted line of the course, from the row the player is at to the row the course
+/// leads to, when the chart lists both.
+fn course_line(sheet: &mut ChildSpawnerCommands, board: &Board, spots: &[Vec2], key: &Key) {
+    let row = |target: Target| board.lines.iter().position(|line| line.target == target);
+    let ends = you(&board.lines, board.here).zip(key.course.and_then(row));
+    let Some((from, to)) = ends.and_then(|(from, to)| spots.get(from).zip(spots.get(to))) else {
+        return;
+    };
+    for at in route(*from, *to) {
+        disc(sheet, at, (DOT, theme::TEXT));
+    }
+}
+
 /// The diagram and the sheet it is drawn on.
 type Drawn<'w, 's> = (
     Query<'w, 's, Entity, With<Sheet>>,
@@ -179,6 +196,7 @@ pub fn draw(
     commands.entity(sheet).despawn_children();
     commands.entity(sheet).with_children(|sheet| {
         orbits(sheet, &board, &scope.spots);
+        course_line(sheet, &board, &scope.spots, &key);
         bodies(sheet, (&board, &scope), &key);
         labels(sheet, (&board, &scope), &key, &names);
     });

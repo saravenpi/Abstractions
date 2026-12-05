@@ -9,7 +9,7 @@
 mod pin;
 mod wheel;
 
-pub(super) use pin::{drop_click, pick};
+pub(super) use pin::{drop_click, listed, pick};
 pub(super) use wheel::{coast, recentre, wheel};
 
 use bevy::prelude::*;

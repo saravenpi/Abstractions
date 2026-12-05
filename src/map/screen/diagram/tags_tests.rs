@@ -37,3 +37,18 @@ fn the_selection_is_named_first() {
     assert_eq!(order(&lines, [None, None], true), [0, 1, 2, 3, 4, 5]);
     assert_eq!(order(&lines, [Some(9), None], false), [0, 1, 4]);
 }
+
+/// The line of the course runs from the player toward its end in even steps, stops short of
+/// both discs, and is not drawn when the course leads to where the player is.
+#[test]
+fn the_course_is_a_dotted_line_between_two_places() {
+    let (from, to) = (bevy::math::Vec2::ZERO, bevy::math::Vec2::new(0.7, 0.0));
+    let dots = super::route(from, to);
+    assert_eq!(dots.len(), super::DOTS);
+    assert!(
+        dots.iter()
+            .all(|dot| dot.x > 0.05 && dot.x < 0.65 && dot.y == 0.0)
+    );
+    assert!(dots.windows(2).all(|pair| pair[1].x > pair[0].x));
+    assert!(super::route(to, to).is_empty());
+}

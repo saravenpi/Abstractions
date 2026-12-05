@@ -1,6 +1,9 @@
 //! What the name of a body says on the diagram besides its name: that the player is there,
 //! that the course leads there, and who else is there. They are words after the name, so no
-//! mark has to be told from another by its shape.
+//! mark has to be told from another by its shape. The course is also a dotted line from the
+//! player to where it leads.
+
+use bevy::prelude::*;
 
 use crate::computer::{Line, Target, is_moon};
 
@@ -44,6 +47,19 @@ pub fn order(lines: &[Line], first: [Option<usize>; 2], close: bool) -> Vec<usiz
     let others: Vec<usize> = rest.filter(|index| !order.contains(index)).collect();
     order.extend(others);
     order
+}
+
+/// How many dots the line of the course is drawn with.
+pub const DOTS: usize = 12;
+
+/// Returns the points of the dotted line of the course from the chart point `from`, where
+/// the player is, to `to`, where the course leads: evenly spaced and short of both ends, so
+/// no dot lies on a disc. Nothing when both are the same point.
+pub fn route(from: Vec2, to: Vec2) -> Vec<Vec2> {
+    let share = |dot: usize| (dot as f32 + 1.5) / (DOTS as f32 + 2.0);
+    let apart = from != to;
+    let dots = (0..DOTS).filter(|_| apart);
+    dots.map(|dot| from.lerp(to, share(dot))).collect()
 }
 
 #[cfg(test)]

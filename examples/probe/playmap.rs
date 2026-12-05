@@ -202,16 +202,16 @@ fn chart_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             shot(world, "e13-map-planet-card");
             play.next(frame);
         }
-        5 if held == 1 => {
+        10 if held == 1 => {
             let facts = select_pin(world);
             say(STAGE, &format!("e14 the pin card: {facts}"));
         }
-        5 if settled(world, play, frame, (150, 20.0)) => {
+        10 if settled(world, play, frame, (150, 20.0)) => {
             say(STAGE, &format!("e14 {}", map_words(world)));
             shot(world, "e14-map-pin-card");
             play.next(frame);
         }
-        6 => {
+        11 => {
             press(world, map_key, held);
             if held >= 30 {
                 tidy(world);
@@ -245,6 +245,7 @@ pub fn play_map(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let step = play.step;
     let ended = match step {
         0..=2 => ground_steps(world, play, frame),
+        5..=9 => far_steps(world, play, frame),
         _ => chart_steps(world, play, frame),
     };
     ended.unwrap_or(Act::Wait)

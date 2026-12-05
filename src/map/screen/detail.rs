@@ -1,35 +1,24 @@
 //! The detail panel on the right of the map: the name of the one thing selected as its title,
 //! one line on what it is, its facts as rows of a label and a value in body text under their
-//! headings, and its actions as buttons that each show their key.
+//! headings, and its actions as buttons. A button shows no key: its key still does the same
+//! thing, and the full list of keys is in Options, Controls.
 
+use bevy::input_focus::tab_navigation::TabIndex;
 use bevy::prelude::*;
 use bevy::ui::InteractionDisabled;
 
 use super::frame::{DeedsBox, FactsBody, Sentence, Subtitle, Title};
-use super::keys::ACTS;
 use super::measure::FACT_GAP;
-use super::offers::{Act, Deed, deeds};
+use super::offers::{Deed, deeds};
 use super::sheet::UNKNOWN;
 use super::source::Source;
 use super::tell;
 use crate::computer::{Card, Odds, Row};
-use crate::ui::{
-    Icon, KeyLine, KeyWords, Role, Skin, bound, caps, key_button, label, picture, text, theme,
-};
+use crate::ui::{Icon, KeyWords, Role, Skin, button, caps, label, picture, text, theme};
 
 /// Seconds between two refreshes of what changes on its own: the distances and the time of a
 /// trip.
 const REFRESH: f32 = 0.5;
-
-/// Returns the key that does `act`, as its button shows it.
-pub fn key(act: Act) -> KeyLine {
-    let fixed = ACTS.iter().find(|(_, other)| *other == act);
-    match (act, fixed) {
-        (Act::Go, _) => KeyLine::new("{}", [bound(|keys| keys.engage)]),
-        (_, Some((key, _))) => KeyLine::from(*key),
-        _ => KeyLine::from(""),
-    }
-}
 
 /// Spawns one measure under `facts` as one row: its icon and its label on the left, and on
 /// the right its value followed by the few words that compare it or say what it means, in
@@ -90,12 +79,14 @@ fn fact(facts: &mut ChildSpawnerCommands, row: &Row) {
     }
 }
 
-/// Spawns the button of `deed` under `row`: a pill with its picture, its name and its key,
-/// filled for the main action and dimmed while it does nothing.
-fn button(row: &mut ChildSpawnerCommands, deed: &Deed) {
+/// Spawns the button of `deed` under `row`: a pill with its picture and its name, filled for
+/// the main action and dimmed while it does nothing. It takes no keyboard focus: the arrows and
+/// Enter belong to the list.
+fn deed_button(row: &mut ChildSpawnerCommands, deed: &Deed) {
     let skin = [Skin::Glass, Skin::Primary][usize::from(deed.primary && deed.enabled)];
-    let pill = key_button(deed.icon, deed.words, key(deed.act), skin);
+    let pill = button(0, deed.icon, deed.words, skin);
     let mut spawned = row.spawn((deed.act, pill));
+    spawned.remove::<TabIndex>();
     if !deed.enabled {
         spawned.insert(InteractionDisabled);
     }
@@ -169,7 +160,7 @@ pub(super) fn write(
     }
     if old.map(|(_, deeds)| deeds) != Some(&now.1) {
         let fill =
-            |list: &mut ChildSpawnerCommands| now.1.iter().for_each(|deed| button(list, deed));
+            |list: &mut ChildSpawnerCommands| now.1.iter().for_each(|deed| deed_button(list, deed));
         refill(&mut commands, boxes.iter().next(), fill);
     }
     *last = Some(now);

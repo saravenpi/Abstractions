@@ -15,7 +15,7 @@ use crate::journey::{quest, tree};
 use crate::ui::{EmptyState, ICON_FONT, Legend, Page, Role, Scroller, Zone};
 
 /// The page follows the skeleton of every full screen: one page, a heading, a content and a
-/// footer zone, a close action, a legend of keys, and the count of the tree in the heading.
+/// footer zone, a close action, no legend of keys, and the count of the tree in the heading.
 #[test]
 fn the_page_has_its_three_zones() {
     let mut app = app(Progress::default());
@@ -23,7 +23,7 @@ fn the_page_has_its_three_zones() {
     assert_eq!(count::<Zone>(&mut app), 3);
     assert_eq!(
         (count::<Close>(&mut app), count::<Legend>(&mut app)),
-        (1, 1)
+        (1, 0)
     );
     let mut tally = app.world_mut().query_filtered::<&Text, With<Tally>>();
     let said = tally.single(app.world()).expect("one count").0.clone();

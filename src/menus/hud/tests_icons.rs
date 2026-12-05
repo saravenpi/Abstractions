@@ -1,5 +1,5 @@
-//! Tests of the icons of the HUD: every row of the ship readout has an icon and a label, the
-//! gear and the headlight show their state in their icon, and the readout and the climate strip
+//! Tests of the icons of the HUD: every row of the ship readout has an icon and a label and no
+//! keycap, the gear and the headlight show their state in their icon, and the readout and the climate strip
 //! fit the screen at every interface size from a 960 by 540 window up.
 
 use bevy::math::Vec2;
@@ -8,11 +8,10 @@ use bevy::prelude::*;
 use super::climate::{WORDS, sky_icon};
 use super::flight::{Flight, Gauge, reading, symbol};
 use super::panel::{LABEL_WIDTH, Symbol, block};
-use super::switch::key;
 use crate::settings::InterfaceSize;
 use crate::ship::ShipTelemetry;
 use crate::space::Frame;
-use crate::ui::{Icon, Role, theme, ui_scale};
+use crate::ui::{Icon, KeyName, Role, theme, ui_scale};
 use crate::universe::BodyId;
 
 /// Returns a ship on the ground of a planet with its gear at `gear` and the headlight `on`.
@@ -23,12 +22,13 @@ fn landed(gear: f64, on: bool) -> Flight {
             ..ShipTelemetry::default()
         },
         gear: Some(gear),
-        headlight: Some((on, "L".to_string())),
+        headlight: Some(on),
         ..Flight::default()
     }
 }
 
-/// The block holds one icon for each of its rows, and each row has a label.
+/// The block holds one icon for each of its rows, and each row has a label and no keycap: the
+/// keys of the ship are in Options, Controls.
 #[test]
 fn every_readout_row_has_an_icon_and_a_label() {
     let mut world = World::new();
@@ -42,10 +42,11 @@ fn every_readout_row_has_an_icon_and_a_label() {
     }
     let rows: Vec<&str> = Gauge::ALL.iter().map(|(_, name)| *name).collect();
     assert!(rows.contains(&"Headlight"));
+    assert_eq!(world.query::<&KeyName>().iter(&world).count(), 0);
 }
 
 /// The gear icon differs between down, up and on its way, the headlight icon between on and off,
-/// and the headlight row says on or off, names its key after it, and shows only near a planet.
+/// and the headlight row says on or off and shows only near a planet.
 #[test]
 fn the_gear_and_the_headlight_show_their_state() {
     let icons = [1.0, 0.0, 0.5].map(|gear| symbol(Gauge::Gear, &landed(gear, true)));
@@ -64,8 +65,6 @@ fn the_gear_and_the_headlight_show_their_state() {
         reading(Gauge::Headlight, &landed(1.0, false)).as_deref(),
         Some("off")
     );
-    assert_eq!(key(Gauge::Headlight, &landed(1.0, true)), "L");
-    assert_eq!(key(Gauge::Gear, &landed(1.0, true)), "");
     let space = Flight {
         telemetry: ShipTelemetry {
             frame: Frame::System(Default::default()),

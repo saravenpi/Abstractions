@@ -7,11 +7,14 @@
 //!   only pans and zooms; a surface is the flat map of the planet.
 //! - One thing is selected at a time ([`Desk`]): a row of the list ([`entries`], [`list`]) or
 //!   a body of the map, which light each other. The detail panel ([`sheet`], [`detail`])
-//!   shows its facts and its actions ([`offers`]) as buttons with their keys.
-//! - The pointer and the keys do the same things through one [`actions::Doer`].
+//!   shows its facts and its actions ([`offers`]) as buttons. Its facts turn
+//!   by pages of whole rows ([`paging`]).
+//! - The pointer and the keys do the same things through one [`actions::Doer`]. Only three keys
+//!   show, on the quiet line under the map ([`legend`]): the rest are in Options, Controls.
 
 pub mod actions;
 mod acts;
+mod cover;
 pub mod desk;
 mod detail;
 pub mod diagram;
@@ -24,6 +27,7 @@ pub mod levels;
 mod list;
 pub mod measure;
 pub mod offers;
+mod paging;
 mod search;
 pub mod sheet;
 mod source;
@@ -34,7 +38,9 @@ pub use desk::{Desk, Pick, Scope};
 pub use diagram::ChartLayer;
 pub use frame::{Area, Field};
 
+use bevy::camera::visibility::VisibilitySystems;
 use bevy::prelude::*;
+use bevy::ui::UiSystems;
 use bevy::ui_widgets::Activate;
 
 use self::actions::Doer;
@@ -44,6 +50,7 @@ use self::search::SearchBox;
 use self::tabs::TabButton;
 use crate::computer::{Computer, Input, Typing};
 use crate::map::level::{Level, charting};
+use crate::map::not_typing;
 use crate::menus::MarkerSet;
 
 /// The parts of a button of the screen that say what it does.
@@ -89,17 +96,20 @@ fn settle(mut doer: Doer) {
     doer.settle();
 }
 
-/// The systems that read the pointer and the keys, in the order they act.
+/// The systems that read the pointer and the keys, in the order they act. The search reads
+/// every key first; the keys of the map run only while nothing is typed.
 fn input() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     let chart = (
         diagram::place,
         diagram::pointer::aim,
         diagram::pointer::press,
         diagram::pointer::view,
+        diagram::pointer::view_keys.run_if(not_typing),
     );
     (
         search::type_filter,
-        keys::keys,
+        keys::keys.run_if(not_typing),
+        paging::turn.run_if(not_typing),
         chart.chain().run_if(charting),
         settle,
         list::hover,
@@ -112,17 +122,25 @@ fn output() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     let chart = (diagram::frame, diagram::draw::draw);
     (
         frame::fit,
+        cover::lay,
         tabs::write,
         search::show_search,
         list::write,
         list::show,
         keys::rewind,
         detail::write,
-        keys::paged,
         legend::write,
         chart.chain().run_if(charting),
     )
         .chain()
+}
+
+/// Hides the rows of the facts cut by the edge of their view, after the layout and before
+/// the visibility is passed down.
+fn clipped() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
+    paging::clip
+        .after(UiSystems::Layout)
+        .before(VisibilitySystems::VisibilityPropagate)
 }
 
 /// Run condition: the map screen is open.
@@ -142,7 +160,8 @@ pub(super) fn plugin(app: &mut App) {
             (frame::spawn, fresh.after(crate::map::level::open)),
         )
         .add_systems(OnExit(Computer::Open), search::stop_typing)
-        .add_systems(Update, (read, written).run_if(open));
+        .add_systems(Update, (read, written).run_if(open))
+        .add_systems(PostUpdate, clipped().run_if(open));
 }
 
 #[cfg(test)]

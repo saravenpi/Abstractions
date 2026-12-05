@@ -117,6 +117,7 @@ pub use sync::{RemoteFauna, SyncTarget};
 pub use want::{Lead, carcass_key};
 #[cfg(test)]
 pub(crate) use {
+    attack::drop_trophy,
     fade::Fade,
     place::Spot,
     react::{Mood, Temper},

@@ -50,7 +50,7 @@ fn finish(world: &mut World, entity: Entity) {
             if let Ok(mut beast) = beasts.get_mut(entity) {
                 let dead = (entity, &mut *beast);
                 let ledger = (&mut *herds, clock.seconds);
-                slay(&mut commands, dead, ledger, (&*terrain, Grade::Poor));
+                slay(&mut commands, dead, ledger, (&*terrain, Grade::Poor, true));
             }
         },
     );

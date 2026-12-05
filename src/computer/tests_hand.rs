@@ -15,7 +15,8 @@ fn scroll(unit: MouseScrollUnit, delta: Vec2) -> AccumulatedMouseScroll {
 
 /// A line of the wheel zooms by one notch, a swipe of two fingers zooms nothing and pans by its
 /// pixels, a pinch zooms by the share it grew, and a zoom key held a second is worth a few
-/// notches, none while something is typed.
+/// notches. While something is typed the zoom keys do not run at all: see
+/// `crate::map::typing_tests`.
 #[test]
 fn the_wheel_zooms_and_the_trackpad_pans() {
     let wheel = scroll(MouseScrollUnit::Line, Vec2::Y);
@@ -33,8 +34,7 @@ fn the_wheel_zooms_and_the_trackpad_pans() {
     assert!((ZOOM_STEP.powf(notches) - 1.15).abs() < 1e-4);
     let mut keys = ButtonInput::<KeyCode>::default();
     keys.press(KeyCode::Equal);
-    assert_eq!(zoom_keys(&keys, true, 1.0), KEY_ZOOM);
-    assert_eq!(zoom_keys(&keys, false, 1.0), 0.0);
+    assert_eq!(zoom_keys(&keys, 1.0), KEY_ZOOM);
 }
 
 /// A fast drag leaves the map drifting, and the drift dies down to a stop within a second or
@@ -48,7 +48,7 @@ fn a_drag_drifts_on_and_slows_to_a_stop() {
     assert!(hand.drift.x > 400.0 && hand.drift.y == 0.0);
     let mut moved = Vec2::ZERO;
     for _ in 0..120 {
-        moved += hand.coast(Vec2::ZERO, 1.0 / 60.0);
+        moved += hand.coast(1.0 / 60.0);
     }
     assert!(moved.x > 50.0 && moved.x < 200.0 && hand.drift == Vec2::ZERO);
     for _ in 0..30 {
@@ -62,7 +62,8 @@ fn a_drag_drifts_on_and_slows_to_a_stop() {
 
 /// W, A, S and D pan and the arrows never do: they move the selection. W shows what is
 /// north, so it moves the picture down. The arrows panned while the pointer was over the old
-/// map, which made them do two things.
+/// map, which made them do two things. The keys pan on their own: a still map with no drift
+/// stays still.
 #[test]
 fn the_pan_keys_move_the_picture() {
     let mut keys = ButtonInput::<KeyCode>::default();
@@ -71,7 +72,8 @@ fn the_pan_keys_move_the_picture() {
     keys.press(KeyCode::ArrowLeft);
     assert_eq!(keyed(&keys), Vec2::Y);
     let mut hand = Hand::default();
-    let step = hand.coast(keyed(&keys), 0.5);
+    assert_eq!(hand.coast(0.5), Vec2::ZERO);
+    let step = keyed(&keys) * KEY_SPEED * 0.5;
     assert!(step.y > 0.0 && step.x == 0.0);
     keys.release_all();
     assert_eq!(keyed(&keys), Vec2::ZERO);

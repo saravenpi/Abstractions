@@ -27,14 +27,19 @@ pub fn scaled(lens: Sight, pixel: Vec2, factor: f32) -> Sight {
     let held = lens.to_chart(pixel);
     let zoom = (lens.zoom * factor).clamp(WHOLE, CLOSEST);
     let centre = held - (held - lens.centre) * f64::from(lens.zoom) / f64::from(zoom);
-    framed(Sight { zoom, centre })
+    framed(Sight {
+        zoom,
+        centre,
+        ..lens
+    })
 }
 
 /// Returns the lens that focuses the flat map on the chart point `at`: centred on it, at least
-/// as close as [`FOCUS`], and closer when the map already was.
-pub fn focused(at: DVec2, zoom: f32) -> Sight {
+/// as close as [`FOCUS`], and closer when `lens` already was, in the shape of `lens`.
+pub fn focused(at: DVec2, lens: Sight) -> Sight {
     framed(Sight {
-        zoom: zoom.max(FOCUS),
+        zoom: lens.zoom.max(FOCUS),
         centre: at,
+        ..lens
     })
 }

@@ -78,7 +78,7 @@ pub(super) fn ruler(
         }
         _ => 0.0,
     };
-    let per = per_pixel(surface.lens.zoom, scope.side, radius);
+    let per = per_pixel(surface.lens.zoom, scope.view.y, radius);
     if *last == Some(per) && fresh.is_empty() {
         return;
     }

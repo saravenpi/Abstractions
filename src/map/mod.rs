@@ -48,6 +48,9 @@ mod spots;
 mod surface;
 #[cfg(test)]
 mod tests;
+mod typing;
+#[cfg(test)]
+mod typing_tests;
 
 pub use caption::{caption, coords};
 pub use deeds::{Button, Offer, offer};
@@ -61,6 +64,7 @@ pub use places::Places;
 pub use planet::planet_layer;
 pub use screen::{Desk, Pick, Scope};
 pub use surface::Surface;
+pub use typing::not_typing;
 
 use bevy::prelude::*;
 
@@ -77,13 +81,16 @@ fn open(state: Option<Res<State<Computer>>>) -> bool {
 /// The systems of the flat map of a planet: the pointer, the wheel, the keys and the lens.
 fn planet_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
+        surface::widen,
         glance::aim,
         glance::press,
         glance::drop_click,
         glance::pick,
         glance::wheel,
-        glance::recentre,
+        glance::zoom.run_if(not_typing),
+        glance::recentre.run_if(not_typing),
         glance::coast,
+        glance::pan.run_if(not_typing),
         surface::ease,
         surface::slide,
     )
@@ -119,6 +126,22 @@ fn resources(app: &mut App) {
         .add_message::<WaypointChanged>();
 }
 
+/// The keys of the map outside its screen: the pin key, the name of a pin and the Go key. The
+/// name reads its keys before the screen does, so the key that starts or ends it is not also a
+/// key of the map.
+fn keys(app: &mut App) {
+    app.add_systems(
+        Update,
+        (
+            places::drop_key.run_if(playing.and_then(not_typing)),
+            places::name_keys
+                .before(crate::computer::Input)
+                .run_if(open),
+            action::go.run_if(in_control.and_then(not_typing)),
+        ),
+    );
+}
+
 /// Registers the map.
 pub(super) fn plugin(app: &mut App) {
     let parts = (
@@ -129,17 +152,15 @@ pub(super) fn plugin(app: &mut App) {
         screen::plugin,
     );
     resources(app);
+    keys(app);
     app.add_plugins(parts)
         .add_systems(
             Update,
             (
                 (places::load, places::store).chain(),
                 places::fill.in_set(MarkerSet::Fill),
-                places::drop_key.run_if(playing),
                 places::settled(),
                 places::arrive.run_if(playing).run_if(places::leading),
-                places::name_keys.run_if(open),
-                action::go.run_if(in_control),
                 places::announce,
             ),
         )

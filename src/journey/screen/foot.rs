@@ -1,14 +1,15 @@
-//! The actions of the screen, each with its key: skip the current step, go back to it, and hide
-//! or show the quest tracker of the HUD. The panel pins its actions at its bottom, under the
-//! part that scrolls, so they stay in view whatever the panel holds.
+//! The actions of the screen: skip the current step, go back to it, and hide or show the quest
+//! tracker of the HUD. Each has a key too, which its button does not show. The panel pins its
+//! actions at its bottom, under the part that scrolls, so they stay in view whatever the panel
+//! holds.
 
 use bevy::prelude::*;
 
-use super::hands::{CURRENT, HIDE};
 use super::order::current_place;
+use super::shape::pill;
 use super::{List, View};
 use crate::journey::progress::Progress;
-use crate::ui::{Icon, Tone, action, theme};
+use crate::ui::{Icon, Tone, theme};
 
 /// What an action of the screen does when it is clicked or its key is pressed.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,9 +63,9 @@ pub fn write(parent: &mut ChildSpawnerCommands, progress: &Progress, view: &View
     let look = [Icon::Eye, Icon::EyeOff][usize::from(tracker)];
     parent.spawn(row).with_children(|row| {
         if shown {
-            let go = action(Icon::Route, "Current step", CURRENT, Tone::Accent);
+            let go = pill(Icon::Route, "Current step", Tone::Accent);
             row.spawn((Press::Current, go));
         }
-        row.spawn((Press::Tracker, action(look, words, HIDE, Tone::Plain)));
+        row.spawn((Press::Tracker, pill(look, words, Tone::Plain)));
     });
 }

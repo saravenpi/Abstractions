@@ -14,7 +14,6 @@ use crate::map::places::Places;
 use crate::menus::{Marker, MarkerKind};
 use crate::net::Link;
 use crate::saves::Pin;
-use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::ShipTelemetry;
 use crate::space::Location;
 use crate::universe::{BodyId, PlanetSpec, Universe};
@@ -38,8 +37,6 @@ pub struct Source<'w, 's> {
     pub course: (Res<'w, Destination>, Res<'w, RouteStatus>),
     /// Where the player sits and how fast the ship flies.
     pub seat: (Option<Res<'w, Location>>, Option<Res<'w, ShipTelemetry>>),
-    /// The bindings and the names of the keys.
-    pub keys: (Option<Res<'w, Persistent<Settings>>>, Labels<'w>),
     /// The session, in multiplayer.
     pub session: Option<Res<'w, Link>>,
     /// Where the letters typed go.

@@ -4,6 +4,7 @@
 use abstractions_net::wire::{CarveRefusal, worn};
 
 use super::key::RegionKey;
+use super::op::Op;
 use super::region::Region;
 use super::store::Vox;
 use crate::universe::BodyId;
@@ -36,5 +37,24 @@ impl Vox {
         let here = self.region(body, key).map_or(0, cuts);
         let world: usize = self.each().map(|(.., region)| 1 + cuts(region)).sum();
         worn(here, world)
+    }
+
+    /// Takes the newest op equal to `op` out of region `key` of `body` when the caps refuse it as the
+    /// newest cut: its region or the world holds as many cuts as a server keeps without it. Returns true
+    /// when it took it out.
+    pub fn take_back(&mut self, (body, key): (BodyId, RegionKey), op: Op) -> bool {
+        let world: usize = self.each().map(|(.., region)| 1 + cuts(region)).sum();
+        let region = self.bodies.get_mut(&body).and_then(|map| map.get_mut(&key));
+        let Some(region) = region else {
+            return false;
+        };
+        let Some(at) = region.ops.iter().rposition(|had| *had == op) else {
+            return false;
+        };
+        if worn(cuts(region).saturating_sub(1), world.saturating_sub(1)).is_none() {
+            return false;
+        }
+        region.ops.remove(at);
+        true
     }
 }

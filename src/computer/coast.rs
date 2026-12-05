@@ -53,14 +53,14 @@ impl Hand {
         self.drift = self.drift.lerp(speed, share);
     }
 
-    /// Returns the map pixels the map moves this frame of `dt` seconds: the drift, which slows
-    /// down, and the keys held the way `keys` says.
-    pub fn coast(&mut self, keys: Vec2, dt: f32) -> Vec2 {
+    /// Returns the map pixels the drift, which slows down, moves the map this frame of `dt`
+    /// seconds. The pan keys move it on their own, see [`keyed`].
+    pub fn coast(&mut self, dt: f32) -> Vec2 {
         let drift = self.drift * dt;
         self.drift *= (-FRICTION * dt).exp();
         if self.drift.length() < STOP {
             self.drift = Vec2::ZERO;
         }
-        drift + keys * KEY_SPEED * dt
+        drift
     }
 }

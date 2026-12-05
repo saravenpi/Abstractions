@@ -1,18 +1,17 @@
 //! The bar of tabs over the map: one tab for each level, from the surface out to the
-//! galaxies, each with its key and the name of the place it shows. The open tab is the
-//! selected one, so the bar is also the path to where the map looks. Back stands at its end.
+//! galaxies, each with the name of the place it shows. The open tab is the selected one, so
+//! the bar is also the path to where the map looks. Back stands at its end. A tab and Back
+//! show no key: a click does what they say.
+
+use bevy::input_focus::tab_navigation::TabIndex;
 
 use bevy::prelude::*;
 
 use super::frame::TabsBar;
-use super::keys::{BACK_KEY, LEVEL_KEYS};
 use super::levels::{self, LEVELS, TITLES};
 use super::offers::Act;
 use crate::map::nav::{Nav, Place};
-use crate::ui::{
-    CONTROL, Icon, KEY_GAP, Role, Selected, Skin, Tone, frame, key_button, key_cap, label, spacer,
-    theme,
-};
+use crate::ui::{CONTROL, Icon, Role, Selected, Skin, Tone, button, frame, label, spacer, theme};
 use crate::universe::Universe;
 
 /// Marks the tab of the level at this index, from the surface out.
@@ -33,21 +32,24 @@ pub fn words(index: usize, place: Option<Place>, universe: &Universe) -> String 
     }
 }
 
-/// The tab of the level `index`, which says `words`: a button with its key, selected while
-/// it is `open`.
+/// The tab of the level `index`, which says `words`: a button, selected while it is `open`.
 fn tab(index: usize, words: String, open: bool) -> impl Bundle {
     let node = Node {
         height: px(CONTROL),
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
-        column_gap: px(KEY_GAP),
         padding: UiRect::horizontal(px(theme::S3)),
         border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
     };
     let name = label(words, Role::Small, Tone::Plain);
-    let parts = children![key_cap(LEVEL_KEYS[index]), name];
-    (TabButton(index), frame(), Selected(open), node, parts)
+    (
+        TabButton(index),
+        frame(),
+        Selected(open),
+        node,
+        children![name],
+    )
 }
 
 /// The words of a level that has no place, dimmed: it is not a button.
@@ -89,7 +91,7 @@ pub(super) fn write(
             };
         }
         bar.spawn(spacer());
-        let back = key_button(Icon::Back, "Back", BACK_KEY, Skin::Glass);
-        bar.spawn((Act::Back, back));
+        let back = button(0, Icon::Back, "Back", Skin::Glass);
+        bar.spawn((Act::Back, back)).remove::<TabIndex>();
     });
 }

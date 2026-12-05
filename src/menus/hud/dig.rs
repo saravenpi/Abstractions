@@ -1,13 +1,14 @@
 //! The dig mode line, bottom centre above the prompt: how the held pick or hammer digs, how far
-//! over or under the feet a level dig is locked, and the key that steps the mode. It shows where the prompt shows, and
-//! only while a pick or a hammer is in hand: no other tool has a mode.
+//! over or under the feet a level dig is locked, and the key that steps the mode. It shows where
+//! the prompt shows, and only on foot with a pick or a hammer in hand: no other tool has a mode,
+//! and the seat digs nothing.
 
 #[cfg(test)]
 mod tests;
 
 use bevy::prelude::*;
 
-use super::context::Element;
+use super::context::{Context, Element, Where};
 use super::fade::{Quiet, gate};
 use crate::craft::Held;
 use crate::craft::pack::mode::{DigMode, Digging};
@@ -77,16 +78,25 @@ fn feet((robot, anchor, terrain): &Feet) -> Option<f32> {
     Some(over as f32 - BODY_RADIUS - BODY_LENGTH * 0.5)
 }
 
-/// Writes the mode and its key on the line, and quiets the line while no pick or hammer is held.
+/// The dig mode, the held thing and where the player is, as the dig line reads them.
+type Said<'w> = (
+    Option<Res<'w, Digging>>,
+    Option<Res<'w, Held>>,
+    Option<Res<'w, Where>>,
+);
+
+/// Writes the mode and its key on the line, and quiets the line while no pick or hammer is held
+/// or the player is not on foot.
 pub(super) fn write(
-    (digging, held): (Option<Res<Digging>>, Option<Res<Held>>),
+    (digging, held, now): Said,
     (settings, labels): (Res<Persistent<Settings>>, Labels),
     line: Single<(&mut KeyWords, &mut Quiet), With<DigLine>>,
     robot: Feet,
 ) {
     let (mut said, mut quiet) = line.into_inner();
     let tooled = |held: &Res<Held>| matches!(breaker(held), Breaker::Pick | Breaker::Hammer);
-    let tool = digging.zip(held).filter(|(_, held)| tooled(held));
+    let afoot = now.is_none_or(|now| matches!(now.0, Context::OnFoot | Context::Swimming));
+    let tool = digging.zip(held).filter(|(_, held)| afoot && tooled(held));
     quiet.set_if_neq(Quiet(tool.is_none()));
     let Some((digging, _)) = tool else {
         return;

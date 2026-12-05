@@ -1,6 +1,6 @@
-//! The pointer and the view keys on the diagram: pointing at a body lights it, a click
-//! selects it, a second click opens it, a drag pans, the wheel zooms around the pointer and a
-//! right click goes back. The diagram never turns.
+//! The pointer and the view keys on the diagram: pointing at a body lights it, one click
+//! selects it in the list and opens it as Enter does, a drag pans, the wheel zooms around the
+//! pointer and a right click goes back. The diagram never turns.
 
 use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
@@ -8,8 +8,7 @@ use bevy::ui::RelativeCursorPosition;
 
 use super::spots::hit;
 use crate::computer::{
-    DOUBLE_CLICK, Hand, KEY_SPEED, Lens, RESET_KEY, SIZE, SLOP, Typing, ZOOM_STEP, keyed, swipe,
-    to_map, turn, zoom_keys,
+    Hand, KEY_SPEED, Lens, RESET_KEY, SIZE, SLOP, ZOOM_STEP, keyed, swipe, to_map, turn, zoom_keys,
 };
 use crate::map::screen::actions::Doer;
 use crate::map::screen::desk::{Desk, Scope};
@@ -46,23 +45,20 @@ pub fn aim(
     *was_over = over;
 }
 
-/// Applies one click at `now` seconds on the body under the pointer: it is selected, and a
-/// second click on it within [`DOUBLE_CLICK`] opens it. A click on bare map changes nothing.
-fn click(doer: &mut Doer, now: f32) {
+/// Applies one click on the body under the pointer: it is selected in the list and opened at
+/// once, as Enter opens it. A body that is the level shown, such as the star of its system,
+/// is only selected. A click on bare map changes nothing.
+fn click(doer: &mut Doer) {
     let Some(row) = doer.nav.desk.hover else {
         return;
     };
-    let again = doer.nav.desk.clicked.replace((row, now));
     doer.select(Entry::Row(row));
-    if again.is_some_and(|(last, then)| last == row && now - then < DOUBLE_CLICK) {
-        doer.nav.desk.clicked = None;
-        doer.run(Act::Open);
-    }
+    doer.run(Act::Open);
 }
 
 /// Drags the diagram while the left button is held from it, and clicks on a release that
 /// did not drag.
-fn drag(buttons: &ButtonInput<MouseButton>, now: f32, doer: &mut Doer) {
+fn drag(buttons: &ButtonInput<MouseButton>, doer: &mut Doer) {
     let (at, over) = (doer.nav.scope.at, doer.nav.scope.over);
     if buttons.just_pressed(MouseButton::Left) && over {
         (doer.nav.scope.held, doer.nav.scope.dragged) = (Some(at), false);
@@ -73,7 +69,7 @@ fn drag(buttons: &ButtonInput<MouseButton>, now: f32, doer: &mut Doer) {
     if !buttons.pressed(MouseButton::Left) {
         doer.nav.scope.held = None;
         if !doer.nav.scope.dragged {
-            click(doer, now);
+            click(doer);
         }
         return;
     }
@@ -88,7 +84,7 @@ fn drag(buttons: &ButtonInput<MouseButton>, now: f32, doer: &mut Doer) {
 /// Goes back on a right click on the map, a press and a release with no drag between them,
 /// and hands the left button to [`drag`].
 pub fn press(
-    (buttons, time): (Res<ButtonInput<MouseButton>>, Res<Time>),
+    buttons: Res<ButtonInput<MouseButton>>,
     mut doer: Doer,
     mut right: Local<Option<Vec2>>,
 ) {
@@ -103,17 +99,14 @@ pub fn press(
             return;
         }
     }
-    drag(&buttons, time.elapsed_secs(), &mut doer);
+    drag(&buttons, &mut doer);
 }
 
-/// What the view keys read: the scroll, the pinch, the keys, the time and the typing.
-type Scroll<'w> = (
-    Res<'w, AccumulatedMouseScroll>,
-    Res<'w, Hand>,
-    Res<'w, ButtonInput<KeyCode>>,
-    Res<'w, Time>,
-    Res<'w, Typing>,
-);
+/// What the wheel reads: the scroll and the pinch.
+type Scroll<'w> = (Res<'w, AccumulatedMouseScroll>, Res<'w, Hand>);
+
+/// What the view keys read: the keys and the time.
+type Keys<'w> = (Res<'w, ButtonInput<KeyCode>>, Res<'w, Time>);
 
 /// What the hands ask of the view in one frame.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -149,25 +142,39 @@ pub fn moved(lens: Lens, moves: Moves) -> Lens {
     next
 }
 
-/// Zooms around the pointer with the wheel and a pinch and around the middle with the zoom
-/// keys, pans with a swipe of two fingers and with the pan keys, and shows the whole diagram
-/// again on the reset key. The wheel and the swipe count only over the map, and the keys
-/// only while nothing is typed.
-pub fn view((scroll, hand, keys, time, typing): Scroll, mut scope: ResMut<Scope>) {
-    let free = typing.is_off();
-    let over = f32::from(u8::from(scope.over));
-    let held = [Vec2::ZERO, keyed(&keys)][usize::from(free)];
-    let moves = Moves {
-        wheel: hand.notches(turn(&scroll) * over) * over,
-        keys: zoom_keys(&keys, free, time.delta_secs()),
-        pan: to_map(swipe(&scroll) * over, scope.side) + held * KEY_SPEED * time.delta_secs(),
-        at: to_map(scope.at, scope.side),
-        reset: free && keys.just_pressed(RESET_KEY),
-    };
+/// Moves the view of `scope` by one frame of `moves`, and leaves it unchanged when they move
+/// nothing.
+fn apply(scope: &mut Scope, moves: Moves) {
     let lens = moved(scope.lens, moves);
     if scope.lens != lens {
         scope.lens = lens;
     }
+}
+
+/// Zooms around the pointer with the wheel and a pinch and pans with a swipe of two fingers,
+/// both only over the map.
+pub fn view((scroll, hand): Scroll, mut scope: ResMut<Scope>) {
+    let over = f32::from(u8::from(scope.over));
+    let moves = Moves {
+        wheel: hand.notches(turn(&scroll) * over) * over,
+        pan: to_map(swipe(&scroll) * over, scope.side),
+        at: to_map(scope.at, scope.side),
+        ..default()
+    };
+    apply(&mut scope, moves);
+}
+
+/// Zooms around the middle with the zoom keys, pans with the pan keys and shows the whole
+/// diagram again on the reset key. It runs only while nothing is typed, see
+/// [`crate::map::not_typing`].
+pub fn view_keys((keys, time): Keys, mut scope: ResMut<Scope>) {
+    let moves = Moves {
+        keys: zoom_keys(&keys, time.delta_secs()),
+        pan: keyed(&keys) * KEY_SPEED * time.delta_secs(),
+        reset: keys.just_pressed(RESET_KEY),
+        ..default()
+    };
+    apply(&mut scope, moves);
 }
 
 #[cfg(test)]

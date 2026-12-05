@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::level::{Level, first};
 use super::me::Me;
 use super::planet::Tile;
+use super::screen::Scope;
 use super::sight::Sight;
 use crate::computer::{Hand, SIZE};
 
@@ -49,9 +50,9 @@ pub struct Surface {
 pub struct PlanetSheet;
 
 /// Looks at the planet anew when the map opens one: where the list asked, on the player on
-/// it, or at the whole planet. Any level shown anew starts still.
+/// it, or at the whole planet, in the shape of the panel. Any level shown anew starts still.
 pub(super) fn enter(
-    level: Res<Level>,
+    (level, scope): (Res<Level>, Res<Scope>),
     me: Me,
     mut surface: ResMut<Surface>,
     mut hand: ResMut<Hand>,
@@ -61,12 +62,25 @@ pub(super) fn enter(
         return;
     };
     let here = me.spot().filter(|(on, _)| *on == body).map(|(_, at)| at);
-    let lens = first(surface.focus.take(), here);
+    let lens = Sight {
+        wide: scope.wide(),
+        ..first(surface.focus.take(), here)
+    };
     *surface = Surface {
         lens,
         goal: lens,
         ..default()
     };
+}
+
+/// Gives the lens and its goal the shape of the panel of the map when it changed, so the
+/// flat map covers the panel and the pointer, the markers and the tiles follow.
+pub(super) fn widen(scope: Res<Scope>, mut surface: ResMut<Surface>) {
+    let wide = scope.wide();
+    if (surface.lens.wide, surface.goal.wide) == (wide, wide) {
+        return;
+    }
+    (surface.lens.wide, surface.goal.wide) = (wide, wide);
 }
 
 /// Moves the lens part of the way to its goal, so a zoom or a jump glides instead of cutting.
@@ -78,16 +92,23 @@ pub(super) fn ease(time: Res<Time>, mut surface: ResMut<Surface>) {
     surface.lens = surface.lens.toward(surface.goal, share);
 }
 
-/// Moves and sizes the sheet of the planet so the map shows what the lens looks at, and puts
-/// the copies of the picture around the turn of longitude under the lens.
+/// Moves and sizes the sheet of the planet so the map shows what the lens looks at, square
+/// whatever the shape of the map, and puts the copies of the picture around the turn of
+/// longitude under the lens. Three copies cover a map up to four times wider than high.
 pub(super) fn slide(
     surface: Res<Surface>,
     mut sheets: Query<&mut Node, With<PlanetSheet>>,
     mut tiles: Query<(&Tile, &mut Node), Without<PlanetSheet>>,
 ) {
-    let corner = surface.lens.to_map(DVec2::new(-1.0, 1.0)) / SIZE * 100.0;
-    let side = percent(surface.lens.zoom * 100.0);
-    let wanted = (percent(corner.x), percent(corner.y), side, side);
+    let lens = surface.lens;
+    let corner = lens.percent(lens.to_map(DVec2::new(-1.0, 1.0)));
+    let side = lens.percent(Vec2::splat(SIZE * lens.zoom));
+    let wanted = (
+        percent(corner.x),
+        percent(corner.y),
+        percent(side.x),
+        percent(side.y),
+    );
     for mut node in &mut sheets {
         if (node.left, node.top, node.width, node.height) != wanted {
             (node.left, node.top, node.width, node.height) = wanted;

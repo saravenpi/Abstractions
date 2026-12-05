@@ -44,6 +44,8 @@ mod tests_keep;
 #[cfg(test)]
 mod tests_kind;
 #[cfg(test)]
+mod tests_lights;
+#[cfg(test)]
 mod tests_mouth;
 #[cfg(test)]
 mod tests_node;

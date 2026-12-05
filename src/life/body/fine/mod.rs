@@ -24,6 +24,7 @@ pub(super) mod skull;
 mod snout;
 mod socket;
 mod teeth;
+mod trim;
 mod tune;
 pub mod zone;
 

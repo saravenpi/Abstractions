@@ -43,6 +43,7 @@ impl Row {
             let wide = |u: f32| Vec2::splat(self.thick * (1.0 - u).max(0.0).powf(0.7));
             let first = skin.tube(&pipe(&bow.path(4), self.hook, 6, wide), self.tile);
             skin.paint(first, |_, _| IVORY);
+            skin.mark(first, |_, _| true);
         }
     }
 }

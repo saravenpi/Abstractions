@@ -10,11 +10,15 @@ use bevy::tasks::{
 };
 
 use super::mesh::binds;
-use super::whole::cut;
+use super::whole::{Cut, cut};
 use crate::fauna::glow::lit;
 use crate::life::body::fine::Cover;
 use crate::life::body::hide::{Grain, Hide, grow};
 use crate::life::{Life, Species};
+
+/// The trims of a grown hide: for each the index of its part, its rigid mesh and the covering of the
+/// part.
+pub type Trims = Vec<(usize, Handle<Mesh>, Cover)>;
 
 /// A grown hide as it is drawn: one skinned mesh per covering, the shells of its fur, and the
 /// parts it draws, one bit per part index.
@@ -26,6 +30,27 @@ pub struct Worn {
     pub tufts: Option<Handle<Mesh>>,
     /// The parts it draws.
     pub parts: u64,
+    /// The trim of the heads and the jaws a near hide took the surface of: the index of the part,
+    /// its rigid mesh and the covering of the part.
+    pub trims: Trims,
+}
+
+impl Worn {
+    /// Returns the hide `cut` as it is drawn, its meshes added to `meshes`.
+    fn of(cut: Cut, meshes: &mut Assets<Mesh>) -> Self {
+        let pieces = cut.pieces.into_iter();
+        let trims = cut.trims.into_iter();
+        Self {
+            pieces: pieces
+                .map(|(mesh, cover)| (meshes.add(mesh), cover))
+                .collect(),
+            tufts: cut.tufts.map(|mesh| meshes.add(mesh)),
+            parts: cut.parts,
+            trims: trims
+                .map(|(part, mesh, cover)| (part, meshes.add(mesh), cover))
+                .collect(),
+        }
+    }
 }
 
 /// Where the hide of one species at one grain stands.
@@ -131,9 +156,10 @@ fn start(species: &Species, grain: Grain) -> Task<Option<Hide>> {
     pool.spawn(async move { grow(&own, grain, keep) })
 }
 
-/// Returns the hide of `slot` once grown, taking it from its task, cutting it by covering for the
-/// body of `species`, with the shells of its fur when `near` says so, and adding its meshes to
-/// `meshes` when the task just finished; nothing while it grows.
+/// Returns the hide of `slot` once grown, taking it from its task, cutting it by covering for
+/// `species`, with the shells of its fur and the surface of its head and its jaw when `near` says
+/// so, but for the parts kept rigid for their glow, and adding its meshes to `meshes` when the task
+/// just finished; nothing while it grows.
 fn ripen(
     slot: &mut Slot,
     (species, near): (&Species, bool),
@@ -141,17 +167,8 @@ fn ripen(
 ) -> Option<Worn> {
     if let Slot::Growing(task) = slot {
         let grown = block_on(poll_once(task))?;
-        let worn = grown.map(|hide| {
-            let cut = cut(&hide, &species.body, near);
-            let pieces = cut.pieces.into_iter();
-            Worn {
-                pieces: pieces
-                    .map(|(mesh, cover)| (meshes.add(mesh), cover))
-                    .collect(),
-                tufts: cut.tufts.map(|mesh| meshes.add(mesh)),
-                parts: cut.parts,
-            }
-        });
+        let keep = near.then(|| glowing(species));
+        let worn = grown.map(|hide| Worn::of(cut(&hide, species, keep), meshes));
         let worn = worn.filter(|w| !w.pieces.is_empty());
         *slot = Slot::Grown(worn);
     }

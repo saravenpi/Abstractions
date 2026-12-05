@@ -133,5 +133,6 @@ pub fn lids(look: &Look, index: usize, tone: impl Fn(Vec3, Vec3) -> [f32; 3], sk
             let dark = if p.distance(heart) < rim { 0.3 } else { 0.85 };
             shade(tone(p, n), dark)
         });
+        skin.mark(first, |_, _| true);
     }
 }

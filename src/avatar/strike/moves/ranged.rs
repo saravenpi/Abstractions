@@ -15,6 +15,7 @@ use bevy::prelude::*;
 use super::super::ik::reach;
 use super::super::layer::Layer;
 use super::Family;
+use super::beats::{BEATS, arc, brought, seating, smooth};
 use crate::craft::gun::GunKind;
 
 /// Where the shoulders turn the aim up and down, in the frame of the torso.
@@ -66,13 +67,20 @@ const KEYS: [[[Vec3; 2]; 2]; 4] = [
     ],
 ];
 
-/// Where the right hand brings the weapon to for a reload, and where the left takes a load from
-/// the belt.
-const RELOAD: [Vec3; 2] = [Vec3::new(0.18, 0.2, -0.2), Vec3::new(-0.15, 0.0, -0.1)];
+/// Where the right hand brings the weapon to for a reload, well out before the right of the chest so
+/// neither elbow flares, and where the left takes a load from the belt.
+const RELOAD: [Vec3; 2] = [Vec3::new(0.12, 0.18, -0.32), Vec3::new(-0.15, 0.0, -0.1)];
 
 /// Where the magazine well or the breech lies from the right hand while the weapon is brought in
-/// for a reload: in front of it and a little left, where the left hand seats the load.
-const WELL: Vec3 = Vec3::new(-0.06, 0.08, -0.06);
+/// for a reload: above it and to its left, near the middle of the chest, where the left hand seats
+/// the load.
+const WELL: Vec3 = Vec3::new(-0.1, 0.08, -0.04);
+
+/// How far the weapon is shoved down as the load seats, and lifted just before, in metres.
+const SEAT_DROP: f32 = 0.04;
+
+/// How far out before the straight line the free hand swings from the belt to the well, in metres.
+const ARC: f32 = 0.06;
 
 /// How far the muzzle tips up while the weapon is brought in for a reload, in radians.
 const RELOAD_TILT: f32 = 0.6;
@@ -97,12 +105,6 @@ impl Family {
     }
 }
 
-/// Returns `k` eased in and out, from 0 to 1.
-fn smooth(k: f32) -> f32 {
-    let k = k.clamp(0.0, 1.0);
-    k * k * (3.0 - 2.0 * k)
-}
-
 /// Returns where the right and the left hand hold a weapon of `hold` raised `aim` of the way from
 /// the hip to the aim, before the look turns them.
 fn held(hold: Hold, aim: f32) -> [Vec3; 2] {
@@ -124,18 +126,20 @@ pub fn cant(hold: Hold, [right, left]: [Vec3; 2]) -> f32 {
 
 /// Returns where the right and the left hand hold a weapon of `hold` at `at` when the reload is `r`
 /// of the way through, and how far the weapon is brought in, 0 to 1: the right hand brings it to
-/// the chest, the left goes to the belt, up to the well under the right hand, rests there while the
-/// load seats, and goes back to its hold. A bow has no reload.
+/// the chest, the left goes to the belt, swings out and up to the well under the right hand, rests there
+/// while the load seats with a lift and a shove down, and goes back to its hold. A bow has no reload.
 fn reloading(hold: Hold, r: f32, at: [Vec3; 2]) -> ([Vec3; 2], f32) {
     if r <= 0.0 || hold == Hold::Bow {
         return (at, 0.0);
     }
-    let lowered = smooth(4.0 * r) * smooth(4.0 * (1.0 - r));
-    let right = at[0].lerp(RELOAD[0], lowered);
+    let lowered = brought(r);
+    let right = at[0].lerp(RELOAD[0], lowered) - Vec3::Y * SEAT_DROP * seating(r);
+    let [belt, well, gone] = BEATS;
     let off = at[1]
-        .lerp(RELOAD[1], smooth(r / 0.35))
-        .lerp(right + WELL, smooth((r - 0.35) / 0.35))
-        .lerp(at[1], smooth((r - 0.75) / 0.25));
+        .lerp(RELOAD[1], smooth(r / belt))
+        .lerp(right + WELL, smooth((r - belt) / (well - belt)))
+        .lerp(at[1], smooth((r - gone) / (1.0 - gone)))
+        + Vec3::NEG_Z * ARC * arc(r);
     ([right, off], lowered)
 }
 

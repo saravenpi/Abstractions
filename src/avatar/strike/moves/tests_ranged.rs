@@ -1,6 +1,6 @@
 //! Tests of the ranged poses: every hand stays in the reach of its arm, the aim raises the weapon,
-//! a reload seats a load under the right hand and ends where it began, and a shot kicks the hands
-//! back.
+//! a reload seats a load under the right hand, rests there and ends where it began, and a shot
+//! kicks the hands back.
 
 use bevy::prelude::*;
 
@@ -126,4 +126,22 @@ fn a_shot_kicks_back() {
     let held = layer(pistol, &kicked, 0.5);
     assert!(held.trunk[1] < 0.0 && held.weight == 0.5 && held.arms.iter().all(Option::is_some));
     assert_eq!(Family::of_gun(GunKind::MineralRifle).hold(), Hold::Two);
+}
+
+/// The free hand rests on the well from 0.62 to 0.8 of a reload, moving with the weapon as the
+/// load seats, and meets it at the middle of the chest, where its elbow stays down.
+#[test]
+fn the_free_hand_rests_on_the_well_by_the_middle() {
+    for hold in [Hold::One, Hold::Two, Hold::Shoulder] {
+        let grip = |r: f32| {
+            let ([right, left], _) = reloaded(hold, r);
+            (left - right, left.x)
+        };
+        let (seat, x) = grip(0.62);
+        for r in [0.66, 0.7, 0.74, 0.8] {
+            let off = grip(r).0.distance(seat);
+            assert!(off < 0.005, "{hold:?}: the free hand slips {off} m at {r}");
+        }
+        assert!(x <= 0.03, "{hold:?}: the free hand seats at x {x}");
+    }
 }

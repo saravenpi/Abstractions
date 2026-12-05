@@ -19,11 +19,13 @@ use super::tune::{APART, BELLY, DEEP, LOWEST, Limbs, REST, SIT, THIN, TRACK, UND
 const STEPS: u32 = 24;
 
 /// Returns half the distance along the body between the shoulders and the hips of a body `height`
-/// metres high at the hip on a torso `long` metres long: where `limbs` puts its sockets, kept inside
-/// the span of hip heights it asks for.
-fn spread(limbs: &Limbs, height: f32, long: f32) -> f32 {
+/// metres high at the hip on a torso `long` metres long: where `limbs` puts its sockets, or the `need`
+/// metres apart its legs ask for when that is more, kept inside the span of hip heights `limbs` asks
+/// for.
+fn spread(limbs: &Limbs, height: f32, long: f32, need: f32) -> f32 {
     let (least, most) = limbs.span;
-    0.5 * (2.0 * limbs.socket.z * long).clamp(least * height, most * height)
+    let span = (2.0 * limbs.socket.z * long).max(need);
+    0.5 * span.clamp(least * height, most * height)
 }
 
 /// Returns how far under the middle of `body` the hips of legs `leg` metres long sit, on a body
@@ -57,16 +59,12 @@ fn bow(shares: [f32; 3], (height, leg): (f32, f32)) -> f32 {
     (a * a - along * along).max(0.0).sqrt()
 }
 
-/// Returns the thigh radius `radius` of legs `leg` metres long under hips `height` metres high and
-/// `span` metres behind the shoulders, thinned until the elbow and the knee, when they point at each
-/// other, keep [`APART`] radii of air between them at rest.
-fn slim(limbs: &Limbs, radius: f32, (height, leg): (f32, f32), span: f32) -> f32 {
+/// Returns how far the elbow and the knee of a side of `limbs` reach toward each other at rest, in
+/// metres, on legs `leg` metres long under hips `height` metres high, or nothing when they do not
+/// point at each other.
+fn bows(limbs: &Limbs, stand: (f32, f32)) -> Option<f32> {
     let facing = limbs.fore.1 == Knee::Back && limbs.hind.1 == Knee::Forward;
-    let bows = bow(limbs.fore.0, (height, leg)) + bow(limbs.hind.0, (height, leg));
-    match facing {
-        true => radius.min((span - bows) / APART).max(THIN * radius),
-        false => radius,
-    }
+    facing.then(|| bow(limbs.fore.0, stand) + bow(limbs.hind.0, stand))
 }
 
 /// Returns the hip `at` in the frame of `body`, moved in from the side until it lies [`DEEP`] thigh
@@ -118,9 +116,11 @@ fn hang(
 /// of the torso, which is `body`'s or longer.
 ///
 /// The shoulders and the hips stand as far apart as `limbs` asks, in hip heights: at least
-/// `tune::FAR` for a body that trots, so its elbow and its knee, which point at each other, never
-/// meet, and the torso is lengthened to carry them when it is shorter. Legs too thick for the room
-/// between them are thinned. The hind feet track [`TRACK`] thigh radii outside the fore feet.
+/// `tune::FAR` for a body that trots, and far enough that its elbow and its knee, which point at each
+/// other, keep [`APART`] thigh radii of air between them. The torso is lengthened to carry them when
+/// it is shorter, so thick legs, as a heavy world grows them, stay thick. Only a body whose span is
+/// capped, one that paces, has its legs thinned to the room it has. The hind feet track [`TRACK`]
+/// thigh radii outside the fore feet.
 pub(super) fn four(
     m: &mut Make,
     body: Part,
@@ -128,7 +128,9 @@ pub(super) fn four(
     limbs: &Limbs,
 ) -> (u8, Vec3) {
     let height = stance(m.t.stand.max(limbs.straight), leg, 0.0);
-    let reach = spread(limbs, height, body.size.z);
+    let bent = bows(limbs, (height, leg));
+    let need = bent.map_or(0.0, |b| b + APART * radius);
+    let reach = spread(limbs, height, body.size.z, need);
     let long = body.size.z.max(reach / limbs.socket.z);
     let body = Part {
         size: body.size.with_z(long),
@@ -138,7 +140,13 @@ pub(super) fn four(
     let side = Vec3::new(limbs.socket.x * body.size.x, -drop, reach);
     let torso = m.kit.add(None, body.at(Vec3::Y * (height + drop)));
     let room = ((REST * leg).powi(2) - height * height).max(0.0).sqrt();
-    let radius = slim(limbs, radius, (height, leg), 2.0 * reach);
-    hang(m, (torso, &body), side, limbs, (leg, radius, room));
+    let fit = |b: f32| radius.min((2.0 * reach - b) / APART).max(THIN * radius);
+    hang(
+        m,
+        (torso, &body),
+        side,
+        limbs,
+        (leg, bent.map_or(radius, fit), room),
+    );
     (torso, body.size)
 }

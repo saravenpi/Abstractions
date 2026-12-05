@@ -71,27 +71,28 @@ pub const LOWEST: f32 = 0.27;
 /// torso: a lowered hip stays in the trunk the hide draws, where the trunk is still wide.
 pub const SIT: f32 = 0.35;
 
-/// Air an elbow and a knee that point at each other keep between them at rest, in thigh radii: legs
-/// thicker than the room between the shoulder and the hip allows are thinned to it. At a gallop the
-/// upper arm swings back and the thigh forward, and the two, each 1.1 radii thick from the side, must
-/// still pass. Design rule.
-pub const APART: f32 = 6.0;
+/// Air an elbow and a knee that point at each other keep between them at rest, in thigh radii. The
+/// trunk is lengthened until the shoulder and the hip leave that room; only a body that paces, whose
+/// span is capped, has its legs thinned to it instead. Design rule.
+pub const APART: f32 = 4.0;
 
 /// Least thigh radius a leg keeps when it is thinned, over its plain radius, unitless.
-pub const THIN: f32 = 0.28;
+pub const THIN: f32 = 0.35;
 
 /// How much further from the midline the hind feet stand than the fore feet, in thigh radii: a hind
 /// leg that reaches forward passes outside the fore leg, as the hind feet of a trotting horse track
-/// outside its fore feet. Design rule.
-pub const TRACK: f32 = 1.0;
+/// outside its fore feet. The motion model lets a foot land half its rest offset nearer the midline
+/// (`fauna::motion::tune::HUG`), so at a gallop the two cannons of a side, each 0.34 radii thick, pass
+/// about half of this apart: at 1 radius they touched. Design rule.
+pub const TRACK: f32 = 2.0;
 
 /// How deep inside the side of the trunk a hip lies, in thigh radii: a quarter of the width of the
 /// thigh, so the rest of the thigh stands out of the trunk as the shoulder or the haunch.
 pub const DEEP: f32 = 0.3;
 
 /// Longest hip to rest foot distance over the leg length a hind foot is moved out to for its track,
-/// unitless: inside the 0.9 a foot is moved out to for its lane.
-pub const REST: f32 = 0.88;
+/// unitless: the 0.9 a foot is moved out to for its lane.
+pub const REST: f32 = 0.9;
 
 /// The legs of a four-legged body: where they join the torso, the bone shares and knee of the front
 /// pair, then of the hind pair, and how the body is coupled.
@@ -143,8 +144,8 @@ pub const COLUMN: Limbs = Limbs {
 
 /// Least hip to rest foot distance over the leg length of a heavy body, a rhinoceros, an elephant or
 /// a bear, unitless: it stands on columns held nearly straight, whatever its own mass. Under the 0.9
-/// a foot is moved out to for its lane. Design rule.
-pub const COLUMNAR: f32 = 0.88;
+/// a foot is moved out to for its lane, with room left for the track of the hind feet. Design rule.
+pub const COLUMNAR: f32 = 0.86;
 
 /// Legs of a heavy mammal: a mammal's, held as straight as [`COLUMNAR`].
 pub const HEAVY: Limbs = Limbs {

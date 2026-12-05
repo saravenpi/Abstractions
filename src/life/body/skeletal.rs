@@ -126,7 +126,8 @@ fn runner(m: &mut Make) {
     let s = m.t.size;
     let leg = 0.64 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.32, 0.34 * m.t.hide, 0.55 / m.t.round) * s * m.t.round;
-    let torso = biped(m, extent, (leg, [0.36, 0.38, 0.26], 0.05 * s * m.t.thick));
+    let bones = (leg, [0.36, 0.38, 0.26], 0.05 * s * m.t.thick);
+    let torso = biped(m, extent, bones, Knee::Forward);
     let trunk = draw(m, [1, 0, 1, 0]);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.3 * extent.y, -0.4 * extent.z);
@@ -143,7 +144,8 @@ fn strider(m: &mut Make) {
     let s = m.t.size;
     let leg = 0.82 * s * m.t.reach * m.vary(0.1);
     let extent = Vec3::new(0.34, 0.38 * m.t.hide, 0.58 / m.t.round) * s * m.t.round;
-    let torso = biped(m, extent, (leg, [0.34, 0.4, 0.26], 0.055 * s * m.t.thick));
+    let bones = (leg, [0.34, 0.4, 0.26], 0.055 * s * m.t.thick);
+    let torso = biped(m, extent, bones, Knee::Forward);
     let socket = Vec3::new(0.0, 0.32 * extent.y, -0.38 * extent.z);
     let (tip, link) = neck(
         m,
@@ -168,6 +170,7 @@ fn flyer(m: &mut Make) {
             [0.45, 0.55, 0.0],
             0.035 * s * m.t.thick,
         ),
+        Knee::Back,
     );
     wings(m, torso, extent);
     let socket = Vec3::new(0.0, 0.2 * extent.y, -0.45 * extent.z);
@@ -188,10 +191,17 @@ fn flyer(m: &mut Make) {
 /// Adds a torso of extent `extent` on the pair of legs of a bird or a theropod, of length `leg`, split
 /// into bones by `split`, of thigh radius `radius`. Returns the torso.
 ///
-/// The thigh lies forward against the body, the knee points forward and the ankle back, and the leg
-/// stands bent however heavy the body is ([`BENT`]): an ostrich holds its thigh in its flank and its
-/// knee under its chest. Before, the knee pointed back and a heavy biped stood on straight poles.
-pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32; 3], f32)) -> u8 {
+/// The first joint of the leg bends the way `knee` says, and a three-bone leg is a drumstick over a
+/// thin shank (`leg::DRUM`). With the knee forward the thigh lies forward
+/// against the body and the ankle points back, as an ostrich holds its thigh in its flank and its
+/// knee under its chest. The leg stands bent however heavy the body is ([`BENT`]): before, a heavy
+/// biped stood on straight poles.
+pub(super) fn biped(
+    m: &mut Make,
+    extent: Vec3,
+    (leg, split, radius): (f32, [f32; 3], f32),
+    knee: Knee,
+) -> u8 {
     let body = piece(PartKind::Torso, ShapeKind::Ball, extent);
     let hip = seat(
         &body,
@@ -206,12 +216,12 @@ pub(super) fn biped(m: &mut Make, extent: Vec3, (leg, split, radius): (f32, [f32
         hip,
         bones: split.map(|f| f * leg),
         radius,
-        knee: Knee::Forward,
+        knee,
         out: Vec3::ZERO,
         rank: 0,
         shapes: [ShapeKind::Taper; 2],
     };
-    set(&mut m.kit, torso, &spec, Some(&DRUM));
+    set(&mut m.kit, torso, &spec, (split[2] > 0.0).then_some(&DRUM));
     torso
 }
 

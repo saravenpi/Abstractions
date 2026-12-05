@@ -84,7 +84,7 @@ pub(super) fn line() -> impl Bundle {
         Node {
             position_type: PositionType::Absolute,
             width: percent(100),
-            bottom: px(theme::EDGE + crate::craft::ui::hotbar::SIDE + theme::S2),
+            bottom: px(theme::HUD_EDGE + crate::craft::ui::hotbar::SIDE + theme::S2),
             justify_content: JustifyContent::Center,
             ..default()
         },

@@ -131,18 +131,21 @@ fn the_tracker_follows_the_hud_rules() {
 /// compass and of the crosshair, and above the hotbar and what stands over it.
 #[test]
 fn the_tracker_is_clear_of_the_rest_of_the_hud() {
-    let (left, right) = (theme::EDGE, theme::EDGE + WIDTH);
+    let (left, right) = (theme::HUD_EDGE, theme::HUD_EDGE + WIDTH);
     let (top, bottom) = (TOP, TOP + 3.0 * theme::LINE_SMALL);
     let middle = SMALLEST / 2.0;
     assert!(left % 4.0 == 0.0 && TOP % 4.0 == 0.0 && WIDTH % 4.0 == 0.0);
     assert!(right + theme::S5 <= middle.x, "clear of the crosshair");
-    assert!(top >= theme::EDGE + MINIMAP, "under the top row of the HUD");
-    assert!(right <= middle.x - COMPASS / 2.0 || top >= theme::EDGE + 2.0 * theme::S6);
     assert!(
-        right <= SMALLEST.x - theme::EDGE - MINIMAP,
+        top >= theme::HUD_EDGE + MINIMAP,
+        "under the top row of the HUD"
+    );
+    assert!(right <= middle.x - COMPASS / 2.0 || top >= theme::HUD_EDGE + 2.0 * theme::S6);
+    assert!(
+        right <= SMALLEST.x - theme::HUD_EDGE - MINIMAP,
         "left of the minimap"
     );
-    let hotbar = SMALLEST.y - theme::EDGE - crate::craft::ui::hotbar::SIDE - theme::S5;
+    let hotbar = SMALLEST.y - theme::HUD_EDGE - crate::craft::ui::hotbar::SIDE - theme::S5;
     assert!(
         bottom <= hotbar - theme::LINE_SMALL,
         "above the hotbar and its prompt"

@@ -18,7 +18,7 @@ pub const GAP: f32 = theme::S2;
 
 /// Pixels from the bottom of the screen to the foot of the stack: above the hotbar and the prompt
 /// line over it, so the stack clears them at every window width.
-pub const BOTTOM: f32 = theme::EDGE + hotbar::SIDE + theme::S2 + theme::LINE_SMALL + theme::S2;
+pub const BOTTOM: f32 = theme::HUD_EDGE + hotbar::SIDE + theme::S2 + theme::LINE_SMALL + theme::S2;
 
 /// Pixels a toast pads its words by, across and down.
 pub const PAD: (f32, f32) = (theme::S3, theme::S2);

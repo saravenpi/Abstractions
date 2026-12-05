@@ -41,7 +41,7 @@ fn the_hotbar_icon_is_pixel_aligned_and_fits() {
             let (pixels, logical) = snap(HUD, scale);
             assert_eq!(logical, HUD, "{window} {size:?}");
             assert_eq!(pixels as f32, HUD * scale, "{window} {size:?}");
-            let across = window.x / scale - 2.0 * theme::EDGE;
+            let across = window.x / scale - 2.0 * theme::HUD_EDGE;
             assert!(6.0 * SIDE + 5.0 * theme::S2 <= across, "{window} {size:?}");
         }
     }

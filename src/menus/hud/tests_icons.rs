@@ -100,7 +100,7 @@ fn the_readout_and_the_climate_strip_fit_at_every_size() {
     ] {
         for size in InterfaceSize::ALL {
             let logical = window / ui_scale(window, size);
-            let across = logical.x - 2.0 * theme::EDGE;
+            let across = logical.x - 2.0 * theme::HUD_EDGE;
             assert!(row <= across, "{window} {size:?}: {row} over {across}");
             assert!(strip <= across * 0.5, "{window} {size:?}: {strip}");
         }

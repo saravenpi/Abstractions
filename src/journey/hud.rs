@@ -64,7 +64,7 @@ pub(super) fn spawn(progress: Res<Progress>, mut commands: Commands) {
     let words = step.map_or(KeyLine::from(""), |step| step.line());
     let root = Node {
         position_type: PositionType::Absolute,
-        left: px(theme::EDGE),
+        left: px(theme::HUD_EDGE),
         top: px(TOP),
         width: px(WIDTH),
         ..default()

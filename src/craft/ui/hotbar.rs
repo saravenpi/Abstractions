@@ -41,7 +41,7 @@ pub(super) struct Hotbar;
 fn spawn(mut commands: Commands) {
     let node = Node {
         position_type: PositionType::Absolute,
-        bottom: px(theme::EDGE),
+        bottom: px(theme::HUD_EDGE),
         width: percent(100),
         justify_content: JustifyContent::Center,
         align_items: AlignItems::Center,

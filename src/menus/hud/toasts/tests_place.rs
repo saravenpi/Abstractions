@@ -26,7 +26,7 @@ fn screen(window: Vec2, size: InterfaceSize) -> Vec2 {
 
 /// Returns the most room the stack takes on `screen`.
 fn stack(screen: Vec2) -> Rect {
-    let (right, foot) = (screen.x - theme::EDGE, screen.y - BOTTOM);
+    let (right, foot) = (screen.x - theme::HUD_EDGE, screen.y - BOTTOM);
     Rect::new(right - WIDTH, foot - HEIGHT, right, foot)
 }
 
@@ -35,7 +35,7 @@ fn stack(screen: Vec2) -> Rect {
 fn hotbar_room(screen: Vec2) -> Rect {
     let slots = SLOTS as f32;
     let wide = (slots * hotbar::SIDE + (slots - 1.0) * theme::S2).max(needle::WIDTH);
-    let foot = screen.y - theme::EDGE;
+    let foot = screen.y - theme::HUD_EDGE;
     let top = foot - hotbar::SIDE - theme::S2 - theme::LINE_SMALL;
     Rect::new((screen.x - wide) * 0.5, top, (screen.x + wide) * 0.5, foot)
 }
@@ -43,11 +43,11 @@ fn hotbar_room(screen: Vec2) -> Rect {
 /// Returns the room of the compass and of the banner of places under it.
 fn compass_room(screen: Vec2) -> Rect {
     let banner = theme::S4 + theme::LINE_HEADING + theme::S1 + theme::LINE_SMALL;
-    let foot = theme::EDGE + compass::HEIGHT + banner;
+    let foot = theme::HUD_EDGE + compass::HEIGHT + banner;
     let half = needle::WIDTH * 0.5;
     Rect::new(
         screen.x * 0.5 - half,
-        theme::EDGE,
+        theme::HUD_EDGE,
         screen.x * 0.5 + half,
         foot,
     )
@@ -56,9 +56,9 @@ fn compass_room(screen: Vec2) -> Rect {
 /// Returns the room of the minimap and its caption, in the top right corner.
 fn minimap_room(screen: Vec2) -> Rect {
     let side = (screen.y * widget::SIDE / 1080.0).clamp(widget::LIMITS.0, widget::LIMITS.1);
-    let right = screen.x - theme::EDGE;
-    let foot = theme::EDGE + side + widget::CAPTION;
-    Rect::new(right - side, theme::EDGE, right, foot)
+    let right = screen.x - theme::HUD_EDGE;
+    let foot = theme::HUD_EDGE + side + widget::CAPTION;
+    Rect::new(right - side, theme::HUD_EDGE, right, foot)
 }
 
 /// Returns the room around the crosshair, the reticle included.
@@ -90,7 +90,7 @@ fn the_stack_stays_clear_of_the_rest_of_the_hud() {
                 "{name} at {window} {size:?}: {room:?} {other:?}"
             );
         }
-        assert!(room.min.y >= theme::EDGE && room.max.x <= at.x - theme::EDGE);
+        assert!(room.min.y >= theme::HUD_EDGE && room.max.x <= at.x - theme::HUD_EDGE);
     }
 }
 
@@ -107,7 +107,7 @@ fn the_measures_sit_on_the_four_pixel_grid() {
         TALLEST,
         USUAL,
         WIDTH,
-        theme::EDGE,
+        theme::HUD_EDGE,
     ] {
         assert_eq!(measure % 4.0, 0.0, "{measure}");
     }

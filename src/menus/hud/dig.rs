@@ -23,7 +23,7 @@ use crate::world::Terrain;
 use crate::world::vox::tune::CELL;
 
 /// Pixels from the bottom of the screen to the line: above the hotbar and the prompt line.
-const BOTTOM: f32 = theme::EDGE + SIDE + theme::S2 + theme::LINE_SMALL + theme::S2;
+const BOTTOM: f32 = theme::HUD_EDGE + SIDE + theme::S2 + theme::LINE_SMALL + theme::S2;
 
 /// Marks the dig mode line.
 #[derive(Component)]

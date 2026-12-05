@@ -24,10 +24,10 @@ fn the_hud_stays_inside_the_edge_margin_at_every_step() {
     ] {
         for size in InterfaceSize::ALL {
             let logical = window / ui_scale(window, size);
-            let across = logical.x - 2.0 * theme::EDGE;
+            let across = logical.x - 2.0 * theme::HUD_EDGE;
             assert!(hotbar <= across, "{window} {size:?}");
             assert!(WIDTH + CORNERS <= across, "{window} {size:?}: {logical}");
-            let tall = 2.0 * theme::EDGE + SIDE + theme::LINE_SMALL;
+            let tall = 2.0 * theme::HUD_EDGE + SIDE + theme::LINE_SMALL;
             assert!(tall <= logical.y, "{window} {size:?}");
         }
     }

@@ -96,7 +96,7 @@ pub fn layer() -> impl Bundle {
     (
         Node {
             position_type: PositionType::Absolute,
-            right: px(theme::EDGE),
+            right: px(theme::HUD_EDGE),
             bottom: px(BOTTOM),
             flex_direction: FlexDirection::Column,
             align_items: AlignItems::FlexEnd,

@@ -31,6 +31,8 @@ pub struct Lies {
     pub mass: f32,
     /// The plain word for it.
     pub name: &'static str,
+    /// Height of its middle over the ground it lies on, in metres.
+    pub rise: f32,
 }
 
 /// Returns the model of `thing` as it is held, the turn that lays it down, and for a heap how wide
@@ -104,6 +106,7 @@ fn raise(commands: &mut Commands, kit: &Kit, (lying, thing): (&Lying, Thing), an
         id: lying.id,
         mass: lying.mass,
         name: codec::word(&thing),
+        rise: size.y * 0.5,
     };
     let solid = (RigidBody::Static, Collider::cuboid(size.x, size.y, size.z));
     let marks = (

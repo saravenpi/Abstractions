@@ -12,6 +12,7 @@ mod contour;
 mod crystal;
 mod cut;
 mod embed;
+mod floor;
 mod grid;
 mod key;
 mod lit;
@@ -39,6 +40,8 @@ mod tests_crystal;
 #[cfg(test)]
 mod tests_cut;
 #[cfg(test)]
+mod tests_floor;
+#[cfg(test)]
 mod tests_op;
 #[cfg(test)]
 mod tests_region;
@@ -55,6 +58,7 @@ pub use self::brick::matter;
 pub use self::cap::worn_words;
 pub use self::collide::Dug;
 pub use self::cut::cuts_cell;
+pub use self::floor::Bed;
 pub use self::key::{RegionKey, locate, point};
 pub use self::lit::Lit;
 pub use self::mend::Recut;

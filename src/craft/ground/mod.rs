@@ -13,7 +13,9 @@ mod codec;
 mod hand;
 mod lay;
 mod magnet;
+mod rest;
 mod save;
+mod settle;
 mod show;
 mod take;
 mod toss;
@@ -25,6 +27,8 @@ mod tests_full;
 mod tests_magnet;
 #[cfg(test)]
 mod tests_round;
+#[cfg(test)]
+mod tests_settle;
 #[cfg(test)]
 mod tests_spill;
 #[cfg(test)]
@@ -101,6 +105,7 @@ pub(super) fn plugin(app: &mut App) {
         .init_resource::<Shed>()
         .add_message::<Note>()
         .add_message::<Spill>()
+        .add_plugins(settle::plugin)
         .add_systems(
             Update,
             (

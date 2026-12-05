@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A thing on the ground rests on the ground that is dug under it. A heap spilled beside a fresh pit lies in the pit, and a tool or a heap lying where a crater or a tunnel is dug ends on its floor: both used to hang in the air over the hole. A thing ground was filled over comes up onto the fill. What lies on undug ground, on a rock or in a cave does not move. In multiplayer every player sees it on the same floor.
 - Crystals and ore in caves and in dug walls show their facets. A crystal glowed so strongly that it was one flat colour with no light or shade on it, and every ore lump was the same flat grey. Each face now catches the light of the cave and the lamp, and a crystal glows face by face, brighter on one side and darker towards the wall. Ore lumps show the colour of their mineral.
 - A blow on dug ground is judged by the stone it strikes. The cracks, the sound, the debris, the refusal of a pick too soft and the heap that falls all read one stone at one depth, the one under the crosshair: a vein you see in a wall is the vein you break. Deep in a tunnel the ground used to crack as soil in two blows and could give another stone than the one that rang.
 - The dig prompt says how deep the face you aim at lies, in a tunnel as in a crater: it used to stop at the depth of the crater above, about 1.5 m. Aimed at a vein laid bare it names it, as in "Dig ground, 1.2 m down: copper vein", so the floor of a shallow pit, which shows no band, can be read too.

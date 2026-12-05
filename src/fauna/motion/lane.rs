@@ -43,15 +43,15 @@ impl Lane {
     /// behind the foot ahead when it would land on it, or out beside it, where its stride put it,
     /// when it reaches well past it. A foot that passes is never held back: it would land short and
     /// stretch out of reach of its hip before its stance ends. A foot that may not pass is always
-    /// held back, as far as it takes, behind where the foot ahead lands or still stands, whichever
-    /// is further back: in a tripod it lands as the foot ahead lifts.
+    /// held back, as far as it takes. Every foot is held behind where the foot ahead lands or still
+    /// stands, whichever is further back: a hind foot never lands on a fore foot about to lift.
     pub fn keep(&self, p: Vec3) -> Vec3 {
         let side = (p - self.mid).dot(self.out);
         let p = p + self.out * (self.lane - side).max(0.0);
         let Some((to, now, gap)) = self.front.filter(|&(_, _, gap)| gap > 0.0) else {
             return p;
         };
-        let front = match self.pass || (to - now).dot(self.fwd) <= 0.0 {
+        let front = match (to - now).dot(self.fwd) <= 0.0 {
             true => to,
             false => now,
         };

@@ -10,6 +10,7 @@ use crate::universe::hash::Rng;
 mod anatomy;
 mod arthropod;
 mod attached;
+mod census;
 mod coat;
 mod cover;
 mod faces;

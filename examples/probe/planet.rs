@@ -2,13 +2,13 @@
 //! consecutive frames at each step so a pop of the ground shows as a difference the motion does not
 //! explain, and the watch: with `PROBE_WATCH` set, one `WATCH` line a frame with the real time of the
 //! frame, the time of the streaming chain, the meshes added and their bytes, the pipelines in the
-//! render cache, and how far the morph of the terrain nodes jumped.
+//! render cache, and how far the morph of the terrain nodes jumped, read from their `MeshTag`.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use abstractions::render::Vantage;
-use bevy::mesh::morph::MeshMorphWeights;
+use bevy::mesh::MeshTag;
 use bevy::render::render_resource::PipelineCache;
 use bevy::render::{Render, RenderApp};
 
@@ -99,17 +99,11 @@ fn added_meshes(
 }
 
 /// Returns how the morph of the terrain nodes moved since the last frame, and keeps this frame.
-fn moved(
-    watch: &mut Watch,
-    nodes: &Query<(Entity, &MeshMorphWeights, &InheritedVisibility)>,
-) -> Moved {
+fn moved(watch: &mut Watch, nodes: &Query<(Entity, &MeshTag, &InheritedVisibility)>) -> Moved {
     let mut out = Moved::default();
     let mut now = HashMap::with_capacity(watch.last.len());
-    for (entity, weights, seen) in nodes {
-        let MeshMorphWeights::Value { weights } = weights else {
-            continue;
-        };
-        let weight = weights.first().copied().unwrap_or(0.0);
+    for (entity, tag, seen) in nodes {
+        let weight = tag.value as f32 / 255.0;
         let drawn = seen.get();
         match (watch.last.remove(&entity), drawn) {
             (Some((was, true)), true) => out.jump = out.jump.max((weight - was).abs()),
@@ -142,7 +136,7 @@ fn watch_line(
     mut watch: ResMut<Watch>,
     (start, meter, tour): (Res<FrameStart>, Res<Meter>, Res<Tour>),
     vantage: Option<Res<Vantage>>,
-    nodes: Query<(Entity, &MeshMorphWeights, &InheritedVisibility)>,
+    nodes: Query<(Entity, &MeshTag, &InheritedVisibility)>,
 ) {
     let ms = start.0.elapsed().as_secs_f32() * 1000.0;
     let stream: f32 = meter.costs.iter().map(|c| c.total).sum();

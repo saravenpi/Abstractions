@@ -85,7 +85,7 @@ pub static CHAIN: [Step; 27] = [
     ),
     Step::new(
         "hold_tool",
-        "Press {} to hold your spear",
+        "Press {} to hold your javelin",
         Some(Press::Slot),
     ),
     Step::new(
@@ -110,7 +110,7 @@ pub static CHAIN: [Step; 27] = [
     ),
     Step::new(
         "first_tool",
-        "{} the bench, make a tool",
+        "{} the bench, make an axe",
         Some(Press::Right),
     ),
     Step::new(

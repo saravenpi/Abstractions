@@ -95,7 +95,7 @@ fn a_step_met_names_the_next_one() {
     assert_eq!(toasts[0].weight, Weight::Great);
     assert_eq!(toasts[1].weight, Weight::Good);
     let next = toasts[1].detail.as_deref().unwrap_or_default();
-    assert!(next.ends_with("to hold your spear"), "{next}");
+    assert!(next.ends_with("to hold your javelin"), "{next}");
 }
 
 /// The toast of the last step says the quests are over and where the rest of the tree is.

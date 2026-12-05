@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dig prompt says how deep the face you aim at lies, in a tunnel as in a crater: it used to stop at the depth of the crater above, about 1.5 m. Aimed at a vein laid bare it names it, as in "Dig ground, 1.2 m down: copper vein", so the floor of a shallow pit, which shows no band, can be read too.
 - A crater dug by one player has the same place for every player: its direction is rounded to what the network carries before it is pressed. A host no longer digs each of its own craters twice when it opens its world to LAN, and a player who joins keeps the craters the server sent while the world loads.
 - Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
+- Two quest steps said the wrong thing. Step 2 asked you to hold your spear: the tool of the kit is a javelin. Step 7 asked for "a tool", which a second knife met: it now asks for an axe.
 
 ## [0.17.0] - 2026-12-04
 

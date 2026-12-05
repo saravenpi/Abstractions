@@ -57,7 +57,7 @@ pub const JOINTED: [Width; 3] = [
 
 /// The bones of an upright three-bone leg, which bends forward and back under the body. The upper arm
 /// or the thigh is a flat slab of muscle, 2.2 radii from side to side and 3.2 from front to back at the
-/// hip. The forearm or the gaskin is flat too, 0.95 by 1.8, so the legs of a side pass each other; the cannon is a thin
+/// hip. The forearm or the gaskin starts at 1.4 by 1.8 and narrows to its joint. The cannon is a thin
 /// round bone of 0.72: a third of the thigh from the side, as a horse's cannon is to its forearm and
 /// its gaskin (design rule after Cuyer).
 pub const UPRIGHT: [Width; 3] = [[2.2, 3.2, 0.55], [0.95, 1.8, 0.7], [0.72, 0.72, 0.9]];

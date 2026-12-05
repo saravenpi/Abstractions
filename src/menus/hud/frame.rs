@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::units::percent;
+use crate::condition::tune::CRITICAL;
 use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::Pack;
 use crate::ui::theme;
@@ -77,6 +78,15 @@ impl View {
     /// Returns the word after the shield meter: "Recharging" while it fills back up.
     pub fn shield_line(&self) -> &'static str {
         ["", "Recharging"][usize::from(self.recharging)]
+    }
+
+    /// Returns the head or the torso when the robot is critical and that part is what holds its
+    /// health down: the part whose loss ends it, named once on the health line.
+    pub fn fatal(&self) -> Option<Part> {
+        let health = self.body.health();
+        let vital = [Part::Head, Part::Torso].into_iter();
+        let near = |part: &Part| self.body.of(*part) <= health + 1.0e-4;
+        vital.filter(near).find(|_| health < CRITICAL)
     }
 
     /// Returns the armour line, "Armour 82%", or nothing without armour.

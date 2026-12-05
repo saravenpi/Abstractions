@@ -90,6 +90,7 @@ pub fn materials(
         place: assets.place.clone(),
         turf: default(),
         season: assets.season.clone(),
+        ..default()
     };
     let swaying = Swaying {
         place: assets.place.clone(),

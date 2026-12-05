@@ -1,4 +1,4 @@
-import bevy_pbr::render::forward_io::{VertexOutput, FragmentOutput};
+import bevy_pbr::render::forward_io::FragmentOutput;
 import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;
 import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing};
 @if(VISIBILITY_RANGE_DITHER)
@@ -10,6 +10,11 @@ import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from,
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, SHEEN, carpet, cover, gust, spot};
 import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea};
+import package::world::ground::io::{GroundOut, standard};
+@if(GROUND_STRATA)
+import package::world::ground::layers::{layered, probe_at};
+@if(GROUND_SHELTER)
+import package::world::ground::shelter::sheltered;
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
@@ -79,8 +84,8 @@ fn ground_of(in: VertexOutput) -> Ground {
 }
 
 @fragment
-fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
-    var in = vertex_output;
+fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> FragmentOutput {
+    var in = standard(ground);
     @if(VISIBILITY_RANGE_DITHER)
     visibility_range_dither(in.position, in.visibility_range_dither);
     var pbr_input = pbr_input_from_standard_material(in, is_front);
@@ -90,16 +95,23 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
         pbr_input.material.base_color
     );
     let place = place_from(place_map);
-    let ground = ground_of(in);
-    if (ground.terrain) {
-        pbr_input.material.base_color = vec4<f32>(ground.colour, 1.0);
+    let soil = ground_of(in);
+    if (soil.terrain) {
+        pbr_input.material.base_color = vec4<f32>(soil.colour, 1.0);
     }
-    let thick = ground.thick;
+    @if(GROUND_STRATA)
+    let probe = probe_at(in.world_position.xyz, in.world_normal);
+    @if(GROUND_STRATA) {
+        let rise = in.world_position.xyz - place.centre.xyz;
+        let up = select(in.world_normal, normalize(rise), place.centre.w > 0.0);
+        pbr_input = layered(pbr_input, probe, ground.strata, up);
+    }
+    let thick = soil.thick;
     if (thick > 0.0) {
         let base = pbr_input.material.base_color;
         let mean = 0.5 * (turf.low.rgb + turf.high.rgb);
-        let grass = carpet(turf, ground.spot) - mean;
-        let sway = 1.0 + SHEEN * gust(place_map, ground.spot) * thick;
+        let grass = carpet(turf, soil.spot) - mean;
+        let sway = 1.0 + SHEEN * gust(place_map, soil.spot) * thick;
         pbr_input.material.base_color = vec4<f32>(max(base.rgb + grass * thick, vec3<f32>(0.0)) * sway, base.a);
         let rise = in.world_position.xyz - place.centre.xyz;
         let up = select(pbr_input.N, normalize(rise), place.centre.w > 0.0);
@@ -115,13 +127,16 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     var out: FragmentOutput;
     let cloud = cloud_shade(place_map, place, in.world_position.xyz);
     out.color = relit_under(pbr_input, apply_pbr_lighting(pbr_input), place, cloud);
+    @if(GROUND_SHELTER) {
+        out.color = vec4<f32>(out.color.rgb + sheltered(pbr_input, place, cloud, ground.shelter), out.color.a);
+    }
     var offing_uv = vec2<f32>(-1.0);
     @if(VERTEX_UVS_A) {
         offing_uv = in.uv;
     }
     let key = offing_key(place_map);
-    if (ground.terrain) {
-        offing_uv = select(vec2<f32>(-1.0), key.xy, ground.sea > 0.99);
+    if (soil.terrain) {
+        offing_uv = select(vec2<f32>(-1.0), key.xy, soil.sea > 0.99);
     }
     if (is_offing(key, place, offing_uv, in.world_position.xyz)) {
         let sea_up = normalize(in.world_position.xyz - place.centre.xyz);

@@ -10,12 +10,13 @@ use bevy::color::{LinearRgba, Srgba};
 use bevy::math::{Vec2, Vec3};
 
 use super::Lands;
+use super::materials::lines_in;
 use crate::world::SEA_LEVEL;
 use crate::world::Terrain;
 use crate::world::biome::{Biome, Blend, Locale};
 use crate::world::globe::Globe;
 use crate::world::scatter::{Flora, turf_of};
-use crate::world::surface::{Lines, Surface};
+use crate::world::surface::Surface;
 
 /// A place of the land as the colour reads it: its height above the sea in metres and its slope as rise over run.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -106,12 +107,8 @@ impl Lands {
         carpet: Carpet,
     ) -> ((f32, f32, f32), Surface) {
         let Reading { height, slope } = reading;
-        let climatic = locale.filter(|l| l.lines != Lines::of(l.family));
-        let lines = |biome: Biome| climatic.map_or(Lines::of(biome), |l| l.lines);
-        let surface = match bed {
-            Some(bed) if height > SEA_LEVEL => bed,
-            _ => self.surface_under(height, slope, base, lines(base)),
-        };
+        let lines = |biome: Biome| lines_in(locale, biome);
+        let surface = self.hard(reading, base, (locale, bed));
         let tint = match self.surface_under(height, slope, near, lines(near)) == surface {
             true => near,
             false => base,

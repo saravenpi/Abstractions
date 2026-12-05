@@ -73,6 +73,7 @@ impl PropAssets {
             place: place.clone(),
             turf: default(),
             season: season.clone(),
+            ..default()
         };
         let material = materials.add(GroundMaterial { base, extension });
         Self {

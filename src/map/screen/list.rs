@@ -10,7 +10,7 @@ use super::desk::Desk;
 use super::entries::{Entry, chosen};
 use super::faces::{Face, faces};
 use super::frame::ListBody;
-use super::measure::ROW;
+use super::measure::{ROW, clipped, name_room};
 use super::source::Source;
 use crate::ui::{
     KeyWords, Line, Reveal, Role, Selected, caps, frame, label, picture, spacer, theme,
@@ -89,8 +89,8 @@ fn sign(row: &mut ChildSpawnerCommands, face: &Face) {
     row.spawn((slot, children![(disc, BackgroundColor(color))]));
 }
 
-/// Spawns the row of the entry `face` shows under `list`: its disc or its icon, its name, which gives way
-/// when the row is too narrow, and its fact at the right end.
+/// Spawns the row of the entry `face` shows under `list`: its disc or its icon, its name,
+/// which ends in an ellipsis when the row is too narrow for it, and its fact at the right end.
 fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
     let name = Node {
         flex_shrink: 1.0,
@@ -98,7 +98,9 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
         overflow: Overflow::clip(),
         ..default()
     };
-    let node = row_node([0.0, theme::S3][usize::from(face.inset)]);
+    let inset = [0.0, theme::S3][usize::from(face.inset)];
+    let title = clipped(&face.title, name_room(face.fact.chars().count(), inset));
+    let node = row_node(inset);
     let row = (
         EntryButton(face.entry),
         frame(),
@@ -109,10 +111,7 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
     list.spawn(row).with_children(|row| {
         row.spawn(wash(face.entry));
         sign(row, face);
-        row.spawn((
-            name,
-            children![label(face.title.clone(), Role::Small, theme::TEXT)],
-        ));
+        row.spawn((name, children![label(title, Role::Small, theme::TEXT)]));
         row.spawn(spacer());
         row.spawn(label(face.fact.clone(), Role::Small, theme::TEXT));
     });

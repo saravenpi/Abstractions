@@ -12,6 +12,7 @@ use super::geo::copy_near;
 use super::glance::listed;
 use super::level::Level;
 use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
+use super::pins_join::told;
 use super::places::Places;
 use super::screen::Scope;
 use super::surface::Surface;
@@ -152,7 +153,8 @@ fn paint<'a>(pool: &mut Pool, look: &impl Fn(usize) -> Option<Dress<'a>>, chosen
     }
 }
 
-/// Draws every marker of [`Pins`] on the level shown, with the names [`named`] places, and the
+/// Draws every marker of [`Pins`] on the level shown, the player and the ship under one name
+/// while they stand together, with the names [`named`] places, and the
 /// name of the selected and of the hovered marker besides, to the right of its icon when no
 /// place is free. The selected marker of a planet is drawn larger: the one clicked on the map,
 /// or the one of the pin selected in the list.
@@ -162,15 +164,12 @@ pub(super) fn draw(
     mut pool: Pool,
 ) {
     let side = [SIZE, scope.side][usize::from(scope.side > 0.0)];
-    let look = |index: usize| {
-        pins.0
-            .get(index)
-            .map(|pin| dress(pin.marker.and_then(|at| markers.0.get(at))))
-    };
-    let spots: [Spot; POOL] = std::array::from_fn(|index| {
-        let at = pixel(&surface, pins.0.get(index)?.at) / SIZE * side;
-        look(index).map(|dress| (at, dress.name.chars().count()))
-    });
+    let at = |index: usize| Some(pixel(&surface, pins.0.get(index)?.at) / SIZE * side);
+    let points: [Option<Vec2>; POOL] = std::array::from_fn(at);
+    let looks = told(&pins, &markers, &points);
+    let look = |index: usize| looks.get(index).copied().flatten();
+    let spots: [Spot; POOL] =
+        std::array::from_fn(|index| Some((points[index]?, look(index)?.name.chars().count())));
     let flat = |pick: Option<usize>| pick.filter(|_| *level != Level::Chart);
     let picked = surface.chosen.or_else(|| listed(&places, &pins, &markers));
     let (chosen, hover) = (flat(picked), flat(surface.hover));

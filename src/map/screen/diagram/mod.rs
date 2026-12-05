@@ -38,14 +38,13 @@ pub fn diagram_layer() -> impl Bundle {
 }
 
 /// Works out where each row is drawn, how wide its disc is and in what colour, when the rows
-/// changed. Only the star of a system diagram is coloured: a chart of far things lists too
-/// many stars to read each one.
+/// changed. A star has the colour of its light on every chart.
 pub(super) fn place(board: Res<Board>, universe: Option<Res<Universe>>, mut scope: ResMut<Scope>) {
     if !(board.is_changed() || scope.spots.len() != board.lines.len()) {
         return;
     }
     let on_system = board.tab == Tab::System;
-    let star = universe.as_deref().filter(|_| on_system);
+    let star = universe.as_deref();
     let world = |index: usize| board.worlds.get(index).and_then(Option::as_ref);
     let width = |(index, line): (usize, &Line)| system::disc(line.target, world(index), on_system);
     let tint = |(index, line): (usize, &Line)| paint::of(line.target, world(index), star);

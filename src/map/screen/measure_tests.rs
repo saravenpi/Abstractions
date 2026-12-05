@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::{DETAIL, GAP, LIST, measure};
+use super::{DETAIL, GAP, LIST, clipped, measure, name_room};
 use crate::ui::theme;
 
 /// At 1280 by 720 the columns are 548 high, the map panel 464 wide and the map 416 square,
@@ -23,7 +23,21 @@ fn the_reference_window_fits() {
 fn other_windows_keep_the_panels() {
     let wide = measure(Vec2::new(1720.0, 720.0));
     assert_eq!(wide.area, 904.0);
-    assert_eq!(wide.map, 468.0);
+    assert_eq!(wide.map, 436.0);
     let narrow = measure(Vec2::new(900.0, 720.0));
     assert_eq!(narrow.map, 240.0);
+}
+
+/// Beside a distance in light-years written short, a row of the list has room for a name of
+/// 13 characters, and a moon, set in, for less. A longer name ends in an ellipsis and a
+/// shorter one is kept whole.
+#[test]
+fn a_long_name_ends_in_an_ellipsis() {
+    assert_eq!(name_room("9.72 ly".len(), 0.0), 13);
+    assert!(name_room("barren".len(), theme::S3) < name_room("barren".len(), 0.0));
+    assert_eq!(name_room(40, 0.0), 0);
+    assert_eq!(clipped("Theta Braedrieis", 13), "Theta Braedr\u{2026}");
+    assert_eq!(clipped("Eta Likratu", 13), "Eta Likratu");
+    assert_eq!(clipped("Eta Likratu", 5), "Eta\u{2026}");
+    assert_eq!(clipped("Theta Braedrieis", 13).chars().count(), 13);
 }

@@ -1,8 +1,10 @@
 //! Tests of the keys under the map: every control names its key, and each level shows
 //! the controls it has.
 
-use super::controls;
+use super::{MORE, ROAM, controls};
+use crate::map::screen::measure::{INNER, REFERENCE, measure};
 use crate::settings::{KeyLabels, Keymap};
+use crate::ui::Role;
 
 /// The name and the keys of one control, in words.
 type Said = (&'static str, String);
@@ -44,4 +46,15 @@ fn each_level_shows_its_own_controls() {
     assert!(!keys_of(&surface, "Back").unwrap().contains("Right click"));
     assert!(keys_of(&surface, "Close").is_some());
     assert!(keys_of(&chart, "Select").is_some());
+}
+
+/// The line of the keys that move the map fits under the map at the reference window, and the
+/// line of the page keys fits the detail panel. Each names its keys.
+#[test]
+fn the_quiet_lines_fit_and_name_their_keys() {
+    let wide = |words: &str| words.chars().count() as f32 * Role::Small.glyph();
+    assert!(wide(ROAM) <= measure(REFERENCE).map);
+    assert!(wide(MORE) <= INNER);
+    assert!(["WASD", "wheel", "0"].iter().all(|key| ROAM.contains(key)));
+    assert!(MORE.contains("Page Up") && MORE.contains("Page Down"));
 }

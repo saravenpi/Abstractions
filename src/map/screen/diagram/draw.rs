@@ -1,17 +1,16 @@
 //! Drawing the diagram on its sheet: the rings, a disc for each body sized by what it is, a
 //! halo around the selected one and the one under the pointer, the dotted line of the course
-//! and the names. It is drawn
-//! again only when what it shows changed; panning moves the sheet and draws nothing.
+//! and the names. It is drawn again only when what it shows changed; panning moves the
+//! sheet and draws nothing.
 
 use bevy::prelude::*;
 
-use super::ring::ring;
-use super::spots::{pixel, rings};
+use super::ring::{marks, orbits, tag_size};
+use super::spots::pixel;
 use super::tags::{COURSE, YOU, order, route, title, you};
 use super::{Sheet, system};
 use crate::computer::{
-    Board, Destination, Line, MOST_LABELS, Plea, Tab, Target, distance, host, is_moon, label_at,
-    place, room, span, spot,
+    Board, Destination, Line, MOST_LABELS, Plea, Tab, Target, label_at, place, room, spot,
 };
 use crate::map::screen::desk::{Desk, Pick, Scope};
 use crate::map::spots::row_of;
@@ -49,30 +48,25 @@ fn disc(sheet: &mut ChildSpawnerCommands, at: Vec2, (width, color): (f32, Color)
     sheet.spawn((node, BackgroundColor(color)));
 }
 
-/// Spawns the rings: the orbit of each planet of a system, the one of the selected row or of
-/// the planet of a selected moon a little brighter, or the rings of distance of a chart of
-/// far things, each named with the distance it stands for.
-fn orbits(sheet: &mut ChildSpawnerCommands, board: &Board, spots: &[Vec2], chosen: Option<usize>) {
-    if board.tab == Tab::System {
-        let planet = |line: &Line| matches!(line.target, Target::Body(_)) && !is_moon(line.target);
-        let own = chosen.map(|row| host(&board.lines, row).unwrap_or(row));
-        for (index, (line, at)) in board.lines.iter().zip(spots).enumerate() {
-            let color = [theme::HAIRLINE, theme::TEXT_OFF][usize::from(own == Some(index))];
-            if planet(line) {
-                sheet.spawn(ring(at.length(), color));
-            }
-        }
-        return;
-    }
-    let Some(span) = span(board.tab, &board.lines, board.ship) else {
-        return;
+/// Most names drawn on a chart of far things, the nearest first: the list has them all.
+const FAR_NAMES: usize = 12;
+
+/// Pixels between the selected disc and its ring, and the thickness of that ring.
+const RIM: f32 = 2.0;
+
+/// Returns the rooms no name may cross: the square of each disc and the label of each ring of
+/// distance, in pixels of the map.
+fn blocked(board: &Board, scope: &Scope) -> Vec<Rect> {
+    let at = |point: Vec2| pixel(scope.lens, scope.side, point);
+    let square = |(index, spot): (usize, &Vec2)| {
+        let width = scope.widths.get(index).copied().unwrap_or(0.0);
+        Rect::from_center_size(at(*spot), Vec2::splat(width))
     };
-    for radius in rings() {
-        sheet.spawn(ring(radius, theme::HAIRLINE));
-        let far = distance(f64::from(radius) * span);
-        let corner = Vec2::new(theme::S1, theme::S1);
-        label_at(sheet, Vec2::new(0.0, radius), corner, &far);
-    }
+    let tag = |(radius, words): (f32, String)| {
+        Rect::from_center_size(at(Vec2::new(0.0, -radius)), tag_size(&words))
+    };
+    let discs = scope.spots.iter().enumerate().map(square);
+    discs.chain(marks(board).into_iter().map(tag)).collect()
 }
 
 /// Returns the name each row shows: its title, then that the player is there, that the course
@@ -110,9 +104,10 @@ fn names(
     board.lines.iter().enumerate().map(name).collect()
 }
 
-/// Spawns the names of the rows, each in the first free place around its disc, the selected
-/// row and the row under the pointer first. Those two are always named, beside their disc
-/// when no place is free.
+/// Spawns the names of the rows, each in the first free place around its disc, clear of the
+/// discs and of the labels of the rings, the selected row and the row under the pointer
+/// first. Those two are always named, beside their disc when no place is free. A chart of
+/// far things names only its [`FAR_NAMES`] nearest rows, so the names stay apart.
 fn labels(
     sheet: &mut ChildSpawnerCommands,
     (board, scope): (&Board, &Scope),
@@ -121,7 +116,6 @@ fn labels(
 ) {
     let at = |index: usize| pixel(scope.lens, scope.side, scope.spots[index]);
     let half = |index: usize| 0.5 * scope.widths.get(index).copied().unwrap_or(0.0);
-    let square = |index: usize| Rect::from_center_half_size(at(index), Vec2::splat(half(index)));
     let listed = order(&board.lines, key.marked, scope.lens.zoom >= MOON_NAMES);
     let ask = |index: &usize| {
         (
@@ -131,8 +125,8 @@ fn labels(
         )
     };
     let asks: Vec<Plea> = listed.iter().map(ask).collect();
-    let mut taken: Vec<Rect> = (0..scope.spots.len()).map(square).collect();
-    let rooms = place(&asks, &mut taken, (MOST_LABELS, |_| true));
+    let most = [FAR_NAMES, MOST_LABELS][usize::from(board.tab == Tab::System)];
+    let rooms = place(&asks, &mut blocked(board, scope), (most, |_| true));
     for ((index, ask), found) in listed.iter().zip(&asks).zip(rooms) {
         let marked = key.marked.contains(&Some(*index));
         let beside = marked.then(|| room(ask.0, ask.1, ask.2));
@@ -142,22 +136,27 @@ fn labels(
     }
 }
 
-/// Spawns the discs, each in the colour of its class when its record is known, the selected
-/// one and the one under the pointer each on a halo. A place never visited is dimmed, as its
-/// row of the list is.
+/// Spawns the discs, each in the colour of its class or of its light when that is known. The
+/// one under the pointer is on a halo. The selected one keeps its colour: it is told by its
+/// halo and by a thin white ring a little off its edge. A place never visited is dimmed, as
+/// its row of the list is, unless it is the selected one.
 fn bodies(sheet: &mut ChildSpawnerCommands, (board, scope): (&Board, &Scope), key: &Key) {
     let [chosen, hover] = key.marked;
     for (index, (line, at)) in board.lines.iter().zip(&scope.spots).enumerate() {
         let width = scope.widths.get(index).copied().unwrap_or(system::PLANET);
-        if hover == Some(index) && chosen != hover {
+        let picked = chosen == Some(index);
+        if hover == Some(index) && !picked {
             disc(sheet, *at, (width + 2.0 * HALO, theme::FOCUS));
         }
-        if chosen == Some(index) {
+        if picked {
             disc(sheet, *at, (width + 2.0 * HALO, theme::HAIRLINE));
+            disc(sheet, *at, (width + 4.0 * RIM, theme::TEXT));
+            disc(sheet, *at, (width + 2.0 * RIM, theme::INK));
         }
         let own = scope.paints.get(index).copied().flatten();
         let full = own.unwrap_or(theme::TEXT);
-        let color = [full.with_alpha(theme::TEXT_2.alpha()), full][usize::from(line.visited)];
+        let lit = line.visited || picked;
+        let color = [full.with_alpha(theme::TEXT_2.alpha()), full][usize::from(lit)];
         disc(sheet, *at, (width, color));
     }
 }

@@ -33,6 +33,7 @@ mod me;
 mod nav;
 mod pins;
 mod pins_draw;
+mod pins_join;
 mod places;
 mod planet;
 #[cfg(test)]

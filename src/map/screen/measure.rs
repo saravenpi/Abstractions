@@ -51,13 +51,13 @@ pub struct Measures {
 /// The window the measures are given for: the smallest the game supports at scale 1.
 pub const REFERENCE: Vec2 = Vec2::new(1280.0, 720.0);
 
-/// Height under the map of the line that says what is under the pointer and the scale, with
-/// the space over it.
-pub const STATUS: f32 = Role::Small.line() + theme::S2;
+/// Height under the map of its two lines, each with the space over it: the line that says
+/// what is under the pointer and the scale, and the line of the keys that move the map.
+pub const STATUS: f32 = 2.0 * (Role::Small.line() + theme::S2);
 
 /// Returns the measures of the screen in a window of `window` logical pixels. The columns
 /// take what the edges, the bar and the keys leave. The map is the largest square that fits
-/// its panel with the padding of a panel around it and the status line under it.
+/// its panel with the padding of a panel around it and its two lines under it.
 pub fn measure(window: Vec2) -> Measures {
     let height = window.y - 2.0 * theme::EDGE - BAR - KEYS - 2.0 * GAP;
     let area = window.x - 2.0 * theme::EDGE - LIST - DETAIL - 2.0 * GAP;
@@ -67,6 +67,27 @@ pub fn measure(window: Vec2) -> Measures {
         area,
         map: inner.min_element().max(SMALLEST_MAP),
     }
+}
+
+/// Returns how many characters of small text the name of a row of the list has room for, the
+/// row set in by `inset` pixels and ending on a fact of `fact` characters: what the padding of
+/// the panel and of the row, the icon and the three gaps of the row leave. A hundredth of a
+/// character is added, so rounding does not cut a name that fits exactly.
+pub fn name_room(fact: usize, inset: f32) -> usize {
+    let glyph = Role::Small.glyph();
+    let row = LIST - 2.0 * theme::S4 - 2.0 * theme::S2 - inset;
+    let left = row - theme::ICON - 3.0 * theme::ICON_GAP - fact as f32 * glyph;
+    (left / glyph + 0.01).max(0.0) as usize
+}
+
+/// Returns `name` cut to `room` characters, the last of them an ellipsis when it was cut, so
+/// a name too long for its row is seen to go on.
+pub fn clipped(name: &str, room: usize) -> String {
+    if name.chars().count() <= room {
+        return name.to_string();
+    }
+    let kept: String = name.chars().take(room.saturating_sub(1)).collect();
+    format!("{}\u{2026}", kept.trim_end())
 }
 
 #[cfg(test)]

@@ -1,13 +1,44 @@
 //! The keys under the map, on one line: the six controls used most, each with its key in a
 //! keycap. The buttons of the detail panel, the tabs and the search box show their own keys.
-//! Panning and zooming are done with the pointer and have no line here.
+//! The keys that move the map are named on a quiet line under the map, and the keys that
+//! scroll the facts under the facts while there is more of them to read.
 
 use bevy::prelude::*;
 
 use super::frame::LegendBox;
-use super::keys::BACK_KEY;
+use super::keys::{BACK_KEY, PageHint};
 use crate::map::level::Level;
 use crate::ui::{HINT_GAP, KEY_GAP, KeyLine, KeySlot, Role, bound, key_cap, label, theme};
+
+/// What the line under the map says: the keys that move the map and the one that shows it
+/// whole again. They are not bound in the settings.
+pub const ROAM: &str = "Pan WASD  Zoom wheel or + -  Whole 0";
+
+/// What the line under the facts says while they are taller than their room.
+pub const MORE: &str = "More below: Page Up, Page Down";
+
+/// The line under the map that names the keys that move it, in secondary text.
+pub fn roam() -> impl Bundle {
+    let node = Node {
+        width: percent(100),
+        height: px(Role::Small.line()),
+        flex_shrink: 0.0,
+        ..default()
+    };
+    (node, children![label(ROAM, Role::Small, theme::TEXT_2)])
+}
+
+/// The line under the facts that names the keys that scroll them, hidden until the facts are
+/// taller than their room.
+pub fn pages() -> impl Bundle {
+    let node = Node {
+        display: Display::None,
+        flex_shrink: 0.0,
+        ..default()
+    };
+    let said = label(MORE, Role::Small, theme::TEXT_2);
+    (PageHint, node, children![said])
+}
 
 /// Returns the line of `template` that names the fixed keys `keys`.
 fn fixed<const N: usize>(template: &'static str, keys: [KeyCode; N]) -> KeyLine {

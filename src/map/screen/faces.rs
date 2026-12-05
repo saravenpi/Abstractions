@@ -8,7 +8,7 @@ use super::diagram::tags::you;
 use super::entries::{Entry, Why, entries};
 use super::keys::PIN_KEY;
 use super::source::Source;
-use crate::computer::{Line, Tab, Target, Typing, distance, empty, host, is_moon};
+use crate::computer::{Line, Target, Typing, empty, host, is_moon};
 use crate::map::here;
 use crate::settings::KeyLabels;
 use crate::ui::units::distance_short;
@@ -78,20 +78,20 @@ pub fn short(lines: &[Line], index: usize) -> &str {
 
 /// Returns the face of the row `index` of the board: a star, a planet, a moon or a galaxy, as
 /// a disc of the colour it has on the map when that is known and the course does not lead
-/// there. A planet, a star and a galaxy say how far they are, a moon what it is, since it is
-/// as far as its planet, and the one row the player is at says so instead.
+/// there. A planet, a star and a galaxy say how far they are, with the short unit names so
+/// the name keeps the room, a moon what it is, since it is as far as its planet, and the one
+/// row the player is at says so instead.
 fn row(source: &Source, index: usize) -> Option<Face> {
     let lines = &source.board.lines;
     let line = lines.get(index)?;
     let course = source.course.0.0 == Some(line.target);
     let world = source.board.worlds.get(index).and_then(Option::as_ref);
     let star = source.universe.as_deref();
-    let star = star.filter(|_| source.board.tab == Tab::System);
     let fact = match (you(lines, source.board.here) == Some(index), world) {
         (true, _) => HERE.to_string(),
         (false, Some(moon)) if is_moon(line.target) => moon.record.class.label().to_string(),
         (false, _) if is_moon(line.target) => String::new(),
-        (false, _) => distance(line.distance),
+        (false, _) => distance_short(line.distance),
     };
     Some(Face {
         inset: is_moon(line.target),

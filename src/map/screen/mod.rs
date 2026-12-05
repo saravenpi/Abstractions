@@ -118,6 +118,7 @@ fn output() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         list::show,
         keys::rewind,
         detail::write,
+        keys::paged,
         legend::write,
         chart.chain().run_if(charting),
     )

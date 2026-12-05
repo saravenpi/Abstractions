@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The facts of the map's detail panel no longer show a row cut in half at the bottom. Page Down now brings the first row that did not fit to the top, Page Up goes back a full page, and a row that does not fit whole is hidden until it does. "More below" shows only while a row is waiting below.
 - Bared rock no longer looks like water. The rock a pit, a tunnel wall or a level cut lays bare under the soil is a warm dark grey-brown on every world, where it was a dark blue-grey that read as teal under the sky. Veins still show as bands of their mineral's colour in it. Open rock on the surface is unchanged.
 - Cave lights no longer shine through the rock. Each light of a cave now stops a metre short of the nearest ground, so the ground over a cave and the slopes beside it stay dark at night. A spot under rock too thin for a light to reach 2.5 m has none.
+- A dig the server refuses is undone. When two players dig the last cuts of a patch of ground at once, the one the server refuses no longer keeps a hole that nobody else sees: it fills back in, and the ground matches every other player's again.
+- `abstractions-server import` brings the tunnels and the block and level cuts of a world dug alone. It reads the dug ground file beside the world file, `<world>.ground4.bin`, and takes its craters from there too; a world from before 0.18 without that file still takes its craters from the world file.
 
 ## [0.18.0] - 2026-12-05
 

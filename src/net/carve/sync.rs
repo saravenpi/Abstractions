@@ -1,7 +1,8 @@
 //! What the server knows of the dug ground, region by region: the base of what this machine still has
-//! to send, and where what the server sent is noted so it is never sent back.
+//! to send, where what the server sent is noted so it is never sent back, and the newest cuts this
+//! machine sent, taken back when the server refuses them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use abstractions_net::wire::{CarveOp, Cut, RegionLog};
 use bevy::prelude::*;
@@ -9,7 +10,11 @@ use bevy::prelude::*;
 use super::wire::{from_cut, from_region, to_cut, to_region};
 use crate::universe::BodyId;
 use crate::world::globe::Face;
-use crate::world::vox::{Region, RegionKey, Vox};
+use crate::world::vox::{Op, Region, RegionKey, Vox};
+
+/// Most cuts this machine remembers sending, the newest kept: far more than are on their way to the
+/// server, the only ones it can still refuse.
+const SENT: usize = 1024;
 
 /// What the server knows of the dug ground: how many ops of each region were sent to it or came from
 /// it, craters counted, and the footprint it holds.
@@ -17,6 +22,8 @@ use crate::world::vox::{Region, RegionKey, Vox};
 pub struct CarveSync {
     /// The length of the log and the footprint of each region, as last sent or received.
     known: HashMap<(BodyId, RegionKey), (usize, u64)>,
+    /// The newest cuts this machine sent, oldest first, each with its body and its region.
+    sent: VecDeque<(BodyId, RegionKey, Op)>,
 }
 
 impl CarveSync {
@@ -26,6 +33,7 @@ impl CarveSync {
             ((body, key), (region.ops.len(), region.foot))
         };
         self.known = vox.each().map(known).collect();
+        self.sent.clear();
     }
 
     /// Returns what the server does not know of `vox` yet, in the order to send it, and takes it as
@@ -35,7 +43,12 @@ impl CarveSync {
         for (body, key, region) in vox.each() {
             let seen = self.known.entry((body, key)).or_default();
             let from = seen.0.min(region.ops.len());
-            let cuts = region.ops[from..].iter().copied().filter_map(to_cut);
+            let ops = region.ops[from..].iter().copied();
+            let cuts: Vec<(Op, Cut)> = ops
+                .filter_map(|op| to_cut(op).map(|cut| (op, cut)))
+                .collect();
+            self.sent
+                .extend(cuts.iter().map(|(op, _)| (body, key, *op)));
             let before = out.len();
             let carve = |op| CarveOp {
                 body,
@@ -43,13 +56,33 @@ impl CarveSync {
                 op,
                 foot: region.foot,
             };
-            out.extend(cuts.map(|cut| carve(Some(cut))));
+            out.extend(cuts.into_iter().map(|(_, cut)| carve(Some(cut))));
             if out.len() == before && region.foot != seen.1 {
                 out.push(carve(None));
             }
             *seen = (region.ops.len(), region.foot);
         }
+        let over = self.sent.len().saturating_sub(SENT);
+        self.sent.drain(..over);
         out
+    }
+
+    /// Takes out of `vox` the cuts this machine sent that the server refused, newest first: those the
+    /// caps refuse as the newest cut once what the server relayed before its refusal is written in. The
+    /// ground then holds what the server keeps, and nothing taken out is sent again.
+    pub(super) fn undo(&mut self, vox: &mut Vox) {
+        let mut kept = VecDeque::with_capacity(self.sent.len());
+        while let Some((body, key, op)) = self.sent.pop_back() {
+            if !vox.take_back((body, key), op) {
+                kept.push_front((body, key, op));
+                continue;
+            }
+            if let Some(region) = vox.region(body, key) {
+                self.known
+                    .insert((body, key), (region.ops.len(), region.foot));
+            }
+        }
+        self.sent = kept;
     }
 
     /// Writes the valid cuts of `log`, which the server sent, into `vox` and takes its region as known.

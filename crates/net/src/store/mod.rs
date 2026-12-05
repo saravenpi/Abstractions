@@ -13,6 +13,7 @@
 mod explored;
 mod file;
 mod ground;
+mod ground4;
 mod hunt;
 mod import;
 pub mod place;
@@ -27,6 +28,8 @@ mod file_tests;
 mod ground_tests;
 #[cfg(test)]
 mod home_tests;
+#[cfg(test)]
+mod import_ground_tests;
 #[cfg(test)]
 mod import_tests;
 #[cfg(test)]

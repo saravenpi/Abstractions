@@ -8,6 +8,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use super::World;
+use super::ground4;
 use crate::chest::{Chests, valid_dir, valid_prop};
 use crate::ground::Pile;
 use crate::ids::BodyId;
@@ -28,7 +29,7 @@ struct GamePlace {
 /// Terrain crater stamp shape read from a single-player world file (`DigStamp`).
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
-struct ImportDig {
+pub(super) struct ImportDig {
     /// Planet where the crater was dug (accepts `planet` or `body` in TOML).
     #[serde(alias = "body")]
     planet: BodyId,
@@ -132,8 +133,10 @@ fn import_chests(raw: Chests) -> Chests {
 }
 
 /// Returns the server world held in the game's world file at `path`, with the things on its
-/// ground, felled trees, digs, and chests. The atlas comes back as TOML text, or empty when the
-/// file has none, so the first player builds a new one.
+/// ground, felled trees, digs, dug regions, and chests. The crater stamps and the dug regions come
+/// from the dug ground file beside it when there is one, else the stamps come from the world file.
+/// The atlas comes back as TOML text, or empty when the file has none, so the first player builds a
+/// new one.
 pub fn import(path: &Path) -> io::Result<World> {
     let text = fs::read_to_string(path)?;
     let game: GameWorld =
@@ -143,6 +146,10 @@ pub fn import(path: &Path) -> io::Result<World> {
         None => String::new(),
     };
     let save_body = game.place.map_or_else(BodyId::default, |p| p.body);
+    let (digs, regions) = match ground4::read(path)? {
+        Some(ground) => ground.split(),
+        None => (game.digs, Vec::new()),
+    };
     Ok(World {
         name: game.name.unwrap_or_else(|| World::default().name),
         seed: game.seed,
@@ -153,7 +160,8 @@ pub fn import(path: &Path) -> io::Result<World> {
         ground: game.ground.lying,
         chests: import_chests(game.chests),
         trees: import_trees(game.felled, save_body),
-        digs: import_digs(game.digs),
+        digs: import_digs(digs),
+        regions,
         ..World::default()
     })
 }

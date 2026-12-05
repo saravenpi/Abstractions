@@ -168,7 +168,7 @@ fn pick_floor(world: &mut World, Pit { shaft, side, .. }: Pit, held: u32) {
 }
 
 /// Returns a hand holding a flint pickaxe.
-fn pickaxe() -> Held {
+pub fn pickaxe() -> Held {
     let form = form_of(Figure::Pickaxe).expect("a catalogue tool");
     let build = form.build(Mineral::Flint).expect("the tool builds");
     Held(Some(Hold {

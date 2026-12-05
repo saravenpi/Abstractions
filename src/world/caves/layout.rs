@@ -126,8 +126,14 @@ pub(super) fn step_node(
 }
 
 /// Extends `spine` from the mouth through the tunnel of `shape`, turning `yaw` as it goes, until the
-/// ground over it grows too thin. Returns the last yaw.
-fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<SpineNode>) -> f32 {
+/// ground over it grows too thin, from the first ring after the mouth on: a ring squashed under thin
+/// ground is never kept. Returns the last yaw.
+pub(super) fn tunnel(
+    view: &Terrain,
+    portal: &CavePortal,
+    shape: &Shape,
+    spine: &mut Vec<SpineNode>,
+) -> f32 {
     let mut rng = Rng::new(child(portal.seed, 0x51A));
     let mut yaw = best_yaw(view, portal);
     spine.push(first_node(view, portal, yaw));
@@ -149,7 +155,7 @@ fn tunnel(view: &Terrain, portal: &CavePortal, shape: &Shape, spine: &mut Vec<Sp
             (yaw, shape.stride, rx, ry),
             slope,
         );
-        if k >= 2 && thin(view, portal, next) {
+        if thin(view, portal, next) {
             break;
         }
         spine.push(next);
@@ -167,7 +173,7 @@ fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
 
 /// Extends `spine` with the chamber of `shape`, swelling and closing again along `yaw`, and returns
 /// the half-width it was meant to reach: a chamber cut short under thin ground never reaches it.
-fn chamber(
+pub(super) fn chamber(
     view: &Terrain,
     portal: &CavePortal,
     shape: &Shape,

@@ -71,7 +71,7 @@ impl Tour {
 
 /// Returns whether the stage `name` of `group` runs: `core` stages always do, the others when `PROBE_STAGES`
 /// names their group (all groups but `zoo`, `postcards`, `long`, `perf`, `dust`, `reflect`, `stones`,
-/// `far-bodies` and `dig` when it is empty or `all`), unless `SMOKE_ONLY` leaves the stage out or `SMOKE_SKIP` lists it.
+/// `far-bodies`, `dig` and `cave` when it is empty or `all`), unless `SMOKE_ONLY` leaves the stage out or `SMOKE_SKIP` lists it.
 fn wanted(group: &str, name: &str) -> bool {
     let list = std::env::var("PROBE_STAGES").unwrap_or_default();
     let groups = |g: &str| list.split(',').any(|x| x == g);
@@ -87,6 +87,7 @@ fn wanted(group: &str, name: &str) -> bool {
                 | "stones"
                 | "far-bodies"
                 | "dig"
+                | "cave"
         )
     };
     let by_group =

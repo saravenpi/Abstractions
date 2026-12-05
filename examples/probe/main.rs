@@ -31,6 +31,9 @@
 //!   the `playmoves` module).
 //!   `dig`, run only when named, carves a shaft and a tunnel under a roof beside the robot, digs the floor of the shaft with
 //!   the pick, and shoots the seam with the height field from 5 m (see the `playdig` module).
+//!   `cave`, run only when named, walks the nearest cave: its mouth from outside, its tunnel, its chamber, a
+//!   crystal node from two sides, an ore node, a pick blow at the cave wall and the cave at night (see the
+//!   `playcave` module; `PROBE_CAVE=<n>` walks the cave after the `n` nearest).
 //!   The title, loading, boot and wake stages always run.
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
@@ -169,6 +172,7 @@ mod play;
 mod playbook;
 mod playboss;
 mod playcarve;
+mod playcave;
 mod playdig;
 mod playfar;
 mod playfeel;
@@ -250,6 +254,7 @@ use play::*;
 use playbook::*;
 use playboss::*;
 use playcarve::*;
+use playcave::*;
 use playdig::*;
 use playfar::*;
 use playfeel::*;

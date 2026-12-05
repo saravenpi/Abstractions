@@ -103,7 +103,7 @@ pub fn take_ready(
     out
 }
 
-/// Returns one tiny triangle with the vertex layout of every cave mesh, positions, normals and
+/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals and
 /// colours, for the pipeline warm-up.
 pub fn speck() -> Mesh {
     Mesh::new(

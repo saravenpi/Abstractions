@@ -12,13 +12,6 @@ const LEAST_RUN: f32 = 0.01;
 
 /// Returns the share of the sky level ground sees, from 0 to 1, when it lies `depth` metres under a rim
 /// `near` metres away on one side and `far` metres away on the other: the mean of the two horizons.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the dig tint calls it once it writes the shelter of a dug mesh"
-    )
-)]
 pub fn open_sky(depth: f32, near: f32, far: f32) -> f32 {
     let seen = |run: f32| {
         let rise = depth.max(0.0) / run.max(LEAST_RUN);
@@ -29,13 +22,6 @@ pub fn open_sky(depth: f32, near: f32, far: f32) -> f32 {
 
 /// Returns the share of the sky ground `distance` metres from the centre of a crater of `radius` metres
 /// sees, the crater dug `depth` metres at its centre in the cosine bowl of `digs::map`: 1 outside it.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the dig tint calls it once it writes the shelter of a dug mesh"
-    )
-)]
 pub fn crater_sky(distance: f32, radius: f32, depth: f32) -> f32 {
     if radius <= LEAST_RUN || distance >= radius {
         return 1.0;

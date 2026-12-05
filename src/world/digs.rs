@@ -3,10 +3,13 @@
 mod map;
 mod near;
 mod save;
+mod shelter;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_bedrock;
+#[cfg(test)]
+mod tests_shelter;
 #[cfg(test)]
 mod tests_vein;
 mod tint;

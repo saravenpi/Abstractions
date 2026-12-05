@@ -6,6 +6,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::DigStamp;
+use super::shelter::apply_shelter;
 use super::tint::{apply_colour_tint, vertex_depths};
 use crate::universe::BodyId;
 use crate::world::mesh::{Frame, GRID_POINTS, Span};
@@ -118,11 +119,20 @@ impl Digs {
     }
 
     /// Darkens the vertices of `mesh`, drawn in `frame`, that lie inside dug craters on
-    /// `planet`, the body of `globe`, and tints those that lay a vein bare with its colour.
+    /// `planet`, the body of `globe`, tints those that lay a vein bare with its colour, and writes the
+    /// share of the sky each vertex still sees, so the ground shader lights a pit floor by its walls.
     pub fn tint_mesh(&self, mesh: &mut Mesh, planet: BodyId, frame: &Frame, globe: &Globe) {
-        if let Some(depths) = vertex_depths(&self.0, mesh, planet, frame, globe.radius()) {
-            let vein = Vein::new(globe.record(), globe.seed());
-            apply_colour_tint(mesh, &depths, (frame, &vein));
-        }
+        let Some(depths) = vertex_depths(&self.0, mesh, planet, frame, globe.radius()) else {
+            return;
+        };
+        let vein = Vein::new(globe.record(), globe.seed());
+        apply_colour_tint(mesh, &depths, (frame, &vein));
+        let centre = frame.origin.normalize_or(DVec3::Y);
+        let near: Vec<&DigStamp> = self
+            .0
+            .iter()
+            .filter(|s| s.planet == planet && stamp_near_chunk(centre, s, globe.radius()))
+            .collect();
+        apply_shelter(mesh, &near, frame, globe.radius());
     }
 }

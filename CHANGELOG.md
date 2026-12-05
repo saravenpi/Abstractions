@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Repair at the base is heard and shown. The station hums while it works, its pitch rising as the robot comes back whole, the condition corner says "Repairing, 4 s to whole", and when the robot is whole a chime rises and a "Fully repaired" toast shows.
+- A kill marks the crosshair twice as large and for longer than a blow. An animal under the crosshair but out of the reach of the held tool dims the reticle.
 
 ### Changed
 

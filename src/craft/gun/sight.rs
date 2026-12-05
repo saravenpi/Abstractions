@@ -36,8 +36,9 @@ pub struct Sight<'w, 's> {
 }
 
 impl Sight<'_, '_> {
-    /// Returns the point the view at `from` looking along `look` aims at.
-    pub fn point(&self, view: (Vec3, Vec3)) -> Vec3 {
+    /// Returns the point the view at `from` looking along `look` aims at, for a round leaving
+    /// `muzzle`.
+    pub fn point(&self, view: (Vec3, Vec3), muzzle: Vec3) -> Vec3 {
         let own = self
             .own
             .body()
@@ -47,21 +48,26 @@ impl Sight<'_, '_> {
             let wall = solids.meet(a, b).map(|touch| touch.at);
             let seg = [a, wall.unwrap_or(b)];
             let animal = first(&self.parts, &self.creatures, (seg, seg), 0.0).map(|(_, _, at)| at);
-            let robot = self.robot(seg);
+            let robot = self.robot(seg, (muzzle, view.1));
             let nearer = |x: &Vec3, y: &Vec3| x.distance(a).total_cmp(&y.distance(a));
             animal.into_iter().chain(robot).min_by(nearer).or(wall)
         })
     }
 
     /// Returns the point of `seg` nearest its start that passes by the robot of another player, as
-    /// a round strikes it, if any does.
-    fn robot(&self, seg: [Vec3; 2]) -> Option<Vec3> {
+    /// a round strikes it, if any does: only on a planet the anchor places, as the rounds fly, and
+    /// only ahead of the `muzzle` along `look`, so a robot beside the shooter or behind the camera
+    /// does not hide the target.
+    fn robot(&self, seg: [Vec3; 2], (muzzle, look): (Vec3, Vec3)) -> Option<Vec3> {
+        self.land.0.as_ref()?;
         let remotes = self.remotes.as_deref()?;
+        let ahead = |at: &Vec3| (*at - muzzle).dot(look.normalize_or(Vec3::NEG_Z)) >= AIM_SHORT;
         remotes
             .robots
             .values()
             .filter_map(|track| self.puppets.get(track.puppet?).ok())
             .filter_map(|body| puppet_reach(seg, body.translation()))
+            .filter(ahead)
             .min_by(|x, y| x.distance(seg[0]).total_cmp(&y.distance(seg[0])))
     }
 
@@ -74,24 +80,29 @@ impl Sight<'_, '_> {
             .0
             .as_deref()
             .map_or(Vec3::Y, |anchor| up(anchor, muzzle));
-        launched(muzzle, self.point(view), view, (speed, drop, sky))
+        launched(muzzle, self.point(view, muzzle), view, (speed, drop, sky))
     }
 }
 
 /// Returns the point the view at `from` looking along `look` aims at: the first point `meets`
 /// finds on the ray out to [`AIM_RANGE`], or the far end of the ray.
 pub fn aimed((from, look): (Vec3, Vec3), meets: impl Fn(Vec3, Vec3) -> Option<Vec3>) -> Vec3 {
-    let far = from + look.normalize_or(Vec3::NEG_Z) * AIM_RANGE;
+    let far = far_end((from, look));
     meets(from, far).unwrap_or(far)
+}
+
+/// Returns the far end of the ray of the view at `from` looking along `look`, [`AIM_RANGE`] out:
+/// the one point a ray that meets nothing aims at.
+fn far_end((from, look): (Vec3, Vec3)) -> Vec3 {
+    from + look.normalize_or(Vec3::NEG_Z) * AIM_RANGE
 }
 
 /// Returns the point a round leaving `muzzle` flies to for the `point` the view at `from` looking
 /// along `look` aims at. A point less than [`AIM_SHORT`] ahead of the muzzle, such as a leaf
 /// between the camera and the robot, is passed by: the round then flies to the far end of the ray.
 pub fn target(muzzle: Vec3, point: Vec3, (from, look): (Vec3, Vec3)) -> Vec3 {
-    let look = look.normalize_or(Vec3::NEG_Z);
-    match (point - muzzle).dot(look) < AIM_SHORT {
-        true => from + look * AIM_RANGE,
+    match (point - muzzle).dot(look.normalize_or(Vec3::NEG_Z)) < AIM_SHORT {
+        true => far_end((from, look)),
         false => point,
     }
 }
@@ -123,7 +134,7 @@ pub fn launched(
     air: (f32, f32, Vec3),
 ) -> Vec3 {
     let at = target(muzzle, point, (from, look));
-    match at.distance(from) < AIM_RANGE - 0.01 {
+    match at != far_end((from, look)) {
         true => lofted(muzzle, at, air),
         false => (at - muzzle).normalize_or(Vec3::NEG_Z),
     }

@@ -88,6 +88,8 @@ mod tests_survey;
 #[cfg(test)]
 mod tests_sync;
 #[cfg(test)]
+mod tests_tails;
+#[cfg(test)]
 mod tests_temper;
 #[cfg(test)]
 mod tests_walk;

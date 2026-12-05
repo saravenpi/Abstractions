@@ -1,16 +1,21 @@
 //! Creature collisions against static solids (base, rocks, trees, ships), each other and
 //! standing robots. Runs after `walk` and `wing::clear` inside `Posed`, before `bulk_up`.
 
+pub(in crate::fauna) mod actor;
 pub(in crate::fauna) mod math;
+pub(in crate::fauna) mod pair;
 mod shift;
 mod solid;
+mod tune;
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::math::{DVec3, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
-use self::math::{Actor, Parts, SOLID_NEAR, push_from_robot, separate_pair, strip_inward};
+use self::actor::Actor;
+use self::math::{Parts, SOLID_NEAR, push_from_robot, strip_inward};
+use self::pair::settle;
 use self::shift::apply_shift;
 use super::attack::Drawn;
 use super::beast::{Beast, Part};
@@ -119,24 +124,13 @@ fn gather(surround: &Surround, beasts: &Beasts, species: &[Species], scratch: &m
     }
 }
 
-/// Accumulates mass-weighted separation between overlapping creatures and removes closing speed.
+/// Settles overlapping creatures apart, trunks and tails, mass-weighted, and removes their closing speed.
 fn separate_beasts(scratch: &mut Scratch, beasts: &mut Beasts) {
-    let count = scratch.actors.len();
-    for i in 0..count {
-        for j in (i + 1)..count {
-            let Some((pa, pb)) = separate_pair(&scratch.actors[i], &scratch.actors[j]) else {
-                continue;
-            };
-            scratch.actors[i].shift += pa;
-            scratch.actors[j].shift += pb;
-            if let Ok((_, mut ba)) = beasts.get_mut(scratch.actors[i].entity) {
-                strip_inward(&mut ba.motion.root.vel.at, pa);
-            }
-            if let Ok((_, mut bb)) = beasts.get_mut(scratch.actors[j].entity) {
-                strip_inward(&mut bb.motion.root.vel.at, pb);
-            }
+    settle(&mut scratch.actors, |entity, push| {
+        if let Ok((_, mut beast)) = beasts.get_mut(entity) {
+            strip_inward(&mut beast.motion.root.vel.at, push);
         }
-    }
+    });
 }
 
 /// Accumulates creature separation against all standing local and remote robots.

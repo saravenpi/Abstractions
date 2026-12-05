@@ -10,8 +10,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use self::aim::{aim, pace};
-use super::bulk::capsule;
 use super::cave::floor_or;
+use super::collide::actor::axis;
 use super::herds::{Herds, Land};
 use super::steer::Pace;
 use super::sync::RemoteFauna;
@@ -153,9 +153,9 @@ fn gather(scratch: &mut Scratch, w: &mut Walk, land: Land, robot: DVec3) {
     scratch.minds.house = house(w);
     for (beast, _, _) in &w.beasts {
         let species = land.life.species.get(usize::from(beast.index));
-        let radius = species.map_or(0.2, |s| capsule(s.body.length, s.body.height).0);
         let here = beast.spot.planet(beast.motion.root.at);
-        scratch.minds.bodies.push((beast.lead.key(), here, radius));
+        let (ends, radius) = species.map_or(((here, here), 0.2), |s| axis(beast, s));
+        scratch.minds.bodies.push((beast.lead.key(), ends, radius));
         let (Lead::Herd { id, .. }, None) = (beast.lead, beast.cave) else {
             continue;
         };

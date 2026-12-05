@@ -107,11 +107,8 @@ fn a_herd_stays_together_round_a_rock() {
         let all: Vec<_> = herd
             .iter()
             .map(|l| {
-                (
-                    l.beast.lead.key(),
-                    l.beast.spot.planet(l.beast.motion.root.at),
-                    0.3,
-                )
+                let at = l.beast.spot.planet(l.beast.motion.root.at);
+                (l.beast.lead.key(), (at, at), 0.3)
             })
             .collect();
         for (k, lab) in herd.iter_mut().enumerate() {

@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 - The quests go on past orbit: 27 steps where there were 18. After the first orbit they ask you to open the map, set a course from the ship, land and walk on another planet or a moon, and fly home; then to make armour, a chest, a backpack, a firearm and the iron pickaxe. A step already met is passed over and X still skips one. The journey has one more achievement, Off-world, for a walk on any world that is not home. The toast of the last step says "Quests done. The Achievements of your journey have more."
 - The Charge Beam shows on the recipe list as a goal once you know the copper pickaxe. It is the one recipe the home planet cannot make: its row says "Learn it: carry cryolite", and the hint of the cryolite says it is not on this world and lies under ice worlds. Before, the recipe stayed hidden until you carried cryolite, so nothing said it existed.
+- A hard landing toasts "Hard landing" and no longer adds "Ship frame at N%": nothing in the game reads that number or repairs it.
 
 ### Fixed
 

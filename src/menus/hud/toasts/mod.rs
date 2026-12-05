@@ -23,6 +23,8 @@ mod stack;
 #[cfg(test)]
 mod tests_feed;
 #[cfg(test)]
+mod tests_landing;
+#[cfg(test)]
 mod tests_place;
 #[cfg(test)]
 mod tests_recipes;

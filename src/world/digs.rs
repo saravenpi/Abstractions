@@ -6,8 +6,11 @@ mod save;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_bedrock;
+#[cfg(test)]
 mod tests_vein;
 mod tint;
+mod tune;
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -15,7 +18,7 @@ use serde::{Deserialize, Serialize};
 pub use self::map::{Digs, MAX_DIG_DEPTH, MAX_DIG_STAMPS};
 pub use self::near::crater_depth;
 pub use self::save::{load, store};
-pub use self::tint::{crater, veined};
+pub use self::tint::{bedrock, crater, veined};
 use crate::universe::BodyId;
 
 /// Default crater radius carved per dig stroke, in metres.

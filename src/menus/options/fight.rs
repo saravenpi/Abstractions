@@ -14,6 +14,7 @@ pub fn step(play: &mut Gameplay, field: Field, dir: i32) {
         Field::Outline => play.outline = play.outline.moved(dir),
         Field::HitIndicators => play.hit_indicators = play.hit_indicators.moved(dir),
         Field::QuestTracker => play.quest_tracker = !play.quest_tracker,
+        Field::DebugLog => play.debug_log = !play.debug_log,
         _ => {}
     }
 }
@@ -27,6 +28,7 @@ pub fn display(play: &Gameplay, field: Field) -> Option<&'static str> {
         Field::Outline => Some(play.outline.label()),
         Field::HitIndicators => Some(play.hit_indicators.label()),
         Field::QuestTracker => Some(["Off", "On"][usize::from(play.quest_tracker)]),
+        Field::DebugLog => Some(["Off", "On"][usize::from(play.debug_log)]),
         _ => None,
     }
 }

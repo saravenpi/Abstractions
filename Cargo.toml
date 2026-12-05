@@ -19,6 +19,7 @@ version = "0.18.0"
 default = []
 dev = ["bevy/dynamic_linking", "bevy/file_watcher", "bevy/debug"]
 hot = ["bevy/hotpatching", "bevy/file_watcher", "bevy/debug"]
+trace = ["bevy/trace_tracy"]
 
 [dependencies]
 bevy = { version = "0.20.1", default-features = false, features = [

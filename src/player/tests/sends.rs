@@ -10,12 +10,20 @@ use crate::settings::{Persistent, Settings};
 use crate::sim::{Intent, IntentOf};
 use crate::view::{Heading, ViewMode, ViewPrefs};
 
-/// Runs the sending of the intents once in `world` and returns what was sent.
-fn sent(world: &mut World) -> Vec<Intent> {
+/// Runs the sending of the intents once in `world`, with the keys the player's while `control`,
+/// and returns what was sent.
+fn sent_in(world: &mut World, control: bool) -> Vec<Intent> {
     world.resource_mut::<Messages<IntentOf>>().clear();
-    world.run_system_once(send).expect("the intents are sent");
+    world
+        .run_system_once_with(send, control)
+        .expect("the intents are sent");
     let mut out = world.resource_mut::<Messages<IntentOf>>();
     out.drain().map(|message| message.intent).collect()
+}
+
+/// Runs the sending of the intents once in `world` with the keys the player's.
+fn sent(world: &mut World) -> Vec<Intent> {
+    sent_in(world, true)
 }
 
 /// Returns a gliding world whose player looks from the eyes.
@@ -61,5 +69,31 @@ fn the_look_is_the_view_and_the_steer_and_yaw_keys_are_sent() {
     assert!(
         held.contains(&Intent::Steer) && held.contains(&Intent::Yaw(1.0)),
         "{held:?}"
+    );
+}
+
+/// While a screen or a text entry has the keys, a held walk key, turn key and steer button send
+/// nothing: the body stands still and does not steer.
+#[test]
+fn held_keys_send_nothing_out_of_control() {
+    let mut world = first_person();
+    world.init_resource::<Messages<IntentOf>>();
+    let keys = world.resource::<Persistent<Settings>>().controls.keys;
+    let mut held = world.resource_mut::<ButtonInput<KeyCode>>();
+    held.press(keys.forward);
+    held.press(keys.ship.turn_right);
+    world
+        .resource_mut::<ButtonInput<MouseButton>>()
+        .press(STEER);
+    let still = sent_in(&mut world, false);
+    let moves = |intent: &Intent| match intent {
+        Intent::Move { forward, strafe } => *forward != 0.0 || *strafe != 0.0,
+        Intent::Steer | Intent::Yaw(_) => true,
+        _ => false,
+    };
+    assert!(!still.iter().any(moves), "{still:?}");
+    assert!(
+        sent(&mut world).iter().any(moves),
+        "the keys move in control"
     );
 }

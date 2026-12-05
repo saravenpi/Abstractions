@@ -6,14 +6,14 @@
 use bevy::prelude::*;
 
 use super::order::{achievements, len};
-use super::shape::{row, tile};
+use super::shape::{pill, row, tile};
 use super::words::{count, node_words, so_far, step_words};
 use super::{List, View};
 use crate::journey::node::{Branch, Node as Achievement, Standing};
 use crate::journey::progress::Progress;
 use crate::journey::{quest, tree};
 use crate::ui::{
-    Icon, Reveal, Role, Selected, Tone, action, caps, empty_state, frame, label, meter, text, theme,
+    Icon, Reveal, Role, Selected, Tone, caps, empty_state, frame, label, meter, text, theme,
 };
 
 /// Marks a row of the list: a click chooses the entry at this place of the open list.
@@ -24,15 +24,10 @@ pub struct Entry(pub usize);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tab(pub List);
 
-/// The tabs, each with its icon, its name and the key that opens it.
-const TABS: [(List, Icon, &str, KeyCode); 2] = [
-    (List::Quests, Icon::Route, "Quests", KeyCode::ArrowLeft),
-    (
-        List::Achievements,
-        Icon::Star,
-        "Achievements",
-        KeyCode::ArrowRight,
-    ),
+/// The tabs, each with its icon and its name. The arrows left and right open them too.
+const TABS: [(List, Icon, &str); 2] = [
+    (List::Quests, Icon::Route, "Quests"),
+    (List::Achievements, Icon::Star, "Achievements"),
 ];
 
 /// Writes the tabs, the one of the `open` list chosen.
@@ -46,9 +41,9 @@ pub fn tabs(parent: &mut ChildSpawnerCommands, open: List) {
         ..default()
     };
     parent.spawn(bar).with_children(|bar| {
-        for (list, symbol, words, key) in TABS {
-            let pill = action(symbol, words, key, Tone::Plain);
-            bar.spawn((Tab(list), Selected(list == open), pill));
+        for (list, symbol, words) in TABS {
+            let tab = pill(symbol, words, Tone::Plain);
+            bar.spawn((Tab(list), Selected(list == open), tab));
         }
     });
 }

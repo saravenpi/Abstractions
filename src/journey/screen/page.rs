@@ -1,16 +1,15 @@
 //! The page of the journey, on the skeleton every full screen shares: the title and the count
 //! of the tree in the heading; the goal across the top of the content, the shelf and the panel
-//! under it; the close action and the legend of the keys in the footer. Only the list of the
-//! shelf and the middle of the panel scroll, each under the pointer only. `paint` fills the
-//! holders.
+//! under it; the close action in the footer, with no legend of keys: every action is a button,
+//! and the full list of keys is in Options, Controls. Only the list of the shelf and the middle
+//! of the panel scroll, each under the pointer only. `paint` fills the holders.
 
 use bevy::prelude::*;
 
 use super::Journey;
 use super::shape::{PANEL, SHELF, glass_column};
 use crate::ui::{
-    HINT_GAP, KeyLine, KeySlot, Legend, back, bound, key_hint, page, page_body, page_foot,
-    page_head, page_status, page_title, scroll_area, theme,
+    back, page, page_body, page_foot, page_head, page_status, page_title, scroll_area, theme,
 };
 
 /// What a holder of the page shows. `paint` fills each again when the view or the journey
@@ -110,25 +109,6 @@ fn columns() -> impl Bundle {
     (node, children![shelf(), panel()])
 }
 
-/// The legend of the keys of the screen. The key that closes follows its binding.
-fn legend() -> impl Bundle {
-    let row = Node {
-        align_items: AlignItems::Center,
-        flex_wrap: FlexWrap::Wrap,
-        column_gap: px(HINT_GAP),
-        row_gap: px(theme::S1),
-        ..default()
-    };
-    let choose: [KeySlot; 2] = [KeyCode::ArrowUp.into(), KeyCode::ArrowDown.into()];
-    let switch: [KeySlot; 2] = [KeyCode::ArrowLeft.into(), KeyCode::ArrowRight.into()];
-    let pairs = children![
-        key_hint("Choose", KeyLine::new("{} {}", choose)),
-        key_hint("Switch list", KeyLine::new("{} {}", switch)),
-        key_hint("Close", KeyLine::new("{}", [bound(|keys| keys.journey)])),
-    ];
-    (Legend, row, pairs)
-}
-
 /// Spawns the page, empty until `paint` fills its holders.
 pub fn spawn(commands: &mut Commands) {
     let head = page_head(children![page_title("Journey"), (Tally, page_status(""))]);
@@ -136,6 +116,6 @@ pub fn spawn(commands: &mut Commands) {
         page_body(FlexDirection::Column),
         children![goal(), columns()],
     );
-    let foot = page_foot(children![(Close, back("Close")), legend()]);
+    let foot = page_foot(children![(Close, back("Close"))]);
     commands.spawn((DespawnOnExit(Journey::Open), page(head, body, foot)));
 }

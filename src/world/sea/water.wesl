@@ -415,7 +415,7 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
             let shade = floor((1.0 - exp(-depth * 0.5)) * 6.0 + 0.5) / 6.0;
             let body = mix(water.shallow.rgb, water.deep.rgb, shade) * (light + vec3<f32>(water.shallow.w));
 
-            let ndv = max(dot(n, v), 0.0);
+            let ndv = saturate(dot(n, v));
             let fresnel = (WATER_F0 + (1.0 - WATER_F0) * pow(1.0 - ndv, 5.0)) * water.deep.w;
             let r = reflect(-v, n);
             var sky = sky_color(dot(r, up)) * time.z;

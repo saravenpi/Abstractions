@@ -66,6 +66,9 @@ fn layouts() -> Vec<Vec2> {
     windows.into_iter().flat_map(sized).collect()
 }
 
+/// The guide names at most three keys, by the owner's rule of 2026-12-05.
+const _: () = assert!(HINTS.len() <= 3);
+
 /// At every window and interface size the header, the rows of the list and the footer stack
 /// inside the height, the list and the card sit side by side, the key hints fit one line, and
 /// the name and the subtitle of the card, which never scroll, leave its facts at least ten rows.
@@ -75,7 +78,7 @@ fn the_guide_fits_every_interface_size() {
         let chars = (words.chars().count() + key.chars().count()) as f32;
         chars * Role::Small.glyph() + KEY_GAP
     };
-    let legend = HINTS.iter().copied().map(hint).sum::<f32>() + 3.0 * HINT_GAP;
+    let legend = HINTS.iter().copied().map(hint).sum::<f32>() + (HINTS.len() - 1) as f32 * HINT_GAP;
     let sizes = layouts();
     assert!(sizes.contains(&Vec2::new(960.0, 540.0)));
     for window in sizes {

@@ -76,10 +76,10 @@ fn what_go_says_fits_three_lines() {
     }
 }
 
-/// Every action of the panel has a key to show on its button: the Go key of the settings, or
-/// a key of its own.
+/// Every action of the panel still answers to a key, the Go key of the settings or a key of its
+/// own, though its button shows none: the keys are listed in Options, Controls.
 #[test]
-fn every_action_has_a_key() {
+fn every_action_keeps_its_key() {
     let acts = [
         Act::Open,
         Act::Go,

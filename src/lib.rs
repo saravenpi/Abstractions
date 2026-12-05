@@ -8,6 +8,7 @@ pub mod companion;
 pub mod computer;
 pub mod condition;
 pub mod craft;
+pub mod debug;
 pub mod effects;
 pub mod fauna;
 pub mod gear;
@@ -92,7 +93,7 @@ fn later_modules(app: &mut App) {
         net::driver::plugin,
         craft::plugin,
     ))
-    .add_plugins(map::plugin)
+    .add_plugins((map::plugin, debug::plugin))
     .insert_resource(view::Enabled(true));
 }
 
@@ -108,10 +109,11 @@ impl Plugin for AppPlugin {
                 ..default()
             })
             .set(bevy::log::LogPlugin {
-                filter: format!(
-                    "{},bevy_ecs::system::system=error",
-                    bevy::log::DEFAULT_FILTER
-                ),
+                filter: debug::filter(debug::debugging(
+                    saved.gameplay.debug_log,
+                    std::env::var("ABSTRACTIONS_LOG").ok().as_deref(),
+                )),
+                custom_layer: debug::layer,
                 ..default()
             });
         app.insert_resource(saved)

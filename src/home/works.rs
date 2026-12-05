@@ -15,6 +15,7 @@ use super::fixture::Fixture;
 use super::glow::{GLOWS, Glow, Mood};
 use super::plan::{Plan, plan};
 use super::soup::Soup;
+use super::tune::PANE_GLOW;
 use crate::render::Warm;
 use crate::universe::Universe;
 use crate::world::{Globe, Planet};
@@ -78,11 +79,14 @@ fn metal() -> StandardMaterial {
     }
 }
 
-/// Returns the material of the panes: clear glass, all but neutral so the warm light of the rooms
-/// shows through it at night, which the eye and the light of the sun pass through.
-fn pane() -> StandardMaterial {
+/// Returns the material of the panes: clear glass, all but neutral, which the eye and the light of
+/// the sun pass through, glowing with the warm light of the rooms by [`PANE_GLOW`], unexposed as the
+/// lamps are, so it shows most at night.
+pub(super) fn pane() -> StandardMaterial {
+    let room = Glow::Room.color(Mood::default()).to_linear() * PANE_GLOW;
     StandardMaterial {
         base_color: Color::srgba(0.8, 0.82, 0.84, 0.14),
+        emissive: room.with_alpha(0.0),
         alpha_mode: AlphaMode::Blend,
         perceptual_roughness: 0.08,
         reflectance: 0.2,

@@ -1,5 +1,5 @@
 //! The frame of the map screen: a bar of tabs over three columns, the list of the level, the
-//! square map and the detail panel, and one line of keys under them. Each part is spawned
+//! map and the detail panel, and one quiet line of keys under them. Each part is spawned
 //! empty here and filled by its own module. All three panels are opaque enough to read on
 //! any game picture behind them: the thin rings and names of a diagram need the dark as much
 //! as the facts do.
@@ -8,18 +8,15 @@ use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 use bevy::window::PrimaryWindow;
 
+use super::cover::{field_node, info};
 use super::desk::Scope;
 use super::diagram::diagram_layer;
 use super::keys::Facts;
-use super::legend::{pages, roam};
 use super::measure::{BAR, DETAIL, GAP, KEYS, LIST, REFERENCE, measure};
 use super::search::search_box;
 use crate::computer::Computer;
-use crate::map::ruler::scale;
-use crate::map::{caption, coords, pin_layer, planet_layer, veil};
-use crate::ui::{
-    Blurred, KeyWords, Overlay, Role, column, label, scroll_area, spacer, text, theme,
-};
+use crate::map::{pin_layer, planet_layer, veil};
+use crate::ui::{Blurred, KeyWords, Overlay, Role, column, label, scroll_area, text, theme};
 
 /// Marks the root of the map screen.
 #[derive(Component)]
@@ -33,7 +30,8 @@ pub struct Columns;
 #[derive(Component)]
 pub struct Area;
 
-/// Marks the square map, which says where the pointer is on it.
+/// Marks the map, which says where the pointer is on it: the square of a chart, or the whole
+/// panel on a planet.
 #[derive(Component)]
 pub struct Field;
 
@@ -94,50 +92,35 @@ fn list() -> impl Bundle {
     )
 }
 
-/// The square map: the diagram of a chart, the flat map of a planet and its markers, cut at
-/// its edge, under the veil that fades one level into the next.
+/// The map: the diagram of a chart, the flat map of a planet and its markers, cut at its
+/// edge, under the veil that fades one level into the next. It opens as the square of a chart
+/// and [`super::cover::lay`] lays it for the level.
 fn field() -> impl Bundle {
-    let side = px(measure(REFERENCE).map);
-    let node = Node {
-        width: side,
-        height: side,
-        flex_shrink: 0.0,
-        overflow: Overflow::clip(),
-        ..default()
-    };
+    let fit = measure(REFERENCE);
+    let node = field_node(false, fit.map, fit.view());
     let layers = children![planet_layer(), diagram_layer(), pin_layer(), veil()];
     (Field, RelativeCursorPosition::default(), node, layers)
 }
 
-/// The panel of the map: the square map and, under it, one line that says what is under the
-/// pointer and the scale, then the keys that move the map. Nothing is written over the
-/// picture.
+/// The panel of the map: the map and the box of its words, under the square of a chart or
+/// over the bottom edge of the flat map of a planet.
 fn area() -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
         row_gap: px(theme::S2),
         ..panel(measure(REFERENCE).area)
     };
-    let line = Node {
-        width: percent(100),
-        height: px(Role::Small.line()),
-        column_gap: px(theme::S3),
-        overflow: Overflow::clip(),
-        ..default()
-    };
-    let status = (line, children![caption(), coords(), spacer(), scale()]);
     (
         Area,
         RelativeCursorPosition::default(),
         node,
         BackgroundColor(theme::PANEL),
-        children![field(), status, roam()],
+        children![field(), info()],
     )
 }
 
 /// The detail panel: the name of the thing selected as its title, one line under it, its
-/// facts, which scroll, the keys that scroll them while there is more to read, and its
-/// buttons over the sentence that says what Go does.
+/// facts, which scroll, and its buttons over the sentence that says what Go does.
 fn detail() -> impl Bundle {
     let facts = (FactsBody, column(percent(100), theme::S2));
     let facts = (Facts, children![facts]);
@@ -156,7 +139,7 @@ fn detail() -> impl Bundle {
     (
         panel(DETAIL),
         BackgroundColor(theme::PANEL),
-        children![title, under, scroll_area(facts), pages(), deeds, sentence],
+        children![title, under, scroll_area(facts), deeds, sentence],
     )
 }
 
@@ -197,22 +180,22 @@ pub(super) fn spawn(mut commands: Commands) {
     ));
 }
 
-/// The nodes the window sizes: the columns, the panel of the map and the square map.
+/// The nodes the window sizes: the columns and the panel of the map.
 type Sized<'w, 's> = (
-    Query<'w, 's, &'static mut Node, (With<Columns>, Without<Area>, Without<Field>)>,
-    Query<'w, 's, &'static mut Node, (With<Area>, Without<Field>)>,
-    Query<'w, 's, &'static mut Node, With<Field>>,
+    Query<'w, 's, &'static mut Node, (With<Columns>, Without<Area>)>,
+    Query<'w, 's, &'static mut Node, With<Area>>,
 );
 
-/// Sizes the columns and the square map for the window, when the window or the interface
-/// scale changed or the screen was just spawned. The window is measured in logical pixels of
-/// the interface: its size over the interface scale. Without a window, as in a test, the
-/// reference one is assumed.
+/// Sizes the columns and the panel of the map for the window, and notes the sizes of the
+/// square of a chart and of the flat map of a planet, which [`super::cover::lay`] lays, when
+/// the window or the interface scale changed or the screen was just spawned. The window is
+/// measured in logical pixels of the interface: its size over the interface scale. Without a
+/// window, as in a test, the reference one is assumed.
 pub(super) fn fit(
     windows: Query<&Window, With<PrimaryWindow>>,
     fresh: Query<(), Added<Screen>>,
     scale: Option<Res<UiScale>>,
-    (mut columns, mut areas, mut fields): Sized,
+    (mut columns, mut areas): Sized,
     (mut scope, mut last): (ResMut<Scope>, Local<Option<Vec2>>),
 ) {
     let scale = scale.map_or(1.0, |scale| scale.0).max(f32::EPSILON);
@@ -229,8 +212,5 @@ pub(super) fn fit(
     for mut node in &mut areas {
         node.width = px(fit.area);
     }
-    for mut node in &mut fields {
-        (node.width, node.height) = (px(fit.map), px(fit.map));
-    }
-    scope.side = fit.map;
+    (scope.side, scope.view) = (fit.map, fit.view());
 }

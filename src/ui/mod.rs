@@ -102,6 +102,7 @@ mod theme_tests;
 mod tile;
 mod toast;
 mod tooltip;
+mod typing;
 pub mod units;
 mod widgets;
 
@@ -109,7 +110,7 @@ pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
 #[cfg(test)]
 pub use baseline_rig::off_baseline;
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
-pub use chrome::{action, back, heading, notice, strip};
+pub use chrome::{action, action_no_key, back, heading, notice, strip};
 pub use focus::{Stops, move_focus, walk};
 pub use glass::{glass, glass_card};
 pub use icon::{ICON_FONT, Icon, icon, icon_sized, icon_slot, picture};
@@ -117,8 +118,7 @@ pub use item::{entry, frame, item, item_with, link, step_button};
 pub use key_line::{KeyLine, KeySlot, bound};
 pub use keycap::{KeyName, KeyWords, key_face, key_words, mark, spell};
 pub use keys::{HINT_GAP, HintLabel, KEY_GAP, Legend, footer, hints, key_cap, key_hint, legend};
-pub use kit::button::pill_button;
-pub use kit::button::{button, button_large, icon_button, key_button};
+pub use kit::button::{button, button_large, icon_button, key_button, pointer_button};
 pub use kit::choice::{Choice, ChoiceOption, TabRow, choice, tabs};
 pub use kit::dialog::keys as dialog_keys;
 pub use kit::dialog::{Answer, Answered, Dialog, Question, dialog, dialog_open};
@@ -161,6 +161,7 @@ pub use text::{Paint, label, text};
 pub use tile::{Tile, card};
 pub use toast::{Toast, Weight};
 pub use tooltip::{NoTips, Tip, TipText};
+pub use typing::{Entry, Typing, typing};
 pub use widgets::{Overlay, caps, column, panel, root, root_on, yielding};
 
 use bevy::input_focus::InputFocus;
@@ -189,7 +190,8 @@ fn overlay(app: &mut App) {
 /// Registers the UI camera, the fonts, the backdrop, the widget looks and the interface sounds.
 pub(super) fn plugin(app: &mut App) {
     overlay(app);
-    app.add_plugins((backdrop::plugin, shade::plugin, kit::plugin))
+    app.init_resource::<Typing>()
+        .add_plugins((backdrop::plugin, shade::plugin, kit::plugin))
         .add_message::<Toast>()
         .add_observer(sound::activated)
         .add_systems(

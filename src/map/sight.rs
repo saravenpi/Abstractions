@@ -6,7 +6,8 @@
 //!
 //! Chart points run as on the charts of the board computer: -1 to 1 across with north up, the
 //! flat map filling the middle half. Pixels are counted from the top left corner of the map,
-//! which is `SIZE` pixels wide and high.
+//! which is `SIZE` pixels high and as wide as its shape asks: the map covers its whole panel,
+//! and a wider panel shows more of the turn of longitude, not a larger planet.
 
 use bevy::math::{DVec2, Vec2};
 
@@ -22,6 +23,8 @@ pub struct Sight {
     pub zoom: f32,
     /// The chart point drawn in the middle of the map.
     pub centre: DVec2,
+    /// How many times wider than high the map is.
+    pub wide: f32,
 }
 
 impl Default for Sight {
@@ -30,25 +33,40 @@ impl Default for Sight {
         Sight {
             zoom: 1.0,
             centre: DVec2::ZERO,
+            wide: 1.0,
         }
     }
 }
 
 impl Sight {
+    /// Returns the size of the map in its pixels: `SIZE` high and [`Sight::wide`] times that
+    /// wide.
+    pub fn frame(self) -> Vec2 {
+        Vec2::new(SIZE * self.wide, SIZE)
+    }
+
+    /// Returns `pixel` of the map as a share of the size of the map, in percent on each axis.
+    pub fn percent(self, pixel: Vec2) -> Vec2 {
+        pixel / self.frame() * 100.0
+    }
+
     /// Returns the pixel the chart point `at` is drawn at, from its gap to the centre in f64.
     pub fn to_map(self, at: DVec2) -> Vec2 {
         let seen = (at - self.centre) * f64::from(self.zoom);
-        ((DVec2::new(seen.x, -seen.y) * 0.5 + 0.5) * f64::from(SIZE)).as_vec2()
+        let middle = self.frame().as_dvec2() * 0.5;
+        (DVec2::new(seen.x, -seen.y) * 0.5 * f64::from(SIZE) + middle).as_vec2()
     }
 
     /// Returns the chart point drawn at `pixel`.
     pub fn to_chart(self, pixel: Vec2) -> DVec2 {
-        let seen = (pixel.as_dvec2() / f64::from(SIZE) - 0.5) * 2.0;
+        let middle = self.frame().as_dvec2() * 0.5;
+        let seen = (pixel.as_dvec2() - middle) / f64::from(SIZE) * 2.0;
         DVec2::new(seen.x, -seen.y) / f64::from(self.zoom) + self.centre
     }
 
     /// Returns the sight `share` of the way to `goal`: the zoom by ratio, so each step looks the
-    /// same size, and the centre in a straight line. Close enough, it is the goal itself.
+    /// same size, and the centre in a straight line. It takes the shape of the goal. Close
+    /// enough, it is the goal itself.
     pub fn toward(self, goal: Sight, share: f32) -> Sight {
         let zoom = self.zoom * (goal.zoom / self.zoom).powf(share);
         let centre = self.centre.lerp(goal.centre, f64::from(share));
@@ -56,7 +74,11 @@ impl Sight {
         let off = gap + f64::from((zoom / goal.zoom).ln().abs());
         match off < SNAP || share >= 1.0 {
             true => goal,
-            false => Sight { zoom, centre },
+            false => Sight {
+                zoom,
+                centre,
+                ..goal
+            },
         }
     }
 }

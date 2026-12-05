@@ -6,8 +6,8 @@ use bevy::prelude::*;
 
 use super::super::bench::Bench;
 use super::super::view::Finder;
-use super::{typed, typing};
-use crate::ui::{Edited, TextField, Value};
+use super::typed;
+use crate::ui::{Edited, TextField, Value, typing};
 
 /// Returns an app that answers a change of a field with [`typed`], with a search field and
 /// another field, and the two entities.

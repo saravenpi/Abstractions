@@ -27,7 +27,9 @@ pub struct HintLabel;
 pub struct Legend;
 
 /// The keys of `key` in keycaps, joined by the words between them: "K or Esc" is two keycaps
-/// and a word. Every action shows its key: pair this with the label of the action, [`KEY_GAP`]
+/// and a word. Show a key only for an action the player cannot find by looking or clicking, and
+/// only where it works now: never for Escape, a click or what a visible control already does,
+/// and at most three hints on a screen. Pair this with the label of the action, [`KEY_GAP`]
 /// after it. A key bound to an action follows its binding.
 pub fn key_cap(key: impl Into<KeyLine>) -> impl Bundle {
     let line = key.into();

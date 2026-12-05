@@ -121,6 +121,8 @@ use bevy::prelude::*;
 pub use boss::{BossMind, BossSpecial};
 pub use boss_dust::ground_colour;
 pub use boss_loot::BossSlain;
+#[cfg(test)]
+pub(crate) use boss_loot::drop_trophy;
 pub use boss_told::{BossTold, boss_hear};
 pub use brace::moved;
 pub use fight::moves::Move;

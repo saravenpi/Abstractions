@@ -5,12 +5,11 @@ use super::desk::Pick;
 use super::offers::Kind;
 use super::sheet;
 use super::source::Source;
-use crate::computer::{Ask, Card, Keys, Odds, Target};
+use crate::computer::{Ask, Card, Odds, Target};
 use crate::map::deeds::{Button, Offer, eta, offer};
 use crate::map::here::{self, IN_SPACE};
 use crate::menus::Resolver;
 use crate::saves::Pin;
-use crate::settings::Keymap;
 use crate::space::Travel;
 use crate::ui::units::distance_short;
 use crate::universe::Universe;
@@ -72,15 +71,6 @@ pub fn card(source: &Source, odds: &mut Odds) -> Card {
     found.unwrap_or_else(sheet::nothing)
 }
 
-/// Returns the names of the Go keys under the bindings of the player.
-fn keys(source: &Source) -> Keys {
-    let (settings, labels) = &source.keys;
-    let map = settings
-        .as_ref()
-        .map_or_else(Keymap::default, |held| held.controls.keys);
-    Keys::of(&map, &labels.get())
-}
-
 /// Returns what Go offers for the place `target`: its button and the sentence that says how
 /// long the trip takes or why it cannot start.
 fn flight(source: &Source, target: Target, universe: &Universe) -> Offer {
@@ -88,7 +78,6 @@ fn flight(source: &Source, target: Target, universe: &Universe) -> Offer {
     let speed = telemetry.as_ref().map_or(0.0, |ship| ship.orbital_speed);
     let name = target.name(universe);
     let time = eta(&source.board.lines, source.board.here, target, speed);
-    let keys = keys(source);
     let ask = Ask {
         name: &name,
         ours: source.course.0.0 == Some(target),
@@ -98,7 +87,6 @@ fn flight(source: &Source, target: Target, universe: &Universe) -> Offer {
             .is_some_and(|at| at.travel == Travel::InShip),
         status: *source.course.1,
         eta: time.as_deref(),
-        keys: &keys,
         home: target == Target::Body(universe.home()),
     };
     offer(Some(&ask))

@@ -54,4 +54,9 @@ pub const ROLL_SECONDS: f32 = 0.26;
 
 /// Seconds at the start of a dodge before the trunk turns, while the body dips into its tuck,
 /// and at its end after the turn, while it opens to get up.
-pub const DODGE_TURN: (f32, f32) = (0.1, 0.04);
+pub const DODGE_TURN: (f32, f32) = (0.09, 0.02);
+
+/// Share of the turn of a dodge, at each end, over which the trunk speeds up and slows down; in
+/// between it turns at an even rate of 1.25 times the mean, where a Hermite ease peaked at 1.5
+/// times and showed about 50 degrees a frame mid-roll at 30 frames a second.
+pub const TURN_EASE: f32 = 0.2;

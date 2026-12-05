@@ -35,8 +35,6 @@ pub struct Desk {
     pub trail: Vec<Place>,
     /// The deepest place looked at, which the tabs under the level shown lead back to.
     pub deep: Option<Place>,
-    /// The row clicked last and when, in seconds, which a second click opens.
-    pub clicked: Option<(usize, f32)>,
 }
 
 impl Desk {
@@ -48,7 +46,7 @@ impl Desk {
     /// Notes that the map now shows `place`: nothing is under the pointer any more.
     pub fn turned(&mut self, place: Place) {
         self.deep = levels::deepest(self.deep, place);
-        (self.hover, self.clicked) = (None, None);
+        self.hover = None;
     }
 }
 
@@ -67,8 +65,11 @@ pub struct Scope {
     pub over: bool,
     /// Where the pointer is on the map, in pixels from its top left corner.
     pub at: Vec2,
-    /// The side of the square map in pixels, or zero before it is laid out.
+    /// The side of the square map of a chart in pixels, or zero before it is laid out.
     pub side: f32,
+    /// The size in pixels of the flat map of a planet, which covers the whole panel of the map,
+    /// or zero before it is laid out.
+    pub view: Vec2,
     /// Where the left button went down on the map, while it is held.
     pub held: Option<Vec2>,
     /// True once the held pointer moved far enough to drag the map.
@@ -76,6 +77,15 @@ pub struct Scope {
 }
 
 impl Scope {
+    /// Returns how many times wider than high the flat map of a planet is, or 1 before it is
+    /// laid out.
+    pub fn wide(&self) -> f32 {
+        match self.view.y > 0.0 {
+            true => self.view.x / self.view.y,
+            false => 1.0,
+        }
+    }
+
     /// Shows the diagram whole again with nothing held, as the level changes.
     pub fn reset(&mut self) {
         self.lens = Lens::default();

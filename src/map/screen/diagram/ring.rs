@@ -1,7 +1,9 @@
-//! A ring of the diagram: the orbit of a planet or a ring of distance, drawn as one unbroken
-//! thin line. It is a round of short filled rectangles that overlap, two pixels thick so that
-//! a turned one never thins out to nothing between two pixels. It has no border. A ring of
-//! distance carries the distance it stands for at its lowest point, on the fill of the panel.
+//! A ring of the diagram: the orbit of a planet or a ring of distance. It is a round of short
+//! filled rectangles, two pixels thick so that a turned one never thins out to nothing between
+//! two pixels. It has no border. An orbit is one unbroken line, its rectangles overlapping, in
+//! a quiet tone. A ring of distance is dashed, its rectangles apart, in a quieter tone still,
+//! and carries the distance it stands for at its lowest point, on the fill of the panel. The
+//! bodies stay the brightest things of the diagram.
 
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -15,19 +17,42 @@ use crate::ui::{Role, label, theme};
 /// Rectangles a ring is drawn with.
 pub const SEGMENTS: usize = 96;
 
-/// How much longer than its share of the circle a rectangle is, so that neighbours overlap.
+/// How much longer than its share of the circle a rectangle of an orbit is, so that
+/// neighbours overlap.
 const OVERLAP: f32 = 1.4;
+
+/// How long a dash of a ring of distance is, as a share of its share of the circle: the rest
+/// is the gap to the next dash.
+const DASH: f32 = 0.5;
+
+/// Tone of the orbit of a planet: a quiet white, under every disc.
+pub const ORBIT: Color = Color::srgba(1.0, 1.0, 1.0, 0.16);
+
+/// Tone of the orbit of the selected planet, or of the planet of a selected moon.
+pub const ORBIT_CHOSEN: Color = Color::srgba(1.0, 1.0, 1.0, 0.3);
+
+/// Tone of a ring of distance: quieter than an orbit, so it never reads as one.
+pub const DISTANCE: Color = Color::srgba(1.0, 1.0, 1.0, 0.1);
+
+/// What a ring of the diagram stands for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// The orbit of a planet around its star, on a system diagram.
+    Orbit,
+    /// A distance from the middle of a chart of far things.
+    Distance,
+}
 
 /// Thickness of the line in pixels.
 const THICK: f32 = 2.0;
 
 /// Returns the rectangle `index` of a ring, counted from the east: on the circle of its box,
-/// turned along it, in `color`. Its length is a share of the box, so the ring stays whole as
-/// the diagram zooms.
-fn segment(index: usize, color: Color) -> impl Bundle {
+/// turned along it, in `color`, `stretch` times its share of the circle long. Its length is a
+/// share of the box, so the ring keeps its look as the diagram zooms.
+fn segment(index: usize, stretch: f32, color: Color) -> impl Bundle {
     let angle = TAU * index as f32 / SEGMENTS as f32;
     let (sin, cos) = angle.sin_cos();
-    let length = 50.0 * TAU / SEGMENTS as f32 * OVERLAP;
+    let length = 50.0 * TAU / SEGMENTS as f32 * stretch;
     let node = Node {
         position_type: PositionType::Absolute,
         left: percent(50.0 + 50.0 * cos),
@@ -51,8 +76,8 @@ pub fn frame(radius: f32) -> (f32, f32) {
     ((0.5 - 0.5 * radius) * 100.0, radius * 100.0)
 }
 
-/// Returns a ring `radius` chart units around the middle of the sheet, in `color`.
-pub fn ring(radius: f32, color: Color) -> impl Bundle {
+/// Returns a ring of `kind` `radius` chart units around the middle of the sheet, in `color`.
+pub fn ring(radius: f32, kind: Kind, color: Color) -> impl Bundle {
     let (corner, side) = frame(radius);
     let node = Node {
         position_type: PositionType::Absolute,
@@ -62,7 +87,8 @@ pub fn ring(radius: f32, color: Color) -> impl Bundle {
         height: percent(side),
         ..default()
     };
-    let parts = (0..SEGMENTS).map(move |index| segment(index, color));
+    let stretch = [OVERLAP, DASH][usize::from(kind == Kind::Distance)];
+    let parts = (0..SEGMENTS).map(move |index| segment(index, stretch, color));
     (node, Children::spawn(SpawnIter(parts)))
 }
 
@@ -96,27 +122,35 @@ fn tag(sheet: &mut ChildSpawnerCommands, radius: f32, words: &str) {
     sheet.spawn((node, BackgroundColor(theme::PANEL), children![said]));
 }
 
-/// Spawns the rings: the orbit of each planet of a system, the one of the selected row or of
-/// the planet of a selected moon a little brighter, or the rings of distance of a chart of
-/// far things, each with the distance it stands for.
+/// Returns each ring the chart of `board` shows, with its radius in chart units, its kind and
+/// its tone: the rings of distance of a chart of far things, or the orbit of each planet of a
+/// system, the one of the row `chosen` or of the planet of a chosen moon a little brighter.
+pub fn rounds(board: &Board, spots: &[Vec2], chosen: Option<usize>) -> Vec<(f32, Kind, Color)> {
+    let far = marks(board)
+        .into_iter()
+        .map(|(radius, _)| (radius, Kind::Distance, DISTANCE));
+    let own = chosen.map(|row| host(&board.lines, row).unwrap_or(row));
+    let planet = |line: &Line| matches!(line.target, Target::Body(_)) && !is_moon(line.target);
+    let orbit = |(index, (line, at)): (usize, (&Line, &Vec2))| {
+        let color = [ORBIT, ORBIT_CHOSEN][usize::from(own == Some(index))];
+        (board.tab == Tab::System && planet(line)).then_some((at.length(), Kind::Orbit, color))
+    };
+    let near = board.lines.iter().zip(spots).enumerate().filter_map(orbit);
+    far.chain(near).collect()
+}
+
+/// Spawns the rings of [`rounds`], then the label of each ring of distance over them.
 pub fn orbits(
     sheet: &mut ChildSpawnerCommands,
     board: &Board,
     spots: &[Vec2],
     chosen: Option<usize>,
 ) {
-    for (radius, words) in marks(board) {
-        sheet.spawn(ring(radius, theme::HAIRLINE));
-        tag(sheet, radius, &words);
+    for (radius, kind, color) in rounds(board, spots, chosen) {
+        sheet.spawn(ring(radius, kind, color));
     }
-    let planet = |line: &Line| matches!(line.target, Target::Body(_)) && !is_moon(line.target);
-    let own = chosen.map(|row| host(&board.lines, row).unwrap_or(row));
-    let rows = board.lines.iter().zip(spots).enumerate();
-    for (index, (line, at)) in rows.filter(|_| board.tab == Tab::System) {
-        let color = [theme::HAIRLINE, theme::TEXT_OFF][usize::from(own == Some(index))];
-        if planet(line) {
-            sheet.spawn(ring(at.length(), color));
-        }
+    for (radius, words) in marks(board) {
+        tag(sheet, radius, &words);
     }
 }
 

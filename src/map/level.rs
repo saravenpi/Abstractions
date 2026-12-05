@@ -67,6 +67,7 @@ pub fn framed(lens: Sight) -> Sight {
     Sight {
         zoom,
         centre: DVec2::new(lens.centre.x, lens.centre.y.clamp(-reach, reach)),
+        ..lens
     }
 }
 
@@ -76,11 +77,13 @@ pub fn first(focus: Option<DVec3>, here: Option<DVec3>) -> Sight {
     let whole = Sight {
         zoom: WHOLE,
         centre: DVec2::ZERO,
+        ..Sight::default()
     };
     let spot = focus.or(here).map(to_chart);
     let lens = spot.map_or(whole, |centre| Sight {
         zoom: GROUND,
         centre,
+        ..Sight::default()
     });
     framed(lens)
 }

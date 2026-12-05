@@ -52,7 +52,7 @@ fn carved(ops: &[Op]) -> Vox {
 
 /// Returns an app with the sharing of the dug ground, the regions `vox` and a scripted link of `role`
 /// the server welcomed, and its script.
-fn app(role: Role, vox: Vox) -> (App, Script) {
+pub(super) fn app(role: Role, vox: Vox) -> (App, Script) {
     let script: Script = Arc::new(Mutex::new(Wire::default()));
     let mut link = Link::over(Source::Script(script.clone()), role);
     link.you = Some(PlayerId(3));
@@ -68,7 +68,7 @@ fn app(role: Role, vox: Vox) -> (App, Script) {
 }
 
 /// Returns the carves the game sent.
-fn carves(script: &Script) -> Vec<CarveOp> {
+pub(super) fn carves(script: &Script) -> Vec<CarveOp> {
     let sent = script.lock().unwrap().sent.clone();
     let carve = |msg| match msg {
         ClientMsg::Carve(carve) => Some(carve),

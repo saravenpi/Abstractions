@@ -8,13 +8,7 @@ use bevy::prelude::*;
 
 use super::bench::Bench;
 use super::view::Finder;
-use crate::ui::{Edited, TextField, Value};
-
-/// Run condition: a text field has the focus, so the keys type instead of acting.
-pub fn typing(focus: Option<Res<InputFocus>>, fields: Query<(), With<TextField>>) -> bool {
-    let focused = focus.and_then(|focus| focus.get());
-    focused.is_some_and(|entity| fields.contains(entity))
-}
+use crate::ui::{Edited, Value};
 
 /// Narrows the list of the pack to what the search field holds, as it is typed.
 pub(super) fn typed(event: On<Edited>, finders: Query<(), With<Finder>>, mut bench: ResMut<Bench>) {

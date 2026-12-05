@@ -54,21 +54,22 @@ fn the_filter_narrows_the_rows_and_the_order_sorts_them() {
     assert_eq!(Sort::default(), Sort::Near);
 }
 
-/// Only letters are typed into the filter, in lower case and up to its length, and the list
-/// says what to do when nothing is left.
+/// Every printable character is typed into the filter, digits and spaces included, in lower
+/// case and up to its length, and control characters are not. The list says what to do when
+/// nothing is left. It replaces the rule that kept digits out of the filter for the level keys:
+/// those keys now stand down while the search is typed.
 #[test]
-fn the_filter_takes_letters_and_the_empty_list_says_why() {
+fn the_filter_takes_printable_characters_and_the_empty_list_says_why() {
     let mut filter = String::new();
     assert!(type_into(&mut filter, "K") && type_into(&mut filter, "o"));
-    assert!(!type_into(&mut filter, "0") && !type_into(&mut filter, " ") && filter == "ko");
+    assert!(type_into(&mut filter, "0") && type_into(&mut filter, " "));
+    assert!(!type_into(&mut filter, "\t") && !type_into(&mut filter, "\u{8}"));
+    assert_eq!(filter, "ko0 ");
     assert!(type_into(&mut filter, "abcdefghijklmnopqrstuvwxyz"));
     assert_eq!(filter.chars().count(), FILTER_CHARS);
     assert!(!type_into(&mut filter, "z"));
     assert_eq!(empty(0, ""), NOTHING);
-    assert_eq!(
-        empty(0, "zz"),
-        "No place is called \"zz\". Press \u{27E6}Esc\u{27E7} to clear the search."
-    );
+    assert_eq!(empty(0, "zz"), "No place is called \"zz\".");
     assert_eq!(empty(3, "zz"), "");
 }
 

@@ -1,37 +1,32 @@
 //! The bars of actions of the multiplayer menu: one while browsing and one while a form is
-//! filled, each action with its icon, its label and its key.
+//! filled, each action with its icon and its label. The buttons show no key: a click finds them.
+//! The form names Tab, which moves between its fields and which no click shows.
 
 use bevy::prelude::*;
 
 use super::Pane;
 use super::act::Act;
 use crate::menus::Nav;
-use crate::ui::{Cancels, Icon, Tone, action, column, strip};
+use crate::ui::{Cancels, Icon, Tone, action_no_key, column, key_hint, strip};
 
 /// The actions on the list and going back.
 fn browse() -> impl Bundle {
-    let direct = action(Icon::Link, "Direct connect", KeyCode::KeyD, Tone::Plain);
-    let back = action(Icon::Back, "Back", "Esc", Tone::Muted);
+    let direct = action_no_key(Icon::Link, "Direct connect", Tone::Plain);
+    let back = action_no_key(Icon::Back, "Back", Tone::Muted);
     (
         Pane::List,
         strip(),
         children![
-            (action(Icon::Play, "Join", "Enter", Tone::Accent), Act::Join),
+            (action_no_key(Icon::Play, "Join", Tone::Accent), Act::Join),
             (direct, Act::Direct),
+            (action_no_key(Icon::Plus, "Add", Tone::Plain), Act::Add),
+            (action_no_key(Icon::Pencil, "Edit", Tone::Plain), Act::Edit),
             (
-                action(Icon::Plus, "Add", KeyCode::KeyA, Tone::Plain),
-                Act::Add
-            ),
-            (
-                action(Icon::Pencil, "Edit", KeyCode::KeyE, Tone::Plain),
-                Act::Edit
-            ),
-            (
-                action(Icon::Trash, "Remove", "Del", Tone::Danger),
+                action_no_key(Icon::Trash, "Remove", Tone::Danger),
                 Act::Remove
             ),
             (
-                action(Icon::Reload, "Refresh", "F5", Tone::Plain),
+                action_no_key(Icon::Reload, "Refresh", Tone::Plain),
                 Act::Refresh
             ),
             (back, Nav::Back, Cancels),
@@ -46,13 +41,14 @@ fn form() -> impl Bundle {
         strip(),
         children![
             (
-                action(Icon::Check, "Confirm", "Enter", Tone::Accent),
+                action_no_key(Icon::Check, "Confirm", Tone::Accent),
                 Act::Confirm
             ),
             (
-                action(Icon::Close, "Cancel", "Esc", Tone::Plain),
+                action_no_key(Icon::Close, "Cancel", Tone::Plain),
                 Act::Cancel
             ),
+            key_hint("Switch fields", "Tab"),
         ],
     )
 }

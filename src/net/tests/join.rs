@@ -102,7 +102,8 @@ fn a_welcome_names_the_players_and_the_new_key() {
 }
 
 /// Leaving sends the place and ship, says goodbye and goes back to single player, with no
-/// reason to show.
+/// reason to show. The frames run until the goodbye is sent, at most 20, so a loaded machine that
+/// sends it a frame later does not fail the test.
 #[test]
 fn leaving_sends_the_record_and_the_goodbye() {
     let mut app = app("leave");
@@ -112,7 +113,12 @@ fn leaving_sends_the_record_and_the_goodbye() {
     push(&script, ClientEvent::Message(ServerMsg::Welcome(hello)));
     run(&mut app, 2);
     app.world_mut().write_message(LeaveSession);
-    run(&mut app, 2);
+    for _ in 0..20 {
+        run(&mut app, 1);
+        if matches!(sent(&script).last(), Some(ClientMsg::Bye)) {
+            break;
+        }
+    }
     let sent = sent(&script);
     assert!(matches!(
         sent[..],

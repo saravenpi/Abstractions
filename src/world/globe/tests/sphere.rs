@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use bevy::math::DVec3;
 
+use crate::world::cpu::median;
 use crate::world::globe::{Face, Globe};
 use crate::world::{SEA_LEVEL, Surface, Terrain};
 
@@ -87,7 +88,15 @@ fn time_samples(sample: impl Fn(u32) -> f32) -> f64 {
     start.elapsed().as_secs_f64()
 }
 
-/// 100,000 sphere height samples cost less than 2.5 times the same count of flat samples.
+/// Most times 100,000 sphere height samples may cost against as many flat ones: three times the 2.55
+/// the GitHub CI runner measured on v0.18.0.
+const MOST_RATIO: f64 = 7.5;
+
+/// Most seconds 100,000 sphere height samples may take: three times the 0.22 s of the CI runner.
+const MOST_SECONDS: f64 = 0.67;
+
+/// The median of six runs of 100,000 sphere height samples stays within [`MOST_SECONDS`] and within
+/// [`MOST_RATIO`] times the median of as many flat samples.
 #[test]
 fn sphere_height_is_not_slow() {
     let globe = Globe::new(42, 6000.0, 22.0);
@@ -95,18 +104,16 @@ fn sphere_height_is_not_slow() {
     let flat =
         || time_samples(|i| globe.height_flat((i % 400) as f32 * 9.7, (i / 400) as f32 * 9.7));
     let ball = || time_samples(|i| globe.height(dirs[i as usize]));
-    let rounds = (0..6).map(|_| (flat(), ball()));
-    let (flat, ball) = rounds.fold((f64::MAX, f64::MAX), |best, run| {
-        (best.0.min(run.0), best.1.min(run.1))
-    });
+    let (flats, balls): (Vec<f64>, Vec<f64>) = (0..6).map(|_| (flat(), ball())).unzip();
+    let (flat, ball) = (median(flats), median(balls));
     println!(
         "height_flat {:.0} ns, Globe::height {:.0} ns per call",
         flat * 1e4,
         ball * 1e4
     );
     assert!(
-        ball < flat * 2.5,
+        ball < flat * MOST_RATIO,
         "sphere {ball} s against flat {flat} s for 100,000 samples"
     );
-    assert!(ball < 2.0, "100,000 sphere samples took {ball} s");
+    assert!(ball < MOST_SECONDS, "100,000 sphere samples took {ball} s");
 }

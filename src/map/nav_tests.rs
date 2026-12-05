@@ -23,7 +23,7 @@ pub(super) fn places() -> (GalaxyId, StarId, BodyId) {
     (galaxy, star, body)
 }
 
-/// Each level sits in the one around it up to the universe, and a double click on a target
+/// Each level sits in the one around it up to the universe, and a click on a target
 /// goes into its own level.
 #[test]
 fn the_levels_sit_inside_each_other() {

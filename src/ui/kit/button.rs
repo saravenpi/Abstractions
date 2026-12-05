@@ -1,6 +1,7 @@
 //! Buttons: pills that do one thing. Use [`button`] where the keyboard walks from one control
-//! to the next, [`key_button`] in a bar of actions that each have their own key, and
-//! [`icon_button`] where there is only room for a picture. The [`Skin`] says how much a button
+//! to the next, [`key_button`] in a bar of actions where a key is worth showing,
+//! [`pointer_button`] in the same bar where it is not, and [`icon_button`] where there is only
+//! room for a picture. The [`Skin`] says how much a button
 //! stands out: one `Primary` a group, `Glass` for the rest, `Ghost` for quiet repeats, `Danger`
 //! for what destroys something.
 //!
@@ -84,8 +85,9 @@ pub fn button_large(
 }
 
 /// A pointer button that shows the key doing the same thing. It takes no keyboard focus: the
-/// key is its keyboard access. Use it in the bar of actions of a list or a page. `ui::action`
-/// is the same button without a skin, for the screens written before the kit.
+/// key is its keyboard access. Use it in the bar of actions of a list or a page, only for a key
+/// the player could not find otherwise. `ui::action` is the same button without a skin, for the
+/// screens written before the kit.
 pub fn key_button(
     symbol: impl Into<Option<Icon>>,
     content: &str,
@@ -94,6 +96,13 @@ pub fn key_button(
 ) -> impl Bundle {
     let words = face(symbol.into(), content, Role::Small, skin);
     (pill(skin, CONTROL), children![words, key_cap(key)])
+}
+
+/// The same pointer button as [`key_button`] with no key: a picture and a label in a pill that
+/// takes no keyboard focus. Use it in a bar of actions for what the button itself shows.
+pub fn pointer_button(symbol: impl Into<Option<Icon>>, content: &str, skin: Skin) -> impl Bundle {
+    let words = face(symbol.into(), content, Role::Small, skin);
+    (pill(skin, CONTROL), children![words])
 }
 
 /// A round button with only a picture, named by its tooltip `tip`. Use it where a label has no
@@ -110,11 +119,4 @@ pub fn icon_button(symbol: Icon, tip: &'static str, skin: Skin) -> impl Bundle {
     };
     let round = (frame(), skin, Primary(skin.primary()), node);
     (round, Tip(tip), children![icon(symbol, skin.tone())])
-}
-
-/// A pointer button with a picture and a name and no key cap, for a screen that keeps its key
-/// hints to one line at the bottom. It takes no keyboard focus.
-pub fn pill_button(symbol: impl Into<Option<Icon>>, content: &str, skin: Skin) -> impl Bundle {
-    let words = face(symbol.into(), content, Role::Small, skin);
-    (pill(skin, CONTROL), children![words])
 }

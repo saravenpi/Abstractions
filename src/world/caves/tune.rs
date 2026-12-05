@@ -62,6 +62,18 @@ pub const LIGHT_EVERY: usize = 3;
 /// short of the next light but one. Unit: none.
 pub const LIGHT_REACH: f32 = 4.0;
 
+/// Metres a light of a cave stops short of the nearest ground: a light has no shadows and shines through
+/// rock, and the ground between two reads of [`COVER_STEP`] can lie this much nearer. Unit: metres.
+pub const COVER_SKIN: f32 = 1.0;
+
+/// Metres between two reads of the ground around a light of a cave, along a ring and from one ring to
+/// the next. Unit: metres.
+pub const COVER_STEP: f32 = 0.75;
+
+/// Least reach of a light of a cave: past the floor under it and the roof over it. A spot under rock
+/// too thin for that has no light. Unit: metres.
+pub const LIGHT_LEAST: f32 = 2.5;
+
 /// Metres around the rock of a cave, counted from the point a dig strikes, that no dig opens: the reach
 /// of the widest carve, 1.25 m, and half a metre of wall left standing.
 pub const KEEP_ROCK: f32 = 1.75;

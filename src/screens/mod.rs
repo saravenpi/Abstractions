@@ -27,6 +27,8 @@ mod tests;
 mod title;
 #[cfg(test)]
 mod title_tests;
+#[cfg(test)]
+mod typing_tests;
 mod wake;
 
 use bevy::prelude::*;
@@ -97,7 +99,7 @@ type Covers<'w> = (
 );
 
 /// Run condition: true while the keyboard and the mouse drive the player or the ship: playing,
-/// and the board computer and the field guide are closed.
+/// the board computer and the field guide are closed, and no text entry has the keys.
 ///
 /// While the computer is open the game goes on, so [`playing`] stays true, but keys and mouse
 /// belong to the computer screen. Movement, steering, boarding and the cursor grab use this.
@@ -105,7 +107,7 @@ pub fn in_control(
     screen: Option<Res<State<Screen>>>,
     menu: Option<Res<State<Menu>>>,
     warm: Option<Res<State<WarmUp>>>,
-    computer: Option<Res<State<Computer>>>,
+    (computer, entry): (Option<Res<State<Computer>>>, crate::ui::Entry),
     (guide, bench, chest, journey): Covers,
 ) -> bool {
     let open = computer.is_some_and(|computer| *computer.get() == Computer::Open);
@@ -113,7 +115,7 @@ pub fn in_control(
         || crate::craft::ui::shown(bench)
         || crate::craft::chest::shown(chest)
         || crate::journey::shown(journey);
-    playing(screen, menu, warm) && !open && !over
+    playing(screen, menu, warm) && !open && !over && !crate::ui::typing(entry)
 }
 
 /// Registers the screen states and every screen plugin.

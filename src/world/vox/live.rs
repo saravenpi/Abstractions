@@ -114,10 +114,11 @@ impl Live {
     }
 
     /// Brings the bricks up to the log and the footprint of `region` and footprints `feet` of the regions
-    /// around it, and returns the bricks to mesh again, or nothing when its craters changed and the region
-    /// must be warmed again.
+    /// around it, and returns the bricks to mesh again, or nothing when its craters changed or its log
+    /// lost ops the server refused, and the region must be warmed again.
     pub fn catch_up(&mut self, (region, feet): (&Region, [u64; 9])) -> Option<HashSet<IVec3>> {
-        if region.ops.iter().filter(|op| op.shape().is_none()).count() != self.craters {
+        let craters = region.ops.iter().filter(|op| op.shape().is_none()).count();
+        if craters != self.craters || region.ops.len() < self.applied {
             return None;
         }
         let from = self.applied.min(region.ops.len());

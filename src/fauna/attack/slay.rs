@@ -48,12 +48,13 @@ fn fall(beast: &Beast, species: &Species, (key, terrain): (u64, &Terrain)) -> (L
 
 /// Records the death of the animal `entity`, whose `beast` of `species` was killed with `kill`: in
 /// the ledger of its herd at universe time `now`, as a carcass at the place it stood, and as a body
-/// that falls and stays.
+/// that falls and stays. `ours` is true on the machine whose blow or drain killed it, the only one
+/// that drops what a boss leaves; a machine told the kill of another draws it and drops nothing.
 pub fn slay(
     commands: &mut Commands,
     (entity, beast): (Entity, &mut Beast),
     (herds, now): (&mut Herds, f64),
-    (terrain, kill): (&Terrain, Grade),
+    (terrain, kill, ours): (&Terrain, Grade, bool),
 ) {
     let Lead::Herd { id, slot } = beast.lead else {
         return;
@@ -72,7 +73,7 @@ pub fn slay(
         .entity(entity)
         .insert((Dead, fall(beast, species, (key, terrain))));
     if species.boss {
-        told(commands, beast, species);
+        told(commands, beast, species, ours);
     }
     beast.lead = Lead::Carcass { key, at };
 }
@@ -93,12 +94,13 @@ fn record(herds: &mut Herds, carcass: Carcass, (kill, below): (Grade, bool), now
     }
 }
 
-/// Tells the world that the boss `beast` of `species` is slain.
-fn told(commands: &mut Commands, beast: &Beast, species: &Species) {
+/// Tells the world that the boss `beast` of `species` is slain, with its loot when `loot` is true.
+fn told(commands: &mut Commands, beast: &Beast, species: &Species, loot: bool) {
     let msg = BossSlain {
         species: beast.index,
         name: species.name.clone(),
         planet: species.id.planet,
+        loot,
     };
     commands.queue(move |world: &mut World| {
         world.write_message(msg);

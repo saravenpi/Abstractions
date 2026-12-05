@@ -2,19 +2,11 @@
 //! panel draws from it is tested with the panel, in `crate::map::screen::offers`.
 
 use super::deeds::{Button, offer};
-use crate::computer::{Ask, Block, Keys, NO_PLACE, RouteStatus};
-
-/// Returns the names of the default keys.
-fn keys() -> Keys {
-    Keys {
-        rise: "Space".to_string(),
-        go: "G".to_string(),
-    }
-}
+use crate::computer::{Ask, Block, NO_PLACE, RouteStatus};
 
 /// Returns the question of a card for Mars with the player seated and the route idle, and a
 /// trip of about four minutes.
-fn base(keys: &Keys) -> Ask<'_> {
+fn base() -> Ask<'static> {
     Ask {
         name: "Mars",
         ours: false,
@@ -22,7 +14,6 @@ fn base(keys: &Keys) -> Ask<'_> {
         seated: true,
         status: RouteStatus::Idle,
         eta: Some("about 4 min"),
-        keys,
         home: false,
     }
 }
@@ -32,7 +23,6 @@ fn base(keys: &Keys) -> Ask<'_> {
 /// while the ship stands on the ground.
 #[test]
 fn the_offer_without_a_place_and_for_a_ready_ship() {
-    let keys = keys();
     let nothing = offer(None);
     assert_eq!(
         (nothing.button, nothing.sentence.as_str()),
@@ -43,27 +33,26 @@ fn the_offer_without_a_place_and_for_a_ready_ship() {
         enabled: true,
         home: false,
     };
-    let ready = offer(Some(&base(&keys)));
+    let ready = offer(Some(&base()));
     assert_eq!(
         (ready.button, ready.sentence.as_str()),
         (Some(go), "About 4 min.")
     );
     let landed = Ask {
         status: RouteStatus::Blocked(Block::Landed),
-        ..base(&keys)
+        ..base()
     };
-    assert_eq!(offer(Some(&landed)).sentence, "Take off first: hold Space.");
+    assert_eq!(offer(Some(&landed)).sentence, "Take off first.");
 }
 
 /// The button reads Stop while the route to the place is flown, and is dim, with its reason,
 /// while the player is on foot or the ship stands on the ground.
 #[test]
 fn the_offer_stops_a_flown_route_and_explains_a_blocked_one() {
-    let keys = keys();
     let flown = Ask {
         ours: true,
         status: RouteStatus::InWarp,
-        ..base(&keys)
+        ..base()
     };
     let stop = Button {
         stop: true,
@@ -72,10 +61,10 @@ fn the_offer_stops_a_flown_route_and_explains_a_blocked_one() {
     };
     let warp = offer(Some(&flown));
     assert_eq!(warp.button, Some(stop));
-    assert_eq!(warp.sentence, "Warping to Mars. G stops.");
+    assert_eq!(warp.sentence, "In warp to Mars.");
     let on_foot = Ask {
         seated: false,
-        ..base(&keys)
+        ..base()
     };
     let dim = Button {
         stop: false,

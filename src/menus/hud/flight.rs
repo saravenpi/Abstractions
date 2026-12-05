@@ -72,8 +72,8 @@ pub struct Flight {
     pub glide: Option<(f64, f64)>,
     /// Extension of the landing gear, from 0 (folded) to 1 (down and locked), with a ship.
     pub gear: Option<f64>,
-    /// Whether the headlight is on and the name of the key that switches it, with a ship.
-    pub headlight: Option<(bool, String)>,
+    /// Whether the headlight is on, with a ship.
+    pub headlight: Option<bool>,
     /// What the ship does on the course that is set, while a course is flown.
     pub course: Option<String>,
 }
@@ -102,12 +102,12 @@ fn gear_text(flight: &Flight) -> Option<&'static str> {
     })
 }
 
-/// Returns the text of the headlight instrument near a planet: on or off. Its row shows the key
-/// that switches it after it. Nothing in space, where the lamp lights nothing.
+/// Returns the text of the headlight instrument near a planet: on or off. Its row shows no key:
+/// the key is in Options, Controls. Nothing in space, where the lamp lights nothing.
 fn headlight_text(flight: &Flight) -> Option<String> {
     let near = matches!(flight.telemetry.frame, Frame::Surface(_));
-    let (on, _) = flight.headlight.as_ref().filter(|_| near)?;
-    Some(["off", "on"][usize::from(*on)].to_string())
+    let on = flight.headlight.filter(|_| near)?;
+    Some(["off", "on"][usize::from(on)].to_string())
 }
 
 /// Returns the icon of an instrument. The gear shows its state by its icon, down, up or on its
@@ -127,7 +127,7 @@ pub(super) fn symbol(gauge: Gauge, flight: &Flight) -> Icon {
             _ => Icon::GearUp,
         },
         Gauge::Headlight => match flight.headlight {
-            Some((true, _)) => Icon::HeadlightOn,
+            Some(true) => Icon::HeadlightOn,
             _ => Icon::HeadlightOff,
         },
         Gauge::Course => Icon::Speed,

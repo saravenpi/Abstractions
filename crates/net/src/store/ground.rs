@@ -18,7 +18,7 @@ pub const REGIONS_FILE: &str = "regions4.bin";
 const LEVEL: i32 = 3;
 
 /// Most bytes the file of the dug regions may hold once decompressed: far above a full world.
-const FILE_RAW: usize = 64 << 20;
+pub(super) const FILE_RAW: usize = 64 << 20;
 
 /// Returns `value` in postcard, compressed with zstd.
 pub fn pack<T: Serialize + ?Sized>(value: &T) -> io::Result<Vec<u8>> {

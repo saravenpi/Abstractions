@@ -10,6 +10,7 @@ mod flow;
 #[cfg(feature = "dev")]
 mod gallery;
 mod heard;
+mod hints;
 mod kept;
 mod layouts;
 mod look;

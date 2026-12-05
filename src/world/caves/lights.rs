@@ -1,12 +1,27 @@
 //! The lights of a cave, hung along its tunnel and in its alcoves, without shadows, that breathe
 //! gently: the glow of its life, cool and bright through ice, a dim ember red in a lava tube, the colour
-//! of its flora elsewhere.
+//! of its flora elsewhere. A light without shadows shines through rock, so each one stops short of the
+//! nearest ground: none lights the ground over a cave or a slope beside it.
+
+use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
 use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan};
-use super::tune::{LIGHT, LIGHT_EVERY, LIGHT_REACH};
+use super::tune::{COVER_SKIN, COVER_STEP, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
+use crate::world::Terrain;
+
+/// One light of a cave, as it is hung.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lamp {
+    /// Where it hangs, in the frame of the cave.
+    pub pos: Vec3,
+    /// Half-width of the cave around it, in metres.
+    pub wide: f32,
+    /// Metres it reaches, short of the nearest ground.
+    pub range: f32,
+}
 
 /// Breathing animation metadata for a pooled non-shadow cave light.
 #[derive(Component, Debug, Clone, Copy)]
@@ -43,18 +58,53 @@ fn spots(plan: &CavePlan) -> Vec<(Vec3, f32)> {
         .collect()
 }
 
-/// Spawns the lights of the cave of `plan` under `root`, without shadows: each gives [`LIGHT`] lumens
-/// for the square of the half-width of the cave around it, so a wide chamber and a narrow tunnel show
-/// their walls alike, and reaches [`LIGHT_REACH`] times that half-width.
-pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, root: Entity) {
+/// Returns the metres from `pos`, a place in the frame of a cave whose mouth is at chart position
+/// `entry`, to the nearest ground of `terrain`, read out to `reach` metres: the rock over and beside it.
+/// The ground is read on rings [`COVER_STEP`] metres apart, each read every [`COVER_STEP`] metres or
+/// closer, and the rings stop once they lie further out than the nearest ground found.
+pub(super) fn cover(terrain: &Terrain, entry: Vec2, pos: Vec3, reach: f32) -> f32 {
+    let mut nearest = reach;
+    let rings = (0..).map(|k| k as f32 * COVER_STEP);
+    for r in rings.take_while(|r| *r < reach) {
+        if r >= nearest {
+            break;
+        }
+        let ways = ((TAU * r / COVER_STEP).ceil() as usize).max(1);
+        for k in 0..ways {
+            let at = entry + pos.xz() + Vec2::from_angle(TAU * k as f32 / ways as f32) * r;
+            let rise = terrain.height(at.x, at.y) - pos.y;
+            nearest = nearest.min(Vec2::new(r, rise).length());
+        }
+    }
+    nearest
+}
+
+/// Returns the lights of `plan`, laid out in `terrain`: one at each of its spots, reaching
+/// [`LIGHT_REACH`] times the half-width of the cave around it but stopping [`COVER_SKIN`] metres short
+/// of the nearest ground, as [`cover`] reads it. A spot under rock too thin for a light to reach
+/// [`LIGHT_LEAST`] metres has none.
+pub fn lamps(terrain: &Terrain, plan: &CavePlan) -> Vec<Lamp> {
+    let lamp = |(pos, wide): (Vec3, f32)| {
+        let reach = wide * LIGHT_REACH;
+        let rock = cover(terrain, plan.entry_xz, pos, reach + COVER_SKIN);
+        let range = reach.min(rock - COVER_SKIN);
+        (range >= LIGHT_LEAST).then_some(Lamp { pos, wide, range })
+    };
+    spots(plan).into_iter().filter_map(lamp).collect()
+}
+
+/// Spawns the lights `lamps` of the cave of `plan` under `root`, without shadows: each gives [`LIGHT`]
+/// lumens for the square of the half-width of the cave around it, so a wide chamber and a narrow tunnel
+/// show their walls alike, and reaches as far as its lamp says.
+pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, lamps: &[Lamp], root: Entity) {
     let (color, gain) = tint(plan);
-    for (k, (pos, wide)) in spots(plan).into_iter().enumerate() {
-        let intensity = LIGHT * wide * wide * gain;
+    for (k, lamp) in lamps.iter().enumerate() {
+        let intensity = LIGHT * lamp.wide * lamp.wide * gain;
         commands.spawn((
             PointLight {
                 color,
                 intensity,
-                range: wide * LIGHT_REACH,
+                range: lamp.range,
                 shadow_maps_enabled: false,
                 ..default()
             },
@@ -62,7 +112,7 @@ pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, root: Entity)
                 base_intensity: intensity,
                 phase: k as f32 * 2.1 + (plan.seed % 63) as f32 * 0.1,
             },
-            Transform::from_translation(pos),
+            Transform::from_translation(lamp.pos),
             ChildOf(root),
         ));
     }

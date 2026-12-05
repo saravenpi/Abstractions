@@ -11,8 +11,9 @@ fn open(app: &App) -> bool {
     *app.world().resource::<State<Computer>>().get() == Computer::Open
 }
 
-/// Closing the screen in the middle of a search ends the search and clears it, so the keys of
-/// the game work again and Escape closes the screen once it opens again.
+/// The open key does not close the screen in the middle of a search: every key goes to the field.
+/// Escape leaves the field, the open key then closes the screen and clears the search, so the keys
+/// of the game work again and Escape closes the screen once it opens again.
 #[test]
 fn closing_the_screen_ends_typing() {
     let mut app = game("close-typing");
@@ -21,6 +22,13 @@ fn closing_the_screen_ends_typing() {
     tap(&mut app, KeyCode::Slash, None);
     tap(&mut app, KeyCode::KeyK, Some("k"));
     assert_eq!(*app.world().resource::<Typing>(), Typing::Search);
+    tap(&mut app, KeyCode::Tab, None);
+    run(&mut app, 3);
+    assert!(open(&app));
+    assert_eq!(*app.world().resource::<Typing>(), Typing::Search);
+    tap(&mut app, KeyCode::Escape, None);
+    run(&mut app, 3);
+    assert!(open(&app) && app.world().resource::<Typing>().is_off());
     tap(&mut app, KeyCode::Tab, None);
     run(&mut app, 3);
     assert!(!open(&app));

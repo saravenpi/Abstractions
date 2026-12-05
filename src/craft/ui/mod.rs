@@ -166,7 +166,7 @@ fn screen(app: &mut App) {
     let opened = in_state(Workshop::Open);
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
-    let free = opened.clone().and_then(not(search::typing));
+    let free = opened.clone().and_then(not(crate::ui::typing));
     app.add_systems(OnEnter(Workshop::Open), open::enter)
         .add_systems(OnExit(Workshop::Open), send::forget)
         .add_observer(click::on_activate)
@@ -177,7 +177,7 @@ fn screen(app: &mut App) {
                 crate::screens::playing
                     .pipe(open::toggle)
                     .run_if(crate::craft::ground::grounded),
-                search::leave.run_if(opened.clone().and_then(search::typing)),
+                search::leave.run_if(opened.clone().and_then(crate::ui::typing)),
                 (keys::step, keys::act).run_if(free),
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),

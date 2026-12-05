@@ -18,6 +18,7 @@ mod eclipse;
 mod entry;
 mod exposure;
 mod fog;
+mod fresh;
 mod galaxy_light;
 mod glare;
 mod glow;
@@ -57,6 +58,10 @@ mod schedule_tests;
 mod tests;
 #[cfg(test)]
 mod tests_air;
+#[cfg(test)]
+mod tests_bloom;
+#[cfg(test)]
+mod tests_climb;
 #[cfg(test)]
 mod tests_dither;
 #[cfg(test)]
@@ -113,6 +118,7 @@ pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light};
 pub use dome::SkyDome;
 pub use entry::FlightFx;
 pub use exposure::scene_lux;
+pub use fog::Clearance;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,
     glowing, kelvin_of, temperature,
@@ -206,14 +212,11 @@ pub(super) fn sky(app: &mut App) {
     warm_material::<bodies::RingMaterial>(app);
 }
 
-/// Most bytes of meshes and images uploaded to the GPU in one frame. A burst of streamed chunks
-/// spreads over a few frames instead of stalling one.
-const UPLOAD_BYTES: usize = 16 << 20;
-
 /// Registers the render plugins.
 pub(super) fn plugin(app: &mut App) {
-    app.insert_resource(RenderAssetBytesPerFrame::new(UPLOAD_BYTES))
+    app.insert_resource(RenderAssetBytesPerFrame::new(fresh::UPLOAD_BYTES))
         .add_plugins((
+            fresh::plugin,
             pixelate::plugin,
             outline::plugin,
             murk::pass,

@@ -6,6 +6,7 @@ use super::gap;
 use crate::avatar::clock::Clock;
 use crate::avatar::gait::{advance, duty, foot, leg_ik, stride_length};
 use crate::avatar::ground::stride;
+use crate::avatar::pose::Core;
 use crate::avatar::rig::{Seg, globals};
 use crate::avatar::tune::{ANKLE_RISE, SHIN, SOLE_Y, THIGH};
 use crate::avatar::{AvatarPose, Mode};
@@ -144,4 +145,20 @@ fn the_cycle_closes() {
             assert!((a.ahead - b.ahead).abs() < 0.01 && (a.lift - b.lift).abs() < 0.01);
         }
     }
+}
+
+/// A sprint leans the trunk forward about 11 degrees and a walk about 4, so a sprint reads as a run:
+/// 0.18.0 leaned a sprint at 6.8 m/s only 6 degrees, close to its walk.
+#[test]
+fn a_sprint_leans_into_the_run() {
+    let lean = |speed: f32| {
+        let input = AvatarPose {
+            mode: Mode::Walk,
+            speed,
+            ..default()
+        };
+        stride(&input, &Clock::default()).core(Core::Pitch)
+    };
+    assert!(lean(6.8) > 0.17, "sprint lean {} rad", lean(6.8));
+    assert!(lean(1.5) < 0.08, "walk lean {} rad", lean(1.5));
 }

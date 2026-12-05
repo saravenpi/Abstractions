@@ -28,7 +28,7 @@ use super::click::Press;
 use super::grid::{GAP, GRID};
 use super::view_tabs::{craft_tab, pack_tab};
 use crate::ui::{
-    Blurred, Icon, Role, Skin, label, page_frame, panel_node, pill_button, spacer, theme,
+    Blurred, Icon, Role, Skin, label, page_frame, panel_node, pointer_button, spacer, theme,
 };
 
 /// Width of the list on the left of each tab, as on the map.
@@ -201,7 +201,7 @@ pub(super) fn count_and_sort() -> impl Bundle {
     };
     let sort = (
         Press::SortPack,
-        pill_button(Icon::Shuffle, "Sort", Skin::Glass),
+        pointer_button(Icon::Shuffle, "Sort", Skin::Glass),
     );
     let count = (Count, label("", Role::Small, theme::TEXT_2));
     (side, children![count, sort])
@@ -209,7 +209,10 @@ pub(super) fn count_and_sort() -> impl Bundle {
 
 /// Spawns the empty screen.
 pub fn spawn(commands: &mut Commands) {
-    let close = (Press::Close, pill_button(Icon::Close, "Close", Skin::Glass));
+    let close = (
+        Press::Close,
+        pointer_button(Icon::Close, "Close", Skin::Glass),
+    );
     let row = || Node {
         align_items: AlignItems::Center,
         column_gap: px(theme::S2),

@@ -12,7 +12,6 @@ use bevy::prelude::*;
 
 use super::atlas::Atlas;
 use super::board::Board;
-use super::typing::Typing;
 use crate::audio::AudioCue;
 use crate::menus::Menu;
 use crate::screens::{Screen, WarmUp};
@@ -98,15 +97,12 @@ pub(super) fn next_state(
 }
 
 /// What the map screen tells the key that closes it.
-type Told<'w> = (
-    Res<'w, Board>,
-    Res<'w, Typing>,
-    Option<Res<'w, crate::map::Desk>>,
-);
+type Told<'w> = (Res<'w, Board>, Option<Res<'w, crate::map::Desk>>);
 
-/// Opens and closes the map. Closing on a key sounds a cancel; Escape already does. While a
-/// search is typed or a favourite named, Escape and the map key type, and the screen stays.
-/// While the map has a level to go back to, Escape goes back first, and the map does it.
+/// Opens and closes the map. Closing on a key sounds a cancel; Escape already does. It runs only
+/// while nothing is typed, see [`crate::map::not_typing`], or once the game is left: while a
+/// search is typed or a pin named, every key types, and the screen stays. Escape with a search left over clears it
+/// first. While the map has a level to go back to, Escape goes back first, and the map does it.
 ///
 /// The state changes on the next frame. The pause menu opens only while the map is closed, so
 /// the Escape that closes the screen does not also pause the game.
@@ -114,18 +110,13 @@ fn toggle(
     seat: Seat,
     state: Res<State<Computer>>,
     mut next: ResMut<NextState<Computer>>,
-    (board, typing, desk): Told,
+    (board, desk): Told,
     mut cues: MessageWriter<AudioCue>,
 ) {
     let open = *state.get() == Computer::Open;
     let (map, tab, escape) = seat.pressed();
-    let free = typing.is_off() && board.filter.is_empty();
     let back = open && desk.is_some_and(|desk| desk.can_go_back());
-    let pressed = (
-        map && (typing.is_off() || !open),
-        tab,
-        escape && free && !back,
-    );
+    let pressed = (map, tab, escape && board.filter.is_empty() && !back);
     let Some(wanted) = next_state(open, seat.place(), pressed) else {
         return;
     };
@@ -158,6 +149,11 @@ pub(super) fn ready(
 /// Registers the open state and its systems.
 pub(super) fn plugin(app: &mut App) {
     app.init_state::<Computer>()
-        .add_systems(Update, toggle.before(super::Input))
+        .add_systems(
+            Update,
+            toggle
+                .before(super::Input)
+                .run_if(crate::map::not_typing.or_else(not(in_state(Screen::Gameplay)))),
+        )
         .add_systems(OnExit(Computer::Open), leave);
 }

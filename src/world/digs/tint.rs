@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::DigStamp;
 use super::map::{CHUNK_CULL_MARGIN, sample_stamps};
+use super::tune::{BEDROCK_VALUE, BEDROCK_WARM};
 use crate::universe::BodyId;
 use crate::world::colormap;
 use crate::world::mesh::Frame;
@@ -73,6 +74,15 @@ fn tinted(uv: [f32; 2], peak: f32) -> [f32; 2] {
         return uv;
     }
     blend_uv(uv, (peak / 1.6).clamp(0.22, 0.65))
+}
+
+/// Returns the sRGB colour of the rock a dig lays bare under ground whose open rock is sRGB `rock`: a warm
+/// dark grey of about its value. On the ground only water is teal, so bared rock in a pit, a tunnel wall
+/// or a level cut is grey-brown on every world, whatever the hue of its open rock.
+pub fn bedrock(rock: (f32, f32, f32)) -> (f32, f32, f32) {
+    let value = ((rock.0 + rock.1 + rock.2) / 3.0).clamp(BEDROCK_VALUE.0, BEDROCK_VALUE.1);
+    let [r, g, b] = BEDROCK_WARM.map(|warm| value * warm);
+    (r, g, b)
 }
 
 /// Returns the colour lookup of ground of linear colour `from` that a vein crosses: `share` of the

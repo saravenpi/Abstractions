@@ -5,6 +5,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A log file. Each run writes its log to the `logs` folder beside the worlds and keeps the last five. It names the version, the system, the GPU and the settings at the start, each settings change, each switch of the camera passes, and every frame slower than 50 ms with what happened in it and where the camera was.
+- Debug logging, under Settings, General: more detail in the log from the next start. `ABSTRACTIONS_LOG=debug` does the same.
+
+### Changed
+
+- The surface map covers the whole middle panel of the map screen, with no empty bands left and right. A wider window shows more ground east and west instead of a larger planet. The climate line, the place under the pointer, the scale and the keys that move the map now sit on a dark box over the bottom edge of the map. Pins, names, you, home and the ship stay on their places, and clicks, right-click pins, panning and zooming follow. The system, stars and galaxies charts are unchanged.
+- The map shows three keys, on one quiet line under the columns: Pan WASD, Zoom = -, Go G. Its buttons, tabs and search box no longer carry key chips, and the lines "Pan WASD Zoom wheel or + - Whole 0" and "More below: Page Up, Page Down" are gone. Every key still works, and the full list is in Options, Controls. The sentence under Go and the empty lists name no key either.
+- The journey drops its footer of keys (Choose, Switch list, Close) and the key chips on its tabs and on Skip step, Current step and Hide tracker. The quest step still names the key it asks for.
+- The "Fly home from the map" and "Orbital cruise" prompts show once a flight, for 6 seconds, when the cruise first becomes possible, and never while landed or on foot. Fly home shows only when home is on another planet or more than 5 km away, and not while a course is set. The headlight row of the ship readout no longer shows its key, the dig mode line hides in the ship, and a chest or a workbench no longer names its break click beside Open.
+- The Back buttons of the menus and screens no longer show an Esc key: the button says it, and Escape still goes back.
+- Far fewer key hints. The settings, the multiplayer screens and the field guide no longer list keys for what a click or a visible button already does. The multiplayer form still names Tab, which moves between its fields, and the field guide names its page keys and its close key. Every key stays listed under Settings, Reference.
+
+### Fixed
+
+- On a server, the gear a destroyed robot leaves where it fell is kept by the server. Before, only the game of the player kept it, so a player who died and left before picking it up found nothing there on rejoining. The server keeps it with the pack, with no change to the protocol: a 0.18.0 server keeps it too, and a 0.18.0 game ignores it.
+- The largest animal drops its loot once. In multiplayer, every player who saw it die dropped a full copy, so a kill with two players gave 6 units of each ore instead of 3. Now only the player whose blow or bleeding killed it drops the loot; the others see it fall and get the toast.
+- The map search takes every key. Digits, spaces and signs now go into the search, where only letters did, and while the search or a pin's name is typed no key of the map acts: the digits, the arrows, Enter, G, H, P, R, Delete, W A S D, + - 0, Page Up and Page Down, the pin key, the map key and the board computer key only type. Backspace takes a character off the search instead of going back a level. Escape leaves the search and keeps the map open; the next Escape goes back or closes it.
+- The facts of the map's detail panel no longer show a row cut in half at the bottom. Page Down now brings the first row that did not fit to the top, Page Up goes back a full page, and a row that does not fit whole is hidden until it does. "More below" shows only while a row is waiting below.
+- Bared rock no longer looks like water. The rock a pit, a tunnel wall or a level cut lays bare under the soil is a warm dark grey-brown on every world, where it was a dark blue-grey that read as teal under the sky. Veins still show as bands of their mineral's colour in it. Open rock on the surface is unchanged.
+- Cave lights no longer shine through the rock. Each light of a cave now stops a metre short of the nearest ground, so the ground over a cave and the slopes beside it stay dark at night. A spot under rock too thin for a light to reach 2.5 m has none.
+- A dig the server refuses is undone. When two players dig the last cuts of a patch of ground at once, the one the server refuses no longer keeps a hole that nobody else sees: it fills back in, and the ground matches every other player's again.
+- One click on the map focuses what it hits. On the system, stars and galaxies views a click on a planet, a star or a galaxy selects its row in the list and goes into it, as Enter does; before, that took a double click. On the surface map a click on a marker selects it and centres the map on it. A double click on bare ground still centres the map on that place.
+- The map tells orbits from distances. On the system view the orbits of the planets are a quieter solid line. On the stars and galaxies views the rings around the middle are rings of distance: dashed, quieter still, each with its distance at its lowest point. Planets, stars and pins stay the brightest things on every view.
+- `abstractions-server import` brings the tunnels and the block and level cuts of a world dug alone. It reads the dug ground file beside the world file, `<world>.ground4.bin`, and takes its craters from there too; a world from before 0.18 without that file still takes its craters from the world file.
+- Keys no longer reach the robot or the ship behind a screen. While the map, the journey, the pack or a text field is open, the movement keys, the jump, the crouch, the wings, the helm, the headlight and boarding do nothing, and typing a name or a search moves nothing in the world.
+- Turning bloom off no longer makes the game stutter. It took the high dynamic range off the camera as well, so every material had to be prepared again, on a Mac while you play. Bloom off now only takes the glow away.
+- Far shadows no longer shimmer and flash as the view tilts or speeds up. The shadow maps grew and shrank with the field of view, so their grid moved under every far shadow edge; they now keep their size.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

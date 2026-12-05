@@ -11,7 +11,7 @@ use super::gait::{Foot, bob, foot, run};
 use super::pose::{Core, Limb, Pose};
 use super::soles::planted_on;
 use super::touch::tune::{HANDS, HANDS_DOWN};
-use super::tune::{CROUCH, LEAN, LEAN_GAIN, PUSH_OFF, SINK, TURN_BANK};
+use super::tune::{CROUCH, LEAN, LEAN_GAIN, PUSH_OFF, RUN_SPAN, SINK, TURN_BANK};
 
 /// How the pelvis is held over two feet.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -60,10 +60,12 @@ pub fn idle(clock: &Clock) -> Pose {
 }
 
 /// Returns how far the striding body leans forward: more the faster it goes, further into a
-/// start and back into a stop, by the speed it really gains or loses.
+/// start and back into a stop, by the speed it really gains or loses. Past the top of a run the
+/// lean grows no more, so a landing at a fall's speed does not throw the trunk forward.
 fn lean(input: &AvatarPose) -> f32 {
     let push = (LEAN_GAIN.0 * input.gain).clamp(-LEAN_GAIN.1, LEAN_GAIN.1);
-    LEAN.0 + LEAN.1 * input.speed.abs() + push * ramp(0.5, 3.0, input.speed.abs())
+    let speed = input.speed.abs();
+    LEAN.0 + LEAN.1 * speed.min(RUN_SPAN.1) + push * ramp(0.5, 3.0, speed)
 }
 
 /// Returns the walking and running pose: legs on the cycle, arms swinging against them, the

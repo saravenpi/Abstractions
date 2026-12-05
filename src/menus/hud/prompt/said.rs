@@ -2,8 +2,9 @@
 //! or mouse button and words of each action done to what the robot looks at or stands by. The
 //! right mouse button uses what is aimed at, and steps out of a landed ship, and the left one held
 //! breaks, as in Minecraft.
-//! A thing with two actions gives two hints side by side, each with its own cue: a chest opens and
-//! breaks, and a passenger of a landed ship leaves it or takes its empty pilot seat.
+//! One thing gives two hints side by side, each with its own cue: a passenger of a landed ship
+//! leaves it or takes its empty pilot seat. A chest that opens names no second click to break
+//! it: the left button breaks everything, and a click is not a key to learn.
 
 use bevy::prelude::*;
 
@@ -127,13 +128,10 @@ pub fn ground(down: Option<u32>) -> String {
 }
 
 /// Returns the other action of what `offer` acts on, with its key under the bindings `keys`, or
-/// nothing for a thing with one action. A chest or a workbench that opens also breaks, on the
-/// left mouse button held; the workshop of the ship does not. A passenger who may leave a landed ship whose
-/// pilot seat is empty may also take that seat, on the key that takes it.
+/// nothing. Only a passenger who may leave a landed ship whose pilot seat is empty has one: take
+/// that seat, on the key that takes it. Breaking with the left button is never named twice.
 pub fn other(offer: Offer, keys: &Keymap) -> Option<(Cue, String)> {
     match (offer.verb, offer.thing) {
-        (Verb::Open, "workshop") => None,
-        (Verb::Open, _) => Some((Cue::Mouse(PRIMARY), "Break".to_string())),
         (Verb::Leave, "helm") => {
             Some((Cue::Key(keys.ship.warp), "Take the pilot seat".to_string()))
         }

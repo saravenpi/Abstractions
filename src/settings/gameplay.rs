@@ -132,6 +132,9 @@ pub struct Gameplay {
     /// Blows the player has landed by holding the left mouse button, counted up to the number past
     /// which the prompt stops naming the hold.
     pub held_blows: u8,
+    /// True to write the debug lines of the game to its log as well, for a bug report. The
+    /// environment variable `ABSTRACTIONS_LOG=debug` turns them on whatever this says.
+    pub debug_log: bool,
 }
 
 impl Gameplay {
@@ -161,6 +164,7 @@ impl Default for Gameplay {
             outline: super::Outline::Subtle,
             hit_indicators: super::HitIndicators::Full,
             held_blows: 0,
+            debug_log: false,
         }
     }
 }

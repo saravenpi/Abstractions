@@ -28,6 +28,7 @@ fn painter(dir: DVec3, zoom: f32) -> App {
     let lens = Sight {
         zoom,
         centre: to_chart(dir),
+        ..Sight::default()
     };
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, AssetPlugin::default(), StatesPlugin))

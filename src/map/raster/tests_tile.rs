@@ -57,7 +57,14 @@ fn a_lens_looks_at_a_few_tiles_that_hold_its_centre() {
         (CLOSEST, DVec2::new(-0.37, 0.21)),
     ];
     for (zoom, centre) in lenses {
-        let tiles = visible(Sight { zoom, centre }, level_for(zoom));
+        let tiles = visible(
+            Sight {
+                zoom,
+                centre,
+                ..Sight::default()
+            },
+            level_for(zoom),
+        );
         assert!(!tiles.is_empty() && tiles.len() <= SHOWN_MAX, "{zoom}");
         let dir = crate::map::from_chart(centre).expect("on the map");
         let holds = tiles.iter().any(|(_, id)| id.pixel(dir).is_some());
@@ -71,6 +78,7 @@ fn a_lens_at_the_seam_wraps_its_tiles() {
     let lens = Sight {
         zoom: 32.0,
         centre: DVec2::new(0.999, 0.0),
+        ..Sight::default()
     };
     let cols = i64::from(TileId::cols(5));
     let seam = visible(lens, 5);

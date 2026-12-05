@@ -17,6 +17,7 @@ use bevy::tasks::{
 };
 
 use super::flora::build_flora_mesh;
+use super::lights::{Lamp, lamps};
 use super::mesh::build_cave_shell;
 use super::minerals::{NodeBuilt, build_nodes};
 use super::mouth::rim;
@@ -44,6 +45,8 @@ pub struct Built {
     pub glow: LinearRgba,
     /// The deep mineral nodes.
     pub nodes: Vec<NodeBuilt>,
+    /// The lights, each stopping short of the ground over the cave.
+    pub lamps: Vec<Lamp>,
 }
 
 /// Builds every part of the cave of `portal` in `terrain`, the view `portal` was found in. Pure: it
@@ -57,6 +60,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let accent = cave_accent(terrain.globe(), &frame, &plan);
     let (flora, glow) = build_flora_mesh(&plan, accent);
     let nodes = build_nodes(&plan, shell.sites);
+    let lamps = lamps(terrain, &plan);
     Built {
         plan,
         frame,
@@ -66,6 +70,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
         flora,
         glow,
         nodes,
+        lamps,
     }
 }
 

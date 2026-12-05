@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::Remote;
 use super::bodies::Bodies;
-use super::fleet_seats::apply_event;
+use super::fleet_seats::{Parts, apply_event, hand_over};
 use super::fleet_sync::Context;
 use super::track::Remotes;
 use crate::net::link::{FromServer, Link};
@@ -85,6 +85,24 @@ fn offer(fleet: &mut Fleet, remotes: &Remotes, scene: &Scene) {
     fleet.helm_free = riding.is_some_and(|ship| !remotes.pilots.contains_key(&ship));
 }
 
+/// Takes the ship of this player once per session, asking the server for its seat when the player
+/// is `seated` in it, or gives it up again when another player flies it: the seats listed at the
+/// welcome handed it over, but the start of the world reset the fleet after them.
+fn join(fleet: &mut Fleet, link: &mut Link, parts: Parts, seated: bool, ctx: &Context) {
+    let Some(you) = link.you.filter(|you| fleet.joined != Some(*you)) else {
+        return;
+    };
+    fleet.joined = Some(you);
+    (fleet.active, fleet.riding) = (Some(you), None);
+    fleet.yield_local = false;
+    if parts.1.pilot_of(you).is_some_and(|pilot| pilot != you) {
+        hand_over(you, parts, fleet, ctx);
+    }
+    if seated {
+        link.send(ClientMsg::Ship(ShipAct::Board(you)));
+    }
+}
+
 /// Applies incoming server ship pilot events, syncs session start and finds nearby remote ships.
 pub fn hear(
     mut commands: Commands,
@@ -103,20 +121,12 @@ pub fn hear(
     };
     if let Some(fleet) = fleet.as_deref_mut() {
         fleet.online = true;
-        if let Some(you) = link.you
-            && fleet.joined != Some(you)
-        {
-            fleet.joined = Some(you);
-            (fleet.active, fleet.riding) = (Some(you), None);
-            fleet.yield_local = false;
-            if scene
-                .location
-                .as_deref()
-                .is_some_and(|l| l.travel == Travel::InShip)
-            {
-                link.send(ClientMsg::Ship(ShipAct::Board(you)));
-            }
-        }
+        let seated = scene
+            .location
+            .as_deref()
+            .is_some_and(|l| l.travel == Travel::InShip);
+        let parts = (&mut commands, remotes.as_mut(), bodies.as_mut());
+        join(fleet, link.as_mut(), parts, seated, &ctx);
     }
     for FromServer(msg) in from.read() {
         if let ServerMsg::Ship(event) = msg {

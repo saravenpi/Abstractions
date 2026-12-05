@@ -1,9 +1,7 @@
 //! The game camera look: render target, graphics options and projection.
 
 use bevy::camera::{Hdr, RenderTarget, ShadowLodOrigin};
-use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
-use bevy::pbr::ScreenSpaceAmbientOcclusion;
 use bevy::post_process::bloom::{Bloom, BloomPrefilter};
 use bevy::prelude::*;
 use bevy::render::view::{Msaa, Tonemapping};
@@ -34,14 +32,18 @@ pub fn set_fov(projection: &mut Projection, fov: u32) {
     }
 }
 
-/// Adds or removes the camera effects that the graphics settings ask for.
+/// Adds or removes the camera effects that the graphics settings ask for. The camera stays HDR
+/// with bloom on or off: taking `Hdr` away changes the pipeline of every material, which
+/// macOS then compiles in play, one hitch per new mesh. Ambient occlusion and its prepasses
+/// belong to `shade`, which follows the setting and the height over the ground.
 pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
     let mut entity = commands.entity(camera);
-    entity.insert((Pixelate::default(), Tonemapping::TonyMcMapface, Msaa::Off));
-    match graphics.ambient_occlusion {
-        true => entity.insert(ScreenSpaceAmbientOcclusion::default()),
-        false => entity.remove::<(ScreenSpaceAmbientOcclusion, NormalPrepass, DepthPrepass)>(),
-    };
+    entity.insert((
+        Pixelate::default(),
+        Tonemapping::TonyMcMapface,
+        Msaa::Off,
+        Hdr,
+    ));
     match graphics.bloom {
         true => entity.insert(Bloom {
             intensity: BLOOM_INTENSITY,
@@ -51,7 +53,7 @@ pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Grap
             },
             ..Bloom::NATURAL
         }),
-        false => entity.remove::<(Bloom, Hdr)>(),
+        false => entity.remove::<Bloom>(),
     };
 }
 

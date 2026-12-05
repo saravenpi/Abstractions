@@ -14,19 +14,12 @@ use bevy::ui_widgets::Activate;
 
 use super::{Menu, Nav, Trail};
 use crate::ui::{
-    Cancels, Icon, Question, Role, Skin, back, button, column, dialog, glass, hints, legend, page,
-    page_body, page_foot, page_head, page_status, page_title, scroll_area, sections, text, theme,
+    Cancels, Icon, Question, Role, Skin, back, button, column, dialog, glass, page, page_body,
+    page_foot, page_head, page_status, page_title, scroll_area, sections, text, theme,
 };
 
 /// The key that opens the gallery from a menu.
 const OPEN: KeyCode = KeyCode::F9;
-
-/// The keys of the page, shown in its footer after Back.
-const HINTS: [(&str, &str); 3] = [
-    ("Choose", "Up Down"),
-    ("Change a value", "Left Right"),
-    ("Use", "Enter"),
-];
 
 /// Marks the button of the gallery that opens a dialog.
 #[derive(Component, Debug, Clone, Copy)]
@@ -103,10 +96,7 @@ fn spawn(mut commands: Commands) {
     let asks = button(0, Icon::Info, "Open a dialog", Skin::Glass);
     let top = (strip(), children![(asks, Asks, AutoFocus)]);
     let body = (page_body(FlexDirection::Column), children![top, panes]);
-    let foot = page_foot(children![
-        (back("Back"), Nav::Back, Cancels),
-        legend(hints(&HINTS))
-    ]);
+    let foot = page_foot(children![(back("Back"), Nav::Back, Cancels)]);
     commands.spawn((DespawnOnExit(Menu::Gallery), page(head, body, foot)));
 }
 

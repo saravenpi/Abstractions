@@ -117,12 +117,17 @@ fn queue(jobs: &mut Vec<Job>, live: &Live, (key, bricks): (RegionKey, Vec<IVec3>
     jobs.push(Job::Mesh(key, live.applied, task));
 }
 
-/// Brings every living region up to its op log and footprint.
+/// Brings every living region up to its op log and footprint. A region that must be warmed again drops
+/// the meshing it still runs and takes the meshes of its warming, even made from a shorter log.
 pub fn mend(mut lit: ResMut<Lit>, vox: Res<Vox>, mut kit: Kit, mut recut: MessageWriter<Recut>) {
     let keys: Vec<RegionKey> = lit.regions.keys().copied().collect();
     for key in keys {
         if mend_one(&mut lit, &mut kit, (&vox, key), &mut recut).is_none() {
             lit.regions.remove(&key);
+            lit.jobs.retain(|job| job.key() != key);
+            if let Some(shown) = lit.shown.get_mut(&key) {
+                shown.fresh.clear();
+            }
         }
     }
 }

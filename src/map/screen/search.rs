@@ -1,12 +1,12 @@
-//! The search over the list of the map: its key or a click starts it, the letters typed filter
-//! the bodies of the level, and Escape clears it.
+//! The search over the list of the map: a click or its key starts it, the letters typed filter
+//! the bodies of the level, and Escape clears it. The box shows no key: a click is enough.
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
 
 use crate::computer::{Board, Computer, Typing, type_into};
-use crate::ui::{Icon, Line, Role, Tone, frame, icon_slot, key_cap, label, spacer, theme};
+use crate::ui::{Icon, Line, Role, Tone, frame, icon_slot, label, theme};
 
 /// The key that starts a search.
 pub const SEARCH_KEY: KeyCode = KeyCode::Slash;
@@ -22,8 +22,7 @@ pub struct SearchBox;
 #[derive(Component)]
 pub struct SearchText;
 
-/// The search box: a row as high as a control with a lens, the words searched and the key
-/// that starts a search.
+/// The search box: a row as high as a control with a lens and the words searched.
 pub fn search_box() -> impl Bundle {
     let node = Node {
         width: percent(100),
@@ -41,7 +40,7 @@ pub fn search_box() -> impl Bundle {
         frame(),
         Line(Role::Small),
         node,
-        children![lens, words, spacer(), key_cap(SEARCH_KEY)],
+        children![lens, words],
     )
 }
 
@@ -123,9 +122,10 @@ pub(super) fn show_search(
 }
 
 /// Ends any typing and clears the search, so neither outlives the screen: the keys of the
-/// game work again once it closes, and Escape closes it once it opens again.
+/// game work again once it closes, and Escape closes it once it opens again. Typing already
+/// off is not written, so the keys of the map do not stand down a frame for nothing.
 pub(super) fn stop_typing(mut typing: ResMut<Typing>, mut board: ResMut<Board>) {
-    *typing = Typing::Off;
+    typing.set_if_neq(Typing::Off);
     if !board.filter.is_empty() {
         (board.filter, board.stale) = (String::new(), true);
     }

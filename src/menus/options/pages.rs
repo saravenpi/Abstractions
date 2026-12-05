@@ -113,6 +113,7 @@ pub fn general(active: Tab) -> impl Bundle {
     let game = children![
         toggle("Check for updates", Field::CheckUpdates),
         toggle("Blood", Field::Blood),
+        toggle("Debug logging", Field::DebugLog),
         stepper("Small life", Field::SmallLife),
         stepper("Fight difficulty", Field::Combat),
         reset(Tab::General),

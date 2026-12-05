@@ -11,13 +11,9 @@ use crate::ui::{
     icon, icon_sized, key_hint, label, line, scroll_area, text, theme,
 };
 
-/// The keys of the guide in its footer: what each does, then the key.
-pub const HINTS: [(&str, &str); 4] = [
-    ("Choose", "Up Down"),
-    ("Page", "PgUp PgDn"),
-    ("Scroll", "Wheel"),
-    ("Close", "K or Esc"),
-];
+/// The keys of the guide in its footer: what each does, then the key. Only what no click
+/// shows: paging the list, and closing, which no button on the guide does.
+pub const HINTS: [(&str, &str); 2] = [("Page", "PgUp PgDn"), ("Close", "K")];
 
 /// Marks the count line under the title.
 #[derive(Component)]
@@ -188,12 +184,10 @@ fn footer() -> impl Bundle {
         row_gap: px(theme::S1),
         ..default()
     };
-    let close = KeyLine::new("{} or Esc", [bound(|keys| keys.guide)]);
+    let close = KeyLine::new("{}", [bound(|keys| keys.guide)]);
     let pairs = children![
         key_hint(HINTS[0].0, HINTS[0].1),
-        key_hint(HINTS[1].0, HINTS[1].1),
-        key_hint(HINTS[2].0, HINTS[2].1),
-        key_hint(HINTS[3].0, close),
+        key_hint(HINTS[1].0, close),
     ];
     (foot, children![(Legend, row, pairs)])
 }

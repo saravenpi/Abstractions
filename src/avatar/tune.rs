@@ -88,8 +88,9 @@ pub const SINK: (f32, f32) = (0.012, 0.05);
 /// Height of the stride bob at rest and its gain per meter per second, in meters.
 pub const BOB: (f32, f32) = (0.008, 0.003);
 
-/// Forward lean while striding at rest and its gain per meter per second, in radians.
-pub const LEAN: (f32, f32) = (0.03, 0.012);
+/// Forward lean while striding at rest and its gain per meter per second, in radians: about 4
+/// degrees at a walk and 11 at a sprint, so a sprint reads as a run and not as a faster walk.
+pub const LEAN: (f32, f32) = (0.03, 0.024);
 
 /// Speeds between which the stride turns from a walk into a run, in meters per second.
 pub const RUN_SPAN: (f32, f32) = (4.0, 8.5);

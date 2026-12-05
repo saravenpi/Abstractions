@@ -84,6 +84,7 @@ fn every_tile_in_view_is_baked_or_covered_at_every_zoom() {
         let lens = Sight {
             zoom,
             centre: CENTRE,
+            ..Sight::default()
         };
         look(&mut app, lens);
         assert!(!whole(&app, lens), "whole before any painting at {zoom}");
@@ -97,10 +98,8 @@ fn every_tile_in_view_is_baked_or_covered_at_every_zoom() {
 #[test]
 fn panning_and_zooming_never_leave_a_hole() {
     let mut app = cache();
-    let mut lens = Sight {
-        zoom: 8.0,
-        centre: CENTRE,
-    };
+    let mut lens = Sight::default();
+    (lens.zoom, lens.centre) = (8.0, CENTRE);
     look(&mut app, lens);
     while bake(&mut app, 1) > 0 {}
     while lens.zoom < CLOSEST {
@@ -136,6 +135,7 @@ fn tiles_never_painted_come_before_stale_ones() {
     let mut lens = Sight {
         zoom: 200.0,
         centre: CENTRE,
+        ..Sight::default()
     };
     look(&mut app, lens);
     while bake(&mut app, 1) > 0 {}

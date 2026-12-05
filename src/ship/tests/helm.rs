@@ -9,6 +9,7 @@ use bevy::state::app::StatesPlugin;
 
 use super::rig::settings;
 use crate::computer::Computer;
+use crate::screens::{Screen, in_control};
 use crate::ship::body::Ship;
 use crate::ship::flight::Controls;
 use crate::ship::helm::mouse::{STEER, STICK_PER_PIXEL, deflection, stick};
@@ -46,7 +47,8 @@ fn seat() -> App {
             travel: Travel::InShip,
         })
         .init_state::<Computer>()
-        .add_systems(Update, read);
+        .insert_state(Screen::Gameplay)
+        .add_systems(Update, in_control.pipe(read));
     let ship = Ship::at_rest(Frame::System(default()), DVec3::ZERO, DQuat::IDENTITY);
     app.world_mut().spawn(ship);
     app

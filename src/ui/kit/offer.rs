@@ -6,7 +6,7 @@ use bevy::ui::InteractionDisabled;
 
 use crate::ui::icon::Icon;
 use crate::ui::key_line::KeyLine;
-use crate::ui::kit::button::{key_button, pill_button};
+use crate::ui::kit::button::{key_button, pointer_button};
 use crate::ui::kit::skin::Skin;
 use crate::ui::theme;
 
@@ -35,7 +35,7 @@ pub fn spawn_offer(row: &mut ChildSpawnerCommands, offer: &Offer, act: impl Bund
     let skin = [Skin::Glass, Skin::Primary][usize::from(filled && offer.enabled)];
     let mut spawned = match offer.key.clone() {
         Some(key) => row.spawn((act, key_button(offer.icon, offer.words, key, skin))),
-        None => row.spawn((act, pill_button(offer.icon, offer.words, skin))),
+        None => row.spawn((act, pointer_button(offer.icon, offer.words, skin))),
     };
     if !offer.enabled {
         spawned.insert(InteractionDisabled);

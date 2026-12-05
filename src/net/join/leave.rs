@@ -1,11 +1,12 @@
-//! What the server keeps of the player: the place, the ship and the pack, sent every 10 seconds,
-//! on debounced pack changes, on leaving and on quitting the game, and the goodbye itself.
+//! What the server keeps of the player: the place, the ship, the pack and the cache, sent every
+//! 10 seconds, on debounced pack changes, on leaving and on quitting the game, and the goodbye itself.
 
 use std::time::Duration;
 
 use abstractions_net::wire::ClientMsg;
 use bevy::prelude::*;
 
+use super::carried::pack_text;
 use super::{RECORD_EVERY, record_of, shut};
 use crate::craft::Pack;
 use crate::net::link::{Link, Role};
@@ -40,7 +41,7 @@ fn send_record(
     };
     let mut record = record_of(&active.0.save);
     if let Some(pack) = pack {
-        record.pack = toml::to_string(pack).unwrap_or_default();
+        record.pack = pack_text(pack, active.0.save.cache.as_ref());
     }
     if fleet.is_some_and(|f| f.active != link.you) {
         record.ship.clear();

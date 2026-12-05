@@ -38,7 +38,6 @@ mod stones;
 mod tab;
 mod track;
 mod trip;
-mod typing;
 mod words;
 
 #[cfg(test)]
@@ -94,6 +93,7 @@ mod tests_trip;
 #[cfg(test)]
 mod tests_words;
 
+pub use crate::ui::Typing;
 pub use crate::ui::units::distance;
 pub use arrow::{arrow, bearing};
 pub use atlas::Atlas;
@@ -131,7 +131,6 @@ pub use sift::{Sort, type_into};
 pub use tab::Tab;
 pub use track::Known;
 pub use trip::{pace, same_galaxy, trip_seconds};
-pub use typing::Typing;
 pub use words::temperature;
 
 use bevy::prelude::*;

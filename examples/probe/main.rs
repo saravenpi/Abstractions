@@ -68,6 +68,10 @@
 //! - `climb` climbs the ship from 20 m to 3 km at 100 m/s, a shot every 50 m with the camera passes in the log
 //!   (see the `climb` module). Run it with `SMOKE_ONLY=board,climb`. It is left out of a run of all groups.
 //! - `dive`, in the `climb` group, dives the ship from 3 km to 20 m at 300 m/s, a shot every 300 m.
+//! - `descent`, in the `climb` group, falls the ship from two radii to 2 m over the ground, a pair of
+//!   consecutive frames every 10 frames (see the `planet` module). Run it with `SMOKE_ONLY=board,descent`.
+//! - `PROBE_WATCH`: when set, a `WATCH` line a frame with its time, the meshes added, the pipelines and the
+//!   morph jumps of the terrain (see the `planet` module).
 //! - `SMOKE_ONLY` and `SMOKE_SKIP`: comma lists of stage names to keep or to leave out.
 //! - `SMOKE_TARGET` and `SMOKE_FLASH`: see the `warp` and `boot` stages.
 //! - `PROBE_JOIN=<address>`: join that server instead of starting a world, with `PROBE_NAME` as the player name
@@ -172,6 +176,7 @@ mod opening;
 mod orbital;
 mod perf;
 mod perfcount;
+mod planet;
 mod play;
 mod playbook;
 mod playboss;
@@ -255,6 +260,7 @@ use mpspot::*;
 use opening::*;
 use orbital::*;
 use perf::*;
+use planet::*;
 use play::*;
 use playbook::*;
 use playboss::*;
@@ -345,5 +351,6 @@ fn main() -> AppExit {
     app.init_resource::<Tris>();
     app.init_resource::<RangeTally>();
     app.add_systems(Last, (measure, count_tris, probe, tally));
+    watch_plugin(&mut app);
     app.run()
 }

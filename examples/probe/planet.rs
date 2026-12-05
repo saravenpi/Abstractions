@@ -1,0 +1,200 @@
+//! The stages of the seamless planet: a descent from two radii to a standing eye, with a pair of
+//! consecutive frames at each step so a pop of the ground shows as a difference the motion does not
+//! explain, and the watch: with `PROBE_WATCH` set, one `WATCH` line a frame with the real time of the
+//! frame, the time of the streaming chain, the meshes added and their bytes, the pipelines in the
+//! render cache, and how far the morph of the terrain nodes jumped.
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use abstractions::render::Vantage;
+use bevy::mesh::morph::MeshMorphWeights;
+use bevy::render::render_resource::PipelineCache;
+use bevy::render::{Render, RenderApp};
+
+use super::*;
+
+/// Pipelines in the render cache, written by the render world each frame.
+static PIPELINES: AtomicUsize = AtomicUsize::new(0);
+
+/// Radii over the ground the descent starts at.
+const ORBIT: f64 = 2.0;
+
+/// Metres over the ground the descent ends at.
+const STAND: f64 = 2.0;
+
+/// Frames of the fall at the flight pace: two minutes of the game.
+const FALL: u32 = 1200;
+
+/// Frames between two frame pairs of the descent.
+const PAIR_EVERY: u32 = 10;
+
+/// Frames the ship is held at the top for the ground under it to settle.
+const TOP_SETTLE: u32 = 120;
+
+/// A morph weight closer than this to its ends counts as resting on them.
+const REST: f32 = 0.02;
+
+/// What the watch keeps between frames.
+#[derive(Resource, Default)]
+pub struct Watch {
+    /// The morph weight of each terrain node last frame, and whether it was drawn.
+    last: HashMap<Entity, (f32, bool)>,
+    /// Meshes added since the last line and their bytes.
+    added: (u32, u64),
+    /// Frames watched.
+    frame: u32,
+}
+
+/// What the morph of the terrain did in one frame.
+#[derive(Default)]
+struct Moved {
+    /// Largest change of the weight of a node drawn in both frames.
+    jump: f32,
+    /// Nodes that appeared or vanished away from both ends of their morph.
+    pops: u32,
+    /// Largest distance from the nearer end of a node that appeared or vanished.
+    worst: f32,
+}
+
+/// Registers the watch and the pipeline count when `PROBE_WATCH` is set.
+pub fn watch_plugin(app: &mut App) {
+    if std::env::var("PROBE_WATCH").is_err() {
+        return;
+    }
+    app.init_resource::<Watch>();
+    app.add_systems(Last, (added_meshes, watch_line.before(measure)).chain());
+    app.sub_app_mut(RenderApp)
+        .add_systems(Render, count_pipelines);
+}
+
+/// Notes the pipelines in the render cache.
+fn count_pipelines(cache: Res<PipelineCache>) {
+    PIPELINES.store(cache.pipelines().count(), Ordering::Relaxed);
+}
+
+/// Counts the meshes added this frame and their bytes, read before a render-only mesh hands its
+/// data to the render world.
+fn added_meshes(
+    mut events: MessageReader<AssetEvent<Mesh>>,
+    meshes: Res<Assets<Mesh>>,
+    mut watch: ResMut<Watch>,
+) {
+    for event in events.read() {
+        let AssetEvent::Added { id } = event else {
+            continue;
+        };
+        let Some(mesh) = meshes.get(*id) else {
+            continue;
+        };
+        let vertices = mesh.count_vertices() as u64 * mesh.get_vertex_size();
+        let indices = mesh
+            .try_indices_option()
+            .ok()
+            .flatten()
+            .map_or(0, |i| i.len() as u64 * 4);
+        watch.added.0 += 1;
+        watch.added.1 += vertices + indices;
+    }
+}
+
+/// Returns how the morph of the terrain nodes moved since the last frame, and keeps this frame.
+fn moved(
+    watch: &mut Watch,
+    nodes: &Query<(Entity, &MeshMorphWeights, &InheritedVisibility)>,
+) -> Moved {
+    let mut out = Moved::default();
+    let mut now = HashMap::with_capacity(watch.last.len());
+    for (entity, weights, seen) in nodes {
+        let MeshMorphWeights::Value { weights } = weights else {
+            continue;
+        };
+        let weight = weights.first().copied().unwrap_or(0.0);
+        let drawn = seen.get();
+        match (watch.last.remove(&entity), drawn) {
+            (Some((was, true)), true) => out.jump = out.jump.max((weight - was).abs()),
+            (Some((was, true)), false) => out.edge(was),
+            (Some((_, false)) | None, true) => out.edge(weight),
+            _ => {}
+        }
+        now.insert(entity, (weight, drawn));
+    }
+    for (was, _) in watch.last.values().filter(|(_, drawn)| *drawn) {
+        out.edge(*was);
+    }
+    watch.last = now;
+    out
+}
+
+impl Moved {
+    /// Counts a node that appeared or vanished drawn at `weight`.
+    fn edge(&mut self, weight: f32) {
+        let off = weight.min(1.0 - weight);
+        if off > REST {
+            self.pops += 1;
+            self.worst = self.worst.max(off);
+        }
+    }
+}
+
+/// Writes the `WATCH` line of the frame.
+fn watch_line(
+    mut watch: ResMut<Watch>,
+    (start, meter, tour): (Res<FrameStart>, Res<Meter>, Res<Tour>),
+    vantage: Option<Res<Vantage>>,
+    nodes: Query<(Entity, &MeshMorphWeights, &InheritedVisibility)>,
+) {
+    let ms = start.0.elapsed().as_secs_f32() * 1000.0;
+    let stream: f32 = meter.costs.iter().map(|c| c.total).sum();
+    let moved = moved(&mut watch, &nodes);
+    let (count, bytes) = std::mem::take(&mut watch.added);
+    watch.frame += 1;
+    let name = STAGES.get(tour.stage).map_or("end", |s| s.0);
+    let altitude = vantage.map_or(0.0, |v| v.altitude);
+    eprintln!(
+        "WATCH {name} f{} alt {altitude:.0} ms {ms:.1} stream {stream:.1} meshes {count} kb {} pipes {} \
+         jump {:.3} pops {} worst {:.3}",
+        watch.frame,
+        bytes / 1024,
+        PIPELINES.load(Ordering::Relaxed),
+        moved.jump,
+        moved.pops,
+        moved.worst
+    );
+}
+
+/// Falls the ship from [`ORBIT`] radii over the ground to [`STAND`] metres over it at an even pace
+/// of the log of the height, looking down from high and to the horizon near the ground, and shoots
+/// two consecutive frames every [`PAIR_EVERY`] frames. Needs the player aboard: run `board` first.
+pub fn descent(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    let at = player_at(world);
+    let up = at.normalize();
+    let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    let radius = world.resource::<Planet>().globe.radius();
+    if frame == 1 {
+        world.resource_mut::<abstractions::screens::HideHud>().0 = true;
+        pace(world, FLIGHT);
+        world.insert_resource(Floor(at.length() - radius));
+    }
+    let floor = world.get_resource::<Floor>().map_or(0.0, |f| f.0);
+    let step = frame.saturating_sub(TOP_SETTLE);
+    if step > FALL {
+        return Act::Next;
+    }
+    let t = f64::from(step) / f64::from(FALL);
+    let high = floor + ((ORBIT * radius).ln() * (1.0 - t) + STAND.ln() * t).exp();
+    hover(world, up, high, (east, 0.35 + 1.15 * (1.0 - t)));
+    if frame >= TOP_SETTLE && step % PAIR_EVERY < 2 {
+        let side = ["a", "b"][(step % PAIR_EVERY) as usize];
+        eprintln!(
+            "PROBE descent {:03}{side} {high:.0} m over the sea",
+            step / PAIR_EVERY
+        );
+        shot(world, &format!("descent-{:03}{side}", step / PAIR_EVERY));
+    }
+    Act::Wait
+}
+
+/// Planet height of the floor of the ship at the start of the descent, in metres over the sea.
+#[derive(Resource)]
+struct Floor(f64);

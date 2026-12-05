@@ -63,12 +63,17 @@ fn hosting(app: &mut App) {
     );
 }
 
-/// Registers the systems of a session outside `Update`: the clock right after it moved, and
-/// the end of hosting and of a join before the world is saved on leaving or quitting.
+/// Registers the systems of a session outside `Update`: the wait of a guest once every system
+/// wrote what the server sent, the clock right after it moved, and the end of hosting and of a
+/// join before the world is saved on leaving or quitting.
 fn edges(app: &mut App) {
     let linked = resource_exists::<Link>;
     let hosted = resource_exists::<host::Hosted>;
     app.add_systems(
+        PostUpdate,
+        join::watch.run_if(resource_exists::<join::GuestReady>),
+    )
+    .add_systems(
         PreUpdate,
         clock::sync
             .after(ClockStep)

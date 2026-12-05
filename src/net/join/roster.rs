@@ -5,7 +5,7 @@ use abstractions_net::wire::{PlayerInfo, ServerMsg};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::world_of;
+use super::{GuestReady, world_of};
 use crate::net::link::{FreshKey, FromServer, Link, Role};
 use crate::net::{Lobby, PlayerJoined, PlayerLeft, Players, Session, SessionNotice};
 use crate::saves::{Starter, Unsaved};
@@ -23,6 +23,8 @@ pub struct Arrival<'w, 's> {
     players: ResMut<'w, Players>,
     /// The name each server gives itself, from the last status request.
     lobby: Res<'w, Lobby>,
+    /// Real time, which the wait of a guest starts from.
+    time: Res<'w, Time<Real>>,
 }
 
 /// Returns the players of a welcome as the interface lists them.
@@ -33,8 +35,9 @@ fn listed(players: &[PlayerInfo]) -> Vec<(u32, String)> {
         .collect()
 }
 
-/// Takes the welcome: the id and the players, then, when joining, the server's world and
-/// [`Session::Joined`]. A host keeps the world on screen.
+/// Takes the welcome: the id and the players, then, when joining, the server's world,
+/// [`Session::Joined`] and the wait for the dug ground and the others. A host keeps the world on
+/// screen and waits for nothing.
 pub fn welcome(mut from: MessageReader<FromServer>, mut link: ResMut<Link>, mut arrival: Arrival) {
     for FromServer(msg) in from.read() {
         let ServerMsg::Welcome(welcome) = msg else {
@@ -52,6 +55,9 @@ pub fn welcome(mut from: MessageReader<FromServer>, mut link: ResMut<Link>, mut 
             .to_string();
         arrival.starter.start(world_of(welcome, &name));
         arrival.commands.insert_resource(Unsaved);
+        let since = arrival.time.elapsed_secs();
+        let wait = GuestReady::new(welcome.players.is_empty(), since);
+        arrival.commands.insert_resource(wait);
         *arrival.session = Session::Joined {
             address: address.clone(),
             name,

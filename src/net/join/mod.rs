@@ -4,13 +4,16 @@
 pub(in crate::net) mod carried;
 mod dial;
 pub(in crate::net) mod end;
+mod guest_ready;
 mod leave;
 mod roster;
 mod shared;
+mod tune;
 pub(in crate::net) mod world;
 
 pub use dial::{join, opts};
 pub use end::end;
+pub use guest_ready::{GuestReady, watch};
 pub use leave::{keep_record, leave, quit};
 pub use roster::{notify, pending, roster, welcome};
 pub use shared::{share, take_changes};
@@ -36,11 +39,12 @@ pub fn open(commands: &mut Commands, link: Link) {
     commands.insert_resource(NetStats::default());
 }
 
-/// Removes the link and the resources that live as long as it.
+/// Removes the link and the resources that live as long as it, and the wait of a guest.
 pub fn shut(commands: &mut Commands) {
     commands.remove_resource::<Link>();
     commands.remove_resource::<Inbox>();
     commands.remove_resource::<FreshKey>();
     commands.remove_resource::<SessionClock>();
     commands.remove_resource::<NetStats>();
+    commands.remove_resource::<GuestReady>();
 }

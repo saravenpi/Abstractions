@@ -20,6 +20,7 @@ mod patch;
 mod pose;
 mod range;
 mod rings;
+mod round;
 mod scope;
 mod sight;
 mod space;
@@ -59,7 +60,16 @@ fn cycle(
 /// the view is laid out while the player controls the game.
 pub(super) fn plugin(app: &mut App) {
     let chart = space::chart.run_if(on_timer(Duration::from_secs_f32(CHART_EVERY)));
-    let ground = (scope::fresh, scope::collect, scope::track, scope::refill);
+    let rounded = (round::attach, round::follow)
+        .chain()
+        .run_if(resource_exists::<Assets<crate::ui::RoundedImage>>);
+    let ground = (
+        scope::fresh,
+        rounded,
+        scope::collect,
+        scope::track,
+        scope::refill,
+    );
     let shown = (
         cycle,
         marks::place,

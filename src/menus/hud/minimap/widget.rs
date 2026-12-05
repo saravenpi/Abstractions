@@ -1,5 +1,5 @@
-//! The minimap as nodes: a square in the top right corner over the blurred game, the image of
-//! the ground, the sheet of the system chart, and the marks over them.
+//! The minimap as nodes: a square with rounded corners in the top right corner over the blurred
+//! game, the image of the ground, the sheet of the system chart, and the marks over them.
 //!
 //! The square is a picture: every mark on it is a white glyph with no box behind it and no
 //! shadow, which would read as dirt on the map. The caption under it has no strip and carries
@@ -55,6 +55,10 @@ pub const STEP: f32 = 2.0;
 #[derive(Component)]
 pub struct Chart;
 
+/// Marks the square of the minimap, the rounded window its ground shows through.
+#[derive(Component)]
+pub struct Pane;
+
 /// Marks the caption under the square: the range on a planet, the name of the star in space.
 #[derive(Component)]
 pub struct Caption;
@@ -108,7 +112,7 @@ fn ground() -> impl Bundle {
     (Part::Ground, image, UiTransform::default(), node)
 }
 
-/// The square of the minimap, cutting what leaves it.
+/// The square of the minimap, its corners rounded by [`theme::RADIUS_M`], cutting what leaves it.
 fn square() -> Node {
     let side = Val::Vh(100.0 * SIDE / 1080.0);
     Node {
@@ -119,20 +123,26 @@ fn square() -> Node {
         max_width: px(LIMITS.1),
         max_height: px(LIMITS.1),
         overflow: Overflow::clip(),
+        border_radius: BorderRadius::all(px(theme::RADIUS_M)),
         ..default()
     }
 }
 
-/// The picture of the minimap: a square over the blurred, darkened game, holding the ground,
-/// the chart and the marks, none of which casts a shadow.
+/// The picture of the minimap: a rounded square over the blurred, darkened game, holding the
+/// ground, the chart and the marks, none of which casts a shadow.
 fn picture() -> impl Bundle {
     let symbol = |symbol: Icon| icon_sized(symbol, Tone::Plain, MARK);
     let north = text("N", Role::Small, theme::TEXT);
+    let backdrop = Node {
+        border_radius: BorderRadius::all(px(theme::RADIUS_M)),
+        ..layer()
+    };
     (
+        Pane,
         Unshaded,
         square(),
         children![
-            (Blurred, layer(), BackgroundColor(theme::SCRIM)),
+            (Blurred, backdrop, BackgroundColor(theme::SCRIM)),
             ground(),
             (Chart, layer()),
             super::dots::layer(),

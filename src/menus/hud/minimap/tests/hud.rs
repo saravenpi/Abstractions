@@ -31,9 +31,9 @@ fn hud_shown(app: &mut App) -> bool {
     *roots.single(app.world()).expect("one HUD") == Visibility::Inherited
 }
 
-/// The minimap is a square without a border of the HUD in the top right corner, as far from the
-/// edges as the compass is from the top, over a dark veil where the game cannot be blurred, with
-/// its caption under it.
+/// The minimap is a square without a border, its corners rounded, of the HUD in the top right
+/// corner, as far from the edges as the compass is from the top, over a dark veil where the game
+/// cannot be blurred, with its caption under it.
 #[test]
 fn the_minimap_is_a_square_of_the_hud() {
     let mut app = app("square");
@@ -46,6 +46,7 @@ fn the_minimap_is_a_square_of_the_hud() {
     assert_eq!((node.width, node.height), (side, side));
     assert_eq!(node.border, UiRect::ZERO);
     assert_eq!(node.overflow, Overflow::clip());
+    assert_eq!(node.border_radius, BorderRadius::all(px(theme::RADIUS_M)));
     let mut owners = app.world_mut().query::<(&Part, &ChildOf)>();
     let mut frames = owners
         .iter(app.world())

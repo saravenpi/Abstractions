@@ -71,6 +71,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The condition corner at the bottom left reads at a glance. One line says "Health 64%" over a bar, white, then orange under half and red under a quarter, where it adds "Critical" and names the head or the torso when that is what holds the health down. The health is the lowest of the mean of the parts and of the head and the torso, so it reaches 0 exactly when the robot falls. Up to three hurt parts say what they cost: "Right leg 20%: slower", "Left arm 10%: holds nothing", "Head 60%: fatal at 0%". The figure of the ten parts is a small picture beside them, and the shield and stamina meters line up under the bar.
 - Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 - Getting hit sounds like the robot: a short clank of its plate and a servo that stutters, louder the more the blow took, muffled and heavy for a hard blow. A burst of blows sounds once. It replaces the thin ping of a blow on a robot.
+- The minimap has rounded corners. Its ground, which turns with you, is cut to them, and the marks waiting on its rim sit a little further in so none is cut at a corner.
 
 ### Fixed
 

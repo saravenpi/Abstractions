@@ -7,6 +7,7 @@
 mod bare;
 mod chart;
 mod compass;
+mod corner;
 mod far;
 mod follow;
 mod ground;

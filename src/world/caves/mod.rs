@@ -11,6 +11,7 @@ mod details;
 mod entrance;
 mod floor;
 pub mod flora;
+mod keep;
 pub mod kind;
 mod layout;
 mod lights;
@@ -38,6 +39,8 @@ mod tests_flank;
 #[cfg(test)]
 mod tests_floor;
 #[cfg(test)]
+mod tests_keep;
+#[cfg(test)]
 mod tests_kind;
 #[cfg(test)]
 mod tests_mouth;
@@ -61,6 +64,7 @@ use bevy::prelude::*;
 use bevy::tasks::Task;
 
 use build::{Built, speck};
+pub use keep::{keeps, plugs};
 pub use minerals::CaveMineralNode;
 #[cfg(test)]
 pub(crate) use ore::Ores;
@@ -76,6 +80,10 @@ use crate::world::rocks::{Mineral, RockTaken};
 /// place of the plan is a place under the root.
 #[derive(Component, Debug, Clone)]
 pub struct Cavern(pub CavePlan);
+
+/// The shell of a cave: its rock, which a pick strikes and no dig opens.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaveRock;
 
 /// The systems that stream caves in and out: what reads [`Cavern`] runs after them, so it never
 /// meets a cave despawned this frame.

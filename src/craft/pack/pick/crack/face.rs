@@ -7,7 +7,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::super::dig::{dig_power, dug_mineral};
-use super::super::limit::{guarded, refusal};
+use super::super::limit::{kept, refusal};
 use super::super::mode::Digging;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
@@ -46,11 +46,13 @@ struct Met {
 }
 
 /// Returns what a blow of `held` at `at` meets on the ground of `scene`, or nothing when the dig is
-/// refused there: too deep for the pick, a stone too hard for it, or the ground of the base.
+/// refused there: too deep for the pick, a stone too hard for it, the ground of the base or the
+/// rock of a cave.
 fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -> Option<Met> {
     let globe = terrain.globe();
     let frame = anchor.to_frame(at);
-    (!guarded(base.as_deref(), location.body, frame)).then_some(())?;
+    let whole = kept(base.as_deref(), (&**terrain, location.body), frame);
+    whole.is_none().then_some(())?;
     let dir = frame.normalize_or(DVec3::Y);
     let depth = digs.depth_at(location.body, dir, globe.radius());
     let reach = depth + dig_power(breaker(held)).0;

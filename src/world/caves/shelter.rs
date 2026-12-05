@@ -10,13 +10,13 @@ use crate::world::mesh::{Frame, Span};
 
 /// Metres from a place within which the entrance of a cave that could reach it lies: longer than
 /// the longest tunnel, chamber and alcove end to end, a lava tube's being the longest.
-const REACH: f32 = 130.0;
+pub(super) const REACH: f32 = 130.0;
 
 /// Metres past the walls of a cave still counted as inside it.
 const SLACK: f32 = 1.0;
 
 /// Factor on the radius of a ring for the most its rock is pushed out, see [`super::ring`].
-const BULGE: f32 = 1.15;
+pub(super) const BULGE: f32 = 1.15;
 
 /// Returns true when frame position `p` lies within the tube between spine nodes `a` and `b`.
 fn within(a: SpineNode, b: SpineNode, p: Vec3) -> bool {

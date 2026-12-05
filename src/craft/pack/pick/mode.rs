@@ -21,6 +21,7 @@ mod tests;
 use bevy::prelude::*;
 
 pub(crate) use self::shape::Shaping;
+pub(super) use self::shape::thud;
 pub use self::target::{Target, block_target, level_height, level_target};
 use super::tier::{Breaker, breaker};
 use crate::craft::wield::Held;

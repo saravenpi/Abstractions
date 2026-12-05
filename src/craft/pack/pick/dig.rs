@@ -3,8 +3,8 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::limit::{BASE_WORDS, guarded, refusal};
-use super::mode::Shaping;
+use super::limit::{kept, refusal, sealed};
+use super::mode::{Shaping, thud};
 use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
 use super::tunnel::{sunk, tunnel};
 use super::{Foraged, HarvestTarget, striker};
@@ -22,6 +22,7 @@ use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
 use crate::world::rocks::vein_mineral;
+use crate::world::vox::tune::START_DEPTH;
 use crate::world::vox::{Vox, worn_words};
 
 /// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
@@ -90,8 +91,8 @@ pub(super) fn reject_dig(
 
 /// Digs the ground at `at`: a deep dig carves a voxel region, any other stamps one crater, whose
 /// direction is rounded to the `f32` the network carries so every player holds the same stamp. Ground
-/// dug to its cap refuses the dig and says why. Samples the ore vein at the dug point and spills its
-/// chunks on the ground as a heap.
+/// dug to its cap refuses the dig and says why, and so does a deep dig beside a cave mouth. Samples
+/// the ore vein at the dug point and spills its chunks on the ground as a heap.
 pub(super) fn dig_ground(
     at: Vec3,
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
@@ -117,7 +118,9 @@ pub(super) fn dig_ground(
         pos_m - dir * f64::from(depth),
         deep + depth,
     );
-    if let Some(line) = refusal(deep, tool_tier(held), mineral_tier(mineral)) {
+    let near_mouth = || sealed(terrain, pos_m, deep + depth > START_DEPTH).map(str::to_string);
+    let barred = refusal(deep, tool_tier(held), mineral_tier(mineral)).or_else(near_mouth);
+    if let Some(line) = barred {
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
     }
@@ -142,19 +145,7 @@ pub(super) fn dig_ground(
         at,
         stack: super::ore(mineral, want_chunks),
     });
-    let (tool, joules) = striker(held, &place);
-    sounds.write(Impact {
-        at,
-        joules,
-        cut: false,
-        outer: Outer::Ground,
-        struck: Body {
-            stiffness: mineral.material().stiffness,
-            mass: 40.0,
-        },
-        tool,
-        deflected: false,
-    });
+    sounds.write(thud(at, mineral, striker(held, &place)));
     for clod in dig_clods(mineral, at, up(anchor, at)) {
         flings.write(clod);
     }
@@ -179,21 +170,24 @@ pub(crate) fn dug_cm(at: Vec3, (digs, terrain, location, anchor): &Below) -> Opt
     Some((depth.max(0.0) * 100.0).round() as u32)
 }
 
-/// Refuses a dig at `at` on the ground of the base: the blow glances off and the HUD says why.
-fn refuse_base(
+/// Refuses a dig at `at` on ground no dig opens, with the `words` that say why: the blow glances off
+/// and the HUD says them.
+fn refuse_kept(
     at: Vec3,
     (terrain, _, held, anchor): (&Terrain, &Location, &Held, &Anchor),
+    words: &str,
     (sounds, notice): (&mut MessageWriter<Impact>, &mut Notice),
 ) {
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
     let mineral = dug_mineral(globe.record(), globe.seed(), anchor.to_frame(at), 0.0);
-    let told = (mineral, BASE_WORDS.to_string());
+    let told = (mineral, words.to_string());
     reject_dig(at, told, striker(held, &place), sounds, notice);
 }
 
-/// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base is refused; a pick or a hammer in block or level mode
-/// makes its shaped dig, anything else digs freeform.
+/// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base, on the rock of a
+/// cave or, for a dig that carves, beside a cave mouth is refused; a pick or a hammer in block or
+/// level mode makes its shaped dig, anything else digs freeform.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
@@ -209,11 +203,14 @@ pub(crate) fn handle_dig(
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
             let scene = (&*terrain, &*location, &*held, &*anchor);
-            if guarded(base.as_deref(), location.body, anchor.to_frame(ev.at)) {
-                refuse_base(ev.at, scene, (&mut sounds, &mut notice));
+            let (pos, shaped) = (anchor.to_frame(ev.at), !shaping.free(&held));
+            let barred = kept(base.as_deref(), (&*terrain, location.body), pos)
+                .or_else(|| sealed(&terrain, pos, shaped));
+            if let Some(words) = barred {
+                refuse_kept(ev.at, scene, words, (&mut sounds, &mut notice));
                 continue;
             }
-            if !shaping.free(&held) {
+            if shaped {
                 let told = (&mut sounds, &mut flings, &mut *notice);
                 shaping.dig(
                     ev.at,

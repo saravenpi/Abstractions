@@ -27,7 +27,9 @@ fn stone_here(stone: Mineral, record: &PlanetRecord) -> (String, bool) {
     match stone.lode(record) {
         Lode::Rocks => ("Break it off the rocks here: aim at one and".into(), true),
         Lode::Seam(down) => (
-            format!("In veins from {down:.1} m down: dig until the prompt names one, with"),
+            format!(
+                "In veins from {down:.1} m down: dig to a coloured band the prompt names, with"
+            ),
             true,
         ),
         Lode::Away => (format!("Not on this world. {}", stone.where_found()), false),

@@ -39,7 +39,7 @@ pub(super) const PICKS: &[Blueprint] = &[
     ),
     pick(
         ("pickaxe_copper", "Copper pickaxe"),
-        "Tier 2. Breaks siderite, the meteoric iron buried 2 m down, and digs to 4.5 m.",
+        "Tier 2. Breaks siderite, the meteoric iron in veins from 2 m down, and digs to 4.5 m.",
         &[sticks(3), ore(Mineral::Copper, 3)],
     ),
     pick(

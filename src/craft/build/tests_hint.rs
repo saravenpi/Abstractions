@@ -26,7 +26,7 @@ fn every_stone_is_told_as_the_tables_place_it() {
                 Lode::Rocks => assert!(said.words.contains("rocks here") && said.pick),
                 Lode::Seam(down) => {
                     assert_eq!(stone.seam().map(|(start, _)| start), Some(down));
-                    let veins = format!("In veins from {down:.1} m down: dig until the prompt");
+                    let veins = format!("In veins from {down:.1} m down: dig to a coloured band");
                     assert!(
                         said.words.starts_with(&veins) && said.pick,
                         "{}",
@@ -55,7 +55,7 @@ fn a_desert_names_copper_here_and_not_cryolite() {
         Some(&desert),
     );
     assert!(
-        copper.words == "In veins from 0.6 m down: dig until the prompt names one, with",
+        copper.words == "In veins from 0.6 m down: dig to a coloured band the prompt names, with",
         "{}",
         copper.words
     );

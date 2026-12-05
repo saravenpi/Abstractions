@@ -67,6 +67,7 @@
 //!   `SMOKE_SEED=57` and `SMOKE_SEED=7`. It is left out of a run of all groups.
 //! - `climb` climbs the ship from 20 m to 3 km at 100 m/s, a shot every 50 m with the camera passes in the log
 //!   (see the `climb` module). Run it with `SMOKE_ONLY=board,climb`. It is left out of a run of all groups.
+//! - `dive`, in the `climb` group, dives the ship from 3 km to 20 m at 300 m/s, a shot every 300 m.
 //! - `SMOKE_ONLY` and `SMOKE_SKIP`: comma lists of stage names to keep or to leave out.
 //! - `SMOKE_TARGET` and `SMOKE_FLASH`: see the `warp` and `boot` stages.
 //! - `PROBE_JOIN=<address>`: join that server instead of starting a world, with `PROBE_NAME` as the player name

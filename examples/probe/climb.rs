@@ -67,3 +67,41 @@ pub fn climb(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     }
     Act::Wait
 }
+
+/// Metres dived each frame: 300 m/s at the flight pace, a fast dive from altitude.
+const DIVE: f64 = 30.0;
+
+/// Frames between two shots of the dive: one every 300 m.
+const DIVE_EVERY: u32 = 10;
+
+/// Dives the ship from [`TOP`] to [`START`] over the player at 300 m/s after the ground under the top
+/// has settled, shooting every [`DIVE_EVERY`] frames, so a freeze, a flicker or ground that jumps on
+/// the way down shows on the frames and in the hitch lines of the log file. `PROBE_BLOOM=off` dives
+/// with bloom off.
+pub fn dive(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+    let at = player_at(world);
+    let up = at.normalize();
+    let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    if frame == 1 {
+        world.resource_mut::<abstractions::screens::HideHud>().0 = true;
+        pace(world, FLIGHT);
+        if std::env::var("PROBE_BLOOM").as_deref() == Ok("off") {
+            world.resource_mut::<Persistent<Settings>>().graphics.bloom = false;
+        }
+    }
+    let fall = f64::from(frame.saturating_sub(SETTLE)) * DIVE;
+    let high = TOP - fall;
+    if high < START {
+        return Act::Next;
+    }
+    hover(world, up, high, (east, PITCH));
+    if frame >= SETTLE && (frame - SETTLE).is_multiple_of(DIVE_EVERY) {
+        let clearance = world.resource::<ShipTelemetry>().altitude_ground;
+        eprintln!(
+            "PROBE dive {high:.0} m over the sea, {clearance:.0} m clear, passes {}",
+            passes(world)
+        );
+        shot(world, &format!("dive-{high:05.0}m"));
+    }
+    Act::Wait
+}

@@ -8,6 +8,7 @@ mod bare;
 mod chart;
 mod compass;
 mod corner;
+mod edges;
 mod far;
 mod follow;
 mod grid;

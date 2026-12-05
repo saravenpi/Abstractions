@@ -15,16 +15,9 @@ use super::{SettingsTab, Tab, access, hint, preview, reference};
 use crate::menus::{Menu, Nav};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::{
-    Cancels, Role, Scroller, Selected, TipText, Tone, back, entry, hints, item_with, legend, page,
-    page_body, page_foot, page_head, page_title, scroll_area, theme,
+    Cancels, Role, Scroller, Selected, TipText, Tone, back, entry, item_with, page, page_body,
+    page_foot, page_head, page_title, scroll_area, theme,
 };
-
-/// Key hints shown in the footer, after the back action.
-const HINTS: [(&str, &str); 3] = [
-    ("Choose", "Up Down"),
-    ("Change a value", "Left Right"),
-    ("Rebind a key", "Enter"),
-];
 
 /// Columns of the alignment grid the tabs take.
 pub(super) const TABS: u32 = 3;
@@ -89,10 +82,7 @@ fn spawn(mut commands: Commands, tab: Res<SettingsTab>) {
         page_body(FlexDirection::Row),
         children![sidebar(tab.0), sheet(tab.0)],
     );
-    let foot = page_foot(children![
-        (back("Back"), Nav::Back, Cancels),
-        legend(hints(&HINTS))
-    ]);
+    let foot = page_foot(children![(back("Back"), Nav::Back, Cancels)]);
     commands.spawn((
         DespawnOnExit(Menu::Settings),
         page(page_head(children![page_title("Settings")]), body, foot),

@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The journey drops its footer of keys (Choose, Switch list, Close) and the key chips on its tabs and on Skip step, Current step and Hide tracker. The quest step still names the key it asks for.
 - The "Fly home from the map" and "Orbital cruise" prompts show once a flight, for 6 seconds, when the cruise first becomes possible, and never while landed or on foot. Fly home shows only when home is on another planet or more than 5 km away, and not while a course is set. The headlight row of the ship readout no longer shows its key, the dig mode line hides in the ship, and a chest or a workbench no longer names its break click beside Open.
 - The Back buttons of the menus and screens no longer show an Esc key: the button says it, and Escape still goes back.
+- Far fewer key hints. The settings, the multiplayer screens and the field guide no longer list keys for what a click or a visible button already does. The multiplayer form still names Tab, which moves between its fields, and the field guide names its page keys and its close key. Every key stays listed under Settings, Reference.
 
 ### Fixed
 

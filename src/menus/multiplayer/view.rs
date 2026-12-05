@@ -10,8 +10,8 @@ use crate::menus::Menu;
 use crate::net::{Lobby, RefreshLobby};
 use crate::settings::{Persistent, Settings};
 use crate::ui::{
-    Icon, KeyLine, Role, Tone, caps, cell, column, footer, heading, hints, icon, key_words, label,
-    notice, panel, root, scroller, table_row, theme, yielding,
+    Icon, KeyLine, Role, Tone, caps, cell, column, heading, icon, key_words, label, notice, panel,
+    root, scroller, table_row, theme, yielding,
 };
 
 /// Widths in pixels of the name and the status columns.
@@ -22,14 +22,6 @@ const WIDTH: f32 = theme::ICON + WIDTHS[0] + WIDTHS[1] + 2.0 * (theme::GUTTER + 
 
 /// Most pixels the list takes before it scrolls.
 const LIST_HEIGHT: f32 = 300.0;
-
-/// Key hints shown at the bottom of the screen.
-const HINTS: [(&str, &str); 4] = [
-    ("Choose", "Up Down"),
-    ("Join", "Enter"),
-    ("Switch fields", "Tab"),
-    ("Back", "Esc"),
-];
 
 /// Marks the column that holds the sections and their rows.
 #[derive(Component)]
@@ -103,10 +95,7 @@ fn fill(commands: &mut Commands, list: Entity, servers: &Servers) {
     }
     if saved == 0 {
         commands.spawn((
-            empty(KeyLine::new(
-                "No saved servers. Add one with {}",
-                [KeyCode::KeyA.into()],
-            )),
+            empty("No saved servers yet. Add one under the list."),
             ChildOf(list),
         ));
     }
@@ -161,19 +150,16 @@ pub(super) fn spawn(
     commands.spawn((
         DespawnOnExit(Menu::Multiplayer),
         root(),
-        children![
-            (
-                panel(),
-                children![
-                    heading("Multiplayer"),
-                    list_pane(),
-                    block(WIDTH),
-                    (Hint, notice()),
-                    bars::bars(),
-                ]
-            ),
-            footer(hints(&HINTS)),
-        ],
+        children![(
+            panel(),
+            children![
+                heading("Multiplayer"),
+                list_pane(),
+                block(WIDTH),
+                (Hint, notice()),
+                bars::bars(),
+            ]
+        ),],
     ));
 }
 

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The largest animal drops its loot once. In multiplayer, every player who saw it die dropped a full copy, so a kill with two players gave 6 units of each ore instead of 3. Now only the player whose blow or bleeding killed it drops the loot; the others see it fall and get the toast.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

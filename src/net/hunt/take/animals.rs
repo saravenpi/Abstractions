@@ -122,7 +122,7 @@ fn bury(land: &mut Land, lying: &Lying, (made, key): (hunt::Carcass, u64)) {
                 &mut land.commands,
                 dead,
                 (herds, lying.since),
-                (terrain, grade),
+                (terrain, grade, false),
             );
         }
         None => {

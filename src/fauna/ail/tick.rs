@@ -101,7 +101,7 @@ pub fn tick(mut commands: Commands, mut sick: Sick, mut ill: Ill) {
                 &mut commands,
                 (entity, &mut beast),
                 (herds, now),
-                (&sick.terrain, Grade::Poor),
+                (&sick.terrain, Grade::Poor, true),
             );
         }
         if killed || ail.over() {

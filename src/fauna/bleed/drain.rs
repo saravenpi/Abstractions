@@ -103,7 +103,7 @@ fn weaken(d: &mut Drain, (entity, beast): (Entity, &mut Beast), (lost, volume): 
             &mut d.commands,
             (entity, beast),
             (herds, now),
-            (terrain, Grade::Poor),
+            (terrain, Grade::Poor, true),
         );
     }
 }

@@ -28,6 +28,14 @@ use bevy::time::TimeUpdateStrategy;
 
 use super::zoo::DEFAULT_SEED;
 
+/// The parts of the posed copies: where each is, and whether it is shown.
+type Parts<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Transform, &'static mut Visibility),
+    (With<PosePart>, Without<Camera3d>),
+>;
+
 /// Seconds per frame of the motion.
 const DT: f32 = 1.0 / 60.0;
 
@@ -301,7 +309,7 @@ fn frozen(
 fn shoot(
     mut commands: Commands,
     mut poses: ResMut<Poses>,
-    mut parts: Query<(&mut Transform, &mut Visibility), (With<PosePart>, Without<Camera3d>)>,
+    mut parts: Parts,
     mut camera: Query<&mut Transform, (With<Camera3d>, Without<PosePart>)>,
     mut exit: MessageWriter<AppExit>,
 ) {

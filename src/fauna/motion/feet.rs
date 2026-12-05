@@ -110,7 +110,9 @@ impl Foot {
         (window && far) || (cue.free && far) || stray
     }
 
-    /// Moves the foot by `dt` seconds of `stride` on `ground` and returns whether it lifted.
+    /// Moves the foot by `dt` seconds of `stride` on `ground` and returns whether it lifted. Its landing
+    /// point is kept in its lane, pulled back into the reach of its leg, then kept in its lane again:
+    /// the pull moves it toward its rest point, which may lie on the foot ahead of it.
     pub fn step(
         &mut self,
         cue: &Cue,
@@ -127,7 +129,8 @@ impl Foot {
             .lane
             .keep(cue.rest + stride.vel * (left + 0.5 * stride.stance));
         let reached = reachable(cue.hip, (cue.rest, on(ground, ahead.x, ahead.z)));
-        let target = on(ground, reached.x, reached.z);
+        let kept = cue.lane.keep(reached);
+        let target = on(ground, kept.x, kept.z);
         if !self.planted {
             self.swing((target, &cue.lane), stride.lift, ground, dt);
             return false;

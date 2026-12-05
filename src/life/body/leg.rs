@@ -15,8 +15,8 @@ use super::sink::sink;
 use super::{Knee, Leg, Part, PartKind, ShapeKind};
 
 use self::pose::pose;
-use self::tune::{HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, Width};
 pub use self::tune::{DRUM, LANE, PACED, REACH};
+use self::tune::{HAUNCH, JOINTED, SPACE, TWO, UPRIGHT, Width};
 
 /// One pair of legs, described by its right leg.
 #[derive(Debug, Clone, Copy, PartialEq)]

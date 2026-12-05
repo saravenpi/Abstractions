@@ -17,6 +17,16 @@ pub fn left(pack: &Pack, at: usize, held: Option<Held>) -> Option<SlotEntry> {
     entry.part(entry.units().saturating_sub(taken))
 }
 
+/// Returns the words of the tool `name` whose edge is `worn` 0 to 1: what is left of the edge, that
+/// it is dull, or the name alone for a blunt head, which has no edge to lose.
+fn edge(name: &str, worn: Option<f32>) -> String {
+    match worn {
+        None => name.to_string(),
+        Some(worn) if worn >= 1.0 => format!("{name}, edge dull"),
+        Some(worn) => format!("{name}, {}% left", ((1.0 - worn) * 100.0).round() as u32),
+    }
+}
+
 /// Returns `words` with its first letter in capitals.
 pub(super) fn capital(words: &str) -> String {
     let mut letters = words.chars();
@@ -35,10 +45,9 @@ pub fn tip(pack: &Pack, entry: &SlotEntry, place: &Place) -> String {
 fn words(pack: &Pack, entry: &SlotEntry, place: &Place) -> String {
     let percent = |share: f32| (share * 100.0).round() as u32;
     match *entry {
-        SlotEntry::Tool(id) => pack.item(id).map_or_else(String::new, |item| {
-            let left = percent(1.0 - item.worn(place).0);
-            format!("{}, {left}% left", item.name())
-        }),
+        SlotEntry::Tool(id) => pack
+            .item(id)
+            .map_or_else(String::new, |item| edge(&item.name(), item.worn(place))),
         SlotEntry::Gun(id) => pack.gun(id).map_or_else(String::new, |gun| {
             let most = gun.kind.stats().capacity;
             format!("{}, {}/{most} rounds", gun.name(), gun.loaded)

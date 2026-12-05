@@ -18,10 +18,11 @@ use crate::settings::{KeyLabels, Keymap};
 const PANES: [Pane; 2] = [Pane::Pack, Pane::Craft];
 
 /// The presses the Pack tab runs.
-const ON_PACK: [Press; 6] = [
+const ON_PACK: [Press; 7] = [
     Press::Pane(Pane::Craft),
     Press::SortPack,
     Press::Hold,
+    Press::Dress,
     Press::Drop,
     Press::Slot(0),
     Press::Close,
@@ -58,7 +59,7 @@ fn shown(press: Press, buttons: &[Bind], legend: &[Hint]) -> bool {
         Press::Recipe(_) => "Recipe",
         Press::Slot(_) => "Slot",
         Press::CycleMineral | Press::Close | Press::Goto(_) | Press::Track => return true,
-        Press::SortPack | Press::Hold | Press::Drop | Press::CraftBatch(_) => "",
+        Press::SortPack | Press::Hold | Press::Dress | Press::Drop | Press::CraftBatch(_) => "",
     };
     let button = buttons.iter().any(|bind| bind.press == press);
     button || legend.iter().any(|(said, _)| *said == words)

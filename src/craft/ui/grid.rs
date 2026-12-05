@@ -85,7 +85,7 @@ fn badge(pack: &Pack, entry: &SlotEntry) -> Option<(String, Color)> {
 /// used at `place`. An empty slot shows nothing.
 pub fn face(pack: &Pack, entry: Option<&SlotEntry>, place: &Place) -> Face {
     let wear = entry.and_then(|entry| match *entry {
-        SlotEntry::Tool(id) => pack.item(id).map(|item| item.worn(place).0),
+        SlotEntry::Tool(id) => pack.item(id).and_then(|item| item.worn(place)),
         _ => None,
     });
     Face {

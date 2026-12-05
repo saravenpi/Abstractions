@@ -120,7 +120,7 @@ fn tool_line(item: &crate::craft::pack::Item, pack: &Pack, place: &Place) -> Lin
         name: item.name(),
         signature: item.signature(),
         mass: item.mass(),
-        wear: Some(item.worn(place).0),
+        wear: item.worn(place),
         shape: item.shape(),
         slot,
     }

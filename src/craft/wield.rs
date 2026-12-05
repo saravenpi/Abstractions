@@ -2,7 +2,8 @@
 //! blows leave. The number keys and, on foot, the mouse wheel pick the slot.
 //!
 //! [`Held`] is the one place the swing code reads the held tool from. It sends [`Worn`] once a blow
-//! of that tool lands, and the joints of the item count it.
+//! of that tool lands, and the joints of the item count it: the count of the edge is what makes it
+//! dull. Only blows on animals are sent, so digging wears no tool.
 
 use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;

@@ -3,7 +3,9 @@
 
 use super::tune::{FULL_DEFENSE, FULL_DEPTH, FULL_MASS, FULL_REACH, FULL_SHIELD, FULL_SPEED};
 use crate::craft::armor::Armor;
-use crate::craft::build::{Build, Intent, Place, blow, lives, mass, reference, strike, swing};
+use crate::craft::build::{
+    Build, Intent, Joint, Place, blow, edged, lives, mass, reference, strike, swing,
+};
 use crate::ui::units::fixed;
 
 /// What a tool does here, in the units the workshop shows.
@@ -17,8 +19,8 @@ pub struct Sheet {
     pub speed: f32,
     /// Layers of the reference target it goes through, with the share of the next.
     pub depth: f32,
-    /// Blows its weakest joint lasts.
-    pub life: f32,
+    /// Blows its edge lasts before it is dull, or nothing for a blunt head, which never dulls.
+    pub life: Option<f32>,
 }
 
 /// One bar of the details of a tool or a material: what it measures, how full it is, 0 to 1, and the number in words.
@@ -41,9 +43,7 @@ pub fn sheet(build: &Build, intent: Intent, place: &Place) -> Sheet {
         reach: build.reach(),
         speed: swung.speed,
         depth: hit.score(),
-        life: lives(build, &swung)
-            .into_iter()
-            .fold(f32::INFINITY, f32::min),
+        life: edged(build).then(|| lives(build, &swung)[Joint::Edge as usize]),
     }
 }
 

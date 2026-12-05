@@ -35,8 +35,9 @@ pub struct Bind {
     pub code: KeyCode,
 }
 
-/// The actions of the pack pane: Hold, Sort, Drop.
-pub const PACK_BINDS: [Bind; 3] = [
+/// The actions of the pack pane: Hold, Sort, Drop, and Dress, which knaps or hones the edge of the
+/// chosen tool again at a workshop or a workbench.
+pub const PACK_BINDS: [Bind; 4] = [
     Bind {
         press: Press::Hold,
         icon: None,
@@ -54,6 +55,12 @@ pub const PACK_BINDS: [Bind; 3] = [
         icon: Some(Icon::Trash),
         label: "Drop",
         code: DROP_KEY,
+    },
+    Bind {
+        press: Press::Dress,
+        icon: Some(Icon::Repair),
+        label: "Dress",
+        code: KeyCode::KeyD,
     },
 ];
 

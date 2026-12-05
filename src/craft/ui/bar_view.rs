@@ -41,7 +41,7 @@ pub fn resolve(pack: &Pack, at: usize, place: &Place) -> Option<HudSlot> {
     let entry = pack.grid.get(at)?.as_ref()?;
     let preview = ItemPreview::from_slot(pack, entry)?;
     Some(match *entry {
-        SlotEntry::Tool(id) => HudSlot::Tool(preview, pack.item(id)?.worn(place).0),
+        SlotEntry::Tool(id) => HudSlot::Tool(preview, pack.item(id)?.worn(place).unwrap_or(0.0)),
         SlotEntry::Gun(id) => {
             let gun = pack.gun(id)?;
             HudSlot::Gun(preview, gun.loaded, gun.kind.stats().capacity)

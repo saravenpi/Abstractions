@@ -27,7 +27,7 @@ fn the_bars_read_the_numbers() {
         reach: 0.8,
         speed: 10.0,
         depth: 1.0,
-        life: 100.0,
+        life: Some(100.0),
     };
     let bars = gauges(&numbers, Intent::Cut);
     let labels: Vec<&str> = bars.iter().map(|g| g.label).collect();

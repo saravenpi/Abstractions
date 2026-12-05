@@ -74,9 +74,9 @@ pub fn depth(energy: f32, area: f32, pressure: f32) -> f32 {
 }
 
 /// Returns true when `blow` gets through the first layer of the reference target: a spear that
-/// does stays in the animal.
+/// does stays in the animal. A dull point gets through nothing and glances off.
 pub fn pierces(blow: &Blow) -> bool {
-    strike(blow, &reference()).passed > 0
+    !blow.dull && strike(blow, &reference()).passed > 0
 }
 
 /// Returns `velocity` glanced off a surface of unit `normal`: [`RESTITUTION`] of the speed into it

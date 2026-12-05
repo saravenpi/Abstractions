@@ -61,8 +61,8 @@ fn material_bars(parent: &mut ChildSpawnerCommands, m: &Material) {
     parent.spawn(bar("Stiffness", m.stiffness, FULL_STIFFNESS, "GPa", 1));
 }
 
-/// Shows the tool `id` of `pack` held in slot `idx`: its gauges, and its condition at `place` and
-/// the life of its joint once wear has an effect.
+/// Shows the tool `id` of `pack` held in slot `idx`: its gauges, and the condition and the life of
+/// its edge at `place` when its head has one.
 pub(super) fn inspect_tool(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -79,14 +79,16 @@ pub(super) fn inspect_tool(
         "Pack storage".to_string()
     };
     header(parent, preview, &item.name(), &slot_tag);
-    parent.spawn(super::super::worn::row(item.worn(place).0));
+    if let Some(worn) = item.worn(place) {
+        parent.spawn(super::super::worn::row(worn));
+    }
     let Some(build) = item.build() else { return };
     let s = sheet(&build, item.intent(), place);
     for g in gauges(&s, item.intent()) {
         parent.spawn(stat_in(BAR_LABEL, g.label, g.share, g.value));
     }
-    if WEAR_BITES {
-        let life = format!("Joint life: {} blows", fixed(blows(s.life), 0));
+    if let Some(life) = s.life.filter(|_| WEAR_BITES) {
+        let life = format!("Edge life: {} blows", fixed(blows(life), 0));
         parent.spawn(label(life, Role::Small, Tone::Muted));
     }
 }

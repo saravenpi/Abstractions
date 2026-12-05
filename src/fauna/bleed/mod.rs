@@ -18,6 +18,8 @@ pub mod tune;
 mod wound;
 
 #[cfg(test)]
+mod tests_dull;
+#[cfg(test)]
 mod tests_open;
 #[cfg(test)]
 mod tests_wound;

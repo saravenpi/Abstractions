@@ -3,6 +3,7 @@
 mod bag;
 mod bar;
 mod carry;
+mod edge;
 mod find;
 mod grid_move;
 mod grid_ops;
@@ -31,6 +32,8 @@ mod tests_bag;
 mod tests_carry;
 #[cfg(test)]
 mod tests_depth;
+#[cfg(test)]
+mod tests_edge;
 #[cfg(test)]
 mod tests_hold;
 #[cfg(test)]

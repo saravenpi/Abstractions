@@ -31,6 +31,7 @@ fn hit(victim: Entity, energy: f32) -> Hit {
             width: 0.01,
             area: 0.01,
             hardness: 5.0,
+            dull: false,
         },
         intent: Intent::Cut,
         tip: Tip {

@@ -71,10 +71,11 @@ pub fn first(
 }
 
 /// Returns the blow `held` lands at `at` with the blade `now`, its energy taken at the contact
-/// radius times the sweet spot, and the kickback stun: 0.1 s × the share of the energy the
-/// reference target gave back, less what a counterweight calms.
+/// radius times the sweet spot, dull when the edge of the tool is worn out, and the kickback stun:
+/// 0.1 s × the share of the energy the reference target gave back, less what a counterweight calms.
 pub fn landed(held: &Held, now: [Vec3; 2], at: Vec3) -> (Blow, f32) {
     let mut out = blow(&held.build, held.style.intent(), &held.place);
+    out.dull = held.dull;
     out.energy *= sweet(radius(now[0], now[1], at), held.build.shaft.length);
     let kept = through(&out, &reference()).left / out.energy.max(f32::EPSILON);
     (out, KICK * kept.clamp(0.0, 1.0) * (1.0 - held.counter()))

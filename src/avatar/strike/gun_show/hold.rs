@@ -8,16 +8,13 @@ use bevy::prelude::*;
 use super::super::super::rig::Seg;
 use super::super::layer::Layer;
 use super::super::moves::beats::{brought, seating};
-use super::super::tune::HAND_GRIP;
+use super::super::tune::{HAND_GRIP, SEAT_SHOVE};
 use crate::craft::gun::GunKind;
 use crate::craft::gun::mesh::{grip, muzzle, sight};
 
 /// Where a gun at the hip hangs from where it is aimed, in camera space: to the right, lower and a
 /// little farther.
 const HIP: Vec3 = Vec3::new(0.22, -0.105, -0.06);
-
-/// How far past the full dip the seating of a load shoves a gun in first person, as a share of it.
-const SEAT_SHOVE: f32 = 0.3;
 
 /// Returns the camera-space transform for a firearm of `kind` held in first person, between the hip
 /// and the sights by `ads`: aimed, the eye is at the sight of the gun, over its highest part.
@@ -31,14 +28,20 @@ pub fn first_person_offset(kind: GunKind, ads: f32, recoil: f32, dip: f32) -> Tr
     Transform::from_translation(pos).with_rotation(climb * roll)
 }
 
-/// Returns how far a gun whose reload of `total` seconds has `left` seconds to go is brought in: in
-/// time with the hands of the third person reload, with a short shove past 1 as the load seats.
-pub fn dip(left: f32, total: f32) -> f32 {
+/// Returns how far a gun of `kind` with `left` seconds of its reload to go is brought in: in time
+/// with the hands of the third person reload, with a short lift and shove as the load seats. A bow
+/// seats no load, so it has no shove.
+pub fn dip(kind: GunKind, left: f32) -> f32 {
     if left <= 0.0 {
         return 0.0;
     }
-    let done = (1.0 - left / total.max(f32::EPSILON)).clamp(0.0, 1.0);
-    brought(done) + SEAT_SHOVE * seating(done)
+    let done = (1.0 - left / kind.stats().reload.max(f32::EPSILON)).clamp(0.0, 1.0);
+    let shove = if kind == GunKind::Bow {
+        0.0
+    } else {
+        SEAT_SHOVE
+    };
+    brought(done) + shove * seating(done)
 }
 
 /// Returns the transform of a gun of `kind` whose grip is held at `hand`, its barrel along `aim` and

@@ -196,3 +196,17 @@ pub const REACH_PAD: f32 = 0.02;
 /// Shares along the blade from the grip at which its sweep between two frames is tested, the head
 /// first.
 pub const SAMPLES: [f32; 4] = [1.0, 0.75, 0.5, 0.25];
+
+/// The shares of a reload, 0 to 1, at which the free hand is at the belt, reaches the well, and
+/// leaves it.
+pub const BEATS: [f32; 3] = [0.3, 0.6, 0.82];
+
+/// How far the weapon is shoved down as the load seats, and lifted just before, in metres.
+pub const SEAT_DROP: f32 = 0.04;
+
+/// How far out before the straight line the free hand swings from the belt to the well, in metres.
+pub const ARC: f32 = 0.06;
+
+/// How far past the full dip the seating of a load shoves a gun in first person, as a share of the
+/// dip, unitless.
+pub const SEAT_SHOVE: f32 = 0.3;

@@ -14,8 +14,9 @@ use bevy::prelude::*;
 
 use super::super::ik::reach;
 use super::super::layer::Layer;
+use super::super::tune::{ARC, BEATS, SEAT_DROP};
 use super::Family;
-use super::beats::{BEATS, arc, brought, seating, smooth};
+use super::beats::{arc, brought, seating, smooth};
 use crate::craft::gun::GunKind;
 
 /// Where the shoulders turn the aim up and down, in the frame of the torso.
@@ -75,12 +76,6 @@ const RELOAD: [Vec3; 2] = [Vec3::new(0.12, 0.18, -0.32), Vec3::new(-0.15, 0.0, -
 /// for a reload: above it and to its left, near the middle of the chest, where the left hand seats
 /// the load.
 const WELL: Vec3 = Vec3::new(-0.1, 0.08, -0.04);
-
-/// How far the weapon is shoved down as the load seats, and lifted just before, in metres.
-const SEAT_DROP: f32 = 0.04;
-
-/// How far out before the straight line the free hand swings from the belt to the well, in metres.
-const ARC: f32 = 0.06;
 
 /// How far the muzzle tips up while the weapon is brought in for a reload, in radians.
 const RELOAD_TILT: f32 = 0.6;

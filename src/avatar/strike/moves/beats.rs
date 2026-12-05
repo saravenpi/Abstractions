@@ -2,8 +2,7 @@
 //! weapon comes in, the free hand fetches a load from the belt, seats it in the well with a shove,
 //! and both go back.
 
-/// The shares of a reload at which the free hand is at the belt, reaches the well, and leaves it.
-pub const BEATS: [f32; 3] = [0.3, 0.6, 0.82];
+use super::super::tune::BEATS;
 
 /// Returns `k` eased in and out, from 0 to 1.
 pub(super) fn smooth(k: f32) -> f32 {

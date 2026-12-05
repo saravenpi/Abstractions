@@ -33,7 +33,8 @@ pub struct Spear {
     pub thrower: Entity,
     /// The body root that threw it, named in the blows it lands.
     pub body: Entity,
-    /// Where its point was before the last step, in render space.
+    /// Where its point was when its path was last swept against the animals, in render space: the
+    /// hand that let it go until its first frame of flight.
     pub was: Vec3,
     /// The item in the pack's terms, taken out of the pack while the spear flies and put back when
     /// it is picked up.

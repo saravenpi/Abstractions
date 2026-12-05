@@ -99,3 +99,12 @@ pub const WHIP: f32 = 0.44;
 
 /// Metres ahead of the left shoulder the free hand points toward the target while drawn.
 pub const POINT: f32 = 0.42;
+
+/// How many times the angle of the throw of a javelin is halved to fly through its target.
+pub const LOFT_HALVINGS: usize = 16;
+
+/// Seconds of each step of the flight flown to find how far a throw falls short.
+pub const LOFT_DT: f32 = 1.0 / 120.0;
+
+/// Most steps of that flight: four seconds.
+pub const LOFT_STEPS: usize = 480;

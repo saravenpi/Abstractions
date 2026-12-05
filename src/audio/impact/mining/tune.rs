@@ -15,7 +15,7 @@ pub const HAND_LEVEL: f32 = 0.42;
 pub const PICK_LEVEL: (f32, f32) = (0.55, 0.08);
 
 /// Level of the creak of a crack at stage 1 against the blow, and what each later stage adds.
-pub const CREAK_LEVEL: (f32, f32) = (0.35, 0.15);
+pub const CREAK_LEVEL: (f32, f32) = (0.6, 0.2);
 
 /// Size of the creak of a crack at stage 1, and the share it shrinks by at each later stage: a
 /// smaller size sounds higher, so the creak rises as the crack grows.
@@ -35,7 +35,7 @@ pub const NODE_SIZE: f32 = 1.3;
 pub const SHAPED_SIZE: (f32, f32) = (1.5, 1.8);
 
 /// Level of a piece taken into the pack.
-pub const PICKUP_LEVEL: f32 = 0.45;
+pub const PICKUP_LEVEL: f32 = 0.6;
 
 /// Least and most mass in kilograms the pack may gain in one change for it to sound as a piece
 /// taken: less is a rounding, more is a load of the world.

@@ -44,7 +44,7 @@ pub const CRAWLER_TAIL: usize = 2;
 pub const CRAWLER_FAN: f32 = 0.4;
 
 /// Leg length of a hexapod over the body length scale, unitless.
-pub const HEXAPOD_LEG: f32 = 0.66;
+pub const HEXAPOD_LEG: f32 = 0.74;
 
 /// How far forward the foot of a front leg of a hexapod rests and how far back the foot of a hind
 /// leg, over how far out, unitless: an insect reaches ahead with its front legs and pushes with its
@@ -67,7 +67,7 @@ pub const ARACHNID_FAN: f32 = 0.7;
 
 /// Width, height and length of the abdomen of a hexapod over the body length scale, unitless: the
 /// soft hind body behind the thorax that carries the legs.
-pub const HEXAPOD_ABDOMEN: [f32; 3] = [0.5, 0.34, 0.62];
+pub const HEXAPOD_ABDOMEN: [f32; 3] = [0.5, 0.3, 0.62];
 
 /// Width, height and length of the abdomen of an arachnid over the body length scale, unitless:
 /// larger than the front body that carries the legs, as a spider's is.

@@ -1,6 +1,8 @@
 //! The aim of a shaped dig: while a pick or a hammer digs in block or level mode, the face of the
 //! ground under the crosshair gives the block or the column the next blow works on. The preview
-//! shows it and the blow digs it, so what is seen is what is dug.
+//! shows it and the blow digs it, so what is seen is what is dug. The aim is forgotten while the
+//! robot is not the one driven on foot, with the pack, a menu or the map open or in the ship, so
+//! the preview never shows through a screen.
 
 use bevy::prelude::*;
 
@@ -41,4 +43,15 @@ pub(super) fn sight(
     if digging.aim != target {
         digging.aim = target;
     }
+}
+
+/// Run condition: a shaped dig has an aim.
+pub(super) fn aimed(digging: Res<Digging>) -> bool {
+    digging.aim.is_some()
+}
+
+/// Forgets the aim and keeps the mode and the locked height: the preview goes, and the dig goes on
+/// where it was once the robot is driven again.
+pub(super) fn rest(mut digging: ResMut<Digging>) {
+    digging.aim = None;
 }

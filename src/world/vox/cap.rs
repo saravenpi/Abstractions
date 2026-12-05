@@ -17,12 +17,8 @@ fn cuts(region: &Region) -> usize {
 /// Returns the words the HUD shows when the ground takes no more cuts, with the reason `why`.
 pub fn worn_words(why: CarveRefusal) -> &'static str {
     match why {
-        CarveRefusal::Region => {
-            "This ground has been dug too much to dig further: this patch is full"
-        }
-        CarveRefusal::World => {
-            "This ground has been dug too much to dig further: the world is full"
-        }
+        CarveRefusal::Region => "This ground is dug out. Dig somewhere else.",
+        CarveRefusal::World => "This world is dug out. It takes no more digging.",
     }
 }
 

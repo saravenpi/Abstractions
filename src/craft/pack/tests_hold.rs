@@ -2,6 +2,7 @@
 //! tool, a pickaxe and a hammer break; an axe chops a tree; a drawn weapon swings and a gun fires.
 
 use super::pick::hold::breaks;
+use super::pick::tier::{Breaker, breaker};
 use crate::craft::arms::form_of;
 use crate::craft::build::Figure;
 use crate::craft::matter::Mineral;
@@ -56,4 +57,15 @@ fn weapons_swing_and_guns_fire() {
         assert!(!breaks(&held, (true, false), true), "{figure:?}");
     }
     assert!(!breaks(&Held::default(), (false, true), false));
+}
+
+/// The tools that have a dig mode and a mining tier are the ones the button breaks with when drawn:
+/// the HUD never offers a dig mode for a tool that swings.
+#[test]
+fn the_dig_tools_are_the_tools_that_break() {
+    for figure in Figure::ALL {
+        let held = holding(figure);
+        let digs = matches!(breaker(&held), Breaker::Pick | Breaker::Hammer);
+        assert_eq!(digs, breaks(&held, (true, false), false), "{figure:?}");
+    }
 }

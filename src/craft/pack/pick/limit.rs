@@ -1,6 +1,7 @@
 //! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, the ground of
-//! the base and the rock of a cave, which no dig opens, and the ground beside a cave mouth, which
-//! only a shallow dig lowers.
+//! the base and the rock of a cave, which no dig opens, the ground beside a cave mouth, which only a
+//! shallow dig lowers, a block or level dig where none may be made, and a fill the pack cannot pay.
+//! Each is a short first sentence, which the toast shows as its title on one line, then what to do.
 
 use bevy::math::DVec3;
 
@@ -15,7 +16,28 @@ use crate::world::{Terrain, caves};
 pub const BASE_MARGIN: f64 = 6.0;
 
 /// What a dig on the ground of the base is told.
-pub const BASE_WORDS: &str = "The ground of the base stays whole. Dig further out.";
+pub const BASE_WORDS: &str = "No digging at the base. Dig further out.";
+
+/// What a block or level dig is told where the session opens no region.
+pub const SHARED_WORDS: &str =
+    "Freeform only here. Block and level digs do not work in a shared world yet.";
+
+/// What a block or level dig is told when it would reach the seam between two faces of the planet.
+pub const SEAM_WORDS: &str =
+    "Freeform only here. Block and level digs stop near a seam of the planet.";
+
+/// Returns what a level dig is told when its fill takes `units` of basalt and the pack holds `held`.
+pub fn fill_refusal(units: u16, held: u32) -> String {
+    match held {
+        0 => format!("No basalt to fill with. This fill takes {units}."),
+        _ => format!("Not enough basalt. This fill takes {units}, the pack holds {held}."),
+    }
+}
+
+/// Returns what a level dig says once its fill took `units` of basalt from the pack.
+pub fn fill_words(units: u16) -> String {
+    format!("Filled with {units} basalt")
+}
 
 /// Returns true when `pos`, in metres from the centre of planet `body`, lies on the ground `base` keeps
 /// whole: its footprint and [`BASE_MARGIN`] around it. A world with no base guards nothing.
@@ -24,11 +46,10 @@ pub fn guarded(base: Option<&Base>, body: BodyId, pos: DVec3) -> bool {
 }
 
 /// What a dig on the rock of a cave, on the ground over it or on the ground of its mouth is told.
-pub const CAVE_WORDS: &str = "The rock of a cave stays whole here. Dig further out.";
+pub const CAVE_WORDS: &str = "No digging into a cave. Dig further out.";
 
 /// What a dig beside a cave mouth is told when it would open dug ground there.
-pub const MOUTH_WORDS: &str =
-    "This close to a cave mouth the ground takes only shallow freeform digs. Dig further out.";
+pub const MOUTH_WORDS: &str = "Shallow digs only by a cave mouth. Dig further out.";
 
 /// Returns the words that refuse every dig at `pos`, in metres from the centre of planet `body`,
 /// which `terrain` shows: the ground `base` keeps whole, see [`guarded`], or the rock of a cave and

@@ -18,6 +18,7 @@ mod pause;
 mod planet;
 mod queue;
 mod render;
+mod render_body;
 mod render_fauna;
 mod render_space;
 mod render_steps;

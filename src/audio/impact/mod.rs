@@ -40,6 +40,9 @@ pub use bank::Bank;
 pub use ground::Footfall;
 pub use strike::Strike;
 
+#[cfg(test)]
+pub(super) use kind::{Kind, Matter};
+
 use self::rotor::Rotor;
 use super::Gunshot;
 use super::cue::AudioCue;

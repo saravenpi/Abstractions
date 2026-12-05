@@ -6,9 +6,10 @@ use bevy::ecs::message::{MessageCursor, Messages};
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::super::dig::{dig_power, dug_mineral};
+use super::super::dig::dig_power;
 use super::super::limit::{kept, refusal};
 use super::super::mode::Digging;
+use super::super::strike::struck;
 use super::super::tier::{breaker, mineral_tier, tool_tier};
 use super::super::tune::SOIL_DEPTH;
 use super::super::{Foraged, HarvestTarget, Hewn, striker};
@@ -53,10 +54,9 @@ fn met(at: Vec3, (terrain, location, anchor, digs, base): &Scene, held: &Held) -
     let frame = anchor.to_frame(at);
     let whole = kept(base.as_deref(), (&**terrain, location.body), frame);
     whole.is_none().then_some(())?;
-    let dir = frame.normalize_or(DVec3::Y);
-    let depth = digs.depth_at(location.body, dir, globe.radius());
-    let reach = depth + dig_power(breaker(held)).0;
-    let mineral = dug_mineral(globe.record(), globe.seed(), dir * globe.radius(), reach);
+    let reach = dig_power(breaker(held)).0;
+    let hit = struck(globe, digs, (location.body, frame), reach);
+    let (depth, mineral) = (hit.deep, hit.mineral);
     let (have, need) = (tool_tier(held), mineral_tier(mineral));
     refusal(depth, have, need).is_none().then_some(())?;
     let outer = match depth < SOIL_DEPTH {

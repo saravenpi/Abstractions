@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::stage::worlds;
 use super::veins::class_word;
 use super::{Mineral, Vein};
-use crate::universe::PlanetClass;
+use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::Terrain;
 use crate::world::caves::Ores;
 use crate::world::mesh::Frame;
@@ -159,4 +159,20 @@ fn every_vein_can_turn_up_and_the_deepest_are_rarest() {
     assert!(Mineral::Lonsdaleite.rarity() < Mineral::Corundum.rarity());
     assert!(Mineral::Corundum.rarity() < Mineral::Copper.rarity());
     assert!(Mineral::Copper.rarity() < Mineral::Basalt.rarity());
+}
+
+/// On the home world each ore of the pickaxe ladder is a fair share of the veins open at the depth
+/// its seam starts at: copper one in seven at least, siderite one in twenty, corundum one in thirty.
+#[test]
+fn the_ladder_ores_turn_up_on_the_home_world() {
+    let home = PlanetRecord::TEMPERATE;
+    let share = |ore: Mineral, depth: f32| {
+        let open = Mineral::ALL
+            .into_iter()
+            .filter(|m| m.mined_on(&home, depth));
+        ore.rarity() / open.map(Mineral::rarity).sum::<f32>()
+    };
+    assert!(share(Mineral::Copper, 0.7) >= 1.0 / 7.0);
+    assert!(share(Mineral::Siderite, 2.0) >= 1.0 / 20.0);
+    assert!(share(Mineral::Corundum, 3.5) >= 1.0 / 30.0);
 }

@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Siderite and corundum veins are more common: on the home world about one vein in sixteen at 2 m is siderite and one in twenty-six at 3.5 m is corundum, where they were one in forty and one in sixty. A vein holds one mineral for about 18 m, so the tunnel that finds the next pickaxe is a few hundred metres long, not close to a kilometre.
+- The journey step for copper says to dig until the prompt names a copper vein. It used to say copper lies 0.6 m down, as if under every spot: only about one dig in twenty strikes it.
 - The ground of the base cannot be dug. A dig on the base or within 6 m of its edge glances off and the HUD says so: bare hands, a pick, block and level digs alike. Ground dug there in an older world stays as it is.
 - A cave cannot be dug into. A blow on its wall, its floor or the stones of its mouth, on the ground within 7 m of the hole of its mouth, or on ground less than 1.75 m from its rock, glances off and the HUD says "The rock of a cave stays whole here. Dig further out." Before, a pick aimed at a cave wall did nothing and said nothing, a shaft dug down onto a cave ended on a roof that could not be seen, and a hole dug beside the stones of a mouth left them hanging. Beside a mouth, up to about 25 m out, the ground takes craters only: a dig deeper than 1.5 m, a block dig or a level dig there is refused with its reason, since the dug ground would have closed the mouth.
 - Multiplayer protocol 11: a game that digs tunnels with others cannot play with a 0.16 game or server. Worlds load unchanged.
@@ -27,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Crystals and ore in caves and in dug walls show their facets. A crystal glowed so strongly that it was one flat colour with no light or shade on it, and every ore lump was the same flat grey. Each face now catches the light of the cave and the lamp, and a crystal glows face by face, brighter on one side and darker towards the wall. Ore lumps show the colour of their mineral.
+- A blow on dug ground is judged by the stone it strikes. The cracks, the sound, the debris, the refusal of a pick too soft and the heap that falls all read one stone at one depth, the one under the crosshair: a vein you see in a wall is the vein you break. Deep in a tunnel the ground used to crack as soil in two blows and could give another stone than the one that rang.
+- The dig prompt says how deep the face you aim at lies, in a tunnel as in a crater: it used to stop at the depth of the crater above, about 1.5 m. Aimed at a vein laid bare it names it, as in "Dig ground, 1.2 m down: copper vein", so the floor of a shallow pit, which shows no band, can be read too.
 - A crater dug by one player has the same place for every player: its direction is rounded to what the network carries before it is pressed. A host no longer digs each of its own craters twice when it opens its world to LAN, and a player who joins keeps the craters the server sent while the world loads.
 - Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
 

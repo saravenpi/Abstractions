@@ -148,15 +148,23 @@ fn meter(label: &'static str, (row, fill_piece, state): (Piece, Piece, Words)) -
     )
 }
 
-/// The health line, "Health 18% Critical", with the danger icon while the robot is critical.
+/// The health line, "Health 18%  Critical", the state set apart, with the danger icon while the
+/// robot is critical.
 fn health_row() -> impl Bundle {
     let alarm = (
         Piece::Alarm,
         icon_sized(Icon::Danger, Tone::Plain, theme::ICON_SMALL),
     );
+    let state = (
+        Node {
+            margin: UiRect::left(px(theme::S2)),
+            ..default()
+        },
+        children![words(Words::State, "")],
+    );
     (
         line(Piece::HealthRow),
-        children![alarm, words(Words::Health, ""), words(Words::State, "")],
+        children![alarm, words(Words::Health, ""), state],
     )
 }
 

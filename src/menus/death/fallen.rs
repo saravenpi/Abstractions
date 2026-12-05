@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::cause::Cause;
-use super::tune::{EASE, PANEL_AT, READY_AT, SLOW, VEIL_IN};
+use super::tune::{EASE, PANEL_AT, READY_AT, SLOW, VEIL_HOLD, VEIL_IN};
 
 /// The robot of this machine fell and waits for the player to respawn it.
 #[derive(Resource, Debug, Clone, PartialEq)]
@@ -47,9 +47,10 @@ impl Fallen {
         self.since >= READY_AT
     }
 
-    /// Returns how far the dark veil has covered the world, from 0 to 1.
+    /// Returns how far the dark veil has covered the world, from 0 to 1: none while the robot goes
+    /// down, then all of it by [`VEIL_IN`].
     pub fn veil(&self) -> f32 {
-        (self.since / VEIL_IN).clamp(0.0, 1.0)
+        ((self.since - VEIL_HOLD) / (VEIL_IN - VEIL_HOLD)).clamp(0.0, 1.0)
     }
 
     /// Returns the pace of the world: it eases to [`SLOW`] alone in the world, and never slows in

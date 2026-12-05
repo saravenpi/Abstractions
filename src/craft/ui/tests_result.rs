@@ -1,7 +1,9 @@
 //! Tests of what the recipe panel says a recipe gives: the bars of a hand weapon and the defense
-//! of an armour piece follow the ore chosen, and a recipe of a plain stack shows none.
+//! of an armour piece follow the ore chosen, a recipe of a plain stack shows none, and an edged
+//! weapon says how many blows its edge lasts.
 
-use super::catalog_result::result_gauges;
+use super::catalog_result::{edge_line, result_gauges};
+use crate::craft::build::Figure;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, catalog};
 use crate::craft::matter::Mineral;
 use crate::craft::stage::earth;
@@ -41,4 +43,27 @@ fn the_result_of_a_recipe_follows_the_ore_chosen() {
     assert!(basalt[0].value.ends_with('%') && corundum[0].share > basalt[0].share);
     let stack = recipe(|out| matches!(out, BlueprintOutput::Stack { .. }));
     assert!(result_gauges(stack, Mineral::Flint, &place).is_empty());
+}
+
+/// The panel of an edged weapon says the life of its edge for the ore chosen: 64 blows for a
+/// basalt sword, more for a copper one. A maul, which never dulls, and an armour piece say none.
+#[test]
+fn an_edged_weapon_says_the_life_of_its_edge() {
+    let place = earth();
+    let sword = recipe(|out| matches!(out, BlueprintOutput::Melee(Figure::Blade)));
+    let blows = |made: Mineral| {
+        let line = edge_line(sword, made, &place).expect("a sword has an edge");
+        let number = line.strip_prefix("Edge life: ")?.strip_suffix(" blows")?;
+        number.parse::<f32>().ok()
+    };
+    let (basalt, copper) = (blows(Mineral::Basalt), blows(Mineral::Copper));
+    assert!(
+        basalt.is_some_and(|n| (63.0..=64.0).contains(&n)),
+        "{basalt:?}"
+    );
+    assert!(copper > basalt, "{copper:?}");
+    let maul = recipe(|out| matches!(out, BlueprintOutput::Melee(Figure::Maul)));
+    assert_eq!(edge_line(maul, Mineral::Basalt, &place), None);
+    let armor = recipe(|out| matches!(out, BlueprintOutput::Armor { .. }));
+    assert_eq!(edge_line(armor, Mineral::Basalt, &place), None);
 }

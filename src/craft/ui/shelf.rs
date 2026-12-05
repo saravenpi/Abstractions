@@ -19,9 +19,9 @@ use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
 use crate::ui::{Icon, PickRow, Reveal, Role, clipped, empty_state, pick_row, text, theme};
 
-/// Returns the name a recipe row shows: the name of `bp`, with how many it makes when more
-/// than one.
-fn row_name(bp: &Blueprint) -> String {
+/// Returns the name the centre shows over the chosen recipe: the name of `bp`, with how many it
+/// makes when more than one. A row of the list shows the bare name, which fits its one line.
+pub(super) fn row_name(bp: &Blueprint) -> String {
     match bp.output {
         BlueprintOutput::Stack { count, .. } | BlueprintOutput::ChosenBullet(count)
             if count > 1 =>
@@ -44,16 +44,16 @@ pub fn row_fact(bp: &Blueprint, (pack, chosen): (&Pack, Mineral)) -> String {
     }
 }
 
-/// Returns one recipe row of the shelf, chosen when `selected`: its picture, its name, its fact
-/// and the dot when the pack makes it now.
+/// Spawns one recipe row of the shelf under `list`: its picture, its name, its fact and the dot
+/// when the pack makes it now. The `selected` row is on the selection fill and kept in view.
 fn recipe_row(
-    list_idx: usize,
-    bp: &Blueprint,
+    list: &mut ChildSpawnerCommands,
+    (list_idx, bp): (usize, &Blueprint),
     (pack, chosen, selected): (&Pack, Mineral, bool),
-) -> impl Bundle {
+) {
     let fact = row_fact(bp, (pack, chosen));
     let face = PickRow {
-        title: clipped(&row_name(bp), room(&fact)),
+        title: clipped(bp.name, room(&fact)),
         dot: max_craftable(bp, pack, chosen) > 0,
         fact,
         selected,
@@ -63,7 +63,10 @@ fn recipe_row(
         theme::ICON,
         false,
     );
-    (Press::Recipe(list_idx), pick_row(picture, &face))
+    let mut row = list.spawn((Press::Recipe(list_idx), pick_row(picture, &face)));
+    if selected {
+        row.insert(Reveal);
+    }
 }
 
 /// Returns the line at the end of the list that says how many recipes the book of `pack` has
@@ -120,11 +123,7 @@ pub fn recipe_list(
     };
     parent.spawn(col).with_children(|list| {
         for (i, bp) in recipes.iter().enumerate() {
-            let shown = (pack, bench.bullet_mineral, i == active);
-            let mut row = list.spawn(recipe_row(i, bp, shown));
-            if i == active {
-                row.insert(Reveal);
-            }
+            recipe_row(list, (i, bp), (pack, bench.bullet_mineral, i == active));
         }
     });
     parent.spawn(text(

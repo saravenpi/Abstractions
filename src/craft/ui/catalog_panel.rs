@@ -152,7 +152,7 @@ pub fn recipe_head(
     parent.spawn((
         column(percent(100), theme::S2),
         children![
-            text(bp.name, Role::Body, Tone::Plain),
+            text(super::shelf::row_name(bp), Role::Body, Tone::Plain),
             text(bp.summary, Role::Small, theme::TEXT_2),
             picture,
         ],

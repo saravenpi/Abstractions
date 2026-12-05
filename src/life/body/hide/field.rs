@@ -41,9 +41,9 @@ pub fn drawn(part: &Part, grain: Grain) -> bool {
 
 impl Field {
     /// Returns the field of `body` at grain `grain` without the parts of `keep`, one bit per part
-    /// index, or nothing for a body too short, too few solid parts, or a motion the hide does not
-    /// follow.
-    pub fn of(body: &Body, grain: Grain, keep: u64) -> Option<Self> {
+    /// index, on cells `coarse` times as wide as the grain asks, or nothing for a body too short, too
+    /// few solid parts, or a motion the hide does not follow.
+    pub fn of(body: &Body, grain: Grain, keep: u64, coarse: f32) -> Option<Self> {
         let moves = matches!(
             body.locomotion,
             Locomotion::Walk | Locomotion::Slither | Locomotion::Fly | Locomotion::Swim
@@ -58,7 +58,7 @@ impl Field {
             Grain::Near => NEAR_CELLS,
             Grain::Far => FAR_CELLS,
         };
-        let first = body.length / cells;
+        let first = coarse.max(1.0) * body.length / cells;
         let rough = place(body, &picks, first);
         let cell = widened(&rough, first);
         let solids = place(body, &picks, cell);

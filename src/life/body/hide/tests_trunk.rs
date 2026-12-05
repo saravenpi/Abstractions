@@ -55,7 +55,7 @@ fn every_limb_of_a_lofted_trunk_roots_inside_it() {
     let mut roots = 0;
     every(|body, form, _| {
         let lofted = body.trunk.as_ref();
-        let field = lofted.and_then(|_| Field::of(body, Grain::Near, 0));
+        let field = lofted.and_then(|_| Field::of(body, Grain::Near, 0, 1.0));
         let Some(field) = field else {
             return;
         };

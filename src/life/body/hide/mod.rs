@@ -66,12 +66,27 @@ pub struct Hide {
     pub cell: f32,
 }
 
+/// Returns the field of `body` at grain `grain` without the parts of `keep` and the mesh of its
+/// surface. A far mesh of more than [`tune::FAR_TRIANGLES`] triangles is grown once more on cells
+/// wide enough to bring it under them: the triangles of a surface fall with the square of the cell.
+fn net(body: &Body, grain: Grain, keep: u64) -> Option<(field::Field, nets::Net)> {
+    let field = field::Field::of(body, grain, keep, 1.0)?;
+    let net = nets::mesh(&field.grid, &field.sample());
+    let triangles = net.corners.len() / 3;
+    if grain != Grain::Far || triangles <= tune::FAR_TRIANGLES {
+        return Some((field, net));
+    }
+    let coarse = 1.05 * (triangles as f32 / tune::FAR_TRIANGLES as f32).sqrt();
+    let field = field::Field::of(body, grain, keep, coarse)?;
+    let net = nets::mesh(&field.grid, &field.sample());
+    Some((field, net))
+}
+
 /// Returns the unpainted hide of `body` at grain `grain` without the parts of `keep`, one bit per
 /// part index, or nothing for a body that grows none: shorter than 0.3 m, with fewer than two solid
 /// parts, or a jelly, a slime, a swarm or a tumbling crystal.
 pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
-    let field = field::Field::of(body, grain, keep)?;
-    let net = nets::mesh(&field.grid, &field.sample());
+    let (field, net) = net(body, grain, keep)?;
     if net.corners.is_empty() {
         return None;
     }

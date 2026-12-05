@@ -1,8 +1,8 @@
 //! Tests that the hide grows no web of skin from a lower leg to the trunk: at rest, no point of the
 //! near hide of a walking skeleton follows both the last bone of a leg and the torso without also
-//! following every bone between them. A point on the short thigh of a sprawling two-bone leg lies
-//! near both of its joints and follows the trunk, the thigh and a little of the shin: that is the
-//! skin of the thigh, not a web.
+//! following a bone between them. A point on the short thigh of a sprawling two-bone leg, or on the
+//! short forearm of a weasel that lies against its chest, is near both of its joints and the trunk and
+//! follows all three: that is the skin of that bone, not a web.
 //!
 //! A lower leg folded up against the belly of a small crouched animal met the trunk in one surface,
 //! and at a trot the edge between a point on the leg and a point on the trunk stretched nine times its
@@ -29,7 +29,7 @@ fn between(body: &Body, bone: u8) -> impl Iterator<Item = u8> + '_ {
 }
 
 /// Returns the first point of `hide` that follows both the torso of `body` and the last bone of one
-/// of its legs but not every bone between the two, with the parts it follows and their weights.
+/// of its legs and no bone between the two, with the parts it follows and their weights.
 fn webbed(body: &Body, hide: &Hide) -> Option<(usize, [u16; 4], [f32; 4])> {
     let ends: Vec<u8> = body
         .legs
@@ -41,7 +41,7 @@ fn webbed(body: &Body, hide: &Hide) -> Option<(usize, [u16; 4], [f32; 4])> {
         .map(|(i, (joints, weights))| (i, *joints, *weights))
         .find(|(_, joints, weights)| {
             let on = |part: u8| (0..4).any(|s| weights[s] >= HELD && joints[s] == u16::from(part));
-            let skips = |&end: &u8| on(end) && between(body, end).any(|p| !on(p));
+            let skips = |&end: &u8| on(end) && between(body, end).all(|p| !on(p));
             on(0) && ends.iter().any(skips)
         })
 }

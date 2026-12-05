@@ -24,6 +24,10 @@ pub const ROOT_BLEND: f32 = 0.5;
 /// of the two. Large, so a shoulder, a haunch or a thigh runs into its part with no crease.
 pub const MASS_BLEND: f32 = 0.6;
 
+/// Least share of a point a part holds: a fainter one is dropped and the rest of the point is shared
+/// again, so no point drags a part it hardly follows.
+pub const FAINT: f32 = 0.03;
+
 /// Thinnest a solid part is drawn, in cells of the grid: thinner ones would fall between samples.
 pub const THINNEST: f32 = 1.5;
 

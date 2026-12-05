@@ -27,7 +27,7 @@ pub(super) fn charger(m: &mut Make) {
     let extent = CHARGER * Vec3::new(girth, girth, m.vary(0.1)) * s;
     let leg = 0.78 * LEG * s * m.t.reach * m.vary(0.1);
     let trunk = draw(m, [1, 1, 0, 0]);
-    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.085 * s * m.t.thick), &HEAVY);
+    let (torso, extent) = four(m, trunk.part(extent), (leg, 0.075 * s * m.t.thick), &HEAVY);
     let socket = Vec3::new(0.0, 0.12 * extent.y, -0.44 * extent.z);
     let (tip, link) = neck(
         m,

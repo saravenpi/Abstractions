@@ -131,9 +131,11 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
 }
 
 /// Adds to `solids` the masses of `body` on the parts already among them, placed on the rest frames
-/// `at` of the parts, no thinner than `thin` metres in radius.
+/// `at` of the parts. A mass thinner than `thin` metres in radius, the thinnest the grid draws, is
+/// left out: swollen to that radius, the feet and the joints of a thin leg were beads on it, and on
+/// the coarse grid of a far hide they took it over its budget of triangles.
 fn masses(body: &Body, at: &[(Vec3, Quat)], thin: f32, solids: &mut Vec<Solid>) {
-    let on = |m: &&Mass| solids.iter().any(|s| s.part == m.part);
+    let on = |m: &&Mass| m.radii.min_element() >= thin && solids.iter().any(|s| s.part == m.part);
     let grown: Vec<Solid> = body
         .masses
         .iter()

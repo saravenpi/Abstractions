@@ -81,18 +81,17 @@ pub const THIN: f32 = 0.35;
 
 /// How much further from the midline the hind feet stand than the fore feet, in thigh radii: a hind
 /// leg that reaches forward passes outside the fore leg, as the hind feet of a trotting horse track
-/// outside its fore feet. The motion model lets a foot land half its rest offset nearer the midline
-/// (`fauna::motion::tune::HUG`), so at a gallop the two cannons of a side, each 0.34 radii thick, pass
-/// about half of this apart: at 1 radius they touched. Design rule.
-pub const TRACK: f32 = 2.0;
+/// outside its fore feet. At 2 radii the legs of a side came nearer each other in a turn at a gallop,
+/// and the hind leg of a heavy body, moved that far out, stood nearly straight. Design rule.
+pub const TRACK: f32 = 1.0;
 
 /// How deep inside the side of the trunk a hip lies, in thigh radii: a quarter of the width of the
 /// thigh, so the rest of the thigh stands out of the trunk as the shoulder or the haunch.
 pub const DEEP: f32 = 0.3;
 
 /// Longest hip to rest foot distance over the leg length a hind foot is moved out to for its track,
-/// unitless: the 0.9 a foot is moved out to for its lane.
-pub const REST: f32 = 0.9;
+/// unitless: inside the 0.9 a foot is moved out to for its lane.
+pub const REST: f32 = 0.88;
 
 /// The legs of a four-legged body: where they join the torso, the bone shares and knee of the front
 /// pair, then of the hind pair, and how the body is coupled.
@@ -143,9 +142,10 @@ pub const COLUMN: Limbs = Limbs {
 };
 
 /// Least hip to rest foot distance over the leg length of a heavy body, a rhinoceros, an elephant or
-/// a bear, unitless: it stands on columns held nearly straight, whatever its own mass. Under the 0.9
-/// a foot is moved out to for its lane, with room left for the track of the hind feet. Design rule.
-pub const COLUMNAR: f32 = 0.86;
+/// a bear, unitless: it stands on columns held nearly straight, whatever its own mass. At 0.86 and
+/// over, with the hind foot moved out for its track, the knee stood within millimetres of the line
+/// from the hip to the hock and read as bent the wrong way. Design rule.
+pub const COLUMNAR: f32 = 0.84;
 
 /// Legs of a heavy mammal: a mammal's, held as straight as [`COLUMNAR`].
 pub const HEAVY: Limbs = Limbs {

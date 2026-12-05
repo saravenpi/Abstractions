@@ -67,6 +67,10 @@ pub fn edit(filter: &mut String, (key, text): (&Key, &str), typing: &mut Typing)
 /// and clears it on Escape. Escape also clears a search left over once typing ended. The list
 /// is then built again from its first row. Keys pressed before the screen opened are dropped
 /// on the frame it opens.
+///
+/// The typing is written only when a key is for the search. Writing it marks it changed, and
+/// the keys of the map stand down on the frame it changes, so an Escape with nothing to clear
+/// must not write it: that Escape is the one that goes back.
 pub(super) fn type_filter(
     mut typed: MessageReader<KeyboardInput>,
     (keys, opened): (Res<ButtonInput<KeyCode>>, Res<State<Computer>>),
@@ -85,12 +89,10 @@ pub(super) fn type_filter(
     let mut filter = board.filter.clone();
     let mut changed = false;
     for key in typed.read().filter(|key| key.state == ButtonState::Pressed) {
-        match (&*typing, &key.logical_key) {
-            (Typing::Search, _) | (Typing::Off, Key::Escape) => {
-                let typed = key.text.as_deref().unwrap_or_default();
-                changed |= edit(&mut filter, (&key.logical_key, typed), &mut typing);
-            }
-            _ => {}
+        let left_over = typing.is_off() && key.logical_key == Key::Escape && !filter.is_empty();
+        if matches!(*typing, Typing::Search) || left_over {
+            let typed = key.text.as_deref().unwrap_or_default();
+            changed |= edit(&mut filter, (&key.logical_key, typed), &mut typing);
         }
     }
     if changed {

@@ -78,3 +78,17 @@ fn a_level_opens_on_the_place_below() {
     assert_eq!(seek(stars, deep, mine), Some(Target::Star(far.star)));
     assert_eq!(seek(Place::System(far.star), None, mine), None);
 }
+
+/// A chart that was looked at is itself the deepest place looked at. Its surface tab still
+/// leads to the world the player stands on, as it does before any chart was looked at.
+#[test]
+fn a_chart_looked_at_still_leads_to_the_player() {
+    let (home, far) = worlds();
+    let mine = Place::Planet(home);
+    let system = Place::System(home.star);
+    let shown = tabs(system, deepest(None, system), mine);
+    assert_eq!(shown[0], Some(mine));
+    assert_eq!(seek(system, Some(system), mine), Some(Target::Body(home)));
+    let other = Place::System(far.star);
+    assert_eq!(tabs(other, Some(other), mine)[0], None);
+}

@@ -59,13 +59,16 @@ pub fn per_pixel(zoom: f32, side: f32, radius: f64) -> Option<f64> {
 type Scale<'w, 's> = (
     Query<'w, 's, &'static mut Node, With<ScaleBar>>,
     Query<'w, 's, &'static mut Text, With<ScaleText>>,
+    Query<'w, 's, (), Added<ScaleText>>,
 );
 
-/// Writes the scale of the planet shown when it changed, and says a chart has none.
+/// Writes the scale of the planet shown when it changed or the screen was just spawned, and
+/// says a chart has none. A screen opened again starts from the words it is spawned with, so
+/// an unchanged scale is written again.
 pub(super) fn ruler(
     (level, scope, surface): (Res<Level>, Res<Scope>, Res<Surface>),
     universe: Option<Res<Universe>>,
-    (mut bars, mut texts): Scale,
+    (mut bars, mut texts, fresh): Scale,
     (mut known, mut last): (Local<Known>, Local<Option<Option<f64>>>),
 ) {
     let radius = match (*level, universe.as_ref()) {
@@ -76,7 +79,7 @@ pub(super) fn ruler(
         _ => 0.0,
     };
     let per = per_pixel(surface.lens.zoom, scope.side, radius);
-    if *last == Some(per) {
+    if *last == Some(per) && fresh.is_empty() {
         return;
     }
     *last = Some(per);

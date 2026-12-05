@@ -31,12 +31,14 @@ pub fn inside(inner: Place, outer: Place) -> bool {
 }
 
 /// Returns the deepest place known under `place`: `deep`, the deepest place looked at, when it
-/// lies inside `place`, else `mine`, where the player is, when that does, else `place` itself.
+/// lies inside `place`, else `place` itself; then `mine`, where the player is, when that lies
+/// inside the place found. So a system that was only looked at as a chart still leads down
+/// to the world the player stands on.
 pub fn chain(place: Place, deep: Option<Place>, mine: Place) -> Place {
-    let under = |other: &Place| inside(*other, place);
-    deep.filter(under)
-        .or(Some(mine).filter(under))
-        .unwrap_or(place)
+    let looked = deep.filter(|deep| inside(*deep, place)).unwrap_or(place);
+    Some(mine)
+        .filter(|mine| inside(*mine, looked))
+        .unwrap_or(looked)
 }
 
 /// Returns the place each tab shows, from the surface out, or nothing for a level the chain

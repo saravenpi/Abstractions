@@ -1,6 +1,7 @@
-//! Ranged blows of the reach matrix: a round of a gun or an arrow of the bow, aimed by the crosshair
-//! and flown from the muzzle, and a javelin thrown at the point the crosshair picked and flown
-//! frame by frame over the ground, in the order the systems of the game take them.
+//! Ranged blows of the reach matrix: a round of each gun or an arrow of the bow, aimed by the
+//! crosshair and flown from the muzzle frame by frame as it falls, and a javelin thrown at the point
+//! the crosshair picked and flown frame by frame over the ground, in the order the systems of the
+//! game take them.
 
 use bevy::prelude::*;
 
@@ -15,7 +16,9 @@ use super::super::stage::Plane;
 use super::super::throw::{Flown, flown};
 use super::stage::Animal;
 use crate::combat::{Capsule, sweep};
-use crate::craft::gun::sight::{aimed, toward};
+use crate::craft::gun::GunKind;
+use crate::craft::gun::shoot::flight;
+use crate::craft::gun::sight::{aimed, lofted, target};
 
 /// Seconds of one frame: sixty a second.
 const DT: f32 = 1.0 / 60.0;
@@ -42,19 +45,33 @@ fn met(boxes: &[Capsule], (a, b): (Vec3, Vec3), pad: f32) -> Option<Vec3> {
         .min_by(|x, y| x.distance(a).total_cmp(&y.distance(a)))
 }
 
-/// Returns true when a round fired from `muzzle` with the crosshair of the view `(eye, dir)` on
-/// `animal` strikes it: it leaves toward the point the view aims at and flies straight.
-pub fn shot(view: (Vec3, Vec3), muzzle: Vec3, animal: &Animal) -> bool {
+/// Returns true when a round of `kind` at full power, fired from `muzzle` with the crosshair of the
+/// view `(eye, dir)` on `animal`, strikes it: it leaves raised to fall onto the point the view aims
+/// at, as the gun aims it, and flies frame by frame, falling as the tracer does, until it meets the
+/// animal or the ground.
+pub fn shot(kind: GunKind, view: (Vec3, Vec3), muzzle: Vec3, animal: &Animal) -> bool {
     let boxes = animal.capsules();
     let floor = ground();
     let point = aimed(view, |a, b| {
         let wall = floor.meet(a, b).map(|touch| touch.at);
         met(&boxes, (a, wall.unwrap_or(b)), 0.0).or(wall)
     });
-    let way = toward(muzzle, point, view);
-    let end = muzzle + way * 60.0;
-    let end = floor.meet(muzzle, end).map_or(end, |touch| touch.at);
-    met(&boxes, (muzzle, end), ROUND_PAD).is_some()
+    let (speed, drop) = flight(kind, 1.0);
+    let way = lofted(muzzle, target(muzzle, point, view), (speed, drop, Vec3::Y));
+    let (mut at, mut velocity) = (muzzle, way * speed);
+    for _ in 0..120 {
+        velocity -= Vec3::Y * drop * DT;
+        let next = at + velocity * DT;
+        let end = floor.meet(at, next).map_or(next, |touch| touch.at);
+        if met(&boxes, (at, end), ROUND_PAD).is_some() {
+            return true;
+        }
+        if end != next {
+            return false;
+        }
+        at = next;
+    }
+    false
 }
 
 /// Returns the point a drawn javelin aims at with the crosshair of the view `(eye, dir)` on

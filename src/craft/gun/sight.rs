@@ -1,6 +1,7 @@
 //! The aimed point: where the ray of the view through the crosshair first meets the ground, a
-//! collider or an animal, or its far end. A round leaves the muzzle toward that point, so in first
-//! and in third person it lands where the crosshair is, though the muzzle is off the view.
+//! collider or an animal, or its far end. A round leaves the muzzle toward that point, raised by as
+//! much as it falls on the way, so in first and in third person it lands where the crosshair is,
+//! though the muzzle is off the view.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
@@ -11,6 +12,7 @@ use crate::avatar::Own;
 use crate::avatar::strike::sense::{Parts, first};
 use crate::avatar::strike::{Land, Meets, Solids};
 use crate::fauna::Live;
+use crate::space::up;
 
 /// What the ray of the view can meet: the colliders, the drawn ground and the animals.
 #[derive(SystemParam)]
@@ -42,6 +44,22 @@ impl Sight<'_, '_> {
             animal.map(|(_, _, at)| at).or(wall)
         })
     }
+
+    /// Returns the way a round leaving `muzzle` at `speed` metres per second and falling `drop`
+    /// metres per second squared leaves, with the crosshair of `view`, to land on the point the
+    /// crosshair aims at: see [`target`] and [`lofted`].
+    pub fn way(&self, muzzle: Vec3, view: (Vec3, Vec3), (speed, drop): (f32, f32)) -> Vec3 {
+        let sky = self
+            .land
+            .0
+            .as_deref()
+            .map_or(Vec3::Y, |anchor| up(anchor, muzzle));
+        lofted(
+            muzzle,
+            target(muzzle, self.point(view), view),
+            (speed, drop, sky),
+        )
+    }
 }
 
 /// Returns the point the view at `from` looking along `look` aims at: the first point `meets`
@@ -51,14 +69,29 @@ pub fn aimed((from, look): (Vec3, Vec3), meets: impl Fn(Vec3, Vec3) -> Option<Ve
     meets(from, far).unwrap_or(far)
 }
 
-/// Returns the way a round leaves `muzzle` to reach `point` aimed along `look`. A point less than
-/// [`AIM_SHORT`] ahead of the muzzle, such as a leaf between the camera and the robot, is passed
-/// by: the round then flies to the far end of the ray instead.
-pub fn toward(muzzle: Vec3, point: Vec3, (from, look): (Vec3, Vec3)) -> Vec3 {
+/// Returns the point a round leaving `muzzle` flies to for the `point` the view at `from` looking
+/// along `look` aims at. A point less than [`AIM_SHORT`] ahead of the muzzle, such as a leaf
+/// between the camera and the robot, is passed by: the round then flies to the far end of the ray.
+pub fn target(muzzle: Vec3, point: Vec3, (from, look): (Vec3, Vec3)) -> Vec3 {
     let look = look.normalize_or(Vec3::NEG_Z);
-    let target = match (point - muzzle).dot(look) < AIM_SHORT {
+    match (point - muzzle).dot(look) < AIM_SHORT {
         true => from + look * AIM_RANGE,
         false => point,
-    };
-    (target - muzzle).normalize_or(look)
+    }
+}
+
+/// Returns the way a round leaving `muzzle` at `speed` and falling `drop` along `-up` leaves to
+/// fall onto `target`: raised over the straight line by as much as it falls on the way, on the
+/// lower of its two arcs. A target past the reach of the round is shot at straight.
+pub fn lofted(muzzle: Vec3, target: Vec3, (speed, drop, up): (f32, f32, Vec3)) -> Vec3 {
+    let gap = target - muzzle;
+    let rise = gap.dot(up);
+    let flat = gap - up * rise;
+    let (x, v2) = (flat.length(), speed * speed);
+    let open = v2 * v2 - drop * (drop * x * x + 2.0 * rise * v2);
+    if x < 1e-3 || drop <= 0.0 || open < 0.0 {
+        return gap.normalize_or(Vec3::NEG_Z);
+    }
+    let angle = ((v2 - open.sqrt()) / (drop * x)).atan();
+    flat / x * angle.cos() + up * angle.sin()
 }

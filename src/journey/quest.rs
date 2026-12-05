@@ -162,7 +162,7 @@ pub static CHAIN: [Step; 27] = [
     Step::new("gun", "Make a firearm", None),
     Step::new(
         "siderite_pick",
-        "Find siderite 2 m down, make an iron pickaxe",
+        "Dig below 2 m for a siderite vein, make an iron pickaxe",
         None,
     ),
 ];

@@ -7,6 +7,8 @@
 
 use std::sync::{Arc, PoisonError, RwLock};
 
+use bevy::prelude::*;
+
 use super::{Look, build};
 use crate::world::propmesh::VARIANTS;
 use crate::world::propmesh::merge::Soup;
@@ -21,6 +23,8 @@ struct Page {
     look: Look,
     /// Its mesh, shared by every chunk that shows it.
     soup: Arc<Soup>,
+    /// Its feet at unit scale, read once from its mesh.
+    foot: Vec2,
 }
 
 /// Every page, and the one written next once the book is full.
@@ -49,16 +53,17 @@ pub fn page(look: Look) -> u16 {
     }
     drop(read);
     let soup = Arc::new(Soup::of(&build(&look).into_mesh()));
+    let foot = soup.foot();
     let mut book = BOOK.write().unwrap_or_else(PoisonError::into_inner);
     let i = match found(&book) {
         Some(i) => i,
         None if book.pages.len() < PAGES => {
-            book.pages.push(Page { look, soup });
+            book.pages.push(Page { look, soup, foot });
             book.pages.len() - 1
         }
         None => {
             let i = book.next;
-            book.pages[i] = Page { look, soup };
+            book.pages[i] = Page { look, soup, foot };
             book.next = (i + 1) % PAGES;
             book.edition += 1;
             i
@@ -72,6 +77,13 @@ pub(in crate::world::propmesh) fn soup(variant: u16) -> Option<Arc<Soup>> {
     let i = usize::from(variant).checked_sub(VARIANTS)?;
     let book = BOOK.read().unwrap_or_else(PoisonError::into_inner);
     book.pages.get(i).map(|p| p.soup.clone())
+}
+
+/// Returns the feet of the look of placement variant `variant`, or nothing for a shared mesh of home.
+pub(in crate::world::propmesh) fn foot(variant: u16) -> Option<Vec2> {
+    let i = usize::from(variant).checked_sub(VARIANTS)?;
+    let book = BOOK.read().unwrap_or_else(PoisonError::into_inner);
+    book.pages.get(i).map(|p| p.foot)
 }
 
 /// Returns the look of placement variant `variant`, or nothing for a shared mesh of home.

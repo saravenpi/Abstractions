@@ -55,6 +55,8 @@ mod tests_metric;
 #[cfg(test)]
 mod tests_perch;
 #[cfg(test)]
+mod tests_rest;
+#[cfg(test)]
 pub(crate) mod tests_river;
 #[cfg(test)]
 mod tests_root;

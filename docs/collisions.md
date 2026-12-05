@@ -177,8 +177,17 @@ The owner saw crystals floating in caves. Three causes, all fixed on 2026-12-05:
 | Cave crystal spires, giant fungi, vines | Placed at fixed fractions of the node size, crystals offset along world X instead of across the tube, never reading the rock | Placed across the tube and seated on the faces of the built tubes; a growth whose foot finds no rock within 1.5 m does not grow | `world::caves::flora::tests::the_flora_of_a_cave_rests_on_its_rock` |
 | Cave mineral nodes | A node could grow at a ring vertex inside or on the edge of an alcove window, where the main tube has no rock; elsewhere it only sank 12 cm at one vertex while its spire feet reach up to 1.26 m | Window vertices are skipped; each node is seated along its own up so every corner of its feet lies in the shell, and a site where it does not fit within 0.5 m is passed over | `world::caves::minerals::tests_rest::mineral_nodes_rest_on_the_rock` |
 | Stalactites, stalagmites, columns | Same fixed fractions as the flora, while the rock noise pushes the vault up to 12.5 % out | Seated on the tube faces the same way | none of their own: they are part of the shell |
+| Surface bushes, berry bushes, dead bushes, cacti, logs | Stood on the ground at their middle only, so on a slope the downhill edge of a wide foot hung, up to 38 cm for a bush | A standing prop also sinks to the lowest ground under its feet, read on 16 points of the rim its own mesh gives, grown looks included (`propmesh::foot`, `Relief::under`). It sinks 0.8 m times its scale at most, as before: only at the brink of a steeper drop may an edge still hang | `world::scatter::tests_rest::props_rest_on_the_ground` |
 
-Measured along each prop's own up, on floors, walls and roofs, for the first caves of three worlds. Still to check: surface props on slopes and on dug ground, and voxel crystals on dug bricks.
+Cave props are measured along each prop's own up, on floors, walls and roofs, for the first caves of three worlds. Surface props are measured at every foot point of their mesh, turned and scaled as drawn, on a 3,000 m and a 40,000 m globe.
+
+Trees, stones and rocks already rested: trees sink under the coarser meshes, stones tilt to the slope and sink by it.
+
+Dug ground:
+
+- A crater dig replants the chunk over the dug heights, so props follow a crater.
+- A voxel crystal grows on the dug triangle itself, "a little inside the wall", and goes with the wall at the next mesh (`world/vox/crystal.rs`).
+- GAP: a tunnel, shaft or block cut (voxel region) leaves the props of the chunk where they were: a tree or a bush over a carved hole hangs there. The fix lies in `src/world/chunks`, outside W7; it is asked of the supervisor in STATUS.
 
 ## Work order
 

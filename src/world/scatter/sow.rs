@@ -194,7 +194,7 @@ impl Flora {
             }
         };
         Some(Placement {
-            pos: Vec3::new(local.x, ctx.rest(w, (plant, scale), &at), local.y),
+            pos: Vec3::new(local.x, ctx.rest(w, (plant, scale, variant), &at), local.y),
             yaw,
             scale,
             plant,

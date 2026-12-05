@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cave crystal spires and giant cave fungi are solid. The robot, animals, the ship and shots stopped going through them. Vines stay soft.
 - Stalk-and-cap plants and crystal clusters on the surface are solid all through, not only at a thin trunk in their middle, up to the height a robot stands. Smooth stones of the shallows, fallen logs and driftwood are solid too.
 - The ship no longer sinks into boulders, rocks and mineral outcrops, or lands through an animal: its hull meets them as it meets trees and buildings.
+- Bushes, berry bushes, cacti, fallen logs and wide plants on a slope stand on the ground with all their edge, not only at their middle: before, the downhill edge of a bush could hang up to 40 cm over the slope. At the brink of a steep drop a plant sinks at most as deep as before.
 
 ## [0.18.1] - 2026-12-05
 

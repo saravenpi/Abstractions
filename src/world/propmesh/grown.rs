@@ -21,8 +21,8 @@ mod tests_bulk;
 pub(super) mod tests_joined;
 mod tree;
 
-pub(in crate::world::propmesh) use book::soup;
 pub use book::{edition, look, page, tris};
+pub(in crate::world::propmesh) use book::{foot, soup};
 pub use bulk::spread;
 pub use tree::{clump, share};
 

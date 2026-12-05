@@ -122,3 +122,19 @@ fn every_prop_in_the_way_is_solid() {
         "props in the way with no collider: {missing:?}"
     );
 }
+
+/// Returns the points of the mesh of `kind` in look `variant`, grown or shared, at unit scale, that lie
+/// within `low` metres of its lowest point: the feet it stands on.
+pub fn feet(kind: usize, variant: u16, low: f32) -> Vec<Vec3> {
+    let grown = super::grown::soup(variant);
+    let soup = grown
+        .as_deref()
+        .unwrap_or_else(|| base(kind, usize::from(variant)));
+    let points: Vec<Vec3> = soup
+        .positions
+        .iter()
+        .map(|p| Vec3::from_array(*p))
+        .collect();
+    let least = points.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+    points.into_iter().filter(|p| p.y <= least + low).collect()
+}

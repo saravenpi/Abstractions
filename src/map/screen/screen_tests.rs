@@ -39,19 +39,23 @@ fn open_tab(app: &mut App) -> Vec<usize> {
     open.map(|(tab, _)| tab.0).collect()
 }
 
-/// Returns how many keycaps the screen shows: every keycap under its root.
+/// Returns how many keycaps the screen shows under its root: a keycap of two keys, such as = and -,
+/// counts once.
 fn keycaps(app: &mut App) -> usize {
     let world = app.world_mut();
     let mut roots = world.query_filtered::<Entity, With<Screen>>();
     let mut stack: Vec<Entity> = roots.iter(world).collect();
-    let mut found = 0;
+    let mut caps = std::collections::HashSet::new();
     while let Some(at) = stack.pop() {
-        found += usize::from(world.get::<KeyName>(at).is_some());
+        let key = world.get::<KeyName>(at).is_some();
+        if let Some(cap) = world.get::<ChildOf>(at).filter(|_| key) {
+            caps.insert(cap.parent());
+        }
         if let Some(children) = world.get::<Children>(at) {
             stack.extend(children.into_iter().copied());
         }
     }
-    found
+    caps.len()
 }
 
 /// The screen shows three keys at most, on a chart and on a surface: the line under the map

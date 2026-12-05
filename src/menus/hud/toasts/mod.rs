@@ -165,5 +165,8 @@ pub(super) fn plugin(app: &mut App) {
         );
     feeds(app);
     #[cfg(feature = "dev")]
-    app.add_systems(Update, dev::fire.run_if(in_state(Screen::Gameplay)));
+    app.add_systems(
+        Update,
+        dev::fire.run_if(in_state(Screen::Gameplay).and_then(in_control)),
+    );
 }

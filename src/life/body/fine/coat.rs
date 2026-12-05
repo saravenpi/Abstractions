@@ -15,6 +15,10 @@ pub(super) const FROST: f32 = 268.0;
 /// Mass in kilograms over which a land animal of a mild world has bare, thick skin.
 const BARE_MASS: f32 = 900.0;
 
+/// Mass in kilograms from which the soft tissue of a land animal is covered as a hide and not left
+/// wet: the largest land slugs and amphibians weigh a few kilograms.
+const SLICK_MASS: f32 = 5.0;
+
 /// Driest moisture a species stands under which its hide grows scales.
 const ARID: f32 = 0.2;
 
@@ -75,16 +79,21 @@ pub fn accent<'a>(species: &'a Species, part: &Part) -> Option<&'a Tissue> {
     others.find(|(index, _)| *index != own).map(|(_, t)| t)
 }
 
-/// Returns what covers a part of `species` made of `tissue`.
+/// Returns what covers a part of `species` made of `tissue`: soft tissue stays wet and glossy only in
+/// water or on a land animal under [`SLICK_MASS`]; on a heavier one it is covered as its hide is, since a
+/// big wet hide shines like a balloon.
 pub fn cover(species: &Species, tissue: &Tissue) -> Cover {
+    let wet = species.role.habitat == Habitat::Water || species.history.mass < SLICK_MASS;
     match tissue.kind {
         TissueKind::Bone => Cover::Horn,
         TissueKind::Shell => Cover::Shell,
         TissueKind::Fibre => Cover::Fur,
         TissueKind::Hide => hide(species),
-        TissueKind::Gel | TissueKind::Crystal | TissueKind::Resin | TissueKind::Gland => {
-            Cover::Slick
-        }
+        TissueKind::Crystal => Cover::Slick,
+        TissueKind::Gel | TissueKind::Resin | TissueKind::Gland => match wet {
+            true => Cover::Slick,
+            false => hide(species),
+        },
     }
 }
 

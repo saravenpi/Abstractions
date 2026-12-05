@@ -8,42 +8,14 @@ use super::Chunks;
 use super::dither::Way;
 use super::scene::Scene;
 use super::sight::Eye;
-use crate::world::globe::quadtree::{Tree, children};
-use crate::world::globe::{ChunkId, Face};
-
-/// Adds to `out` the nodes drawn under `id`: its children when all four have a mesh, else itself.
-fn descend(tree: &Tree, has: &dyn Fn(ChunkId) -> bool, id: ChunkId, out: &mut HashSet<ChunkId>) {
-    let kids = children(id);
-    if tree.is_split(id) && kids.iter().all(|kid| has(*kid)) {
-        for kid in kids {
-            descend(tree, has, kid, out);
-        }
-    } else if has(id) {
-        out.insert(id);
-    }
-}
-
-/// Returns the nodes to draw: the deepest nodes of `tree` whose mesh exists, as far down as
-/// whole groups of four children are ready. No drawn node covers another.
-pub fn visible(tree: &Tree, has: &dyn Fn(ChunkId) -> bool) -> HashSet<ChunkId> {
-    let mut out = HashSet::new();
-    for face in Face::ALL {
-        let root = ChunkId {
-            face,
-            level: 0,
-            x: 0,
-            y: 0,
-        };
-        descend(tree, has, root, &mut out);
-    }
-    out
-}
+use crate::world::globe::ChunkId;
 
 /// What a change of the draw cut needs to know to fade what the player can see.
 struct Swap<'a> {
     eye: Option<Eye>,
     now: f64,
     cut: &'a HashSet<ChunkId>,
+    chunked: &'a HashSet<ChunkId>,
 }
 
 impl Swap<'_> {
@@ -60,7 +32,7 @@ impl Swap<'_> {
             .iter_mut()
             .filter(|(_, node)| node.visible)
         {
-            if self.cut.contains(id) && !chunks.loaded.contains_key(id) {
+            if self.cut.contains(id) && !self.chunked.contains(id) {
                 continue;
             }
             node.visible = false;
@@ -73,7 +45,7 @@ impl Swap<'_> {
     fn show_nodes(&self, commands: &mut Commands, chunks: &mut Chunks) {
         let hidden = |id: &&ChunkId| {
             let node = chunks.nodes.live.get(*id);
-            node.is_some_and(|node| !node.visible) && !chunks.loaded.contains_key(*id)
+            node.is_some_and(|node| !node.visible) && !self.chunked.contains(*id)
         };
         for id in self.cut.iter().filter(hidden).copied().collect::<Vec<_>>() {
             let Some(node) = chunks.nodes.live.get_mut(&id) else {
@@ -89,7 +61,7 @@ impl Swap<'_> {
     /// props and ground cover where visible.
     fn show_chunks(&self, commands: &mut Commands, chunks: &mut Chunks) {
         for (id, loaded) in chunks.loaded.iter_mut() {
-            let wanted = self.cut.contains(id);
+            let wanted = self.chunked.contains(id);
             if loaded.shown == wanted {
                 continue;
             }
@@ -114,8 +86,9 @@ impl Swap<'_> {
 }
 
 /// Shows the nodes of the draw cut and hides the others. A detail chunk replaces the coarse
-/// mesh of its node immediately, and only cover on the chunk fades in; the fades run every
-/// frame, and the cut is only looked at again when a node or a chunk appears or goes.
+/// mesh of its node immediately once the node is settled, and only cover on the chunk fades in;
+/// the fades run every frame, and the cut is only looked at again when a node or a chunk appears
+/// or goes, or a node on the screen settles, see [`super::morph`].
 pub fn show(mut commands: Commands, mut chunks: ResMut<Chunks>, scene: Scene) {
     let chunks = &mut *chunks;
     chunks.fades.span = Some(scene.span());
@@ -124,11 +97,18 @@ pub fn show(mut commands: Commands, mut chunks: ResMut<Chunks>, scene: Scene) {
         return;
     }
     chunks.drawn = Some(chunks.stamp);
-    let cut = visible(&chunks.tree, &|id| chunks.nodes.has(id));
+    chunks.nodes.rested = None;
+    let cut = chunks.cut();
+    let chunked: HashSet<ChunkId> = cut
+        .iter()
+        .copied()
+        .filter(|id| chunks.chunk_drawn(*id))
+        .collect();
     let swap = Swap {
         eye: scene.eye(),
         now: scene.now(),
         cut: &cut,
+        chunked: &chunked,
     };
     swap.hide_nodes(&mut commands, chunks);
     swap.show_nodes(&mut commands, chunks);

@@ -5,7 +5,6 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::super::Chunks;
-use super::super::cut::visible;
 use super::super::near::Around;
 use super::super::pace::Pace;
 use super::super::plan::ring;
@@ -115,7 +114,7 @@ fn lack(chunks: &Chunks, eye: &Eye, around: &Around, id: ChunkId) -> Option<Gap>
 /// Returns everything `chunks` lacks compared with a world settled around a standing focus.
 pub fn gaps(chunks: &Chunks, eye: &Eye) -> Vec<Gap> {
     let view = eye.view();
-    let cut = visible(&chunks.tree, &|id| chunks.nodes.has(id));
+    let cut = chunks.cut();
     let coarse = cut.into_iter().filter(|id| view.splits(*id));
     let mut all: Vec<Gap> = coarse.map(|id| Gap { id, fine: false }).collect();
     if let Some(around) = Around::new(eye.terrain, eye.focus) {

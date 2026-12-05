@@ -32,6 +32,7 @@ mod tests_read;
 mod tests_seams;
 #[cfg(test)]
 mod tests_sparse;
+mod toward;
 mod tris;
 mod tune;
 
@@ -50,6 +51,7 @@ use self::read::scale;
 pub use self::rings::Rings;
 pub use self::span::{Span, leaf_coord, leaf_node};
 use self::style::tone;
+pub use self::toward::morph_toward;
 use self::tris::Cell;
 use self::tune::COARSE;
 use super::globe::Chart;

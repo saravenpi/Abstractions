@@ -87,11 +87,11 @@ fn a_merge_waits_for_the_children_on_the_screen() {
         chunks.nodes.live.insert(kid, node(morph));
     }
     let mut changes = asked.clone();
-    assert!(chunks.hold(&mut changes));
+    assert!(chunks.hold(&mut changes, 0.0));
     assert_eq!(changes, Changes::default());
     chunks.nodes.live.insert(kids[1], node(Some(1.0)));
     let mut changes = asked.clone();
-    assert!(!chunks.hold(&mut changes));
+    assert!(!chunks.hold(&mut changes, 0.1));
     assert_eq!(changes, asked);
     let hidden = Node {
         visible: false,
@@ -100,26 +100,38 @@ fn a_merge_waits_for_the_children_on_the_screen() {
     chunks.nodes.live.insert(kids[3], hidden);
     chunks.nodes.live.remove(&kids[0]);
     let mut changes = asked.clone();
-    assert!(!chunks.hold(&mut changes));
+    assert!(!chunks.hold(&mut changes, 0.2));
     assert_eq!(changes, asked);
 }
 
-/// Under a focus that flies fast no merge waits, so the room it frees goes to the ground ahead.
+/// A focus that flies fast holds a merge back too, so nothing jumps however fast it goes, but never
+/// longer than the children need to take the shape of their parent: the room the merge frees goes to
+/// the ground ahead a moment later. A merge asked again later waits again.
+///
+/// Rewritten on purpose: a fast focus used to hold no merge back, which popped every merge of a dive.
 #[test]
-fn a_fast_focus_holds_no_merge_back() {
+fn a_fast_focus_holds_a_merge_back_for_a_morph_at_most() {
     let up = leaf_at(DVec3::Y, 3);
     let asked = Changes {
         merges: vec![up],
         ..default()
     };
-    let mut chunks = Chunks::default();
-    chunks.nodes.live.insert(children(up)[0], node(Some(0.3)));
-    assert!(chunks.hold(&mut asked.clone()));
-    for pace in [Pace::Fast, Pace::Rush] {
+    for pace in [Pace::Calm, Pace::Fast, Pace::Rush] {
+        let mut chunks = Chunks::default();
         chunks.motion.pace = pace;
+        chunks.nodes.live.insert(children(up)[0], node(Some(0.3)));
+        let start = 5.0;
+        assert!(chunks.hold(&mut asked.clone(), start), "{pace:?}");
+        let late = start + f64::from(MORPH_SECONDS) * 0.9;
+        assert!(chunks.hold(&mut asked.clone(), late), "{pace:?}");
         let mut changes = asked.clone();
-        assert!(!chunks.hold(&mut changes));
+        assert!(!chunks.hold(&mut changes, start + f64::from(MORPH_SECONDS) + 0.2));
         assert_eq!(changes, asked);
+        assert!(!chunks.hold(&mut Changes::default(), 9.0));
+        assert!(
+            chunks.hold(&mut asked.clone(), 10.0),
+            "{pace:?} asked again"
+        );
     }
 }
 

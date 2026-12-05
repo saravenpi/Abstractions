@@ -7,6 +7,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::prelude::*;
 
+use super::blend::Shaped;
 use super::dig::ChunkMods;
 use super::embed::Embedding;
 use super::horizon::Bounds;
@@ -41,7 +42,7 @@ const CAVE_CLEARING: f32 = 3.0;
 /// Everything a worker thread produces for one chunk.
 pub struct ChunkData {
     pub(super) heights: Collider,
-    pub(super) mesh: Mesh,
+    pub(super) shaped: Shaped,
     pub(super) grass: Option<Mesh>,
     pub(super) props: Option<Mesh>,
     pub(super) bodies: Option<Collider>,
@@ -51,7 +52,6 @@ pub struct ChunkData {
     pub(super) turfed: bool,
     pub(super) canopy: Canopy,
     pub(super) stand: Stand,
-    pub(super) aabb: Option<Aabb>,
 }
 
 /// What a worker thread produces for one coarse quadtree node.
@@ -222,9 +222,8 @@ pub fn generate(
     let grass = || render_only(build_grass_on(&scatter, &rig));
     let props = || render_only(merge_props_on(&scatter.props, &rig));
     let frame = warp.frame();
-    let aabb = mesh.get_aabb();
     ChunkData {
-        mesh: render_only(mesh),
+        shaped: Shaped::plain(mesh),
         grass: (turfed && !scatter.grass.is_empty()).then(grass),
         props: (!scatter.props.is_empty()).then(props),
         bodies: trunk_collider_on(&scatter.props, &rig),
@@ -235,6 +234,5 @@ pub fn generate(
         lod,
         frame,
         turfed,
-        aabb,
     }
 }

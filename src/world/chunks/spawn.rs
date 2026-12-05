@@ -1,12 +1,12 @@
 //! Main thread side of chunk streaming: turns finished chunk data into entities.
 
 use avian3d::prelude::*;
-use bevy::camera::primitives::Aabb;
 use bevy::camera::visibility::NoAutoAabb;
 use bevy::ecs::system::SystemParam;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::prelude::*;
 
+use super::blend::{Blend, Shaped, opening};
 use super::budget::{Budget, COVERED, Shares};
 use super::build::{ChunkData, NodeData};
 use super::detail::Detail;
@@ -88,16 +88,16 @@ impl Spawner<'_> {
         (sited, placed, transform)
     }
 
-    /// Spawns the terrain entity of a detail chunk around `mesh`, stored in `frame`. It stays
-    /// hidden and shadowless until the draw cut and horizon passes show it.
+    /// Spawns the terrain entity of a detail chunk around the first mesh of `shaped`, stored in
+    /// `frame`, and returns it with the blend it starts, see [`super::blend`]. It stays hidden and
+    /// shadowless until the draw cut and horizon passes show it.
     fn terrain(
         &mut self,
         commands: &mut Commands,
         frame: Frame,
-        mesh: Mesh,
-        aabb: Option<Aabb>,
-    ) -> Entity {
-        let mesh = self.meshes.add(mesh);
+        shaped: Shaped,
+    ) -> (Entity, Option<Blend>) {
+        let (mesh, aabb, blend) = opening(&mut self.meshes, shaped, true);
         let material = self.assets.material.clone();
         let bundle = (Mesh3d(mesh), MeshMaterial3d(material), self.sited(frame));
         let hidden = (
@@ -113,7 +113,10 @@ impl Spawner<'_> {
         if let Some(aabb) = aabb {
             entity.insert((aabb, NoAutoAabb));
         }
-        entity.id()
+        if let Some(blend) = &blend {
+            entity.insert(blend.weights());
+        }
+        (entity.id(), blend)
     }
 
     /// Spawns the hidden entity of a coarse node, or of the far planet, around its mesh. It starts
@@ -150,10 +153,11 @@ impl Spawner<'_> {
 }
 
 /// Spawns the entities of one finished chunk and returns what is needed to attach its colliders later.
+/// A chunk finer than its leaf node starts in the shape of that node, see [`super::blend`].
 /// Everything in `data` already is in the frame of the chunk: nothing is moved or measured here.
 pub fn spawn_chunk(commands: &mut Commands, spawner: &mut Spawner, data: ChunkData) -> Loaded {
     let center = data.frame.origin;
-    let entity = spawner.terrain(commands, data.frame, data.mesh, data.aabb);
+    let (entity, blend) = spawner.terrain(commands, data.frame, data.shaped);
     commands.entity(entity).insert(data.canopy);
     let material = spawner.assets.material.clone();
     let cover = Cover {
@@ -177,7 +181,7 @@ pub fn spawn_chunk(commands: &mut Commands, spawner: &mut Spawner, data: ChunkDa
         stone_bodies: data.stone_bodies,
         solid: false,
         shown: false,
-        detail: Detail::new(data.lod, Turf::new(grass, data.turfed)),
+        detail: Detail::new(data.lod, Turf::new(grass, data.turfed), blend),
         stand: data.stand,
         center,
         shadowless: true,

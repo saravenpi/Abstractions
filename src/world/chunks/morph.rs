@@ -16,14 +16,14 @@ use bevy::mesh::morph::MeshMorphWeights;
 use bevy::prelude::*;
 
 use super::Chunks;
+use super::blend;
 use super::grow::path_of;
 use super::nodes::Node;
-use super::pace::Pace;
 use super::reach::Reach;
 use super::scene::Scene;
 use crate::world::Terrain;
 use crate::world::globe::ChunkId;
-use crate::world::globe::quadtree::{Changes, Path, Tree, children, parent};
+use crate::world::globe::quadtree::{Path, Tree, parent};
 
 /// Seconds a node takes at most to go from its own shape to the shape of its parent, or back.
 pub const MORPH_SECONDS: f32 = 0.4;
@@ -37,7 +37,8 @@ pub const STEPS: u32 = 255;
 const STILL: f64 = 0.25;
 
 /// The entities whose morph is written: the weight of the morph target and the tag of the mesh.
-type Morphed<'w, 's> = Query<'w, 's, (&'static mut MeshMorphWeights, &'static mut MeshTag)>;
+pub(super) type Morphed<'w, 's> =
+    Query<'w, 's, (&'static mut MeshMorphWeights, &'static mut MeshTag)>;
 
 /// Returns the step a node at `factor` is drawn at, from 0 to [`STEPS`].
 pub fn step(factor: f32) -> u32 {
@@ -56,8 +57,17 @@ pub fn eased(shown: f32, wanted: f32, delta: f32) -> f32 {
 
 /// Returns what a node whose mesh morphs is spawned with: drawn whole in the shape of its parent.
 pub fn as_parent() -> (MeshMorphWeights, MeshTag) {
-    let weights = MeshMorphWeights::Value { weights: vec![1.0] };
-    (weights, MeshTag::new(STEPS))
+    drawn_at(1.0)
+}
+
+/// Returns the weight and the tag of a mesh drawn at `factor`, written together so the vertices
+/// and the colours never differ for a frame.
+pub fn drawn_at(factor: f32) -> (MeshMorphWeights, MeshTag) {
+    let step = step(factor);
+    let weights = MeshMorphWeights::Value {
+        weights: vec![step as f32 / STEPS as f32],
+    };
+    (weights, MeshTag::new(step))
 }
 
 /// Returns the factor node `id` should be drawn at. A node that is split, or about to be, keeps its
@@ -77,7 +87,7 @@ fn wanted(tree: &Tree, path: &Path, id: ChunkId) -> f32 {
 }
 
 /// Writes the step `step` to the weight and the tag of a node, in place.
-fn write(weights: &mut MeshMorphWeights, tag: &mut MeshTag, step: u32) {
+pub(super) fn write(weights: &mut MeshMorphWeights, tag: &mut MeshTag, step: u32) {
     if let MeshMorphWeights::Value { weights } = weights {
         weights.fill(step as f32 / STEPS as f32);
     }
@@ -85,18 +95,15 @@ fn write(weights: &mut MeshMorphWeights, tag: &mut MeshTag, step: u32) {
 }
 
 /// Moves `node` towards the factor `wanted` over a frame of `delta` seconds and writes the step it
-/// reaches to its entity when the step changed. A node that is not on the screen jumps: to its own
-/// shape when it is split, since it comes back when its children merge into it, and to the shape of
-/// its parent when it is not, since it is new. Returns true when the node is at rest.
-fn advance(node: &mut Node, (wanted, split): (f32, bool), delta: f32, drawn: &mut Morphed) -> bool {
-    let Some(shown) = node.morph else {
+/// reaches to its entity when the step changed. A node that is not on the screen keeps the factor
+/// it was last drawn at: a parent hidden under its children is wholly its own shape, the shape
+/// they take before they merge into it, and a new node is wholly its parent's, which it replaces.
+/// Returns true when the node is at rest.
+fn advance(node: &mut Node, wanted: f32, delta: f32, drawn: &mut Morphed) -> bool {
+    let Some(shown) = node.morph.filter(|_| node.visible) else {
         return true;
     };
-    let rest = [f32::from(u8::from(!split)), wanted][usize::from(node.visible)];
-    let next = match node.visible {
-        true => eased(shown, wanted, delta),
-        false => rest,
-    };
+    let next = eased(shown, wanted, delta);
     if step(next) != step(shown) {
         let Ok((mut weights, mut tag)) = drawn.get_mut(node.entity) else {
             return false;
@@ -104,36 +111,17 @@ fn advance(node: &mut Node, (wanted, split): (f32, bool), delta: f32, drawn: &mu
         write(&mut weights, &mut tag, step(next));
     }
     node.morph = Some(next);
-    next == rest
+    next == wanted
 }
 
-impl Chunks {
-    /// Takes out of `changes` the merge of every node whose children on the screen have not yet
-    /// taken its shape whole, and returns true when it held one back. The children are on their
-    /// way, see [`wanted`], and the merge passes a moment later with nothing left to move.
-    ///
-    /// A focus that flies fast holds nothing back: a merge frees the room the ground ahead needs,
-    /// and that ground must be there before the fog shows it.
-    pub(super) fn hold(&self, changes: &mut Changes) -> bool {
-        if self.motion.pace != Pace::Calm {
-            return false;
-        }
-        let before = changes.merges.len();
-        let whole = |kid: ChunkId| {
-            let node = self.nodes.live.get(&kid);
-            node.is_none_or(|node| !node.visible || node.morph.is_none_or(|shown| shown >= 1.0))
-        };
-        changes
-            .merges
-            .retain(|id| children(*id).into_iter().all(whole));
-        changes.merges.len() < before
-    }
-}
-
-/// Moves the morph of every coarse node towards the factor the focus gives it. Once every node is
-/// at rest nothing is worked out again until the focus moves by [`STILL`] metres or a node appears,
-/// goes, splits or merges.
+/// Moves the morph of every coarse node on the screen towards the factor the focus gives it, and
+/// of every detail chunk between two levels, see [`super::blend`]. Once everything is at rest
+/// nothing is worked out again until the focus moves by [`STILL`] metres or a node appears, goes,
+/// splits or merges. A leaf with a detail chunk goes to its own shape, the shape the chunk shows
+/// first. A node on the screen that comes to rest in its own shape asks the draw cut to look again:
+/// its children, or its detail chunk, may now take its place.
 pub fn morph(
+    mut commands: Commands,
     mut chunks: ResMut<Chunks>,
     scene: Scene,
     (terrain, reach): (Res<Terrain>, Option<Res<Reach>>),
@@ -150,14 +138,16 @@ pub fn morph(
     let path = path_of(&chunks, &terrain, at, &reach);
     let delta = scene.delta() as f32;
     let chunks = &mut *chunks;
-    let tree = &chunks.tree;
-    let mut rested = true;
+    let (tree, mut rested, mut landed) = (&chunks.tree, true, false);
     for (id, node) in chunks.nodes.live.iter_mut() {
-        let aim = match node.morph {
-            Some(_) => (wanted(tree, &path, *id), tree.is_split(*id)),
-            None => (0.0, false),
-        };
+        let before = node.morph.filter(|_| node.visible);
+        let aim = [wanted(tree, &path, *id), 0.0][usize::from(chunks.loaded.contains_key(id))];
         rested &= advance(node, aim, delta, &mut drawn);
+        landed |= before.is_some_and(|shown| shown > 0.0) && node.morph == Some(0.0);
     }
+    rested &= blend::advance(&mut commands, &mut chunks.loaded, delta, &mut drawn);
     chunks.nodes.rested = rested.then_some(key);
+    if landed && chunks.drawn.is_some() {
+        chunks.redraw();
+    }
 }

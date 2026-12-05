@@ -1,9 +1,10 @@
 //! Chunk building and live mending with felled trees and carved terrain craters.
 
-use bevy::camera::primitives::{Aabb, MeshAabb};
+use bevy::camera::primitives::MeshAabb;
 use bevy::prelude::*;
 
 use super::Chunks;
+use super::blend::{draw, shaped};
 use super::build::{ChunkData, dug_heights, ground, planted, render_only};
 use super::hole::drawn_mesh;
 use super::plan::Loaded;
@@ -54,20 +55,9 @@ pub(super) fn spawner_mods(spawner: &Spawner) -> ChunkMods {
     }
 }
 
-/// Builds the terrain mesh of `coord` at `lod`, applying any terrain digs on `mods`.
-pub fn terrain_mesh_mods(
-    terrain: &Terrain,
-    coord: IVec2,
-    lod: Lod,
-    mods: &ChunkMods,
-) -> (Mesh, Option<Aabb>) {
-    let (full, dug) = dug_heights(terrain, coord, mods);
-    let mesh = drawn_mesh(terrain, coord, (&full, dug), lod, mods);
-    let aabb = mesh.get_aabb();
-    (render_only(mesh), aabb)
-}
-
-/// Builds a full chunk asynchronously with `taken` rocks, `felled` trees, and `digs` applied.
+/// Builds a full chunk asynchronously with `taken` rocks, `felled` trees, and `digs` applied. A chunk
+/// finer than its leaf node also gets the mesh that brings it in from the shape of that node, the
+/// grid of the far level, see [`super::blend`].
 pub fn generate_mods(
     terrain: &Terrain,
     coord: IVec2,
@@ -77,7 +67,7 @@ pub fn generate_mods(
     let (heights, dug) = dug_heights(terrain, coord, mods);
     let (mut scatter, warp) = planted(terrain, coord, &heights, &mods.taken);
     spare_trees(&mut scatter.props, key(terrain, coord), &mods.felled);
-    let mesh = drawn_mesh(terrain, coord, (&heights, dug), lod, mods);
+    let shaped = shaped(terrain, coord, (&heights, dug), (lod, Lod::Far), mods);
     let frame = warp.frame();
     let (embed, turn) = (|p| warp.point(p), |p| warp.turn(p));
     let rig = Rig {
@@ -86,9 +76,8 @@ pub fn generate_mods(
     };
     let grass = || render_only(build_grass_on(&scatter, &rig));
     let props = || render_only(merge_props_on(&scatter.props, &rig));
-    let aabb = mesh.get_aabb();
     ChunkData {
-        mesh: render_only(mesh),
+        shaped,
         grass: (turfed && !scatter.grass.is_empty()).then(grass),
         props: (!scatter.props.is_empty()).then(props),
         bodies: trunk_collider_on(&scatter.props, &rig),
@@ -105,11 +94,11 @@ pub fn generate_mods(
         lod,
         frame,
         turfed,
-        aabb,
     }
 }
 
-/// Rebuilds the mesh and height collider of one loaded chunk overlapped by a new dig crater.
+/// Rebuilds the mesh and height collider of one loaded chunk overlapped by a new dig crater. A chunk
+/// on its way between two levels lands on its own at once.
 pub(super) fn remesh_dug_chunk(
     commands: &mut Commands,
     spawner: &mut Spawner,
@@ -125,11 +114,8 @@ pub(super) fn remesh_dug_chunk(
     let mesh = drawn_mesh(view, coord, (&heights, dug), l.detail.lod, mods);
     let aabb = mesh.get_aabb();
     let handle = spawner.meshes.add(render_only(mesh));
-    let mut entity = commands.entity(l.entity);
-    entity.try_insert(Mesh3d(handle));
-    if let Some(aabb) = aabb {
-        entity.try_insert((aabb, bevy::camera::visibility::NoAutoAabb));
-    }
+    l.detail.blend = None;
+    draw(commands, l.entity, (handle, aabb), None);
 }
 
 impl Chunks {

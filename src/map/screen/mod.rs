@@ -13,6 +13,7 @@
 
 pub mod actions;
 mod acts;
+mod cover;
 pub mod desk;
 mod detail;
 pub mod diagram;
@@ -120,6 +121,7 @@ fn output() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     let chart = (diagram::frame, diagram::draw::draw);
     (
         frame::fit,
+        cover::lay,
         tabs::write,
         search::show_search,
         list::write,

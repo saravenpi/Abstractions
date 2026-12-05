@@ -43,11 +43,13 @@ fn the_planet_lens_keeps_the_picture_in_view() {
     let far = framed(Sight {
         zoom: 1.0,
         centre: DVec2::new(0.9, 0.9),
+        ..Sight::default()
     });
     assert_eq!((far.zoom, far.centre), (WHOLE, DVec2::new(0.9, 0.0)));
     let close = framed(Sight {
         zoom: 1.0e6,
         centre: DVec2::new(-2.0, -0.6),
+        ..Sight::default()
     });
     assert_eq!(close.zoom, CLOSEST);
     assert!((close.centre.y - (1.0 / f64::from(CLOSEST) - 0.5)).abs() < 1e-9);
@@ -104,7 +106,7 @@ fn crowded_names_step_aside() {
     spots[1] = Some((Vec2::new(503.0, 359.0), 4));
     spots[2] = Some((Vec2::new(520.0, 362.0), 8));
     spots[3] = Some((Vec2::new(500.0, 420.0), 4));
-    let corners = named(&spots, 720.0);
+    let corners = named(&spots, Vec2::splat(720.0));
     let drawn: Vec<(Vec2, usize, Vec2)> = (0..4)
         .filter_map(|at| Some((spots[at]?.0, spots[at]?.1, corners[at]?)))
         .collect();
@@ -114,6 +116,6 @@ fn crowded_names_step_aside() {
     let line = crate::ui::Role::Small.line();
     assert_eq!(corners[3], Some(Vec2::new(NAME_GAP, -0.5 * line)));
     spots[3] = Some((Vec2::new(716.0, 420.0), 4));
-    let left = named(&spots, 720.0)[3];
+    let left = named(&spots, Vec2::splat(720.0))[3];
     assert!(left.is_some_and(|corner| corner.x < 0.0), "{left:?}");
 }

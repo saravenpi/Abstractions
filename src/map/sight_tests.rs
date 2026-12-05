@@ -33,6 +33,7 @@ fn a_mark_far_from_the_chart_origin_sits_on_its_pixel() {
         let lens = Sight {
             zoom: CLOSEST,
             centre,
+            ..Sight::default()
         };
         let east = 10.0 / (EARTH_RADIUS * lat.cos());
         let mark = copy_near(to_chart(direction(lon + east, lat)), centre.x);
@@ -56,10 +57,12 @@ fn a_sight_eases_and_pans_by_the_pixel() {
     let goal = Sight {
         zoom: CLOSEST,
         centre: DVec2::new(0.999_9, 0.2),
+        ..Sight::default()
     };
     let start = Sight {
         zoom: 8.0,
         centre: DVec2::ZERO,
+        ..Sight::default()
     };
     let eased = (0..200).fold(start, |sight, _| sight.toward(goal, 0.2));
     assert_eq!(eased, goal);

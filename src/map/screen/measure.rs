@@ -4,7 +4,8 @@
 //! Three columns stand side by side under a bar of tabs and over one line of keys: the list of
 //! the level, the square map and the detail panel. At 1280 by 720 the list is 304 wide, the
 //! map panel 464 and the detail 400, with 24 between them and 32 at the edges. A window scaled
-//! from 1920 by 1080 lays out the same. A wider window gives the map the room.
+//! from 1920 by 1080 lays out the same. A wider window gives the map the room. A chart is drawn
+//! on the largest square of the panel; the flat map of a planet covers the whole panel.
 
 use bevy::prelude::*;
 
@@ -54,6 +55,17 @@ pub const REFERENCE: Vec2 = Vec2::new(1280.0, 720.0);
 /// Height under the map of its two lines, each with the space over it: the line that says
 /// what is under the pointer and the scale, and the line of the keys that move the map.
 pub const STATUS: f32 = 2.0 * (Role::Small.line() + theme::S2);
+
+/// Height the box of the words over the flat map of a planet takes at its bottom edge, with
+/// the space under it: its two lines, the space between them and its padding.
+pub const OVERLAY: f32 = STATUS + theme::S2 + theme::S4;
+
+impl Measures {
+    /// Returns the size of the flat map of a planet, which covers the whole panel of the map.
+    pub fn view(&self) -> Vec2 {
+        Vec2::new(self.area, self.height)
+    }
+}
 
 /// Returns the measures of the screen in a window of `window` logical pixels. The columns
 /// take what the edges, the bar and the keys leave. The map is the largest square that fits

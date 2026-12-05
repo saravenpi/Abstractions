@@ -9,7 +9,6 @@ use bevy::prelude::*;
 use super::cover::Ready;
 use super::tile::TileId;
 use super::tiles::Tiles;
-use crate::computer::SIZE;
 use crate::map::Surface;
 use crate::map::sight::Sight;
 
@@ -47,8 +46,8 @@ pub fn corner(level: u8, column: i64, row: u32) -> DVec2 {
 
 /// Returns the node of one tile, laid where `lens` draws its place on the map.
 pub fn node(column: i64, id: TileId, lens: Sight) -> Node {
-    let west = lens.to_map(corner(id.level, column, id.row)) / SIZE * 100.0;
-    let east = lens.to_map(corner(id.level, column + 1, id.row + 1)) / SIZE * 100.0;
+    let west = lens.percent(lens.to_map(corner(id.level, column, id.row)));
+    let east = lens.percent(lens.to_map(corner(id.level, column + 1, id.row + 1)));
     Node {
         position_type: PositionType::Absolute,
         left: percent(west.x),

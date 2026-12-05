@@ -15,6 +15,7 @@ use super::pins::{GLYPH_SIZE, NAME_GAP, POOL, PinDot, PinLabel, PinSlot, Pins};
 use super::pins_join::told;
 use super::places::Places;
 use super::screen::Scope;
+use super::screen::measure::OVERLAY;
 use super::surface::Surface;
 use crate::computer::{Plea, SIZE, place};
 use crate::menus::{Marker, MarkerKind, Markers};
@@ -74,18 +75,19 @@ pub fn dress(marker: Option<&Marker>) -> Dress<'_> {
 /// Where a marker is drawn, in pixels of the map, and how many characters its name has.
 pub type Spot = Option<(Vec2, usize)>;
 
-/// Returns the corner of the name of each marker, in pixels from its point, on a map `side`
-/// pixels wide, or nothing where it is left out. Each name takes the first free place around
-/// its marker, right, left, above or under it: clear of the icon of every marker, centred on
-/// its point or lifted onto it as a pin is, and of the names placed before it, and inside
-/// the map. The player comes first, so their name shows wherever there is room.
-pub fn named(spots: &[Spot; POOL], side: f32) -> [Option<Vec2>; POOL] {
+/// Returns the corner of the name of each marker, in pixels from its point, or nothing where
+/// it is left out. Each name takes the first free place around its marker, right, left, above
+/// or under it: clear of the icon of every marker, centred on its point or lifted onto it as a
+/// pin is, and of the names placed before it, and inside `room`, the pixels of the map from
+/// its top left corner that nothing is written over. The player comes first, so their name
+/// shows wherever there is room.
+pub fn named(spots: &[Spot; POOL], room: Vec2) -> [Option<Vec2>; POOL] {
     let half = 0.5 * GLYPH_SIZE;
     let icon = |at: Vec2| Rect::from_corners(at - Vec2::new(half, GLYPH_SIZE), at + half);
     let drawn = || spots.iter().flatten();
     let mut taken: Vec<Rect> = drawn().map(|(at, _)| icon(*at)).collect();
     let asks: Vec<Plea> = drawn().map(|(at, chars)| (*at, NAME_GAP, *chars)).collect();
-    let fits = |room: Rect| room.min.min_element() >= 0.0 && room.max.max_element() <= side;
+    let fits = |rect: Rect| rect.min.min_element() >= 0.0 && rect.max.cmple(room).all();
     let mut rooms = place(&asks, &mut taken, (POOL, fits)).into_iter();
     std::array::from_fn(|index| {
         let (at, _) = spots[index]?;
@@ -163,8 +165,8 @@ pub(super) fn draw(
     (surface, scope, places): (Res<Surface>, Res<Scope>, Res<Places>),
     mut pool: Pool,
 ) {
-    let side = [SIZE, scope.side][usize::from(scope.side > 0.0)];
-    let at = |index: usize| Some(pixel(&surface, pins.0.get(index)?.at) / SIZE * side);
+    let high = [SIZE, scope.view.y][usize::from(scope.view.y > 0.0)];
+    let at = |index: usize| Some(pixel(&surface, pins.0.get(index)?.at) / SIZE * high);
     let points: [Option<Vec2>; POOL] = std::array::from_fn(at);
     let looks = told(&pins, &markers, &points);
     let look = |index: usize| looks.get(index).copied().flatten();
@@ -174,7 +176,8 @@ pub(super) fn draw(
     let picked = surface.chosen.or_else(|| listed(&places, &pins, &markers));
     let (chosen, hover) = (flat(picked), flat(surface.hover));
     let beside = Vec2::new(NAME_GAP, -0.5 * Role::Small.line());
-    let mut corners = named(&spots, side);
+    let room = surface.lens.frame() / SIZE * high - Vec2::Y * OVERLAY;
+    let mut corners = named(&spots, room);
     for pick in [chosen, hover]
         .into_iter()
         .flatten()

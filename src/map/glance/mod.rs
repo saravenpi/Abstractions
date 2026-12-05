@@ -21,9 +21,9 @@ use super::pins::Pins;
 use super::roam::{focused, slid};
 use super::screen::{Area, Field, Scope};
 use super::surface::Surface;
-use crate::computer::{DOUBLE_CLICK, Hand, REACH, SIZE, SLOP};
+use crate::computer::{DOUBLE_CLICK, Hand, REACH, SLOP};
 
-/// The square map and the room around it, which say where the pointer is.
+/// The map, which covers its panel on a planet, and the panel, which say where the pointer is.
 type Under<'w, 's> = (
     Query<'w, 's, &'static RelativeCursorPosition, With<Field>>,
     Query<'w, 's, &'static RelativeCursorPosition, With<Area>>,
@@ -51,7 +51,7 @@ pub(super) fn aim(
 ) {
     let share = fields.iter().next().and_then(|field| field.normalized);
     let over = areas.iter().next().is_some_and(|area| area.cursor_over);
-    let at = share.map_or(surface.at, |share| (share + 0.5) * SIZE);
+    let at = share.map_or(surface.at, |share| (share + 0.5) * surface.lens.frame());
     if scope.over != over {
         scope.over = over;
     }
@@ -78,7 +78,7 @@ pub fn tap(surface: &mut Surface, pins: &Pins, now: f32) {
         None if again => surface.lens.to_chart(surface.at),
         None => return,
     };
-    (surface.goal, surface.clicked) = (focused(at, surface.goal.zoom), None);
+    (surface.goal, surface.clicked) = (focused(at, surface.goal), None);
 }
 
 /// What a press of the pointer reads: its buttons and the time.

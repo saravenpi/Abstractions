@@ -47,7 +47,14 @@ fn the_cache_stays_bounded_through_every_level() {
     let centre = DVec2::new(0.731, 0.183);
     let mut zoom = WHOLE;
     while zoom < CLOSEST {
-        look(&mut app, Sight { zoom, centre });
+        look(
+            &mut app,
+            Sight {
+                zoom,
+                centre,
+                ..Sight::default()
+            },
+        );
         zoom *= 1.2;
     }
     let step = DVec2::new(1.5 / f64::from(CLOSEST), 0.0);
@@ -58,6 +65,7 @@ fn the_cache_stays_bounded_through_every_level() {
             Sight {
                 zoom: CLOSEST,
                 centre,
+                ..Sight::default()
             },
         );
     }

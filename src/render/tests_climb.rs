@@ -3,10 +3,14 @@
 //! Metal and Vulkan give NaN for the power of a negative number, and one NaN pixel in the HDR image is
 //! spread by bloom into black squares and turns the tone mapping a wrong colour. And Bevy 0.20 never
 //! picks a pipeline for a newly shown mesh whose upload a per-frame byte cap put off to a later frame:
-//! it skips it without queueing it again, so a streamed node stays undrawn until its mesh changes.
+//! it skips it without queueing it again, so a streamed node stayed undrawn until its mesh changed.
 
 use std::fs;
 use std::path::Path;
+
+use bevy::prelude::*;
+
+use super::fresh::{FRESH_FRAMES, Fresh};
 
 /// Returns every shader file under `dir`, with its text.
 fn shaders(dir: &Path, found: &mut Vec<(String, String)>) {
@@ -66,10 +70,27 @@ fn no_shader_raises_a_negative_to_a_power() {
     assert!(loose.is_empty(), "{}", loose.join("\n"));
 }
 
-/// The game sets no cap on the bytes uploaded to the GPU in a frame: the streamer already spreads
-/// its chunks over frames by the milliseconds it spends on them, and a cap left nodes undrawn.
+/// Returns the tick a fresh mesh was last marked changed at after each of `frames` updates of `app`.
+fn touched(app: &mut App, mesh: Entity, frames: u8) -> Vec<u32> {
+    (0..frames)
+        .map(|_| {
+            app.update();
+            let mesh = app.world().entity(mesh).get_ref::<Mesh3d>();
+            mesh.map_or(0, |m| m.last_changed().get())
+        })
+        .collect()
+}
+
+/// A new mesh is marked changed on each of its first [`FRESH_FRAMES`] frames, so a mesh whose upload
+/// the byte cap put off is specialised once it is uploaded, and left alone after them.
 #[test]
-fn no_cap_holds_back_an_upload() {
-    let render = include_str!("mod.rs");
-    assert!(!render.contains("RenderAssetBytesPerFrame"));
+fn a_new_mesh_is_touched_until_an_upload_put_off_is_done() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, super::fresh::plugin));
+    let mesh = app.world_mut().spawn(Mesh3d(Handle::default())).id();
+    let ticks = touched(&mut app, mesh, FRESH_FRAMES);
+    assert!(ticks.windows(2).all(|pair| pair[1] > pair[0]), "{ticks:?}");
+    assert!(app.world().get::<Fresh>(mesh).is_none());
+    let after = touched(&mut app, mesh, 2);
+    assert_eq!(after[0], after[1]);
 }

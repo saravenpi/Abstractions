@@ -18,6 +18,7 @@ mod eclipse;
 mod entry;
 mod exposure;
 mod fog;
+mod fresh;
 mod galaxy_light;
 mod glare;
 mod glow;
@@ -137,6 +138,7 @@ pub use warp::{Drive, Lens, Phase, Sequence};
 pub use weather::{LocalWeather, WeatherLook};
 
 use bevy::prelude::*;
+use bevy::render::render_asset::RenderAssetBytesPerFrame;
 
 /// Marker for the player's first-person 3D camera.
 ///
@@ -209,14 +211,16 @@ pub(super) fn sky(app: &mut App) {
 
 /// Registers the render plugins.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((
-        pixelate::plugin,
-        outline::plugin,
-        murk::pass,
-        lowres::plugin,
-        ranges::plugin,
-        sky,
-    ));
+    app.insert_resource(RenderAssetBytesPerFrame::new(fresh::UPLOAD_BYTES))
+        .add_plugins((
+            fresh::plugin,
+            pixelate::plugin,
+            outline::plugin,
+            murk::pass,
+            lowres::plugin,
+            ranges::plugin,
+            sky,
+        ));
     #[cfg(feature = "dev")]
     app.add_plugins(hollow::plugin);
 }

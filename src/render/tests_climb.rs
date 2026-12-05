@@ -94,3 +94,20 @@ fn a_new_mesh_is_touched_until_an_upload_put_off_is_done() {
     let after = touched(&mut app, mesh, 2);
     assert_eq!(after[0], after[1]);
 }
+
+/// A mesh given a new `Mesh3d` in place of its last, as a chunk changing its level of detail, is
+/// marked fresh again.
+#[test]
+fn a_mesh_swapped_in_place_is_fresh_again() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, super::fresh::plugin));
+    let mesh = app.world_mut().spawn(Mesh3d(Handle::default())).id();
+    touched(&mut app, mesh, FRESH_FRAMES + 1);
+    assert!(app.world().get::<Fresh>(mesh).is_none());
+    app.world_mut()
+        .entity_mut(mesh)
+        .insert(Mesh3d(Handle::default()));
+    app.world_mut().flush();
+    let left = app.world().get::<Fresh>(mesh).map(|fresh| fresh.0);
+    assert_eq!(left, Some(FRESH_FRAMES));
+}

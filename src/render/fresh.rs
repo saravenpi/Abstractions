@@ -19,9 +19,12 @@ pub const FRESH_FRAMES: u8 = 8;
 #[derive(Component)]
 pub struct Fresh(pub u8);
 
-/// Marks every mesh as it is given a `Mesh3d`.
-fn mark(add: On<Add<Mesh3d>>, mut commands: Commands) {
-    commands.entity(add.entity).try_insert(Fresh(FRESH_FRAMES));
+/// Marks every mesh as it is given a `Mesh3d`, a first one or a new one in place of the last, as a
+/// chunk does when it changes its level of detail.
+fn mark(insert: On<Insert<Mesh3d>>, mut commands: Commands) {
+    commands
+        .entity(insert.entity)
+        .try_insert(Fresh(FRESH_FRAMES));
 }
 
 /// Marks the `Mesh3d` of each fresh mesh changed and counts its frame, and forgets it after the last.

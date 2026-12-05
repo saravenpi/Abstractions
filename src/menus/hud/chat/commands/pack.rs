@@ -24,7 +24,7 @@ pub fn tools(world: &mut World, _args: &[&str]) -> Result<String, String> {
 
 /// Empties the pack and fills it with the whole arsenal.
 pub fn arsenal(world: &mut World, _args: &[&str]) -> Result<String, String> {
-    starter::arsenal(&mut pack(world)?);
+    starter::arsenal(&mut *pack(world)?);
     Ok("The pack holds the whole arsenal.".to_string())
 }
 

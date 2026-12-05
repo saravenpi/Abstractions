@@ -2,12 +2,15 @@
 
 mod colour;
 mod life;
+mod materials;
 mod paint;
 mod strata;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_colour;
+#[cfg(test)]
+mod tests_materials;
 #[cfg(test)]
 mod tests_paint;
 #[cfg(test)]
@@ -18,6 +21,7 @@ pub(in crate::world) mod thrive;
 mod tune;
 
 pub use colour::{Reading, Verdure};
+pub use materials::{GroundKind, KINDS};
 #[cfg(test)]
 pub use strata::rock_share;
 

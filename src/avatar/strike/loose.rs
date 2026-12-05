@@ -82,11 +82,10 @@ pub fn loose(
             Transform::from_translation(point).with_rotation(Quat::from_rotation_arc(Vec3::Y, way));
         let marks = (Rebased, DespawnOnEnter(Screen::Title));
         commands.entity(drawn).insert((spear, place, marks));
-        let (share, age) = (loose.share, 0.0);
         commands
             .entity(loose.body)
             .remove::<Held>()
-            .insert(Release { at, share, age });
+            .insert(Release::new(at, loose.share, held.heft()));
         let (at, inertia) = (point, held.swing.inertia);
         whoosh.write(Whoosh { at, speed, inertia });
     }

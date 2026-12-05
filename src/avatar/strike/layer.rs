@@ -181,7 +181,7 @@ pub fn lay(
         let first = seen && mine == Some(body);
         let thrown = release.and_then(|mut release| {
             release.age += dt;
-            let whip = released(&release, strike.hurt.usable, first);
+            let whip = released(&release, strike.hurt.usable, first, still(&pose));
             if whip.is_none() {
                 commands.entity(body).remove::<Release>();
             }

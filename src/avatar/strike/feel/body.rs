@@ -11,7 +11,7 @@ use super::super::super::{AvatarPose, Mode};
 use super::super::act::{Act, Strike, Timing};
 use super::super::held::{Held, Style};
 use super::super::layer::Layer;
-use super::super::tune::{COAST, DRAW, GUARD_IN};
+use super::super::tune::{DRAW, GUARD_IN};
 use super::bend::Bend;
 use super::tune::{COUNTER, DIP, EASE, HEFT, LEAN, LUNGE_STEP, STAGGER, STEP, STOOP, SWAY};
 use crate::craft::build::Hands;
@@ -113,14 +113,13 @@ impl Layer {
         let (engage, coil) = phase(strike.act, timing);
         let rate = (EASE * dt).clamp(0.0, 1.0);
         let ease = |was: f32, now: f32| was + (now - was) * rate;
-        let heft = held.swing.inertia / (held.swing.inertia + COAST);
         let step = match held.style == Style::Thrust || held.thrown() {
             true => STEP * LUNGE_STEP,
             false => STEP,
         } * strike.chain.commit();
         let free = held.build.hands == Hands::One && strike.hurt.usable[0];
         let eased = (ease(before.engage, engage), ease(before.coil, coil), free);
-        self.with_body(eased, bend, (heft, step))
+        self.with_body(eased, bend, (held.heft(), step))
     }
 }
 

@@ -58,8 +58,12 @@ pub fn mark(species: &Species, ground: Option<&Tissue>, colour: [f32; 3]) -> [f3
     let tint = tints.find(|tint| lean(*tint, colour) >= MARK_LEAN);
     let hue = mute(tint.unwrap_or(colour), MARK_SAT * saturation(colour));
     let base = luma(colour);
-    match base.powf(1.0 / 2.2) < DARK_GROUND {
-        true => at_luma(hue, base + (1.0 - base) * MARK_PALE),
+    let seen = base.powf(1.0 / 2.2);
+    match seen < DARK_GROUND {
+        true => at_luma(
+            hue,
+            (seen * MARK_PALE.0).min(MARK_PALE.1).max(seen).powf(2.2),
+        ),
         false => at_luma(hue, base * MARK_DARK),
     }
 }

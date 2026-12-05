@@ -20,10 +20,13 @@ fn the_hides_of_one_planet_share_one_band_of_hues() {
         .iter()
         .map(|species| Genes::of(&Look::of(species)))
         .collect();
-    let start = genes.first().expect("the planet has species").band;
+    let start = genes.first().expect("the planet has species").family.0;
     let mut hued = 0;
     for (index, genes) in genes.iter().enumerate() {
-        assert_eq!(genes.band, start, "species {index} has a band of its own");
+        assert_eq!(
+            genes.family.0, start,
+            "species {index} has a band of its own"
+        );
         let [hue, sat, _] = hsv(shown(genes.ground));
         if sat < GREY {
             continue;

@@ -7,7 +7,7 @@ use super::tune::FUR_TILE;
 use super::zone::{self, Bone, Genes, MEAN_AGE};
 use super::{Look, clad};
 use crate::life::body::{Part, PartKind};
-use crate::life::{Habitat, Species, Tissue, TissueKind};
+use crate::life::{Habitat, Plan, Species, Tissue, TissueKind};
 
 /// Coldest temperature in kelvin a species stands under which its hide grows fur.
 pub(super) const FROST: f32 = 268.0;
@@ -81,19 +81,22 @@ pub fn accent<'a>(species: &'a Species, part: &Part) -> Option<&'a Tissue> {
 
 /// Returns what covers a part of `species` made of `tissue`: soft tissue stays wet and glossy only in
 /// water or on a land animal under [`SLICK_MASS`]; on a heavier one it is covered as its hide is, since a
-/// big wet hide shines like a balloon.
+/// big wet hide shines like a balloon. Crystal follows the same rule on a body that is not a crystal:
+/// the largest animal of a planet is rebuilt on a skeleton and keeps the tissues of its old plan.
 pub fn cover(species: &Species, tissue: &Tissue) -> Cover {
     let wet = species.role.habitat == Habitat::Water || species.history.mass < SLICK_MASS;
+    let gem = species.plan == Plan::Crystalline;
     match tissue.kind {
         TissueKind::Bone => Cover::Horn,
         TissueKind::Shell => Cover::Shell,
         TissueKind::Fibre => Cover::Fur,
         TissueKind::Hide => hide(species),
-        TissueKind::Crystal => Cover::Slick,
-        TissueKind::Gel | TissueKind::Resin | TissueKind::Gland => match wet {
-            true => Cover::Slick,
-            false => hide(species),
-        },
+        TissueKind::Crystal | TissueKind::Gel | TissueKind::Resin | TissueKind::Gland => {
+            match wet || (gem && tissue.kind == TissueKind::Crystal) {
+                true => Cover::Slick,
+                false => hide(species),
+            }
+        }
     }
 }
 

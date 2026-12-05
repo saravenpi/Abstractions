@@ -9,7 +9,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A log file. Each run writes its log to the `logs` folder beside the worlds and keeps the last five. It names the version, the system, the GPU and the settings at the start, each settings change, each switch of the camera passes, and every frame slower than 50 ms with what happened in it and where the camera was.
 - Debug logging, under Settings, General: more detail in the log from the next start. `ABSTRACTIONS_LOG=debug` does the same.
-- A debug overlay, off by default, for the coming `/debug` command of the dev chat: no key opens it. It shows the frame rate, the mean and worst frame, the meshes, chunks and level swaps of the last moment, the height of the camera, the shadow reach and whether ambient occlusion is on.
 
 ### Changed
 

@@ -150,7 +150,8 @@ fn every_hint_matches_the_rules_that_place_the_mineral() {
     }
 }
 
-/// Every mineral can turn up in a vein, the deep crystals rarer than common rock.
+/// Every mineral can turn up in a vein, the deep crystals rarer than common rock. Copper, the first
+/// rung of the pickaxe ladder, is as common as basalt and no more.
 #[test]
 fn every_vein_can_turn_up_and_the_deepest_are_rarest() {
     for mineral in Mineral::ALL {
@@ -158,11 +159,12 @@ fn every_vein_can_turn_up_and_the_deepest_are_rarest() {
     }
     assert!(Mineral::Lonsdaleite.rarity() < Mineral::Corundum.rarity());
     assert!(Mineral::Corundum.rarity() < Mineral::Copper.rarity());
-    assert!(Mineral::Copper.rarity() < Mineral::Basalt.rarity());
+    assert!(Mineral::Copper.rarity() <= Mineral::Basalt.rarity());
 }
 
 /// On the home world each ore of the pickaxe ladder is a fair share of the veins open at the depth
-/// its seam starts at: copper one in seven at least, siderite one in twenty, corundum one in thirty.
+/// its seam starts at: copper one in three at least, and still one in six at 2 m where the veins of
+/// five more stones are open, siderite one in twenty, corundum one in thirty.
 #[test]
 fn the_ladder_ores_turn_up_on_the_home_world() {
     let home = PlanetRecord::TEMPERATE;
@@ -172,7 +174,8 @@ fn the_ladder_ores_turn_up_on_the_home_world() {
             .filter(|m| m.mined_on(&home, depth));
         ore.rarity() / open.map(Mineral::rarity).sum::<f32>()
     };
-    assert!(share(Mineral::Copper, 0.7) >= 1.0 / 7.0);
+    assert!(share(Mineral::Copper, 0.7) >= 1.0 / 3.0);
+    assert!(share(Mineral::Copper, 2.0) >= 1.0 / 6.0);
     assert!(share(Mineral::Siderite, 2.0) >= 1.0 / 20.0);
     assert!(share(Mineral::Corundum, 3.5) >= 1.0 / 30.0);
 }

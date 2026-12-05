@@ -10,6 +10,7 @@ mod compass;
 mod corner;
 mod far;
 mod follow;
+mod grid;
 mod ground;
 mod home;
 mod hud;

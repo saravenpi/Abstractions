@@ -10,7 +10,7 @@ use crate::menus::name::MAX_CHARS;
 use crate::saves::{WorldEntry, list, new_entry, write};
 
 /// Returns an empty unique directory under the system temp folder.
-fn scratch(tag: &str) -> PathBuf {
+pub(super) fn scratch(tag: &str) -> PathBuf {
     let dir =
         std::env::temp_dir().join(format!("abstractions-worlds-{tag}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -18,7 +18,7 @@ fn scratch(tag: &str) -> PathBuf {
 }
 
 /// Writes a world named `name` last played at `played` and returns it.
-fn world(dir: &std::path::Path, name: &str, seed: u64, played: u64) -> WorldEntry {
+pub(super) fn world(dir: &std::path::Path, name: &str, seed: u64, played: u64) -> WorldEntry {
     let mut entry = new_entry(dir, name, seed);
     entry.save.last_played = played;
     entry.save.play_seconds = 5025.0;

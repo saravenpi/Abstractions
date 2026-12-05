@@ -130,9 +130,10 @@ pub struct WorldSave {
     /// Choppable tree damage and felled tree ids. A file from before 0.13 has none.
     #[serde(default)]
     pub felled: Vec<String>,
-    /// Player-dug terrain crater stamps of a file from before 0.17, read and never written: the stamps
-    /// now live in the dug ground file beside the world file, see [`WorldSave::ground4`].
-    #[serde(default, skip_serializing)]
+    /// Player-dug terrain crater stamps. The dug ground file beside the world file holds them too and
+    /// wins on load, see [`WorldSave::ground4`]; the world file keeps them so a world of 0.17 that has no
+    /// dug ground file yet keeps its craters when the menu renames it.
+    #[serde(default)]
     pub digs: Vec<crate::world::digs::DigStamp>,
     /// The bytes of the dug ground file written beside the world file: the stamps and the voxel regions.
     /// Never in the world file itself; nothing when the world has no dug ground to write.

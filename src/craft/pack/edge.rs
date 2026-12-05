@@ -45,4 +45,18 @@ impl Pack {
         }
         Ok(format!("Dressed the edge of the {name}."))
     }
+
+    /// Starts the edge life of every tool again when the pack was saved by a release before 0.18,
+    /// `version`: those counted blows that dulled nothing, so a tool would load dull.
+    pub fn sharpen_older(&mut self, version: &str) {
+        let mut parts = version
+            .split('.')
+            .map(|part| part.parse::<u32>().unwrap_or(0));
+        if (parts.next().unwrap_or(0), parts.next().unwrap_or(0)) >= (0, 18) {
+            return;
+        }
+        for item in &mut self.items {
+            item.recipe.wear.repair(Joint::Edge);
+        }
+    }
 }

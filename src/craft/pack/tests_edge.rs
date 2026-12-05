@@ -67,3 +67,17 @@ fn an_obsidian_edge_lasts_the_floor() {
     let (dull, id) = carrying(Figure::Knife, Mineral::Obsidian, (8, 0));
     assert!(dull.item(id).is_some_and(|item| item.dull(&earth())));
 }
+
+/// A pack saved by 0.17 loads with fresh edges; one saved by 0.18 keeps its count.
+#[test]
+fn a_pack_from_before_edges_loads_sharp() {
+    for (version, kept) in [("0.17.0", 0), ("", 0), ("0.18.0", 64), ("1.2.0", 64)] {
+        let (mut pack, _) = carrying(Figure::Blade, Mineral::Basalt, (64, 0));
+        pack.sharpen_older(version);
+        assert_eq!(
+            pack.items[0].recipe.wear.0[Joint::Edge as usize],
+            kept,
+            "{version}"
+        );
+    }
+}

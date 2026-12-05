@@ -7,13 +7,15 @@ use crate::condition::Condition;
 use crate::saves::ActiveWorld;
 use crate::world::Terrain;
 
-/// Reads the pack of the world that was just made active and migrates any legacy layout to the slot grid.
+/// Reads the pack of the world that was just made active, migrates any legacy layout to the slot grid
+/// and starts again the edges a release before 0.18 counted.
 pub(crate) fn load(active: Option<Res<ActiveWorld>>, mut pack: ResMut<Pack>) {
     let Some(active) = active.filter(|active| active.is_added()) else {
         return;
     };
     *pack = active.0.save.pack.clone();
     pack.ensure_grid();
+    pack.sharpen_older(&active.0.save.game_version);
 }
 
 /// Writes the pack into the active world whenever it changes, so the next save keeps it.

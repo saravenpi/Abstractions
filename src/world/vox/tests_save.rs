@@ -15,7 +15,8 @@ use crate::universe::BodyId;
 use crate::world::digs::{DigStamp, Digs};
 
 /// The dug ground goes through its bytes and through a world written to disk unchanged, its stamps
-/// stay out of the world file, and the regions put back give the same footprints to cut.
+/// stay in the world file too, so a rename from the menu keeps them, and the regions put back give
+/// the same footprints to cut.
 #[test]
 fn ground4_roundtrip() {
     let globe = globe();
@@ -46,7 +47,7 @@ fn ground4_roundtrip() {
     let read = fs::read(ground_path(&dir, "pit")).unwrap();
     assert_eq!(from_bytes(&read), Some(ground));
     let text = fs::read_to_string(dir.join("pit.toml")).unwrap();
-    assert!(!text.contains("digs"));
+    assert!(text.contains("digs"));
     let _ = fs::remove_dir_all(&dir);
 }
 

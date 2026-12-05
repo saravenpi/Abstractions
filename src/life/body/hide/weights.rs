@@ -21,13 +21,24 @@ use super::tune::{FAINT, SPREAD};
 /// Joint indices and weights of one point: four parts, heaviest first, weights summing to 1.
 pub type Weight = ([u16; 4], [f32; 4]);
 
+/// The lowest and highest corners of the box a solid fills in the body frame.
+type Bounds = (Vec3, Vec3);
+
+/// The boxes of the solids of a field, and the longest distance in metres past the nearest solid at
+/// which a solid still holds a share of a point.
+type Far<'a> = (&'a [Bounds], f32);
+
 /// Returns the weight of every point of `points` on the parts of `field`.
 pub fn weigh(field: &Field, points: &[Vec3]) -> Vec<Weight> {
     let mut near: Vec<f32> = Vec::with_capacity(field.solids.len());
     let mut picks: Vec<(u16, f32)> = Vec::with_capacity(field.solids.len());
+    let floor = 2.0 * field.grid.cell;
+    let boxes: Vec<Bounds> = field.solids.iter().map(Solid::bounds).collect();
+    let falls = field.solids.iter().map(|s| s.blend * SPREAD);
+    let far = (&boxes[..], falls.fold(floor, f32::max));
     points
         .iter()
-        .map(|&p| one(field, p, (&mut near, &mut picks)))
+        .map(|&p| one(field, far, p, (&mut near, &mut picks)))
         .collect()
 }
 
@@ -79,9 +90,15 @@ fn shares(field: &Field, first: usize, near: &[f32], picks: &mut Vec<(u16, f32)>
     picks.retain(|(_, w)| *w >= FAINT * total);
 }
 
-/// Returns the weight of the point `p` on the parts of `field`, with `near` and `picks` as scratch.
-fn one(field: &Field, p: Vec3, (near, picks): (&mut Vec<f32>, &mut Vec<(u16, f32)>)) -> Weight {
-    measure(field, p, near);
+/// Returns the weight of the point `p` on the parts of `field`, whose solids lie in the boxes of
+/// `far`, with `near` and `picks` as scratch.
+fn one(
+    field: &Field,
+    far: Far,
+    p: Vec3,
+    (near, picks): (&mut Vec<f32>, &mut Vec<(u16, f32)>),
+) -> Weight {
+    measure(field, far, p, near);
     let first = (0..near.len()).fold(0, |b, i| if near[i] < near[b] { i } else { b });
     shares(field, first, near, picks);
     let total: f32 = picks.iter().map(|(_, w)| w).sum();
@@ -95,9 +112,24 @@ fn one(field: &Field, p: Vec3, (near, picks): (&mut Vec<f32>, &mut Vec<(u16, f32
 
 /// Fills `near` with the distance from `p` to each solid of `field`. A mass of muscle or fat counts
 /// for the part it sits on and for nothing alone.
-fn measure(field: &Field, p: Vec3, near: &mut Vec<f32>) {
+///
+/// A solid whose box lies further from `p` than the nearest solid found so far, by more than the
+/// longest fall of a share (`far`), holds no share of the point, so its distance is not worked out
+/// and reads as out of reach. The box of a solid holds all of it, so the solid is no nearer than its
+/// box.
+fn measure(field: &Field, (boxes, fall): Far, p: Vec3, near: &mut Vec<f32>) {
     near.clear();
-    near.extend(field.solids.iter().map(|s| s.distance(p)));
+    let mut best = f32::MAX;
+    for (solid, &(low, high)) in field.solids.iter().zip(boxes) {
+        let out = (low - p).max(p - high).max(Vec3::ZERO).length();
+        let d = if out > best + fall {
+            f32::MAX
+        } else {
+            solid.distance(p)
+        };
+        best = best.min(d);
+        near.push(d);
+    }
     for (s, solid) in field.solids.iter().enumerate() {
         if let (true, Some(owner)) = (solid.mass, solid.parent) {
             near[owner] = near[owner].min(near[s]);

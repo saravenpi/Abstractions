@@ -28,6 +28,11 @@ pub const MASS_BLEND: f32 = 0.6;
 /// again, so no point drags a part it hardly follows.
 pub const FAINT: f32 = 0.03;
 
+/// Most triangles of a far hide. One that comes out larger is grown once more on wider cells: a body
+/// with a deep trunk, a sail or many limbs has more surface for its length than the far grid allows
+/// for.
+pub const FAR_TRIANGLES: usize = 2_400;
+
 /// Thinnest a solid part is drawn, in cells of the grid: thinner ones would fall between samples.
 pub const THINNEST: f32 = 1.5;
 

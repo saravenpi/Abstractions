@@ -42,14 +42,16 @@ pub const CREASE_SPAN: f32 = 0.9;
 /// Shells of fur over a near hide, a count. Lengyel, Praun, Finkelstein and Hoppe, "Real-Time Fur
 /// over Arbitrary Surfaces", 2001, <https://www.hhoppe.com/fur.pdf>: fur is "a series of textured,
 /// concentric shells, offset from the original surface", shown with 8 shells and 4, fewer with
-/// distance. Four is their near level; the far hide has none.
-pub const SHELLS: usize = 4;
+/// distance. Six over a short pile lie close enough that no shell reads as a slab at the outline; the
+/// far hide has none.
+pub const SHELLS: usize = 6;
 
 /// Length of the guard hair of the trunk, in features: the outer layer of the coat, "longer,
-/// generally coarser" than the down under it (<https://en.wikipedia.org/wiki/Fur>). Long enough to
-/// break the outline by a few pixels near the camera, since "the silhouette play a critical role in
-/// perceiving the characteristics" of fur (<https://www.hhoppe.com/fur.pdf>).
-pub const PILE: f32 = 0.8;
+/// generally coarser" than the down under it (<https://en.wikipedia.org/wiki/Fur>). Short, as the
+/// hair of a horse or a deer, and still long enough to soften the outline near the camera, since
+/// "the silhouette play a critical role in perceiving the characteristics" of fur
+/// (<https://www.hhoppe.com/fur.pdf>).
+pub const PILE: f32 = 0.5;
 
 /// How much longer the fur hangs where the hide faces straight down, as a share of its length: the
 /// fringe of the belly.

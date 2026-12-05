@@ -18,6 +18,7 @@ mod joints;
 mod legs;
 mod masses;
 mod mesh;
+mod palette;
 mod proportions;
 mod ridge;
 mod rig;

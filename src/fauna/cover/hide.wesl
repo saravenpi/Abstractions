@@ -23,9 +23,14 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 // (Mikkelsen 2010, "Bump mapping unparametrized surfaces on the GPU"). Past FADE_FROM features per pixel
 // the pattern fades, gone at FADE_TO, where it would only flicker: the broad mottling stays.
 //
+// The finest detail, the strands of fur, fades on its own before the rest, from FINE_FROM to FINE_TO
+// features per pixel, so short hair never shimmers.
+//
 // A shell of fur carries its height in the fur, from over 0 to 1 at the tips, in the alpha of its vertex
-// colours: a fragment of it is kept where the fur stands at least TUFT_TOP of that high, and is paler
-// with height.
+// colours. Each shell is cut into strands, STRANDS across a feature, each of its own height and thinner
+// to its tip: a fragment is kept where its strand stands at least TUFT_TOP of that high. So the coat
+// thins out evenly from the skin to the tips instead of ending in slabs, and is a little paler with
+// height.
 const FUR: i32 = 0;
 const SCALES: i32 = 1;
 const SKIN: i32 = 2;
@@ -39,8 +44,11 @@ const PROBE: f32 = 0.12;
 const FADE_FROM: f32 = 0.6;
 const FADE_TO: f32 = 1.6;
 const MOTTLE_RATE: f32 = 0.22;
-const GLOSS: f32 = 0.3;
-const TUFT_TOP: f32 = 0.8;
+const GLOSS: f32 = 0.2;
+const TUFT_TOP: f32 = 0.85;
+const STRANDS: f32 = 5.0;
+const FINE_FROM: f32 = 0.1;
+const FINE_TO: f32 = 0.3;
 const JITTER: f32 = 0.8;
 
 // The way the free edge of a scale points in the pattern: to the tail, +z, and down.
@@ -114,14 +122,24 @@ fn cells(p: vec3<f32>) -> Cell {
     return cell;
 }
 
-// Fur: locks of guard hair, long along the body, parted by thin gaps where the darker underlayer shows,
-// each lock made of finer strands and paler at its tips.
-fn fur(q: vec3<f32>) -> vec2<f32> {
-    let lock = noise(q * 1.3);
-    let strand = noise(q * 3.1 + vec3<f32>(7.7));
-    let part = smoothstep(0.02, 0.14, abs(2.0 * lock - 1.0));
-    let high = part * (0.55 + 0.45 * strand);
-    return vec2<f32>(high, clamp((high - 0.6) * 2.2, -1.0, 1.0));
+// Fur: short hair that lies along the body. Soft locks, a little lower and darker where two part, carry
+// fine strands, which `fine` fades from 1 to 0 as they shrink to a pixel. The low of a parting is a soft
+// dip, never a dark gap.
+fn fur(q: vec3<f32>, fine: f32) -> vec2<f32> {
+    let lock = noise(q * 2.2);
+    let strand = noise(q * 5.5 + vec3<f32>(7.7));
+    let part = smoothstep(0.0, 0.35, abs(2.0 * lock - 1.0));
+    let high = mix(0.6, 1.0, part) * (1.0 - 0.3 * fine * (1.0 - strand));
+    return vec2<f32>(high, clamp((high - 0.72) * 2.5, -1.0, 1.0));
+}
+
+// The height of the hair of a shell at a place, from 0 to 1: one strand in each cell, of its own height,
+// taller in the middle of a lock, and thinner the higher it is cut.
+fn tuft(q: vec3<f32>) -> f32 {
+    let p = q * STRANDS;
+    let off = fract(p) - vec3<f32>(0.5);
+    let tall = mix(hash(floor(p)), noise(q * 2.2), 0.3);
+    return tall * (1.0 - 1.6 * dot(off, off));
 }
 
 // Scales: plates, each its own tone and raised to its free edge, which laps over the next to the tail,
@@ -135,14 +153,16 @@ fn scales(q: vec3<f32>, joint: f32) -> vec2<f32> {
     return vec2<f32>(high, clamp(shade, -1.0, 1.0));
 }
 
-// Bare skin: pebbles, and dark folds over them that widen where the hide bends.
+// Bare skin: pebbles, and folds over them. On the trunk a fold is a faint hairline; where the hide
+// bends, at a joint and between the links of a neck, the folds widen and darken.
 fn skin(q: vec3<f32>, joint: f32) -> vec2<f32> {
     let cell = cells(q * 1.7);
     let pebble = smoothstep(0.02, 0.16, cell.edge);
-    let fold = noise(q * 0.9 + vec3<f32>(3.3));
-    let crease = 1.0 - smoothstep(0.0, mix(0.07, 0.2, joint), abs(2.0 * fold - 1.0));
+    let fold = noise(q * 2.3 + vec3<f32>(3.3));
+    let line = 1.0 - smoothstep(0.0, mix(0.03, 0.2, joint), abs(2.0 * fold - 1.0));
+    let crease = line * mix(0.3, 1.0, joint);
     let high = (0.6 + 0.4 * pebble) * (1.0 - crease);
-    let shade = 0.3 + 0.5 * (cell.tone - 0.5) - 0.6 * (1.0 - pebble) - 1.3 * crease;
+    let shade = 0.3 + 0.5 * (cell.tone - 0.5) - 0.4 * (1.0 - pebble) - 1.3 * crease;
     return vec2<f32>(high, clamp(shade, -1.0, 1.0));
 }
 
@@ -163,9 +183,9 @@ fn horn(q: vec3<f32>) -> vec2<f32> {
     return vec2<f32>(fibre, clamp(mix(-1.0, 0.2, fibre) + 1.2 * (band - 0.5), -1.0, 1.0));
 }
 
-fn surface(kind: i32, q: vec3<f32>, joint: f32) -> vec2<f32> {
+fn surface(kind: i32, q: vec3<f32>, joint: f32, fine: f32) -> vec2<f32> {
     if (kind == FUR) {
-        return fur(q);
+        return fur(q, fine);
     }
     if (kind == SCALES) {
         return scales(q, joint);
@@ -206,19 +226,21 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     let kind = i32(pelt.look.x + 0.5);
     let feature = floor(mark) * 0.001;
     let joint = clamp((fract(mark) - CREASE_LOW) / CREASE_SPAN, 0.0, 1.0);
-    let sharp = 1.0 - smoothstep(FADE_FROM, FADE_TO, max(length(dqx), length(dqy)));
+    let spread = max(length(dqx), length(dqy));
+    let sharp = 1.0 - smoothstep(FADE_FROM, FADE_TO, spread);
+    let fine = 1.0 - smoothstep(FINE_FROM, FINE_TO, spread);
     var base = pbr_input.material.base_color;
     var tone = 1.0 + (noise(q * MOTTLE_RATE + vec3<f32>(17.0)) - 0.5) * 2.0 * pelt.look.w;
     if (kind == TUFT) {
-        base = vec4<f32>(base.rgb, step(layer * TUFT_TOP, fur(q).x));
+        base = vec4<f32>(base.rgb, step(layer * TUFT_TOP, tuft(q)));
         tone = tone * (1.0 + pelt.look.z * (2.0 * layer - 1.0));
     } else {
-        let here = surface(kind, q, joint);
+        let here = surface(kind, q, joint, fine);
         let ex = dqx / max(length(dqx), 1e-6) * PROBE;
         let ey = dqy / max(length(dqy), 1e-6) * PROBE;
         let lift = pelt.look.y * feature * sharp / PROBE;
-        let hx = (surface(kind, q + ex, joint).x - here.x) * length(dqx) * lift;
-        let hy = (surface(kind, q + ey, joint).x - here.x) * length(dqy) * lift;
+        let hx = (surface(kind, q + ex, joint, fine).x - here.x) * length(dqx) * lift;
+        let hy = (surface(kind, q + ey, joint, fine).x - here.x) * length(dqy) * lift;
         let r1 = cross(dpy, pbr_input.N);
         let r2 = cross(pbr_input.N, dpx);
         let det = dot(dpx, r1);

@@ -30,13 +30,13 @@ pub const SMOOTH_KIND: f32 = 5.0;
 /// Number of the shells of fur in `hide.wesl`, cut into locks.
 pub const TUFT_KIND: f32 = 6.0;
 
-/// Fur: locks of guard hair, pale at the tips, over a darker underlayer that shows between them
+/// Fur: short hair in soft locks with fine strands, a little darker where two locks part
 /// (<https://en.wikipedia.org/wiki/Fur>: guard hairs are the outer layer, down hairs "the shortest
-/// and most numerous").
+/// and most numerous"). The step is low, so a coat reads as soft hair and not as wet clumps.
 pub const FUR_RELIEF: Relief = Relief {
     kind: FUR_KIND,
-    depth: 0.2,
-    step: 0.25,
+    depth: 0.12,
+    step: 0.14,
     mottle: 0.1,
 };
 
@@ -50,11 +50,11 @@ pub const SCALES_RELIEF: Relief = Relief {
     mottle: 0.08,
 };
 
-/// Bare skin: pebbles between dark folds, deeper where it bends.
+/// Bare skin: pebbles and hairline folds, which widen and darken only where it bends.
 pub const SKIN_RELIEF: Relief = Relief {
     kind: SKIN_KIND,
-    depth: 0.22,
-    step: 0.2,
+    depth: 0.14,
+    step: 0.15,
     mottle: 0.1,
 };
 
@@ -91,47 +91,48 @@ pub const EYE_RELIEF: Relief = Relief {
 };
 
 /// Tone step of the shells of fur from the lowest to the tips, as a share of the colour.
-pub const TUFT_STEP: f32 = 0.2;
+pub const TUFT_STEP: f32 = 0.12;
 
 /// Alpha under which a fragment of a shell of fur is cut away, 0 to 1. The shader writes 0 or 1.
 pub const TUFT_CUT: f32 = 0.5;
 
-/// Fur: matt, a soft broad sheen, no coat.
+/// Fur: fully matt, almost no highlight, no coat.
 pub const FUR: Finish = Finish {
-    rough: 0.9,
-    reflectance: 0.3,
+    rough: 0.98,
+    reflectance: 0.2,
     coat: (0.0, 0.0),
     through: 0.0,
 };
 
-/// Scales: a satin hide under a thin clear coat, so each body curve carries a small highlight.
+/// Scales: a faint sheen under a very thin, broad clear coat, so a body curve carries a soft
+/// highlight and never a wet one.
 pub const SCALES: Finish = Finish {
+    rough: 0.62,
+    reflectance: 0.4,
+    coat: (0.12, 0.45),
+    through: 0.0,
+};
+
+/// Bare skin: matt as dry hide, no coat. At 0.6 it shone like a balloon.
+pub const SKIN: Finish = Finish {
+    rough: 0.92,
+    reflectance: 0.25,
+    coat: (0.0, 0.0),
+    through: 0.0,
+};
+
+/// Shell, plates and chitin: semi-gloss, a clear coat over a satin shell.
+pub const SHELL: Finish = Finish {
     rough: 0.5,
     reflectance: 0.5,
-    coat: (0.3, 0.3),
+    coat: (0.3, 0.25),
     through: 0.0,
 };
 
-/// Bare skin: satin, no coat.
-pub const SKIN: Finish = Finish {
-    rough: 0.6,
-    reflectance: 0.45,
-    coat: (0.0, 0.0),
-    through: 0.0,
-};
-
-/// Shell, plates and chitin: a thick, tight clear coat over a satin shell.
-pub const SHELL: Finish = Finish {
-    rough: 0.45,
-    reflectance: 0.5,
-    coat: (0.6, 0.15),
-    through: 0.0,
-};
-
-/// Horn and bone: matt.
+/// Horn and bone: semi-gloss, as polished keratin, no coat.
 pub const HORN: Finish = Finish {
-    rough: 0.75,
-    reflectance: 0.4,
+    rough: 0.55,
+    reflectance: 0.45,
     coat: (0.0, 0.0),
     through: 0.0,
 };
@@ -152,10 +153,10 @@ pub const EYE: Finish = Finish {
     through: 0.0,
 };
 
-/// A membrane of a wing, a fin or a frill: satin, lit through from behind.
+/// A membrane of a wing, a fin or a frill: matt skin, lit through from behind.
 pub const MEMBRANE: Finish = Finish {
-    rough: 0.6,
-    reflectance: 0.4,
+    rough: 0.85,
+    reflectance: 0.3,
     coat: (0.0, 0.0),
     through: 0.3,
 };

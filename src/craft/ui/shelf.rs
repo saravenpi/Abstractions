@@ -1,19 +1,23 @@
 //! The rows of the shelf of the Craft tab and of the Recipes guide: each recipe of the open
-//! category with its picture, its name and where it stands, in the column of the shelf that
-//! scrolls. A row of the guide also says where the recipe is made.
+//! category on one line, with its picture, its name, a short fact and the dot of what the pack can
+//! make now, in the column of the shelf that scrolls. The centre says where the recipe stands in
+//! full.
 
 use bevy::prelude::*;
 
 use super::bench::{Bench, Listing};
-use super::catalog_ui::{filtered_recipes, output_preview, standing};
+use super::catalog_ui::{filtered_recipes, output_preview};
 use super::click::Press;
 use super::render3d::preview_badge;
+use super::stock_rows::room;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput};
+use crate::craft::build::catalog_craft::max_craftable;
 use crate::craft::build::catalog_ore::made_of;
+use crate::craft::build::learn::{Shelf, shelf};
 use crate::craft::build::station::Station;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Reveal, Role, Selected, Tone, empty_state, frame, icon_sized, text, theme};
+use crate::ui::{Icon, PickRow, Reveal, Role, clipped, empty_state, pick_row, text, theme};
 
 /// Returns the name a recipe row shows: the name of `bp`, with how many it makes when more
 /// than one.
@@ -28,58 +32,38 @@ fn row_name(bp: &Blueprint) -> String {
     }
 }
 
-/// Returns the words of a recipe row: its name over where it stands, each wrapping inside the
-/// shelf.
-fn row_words(bp: &Blueprint, stands: (Icon, Tone, String)) -> impl Bundle {
-    let (mark, tone, words) = stands;
-    let column = Node {
-        flex_grow: 1.0,
-        min_width: px(0),
-        flex_direction: FlexDirection::Column,
-        ..default()
-    };
-    let state = Node {
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S1),
-        ..default()
-    };
-    let said = children![
-        icon_sized(mark, tone, Role::Small.size()),
-        text(words, Role::Small, tone)
-    ];
-    let name = text(row_name(bp), Role::Body, Tone::Plain);
-    (column, children![name, (state, said)])
+/// Returns the short fact at the end of the row of `bp`: how many the pack makes of it with the
+/// `chosen` mineral, "Goal" for a recipe still to learn, or "Short" when the pack lacks a part.
+pub fn row_fact(bp: &Blueprint, (pack, chosen): (&Pack, Mineral)) -> String {
+    if shelf(&pack.book, bp) == Shelf::Goal {
+        return "Goal".to_string();
+    }
+    match max_craftable(bp, pack, chosen) {
+        0 => "Short".to_string(),
+        most => format!("{most}"),
+    }
 }
 
-/// Returns one recipe row of the shelf: its picture beside its words, chosen when `selected`. A
-/// row of the `guide` names where the recipe is made.
+/// Returns one recipe row of the shelf, chosen when `selected`: its picture, its name, its fact
+/// and the dot when the pack makes it now.
 fn recipe_row(
     list_idx: usize,
     bp: &Blueprint,
-    (pack, chosen, selected, guide): (&Pack, Mineral, bool, bool),
+    (pack, chosen, selected): (&Pack, Mineral, bool),
 ) -> impl Bundle {
-    let row = Node {
-        width: percent(100),
-        padding: UiRect::all(px(theme::S2)),
-        column_gap: px(theme::S2),
-        align_items: AlignItems::Center,
-        border_radius: BorderRadius::all(px(theme::RADIUS_S)),
-        ..default()
+    let fact = row_fact(bp, (pack, chosen));
+    let face = PickRow {
+        title: clipped(&row_name(bp), room(&fact)),
+        dot: max_craftable(bp, pack, chosen) > 0,
+        fact,
+        selected,
     };
-    let stands = standing(bp, (pack, chosen));
-    let stands = match guide {
-        true => super::guide::placed(bp, stands),
-        false => stands,
-    };
-    let words = row_words(bp, stands);
-    let picture = preview_badge(output_preview(bp, made_of(bp, pack, chosen)), 36.0, false);
-    (
-        Press::Recipe(list_idx),
-        frame(),
-        Selected(selected),
-        row,
-        children![picture, words],
-    )
+    let picture = preview_badge(
+        output_preview(bp, made_of(bp, pack, chosen)),
+        theme::ICON,
+        false,
+    );
+    (Press::Recipe(list_idx), pick_row(picture, &face))
 }
 
 /// Returns the line at the end of the list that says how many recipes the book of `pack` has
@@ -126,17 +110,17 @@ pub fn recipe_list(
         return nothing(parent, listing);
     }
     let active = bench.recipe_idx.min(recipes.len() - 1);
-    let guide = listing == Listing::Guide;
     let col = Node {
         width: percent(100),
         flex_shrink: 0.0,
         flex_direction: FlexDirection::Column,
         row_gap: px(theme::S1),
+        margin: UiRect::bottom(px(theme::S2)),
         ..default()
     };
     parent.spawn(col).with_children(|list| {
         for (i, bp) in recipes.iter().enumerate() {
-            let shown = (pack, bench.bullet_mineral, i == active, guide);
+            let shown = (pack, bench.bullet_mineral, i == active);
             let mut row = list.spawn(recipe_row(i, bp, shown));
             if i == active {
                 row.insert(Reveal);

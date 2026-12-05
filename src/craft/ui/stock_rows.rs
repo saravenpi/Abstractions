@@ -25,7 +25,7 @@ pub fn group_tabs(parent: &mut ChildSpawnerCommands, open: Option<Group>) {
 }
 
 /// Returns the room in characters for the name of a row of the list, its fact `fact` long.
-fn room(fact: &str) -> usize {
+pub(super) fn room(fact: &str) -> usize {
     name_room(LIST - 2.0 * theme::S4, fact.chars().count())
 }
 

@@ -5,7 +5,7 @@ use super::bench::Listing;
 use super::catalog_panel::batch_words;
 use super::catalog_ui::{filtered_recipes, lacking, standing};
 use super::keys::RECIPE_BINDS;
-use super::shelf::to_learn;
+use super::shelf::{row_fact, to_learn};
 use crate::craft::build::catalog::{Blueprint, Category, catalog};
 use crate::craft::matter::{Mineral, Stuff, WoodKind};
 use crate::craft::pack::{Pack, called};
@@ -85,4 +85,17 @@ fn the_buttons_of_a_recipe_say_make() {
     assert_eq!(tones(12), [Tone::Accent, Tone::Plain, Tone::Plain]);
     assert_eq!(tones(3), [Tone::Accent, Tone::Muted, Tone::Plain]);
     assert_eq!(tones(0), [Tone::Muted; 3]);
+}
+
+/// A row of the list says on one line how many the pack makes, "Short" when it lacks a part, and
+/// "Goal" for a recipe still to learn.
+#[test]
+fn a_recipe_row_says_its_fact_in_a_word() {
+    let (sticks, plank) = (recipe("sticks"), Stuff::Wood(WoodKind::Plank));
+    let mut pack = Pack::default();
+    assert_eq!(row_fact(sticks, (&pack, Mineral::Basalt)), "Short");
+    pack.add_stack(plank, WoodKind::Plank.material(), 8);
+    assert_eq!(row_fact(sticks, (&pack, Mineral::Basalt)), "4");
+    let goal = recipe("pickaxe_copper");
+    assert_eq!(row_fact(goal, (&pack, Mineral::Basalt)), "Goal");
 }

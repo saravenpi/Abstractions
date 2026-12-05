@@ -64,7 +64,7 @@ fn the_shelf_keeps_a_row_of_its_list_in_view() {
     let (_, tall) = wrapped(&pills, room, (theme::S2, theme::ROW_HEIGHT));
     let words = room - 2.0 * theme::INSET - theme::ICON - theme::ICON_GAP;
     let away = (wide(AWAY.len(), small) / words).ceil() * theme::LINE_SMALL;
-    let row = 2.0 * theme::S2 + theme::LINE_BODY + theme::LINE_SMALL;
+    let row = theme::ROW_HEIGHT;
     for window in layouts() {
         let head = theme::LINE_SMALL + theme::S2;
         let fixed = head + tall + theme::S3 + away.max(theme::ROW_HEIGHT);

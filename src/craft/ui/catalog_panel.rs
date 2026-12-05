@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 use super::bench::Bench;
 use super::catalog_result::takes_ore;
-use super::catalog_ui::{filtered_recipes, output_preview};
+use super::catalog_ui::{filtered_recipes, output_preview, standing};
 use super::click::Press;
 use super::keys::{Bind, RECIPE_BINDS};
 use super::link::{hint_row, track_button};
@@ -21,8 +21,8 @@ use crate::craft::build::station::Station;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::{
-    Icon, Line, Role, Tip, Tone, action_no_key, caps, empty_state, frame, label, notice_row, text,
-    theme,
+    Icon, Line, Role, Tip, Tone, action_no_key, caps, column, empty_state, frame, label,
+    notice_row, text, theme,
 };
 use crate::universe::PlanetRecord;
 
@@ -98,7 +98,7 @@ fn ingredient_row(
     ));
 }
 
-/// The size of the turning model of the chosen recipe in the centre, in pixels.
+/// The size in pixels of the turning model of the chosen recipe in the centre.
 const MODEL: f32 = 128.0;
 
 /// Returns the pill that takes the next ore carried for a recipe made of `made`.
@@ -139,12 +139,6 @@ pub fn recipe_head(
         return;
     };
     let made = made_of(bp, pack, bench.bullet_mineral);
-    let column = Node {
-        width: percent(100),
-        flex_direction: FlexDirection::Column,
-        row_gap: px(theme::S2),
-        ..default()
-    };
     let stage = Node {
         width: percent(100),
         justify_content: JustifyContent::Center,
@@ -156,7 +150,7 @@ pub fn recipe_head(
     );
     let picture = (stage, children![model]);
     parent.spawn((
-        column,
+        column(percent(100), theme::S2),
         children![
             text(bp.name, Role::Body, Tone::Plain),
             text(bp.summary, Role::Small, theme::TEXT_2),
@@ -165,9 +159,8 @@ pub fn recipe_head(
     ));
 }
 
-/// Spawns the part of the centre that scrolls when it is long: the ore the chosen recipe is made
-/// of when it takes one, then every ingredient it needs, with where to find it on the world of
-/// `record` when the pack is short.
+/// Spawns the part of the centre that scrolls: where the chosen recipe stands, its ore, and each
+/// ingredient, with where to find it on the world of `record` when the pack is short.
 pub fn recipe_needs(
     parent: &mut ChildSpawnerCommands,
     (pack, bench, station): (&Pack, &Bench, Option<Station>),
@@ -186,6 +179,8 @@ pub fn recipe_needs(
         ..default()
     };
     parent.spawn(column).with_children(|col| {
+        let (icon, tone, words) = standing(bp, (pack, mineral));
+        col.spawn(notice_row(icon, text(words, Role::Small, tone)));
         if takes_ore(bp) {
             col.spawn(ore_button(made));
         }

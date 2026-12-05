@@ -120,7 +120,7 @@ pub static CHAIN: [Step; 27] = [
     ),
     Step::new(
         "copper",
-        "Dig with {} until the prompt names a copper vein",
+        "Dig pits with {} and follow a coloured band to copper",
         Some(Press::Left),
     ),
     Step::new(

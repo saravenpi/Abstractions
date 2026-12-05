@@ -47,6 +47,10 @@ pub const CREST_LEAN: f32 = 0.5;
 /// forehead has risen, and this far along the skull, before its back closes round. Unitless.
 pub const CREST_SPAN: (f32, f32) = (0.12, 0.84);
 
+/// Times the growth of a focal feature with danger a crest gains in height, unitless: a crest is low
+/// against its head, so at the 1.5 times of a boss it stands 3.5 times as tall, and plain at 1.
+pub const CREST_TOLD: f32 = 5.0;
+
 /// Depth of the base of a crest under the top of the skull over its thickness, unitless: twice what
 /// a sail needs to hold, so it holds wherever the skull is thin.
 pub const CREST_SUNK: f32 = 0.5;

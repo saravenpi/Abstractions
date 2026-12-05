@@ -83,7 +83,7 @@ pub fn refusal(condition: &Condition) -> (&'static str, &'static str) {
         ),
         (false, true) => (
             "Nothing to mend with",
-            "A plate takes hard stone, a joint hide or resin.",
+            "A plate takes 1 kg of hard stone or bone, a joint one hide or resin.",
         ),
     }
 }

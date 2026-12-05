@@ -10,10 +10,10 @@ pub const BEAT_GAP: f32 = 0.2;
 pub const DUB: f32 = 0.6;
 
 /// Level of a beat just under the critical health, and at 0.
-pub const BEAT_LEVEL: (f32, f32) = (0.10, 0.22);
+pub const BEAT_LEVEL: (f32, f32) = (0.14, 0.28);
 
-/// Pitch of a thump at its end, in hertz: low, felt more than heard.
-pub const THUMP_HZ: f32 = 52.0;
+/// Pitch of a thump at its end, in hertz: low, yet high enough for laptop speakers.
+pub const THUMP_HZ: f32 = 72.0;
 
 /// Share of [`THUMP_HZ`] the pitch of a thump starts above it, unitless.
 pub const THUMP_DROP: f32 = 0.6;
@@ -25,7 +25,7 @@ pub const THUMP_SWEEP: f32 = 0.03;
 pub const THUMP_DECAY: f32 = 0.07;
 
 /// Pitch of the hum of the repair station on a robot at 0, in hertz.
-pub const HUM_HZ: f32 = 98.0;
+pub const HUM_HZ: f32 = 147.0;
 
 /// Share of [`HUM_HZ`] the hum rises by as the robot comes back whole: a fifth.
 pub const HUM_RISE: f32 = 0.5;
@@ -34,7 +34,7 @@ pub const HUM_RISE: f32 = 0.5;
 pub const HUM_FIFTH: f32 = 0.4;
 
 /// Level of the hum.
-pub const HUM_LEVEL: f32 = 0.06;
+pub const HUM_LEVEL: f32 = 0.09;
 
 /// Sways a second of the level of the hum, in hertz.
 pub const HUM_SWAY: f32 = 3.0;
@@ -65,4 +65,4 @@ pub const CHIME_HZ: f32 = 660.0;
 pub const CHIME: (f32, f32) = (0.14, 0.35);
 
 /// Level of the chime.
-pub const CHIME_LEVEL: f32 = 0.09;
+pub const CHIME_LEVEL: f32 = 0.14;

@@ -10,6 +10,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use bevy::prelude::*;
 
 use super::spots::rings;
+use super::tune::{DASH, DISTANCE_ALPHA, ORBIT_ALPHA, ORBIT_CHOSEN_ALPHA, OVERLAP};
 use crate::computer::{Board, Line, Tab, Target, host, is_moon, span, spot};
 use crate::ui::units::distance_short;
 use crate::ui::{Role, label, theme};
@@ -17,22 +18,14 @@ use crate::ui::{Role, label, theme};
 /// Rectangles a ring is drawn with.
 pub const SEGMENTS: usize = 96;
 
-/// How much longer than its share of the circle a rectangle of an orbit is, so that
-/// neighbours overlap.
-const OVERLAP: f32 = 1.4;
-
-/// How long a dash of a ring of distance is, as a share of its share of the circle: the rest
-/// is the gap to the next dash.
-const DASH: f32 = 0.5;
-
 /// Tone of the orbit of a planet: a quiet white, under every disc.
-pub const ORBIT: Color = Color::srgba(1.0, 1.0, 1.0, 0.16);
+pub const ORBIT: Color = Color::srgba(1.0, 1.0, 1.0, ORBIT_ALPHA);
 
 /// Tone of the orbit of the selected planet, or of the planet of a selected moon.
-pub const ORBIT_CHOSEN: Color = Color::srgba(1.0, 1.0, 1.0, 0.3);
+pub const ORBIT_CHOSEN: Color = Color::srgba(1.0, 1.0, 1.0, ORBIT_CHOSEN_ALPHA);
 
 /// Tone of a ring of distance: quieter than an orbit, so it never reads as one.
-pub const DISTANCE: Color = Color::srgba(1.0, 1.0, 1.0, 0.1);
+pub const DISTANCE: Color = Color::srgba(1.0, 1.0, 1.0, DISTANCE_ALPHA);
 
 /// What a ring of the diagram stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

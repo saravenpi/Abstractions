@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use super::act::Strike;
 use super::layer::Layer;
-use super::tune::{HEAVY_HEAD, LIGHT, PARRY, PARRY_LIGHT};
+use super::tune::{COAST, HEAVY_HEAD, LIGHT, PARRY, PARRY_LIGHT};
 use crate::craft::arms::{Family, moveset_of};
 use crate::craft::build::{
     Build, Figure, Form, Intent, Place, Recipe, Swing, Throw, edged, lives, mass, swing, throw,
@@ -90,6 +90,12 @@ impl Held {
     /// it, a click stabs with it.
     pub fn thrown(&self) -> bool {
         self.recipe.design.intent == Intent::Throw
+    }
+
+    /// Returns how heavy the tool swings, 0 light to 1 of great inertia: a heavy one is swung from
+    /// the legs, a light one from the arm.
+    pub fn heft(&self) -> f32 {
+        self.swing.inertia / (self.swing.inertia + COAST)
     }
 
     /// Returns how long a raised guard parries a blow, in seconds: shorter for a very light tool.

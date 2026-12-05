@@ -9,12 +9,12 @@ use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, block_on, futures_lite::future::poll_once};
 
 use super::material::BodyMaterial;
-use super::surface::{Kind, image};
+use super::surface::{Kind, bytes, image, layer};
 use crate::render::air::Air;
 use crate::universe::{PlanetClass, PlanetSpec};
 use crate::world::Globe;
 use crate::world::globe::Face;
-use crate::world::globe::far::{Ball, SIDES, ball, face};
+use crate::world::globe::far::{Ball, SIDES, Tally, ball, face};
 
 /// Texture coordinates that mark the cloud shell; the ground has none.
 pub const SHELL_UV: [f32; 2] = [2.0, 2.0];
@@ -70,23 +70,36 @@ pub fn cloudy(body: &PlanetSpec) -> bool {
 }
 
 /// Bakes level `level` of [`SIDES`] of `globe`, or of the globe of `spec` built first, the six
-/// faces on tasks of their own.
+/// faces on tasks of their own, each encoded to bytes on its task so its numbers are let go there.
 pub(super) async fn bake(spec: PlanetSpec, globe: Option<Arc<Globe>>, level: usize) -> Baked {
     let globe = globe.unwrap_or_else(|| Arc::new(Globe::of(&spec)));
     let pool = AsyncComputeTaskPool::get();
     let side = SIDES[level];
     let faces = Face::ALL.map(|at| {
         let globe = globe.clone();
-        pool.spawn(async move { face(&globe, at, side) })
+        pool.spawn(async move {
+            let map = face(&globe, at, side);
+            (
+                Tally::from(&map),
+                [Kind::Colour, Kind::Relief].map(|kind| layer(&map, kind)),
+            )
+        })
     });
-    let mut maps = Vec::with_capacity(faces.len());
+    let mut tallies = Vec::with_capacity(faces.len());
+    let [mut colour, mut relief] = [
+        Vec::with_capacity(bytes(side)),
+        Vec::with_capacity(bytes(side)),
+    ];
     for task in faces {
-        maps.push(task.await);
+        let (tally, [paint, lean]) = task.await;
+        tallies.push(tally);
+        colour.extend(paint);
+        relief.extend(lean);
     }
     Baked {
-        ball: ball(&globe, &maps),
-        image: image(&maps, Kind::Colour),
-        relief: image(&maps, Kind::Relief),
+        ball: ball(&globe, &tallies),
+        image: image(colour, side, Kind::Colour),
+        relief: image(relief, side, Kind::Relief),
         globe,
     }
 }

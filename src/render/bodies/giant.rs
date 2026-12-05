@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 
 use bevy::math::{DVec3, Vec3};
 
-use super::material::shares;
+use super::class::shares;
 use crate::universe::{PlanetClass, PlanetRecord};
 
 /// Fewest bands from pole to pole, and how many more the seed can add.

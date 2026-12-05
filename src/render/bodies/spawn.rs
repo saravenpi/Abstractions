@@ -12,6 +12,7 @@ use super::bake::{Surface, cloudy};
 use super::material::BodyMaterial;
 use super::rings::{RingMaterial, annulus};
 use super::sphere::sphere;
+use super::veil::Veil;
 use crate::render::atmosphere::HaloMaterial;
 use crate::render::vantage::LocalSystem;
 use crate::screens::Screen;
@@ -43,9 +44,9 @@ fn common(mesh: &Handle<Mesh>) -> impl Bundle {
 /// built: 3,072 triangles, which hug a ball up to a radius of about 180 pixels.
 const FIRST: u32 = 16;
 
-/// Spawns `body` with its halo, its cloud shell and its rings, on the first spheres `balls`: the
-/// ground in the flat colour of its class, which the texture of its real surface replaces once
-/// baked, and the clouds, which show from then on.
+/// Spawns `body` with its halo, its cloud shell, its rings and its veil, on the
+/// first spheres `balls`: the ground in the flat colour of its class, which the texture of its real
+/// surface replaces once baked, and the clouds, which show from then on.
 fn planet(
     commands: &mut Commands,
     stores: &mut Stores,
@@ -63,6 +64,7 @@ fn planet(
     if let Some(surface) = Surface::start(body) {
         planet.insert(surface);
     }
+    veil(commands, stores, body, ball);
     if cloudy(body) {
         commands.spawn((Body::Clouds(body.id), MeshMaterial3d(lit), common(shell)));
     }
@@ -78,6 +80,21 @@ fn planet(
             common(&mesh),
         ));
     }
+}
+
+/// Spawns the veil of `body` on the sphere `ball`: the material of the body blended over the ground
+/// of the world, which [`super::veil::dress`] fills each frame, at nothing until it is drawn.
+fn veil(commands: &mut Commands, stores: &mut Stores, body: &PlanetSpec, ball: &Handle<Mesh>) {
+    let veil = stores.bodies.add(BodyMaterial {
+        veil: true,
+        ..BodyMaterial::planet(body)
+    });
+    commands.spawn((
+        Body::Veil(body.id),
+        Veil::default(),
+        MeshMaterial3d(veil),
+        common(ball),
+    ));
 }
 
 /// Replaces the bodies when the camera enters another star system, and starts baking the

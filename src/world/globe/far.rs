@@ -2,10 +2,13 @@
 //! the world hands it to the sky.
 
 mod ball;
+mod relief;
 #[cfg(test)]
 mod tests_ball;
 #[cfg(test)]
 mod tests_relief;
+mod tune;
+mod whole;
 
 use std::sync::Arc;
 
@@ -17,7 +20,8 @@ use crate::world::Terrain;
 use crate::world::mesh::{Frame, fill_node};
 use crate::world::shapes::FlatMesh;
 
-pub use self::ball::{Ball, Map, NODE_CELLS, SIDES, ball, face};
+pub use self::ball::{Map, NODE_CELLS, SIDES, face};
+pub use self::whole::{Ball, Tally, ball};
 
 /// Quadtree level of the nodes baked into the far mesh: sixteen per face.
 pub const LEVEL: u8 = 2;
@@ -30,9 +34,9 @@ pub const CELLS: usize = 16;
 /// way out.
 pub const ENTER: f64 = LIMIT;
 
-/// Distance from the planet centre, in radii, under which the quadtree comes back. Between it and
-/// the hand-over the sky draws the ball of the planet, sunk just under its sea, so the quadtree
-/// covers it where both are drawn and it stands in where the quadtree is gone.
+/// Distance from the planet centre, in radii, under which the quadtree comes back, and the foot of
+/// the band of the hand-over: between it and [`LIMIT`] the sky fades the ball of the planet in over
+/// the ground of the world, so the planet is the ball alone from the hand-over on.
 pub const LEAVE: f64 = 1.4;
 
 /// Distance from the planet centre, in radii, beyond which the world no longer draws the planet

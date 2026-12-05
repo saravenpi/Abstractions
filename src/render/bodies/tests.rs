@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::material::{Far, far};
+use super::class::{Far, far};
 use crate::universe::{PlanetClass, PlanetRecord, Water};
 
 /// Linear colour of the sea the far view of every planet was built on before planets had a record.
@@ -135,10 +135,4 @@ fn ocean_share_mixes_land_and_sea() {
         assert!(pair[1].distance(look.sea) <= pair[0].distance(look.sea));
     }
     assert!(shares[0].y > shares[0].z && shares[10].z > shares[10].y);
-}
-
-/// The sky planet sphere is sunk below Level-0 cube-sphere chord sag so it never pokes through coarse nodes.
-#[test]
-fn sunk_radius_stays_under_coarse_chord() {
-    const { assert!(super::SUNK < 0.9904) };
 }

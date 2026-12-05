@@ -8,7 +8,7 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::ball::texel;
-use super::{Map, NODE_CELLS, SIDES, ball, face};
+use super::{Map, NODE_CELLS, SIDES, Tally, ball, face};
 use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::Terrain;
 use crate::world::colormap;
@@ -26,10 +26,10 @@ fn globe(class: PlanetClass, ocean: f64) -> Arc<Globe> {
     Arc::new(Globe::new(7, 6000.0, 9.8).with_record(record))
 }
 
-/// Returns the six maps of `globe` at `side` texels.
-fn maps(globe: &Arc<Globe>, side: usize) -> Vec<Map> {
+/// Returns what the six maps of `globe` at `side` texels add to the whole planet.
+fn maps(globe: &Arc<Globe>, side: usize) -> Vec<Tally> {
     Face::ALL
-        .map(|at| face(globe, at, side))
+        .map(|at| Tally::from(&face(globe, at, side)))
         .into_iter()
         .collect()
 }
@@ -125,6 +125,7 @@ fn the_ball_carries_the_sea_and_its_glow() {
     assert!(home.sea > 0.2 && home.sea < 0.95, "{}", home.sea);
     assert_eq!(home.glow, Vec3::ZERO);
     assert!(home.mean.z > home.mean.x, "{}", home.mean);
+    assert!(home.peak > 0.0 && home.peak.is_finite(), "{}", home.peak);
 }
 
 /// Prints what each level of a ball costs to bake on one thread: run with `-- --ignored --nocapture`.

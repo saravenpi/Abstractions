@@ -2,15 +2,15 @@
 //! a body, and a body shows its surface from a few pixels on.
 
 use super::light::{DETAIL, detail};
-use super::lod::{AHEAD, KEEP, level, need, pixels_per_radian};
+use super::lod::{AHEAD, KEEP, SURFACE_ROWS, level, need, rows_per_radian};
 use crate::world::globe::far::{LEAVE, LIMIT, SIDES, handover, sky_from};
 
 /// At the default field of view the finest surface gives a texel or more to every game pixel of a
-/// body at [`LEAVE`] radii, the nearest the sky draws it, and every level is asked for before the
-/// body needs it and kept a while after.
+/// 720 row view of a body at [`LEAVE`] radii, the nearest the sky draws it, and every level is
+/// asked for before the body needs it and kept a while after.
 #[test]
 fn the_finest_surface_gives_a_texel_to_every_pixel() {
-    let ppr = pixels_per_radian(75f32.to_radians());
+    let ppr = rows_per_radian(SURFACE_ROWS, 75f32.to_radians());
     let at_leave = need(ppr, 1.0, LEAVE as f32);
     assert!(at_leave <= SIDES[SIDES.len() - 1] as f32, "{at_leave}");
     assert!(at_leave > SIDES[1] as f32, "{at_leave}");
@@ -25,6 +25,26 @@ fn the_finest_surface_gives_a_texel_to_every_pixel() {
         assert!(level(needed, KEEP) >= asked, "{distance}");
     }
     assert_eq!(level(need(ppr, 1.0, 2000.0), AHEAD), 0);
+}
+
+/// Under the camera at the foot of the hand-over, 1.4 radii from the centre of the planet and looking
+/// straight down at the default field of view, one texel of the finest surface covers under one
+/// pixel of a 720 row view: its width on the ground over the height of the camera, in radians,
+/// times the pixels a radian covers.
+#[test]
+fn a_texel_is_under_a_pixel_at_the_hand_over() {
+    let ppr = rows_per_radian(720.0, 75f32.to_radians());
+    let finest = SIDES[SIDES.len() - 1] as f64;
+    for radius in [6.0e3, 1.5e6, 6.371e6, 1.2e7] {
+        let texel = radius * std::f64::consts::FRAC_PI_2 / finest;
+        let height = (LEAVE - 1.0) * radius;
+        let pixels = (texel / height) as f32 * ppr;
+        assert!(pixels < 1.0, "{radius}: a texel covers {pixels} pixels");
+        assert!(
+            pixels > 0.5,
+            "{radius}: a texel covers {pixels} pixels, finer than needed"
+        );
+    }
 }
 
 /// A body is a dot in its mean colour up to about a pixel, shows all of its surface from three

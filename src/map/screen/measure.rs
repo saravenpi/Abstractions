@@ -2,8 +2,8 @@
 //! interface scale turns into the pixels of any window.
 //!
 //! Three columns stand side by side under a bar of tabs and over two lines of keys: the list of
-//! the level, the square map and the detail panel. At 1280 by 720 the list is 288 wide, the
-//! map panel 480 and the detail 400, with 24 between them and 32 at the edges. A window scaled
+//! the level, the square map and the detail panel. At 1280 by 720 the list is 304 wide, the
+//! map panel 464 and the detail 400, with 24 between them and 32 at the edges. A window scaled
 //! from 1920 by 1080 lays out the same. A wider window gives the map the room.
 
 use bevy::prelude::*;
@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use crate::ui::{Role, theme};
 
 /// Width of the list of the level.
-pub const LIST: f32 = 288.0;
+pub const LIST: f32 = 304.0;
 
 /// Width of the detail panel.
 pub const DETAIL: f32 = 400.0;

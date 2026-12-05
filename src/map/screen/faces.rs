@@ -3,16 +3,17 @@
 
 use bevy::prelude::*;
 
+use super::diagram::tags::you;
 use super::entries::{Entry, Why, entries};
 use super::keys::PIN_KEY;
 use super::source::Source;
-use crate::computer::{Line, Target, Typing, distance, empty, is_moon};
+use crate::computer::{Line, Target, Typing, distance, empty, host, is_moon};
 use crate::map::here;
 use crate::settings::KeyLabels;
 use crate::ui::units::distance_short;
 use crate::ui::{Icon, mark, theme};
 
-/// What the right end of the row the ship is at says.
+/// What the right end of the row the player is at says.
 pub const HERE: &str = "Here";
 
 /// What the players say in a session with nobody else in it.
@@ -60,18 +61,30 @@ pub fn badge(line: &Line, course: bool) -> (Icon, Color) {
     )
 }
 
+/// Returns the name the row `index` shows: its title, which for a moon drops the name of its
+/// planet, since the planet stands above it and the row is set in under it.
+pub fn short(lines: &[Line], index: usize) -> &str {
+    let title = lines[index].title.as_str();
+    let planet = host(lines, index).and_then(|at| lines[at].title.split(" (").next());
+    let own = planet.and_then(|planet| title.strip_prefix(planet));
+    own.map(str::trim_start)
+        .filter(|own| !own.is_empty())
+        .unwrap_or(title)
+}
+
 /// Returns the face of the row `index` of the board: a star, a planet, a moon or a galaxy,
-/// with how far it is, or that the ship is there.
+/// with how far it is. The one row the player is at says so instead.
 fn row(source: &Source, index: usize) -> Option<Face> {
-    let line = source.board.lines.get(index)?;
+    let lines = &source.board.lines;
+    let line = lines.get(index)?;
     let icon = badge(line, source.course.0.0 == Some(line.target));
-    let fact = match source.board.here.contains(&Some(line.target)) {
+    let fact = match you(lines, source.board.here) == Some(index) {
         true => HERE.to_string(),
         false => distance(line.distance),
     };
     Some(Face {
         inset: is_moon(line.target),
-        ..face(Entry::Row(index), Some(icon), &line.title, fact)
+        ..face(Entry::Row(index), Some(icon), short(lines, index), fact)
     })
 }
 

@@ -31,7 +31,8 @@ fn a_planet_offers_open_go_and_home() {
 }
 
 /// While Go cannot work its button stays, dimmed, and the button that opens the place is the
-/// filled one. Where Go flies home, Home is not offered twice.
+/// filled one. Where Go flies home, the Home button stands for it, filled, under the key that
+/// flies home everywhere, so one action never shows two keys.
 #[test]
 fn a_blocked_go_hands_the_fill_to_open() {
     let blocked = Button {
@@ -42,8 +43,15 @@ fn a_blocked_go_hands_the_fill_to_open() {
     assert!(list[0].primary && !list[1].enabled && !list[1].primary);
     let home = Button { home: true, ..go() };
     let list = deeds(Kind::Body, Some(home));
-    assert_eq!(acts(&list), [Act::Open, Act::Go]);
+    assert_eq!(acts(&list), [Act::Open, Act::Home]);
     assert_eq!(list[1].words, "Fly home");
+    assert!(list[1].primary && list[1].enabled);
+    let held = Button {
+        enabled: false,
+        ..home
+    };
+    let list = deeds(Kind::Body, Some(held));
+    assert!(!list[1].enabled && list[0].primary);
 }
 
 /// The world of a surface offers Go, Home and a pin; a pin offers to be shown, followed,

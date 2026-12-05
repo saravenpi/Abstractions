@@ -63,6 +63,10 @@ pub fn kind(pick: Pick, pinned: bool, surface: bool, row: Option<Target>) -> Kin
     }
 }
 
+/// What the button that drops a pin in the middle of the surface map says. The pin that the
+/// waypoint key drops is the one at the feet of the player.
+pub const PIN_CENTRE: &str = "Pin map centre";
+
 /// One button of the detail panel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Deed {
@@ -91,10 +95,9 @@ fn open(kind: Kind) -> Option<(Icon, &'static str)> {
 
 /// Returns the picture and the name of the Go button `go`.
 fn going(go: Button) -> (Icon, &'static str) {
-    match (go.stop, go.home) {
-        (true, _) => (Icon::Stop, "Stop"),
-        (false, true) => (Icon::Home, "Fly home"),
-        (false, false) => (Icon::Go, "Go"),
+    match go.stop {
+        true => (Icon::Stop, "Stop"),
+        false => (Icon::Go, "Go"),
     }
 }
 
@@ -106,7 +109,8 @@ fn first(list: &[Deed], act: Act) -> Option<usize> {
 
 /// Returns the buttons of the panel for a thing of `kind`, in order, `go` being what Go
 /// offers for it. Go is the filled one while it works, else the button that opens the thing.
-/// Home is left out where Go already flies home.
+/// Where Go would fly home, the Home button stands for it, with the one key that flies home
+/// everywhere, and works when Go would.
 pub fn deeds(kind: Kind, go: Option<Button>) -> Vec<Deed> {
     let plain = |act, (icon, words): (Icon, &'static str)| Deed {
         act,
@@ -117,19 +121,23 @@ pub fn deeds(kind: Kind, go: Option<Button>) -> Vec<Deed> {
     };
     let places = matches!(kind, Kind::World | Kind::Body | Kind::Star | Kind::Galaxy);
     let go = go.filter(|_| places || kind == Kind::Pin);
+    let flies = go.filter(|go| go.home && !go.stop);
     let mut list = Vec::from_iter(open(kind).map(|face| plain(Act::Open, face)));
-    list.extend(go.map(|go| Deed {
+    list.extend(go.filter(|_| flies.is_none()).map(|go| Deed {
         enabled: go.enabled,
         ..plain(Act::Go, going(go))
     }));
-    let home = (places || kind == Kind::Nothing) && !go.is_some_and(|go| go.home && !go.stop);
-    list.extend(home.then(|| plain(Act::Home, (Icon::Home, "Fly home"))));
-    list.extend((kind == Kind::World).then(|| plain(Act::Pin, (Icon::MapPin, "Pin here"))));
+    list.extend((places || kind == Kind::Nothing).then(|| Deed {
+        enabled: flies.is_none_or(|go| go.enabled),
+        ..plain(Act::Home, (Icon::Home, "Fly home"))
+    }));
+    list.extend((kind == Kind::World).then(|| plain(Act::Pin, (Icon::MapPin, PIN_CENTRE))));
     if kind == Kind::Pin {
         list.push(plain(Act::Rename, (Icon::Pencil, "Rename")));
         list.push(plain(Act::Remove, (Icon::Trash, "Remove")));
     }
-    if let Some(at) = first(&list, Act::Go).or(first(&list, Act::Open)) {
+    let home = first(&list, Act::Home).filter(|_| flies.is_some());
+    if let Some(at) = first(&list, Act::Go).or(home).or(first(&list, Act::Open)) {
         list[at].primary = true;
     }
     list

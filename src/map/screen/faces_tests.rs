@@ -3,7 +3,7 @@
 //! of the cells of the old result rows; the ship is now told by the word at the right end of
 //! its row, not by an icon.
 
-use super::badge;
+use super::{badge, short};
 use crate::computer::{Line, Target};
 use crate::ui::{Icon, theme};
 use crate::universe::{BodyId, GalaxyId, StarId};
@@ -46,4 +46,23 @@ fn a_row_shows_what_it_is_and_whether_it_was_visited() {
         assert_eq!(badge(&line(target, visited), false), (icon, color));
         assert_eq!(badge(&line(target, visited), true), (Icon::Go, theme::TEXT));
     }
+}
+
+/// A moon is listed by its own name under its planet, whose name it drops, even when the
+/// planet is tagged as home. A planet and a moon listed without its planet keep their names.
+#[test]
+fn a_moon_drops_the_name_of_its_planet() {
+    let planet = BodyId::default();
+    let moon = BodyId { moon: 3, ..planet };
+    let named = |target, title: &str| Line {
+        title: title.to_string(),
+        ..line(target, true)
+    };
+    let lines = [
+        named(Target::Body(planet), "Kolva d (Home)"),
+        named(Target::Body(moon), "Kolva d III"),
+    ];
+    assert_eq!(short(&lines, 0), "Kolva d (Home)");
+    assert_eq!(short(&lines, 1), "III");
+    assert_eq!(short(&lines[1..], 0), "Kolva d III");
 }

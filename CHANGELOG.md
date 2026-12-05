@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The surface map covers the whole middle panel of the map screen, with no empty bands left and right. A wider window shows more ground east and west instead of a larger planet. The climate line, the place under the pointer, the scale and the keys that move the map now sit on a dark box over the bottom edge of the map. Pins, names, you, home and the ship stay on their places, and clicks, right-click pins, panning and zooming follow. The system, stars and galaxies charts are unchanged.
+
 ### Fixed
 
 - On a server, the gear a destroyed robot leaves where it fell is kept by the server. Before, only the game of the player kept it, so a player who died and left before picking it up found nothing there on rejoining. The server keeps it with the pack, with no change to the protocol: a 0.18.0 server keeps it too, and a 0.18.0 game ignores it.

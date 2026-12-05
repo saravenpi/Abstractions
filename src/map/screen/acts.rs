@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::actions::Doer;
 use super::desk::Pick;
 use super::offers::Kind;
-use crate::computer::{SIZE, Target, Typing};
+use crate::computer::{Target, Typing};
 use crate::map::geo::{from_chart, wrapped};
 use crate::map::here;
 use crate::map::level::Level;
@@ -108,7 +108,8 @@ impl Doer<'_, '_> {
         let Level::Planet(body) = *self.nav.level else {
             return;
         };
-        let middle = self.nav.surface.lens.to_chart(Vec2::splat(0.5 * SIZE));
+        let lens = self.nav.surface.lens;
+        let middle = lens.to_chart(0.5 * lens.frame());
         let Some(dir) = from_chart(wrapped(middle)) else {
             return;
         };

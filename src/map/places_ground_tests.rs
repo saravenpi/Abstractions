@@ -87,6 +87,7 @@ fn clicked(dir: DVec3, zoom: f32) -> DVec3 {
     let lens = Sight {
         zoom,
         centre: to_chart(dir) + DVec2::new(0.31, -0.27) / f64::from(zoom),
+        ..Sight::default()
     };
     let scale = REFERENCE_MAP / SIZE;
     let pixel = (lens.to_map(to_chart(dir)) * scale).round() / scale;

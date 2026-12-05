@@ -5,7 +5,7 @@ use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::math::DVec2;
 use bevy::prelude::*;
 
-use crate::computer::{Hand, RESET_KEY, SIZE, Typing, ZOOM_STEP, keyed, swipe, to_map};
+use crate::computer::{Hand, RESET_KEY, Typing, ZOOM_STEP, keyed, swipe, to_map};
 use crate::computer::{turn, zoom_keys};
 use crate::map::geo::{copy_near, to_chart};
 use crate::map::level::{Level, framed};
@@ -38,9 +38,10 @@ pub(crate) fn wheel(
         surface.goal = scaled(surface.goal, surface.at, ZOOM_STEP.powf(wheel));
     }
     if keyed != 0.0 {
-        surface.goal = scaled(surface.goal, Vec2::splat(0.5 * SIZE), ZOOM_STEP.powf(keyed));
+        let middle = 0.5 * surface.goal.frame();
+        surface.goal = scaled(surface.goal, middle, ZOOM_STEP.powf(keyed));
     }
-    let swiped = to_map(swipe(&scroll), scope.side) * over;
+    let swiped = to_map(swipe(&scroll), scope.view.y) * over;
     if swiped != Vec2::ZERO {
         surface.lens = slid(surface.lens, swiped);
         surface.goal = slid(surface.goal, swiped);

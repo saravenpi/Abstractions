@@ -77,21 +77,23 @@ pub fn level_for(zoom: f32) -> u8 {
     (level as u8).clamp(1, LEVEL_MAX)
 }
 
-/// Returns the tiles `lens` looks at on `level`, nearest the middle first and at most
-/// [`SHOWN_MAX`], each with its column counted without wrapping, so that it is placed where the
-/// lens sees it. The identity of a tile east of the seam wraps round.
+/// Returns the tiles `lens` looks at on `level`, across the whole width of its map, nearest the
+/// middle first and at most [`SHOWN_MAX`], each with its column counted without wrapping, so
+/// that it is placed where the lens sees it. The identity of a tile east of the seam wraps
+/// round.
 pub fn visible(lens: Sight, level: u8) -> Vec<(i64, TileId)> {
     let (cols, rows) = (
         f64::from(TileId::cols(level)),
         f64::from(TileId::rows(level)),
     );
     let half = 1.0 / f64::from(lens.zoom);
+    let wide = half * f64::from(lens.wide);
     let (x, y) = (lens.centre.x, lens.centre.y);
     let east = |x: f64| ((x + 1.0) * 0.5 * cols).floor() as i64;
     let south = |y: f64| (((0.5 - y) * rows).floor().max(0.0) as i64).min(rows as i64 - 1);
     let mut tiles = Vec::new();
     for row in south(y + half)..=south(y - half) {
-        for col in east(x - half)..=east(x + half) {
+        for col in east(x - wide)..=east(x + wide) {
             let wrapped = col.rem_euclid(cols as i64) as u32;
             tiles.push((
                 col,

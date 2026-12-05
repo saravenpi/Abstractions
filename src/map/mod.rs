@@ -77,6 +77,7 @@ fn open(state: Option<Res<State<Computer>>>) -> bool {
 /// The systems of the flat map of a planet: the pointer, the wheel, the keys and the lens.
 fn planet_systems() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
+        surface::widen,
         glance::aim,
         glance::press,
         glance::drop_click,

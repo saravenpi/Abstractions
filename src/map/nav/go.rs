@@ -116,8 +116,7 @@ impl Nav<'_> {
             self.enter(Place::Planet(body));
             return;
         }
-        let x = self.surface.goal.centre.x;
-        let zoom = self.surface.goal.zoom;
-        self.surface.goal = focused(copy_near(to_chart(at), x), zoom);
+        let goal = self.surface.goal;
+        self.surface.goal = focused(copy_near(to_chart(at), goal.centre.x), goal);
     }
 }

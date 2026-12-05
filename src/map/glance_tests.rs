@@ -31,6 +31,7 @@ fn whole(hover: Option<usize>) -> Surface {
     let lens = Sight {
         zoom: WHOLE,
         centre: DVec2::ZERO,
+        ..Sight::default()
     };
     Surface {
         lens,
@@ -68,9 +69,14 @@ fn a_double_click_focuses_the_marker_or_the_place() {
     let wanted = Sight {
         zoom: FOCUS,
         centre: DVec2::new(0.3, 0.1),
+        ..Sight::default()
     };
     assert_eq!(surface.goal, wanted);
-    assert_eq!(focused(wanted.centre, WHOLE), wanted);
+    let whole = Sight {
+        zoom: WHOLE,
+        ..Sight::default()
+    };
+    assert_eq!(focused(wanted.centre, whole), wanted);
     assert!(surface.chosen == Some(0) && surface.clicked.is_none() && surface.lens.zoom == WHOLE);
     let mut ground = whole(None);
     tap(&mut ground, &pins, 5.0);
@@ -87,6 +93,7 @@ fn zooming_and_panning_the_flat_map_keep_the_place_under_the_pointer() {
     let lens = Sight {
         zoom: 2.5,
         centre: DVec2::new(0.9, 0.0),
+        ..Sight::default()
     };
     let pointer = Vec2::new(60.0, 170.0);
     let held = lens.to_chart(pointer);

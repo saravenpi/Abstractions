@@ -16,7 +16,7 @@ const FOLDERS: [&str; 4] = ["ui", "map", "computer", "menus"];
 const EXEMPT: [&str; 1] = ["computer/orbits.rs"];
 
 /// What a line that writes a `BorderRadius` must also name: a radius token of the theme, or
-/// zero for what stays square, such as the game picture, the minimap picture and a meter. A line
+/// zero for what stays square, such as the game picture, a map picture and a meter. A line
 /// that only names the type, in an import or a signature, writes none.
 const RADII: [&str; 2] = ["theme::RADIUS_", "ZERO"];
 

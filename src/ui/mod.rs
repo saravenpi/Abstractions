@@ -37,6 +37,7 @@
 //! ```
 
 mod backdrop;
+mod backdrop_frame;
 #[cfg(test)]
 mod baseline_rig;
 #[cfg(test)]
@@ -77,6 +78,9 @@ mod reveal;
 mod role;
 #[cfg(test)]
 mod role_tests;
+mod rounded;
+#[cfg(test)]
+mod rounded_tests;
 #[cfg(test)]
 mod rules_tests;
 mod scroll;
@@ -107,6 +111,7 @@ pub mod units;
 mod widgets;
 
 pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
+pub use backdrop_frame::{BackdropFrame, FrameBlur, backdrop_frame, frame_alpha};
 #[cfg(test)]
 pub use baseline_rig::off_baseline;
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
@@ -147,6 +152,7 @@ pub use page::{
 };
 pub use reveal::Reveal;
 pub use role::Role;
+pub use rounded::{RoundedImage, inside_rounded};
 pub use scroll::{BAR, Scroller, Thumb, scroll_area, scroller, thumb};
 pub use section::{Section, SectionTitle, Sections, rows, section, sections};
 pub use shade::hud_shadow;
@@ -170,9 +176,11 @@ use bevy::prelude::*;
 use crate::settings::{Persistent, Settings};
 use bevy::window::PrimaryWindow;
 
-/// Registers the camera, the fonts and the overlays that draw above the game.
+/// Registers the camera, the fonts, the overlays that draw above the game and the rounded cuts
+/// of pictures.
 fn overlay(app: &mut App) {
     app.init_resource::<UiScale>()
+        .add_plugins((backdrop_frame::plugin, rounded::plugin))
         .add_systems(
             Startup,
             (

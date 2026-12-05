@@ -9,12 +9,17 @@
 //
 // The blur stops at the rounded corners of its node: a pixel outside them is left clear, and
 // the pixels on the curve are covered in part, so a glass panel of any radius has a clean edge.
+//
+// A frame turns that around: it draws the blur only outside its rounded corners. Laid over a
+// square picture that fills a rounded container, it covers the square corners with the very
+// pixels the backdrop shows around them, and costs nothing inside.
 
 import bevy_render::view::View;
 import bevy_ui_render::ui_vertex_output::UiVertexOutput;
 
 struct Backdrop {
-    // x: share of the light removed, y: blur radius as a fraction of the screen height.
+    // x: share of the light removed, y: blur radius as a fraction of the screen height,
+    // z: 1 for a frame, drawn only outside the rounded corners, 0 for a backdrop.
     params: vec4<f32>,
 }
 
@@ -54,6 +59,11 @@ fn inside(in: UiVertexOutput) -> f32 {
 
 @fragment
 fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
+    let held = inside(in);
+    let shown = mix(held, 1.0 - held, backdrop.params.z);
+    if shown <= 0.0 {
+        return vec4<f32>(0.0);
+    }
     let size = vec2<f32>(textureDimensions(world));
     let reach = vec2<f32>(backdrop.params.y * size.y / size.x, backdrop.params.y);
     let screen = in.position.xy / view.viewport.zw;
@@ -66,5 +76,5 @@ fn fragment(in: UiVertexOutput) -> @location(0) vec4<f32> {
         sum += textureSampleLevel(world, world_sampler, at, 0.0).rgb;
     }
     let blurred = sum / f32(TAPS);
-    return vec4<f32>(blurred * (1.0 - backdrop.params.x), inside(in));
+    return vec4<f32>(blurred * (1.0 - backdrop.params.x), shown);
 }

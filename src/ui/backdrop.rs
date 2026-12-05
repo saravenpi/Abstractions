@@ -72,7 +72,7 @@ pub fn warm_up() -> impl Bundle {
 }
 
 /// Builds the shared material from the low-resolution image of the game.
-fn build(
+pub(super) fn build(
     low: Option<Res<LowRes>>,
     materials: Option<ResMut<Assets<BlurMaterial>>>,
     mut backdrop: ResMut<Backdrop>,
@@ -103,29 +103,27 @@ fn attach(
     }
 }
 
-/// Builds the blur again when the game image is made anew, as when the window changes size or
+/// Builds the blurs again when the game image is made anew, as when the window changes size or
 /// its scale factor arrives. A material binds the texture it was built with and does not follow
 /// its image, so the menus over the game kept blurring the last frame of the old texture: a
-/// still picture of another moment in place of the game behind them.
+/// still picture of another moment in place of the game behind them. Every blur follows: the
+/// backdrop and the frames.
 fn rebind(
     mut events: MessageReader<AssetEvent<Image>>,
     low: Option<Res<LowRes>>,
-    backdrop: Res<Backdrop>,
     materials: Option<ResMut<Assets<BlurMaterial>>>,
 ) {
-    let Some(low) = low else {
+    let (Some(low), Some(mut materials)) = (low, materials) else {
         return;
     };
-    let renewed = events
-        .read()
-        .filter(|event| event.is_modified(&low.0))
-        .count()
-        > 0;
-    let (Some(handle), Some(mut materials)) = (backdrop.0.as_ref(), materials) else {
+    if !events.read().any(|event| event.is_modified(&low.0)) {
         return;
-    };
-    if let Some(mut material) = materials.get_mut(handle).filter(|_| renewed) {
-        material.world = low.0.clone();
+    }
+    let blurs: Vec<AssetId<BlurMaterial>> = materials.ids().collect();
+    for blur in blurs {
+        if let Some(mut material) = materials.get_mut(blur) {
+            material.world = low.0.clone();
+        }
     }
 }
 

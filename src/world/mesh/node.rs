@@ -15,7 +15,9 @@ use super::patch::Patch;
 use super::smooth::SmoothMesh;
 use super::span::Span;
 use super::style::Style;
-use super::tune::{FIELD, NEAREST, NODE_CELL, PIXEL_ERROR, ROUGHNESS, ROWS, SKIRT_FLOOR};
+use super::tune::{
+    FIELD, NEAREST, NODE_CELL, PIXEL_ERROR, READ_CELLS, READ_LEVEL, ROUGHNESS, ROWS, SKIRT_FLOOR,
+};
 use crate::world::globe::ChunkId;
 use crate::world::lands::Verdure;
 use crate::world::scatter::Spread;
@@ -48,19 +50,22 @@ pub fn fill_node(
 /// drew, for the children of the node to morph to. A deck never morphs and has no relief.
 ///
 /// A node whose vertices lie farther apart than a river is wide reads no flow and no pond, and one
-/// coarser than the region grids reads the bare land, see [`crate::world::globe::Grain`].
+/// coarser than the region grids reads the bare land, see [`crate::world::globe::Grain`]. From
+/// [`READ_LEVEL`] levels over the leaves a node reads the ground as if cut into [`READ_CELLS`] cells
+/// at most, whatever cells it draws.
 pub(super) fn fill_morphing(
     mesh: &mut SmoothMesh,
     terrain: &Terrain,
-    node: (ChunkId, usize),
+    (id, n): (ChunkId, usize),
     (frame, morph): (&Frame, Option<&Morph>),
     skirts: bool,
 ) -> Option<Relief> {
-    let (id, n) = node;
-    let terrain = &terrain.spaced(spacing(terrain, id, n));
+    let sparse = terrain.globe().leaf_level() >= id.level + READ_LEVEL;
+    let read = [n, n.min(READ_CELLS)][usize::from(sparse)];
+    let terrain = &terrain.spaced(spacing(terrain, id, read));
     let span = Span::node(terrain, id, n);
     let coarse = Style::coarse(span.step(), terrain.globe().lands());
-    let skirt = |relief: f32| [0.0, skirt_depth(terrain, node, relief)][usize::from(skirts)];
+    let skirt = |relief: f32| [0.0, skirt_depth(terrain, (id, n), relief)][usize::from(skirts)];
     if !terrain.globe().has_ground() {
         bands::fill(mesh, &span, frame, skirt(0.0));
         return None;

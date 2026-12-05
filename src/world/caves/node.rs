@@ -3,16 +3,17 @@
 //! as a place on the grey ramp of [`ramp`], so a glowing crystal keeps its facets: the glow of
 //! `StandardMaterial` is one colour for a whole mesh unless a texture scales it.
 
-use std::f32::consts::TAU;
-
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
-use super::props::crystal;
-use crate::universe::hash::Rng;
 use crate::world::rocks::Mineral;
+use spire::{Spire, foot_of, spires};
+
+mod spire;
+
+pub(crate) use spire::node_foot;
 
 /// The way the glow of a node falls in its own frame, a unit vector: from one side and a little
 /// above, so the faces of a spire differ and those turned to the wall are the darkest.
@@ -70,16 +71,10 @@ struct Bufs {
 impl Bufs {
     /// Appends one pointed 5-sided spire in colour `rgba`, leaning `tilt` toward `ang`, `h` tall and
     /// `r` wide at its base.
-    fn push_spire(&mut self, (ang, tilt, h, r): (f32, f32, f32, f32), rgba: [f32; 4]) {
+    fn push_spire(&mut self, spire: Spire, rgba: [f32; 4]) {
+        let (ang, tilt, h, _) = spire;
         let tip = Vec3::new(ang.cos() * tilt * h, h, ang.sin() * tilt * h);
-        let ring: [Vec3; 5] = std::array::from_fn(|k| {
-            let a = TAU * k as f32 / 5.0;
-            Vec3::new(
-                a.cos() * r + ang.cos() * 0.18,
-                0.0,
-                a.sin() * r + ang.sin() * 0.18,
-            )
-        });
+        let ring = foot_of(spire);
         for k in 0..5 {
             let (a, b) = (ring[k], ring[(k + 1) % 5]);
             let n = (tip - a).cross(b - a).normalize_or(Vec3::Y);
@@ -109,30 +104,12 @@ impl Bufs {
 /// Builds the node mesh of `mineral`, growing up its Y axis: a cluster of five tall crystal spires, or
 /// five squat lumps of ore spread wide.
 pub(crate) fn build_node_mesh(mineral: Mineral, seed: u64) -> Mesh {
-    let mut rng = Rng::new(seed);
     let tone = mineral.linear();
-    let (tall, wide, lean) = if crystal(mineral) {
-        (1.0, 1.0, 0.38)
-    } else {
-        (0.42, 1.45, 0.9)
-    };
     let mut bufs = Bufs::default();
-    for spire in 0..5 {
-        let ang = TAU * spire as f32 / 5.0 + rng.unit() as f32 * 0.6;
-        let (h, r) = if spire == 0 {
-            (1.2, 0.36)
-        } else {
-            (0.6 + rng.unit() as f32 * 0.4, 0.24)
-        };
-        let params = (
-            ang,
-            if spire == 0 { 0.06 } else { lean },
-            h * tall,
-            r * wide,
-        );
-        let s = 0.85 + spire as f32 * 0.06;
+    for (i, spire) in spires(mineral, seed).into_iter().enumerate() {
+        let s = 0.85 + i as f32 * 0.06;
         let rgba = [tone[0] * s, tone[1] * s, tone[2] * s, 1.0];
-        bufs.push_spire(params, rgba);
+        bufs.push_spire(spire, rgba);
     }
     bufs.mesh()
 }

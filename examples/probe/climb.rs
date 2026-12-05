@@ -1,6 +1,7 @@
 //! A climb from the ground to 3 km in the ship, at 100 m/s, nose on the horizon and a little down: a shot every
 //! 50 m and a line of the camera passes, so black tiles, holes and colour flashes while the near chunks hand over
-//! to the coarse ground can be found on the frames. Needs the player aboard: run the `board` stage first.
+//! to the coarse ground can be found on the frames. It seats the robot in the ship by itself, from wherever the
+//! stage before left it: run it alone with `PROBE_STAGES=climb`.
 
 use bevy::core_pipeline::prepass::DepthPrepass;
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
@@ -42,8 +43,12 @@ fn passes(world: &mut World) -> String {
     )
 }
 
-/// Climbs the ship from [`START`] to [`TOP`] over the player, shooting every [`EVERY`] frames.
-pub fn climb(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+/// Seats the robot, then climbs the ship from [`START`] to [`TOP`] over the player, shooting every
+/// [`EVERY`] frames.
+pub fn climb(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
+    let Some(frame) = card_ready(world, notes, frame, true) else {
+        return card_wait(frame);
+    };
     let at = player_at(world);
     let up = at.normalize();
     let east = up.cross(DVec3::Y).normalize_or(DVec3::X);

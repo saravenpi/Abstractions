@@ -38,6 +38,16 @@ pub const ROUGHNESS: f32 = 0.12;
 /// levels over them share. Unit: metres.
 pub const NODE_CELL: f32 = 8.0;
 
+/// Levels over the leaves from which a coarse node reads the ground at the spacing of [`READ_CELLS`]
+/// cells per side, not of its own cells: the nodes four levels up read the river valleys, as their 64 m
+/// cells did before every coarse node had 32 cells, and the nodes a level up pay for no flow map, each of
+/// which would read the flow maps of every atlas cell under it. Unit: quadtree levels.
+pub const READ_LEVEL: u8 = 4;
+
+/// Most cells per side a node from [`READ_LEVEL`] levels over the leaves reads the ground at, see
+/// `globe::Grain`. Unit: cells.
+pub const READ_CELLS: usize = 16;
+
 /// Metres the skirts of a coarse node hang below the deepest gap a coarser neighbour can leave,
 /// for the sag of its triangles and the rounding of the heights. Unit: metres.
 pub const SKIRT_FLOOR: f32 = 3.0;

@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The boot screen can no longer be skipped. No key or click lifts it: the world shows once every shader has been drawn and the ground around you has loaded. It used to lift after 20 seconds whatever was missing; that hard end is now 120 seconds, the same as the loading screen before it.
 - Ore veins run through the whole planet as bands about a metre wide. A vein seen in a cave wall goes on into the rock around it, and digging follows the same bands: the top 0.6 m is soil, below it the local stone, and a vein yields its mineral only where you dig into it. Before, every swing rolled a random mineral. The veins of each cave are drawn in new places.
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
+- The quests go on past orbit: 27 steps where there were 18. After the first orbit they ask you to open the map, set a course from the ship, land and walk on another planet or a moon, and fly home; then to make armour, a chest, a backpack, a firearm and the iron pickaxe. A step already met is passed over and X still skips one. The journey has one more achievement, Off-world, for a walk on any world that is not home. The toast of the last step says "Quests done. The Achievements of your journey have more."
 
 ### Fixed
 

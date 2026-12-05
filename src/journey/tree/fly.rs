@@ -9,7 +9,7 @@ use crate::ui::Icon;
 const B: Branch = Branch::Fly;
 
 /// The fly branch, each node after its parent.
-pub const NODES: [Node; 15] = [
+pub const NODES: [Node; 16] = [
     Node::new(
         B,
         ["map", "Chart room", "Open the map."],
@@ -95,6 +95,17 @@ pub const NODES: [Node; 15] = [
         Icon::ShipFlying,
         &["orbit"],
         (Deed::Returned, 1),
+    ),
+    Node::new(
+        B,
+        [
+            "offworld",
+            "Off-world",
+            "Walk on a world that is not your home, a planet or a moon.",
+        ],
+        Icon::Planet,
+        &["orbit"],
+        (Deed::Worlds, 2),
     ),
     Node::new(
         B,

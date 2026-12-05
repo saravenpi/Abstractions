@@ -10,6 +10,9 @@ use super::quest::{self, Step};
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ui::{Icon, Toast, Weight};
 
+/// What the toast of the last quest step says: the quests are over, and the tree has more.
+pub const OVER: &str = "Quests done. The Achievements of your journey have more.";
+
 /// Returns the toast of the achievement `node`.
 pub fn achieved(node: &Node) -> Toast {
     Toast::note(node.icon, node.name)
@@ -18,12 +21,12 @@ pub fn achieved(node: &Node) -> Toast {
 }
 
 /// Returns the toast of a quest step met, which names the next step in `words`, or says that
-/// the first hour is over.
+/// the quests are over and where the rest of the tree is.
 pub fn stepped(words: Option<String>) -> Toast {
     let toast = Toast::note(Icon::Route, "Step done").weighing(Weight::Good);
     match words {
         Some(words) => toast.with_detail(words),
-        None => toast.with_detail("You know the way now. The tree has more."),
+        None => toast.with_detail(OVER),
     }
 }
 

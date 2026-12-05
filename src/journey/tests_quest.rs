@@ -16,7 +16,7 @@ fn meet(progress: &mut Progress, at: usize) {
     progress.done.insert(CHAIN[at].node.to_string());
 }
 
-/// Every step names a node of the tree, no node twice, and the chain ends in orbit.
+/// Every step names a node of the tree, no node twice, and the chain ends at the iron pick.
 #[test]
 fn the_chain_walks_the_tree() {
     let mut seen = Vec::new();
@@ -30,7 +30,7 @@ fn the_chain_walks_the_tree() {
         seen.push(step.node);
     }
     assert_eq!(CHAIN[0].node, "journey");
-    assert_eq!(CHAIN[CHAIN.len() - 1].node, "orbit");
+    assert_eq!(CHAIN[CHAIN.len() - 1].node, "siderite_pick");
 }
 
 /// Followed in order the chain never asks for a locked node: what a step needs was met by an

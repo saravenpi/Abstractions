@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use super::judge::{achieved, judge};
+use super::judge::{OVER, achieved, judge, stepped};
 use super::node::{Node, Standing};
 use super::progress::Progress;
 use super::tree;
@@ -96,4 +96,12 @@ fn a_step_met_names_the_next_one() {
     assert_eq!(toasts[1].weight, Weight::Good);
     let next = toasts[1].detail.as_deref().unwrap_or_default();
     assert!(next.ends_with("to hold your spear"), "{next}");
+}
+
+/// The toast of the last step says the quests are over and where the rest of the tree is.
+#[test]
+fn the_last_step_says_the_tree_has_more() {
+    let toast = stepped(None);
+    assert_eq!(toast.detail.as_deref(), Some(OVER));
+    assert!(OVER.contains("Achievements") && OVER.contains("more"));
 }

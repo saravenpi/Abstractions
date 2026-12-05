@@ -1,11 +1,11 @@
 //! The journey: an achievement tree and the default quests that walk the player along it, from
-//! the first steps to the first orbit. It guides and never blocks.
+//! the first steps to the first orbit, another world and back. It guides and never blocks.
 //!
 //! - [`deed`] names what the game can prove the player did; [`node`] is one achievement, as
 //!   data; [`tree`] is the whole tree, a root at the landing and four branches.
 //! - [`progress`] is what one player has done in one world; [`track`] raises it from what the
 //!   game says; [`judge`] unlocks the nodes it proves and tells the player.
-//! - [`quest`] is the chain of the first hour, one current step at a time.
+//! - [`quest`] is the chain of the quests, one current step at a time.
 //! - [`save`] and [`keep`] keep the journey per world and per player.
 //! - [`screen`] is the full screen of the quests and the achievements; [`hud`] is the line of
 //!   the current step over the game.
@@ -30,6 +30,8 @@ pub mod tree;
 mod tests_hud;
 #[cfg(test)]
 mod tests_judge;
+#[cfg(test)]
+mod tests_onward;
 #[cfg(test)]
 mod tests_quest;
 #[cfg(test)]

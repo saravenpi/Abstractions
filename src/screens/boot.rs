@@ -1,17 +1,19 @@
 //! The wake-up sequence: the robot's boot screen, shown over the loaded world before it fades in.
 //!
 //! A new world gets the full sequence. A resumed one gets a single line. No key skips it: the
-//! world shows only once it is loaded.
+//! world shows only once [`super::ready::ready_to_show`] holds. A world ready early speeds the
+//! lines up; a world ready late keeps the last line on screen, with a line under it that says
+//! what is still waited for.
 
 use bevy::prelude::*;
 use bevy::text::LetterSpacing;
 
+use super::cover::{progress, tell};
 use super::loading::Arrival;
-use super::wake::{FADE, STATUS_DELAY, line_time, script, timeline};
+use super::ready::{Load, Readiness, note, ready_to_show, waiting_for};
+use super::wake::{Boot, FADE, STATUS_DELAY, line_time, script};
 use super::{Screen, WarmUp};
-use crate::render::Warmed;
 use crate::ui::{Role, cell, root_on, text, theme, warm_up};
-use crate::world::Calm;
 
 /// Width of the label column of the boot lines, in pixels.
 const LABEL_WIDTH: f32 = 250.0;
@@ -19,15 +21,6 @@ const LABEL_WIDTH: f32 = 250.0;
 /// Seconds after which the boot screen lifts even if the world around the player is not complete: the
 /// hard end of a world that never settles, as long as the loading screen waits before it.
 const HOLD_LIMIT: f32 = super::stall::START_AFTER;
-
-/// The clock of the boot screen.
-#[derive(Resource, Debug, Clone, Copy, PartialEq, Default)]
-pub(super) struct Boot {
-    /// Seconds since the boot screen appeared.
-    clock: f32,
-    /// Second at which the fade to the world starts.
-    fade_at: f32,
-}
 
 /// Marks the boot screen.
 #[derive(Component)]
@@ -37,7 +30,7 @@ struct BootScreen;
 #[derive(Component)]
 struct Lines;
 
-/// A text that appears this many seconds after the boot screen.
+/// A text that appears this many seconds into the script.
 #[derive(Component, Debug, Clone, Copy)]
 struct Appears(f32);
 
@@ -72,11 +65,8 @@ fn line((index, (label, status)): (usize, (&'static str, String))) -> impl Bundl
 fn enter(mut commands: Commands, arrival: Option<Res<Arrival>>) {
     let fallback = Arrival::of(None, 0);
     let lines = script(arrival.as_deref().unwrap_or(&fallback));
-    let (fade_at, _) = timeline(lines.len());
-    commands.insert_resource(Boot {
-        clock: 0.0,
-        fade_at,
-    });
+    commands.insert_resource(Boot::new(lines.len()));
+    let shown = lines.into_iter().enumerate().map(line);
     commands.spawn((
         BootScreen,
         DespawnOnExit(WarmUp::Hidden),
@@ -90,31 +80,27 @@ fn enter(mut commands: Commands, arrival: Option<Res<Arrival>>) {
                     row_gap: px(theme::GAP_S),
                     ..default()
                 },
-                Children::spawn(SpawnIter(lines.into_iter().enumerate().map(line))),
+                Children::spawn((SpawnIter(shown), Spawn(progress()))),
             ),
             warm_up(),
         ],
     ));
 }
 
-/// What the fade waits for: every pipeline drawn once and the world around the player complete.
-type Readiness<'w> = (Option<Res<'w, Warmed>>, Option<Res<'w, Calm>>);
-
-/// Advances the clock and hands the world over when the fade ends. No key or click skips it. The
-/// fade does not start before the warm-up has run and the streaming has caught
-/// up, or [`HOLD_LIMIT`] seconds have passed.
+/// Advances the clock with what the world is still waited for, and hands the world over when
+/// the fade ends. No key or click skips it. After [`HOLD_LIMIT`] seconds the world counts as
+/// ready whatever it still waits for.
 fn advance(
     time: Res<Time>,
-    (warmed, calm): Readiness,
+    (readiness, load): (Readiness, Res<Load>),
     mut boot: ResMut<Boot>,
     mut warm: ResMut<NextState<WarmUp>>,
 ) {
-    boot.clock += time.delta_secs();
-    let ready = warmed.is_none_or(|w| w.done) && calm.is_none_or(|c| c.0);
-    if !ready && boot.clock < HOLD_LIMIT && boot.clock >= boot.fade_at {
-        boot.fade_at = boot.clock;
-    }
-    if boot.clock >= boot.fade_at + FADE {
+    let parts = readiness.parts(load.settled);
+    boot.waiting = waiting_for(parts);
+    let ready = ready_to_show(parts) || boot.clock >= HOLD_LIMIT;
+    boot.step(time.delta_secs(), ready);
+    if boot.ramp(FADE) >= 1.0 {
         warm.set(WarmUp::Idle);
     }
 }
@@ -126,11 +112,11 @@ fn reveal(
     mut blocks: Query<&mut Visibility, With<Lines>>,
 ) {
     for (appears, mut visibility) in &mut texts {
-        if boot.clock >= appears.0 {
+        if boot.script >= appears.0 {
             visibility.set_if_neq(Visibility::Inherited);
         }
     }
-    if boot.clock >= boot.fade_at {
+    if boot.fade_from.is_some() {
         for mut visibility in &mut blocks {
             visibility.set_if_neq(Visibility::Hidden);
         }
@@ -139,7 +125,7 @@ fn reveal(
 
 /// Fades the dark background out over the world.
 fn fade(boot: Res<Boot>, mut screens: Query<&mut BackgroundColor, With<BootScreen>>) {
-    let done = ((boot.clock - boot.fade_at) / FADE).clamp(0.0, 1.0);
+    let done = boot.ramp(FADE);
     for mut background in &mut screens {
         background.set_if_neq(BackgroundColor(theme::BACKGROUND.with_alpha(1.0 - done)));
     }
@@ -157,7 +143,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnEnter(Screen::Title), abort)
         .add_systems(
             Update,
-            (advance, reveal, fade)
+            (advance.after(note), reveal, tell, fade)
                 .chain()
                 .run_if(in_state(WarmUp::Hidden)),
         );

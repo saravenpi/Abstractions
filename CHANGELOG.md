@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Keys no longer reach the robot or the ship behind a screen. While the map, the journey, the pack or a text field is open, the movement keys, the jump, the crouch, the wings, the helm, the headlight and boarding do nothing, and typing a name or a search moves nothing in the world.
 - Turning bloom off no longer makes the game stutter. It took the high dynamic range off the camera as well, so every material had to be prepared again, on a Mac while you play. Bloom off now only takes the glow away.
 - Far shadows no longer shimmer and flash as the view tilts or speeds up. The shadow maps grew and shrank with the field of view, so their grid moved under every far shadow edge; they now keep their size.
+- The loading screen no longer goes black while the world finishes loading, and never lifts on a half-loaded world. The wake-up lines stay on screen until the world is generated, the ground around you is settled and sent to the screen, and every shader is ready; under them a quiet line says what is still being waited for, such as "Settling the ground" or "Preparing light". A world ready early runs the lines through in at most 0.6 seconds instead of making you wait for text. The world is drawn for a few frames under the cover, which then fades out in 0.4 seconds. The sounds of the world start only as the cover fades and come up over a second. The log file times each step of the load.
 
 ## [0.18.0] - 2026-12-05
 

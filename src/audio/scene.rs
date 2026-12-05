@@ -134,3 +134,15 @@ pub fn altitude_fade(altitude: f32, top: f32) -> f32 {
     let left = 1.0 - (altitude / top.max(1.0)).clamp(0.0, 1.0);
     left * left
 }
+
+/// How far the sounds of the world have come up after a load, from 0 under the loading cover to 1
+/// once it has lifted. The cover raises it as it fades; the music and the interface ignore it.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct Waking(pub f32);
+
+impl Default for Waking {
+    /// Full level: no load is under way.
+    fn default() -> Self {
+        Self(1.0)
+    }
+}

@@ -9,6 +9,13 @@ impl Condition {
         self.whole.iter().sum::<f32>() / PARTS as f32
     }
 
+    /// Returns how near the robot is to falling, from 1 (whole) to 0 (fallen): the lowest of its
+    /// integrity and of the health of its head and its torso, the two parts it cannot lose.
+    pub fn health(&self) -> f32 {
+        let vital = self.of(Part::Head).min(self.of(Part::Torso));
+        self.integrity().min(vital)
+    }
+
     /// Returns the parts that carry damage, worst first.
     pub fn damaged(&self) -> Vec<Part> {
         let mut hurt: Vec<Part> = Part::ALL

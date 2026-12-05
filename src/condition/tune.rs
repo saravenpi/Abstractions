@@ -17,6 +17,10 @@ pub const BLUNT: f32 = 0.6;
 /// the plate.
 pub const CUT: f32 = 1.0;
 
+/// Health of the whole robot under which it is critical, near falling, from 0 to 1: the HUD
+/// writes "Critical", the edges of the screen breathe red and a low pump beats.
+pub const CRITICAL: f32 = 0.25;
+
 /// Health under which a part is shown as damaged and listed in the HUD.
 pub const DAMAGED: f32 = 0.995;
 

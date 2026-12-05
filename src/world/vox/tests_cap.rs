@@ -61,4 +61,5 @@ fn a_drawn_region_counts_toward_the_cap() {
     assert!(vox.take_back((body, key(0)), cut()));
     let region = vox.region(body, key(0)).expect("the region was dug");
     assert_eq!(region.ops.len(), REGION_OPS_MAX - 2);
+    assert_eq!(region.taken, 1);
 }

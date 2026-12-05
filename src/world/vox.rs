@@ -46,6 +46,8 @@ mod tests_floor;
 #[cfg(test)]
 mod tests_import;
 #[cfg(test)]
+mod tests_live;
+#[cfg(test)]
 mod tests_op;
 #[cfg(test)]
 mod tests_region;

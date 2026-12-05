@@ -63,6 +63,7 @@ impl Vox {
             return false;
         }
         region.ops.remove(at);
+        region.taken = region.taken.wrapping_add(1);
         true
     }
 }

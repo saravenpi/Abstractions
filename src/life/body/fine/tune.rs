@@ -59,3 +59,119 @@ pub const FOLD_WIDE: f32 = 0.25;
 
 /// Brightness of the bottom of a fold.
 pub const FOLD_TONE: f32 = 0.66;
+
+/// Share of the depth of the lower jaw by which the skull and the jaw overlap at the mouth line, so
+/// the closed mouth shows a groove and never a gap.
+pub const BITE: f32 = 0.3;
+
+/// Share of the length of a head, behind the hinge of the jaw, over which the underside of the
+/// skull drops from the mouth line to the throat.
+pub const SEAM: f32 = 0.12;
+
+/// Share of the length of a head over which the tip of the muzzle closes round: short, so the snout
+/// is boxy rather than pointed.
+pub const NOSE_CAP: f32 = 0.07;
+
+/// Share of the length of a head over which the back of the skull closes round.
+pub const BACK_CAP: f32 = 0.15;
+
+/// Share along a head at which the chin starts: the lower jaw lies inside the outline of the skull.
+pub const JAW_FROM: f32 = 0.04;
+
+/// Share of the length of a head the lower jaw reaches behind its hinge, the angle of the jaw.
+pub const JAW_BACK: f32 = 0.06;
+
+/// Share of the length of a head over which each end of the lower jaw closes round.
+pub const JAW_CAP: f32 = 0.06;
+
+/// Width of the lower jaw over the width of the skull above it.
+pub const JAW_WIDE: f32 = 0.92;
+
+/// Share along a head of the first tooth, and the share of the muzzle from one tooth to the next.
+pub const TEETH: (f32, f32) = (0.08, 0.17);
+
+/// How far from the midline a row of teeth stands, as a share of the half width of the head there:
+/// inside the lips, so a closed mouth hides it.
+pub const TOOTH_IN: f32 = 0.5;
+
+/// How far behind the mouth line a tooth is rooted, as a share of the depth of the lower jaw.
+pub const TOOTH_ROOT: f32 = 0.12;
+
+/// Length of a fang and of a plain tooth, as shares of the room the other jaw gives them.
+pub const TOOTH_LONG: (f32, f32) = (0.8, 0.35);
+
+/// Radius of a tooth at its root over the half width of the tip of the muzzle.
+pub const TOOTH_THICK: f32 = 0.12;
+
+/// Share along a head at which the nostrils open.
+pub const NOSTRIL_AT: f32 = 0.035;
+
+/// Radians from the side of the muzzle up to a nostril, beside a nose pad and on a bare nose.
+pub const NOSTRIL_TURN: (f32, f32) = (0.45, 0.95);
+
+/// Width, height and length of a nostril over the half depth of the tip of the muzzle.
+pub const NOSTRIL: [f32; 3] = [0.2, 0.14, 0.2];
+
+/// Share of the length of a head, behind the eye, at which an ear stands, and the last share along
+/// the head it may stand at.
+pub const EAR_AT: (f32, f32) = (0.3, 0.8);
+
+/// How much an ear is turned up from straight out of the skull.
+pub const EAR_LIFT: f32 = 0.6;
+
+/// Share of its length an ear is rooted inside the skull.
+pub const EAR_ROOT: f32 = 0.2;
+
+/// Half width of an ear at its root over its length, and its thickness over its width.
+pub const EAR_WIDE: (f32, f32) = (0.28, 0.35);
+
+/// Radians the tip of an ear curls back.
+pub const EAR_CURL: f32 = 0.3;
+
+/// Brightness of an ear against the coat of the head.
+pub const EAR_TONE: f32 = 0.85;
+
+/// Share of the length of a head, behind the eye, at which the body pattern starts to show on the
+/// skull, and the share over which it comes in: a face is plain, and the pattern of the neck runs on
+/// over the back of the skull only.
+pub const PATTERN: (f32, f32) = (0.15, 0.3);
+
+/// Share of the length of a head, behind the eye, over which the mask of the points fades out.
+pub const MASK: f32 = 0.35;
+
+/// Share of the points of a species its muzzle takes.
+pub const MASK_POINTS: f32 = 0.85;
+
+/// Share of its brightness the ring around an eye loses, or gains as pale spectacles.
+pub const EYE_RING: f32 = 0.35;
+
+/// Share of the way to white a blaze down the forehead takes, and its half width over the half
+/// width of the head.
+pub const BLAZE: (f32, f32) = (0.4, 0.25);
+
+/// Share of the way to white a pale muzzle takes.
+pub const PALE_MUZZLE: f32 = 0.3;
+
+/// Dice under which a face wears a dark eye ring, pale spectacles, a blaze or a pale muzzle; over
+/// the last it wears its mask only.
+pub const FACE_STYLES: [f32; 4] = [0.3, 0.5, 0.7, 0.85];
+
+/// Half width of the dark of the lips about the mouth line, as a share of the depth of the lower
+/// jaw, and the share of its brightness the mouth line loses.
+pub const LIPS: (f32, f32) = (0.5, 0.55);
+
+/// Share of the muzzle along which the mouth of a species without a jaw of its own opens; a hunter
+/// opens to under the eye.
+pub const GAPE: f32 = 0.75;
+
+/// Share along a head at which a nose pad ends, and the share over which it fades into the hide.
+pub const PAD: (f32, f32) = (0.045, 0.03);
+
+/// Linear RGB colour of a nose pad.
+pub const NOSE: [f32; 3] = [0.04, 0.03, 0.03];
+
+/// Share of the muzzle a bill covers from the nose, and the share of the head over which it fades.
+pub const BILL_LONG: (f32, f32) = (0.8, 0.08);
+
+/// Linear RGB colour of a bill.
+pub const BILL: [f32; 3] = [0.3, 0.24, 0.13];

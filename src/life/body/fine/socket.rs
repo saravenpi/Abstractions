@@ -5,7 +5,6 @@
 use bevy::math::Vec3;
 
 use super::Look;
-use super::coat::Coat;
 use super::math::{ease, shade};
 use super::sheet::Skin;
 use crate::life::Guild;
@@ -116,8 +115,8 @@ fn rings(gaze: &Gaze) -> Vec<Vec<Vec3>> {
 }
 
 /// Adds to `skin`, the near skin of part `index` of the species of `look`, the lids of every eye that
-/// sits on it, in the colours of `coat` with a dark rim.
-pub fn lids(look: &Look, index: usize, coat: &Coat, skin: &mut Skin) {
+/// sits on it, in the colours `tone` gives that part with a dark rim.
+pub fn lids(look: &Look, index: usize, tone: impl Fn(Vec3, Vec3) -> [f32; 3], skin: &mut Skin) {
     let parts = &look.species.body.parts;
     for (child, eye) in parts.iter().enumerate() {
         if eye.kind != PartKind::Eye || eye.parent.map(usize::from) != Some(index) {
@@ -132,7 +131,7 @@ pub fn lids(look: &Look, index: usize, coat: &Coat, skin: &mut Skin) {
         let rim = 1.13 * gaze.radius;
         skin.paint(first, |p, n| {
             let dark = if p.distance(heart) < rim { 0.3 } else { 0.85 };
-            shade(coat.tone(p, n), dark)
+            shade(tone(p, n), dark)
         });
     }
 }

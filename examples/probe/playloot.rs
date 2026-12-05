@@ -16,8 +16,12 @@ const STAGE: &str = "loot";
 /// The key that breaks a piece off the rock under the crosshair: `PICK_KEY` of the pack.
 const PICK: KeyCode = KeyCode::KeyH;
 
-/// The key of the dev starter tools, `avatar::strike::starter::KEY`.
-pub const STARTER: KeyCode = KeyCode::F8;
+/// Hands the robot the next dev starter tool, as the chat command `/tools` does, and logs what it
+/// holds.
+pub fn starter(world: &mut World) {
+    let given = abstractions::avatar::strike::starter::next_tool(world);
+    eprintln!("PROBE starter tool: {given:?}");
+}
 
 /// A rock near the robot: its identity, the planet position of its middle, and the planet
 /// position on the ground where the robot stands to break it.
@@ -235,12 +239,11 @@ fn hotbar_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             if held == 20 && bare {
                 say(
                     STAGE,
-                    "the pack holds no tool: pressing the dev starter key F8",
+                    "the pack holds no tool: handing the dev starter tool",
                 );
-                key(world, STARTER, true);
+                starter(world);
             }
             if held == 21 {
-                key(world, STARTER, false);
                 view(world, ViewMode::Third, ViewMode::First);
                 play.next(frame);
             }

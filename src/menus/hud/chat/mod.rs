@@ -9,6 +9,8 @@
 //! line that starts with a slash is a command: in a development build the registry of
 //! `commands` runs it, in a release build no command is compiled in and the chat says so.
 
+#[cfg(feature = "dev")]
+mod commands;
 mod field;
 mod log;
 mod send;

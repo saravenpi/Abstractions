@@ -5,6 +5,8 @@
 
 use bevy::prelude::*;
 
+#[cfg(feature = "dev")]
+use super::commands::run;
 use super::field::Field;
 use super::log::Log;
 
@@ -23,7 +25,9 @@ pub fn refused(dev: bool) -> Option<&'static str> {
     (!dev).then_some(REFUSAL)
 }
 
-/// Runs no command: no command exists yet.
+/// Runs no command: a build without the developer commands has none, and [`refused`] answers
+/// before this is reached.
+#[cfg(not(feature = "dev"))]
 fn run(_world: &mut World, _body: &str) -> Result<String, String> {
     Err(REFUSAL.to_string())
 }

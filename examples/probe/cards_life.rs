@@ -138,8 +138,7 @@ pub fn card_beast(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
             );
             clock_at(world, GOLD, true);
         }
-        _ if [20, end + 1, end + 4].contains(&t) => key(world, KeyCode::F8, true),
-        _ if [21, end + 2, end + 5].contains(&t) => key(world, KeyCode::F8, false),
+        _ if [20, end + 1, end + 4].contains(&t) => starter(world),
         _ if t == found => {
             let Some((entity, at)) = beast(world) else {
                 return Act::Fail("no walking animal is drawn near the base".into());

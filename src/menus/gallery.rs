@@ -1,13 +1,12 @@
 //! The gallery of the kit, in a dev build only: every component in every state on one scrolling
-//! page, once over a dark scene and once over a bright one. F9 opens it from any menu. Use it to
-//! judge a change of the theme or of a component at a glance, and to try the keyboard and the
-//! pointer on each control.
+//! page, once over a dark scene and once over a bright one. The chat command `/gallery` opens it
+//! over the game, one level under the pause menu. Use it to judge a change of the theme or of a
+//! component at a glance, and to try the keyboard and the pointer on each control.
 
 mod buttons;
 mod controls;
 mod surfaces;
 
-use bevy::input::common_conditions::input_just_pressed;
 use bevy::input_focus::{AutoFocus, InputFocus};
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
@@ -17,9 +16,6 @@ use crate::ui::{
     Cancels, Icon, Question, Role, Skin, back, button, column, dialog, glass, page, page_body,
     page_foot, page_head, page_status, page_title, scroll_area, sections, text, theme,
 };
-
-/// The key that opens the gallery from a menu.
-const OPEN: KeyCode = KeyCode::F9;
 
 /// Marks the button of the gallery that opens a dialog.
 #[derive(Component, Debug, Clone, Copy)]
@@ -100,13 +96,10 @@ fn spawn(mut commands: Commands) {
     commands.spawn((DespawnOnExit(Menu::Gallery), page(head, body, foot)));
 }
 
-/// Opens the gallery from the menu that is open, one level deeper.
-fn open(menu: Res<State<Menu>>, mut trail: ResMut<Trail>, mut next: ResMut<NextState<Menu>>) {
-    let here = *menu.get();
-    if !matches!(here, Menu::None | Menu::Gallery) {
-        trail.0.push(here);
-        next.set(Menu::Gallery);
-    }
+/// Opens the gallery over the game, one level under the pause menu, so Back lands there.
+pub(super) fn open(world: &mut World) {
+    world.resource_mut::<Trail>().0.push(Menu::Pause);
+    world.resource_mut::<NextState<Menu>>().set(Menu::Gallery);
 }
 
 /// Opens a dialog when the button that asks is activated. The focus goes back to the button.
@@ -129,9 +122,8 @@ fn ask(
     commands.spawn((DespawnOnExit(Menu::Gallery), dialog(question, opener)));
 }
 
-/// Registers the gallery and the key that opens it.
+/// Registers the gallery.
 pub(super) fn plugin(app: &mut App) {
     app.add_observer(ask)
-        .add_systems(OnEnter(Menu::Gallery), spawn)
-        .add_systems(Update, open.run_if(input_just_pressed(OPEN)));
+        .add_systems(OnEnter(Menu::Gallery), spawn);
 }

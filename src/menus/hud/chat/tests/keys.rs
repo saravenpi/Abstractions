@@ -7,8 +7,8 @@ use bevy::prelude::*;
 
 use super::super::field::Field;
 use super::super::log::Log;
-use super::super::send::NOTE;
-use super::rig::{Seen, app, letter, tap, type_in};
+use super::super::send::{NOTE, REFUSAL};
+use super::rig::{Seen, app, letter, press, tap, type_in};
 use crate::screens::in_control;
 use crate::ui::Typing;
 
@@ -69,4 +69,25 @@ fn a_plain_line_shows_with_the_note_once() {
     type_in(&mut app, "again");
     tap(&mut app, KeyCode::Enter, Key::Enter);
     assert_eq!(said(&app), ["hello", NOTE, "again"]);
+}
+
+/// /help answers with the list of commands in a development build, and with the refusal in a
+/// build without the commands.
+#[test]
+fn help_answers() {
+    let mut app = app("help");
+    press(
+        &mut app,
+        KeyCode::Slash,
+        Key::Character("/".into()),
+        Some("/"),
+    );
+    type_in(&mut app, "help");
+    tap(&mut app, KeyCode::Enter, Key::Enter);
+    let lines = said(&app);
+    assert_eq!(lines[0], "/help");
+    match cfg!(feature = "dev") {
+        true => assert!(lines[1].starts_with("Commands: /arsenal"), "{lines:?}"),
+        false => assert_eq!(lines[1], REFUSAL),
+    }
 }

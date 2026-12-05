@@ -160,10 +160,7 @@ pub fn play_throw(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let done = match play.step {
         0 => {
             if held == 1 && slot_for(world, true).is_none() {
-                key(world, STARTER, true);
-            }
-            if held == 2 {
-                key(world, STARTER, false);
+                starter(world);
             }
             if let (3 | 4, Some(slot)) = (held, slot_for(world, true)) {
                 hold_slot(world, slot, held - 2);

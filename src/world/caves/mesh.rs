@@ -25,7 +25,7 @@ const FUNNEL: f32 = 4.0;
 
 /// The built shell of a cave.
 pub struct Shell {
-    /// Its mesh, with smooth normals and vertex colours.
+    /// Its mesh, flat-shaded, with vertex colours.
     pub mesh: Mesh,
     /// Its trimesh collider.
     pub collider: Collider,
@@ -70,7 +70,7 @@ pub(super) fn rock_color(kind: CaveKind, pos: Vec3, seed: u64, sy: f32) -> [f32;
 /// throat, and the ramp, walls and brow from the throat to `first`, the first ring of the tunnel.
 /// Every edge of the wall is shared with the ground at the rim, with the wall itself or with the
 /// tunnel at the throat, so nothing under the ground shows through the mouth. The wall welds the
-/// ends its triangles share, so its normals are smooth too.
+/// ends its triangles share.
 fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Loop) {
     if rim.edges.is_empty() {
         return;
@@ -135,7 +135,7 @@ pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
     }
 }
 
-/// Builds ONE merged cave shell mesh, with smooth inward normals and vertex colours, its trimesh
+/// Builds ONE merged cave shell mesh, flat-shaded with inward normals and vertex colours, its trimesh
 /// collider and the sites of its minerals, joined to the ground along `rim`, the rim of the hole its
 /// mouth cuts, its veins from `ores`.
 pub fn build_cave_shell(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Shell {

@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use super::kind::Ground;
 use super::layout::{FLOOR, best_yaw, first_node};
 use super::plan::{CAVE_CELL, CavePlan, CavePortal, SpineNode, build_plan, portal_in_cell};
+use super::room::roomy;
 use super::tune::{DRY, RUN, TRIES};
 use crate::universe::hash::Rng;
 use crate::world::{CHUNK_SIZE, SEA_LEVEL, Terrain};
@@ -131,14 +132,15 @@ fn walkable(view: &Terrain, portal: &CavePortal, yaw: f32, first: SpineNode) -> 
 /// Returns `portal`, found at its chart position in `view`, moved by `offset` into the chart that
 /// asked, or nothing when the first ring of its tunnel would have its floor under [`DRY`] metres over
 /// the sea, the ground ahead of the mouth being too low to hold a tunnel under it, or when its mouth
-/// cannot be walked, see [`walkable`]. Every later ring is kept above the sea as it is laid out, see
+/// cannot be walked, see [`walkable`], or when the ground ahead is too thin for a cave of a few rings,
+/// see [`roomy`]. Every later ring is kept above the sea as it is laid out, see
 /// [`super::layout`].
 pub(super) fn placed(view: &Terrain, portal: CavePortal, offset: Vec2) -> Option<CavePortal> {
     let around = view.around(portal.entry_xz.x, portal.entry_xz.y);
     let yaw = best_yaw(&around, &portal);
     let first = first_node(&around, &portal, yaw);
     let dry = first.pos.y - FLOOR * first.ry >= SEA_LEVEL + DRY;
-    (dry && walkable(&around, &portal, yaw, first)).then(|| CavePortal {
+    (dry && walkable(&around, &portal, yaw, first) && roomy(&around, &portal)).then(|| CavePortal {
         entry_xz: portal.entry_xz + offset,
         ..portal
     })

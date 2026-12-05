@@ -1,10 +1,12 @@
-//! The three lights of a cave, without shadows, that breathe gently: the glow of its life, cool and
-//! bright through ice, a dim ember red in a lava tube, the colour of its flora elsewhere.
+//! The lights of a cave, hung along its tunnel and in its alcoves, without shadows, that breathe
+//! gently: the glow of its life, cool and bright through ice, a dim ember red in a lava tube, the colour
+//! of its flora elsewhere.
 
 use bevy::prelude::*;
 
 use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan};
+use super::tune::{LIGHT, LIGHT_EVERY, LIGHT_REACH};
 
 /// Breathing animation metadata for a pooled non-shadow cave light.
 #[derive(Component, Debug, Clone, Copy)]
@@ -27,28 +29,38 @@ fn tint(plan: &CavePlan) -> (Color, f32) {
     }
 }
 
-/// Spawns 3 pooled non-shadow natural lights inside the cave (threshold, mid-tunnel, main chamber).
+/// Returns where the lights of `plan` hang and the half-width of the cave around each: one every
+/// [`LIGHT_EVERY`] rings of the main tunnel from its second ring, a third of the way up to the roof, and
+/// one before the end of each alcove.
+fn spots(plan: &CavePlan) -> Vec<(Vec3, f32)> {
+    let main = plan.main_spine.iter().skip(1).step_by(LIGHT_EVERY);
+    let ends = plan
+        .alcoves
+        .iter()
+        .filter_map(|a| a.spine.iter().rev().nth(1));
+    main.chain(ends)
+        .map(|ring| (ring.pos + Vec3::Y * ring.ry * 0.3, ring.rx.max(ring.ry)))
+        .collect()
+}
+
+/// Spawns the lights of the cave of `plan` under `root`, without shadows: each gives [`LIGHT`] lumens
+/// for the square of the half-width of the cave around it, so a wide chamber and a narrow tunnel show
+/// their walls alike, and reaches [`LIGHT_REACH`] times that half-width.
 pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, root: Entity) {
     let (color, gain) = tint(plan);
-    let mid = plan.main_spine[plan.main_spine.len() / 2].pos;
-    let first = plan.main_spine[1.min(plan.main_spine.len() - 1)].pos;
-    let spots = [
-        (first + Vec3::Y * 1.2, 6_500.0, 22.0, 0.0),
-        (mid + Vec3::Y * 1.4, 9_500.0, 28.0, 2.1),
-        (plan.chamber_center + Vec3::Y * 2.2, 16_000.0, 38.0, 4.2),
-    ];
-    for (pos, intensity, range, phase) in spots {
+    for (k, (pos, wide)) in spots(plan).into_iter().enumerate() {
+        let intensity = LIGHT * wide * wide * gain;
         commands.spawn((
             PointLight {
                 color,
-                intensity: intensity * gain,
-                range,
+                intensity,
+                range: wide * LIGHT_REACH,
                 shadow_maps_enabled: false,
                 ..default()
             },
             CaveLight {
-                base_intensity: intensity * gain,
-                phase: phase + (plan.seed % 63) as f32 * 0.1,
+                base_intensity: intensity,
+                phase: k as f32 * 2.1 + (plan.seed % 63) as f32 * 0.1,
             },
             Transform::from_translation(pos),
             ChildOf(root),

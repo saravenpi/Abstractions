@@ -25,6 +25,7 @@ pub mod props;
 #[cfg(test)]
 mod rig;
 mod ring;
+mod room;
 mod shape;
 mod shelter;
 mod site;
@@ -141,9 +142,10 @@ fn warm(
     let lit = props::node_material(&mut active, &mut materials, Mineral::Quartz);
     let mesh = meshes.add(speck());
     let glow = materials.add(props::glow_material(LinearRgba::WHITE));
-    warm.add(mesh.clone(), shell);
-    warm.add(mesh, glow);
-    warm.add(meshes.add(node::build_node_mesh(Mineral::Quartz, 0)), lit);
+    let node = meshes.add(node::build_node_mesh(Mineral::Quartz, 0));
+    warm.add(mesh, shell);
+    warm.add(node.clone(), glow);
+    warm.add(node, lit);
 }
 
 /// Registers procedural cave streaming, building, lighting and mineral syncing.

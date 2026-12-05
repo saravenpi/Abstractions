@@ -1,6 +1,6 @@
 //! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, fungal caps, crystal
 //! spires and the glowing tide pool of a sea cave. Its lights are in [`super::lights`], its material
-//! is [`super::props::glow_material`].
+//! is [`super::props::glow_material`]. Each face shows its own share of the glow, see [`shade`].
 
 use std::f32::consts::TAU;
 
@@ -9,6 +9,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::kind::CaveKind;
+use super::node::{ramp_u, shade};
 use super::plan::{CaveBiome, CavePlan, SpineNode};
 use crate::universe::hash::{Rng, child};
 
@@ -21,6 +22,8 @@ struct FloraBuf {
     normals: Vec<[f32; 3]>,
     /// Linear RGBA vertex colours.
     colors: Vec<[f32; 4]>,
+    /// Places on the grey ramp, one per face.
+    uvs: Vec<[f32; 2]>,
 }
 
 /// Emits one flat-shaded triangle into `buf`.
@@ -30,6 +33,7 @@ fn push_tri(buf: &mut FloraBuf, a: Vec3, b: Vec3, c: Vec3, col: [f32; 4]) {
         .extend([a.to_array(), b.to_array(), c.to_array()]);
     buf.normals.extend([n.to_array(); 3]);
     buf.colors.extend([col; 3]);
+    buf.uvs.extend([[ramp_u(shade(n)), 0.5]; 3]);
 }
 
 /// Adds a hanging bioluminescent leaf vine draped downward from `top` for `len` metres.
@@ -203,7 +207,7 @@ fn palette(plan: &CavePlan, accent: [f32; 3]) -> ([f32; 4], [f32; 4], LinearRgba
         CaveBiome::CrystalSpire => (
             LinearRgba::from(Color::srgb(accent[0], accent[1], accent[2])).to_f32_array(),
             LinearRgba::from(Color::srgb(0.74, 0.86, 1.0)).to_f32_array(),
-            LinearRgba::rgb(accent[0] * 1.4, accent[1] * 1.4, accent[2] * 1.6),
+            LinearRgba::rgb(accent[0], accent[1], accent[2] * 1.1),
         ),
         CaveBiome::MycelialDepths => (
             LinearRgba::from(Color::srgb(0.95, 0.66, 0.24)).to_f32_array(),
@@ -239,6 +243,7 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba)
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, buf.positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, buf.normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, buf.uvs)
     .with_inserted_indices(Indices::U32((0..count).collect()));
     (mesh, emissive)
 }

@@ -28,6 +28,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Caves are no longer black inside by day. A cave used to have three weak lights whatever its length, so its tunnel was a dark gap and its walls barely showed. It now has a light every three rings of its tunnel and one in each alcove, each sized to the width of the cave around it, so a narrow tunnel and a wide chamber show their walls alike.
+- The glowing crystal spires, vines and caps of a cave keep their facets. They glowed in one flat colour with no shading, which read as minerals without light or shadow; each face now shows its own share of the glow, as the mineral nodes do.
+- Cave walls are flat-shaded like the ground and the dug walls, so the light of the cave shows each facet of the rock. They were smooth-shaded and read as blurred patches.
+- No cave is a hole with a roof too low to stand under. Where the ground ahead of a mouth is too thin for a tunnel of three rings, there is no cave. A few caves of a world are gone, and none of them could be walked.
+
 - Crystals and ore in caves and in dug walls show their facets. A crystal glowed so strongly that it was one flat colour with no light or shade on it, and every ore lump was the same flat grey. Each face now catches the light of the cave and the lamp, and a crystal glows face by face, brighter on one side and darker towards the wall. Ore lumps show the colour of their mineral.
 - A blow on dug ground is judged by the stone it strikes. The cracks, the sound, the debris, the refusal of a pick too soft and the heap that falls all read one stone at one depth, the one under the crosshair: a vein you see in a wall is the vein you break. Deep in a tunnel the ground used to crack as soil in two blows and could give another stone than the one that rang.
 - The dig prompt says how deep the face you aim at lies, in a tunnel as in a crater: it used to stop at the depth of the crater above, about 1.5 m. Aimed at a vein laid bare it names it, as in "Dig ground, 1.2 m down: copper vein", so the floor of a shallow pit, which shows no band, can be read too.

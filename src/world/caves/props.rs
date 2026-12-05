@@ -16,9 +16,9 @@ use crate::world::rocks::{Mineral, mined_vein};
 /// Unit: none.
 pub const CRYSTAL_GLOW: f32 = 0.6;
 
-/// Share of its tone the brightest face of an ore lump gives off: about what a cave wall catches from
-/// the lights of the cave, so a lump shows on a dark wall and does not glow. Unit: none.
-pub const ORE_LIFT: f32 = 0.06;
+/// Share of its tone the brightest face of an ore lump gives off: enough for a lump in the dark end of
+/// an alcove to show the colour of its mineral, and too little to read as a glow. Unit: none.
+pub const ORE_LIFT: f32 = 0.1;
 
 /// The grey ramp of [`super::node::ramp`], which scales the glow of each face of a node.
 pub const RAMP: Handle<Image> = uuid_handle!("7a3d9c14-5e2b-4f86-b1d0-93c6e8a2f7b5");
@@ -85,12 +85,14 @@ pub(crate) fn node_material(
         .clone()
 }
 
-/// Returns the material of cave flora glowing `emissive`: two-sided, so a leaf shows from both faces.
-/// Every one shares one pipeline, which the warm-up compiles.
+/// Returns the material of cave flora glowing `emissive` on its brightest face, scaled face by face by
+/// the grey ramp as a node is, so a glowing spire keeps its facets: two-sided, so a leaf shows from both
+/// faces. Every one shares one pipeline, which the warm-up compiles.
 pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
     StandardMaterial {
         base_color: Color::WHITE,
         emissive,
+        emissive_texture: Some(RAMP),
         perceptual_roughness: 0.45,
         cull_mode: None,
         ..default()

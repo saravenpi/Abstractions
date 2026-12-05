@@ -1,7 +1,6 @@
 //! The buffer one cave shell is built in: vertices shared between the triangles that meet at them, so
-//! the walls take smooth normals, each the sum of the normals of the triangles around it weighted by
-//! their area (Max, 1999, see <https://en.wikipedia.org/wiki/Vertex_normal>). A rock that must stay
-//! faceted, a stalactite or a boulder, is pushed with vertices of its own and keeps flat faces.
+//! the collider is one closed skin. The mesh drawn from it is flat-shaded, as the ground and the dug
+//! walls are: every triangle takes its own normal, so the light of the cave shows each facet of the rock.
 
 use avian3d::prelude::*;
 use bevy::asset::RenderAssetUsages;
@@ -61,24 +60,9 @@ impl ShellBuf {
         self.tri(tri, hint);
     }
 
-    /// Returns the normal of every vertex: the area-weighted sum of the normals of its triangles.
-    fn normals(&self) -> Vec<[f32; 3]> {
-        let mut sum = vec![Vec3::ZERO; self.positions.len()];
-        for &[a, b, c] in &self.triangles {
-            let (pa, pb, pc) = (self.position(a), self.position(b), self.position(c));
-            let face = (pb - pa).cross(pc - pa);
-            for i in [a, b, c] {
-                sum[i as usize] += face;
-            }
-        }
-        sum.into_iter()
-            .map(|n| n.normalize_or(Vec3::Y).to_array())
-            .collect()
-    }
-
-    /// Returns the shell mesh, with smooth normals and vertex colours, and its trimesh collider.
+    /// Returns the shell mesh, flat-shaded as the ground and the dug walls are, each triangle with its own
+    /// normal and the colours of its corners, and its trimesh collider.
     pub fn finish(self) -> (Mesh, Collider) {
-        let normals = self.normals();
         let indices = self.triangles.iter().flatten().copied().collect();
         let positions: Vec<[f32; 3]> = self.positions.iter().map(|p| p.to_array()).collect();
         let mesh = Mesh::new(
@@ -86,9 +70,10 @@ impl ShellBuf {
             RenderAssetUsages::default(),
         )
         .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colors)
-        .with_inserted_indices(Indices::U32(indices));
+        .with_inserted_indices(Indices::U32(indices))
+        .with_duplicated_vertices()
+        .with_computed_flat_normals();
         let flags = TrimeshFlags::FIX_INTERNAL_EDGES;
         let collider = Collider::trimesh_with_config(self.positions, self.triangles, flags);
         (mesh, collider)

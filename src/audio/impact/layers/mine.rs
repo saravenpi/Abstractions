@@ -35,9 +35,9 @@ pub fn scoop(out: &mut Layers, matter: Matter) {
 /// and the level of the strike, so a later stage sounds higher and louder.
 pub fn creak(out: &mut Layers, matter: Matter) {
     if !matter.rings() {
-        out.add(noise(480.0, 0.2, 0.03, 0.01, 0.16));
-        out.add(noise(1300.0, 0.1, 0.01, 0.05, 0.08));
-        out.add(deep(tone(95.0, 70.0, 0.16, 0.0, 0.16)));
+        out.add(noise(480.0, 0.24, 0.03, 0.01, 0.35));
+        out.add(noise(1300.0, 0.12, 0.01, 0.05, 0.2));
+        out.add(deep(tone(95.0, 70.0, 0.18, 0.0, 0.3)));
         return;
     }
     let m = mode(matter);
@@ -48,15 +48,15 @@ pub fn creak(out: &mut Layers, matter: Matter) {
             0.005,
             0.0003,
             delay,
-            0.13 - 0.02 * i,
+            0.3 - 0.05 * i,
         ));
     }
     out.add(Blip {
         wave: Wave::Soft,
         attack: 0.01,
-        ..tone(0.3 * m.hz, 0.36 * m.hz, 0.11, 0.02, 0.08)
+        ..tone(0.3 * m.hz, 0.42 * m.hz, 0.22, 0.05, 0.35)
     });
-    out.add(struck(1.7 * m.hz, life(1.7 * m.hz, m.damp), 0.05, 0.07));
+    out.add(struck(1.7 * m.hz, life(1.7 * m.hz, m.damp), 0.05, 0.18));
 }
 
 /// The blow that breaks: the snap of the fracture, a low thump as heavy as the matter is dense, the
@@ -98,7 +98,7 @@ pub fn debris(out: &mut Layers, matter: Matter) {
 /// of it settling.
 pub fn pickup(out: &mut Layers, matter: Matter) {
     let hz = mode(matter).hz;
-    out.add(struck(1.3 * hz, 0.035, 0.0, 0.1));
-    out.add(noise(3000.0, 0.018, 0.001, 0.0, 0.06));
-    out.add(deep(tone(260.0, 180.0, 0.06, 0.035, 0.14)));
+    out.add(struck(1.3 * hz, 0.035, 0.0, 0.3));
+    out.add(noise(3000.0, 0.018, 0.001, 0.0, 0.16));
+    out.add(deep(tone(260.0, 180.0, 0.06, 0.035, 0.3)));
 }

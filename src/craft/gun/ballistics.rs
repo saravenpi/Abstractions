@@ -153,7 +153,9 @@ fn pierce(tracer: &mut BulletTracer, (at, mass): (Vec3, f32)) -> bool {
     if tracer.load != Load::Piercing || mass >= PIERCE_KG {
         return false;
     }
-    tracer.pos = at + tracer.vel.normalize_or(Vec3::NEG_Z) * PIERCE_GAP;
+    let on = at + tracer.vel.normalize_or(Vec3::NEG_Z) * PIERCE_GAP;
+    tracer.flown -= tracer.pos.distance(on);
+    tracer.pos = on;
     tracer.damage *= PIERCE_KEEP;
     tracer.load = Load::Plain;
     true

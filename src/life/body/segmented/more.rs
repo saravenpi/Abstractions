@@ -84,8 +84,10 @@ pub(super) fn mantid(m: &mut Make) {
 }
 
 /// Builds an arachnid: a front body that carries four pairs of long jointed legs fanned round it,
-/// their knees over its back, and a larger round abdomen behind. Its legs are thinned for the hips of
-/// its front pairs as they are seated: sunk into the round front body, they come nearer each other.
+/// their knees over its back, and a larger round abdomen behind. Its legs are thinned by one share on
+/// every world for the hips of its front pairs as they are seated: sunk into the round front body,
+/// they come nearer each other. The share is that of a body of plain limb thickness, so the legs still
+/// thicken with gravity.
 pub(in crate::life::body) fn arachnid(m: &mut Make) {
     let s = m.t.size;
     let extent = Vec3::new(0.42 * m.t.round, 0.3 * m.t.hide, 0.46) * s;
@@ -95,9 +97,10 @@ pub(in crate::life::body) fn arachnid(m: &mut Make) {
     let dome = piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * stand.hip);
     let gap = stand.gap(0.24 * extent.z);
     let hip = |k: f32| Vec3::new(0.36 * extent.x, 0.0, (k - 0.2) * gap);
-    let plain = slender(extent.x, m.t.thick);
+    let plain = slender(extent.x, 1.0);
     let seated = |k: f32| rooted(&dome, hip(k), plain);
-    let radius = spaced(plain, seated(-1.5).distance(seated(-0.5)));
+    let thin = spaced(plain, seated(-1.5).distance(seated(-0.5))) / plain;
+    let radius = thin * slender(extent.x, m.t.thick);
     let torso = m.kit.add(None, dome);
     abdomen(m, torso, extent, hind);
     for rank in 0..4u8 {

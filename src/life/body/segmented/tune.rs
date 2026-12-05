@@ -32,8 +32,9 @@ pub const CRAWLER_WIDTH: f32 = 0.18;
 /// its segments are not held shorter for its legs to step together.
 pub const CRAWLER_LENGTH: f32 = 0.9;
 
-/// Leg length of a crawler over the body length scale, unitless: short legs.
-pub const CRAWLER_LEG: f32 = 0.3;
+/// Leg length of a crawler over the body length scale, unitless: short legs, long enough that the
+/// knee shows clear of the body from the side.
+pub const CRAWLER_LEG: f32 = 0.38;
 
 /// Segments with no legs at the tail end of a crawler.
 pub const CRAWLER_TAIL: usize = 2;

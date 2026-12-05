@@ -42,7 +42,7 @@ const LEVEL: f32 = 1e-3;
 const GIRTH: (f32, f32) = (0.04, 0.08);
 
 /// Least and most distance between the tips of the widest pair of legs over the width of the body.
-const SPAN: (f32, f32) = (1.5, 3.2);
+const SPAN: (f32, f32) = (1.5, 3.5);
 
 /// Least distance of a hip from the midline over the width of the part it grows from.
 const SIDE: f32 = 0.15;

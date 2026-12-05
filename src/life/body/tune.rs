@@ -54,9 +54,10 @@ pub const SAIL_PEAK: f32 = 0.3;
 /// Width, height and length of a lobe of a mounded soft body over those of the lobe it rises from,
 /// unitless: narrower and shorter but nearly as tall, so it reads as a swelling of one body and not as
 /// a smaller disc laid on a larger one.
-pub const LOBE: [f32; 3] = [0.72, 0.9, 0.68];
+pub const LOBE: [f32; 3] = [0.8, 0.9, 0.76];
 
 /// Where the middle of a lobe lies in the lobe it rises from: up from its middle over its height, and
-/// forward from its middle over its length, both unitless. Its lower half stays inside the lobe under
-/// it and it leans toward the head end.
-pub const LOBE_AT: (f32, f32) = (0.4, 0.1);
+/// forward from its middle over its length, both unitless. More than its lower half stays inside the
+/// lobe under it, so only a dome a quarter of that lobe high rises from it, and it leans toward the
+/// head end.
+pub const LOBE_AT: (f32, f32) = (0.3, 0.1);

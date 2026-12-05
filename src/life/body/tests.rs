@@ -25,6 +25,7 @@ mod legs;
 mod limbs;
 mod masses;
 mod mesh;
+mod outline;
 mod palette;
 mod proportions;
 mod ridge;

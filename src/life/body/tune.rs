@@ -41,6 +41,19 @@ pub const NECK_FLAT: f32 = 0.5;
 /// trunk, unitless: the head stands clear of the chest, however short the appendages of a cold world.
 pub const NECK_CLEAR: f32 = 0.15;
 
+/// Length of a neck over its plain length for a hunter or an ambusher, a grazer or a browser, and any
+/// other eater, unitless: a predator carries its head on a short neck, a grazer reaches out on a
+/// longer one.
+pub const NECK_REACH: [f32; 3] = [0.8, 1.15, 1.0];
+
+/// Pitch added to the plain direction of a neck, in radians, for the same three diets: a predator
+/// holds its head level and low before its chest, a grazer holds it higher.
+pub const NECK_PITCH: [f32; 3] = [-0.3, 0.2, 0.0];
+
+/// Width and depth of a neck over its plain ones for the same three diets, unitless: a predator's
+/// neck is thick with the muscles that hold its bite.
+pub const NECK_GIRTH: [f32; 3] = [1.2, 1.0, 1.0];
+
 /// Thickness, length and width of the plume at the tip of a tail over the body length scale, unitless.
 pub const PLUME: Vec3 = Vec3::new(0.03, 0.3, 0.16);
 

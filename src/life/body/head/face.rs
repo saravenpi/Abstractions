@@ -16,8 +16,9 @@ use super::mouth::{beaked, jawed};
 use super::shape::Shape;
 use super::tune::{
     BEAK_TIP, BEAKED, BROWSER_TIP, CHEEK_VARY, DROP, FACE_GROWTH, FACE_RANGE, FACE_SIZE,
-    GIRTH_VARY, GRAZER_TIP, HINGE, HINGE_LAST, JOWL, JOWLS, LIP, LIP_END, MASSETER, MUZZLE_RANGE,
-    MUZZLE_VARY, NAPE, NAPE_LOW, RISE, RISE_LAST, STOP, STOP_VARY, TIP_MOST, TIP_VARY,
+    GIRTH_VARY, GRAZER_TIP, HINGE, HINGE_LAST, HUNTER_TIP, JOWL, JOWLS, LIP, LIP_END, MASSETER,
+    MUZZLE_RANGE, MUZZLE_VARY, NAPE, NAPE_LOW, RISE, RISE_LAST, STOP, STOP_VARY, TIP_MOST,
+    TIP_VARY,
 };
 use crate::life::Guild;
 use crate::life::body::fine::math::{ease, lerp};
@@ -83,6 +84,7 @@ impl Face {
         let broad = match guild {
             Guild::Grazer => GRAZER_TIP,
             Guild::Browser => BROWSER_TIP,
+            Guild::Hunter | Guild::Ambusher => HUNTER_TIP,
             _ => 1.0,
         };
         let wide = tip[0] * broad * vary(code, 1, TIP_VARY);

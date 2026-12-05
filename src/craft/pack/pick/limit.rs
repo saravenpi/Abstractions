@@ -1,5 +1,7 @@
-//! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, and the ground
-//! of the base, which no dig opens.
+//! The words of the gates of a dig: a pick that digs no deeper, a stone too hard for it, the ground
+//! of the base, which no dig opens, a block or level dig where none may be made, and a fill the pack
+//! cannot pay. Each is a short first sentence, which the toast shows as its title on one line, then
+//! what to do.
 
 use bevy::math::DVec3;
 
@@ -13,7 +15,28 @@ use crate::universe::BodyId;
 pub const BASE_MARGIN: f64 = 6.0;
 
 /// What a dig on the ground of the base is told.
-pub const BASE_WORDS: &str = "The ground of the base stays whole. Dig further out.";
+pub const BASE_WORDS: &str = "No digging at the base. Dig further out.";
+
+/// What a block or level dig is told where the session opens no region.
+pub const SHARED_WORDS: &str =
+    "Freeform only here. Block and level digs do not work in a shared world yet.";
+
+/// What a block or level dig is told when it would reach the seam between two faces of the planet.
+pub const SEAM_WORDS: &str =
+    "Freeform only here. Block and level digs stop near a seam of the planet.";
+
+/// Returns what a level dig is told when its fill takes `units` of basalt and the pack holds `held`.
+pub fn fill_refusal(units: u16, held: u32) -> String {
+    match held {
+        0 => format!("No basalt to fill with. This fill takes {units}."),
+        _ => format!("Not enough basalt. This fill takes {units}, the pack holds {held}."),
+    }
+}
+
+/// Returns what a level dig says once its fill took `units` of basalt from the pack.
+pub fn fill_words(units: u16) -> String {
+    format!("Filled with {units} basalt")
+}
 
 /// Returns true when `pos`, in metres from the centre of planet `body`, lies on the ground `base` keeps
 /// whole: its footprint and [`BASE_MARGIN`] around it. A world with no base guards nothing.

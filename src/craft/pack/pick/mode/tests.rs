@@ -1,6 +1,6 @@
 //! Tests of the block and level digs: the block lies behind the face struck and blocks tile, the
 //! first level blow locks its height, the gate of the pick holds for every cell of a block, and a
-//! fill takes stone from the pack or is refused with the reason.
+//! fill takes basalt from the pack or is refused with the reason.
 
 use std::f64::consts::PI;
 
@@ -110,8 +110,8 @@ fn the_gate_refuses_a_block_under_the_limit() {
     assert_eq!((open.removed, open.refusal), (0, None));
 }
 
-/// A level dig over a hollow fills it and pays for it: the pack gives its common stone first, and
-/// a pack with too little is refused with the count, with nothing taken.
+/// A level dig over a hollow fills it and pays for it in basalt alone: a pack with too little is
+/// refused with the count, with nothing taken, and no ore or crystal carried is ever spent.
 #[test]
 fn fill_needs_material() {
     let column = Target {
@@ -123,19 +123,27 @@ fn fill_needs_material() {
     assert_eq!((units(0), units(1), units(found.filled)), (0, 1, 16));
     let mut pack = Pack::default();
     assert_eq!(lacking(&pack, 0), None);
-    let none = "Nothing to fill with. Carry stone: this takes 16.";
+    let none = "No basalt to fill with. This fill takes 16.";
     assert_eq!(lacking(&pack, 16).as_deref(), Some(none));
     assert!(!pay(&mut pack, 16));
     let stone = |mineral: Mineral| Stuff::Mineral(mineral);
-    pack.add_stack(stone(Mineral::Corundum), Mineral::Corundum.material(), 9);
-    pack.add_stack(stone(Mineral::Basalt), Mineral::Basalt.material(), 10);
-    let short = "Not enough stone to fill: this takes 20, the pack holds 19.";
+    for rare in [Mineral::Corundum, Mineral::Quartz, Mineral::Flint] {
+        pack.add_stack(stone(rare), rare.material(), 30);
+    }
+    assert_eq!(lacking(&pack, 16).as_deref(), Some(none));
+    pack.add_stack(stone(Mineral::Basalt), Mineral::Basalt.material(), 19);
+    let short = "Not enough basalt. This fill takes 20, the pack holds 19.";
     assert_eq!(lacking(&pack, 20).as_deref(), Some(short));
     assert!(!pay(&mut pack, 20));
-    assert_eq!(pack.count_of(&stone(Mineral::Basalt)), 10);
+    assert_eq!(pack.count_of(&stone(Mineral::Basalt)), 19);
     assert!(pay(&mut pack, 16));
-    let left = [Mineral::Basalt, Mineral::Corundum].map(|m| pack.count_of(&stone(m)));
-    assert_eq!(left, [0, 3]);
+    let kept = [
+        Mineral::Basalt,
+        Mineral::Corundum,
+        Mineral::Quartz,
+        Mineral::Flint,
+    ];
+    assert_eq!(kept.map(|m| pack.count_of(&stone(m))), [3, 30, 30, 30]);
 }
 
 /// A shaped dig spills ore by the volume it removes against a freeform dig: one chunk for a block,

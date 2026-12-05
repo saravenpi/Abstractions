@@ -8,6 +8,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::super::dig::{dig_clods, dig_power, dug_mineral, reject_dig};
+use super::super::limit::{SEAM_WORDS, SHARED_WORDS, fill_words};
 use super::super::tier::{breaker, tool_tier};
 use super::super::tunnel::{shape, sunk};
 use super::super::{ore, striker};
@@ -22,16 +23,11 @@ use crate::craft::pack::Notice;
 use crate::craft::wield::Held;
 use crate::effects::Fling;
 use crate::space::{Anchor, Location, up};
+use crate::ui::{Icon, Toast};
 use crate::universe::BodyId;
 use crate::world::digs::Digs;
 use crate::world::vox::{Lit, Op, RegionKey, Vox};
 use crate::world::{Globe, Terrain};
-
-/// Said when a shaped dig is asked where the session opens no region.
-const SHARED: &str = "Block and level digs open no ground in a shared world yet. Dig freeform.";
-
-/// Said when a shaped dig would reach the seam between two faces of the planet.
-const SEAM: &str = "The ground cannot be shaped this close to a seam of the planet. Dig freeform.";
 
 /// What a shaped dig reads and changes besides the ground: the mode, the pack that pays a fill and
 /// the living regions.
@@ -43,6 +39,8 @@ pub(crate) struct Shaping<'w> {
     pack: ResMut<'w, Pack>,
     /// The living regions, which say where dug ground is air.
     lit: Option<Res<'w, Lit>>,
+    /// Tells what a fill took from the pack.
+    toasts: Option<MessageWriter<'w, Toast>>,
 }
 
 /// What a blow of a shaped dig comes to.
@@ -126,9 +124,18 @@ impl Shaping<'_> {
         }
     }
 
+    /// Takes the `cost` units of basalt of a fill from the pack and says what it took, so the
+    /// player sees the stone go.
+    fn pay(&mut self, cost: u16) {
+        let paid = cost > 0 && fill::pay(&mut self.pack, cost);
+        if let Some(toasts) = self.toasts.as_mut().filter(|_| paid) {
+            toasts.write(Toast::note(Icon::Pack, fill_words(cost)));
+        }
+    }
+
     /// Digs the block or levels the column the blow at `at` broke into: refuses it with the reason
-    /// when it may not be made, else writes its op, takes the stone of the fill from the pack and
-    /// spills the ore of the ground removed.
+    /// when it may not be made, else writes its op, takes the basalt of the fill from the pack, says
+    /// what it took and spills the ore of the ground removed.
     pub(in super::super) fn dig(
         &mut self,
         at: Vec3,
@@ -145,7 +152,8 @@ impl Shaping<'_> {
         let blow = striker(held, &Place::on(globe.gravity(), globe.record()));
         let mineral = dug_mineral(globe.record(), globe.seed(), pos, sunk(globe, pos));
         let Some(vox) = vox else {
-            return reject_dig(at, (mineral, SHARED.to_string()), blow, sounds, notice);
+            let why = (mineral, SHARED_WORDS.to_string());
+            return reject_dig(at, why, blow, sounds, notice);
         };
         let (place, op, removed, cost) =
             match self.plan(pos, (globe, location.body, held), (digs, &*vox)) {
@@ -160,11 +168,9 @@ impl Shaping<'_> {
                 Outcome::Nothing => return,
             };
         if shape(globe, place, op, vox, digs).is_none() {
-            return reject_dig(at, (mineral, SEAM.to_string()), blow, sounds, notice);
+            return reject_dig(at, (mineral, SEAM_WORDS.to_string()), blow, sounds, notice);
         }
-        if cost > 0 {
-            fill::pay(&mut self.pack, cost);
-        }
+        self.pay(cost);
         spills.write_batch(spilled(held, removed, (at, mineral)));
         sounds.write(thud(at, mineral, blow));
         flings.write_batch(dig_clods(mineral, at, up(anchor, at)));

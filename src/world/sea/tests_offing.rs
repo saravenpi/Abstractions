@@ -136,7 +136,8 @@ fn the_shaders_share_the_open_sea() {
 }
 
 /// The shader of the open sea holds the numbers replayed here and reads its texels where they are written,
-/// and the ground shader draws the flat sea of the terrain with it.
+/// and the ground shader draws the flat sea of the terrain with it: a terrain fragment is open sea where
+/// the sea share of its vertex colours is whole, any other fragment where its uv holds the offing key.
 #[test]
 fn the_ground_draws_the_open_sea() {
     let [_, offing, ground] = SHADERS;
@@ -155,11 +156,14 @@ fn the_ground_draws_the_open_sea() {
     ] {
         assert!(offing.contains(line), "{line}");
     }
-    assert!(
-        ground.contains(
-            "if (is_offing(offing_key(place_map), place, in.uv, in.world_position.xyz)) {"
-        )
-    );
+    for line in [
+        "offing_uv = in.uv;",
+        "let key = offing_key(place_map);",
+        "offing_uv = select(vec2<f32>(-1.0), key.xy, soil.sea > 0.99);",
+        "if (is_offing(key, place, offing_uv, in.world_position.xyz)) {",
+    ] {
+        assert!(ground.contains(line), "{line}");
+    }
     assert!(ground.contains(
         "open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V)"
     ));

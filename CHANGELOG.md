@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- On a server, the gear a destroyed robot leaves where it fell is kept by the server. Before, only the game of the player kept it, so a player who died and left before picking it up found nothing there on rejoining. The server keeps it with the pack, with no change to the protocol: a 0.18.0 server keeps it too, and a 0.18.0 game ignores it.
+
 ## [0.18.0] - 2026-12-05
 
 ### Added

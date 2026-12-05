@@ -1,6 +1,7 @@
 //! Joining a server and leaving it: the hello, the welcome that starts its world, the players
 //! who come and go, the shared log, and the end of the session with a reason in plain words.
 
+pub(in crate::net) mod carried;
 mod dial;
 pub(in crate::net) mod end;
 mod leave;

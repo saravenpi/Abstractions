@@ -6,6 +6,7 @@
 
 use abstractions_net::wire::{PlayerRecord, Welcome};
 
+use super::carried::{cache_of, pack_text};
 use crate::computer::{Atlas, Target};
 use crate::craft::pack::Pack;
 use crate::saves::{Place, SAVE_VERSION, WorldEntry, WorldSave};
@@ -70,7 +71,7 @@ fn parse_record(
 }
 
 /// Returns the world of `welcome`, named `name`: the seed, the universe time, the shared log
-/// and atlas, and the place, ship and pack the server kept of the player, if any.
+/// and atlas, and the place, ship, pack and cache the server kept of the player, if any.
 pub fn world_of(welcome: &Welcome, name: &str) -> WorldEntry {
     let universe = Universe::under(welcome.seed, welcome.home);
     let mut atlas = atlas_of(&welcome.atlas, &universe);
@@ -82,11 +83,6 @@ pub fn world_of(welcome: &Welcome, name: &str) -> WorldEntry {
         .map(|p| p.body)
         .chain(marks.iter().map(|m| m.body));
     reveal(&mut atlas, bodies);
-    let play_seconds = if welcome.record.is_some() {
-        RETURNING_SECONDS
-    } else {
-        0.0
-    };
     let save = WorldSave {
         name: name.to_string(),
         seed: welcome.seed,
@@ -97,9 +93,10 @@ pub fn world_of(welcome: &Welcome, name: &str) -> WorldEntry {
         atlas: Some(atlas),
         ship,
         changes: welcome.changes.clone(),
-        play_seconds,
+        play_seconds: welcome.record.as_ref().map_or(0.0, |_| RETURNING_SECONDS),
         marks,
         pack,
+        cache: cache_of(&record.pack),
         ..WorldSave::default()
     };
     WorldEntry {
@@ -109,7 +106,7 @@ pub fn world_of(welcome: &Welcome, name: &str) -> WorldEntry {
 }
 
 /// Returns what the server keeps of the player from a captured save: the place, the ship,
-/// the favourites and the pack as TOML text, each empty when unknown.
+/// the favourites and the pack with the cache beside it as TOML text, each empty when unknown.
 pub fn record_of(save: &WorldSave) -> PlayerRecord {
     let text = |value: Option<String>| value.unwrap_or_default();
     PlayerRecord {
@@ -120,6 +117,6 @@ pub fn record_of(save: &WorldSave) -> PlayerRecord {
                 .and_then(|ship| toml::to_string(ship).ok()),
         ),
         marks: crate::map::marks_text(&save.marks),
-        pack: toml::to_string(&save.pack).unwrap_or_default(),
+        pack: pack_text(&save.pack, save.cache.as_ref()),
     }
 }

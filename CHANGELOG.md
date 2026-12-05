@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Every gun and the bow has a range: the shotgun 12 m, the pistol 25 m, the launcher 35 m, the bow 40 m, the carbine 45 m, the rifle 90 m and the beam 140 m. A round does full damage up to that range, then less the further it flies, down to a quarter at twice the range.
+- The robot steps through a javelin throw. Its weight goes from the back foot onto the front one as the hand whips through, where the legs used to drop the coiled stance of the draw the moment the javelin left.
+- The robot draws the bow as an archer does. Raising it turns the body side-on, the left shoulder toward the target, while the arrow stays on the crosshair. Holding the trigger pulls the string hand back to the cheek, and on release that hand snaps back and out, then settles.
+- A swing at an animal at your feet comes down onto it. Looking down moves the mouse down, which asked for a rising blow, so a blade scooped up from below; a blow asked from below at a target under the hips is now an overhead.
+
+### Fixed
+
+- Weapons reach animals smaller than the robot. A blow now aims at the part of the animal under the crosshair, where it aimed at the edge of a padded box around it, up to 27 cm above a small animal, so the swing passed over it. The robot stoops to a low target and the crosshair judges the reach from there, without a lunge the blow never made: what it calls in reach is hit, by every hand weapon, on animals of 0.4 to 600 kg.
+- Guns and the bow land where the crosshair points. A round is aimed above the point by as much as it falls on the way, where it flew straight at the point and dropped under it: an arrow fell 1.3 m short at 30 m and missed a small animal from 5 m on, a pistol round 12 cm at 25 m. A point past the reach of the round is shot at straight.
+- Guns and the bow hit an animal close below the muzzle. A round aimed at a point less than 1 m ahead of the muzzle along the view flew past it to the far end of the view; now only a point behind the muzzle, such as a leaf between the camera and the robot, is passed by.
+- A thrown javelin lands where the crosshair points. It is thrown above the point by as much as it falls on the way, where it flew straight at it and dropped short past a few metres. It sees an animal under the crosshair as far as it can be thrown, not only 12 m, but not one hidden behind a hill: then it lands on the hill where the crosshair is. It strikes an animal it passes before it plants in the ground under it, and one closer than its own length.
+
 ## [0.18.1] - 2026-12-05
 
 ### Added

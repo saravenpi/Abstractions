@@ -20,6 +20,10 @@ pub const LIMB_BLEND: f32 = 0.25;
 /// Large, so the neck widens into the chest and the tail into the haunch.
 pub const ROOT_BLEND: f32 = 0.5;
 
+/// Blend radius where a lobe of a slime grows from the lobe under it, as a share of the smaller radius
+/// there. The largest of all, so the lobes run into each other as one mass with no crease.
+pub const SOFT_BLEND: f32 = 0.9;
+
 /// Blend radius of a mass of muscle or fat with the part it sits on, as a share of the smaller radius
 /// of the two. Large, so a shoulder, a haunch or a thigh runs into its part with no crease.
 pub const MASS_BLEND: f32 = 0.6;

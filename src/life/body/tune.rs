@@ -1,5 +1,5 @@
 //! Tuning of the posture of upright legs, how far a leg stands bent with the mass of its body, of the
-//! neck and the dorsal sail every build shares, of the lobes of a mounded soft body, and of the bias
+//! neck and the dorsal sail every build shares, of the sole and the lobes of a soft body, and of the bias
 //! the animals of one planet share.
 //!
 //! Biewener 2005, "Biomechanical consequences of scaling", J Exp Biol 208
@@ -65,16 +65,45 @@ pub const SAIL_THICK: f32 = 0.2;
 /// front third, as on a Dimetrodon, so it slopes down to the hips.
 pub const SAIL_PEAK: f32 = 0.3;
 
-/// Width, height and length of a lobe of a mounded soft body over those of the lobe it rises from,
-/// unitless: narrower and shorter but nearly as tall, so it reads as a swelling of one body and not as
-/// a smaller disc laid on a larger one.
-pub const LOBE: [f32; 3] = [0.8, 0.9, 0.76];
+/// Width, height and length of the sole of a soft body over its size scale, unitless; width and length
+/// also grow with how round the body is. A slime sags under its own weight into a pad three times as
+/// wide as it is high, as the foot of a slug or a dropped jelly does, so its flat underside meets the
+/// ground over most of its width.
+pub const SOLE: [f32; 3] = [1.2, 0.4, 1.4];
 
-/// Where the middle of a lobe lies in the lobe it rises from: up from its middle over its height, and
-/// forward from its middle over its length, both unitless. More than its lower half stays inside the
-/// lobe under it, so only a dome a quarter of that lobe high rises from it, and it leans toward the
-/// head end.
-pub const LOBE_AT: (f32, f32) = (0.3, 0.1);
+/// Width, height and length of the hump of a soft body over those of its sole, unitless: narrower,
+/// longer than wide and a little taller, the mass that swells out of the pad.
+pub const HUMP: [f32; 3] = [0.62, 1.25, 0.66];
+
+/// Where the middle of the hump lies in the sole: up from its middle over its height, and back from its
+/// middle over its length, both unitless. It sits deep and behind the middle, as the visceral hump of a
+/// slug does, so its bottom stays over the ground and the hide blends it into the sole.
+pub const HUMP_AT: (f32, f32) = (0.15, 0.1);
+
+/// Width, height and length of each lobe a mounded soft body piles on its hump over those of the lobe
+/// under it, unitless: each smaller than the last.
+pub const LOBE: [f32; 3] = [0.75, 0.85, 0.7];
+
+/// Where the middle of a lobe lies in the lobe under it: up from its middle over its height, and back
+/// from its middle over its length, both unitless. Its middle stays well inside the lobe under it, so
+/// the mound slopes up toward the back as the mantle of a sea hare does and shows no crease.
+pub const LOBE_AT: (f32, f32) = (0.2, 0.25);
+
+/// Width, height and length of the leading lobe of a soft body over those of its sole, unitless: the
+/// head end, which carries the eyes.
+pub const LEAD: [f32; 3] = [0.45, 0.95, 0.5];
+
+/// Where the middle of the leading lobe lies in the sole: up from its middle over its height, and
+/// forward from its middle over its length, both unitless. It reaches out past the front of the sole
+/// and rises over it, so the front reads from any side.
+pub const LEAD_AT: (f32, f32) = (0.1, 0.34);
+
+/// Pitch of the leading lobe of a soft body in radians, its front up, as a slug lifts its head.
+pub const LEAD_PITCH: f32 = 0.3;
+
+/// Most turn in radians of the last lobe of a soft body about the vertical, either way, drawn per
+/// species: the mass leans a little to one side, so it never reads as a stack of round discs.
+pub const TWIST: f32 = 0.3;
 
 /// Most share by which the animals of one planet all have longer or shorter limbs, unitless. Under the
 /// 10 percent the dice of each species draw, so species differ more than planets do.

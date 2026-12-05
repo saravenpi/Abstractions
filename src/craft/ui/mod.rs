@@ -75,6 +75,7 @@ mod tiles;
 mod tune;
 mod turn;
 mod view;
+mod worn;
 
 #[cfg(test)]
 pub(crate) mod rig;

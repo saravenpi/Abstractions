@@ -151,7 +151,8 @@ fn header(shown: &Detail) -> impl Bundle {
     )
 }
 
-/// Spawns the mass, load share and optional tool condition lines under `parent`.
+/// Spawns the mass and load share under `parent`, then the line of a tool: its hotbar slot, and
+/// its condition once wear has an effect.
 fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
     let pct = fixed(shown.load_share * 100.0, 0);
     let mass = format!("{} kg, {pct} % of load", fixed(shown.mass, 2));
@@ -159,23 +160,9 @@ fn summary_lines(parent: &mut ChildSpawnerCommands, shown: &Detail) {
         text(mass, Role::Small, theme::TEXT_2),
         TextLayout::no_wrap(),
     ));
-    let Some(cond) = shown.condition else {
-        return;
-    };
-    let color = match cond {
-        c if c < 0.25 => theme::DANGER,
-        c if c < 0.50 => theme::WARN,
-        _ => theme::TEXT_2,
-    };
-    let life = fixed(shown.life.unwrap_or(0.0), 0);
-    let words = match shown.slot {
-        Some(slot) => format!(
-            "Condition {}%, {life} blows, #{slot}",
-            fixed(cond * 100.0, 0)
-        ),
-        None => format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0)),
-    };
-    parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
+    if let Some((words, color)) = super::worn::line(shown) {
+        parent.spawn((text(words, Role::Small, color), TextLayout::no_wrap()));
+    }
 }
 
 /// Returns one property bar row for `gauge`: label, meter and value on one small line, the label

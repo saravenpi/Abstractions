@@ -66,7 +66,7 @@ fn stone_stack_shows_material_gauges() {
 }
 
 /// Selecting a made tool gives its tool gauges, condition, joint life and hotbar slot, and its row
-/// fact leads with `#N`.
+/// fact leads with `#N`. Its line names the slot, and the condition only once wear has an effect.
 #[test]
 fn tool_shows_tool_gauges_condition_and_slot() {
     let mut carried = pack();
@@ -86,6 +86,9 @@ fn tool_shows_tool_gauges_condition_and_slot() {
     assert_eq!(detail.condition, Some(1.0));
     assert!(detail.life.is_some_and(|life| life > 0.0));
     assert_eq!(detail.slot, Some(slot));
+    let (line, _) = super::worn::line(&detail).expect("a slotted tool has its line");
+    assert!(line.ends_with(&format!("#{slot}")), "{line}");
+    assert_eq!(line.contains("Condition"), crate::craft::build::WEAR_BITES);
     let labels: Vec<&str> = detail.gauges.iter().map(|g| g.label).collect();
     assert_eq!(labels, ["Reach", "Mass", "Edge", "Swing"]);
     assert!(detail.gauges.iter().all(|g| (0.0..=1.0).contains(&g.share)));

@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 - A destroyed robot keeps its gear. The cache where it fell now holds the firearms, the armour (worn pieces included) and the backpack with the tools and stacks, and gives them back when you walk to it: worn armour is worn again and the backpack is back on. Before, guns, armour and the backpack were gone for good. On waking a toast says "Your robot was destroyed" and that the gear waits where it fell; the cache is marked "Your gear" on the compass, the minimap, the map and over the world, like a thrown spear. What the pack has no slot for stays in the cache, and a toast says so. A robot that carried nothing leaves no cache.
 - A recipe learnt is told as good news: its toast has the soft sound of something you worked for. Before it was silent.
+- Wear that does nothing is not shown. Tools still count their blows, but no tool weakens or breaks yet, so the pack no longer prints "Condition 0%" in red or a condition meter and joint life in the tooltip, and the hotbar and the pack grid no longer draw a wear bar. They come back when wear has an effect.
 
 ### Fixed
 

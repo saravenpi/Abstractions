@@ -62,7 +62,7 @@ pub use part::{Build, Form, Head, Shaft, Weight};
 pub use recipe::{Design, Recipe, Sizes};
 pub use swing::{Swing, swing, tip_speed};
 pub use throw::{Throw, throw};
-pub use wear::{Joint, Wear, lives};
+pub use wear::{Joint, WEAR_BITES, Wear, lives};
 
 use serde::{Deserialize, Serialize};
 

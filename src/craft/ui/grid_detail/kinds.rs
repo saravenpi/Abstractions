@@ -9,13 +9,13 @@ use super::super::models::ItemPreview;
 use super::super::sheet::{blows, gauges, sheet};
 use super::super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUGHNESS};
 use super::{header, hint_row};
-use crate::craft::build::Place;
+use crate::craft::build::{Place, WEAR_BITES};
 use crate::craft::gun::load::round_hint;
 use crate::craft::gun::reload::{LOAD_KEY, RELOAD_KEY};
 use crate::craft::matter::{Material, Stuff};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry, called};
 use crate::ui::units::fixed;
-use crate::ui::{Role, Tone, label, meter, stat_in, text, theme};
+use crate::ui::{Role, Tone, label, stat_in};
 
 /// Returns where a stack item is found or what it is for, in the slot inspector. It names no key:
 /// [`stack_keys`] gives the hints.
@@ -61,8 +61,8 @@ fn material_bars(parent: &mut ChildSpawnerCommands, m: &Material) {
     parent.spawn(bar("Stiffness", m.stiffness, FULL_STIFFNESS, "GPa", 1));
 }
 
-/// Shows the tool `id` of `pack` held in slot `idx`: its condition at `place`, its gauges and the
-/// life of its joint.
+/// Shows the tool `id` of `pack` held in slot `idx`: its gauges, and its condition at `place` and
+/// the life of its joint once wear has an effect.
 pub(super) fn inspect_tool(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -79,26 +79,16 @@ pub(super) fn inspect_tool(
         "Pack storage".to_string()
     };
     header(parent, preview, &item.name(), &slot_tag);
-    let (worn, _) = item.worn(place);
-    parent.spawn((
-        Node {
-            margin: UiRect::bottom(px(theme::S2)),
-            column_gap: px(theme::S2),
-            align_items: AlignItems::Center,
-            ..default()
-        },
-        children![
-            text("Condition", Role::Small, theme::TEXT_2),
-            meter(theme::span(2), (1.0 - worn).clamp(0.0, 1.0))
-        ],
-    ));
+    parent.spawn(super::super::worn::row(item.worn(place).0));
     let Some(build) = item.build() else { return };
     let s = sheet(&build, item.intent(), place);
     for g in gauges(&s, item.intent()) {
         parent.spawn(stat_in(BAR_LABEL, g.label, g.share, g.value));
     }
-    let life = format!("Joint life: {} blows", fixed(blows(s.life), 0));
-    parent.spawn(label(life, Role::Small, Tone::Muted));
+    if WEAR_BITES {
+        let life = format!("Joint life: {} blows", fixed(blows(s.life), 0));
+        parent.spawn(label(life, Role::Small, Tone::Muted));
+    }
 }
 
 /// Shows the firearm `id` of `pack`: its rounds and mass, its velocity, damage and reload, and its

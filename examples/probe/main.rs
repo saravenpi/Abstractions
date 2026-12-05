@@ -65,6 +65,8 @@
 //! - `stones` finds the nearest rock of every kind around the wake point and shoots each from 2.5 m and 8 m,
 //!   then the steepest slope and the highest top near the base (see the `stones` module). Run it with
 //!   `SMOKE_SEED=57` and `SMOKE_SEED=7`. It is left out of a run of all groups.
+//! - `PROBE_STAGES=death` runs the `play-death` stage (see the `playdeath` module): the robot critical, its fall, the
+//!   respawn and a repair at the base, shots `g60` to `g66`. It is left out of a run of all groups.
 //! - `SMOKE_ONLY` and `SMOKE_SKIP`: comma lists of stage names to keep or to leave out.
 //! - `SMOKE_TARGET` and `SMOKE_FLASH`: see the `warp` and `boot` stages.
 //! - `PROBE_JOIN=<address>`: join that server instead of starting a world, with `PROBE_NAME` as the player name
@@ -173,6 +175,7 @@ mod playbook;
 mod playboss;
 mod playcarve;
 mod playcave;
+mod playdeath;
 mod playdig;
 mod playfar;
 mod playfeel;
@@ -255,6 +258,7 @@ use playbook::*;
 use playboss::*;
 use playcarve::*;
 use playcave::*;
+use playdeath::*;
 use playdig::*;
 use playfar::*;
 use playfeel::*;

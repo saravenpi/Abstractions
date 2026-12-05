@@ -1,8 +1,8 @@
 //! Stages that open the screens of the interface: the menus on the title screen, the pause menu, the
 //! map at each level, the field guide and the pack, one shot each.
 
-use abstractions::computer::{Board, Computer, MapView};
-use abstractions::map::Places;
+use abstractions::computer::{Board, Computer};
+use abstractions::map::{Desk, Pick, Places};
 use abstractions::menus::{Menu, SettingsPage, SettingsTab};
 
 use super::*;
@@ -92,7 +92,7 @@ fn keys(world: &World) -> (KeyCode, KeyCode) {
 }
 
 /// The map as it opens on the ground, at the closest zoom on the player, then one level out for
-/// each Backspace, the key that leaves a level: the system, the galaxy and the universe.
+/// each Backspace, the key that goes back: the system, the stars of the galaxy and the galaxies.
 pub fn map_levels(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let levels = ["c1-map-system", "c2-map-galaxy", "c3-map-universe"];
     match frame {
@@ -113,8 +113,8 @@ pub fn map_levels(world: &mut World, _: &mut Notes, frame: u32) -> Act {
 }
 
 /// Selects the first row of the list of the map that `want` takes, given the planet underfoot,
-/// the way a key or a click on the row does: the cursor goes to it and it is picked. The
-/// arrows cannot do it here, since the pointer of the probe rests on the map, where they pan.
+/// the way a click on the row does: the cursor goes to it and it is the selection. The map
+/// must show a chart: a surface lists no places.
 pub fn choose_row(world: &mut World, shot: &str, want: impl Fn(Target, BodyId) -> bool) {
     let here = world.resource::<Location>().body;
     let mut board = world.resource_mut::<Board>();
@@ -128,24 +128,29 @@ pub fn choose_row(world: &mut World, shot: &str, want: impl Fn(Target, BodyId) -
     let by = row as isize - board.cursor as isize;
     board.step(by);
     let title = board.lines[row].title.clone();
-    world.resource_mut::<MapView>().picked = true;
+    world.resource_mut::<Desk>().pick = Pick::Row;
     eprintln!("PROBE {shot}: selected the row of {title}");
 }
 
-/// The map with a planet selected: the card of another planet of the system with its Go button
-/// and its facts, then the card of the planet underfoot.
+/// The detail panel of the map on the chart of the system, which the key of its tab shows:
+/// another planet of the system selected, with its facts and its Go button, then the planet
+/// underfoot, then a moon if the system has one.
 pub fn map_card(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let other = |target: Target, here: BodyId| matches!(target, Target::Body(body) if body != here && body.moon == 0);
+    let moon = |target: Target, _: BodyId| matches!(target, Target::Body(body) if body.moon != 0);
+    tap(world, KeyCode::Digit2, frame, 20);
     match frame {
         1 => map(world, true),
-        30 => choose_row(world, "c4-map-card", other),
+        40 => choose_row(world, "c4-map-card", other),
         80 => shot(world, "c4-map-card"),
         81 => choose_row(world, "c5-map-card-last", |target, here| {
             target == Target::Body(here)
         }),
         130 => shot(world, "c5-map-card-last"),
-        131 => map(world, false),
-        150 => return Act::Next,
+        131 => choose_row(world, "c5b-map-card-moon", moon),
+        180 => shot(world, "c5b-map-card-moon"),
+        181 => map(world, false),
+        200 => return Act::Next,
         _ => {}
     }
     Act::Wait

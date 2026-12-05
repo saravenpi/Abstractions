@@ -1,7 +1,7 @@
 //! The map of ground that was explored: the land around the base as the map opens on it, the
 //! region from further out, the system, the card of a planet and the card of a pin.
 
-use abstractions::computer::{Board, Computer, MapView};
+use abstractions::computer::{Board, Computer};
 use abstractions::map::explored::{Explored, reach};
 use abstractions::map::raster::Rasters;
 use abstractions::map::{Level, Places, Surface};
@@ -116,8 +116,8 @@ fn zoom_out(world: &mut World, held: u32) {
     }
 }
 
-/// Selects the last pin the way a click on its row does: it is the selected pin, no row of the
-/// list is picked, and the map looks at it on its planet. Returns what it selected, in words.
+/// Selects the last pin the way a click on its row does: it is the selected pin, which the
+/// screen makes its one selection, and the map looks at it on its planet. Returns what it selected, in words.
 fn select_pin(world: &mut World) -> String {
     let (index, pin) = {
         let places = world.resource::<Places>();
@@ -127,7 +127,6 @@ fn select_pin(world: &mut World) -> String {
         (places.pins.len() - 1, pin)
     };
     world.resource_mut::<Places>().selected = Some(index);
-    world.resource_mut::<MapView>().picked = false;
     world.resource_mut::<Surface>().focus = Some(DVec3::from_array(pin.dir));
     *world.resource_mut::<Level>() = Level::Planet(pin.body);
     let radius = world.resource::<Planet>().globe.radius();

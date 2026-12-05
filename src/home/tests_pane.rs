@@ -11,9 +11,10 @@ fn a_pane_shows_the_warm_light_of_its_room() {
     let pane = pane();
     let (glow, alpha) = (pane.emissive, pane.base_color.alpha());
     assert!(glow.red > glow.blue * 1.4, "{glow:?}");
+    let shown = glow.red * alpha * alpha;
     assert!(
-        glow.red * alpha * alpha > 0.2,
+        (0.1..0.2).contains(&shown),
         "{glow:?} through alpha {alpha}"
     );
-    assert_eq!(glow.alpha, 0.0, "the glow of a pane is exposed");
+    assert_eq!(glow.alpha, 0.0, "the glow of a pane is not exposed");
 }

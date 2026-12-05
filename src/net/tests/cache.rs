@@ -69,3 +69,48 @@ fn a_pack_without_a_cache_has_none() {
         Some(pack)
     );
 }
+
+/// Returns a heavy pack: a stack of every mineral, nine rifles and a book of 60 recipes learnt
+/// and made, more than the 37 recipes of the game.
+fn heavy() -> Pack {
+    let mut pack = armed();
+    for mineral in Mineral::ALL {
+        pack.add_stack(
+            crate::craft::matter::Stuff::Mineral(mineral),
+            mineral.material(),
+            40,
+        );
+    }
+    for id in 2..10 {
+        pack.guns
+            .push(Gun::new(id, GunKind::MineralRifle, Mineral::Ironstone));
+    }
+    for n in 0..60 {
+        let recipe = format!("recipe-{n:04}");
+        pack.book.learnt.insert(recipe.clone());
+        pack.book.made.insert(recipe);
+    }
+    pack
+}
+
+/// A heavy pack with a heavy cache still fits one message a client may send, so the server
+/// never drops a guest for the record they send on leaving.
+#[test]
+fn a_heavy_pack_and_cache_fit_one_client_message() {
+    let save = WorldSave {
+        pack: heavy(),
+        cache: Some(Cache {
+            body: BodyId::default(),
+            at: [120.5, -3.25, 6400.0],
+            pack: heavy(),
+        }),
+        ..WorldSave::default()
+    };
+    let message = abstractions_net::wire::ClientMsg::Record(record_of(&save));
+    let bytes = abstractions_net::wire::encode(&message).map_or(usize::MAX, |bytes| bytes.len());
+    println!("record of a heavy pack and cache: {bytes} bytes");
+    assert!(
+        bytes < abstractions_net::wire::CLIENT_MESSAGE_MAX / 2,
+        "{bytes} bytes"
+    );
+}

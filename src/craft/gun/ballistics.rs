@@ -13,6 +13,7 @@ use super::impact::{Struck, ending, flesh, show, solid};
 use super::load::Load;
 use super::load::tissue::bite;
 use super::load::tune::{PIERCE_GAP, PIERCE_KEEP, PIERCE_KG};
+use super::range::carried;
 use super::robots::pvp_hit;
 use super::{BulletTracer, RobotStruck};
 use crate::avatar::Own;
@@ -80,7 +81,7 @@ fn make_hit(
 ) -> Hit {
     let mat = tracer.ammo.material();
     let blow = Blow {
-        energy: bullet_energy(tracer.damage, tracer.ammo) * bite,
+        energy: bullet_energy(tracer.damage, tracer.ammo) * bite * carried(tracer, at),
         mode: Mode::Stab,
         width: 0.012,
         area: 1.2e-4,
@@ -139,6 +140,7 @@ fn fly(
     let next = prev + tracer.vel * dt;
     (tracer.prev, tracer.pos) = (prev, next);
     tracer.life -= dt;
+    tracer.flown += next.distance(prev);
     place.translation = next;
     place.rotation = Quat::from_rotation_arc(Vec3::Z, tracer.vel.normalize_or(Vec3::NEG_Z));
     [prev, next]

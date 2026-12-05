@@ -12,7 +12,7 @@ use super::ActiveCaves;
 use super::buf::ShellBuf;
 use super::flora::rest::Rock as Faces;
 use super::kind::CaveKind;
-use super::node::build_node_mesh;
+use super::node::{build_node_mesh, node_hull};
 use super::ore::Ores;
 use super::plan::CavePlan;
 use super::props::node_material;
@@ -74,6 +74,8 @@ pub struct NodeBuilt {
     base_scale: f32,
     /// Its crystal cluster or ore lump.
     mesh: Mesh,
+    /// Its collider, the hull of its mesh at unit scale.
+    hull: Collider,
 }
 
 /// Builds the mineral nodes of `plan` at `sites`, seated on its rock: bigger the deeper they grow.
@@ -83,13 +85,15 @@ pub fn build_nodes(plan: &CavePlan, sites: Vec<Site>) -> Vec<NodeBuilt> {
     sites
         .map(|(idx, site)| {
             let id = seat::id_of(plan, idx);
+            let mesh = build_node_mesh(site.mineral, id.0);
             NodeBuilt {
                 id,
                 local: site.foot,
                 turn: Quat::from_rotation_arc(Vec3::Y, site.inward),
                 mineral: site.mineral,
                 base_scale: seat::scale_of(id, site.depth),
-                mesh: build_node_mesh(site.mineral, id.0),
+                hull: node_hull(&mesh),
+                mesh,
             }
         })
         .collect()
@@ -127,13 +131,12 @@ pub fn spawn_cave_minerals(
         }
         let scale = node.base_scale * left.cbrt();
         let rock = rock_of(&node, left, scale);
-        let shape = vec![(Vec3::Y * 0.5, Quat::IDENTITY, Collider::sphere(0.55))];
         let place = Transform::from_translation(node.local).with_rotation(node.turn);
         commands.spawn((
             MeshMaterial3d(node_material(active, materials, node.mineral)),
             Mesh3d(meshes.add(node.mesh)),
             RigidBody::Static,
-            Collider::compound(shape),
+            node.hull,
             CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL),
             CaveMineralNode {
                 rock,

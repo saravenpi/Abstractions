@@ -73,7 +73,7 @@ Columns: what should happen, what happens today, the code that handles it, and t
 | Grown stalk-and-cap shrooms, crystal lattices | Block | avian cylinder sized from the mesh | `world/propmesh/grown/bulk.rs` | FIXED | `world::propmesh::grown::tests_bulk` |
 | Grown rosettes, mats, vines, bulbs, kelp | Pass | Pass | none | OK on purpose | none |
 | Cave crystal spires, giant fungi | Block | avian convex hulls | `world/caves/flora/solid.rs` | FIXED | `world::caves::flora::tests` |
-| Cave mineral nodes, voxel crystals | Block, stay hit by the mining ray | avian sphere 0.55 m, unchanged | `world/caves/minerals.rs` | CHECK sphere against the mesh | none |
+| Cave mineral nodes, voxel crystals | Block, stay hit by the mining ray | FIXED for cave nodes: the convex hull of the node's own spires, on the node entity, replaces a 0.55 m ball that the spires of an ore lump reached past | `world/caves/node.rs` `node_hull`, `minerals.rs` | `world::caves::node::tests_hull` (2, one the mining ray) |
 | Grass, flowers, small plants | Pass | Pass | none | OK on purpose | none |
 | Base and door | Block; door passes while open | avian | `home/spawn.rs`, `home/door.rs` | OK | home tests |
 | Chests, placeables | Block | avian box | `craft/chest/show.rs:122` | OK | none |

@@ -47,6 +47,7 @@ fn controls(settings: &mut Settings, base: &Settings) {
 fn general(settings: &mut Settings, base: &Settings) {
     let (play, from) = (&mut settings.gameplay, &base.gameplay);
     (play.blood, play.small_life, play.combat) = (from.blood, from.small_life, from.combat);
+    play.debug_log = from.debug_log;
     settings.updates.check_at_launch = base.updates.check_at_launch;
 }
 

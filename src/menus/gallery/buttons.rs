@@ -5,8 +5,8 @@ use bevy::prelude::*;
 
 use super::strip;
 use crate::ui::{
-    Face, Icon, Look, Role, Skin, button, button_large, column, icon_button, ink_tone, key_button,
-    section, surface, text, text_tone, theme,
+    Face, Icon, Look, Role, Skin, button, button_large, column, icon_button, ink_tone,
+    pointer_button, section, surface, text, text_tone, theme,
 };
 
 /// The skins of a button, with the name each is shown under.
@@ -27,11 +27,11 @@ const STATES: [(&str, Look, bool, bool); 5] = [
     ("Selected", Look::Rest, false, true),
 ];
 
-/// The live buttons of one skin: with a label, with its key, and with a picture only.
+/// The live buttons of one skin: with a label, for the pointer only, and with a picture only.
 fn live(skin: Skin, name: &'static str) -> impl Bundle {
     let all = children![
         button(0, Icon::Play, name, skin),
-        key_button(Icon::Play, name, "Enter", skin),
+        pointer_button(Icon::Play, name, skin),
         icon_button(Icon::Close, "Close", skin),
     ];
     (strip(), all)

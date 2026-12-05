@@ -9,6 +9,7 @@ mod latency;
 mod live;
 mod puppets;
 mod reach;
+mod rejoin;
 mod ride;
 mod sending;
 mod stage;

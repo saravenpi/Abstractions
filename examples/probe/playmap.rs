@@ -154,7 +154,9 @@ fn ground_steps(world: &mut World, play: &mut Play, frame: u32) -> Option<Act> {
             play.next(frame);
         }
         1 => {
-            press(world, map_key, held);
+            if *world.resource::<State<Computer>>().get() == Computer::Closed {
+                press(world, map_key, held % 120);
+            }
             if settled(world, play, frame, (150, 20.0)) {
                 say(
                     STAGE,

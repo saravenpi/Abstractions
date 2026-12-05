@@ -8,9 +8,7 @@ use super::{Ended, Waiting};
 use crate::menus::{Menu, Nav, Trail};
 use crate::net::{LeaveSession, Session, SessionEnded};
 use crate::screens::Screen;
-use crate::ui::{
-    Cancels, Icon, Role, Tone, column, footer, heading, hints, item, panel, root, text, theme,
-};
+use crate::ui::{Cancels, Icon, Role, Tone, column, heading, item, panel, root, text, theme};
 
 /// Returns the line of the joining screen: "Connecting to <address>".
 pub(super) fn connecting(session: &Session) -> String {
@@ -48,13 +46,10 @@ fn spawn(mut commands: Commands, session: Res<Session>) {
     commands.spawn((
         DespawnOnExit(Menu::Joining),
         root(),
-        children![
-            (
-                panel(),
-                children![heading("Multiplayer"), line, waiting_line(), entries]
-            ),
-            footer(hints(&[("Cancel", "Esc")])),
-        ],
+        children![(
+            panel(),
+            children![heading("Multiplayer"), line, waiting_line(), entries]
+        ),],
     ));
 }
 

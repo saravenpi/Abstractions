@@ -59,6 +59,8 @@ mod tests_home;
 #[cfg(test)]
 mod tests_live;
 #[cfg(test)]
+mod tests_pane;
+#[cfg(test)]
 mod tests_paths;
 #[cfg(test)]
 mod tests_points;

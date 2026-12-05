@@ -161,3 +161,10 @@ pub const DOORWAY_DEPTH: f64 = 0.9;
 /// Radius in metres of the body of a robot, which keeps the door open while it is this close to the
 /// side of the doorway.
 pub const BODY: f32 = 0.35;
+
+/// Strength of the light of the rooms in the panes of the windows, against the ceiling lights of the
+/// rooms, unitless. The pane shows its glow times its alpha twice, once in its colour and once as it
+/// blends, so 5 times the lamp shows as about a tenth of it: a warm veil over the lit room behind,
+/// where the grey pane lit by the night sky read as a cold square, and 12 times hid the room behind
+/// a flat beige slab.
+pub const PANE_GLOW: f32 = 5.0;

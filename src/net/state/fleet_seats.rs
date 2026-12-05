@@ -12,11 +12,16 @@ use crate::ship::{BoardGrant, Fleet};
 use crate::sim::PlayerId;
 
 /// What a seat event changes besides the fleet: the commands, the tracks and the bodies.
-type Parts<'a, 'w, 's> = (&'a mut Commands<'w, 's>, &'a mut Remotes, &'a mut Bodies);
+pub(super) type Parts<'a, 'w, 's> = (&'a mut Commands<'w, 's>, &'a mut Remotes, &'a mut Bodies);
 
 /// Gives up the ship of this machine, `ship`, to the player who took its pilot seat: its state
 /// becomes a track the records of that player move, and the local ship hides.
-fn hand_over(ship: PlayerId, (commands, remotes, bodies): Parts, fleet: &mut Fleet, ctx: &Context) {
+pub(super) fn hand_over(
+    ship: PlayerId,
+    (commands, remotes, bodies): Parts,
+    fleet: &mut Fleet,
+    ctx: &Context,
+) {
     if let Some(local_ship) = ctx.local_ship {
         seed_track(ship, local_ship, (commands, remotes, bodies), ctx);
     }

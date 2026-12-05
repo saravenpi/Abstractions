@@ -80,7 +80,7 @@ fn offing_day(offing: Offing, place: Place, world: vec3<f32>) -> vec2<f32> {
 
 fn open_sea(offing: Offing, place: Place, world: vec3<f32>, up: vec3<f32>, v: vec3<f32>) -> vec3<f32> {
     let time = offing_day(offing, place, world);
-    let ndv = max(dot(up, v), 0.0);
+    let ndv = saturate(dot(up, v));
     let body = offing.deep.rgb * offing_light(offing, time.x);
     let sky = offing_sky(offing, ndv) * time.y;
     return mix(body, sky, offing_fresnel(offing, ndv));

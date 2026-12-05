@@ -90,7 +90,7 @@ use bevy::transform::TransformSystems;
 use crate::home::Base;
 use crate::render::{HeatSet, Warm};
 use crate::saves::unplayed;
-use crate::screens::{Screen, playing};
+use crate::screens::{Screen, in_control, playing};
 use crate::space::FrameSet;
 use crate::view::ViewSet;
 use crate::world::SpawnPoint;
@@ -148,9 +148,9 @@ fn resources(app: &mut App) {
 fn flight(app: &mut App) {
     let input = (
         board::reseat.run_if(seated),
-        helm::read,
-        headlight::switch.run_if(piloting),
-        board::board,
+        in_control.pipe(helm::read),
+        in_control.pipe(headlight::switch).run_if(piloting),
+        in_control.pipe(board::board),
         route::halt.run_if(route::halting.and_then(piloting)),
         route::fly.run_if(piloting),
         orbital::watch.run_if(seated.and_then(piloting)),

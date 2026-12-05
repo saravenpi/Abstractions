@@ -8,6 +8,7 @@
 
 mod quality;
 mod reach;
+mod steady;
 mod tune;
 mod twin;
 
@@ -17,6 +18,8 @@ mod tests;
 mod tests_eclipse;
 #[cfg(test)]
 mod tests_reach;
+#[cfg(test)]
+mod tests_steady;
 
 pub use self::reach::reach;
 
@@ -26,10 +29,10 @@ use bevy::prelude::*;
 
 use self::quality::cascades;
 use self::tune::{MOON_SHADOW_LUX, SHADOW_HEIGHT};
-use super::SunDir;
 use super::daylight::{PlaceLight, PlaceLit, PlaceUniform};
 use super::moonlight::Moonlight;
 use super::palette::{Palette, srgb};
+use super::{GameCamera, SunDir};
 use crate::screens::Screen;
 use crate::settings::{Persistent, Settings};
 
@@ -184,5 +187,12 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .after(PlaceLit)
                 .before(SimulationLightSystems::UpdateDirectionalLightCascades),
+        )
+        .add_systems(
+            PostUpdate,
+            steady::steady
+                .in_set(SimulationLightSystems::UpdateDirectionalLightCascades)
+                .after(bevy::light::cascade::build_directional_light_cascades)
+                .run_if(any_with_component::<GameCamera>),
         );
 }

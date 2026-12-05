@@ -9,6 +9,7 @@ use bevy::prelude::*;
 use super::FRAME;
 use crate::avatar::animate::Anim;
 use crate::avatar::blend::Weights;
+use crate::avatar::pose::Limb;
 use crate::avatar::touch::floor::lowest;
 use crate::avatar::tune::SOLE_Y;
 use crate::avatar::{AvatarPose, Mode};
@@ -123,4 +124,37 @@ fn a_side_dodge_follows_the_body_into_the_dash() {
         "turned {turn} rad, not once forward"
     );
     assert!(turn.y.abs() < 0.05, "turned {turn} rad, still to the side");
+}
+
+/// Most radians the trunk of a dodge turns in one frame at 60 Hz: an even turn, where the Hermite
+/// ease of 0.18.0 reached 0.44 rad, about 50 degrees a frame at 30 Hz.
+const TURN_STEP: f32 = 0.36;
+
+/// Through the middle of a dodge the body is balled up: knees past 1.55 rad and hips past 1.45 rad,
+/// where 0.18.0 held them at 1.5 and 1.3. No frame turns the trunk more than [`TURN_STEP`].
+#[test]
+fn a_dodge_balls_up_and_turns_evenly() {
+    let mut anim = Anim {
+        weights: Weights::only(Mode::Idle),
+        ..default()
+    };
+    let frames = (DODGE_TIME / FRAME).round() as usize;
+    let (mut fastest, mut last) = (0.0_f32, 0.0_f32);
+    for frame in 0..frames {
+        anim.step(&input(true), FRAME);
+        fastest = fastest.max((anim.clock.turn.x - last).abs());
+        last = anim.clock.turn.x;
+        if frame == frames / 2 {
+            let pose = anim.pose;
+            let (knee, hip) = (pose.limb(Limb::Knee, 0), pose.limb(Limb::Hip, 0));
+            assert!(
+                knee > 1.55 && hip > 1.45,
+                "knee {knee} rad, hip {hip} rad mid-dodge"
+            );
+        }
+    }
+    assert!(
+        fastest < TURN_STEP,
+        "the trunk turned {fastest} rad in a frame"
+    );
 }

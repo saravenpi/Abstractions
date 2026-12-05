@@ -43,6 +43,7 @@ fn describe_play(field: Field) -> &'static str {
     match field {
         Field::CheckUpdates => "Looks for a newer release each time the game starts.",
         Field::Blood => "Blood when an animal or the robot is hit. Off keeps every other effect.",
+        Field::DebugLog => "More detail in the log file beside the worlds, from the next start.",
         Field::Interface => {
             "Size of the HUD and the menus together. Small is below the size we recommend."
         }

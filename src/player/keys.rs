@@ -66,19 +66,22 @@ fn intents(
 /// asks. On the wings it aims the body only while the steer button is held. A drawn tool squares
 /// the body to the view, see [`Squared`]. It runs on every
 /// frame, so that a key held down since a menu or the ship does not count as pressed again when
-/// the body takes over.
+/// the body takes over. Out of `control`, while a screen or a text entry has the keys, it reads no
+/// key and no button, so the body stands still.
 pub(super) fn send(
-    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
+    In(control): In<bool>,
+    (live, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
     (buttons, squared): (Res<ButtonInput<MouseButton>>, Option<Res<Squared>>),
     (heading, look, prefs): (Res<Heading>, Res<Look>, Res<ViewPrefs>),
     mut out: MessageWriter<IntentOf>,
 ) {
+    let none = ButtonInput::<KeyCode>::default();
+    let keys = if control { &*live } else { &none };
     let map = &settings.controls.keys;
-    let moving =
-        axis(&keys, map.forward, map.back) != 0.0 || axis(&keys, map.right, map.left) != 0.0;
+    let moving = axis(keys, map.forward, map.back) != 0.0 || axis(keys, map.right, map.left) != 0.0;
     let mut view = View::ahead(&heading, &look, prefs.on_foot);
     view.third &= !squared.is_some_and(|squared| squared.squares(moving));
-    let held = (&*keys, buttons.pressed(STEER));
+    let held = (keys, control && buttons.pressed(STEER));
     let asked = intents(held, &settings, view, look.yaw_delta);
     out.write_batch(asked.into_iter().flatten().map(|intent| IntentOf {
         player: PlayerId::LOCAL,

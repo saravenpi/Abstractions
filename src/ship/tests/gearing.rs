@@ -14,6 +14,7 @@ use super::hover::{assisted, stick};
 use super::rig::settings;
 use super::{coast, fly, planet};
 use crate::computer::Computer;
+use crate::screens::{Screen, in_control};
 use crate::ship::body::Ship;
 use crate::ship::flight::Controls;
 use crate::ship::gear::{HEIGHTS, TRAVEL, stow};
@@ -112,7 +113,8 @@ fn cockpit(frame: Frame) -> App {
             travel: Travel::InShip,
         })
         .init_state::<Computer>()
-        .add_systems(Update, read);
+        .insert_state(Screen::Gameplay)
+        .add_systems(Update, in_control.pipe(read));
     app.world_mut()
         .spawn(Ship::at_rest(frame, DVec3::Y * 7000.0, DQuat::IDENTITY));
     app

@@ -24,7 +24,6 @@ use super::deck::grounded;
 use super::hold::idle;
 use super::pilot::Autopilot;
 use super::sky::Skies;
-use crate::computer::Computer;
 use crate::player::{Aimed, EYE_OFFSET, Floor, Interact, Player, Verb, place, seat};
 use crate::render::GameCamera;
 use crate::settings::{Persistent, Settings};
@@ -57,8 +56,6 @@ pub struct Dock<'w, 's> {
     events: MessageWriter<'w, ShipEvent>,
     /// Whether the player stands at the hatch.
     hatch: ResMut<'w, Hatch>,
-    /// Whether the board computer is open.
-    computer: Option<Res<'w, State<Computer>>>,
     /// The route the ship flies, dropped when the pilot leaves.
     autopilot: ResMut<'w, Autopilot>,
     /// The ground colliders beside the hatch.
@@ -123,23 +120,24 @@ fn settle(dock: &mut Dock, commands: &mut Commands, (entity, ship, placed, vis):
 /// Seats the player near a landed ship on the right mouse button, and on the same button puts the
 /// player back on the ground beside the hatch, with the motors stopped and the autopilot off.
 /// In a session the server gives the seat: the pilot seat, or the passenger seat of a ship that
-/// has a pilot.
+/// has a pilot. Out of `control`, while a screen covers the game or a text entry has the keys,
+/// it only applies what the server granted.
 pub fn board(
+    In(control): In<bool>,
     mut dock: Dock,
     mut commands: Commands,
     ship: Single<(Entity, &mut Ship, &mut Placed, &mut Visibility)>,
-    player: Single<&Transform, OnlyBody>,
-    mut eyes: Single<&mut Transform, OnlyEyes>,
+    (player, mut eyes): (
+        Single<&Transform, OnlyBody>,
+        Single<&mut Transform, OnlyEyes>,
+    ),
 ) {
     let (entity, mut ship, mut placed, mut vis) = ship.into_inner();
     let parts = (entity, &mut ship, &mut placed, &mut vis);
     if settle(&mut dock, &mut commands, parts) {
         return;
     }
-    let busy = dock
-        .computer
-        .as_deref()
-        .is_some_and(|state| *state.get() == Computer::Open);
+    let busy = !control;
     let docked = ship.landed && grounded(dock.skies.planet());
     let owned = dock
         .fleet
@@ -192,7 +190,7 @@ fn disembark(
 }
 
 /// Offers boarding to the player on foot: the `local` ship in reach once aimed at, else in a
-/// session the remote ship in reach, unless the board computer is open and the player `busy`. It
+/// session the remote ship in reach, unless a screen or a text entry has the keys and the player is `busy`. It
 /// seats the player at once out of a session, and asks the server for a seat in one. At a ship
 /// whose two seats are taken it only says so. The hatch reads near the local ship aimed at or not,
 /// and no spot to step out at is kept. `local` is true once the ship is aimed at or adrift.

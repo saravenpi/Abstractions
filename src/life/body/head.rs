@@ -7,6 +7,8 @@
 mod face;
 mod kin;
 mod mouth;
+mod profile;
+mod relief;
 mod shape;
 mod tune;
 
@@ -42,16 +44,28 @@ const STYLES: [(f32, f32, [f32; 3], [f32; 3]); 6] = [
 /// Adds a head of plain length `length` under `parent` at `socket`, hanging from level in the body
 /// frame as its kin carries it, with its eyes and mouth parts. Returns the index of the head.
 pub fn head(m: &mut Make, parent: u8, socket: Vec3, length: f32) -> u8 {
+    let drawn = Face::draw(m, length);
+    let carry = Quat::from_rotation_x(-m.kin.shape().carry);
+    hang(m, parent, (socket, carry), drawn)
+}
+
+/// Adds the head of extent `size` and face number `code` (`Face::draw`) under `parent` at
+/// `socket`, turned `pose` in the body frame, with its eyes and mouth parts. Returns the index of
+/// the head.
+pub fn hang(
+    m: &mut Make,
+    parent: u8,
+    (socket, pose): (Vec3, Quat),
+    (size, code): (Vec3, f32),
+) -> u8 {
     let (_, turn) = frame(&m.kit.body.parts, usize::from(parent));
-    let (size, code) = Face::draw(m, length);
-    let shape = m.kin.shape();
-    let solid = match shape.power >= BOXY {
+    let solid = match m.kin.shape().power >= BOXY {
         true => ShapeKind::Block,
         false => ShapeKind::Ball,
     };
     let part = piece(PartKind::Head, solid, size)
         .at(socket)
-        .turned(turn.inverse() * Quat::from_rotation_x(-shape.carry))
+        .turned(turn.inverse() * pose)
         .of(0, code);
     let index = m.kit.add(Some(parent), part);
     let skull = Skull::of(&m.kit.body.parts[usize::from(index)], m.guild);

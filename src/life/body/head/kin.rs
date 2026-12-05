@@ -81,8 +81,8 @@ impl Kin {
 /// The plain skull of each kin, in the order of [`Kin::ALL`]. Carnivores are broad across the
 /// cheekbones with a marked stop and a boxy snout (<https://en.wikipedia.org/wiki/Snout>); plant
 /// eaters have a long, deep muzzle on a head that hangs sloped from the neck (Cuyer,
-/// <https://www.gutenberg.org/files/38315/38315-h/38315-h.htm>, gives 45 degrees for a horse; a head
-/// here turns about its middle, not about its poll, so it hangs less); reptiles are flat and long
+/// <https://www.gutenberg.org/files/38315/38315-h/38315-h.htm>, gives 45 degrees for a horse; here
+/// the head also pitches with the end of its neck, `neck::spine`, so its carry is less); reptiles are flat and long
 /// with no stop and no ear.
 const SHAPES: [Shape; 15] = [
     Shape::of(

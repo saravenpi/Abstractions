@@ -4,9 +4,10 @@
 use bevy::math::Vec3;
 
 use super::super::FeatureKind;
-use super::super::head::{head, horns, jawed};
+use super::super::head::{horns, jawed};
 use super::super::make::Make;
-use super::super::trunk::{DROOP, neck, tail};
+use super::super::neck::neck;
+use super::super::trunk::{DROOP, tail};
 use super::LEG;
 use super::giants::has;
 use super::girdle::four;
@@ -23,13 +24,9 @@ pub(super) fn brute(m: &mut Make) {
     let (torso, extent) = four(m, trunk.part(extent), (leg, 0.085 * s * m.t.thick), &HEAVY);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.05 * extent.y, -0.44 * extent.z);
-    let (tip, link) = neck(
-        m,
-        torso,
-        (socket, Vec3::new(0.0, -0.1, -1.0)),
-        (1, 0.23 * s * m.t.append),
-    );
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[10] * extent.z);
+    let at = (socket, Vec3::new(0.0, -0.1, -1.0));
+    let head = HEADS[10] * extent.z;
+    let skull = neck(m, torso, at, (1, 0.23 * s * m.t.append), head);
     if !has(m, FeatureKind::Horn) && !jawed(m.guild) && m.chance(0.6) {
         horns(m, skull, Vec3::splat(0.34 * s), 1.2);
     }
@@ -47,13 +44,9 @@ pub(super) fn deer(m: &mut Make) {
     let (torso, extent) = four(m, trunk.part(extent), (leg, 0.04 * s * m.t.thick), &CURSOR);
     dress(m, torso, extent, trunk);
     let socket = Vec3::new(0.0, 0.3 * extent.y, -0.42 * extent.z);
-    let (tip, link) = neck(
-        m,
-        torso,
-        (socket, Vec3::new(0.0, 0.9, -0.7)),
-        (1, 0.32 * s * m.t.append),
-    );
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[12] * extent.z);
+    let at = (socket, Vec3::new(0.0, 0.9, -0.7));
+    let head = HEADS[12] * extent.z;
+    let skull = neck(m, torso, at, (1, 0.32 * s * m.t.append), head);
     if !has(m, FeatureKind::Horn) && !jawed(m.guild) && m.chance(0.6) {
         horns(m, skull, Vec3::splat(0.24 * s), 1.6);
     }

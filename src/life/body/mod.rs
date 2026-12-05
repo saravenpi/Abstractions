@@ -16,6 +16,7 @@ mod kit;
 mod leg;
 mod loft;
 mod make;
+mod neck;
 mod paint;
 mod piece;
 mod radial;

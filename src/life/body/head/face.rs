@@ -1,7 +1,8 @@
 //! The face of a head: the profile of its skull seen from the side and from above, as shares of the
 //! box of the head. A cranium sits high at the back, a muzzle is projected downwards and forwards
 //! from it, a stop steps the bridge of the nose up to the forehead, cheekbones flare behind the eye,
-//! and a lower jaw deepens from the chin to its angle under the hinge.
+//! and a lower jaw deepens from the chin to its angle under the hinge. The outlines are read in
+//! `profile`, the masses that model them past a plain wedge in `relief`.
 //!
 //! A face follows from the kin of the head, the diet, the size of the animal and the dice of the
 //! species. The head part carries it in the number it has where a taper keeps its tip: the kin in
@@ -13,15 +14,15 @@ use bevy::math::Vec3;
 
 use super::kin::Kin;
 use super::mouth::{beaked, jawed};
+use super::relief::Relief;
 use super::shape::Shape;
 use super::tune::{
-    BEAK_TIP, BEAKED, BROWSER_TIP, CHEEK_VARY, DROP, FACE_GROWTH, FACE_RANGE, FACE_SIZE,
-    GIRTH_VARY, GRAZER_TIP, HINGE, HINGE_LAST, HUNTER_TIP, JOWL, JOWLS, LIP, LIP_END, MASSETER,
-    MUZZLE_RANGE, MUZZLE_VARY, NAPE, NAPE_LOW, RISE, RISE_LAST, STOP, STOP_VARY, TIP_MOST,
+    BEAK_TIP, BEAKED, BROWSER_TIP, CHEEK_VARY, FACE_GROWTH, FACE_RANGE, FACE_SIZE, GIRTH_VARY,
+    GRAZER_TIP, HUNTER_TIP, JOWLS, MASSETER, MUZZLE_RANGE, MUZZLE_VARY, STOP_VARY, TIP_MOST,
     TIP_VARY,
 };
 use crate::life::Guild;
-use crate::life::body::fine::math::{ease, lerp};
+use crate::life::body::fine::math::lerp;
 use crate::life::body::make::Make;
 use crate::universe::hash::child;
 
@@ -40,13 +41,25 @@ pub struct Face {
     pub cheek: f32,
     /// Width and height of the head over those of its kin.
     pub girth: [f32; 2],
+    /// The masses that model the skull past its outline.
+    pub relief: Relief,
 }
 
 /// Returns the factor the dice of the head numbered `code` draw for `salt`, from `1 - spread` to
 /// `1 + spread`.
-fn vary(code: f32, salt: u64, spread: f32) -> f32 {
+pub(super) fn vary(code: f32, salt: u64, spread: f32) -> f32 {
     let roll = (child(u64::from(code.to_bits()), salt) >> 40) as f32 / (1u64 << 24) as f32;
     1.0 + spread * (2.0 * roll - 1.0)
+}
+
+/// Returns how much wider than its kin's the tip of the muzzle of a species that eats as `guild` is.
+fn broad(guild: Guild) -> f32 {
+    match guild {
+        Guild::Grazer => GRAZER_TIP,
+        Guild::Browser => BROWSER_TIP,
+        Guild::Hunter | Guild::Ambusher => HUNTER_TIP,
+        _ => 1.0,
+    }
 }
 
 impl Face {
@@ -83,13 +96,7 @@ impl Face {
             true => BEAK_TIP,
             false => shape.tip,
         };
-        let broad = match guild {
-            Guild::Grazer => GRAZER_TIP,
-            Guild::Browser => BROWSER_TIP,
-            Guild::Hunter | Guild::Ambusher => HUNTER_TIP,
-            _ => 1.0,
-        };
-        let wide = tip[0] * broad * vary(code, 1, TIP_VARY);
+        let wide = tip[0] * broad(guild) * vary(code, 1, TIP_VARY);
         let cheek = shape.cheek + vary(code, 4, CHEEK_VARY) - 1.0 + MASSETER * hunts;
         Self {
             shape,
@@ -104,53 +111,7 @@ impl Face {
                 vary(code, 5, GIRTH_VARY) * lerp(1.0, JOWLS, hunts),
                 vary(code, 6, GIRTH_VARY),
             ],
+            relief: Relief::read(code, guild, &shape),
         }
-    }
-
-    /// Returns the share along the head at which the lower jaw hinges, behind the eye: there the
-    /// jaw is deepest and the cheekbones widest.
-    pub fn hinge(&self) -> f32 {
-        (self.muzzle + HINGE).min(HINGE_LAST)
-    }
-
-    /// Returns the height of the upper outline of the head at the share `t` of its length: the
-    /// bridge of the nose, the stop, the forehead and the crown.
-    pub fn crown(&self, t: f32) -> f32 {
-        let reach = (self.muzzle + RISE).min(RISE_LAST);
-        let nose = DROP + self.tip[1];
-        let line = lerp(nose, 1.0, (t / reach).clamp(0.0, 1.0));
-        let dip = match t < self.muzzle {
-            true => (t / self.muzzle).max(0.0).powf(1.5),
-            false => 1.0 - ease((t - self.muzzle) / (reach - self.muzzle)),
-        };
-        line - self.stop * STOP * (1.0 - nose) * dip
-    }
-
-    /// Returns the height of the lower outline of the head at the share `t` of its length: the
-    /// chin, the jaw down to its angle under the hinge, and the throat behind it.
-    pub fn chin(&self, t: f32) -> f32 {
-        let (angle, nose) = (self.hinge(), DROP - self.tip[1]);
-        match t < angle {
-            true => lerp(nose, -1.0, (t / angle).max(0.0).powf(JOWL)),
-            false => lerp(-1.0, NAPE_LOW, ease((t - angle) / (1.0 - angle))),
-        }
-    }
-
-    /// Returns the height of the mouth line at the share `t` of the length of the head: from under
-    /// the nose back to under the hinge of the jaw.
-    pub fn lips(&self, t: f32) -> f32 {
-        let from = DROP - LIP * self.tip[1];
-        lerp(from, LIP_END, (t / self.hinge()).clamp(0.0, 1.0))
-    }
-
-    /// Returns the half width of the head at the share `t` of its length, over its half extent: the
-    /// tip of the muzzle, the flare of the cheekbones and the narrower nape.
-    pub fn wide(&self, t: f32) -> f32 {
-        let arch = self.hinge();
-        let from = 0.5 * self.muzzle;
-        let wedge = (t / arch).clamp(0.0, 1.0);
-        let grown = lerp(wedge, ease((t - from) / (arch - from)), self.cheek);
-        let back = 1.0 - NAPE * ease((t - arch) / (1.0 - arch));
-        lerp(self.tip[0], 1.0, grown) * back
     }
 }

@@ -130,9 +130,9 @@ fn aiming(act: Act) -> bool {
 }
 
 /// Returns the point a strike of `held` in `act` aims at, in the frame of the body placed at
-/// `placed`: for a javelin drawn back, the animal `under` the crosshair or else the point the
-/// crosshair ray from `ray` meets on the drawn `land`; for any other blow, `point`, never into the
-/// ground.
+/// `placed`: for a javelin drawn back, the animal `under` the crosshair unless the drawn `land`
+/// meets the crosshair ray from `ray` before it, else the point the ray meets on the land; for any
+/// other blow, `point`, never into the ground.
 fn aimed(
     (held, act): (&Held, Act),
     placed: &GlobalTransform,
@@ -145,7 +145,13 @@ fn aimed(
             .as_deref()
             .zip(solid.as_ref())
             .map(|(anchor, solid)| Planet::new(anchor, solid.solid(), chunks.as_deref()));
-        let thrown = under.unwrap_or_else(|| far(ground.as_ref(), ray, None));
+        let open = |at: &Vec3| {
+            let metres = at.distance(ray.0);
+            far(ground.as_ref(), ray, Some(metres)).distance(ray.0) + 0.01 >= metres
+        };
+        let thrown = under
+            .filter(open)
+            .unwrap_or_else(|| far(ground.as_ref(), ray, None));
         return to_body.transform_point3(thrown);
     }
     let local = to_body.transform_point3(point);

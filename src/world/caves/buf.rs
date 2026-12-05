@@ -39,6 +39,11 @@ impl ShellBuf {
         }
     }
 
+    /// Returns the triangle mesh of the faces pushed so far, with no drawn mesh: the rock a ray finds.
+    pub fn solid(&self) -> Collider {
+        Collider::trimesh(self.positions.clone(), self.triangles.clone())
+    }
+
     /// Returns the triangles pushed so far.
     #[cfg(test)]
     pub fn triangles(&self) -> &[[u32; 3]] {

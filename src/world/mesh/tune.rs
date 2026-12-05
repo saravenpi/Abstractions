@@ -14,13 +14,29 @@ pub const FINE: f32 = 2.0;
 /// already holds, which costs no height sample.
 pub const COARSE: f32 = 125.0;
 
-/// Levels above the leaves from which a coarse node has half and a quarter of the cells per side.
-/// A node of the quadtree lies 2 to 4.8 of its widths from the eye, so a cell of 32 per side
-/// covers 2 to 4 pixels of the 360 rows of the game image whatever the level. Four levels up a
-/// node is about 1 km wide and 2 km away or more, where the air has taken a third of its colour,
-/// and gets 16 cells of 3.6 to 9 pixels; seven levels up, 16 km away or more, the air has taken
-/// nine tenths, and it gets 8. Unit: quadtree levels.
-pub const SPARSE_LEVELS: (u8, u8) = (4, 7);
+/// Most pixels of height error a coarse node may show: the cell count of a node is chosen so the
+/// ground it misses between its vertices stays under this on the screen. Unit: pixels.
+pub const PIXEL_ERROR: f32 = 1.0;
+
+/// Rows of the image the pixel error is counted on. Unit: pixels.
+pub const ROWS: f32 = 720.0;
+
+/// The vertical field of view of the game camera, its default of 75 degrees. Unit: radians.
+pub const FIELD: f32 = 1.309;
+
+/// The nearest a coarse node comes to the eye before the quadtree splits it, the `SPLIT` of
+/// `globe::quadtree`. Unit: node widths.
+pub const NEAREST: f32 = 2.0;
+
+/// How far a straight cell misses the ground under it, for a cell one metre wide: the error of a cell
+/// grows with its width, as the slopes of hills and ranges keep their steepness at every scale up to
+/// the planet. At 0.12, about 2 m under a 16 m cell and 120 m under a 1 km one, every coarse level
+/// needs 32 cells per side for one pixel. Unit: metres of height per metre of cell width.
+pub const ROUGHNESS: f32 = 0.12;
+
+/// Narrowest cell of a coarse node: the 8 m grid of a far detail chunk, which the leaves and the two
+/// levels over them share. Unit: metres.
+pub const NODE_CELL: f32 = 8.0;
 
 /// Metres the skirts of a coarse node hang below the deepest gap a coarser neighbour can leave,
 /// for the sag of its triangles and the rounding of the heights. Unit: metres.

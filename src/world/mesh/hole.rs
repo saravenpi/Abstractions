@@ -3,12 +3,15 @@
 
 use bevy::prelude::*;
 
+use super::fill::fill_to;
+use super::frame::Frame;
+use super::normals::{Dug, normals};
+use super::paint::site;
+use super::smooth::SmoothMesh;
 use super::style::Style;
-use super::tris::fill_to;
-use super::{GRID_POINTS, Lod, Span, cover, dithered, patch_above, wrap};
+use super::{GRID_POINTS, Lod, Patch, Span, cover, patch_above, wrap};
 use crate::world::caves::plan::portal_in_chunk;
 use crate::world::lands::Verdure;
-use crate::world::shapes::FlatMesh;
 use crate::world::vox::cuts_cell;
 use crate::world::{CHUNK_SIZE, Terrain};
 
@@ -29,23 +32,35 @@ fn holes(
     }
 }
 
-/// Builds the flat mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a
-/// per-triangle biome dither, leaving out at the finest level the cells of a cave mouth and of footprint
-/// `foot`, and returns it with the colours of the two triangles of every cell, cell `(i, j)` at
-/// `i * cells + j`, those left out included.
+/// Returns the vertices of chunk `coord` at `heights`, the grid of `span` drawn in `style`, and their
+/// smooth normals, which read the ground one step past the edges less what `dug` took out there.
+fn shaped(
+    terrain: &Terrain,
+    (coord, heights): (IVec2, &[Vec<f32>]),
+    (span, style): (&Span, &Style),
+    dug: Option<Dug>,
+) -> (Patch, Vec<Vec3>) {
+    let patch = patch_above(terrain, coord, heights, style.floor);
+    let frame = Frame::at(terrain, span.center());
+    let lit = normals(span, &patch, &frame, (style.floor, dug));
+    (patch, lit)
+}
+
+/// Builds the smooth mesh of chunk `coord` from `heights` sampled at the stride of `lod`, leaving out at
+/// the finest level the cells of a cave mouth and of footprint `foot`. Its normals read the ground one
+/// step past its edges less what `dug` took out there, so they match the dug neighbour on that side.
 fn drawn(
     terrain: &Terrain,
     coord: IVec2,
     heights: &[Vec<f32>],
     lod: Lod,
-    foot: u64,
-) -> (FlatMesh, Vec<[[f32; 4]; 2]>) {
+    (foot, dug): (u64, Option<Dug>),
+) -> SmoothMesh {
     let span = Span::leaf(terrain, coord, (GRID_POINTS - 1) / lod.stride());
     let lands = terrain.globe().lands();
     let style = Style::chunk(lod, span.step(), lands);
     let style = style.grown(span.step(), Verdure::of(terrain, span.center()));
-    let patch = patch_above(terrain, coord, heights, style.floor);
-    let mut mesh = FlatMesh::default();
+    let (patch, lit) = shaped(terrain, (coord, heights), (&span, &style), dug);
     let (carpet, spread) = cover::of(terrain, coord, &span, lod);
     let chart = &span;
     let turf = carpet.as_ref().map(|carpet| {
@@ -61,23 +76,27 @@ fn drawn(
     let read = |w: Vec2| cover::at((&carpet, &spread), w);
     let thick = (carpet.is_some() || spread.is_some()).then_some(&read as &dyn Fn(Vec2) -> f32);
     let holed = holes(terrain, coord, lod, (span.step(), foot));
-    let colours = fill_to(&mut mesh, (&patch, None), (style, turf), &|i, j| {
-        let mut cell = dithered(terrain, &span, (i, j), thick);
-        cell.hole = [holed(i, j); 2];
-        cell
-    });
-    (mesh, colours)
+    let site_at = |i: usize, j: usize| site(terrain, &span, (i, j), thick);
+    let mut mesh = SmoothMesh::default();
+    fill_to(
+        &mut mesh,
+        (&patch, &lit, None),
+        (style, turf),
+        (&site_at, &holed),
+    );
+    mesh
 }
 
-/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle
-/// biome dither, leaving out at the finest level the cells of a cave mouth and of footprint `foot`.
-/// Every level but the finest draws a flat sea over the sea bed, like a coarse node, see [`Style::chunk`].
+/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, leaving out at the
+/// finest level the cells of a cave mouth and of footprint `foot`, with normals that read the ground
+/// past its edges less the digs `dug` gives, when given. Every level but the finest draws a flat sea
+/// over the sea bed, like a coarse node, see [`Style::chunk`].
 pub fn chunk_mesh_cut(
     terrain: &Terrain,
     coord: IVec2,
     heights: &[Vec<f32>],
     lod: Lod,
-    foot: u64,
+    (foot, dug): (u64, Option<Dug>),
 ) -> Mesh {
-    drawn(terrain, coord, heights, lod, foot).0.into_mesh()
+    drawn(terrain, coord, heights, lod, (foot, dug)).into_mesh()
 }

@@ -4,7 +4,7 @@ import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main
 @if(VISIBILITY_RANGE_DITHER)
 import bevy_pbr::render::pbr_functions::visibility_range_dither;
 import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-@if(VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX)
+@if(VERTEX_COLORS && VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX)
 import bevy_pbr::render::mesh_functions::get_tag;
 import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, relit_under};
 import package::render::season::{look_at, season_from, tinted};
@@ -16,7 +16,7 @@ import package::world::sea::offing::{offing_from, offing_key, is_offing, open_se
 @group(constants::MATERIAL_BIND_GROUP) @binding(102) var season_map: texture_2d<f32>;
 
 // The flat sea of a terrain mesh is drawn as the open sea, the look the near sea ends in, see
-// `offing.wesl`: a triangle that reads the texel of the sea, under the sea level.
+// `offing.wesl`: a fragment whose three vertices all lie on the flat sea.
 
 // How far the normal of a fully turfed triangle leans to the local up: a carpet of blades catches
 // the light as level ground does, whatever the facet under it.
@@ -25,20 +25,57 @@ const SOFT: f32 = 0.6;
 // Steps of the morph factor that the tag of a morphing mesh holds: the `STEPS` of `chunks/morph.rs`.
 const MORPH_STEPS: f32 = 255.0;
 
-// A coarse node that morphs to the shape of its parent has a morph target, which moves its vertices
-// and turns its normals in the vertex stage of every pass, and its second uv set points at the texel
-// of the colour of the parent, not at turf. The colour follows by the same factor here.
-//
-// Returns the linear colour of the texel of the colour lookup at `uv`, without the texture: 32 levels
-// of red along 32 tiles of blue, by 32 levels of green, each stored as 8-bit sRGB, as `colormap.rs`
-// lays them out.
-fn lookup(uv: vec2<f32>) -> vec3<f32> {
-    let column = u32(uv.x * 1024.0);
-    let level = vec3<f32>(f32(column % 32u), floor(uv.y * 32.0), f32(column / 32u));
-    let stored = round(level * 255.0 / 31.0) / 255.0;
-    let low = stored / 12.92;
-    let high = pow((stored + 0.055) / 1.055, vec3<f32>(2.4));
-    return select(high, low, stored <= vec3<f32>(0.04045));
+// What the alpha of a terrain vertex colour starts from, the `TERRAIN` of `mesh/smooth.rs`: from it on
+// land to it plus 1 on the flat sea. Props drawn with this material keep their alpha at 1 or under.
+const TERRAIN: f32 = 2.0;
+
+// A terrain vertex carries its linear colour in the vertex colour, not through the colour lookup, so
+// the rasteriser blends it across the triangle. A turfed chunk has how thick its turf grows in the
+// first uv `x` and the wrapped turf position in the second uv set. A coarse node that morphs to the
+// shape of its parent has a morph target, which moves its vertices and turns their normals in the
+// vertex stage of every pass, and the colour of the parent at each vertex: red and green in the first
+// uv set, blue and the sea share in the second. The colour follows by the same factor here.
+struct Ground {
+    // Linear colour of the ground.
+    colour: vec3<f32>,
+    // Share of the flat sea, 1 where all three vertices lie on it.
+    sea: f32,
+    // How thick the turf grows, 0 to 1.
+    thick: f32,
+    // Wrapped chart position of the turf.
+    spot: vec2<f32>,
+    // True on a terrain mesh.
+    terrain: bool,
+}
+
+// Returns what the vertex stage hands over of the ground: on a terrain mesh its colour, sea and turf,
+// and on any other mesh the turf of the second uv set as `turf.wesl` reads it.
+fn ground_of(in: VertexOutput) -> Ground {
+    var ground: Ground;
+    ground.terrain = false;
+    ground.thick = 0.0;
+    @if(VERTEX_UVS_B && !MORPH_TARGETS) {
+        ground.thick = cover(turf, in.uv_b);
+        ground.spot = spot(in.uv_b);
+    }
+    @if(VERTEX_COLORS) {
+        if (in.color.a > TERRAIN - 0.5) {
+            ground.terrain = true;
+            ground.colour = in.color.rgb;
+            ground.sea = in.color.a - TERRAIN;
+            ground.thick = 0.0;
+            @if(VERTEX_UVS_A && VERTEX_UVS_B && !MORPH_TARGETS) {
+                ground.thick = clamp(in.uv.x, 0.0, 1.0) * turf.low.a;
+                ground.spot = in.uv_b;
+            }
+            @if(VERTEX_UVS_A && VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX) {
+                let share = f32(get_tag(in.instance_index) & 255u) / MORPH_STEPS;
+                ground.colour = mix(in.color.rgb, vec3<f32>(in.uv, in.uv_b.x), share);
+                ground.sea = mix(ground.sea, in.uv_b.y, share);
+            }
+        }
+    }
+    return ground;
 }
 
 @fragment
@@ -53,23 +90,20 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
         pbr_input.material.base_color
     );
     let place = place_from(place_map);
-    @if(VERTEX_UVS_B && MORPH_TARGETS && VERTEX_OUTPUT_INSTANCE_INDEX) {
-        let share = f32(get_tag(in.instance_index) & 255u) / MORPH_STEPS;
-        let base = pbr_input.material.base_color;
-        pbr_input.material.base_color = vec4<f32>(mix(base.rgb, lookup(in.uv_b), share), base.a);
+    let ground = ground_of(in);
+    if (ground.terrain) {
+        pbr_input.material.base_color = vec4<f32>(ground.colour, 1.0);
     }
-    @if(VERTEX_UVS_B && !MORPH_TARGETS) {
-        let thick = cover(turf, in.uv_b);
-        if (thick > 0.0) {
-            let base = pbr_input.material.base_color;
-            let mean = 0.5 * (turf.low.rgb + turf.high.rgb);
-            let grass = carpet(turf, spot(in.uv_b)) - mean;
-            let sway = 1.0 + SHEEN * gust(place_map, spot(in.uv_b)) * thick;
-            pbr_input.material.base_color = vec4<f32>(max(base.rgb + grass * thick, vec3<f32>(0.0)) * sway, base.a);
-            let rise = in.world_position.xyz - place.centre.xyz;
-            let up = select(pbr_input.N, normalize(rise), place.centre.w > 0.0);
-            pbr_input.N = normalize(mix(pbr_input.N, up, SOFT * thick));
-        }
+    let thick = ground.thick;
+    if (thick > 0.0) {
+        let base = pbr_input.material.base_color;
+        let mean = 0.5 * (turf.low.rgb + turf.high.rgb);
+        let grass = carpet(turf, ground.spot) - mean;
+        let sway = 1.0 + SHEEN * gust(place_map, ground.spot) * thick;
+        pbr_input.material.base_color = vec4<f32>(max(base.rgb + grass * thick, vec3<f32>(0.0)) * sway, base.a);
+        let rise = in.world_position.xyz - place.centre.xyz;
+        let up = select(pbr_input.N, normalize(rise), place.centre.w > 0.0);
+        pbr_input.N = normalize(mix(pbr_input.N, up, SOFT * thick));
     }
     let season = season_from(season_map);
     if (season.axis.w > 0.0 && place.centre.w > 0.0) {
@@ -81,12 +115,18 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
     var out: FragmentOutput;
     let cloud = cloud_shade(place_map, place, in.world_position.xyz);
     out.color = relit_under(pbr_input, apply_pbr_lighting(pbr_input), place, cloud);
+    var offing_uv = vec2<f32>(-1.0);
     @if(VERTEX_UVS_A) {
-        if (is_offing(offing_key(place_map), place, in.uv, in.world_position.xyz)) {
-            let sea_up = normalize(in.world_position.xyz - place.centre.xyz);
-            let sea = open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V);
-            out.color = vec4<f32>(sea, out.color.a);
-        }
+        offing_uv = in.uv;
+    }
+    let key = offing_key(place_map);
+    if (ground.terrain) {
+        offing_uv = select(vec2<f32>(-1.0), key.xy, ground.sea > 0.99);
+    }
+    if (is_offing(key, place, offing_uv, in.world_position.xyz)) {
+        let sea_up = normalize(in.world_position.xyz - place.centre.xyz);
+        let sea = open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V);
+        out.color = vec4<f32>(sea, out.color.a);
     }
     if ((pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) != 0u) {
         out.color = aerial(out.color, in.world_position.xyz, place);

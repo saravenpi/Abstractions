@@ -9,9 +9,9 @@ use bevy::prelude::*;
 use super::frame::Frame;
 use super::morph::{Morph, Relief};
 use super::node::{cells_of, fill_morphing, node_cells, node_frame};
+use super::smooth::SmoothMesh;
 use crate::world::Terrain;
 use crate::world::globe::ChunkId;
-use crate::world::shapes::FlatMesh;
 
 /// Returns the shape node `id`, cut into `n` cells per side and stored in `frame`, takes on its
 /// parent: the quarter over it of `over`, the relief its parent drew. Nothing for a node whose
@@ -22,17 +22,18 @@ fn shape(over: &Relief, (id, n): (ChunkId, usize), frame: &Frame) -> Option<Morp
         return None;
     }
     let first = [id.x, id.y].map(|c| (c & 1) as usize * cells);
-    let grid = |side: usize| (0..side).flat_map(move |a| (0..side).map(move |b| (a, b)));
-    let point = |(a, b): (usize, usize)| {
-        let own = over.points[(first[0] + a) * (over.cells + 1) + first[1] + b];
-        frame.local(over.frame.origin + over.frame.rot * own.as_dvec3())
-    };
-    let colour = |(a, b): (usize, usize)| over.colours[(first[0] + a) * over.cells + first[1] + b];
+    let grid = (0..=cells).flat_map(move |a| (0..=cells).map(move |b| (a, b)));
+    let index = |(a, b): (usize, usize)| (first[0] + a) * (over.cells + 1) + first[1] + b;
+    let point =
+        |k: usize| frame.local(over.frame.origin + over.frame.rot * over.points[k].as_dvec3());
+    let normal = |k: usize| frame.turn(over.frame.rot * over.normals[k].as_dvec3());
+    let picked: Vec<usize> = grid.map(index).collect();
     Some(Morph {
         ratio: n / cells,
         cells,
-        points: grid(cells + 1).map(point).collect(),
-        colours: grid(cells).map(colour).collect(),
+        points: picked.iter().map(|k| point(*k)).collect(),
+        normals: picked.iter().map(|k| normal(*k)).collect(),
+        colours: picked.iter().map(|k| over.colours[*k]).collect(),
     })
 }
 
@@ -53,7 +54,7 @@ pub fn morphing_mesh(
     over: Option<&Relief>,
     id: ChunkId,
 ) -> (Mesh, Option<Relief>) {
-    let mut mesh = FlatMesh::default();
+    let mut mesh = SmoothMesh::default();
     let frame = node_frame(terrain, id);
     let node = (id, cells_of(terrain, id));
     let morph = over.and_then(|over| shape(over, node, &frame));

@@ -77,6 +77,12 @@ impl Span {
         self.origin + Vec2::new((i as f32 + shift) * step, (j as f32 + shift) * step)
     }
 
+    /// Returns the chart position of vertex `(i, j)`, which may lie outside the span.
+    pub fn chart_at(&self, i: i64, j: i64) -> Vec2 {
+        let step = self.step();
+        self.origin + Vec2::new(i as f32 * step, j as f32 * step)
+    }
+
     /// Returns the chart position of the middle of the span.
     pub fn center(&self) -> Vec2 {
         self.origin + Vec2::splat(self.size * 0.5)

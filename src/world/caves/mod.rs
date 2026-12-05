@@ -17,6 +17,7 @@ mod lights;
 mod mesh;
 mod minerals;
 pub mod mouth;
+pub mod node;
 mod ore;
 pub mod plan;
 pub mod props;
@@ -102,10 +103,8 @@ pub struct ActiveCaves {
     scanned: Option<DVec3>,
     /// Shared subterranean rock material using vertex colours.
     shell_mat: Option<Handle<StandardMaterial>>,
-    /// Shared mineral ore material using vertex colours.
-    mineral_mat: Option<Handle<StandardMaterial>>,
-    /// Glowing material of the crystals of each mineral, made once.
-    glows: HashMap<Mineral, Handle<StandardMaterial>>,
+    /// Material of the nodes of each mineral, made once.
+    nodes: HashMap<Mineral, Handle<StandardMaterial>>,
 }
 
 /// Clears active cave tracking when returning to the title screen: the caves still building are
@@ -117,7 +116,12 @@ fn clear_caves(mut active: ResMut<ActiveCaves>) {
     active.scanned = None;
 }
 
-/// Hands the cave materials, rock, mineral and flora, and the vertex layout of every cave mesh to
+/// Puts the grey ramp of the mineral nodes in the image store, once.
+fn keep_ramp(mut images: ResMut<Assets<Image>>) {
+    let _ = images.insert(&props::RAMP, node::ramp());
+}
+
+/// Hands the cave materials, rock, mineral and flora, and the vertex layouts of the cave meshes to
 /// the pipeline warm-up, so the first cave the player looks into compiles nothing.
 fn warm(
     mut warm: ResMut<Warm>,
@@ -125,12 +129,13 @@ fn warm(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let (shell, mineral) = props::shared_materials(&mut active, &mut materials);
+    let shell = props::shell_material(&mut active, &mut materials);
+    let lit = props::node_material(&mut active, &mut materials, Mineral::Quartz);
     let mesh = meshes.add(speck());
     let glow = materials.add(props::glow_material(LinearRgba::WHITE));
     warm.add(mesh.clone(), shell);
-    warm.add(mesh.clone(), mineral);
     warm.add(mesh, glow);
+    warm.add(meshes.add(node::build_node_mesh(Mineral::Quartz, 0)), lit);
 }
 
 /// Registers procedural cave streaming, building, lighting and mineral syncing.
@@ -143,7 +148,10 @@ pub fn plugin(app: &mut App) {
         .run_if(resource_exists::<Assets<StandardMaterial>>);
     app.init_resource::<ActiveCaves>()
         .add_systems(OnEnter(Screen::Title), clear_caves)
-        .add_systems(Startup, warmed)
+        .add_systems(
+            Startup,
+            (warmed, keep_ramp.run_if(resource_exists::<Assets<Image>>)),
+        )
         .add_systems(
             Update,
             (

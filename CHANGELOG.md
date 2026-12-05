@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Crystals and ore in caves and in dug walls show their facets. A crystal glowed so strongly that it was one flat colour with no light or shade on it, and every ore lump was the same flat grey. Each face now catches the light of the cave and the lamp, and a crystal glows face by face, brighter on one side and darker towards the wall. Ore lumps show the colour of their mineral.
 - A crater dug by one player has the same place for every player: its direction is rounded to what the network carries before it is pressed. A host no longer digs each of its own craters twice when it opens its world to LAN, and a player who joins keeps the craters the server sent while the world loads.
 - Everything that stands on the ground stands on the floor of a dug hole, not on the ground before it was dug. The camera no longer slips under the floor of a pit. Animals walk down into a pit and lie in it when they die. A javelin lands on the floor of a hole, and a robot that wakes over a hole wakes on its floor.
 

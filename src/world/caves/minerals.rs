@@ -11,9 +11,10 @@ use bevy::prelude::*;
 use super::ActiveCaves;
 use super::buf::ShellBuf;
 use super::kind::CaveKind;
+use super::node::build_node_mesh;
 use super::ore::Ores;
 use super::plan::CavePlan;
-use super::props::{build_node_mesh, node_material};
+use super::props::node_material;
 use super::ring::RING_SIDES;
 use super::station::SUB;
 use super::tube::{Tube, inward};
@@ -106,7 +107,7 @@ fn rock_of(node: &NodeBuilt, left: f32, scale: f32) -> Rock {
 }
 
 /// Spawns the mineral `nodes` of a cave as children of `root`, each shrunk to what `taken` says is
-/// left of it, and none that was quarried away. Crystals take a glowing material of their tone.
+/// left of it, and none that was quarried away. Each takes the lit material of its mineral.
 pub fn spawn_cave_minerals(
     commands: &mut Commands,
     nodes: Vec<NodeBuilt>,

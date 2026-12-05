@@ -123,14 +123,17 @@ pub fn ore_sparks(full: bool) -> Spray {
     }
 }
 
+/// The anchor of render space, the clock and the settings a glint reads.
+type Glint<'w> = (
+    Option<Res<'w, Anchor>>,
+    Res<'w, Time>,
+    Option<Res<'w, Persistent<Settings>>>,
+);
+
 /// Throws sparks off every blow on stone of a mineral of tier [`SPARK_TIER`] or more.
 pub fn glint(
     mut hewn: MessageReader<Hewn>,
-    (anchor, time, settings): (
-        Option<Res<Anchor>>,
-        Res<Time>,
-        Option<Res<Persistent<Settings>>>,
-    ),
+    (anchor, time, settings): Glint,
     mut flings: MessageWriter<Fling>,
 ) {
     let full = settings.is_none_or(|s| s.gameplay.flashes.covers());

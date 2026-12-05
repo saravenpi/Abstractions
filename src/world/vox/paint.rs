@@ -110,17 +110,17 @@ fn bared(
     point(key, (globe.leaf_level(), globe.radius()), cells)
 }
 
+/// The heights a leaf chunk draws, at metres from its low corner, and the crater depth at each 2 m
+/// vertex, as a region is painted from them.
+type Ground<'a> = (&'a dyn Fn(f32, f32) -> f32, &'a dyn Fn(usize, usize) -> f32);
+
 /// Paints region `key` of `globe` from the heights its leaf chunk draws, `land`, at metres from its low
 /// corner, and the crater depth at each 2 m vertex, `dug`. Each 2 m cell takes one colour for its two
 /// triangles, each tinted by the craters and by the vein they lay bare as a chunk tints it.
 ///
 /// The colours are not read through the chunk mesher: its per-triangle colours fell one step of the
 /// colour lookup away from what the chunks draw on open ground, which showed as scattered triangles.
-pub fn paint(
-    globe: &Arc<Globe>,
-    key: RegionKey,
-    (land, dug): (&dyn Fn(f32, f32) -> f32, &dyn Fn(usize, usize) -> f32),
-) -> Paint {
+pub fn paint(globe: &Arc<Globe>, key: RegionKey, (land, dug): Ground) -> Paint {
     let cells = (0..CELLS).flat_map(|i| (0..CELLS).map(move |j| (i, j)));
     let vein = Vein::new(globe.record(), globe.seed());
     let tinted_pair = |(i, j): (usize, usize)| {

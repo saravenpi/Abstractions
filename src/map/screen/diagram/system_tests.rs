@@ -95,7 +95,7 @@ fn discs_are_sized_by_class() {
     assert_eq!(disc(body(0, 0), Some(&world), true), PLANET);
     assert_eq!(solid(Some(2.0e6)), SMALL);
     assert_eq!(solid(Some(2.0e7)), LARGE);
-    assert!(SMALL < PLANET && PLANET < LARGE && LARGE < GIANT);
+    const { assert!(SMALL < PLANET && PLANET < LARGE && LARGE < GIANT) };
     world.record.class = PlanetClass::GasGiant;
     assert_eq!(disc(body(0, 0), Some(&world), true), GIANT);
     assert_eq!(disc(body(0, 0), None, true), PLANET);

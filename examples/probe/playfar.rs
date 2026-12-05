@@ -13,7 +13,7 @@ fn shoot(world: &mut World, play: &mut Play, frame: u32, name: &str) {
 /// scroll the facts of the detail panel down.
 fn page_down(world: &mut World, held: u32) {
     if (10..42).contains(&held) && held % 4 < 2 {
-        key(world, KeyCode::PageDown, held % 4 == 0);
+        key(world, KeyCode::PageDown, held.is_multiple_of(4));
     }
 }
 

@@ -80,15 +80,18 @@ type Quad<'w, 's> = Single<
     (With<Drawn>, Without<GameCamera>),
 >;
 
+/// The eye, the robots it looks past and the physics world a crack is laid with.
+type Sight<'w, 's> = (
+    Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
+    Query<'w, 's, (), With<Player>>,
+    SpatialQuery<'w, 's>,
+);
+
 /// Lays the crack on the surface where the last blow landed, grown to its stage, or hides it once no
 /// crack is under way.
 fn show(
     (crack, anchor): (Res<Crack>, Option<Res<Anchor>>),
-    (eye, robots, space): (
-        Query<&GlobalTransform, With<GameCamera>>,
-        Query<(), With<Player>>,
-        SpatialQuery,
-    ),
+    (eye, robots, space): Sight,
     quad: Quad,
     mut materials: ResMut<Assets<CrackMaterial>>,
 ) {

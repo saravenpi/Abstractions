@@ -141,7 +141,7 @@ pub fn land(mut lit: ResMut<Lit>, mut kit: Kit, mut recut: MessageWriter<Recut>)
                     }
                 }
                 recut.write(Recut(key.id(live.site.level)));
-                lit.regions.insert(key, live);
+                lit.regions.insert(key, *live);
             }
             Ok(Landed::Mesh(key, applied, shapes)) => {
                 let Some(shown) = lit.shown.get_mut(&key) else {

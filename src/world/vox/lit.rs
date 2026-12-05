@@ -35,7 +35,7 @@ pub enum Job {
 /// What a finished job gave.
 pub enum Landed {
     /// A region brought to life.
-    Warm(RegionKey, Live, Shapes),
+    Warm(RegionKey, Box<Live>, Shapes),
     /// Bricks meshed again, from the log when it held this many ops.
     Mesh(RegionKey, usize, Shapes),
 }
@@ -51,9 +51,8 @@ impl Job {
     /// Returns what the job gave once it is done, else the job again.
     pub fn poll(mut self) -> Result<Landed, Job> {
         let landed = match &mut self {
-            Job::Warm(key, task) => {
-                block_on(poll_once(task)).map(|(live, shapes)| Landed::Warm(*key, live, shapes))
-            }
+            Job::Warm(key, task) => block_on(poll_once(task))
+                .map(|(live, shapes)| Landed::Warm(*key, Box::new(live), shapes)),
             Job::Mesh(key, applied, task) => {
                 block_on(poll_once(task)).map(|shapes| Landed::Mesh(*key, *applied, shapes))
             }

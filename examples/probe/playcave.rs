@@ -360,7 +360,7 @@ fn bracket(world: &mut World) {
             "PROBE_CAVE_LIFT"
         });
         if let Some(mut material) = materials.get_mut(&look) {
-            material.emissive = material.emissive * by;
+            material.emissive *= by;
         }
     }
 }

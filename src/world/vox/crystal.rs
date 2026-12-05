@@ -98,7 +98,7 @@ pub fn crystals(seed: u64, key: RegionKey, outcrops: &[Outcrop]) -> Vec<Crystal>
     let grown = |outcrop: &Outcrop| {
         let id = id_of(seed, key, outcrop.cell);
         let scale = CRYSTAL_SCALE.0 + Rng::new(id.0).unit() as f32 * CRYSTAL_SCALE.1;
-        (id.0 % CRYSTAL_ODDS == 0).then_some(Crystal {
+        id.0.is_multiple_of(CRYSTAL_ODDS).then_some(Crystal {
             id,
             at: outcrop.at - outcrop.out * CRYSTAL_SINK,
             out: outcrop.out,

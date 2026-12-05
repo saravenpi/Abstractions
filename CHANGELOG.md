@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A piece broken off a rock or an ore node is laid on the ground as a heap of its stone beside the break, and you take it by walking over it. With a full pack the heap waits for you. The pick winds up longer and strikes shorter.
 - The largest animal of a planet can be killed in a fight of minutes. Its health grows with the square root of its mass: 29.5, 49.2 and 67.8 kJ at 18, 50 and 95 tonnes, where it had 116, 251 and 406 kJ. A rifle that lands every copper round takes about 2, 3 and 4 minutes, where it took 7, 16 and 25. Poison and fire drain a share of that health, so a slot of fire rounds burns a quarter to two fifths of it. Every other animal is unchanged.
 - The largest animal of a planet leaves three units of each of its five rare minerals, where it left one: enough wolframite, corundum, osmium, moissanite and lonsdaleite for one tool of each. The toast of the kill reads "Slain" with the name of the animal and plays the sound of good news; it used to play the sound of a refusal.
+- A field patch (U) is a decision in a fight. A plate patch takes four units of hard stone or bone, 1 kg, where it took one unit. A joint still takes one unit of hide or resin. A patch sets for 3 seconds before the next one goes on: pressed sooner, a toast says "Patch setting". A patch still gives back 25 percent, up to 80.
 
 ### Fixed
 

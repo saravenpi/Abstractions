@@ -131,12 +131,12 @@ fn aiming(act: Act) -> bool {
 
 /// Returns the point a strike of `held` in `act` aims at, in the frame of the body placed at
 /// `placed`: for a javelin drawn back, the animal `under` the crosshair unless the drawn `land`
-/// meets the crosshair ray from `ray` before it, else the point the ray meets on the land; for any
-/// other blow, `point`, never into the ground.
+/// meets the crosshair ray from `ray` before the ray reaches its padded box, else the point the
+/// ray meets on the land; for any other blow, `point`, never into the ground.
 fn aimed(
     (held, act): (&Held, Act),
     placed: &GlobalTransform,
-    (ray, under, point): ((Vec3, Vec3), Option<Vec3>, Vec3),
+    (ray, under, point): ((Vec3, Vec3), Option<(Vec3, f32)>, Vec3),
     (anchor, solid, chunks): &Land,
 ) -> Vec3 {
     let to_body = placed.affine().inverse();
@@ -145,13 +145,12 @@ fn aimed(
             .as_deref()
             .zip(solid.as_ref())
             .map(|(anchor, solid)| Planet::new(anchor, solid.solid(), chunks.as_deref()));
-        let open = |at: &Vec3| {
-            let metres = at.distance(ray.0);
-            far(ground.as_ref(), ray, Some(metres)).distance(ray.0) + 0.01 >= metres
+        let open = |(_, metres): &(Vec3, f32)| {
+            far(ground.as_ref(), ray, Some(*metres)).distance(ray.0) + 0.01 >= *metres
         };
         let thrown = under
             .filter(open)
-            .unwrap_or_else(|| far(ground.as_ref(), ray, None));
+            .map_or_else(|| far(ground.as_ref(), ray, None), |(at, _)| at);
         return to_body.transform_point3(thrown);
     }
     let local = to_body.transform_point3(point);
@@ -187,11 +186,7 @@ pub fn look(
     };
     let reach = reach(held);
     let (origin, dir) = (eye.translation(), eye.forward().as_vec3());
-    let sees = if held.thrown() {
-        THROW_SIGHT
-    } else {
-        AIM_SIGHT
-    };
+    let sees = [AIM_SIGHT, THROW_SIGHT][usize::from(held.thrown())];
     let target = on_ray(living(&parts, &creatures), (origin, dir, sees), AIM_PAD);
     let to_body = placed.affine().inverse();
     let still = still(&pose.copied().unwrap_or_default());
@@ -206,7 +201,11 @@ pub fn look(
         point: Some(point),
     });
     if held.out && aiming(strike.act) {
-        let ray = ((origin, dir), target.map(|under| under.point), point);
+        let ray = (
+            (origin, dir),
+            target.map(|under| (under.point, under.metres)),
+            point,
+        );
         strike.aim = Some(aimed((held, strike.act), placed, ray, &land));
     }
 }

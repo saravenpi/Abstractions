@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use super::super::super::AvatarPose;
 use super::super::act::{Act, Strike, Timing};
 use super::super::feel::bend::Bend;
-use super::super::feel::body::still;
+use super::super::feel::body::{counter, still};
 use super::super::feel::tune::{LUNGE_STEP, STEP};
 use super::super::held::Held;
 use super::super::key::{Key, carry};
@@ -92,7 +92,7 @@ pub fn draw(
 /// Returns the layer of the hand whipping through after `release` in `first` person, held by the
 /// arms `usable` left, or nothing once it has faded. The body goes on from where the draw left it,
 /// the weight from the back foot through onto the front one stepping in, as far as its legs take a
-/// stance, `still`.
+/// stance, `still`, and the free arm pulls in from pointing at the target to tucked.
 pub fn released(release: &Release, usable: [bool; 2], first: bool, still: f32) -> Option<Layer> {
     let (whip, fade) = RELEASE;
     if release.age >= whip + fade {
@@ -112,6 +112,7 @@ pub fn released(release: &Release, usable: [bool; 2], first: bool, still: f32) -
         (release.heft, STEP * LUNGE_STEP),
     );
     layer.weight = 1.0 - gone * gone * (3.0 - 2.0 * gone);
-    layer.free = usable[0].then(|| pointing(key.axis));
+    let (point, tuck) = (pointing(key.axis), counter(body.1));
+    layer.free = usable[0].then(|| std::array::from_fn(|i| point[i] + (tuck[i] - point[i]) * k));
     Some(layer)
 }

@@ -42,6 +42,8 @@ mod tests_cut;
 #[cfg(test)]
 mod tests_floor;
 #[cfg(test)]
+mod tests_import;
+#[cfg(test)]
 mod tests_op;
 #[cfg(test)]
 mod tests_region;

@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - A dig the server refuses is undone. When two players dig the last cuts of a patch of ground at once, the one the server refuses no longer keeps a hole that nobody else sees: it fills back in, and the ground matches every other player's again.
+- `abstractions-server import` brings the tunnels and the block and level cuts of a world dug alone. It reads the dug ground file beside the world file, `<world>.ground4.bin`, and takes its craters from there too; a world from before 0.18 without that file still takes its craters from the world file.
 
 ## [0.18.0] - 2026-12-05
 

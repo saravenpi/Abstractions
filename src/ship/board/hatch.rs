@@ -50,7 +50,8 @@ pub fn aimable(add: On<Add<Ship>>, mut commands: Commands) {
 /// Returns whether the local ship can be boarded by the player on foot, and then whether a press
 /// boards it: nothing out of reach, true once it is aimed at from `near`, and true with no aim for
 /// an `owned` ship that hangs in the air of the world the player walks on with nothing else under
-/// the crosshair, which is boarded from where the player stands.
+/// the crosshair and nothing in the hand, which is boarded from where the player stands. Whatever
+/// the hand holds keeps the right mouse button: a gun aims, a chest is placed, a weapon blocks.
 pub(super) fn hail(
     dock: &Dock,
     (ship, hull): (&Ship, Entity),
@@ -58,6 +59,10 @@ pub(super) fn hail(
     owned: bool,
 ) -> Option<bool> {
     let here = dock.anchor.frame == ship.frame;
-    let aloft = owned && !ship.landed && here && dock.aim.entity.is_none();
+    let bare = dock
+        .pack
+        .as_deref()
+        .is_none_or(|pack| pack.held_entry().is_none());
+    let aloft = owned && !ship.landed && here && bare && dock.aim.entity.is_none();
     (near || aloft).then(|| aloft || dock.aim.is(hull))
 }

@@ -27,7 +27,7 @@ pub struct Mask {
     plain: Coat,
     /// The coat of the head without its points.
     worn: Coat,
-    /// Share of brightness the points of the species lose; under 0 they are paler.
+    /// Share of brightness the points of the species lose.
     points: f32,
     /// True when the head is covered by a hide, which wears marks.
     hide: bool,

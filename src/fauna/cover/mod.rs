@@ -1,8 +1,8 @@
 //! Coverings: the material of each kind of surface an animal has near the camera, made of numbers
 //! only. A relief map averages to grey at the low resolution the game renders, so a covering reads by
-//! its gloss: fur is matt and cut into clumps by the fur texture, scales shine under a thin clear
-//! coat, shell and chitin under a thick tight one, bare skin is satin, horn matt, wet tissue glossy,
-//! an eye glassy, and a membrane lets light through. The colours and the marks stay in the mesh.
+//! its gloss: fur is matt and cut into clumps by the fur texture, bare skin is matt too, scales carry
+//! a faint sheen, shell, chitin and horn are semi-gloss, wet tissue is glossy, an eye glassy, and a
+//! membrane lets light through. The colours and the marks stay in the mesh.
 //!
 //! A hide, the one skin of a whole animal, has no texture to read: its material (`pelt`) draws the
 //! surface of its covering from where each point sits on the body at rest, in features large enough

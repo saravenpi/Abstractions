@@ -42,13 +42,14 @@ fn marks_are_a_duller_relative_of_the_hide() {
         let mut species = quadruped(Guild::Grazer);
         species.tissues[0].colour = ground;
         species.tissues[1].colour = accent;
-        let mark = Genes::of(&Look::of(&species)).mark;
+        let genes = Genes::of(&Look::of(&species));
+        let (mark, hide) = (genes.mark, genes.ground);
         assert!(
             saturation(mark) <= saturation(ground) + 1e-4,
             "{mark:?} on {ground:?}"
         );
-        let lean = chroma(mark).normalize().dot(chroma(ground).normalize());
-        assert!(lean > 0.8, "{mark:?} leaves the hue of {ground:?}: {lean}");
+        let lean = chroma(mark).normalize().dot(chroma(hide).normalize());
+        assert!(lean > 0.8, "{mark:?} leaves the hue of {hide:?}: {lean}");
         assert!(
             value(ground) >= (1.0 + STEP) * value(mark),
             "{mark:?} on {ground:?} does not read"

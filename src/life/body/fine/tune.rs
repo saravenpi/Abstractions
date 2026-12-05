@@ -1,6 +1,11 @@
 //! Tuning of the coverings of a near body: the length and the layers of fur, the rows of scales and the
 //! folds of bare skin.
 
+/// Most luminance a colour gains when it pales by a whole share, as a multiple of its own, no unit.
+/// At 1.5 a colour of luminance 0.4 or more pales as far as white allows, and a darker one by a
+/// ratio, so the belly, the throat and the scars of a dark animal are not white.
+pub const PALE_GAIN: f32 = 1.5;
+
 /// Metres of fur on the trunk of an animal one metre long; fur grows with the square root of the
 /// body length. Longer than on a real animal, so the coat still breaks the outline ten metres away.
 pub const FUR: f32 = 0.05;

@@ -60,6 +60,8 @@ mod tests_collide;
 #[cfg(test)]
 mod tests_detail;
 #[cfg(test)]
+mod tests_family;
+#[cfg(test)]
 mod tests_follow;
 #[cfg(test)]
 mod tests_ground;

@@ -1,4 +1,4 @@
-//! The regions of a body: back, flank, belly, throat, inner limb, foot, face, tail tip, crest and
+//! The regions of a body: back, flank, belly, throat, inner limb, foot, face, tail tip, crest, sail and
 //! weapon, read from the part a point follows, how far along it the point is and which way it faces.
 
 use bevy::math::{Quat, Vec3};
@@ -26,8 +26,10 @@ pub enum Region {
     Face,
     /// The end of the tail.
     TailTip,
-    /// The ridge along the spine and a sail or a fin on the midline.
+    /// The ridge along the spine.
     Crest,
+    /// A sail, a fan, a fin or a mane that stands on the midline.
+    Sail,
     /// A horn, a tusk, a spine or a spike.
     Weapon,
 }
@@ -88,13 +90,19 @@ impl Bone {
         let lift = spot.normal.y;
         match self.kind {
             PartKind::Horn => Region::Weapon,
-            PartKind::Fin | PartKind::Wing | PartKind::Plate if self.side == 0 => Region::Crest,
+            PartKind::Fin | PartKind::Wing | PartKind::Plate if self.sail() => Region::Sail,
             PartKind::Head | PartKind::Jaw | PartKind::Antenna => face(self.kind, lift),
             PartKind::Foot => Region::Foot,
             PartKind::Shin if spot.along > LOW_LEG => Region::Foot,
             PartKind::Thigh | PartKind::Shin | PartKind::Tentacle => self.limb(spot),
             _ => self.trunk(spot),
         }
+    }
+
+    /// Returns true when this part is a sail: a fin or a wing on the midline, or a plate that is a
+    /// fan there. A dome, a club or a shoulder plate is armour, not a sail.
+    fn sail(&self) -> bool {
+        self.side == 0 && (self.shape == ShapeKind::Fan || self.kind != PartKind::Plate)
     }
 
     /// Returns the region of `spot` on a limb: its inner side faces the body midline.

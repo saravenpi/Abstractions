@@ -47,6 +47,7 @@ fn describe_play(field: Field) -> &'static str {
         Field::Interface => {
             "Size of the HUD and the menus together. Small is below the size we recommend."
         }
+        Field::HudSize => "Size of the HUD over the game only. The menus keep the interface size.",
         Field::WorldMarkers => "Minimal keeps the course, the active pin and friends.",
         Field::CrosshairSize => "Shown over sky, water and a cave. The usual size is 100%.",
         Field::CrosshairColour => "Edged white reads over any ground. The usual one is soft white.",

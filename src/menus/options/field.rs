@@ -4,7 +4,7 @@ use bevy::prelude::KeyCode;
 
 pub use super::binds::Bind;
 use super::{fight, lights};
-use crate::settings::{Graphics, Settings, render_step};
+use crate::settings::{Graphics, Settings, hud_moved, render_step};
 use crate::view::ViewPrefs;
 use crate::world::RENDER_STEPS;
 
@@ -48,6 +48,7 @@ pub enum Field {
     Blood,
     DebugLog,
     Interface,
+    HudSize,
     ReduceMotion,
     CrosshairSize,
     CrosshairColour,
@@ -144,6 +145,7 @@ pub fn step(settings: &mut Settings, field: Field, dir: i32) {
         Field::WorldMarkers => play.set_markers(play.markers().moved(dir)),
         Field::Blood => play.blood = !play.blood,
         Field::Interface => play.interface = play.interface.moved(dir),
+        Field::HudSize => play.hud_size = hud_moved(play.hud_size, dir),
         Field::ReduceMotion => play.reduce_motion = !play.reduce_motion,
         Field::CrosshairSize => play.crosshair.size = play.crosshair.resized(dir),
         Field::CrosshairColour => play.crosshair.colour = play.crosshair.colour.moved(dir),

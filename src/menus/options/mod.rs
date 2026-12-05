@@ -32,6 +32,8 @@ mod tests_describe;
 #[cfg(test)]
 mod tests_fixed;
 #[cfg(test)]
+mod tests_hud_size;
+#[cfg(test)]
 mod tests_lights;
 #[cfg(test)]
 mod tests_reset;

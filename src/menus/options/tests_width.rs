@@ -18,7 +18,7 @@ use crate::settings::{KeyLabels, LABEL_CHARS, Settings};
 use crate::ui::{Role, text_width, theme};
 
 /// Every setting that is not a key.
-pub(super) const FIELDS: [Field; 49] = [
+pub(super) const FIELDS: [Field; 50] = [
     Field::RenderDistance,
     Field::LightingQuality,
     Field::Shadows,
@@ -56,6 +56,7 @@ pub(super) const FIELDS: [Field; 49] = [
     Field::Blood,
     Field::DebugLog,
     Field::Interface,
+    Field::HudSize,
     Field::ReduceMotion,
     Field::CrosshairSize,
     Field::CrosshairColour,

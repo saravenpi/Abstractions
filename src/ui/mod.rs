@@ -114,7 +114,7 @@ pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
 pub use backdrop_frame::{BackdropFrame, FrameBlur, backdrop_frame, frame_alpha};
 #[cfg(test)]
 pub use baseline_rig::off_baseline;
-pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
+pub use camera::{HudShown, MIN_WIDTH, WorldView, hud_scale, ui_scale, ui_scale_for};
 pub use chrome::{action, action_no_key, back, heading, notice, strip};
 pub use focus::{Stops, move_focus, walk};
 pub use glass::{glass, glass_card};
@@ -179,7 +179,9 @@ use bevy::window::PrimaryWindow;
 /// Registers the camera, the fonts, the overlays that draw above the game and the rounded cuts
 /// of pictures.
 fn overlay(app: &mut App) {
+    let view = camera::frame_view.run_if(resized);
     app.init_resource::<UiScale>()
+        .init_resource::<HudShown>()
         .add_plugins((backdrop_frame::plugin, rounded::plugin))
         .add_systems(
             Startup,
@@ -192,7 +194,7 @@ fn overlay(app: &mut App) {
             ),
         )
         .add_systems(Update, (fps::update, camera::sync_output, tooltip::update))
-        .add_systems(Update, camera::frame_view.run_if(resized));
+        .add_systems(PostUpdate, view.before(bevy::ui::UiSystems::Prepare));
 }
 
 /// Registers the UI camera, the fonts, the backdrop, the widget looks and the interface sounds.
@@ -229,10 +231,13 @@ pub(super) fn plugin(app: &mut App) {
         );
 }
 
-/// Whether the interface must be sized again: the primary window changed, or the settings did.
+/// Whether the interface must be sized again: the primary window changed, the settings did, or
+/// the HUD showed or hid.
 fn resized(
     windows: Query<(), (With<PrimaryWindow>, Changed<bevy::window::Window>)>,
     settings: Option<Res<Persistent<Settings>>>,
+    hud: Option<Res<HudShown>>,
 ) -> bool {
-    !windows.is_empty() || settings.is_some_and(|settings| settings.is_changed())
+    let changed = settings.is_some_and(|settings| settings.is_changed());
+    !windows.is_empty() || changed || hud.is_some_and(|hud| hud.is_changed())
 }

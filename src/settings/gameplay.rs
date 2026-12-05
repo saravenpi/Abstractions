@@ -106,6 +106,9 @@ pub struct Gameplay {
     pub blood: bool,
     /// How large the interface is, the HUD and the menus together.
     pub interface: InterfaceSize,
+    /// How large the HUD over the game is, in percent of the size of the interface: one of
+    /// [`super::HUD_SIZES`]. The menus keep the size of the interface.
+    pub hud_size: u8,
     /// True to calm what moves on its own: the title pictures do not drift, toasts and progress
     /// bars do not slide, the low-health edge does not breathe, the static of a hurt head is slow
     /// and the dust of a boss is thinner. It governs no camera shake and no flash: Screen shake
@@ -153,6 +156,7 @@ impl Default for Gameplay {
             markers_minimal: false,
             blood: true,
             interface: InterfaceSize::Normal,
+            hud_size: super::HUD_USUAL,
             reduce_motion: false,
             crosshair: Crosshair::default(),
             toasts: super::Toasts::All,

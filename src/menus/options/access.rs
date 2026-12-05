@@ -15,6 +15,7 @@ use crate::ui::{Icon, rows, section, sign};
 fn seeing() -> impl Bundle {
     children![
         stepper("Interface size", Field::Interface),
+        stepper("HUD size", Field::HudSize),
         stepper("Markers over the world", Field::WorldMarkers),
         stepper("Notifications", Field::Toasts),
         toggle("Quest tracker", Field::QuestTracker),

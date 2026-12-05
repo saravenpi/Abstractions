@@ -3,7 +3,7 @@
 use super::field::Field;
 use super::names::short;
 use super::{fight, lights};
-use crate::settings::{Graphics, KeyLabels, Settings, render_step};
+use crate::settings::{Gameplay, Graphics, KeyLabels, Settings, render_step};
 use crate::ui::units::fixed;
 use crate::view::{ViewMode, ViewPrefs};
 use crate::world::RENDER_STEPS;
@@ -68,11 +68,21 @@ fn display_view(view: &ViewPrefs, field: Field) -> Option<String> {
     }
 }
 
+/// Formats a size of the interface, or `None` when the field is not one.
+fn display_size(play: &Gameplay, field: Field) -> Option<String> {
+    match field {
+        Field::Interface => Some(play.interface.label().to_string()),
+        Field::HudSize => Some(format!("{}%", play.hud_size)),
+        _ => None,
+    }
+}
+
 /// Formats the current value of a setting for display. A key is named as `labels` prints it.
 pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String {
     let (c, a) = (&settings.controls, &settings.audio);
-    let known = display_graphics(&settings.graphics, field);
-    if let Some(shown) = known.or_else(|| display_view(&settings.view, field)) {
+    let known =
+        display_graphics(&settings.graphics, field).or_else(|| display_view(&settings.view, field));
+    if let Some(shown) = known.or_else(|| display_size(&settings.gameplay, field)) {
         return shown;
     }
     if let Some(named) = fight::display(&settings.gameplay, field) {
@@ -90,7 +100,6 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
         Field::CheckUpdates => on_off(settings.updates.check_at_launch),
         Field::WorldMarkers => settings.gameplay.markers().label().to_string(),
         Field::Blood => on_off(settings.gameplay.blood),
-        Field::Interface => settings.gameplay.interface.label().to_string(),
         Field::ReduceMotion => on_off(settings.gameplay.reduce_motion),
         Field::CrosshairSize => settings.gameplay.crosshair.size_label(),
         Field::CrosshairColour => settings.gameplay.crosshair.colour.label().to_string(),

@@ -10,6 +10,7 @@ mod crosshair;
 mod flashes;
 mod gameplay;
 mod grass;
+mod hud_size;
 mod indicators;
 mod layout;
 mod lighting;
@@ -66,6 +67,7 @@ pub use crosshair::{Crosshair, CrosshairColour};
 pub use flashes::Flashes;
 pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 pub use grass::GrassDensity;
+pub use hud_size::{HUD_SIZES, HUD_USUAL, hud_factor, hud_moved};
 pub use indicators::HitIndicators;
 #[cfg(test)]
 pub(crate) use layout::plugin as key_labels;

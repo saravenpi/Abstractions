@@ -35,6 +35,7 @@ mod prompt;
 mod recipe;
 mod reticle;
 mod robot_hud;
+mod shown;
 mod snow;
 #[cfg(test)]
 mod tests;
@@ -54,6 +55,8 @@ mod tests_foe;
 mod tests_frame;
 #[cfg(test)]
 mod tests_glide;
+#[cfg(test)]
+mod tests_hud_shown;
 #[cfg(test)]
 mod tests_icons;
 #[cfg(test)]
@@ -144,14 +147,6 @@ fn spawn(mut commands: Commands) {
     ));
 }
 
-/// Shows the HUD while the player controls the game or types in the chat over it.
-fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>) {
-    let wanted = [Visibility::Hidden, Visibility::Inherited][usize::from(control)];
-    for mut visibility in &mut roots {
-        visibility.set_if_neq(wanted);
-    }
-}
-
 /// Registers the robot condition corner, the static of a hurt head and the hurt layer.
 fn hurt(app: &mut App) {
     snow::plugin(app);
@@ -215,7 +210,7 @@ fn steps(app: &mut App) {
     .add_systems(
         Update,
         (
-            in_control.pipe(chat::up).pipe(show),
+            in_control.pipe(chat::up).pipe(shown::show),
             in_control.pipe(chat::up).pipe(context::update),
         )
             .in_set(Step::Context),
@@ -243,7 +238,8 @@ pub(super) fn plugin(app: &mut App) {
         .init_resource::<context::Where>()
         .init_resource::<offer::Offer>()
         .add_plugins((minimap::plugin, onscreen::plugin))
-        .add_systems(OnEnter(Screen::Gameplay), spawn);
+        .add_systems(OnEnter(Screen::Gameplay), spawn)
+        .add_systems(OnExit(Screen::Gameplay), shown::forget);
     steps(app);
     readouts(app);
 }

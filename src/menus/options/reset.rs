@@ -55,8 +55,17 @@ fn general(settings: &mut Settings, base: &Settings) {
 /// crosshair and motion.
 fn access(settings: &mut Settings, base: &Settings) {
     let (play, from) = (&mut settings.gameplay, &base.gameplay);
-    (play.interface, play.toasts, play.quest_tracker) =
-        (from.interface, from.toasts, from.quest_tracker);
+    (
+        play.interface,
+        play.hud_size,
+        play.toasts,
+        play.quest_tracker,
+    ) = (
+        from.interface,
+        from.hud_size,
+        from.toasts,
+        from.quest_tracker,
+    );
     (play.world_markers, play.markers_minimal) = (from.world_markers, from.markers_minimal);
     (play.outline, play.hit_indicators, play.crosshair) =
         (from.outline, from.hit_indicators, from.crosshair);

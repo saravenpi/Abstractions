@@ -6,11 +6,17 @@ use bevy::render::render_resource::BlendState;
 use bevy::window::PrimaryWindow;
 
 use crate::render::{GameCamera, LowRes};
-use crate::settings::{InterfaceSize, Persistent, Settings};
+use crate::settings::{InterfaceSize, Persistent, Settings, hud_factor};
 
 /// Marks the UI overlay camera.
 #[derive(Component)]
 pub struct UiCamera;
+
+/// True while the HUD over the game is what the interface shows: the player controls the game and
+/// no menu is open. The HUD size applies to the whole interface then, so every element of the HUD,
+/// placed over the world or on an edge, takes it alike.
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct HudShown(pub bool);
 
 /// Marks the full-window image that shows the game camera behind all UI.
 #[derive(Component)]
@@ -86,17 +92,29 @@ pub fn ui_scale(window: Vec2, size: InterfaceSize) -> f32 {
     wanted.min(room).clamp(0.75, 3.0)
 }
 
-/// Shows the full game image uncropped across the window and keeps the interface scale current.
+/// Returns the interface scale of a window `window` logical pixels large at the step `size` while
+/// the HUD shows at the HUD size `hud`, a factor: [`ui_scale`] times `hud`, on a multiple of a
+/// quarter so the type scale stays on whole pixels, and at least a half.
+pub fn hud_scale(window: Vec2, size: InterfaceSize, hud: f32) -> f32 {
+    (ui_scale(window, size) * hud * 4.0).round().max(2.0) / 4.0
+}
+
+/// Shows the full game image uncropped across the window and keeps the interface scale current:
+/// that of the menus, or that of the HUD while the HUD shows.
 pub(super) fn frame_view(
     window: Single<&Window, With<PrimaryWindow>>,
     mut view: Single<&mut ImageNode, With<WorldView>>,
     mut scale: ResMut<UiScale>,
     settings: Option<Res<Persistent<Settings>>>,
+    hud: Option<Res<HudShown>>,
 ) {
-    let size = settings.map_or(InterfaceSize::Normal, |settings| {
-        settings.gameplay.interface
-    });
-    let wanted = ui_scale(Vec2::new(window.width(), window.height()), size);
+    let play = settings.map(|settings| (settings.gameplay.interface, settings.gameplay.hud_size));
+    let (size, percent) = play.unwrap_or((InterfaceSize::Normal, 100));
+    let window = Vec2::new(window.width(), window.height());
+    let wanted = match hud.is_some_and(|hud| hud.0) {
+        true => hud_scale(window, size, hud_factor(percent)),
+        false => ui_scale(window, size),
+    };
     if scale.0 != wanted {
         scale.0 = wanted;
     }

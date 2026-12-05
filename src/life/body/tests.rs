@@ -12,6 +12,7 @@ mod attached;
 mod coat;
 mod cover;
 mod fine;
+mod heads;
 mod joined;
 mod joints;
 mod legs;

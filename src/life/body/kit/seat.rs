@@ -41,7 +41,7 @@ impl Solid {
             ShapeKind::Fan => Vec::new(),
             _ => geometry(part).faces,
         };
-        let skull = (part.kind == PartKind::Head).then(|| Skull::of(guild, part.size));
+        let skull = (part.kind == PartKind::Head).then(|| Skull::of(part, guild));
         Self { faces, skull }
     }
 

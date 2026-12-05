@@ -117,7 +117,8 @@ pub struct Part {
     pub shape: ShapeKind,
     /// Extent: width, length along its axis, depth.
     pub size: Vec3,
-    /// Tip size over base size, for tapers; for a dorsal ridge, where along its row its tallest blade stands.
+    /// Tip size over base size, for tapers; for a dorsal ridge, where along its row its tallest blade
+    /// stands; for a head, the number of its face (`head::Face`).
     pub taper: f32,
     /// Index into the species' tissues.
     pub tissue: u8,

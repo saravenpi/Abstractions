@@ -110,7 +110,7 @@ fn hide(species: &Species) -> Cover {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Coat {
     /// The coat genes of the species.
-    genes: Genes,
+    pub(super) genes: Genes,
     /// The part, as the paint reads it.
     bone: Bone,
     /// Number of the part in its body.

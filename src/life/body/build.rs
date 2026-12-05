@@ -2,6 +2,7 @@
 
 use super::super::{Guild, Habitat, History, Plan, Role, World};
 use super::frame::{frame, length};
+use super::head::Kin;
 use super::kit::{Kit, MAX_PARTS};
 use super::make::Make;
 use super::rules::traits;
@@ -34,12 +35,13 @@ pub fn build(seed: u64, form: (Plan, u8), role: &Role, history: &History, world:
     if role.guild == Guild::Producer {
         return finish(Kit::new(0, role.guild).body, form.0, role.habitat);
     }
-    let cap = cap(form);
+    let (cap, t) = (cap(form), traits(role, history, world));
     let mut m = Make {
         kit: Kit::new(cap - feature::room(form), role.guild),
-        t: traits(role, history, world),
+        t,
         guild: role.guild,
         habitat: role.habitat,
+        kin: Kin::of(form, t.wing.is_some()),
         rng: Rng::new(child(seed, SALT)),
     };
     plan(&mut m, form);

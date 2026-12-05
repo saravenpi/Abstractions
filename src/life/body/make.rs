@@ -3,6 +3,7 @@
 use crate::life::{Guild, Habitat};
 use crate::universe::hash::Rng;
 
+use super::head::Kin;
 use super::kit::Kit;
 use super::rules::Traits;
 
@@ -17,6 +18,8 @@ pub struct Make {
     pub guild: Guild,
     /// Where it lives.
     pub habitat: Habitat,
+    /// The donor pair its head is read as.
+    pub kin: Kin,
     /// Seeded dice for the proportions.
     pub rng: Rng,
 }

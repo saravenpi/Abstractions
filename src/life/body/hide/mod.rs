@@ -84,7 +84,7 @@ fn net(body: &Body, grain: Grain, keep: u64) -> Option<(field::Field, nets::Net)
 
 /// Returns the unpainted hide of `body` at grain `grain` without the parts of `keep`, one bit per
 /// part index, or nothing for a body that grows none: shorter than 0.3 m, with fewer than two solid
-/// parts, or a jelly, a slime, a swarm or a tumbling crystal.
+/// parts, or a jelly, a swarm or a tumbling crystal. The lobes of a slime grow one hide.
 pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
     let (field, net) = net(body, grain, keep)?;
     if net.corners.is_empty() {

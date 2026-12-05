@@ -22,14 +22,16 @@ pub struct Field {
     pub parts: u64,
 }
 
-/// Returns whether `part` is drawn by the hide of grain `grain`: the trunk, the neck, the tail, the
-/// limbs and the segments; the head and the jaw too from afar, where teeth and lids do not read.
-/// Eyes, horns, plates, crystals, antennae, wings and fins stay rigid pieces.
-pub fn drawn(part: &Part, grain: Grain) -> bool {
+/// Returns whether `part` of a body that moves by `moves` is drawn by the hide of grain `grain`: the
+/// trunk, the neck, the tail, the limbs and the segments, the lobes of a slime; the head and the jaw
+/// too from afar, where teeth and lids do not read. Eyes, horns, plates, crystals, antennae, wings,
+/// fins and the gland on a head stay rigid pieces.
+pub fn drawn(part: &Part, grain: Grain, moves: Locomotion) -> bool {
     let kind = match part.kind {
         PartKind::Torso | PartKind::Pelvis | PartKind::Neck | PartKind::Tail => true,
         PartKind::Thigh | PartKind::Shin | PartKind::Foot => true,
         PartKind::Segment | PartKind::Tentacle => true,
+        PartKind::Blob => moves == Locomotion::Ooze,
         PartKind::Head | PartKind::Jaw => grain == Grain::Far,
         _ => false,
     };
@@ -44,12 +46,12 @@ impl Field {
     /// index, on cells `coarse` times as wide as the grain asks, or nothing for a body too short, too
     /// few solid parts, or a motion the hide does not follow.
     pub fn of(body: &Body, grain: Grain, keep: u64, coarse: f32) -> Option<Self> {
-        let moves = matches!(
+        let moves = !matches!(
             body.locomotion,
-            Locomotion::Walk | Locomotion::Slither | Locomotion::Fly | Locomotion::Swim
+            Locomotion::Pulse | Locomotion::Swarm | Locomotion::Tumble
         );
         let picks: Vec<usize> = (0..body.parts.len().min(64))
-            .filter(|&i| keep >> i & 1 == 0 && drawn(&body.parts[i], grain))
+            .filter(|&i| keep >> i & 1 == 0 && drawn(&body.parts[i], grain, body.locomotion))
             .collect();
         if !moves || body.length < SHORTEST || picks.len() < 2 {
             return None;

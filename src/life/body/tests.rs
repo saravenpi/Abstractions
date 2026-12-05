@@ -35,6 +35,7 @@ mod rooted;
 mod rules;
 mod shapes;
 mod silhouette;
+mod slime;
 mod stature;
 mod tones;
 mod trim;

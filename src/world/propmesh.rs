@@ -15,6 +15,8 @@ mod stones;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_catalogue;
+#[cfg(test)]
 mod tests_rigid;
 #[cfg(test)]
 mod tests_stones;
@@ -30,6 +32,8 @@ use super::solids::{cone, fan, frustum, icosa};
 
 #[cfg(test)]
 pub use collider::boulder;
+#[cfg(test)]
+pub use collider::is_laid;
 pub use collider::{is_stone, stone_reach, stone_trimesh_on};
 #[cfg(test)]
 pub use merge::merge_props;

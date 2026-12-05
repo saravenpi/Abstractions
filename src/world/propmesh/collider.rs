@@ -49,12 +49,34 @@ fn index_triangles(raw: &[[f32; 3]]) -> StoneShape {
     }
 }
 
-/// Returns the cached table of indexed stone shapes indexed by `stone_index * VARIANTS + variant`.
+/// The props besides the sculpted stones that block bodies with their exact mesh: the smooth stones
+/// of the shallows and the trunks lying on the ground.
+const LAID: [Plant; 3] = [Plant::SmoothRock, Plant::Log, Plant::Driftwood];
+
+/// Returns the index of the exact mesh collider of `plant` in [`catalog`]: the sculpted stones in
+/// [`STONES`] order, then those of [`LAID`]. Nothing for a plant that has none.
+fn laid(plant: Plant) -> Option<usize> {
+    let more = || {
+        LAID.iter()
+            .position(|p| *p == plant)
+            .map(|i| STONES.len() + i)
+    };
+    stone_index(plant).or_else(more)
+}
+
+/// Returns true when `plant` blocks bodies with the exact triangle mesh of its shape.
+#[cfg(test)]
+pub fn is_laid(plant: Plant) -> bool {
+    laid(plant).is_some()
+}
+
+/// Returns the cached table of indexed stone shapes indexed by `laid * VARIANTS + variant`.
 fn catalog() -> &'static [StoneShape] {
     static TABLE: OnceLock<Vec<StoneShape>> = OnceLock::new();
     TABLE.get_or_init(|| {
         STONES
             .iter()
+            .chain(&LAID)
             .flat_map(|&plant| {
                 (0..VARIANTS).map(move |v| index_triangles(&base(plant as usize, v).positions))
             })
@@ -67,14 +89,14 @@ pub fn is_stone(plant: Plant) -> bool {
     stone_index(plant).is_some()
 }
 
-/// Returns a merged exact triangle-mesh collider for every stone or mineral in `props` in `rig`,
-/// or nothing when `props` holds no non-zero stone.
+/// Returns a merged exact triangle-mesh collider for every stone, mineral and prop of [`LAID`] in
+/// `props` in `rig`, or nothing when `props` holds none of non-zero size.
 pub fn stone_trimesh_on(props: &[Placement], rig: &Rig) -> Option<Collider> {
     let mut vertices = Vec::new();
     let mut indices = Vec::new();
     let table = catalog();
     for p in props {
-        let Some(kind) = stone_index(p.plant) else {
+        let Some(kind) = laid(p.plant) else {
             continue;
         };
         if p.scale <= 1e-4 {

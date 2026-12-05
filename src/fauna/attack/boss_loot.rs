@@ -30,6 +30,9 @@ pub struct BossSlain {
     pub name: String,
     /// Terrain seed of the planet.
     pub planet: u64,
+    /// True on the machine that killed it, which drops what it leaves. The others only tell the kill,
+    /// so a kill in a session drops its loot once.
+    pub loot: bool,
 }
 
 /// Builds the boosted [`Thing::Heap`] tissue trophy stack for `species` on `planet`.
@@ -88,8 +91,8 @@ pub(super) fn append_cache(shed: &mut Vec<Thing>, species: u16) {
     }));
 }
 
-/// Drops what the animal leaves into [`Shed`] and says in a [`Note`] that it died: by the name of its
-/// kind when the species was seen, as an animal with no name before.
+/// Drops what the animal leaves into [`Shed`] when this machine killed it, and says in a [`Note`]
+/// that it died: by the name of its kind when the species was seen, as an animal with no name before.
 pub fn drop_trophy(
     mut slain: MessageReader<BossSlain>,
     terrain: Res<Terrain>,
@@ -99,10 +102,11 @@ pub fn drop_trophy(
     let life = terrain.globe().life();
     for ev in slain.read() {
         let species = life.and_then(|l| l.species.get(usize::from(ev.species)));
-        if let Some(tissue) = species.and_then(|s| trophy_tissue(s, ev.planet)) {
-            shed.0.push(tissue);
+        if ev.loot {
+            shed.0
+                .extend(species.and_then(|s| trophy_tissue(s, ev.planet)));
+            append_cache(&mut shed.0, ev.species);
         }
-        append_cache(&mut shed.0, ev.species);
         let known = species.zip(seen.as_deref());
         let known = known.is_some_and(|(species, seen)| seen.has(species.id));
         let who = if known { ev.name.as_str() } else { "an animal" };

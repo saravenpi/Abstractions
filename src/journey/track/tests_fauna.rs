@@ -88,6 +88,7 @@ fn a_boss_slain_counts_once() {
             species: 0,
             name: "Titan".to_string(),
             planet: 7,
+            loot: true,
         });
     }
     app.update();

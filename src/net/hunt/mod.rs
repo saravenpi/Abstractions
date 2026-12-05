@@ -20,6 +20,8 @@ mod take;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_boss_loot;
+#[cfg(test)]
 mod tests_send;
 
 use std::collections::{HashMap, HashSet};

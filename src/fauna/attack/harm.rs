@@ -241,7 +241,7 @@ pub fn harm(
                 &mut commands,
                 dead,
                 (herds, ctx.clock.seconds),
-                (&*ctx.terrain, kill),
+                (&*ctx.terrain, kill, true),
             );
         }
     }

@@ -184,21 +184,23 @@ fn watch_line(
 pub fn descent(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let at = player_at(world);
     let up = at.normalize();
-    let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
     let radius = world.resource::<Planet>().globe.radius();
     if frame == 1 {
         world.resource_mut::<abstractions::screens::HideHud>().0 = true;
         pace(world, FLIGHT);
-        world.insert_resource(Floor(at.length() - radius));
+        let toward = landward(world, up);
+        world.insert_resource(Floor(at.length() - radius, toward));
     }
-    let floor = world.get_resource::<Floor>().map_or(0.0, |f| f.0);
+    let (floor, toward) = world
+        .get_resource::<Floor>()
+        .map_or((0.0, up), |f| (f.0, f.1));
     let step = frame.saturating_sub(TOP_SETTLE);
     if step > FALL {
         return Act::Next;
     }
     let t = f64::from(step) / f64::from(FALL);
     let high = floor + ((ORBIT * radius).ln() * (1.0 - t) + STAND.ln() * t).exp();
-    hover(world, up, high, (east, 0.35 + 1.15 * (1.0 - t)));
+    hover(world, up, high, (toward, 0.35 + 1.15 * (1.0 - t)));
     if frame >= TOP_SETTLE && step % PAIR_EVERY < 2 {
         let side = ["a", "b"][(step % PAIR_EVERY) as usize];
         eprintln!(
@@ -210,6 +212,26 @@ pub fn descent(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     Act::Wait
 }
 
-/// Planet height of the floor of the ship at the start of the descent, in metres over the sea.
+/// Planet height of the floor of the ship at the start of the descent, in metres over the sea, and
+/// the bearing it looks along.
 #[derive(Resource)]
-struct Floor(f64);
+struct Floor(f64, DVec3);
+
+/// Metres from the start the bearings are sampled at to find the land.
+const LOOK_OUT: f64 = 3000.0;
+
+/// Returns the horizontal bearing from the point over unit direction `up` toward the highest ground
+/// [`LOOK_OUT`] metres away, of 16 bearings: the base stands on a shore, and a stage that looks at the
+/// sea shows no terrain.
+pub fn landward(world: &World, up: DVec3) -> DVec3 {
+    let globe = &world.resource::<Planet>().globe;
+    let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    let north = up.cross(east);
+    let bearing = |k: u32| {
+        let turn = f64::from(k) * std::f64::consts::TAU / 16.0;
+        east * turn.cos() + north * turn.sin()
+    };
+    let height = |k: u32| globe.height((up * globe.radius() + bearing(k) * LOOK_OUT).normalize());
+    let best = (0..16).max_by(|a, b| height(*a).total_cmp(&height(*b)));
+    bearing(best.unwrap_or(0))
+}

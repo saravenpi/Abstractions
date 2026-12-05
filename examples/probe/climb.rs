@@ -91,14 +91,15 @@ fn seated(world: &mut World, notes: &mut Notes, frame: u32) -> Option<u32> {
 /// Dives the ship from [`TOP`] to [`START`] over the player at 300 m/s, once the robot sits in the
 /// ship, the warm-up is over and the ground under the top has settled for [`SETTLE`] frames, shooting
 /// every [`DIVE_EVERY`] frames, so a freeze, a flicker or ground that jumps on the way down shows on
-/// the frames and in the `WATCH` lines. It boards by itself. `PROBE_BLOOM=off` dives with bloom off.
+/// the frames and in the `WATCH` lines, looking toward the highest land near. It boards by itself.
+/// `PROBE_BLOOM=off` dives with bloom off.
 pub fn dive(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let Some(t) = seated(world, notes, frame) else {
         return card_wait(frame);
     };
     let at = player_at(world);
     let up = at.normalize();
-    let east = up.cross(DVec3::Y).normalize_or(DVec3::X);
+    let east = landward(world, up);
     if t == 1 {
         world.resource_mut::<abstractions::screens::HideHud>().0 = true;
         pace(world, FLIGHT);

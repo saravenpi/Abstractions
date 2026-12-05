@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The map shows three keys, on one quiet line under the columns: Pan WASD, Zoom = -, Go G. Its buttons, tabs and search box no longer carry key chips, and the lines "Pan WASD Zoom wheel or + - Whole 0" and "More below: Page Up, Page Down" are gone. Every key still works, and the full list is in Options, Controls. The sentence under Go and the empty lists name no key either.
 - The journey drops its footer of keys (Choose, Switch list, Close) and the key chips on its tabs and on Skip step, Current step and Hide tracker. The quest step still names the key it asks for.
 - The "Fly home from the map" and "Orbital cruise" prompts show once a flight, for 6 seconds, when the cruise first becomes possible, and never while landed or on foot. Fly home shows only when home is on another planet or more than 5 km away, and not while a course is set. The headlight row of the ship readout no longer shows its key, the dig mode line hides in the ship, and a chest or a workbench no longer names its break click beside Open.
+- The Back buttons of the menus and screens no longer show an Esc key: the button says it, and Escape still goes back.
 
 ### Fixed
 

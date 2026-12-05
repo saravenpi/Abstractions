@@ -110,7 +110,7 @@ pub use backdrop::{Backdrop, Blurred, backdrop_luminance, contrast, warm_up};
 #[cfg(test)]
 pub use baseline_rig::off_baseline;
 pub use camera::{MIN_WIDTH, WorldView, ui_scale, ui_scale_for};
-pub use chrome::{action, back, heading, notice, strip};
+pub use chrome::{action, action_no_key, back, heading, notice, strip};
 pub use focus::{Stops, move_focus, walk};
 pub use glass::{glass, glass_card};
 pub use icon::{ICON_FONT, Icon, icon, icon_sized, icon_slot, picture};
@@ -118,7 +118,7 @@ pub use item::{entry, frame, item, item_with, link, step_button};
 pub use key_line::{KeyLine, KeySlot, bound};
 pub use keycap::{KeyName, KeyWords, key_face, key_words, mark, spell};
 pub use keys::{HINT_GAP, HintLabel, KEY_GAP, Legend, footer, hints, key_cap, key_hint, legend};
-pub use kit::button::{button, button_large, icon_button, key_button};
+pub use kit::button::{button, button_large, icon_button, key_button, pointer_button};
 pub use kit::choice::{Choice, ChoiceOption, TabRow, choice, tabs};
 pub use kit::dialog::keys as dialog_keys;
 pub use kit::dialog::{Answer, Answered, Dialog, Question, dialog, dialog_open};

@@ -1,5 +1,5 @@
 //! Key hint tests: a hint is its label, then its keys in keycaps the set gap away, and a legend
-//! keeps its hints apart by the wider gap.
+//! keeps its hints apart by the wider gap. The back action and the no-key buttons show no key.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::keycap::{KeyName, KeyWords, spell};
 use super::keys::{HINT_GAP, HintLabel, KEY_GAP, Legend, hints, legend};
 use super::theme;
+use crate::ui::{Icon, Skin, Tone, action, action_no_key, back, key_button, pointer_button};
 
 /// Returns the names in the keycaps under `row`, in order.
 fn caps(world: &World, row: Entity) -> Vec<String> {
@@ -50,4 +51,24 @@ fn every_legend_entry_is_a_label_then_its_keycaps() {
         assert!(shown.iter().all(|name| !name.contains(['[', ']'])));
     }
     const { assert!(KEY_GAP >= theme::S3 && HINT_GAP > KEY_GAP) };
+}
+
+/// Returns how many keycap rows a fresh world holds once `bundle` is spawned in it.
+fn keycaps(bundle: impl Bundle) -> usize {
+    let mut world = World::new();
+    world.spawn(bundle);
+    world.query::<&KeyWords>().iter(&world).count()
+}
+
+/// The back action and the no-key buttons show no key; an action given a key shows it once.
+#[test]
+fn back_and_the_no_key_buttons_show_no_key() {
+    assert_eq!(keycaps(back("Back")), 0);
+    assert_eq!(keycaps(action_no_key(Icon::Back, "Close", Tone::Plain)), 0);
+    assert_eq!(keycaps(pointer_button(Icon::Back, "Close", Skin::Glass)), 0);
+    assert_eq!(keycaps(action(Icon::Back, "Back", "Esc", Tone::Plain)), 1);
+    assert_eq!(
+        keycaps(key_button(Icon::Back, "Back", "Esc", Skin::Glass)),
+        1
+    );
 }

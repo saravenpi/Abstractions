@@ -12,11 +12,13 @@ use super::sail;
 use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
 
-/// Returns the number of sides around the axis of `part`: higher on torsos, heads and limbs for clean silhouettes.
+/// Returns the number of sides around the axis of `part`: higher on torsos, heads and limbs for clean silhouettes,
+/// six on a crystal prism or point, as on quartz.
 pub fn sides(part: &Part) -> usize {
     match (part.kind, part.shape) {
         (PartKind::Torso | PartKind::Bell | PartKind::Blob, ShapeKind::Ball) => 12,
         (PartKind::Eye, _) => 8,
+        (PartKind::Crystal, ShapeKind::Taper | ShapeKind::Spike) => 6,
         (_, ShapeKind::Ball) => 10,
         (_, ShapeKind::Taper) => 8,
         (_, ShapeKind::Spike) => 8,

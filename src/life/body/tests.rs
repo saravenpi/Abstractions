@@ -11,6 +11,7 @@ mod anatomy;
 mod arthropod;
 mod attached;
 mod census;
+mod cluster;
 mod coat;
 mod cover;
 mod faces;

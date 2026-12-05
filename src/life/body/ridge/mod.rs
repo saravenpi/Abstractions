@@ -14,7 +14,7 @@ use std::f32::consts::TAU;
 
 use bevy::math::{Vec2, Vec3};
 
-use self::tune::{ARCH, FALL, FILL, FLAT, PITCH, ROW, SIDES, SWEEP};
+use self::tune::{ARCH, FALL, FILL, FLAT, LAP, PITCH, ROW, SHOULDER, SIDES, SWEEP, WIDEST};
 use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
 
@@ -33,11 +33,13 @@ pub struct Blade {
 
 impl Blade {
     /// Returns its width at the share `u` of the way from its base to its tip, over its base width: a
-    /// spine narrows to its point, a plate swells into a leaf before it does.
+    /// spine narrows to its point, a plate widens to a shoulder and runs straight to its point from
+    /// there, a pentagon as a stegosaur plate is.
     pub fn wide(&self, u: f32) -> f32 {
         let u = u.clamp(0.0, 1.0);
         match self.plate {
-            true => (1.0 - u).sqrt() * (1.0 + 0.8 * u),
+            true if u < SHOULDER => 1.0 + (WIDEST - 1.0) * u / SHOULDER,
+            true => WIDEST * (1.0 - u) / (1.0 - SHOULDER),
             false => (1.0 - u).powf(0.8),
         }
     }
@@ -61,6 +63,7 @@ pub fn blades(part: &Part) -> Vec<Blade> {
     let n = count(size);
     let pitch = size.z / n as f32;
     let plate = size.x < FLAT * size.y;
+    let fill = if plate { LAP } else { FILL };
     let blade = |i: usize| {
         let u = (i as f32 + 0.5) / n as f32;
         let share = 1.0 - FALL * (u - part.taper.clamp(0.0, 1.0)).abs();
@@ -71,7 +74,7 @@ pub fn blades(part: &Part) -> Vec<Blade> {
         Blade {
             base: Vec3::new(0.0, sink, z),
             tip: Vec3::new(0.0, -height, z + SWEEP * height),
-            half: Vec2::new(0.5 * size.x, 0.5 * FILL * pitch) * grade,
+            half: Vec2::new(0.5 * size.x, 0.5 * fill * pitch) * grade,
             plate,
         }
     };

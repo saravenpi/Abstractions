@@ -14,7 +14,7 @@ use crate::life::Guild;
 use crate::life::body::fine::skull::Skull;
 use crate::life::body::shape::geometry;
 use crate::life::body::sink::core;
-use crate::life::body::{Face, Part, PartKind, ShapeKind, sail};
+use crate::life::body::{Face, Part, PartKind, ShapeKind, ridge, sail};
 
 /// Steps of the search for the place where a socket holds.
 const STEPS: u32 = 20;
@@ -24,6 +24,9 @@ const FAN: f32 = 0.1;
 
 /// Share of the thickness of its base a sail is sunk along its whole base, which lies on the body.
 const SAIL: f32 = 0.25;
+
+/// Share of the height of its tallest blade a row of spines or plates is sunk, so no base shows.
+const ROW: f32 = 0.22;
 
 /// Share of its smallest extent a ball or a block is sunk at its middle.
 const ROUND: f32 = 0.1;
@@ -71,23 +74,24 @@ pub fn hold(part: &Part) -> f32 {
         ShapeKind::Spike => 0.5 * size.x.max(size.z),
         ShapeKind::Taper => 0.25 * size.x.min(size.z),
         ShapeKind::Fan if sail::is(part) => SAIL * size.x,
+        ShapeKind::Fan if ridge::is(part) => ROW * size.y,
         ShapeKind::Fan => FAN * size.y,
         ShapeKind::Ball | ShapeKind::Block => ROUND * size.min_element(),
     }
 }
 
-/// Returns `socket` in the frame of `host` moved straight towards `core` until it lies `hold` metres
-/// deep, or as deep as `core` when the host is thinner than that there. A socket that holds already
-/// stays where it is.
-pub fn seat(host: &Solid, core: Vec3, socket: Vec3, hold: f32) -> Vec3 {
-    let want = hold.min(host.depth(core));
-    if want <= 0.0 || host.depth(socket) >= want {
+/// Returns `socket` moved straight towards `core` until it lies `hold` metres deep by `depth`, or as
+/// deep as `core` when the host is thinner than that there. A socket that holds already stays where
+/// it is.
+fn seat(depth: impl Fn(Vec3) -> f32, core: Vec3, socket: Vec3, hold: f32) -> Vec3 {
+    let want = hold.min(depth(core));
+    if want <= 0.0 || depth(socket) >= want {
         return socket;
     }
     let (mut inside, mut outside) = (0.0_f32, 1.0_f32);
     for _ in 0..STEPS {
         let t = 0.5 * (inside + outside);
-        match host.depth(core + (socket - core) * t) >= want {
+        match depth(core + (socket - core) * t) >= want {
             true => inside = t,
             false => outside = t,
         }
@@ -97,10 +101,19 @@ pub fn seat(host: &Solid, core: Vec3, socket: Vec3, hold: f32) -> Vec3 {
 
 /// Returns the socket of `part` seated in `host`, on a species that eats as `guild`. A socket on the
 /// core of its host is a joint of a chain or of a leg, or a head on the end of its neck, and stays.
-pub fn seated(host: &Part, part: &Part, guild: Guild) -> Vec3 {
+/// One of a pair, `twin`, is seated where its mirror image holds too: a host is drawn from flat
+/// faces that are not the same on both sides, so a socket that just holds on the right could hang a
+/// hair out on the left.
+pub fn seated(host: &Part, part: &Part, guild: Guild, twin: bool) -> Vec3 {
     let core = core(host, part.socket);
     if core == part.socket {
         return part.socket;
     }
-    seat(&Solid::of(host, guild), core, part.socket, hold(part))
+    let solid = Solid::of(host, guild);
+    let flip = Vec3::new(-1.0, 1.0, 1.0);
+    let depth = |p: Vec3| match twin {
+        true => solid.depth(p).min(solid.depth(p * flip)),
+        false => solid.depth(p),
+    };
+    seat(depth, core, part.socket, hold(part))
 }

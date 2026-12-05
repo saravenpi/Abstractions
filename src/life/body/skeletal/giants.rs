@@ -4,15 +4,15 @@
 use bevy::math::Vec3;
 
 use super::super::feature::armour;
-use super::super::head::{head, horns};
-use super::super::leg::{LegSpec, REACH, set, spaced, stance};
+use super::super::head::{head, horns, jawed};
+use super::super::leg::{LegSpec, REACH, legs, set, spaced, stance};
 use super::super::make::Make;
 use super::super::piece::piece;
 use super::super::trunk::{DROOP, club, neck, sail, tail};
 use super::super::{FeatureKind, Knee, PartKind, ShapeKind};
 use super::girdle::{four, seated};
 use super::torso::{draw, dress};
-use super::tune::{BEHEMOTH, CHARGER, HEAVY};
+use super::tune::{BEHEMOTH, CHARGER, HEADS, HEAVY};
 use super::{LEG, biped};
 
 /// Returns whether the body under construction already lists a feature of `kind`.
@@ -35,7 +35,7 @@ pub(super) fn charger(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.35, -1.0)),
         (1, 0.27 * s * m.t.append),
     );
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.34 * s);
+    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[4] * extent.z);
     if !has(m, FeatureKind::Horn) {
         horns(m, skull, Vec3::splat(0.32 * s), 1.3);
     }
@@ -72,7 +72,7 @@ pub(super) fn theropod(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.7, -1.0)),
         (2, 0.42 * s * m.t.append),
     );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.36 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[5] * extent.z);
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (3, 0.9 * s * m.t.append));
     if m.chance(0.35) {
@@ -109,8 +109,8 @@ pub(super) fn basilisk(m: &mut Make) {
     let socket = Vec3::new(0.0, 0.22 * extent.y, -0.44 * extent.z);
     let at = (socket, Vec3::new(0.0, 0.35, -1.0));
     let (tip, link) = neck(m, torso, at, (2, 0.45 * s * m.t.append));
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.28 * s);
-    if !has(m, FeatureKind::Horn) {
+    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[6] * extent.z);
+    if !has(m, FeatureKind::Horn) && !jawed(m.guild) {
         horns(m, skull, Vec3::splat(0.26 * s), 1.1);
     }
     let tail_at = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
@@ -132,7 +132,7 @@ pub(super) fn behemoth(m: &mut Make) {
         Vec3::new(0.0, 0.4, -1.0),
     );
     let (tip, link) = neck(m, torso, at, (2, 0.4 * s * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.34 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[7] * extent.z);
     let tail_at = Vec3::new(0.0, 0.12 * extent.y, 0.46 * extent.z);
     tail(m, torso, (tail_at, DROOP), (3, 0.8 * s * m.t.append));
 }

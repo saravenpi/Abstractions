@@ -12,32 +12,34 @@ use crate::life::body::{Body, Part, PartKind, build};
 use crate::life::{Guild, Habitat, Plan};
 
 /// Least and most length of the head over the length of the trunk on a grazer of 80 kg, for each
-/// skeletal archetype with a walking vertebrate build: the plain share of its builder, the spread of
-/// the muzzle from one species to the next and that of the trunk.
+/// skeletal archetype with a walking vertebrate build: the share of the trunk its builder gives the
+/// plain head (`skeletal::tune::HEADS`), times the length of the skull of its kin, with the spread of
+/// the muzzle from one species to the next and 6 percent of slack.
 const HEADS: [(u8, f32, f32); 12] = [
-    (0, 0.34, 0.56),
-    (1, 0.37, 0.6),
-    (2, 0.42, 0.62),
-    (4, 0.42, 0.66),
-    (5, 0.5, 0.75),
-    (6, 0.34, 0.55),
-    (7, 0.3, 0.48),
-    (8, 0.4, 0.64),
-    (9, 0.27, 0.43),
-    (10, 0.37, 0.59),
-    (11, 0.27, 0.43),
-    (12, 0.4, 0.6),
+    (0, 0.36, 0.47),
+    (1, 0.31, 0.42),
+    (2, 0.5, 0.66),
+    (4, 0.43, 0.58),
+    (5, 0.58, 0.79),
+    (6, 0.38, 0.52),
+    (7, 0.35, 0.46),
+    (8, 0.43, 0.58),
+    (9, 0.32, 0.42),
+    (10, 0.41, 0.53),
+    (11, 0.29, 0.39),
+    (12, 0.36, 0.49),
 ];
 
 /// Least and most length of the head of any vertebrate over the length of its trunk: over the nub of
-/// a fifth of the trunk heads were drawn as, under a head as long as the trunk.
-const ANY: (f32, f32) = (0.2, 0.85);
+/// a fifth of the trunk heads were drawn as, under a head as long as the trunk. A biped has a short
+/// trunk, so its head comes close to it.
+const ANY: (f32, f32) = (0.2, 0.95);
 
 /// Least and most width of an eye over the height of its head.
-const EYES: (f32, f32) = (0.22, 0.4);
+const EYES: (f32, f32) = (0.28, 0.44);
 
 /// Most width of an eye over the width of its head: a narrow head holds a smaller eye.
-const NARROW: f32 = 0.6;
+const NARROW: f32 = 0.68;
 
 /// Last skeletal archetype with a vertebrate build: the deer.
 const VERTEBRATES: u8 = 12;

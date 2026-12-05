@@ -11,7 +11,7 @@ use super::super::trunk::{DROOP, LEVEL, neck, tail};
 use super::super::{Knee, Part, ShapeKind};
 use super::girdle::four;
 use super::torso::{Trunk, draw, dress, shell};
-use super::tune::{COLUMN, MAMMAL};
+use super::tune::{COLUMN, HEADS, MAMMAL};
 
 /// Adds the long low torso `body` on two pairs of short legs of length `leg` that sprawl out to the
 /// sides with their knees up, as the legs of a lizard do. Returns the torso index.
@@ -47,7 +47,7 @@ pub(super) fn sprawler(m: &mut Make) {
     let socket = Vec3::new(0.0, 0.1 * extent.y, -0.44 * extent.z);
     let at = (socket, Vec3::new(0.0, 0.15, -1.0));
     let (tip, link) = neck(m, torso, at, (1, 0.16 * s * m.t.append));
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.36 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[8] * extent.z);
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (3, 0.95 * s * m.t.append));
     if m.chance(0.5) {
@@ -71,7 +71,7 @@ pub(super) fn weasel(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.5, -1.0)),
         (1, 0.24 * s * m.t.append),
     );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.3 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[9] * extent.z);
     let back = Vec3::new(0.0, 0.1 * extent.y, 0.46 * extent.z);
     tail(m, torso, (back, LEVEL), (2, 0.6 * s * m.t.append));
 }
@@ -96,7 +96,7 @@ pub(super) fn shelled(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.3, -1.0)),
         (1, 0.24 * s * m.t.append),
     );
-    head(m, tip, Vec3::new(0.0, -link, 0.0), 0.26 * s);
+    head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[11] * extent.z);
     let (count, long) = if m.chance(0.4) { (2, 0.45) } else { (1, 0.15) };
     let back = Vec3::new(0.0, 0.0, 0.46 * extent.z);
     tail(m, torso, (back, DROOP), (count, long * s * m.t.append));

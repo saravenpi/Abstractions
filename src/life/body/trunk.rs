@@ -8,7 +8,7 @@ use super::frame::aim;
 use super::make::Make;
 use super::piece::piece;
 use super::sail::stand;
-use super::tune::{NECK, NECK_END, NECK_SLIM, SAIL_PEAK, SAIL_THICK};
+use super::tune::{NECK, NECK_CLEAR, NECK_END, NECK_FLAT, PLUME, SAIL_PEAK, SAIL_THICK};
 use super::{FeatureKind, Part, PartKind, ShapeKind};
 
 /// Largest bend per joint of a neck or a tail, in radians.
@@ -48,22 +48,23 @@ fn links(
 }
 
 /// Adds a neck of `count` links and total `length` under `parent`, from `socket` along `dir`: deeper
-/// than wide, about as deep at its root as the front of the chest it leaves, and tapering link by link
-/// to [`NECK_END`] of that at the head. A neck of more than two links is slimmer. Returns the index of
-/// its last link and the length of one link.
+/// than wide, half as deep at its root as the chest it leaves, and tapering link by link to the width
+/// of the head, a long neck further than a short one. It is never so short that the head would sit in
+/// the chest. Returns the index of its last link and the length of one link.
 pub fn neck(
     m: &mut Make,
     parent: u8,
     (socket, dir): (Vec3, Vec3),
     (count, length): (usize, f32),
 ) -> (u8, f32) {
+    let host = m.kit.body.parts[usize::from(parent)].size;
+    let wide = (NECK.0 * m.t.size * m.t.hide).max(NECK_FLAT * NECK.1 * host.y);
+    let length = length.max(0.5 * wide + NECK_CLEAR * host.z);
+    let wide = wide.min(0.8 * length);
+    let deep = (NECK.1 * host.y).min(0.8 * length).max(wide);
     let link = length / count as f32;
-    let chest = m.kit.body.parts[usize::from(parent)].size.y;
-    let slim = if count > 2 { NECK_SLIM } else { 1.0 };
-    let most = 0.8 * link.max(0.05);
-    let wide = (NECK.0 * m.t.size * m.t.hide).min(most);
-    let deep = (NECK.1 * chest * slim).min(most).max(wide);
-    let at = |k: usize| 1.0 + (NECK_END - 1.0) * k as f32 / count as f32;
+    let end = if count > 2 { NECK_END.1 } else { NECK_END.0 };
+    let at = |k: usize| 1.0 + (end - 1.0) * k as f32 / count as f32;
     let form = |i: usize| (at(i), at(i + 1) / at(i));
     let girth = (count, link, Vec2::new(wide, deep));
     let parts = links(PartKind::Neck, (socket, dir), girth, -0.15, form);
@@ -77,7 +78,8 @@ pub fn neck(
 }
 
 /// Adds a tail of up to `count` links and total `length` under `parent` from `socket` along `dir`, if
-/// it fits, with a pair of spikes or a club at the tip for some.
+/// it fits, with a pair of spikes at the tip for some and a plume for others: a thin round lobe of
+/// the hide that carries the tail on along its axis, in the upright plane through it.
 pub fn tail(m: &mut Make, parent: u8, (socket, dir): (Vec3, Vec3), (count, length): (usize, f32)) {
     let count = (1..=count).rev().find(|&c| m.kit.fits(c)).unwrap_or(0);
     if count == 0 {
@@ -94,14 +96,9 @@ pub fn tail(m: &mut Make, parent: u8, (socket, dir): (Vec3, Vec3), (count, lengt
     if m.kit.fits(2) && m.chance(0.25) {
         club(m, tip, link);
     } else if m.kit.fits(1) && m.chance(0.45) {
-        let plume = piece(
-            PartKind::Tail,
-            ShapeKind::Fan,
-            Vec3::new(0.02, 0.35 * m.t.size, 0.28 * m.t.size),
-        )
-        .at(Vec3::new(0.0, -link, 0.0))
-        .turned(flat(Vec3::new(0.0, -0.15, 1.0)))
-        .of(1, 1.0);
+        let plume = piece(PartKind::Plate, ShapeKind::Fan, PLUME * m.t.size)
+            .at(Vec3::new(0.0, -link, 0.0))
+            .of(0, 0.5);
         m.kit.add(Some(tip), plume);
     }
 }

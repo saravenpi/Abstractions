@@ -7,7 +7,7 @@ use bevy::math::Vec3;
 use super::Look;
 use super::math::{ease, luma, shade, toward};
 use super::sheet::Skin;
-use super::tune::{BROW, DARK_FACE, LID_LINE, LID_OPEN, LID_RING};
+use super::tune::{BROW, DARK_FACE, EYEBALL, LID_LINE, LID_OPEN, LID_RIM, LID_RING};
 use crate::life::Guild;
 use crate::life::body::{Part, PartKind};
 
@@ -95,7 +95,7 @@ pub fn gaze(look: &Look, index: usize) -> Gaze {
         axis,
         up,
         side: axis.cross(up),
-        radius: 0.39 * eye.size.x,
+        radius: EYEBALL * eye.size.x,
     }
 }
 
@@ -130,13 +130,13 @@ pub fn lids(look: &Look, index: usize, tone: impl Fn(Vec3, Vec3) -> [f32; 3], sk
         let first = skin.points.len();
         skin.join(&lid, (eye.socket, eye.rest));
         let heart = eye.socket + eye.rest * gaze.heart;
-        let rim = 1.13 * gaze.radius;
+        let near = |p: Vec3, rim: f32| p.distance(heart) < rim * gaze.radius;
         skin.paint(first, |p, n| {
             let face = tone(p, n);
-            match (p.distance(heart) < rim, luma(face) < DARK_FACE) {
-                (true, true) => toward(face, 1.0 + LID_RING),
-                (true, false) => shade(face, LID_LINE),
-                (false, _) => shade(face, 0.85),
+            match luma(face) < DARK_FACE {
+                true if near(p, LID_RIM.1) => toward(face, 1.0 + LID_RING),
+                false if near(p, LID_RIM.0) => shade(face, LID_LINE),
+                _ => shade(face, 0.85),
             }
         });
         skin.mark(first, |_, _| true);

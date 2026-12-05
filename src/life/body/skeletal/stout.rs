@@ -4,14 +4,14 @@
 use bevy::math::Vec3;
 
 use super::super::FeatureKind;
-use super::super::head::{head, horns};
+use super::super::head::{head, horns, jawed};
 use super::super::make::Make;
 use super::super::trunk::{DROOP, neck, tail};
 use super::LEG;
 use super::giants::has;
 use super::girdle::four;
 use super::torso::{draw, dress};
-use super::tune::{BRUTE, CURSOR, DEER, HEAVY};
+use super::tune::{BRUTE, CURSOR, DEER, HEADS, HEAVY};
 
 /// Builds a heavy brute: a boxy or shoulder-humped body on short thick legs, a big head carried low
 /// on a short neck, horns on most and a short tail.
@@ -29,8 +29,8 @@ pub(super) fn brute(m: &mut Make) {
         (socket, Vec3::new(0.0, -0.1, -1.0)),
         (1, 0.23 * s * m.t.append),
     );
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.36 * s);
-    if !has(m, FeatureKind::Horn) && m.chance(0.6) {
+    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[10] * extent.z);
+    if !has(m, FeatureKind::Horn) && !jawed(m.guild) && m.chance(0.6) {
         horns(m, skull, Vec3::splat(0.34 * s), 1.2);
     }
     let back = Vec3::new(0.0, 0.2 * extent.y, 0.46 * extent.z);
@@ -53,8 +53,8 @@ pub(super) fn deer(m: &mut Make) {
         (socket, Vec3::new(0.0, 0.9, -0.7)),
         (1, 0.32 * s * m.t.append),
     );
-    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), 0.24 * s);
-    if !has(m, FeatureKind::Horn) && m.chance(0.6) {
+    let skull = head(m, tip, Vec3::new(0.0, -link, 0.0), HEADS[12] * extent.z);
+    if !has(m, FeatureKind::Horn) && !jawed(m.guild) && m.chance(0.6) {
         horns(m, skull, Vec3::splat(0.24 * s), 1.6);
     }
     let back = Vec3::new(0.0, 0.25 * extent.y, 0.46 * extent.z);

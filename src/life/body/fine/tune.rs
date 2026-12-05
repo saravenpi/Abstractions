@@ -192,7 +192,7 @@ pub const BILL: [f32; 3] = [0.3, 0.24, 0.13];
 
 /// Half width and half height of the opening between the lids of an eye, in radians on the eyeball:
 /// wide open, so the dark of the eye shows from afar. A real eye is narrower.
-pub const LID_OPEN: (f32, f32) = (0.82, 0.62);
+pub const LID_OPEN: (f32, f32) = (0.95, 0.76);
 
 /// How far the brow swells the upper lid, as a share of the radius of the lid.
 pub const BROW: f32 = 0.14;
@@ -201,7 +201,24 @@ pub const BROW: f32 = 0.14;
 pub const LID_LINE: f32 = 0.22;
 
 /// Relative luminance of a face under which it is dark, so that a dark eye would not show on it.
-pub const DARK_FACE: f32 = 0.12;
+pub const DARK_FACE: f32 = 0.18;
 
 /// Share of the way to white the rim of the lids takes on a dark face: a pale ring around the eye.
-pub const LID_RING: f32 = 0.55;
+pub const LID_RING: f32 = 0.8;
+
+/// Radius of the eyeball over the width of its eye part, unitless. The plain ball drawn from afar is 0.5.
+pub const EYEBALL: f32 = 0.45;
+
+/// Radius of the painted rim of the lids over the radius of the eyeball, on a pale and on a dark face.
+pub const LID_RIM: (f32, f32) = (1.13, 1.2);
+
+/// Radians above the way an eye looks at which its catchlight sits, and its radius in radians: a small
+/// near white dot high on the eye, the light of the sky on the wet cornea.
+pub const CATCH: (f32, f32) = (0.42, 0.14);
+
+/// Share of the half width of the lower jaw inside which the palate and the floor of the mouth are
+/// gum red: their edge keeps the colour of the face, so a closed mouth shows a dark line and no red.
+pub const GUM_IN: f32 = 0.7;
+
+/// Radius of the rim of bare skin about an eye over the radius of its eye part, unitless.
+pub const EYE_CLEAR: f32 = 1.7;

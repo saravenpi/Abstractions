@@ -11,8 +11,8 @@ use super::coat::{Coat, Cover};
 use super::math::{ease, mix, shade, toward};
 use super::skull::Skull;
 use super::tune::{
-    BILL, BILL_LONG, BLAZE, CORNER, EYE_RING, FACE_STYLES, GAPE, LIP_ZONE, LIPS, MASK, MASK_POINTS,
-    NOSE, PAD, PALE_MUZZLE, PATTERN,
+    BILL, BILL_LONG, BLAZE, CORNER, EYE_CLEAR, EYE_RING, FACE_STYLES, GAPE, LIP_ZONE, LIPS, MASK,
+    MASK_POINTS, NOSE, PAD, PALE_MUZZLE, PATTERN,
 };
 use super::zone::Motif;
 use crate::life::body::head::{Nose, beaked, jawed};
@@ -159,9 +159,12 @@ impl Mask {
     }
 
     /// Returns true when the head at `p` in its frame is bare of its hide: more nose pad or bill
-    /// than coat.
+    /// than coat, or the rim of skin about an eye, where no fur grows, so no lock of it hangs over
+    /// the eye.
     pub fn bare(&self, p: Vec3) -> bool {
         let t = 0.5 * (p.z / self.skull.half.z.max(1e-4) + 1.0);
-        self.nose(p, t).0 > 0.5
+        let right = Vec3::new(p.x.abs(), p.y, p.z);
+        let rim = |(at, radius): (Vec3, f32)| right.distance(at) < EYE_CLEAR * radius;
+        self.nose(p, t).0 > 0.5 || self.eye.is_some_and(rim)
     }
 }

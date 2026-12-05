@@ -77,7 +77,7 @@ pub const GRAZER_TIP: f32 = 1.15;
 pub const BROWSER_TIP: f32 = 0.9;
 
 /// Length of a head that carries a beak over the plain one, and the share its short face takes.
-pub const BEAKED: (f32, f32) = (0.75, 0.34);
+pub const BEAKED: (f32, f32) = (0.92, 0.45);
 
 /// Width and depth of the front of a head that carries a beak, over those of the head.
 pub const BEAK_TIP: [f32; 2] = [0.45, 0.42];
@@ -115,10 +115,23 @@ pub const EYE_SHRINK: f32 = 0.35;
 pub const EYE_RANGE: (f32, f32) = (0.85, 1.2);
 
 /// Smallest and largest radius of an eye over the height of the head: an eye is never under about a
-/// fifth of the head height across, so it reads from afar, and never over two fifths. Large eyes set
+/// quarter of the head height across, so it reads from afar, and never over 0.44 of it. Large eyes set
 /// low in a large domed head read as an infant (Lorenz 1943, the baby schema), so an adult keeps them
 /// under that.
-pub const EYE_SPAN: (f32, f32) = (0.11, 0.2);
+pub const EYE_SPAN: (f32, f32) = (0.14, 0.22);
+
+/// Size of an eye over the one the light of its star and its hours give it, unitless: drawn larger
+/// than life, since a face is found by its eyes.
+pub const EYE_GROWN: f32 = 1.15;
+
+/// Most radius of an eye over the width of its head, unitless.
+pub const EYE_WIDE: f32 = 0.34;
+
+/// Odds that a grazer, a browser and a hunter carry horns, from 0 to 1.
+pub const HORNED: (f32, f32, f32) = (0.8, 0.6, 0.2);
+
+/// Length of the horns of a hunter over the plain one, unitless: nubs, where a grazer has a full set.
+pub const NUB: f32 = 0.4;
 
 /// Squareness of the sections of a skull from which its plain shape is a block.
 pub const BOXY: f32 = 2.9;

@@ -1,6 +1,6 @@
 //! Heads shaped by the donor animals of the archetype, the diet and the size of the species: a cranium
 //! and a muzzle on one skull (`face`), eyes at the junction of the two, and at the mouth a lower jaw
-//! and horns for hunters, a beak for seed and fruit eaters, a sieve for filter feeders, a gland for
+//! for hunters, horns for most grazers, a beak for seed and fruit eaters, a sieve for filter feeders, a gland for
 //! decomposers. Eyes grow where light is dim and shrink against the head on large animals, within the
 //! span that keeps them readable.
 
@@ -18,7 +18,10 @@ pub use self::shape::Nose;
 use bevy::math::{Quat, Vec3};
 
 use self::mouth::{beak, frill, gland, jaw, sieve};
-use self::tune::{BOXY, CROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, FACE_SIZE, NASAL};
+use self::tune::{
+    BOXY, CROWN, EYE_GROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, EYE_WIDE, FACE_SIZE, HORNED, NASAL,
+    NUB,
+};
 use super::fine::skull::Skull;
 use super::frame::{aim, frame};
 use super::make::Make;
@@ -68,9 +71,9 @@ fn eyes(m: &mut Make, head: u8, skull: &Skull) {
     }
     let size = 2.0 * skull.half;
     let shrink = (m.t.size / FACE_SIZE).powf(-EYE_SHRINK);
-    let plain = m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1);
+    let plain = EYE_GROWN * m.t.eye * shrink.clamp(EYE_RANGE.0, EYE_RANGE.1);
     let share = plain.clamp(EYE_SPAN.0, EYE_SPAN.1);
-    let radius = (share * size.y).min(0.3 * size.x);
+    let radius = (share * size.y).min(EYE_WIDE * size.x);
     let (along, turn) = match m.guild {
         Guild::Hunter | Guild::Ambusher => (-0.02, 0.62),
         Guild::Grazer | Guild::Browser => (0.06, 0.5),
@@ -82,27 +85,25 @@ fn eyes(m: &mut Make, head: u8, skull: &Skull) {
 }
 
 /// Adds what the guild puts on the head `head` whose skull is `skull`: horns, ear frills where the
-/// kin has no ear, a lower jaw, a beak, a sieve or a gland.
+/// kin has no ear, a lower jaw, a beak, a sieve or a gland. Horns are what a plant eater is told by:
+/// most grazers carry a full set, and a hunter is told by its jaw and carries small horns at most.
 fn mouth(m: &mut Make, head: u8, skull: &Skull) {
     let (size, eared) = (2.0 * skull.half, skull.face.shape.ear > 0.0);
     let bare = !eared && m.kit.fits(2);
     let horned = match m.guild {
-        Guild::Grazer => m.chance(0.55),
-        Guild::Browser => !bare && m.chance(0.5),
+        Guild::Grazer => m.chance(HORNED.0),
+        Guild::Browser => !bare && m.chance(HORNED.1),
+        Guild::Hunter | Guild::Ambusher => m.chance(HORNED.2),
         _ => false,
     };
     match m.guild {
-        Guild::Grazer if horned => horns(m, head, size, 0.95),
+        Guild::Grazer if horned => horns(m, head, size, 1.1),
         Guild::Grazer | Guild::Browser if bare => frill(m, head, size),
-        Guild::Browser if horned => horns(m, head, size, 0.85),
-        Guild::Hunter => {
+        Guild::Browser if horned => horns(m, head, size, 0.95),
+        Guild::Hunter | Guild::Ambusher => {
             jaw(m, head, skull);
-            horns(m, head, size, 1.0);
-        }
-        Guild::Ambusher => {
-            jaw(m, head, skull);
-            if m.chance(0.5) {
-                horns(m, head, size, 0.9);
+            if horned {
+                horns(m, head, size, NUB);
             }
         }
         Guild::Filter => sieve(m, head, size),

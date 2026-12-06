@@ -3,6 +3,7 @@
 
 mod blip;
 mod chirps;
+pub(super) mod door;
 mod hits;
 pub(super) mod sounds;
 pub(super) mod voice;
@@ -56,9 +57,10 @@ impl Pool {
         }
     }
 
-    /// Starts `cue` heard as `spot` says: an animal call on the voices of the animals, a blow only
-    /// when it leaves voices free for the rest, anything else on free blip voices. A cue under the
-    /// floor of hearing takes no voice. The companion speaks under a calling animal.
+    /// Starts `cue` heard as `spot` says: an animal call on the voices of the animals, the door of
+    /// the habitat on blip voices timed to its run, a blow only when it leaves voices free for the
+    /// rest, anything else on free blip voices. A cue under the floor of hearing takes no voice. The
+    /// companion speaks under a calling animal.
     pub fn play(&mut self, cue: AudioCue, spot: &Spot) {
         if !spot.heard() {
             return;
@@ -66,6 +68,9 @@ impl Pool {
         match cue {
             AudioCue::Call(call) => self.throats.play(call, spot),
             AudioCue::Strike(strike) => self.strikes.play(strike, spot),
+            AudioCue::Door { open, run } => {
+                self.start(&door::blips(open, run), (1.0, 1.0, false), spot);
+            }
             AudioCue::Hit(sound) => {
                 let (blips, count) = hits::hit(&sound, &mut self.rand);
                 let free = self.voices.iter().filter(|voice| voice.idle()).count();

@@ -7,6 +7,7 @@ use super::cell::{Cell, count};
 use super::fiber::{Arc, Lift, Probe, arcs, lifts};
 use super::lattice::Lattice;
 use super::rock::{Asteroid, axis, draw};
+use super::small;
 use super::span::{Span, bins};
 
 /// The work space of belt queries, kept between them so that a query allocates nothing once
@@ -79,6 +80,7 @@ impl Sweep {
         self.keys.dedup();
         self.cells = self.keys.len();
         self.draw(belt, probe, smallest);
+        self.drawn += small::run(belt, probe, smallest, &mut self.found);
     }
 
     /// Gathers the cells of the lattice of `walk` along the fiber of its probe. `base` names the

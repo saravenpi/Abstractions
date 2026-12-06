@@ -13,10 +13,31 @@ pub const ROCKS_SPREAD: f64 = 3.0;
 /// equilibrium of Dohnanyi 1969, "Collisional model of asteroids and their debris", JGR 74, 2531.
 pub const SLOPE: f64 = 2.5;
 
-/// Diameters in metres where each size class starts. Each class has its own lattice of orbital
-/// cells, so a query for large rocks only never visits the small ones. Rocks under 1 km are not
-/// single bodies here: there are tens of millions of them and they show as the belt's light.
+/// Diameters in metres where each size class of the lattice starts. Each class has its own
+/// lattice of orbital cells, so a query for large rocks only never visits the small ones. Rocks
+/// under 1 km are drawn in space around a point instead, see [`SMALLEST`].
 pub const CLASSES: [f64; 3] = [1.0e3, 3.0e3, 3.0e4];
+
+/// Narrowest rock drawn, in metres: rocks from 10 m to 1 km are drawn near a point only, in cubes
+/// of space, see `small`. Smaller ones are gravel and dust, outside this model.
+pub const SMALLEST: f64 = 10.0;
+
+/// Seconds of one epoch of the small rocks. At its start, each cube of space draws its rocks.
+/// Short, so a query looks only a little way back: rocks stray about 10 km/s from the belt's
+/// flow, 100,000 km in an epoch.
+pub const NEAR_EPOCH: f64 = 1.0e4;
+
+/// Side in metres of a cube of space small rocks are drawn in: 50,000 km, a third of a rock on
+/// average in the middle of the Sun's belt.
+pub const NEAR_CELL: f64 = 5.0e7;
+
+/// Most reach in metres of a query for small rocks: 200,000 km. A query asked wider finds the
+/// small rocks within this reach only.
+pub const NEAR_REACH: f64 = 2.0e8;
+
+/// Share the search for small rocks is grown by, past its exact bound, against rounding and the
+/// slight differences of the flow across the search.
+pub const NEAR_SLACK: f64 = 1.1;
 
 /// Widest rock in metres: 500 km, about Vesta. A wider body is a round dwarf planet.
 pub const LARGEST: f64 = 5.0e5;

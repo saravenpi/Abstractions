@@ -6,19 +6,23 @@
 //! flat belt from its snow line out, cut only where its planets clear their orbits. Rocks are
 //! stony inside the snow line and carbon-rich past it, with a few metal ones everywhere.
 //!
-//! No list of rocks exists. Every rock lies in one orbital cell and is drawn from the hash of
-//! its system, cell and slot, so a query finds the rocks near a point by visiting the few cells
-//! whose orbits can pass there, see [`Sweep`]. The same seed and time give every caller the same
+//! No list of rocks exists. Every rock of 1 km and up lies in one orbital cell and is drawn from
+//! the hash of its system, cell and slot, so a query finds the rocks near a point by visiting
+//! the few cells whose orbits can pass there, see [`Sweep`]. Rocks from 10 m to 1 km are drawn
+//! in cubes of space around the point instead, see [`small`]. The same seed and time give every caller the same
 //! rocks, so players share them without a word on the network.
 
 mod cell;
+mod crowd;
 mod fiber;
 mod kind;
 mod lattice;
 mod query;
 mod rock;
 mod shape;
+mod small;
 mod span;
+mod state;
 mod swarm;
 pub mod tune;
 
@@ -30,6 +34,8 @@ mod tests_gaps;
 mod tests_query;
 #[cfg(test)]
 mod tests_rock;
+#[cfg(test)]
+mod tests_small;
 
 pub use fiber::Probe;
 pub use kind::{AsteroidKind, Structure};
@@ -92,14 +98,19 @@ impl Belt {
     }
 
     /// Finds every rock at least `smallest` metres wide within reach of `probe` and leaves them
-    /// in `sweep.found`. The work done grows with the rocks near the fiber of the point, not with
-    /// the belt: about a few thousand cells for a reach of 5,000 km.
+    /// in `sweep.found`: rocks of 1 km and up from their orbital cells, the work growing with the
+    /// rocks near the fiber of the point and not with the belt, and rocks down to 10 m from the
+    /// cubes of space around it, within 200,000 km at most, see [`small`].
     pub fn near(&self, probe: &Probe, smallest: f64, sweep: &mut Sweep) {
         sweep.run(self, probe, smallest);
     }
 
-    /// Returns the rock of `id`, or nothing when no rock of this belt has that identity.
+    /// Returns the rock of `id`, or nothing when no rock of this belt has that identity. A small
+    /// rock comes back at any time, whatever epoch lists rocks now.
     pub fn asteroid(&self, id: AsteroidId) -> Option<Asteroid> {
+        if id.epoch > 0 {
+            return small::rebuild(self, id);
+        }
         let (cell, slot) = Cell::of(id.key);
         let held = id.star == self.star && slot < query::population(self, &cell);
         held.then(|| rock::draw(self, &cell, slot)).flatten()

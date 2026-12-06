@@ -13,8 +13,6 @@ mod tests;
 mod tests_flap;
 #[cfg(test)]
 mod tests_high;
-#[cfg(test)]
-mod tests_warm;
 
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
@@ -45,20 +43,6 @@ fn occluding(allowed: bool, clearance: f32, has: bool) -> bool {
     allowed && clearance < ceiling
 }
 
-/// Returns the other passes a camera can carry when it would carry `passes` now, ambient occlusion
-/// then the prepasses: none where it has the occlusion, both where it has none, and with the
-/// setting off, which leaves only the prepasses of a camera near water, those or none.
-///
-/// The warm-up draws the world with them once, see [`Warmed::other`]: each set of passes selects
-/// its own variant of every pipeline, and the one a camera first needs a hundred metres up would
-/// otherwise compile there, in the middle of a climb.
-fn other(allowed: bool, (occluded, depth): (bool, bool)) -> (bool, bool) {
-    match allowed {
-        true => (!occluded, !occluded),
-        false => (false, !depth),
-    }
-}
-
 /// Keeps ambient occlusion and paired depth/normal prepasses synchronized on `camera`.
 fn sync(commands: &mut Commands, camera: Entity, have: (bool, bool), want: (bool, bool)) {
     let mut entity = commands.entity(camera);
@@ -85,8 +69,8 @@ fn sheathed(heat: Option<&Heat>) -> bool {
 
 /// Gives the camera ambient occlusion near the ground and paired depth/normal prepasses only when
 /// needed near liquid surfaces, for occlusion or for the sheath of an entry, avoiding un-dithered
-/// depth prepass artifacts. For half of the warm-up behind the boot screen it carries the [`other`]
-/// passes.
+/// depth prepass artifacts. After the first phase of the warm-up behind the boot screen it carries
+/// each other set of passes in turn, see [`Warmed::passes`].
 fn occlusion(
     mut commands: Commands,
     (aloft, warmed, heat): (Res<Clearance>, Option<Res<Warmed>>, Option<Res<Heat>>),
@@ -94,19 +78,16 @@ fn occlusion(
     waterline: Option<Res<Waterline>>,
     cameras: Query<(Entity, Passes), With<GameCamera>>,
 ) {
-    let warming = warmed.is_some_and(|warmed| warmed.other);
+    let warming = warmed.as_deref().filter(|warmed| warmed.other);
     let allowed = settings.graphics.ambient_occlusion;
     let water = waterline
         .as_deref()
         .is_some_and(|w| w.sea && w.height < WATER_DEPTH_MARGIN)
         || sheathed(heat.as_deref());
     for (camera, (has_ao, has_depth)) in &cameras {
-        let want_ao = occluding(allowed, aloft.0, has_ao && !warming);
+        let want_ao = occluding(allowed, aloft.0, has_ao && warming.is_none());
         let here = (want_ao, want_ao || water);
-        let want = match warming {
-            true => other(allowed, here),
-            false => here,
-        };
+        let want = warming.map_or(here, |warmed| warmed.passes(allowed, here));
         if want != (has_ao, has_depth) {
             info!(
                 "camera passes: occlusion {}, prepass {} at {:.0} m clearance",

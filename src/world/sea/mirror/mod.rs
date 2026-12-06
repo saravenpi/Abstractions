@@ -25,7 +25,6 @@
 //! reflection, see [`screen`].
 
 mod aim;
-mod expose;
 mod gate;
 mod occlude;
 mod plane;
@@ -34,8 +33,6 @@ mod tune;
 
 #[cfg(test)]
 mod tests_aim;
-#[cfg(test)]
-mod tests_expose;
 #[cfg(test)]
 mod tests_gate;
 #[cfg(test)]
@@ -167,7 +164,6 @@ fn pin(add: On<Add<GameCamera>>, mut commands: Commands) {
 /// layers spread, so a flip shows that frame.
 pub(super) fn plugin(app: &mut App) {
     let resized = window_changed.or_else(any_match_filter::<Added<MirrorCamera>>);
-    expose::plugin(app);
     app.add_plugins(HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate))
         .configure_sets(
             PostUpdate,

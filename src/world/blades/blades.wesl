@@ -152,18 +152,18 @@ fn vertex(packed: Vertex) -> VertexOutput {
     return out;
 }
 
-fn sunlight(index: u32, world: vec4<f32>, up: vec3<f32>, frag: vec2<f32>, view_z: f32) -> vec3<f32> {
+fn sunlight(index: u32, world: vec4<f32>, up: vec3<f32>, frag: vec2<f32>, depth: f32) -> vec3<f32> {
     let light = &lights.directional_lights[index];
     let facing = saturate(dot(up, (*light).direction_to_light));
     var shadow = 1.0;
     if (facing > 0.0 && ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u) {
-        shadow = fetch_directional_shadow(index, world, up, view_z, frag);
+        shadow = fetch_directional_shadow(index, world, up, depth, frag);
     }
     return (*light).color.rgb * (shadow * facing);
 }
 
-fn lamps(world: vec3<f32>, up: vec3<f32>, frag: vec2<f32>, view_z: f32, ortho: bool) -> vec3<f32> {
-    let cluster = view_fragment_cluster_index(frag, view_z, ortho);
+fn lamps(world: vec3<f32>, up: vec3<f32>, frag: vec2<f32>, depth: f32, ortho: bool) -> vec3<f32> {
+    let cluster = view_fragment_cluster_index(frag, depth, ortho);
     let ranges = unpack_clusterable_object_index_ranges(cluster);
     var total = vec3<f32>(0.0);
     for (var i: u32 = ranges.first_point_light_index_offset; i < ranges.first_rect_light_index_offset; i = i + 1u) {

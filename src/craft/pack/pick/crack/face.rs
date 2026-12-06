@@ -2,7 +2,8 @@
 //! breaks off the rubble that energy breaks, which falls as a heap, and cracks the face by the share
 //! of the work of the pit done. The blow that completes the work is passed on as a dig of the
 //! ground, which opens the pit. A dig the pick may not make goes on at once, so the dig says why it
-//! is refused.
+//! is refused. A running breaker strikes with what it put into the ground since its last blow, its
+//! steel point judged as a siderite pick.
 
 use bevy::ecs::message::{MessageCursor, Messages};
 use bevy::math::DVec3;
@@ -13,9 +14,10 @@ use super::super::dig::reach;
 use super::super::hollow::Hollow;
 use super::super::limit::{kept, refusal};
 use super::super::mode::{Gauge, Work};
+use super::super::power::{Bit, Drive};
 use super::super::stance::{Stance, gated};
 use super::super::strike::struck;
-use super::super::tier::{breaker, mineral_tier, tool_tier};
+use super::super::tier::mineral_tier;
 use super::super::tune::MOST_BLOWS;
 use super::super::{Foraged, HarvestTarget, Hewn, striker};
 use super::{Crack, Spot};
@@ -52,23 +54,23 @@ struct Met {
     at: DVec3,
 }
 
-/// Returns what a blow of `held` at `at` meets on the ground of `scene`, or nothing when the dig is
+/// Returns what a blow of `bit` at `at` meets on the ground of `scene`, or nothing when the dig is
 /// refused there: too deep for the pick, unless bare hands dig up from soles that stand `soles`
 /// metres from the centre of the planet, a stone too hard for it, the ground of the base or the rock of a cave.
 fn met(
     at: Vec3,
     (terrain, location, anchor, digs, base): &Scene,
-    held: &Held,
+    bit: Bit,
     soles: Option<f64>,
 ) -> Option<Met> {
     let globe = terrain.globe();
     let frame = anchor.to_frame(at);
     let whole = kept(base.as_deref(), (&**terrain, location.body), frame);
     whole.is_none().then_some(())?;
-    let hit = struck(globe, digs, (location.body, frame), reach(breaker(held)));
+    let hit = struck(globe, digs, (location.body, frame), reach(bit.breaker));
     let (depth, mineral) = (hit.deep, hit.mineral);
-    let (have, need) = (tool_tier(held), mineral_tier(mineral));
-    let gate = gated(depth, frame, breaker(held), soles);
+    let (have, need) = (bit.tier, mineral_tier(mineral));
+    let gate = gated(depth, frame, bit.breaker, soles);
     refusal(gate, have, need).is_none().then_some(())?;
     Some(Met {
         mineral,
@@ -78,16 +80,16 @@ fn met(
     })
 }
 
-/// Returns what a blow of `held` at `at` meets on the ground of `scene`, with the work it does as
-/// `gauge` reads it. Nothing when the dig is refused, there or anywhere a block or a level cut
-/// reaches. The depth gate is read against the soles of the robot of `stance`.
+/// Returns what a blow of `held`, struck with `bit`, at `at` meets on the ground of `scene`, with
+/// the work it does as `gauge` reads it. Nothing when the dig is refused, there or anywhere a block
+/// or a level cut reaches. The depth gate is read against the soles of the robot of `stance`.
 fn judged(
     at: Vec3,
     scene: &Scene,
-    held: &Held,
+    (held, bit): (&Held, Bit),
     (gauge, stance): (&Gauge, &Stance),
 ) -> Option<(Met, Work)> {
-    let met = met(at, scene, held, stance.soles(&scene.2))?;
+    let met = met(at, scene, bit, stance.soles(&scene.2))?;
     let ground = (&**scene.0.globe(), scene.1.body);
     let work = gauge.judged(held, ground, &scene.3, met.at)?;
     Some((met, work))
@@ -174,13 +176,22 @@ impl Crack {
     }
 }
 
+/// Returns the joules of a blow of `held` on a world of `place`, or of the running breaker `drive`:
+/// all it put into the ground since its last blow, which this blow spends.
+fn blow(held: &Held, place: &Place, drive: &mut Drive) -> f32 {
+    match drive.on {
+        true => std::mem::take(&mut drive.joules),
+        false => striker(held, place).1,
+    }
+}
+
 /// Judges every blow that landed on a face of the ground: a dig the pick may not make goes on to be
 /// refused; else the blow works on its pit, see [`work_on`], and sounds, and the blow that opens
 /// the pit goes on as a dig. The mode of the dig says what the pit is, see [`Gauge::judged`].
 pub(crate) fn face(
     (mut cursor, mut landed): (Local<MessageCursor<Foraged>>, Local<Vec<Vec3>>),
     mut foraged: ResMut<Messages<Foraged>>,
-    (scene, held, gauge, stance): (Scene, Res<Held>, Gauge, Stance),
+    (scene, held, gauge, stance, mut drive): (Scene, Res<Held>, Gauge, Stance, ResMut<Drive>),
     (mut crack, mut hollow, mut hewn, mut spills, mut sounds): Told,
 ) {
     landed.clear();
@@ -188,15 +199,19 @@ pub(crate) fn face(
         .read(&foraged)
         .filter(|f| f.target == HarvestTarget::Face);
     landed.extend(faces.map(|f| f.at));
+    if landed.is_empty() {
+        return;
+    }
     let globe = scene.0.globe();
     let place = Place::on(globe.gravity(), globe.record());
-    let joules = striker(&held, &place).1;
+    let joules = blow(&held, &place, &mut drive);
+    let bit = Bit::of(&held, &drive);
     for at in landed.iter().copied() {
         let dig = Foraged {
             target: HarvestTarget::Ground,
             at,
         };
-        let Some((met, work)) = judged(at, &scene, &held, (&gauge, &stance)) else {
+        let Some((met, work)) = judged(at, &scene, (&held, bit), (&gauge, &stance)) else {
             foraged.write(dig);
             continue;
         };

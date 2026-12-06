@@ -15,7 +15,7 @@ mod lend;
 mod load;
 mod migrate;
 mod notice;
-mod pick;
+pub(crate) mod pick;
 mod pour;
 mod save;
 mod slot;
@@ -69,7 +69,7 @@ pub(crate) use notice::{fade, fading};
 pub use pick::bite::rubble;
 #[cfg(test)]
 pub(crate) use pick::limit;
-pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode};
+pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode, power};
 pub(crate) use pick::{
     chop::handle_chop, crack, debris, dig::handle_dig, hold::gather, jolt, picking, split::split,
     tier,

@@ -6,6 +6,7 @@ pub mod ballistics;
 mod blast;
 mod boom;
 mod casing;
+pub mod charge;
 pub mod fire;
 mod fireball;
 mod flash;
@@ -98,9 +99,10 @@ fn landed(
     anchor.is_some() && terrain.is_some()
 }
 
-/// Registers firearm state, shot events, ADS zoom, firing, the flash, the casings, and bullet
-/// ballistics.
+/// Registers firearm state, shot events, ADS zoom, firing, the flash, the casings, bullet
+/// ballistics and the blasting charges.
 pub fn plugin(app: &mut App) {
+    charge::plugin(app);
     app.init_resource::<GunState>()
         .add_message::<ShotFired>()
         .add_message::<RobotStruck>()

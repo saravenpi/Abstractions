@@ -148,12 +148,13 @@ impl Stuff {
     /// scoop of loose brimstone the tube packs as it loads. A finished special round stacks fewer,
     /// by its load, the cased and primed explosive fewest. A torch stacks to [`TORCH_STACK`], and
     /// what is worn or placed as one piece, a backpack, a chest or a workbench, one to a slot. A
-    /// flashlight is held alone, and cells stack to [`CELL_STACK`].
+    /// flashlight and a breaker are held alone, and cells and blasting charges stack to
+    /// [`CELL_STACK`].
     pub fn stack(&self) -> u16 {
         match *self {
             Stuff::Round(_, load) => load.stack().min(STACK_MAX),
             Stuff::Placeable(PlaceableKind::Torch) => TORCH_STACK,
-            Stuff::Device(Device::Cell) => CELL_STACK,
+            Stuff::Device(Device::Cell | Device::Blast) => CELL_STACK,
             Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Device(_) => 1,
             _ => STACK_MAX,
         }

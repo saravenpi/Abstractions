@@ -29,7 +29,13 @@ fn stack_hint(stuff: &Stuff) -> String {
             "Picked from giant cave fungi. Binds a joint when the robot mends".to_string()
         }
         Stuff::Device(Device::Flashlight) => "Held, it lights where the robot looks".to_string(),
-        Stuff::Device(Device::Cell) => "Powers the flashlight".to_string(),
+        Stuff::Device(Device::Cell) => "Powers the flashlight and the breaker".to_string(),
+        Stuff::Device(Device::Breaker) => {
+            "Held on the ground, it breaks it on the power of the cells".to_string()
+        }
+        Stuff::Device(Device::Blast) => {
+            "Laid on the ground, it blows a hole after its fuse burns".to_string()
+        }
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
     }
 }

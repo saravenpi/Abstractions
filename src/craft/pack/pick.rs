@@ -16,6 +16,7 @@ pub mod hollow;
 pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
+pub mod power;
 pub(crate) mod split;
 pub(crate) mod stance;
 pub mod strike;
@@ -27,6 +28,8 @@ mod tunnel;
 mod tests_bite;
 #[cfg(test)]
 mod tests_feel;
+#[cfg(test)]
+mod tests_power;
 #[cfg(test)]
 mod tests_strike;
 
@@ -112,6 +115,7 @@ pub struct Hewn {
 pub(crate) fn picking(app: &mut App) {
     crack::plugin(app);
     hollow::plugin(app);
+    power::plugin(app);
     mode::plugin(app);
 }
 

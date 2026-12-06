@@ -1,8 +1,8 @@
 //! The action of the held gun beside the hotbar: loading the next kind of round it can fire, with
 //! the key that does it, "Load fire bullets Y". It sits right of the six slots in a node of its
 //! own, so the slots never move when it shows. Over it stands the kind of round the gun loads now
-//! and how many of it the pack still holds, "Fire bullets: 34 spare". A held flashlight shows the
-//! charge of its cell there instead, "Cell 64%: 3 spare".
+//! and how many of it the pack still holds, "Fire bullets: 34 spare". A held flashlight or breaker
+//! shows the charge of its cell there instead, "Cell 64%: 3 spare".
 
 use bevy::prelude::*;
 
@@ -12,6 +12,7 @@ use crate::craft::gun::load::{Load, round_name};
 use crate::craft::gun::next::next_load;
 use crate::craft::gun::reload::LOAD_KEY;
 use crate::craft::matter::{Device, Stuff};
+use crate::craft::pack::power::holds;
 use crate::craft::pack::{Pack, SLOTS};
 use crate::ui::{Role, key_hint, label, theme};
 
@@ -23,10 +24,10 @@ pub fn rounds_line(pack: &Pack) -> Option<String> {
     Some(format!("Load {}s", round_name(gun.kind.stats().ammo, next)))
 }
 
-/// Returns the charge of the cell in the held flashlight of `pack` and the cells the pack holds,
-/// "Cell 64%: 3 spare", or why it gives no light. Nothing without a flashlight in the hand.
+/// Returns the charge of the cell in the held flashlight or breaker of `pack` and the cells the
+/// pack holds, "Cell 64%: 3 spare", or why it has no power. Nothing without either in the hand.
 pub fn cell_line(pack: &Pack) -> Option<String> {
-    if !held(pack) {
+    if !held(pack) && !holds(pack, Device::Breaker) {
         return None;
     }
     let spare = pack.count_of(&Stuff::Device(Device::Cell));

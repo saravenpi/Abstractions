@@ -91,3 +91,16 @@ pub const PITS: usize = 64;
 /// Radius of the sphere that carves a pit, in quarter lattice cells: half a cell, so one lattice
 /// point turns to air and its neighbours stay solid.
 pub const PIT_Q4: u16 = 2;
+
+/// Impact energy of one blow of the electric breaker, in joules: a demolition hammer of the 11 kg
+/// class, the Bosch GSH 11 VC, strikes 23 J
+/// (https://www.bosch-professional.com/gb/en/products/x-0611336060).
+pub const BREAKER_BLOW: f32 = 23.0;
+
+/// Blows of the electric breaker each second at full speed: 1,670 blows a minute, the top of the
+/// 900 to 1,670 of the same hammer.
+pub const BREAKER_RATE: f32 = 1670.0 / 60.0;
+
+/// Electric power the breaker draws while it runs, in watts: the 1,700 W rated input of the same
+/// hammer. It puts about 640 W into the ground, [`BREAKER_BLOW`] times [`BREAKER_RATE`].
+pub const BREAKER_DRAW: f32 = 1700.0;

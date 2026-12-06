@@ -7,9 +7,10 @@ use bevy::prelude::*;
 
 use super::limit::{MOUTH_WORDS, kept, refusal, sealed};
 use super::mode::{Shaping, thud};
+use super::power::{Bit, Drive};
 use super::stance::{Stance, gated};
 use super::strike::{Struck, host, struck};
-use super::tier::{Breaker, breaker, mineral_tier, tool_tier};
+use super::tier::{Breaker, mineral_tier};
 use super::tune::REACH;
 use super::tunnel::open;
 use super::{Foraged, HarvestTarget, striker};
@@ -91,28 +92,28 @@ pub(super) fn reject_dig(
     *notice = Notice { line, left: NOTICE };
 }
 
-/// Returns the words that refuse a blow of `held` on the face `hit` at planet position `pos`, or
+/// Returns the words that refuse a blow of `bit` on the face `hit` at planet position `pos`, or
 /// nothing when it may dig: the depth gate, lifted for bare hands that dig up from soles `soles`
 /// metres from the centre of the planet, see [`gated`], the tier of the stone, and a deep dig
 /// `beside` a cave mouth.
 fn barred(
     hit: &Struck,
     (pos, soles): (DVec3, Option<f64>),
-    held: &Held,
+    bit: Bit,
     beside: bool,
 ) -> Option<String> {
-    let deep = beside && hit.deep + reach(breaker(held)) > START_DEPTH;
-    let gate = gated(hit.deep, pos, breaker(held), soles);
+    let deep = beside && hit.deep + reach(bit.breaker) > START_DEPTH;
+    let gate = gated(hit.deep, pos, bit.breaker, soles);
     let near_mouth = || deep.then(|| MOUTH_WORDS.to_string());
-    refusal(gate, tool_tier(held), mineral_tier(hit.mineral)).or_else(near_mouth)
+    refusal(gate, bit.tier, mineral_tier(hit.mineral)).or_else(near_mouth)
 }
 
 /// Opens the pit a blow at `at` broke into: a lattice point carved out of a voxel region, or, beside
 /// a cave mouth, with no regions or near a cube face edge, a crater of the same volume, see [`open`].
-/// A dig the gates refuse, see [`barred`], or on ground dug to its cap, is refused with the words
-/// that say why. The rubble fell with each blow, so the dig spills none.
+/// A dig the gates refuse for `bit`, see [`barred`], or on ground dug to its cap, is refused with
+/// the words that say why. The rubble fell with each blow, so the dig spills none.
 pub(super) fn dig_ground(
-    (at, soles): (Vec3, Option<f64>),
+    (at, soles, bit): (Vec3, Option<f64>, Bit),
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
     (lit, digs, vox): (Option<&Lit>, &mut Digs, Option<&mut Vox>),
     (dug_tx, sounds, flings, notice): (
@@ -124,9 +125,9 @@ pub(super) fn dig_ground(
 ) {
     let (pos, globe) = (anchor.to_frame(at), terrain.globe());
     let blow = striker(held, &Place::on(globe.gravity(), globe.record()));
-    let hit = struck(globe, digs, (location.body, pos), reach(breaker(held)));
+    let hit = struck(globe, digs, (location.body, pos), reach(bit.breaker));
     let beside = sealed(terrain, pos, true).is_some();
-    let opened = match barred(&hit, (pos, soles), held, beside) {
+    let opened = match barred(&hit, (pos, soles), bit, beside) {
         Some(line) => Err(line),
         None => open(globe, (location.body, pos), (lit, &*digs, vox), !beside)
             .map_err(|why| worn_words(why).to_string()),
@@ -161,7 +162,7 @@ fn refuse_kept(
 /// ECS system handling `Foraged` ground dig strikes: a dig on the ground of the base, on the rock of a
 /// cave or, for a dig that carves, beside a cave mouth is refused; a pick or a hammer in block or
 /// level mode makes its shaped dig, anything else digs freeform, and bare hands whatever the depth
-/// when they dig up from the soles of the robot.
+/// when they dig up from the soles of the robot. A running breaker digs as a siderite pick.
 pub(crate) fn handle_dig(
     mut foraged: MessageReader<Foraged>,
     (terrain, location, held, anchor): (Res<Terrain>, Res<Location>, Res<Held>, Res<Anchor>),
@@ -172,7 +173,7 @@ pub(crate) fn handle_dig(
         MessageWriter<Fling>,
         ResMut<Notice>,
     ),
-    (mut shaping, base, stance): (Shaping, Option<Res<Base>>, Stance),
+    (mut shaping, base, stance, drive): (Shaping, Option<Res<Base>>, Stance, Res<Drive>),
 ) {
     for ev in foraged.read() {
         if ev.target == HarvestTarget::Ground {
@@ -190,7 +191,7 @@ pub(crate) fn handle_dig(
                 continue;
             }
             dig_ground(
-                (ev.at, stance.soles(&anchor)),
+                (ev.at, stance.soles(&anchor), Bit::of(&held, &drive)),
                 scene,
                 (shaping.lit(), &mut digs, vox.as_deref_mut()),
                 (&mut dug_tx, &mut sounds, &mut flings, &mut notice),

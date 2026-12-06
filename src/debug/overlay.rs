@@ -50,7 +50,7 @@ pub fn readout((mean, worst): (f32, f32), sums: &Counters, seen: Seen) -> String
     let occlusion = if occlusion { "on" } else { "off" };
     format!(
         "{fps:.0} fps  {:.1} ms  worst {:.1} ms\n\
-         {} meshes  {} chunks  {} swaps  {} pass switches\n\
+         {} meshes  {} chunks  {} swaps\n\
          altitude {altitude:.0} m  clearance {clearance:.0} m\n\
          shadow reach {reach:.0} m  occlusion {occlusion}",
         mean * 1000.0,
@@ -58,7 +58,6 @@ pub fn readout((mean, worst): (f32, f32), sums: &Counters, seen: Seen) -> String
         sums.meshes,
         sums.chunks,
         sums.swaps,
-        sums.passes,
     )
 }
 
@@ -128,7 +127,6 @@ pub(super) fn update(
     sums.meshes += counters.meshes;
     sums.chunks += counters.chunks;
     sums.swaps += counters.swaps;
-    sums.passes += counters.passes;
     (state.since, state.frames, state.worst) =
         (state.since + dt, state.frames + 1, state.worst.max(dt));
     if state.since < REFRESH {

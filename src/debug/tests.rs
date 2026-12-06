@@ -62,14 +62,13 @@ fn a_hitch_is_written_once_a_second_with_its_counters() {
         meshes: 3,
         chunks: 1,
         swaps: 2,
-        passes: 1,
         settings: 0,
     };
     let said = line(83.24, &counters, (1520.4, 210.0), 4);
     assert_eq!(
         said,
-        "hitch 83.2 ms: 3 new meshes, 1 chunks, 2 level swaps, 1 pass switches, 0 settings \
-         applied, altitude 1520 m, speed 210 m/s, 4 hitches since the last line"
+        "hitch 83.2 ms: 3 new meshes, 1 chunks, 2 level swaps, 0 settings applied, \
+         altitude 1520 m, speed 210 m/s, 4 hitches since the last line"
     );
     let mut gate = Gate::default();
     assert_eq!(gate.pass(10.0), Some(0));

@@ -16,6 +16,10 @@ use crate::world::lands::Verdure;
 use crate::world::vox::cuts_cell;
 use crate::world::{CHUNK_SIZE, Terrain};
 
+/// Metres between two places read for a cave under a skirt along each edge it hangs from: under the
+/// slack kept around a cave, so no tube passes between two reads.
+const SKIRT_READ: f32 = 0.5;
+
 /// Returns whether cell `(i, j)` of chunk `coord`, `step` chart units wide, is left out of its mesh at
 /// level `lod`: only the finest level has holes, where a cave mouth opens or a footprint `foot` lies.
 fn holes(
@@ -34,14 +38,36 @@ fn holes(
 }
 
 /// Returns how many metres the skirt of `patch`, the grid of `span` in `terrain`, may hang under edge
-/// vertex `(i, j)` and stay out of every cave under it, see [`skirt_room`].
+/// vertex `(i, j)` and stay out of every cave under it, see [`skirt_room`]: the least room read along
+/// every edge to its neighbours. The bottom of a skirt runs straight between two vertices, so a skirt
+/// hung no deeper at either end than the room anywhere between them stays out of the cave all along.
 fn hung<'a>(
     terrain: &Terrain,
     span: &'a Span,
     patch: &'a Patch,
 ) -> impl Fn(usize, usize) -> f32 + 'a {
     let room = skirt_room(terrain, span.center());
-    move |i, j| room(span.chart(i, j, 0.0), patch.height(i, j))
+    let (n, split) = (
+        patch.cells() as i64,
+        (span.step() / SKIRT_READ).ceil() as usize,
+    );
+    move |i, j| {
+        let ways =
+            [(1, 0), (-1, 0), (0, 1), (0, -1)].map(|(di, dj)| (i as i64 + di, j as i64 + dj));
+        let ends = ways
+            .into_iter()
+            .filter(|(a, b)| (0..=n).contains(a) && (0..=n).contains(b));
+        let reads = ends.flat_map(|(a, b)| (0..=split).map(move |k| ((a as usize, b as usize), k)));
+        let room_at = |((a, b), k): ((usize, usize), usize)| {
+            let t = k as f32 / split as f32;
+            let at = span.chart(i, j, 0.0).lerp(span.chart(a, b, 0.0), t);
+            room(
+                at,
+                patch.height(i, j) + (patch.height(a, b) - patch.height(i, j)) * t,
+            )
+        };
+        reads.map(room_at).fold(f32::INFINITY, f32::min)
+    }
 }
 
 /// Returns the vertices of chunk `coord` at `heights`, the grid of `span` drawn in `style`, and their

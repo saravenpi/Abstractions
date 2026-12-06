@@ -42,6 +42,8 @@ On foot:
 | Look down + W | Dive while swimming |
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | T, / | Open the chat, on foot or in the ship. Type a line and press Enter to show it; Esc closes the chat. / opens it with a / typed: in a development build, /help lists the commands for testing |
+| I (hold) | In multiplayer, talk through the air: players near you hear you from where you stand. The open microphone in Options, Audio, talks without the key |
+| O (hold) | In multiplayer, talk on the suit radio: every player around the same star hears you, unless a planet lies between you |
 | Esc | Pause menu, or back |
 
 In the ship:
@@ -91,6 +93,8 @@ Players share one universe: the same seed, the same clock and the same discoveri
 - **On a server:** Multiplayer lists your servers with their players and ping. Space (`space.facile.studio`) is there from the start. Add a server by its address, such as `play.example.com` or `203.0.113.4:24650`. Direct connect joins one without saving it.
 
 The first time you join a server, the game remembers its key, as SSH does, and shows it in a banner. If the key changes later, the game refuses to join and says so. Known keys live next to the settings file, in `known_servers.toml`.
+
+Players talk by voice. Hold I to talk through the air: your voice comes from your robot, fades with distance, carries farther in thick air and less in thin air, sounds muffled behind a hill, and does not cross a vacuum, unless the two of you touch or sit in the same ship. Hold O to talk on the suit radio: it sounds like a radio, in both ears, with a click and a hiss as it opens and closes, static that grows with distance, and a delay of the time light takes. A planet between you cuts it, and it reaches 60 light-seconds at most. Options, Audio sets the volume of the voices, the microphone and the open microphone; the Players page of the pause menu sets the volume of each player and mutes them. The game asks for the microphone the first time on macOS. Without a microphone you still hear the others.
 
 A world on a server is saved by the server. The game writes nothing to your local worlds while you play there.
 

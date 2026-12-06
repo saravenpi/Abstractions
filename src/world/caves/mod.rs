@@ -11,6 +11,7 @@ mod buf;
 mod build;
 mod details;
 mod entrance;
+mod flesh;
 mod floor;
 pub mod flora;
 mod fungi;
@@ -184,7 +185,7 @@ fn startup(app: &mut App) {
 pub fn plugin(app: &mut App) {
     startup(app);
     app.init_resource::<ActiveCaves>()
-        .add_plugins(shade::plugin)
+        .add_plugins((shade::plugin, flesh::plugin))
         .add_systems(OnEnter(Screen::Title), clear_caves)
         .add_systems(
             Update,

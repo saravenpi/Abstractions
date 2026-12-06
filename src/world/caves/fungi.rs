@@ -1,13 +1,15 @@
-//! The clusters of giant fungi of a cave in the world: each one entity with its mesh, its glow and its
-//! collider, named in the quarry ledger like a rock, so a cluster the robot picked stays gone for everyone
-//! and in the world file.
+//! The flora of a cave put in the world: its crystals, its hanging roots, and its clusters of giant
+//! fungi, each one entity with its mesh, its glow and its collider, named in the quarry ledger like a
+//! rock, so a cluster the robot picked stays gone for everyone and in the world file.
 
 use avian3d::prelude::*;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
+use super::flesh::{FleshMaterial, flesh};
 use super::flora::shroom::Fungus;
 use super::plan::CavePlan;
+use super::props::glow_material;
 use crate::universe::hash::child;
 use crate::world::NOT_ANIMALS;
 use crate::world::rocks::{RockId, RockTaken, Taken};
@@ -29,12 +31,13 @@ pub fn id_of(plan: &CavePlan, idx: usize) -> RockId {
     RockId(child(plan.seed ^ FUNGUS_SALT, idx as u64))
 }
 
-/// Spawns the clusters `fungi` of the cave of `plan` under `root`, glowing in `glow`, each its own solid,
-/// and none that `taken` says was picked. A glowing fungus casts no shadow over the light it gives.
-pub fn spawn_cave_fungi(
+/// Spawns the clusters `fungi` of the cave of `plan` under `root`, drawn in `flesh` once it is made, each
+/// its own solid, and none that `taken` says was picked. A glowing fungus casts no shadow over the light
+/// it gives.
+fn spawn_cave_fungi(
     commands: &mut Commands,
     (plan, fungi): (&CavePlan, Vec<Fungus>),
-    (meshes, glow): (&mut Assets<Mesh>, &Handle<StandardMaterial>),
+    (meshes, flesh): (&mut Assets<Mesh>, Option<&Handle<FleshMaterial>>),
     (taken, root): (&Taken, Entity),
 ) {
     for fungus in fungi {
@@ -42,22 +45,50 @@ pub fn spawn_cave_fungi(
         if taken.left(id) <= 0.0 {
             continue;
         }
-        let drawn = (
-            Mesh3d(meshes.add(fungus.mesh)),
-            MeshMaterial3d(glow.clone()),
-            NotShadowCaster,
-        );
+        let drawn = (Mesh3d(meshes.add(fungus.mesh)), NotShadowCaster);
         let named = CaveFungus {
             id,
             caps: fungus.caps,
         };
         let place = (Transform::from_translation(fungus.base), ChildOf(root));
         let mut spawned = commands.spawn((drawn, named, place));
+        if let Some(flesh) = flesh {
+            spawned.insert(MeshMaterial3d(flesh.clone()));
+        }
         if let Some(collider) = fungus.collider {
             let layers = CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL);
             spawned.insert((RigidBody::Static, collider, layers));
         }
     }
+}
+
+/// Spawns the flora of a cave under `root` from `stores`: its hanging roots `hanging` and its clusters
+/// of fungi `fungi` in the flesh material where the renderer runs, its crystals `crystals` in the glow
+/// material, all glowing `glow`, and no fungus that `taken` says was picked. An empty mesh is not spawned.
+pub fn spawn_flora(
+    commands: &mut Commands,
+    (meshes, materials, store): (
+        &mut Assets<Mesh>,
+        &mut Assets<StandardMaterial>,
+        Option<&mut Assets<FleshMaterial>>,
+    ),
+    (hanging, crystals, glow): (Mesh, Mesh, LinearRgba),
+    grown: (&CavePlan, Vec<Fungus>),
+    (taken, root): (&Taken, Entity),
+) {
+    let living = store.map(|store| store.add(flesh(glow)));
+    let at = (Transform::default(), ChildOf(root), NotShadowCaster);
+    if crystals.count_vertices() > 0 {
+        let lit = MeshMaterial3d(materials.add(glow_material(glow)));
+        commands.spawn((Mesh3d(meshes.add(crystals)), lit, at.clone()));
+    }
+    if hanging.count_vertices() > 0 {
+        let mut roots = commands.spawn((Mesh3d(meshes.add(hanging)), at));
+        if let Some(living) = &living {
+            roots.insert(MeshMaterial3d(living.clone()));
+        }
+    }
+    spawn_cave_fungi(commands, grown, (meshes, living.as_ref()), (taken, root));
 }
 
 /// Despawns each cluster of fungi a [`RockTaken`] names, picked here or by another robot.

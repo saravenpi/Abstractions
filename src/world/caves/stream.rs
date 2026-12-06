@@ -9,6 +9,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::build::{Built, start, take_ready};
+use super::flesh::FleshMaterial;
 use super::plan::{CavePortal, portals_near};
 use super::tune::{RESCAN_M, SPAWNS_PER_FRAME};
 use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, fungi, lights, minerals, props};
@@ -47,6 +48,8 @@ pub(super) struct CaveStream<'w, 's> {
     materials: ResMut<'w, Assets<StandardMaterial>>,
     /// The ground material the rock of a cave is drawn with, once made.
     ground: Option<Res<'w, PropAssets>>,
+    /// The store of the material its living flora is drawn with, where the renderer runs.
+    flesh: Option<ResMut<'w, Assets<FleshMaterial>>>,
 }
 
 /// Despawns all loaded caves, and the animals living in them with them, drops the caves still
@@ -86,18 +89,11 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     );
     let root = s.commands.spawn((root, DespawnOnEnter(Screen::Title))).id();
     spawn_rock(s, (built.shell, built.collider), root);
-    let flora = Mesh3d(s.meshes.add(built.flora));
-    let glow = s.materials.add(props::glow_material(built.glow));
-    let lit = (flora, MeshMaterial3d(glow.clone()), NotShadowCaster);
-    s.commands.spawn((lit, Transform::default(), ChildOf(root)));
     lights::spawn_cave_lights(&mut s.commands, &built.plan, &built.lamps, root);
+    let stores = (&mut *s.meshes, &mut *s.materials, s.flesh.as_deref_mut());
+    let flora = (built.flora, built.crystals, built.glow);
     let grown = (&built.plan, built.fungi);
-    fungi::spawn_cave_fungi(
-        &mut s.commands,
-        grown,
-        (&mut *s.meshes, &glow),
-        (&s.taken, root),
-    );
+    fungi::spawn_flora(&mut s.commands, stores, flora, grown, (&s.taken, root));
     let stores = (&mut *s.meshes, &mut *s.active, &mut *s.materials);
     minerals::spawn_cave_minerals(&mut s.commands, built.nodes, stores, (&s.taken, root));
     s.commands.entity(root).insert(Cavern(built.plan));

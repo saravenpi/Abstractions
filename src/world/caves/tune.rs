@@ -146,3 +146,8 @@ pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
 /// About 30 times what the cave light gives the rock around it, 6 cd/m2 seen by the eye opened for the
 /// dark as 160 were through the exposure of the day. Unit: candela per square metre.
 pub const GLOW_NITS: f32 = 160.0 * ADAPTED;
+
+/// The grain of the patterns of the living flora, see `caves/flesh.wesl`: speckles per metre on a cap,
+/// lamellae per turn under a cap, fibres per turn round a stem or a root, and the metres the tip of a
+/// strand of full swing moves in the draught. Units: per metre, per turn, per turn, metres per metre.
+pub const GRAIN: [f32; 4] = [9.0, 160.0, 40.0, 1.0];

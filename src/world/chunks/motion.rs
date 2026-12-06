@@ -12,6 +12,10 @@ const SMOOTHING: f64 = 0.2;
 /// focus was moved by hand, or hit something.
 const JUMP: f64 = 300.0;
 
+/// Metres the focus moves in one frame, its speed changed by more than [`JUMP`], that no flight
+/// and no crash covers: it was carried there, by a respawn or a teleport.
+const LEAP: f64 = 100.0;
+
 /// Speeds in metres per second between which the lead time grows from nothing to its longest.
 /// A robot on foot stays under the first, so walking streams around where it stands.
 pub const LEAD_SPEEDS: (f64, f64) = (12.0, 40.0);
@@ -38,12 +42,15 @@ pub struct Motion {
     pub velocity: DVec3,
     /// How much detail the speed of the focus allows, with hysteresis.
     pub pace: Pace,
+    /// True from a leap of the focus until the ground at the spot it reached is at rest, see
+    /// [`super::morph`]: no morph eases there, since nothing on the screen moved smoothly.
+    pub leapt: bool,
 }
 
 impl Motion {
     /// Notes that the focus is at planet position `at`, `dt` seconds after the last call. A jump
-    /// forgets the velocity: nothing lies ahead of a focus that was moved by hand. Without a
-    /// focus on the planet everything is forgotten.
+    /// forgets the velocity: nothing lies ahead of a focus that was moved by hand. A jump farther
+    /// than [`LEAP`] is noted as a leap. Without a focus on the planet everything is forgotten.
     pub fn advance(&mut self, at: Option<DVec3>, dt: f64) {
         let Some(at) = at else {
             *self = Self::default();
@@ -55,6 +62,7 @@ impl Motion {
             return;
         };
         let steady = (raw - self.raw).length() < JUMP;
+        self.leapt |= !steady && (raw * dt).length() > LEAP;
         self.raw = raw;
         self.velocity = match steady {
             true => self.velocity + (raw - self.velocity) * (1.0 - (-dt / SMOOTHING).exp()),
@@ -130,14 +138,16 @@ mod tests {
     }
 
     /// A dive leads to a lower point, never under the ground sphere, and a jump of the focus
-    /// forgets the velocity.
+    /// forgets the velocity and is noted as a leap, which no flight is.
     #[test]
     fn dives_stop_at_the_sphere_and_jumps_reset() {
         let mut motion = steady(DVec3::new(100.0, -200.0, 0.0));
         let ahead = motion.ahead(DVec3::Y * 6100.0, 6000.0);
         assert!((ahead.length() - 6000.0).abs() < 1.0e-6);
+        assert!(!motion.leapt);
         motion.advance(Some(DVec3::X * 6000.0), 1.0 / 60.0);
         assert_eq!(motion.velocity, DVec3::ZERO);
+        assert!(motion.leapt);
         motion.advance(Some(DVec3::X * 6000.0), 0.0);
         assert_eq!(motion.velocity, DVec3::ZERO);
         assert_eq!(steady(DVec3::X * 300.0).pace, Pace::Fast);

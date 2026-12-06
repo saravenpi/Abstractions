@@ -36,6 +36,16 @@ impl Chunks {
         let waits = |id: &ChunkId| self.awaited(*id) && !self.solid(*id);
         self.grown_at(at) && !around.near.iter().any(waits)
     }
+
+    /// Forgets a leap of the focus once the ground at planet position `at` is as the spot wants it
+    /// and at rest: the quadtree grown for it, every morph on the screen landed, and no detail chunk
+    /// rebuilt or between two levels. Until then every morph lands at once, see [`super::morph`].
+    pub(super) fn land(&mut self, at: DVec3) {
+        let still = self.nodes.rested.is_some() && self.loaded.values().all(|l| !l.detail.busy());
+        if self.motion.leapt && still && self.grown_at(at) {
+            self.motion.leapt = false;
+        }
+    }
 }
 
 /// Flags the world ready once the ground under the focus exists at the level its height needs: on

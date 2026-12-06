@@ -64,6 +64,8 @@ mod tests_horizon;
 #[cfg(test)]
 mod tests_lane;
 #[cfg(test)]
+mod tests_leap;
+#[cfg(test)]
 mod tests_morph;
 #[cfg(test)]
 mod tests_mouth;

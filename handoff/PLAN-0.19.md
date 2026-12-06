@@ -115,3 +115,4 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O12 | Craft a flashlight from real resources; darkness is truly dark where no light reaches (night, dark planets, caves) | `feat-flashlight` |
 | O13 | Realistic water: shore borders from altitude and orbit, shallow-to-deep colour, no pixel-art water look, smooth performance; researched online | `feat-real-water` |
 | O14 | Fur shells and soft sprites read the background prepass normals like the leaves did | `fix-fur-prepass` |
+| O15 | Walls inside cave tunnels that draw but have no collision | `fix-cave-mouths` (continued) |

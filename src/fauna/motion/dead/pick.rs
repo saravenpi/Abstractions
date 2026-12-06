@@ -36,10 +36,14 @@ pub fn rolls(body: &Body, shape: &Shape, key: u64) -> (f32, f32) {
 
 /// Returns how bone `bone` of a leg of rank `rank`, among ranks whose middle is `mid`, turns its
 /// heading and toward which way: the first bone spreads ahead for a front leg and back for a hind leg,
-/// each other bone folds by `share` of [`KNEE`], toward the tail for a front leg, toward the head else.
-fn leg(bone: u8, (rank, mid): (f32, f32), share: f32) -> (f32, Vec3) {
+/// a leg of the middle rank or of a body with one rank ahead on its `side` -1 and back on 1, and each
+/// other bone folds by `share` of [`KNEE`], toward the tail for a front leg, toward the head else.
+fn leg(bone: u8, (rank, mid, side): (f32, f32, f32), share: f32) -> (f32, Vec3) {
     if bone == 0 {
-        let lean = (rank - mid) / mid.max(0.5);
+        let lean = match (rank - mid) / mid.max(0.5) {
+            0.0 => side,
+            lean => lean,
+        };
         let way = if lean < 0.0 { Vec3::NEG_Z } else { Vec3::Z };
         return (SPREAD * lean.abs().min(1.0), way);
     }
@@ -57,11 +61,10 @@ pub fn bends(body: &Body, shape: &Shape, (key, back): (u64, Vec3)) -> Vec<(f32, 
     let mid = 0.5 * ranks.fold(0.0, f32::max);
     let bend = |role: &Role| match *role {
         Role::Bone(index, bone) => {
-            let rank = body
-                .legs
-                .get(usize::from(index))
-                .map_or(0.0, |l| f32::from(l.rank));
-            leg(bone, (rank, mid), share())
+            let of = body.legs.get(usize::from(index));
+            let rank = of.map_or(0.0, |l| f32::from(l.rank));
+            let side = of.map_or(0.0, |l| f32::from(l.side));
+            leg(bone, (rank, mid, side), share())
         }
         Role::Link(_, joint) if joint > 0 => (CURL * share(), back),
         _ => (0.0, Vec3::ZERO),

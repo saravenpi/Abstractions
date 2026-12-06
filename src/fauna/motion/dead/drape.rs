@@ -76,10 +76,13 @@ impl Drape<'_> {
     /// Returns part `i` hanging from `at`, turned by `carried` as its parent carries it, swung so that
     /// its axis points `down` radians under its heading, a negative angle pointing over it, its heading
     /// turned `twist` radians about the vertical past its bend. A knee only twists further the way it
-    /// folds: a twist the other way undid the fold, and the leg lay straight.
+    /// folds: a twist the other way undid the fold, and the leg lay straight. The way out from the middle
+    /// of the torso counts by the square of how level it is: a hip of the lower side of a body on its
+    /// side lies almost under that middle, and a full way out pulled its leg back under the body.
     fn aim(&self, i: usize, (at, carried): (Vec3, Quat), (down, twist): (f32, f32)) -> Quat {
         let dir = carried * self.shape.axes[i];
-        let out = (at - self.middle).with_y(0.0).normalize_or_zero();
+        let level = (at - self.middle).normalize_or_zero().with_y(0.0);
+        let out = level * level.length();
         let ahead = (dir.with_y(0.0) + out * OUT).normalize_or(Vec3::NEG_Z);
         let (angle, toward) = self.bends[i];
         let side = ahead.cross(toward).y.signum() * f32::from(u8::from(toward != Vec3::ZERO));
@@ -101,6 +104,7 @@ impl Drape<'_> {
     /// Returns whether part `i` hanging from `at` turned by `rot` keeps off the ground, and leaves each
     /// limp part that hangs from it a way to keep off the ground and out of the parts of `near` too: a
     /// thigh laid so that every way of its shin went into the leg under it left the shin in that leg.
+    /// Only a leg bone may turn up to make room: a neck link that tilted up held the head off the ground.
     fn clear(&self, i: usize, (at, rot): (Vec3, Quat), near: Near) -> bool {
         if lowest(&self.shape.group[i], (at, rot)) < CLEAR {
             return false;
@@ -111,8 +115,13 @@ impl Drape<'_> {
         kids.all(|c| {
             let (base, carried, _) = hang((at, rot, Vec3::ONE), shape.held[c]);
             let most = self.most(c);
+            let least = if matches!(shape.roles[c], Role::Bone(..)) {
+                -RISE
+            } else {
+                0.0
+            };
             (0..TRIES).any(|n| {
-                let down = -RISE + (most + RISE) * n as f32 / (TRIES - 1) as f32;
+                let down = least + (most - least) * n as f32 / (TRIES - 1) as f32;
                 let rot = self.aim(c, (base, carried), (down, 0.0));
                 let free = near.is_none_or(|n| worst(shape, c, (base, rot), n).is_none());
                 free && lowest(&shape.group[c], (base, rot)) >= CLEAR

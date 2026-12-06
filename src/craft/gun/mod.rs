@@ -16,6 +16,7 @@ pub mod legacy;
 pub mod load;
 pub mod mesh;
 pub mod next;
+pub mod range;
 pub mod reload;
 mod robots;
 pub mod shoot;
@@ -29,6 +30,8 @@ pub mod tune;
 mod tests;
 #[cfg(test)]
 mod tests_legacy;
+#[cfg(test)]
+mod tests_range;
 #[cfg(test)]
 mod tests_reload;
 #[cfg(test)]

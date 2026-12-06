@@ -33,6 +33,8 @@ fn round(local: bool) -> BulletTracer {
         shooter: None,
         blast: 0.0,
         drop: 4.5,
+        range: 25.0,
+        flown: 0.0,
         local,
     }
 }

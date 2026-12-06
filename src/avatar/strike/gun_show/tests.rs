@@ -9,7 +9,7 @@ use super::super::moves::ranged::{Hold, Ranged};
 use super::super::tune::HAND_GRIP;
 use super::hold::{dip, first_person_offset, mouth};
 use super::stage::{gap, on_targets, past_muzzle, placed, posed, stances};
-use crate::craft::gun::sight::{aimed, toward};
+use crate::craft::gun::sight::{aimed, target};
 use crate::craft::gun::{GunKind, KINDS};
 
 /// How far ahead of or behind the hand a part must lie to count, in metres.
@@ -150,7 +150,7 @@ fn every_round_flies_to_the_aimed_point() {
             for far in [5.0, 50.0] {
                 let point = aimed(view, |from, to| Some(from + (to - from).normalize() * far));
                 let miss = (point - muzzle)
-                    .reject_from(toward(muzzle, point, view))
+                    .reject_from(target(muzzle, point, view) - muzzle)
                     .length();
                 assert!(miss < AIMED, "{kind:?} {camera:?} at {far} m: {miss}");
                 assert!(point.distance(view.0) > far - 1e-3, "{kind:?} at {far} m");

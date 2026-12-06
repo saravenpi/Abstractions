@@ -1,6 +1,8 @@
 //! Tests of the combos: a click inside the chain window starts the next blow of the string from the
 //! other side, a click after it waits for the string to end, an early click is kept for a moment,
-//! and a dodge drops it.
+//! a dodge drops it, and a blow asked from below at a low target comes down onto it.
+
+use bevy::prelude::*;
 
 use super::super::act::{Act, Ask, Strike};
 use super::super::deflect::dodged;
@@ -116,4 +118,20 @@ fn a_dodge_drops_the_kept_click() {
     assert!(!strike.chain.buffered);
     tick(&mut strike, &held, &Ask::default());
     assert_eq!(strike.act, Act::Ready);
+}
+
+/// A blow the mouse asks from below, as it does while the camera looks down, comes overhead onto a
+/// target at the feet, and stays rising at a target at the chest.
+#[test]
+fn a_blow_at_the_feet_comes_down() {
+    for (aim, side) in [
+        (Vec3::new(0.0, -0.8, -0.6), Dir::Up),
+        (Vec3::new(0.0, 0.3, -0.7), Dir::Down),
+    ] {
+        let (held, mut strike) = (blade(), Strike::default());
+        strike.aim = Some(aim);
+        tick(&mut strike, &held, &click(Dir::Down));
+        assert_eq!(strike.act, Act::Windup(0.0));
+        assert_eq!(strike.dir, side, "{aim}");
+    }
 }

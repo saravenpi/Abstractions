@@ -14,26 +14,28 @@ use crate::craft::gun::GunKind;
 const HOLDS: [Hold; 4] = [Hold::One, Hold::Two, Hold::Shoulder, Hold::Bow];
 
 /// Returns the shoulder of `side`, 0 left and 1 right, in the frame of the torso.
-fn shoulder(side: usize) -> Vec3 {
+pub(super) fn shoulder(side: usize) -> Vec3 {
     Vec3::new(SHOULDER[0] * [-1.0, 1.0][side], SHOULDER[1], SHOULDER[2])
 }
 
-/// At the hip, at the aim, through a reload, with a kick and looking up or down, no hand is further
-/// from its shoulder than the arm and the grip reach.
+/// At the hip, at the aim, through a reload, drawn, with a kick and looking up or down, no hand is
+/// further from its shoulder than the arm and the grip reach.
 #[test]
 fn every_hand_is_in_reach() {
     let arm = UPPER_ARM + FOREARM + HAND_GRIP;
     for hold in HOLDS {
-        for (aim, reload, recoil, pitch) in [
-            (0.0, 0.0, 0.0, 0.0),
-            (1.0, 0.0, 1.0, 0.6),
-            (0.5, 0.5, 0.0, -0.6),
-            (0.0, 0.25, 0.5, 0.3),
+        for (aim, reload, recoil, pitch, draw) in [
+            (0.0, 0.0, 0.0, 0.0, 0.0),
+            (1.0, 0.0, 1.0, 0.6, 0.0),
+            (1.0, 0.0, 0.0, 0.6, 1.0),
+            (0.5, 0.5, 0.0, -0.6, 0.5),
+            (0.0, 0.25, 0.5, 0.3, 1.0),
         ] {
             let ranged = Ranged {
                 aim,
                 reload,
                 recoil,
+                draw,
                 pitch,
             };
             for (side, hand) in hands(hold, &ranged).into_iter().rev().enumerate() {

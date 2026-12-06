@@ -47,10 +47,12 @@ pub fn spent(spear: &mut Spear) {
     }
 }
 
-/// Returns true when `spear` is in the air and its point moved to `now` by no more than a frame of
-/// flight could take it: a rebase of the world in between is not a path through it.
+/// Returns true when `spear` is in the air and its point is at `now`, no further from where it was
+/// last swept than its shaft and a frame of flight could take it: the hand that let it go on its
+/// first frame, a rebase of the world in between is not a path through it.
 pub fn steady(spear: &Spear, now: Vec3) -> bool {
-    spear.rest == Rest::Flying && now.distance(spear.was) <= spear.velocity.length() * 0.2 + 1.0
+    let most = spear.velocity.length() * 0.2 + 1.0 + spear.item.build.reach();
+    spear.rest == Rest::Flying && now.distance(spear.was) <= most
 }
 
 /// Returns the impact of `spear` arriving at `point` on ground of `soil`: its energy on soil, which

@@ -5,9 +5,12 @@ use bevy::prelude::*;
 
 use super::super::super::pose::{Core, Pose};
 use super::super::super::rig::{Seg, globals};
-use super::super::super::tune::{PELVIS, SHOULDER, WAIST};
+use super::super::super::tune::{FOREARM, PELVIS, SHOULDER, UPPER_ARM, WAIST};
+use super::super::dir::Dir;
+use super::super::held::{Held, Style};
 use super::super::key::Key;
-use super::tune::{LOW, STOOP, TILT, YAW};
+use super::super::path::Path;
+use super::tune::{LEAN_IN, LOW, STOOP, TILT, YAW};
 
 /// How a strike bends toward its aim. The default bends nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -42,6 +45,27 @@ pub fn shoulder() -> Vec3 {
     Vec3::from_array(PELVIS) + Vec3::from_array(WAIST) + Vec3::from_array(SHOULDER)
 }
 
+/// Returns how far a blow of `held` reaches from the shoulder, in metres: the tool, the arm as far
+/// as the blow stretches it, and the step into the blow. A swing straightens the arm; a thrust
+/// drives the grip only as far as the end of its line.
+pub fn reach(held: &Held) -> f32 {
+    let arm = match held.style {
+        Style::Thrust => {
+            let end = Path::of(Style::Thrust, Dir::Right).at(1.0).grip;
+            end.distance(Vec3::from_array(SHOULDER))
+        }
+        _ => UPPER_ARM + FOREARM,
+    };
+    held.build.reach() + arm + LEAN_IN
+}
+
+/// Returns the right shoulder of a body stooped toward `aim`, a point in the frame of the body,
+/// its legs carrying `still` of the stoop: the pivot a blow at `aim` turns about.
+pub fn pivot(aim: Vec3, still: f32) -> Vec3 {
+    let torso = globals(&stoop(low(aim.y), still))[Seg::Torso as usize];
+    torso.transform_point(Vec3::from_array(SHOULDER))
+}
+
 impl Bend {
     /// Returns the bend toward `aim`, a point in the frame of the body, for legs that carry `still`
     /// of a stoop, or none without an aim. The tilt and the yaw are those of the aim seen from the
@@ -52,8 +76,7 @@ impl Bend {
         };
         let low = low(aim.y);
         let torso = globals(&stoop(low, still))[Seg::Torso as usize];
-        let pivot = torso.transform_point(Vec3::from_array(SHOULDER));
-        let d = torso.rotation.inverse() * (aim - pivot);
+        let d = torso.rotation.inverse() * (aim - pivot(aim, still));
         let flat = Vec2::new(d.x, d.z).length().max(1e-3);
         Self {
             low,

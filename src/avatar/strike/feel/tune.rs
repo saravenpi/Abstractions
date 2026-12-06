@@ -9,9 +9,8 @@ pub const AIM_SIGHT: f32 = 12.0;
 /// under it.
 pub const AIM_PAD: f32 = 0.12;
 
-/// Metres past the reach of the tool and the arm that the body adds by stooping and stepping into a
-/// blow.
-pub const LUNGE: f32 = 0.35;
+/// Metres the step of the front foot into a blow carries it past the length of the arm: [`STEP`].
+pub const LEAN_IN: f32 = STEP;
 
 /// Least height of the aim above the soles, in metres: a swing never aims into the ground.
 pub const GROUND_CLEAR: f32 = 0.08;

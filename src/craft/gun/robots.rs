@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::BulletTracer;
 use super::ballistics::{TraceHits, bullet_energy};
+use super::range::carried;
 use super::state::RobotStruck;
 use crate::combat;
 use crate::craft::matter::bullet_mass;
@@ -13,7 +14,7 @@ use crate::craft::matter::bullet_mass;
 const PUPPET_RADIUS: f32 = 0.7;
 
 /// Returns the closest point along segment `seg` within [`PUPPET_RADIUS`] of `centre`.
-fn puppet_reach(seg: [Vec3; 2], centre: Vec3) -> Option<Vec3> {
+pub(super) fn puppet_reach(seg: [Vec3; 2], centre: Vec3) -> Option<Vec3> {
     let span = seg[1] - seg[0];
     let share = (centre - seg[0]).dot(span) / span.length_squared().max(f32::EPSILON);
     let nearest = seg[0] + span * share.clamp(0.0, 1.0);
@@ -31,12 +32,13 @@ pub fn pvp_hit(
     let remotes = hits.remotes.as_deref().filter(|_| placed)?;
     let struck = remotes.robots.iter().find_map(|(victim, track)| {
         let body = hits.puppets.get(track.puppet?).ok()?.translation();
+        let at = puppet_reach(seg, body)?;
         Some(RobotStruck {
             victim: *victim,
             body,
-            at: puppet_reach(seg, body)?,
+            at,
             dir: tracer.vel.normalize_or(Vec3::NEG_Z),
-            joules: bullet_energy(tracer.damage, tracer.ammo),
+            joules: bullet_energy(tracer.damage, tracer.ammo) * carried(tracer, at),
             cut: true,
             momentum: bullet_mass(tracer.ammo) * tracer.vel.length(),
             kind: combat::Blow::Shot,

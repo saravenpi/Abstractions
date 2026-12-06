@@ -19,7 +19,7 @@ On foot:
 | A D in the wingsuit | Roll. Hold to roll over and on round. Let go and the wings level |
 | Q E in the wingsuit | Turn. With the wings spread Q and E turn, and neither drops nor opens the pack |
 | Left mouse held in the wingsuit | Steer toward where you look |
-| Left Ctrl | Crouch: slower, quieter, and animals notice you less |
+| Left Ctrl | Crouch: slower, quieter, and animals notice you less. Press it while you sprint to slide along the ground; hold it on a steep slope to slide down |
 | V or F5 | First or third person |
 | M | Map |
 | N | Minimap range, then off |
@@ -36,7 +36,7 @@ On foot:
 | Right mouse | Decided at the press: use what you aim at, within about 2.5 m; else place the chest, torch or workbench in hand, or switch the flashlight in hand on or off; else guard with the held tool (a guard raised just before a blow parries it) or aim a gun. With a spear in hand, hold to draw it back and let go to throw it: a spear has no guard. A thrown spear is marked on the compass, the map and over the world until you pick it up. Using is how you board the ship (in multiplayer the first player aboard is the pilot and the second rides as passenger in the seat behind; both share one course, and the one either sets is the course of the other), cut a part off the carcass you look at, pull out a stuck spear, take the tool or stone you look at off the ground, open a chest or a workbench, and at the home base open or close the door of the habitat from either side, use the workshop, and start or stop the repair station while you stand in its cradle, in the repair bay. The line at the bottom of the screen names what a click uses. No key does these |
 | Middle mouse | Lock the view on the animal nearest the middle of the screen, and let go again |
 | F | With a pickaxe or a hammer in hand: step how it digs. Freeform carves round holes. Block takes out the 1 m block behind the face you strike, on a grid, for flat floors, straight walls, stairs and rooms. Level sets the ground to one height: the first blow locks the height you aim at, each later cut takes out what stands above it within 1.5 m and fills what lies under it with basalt from the pack. A block or a level cut takes as many blows as the hardest stone it removes, and gives the stone of each part it removes. The line above the prompt names the mode and how far the locked height lies over or under your feet, and the block or the height is darkened where the next blow lands |
-| C | Dodge the way you move, or back: no blow touches you for an instant. It costs stamina |
+| C | Dodge roll: a dash of about 4.5 m the way you move, or ahead when you stand, rolled over the shoulder. No blow touches you for its first 0.4 s. It costs stamina, and the next one waits a moment |
 | R, Y | With a gun: reload, or load the next kind of round you carry (piercing, explosive, poison, fire, sleep or shock) |
 | U | Patch the worst hurt part of the robot with what you carry. A patch stops short of whole: the repair station of the home base does the rest |
 | Look down + W | Dive while swimming |

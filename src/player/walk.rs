@@ -4,12 +4,14 @@ use bevy::prelude::*;
 
 use super::controller::Motion;
 use super::crouch;
+use super::dash;
 use super::dive::{SwimInput, swim_velocity, swim_wish};
 use super::flight::{Air, aground, carried, input, touching};
 use super::ground::{Ground, RISING_SPEED, slope_velocity, walkable};
 use super::intent::{Intent, approach, land_vertical};
 use super::jet::jet_velocity;
 use super::lead::View;
+use super::slide;
 use super::stand::{creased, slide_step, steep, stood};
 use super::swim;
 use crate::condition::Condition;
@@ -92,8 +94,9 @@ fn leaving(flat: Vec3, normal: Vec3, footed: bool) -> Vec3 {
 }
 
 /// Returns the walking velocity for this step, glued to walkable `ground`, or sliding down the
-/// `floor` under it when that is too steep to stand on. A body that jumps or walks off the
-/// ground leaves it at the velocity it walked at, see [`leaving`].
+/// `floor` under it when that is too steep to stand on. On walkable ground the dash of a dodge
+/// drives it while one is under way, else a crouch slide, else the walk. A body that jumps or
+/// walks off the ground leaves it at the velocity it walked at, see [`leaving`].
 fn walk_step(
     motion: &mut Motion,
     intent: &Intent,
@@ -108,10 +111,13 @@ fn walk_step(
         motion.feet.normal = touched.normal;
     }
     if let Some(slid) = slid {
+        (motion.feet.dash, motion.feet.slide) = (None, false);
         return slide_step(motion, slid, step);
     }
     let slope = ground.map_or(1.0, |g| footing::pace(intent.wish, g.normal));
-    let flat = horizontal(motion, intent, step, slope);
+    let flat = dash::flat(motion, ground, step.dt)
+        .or_else(|| slide::flat(motion, intent, ground, (step.gravity, step.dt)))
+        .unwrap_or_else(|| horizontal(motion, intent, step, slope));
     let vertical = land_vertical(motion, intent, (step.gravity, step.body.leap()), step.dt);
     match ground.filter(|_| motion.grounded) {
         Some(ground) => slope_velocity(flat, ground.normal),
@@ -132,7 +138,8 @@ fn velocity_for(
         let ground = stood(motion, floor, step);
         return walk_step(motion, intent, (floor, ground), step);
     }
-    (motion.grounded, motion.feet.sliding) = (false, false);
+    (motion.grounded, motion.feet.sliding, motion.feet.slide) = (false, false, false);
+    motion.feet.dash = None;
     if jetting(&gear.input) {
         return jet_velocity(motion.velocity, gear, step);
     }
@@ -177,7 +184,8 @@ pub(super) fn velocity(
     let gap = walkable(floor, false, true).map(|ground| ground.gap);
     let ground = walkable(floor, motion.velocity.y > RISING_SPEED, motion.grounded);
     motion.swimming = swim::next_swimming(motion.swimming, step.afloat, gap);
-    let asked = intent.crouch || step.body.crawling() || motion.feet.stooped;
+    let low = motion.feet.dash.is_some_and(|dash| dash.low());
+    let asked = intent.crouch || step.body.crawling() || motion.feet.stooped || low;
     let down = asked && crouch::allowed(motion, gear);
     motion.crouch = crouch::settle(motion.crouch, down, step.dt);
     let (mode, speed) = (gear.state.mode, gear.state.velocity.length());
@@ -195,6 +203,6 @@ pub(super) fn velocity(
         return velocity_for((motion, gear), &hop, floor, step);
     };
     motion.grounded = !gear.state.mode.airborne();
-    motion.feet.sliding = false;
+    (motion.feet.sliding, motion.feet.slide, motion.feet.dash) = (false, false, None);
     velocity
 }

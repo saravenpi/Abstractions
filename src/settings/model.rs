@@ -160,7 +160,8 @@ pub struct Keymap {
     /// fall with the wingsuit folded and push with it spread. Held from a run, only a fast fall
     /// with the wingsuit folded fires them.
     pub sprint: KeyCode,
-    /// Crouch while held: slower, quieter and lower on the ground.
+    /// Crouch while held: slower, quieter and lower on the ground. Pressed at a sprint it slides
+    /// along the ground, and held on a steep slope it slides down it.
     pub crouch: KeyCode,
     /// Open and close the board computer while seated in the ship.
     pub computer: KeyCode,
@@ -190,8 +191,8 @@ pub struct Keymap {
     pub mend: KeyCode,
     /// Open and close the journey: the achievement tree and the quests.
     pub journey: KeyCode,
-    /// Dodge: a short dash the way the movement keys point, or back without one, that no blow
-    /// touches for its first moments.
+    /// Dodge roll: a dash of a few metres the way the movement keys point, or ahead without one,
+    /// rolled over the shoulder, that no blow touches for its first moments.
     pub dodge: KeyCode,
     /// Step the dig of a held pick or hammer through its modes: freeform, block and level.
     pub dig_mode: KeyCode,

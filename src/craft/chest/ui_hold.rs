@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::hold;
 use super::ui::ChestHolder;
 use crate::craft::ui::chest_page::heading;
-use crate::ui::units::{mass, plain};
+use crate::ui::units::{mass, power};
 use crate::ui::{Role, column, text, theme};
 
 /// Marks the line under the mounts that says the budgets of the ship.
@@ -61,19 +61,11 @@ pub(super) fn slot_tip(idx: usize, named: Option<String>) -> String {
     }
 }
 
-/// Returns `watts` as a power: "400 W" or "25.5 kW".
-fn power(watts: f32) -> String {
-    match watts.abs() {
-        w if w < 999.5 => format!("{} W", plain(f64::from(w))),
-        w => format!("{} kW", plain(f64::from(w) / 1e3)),
-    }
-}
-
 /// Returns what `left` watts of a budget mean: to spare, or short.
 fn spare(left: f32) -> String {
     match left < 0.0 {
-        true => format!("{} short", power(left)),
-        false => format!("{} to spare", power(left)),
+        true => format!("{} short", power(f64::from(left))),
+        false => format!("{} to spare", power(f64::from(left))),
     }
 }
 

@@ -37,6 +37,7 @@ mod deeds_grid;
 mod doll;
 pub mod drag;
 mod figure;
+mod fit_sheet;
 mod gate;
 mod glyph;
 pub mod grid;

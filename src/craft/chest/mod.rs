@@ -19,6 +19,8 @@ mod tests_break;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]
+mod tests_hold;
+#[cfg(test)]
 mod tests_keep;
 #[cfg(test)]
 mod tests_keys;

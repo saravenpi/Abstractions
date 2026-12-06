@@ -1,10 +1,11 @@
 //! Tests of what the recipe panel says a recipe gives: the bars of a hand weapon and the defense
 //! of an armour piece follow the ore chosen, a recipe of a plain stack shows none, and an edged
-//! weapon says how many blows its edge lasts.
+//! weapon says how many blows its edge lasts. A fitting shows its mass, power and heat.
 
 use super::catalog_result::{edge_line, makes_heading, result_gauges, takes_ore};
 use crate::craft::build::Figure;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, catalog};
+use crate::craft::fit::Fitting;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::called;
 use crate::craft::stage::earth;
@@ -80,4 +81,31 @@ fn the_makes_heading_names_the_ore_taken() {
         format!("Result in {flint}")
     );
     assert_eq!(makes_heading(plain[0], Mineral::Flint), "Result");
+}
+
+/// A fitting shows its mass, the power it draws and its heat before it is made: a radiator sheds
+/// heat, and a cargo bay says the slots it opens.
+#[test]
+fn a_fitting_shows_its_budgets() {
+    let place = earth();
+    let made = |fitting: Fitting| {
+        let bp = recipe(
+            |out| matches!(out, BlueprintOutput::Stack { stuff: Stuff::Fitting(f), .. } if *f == fitting),
+        );
+        result_gauges(bp, Mineral::Flint, &place)
+    };
+    let radiator = made(Fitting::Radiator);
+    let labels: Vec<&str> = radiator.iter().map(|bar| bar.label).collect();
+    assert_eq!(labels, ["Mass", "Power", "Heat"]);
+    assert_eq!(radiator[1].value, "400 W drawn");
+    assert!(
+        radiator[2].value.ends_with(" shed"),
+        "{}",
+        radiator[2].value
+    );
+    let bay = made(Fitting::CargoBay);
+    assert_eq!(
+        (bay[0].value.as_str(), bay[3].value.as_str()),
+        ("1.2 t", "16 slots")
+    );
 }

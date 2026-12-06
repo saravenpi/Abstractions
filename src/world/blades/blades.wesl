@@ -209,7 +209,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     if (place.air.z > 0.0) {
         let here = shaded_light(place_map, place, in.world_position.xyz);
         sun += (here.sun - place.eye_sun.rgb) * saturate(dot(up, place.star.xyz));
-        sky += here.sky - place.eye_sky.rgb;
+        sky += (here.sky - place.eye_sky.rgb) * place.shelter.x;
     }
     let facing = max(dot(up, pbr_input.V), 0.0001);
     let soft = EnvBRDFApprox(base, F_AB(1.0, facing));

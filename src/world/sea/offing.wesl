@@ -21,7 +21,7 @@ struct Offing {
     key: vec4<f32>,
 }
 
-const OFFING_AT: i32 = 14;
+const OFFING_AT: i32 = 15;
 const OFFING_F0: f32 = 0.02;
 const OFFING_DAY_EDGE: vec2<f32> = vec2<f32>(-0.1, 0.3);
 const OFFING_NIGHT: vec3<f32> = vec3<f32>(0.07, 0.10, 0.22);

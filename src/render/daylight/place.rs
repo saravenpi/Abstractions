@@ -67,11 +67,15 @@ pub struct PlaceUniform {
     /// Unit vector away from the planet centre at the camera, in render axes, in xyz, and in w the height
     /// `a` of the camera folded with the radius `R` as `a * a + 2 * R * a`, worked out in 64 bits.
     pub upward: Vec4,
+    /// Share of the ambient light of the open sky that reaches the camera in x, the
+    /// [`Shelter`](crate::render::Shelter) the ambient light of the scene is dimmed by: 1 in the open, a few
+    /// hundredths deep in a cave. The shaders dim the ambient light they give a place by it too.
+    pub shelter: Vec4,
 }
 
 impl PlaceUniform {
     /// Fields of the block, each one texel where a shader reads it from a texture.
-    pub const FIELDS: usize = 9;
+    pub const FIELDS: usize = 10;
 
     /// Bytes of the block as texels of four 32 bit floats.
     pub const BYTES: usize = 16 * Self::FIELDS;
@@ -89,6 +93,7 @@ impl PlaceUniform {
             self.eye_sky,
             self.eye,
             self.upward,
+            self.shelter,
         ]
     }
 
@@ -204,6 +209,7 @@ impl Sky {
             day: self.day.extend(0.0),
             eye_sun: eye.sun.extend(0.0),
             eye_sky: eye.sky.extend(0.0),
+            shelter: Vec4::X,
             ..default()
         }
     }

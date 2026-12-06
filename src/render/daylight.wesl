@@ -23,6 +23,7 @@ struct Place {
     eye_sky: vec4<f32>,
     eye: vec4<f32>,
     upward: vec4<f32>,
+    shelter: vec4<f32>,
 }
 
 struct Daylight {
@@ -56,7 +57,7 @@ const SHADOW_DAWN: vec2<f32> = vec2<f32>(0.02, 0.08);
 const SUN_ALIGN: f32 = 0.9999;
 const SHIFT_MIN: f32 = 0.005;
 const PI: f32 = 3.14159265;
-const SHADE_AT: i32 = 9;
+const SHADE_AT: i32 = 10;
 const SHADE_DEPTH: f32 = 2.0;
 const SHADE_SUN: vec2<f32> = vec2<f32>(0.03, 0.15);
 const BOUNCE_CAP: f32 = 1.5;
@@ -86,6 +87,7 @@ fn place_from(map: texture_2d<f32>) -> Place {
     place.eye_sky = textureLoad(map, vec2<i32>(6, 0), 0);
     place.eye = textureLoad(map, vec2<i32>(7, 0), 0);
     place.upward = textureLoad(map, vec2<i32>(8, 0), 0);
+    place.shelter = textureLoad(map, vec2<i32>(9, 0), 0);
     return place;
 }
 
@@ -348,8 +350,10 @@ fn walled(in: PbrInput, place: Place, here: Light, height: f32, up: vec3<f32>, o
 
 // Returns `lit`, what the lights of the scene gave `in`, moved from the light at the camera to the
 // light of its own place: the sun the clouds let through by `cloud`, in and out of the shadow maps,
-// and the sky over it of which it sees `open`. Every term is added before the one clamp at zero, so
-// no correction can turn a pixel black.
+// and the sky over it of which it sees `open`, dimmed by the shelter of the camera as the ambient light
+// of the scene is, so a body deep in a cave gets the sky and the ground of the place as dim as the rock
+// around it does. Every term is added before the one clamp at zero, so no correction can turn a pixel
+// black.
 fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32, open: f32) -> vec4<f32> {
     if (place.air.z <= 0.0) {
         return lit;
@@ -372,7 +376,7 @@ fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32, open: f32
     let up = normalize(in.world_position.xyz - place.centre.xyz);
     let around = sky_around(in, place, here, at, up);
     let walls = walled(in, place, here, at.x, up, open);
-    let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion + walls) * sky_response(in);
+    let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion + walls) * (sky_response(in) * place.shelter.x);
     return vec4<f32>(max(lit.rgb + (sun + sky) * view.exposure, vec3<f32>(0.0)), lit.a);
 }
 

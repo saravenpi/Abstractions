@@ -16,9 +16,10 @@ use crate::wire::{Kind, Reason, Record, push_within, records};
 const OTHER_STAR_EVERY: f64 = 1.0;
 
 impl Room {
-    /// Keeps the records of a batch from `conn`, in order. A record of another player (except a
-    /// ship record authored under an active fleet authority grant) is dropped.
-    pub(super) fn ingest(&mut self, conn: ConnId, bytes: &[u8]) {
+    /// Keeps the records of a batch from `conn`, in order, and copies its voice records at once. A
+    /// record of another player (except a ship record authored under an active fleet authority
+    /// grant) is dropped.
+    pub(super) fn ingest(&mut self, conn: ConnId, bytes: &[u8], now: f64, out: &mut Outbox) {
         let Some(slot) = self.seat_of(conn) else {
             return;
         };
@@ -30,6 +31,8 @@ impl Room {
                 self.ingest_ship(slot, player, &record);
             } else if record.head.kind == Kind::Fauna {
                 self.ingest_fauna(slot, player, &record);
+            } else if record.head.kind == Kind::Voice {
+                self.voice((slot, player), &record, now, out);
             } else if record.head.player == player {
                 self.seq += 1;
                 if let Some(seat) = self.seats[slot].as_mut() {

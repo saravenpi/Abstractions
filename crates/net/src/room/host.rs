@@ -52,12 +52,13 @@ impl Host for Room {
         }
     }
 
-    /// Keeps the state records of a batch, and notes that the connection was heard.
-    fn datagram(&mut self, conn: ConnId, bytes: &[u8], now: f64, _out: &mut Outbox) {
+    /// Keeps the state records of a batch, copies its voice, and notes that the connection was
+    /// heard.
+    fn datagram(&mut self, conn: ConnId, bytes: &[u8], now: f64, out: &mut Outbox) {
         if let Some(open) = self.conns.get_mut(&conn) {
             open.heard = now;
         }
-        self.ingest(conn, bytes);
+        self.ingest(conn, bytes, now, out);
     }
 
     /// Lets the player go, if the connection had joined.

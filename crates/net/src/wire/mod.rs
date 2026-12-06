@@ -26,6 +26,7 @@ mod ship;
 mod stream;
 mod varint;
 mod vitals;
+pub mod voice;
 
 #[cfg(test)]
 mod body_tests;
@@ -63,6 +64,8 @@ mod record_tests;
 mod stream_tests;
 #[cfg(test)]
 mod switch_tests;
+#[cfg(test)]
+mod voice_tests;
 
 pub use act::{Act, Event, HuntWorld};
 pub use body::{BODY_MAX, Body};
@@ -101,10 +104,11 @@ pub use robot::{
 pub use ship::{ShipBody, WARP_ACTIVE, WARP_OFF, WARP_SPOOLING};
 pub use stream::{CLIENT_MESSAGE_MAX, MESSAGE_MAX, StreamError, decode, encode};
 pub use vitals::{HARM_PARTS, VitalsBody, WEAR_BYTES};
+pub use voice::{RADIO, VOICE_BODY_MAX, decode_voice, encode_voice};
 
 /// Version of the protocol. A player and a server must hold the same number to play together.
 /// Raise it whenever bytes on the wire change meaning.
-pub const PROTOCOL: u16 = 11;
+pub const PROTOCOL: u16 = 12;
 
 /// Default UDP port of the game.
 pub const GAME_PORT: u16 = 24650;

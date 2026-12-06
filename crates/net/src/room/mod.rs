@@ -25,6 +25,7 @@ mod seat;
 mod ship;
 mod ship_relay;
 mod terrain;
+mod voice;
 
 #[cfg(test)]
 mod carve_tests;
@@ -68,6 +69,8 @@ mod ship_tests;
 mod stored_tests;
 #[cfg(test)]
 mod terrain_tests;
+#[cfg(test)]
+mod voice_tests;
 
 use std::collections::HashMap;
 
@@ -143,6 +146,8 @@ pub struct Room {
     props: PropState,
     /// The logs of the dug voxel regions.
     carved: Carved,
+    /// The voice budgets of every seat.
+    voices: voice::Voices,
 }
 
 impl Room {
@@ -176,6 +181,7 @@ impl Room {
             fauna: fauna::FaunaRelay::new(cap),
             props,
             carved,
+            voices: voice::Voices::new(cap, now),
         }
     }
 

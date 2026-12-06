@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Water looks like water. Its colour now follows its real depth: light fades through it colour by colour, red first, so shallow water shows the sand or rock under it with a green-blue tint and turns smoothly to dark blue by about 12 m. Before, the sea was drawn in six flat bands of colour and jumped from a thin bright shelf to dark blue at 1.4 m. The surface reflects the sky more at a low angle and less straight down, and its ripples are smooth instead of square blocks of 40 cm.
+- Coasts look the same from the beach, from the air and from orbit. The edge of the sea fades in softly over its first centimetres, and the sand just above it is darker and wet. From afar the ground paints the sea over itself with the same colours as the near water, with the coast following the shape of the ground instead of the triangles of the terrain, so the jagged pale-blue fringe along coasts seen from high up is gone. The planet seen from orbit has the same dark sea and lighter shallows.
+
 ### Fixed
 
 - Stones on high rock are boulders again, not hills. A stone grew 6 % for every metre of rock above the sea with no limit, so on a plateau 3 km up an obsidian shard or a sandstone boulder stood over 100 m tall, faceted and untextured. It appeared only when you were already close, so you could fly into it. High rock now holds stones at most three times the size of lowland ones, a few metres at most.

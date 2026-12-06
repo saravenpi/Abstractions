@@ -54,10 +54,17 @@ pub const DRY: f32 = 1.0;
 /// spread a change of size over about 2 m of wall on each side of a ring. A count of passes.
 pub const EASE: usize = 3;
 
+/// Share of the light the cave lights and the glowing life were tuned at that they give now. They were
+/// tuned through the exposure of the day, EV100 9.7; under rock the eye opens to its limit,
+/// [`crate::render::DARKEST_EV`], 4.7 stops further, so light 2 to the minus 4.7 as strong shows as
+/// bright as before. A cave keeps the look it was tuned at, pools of light at its growths and nothing
+/// blown out, and its life glows nearer the faint light of real bioluminescence. Unit: none.
+pub const ADAPTED: f32 = 0.0385;
+
 /// Lumens a light of a cave gives for each square metre of the half-width of the cave around it, squared:
-/// about 500 lux on its walls, a thirtieth of the day outside, which the camera, metered on the sky, still
-/// shows as a dim place and not as a black one. Unit: lumens per square metre.
-pub const LIGHT: f32 = 6000.0;
+/// about 20 lux on its walls, which the eye opened for the dark under rock shows as the dim place 500 lux
+/// made through the exposure of the day. Unit: lumens per square metre.
+pub const LIGHT: f32 = 6000.0 * ADAPTED;
 
 /// Rings of the main tunnel from one light to the next: about 15 m, three times the width of a tunnel.
 /// A count of rings.
@@ -126,5 +133,6 @@ pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
 
 /// Luminance of the brightest face of glowing cave flora at full glow, scaled by the camera exposure like
 /// every lit thing, so a glowing cap is a bright patch that keeps its shading and never one flat colour.
-/// About 30 times what the cave light gives the rock around it. Unit: candela per square metre.
-pub const GLOW_NITS: f32 = 160.0;
+/// About 30 times what the cave light gives the rock around it, 6 cd/m2 seen by the eye opened for the
+/// dark as 160 were through the exposure of the day. Unit: candela per square metre.
+pub const GLOW_NITS: f32 = 160.0 * ADAPTED;

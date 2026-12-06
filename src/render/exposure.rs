@@ -17,7 +17,7 @@ pub mod rock;
 mod tune;
 
 pub use field::Field;
-pub use tune::SUN_LIGHT;
+pub use tune::{DARKEST_EV, SUN_LIGHT};
 
 #[cfg(test)]
 mod tests;

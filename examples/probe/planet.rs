@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use abstractions::render::Vantage;
+use avian3d::prelude::RigidBody;
 use bevy::material::descriptor::PipelineDescriptor;
 use bevy::mesh::MeshTag;
 use bevy::render::render_resource::PipelineCache;
@@ -39,8 +40,9 @@ const REST: f32 = 0.02;
 /// What the watch keeps between frames.
 #[derive(Resource, Default)]
 pub struct Watch {
-    /// The morph weight of each terrain node last frame, and whether it was drawn.
-    last: HashMap<Entity, (f32, bool)>,
+    /// The morph weight of each terrain node last frame, whether it was drawn, and whether it is a
+    /// detail chunk.
+    last: HashMap<Entity, (f32, bool, bool)>,
     /// Meshes added since the last line and their bytes.
     added: (u32, u64),
     /// Frames watched.
@@ -119,35 +121,55 @@ fn added_meshes(
     }
 }
 
+/// The terrain meshes that carry a morph: their tag, whether they are drawn, and whether they are a
+/// detail chunk, the only terrain with a body.
+type Tagged<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static MeshTag,
+        &'static InheritedVisibility,
+        Has<RigidBody>,
+        &'static GlobalTransform,
+    ),
+>;
+
 /// Returns how the morph of the terrain nodes moved since the last frame, and keeps this frame.
-fn moved(watch: &mut Watch, nodes: &Query<(Entity, &MeshTag, &InheritedVisibility)>) -> Moved {
+fn moved(watch: &mut Watch, nodes: &Tagged, eye: Vec3) -> Moved {
     let mut out = Moved::default();
     let mut now = HashMap::with_capacity(watch.last.len());
-    for (entity, tag, seen) in nodes {
+    for (entity, tag, seen, chunk, at) in nodes {
         let weight = tag.value as f32 / 255.0;
         let drawn = seen.get();
+        let km = at.translation().distance(eye) / 1000.0;
         match (watch.last.remove(&entity), drawn) {
-            (Some((was, true)), true) => out.jump = out.jump.max((weight - was).abs()),
-            (Some((was, true)), false) => out.edge(was),
-            (Some((_, false)) | None, true) => out.edge(weight),
+            (Some((was, true, _)), true) => out.jump = out.jump.max((weight - was).abs()),
+            (Some((was, true, _)), false) => out.edge(was, chunk, ("hid", km)),
+            (Some((_, false, _)) | None, true) => out.edge(weight, chunk, ("shown", km)),
             _ => {}
         }
-        now.insert(entity, (weight, drawn));
+        now.insert(entity, (weight, drawn, chunk));
     }
-    for (was, _) in watch.last.values().filter(|(_, drawn)| *drawn) {
-        out.edge(*was);
+    for (was, _, chunk) in watch.last.values().filter(|(_, drawn, _)| *drawn) {
+        out.edge(*was, *chunk, ("untagged", 0.0));
     }
     watch.last = now;
     out
 }
 
 impl Moved {
-    /// Counts a node that appeared or vanished drawn at `weight`.
-    fn edge(&mut self, weight: f32) {
+    /// Counts a node or chunk that appeared or vanished drawn at `weight`, and names it in a `POP` line
+    /// with how it went and its distance in kilometres from the camera.
+    fn edge(&mut self, weight: f32, chunk: bool, (how, km): (&str, f32)) {
         let off = weight.min(1.0 - weight);
         if off > REST {
             self.pops += 1;
             self.worst = self.worst.max(off);
+            eprintln!(
+                "POP {} {how} {weight:.3} km {km:.1}",
+                ["node", "chunk"][usize::from(chunk)]
+            );
         }
     }
 }
@@ -157,11 +179,16 @@ fn watch_line(
     mut watch: ResMut<Watch>,
     (start, meter, tour): (Res<FrameStart>, Res<Meter>, Res<Tour>),
     vantage: Option<Res<Vantage>>,
-    nodes: Query<(Entity, &MeshTag, &InheritedVisibility)>,
+    nodes: Tagged,
+    camera: Query<&GlobalTransform, With<abstractions::render::GameCamera>>,
 ) {
     let ms = start.0.elapsed().as_secs_f32() * 1000.0;
     let stream: f32 = meter.costs.iter().map(|c| c.total).sum();
-    let moved = moved(&mut watch, &nodes);
+    let eye = camera
+        .iter()
+        .next()
+        .map_or(Vec3::ZERO, GlobalTransform::translation);
+    let moved = moved(&mut watch, &nodes, eye);
     let (count, bytes) = std::mem::take(&mut watch.added);
     watch.frame += 1;
     let name = STAGES.get(tour.stage).map_or("end", |s| s.0);

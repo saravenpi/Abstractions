@@ -72,11 +72,20 @@ const HAZE: f32 = 0.6;
 const HORIZON_WARMTH: f32 = 0.45;
 
 impl Palette {
-    /// Illuminance in lux of a full moon as large as the old painted one when it stands high.
-    pub const MOON_LUX: f32 = 350.0;
+    /// Illuminance in lux of a full moon as large as the old painted one when it stands high. The
+    /// night of the game runs a thousand times brighter than the Earth's, whose full moon gives 0.05 to
+    /// 0.3 lux: at the darkest exposure of the eye a full moon shows the ground about as the old
+    /// moonlit night did, and a 300 lumen flashlight still outshines it within 5 m. At 350 the moon
+    /// outshone every lamp the robot carries.
+    pub const MOON_LUX: f32 = 50.0;
 
-    /// Ambient brightness at night, low enough that torches and lamps make visible pools of light.
-    pub const NIGHT_AMBIENT: f32 = 40.0;
+    /// Ambient brightness at night from the airglow of the air, which a moon does not wash out: half of
+    /// the light of a clear moonless night, the other half being the stars, see
+    /// [`super::moonlight::STARLIGHT`]. On the Earth that night gives 0.002 lux, a twenty-fifth of a
+    /// dim full moon, so here the whole moonless night is [`Self::MOON_LUX`] / 25, 2 lux on level
+    /// ground, pi times 0.64. At 40 the night was brighter than a lamp's pool at 5 m and a lamp read as
+    /// nothing. Unit: cd/m2.
+    pub const NIGHT_AMBIENT: f32 = 0.32;
 
     /// Ambient brightness of the full day: the light of the blue sky, which fills the shadows. Under
     /// it level ground gets pi times as much, about 2,000 lux against the 12,000 of the star, a key
@@ -87,7 +96,11 @@ impl Palette {
     /// Illuminance in lux of the star in open space, and straight overhead through the air.
     pub const SPACE_LUX: f32 = 12_000.0;
 
-    /// Share of the ambient light left in space, enough to read a cockpit by.
+    /// Share of the ambient light left in space and under no air. By day it stands for the light the
+    /// sunlit ground sends back into the shadows: dark rock of albedo 0.12, as on the Moon, gives a face
+    /// turned to it 0.12 times 12,000 over 2 lux, 0.35 of the fill of the day sky, so 0.2 is no brighter
+    /// than the ground makes it. At night it leaves a fifth of the airglow and no stars, under the
+    /// starlight a world without air keeps: an airless night is black but for its lamps.
     pub const SPACE_AMBIENT: f32 = 0.2;
 
     /// Returns the palette at the ground of the home planet under a star of linear colour `star`

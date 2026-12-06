@@ -111,12 +111,13 @@ pub const TILT: (f32, f32) = (0.07, 0.38);
 /// How far a hand trails behind per meter per second, and the farthest it trails, in meters.
 pub const HAND_LAG: (f32, f32) = (0.012, 0.04);
 
-/// Luminous power of the screen light in lumens at full glow and full size, in the dark: the
-/// power of the lamp of the robot. A torch gives 26 000.
-pub const LIGHT_POWER: f32 = 850.0;
+/// Luminous power of the screen light in lumens at full glow and full size, in the dark: the glow
+/// of a screen as large as the robot's at the same brightness, about 17 lm. A faint glow on what is
+/// near it, not a lamp. A torch gives 26 000.
+pub const LIGHT_POWER: f32 = crate::avatar::tune::LIGHT_POWER;
 
 /// Illuminance of the place in lux under which the screen light is at full power, and over which
-/// it is off: the night is about 310 lux and a full day 13 000. It is a lamp for the dark.
+/// it is off: a full moon night is about 50 lux and a full day 13 000. It is a glow for the dark.
 pub const LAMP_LUX: (f32, f32) = (400.0, 2000.0);
 
 /// Radius of the source of the screen light at full size, in meters: smaller than its distance

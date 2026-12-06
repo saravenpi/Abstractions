@@ -1,10 +1,10 @@
-//! Tests of the shelter of the camera: the sky lights it fully above the ground, hardly at all deep under
+//! Tests of the shelter of the camera: the sky lights it fully above the ground, not at all deep under
 //! it, and the eye adapts in about a second and a half without overshooting.
 
 use super::Shelter;
 
 /// The open sky lights a camera above the ground and just under it fully, less the deeper it goes, and
-/// under 5 percent from 10 m down.
+/// not at all from 10 m down: no ambient light is left in a deep cave.
 #[test]
 fn the_sky_fades_with_depth() {
     for depth in [-50.0, 0.0, 1.0] {
@@ -12,7 +12,9 @@ fn the_sky_fades_with_depth() {
     }
     let shares: Vec<f32> = (0..30).map(|m| Shelter::of(m as f32)).collect();
     assert!(shares.windows(2).all(|w| w[1] <= w[0]), "{shares:?}");
-    assert!(Shelter::of(10.0) < 0.05 && Shelter::of(30.0) > 0.0);
+    assert!(Shelter::of(5.0) > 0.0 && Shelter::of(5.0) < 1.0);
+    assert_eq!(Shelter::of(10.0), 0.0);
+    assert_eq!(Shelter::of(30.0), 0.0);
 }
 
 /// Going down a cave the light settles near its cave level within 1.5 s at 60 frames a second, climbing out

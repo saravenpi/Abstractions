@@ -2,19 +2,22 @@
 //!
 //! The sun and the moon are in lux and the ambient light in cd/m2, so the camera has an EV100.
 //! A fixed EV100 cannot hold a day and a night. This one is metered from the very light the
-//! ground shader works with, the place block, and moves slowly toward it, the way an eye adapts,
-//! within limits so the night stays dark but readable. Bevy's own `AutoExposure` meters the
-//! rendered image with a histogram instead, and the sky, the fog and the clouds are unlit
-//! colours it would not scale: here their colours are lifted by the same gain, so every part of
-//! the picture moves together.
+//! ground shader works with, the place block, and moves slowly toward it, the way an eye adapts:
+//! a third of each stop through dusk, then every stop of the night down to the limit of the eye.
+//! Bevy's own `AutoExposure` meters the rendered image with a histogram instead, and the sky, the
+//! fog and the clouds are unlit colours it would not scale: here their colours are lifted by the
+//! same gain up to the dusk, past which they keep it, so the painted night sky stays a night sky.
+//! Under rock the camera opens further for the dark, see [`rock`]; the unlit sky colours keep the
+//! gain of the open sky, since no sky is seen there.
 
 pub mod balance;
 mod field;
 mod gate;
+pub mod rock;
 mod tune;
 
 pub use field::Field;
-pub use tune::SUN_LIGHT;
+pub use tune::{DARKEST_EV, SUN_LIGHT};
 
 #[cfg(test)]
 mod tests;
@@ -22,6 +25,8 @@ mod tests;
 mod tests_balance;
 #[cfg(test)]
 mod tests_field;
+#[cfg(test)]
+mod tests_rock;
 
 use std::f32::consts::PI;
 
@@ -29,11 +34,15 @@ use bevy::camera::Exposure;
 use bevy::prelude::*;
 
 use self::balance::Balanced;
-use self::tune::{BRIGHTEN_LIMIT, DARKEN_LIMIT, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK};
+use self::rock::sheltered;
+use self::tune::{
+    DARKEN_LIMIT, DARKEST_EV, DUSK_OPEN, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK,
+};
 use super::GameCamera;
 use super::daylight::{PlaceLight, PlaceUniform};
 use super::palette::Palette;
 use super::scatter::luminance;
+use super::shelter::Shelter;
 use crate::settings::{Persistent, Settings};
 
 /// The exposure the camera has now, as an EV100 and as the gain it puts on the picture.
@@ -52,10 +61,11 @@ impl Default for Metered {
 }
 
 impl Metered {
-    /// Returns how many times brighter than the reference exposure the picture is: 1 at the
-    /// reference, 2 one stop brighter.
+    /// Returns how many times brighter than the reference exposure the unlit colours are drawn: 1 at
+    /// the reference, 2 one stop brighter, and no more than [`DUSK_OPEN`] stops, the gain the painted
+    /// sky, fog and clouds were tuned at.
     pub fn gain(&self) -> f32 {
-        (Exposure::EV100_BLENDER - self.ev).exp2()
+        (Exposure::EV100_BLENDER - self.ev).min(DUSK_OPEN).exp2()
     }
 }
 
@@ -69,14 +79,14 @@ pub fn scene_lux(place: &PlaceUniform, moon_lux: f32) -> f32 {
 }
 
 /// Returns the EV100 that meters `lux`: the reference at [`REFERENCE_LUX`], [`FOLLOW`] stops
-/// of exposure per stop of light, within [`BRIGHTEN_LIMIT`] and [`DARKEN_LIMIT`] of the reference.
+/// of exposure per stop of light down to [`DUSK_OPEN`] stops brighter, then one stop per stop, as
+/// an eye opens for the night, from [`DARKEST_EV`] to [`DARKEN_LIMIT`] over the reference.
 pub fn target_ev(lux: f32) -> f32 {
     let stops = (lux.max(1.0) / REFERENCE_LUX).log2();
-    let ev = Exposure::EV100_BLENDER + FOLLOW * stops;
-    ev.clamp(
-        Exposure::EV100_BLENDER - BRIGHTEN_LIMIT,
-        Exposure::EV100_BLENDER + DARKEN_LIMIT,
-    )
+    let dusk = (FOLLOW * stops).max(-DUSK_OPEN);
+    let night = (stops + DUSK_OPEN / FOLLOW).min(0.0);
+    let ev = Exposure::EV100_BLENDER + dusk + night;
+    ev.clamp(DARKEST_EV, Exposure::EV100_BLENDER + DARKEN_LIMIT)
 }
 
 /// Returns `ev` moved toward `target` over `dt` seconds: quickly toward a darker exposure,
@@ -98,10 +108,15 @@ pub fn lifted(srgb: Vec3, gain: f32) -> Vec3 {
     Vec3::new(back.red, back.green, back.blue).min(Vec3::ONE)
 }
 
-/// Meters the light of the place and eases the camera exposure toward it. With auto exposure
-/// off the camera keeps the reference at once.
+/// Meters the light of the place and eases the camera exposure toward it, then opens the camera
+/// for the dark under rock. With auto exposure off the camera keeps the reference at once.
 fn meter(
-    (time, place, palette): (Res<Time>, Res<PlaceLight>, Res<Palette>),
+    (time, place, palette, shelter): (
+        Res<Time>,
+        Res<PlaceLight>,
+        Res<Palette>,
+        Option<Res<Shelter>>,
+    ),
     settings: Res<Persistent<Settings>>,
     mut metered: ResMut<Metered>,
     cameras: Query<(Entity, Option<&Exposure>), With<GameCamera>>,
@@ -117,16 +132,17 @@ fn meter(
         false => target,
     };
     metered.set_if_neq(Metered { ev });
+    let open = shelter.filter(|_| live).map_or(1.0, |shelter| shelter.0);
+    let ev100 = sheltered(ev, open);
     for (camera, exposure) in &cameras {
-        if exposure.is_none_or(|own| (own.ev100 - metered.ev).abs() > STEP / 2.0) {
-            commands
-                .entity(camera)
-                .insert(Exposure { ev100: metered.ev });
+        if exposure.is_none_or(|own| (own.ev100 - ev100).abs() > STEP / 2.0) {
+            commands.entity(camera).insert(Exposure { ev100 });
         }
     }
 }
 
-/// Registers the metered exposure, which runs when the light or settings change or while easing.
+/// Registers the metered exposure, which runs when the light, the shelter or the settings change
+/// or while easing.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Metered>()
         .init_resource::<Balanced>()
@@ -136,6 +152,7 @@ pub(super) fn plugin(app: &mut App) {
                 meter.run_if(
                     resource_changed::<PlaceLight>
                         .or_else(resource_changed::<Persistent<Settings>>)
+                        .or_else(resource_exists_and_changed::<Shelter>)
                         .or_else(gate::exposure),
                 ),
                 balance::run.run_if(

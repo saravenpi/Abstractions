@@ -3,8 +3,8 @@
 //! [`build`] and [`matter`] are pure model code: plain data and functions of the planet and the
 //! materials a player carries, so a server can run the same numbers and agree with every client.
 //! [`pack`] holds what the robot carries, [`ground`] what it put down, [`harvest`] takes tissue from
-//! a dead animal, [`wield`] is the held tool, and [`ui`] is the pack screen, the workshop and the
-//! hotbar.
+//! a dead animal, [`wield`] is the held tool, [`flashlight`] the hand light, and [`ui`] is the
+//! pack screen, the workshop and the hotbar.
 
 pub mod armor;
 pub mod arms;
@@ -12,6 +12,7 @@ pub mod build;
 pub mod chest;
 mod cues;
 pub mod fall;
+pub mod flashlight;
 pub mod ground;
 pub mod gun;
 pub mod harvest;
@@ -70,11 +71,12 @@ pub(super) fn plugin(app: &mut App) {
     systems(app);
 }
 
-/// Registers the fall of the robot and what tells the player a deed worked: the toast of a felled
-/// tree, the first vein of a mineral and the small cues.
+/// Registers the fall of the robot, the flashlight, and what tells the player a deed worked: the
+/// toast of a felled tree, the first vein of a mineral and the small cues.
 fn told(app: &mut App) {
     app.add_plugins((
         fall::plugin,
+        flashlight::plugin,
         pack::timber,
         pack::fungi,
         pack::veins,

@@ -100,9 +100,6 @@ pub const DROP: (f32, f32) = (1.5, 1.0);
 /// How hard the roar of an animal that grows enraged is pushed: the most a cry takes.
 pub const ROAR_FORCE: u8 = 3;
 
-/// Share of the height of the top of a body over which a robot within its footprint is on its back.
-pub const BACK_RISE: f32 = 0.7;
-
 /// Jumps or rolls of the player in [`READ_WINDOW`] past which a move it clears loses the most.
 pub const KNOWN: usize = 3;
 

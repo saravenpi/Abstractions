@@ -20,11 +20,13 @@ use super::timing::Attacking;
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::stand::Stand;
 use crate::life::Species;
+use crate::player::{BODY_LENGTH, BODY_RADIUS};
 
 /// Returns the zone around the body of `beast` of `species` the robot whose middle is at `foe` in its
-/// frame stands in.
+/// frame stands in, by the height of its soles, half its length and its radius under its middle.
 pub(super) fn zone_of(beast: &Beast, species: &Species, foe: Vec3) -> Zone {
-    let rise = foe.y - beast.motion.root.at.y;
+    let soles = foe.y - 0.5 * BODY_LENGTH - BODY_RADIUS;
+    let rise = soles - beast.motion.root.at.y;
     zone(&Drawn::of(beast, species), shape(beast, foe), rise)
 }
 

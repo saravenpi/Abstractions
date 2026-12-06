@@ -6,8 +6,7 @@
 use bevy::math::Vec2;
 
 use super::super::super::span::Drawn;
-use super::super::moves::fits::top;
-use super::tune::{BACK_RISE, BEHIND, FRONT};
+use super::tune::{BEHIND, FRONT};
 use crate::player::BODY_RADIUS;
 
 /// Where the robot is around a body.
@@ -32,18 +31,18 @@ impl Zone {
     }
 }
 
-/// Returns the zone of a robot `gap` metres off along the ground and `rise` metres over the ground
-/// under the root of the body `drawn`, which faces the flat unit way `facing`. Within the footprint
-/// of the body, from its rump to its nose and as wide as its girth, the robot is under it, or on its
-/// back once it stands past [`BACK_RISE`] of the top of the body. Outside it the angle off the way it
-/// faces sorts front, flank and behind.
+/// Returns the zone of a robot `gap` metres off along the ground, its soles `rise` metres over the
+/// ground under the root of the body `drawn`, which faces the flat unit way `facing`. Within the
+/// footprint of the body, from its rump to its nose and as wide as its girth, the robot is under it,
+/// or on its back once its soles are over the hips: there it stands on the hide and rides. Outside
+/// it the angle off the way it faces sorts front, flank and behind.
 pub fn zone(drawn: &Drawn, (gap, facing): (Vec2, Vec2), rise: f32) -> Zone {
     let (fore, aft, girth) = (drawn.fore(), drawn.aft(), drawn.spine().2);
     let along = gap.dot(facing);
     let across = gap.perp_dot(facing).abs();
     let inside = along <= fore && along >= -aft && across <= girth + BODY_RADIUS;
     let cos = facing.dot(gap.normalize_or_zero());
-    match (inside, rise > BACK_RISE * top(drawn)) {
+    match (inside, rise > drawn.body.height) {
         (true, true) => Zone::Back,
         (true, false) => Zone::Under,
         _ if cos > FRONT => Zone::Front,

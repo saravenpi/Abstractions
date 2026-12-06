@@ -7,7 +7,7 @@ use super::mouth::{Rim, rim, throat, wall};
 use super::plan::CavePlan;
 use super::rig::{WELL_INSIDE, caves, ground, sharing, shell, under};
 use crate::world::Terrain;
-use crate::world::mesh::Frame;
+use crate::world::mesh::{Frame, Lod};
 
 /// Metres over the line from the top of the ramp to the first ring a ray reading the ramp starts from.
 const HEAD: f32 = 1.5;
@@ -30,7 +30,12 @@ fn every_edge_of_a_mouth_ring_is_shared() {
     for plan in caves(&terrain, 4) {
         let (lip, mut all, _) = shell(&terrain, &plan);
         assert!(lip.edges.len() >= 12, "rim of {} edges", lip.edges.len());
-        all.extend(ground(&terrain, &plan, &Frame::at(&terrain, plan.entry_xz)));
+        all.extend(ground(
+            &terrain,
+            &plan,
+            &Frame::at(&terrain, plan.entry_xz),
+            Lod::Near,
+        ));
         let ring = throat(&lip, plan.forward(), plan.hole());
         for [a, b, c] in wall(&lip, &ring, plan.forward()) {
             for (p, q) in [(a, b), (b, c), (c, a)] {
@@ -49,7 +54,7 @@ fn the_rim_is_the_cut_of_the_ground() {
     for plan in caves(&terrain, 4) {
         let frame = Frame::at(&terrain, plan.entry_xz);
         let lip = rim(&terrain, &plan, &frame);
-        let kept = ground(&terrain, &plan, &frame);
+        let kept = ground(&terrain, &plan, &frame, Lod::Near);
         for [a, b] in &lip.edges {
             assert_eq!(sharing(&kept, *a, *b), 1, "rim edge {a} to {b}");
         }
@@ -90,7 +95,7 @@ fn nothing_under_a_mouth_is_open() {
 /// The way in is walkable: from the back of the hole down the ramp to the first ring of the tunnel
 /// the floor never rises or falls faster than one in one, under the 50 degrees a body stands on. Over
 /// the ramp the floor is read from a body's height over the line down to the first ring, not from the
-/// sky: the arch of an arch mouth and the brow of a cliff mouth span the way in over a walking body.
+/// sky: the arch of an arch mouth spans the way in over a walking body.
 #[test]
 fn the_ramp_of_a_mouth_is_walkable() {
     let terrain = Terrain::new(42);

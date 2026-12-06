@@ -13,7 +13,7 @@ use super::mouth::{throat, wall};
 use super::plan::build_plan;
 use super::rig::{forced, ground, portals, sharing, shell, under};
 use crate::world::Terrain;
-use crate::world::mesh::Frame;
+use crate::world::mesh::{Frame, Lod};
 
 /// A built cave is the plan of its portal, with a collider that holds a floor under its chamber.
 #[test]
@@ -65,7 +65,12 @@ fn every_kind_and_mouth_is_closed() {
     {
         let plan = forced(&terrain, kind, mouth);
         let (lip, mut all, collider) = shell(&terrain, &plan);
-        all.extend(ground(&terrain, &plan, &Frame::at(&terrain, plan.entry_xz)));
+        all.extend(ground(
+            &terrain,
+            &plan,
+            &Frame::at(&terrain, plan.entry_xz),
+            Lod::Near,
+        ));
         let ring = throat(&lip, plan.forward(), plan.hole());
         for [a, b, c] in wall(&lip, &ring, plan.forward()) {
             for (p, q) in [(a, b), (b, c), (c, a)] {

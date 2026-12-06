@@ -69,15 +69,15 @@ pub(super) fn triangles(mesh: &Mesh) -> Vec<Tri> {
         .collect()
 }
 
-/// Returns the triangles of the finest ground mesh of the chunk of the mouth of `plan`, in `cave`,
-/// the frame of the cave: those within reach of the mouth.
-pub(super) fn ground(terrain: &Terrain, plan: &CavePlan, cave: &Frame) -> Vec<Tri> {
+/// Returns the triangles of the ground mesh of the chunk of the mouth of `plan` at level `lod`, in
+/// `cave`, the frame of the cave: those within reach of the mouth and of the stones around it.
+pub(super) fn ground(terrain: &Terrain, plan: &CavePlan, cave: &Frame, lod: Lod) -> Vec<Tri> {
     let coord = (plan.entry_xz / CHUNK_SIZE).floor().as_ivec2();
-    let heights = chunk_heights(terrain, coord, 1);
-    let mesh = chunk_mesh(terrain, coord, &heights, Lod::Near);
+    let heights = chunk_heights(terrain, coord, lod.stride());
+    let mesh = chunk_mesh(terrain, coord, &heights, lod);
     let chunk = Frame::at(terrain, (coord.as_vec2() + Vec2::splat(0.5)) * CHUNK_SIZE);
     let carried = |v: Vec3| cave.local(chunk.origin + chunk.rot * v.as_dvec3());
-    let reach = plan.hole() + 6.0;
+    let reach = plan.hole() + 16.0;
     let near = |t: &Tri| t.iter().any(|v| Vec2::new(v.x, v.z).length() < reach);
     let all = triangles(&mesh).into_iter().map(|t| t.map(carried));
     all.filter(near).collect()

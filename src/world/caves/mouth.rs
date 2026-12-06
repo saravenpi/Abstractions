@@ -1,6 +1,7 @@
-//! The mouth of a cave: the rim of the hole its portal cuts in the ground of a chunk, and the wall
-//! ring that joins that rim to the tunnel. The ground mesh, the ground collider and this wall all
-//! read one rule, [`CavePortal::cuts`](super::plan::CavePortal::cuts), so they meet edge for edge.
+//! The mouth of a cave: the rim of the hole its portal cuts in the ground of a chunk, the ground
+//! around it that its stones stand on, and the wall ring that joins that rim to the tunnel. The
+//! ground mesh, the ground collider and this wall all read one rule,
+//! [`CavePortal::cuts`](super::plan::CavePortal::cuts), so they meet edge for edge.
 
 use std::collections::BTreeMap;
 use std::f32::consts::{PI, TAU};
@@ -21,6 +22,9 @@ const DROP: f32 = 0.4;
 /// Half width in radians of the stretch of rim a throat vertex is laid under.
 const WINDOW: f32 = 0.6;
 
+/// Metres from the entrance within which the ground around a mouth is kept for its stones to stand on.
+const APRON: f32 = 16.0;
+
 /// A grid vertex of a chunk.
 type Corner = (usize, usize);
 
@@ -29,6 +33,26 @@ type Corner = (usize, usize);
 pub struct Rim {
     /// The two ends of every edge between a cut cell of the ground and one it keeps.
     pub edges: Vec<[Vec3; 2]>,
+    /// The triangles of the ground every level of the chunk draws within [`APRON`] metres of the
+    /// entrance, the cut cells too: the 2, 4 and 8 m grids the ground is seen on.
+    pub apron: Vec<[Vec3; 3]>,
+}
+
+impl Rim {
+    /// Returns the height of the lowest ground any level of the chunk draws under the flat point `at`
+    /// of the frame of the cave, read on its [`Rim::apron`]; nothing off it.
+    pub fn under(&self, at: Vec2) -> Option<f32> {
+        let height = |[a, b, c]: &[Vec3; 3]| {
+            let (pa, pb, pc) = (a.xz(), b.xz(), c.xz());
+            let whole = (pb - pa).perp_dot(pc - pa);
+            let u = (pb - at).perp_dot(pc - at) / whole;
+            let v = (pc - at).perp_dot(pa - at) / whole;
+            let w = Vec3::new(u, v, 1.0 - u - v);
+            (whole.abs() > 1e-6 && w.min_element() >= -1e-4)
+                .then(|| w.dot(Vec3::new(a.y, b.y, c.y)))
+        };
+        self.apron.iter().filter_map(height).reduce(f32::min)
+    }
 }
 
 /// Returns the four edges of cell `(i, j)`, each with its lower corner first.
@@ -64,7 +88,30 @@ pub fn rim(terrain: &Terrain, plan: &CavePlan, frame: &Frame) -> Rim {
     let kept = cut.into_iter().filter(|(_, sides)| *sides == 1);
     Rim {
         edges: kept.map(|(side, _)| side.map(at)).collect(),
+        apron: apron(&home.view, home.cell, frame),
     }
+}
+
+/// Returns the triangles of the ground of chunk `cell` of `view`, in `frame`, the frame of the cave,
+/// within [`APRON`] metres of the entrance, on the grid of every level the chunk is drawn at and cut
+/// as its mesh is: two triangles per cell, split on the same diagonal.
+fn apron(view: &Terrain, cell: IVec2, frame: &Frame) -> Vec<[Vec3; 3]> {
+    let mut out = Vec::new();
+    for stride in [1, 2, 4] {
+        let n = (GRID_POINTS - 1) / stride;
+        let span = Span::leaf(view, cell, n);
+        let grid: Vec<Vec3> = (0..=n)
+            .flat_map(|i| (0..=n).map(move |j| (i, j)))
+            .map(|(i, j)| frame.local(span.point(i, j, span.height(i, j))))
+            .collect();
+        let at = |i: usize, j: usize| grid[i * (n + 1) + j];
+        let near = |t: &[Vec3; 3]| t.iter().any(|v| Vec2::new(v.x, v.z).length() < APRON);
+        for (i, j) in (0..n).flat_map(|i| (0..n).map(move |j| (i, j))) {
+            let (a, b, c, d) = (at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1));
+            out.extend([[a, b, c], [c, b, d]].into_iter().filter(near));
+        }
+    }
+    out
 }
 
 /// Returns the turn in radians of frame position `p` around the entrance, from the right of the

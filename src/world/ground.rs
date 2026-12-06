@@ -22,6 +22,8 @@ mod solid;
 #[cfg(test)]
 mod tests_layers;
 #[cfg(test)]
+mod tests_matte;
+#[cfg(test)]
 mod tests_shelter;
 mod tune;
 

@@ -178,7 +178,9 @@ pub const FACING_UP: f32 = 0.7;
 
 /// Perceptual roughness and metalness of each finish of `paint::Finish`, in its order, unitless: matte
 /// composite, painted metal, anodised metal, floor plates, cast slabs, cell glass, rubber, cloth, wood,
-/// leaves and soil. Metalness is 0 or 1: paint is not metal, whatever it covers.
+/// leaves and soil. Metalness is 0 or 1: paint is not metal, whatever it covers. The `ROUGH` and `METAL`
+/// of `hull.wesl`, as the constants below are its others.
+#[cfg(test)]
 pub const FINISHES: [(f32, f32); 11] = [
     (0.6, 0.0),
     (0.48, 0.0),
@@ -194,19 +196,24 @@ pub const FINISHES: [(f32, f32); 11] = [
 ];
 
 /// Width and height in metres of a panel of cladding, and the width of the seam between two panels.
+#[cfg(test)]
 pub const CLADDING: (f32, f32, f32) = (1.2, 1.4, 0.016);
 
 /// Side in metres of a floor plate and of the cell of its tread.
+#[cfg(test)]
 pub const TREAD: (f32, f32) = (0.6, 0.05);
 
 /// Share of tone by which a panel may differ from its neighbours, and share of fine grain in every colour.
+#[cfg(test)]
 pub const TONE: (f32, f32) = (0.06, 0.05);
 
 /// Dust from the ground: the height in metres over which it thins out, the share it covers at the foot of
 /// a wall, and the share it covers on faces that look up.
+#[cfg(test)]
 pub const DUST: (f32, f32, f32) = (0.9, 0.6, 0.12);
 
 /// Wear of the chamfers: the share of an edge worn bare at most, and the cells per metre of its pattern.
+#[cfg(test)]
 pub const WEAR: (f32, f32) = (0.5, 7.0);
 
 /// Side in metres of the cells the ground under the base is read on, for the dust on what stands on it.

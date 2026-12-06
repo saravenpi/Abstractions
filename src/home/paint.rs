@@ -33,7 +33,8 @@ pub enum Finish {
     Soil,
 }
 
-/// Number of finishes.
+/// Number of finishes: the `FINISHES` of `hull.wesl`.
+#[cfg(test)]
 pub const FINISHES: usize = 11;
 
 /// An sRGB colour and the finish it is drawn with.

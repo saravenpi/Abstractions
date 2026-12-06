@@ -207,8 +207,11 @@ fn watch_line(
 
 /// Falls the ship from [`ORBIT`] radii over the ground to [`STAND`] metres over it at an even pace
 /// of the log of the height, looking down from high and to the horizon near the ground, and shoots
-/// two consecutive frames every [`PAIR_EVERY`] frames. Needs the player aboard: run `board` first.
-pub fn descent(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+/// two consecutive frames every [`PAIR_EVERY`] frames. It boards by itself, as the dive does.
+pub fn descent(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
+    let Some(frame) = seated(world, notes, frame) else {
+        return card_wait(frame);
+    };
     let at = player_at(world);
     let up = at.normalize();
     let radius = world.resource::<Planet>().globe.radius();

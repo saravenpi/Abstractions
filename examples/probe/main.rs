@@ -68,10 +68,13 @@
 //!   then the steepest slope and the highest top near the base (see the `stones` module). Run it with
 //!   `SMOKE_SEED=57` and `SMOKE_SEED=7`. It is left out of a run of all groups.
 //! - `climb` climbs the ship from 20 m to 3 km at 100 m/s, a shot every 50 m with the camera passes in the log
-//!   (see the `climb` module). Run it with `SMOKE_ONLY=board,climb`. It is left out of a run of all groups.
+//!   (see the `climb` module). It is left out of a run of all groups. `PROBE_STAGES=climb` runs its three
+//!   stages, `climb`, `dive` and `descent`, each seating the robot in the ship by itself; add
+//!   `SMOKE_ONLY=dive` (or `climb`, `descent`, or a comma list of them) to keep some. The `board` stage is in
+//!   the `tour` group and never runs under `PROBE_STAGES=climb`.
 //! - `dive`, in the `climb` group, dives the ship from 3 km to 20 m at 300 m/s, a shot every 300 m.
 //! - `descent`, in the `climb` group, falls the ship from two radii to 2 m over the ground, a pair of
-//!   consecutive frames every 10 frames (see the `planet` module). Run it with `SMOKE_ONLY=board,descent`.
+//!   consecutive frames every 10 frames (see the `planet` module).
 //! - `PROBE_WATCH`: when set, a `WATCH` line a frame with its time, the meshes added, the pipelines and the
 //!   morph jumps of the terrain (see the `planet` module).
 //! - `PROBE_STAGES=death` runs the `play-death` stage (see the `playdeath` module): the robot critical, its fall, the

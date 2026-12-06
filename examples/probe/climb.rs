@@ -82,7 +82,7 @@ const DIVE_EVERY: u32 = 10;
 /// Returns the frames since the robot sat in the ship with the warm-up over, or nothing while it is
 /// still boarding or the boot screen still draws the warm-up: a dive measured before that measures
 /// the warm-up, not the dive.
-fn seated(world: &mut World, notes: &mut Notes, frame: u32) -> Option<u32> {
+pub fn seated(world: &mut World, notes: &mut Notes, frame: u32) -> Option<u32> {
     let warming = world
         .get_resource::<State<WarmUp>>()
         .is_some_and(|state| *state.get() == WarmUp::Hidden);

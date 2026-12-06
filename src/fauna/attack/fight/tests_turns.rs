@@ -1,8 +1,8 @@
-//! Tests of the turns: a group of three never has more than one attacker at a time at Normal, each
-//! gets its turn, the waiting ones circle on a ring and feint, one that attacked backs off, and an
-//! attack steered by another machine holds the turn. The tokens follow the level of the "Combat"
-//! setting, a near animal takes the turn of a far one still closing, and waiting animals keep off a
-//! ledge and inside their cave.
+//! Tests of the turns: a group of three never has more than two attackers at a time at Normal, the
+//! second only once the first swings, each gets its turn, the waiting ones circle on a ring and
+//! feint, one that attacked backs off, and an attack steered by another machine holds the turn. The
+//! tokens follow the level of the "Combat" setting, a near animal takes the turn of a far one still
+//! closing, and waiting animals keep off a ledge and inside their cave.
 
 use bevy::prelude::*;
 
@@ -27,6 +27,7 @@ pub(super) fn seat(index: u32, dist: f32) -> Seat {
         at: Vec3::new(0.0, 0.0, -dist),
         from: Vec3::ZERO,
         ahead: true,
+        watched: false,
         room: Room::default(),
         pace: 1.0,
         seed: index as f32 / 3.0,
@@ -69,13 +70,14 @@ pub(super) fn fight(
     (most, made)
 }
 
-/// A group of three that fights one robot never has more than one attacker at once, and over half
-/// a minute every one of them gets turns.
+/// A group of three that fights one robot never has more than two attackers at once, two do attack
+/// together, and over half a minute every one of them gets turns. Before 0.19 Normal sent one at a
+/// time; it now sends a second once the first swings.
 #[test]
 fn a_group_of_three_takes_turns() {
     let mut seats = [seat(0, 3.0), seat(1, 4.0), seat(2, 5.0)];
     let (most, made) = fight(&mut seats, &NORMAL, (30.0, 1.5));
-    assert_eq!(most, 1, "{most} attacked at once");
+    assert_eq!(most, 2, "{most} attacked at once");
     assert!(
         made.iter().all(|n| *n >= 3),
         "turns were not shared: {made:?}"
@@ -145,20 +147,21 @@ fn a_turn_held_too_long_is_given_up() {
     assert_eq!(pair[0].stand, Stand::default());
 }
 
-/// An animal that attacks a robot for another machine holds the turn on it here: the animals this
-/// machine steers wait on their ring until it stops, then one takes the turn.
+/// An animal that attacks a robot for another machine holds the turn on it here: at Relaxed, with one
+/// token, the animals this machine steers wait on their ring until it stops, then one takes the turn.
 #[test]
 fn an_attack_steered_elsewhere_holds_the_turn() {
+    let relaxed = &DIALS[0];
     let mut seats = [seat(0, 2.0), seat(1, 3.0), seat(2, 4.0)];
     seats[0].engaged = false;
     seats[0].elsewhere = true;
     seats[0].attack = swing(false);
     for _ in 0..30 {
-        share(&mut seats, &NORMAL, DT);
+        share(&mut seats, relaxed, DT);
         assert!(seats[1..].iter().all(|s| !s.stand.turn), "{seats:?}");
     }
     seats[0].elsewhere = false;
     seats[0].attack = None;
-    share(&mut seats, &NORMAL, DT);
+    share(&mut seats, relaxed, DT);
     assert_eq!(seats[1..].iter().filter(|s| s.stand.turn).count(), 1);
 }

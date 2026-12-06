@@ -1,7 +1,8 @@
 //! Tests of the close attacks of the largest animal against the 6 m test boss: the crush covers the
 //! ground under its belly and a jump does not clear it, the kick strikes by its legs and not under the
 //! belly nor in front, the tail of a charge sweeps its flank and behind it and not ahead, and the spike
-//! line of a rift strikes a robot that jumps and misses one that steps aside.
+//! line of a rift strikes a robot that jumps and misses one that steps aside, and a slam or a rear
+//! bucks off a robot riding the back and not one that jumped off.
 
 use bevy::math::{DQuat, DVec3, Vec2, Vec3};
 
@@ -9,8 +10,9 @@ use super::boss_crush::crushes;
 use super::boss_kick::{kicks, reach};
 use super::boss_rift::{Rift, erupts};
 use super::boss_tail::lashes;
+use super::buck::{bucks, top};
 use super::kit::apex;
-use super::kit::tune::{RIFT_HIGH, RIFT_WIDE};
+use super::kit::tune::{RIDE_CLEAR, RIFT_HIGH, RIFT_WIDE};
 use super::rig::{G, drawn, flat, on, open, robot};
 use super::span::Drawn;
 use crate::fauna::place::Spot;
@@ -144,5 +146,40 @@ fn a_rift_strikes_through_a_jump_and_misses_a_sidestep() {
     assert!(
         !erupts(&rift, 4.0, middle(0.0, 0.0, -10.0), 0.0),
         "not reached yet"
+    );
+}
+
+/// A robot standing on the back of the boss is bucked off by its slam or its rear; one that jumped a
+/// metre clear of the hide, one beside the body and one under the belly on the ground are not.
+#[test]
+fn a_slam_bucks_off_a_rider_and_not_one_that_jumped() {
+    let (body, rest) = drawn("boss");
+    let boss = Drawn {
+        body: &body,
+        rest: &rest,
+    };
+    let ground = on(&flat, &open, None);
+    let hide = top(&boss).max(body.height);
+    let girth = boss.spine().2;
+    assert!(
+        bucks(&ground, &boss, AT, &robot(0.0, hide, 0.0)),
+        "on its back"
+    );
+    assert!(
+        !bucks(
+            &ground,
+            &boss,
+            AT,
+            &robot(0.0, hide + RIDE_CLEAR + 1.0, 0.0)
+        ),
+        "jumped clear"
+    );
+    assert!(
+        !bucks(&ground, &boss, AT, &robot(girth + 2.0, hide, 0.0)),
+        "beside it"
+    );
+    assert!(
+        !bucks(&ground, &boss, AT, &robot(0.0, 0.0, 0.0)),
+        "under the belly"
     );
 }

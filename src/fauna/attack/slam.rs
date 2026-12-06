@@ -2,7 +2,8 @@
 //! it shakes the disc of ground under it and sends a short ring of dust past it. A rear brings its
 //! forefeet down one after the other, each shaking a disc of ground under it. A disc strikes the robot
 //! only through the real ground under the robot (see [`super::area`]), once per attack, and a blow
-//! through the ground cannot be parried.
+//! through the ground cannot be parried. Both buck off a robot riding the back of the body
+//! (see [`super::buck`]).
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::Vec3Swizzles;
@@ -11,6 +12,7 @@ use bevy::prelude::*;
 use super::Dead;
 use super::area::{Disc, Ground};
 use super::boss_dust::ground_colour;
+use super::buck::bucks;
 use super::fight::moves::Move;
 use super::fight::moves::beat::rear_gap;
 use super::fight::moves::tune::{REAR_DISC, SLAM_RING};
@@ -107,10 +109,11 @@ pub(super) fn floor(beast: &Beast, terrain: &Terrain, at: Vec2) -> f32 {
     floor_or(beast.cave.as_ref(), at, |q| beast.spot.ground(terrain, q))
 }
 
-/// Returns true when `disc`, shaken by `beast`, strikes the local robot of `s`: its hurtboxes are
-/// carried into the frame of the animal and met on the floor of its cave or the ground of its planet,
-/// past the solid things its whiskers felt.
-fn shakes(s: &Slams, beast: &Beast, disc: &Disc) -> bool {
+/// Returns true when `disc`, shaken by `beast` of `species`, strikes the local robot of `s`: its
+/// hurtboxes are carried into the frame of the animal and met on the floor of its cave or the ground
+/// of its planet, past the solid things its whiskers felt; or the robot rides the back of the body and
+/// is bucked off (see [`bucks`]).
+fn shakes(s: &Slams, (beast, species): (&Beast, &Species), disc: &Disc) -> bool {
     let boxes = s.hurt.local();
     let into = |p: Vec3| beast.spot.local(s.anchor.to_frame(p));
     let Some(hurt) = framed(boxes.as_ref(), into) else {
@@ -123,7 +126,12 @@ fn shakes(s: &Slams, beast: &Beast, disc: &Disc) -> bool {
         free: &free,
         cave: beast.cave.as_ref(),
     };
-    ground.shakes(disc, beast.motion.root.at.xz(), &hurt)
+    let root = beast.motion.root.at;
+    let facing = (beast.motion.root.turn * Vec3::NEG_Z)
+        .xz()
+        .normalize_or(Vec2::NEG_Y);
+    let drawn = Drawn::of(beast, species);
+    ground.shakes(disc, root.xz(), &hurt) || bucks(&ground, &drawn, (root, facing), &hurt)
 }
 
 /// An animal that is neither dead nor frozen.
@@ -145,7 +153,7 @@ pub fn slam(mut s: Slams, mut beasts: Query<(Entity, &Beast, &mut Attacking), Aw
             continue;
         };
         let disc = disc(beast, species, side, &|p| floor(beast, &s.terrain, p));
-        if !attack.struck && shakes(&s, beast, &disc) {
+        if !attack.struck && shakes(&s, (beast, species), &disc) {
             attack.struck = true;
             let foe = foe_of(
                 &s.anchor,

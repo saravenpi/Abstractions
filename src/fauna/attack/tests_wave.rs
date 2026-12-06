@@ -7,7 +7,7 @@ use bevy::mesh::VertexAttributeValues::Float32x3;
 use bevy::prelude::*;
 
 use super::boss_arc::range;
-use super::boss_foe::pick_special;
+use super::boss_foe::reaches;
 use super::boss_fx::plane;
 use super::boss_mind::BossSpecial;
 use super::tune::{
@@ -102,33 +102,19 @@ fn a_wave_strikes_only_where_its_ring_passes_on_the_ground() {
 }
 
 /// The largest animal stomps only when the ring will get to the robot, so the ring it raises is one
-/// the player can meet: past it the animal charges, past a run it spits, and past the range of its
-/// spit it starts nothing. A body that cannot make the attack that fits makes the next that does.
+/// the player can meet: past it the stomp no longer reaches, a charge does within its run, and a spit
+/// within its range and no further.
 #[test]
 fn an_animal_stomps_only_within_the_reach_of_its_ring() {
     let length = 14.0;
     let edge = WAVE_REACH * length;
-    let any = |_: BossSpecial| true;
-    assert_eq!(
-        pick_special(edge - 0.5, length, any),
-        Some(BossSpecial::Stomp)
-    );
-    assert_eq!(
-        pick_special(edge + 0.5, length, any),
-        Some(BossSpecial::Charge)
-    );
+    assert!(reaches(BossSpecial::Stomp, edge - 0.5, length));
+    assert!(!reaches(BossSpecial::Stomp, edge + 0.5, length));
+    assert!(reaches(BossSpecial::Charge, edge + 0.5, length));
     let run = CHARGE_FAR + length;
-    assert_eq!(
-        pick_special(run + 1.0, length, any),
-        Some(BossSpecial::Spit)
-    );
-    assert_eq!(pick_special(range(length) + 1.0, length, any), None);
-    let legless = |special: BossSpecial| special == BossSpecial::Spit;
-    assert_eq!(
-        pick_special(edge - 0.5, length, legless),
-        Some(BossSpecial::Spit)
-    );
-    assert_eq!(pick_special(edge - 0.5, length, |_| false), None);
+    assert!(!reaches(BossSpecial::Charge, run + 1.0, length));
+    assert!(reaches(BossSpecial::Spit, run + 1.0, length));
+    assert!(!reaches(BossSpecial::Spit, range(length) + 1.0, length));
 }
 
 /// The shake of a stomp is whole at the feet and falls evenly to its least where the ring dies.

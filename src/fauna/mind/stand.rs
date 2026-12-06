@@ -42,7 +42,8 @@ pub struct Stand {
 /// frame, to where `stand` keeps it: a stalking walk while far, a run once within [`RUSH`] metres,
 /// slowing by [`BRAKE`] over the last metres so that it stops where it keeps instead of running
 /// through the robot. It backs off when it is nearer than it keeps, and circles while it is within
-/// [`CIRCLE_BAND`] of there. A planted body does not move.
+/// [`CIRCLE_BAND`] of there, or all the way in while it holds a turn in a pack, so it closes on a
+/// curve. A planted body does not move.
 pub fn keep(gap: Vec3, pace: &Pace, stand: &Stand) -> Vec3 {
     if stand.still {
         return Vec3::ZERO;
@@ -57,7 +58,8 @@ pub fn keep(gap: Vec3, pace: &Pace, stand: &Stand) -> Vec3 {
     } else {
         0.0
     };
-    let near = f32::from(u8::from(metres < goal + CIRCLE_BAND));
+    let curve = stand.turn && !stand.chase;
+    let near = f32::from(u8::from(metres < goal + CIRCLE_BAND || curve));
     let around = Vec3::new(-way.z, 0.0, way.x) * stand.side * pace.top * near;
     (way * radial + around).clamp_length_max(pace.top)
 }

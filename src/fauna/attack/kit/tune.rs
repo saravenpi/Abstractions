@@ -189,3 +189,7 @@ pub const RETREAT: f32 = 1.0;
 /// Speed in metres per second a blow that fells the robot gives it at least: 5 % past [`FALL_AT`],
 /// the speed at which a robot on its feet loses its footing. A trip or a pin lays it down.
 pub const FELL: f32 = 1.05 * FALL_AT;
+
+/// Metres over the top of its torso the soles of a robot on the back of a body may be and still be
+/// bucked off by its slam or its rear: a robot that jumped higher, or off, is not.
+pub const RIDE_CLEAR: f32 = 0.4;

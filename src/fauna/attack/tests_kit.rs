@@ -3,6 +3,7 @@
 //! the robot the low blows are shaped against follows its physics.
 
 use super::boss_mind::BossSpecial;
+use super::fight::combo::Step;
 use super::fight::moves::Move;
 use super::fight::moves::rig::{beast, zoo};
 use super::kit::{Answer, airborne, apex};
@@ -105,5 +106,19 @@ fn no_one_answer_beats_a_whole_kit() {
             answers(&mut kit, mv.gauge().answer);
         }
         assert!(kit.len() >= 2, "{name}: {kit:?}");
+    }
+}
+
+/// The pick of a move and the kit agree: a move scores as one a jump mostly clears exactly when its
+/// kit answer is a jump.
+#[test]
+fn the_shapes_the_brain_picks_by_agree_with_the_kit() {
+    for step in Step::all() {
+        let gauge = match step {
+            Step::Special(special) => special.gauge(),
+            Step::Move(mv) => mv.gauge(),
+        };
+        let jumped = step.shape().jump >= 0.5;
+        assert_eq!(jumped, gauge.answer == Answer::Jump, "{step:?}");
     }
 }

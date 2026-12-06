@@ -23,3 +23,9 @@ pub const TO_PLAIN: (f32, f32) = (600.0, 2400.0);
 
 /// Most anisotropic samples a texel of the ground takes at a grazing view. A count.
 pub const ANISOTROPY: u16 = 16;
+
+/// Least perceptual roughness of dry ground, on the terrain near and far and on the ball of the planet: dry soil,
+/// sand, grass and rock are matte from any distance, and only the soaked foot of a beach shines.
+/// `GROUND_MATTE` in `layers.wesl`. A perceptual roughness, from 0 to 1.
+#[cfg(test)]
+pub const MATTE: f32 = 0.8;

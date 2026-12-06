@@ -63,6 +63,8 @@ const GREEN: vec2<f32> = vec2<f32>(0.38, 0.46);
 // Most the detail may raise a channel over its mean, and the share of light a hollow of the texture loses.
 const DETAIL_MOST: f32 = 3.0;
 const HOLLOW: f32 = 0.35;
+// Least perceptual roughness of dry ground: `MATTE` of `ground/tune.rs`.
+const GROUND_MATTE: f32 = 0.8;
 
 struct Probe {
     // Position in the planet frame, wrapped by the period, and its change to the next pixel across and down.
@@ -320,6 +322,16 @@ fn ground_texel(p: Probe, strata: vec4<f32>, steep: f32, colour: vec3<f32>, far:
     return mixed(a, b, wb / max(wa + wb, 1.0e-5));
 }
 
+// Returns the roughness `rough` of ground carrying `strata` raised over the matte floor on its dry share. The
+// photographed sets carry the roughness of a close look, 0.46 for grass to 0.77 for a cliff, and their
+// mipmaps flatten the relief that roughens the ground from afar, so read as they are they shine like wet
+// ground at a grazing view. Dry ground keeps their variation between `GROUND_MATTE` and 1; only the foot of a
+// beach the sea soaks keeps the sheen of its set.
+fn matte(rough: f32, strata: vec4<f32>) -> f32 {
+    let dry = 1.0 - max(-strata.z, 0.0);
+    return mix(rough, GROUND_MATTE + (1.0 - GROUND_MATTE) * rough, dry);
+}
+
 // Lays the ground materials over `input`, a fragment of a terrain mesh carrying `strata`, at the probe `p`,
 // where `up` points away from the centre of the planet.
 fn layered(input: PbrInput, p: Probe, strata: vec4<f32>, up: vec3<f32>) -> PbrInput {
@@ -339,7 +351,7 @@ fn layered(input: PbrInput, p: Probe, strata: vec4<f32>, up: vec3<f32>) -> PbrIn
     out.material.base_color = vec4<f32>(colour * detail * value, input.material.base_color.a);
     let normal = normalize(mix(p.n, normalize(texel.normal), fade));
     out.N = normalize(transpose(p.to_frame) * normal);
-    out.material.perceptual_roughness = mix(input.material.perceptual_roughness, texel.rough, fade);
+    out.material.perceptual_roughness = matte(mix(input.material.perceptual_roughness, texel.rough, fade), strata);
     out.diffuse_occlusion = input.diffuse_occlusion * mix(1.0, 1.0 - HOLLOW * (1.0 - texel.height), fade);
     return out;
 }

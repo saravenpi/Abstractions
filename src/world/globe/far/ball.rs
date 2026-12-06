@@ -22,6 +22,7 @@ use crate::world::Terrain;
 use crate::world::colormap;
 use crate::world::globe::{ChunkId, Face, Globe};
 use crate::world::mesh::{Frame, fill_node};
+use crate::world::sea::{Liquid, under_water as under};
 use crate::world::shapes::{FlatMesh, srgb};
 
 /// Texels along one side of a face map at each level a body is baked at: a dot, a disc, a disc
@@ -52,7 +53,7 @@ pub struct Map {
 }
 
 /// Returns the linear colour the colour lookup `image` holds at the texture coordinates `uv`.
-pub(super) fn texel(image: &Image, uv: [f32; 2]) -> Vec3 {
+fn texel(image: &Image, uv: [f32; 2]) -> Vec3 {
     let size = image.texture_descriptor.size;
     let x = (uv[0] * size.width as f32) as usize;
     let y = (uv[1] * size.height as f32) as usize;
@@ -66,19 +67,27 @@ pub(super) fn texel(image: &Image, uv: [f32; 2]) -> Vec3 {
 }
 
 /// Returns the linear colour of a cell of ground the world draws with the texture coordinates
-/// `uv` of the colour lookup `image`: the one place the bake reads the colour of the ground. The
-/// macro colours of the ground materials take its place when they land.
-fn paint(image: &Image, uv: [f32; 2]) -> Vec3 {
-    texel(image, uv)
+/// `uv` of the colour lookup `image`, seen through the sea when `water` gives the liquid of the planet
+/// and how many metres under sea level the cell lies, as the terrain paints the sea over it from afar:
+/// the one place the bake reads the colour of the ground. The macro colours of the ground materials
+/// take its place when they land.
+pub(super) fn paint(image: &Image, uv: [f32; 2], water: Option<(Liquid, f32)>) -> Vec3 {
+    let bed = texel(image, uv);
+    match water {
+        Some((liquid, depth)) if depth > 0.0 => under(bed, depth, &liquid),
+        _ => bed,
+    }
 }
 
-/// The cells of a face being read: the colour lookup, the texture coordinates of the flat sea,
-/// and for every texel the sum of colour and sea times area, and the area.
+/// The cells of a face being read: the colour lookup, the texture coordinates of the flat sea, the
+/// liquid of a planet with a sea and its radius in metres, and for every texel the sum of colour and sea
+/// times area, and the area.
 struct Sums {
     face: Face,
     side: usize,
     image: Image,
     sea: [f32; 2],
+    water: Option<(Liquid, f32)>,
     paint: Vec<Vec4>,
     area: Vec<f32>,
 }
@@ -87,11 +96,13 @@ impl Sums {
     /// Starts reading `face` of `globe` into `side` by `side` texels.
     fn new(globe: &Globe, face: Face, side: usize) -> Self {
         let [r, g, b] = globe.lands().sea_rgb();
+        let liquid = Liquid::of(globe);
         Self {
             face,
             side,
             image: colormap::image(),
             sea: colormap::uv(srgb(r, g, b)),
+            water: liquid.shown.then_some((liquid, globe.radius() as f32)),
             paint: vec![Vec4::ZERO; side * side],
             area: vec![0.0; side * side],
         }
@@ -122,7 +133,10 @@ impl Sums {
             let area = (b - a).cross(c - a).length();
             let at = self.index((a + b + c).as_dvec3());
             let wet = f32::from(u8::from(*uv == self.sea));
-            self.paint[at] += (paint(&self.image, *uv) * area).extend(wet * area);
+            let sunk =
+                |(liquid, radius): (Liquid, f32)| (liquid, radius - ((a + b + c) / 3.0).length());
+            let colour = paint(&self.image, *uv, self.water.map(sunk));
+            self.paint[at] += (colour * area).extend(wet * area);
             self.area[at] += area;
         }
     }

@@ -40,6 +40,7 @@ mod tests_sort;
 #[cfg(test)]
 mod tests_swell;
 
+pub use self::absorb::under as under_water;
 pub use self::ember::ember as sea_glow;
 pub use self::follow::follow_focus;
 pub use self::liquid::Liquid;

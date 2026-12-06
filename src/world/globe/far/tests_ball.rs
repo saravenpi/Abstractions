@@ -7,13 +7,14 @@ use std::sync::Arc;
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
-use super::ball::texel;
+use super::ball::paint;
 use super::{Map, NODE_CELLS, SIDES, Tally, ball, face};
 use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::Terrain;
 use crate::world::colormap;
 use crate::world::globe::{ChunkId, Face, Globe};
 use crate::world::mesh::{Frame, fill_node};
+use crate::world::sea::Liquid;
 use crate::world::shapes::FlatMesh;
 
 /// Returns a 6 km globe of `class` whose sea covers the `ocean` share of it.
@@ -35,7 +36,7 @@ fn maps(globe: &Arc<Globe>, side: usize) -> Vec<Tally> {
 }
 
 /// Returns the mean linear colour of the coarse node `id` the world draws, each triangle counted
-/// by its area.
+/// by its area, with the sea painted over the ground under sea level.
 fn node_mean(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
     let terrain = Terrain::on(globe.clone(), globe.face_chart(id.face));
     let mut mesh = FlatMesh::default();
@@ -52,11 +53,14 @@ fn node_mean(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
         return Vec3::ZERO;
     };
     let image = colormap::image();
+    let liquid = Liquid::of(globe);
+    let radius = globe.radius() as f32;
     let (mut sum, mut total) = (Vec3::ZERO, 0.0);
     for (corners, uv) in points.as_chunks::<3>().0.iter().zip(uvs.iter().step_by(3)) {
         let [a, b, c] = corners.map(Vec3::from);
         let area = (b - a).cross(c - a).length();
-        sum += texel(&image, *uv) * area;
+        let sunk = radius - ((a + b + c) / 3.0).length();
+        sum += paint(&image, *uv, liquid.shown.then_some((liquid, sunk))) * area;
         total += area;
     }
     sum / total

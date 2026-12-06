@@ -14,7 +14,10 @@ mod pelt;
 mod tests;
 #[cfg(test)]
 mod tests_pelt;
+#[cfg(test)]
+mod tests_warm;
 mod tune;
+mod warm;
 
 use bevy::prelude::*;
 

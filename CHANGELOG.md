@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The first animal you meet no longer freezes the game for a moment. The boot screen now draws every hide, the fur on it and the trim of its head once, in each covering, so the game has them ready before you see an animal.
+
 ## [0.18.2] - 2026-12-06
 
 ### Added

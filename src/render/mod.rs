@@ -139,7 +139,7 @@ pub use starfield::Starfield;
 pub use sun::SunDir;
 pub use tune::FRESH_FRAMES;
 pub use vantage::{LocalSystem, Vantage};
-pub use warm::{WARM_FRAMES, Warm, Warmed, warm_material};
+pub use warm::{WARM_FRAMES, Warm, Warmed, warm_material, warm_skinned};
 pub use warp::{Drive, Lens, Phase, Sequence};
 pub use weather::{LocalWeather, WeatherLook};
 

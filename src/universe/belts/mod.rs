@@ -17,6 +17,7 @@ mod crowd;
 mod fiber;
 mod kind;
 mod lattice;
+pub mod makeup;
 mod query;
 mod rock;
 mod shape;
@@ -30,6 +31,8 @@ pub mod tune;
 mod rig;
 #[cfg(test)]
 mod tests_gaps;
+#[cfg(test)]
+mod tests_makeup;
 #[cfg(test)]
 mod tests_query;
 #[cfg(test)]

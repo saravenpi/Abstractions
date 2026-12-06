@@ -16,6 +16,8 @@ mod wood;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_asteroid;
+#[cfg(test)]
 mod tests_treat;
 
 pub use bag::Bag;

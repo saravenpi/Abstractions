@@ -127,12 +127,14 @@ pub const CARBON_EDGE: f64 = 0.1;
 /// broke them apart.
 pub const RUBBLE: (f64, f64) = (200.0, 1.0e5);
 
-/// Grain density in kilograms per cubic metre of carbon-rich, stony and metal rock: CI and CM
-/// chondrites, ordinary chondrites and iron meteorites.
-pub const GRAIN: [f64; 3] = [2400.0, 3400.0, 7800.0];
-
-/// Share of empty space in a rubble pile (Bennu and Ryugu are about half void) and in a monolith.
-pub const POROSITY: (f64, f64) = (0.5, 0.1);
+/// Share of empty space in carbon-rich, stony and metal rock, as (rubble pile, monolith).
+/// Rubble piles: Bennu and Ryugu, carbon-rich, are about 50 percent void (Barnouin et al. 2019,
+/// Nature Geoscience 12, 247; Watanabe et al. 2019, Science 364, 268), Itokawa, stony, about 41
+/// percent (Fujiwara et al. 2006, Science 312, 1330). Monoliths keep the porosity of their
+/// meteorites: about 23 percent for CM chondrites, 8 for ordinary chondrites and under 1 for
+/// irons (Consolmagno, Britt and Macke 2008, Chemie der Erde 68, 1). Metal rock is never a
+/// rubble pile here, see `kind::structure`.
+pub const POROSITY: [(f64, f64); 3] = [(0.5, 0.23), (0.41, 0.08), (0.0, 0.0)];
 
 /// Geometric albedo of carbon-rich, stony and metal rock: C, S and M types.
 pub const ALBEDO: [f64; 3] = [0.05, 0.25, 0.15];

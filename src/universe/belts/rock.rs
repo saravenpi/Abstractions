@@ -11,7 +11,7 @@ use super::kind::{AsteroidKind, Structure, kind, structure};
 use super::lattice::Lattice;
 use super::span::{Span, bin_span};
 use super::swarm::rayleigh_draw;
-use super::tune::{LEAK, POROSITY, SLOPE};
+use super::tune::{LEAK, SLOPE};
 use super::{Belt, Swarm};
 
 /// Stable identity of one asteroid: its star and the key of its cell and slot. Mining and saves
@@ -44,13 +44,10 @@ pub struct Asteroid {
 }
 
 impl Asteroid {
-    /// Returns its bulk density in kilograms per cubic metre: the grain density less its voids.
+    /// Returns its bulk density in kilograms per cubic metre: the grain density of what it is
+    /// made of less its voids, see [`super::makeup::bulk`].
     pub fn density(&self) -> f64 {
-        let voids = match self.structure {
-            Structure::Rubble => POROSITY.0,
-            Structure::Monolith => POROSITY.1,
-        };
-        self.kind.grain() * (1.0 - voids)
+        super::makeup::bulk(self.kind, self.structure)
     }
 
     /// Returns its mass in kilograms, as a ball of its diameter.

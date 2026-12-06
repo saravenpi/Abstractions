@@ -1,7 +1,8 @@
 //! What an asteroid is made of and how it holds together, from where and how large it is.
 
 use super::super::hash::Rng;
-use super::tune::{ALBEDO, CARBON_EDGE, GRAIN, METAL_SHARE, RUBBLE};
+use super::makeup;
+use super::tune::{ALBEDO, CARBON_EDGE, METAL_SHARE, RUBBLE};
 
 /// What an asteroid is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,9 +26,10 @@ impl AsteroidKind {
         ALBEDO[self.rank()]
     }
 
-    /// Returns the density in kilograms per cubic metre of its grains, without voids.
+    /// Returns the density in kilograms per cubic metre of its grains, without voids, from what
+    /// it is made of, see [`makeup::grain`].
     pub fn grain(self) -> f64 {
-        GRAIN[self.rank()]
+        makeup::grain(self)
     }
 }
 

@@ -48,6 +48,10 @@ pub struct Target {
     /// Where the eyes sit in a ship from the eyes of its pilot, in the axes of the hull, in
     /// metres: zero in the pilot seat, the way to the passenger seat in that seat.
     pub seat: Vec3,
+    /// Where the neck of a body sits from its place standing upright, in the upright axes of
+    /// the target, in metres: ahead and lower while it swims lying along its way. The eyes of a
+    /// first person view sit on it. Zero for the ship.
+    pub neck: Vec3,
 }
 
 impl Default for Target {
@@ -64,6 +68,7 @@ impl Default for Target {
             bank: 0.0,
             back: Vec3::ZERO,
             seat: Vec3::ZERO,
+            neck: Vec3::ZERO,
         }
     }
 }

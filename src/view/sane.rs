@@ -48,6 +48,7 @@ fn target(target: &Target) -> Target {
         bank: real(target.bank, base.bank),
         back: real3(target.back, base.back),
         seat: real3(target.seat, base.seat),
+        neck: real3(target.neck, base.neck),
     }
 }
 

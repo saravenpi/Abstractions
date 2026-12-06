@@ -35,6 +35,7 @@ mod shadows;
 mod skids;
 mod stage;
 mod steps;
+mod swim_view;
 mod touchdowns;
 mod wings;
 

@@ -237,3 +237,7 @@ pub const UNDER_ROCK: f32 = 0.5;
 /// from 0 to 1. It is above [`UNDER_ROCK`], so the lamp does not switch its shadows to and fro at a
 /// cave mouth: each switch re-specialises the shadow pipelines.
 pub const OUT_OF_ROCK: f32 = 0.8;
+
+/// How far a body swimming level at the surface lifts its pelvis, in meters: lying along its way,
+/// it keeps its head and the eyes of a first person view out of the water.
+pub const SWIM_LIFT: f32 = 0.25;

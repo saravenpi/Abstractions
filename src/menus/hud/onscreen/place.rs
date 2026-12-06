@@ -2,10 +2,12 @@
 //! camera frame to a pixel, and an arrow when the target is out of view.
 //!
 //! The pixel comes through the camera as it really is this frame: its field of view, which the
-//! view widens with speed and in third person, and the picture it renders, which fills the
-//! window uncropped.
+//! view widens with speed and in third person, and the picture it renders, which covers the
+//! window at a whole scale, centred, a little of it cut off on each side.
 
 use bevy::prelude::*;
+
+use crate::render::Fit;
 
 /// Most markers shown over the world at once.
 pub const MAX: usize = 6;
@@ -39,11 +41,12 @@ impl Frustum {
         Self { fov, image }
     }
 
-    /// Returns the frustum of a camera seeing `fov` radians up and down whose picture fills a
-    /// window of `physical` pixels, `per` physical pixels to an interface pixel.
+    /// Returns the frustum of a camera seeing `fov` radians up and down whose picture covers a
+    /// window of `physical` pixels as its [`Fit`] lays it, `per` physical pixels to an interface pixel.
     pub fn fitted(fov: f32, physical: UVec2, per: f32) -> Self {
         let per = per.max(1e-3);
-        let image = Rect::from_corners(Vec2::ZERO, physical.max(UVec2::ONE).as_vec2() / per);
+        let cover = Fit::of(physical).cover();
+        let image = Rect::from_corners(cover.min / per, cover.max / per);
         Self { fov, image }
     }
 

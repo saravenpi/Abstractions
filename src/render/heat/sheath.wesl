@@ -74,7 +74,7 @@ fn shock(ray: Ray, time: f32) -> f32 {
     let qb = ray.d.x + 2.0 * SHOCK_OPEN * dot(origin, ray.d.yz);
     let qc = ray.o.x - SHOCK_TIP + SHOCK_OPEN * dot(origin, origin);
     if (qa < 1.0e-5) {
-        return sheet(ray, -qc / qb, time);
+        return sheet(ray, -qc / select(qb, 1.0e-6, abs(qb) < 1.0e-6), time);
     }
     let disc = qb * qb - 4.0 * qa * qc;
     if (disc < 0.0) {
@@ -149,7 +149,7 @@ fn scene_far(frag: vec4<f32>, travelled: f32) -> f32 {
 }
 
 fn local_ray(in: VertexOutput) -> Ray {
-    let radius = sheath.centre.w;
+    let radius = max(sheath.centre.w, 1.0e-3);
     let axis = normalize(sheath.axis.xyz);
     let pick = mix(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), step(0.9, abs(axis.y)));
     let lifted = sheath.roof.xyz - axis * dot(sheath.roof.xyz, axis);

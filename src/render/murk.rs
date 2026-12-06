@@ -6,6 +6,8 @@
 
 mod gauge;
 mod pass;
+#[cfg(test)]
+mod tests_dry;
 
 pub(super) use self::gauge::plugin as gauge;
 pub use gauge::{Murk, Swell, Waterline};

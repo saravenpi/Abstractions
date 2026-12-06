@@ -1,6 +1,7 @@
-//! The low-resolution image the game camera renders into. Every screen caps vertical game pixels
-//! at [`REFERENCE_ROWS`] while matching the window aspect ratio without cropping edges, so
-//! fullscreen and large windows never look less detailed than smaller windows.
+//! The low-resolution image the game camera renders into. Every screen shows at most
+//! [`REFERENCE_ROWS`] rows of game pixels, each a square of a whole number of window pixels, so
+//! every game pixel is drawn the same size and no row or column of pixels doubles: a fractional
+//! stretch drew crawling lines across the picture as the view moved.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::ImageSampler;
@@ -10,7 +11,8 @@ use bevy::window::PrimaryWindow;
 
 use super::tune::REFERENCE_ROWS;
 
-/// The render target image of the game camera, shown full window by the UI camera with nearest filtering.
+/// The render target image of the game camera, shown over the window by the UI camera with nearest
+/// filtering, at the whole scale and crop of its [`Fit`].
 #[derive(Resource, Debug, Clone)]
 pub struct LowRes(pub Handle<Image>);
 
@@ -39,25 +41,49 @@ impl FromWorld for LowRes {
 /// Smallest target side: screen-space effects build mip chains that need a few levels.
 const MIN_SIDE: u32 = 32;
 
-/// How the game image fits a window of physical pixels.
+/// How the game image fits a window of physical pixels: each game pixel is a square of a whole
+/// number of window pixels, and the image covers the window, centred, its overflow cut off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fit {
     /// Size of the game image, in game pixels.
     pub size: UVec2,
+    /// Window pixels across one game pixel, a whole number.
+    pub scale: u32,
+    /// Window pixels the image reaches past the left and top edges of the window, in pixels.
+    pub margin: UVec2,
+    /// Size of the window, in physical pixels.
+    pub window: UVec2,
 }
 
 impl Fit {
-    /// Returns the fit for a window of `physical` pixels: height clamped between [`MIN_SIDE`] and
-    /// [`REFERENCE_ROWS`], width matching the window aspect ratio and at least [`MIN_SIDE`].
+    /// Returns the fit for a window of `physical` pixels: the smallest whole scale that keeps at
+    /// most [`REFERENCE_ROWS`] rows, and the image just big enough to cover the window at that
+    /// scale, at least [`MIN_SIDE`] a side.
     pub fn of(physical: UVec2) -> Self {
-        let physical = physical.max(UVec2::ONE);
-        let height = physical.y.clamp(MIN_SIDE, REFERENCE_ROWS);
-        let width = ((u64::from(physical.x) * u64::from(height) + u64::from(physical.y) / 2)
-            / u64::from(physical.y))
-        .max(u64::from(MIN_SIDE)) as u32;
+        let window = physical.max(UVec2::ONE);
+        let scale = window.y.div_ceil(REFERENCE_ROWS).max(1);
+        let size = UVec2::new(window.x.div_ceil(scale), window.y.div_ceil(scale));
+        let size = size.max(UVec2::splat(MIN_SIDE));
+        let margin = (size * scale).saturating_sub(window) / 2;
         Self {
-            size: UVec2::new(width, height),
+            size,
+            scale,
+            margin,
+            window,
         }
+    }
+
+    /// Returns the part of the game image the window shows, in game pixels.
+    pub fn shown(self) -> Rect {
+        let min = self.margin.as_vec2() / self.scale as f32;
+        Rect::from_corners(min, min + self.window.as_vec2() / self.scale as f32)
+    }
+
+    /// Returns where the whole game image lies on the window, in physical pixels from its top left
+    /// corner: it starts a little before the corner and ends a little past the far one.
+    pub fn cover(self) -> Rect {
+        let min = -self.margin.as_vec2();
+        Rect::from_corners(min, min + (self.size * self.scale).as_vec2())
     }
 }
 

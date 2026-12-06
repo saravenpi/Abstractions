@@ -20,6 +20,9 @@ const GRAVITY: f32 = 9.81;
 /// Phase in radians of each wave at the origin, the seeds of `waves` in `water.wesl`.
 const SEEDS: [f32; WAVE_COUNT] = [0.0, 1.7, 3.1, 4.9];
 
+/// Metres above the sea of undug ground past which the sea is not drawn, `DRY_LAND` in `water.wesl`.
+pub const DRY_LAND: f32 = 1.0;
+
 /// Depth in metres of water over which the waves die out toward the shore, `SHOAL_DEPTH` in `water.wesl`.
 const SHOAL_DEPTH: f32 = 2.5;
 
@@ -56,7 +59,9 @@ type World<'w> = (
     Option<Res<'w, Wakes>>,
 );
 
-/// Writes how high the waves stand under the game camera, none where the near sea is not drawn.
+/// Writes how high the waves stand under the game camera and whether the sea is drawn there:
+/// none where the near sea is hidden or the undug ground under the camera stands [`DRY_LAND`] or
+/// more above the sea, as on land with a hole dug below sea level.
 pub fn swell(
     cameras: Query<&GlobalTransform, With<GameCamera>>,
     seas: Query<(&Seat, &Transform, &Visibility), With<Sea>>,
@@ -70,15 +75,25 @@ pub fn swell(
     let shown = seas
         .iter()
         .find(|(seat, _, seen)| **seen != Visibility::Hidden && seat.holds(&planet.globe));
-    let height = shown
-        .zip(cameras.iter().next())
-        .map_or(0.0, |((seat, pose, _), camera)| {
+    let next = shown.zip(cameras.iter().next()).map_or_else(
+        Swell::default,
+        |((seat, pose, _), camera)| {
             let at = anchor.to_frame(camera.translation());
             let depth = -planet.globe.height(at.normalize());
             let waves = waves_for(&wind_in_seat(&wind, pose.rotation));
             let (p, now) = (seat.coords(at), clock.phase());
             let wake = stirred(world.2.as_deref(), seat, (p, now));
-            crest(&waves, (p, wake), now, depth)
-        });
-    swell.set_if_neq(Swell(height));
+            Swell {
+                height: crest(&waves, (p, wake), now, depth),
+                wet: wet(depth),
+            }
+        },
+    );
+    swell.set_if_neq(next);
+}
+
+/// Returns whether the sea is drawn over undug ground `depth` metres under the sea, as `water.wesl`
+/// keeps it: anywhere but ground [`DRY_LAND`] or more above the sea.
+pub fn wet(depth: f32) -> bool {
+    -depth < DRY_LAND
 }

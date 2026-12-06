@@ -23,10 +23,15 @@ const REACH: f32 = 20.0;
 /// Radius in metres of the sea of a flat world, which has no planet around it.
 const FLAT_RADIUS: f32 = 1.0e7;
 
-/// Height in metres of the water surface above sea level under the game camera: the waves
-/// raise and lower it. The sea writes it.
+/// The water surface under the game camera. The sea writes it.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]
-pub struct Swell(pub f32);
+pub struct Swell {
+    /// Height in metres of the water surface above sea level: the waves raise and lower it.
+    pub height: f32,
+    /// True where the sea is drawn at the camera. Over dry land, a hole dug below sea level or
+    /// a camera in the ground holds no water, and nothing there is under water.
+    pub wet: bool,
+}
 
 /// The water surface under the game camera as the last frame measured it.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]
@@ -96,16 +101,28 @@ impl Murk {
 }
 
 /// Returns the underwater pass of a camera at render position `camera` on the surface of
-/// `planet` under `anchor`, with the waves `swell` metres above sea level under it.
-fn read(anchor: &Anchor, planet: &Planet, camera: Vec3, swell: f32) -> Murk {
+/// `planet` under `anchor`, with the water surface `swell` under it. A camera where the sea is
+/// not drawn is under no water, whatever its height.
+pub(super) fn read(anchor: &Anchor, planet: &Planet, camera: Vec3, swell: Swell) -> Murk {
     let liquid = murk(planet.record());
     if anchor.flat {
-        return Murk::of(liquid, Vec3::Y, camera.y - SEA_LEVEL - swell, FLAT_RADIUS);
+        return Murk::of(
+            liquid,
+            Vec3::Y,
+            camera.y - SEA_LEVEL - swell.height,
+            FLAT_RADIUS,
+        );
     }
+    let liquid = liquid.filter(|_| swell.wet);
     let frame = anchor.to_frame(camera);
     let up = (anchor.rotation * frame.normalize()).as_vec3();
-    let height = (frame.length() - planet.globe.radius()) as f32 - swell;
-    Murk::of(liquid, up, height, planet.globe.radius() as f32 + swell)
+    let height = (frame.length() - planet.globe.radius()) as f32 - swell.height;
+    Murk::of(
+        liquid,
+        up,
+        height,
+        planet.globe.radius() as f32 + swell.height,
+    )
 }
 
 /// Measures the water surface against the game camera after the transforms are propagated, for
@@ -123,7 +140,7 @@ fn gauge(
     for (at, mut murk) in &mut cameras {
         let camera = at.translation();
         let next = here.map_or_else(Murk::default, |(anchor, planet)| {
-            read(anchor, planet, camera, swell.0)
+            read(anchor, planet, camera, *swell)
         });
         murk.set_if_neq(next);
         line.set_if_neq(Waterline {

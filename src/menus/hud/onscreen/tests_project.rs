@@ -34,13 +34,14 @@ fn window((width, height, factor): (u32, u32, f32)) -> Window {
     }
 }
 
-/// Returns where Bevy's own projection of a camera with `projection`, rendering the full-window
-/// game image that `window` shows, puts the camera frame point `point`, in interface pixels under
-/// the interface scale `ui`.
+/// Returns where Bevy's own projection of a camera with `projection`, rendering the game image
+/// that `window` shows at the whole scale and crop of its [`Fit`], puts the camera frame point
+/// `point`, in interface pixels under the interface scale `ui`.
 fn projected(projection: &PerspectiveProjection, window: &Window, ui: f32, point: Vec3) -> Vec2 {
     let clip = projection.get_clip_from_view() * point.extend(1.0);
     let ndc = clip.truncate().truncate() / clip.w;
-    let physical = Vec2::new(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * window.physical_size().as_vec2();
+    let cover = Fit::of(window.physical_size()).cover();
+    let physical = cover.min + Vec2::new(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * cover.size();
     physical / (window.scale_factor() * ui)
 }
 

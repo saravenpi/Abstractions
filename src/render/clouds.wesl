@@ -39,7 +39,7 @@ fn shaded(base: vec3<f32>, cloud: Puff, above: bool, ambient: vec3<f32>) -> vec3
 }
 
 fn around(ray: vec3<f32>, to_fixed: mat3x3<f32>, cover: f32) -> f32 {
-    let step = to_fixed * ray / clouds.eye.w;
+    let step = to_fixed * ray / max(clouds.eye.w, 1.0e-3);
     var dense = 0.0;
     for (var k = 1; k <= 4; k = k + 1) {
         let metres = 40.0 * f32(k * k);

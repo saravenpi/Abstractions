@@ -3,12 +3,10 @@
 //! sea wherever the floor map holds undug ground well above the sea.
 
 use super::depth::{LAND, encode, wet};
+use super::swell::{DRY_LAND, wet as drawn};
 
 /// The shader source, to pin the rule mirrored here.
 const SHADER: &str = include_str!("water.wesl");
-
-/// Metres above the sea of undug ground past which the shader draws no sea, as `DRY_LAND`.
-const DRY_LAND: f32 = 1.0;
 
 /// Mirrors the share of the sea the shader keeps over a bed `depth` metres under the sea, signed
 /// as the floor map stores it, where the map is known by `known`.
@@ -43,5 +41,18 @@ fn the_shader_drops_the_sea_over_dry_land() {
         "* (1.0 - dry);",
     ] {
         assert!(SHADER.contains(line), "the shader lost: {line}");
+    }
+}
+
+/// The swell under the camera tells the sea drawn where the shader keeps it, so the underwater
+/// view never fogs a camera in a hole dug on land below sea level.
+#[test]
+fn the_camera_is_wet_only_where_the_sea_is_drawn() {
+    for depth in [-3.0, -1.0, -0.99, -0.5, 0.0, 4.0, 40.0] {
+        assert_eq!(
+            drawn(depth),
+            kept(depth, 1.0) > 0.0,
+            "bed {depth} m under the sea"
+        );
     }
 }

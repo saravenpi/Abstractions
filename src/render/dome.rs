@@ -14,6 +14,7 @@ use super::eclipse;
 use super::exposure::Field;
 use super::galaxy_light::GalaxyLight;
 use super::glare;
+use super::murk::Waterline;
 use super::palette::Palette;
 use super::sky::{SkyLook, SkyMaterial, SkyUniform};
 use super::skylight;
@@ -64,6 +65,7 @@ struct SkyInputs<'w> {
     lens: Res<'w, Lens>,
     light: Res<'w, GalaxyLight>,
     field: Field<'w>,
+    waterline: Option<Res<'w, Waterline>>,
 }
 
 impl SkyInputs<'_> {
@@ -87,7 +89,7 @@ impl SkyInputs<'_> {
             rim: rim * (share - vantage.air) * (1.0 - leaving),
             to_galaxy: Mat3::from_quat(to_render.inverse().as_quat()),
             mapped: self.light.map().is_some(),
-            murk: super::murk::under(&self.local, vantage),
+            murk: super::murk::under(&self.local, vantage).filter(|_| self.wet()),
             heading: self.lens.heading,
             beta: self.lens.beta,
         }
@@ -95,6 +97,12 @@ impl SkyInputs<'_> {
 }
 
 impl SkyInputs<'_> {
+    /// Returns whether the water surface under the camera holds water there: a camera below sea
+    /// level in a hole dug on land is not under the sea.
+    fn wet(&self) -> bool {
+        self.waterline.as_ref().is_none_or(|line| line.sea)
+    }
+
     /// Returns the angular radius in radians of the star of the system, 0 outside a world, and
     /// the exposure gain the corona is drawn at, 0 below the surface of a sea.
     fn corona(&self, look: &SkyLook) -> (f32, f32) {

@@ -168,7 +168,7 @@ fn star(vertex: UncompressedVertex, world_from_local: mat4x4<f32>, corner: vec2<
     let share = stars.params.z * near;
     let day = smoothstep(DAY_FLUX, DAY_FLUX + 1.0, flux);
     let sky = max(day, lit_by_night(flux, seen.dir));
-    let light = vertex.color.rgb * (sized.y * sky * share) * beamed(seen.factor, reach / size);
+    let light = vertex.color.rgb * (sized.y * sky * share) * beamed(seen.factor, reach / max(size, 1.0e-6));
     let kept = outshone(dot(light, LUMA), halo(seen.dir));
     return emit(seen, corner, size, reach, vec4<f32>(light * kept, vertex.color.a));
 }

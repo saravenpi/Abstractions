@@ -120,3 +120,9 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O17 | Stand on and climb a giant; carried by its motion | `fix-ride-giants` |
 | O18 | Bosses use only spit and stomp, are trivially dodged by jumping, cannot reach a target under their legs | `feat-boss-moves` (moves), `feat-boss-brain` (choice, positioning) |
 | O19 | Small creatures just as easy: same fixes as O18 | `feat-boss-moves`, `feat-boss-brain` |
+| O20 | C roll looks bad, has no dash, rolls in place when standing; no discoverable slide | `feat-roll-dash` |
+| O21 | Map: clicking a body does not focus it; left sidebar flickers | `fix-map-focus` |
+| O22 | Through the ship windows (first person) planet surfaces look smooth and wet | `fix-wet-look` |
+| O23 | Cave entrances: big flat angular slabs around the mouth | `fix-mouth-shape-2` |
+| O24 | Minerals untextured and plain: redesign all minerals with textures | `feat-mineral-look` |
+| O25 | Shrooms still low poly; hanging cave plants are bare triangles | `feat-cave-flora` |

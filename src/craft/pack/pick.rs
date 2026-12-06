@@ -6,6 +6,7 @@
 //! up.
 
 mod aim;
+pub mod burn;
 pub(crate) mod chop;
 pub(crate) mod crack;
 pub(crate) mod debris;

@@ -60,8 +60,23 @@ impl Ground {
             .map_or(Ok(()), Err)
     }
 
+    /// Takes `mass` kilograms of the heap `id` for the hold of a ship. Alone it is taken at once and
+    /// returned; in a session it is asked of the server, once until it answers, and what the server
+    /// grants waits in [`Ground::hauled`].
+    pub fn haul(&mut self, id: u64, mass: f32) -> Option<Lying> {
+        if !self.remote {
+            return self.pile.take(id, mass).map(|took| took.got);
+        }
+        if self.asked.is_none() {
+            self.asks.push(Act::Take { id, mass });
+            (self.asked, self.hauling) = (Some(id), Some(id));
+        }
+        None
+    }
+
     /// Puts what was granted, `got`, into `pack` within `room` kilograms, the rest into `shed` to
-    /// lie at the robot's feet again, and returns the line that says why when there was a rest.
+    /// lie at the robot's feet again, and returns the line that says why when there was a rest. What
+    /// was granted for the hold of the ship waits in [`Ground::hauled`] instead.
     pub fn granted(
         &mut self,
         got: &Lying,
@@ -69,6 +84,10 @@ impl Ground {
         (pack, shed): (&mut Pack, &mut Shed),
     ) -> Option<String> {
         self.asked = None;
+        if self.hauling.take_if(|id| *id == got.id).is_some() {
+            self.hauled.push(got.clone());
+            return None;
+        }
         let thing = codec::thing(got)?;
         if !stow(thing, room, pack, shed) {
             return None;
@@ -91,7 +110,7 @@ impl Ground {
 
     /// Forgets the thing `id`, which another player took first, and returns the line that says so.
     pub fn denied(&mut self, id: u64) -> &'static str {
-        self.asked = None;
+        (self.asked, self.hauling) = (None, None);
         self.pile.forget(id);
         TAKEN
     }
@@ -100,7 +119,7 @@ impl Ground {
     /// answers, or the take of it, which the server answers so when it was asked too early.
     pub fn heard(&mut self, lying: Lying, you: Option<PlayerId>) {
         if self.asked == Some(lying.id) {
-            self.asked = None;
+            (self.asked, self.hauling) = (None, None);
         }
         if lying.tag != 0 && you == Some(lying.by) {
             self.pending.retain(|(tag, _)| *tag != lying.tag);
@@ -113,7 +132,7 @@ impl Ground {
         for (_, thing) in std::mem::take(&mut self.pending) {
             restore(pack, thing);
         }
-        (self.remote, self.asked) = (false, None);
+        (self.remote, self.asked, self.hauling) = (false, None, None);
         self.asks.clear();
     }
 }

@@ -4,6 +4,7 @@
 mod breaking;
 pub mod codec;
 mod gather;
+pub mod haul;
 pub mod hold;
 mod open;
 mod place;
@@ -18,6 +19,8 @@ mod tests;
 mod tests_break;
 #[cfg(test)]
 mod tests_drag;
+#[cfg(test)]
+mod tests_haul;
 #[cfg(test)]
 mod tests_hold;
 #[cfg(test)]

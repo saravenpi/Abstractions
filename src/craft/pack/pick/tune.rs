@@ -48,3 +48,7 @@ pub const DIRT: [f32; 3] = [0.28, 0.22, 0.16];
 /// Half the side of the crack drawn on what is struck, in metres, and how far it stands off the
 /// surface toward the eye.
 pub const CRACK_SIZE: (f32, f32) = (0.3, 0.02);
+
+/// Depth in metres of the crater one bite of a mining laser leaves, and the units of ore it frees:
+/// a shallow scrape and one stone, about a quarter of a kilogram.
+pub const BITE: (f32, u16) = (0.3, 1);

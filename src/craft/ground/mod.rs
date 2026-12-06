@@ -7,6 +7,8 @@
 //! holds what lies, under the rule of [`abstractions_net::ground`]:
 //! alone, the game is its authority and the save keeps it; in a session the server is, and
 //! [`Ground::remote`] turns every drop and take into an ask that the network sends and answers.
+//! The collector of a ship takes heaps the same way, into the hold instead of the pack, see
+//! [`Ground::haul`].
 
 mod ask;
 mod codec;
@@ -50,7 +52,7 @@ pub use tune::MAGNET;
 use std::time::Duration;
 
 use abstractions_net::ground::Pile;
-use abstractions_net::wire::Act;
+use abstractions_net::wire::{Act, Lying};
 use bevy::prelude::*;
 use bevy::time::common_conditions::on_timer;
 
@@ -86,6 +88,10 @@ pub struct Ground {
     pub asked: Option<u64>,
     /// The tag of the last drop asked.
     pub tag: u32,
+    /// The heap asked for the hold of the ship and not answered yet, see [`Ground::haul`].
+    pub hauling: Option<u64>,
+    /// What the server granted for the hold of the ship, waiting to be stowed in it.
+    pub hauled: Vec<Lying>,
 }
 
 /// The things the pack let go of this frame, to be put down ahead of the robot.

@@ -12,7 +12,7 @@ use super::neck::Neck;
 use super::own::Own;
 use super::pose::Pose;
 use super::react::React;
-use super::rig::{SEGS, Seg, locals};
+use super::rig::{SEGS, Seg, globals, locals};
 use super::strike::Layer;
 use super::touch::tune::RISE_SECONDS;
 use super::{AvatarPose, Mode};
@@ -121,6 +121,19 @@ impl Anim {
             .step(asked(&self.weights, &flown, &self.clock), dt);
         self.pose = blended(&self.weights, &AvatarPose { look, ..flown }, &self.clock);
         self.pose
+    }
+
+    /// Returns how far the neck sits from where it sits standing upright, in metres in the frame
+    /// of the body, as far as the body is in the water: a swimmer lying along its way carries its
+    /// head ahead and lower. It reads the pose applied last.
+    pub fn neck(&self) -> Vec3 {
+        let wet: f32 = Mode::ALL
+            .into_iter()
+            .zip(self.weights.eased())
+            .filter_map(|(mode, weight)| mode.wet().then_some(weight))
+            .sum();
+        let neck = |pose: &Pose| globals(pose)[Seg::Head as usize].translation;
+        (neck(&self.pose) - neck(&Pose::default())) * wet
     }
 }
 

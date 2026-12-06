@@ -5,7 +5,7 @@ use std::f32::consts::FRAC_PI_2;
 use super::AvatarPose;
 use super::clock::{Clock, ramp};
 use super::pose::{Core, Limb, Pose};
-use super::tune::DIP_SPEED;
+use super::tune::{DIP_SPEED, SWIM_LIFT};
 
 /// Returns the legs of a flutter kick of `size` radians at the swim angle `stroke`, toes pointed.
 ///
@@ -30,10 +30,12 @@ fn tread(clock: &Clock, thrust: f32) -> Pose {
     kick(pose, clock.stroke, 0.22, thrust)
 }
 
-/// Returns the pose of swimming ahead: body level, head up, arms reaching and pulling together.
+/// Returns the pose of swimming ahead: body level and lifted, head up, arms reaching and pulling
+/// together.
 fn crawl(clock: &Clock, thrust: f32) -> Pose {
     let pull = 0.5 - 0.5 * (clock.stroke * 0.5).cos();
     let pose = Pose::default()
+        .with(Core::Lift, SWIM_LIFT)
         .with(Core::Pitch, 1.25)
         .with(Core::HeadPitch, 0.75)
         .both(Limb::Shoulder, 2.8 - 1.7 * pull)

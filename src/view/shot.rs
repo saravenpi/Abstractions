@@ -73,9 +73,23 @@ impl Shot {
     pub(super) fn of(target: &Target, person: f32, flight: f32) -> Shot {
         let pair = |third: bool| match target.kind {
             Kind::Ship => ship(third, target),
-            Kind::OnFoot | Kind::Flying => Shot::mix(&foot(third), &fly(third), flight),
+            Kind::OnFoot | Kind::Flying => body(third, target, flight),
         };
         Shot::mix(&pair(false), &pair(true), person)
+    }
+}
+
+/// Returns the shot of a body `flight` of the way to flying. At the eyes the pivot is the neck
+/// wherever the pose carries it, so a swimmer lying along its way sees from its own head; the
+/// orbit of a third person view keeps its pivot over the shoulders.
+fn body(third: bool, target: &Target, flight: f32) -> Shot {
+    let shot = Shot::mix(&foot(third), &fly(third), flight);
+    match third {
+        true => shot,
+        false => Shot {
+            seat: shot.seat + target.neck,
+            ..shot
+        },
     }
 }
 

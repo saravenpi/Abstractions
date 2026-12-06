@@ -7,6 +7,7 @@ use super::controller::Motion;
 use super::crouch;
 use super::upright::tilt;
 use super::{Player, PlayerSet, local};
+use crate::avatar::{Anim, Avatar};
 use crate::gear::{FlightState, Gear};
 use crate::screens::{in_control, playing, shown};
 use crate::sim::PlayerId;
@@ -80,6 +81,7 @@ pub(super) fn steer(
 
 /// The parts of a player body the camera rig follows.
 type Followed = (
+    Entity,
     &'static PlayerId,
     &'static Transform,
     &'static Motion,
@@ -90,21 +92,26 @@ type Followed = (
 /// just gave it, shifted by how far the eyes still trail it after a step-up. The forward
 /// direction is the north of the upright frame, because the rig owns the heading of the view.
 /// In the air it also gives the way the back of the body faces, so the view rolls over with
-/// it a full turn round, however the gear reads the attitude.
+/// it a full turn round, however the gear reads the attitude. In the water it gives where the
+/// swim pose carries the neck, from the pose of the last frame, so the eyes of a first person
+/// view sit on the head of a body lying along its way.
 pub(super) fn aim(
     anchor: Res<Anchor>,
     players: Query<Followed, With<Player>>,
+    bodies: Query<(&Anim, &ChildOf), With<Avatar>>,
     mut target: ResMut<Target>,
 ) {
     let followed = players
         .iter()
-        .map(|(id, transform, motion, gear)| (*id, (transform, motion, gear)));
-    let Some((transform, motion, gear)) = local(followed) else {
+        .map(|(entity, id, transform, motion, gear)| (*id, (entity, transform, motion, gear)));
+    let Some((player, transform, motion, gear)) = local(followed) else {
         return;
     };
     let vertical = up(&anchor, transform.translation);
     let to_render = tilt(vertical);
     let airborne = gear.state.mode.airborne();
+    let mut posed = bodies.iter().filter(|(_, of)| of.parent() == player);
+    let neck = posed.next().map_or(Vec3::ZERO, |(anim, _)| anim.neck());
     *target = Target {
         position: transform.translation
             - to_render * (motion.lag + Vec3::Y * crouch::drop(motion.crouch)),
@@ -113,6 +120,7 @@ pub(super) fn aim(
         velocity: to_render * motion.velocity,
         kind: kind(&gear.state),
         back: gear.state.frame() * Vec3::Y * f32::from(u8::from(airborne)),
+        neck: to_render.inverse() * transform.rotation * neck,
         ..Target::default()
     };
 }

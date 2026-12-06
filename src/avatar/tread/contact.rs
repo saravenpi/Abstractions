@@ -25,13 +25,15 @@ pub struct Footfall {
     /// Phase of the leg cycle on the last frame.
     phase: f32,
     /// Mode of the body on the last frame.
-    mode: Mode,
+    pub(super) mode: Mode,
     /// Speed along the local up on the last frame, negative when falling.
-    rise: f32,
+    pub(super) rise: f32,
     /// Seconds left in which the gait sends no step.
-    hush: f32,
+    pub(super) hush: f32,
     /// Seconds until the next scrape of a slide.
     scrape: f32,
+    /// Angle of the swim cycle on the last frame, in radians.
+    pub(super) stroke: f32,
 }
 
 /// Returns which feet plant as the leg cycle goes from phase `before` to `after`: the left,

@@ -50,3 +50,17 @@ pub const SQUEAK: f64 = 263.15;
 
 /// Rain, from 0 to 1, over which soil and paths are mud.
 pub const MUDDY: f32 = 0.4;
+
+/// Share of the mass of a body in one arm: upper arm, forearm and hand, from Winter, table 4.1.
+pub const ARM_SHARE: f32 = 0.05;
+
+/// Speed of a hand into the water per radian per second of the swim cycle, in metres per second:
+/// the arm, 0.55 m long, sweeps 1.7 radians over half a cycle and is fastest as it catches.
+pub const HAND: f32 = 0.23;
+
+/// Depth in metres a hand reaches under the surface on a stroke, and the weight of the pull in
+/// weights of the robot at home.
+pub const STROKE: (f32, f32) = (0.15, 0.5);
+
+/// Depth in metres of the water a body splashes through as it goes in or comes out.
+pub const SPLASH: f32 = 0.3;

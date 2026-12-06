@@ -75,10 +75,7 @@ fn surface(mesh: &Mesh) -> Collider {
         panic!("the mesh has u32 indices");
     };
     let at = at.iter().map(|p| Vec3::from_array(*p)).collect();
-    let tris = indices
-        .chunks_exact(3)
-        .map(|t| [t[0], t[1], t[2]])
-        .collect();
+    let tris = indices.as_chunks::<3>().0.to_vec();
     Collider::trimesh(at, tris)
 }
 

@@ -69,6 +69,13 @@ pub fn sheltered(place: PlaceUniform, share: f32) -> PlaceUniform {
     }
 }
 
+/// The moonlight, the settings and the shelter of the camera that [`place_light`] reads.
+type Lit<'w> = (
+    Res<'w, Moonlight>,
+    Option<Res<'w, Persistent<Settings>>>,
+    Option<Res<'w, Shelter>>,
+);
+
 /// Works out the light of the planet under the camera for this frame, once the camera, the star
 /// and the moon are tracked, with the sea glint the settings ask for (on without settings) and the
 /// shelter of the camera under the ground (the open sky without one). The
@@ -77,11 +84,7 @@ pub fn sheltered(place: PlaceUniform, share: f32) -> PlaceUniform {
 /// cloud over the camera darkens what stands under it and nothing else.
 pub fn place_light(
     place: (Res<Vantage>, Res<LocalSystem>, Res<SunDir>),
-    (moon, settings, shelter): (
-        Res<Moonlight>,
-        Option<Res<Persistent<Settings>>>,
-        Option<Res<Shelter>>,
-    ),
+    (moon, settings, shelter): Lit,
     mut light: ResMut<PlaceLight>,
 ) {
     let (vantage, local, sun) = place;

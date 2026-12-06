@@ -145,10 +145,13 @@ pub fn light(
     }
 }
 
-/// Embeds the shader, registers the material and its warm-up, and lights it once the camera is
-/// tracked, before the frame's asset changes are sent to the renderer.
+/// Embeds the shaders, registers the material and its warm-up, and lights it once the camera is
+/// tracked, before the frame's asset changes are sent to the renderer. Every shader of the material is
+/// embedded before the material plugin, which may ask for its vertex stages at once: asked first, a
+/// stage is not found, and the ground draws with none.
 pub(super) fn plugin(app: &mut App) {
     embedded_asset!(app, "ground.wesl");
+    app.add_plugins((look::plugin, load::plugin));
     if app
         .world()
         .contains_resource::<Assets<bevy::shader::Shader>>()
@@ -169,7 +172,6 @@ pub(super) fn plugin(app: &mut App) {
             )
                 .before(AssetEventSystems),
         );
-    app.add_plugins((look::plugin, load::plugin));
     crate::render::warm_material::<GroundMaterial>(app);
 }
 

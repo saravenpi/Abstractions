@@ -13,9 +13,7 @@
 //! climbs.
 //!
 //! Materials of type `StandardMaterial` are covered here. A module with its own material type
-//! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`]. A skinned
-//! mesh selects its own pipeline, and no animal may be near at the warm-up, so each material an
-//! animal hide is drawn with is registered with [`warm_skinned`] and drawn on a skinned speck.
+//! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`].
 
 use std::collections::HashSet;
 
@@ -24,16 +22,10 @@ use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexAttributeId;
-use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 use bevy::prelude::*;
 
 use super::GameCamera;
 use crate::screens::WarmUp;
-
-#[path = "warm_skin.rs"]
-mod skin;
-
-pub use skin::warm_skinned;
 
 /// Size in metres of the largest side of a warm-up copy.
 const SPECK: f32 = 0.01;
@@ -61,7 +53,6 @@ type Spawner = Box<dyn Fn(&mut EntityCommands) + Send + Sync>;
 #[derive(Resource, Default)]
 pub struct Warm {
     extra: Vec<Spawner>,
-    skinned: Vec<Spawner>,
 }
 
 impl Warm {
@@ -153,14 +144,9 @@ pub fn warm_material<M: Material>(app: &mut App) {
     app.add_systems(OnEnter(WarmUp::Hidden), copy::<M>.in_set(Copies));
 }
 
-/// Spawns the root of the copies in front of the camera, with every registered extra, every
-/// skinned speck and one shadowed light.
-fn begin(
-    mut commands: Commands,
-    camera: Single<Entity, With<GameCamera>>,
-    warm: Res<Warm>,
-    mut binds: Option<ResMut<Assets<SkinnedMeshInverseBindposes>>>,
-) {
+/// Spawns the root of the copies in front of the camera, with every registered extra and one
+/// shadowed light.
+fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm: Res<Warm>) {
     let pose = Transform::from_xyz(0.0, 0.0, -AHEAD);
     let root = commands
         .spawn((Speck, pose, Visibility::default(), ChildOf(*camera)))
@@ -169,7 +155,6 @@ fn begin(
         let speck = Transform::from_scale(Vec3::splat(SPECK));
         extra(&mut commands.spawn((speck, NoFrustumCulling, ChildOf(root))));
     }
-    let skinned = skin::spawn(&mut commands, root, &warm.skinned, binds.as_deref_mut());
     let light = PointLight {
         intensity: 1.0,
         range: 0.05,
@@ -178,7 +163,7 @@ fn begin(
     };
     commands.spawn((light, NotShadowCaster, ChildOf(root)));
     commands.insert_resource(Warmed {
-        copies: warm.extra.len() + skinned,
+        copies: warm.extra.len(),
         ..default()
     });
 }
@@ -218,13 +203,8 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(Update, count.run_if(in_state(WarmUp::Hidden)))
         .add_systems(OnExit(WarmUp::Hidden), clear);
     warm_material::<StandardMaterial>(app);
-    warm_skinned(app, StandardMaterial::default);
 }
 
 #[cfg(test)]
 #[path = "warm_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-#[path = "warm_skin_tests.rs"]
-mod skin_tests;

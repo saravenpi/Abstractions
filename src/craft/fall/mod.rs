@@ -21,11 +21,6 @@ use crate::home::Base;
 use crate::player::{Others, Player, berth};
 use crate::space::{Anchor, Frame};
 
-/// Run condition: the head or the torso of the robot is gone.
-fn destroyed(condition: Res<Condition>) -> bool {
-    condition.ruined()
-}
-
 /// Puts everything `pack` carries into the cache `left` at `at`, in the frame of `body`, with what
 /// it already held: tools, firearms, armour, the armour and the backpack that were worn, and every
 /// stack. A robot that carried nothing leaves no cache. The tools that are out in the world stay
@@ -75,7 +70,7 @@ pub(super) fn plugin(app: &mut App) {
                 (cache::load, health::load),
                 cache::store.run_if(resource_changed::<Left>),
                 health::store.run_if(resource_changed::<Condition>),
-                wake.run_if(on_message::<Respawn>.and_then(destroyed)),
+                wake.run_if(on_message::<Respawn>),
                 show::show.run_if(show::wanted.and_then(resource_exists::<Scars>)),
                 show::recover.run_if(any_with_component::<show::Waiting>),
             )

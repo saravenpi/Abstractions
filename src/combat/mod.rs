@@ -22,6 +22,8 @@ mod tests;
 #[cfg(test)]
 mod tests_ail;
 #[cfg(test)]
+mod tests_dash;
+#[cfg(test)]
 mod tests_stop;
 #[cfg(test)]
 mod tests_stroke;

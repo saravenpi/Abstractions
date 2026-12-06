@@ -4,6 +4,7 @@
 //! plan as a [`Cavern`], which the fauna read to people it.
 
 mod alcove;
+mod apron;
 mod branch;
 mod buf;
 mod build;

@@ -12,7 +12,7 @@ impl Mineral {
     /// brimstone and pyrite, grey meteoric iron, orange copper, lead-grey galena, reddish
     /// silver-white cobaltite, red cinnabar and corundum, violet amethyst, black ilmenite and
     /// chromite, pale cryolite, brownish-black wolframite, blue-grey osmium, green-blue moissanite and
-    /// pale gold lonsdaleite.
+    /// pale gold lonsdaleite, dark green-black clay, black kerogen and bronze troilite.
     pub fn srgb(self) -> [f32; 3] {
         match self {
             Mineral::Basalt => [0.35, 0.35, 0.37],
@@ -39,6 +39,9 @@ impl Mineral {
             Mineral::Osmium => [0.60, 0.66, 0.74],
             Mineral::Moissanite => [0.30, 0.85, 0.72],
             Mineral::Lonsdaleite => [0.96, 0.88, 0.55],
+            Mineral::Clay => [0.22, 0.25, 0.21],
+            Mineral::Kerogen => [0.09, 0.08, 0.08],
+            Mineral::Troilite => [0.62, 0.52, 0.36],
         }
     }
 

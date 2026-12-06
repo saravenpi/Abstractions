@@ -37,6 +37,9 @@ pub fn mineral_name(mineral: Mineral) -> &'static str {
         Mineral::Osmium => "osmium",
         Mineral::Moissanite => "moissanite",
         Mineral::Lonsdaleite => "lonsdaleite",
+        Mineral::Clay => "clay",
+        Mineral::Kerogen => "kerogen",
+        Mineral::Troilite => "troilite",
     }
 }
 
@@ -82,6 +85,9 @@ fn bullet_label(mineral: Mineral) -> &'static str {
         Mineral::Osmium => "osmium slug",
         Mineral::Moissanite => "moissanite bullet",
         Mineral::Lonsdaleite => "lonsdaleite slug",
+        Mineral::Clay => "clay slug",
+        Mineral::Kerogen => "kerogen slug",
+        Mineral::Troilite => "troilite bullet",
     }
 }
 

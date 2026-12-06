@@ -29,7 +29,7 @@ use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
-pub use self::asteroid::asteroid_yields;
+pub use self::asteroid::{asteroid_yield, asteroid_yields};
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::lode::Lode;
 pub use self::save::{load, store};

@@ -156,7 +156,7 @@ fn an_outfit_comes_back_from_its_bytes() {
         });
         assert_eq!(Outfit::from_bytes(sent.bytes()), sent, "{mineral:?}");
     }
-    assert_eq!(Outfit::from_bytes([25, 0x80, 200, 0, 9]), Outfit::default());
+    assert_eq!(Outfit::from_bytes([28, 0x80, 200, 0, 9]), Outfit::default());
 }
 
 /// A body seated in a ship shows no backpack, where the backrest of the seat is, and wears it

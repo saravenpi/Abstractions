@@ -10,7 +10,12 @@
 //! https://en.wikipedia.org/wiki/Osmium (hard, brittle), https://en.wikipedia.org/wiki/Malachite
 //! (Mohs 3.5 to 4), https://en.wikipedia.org/wiki/Galena (perfect cleavage),
 //! https://en.wikipedia.org/wiki/Hematite (5.26 g/cm³), https://en.wikipedia.org/wiki/Cryolite
-//! (Mohs 2.5 to 3), https://en.wikipedia.org/wiki/Silicon_carbide (K_IC about 3 to 4.6).
+//! (Mohs 2.5 to 3), https://en.wikipedia.org/wiki/Silicon_carbide (K_IC about 3 to 4.6),
+//! https://en.wikipedia.org/wiki/Serpentine_subgroup (2.5 to 2.6 g/cm³, Mohs 2.5 to 3.5),
+//! https://en.wikipedia.org/wiki/Kerogen (about 1.2 to 1.4 g/cm³),
+//! https://en.wikipedia.org/wiki/Troilite (4.61 g/cm³, Mohs 3.5 to 4). The stiffness, strength,
+//! toughness and conductivity of clay, kerogen and troilite are estimates of the same order as
+//! their kin: serpentinite, coal and pyrrhotite.
 
 use super::Material;
 pub use crate::world::rocks::Mineral;
@@ -51,6 +56,9 @@ impl Mineral {
             Mineral::Osmium => [22590.0, 550.0, 720.0, 1.5, 7.0, 110.0],
             Mineral::Moissanite => [3220.0, 450.0, 640.0, 4.6, 9.5, 90.0],
             Mineral::Lonsdaleite => [3510.0, 1100.0, 920.0, 8.8, 10.0, 220.0],
+            Mineral::Clay => [2600.0, 40.0, 50.0, 0.8, 3.0, 2.5],
+            Mineral::Kerogen => [1300.0, 8.0, 20.0, 0.5, 1.5, 0.3],
+            Mineral::Troilite => [4610.0, 90.0, 100.0, 1.2, 3.75, 4.6],
         };
         Material {
             density,

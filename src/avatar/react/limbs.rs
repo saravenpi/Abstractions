@@ -4,7 +4,7 @@ use bevy::math::Vec2;
 
 use super::super::pose::{Core, Limb, Pose};
 use super::shape::Reaction;
-use super::tune::{DASH, DOWN, FLINCH, PARRY, REEL, STAGGER};
+use super::tune::{DOWN, FLINCH, PARRY, REEL, STAGGER};
 
 /// Returns the offsets of the chest and the head that turn away from a push along `push` by the
 /// amounts `of`: bend, turn, nod, head turn, roll.
@@ -43,14 +43,6 @@ pub fn offsets(kind: Reaction, push: Vec2, fallen: bool) -> Pose {
             .both(Limb::ArmOut, REEL[2])
             .both(Limb::Shoulder, -REEL[3]),
         Reaction::Knockdown => down(push, fallen),
-        Reaction::Dash => Pose::default()
-            .with(Core::Lift, -DASH[0])
-            .with(Core::Pitch, DASH[1])
-            .with(Core::Spine, DASH[2])
-            .both(Limb::Shoulder, -DASH[3])
-            .both(Limb::Elbow, DASH[4])
-            .both(Limb::Knee, DASH[5])
-            .both(Limb::Hip, DASH[6]),
         Reaction::Parry => Pose::default()
             .with(Core::Spine, -PARRY[0])
             .with(Core::HeadPitch, PARRY[1])

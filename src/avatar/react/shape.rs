@@ -16,22 +16,19 @@ pub enum Reaction {
     Stagger,
     /// A crushing blow: the body goes down and gets up again.
     Knockdown,
-    /// A dodge: the body ducks low and sweeps the arms back.
-    Dash,
     /// A parry: the chest comes up into the blade.
     Parry,
 }
 
 impl Reaction {
     /// Returns how much it takes to interrupt this reaction: a parry is not broken by the flinch of
-    /// the guarded blow it turned aside, a dash not by a flinch, a knockdown by nothing but another.
+    /// the guarded blow it turned aside, a knockdown by nothing but another.
     fn rank(self) -> u8 {
         match self {
             Reaction::Flinch => 0,
             Reaction::Parry => 1,
-            Reaction::Dash => 2,
-            Reaction::Stagger => 3,
-            Reaction::Knockdown => 4,
+            Reaction::Stagger => 2,
+            Reaction::Knockdown => 3,
         }
     }
 

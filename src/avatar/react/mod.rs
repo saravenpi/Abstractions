@@ -3,12 +3,14 @@
 //!
 //! A light blow flinches the chest and the head away from it, a heavy one or a broken guard
 //! staggers the whole body with the arms flung out, a crushing one knocks it down and it gets up
-//! again. A dodge ducks the body low with the arms swept back and a parry snaps the chest up into
-//! the blade. Each reaction builds, holds and lets go back to the pose it came from ([`shape`]);
-//! a stronger one takes the place of a weaker one, blending from the pose the body shows ([`blend`]),
-//! and a hitstop holds it where it is. The push
-//! and the fall of the blow itself stay with the stagger of [`super::hurt`], which lays the body
-//! down on a fall: a knockdown then keeps to the chest, the head and the arms.
+//! again. A parry snaps the chest up into the blade. A dodge lays nothing over the body: its roll
+//! is a pose of its own, see `hurt::dodge`, and arms swept back over it would open the tuck.
+//!
+//! Each reaction builds, holds and lets go back to the pose it came from ([`shape`]); a stronger
+//! one takes the place of a weaker one, blending from the pose the body shows ([`blend`]), and a
+//! hitstop holds it where it is. The push and the fall of the blow itself stay with the stagger of
+//! [`super::hurt`], which lays the body down on a fall: a knockdown then keeps to the chest, the
+//! head and the arms.
 
 mod beast;
 mod blend;
@@ -103,7 +105,7 @@ pub fn struck(mut hits: MessageReader<Hit>, own: Own, bodies: Reacting, mut comm
     }
 }
 
-/// Shows every dodge as a dash and every parry as a snap of the chest.
+/// Shows every parry as a snap of the chest. A dodge shows as its roll alone.
 pub fn evaded(
     mut evasions: MessageReader<Evade>,
     own: Own,
@@ -111,13 +113,12 @@ pub fn evaded(
     mut commands: Commands,
 ) {
     for evasion in evasions.read() {
-        let (by, kind) = match evasion {
-            Evade::Dodge { by } => (*by, Reaction::Dash),
-            Evade::Parry { by, .. } => (*by, Reaction::Parry),
+        let Evade::Parry { by, .. } = evasion else {
+            continue;
         };
-        let body = body_of(by, &own);
+        let body = body_of(*by, &own);
         if let Ok(held) = bodies.get(body) {
-            start(&mut commands, body, held, (kind, Vec2::ZERO));
+            start(&mut commands, body, held, (Reaction::Parry, Vec2::ZERO));
         }
     }
 }

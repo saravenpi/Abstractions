@@ -15,6 +15,7 @@ mod keep;
 pub mod kind;
 mod layout;
 mod lights;
+mod look;
 mod mesh;
 mod minerals;
 pub mod mouth;
@@ -46,6 +47,8 @@ mod tests_keep;
 mod tests_kind;
 #[cfg(test)]
 mod tests_lights;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_mouth;
 #[cfg(test)]
@@ -80,6 +83,7 @@ pub use shelter::{inside, keep_rim};
 use crate::render::Warm;
 use crate::screens::Screen;
 use crate::universe::BodyId;
+use crate::world::props::PropAssets;
 use crate::world::rocks::{Mineral, RockTaken};
 
 /// The plan of the cave whose root carries it. The root is placed on the frame of the cave, so a
@@ -115,8 +119,6 @@ pub struct ActiveCaves {
     building: HashMap<CaveId, Task<Built>>,
     /// Planet position of the player at the last scan, or nothing when a scan is due.
     scanned: Option<DVec3>,
-    /// Shared subterranean rock material using vertex colours.
-    shell_mat: Option<Handle<StandardMaterial>>,
     /// Material of the nodes of each mineral, made once.
     nodes: HashMap<Mineral, Handle<StandardMaterial>>,
 }
@@ -135,39 +137,43 @@ fn keep_ramp(mut images: ResMut<Assets<Image>>) {
     let _ = images.insert(&props::RAMP, node::ramp());
 }
 
-/// Hands the cave materials, rock, mineral and flora, and the vertex layouts of the cave meshes to
-/// the pipeline warm-up, so the first cave the player looks into compiles nothing.
+/// Hands the cave materials, the ground material of the rock, mineral and flora, and the vertex layouts
+/// of the cave meshes to the pipeline warm-up, so the first cave the player looks into compiles nothing.
 fn warm(
     mut warm: ResMut<Warm>,
-    mut active: ResMut<ActiveCaves>,
+    (mut active, assets): (ResMut<ActiveCaves>, Option<Res<PropAssets>>),
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
-    let shell = props::shell_material(&mut active, &mut materials);
     let lit = props::node_material(&mut active, &mut materials, Mineral::Quartz);
-    let mesh = meshes.add(speck());
     let glow = materials.add(props::glow_material(LinearRgba::WHITE));
     let node = meshes.add(node::build_node_mesh(Mineral::Quartz, 0));
-    warm.add(mesh, shell);
+    if let Some(assets) = assets {
+        warm.add(meshes.add(speck()), assets.material.clone());
+    }
     warm.add(node.clone(), glow);
     warm.add(node, lit);
+}
+
+/// Registers the warm-up, once the ground material is made, and the grey ramp of the nodes, at startup.
+fn startup(app: &mut App) {
+    let warmed = warm
+        .after(crate::world::chunks::setup_assets)
+        .run_if(resource_exists::<Warm>)
+        .run_if(resource_exists::<Assets<Mesh>>)
+        .run_if(resource_exists::<Assets<StandardMaterial>>);
+    let ramp = keep_ramp.run_if(resource_exists::<Assets<Image>>);
+    app.add_systems(Startup, (warmed, ramp));
 }
 
 /// Registers procedural cave streaming, building, lighting and mineral syncing.
 /// The caves stream while the world loads too: a body resumed in a cave finds its floor there when
 /// play begins.
 pub fn plugin(app: &mut App) {
-    let warmed = warm
-        .run_if(resource_exists::<Warm>)
-        .run_if(resource_exists::<Assets<Mesh>>)
-        .run_if(resource_exists::<Assets<StandardMaterial>>);
+    startup(app);
     app.init_resource::<ActiveCaves>()
         .add_plugins(shade::plugin)
         .add_systems(OnEnter(Screen::Title), clear_caves)
-        .add_systems(
-            Startup,
-            (warmed, keep_ramp.run_if(resource_exists::<Assets<Image>>)),
-        )
         .add_systems(
             Update,
             (

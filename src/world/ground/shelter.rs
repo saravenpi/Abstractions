@@ -7,6 +7,11 @@
 
 use std::f32::consts::PI;
 
+/// The share of the sky a vertex of rock under the ground carries, the walls of a cave: under every real
+/// share, so the ground shader leaves it lit by the lights of the scene alone, with no sky and no sunlit
+/// walls of a pit added. Unit: none.
+pub const BURIED: f32 = -1.0;
+
 /// Least run to a rim the share is worked out over, so a point on the rim itself reads open. Unit: metres.
 const LEAST_RUN: f32 = 0.01;
 

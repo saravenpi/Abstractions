@@ -15,6 +15,7 @@ use crate::player::Player;
 use crate::screens::Screen;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Frame as SpaceFrame, Placed};
+use crate::world::props::PropAssets;
 use crate::world::rocks::Taken;
 use crate::world::{NOT_ANIMALS, Terrain};
 
@@ -43,6 +44,8 @@ pub(super) struct CaveStream<'w, 's> {
     meshes: ResMut<'w, Assets<Mesh>>,
     /// Material asset store.
     materials: ResMut<'w, Assets<StandardMaterial>>,
+    /// The ground material the rock of a cave is drawn with, once made.
+    ground: Option<Res<'w, PropAssets>>,
 }
 
 /// Despawns all loaded caves, and the animals living in them with them, drops the caves still
@@ -59,7 +62,6 @@ fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
 /// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider,
 /// marked as its rock, its flora, its lights and its mineral nodes. No geometry is made here.
 fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
-    let shell_mat = props::shell_material(&mut s.active, &mut s.materials);
     let (pos, rot) = (built.frame.origin, built.frame.rot);
     let root = (
         Name::new("Cave"),
@@ -67,12 +69,16 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
         Visibility::default(),
     );
     let root = s.commands.spawn((root, DespawnOnEnter(Screen::Title))).id();
-    let shell = (Mesh3d(s.meshes.add(built.shell)), MeshMaterial3d(shell_mat));
+    let shell = Mesh3d(s.meshes.add(built.shell));
     let solid = (RigidBody::Static, built.collider);
     let layers = CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL);
     let rock = (shell, solid, layers, CaveRock);
-    s.commands
+    let mut rock = s
+        .commands
         .spawn((rock, Transform::default(), ChildOf(root)));
+    if let Some(ground) = s.ground.as_deref() {
+        rock.insert(MeshMaterial3d(ground.material.clone()));
+    }
     let flora = Mesh3d(s.meshes.add(built.flora));
     let glow = MeshMaterial3d(s.materials.add(props::glow_material(built.glow)));
     s.commands

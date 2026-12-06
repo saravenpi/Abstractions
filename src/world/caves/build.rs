@@ -18,6 +18,7 @@ use bevy::tasks::{
 
 use super::flora::build_flora_mesh;
 use super::lights::{Lamp, lamps};
+use super::look::{bury, dress};
 use super::mesh::build_cave_shell;
 use super::minerals::{NodeBuilt, build_nodes};
 use super::mouth::rim;
@@ -65,7 +66,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
         plan,
         frame,
         entry_planet,
-        shell: shell.mesh,
+        shell: dress(shell.mesh),
         collider: shell.collider,
         flora,
         glow,
@@ -108,10 +109,10 @@ pub fn take_ready(
     out
 }
 
-/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals and
-/// colours, for the pipeline warm-up.
+/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals, colours and
+/// the attributes of rock under the ground, for the pipeline warm-up.
 pub fn speck() -> Mesh {
-    Mesh::new(
+    let mut speck = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
@@ -121,5 +122,7 @@ pub fn speck() -> Mesh {
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; 3])
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0, 1.0, 1.0, 1.0]; 3])
-    .with_inserted_indices(Indices::U32(vec![0, 1, 2]))
+    .with_inserted_indices(Indices::U32(vec![0, 1, 2]));
+    bury(&mut speck, &[[0.0, 0.0, 1.0]; 3]);
+    speck
 }

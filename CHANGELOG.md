@@ -78,6 +78,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The mouse wheel zooms the map on a Mac too. A Mac reports its wheel and its trackpad in pixels, which the map took as a two-finger swipe and panned. Scrolling up or down now zooms toward the pointer; a sideways swipe, a drag and W A S D still pan.
 - Animals in caves walk about instead of standing still. With the robot in their chamber they kept freezing in place, or pushing against an unseen edge until they gave up; now they turn along the walls of the chamber, pace it while they watch the robot, and stand their ground when backed against a wall. With no robot near they head for a new spot every few seconds.
 - On a server, a dig the server refused no longer leaves the ground drawn wrong. When a refused cut was taken back and a new one dug before the ground was redrawn, the old shape stayed on screen; now the dug patch is rebuilt.
 - On a server near its limit of dug ground, a dig the server kept is no longer taken back. The game counted patches that hold only craters, which the server never sees, so it thought the world full sooner than the server did.

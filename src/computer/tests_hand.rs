@@ -13,18 +13,21 @@ fn scroll(unit: MouseScrollUnit, delta: Vec2) -> AccumulatedMouseScroll {
     AccumulatedMouseScroll { unit, delta }
 }
 
-/// A line of the wheel zooms by one notch, a swipe of two fingers zooms nothing and pans by its
-/// pixels, a pinch zooms by the share it grew, and a zoom key held a second is worth a few
+/// A line of the wheel zooms by one notch, a scroll by pixels zooms by its up and down part and
+/// pans by its sideways part, a pinch zooms by the share it grew, and a zoom key held a second is worth a few
 /// notches. While something is typed the zoom keys do not run at all: see
 /// `crate::map::typing_tests`.
 #[test]
-fn the_wheel_zooms_and_the_trackpad_pans() {
+fn scrolling_up_and_down_zooms_and_sideways_pans() {
     let wheel = scroll(MouseScrollUnit::Line, Vec2::Y);
     assert_eq!((turn(&wheel), super::swipe(&wheel)), (1.0, Vec2::ZERO));
-    let swiped = scroll(MouseScrollUnit::Pixel, Vec2::new(12.0, -30.0));
+    let swiped = scroll(
+        MouseScrollUnit::Pixel,
+        Vec2::new(12.0, -2.0 * PIXELS_PER_NOTCH),
+    );
     assert_eq!(
         (turn(&swiped), super::swipe(&swiped)),
-        (0.0, Vec2::new(12.0, -30.0))
+        (-2.0, Vec2::new(12.0, 0.0))
     );
     let hand = Hand {
         pinch: 0.15,

@@ -20,6 +20,10 @@ pub const SLOP: f32 = 3.0;
 /// How much closer one notch of the wheel brings the map, the same on every level.
 pub const ZOOM_STEP: f32 = 1.5;
 
+/// Pixels of an up or down scroll by pixels worth one notch of the wheel: a Mac reports its
+/// mouse wheel and its trackpad in pixels.
+pub const PIXELS_PER_NOTCH: f32 = 40.0;
+
 /// Seconds between two clicks on the same thing that still count as a double click.
 pub const DOUBLE_CLICK: f32 = 0.4;
 
@@ -47,21 +51,21 @@ pub struct Hand {
     pub pinch: f32,
 }
 
-/// Returns the notches the wheel of a mouse turned this frame, closer when positive. A scroll
-/// by pixels is a swipe, which pans: see [`swipe`].
+/// Returns the notches the wheel turned this frame, closer when positive. Scrolling up or down
+/// zooms whatever reports it, a wheel by lines or a Mac by pixels, [`PIXELS_PER_NOTCH`] a notch.
 pub fn turn(scroll: &AccumulatedMouseScroll) -> f32 {
     match scroll.unit {
         MouseScrollUnit::Line => scroll.delta.y,
-        MouseScrollUnit::Pixel => 0.0,
+        MouseScrollUnit::Pixel => scroll.delta.y / PIXELS_PER_NOTCH,
     }
 }
 
-/// Returns the pixels of the screen a swipe of two fingers moved the picture by this frame, or
-/// nothing for the wheel of a mouse.
+/// Returns the pixels of the screen a sideways swipe moved the picture by this frame. Only the
+/// sideways part of a scroll by pixels pans: up and down zoom, see [`turn`].
 pub fn swipe(scroll: &AccumulatedMouseScroll) -> Vec2 {
     match scroll.unit {
         MouseScrollUnit::Line => Vec2::ZERO,
-        MouseScrollUnit::Pixel => scroll.delta,
+        MouseScrollUnit::Pixel => Vec2::new(scroll.delta.x, 0.0),
     }
 }
 

@@ -108,7 +108,8 @@ pub use empty::empty;
 pub use facts::planet as record;
 pub use go::Go;
 pub use hand::{
-    DOUBLE_CLICK, Hand, KEY_ZOOM, REACH, RESET_KEY, SLOP, ZOOM_STEP, swipe, to_map, turn, zoom_keys,
+    DOUBLE_CLICK, Hand, KEY_ZOOM, PIXELS_PER_NOTCH, REACH, RESET_KEY, SLOP, ZOOM_STEP, swipe,
+    to_map, turn, zoom_keys,
 };
 pub use home::{arranged, beacon, homes, homeward, pinned, tab_of, toward};
 pub use labels::{MOST_LABELS, Plea, place, room, scale_bar};

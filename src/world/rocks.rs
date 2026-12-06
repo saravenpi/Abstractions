@@ -6,6 +6,7 @@
 //! its chunk is built, and one that is used up is left out, so it never comes back. The mass taken is
 //! saved in the world file.
 
+mod asteroid;
 mod id;
 mod lode;
 mod save;
@@ -17,6 +18,8 @@ mod taken;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_asteroid;
+#[cfg(test)]
 mod tests_veins;
 mod tone;
 pub mod tune;
@@ -26,6 +29,7 @@ use std::f32::consts::PI;
 
 use bevy::prelude::*;
 
+pub use self::asteroid::asteroid_yields;
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::lode::Lode;
 pub use self::save::{load, store};

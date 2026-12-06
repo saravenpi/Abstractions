@@ -12,6 +12,7 @@
 
 mod air;
 pub(super) mod ear;
+mod ground;
 mod head;
 pub(super) mod house;
 pub(super) mod iso;
@@ -44,8 +45,9 @@ mod tests_turn;
 
 pub use air::{Absorb, Air};
 pub use ear::Ear;
+pub use ground::{Ground, hidden};
 pub use head::Head;
-pub use listen::{Ground, Listener, hidden};
+pub use listen::Listener;
 pub use room::Room;
 pub use rooms::{Place, Rooms};
 pub use spot::{Between, Origin, SPOT, Sound, Spot, spot};

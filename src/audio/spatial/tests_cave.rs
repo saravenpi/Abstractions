@@ -6,7 +6,8 @@
 use bevy::prelude::*;
 
 use super::air::Air;
-use super::listen::{Listener, hidden};
+use super::ground::hidden;
+use super::listen::Listener;
 use super::rooms::{Place, Rooms};
 use super::spot::{Between, Origin, spot};
 

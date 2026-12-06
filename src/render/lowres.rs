@@ -1,4 +1,4 @@
-//! The low-resolution image the game camera renders into. Every screen shows at most
+//! The low-resolution image the game camera renders into. Every screen shows about
 //! [`REFERENCE_ROWS`] rows of game pixels, each a square of a whole number of window pixels, so
 //! every game pixel is drawn the same size and no row or column of pixels doubles: a fractional
 //! stretch drew crawling lines across the picture as the view moved.
@@ -56,12 +56,12 @@ pub struct Fit {
 }
 
 impl Fit {
-    /// Returns the fit for a window of `physical` pixels: the smallest whole scale that keeps at
-    /// most [`REFERENCE_ROWS`] rows, and the image just big enough to cover the window at that
+    /// Returns the fit for a window of `physical` pixels: the whole scale that keeps the rows
+    /// nearest [`REFERENCE_ROWS`], and the image just big enough to cover the window at that
     /// scale, at least [`MIN_SIDE`] a side.
     pub fn of(physical: UVec2) -> Self {
         let window = physical.max(UVec2::ONE);
-        let scale = window.y.div_ceil(REFERENCE_ROWS).max(1);
+        let scale = ((window.y + REFERENCE_ROWS / 2) / REFERENCE_ROWS).max(1);
         let size = UVec2::new(window.x.div_ceil(scale), window.y.div_ceil(scale));
         let size = size.max(UVec2::splat(MIN_SIDE));
         let margin = (size * scale).saturating_sub(window) / 2;

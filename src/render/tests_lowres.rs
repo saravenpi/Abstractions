@@ -1,4 +1,4 @@
-//! The fit of the game image to the window: at most 540 rows, each game pixel a square of a whole
+//! The fit of the game image to the window: rows near 540, each game pixel a square of a whole
 //! number of window pixels, and the image covering the window, centred, with less than one game
 //! pixel cut off.
 
@@ -35,21 +35,21 @@ fn uncovered(physical: UVec2) -> Option<String> {
                 < 1e-3,
             "stretched",
         ),
-        (fit.size.y <= REFERENCE_ROWS, "too many rows"),
+        (fit.size.y <= REFERENCE_ROWS * 3 / 2, "too many rows"),
     ];
     let failed = checks.iter().find(|(held, _)| !held)?;
     Some(format!("{physical}: {} ({fit:?})", failed.1))
 }
 
-/// Common windows, in physical pixels, get the smallest whole scale that keeps at most 540 rows.
+/// Common windows, in physical pixels, get the whole scale that keeps the rows nearest 540.
 #[test]
 fn common_windows_get_a_whole_scale() {
     let cases = [
         ((960, 540), 1, (960, 540)),
-        ((1280, 720), 2, (640, 360)),
+        ((1280, 720), 1, (1280, 720)),
         ((1920, 1080), 2, (960, 540)),
         ((2560, 1440), 3, (854, 480)),
-        ((2560, 1664), 4, (640, 416)),
+        ((2560, 1664), 3, (854, 555)),
         ((2560, 1600), 3, (854, 534)),
         ((3440, 1440), 3, (1147, 480)),
         ((3840, 2160), 4, (960, 540)),
@@ -74,14 +74,14 @@ fn the_picture_covers_every_window_at_a_whole_scale() {
     }
 }
 
-/// From 540 window rows up the image keeps more than half of [`REFERENCE_ROWS`], so no window is
-/// much blockier than another.
+/// From 540 window rows up the image keeps between two thirds and one and a half times
+/// [`REFERENCE_ROWS`], so no window is much blockier or much costlier than another.
 #[test]
-fn rows_stay_between_half_and_whole_reference() {
+fn rows_stay_near_the_reference() {
     for h in (REFERENCE_ROWS..=2400).step_by(7) {
         let rows = Fit::of(UVec2::new(1920, h)).size.y;
         assert!(
-            rows > REFERENCE_ROWS / 2 && rows <= REFERENCE_ROWS,
+            rows * 3 >= REFERENCE_ROWS * 2 && rows * 2 <= REFERENCE_ROWS * 3,
             "{h}: {rows}"
         );
     }

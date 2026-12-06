@@ -1,8 +1,10 @@
-import bevy_pbr::render::mesh_view_bindings::{view, lights, fog};
+import bevy_pbr::render::mesh_view_bindings::{view, lights};
+@if(DISTANCE_FOG)
+import bevy_pbr::render::mesh_view_bindings::fog;
 import bevy_pbr::render::mesh_view_types::DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT;
 import bevy_pbr::render::mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT;
 import bevy_pbr::render::shadows::fetch_directional_shadow;
-import bevy_pbr::render::pbr_types::PbrInput;
+import bevy_pbr::render::pbr_types::{PbrInput, STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT};
 import bevy_pbr::render::pbr_functions::{calculate_diffuse_color, calculate_F0, calculate_F0_dielectric};
 import bevy_pbr::render::pbr_lighting::{
     LightingInput, LAYER_BASE, derive_lighting_input, Fd_Burley, specular, F_AB, EnvBRDFApprox,
@@ -305,11 +307,43 @@ fn cloud_shade(map: texture_2d<f32>, place: Place, world: vec3<f32>) -> f32 {
     return 1.0 - smoothstep(SHADE_SUN.x, SHADE_SUN.y, lift) * (1.0 - beam);
 }
 
-fn relit(in: PbrInput, lit: vec4<f32>, place: Place) -> vec4<f32> {
-    return relit_under(in, lit, place, 1.0);
+// Returns the light of the place at `world`, its sun under the clouds over it that `map` describes.
+fn shaded_light(map: texture_2d<f32>, place: Place, world: vec3<f32>) -> Light {
+    var here = light_of(place, world);
+    here.sun = here.sun * cloud_shade(map, place, world);
+    return here;
 }
 
-fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32) -> vec4<f32> {
+// Returns the ambient light that reaches `in` from the sky and the ground around it under the light
+// `here` of its place, `at` its star height and altitude and `up` the way up there: the sky over it
+// by direction with the light the ground sends back, and the twilight arch on the side of the set star.
+fn sky_around(in: PbrInput, place: Place, here: Light, at: vec2<f32>, up: vec3<f32>) -> vec3<f32> {
+    let ground = bounce_of(ground_of(place), here.sun, at.x, here.sky);
+    let lean = place.star.xyz - up * dot(place.star.xyz, up);
+    let toward = select(0.0, saturate(dot(in.N, lean / max(length(lean), 0.000001))), length(lean) > 0.001);
+    let around = hemisphere(here.sky, ground, dot(in.N, up)) + here.glow * toward;
+    return around;
+}
+
+// Returns what the walls of a pit, a cut or a hollow change in the ambient light of `in` when it sees
+// only `open` of the sky: they hide the rest of the sky and the far ground, and send in their place the
+// light of the sun and the sky they get, coloured as the ground is. The mesh of the ground carries the
+// share of the sky each vertex sees (`world/ground/shelter.rs`). Nothing changes in the open.
+fn walled(in: PbrInput, place: Place, here: Light, height: f32, up: vec3<f32>, open: f32) -> vec3<f32> {
+    if (open >= 1.0) {
+        return vec3<f32>(0.0);
+    }
+    let far = bounce_of(ground_of(place), here.sun, height, here.sky);
+    let sky = hemisphere(here.sky, far, dot(in.N, up));
+    let walls = bounce_of(in.material.base_color.rgb, here.sun, height, here.sky);
+    return (walls - sky) * (1.0 - clamp(open, 0.0, 1.0));
+}
+
+// Returns `lit`, what the lights of the scene gave `in`, moved from the light at the camera to the
+// light of its own place: the sun the clouds let through by `cloud`, in and out of the shadow maps,
+// and the sky over it of which it sees `open`. Every term is added before the one clamp at zero, so
+// no correction can turn a pixel black.
+fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32, open: f32) -> vec4<f32> {
     if (place.air.z <= 0.0) {
         return lit;
     }
@@ -329,12 +363,18 @@ fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32) -> vec4<f
     let near = 1.0 - smoothstep(OCCLUSION_RANGE.x, OCCLUSION_RANGE.y, -view_z(in.world_position));
     let seen = mix(vec3<f32>(1.0), in.diffuse_occlusion, near);
     let up = normalize(in.world_position.xyz - place.centre.xyz);
-    let ground = bounce_of(ground_of(place), here.sun, at.x, here.sky);
-    let lean = place.star.xyz - up * dot(place.star.xyz, up);
-    let toward = select(0.0, saturate(dot(in.N, lean / max(length(lean), 0.000001))), length(lean) > 0.001);
-    let around = hemisphere(here.sky, ground, dot(in.N, up)) + here.glow * toward;
-    let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion) * sky_response(in);
+    let around = sky_around(in, place, here, at, up);
+    let walls = walled(in, place, here, at.x, up, open);
+    let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion + walls) * sky_response(in);
     return vec4<f32>(max(lit.rgb + (sun + sky) * view.exposure, vec3<f32>(0.0)), lit.a);
+}
+
+// Returns `lit`, what the lights of the scene gave `in`, lit by its place as `relit_under` lights it,
+// under the clouds `map` describes, seeing `open` of the sky.
+fn relit_here(map: texture_2d<f32>, in: PbrInput, lit: vec4<f32>, open: f32) -> vec4<f32> {
+    let place = place_from(map);
+    let cloud = cloud_shade(map, place, in.world_position.xyz);
+    return relit_under(in, lit, place, cloud, open);
 }
 
 fn layer(here: f32, there: f32, scale: f32) -> f32 {
@@ -347,16 +387,22 @@ fn layer(here: f32, there: f32, scale: f32) -> f32 {
     return (exp(-low) - exp(-high)) / span;
 }
 
+// Returns the extinction per metre of the air between the camera and `world`, from the knobs the fog
+// of the view carries. A view without fog, as the water mirror, sees through clear air.
 fn air_between(place: Place, world: vec3<f32>) -> vec3<f32> {
-    let knobs = fog.directional_light_color.rgb;
-    if (knobs.z <= 0.0 || place.air.z <= 0.0) {
-        return fog.be;
+    @if(DISTANCE_FOG) {
+        let knobs = fog.directional_light_color.rgb;
+        if (knobs.z <= 0.0 || place.air.z <= 0.0) {
+            return fog.be;
+        }
+        let here = place.eye.w;
+        let there = altitude_at(place, world);
+        let gas = DEPTH * (knobs.x * layer(here, there, knobs.z));
+        let low = AEROSOL * (knobs.y * layer(here, there, knobs.z * AEROSOL_SCALE));
+        return gas + low + vec3<f32>(fog.directional_light_exponent);
+    } @else {
+        return vec3<f32>(0.0);
     }
-    let here = place.eye.w;
-    let there = altitude_at(place, world);
-    let gas = DEPTH * (knobs.x * layer(here, there, knobs.z));
-    let low = AEROSOL * (knobs.y * layer(here, there, knobs.z * AEROSOL_SCALE));
-    return gas + low + vec3<f32>(fog.directional_light_exponent);
 }
 
 fn star_glow(place: Place, toward: vec3<f32>) -> vec3<f32> {
@@ -375,10 +421,39 @@ fn star_glow(place: Place, toward: vec3<f32>) -> vec3<f32> {
     return (tint * lobes + tint * tint * band) * lit;
 }
 
+// Returns `color`, the light that leaves `world`, as the camera sees it through the air between them:
+// dimmed by the air and filled with the light of the sky the air scatters. A view without fog sees it
+// as it is.
 fn aerial(color: vec4<f32>, world: vec3<f32>, place: Place) -> vec4<f32> {
-    let ray = world - view.world_position;
-    let far = max(length(ray), 0.001);
-    let through = exp(-air_between(place, world) * far);
-    let sky = fog.base_color.rgb + star_glow(place, ray / far);
-    return vec4<f32>(color.rgb * through + sky * (vec3<f32>(1.0) - through), color.a);
+    @if(DISTANCE_FOG) {
+        let ray = world - view.world_position;
+        let far = max(length(ray), 0.001);
+        let through = exp(-air_between(place, world) * far);
+        let sky = fog.base_color.rgb + star_glow(place, ray / far);
+        return vec4<f32>(color.rgb * through + sky * (vec3<f32>(1.0) - through), color.a);
+    } @else {
+        return color;
+    }
+}
+
+// Returns `color` seen through the air to the camera by `aerial` when the material of `in` takes fog,
+// and takes the fog off `in`, so Bevy does not draw its own fog over the air of the place.
+fn through_air(in: ptr<function, PbrInput>, color: vec4<f32>, place: Place) -> vec4<f32> {
+    if (((*in).material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) == 0u) {
+        return color;
+    }
+    (*in).material.flags = (*in).material.flags & ~STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
+    return aerial(color, (*in).world_position.xyz, place);
+}
+
+// Returns `lit`, what the lights of the scene gave `in`, lit by the light of its own place under the
+// clouds of `map` and seen through the air to the camera: what a mesh of the world, a body or an animal
+// standing in that light shows. Takes the fog off `in`, see `through_air`.
+fn lit_by_place(map: texture_2d<f32>, in: ptr<function, PbrInput>, lit: vec4<f32>) -> vec4<f32> {
+    let place = place_from(map);
+    let relit = relit_here(map, *in, lit, 1.0);
+    if (place.air.z <= 0.0) {
+        return relit;
+    }
+    return through_air(in, relit, place);
 }

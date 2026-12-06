@@ -11,10 +11,9 @@ import bevy_pbr::render::clustered_forward::{
 import bevy_pbr::render::view_transformations::position_world_to_clip;
 import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;
 import bevy_pbr::render::pbr_functions::main_pass_post_lighting_processing;
-import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
 import bevy_pbr::render::pbr_lighting::{EnvBRDFApprox, F_AB, getDistanceAttenuation};
 import bevy_pbr::render::shadows::fetch_directional_shadow;
-import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, light_of};
+import package::render::daylight::{altitude_at, place_from, shaded_light, through_air, view_z};
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, SHEEN, cover, gust, spot};
 
@@ -51,9 +50,12 @@ const EDGE: f32 = 0.6;
 const SLIM: f32 = 0.045;
 
 // A blade is lit as a rough diffuse sheet that leans to the local up: the lights of the scene with the
-// shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, the light of the place of the planet the way `relit` adds it, and the
-// ambient light. The colour of the carpet under a blade is two colours mixed by the share and the speckle
-// baked into the second half of its vertex colour, as `carpet` in `turf.wesl` mixes them.
+// shadow of the ground under it, the point and spot lights of its cluster without shadow or specular, and
+// the ambient light, all by hand: the standard lighting would add the specular and the shadows of the lamps
+// a blade never shows, at a cost per blade. The light of the place of the planet, under its clouds, comes
+// from `shaded_light` and the air from `through_air`, as for the ground. The colour of the carpet under a
+// blade is two colours mixed by the share and the speckle baked into the second half of its vertex colour,
+// as `carpet` in `turf.wesl` mixes them.
 //
 // A blade is a strip that narrows to a point: its corners carry how far up the blade they stand in the `y`
 // of their first uv, 0 at the root and 1 at the tip, and which edge they are in its `x`. The strip follows a
@@ -197,22 +199,16 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let wide = cross(stand, pbr_input.V);
     let crease = clamp(in.uv.x * 3.0, -1.0, 1.0) * FOLD;
     let up = normalize(stand + wide / max(length(wide), 1e-4) * crease);
-    let view_z = dot(vec4<f32>(
-        view.view_from_world[0].z,
-        view.view_from_world[1].z,
-        view.view_from_world[2].z,
-        view.view_from_world[3].z
-    ), in.world_position);
+    let depth = view_z(in.world_position);
     var sun = vec3<f32>(0.0);
     for (var i: u32 = 0u; i < lights.n_directional_lights; i = i + 1u) {
-        sun += sunlight(i, in.world_position, up, in.position.xy, view_z);
+        sun += sunlight(i, in.world_position, up, in.position.xy, depth);
     }
-    sun += lamps(in.world_position.xyz, up, in.position.xy, view_z, pbr_input.is_orthographic);
+    sun += lamps(in.world_position.xyz, up, in.position.xy, depth, pbr_input.is_orthographic);
     var sky = lights.ambient_color.rgb;
     if (place.air.z > 0.0) {
-        let here = light_of(place, in.world_position.xyz);
-        let cloud = cloud_shade(place_map, place, in.world_position.xyz);
-        sun += (here.sun * cloud - place.eye_sun.rgb) * saturate(dot(up, place.star.xyz));
+        let here = shaded_light(place_map, place, in.world_position.xyz);
+        sun += (here.sun - place.eye_sun.rgb) * saturate(dot(up, place.star.xyz));
         sky += here.sky - place.eye_sky.rgb;
     }
     let facing = max(dot(up, pbr_input.V), 0.0001);
@@ -220,10 +216,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     let lit = max(view.exposure * (base * sun * (1.0 / PI) + soft * sky), vec3<f32>(0.0));
     var out: FragmentOutput;
     out.color = vec4<f32>(lit, 1.0);
-    if ((pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) != 0u) {
-        out.color = aerial(out.color, in.world_position.xyz, place);
-        pbr_input.material.flags = pbr_input.material.flags & ~STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-    }
+    out.color = through_air(&pbr_input, out.color, place);
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

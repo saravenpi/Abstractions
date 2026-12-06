@@ -1,5 +1,5 @@
 //! The share of the sky a place of the ground sees, from the real shape of the ground around it: the
-//! `ATTRIBUTE_SHELTER` a terrain mesh carries, which `ground/shelter.wesl` lights a pit by.
+//! `ATTRIBUTE_SHELTER` a terrain mesh carries, which `walled` in `render/daylight.wesl` lights a pit by.
 //!
 //! Level ground whose horizon stands `a` above the level sees `cos²(a)` of the light of a uniform sky, the
 //! view factor of a cosine-weighted hemisphere cut at that height. A pit is read along the line through its

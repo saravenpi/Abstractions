@@ -3,7 +3,7 @@ import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::pbr_types::{PbrInput, pbr_input_new};
 import package::render::cloud_field::{OCTAVES, broad_cover, day_side, dither, lone, puff, shade};
 import package::render::daylight::{
-    Place, aerial, bounce_of, ground_of, height_at, hemisphere, light_at, sky_response, sun_response, transmit,
+    Place, aerial, height_at, light_at, sky_around, sky_response, sun_response, transmit,
 };
 import package::render::common::ring_cover;
 import package::render::season::{Season, look_at, tinted};
@@ -200,17 +200,14 @@ fn veil_depth(hit: Seen, rest: f32) -> f32 {
 }
 
 // The light the ground of the world gets at the point of `in`, by the rule `relit_under` of
-// `daylight.wesl` gives it past the shadow maps and the occlusion pass: the sun of the place, the
-// sky over it by direction with the light the ground sends back, and the twilight arch. `up` is
-// the way up there and `open` the share of the sky the ground sees.
+// `daylight.wesl` gives it past the shadow maps and the occlusion pass: the sun of the place, and the
+// sky over it by direction with the light the ground sends back and the twilight arch, by the same
+// `sky_around`. `up` is the way up there and `open` the share of the sky the ground sees.
 fn placed(in: PbrInput, site: Place, up: vec3<f32>, open: f32) -> vec3<f32> {
     let at = height_at(site, in.world_position.xyz);
     let here = light_at(site, at.x, at.y);
     let sun = here.sun * (sun_response(in, site.star.xyz) * ring_shade(up, site.star.xyz) * body.light.w);
-    let ground = bounce_of(ground_of(site), here.sun, at.x, here.sky);
-    let lean = site.star.xyz - up * dot(site.star.xyz, up);
-    let toward = select(0.0, saturate(dot(in.N, lean / max(length(lean), 0.000001))), length(lean) > 0.001);
-    let around = hemisphere(here.sky, ground, dot(in.N, up)) + here.glow * toward;
+    let around = sky_around(in, site, here, at, up);
     return sun + around * open * sky_response(in);
 }
 

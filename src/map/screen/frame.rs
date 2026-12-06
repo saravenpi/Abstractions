@@ -102,8 +102,9 @@ fn field() -> impl Bundle {
     (Field, RelativeCursorPosition::default(), node, layers)
 }
 
-/// The panel of the map: the map and the box of its words, under the square of a chart or
-/// over the bottom edge of the flat map of a planet.
+/// The panel of the map: the map, the frame that rounds its corners where the flat map of a
+/// planet fills the panel, and the box of its words, under the square of a chart or over the
+/// bottom edge of the flat map.
 fn area() -> impl Bundle {
     let node = Node {
         align_items: AlignItems::Center,
@@ -115,7 +116,7 @@ fn area() -> impl Bundle {
         RelativeCursorPosition::default(),
         node,
         BackgroundColor(theme::PANEL),
-        children![field(), info()],
+        children![field(), crate::ui::backdrop_frame(), info()],
     )
 }
 

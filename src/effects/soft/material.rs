@@ -6,14 +6,20 @@
 
 use bevy::camera::visibility::NoFrustumCulling;
 use bevy::light::NotShadowCaster;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{
+    ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline,
+};
 use bevy::prelude::*;
-use bevy::render::render_resource::AsBindGroup;
+use bevy::render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+};
 use bevy::shader::ShaderRef;
 
 use super::pool::Soft;
 use super::strip::mesh;
 use super::tune::{EDGE, GLOW, HOT};
+use crate::render::own_shading;
 use crate::screens::Screen;
 use crate::space::Rebased;
 
@@ -43,6 +49,17 @@ impl MaterialExtension for Softness {
     /// The sprites cast no shadow.
     fn enable_shadows() -> bool {
         false
+    }
+
+    /// Lights every sprite by its own normal, not by the surface behind it: see [`own_shading`].
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        own_shading(descriptor);
+        Ok(())
     }
 }
 

@@ -5,21 +5,29 @@
 //!
 //! The shells of fur over a hide have a material type of their own, read by the same shader: it
 //! cuts each shell into locks, so the shells stay out of the depth prepass, which would fill the
-//! holes, and cast no shadow.
+//! holes, and cast no shadow. Out of the prepasses, they take their normal from their own mesh, not from
+//! the normal prepass, which holds the ground behind the animal there: see [`own_shading`].
 //!
 //! Both read the light of the place the ground reads, so an animal stands in the light of its own
 //! place, under the shadow of the cloud over it, as the ground under it does: see `lit.rs`.
 
 use bevy::asset::embedded_asset;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{
+    ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline,
+    MaterialPlugin,
+};
 use bevy::prelude::*;
-use bevy::render::render_resource::AsBindGroup;
+use bevy::render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+};
 use bevy::shader::ShaderRef;
 
 use super::lit::UNLIT;
 use super::tune::{TUFT_CUT, TUFT_KIND, TUFT_STEP};
 use super::{plain, relief};
 use crate::life::body::fine::Cover;
+use crate::render::own_shading;
 
 /// Where the hide shader is embedded.
 const SHADER: &str = "embedded://abstractions/fauna/cover/hide.wesl";
@@ -74,6 +82,17 @@ impl MaterialExtension for Tufts {
     /// The shells cast no shadow: the hide under them does.
     fn enable_shadows() -> bool {
         false
+    }
+
+    /// Lights every shell by its own normal, not by the ground behind the animal: see [`own_shading`].
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        own_shading(descriptor);
+        Ok(())
     }
 }
 

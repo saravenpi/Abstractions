@@ -1,9 +1,10 @@
 //! Tests of the hide materials: every covering has one, opaque and white with the finish of its
 //! covering, its relief reads at the resolution of the game, and the shells of fur are cut.
 
+use bevy::pbr::MaterialExtension;
 use bevy::prelude::*;
 
-use super::pelt::{hide, tufts};
+use super::pelt::{Tufts, hide, tufts};
 use super::tune::{FUR_KIND, SMOOTH_KIND, TUFT_KIND};
 use super::{Covers, HideMaterial, TuftMaterial, finish, relief};
 use crate::life::body::fine::Cover;
@@ -74,4 +75,12 @@ fn each_hide_material_is_made_once() {
     assert_eq!(hides.len(), 2);
     assert_eq!(covers.tufts(&mut furs), covers.tufts(&mut furs));
     assert_eq!(furs.len(), 1);
+}
+
+/// The shells of fur stay out of the prepasses, and their pipeline strips the reads of the prepasses through
+/// the shared [`crate::render::own_shading`], so fur is lit by its own normal, not by the ground behind it.
+#[test]
+fn fur_reads_nothing_of_the_prepasses() {
+    assert!(!Tufts::enable_prepass());
+    assert!(include_str!("pelt.rs").contains("own_shading(descriptor);"));
 }

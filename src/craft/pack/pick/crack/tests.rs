@@ -1,5 +1,6 @@
 //! Tests of cracks: harder stone takes more blows and cracks slower, a crack breaks on its last blow
-//! and is gone, three idle seconds forget it, and a blow elsewhere starts another.
+//! and is gone, three idle seconds forget it, a blow elsewhere starts another, and the work on a
+//! pit shows as a crack.
 
 use bevy::math::DVec3;
 
@@ -75,4 +76,19 @@ fn crystals_ring_apart_from_stone() {
     assert_eq!(outer_of(Mineral::Corundum), Outer::Crystal);
     assert_eq!(outer_of(Mineral::Basalt), Outer::Stone);
     assert_eq!(outer_of(Mineral::Cobaltite), Outer::Stone);
+}
+
+/// The work done on a pit shows as the stage of a crack on the face, and the blow that opens the
+/// pit leaves no crack.
+#[test]
+fn a_pit_shows_its_work_as_a_crack() {
+    let mut crack = Crack::default();
+    crack.mark(DVec3::X, 0.1);
+    assert_eq!((crack.stage(), crack.on), (1, Some(Spot::Face)));
+    crack.mark(DVec3::X, 0.5);
+    assert_eq!(crack.stage(), 2);
+    crack.mark(DVec3::X, 0.9);
+    assert_eq!(crack.stage(), 3);
+    crack.mark(DVec3::X, 1.0);
+    assert_eq!(crack, Crack::default());
 }

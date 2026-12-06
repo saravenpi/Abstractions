@@ -1,15 +1,15 @@
 //! Tests of the block and level digs: the block lies behind the face struck and blocks tile, the
 //! first level blow locks its height, the gate of the pick holds for every cell of a block, and a
-//! fill takes basalt from the pack or is refused with the reason.
+//! fill takes its mass of basalt from the pack or is refused with the reason.
 
 use std::f64::consts::PI;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::super::limit::depth_refusal;
-use super::fill::{lacking, pay, units};
-use super::survey::{Sample, chunks, survey};
+use super::super::limit::{FILL_FROM, depth_refusal};
+use super::fill::{lacking, mass, pay};
+use super::survey::{Sample, survey};
 use super::{DigMode, Digging, Target, block_target, level_height, level_target};
 use crate::craft::Pack;
 use crate::craft::matter::{Mineral, Stuff};
@@ -120,33 +120,51 @@ fn the_gate_refuses_a_block_under_the_limit() {
     assert_eq!((open.removed, open.refusal), (0, None));
 }
 
-/// A level dig over a hollow fills it and pays for it in basalt alone: a pack with too little is
-/// refused with the count, with nothing taken, and no ore or crystal carried is ever spent.
+/// A level dig over a hollow fills it and pays for it in basalt by its mass: three tonnes a cubic
+/// metre. An empty pack is refused with the mass, the volume and where more comes from.
 #[test]
-fn fill_needs_material() {
+fn fill_takes_its_mass() {
     let column = Target {
         key: region(),
         at: IVec3::new(64, 2, 64),
     };
     let found = survey(column.level_cells(), flat(Mineral::Basalt), 1);
     assert_eq!((found.removed, found.filled), (0, 64));
-    assert_eq!((units(0), units(1), units(found.filled)), (0, 1, 16));
+    assert_eq!(
+        (mass(0), mass(1), mass(found.filled)),
+        (0.0, 375.0, 24_000.0)
+    );
     let mut pack = Pack::default();
-    assert_eq!(lacking(&pack, 0), None);
-    let none = "No basalt to fill with. This fill takes 16.";
-    assert_eq!(lacking(&pack, 16).as_deref(), Some(none));
-    assert!(!pay(&mut pack, 16));
+    assert_eq!(lacking(&pack, 0.0), None);
+    let none = lacking(&pack, 375.0).expect("an empty pack cannot fill");
+    assert!(none.starts_with("No basalt to fill with. This fill takes 375 kg of basalt for 0.1"));
+    assert!(
+        none.contains("cubic metres") && none.ends_with(FILL_FROM),
+        "{none}"
+    );
+    assert!(!pay(&mut pack, 4.0));
+}
+
+/// A fill takes basalt alone: a pack of other stones is refused, one with too little basalt is told
+/// what it holds and keeps it all, and one with enough pays and keeps every other stone.
+#[test]
+fn fill_needs_basalt() {
+    let mut pack = Pack::default();
     let stone = |mineral: Mineral| Stuff::Mineral(mineral);
     for rare in [Mineral::Corundum, Mineral::Quartz, Mineral::Flint] {
         pack.add_stack(stone(rare), rare.material(), 30);
     }
-    assert_eq!(lacking(&pack, 16).as_deref(), Some(none));
+    assert!(lacking(&pack, 4.0).is_some_and(|line| line.starts_with("No basalt")));
     pack.add_stack(stone(Mineral::Basalt), Mineral::Basalt.material(), 19);
-    let short = "Not enough basalt. This fill takes 20, the pack holds 19.";
-    assert_eq!(lacking(&pack, 20).as_deref(), Some(short));
-    assert!(!pay(&mut pack, 20));
+    let short = lacking(&pack, 5.0).expect("19 units of basalt weigh under 5 kg");
+    assert!(
+        short.starts_with("Not enough basalt. This fill takes 5 kg"),
+        "{short}"
+    );
+    assert!(short.contains("the pack holds 4.75 kg"), "{short}");
+    assert!(!pay(&mut pack, 5.0));
     assert_eq!(pack.count_of(&stone(Mineral::Basalt)), 19);
-    assert!(pay(&mut pack, 16));
+    assert!(pay(&mut pack, 4.0));
     let kept = [
         Mineral::Basalt,
         Mineral::Corundum,
@@ -154,14 +172,4 @@ fn fill_needs_material() {
         Mineral::Flint,
     ];
     assert_eq!(kept.map(|m| pack.count_of(&stone(m))), [3, 30, 30, 30]);
-}
-
-/// A shaped dig spills ore by the volume it removes against a freeform dig: one chunk for a block,
-/// more for a wide cut, none for a fill.
-#[test]
-fn ore_follows_the_volume_removed() {
-    assert_eq!(chunks(2, 0, 0.85), 0);
-    assert_eq!(chunks(2, 8, 0.85), 1);
-    assert_eq!(chunks(2, 80, 0.85), 4);
-    assert_eq!(chunks(1, 80, 0.6), 6);
 }

@@ -9,7 +9,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::dig::dig_power;
+use super::dig::reach;
 use super::tier::Breaker;
 use crate::player::{BODY_LENGTH, BODY_RADIUS, Player};
 use crate::sim::PlayerId;
@@ -45,8 +45,8 @@ pub fn rises(face: f64, reach: f32, soles: Option<f64>) -> bool {
 /// face `deep` metres down, when the robot's soles stand `soles` metres from the centre of the
 /// planet: none for bare hands that dig up, see [`rises`], else `deep`.
 pub fn gated(deep: f32, pos: DVec3, breaker: Breaker, soles: Option<f64>) -> f32 {
-    let reach = dig_power(Breaker::Hands).0;
-    match breaker == Breaker::Hands && rises(pos.length(), reach, soles) {
+    let hand = reach(Breaker::Hands);
+    match breaker == Breaker::Hands && rises(pos.length(), hand, soles) {
         true => 0.0,
         false => deep,
     }

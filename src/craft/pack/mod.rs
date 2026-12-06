@@ -66,9 +66,10 @@ pub use lend::{Lent, Out};
 pub use load::{Burden, capacity, pace};
 pub use notice::Notice;
 pub(crate) use notice::{fade, fading};
+pub use pick::bite::rubble;
 #[cfg(test)]
 pub(crate) use pick::limit;
-pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode, ore};
+pub use pick::{Forage, Foraged, HarvestTarget, Hewn, Knock, Knocked, mode};
 pub(crate) use pick::{
     chop::handle_chop, crack, debris, dig::handle_dig, hold::gather, jolt, picking, split::split,
     tier,

@@ -1,12 +1,18 @@
-//! Tests of what a block or a level cut costs and gives: the blows of the hardest stone it removes,
-//! and the stone of each cell it removes, not the stone of the point struck for all.
+//! Tests of what a cut takes: the energy every cell a block or a level cut removes takes to break,
+//! each by its own stone, so a cut through soil takes little, a cut through stone much more, and a
+//! cut with a sheet of hard stone in it more than the same cut of one soft stone; and the solid share
+//! of the half metre a freeform pit opens.
 
 use bevy::prelude::*;
 
+use super::super::bite::fracture;
 use super::Target;
-use super::survey::{Sample, Survey, chunks, heaps, survey};
+use super::pit::solid_share;
+use super::survey::{Sample, Survey, survey};
 use super::tests::{flat, region};
+use crate::audio::Outer;
 use crate::craft::matter::Mineral;
+use crate::world::vox::tune::CELL;
 
 /// Returns a probe of flat basalt at sea level with one sheet of `ore` in it, at `x` 64.
 fn veined(ore: Mineral) -> impl Fn(IVec3) -> Sample {
@@ -16,67 +22,72 @@ fn veined(ore: Mineral) -> impl Fn(IVec3) -> Sample {
     }
 }
 
-/// A cut takes the blows of the hardest stone it removes, as a face of that stone takes them: soil
-/// alone two by hand, basalt under it three, one with a copper pick, corundum four with a siderite
-/// pick, and open air none. A level cut of basalt with a sheet of corundum in it takes the four of
-/// the corundum, where the basalt alone takes one.
+/// Returns the joules one cell takes where a blow meets `outer` over `stone`.
+fn cell(outer: Outer, stone: Mineral) -> f32 {
+    CELL.powi(3) * fracture(outer, stone)
+}
+
+/// Returns how near `a` is to `b`: within a ten-thousandth of it.
+fn near(a: f32, b: f32) -> bool {
+    (a - b).abs() <= b.abs() * 1e-4
+}
+
+/// A block takes the work of each cell it removes: its top layer of soil as soil, the stone under
+/// it as stone, open air nothing.
 #[test]
-fn a_cut_takes_the_blows_of_its_hardest_stone() {
+fn a_block_takes_the_work_of_every_cell() {
     let block = |y: i32, stone: Mineral, tier: u8| {
         let target = Target {
             key: region(),
             at: IVec3::new(64, y, 64),
         };
         let found: Survey = survey(target.block_cells(), flat(stone), tier);
-        (found.blows, found.refusal)
+        (found.work, found.refusal)
     };
-    assert_eq!(block(-1, Mineral::Basalt, 0), (2, None));
-    assert_eq!(block(-2, Mineral::Basalt, 0), (3, None));
-    assert_eq!(block(-2, Mineral::Basalt, 2), (1, None));
-    assert_eq!(block(-4, Mineral::Corundum, 3), (4, None));
-    assert_eq!(block(-4, Mineral::Copper, 1), (2, None));
-    assert_eq!(block(0, Mineral::Corundum, 0), (0, None));
+    let soil = block(-1, Mineral::Basalt, 0);
+    assert!(
+        near(soil.0, 4.0 * cell(Outer::Soil, Mineral::Basalt)),
+        "{soil:?}"
+    );
+    let stone = block(-4, Mineral::Basalt, 1);
+    assert!(
+        near(stone.0, 8.0 * cell(Outer::Stone, Mineral::Basalt)),
+        "{stone:?}"
+    );
+    assert!(stone.0 > 10.0 * soil.0);
+    assert_eq!(block(0, Mineral::Corundum, 0), (0.0, None));
+}
+
+/// A level cut of basalt with a sheet of corundum takes the work of each corundum cell under the
+/// soil, 18 of them, over what the same cut of basalt alone takes.
+#[test]
+fn a_level_cut_takes_the_work_of_each_stone() {
     let level = Target {
         key: region(),
         at: IVec3::new(64, -4, 64),
     };
     let plain = survey(level.level_cells(), flat(Mineral::Basalt), 3);
     let mixed = survey(level.level_cells(), veined(Mineral::Corundum), 3);
-    assert_eq!((plain.blows, mixed.blows), (1, 4));
-    assert_eq!((plain.removed, mixed.refusal), (128, None));
+    assert_eq!(
+        (plain.removed, mixed.removed, mixed.refusal),
+        (128, 128, None)
+    );
+    let harder = cell(Outer::Crystal, Mineral::Corundum) - cell(Outer::Stone, Mineral::Basalt);
+    assert!(
+        near(mixed.work - plain.work, 18.0 * harder),
+        "{} {}",
+        mixed.work,
+        plain.work
+    );
 }
 
-/// A cut gives each cell its own stone: a level cut of basalt with one column of copper in it
-/// spills both, the copper by its own cells and not the stone of the point struck for all, and no
-/// more chunks in all than the same cut of one stone.
+/// A pit counts the solid share of the half metre around its point: half at the ground or above,
+/// all of it from a quarter of a metre down.
 #[test]
-fn a_cut_spills_the_stone_of_each_cell() {
-    let level = Target {
-        key: region(),
-        at: IVec3::new(64, -4, 64),
-    };
-    let found = survey(level.level_cells(), veined(Mineral::Copper), 1);
-    let cells = |mineral: Mineral| {
-        found
-            .stones
-            .iter()
-            .find(|(m, _)| *m == mineral)
-            .map(|s| s.1)
-    };
-    let (copper, basalt) = (
-        cells(Mineral::Copper).unwrap(),
-        cells(Mineral::Basalt).unwrap(),
-    );
-    assert_eq!((copper + basalt, found.stones.len()), (found.removed, 2));
-    assert_eq!((copper, basalt), (24, 104));
-    let spilled = heaps(2, 0.85, &found.stones);
-    let total: u16 = spilled.iter().map(|(_, count)| count).sum();
-    assert_eq!(total, chunks(2, found.removed, 0.85));
-    assert_eq!(spilled[0], (Mineral::Copper, chunks(2, copper, 0.85)));
-    assert_eq!(spilled[1].0, Mineral::Basalt);
-    assert!(heaps(2, 0.85, &[]).is_empty());
-    assert_eq!(
-        heaps(2, 0.85, &[(Mineral::Copper, 8)]),
-        [(Mineral::Copper, 1)]
-    );
+fn a_pit_counts_its_solid_share() {
+    assert_eq!(solid_share(-1.0), 0.5);
+    assert_eq!(solid_share(0.0), 0.5);
+    assert_eq!(solid_share(0.125), 0.75);
+    assert_eq!(solid_share(0.25), 1.0);
+    assert_eq!(solid_share(4.0), 1.0);
 }

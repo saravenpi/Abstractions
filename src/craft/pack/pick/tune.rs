@@ -1,5 +1,6 @@
 //! Tuning constants of how breaking stone and ground feels: the cracks, the hit-stop, the kick of
-//! the camera, the debris and the sparks.
+//! the camera, the debris and the sparks; and of what one blow on the ground removes: the energy a
+//! cubic metre of soil or stone takes to break.
 
 /// Depth under the first ground above which a dig is in soil, in metres: deeper, it is stone.
 pub const SOIL_DEPTH: f32 = 0.6;
@@ -48,3 +49,45 @@ pub const DIRT: [f32; 3] = [0.28, 0.22, 0.16];
 /// Half the side of the crack drawn on what is struck, in metres, and how far it stands off the
 /// surface toward the eye.
 pub const CRACK_SIZE: (f32, f32) = (0.3, 0.02);
+
+/// How far into the ground a blow reads the stone it breaks, in metres, for a pick or a hammer, any
+/// other tool and bare hands: under the soil it reads the stone that far down.
+pub const REACH: (f32, f32, f32) = (0.85, 0.60, 0.48);
+
+/// Compressive strength of a stone over its tensile strength, unitless. Brittle rock is about ten
+/// times stronger in compression than in tension; the game keeps the tensile strength of each stone
+/// in [`crate::craft::matter::Material::strength`]. Check against basalt: 25 MPa in tension gives
+/// 250 MPa in compression, inside the 100 to 350 MPa that Attewell and Farmer give for basalt
+/// (https://www.geoengineer.org/education/laboratory-testing/unconfined-compression-test).
+pub const COMPRESSIVE_PER_TENSILE: f32 = 10.0;
+
+/// Share of the compressive strength of intact stone that the rock mass a pick works on keeps,
+/// unitless. A blow breaks the rock along the joints it already has, so it needs the strength of the
+/// rock mass, not of a sound sample: the generalised Hoek-Brown criterion gives it as s^a times the
+/// intact strength, with s = exp((GSI - 100) / 9) and a = 1/2 + (exp(-GSI / 15) - exp(-20 / 3)) / 6
+/// (Hoek, Carranza-Torres and Corkum 2002,
+/// https://www.rocscience.com/assets/resources/learning/hoek/Hoek-Brown-Failure-Criterion-2002.pdf).
+/// A blocky, weathered rock mass near the surface, GSI 25, keeps about 0.012. The energy one cubic
+/// metre takes to break is then that strength: the specific energy of breaking rock tends to its
+/// compressive strength (Teale 1965, https://doi.org/10.1016/0148-9062(65)90022-7).
+pub const ROCK_MASS: f32 = 0.012;
+
+/// Energy a blow spends on each cubic metre of firm soil it loosens, in joules per cubic metre. A
+/// worker with a pick and a shovel moves about 3 to 9 cubic metres of soil a day (ILO ASIST
+/// productivity norms, https://webapps.ilo.org/public/spanish/employment/recon/eiip/download/tasas.pdf):
+/// some 3,000 blows of about 80 J for 4 cubic metres, about 50 kJ per cubic metre, two litres a blow.
+pub const SOIL_ENERGY: f32 = 5.0e4;
+
+/// Density of the loose soil a blow throws out, in kilograms per cubic metre.
+pub const SOIL_DENSITY: f32 = 1600.0;
+
+/// How much more of its energy a blow puts into the ground for each tier its pick stands above what
+/// the stone needs, unitless: a harder edge goes in and glances off less.
+pub const EDGE_GAIN: f32 = 0.5;
+
+/// Pits whose work is kept at once: the oldest is forgotten past it.
+pub const PITS: usize = 64;
+
+/// Radius of the sphere that carves a pit, in quarter lattice cells: half a cell, so one lattice
+/// point turns to air and its neighbours stay solid.
+pub const PIT_Q4: u16 = 2;

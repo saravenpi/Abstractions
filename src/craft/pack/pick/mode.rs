@@ -1,9 +1,9 @@
-//! The modes of a dig with a pick or a hammer. Freeform carves round holes, as bare hands do. Block
-//! takes out the 1 m block behind the face struck, on a grid, for clean floors, walls, stairs and
-//! rooms. Level sets the ground to one height: the first blow locks the height aimed at, and each
-//! later blow carves what stands above it and fills what lies under it with stone from the pack. One
-//! key steps through the modes; the wheel stays with the hotbar. A block or a level cut takes the
-//! blows of the hardest stone it removes and gives each cell its own stone, see [`Gauge`].
+//! The modes of a dig with a pick or a hammer. Freeform opens the pit nearest the blow, as bare
+//! hands do. Block takes out the 1 m block behind the face struck, on a grid, for clean floors,
+//! walls, stairs and rooms. Level sets the ground to one height: the first blow locks the height
+//! aimed at, and each later blow carves what stands above it and fills what lies under it with
+//! stone from the pack. One key steps through the modes; the wheel stays with the hotbar. A block
+//! or a level cut takes the work of every cell it removes, each by its own stone, see [`Gauge`].
 //!
 //! [`Digging`] is a resource beside [`Held`] and not a field of it: the held tool is written again
 //! from the pack each time the pack changes, and bare hands hold nothing a mode could live on.
@@ -11,6 +11,7 @@
 mod fill;
 mod gauge;
 mod ghost;
+mod pit;
 mod shape;
 mod sight;
 mod survey;
@@ -27,7 +28,8 @@ mod tests_shown;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-pub(crate) use self::gauge::Gauge;
+pub(crate) use self::gauge::{Gauge, Work};
+pub use self::pit::{Dent, pit};
 pub(crate) use self::shape::Shaping;
 pub(super) use self::shape::thud;
 pub use self::target::{Target, block_target, level_height, level_target};

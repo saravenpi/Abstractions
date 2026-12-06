@@ -6,7 +6,7 @@ use bevy::math::DVec3;
 
 use super::{Ground, Thing, lying};
 use crate::craft::matter::{Mineral, Stuff};
-use crate::craft::pack::{Pack, ore};
+use crate::craft::pack::{Pack, rubble};
 use crate::craft::stage::earth;
 use crate::universe::BodyId;
 
@@ -14,8 +14,8 @@ use crate::universe::BodyId;
 /// pack gets nothing until the robot takes it.
 #[test]
 fn ore_laid_as_heap() {
-    let stack = ore(Mineral::Copper, 2);
     let unit = Stuff::Mineral(Mineral::Copper).unit_mass();
+    let stack = rubble(Mineral::Copper, 2.0 * unit);
     assert_eq!(stack.stuff, Stuff::Mineral(Mineral::Copper));
     assert!((stack.mass - 2.0 * unit).abs() < 1e-6);
     let (mut ground, mut pack) = (Ground::default(), Pack::default());

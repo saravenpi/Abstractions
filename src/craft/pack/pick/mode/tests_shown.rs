@@ -33,5 +33,5 @@ fn a_screen_takes_the_aim_and_keeps_the_lock() {
 /// A fill names the stone it took and how much of it.
 #[test]
 fn a_fill_says_what_it_took() {
-    assert_eq!(fill_words(16), "Filled with 16 basalt");
+    assert_eq!(fill_words(375.0), "Filled with 375 kg of basalt");
 }

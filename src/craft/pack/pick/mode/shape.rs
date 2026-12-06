@@ -1,23 +1,23 @@
-//! The block and level digs themselves: the blow that broke the face removes the aimed block, or
-//! levels the aimed column at the locked height, as one voxel op whatever the depth. The dig is
-//! refused with its reason when a cell is past the gate of the pick, when the pack has too little
-//! stone for the fill, or where no region may stand.
+//! The block and level digs themselves: the blow that opened the pit removes the aimed block, or
+//! levels the aimed column at the locked height, as one voxel op whatever the depth. Each blow before
+//! it spilled the rubble it broke off, so the cut spills nothing more. The dig is refused with its
+//! reason when a cell is past the gate of the pick, when the pack has too little stone for the
+//! fill, or where no region may stand.
 
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::super::dig::{dig_clods, dig_power, dug_mineral, reject_dig};
+use super::super::dig::{dig_clods, dug_mineral, reject_dig};
 use super::super::limit::{SEAM_WORDS, SHARED_WORDS, fill_words};
-use super::super::tier::{breaker, tool_tier};
+use super::super::striker;
+use super::super::tier::tool_tier;
 use super::super::tunnel::{shape, sunk};
-use super::super::{ore, striker};
-use super::survey::{Probe, Survey, heaps};
+use super::survey::Probe;
 use super::{DigMode, Digging, fill};
 use crate::audio::{Body, Impact, Outer};
 use crate::craft::Pack;
 use crate::craft::build::Place;
-use crate::craft::ground::Spill;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Notice;
 use crate::craft::wield::Held;
@@ -51,20 +51,8 @@ enum Outcome {
     Nothing,
     /// It may not be made, for this reason.
     Refused(String),
-    /// It writes this op into this region, removes the cells of this survey and costs so many
-    /// units of stone.
-    Dig((BodyId, RegionKey), Op, Survey, u16),
-}
-
-/// Returns the heaps a shaped dig with `held` that removed the cells `found` spills at `at`: each
-/// stone it cut by the cells of it, and none when it removes no ground.
-fn spilled(held: &Held, found: &Survey, at: Vec3) -> impl Iterator<Item = Spill> + use<> {
-    let (depth, want) = dig_power(breaker(held));
-    let stacks = heaps(want, depth, &found.stones).into_iter();
-    stacks.map(move |(mineral, count)| Spill {
-        at,
-        stack: ore(mineral, count),
-    })
+    /// It writes this op into this region and costs so many kilograms of basalt.
+    Dig((BodyId, RegionKey), Op, f32),
 }
 
 /// Returns the sound of a blow of `tool` with `joules` on ground of `mineral` at `at`.
@@ -84,6 +72,11 @@ pub(in super::super) fn thud(at: Vec3, mineral: Mineral, (tool, joules): (Body, 
 }
 
 impl Shaping<'_> {
+    /// Returns the living regions, which say where dug ground is air.
+    pub(in super::super) fn lit(&self) -> Option<&Lit> {
+        self.lit.as_deref()
+    }
+
     /// Returns true when `held` digs freeform: the shaped digs are not asked.
     pub(in super::super) fn free(&self, held: &Held) -> bool {
         self.digging.of(held) == DigMode::Free
@@ -114,32 +107,32 @@ impl Shaping<'_> {
             last,
         };
         let found = probe.found(mode, &target, tool_tier(held));
-        let cost = fill::units(found.filled);
+        let cost = fill::mass(found.filled);
         let lacking = || fill::lacking(&self.pack, cost);
         match found.refusal.clone().or_else(lacking) {
             Some(line) => Outcome::Refused(line),
             None if found.removed + found.filled == 0 => Outcome::Nothing,
-            None => Outcome::Dig(place, op, found, cost),
+            None => Outcome::Dig(place, op, cost),
         }
     }
 
-    /// Takes the `cost` units of basalt of a fill from the pack and says what it took, so the
+    /// Takes the `cost` kilograms of basalt of a fill from the pack and says what it took, so the
     /// player sees the stone go.
-    fn pay(&mut self, cost: u16) {
-        let paid = cost > 0 && fill::pay(&mut self.pack, cost);
+    fn pay(&mut self, cost: f32) {
+        let paid = cost > 0.0 && fill::pay(&mut self.pack, cost);
         if let Some(toasts) = self.toasts.as_mut().filter(|_| paid) {
             toasts.write(Toast::note(Icon::Pack, fill_words(cost)));
         }
     }
 
     /// Digs the block or levels the column the blow at `at` broke into: refuses it with the reason
-    /// when it may not be made, else writes its op, takes the basalt of the fill from the pack, says
-    /// what it took and spills the stone of each cell removed, a heap for each stone.
+    /// when it may not be made, else writes its op, takes the basalt of the fill from the pack and
+    /// says what it took.
     pub(in super::super) fn dig(
         &mut self,
         at: Vec3,
         (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
-        (spills, digs, vox): (&mut MessageWriter<Spill>, &Digs, Option<&mut Vox>),
+        (digs, vox): (&Digs, Option<&mut Vox>),
         (sounds, flings, notice): (
             &mut MessageWriter<Impact>,
             &mut MessageWriter<Fling>,
@@ -154,23 +147,21 @@ impl Shaping<'_> {
             let why = (mineral, SHARED_WORDS.to_string());
             return reject_dig(at, why, blow, sounds, notice);
         };
-        let (place, op, found, cost) =
-            match self.plan(pos, (globe, location.body, held), (digs, &*vox)) {
-                Outcome::Dig(place, op, found, cost) => (place, op, found, cost),
-                Outcome::Refused(line) => {
-                    return reject_dig(at, (mineral, line), blow, sounds, notice);
-                }
-                Outcome::Locked => {
-                    sounds.write(thud(at, mineral, blow));
-                    return;
-                }
-                Outcome::Nothing => return,
-            };
+        let (place, op, cost) = match self.plan(pos, (globe, location.body, held), (digs, &*vox)) {
+            Outcome::Dig(place, op, cost) => (place, op, cost),
+            Outcome::Refused(line) => {
+                return reject_dig(at, (mineral, line), blow, sounds, notice);
+            }
+            Outcome::Locked => {
+                sounds.write(thud(at, mineral, blow));
+                return;
+            }
+            Outcome::Nothing => return,
+        };
         if shape(globe, place, op, vox, digs).is_none() {
             return reject_dig(at, (mineral, SEAM_WORDS.to_string()), blow, sounds, notice);
         }
         self.pay(cost);
-        spills.write_batch(spilled(held, &found, at));
         sounds.write(thud(at, mineral, blow));
         flings.write_batch(dig_clods(mineral, at, up(anchor, at)));
     }

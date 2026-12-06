@@ -24,7 +24,8 @@ pub const FALLOFF: i32 = 4;
 /// Cells past a brick the mesher reads: two neighbouring regions agree on every point this close to an op.
 pub const PAD: i32 = 2;
 
-/// Metres under the original ground past which a freeform dig starts a region.
+/// Metres under the original ground past which a face counts as dug, and past which no dig beside a
+/// cave mouth may go.
 pub const START_DEPTH: f32 = 1.5;
 
 /// Metres the skirt of a region hangs under its seam.
@@ -33,7 +34,8 @@ pub const SKIRT: f32 = 0.25;
 /// Brick columns, 8 m each, kept clear of a cube face edge: no region reaches into them.
 pub const EDGE_COLUMNS: i64 = 1;
 
-/// Radius of a freeform carve over the depth the stroke digs, a ratio.
+/// Radius of the hole the depth gate of bare hands counts a freeform dig to cut, over its reach, a
+/// ratio.
 pub const FREE_REACH: f32 = 1.25;
 
 /// Weight that pulls a vertex toward the mean of its crossings, against their planes.

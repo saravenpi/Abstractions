@@ -6,11 +6,13 @@
 //! up.
 
 mod aim;
+pub mod bite;
 pub(crate) mod chop;
 pub(crate) mod crack;
 pub(crate) mod debris;
 pub(crate) mod dig;
 pub(crate) mod hold;
+pub mod hollow;
 pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
@@ -21,6 +23,8 @@ pub mod tier;
 pub mod tune;
 mod tunnel;
 
+#[cfg(test)]
+mod tests_bite;
 #[cfg(test)]
 mod tests_feel;
 #[cfg(test)]
@@ -104,9 +108,10 @@ pub struct Hewn {
     pub broke: bool,
 }
 
-/// Registers the cracks of what is struck and the modes of a dig.
+/// Registers the cracks of what is struck, the work on the pits and the modes of a dig.
 pub(crate) fn picking(app: &mut App) {
     crack::plugin(app);
+    hollow::plugin(app);
     mode::plugin(app);
 }
 
@@ -144,16 +149,6 @@ pub(super) fn quarry(rock: Option<Rock>, scale: f32, taken: &mut Taken) -> Optio
             mass,
         },
     ))
-}
-
-/// Returns the ore a dig breaks loose: `chunks` units of `mineral`, the heap the ground lays.
-pub fn ore(mineral: Mineral, chunks: u16) -> Stack {
-    let stuff = Stuff::Mineral(mineral);
-    Stack {
-        stuff,
-        material: mineral.material(),
-        mass: f32::from(chunks) * stuff.unit_mass(),
-    }
 }
 
 /// Returns the head that struck a rock and the energy of its blow on a world of `place`: the head

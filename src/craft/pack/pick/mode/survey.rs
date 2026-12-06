@@ -1,41 +1,38 @@
-//! What a shaped dig would do, read before it is made: how many cells of ground it removes and of
-//! which stone, how many cells of air it fills, the blows its hardest cell takes and the first cell
-//! the pick may not remove. The depth and tier gate of a freeform dig holds for every cell removed,
-//! so no block or level dig goes past it sideways, and the dig pays the blows of the hardest stone
-//! it cuts and gives each cell its own stone.
+//! What a shaped dig would do, read before it is made: how many cells of ground it removes, how
+//! many cells of air it fills, the work its cells take to break and the first cell the pick may not
+//! remove. The depth and tier gate of a freeform dig holds for every cell removed, so no block or
+//! level dig goes past it sideways, and the dig takes the work of every cell it cuts, each by its
+//! own stone.
 
 use std::cell::Cell;
-use std::f32::consts::PI;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::super::crack::{blows_to_break, mohs, outer_of};
+use super::super::bite::{fracture, meets};
 use super::super::dig::dug_mineral;
 use super::super::limit::refusal;
 use super::super::tier::mineral_tier;
-use super::super::tune::SOIL_DEPTH;
 use super::{DigMode, Target};
-use crate::audio::Outer;
 use crate::craft::matter::Mineral;
 use crate::universe::BodyId;
 use crate::world::Globe;
 use crate::world::digs::Digs;
 use crate::world::globe::Grain;
-use crate::world::vox::tune::{CELL, FREE_REACH};
+use crate::world::vox::tune::CELL;
 use crate::world::vox::{Lit, RegionKey, Vox, locate, point};
 
-/// One lattice cell as a shaped dig meets it.
+/// One lattice cell or point as a dig meets it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sample {
-    /// Metres its middle lies under the ground before anyone dug it: negative above it.
+    /// Metres it lies under the ground before anyone dug it: negative above it.
     pub depth: f32,
     /// The stone it is made of, or nothing for air: nothing to remove, something to fill.
     pub stone: Option<Mineral>,
 }
 
 /// What a shaped dig would do.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Survey {
     /// Cells of ground it removes.
     pub removed: u32,
@@ -43,30 +40,18 @@ pub struct Survey {
     pub filled: u32,
     /// Why a pick of the tier may not remove one of the cells, when it may not.
     pub refusal: Option<String>,
-    /// Blows the hardest cell it removes takes with the pick: none when it removes nothing.
-    pub blows: u8,
-    /// The cells it removes, counted by their stone, in the order met.
-    pub stones: Vec<(Mineral, u32)>,
+    /// Energy the cells it removes take to break, in joules: none when it removes nothing.
+    pub work: f32,
 }
 
 impl Survey {
     /// Counts one cell of `stone` whose middle lies `depth` metres down as removed with a pick of
-    /// `tier`: its stone, the blows it takes, as a face of the ground takes them, and the refusal
-    /// of the pick when it may not remove it.
+    /// `tier`: the energy its volume takes to break, as soil or as stone, and the refusal of the
+    /// pick when it may not remove it.
     fn take(&mut self, (depth, stone): (f32, Mineral), tier: u8) {
         self.removed += 1;
-        match self.stones.iter_mut().find(|(known, _)| *known == stone) {
-            Some((_, cells)) => *cells += 1,
-            None => self.stones.push((stone, 1)),
-        }
-        let need = mineral_tier(stone);
-        let outer = match depth < SOIL_DEPTH {
-            true => Outer::Soil,
-            false => outer_of(stone),
-        };
-        let blows = blows_to_break(mohs(outer, stone), tier.saturating_sub(need));
-        self.blows = self.blows.max(blows);
-        let refused = || refusal(depth, tier, need);
+        self.work += CELL.powi(3) * fracture(meets(depth, stone), stone);
+        let refused = || refusal(depth, tier, mineral_tier(stone));
         self.refusal = self.refusal.take().or_else(refused);
     }
 }
@@ -88,40 +73,6 @@ pub fn survey(
         }
     }
     found
-}
-
-/// Returns the chunks of ore a shaped dig that removes `removed` cells spills, when a freeform dig
-/// of `depth` metres spills `want`: as many for the same volume, and one at least for any ground
-/// removed.
-pub fn chunks(want: u16, removed: u32, depth: f32) -> u16 {
-    if removed == 0 {
-        return 0;
-    }
-    let free = 4.0 / 3.0 * PI * (depth * FREE_REACH).powi(3);
-    let volume = removed as f32 * CELL.powi(3);
-    ((f32::from(want) * volume / free).round() as u16).max(1)
-}
-
-/// Returns the heaps a shaped dig that removed the cells `stones`, counted by their stone, spills
-/// when a freeform dig of `depth` metres spills `want`: each stone by the cells of it removed, the
-/// stone of the fewest cells first, and as many chunks in all as [`chunks`] gives the whole cut, so
-/// the stone of the most cells takes what is left.
-pub fn heaps(want: u16, depth: f32, stones: &[(Mineral, u32)]) -> Vec<(Mineral, u16)> {
-    let removed = stones.iter().map(|(_, cells)| cells).sum();
-    let mut left = chunks(want, removed, depth);
-    let mut sorted = stones.to_vec();
-    sorted.sort_by_key(|(_, cells)| *cells);
-    let last = sorted.len().saturating_sub(1);
-    let share = |(n, (mineral, cells)): (usize, (Mineral, u32))| {
-        let count = match n == last {
-            true => left,
-            false => chunks(want, cells, depth).min(left),
-        };
-        left -= count;
-        (mineral, count)
-    };
-    let given = sorted.into_iter().enumerate().map(share);
-    given.filter(|(_, count)| *count > 0).collect()
 }
 
 /// Reads the cells of the lattice of one region for a survey: the ground the planet gave, the
@@ -156,12 +107,22 @@ impl Probe<'_> {
         (first, crater)
     }
 
-    /// Returns the cell whose low corner is lattice point `at`, read at its middle. Inside the
-    /// footprint of a dug region the region says whether it is air, and a region not yet alive counts
-    /// as ground; elsewhere the height of the ground and its craters say it.
+    /// Returns the cell whose low corner is lattice point `at`, read at its middle.
     pub fn cell(&self, at: IVec3) -> Sample {
+        self.read(at, Vec3::splat(0.5))
+    }
+
+    /// Returns the ground at lattice point `at` itself.
+    pub fn point(&self, at: IVec3) -> Sample {
+        self.read(at, Vec3::ZERO)
+    }
+
+    /// Returns the ground `off` cells past lattice point `at`. Inside the footprint of a dug region
+    /// the region says whether it is air, and a region not yet alive counts as ground; elsewhere the
+    /// height of the ground and its craters say it.
+    fn read(&self, at: IVec3, off: Vec3) -> Sample {
         let scale = (self.globe.leaf_level(), self.globe.radius());
-        let pos = point(self.place.1, scale, at.as_vec3() + Vec3::splat(0.5));
+        let pos = point(self.place.1, scale, at.as_vec3() + off);
         let (first, crater) = self.ground(at.xz(), pos);
         let depth = (first - pos.length()) as f32;
         let (key, local) = locate(pos, scale);

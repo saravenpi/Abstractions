@@ -165,7 +165,7 @@ pub(super) fn tunnel(
 
 /// Returns true when the ground over `node` is too thin for it: its roof had to come down under
 /// [`LOW_ROOF`], or still breaks into the ceiling clearance under the ground over its width.
-fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
+pub(super) fn thin(view: &Terrain, portal: &CavePortal, node: SpineNode) -> bool {
     let at = Vec2::new(node.pos.x, node.pos.z);
     let surf = ground_over(view, portal.entry_xz, at, node.rx);
     node.ry < LOW_ROOF || node.pos.y + node.ry > surf - CEILING_CLEARANCE + 0.05

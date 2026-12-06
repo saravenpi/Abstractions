@@ -23,13 +23,7 @@ use crate::world::globe::Face;
 
 /// Returns a wave `radius` metres out from `centre` in the frame `spot`, which dies 40 m out.
 fn wave(spot: Spot, centre: Vec2, radius: f32) -> Wave {
-    Wave {
-        spot,
-        centre,
-        radius,
-        reach: 40.0,
-        struck: false,
-    }
+    Wave::low(spot, centre, (radius, 40.0), false)
 }
 
 /// Returns the height of a made-up ground that slopes and rolls, over `(x, z)`.

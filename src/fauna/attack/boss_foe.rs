@@ -86,7 +86,8 @@ pub(super) fn growl(ctx: &mut BossCtx, beast: &Beast, species: &Species, rung: R
 
 /// Returns true when an animal `length` metres long reaches a robot `dist` metres off along the
 /// ground with `special`: a stomp and a quake when the ring of dust gets there, a charge within a run,
-/// a spit within the range of its spit, a roar within its cone and a pounce within its leap.
+/// a spit within the range of its spit, a roar within its cone and a pounce within its leap; a crush,
+/// a kick and a rift within the band of their kit (see [`BossSpecial::gauge`]).
 pub fn reaches(special: BossSpecial, dist: f32, length: f32) -> bool {
     match special {
         BossSpecial::Stomp | BossSpecial::Quake => dist <= WAVE_REACH * length,
@@ -94,6 +95,9 @@ pub fn reaches(special: BossSpecial, dist: f32, length: f32) -> bool {
         BossSpecial::Spit => dist <= SPIT_NEAR * range(length),
         BossSpecial::Roar => dist <= ROAR_REACH.0 * length,
         BossSpecial::Pounce => dist <= POUNCE_FAR * length,
+        BossSpecial::Crush | BossSpecial::Kick | BossSpecial::Rift => {
+            dist <= special.gauge().band.1 * length
+        }
     }
 }
 

@@ -45,6 +45,7 @@ pub use asks::{Intents, SLING};
 pub use camera::Lock;
 pub use controller::Motion;
 pub use floor::Floor;
+pub(crate) use intent::JUMP_SPEED;
 pub use interact::{
     Aimable, Aimed, Interact, Interacting, Offer, PRIMARY, SECONDARY, Secondary, Verb, hand,
     interacting,

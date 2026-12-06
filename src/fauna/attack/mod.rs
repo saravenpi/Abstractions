@@ -8,9 +8,12 @@
 //! [`brace`]) and send a [`crate::avatar::blow::Blow`] when it lands ([`pounce`], [`land`]). A blow
 //! lands only where the part that strikes, as it is drawn, touches the robot ([`touch`]), and an
 //! animal goes for what its drawn body reaches ([`span`]). The largest animal of a planet strings its
-//! attacks into combos ([`boss_plan`]) and adds six of its own ([`boss`]): a stomp, a charge, a
-//! spit, a roar ([`boss_roar`]), a quake ([`boss_quake`]) and a pounce ([`boss_pounce`]), each a
-//! gesture of its body with a wind-up, a strike and a rest ([`boss_special`]). A slam and a rear
+//! attacks into combos ([`boss_plan`]) and adds nine of its own ([`boss`]): a stomp of two slams, a
+//! charge that ends in a tail swing ([`boss_tail`]), a volley of spit ([`boss_volley`]), a roar
+//! ([`boss_roar`]), a quake ([`boss_quake`]), a pounce ([`boss_pounce`]), a crush ([`boss_crush`]), a
+//! kick ([`boss_kick`]) and a rift ([`boss_rift`]), each a gesture of its body with a wind-up, a strike
+//! and a rest ([`boss_special`], [`boss_pose`]). The kit of every move, its reach, its wait and the one
+//! answer that beats it, is one table ([`kit`]). A slam and a rear
 //! strike the disc of ground they shake ([`slam`], [`area`]), and a fast blow is swept along its way
 //! ([`trail`]). Each
 //! phase of every attack goes out as a [`crate::combat::Swing`]. Each harms only in its strike and only
@@ -27,17 +30,24 @@ mod boss_acts;
 mod boss_arc;
 mod boss_beat;
 mod boss_charge;
+mod boss_crush;
 mod boss_dust;
 mod boss_foe;
 mod boss_fx;
+mod boss_kick;
 mod boss_loot;
 mod boss_mind;
+mod boss_moves;
 mod boss_plan;
+mod boss_pose;
 mod boss_pounce;
 mod boss_quake;
+mod boss_rift;
 mod boss_roar;
 mod boss_special;
+mod boss_tail;
 mod boss_told;
+mod boss_volley;
 mod brace;
 mod brace_moves;
 mod carve;
@@ -50,6 +60,7 @@ mod gesture;
 mod harm;
 mod hold;
 mod kinds;
+pub mod kit;
 mod knock;
 mod land;
 mod limbs;
@@ -100,6 +111,12 @@ mod tests_fit;
 mod tests_flinch;
 #[cfg(test)]
 mod tests_harm;
+#[cfg(test)]
+mod tests_kit;
+#[cfg(test)]
+mod tests_kit_boss;
+#[cfg(test)]
+mod tests_kit_ring;
 #[cfg(test)]
 mod tests_knock;
 #[cfg(test)]
@@ -207,6 +224,8 @@ pub(super) fn plugin(app: &mut App) {
 fn phases(app: &mut App) {
     rest::plugin(app);
     downed::plugin(app);
+    boss_rift::plugin(app);
+    boss_fx::plugin(app);
     app.add_message::<crate::combat::Hit>()
         .add_message::<crate::combat::Evade>()
         .add_message::<crate::combat::Swing>()

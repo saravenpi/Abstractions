@@ -5,9 +5,12 @@
 //! punishes. The strike of a stomp is the fall of its reared front, the strike of a charge the run of
 //! [`CHARGE_RUN`] body lengths, and the rest of a charge is at least the time its feet take to stop it.
 
+use super::boss_crush;
+use super::boss_kick;
 use super::boss_mind::BossSpecial;
 use super::boss_pounce;
 use super::boss_quake;
+use super::boss_rift;
 use super::boss_roar;
 use super::fight::tune::{BIG_WIND, BOSS_REST, BOSS_WIND};
 use super::timing::wind;
@@ -56,5 +59,8 @@ pub fn spans(special: BossSpecial, species: &Species, gravity: f32) -> (f32, f32
         BossSpecial::Roar => boss_roar::spans((base, open)),
         BossSpecial::Quake => boss_quake::spans((length, g), (base, open)),
         BossSpecial::Pounce => boss_pounce::spans((length, g), (base, open)),
+        BossSpecial::Crush => boss_crush::spans((length, g), (base, open)),
+        BossSpecial::Kick => boss_kick::spans((base, open)),
+        BossSpecial::Rift => boss_rift::spans((base, open)),
     }
 }

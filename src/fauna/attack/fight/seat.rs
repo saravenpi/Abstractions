@@ -84,7 +84,10 @@ fn special(mind: Option<&BossMind>) -> Option<Swung> {
     let special = mind?.active?;
     Some(Swung {
         dash: special == BossSpecial::Charge,
-        ranged: matches!(special, BossSpecial::Spit | BossSpecial::Roar),
+        ranged: matches!(
+            special,
+            BossSpecial::Spit | BossSpecial::Roar | BossSpecial::Rift
+        ),
         ..Swung::default()
     })
 }

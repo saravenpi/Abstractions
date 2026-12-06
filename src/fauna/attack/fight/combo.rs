@@ -8,7 +8,7 @@
 //! player who stands too close for what follows, a pounce lands into a quake, and a tail spun round
 //! at a player behind is followed by a charge.
 
-use self::BossSpecial::{Charge, Pounce, Quake, Roar, Spit, Stomp};
+use self::BossSpecial::{Charge, Crush, Kick, Pounce, Quake, Rift, Roar, Spit, Stomp};
 use super::super::boss_mind::BossSpecial;
 use super::super::limbs::Broken;
 pub use super::combos::COMBOS;
@@ -52,9 +52,12 @@ pub struct Combo {
 
 impl Step {
     /// Returns true for the steps after which the animal rests long: its stomp, its charge, its
-    /// quake and its pounce.
+    /// quake, its pounce, its crush and its rift.
     pub fn big(self) -> bool {
-        matches!(self, Step::Special(Stomp | Charge | Quake | Pounce))
+        matches!(
+            self,
+            Step::Special(Stomp | Charge | Quake | Pounce | Crush | Rift)
+        )
     }
 
     /// Returns true when the body of `species`, its parts broken as `broken`, makes the step.
@@ -81,10 +84,10 @@ pub fn band(
     pick: impl Fn(f32, f32) -> Option<BossSpecial>,
 ) -> Option<Band> {
     Some(match pick(dist, length)? {
-        Stomp | Quake | Roar if behind => Band::Behind,
-        Stomp | Quake | Roar => Band::Near,
+        Stomp | Quake | Roar | Crush | Kick if behind => Band::Behind,
+        Stomp | Quake | Roar | Crush | Kick => Band::Near,
         Charge | Pounce => Band::Mid,
-        Spit => Band::Far,
+        Spit | Rift => Band::Far,
     })
 }
 

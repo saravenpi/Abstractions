@@ -94,13 +94,8 @@ fn disc(beast: &Beast, species: &Species, side: i8, height: &dyn Fn(Vec2) -> f32
 fn ring(s: &mut Slams, beast: &Beast, species: &Species, (disc, struck): (&Disc, bool)) {
     let pos = beast.spot.planet(disc.centre);
     let colour = ground_colour(&s.terrain, pos);
-    let wave = Wave {
-        spot: beast.spot,
-        centre: disc.centre.xz(),
-        radius: disc.radius,
-        reach: disc.radius + SLAM_RING * species.body.length,
-        struck,
-    };
+    let reach = disc.radius + SLAM_RING * species.body.length;
+    let wave = Wave::low(beast.spot, disc.centre.xz(), (disc.radius, reach), struck);
     if let (Some(meshes), Some(materials)) = (s.meshes.as_deref_mut(), s.materials.as_deref_mut()) {
         wave::spawn(&mut s.commands, (meshes, materials), wave, colour);
     }

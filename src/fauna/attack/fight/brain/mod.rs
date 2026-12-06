@@ -101,13 +101,14 @@ pub fn cover(mv: Move) -> Cover {
     }
 }
 
-/// Returns how a special of the largest animal goes: a spit and a roar are thrown like a light blow,
-/// a charge runs, and a stomp, a quake and a pounce throw the whole body.
+/// Returns how a special of the largest animal goes: a spit, a roar and a kick are thrown like a
+/// light blow, a charge runs, and a stomp, a quake, a pounce, a crush and a rift throw the whole body.
 pub fn special(special: BossSpecial) -> Class {
     match special {
-        BossSpecial::Spit | BossSpecial::Roar => Class::Light,
+        BossSpecial::Spit | BossSpecial::Roar | BossSpecial::Kick => Class::Light,
         BossSpecial::Charge => Class::Run,
         BossSpecial::Stomp | BossSpecial::Quake | BossSpecial::Pounce => Class::Big,
+        BossSpecial::Crush | BossSpecial::Rift => Class::Big,
     }
 }
 

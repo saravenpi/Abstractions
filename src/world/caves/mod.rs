@@ -5,6 +5,7 @@
 
 mod alcove;
 mod apron;
+mod band;
 mod branch;
 mod buf;
 mod build;
@@ -49,6 +50,8 @@ mod tests_keep;
 mod tests_kind;
 #[cfg(test)]
 mod tests_lights;
+#[cfg(test)]
+mod tests_lip;
 #[cfg(test)]
 mod tests_look;
 #[cfg(test)]

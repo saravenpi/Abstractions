@@ -9,6 +9,7 @@ use std::iter::once;
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
+use super::band::add_band;
 use super::branch::{Window, join};
 use super::buf::ShellBuf;
 use super::details::add_details;
@@ -17,8 +18,8 @@ use super::minerals::{Site, sites};
 use super::mouth::{Rim, throat, wall};
 use super::ore::{Ores, paint};
 use super::plan::CavePlan;
-use super::ring::{Grain, RING_SIDES};
-use super::tube::{Loop, Tube, close, quad, skin, sweep};
+use super::ring::Grain;
+use super::tube::{Loop, Tube, close, skin, sweep};
 
 /// Metres above the entrance of the point every triangle of the wall of a mouth faces.
 const FUNNEL: f32 = 4.0;
@@ -67,7 +68,8 @@ pub(super) fn rock_color(kind: CaveKind, pos: Vec3, seed: u64, sy: f32) -> [f32;
 }
 
 /// Closes the mouth of `plan`: the wall ring from the `rim` of the hole in the ground down to the
-/// throat, and the ramp, walls and brow from the throat to `first`, the first ring of the tunnel.
+/// throat, and the band of the ramp, walls and brow from the throat to `first`, the first ring of the
+/// tunnel, see [`add_band`].
 /// Every edge of the wall is shared with the ground at the rim, with the wall itself or with the
 /// tunnel at the throat, so nothing under the ground shows through the mouth. The wall welds the
 /// ends its triangles share.
@@ -89,10 +91,7 @@ fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Loop) {
         let tri = [a, b, c].map(|p| weld(buf, p));
         buf.tri(tri, over - (a + b + c) / 3.0);
     }
-    for s in 0..RING_SIDES {
-        let t = (s + 1) % RING_SIDES;
-        quad(buf, [ring[s], ring[t], first[s], first[t]], None);
-    }
+    add_band(buf, plan, rim, (&ring, first));
 }
 
 /// The tubes of a cave swept and joined: its main tube and its alcoves, skinned with the windows the

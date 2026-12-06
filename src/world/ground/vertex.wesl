@@ -1,6 +1,7 @@
 // The vertex stage of the ground material: the vertex stage of the standard material, line for line, so the
 // main pass puts every vertex where the depth prepass and the shadow passes put it, see `prepass.wesl`. On a
-// terrain mesh it hands on the shares of the ground materials and the share of the sky each vertex sees, and
+// stone it hands on where its pattern is read and its mark, see `stone.wesl`. On a terrain mesh it hands on
+// the shares of the ground materials and the share of the sky each vertex sees, and
 // on a mesh that morphs it moves, turns and tints each vertex toward the shape of its parent by the share its
 // tag holds. No mesh drawn with the ground material has a Bevy morph target.
 
@@ -22,6 +23,8 @@ fn vertex(
     @if(GROUND_PARENT) @location(10) parent_position: vec3<f32>,
     @if(GROUND_PARENT) @location(11) parent_normal: vec3<f32>,
     @if(GROUND_PARENT) @location(12) parent_colour: vec4<f32>,
+    @if(GROUND_STONE) @location(13) stone_at: vec3<f32>,
+    @if(GROUND_STONE) @location(14) stone: vec4<f32>,
 ) -> GroundOut {
     var out: GroundOut;
     var vertex = decompress_vertex(vertex_in, vertex_in.instance_index);
@@ -83,5 +86,9 @@ fn vertex(
     out.strata = strata;
 @if(GROUND_SHELTER)
     out.shelter = shelter;
+@if(GROUND_STONE)
+    out.stone_at = stone_at;
+@if(GROUND_STONE)
+    out.stone = stone;
     return out;
 }

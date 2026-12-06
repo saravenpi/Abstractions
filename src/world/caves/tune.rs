@@ -136,3 +136,7 @@ pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
 /// About 30 times what the cave light gives the rock around it, 6 cd/m2 seen by the eye opened for the
 /// dark as 160 were through the exposure of the day. Unit: candela per square metre.
 pub const GLOW_NITS: f32 = 160.0 * ADAPTED;
+
+/// Share of its mass a mineral node keeps under which it is drawn broken, its crystals snapped to stumps.
+/// Unit: none.
+pub const BROKEN_LEFT: f32 = 0.5;

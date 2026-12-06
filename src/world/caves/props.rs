@@ -1,14 +1,17 @@
-//! The shared cave materials: the glow of the flora, and one lit material per
-//! mineral for the crystal clusters and ore lumps of [`super::node`], in the colours of
-//! [`Mineral::linear`]. A crystal glows and an ore barely shows, and both keep their facets.
+//! The shared cave materials and meshes: the glow of the flora, one lit material per mineral for the
+//! crystal clusters and ore lumps of [`super::node`], in the colours of [`Mineral::linear`] under the
+//! surface of their stone, and one mesh per shape of a node. A crystal glows and an ore barely shows, and
+//! both keep their facets.
 
 use bevy::asset::uuid_handle;
 use bevy::prelude::*;
 
 use super::ActiveCaves;
+use super::node::node_mesh;
 use super::plan::CavePlan;
 use super::tune::GLOW_NITS;
 use crate::world::Globe;
+use crate::world::ground::{Facets, NodeMaterial};
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
 
@@ -40,34 +43,53 @@ pub fn crystal(mineral: Mineral) -> bool {
     )
 }
 
-/// Returns the look of a node of `mineral`: lit, in the colours of its mesh, a crystal smooth and
-/// gleaming, an ore dull. Its glow is its tone times [`CRYSTAL_GLOW`] or [`ORE_LIFT`], scaled face by
-/// face by the grey ramp, so the glow adds to the shading and never replaces it.
-pub fn node_look(mineral: Mineral) -> StandardMaterial {
-    let (glow, perceptual_roughness, reflectance) = if crystal(mineral) {
-        (CRYSTAL_GLOW, 0.2, 0.7)
+/// Returns the look of a node of `mineral`: lit, in the colours of its mesh, with the finish of its
+/// mineral, which the stone surface lays face by face. Its glow is its tone times [`CRYSTAL_GLOW`] or
+/// [`ORE_LIFT`], scaled face by face by the grey ramp, so the glow adds to the shading and never replaces
+/// it.
+pub fn node_look(mineral: Mineral) -> NodeMaterial {
+    let glow = if crystal(mineral) {
+        CRYSTAL_GLOW
     } else {
-        (ORE_LIFT, 0.7, 0.4)
+        ORE_LIFT
     };
     let [r, g, b] = mineral.linear().map(|c| c * glow);
-    StandardMaterial {
+    let look = mineral.look();
+    let base = StandardMaterial {
         base_color: Color::WHITE,
         emissive: LinearRgba::rgb(r, g, b),
         emissive_texture: Some(RAMP),
-        perceptual_roughness,
-        reflectance,
+        metallic: look.metallic,
+        perceptual_roughness: look.roughness,
+        reflectance: look.reflectance(),
         ..default()
+    };
+    NodeMaterial {
+        base,
+        extension: Facets::default(),
     }
 }
 
 /// Returns the material of a node of `mineral`, made once per mineral.
 pub(crate) fn node_material(
     active: &mut ActiveCaves,
-    materials: &mut Assets<StandardMaterial>,
+    materials: &mut Assets<NodeMaterial>,
     mineral: Mineral,
-) -> Handle<StandardMaterial> {
+) -> Handle<NodeMaterial> {
     let made = active.nodes.entry(mineral);
     made.or_insert_with(|| materials.add(node_look(mineral)))
+        .clone()
+}
+
+/// Returns the mesh of variant `variant` of the node of `mineral`, whole or broken, added once and shared
+/// by every node that shows it.
+pub(crate) fn node_shape(
+    active: &mut ActiveCaves,
+    meshes: &mut Assets<Mesh>,
+    (mineral, variant, whole): (Mineral, usize, bool),
+) -> Handle<Mesh> {
+    let made = active.shapes.entry((mineral, variant, whole));
+    made.or_insert_with(|| meshes.add(node_mesh(mineral, variant, whole)))
         .clone()
 }
 

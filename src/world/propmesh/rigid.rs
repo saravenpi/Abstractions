@@ -17,6 +17,8 @@ impl Soup {
         let turned = |n: &[f32; 3]| (turn * Vec3::from(*n)).to_array();
         self.normals.extend(part.normals.iter().map(turned));
         self.uvs.extend(part.uvs);
+        self.stone.extend(part.stone);
+        self.at.extend(part.at);
     }
 
     /// Appends every solid prop, each standing along the local up of `rig` at its origin.

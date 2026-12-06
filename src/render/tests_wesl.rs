@@ -37,7 +37,8 @@ fn base() -> Vec<ShaderDefVal> {
 const UNFOGGED: [&str; 1] = ["fauna/cover/hide.wesl"];
 
 /// The sets of defs the shader `name` is linked with: the base, the layouts of a terrain mesh as the
-/// ground material sees them, plain, turfed and morphing, and its prepass, and the base without fog for
+/// ground material sees them, plain, turfed and morphing, the layouts of a stone, merged with the props or
+/// a mineral node, and the prepass, and the base without fog for
 /// the shaders a view without fog draws.
 fn sets(name: &str) -> Vec<Vec<ShaderDefVal>> {
     let with = |more: &[&'static str]| {
@@ -54,6 +55,8 @@ fn sets(name: &str) -> Vec<Vec<ShaderDefVal>> {
         with(&plain),
         with(&[&plain[..], &["VERTEX_UVS_A", "VERTEX_UVS_B"]].concat()),
         with(&[&plain[..], &["GROUND_PARENT"]].concat()),
+        with(&["VERTEX_UVS_A", "GROUND_STONE"]),
+        with(&["VERTEX_UVS_A", "VERTEX_COLORS", "GROUND_STONE"]),
         with(&[
             "PREPASS_PIPELINE",
             "DEPTH_PREPASS",

@@ -10,6 +10,8 @@ import package::world::sea::offing::{offing_from, offing_key, is_offing, open_se
 import package::world::ground::io::{GroundOut, standard};
 @if(GROUND_STRATA)
 import package::world::ground::layers::{layered, probe_at};
+@if(GROUND_STONE)
+import package::world::ground::stone::{stone_at, stony};
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
@@ -89,6 +91,11 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
         let rise = in.world_position.xyz - place.centre.xyz;
         let up = select(in.world_normal, normalize(rise), place.centre.w > 0.0);
         pbr_input = layered(pbr_input, probe, ground.strata, up);
+    }
+    @if(GROUND_STONE)
+    let stone = stone_at(ground.stone, ground.stone_at, in.world_position.xyz);
+    @if(GROUND_STONE) {
+        pbr_input = stony(pbr_input, stone);
     }
     let thick = soil.thick;
     if (thick > 0.0) {

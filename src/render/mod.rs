@@ -37,6 +37,7 @@ mod observer;
 mod outline;
 mod palette;
 mod pixelate;
+mod prepass;
 pub mod ranges;
 mod scatter;
 mod season;
@@ -95,6 +96,8 @@ mod tests_palette;
 #[cfg(test)]
 mod tests_passes;
 #[cfg(test)]
+mod tests_prepass;
+#[cfg(test)]
 mod tests_rings;
 #[cfg(test)]
 mod tests_season;
@@ -138,6 +141,7 @@ pub use observer::Observer;
 pub use outline::{Outlined, Silhouette};
 pub use palette::Palette;
 pub use pixelate::Pixelate;
+pub use prepass::own_shading;
 pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
 pub use shelter::Shelter;
 pub use starfield::Starfield;

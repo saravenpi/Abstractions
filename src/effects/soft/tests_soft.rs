@@ -2,8 +2,10 @@
 //! never under it, and a pool that never grows: four stomps and six splashes at once fit in it and in
 //! its one mesh.
 
+use bevy::pbr::MaterialExtension;
 use bevy::prelude::*;
 
+use super::material::Softness;
 use super::pool::{Soft, Sprite};
 use super::quad::{View, billboard, faded, radial};
 use super::sim::advance;
@@ -137,4 +139,12 @@ fn four_stomps_and_six_spits_cost_one_draw_call() {
         strip.lay(i, &billboard(s, &VIEW));
     }
     assert_eq!(strip.positions.len(), VERTICES);
+}
+
+/// The sprites stay out of the prepasses, and their pipeline strips the reads of the prepasses through the
+/// shared [`crate::render::own_shading`], so a puff is lit by its own normal, not by the surface behind it.
+#[test]
+fn a_sprite_reads_nothing_of_the_prepasses() {
+    assert!(!Softness::enable_prepass());
+    assert!(include_str!("material.rs").contains("own_shading(descriptor);"));
 }

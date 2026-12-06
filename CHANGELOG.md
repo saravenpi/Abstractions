@@ -42,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Reflections in calm water follow the brightness of the picture: at night and in full sun they were drawn at a fixed exposure.
 - Horns grow from the top of an animal's skull, above and behind its eyes, and point up, out or back. Some horns rooted at the mouth and stuck straight forward through the jaw, and a horn could sprout from the middle of the snout. Only rhino-like chargers still carry a nose horn, on top of the snout.
 - Tree and bush leaves are solid again. Up close they showed the ground and the sky behind them in odd, inverted-looking colours, because each leaf was lit by the surface behind it instead of its own. Leaves are now lit by their own faces and keep their cut-out shape, against the sky and against the ground.
+- Tree and bush leaves are solid again. Up close they showed the ground and the sky behind them in odd, inverted-looking colours, because each leaf was lit by the surface behind it instead of its own. Leaves are now lit by their own faces and keep their cut-out shape, against the sky and against the ground.
+- Animal fur takes the light of its own shape. Each shell of fur was lit as the ground behind the animal, which tinted coats with the colour and shading of the terrain. Dust, smoke and spray are lit by their own faces in the same way.
 
 ## [0.18.2] - 2026-12-06
 

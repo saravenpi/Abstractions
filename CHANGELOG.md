@@ -102,6 +102,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The loading screen no longer goes black while the world finishes loading, and never lifts on a half-loaded world. The wake-up lines stay on screen until the world is generated, the ground around you is settled and sent to the screen, and every shader is ready; under them a quiet line says what is still being waited for, such as "Settling the ground" or "Preparing light". A world ready early runs the lines through in at most 0.6 seconds instead of making you wait for text. The world is drawn for a few frames under the cover, which then fades out in 0.4 seconds. The sounds of the world start only as the cover fades and come up over a second. The log file times each step of the load.
 - The pause menu stays shut while your robot is down.
 - A settings file that keeps the dig mode on T, because another action holds F, moves the chat to Enter, so both keys work.
+- The game no longer freezes for about two seconds on the first animal you meet. The loading screen now prepares how animals are drawn, along with everything else.
 
 ## [0.18.1] - 2026-12-05
 

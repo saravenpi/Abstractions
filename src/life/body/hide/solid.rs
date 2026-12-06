@@ -1,5 +1,5 @@
-//! One solid part of a hide: an ellipsoid, a rounded box or a round cone in the frame of its part at
-//! rest, with its signed distance and the box it fills in the body frame.
+//! One solid part of a hide: an ellipsoid, a rounded box, a round cone or the lofted trunk in the
+//! frame of its part at rest, with its signed distance and the box it fills in the body frame.
 //!
 //! A ball and a block are centred on their socket. A taper hangs along -Y from it as a round cone
 //! whose socket cap rises half its radius over the socket, as the domed cap of the plain taper does,
@@ -7,8 +7,9 @@
 
 use bevy::math::{BVec3, Quat, Vec2, Vec3};
 
+use super::loft::Lofted;
 use super::tune::ROUNDING;
-use crate::life::body::{Mass, Part, PartKind, ShapeKind};
+use crate::life::body::{Body, Mass, Part, PartKind, ShapeKind};
 
 /// A round cone along -Y with an elliptic section, made round by squeezing x and z.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -32,6 +33,8 @@ enum Form {
     Block(Vec3, f32),
     /// A round cone.
     Cone(Cone),
+    /// The lofted trunk.
+    Loft(Lofted),
 }
 
 /// One solid part of a hide, placed at rest in the body frame.
@@ -87,6 +90,25 @@ impl Solid {
         }
     }
 
+    /// Returns the solid of part `index` of `body`, placed at `place` in the body frame, no thinner
+    /// than `thin` metres in radius: the loft of the trunk for the root torso of a body that has one,
+    /// the plain shape of the part otherwise.
+    pub fn grown(body: &Body, index: usize, place: (Vec3, Quat), thin: f32) -> Self {
+        let part = &body.parts[index];
+        let plain = Self::of(part, index as u8, place, thin);
+        let root = index == 0 && part.kind == PartKind::Torso && !part.shape.hangs();
+        let half = (part.size * 0.5).max(Vec3::splat(thin));
+        let loft = body.trunk.as_ref().filter(|_| root);
+        match loft.and_then(|l| Lofted::of(l, half, thin)) {
+            Some(lofted) => Self {
+                radius: lofted.radius(),
+                form: Form::Loft(lofted),
+                ..plain
+            },
+            None => plain,
+        }
+    }
+
     /// Returns the ellipsoid of `mass` on the part placed at `place` in the body frame, no thinner
     /// than `thin` metres in radius.
     pub fn mass(mass: &Mass, kind: PartKind, place: (Vec3, Quat), thin: f32) -> Self {
@@ -115,6 +137,7 @@ impl Solid {
                 d.max(Vec3::ZERO).length() + d.max_element().min(0.0) - round
             }
             Form::Cone(c) => round_cone(q, c),
+            Form::Loft(l) => l.distance(q),
         }
     }
 
@@ -128,6 +151,7 @@ impl Solid {
                 let low = Vec3::new(-side.x, -(0.5 * c.top + c.span + c.tip), -side.y);
                 (low, Vec3::new(side.x, 0.5 * c.top, side.y))
             }
+            Form::Loft(l) => l.bounds(),
         };
         let corners =
             (0..8).map(|b| Vec3::select(BVec3::new(b & 1 == 1, b & 2 == 2, b & 4 == 4), high, low));
@@ -151,7 +175,7 @@ fn cone(part: &Part, half: Vec3, thin: f32) -> Cone {
 
 /// Returns the signed distance of `q` to the ellipsoid of half axes `r` centred on the origin, a bound
 /// that is exact on the surface (Inigo Quilez).
-fn ellipsoid(q: Vec3, r: Vec3) -> f32 {
+pub(super) fn ellipsoid(q: Vec3, r: Vec3) -> f32 {
     let k1 = (q / (r * r)).length();
     if k1 < 1e-9 {
         return -r.min_element();

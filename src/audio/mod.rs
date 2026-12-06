@@ -34,6 +34,7 @@ mod tests_speed;
 mod throat;
 mod tread;
 pub mod tune;
+mod vitals;
 pub mod voice;
 mod wire;
 
@@ -73,5 +74,6 @@ pub(super) fn plugin(app: &mut App) {
             sky::plugin,
             spatial::plugin,
             wire::plugin,
+            vitals::plugin,
         ));
 }

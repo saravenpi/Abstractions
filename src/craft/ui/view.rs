@@ -1,132 +1,243 @@
-//! The skeleton of the open screen over the blurred game, on the shared page: three tabs, Pack,
-//! Craft and Recipes, and the load in the heading zone; the pane of the open tab in the content zone, the
-//! hotbar under it on both tabs; Close and the key legend in the footer. `paint` fills the holders
-//! and shows the pane of the open tab only, so crafting shows only when it is asked for.
+//! The skeleton of the open screen over the blurred game, built as the map screen is: a bar of
+//! tabs on top, three frosted columns under it, and one quiet line of keys at the bottom. Each
+//! tab has its own three columns; only those of the open tab show. `paint` fills the holders.
 //!
 //! ```text
-//! [ Pack ]  Craft by hand  Recipes  Tab               4.2 of 29.7 kg carried, pace 100%
-//!
-//! [Head ]  +-------+            Load [####----] 4.2 / 29.7 kg     [#] Flint knife
-//! [Chest]  | robot | [Back]     [ ][ ][ ][ ][ ][ ]                    Pack storage
-//! [Legs ]  |       |            [ ][ ][ ][ ][ ][ ]                Condition [#####-]
-//! [Boots]  +-------+            [ ][ ][ ][ ][ ][ ]                Reach     [###---]
-//! Health [#####] 100%          [ ][ ][ ][ ][ ][ ]
-//! Hold Enter   Sort S   Drop Q
-//!                               [1 ][2 ][3 ][4 ][5 ][6 ]
-//!                               [==]
-//! Close Esc      Craft Tab   Pick Arrows   Slot 1-6   Drop stack Ctrl Q   Take Click
-//!                Move Drag   Half Right drag   Split Right click   To hotbar Shift click
+//! [Pack] [Craft] [Recipes]                     Carried 12.4 of 29.7 kg [###-]  [Close]
+//! +- list --------------+  +- centre -----------------+  +- detail ---------------+
+//! | [All][Tools][Arms]  |  | WORN                     |  | Stone pickaxe          |
+//! | [Search          ]  |  | [Hd][Ch][Lg][Bt] [Back]  |  | Tool, in the pack      |
+//! | TOOLS               |  | PACK   12 / 24   [Sort]  |  | (picture)              |
+//! | > Stone pickaxe 80% |  | [ ][ ][ ][ ][ ][ ]       |  | Condition [####-] 80%  |
+//! | MATERIALS           |  | ...                      |  |                        |
+//! |   Basalt       x12  |  | HOTBAR                   |  | [Hold] [To pack] [Drop]|
+//! |                     |  | [1][2][3][4][5][6]       |  |                        |
+//! +---------------------+  +--------------------------+  +------------------------+
+//! Move  Drag      Half  Right drag      Quick move  Shift click
 //! ```
 //!
-//! The hotbar is a row of the same cells as the grid, right under it, each with its number key,
-//! the held one marked along its foot. The legend names every move of the keys and every gesture
-//! of the mouse that has no button, and wraps to a second line when the window is narrow.
-//!
-//! The Craft tab shows the recipe catalog of `catalog_view` in place of the three blocks of the
-//! pack: every tool and weapon is a recipe of it. The Recipes guide is drawn on the same catalog,
-//! read only.
+//! The search field is spawned here once, never filled again, so typing in it keeps the focus
+//! while the list under it is written again.
 
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
 
 use super::Workshop;
 use super::bench::Pane;
-use super::blocks::{APART, pack_pane};
-use super::catalog_view::catalog_view;
 use super::click::Press;
-use super::figure::FIGURE;
-use super::grid::{CELL, GAP};
-use super::legend;
-use crate::ui::{Role, back, line, page, page_body, page_foot, page_head, page_status, theme};
+use super::grid::{GAP, GRID};
+use super::view_tabs::{craft_tab, pack_tab};
+use crate::ui::{
+    Blurred, Icon, Role, Skin, label, page_frame, panel_node, pointer_button, spacer, theme,
+};
 
-/// Marks the pane of a tab: only the pane of the open tab shows.
+/// Width of the list on the left of each tab, as on the map.
+pub const LIST: f32 = 304.0;
+
+/// Width of the detail panel on the right of each tab, as on the map.
+pub const DETAIL: f32 = 400.0;
+
+/// Space between two columns and between two bands, as on the map.
+pub const APART: f32 = theme::S4;
+
+/// Narrowest the list grows on a narrow window, so the centre keeps room for the grid.
+pub const LIST_LEAST: f32 = 232.0;
+
+/// Narrowest the detail panel grows on a narrow window: a bar of the details still fits.
+pub const DETAIL_LEAST: f32 = 312.0;
+
+/// Narrowest the centre of the Pack tab grows: the grid of the pack inside the padding of a panel.
+pub const CENTRE_LEAST: f32 = GRID + 2.0 * theme::S4;
+
+/// Narrowest the centre of the Craft tab grows: the chosen recipe and what it needs.
+pub const RECIPE_LEAST: f32 = 232.0;
+
+/// Narrowest window, in logical pixels, that shows the list of the Pack tab. Under it the three
+/// columns do not fit, the list hides and the grid, its twin, is the list.
+pub const LIST_ROOM: f32 = 2.0 * (theme::EDGE + APART) + LIST_LEAST + DETAIL_LEAST + CENTRE_LEAST;
+
+/// Most characters a search takes.
+pub const SEARCH_CAP: usize = 24;
+
+/// Marks the columns of a tab: only those of the open tab show.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tabbed(pub Pane);
+
+/// Marks the list of the Pack tab, which hides on a window narrower than [`LIST_ROOM`].
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Narrowed;
+
+/// Marks the search field over the list of the pack.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Finder;
 
 /// The holders `paint` fills again when what they show changes.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Holder {
-    /// The two tabs in the heading zone.
+    /// The tabs of the screen in the bar on top.
     Tabs,
-    /// The carry-load summary bar above the pack list.
+    /// The load the robot carries, in words and on a meter, in the bar on top.
     Load,
-    /// The armor slots and the backpack slot around the picture of the robot.
+    /// The group tabs over the list of the pack.
+    Groups,
+    /// The rows of the list of the pack.
+    Rows,
+    /// The armour slots and the backpack slot, in one row over the grid.
     Worn,
     /// The grid of the pack, as many slots as it has.
     List,
-    /// The details of the focused pack slot beside the grid.
-    Detail,
-    /// The actions under the pack.
-    PackDeeds,
-    /// The crafting category pills, over the recipe list.
-    Categories,
-    /// The rows of the recipe list, in the scrolling column of the shelf.
-    Recipes,
-    /// The picture and the name of the chosen recipe, at the top of the recipe panel.
-    Recipe,
-    /// What the chosen recipe is and needs, in the scrolling middle of the recipe panel.
-    Needs,
-    /// The note and the actions on the chosen recipe, pinned at the bottom of the recipe panel.
-    Craft,
-    /// The six hotbar slots.
+    /// The six hotbar slots under the grid.
     Slots,
-    /// The key legend of the pane the keys drive.
+    /// The details of the chosen slot, or of the robot when none is chosen.
+    Detail,
+    /// The buttons of the details of the pack and the note under them.
+    PackDeeds,
+    /// The category tabs over the list of recipes.
+    Categories,
+    /// The rows of the list of recipes.
+    Recipes,
+    /// The name, the summary and the turning model of the chosen recipe, in the centre.
+    Recipe,
+    /// The ore and the ingredients the chosen recipe needs, in the centre, which scrolls.
+    Needs,
+    /// What the chosen recipe makes, in the detail panel, which scrolls.
+    Makes,
+    /// The note and the buttons on the chosen recipe, in the detail panel.
+    Craft,
+    /// The keys of the open tab, at the bottom.
     Legend,
 }
 
-/// The texts `paint` writes again.
+/// Marks the slots in use of the pack, over the grid, which `paint` writes again.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Words {
-    /// The load, at the right of the heading zone.
-    Status,
+pub struct Count;
+
+/// Returns the node of a band of the screen `height` pixels high, or as high as the room left.
+pub fn band(height: Option<f32>) -> Node {
+    Node {
+        width: percent(100),
+        height: height.map_or(auto(), px),
+        flex_grow: f32::from(u8::from(height.is_none())),
+        flex_basis: [auto(), px(0)][usize::from(height.is_none())],
+        min_height: px(0),
+        flex_shrink: 0.0,
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S2),
+        ..default()
+    }
 }
 
-/// Returns the pane of the Craft tab: the recipe catalog. It shows on Craft and on the Recipes
-/// guide.
-fn workshop_pane() -> impl Bundle {
+/// Returns a frosted column of a tab, `width` pixels wide or as wide as the room left. A column
+/// of a set width gives way on a narrow window down to `least`, so the centre keeps `CENTRE_LEAST`.
+pub fn panel(width: Option<f32>, least: f32, parts: impl Bundle) -> impl Bundle {
+    let node = Node {
+        flex_shrink: f32::from(u8::from(width.is_some())),
+        min_width: px(least),
+        ..panel_node(width)
+    };
+    (node, BackgroundColor(theme::PANEL), parts)
+}
+
+/// Returns the columns of `pane`, hidden until `paint` shows the open tab.
+pub(super) fn columns(pane: Pane, parts: impl Bundle) -> impl Bundle {
     let node = Node {
         display: Display::None,
-        flex_grow: 1.0,
-        min_width: px(0),
-        min_height: px(0),
-        flex_direction: FlexDirection::Column,
-        ..default()
+        height: percent(100),
+        align_items: AlignItems::Stretch,
+        column_gap: px(APART),
+        ..band(None)
     };
-    (Tabbed(Pane::Craft), node, children![catalog_view()])
+    (Tabbed(pane), node, parts)
 }
 
-/// Returns the content zone: the pane of the open tab, the hotbar under it on both tabs.
-fn body() -> impl Bundle {
-    let panes = Node {
-        flex_grow: 1.0,
-        flex_basis: px(0),
-        min_height: px(0),
-        ..default()
-    };
-    let slots = Node {
-        height: px(CELL),
+/// Returns a row of cells of the centre that `paint` fills under `holder`: the worn slots or the
+/// hotbar.
+pub(super) fn cells(holder: Holder) -> impl Bundle {
+    let node = Node {
         flex_shrink: 0.0,
         column_gap: px(GAP),
-        margin: UiRect::new(px(FIGURE + APART), px(0), px(theme::S3), px(0)),
         ..default()
     };
-    (
-        page_body(FlexDirection::Column),
-        children![
-            (panes, children![pack_pane(), workshop_pane()]),
-            (Holder::Slots, slots)
-        ],
-    )
+    (holder, node)
+}
+
+/// Returns a heading and what it heads in `parts`, close together and as wide as the grid, in
+/// the middle of the centre; one that `grows` takes the height the others leave.
+pub(super) fn group(parts: impl Bundle, grows: bool) -> impl Bundle {
+    let node = Node {
+        width: px(GRID),
+        align_self: AlignSelf::Center,
+        flex_direction: FlexDirection::Column,
+        flex_grow: f32::from(u8::from(grows)),
+        flex_shrink: f32::from(u8::from(grows)),
+        flex_basis: [auto(), px(0)][usize::from(grows)],
+        min_height: px(0),
+        row_gap: px(theme::S2),
+        ..default()
+    };
+    (node, parts)
+}
+
+/// Hides the list of the Pack tab while the window is narrower than [`LIST_ROOM`].
+pub(super) fn fit_list(
+    window: Single<&Window, With<PrimaryWindow>>,
+    scale: Option<Res<UiScale>>,
+    mut lists: Query<&mut Node, With<Narrowed>>,
+) {
+    let scale = scale.map_or(1.0, |scale| scale.0);
+    let shown = window.width() / scale >= LIST_ROOM;
+    let display = [Display::None, Display::Flex][usize::from(shown)];
+    for mut node in &mut lists {
+        if node.display != display {
+            node.display = display;
+        }
+    }
+}
+
+/// Returns the right side of the heading over the grid: the slots in use, then Sort.
+pub(super) fn count_and_sort() -> impl Bundle {
+    let side = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S3),
+        ..default()
+    };
+    let sort = (
+        Press::SortPack,
+        pointer_button(Icon::Shuffle, "Sort", Skin::Glass),
+    );
+    let count = (Count, label("", Role::Small, theme::TEXT_2));
+    (side, children![count, sort])
 }
 
 /// Spawns the empty screen.
 pub fn spawn(commands: &mut Commands) {
-    let head = page_head(children![
-        (Holder::Tabs, line(Role::Heading)),
-        (Words::Status, page_status(""))
-    ]);
-    let foot = page_foot(children![
-        (Press::Close, back("Close")),
-        (Holder::Legend, legend::room())
-    ]);
-    commands.spawn((DespawnOnExit(Workshop::Open), page(head, body(), foot)));
+    let close = (
+        Press::Close,
+        pointer_button(Icon::Close, "Close", Skin::Glass),
+    );
+    let row = || Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S2),
+        ..default()
+    };
+    let bar = (
+        band(Some(theme::ROW_HEIGHT)),
+        children![
+            (Holder::Tabs, row()),
+            spacer(),
+            (Holder::Load, row()),
+            close
+        ],
+    );
+    let middle = Node {
+        margin: UiRect::vertical(px(APART)),
+        ..band(None)
+    };
+    let keys = (Holder::Legend, band(Some(theme::LINE_SMALL)));
+    commands.spawn((
+        DespawnOnExit(Workshop::Open),
+        page_frame(theme::SCRIM),
+        Blurred,
+        children![bar, (middle, children![pack_tab(), craft_tab()]), keys],
+    ));
 }

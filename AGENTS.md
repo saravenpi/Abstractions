@@ -129,6 +129,7 @@ Direction of 2026-11-20, changed on 2026-12-02: black and white frosted glass, p
 - Every empty state says why, in words.
 - What the HUD shows depends on where the player is: `menus::hud::context::shown` is the one rule. Never show a reading that means nothing where the player stands.
 - What the player sees is real: every light, cloud and landmark is an object at that place. Nothing is decoration.
+- No dev tool takes a key, least of all a function key: the owner's keyboard has none. A dev action is a command of the chat (T, then `/name`), in `src/menus/hud/chat/commands/`, compiled only with `cfg(feature = "dev")` so no player can cheat with it. Function keys stay for player actions only.
 
 ## Commits
 

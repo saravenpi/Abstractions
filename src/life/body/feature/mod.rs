@@ -1,16 +1,23 @@
 //! Anatomy past the bones: the listed features a body carries, the muscle and fat masses under its
-//! hide, and the one focal feature a species is told by from afar.
+//! hide with the joints and the feet of its legs, and the one focal feature a species is told by from
+//! afar.
 //!
 //! Each skeletal archetype reads as two real donor animals (`donor`), which set its muscle masses and
 //! the focal features it prefers. The causes of a species (`cause`) come first: the cold grows a mane,
-//! a charger a horn set, an ambusher a crest, an armoured build its plates. The focal feature grows
+//! a charger a horn set, a dangerous or ambushing reptile build a ridge down its back, an ambusher a
+//! crest, an armoured build its plates. A back carries one dorsal feature: a sail, or a row of spines or
+//! of plates. The focal feature grows
 //! with the danger of the species, up to [`tune::GAIN`] more on the largest hunters and on bosses.
 
+pub(super) mod back;
 mod cause;
 mod donor;
 mod focal;
+mod foot;
+mod girdle;
 mod grow;
 mod masses;
+mod ridge;
 mod tune;
 
 pub use cause::{Cause, cause};
@@ -71,6 +78,9 @@ pub struct Mass {
     pub at: Vec3,
     /// Half axes along the X, Y and Z of that frame, metres.
     pub radii: Vec3,
+    /// True for a foot: it stands on the ground under the last bone of a leg and may reach out of that
+    /// bone forward and to the sides, where every other mass stays within its part.
+    pub foot: bool,
 }
 
 /// The one feature a species is told by from afar.
@@ -94,10 +104,17 @@ pub fn room((plan, archetype): (Plan, u8)) -> usize {
     }
 }
 
-/// Gives the body in `m`, of `form`, its focal feature by `cause` and, on a skeleton, the muscle
-/// masses of its donor animals. A body of another plan grows nothing: its focal feature is the most
-/// telling feature it already has.
+/// Lays the armour of an armoured build on the body in `m`: a row of low graded plates along the
+/// midline of its back, if it has a free back and room.
+pub fn armour(m: &mut Make) {
+    ridge::plates(m, tune::ARMOUR);
+}
+
+/// Roots what the body in `m` carries on its back on its back line, then gives it, of `form`, its focal
+/// feature by `cause` and, on a skeleton, the muscle masses of its donor animals. A body of another
+/// plan grows nothing: its focal feature is the most telling feature it already has.
 pub fn anatomy(m: &mut Make, (plan, archetype): (Plan, u8), cause: Cause) {
+    back::settle(m);
     let skeletal = plan == Plan::Skeletal;
     let donor = donor(archetype % COUNT, m.t.wing.is_some());
     let wants = match skeletal {

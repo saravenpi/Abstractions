@@ -6,7 +6,8 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-pub use super::cover::Covers;
+pub use super::cover::{Covers, HideMaterial, TuftMaterial, plugin as hide_plugin};
+pub use super::skin::{Cut, hide_binds, hide_meshes};
 use crate::life::Species;
 use crate::life::body::fine::Skin;
 use crate::life::body::{self, Part};
@@ -60,8 +61,8 @@ pub fn bare_mesh(species: &Species, index: usize) -> Option<Mesh> {
     body::fine::bare(species, index).map(skin_mesh)
 }
 
-/// Returns the mesh of `skin`.
-fn skin_mesh(skin: Skin) -> Mesh {
+/// Returns the mesh of `skin`, in the frame of its part.
+pub(super) fn skin_mesh(skin: Skin) -> Mesh {
     let points: Vec<[f32; 3]> = skin.points.iter().map(|p| p.to_array()).collect();
     let normals: Vec<[f32; 3]> = skin.normals.iter().map(|n| n.to_array()).collect();
     let colours: Vec<[f32; 4]> = skin

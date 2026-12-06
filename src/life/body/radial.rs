@@ -5,10 +5,12 @@ use std::f32::consts::TAU;
 use bevy::math::{Quat, Vec3};
 
 use super::frame::{aim, mirror};
-use super::leg::{LegSpec, legs, spaced, stance};
+use super::leg::joint::{crouch, jointed, slender};
+use super::leg::spaced;
+use super::leg::tune::{STAR_ARM, STAR_HIP, STAR_LEG};
 use super::make::Make;
 use super::piece::piece;
-use super::{Knee, Part, PartKind, ShapeKind};
+use super::{Part, PartKind, ShapeKind};
 use crate::life::Habitat;
 
 /// Number of radial archetypes.
@@ -86,28 +88,28 @@ fn jelly(m: &mut Make) {
     }
 }
 
-/// Builds a star walker: a flat disc on four or six splayed arms.
+/// Builds a star walker: a flat disc on four or six arms that arch up from under its rim and come
+/// down to the ground around it, each narrowing to a blunt tip. The arms grow from close enough to
+/// the middle of the disc that those of a side step together.
 fn star(m: &mut Make) {
     let s = m.t.size;
     let extent = Vec3::new(0.5 * s, 0.2 * s, 0.5 * s) * m.t.round;
     let count = if m.chance(0.5) { 4 } else { 6 };
-    let leg = 0.55 * s * m.t.reach * m.vary(0.1);
-    let splay = 0.45 * leg;
     let drop = -0.2 * extent.y;
-    let disc =
-        piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stance(leg, splay) - drop));
+    let stand = crouch(
+        STAR_LEG * s * m.t.reach * m.vary(0.1),
+        0.5 * extent.y + drop,
+    );
+    let disc = piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stand.hip - drop));
     let disc = m.kit.add(None, disc);
-    let chord = 0.84 * extent.x * (std::f32::consts::PI / count as f32).sin();
-    for (rank, dir) in spokes(count).into_iter().enumerate() {
-        let spec = LegSpec {
-            hip: dir * 0.42 * extent.x + Vec3::Y * drop,
-            bones: [0.45 * leg, 0.55 * leg, 0.0],
-            radius: spaced(0.04 * s * m.t.thick, chord),
-            knee: Knee::Out,
-            out: dir * splay,
-            rank: rank as u8,
-            shapes: [ShapeKind::Taper, ShapeKind::Spike],
-        };
-        legs(&mut m.kit, disc, &spec);
+    let spokes = spokes(count);
+    let step = (spokes[0].z - spokes[1].z).abs() * extent.x;
+    let rim = stand.gap(STAR_HIP * step) / step.max(1e-4);
+    let chord = 2.0 * rim * extent.x * (std::f32::consts::PI / count as f32).sin();
+    let radius = spaced(slender(STAR_ARM * extent.x, m.t.thick), chord);
+    for (rank, dir) in spokes.into_iter().enumerate() {
+        let hip = dir * rim * extent.x + Vec3::Y * drop;
+        let spec = stand.pair(hip, radius, (dir.z / dir.x, rank as u8));
+        jointed(&mut m.kit, disc, &spec);
     }
 }

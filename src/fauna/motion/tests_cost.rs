@@ -1,8 +1,6 @@
 //! Every body poses one finite place per part at either detail, flyers bank and flap, swimmers
 //! beat faster when fast, and a step and a pose of a twelve-legged crawler stay cheap.
 
-use std::time::Instant;
-
 use bevy::math::{Quat, Vec3};
 
 use super::fixtures::quadruped_with;
@@ -13,6 +11,7 @@ use super::pose::Placed;
 use super::rig::{Detail, Motion};
 use super::tests_plans::{drive, hills};
 use crate::life::Habitat;
+use crate::world::cpu::busy;
 
 /// Every fixture poses one finite place per part, near or far, and switching detail back seats
 /// its feet on the ground again.
@@ -95,32 +94,33 @@ fn crawler_step_and_pose_are_cheap() {
     let mut motion = Motion::new(&body, Vec3::ZERO, Vec3::NEG_Z, 6);
     let asked = drive(Vec3::NEG_Z * 1.0, 0.0);
     let rounds = 2000;
-    let start = Instant::now();
+    let start = busy();
     let mut parts = 0;
     for _ in 0..rounds {
         motion.step(&body, &asked, &hills, 1.0 / 30.0);
         parts += motion.pose(&body).len();
     }
-    let each = start.elapsed().as_secs_f64() * 1e6 / f64::from(rounds);
+    let each = (busy() - start) * 1e6 / f64::from(rounds);
     let budget = if cfg!(debug_assertions) { 200.0 } else { 20.0 };
     assert!(each < budget, "{each} microseconds a step");
     assert_eq!(parts, rounds as usize * body.parts.len());
 }
 
-/// Returns the microseconds one step and pose of `g` take on average over 300 frames.
+/// Returns the microseconds of processor time of the test thread one step and pose of `g` take on
+/// average over 300 frames, which the load of the other tests does not inflate.
 fn once(g: &Grown) -> f64 {
     let rounds = 300;
     let mut motion = Motion::new(&g.body, Vec3::Y * 0.5, Vec3::NEG_Z, 4);
     let asked = drive(Vec3::NEG_Z * g.body.length.max(0.2), 0.3);
-    let start = Instant::now();
+    let start = busy();
     for _ in 0..rounds {
         motion.step(&g.body, &asked, &hills, 1.0 / 30.0);
         std::hint::black_box(motion.pose(&g.body));
     }
-    start.elapsed().as_secs_f64() * 1e6 / f64::from(rounds)
+    (busy() - start) * 1e6 / f64::from(rounds)
 }
 
-/// Returns the fastest of three runs of [`once`], so that a busy machine does not count against the body.
+/// Returns the fastest of three runs of [`once`], so that a slow run does not count against the body.
 fn timed(g: &Grown) -> f64 {
     (0..3).map(|_| once(g)).fold(f64::MAX, f64::min)
 }

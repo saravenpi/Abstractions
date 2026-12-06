@@ -182,10 +182,7 @@ pub fn play_feel(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let done = match play.step {
         0 => {
             if held == 1 && slot_for(world, false).is_none() {
-                key(world, STARTER, true);
-            }
-            if held == 2 {
-                key(world, STARTER, false);
+                starter(world);
             }
             if held == 10 && !to_herd(world, play, small) {
                 return gave_up(world, STAGE, "no herd of walkers within 3 km of the robot");

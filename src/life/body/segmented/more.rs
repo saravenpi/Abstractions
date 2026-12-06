@@ -1,14 +1,17 @@
-//! Further segmented archetypes: the rearing mantid stalker and high-legged arachnid strider.
+//! Further segmented archetypes: the rearing mantid stalker and the eight-legged arachnid, and the
+//! abdomen an insect or a spider carries behind the front body its legs grow from.
 
 use bevy::math::Vec3;
 
 use super::feelers;
+use super::tune::{ARACHNID_ABDOMEN, ARACHNID_FAN, ARACHNID_LEG, MANTID_FAN, MANTID_LEG, WAIST};
 use crate::life::body::frame::aim;
 use crate::life::body::head::head;
-use crate::life::body::leg::{LegSpec, legs, seat, spaced, stance};
+use crate::life::body::leg::joint::{crouch, jointed, rooted, slender};
+use crate::life::body::leg::spaced;
 use crate::life::body::make::Make;
 use crate::life::body::piece::piece;
-use crate::life::body::{FeatureKind, Knee, PartKind, ShapeKind};
+use crate::life::body::{FeatureKind, PartKind, ShapeKind};
 
 /// Adds the raised prothorax, strike claws, head and feelers of a mantid onto `torso`.
 fn thorax(m: &mut Make, torso: u8, ext: Vec3, s: f32) {
@@ -41,60 +44,71 @@ fn thorax(m: &mut Make, torso: u8, ext: Vec3, s: f32) {
     feelers(m, face, 0.26 * s);
 }
 
-/// Builds a rearing mantid stalker: a low abdomen on four walking legs behind an upright prothorax
-/// carrying a pair of forward-folded raptorial strike limbs and a crested head.
+/// Returns the extent of the abdomen of the body in `m`, whose width, height and length over the
+/// body length scale are `shares`: wider on a round build, deeper under a thick hide.
+pub(super) fn hind(m: &Make, shares: [f32; 3]) -> Vec3 {
+    Vec3::new(shares[0] * m.t.round, shares[1] * m.t.hide, shares[2]) * m.t.size
+}
+
+/// Returns how far in metres the belly of a body hangs under its hips: the underside of its front
+/// body of extent `front`, whose hips are at its middle, or of its abdomen of extent `hind`.
+pub(super) fn belly(front: Vec3, hind: Vec3) -> f32 {
+    (0.5 * front.y).max(0.5 * hind.y - WAIST.0 * front.y)
+}
+
+/// Adds the abdomen of extent `hind` behind the front body `torso` of extent `front`: the round hind
+/// body of an insect or a spider, which carries no legs.
+pub(super) fn abdomen(m: &mut Make, torso: u8, front: Vec3, hind: Vec3) {
+    let socket = Vec3::new(0.0, WAIST.0 * front.y, WAIST.1 * front.z);
+    let part = piece(PartKind::Segment, ShapeKind::Ball, hind).at(socket);
+    m.kit.add(Some(torso), part);
+}
+
+/// Builds a rearing mantid stalker: a low abdomen on four jointed walking legs behind an upright
+/// prothorax carrying a pair of forward-folded raptorial strike limbs and a crested head.
 pub(super) fn mantid(m: &mut Make) {
-    let (s, leg) = (m.t.size, 0.58 * m.t.size * m.t.reach * m.vary(0.1));
+    let s = m.t.size;
     let ext = Vec3::new(0.34 * m.t.round, 0.24 * m.t.hide, 0.68) * s;
+    let leg = MANTID_LEG * s * m.t.reach * m.vary(0.1);
+    let stand = crouch(leg, 0.5 * ext.y);
     let body = piece(PartKind::Torso, ShapeKind::Ball, ext);
-    let torso = m.kit.add(None, body.at(Vec3::Y * stance(leg, 0.52 * leg)));
-    for (rank, z) in [(0u8, -0.15 * ext.z), (1, 0.28 * ext.z)] {
-        let spec = LegSpec {
-            hip: Vec3::new(0.36 * ext.x, 0.0, z),
-            bones: [0.42 * leg, 0.58 * leg, 0.0],
-            radius: spaced(0.032 * s * m.t.thick, 0.43 * ext.z),
-            knee: Knee::Out,
-            out: Vec3::X * 0.52 * leg,
-            rank,
-            shapes: [ShapeKind::Taper, ShapeKind::Spike],
-        };
-        legs(&mut m.kit, torso, &spec);
+    let torso = m.kit.add(None, body.at(Vec3::Y * stand.hip));
+    let gap = stand.gap(0.3 * ext.z);
+    let radius = spaced(slender(ext.x, m.t.thick), gap);
+    for (rank, side) in [(0u8, -1.0), (1, 1.0)] {
+        let hip = Vec3::new(0.36 * ext.x, 0.0, 0.05 * ext.z + 0.5 * side * gap);
+        let spec = stand.pair(hip, radius, (MANTID_FAN * side, rank));
+        jointed(&mut m.kit, torso, &spec);
     }
     thorax(m, torso, ext, s);
 }
 
-/// Builds a high-legged arachnid strider: a compact domed carapace suspended on four pairs of tall,
-/// wide-splayed jointed legs that tower over the ground. Its legs are thinned for the hips of its end
-/// pairs as they are seated: sunk into the round dome, they come nearer the middle pairs.
+/// Builds an arachnid: a front body that carries four pairs of long jointed legs fanned round it,
+/// their knees over its back, and a larger round abdomen behind. Its legs are thinned by one share on
+/// every world for the hips of its front pairs as they are seated: sunk into the round front body,
+/// they come nearer each other. The share is that of a body of plain limb thickness, so the legs still
+/// thicken with gravity.
 pub(in crate::life::body) fn arachnid(m: &mut Make) {
     let s = m.t.size;
-    let extent = Vec3::new(0.42 * s * m.t.round, 0.34 * s * m.t.hide, 0.52 * s);
-    let leg = 0.85 * s * m.t.reach * m.vary(0.1);
-    let splay = 0.75 * leg;
-    let hip = Vec3::new(0.36 * extent.x, 0.0, 0.0);
-    let dome =
-        piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * (stance(leg, splay) - hip.y));
-    let plain = 0.032 * s * m.t.thick;
-    let seated = |z: f32| seat(&dome, hip + Vec3::Z * z * extent.z, plain);
-    let radius = spaced(plain, seated(-0.36).distance(seated(-0.12)));
+    let extent = Vec3::new(0.42 * m.t.round, 0.3 * m.t.hide, 0.46) * s;
+    let hind = hind(m, ARACHNID_ABDOMEN);
+    let leg = ARACHNID_LEG * s * m.t.reach * m.vary(0.1);
+    let stand = crouch(leg, belly(extent, hind));
+    let dome = piece(PartKind::Torso, ShapeKind::Ball, extent).at(Vec3::Y * stand.hip);
+    let gap = stand.gap(0.24 * extent.z);
+    let hip = |k: f32| Vec3::new(0.36 * extent.x, 0.0, (k - 0.2) * gap);
+    let plain = slender(extent.x, 1.0);
+    let seated = |k: f32| rooted(&dome, hip(k), plain);
+    let thin = spaced(plain, seated(-1.5).distance(seated(-0.5))) / plain;
+    let radius = thin * slender(extent.x, m.t.thick);
     let torso = m.kit.add(None, dome);
-    for (rank, z) in [-0.36, -0.12, 0.12, 0.36].into_iter().enumerate() {
-        let spec = LegSpec {
-            hip: hip + Vec3::Z * z * extent.z,
-            bones: [0.46 * leg, 0.54 * leg, 0.0],
-            radius,
-            knee: Knee::Out,
-            out: Vec3::new(splay, 0.0, 0.35 * z * splay),
-            rank: rank as u8,
-            shapes: [ShapeKind::Spike; 2],
-        };
-        legs(&mut m.kit, torso, &spec);
+    abdomen(m, torso, extent, hind);
+    for rank in 0..4u8 {
+        let k = f32::from(rank) - 1.5;
+        let spec = stand.pair(hip(k), radius, (ARACHNID_FAN * k / 1.5, rank));
+        jointed(&mut m.kit, torso, &spec);
     }
-    let index = head(
-        m,
-        torso,
-        Vec3::new(0.0, -0.05 * extent.y, -0.46 * extent.z),
-        0.24 * s,
-    );
+    let face = Vec3::new(0.0, -0.05 * extent.y, -0.46 * extent.z);
+    let index = head(m, torso, face, 0.24 * s);
     feelers(m, index, 0.24 * s);
 }

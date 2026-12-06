@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::drag::Spot;
+use super::stock::Group;
 use crate::craft::build::book::Book;
 use crate::craft::build::catalog::{Blueprint, Category};
 use crate::craft::build::learn::{Shelf, shelf};
@@ -105,11 +106,9 @@ pub struct Held {
 pub struct Bench {
     /// The tab the keys drive.
     pub pane: Pane,
-    /// The selected row of the pack, counted over every group from the top.
-    pub cursor: usize,
     /// What the last action did, in words.
     pub note: String,
-    /// Explicitly clicked 24+6 grid slot (`0..30`), overriding row-list cursor when set.
+    /// The chosen slot of the pack, lit in the list and in the grid, or none.
     pub selected_slot: Option<usize>,
     /// What the pointer holds, picked up from a slot of the pack, the doll or the back.
     pub held: Option<Held>,
@@ -117,6 +116,10 @@ pub struct Bench {
     pub category: Category,
     /// Selected recipe index within the active workshop category list.
     pub recipe_idx: usize,
+    /// The group the list of the pack shows alone, or none for every group.
+    pub group: Option<Group>,
+    /// What is typed in the search of the list of the pack.
+    pub pack_search: String,
     /// The ore chosen in the workshop: the slug of mineral bullets, and the plate, barrel or head
     /// of a recipe that allows it, when the pack holds it.
     pub bullet_mineral: Mineral,
@@ -127,12 +130,13 @@ impl Default for Bench {
     fn default() -> Self {
         Self {
             pane: Pane::Pack,
-            cursor: 0,
             note: String::new(),
             selected_slot: None,
             held: None,
             category: Category::All,
             recipe_idx: 0,
+            group: None,
+            pack_search: String::new(),
             bullet_mineral: Mineral::Basalt,
         }
     }

@@ -1,6 +1,7 @@
-//! Tests of the muscle masses: each stays inside the reach of its part plus a set margin, so the plain
-//! parts that reach and contact read stay true; a four-legged vertebrate has shoulders, haunches and a
-//! belly; and every thigh of a vertebrate is at least 1.6 times as thick as its shin.
+//! Tests of the muscle masses: each but a foot stays inside the reach of its part plus a set margin,
+//! so the plain parts that reach and contact read stay true; a four-legged vertebrate has shoulders,
+//! haunches and a belly; and every thigh of a vertebrate is at least 1.6 times as thick as its shin.
+//! A foot reaches forward and sideways out of the last bone of its leg on purpose (`tests::feet`).
 
 use bevy::math::Vec3;
 
@@ -29,8 +30,8 @@ fn past(body: &Body, mass: &Mass) -> f32 {
     ((mass.at - centre).abs() + mass.radii - room).max_element()
 }
 
-/// Every mass of every body lies on a part the body has, is finite and round, and stays inside the
-/// reach of its part plus the margin.
+/// Every mass of every body lies on a part the body has, is finite and round, and, unless it is a
+/// foot, stays inside the reach of its part plus the margin.
 #[test]
 fn masses_stay_inside_their_parts() {
     let mut masses = 0;
@@ -42,7 +43,7 @@ fn masses_stay_inside_their_parts() {
             assert!(mass.radii.min_element() > 0.0, "{form:?} flat mass");
             let out = past(body, mass);
             assert!(
-                out <= slack,
+                mass.foot || out <= slack,
                 "{form:?} mass on part {} {out} m out",
                 mass.part
             );

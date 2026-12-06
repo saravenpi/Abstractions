@@ -1,20 +1,30 @@
 //! The hide of a body: one continuous skin grown over its solid parts at rest, blended at every
 //! joint, with the weights that bend it on the part bones and the colours of its coat.
 //!
-//! The solid parts become a distance field in the body frame (`field`), the field is sampled on a
+//! The solid parts become a distance field in the body frame (`field`), the trunk as a loft where the
+//! body has one (`loft`), the field is sampled on a
 //! grid fitted to the body and meshed by surface nets (`nets`), every point is weighed on the parts
-//! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, wings and fins are
-//! not in the hide: they stay rigid pieces on their parts.
+//! around it (`weights`) and painted at its spot (`spot`). Eyes, horns, plates, the prisms of a
+//! crystal, wings and fins are not in the hide: they stay rigid pieces on their parts.
 
 mod blend;
 mod field;
 mod grid;
+mod loft;
 mod nets;
 mod solid;
 mod split;
 mod spot;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_loft;
+#[cfg(test)]
+mod tests_plans;
+#[cfg(test)]
+mod tests_trunk;
+#[cfg(test)]
+mod tests_web;
 mod tune;
 mod weights;
 
@@ -29,7 +39,7 @@ use crate::life::body::fine::tissue;
 /// How finely a hide is grown.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Grain {
-    /// For animals near the camera: about 48 cells along the body.
+    /// For animals near the camera: about 48 cells along the body, 36 on one under 0.3 m.
     Near,
     /// For animals afar: about 20 cells along the body, the head and the jaw in the hide too.
     Far,
@@ -58,12 +68,28 @@ pub struct Hide {
     pub cell: f32,
 }
 
-/// Returns the unpainted hide of `body` at grain `grain` without the parts of `keep`, one bit per
-/// part index, or nothing for a body that grows none: shorter than 0.3 m, with fewer than two solid
-/// parts, or a jelly, a slime, a swarm or a tumbling crystal.
-pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
-    let field = field::Field::of(body, grain, keep)?;
+/// Returns the field of `body` at grain `grain` without the parts of `keep` and the mesh of its
+/// surface. A far mesh of more than [`tune::FAR_TRIANGLES`] triangles is grown once more on cells
+/// wide enough to bring it under them: the triangles of a surface fall with the square of the cell.
+fn net(body: &Body, grain: Grain, keep: u64) -> Option<(field::Field, nets::Net)> {
+    let field = field::Field::of(body, grain, keep, 1.0)?;
     let net = nets::mesh(&field.grid, &field.sample());
+    let triangles = net.corners.len() / 3;
+    if grain != Grain::Far || triangles <= tune::FAR_TRIANGLES {
+        return Some((field, net));
+    }
+    let coarse = 1.05 * (triangles as f32 / tune::FAR_TRIANGLES as f32).sqrt();
+    let field = field::Field::of(body, grain, keep, coarse)?;
+    let net = nets::mesh(&field.grid, &field.sample());
+    Some((field, net))
+}
+
+/// Returns the unpainted hide of `body` at grain `grain` without the parts of `keep`, one bit per
+/// part index, or nothing for a body that grows none: shorter than 5 cm or with no solid part. The
+/// lobes of a slime grow one hide, a jelly grows one over its bell and its tentacles, and a crystal
+/// over its core, its prisms left rigid.
+pub fn shape(body: &Body, grain: Grain, keep: u64) -> Option<Hide> {
+    let (field, net) = net(body, grain, keep)?;
     if net.corners.is_empty() {
         return None;
     }

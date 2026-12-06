@@ -95,10 +95,23 @@ fn close_mouth(buf: &mut ShellBuf, plan: &CavePlan, rim: &Rim, first: &Loop) {
     }
 }
 
-/// Builds the tubes of the shell of `plan`: the main tube and its alcoves, each skinned and closed in
-/// a dome, the collars that open the main tube into its alcoves, and the mouth joined to `rim`; then
-/// paints the veins of `ores` and finds the sites of its minerals.
-pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
+/// The tubes of a cave swept and joined: its main tube and its alcoves, skinned with the windows the
+/// alcoves open in the main tube, rounded off in domes, and the collars joining them.
+pub(super) struct Tubes {
+    /// The buffer holding them.
+    pub buf: ShellBuf,
+    /// The main tube.
+    main: Tube,
+    /// Each alcove and the window it opens in the main tube.
+    alcoves: Vec<(Tube, Window)>,
+    /// How many of the first triangles are the smooth walls of the tubes and their domes.
+    #[cfg(test)]
+    smooth: usize,
+}
+
+/// Returns the tubes of `plan`: the main tube and its alcoves, each skinned and closed in a dome, and
+/// the collars that open the main tube into its alcoves.
+pub(super) fn tubes(plan: &CavePlan) -> Tubes {
     let grain = Grain::new(plan.kind, plan.seed);
     let cave = (&grain, plan.seed);
     let mut buf = ShellBuf::default();
@@ -121,12 +134,32 @@ pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
     for (tube, window) in &alcoves {
         join(&mut buf, &main, tube, *window);
     }
+    Tubes {
+        buf,
+        main,
+        alcoves,
+        #[cfg(test)]
+        smooth,
+    }
+}
+
+/// Builds the tubes of the shell of `plan` and the mouth joined to `rim`; then paints the veins of
+/// `ores` and finds the sites of its minerals, seated on the rock.
+pub(super) fn body(plan: &CavePlan, rim: &Rim, ores: &Ores) -> Body {
+    let Tubes {
+        mut buf,
+        main,
+        alcoves,
+        #[cfg(test)]
+        smooth,
+    } = tubes(plan);
     if let Some(first) = main.rings.first() {
         close_mouth(&mut buf, plan, rim, first);
     }
+    let open = |i: usize, s: usize| alcoves.iter().any(|(_, w)| w.holds(i, s));
     let tubes: Vec<&Tube> = once(&main).chain(alcoves.iter().map(|(t, _)| t)).collect();
     paint(&mut buf, &tubes, ores);
-    let sites = sites(&buf, &tubes, (ores, plan));
+    let sites = sites(&buf, &tubes, (ores, plan), &open);
     Body {
         buf,
         #[cfg(test)]

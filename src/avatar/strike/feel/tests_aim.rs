@@ -6,7 +6,6 @@ use bevy::prelude::*;
 
 use super::super::super::pose::Pose;
 use super::super::super::rig::{Seg, globals};
-use super::super::super::tune::{FOREARM, UPPER_ARM};
 use super::super::dir::Dir;
 use super::super::held::Style;
 use super::super::hit::{Bounds, touch};
@@ -14,9 +13,9 @@ use super::super::layer::Layer;
 use super::super::path::Path;
 use super::super::stage::blade;
 use super::super::tune::{HAND_GRIP, REACH_PAD};
-use super::bend::{Bend, shoulder};
+use super::bend::{Bend, reach, shoulder};
 use super::sight::exit;
-use super::tune::{LUNGE, STEP};
+use super::tune::STEP;
 use crate::craft::build::Hands;
 
 /// Where a small animal stands in the frame of the body: at the feet, a little ahead.
@@ -62,7 +61,7 @@ fn meets(bend: &Bend, reach: f32, at: Vec3) -> Option<usize> {
 /// level aims it ahead at the height of the eyes and bends nothing.
 #[test]
 fn the_aim_follows_the_camera_pitch() {
-    let reach = blade().build.reach() + UPPER_ARM + FOREARM + LUNGE;
+    let reach = reach(&blade());
     let eye = Vec3::new(0.0, 1.0, 3.0);
     let down = exit(eye, (AT_FEET - eye).normalize(), (shoulder(), reach));
     assert!(down.y < -0.5, "{down}");

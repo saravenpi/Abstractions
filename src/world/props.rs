@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::chunks::dither::Shadowless;
 use super::colormap;
 use super::ground::{Daylit, GroundMaterial, place_map, season_map};
-use super::propmesh::grown::slender;
+use super::propmesh::grown::{slender, spread};
 pub use super::propmesh::stone_trimesh_on as stone_collider_on;
 use super::propmesh::{BIG, Plant, is_stone, merge_parts_on};
 use super::scatter::{Placement, Rig, Scatter};
@@ -143,14 +143,18 @@ pub fn trunk_collider_on(props: &[Placement], rig: &Rig) -> Option<Collider> {
 }
 
 /// Builds a compound of upright cylinder colliders in the frame of `rig`, including stones only when
-/// `include_stones` is set. The cylinder of a tall grown tree is as slender as its trunk.
+/// `include_stones` is set. The cylinder of a tall grown tree is as slender as its trunk; that of a
+/// grown plant solid all through holds its stalks, caps or shards, see [`spread`].
 fn cylinder_compound(props: &[Placement], rig: &Rig, include_stones: bool) -> Option<Collider> {
     let shapes: Vec<_> = props
         .iter()
         .filter(|p| include_stones || !is_stone(p.plant))
         .filter_map(|p| {
-            let [radius, height] = BODIES[p.plant as usize];
-            let (radius, height) = (radius * p.scale * slender(p.variant), height * p.scale);
+            let [radius, height] = spread(p.variant).unwrap_or_else(|| {
+                let [radius, height] = BODIES[p.plant as usize];
+                [radius * slender(p.variant), height]
+            });
+            let (radius, height) = (radius * p.scale, height * p.scale);
             (radius > 0.0).then(|| {
                 let (origin, rot) = rig.pose(p);
                 let at = origin + rot * Vec3::Y * (height * 0.5);

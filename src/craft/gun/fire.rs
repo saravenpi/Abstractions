@@ -7,7 +7,8 @@ use bevy::prelude::*;
 use super::ads::ads_step;
 use super::flash::{camera_kick, flame, flash, smoke};
 use super::reload::{LOAD_KEY, RELOAD_KEY, consume_round, tick_reload};
-use super::sight::{Sight, toward};
+use super::shoot::flight;
+use super::sight::Sight;
 use super::trigger::{Finger, cone, pull, spread_dir};
 use super::{Ammo, GunKind, GunState, Load, ShotFired};
 use crate::combat::tune::DRAW_COST;
@@ -129,7 +130,7 @@ fn reload(io: &FireIo, (pack, state): (&mut ResMut<Pack>, &mut GunState), gun_id
 
 /// Emits audio, a [`ShotFired`] per pellet, muzzle flash, and smoke for a round of `load`
 /// discharged with `power` of a full draw, and spends the stamina of the draw of a bow. The rounds
-/// leave the muzzle toward the point the crosshair aims at.
+/// leave the muzzle to land on the point the crosshair aims at.
 fn emit_shot(
     io: &mut FireIo,
     out: &mut FireOut,
@@ -140,7 +141,7 @@ fn emit_shot(
     tire(out, kind, power);
     let view = aim(io);
     let origin = state.muzzle_world.unwrap_or_else(|| view.0 + view.1 * 0.65);
-    let way = toward(origin, io.sight.point(view), view);
+    let way = io.sight.way(origin, view, flight(kind, power));
     let seed = (io.time.elapsed_secs() * 1000.0) as u32;
     let stats = kind.stats();
     let wide = cone(&stats, state.ads, wear);

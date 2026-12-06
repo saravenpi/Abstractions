@@ -15,8 +15,9 @@ use super::rest::Frame;
 use crate::life::body::Body;
 use crate::life::body::shape::geometry;
 
-/// Angles a whole turn is split into for the height table.
-pub const SPOKES: usize = 128;
+/// Angles a whole turn is split into for the height table: fine enough that where the lowest point
+/// jumps from the core to the tip of a long crystal prism the table is off by about a centimetre at most.
+pub const SPOKES: usize = 256;
 
 /// Least axle height in metres the roll divides by.
 const LEAST: f32 = 1e-3;

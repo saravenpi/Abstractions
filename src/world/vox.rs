@@ -32,6 +32,8 @@ pub mod tune;
 mod view;
 
 #[cfg(test)]
+mod tests_cap;
+#[cfg(test)]
 mod tests_contour;
 #[cfg(test)]
 mod tests_cost;
@@ -43,6 +45,8 @@ mod tests_cut;
 mod tests_floor;
 #[cfg(test)]
 mod tests_import;
+#[cfg(test)]
+mod tests_live;
 #[cfg(test)]
 mod tests_op;
 #[cfg(test)]

@@ -2,8 +2,8 @@
 //!
 //! - Three tabs, Pack, Craft and Recipes, show one pane at a time; the inventory key opens the
 //!   Pack tab, and the right mouse button at a station opens Craft.
-//! - The Pack tab lists what the robot carries, grouped by kind, each row with its
-//!   mass and the wear of a tool.
+//! - The Pack tab lists what the robot carries under Tools, Arms, Armour and Materials, each row
+//!   with a short fact: a count, rounds, defense or condition.
 //! - The Craft tab lists only what can be made where the robot stands: by hand away from a
 //!   station, everything at one. Every tool and weapon is a recipe of the catalogue, as anything
 //!   else: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
@@ -20,21 +20,20 @@
 //! - The mouse picks an item up onto the pointer and puts it down, or drags it, between the grid,
 //!   the hotbar, the armor slots and the backpack slot ([`drag`], `hold`, `send`).
 //!
-//! Every action is a button with its key; the keys and the pointer run the same deeds.
+//! Every action is a button; its key, where it has one, runs the same deed with no cap shown, and
+//! the line at the bottom names at most three gestures no button shows.
 
 mod bag;
 mod bar_view;
 mod bench;
-mod blocks;
 mod catalog_panel;
 mod catalog_result;
 mod catalog_ui;
-mod catalog_view;
+pub mod chest_page;
 mod click;
 mod deeds;
 mod deeds_drag;
 mod deeds_grid;
-mod detail;
 mod doll;
 pub mod drag;
 mod figure;
@@ -46,10 +45,8 @@ mod guide;
 pub mod here;
 mod hold;
 pub mod hotbar;
-mod intent;
 mod keep;
 mod keys;
-mod kind;
 pub mod legend;
 mod lines;
 mod link;
@@ -59,23 +56,23 @@ mod models_geom;
 mod open;
 mod paint;
 mod point;
-mod raster;
-mod raster_long;
 pub mod render3d;
 mod rounds;
-#[cfg(test)]
-mod rows;
 mod scene;
+mod search;
 pub mod seen;
 mod send;
 mod sheet;
 mod shelf;
 pub mod slots;
 mod spin;
+mod stock;
+mod stock_rows;
 mod tiles;
 mod tune;
 mod turn;
 mod view;
+mod view_tabs;
 mod worn;
 
 #[cfg(test)]
@@ -89,9 +86,7 @@ mod tests_catalog;
 #[cfg(test)]
 mod tests_catalog_fit;
 #[cfg(test)]
-mod tests_catalog_view;
-#[cfg(test)]
-mod tests_detail;
+mod tests_chest_page;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]
@@ -142,7 +137,6 @@ mod tests_tabs;
 mod tests_turn;
 
 pub use bench::{Bench, Pane};
-pub use kind::material_icon;
 
 use bevy::prelude::*;
 
@@ -173,21 +167,25 @@ fn screen(app: &mut App) {
     let opened = in_state(Workshop::Open);
     let acted = on_message::<drag::Pointed>;
     let pointed = point::pointed.run_if(opened.clone().and_then(acted));
+    let free = opened.clone().and_then(not(crate::ui::typing));
     app.add_systems(OnEnter(Workshop::Open), open::enter)
         .add_systems(OnExit(Workshop::Open), send::forget)
         .add_observer(click::on_activate)
+        .add_observer(search::typed)
         .add_systems(
             Update,
             (
                 crate::screens::playing
                     .pipe(open::toggle)
-                    .run_if(crate::craft::ground::grounded),
-                (keys::step, keys::act).run_if(opened.clone()),
+                    .run_if(crate::craft::ground::grounded)
+                    .run_if(not(crate::ui::typing)),
+                search::leave.run_if(opened.clone().and_then(crate::ui::typing)),
+                (keys::step, keys::act).run_if(free),
                 send::let_go.run_if(opened.clone()).after(drag::hover),
                 pointed.after(drag::track),
                 (paint::draw, paint::show_tab).run_if(opened.clone().and_then(changed)),
                 keep::restyle.run_if(opened.clone().and_then(moved)),
-                figure::stats.run_if(opened),
+                (figure::stats, view::fit_list).run_if(opened),
             )
                 .chain()
                 .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),
@@ -227,7 +225,6 @@ pub(crate) fn plugin(app: &mut App) {
         (
             turn::start.run_if(resource_changed::<Bench>),
             turn::spin.run_if(turn::turning),
-            glyph::paint.run_if(any_with_component::<glyph::Picture>),
             render3d::paint_previews
                 .run_if(any_with_component::<render3d::Preview3d>)
                 .after(hotbar::fill)

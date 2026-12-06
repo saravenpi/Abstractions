@@ -154,6 +154,10 @@ pub const HUG: f32 = 0.5;
 /// Room between two feet one behind the other on the same side, over the sum of their shin radii.
 pub const GAP: f32 = 1.5;
 
+/// Least travel of a foot through its stance on a body of more than four legs, over the spacing of
+/// its ranks, unitless: a gap wider than the spacing never stops it walking.
+pub const ROOM: f32 = 0.25;
+
 /// How far out a knee bends for each unit it bends forward or back, so it clears the belly. Where the
 /// knees of two legs of one side would still meet, the later one swings further out of the way (see
 /// [`super::clear`]), so the legs keep this splay at rest and lie close to the body once it has fallen.
@@ -189,3 +193,31 @@ pub const LEDGE: f32 = 1.4;
 
 /// Speed in metres per second under which a rolling body tips onto the face it leans toward.
 pub const ROLL_STILL: f32 = 0.05;
+
+/// Hip heights a girdle bobs per unit of the weight on its legs over their mean: it drops as its legs
+/// take the weight and rises between their footfalls. A body of middling mass bobs about 0.06 hip
+/// heights from top to bottom at a trot, a hundredth at a slow walk.
+pub const BOB: f32 = 0.12;
+
+/// Share of [`BOB`] a body bobs from no [`Tune::heft`] to full: a thin body bounces like a gazelle, a
+/// fat one lumbers (Duncan, GDC 2015, https://www.youtube.com/watch?v=vcEA41eBOGs; Hecker et al. 2008,
+/// "a lumbering gait for large characters").
+pub const BOUNCE: [f32; 2] = [1.5, 0.4];
+
+/// Share of a stride the ball of the chest lags that of the hips: the weight passes from the hind legs
+/// to the fore, so the two bob as offset balls even at a trot, whose diagonal feet land together.
+pub const CHEST_LAG: f32 = 0.08;
+
+/// Share of the bob of the chest the head bobs by, on its own ball: the neck soaks up the rest.
+pub const HEAD_SHARE: f32 = 0.3;
+
+/// Share of a stride the ball of the head lags that of the chest.
+pub const HEAD_LAG: f32 = 0.06;
+
+/// Radians the back arches and stretches each way at a full gallop, through its neck, its tail and its
+/// hips: a flexible spine makes the gallop read (Coros et al. 2011).
+pub const FLEX: f32 = 0.2;
+
+/// Share of the pitch of its bob a head turns back against, so it stays steady in space (Coros et al.
+/// 2011 tune the pitch of the head to keep its wobble least).
+pub const STEADY: f32 = 0.8;

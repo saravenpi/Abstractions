@@ -11,7 +11,9 @@ use super::Kind;
 use super::attack::Drawn;
 use super::beast::Beast;
 use super::bulk::capsule;
-use super::collide::math::{Actor, depenetrate_offset, push_from_robot, separate_pair};
+use super::collide::actor::Actor;
+use super::collide::math::{depenetrate_offset, push_from_robot};
+use super::collide::pair::separate_pair;
 use super::collide::resolve;
 use super::fade::Fade;
 use super::motion::Motion;
@@ -165,8 +167,9 @@ fn walkers_slide_along_solids_and_escape_overlap() {
 }
 
 /// Returns an animal for the separation pass at `at` in the frame `spot`, whose capsule of radius
-/// `rad` runs `half` metres each way from there along the x of the frame, standing 1.5 m tall.
-fn actor(spot: Spot, at: Vec3, (half, rad): (f32, f32), mass: f32) -> Actor {
+/// `rad` runs `half` metres each way from there along the x of the frame, standing 1.5 m tall, with
+/// no tail.
+pub(super) fn actor(spot: Spot, at: Vec3, (half, rad): (f32, f32), mass: f32) -> Actor {
     let r = spot.planet(at).length();
     Actor {
         entity: Entity::from_raw_u32(1).unwrap(),
@@ -176,6 +179,8 @@ fn actor(spot: Spot, at: Vec3, (half, rad): (f32, f32), mass: f32) -> Actor {
         nose: spot.planet(at + Vec3::X * half),
         tail: spot.planet(at - Vec3::X * half),
         rad,
+        lash: None,
+        lash_rad: 0.0,
         r_min: r,
         r_max: r + 1.5,
         mass,

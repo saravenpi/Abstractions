@@ -11,7 +11,7 @@ use super::bench::{Bench, Listing, Pane};
 use super::catalog_ui::{filtered_recipes, standing};
 use super::click::Press;
 use super::deeds::Deed;
-use super::guide::{MAKES_NOTHING, deeds, placed, where_words};
+use super::guide::{MAKES_NOTHING, deeds, made_where, where_words};
 use crate::craft::build::catalog::{Blueprint, Category, catalog};
 use crate::craft::build::station::Station;
 use crate::craft::chest::Near;
@@ -54,8 +54,8 @@ fn recipe(id: &str) -> &'static Blueprint {
     found.expect("a recipe of the catalog")
 }
 
-/// The guide lists the learnt chest, the hand-made planks and the next pickaxe as a goal, each
-/// row saying where it is made before where it stands, and the panel says where to make it.
+/// The guide lists the learnt chest, the hand-made planks and the next pickaxe as a goal, says
+/// where each is made and where it stands, and the panel says where to make it.
 #[test]
 fn the_guide_lists_known_recipes_and_goals_with_their_place() {
     let pack = stocked();
@@ -64,10 +64,11 @@ fn the_guide_lists_known_recipes_and_goals_with_their_place() {
     for id in ["chest", "planks", "pickaxe_copper"] {
         assert!(ids.contains(&id), "{id}");
     }
-    let row = |id| placed(recipe(id), standing(recipe(id), (&pack, Mineral::Basalt))).2;
-    assert_eq!(row("chest"), "Workbench. Can make 1");
-    assert!(row("planks").starts_with("By hand. "), "{}", row("planks"));
-    assert_eq!(row("pickaxe_copper"), "Workbench. Learn it: carry copper");
+    let stands = |id| standing(recipe(id), (&pack, Mineral::Basalt)).2;
+    assert_eq!(made_where(recipe("chest")).1, "Workbench");
+    assert_eq!(stands("chest"), "Can make 1");
+    assert_eq!(made_where(recipe("planks")).1, "By hand");
+    assert_eq!(stands("pickaxe_copper"), "Learn it: carry copper");
     assert!(where_words(recipe("chest"), None).contains("workbench"));
     assert!(where_words(recipe("chest"), Some(Station::Workbench)).contains("Craft tab"));
     assert!(where_words(recipe("planks"), None).starts_with("Made by hand"));

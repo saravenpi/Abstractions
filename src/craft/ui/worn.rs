@@ -5,7 +5,6 @@
 
 use bevy::prelude::*;
 
-use super::detail::Detail;
 use crate::craft::build::WEAR_BITES;
 use crate::ui::units::fixed;
 use crate::ui::{Role, meter, text, theme};
@@ -18,35 +17,10 @@ pub fn display() -> Display {
     }
 }
 
-/// Returns the line under the mass of the tool `shown` and its colour: the condition of its edge,
-/// the blows that edge lasts and its hotbar slot, or that the edge is dull and where to dress it.
-/// For a blunt head it is the slot alone, and nothing for a tool in no slot or a row that is no
-/// tool.
-pub fn line(shown: &Detail) -> Option<(String, Color)> {
-    let slot = shown.slot.map(|slot| format!("#{slot}"));
-    let Some(cond) = shown.condition.filter(|_| WEAR_BITES) else {
-        return slot.map(|slot| (slot, theme::TEXT_2));
-    };
-    let color = match cond {
-        c if c < 0.25 => theme::DANGER,
-        c if c < 0.50 => theme::WARN,
-        _ => theme::TEXT_2,
-    };
-    let life = fixed(shown.life.unwrap_or(0.0), 0);
-    let said = match cond > 0.0 {
-        true => format!("Condition {}%, {life} blows", fixed(cond * 100.0, 0)),
-        false => "Edge dull, dress it at a workbench".to_string(),
-    };
-    let words = match slot {
-        Some(slot) => format!("{said}, {slot}"),
-        None => said,
-    };
-    Some((words, color))
-}
-
 /// Returns the row of the condition of a tool whose edge is `worn` 0 to 1 in the tooltip of the
-/// pack: the word and a meter of what is left, hidden while wear does nothing.
+/// pack: the word, a meter and the percent of what is left, hidden while wear does nothing.
 pub fn row(worn: f32) -> impl Bundle {
+    let left = (1.0 - worn).clamp(0.0, 1.0);
     (
         Node {
             display: display(),
@@ -57,7 +31,12 @@ pub fn row(worn: f32) -> impl Bundle {
         },
         children![
             text("Condition", Role::Small, theme::TEXT_2),
-            meter(theme::span(2), (1.0 - worn).clamp(0.0, 1.0))
+            meter(theme::span(2), left),
+            text(
+                format!("{}%", fixed(left * 100.0, 0)),
+                Role::Small,
+                theme::TEXT
+            ),
         ],
     )
 }

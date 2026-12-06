@@ -89,8 +89,9 @@ fn the_arms_stay_human_through_draw_and_release() {
                 at,
                 share: 1.0,
                 age,
+                heft: 0.3,
             };
-            if let Some(layer) = released(&release, [true; 2], false) {
+            if let Some(layer) = released(&release, [true; 2], false, 1.0) {
                 human(&layer, "release");
             }
         }
@@ -98,7 +99,40 @@ fn the_arms_stay_human_through_draw_and_release() {
             at,
             share: 1.0,
             age: whip + fade,
+            heft: 0.3,
         };
-        assert!(released(&gone, [true; 2], false).is_none());
+        assert!(released(&gone, [true; 2], false, 1.0).is_none());
     }
+}
+
+/// Let go at full draw, the body goes on from the coiled stance of the draw instead of dropping it:
+/// at the let-go the legs stand cocked as the draw left them, and by the end of the whip the weight
+/// has come off the back foot and the body leans into the throw.
+#[test]
+fn the_body_steps_through_the_throw() {
+    let (whip, _) = RELEASE;
+    let layer = |age: f32| {
+        let release = Release {
+            at: Vec3::new(0.0, 0.0, -30.0),
+            share: 1.0,
+            age,
+            heft: 0.3,
+        };
+        released(&release, [true; 2], false, 1.0).expect("still whipping")
+    };
+    let (start, end) = (layer(0.0), layer(whip));
+    assert!((start.coil + 1.0).abs() < 1e-5, "{}", start.coil);
+    assert!(
+        start.legs > 0.99 && end.legs > 0.99,
+        "{} {}",
+        start.legs,
+        end.legs
+    );
+    let (lean, back) = (start.stance.lean, start.stance.feet[1].ahead);
+    assert!(end.stance.lean > lean + 0.05, "{lean} {}", end.stance.lean);
+    assert!(
+        end.stance.feet[1].ahead > back,
+        "{back} {}",
+        end.stance.feet[1].ahead
+    );
 }

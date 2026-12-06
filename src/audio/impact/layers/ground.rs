@@ -1,34 +1,40 @@
-//! The ground: stone knapped and dug, wood chopped, and the feet, stomps, runs and spit of big
-//! animals. A giant is a sub-bass thump felt more than heard, a softer harmonic over it so small
-//! speakers still carry it, and debris that crumbles after it.
+//! The ground: a pick on stone and in soil, a blow refused, wood chopped, and the feet, stomps,
+//! runs and spit of big animals. A giant is a sub-bass thump felt more than heard, a softer harmonic
+//! over it so small speakers still carry it, and debris that crumbles after it.
 
 use super::super::kind::Matter;
 use super::Layers;
-use super::modes::{contact, ring, struck, thump};
+use super::modes::{chime, contact, grain, ring, thump};
 use crate::audio::cues::sounds::{deep, noise, tone};
 
-/// A piece knocked off a rock: the crack of the break, the ring of the stone, two chips that land
-/// near and the grit that trickles after.
+/// A pick on stone, ore or crystal that does not break it: the tick of the point, the three first
+/// modes of what was struck, grit and a low knock of its mass. Stone throws grit and rings short,
+/// crystal rings high and long, a dense ore knocks low and dies fast.
 pub fn chip(out: &mut Layers, matter: Matter) {
-    out.add(noise(3500.0, 0.015, 0.0005, 0.0, 0.3));
-    contact(out, matter, 0.5);
-    out.add(struck(5200.0, 0.02, 0.07, 0.12));
-    out.add(noise(1800.0, 0.32, 0.05, 0.06, 0.1));
+    let (knock, grit) = grain(matter);
+    out.add(noise(4000.0, 0.01, 0.0003, 0.0, 0.26));
+    chime(out, matter, (1.0, 0.42));
+    out.add(noise(2600.0, 0.09, 0.003, 0.008, grit));
+    out.add(deep(tone(170.0, 105.0, 0.07, 0.0, knock)));
 }
 
-/// A tool too soft for the stone: the stone rings high and short, and the tool bounces off it with
-/// a ting of its own. Nothing breaks, so no chips fall.
+/// A blow refused: the point ticks, the stone rings high and short, the tool rings back and bounces
+/// off once. Nothing breaks, so no grit falls.
 pub fn clank(out: &mut Layers, matter: Matter) {
-    ring(out, matter, (1.2, 0.45));
+    out.add(noise(4200.0, 0.006, 0.0003, 0.0, 0.24));
+    ring(out, matter, (1.2, 0.4));
     ring(out, Matter::Robot, (1.8, 0.2));
+    out.add(noise(4200.0, 0.005, 0.0003, 0.075, 0.12));
 }
 
-/// The ground dug: a crunch of grains, a soft thud, and the soil that trickles back.
+/// A pick in soil: the point meets a grain, the grains crunch, the ground thuds dull and low, and
+/// the soil trickles back. Soil does not ring.
 pub fn dig(out: &mut Layers, matter: Matter) {
-    out.add(noise(900.0, 0.12, 0.004, 0.0, 0.3));
-    contact(out, matter, 0.5);
-    out.add(noise(300.0, 0.2, 0.01, 0.0, 0.2));
-    out.add(noise(2000.0, 0.25, 0.05, 0.08, 0.07));
+    out.add(noise(3600.0, 0.008, 0.0004, 0.0, 0.14));
+    out.add(noise(750.0, 0.11, 0.003, 0.0, 0.3));
+    contact(out, matter, 0.45);
+    out.add(thump(130.0, 65.0, 0.14, 0.0, 0.3));
+    out.add(noise(2100.0, 0.24, 0.04, 0.05, 0.06));
 }
 
 /// An axe in wood: a hollow thock, the ring of the trunk, and splinters.

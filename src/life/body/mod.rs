@@ -2,21 +2,27 @@
 //! Body frame: +Y up, -Z forward (Bevy's forward), +X right, origin on the ground under the centre
 //! of the torso. Limbs hang along -Y of their own frame, like the robot's rig. Lengths are metres.
 
+mod bias;
 mod build;
 mod climb;
 mod crystal;
 mod feature;
 pub mod fine;
 mod frame;
+mod girth;
 mod head;
 pub mod hide;
 mod kit;
 mod leg;
+mod loft;
 mod make;
+mod neck;
 mod paint;
 mod piece;
 mod radial;
+mod ridge;
 mod rules;
+mod sail;
 mod segmented;
 pub mod shape;
 mod sink;
@@ -24,15 +30,16 @@ mod skeletal;
 mod soft;
 mod soup;
 mod trunk;
+mod tune;
 
 pub use build::{archetypes, build, pick, skeleton};
 pub use climb::slope;
 pub use feature::{Feature, FeatureKind, Focal, Mass};
 pub use frame::{frame, frames, hung, length};
 pub use kit::MAX_PARTS;
+pub use loft::{Loft, Station};
 pub use paint::{soup, soup_toned, triangles};
 pub use rules::{Traits, gravity, lift, traits};
-pub use segmented::CRAWLER_PARTS;
 pub use sink::{depth, limb, root};
 pub use soup::{Face, Soup};
 
@@ -113,7 +120,8 @@ pub struct Part {
     pub shape: ShapeKind,
     /// Extent: width, length along its axis, depth.
     pub size: Vec3,
-    /// Tip size over base size, for tapers.
+    /// Tip size over base size, for tapers; for a dorsal ridge, where along its row its tallest blade
+    /// stands; for a head, the number of its face (`head::Face`).
     pub taper: f32,
     /// Index into the species' tissues.
     pub tissue: u8,
@@ -221,6 +229,8 @@ pub struct Body {
     pub masses: Vec<Mass>,
     /// The one feature the species is told by, none on a body without one.
     pub focal: Option<Focal>,
+    /// The trunk as a loft, which the hide draws in place of the plain root torso; none for a plain trunk.
+    pub trunk: Option<Loft>,
 }
 #[cfg(test)]
 mod tests;

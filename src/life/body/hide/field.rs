@@ -8,7 +8,9 @@ use super::Grain;
 use super::blend::{share, smooth};
 use super::grid::{Grid, corner};
 use super::solid::Solid;
-use super::tune::{FAR_CELLS, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, THINNEST};
+use super::tune::{
+    FAR_CELLS, MASS_BLEND, MOST_CORNERS, NEAR_CELLS, PAD, SHORTEST, SMALL, SMALL_CELLS, THINNEST,
+};
 use crate::life::body::{Body, Locomotion, Mass, Part, PartKind, ShapeKind, frames};
 
 /// The solid parts of a body and the grid that samples them.
@@ -22,14 +24,18 @@ pub struct Field {
     pub parts: u64,
 }
 
-/// Returns whether `part` is drawn by the hide of grain `grain`: the trunk, the neck, the tail, the
-/// limbs and the segments; the head and the jaw too from afar, where teeth and lids do not read.
-/// Eyes, horns, plates, crystals, antennae, wings and fins stay rigid pieces.
-pub fn drawn(part: &Part, grain: Grain) -> bool {
+/// Returns whether `part` of a body that moves by `moves` is drawn by the hide of grain `grain`: the
+/// trunk, the neck, the tail, the limbs, the segments, the bell of a jelly, the lobes of a slime and
+/// the core of a crystal; the head and the jaw too from afar, where teeth and lids do not read. Eyes,
+/// horns, plates, the prisms of a crystal, antennae, wings, fins and the gland on a head stay rigid
+/// pieces.
+pub fn drawn(part: &Part, grain: Grain, moves: Locomotion) -> bool {
     let kind = match part.kind {
         PartKind::Torso | PartKind::Pelvis | PartKind::Neck | PartKind::Tail => true,
         PartKind::Thigh | PartKind::Shin | PartKind::Foot => true,
-        PartKind::Segment | PartKind::Tentacle => true,
+        PartKind::Segment | PartKind::Tentacle | PartKind::Bell => true,
+        PartKind::Blob => moves == Locomotion::Ooze,
+        PartKind::Crystal => part.parent.is_none(),
         PartKind::Head | PartKind::Jaw => grain == Grain::Far,
         _ => false,
     };
@@ -41,24 +47,22 @@ pub fn drawn(part: &Part, grain: Grain) -> bool {
 
 impl Field {
     /// Returns the field of `body` at grain `grain` without the parts of `keep`, one bit per part
-    /// index, or nothing for a body too short, too few solid parts, or a motion the hide does not
-    /// follow.
-    pub fn of(body: &Body, grain: Grain, keep: u64) -> Option<Self> {
-        let moves = matches!(
-            body.locomotion,
-            Locomotion::Walk | Locomotion::Slither | Locomotion::Fly | Locomotion::Swim
-        );
+    /// index, on cells `coarse` times as wide as the grain asks, or nothing for a body shorter than
+    /// [`SHORTEST`] or with no solid part. A near hide of a body shorter than [`SMALL`] is grown on
+    /// [`SMALL_CELLS`].
+    pub fn of(body: &Body, grain: Grain, keep: u64, coarse: f32) -> Option<Self> {
         let picks: Vec<usize> = (0..body.parts.len().min(64))
-            .filter(|&i| keep >> i & 1 == 0 && drawn(&body.parts[i], grain))
+            .filter(|&i| keep >> i & 1 == 0 && drawn(&body.parts[i], grain, body.locomotion))
             .collect();
-        if !moves || body.length < SHORTEST || picks.len() < 2 {
+        if body.length < SHORTEST || picks.is_empty() {
             return None;
         }
         let cells = match grain {
+            Grain::Near if body.length < SMALL => SMALL_CELLS,
             Grain::Near => NEAR_CELLS,
             Grain::Far => FAR_CELLS,
         };
-        let first = body.length / cells;
+        let first = coarse.max(1.0) * body.length / cells;
         let rough = place(body, &picks, first);
         let cell = widened(&rough, first);
         let solids = place(body, &picks, cell);
@@ -100,13 +104,14 @@ impl Field {
 }
 
 /// Returns the solids of the parts `picks` of `body` on a grid of cells `cell` metres wide, then the
-/// masses on them, each joined to the solid of its parent part with the blend radius of that joint.
+/// masses on them, each part joined to the solid of its parent part with the blend radius of that
+/// joint and each mass to its part with [`MASS_BLEND`].
 fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
     let at: Vec<(Vec3, Quat)> = frames(&body.parts);
     let thin = 0.5 * THINNEST * cell;
     let mut solids: Vec<Solid> = picks
         .iter()
-        .map(|&i| Solid::of(&body.parts[i], i as u8, at[i], thin))
+        .map(|&i| Solid::grown(body, i, at[i], thin))
         .collect();
     let parts = solids.len();
     masses(body, &at, thin, &mut solids);
@@ -119,16 +124,22 @@ fn place(body: &Body, picks: &[usize], cell: f32) -> Vec<Solid> {
         if let Some(p) = parent {
             let radius = solids[n].radius.min(solids[p].radius);
             solids[n].parent = Some(p);
-            solids[n].blend = share(solids[n].kind, solids[p].kind) * radius;
+            let joint = match solids[n].mass {
+                true => MASS_BLEND,
+                false => share(solids[n].kind, solids[p].kind),
+            };
+            solids[n].blend = joint * radius;
         }
     }
     solids
 }
 
 /// Adds to `solids` the masses of `body` on the parts already among them, placed on the rest frames
-/// `at` of the parts, no thinner than `thin` metres in radius.
+/// `at` of the parts. A mass thinner than `thin` metres in radius, the thinnest the grid draws, is
+/// left out: swollen to that radius, the feet and the joints of a thin leg were beads on it, and on
+/// the coarse grid of a far hide they took it over its budget of triangles.
 fn masses(body: &Body, at: &[(Vec3, Quat)], thin: f32, solids: &mut Vec<Solid>) {
-    let on = |m: &&Mass| solids.iter().any(|s| s.part == m.part);
+    let on = |m: &&Mass| m.radii.min_element() >= thin && solids.iter().any(|s| s.part == m.part);
     let grown: Vec<Solid> = body
         .masses
         .iter()

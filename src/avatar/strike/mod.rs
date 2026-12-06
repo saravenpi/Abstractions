@@ -41,7 +41,7 @@ pub mod sense;
 mod show;
 mod solid;
 #[cfg(feature = "dev")]
-mod starter;
+pub mod starter;
 mod stop;
 mod stray;
 mod swish;
@@ -79,6 +79,8 @@ mod tests_ik;
 mod tests_outcome;
 #[cfg(test)]
 mod tests_pace;
+#[cfg(test)]
+mod tests_reach;
 #[cfg(test)]
 mod tests_shape;
 #[cfg(test)]
@@ -179,13 +181,10 @@ fn hands() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         .chain()
 }
 
-/// Returns the systems of the spears: thrown, flown, shaken and trailed, then taken again.
+/// Returns the systems of the spears: thrown, shaken and trailed, then taken again.
 fn spears() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
         loose::loose.run_if(on_message::<input::Loose>),
-        throw::soar
-            .run_if(any_with_component::<Spear>)
-            .run_if(resource_exists::<avian3d::collider_tree::ColliderTrees>),
         (
             javelin::quiver.run_if(any_with_component::<javelin::Quiver>),
             javelin::rig.run_if(javelin::bare),
@@ -235,7 +234,7 @@ pub(super) fn plugin(app: &mut App) {
                     .after(sense::sense)
                     .run_if(sense::swinging)
                     .run_if(resource_exists::<avian3d::collider_tree::ColliderTrees>),
-                throw::pierce.run_if(any_with_component::<Spear>),
+                throw::soar.run_if(throw::flying),
             )
                 .after(TransformSystems::Propagate)
                 .run_if(playing),
@@ -245,6 +244,4 @@ pub(super) fn plugin(app: &mut App) {
     let evaded = deflect::evaded.run_if(on_message::<crate::combat::Evade>);
     app.add_systems(Update, (swings(), evaded.run_if(playing)));
     moves::plugin(app);
-    #[cfg(feature = "dev")]
-    starter::plugin(app);
 }

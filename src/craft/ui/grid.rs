@@ -15,7 +15,7 @@ use super::render3d::preview_badge;
 use super::seen::tip;
 use super::slots;
 use crate::craft::build::Place;
-use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
+use crate::craft::pack::{Pack, SlotEntry};
 use crate::ui::{Filled, Look, Role, Selected, TipText, text, theme};
 
 /// Width and height in pixels of one cell.
@@ -110,17 +110,9 @@ fn corner(left: Val, right: Val, bottom: Val) -> Node {
     }
 }
 
-/// Spawns the marks of a cell: the accent bar down the side of a `chosen` one, the key `number`
-/// of a hotbar slot and the accent bar along the foot of the held one, `held`.
-fn marks(cell: &mut ChildSpawner, (number, held): (Option<usize>, bool), chosen: bool) {
-    if chosen {
-        let bar = Node {
-            width: px(theme::S1),
-            top: px(theme::RADIUS_S),
-            ..corner(px(0), auto(), px(theme::RADIUS_S))
-        };
-        cell.spawn((bar, BackgroundColor(theme::ACCENT)));
-    }
+/// Spawns the marks of a cell: the key `number` of a hotbar slot and the accent bar along the
+/// foot of the held one, `held`. A chosen cell is told by its fill alone.
+fn marks(cell: &mut ChildSpawner, (number, held): (Option<usize>, bool)) {
     if let Some(at) = number {
         cell.spawn(slots::number(at));
     }
@@ -129,16 +121,16 @@ fn marks(cell: &mut ChildSpawner, (number, held): (Option<usize>, bool), chosen:
     }
 }
 
-/// Spawns what `face` shows inside a cell, with the marks of a `chosen` one drawn over the
-/// picture and under the corner words.
-fn fill(cell: &mut ChildSpawner, face: Face, chosen: bool) {
+/// Spawns what `face` shows inside a cell, with its marks drawn over the picture and under the
+/// corner words.
+fn fill(cell: &mut ChildSpawner, face: Face) {
     let marked = (face.number, face.mark);
     if let Some(item) = face.preview {
         cell.spawn(preview_badge(item, CELL - theme::S3, false));
     } else if let Some(tag) = face.tag {
         cell.spawn(text(tag, Role::Small, theme::TEXT_2));
     }
-    marks(cell, marked, chosen);
+    marks(cell, marked);
     if let Some((words, color)) = face.badge {
         let words = text(words, Role::Small, color);
         let at = corner(auto(), px(theme::S1), px(0));
@@ -169,7 +161,7 @@ pub fn cell(spot: Spot, face: Face, chosen: bool) -> impl Bundle {
         face: face.clone(),
         chosen,
     };
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face));
     (
         (spot, drawn),
         look,
@@ -189,21 +181,9 @@ pub fn redraw(commands: &mut Commands, cell: Entity, drawn: &mut Drawn, next: Dr
     }
     let Drawn { face, chosen } = next.clone();
     let tip = TipText(face.tip.clone());
-    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face, chosen));
+    let spawn = SpawnWith(move |cell: &mut ChildSpawner| fill(cell, face));
     let mut held = commands.entity(cell);
     held.despawn_children();
     held.insert((tip, Selected(chosen), Children::spawn(spawn)));
     *drawn = next;
-}
-
-/// Returns the pack slot the arrow keys reach from slot `at` by `down` rows and `side` columns in
-/// the grid of a pack of `capacity` slots, hotbar included, wrapping around at its edges.
-pub fn stepped(at: usize, (down, side): (isize, isize), capacity: usize) -> usize {
-    let stored = capacity.saturating_sub(BAR_SLOTS);
-    let cols = COLS as isize;
-    let rows = stored.div_ceil(COLS).max(1) as isize;
-    let offset = at.saturating_sub(BAR_SLOTS) as isize;
-    let row = (offset / cols + down).rem_euclid(rows);
-    let col = (offset % cols + side).rem_euclid(cols);
-    BAR_SLOTS + ((row * cols + col) as usize).min(stored.saturating_sub(1))
 }

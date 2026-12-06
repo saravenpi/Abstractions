@@ -28,6 +28,8 @@ pub struct Live {
     pub ops: Arc<Vec<Op>>,
     /// How many ops of the log the bricks hold.
     pub applied: usize,
+    /// How many times an op was taken out of the log the bricks were built from.
+    pub taken: u32,
     /// How many craters the base holds.
     pub craters: usize,
     /// The footprint the bricks cover.
@@ -87,6 +89,7 @@ impl Live {
             bricks: HashMap::new(),
             ops: Arc::new(ops),
             applied: region.ops.len(),
+            taken: region.taken,
             craters: craters.len(),
             foot: region.foot,
             feet,
@@ -115,17 +118,15 @@ impl Live {
 
     /// Brings the bricks up to the log and the footprint of `region` and footprints `feet` of the regions
     /// around it, and returns the bricks to mesh again, or nothing when its craters changed or its log
-    /// lost ops the server refused, and the region must be warmed again.
+    /// lost ops the server refused, even with as many new ops after, and the region must be warmed again.
     pub fn catch_up(&mut self, (region, feet): (&Region, [u64; 9])) -> Option<HashSet<IVec3>> {
         let craters = region.ops.iter().filter(|op| op.shape().is_none()).count();
-        if craters != self.craters || region.ops.len() < self.applied {
+        let fresh = region.ops.get(self.applied..)?;
+        if craters != self.craters || region.taken != self.taken {
             return None;
         }
-        let from = self.applied.min(region.ops.len());
-        let shaped = |op: &&Op| op.shape().is_some();
-        let fresh: Vec<Op> = region.ops[from..].iter().filter(shaped).copied().collect();
         let mut dirty = HashSet::new();
-        for op in &fresh {
+        for op in fresh.iter().filter(|op| op.shape().is_some()) {
             Arc::make_mut(&mut self.ops).push(*op);
             dirty.extend(self.apply(op));
         }

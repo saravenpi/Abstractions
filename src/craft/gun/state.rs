@@ -95,6 +95,10 @@ pub struct BulletTracer {
     pub blast: f32,
     /// Its fall, in metres per second squared.
     pub drop: f32,
+    /// Useful range of its gun in metres, past which its damage falls off.
+    pub range: f32,
+    /// Distance flown from the muzzle in metres, summed step by step so a rebase leaves it whole.
+    pub flown: f32,
     /// True when this client owns hit detection for this bullet.
     pub local: bool,
 }

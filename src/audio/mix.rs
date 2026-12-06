@@ -15,6 +15,7 @@ use super::spatial::{self, Absorb, Place, Rooms};
 use super::suit::{Suit, SuitCtl};
 use super::tread::Treads;
 use super::tune::{BED_MUSIC, CUES_GAIN, PAUSE_FADE, VIEW_FADE};
+use super::vitals::{Vitals, VitalsCtl};
 use crate::universe::PlanetClass;
 
 /// Frames between two readings of the shared values.
@@ -50,6 +51,8 @@ pub struct Mixer {
     rooms: Rooms,
     /// Flight gear voices.
     suit: Suit,
+    /// The body of the robot: the pump near the fall and the hum of the repair station.
+    vitals: Vitals,
     /// One-shot voices.
     cues: Pool,
     /// Footfall voices.
@@ -81,6 +84,7 @@ impl Mixer {
             fleet: Fleet::new(rate, BLOCK as f32 / rate),
             rooms: Rooms::new(rate, spatial::Air::home().sound),
             suit: Suit::new(rate),
+            vitals: Vitals::new(rate),
             cues: Pool::new(rate),
             treads: Treads::new(rate),
             duck: Duck::new(rate),
@@ -138,12 +142,16 @@ impl Mixer {
     }
 
     /// Renders one stereo frame of every effect at the effects volume: the ambience and the ships
-    /// from the seat, outside or through the walls of the habitat, the flight gear, the one-shot
+    /// from the seat, outside or through the walls of the habitat, the flight gear, the body, the one-shot
     /// sounds and the steps, with the room round the ears, all of them at the level of the world,
     /// which a pause takes to silence, but for the interface.
     fn effects(&mut self) -> [f32; 2] {
         let air = self.air.frame(&self.air_ctl());
-        let gear = self.suit.frame(&self.suit_ctl());
+        let body = VitalsCtl {
+            health: self.at(Param::Health),
+            mending: self.at(Param::Mending),
+        };
+        let gear = self.suit.frame(&self.suit_ctl()) + self.vitals.frame(&body);
         let (blips, steps) = (self.cues.frame(), self.treads.frame());
         let (sent, ui) = self.cues.sent();
         let place = Place {

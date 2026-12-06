@@ -3,6 +3,7 @@
 
 use bevy::math::{IVec3, Vec3};
 
+use super::tune::PALE_GAIN;
 use crate::universe::hash::cell;
 
 /// Returns `t` clamped to 0 to 1 and eased in and out.
@@ -31,11 +32,15 @@ pub fn shade(colour: [f32; 3], k: f32) -> [f32; 3] {
 }
 
 /// Returns `colour` darkened to `k` times its brightness when `k` is under 1, and moved the share
-/// `k - 1` of the way to white when it is over, so a pale colour still lightens.
+/// `k - 1` of the way to white when it is over, so a pale colour still lightens. A dark colour gains
+/// at most [`PALE_GAIN`] times its own luminance for a whole share, so its pale side is a paler
+/// brown and not a white patch.
 pub fn toward(colour: [f32; 3], k: f32) -> [f32; 3] {
+    let light = luma(colour);
+    let room = (PALE_GAIN * light / (1.0 - light).max(1e-4)).min(1.0);
     match k < 1.0 {
         true => shade(colour, k.max(0.0)),
-        false => mix(colour, [1.0; 3], (k - 1.0).min(1.0)),
+        false => mix(colour, [1.0; 3], (k - 1.0).min(1.0) * room),
     }
 }
 

@@ -5,6 +5,7 @@ mod cache;
 mod chest_take;
 mod door;
 mod end;
+mod guest_ready;
 mod join;
 mod kept;
 mod lobby;

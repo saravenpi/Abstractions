@@ -2,6 +2,7 @@
 
 use bevy::math::{Quat, Vec2, Vec3};
 
+use super::bounce::arch;
 use super::brace::{Brace, held, jolted};
 use super::curve::tune::LAG;
 use super::frame::{Kind, Role, chains};
@@ -141,6 +142,7 @@ pub fn bend(m: &mut Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32, dt: f32) 
         let down = root.1 * Vec3::NEG_Y;
         let base = rest.get(1).map_or(down, |&next| unit(next - rest[0], down));
         braced(&jolted(m, body.height), (kind, chain), &mut rest, root.1);
+        arch(m, kind, &mut rest);
         keep::chain(&mut rest, (kind, &m.brace), ground, body.height);
         let Some(strand) = m.strands.get_mut(index) else {
             continue;

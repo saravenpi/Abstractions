@@ -119,7 +119,7 @@ pub fn lacking(bp: &Blueprint, pack: &Pack, chosen: Mineral) -> String {
     format!("Needs {}", short.collect::<Vec<_>>().join(", "))
 }
 
-/// Returns where the recipe `bp` stands, as its row says it under its name: an icon, its tone
+/// Returns where the recipe `bp` stands, as the centre says it over its needs: an icon, its tone
 /// and the words. A goal says what to carry to learn it, one the pack covers says how many it can
 /// make, one a find away says it is almost there, and any other says what is missing. The icon
 /// and the words tell them apart, not a colour.

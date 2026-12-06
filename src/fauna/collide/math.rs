@@ -1,14 +1,12 @@
-//! Pure collision math for creatures against solids, robots and each other. A body is a capsule
-//! along its heading that runs from its drawn rump to its drawn nose, so nothing is held off from
-//! where the mesh shows nothing.
+//! Pure collision math for creatures against solids and robots. A body is a capsule along its heading
+//! that runs from its drawn rump to its drawn nose, so nothing is held off from where the mesh shows
+//! nothing.
 
 use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
-use crate::fauna::attack::{Drawn, nearest};
-use crate::fauna::beast::{Beast, Part};
+use crate::fauna::beast::Part;
 use crate::fauna::place::Spot;
-use crate::life::Species;
 use crate::life::body::{Body, Locomotion};
 
 /// Horizontal reach around the local player within which creatures collide against static solids.
@@ -32,73 +30,12 @@ pub(in crate::fauna) type Parts<'w, 's> = Query<
     ),
 >;
 
-/// Snapshot of one living drawn creature for pairwise and player separation passes.
-#[derive(Clone, Copy)]
-pub(in crate::fauna) struct Actor {
-    /// Entity of the living beast.
-    pub(in crate::fauna) entity: Entity,
-    /// Index of its species in the planet life list.
-    pub(in crate::fauna) species: usize,
-    /// Horizontal offset accumulated from pairwise and robot pushes in local XZ.
-    pub(in crate::fauna) shift: Vec2,
-    /// Root position in planet axes.
-    pub(in crate::fauna) pos: DVec3,
-    /// Front end of the axis of its capsule in planet axes, behind its drawn nose by its radius.
-    pub(in crate::fauna) nose: DVec3,
-    /// Back end of the axis of its capsule in planet axes, ahead of its drawn rump by its radius.
-    pub(in crate::fauna) tail: DVec3,
-    /// Radius of its capsule in metres.
-    pub(in crate::fauna) rad: f32,
-    /// Minimum radial distance from the planet centre in metres.
-    pub(in crate::fauna) r_min: f64,
-    /// Maximum radial distance from the planet centre in metres.
-    pub(in crate::fauna) r_max: f64,
-    /// Body mass in kilograms, clamped to at least 1 kg.
-    pub(in crate::fauna) mass: f32,
-    /// Tangent frame the beast steps in.
-    pub(in crate::fauna) spot: Spot,
-}
-
 /// Returns true when a body stands on the ground surface rather than flying or swimming.
 pub(in crate::fauna) fn grounded(locomotion: Locomotion) -> bool {
     matches!(
         locomotion,
         Locomotion::Walk | Locomotion::Slither | Locomotion::Ooze | Locomotion::Tumble
     )
-}
-
-impl Actor {
-    /// Returns the snapshot of the living `beast`, an animal of species `index` that is `spec`: its
-    /// capsule runs along its heading from its drawn rump to its drawn nose, as tall as its body
-    /// when it goes on the ground and as thick as itself when it does not.
-    pub(in crate::fauna) fn of(
-        entity: Entity,
-        beast: &Beast,
-        (index, spec): (usize, &Species),
-    ) -> Self {
-        let pos = beast.spot.planet(beast.motion.root.at);
-        let (front, back, rad) = Drawn::of(beast, spec).spine();
-        let ahead = beast.spot.rot * (beast.motion.root.turn * Vec3::NEG_Z).as_dvec3();
-        let (r, tall) = (pos.length(), (spec.body.height + rad).max(0.5));
-        let (below, above) = if grounded(spec.body.locomotion) {
-            (0.0, tall)
-        } else {
-            (rad, rad)
-        };
-        Self {
-            entity,
-            species: index,
-            shift: Vec2::ZERO,
-            pos,
-            nose: pos + ahead * f64::from(front),
-            tail: pos - ahead * f64::from(back),
-            rad,
-            r_min: r - f64::from(below),
-            r_max: r + f64::from(above),
-            mass: spec.history.mass.max(1.0),
-            spot: beast.spot,
-        }
-    }
 }
 
 /// Removes any horizontal velocity component pointing opposite `outward`.
@@ -138,47 +75,6 @@ pub(in crate::fauna) fn depenetrate_offset(
         .try_normalize()
         .unwrap_or_else(|| fallback.normalize_or(Vec2::X));
     dir * ((radius - dist) + PUSH_PAD)
-}
-
-/// Returns the way from `b` to `a` along the ground under the unit `up`, and the metres between the
-/// nearest points of the axes of their capsules there. Two bodies whose axes cross part along the
-/// line of their roots.
-fn between(a: &Actor, b: &Actor, up: DVec3) -> (DVec3, f64) {
-    let rel = |p: DVec3| (p - a.pos).as_vec3();
-    let (on_a, on_b) = nearest((rel(a.nose), rel(a.tail)), (rel(b.nose), rel(b.tail)));
-    let level = |v: DVec3| v - up * v.dot(up);
-    let flat = level((on_a - on_b).as_dvec3());
-    let dist = flat.length();
-    if dist > 1e-4 {
-        return (flat / dist, dist);
-    }
-    let fallback = (a.spot.rot * DVec3::X).normalize_or(DVec3::X);
-    (
-        level(a.pos - b.pos).try_normalize().unwrap_or(fallback),
-        dist,
-    )
-}
-
-/// Returns the mass-weighted horizontal push vectors in each beast's local XZ plane when the capsules
-/// of `a` and `b` overlap both horizontally and radially, or `None` when separated.
-pub(in crate::fauna) fn separate_pair(a: &Actor, b: &Actor) -> Option<(Vec2, Vec2)> {
-    if a.r_min >= b.r_max || b.r_min >= a.r_max {
-        return None;
-    }
-    let up = (a.pos + b.pos).normalize_or_zero();
-    let (away, dist) = between(a, b, up);
-    let reach = f64::from(a.rad + b.rad);
-    if dist >= reach {
-        return None;
-    }
-    let pen = reach - dist;
-    let (inv_a, inv_b) = (1.0 / f64::from(a.mass), 1.0 / f64::from(b.mass));
-    let share_a = inv_a / (inv_a + inv_b);
-    let world_a = away * (pen * share_a);
-    let world_b = -away * (pen * (1.0 - share_a));
-    let push_a = (a.spot.rot.inverse() * world_a).as_vec3().xz();
-    let push_b = (b.spot.rot.inverse() * world_b).as_vec3().xz();
-    Some((push_a, push_b))
 }
 
 /// Returns true when a robot whose middle is `up` metres over the root of `body`, a capsule of

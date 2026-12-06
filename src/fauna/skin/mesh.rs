@@ -6,17 +6,17 @@ use bevy::camera::primitives::Aabb;
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
 
-use crate::life::body::fine::PLAIN;
+use super::lay::Lay;
 use crate::life::body::hide::Hide;
 use crate::life::body::shape::geometry;
 use crate::life::body::{Part, frames};
 
 /// Returns the skinned mesh of `hide`: points, normals and colours with alpha 1 in the body frame at
 /// rest, four joints per point and the bounds of each joint, or nothing for a hide with no joint.
-/// Every point reads the plain row of the covering textures, which is solid, so a hide in the fur
-/// material shows no holes.
+/// Its two coordinate sets hold where each point sits in the pattern of its covering by `lay`,
+/// which the hide material draws its surface from; they are no place in a texture.
 /// It stays in the main world too, where the bounds of a skinned mesh are read every frame.
-pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
+pub fn skin_mesh(hide: Hide, lay: &Lay) -> Option<Mesh> {
     let points: Vec<[f32; 3]> = hide.points.iter().map(|p| p.to_array()).collect();
     let normals: Vec<[f32; 3]> = hide.normals.iter().map(|n| n.to_array()).collect();
     let grey = [0.5; 3];
@@ -24,7 +24,7 @@ pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
         .map(|i| hide.colours.get(i).unwrap_or(&grey))
         .map(|c| [c[0], c[1], c[2], 1.0])
         .collect();
-    let plain = vec![[0.5, PLAIN]; points.len()];
+    let (first, second) = lay.coords(&hide);
     Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
@@ -32,7 +32,8 @@ pub fn skin_mesh(hide: Hide) -> Option<Mesh> {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, points)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colours)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, plain)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, first)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, second)
     .with_inserted_attribute(
         Mesh::ATTRIBUTE_JOINT_INDEX,
         VertexAttributeValues::Uint16x4(hide.joints),

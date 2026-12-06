@@ -40,6 +40,7 @@ mod trees;
 
 pub use clock::{NetStats, SessionClock};
 pub use hunt::{Echoes, hooks};
+pub use join::GuestReady;
 #[cfg(test)]
 pub use join::{record_of, world_of};
 pub use link::{EVENTS_PER_FRAME, FromServer, Inbox, Link, Receive, Role};

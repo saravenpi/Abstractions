@@ -1,5 +1,5 @@
 //! The links of the recipe panel: the hint under a missing ingredient, written for the planet
-//! underfoot, with the pick key that gathers it or a button to the recipe that makes it, and the
+//! underfoot, with a button to the recipe that makes it when one does, and the
 //! button that tracks the chosen recipe on the HUD while the player gathers for it, on the Craft
 //! tab and on the guide alike. A link to a recipe that cannot be made here opens the guide on it.
 
@@ -15,7 +15,7 @@ use crate::craft::build::catalog_craft::ingredient_have;
 use crate::craft::build::hint::{Hint, maker};
 use crate::craft::matter::Mineral;
 use crate::craft::pack::Pack;
-use crate::ui::{Icon, Role, Tone, action, key_cap, text, theme};
+use crate::ui::{Icon, Role, Tone, action_no_key, text, theme};
 
 /// Key that goes to the recipe of the first missing ingredient that is itself made.
 pub const GOTO_KEY: KeyCode = KeyCode::KeyG;
@@ -29,9 +29,9 @@ fn shown_if(on: bool, node: Node) -> Node {
     Node { display, ..node }
 }
 
-/// Returns the hint row under an ingredient, shown while the pack is short of it: the words,
-/// then the left mouse button held when it gathers the ingredient here, or a button to the recipe that makes
-/// it, on [`GOTO_KEY`].
+/// Returns the hint row under an ingredient, shown while the pack is short of it: the words, then
+/// a button to the recipe that makes it. Holding the left mouse button, which gathers it, is named
+/// once in the line of keys at the bottom.
 pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle + use<> {
     let row = Node {
         flex_wrap: FlexWrap::Wrap,
@@ -40,33 +40,26 @@ pub fn hint_row(hint: &Hint, short: bool) -> impl Bundle + use<> {
         row_gap: px(theme::S1),
         ..default()
     };
-    let key = (
-        shown_if(hint.pick, Node::default()),
-        children![key_cap("Hold left mouse")],
-    );
     let (id, name) = hint.maker.map_or(("", ""), |bp| (bp.id, bp.name));
     let words = format!("Go to {name}");
     let go = (
         Press::Goto(id),
-        action(Icon::ChevronRight, &words, GOTO_KEY, Tone::Plain),
+        action_no_key(Icon::ChevronRight, &words, Tone::Plain),
     );
     let link = (
         shown_if(hint.maker.is_some(), Node::default()),
         children![go],
     );
     let said = text(hint.words.clone(), Role::Small, theme::TEXT_2);
-    (shown_if(short, row), children![said, key, link])
+    (shown_if(short, row), children![said, link])
 }
 
 /// Returns the button that tracks `bp` on the HUD, or stops tracking it when the book of `pack`
-/// tracks it already, on [`TRACK_KEY`].
+/// tracks it already. [`TRACK_KEY`] does the same.
 pub fn track_button(bp: &Blueprint, pack: &Pack) -> impl Bundle {
     let on = pack.book.tracked.as_deref() == Some(bp.id);
     let words = ["Track", "Stop tracking"][usize::from(on)];
-    (
-        Press::Track,
-        action(Icon::Eye, words, TRACK_KEY, Tone::Plain),
-    )
+    (Press::Track, action_no_key(Icon::Eye, words, Tone::Plain))
 }
 
 /// Returns the id of the recipe that makes the first ingredient of `bp` the pack is short of,

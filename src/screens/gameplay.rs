@@ -58,8 +58,8 @@ fn restyle(settings: Res<Persistent<Settings>>, mut dots: Query<Dot, With<Crossh
 
 /// Opens the pause menu on Escape.
 ///
-/// It runs only while the board computer and the field guide are closed. They close on the same
-/// key, and their state changes one frame later, so one press never does both.
+/// It runs only while the board computer, the field guide and the chat are closed. They close on
+/// the same key, and their state changes one frame later, so one press never does both.
 fn open_pause(keys: Res<ButtonInput<KeyCode>>, mut menu: ResMut<NextState<Menu>>) {
     if keys.just_pressed(KeyCode::Escape) {
         menu.set(Menu::Pause);
@@ -134,11 +134,13 @@ pub(super) fn plugin(app: &mut App) {
                 in_control.pipe(veil).run_if(in_state(Screen::Gameplay)),
                 open_pause
                     .run_if(playing)
+                    .run_if(not(crate::ui::typing))
                     .run_if(in_state(Computer::Closed))
                     .run_if(not(crate::fauna::guide::shown))
                     .run_if(not(crate::journey::shown))
                     .run_if(not(crate::craft::ui::shown))
-                    .run_if(not(crate::craft::chest::shown)),
+                    .run_if(not(crate::craft::chest::shown))
+                    .run_if(not(crate::menus::death::shown)),
                 in_control
                     .pipe(crosshair_visibility)
                     .run_if(in_state(Screen::Gameplay)),

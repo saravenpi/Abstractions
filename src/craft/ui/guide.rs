@@ -1,7 +1,6 @@
 //! The Recipes guide of the pack screen: every recipe the robot knows and the goals to learn next,
-//! each with where it is made, read only. It shares the shelf and the panel of the Craft tab, but
-//! its rows name the place, and the bottom of its panel says where to make the chosen recipe and
-//! offers Track, never Make.
+//! read only, its panel saying where each is made. It shares the shelf and the panel of the Craft tab, but
+//! the bottom of its panel says where to make the chosen recipe and offers Track, never Make.
 
 use bevy::prelude::*;
 
@@ -25,14 +24,6 @@ pub fn made_where(bp: &Blueprint) -> (Icon, &'static str) {
         true => (Icon::Pack, "By hand"),
         false => (Icon::Workshop, "Workbench"),
     }
-}
-
-/// Returns the standing of a row of the guide: the place `bp` is made before what `stands` says,
-/// as "Workbench. Needs 2 copper".
-pub fn placed(bp: &Blueprint, stands: (Icon, Tone, String)) -> (Icon, Tone, String) {
-    let (icon, tone, words) = stands;
-    let (_, place) = made_where(bp);
-    (icon, tone, format!("{place}. {words}"))
 }
 
 /// Returns the sentence that says where to make `bp`, for a robot with `station` in reach.

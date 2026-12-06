@@ -1,12 +1,13 @@
-//! Tests of the keys of the chest screen: the key Quick stack shows stores the stacks the chest
-//! already holds, the key Sort shows packs the chest from its first slot, and the legend names
-//! every gesture of the mouse.
+//! Tests of the keys and buttons of the chest screen: the key of Quick stack stores the stacks the
+//! chest already holds, the key of Sort packs the chest from its first slot, the line of keys
+//! names three gestures of the mouse at most, and Split and Send act on the chosen slot.
 
 use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::prelude::*;
 
-use super::ui::MOUSE;
-use super::ui_keys::{SORT_KEY, STACK_KEY, asked, keys};
+use super::ui::{ChestPress, MOUSE};
+use super::ui_detail::across;
+use super::ui_keys::{SORT_KEY, STACK_KEY, asked, keys, run};
 use super::{ChestCursor, ChestWorld, OpenChest, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::matter::{Stuff, WoodKind};
@@ -85,13 +86,17 @@ fn the_sort_key_sorts_the_chest() {
     assert_eq!((stored(&app, 0), stored(&app, 7)), (40, 0));
 }
 
-/// The legend of the chest screen names every gesture the mouse makes on its cells, each with a
-/// word: a drag, a drag and a click of the right button, and a click with Shift. Quick stack
-/// and Sort have their own keys, on their buttons, and Sort is on S as in the pack.
+/// The line of keys of the chest screen names at most three gestures of the mouse, each with a
+/// word: a drag, a drag of the right button and a click with Shift. Splitting, the right click,
+/// is the Split button of the details, as sending across is To pack or To chest. Quick stack and
+/// Sort keep their keys, and Sort is on S as in the pack.
 #[test]
-fn every_gesture_of_the_mouse_is_in_the_legend() {
+fn the_legend_names_three_gestures_at_most() {
     assert_eq!(SORT_KEY, KeyCode::KeyS);
-    for gesture in ["Drag", "Right drag", "Right click", "Shift click"] {
+    assert!(MOUSE.len() <= crate::craft::ui::legend::MOST);
+    assert_eq!(across(ChestCursor::Chest(0)), "To pack");
+    assert_eq!(across(ChestCursor::Pack(0)), "To chest");
+    for gesture in ["Drag", "Right drag", "Shift click"] {
         let hint = MOUSE.iter().find(|(_, named)| *named == gesture);
         assert!(
             hint.is_some_and(|(words, _)| !words.is_empty()),
@@ -99,4 +104,28 @@ fn every_gesture_of_the_mouse_is_in_the_legend() {
         );
     }
     assert_ne!(STACK_KEY, SORT_KEY);
+}
+
+/// Runs the button `press` of the chest screen on slot `at`, chosen first.
+fn act(app: &mut App, press: ChestPress, at: ChestCursor) {
+    app.world_mut().resource_mut::<OpenChest>().selected = Some(at);
+    app.world_mut()
+        .resource_scope(|world, mut chests: Mut<ChestWorld>| {
+            world.resource_scope(|world, mut pack: Mut<Pack>| {
+                let mut open = world.resource_mut::<OpenChest>();
+                run(press, &mut chests, &mut pack, &mut open);
+            });
+        });
+}
+
+/// Split halves the chosen stack of the chest into its next free slot, and Send moves the chosen
+/// stack to the pack, as a right click and a Shift click do.
+#[test]
+fn split_and_send_act_on_the_chosen_slot() {
+    let mut app = app();
+    act(&mut app, ChestPress::Split, ChestCursor::Chest(0));
+    assert_eq!((stored(&app, 0), stored(&app, 1)), (20, 20));
+    act(&mut app, ChestPress::Send, ChestCursor::Chest(0));
+    assert_eq!(stored(&app, 0), 0);
+    assert_eq!(app.world().resource::<OpenChest>().selected, None);
 }

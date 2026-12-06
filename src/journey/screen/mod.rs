@@ -128,7 +128,9 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                toggle.run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown)),
+                toggle
+                    .run_if(in_state(crate::screens::Screen::Gameplay).or_else(shown))
+                    .run_if(not(crate::ui::typing)),
                 open.chain().run_if(in_state(Journey::Open)),
             ),
         );

@@ -22,8 +22,10 @@ const LONG_NECK: f32 = 0.75;
 /// Hip height over torso length under which a body reads as low.
 const LOW: f32 = 0.5;
 
-/// Hip height over torso length from which a body stands tall.
-const TALL: f32 = 1.0;
+/// Hip height over torso length from which a body stands tall. A trunk carries its shoulders and its
+/// hips at least 0.9 hip heights apart, on sockets 0.76 of its length apart, so no four-legged trunk
+/// is shorter than 1.18 hip heights: the tallest stand at 0.84 of their length.
+const TALL: f32 = 0.8;
 
 /// Torso width over torso length from which a body reads as heavy.
 const WIDE: f32 = 0.58;

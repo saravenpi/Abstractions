@@ -9,6 +9,7 @@
 //! it. Nothing but a toast lies on a fill: texts and icons carry the HUD shadow of `ui::shade`.
 
 mod banner;
+mod chat;
 mod climate;
 mod compass;
 mod context;
@@ -85,21 +86,14 @@ use bevy::time::common_conditions::on_timer;
 use crate::craft::pack::{Foraged, Knocked};
 use crate::screens::{Screen, in_control};
 use crate::ui::{OverWorld, theme};
-
-/// Seconds between two refreshes of the flight instruments and the prompt line.
-const REFRESH: f32 = 0.1;
-
-/// Seconds between two refreshes of the coordinates line.
-const COORDS_EVERY: f32 = 0.1;
-
-/// Seconds between two refreshes of the climate line.
-const CLIMATE_EVERY: f32 = 0.5;
+use tune::{CLIMATE_EVERY, COORDS_EVERY, REFRESH};
 
 /// Marks the root of the HUD.
 #[derive(Component)]
 struct HudRoot;
 
-/// The bottom-left stack: the instrument block over the robot condition, so they never overlap.
+/// The bottom-left stack: the chat over the instrument block over the robot condition, so they
+/// never overlap.
 fn stack() -> impl Bundle {
     (
         Node {
@@ -112,7 +106,7 @@ fn stack() -> impl Bundle {
             ..default()
         },
         Pickable::IGNORE,
-        children![panel::block(), robot_hud::widget()],
+        children![chat::column(), panel::block(), robot_hud::widget()],
     )
 }
 
@@ -150,7 +144,7 @@ fn spawn(mut commands: Commands) {
     ));
 }
 
-/// Shows the HUD while the player controls the game.
+/// Shows the HUD while the player controls the game or types in the chat over it.
 fn show(In(control): In<bool>, mut roots: Query<&mut Visibility, With<HudRoot>>) {
     let wanted = [Visibility::Hidden, Visibility::Inherited][usize::from(control)];
     for mut visibility in &mut roots {
@@ -220,7 +214,11 @@ fn steps(app: &mut App) {
     )
     .add_systems(
         Update,
-        (in_control.pipe(show), in_control.pipe(context::update)).in_set(Step::Context),
+        (
+            in_control.pipe(chat::up).pipe(show),
+            in_control.pipe(chat::up).pipe(context::update),
+        )
+            .in_set(Step::Context),
     )
     .add_systems(
         Update,
@@ -240,6 +238,7 @@ pub(super) fn plugin(app: &mut App) {
     toasts::plugin(app);
     recipe::plugin(app);
     hurt(app);
+    chat::plugin(app);
     app.init_resource::<banner::Banner>()
         .init_resource::<context::Where>()
         .init_resource::<offer::Offer>()

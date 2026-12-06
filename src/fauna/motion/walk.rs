@@ -4,10 +4,10 @@ use std::f32::consts::{E, TAU};
 
 use bevy::math::{Quat, Vec2, Vec3};
 
+use super::bounce::{bounce, delay};
 use super::feet::{Cue, Stride};
 use super::gait::ramp;
-use super::lag::paced;
-use super::lane::lane;
+use super::lane::{lane, room};
 use super::rig::{Detail, Drive, Motion};
 use super::root::{heading, place, ride, travel};
 use super::stance::{attitude, cap};
@@ -52,15 +52,10 @@ fn hips<'a>(m: &'a Motion, body: &'a Body) -> impl Iterator<Item = (Vec3, f32)> 
 /// they step after it instead of twisting the legs.
 pub fn cue(m: &Motion, body: &Body, i: usize, free: bool) -> Cue {
     let leg = &body.legs[i];
-    let ranks = body.legs.iter().map(|l| l.rank + 1).max().unwrap_or(1);
-    let lag = match m.frame.paces {
-        true => paced(leg.side),
-        false => m.clock.lag(body.legs.len(), ranks, leg.rank, leg.side),
-    };
     let facing = m.brace.spun(heading(m));
     Cue {
         rest: m.root.at + facing * leg.rest.with_y(0.0),
-        phase: m.clock.own(lag),
+        phase: m.clock.own(delay(m, body, i)),
         free,
         lane: lane(m, body, i),
         hip: hips(m, body)
@@ -150,8 +145,11 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let vel = travel(m, drive, true, dt);
     let base = ride(m, ground, ANIMAL_STEP * leg + LEDGE * vel.length() * dt);
     let speed = vel.length();
-    m.clock
-        .advance((speed * dt, speed), (drive.gravity, leg), m.tune.lumber());
+    m.clock.advance(
+        (speed * dt, speed),
+        (drive.gravity, leg, room(body)),
+        m.tune.lumber(),
+    );
     let stride = stride(m, vel, leg, drive.gravity);
     let walking = ramp(0.0, 0.3 * (drive.gravity.max(0.1) * leg).sqrt(), speed);
     let target = match drive.detail {
@@ -168,8 +166,8 @@ pub fn step(m: &mut Motion, body: &Body, drive: &Drive, ground: &dyn Fn(Vec2) ->
     let sink = thud(m, (leg, drive.detail == Detail::Full), dt);
     let full = drive.detail == Detail::Full;
     let hold = held(m, body, (target, drive.gravity), (full, dt));
-    let bob =
-        -leg * (0.015 + 0.03 * m.clock.mix.trot) * walking * (2.0 * TAU * m.clock.phase).cos();
+    m.root.bounce = bounce(m, body, walking);
     let sway = 0.015 * leg * m.idle.shift() * (1.0 - walking);
-    place(m, hold, Vec3::new(sway, bob + sink, 0.0), leg);
+    let lift = Vec3::new(sway, m.root.bounce.lift + sink, 0.0);
+    place(m, hold + Vec3::Y * m.root.bounce.pitch, lift, leg);
 }

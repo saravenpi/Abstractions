@@ -21,6 +21,12 @@ pub const BLAST_JOULES: f32 = 420.0;
 /// Share of the hip-fire cone a spread of pellets keeps when aimed down the sights, 0 to 1.
 pub const PELLET_AIM: f32 = 0.5;
 
+/// Share of its damage a round keeps once it has flown [`FALLOFF_FAR`] times its gun's range, 0 to 1.
+pub const FALLOFF_FLOOR: f32 = 0.25;
+
+/// Distance, as a multiple of its gun's range, at which a round's damage reaches [`FALLOFF_FLOOR`].
+pub const FALLOFF_FAR: f32 = 2.0;
+
 /// Seconds a round flies before it is dropped.
 pub const FLIGHT: f32 = 2.0;
 
@@ -28,8 +34,10 @@ pub const FLIGHT: f32 = 2.0;
 /// of the fastest round.
 pub const AIM_RANGE: f32 = 400.0;
 
-/// How far ahead of the muzzle an aimed point must lie for a round to fly to it, in metres.
-pub const AIM_SHORT: f32 = 1.0;
+/// How far ahead of the muzzle along the view an aimed point must lie for a round to fly to it, in
+/// metres: a leaf between the camera and the robot lies behind the muzzle, while a small animal at
+/// the feet seen from above lies a few tens of centimetres ahead of it.
+pub const AIM_SHORT: f32 = 0.1;
 
 /// Frames a muzzle flash is lit, whatever the frame rate.
 pub const FLASH_FRAMES: u32 = 3;

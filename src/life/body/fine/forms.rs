@@ -11,12 +11,13 @@ use super::fur::grow;
 use super::pipe::oval;
 use super::rows::{rows, tint};
 use super::sheet::Skin;
-use crate::life::body::{Part, PartKind, ShapeKind};
+use crate::life::body::{Part, PartKind, ShapeKind, sail};
 
 /// Points across one face of a membrane.
 const FAN: usize = 12;
 
-/// Returns the near skin of `part` in its plain shape, painted with `coat`.
+/// Returns the near skin of `part` in its plain shape, painted with `coat`. A sail takes the rings of
+/// `sail`: a long base, a fleshy root and a round rim.
 pub fn plain(look: &Look, part: &Part, coat: &Coat) -> Skin {
     let half = part.size * 0.5;
     let rings = match part.shape {
@@ -24,6 +25,7 @@ pub fn plain(look: &Look, part: &Part, coat: &Coat) -> Skin {
         ShapeKind::Block => round(half, 16, 5.0),
         ShapeKind::Taper => limb(part),
         ShapeKind::Spike => thorn(part),
+        ShapeKind::Fan if sail::is(part) => sail::rings(part),
         ShapeKind::Fan => web(part),
     };
     let solid = !matches!(part.shape, ShapeKind::Fan | ShapeKind::Spike);

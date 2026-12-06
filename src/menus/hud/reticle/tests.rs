@@ -28,7 +28,7 @@ fn settings(tag: &str) -> Persistent<Settings> {
 
 /// Returns an app with the reticle, a tool drawn, an animal in `reach` or not, and a clean blow
 /// just landed.
-fn app(tag: &str, reach: bool) -> App {
+pub(super) fn app(tag: &str, reach: bool) -> App {
     let mut app = App::new();
     let sight = Sight { reach, ..default() };
     let mark = Mark {
@@ -59,7 +59,7 @@ fn choose(app: &mut App, look: Crosshair) {
 }
 
 /// Returns the node, the fill and the edge of piece `part` as drawn, which must be shown.
-fn piece(app: &mut App, part: Part) -> (Node, Color, Color) {
+pub(super) fn piece(app: &mut App, part: Part) -> (Node, Color, Color) {
     let mut pieces = app
         .world_mut()
         .query::<(&Part, &Node, &BackgroundColor, &Outline)>();

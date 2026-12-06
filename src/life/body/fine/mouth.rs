@@ -1,93 +1,87 @@
-//! Lower jaws and beaks. A jaw hangs forward along -Y of its frame with its top towards -Z: a trough
-//! with a row of teeth on each rim, gums and a tongue. A beak is two curved mandibles, hooked by the
-//! diet: most for those that tear carrion, least for those that drink nectar.
+//! Lower jaws and beaks. A jaw is the lower part of the skull of its head, drawn in the frame of the
+//! jaw part: as wide and as long as the skull over it, deepest at its angle under the hinge, with
+//! the floor of the mouth, a tongue and a row of teeth on each side that the closed mouth hides. A
+//! beak is two curved mandibles, hooked by the diet: most for those that tear carrion, least for
+//! those that drink nectar.
+
+use std::f32::consts::FRAC_PI_2;
 
 use bevy::math::{Quat, Vec2, Vec3};
 
 use super::Look;
-use super::coat::Coat;
-use super::forms::round;
+use super::coat::{Coat, tissue};
+use super::face::Mask;
+use super::forms::{plain, round};
 use super::math::{ease, shade};
-use super::pipe::{Bow, oval, pipe};
+use super::pipe::{Bow, pipe};
 use super::sheet::Skin;
-use super::teeth::Row;
+use super::skull::Skull;
+use super::teeth::rows;
+use super::tune::{GUM_IN, JAW_WIDE};
 use crate::life::Guild;
-use crate::life::body::Part;
+use crate::life::body::{Part, PartKind};
 
-/// Linear RGB colour of the gums and the floor of a mouth.
-const GUM: [f32; 3] = [0.4, 0.1, 0.1];
+/// Linear RGB colour of the gums, the palate and the floor of a mouth.
+pub(super) const GUM: [f32; 3] = [0.2, 0.09, 0.08];
 
 /// Linear RGB colour of a tongue.
-const TONGUE: [f32; 3] = [0.62, 0.2, 0.22];
+const TONGUE: [f32; 3] = [0.4, 0.19, 0.19];
 
-/// The rings of a jaw from its hinge to its chin: share of its length, and scale of the ring.
-const JAW: [(f32, f32); 9] = [
-    (0.0, 0.0),
-    (0.02, 0.7),
-    (0.12, 1.0),
-    (0.3, 1.0),
-    (0.5, 1.0),
-    (0.7, 1.0),
-    (0.85, 1.0),
-    (0.95, 0.8),
-    (1.0, 0.0),
-];
+/// Half width of a tongue over the half width of the jaw, its half length over the length of the
+/// mouth, and its half thickness over the overlap of the jaws.
+const LOBE: [f32; 3] = [0.45, 0.3, 0.6];
 
-/// Returns the half width and half depth of the jaw `part` at the share `u` of its length.
-fn girth(part: &Part, u: f32) -> Vec2 {
-    let half = Vec2::new(part.size.x, part.size.z) * 0.5;
-    half * Vec2::new(1.0 - 0.45 * u.powf(1.5), 1.0 - 0.4 * u)
-}
-
-/// Returns the near skin of the lower jaw `part`: its trough in the colours of `coat` with the floor
-/// of the mouth on top, a tongue, and five teeth on each rim with one long fang.
-pub fn jaw(look: &Look, part: &Part, coat: &Coat) -> Skin {
-    let long = part.size.y;
-    let ring = |&(u, scale): &(f32, f32)| {
-        let half = girth(part, u) * scale;
-        let axes = [Vec3::X * half.x, Vec3::Z * half.y];
-        oval(14, Vec3::NEG_Y * long * u, axes, 3.0)
+/// Returns the near skin of the lower jaw at part `index` of the species of `look`: the lower part
+/// of the skull of its head in the colours of that head, with the floor of the mouth on top, a
+/// tongue and its teeth, laid in the frame of the jaw. A jaw that hangs on no head is drawn plain,
+/// in the colours of `coat`.
+pub fn jaw(look: &Look, index: usize, coat: &Coat) -> Skin {
+    let parts = &look.species.body.parts;
+    let part = &parts[index];
+    let host = part.parent.map(usize::from);
+    let head = host.filter(|&h| parts[h].kind == PartKind::Head);
+    let Some((head, hide)) = head.and_then(|h| Some((h, tissue(look.species, &parts[h])?))) else {
+        return plain(look, part, coat);
     };
-    let rings: Vec<Vec<Vec3>> = JAW.iter().map(ring).collect();
-    let mut skin = Skin::default();
-    let first = skin.tube(&rings, look.tile);
-    skin.paint(first, |p, n| match n.z < -0.6 && p.y < -0.1 * long {
+    let skull = Skull::of(&parts[head], look.species.role.guild);
+    let mask = Mask::of(look, head, &Coat::of(look, head, hide));
+    let mut built = Skin::default();
+    let first = built.tube(&skull.rings(true), look.tile);
+    let floor = |p: Vec3, n: Vec3| {
+        let t = 0.5 * (p.z / skull.half.z.max(1e-4) + 1.0);
+        let within = p.x.abs() < GUM_IN * JAW_WIDE * skull.face.wide(t) * skull.half.x;
+        n.y > 0.6 && p.y > skull.face.lips(t) * skull.half.y && within
+    };
+    built.paint(first, |p, n| match floor(p, n) {
         true => GUM,
-        false => coat.tone(p, n),
+        false => mask.tone(p, n),
     });
-    tongue(look, part, &mut skin);
-    fangs(look, part, &mut skin);
+    built.mark(first, |p, n| floor(p, n) || mask.bare(p));
+    tongue(&skull, look, &mut built);
+    rows(&skull, look, &mut built, true);
+    let back = part.rest.inverse();
+    let mut skin = Skin::default();
+    skin.join(&built, (back * -part.socket, back));
     skin
 }
 
-/// Adds the teeth of the jaw `part` to `skin`: five on each rim, the fourth a long fang, hooked
-/// towards the throat. Each is rooted under the rim, inside the jaw, so its open root never shows.
-fn fangs(look: &Look, part: &Part, skin: &mut Skin) {
-    let row = Row {
-        axis: Vec3::NEG_Z,
-        hook: Vec3::Y,
-        thick: 0.045 * part.size.x,
-        tile: look.tile,
-    };
-    let spots = [-1.0, 1.0].into_iter().flat_map(|side: f32| {
-        (0..5).map(move |i| {
-            let u = 0.4 + 0.13 * i as f32;
-            let half = girth(part, u);
-            let root = Vec3::new(side * 0.7 * half.x, -part.size.y * u, -0.7 * half.y);
-            (root, part.size.z * if i == 3 { 0.45 } else { 0.22 })
-        })
-    });
-    row.set(skin, spots);
-}
-
-/// Adds the tongue of the jaw `part` to `skin`: a flat lobe on the floor of the mouth.
-fn tongue(look: &Look, part: &Part, skin: &mut Skin) {
-    let half = Vec3::new(0.27 * part.size.x, 0.36 * part.size.y, 0.15 * part.size.z);
+/// Adds the tongue of the lower jaw of `skull` to `skin`, in the frame of the head: a flat lobe on
+/// the floor of the mouth, under the palate while the mouth is closed.
+fn tongue(skull: &Skull, look: &Look, skin: &mut Skin) {
+    let (face, half) = (skull.face, skull.half);
+    let t = 0.5 * face.hinge();
+    let [floor, roof] = skull.bite(t);
+    let size = Vec3::new(
+        LOBE[0] * face.wide(t) * half.x,
+        LOBE[1] * face.hinge() * 2.0 * half.z,
+        LOBE[2] * 0.5 * (roof - floor) * half.y,
+    );
     let mut lobe = Skin::default();
-    let first = lobe.tube(&round(half, 10, 2.0), look.tile);
+    let first = lobe.tube(&round(size, 10, 2.0), look.tile);
     lobe.paint(first, |_, _| TONGUE);
-    let at = Vec3::new(0.0, -0.52 * part.size.y, -0.37 * part.size.z);
-    skin.join(&lobe, (at, Quat::IDENTITY));
+    lobe.mark(first, |_, _| true);
+    let at = Vec3::new(0.0, roof * half.y, (2.0 * t - 1.0) * half.z);
+    skin.join(&lobe, (at, Quat::from_rotation_x(FRAC_PI_2)));
 }
 
 /// Adds one mandible of a beak to `skin`: a cone along `bow`, `size` wide and deep at its root, in the

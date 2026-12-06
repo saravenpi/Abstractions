@@ -88,14 +88,13 @@ pub(super) fn fill(
 }
 
 /// Returns the rows of cells `holder` shows, for a pack of `capacity` slots: the slots of the
-/// chest, or the storage of the pack then its hotbar.
+/// chest, the storage of the pack, or its hotbar. The details show no cell.
 pub(super) fn rows(holder: ChestHolder, capacity: usize) -> Vec<Vec<Spot>> {
     match holder {
         ChestHolder::ChestGrid => vec![(0..CHEST_SLOTS).map(Spot::Chest).collect()],
-        ChestHolder::PackGrid => vec![
-            (BAR_SLOTS..capacity).map(Spot::Pack).collect(),
-            (0..BAR_SLOTS).map(Spot::Pack).collect(),
-        ],
+        ChestHolder::PackGrid => vec![(BAR_SLOTS..capacity).map(Spot::Pack).collect()],
+        ChestHolder::Hotbar => vec![(0..BAR_SLOTS).map(Spot::Pack).collect()],
+        ChestHolder::Detail => Vec::new(),
     }
 }
 

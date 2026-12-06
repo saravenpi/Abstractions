@@ -1,5 +1,7 @@
 //! The rule table: how the planet and the role of a species shape its body.
 
+use super::bias::Bias;
+use super::tune::{CROUCH, LARGE, SMALL, UPRIGHT};
 use crate::life::{Activity, Habitat, History, Role, World};
 use crate::universe::{EARTH_RADIUS, NO_AIR, STANDARD_GRAVITY};
 
@@ -33,6 +35,9 @@ pub struct Traits {
     pub thick: f32,
     /// Limb length over the plain one: long on light worlds, short in the cold.
     pub reach: f32,
+    /// Hip to rest foot distance over the leg length of an upright leg: crouched when small, straight
+    /// when large.
+    pub stand: f32,
     /// Tail, ear and neck length over the plain one: short in the cold (Allen).
     pub append: f32,
     /// Torso width and depth over the plain one: round in the cold (Bergmann).
@@ -41,12 +46,17 @@ pub struct Traits {
     pub hide: f32,
     /// Eye radius over head size, large where light is dim.
     pub eye: f32,
+    /// Muzzle length over the plain one: the face the animals of one planet share.
+    pub snout: f32,
     /// Wing span over body length, when the air can carry this body.
     pub wing: Option<f32>,
 }
 
-/// Returns the traits the rule table gives a species of `role` and `history` on `world`.
-pub fn traits(role: &Role, history: &History, world: &World) -> Traits {
+/// Returns the traits the rule table gives a species of `role` and `history` on `world`, the planet
+/// of seed `planet`. Every species of that planet shares its bias (`bias`) in limb length, muzzle
+/// length and build, inside the span the rules keep each trait in.
+pub fn traits(role: &Role, history: &History, world: &World, planet: u64) -> Traits {
+    let bias = Bias::of(planet);
     let g = gravity(world);
     let cold = cold(world);
     let mass = history.mass.max(1e-4);
@@ -56,13 +66,23 @@ pub fn traits(role: &Role, history: &History, world: &World) -> Traits {
     Traits {
         size,
         thick: (g.sqrt() * (mass / 50.0).powf(0.08)).clamp(0.35, 3.8),
-        reach: (g.powf(-0.25) * (1.0 - 0.15 * cold)).clamp(0.55, 1.6),
+        reach: (g.powf(-0.25) * (1.0 - 0.15 * cold) * bias.leg).clamp(0.55, 1.6),
+        stand: posture(mass),
         append: (1.0 - 0.3 * cold).clamp(0.6, 1.4),
-        round: (1.0 + 0.2 * cold).clamp(0.8, 1.25),
+        round: ((1.0 + 0.2 * cold) * bias.build).clamp(0.8, 1.25),
         hide: 1.0 + 0.15 * cold.max(0.0),
         eye: eye(world, role.activity),
+        snout: bias.snout,
         wing: wing(world, mass),
     }
+}
+
+/// Returns the hip to rest foot distance over the leg length of an upright leg on a body of `mass`
+/// kilograms: from [`CROUCH`] at [`SMALL`] to [`UPRIGHT`] at [`LARGE`], growing with the log of the
+/// mass as the log of the limb's mechanical advantage does (see `tune`).
+fn posture(mass: f32) -> f32 {
+    let share = (mass.max(SMALL) / SMALL).ln() / (LARGE / SMALL).ln();
+    CROUCH + (UPRIGHT - CROUCH) * share.min(1.0)
 }
 
 /// Returns the surface gravity in standard gravities, the pull of the Earth being 1.

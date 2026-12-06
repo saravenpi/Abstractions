@@ -1,4 +1,5 @@
-//! The geometry of each part shape: beveled blocks, multi-ring ellipsoids, curved tapers, curved spikes and arched fans.
+//! The geometry of each part shape: beveled blocks, multi-ring ellipsoids, curved tapers, curved spikes and
+//! arched fans. A fan that is a dorsal ridge or a sail is drawn by `ridge` or `sail`.
 //!
 //! Tapers, spikes and fans hang along -Y from the socket at the origin. Blocks and balls are centred on it.
 
@@ -6,14 +7,18 @@ use std::f32::consts::TAU;
 
 use bevy::math::{Vec2, Vec3};
 
+use super::ridge;
+use super::sail;
 use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
 
-/// Returns the number of sides around the axis of `part`: higher on torsos, heads and limbs for clean silhouettes.
+/// Returns the number of sides around the axis of `part`: higher on torsos, heads and limbs for clean silhouettes,
+/// six on a crystal prism or point, as on quartz.
 pub fn sides(part: &Part) -> usize {
     match (part.kind, part.shape) {
         (PartKind::Torso | PartKind::Bell | PartKind::Blob, ShapeKind::Ball) => 12,
         (PartKind::Eye, _) => 8,
+        (PartKind::Crystal, ShapeKind::Taper | ShapeKind::Spike) => 6,
         (_, ShapeKind::Ball) => 10,
         (_, ShapeKind::Taper) => 8,
         (_, ShapeKind::Spike) => 8,
@@ -31,6 +36,8 @@ pub fn geometry(part: &Part) -> Soup {
         ShapeKind::Ball => ball(half, n, part.kind != PartKind::Eye),
         ShapeKind::Taper => taper(part.size, part.taper.max(0.05), n),
         ShapeKind::Spike => spike(part.size, n),
+        ShapeKind::Fan if ridge::is(part) => ridge::geometry(part),
+        ShapeKind::Fan if sail::is(part) => sail::geometry(part),
         ShapeKind::Fan => fan(part.size),
     }
 }

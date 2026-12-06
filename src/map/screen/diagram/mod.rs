@@ -10,6 +10,7 @@ pub mod ring;
 pub mod spots;
 pub mod system;
 pub mod tags;
+pub mod tune;
 
 use bevy::prelude::*;
 

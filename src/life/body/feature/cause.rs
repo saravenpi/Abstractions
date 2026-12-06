@@ -8,7 +8,7 @@
 use super::super::rules::{cold, gravity};
 use super::FeatureKind;
 use super::donor::Donor;
-use super::tune::{GIANT, HEAVY, MANE_COLD, SAG_DECADES};
+use super::tune::{GIANT, HEAVY, MANE_COLD, RIDGE_DANGER, SAG_DECADES};
 use crate::life::{Guild, History, Role, World};
 use crate::universe::STANDARD_GRAVITY;
 
@@ -55,14 +55,20 @@ fn threat(guild: Guild) -> f32 {
     }
 }
 
+/// Skeletal archetypes built on reptiles: the theropod, the hexapod stalker, the behemoth, the
+/// sprawler and the shelled build.
+const REPTILES: [u8; 5] = [5, 6, 7, 8, 11];
+
 /// Returns the focal features a species of skeletal `archetype`, eating as `guild`, wants by `cause`,
-/// first preferred: a mane in the cold, horns on a charger, a crest it can raise on an ambusher,
-/// plates on the armoured builds (the behemoth, the sprawler and the shelled), then the features of
-/// its donor animals.
+/// first preferred: a mane in the cold, horns on a charger, a ridge down the back on a reptile build
+/// that is dangerous or lies in ambush, a crest it can raise on an ambusher, plates on the armoured
+/// builds (the behemoth, the sprawler and the shelled), then the features of its donor animals.
 pub fn wanted(archetype: u8, guild: Guild, cause: Cause, donor: &Donor) -> Vec<FeatureKind> {
+    let armed = cause.danger >= RIDGE_DANGER || guild == Guild::Ambusher;
     let rules = [
         (cause.cold >= MANE_COLD, FeatureKind::Mane),
         (archetype == 4, FeatureKind::Horn),
+        (REPTILES.contains(&archetype) && armed, FeatureKind::Spike),
         (guild == Guild::Ambusher, FeatureKind::Crest),
         (matches!(archetype, 7 | 8 | 11), FeatureKind::Plate),
     ];

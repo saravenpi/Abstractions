@@ -7,6 +7,7 @@
 mod bits;
 mod book;
 mod bulb;
+mod bulk;
 mod kit;
 mod low;
 mod rosette;
@@ -15,11 +16,14 @@ mod tall;
 #[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]
+mod tests_bulk;
+#[cfg(test)]
 pub(super) mod tests_joined;
 mod tree;
 
-pub(in crate::world::propmesh) use book::soup;
 pub use book::{edition, look, page, tris};
+pub(in crate::world::propmesh) use book::{foot, soup};
+pub use bulk::spread;
 pub use tree::{clump, share};
 
 use super::tune::{NARROW, OLD_GREY, STOUT, TAPER};

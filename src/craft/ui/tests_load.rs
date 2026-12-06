@@ -1,11 +1,9 @@
 //! Tests of the load row of the pack: it says what the robot carries against its limit, warns
-//! near the limit, says "Too heavy" past it, and fits its block at the longest it reads.
+//! near the limit and says "Too heavy" past it. `tests_fit` checks that its longest words fit the
+//! bar on top.
 
-use super::blocks::PACK;
-use super::load::{LOAD_METER, carried};
-use super::tests_fit::wide;
+use super::load::carried;
 use crate::craft::pack::Burden;
-use crate::ui::{Role, theme};
 
 /// The words name the load and the limit under the gravity underfoot; the row warns from nine
 /// tenths of the limit and says "Too heavy" past it.
@@ -21,14 +19,13 @@ fn the_load_reads_against_the_limit() {
     assert_eq!(hurt, ("Too heavy: 20.0 of 12.5 kg".to_string(), true));
 }
 
-/// The longest words, past the limit on a light world, and the meter fit across the pack block.
+/// The longest words, past the limit on a light world, are the 28 characters the bar keeps room
+/// for.
 #[test]
-fn the_load_row_fits_its_block() {
+fn the_longest_load_is_the_one_the_bar_fits() {
     let (words, _) = carried(&Burden::of(250.0, 1.0));
     assert!(
         words.starts_with("Too heavy: 250.0 of 245.") && words.len() == 28,
         "{words}"
     );
-    let row = 2.0 * theme::INSET + wide(words.len(), Role::Small.size()) + LOAD_METER + theme::S2;
-    assert!(row <= PACK, "{row} > {PACK}");
 }

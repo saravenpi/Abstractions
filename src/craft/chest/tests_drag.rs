@@ -5,7 +5,7 @@ use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
-use super::{ChestCursor, ChestWorld, OpenChest, ui, ui_ops};
+use super::{ChestCursor, ChestWorld, OpenChest, ui_ops, ui_point};
 use crate::audio::AudioCue;
 use crate::craft::matter::{Stuff, WoodKind};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
@@ -49,7 +49,7 @@ fn app() -> App {
         .init_resource::<ButtonInput<MouseButton>>()
         .add_message::<Pointed>()
         .add_message::<AudioCue>()
-        .add_systems(Update, (track, ui::pointed).chain());
+        .add_systems(Update, (track, ui_point::pointed).chain());
     app
 }
 

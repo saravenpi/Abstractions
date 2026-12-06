@@ -13,7 +13,9 @@
 //! out here freezes the game the first time the player climbs or dives.
 //!
 //! Materials of type `StandardMaterial` are covered here. A module with its own material type
-//! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`].
+//! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`]. A skinned
+//! mesh selects its own pipeline, and no animal may be near at the warm-up, so each material an
+//! animal hide is drawn with is registered with [`warm_skinned`] and drawn on a skinned speck.
 
 use std::collections::HashSet;
 
@@ -22,11 +24,17 @@ use bevy::camera::primitives::{Aabb, MeshAabb};
 use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexAttributeId;
+use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
 
 use self::sets::SETS;
 use super::GameCamera;
 use crate::screens::WarmUp;
+
+#[path = "warm_skin.rs"]
+mod skin;
+
+pub use skin::warm_skinned;
 
 /// Size in metres of the largest side of a warm-up copy.
 const SPECK: f32 = 0.01;
@@ -54,6 +62,7 @@ type Spawner = Box<dyn Fn(&mut EntityCommands) + Send + Sync>;
 #[derive(Resource, Default)]
 pub struct Warm {
     extra: Vec<Spawner>,
+    skinned: Vec<Spawner>,
 }
 
 impl Warm {
@@ -108,16 +117,27 @@ struct Copies;
 /// data went to the render world has no readable layout and counts once per material.
 type Key = (UntypedAssetId, Option<Vec<MeshVertexAttributeId>>);
 
+/// The mesh, the material and the bounds of an entity drawn with a material of type `M`.
+type Drawn<M> = (
+    &'static Mesh3d,
+    &'static MeshMaterial3d<M>,
+    Option<&'static Aabb>,
+);
+
 /// Copies every mesh entity drawn with a material of type `M` whose pipeline key is new, under
 /// the warm-up root, brought down to [`SPECK`]. Add it with [`warm_material`].
 ///
 /// An entity drawn without frustum culling has no bounds of its own, so they come from the
 /// vertices of its mesh: a sea sheet kilometres wide must shrink as much as any other copy.
+///
+/// A skinned mesh is left out, the skinned specks of [`warm_skinned`] among them: a copy without
+/// its joints would draw the skinned pipeline with the bind group of an unskinned mesh, which wgpu
+/// refuses. The specks warm those pipelines.
 fn copy<M: Material>(
     mut commands: Commands,
     root: Single<Entity, With<Speck>>,
     meshes: Res<Assets<Mesh>>,
-    drawn: Query<(&Mesh3d, &MeshMaterial3d<M>, Option<&Aabb>)>,
+    drawn: Query<Drawn<M>, Without<SkinnedMesh>>,
     mut warmed: ResMut<Warmed>,
 ) {
     let layout = |mesh: &Handle<Mesh>| {
@@ -147,9 +167,14 @@ pub fn warm_material<M: Material>(app: &mut App) {
     app.add_systems(OnEnter(WarmUp::Hidden), copy::<M>.in_set(Copies));
 }
 
-/// Spawns the root of the copies in front of the camera, with every registered extra and one
-/// shadowed light.
-fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm: Res<Warm>) {
+/// Spawns the root of the copies in front of the camera, with every registered extra, every
+/// skinned speck and one shadowed light.
+fn begin(
+    mut commands: Commands,
+    camera: Single<Entity, With<GameCamera>>,
+    warm: Res<Warm>,
+    mut binds: Option<ResMut<Assets<SkinnedMeshInverseBindposes>>>,
+) {
     let pose = Transform::from_xyz(0.0, 0.0, -AHEAD);
     let root = commands
         .spawn((Speck, pose, Visibility::default(), ChildOf(*camera)))
@@ -158,6 +183,7 @@ fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm:
         let speck = Transform::from_scale(Vec3::splat(SPECK));
         extra(&mut commands.spawn((speck, NoFrustumCulling, ChildOf(root))));
     }
+    let skinned = skin::spawn(&mut commands, root, &warm.skinned, binds.as_deref_mut());
     let light = PointLight {
         intensity: 1.0,
         range: 0.05,
@@ -166,7 +192,7 @@ fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm:
     };
     commands.spawn((light, NotShadowCaster, ChildOf(root)));
     commands.insert_resource(Warmed {
-        copies: warm.extra.len(),
+        copies: warm.extra.len() + skinned,
         ..default()
     });
 }
@@ -211,6 +237,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(Update, count.run_if(in_state(WarmUp::Hidden)))
         .add_systems(OnExit(WarmUp::Hidden), clear);
     warm_material::<StandardMaterial>(app);
+    warm_skinned(app, StandardMaterial::default);
 }
 
 #[path = "warm_sets.rs"]
@@ -219,3 +246,7 @@ mod sets;
 #[cfg(test)]
 #[path = "warm_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "warm_skin_tests.rs"]
+mod skin_tests;

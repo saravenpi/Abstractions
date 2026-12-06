@@ -92,12 +92,14 @@ pub fn tufts() -> TuftMaterial {
     }
 }
 
-/// Embeds the hide shader and registers the materials of the hides and of their shells of fur.
-/// Public so a viewer outside the game, as the zoo of the probe, can draw hides.
+/// Embeds the hide shader, registers the materials of the hides and of their shells of fur, and
+/// has the warm-up draw every covering. Public so a viewer outside the game, as the zoo of the
+/// probe, can draw hides.
 pub fn plugin(app: &mut App) {
     embedded_asset!(app, "hide.wesl");
     app.add_plugins((
         MaterialPlugin::<HideMaterial>::default(),
         MaterialPlugin::<TuftMaterial>::default(),
     ));
+    super::warm::plugin(app);
 }

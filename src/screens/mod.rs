@@ -37,7 +37,7 @@ mod wake;
 
 use bevy::prelude::*;
 
-pub use gameplay::{HIDE_KEY, HideHud};
+pub use gameplay::{HIDE_KEY, HideHud, VEIL, toggle_interface};
 
 use crate::computer::Computer;
 use crate::fauna::guide::Guide;

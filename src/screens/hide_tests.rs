@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 use bevy::state::app::StatesPlugin;
 
-use super::{HIDE_KEY, HideHud, Screen, WarmUp};
+use super::{HIDE_KEY, HideHud, Screen, VEIL, WarmUp};
 use crate::menus::Menu;
 use crate::ui::WorldView;
 
@@ -45,7 +45,7 @@ fn state(app: &mut App) -> (bool, bool) {
     let mut views = app
         .world_mut()
         .query_filtered::<&GlobalZIndex, With<WorldView>>();
-    let over = views.single(app.world()).unwrap().0 == i32::MAX;
+    let over = views.single(app.world()).unwrap().0 == VEIL;
     (over, app.world().resource::<HideHud>().0)
 }
 

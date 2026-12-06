@@ -91,8 +91,13 @@ pub const HIDE_KEY: KeyCode = KeyCode::F1;
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct HideHud(pub bool);
 
+/// The layer of the game image while the interface is hidden: over every interface layer but
+/// the toasts, which say how to show it again, and the tooltips and a dragged item, which show
+/// only with a free pointer and so never while the player controls the game.
+pub const VEIL: i32 = i32::MAX - 4;
+
 /// Hides the interface, or shows it again, on [`HIDE_KEY`].
-fn toggle_interface(keys: Res<ButtonInput<KeyCode>>, mut hidden: ResMut<HideHud>) {
+pub fn toggle_interface(keys: Res<ButtonInput<KeyCode>>, mut hidden: ResMut<HideHud>) {
     if keys.just_pressed(HIDE_KEY) {
         hidden.0 = !hidden.0;
     }
@@ -106,7 +111,7 @@ fn veil(
     mut views: Query<&mut GlobalZIndex, With<WorldView>>,
 ) {
     let wanted = match control && hidden.0 {
-        true => GlobalZIndex(i32::MAX),
+        true => GlobalZIndex(VEIL),
         false => GlobalZIndex(i32::MIN),
     };
     for mut layer in &mut views {

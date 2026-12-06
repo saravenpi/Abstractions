@@ -42,6 +42,9 @@ pub struct Site {
     pub locale: Option<Locale>,
     /// The key of the vertex, see [`Span::key`], which seeds its tone and its dither.
     pub key: usize,
+    /// The share of bare rock laid over its ground at the lip of a cave mouth, see
+    /// [`rockiness`](crate::world::caves::rockiness): its grass thins and its strata turn to rock.
+    pub rock: f32,
 }
 
 /// Returns the sRGB colour the home planet gives ground at `height` and `slope` in the biome `base`,
@@ -82,6 +85,7 @@ pub fn site(
         cover: cover.map(|cover| cover(at)),
         locale,
         key,
+        rock: 0.0,
     }
 }
 

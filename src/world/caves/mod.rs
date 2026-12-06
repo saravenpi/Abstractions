@@ -5,6 +5,7 @@
 
 mod alcove;
 mod apron;
+mod band;
 mod branch;
 mod buf;
 mod build;
@@ -17,6 +18,7 @@ mod keep;
 pub mod kind;
 mod layout;
 mod lights;
+mod lip;
 mod look;
 mod mesh;
 mod minerals;
@@ -50,6 +52,8 @@ mod tests_kind;
 #[cfg(test)]
 mod tests_lights;
 #[cfg(test)]
+mod tests_lip;
+#[cfg(test)]
 mod tests_look;
 #[cfg(test)]
 mod tests_mouth;
@@ -81,6 +85,7 @@ pub(crate) use build::build as build_cave;
 use build::{Built, speck};
 pub use fungi::CaveFungus;
 pub use keep::{keeps, plugs};
+pub use lip::{keeps_grass, rockiness};
 pub use minerals::CaveMineralNode;
 #[cfg(test)]
 pub(crate) use ore::Ores;

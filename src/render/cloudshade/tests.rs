@@ -1,5 +1,5 @@
 //! Tests of the cloud shadows: none under a clear sky, more as the cover grows, none with the sun
-//! on the horizon, the camera takes the shadow under it, and the shader reads what the CPU writes.
+//! on the horizon, and the shader reads what the CPU writes.
 
 use bevy::prelude::*;
 
@@ -37,22 +37,6 @@ fn the_shadow_falls_with_the_cover() {
 fn a_low_sun_is_not_shaded() {
     let low = cast(0.0, 1.0, 1234.0);
     assert!(ground().all(|dir| (low.through(dir) - 1.0).abs() < 1.0e-6));
-}
-
-/// Without a cast the camera takes the sun as it is, and with one it takes the shadow of the
-/// ground under it.
-#[test]
-fn the_camera_reads_the_cast() {
-    let empty = CloudShade::default();
-    assert_eq!(empty.eye(Vec3::Y), 1.0);
-    let c = cast(0.8, 1.0, 1234.0);
-    let shade = CloudShade {
-        cast: Some(c),
-        ..default()
-    };
-    for dir in ground().take(20) {
-        assert_eq!(shade.eye(dir), c.through(dir));
-    }
 }
 
 /// The block holds the header a float at a time, and the shader reads it from the texel after

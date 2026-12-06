@@ -5,7 +5,6 @@ use bevy::prelude::*;
 
 use super::ambient::with_ground;
 use super::{PlaceUniform, Sky};
-use crate::render::cloudshade::{CloudShade, fixed};
 use crate::render::moonlight::{Moonlight, STARLIGHT};
 use crate::render::sun::SunDir;
 use crate::render::vantage::{LocalSystem, Vantage};
@@ -53,19 +52,6 @@ pub fn block(sky: &Sky, vantage: &Vantage, sun: &SunDir) -> PlaceUniform {
     place.seen_from(vantage.camera, vantage.up, high)
 }
 
-/// Returns the share of the sun that reaches a camera `altitude` metres up, where `cast` is the
-/// share the cloud field lets through to the ground under it and the band of the clouds runs
-/// from `band.0` to `band.1` metres: all of the shadow under the band, none above it, and in
-/// between as much as there is band above the camera. A camera over a cloud is not in its
-/// shadow, and one inside a sunlit cloud keeps the light it scatters from above.
-pub fn sun_share(cast: f32, altitude: f32, band: (f32, f32)) -> f32 {
-    let above = match band.1 > band.0 {
-        true => crate::render::smoothstep(band.0, band.1, altitude),
-        false => 0.0,
-    };
-    cast + (1.0 - cast) * above
-}
-
 /// Returns `place` with the glint of the sun and the moon on the sea on when `on`, off when not:
 /// the w of its `eye_sun`, which the sea shader multiplies both glints by.
 pub fn glinting(place: PlaceUniform, on: bool) -> PlaceUniform {
@@ -74,34 +60,22 @@ pub fn glinting(place: PlaceUniform, on: bool) -> PlaceUniform {
 }
 
 /// Works out the light of the planet under the camera for this frame, once the camera, the star
-/// and the moon are tracked, with the sea glint the settings ask for (on without settings).
+/// and the moon are tracked, with the sea glint the settings ask for (on without settings). The
+/// cloud over the camera takes nothing from it: the lights of the scene carry the clear light at
+/// the camera, and every shader that reads the place shades its own pixels under the clouds, so a
+/// cloud over the camera darkens what stands under it and nothing else.
 pub fn place_light(
     place: (Res<Vantage>, Res<LocalSystem>, Res<SunDir>),
-    (moon, shade, settings): (
-        Res<Moonlight>,
-        Res<CloudShade>,
-        Option<Res<Persistent<Settings>>>,
-    ),
+    (moon, settings): (Res<Moonlight>, Option<Res<Persistent<Settings>>>),
     mut light: ResMut<PlaceLight>,
 ) {
     let (vantage, local, sun) = place;
-    let cast = shade.eye(fixed(&vantage) * vantage.up);
-    let band = (vantage.cloud_base, vantage.cloud_top);
-    let cloud = sun_share(cast, vantage.altitude, band);
     let sky = sky_below(&vantage, &local, &moon);
     let ground = local
         .below(&vantage)
         .map_or(Vec3::splat(GROUND), |body| body.record.class.look().land);
     let block = sky.map_or(PlaceUniform::default(), |sky| {
-        let lit = block(&sky, &vantage, &sun);
-        let dimmed = lit.eye_sun.truncate() * cloud;
-        with_ground(
-            PlaceUniform {
-                eye_sun: dimmed.extend(lit.eye_sun.w),
-                ..lit
-            },
-            ground,
-        )
+        with_ground(block(&sky, &vantage, &sun), ground)
     });
     let on = settings.is_none_or(|settings| settings.graphics.lighting.water_glint);
     light.set_if_neq(PlaceLight(glinting(block, on)));

@@ -9,9 +9,12 @@
 //! to read: locks of fur, scales, folds, growth rings.
 
 mod fur;
+mod lit;
 mod pelt;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_lit;
 #[cfg(test)]
 mod tests_pelt;
 mod tune;

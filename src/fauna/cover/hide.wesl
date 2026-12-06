@@ -3,6 +3,7 @@ import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;
 import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing};
 @if(VISIBILITY_RANGE_DITHER)
 import bevy_pbr::render::pbr_functions::visibility_range_dither;
+import package::render::daylight::lit_by_place;
 
 // The fragment stage of the hides of the animals and of the shells of their fur, see `pelt.rs`.
 //
@@ -32,6 +33,10 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 // thins out evenly from the skin to the tips instead of ending in slabs, and is a little paler with
 // height. The grid of the strands is bent by a slow noise, so its rows never line up with the shells in
 // chevrons, and the strands shorten to nothing before they are smaller than a pixel: far off the hide alone is seen.
+//
+// A hide is lit as the ground under it is: the lights of the scene, then the light of its own place under
+// the shadow of the cloud over it, and the air between it and the camera, by `lit_by_place` from the light
+// texture `place_map` the ground material reads (`lit.rs`).
 const FUR: i32 = 0;
 const SCALES: i32 = 1;
 const SKIN: i32 = 2;
@@ -62,6 +67,7 @@ struct Pelt {
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> pelt: Pelt;
+@group(constants::MATERIAL_BIND_GROUP) @binding(101) var place_map: texture_2d<f32>;
 
 // One cell of the scales: how far the fragment is from the edge of its cell, the tone of the cell from 0
 // to 1, and where the fragment is from the middle of the cell.
@@ -268,7 +274,7 @@ fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) 
         vec4<f32>(base.rgb * tone, base.a)
     );
     var out: FragmentOutput;
-    out.color = apply_pbr_lighting(pbr_input);
+    out.color = lit_by_place(place_map, &pbr_input, apply_pbr_lighting(pbr_input));
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

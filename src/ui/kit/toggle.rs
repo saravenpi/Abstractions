@@ -74,7 +74,12 @@ fn switch(on: bool) -> impl Bundle {
 
 /// A toggle row in the tab order of `group`: the icon and the name of a setting, then its
 /// switch, `on` or off.
-pub fn toggle(group: i32, symbol: impl Into<Option<Icon>>, name: &str, on: bool) -> impl Bundle {
+pub fn toggle<S: Into<Option<Icon>>>(
+    group: i32,
+    symbol: S,
+    name: &str,
+    on: bool,
+) -> impl Bundle + use<S> {
     let named = entry(symbol, name, Role::Body, Tone::Muted);
     (Toggle(on), row_with(group, named, switch(on)))
 }

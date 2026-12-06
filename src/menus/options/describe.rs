@@ -99,6 +99,9 @@ fn describe_sound(field: Field) -> &'static str {
         Field::Range => "Night makes loud and quiet sounds closer, for low volume or speakers.",
         Field::Mono => "Plays the same sound in both ears. For one ear or one speaker.",
         Field::CompanionVoice => "How often the companion speaks.",
+        Field::VoiceVolume => "The volume of the other players' voices.",
+        Field::OpenMic => "Sends your voice whenever you speak, with no key held.",
+        Field::Microphone => "The microphone your voice comes from.",
         _ => "",
     }
 }

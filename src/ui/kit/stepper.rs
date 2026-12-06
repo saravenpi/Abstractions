@@ -118,12 +118,12 @@ fn zone(shown: String) -> impl Bundle {
 
 /// A stepper row in the tab order of `group`: the icon and the name of a setting, its value and
 /// the two buttons that step it.
-pub fn stepper(
+pub fn stepper<S: Into<Option<Icon>>>(
     group: i32,
-    symbol: impl Into<Option<Icon>>,
+    symbol: S,
     name: &str,
     stepper: Stepper,
-) -> impl Bundle {
+) -> impl Bundle + use<S> {
     let named = entry(symbol, name, Role::Body, Tone::Muted);
     (stepper, row_with(group, named, zone(stepper.shown())))
 }

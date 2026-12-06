@@ -37,6 +37,9 @@ pub enum Field {
     Range,
     Mono,
     CompanionVoice,
+    VoiceVolume,
+    OpenMic,
+    Microphone,
     ViewFoot,
     ViewShip,
     HeadBob,
@@ -77,7 +80,7 @@ fn bump_step(rings: u32, dir: i32) -> u32 {
 }
 
 /// Moves a value by `dir` tenths inside `lo..=hi`.
-fn bump_tenths(value: f32, dir: i32, lo: f32, hi: f32) -> f32 {
+pub(super) fn bump_tenths(value: f32, dir: i32, lo: f32, hi: f32) -> f32 {
     (((value * 10.0).round() + dir as f32) / 10.0).clamp(lo, hi)
 }
 

@@ -20,10 +20,11 @@ pub fn reset(settings: &mut Settings, tab: Tab) {
     }
 }
 
-/// Returns the binds the ship tab shows: every key of the ship but the view key, which is on the
-/// controls tab.
+/// Returns the binds the ship tab shows: every key of the ship but the view key and the two voice
+/// keys, which are on the controls tab.
 pub fn ship_only() -> impl Iterator<Item = Bind> {
-    Bind::SHIP.into_iter().filter(|bind| *bind != Bind::View)
+    let shared = |bind: &Bind| matches!(bind, Bind::View | Bind::Talk | Bind::Radio);
+    Bind::SHIP.into_iter().filter(move |bind| !shared(bind))
 }
 
 /// Puts the keys of `binds` in `settings` back on those of `base`.

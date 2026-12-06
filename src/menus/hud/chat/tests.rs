@@ -3,6 +3,8 @@
 
 #[cfg(feature = "dev")]
 mod commands;
+#[cfg(feature = "dev")]
+mod filter;
 mod keys;
 mod pure;
 mod rig;

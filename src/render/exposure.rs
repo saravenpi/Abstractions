@@ -12,11 +12,13 @@
 
 pub mod balance;
 mod field;
+mod filter;
 mod gate;
 pub mod rock;
 mod tune;
 
 pub use field::Field;
+pub use filter::Filter;
 pub use tune::{DARKEST_EV, SUN_LIGHT};
 
 #[cfg(test)]
@@ -107,13 +109,15 @@ pub fn lifted(srgb: Vec3, gain: f32) -> Vec3 {
 }
 
 /// Meters the light of the place and eases the camera exposure toward it, then opens the camera
-/// for the dark under rock. With auto exposure off the camera keeps the reference at once.
+/// for the dark under rock and closes it by the stops of the [`Filter`] in front of it. With auto
+/// exposure off the camera keeps the reference at once.
 fn meter(
-    (time, place, palette, shelter): (
+    (time, place, palette, shelter, filter): (
         Res<Time>,
         Res<PlaceLight>,
         Res<Palette>,
         Option<Res<Shelter>>,
+        Option<Res<Filter>>,
     ),
     settings: Res<Persistent<Settings>>,
     mut metered: ResMut<Metered>,
@@ -131,7 +135,7 @@ fn meter(
     };
     metered.set_if_neq(Metered { ev });
     let open = shelter.filter(|_| live).map_or(1.0, |shelter| shelter.0);
-    let ev100 = sheltered(ev, open);
+    let ev100 = sheltered(ev, open) + filter.map_or(0.0, |filter| filter.stops());
     for (camera, exposure) in &cameras {
         if exposure.is_none_or(|own| (own.ev100 - ev100).abs() > STEP / 2.0) {
             commands.entity(camera).insert(Exposure { ev100 });
@@ -144,6 +148,7 @@ fn meter(
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Metered>()
         .init_resource::<Balanced>()
+        .init_resource::<Filter>()
         .add_systems(
             PostUpdate,
             (
@@ -151,6 +156,7 @@ pub(super) fn plugin(app: &mut App) {
                     resource_changed::<PlaceLight>
                         .or_else(resource_changed::<Persistent<Settings>>)
                         .or_else(resource_exists_and_changed::<Shelter>)
+                        .or_else(resource_changed::<Filter>)
                         .or_else(gate::exposure),
                 ),
                 balance::run.run_if(

@@ -127,7 +127,7 @@ pub use compiling::Compiling;
 pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light, shader_libraries};
 pub use dome::SkyDome;
 pub use entry::FlightFx;
-pub use exposure::{DARKEST_EV, Metered, scene_lux};
+pub use exposure::{DARKEST_EV, Filter, Metered, scene_lux};
 pub use fog::Clearance;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,

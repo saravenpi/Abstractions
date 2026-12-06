@@ -168,3 +168,46 @@ pub const BODY: f32 = 0.35;
 /// where the grey pane lit by the night sky read as a cold square, and 12 times hid the room behind
 /// a flat beige slab.
 pub const PANE_GLOW: f32 = 5.0;
+
+/// Width in metres of the chamfer on every edge of a box, a bar or a drum of the base, and the largest
+/// share of its thinnest side the chamfer may take: a narrow face that catches the light on each edge.
+pub const BEVEL: (f32, f32) = (0.03, 0.25);
+
+/// Least upward share of the normal of a face that looks up and gathers dust, unitless: about 45 degrees.
+pub const FACING_UP: f32 = 0.7;
+
+/// Perceptual roughness and metalness of each finish of `paint::Finish`, in its order, unitless: matte
+/// composite, painted metal, anodised metal, floor plates, cast slabs, cell glass, rubber, cloth, wood,
+/// leaves and soil. Metalness is 0 or 1: paint is not metal, whatever it covers.
+pub const FINISHES: [(f32, f32); 11] = [
+    (0.6, 0.0),
+    (0.48, 0.0),
+    (0.36, 1.0),
+    (0.55, 0.0),
+    (0.9, 0.0),
+    (0.12, 0.0),
+    (0.82, 0.0),
+    (0.95, 0.0),
+    (0.65, 0.0),
+    (0.7, 0.0),
+    (0.97, 0.0),
+];
+
+/// Width and height in metres of a panel of cladding, and the width of the seam between two panels.
+pub const CLADDING: (f32, f32, f32) = (1.2, 1.4, 0.016);
+
+/// Side in metres of a floor plate and of the cell of its tread.
+pub const TREAD: (f32, f32) = (0.6, 0.05);
+
+/// Share of tone by which a panel may differ from its neighbours, and share of fine grain in every colour.
+pub const TONE: (f32, f32) = (0.06, 0.05);
+
+/// Dust from the ground: the height in metres over which it thins out, the share it covers at the foot of
+/// a wall, and the share it covers on faces that look up.
+pub const DUST: (f32, f32, f32) = (0.9, 0.6, 0.12);
+
+/// Wear of the chamfers: the share of an edge worn bare at most, and the cells per metre of its pattern.
+pub const WEAR: (f32, f32) = (0.5, 7.0);
+
+/// Side in metres of the cells the ground under the base is read on, for the dust on what stands on it.
+pub const RISE_CELL: f32 = 2.0;

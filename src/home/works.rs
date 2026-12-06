@@ -13,6 +13,8 @@ use super::block::Block;
 use super::door::Hinge;
 use super::fixture::Fixture;
 use super::glow::{GLOWS, Glow, Mood};
+use super::hull::{HullMaterial, hull};
+use super::parts::WHITE;
 use super::plan::{Plan, plan};
 use super::soup::Soup;
 use super::tune::PANE_GLOW;
@@ -28,8 +30,8 @@ pub struct Kit {
     pub inside: Handle<Mesh>,
     /// Mesh of the leaf of the door.
     pub leaf: Handle<Mesh>,
-    /// Material of the lit meshes.
-    pub paint: Handle<StandardMaterial>,
+    /// Material of the shell, the rooms and the door leaf.
+    pub paint: Handle<HullMaterial>,
     /// Mesh and material of the panes of the windows.
     pub glass: (Handle<Mesh>, Handle<StandardMaterial>),
     /// Mesh and material of each glowing part, in the order of [`Glow::ALL`].
@@ -65,18 +67,8 @@ pub struct Stock<'w> {
     meshes: ResMut<'w, Assets<Mesh>>,
     /// Material assets.
     materials: ResMut<'w, Assets<StandardMaterial>>,
-}
-
-/// Returns the material of the lit mesh: lightly brushed metal coloured by the vertex colours.
-fn metal() -> StandardMaterial {
-    StandardMaterial {
-        base_color: Color::WHITE,
-        perceptual_roughness: 0.5,
-        metallic: 0.25,
-        reflectance: 0.5,
-        opaque_render_method: OpaqueRendererMethod::Forward,
-        ..default()
-    }
+    /// Material assets of the hull.
+    hulls: ResMut<'w, Assets<HullMaterial>>,
 }
 
 /// Returns the material of the panes: clear glass, all but neutral, which the eye and the light of
@@ -112,7 +104,7 @@ impl Stock<'_> {
             lit: self.meshes.add(plan.lit),
             inside: self.meshes.add(plan.inside),
             leaf: self.meshes.add(plan.leaf),
-            paint: self.materials.add(metal()),
+            paint: self.hulls.add(hull(plan.dust)),
             glass: (self.meshes.add(plan.glass), self.materials.add(pane())),
             glows: std::array::from_fn(|_| {
                 let (mesh, glow) = glows.next().expect("one mesh per glow");
@@ -135,9 +127,9 @@ impl Stock<'_> {
 /// are ready whenever the base is spawned, before or after the warm-up ran.
 pub fn warm(mut warm: ResMut<Warm>, mut stock: Stock) {
     let mut soup = Soup::default();
-    soup.slab(Vec3::ZERO, Vec3::ONE, [1.0; 3]);
+    soup.slab(Vec3::ZERO, Vec3::ONE, WHITE);
     let mesh = stock.meshes.add(soup.into_mesh());
-    warm.add(mesh.clone(), stock.materials.add(metal()));
+    warm.add(mesh.clone(), stock.hulls.add(hull(Vec4::ZERO)));
     warm.add(mesh.clone(), stock.materials.add(pane()));
     warm.add(mesh, stock.materials.add(unlit(Glow::ALL[0])));
 }

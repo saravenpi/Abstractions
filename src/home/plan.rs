@@ -11,7 +11,7 @@ use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
 use super::paint::{DARK, HATCH, HAZARD};
 use super::soup::Soup;
-use super::{habitat, pad, path, station, yard};
+use super::{habitat, hull, pad, path, station, yard};
 
 /// The base, built once for a world: all in the frame of the base.
 pub struct Plan {
@@ -35,10 +35,13 @@ pub struct Plan {
     pub fittings: [Fitting; 2],
     /// Pose of the habitat in the frame of the base.
     pub habitat: Affine3A,
+    /// The colour and the strength of the dust of the ground on the base, see [`hull::dust`].
+    pub dust: Vec4,
 }
 
 /// Returns the leaf of the door as drawn, around its own centre: a pale panel with a dark band, a
-/// hazard stripe at the foot and a handle plate on both faces.
+/// hazard stripe at the foot and a handle plate on both faces, its foot as high above the ground as the
+/// floor of the habitat stands at the least.
 fn leaf() -> Soup {
     let (half, mut soup) = (LEAF * 0.5, Soup::default());
     soup.slab(-half, half, HATCH);
@@ -58,6 +61,7 @@ fn leaf() -> Soup {
         soup.slab(foot.0, foot.1, HAZARD);
         soup.slab(grip.0, grip.1, DARK);
     }
+    soup.rest(Affine3A::IDENTITY, |p| p.y + half.y + habitat::CLEAR);
     soup
 }
 
@@ -87,5 +91,6 @@ pub fn plan(lot: &Lot) -> Plan {
         hinge: Hinge::on(pose),
         fittings: habitat::fittings(),
         habitat: pose,
+        dust: hull::dust(lot),
     }
 }

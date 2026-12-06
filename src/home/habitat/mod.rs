@@ -25,7 +25,7 @@ use bevy::prelude::*;
 use super::draft::Draft;
 use super::fixture::Fitting;
 use super::lot::Lot;
-use super::soup::Rgb;
+use super::paint::Paint;
 use super::tune::HABITAT;
 
 /// Outer length, inner height from the floor to the ceiling, and outer depth of the habitat in metres.
@@ -77,7 +77,7 @@ pub const FEET: [Vec2; 17] = [
 ];
 
 /// A box of furniture: its two corners in the frame of the habitat, and its colour.
-pub type Piece = ([f32; 3], [f32; 3], Rgb);
+pub type Piece = ([f32; 3], [f32; 3], Paint);
 
 /// Adds the boxes `pieces` to the furniture of the rooms.
 pub fn furnish(draft: &mut Draft, pieces: &[Piece]) {

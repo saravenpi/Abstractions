@@ -5,8 +5,8 @@ use bevy::prelude::*;
 
 use super::SIZE;
 use crate::home::draft::Draft;
+use crate::home::paint::Paint;
 use crate::home::parts::PANE;
-use crate::home::soup::Rgb;
 
 /// A straight wall from the floor to the ceiling.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,7 +46,7 @@ impl Run {
     }
 
     /// Draws the piece of the wall over `span` and `rise` in `rgb`, when it has a size.
-    fn solid(&self, draft: &mut Draft, span: (f32, f32), rise: (f32, f32), rgb: Rgb) {
+    fn solid(&self, draft: &mut Draft, span: (f32, f32), rise: (f32, f32), rgb: Paint) {
         if span.1 - span.0 > 1e-3 && rise.1 - rise.0 > 1e-3 {
             let (lo, hi) = self.piece(span, rise);
             draft.draw(|soup| soup.slab(lo, hi, rgb));
@@ -66,7 +66,7 @@ impl Run {
     }
 
     /// Draws the wall in `rgb` around its `gaps`, which are given in order along it and do not overlap.
-    pub fn build(&self, draft: &mut Draft, gaps: &[Gap], rgb: Rgb) {
+    pub fn build(&self, draft: &mut Draft, gaps: &[Gap], rgb: Paint) {
         let (mut from, top) = (0.0, SIZE.y);
         for gap in gaps {
             self.solid(draft, (from, gap.span.0), (0.0, top), rgb);

@@ -12,7 +12,7 @@ use super::tune::{
     DROP_LIFE, FOAM_LIFE, FOAM_LIFT, MAX_THROWN, MIST, MIST_LIFE, MIST_LOOK, RING_PIECES,
     RIPPLE_BAND, SPRAY_CARRY, SPRAY_KICK, WAKE_BREAK, WAKE_STEP,
 };
-use super::wash::Flow;
+use super::wash::{Flow, skim};
 use crate::effects::{Look, Puff};
 use crate::space::Anchor;
 
@@ -77,16 +77,19 @@ impl Hand<'_, '_, '_> {
         }
     }
 
-    /// Throws `count` spray flecks off the sea under `spot`, up with the wash and along with
-    /// the flight (the per-distance spray of Blood Stone,
+    /// Throws `count` spray flecks off the sea under `spot`, over the patch its size covers, up
+    /// with the flow at the surface, or with its speed while it skims, and along with the flight
+    /// (the per-distance spray of Blood Stone,
     /// https://cgw.com/Press-Center/Web-Exclusives/2010/Spy-Game-Blood-Stone-s-water-effects.aspx).
     pub fn spray(&mut self, spot: &Spot, flow: &Flow, count: u32) {
         let base = spot.surface();
+        let speed = spot.velocity.length();
+        let skimming = speed * 0.3 * skim(speed, spot.height, spot.size);
         for _ in 0..count {
             let out = Quat::from_axis_angle(spot.up, self.rng.range(0.0, std::f32::consts::TAU))
                 * spot.up.any_orthonormal_vector();
-            let reach = self.rng.range(0.1, 0.5) * (spot.size + spot.height.max(0.0));
-            let lift = flow.surface.max(spot.velocity.length() * 0.3) * SPRAY_KICK;
+            let reach = self.rng.range(0.1, 0.5) * spot.size;
+            let lift = flow.surface.max(skimming) * SPRAY_KICK;
             let velocity = spot.up * lift * self.rng.range(0.5, 1.0)
                 + spot.velocity * SPRAY_CARRY
                 + out * lift * 0.4;
@@ -177,11 +180,12 @@ pub fn ring(
 }
 
 /// Returns the puff of spray mist the `count` flecks thrown off the sea under `spot` this frame raise:
-/// white water dust over them, lit by the scene, swelling and carried on with them, or nothing when no
-/// fleck flew. One puff a frame at most, so a rooster tail stays inside the budget of the soft sheet.
+/// white water dust over them, as wide as the patch of sea the source covers at any height, lit by
+/// the scene, swelling and carried on with them, or nothing when no fleck flew. One puff a frame at
+/// most, so a rooster tail stays inside the budget of the soft sheet.
 pub fn mist(spot: &Spot, count: u32) -> Option<Puff> {
     let share = (count as f32 / MAX_THROWN as f32).min(1.0).sqrt();
-    let radius = MIST * (spot.size + spot.height.max(0.0)).max(1.0) * share;
+    let radius = MIST * spot.size.max(1.0) * share;
     let base = spot.surface();
     (count > 0).then(|| Puff {
         at: base + spot.up * radius,

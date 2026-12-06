@@ -48,3 +48,27 @@ fn spray_raises_a_lit_mist() {
     assert!(many.radius > few.radius && many.velocity.x > 0.0);
     assert!(many.at.y > spot.surface().y);
 }
+
+/// The mist over the spray is as wide whatever the height of its source: the patch of sea under it
+/// sets it, so a source high over the water never raises a wide cloud far under it.
+#[test]
+fn spray_mist_ignores_the_height() {
+    let low = Spot {
+        at: Vec3::Y * 2.0,
+        up: Vec3::Y,
+        height: 2.0,
+        gravity: 9.81,
+        velocity: Vec3::X * 60.0,
+        size: 9.0,
+        now: 0.0,
+    };
+    let high = Spot {
+        at: Vec3::Y * 60.0,
+        height: 60.0,
+        ..low
+    };
+    let (near, far) = (mist(&low, MAX_THROWN), mist(&high, MAX_THROWN));
+    let radius = |puff: Option<crate::effects::Puff>| puff.expect("mist").radius;
+    assert_eq!(radius(near), radius(far));
+    assert!(radius(far) <= 0.5 * high.size);
+}

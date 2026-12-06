@@ -9,7 +9,7 @@ pub const SPRAY_PRESSURE: f32 = 38.0;
 pub const RIPPLE_PRESSURE: f32 = 10.0;
 
 /// Share of the dynamic pressure of its own flight that a flat surface right under a source
-/// feels: the air a moving body shoves aside.
+/// feels: the air a moving body shoves aside, felt only within the size of the source.
 pub const BOW_SHARE: f32 = 0.1;
 
 /// Spray flecks thrown per metre a source travels at full strength.
@@ -101,7 +101,7 @@ pub const JUMP: f32 = 500.0;
 pub const FOAM_OPACITY: f32 = 0.85;
 
 /// Radius in metres of the spray mist over the flecks of a full frame, as a share of the size of the
-/// source and its height over the sea.
+/// source.
 pub const MIST: f32 = 0.25;
 
 /// Seconds a puff of spray mist lives, and metres per second it rises off the sea.

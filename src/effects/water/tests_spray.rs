@@ -34,6 +34,20 @@ fn spray_depends_on_height_and_speed() {
     assert_eq!(skim(12.0, -5.0, 1.0), 0.0);
 }
 
+/// A ship of 15 t and a 9 m hull in home air sprays at 3 m over the sea at 60 m/s, and leaves the
+/// sea alone at 80 m over it at 300 m/s: the air its flight shoves aside reaches the water only
+/// within its own size of it.
+#[test]
+fn a_fast_pass_sprays_only_low() {
+    let (push, size, air) = (15000.0 * 9.81, 9.0, 1.2);
+    let high = flow(push, size, air, (300.0, 80.0));
+    assert_eq!(high.spray, 0.0, "{high:?}");
+    assert_eq!(skim(300.0, 80.0, size), 0.0);
+    let low = flow(push, size, air, (60.0, 3.0));
+    assert!(low.spray > 0.0 && low.surface > 0.0, "{low:?}");
+    assert!(skim(60.0, 3.0, size) > 0.0);
+}
+
 /// Ripples run out faster under a heavier gravity, with the square root of it.
 #[test]
 fn ripple_speed_follows_gravity() {

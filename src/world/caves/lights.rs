@@ -1,23 +1,25 @@
-//! The lights of a cave, hung along its tunnel and in its alcoves, without shadows, that breathe
-//! gently: the glow of its life, cool and bright through ice, a dim ember red in a lava tube, the colour
-//! of its flora elsewhere. A light without shadows shines through rock, so each one stops short of the
-//! nearest ground: none lights the ground over a cave or a slope beside it. The few nearest the camera
-//! cast shadows through a twin: see [`super::shade`].
+//! The lights of a cave, each shining from a glowing growth of its tunnel, a fungus, a crystal or a
+//! vine, without shadows, that breathe gently: the glow of its life, cool and bright through ice, a dim
+//! ember red in a lava tube, the colour of its flora elsewhere. A light without shadows shines through
+//! rock, so each one stops short of the nearest ground: none lights the ground over a cave or a slope
+//! beside it. The few nearest the camera cast shadows through a twin: see [`super::shade`].
 
 use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
+use super::flora::grow::{Growth, tended};
+use super::flora::rest::Rock;
 use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan};
 use super::shade::{Shadowed, Twin};
-use super::tune::{COVER_SKIN, COVER_STEP, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
+use super::tune::{COVER_SKIN, COVER_STEP, GILLS, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
 use crate::world::Terrain;
 
-/// One light of a cave, as it is hung.
+/// One light of a cave, at the growth it shines from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lamp {
-    /// Where it hangs, in the frame of the cave.
+    /// Where it shines from, in the frame of the cave.
     pub pos: Vec3,
     /// Half-width of the cave around it, in metres.
     pub wide: f32,
@@ -46,17 +48,26 @@ fn tint(plan: &CavePlan) -> (Color, f32) {
     }
 }
 
-/// Returns where the lights of `plan` hang and the half-width of the cave around each: one every
-/// [`LIGHT_EVERY`] rings of the main tunnel from its second ring, a third of the way up to the roof, and
-/// one before the end of each alcove.
+/// Returns where the light of `growth` shines from: under the cap of a fungus, where its gills glow, the
+/// middle of a crystal spire, and the lower leaves of a vine.
+pub fn glow_at(growth: &Growth) -> Vec3 {
+    match *growth {
+        Growth::Fungus { base, size } => base + Vec3::Y * (size.0 * GILLS),
+        Growth::Crystal {
+            base, axis, size, ..
+        } => base + axis * (size.1 * 0.5),
+        Growth::Vine { top, len, .. } => top - Vec3::Y * (len * 0.6),
+    }
+}
+
+/// Returns where the lights of `plan` shine from and the half-width of the cave around each: the glowing
+/// growth of one node in [`LIGHT_EVERY`] of its main tube that has one. A light is always an object at
+/// its place, never a lamp hung in the air.
 fn spots(plan: &CavePlan) -> Vec<(Vec3, f32)> {
-    let main = plan.main_spine.iter().skip(1).step_by(LIGHT_EVERY);
-    let ends = plan
-        .alcoves
-        .iter()
-        .filter_map(|a| a.spine.iter().rev().nth(1));
-    main.chain(ends)
-        .map(|ring| (ring.pos + Vec3::Y * ring.ry * 0.3, ring.rx.max(ring.ry)))
+    let tended = tended(&Rock::of(plan), plan);
+    let every = tended.into_iter().step_by(LIGHT_EVERY);
+    every
+        .map(|(node, growth)| (glow_at(&growth), node.rx.max(node.ry)))
         .collect()
 }
 
@@ -95,13 +106,19 @@ pub fn lamps(terrain: &Terrain, plan: &CavePlan) -> Vec<Lamp> {
     spots(plan).into_iter().filter_map(lamp).collect()
 }
 
-/// Spawns the lights `lamps` of the cave of `plan` under `root`, without shadows: each gives [`LIGHT`]
-/// lumens for the square of the half-width of the cave around it, so a wide chamber and a narrow tunnel
-/// show their walls alike, and reaches as far as its lamp says.
+/// Returns the lumens `lamp` of the cave of `plan` gives: [`LIGHT`] for the square of the half-width of
+/// the cave around it, so a wide chamber and a narrow tunnel show their walls alike, times the factor of
+/// the kind of the cave.
+pub fn lumens(plan: &CavePlan, lamp: &Lamp) -> f32 {
+    LIGHT * lamp.wide * lamp.wide * tint(plan).1
+}
+
+/// Spawns the lights `lamps` of the cave of `plan` under `root`, without shadows: each gives its
+/// [`lumens`] and reaches as far as its lamp says.
 pub fn spawn_cave_lights(commands: &mut Commands, plan: &CavePlan, lamps: &[Lamp], root: Entity) {
-    let (color, gain) = tint(plan);
+    let (color, _) = tint(plan);
     for (k, lamp) in lamps.iter().enumerate() {
-        let intensity = LIGHT * lamp.wide * lamp.wide * gain;
+        let intensity = lumens(plan, lamp);
         commands.spawn((
             PointLight {
                 color,

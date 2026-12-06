@@ -4,6 +4,7 @@
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
+use bevy::light::NotShadowCaster;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
@@ -81,8 +82,8 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     }
     let flora = Mesh3d(s.meshes.add(built.flora));
     let glow = MeshMaterial3d(s.materials.add(props::glow_material(built.glow)));
-    s.commands
-        .spawn((flora, glow, Transform::default(), ChildOf(root)));
+    let lit = (flora, glow, NotShadowCaster);
+    s.commands.spawn((lit, Transform::default(), ChildOf(root)));
     lights::spawn_cave_lights(&mut s.commands, &built.plan, &built.lamps, root);
     let stores = (&mut *s.meshes, &mut *s.active, &mut *s.materials);
     minerals::spawn_cave_minerals(&mut s.commands, built.nodes, stores, (&s.taken, root));

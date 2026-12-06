@@ -16,7 +16,7 @@ use feet::{crystal_foot, hexagon};
 use grow::{Growth, growths};
 
 mod feet;
-mod grow;
+pub(super) mod grow;
 pub(super) mod rest;
 pub mod solid;
 #[cfg(test)]

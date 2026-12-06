@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::ActiveCaves;
 use super::plan::CavePlan;
+use super::tune::GLOW_NITS;
 use crate::world::Globe;
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
@@ -70,13 +71,15 @@ pub(crate) fn node_material(
         .clone()
 }
 
-/// Returns the material of cave flora glowing `emissive` on its brightest face, scaled face by face by
-/// the grey ramp as a node is, so a glowing spire keeps its facets: two-sided, so a leaf shows from both
-/// faces. Every one shares one pipeline, which the warm-up compiles.
+/// Returns the material of cave flora glowing `emissive` on its brightest face, its colour times
+/// [`GLOW_NITS`] candela per square metre seen through the camera exposure, scaled face by face by the
+/// grey ramp as a node is, so a glowing spire keeps its facets and a cap its shading: two-sided, so a
+/// leaf shows from both faces. Every one shares one pipeline, which the warm-up compiles.
 pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
     StandardMaterial {
         base_color: Color::WHITE,
-        emissive,
+        emissive: emissive * GLOW_NITS,
+        emissive_exposure_weight: 1.0,
         emissive_texture: Some(RAMP),
         perceptual_roughness: 0.45,
         cull_mode: None,

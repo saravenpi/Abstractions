@@ -118,3 +118,12 @@ pub const SCREE: f32 = 0.6;
 /// Vertical part of the normal of the rock between which a floor starts and ends taking its scree: from
 /// a slope of about 60 degrees to one of about 25. Unit: none.
 pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
+
+/// Share of the height of the stem of a fungus at which its light shines, just under its cap, where its
+/// gills glow. Unit: none.
+pub const GILLS: f32 = 0.9;
+
+/// Luminance of the brightest face of glowing cave flora at full glow, scaled by the camera exposure like
+/// every lit thing, so a glowing cap is a bright patch that keeps its shading and never one flat colour.
+/// About 30 times what the cave light gives the rock around it. Unit: candela per square metre.
+pub const GLOW_NITS: f32 = 160.0;

@@ -10,13 +10,15 @@
 //! A toast enters, holds for as long as its weight asks and leaves (`time`). Repeats count up in
 //! one toast (`gain`), at most `tune::VISIBLE` show and the rest queue (`stack`). Behind a menu
 //! nothing enters: the HUD is hidden, the toasts wait, and the stale ones are dropped. The
-//! setting keeps all of them, the important ones or none.
+//! setting keeps all of them, the important ones or none. While the player hides the interface
+//! only the toast that says so shows, over the hidden view (`hidden`).
 
 #[cfg(feature = "dev")]
 pub(super) mod dev;
 mod feed;
 mod feed_world;
 mod gain;
+mod hidden;
 mod look;
 mod recipes;
 mod stack;
@@ -24,6 +26,8 @@ mod stack;
 mod tests_dull;
 #[cfg(test)]
 mod tests_feed;
+#[cfg(test)]
+mod tests_hidden;
 #[cfg(test)]
 mod tests_landing;
 #[cfg(test)]
@@ -55,7 +59,7 @@ use crate::craft::ground::Note;
 use crate::craft::pack::Notice;
 use crate::craft::ui::Bench;
 use crate::net::{PlayerJoined, PlayerLeft, SessionNotice};
-use crate::screens::{Screen, in_control};
+use crate::screens::{HideHud, Screen, in_control, toggle_interface};
 use crate::settings::{Persistent, Settings, Toasts};
 use crate::ship::ShipEvent;
 use crate::ui::{Toast, Weight};
@@ -82,14 +86,17 @@ pub fn cue(weight: Weight) -> Option<AudioCue> {
     }
 }
 
-/// Takes the toasts written since the last frame that the setting lets through.
+/// Takes the toasts written since the last frame that the setting lets through, and none while
+/// the interface is hidden.
 fn take(
     mut toasts: MessageReader<Toast>,
     settings: Res<Persistent<Settings>>,
+    hidden: Option<Res<HideHud>>,
     mut stack: ResMut<Stack>,
 ) {
+    let shown = !hidden.is_some_and(|hidden| hidden.0);
     for toast in toasts.read() {
-        if passes(settings.gameplay.toasts, toast.weight) {
+        if shown && passes(settings.gameplay.toasts, toast.weight) {
             stack.push(toast.clone());
         }
     }
@@ -159,6 +166,9 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
+                hidden::told
+                    .run_if(resource_exists_and_changed::<HideHud>)
+                    .after(toggle_interface),
                 take.run_if(on_message::<Toast>),
                 in_control.pipe(tick).run_if(busy),
                 view::draw.run_if(resource_changed::<Stack>),

@@ -8,6 +8,7 @@
 use bevy::prelude::*;
 use bevy::text::FontSize;
 
+use super::hidden::Column;
 use super::look::{Kind, colour, size, surface};
 use super::stack::{Entry, Stack};
 use super::time::{opacity, slide};
@@ -106,6 +107,7 @@ pub fn layer() -> impl Bundle {
             overflow: Overflow::clip_y(),
             ..default()
         },
+        Column,
         Pickable::IGNORE,
         Children::spawn(SpawnIter((0..VISIBLE).map(chip))),
     )

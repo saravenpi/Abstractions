@@ -58,6 +58,13 @@ impl Stack {
         self.shown.is_empty() && self.queue.is_empty()
     }
 
+    /// Drops every toast, shown or waiting. The stamps keep counting, so the view rewrites the
+    /// words of the next toast.
+    pub fn drop_all(&mut self) {
+        self.shown.clear();
+        self.queue.clear();
+    }
+
     /// Makes room in a full queue for a toast of `weight`: drops the lightest waiting toast, the
     /// oldest of them. Returns false when every waiting toast is heavier, so the new one is the
     /// one dropped.

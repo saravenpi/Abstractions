@@ -12,6 +12,7 @@ mod eyes;
 mod flight;
 mod floor;
 mod footing;
+mod giant;
 mod glider;
 mod hill_slopes;
 mod intents;

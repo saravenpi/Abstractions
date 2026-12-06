@@ -66,7 +66,8 @@ impl Decks<'_, '_> {
 
     /// Returns what the hull `deck` does to `rider` on this step.
     fn footing(&self, deck: Entity, rider: &Rider) -> Option<Footing> {
-        let (placed, motion) = self.hulls.get(deck).ok()?;
+        let motion = self.hulls.get(deck).ok()?;
+        let placed = motion.pose()?;
         let arm = self.anchor.to_frame(rider.pose.1.translation) - placed.pos;
         let upright =
             |frame: DVec3| rider.tilt.inverse() * (self.anchor.rotation * frame).as_vec3();

@@ -18,6 +18,11 @@ pub const HYSTERESIS: f32 = 4.0;
 /// Highest step the robot walks up without a jump, in metres above the ground it stands on.
 pub const STEP: f32 = 0.35;
 
+/// Highest ledge of the hide of an animal the robot pulls itself up onto from the air, in metres
+/// above its soles: its hands grip fur, scales or a leg about head high. With a 1.1 m jump it climbs
+/// a tail, a lowered leg or a flank up to 2.3 m from the ground, and from there the back.
+pub const MANTLE: f32 = 1.2;
+
 /// Highest step an animal walks up or down without a fall, as a share of its leg length.
 pub const ANIMAL_STEP: f32 = 0.25;
 

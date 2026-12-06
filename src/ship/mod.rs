@@ -11,6 +11,7 @@ mod berth;
 mod board;
 mod body;
 mod brace;
+mod cargo;
 mod churn;
 mod clear;
 pub mod cockpit;
@@ -33,6 +34,7 @@ mod hull;
 mod hull_cast;
 mod landing;
 mod legs;
+mod lift;
 mod mesh;
 mod moons;
 mod mooring;
@@ -144,7 +146,7 @@ fn resources(app: &mut App) {
 
 /// Registers the systems that read the pilot and fly the ship. A passenger flies nothing: the
 /// headlight, the autopilot, the drive and the flight steps wait while the player rides, and the
-/// frame changes go on, on the copy the session moves.
+/// frame changes go on, on the copy the session moves. The hold weighs on the flight steps.
 fn flight(app: &mut App) {
     let input = (
         board::reseat.run_if(seated),
@@ -168,6 +170,7 @@ fn flight(app: &mut App) {
             fly.chain().in_set(ShipSet::Flight),
         ),
     );
+    cargo::plugin(app);
 }
 
 /// Registers the systems that place the ship and report on it.

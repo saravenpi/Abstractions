@@ -129,6 +129,7 @@ pub fn plugin(app: &mut App) {
     super::digs::plugin(app);
     super::carve::plugin(app);
     super::door::plugin(app);
+    super::hold::plugin(app);
     super::friends::plugin(app);
     super::crew::plugin(app);
 }

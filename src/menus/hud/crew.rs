@@ -1,7 +1,7 @@
 //! The two seats of a ship on the prompt line: the sentences that say why the right mouse button
-//! boards or leaves nothing, and whether the player rides as a passenger, who flies no course. The
-//! hint of the key a passenger takes the empty pilot seat with is in `prompt`, beside the hint
-//! of leaving.
+//! boards or leaves nothing, that the loaded ship is too heavy to lift off, and whether the
+//! player rides as a passenger, who flies no course. The hint of the key a passenger takes the
+//! empty pilot seat with is in `prompt`, beside the hint of leaving.
 
 #[cfg(test)]
 mod tests;
@@ -9,7 +9,8 @@ mod tests;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use crate::ship::{Fleet, Hatch};
+use crate::ship::{Fleet, Hatch, ShipTelemetry};
+use crate::ui::units::mass;
 
 /// What the line says while the pilot of a landed ship cannot step out yet: the ground beside
 /// the hatch has no collider.
@@ -26,6 +27,14 @@ pub(super) struct Crew<'w> {
     hatch: Option<Res<'w, Hatch>>,
     /// Which seat the player sits in, in a session.
     fleet: Option<Res<'w, Fleet>>,
+    /// How much the landed ship carries over what its engines lift.
+    telemetry: Option<Res<'w, ShipTelemetry>>,
+}
+
+/// Returns the sentence that the landed ship carries `over` kilograms more than its engines lift
+/// here, or nothing when it lifts off.
+pub fn too_heavy(over: f64) -> Option<String> {
+    (over > 0.0).then(|| format!("Too heavy to lift off here: {} over", mass(over)))
 }
 
 impl Crew<'_> {
@@ -35,9 +44,14 @@ impl Crew<'_> {
         fleet.is_some_and(|fleet| fleet.riding.is_some())
     }
 
-    /// Returns the sentence of the hatch for a player `seated` in the ship or not: seated, that
-    /// the ground beside the hatch is not ready; on foot, that both seats of the ship are taken.
+    /// Returns the sentence of the seats for a player `seated` in the ship or not: seated, that
+    /// the ship is too heavy to lift off, else that the ground beside the hatch is not ready; on
+    /// foot, that both seats of the ship are taken.
     pub(super) fn block(&self, seated: bool) -> Option<String> {
+        let heavy = self.telemetry.as_deref().filter(|_| seated);
+        if let Some(words) = heavy.and_then(|telemetry| too_heavy(telemetry.over)) {
+            return Some(words);
+        }
         let hatch = self.hatch.as_deref()?;
         let sentence = match seated {
             true => hatch.waiting.then_some(UNREADY),

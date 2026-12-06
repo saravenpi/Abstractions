@@ -4,6 +4,7 @@ use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use super::tune::SHIP_MASS;
 use super::warp::Warp;
 use crate::effects::Churn;
 use crate::space::Frame;
@@ -52,6 +53,9 @@ pub struct Ship {
     pub scraped: bool,
     /// Whether the headlight in the nose is switched on.
     pub headlight: bool,
+    /// Mass in kilograms: the hull with its crew, its fittings and its cargo. The engines push
+    /// the same at any mass, so a heavier ship accelerates less.
+    pub mass: f64,
 }
 
 impl Ship {
@@ -75,6 +79,7 @@ impl Ship {
             calm: 0.0,
             scraped: false,
             headlight: false,
+            mass: f64::from(SHIP_MASS),
         }
     }
 
@@ -99,6 +104,7 @@ impl Ship {
             headlight: self.headlight,
             gear: Some(self.gear),
             beside: None,
+            hold: None,
         }
     }
 
@@ -171,6 +177,10 @@ pub struct ShipState {
     /// by `pos`. A ship on a surface or in open space has none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beside: Option<Beside>,
+    /// World id of the hold of the ship among the chests of the world. A record written before
+    /// ships had holds does not hold it, and the ship gets a new, empty hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<u64>,
 }
 
 /// Where a ship is against the body it is beside: what stays true while the body goes round

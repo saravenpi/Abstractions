@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The ship has a hold. Sitting in the cockpit, E opens it as a chest opens: 48 cargo slots from the start, and under them the six mount points of the hull, the nose, belly, port and starboard as fixed mounts and the dorsal and tail as turrets. The hold goes wherever the ship goes, so it is storage on any planet, and in multiplayer the crew shares it: a friend riding in your ship opens your hold. A mount takes only a fitting it can bear, and a move that breaks that rule is undone.
+- Fittings for the mounts, made at the Base tab of the workbench: a cargo bay (1.2 t, fixed mounts only) opens 16 more cargo slots, a radiator (70 kg, 4 m2 at 500 K) sheds about 26 kW and a tungsten radiator (90 kg, 2 m2 at 1,000 K) about 205 kW, each drawing 400 W for its pump. The workshop shows a fitting's mass, power and heat before you make it, and the hold says the mass aboard and the power and heat the ship has to spare.
+- What the ship carries weighs on it. The engines push the same at any mass, so a loaded ship accelerates and brakes less and comes down heavier. A ship heavier than its engines can hold up on a world stays on the ground, and the line at the bottom of the screen says "Too heavy to lift off here: 2.1 t over".
+
 - Cave fungi can be picked. Aim at a cluster of giant fungi and the prompt says "Take glowcaps" with its weight; the use button puts a glowcap in the pack for each fungus of the cluster, and the cluster stays gone after a reload. A pack without room for the whole cluster says so and leaves it standing. A glowcap binds a joint when the robot mends in the field, after sinew and resin.
 
 ### Changed

@@ -15,6 +15,12 @@ pub const LIFT_ACCEL: f64 = 2.5 * STANDARD_GRAVITY;
 /// air under it is this times the acceleration it feels.
 pub const SHIP_MASS: f32 = 15000.0;
 
+/// Push in newtons of every engine of the ship together: the main engine and the vertical
+/// thrusters, which the assist turns against the weight of the ship. Tuned as accelerations of
+/// the bare hull, so a hull of [`SHIP_MASS`] flies as it always did; a heavier one feels the
+/// same push spread over more mass.
+pub const THRUST: f64 = SHIP_MASS as f64 * (MAIN_ACCEL + LIFT_ACCEL);
+
 /// Metres above sea level of the orbit the climb of the autopilot flies to, when the air of the
 /// planet ends below it.
 pub const ORBIT_ALTITUDE: f64 = 200_000.0;

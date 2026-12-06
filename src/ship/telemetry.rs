@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::body::Ship;
 use super::frames::spin_rate;
+use super::lift::over;
 use super::orbit::apsides;
 use super::sim::Pace;
 use super::sky::Skies;
@@ -61,6 +62,9 @@ pub struct ShipTelemetry {
     pub damage: f64,
     /// Whether the flight assist is on.
     pub assist: bool,
+    /// Kilograms the landed ship carries over what its engines lift where it stands, zero when it
+    /// can lift off or is not landed.
+    pub over: f64,
 }
 
 impl Default for ShipTelemetry {
@@ -80,6 +84,7 @@ impl Default for ShipTelemetry {
             frame: Frame::Surface(BodyId::default()),
             damage: 0.0,
             assist: true,
+            over: 0.0,
         }
     }
 }
@@ -158,6 +163,7 @@ pub fn update(
         assist: ship.assist,
         apoapsis: None,
         periapsis: None,
+        over: 0.0,
         ..*telemetry
     };
     if let Some(fix) = fix(&ship, &skies, pace.lag) {
@@ -171,6 +177,8 @@ pub fn update(
         next.orbital_speed = fix.orbital.length();
         next.apoapsis = path.map(|(apo, _)| apo - fix.radius);
         next.periapsis = path.map(|(_, peri)| peri - fix.radius);
+        let gravity = fix.mu / fix.pos.length_squared().max(1.0);
+        next.over = over(ship.mass, gravity) * f64::from(u8::from(ship.landed));
     }
     telemetry.set_if_neq(next);
 }

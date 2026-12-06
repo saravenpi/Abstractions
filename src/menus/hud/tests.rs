@@ -2,7 +2,7 @@
 
 use super::banner::opacity;
 use super::flight::{Flight, Gauge, reading};
-use super::units::{height, percent, speed};
+use super::units::{health, height, percent, speed};
 use crate::ship::ShipTelemetry;
 use crate::space::Frame;
 use crate::universe::{BodyId, StarId};
@@ -50,6 +50,22 @@ fn speeds_and_levers_format_at_each_boundary() {
     let levers = [(0.0, "0%"), (0.654, "65%"), (1.0, "100%"), (-0.5, "-50%")];
     for (value, shown) in levers {
         assert_eq!(percent(value), shown, "{value}");
+    }
+}
+
+/// A health rounds down, so 24.9 % under the critical quarter never reads 25 %, and a robot with
+/// anything left never reads 0 %.
+#[test]
+fn health_rounds_down_and_never_to_nothing() {
+    let cases = [
+        (1.0, "100%"),
+        (0.9, "90%"),
+        (0.249, "24%"),
+        (0.004, "1%"),
+        (0.0, "0%"),
+    ];
+    for (value, shown) in cases {
+        assert_eq!(health(value), shown, "{value}");
     }
 }
 

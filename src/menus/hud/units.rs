@@ -16,3 +16,10 @@ pub fn height(metres: f64) -> String {
 pub fn percent(fraction: f64) -> String {
     format!("{}%", fixed(fraction * 100.0, 0))
 }
+
+/// Formats a health as a whole percentage rounded down, so a reading under a threshold never
+/// shows the threshold, and never 0 while any is left: 0.249 reads "24%", 0.004 reads "1%".
+pub fn health(fraction: f32) -> String {
+    let tenths = (fraction * 1000.0).round() / 10.0;
+    format!("{}%", tenths.floor().max(f32::from(fraction > 0.0)))
+}

@@ -3,7 +3,7 @@
 //! costs.
 
 use super::super::frame::View;
-use super::super::units::percent;
+use super::super::units::health;
 use bevy::prelude::Color;
 
 use crate::condition::Part;
@@ -26,7 +26,7 @@ impl View {
 
     /// Returns the health line, "Health 64%".
     pub fn health_line(&self) -> String {
-        format!("Health {}", percent(f64::from(self.health())))
+        format!("Health {}", health(self.health()))
     }
 
     /// Returns whether the robot is near falling: its health is under [`CRITICAL`].
@@ -70,8 +70,8 @@ impl View {
     /// Returns the line of the hurt part of `rank`, "Left leg 20%: slower", or nothing.
     pub fn cost_line(&self, rank: usize) -> String {
         self.costly(rank).map_or_else(String::new, |part| {
-            let health = percent(f64::from(self.body.of(part)));
-            format!("{} {health}: {}", part.name(), self.body.cost(part))
+            let shown = health(self.body.of(part));
+            format!("{} {shown}: {}", part.name(), self.body.cost(part))
         })
     }
 }

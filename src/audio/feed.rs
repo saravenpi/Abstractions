@@ -56,6 +56,7 @@ fn publish(
     bridge: Res<Bridge>,
 ) {
     bridge.0.publish(&scene, &settings.audio);
+    bridge.0.talk.set_volume(settings.audio.voice);
     let world = bridge.0.get(Param::World) * unit(waking.0);
     bridge.0.set(Param::World, world);
 }

@@ -7,6 +7,7 @@ use super::planet::code;
 use super::scene::AudioScene;
 use super::ship::feed::Deck;
 use super::spatial::{SPOT, Spot};
+use super::talk::Bus;
 use crate::settings::{Audio as Volumes, Range};
 
 /// A live value read by the audio thread.
@@ -137,6 +138,8 @@ pub struct Shared {
     tail: AtomicUsize,
     /// What every ship in earshot sounds like.
     pub hulls: Deck,
+    /// The voices of the other players.
+    pub talk: Bus,
 }
 
 impl Default for Shared {
@@ -150,6 +153,7 @@ impl Default for Shared {
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
             hulls: Deck::default(),
+            talk: Bus::default(),
         };
         shared.publish(&AudioScene::default(), &Volumes::default());
         shared.publish_body(1.0, false);

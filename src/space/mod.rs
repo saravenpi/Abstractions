@@ -26,9 +26,9 @@ mod tests_placed;
 
 pub use anchor::{Anchor, Frame};
 pub use clock::{Clock, ClockStep};
-#[cfg(test)]
-pub(crate) use deck::track;
 pub use deck::{Deck, DeckSet};
+#[cfg(test)]
+pub(crate) use deck::{seat, track};
 pub use follow::Target;
 pub use frame::{FrameSet, on_foot};
 pub use gravity::local_gravity;

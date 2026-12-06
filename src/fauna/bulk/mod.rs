@@ -1,28 +1,41 @@
 //! The bulk of the animals near the robot: a drawn living animal within [`BULK_NEAR`] of the robot gets a
 //! kinematic capsule from its drawn rump to its drawn nose, on the layer of the animals, so the body of the player and
-//! the ship meet it instead of walking through it. Farther animals and carcasses have none, which keeps
-//! the physics to the few the player can touch.
+//! the ship meet it instead of walking through it. A giant gets one body per part, shaped as it is
+//! drawn (`parts`). Every body is a deck the robot can stand on and ride (`carry`). Farther animals
+//! and carcasses have none, which keeps the physics to the few the player can touch.
+
+mod carry;
+mod hull;
+mod parts;
+#[cfg(test)]
+pub(crate) mod rig;
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+pub(crate) use {
+    carry::{carry, pose},
+    parts::PartBulk,
+};
 
 use std::f32::consts::FRAC_PI_2;
 
 use avian3d::prelude::*;
-use bevy::camera::primitives::Aabb;
 use bevy::prelude::*;
 
 use super::Dead;
 use super::attack::Drawn;
-use super::beast::{Beast, Part};
+use super::beast::Beast;
 use super::motion::Motion;
+use super::skin::Clad;
 use super::tune::BULK_NEAR;
 use crate::life::Species;
 use crate::life::body::{Body, Locomotion};
-use crate::player::Player;
+use crate::player::{Player, PlayerSet};
 use crate::screens::playing;
-use crate::space::Anchor;
+use crate::space::{Anchor, Deck, DeckSet};
 use crate::world::{ANIMALS, Terrain};
-
-/// Minimum body length in metres that uses exact per-part cuboids instead of one torso capsule.
-const MULTIPART_LEN: f32 = 4.5;
+use parts::{Hulls, MULTIPART_LEN, fit_parts};
 
 /// The capsule child of a drawn animal near the robot, kept on the root of the animal.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,15 +45,8 @@ pub struct Bulk(pub Entity);
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Shape;
 
-/// Marks a living part child that currently carries its own exact kinematic cuboid collider.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct PartBulk;
-
 /// The capsules of the animals, moved with their bodies.
 type Shapes<'w, 's> = Query<'w, 's, &'static mut Transform, (With<Shape>, Without<Player>)>;
-
-/// Mesh bounds and multi-part collider state of each animal body part.
-type PartBoxes<'w, 's> = Query<'w, 's, (Option<&'static Aabb>, Has<PartBulk>), With<Part>>;
 
 /// Returns the radius and the length between its ends of the capsule of a body `length` long with hips
 /// `height` high: as thick as four tenths of its hips, never wider than its length.
@@ -51,12 +57,13 @@ pub fn capsule(length: f32, height: f32) -> (f32, f32) {
 
 /// Returns the physics of the body of an animal whose capsule has the `spine` of
 /// [`Drawn::spine`]: a kinematic capsule from its drawn rump to its drawn nose, on the layer of the
-/// animals.
+/// animals, and a deck the robot rides.
 pub fn bulk((front, back, radius): (f32, f32, f32)) -> impl Bundle {
     (
         RigidBody::Kinematic,
         Collider::capsule(radius, front + back),
         CollisionLayers::new(ANIMALS, LayerMask::ALL),
+        Deck::default(),
     )
 }
 
@@ -109,52 +116,21 @@ fn fit(
     }
 }
 
-/// Returns the box collider of a part whose mesh has the bounds `aabb`, set on the middle of those bounds. A
-/// part hangs from its joint, so a box centred on the joint covered the half of a leg above the hip and
-/// nothing of the lower leg the robot walks into.
-fn part_box(aabb: &Aabb) -> Collider {
-    let size = (Vec3::from(aabb.half_extents) * 2.0).max(Vec3::splat(0.08));
-    let shape = Collider::cuboid(size.x, size.y, size.z);
-    Collider::compound(vec![(Vec3::from(aabb.center), Quat::IDENTITY, shape)])
-}
-
-/// Attaches exact kinematic cuboid colliders from each part's mesh AABB when `near`, or strips them.
-fn fit_parts(commands: &mut Commands, beast: &Beast, near: bool, boxes: &PartBoxes) {
-    for &part in beast.parts.iter().flatten() {
-        let Ok((aabb, has)) = boxes.get(part) else {
-            continue;
-        };
-        if near && !has {
-            if let Some(aabb) = aabb {
-                commands.entity(part).insert((
-                    PartBulk,
-                    RigidBody::Kinematic,
-                    part_box(aabb),
-                    CollisionLayers::new(ANIMALS, LayerMask::ALL),
-                ));
-            }
-        } else if !near && has {
-            commands
-                .entity(part)
-                .remove::<(PartBulk, RigidBody, Collider, CollisionLayers)>();
-        }
-    }
-}
-
 /// Gives the drawn living animals within [`BULK_NEAR`] plus their body length of the robot their
-/// collision shapes (per-part cuboids for giants and bosses, a torso capsule for smaller fauna).
+/// collision shapes: one per part, shaped as drawn, for giants and bosses, a torso capsule for
+/// smaller fauna.
 pub fn bulk_up(
     mut commands: Commands,
     (terrain, anchor): (Res<Terrain>, Res<Anchor>),
     robot: Query<&Transform, (With<Player>, Without<Shape>)>,
-    beasts: Query<(Entity, &Beast, Option<&Bulk>, Has<Dead>)>,
-    (mut shapes, boxes): (Shapes, PartBoxes),
+    beasts: Query<(Entity, &Beast, Option<&Bulk>, Has<Dead>, Option<Ref<Clad>>)>,
+    (mut shapes, mut hulls): (Shapes, Hulls),
 ) {
     let (Some(life), Ok(robot)) = (terrain.globe().life(), robot.single()) else {
         return;
     };
     let robot = anchor.to_frame(robot.translation);
-    for (entity, beast, bulk, dead) in &beasts {
+    for (entity, beast, bulk, dead, clad) in &beasts {
         let Some(species) = life.species.get(usize::from(beast.index)) else {
             continue;
         };
@@ -162,7 +138,7 @@ pub fn bulk_up(
         let reach = BULK_NEAR + f64::from(species.body.length);
         let near = !dead && here.distance(robot) < reach;
         if species.body.length >= MULTIPART_LEN || species.boss {
-            fit_parts(&mut commands, beast, near, &boxes);
+            fit_parts(&mut commands, (beast, clad, species), near, &mut hulls);
             if let Some(b) = bulk {
                 commands.entity(b.0).try_despawn();
                 commands.entity(entity).remove::<Bulk>();
@@ -178,12 +154,19 @@ pub fn bulk_up(
     }
 }
 
-/// Registers the bulk of the animals: in play on a living planet, after the walk moved them.
+/// Registers the bulk of the animals: in play on a living planet, after the walk moved them; then,
+/// with the decks and before the player moves, the pose each body is drawn at, so the robot that
+/// stands on one is carried by the pose of this frame.
 pub(super) fn plugin(app: &mut App) {
+    let bodies = (
+        bulk_up.after(super::walk::walk),
+        carry::carry.in_set(DeckSet),
+    )
+        .chain()
+        .before(PlayerSet::Move);
     app.add_systems(
         Update,
-        bulk_up
-            .after(super::walk::walk)
+        bodies
             .run_if(playing)
             .run_if(super::gate::living)
             .run_if(any_with_component::<Beast>),

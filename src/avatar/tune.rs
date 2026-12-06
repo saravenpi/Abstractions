@@ -241,3 +241,10 @@ pub const OUT_OF_ROCK: f32 = 0.8;
 /// How far a body swimming level at the surface lifts its pelvis, in meters: lying along its way,
 /// it keeps its head and the eyes of a first person view out of the water.
 pub const SWIM_LIFT: f32 = 0.25;
+
+/// Where the hand holds the flashlight in first person, in camera space: right, low and ahead of
+/// the eye, as a gun hangs at the hip. Unit: m.
+pub const TORCH_HAND: [f32; 3] = [0.2, -0.16, -0.3];
+
+/// How far ahead of the wrist along the aim the lens of the held flashlight is. Unit: m.
+pub const TORCH_LENS: f32 = 0.14;

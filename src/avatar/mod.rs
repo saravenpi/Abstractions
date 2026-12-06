@@ -17,6 +17,7 @@ mod dress;
 mod dust;
 mod face;
 mod fill;
+mod flashlight;
 mod flight;
 mod fx;
 mod gait;
@@ -211,6 +212,7 @@ fn systems(app: &mut App) {
 pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Avatar, crate::world::Reflected>();
     systems(app);
+    flashlight::plugin(app);
     tread::plugin(app);
     let feet = soles::soles.after(fill::fill).in_set(AvatarSet::Fill);
     app.add_systems(Update, feet.run_if(resource_exists::<ColliderTrees>));

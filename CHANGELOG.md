@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Cave fungi can be picked. Aim at a cluster of giant fungi and the prompt says "Take glowcaps" with its weight; the use button puts a glowcap in the pack for each fungus of the cluster, and the cluster stays gone after a reload. A pack without room for the whole cluster says so and leaves it standing. A glowcap binds a joint when the robot mends in the field, after sinew and resin.
+- A flashlight you build. At a workbench, two copper (the tube), two quartz (the lens, and with charcoal the carborundum emitter) and one charcoal make a hand flashlight, in the Base tab; carrying copper teaches it. It burns lead cells, two to a craft from two galena: roasted, it gives the lead and the acid. Copper, quartz and galena are all dug under the home world. Put it on the hotbar, hold it and right click to switch it on or off: it casts a real 300 lumen beam in a 30 degree cone from your hand along your aim, and it casts shadows under rock as your lamp did. One cell lights it for about an hour and three quarters; it puts in the next cell from the pack by itself, and goes dark when none is left. Beside the hotbar it shows the charge of its cell and the spare cells, "Cell 64%: 3 spare", or says how to get a cell.
 
 ### Changed
 

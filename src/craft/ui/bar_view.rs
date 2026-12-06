@@ -32,7 +32,8 @@ pub struct Shown {
     pub drawn: bool,
     /// The words of the action of the held gun beside the slots, if any.
     pub rounds: Option<String>,
-    /// The kind of round the held gun loads and how many the pack holds, if a gun is held.
+    /// The kind of round the held gun loads and how many the pack holds, if a gun is held, or the
+    /// charge of the cell of a held flashlight.
     pub spare: Option<String>,
 }
 

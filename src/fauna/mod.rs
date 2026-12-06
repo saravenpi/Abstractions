@@ -56,6 +56,8 @@ mod tests_boss;
 #[cfg(test)]
 mod tests_boulder;
 #[cfg(test)]
+mod tests_catch;
+#[cfg(test)]
 mod tests_collide;
 #[cfg(test)]
 mod tests_detail;

@@ -1,11 +1,12 @@
 //! Stuff: a compact reference to one carried material, bullet, special round, powder, wood,
-//! placeable, backpack or glowcap.
+//! placeable, backpack, glowcap or ship fitting.
 
 use serde::{Deserialize, Serialize};
 
 use super::tune::{GLOWCAP, GRADE, TORCH_STACK};
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Material, Mineral, Treatments, material};
+use crate::craft::fit::Fitting;
 use crate::craft::gun::{Ammo, Load};
 use crate::craft::pack::STACK_MAX;
 use crate::life::Tissue;
@@ -100,6 +101,9 @@ pub enum Stuff {
     Round(Ammo, Load),
     /// A glowing cap picked from the giant fungi of a cave: its tough mycelium binds a joint.
     Glowcap,
+    /// A fitting for a mount point of the ship, carried until it is fitted in the hold. Added
+    /// last: the tags of the older stuff stay the same.
+    Fitting(Fitting),
 }
 
 impl Stuff {
@@ -112,6 +116,7 @@ impl Stuff {
             Stuff::Bullet(mineral) => Some(mineral.material()),
             Stuff::Placeable(placeable) => Some(placeable.material()),
             Stuff::Backpack(bag) => Some(bag.material()),
+            Stuff::Fitting(fitting) => Some(fitting.material()),
             Stuff::Round(_, load) => load.core().map(Mineral::material),
             Stuff::Glowcap => Some(GLOWCAP),
             Stuff::Tissue {
@@ -131,6 +136,7 @@ impl Stuff {
             Stuff::Bullet(mineral) => bullet_mass(mineral),
             Stuff::Placeable(placeable) => placeable.unit_mass(),
             Stuff::Backpack(bag) => bag.unit_mass(),
+            Stuff::Fitting(fitting) => fitting.unit_mass(),
             Stuff::Round(Ammo::Arrow, _) => WoodKind::Stick.unit_mass(),
             Stuff::Round(Ammo::Shell, _) => ChargeKind::BrimstonePowder.unit_mass(),
             Stuff::Round(Ammo::Cell, _) => UNIT_MASS,
@@ -143,12 +149,13 @@ impl Stuff {
     /// [`STACK_MAX`]: stones, wood, plain bullets and powder, which is also the launcher's shell, a
     /// scoop of loose brimstone the tube packs as it loads. A finished special round stacks fewer,
     /// by its load, the cased and primed explosive fewest. A torch stacks to [`TORCH_STACK`], and
-    /// what is worn or placed as one piece, a backpack, a chest or a workbench, one to a slot.
+    /// what is worn, placed or fitted as one piece, a backpack, a chest, a workbench or a ship
+    /// fitting, one to a slot.
     pub fn stack(&self) -> u16 {
         match *self {
             Stuff::Round(_, load) => load.stack().min(STACK_MAX),
             Stuff::Placeable(PlaceableKind::Torch) => TORCH_STACK,
-            Stuff::Placeable(_) | Stuff::Backpack(_) => 1,
+            Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Fitting(_) => 1,
             _ => STACK_MAX,
         }
     }

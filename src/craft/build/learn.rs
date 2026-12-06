@@ -45,7 +45,11 @@ fn rank(need: &IngredientNeed) -> u8 {
         IngredientNeed::Exact(Stuff::Wood(_)) => 0,
         IngredientNeed::AnyCharge | IngredientNeed::Exact(Stuff::Charge(_)) => 1,
         IngredientNeed::Exact(
-            Stuff::Placeable(_) | Stuff::Bullet(_) | Stuff::Round(..) | Stuff::Backpack(_),
+            Stuff::Placeable(_)
+            | Stuff::Bullet(_)
+            | Stuff::Round(..)
+            | Stuff::Backpack(_)
+            | Stuff::Fitting(_),
         ) => 1,
         IngredientNeed::ChosenMineral | IngredientNeed::AnyMineral { .. } => 2,
         IngredientNeed::Exact(Stuff::Mineral(_)) => 3,

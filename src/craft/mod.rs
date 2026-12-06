@@ -12,6 +12,7 @@ pub mod build;
 pub mod chest;
 mod cues;
 pub mod fall;
+pub mod fit;
 pub mod ground;
 pub mod gun;
 pub mod harvest;

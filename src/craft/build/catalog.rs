@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use super::Figure;
 use super::catalog_ammo::ROUNDS;
 use super::catalog_arms::ARMS;
+use super::catalog_fit::FITS;
 use super::catalog_picks::PICKS;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
@@ -26,7 +27,7 @@ pub enum Category {
     Weapons,
     /// Wearable mineral plate and shielded Aegis armor sets, and hide backpacks.
     Armor,
-    /// Placeable storage chests, torches and workbenches.
+    /// Placeable storage chests, torches and workbenches, and the fittings of the ship.
     Base,
 }
 
@@ -146,6 +147,7 @@ pub(super) fn output_material(stuff: &Stuff) -> Material {
         Stuff::Charge(c) => c.material(),
         Stuff::Placeable(p) => p.material(),
         Stuff::Backpack(bag) => bag.material(),
+        Stuff::Fitting(fitting) => fitting.material(),
         Stuff::Tissue { .. } => WoodKind::Log.material(),
         Stuff::Glowcap => GLOWCAP,
     }
@@ -161,7 +163,9 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         IngredientNeed::Exact(Stuff::Charge(_)) | IngredientNeed::AnyCharge => {
             "Make Spark or Brimstone Powder in the Basics tab".to_string()
         }
-        IngredientNeed::Exact(Stuff::Placeable(_)) => "Make it in the Base tab".to_string(),
+        IngredientNeed::Exact(Stuff::Placeable(_) | Stuff::Fitting(_)) => {
+            "Make it in the Base tab".to_string()
+        }
         IngredientNeed::Exact(Stuff::Bullet(_) | Stuff::Round(..)) => {
             "Make it in the Weapons tab".to_string()
         }
@@ -675,9 +679,10 @@ const CATALOG: &[Blueprint] = &[
     },
 ];
 
-/// Every blueprint: the main catalogue, the pickaxes, the weapons of the catalogue of arms, then the
-/// special rounds.
-static ALL: LazyLock<Vec<Blueprint>> = LazyLock::new(|| [CATALOG, PICKS, ARMS, ROUNDS].concat());
+/// Every blueprint: the main catalogue, the pickaxes, the weapons of the catalogue of arms, the
+/// special rounds, then the ship fittings.
+static ALL: LazyLock<Vec<Blueprint>> =
+    LazyLock::new(|| [CATALOG, PICKS, ARMS, ROUNDS, FITS].concat());
 
 /// Returns all explicit blueprints in the Crafting Workshop catalog.
 pub fn catalog() -> &'static [Blueprint] {

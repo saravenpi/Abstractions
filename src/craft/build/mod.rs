@@ -11,6 +11,7 @@ pub mod catalog;
 mod catalog_ammo;
 mod catalog_arms;
 pub mod catalog_craft;
+mod catalog_fit;
 pub mod catalog_ore;
 mod catalog_picks;
 pub mod hint;

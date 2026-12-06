@@ -12,7 +12,7 @@ For the hero, the script also writes the slide list for you: the `SLIDES` array 
 
 ## Hero slideshow
 
-Without a `hero-NN.png` the hero is black with a faint CSS grid. One slide is shown still. Two or more cross-fade and drift by themselves. A visitor who asks for reduced motion sees the first slide only, still.
+Without a `hero-NN.png` the hero is the plain dark background. One slide is shown still. Two or more cross-fade and drift by themselves. A visitor who asks for reduced motion sees the first slide only, still.
 
 Files: `hero/NN-960.webp`, `hero/NN-960.jpg`, `hero/NN-1920.webp`, `hero/NN-1920.jpg`. Source: `hero-NN.png`, 1920 wide. The page picks the variant by screen width. With a narrower source, the 1920 files are copies of the 960 ones, so nothing points at a missing file.
 
@@ -31,6 +31,8 @@ The three slides of 0.14 come from the owner's screenshots of 2026-11-22 (2580x1
 | 3 | `hero-03.png` | `14.14.13`, 1920x1056 at +180+24 | The robot and the companion on the dune, a ridge to the left |
 
 To add a slide, convert `hero-04.png` and so on, up to 16. Slide 1 is also the picture of the link preview: after changing it, run `python3 site/tools/og.py` and raise `og.png?v=` in the three HTML files.
+
+Slide 1 is also the backdrop of every page: `style.css` draws `hero/01-960.webp` blurred under a `--SCRIM` of 78 percent, as the game blurs and darkens itself behind a menu. The glass panels and their text contrast are set for that backdrop. Before a bright slide 1 goes live, check that secondary text on a card keeps 4.5:1 over the brightest part of the blurred picture. The script sets the `?v=` of that url in `style.css` too.
 
 No HUD in any hero picture. Alt text says what is really in the picture, in one sentence.
 

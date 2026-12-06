@@ -12,7 +12,8 @@
 #   An optional hero-NN.txt beside the PNG holds the alt text (one sentence).
 #   The script then rewrites the SLIDES array in hero.js and the first slide in
 #   index.html between their hero marker comments, from every hero/NN-1920.webp
-#   present, so nothing is edited by hand.
+#   present, so nothing is edited by hand. The first slide is also the blurred
+#   backdrop of every page: its url in style.css gets the same ?v=.
 #   A source narrower than 1920 px gets a copy of the 960 file as the 1920
 #   variant, so the srcset never points at a missing file.
 # Missing PNGs are skipped. The ?v= of every picture is set from a checksum of
@@ -129,6 +130,7 @@ for n in $ids; do
 		sj="hero/$n-960.jpg?v=$v 960w, hero/$n-1920.jpg?v=$v 1920w"
 		go=""
 		[ "$total" -ge 2 ] && go=" go"
+		edit "s#hero/[0-9]{2}-960\.webp\?v=[0-9]*#hero/$n-960.webp?v=$v#" "$site/style.css"
 		printf '<link rel="preload" as="image" type="image/webp" imagesrcset="%s" imagesizes="100vw" fetchpriority="high">\n' "$sw" > "$tmp/head"
 		printf '      <figure class="layer on%s">\n        <picture><source type="image/webp" srcset="%s" sizes="100vw"><img src="hero/%s-960.jpg?v=%s" srcset="%s" sizes="100vw" width="%s" height="%s" alt="%s" fetchpriority="high" decoding="async"></picture>\n      </figure>\n' "$go" "$sw" "$n" "$v" "$sj" "$w" "$h" "$hal" > "$tmp/body"
 	fi

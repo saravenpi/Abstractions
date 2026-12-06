@@ -5,7 +5,7 @@ use super::render3d::{handle_3d, render_preview};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::{Figure, Intent, Look, Tint};
 use crate::craft::gun::KINDS;
-use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, WoodKind};
+use crate::craft::matter::{ChargeKind, Class, Device, Mineral, PlaceableKind, WoodKind};
 
 /// Counts the pixels of a rendered thumbnail that read as the item: at least half covered. A slender
 /// blade is under two pixels wide at 32, so few of its pixels are fully covered.
@@ -50,6 +50,7 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
     items.push(ItemPreview::Placeable(PlaceableKind::Chest));
     items.push(ItemPreview::Placeable(PlaceableKind::Torch));
     items.push(ItemPreview::Placeable(PlaceableKind::Workbench));
+    items.extend([Device::Flashlight, Device::Cell].map(ItemPreview::Device));
     for cl in Class::ALL {
         items.push(ItemPreview::Tissue(cl));
     }

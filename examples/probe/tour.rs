@@ -41,6 +41,10 @@ pub struct Notes {
     pub berth: Option<(DVec3, DQuat)>,
     /// Planet positions a postcard found on its first frame and uses on the next ones.
     pub spots: Vec<DVec3>,
+    /// True once the boot stage saw the boot screen cover the world.
+    pub covered: bool,
+    /// Frames in a row the boot stage found every part of the game's readiness test holding.
+    pub held: u32,
 }
 
 /// One stage of the tour.

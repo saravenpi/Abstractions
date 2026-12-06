@@ -34,7 +34,9 @@
 //!   `cave`, run only when named, walks the nearest cave: its mouth from outside, its tunnel, its chamber, a
 //!   crystal node from two sides, an ore node, a pick blow at the cave wall and the cave at night (see the
 //!   `playcave` module; `PROBE_CAVE=<n>` walks the cave after the `n` nearest).
-//!   The title, loading, boot and wake stages always run.
+//!   The title, loading, boot and wake stages always run. The boot stage ends once the boot screen has
+//!   covered the world and lifted with the world ready, so `03-wake` shows the world, never the cover.
+//!   A stage another group or `SMOKE_ONLY` leaves out still logs a `SMOKE stage` line of 1 frame.
 //! - `glide` opens the wingsuit from the top of a jump on flat ground, off a cliff at a run, out of a long fall
 //!   and from a jump off the parked ship, three shots each, with `PROBE glide` lines (see the `opening` module), and
 //!   off the cliff with a tool drawn, slung before the wings spread (`open-cliff-armed`).
@@ -66,10 +68,13 @@
 //!   then the steepest slope and the highest top near the base (see the `stones` module). Run it with
 //!   `SMOKE_SEED=57` and `SMOKE_SEED=7`. It is left out of a run of all groups.
 //! - `climb` climbs the ship from 20 m to 3 km at 100 m/s, a shot every 50 m with the camera passes in the log
-//!   (see the `climb` module). Run it with `SMOKE_ONLY=board,climb`. It is left out of a run of all groups.
+//!   (see the `climb` module). It is left out of a run of all groups. `PROBE_STAGES=climb` runs its three
+//!   stages, `climb`, `dive` and `descent`, each seating the robot in the ship by itself; add
+//!   `SMOKE_ONLY=dive` (or `climb`, `descent`, or a comma list of them) to keep some. The `board` stage is in
+//!   the `tour` group and never runs under `PROBE_STAGES=climb`.
 //! - `dive`, in the `climb` group, dives the ship from 3 km to 20 m at 300 m/s, a shot every 300 m.
 //! - `descent`, in the `climb` group, falls the ship from two radii to 2 m over the ground, a pair of
-//!   consecutive frames every 10 frames (see the `planet` module). Run it with `SMOKE_ONLY=board,descent`.
+//!   consecutive frames every 10 frames (see the `planet` module).
 //! - `PROBE_WATCH`: when set, a `WATCH` line a frame with its time, the meshes added, the pipelines and the
 //!   morph jumps of the terrain (see the `planet` module).
 //! - `PROBE_STAGES=death` runs the `play-death` stage (see the `playdeath` module): the robot critical, its fall, the
@@ -82,6 +87,10 @@
 //!   to shoot `wake` and `menus` at each step.
 //! - `PROBE_SOFT`: when set, a system whose parameters fail validation is logged and skipped instead of
 //!   stopping the game, so one run lists every such system.
+//!
+//! The probe updates continuously, focused or not, keeps its window above the others and brings it to the
+//! front over its first 90 frames: macOS stops presenting the frames of a covered window, and the
+//! screenshots then show an old frame.
 //!
 //! `PROBE_STAGES=postcards` takes the clean pictures for the website and the title screen, stages `p01-home`
 //! to `p22-river` (see the `postcards` module). It is left out of a run of all groups. Without `SMOKE_SEED` it
@@ -347,7 +356,9 @@ fn main() -> AppExit {
         lower.after(bevy::transform::TransformSystems::Propagate),
     );
     app.init_resource::<Tripod>();
+    app.insert_resource(bevy::winit::WinitSettings::continuous());
     app.add_systems(Startup, size_window);
+    app.add_systems(Update, raise);
     app.add_systems(
         PostUpdate,
         tripod

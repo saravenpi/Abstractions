@@ -51,6 +51,7 @@ pub(super) fn plugin(app: &mut App) {
                 run::rise.run_if(resource_exists::<Rising>),
             )
                 .chain()
+                .after(crate::avatar::hurt::take)
                 .run_if(in_state(Screen::Gameplay)),
         );
 }

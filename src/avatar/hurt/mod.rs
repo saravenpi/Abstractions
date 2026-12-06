@@ -24,6 +24,9 @@ mod stagger;
 mod take;
 pub mod tune;
 
+/// The system that judges each blow: what follows the fall orders after it.
+pub(crate) use take::take;
+
 #[cfg(test)]
 mod tests_dodge;
 #[cfg(test)]

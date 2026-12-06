@@ -22,27 +22,19 @@ pub const CLASSES: [f64; 3] = [1.0e3, 3.0e3, 3.0e4];
 pub const LARGEST: f64 = 5.0e5;
 
 /// Edges of a belt a giant shapes, as (rock turns, giant turns) while the giant turns: the 4:1
-/// resonance inside (2.06 AU in the Sun's belt) and the 5:3 outside (3.70 AU).
-pub const EDGES: [(f64, f64); 2] = [(4.0, 1.0), (5.0, 3.0)];
+/// resonance inside (2.06 AU in the Sun's belt) and the 2:1 outside (3.28 AU), where the Sun's
+/// main belt ends (Kirkwood 1867; DeMeo and Carry 2014, Nature 505, 629).
+pub const EDGES: [(f64, f64); 2] = [(4.0, 1.0), (2.0, 1.0)];
 
-/// The Kirkwood gaps, as (rock turns, giant turns, half width): the 3:1, 5:2, 7:3 and 2:1
-/// resonances. The half width is a share of the gap's orbit radius per square root of the
-/// giant to star mass ratio, read off the Sun's gaps (about 0.06, 0.03, 0.02 and 0.15 AU wide
-/// with Jupiter's ratio of 9.5e-4).
-pub const GAPS: [(f64, f64, f64); 4] = [
-    (3.0, 1.0, 0.39),
-    (5.0, 2.0, 0.2),
-    (7.0, 3.0, 0.13),
-    (2.0, 1.0, 0.74),
-];
+/// The Kirkwood gaps inside the belt, as (rock turns, giant turns, half width): the 3:1, 5:2 and
+/// 7:3 resonances. The half width is a share of the gap's orbit radius per square root of the
+/// giant to star mass ratio, read off the Sun's gaps (about 0.06, 0.03 and 0.02 AU wide with
+/// Jupiter's ratio of 9.5e-4).
+pub const GAPS: [(f64, f64, f64); 3] = [(3.0, 1.0, 0.39), (5.0, 2.0, 0.2), (7.0, 3.0, 0.13)];
 
 /// Share of the rocks drawn inside a gap that stay there: resonances empty a gap, not to the
 /// last rock.
 pub const LEAK: f64 = 0.02;
-
-/// Density of the rocks beyond the 2:1 gap, as a share of the main belt's: the sparse Cybele
-/// group of the Sun's belt.
-pub const OUTSKIRT: f64 = 0.1;
 
 /// Width of the band a planet clears around its orbit, `1.3 (m / M)^(2/7)` orbit radii either
 /// side: the chaotic zone where resonances overlap (Wisdom 1980, AJ 85, 1122).
@@ -69,6 +61,24 @@ pub const TROJAN_SHARE: f64 = 0.5;
 /// Spread in radians of the Trojans around the points 60 degrees ahead of and behind their
 /// giant: their tadpole librations reach 15 to 30 degrees.
 pub const LIBRATION: f64 = 0.25;
+
+/// The resonance the Hildas keep, as (rock turns, giant turns): the 3:2, 3.97 AU in the Sun's
+/// system.
+pub const HILDA_RESONANCE: (f64, f64) = (3.0, 2.0);
+
+/// Hilda rocks, as a share of the main belt's: a rough figure. About 5,000 Hildas are known, 0.4
+/// percent of the known main belt; they lie farther and are darker, so a smaller share of them is
+/// found, and one in a hundred is taken here. Not from a survey: replace it when one is cited.
+pub const HILDA_SHARE: f64 = 0.01;
+
+/// Rayleigh scales of the eccentricity and inclination in radians of the Hildas: eccentricities
+/// of 0.07 to 0.3 and tilts under 20 degrees (Broz and Vokrouhlicky 2008, MNRAS 390, 715).
+pub const HILDA: (f64, f64) = (0.13, 0.11);
+
+/// Spread in radians of the resonant angle `3 lambda_giant - 2 lambda - varpi` of the Hildas
+/// around 0: it librates by 20 to 40 degrees, which keeps each Hilda's aphelion away from the
+/// giant and gathers them in a triangle (Broz and Vokrouhlicky 2008).
+pub const HILDA_LIBRATION: f64 = 0.5;
 
 /// Rocks of a belt no giant shaped, as a share of [`KM_ROCKS`]: no giant scattered them away,
 /// but most of the disc went into planets.

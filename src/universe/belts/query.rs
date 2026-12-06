@@ -1,12 +1,13 @@
 //! A query: every rock within reach of a point at a time, found cell by cell along the fiber.
 
 use super::super::hash::Rng;
+use super::super::kepler;
 use super::Belt;
 use super::cell::{Cell, count};
 use super::fiber::{Arc, Lift, Probe, arcs, lifts};
 use super::lattice::Lattice;
-use super::rock::{Asteroid, draw};
-use super::span::{Span, bin_span, bins};
+use super::rock::{Asteroid, axis, draw};
+use super::span::{Span, bins};
 
 /// The work space of belt queries, kept between them so that a query allocates nothing once
 /// it has warmed up.
@@ -22,6 +23,29 @@ pub struct Sweep {
     pub cells: usize,
     /// Rocks the last query drew and measured.
     pub drawn: usize,
+}
+
+/// What the walk of one lattice reads: the belt, the lattice and the probe.
+#[derive(Clone, Copy)]
+struct Walk<'a> {
+    /// The belt walked.
+    belt: &'a Belt,
+    /// The lattice of the swarm and class walked.
+    lattice: &'a Lattice,
+    /// What the query asks.
+    probe: &'a Probe,
+}
+
+/// The angles in radians a rock along one branch of its orbit can have now: its mean longitude,
+/// and the longitudes of its periapsis and of its node.
+#[derive(Clone, Copy)]
+struct Fan {
+    /// Mean longitudes now.
+    now: Span,
+    /// Longitudes of the periapsis.
+    peri: Span,
+    /// Longitudes of the ascending node.
+    node: Span,
 }
 
 impl Sweep {
@@ -42,7 +66,12 @@ impl Sweep {
                         node: 0,
                         turn: 0,
                     };
-                    self.lattice(belt.mu, probe, lattice, base);
+                    let walk = Walk {
+                        belt,
+                        lattice,
+                        probe,
+                    };
+                    self.lattice(walk, base);
                 }
             }
         }
@@ -52,60 +81,49 @@ impl Sweep {
         self.draw(belt, probe, smallest);
     }
 
-    /// Gathers the cells of `lattice` along the fiber of `probe`, around a star of gravitational
-    /// parameter `mu`. `base` names the swarm and the class.
-    fn lattice(&mut self, mu: f64, probe: &Probe, lattice: &Lattice, base: Cell) {
-        lifts(probe, lattice, &mut self.lifts);
+    /// Gathers the cells of the lattice of `walk` along the fiber of its probe. `base` names the
+    /// swarm and the class.
+    fn lattice(&mut self, walk: Walk, base: Cell) {
+        lifts(walk.probe, walk.lattice, &mut self.lifts);
         if self.lifts.is_empty() {
             return;
         }
-        for ring in 0..lattice.rings {
-            for ecc in 0..lattice.eccs.0 {
-                let Some(found) = arcs(probe, lattice, mu, (ring, ecc)) else {
+        for ring in 0..walk.lattice.rings {
+            for ecc in 0..walk.lattice.eccs.0 {
+                let Some(found) = arcs(walk.probe, walk.lattice, (ring, ecc)) else {
                     continue;
                 };
                 for arc in &found {
-                    self.emit(probe, lattice, arc, Cell { ring, ..base });
+                    self.emit(walk, arc, Cell { ring, ..base });
                 }
             }
         }
     }
 
     /// Gathers the cells of one branch of eccentric anomaly crossed with every branch of the
-    /// inclination bins: their mean longitude, periapsis and node bins.
+    /// inclination bins.
     ///
     /// The mean longitude now is the longitude less the equation of the centre and the turn of
-    /// the tilted plane; at time 0 it was that less the drift. The periapsis is the mean
-    /// longitude less the mean anomaly.
-    fn emit(&mut self, probe: &Probe, lattice: &Lattice, arc: &Arc, base: Cell) {
-        let peris = lattice.perihelia(arc.ecc);
+    /// the tilted plane, and the periapsis is the mean longitude less the mean anomaly.
+    fn emit(&mut self, walk: Walk, arc: &Arc, base: Cell) {
+        let longitude = walk.probe.longitude;
         let along = Span {
-            lo: probe.longitude - arc.centre.hi,
-            hi: probe.longitude - arc.centre.lo,
+            lo: longitude - arc.centre.hi,
+            hi: longitude - arc.centre.lo,
         };
         for lift in &self.lifts {
-            let nodes = lattice.nodes(lift.tilt);
-            let start = along.widen(probe.reach + lift.reduction).minus(arc.drift);
-            for turn in bins(start, lattice.turns) {
-                let then = bin_span(turn, lattice.turns);
-                let now = Span {
-                    lo: then.lo + arc.drift.lo,
-                    hi: then.hi + arc.drift.hi,
-                };
-                let cell = Cell {
-                    ecc: arc.ecc,
-                    tilt: lift.tilt,
-                    turn,
-                    ..base
-                };
-                corners(
-                    &mut self.keys,
-                    (peris, nodes),
-                    now.minus(arc.mean),
-                    lift.node,
-                    cell,
-                );
-            }
+            let now = along.widen(walk.probe.reach + lift.reduction);
+            let fan = Fan {
+                now,
+                peri: now.minus(arc.mean),
+                node: lift.node,
+            };
+            let cell = Cell {
+                ecc: arc.ecc,
+                tilt: lift.tilt,
+                ..base
+            };
+            corners(&mut self.keys, walk, fan, cell);
         }
     }
 
@@ -129,12 +147,19 @@ impl Sweep {
     }
 }
 
-/// Pushes onto `keys` the cells like `cell` with every periapsis bin (of `counts.0`) the
-/// periapsis span `peri` touches and every node bin (of `counts.1`) the node span `node` touches.
-fn corners(keys: &mut Vec<u64>, counts: (u32, u32), peri: Span, node: Span, cell: Cell) {
-    for peri in bins(peri, counts.0) {
-        for node in bins(node, counts.1) {
-            keys.push(Cell { peri, node, ..cell }.key(0));
+/// Pushes onto `keys` the cells like `cell` of every periapsis and node bin `fan` touches, each
+/// with the bins of mean longitude at time 0 its rocks can have: the mean longitude now less the
+/// mean motion of the cell's axis times the time, see [`axis`].
+fn corners(keys: &mut Vec<u64>, walk: Walk, fan: Fan, cell: Cell) {
+    let lattice = walk.lattice;
+    for peri in bins(fan.peri, lattice.perihelia(cell.ecc)) {
+        for node in bins(fan.node, lattice.nodes(cell.tilt)) {
+            let cell = Cell { peri, node, ..cell };
+            let shared = axis(walk.belt, lattice, &cell);
+            let drift = kepler::motion(walk.belt.mu, shared) * walk.probe.time;
+            for turn in bins(fan.now.shift(-drift), lattice.turns) {
+                keys.push(Cell { turn, ..cell }.key(0));
+            }
         }
     }
 }

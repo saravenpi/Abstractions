@@ -4,7 +4,7 @@ use std::f64::consts::{PI, TAU};
 
 use super::lattice::Lattice;
 use super::span::Span;
-use super::tune::{CUT, LIBRATION};
+use super::tune::{CUT, HILDA_LIBRATION, LIBRATION};
 
 /// What shaped a swarm of rocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -13,6 +13,8 @@ pub enum Family {
     Main,
     /// The Trojans: rocks on the giant's own orbit, 60 degrees ahead of and behind it.
     Trojans,
+    /// The Hildas: rocks in the giant's 3:2 resonance, turning three times while it turns twice.
+    Hildas,
     /// A belt no giant stirred: cold, flat and without gaps, from the snow line out.
     Cold,
 }
@@ -24,18 +26,15 @@ pub struct Swarm {
     pub family: Family,
     /// Smallest semi-major axis of its rocks in metres.
     pub inner: f64,
-    /// Largest semi-major axis of its rocks in metres, equal to `inner` for the Trojans.
+    /// Largest semi-major axis of its rocks in metres, equal to `inner` for the Trojans and the
+    /// Hildas.
     pub outer: f64,
-    /// Semi-major axis in metres past which rocks thin to the sparse outskirt, the 2:1 gap of a
-    /// main belt. Equal to `outer` when there is none.
-    pub knee: f64,
-    /// Share of the density past the knee.
-    pub outskirt: f64,
     /// Rayleigh scales of the eccentricity and of the inclination in radians.
     pub scales: (f64, f64),
     /// Rocks wider than 1 km, on average.
     pub rocks: f64,
-    /// Mean longitude in radians at time 0 of the giant the Trojans follow, 0 for other swarms.
+    /// Mean longitude in radians at time 0 of the giant the Trojans and the Hildas follow, 0 for
+    /// other swarms.
     pub lead: f64,
     /// Spans of semi-major axis in metres that resonances and planets emptied.
     pub gaps: Vec<Span>,
@@ -54,35 +53,43 @@ impl Swarm {
         self.gaps.iter().any(|gap| gap.lo <= axis && axis <= gap.hi)
     }
 
-    /// Returns the share of its rocks whose semi-major axis lies in `axis`, in metres.
-    ///
-    /// The density in semi-major axis is even from `inner` to the knee, and [`Swarm::outskirt`]
-    /// of that past it. Gaps are left out later, rock by rock, see [`Swarm::cleared`].
+    /// Returns the share of its rocks whose semi-major axis lies in `axis`, in metres: even from
+    /// `inner` to `outer`. Gaps are left out later, rock by rock, see [`Swarm::cleared`].
     pub fn share(&self, axis: Span) -> f64 {
         if self.outer <= self.inner {
             return 1.0;
         }
-        let part = |lo: f64, hi: f64| (axis.hi.min(hi) - axis.lo.max(lo)).max(0.0);
-        let near = part(self.inner, self.knee);
-        let far = self.outskirt * part(self.knee, self.outer);
-        let whole = (self.knee - self.inner) + self.outskirt * (self.outer - self.knee);
-        (near + far) / whole
+        (axis.hi.min(self.outer) - axis.lo.max(self.inner)).max(0.0) / (self.outer - self.inner)
     }
 
-    /// Returns the share of its rocks per radian of mean longitude at `longitude` radians, at
-    /// time 0: even for most swarms, two bumps 60 degrees either side of the giant for the
-    /// Trojans.
-    pub fn crowd(&self, longitude: f64) -> f64 {
+    /// Returns the share of its rocks per radian of mean longitude at `longitude` radians at time
+    /// 0: even for most swarms, two bumps 60 degrees either side of the giant for the Trojans.
+    pub fn along(&self, longitude: f64) -> f64 {
         if self.family != Family::Trojans {
             return 1.0 / TAU;
         }
-        let bump = |centre: f64| {
-            let off = (longitude - centre + PI).rem_euclid(TAU) - PI;
-            (-0.5 * (off / LIBRATION).powi(2)).exp()
-        };
+        let bump = |centre: f64| (-0.5 * (wrap(longitude - centre) / LIBRATION).powi(2)).exp();
         let sum = bump(self.lead + PI / 3.0) + bump(self.lead - PI / 3.0);
         sum / (2.0 * LIBRATION * TAU.sqrt())
     }
+
+    /// Returns the share of its rocks per square radian at mean longitude `longitude` and
+    /// longitude of the periapsis `peri`, at time 0. The Hildas keep the resonant angle
+    /// `3 lead - 2 longitude - peri` near 0, so their periapsis follows their longitude; other
+    /// swarms have even periapses.
+    pub fn crowd(&self, longitude: f64, peri: f64) -> f64 {
+        if self.family != Family::Hildas {
+            return self.along(longitude) / TAU;
+        }
+        let angle = wrap(3.0 * self.lead - 2.0 * longitude - peri);
+        let spread = (-0.5 * (angle / HILDA_LIBRATION).powi(2)).exp();
+        spread / (HILDA_LIBRATION * TAU.sqrt() * TAU)
+    }
+}
+
+/// Returns the angle `angle` in radians brought into `[-pi, pi)`.
+fn wrap(angle: f64) -> f64 {
+    (angle + PI).rem_euclid(TAU) - PI
 }
 
 /// Returns the share of a Rayleigh draw of scale `scale`, cut at [`CUT`] scales, that falls in

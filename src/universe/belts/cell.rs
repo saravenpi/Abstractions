@@ -70,16 +70,17 @@ impl Cell {
     /// `lattice`: the swarm's rocks times the share of each bin.
     ///
     /// Semi-major axis follows the swarm's density, eccentricity and inclination their Rayleigh
-    /// draws, the periapsis and node are even, and the mean longitude follows
-    /// [`Swarm::crowd`].
+    /// draws, the node is even, and the mean longitude and periapsis follow [`Swarm::crowd`].
     pub fn mean(&self, swarm: &Swarm, lattice: &Lattice) -> f64 {
         let axis = swarm.share(lattice.ring(self.ring));
         let ecc = rayleigh_share(swarm.scales.0, lattice.ecc(self.ecc));
         let tilt = rayleigh_share(swarm.scales.1, lattice.tilt(self.tilt));
-        let angles = f64::from(lattice.perihelia(self.ecc)) * f64::from(lattice.nodes(self.tilt));
-        let turn: Span = bin_span(self.turn, lattice.turns);
-        let along = swarm.crowd(0.5 * (turn.lo + turn.hi)) * (turn.hi - turn.lo);
-        lattice.rocks * axis * ecc * tilt * along / angles
+        let turn = bin_span(self.turn, lattice.turns);
+        let peri = bin_span(self.peri, lattice.perihelia(self.ecc));
+        let middle = |span: Span| 0.5 * (span.lo + span.hi);
+        let width = (turn.hi - turn.lo) * (peri.hi - peri.lo);
+        let angles = swarm.crowd(middle(turn), middle(peri)) * width;
+        lattice.rocks * axis * ecc * tilt * angles / f64::from(lattice.nodes(self.tilt))
     }
 }
 

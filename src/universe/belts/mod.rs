@@ -1,10 +1,10 @@
 //! Asteroid belts: where a system's rocks are, each a Kepler orbit drawn from the seed.
 //!
-//! A giant planet shapes the belt inside it: its resonances bound it, from the 4:1 to the 5:3,
-//! and empty the Kirkwood gaps at the 3:1, 5:2, 7:3 and 2:1, and its Trojans gather 60 degrees
-//! ahead of and behind it. A system with no giant keeps a cold, flat belt from its snow line
-//! out, cut only where its planets clear their orbits. Rocks are stony inside the snow line
-//! and carbon-rich past it, with a few metal ones everywhere.
+//! A giant planet shapes the belt inside it: its resonances bound it, from the 4:1 to the 2:1,
+//! and empty the Kirkwood gaps at the 3:1, 5:2 and 7:3. Its Trojans gather 60 degrees ahead of
+//! and behind it, and its Hildas keep its 3:2 resonance. A system with no giant keeps a cold,
+//! flat belt from its snow line out, cut only where its planets clear their orbits. Rocks are
+//! stony inside the snow line and carbon-rich past it, with a few metal ones everywhere.
 //!
 //! No list of rocks exists. Every rock lies in one orbital cell and is drawn from the hash of
 //! its system, cell and slot, so a query finds the rocks near a point by visiting the few cells
@@ -58,7 +58,7 @@ pub struct Belt {
     /// Distance from the star in metres of the snow line, past which water ice stayed solid in
     /// the disc: `2.7 AU sqrt(L)` for a luminosity `L` in Suns.
     pub snow: f64,
-    /// Its swarms: a main belt then Trojans, or a cold belt.
+    /// Its swarms: a main belt, Trojans and Hildas, or a cold belt.
     pub swarms: Vec<Swarm>,
     /// Gravitational parameter of the star in cubic metres per second squared.
     mu: f64,

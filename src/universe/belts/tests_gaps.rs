@@ -1,11 +1,11 @@
-//! Gap tests: rocks stay out of the Kirkwood gaps, inside the belt's edges, and the Trojans
-//! gather around their points.
+//! Gap tests: rocks stay out of the Kirkwood gaps, inside the belt's edges, the Trojans gather
+//! around their points and the Hildas keep their resonance.
 
 use std::f64::consts::{PI, TAU};
 
 use super::rig::{every, main_rank, plain, shaped};
-use super::tune::{GAPS, TROJAN_SHARE};
-use super::{Belt, Family};
+use super::tune::{EDGES, GAPS, HILDA_LIBRATION, HILDA_SHARE, TROJAN_SHARE};
+use super::{Asteroid, Belt, Family};
 
 /// Returns how many of `axes` lie between `lo` and `hi`, per metre.
 fn density(axes: &[f64], lo: f64, hi: f64) -> f64 {
@@ -17,6 +17,20 @@ fn axes(belt: &Belt, rank: usize) -> Vec<f64> {
     let rocks = every(belt, 1..3).into_iter();
     let mine = rocks.filter(|r| (r.id.key >> 58) as usize == rank);
     mine.map(|r| r.orbit.axis).collect()
+}
+
+/// The main belt runs from the giant's 4:1 resonance to its 2:1: its edges stand in the ratio
+/// of `(4 / 2)^(2/3)`.
+#[test]
+fn the_belt_ends_at_the_resonances() {
+    let belt = Belt::of(&shaped());
+    let swarm = &belt.swarms[main_rank(&belt)];
+    let ratio = swarm.outer / swarm.inner;
+    let resonant = (EDGES[0].0 / EDGES[1].0 * EDGES[1].1 / EDGES[0].1).powf(2.0 / 3.0);
+    assert!(
+        (ratio / resonant - 1.0).abs() < 1e-9,
+        "{ratio} against {resonant}"
+    );
 }
 
 /// More than 95 percent of the main belt's rocks lie outside every gap, all inside its edges,
@@ -98,4 +112,32 @@ fn a_belt_without_a_giant_is_cold() {
         assert!(rock.orbit.eccentricity <= 0.06 + 1e-12, "{rock:?}");
         assert!(rock.orbit.inclination <= 0.06 + 1e-12, "{rock:?}");
     }
+}
+
+/// The Hildas share one orbit size, a hundredth as many as the main belt, and most keep the
+/// resonant angle `3 lead - 2 longitude - periapsis` near 0, where an even spread would put under
+/// half of them.
+#[test]
+fn hildas_keep_their_resonance() {
+    let belt = Belt::of(&shaped());
+    let hildas = belt.swarms.iter().position(|s| s.family == Family::Hildas);
+    let rank = hildas.expect("a shaped system has Hildas");
+    let swarm = &belt.swarms[rank];
+    let main = belt.swarms[main_rank(&belt)].rocks;
+    assert!((swarm.rocks / (HILDA_SHARE * main) - 1.0).abs() < 1e-12);
+    let rocks: Vec<_> = every(&belt, 1..3)
+        .into_iter()
+        .filter(|r| (r.id.key >> 58) as usize == rank)
+        .collect();
+    let locked = |r: &&Asteroid| {
+        let o = r.orbit;
+        let peri = o.node + o.periapsis;
+        let angle = 3.0 * swarm.lead - 2.0 * (peri + o.anomaly) - peri;
+        PI - (angle.rem_euclid(TAU) - PI).abs() < 3.0 * HILDA_LIBRATION
+    };
+    let near = rocks.iter().filter(locked).count();
+    println!("{} Hildas over 3 km, {near} locked", rocks.len());
+    assert!(rocks.len() > 100);
+    assert!(rocks.iter().all(|r| r.orbit.axis == swarm.inner));
+    assert!(near as f64 > 0.75 * rocks.len() as f64);
 }

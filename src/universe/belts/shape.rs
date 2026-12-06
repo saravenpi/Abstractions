@@ -1,5 +1,5 @@
-//! Where a system's rocks lie: a main belt and Trojans when a giant shaped them, a cold belt
-//! when none did.
+//! Where a system's rocks lie: a main belt, Trojans and Hildas when a giant shaped them, a cold
+//! belt when none did.
 
 use super::super::record::PlanetClass;
 use super::super::spec::{PlanetSpec, SystemSpec};
@@ -7,8 +7,8 @@ use super::lattice::{Lattice, Outline};
 use super::span::Span;
 use super::swarm::{Family, Swarm};
 use super::tune::{
-    CHAOS, CLASSES, COLD, COLD_SHARE, COLD_SPAN, EDGES, GAPS, LARGEST, OUTSKIRT, SLOPE, STIRRED,
-    TROJAN, TROJAN_SHARE,
+    CHAOS, CLASSES, COLD, COLD_SHARE, COLD_SPAN, EDGES, GAPS, HILDA, HILDA_RESONANCE, HILDA_SHARE,
+    LARGEST, SLOPE, STIRRED, TROJAN, TROJAN_SHARE,
 };
 
 /// Returns the semi-major axis in metres where a rock turns `turns` times while the giant on
@@ -44,14 +44,12 @@ fn lattices(outline: Outline, rocks: f64) -> Vec<Lattice> {
 }
 
 /// Returns a swarm of `family` from `inner` to `outer` metres with the Rayleigh `scales` and
-/// `rocks` rocks wider than 1 km, with no gaps, no knee and no lead yet.
+/// `rocks` rocks wider than 1 km, with no gaps and no lead yet.
 fn swarm(family: Family, (inner, outer): (f64, f64), scales: (f64, f64), rocks: f64) -> Swarm {
     let mut swarm = Swarm {
         family,
         inner,
         outer,
-        knee: outer,
-        outskirt: 1.0,
         scales,
         rocks,
         lead: 0.0,
@@ -67,8 +65,8 @@ fn swarm(family: Family, (inner, outer): (f64, f64), scales: (f64, f64), rocks: 
     swarm
 }
 
-/// Returns the main belt inside `giant`: from its 4:1 to its 5:3 resonance, emptied at its
-/// Kirkwood gaps and around every planet's orbit, and thin past the 2:1 gap.
+/// Returns the main belt inside `giant`: from its 4:1 to its 2:1 resonance, emptied at its
+/// Kirkwood gaps and around every planet's orbit.
 fn main(system: &SystemSpec, giant: &PlanetSpec, rocks: f64) -> Swarm {
     let a = giant.orbit_radius;
     let edges = (resonance(a, EDGES[0]), resonance(a, EDGES[1]));
@@ -79,16 +77,19 @@ fn main(system: &SystemSpec, giant: &PlanetSpec, rocks: f64) -> Swarm {
         Span { lo: at, hi: at }.widen(width * pull * at)
     };
     belt.gaps = GAPS.iter().map(gap).chain(cleared(system)).collect();
-    belt.knee = resonance(a, (GAPS[3].0, GAPS[3].1)).min(edges.1);
-    belt.outskirt = OUTSKIRT;
     belt
 }
 
-/// Returns the Trojans of `giant`: rocks on its own orbit, gathered 60 degrees ahead of and
-/// behind it.
-fn trojans(giant: &PlanetSpec, rocks: f64) -> Swarm {
+/// Returns the swarm of `family` that follows `giant`: the Trojans on its own orbit, gathered 60
+/// degrees ahead of and behind it, or the Hildas in its 3:2 resonance, their periapsis locked to
+/// it.
+fn follower(giant: &PlanetSpec, family: Family, rocks: f64) -> Swarm {
     let a = giant.orbit_radius;
-    let mut swarm = swarm(Family::Trojans, (a, a), TROJAN, rocks * TROJAN_SHARE);
+    let (at, scales, share) = match family {
+        Family::Hildas => (resonance(a, HILDA_RESONANCE), HILDA, HILDA_SHARE),
+        _ => (a, TROJAN, TROJAN_SHARE),
+    };
+    let mut swarm = swarm(family, (at, at), scales, rocks * share);
     swarm.lead = giant.orbit_phase;
     swarm
 }
@@ -103,15 +104,19 @@ fn cold(system: &SystemSpec, snow: f64, rocks: f64) -> Swarm {
 }
 
 /// Returns the swarms of `system`, whose snow line lies at `snow` metres, with `rocks` rocks
-/// wider than 1 km in its main belt: a main belt and Trojans shaped by the innermost giant, or
-/// a cold belt when the system has no giant.
+/// wider than 1 km in its main belt: a main belt, Trojans and Hildas shaped by the innermost
+/// giant, or a cold belt when the system has no giant.
 pub(super) fn swarms(system: &SystemSpec, snow: f64, rocks: f64) -> Vec<Swarm> {
     let giant = system
         .planets
         .iter()
         .find(|p| p.record.class == PlanetClass::GasGiant);
     match giant {
-        Some(giant) => vec![main(system, giant, rocks), trojans(giant, rocks)],
+        Some(giant) => vec![
+            main(system, giant, rocks),
+            follower(giant, Family::Trojans, rocks),
+            follower(giant, Family::Hildas, rocks),
+        ],
         None => vec![cold(system, snow, rocks)],
     }
 }

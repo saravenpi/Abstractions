@@ -108,9 +108,6 @@ pub struct Arc {
     pub mean: Span,
     /// Its true anomaly less its mean anomaly, in radians: the equation of the centre.
     pub centre: Span,
-    /// How far its mean longitude moved since time 0, in radians: the ring's mean motions times
-    /// the time.
-    pub drift: Span,
 }
 
 /// Returns the true anomaly in radians at eccentric anomaly `big` for eccentricity `e`, on the
@@ -128,9 +125,8 @@ fn centre_bound(e: f64) -> f64 {
     e + 2.0 * (k.atan() - k.recip().atan())
 }
 
-/// Returns the branch of eccentric anomalies `big` for eccentricities `ecc` (bin `bin`) with
-/// mean longitudes drifting by `drift`.
-fn arc(big: Span, (bin, ecc): (u32, Span), drift: Span) -> Arc {
+/// Returns the branch of eccentric anomalies `big` for eccentricities `ecc` (bin `bin`).
+fn arc(big: Span, (bin, ecc): (u32, Span)) -> Arc {
     let mean_at = |b: f64, e: f64| b - e * b.sin();
     let mean = Span {
         lo: mean_at(big.lo, ecc.lo).min(mean_at(big.lo, ecc.hi)),
@@ -146,19 +142,13 @@ fn arc(big: Span, (bin, ecc): (u32, Span), drift: Span) -> Arc {
         ecc: bin,
         mean,
         centre: truth.minus(mean).meet(most).unwrap_or(most),
-        drift,
     }
 }
 
 /// Returns the branches of ring `ring` and eccentricity bin `ecc` of `lattice` that reach the
-/// distances of `probe`, around a star of gravitational parameter `mu`: the two sides of the
-/// orbit, before and after the apoapsis, or nothing when no rock of the bin comes that near.
-pub fn arcs(
-    probe: &Probe,
-    lattice: &Lattice,
-    mu: f64,
-    (ring, ecc): (u32, u32),
-) -> Option<[Arc; 2]> {
+/// distances of `probe`: the two sides of the orbit, before and after the apoapsis, or nothing
+/// when no rock of the bin comes that near.
+pub fn arcs(probe: &Probe, lattice: &Lattice, (ring, ecc): (u32, u32)) -> Option<[Arc; 2]> {
     let axis = lattice.ring(ring);
     let target = Span {
         lo: 1.0 - probe.radius.hi / axis.lo,
@@ -166,16 +156,11 @@ pub fn arcs(
     };
     let span = lattice.ecc(ecc);
     let x = band(span, target)?;
-    let motion = |a: f64| (mu / (a * a * a)).sqrt() * probe.time;
-    let drift = Span {
-        lo: motion(axis.hi),
-        hi: motion(axis.lo),
-    };
     let (near, far) = (x.hi.clamp(-1.0, 1.0).acos(), x.lo.clamp(-1.0, 1.0).acos());
     let up = Span { lo: near, hi: far };
     let down = Span {
         lo: TAU - far,
         hi: TAU - near,
     };
-    Some([up, down].map(|big| arc(big, (ecc, span), drift)))
+    Some([up, down].map(|big| arc(big, (ecc, span))))
 }

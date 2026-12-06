@@ -166,10 +166,17 @@ fn mouth_vines(rock: &Rock, plan: &CavePlan) -> impl Iterator<Item = Growth> {
     })
 }
 
+/// Returns the growths of the main tube of `plan` past its mouth, seated on `rock`, each with the node of
+/// the tube it grows at: the glowing life the lights of the cave shine from.
+pub fn tended(rock: &Rock, plan: &CavePlan) -> Vec<(SpineNode, Growth)> {
+    let spine = &plan.main_spine;
+    let at = |i: usize| at_node(rock, plan.biome, spine, (i, plan.seed)).map(|g| (spine[i], g));
+    (2..spine.len()).filter_map(at).collect()
+}
+
 /// Returns every growth of the flora of `plan`, seated on the rock of its main tube.
 pub fn growths(plan: &CavePlan) -> Vec<Growth> {
     let rock = Rock::of(plan);
-    let spine = &plan.main_spine;
-    let nodes = (2..spine.len()).filter_map(|i| at_node(&rock, plan.biome, spine, (i, plan.seed)));
+    let nodes = tended(&rock, plan).into_iter().map(|(_, growth)| growth);
     mouth_vines(&rock, plan).chain(nodes).collect()
 }

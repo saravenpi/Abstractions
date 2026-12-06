@@ -1,4 +1,4 @@
-//! The shared cave materials: the rock of the shell, the glow of the flora, and one lit material per
+//! The shared cave materials: the glow of the flora, and one lit material per
 //! mineral for the crystal clusters and ore lumps of [`super::node`], in the colours of
 //! [`Mineral::linear`]. A crystal glows and an ore barely shows, and both keep their facets.
 
@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::ActiveCaves;
 use super::plan::CavePlan;
+use super::tune::GLOW_NITS;
 use crate::world::Globe;
 use crate::world::mesh::Frame;
 use crate::world::rocks::{Mineral, mined_vein};
@@ -37,21 +38,6 @@ pub fn crystal(mineral: Mineral) -> bool {
             | Mineral::Cinnabar
             | Mineral::Brimstone
     )
-}
-
-/// Returns the shared rock material of the cave shells, made once.
-pub(super) fn shell_material(
-    active: &mut ActiveCaves,
-    materials: &mut Assets<StandardMaterial>,
-) -> Handle<StandardMaterial> {
-    let made = active.shell_mat.get_or_insert_with(|| {
-        materials.add(StandardMaterial {
-            base_color: Color::WHITE,
-            perceptual_roughness: 0.92,
-            ..default()
-        })
-    });
-    made.clone()
 }
 
 /// Returns the look of a node of `mineral`: lit, in the colours of its mesh, a crystal smooth and
@@ -85,13 +71,15 @@ pub(crate) fn node_material(
         .clone()
 }
 
-/// Returns the material of cave flora glowing `emissive` on its brightest face, scaled face by face by
-/// the grey ramp as a node is, so a glowing spire keeps its facets: two-sided, so a leaf shows from both
-/// faces. Every one shares one pipeline, which the warm-up compiles.
+/// Returns the material of cave flora glowing `emissive` on its brightest face, its colour times
+/// [`GLOW_NITS`] candela per square metre seen through the camera exposure, scaled face by face by the
+/// grey ramp as a node is, so a glowing spire keeps its facets and a cap its shading: two-sided, so a
+/// leaf shows from both faces. Every one shares one pipeline, which the warm-up compiles.
 pub fn glow_material(emissive: LinearRgba) -> StandardMaterial {
     StandardMaterial {
         base_color: Color::WHITE,
-        emissive,
+        emissive: emissive * GLOW_NITS,
+        emissive_exposure_weight: 1.0,
         emissive_texture: Some(RAMP),
         perceptual_roughness: 0.45,
         cull_mode: None,

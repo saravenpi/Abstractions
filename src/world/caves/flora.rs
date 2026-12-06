@@ -1,6 +1,7 @@
-//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, fungal caps, crystal
-//! spires and the glowing tide pool of a sea cave. Its lights are in [`super::lights`], its material
-//! is [`super::props::glow_material`]. Each face shows its own share of the glow, see [`shade`].
+//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, crystal spires and the
+//! glowing tide pool of a sea cave; the giant fungi are built on their own, see [`shroom`]. Its lights
+//! are in [`super::lights`], its material is [`super::props::glow_material`]. Each face shows its own
+//! share of the glow, see [`shade`].
 
 use std::f32::consts::TAU;
 
@@ -12,15 +13,21 @@ use super::kind::CaveKind;
 use super::node::{ramp_u, shade};
 use super::plan::{CaveBiome, CavePlan};
 use crate::universe::hash::Rng;
-use feet::{crystal_foot, hexagon};
+use feet::crystal_foot;
 use grow::{Growth, growths};
+use shroom::Fungus;
 
+mod cap;
 mod feet;
-mod grow;
+pub(super) mod grow;
 pub(super) mod rest;
+pub mod shroom;
 pub mod solid;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_shroom;
+mod tune;
 
 pub use solid::plugin;
 
@@ -81,36 +88,6 @@ fn add_crystal(
     }
 }
 
-/// Adds a giant glowing fungal cap with a tapered stem at `base`.
-fn add_fungus(
-    buf: &mut FloraBuf,
-    base: Vec3,
-    (height, cap_r): (f32, f32),
-    (stem_col, cap_col): ([f32; 4], [f32; 4]),
-) {
-    let top = base + Vec3::Y * height;
-    let peak = top + Vec3::Y * (cap_r * 0.48);
-    let ring = hexagon(Vec3::ZERO, 1.0);
-    for k in 0..6 {
-        let (d0, d1) = (ring[k], ring[(k + 1) % 6]);
-        push_tri(
-            buf,
-            base + d0 * (cap_r * 0.22),
-            base + d1 * (cap_r * 0.22),
-            top,
-            stem_col,
-        );
-        push_tri(buf, top + d0 * cap_r, top + d1 * cap_r, peak, cap_col);
-        push_tri(
-            buf,
-            top + d1 * cap_r,
-            top + d0 * cap_r,
-            top - Vec3::Y * 0.08,
-            stem_col,
-        );
-    }
-}
-
 /// Draws `growth` into `buf` in the colours `c1` and `c2`.
 fn draw(buf: &mut FloraBuf, growth: &Growth, (c1, c2): ([f32; 4], [f32; 4])) {
     let pick = |second: bool| if second { c2 } else { c1 };
@@ -127,7 +104,7 @@ fn draw(buf: &mut FloraBuf, growth: &Growth, (c1, c2): ([f32; 4], [f32; 4])) {
             size,
             second,
         } => add_crystal(buf, (base, axis), size, pick(second)),
-        Growth::Fungus { base, size } => add_fungus(buf, base, size, (c2, c1)),
+        Growth::Fungus { .. } => {}
     }
 }
 
@@ -177,11 +154,24 @@ fn palette(plan: &CavePlan, accent: [f32; 3]) -> ([f32; 4], [f32; 4], LinearRgba
     }
 }
 
-/// Builds ONE merged emissive bioluminescent foliage and crystal mesh for `plan`, and its glow.
-pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba) {
+/// Returns the clusters of giant fungi of `grown`, each built on its own in the linear colour `tone`.
+fn fungi(grown: &[Growth], tone: [f32; 4]) -> Vec<Fungus> {
+    let feet = grown.iter().filter_map(|growth| match *growth {
+        Growth::Fungus { base, size } => Some((base, size)),
+        _ => None,
+    });
+    feet.enumerate()
+        .map(|(idx, (base, size))| Fungus::grow(idx, base, size, tone))
+        .collect()
+}
+
+/// Builds ONE merged emissive bioluminescent foliage and crystal mesh for `plan`, its glow, and its giant
+/// fungi, each cluster on its own so the robot can pick it.
+pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba, Vec<Fungus>) {
     let (c1, c2, emissive) = palette(plan, accent);
     let mut buf = FloraBuf::default();
-    for growth in &growths(plan) {
+    let grown = growths(plan);
+    for growth in &grown {
         draw(&mut buf, growth, (c1, c2));
     }
     add_pool(&mut buf, plan, c1);
@@ -195,5 +185,5 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, buf.uvs)
     .with_inserted_indices(Indices::U32((0..count).collect()));
-    (mesh, emissive)
+    (mesh, emissive, fungi(&grown, c1))
 }

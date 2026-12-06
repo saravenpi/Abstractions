@@ -3,7 +3,12 @@
 
 use bevy::prelude::*;
 
-use super::lights::{cover, lamps};
+use std::f32::consts::PI;
+
+use super::flora::grow::tended;
+use super::flora::rest::Rock;
+use super::lights::{cover, glow_at, lamps, lumens};
+use super::plan::{CaveBiome, CavePlan};
 use super::rig::caves;
 use super::tune::{COVER_SKIN, LIGHT_LEAST, LIGHT_REACH};
 use crate::world::Terrain;
@@ -64,4 +69,45 @@ fn cover_is_the_depth_of_the_rock_over_a_spot() {
         read <= over + 1e-3 && read > 0.0,
         "cover {read} over {over}"
     );
+}
+
+/// Least and most illuminance in lux a cave light gives the far wall across the cave, one and a half
+/// half-widths from the growth beside the near wall: dim against the day, about 14,000 lux, and never
+/// black. Unit: lux.
+const WALL_LUX: (f32, f32) = (100.0, 2000.0);
+
+/// Every light of the first caves of a world, in each biome, shines from a glowing growth, never from
+/// the air, and lights the far wall of the cave within [`WALL_LUX`].
+#[test]
+fn a_cave_light_shines_from_a_growth() {
+    let terrain = Terrain::new(42);
+    let biomes = [
+        CaveBiome::BioluminescentGrotto,
+        CaveBiome::CrystalSpire,
+        CaveBiome::MycelialDepths,
+    ];
+    let mut hung = 0;
+    for plan in caves(&terrain, 3) {
+        for biome in biomes {
+            let plan = CavePlan {
+                biome,
+                ..plan.clone()
+            };
+            let glows: Vec<Vec3> = tended(&Rock::of(&plan), &plan)
+                .iter()
+                .map(|(_, g)| glow_at(g))
+                .collect();
+            for lamp in lamps(&terrain, &plan) {
+                assert!(
+                    glows.iter().any(|g| g.distance(lamp.pos) < 1e-4),
+                    "{lamp:?}"
+                );
+                let far = 1.5 * lamp.wide;
+                let lux = lumens(&plan, &lamp) / (4.0 * PI * far * far);
+                assert!((WALL_LUX.0..=WALL_LUX.1).contains(&lux), "{lux} lux");
+                hung += 1;
+            }
+        }
+    }
+    assert!(hung > 0, "no growth kept a light");
 }

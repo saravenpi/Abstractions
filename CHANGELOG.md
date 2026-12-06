@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Cave fungi can be picked. Aim at a cluster of giant fungi and the prompt says "Take glowcaps" with its weight; the use button puts a glowcap in the pack for each fungus of the cluster, and the cluster stays gone after a reload. A pack without room for the whole cluster says so and leaves it standing. A glowcap binds a joint when the robot mends in the field, after sinew and resin.
+
+### Changed
+
+- Cave walls look like the rock outside. The floor, walls and roof of a cave take the same photographed rock and cliff as the ground under the sky, laid in three directions, with scree on the floors, and the walls are smooth where they bend and keep the edges of the rocks on them. They are lit only by the cave and what little sky comes down the mouth.
+- Cave light comes from something you can see. Each light shines from a glowing fungus, crystal or vine, where it hung in the air in the middle of the tunnel, so pools of light gather around the glowing life on the floor and the walls. Glowing fungi, crystals and vines now glow through the camera exposure, so they keep their shading instead of showing one flat colour.
+- Giant cave fungi look like fungi. A cap is lathed from a curved profile: a rounded crown, a rim that curls under and ridged gills in the shade beneath, which give most of the glow. The stem tapers from a bulb and bows a little. Each fungus leans its own way, varies in tint and often grows with up to three small ones at its foot.
+
 ### Fixed
 
 - Stones on high rock are boulders again, not hills. A stone grew 6 % for every metre of rock above the sea with no limit, so on a plateau 3 km up an obsidian shard or a sandstone boulder stood over 100 m tall, faceted and untextured. It appeared only when you were already close, so you could fly into it. High rock now holds stones at most three times the size of lowland ones, a few metres at most.

@@ -51,7 +51,7 @@ fn rank(need: &IngredientNeed) -> u8 {
         IngredientNeed::Exact(Stuff::Mineral(_)) => 3,
         IngredientNeed::AnyHide
         | IngredientNeed::AnyPart { .. }
-        | IngredientNeed::Exact(Stuff::Tissue { .. }) => 4,
+        | IngredientNeed::Exact(Stuff::Tissue { .. } | Stuff::Glowcap) => 4,
     }
 }
 

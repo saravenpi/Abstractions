@@ -24,6 +24,7 @@ pub use mineral::Mineral;
 pub use stuff::{Grade, Stuff, UNIT_MASS};
 pub use tissue::material;
 pub use treat::{Treatment, Treatments};
+pub use tune::GLOWCAP;
 pub use wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 
 /// The mechanical numbers of one material.

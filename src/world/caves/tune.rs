@@ -111,3 +111,20 @@ pub const SHADOW_REACH: f32 = 40.0;
 
 /// Seconds a light of a cave takes to hand its light to its twin with shadows, or back. Unit: seconds.
 pub const SHADOW_FADE: f32 = 0.6;
+
+/// Most degrees between the faces that meet at a corner of the rock of a cave for the corner to blend them
+/// into one smooth normal: the walls of a tube bend about 11 degrees from one side to the next, and a rock
+/// laid on a wall stands out sharper. Unit: degrees.
+pub const CREASE: f32 = 40.0;
+
+/// Most share of scree on the floor of a cave, laid over its bare rock. Unit: none.
+pub const SCREE: f32 = 0.6;
+
+/// Vertical part of the normal of the rock between which a floor starts and ends taking its scree: from
+/// a slope of about 60 degrees to one of about 25. Unit: none.
+pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
+
+/// Luminance of the brightest face of glowing cave flora at full glow, scaled by the camera exposure like
+/// every lit thing, so a glowing cap is a bright patch that keeps its shading and never one flat colour.
+/// About 30 times what the cave light gives the rock around it. Unit: candela per square metre.
+pub const GLOW_NITS: f32 = 160.0;

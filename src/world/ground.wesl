@@ -115,7 +115,10 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
         open = ground.shelter;
     }
     var out: FragmentOutput;
-    out.color = relit_here(place_map, pbr_input, apply_pbr_lighting(pbr_input), open);
+    out.color = apply_pbr_lighting(pbr_input);
+    if (open >= 0.0) {
+        out.color = relit_here(place_map, pbr_input, out.color, open);
+    }
     var offing_uv = vec2<f32>(-1.0);
     @if(VERTEX_UVS_A) {
         offing_uv = in.uv;

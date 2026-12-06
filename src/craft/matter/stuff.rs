@@ -1,9 +1,9 @@
 //! Stuff: a compact reference to one carried material, bullet, special round, powder, wood,
-//! placeable or backpack.
+//! placeable, backpack or glowcap.
 
 use serde::{Deserialize, Serialize};
 
-use super::tune::{GRADE, TORCH_STACK};
+use super::tune::{GLOWCAP, GRADE, TORCH_STACK};
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Material, Mineral, Treatments, material};
 use crate::craft::gun::{Ammo, Load};
@@ -98,6 +98,8 @@ pub enum Stuff {
     Backpack(Bag),
     /// A special round for guns of an ammo: piercing, explosive, poison, fire, sleep or shock.
     Round(Ammo, Load),
+    /// A glowing cap picked from the giant fungi of a cave: its tough mycelium binds a joint.
+    Glowcap,
 }
 
 impl Stuff {
@@ -111,6 +113,7 @@ impl Stuff {
             Stuff::Placeable(placeable) => Some(placeable.material()),
             Stuff::Backpack(bag) => Some(bag.material()),
             Stuff::Round(_, load) => load.core().map(Mineral::material),
+            Stuff::Glowcap => Some(GLOWCAP),
             Stuff::Tissue {
                 class,
                 grade,
@@ -132,7 +135,7 @@ impl Stuff {
             Stuff::Round(Ammo::Shell, _) => ChargeKind::BrimstonePowder.unit_mass(),
             Stuff::Round(Ammo::Cell, _) => UNIT_MASS,
             Stuff::Round(Ammo::Bullet, load) => bullet_mass(load.core().unwrap_or(Mineral::Basalt)),
-            Stuff::Mineral(_) | Stuff::Tissue { .. } => UNIT_MASS,
+            Stuff::Mineral(_) | Stuff::Tissue { .. } | Stuff::Glowcap => UNIT_MASS,
         }
     }
 

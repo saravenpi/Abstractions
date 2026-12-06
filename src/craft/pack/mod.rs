@@ -5,6 +5,7 @@ mod bar;
 mod carry;
 mod edge;
 mod find;
+mod fungus;
 mod grid_move;
 mod grid_ops;
 mod item;
@@ -35,6 +36,8 @@ mod tests_depth;
 #[cfg(test)]
 mod tests_edge;
 #[cfg(test)]
+mod tests_fungus;
+#[cfg(test)]
 mod tests_hold;
 #[cfg(test)]
 mod tests_kit;
@@ -55,6 +58,7 @@ mod tests_veins;
 
 pub use bar::{Bar, SLOTS};
 pub use carry::Carried;
+pub(crate) use fungus::plugin as fungi;
 pub use item::Item;
 pub use kept::Kept;
 pub(crate) use kit::{kit, unkitted};

@@ -25,6 +25,9 @@ fn stack_hint(stuff: &Stuff) -> String {
         Stuff::Round(ammo, load) => round_hint(ammo, load),
         Stuff::Placeable(_) => "Placed from the hotbar where the robot looks".to_string(),
         Stuff::Backpack(_) => "Worn, it adds rows of slots".to_string(),
+        Stuff::Glowcap => {
+            "Picked from giant cave fungi. Binds a joint when the robot mends".to_string()
+        }
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
     }
 }

@@ -17,7 +17,9 @@ use bevy::tasks::{
 };
 
 use super::flora::build_flora_mesh;
+use super::flora::shroom::Fungus;
 use super::lights::{Lamp, lamps};
+use super::look::{bury, dress};
 use super::mesh::build_cave_shell;
 use super::minerals::{NodeBuilt, build_nodes};
 use super::mouth::rim;
@@ -43,6 +45,8 @@ pub struct Built {
     pub flora: Mesh,
     /// The glow of the flora.
     pub glow: LinearRgba,
+    /// The clusters of giant fungi, each on its own.
+    pub fungi: Vec<Fungus>,
     /// The deep mineral nodes.
     pub nodes: Vec<NodeBuilt>,
     /// The lights, each stopping short of the ground over the cave.
@@ -58,17 +62,18 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let ores = Ores::new(terrain, &frame);
     let shell = build_cave_shell(&plan, &rim(terrain, &plan, &frame), &ores);
     let accent = cave_accent(terrain.globe(), &frame, &plan);
-    let (flora, glow) = build_flora_mesh(&plan, accent);
+    let (flora, glow, fungi) = build_flora_mesh(&plan, accent);
     let nodes = build_nodes(&plan, shell.sites);
     let lamps = lamps(terrain, &plan);
     Built {
         plan,
         frame,
         entry_planet,
-        shell: shell.mesh,
+        shell: dress(shell.mesh),
         collider: shell.collider,
         flora,
         glow,
+        fungi,
         nodes,
         lamps,
     }
@@ -108,10 +113,10 @@ pub fn take_ready(
     out
 }
 
-/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals and
-/// colours, for the pipeline warm-up.
+/// Returns one tiny triangle with the vertex layout of a cave shell, positions, normals, colours and
+/// the attributes of rock under the ground, for the pipeline warm-up.
 pub fn speck() -> Mesh {
-    Mesh::new(
+    let mut speck = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
@@ -121,5 +126,7 @@ pub fn speck() -> Mesh {
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; 3])
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0, 1.0, 1.0, 1.0]; 3])
-    .with_inserted_indices(Indices::U32(vec![0, 1, 2]))
+    .with_inserted_indices(Indices::U32(vec![0, 1, 2]));
+    bury(&mut speck, &[[0.0, 0.0, 1.0]; 3]);
+    speck
 }

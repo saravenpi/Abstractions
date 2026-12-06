@@ -123,6 +123,7 @@ impl Tint {
         match stuff {
             Stuff::Wood(_) | Stuff::Charge(_) | Stuff::Placeable(_) => Tint::Wood,
             Stuff::Backpack(_) => Tint::Horn,
+            Stuff::Glowcap => Tint::Wood,
             Stuff::Mineral(_) | Stuff::Bullet(_) | Stuff::Round(..) => Tint::Stone,
             Stuff::Tissue { class, .. } => match class {
                 Class::Glass => Tint::Stone,

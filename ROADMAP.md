@@ -61,6 +61,64 @@ How it plays:
 - **A few rare things are truly rare.** Most places are quiet so that a find means something.
 - **Every version is judged by play.** It ships when the people who play it still wander for hours.
 
+## Next: polish after 0.18
+
+What the next release fixes and finishes, from the work on 0.18. It comes before the versions below.
+
+**The planets first.** Smooth, textured ground, and one seamless level of detail from orbit down to your feet.
+
+Known issues in 0.18.2, each fixed next:
+
+- The game can crash during a dive near 1750 m.
+- The game freezes for 1.8 s the first time an animal appears.
+- The knife misses small animals that stand low.
+
+### Fights and the robot
+
+- While a gun reloads, the prompt says "Reloading" and the slot fills as each round goes in. Today it keeps asking you to reload.
+- In first person, the gun moves through the reload and a hand reaches in as the load seats.
+- The robot walks with a longer, livelier stride.
+
+### The world and caves
+
+- Every cave room is tall enough to stand in, so nothing pokes through its roof.
+- A crystal, plant or stone over ground you dig falls to the new floor instead of floating.
+- A cave appears without a stutter.
+
+### Screens and HUD
+
+- The Make button looks like it works, and so do the other main buttons.
+- Splitting a stack in a chest works on a small window too.
+- The note that says how to learn more recipes is no longer cut off.
+- Make, Make 5 and Make all fit on one line.
+- The item details show how far a weapon reaches or a gun shoots.
+- When your full hand keeps you from boarding a ship, a quiet note says "Free your hand to board".
+- The death panel promises only the gear that really waits where you fell.
+
+### Sound
+
+- The first blow after a repair sounds like a hit, not a bump.
+- No stray pickup tick when a world opens or when you take stones from a chest.
+- The new hurt, repair and mining sounds are tuned by ear in the game.
+- A broken or unplugged sound device can no longer fill your disk with the game's log.
+
+### Multiplayer
+
+- A friend's robot is solid. You no longer walk through it.
+- Friends see your dodge as you do: the tuck, the turn and the quick get-up.
+- A passenger who rejoins is back in the seat, not falling from a ship in orbit.
+- When a friend's robot breaks nearby, you hear it power down where it fell and see their name.
+
+### Animals
+
+- Animals stop at cave walls and low rocks, flyers no longer pass into things, and none appears inside a rock or a plant.
+- A dead animal lies flat on the ground, head and hips included.
+- Long necks flare into the shoulders instead of looking stuck on.
+- Horns, tusks and shells get a real surface, and wings let the sky through.
+- A large swarm never drops the frame rate.
+
+The remaining known test failures will be fixed.
+
 ## 0.5: islands
 
 **Status:** released
@@ -219,6 +277,11 @@ Already there: shared ships with a passenger seat, and shared chests, digs and f
 
 **Played, not assumed.** A friend who joins for the first time is doing something that matters within ten minutes.
 
+### Proposed
+
+- Stand on a ship a friend is flying, ride on it, and push each other.
+- A shared chest says who left each item, and when.
+
 ## 0.16: places worth the trip
 
 **Status:** planned
@@ -244,6 +307,10 @@ A real-size planet has thousands of times more ground than the small ones before
 - **The sight test.** The probe lands on a thousand seeded points per planet class, counts what is in sight, travels, and counts again. A class below the numbers fails the build. It also saves one picture per planet on a sheet, to catch planets that look alike.
 
 **Played, not assumed.** On a planet nobody has seen, each player can say at any moment where they are heading and why.
+
+### Proposed
+
+- A base lit at night shows from orbit as a small warm light, so home and a friend's base can be found on the dark side.
 
 ## 0.17: ground you can shape
 
@@ -288,6 +355,10 @@ These numbers were computed from the data layout, not measured. The first task o
 Tunnels, caves you dig and building arrive with 0.20.
 
 **Played, not assumed.** Players reshape a place and come back to it.
+
+### Proposed
+
+- Digging moves what stands on the ground: a tree tips over, a boulder rolls into the pit, an undercut crystal falls and can be picked up.
 
 ## 0.18: real space
 
@@ -402,6 +473,22 @@ Ranged weapons from energy-store tissues (elastic, gas bladder, reactive gland, 
 
 **Played, not assumed.** Players make a tool because of a place they want to reach, and can say which place.
 
+### Proposed
+
+- A wind-up lasts as long as the body needs: a long neck winds up longer, so every species gives you time to dodge.
+- Animals react to where they were hit: a struck leg limps, a struck head staggers, a blow from behind makes them turn.
+- A herd bolts together in one wave, the young in the middle, and a hunter can split off the slowest.
+- Animals keep hours: night animals sleep in dens by day, grazers gather at water at dusk, hunters hunt at dawn.
+- Big animals feel heavy: a large one blocks a path and shoves the robot aside, a small one is pushed away, and a herd flows around rocks.
+- A mined crystal or rock breaks into pieces that fall and roll, sized by its hardness: hard crystal shatters, soft rock crumbles.
+- A tap with any tool tells by ear whether your pick can break this rock.
+- A blow in a tunnel comes back off the walls: a long echo in a large room, a short one in a narrow shaft.
+- Repair by piece is heard piece by piece: an arm, a leg and the torso each click into place.
+- The death panel names every hazard that can break the robot, such as "Overheated on a lava plain", so you know which armour to build next.
+- Hands show in first person, for the reload, the aim, the strike and placing things.
+- Hand weapons sit under Arms, where a newcomer looks for them.
+- The recipe list says "Workbench" when a recipe needs a place you are not at.
+
 ## 0.21: life odds
 
 **Status:** planned
@@ -414,6 +501,10 @@ The core rule, which planets live and how far life got, arrives with 0.11. This 
 - The region around Vereya is tuned so that a first trip always finds something alive.
 
 The dice are biased, not the physics. Every planet stays coherent; living ones are just more common than in reality.
+
+### Proposed
+
+- A reef is solid: corals, sponges and clams are things you move around, and small animals hide in them.
 
 ## 0.22: sapient species
 

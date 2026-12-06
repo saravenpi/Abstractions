@@ -11,7 +11,7 @@ mod berth;
 mod board;
 mod body;
 mod brace;
-mod cargo;
+pub mod cargo;
 mod churn;
 mod clear;
 pub mod cockpit;

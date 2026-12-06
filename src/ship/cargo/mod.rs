@@ -1,6 +1,10 @@
 //! The hold of the ship from the ship's side: which hold the ship in this machine has, what it
 //! weighs on the flight, a new empty hold for a ship that has none in a world played alone, and
-//! the pack key that opens it from the cockpit.
+//! the pack key that opens it from the cockpit. What its mounts carry works from here too: the
+//! mining laser in [`laser`], the collector that fills the hold in `collect`.
+
+mod collect;
+pub mod laser;
 
 use std::time::Duration;
 
@@ -104,6 +108,8 @@ pub(super) fn plugin(app: &mut App) {
     let closed = in_state(ChestScreen::Closed);
     let fresh = resource_added::<ActiveWorld>.and_then(resource_exists::<Holds>);
     app.add_systems(Update, load.run_if(fresh));
+    laser::plugin(app);
+    collect::plugin(app);
     app.add_systems(
         Update,
         (

@@ -9,6 +9,7 @@
 //! it. Nothing but a toast lies on a fill: texts and icons carry the HUD shadow of `ui::shade`.
 
 mod banner;
+mod beam;
 mod chat;
 mod climate;
 mod compass;

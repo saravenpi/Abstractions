@@ -49,7 +49,8 @@ impl Vox {
 
     /// Takes the newest op equal to `op` out of region `key` of `body` when the caps refuse it as the
     /// newest cut: its region or the world holds as many cuts as a server keeps without it, the world
-    /// counted as a server counts it. Returns true when it took it out.
+    /// counted as a server counts it, where a region left with no cut and no footprint counts for
+    /// nothing. Returns true when it took it out.
     pub fn take_back(&mut self, (body, key): (BodyId, RegionKey), op: Op) -> bool {
         let total = world(self);
         let region = self.bodies.get_mut(&body).and_then(|map| map.get_mut(&key));
@@ -59,7 +60,9 @@ impl Vox {
         let Some(at) = region.ops.iter().rposition(|had| *had == op) else {
             return false;
         };
-        if worn(cuts(region).saturating_sub(1), total.saturating_sub(1)).is_none() {
+        let here = cuts(region);
+        let gone = if here == 1 && region.foot == 0 { 2 } else { 1 };
+        if worn(here.saturating_sub(1), total.saturating_sub(gone)).is_none() {
             return false;
         }
         region.ops.remove(at);

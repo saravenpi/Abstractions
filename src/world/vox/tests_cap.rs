@@ -63,3 +63,23 @@ fn a_drawn_region_counts_toward_the_cap() {
     assert_eq!(region.ops.len(), REGION_OPS_MAX - 2);
     assert_eq!(region.taken, 1);
 }
+
+/// A world one cut under the cap, then a new region whose only cut draws nothing: the server counts
+/// that region and its cut and keeps the cut, so the game does not take it back. Without the cut the
+/// region counts for nothing, so the world counts two less, not one.
+#[test]
+fn a_lone_cut_in_a_new_region_is_kept_under_the_cap() {
+    let body = BodyId::default();
+    let regions = (WORLD_OPS_MAX / REGION_OPS_MAX) as u32;
+    let mut vox = Vox::default();
+    for x in 0..regions {
+        let cuts = REGION_OPS_MAX - 1 - usize::from(x == 0);
+        vox.push((body, key(x)), vec![cut(); cuts], 1);
+    }
+    vox.push((body, key(regions + 1)), [cut()], 0);
+    assert!(!vox.take_back((body, key(regions + 1)), cut()));
+    let region = vox
+        .region(body, key(regions + 1))
+        .expect("the region was dug");
+    assert_eq!(region.ops.len(), 1);
+}

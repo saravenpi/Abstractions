@@ -32,9 +32,19 @@ fn within(a: SpineNode, b: SpineNode, p: Vec3) -> bool {
     p.distance(a.pos + along * t) <= wide(a) + (wide(b) - wide(a)) * t + SLACK
 }
 
+/// Returns true when frame position `p`, seen from above, lies over the tube between spine nodes `a`
+/// and `b`: a column through it may meet the tube.
+fn over(a: SpineNode, b: SpineNode, p: Vec3) -> bool {
+    let flat = |node: SpineNode| SpineNode {
+        pos: node.pos.with_y(0.0),
+        ..node
+    };
+    within(flat(a), flat(b), p.with_y(0.0))
+}
+
 /// Returns true when `p`, in the frame of the cave of `plan`, lies in its mouth, its tunnel, its
-/// chamber or one of its alcoves.
-fn holds(plan: &CavePlan, p: Vec3) -> bool {
+/// chamber or one of its alcoves, each piece of tube tested by `test`: [`within`] or [`over`].
+fn holds(plan: &CavePlan, p: Vec3, test: fn(SpineNode, SpineNode, Vec3) -> bool) -> bool {
     let lip = SpineNode {
         pos: Vec3::Y * plan.entry_y,
         rx: plan.hole(),
@@ -43,7 +53,7 @@ fn holds(plan: &CavePlan, p: Vec3) -> bool {
     let mouth = [lip, plan.main_spine[0]];
     let alcoves = plan.alcoves.iter().map(|alcove| alcove.spine.as_slice());
     let mut spines = alcoves.chain([plan.main_spine.as_slice(), mouth.as_slice()]);
-    spines.any(|spine| spine.windows(2).any(|pair| within(pair[0], pair[1], p)))
+    spines.any(|spine| spine.windows(2).any(|pair| test(pair[0], pair[1], p)))
 }
 
 /// Returns true when planet position `pos` lies inside a cave of `terrain`, whether its shell is
@@ -55,13 +65,14 @@ pub fn inside(terrain: &Terrain, pos: DVec3) -> bool {
     let chart = terrain.locate(pos);
     let near = caves_near(terrain, Vec2::new(chart.x, chart.z), REACH);
     near.iter()
-        .any(|plan| holds(plan, Frame::at(terrain, plan.entry_xz).local(pos)))
+        .any(|plan| holds(plan, Frame::at(terrain, plan.entry_xz).local(pos), within))
 }
 
 /// Returns how many metres ground drawn at height `top` over chart point `at` of `terrain` may hang a
 /// skirt and stay out of every cave whose entrance lies within [`REACH`] of a chunk centred on
 /// `centre`, with [`SLACK`] to spare; unbounded where no cave lies under it. A skirt has no collider, so
-/// one hung into a tunnel would be a wall the robot walks through.
+/// one hung into a tunnel would be a wall the robot walks through. Only caves whose tubes lie under
+/// the place, seen from above, are read down the skirt.
 pub fn skirt_room(terrain: &Terrain, centre: Vec2) -> impl Fn(Vec2, f32) -> f32 + use<> {
     let near = caves_near(terrain, centre, REACH + CHUNK_SIZE).into_iter();
     let caves: Vec<(Frame, CavePlan)> = near
@@ -69,11 +80,15 @@ pub fn skirt_room(terrain: &Terrain, centre: Vec2) -> impl Fn(Vec2, f32) -> f32 
         .collect();
     let view = terrain.clone();
     move |at, top| {
+        let column = |d: f32| view.embed(at.x, top - d, at.y);
+        let under =
+            |(frame, plan): &&(Frame, CavePlan)| holds(plan, frame.local(column(0.0)), over);
+        let below: Vec<&(Frame, CavePlan)> = caves.iter().filter(under).collect();
         let held = |d: &f32| {
-            let pos = view.embed(at.x, top - d, at.y);
-            caves
+            let pos = column(*d);
+            below
                 .iter()
-                .any(|(frame, plan)| holds(plan, frame.local(pos)))
+                .any(|(frame, plan)| holds(plan, frame.local(pos), within))
         };
         let mut steps = (0..=HANG_STEPS).map(|k| k as f32 * HANG_STEP);
         steps

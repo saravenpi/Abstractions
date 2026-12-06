@@ -59,9 +59,10 @@ fn platforms_are_level() {
 }
 
 /// The base stays within its triangle budget and its footprint, with a bounded number of solids and
-/// eleven lights. A chamfered box has 44 triangles where a plain one had 12, and the frame, the jacks and the
-/// roof hardware add solids, so the budgets are those of the bevelled base: three in the rooms and one at the repair station, hidden with the rooms from afar,
-/// four on the path, one over the door, one at the dock and the beacon.
+/// eleven lights: three in the rooms and one at the repair station, hidden with the rooms from afar,
+/// four on the path, one over the door, one at the dock and the beacon. A chamfered box has 44 triangles
+/// where a plain one had 12, and the frame, the jacks and the roof hardware add solids, so the budgets
+/// are those of the bevelled base.
 #[test]
 fn base_fits_its_budgets() {
     for seed in [1, 2, 42] {

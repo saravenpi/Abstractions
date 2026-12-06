@@ -11,6 +11,7 @@ publish = false
 
 [workspace]
 members = [".", "crates/net", "crates/server"]
+exclude = ["vendor"]
 
 [workspace.package]
 version = "0.18.2"
@@ -84,3 +85,7 @@ strip = "symbols"
 name = "probe"
 path = "examples/probe/main.rs"
 required-features = ["dev"]
+
+[patch.crates-io]
+bevy_render = { path = "vendor/bevy_render" }
+bevy_pbr = { path = "vendor/bevy_pbr" }

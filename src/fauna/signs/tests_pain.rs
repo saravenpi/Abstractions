@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use super::pain::{bark, force, pain};
-use super::tune::{HOARSE, SORE};
+use super::tune::SORE;
 use crate::audio::{AudioCue, Sound};
 use crate::combat::{Blow, Hit, Phase, Swing, Weight};
 use crate::fauna::Dead;
@@ -101,30 +101,28 @@ fn heavier_blows_push_harder() {
     assert!(forces.windows(2).all(|w| w[0] < w[1]));
 }
 
-/// Returns the wind-up of a light attack by `by`.
-fn windup(by: Entity) -> Swing {
+/// Returns the phase `phase` of a light attack by `by`.
+fn swing(by: Entity, phase: Phase) -> Swing {
     Swing {
         by,
         move_id: 0,
-        phase: Phase::Windup,
+        phase,
         heavy: false,
         parryable: true,
     }
 }
 
-/// The three chained blows of one combo bark once; an attack after [`HOARSE`] seconds barks again.
+/// The three chained blows of one combo, each winding up straight after the blow before, bark once;
+/// the next attack, after the recovery, barks again however soon it comes.
 #[test]
-fn a_combo_barks_once() {
+fn every_attack_barks_and_a_combo_once() {
     let (mut app, Some(one)) = staged() else {
         panic!("no animal was drawn on the living home planet");
     };
-    for _ in 0..3 {
-        app.world_mut().write_message(windup(one));
-        run(&mut app, 0.35, 0.05);
+    let combo = [Phase::Windup, Phase::Active].repeat(3);
+    for phase in combo.into_iter().chain([Phase::Recover, Phase::Windup]) {
+        app.world_mut().write_message(swing(one, phase));
+        run(&mut app, 0.1, 0.05);
     }
-    assert_eq!(app.world().resource::<Pains>().1, 1);
-    run(&mut app, HOARSE, 0.05);
-    app.world_mut().write_message(windup(one));
-    run(&mut app, 0.05, 0.05);
     assert_eq!(app.world().resource::<Pains>().1, 2);
 }

@@ -1,7 +1,7 @@
 //! Cries of pain and of attack. An animal struck by a blow cries once for it, a yelp, a scream or a
 //! roar by the weight of the blow; a burst of blows in [`SORE`] seconds, the pellets of one shot,
-//! makes one cry. An animal that winds up an attack barks or roars, which tells the attack is coming;
-//! the chained blows of one combo bark once.
+//! makes one cry. An animal that winds up an attack barks or roars, which tells the attack is coming:
+//! every attack barks, and the chained blows of one combo bark once.
 //! A blow that kills makes no cry here: the death cry is the hearing's. Both are local, as the blows
 //! and the swings they come from are; each cry moves the mouth of the animal that makes it.
 
@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use super::hear::heard;
 use super::sing::Sung;
-use super::tune::{HALF_LEVEL, HOARSE, SORE};
+use super::tune::{HALF_LEVEL, SORE};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::combat::{Hit, Phase, Swing, Weight};
@@ -119,17 +119,32 @@ pub fn pain(mut cries: Cries, mut hits: MessageReader<Hit>, mut sore: Local<Sore
     }
 }
 
-/// Makes each animal that winds up an attack bark it, or roar it when the attack is heavy, once per
-/// [`HOARSE`] seconds: the chained blows of one combo wind up again and again but bark once.
-pub fn bark(mut cries: Cries, mut swings: MessageReader<Swing>, mut hoarse: Local<Sore>) {
-    let now = cries.clock.seconds;
-    hoarse.0.retain(|(_, at)| now - at < f64::from(HOARSE));
-    for swing in swings.read() {
-        let winds = swing.phase == Phase::Windup && cries.beasts.contains(swing.by);
-        if !winds || hoarse.0.iter().any(|(e, _)| *e == swing.by) {
-            continue;
+/// The animals in the middle of an attack: told its wind-up or its blow and not yet its recovery.
+#[derive(Default)]
+pub struct Midway(Vec<Entity>);
+
+impl Midway {
+    /// Takes in `swing` and returns whether it is the wind-up of a new attack: one its animal
+    /// begins after a recovery or from rest, not a chained blow winding up straight after a blow.
+    fn begins(&mut self, swing: &Swing) -> bool {
+        let chained = self.0.contains(&swing.by);
+        match swing.phase {
+            Phase::Recover => self.0.retain(|&e| e != swing.by),
+            _ if !chained => self.0.push(swing.by),
+            _ => {}
         }
-        hoarse.0.push((swing.by, now));
-        cries.cry(swing.by, Cry::Attack, if swing.heavy { 3 } else { 2 });
+        swing.phase == Phase::Windup && !chained
+    }
+}
+
+/// Makes each animal that winds up an attack bark it, or roar it when the attack is heavy: every new
+/// attack barks, however soon after the last, and the chained blows of one combo, which wind up
+/// again straight after a blow with no recovery between, bark once.
+pub fn bark(mut cries: Cries, mut swings: MessageReader<Swing>, mut midway: Local<Midway>) {
+    midway.0.retain(|&e| cries.beasts.contains(e));
+    for swing in swings.read() {
+        if midway.begins(swing) && cries.beasts.contains(swing.by) {
+            cries.cry(swing.by, Cry::Attack, if swing.heavy { 3 } else { 2 });
+        }
     }
 }

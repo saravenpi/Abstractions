@@ -6,7 +6,7 @@
     { base: "hero/03", v: "1049290629", alt: "The robot and its floating companion look out from a dune at sunset, with a ridge to the left and long shadows across the sand." },
     // hero:end
   ];
-  const HOLD = 6000;
+  const HOLD = 10500;
   const FADE = 1500;
   const SIZES = [960, 1920];
 

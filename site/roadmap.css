@@ -9,72 +9,48 @@
 
 #setting {
   display: grid;
-  gap: 1rem;
-  color: var(--dim);
+  gap: var(--S3);
+  color: var(--TEXT_2);
 }
 
 #rules .body ul {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--S2);
 }
 
-.road {
-  margin-top: var(--s8);
+main > section.road {
+  margin-top: var(--S3);
 }
 
 .road-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.5rem 2rem;
+  gap: var(--S2) var(--S5);
 }
 
 .road-head h2 {
-  color: var(--white);
+  color: var(--TEXT);
 }
 
 .filter {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s1);
+  gap: var(--S1);
   width: fit-content;
   max-width: 100%;
-  margin: var(--s4) 0 0;
-  padding: var(--s1);
-  background: var(--fill);
+  margin: var(--S4) 0 0;
+  margin-left: calc(-1 * var(--S3));
 }
 
 .filter button {
-  padding: var(--s2) var(--s3);
   background: none;
-  color: var(--dim);
-  font: 0.75rem/1.4 "undefined", ui-monospace, Menlo, Consolas, monospace;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.filter button:hover {
-  background: var(--fill-2);
-  color: var(--white);
-}
-
-.filter button[aria-pressed="true"] {
-  background: var(--white);
-  color: var(--black);
-}
-
-.filter button:focus-visible {
-  background: var(--press);
-  color: var(--black);
-  text-decoration: underline;
-  text-underline-offset: 0.3em;
+  color: var(--TEXT_2);
 }
 
 .road-note {
-  margin-top: 2rem;
-  font-size: 0.875rem;
-  color: var(--dim);
+  margin-top: var(--S5);
+  color: var(--TEXT_2);
 }
 
 .road-note:empty {
@@ -82,40 +58,51 @@
 }
 
 .road-source {
-  margin-top: 1rem;
-  letter-spacing: 0.04em;
+  margin-top: var(--S3);
+  letter-spacing: normal;
   text-transform: none;
 }
 
 .timeline {
-  position: relative;
-  margin: clamp(2rem, 5vw, 3.5rem) 0 0;
+  display: grid;
+  gap: var(--S2);
+  margin: var(--S5) 0 0;
   padding: 0;
   list-style: none;
 }
 
+.timeline > [hidden] {
+  display: none;
+}
+
 .stone {
   position: relative;
-  padding: 0 0 clamp(2.5rem, 5vw, 4rem) 2.5rem;
-  scroll-margin-top: 1.5rem;
+  padding: var(--S4) var(--S4) var(--S4) var(--S6);
+  border-radius: var(--RADIUS_M);
+  background: var(--GLASS_RAISED);
+  scroll-margin-top: var(--S4);
 }
 
 .dot {
   position: absolute;
-  top: 0.375rem;
-  left: 0;
-  width: 15px;
-  height: 15px;
+  top: calc(var(--S4) + 0.5rem);
+  left: var(--S4);
+  width: 0.75rem;
+  height: 0.75rem;
   overflow: hidden;
-  background: var(--fill-3);
+  background: var(--TEXT_OFF);
 }
 
 .is-released .dot {
-  background: var(--white);
+  background: var(--ACCENT);
 }
 
 .is-unordered .dot {
-  background: var(--fill-2);
+  background: var(--HAIRLINE);
+}
+
+.is-progress .dot {
+  background: var(--HAIRLINE);
 }
 
 .is-progress .dot::after {
@@ -125,64 +112,41 @@
   bottom: 0;
   left: 0;
   height: 50%;
-  background: var(--white);
-  animation: charge 2.4s steps(1, end) infinite;
-}
-
-@keyframes charge {
-  0% { height: 50%; }
-  25% { height: 69%; }
-  50% { height: 50%; }
-  75% { height: 31%; }
+  background: var(--ACCENT);
 }
 
 .stone-in {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 0.75rem 2rem;
-}
-
-.is-progress .stone-in {
-  margin-top: -1rem;
-  padding: var(--s4) clamp(1rem, 3vw, 2rem) var(--s5);
-  background: var(--fill);
-}
-
-.is-progress .dot {
-  top: 0.375rem;
+  gap: var(--S2) var(--S5);
 }
 
 .stone-meta {
   grid-column: 1 / span 3;
+  align-self: start;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: var(--S2);
 }
 
 .ver {
-  padding: 0 0.25rem;
-  margin-left: -0.25rem;
-  font-size: clamp(1.25rem, 2.2vw, 2rem);
-  line-height: 1.2;
-  color: var(--white);
-}
-
-.ver:hover {
-  background: var(--fill-2);
+  margin-left: calc(-1 * var(--S2));
+  padding: 0 var(--S2);
+  font-size: var(--FONT_BODY);
+  line-height: var(--LINE_BODY);
+  color: var(--TEXT);
 }
 
 .state {
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--dim);
+  color: var(--TEXT_2);
 }
 
 .is-progress .state {
-  padding: 0.125rem 0.375rem;
-  background: var(--white);
-  color: var(--black);
+  padding: 0 var(--S2);
+  border-radius: var(--RADIUS_PILL);
+  background: var(--PRIMARY);
+  color: var(--INK);
 }
 
 .stone-main {
@@ -192,24 +156,23 @@
 
 .stone-name {
   margin: 0;
-  font-size: clamp(1.375rem, 3vw, 2.5rem);
-  line-height: 1.05;
+  font-size: var(--FONT_BODY);
+  line-height: var(--LINE_BODY);
   text-transform: uppercase;
   text-wrap: balance;
 }
 
 .is-planned .stone-name,
 .is-unordered .stone-name {
-  color: var(--dim);
+  color: var(--TEXT_2);
 }
 
 .gist {
   display: -webkit-box;
   max-width: 68ch;
-  margin-top: 0.75rem;
+  margin-top: var(--S2);
   overflow: hidden;
-  font-size: 0.9375rem;
-  color: var(--dim);
+  color: var(--TEXT_2);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -219,15 +182,15 @@
 .gist em,
 .md strong,
 .md em {
-  color: var(--white);
+  color: var(--TEXT);
 }
 
 .meter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 1rem;
+  gap: var(--S2) var(--S3);
+  margin-top: var(--S3);
 }
 
 .cells {
@@ -239,47 +202,35 @@
 .cells i {
   flex: 1;
   max-width: 1.25rem;
-  height: 0.625rem;
-  background: var(--fill-3);
+  height: 0.5rem;
+  background: var(--HAIRLINE);
 }
 
 .cells i.on {
-  background: var(--white);
+  background: var(--ACCENT);
 }
 
 .toggle {
   display: inline-flex;
-  margin: 1rem 0 0 -0.375rem;
-  padding: 0.25rem 0.375rem;
-  background: none;
-  color: var(--white);
-  font: 0.75rem/1.6 "undefined", ui-monospace, Menlo, Consolas, monospace;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
+  margin: var(--S3) 0 0 calc(-1 * var(--S1));
 }
 
 .toggle::before {
   content: "+";
-  margin-right: 0.5rem;
+  margin-right: var(--S2);
 }
 
 .toggle[aria-expanded="true"]::before {
   content: "-";
 }
 
-.toggle:hover {
-  background: var(--fill-2);
-}
-
 .md {
   display: grid;
-  gap: 1rem;
+  gap: var(--S3);
   min-width: 0;
   max-width: var(--measure);
-  margin-top: 1.25rem;
-  font-size: 0.9375rem;
-  color: var(--dim);
+  margin-top: var(--S4);
+  color: var(--TEXT_2);
   text-wrap: pretty;
 }
 
@@ -289,24 +240,18 @@
 
 .md h3,
 .md h4 {
-  margin: 1rem 0 0;
-  color: var(--white);
-  letter-spacing: 0.08em;
+  margin: var(--S3) 0 0;
+  font-size: var(--FONT_SMALL);
+  line-height: var(--LINE_SMALL);
+  letter-spacing: var(--CAPS_SPACING);
   text-transform: uppercase;
-}
-
-.md h3 {
-  font-size: 1rem;
-}
-
-.md h4 {
-  font-size: 0.875rem;
+  color: var(--TEXT);
 }
 
 .md ul,
 .md ol {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--S2);
   margin: 0;
   padding-left: 1.25rem;
 }
@@ -317,12 +262,12 @@
 
 .md li ul,
 .md li ol {
-  margin-top: 0.5rem;
+  margin-top: var(--S2);
 }
 
 .md li.task {
   display: flex;
-  gap: 0.625rem;
+  gap: var(--S2);
   margin-left: -1.25rem;
   list-style: none;
 }
@@ -332,11 +277,11 @@
   width: 0.75rem;
   height: 0.75rem;
   margin-top: 0.375rem;
-  background: var(--fill-3);
+  background: var(--HAIRLINE);
 }
 
 .md .is-done .box {
-  background: var(--white);
+  background: var(--ACCENT);
 }
 
 .md .scroll {
@@ -346,7 +291,15 @@
 
 .md .settings {
   min-width: 32rem;
-  color: var(--white);
+  color: var(--TEXT);
+}
+
+#rules .md {
+  margin-top: 0;
+}
+
+.gist[hidden] {
+  display: none;
 }
 
 @media (max-width: 64rem) {
@@ -362,12 +315,12 @@
 
 @media (max-width: 48rem) {
   .stone {
-    padding-left: 1.75rem;
+    padding: var(--S3) var(--S3) var(--S3) var(--S5);
   }
 
-  .is-progress .stone-in {
-    margin-top: -0.75rem;
-    padding-top: 0.75rem;
+  .dot {
+    top: calc(var(--S3) + 0.5rem);
+    left: var(--S3);
   }
 
   .md .settings {
@@ -375,26 +328,12 @@
   }
 
   .md .settings td {
-    padding-left: 0;
+    padding-left: var(--S3);
   }
 
   .md .settings td::before {
     position: static;
     display: block;
-    color: var(--dim);
+    color: var(--TEXT_2);
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-progress .dot::after {
-    animation: none;
-  }
-}
-
-#rules .md {
-  margin-top: 0;
-}
-
-.gist[hidden] {
-  display: none;
 }

@@ -17,6 +17,7 @@ use crate::universe::{BodyId, PlanetRecord};
 use crate::world::digs::Digs;
 use crate::world::rocks::vein_mineral;
 use crate::world::vox::tune::START_DEPTH;
+use crate::world::vox::{Vox, locate};
 use crate::world::{Globe, Terrain};
 
 /// Depth of a crater from which the ground counts as dug, in metres: a shallower scrape reads as
@@ -36,13 +37,14 @@ pub struct Struck {
     pub vein: bool,
 }
 
-/// What the face under the crosshair is read from: the dig marks, the world, where the robot is and
-/// the anchor of render space, each missing while no world is loaded.
+/// What the face under the crosshair is read from: the dig marks, the world, where the robot is,
+/// the anchor of render space and the carved regions, each missing while no world is loaded.
 pub(crate) type Below<'w> = (
     Option<Res<'w, Digs>>,
     Option<Res<'w, Terrain>>,
     Option<Res<'w, Location>>,
     Option<Res<'w, Anchor>>,
+    Option<Res<'w, Vox>>,
 );
 
 /// Returns the stone the ground of the planet of `record` gives between its veins: the first stone
@@ -77,6 +79,18 @@ pub fn struck(globe: &Globe, digs: &Digs, (body, pos): (BodyId, DVec3), reach: f
     }
 }
 
+/// Returns `hit`, read at planet position `pos` of `body` on `globe`, as dug when a region of `vox`
+/// holds that ground and its face lies a scrape or more under the ground the planet gave: a pit
+/// carved there, however shallow, is dug ground.
+pub fn carved(hit: Struck, (globe, vox): (&Globe, &Vox), (body, pos): (BodyId, DVec3)) -> Struck {
+    let (key, local) = locate(pos, (globe.leaf_level(), globe.radius()));
+    let held = vox.covers(body, key, local.floor().as_ivec3());
+    Struck {
+        opened: hit.opened || (held && hit.deep >= SCRAPE),
+        ..hit
+    }
+}
+
 /// Returns what the prompt names a dig of the face `hit` by, and how deep it says the face lies, in
 /// centimetres: the stone of a vein laid bare, "ground" for soil, host stone and ground nobody dug,
 /// whose depth is none.
@@ -94,11 +108,11 @@ pub fn told(hit: &Struck) -> (&'static str, u32) {
 }
 
 /// Returns what the prompt names the ground at `at`, a point in render space, by and how deep it is
-/// dug, in centimetres, for a dig that reaches `reach` metres: "ground" and no depth while no world
-/// is loaded.
+/// dug, in centimetres, for a dig that reaches `reach` metres: a pit carved in a region counts as
+/// dug however shallow. "ground" and no depth while no world is loaded.
 pub(crate) fn named(
     at: Vec3,
-    (digs, terrain, location, anchor): &Below,
+    (digs, terrain, location, anchor, vox): &Below,
     reach: f32,
 ) -> (&'static str, Option<u32>) {
     let world = digs.as_ref().zip(terrain.as_ref());
@@ -107,7 +121,13 @@ pub(crate) fn named(
         return ("ground", None);
     };
     let pos = anchor.to_frame(at);
-    let hit = struck(terrain.globe(), digs, (location.body, pos), reach);
+    let globe: &Globe = terrain.globe();
+    let body = location.body;
+    let hit = struck(globe, digs, (body, pos), reach);
+    let hit = match vox {
+        Some(vox) => carved(hit, (globe, &**vox), (body, pos)),
+        None => hit,
+    };
     let (thing, down) = told(&hit);
     (thing, Some(down))
 }

@@ -19,12 +19,15 @@ mod mips;
 mod season;
 pub mod shelter;
 mod solid;
+mod stone;
 #[cfg(test)]
 mod tests_layers;
 #[cfg(test)]
 mod tests_matte;
 #[cfg(test)]
 mod tests_shelter;
+#[cfg(test)]
+mod tests_stone;
 mod tune;
 
 use super::blades::TurfUniform;
@@ -39,6 +42,7 @@ pub use look::{
 };
 pub use season::season_map;
 pub use solid::{Solid, SolidGround};
+pub use stone::{ATTRIBUTE_STONE, ATTRIBUTE_STONE_AT, Facets, NodeMaterial, StonesUniform, stoned};
 
 /// Texel of the light texture that holds the wind gusts over the turf, after the open sea: how far the gusts
 /// have drifted along the two chart axes in metres, wrapped to the period of the turf, and how strong they
@@ -78,6 +82,9 @@ pub struct Daylit {
     /// The mean colour and the repeat of each ground material, and whether the arrays are bound.
     #[uniform(114)]
     pub kinds: KindsUniform,
+    /// The minerals the surface of a stone reads, see `ground/stone.wesl`.
+    #[uniform(115)]
+    pub stones: StonesUniform,
 }
 
 /// Returns the bytes of the texels that hold `place`, in the order `place_from` of
@@ -161,6 +168,7 @@ pub(super) fn plugin(app: &mut App) {
         bevy::shader::load_shader_library!(app, "turf.wesl");
     }
     app.add_plugins(MaterialPlugin::<GroundMaterial>::default())
+        .add_plugins(MaterialPlugin::<NodeMaterial>::default())
         .init_resource::<PlaceLight>()
         .init_resource::<CloudShade>()
         .init_resource::<SeasonLight>()
@@ -175,6 +183,7 @@ pub(super) fn plugin(app: &mut App) {
                 .before(AssetEventSystems),
         );
     crate::render::warm_material::<GroundMaterial>(app);
+    crate::render::warm_material::<NodeMaterial>(app);
 }
 
 #[cfg(test)]

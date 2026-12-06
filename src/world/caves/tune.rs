@@ -151,3 +151,6 @@ pub const GLOW_NITS: f32 = 160.0 * ADAPTED;
 /// lamellae per turn under a cap, fibres per turn round a stem or a root, and the metres the tip of a
 /// strand of full swing moves in the draught. Units: per metre, per turn, per turn, metres per metre.
 pub const GRAIN: [f32; 4] = [9.0, 160.0, 40.0, 1.0];
+/// Share of its mass a mineral node keeps under which it is drawn broken, its crystals snapped to stumps.
+/// Unit: none.
+pub const BROKEN_LEFT: f32 = 0.5;

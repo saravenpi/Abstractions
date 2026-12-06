@@ -17,6 +17,7 @@ use crate::player::Player;
 use crate::screens::Screen;
 use crate::sim::PlayerId;
 use crate::space::{Anchor, Frame as SpaceFrame, Placed};
+use crate::world::ground::NodeMaterial;
 use crate::world::props::PropAssets;
 use crate::world::rocks::Taken;
 use crate::world::{NOT_ANIMALS, Terrain};
@@ -46,6 +47,8 @@ pub(super) struct CaveStream<'w, 's> {
     meshes: ResMut<'w, Assets<Mesh>>,
     /// Material asset store.
     materials: ResMut<'w, Assets<StandardMaterial>>,
+    /// Store of the materials of the mineral nodes.
+    stones: ResMut<'w, Assets<NodeMaterial>>,
     /// The ground material the rock of a cave is drawn with, once made.
     ground: Option<Res<'w, PropAssets>>,
     /// The store of the material its living flora is drawn with, where the renderer runs.
@@ -94,7 +97,7 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     let flora = (built.flora, built.crystals, built.glow);
     let grown = (&built.plan, built.fungi);
     fungi::spawn_flora(&mut s.commands, stores, flora, grown, (&s.taken, root));
-    let stores = (&mut *s.meshes, &mut *s.active, &mut *s.materials);
+    let stores = (&mut *s.meshes, &mut *s.active, &mut *s.stones);
     minerals::spawn_cave_minerals(&mut s.commands, built.nodes, stores, (&s.taken, root));
     s.commands.entity(root).insert(Cavern(built.plan));
     LoadedCave {

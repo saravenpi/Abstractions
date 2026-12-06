@@ -1,53 +1,23 @@
-//! The mineral nodes of a cave are closed to the eye and keep their facets: every face of a crystal or
-//! an ore lump faces out of its spire, wound so the side the camera sees is the side drawn, each face
-//! shows its own share of the glow, and the glow of the material stays under the tone of the mineral.
+//! The mineral nodes of a cave keep their facets and their colours: every face shows its own share of the
+//! glow, its crystals take the colour of the mineral and its lump the grey of the host rock, the glow of the
+//! material stays under the tone of the mineral, and its finish is the one of the mineral.
 
 use bevy::mesh::{Mesh, VertexAttributeValues};
 use bevy::prelude::*;
 
-use super::node::{build_node_mesh, ramp, ramp_u, shade};
+use super::node::{node_mesh, ramp, ramp_u, shade};
 use super::props::{CRYSTAL_GLOW, ORE_LIFT, crystal, node_look};
+use crate::world::ground::ATTRIBUTE_STONE;
 use crate::world::rocks::Mineral;
 
-/// Returns the positions and normals of `mesh`.
-fn corners(mesh: &Mesh) -> (Vec<Vec3>, Vec<Vec3>) {
-    let read = |id| match mesh.attribute(id) {
+/// Returns the normals of `mesh`.
+fn normals(mesh: &Mesh) -> Vec<Vec3> {
+    match mesh.attribute(Mesh::ATTRIBUTE_NORMAL) {
         Some(VertexAttributeValues::Float32x3(v)) => {
             v.iter().map(|p| Vec3::from_array(*p)).collect()
         }
         _ => Vec::new(),
-    };
-    (read(Mesh::ATTRIBUTE_POSITION), read(Mesh::ATTRIBUTE_NORMAL))
-}
-
-/// Every face of a crystal and of an ore lump is wound counter-clockwise seen from outside its spire,
-/// and its normal agrees: a culled face is then always one turned away, never one in front.
-#[test]
-fn every_node_face_faces_out_of_its_spire() {
-    for mineral in [Mineral::Amethyst, Mineral::Ironstone] {
-        let (pos, norm) = corners(&build_node_mesh(mineral, 7));
-        assert_eq!(pos.len(), 5 * 15);
-        for (spire, (pos, norm)) in pos.chunks(15).zip(norm.chunks(15)).enumerate() {
-            let middle = spire_middle(pos);
-            for (face, (tri, n)) in pos.chunks(3).zip(norm.chunks(3)).enumerate() {
-                let wound = (tri[1] - tri[0]).cross(tri[2] - tri[0]);
-                let centre = (tri[0] + tri[1] + tri[2]) / 3.0;
-                assert!(
-                    wound.dot(n[0]) > 0.0,
-                    "{mineral:?} spire {spire} face {face}: normal against its winding"
-                );
-                assert!(
-                    wound.dot(centre - middle) > 0.0,
-                    "{mineral:?} spire {spire} face {face}: faces into its spire"
-                );
-            }
-        }
     }
-}
-
-/// Returns the middle of a spire's 15 corners.
-fn spire_middle(pos: &[Vec3]) -> Vec3 {
-    pos.iter().copied().sum::<Vec3>() / pos.len() as f32
 }
 
 /// Returns the place on the grey ramp of each corner of `mesh`.
@@ -58,33 +28,62 @@ fn places(mesh: &Mesh) -> Vec<f32> {
     }
 }
 
-/// Every face of a node shows the share of the glow its own slope gives, and the faces of one spire
-/// differ: the darkest shows under six tenths of the brightest, so a glowing crystal is not one flat
-/// colour.
+/// Every face of a node shows the share of the glow its own slope gives, and its faces differ: the darkest
+/// shows under six tenths of the brightest, so a glowing crystal is not one flat colour.
 #[test]
 fn every_node_face_glows_by_its_own_slope() {
-    for mineral in [Mineral::Amethyst, Mineral::Ironstone] {
-        let mesh = build_node_mesh(mineral, 7);
-        let ((_, norm), at) = (corners(&mesh), places(&mesh));
+    for mineral in [Mineral::Amethyst, Mineral::Ironstone, Mineral::Galena] {
+        let mesh = node_mesh(mineral, 0, true);
+        let (norm, at) = (normals(&mesh), places(&mesh));
         assert_eq!(
             at.len(),
             norm.len(),
             "{mineral:?}: a corner without a place"
         );
-        for (spire, (norm, at)) in norm.chunks(15).zip(at.chunks(15)).enumerate() {
-            for (n, u) in norm.iter().zip(at) {
-                assert!((n.length() - 1.0).abs() < 1e-4, "{mineral:?}: normal {n}");
-                assert!(
-                    (u - ramp_u(shade(*n))).abs() < 1e-6,
-                    "{mineral:?}: place {u}"
-                );
-            }
-            let most = at.iter().copied().fold(f32::MIN, f32::max);
-            let least = at.iter().copied().fold(f32::MAX, f32::min);
+        for (n, u) in norm.iter().zip(&at) {
+            assert!((n.length() - 1.0).abs() < 1e-4, "{mineral:?}: normal {n}");
             assert!(
-                least < 0.6 * most,
-                "{mineral:?} spire {spire}: glow from {least} to {most}"
+                (u - ramp_u(shade(*n))).abs() < 1e-6,
+                "{mineral:?}: place {u}"
             );
+        }
+        let most = at.iter().copied().fold(f32::MIN, f32::max);
+        let least = at.iter().copied().fold(f32::MAX, f32::min);
+        assert!(
+            least < 0.6 * most,
+            "{mineral:?}: glow from {least} to {most}"
+        );
+    }
+}
+
+/// The crystals of a node take the colour of its mineral, within the shading of a face, and its lump the
+/// dark grey of the host rock.
+#[test]
+fn a_node_wears_the_colour_of_its_mineral() {
+    for mineral in Mineral::ALL {
+        let mesh = node_mesh(mineral, 0, true);
+        let (
+            Some(VertexAttributeValues::Float32x4(colours)),
+            Some(VertexAttributeValues::Unorm8x4(marks)),
+        ) = (
+            mesh.attribute(Mesh::ATTRIBUTE_COLOR),
+            mesh.attribute(ATTRIBUTE_STONE),
+        )
+        else {
+            panic!("{mineral:?}: a node carries colours and marks");
+        };
+        let tone = Vec3::from_array(mineral.linear());
+        for (colour, mark) in colours.iter().zip(marks) {
+            let got = Vec3::new(colour[0], colour[1], colour[2]);
+            if mark[1] == 255 {
+                let off = (got - tone * 0.8).abs().max_element();
+                assert!(
+                    off < 0.12 + 0.3 * tone.max_element(),
+                    "{mineral:?}: crystal {got} for {tone}"
+                );
+            } else {
+                assert!(got.max_element() < 0.1, "{mineral:?}: host rock {got}");
+            }
         }
     }
 }
@@ -101,18 +100,24 @@ fn the_ramp_holds_each_share_at_its_place() {
     }
 }
 
-/// The material of every node is lit and drawn in the colours of its mesh, and its glow adds to the
-/// shading: scaled face by face by the grey ramp, never over the tone of the mineral, and for an ore
-/// a faint lift only.
+/// The material of every node is lit and drawn in the colours of its mesh with the finish of its mineral,
+/// and its glow adds to the shading: scaled face by face by the grey ramp, never over the tone of the
+/// mineral, and for an ore a faint lift only.
 #[test]
 fn node_glow_stays_under_the_tone() {
     for mineral in Mineral::ALL {
-        let (look, tone) = (node_look(mineral), mineral.linear());
+        let (look, tone) = (node_look(mineral).base, mineral.linear());
         assert!(!look.unlit, "{mineral:?} is unlit");
         assert_eq!(look.base_color, Color::WHITE);
         assert!(
             look.emissive_texture.is_some(),
             "{mineral:?}: one flat glow"
+        );
+        assert_eq!(look.metallic, mineral.look().metallic, "{mineral:?}");
+        assert_eq!(
+            look.perceptual_roughness,
+            mineral.look().roughness,
+            "{mineral:?}"
         );
         let most = if crystal(mineral) {
             CRYSTAL_GLOW

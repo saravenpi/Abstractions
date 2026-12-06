@@ -46,7 +46,7 @@ pub use chunks::{Calm, Chunks, Drawn, Reach, STEPS as RENDER_STEPS, Sited, dithe
 pub use enter::{Resettled, enter_planet};
 pub use focus::{Link, spin};
 pub use globe::Globe;
-pub use ground::{GroundMaterial, Solid, SolidGround};
+pub use ground::{GroundMaterial, NodeMaterial, Solid, SolidGround};
 pub use lands::Reading;
 pub use layers::{ANIMALS, GROUND, NOT_ANIMALS, is_ground};
 pub use meter::{Cost, Meter, STEPS as METER_STEPS};

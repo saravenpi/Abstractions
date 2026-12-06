@@ -232,3 +232,8 @@ pub const SHORT_STEP: f32 = 0.6;
 /// Share of the open sky's ambient light below which the camera counts as under rock, from 0 to 1:
 /// there the own lamp casts shadows whenever the sun does, since the lamp is all the light there is.
 pub const UNDER_ROCK: f32 = 0.5;
+
+/// Share of the open sky's ambient light above which the camera counts as out from under rock again,
+/// from 0 to 1. It is above [`UNDER_ROCK`], so the lamp does not switch its shadows to and fro at a
+/// cave mouth: each switch re-specialises the shadow pipelines.
+pub const OUT_OF_ROCK: f32 = 0.8;

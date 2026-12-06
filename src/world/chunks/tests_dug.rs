@@ -65,8 +65,9 @@ fn mend(
     remesh_dug_chunk(&mut commands, &mut spawner, l, (&view, coord, &mods));
 }
 
-/// Returns the surface of the triangles of `mesh`, as a collider a ray can be cast against.
-fn surface(mesh: &Mesh) -> Collider {
+/// Returns the surface of the triangles of `mesh`, as a collider a ray can be cast against, and the
+/// lowest and the highest height of its vertices in the frame of its chunk.
+fn surface(mesh: &Mesh) -> (Collider, (f32, f32)) {
     let Some(VertexAttributeValues::Float32x3(at)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
     else {
         panic!("the mesh has positions");
@@ -74,15 +75,20 @@ fn surface(mesh: &Mesh) -> Collider {
     let Some(Indices::U32(indices)) = mesh.indices() else {
         panic!("the mesh has u32 indices");
     };
-    let at = at.iter().map(|p| Vec3::from_array(*p)).collect();
+    let at: Vec<Vec3> = at.iter().map(|p| Vec3::from_array(*p)).collect();
+    let low = at.iter().map(|p| p.y).fold(f32::INFINITY, f32::min);
+    let high = at.iter().map(|p| p.y).fold(f32::NEG_INFINITY, f32::max);
     let tris = indices.as_chunks::<3>().0.to_vec();
-    Collider::trimesh(at, tris)
+    (Collider::trimesh(at, tris), (low, high))
 }
 
-/// Returns the metres a ray falls from 100 m over point `(x, z)` of the frame of a chunk to `ground`.
-fn fall(ground: &Collider, (x, z): (f32, f32)) -> Option<f32> {
-    let from = Vec3::new(x, 100.0, z);
-    let hit = ground.cast_ray(Vec3::ZERO, Quat::IDENTITY, from, Vec3::NEG_Y, 400.0, true);
+/// Returns the metres a ray falls to `ground` from 10 m over the highest height `span` gives, at
+/// point `(x, z)` of the frame of a chunk, reaching 10 m under its lowest. The frame of a chunk is
+/// rooted at sea level, so its ground may lie hundreds of metres over the origin.
+fn fall(ground: &Collider, (x, z): (f32, f32), (low, high): (f32, f32)) -> Option<f32> {
+    let from = Vec3::new(x, high + 10.0, z);
+    let reach = high - low + 20.0;
+    let hit = ground.cast_ray(Vec3::ZERO, Quat::IDENTITY, from, Vec3::NEG_Y, reach, true);
     hit.map(|(distance, _)| distance)
 }
 
@@ -118,7 +124,8 @@ fn dig_during_rebuild(app: &mut App) -> (ChunkId, f32) {
 }
 
 /// Asserts that at points across chunk `id` of `world` the collider the feet stand on and the triangles
-/// drawn lie within [`TOLERANCE`] of each other.
+/// drawn lie within [`TOLERANCE`] of each other, or both leave a hole, such as a cave mouth, and that
+/// most points meet ground.
 fn assert_feet_on_drawn(world: &World, id: ChunkId) {
     let l = &world.resource::<Chunks>().loaded[&id];
     let handle = world
@@ -127,16 +134,23 @@ fn assert_feet_on_drawn(world: &World, id: ChunkId) {
         .0
         .clone();
     let meshes = world.resource::<Assets<Mesh>>();
-    let drawn = surface(meshes.get(&handle).expect("the drawn mesh"));
+    let (drawn, span) = surface(meshes.get(&handle).expect("the drawn mesh"));
+    let mut met = 0;
     for (k, m) in (-6..=6).flat_map(|k| (-6..=6).map(move |m| (k, m))) {
         let at = (k as f32 * 3.7 + 0.3, m as f32 * 3.7 - 0.2);
-        let feet = fall(&l.heights, at).expect("the collider under the point");
-        let seen = fall(&drawn, at).expect("the drawn ground under the point");
+        let (feet, seen) = (fall(&l.heights, at, span), fall(&drawn, at, span));
+        met += usize::from(feet.is_some() && seen.is_some());
+        let gap = match (feet, seen) {
+            (Some(feet), Some(seen)) => (feet - seen).abs(),
+            (None, None) => 0.0,
+            _ => f32::INFINITY,
+        };
         assert!(
-            (feet - seen).abs() < TOLERANCE,
-            "at {at:?}: feet {feet} m down, drawn ground {seen} m down"
+            gap < TOLERANCE,
+            "at {at:?}: feet {feet:?} m down, drawn ground {seen:?} m down"
         );
     }
+    assert!(met >= 100, "only {met} of 169 points met the ground");
 }
 
 /// A crater dug into a chunk while it rebuilds at the finest level is drawn once the rebuild lands:

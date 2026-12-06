@@ -25,6 +25,8 @@ const MAX_REMESH: usize = 4;
 pub struct Detail {
     /// The level of its terrain mesh.
     pub(super) lod: Lod,
+    /// Whether a cave mouth opens in it: its hole is cut in the finest grid only.
+    pub(super) mouth: bool,
     /// The grass and flowers of the chunk.
     pub turf: Turf,
     remesh: Option<(Lod, Task<Shaped>)>,
@@ -34,10 +36,11 @@ pub struct Detail {
 
 impl Detail {
     /// Starts at level `lod` with its ground cover, on the way `blend` from the shape of its leaf
-    /// node when it has one.
-    pub fn new(lod: Lod, turf: Turf, blend: Option<Blend>) -> Self {
+    /// node when it has one; `mouth` when a cave mouth opens in it.
+    pub fn new((lod, mouth): (Lod, bool), turf: Turf, blend: Option<Blend>) -> Self {
         Self {
             lod,
+            mouth,
             turf,
             remesh: None,
             blend,

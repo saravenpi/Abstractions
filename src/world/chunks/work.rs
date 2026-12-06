@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use bevy::prelude::*;
 use bevy::tasks::AsyncComputeTaskPool;
 
 use super::detail::Work;
@@ -9,21 +10,46 @@ use super::dig::spawner_mods;
 use super::near::Around;
 use super::plan::Loaded;
 use super::spawn::Spawner;
+use crate::world::Terrain;
+use crate::world::caves::plan::portal_in_chunk;
 use crate::world::globe::ChunkId;
 use crate::world::globe::quadtree::parent;
-use crate::world::mesh::{Rings, leaf_coord};
+use crate::world::mesh::{Lod, Rings, leaf_coord};
+
+/// Rings of chunks from the focus within which the chunk of a cave mouth draws the finest grid, the
+/// only grid its hole is cut in: a cave streams in within 160 m of its mouth and goes past 190 m,
+/// inside four rings of 64 m chunks. A coarser grid would close the mouth under a sheet of ground the
+/// collider does not have, and leave the rim of the mouth standing off it. A count of rings.
+pub(super) const MOUTH_RINGS: i32 = 4;
+
+/// Returns the finest level when a chunk holding a cave mouth, `mouth`, drawing `current` now, lies
+/// `rank` rings away: within [`MOUTH_RINGS`], or one ring past while it already draws the finest, so
+/// a focus that paces the border changes nothing. Nothing otherwise.
+pub(super) fn mouth_level(mouth: bool, current: Lod, rank: i32) -> Option<Lod> {
+    let reach = MOUTH_RINGS + i32::from(current == Lod::Near);
+    (mouth && rank <= reach).then_some(Lod::Near)
+}
+
+/// Returns the level a new chunk `coord` of `terrain` lying `rank` rings away is built at: `lod`, or
+/// the finest when a cave mouth opens in it within [`MOUTH_RINGS`]. Runs on any thread.
+pub(super) fn built_level(terrain: &Terrain, coord: IVec2, (lod, rank): (Lod, i32)) -> Lod {
+    let mouth = portal_in_chunk(terrain, coord).is_some();
+    mouth_level(mouth, lod, rank).unwrap_or(lod)
+}
 
 /// Returns what chunk `l` at `rank` rings should rebuild now, if anything: its terrain when
-/// `rings` ask for another level, else its ground cover within a ring of `cover`. Away from a
-/// `calm` focus only a coarser terrain is built.
+/// `rings` ask for another level, or the finest for a cave mouth, see [`mouth_level`], else its
+/// ground cover within a ring of `cover`. Away from a `calm` focus only a coarser terrain is built,
+/// and the finest for a cave mouth: its cave streams in at any pace.
 fn stale(l: &Loaded, rank: i32, (rings, cover): (&Rings, i32), calm: bool) -> Option<Work> {
     if l.detail.busy() {
         return None;
     }
-    let next = rings.next(l.detail.lod, rank);
-    if next != l.detail.lod {
-        let coarser = next.stride() > l.detail.lod.stride();
-        return (calm || coarser).then_some(Work::Terrain(next));
+    let (lod, mouth) = (l.detail.lod, l.detail.mouth);
+    let next = mouth_level(mouth, lod, rank).unwrap_or_else(|| rings.next(lod, rank));
+    if next != lod {
+        let coarser = next.stride() > lod.stride();
+        return (calm || coarser || mouth).then_some(Work::Terrain(next));
     }
     (calm && l.detail.turf.wanted(rank, cover)).then_some(Work::Cover)
 }

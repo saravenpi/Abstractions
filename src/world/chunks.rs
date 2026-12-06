@@ -64,6 +64,8 @@ mod tests_lane;
 #[cfg(test)]
 mod tests_morph;
 #[cfg(test)]
+mod tests_mouth;
+#[cfg(test)]
 mod tests_ranges;
 #[cfg(test)]
 mod tests_reach;

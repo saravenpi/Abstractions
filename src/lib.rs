@@ -15,6 +15,7 @@ pub mod gear;
 pub mod home;
 pub mod icon;
 pub mod journey;
+mod launch;
 pub mod life;
 pub mod map;
 pub mod menus;
@@ -39,20 +40,6 @@ pub mod world;
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
-
-/// Returns the main window: its title, its application name for Wayland, and its smallest size.
-fn window() -> Window {
-    Window {
-        title: "Abstractions".into(),
-        name: Some("abstractions".into()),
-        resize_constraints: bevy::window::WindowResizeConstraints {
-            min_width: 960.0,
-            min_height: 540.0,
-            ..default()
-        },
-        ..default()
-    }
-}
 
 /// Adds every game module, with the camera rig driving the game camera.
 fn modules(app: &mut App) {
@@ -103,11 +90,14 @@ pub struct AppPlugin;
 impl Plugin for AppPlugin {
     fn build(&self, app: &mut App) {
         let saved = settings::load();
+        let asked = std::env::var("WGPU_BACKEND").ok();
+        let chosen = launch::backends(asked.as_deref(), std::env::consts::OS);
         let defaults = DefaultPlugins
             .set(WindowPlugin {
-                primary_window: Some(window()),
+                primary_window: Some(launch::window(saved.graphics.fullscreen)),
                 ..default()
             })
+            .set(launch::render(chosen))
             .set(bevy::log::LogPlugin {
                 filter: debug::filter(debug::debugging(
                     saved.gameplay.debug_log,
@@ -119,6 +109,7 @@ impl Plugin for AppPlugin {
         app.insert_resource(saved)
             .insert_resource(settings::KeyLabels::detect())
             .add_plugins(defaults);
+        info!("{}", launch::told(asked.as_deref(), chosen));
         app.add_plugins(PhysicsPlugins::default());
         modules(app);
         app.add_plugins(fauna::plugin);

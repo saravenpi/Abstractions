@@ -38,7 +38,7 @@ fn the_sky_opens_towards_the_rim() {
 
 /// The light the walls of a pit send is part of the ambient light `relit_under` adds before its one
 /// clamp at zero, so a pit floor never draws black: the ground shader hands the share of the sky to
-/// it and adds nothing after it.
+/// it and adds nothing after it. Buried cave rock skips it and keeps the scene lights alone.
 #[test]
 fn the_shelter_is_lit_before_the_clamp() {
     let daylight = include_str!("../../render/daylight.wesl");
@@ -51,8 +51,7 @@ fn the_shelter_is_lit_before_the_clamp() {
         assert!(daylight.contains(line), "{line}");
     }
     assert!(ground.contains("open = ground.shelter;"));
-    assert!(ground.contains(
-        "out.color = relit_here(place_map, pbr_input, apply_pbr_lighting(pbr_input), open);"
-    ));
+    assert!(ground.contains("out.color = apply_pbr_lighting(pbr_input);"));
+    assert!(ground.contains("out.color = relit_here(place_map, pbr_input, out.color, open);"));
     assert!(!ground.contains("sheltered("));
 }

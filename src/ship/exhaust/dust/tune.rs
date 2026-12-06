@@ -6,7 +6,7 @@ use crate::avatar::Soil;
 /// Puffs in the pool, made once: the most dust in the air at a time, from every ship.
 pub const COUNT: usize = 64;
 
-/// Metres along its axis within which one lift nozzle at its full push of 92 kN still lifts dust
+/// Metres along its axis within which one lift nozzle at its full push of 66 kN still lifts dust
 /// off the ground. Any jet reaches as far as the root of its thrust allows: the dynamic pressure
 /// of a round jet falls as its thrust over the square of the distance.
 pub const REACH: f32 = 30.0;

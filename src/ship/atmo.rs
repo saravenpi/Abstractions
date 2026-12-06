@@ -34,8 +34,8 @@ fn weight(planet: &PlanetSpec, pos: DVec3) -> DVec3 {
 /// Without assist the lever and the stick are thrusts. With it they ask for speeds against
 /// the ground, reached as fast as the mass of the ship lets the engines, and the weight and the
 /// drag are cancelled in full, so a ship that is let go hangs still and a ship under way flies
-/// the speed asked for in any air. A ship whose weight is more than every engine together
-/// bears gets no more than they give, and sinks. The lift of the deep
+/// the speed asked for in any air. A ship whose weight is more than its lift nozzles
+/// bear gets no more than they give, and sinks. The lift of the deep
 /// air of a giant is not in `hold.0`: the assist leaves it to float the ship back up. A ship
 /// that touches the ground or the sea with idle engines is left to settle on it, unless the
 /// stick asks to rise. A ship whose gear is on the ground with no rise asked is set down whatever
@@ -161,8 +161,8 @@ fn report(
 /// Semi-implicit Euler: forces from the old position give the new velocity, which moves the ship.
 /// The Coriolis force is applied as an exact turn of the velocity, so it cannot add energy.
 /// The hits of the step change the velocity and the spin at once, before anything else, and
-/// set a ship that is already in the ground back on it. A landed ship heavier than every engine
-/// together holds up stays parked.
+/// set a ship that is already in the ground back on it. A landed ship heavier than its lift nozzles
+/// hold up stays parked.
 pub fn step(ship: &mut Ship, controls: &Controls, land: Land, h: f64) -> Report {
     let (planet, ground) = land;
     let pull = weight(planet, ship.pos);

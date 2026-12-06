@@ -1,6 +1,6 @@
 //! The top speed of 0.11.0: twice the speed low over a planet, from a clean nose and a lever
 //! that asks for more, within what the terrain streamer was tested at, and capped in thick air
-//! by the thrust against the drag. The descent and the hover keep their old pace.
+//! by the thrust of the engines against the drag. The descent and the hover keep their old pace.
 
 use bevy::math::DVec3;
 
@@ -10,6 +10,8 @@ use super::{fly, planet};
 use crate::ship::cruise::{descent, top_speed};
 use crate::ship::drag::{SEA_DENSITY, density, terminal};
 use crate::ship::flight::{BOOST, Controls};
+use crate::ship::tune::MAIN_ACCEL;
+use crate::universe::STANDARD_GRAVITY;
 
 /// Fastest speed in metres per second the terrain streamer keeps the ground ahead ready at,
 /// low over the ground: `world::chunks::tests_fly::fast` flies it.
@@ -25,12 +27,14 @@ fn run(planet: &crate::universe::PlanetSpec, height: f64, seconds: f64) -> f64 {
     ship.vel.length()
 }
 
-/// The nose first drag holds the engine to 275 m/s in air at sea level without the assist, twice
-/// the 137 m/s of the drag area it had before, and a little more with the boost.
+/// The nose first drag holds the main engines, 1.98 times the weight of the bare hull, to 223
+/// m/s in air at sea level without the assist: the 275 m/s of the three standard gravities they
+/// were tuned to before, scaled by the root of the thrust, and a little more with the boost.
 #[test]
-fn the_clean_nose_doubles_the_top_speed_in_air() {
-    let (now, before) = (terminal(SEA_DENSITY, 1.0), 137.3);
-    assert!((now / before - 2.0).abs() < 0.01, "{now} m/s");
+fn the_drag_holds_the_engines_to_their_top_speed_in_air() {
+    let (now, before) = (terminal(SEA_DENSITY, 1.0), 274.66);
+    assert!((now - 223.1).abs() < 0.1, "{now} m/s");
+    assert!((now / before - (MAIN_ACCEL / (3.0 * STANDARD_GRAVITY)).sqrt()).abs() < 1.0e-3);
     assert!((terminal(SEA_DENSITY, BOOST) / now - BOOST.sqrt()).abs() < 1.0e-9);
     assert_eq!(terminal(0.0, 1.0), f64::INFINITY);
 }

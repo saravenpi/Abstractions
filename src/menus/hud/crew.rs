@@ -1,7 +1,8 @@
 //! The two seats of a ship on the prompt line: the sentences that say why the right mouse button
-//! boards or leaves nothing, that the loaded ship is too heavy to lift off, whether the player
-//! rides as a passenger, who flies no course, and whether the pack key opens a hold. The hint of
-//! the key a passenger takes the empty pilot seat with is in `prompt`, beside the hint of leaving.
+//! boards or leaves nothing, that the loaded ship is too heavy to lift off here or would be once
+//! landed, whether the player rides as a passenger, who flies no course, and whether the pack key
+//! opens a hold. The hint of the key a passenger takes the empty pilot seat with is in `prompt`,
+//! beside the hint of leaving.
 
 #[cfg(test)]
 mod tests;
@@ -28,16 +29,25 @@ pub(super) struct Crew<'w> {
     hatch: Option<Res<'w, Hatch>>,
     /// Which seat the player sits in, in a session.
     fleet: Option<Res<'w, Fleet>>,
-    /// How much the landed ship carries over what its engines lift.
+    /// How much the ship carries over what its lift nozzles hold up on the ground under it.
     telemetry: Option<Res<'w, ShipTelemetry>>,
     /// Which hold is whose ship.
     holds: Option<Res<'w, Holds>>,
 }
 
-/// Returns the sentence that the landed ship carries `over` kilograms more than its engines lift
-/// here, or nothing when it lifts off.
-pub fn too_heavy(over: f64) -> Option<String> {
-    (over > 0.0).then(|| format!("Too heavy to lift off here: {} over", mass(over)))
+/// What the line says while a ship flies over ground it could land on but not lift off from
+/// with the mass it carries.
+pub const HOLDS_SHIP: &str = "Too heavy to lift off here with this load";
+
+/// Returns the sentence that the ship carries `over` kilograms more than its lift nozzles hold up
+/// on the ground here: how much once `landed`, a warning before it lands. Nothing when it lifts
+/// off.
+pub fn too_heavy(over: f64, landed: bool) -> Option<String> {
+    let words = match landed {
+        true => format!("Too heavy to lift off here: {} over", mass(over)),
+        false => HOLDS_SHIP.to_string(),
+    };
+    (over > 0.0).then_some(words)
 }
 
 impl Crew<'_> {
@@ -62,7 +72,8 @@ impl Crew<'_> {
     /// foot, that both seats of the ship are taken.
     pub(super) fn block(&self, seated: bool) -> Option<String> {
         let heavy = self.telemetry.as_deref().filter(|_| seated);
-        if let Some(words) = heavy.and_then(|telemetry| too_heavy(telemetry.over)) {
+        if let Some(words) = heavy.and_then(|telemetry| too_heavy(telemetry.over, telemetry.landed))
+        {
             return Some(words);
         }
         let hatch = self.hatch.as_deref()?;

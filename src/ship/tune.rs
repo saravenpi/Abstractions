@@ -2,24 +2,43 @@
 
 use crate::universe::STANDARD_GRAVITY;
 
-/// Acceleration of the main engine at full throttle in metres per second squared: three times
-/// standard gravity, the push the ship had over its weight under the 22 m/s squared it was
-/// first tuned for.
-pub const MAIN_ACCEL: f64 = 3.0 * STANDARD_GRAVITY;
-
-/// Acceleration of the vertical thrusters in metres per second squared, with the assist off:
-/// two and a half times standard gravity.
-pub const LIFT_ACCEL: f64 = 2.5 * STANDARD_GRAVITY;
-
 /// Mass of the ship with its crew in kilograms: a small shuttle. The push of its engines on the
 /// air under it is this times the acceleration it feels.
 pub const SHIP_MASS: f32 = 15000.0;
 
-/// Push in newtons of every engine of the ship together: the main engine and the vertical
-/// thrusters, which the assist turns against the weight of the ship. Tuned as accelerations of
-/// the bare hull, so a hull of [`SHIP_MASS`] flies as it always did; a heavier one feels the
-/// same push spread over more mass.
-pub const THRUST: f64 = SHIP_MASS as f64 * (MAIN_ACCEL + LIFT_ACCEL);
+/// Exhaust speed of the two main engines in metres per second: a specific impulse of 330 s
+/// times standard gravity, a methane and oxygen engine at sea level, where Raptor 2 makes about
+/// 327 s.
+pub const MAIN_EXHAUST: f64 = 330.0 * STANDARD_GRAVITY;
+
+/// Propellant in kilograms per second the two main engines burn together at full throttle, 45
+/// each. The tanks are not modelled: the ship always flies on a full load.
+pub const MAIN_FLOW: f64 = 90.0;
+
+/// Push in newtons of the two main engines at full throttle: flow times exhaust speed, 291 kN.
+pub const MAIN_THRUST: f64 = MAIN_FLOW * MAIN_EXHAUST;
+
+/// Exhaust speed of the four lift nozzles in metres per second: a specific impulse of 240 s,
+/// a pressure-fed hypergolic thruster at sea level, where SuperDraco makes about 235 s.
+pub const LIFT_EXHAUST: f64 = 240.0 * STANDARD_GRAVITY;
+
+/// Propellant in kilograms per second the four lift nozzles burn together at full push, 28 each.
+pub const LIFT_FLOW: f64 = 112.0;
+
+/// Push in newtons of the four lift nozzles at full push: flow times exhaust speed, 264 kN, 66
+/// kN each, near the 71 kN of one SuperDraco. They alone hold a level ship up, so they decide
+/// where it lifts off.
+pub const LIFT_THRUST: f64 = LIFT_FLOW * LIFT_EXHAUST;
+
+/// Acceleration of the main engines at full throttle on the bare hull in metres per second
+/// squared: 19.4, a thrust to weight of 1.98 at standard gravity.
+pub const MAIN_ACCEL: f64 = MAIN_THRUST / SHIP_MASS as f64;
+
+/// Acceleration of the lift nozzles on the bare hull in metres per second squared, with the
+/// assist off: 17.6, a thrust to weight of 1.79 at standard gravity, in the 1.5 to 2.5 of real
+/// landers and jump jets. The bare hull lifts off any world up to 1.79 standard gravities, so
+/// every home, at most 1.3, with 38 percent to spare.
+pub const LIFT_ACCEL: f64 = LIFT_THRUST / SHIP_MASS as f64;
 
 /// Metres above sea level of the orbit the climb of the autopilot flies to, when the air of the
 /// planet ends below it.

@@ -15,9 +15,9 @@ use crate::ship::solid::Solid;
 const SIDES: u32 = 10;
 
 /// Radius in metres of the lift nozzles: the boss, and the exit of the nozzle inside it. Four of
-/// them give the 368 kN of two and a half standard gravities on 15 tonnes, 92 kN each. At a
-/// chamber pressure of 7 MPa and a thrust coefficient of 1.5 the throat is 4.4 cm in radius,
-/// and an exit of 12.5 cm is an expansion ratio of 8.
+/// them give the 264 kN of `LIFT_THRUST`, 66 kN each. At a chamber pressure of 7 MPa and a
+/// thrust coefficient of 1.5 the throat is 4.5 cm in radius, and an exit of 12.5 cm is an
+/// expansion ratio of 8.
 pub const LIFT: (f32, f32) = (0.15, 0.125);
 
 /// Where the exits of the four lift nozzles are, under the belly plate, and the height of the

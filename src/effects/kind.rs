@@ -120,4 +120,8 @@ pub struct Ambient {
     pub petals: f32,
     /// Pollen specks per second the plants within reach let go.
     pub pollen: f32,
+    /// Temperature of the air at the camera in kelvin.
+    pub temperature: f32,
+    /// True while the camera sits inside the cabin of a ship, where nothing drifts or falls.
+    pub indoors: bool,
 }

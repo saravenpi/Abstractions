@@ -3,7 +3,8 @@
 use super::*;
 use crate::world::{Biome, Surface};
 
-/// Returns surroundings in a snowy place `height` metres above sea level, in a strong wind.
+/// Returns surroundings in a snowy place `height` metres above sea level, in a strong wind and
+/// frosty air.
 fn place(height: f32) -> Ambient {
     Ambient {
         biome: Biome::Taiga,
@@ -14,6 +15,8 @@ fn place(height: f32) -> Ambient {
         leaves: 0.0,
         petals: 0.0,
         pollen: 0.0,
+        temperature: 265.0,
+        indoors: false,
     }
 }
 

@@ -2,6 +2,12 @@
 
 use super::*;
 
+/// Air temperature of a mild day in kelvin.
+const MILD: f32 = 288.0;
+
+/// Air temperature of a frosty day in kelvin.
+const FROST: f32 = 265.0;
+
 /// Builds surroundings on land at ground level with `leaves` leafy plants and `flowers` in flower within reach.
 fn land(biome: Biome, daylight: f32, wind: f32, (leaves, flowers): (f32, f32)) -> Ambient {
     Ambient {
@@ -13,6 +19,8 @@ fn land(biome: Biome, daylight: f32, wind: f32, (leaves, flowers): (f32, f32)) -
         leaves,
         petals: flowers,
         pollen: flowers,
+        temperature: MILD,
+        indoors: false,
     }
 }
 
@@ -45,10 +53,11 @@ fn kind_follows_the_plants_nearby() {
 /// Snow, bubbles and dust stay physical: cold air, water and a desert wind.
 #[test]
 fn snow_bubbles_and_dust_stay() {
-    assert_eq!(
-        pick(&land(Biome::Taiga, 1.0, 0.3, (4.0, 0.0)), 0.1),
-        Kind::Snow
-    );
+    let taiga = Ambient {
+        temperature: FROST,
+        ..land(Biome::Taiga, 1.0, 0.3, (4.0, 0.0))
+    };
+    assert_eq!(pick(&taiga, 0.1), Kind::Snow);
     let under = Ambient {
         height: -3.0,
         ..land(Biome::Forest, 1.0, 0.3, (4.0, 0.0))
@@ -77,4 +86,26 @@ fn nothing_drifts_above_the_ceiling() {
         };
         assert_eq!(pick(&high, 0.1), Kind::Hidden);
     }
+}
+
+/// Warm air never snows, 100 m over the land or in the taiga; frosty air at that height does, and
+/// nothing at all drifts in the cabin of a ship.
+#[test]
+fn snow_needs_cold_air() {
+    let warm = Ambient {
+        height: 100.0,
+        ..land(Biome::Meadow, 1.0, 0.3, (0.0, 0.0))
+    };
+    assert!(!ever(&warm, Kind::Snow));
+    assert!(!ever(&land(Biome::Taiga, 1.0, 0.3, (0.0, 0.0)), Kind::Snow));
+    let cold = Ambient {
+        temperature: FROST,
+        ..warm
+    };
+    assert!(ever(&cold, Kind::Snow));
+    let cabin = Ambient {
+        indoors: true,
+        ..cold
+    };
+    assert!((0..200).all(|step| pick(&cabin, step as f32 / 200.0) == Kind::Hidden));
 }

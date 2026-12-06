@@ -144,8 +144,9 @@ impl Sums {
     }
 
     /// Returns the map: each texel its mean colour, with the `relief` of the face. Only the land of a
-    /// texel sits in a hollow: the sea is a level face open to the sky, so the share of the sky a texel
-    /// sees is that of its hollow on its land share and whole on its sea share.
+    /// texel leans and sits in a hollow: the sea is a level face open to the sky over whatever bed lies
+    /// under it, so a texel leans by its land share of the lean of its ground, and the share of the sky
+    /// it sees is that of its hollow on its land share and whole on its sea share.
     fn finish(self, relief: Relief) -> Map {
         let (total, area) = (
             self.paint.iter().sum::<Vec4>(),
@@ -154,7 +155,7 @@ impl Sums {
         let texels = mend(&self.paint, &self.area, self.side);
         let dry = |(tilt, texel): (&Vec4, &Vec4)| {
             let land = 1.0 - texel.w.clamp(0.0, 1.0);
-            tilt.with_w(1.0 - (1.0 - tilt.w) * land)
+            (tilt.truncate() * land).extend(1.0 - (1.0 - tilt.w) * land)
         };
         Map {
             side: self.side,

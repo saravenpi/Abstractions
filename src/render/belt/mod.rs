@@ -2,7 +2,7 @@
 //! size, and the comets of the system with their coma and both tails.
 //!
 //! Nothing here is decoration. Every rock drawn is a rock of [`crate::universe::Belt`] found by
-//! a query around the camera, and every tail is the curve its comet's grains and ions follow.
+//! a query around the camera, from 10 m up, the nearest first, and every tail is the curve its comet's grains and ions follow.
 //! A rock too small to cover a pixel is drawn as a dot only when it is as bright as a star the
 //! eye could see.
 
@@ -18,7 +18,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::vantage::{LocalSystem, Scene};
-use crate::universe::{Belt, Comet, Probe, Sweep, comets as comet_orbits};
+use crate::universe::{Asteroid, Belt, Comet, Probe, Sweep, comets as comet_orbits};
 use tune::{ASK_EVERY, ASK_MOVE, ROCK_REACH};
 
 /// The small bodies of the current system and the rocks last found near the camera.
@@ -45,7 +45,8 @@ fn read(local: Res<LocalSystem>, mut field: ResMut<Field>) {
 }
 
 /// Asks the belt for its rocks within [`ROCK_REACH`] of the camera, once every [`ASK_EVERY`]
-/// seconds or once the camera moved a [`ASK_MOVE`] share of that reach.
+/// seconds or once the camera moved a [`ASK_MOVE`] share of that reach, and puts the nearest
+/// first, since only the first [`tune::MOST_ROCKS`] are drawn.
 fn ask(scene: Scene, mut field: ResMut<Field>) {
     let (eye, now) = (scene.vantage.observer.eye, scene.clock.seconds);
     let due = field.asked.is_none_or(|(at, then)| {
@@ -57,6 +58,10 @@ fn ask(scene: Scene, mut field: ResMut<Field>) {
     let Field { belt, sweep, .. } = &mut *field;
     if let Some(belt) = belt.as_ref() {
         belt.near(&Probe::new(eye, ROCK_REACH, now), 0.0, sweep);
+        let far = |rock: &Asteroid| rock.orbit.position(now).distance_squared(eye);
+        sweep
+            .found
+            .sort_unstable_by(|a, b| far(a).total_cmp(&far(b)));
     }
     field.asked = Some((eye, now));
 }

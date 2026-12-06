@@ -11,8 +11,9 @@ pub const ASK_EVERY: f64 = 1.0;
 /// Share of [`ROCK_REACH`] the camera may move before the rocks are asked again.
 pub const ASK_MOVE: f64 = 0.1;
 
-/// Most rocks drawn at once. A real belt holds about one rock over 1 km in a ball of 200,000 km
-/// only near the rock one flew to, so this is never short.
+/// Most rocks drawn at once, the nearest. The middle of a real belt holds about a hundred rocks
+/// over 10 m in a ball of 200,000 km, nearly all too small and too far to see: the nearest are
+/// the ones that can show.
 pub const MOST_ROCKS: usize = 64;
 
 /// Faintest apparent magnitude for which a rock too small to see is drawn as a dot: the naked

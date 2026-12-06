@@ -12,5 +12,6 @@ mod reach;
 mod rejoin;
 mod ride;
 mod sending;
+mod solid;
 mod stage;
 mod two;

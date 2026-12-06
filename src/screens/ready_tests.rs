@@ -81,19 +81,20 @@ fn parts_of(world: &mut World, settled: u32) -> Parts {
     world.run_system_once(read).expect("the readiness reads")
 }
 
-/// The parts follow the world: generated, streamed, sent to the screen, lit.
+/// The parts follow the world: generated, streamed, sent to the screen, lit. A game that joined
+/// no server waits for no session.
 #[test]
 fn the_parts_follow_the_world() {
     let mut world = World::new();
     world.insert_resource(WorldReady(false));
     world.insert_resource(Calm(false));
     world.insert_resource(Warmed::default());
-    assert_eq!(parts_of(&mut world, 0), [false, false, false, false]);
+    assert_eq!(parts_of(&mut world, 0), [true, false, false, false, false]);
     world.insert_resource(WorldReady(true));
     world.insert_resource(Calm(true));
-    assert_eq!(parts_of(&mut world, 1), [true, true, false, false]);
+    assert_eq!(parts_of(&mut world, 1), [true, true, true, false, false]);
     let sent = u32::from(FRESH_FRAMES);
-    assert_eq!(parts_of(&mut world, sent), [true, true, true, false]);
+    assert_eq!(parts_of(&mut world, sent), [true, true, true, true, false]);
     world.insert_resource(Warmed {
         done: true,
         ..default()

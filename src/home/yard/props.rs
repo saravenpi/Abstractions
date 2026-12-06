@@ -8,8 +8,7 @@ use bevy::prelude::*;
 use super::plinth;
 use crate::home::draft::Draft;
 use crate::home::glow::Glow;
-use crate::home::paint::{CRATE, DARK, DECK, HATCH, TRIM};
-use crate::home::soup::Rgb;
+use crate::home::paint::{CRATE, DARK, DECK, HATCH, Paint, TRIM};
 use crate::home::tune::Spot;
 
 /// Where each lamp post stands, with its arm turned over the path.
@@ -37,7 +36,7 @@ const POST: (f32, f32) = (3.2, 0.5);
 
 /// Where each crate stands, east and south of the base centre, the length of its sides in metres, its
 /// colour and its turn in radians.
-const CRATES: [(Vec2, f32, Rgb, f32); 5] = [
+const CRATES: [(Vec2, f32, Paint, f32); 5] = [
     (Vec2::new(-4.0, 9.4), 0.9, CRATE, 0.0),
     (Vec2::new(-4.0, 10.6), 0.7, HATCH, 0.2),
     (Vec2::new(4.6, -5.4), 0.8, CRATE, 0.4),
@@ -67,7 +66,7 @@ fn post(draft: &mut Draft, spot: Spot) {
 }
 
 /// Adds one crate of side `size` on its pallet at `spot`, with a lid of trim.
-fn crate_on(draft: &mut Draft, spot: Spot, size: f32, rgb: Rgb) {
+fn crate_on(draft: &mut Draft, spot: Spot, size: f32, rgb: Paint) {
     let half = size * 0.5;
     plinth(draft, spot, Vec2::splat(half + 0.08), DARK);
     draft.deck(

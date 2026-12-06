@@ -6,6 +6,7 @@
 
 mod base;
 mod berth;
+mod bevel;
 mod block;
 mod cables;
 mod cast;
@@ -18,6 +19,7 @@ mod found;
 mod glow;
 mod ground;
 mod habitat;
+mod hull;
 mod lights;
 mod lot;
 mod pad;
@@ -25,6 +27,7 @@ mod paint;
 mod parts;
 mod path;
 mod plan;
+mod rise;
 mod rooms;
 mod shapes;
 mod site;
@@ -58,6 +61,8 @@ mod tests_ground;
 mod tests_home;
 #[cfg(test)]
 mod tests_live;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_pane;
 #[cfg(test)]
@@ -146,6 +151,7 @@ fn systems(app: &mut App) {
 
 /// Registers the home base systems.
 pub(super) fn plugin(app: &mut App) {
+    hull::plugin(app);
     systems(app);
     app.add_systems(OnEnter(Screen::Title), forget)
         .add_systems(Startup, works::warm.run_if(resource_exists::<Warm>));

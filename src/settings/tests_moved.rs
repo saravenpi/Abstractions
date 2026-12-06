@@ -62,7 +62,7 @@ fn a_new_file_keeps_its_keys() {
 }
 
 /// The dig mode is on F and the chat on T. A file that saved the dig mode on T moves it to F, and
-/// keeps it on T when another action on the ground holds F.
+/// keeps it on T when another action on the ground holds F, moving the chat to Enter so both work.
 #[test]
 fn a_dig_mode_on_t_moves_to_f() {
     let keys = Keymap::default();
@@ -71,6 +71,7 @@ fn a_dig_mode_on_t_moves_to_f() {
     assert_eq!((moved.dig_mode, moved.chat), (KeyCode::KeyF, KeyCode::KeyT));
     let kept = read("dig_mode = \"KeyT\"\nguide = \"KeyF\"\ndrop = \"KeyQ\"\n");
     assert_eq!((kept.dig_mode, kept.guide), (KeyCode::KeyT, KeyCode::KeyF));
+    assert_eq!(kept.chat, KeyCode::Enter);
     assert_eq!(
         read("dig_mode = \"KeyY\"\ndrop = \"KeyQ\"\n").dig_mode,
         KeyCode::KeyY

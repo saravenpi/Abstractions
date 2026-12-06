@@ -20,7 +20,7 @@ struct Read {
 
 /// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
 /// the minimap to N in files written before the map had M, the wings from R, which the held gun
-/// reloads with, to G, the dig mode from T, which opens the chat, to F when F is free, and in a
+/// reloads with, to G, the dig mode from T, which opens the chat, to F when F is free, else the chat to Enter, and in a
 /// file from before the drop key, the pack and the drop as [`older`] says.
 pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
     let Read { mut keys, drop } = Read::deserialize(reader)?;
@@ -32,6 +32,9 @@ pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<
     }
     if keys.dig_mode == KeyCode::KeyT && taken(&keys, KeyCode::KeyF) == 0 {
         keys.dig_mode = KeyCode::KeyF;
+    }
+    if keys.dig_mode == keys.chat && taken(&keys, KeyCode::Enter) == 0 {
+        keys.chat = KeyCode::Enter;
     }
     match drop {
         Some(key) => keys.drop = key,

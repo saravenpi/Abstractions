@@ -30,7 +30,9 @@ fn globe(class: PlanetClass, ocean: f64) -> Arc<Globe> {
 }
 
 /// Returns the mean lean of the facets of the coarse node `id` the world draws, each counted by
-/// its area: its normal less the direction up at its middle.
+/// its footprint, its area seen from straight above: its normal less the direction up at its middle.
+/// A texel of the map is an even footprint of the ground, so a steep facet counts for no more ground
+/// than it covers.
 fn node_tilt(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
     let terrain = Terrain::on(globe.clone(), globe.face_chart(id.face));
     let mut mesh = FlatMesh::default();
@@ -43,9 +45,10 @@ fn node_tilt(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
     let (mut sum, mut total) = (Vec3::ZERO, 0.0);
     for corners in points.as_chunks::<3>().0 {
         let [a, b, c] = corners.map(Vec3::from);
-        let normal = (b - a).cross(c - a);
-        sum += normal - (a + b + c).normalize() * normal.length();
-        total += normal.length();
+        let (normal, up) = ((b - a).cross(c - a), (a + b + c).normalize());
+        let footprint = normal.dot(up).max(0.0);
+        sum += (normal.normalize_or_zero() - up) * footprint;
+        total += footprint;
     }
     sum / total
 }

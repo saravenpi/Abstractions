@@ -6,7 +6,7 @@ use super::cue::AudioCue;
 use super::planet::code;
 use super::scene::AudioScene;
 use super::ship::feed::Deck;
-use super::spatial::{SPOT, Spot};
+use super::spatial::{Head, SPOT, Spot};
 use crate::settings::{Audio as Volumes, Range};
 
 /// A live value read by the audio thread.
@@ -75,10 +75,12 @@ pub enum Param {
     Health,
     /// Whether the repair station mends the robot of this machine.
     Mending,
+    /// How far the listener is in a cave.
+    Cave,
 }
 
 /// Number of [`Param`] values.
-pub const PARAMS: usize = 31;
+pub const PARAMS: usize = 32;
 
 impl Param {
     /// Every parameter, in index order.
@@ -114,6 +116,7 @@ impl Param {
         Param::Leak,
         Param::Health,
         Param::Mending,
+        Param::Cave,
     ];
 }
 
@@ -137,6 +140,8 @@ pub struct Shared {
     tail: AtomicUsize,
     /// What every ship in earshot sounds like.
     pub hulls: Deck,
+    /// The turn of the head of the listener.
+    pub head: Head,
 }
 
 impl Default for Shared {
@@ -150,6 +155,7 @@ impl Default for Shared {
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
             hulls: Deck::default(),
+            head: Head::default(),
         };
         shared.publish(&AudioScene::default(), &Volumes::default());
         shared.publish_body(1.0, false);

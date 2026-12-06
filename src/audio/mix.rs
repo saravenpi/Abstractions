@@ -1,8 +1,10 @@
 //! The master bus: every voice summed, gains smoothed, output guarded.
 
+mod ctl;
+
 use std::sync::Arc;
 
-use super::ambience::{Air, AirCtl};
+use super::ambience::Air;
 use super::cues::Pool;
 use super::dsp::filter::{Lag, glide};
 use super::master::{Duck, Master, Output};
@@ -11,12 +13,11 @@ use super::planet::class;
 use super::scene::TITLE_SEED;
 use super::shared::{PARAMS, Param, Shared};
 use super::ship::Fleet;
-use super::spatial::{self, Absorb, Place, Rooms};
-use super::suit::{Suit, SuitCtl};
+use super::spatial::{self, Place, Rooms};
+use super::suit::Suit;
 use super::tread::Treads;
 use super::tune::{BED_MUSIC, CUES_GAIN, PAUSE_FADE, VIEW_FADE};
 use super::vitals::{Vitals, VitalsCtl};
-use crate::universe::PlanetClass;
 
 /// Frames between two readings of the shared values.
 pub const BLOCK: u32 = 32;
@@ -91,7 +92,7 @@ impl Mixer {
             master: Master::new(rate),
             count: 0,
             k: Param::ALL.map(|param| match param {
-                Param::Cabin | Param::Indoors | Param::Leak => glide(VIEW_FADE, rate),
+                Param::Cabin | Param::Indoors | Param::Leak | Param::Cave => glide(VIEW_FADE, rate),
                 Param::World => glide(PAUSE_FADE, rate),
                 _ => glide(SMOOTH_SECONDS, rate),
             }),
@@ -101,44 +102,6 @@ impl Mixer {
     /// Returns the smoothed value of a parameter.
     fn at(&self, param: Param) -> f32 {
         self.now[param as usize].0
-    }
-
-    /// Returns what the ambience follows.
-    fn air_ctl(&self) -> AirCtl {
-        let world = class(self.targets[Param::Class as usize]);
-        AirCtl {
-            wind: self.at(Param::Wind),
-            shore: self.at(Param::Shore),
-            shore_side: self.at(Param::ShoreSide) * 2.0 - 1.0,
-            molten: world == PlanetClass::Lava,
-            deep: world == PlanetClass::GasGiant,
-            submerged: self.at(Param::Submerged),
-            cabin: self.at(Param::Cabin),
-            space: self.at(Param::Space),
-            rain: self.at(Param::Rain),
-            dust: self.at(Param::Dust),
-            chirr: self.at(Param::Chirr),
-            day: self.at(Param::Day),
-        }
-    }
-
-    /// Returns what the flight gear follows.
-    fn suit_ctl(&self) -> SuitCtl {
-        SuitCtl {
-            rush: self.at(Param::Rush),
-            boost: self.at(Param::Boost),
-            flutter: self.at(Param::Flutter),
-            speed: self.at(Param::Speed),
-            buffet: self.at(Param::Buffet),
-        }
-    }
-
-    /// Returns how the air around the listener takes the high end with distance.
-    fn absorb(&self) -> Absorb {
-        Absorb {
-            far: self.targets[Param::AirFar as usize],
-            slope: self.targets[Param::AirSlope as usize],
-        }
     }
 
     /// Renders one stereo frame of every effect at the effects volume: the ambience and the ships
@@ -158,6 +121,7 @@ impl Mixer {
             cabin: self.at(Param::Cabin),
             indoors: self.at(Param::Indoors),
             leak: self.at(Param::Leak),
+            cave: self.at(Param::Cave),
         };
         let beds = (air, self.fleet.frame());
         let heard = self.rooms.frame(beds, sent + self.treads.sent(), place);
@@ -171,11 +135,9 @@ impl Mixer {
         })
     }
 
-    /// Reads the shared values, starts waiting cues and retunes every filter.
-    fn control(&mut self) {
-        for param in Param::ALL {
-            self.targets[param as usize] = self.shared.get(param);
-        }
+    /// Starts the cues that wait, but for the sounds of the world while the world stands still, and
+    /// turns every sound of the world that plays with the head of the listener.
+    fn hear(&mut self) {
         let still = self.targets[Param::World as usize] <= 0.0;
         while let Some((cue, spot)) = self.shared.pop() {
             if still && !cue.is_interface() {
@@ -185,6 +147,17 @@ impl Mixer {
             self.treads.hear(cue, &spot);
             self.cues.play(cue, &spot);
         }
+        let head = self.shared.head.load();
+        self.cues.turn(head);
+        self.treads.turn(head);
+    }
+
+    /// Reads the shared values, starts waiting cues and retunes every filter.
+    fn control(&mut self) {
+        for param in Param::ALL {
+            self.targets[param as usize] = self.shared.get(param);
+        }
+        self.hear();
         let dt = BLOCK as f32 / self.rate;
         let seed = self.shared.seed();
         let bed = if seed == TITLE_SEED { 1.0 } else { BED_MUSIC };

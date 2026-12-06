@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Swimming is heard. Each stroke splashes and swishes as the arms catch the water, once a swim cycle, harder and more often the faster you swim. Going into the water and coming out of it splashes, louder the faster you go: a fall from a height lands with a heavy splash, wading in with a light one. Other players' robots stroke and splash where they swim. With your head under the water the world is still heard muffled, as before.
+
 ### Fixed
 
 - Swimming in first person shows the view from the robot's own head. The camera stayed at the head height of a standing robot while the body lay along its stroke, so it sat behind and above a headless body and looked down onto its back and backpack. It now sits at the eyes of the swimming head: you see your arms reach and pull at the edge of the view, and the torso and backpack stay behind you. A robot swimming at the surface also rides a little higher, its head and eyes above the water.

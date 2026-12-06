@@ -48,6 +48,8 @@ mod tests_dive;
 #[cfg(test)]
 mod tests_drawn;
 #[cfg(test)]
+mod tests_dug;
+#[cfg(test)]
 mod tests_embed;
 #[cfg(test)]
 mod tests_fade;

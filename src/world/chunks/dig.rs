@@ -98,7 +98,9 @@ pub fn generate_mods(
 }
 
 /// Rebuilds the mesh and height collider of one loaded chunk overlapped by a new dig crater. A chunk
-/// on its way between two levels lands on its own at once.
+/// on its way between two levels lands on its own at once, and a rebuild at another level it still
+/// runs is dropped: built from the ground before the dig, it would draw that ground over the dug
+/// collider. The next refine starts it again from the dug ground.
 pub(super) fn remesh_dug_chunk(
     commands: &mut Commands,
     spawner: &mut Spawner,
@@ -115,6 +117,7 @@ pub(super) fn remesh_dug_chunk(
     let aabb = mesh.get_aabb();
     let handle = spawner.meshes.add(render_only(mesh));
     l.detail.blend = None;
+    l.detail.remesh = None;
     draw(commands, l.entity, (handle, aabb), None);
 }
 

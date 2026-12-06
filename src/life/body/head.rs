@@ -17,12 +17,15 @@ pub use self::kin::Kin;
 pub use self::mouth::{beaked, jawed};
 pub use self::shape::Nose;
 
+use std::f32::consts::FRAC_PI_2;
+
 use bevy::math::{Quat, Vec3};
 
 use self::mouth::{beak, frill, gland, jaw, sieve};
 use self::tune::{
-    BOXY, CROWN, EYE_RANGE, EYE_SHRINK, EYE_SPAN, EYE_WIDE, FACE_SIZE, HORNED, NASAL, NUB,
+    BOXY, BROW_AT, EYE_RANGE, EYE_SHRINK, EYE_SPAN, EYE_WIDE, FACE_SIZE, HORNED, NUB,
 };
+use super::fine::math::lerp;
 use super::fine::skull::Skull;
 use super::frame::{aim, frame};
 use super::make::Make;
@@ -30,16 +33,26 @@ use super::piece::piece;
 use super::{FeatureKind, PartKind, ShapeKind};
 use crate::life::Guild;
 
-/// The horn sets: width over the head width, length over the plain one, socket and direction in
-/// shares of the head: swept horns, a rising crest, a nasal horn, tusks, bull horns and a crown spire.
-const STYLES: [(f32, f32, [f32; 3], [f32; 3]); 6] = [
-    (0.22, 1.0, [0.32, 0.35, -0.15], [0.75, 0.75, -0.65]),
-    (0.22, 1.0, [0.28, 0.42, 0.05], [0.35, 0.85, 0.75]),
-    (0.26, 1.15, [0.0, 0.25, -0.38], [0.0, 0.95, -0.55]),
-    (0.22, 1.0, [0.32, -0.15, -0.35], [0.45, -0.2, -1.0]),
-    (0.24, 1.2, [0.36, 0.28, -0.10], [0.85, 0.55, -0.80]),
-    (0.20, 1.35, [0.0, 0.42, 0.05], [0.0, 0.90, 0.45]),
+/// The horn sets: width over the head width, length over the plain one, root and direction in the
+/// frame of the head, whose muzzle points to -Z. A root is a share along the skull and a turn around
+/// it from the right side, a quarter turn being the top: the nasal horn grows on the bridge of the
+/// snout, that share of the way from the nose to the eye, and every other horn on the cranium, that
+/// share of the way from the brow ridge to the back of the skull, and points up, out or back. Swept
+/// horns, a rising crest, a nasal horn, back-swept horns, bull horns and a crown spire.
+const STYLES: [(f32, f32, [f32; 2], [f32; 3]); 6] = [
+    (0.22, 1.0, [0.2, 1.0], [0.8, 0.75, 0.1]),
+    (0.22, 1.0, [0.3, 1.15], [0.35, 0.85, 0.75]),
+    (0.26, 1.15, [0.45, FRAC_PI_2], [0.0, 0.95, -0.55]),
+    (0.22, 1.0, [0.35, 0.9], [0.7, 0.2, 0.7]),
+    (0.24, 1.2, [0.2, 0.85], [0.9, 0.45, -0.25]),
+    (0.20, 1.35, [0.3, FRAC_PI_2], [0.0, 0.90, 0.45]),
 ];
+
+/// The style of the nasal horn, the only one that leans forward: a rhino carries it.
+const NOSE: usize = 2;
+
+/// The style a head that is no rhino's carries where its dice draw a nasal horn: a crown spire.
+const SPIRE: usize = 5;
 
 /// Adds a head of plain length `length` under `parent` at `socket`, hanging from level in the body
 /// frame as its kin carries it, with its eyes and mouth parts. Returns the index of the head.
@@ -127,29 +140,37 @@ fn mouth(m: &mut Make, head: u8, skull: &Skull) {
     }
 }
 
-/// Returns how far back in metres a horn drawn at the share `z` of the length of the head `head`,
-/// from its middle, is moved: a horn of the crown sits behind the eye, on the cranium, and a nasal
-/// horn or a tusk stays on the muzzle.
-fn crown(m: &Make, head: u8, z: f32) -> f32 {
-    let host = m.kit.body.parts[usize::from(head)];
-    let face = Face::read(host.taper, m.guild);
-    match z > NASAL {
-        true => (face.muzzle - CROWN).max(0.0) * host.size.z,
-        false => 0.0,
+/// Returns the share along the head of face `face` at which a horn of style `style` roots, `along`
+/// of the way from the nose to the eye for the nasal horn, else from the brow ridge to the back of
+/// the skull, above and behind the eyes.
+fn root(face: &Face, style: usize, along: f32) -> f32 {
+    match style {
+        NOSE => along * face.muzzle,
+        _ => lerp(face.muzzle + BROW_AT, 1.0, along),
     }
 }
 
-/// Adds horns, swept crests, bull horns, a nasal horn, tusks or a crown spire on `head`, sized for
-/// a head of extent `size`.
+/// Adds horns, swept crests, bull horns, back-swept horns, a crown spire or, on a rhino, a nasal horn
+/// on `head`, sized for a head of extent `size` and rooted on its skull.
 pub fn horns(m: &mut Make, head: u8, size: Vec3, scale: f32) {
-    let (w, long, at, dir) = STYLES[m.rng.below(6) as usize];
-    let single = at[0] == 0.0;
+    let drawn = m.rng.below(6) as usize;
+    let style = match drawn == NOSE && m.kin != Kin::Rhino {
+        true => SPIRE,
+        false => drawn,
+    };
+    let (w, long, [along, turn], dir) = STYLES[style];
+    let single = turn == FRAC_PI_2;
     let length = scale * size.y * m.t.append * m.vary(0.2) * long;
     if !m.kit.fits(if single { 1 } else { 2 }) {
         return;
     }
+    let skull = Skull::of(&m.kit.body.parts[usize::from(head)], m.guild);
+    let at = skull.at(root(&skull.face, style, along), turn);
+    let socket = match single {
+        true => Vec3::new(0.0, at.y, at.z),
+        false => at,
+    };
     let extent = Vec3::new(w * size.x, length, w * size.x);
-    let socket = Vec3::from_array(at) * size + Vec3::Z * crown(m, head, at[2]);
     let horn = piece(PartKind::Horn, ShapeKind::Spike, extent)
         .at(socket)
         .turned(aim(Vec3::from_array(dir)))

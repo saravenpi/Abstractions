@@ -458,7 +458,8 @@ fn through_air(in: ptr<function, PbrInput>, color: vec4<f32>, place: Place) -> v
 // standing in that light shows. Takes the fog off `in`, see `through_air`.
 fn lit_by_place(map: texture_2d<f32>, in: ptr<function, PbrInput>, lit: vec4<f32>) -> vec4<f32> {
     let place = place_from(map);
-    let relit = relit_here(map, *in, lit, 1.0);
+    let cloud = cloud_shade(map, place, (*in).world_position.xyz);
+    let relit = relit_under(*in, lit, place, cloud, 1.0);
     if (place.air.z <= 0.0) {
         return relit;
     }

@@ -11,8 +11,11 @@ use crate::world::globe::quadtree::{Changes, children};
 const SLACK: f64 = 0.1;
 
 /// Seconds a merge waits at most, whatever its children show: a detail chunk that leaves coarsens
-/// to the grid of its node first, a level or two of [`MORPH_SECONDS`] each after its rebuild.
-const LONGEST: f64 = 4.0;
+/// to the grid of its node first, a level or two of [`MORPH_SECONDS`] each after its rebuild, which
+/// goes first in the queue, see [`super::work::start_work`]. Longer, and the merges behind a fast
+/// focus keep the nodes the ground ahead needs (`tests_fly::fast`); shorter, and a fast turn low
+/// merges over a chunk still on a finer grid (`tests_dive`).
+const LONGEST: f64 = 2.5;
 
 impl Chunks {
     /// Returns true when the child `kid` of a merging node shows the shape of its parent whole:

@@ -10,6 +10,7 @@ use super::near::Around;
 use super::plan::Loaded;
 use super::spawn::Spawner;
 use crate::world::globe::ChunkId;
+use crate::world::globe::quadtree::parent;
 use crate::world::mesh::{Rings, leaf_coord};
 
 /// Returns what chunk `l` at `rank` rings should rebuild now, if anything: its terrain when
@@ -30,24 +31,27 @@ fn stale(l: &Loaded, rank: i32, (rings, cover): (&Rings, i32), calm: bool) -> Op
 /// Starts rebuilds for chunks whose wanted level changed or whose ground cover is missing,
 /// nearest to the line of flight first, while `room` allows. A focus that flies fast only
 /// coarsens: finer terrain and ground cover would not show, but a finer chunk that leaves the
-/// lane must reach the grid of its node before it goes, or the ground would jump: it is
-/// ranked out of every ring.
+/// lane must reach the grid of its node before it goes, or the ground would jump. So must a chunk
+/// whose node waits to merge into its parent, one of `held`, whatever ring it is in. Both are
+/// ranked out of every ring and rebuilt first: a merge waits for them.
 pub fn start_work(
     loaded: &mut HashMap<ChunkId, Loaded>,
     around: &Around,
     spawner: &Spawner,
     room: usize,
+    held: &HashMap<ChunkId, (f64, f64)>,
 ) {
     let calm = around.pace.covers();
     let want = (&spawner.rings(), spawner.reach().cover());
     let mut todo: Vec<(i32, ChunkId, Work)> = loaded
         .iter()
         .filter_map(|(id, l)| {
-            let rank = [i32::MAX, around.rank(*id)][usize::from(around.keeps(*id))];
+            let merging = parent(*id).is_some_and(|up| held.contains_key(&up));
+            let rank = [i32::MAX, around.rank(*id)][usize::from(around.keeps(*id) && !merging)];
             stale(l, rank, want, calm).map(|work| (rank, *id, work))
         })
         .collect();
-    todo.sort_by_key(|(rank, ..)| *rank);
+    todo.sort_by_key(|(rank, ..)| (*rank != i32::MAX, *rank));
     let mods = spawner_mods(spawner);
     let pool = AsyncComputeTaskPool::get();
     for (_, id, work) in todo.into_iter().take(room) {

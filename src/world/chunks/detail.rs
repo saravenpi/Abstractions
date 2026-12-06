@@ -144,5 +144,6 @@ pub fn refine(
         }
         busy += usize::from(l.detail.busy());
     }
-    start_work(loaded, &around, &spawner, MAX_REMESH.saturating_sub(busy));
+    let room = MAX_REMESH.saturating_sub(busy);
+    start_work(loaded, &around, &spawner, room, &nodes.held);
 }

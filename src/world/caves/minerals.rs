@@ -48,6 +48,8 @@ pub struct Site {
     pub depth: f32,
     /// Where the foot of its node stands, seated on the rock so no spire hangs in the air.
     pub foot: Vec3,
+    /// Its number in the cave, which names its node in the quarry ledger.
+    pub idx: usize,
 }
 
 /// One quarryable underground mineral boulder or crystal node inside a cave.
@@ -81,10 +83,10 @@ pub struct NodeBuilt {
 /// Builds the mineral nodes of `plan` at `sites`, seated on its rock: bigger the deeper they grow.
 /// Pure: it runs in the building task.
 pub fn build_nodes(plan: &CavePlan, sites: Vec<Site>) -> Vec<NodeBuilt> {
-    let sites = sites.into_iter().enumerate();
     sites
-        .map(|(idx, site)| {
-            let id = seat::id_of(plan, idx);
+        .into_iter()
+        .map(|site| {
+            let id = seat::id_of(plan, site.idx);
             let mesh = build_node_mesh(site.mineral, id.0);
             NodeBuilt {
                 id,
@@ -201,22 +203,27 @@ pub fn sites(
     let deepest = lowest.map_or(0.0, |p| ores.depth(p));
     found.sort_by(|a, b| b.0.total_cmp(&a.0));
     let want = count(plan, found.len() / (RING_SIDES - 3), deepest);
-    let mut out: Vec<Site> = Vec::with_capacity(want);
+    let (mut taken, mut out) = (Vec::with_capacity(want), Vec::with_capacity(want));
     let rock = Faces::from_buf(buf);
-    for (_, pos, inward) in found {
-        if out.len() >= want {
+    for (_, pos, inward, window) in found {
+        if taken.len() >= want {
             break;
         }
-        if out.iter().all(|site| site.pos.distance(pos) >= SPACING) {
+        if taken.iter().all(|at: &Vec3| at.distance(pos) >= SPACING) {
             let (mineral, depth) = (ores.mineral(pos), ores.depth(pos));
+            let (idx, foot) = (taken.len(), pos);
             let site = Site {
                 pos,
                 inward,
                 mineral,
                 depth,
-                foot: pos,
+                foot,
+                idx,
             };
-            out.extend(seat::seated(&rock, plan, out.len(), site));
+            taken.push(pos);
+            if !window {
+                out.extend(seat::seated(&rock, plan, site));
+            }
         }
     }
     out

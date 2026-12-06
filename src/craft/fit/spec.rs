@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use super::budget::radiated;
 use super::point::Mount;
 use super::tune::{
-    BAY_CARGO, BAY_MASS, EMISSIVITY, FACES, HOT_RADIATOR, PUMP, RADIATOR, RADIATOR_PLANT,
+    BAY_CARGO, BAY_MASS, COLLECTOR_DRAW, COLLECTOR_MASS, EMISSIVITY, FACES, HOT_RADIATOR,
+    LASER_DRAW, LASER_EFFICIENCY, LASER_MASS, PUMP, RADIATOR, RADIATOR_PLANT,
 };
 use crate::craft::matter::{Material, Mineral};
 
@@ -19,6 +20,10 @@ pub enum Fitting {
     Radiator,
     /// A tungsten radiator at 1,000 K: sixteen times the light of each square metre at 500 K.
     HotRadiator,
+    /// A mining laser: spalls rock where it points, and heats the ship while it fires.
+    MiningLaser,
+    /// A collector: draws the loose heaps near the ship into its hold.
+    Collector,
 }
 
 /// What one fitting spends and gives, at full use.
@@ -58,9 +63,28 @@ fn radiator((area, temperature, areal): (f32, f32, f32)) -> Spec {
     }
 }
 
+/// Returns the spec of a machine of `mass` kilograms that draws `draw` watts and turns the share
+/// `waste` of them into heat on board, on any mount.
+fn machine(mass: f32, draw: f32, waste: f32) -> Spec {
+    Spec {
+        mass,
+        power: draw,
+        heat: draw * waste,
+        shed: 0.0,
+        cargo: 0,
+        mounts: ANY,
+    }
+}
+
 impl Fitting {
     /// Every fitting, in the order the workshop lists them.
-    pub const ALL: [Fitting; 3] = [Fitting::CargoBay, Fitting::Radiator, Fitting::HotRadiator];
+    pub const ALL: [Fitting; 5] = [
+        Fitting::CargoBay,
+        Fitting::Radiator,
+        Fitting::HotRadiator,
+        Fitting::MiningLaser,
+        Fitting::Collector,
+    ];
 
     /// Returns what the fitting spends and gives.
     pub fn spec(self) -> Spec {
@@ -75,7 +99,15 @@ impl Fitting {
             },
             Fitting::Radiator => radiator(RADIATOR),
             Fitting::HotRadiator => radiator(HOT_RADIATOR),
+            Fitting::MiningLaser => machine(LASER_MASS, LASER_DRAW, 1.0 - LASER_EFFICIENCY),
+            Fitting::Collector => machine(COLLECTOR_MASS, COLLECTOR_DRAW, 1.0),
         }
+    }
+
+    /// Returns true for a fitting that runs only while the pilot fires it: its power and its heat
+    /// count only then.
+    pub fn fired(self) -> bool {
+        self == Fitting::MiningLaser
     }
 
     /// Returns true when the fitting goes on a mount of kind `mount` and that mount bears it.
@@ -90,6 +122,8 @@ impl Fitting {
             Fitting::CargoBay => "cargo bay",
             Fitting::Radiator => "radiator",
             Fitting::HotRadiator => "hot radiator",
+            Fitting::MiningLaser => "mining laser",
+            Fitting::Collector => "collector",
         }
     }
 
@@ -102,7 +136,10 @@ impl Fitting {
     pub fn material(self) -> Material {
         match self {
             Fitting::HotRadiator => Mineral::Wolframite.material(),
-            Fitting::CargoBay | Fitting::Radiator => Mineral::Ironstone.material(),
+            Fitting::MiningLaser => Mineral::Corundum.material(),
+            Fitting::CargoBay | Fitting::Radiator | Fitting::Collector => {
+                Mineral::Ironstone.material()
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
 //! Workshop recipes of the ship fittings: a cargo bay of ironstone plate, and radiators whose
 //! heat pipes are copper. A hot radiator glows at 1,000 K, so its fins are tungsten from
-//! wolframite. What each one spends is shown before it is made, see `craft::fit`.
+//! wolframite. The mining laser focuses through a corundum window, sapphire, which bears its heat;
+//! the collector is an ironstone boom with a copper winch. What each one spends is shown before
+//! it is made, see `craft::fit`.
 
 use super::catalog::{Blueprint, BlueprintOutput, Category, Ingredient};
 use super::catalog_arms::ore;
@@ -46,5 +48,21 @@ pub(super) const FITS: &[Blueprint] = &[
         "Tungsten fins at 1,000 K shed sixteen times the heat of each square metre at 500 K.",
         &[ore(Mineral::Wolframite, 16), ore(Mineral::Copper, 8)],
         Fitting::HotRadiator,
+    ),
+    fitting(
+        ("fit_mining_laser", "Mining Laser"),
+        "Spalls rock where it points, fast up close, less far off. Heats the ship while it fires.",
+        &[
+            ore(Mineral::Corundum, 4),
+            ore(Mineral::Copper, 16),
+            ore(Mineral::Quartz, 8),
+        ],
+        Fitting::MiningLaser,
+    ),
+    fitting(
+        ("fit_collector", "Collector"),
+        "Draws loose heaps within 30 m of the ship into its hold, as far as the hold has room.",
+        &[ore(Mineral::Ironstone, 16), ore(Mineral::Copper, 6)],
+        Fitting::Collector,
     ),
 ];

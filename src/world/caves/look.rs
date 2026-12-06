@@ -28,8 +28,10 @@ fn positions(mesh: &Mesh) -> Vec<Vec3> {
 /// by its area.
 pub fn smooth_normals(corners: &[Vec3]) -> Vec<[f32; 3]> {
     let faces: Vec<Vec3> = corners
-        .chunks_exact(3)
-        .map(|t| (t[1] - t[0]).cross(t[2] - t[0]))
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .map(|[a, b, c]| (*b - *a).cross(*c - *a))
         .collect();
     let mut meet: HashMap<[u32; 3], Vec<usize>> = HashMap::new();
     for (k, p) in corners.iter().enumerate() {

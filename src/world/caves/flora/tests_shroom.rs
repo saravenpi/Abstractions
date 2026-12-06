@@ -1,7 +1,6 @@
 //! Tests of the giant fungi of a cave: a cap lathed wider than its stem with gills under it, clusters that
 //! differ from one foot to the next, and a collider where the fungus is drawn.
 
-use avian3d::prelude::*;
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 

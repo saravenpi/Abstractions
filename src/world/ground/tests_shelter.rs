@@ -45,7 +45,7 @@ fn the_shelter_is_lit_before_the_clamp() {
     let ground = include_str!("../ground.wesl");
     for line in [
         "let walls = walled(in, place, here, at.x, up, open);",
-        "let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion + walls) * sky_response(in);",
+        "let sky = (around * seen - place.eye_sky.rgb * in.diffuse_occlusion + walls) * (sky_response(in) * place.shelter.x);",
         "return vec4<f32>(max(lit.rgb + (sun + sky) * view.exposure, vec3<f32>(0.0)), lit.a);",
     ] {
         assert!(daylight.contains(line), "{line}");

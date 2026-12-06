@@ -63,8 +63,11 @@ fn world() -> World {
     }
 }
 
-/// Returns the body of a ground grazer of `mass` kilograms on four legs.
-pub fn grown(mass: f32) -> Body {
+/// The plan and archetype of the grazer of the matrix, on four legs.
+pub const GRAZER: (Plan, u8) = (Plan::Skeletal, 0);
+
+/// Returns the body of a ground grazer of `form`, its plan and archetype, and `mass` kilograms.
+pub fn grown(form: (Plan, u8), mass: f32) -> Body {
     let role = Role {
         guild: Guild::Grazer,
         habitat: Habitat::Ground,
@@ -84,13 +87,19 @@ pub fn grown(mass: f32) -> Body {
         speed: 3.0,
         range: 200.0,
     };
-    build((1, SEED), (Plan::Skeletal, 0), &role, &history, &world())
+    build((1, SEED), form, &role, &history, &world())
 }
 
 /// Returns the grazer of `mass` kilograms standing broadside on the ground of the robot, its near
 /// side `gap` metres ahead of the robot's centre.
 pub fn animal(mass: f32, gap: f32) -> Animal {
-    let parts = posed(&grown(mass));
+    placed(&grown(GRAZER, mass), gap)
+}
+
+/// Returns `body` standing broadside on the ground of the robot, its near side `gap` metres ahead of
+/// the robot's centre.
+pub fn placed(body: &Body, gap: f32) -> Animal {
+    let parts = posed(body);
     let near = Animal {
         parts: parts
             .iter()

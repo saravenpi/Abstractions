@@ -29,6 +29,11 @@ const SIDE_STEP: f32 = 0.35;
 /// way in stays walkable. Elsewhere it turns a quarter turn, down to the throat.
 const BACK_TURN: f32 = 0.44;
 
+/// Radians the lip turns down at the front of the hole, the brow over the way in: a quarter turn
+/// there hung the brow 1.7 m under the rim and into the head room of the way in, so it turns as the
+/// old throat did and the band slopes down from it to the roof of the tunnel.
+const FRONT_TURN: f32 = 0.5;
+
 /// Returns the share of bare rock the ground at chart position `at` takes around the mouth of
 /// `portal`: all of it out to the cells its hole cuts, none past [`LIP_BLEND`] metres further, eased
 /// between with a smoothstep, so the grass gives way to the rock of the lip with no edge.
@@ -86,16 +91,17 @@ fn rims(rim: &Rim, forward: Vec2, reach: f32) -> ([f32; RING_SIDES], [f32; RING_
 
 /// Returns ring `k` of the [`LIP_RINGS`] of the lip of a mouth under `rim`, the way in `forward`, no
 /// further than `reach`: on a fillet of radius [`LIP_FILLET`] from [`INSET`] inside and [`DROP`] under
-/// the rim, turning down a quarter turn by the last ring, the throat, and only [`BACK_TURN`] at the
-/// back. It turns as the rings of the tunnel do: from the right of the way in, over the brow ahead,
-/// to the left and the back, where the ramp starts.
+/// the rim, turning down a quarter turn by the last ring at the sides, only [`BACK_TURN`] at the
+/// back and [`FRONT_TURN`] at the front. It turns as the rings of the tunnel do: from the right of
+/// the way in, over the brow ahead, to the left and the back, where the ramp starts.
 pub fn lip(rim: &Rim, forward: Vec2, reach: f32, k: usize) -> Ring {
     let (near, low) = rims(rim, forward, reach);
     let u = k as f32 / LIP_RINGS as f32;
     std::array::from_fn(|s| {
         let theta = TAU * s as f32 / RING_SIDES as f32;
-        let back = (-theta.sin()).max(0.0);
-        let turn = u * (FRAC_PI_2 + (BACK_TURN - FRAC_PI_2) * back);
+        let (back, front) = ((-theta.sin()).max(0.0), theta.sin().max(0.0));
+        let ends = (BACK_TURN - FRAC_PI_2) * back + (FRONT_TURN - FRAC_PI_2) * front;
+        let turn = u * (FRAC_PI_2 + ends);
         let inward = INSET + LIP_FILLET * turn.sin();
         let down = DROP + LIP_FILLET * (1.0 - turn.cos());
         let flat =

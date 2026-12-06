@@ -6,6 +6,7 @@
 
 use std::collections::HashMap;
 
+use avian3d::prelude::ColliderDisabled;
 use bevy::prelude::*;
 
 use super::seat::Cabins;
@@ -15,6 +16,7 @@ use crate::gear::Wake;
 use crate::net::state::Remote;
 use crate::net::state::robot::blend;
 use crate::net::state::track::{Remotes, Track};
+use crate::player::puppet_body;
 use crate::screens::Screen;
 use crate::sim::PlayerId;
 use crate::space::Placed;
@@ -29,6 +31,7 @@ type Puppets<'w, 's> = Query<
         &'static mut AvatarPose,
         &'static mut Visibility,
         Option<&'static ChildOf>,
+        Has<ColliderDisabled>,
     ),
     With<Remote>,
 >;
@@ -40,7 +43,7 @@ type Ride = (Option<Entity>, bool, Seat);
 /// What spawning a robot puppet needs.
 type Spawner<'w, 's> = (Commands<'w, 's>, Stock<'w>, Res<'w, avatar::Looks>);
 
-/// Spawns the puppet of a robot at `placed` and returns it.
+/// Spawns the puppet of a robot at `placed`, solid as a robot standing there, and returns it.
 fn spawn((commands, stock, looks): &mut Spawner, eye: &Eye, placed: Placed) -> Entity {
     let root = avatar::puppet(commands, stock, looks, None);
     let (at, _) = seen(eye, &placed);
@@ -48,7 +51,7 @@ fn spawn((commands, stock, looks): &mut Spawner, eye: &Eye, placed: Placed) -> E
     let wake = (Marked::default(), Wake::default());
     commands
         .entity(root)
-        .insert((Name::new("Remote robot"), marks, wake));
+        .insert((Name::new("Remote robot"), marks, wake, puppet_body()));
     root
 }
 
@@ -76,6 +79,20 @@ fn stand(
     }
 }
 
+/// Makes the robot `entity` solid when it stands, and lets everything through it while it is
+/// `seated`: its ship is the solid there. `loose` tells whether it lets everything through now.
+fn firm(commands: &mut Commands, entity: Entity, loose: bool, seated: bool) {
+    match (loose, seated) {
+        (false, true) => {
+            commands.entity(entity).insert(ColliderDisabled);
+        }
+        (true, false) => {
+            commands.entity(entity).remove::<ColliderDisabled>();
+        }
+        _ => {}
+    }
+}
+
 /// Draws one robot of `track`, which may sit in the ship of `ride`.
 fn draw(
     (spawner, puppets, cabins): (&mut Spawner, &mut Puppets, &mut Cabins),
@@ -91,12 +108,13 @@ fn draw(
         track.puppet = Some(spawn(spawner, eye, placed));
         return;
     };
-    let Ok((at, mut pose, mut shown, parent)) = puppets.get_mut(entity) else {
+    let Ok((at, mut pose, mut shown, parent, loose)) = puppets.get_mut(entity) else {
         track.puppet = None;
         return;
     };
     *pose = blend(&view, &mut track.stride);
     let seated = pose.mode == Mode::Seated;
+    firm(&mut spawner.0, entity, loose, seated);
     let parent = parent.map(ChildOf::parent);
     let anchor = hull
         .filter(|_| seated)

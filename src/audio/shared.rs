@@ -141,7 +141,7 @@ pub struct Shared {
     /// What every ship in earshot sounds like.
     pub hulls: Deck,
     /// The turn of the head of the listener.
-    pub head: Head,
+    pub turn: Head,
 }
 
 impl Default for Shared {
@@ -155,7 +155,7 @@ impl Default for Shared {
             head: AtomicUsize::new(0),
             tail: AtomicUsize::new(0),
             hulls: Deck::default(),
-            head: Head::default(),
+            turn: Head::default(),
         };
         shared.publish(&AudioScene::default(), &Volumes::default());
         shared.publish_body(1.0, false);

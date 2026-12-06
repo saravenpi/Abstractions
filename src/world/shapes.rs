@@ -73,7 +73,7 @@ impl FlatMesh {
         for (corners, (uvs, marks)) in tris.zip(looks) {
             let [a, b, c] = corners.map(|p| map(Vec3::from(p)));
             let normal = (b - a).cross(c - a).normalize_or_zero();
-            self.positions.extend([a, b, c].map(Vec3::to_array));
+            self.positions.extend([a, b, c].map(|p| p.to_array()));
             self.normals.extend([normal.to_array(); 3]);
             self.uvs.extend_from_slice(uvs);
             self.stone.extend_from_slice(marks);

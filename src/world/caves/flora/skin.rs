@@ -115,7 +115,7 @@ impl Skin {
     /// the seam of each closed sheet.
     fn normals(&self) -> Vec<[f32; 3]> {
         let mut sums = vec![Vec3::ZERO; self.positions.len()];
-        for face in self.indices.chunks_exact(3) {
+        for face in self.indices.as_chunks::<3>().0 {
             let [a, b, c] = [0, 1, 2].map(|k| Vec3::from(self.positions[face[k] as usize]));
             let n = (b - a).cross(c - a);
             for k in face {

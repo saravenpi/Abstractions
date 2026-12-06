@@ -116,6 +116,15 @@ fn fit(
     }
 }
 
+/// What `bulk_up` reads of each animal: its entity, body, current bulk, death and coat.
+type Kept = (
+    Entity,
+    &'static Beast,
+    Option<&'static Bulk>,
+    Has<Dead>,
+    Option<Ref<'static, Clad>>,
+);
+
 /// Gives the drawn living animals within [`BULK_NEAR`] plus their body length of the robot their
 /// collision shapes: one per part, shaped as drawn, for giants and bosses, a torso capsule for
 /// smaller fauna.
@@ -123,7 +132,7 @@ pub fn bulk_up(
     mut commands: Commands,
     (terrain, anchor): (Res<Terrain>, Res<Anchor>),
     robot: Query<&Transform, (With<Player>, Without<Shape>)>,
-    beasts: Query<(Entity, &Beast, Option<&Bulk>, Has<Dead>, Option<Ref<Clad>>)>,
+    beasts: Query<Kept>,
     (mut shapes, mut hulls): (Shapes, Hulls),
 ) {
     let (Some(life), Ok(robot)) = (terrain.globe().life(), robot.single()) else {

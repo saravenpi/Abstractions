@@ -147,7 +147,7 @@ impl Mixer {
             self.treads.hear(cue, &spot);
             self.cues.play(cue, &spot);
         }
-        let head = self.shared.head.load();
+        let head = self.shared.turn.load();
         self.cues.turn(head);
         self.treads.turn(head);
     }

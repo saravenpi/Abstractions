@@ -42,7 +42,9 @@ pub use look::{
 };
 pub use season::season_map;
 pub use solid::{Solid, SolidGround};
-pub use stone::{ATTRIBUTE_STONE, ATTRIBUTE_STONE_AT, Facets, NodeMaterial, StonesUniform, stoned};
+#[cfg(test)]
+pub use stone::ATTRIBUTE_STONE_AT;
+pub use stone::{ATTRIBUTE_STONE, Facets, NodeMaterial, StonesUniform, stoned};
 
 /// Texel of the light texture that holds the wind gusts over the turf, after the open sea: how far the gusts
 /// have drifted along the two chart axes in metres, wrapped to the period of the turf, and how strong they

@@ -26,7 +26,7 @@ fn faces(mesh: &Mesh) -> (Vec<Vec3>, Vec<[usize; 3]>) {
         panic!("no indices");
     };
     let corners = found.iter().copied().map(Vec3::from).collect();
-    let tris = indices.chunks_exact(3);
+    let tris = indices.as_chunks::<3>().0.iter();
     (
         corners,
         tris.map(|t| [0, 1, 2].map(|k| t[k] as usize)).collect(),

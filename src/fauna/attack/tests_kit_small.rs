@@ -68,6 +68,7 @@ fn a_trip_and_a_leap_lay_the_robot_down() {
         local: Vec3::new(0.0, 0.9, -1.0),
         render: Vec3::new(0.0, 0.9, -1.0),
         up: Vec3::Y,
+        look: Vec3::Z,
         away: Vec3::NEG_Z,
     };
     for mv in [Move::Sweep, Move::Spin, Move::Leap] {

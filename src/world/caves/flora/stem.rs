@@ -41,6 +41,9 @@ fn ring(axis: &Axis, (r, h): (f32, f32), along: f32, torn: &dyn Fn(f32) -> f32) 
         .collect()
 }
 
+/// How far a ring of the skirt tears down at a share of its turn, in metres.
+type Tear<'a> = &'a dyn Fn(f32) -> f32;
+
 /// Adds the ring of `shroom` to `skin` in `paint`: a skirt from its torn edge up and in to the stem.
 fn skirt(skin: &mut Skin, shroom: &Shroom, paint: Paint) {
     let axis = frame(shroom, SKIRT.0);
@@ -49,7 +52,7 @@ fn skirt(skin: &mut Skin, shroom: &Shroom, paint: Paint) {
     let seed = (shroom.seed % 1000) as f32;
     let torn = move |share: f32| -0.012 * cap * (1.0 + (share * 37.0 + seed).sin());
     let flat = |_: f32| 0.0_f32;
-    let shape: [(f32, f32, &dyn Fn(f32) -> f32); 3] = [
+    let shape: [(f32, f32, Tear); 3] = [
         (edge, -0.07, &torn),
         ((edge + r) * 0.5, -0.025, &flat),
         (r * 0.98, 0.0, &flat),

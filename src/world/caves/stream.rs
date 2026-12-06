@@ -4,7 +4,6 @@
 
 use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
-use bevy::light::NotShadowCaster;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
@@ -12,7 +11,7 @@ use super::build::{Built, start, take_ready};
 use super::flesh::FleshMaterial;
 use super::plan::{CavePortal, portals_near};
 use super::tune::{RESCAN_M, SPAWNS_PER_FRAME};
-use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, fungi, lights, minerals, props};
+use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, fungi, lights, minerals};
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::sim::PlayerId;

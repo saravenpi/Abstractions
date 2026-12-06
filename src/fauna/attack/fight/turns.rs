@@ -147,7 +147,8 @@ fn shape(seat: &mut Seat) {
         .zip(stand.first)
         .map(|(s, first)| bend(seat.from, first, seat.at, s.bend));
     if stand.turn || !seat.engaged {
-        (stand.hold, stand.side) = (0.0, closing(seat));
+        let side = closing(seat);
+        (seat.stand.hold, seat.stand.side) = (0.0, side);
         return;
     }
     let back = if stand.rest > 0.0 && seat.room.out {

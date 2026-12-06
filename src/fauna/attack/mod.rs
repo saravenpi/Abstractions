@@ -50,6 +50,7 @@ mod gesture;
 mod harm;
 mod hold;
 mod kinds;
+mod knock;
 mod land;
 mod limbs;
 mod poised;
@@ -99,6 +100,8 @@ mod tests_fit;
 mod tests_flinch;
 #[cfg(test)]
 mod tests_harm;
+#[cfg(test)]
+mod tests_knock;
 #[cfg(test)]
 mod tests_limbs;
 #[cfg(test)]

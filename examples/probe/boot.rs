@@ -1,6 +1,8 @@
 //! The title screen, the loading screen and the first frames of a new world.
 
+use abstractions::render::{Compiling, FRESH_FRAMES, Warmed};
 use abstractions::settings::InterfaceSize;
+use abstractions::world::{Calm, WorldReady};
 
 use super::*;
 
@@ -74,19 +76,60 @@ pub fn loading(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     }
 }
 
-/// The boot screen, until it lifts.
-pub fn boot(world: &mut World, _: &mut Notes, frame: u32) -> Act {
+/// Frames the boot stage waits for the world to show before it gives up: past the game's own
+/// hard end of the boot screen, 120 s at the walking pace of 30 frames a second.
+const LIFT_LIMIT: u32 = 3700;
+
+/// Returns the first part of the game's readiness test still waited for, or nothing once the
+/// world may show: the world built, the ground settled, the light prepared. A part whose
+/// resource is missing holds, as in the game.
+fn waiting(world: &World) -> Option<&'static str> {
+    let built = world
+        .get_resource::<WorldReady>()
+        .is_none_or(|ready| ready.0);
+    let calm = world.get_resource::<Calm>().is_none_or(|calm| calm.0);
+    let warmed = world
+        .get_resource::<Warmed>()
+        .is_none_or(|warmed| warmed.done);
+    let compiled = world
+        .get_resource::<Compiling>()
+        .is_none_or(|compiling| compiling.count() == 0);
+    [
+        (built, "world"),
+        (calm, "ground"),
+        (warmed && compiled, "light"),
+    ]
+    .into_iter()
+    .find(|(held, _)| !held)
+    .map(|(_, part)| part)
+}
+
+/// The boot screen, until it has covered the world and lifted with the world ready: the screen
+/// went `Hidden` then `Idle`, and every part of the readiness test held for the frames the
+/// ground meshes need to reach the screen.
+pub fn boot(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let warm = *world.resource::<State<WarmUp>>().get();
     if std::env::var("SMOKE_FLASH").is_ok() && frame.is_multiple_of(3) {
         shot(world, &format!("f-boot-{frame:03}"));
     }
+    if frame == 1 {
+        (notes.covered, notes.held) = (false, 0);
+    }
+    notes.covered |= warm == WarmUp::Hidden;
+    let waits = waiting(world);
+    notes.held = if waits.is_none() { notes.held + 1 } else { 0 };
+    let shown = notes.covered && notes.held >= u32::from(FRESH_FRAMES);
     match (warm, frame) {
         (WarmUp::Hidden, 30) => {
             shot(world, "02-boot");
             Act::Wait
         }
-        (WarmUp::Idle, f) if f > 40 => Act::Next,
-        (_, f) if f > 3000 => Act::Fail("the boot screen never lifted".into()),
+        (WarmUp::Idle, _) if shown => Act::Next,
+        (_, f) if f > LIFT_LIMIT => Act::Fail(format!(
+            "the boot screen never lifted on a ready world: covered {}, {warm:?}, waiting for {}",
+            notes.covered,
+            waits.unwrap_or("nothing")
+        )),
         _ => Act::Wait,
     }
 }

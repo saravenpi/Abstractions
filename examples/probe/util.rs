@@ -1,6 +1,16 @@
 //! Helpers shared by every stage: screenshots, pacing, keys, ground and the player pose.
 
+use bevy::ecs::system::NonSendMarker;
+use bevy::window::WindowLevel;
+use bevy::winit::WINIT_WINDOWS;
+
 use super::*;
+
+/// Frames at the start of the run over which the probe brings its window to the front.
+const RAISE_FRAMES: u32 = 90;
+
+/// Frames between two requests to bring the window to the front.
+const RAISE_EVERY: u32 = 30;
 
 /// Saves a screenshot of the window.
 pub fn shot(world: &mut World, name: &str) {
@@ -92,5 +102,27 @@ pub fn hygiene(world: &mut World, label: &str) {
         info!(
             "SMOKE hygiene {label}: {all} mesh entities, {shown} in view, {triangles} triangles in view, {lights} lights in view"
         );
+    }
+}
+
+/// Keeps the window above every other one and brings it to the front on its first frame and every
+/// [`RAISE_EVERY`] frames up to [`RAISE_FRAMES`]: macOS stops presenting the frames of a window
+/// that other windows cover, and every screenshot then shows an old frame.
+pub fn raise(
+    _main_thread: NonSendMarker,
+    mut windows: Query<(Entity, &mut Window), With<PrimaryWindow>>,
+    mut frames: Local<u32>,
+) {
+    *frames += 1;
+    if *frames > RAISE_FRAMES || (*frames > 1 && !frames.is_multiple_of(RAISE_EVERY)) {
+        return;
+    }
+    for (entity, mut window) in &mut windows {
+        window.window_level = WindowLevel::AlwaysOnTop;
+        WINIT_WINDOWS.with_borrow(|all| {
+            if let Some(winit) = all.get_window(entity) {
+                winit.focus_window();
+            }
+        });
     }
 }

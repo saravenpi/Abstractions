@@ -57,7 +57,7 @@ pub use self::node::{cells_of, fill_node, node_cells, node_frame};
 pub use self::parent::parent_reach;
 pub use self::patch::Patch;
 pub use self::rings::Rings;
-pub use self::smooth::warm_samples;
+pub use self::smooth::{SmoothMesh, TERRAIN, Vertex, warm_samples};
 pub use self::span::{Span, leaf_coord, leaf_node};
 pub use self::toward::morph_toward;
 use super::{CHUNK_SIZE, Terrain};

@@ -26,6 +26,7 @@ mod region;
 mod rig;
 mod save;
 mod sdf;
+mod sky;
 mod sprout;
 mod store;
 pub mod tune;
@@ -42,6 +43,8 @@ mod tests_crystal;
 #[cfg(test)]
 mod tests_cut;
 #[cfg(test)]
+mod tests_drawn;
+#[cfg(test)]
 mod tests_floor;
 #[cfg(test)]
 mod tests_import;
@@ -55,6 +58,8 @@ mod tests_region;
 mod tests_save;
 #[cfg(test)]
 mod tests_seam;
+#[cfg(test)]
+mod tests_sky;
 #[cfg(test)]
 mod tests_top;
 

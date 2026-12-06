@@ -108,7 +108,13 @@ impl Base {
     pub fn colour(&self, stuff: u8, (x, z): (f32, f32), vein: Option<([f32; 3], f32)>) -> [f32; 2] {
         match vein.filter(|_| stuff != matter::TOP) {
             Some((tone, share)) => self.paint.veined(stuff, tone, share),
-            None => self.paint.of(stuff, x * CELL / STEP, z * CELL / STEP),
+            None => self.paint.of(stuff, x * CELL / STEP, z * CELL / STEP).0,
         }
+    }
+
+    /// Returns the shares of ground material a vertex of material `stuff` at `(x, z)` cells is drawn with:
+    /// on the top those of the land there, which the terrain around draws, else those of soil or stone.
+    pub fn strata(&self, stuff: u8, (x, z): (f32, f32)) -> [f32; 4] {
+        self.paint.of(stuff, x * CELL / STEP, z * CELL / STEP).1
     }
 }

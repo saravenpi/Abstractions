@@ -112,7 +112,13 @@ pub fn posed(
 ) -> Layer {
     let path = path(strike, held);
     let timing = timed(strike, held).braked(strike.result);
-    let bend = Bend::of(strike.aim, still(pose));
+    let still = still(pose);
+    let stooped = Bend::of(strike.aim, still);
+    let body = Layer::default().bodied((strike, held), (&stooped, &timing), (before, dt));
+    let hips = stand(Pose::default(), &body, 1.0);
+    let bend = strike
+        .aim
+        .map_or(stooped, |aim| Bend::seen(aim, still, &hips, &path.meet()));
     let (engage, _) = phase(strike.act, &timing);
     let key = bend.turn(&key(strike.act, &path, &timing, strike.dir), engage);
     let key = key.toward(&raised(), before.raise * (1.0 - engage));

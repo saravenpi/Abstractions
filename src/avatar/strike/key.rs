@@ -19,6 +19,19 @@ pub struct Key {
 }
 
 impl Key {
+    /// Returns the point of the line of the tool of this key, from the grip along its axis, that
+    /// lies `metres` from `from`: where a blade held so first reaches that far, or the point of the
+    /// line nearest that far when it never does.
+    pub fn along(&self, from: Vec3, metres: f32) -> Vec3 {
+        let out = self.grip - from;
+        let b = out.dot(self.axis);
+        let t = -b
+            + (b * b - out.length_squared() + metres * metres)
+                .max(0.0)
+                .sqrt();
+        self.grip + self.axis * t.max(0.0)
+    }
+
     /// Returns the key `k` of the way from this one to `other`, 0 to 1, eased in and out.
     pub fn toward(&self, other: &Key, k: f32) -> Key {
         let k = k.clamp(0.0, 1.0);

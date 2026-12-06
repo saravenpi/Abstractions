@@ -17,7 +17,7 @@ use super::super::sense::Parts;
 use super::super::solid::Land;
 use super::bend::{pivot, reach, shoulder};
 use super::body::still;
-use super::tune::{AIM_PAD, AIM_SIGHT, GROUND_CLEAR};
+use super::tune::{AIM_PAD, AIM_SIGHT, GROUND_CLEAR, SURE};
 use crate::combat::{Capsule, nearest};
 use crate::fauna::Live;
 use crate::render::GameCamera;
@@ -158,13 +158,16 @@ fn aimed(
 }
 
 /// Returns where a blow that reaches `reach` metres from the shoulder aims for an animal at `at`,
-/// both in the frame of the body, and whether it gets there: the shoulder is that of the body
-/// stooped toward the animal, its legs carrying `still` of the stoop, and an animal out of reach is
-/// aimed at as far as the blow goes toward it.
+/// both in the frame of the body, and whether it surely gets there, within [`SURE`] of the reach:
+/// the shoulder is that of the body stooped toward the animal, its legs carrying `still` of the
+/// stoop, and an animal out of reach is aimed at as far as the blow goes toward it.
 pub fn toward(at: Vec3, reach: f32, still: f32) -> (Vec3, bool) {
     let from = pivot(at, still);
     let gap = at - from;
-    (from + gap.clamp_length_max(reach), gap.length() <= reach)
+    (
+        from + gap.clamp_length_max(reach),
+        gap.length() <= reach * SURE,
+    )
 }
 
 /// Reads where the crosshair of the local robot points: the animal under it, whether the held tool

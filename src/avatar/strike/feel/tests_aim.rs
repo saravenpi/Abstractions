@@ -4,11 +4,12 @@
 
 use bevy::prelude::*;
 
-use super::super::super::pose::Pose;
+use super::super::super::pose::{Core, Pose};
 use super::super::super::rig::{Seg, globals};
 use super::super::dir::Dir;
 use super::super::held::Style;
 use super::super::hit::{Bounds, touch};
+use super::super::key::Key;
 use super::super::layer::Layer;
 use super::super::path::Path;
 use super::super::stage::blade;
@@ -98,4 +99,37 @@ fn the_path_turns_toward_the_aim() {
     let ahead = Path::of(Style::Thrust, Dir::Right).at(1.0);
     let turned = left.turn(&ahead, 1.0);
     assert!(turned.axis.x < ahead.axis.x - 0.2, "{turned:?}");
+}
+
+/// The point of the line of a tool a given distance from a point lies on the line that far from it,
+/// or at the grip when the line never comes that close.
+#[test]
+fn a_tool_line_is_met_at_a_distance() {
+    let key = Key {
+        grip: Vec3::ZERO,
+        axis: Vec3::NEG_Z,
+        twist: 0.0,
+        spine: 0.0,
+    };
+    let from = Vec3::new(0.3, 0.0, 0.0);
+    assert!(key.along(from, 0.5).distance(Vec3::new(0.0, 0.0, -0.4)) < 1e-5);
+    assert_eq!(key.along(from, 0.1), Vec3::ZERO);
+}
+
+/// A thrust bent toward its aim by the key at which it meets passes the line of its tool through
+/// the aim, low ahead and up to the side, from the chest twisted and bent as the thrust turns it.
+#[test]
+fn a_thrust_is_turned_onto_its_aim() {
+    let path = Path::of(Style::Thrust, Dir::Right);
+    for aim in [Vec3::new(0.0, -0.75, -1.9), Vec3::new(0.5, 0.1, -1.2)] {
+        let bend = Bend::seen(aim, 1.0, &Pose::default(), &path.meet());
+        let key = bend.turn(&path.meet(), 1.0);
+        let chest = Pose::default()
+            .with(Core::Spine, key.spine)
+            .with(Core::Twist, key.twist);
+        let torso = globals(&chest)[Seg::Torso as usize];
+        let (grip, axis) = (torso.transform_point(key.grip), torso.rotation * key.axis);
+        let off = (aim - grip).reject_from(axis).length();
+        assert!(off < 0.03, "{aim}: {off}");
+    }
 }

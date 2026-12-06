@@ -9,14 +9,14 @@ use super::super::super::AvatarPose;
 use super::super::super::pose::Pose;
 use super::super::super::rig::{Seg, globals};
 use super::super::super::tune::{SHOULDER, SOLE_Y};
-use super::super::act::{Act, Ask, Strike, next};
+use super::super::act::{Act, Ask, Strike};
 use super::super::feel::bend::{reach, shoulder};
 use super::super::feel::sight::{exit, on_ray, toward};
 use super::super::feel::tune::{AIM_PAD, AIM_SIGHT, GROUND_CLEAR};
 use super::super::held::Held;
 use super::super::hit::{Bounds, touch};
 use super::super::layer::{Layer, posed};
-use super::super::moves::timed;
+use super::super::moves::{Context, advance};
 use super::super::show::grip;
 use super::super::tune::REACH_PAD;
 use super::stage::Animal;
@@ -60,8 +60,8 @@ fn bounds(animal: &Animal) -> Vec<(GlobalTransform, Bounds)> {
     animal.parts.iter().map(|(p, a)| (*p, bounds(a))).collect()
 }
 
-/// Returns true when the first light blow of `held`, aimed at `aim` by a robot standing still,
-/// meets `animal` during its swing.
+/// Returns true when the first light blow of `held`, aimed at `aim` by a robot standing still and
+/// started by a click as the game starts it, meets `animal` during its swing.
 pub fn swung(held: &Held, aim: Vec3, animal: &Animal) -> bool {
     let boxes = bounds(animal);
     let pad = (held.build.head.size() / 2.0).max(REACH_PAD);
@@ -74,7 +74,7 @@ pub fn swung(held: &Held, aim: Vec3, animal: &Animal) -> bool {
             strike: frame == 0,
             ..default()
         };
-        strike.act = next(strike.act, &ask, &timed(&strike, held), false, DT).0;
+        advance(&mut strike, held, &ask, Context::default(), DT);
         layer = posed(&strike, held, &pose, (&layer, DT));
         let now = blade(held, &layer);
         let stroke = Stroke {

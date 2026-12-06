@@ -8,7 +8,7 @@ use super::super::act::{Act, Ask, Strike};
 use super::super::deflect::dodged;
 use super::super::dir::Dir;
 use super::super::held::Held;
-use super::super::stage::blade;
+use super::super::stage::{blade, spear};
 use super::stage::{FRAME, click, run, tick};
 use super::tune::BUFFER;
 use super::{Chain, Kind, timed};
@@ -131,6 +131,25 @@ fn a_blow_at_the_feet_comes_down() {
         let (held, mut strike) = (blade(), Strike::default());
         strike.aim = Some(aim);
         tick(&mut strike, &held, &click(Dir::Down));
+        assert_eq!(strike.act, Act::Windup(0.0));
+        assert_eq!(strike.dir, side, "{aim}");
+    }
+}
+
+/// A slash asked from the side at a target at the feet comes overhead, down onto it; one at the
+/// knees stays on its side, and a spear thrust at the feet stays a thrust from its side.
+#[test]
+fn a_slash_at_the_feet_comes_overhead() {
+    for (held, aim, side) in [
+        (blade(), Vec3::new(0.0, -0.85, -0.55), Dir::Up),
+        (blade(), Vec3::new(0.0, -0.3, -0.7), Dir::Right),
+        (spear(), Vec3::new(0.0, -0.85, -1.5), Dir::Right),
+    ] {
+        let mut strike = Strike {
+            aim: Some(aim),
+            ..default()
+        };
+        tick(&mut strike, &held, &click(Dir::Right));
         assert_eq!(strike.act, Act::Windup(0.0));
         assert_eq!(strike.dir, side, "{aim}");
     }

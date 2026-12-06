@@ -12,6 +12,10 @@ pub const AIM_PAD: f32 = 0.12;
 /// Metres the step of the front foot into a blow carries it past the length of the arm: [`STEP`].
 pub const LEAN_IN: f32 = STEP;
 
+/// Share of the reach of a blow within which the crosshair calls an animal in reach, unitless: the
+/// body sinks and leans through the blow, so its last few centimetres are not sure to land.
+pub const SURE: f32 = 0.95;
+
 /// Least height of the aim above the soles, in metres: a swing never aims into the ground.
 pub const GROUND_CLEAR: f32 = 0.08;
 
@@ -21,7 +25,7 @@ pub const LOW: (f32, f32) = (0.0, 0.75);
 
 /// Drop of the pelvis in metres, forward lean of the body and bend of the chest in radians of a
 /// body fully bent to a target at its feet, as a person stoops with bent knees.
-pub const STOOP: [f32; 3] = [0.38, 0.4, 0.35];
+pub const STOOP: [f32; 3] = [0.5, 0.55, 0.45];
 
 /// Least and most tilt of the path of a strike toward its aim, in radians: negative aims down.
 pub const TILT: (f32, f32) = (-1.2, 0.7);

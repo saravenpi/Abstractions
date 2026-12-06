@@ -53,7 +53,6 @@ fn recipe_row(
     let fact = row_fact(bp, (pack, chosen));
     let face = PickRow {
         title: clipped(bp.name, room(&fact)),
-        dot: false,
         fact,
         selected,
     };

@@ -3,17 +3,17 @@
 //! tab has its own three columns; only those of the open tab show. `paint` fills the holders.
 //!
 //! ```text
-//! [Pack] [Craft by hand] [Recipes] Tab        Carried 12.4 of 29.7 kg [###-]  [Close Esc]
+//! [Pack] [Craft] [Recipes]                     Carried 12.4 of 29.7 kg [###-]  [Close]
 //! +- list --------------+  +- centre -----------------+  +- detail ---------------+
-//! | [All][Tools][Arms]  |  | WORN                     |  | (picture)              |
-//! | [Search          ]  |  | [Hd][Ch][Lg][Bt] [Back]  |  | Stone pickaxe          |
-//! | TOOLS               |  | PACK          12 / 24    |  | Tool, pack slot 3      |
+//! | [All][Tools][Arms]  |  | WORN                     |  | Stone pickaxe          |
+//! | [Search          ]  |  | [Hd][Ch][Lg][Bt] [Back]  |  | Tool, in the pack      |
+//! | TOOLS               |  | PACK   12 / 24   [Sort]  |  | (picture)              |
 //! | > Stone pickaxe 80% |  | [ ][ ][ ][ ][ ][ ]       |  | Condition [####-] 80%  |
 //! | MATERIALS           |  | ...                      |  |                        |
-//! |   Basalt       x12  |  | HOTBAR                   |  | [Hold Enter] [Drop Q]  |
+//! |   Basalt       x12  |  | HOTBAR                   |  | [Hold] [To pack] [Drop]|
 //! |                     |  | [1][2][3][4][5][6]       |  |                        |
 //! +---------------------+  +--------------------------+  +------------------------+
-//! Move  Drag      Half  Right drag      To hotbar  Shift click
+//! Move  Drag      Half  Right drag      Quick move  Shift click
 //! ```
 //!
 //! The search field is spawned here once, never filled again, so typing in it keeps the focus

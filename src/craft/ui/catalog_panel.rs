@@ -70,7 +70,7 @@ fn need_words(
     (column, children![line, under])
 }
 
-/// Spawns one ingredient row of the requirements: the picture of the ingredient beside its
+/// Spawns one ingredient row of what the recipe needs: the picture of the ingredient beside its
 /// words.
 fn ingredient_row(
     parent: &mut ChildSpawnerCommands,

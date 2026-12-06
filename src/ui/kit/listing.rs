@@ -1,11 +1,11 @@
 //! A list the player picks one thing from, as the list on the left of the map: rows as high as
-//! a control under headings in spaced capitals, the selected row on the selection fill, a dot
-//! on the rows that can be acted on now, and a search that narrows it.
+//! a control under headings in spaced capitals, the selected row on the selection fill, and a
+//! search that narrows it.
 //!
 //! ```text
 //! TOOLS
 //! [ [#] Stone pickaxe ........ 2.1 kg ]   the selected row
-//!   [#] Flint knife .......... 0.4 kg  *  a dot: can be acted on now
+//!   [#] Flint knife .......... 0.4 kg
 //! ```
 //!
 //! The rows are buttons: the screen puts its own marker on each and answers its `Activate`.
@@ -19,9 +19,6 @@ use crate::ui::style::Selected;
 use crate::ui::text::label;
 use crate::ui::theme;
 use crate::ui::widgets::caps;
-
-/// Width and height in pixels of the dot of a row that can be acted on now.
-pub const DOT: f32 = theme::S2;
 
 /// Returns the node of a row of a list: as wide as the list, one control high, rounded as a row.
 fn row_node() -> Node {
@@ -38,19 +35,6 @@ fn row_node() -> Node {
     }
 }
 
-/// Returns the dot at the end of a row, white when `on`, else nothing to see but its room.
-fn dot(on: bool) -> impl Bundle {
-    let node = Node {
-        width: px(DOT),
-        height: px(DOT),
-        flex_shrink: 0.0,
-        border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
-        ..default()
-    };
-    let fill = [Color::NONE, theme::TEXT][usize::from(on)];
-    (node, BackgroundColor(fill), Pickable::IGNORE)
-}
-
 /// What a row of a list says.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PickRow {
@@ -60,12 +44,10 @@ pub struct PickRow {
     pub fact: String,
     /// Whether it carries the selection fill.
     pub selected: bool,
-    /// Whether it carries the dot: it can be acted on now.
-    pub dot: bool,
 }
 
-/// A row of a list: `lead`, a picture or an icon as wide as an icon, then the name, the fact at
-/// its right end and the dot. It is a button tinted under the pointer and on the selection fill
+/// A row of a list: `lead`, a picture or an icon as wide as an icon, then the name and the fact
+/// at its right end. It is a button tinted under the pointer and on the selection fill
 /// while it is the selected row.
 pub fn pick_row(lead: impl Bundle, row: &PickRow) -> impl Bundle {
     let name = Node {
@@ -81,7 +63,7 @@ pub fn pick_row(lead: impl Bundle, row: &PickRow) -> impl Bundle {
         Selected(row.selected),
         Line(Role::Small),
         row_node(),
-        children![lead, (name, children![title]), spacer(), fact, dot(row.dot)],
+        children![lead, (name, children![title]), spacer(), fact],
     )
 }
 
@@ -98,7 +80,7 @@ pub fn list_head(title: &str) -> impl Bundle {
 /// in its name, with a lead as wide as an icon and a fact of `fact` characters at its end.
 pub fn name_room(width: f32, fact: usize) -> usize {
     let glyph = Role::Small.glyph();
-    let used = 2.0 * theme::S2 + theme::ICON + DOT + 4.0 * theme::ICON_GAP;
+    let used = 2.0 * theme::S2 + theme::ICON + 3.0 * theme::ICON_GAP;
     let left = width - used - fact as f32 * glyph;
     (left / glyph + 0.01).max(0.0) as usize
 }

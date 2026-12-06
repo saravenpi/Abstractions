@@ -2,8 +2,8 @@
 //!
 //! - Three tabs, Pack, Craft and Recipes, show one pane at a time; the inventory key opens the
 //!   Pack tab, and the right mouse button at a station opens Craft.
-//! - The Pack tab lists what the robot carries, grouped by kind, each row with its
-//!   mass and the wear of a tool.
+//! - The Pack tab lists what the robot carries under Tools, Arms, Armour and Materials, each row
+//!   with a short fact: a count, rounds, defense or condition.
 //! - The Craft tab lists only what can be made where the robot stands: by hand away from a
 //!   station, everything at one. Every tool and weapon is a recipe of the catalogue, as anything
 //!   else: a shelf whose list alone scrolls, beside a panel whose actions stay in view.
@@ -20,7 +20,8 @@
 //! - The mouse picks an item up onto the pointer and puts it down, or drags it, between the grid,
 //!   the hotbar, the armor slots and the backpack slot ([`drag`], `hold`, `send`).
 //!
-//! Every action is a button with its key; the keys and the pointer run the same deeds.
+//! Every action is a button; its key, where it has one, runs the same deed with no cap shown, and
+//! the line at the bottom names at most three gestures no button shows.
 
 mod bag;
 mod bar_view;
@@ -46,7 +47,6 @@ mod hold;
 pub mod hotbar;
 mod keep;
 mod keys;
-mod kind;
 pub mod legend;
 mod lines;
 mod link;
@@ -137,7 +137,6 @@ mod tests_tabs;
 mod tests_turn;
 
 pub use bench::{Bench, Pane};
-pub use kind::material_icon;
 
 use bevy::prelude::*;
 

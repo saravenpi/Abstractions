@@ -1,26 +1,11 @@
-//! Tests of the icons of materials and of the pictures of tools on the hotbar: every material has
-//! an icon, and a picture lands on whole pixels at every interface size.
+//! Tests of the pictures of tools on the hotbar: a picture lands on whole pixels at every
+//! interface size.
 
 use bevy::math::Vec2;
 
 use super::glyph::{HUD, snap};
-use super::kind::material_icon;
-use crate::craft::matter::{Class, Mineral, Stuff};
-use crate::craft::stage::tissue;
 use crate::settings::InterfaceSize;
 use crate::ui::ui_scale;
-
-/// Every material has an icon from the icon font.
-#[test]
-fn every_material_has_an_icon() {
-    let materials = Mineral::ALL
-        .map(Stuff::Mineral)
-        .into_iter()
-        .chain(Class::ALL.map(|class| tissue(class, 0, 1.0).stuff));
-    for stuff in materials {
-        assert!(!material_icon(&stuff).glyph().is_empty(), "{stuff:?}");
-    }
-}
 
 /// Every scale the interface takes at the supported windows and sizes, times every screen density.
 fn scales() -> Vec<(f32, f32)> {

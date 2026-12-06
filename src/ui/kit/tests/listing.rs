@@ -1,7 +1,7 @@
 //! Tests of the list and the detail panel of the kit: what a search answers, how a name is cut
 //! to its row, how the keys step through a list, and which offer is filled.
 
-use crate::ui::{Icon, KeyLine, Offer, clipped, filled_offer, matches, name_room, pick_step};
+use crate::ui::{Icon, Offer, clipped, filled_offer, matches, name_room, pick_step};
 
 /// Every word of a search is looked for in the name, whatever the case, and an empty search
 /// answers every name.
@@ -43,7 +43,6 @@ fn the_first_working_offer_is_filled() {
     let offer = |enabled| Offer {
         icon: Some(Icon::Plus),
         words: "Make",
-        key: Some(KeyLine::from("Enter")),
         enabled,
     };
     assert_eq!(filled_offer(&[offer(false), offer(true)]), Some(1));

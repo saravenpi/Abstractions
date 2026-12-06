@@ -19,7 +19,6 @@ fn offer(press: Press, (icon, words): (Icon, &'static str)) -> (Press, Offer) {
     let offer = Offer {
         icon: Some(icon),
         words,
-        key: None,
         enabled: true,
     };
     (press, offer)

@@ -19,7 +19,7 @@ use crate::craft::build::{Figure, Place};
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::units::fixed;
-use crate::ui::{Line, Role, Tone, caps, label, stat_in};
+use crate::ui::{Line, Role, Tone, caps, label, stat_in, text, theme};
 
 /// Returns true when `bp` takes an ore the player chooses.
 pub fn takes_ore(bp: &Blueprint) -> bool {
@@ -97,13 +97,16 @@ fn result(col: &mut ChildSpawnerCommands, bp: &Blueprint, made: Mineral, place: 
 }
 
 /// Spawns at the top of the detail panel what the chosen recipe makes at `place`, made of the
-/// ore it takes from the pack.
+/// ore it takes from the pack, or that there is nothing to make while the list is empty.
 pub fn recipe_makes(
     parent: &mut ChildSpawnerCommands,
     (pack, bench, station): (&Pack, &Bench, Option<Station>),
     place: &Place,
 ) {
-    if let Some(bp) = chosen(pack, bench, station) {
-        result(parent, bp, made_of(bp, pack, bench.bullet_mineral), place);
-    }
+    let Some(bp) = chosen(pack, bench, station) else {
+        let why = "Nothing to make in this category yet.";
+        parent.spawn(text(why, Role::Small, theme::TEXT_2));
+        return;
+    };
+    result(parent, bp, made_of(bp, pack, bench.bullet_mineral), place);
 }

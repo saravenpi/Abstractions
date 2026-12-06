@@ -67,7 +67,6 @@ fn a_chosen_tool_offers_its_actions_as_buttons() {
         assert!(presses.contains(&bind.press), "{:?}", bind.press);
     }
     assert_eq!(presses[0], Press::Hold);
-    assert!(list.iter().all(|(_, offer)| offer.key.is_none()));
     assert!(presses.contains(&Press::Send));
     assert!(offers(&pack, None).is_empty());
 }

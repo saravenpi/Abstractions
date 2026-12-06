@@ -61,7 +61,6 @@ pub fn spawn_rows(
             title: clipped(&row.name, room(&row.fact)),
             fact: row.fact.clone(),
             selected: chosen == Some(row.at),
-            dot: false,
         };
         let press = Press::Pick(row.at);
         match row.preview {

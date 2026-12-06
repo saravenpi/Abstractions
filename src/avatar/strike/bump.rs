@@ -88,7 +88,7 @@ pub fn block(
         if strike.landed {
             continue;
         }
-        let moved = stroke(&strike, placed);
+        let moved = stroke(&strike, held, placed);
         let (now, was) = (moved.now, moved.was);
         let solids = Solids::new(&world, &land, of.parent());
         let Some(touch) = swept(&solids, &moved) else {

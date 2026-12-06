@@ -156,7 +156,7 @@ pub fn sense(
         if strike.landed {
             continue;
         }
-        let swept = stroke(&strike, placed);
+        let swept = stroke(&strike, held, placed);
         let (now, was) = (swept.now, swept.was);
         let pad = (held.build.head.size() / 2.0).max(REACH_PAD);
         let Some((part, victim, met)) = first_contact(&parts, &creatures, &swept, pad) else {

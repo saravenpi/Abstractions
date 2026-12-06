@@ -3,7 +3,10 @@
 use bevy::prelude::*;
 
 use super::act::Strike;
+use super::held::Held;
+use super::moves::path;
 use super::outcome::Outcome;
+use super::path::Path;
 use super::tune::SWEET_FLOOR;
 use crate::combat::{Capsule, Contact, Stroke, swing};
 use crate::craft::build::{Blow, Intent};
@@ -114,15 +117,18 @@ pub fn touch(
     )
 }
 
-/// Returns the stroke of the blade of `strike` over the last frame, in render space, for a body
-/// placed at `placed`: its grip and tip then and now, swung about the shoulder.
-pub fn stroke(strike: &Strike, placed: &GlobalTransform) -> Stroke {
+/// Returns the stroke of the blade of `strike` with `held` over the last frame, in render space,
+/// for a body placed at `placed`: its grip and tip then and now, swung about the shoulder, or with
+/// the grip on its line for a thrust.
+pub fn stroke(strike: &Strike, held: &Held, placed: &GlobalTransform) -> Stroke {
     let world = |pair: [Vec3; 2]| pair.map(|p| placed.transform_point(p));
-    let [now, was] = strike.blade;
-    let [then, here] = world([strike.shoulder[1], strike.shoulder[0]]);
-    Stroke {
-        was: world(was),
-        now: world(now),
-        about: [then, here],
+    let [now, was] = strike.blade.map(world);
+    match path(strike, held) {
+        Path::Line { .. } => Stroke::line(was, now),
+        Path::Sweep { .. } => Stroke {
+            was,
+            now,
+            about: world([strike.shoulder[1], strike.shoulder[0]]),
+        },
     }
 }

@@ -14,13 +14,12 @@ use super::super::feel::bend::{reach, shoulder};
 use super::super::feel::sight::{exit, on_ray, toward};
 use super::super::feel::tune::{AIM_PAD, AIM_SIGHT, GROUND_CLEAR};
 use super::super::held::Held;
-use super::super::hit::{Bounds, touch};
+use super::super::hit::{Bounds, stroke, touch};
 use super::super::layer::{Layer, posed};
 use super::super::moves::{Context, advance};
 use super::super::show::grip;
 use super::super::tune::REACH_PAD;
 use super::stage::Animal;
-use crate::combat::Stroke;
 
 /// Seconds of one frame: sixty a second.
 const DT: f32 = 1.0 / 60.0;
@@ -61,14 +60,16 @@ fn bounds(animal: &Animal) -> Vec<(GlobalTransform, Bounds)> {
 }
 
 /// Returns true when the first light blow of `held`, aimed at `aim` by a robot standing still and
-/// started by a click as the game starts it, meets `animal` during its swing.
+/// started by a click as the game starts it, meets `animal` during its swing, swept as the game
+/// sweeps it.
 pub fn swung(held: &Held, aim: Vec3, animal: &Animal) -> bool {
     let boxes = bounds(animal);
     let pad = (held.build.head.size() / 2.0).max(REACH_PAD);
     let (pose, mut strike) = (AvatarPose::default(), Strike::default());
     strike.aim = Some(aim);
     let mut layer = posed(&strike, held, &pose, (&Layer::default(), DT));
-    let mut was = blade(held, &layer);
+    let (first, shoulder) = blade(held, &layer);
+    (strike.blade, strike.shoulder) = ([first; 2], [shoulder; 2]);
     for frame in 0..240 {
         let ask = Ask {
             strike: frame == 0,
@@ -76,17 +77,15 @@ pub fn swung(held: &Held, aim: Vec3, animal: &Animal) -> bool {
         };
         advance(&mut strike, held, &ask, Context::default(), DT);
         layer = posed(&strike, held, &pose, (&layer, DT));
-        let now = blade(held, &layer);
-        let stroke = Stroke {
-            was: was.0,
-            now: now.0,
-            about: [was.1, now.1],
-        };
-        let met = |(p, b): &(GlobalTransform, Bounds)| touch(&stroke, p, b, pad).is_some();
+        let (now, shoulder) = blade(held, &layer);
+        strike.blade = [now, strike.blade[0]];
+        strike.shoulder = [shoulder, strike.shoulder[0]];
+        let swept = stroke(&strike, held, &GlobalTransform::IDENTITY);
+        let met = |(p, b): &(GlobalTransform, Bounds)| touch(&swept, p, b, pad).is_some();
         match strike.act {
             Act::Swing(_) if boxes.iter().any(met) => return true,
             Act::Recover(_) => return false,
-            _ => was = now,
+            _ => {}
         }
     }
     false

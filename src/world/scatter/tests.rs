@@ -1,10 +1,15 @@
 //! Tests of the plant tables and of the placement budgets.
 
+use rand::SeedableRng;
+use rand_chacha::ChaCha8Rng;
+
+use super::pass::size;
 use super::rules::{check_gaps, check_pond, check_sea, on_land, underwater};
 use super::spacing::rock;
+use super::tune::BOULDER;
 use super::*;
 use crate::world::propmesh::{BIG, TREES};
-use crate::world::{Biome, CHUNK_SIZE};
+use crate::world::{Biome, CHUNK_SIZE, Surface};
 use Plant::*;
 
 /// Sample chunks around the origin of seed 5.
@@ -141,4 +146,27 @@ fn land_props_touch_the_visible_ground() {
         }
     }
     assert!(rocks > 20 && sunk > 0, "{rocks} rocks, {sunk} sunk");
+}
+
+/// A stone on rock ground stays a boulder at any height: on the shore, on a plateau 3 km up and on a peak 9 km
+/// up it is at most [`BOULDER`] times the largest lowland stone, and the high rock still holds stones bigger
+/// than the lowland ones. Without the ceiling a stone 3 km up stood 180 times its size, taller than the hills.
+#[test]
+fn stones_on_high_rock_stay_boulders() {
+    let mut rng = ChaCha8Rng::seed_from_u64(7);
+    for height in [0.0, 40.0, 3000.0, 9000.0] {
+        for plant in [Rock, Boulder, IceRock, Sandstone, Flint, Obsidian] {
+            for _ in 0..64 {
+                let s = size(&mut rng, plant, Surface::Rock, height);
+                assert!(
+                    s <= 1.3 * BOULDER.1,
+                    "{plant:?} {height} m up has scale {s}"
+                );
+                assert!(
+                    height < 3000.0 || s >= 0.8 * BOULDER.1,
+                    "{plant:?} {height} m up has scale {s}"
+                );
+            }
+        }
+    }
 }

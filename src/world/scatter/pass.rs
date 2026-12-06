@@ -8,7 +8,7 @@ pub use super::ctx::Ctx;
 use super::density::choose;
 use super::sow::cost;
 use super::spacing::{crowded, ground, rock, room_in, sunk};
-use super::tune::SINK;
+use super::tune::{BOULDER, SINK};
 use super::woods::limits;
 use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
@@ -146,11 +146,13 @@ impl Ctx<'_> {
 }
 
 /// Returns the scale of a new plant, or the height of a kelp, which stops one to two meters under the surface.
+/// On rock ground a plant grows by [`BOULDER`] with its height above the sea, up to a boulder and no more.
 pub(super) fn size(rng: &mut ChaCha8Rng, plant: Plant, surface: Surface, height: f32) -> f32 {
     if plant == Plant::Kelp {
         return (-height - 1.0 - rng.random_range(0.0..1.5)).max(1.5);
     }
-    let boulder = 1.0 + f32::from(surface == Surface::Rock) * height.max(0.0) * 0.06;
+    let rise = f32::from(surface == Surface::Rock) * height.max(0.0) * BOULDER.0;
+    let boulder = (1.0 + rise).min(BOULDER.1);
     rng.random_range(0.8..1.3) * boulder
 }
 

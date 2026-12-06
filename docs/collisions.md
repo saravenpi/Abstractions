@@ -168,6 +168,10 @@ Creature solver changes belong to fangafunk-58 and go there as exact changes.
 | Items dropped inside a wall | FIXED: the item stops half its width short of the wall (`craft/ground/wall.rs`), test `craft::ground::tests_wall` |
 | A creature pushed into the cave ceiling | Clamped by `hold` | CHECK |
 
+### Robot against static solids, the four checks
+
+`player::tests::solids` walks the robot for 3 s into a stone mesh, a cave mineral node and a workbench box, and checks no overlap over 2 cm, no move over 0.5 m in a frame, rest within 1 mm a frame (or sliding on past a pointed node), and walking away. It found one bug, FIXED: walking down the far side of a pointed solid, the ground snap pulled the robot 0.4 m down through the solid, 7.9 cm into it, because the snap used the depth a ray from the body's middle found, past the solid's edge (`player/ground.rs` `snap`). The snap now goes only as far as the body's own shape is free.
+
 ## Resting: every prop sits on what holds it
 
 The owner saw crystals floating in caves. Three causes, all fixed on 2026-12-05:

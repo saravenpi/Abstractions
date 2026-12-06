@@ -29,6 +29,7 @@ mod riding;
 mod robots;
 mod sends;
 mod slopes;
+mod solids;
 mod spawn;
 mod stage;
 mod steer;

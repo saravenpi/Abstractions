@@ -69,9 +69,14 @@ impl Treads {
 
     /// Works out how `step` sounds this time: its turn, its levels from the physics of the
     /// strike, and its way to the listener from `spot`. The listener's own feet, which the body
-    /// carries, are heard a little to the side of each foot.
+    /// carries, are heard a little to the side of each foot; a landing and a slide, on both feet,
+    /// in the middle.
     fn shape(&mut self, step: &Step, spot: &Spot) -> Shape {
-        let foot = if step.left { -1.0 } else { 1.0 };
+        let foot = match (step.contact, step.left) {
+            (Contact::Stride, true) => -1.0,
+            (Contact::Stride, false) => 1.0,
+            _ => 0.0,
+        };
         let pitch = self.rand.range(1.0 - STRAY.0, 1.0 + STRAY.0) * (1.0 + FEET.0 * foot);
         let level = self.rand.range(STRAY.1, 1.0) * (1.0 + FEET.2 * foot);
         let hard = ((step.force - TICK.0) / (1.0 - TICK.0)).clamp(0.0, 1.0);

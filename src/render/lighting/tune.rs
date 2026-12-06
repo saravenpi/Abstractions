@@ -1,7 +1,20 @@
 //! Tuning constants of the scene lights.
 
-/// Lowest height of a light above the horizon, as a sine, at which its shadows are cast.
+/// Lowest height of a light above the horizon, as a sine, at which its shadows come on.
 pub const SHADOW_HEIGHT: f32 = 0.02;
+
+/// Sine of height under [`SHADOW_HEIGHT`] a light must sink before its shadows go off again, so a
+/// light that hovers at the threshold does not switch its shadow maps on and off. Unit: sine.
+pub const SHADOW_BAND: f32 = 0.01;
+
+/// Share of its lux floor a light keeps its shadows down to once they are on, for the same reason.
+/// Unit: share of 1.
+pub const SHADOW_KEEP: f32 = 0.8;
+
+/// Sine of height over [`SHADOW_HEIGHT`] through which the shadow of the sun grows from nothing to
+/// whole, in the shaders that light by the place (`SHADOW_DAWN` in `daylight.wesl`), so the shadow
+/// maps coming on or going off show no step. Unit: sine.
+pub const SHADOW_RISE: f32 = 0.06;
 
 /// Distance from the camera in metres at which the first shadow cascade ends, whatever the reach.
 /// It holds the robot and the companion in third person: at 12 m one texel of a 2048 map is under

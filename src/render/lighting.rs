@@ -15,6 +15,8 @@ mod twin;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_dawn;
+#[cfg(test)]
 mod tests_eclipse;
 #[cfg(test)]
 mod tests_reach;
@@ -28,7 +30,7 @@ use bevy::light::{DirectionalLight, DirectionalLightShadowMap, SimulationLightSy
 use bevy::prelude::*;
 
 use self::quality::{bias, cascades};
-use self::tune::{MOON_SHADOW_LUX, SHADOW_HEIGHT};
+use self::tune::{MOON_SHADOW_LUX, SHADOW_BAND, SHADOW_HEIGHT, SHADOW_KEEP};
 use super::daylight::{PlaceLight, PlaceLit, PlaceUniform};
 use super::moonlight::Moonlight;
 use super::palette::{Palette, srgb};
@@ -69,15 +71,21 @@ struct Aim {
 
 impl Aim {
     /// Points the light from `dir` toward the origin and sets its color, strength and shadows.
-    /// It has no shadow below its `floor` of lux. The global transform is written with the local
-    /// one: the light is a root entity and moves after transform propagation.
+    /// It casts shadows above [`SHADOW_HEIGHT`] and its `floor` of lux, and once it does, keeps them
+    /// down to [`SHADOW_BAND`] lower and [`SHADOW_KEEP`] of its floor, so it never flickers at the
+    /// threshold. The global transform is written with the local one: the light is a root entity and
+    /// moves after transform propagation.
     fn apply(self, pose: (&mut Transform, &mut GlobalTransform), light: &mut DirectionalLight) {
         let (transform, global) = pose;
         transform.look_to(-self.dir, Vec3::Y);
         *global = GlobalTransform::from(*transform);
         light.color = self.color;
         light.illuminance = self.lux;
-        let shadows = self.shadows && self.height > SHADOW_HEIGHT && self.lux > self.floor;
+        let (low, floor) = match light.shadow_maps_enabled {
+            true => (SHADOW_HEIGHT - SHADOW_BAND, self.floor * SHADOW_KEEP),
+            false => (SHADOW_HEIGHT, self.floor),
+        };
+        let shadows = self.shadows && self.height > low && self.lux > floor;
         if light.shadow_maps_enabled != shadows {
             light.shadow_maps_enabled = shadows;
         }

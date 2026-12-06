@@ -52,6 +52,7 @@ const SPACE_AMBIENT: f32 = 0.2;
 const SPACE_LUX: f32 = 12000.0;
 const TOP_SCALES: f32 = 12.0;
 const SHADOW_FADE: f32 = 0.2;
+const SHADOW_DAWN: vec2<f32> = vec2<f32>(0.02, 0.08);
 const SUN_ALIGN: f32 = 0.9999;
 const SHIFT_MIN: f32 = 0.005;
 const PI: f32 = 3.14159265;
@@ -258,7 +259,12 @@ fn view_z(world: vec4<f32>) -> f32 {
     ), world);
 }
 
-fn sun_shadow(in: PbrInput, toward: vec3<f32>, wanted: f32) -> Shadow {
+// Returns the shadow of the sun toward `toward` at `in`, read from the shadow maps where `wanted` or where
+// any of it is given back: `fade` is the share given back, past the end of the last cascade, and while the
+// star at the height `rise` over the camera climbs out of the band of `SHADOW_DAWN`, which starts where
+// the sun light first casts shadows (`SHADOW_HEIGHT` of `render/lighting/tune.rs`). So the shadows grow
+// in from nothing after sunrise and fade out to nothing before the maps go off at sunset.
+fn sun_shadow(in: PbrInput, toward: vec3<f32>, wanted: f32, rise: f32) -> Shadow {
     var out: Shadow;
     out.share = 1.0;
     out.fade = 0.0;
@@ -269,7 +275,8 @@ fn sun_shadow(in: PbrInput, toward: vec3<f32>, wanted: f32) -> Shadow {
         if (casts && dot((*light).direction_to_light, toward) > SUN_ALIGN) {
             let z = view_z(in.world_position);
             let far = (*light).cascades[max((*light).num_cascades, 1u) - 1u].far_bound;
-            out.fade = smoothstep(far * (1.0 - SHADOW_FADE), far, -z);
+            let dawn = 1.0 - smoothstep(SHADOW_DAWN.x, SHADOW_DAWN.y, rise);
+            out.fade = max(smoothstep(far * (1.0 - SHADOW_FADE), far, -z), dawn);
             let receives = (in.flags & MESH_FLAGS_SHADOW_RECEIVER_BIT) != 0u;
             if (receives && (out.fade > 0.0 || wanted > 0.0)) {
                 let blocked = fetch_directional_shadow(i, in.world_position, in.world_normal, z, in.frag_coord.xy);
@@ -354,7 +361,7 @@ fn relit_under(in: PbrInput, lit: vec4<f32>, place: Place, cloud: f32, open: f32
     let moved = max(abs(shift.x), max(abs(shift.y), abs(shift.z)));
     let eye_top = max(place.eye_sun.x, max(place.eye_sun.y, place.eye_sun.z));
     let wanted = select(0.0, 1.0, moved > SHIFT_MIN * max(eye_top, 1.0));
-    let shadow = sun_shadow(in, place.star.xyz, wanted);
+    let shadow = sun_shadow(in, place.star.xyz, wanted, dot(place.star.xyz, place.upward.xyz));
     let back = (1.0 - shadow.share) * shadow.fade;
     var sun = vec3<f32>(0.0);
     if (wanted > 0.0 || back > 0.0) {

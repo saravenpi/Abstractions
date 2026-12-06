@@ -10,10 +10,11 @@ use bevy::prelude::*;
 
 use super::flora::grow::{Growth, tended};
 use super::flora::rest::Rock;
+use super::flora::shroom::giant;
 use super::kind::CaveKind;
 use super::plan::{CaveBiome, CavePlan};
 use super::shade::{Shadowed, Twin};
-use super::tune::{COVER_SKIN, COVER_STEP, GILLS, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
+use super::tune::{COVER_SKIN, COVER_STEP, LIGHT, LIGHT_EVERY, LIGHT_LEAST, LIGHT_REACH};
 use crate::world::Terrain;
 
 /// One light of a cave, at the growth it shines from.
@@ -52,7 +53,7 @@ fn tint(plan: &CavePlan) -> (Color, f32) {
 /// middle of a crystal spire, and the lower leaves of a vine.
 pub fn glow_at(growth: &Growth) -> Vec3 {
     match *growth {
-        Growth::Fungus { base, size } => base + Vec3::Y * (size.0 * GILLS),
+        Growth::Fungus { base, size } => giant(base, size).gills(),
         Growth::Crystal {
             base, axis, size, ..
         } => base + axis * (size.1 * 0.5),

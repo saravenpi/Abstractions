@@ -11,6 +11,7 @@ mod details;
 mod entrance;
 mod floor;
 pub mod flora;
+mod fungi;
 mod keep;
 pub mod kind;
 mod layout;
@@ -73,6 +74,7 @@ use bevy::prelude::*;
 use bevy::tasks::Task;
 
 use build::{Built, speck};
+pub use fungi::CaveFungus;
 pub use keep::{keeps, plugs};
 pub use minerals::CaveMineralNode;
 #[cfg(test)]
@@ -189,6 +191,7 @@ pub fn plugin(app: &mut App) {
                 (
                     lights::pulse_cave_lights,
                     minerals::sync_taken_nodes.run_if(on_message::<RockTaken>),
+                    fungi::sync_picked_fungi.run_if(on_message::<RockTaken>),
                 )
                     .run_if(in_state(Screen::Gameplay)),
             ),

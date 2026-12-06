@@ -17,6 +17,7 @@ use bevy::tasks::{
 };
 
 use super::flora::build_flora_mesh;
+use super::flora::shroom::Fungus;
 use super::lights::{Lamp, lamps};
 use super::look::{bury, dress};
 use super::mesh::build_cave_shell;
@@ -44,6 +45,8 @@ pub struct Built {
     pub flora: Mesh,
     /// The glow of the flora.
     pub glow: LinearRgba,
+    /// The clusters of giant fungi, each on its own.
+    pub fungi: Vec<Fungus>,
     /// The deep mineral nodes.
     pub nodes: Vec<NodeBuilt>,
     /// The lights, each stopping short of the ground over the cave.
@@ -59,7 +62,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let ores = Ores::new(terrain, &frame);
     let shell = build_cave_shell(&plan, &rim(terrain, &plan, &frame), &ores);
     let accent = cave_accent(terrain.globe(), &frame, &plan);
-    let (flora, glow) = build_flora_mesh(&plan, accent);
+    let (flora, glow, fungi) = build_flora_mesh(&plan, accent);
     let nodes = build_nodes(&plan, shell.sites);
     let lamps = lamps(terrain, &plan);
     Built {
@@ -70,6 +73,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
         collider: shell.collider,
         flora,
         glow,
+        fungi,
         nodes,
         lamps,
     }

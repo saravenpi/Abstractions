@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use super::build::{Built, start, take_ready};
 use super::plan::{CavePortal, portals_near};
 use super::tune::{RESCAN_M, SPAWNS_PER_FRAME};
-use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, lights, minerals, props};
+use super::{ActiveCaves, CaveRock, Cavern, LoadedCave, fungi, lights, minerals, props};
 use crate::player::Player;
 use crate::screens::Screen;
 use crate::sim::PlayerId;
@@ -60,18 +60,11 @@ fn despawn_all(commands: &mut Commands, active: &mut ActiveCaves) {
     active.scanned = None;
 }
 
-/// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider,
-/// marked as its rock, its flora, its lights and its mineral nodes. No geometry is made here.
-fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
-    let (pos, rot) = (built.frame.origin, built.frame.rot);
-    let root = (
-        Name::new("Cave"),
-        Placed { pos, rot },
-        Visibility::default(),
-    );
-    let root = s.commands.spawn((root, DespawnOnEnter(Screen::Title))).id();
-    let shell = Mesh3d(s.meshes.add(built.shell));
-    let solid = (RigidBody::Static, built.collider);
+/// Spawns the shell `shell` of a cave under `root`, solid with `collider`, marked as its rock and drawn
+/// with the ground material once it is made.
+fn spawn_rock(s: &mut CaveStream, (shell, collider): (Mesh, Collider), root: Entity) {
+    let shell = Mesh3d(s.meshes.add(shell));
+    let solid = (RigidBody::Static, collider);
     let layers = CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL);
     let rock = (shell, solid, layers, CaveRock);
     let mut rock = s
@@ -80,11 +73,31 @@ fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
     if let Some(ground) = s.ground.as_deref() {
         rock.insert(MeshMaterial3d(ground.material.clone()));
     }
+}
+
+/// Puts the built cave `built` in the world: its root carrying its plan, its shell and collider,
+/// marked as its rock, its flora, its fungi, its lights and its mineral nodes. No geometry is made here.
+fn spawn_cave(s: &mut CaveStream, built: Built) -> LoadedCave {
+    let (pos, rot) = (built.frame.origin, built.frame.rot);
+    let root = (
+        Name::new("Cave"),
+        Placed { pos, rot },
+        Visibility::default(),
+    );
+    let root = s.commands.spawn((root, DespawnOnEnter(Screen::Title))).id();
+    spawn_rock(s, (built.shell, built.collider), root);
     let flora = Mesh3d(s.meshes.add(built.flora));
-    let glow = MeshMaterial3d(s.materials.add(props::glow_material(built.glow)));
-    let lit = (flora, glow, NotShadowCaster);
+    let glow = s.materials.add(props::glow_material(built.glow));
+    let lit = (flora, MeshMaterial3d(glow.clone()), NotShadowCaster);
     s.commands.spawn((lit, Transform::default(), ChildOf(root)));
     lights::spawn_cave_lights(&mut s.commands, &built.plan, &built.lamps, root);
+    let grown = (&built.plan, built.fungi);
+    fungi::spawn_cave_fungi(
+        &mut s.commands,
+        grown,
+        (&mut *s.meshes, &glow),
+        (&s.taken, root),
+    );
     let stores = (&mut *s.meshes, &mut *s.active, &mut *s.materials);
     minerals::spawn_cave_minerals(&mut s.commands, built.nodes, stores, (&s.taken, root));
     s.commands.entity(root).insert(Cavern(built.plan));

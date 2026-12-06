@@ -1,21 +1,21 @@
-//! The colliders of the flora of a cave: each crystal spire and each giant fungus is solid, as the
-//! robot cannot walk through them in life, while the vines stay soft. They are built from the same
-//! growths as the drawn mesh, when the cave is put in the world.
+//! The collider of the flora of a cave: each crystal spire is solid, as the robot cannot walk through it
+//! in life, while the vines stay soft. It is built from the same growths as the drawn mesh, when the cave
+//! is put in the world. A cluster of giant fungi carries a collider of its own, so it goes when picked.
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use super::feet::{crystal_foot, fungus_foot, hexagon};
+use super::feet::crystal_foot;
 use super::grow::{Growth, growths};
 use crate::world::NOT_ANIMALS;
 use crate::world::caves::{CaveBiome, CavePlan, Cavern};
 
-/// Marks the collider of the crystals and fungi of a cave, a child of its root.
+/// Marks the collider of the crystals of a cave, a child of its root.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Solid;
 
-/// Returns the corners of the convex parts of `growth`: the spire of a crystal, the stem and the cap of
-/// a fungus, and none for a vine.
+/// Returns the corners of the convex parts of `growth` in the collider of the flora: the spire of a
+/// crystal, and none for a vine or a fungus, which is solid on its own, see [`super::shroom::Fungus`].
 pub fn parts(growth: &Growth) -> Vec<Vec<Vec3>> {
     match *growth {
         Growth::Vine { .. } => Vec::new(),
@@ -30,21 +30,12 @@ pub fn parts(growth: &Growth) -> Vec<Vec<Vec3>> {
                     .collect(),
             ]
         }
-        Growth::Fungus {
-            base,
-            size: (height, cap),
-        } => {
-            let top = base + Vec3::Y * height;
-            let stem = fungus_foot(base, cap).into_iter().chain([top]);
-            let hat = hexagon(top, cap).into_iter();
-            let hat = hat.chain([top + Vec3::Y * (cap * 0.48), top - Vec3::Y * 0.08]);
-            vec![stem.collect(), hat.collect()]
-        }
+        Growth::Fungus { .. } => Vec::new(),
     }
 }
 
-/// Returns one collider holding every crystal and fungus of the cave of `plan`, in the cave frame, or
-/// none for a cave whose flora is only vines.
+/// Returns one collider holding every crystal of the cave of `plan`, in the cave frame, or none for a cave
+/// whose flora holds no crystal.
 pub fn collider(plan: &CavePlan) -> Option<Collider> {
     if plan.biome == CaveBiome::BioluminescentGrotto {
         return None;
@@ -58,7 +49,7 @@ pub fn collider(plan: &CavePlan) -> Option<Collider> {
     (!shapes.is_empty()).then(|| Collider::compound(shapes))
 }
 
-/// Gives each cave just put in the world the collider of its crystals and fungi, under its root.
+/// Gives each cave just put in the world the collider of its crystals, under its root.
 fn grow_solids(mut commands: Commands, caves: Query<(Entity, &Cavern), Added<Cavern>>) {
     for (root, cave) in &caves {
         let Some(collider) = collider(&cave.0) else {
@@ -70,7 +61,7 @@ fn grow_solids(mut commands: Commands, caves: Query<(Entity, &Cavern), Added<Cav
     }
 }
 
-/// Registers the system that makes the flora of a cave solid.
+/// Registers the system that makes the crystals of a cave solid.
 pub fn plugin(app: &mut App) {
     app.add_systems(Update, grow_solids.run_if(any_with_component::<Cavern>));
 }

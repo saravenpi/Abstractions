@@ -1,5 +1,5 @@
 //! Tests of the flora of a cave: every crystal, fungus and vine rests on the rock of the built shell,
-//! and the crystals and fungi are solid where they are drawn.
+//! and the crystals are solid where they are drawn.
 
 use avian3d::prelude::*;
 use bevy::prelude::*;
@@ -92,11 +92,12 @@ fn the_flora_of_a_cave_rests_on_its_rock() {
     }
 }
 
-/// A ray across the middle of every crystal and every fungus stem meets the collider of the flora.
+/// A ray across the middle of every crystal meets the collider of the flora. A fungus is solid on its
+/// own: see `tests_shroom`.
 #[test]
-fn crystals_and_fungi_are_solid_where_they_are_drawn() {
-    for (_, plan) in plans().into_iter().filter(|(_, p)| p.biome != BIOMES[0]) {
-        let solid = collider(&plan).expect("a crystal or fungus cave has a collider");
+fn crystals_are_solid_where_they_are_drawn() {
+    for (_, plan) in plans().into_iter().filter(|(_, p)| p.biome == BIOMES[1]) {
+        let solid = collider(&plan).expect("a crystal cave has a collider");
         for growth in growths(&plan) {
             let points = parts(&growth).concat();
             let middle = points.iter().copied().sum::<Vec3>() / points.len() as f32;

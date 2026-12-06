@@ -126,3 +126,5 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O23 | Cave entrances: big flat angular slabs around the mouth | `fix-mouth-shape-2` |
 | O24 | Minerals untextured and plain: redesign all minerals with textures | `feat-mineral-look` |
 | O25 | Shrooms still low poly; hanging cave plants are bare triangles | `feat-cave-flora` |
+| O26 | Base looks like a toy house: needs real outpost design and textures | `feat-base-look` |
+| O27 | Spatial audio weird; make audio more realistic | `fix-audio-real` |

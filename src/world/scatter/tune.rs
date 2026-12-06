@@ -79,6 +79,11 @@ pub const FOREST_CAP: usize = 80;
 /// forest chunk costs at most 1.2 times the 13,000 of a full chunk of open land before forests.
 pub const PROP_TRIS: usize = 16_000;
 
+/// Share of its size a stone on rock ground gains per metre above the sea, and the most times the size of a
+/// lowland stone it reaches, unitless: boulders of 2 to 4 m on the high rock, never the size of a hill. Without
+/// the ceiling a stone on a plateau 3 km up grew 180 times, taller than the hills around it.
+pub const BOULDER: (f32, f32) = (0.06, 3.0);
+
 /// Deepest a standing prop of scale 1 sinks into the finest mesh so it never floats over the coarser meshes its
 /// chunk is drawn with farther off, in metres: its base hides in the ground near, and touches it far.
 pub const SINK: f32 = 0.8;

@@ -147,6 +147,5 @@ pub(super) fn plugin(app: &mut App) {
         load_shader_library!(app, "io.wesl");
         load_shader_library!(app, "parent.wesl");
         load_shader_library!(app, "layers.wesl");
-        load_shader_library!(app, "shelter.wesl");
     }
 }

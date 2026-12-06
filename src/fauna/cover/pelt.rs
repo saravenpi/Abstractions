@@ -6,6 +6,9 @@
 //! The shells of fur over a hide have a material type of their own, read by the same shader: it
 //! cuts each shell into locks, so the shells stay out of the depth prepass, which would fill the
 //! holes, and cast no shadow.
+//!
+//! Both read the light of the place the ground reads, so an animal stands in the light of its own
+//! place, under the shadow of the cloud over it, as the ground under it does: see `lit.rs`.
 
 use bevy::asset::embedded_asset;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
@@ -13,6 +16,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
 
+use super::lit::UNLIT;
 use super::tune::{TUFT_CUT, TUFT_KIND, TUFT_STEP};
 use super::{plain, relief};
 use crate::life::body::fine::Cover;
@@ -33,6 +37,9 @@ pub struct Pelt {
     /// in `z` and the tone swing of the mottling in `w`, both as shares of the colour.
     #[uniform(100)]
     pub look: Vec4,
+    /// The light of the place under the camera, the texture of the ground material: see `lit.rs`.
+    #[texture(101, filterable = false)]
+    pub place: Handle<Image>,
 }
 
 impl MaterialExtension for Pelt {
@@ -48,6 +55,9 @@ pub struct Tufts {
     /// As the `look` of [`Pelt`], with the number of the shells of fur in `x`.
     #[uniform(100)]
     pub look: Vec4,
+    /// The light of the place under the camera, as the `place` of [`Pelt`].
+    #[texture(101, filterable = false)]
+    pub place: Handle<Image>,
 }
 
 impl MaterialExtension for Tufts {
@@ -74,6 +84,7 @@ pub fn hide(cover: Cover) -> HideMaterial {
         base: plain(cover),
         extension: Pelt {
             look: Vec4::new(relief.kind, relief.depth, relief.step, relief.mottle),
+            place: UNLIT,
         },
     }
 }
@@ -88,15 +99,19 @@ pub fn tufts() -> TuftMaterial {
         },
         extension: Tufts {
             look: Vec4::new(TUFT_KIND, 0.0, TUFT_STEP, relief.mottle),
+            place: UNLIT,
         },
     }
 }
 
-/// Embeds the hide shader, registers the materials of the hides and of their shells of fur, and
-/// has the warm-up draw every covering. Public so a viewer outside the game, as the zoo of the
-/// probe, can draw hides.
+/// Embeds the hide shader and the shader modules it imports, registers the materials of the hides
+/// and of their shells of fur, lights them by the place, and has the warm-up draw every covering.
+/// Public so a viewer outside the game, as the zoo of the probe, can draw hides: there no place is
+/// lit and they take the lights as they are.
 pub fn plugin(app: &mut App) {
     embedded_asset!(app, "hide.wesl");
+    crate::render::shader_libraries(app);
+    super::lit::plugin(app);
     app.add_plugins((
         MaterialPlugin::<HideMaterial>::default(),
         MaterialPlugin::<TuftMaterial>::default(),

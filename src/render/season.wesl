@@ -3,6 +3,8 @@
 // fragment give how far its leaves have turned and how much snow lies on it. `season.rs` holds the rules
 // and the numbers of these constants.
 
+import package::render::common::{to_linear, to_srgb};
+
 struct Season {
     // Spin axis in render axes in xyz, 1 in w when the planet has a season to show and 0 when it has none.
     axis: vec4<f32>,
@@ -49,18 +51,6 @@ fn look_at(season: Season, dir: vec3<f32>, height: f32) -> vec2<f32> {
     return vec2<f32>(strength * window, snow);
 }
 
-fn to_srgb(c: vec3<f32>) -> vec3<f32> {
-    let low = c * 12.92;
-    let high = 1.055 * pow(max(c, vec3<f32>(0.0)), vec3<f32>(1.0 / 2.4)) - vec3<f32>(0.055);
-    return select(high, low, c <= vec3<f32>(0.0031308));
-}
-
-fn from_srgb(c: vec3<f32>) -> vec3<f32> {
-    let low = c / 12.92;
-    let high = pow((max(c, vec3<f32>(0.0)) + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4));
-    return select(high, low, c <= vec3<f32>(0.04045));
-}
-
 // Returns the linear colour `color` under the season `look`: grass and leaves turn toward gold, then rust,
 // and fade to snow, as `tint` does in `season.rs`. Rock, sand, wood and water stay as they are.
 fn tinted(color: vec3<f32>, look: vec2<f32>) -> vec3<f32> {
@@ -76,5 +66,5 @@ fn tinted(color: vec3<f32>, look: vec2<f32>) -> vec3<f32> {
     let hue = mix(GOLD, RUST, look.x);
     let alike = hue * (dot(srgb, SHINE) / dot(hue, SHINE));
     let turned = mix(srgb, alike, look.x * AUTUMN_SHARE * leaf);
-    return from_srgb(min(mix(turned, SNOW, look.y * leaf), vec3<f32>(1.0)));
+    return to_linear(min(mix(turned, SNOW, look.y * leaf), vec3<f32>(1.0)));
 }

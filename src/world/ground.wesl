@@ -3,16 +3,13 @@ import bevy_pbr::render::pbr_fragment::pbr_input_from_standard_material;
 import bevy_pbr::render::pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing};
 @if(VISIBILITY_RANGE_DITHER)
 import bevy_pbr::render::pbr_functions::visibility_range_dither;
-import bevy_pbr::render::pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-import package::render::daylight::{aerial, altitude_at, cloud_shade, place_from, relit_under};
+import package::render::daylight::{altitude_at, place_from, relit_here, through_air};
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, SHEEN, carpet, cover, gust, spot};
 import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea};
 import package::world::ground::io::{GroundOut, standard};
 @if(GROUND_STRATA)
 import package::world::ground::layers::{layered, probe_at};
-@if(GROUND_SHELTER)
-import package::world::ground::shelter::sheltered;
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var place_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
@@ -113,12 +110,12 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
         let base = pbr_input.material.base_color;
         pbr_input.material.base_color = vec4<f32>(tinted(base.rgb, look), base.a);
     }
-    var out: FragmentOutput;
-    let cloud = cloud_shade(place_map, place, in.world_position.xyz);
-    out.color = relit_under(pbr_input, apply_pbr_lighting(pbr_input), place, cloud);
+    var open = 1.0;
     @if(GROUND_SHELTER) {
-        out.color = vec4<f32>(out.color.rgb + sheltered(pbr_input, place, cloud, ground.shelter), out.color.a);
+        open = ground.shelter;
     }
+    var out: FragmentOutput;
+    out.color = relit_here(place_map, pbr_input, apply_pbr_lighting(pbr_input), open);
     var offing_uv = vec2<f32>(-1.0);
     @if(VERTEX_UVS_A) {
         offing_uv = in.uv;
@@ -132,10 +129,7 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
         let sea = open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V);
         out.color = vec4<f32>(sea, out.color.a);
     }
-    if ((pbr_input.material.flags & STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT) != 0u) {
-        out.color = aerial(out.color, in.world_position.xyz, place);
-        pbr_input.material.flags = pbr_input.material.flags & ~STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-    }
+    out.color = through_air(&pbr_input, out.color, place);
     out.color = main_pass_post_lighting_processing(pbr_input, out.color);
     return out;
 }

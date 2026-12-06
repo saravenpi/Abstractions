@@ -125,22 +125,22 @@ fn the_ball_and_the_ground_give_the_same_light() {
     }
 }
 
-/// The ball under the camera composes the light of its place with the lines `relit_under` uses for
-/// the ground, reads the air between it and the camera as the ground does, and is drawn with the
-/// share and at the depth of its veil.
+/// The ball under the camera takes the ambient light of its place from the very function
+/// `relit_under` takes it from for the ground, reads the air between it and the camera as the ground
+/// does, and is drawn with the share and at the depth of its veil.
 #[test]
 fn the_shader_lights_the_ball_as_the_ground() {
-    let placed = BODIES.replace("site", "place");
     for line in [
         "let ground = bounce_of(ground_of(place), here.sun, at.x, here.sky);",
         "let lean = place.star.xyz - up * dot(place.star.xyz, up);",
         "let toward = select(0.0, saturate(dot(in.N, lean / max(length(lean), 0.000001))), length(lean) > 0.001);",
         "let around = hemisphere(here.sky, ground, dot(in.N, up)) + here.glow * toward;",
+        "let around = sky_around(in, place, here, at, up);",
     ] {
         assert!(DAYLIGHT.contains(line), "daylight: {line}");
-        assert!(placed.contains(line), "bodies: {line}");
     }
     for line in [
+        "let around = sky_around(in, site, here, at, up);",
         "return aerial(vec4<f32>(near, 1.0), in.world_position.xyz, place).rgb;",
         "lit = below(ground, n, mix(1.0, tilt.w, body.map.z), ember);",
         "return shown(lit, body.veil.x, veil_depth(hit, in.position.z));",
@@ -148,4 +148,5 @@ fn the_shader_lights_the_ball_as_the_ground() {
     ] {
         assert!(BODIES.contains(line), "bodies: {line}");
     }
+    assert!(!BODIES.contains("fn sky_around("));
 }

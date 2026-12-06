@@ -61,11 +61,12 @@ impl ShadowReach {
     }
 
     /// Returns the number of shadow cascades for this reach at shadow `detail`. Low detail drops
-    /// one cascade (1 on Near, 2 on Normal, 3 on Far) to cut shadow pass cost; High keeps
-    /// [`Self::cascades`].
+    /// one cascade to cut shadow pass cost, but never under two (2 on Near, 2 on Normal, 3 on Far):
+    /// one cascade would stretch one coarse map over the whole reach, and the robot would cast a
+    /// blob that floats off its feet. High keeps [`Self::cascades`].
     pub fn cascades_for(self, detail: ShadowDetail) -> usize {
         match detail {
-            ShadowDetail::Low => (self.cascades() - 1).max(1),
+            ShadowDetail::Low => (self.cascades() - 1).max(2),
             ShadowDetail::High => self.cascades(),
         }
     }

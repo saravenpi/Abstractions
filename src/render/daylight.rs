@@ -72,23 +72,37 @@ pub fn daylight(height: f32, star: Vec3, depth: f32) -> Daylight {
     }
 }
 
-/// Keeps the shader module loaded, so the shaders that import it always find it.
+/// Keeps the shared shader modules loaded, so the shaders that import them always find them.
 #[derive(Resource)]
-struct Module {
-    /// The loaded module, held so that it is never unloaded.
-    _handle: Handle<Shader>,
+struct Libraries {
+    /// The loaded modules, held so that they are never unloaded.
+    _handles: [Handle<Shader>; 3],
 }
 
-/// Embeds the shader module every lit shader imports as `package::render::daylight`, and works
-/// out the light of the planet under the camera once the camera, the star and the moon are
-/// tracked. It reads what the sun and the moonlight track, and starts from their defaults in an
-/// app that tracks neither. An app without shaders, as in a test, embeds the module unloaded.
-pub(super) fn plugin(app: &mut App) {
+/// Embeds the shader modules a lit shader of a planet imports, `package::render::common`,
+/// `package::render::cloud_field` and `package::render::daylight`, and loads them where there are
+/// shaders. A plugin that draws with them outside the game, as the hides in the zoo of the probe,
+/// calls it too: calling it twice loads nothing twice. An app without shaders, as in a test,
+/// embeds the modules unloaded.
+pub fn shader_libraries(app: &mut App) {
+    embedded_asset!(app, "common.wesl");
+    embedded_asset!(app, "cloud_field.wesl");
     embedded_asset!(app, "daylight.wesl");
     if app.world().contains_resource::<Assets<Shader>>() {
-        let _handle = load_embedded_asset!(app, "daylight.wesl");
-        app.insert_resource(Module { _handle });
+        let _handles = [
+            load_embedded_asset!(app, "common.wesl"),
+            load_embedded_asset!(app, "cloud_field.wesl"),
+            load_embedded_asset!(app, "daylight.wesl"),
+        ];
+        app.insert_resource(Libraries { _handles });
     }
+}
+
+/// Embeds the shader modules every lit shader imports, see [`shader_libraries`], and works out the light
+/// of the planet under the camera once the camera, the star and the moon are tracked. It reads what
+/// the sun and the moonlight track, and starts from their defaults in an app that tracks neither.
+pub(super) fn plugin(app: &mut App) {
+    shader_libraries(app);
     app.add_plugins(super::cloudshade::plugin)
         .init_resource::<super::SunDir>()
         .init_resource::<super::Vantage>()

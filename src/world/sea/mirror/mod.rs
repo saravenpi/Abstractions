@@ -25,6 +25,7 @@
 //! reflection, see [`screen`].
 
 mod aim;
+mod expose;
 mod gate;
 mod occlude;
 mod plane;
@@ -33,6 +34,8 @@ mod tune;
 
 #[cfg(test)]
 mod tests_aim;
+#[cfg(test)]
+mod tests_expose;
 #[cfg(test)]
 mod tests_gate;
 #[cfg(test)]
@@ -158,11 +161,13 @@ fn pin(add: On<Add<GameCamera>>, mut commands: Commands) {
 }
 
 /// Registers the mirror: the layers spread down every actor tree before Bevy works out what each
-/// camera sees, and the mirror camera is posed after the transforms and before Bevy reads its
-/// pose, its lens and the water material. The actors the terrain hides are taken off the mirror
-/// layer once the camera is switched on and before the layers spread, so a flip shows that frame.
+/// camera sees, the mirror camera takes the metered exposure of the game camera, and it is posed
+/// after the transforms and before Bevy reads its pose, its lens and the water material. The actors
+/// the terrain hides are taken off the mirror layer once the camera is switched on and before the
+/// layers spread, so a flip shows that frame.
 pub(super) fn plugin(app: &mut App) {
     let resized = window_changed.or_else(any_match_filter::<Added<MirrorCamera>>);
+    expose::plugin(app);
     app.add_plugins(HierarchyPropagatePlugin::<RenderLayers>::new(PostUpdate))
         .configure_sets(
             PostUpdate,

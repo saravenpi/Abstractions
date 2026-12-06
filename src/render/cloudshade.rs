@@ -8,10 +8,11 @@
 //! planet axes, the shell, the cover and the turn, in the light block texture of the ground
 //! shader after the fields of the place block, so no other binding is needed.
 //!
-//! The camera takes its own share through [`CloudShade::eye`], worked out the same way on the CPU:
-//! the light of the place at the camera is dimmed by it, so the lights of the scene, the exposure
-//! and the ground shader all agree. The sea is not shaded: its material binds the place block as
-//! a uniform with no room for the shell.
+//! The lights of the scene are not dimmed by the cloud over the camera: every shader that reads
+//! the place light, the ground, the grass and the hides of the animals, shades its own pixels, so a
+//! cloud passing over the camera darkens only what stands under it. The sea is not shaded: its
+//! material binds the place block as a uniform with no room for the shell. `cast.rs` works the
+//! shadow out on the CPU the way the shader does, for the tests.
 //!
 //! Cost: one ray to the shell and four octaves of the noise per ground and grass pixel while the
 //! shadows are on, nothing while they are off.
@@ -46,8 +47,6 @@ pub struct CloudShade {
     /// are on, then the turn of the puffs. All zero means no shadows, and the shader takes the
     /// sun as it is.
     pub head: [Vec4; HEAD],
-    /// What the shadow at the camera is worked out from, while the shadows are on.
-    pub cast: Option<Cast>,
     /// Counts the changes of the header, so a writer copies it only when it changed.
     pub revision: u32,
 }
@@ -63,13 +62,6 @@ impl CloudShade {
         for (slot, number) in out.as_chunks_mut::<4>().0.iter_mut().zip(head) {
             *slot = number.to_le_bytes();
         }
-    }
-
-    /// Returns the share of the sun the clouds let through to the ground under the unit direction
-    /// `dir` from the planet centre, in axes fixed to the planet: what the shader works out there,
-    /// and what the light of the camera takes. 1 while the shadows are off.
-    pub fn eye(&self, dir: Vec3) -> f32 {
-        self.cast.map_or(1.0, |cast| cast.through(dir))
     }
 }
 
@@ -131,15 +123,11 @@ fn refresh(
         .zip(settings.as_deref())
         .and_then(|(clock, settings)| want((&sky.0, &sky.1, &sky.2), (clock, cover), settings));
     let head = cast.map_or([Vec4::ZERO; HEAD], |cast| header(&sky.0, &cast));
-    if shade.head == head && shade.cast == cast {
+    if shade.head == head {
         return;
     }
     let revision = shade.revision.wrapping_add(1);
-    *shade = CloudShade {
-        head,
-        cast,
-        revision,
-    };
+    *shade = CloudShade { head, revision };
 }
 
 /// Registers the shadows, handed over every frame the clock or the camera moves, before the

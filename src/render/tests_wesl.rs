@@ -32,16 +32,24 @@ fn base() -> Vec<ShaderDefVal> {
     ]
 }
 
-/// The sets of defs each shader is linked with: the base, the layouts of a terrain mesh as the ground
-/// material sees them, plain, turfed and morphing, and its prepass.
-fn sets() -> Vec<Vec<ShaderDefVal>> {
+/// Shaders a view without fog draws, as the water mirror and the zoo of the probe draw the hides of
+/// the animals: they link without the fog of the view too.
+const UNFOGGED: [&str; 1] = ["fauna/cover/hide.wesl"];
+
+/// The sets of defs the shader `name` is linked with: the base, the layouts of a terrain mesh as the
+/// ground material sees them, plain, turfed and morphing, and its prepass, and the base without fog for
+/// the shaders a view without fog draws.
+fn sets(name: &str) -> Vec<Vec<ShaderDefVal>> {
     let with = |more: &[&'static str]| {
         let mut defs = base();
         defs.extend(more.iter().map(|def| ShaderDefVal::from(*def)));
         defs
     };
     let plain = ["VERTEX_COLORS", "GROUND_STRATA", "GROUND_SHELTER"];
-    vec![
+    let fog = ShaderDefVal::from("DISTANCE_FOG");
+    let clear: Vec<ShaderDefVal> = base().into_iter().filter(|def| *def != fog).collect();
+    let unfogged = UNFOGGED.contains(&name).then_some(clear);
+    let mut sets = vec![
         base(),
         with(&plain),
         with(&[&plain[..], &["VERTEX_UVS_A", "VERTEX_UVS_B"]].concat()),
@@ -53,7 +61,9 @@ fn sets() -> Vec<Vec<ShaderDefVal>> {
             "VERTEX_COLORS",
             "GROUND_PARENT",
         ]),
-    ]
+    ];
+    sets.extend(unfogged);
+    sets
 }
 
 /// Returns an app with the plugins of Bevy and no renderer, finished as [`App::run`] finishes it, since
@@ -162,7 +172,7 @@ fn every_shader_links() {
     assert!(entries.len() > 10, "found {} shaders", entries.len());
     let mut failed = Vec::new();
     for (handle, name) in &entries {
-        for defs in sets() {
+        for defs in sets(name) {
             if let Err(error) = cache.get(0, handle.id(), &defs) {
                 failed.push(format!("{name} with {defs:?}: {error}"));
             }
@@ -174,4 +184,50 @@ fn every_shader_links() {
         failed.len(),
         failed.join("\n\n")
     );
+}
+
+/// Adds to `found` the path under `src` of every `.wesl` file under `dir` that imports `module`.
+fn importers(dir: &Path, module: &str, found: &mut Vec<String>) {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for path in std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+    {
+        if path.is_dir() {
+            importers(&path, module, found);
+        } else if path.extension().is_some_and(|ext| ext == "wesl")
+            && std::fs::read_to_string(&path).is_ok_and(|source| source.contains(module))
+            && let Some(name) = path.strip_prefix(&src).ok().and_then(Path::to_str)
+        {
+            found.push(name.to_string());
+        }
+    }
+}
+
+/// The shared module of small helpers reaches every shader that used to hold its own copy, so
+/// [`every_shader_links`] links each of them, and every entry point among them, through it.
+#[test]
+fn the_common_module_reaches_its_importers() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    assert!(src.join("render/common.wesl").is_file());
+    let mut found = Vec::new();
+    importers(&src, "package::render::common::", &mut found);
+    for wanted in [
+        "render/daylight.wesl",
+        "render/cloud_field.wesl",
+        "render/season.wesl",
+        "render/sky.wesl",
+        "render/starfield.wesl",
+        "render/rings.wesl",
+        "render/bodies.wesl",
+        "render/murk/murk.wesl",
+        "world/sea/water.wesl",
+    ] {
+        assert!(
+            found.iter().any(|name| name == wanted),
+            "{wanted} in {found:?}"
+        );
+    }
 }

@@ -78,26 +78,27 @@ fn the_glow_needs_open_space_and_the_light_of_the_star() {
     assert!(strength(1.0, 0.3, 1.0) > strength(1.0, 0.6, 1.0));
 }
 
-/// Both shaders draw the glow by the rule tested here, and the star shader outshines by it.
+/// Both shaders draw the glow by the rule tested here, through the one function of the shared
+/// module, and the star shader outshines by it.
 #[test]
 fn the_shaders_have_the_glow_of_the_rule() {
     let triple = format!("vec3<f32>({:?}, {:?}, {:?})", LUMA.x, LUMA.y, LUMA.z);
-    let lines = [
-        format!("const LUMA: vec3<f32> = {triple};"),
+    let common = include_str!("common.wesl");
+    let rule = [
         format!("const GLOW_PEAK: f32 = {GLOW_PEAK:?};"),
         format!("const GLOW_CORE: f32 = {GLOW_CORE:?};"),
         "/ (GLOW_CORE * GLOW_CORE);".to_string(),
         "/ pow(1.0 + spread, 1.5);".to_string(),
     ];
+    for line in &rule {
+        assert!(common.contains(line.as_str()), "common.wesl lacks `{line}`");
+    }
     let sky = include_str!("sky.wesl");
     let stars = include_str!("starfield.wesl");
-    for line in &lines {
-        assert!(sky.contains(line.as_str()), "sky.wesl lacks `{line}`");
-        assert!(
-            stars.contains(line.as_str()),
-            "starfield.wesl lacks `{line}`"
-        );
-    }
+    let luma = format!("const LUMA: vec3<f32> = {triple};");
+    assert!(sky.contains(&luma) && stars.contains(&luma));
+    assert!(sky.contains("return glow_halo(v, sky.sun.xyz, sky.galaxy.z);"));
+    assert!(stars.contains("return glow_halo(dir, stars.sun.xyz, stars.sun.w);"));
     assert!(stars.contains("return clamp(1.0 - max(glow, 0.0) / max(light, 0.000001), 0.0, 1.0);"));
     assert!(stars.contains("let kept = outshone(dot(light, LUMA), halo(seen.dir));"));
 }

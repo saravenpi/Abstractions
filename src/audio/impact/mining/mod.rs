@@ -77,7 +77,9 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                play::blows.run_if(struck),
+                play::blows
+                    .run_if(struck)
+                    .after(crate::craft::pack::handle_dig),
                 play::refusals
                     .run_if(on_message::<Impact>)
                     .after(play::blows),

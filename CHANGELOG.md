@@ -101,6 +101,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The robot stops at the tips of the spires of a cave mineral node, not inside them, and the pick still strikes the node.
 - A thing dropped while facing a wall, a rock or a tree lies in front of it, not inside it.
 - Bushes, berry bushes, cacti, fallen logs and wide plants on a slope stand on the ground with all their edge, not only at their middle: before, the downhill edge of a bush could hang up to 40 cm over the slope. At the brink of a steep drop a plant sinks at most as deep as before.
+- The game no longer freezes for about two seconds on the first animal you meet. The loading screen now prepares how animals are drawn, along with everything else.
 
 ## [0.18.1] - 2026-12-05
 

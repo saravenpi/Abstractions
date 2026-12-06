@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use super::Hunted;
 use super::take::apply;
 use crate::craft::ground::{Note, Shed, Thing};
-use crate::craft::matter::{Grade, Mineral, Stuff, UNIT_MASS};
+use crate::craft::matter::{Grade, Mineral, Stuff};
 use crate::fauna::motion::Motion;
 use crate::fauna::rig::{planet, view};
 use crate::fauna::senses::Wits;
@@ -118,7 +118,7 @@ fn wolframite(app: &App) -> f32 {
         }
         _ => None,
     });
-    ore.sum::<f32>() / UNIT_MASS
+    ore.sum::<f32>() / Mineral::Wolframite.unit_mass()
 }
 
 /// Two players draw the largest animal; the first kills it with a blow and the second is told the

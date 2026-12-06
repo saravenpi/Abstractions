@@ -4,7 +4,8 @@
 
 use bevy::prelude::MouseButton;
 
-use super::{Cue, gun_line, laser_line, offered, other};
+use super::super::beam::laser_line;
+use super::{Cue, gun_line, offered, other};
 use crate::craft::Pack;
 use crate::craft::gun::GunKind;
 use crate::craft::gun::reload::RELOAD_KEY;

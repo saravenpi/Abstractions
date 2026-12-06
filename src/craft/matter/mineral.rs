@@ -13,9 +13,15 @@
 //! (Mohs 2.5 to 3), https://en.wikipedia.org/wiki/Silicon_carbide (K_IC about 3 to 4.6).
 
 use super::Material;
+use super::tune::UNIT_VOLUME;
 pub use crate::world::rocks::Mineral;
 
 impl Mineral {
+    /// Returns the mass in kilograms of one unit of the stone: [`UNIT_VOLUME`] of it.
+    pub fn unit_mass(self) -> f32 {
+        self.material().density * UNIT_VOLUME
+    }
+
     /// Returns the measured numbers of the stone or ore mineral: density kg/m³, stiffness GPa,
     /// strength MPa, toughness MPa·m^0.5, hardness Mohs, conductivity W/(m·K).
     pub fn material(self) -> Material {

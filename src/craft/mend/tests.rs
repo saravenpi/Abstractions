@@ -6,9 +6,9 @@ use bevy::prelude::*;
 
 use super::field::{patch, refusal, setting, supply};
 use super::station::at_station;
-use super::tune::{BIND_MASS, PATCH_CAP, PLATE_MASS, SETTING};
+use super::tune::{PATCH_CAP, PLATE_MASS, SETTING};
 use crate::condition::{Condition, Part};
-use crate::craft::matter::{Class, Mineral, UNIT_MASS};
+use crate::craft::matter::{Class, Mineral};
 use crate::craft::pack::Pack;
 use crate::craft::stage::{pack, stone, tissue};
 use crate::home::Base;
@@ -105,18 +105,22 @@ fn mending_nothing_says_why() {
     assert_eq!(refusal(&body).0, "A patch reaches no further");
 }
 
-/// A plate patch takes four units of hard stone, so three units of basalt patch nothing and four
-/// patch once and are gone; a joint takes one unit of binding.
+/// A plate patch takes a kilogram of hard stone, between three and four units of basalt at 300 g
+/// each, so three units patch nothing and four patch once and are gone.
 #[test]
 fn a_patch_costs_whole_units() {
-    assert!((PLATE_MASS - 4.0 * UNIT_MASS).abs() < 1e-6 && (BIND_MASS - UNIT_MASS).abs() < 1e-6);
+    let unit = Mineral::Basalt.unit_mass();
+    assert!(
+        3.0 * unit < PLATE_MASS && PLATE_MASS <= 4.0 * unit,
+        "{unit}"
+    );
     let mut body = Condition::default();
     body.hurt(Part::Head, 1.0e6, true);
     let mut few = Pack::default();
-    few.stow(stone(Mineral::Basalt, 3.0 * UNIT_MASS), f32::INFINITY);
+    few.stow(stone(Mineral::Basalt, 3.0 * unit), f32::INFINITY);
     assert_eq!(patch(&mut body, &mut few), None);
     let mut enough = Pack::default();
-    enough.stow(stone(Mineral::Basalt, 4.0 * UNIT_MASS), f32::INFINITY);
+    enough.stow(stone(Mineral::Basalt, 4.0 * unit), f32::INFINITY);
     assert_eq!(patch(&mut body, &mut enough), Some(Part::Head));
     assert_eq!(patch(&mut body, &mut enough), None);
 }

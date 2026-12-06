@@ -134,7 +134,7 @@ pub fn burn(
     let pressure = terrain.globe().record().pressure;
     laser.lens = lens(beam, rig.lasers, (stone, pressure));
     let volume = laser.lens.rate / stone.material().density * time.delta_secs();
-    if !spall(&mut laser, ground.1, volume, need(stone)) {
+    if !spall(&mut laser, ground.1, volume, need()) {
         return;
     }
     let seen = (beam.to, sight.up(beam.to));

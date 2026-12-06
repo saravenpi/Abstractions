@@ -178,7 +178,7 @@ fn breaking_a_rock_sprays_five_outward_chips() {
 }
 
 /// Hatchets (`Intent::Cut`) fell trees in two hits with double wood logs, and a pickaxe or a hammer
-/// digs deeper and yields more ore than bare hands.
+/// digs deeper than bare hands, so it takes out more ground.
 #[test]
 fn cut_and_crush_tools_boost_chopping_and_mining() {
     use super::pick::chop::{apply_chop, chop_power};
@@ -199,9 +199,7 @@ fn cut_and_crush_tools_boost_chopping_and_mining() {
     assert!(apply_chop(TreeId(5), axe, &mut felled, &mut pack).0);
     assert!(pack.count_of(&Stuff::Wood(WoodKind::Log)) >= 6);
 
-    let (bare_d, bare_c) = dig_power(Breaker::Hands);
-    let (pick_d, pick_c) = dig_power(Breaker::Pick);
-    assert!(pick_d > bare_d && pick_c > bare_c);
+    assert!(dig_power(Breaker::Pick) > dig_power(Breaker::Hands));
     let u = Universe::new(33);
     let rec = u.planet(u.home()).record;
     let m = dug_mineral(&rec, 33, DVec3::new(0.0, 6_400_000.0, 0.0), 1.6);

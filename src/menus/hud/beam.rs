@@ -1,4 +1,4 @@
-//! The words of the mining laser on the instruments: what it mines and how far, how long the
+//! The words of the mining laser on the instruments and its hint on the prompt line: what it mines and how far, how long the
 //! coolant loop bears it, and why it does not fire. The row is in `WARN` only for a real limit: the
 //! laser cut out for heat, or the reactor does not give its power. Every reading fits the 23
 //! characters of the widest row of the readout, "66.7 x light speed warp".
@@ -6,7 +6,9 @@
 use bevy::prelude::*;
 
 use super::cruise::clock;
+use super::prompt::Cue;
 use crate::craft::fit::reach;
+use crate::settings::Keymap;
 use crate::ship::cargo::laser::{Laser, Rig, left};
 use crate::ui::theme;
 use crate::ui::units::{distance, fixed, power};
@@ -66,4 +68,11 @@ pub fn words(laser: &Laser, rig: &Rig) -> Option<String> {
 pub fn tone(laser: &Laser, rig: &Rig) -> Color {
     let limit = laser.cut || (rig.lasers > 0 && rig.short > 0.0);
     [theme::TEXT, theme::WARN][usize::from(limit)]
+}
+
+/// Returns the hint of the mining laser for the pilot of a ship with `lasers` of them fitted: hold
+/// the fire key of `keys`. Nothing with no laser, or for anyone who does not fly the ship.
+pub fn laser_line(lasers: u8, flying: bool, keys: &Keymap) -> Option<(Cue, String)> {
+    let words = "Fire laser (hold)".to_string();
+    (lasers > 0 && flying).then(|| (Cue::Key(keys.ship.fire), words))
 }

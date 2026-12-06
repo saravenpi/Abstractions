@@ -21,10 +21,10 @@ mod tests_treat;
 pub use bag::Bag;
 pub use class::Class;
 pub use mineral::Mineral;
-pub use stuff::{Grade, Stuff, UNIT_MASS};
+pub use stuff::{Grade, Stuff};
 pub use tissue::material;
 pub use treat::{Treatment, Treatments};
-pub use tune::GLOWCAP;
+pub use tune::{GLOWCAP, UNIT_VOLUME};
 pub use wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 
 /// The mechanical numbers of one material.

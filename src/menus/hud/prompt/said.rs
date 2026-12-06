@@ -3,7 +3,8 @@
 //! right mouse button uses what is aimed at, and steps out of a landed ship, and the left one held
 //! breaks, as in Minecraft.
 //! One thing gives two hints side by side, each with its own cue: a passenger of a landed ship
-//! leaves it or takes its empty pilot seat. A chest that opens names no second click to break
+//! leaves it or takes its empty pilot seat. In the cockpit the pack key opens the hold, named
+//! when the line has room for it. A chest that opens names no second click to break
 //! it: the left button breaks everything, and a click is not a key to learn.
 
 use bevy::prelude::*;
@@ -127,6 +128,23 @@ pub fn ground(down: Option<u32>) -> String {
     }
 }
 
+/// What the line says the pack key does in the cockpit.
+pub const OPEN_HOLD: &str = "Open the hold";
+
+/// Adds the hint of opening the hold on `key` to `state` for a player seated in a ship with a
+/// hold: the action of the line when it has none, else beside it when that has no other action.
+pub fn with_hold(state: &mut State, key: Option<KeyCode>) {
+    let Some(key) = key else {
+        return;
+    };
+    let hint = Some((Cue::Key(key), OPEN_HOLD.to_string()));
+    match (state.act.is_none(), state.also.is_none()) {
+        (true, _) => state.act = hint,
+        (false, true) => state.also = hint,
+        (false, false) => {}
+    }
+}
+
 /// Returns the other action of what `offer` acts on, with its key under the bindings `keys`, or
 /// nothing. Only a passenger who may leave a landed ship whose pilot seat is empty has one: take
 /// that seat, on the key that takes it. Breaking with the left button is never named twice.
@@ -137,11 +155,4 @@ pub fn other(offer: Offer, keys: &Keymap) -> Option<(Cue, String)> {
         }
         _ => None,
     }
-}
-
-/// Returns the hint of the mining laser for the pilot of a ship with `lasers` of them fitted: hold
-/// the fire key of `keys`. Nothing with no laser, or for anyone who does not fly the ship.
-pub fn laser_line(lasers: u8, flying: bool, keys: &Keymap) -> Option<(Cue, String)> {
-    let words = "Fire laser (hold)".to_string();
-    (lasers > 0 && flying).then(|| (Cue::Key(keys.ship.fire), words))
 }

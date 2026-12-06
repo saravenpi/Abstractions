@@ -1,10 +1,15 @@
 //! The HUD shows three key hints at most wherever the player is. The prompt line names one
-//! action, and a second only for a passenger of a landed ship who may take the empty pilot seat.
+//! action, and a second only in a landed ship: a passenger may take the empty pilot seat, and a
+//! pilot opens the hold beside leaving. In flight the hold is the one hint of the cockpit.
 //! The dig mode line names its key only on foot with a pick in hand. The quest tracker names the
 //! key of its step. No instrument of the ship names a key, see `tests_icons`.
 
+use bevy::prelude::KeyCode;
+
 use super::super::context::{Context, Element, shown};
+use super::cue::Cue;
 use super::other;
+use super::said::{OPEN_HOLD, State, with_hold};
 use crate::player::{Offer, Verb};
 use crate::settings::Keymap;
 
@@ -86,4 +91,31 @@ fn only_a_passenger_gets_a_second_hint() {
             "{verb:?} {thing}"
         );
     }
+}
+
+/// In the cockpit the pack key opens the hold: the one hint in flight, beside leaving once
+/// landed, and never a third when the line already has two. Without a hold it names nothing.
+#[test]
+fn the_cockpit_names_the_hold_where_there_is_room() {
+    let key = Keymap::default().pack;
+    let hold = Some((Cue::Key(key), OPEN_HOLD.to_string()));
+    let mut flying = State::default();
+    with_hold(&mut flying, Some(key));
+    assert_eq!((flying.act.clone(), flying.also), (hold.clone(), None));
+    let leave = Some((Cue::Key(KeyCode::KeyF), "Leave the ship".to_string()));
+    let mut landed = State {
+        act: leave.clone(),
+        ..State::default()
+    };
+    with_hold(&mut landed, Some(key));
+    assert_eq!(
+        (landed.act.clone(), landed.also.clone()),
+        (leave.clone(), hold)
+    );
+    let full = landed.clone();
+    with_hold(&mut landed, Some(key));
+    assert_eq!(landed, full);
+    let mut none = State::default();
+    with_hold(&mut none, None);
+    assert_eq!(none, State::default());
 }

@@ -58,3 +58,7 @@ pub const BODY_SWITCH: f64 = 0.1;
 
 /// Share of the Hill radius of a planet inside which it carries a ship across a gap in time.
 pub const ESCORT: f64 = 0.5;
+
+/// Metres past the footprint of the home base within which a landed ship stands at the base: the
+/// rings of berths around it reach about 90 m, so the workshop builds fittings into its hold.
+pub const DOCK_REACH: f64 = 100.0;

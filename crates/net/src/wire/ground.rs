@@ -24,8 +24,9 @@ pub const LYING_BYTES: usize = 512;
 /// Most things in one message of the ground a player is told on joining.
 pub const GROUND_CHUNK: usize = 512;
 
-/// Heaviest thing the server takes, in kilograms.
-pub const LYING_MASS: f32 = 1.0e4;
+/// Heaviest thing the server takes, in kilograms: a thousand tonnes, more than the heap of the
+/// widest cut of the densest ore, since a dug heap weighs the rock it was.
+pub const LYING_MASS: f32 = 1.0e6;
 
 /// Writes bytes as hexadecimal text in human-readable formats and as plain bytes in binary ones,
 /// so a world file of the game stays readable.

@@ -5,7 +5,6 @@
 //! it cuts and gives each cell its own stone.
 
 use std::cell::Cell;
-use std::f32::consts::PI;
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -22,7 +21,7 @@ use crate::universe::BodyId;
 use crate::world::Globe;
 use crate::world::digs::Digs;
 use crate::world::globe::Grain;
-use crate::world::vox::tune::{CELL, FREE_REACH};
+use crate::world::vox::tune::CELL;
 use crate::world::vox::{Lit, RegionKey, Vox, locate, point};
 
 /// One lattice cell as a shaped dig meets it.
@@ -90,38 +89,17 @@ pub fn survey(
     found
 }
 
-/// Returns the chunks of ore a shaped dig that removes `removed` cells spills, when a freeform dig
-/// of `depth` metres spills `want`: as many for the same volume, and one at least for any ground
-/// removed.
-pub fn chunks(want: u16, removed: u32, depth: f32) -> u16 {
-    if removed == 0 {
-        return 0;
-    }
-    let free = 4.0 / 3.0 * PI * (depth * FREE_REACH).powi(3);
-    let volume = removed as f32 * CELL.powi(3);
-    ((f32::from(want) * volume / free).round() as u16).max(1)
-}
-
-/// Returns the heaps a shaped dig that removed the cells `stones`, counted by their stone, spills
-/// when a freeform dig of `depth` metres spills `want`: each stone by the cells of it removed, the
-/// stone of the fewest cells first, and as many chunks in all as [`chunks`] gives the whole cut, so
-/// the stone of the most cells takes what is left.
-pub fn heaps(want: u16, depth: f32, stones: &[(Mineral, u32)]) -> Vec<(Mineral, u16)> {
-    let removed = stones.iter().map(|(_, cells)| cells).sum();
-    let mut left = chunks(want, removed, depth);
+/// Returns the heaps a shaped dig that removed the cells `stones`, counted by their stone, spills:
+/// each stone as the cubic metres of it removed, the stone of the fewest cells first.
+pub fn heaps(stones: &[(Mineral, u32)]) -> Vec<(Mineral, f32)> {
     let mut sorted = stones.to_vec();
     sorted.sort_by_key(|(_, cells)| *cells);
-    let last = sorted.len().saturating_sub(1);
-    let share = |(n, (mineral, cells)): (usize, (Mineral, u32))| {
-        let count = match n == last {
-            true => left,
-            false => chunks(want, cells, depth).min(left),
-        };
-        left -= count;
-        (mineral, count)
-    };
-    let given = sorted.into_iter().enumerate().map(share);
-    given.filter(|(_, count)| *count > 0).collect()
+    let volume = |(mineral, cells): (Mineral, u32)| (mineral, cells as f32 * CELL.powi(3));
+    sorted
+        .into_iter()
+        .filter(|(_, cells)| *cells > 0)
+        .map(volume)
+        .collect()
 }
 
 /// Reads the cells of the lattice of one region for a survey: the ground the planet gave, the

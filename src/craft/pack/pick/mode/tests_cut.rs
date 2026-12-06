@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::Target;
-use super::survey::{Sample, Survey, chunks, heaps, survey};
+use super::survey::{Sample, Survey, heaps, survey};
 use super::tests::{flat, region};
 use crate::craft::matter::Mineral;
 
@@ -47,8 +47,8 @@ fn a_cut_takes_the_blows_of_its_hardest_stone() {
 }
 
 /// A cut gives each cell its own stone: a level cut of basalt with one column of copper in it
-/// spills both, the copper by its own cells and not the stone of the point struck for all, and no
-/// more chunks in all than the same cut of one stone.
+/// spills both, the copper by its own cells and not the stone of the point struck for all: each
+/// as the cubic metres of it cut, an eighth of a cubic metre a cell.
 #[test]
 fn a_cut_spills_the_stone_of_each_cell() {
     let level = Target {
@@ -69,14 +69,8 @@ fn a_cut_spills_the_stone_of_each_cell() {
     );
     assert_eq!((copper + basalt, found.stones.len()), (found.removed, 2));
     assert_eq!((copper, basalt), (24, 104));
-    let spilled = heaps(2, 0.85, &found.stones);
-    let total: u16 = spilled.iter().map(|(_, count)| count).sum();
-    assert_eq!(total, chunks(2, found.removed, 0.85));
-    assert_eq!(spilled[0], (Mineral::Copper, chunks(2, copper, 0.85)));
-    assert_eq!(spilled[1].0, Mineral::Basalt);
-    assert!(heaps(2, 0.85, &[]).is_empty());
-    assert_eq!(
-        heaps(2, 0.85, &[(Mineral::Copper, 8)]),
-        [(Mineral::Copper, 1)]
-    );
+    let spilled = heaps(&found.stones);
+    assert_eq!(spilled, [(Mineral::Copper, 3.0), (Mineral::Basalt, 13.0)]);
+    assert!(heaps(&[]).is_empty());
+    assert_eq!(heaps(&[(Mineral::Copper, 8)]), [(Mineral::Copper, 1.0)]);
 }

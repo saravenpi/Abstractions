@@ -19,8 +19,9 @@ mod tests_taught;
 use bevy::prelude::*;
 
 pub use cue::Cue;
-pub use said::{State, beside, choose, gun_line, laser_line, offered, other};
+pub use said::{State, beside, choose, gun_line, offered, other};
 
+use super::beam::laser_line;
 use super::context::{Context, Element, Where};
 use super::course::{Course, words, yielded};
 use super::crew::Crew;
@@ -174,6 +175,7 @@ impl Reach<'_, '_> {
         state.act = state
             .act
             .or_else(|| laser_line(lasers, seated && flying, keys));
+        said::with_hold(&mut state, self.crew.hold(seated).then_some(keys.pack));
         (state.running, state.ready) = (running, ready);
         state
     }

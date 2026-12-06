@@ -49,6 +49,6 @@ pub const DIRT: [f32; 3] = [0.28, 0.22, 0.16];
 /// surface toward the eye.
 pub const CRACK_SIZE: (f32, f32) = (0.3, 0.02);
 
-/// Depth in metres of the crater one bite of a mining laser leaves, and the units of ore it frees:
-/// a shallow scrape and one stone, about a quarter of a kilogram.
-pub const BITE: (f32, u16) = (0.3, 1);
+/// Depth and radius in metres of the crater one bite of a mining laser leaves: about 1.3 litres,
+/// some 4 kg of basalt, which one laser spalls in about a minute and a half up close.
+pub const BITE: (f32, f32) = (0.06, 0.15);

@@ -2,8 +2,9 @@
 //! as a chest is. Its cargo slots come first, then one slot per mount point of the hull. What the
 //! mount slots hold sets how many cargo slots the hold opens, and every slot weighs on the ship.
 //!
-//! [`Holds`] says which hold prop is whose ship. The ship area fills it from the save and the
-//! session, opens the hold from the cockpit and puts its mass on the flight.
+//! [`Holds`] says which hold prop is whose ship, and which one stands at the home base. The ship
+//! area fills it from the save and the session, opens the hold from the cockpit and puts its mass
+//! on the flight.
 
 use std::collections::HashMap;
 
@@ -23,6 +24,9 @@ pub struct Holds {
     pub others: HashMap<PlayerId, u64>,
     /// Whether this player's ship claimed its hold from the server this session.
     pub claimed: bool,
+    /// The hold of the ship loaded in this machine while it stands landed at the home base, where
+    /// the workshop builds fittings into it.
+    pub docked: Option<u64>,
 }
 
 impl Holds {

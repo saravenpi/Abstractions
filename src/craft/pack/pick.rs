@@ -147,13 +147,14 @@ pub(super) fn quarry(rock: Option<Rock>, scale: f32, taken: &mut Taken) -> Optio
     ))
 }
 
-/// Returns the ore a dig breaks loose: `chunks` units of `mineral`, the heap the ground lays.
-pub fn ore(mineral: Mineral, chunks: u16) -> Stack {
-    let stuff = Stuff::Mineral(mineral);
+/// Returns the ore a dig breaks loose: `volume` cubic metres of `mineral`, the heap the ground lays,
+/// as heavy as that rock is.
+pub fn ore(mineral: Mineral, volume: f32) -> Stack {
+    let material = mineral.material();
     Stack {
-        stuff,
-        material: mineral.material(),
-        mass: f32::from(chunks) * stuff.unit_mass(),
+        stuff: Stuff::Mineral(mineral),
+        material,
+        mass: volume.max(0.0) * material.density,
     }
 }
 

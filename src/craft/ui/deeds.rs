@@ -11,6 +11,8 @@ use super::click::Press;
 use super::drag::{Over, Spot};
 use super::here::Here;
 use super::stock::{Entry, entries};
+use crate::craft::chest::ChestWorld;
+use crate::craft::chest::hold::Holds;
 use crate::craft::ground::Shed;
 use crate::craft::pack::{Pack, SLOTS, SlotEntry};
 
@@ -31,6 +33,10 @@ pub struct Deed<'w> {
     pub(super) keys: Res<'w, ButtonInput<KeyCode>>,
     /// The cell under the pointer, where the pack screen tracks it.
     pub(super) over: Option<Res<'w, Over>>,
+    /// The chests of the world, the hold of the ship among them, where fittings are built.
+    pub(super) chests: Option<ResMut<'w, ChestWorld>>,
+    /// Which hold stands at the base.
+    pub(super) holds: Option<Res<'w, Holds>>,
 }
 
 impl Deed<'_> {

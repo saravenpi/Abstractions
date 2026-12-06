@@ -60,7 +60,7 @@ fn met(
     let frame = anchor.to_frame(at);
     let whole = kept(base.as_deref(), (&**terrain, location.body), frame);
     whole.is_none().then_some(())?;
-    let reach = dig_power(breaker(held)).0;
+    let reach = dig_power(breaker(held));
     let hit = struck(globe, digs, (location.body, frame), reach);
     let (depth, mineral) = (hit.deep, hit.mineral);
     let (have, need) = (tool_tier(held), mineral_tier(mineral));

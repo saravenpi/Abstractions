@@ -14,7 +14,7 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::dig::dig_clods;
+use super::dig::{carved, dig_clods};
 use super::limit::{kept, sealed};
 use super::strike::struck;
 use super::tune::BITE;
@@ -25,7 +25,7 @@ use crate::effects::Fling;
 use crate::home::Base;
 use crate::universe::BodyId;
 use crate::world::Terrain;
-use crate::world::digs::{DIG_RADIUS, DigStamp, Digs, TerrainDug};
+use crate::world::digs::{DigStamp, Digs, TerrainDug};
 use crate::world::vox::tune::START_DEPTH;
 use crate::world::vox::{Vox, worn_words};
 
@@ -44,27 +44,32 @@ pub fn stone_at(terrain: &Terrain, digs: &Digs, (body, pos): (BodyId, DVec3)) ->
     struck(terrain.globe(), digs, (body, pos), BITE.0).mineral
 }
 
-/// Returns the cubic metres of `stone` a beam must spall for one bite: the volume of the ore it
-/// frees.
-pub fn need(stone: Mineral) -> f32 {
-    super::ore(stone, BITE.1).mass / stone.material().density
-}
-
-/// Stamps a crater of a bite at `pos` of `body`, rounded to the `f32` the network carries, and
-/// tells it.
-fn stamp(body: BodyId, pos: DVec3, digs: &mut Digs, dug: &mut MessageWriter<TerrainDug>) {
-    let stamp = DigStamp {
+/// Returns the crater of a bite at `pos` of `body`, rounded to the `f32` the network carries.
+fn crater(body: BodyId, pos: DVec3) -> DigStamp {
+    DigStamp {
         planet: body,
         dir: pos.normalize_or(DVec3::Y).as_vec3().as_dvec3().to_array(),
-        radius: DIG_RADIUS,
+        radius: BITE.1,
         depth: BITE.0,
-    };
+    }
+}
+
+/// Returns the cubic metres a beam must spall for one bite: the volume of its crater.
+pub fn need() -> f32 {
+    crater(BodyId::default(), DVec3::Y).volume()
+}
+
+/// Stamps the crater of a bite at `pos` of `body`, tells it, and returns the cubic metres it took.
+fn stamp(body: BodyId, pos: DVec3, digs: &mut Digs, dug: &mut MessageWriter<TerrainDug>) -> f32 {
+    let stamp = crater(body, pos);
     digs.push(stamp);
     dug.write(TerrainDug(stamp));
+    stamp.volume()
 }
 
 /// Takes one bite of the ground at planet position `pos` of `body`, seen at `at` in render space
-/// with the local up `up`: carves or stamps it, spills its stone beside it and throws clods, unless
+/// with the local up `up`: carves or stamps it, spills its stone beside it, as heavy as the ground
+/// it took out, and throws clods, unless
 /// the stone is ice, which the beam turned to water or vapour.
 /// Returns the stone freed, or the words why the ground there stays whole.
 pub fn bite(
@@ -81,16 +86,16 @@ pub fn bite(
     if let Some(words) = sealed(terrain, pos, hit.deep + BITE.0 > START_DEPTH) {
         return Err(words);
     }
-    let carved = vox.map_or(Ok(false), |vox| {
+    let tunnelled = vox.map_or(Ok(false), |vox| {
         tunnel(globe, (body, pos, BITE.0), hit.deep, vox, digs)
     });
-    match carved {
+    let volume = match tunnelled {
         Err(why) => return Err(worn_words(why)),
         Ok(false) => stamp(body, pos, digs, dug),
-        Ok(true) => {}
-    }
+        Ok(true) => carved(BITE.0),
+    };
     if hit.mineral != Mineral::Ice {
-        let stack = super::ore(hit.mineral, BITE.1);
+        let stack = super::ore(hit.mineral, volume);
         spills.write(Spill { at, stack });
         flings.write_batch(dig_clods(hit.mineral, at, up));
     }

@@ -5,6 +5,7 @@ import package::render::cloud_field::{OCTAVES, broad_cover, day_side, dither, lo
 import package::render::daylight::{
     Place, aerial, bounce_of, ground_of, height_at, hemisphere, light_at, sky_response, sun_response, transmit,
 };
+import package::render::common::ring_cover;
 import package::render::season::{Season, look_at, tinted};
 
 struct Body {
@@ -50,26 +51,12 @@ struct Seen {
 @group(constants::MATERIAL_BIND_GROUP) @binding(10) var<uniform> place: Place;
 @group(constants::MATERIAL_BIND_GROUP) @binding(11) var<uniform> season: Season;
 
-const TAU: f32 = 6.2831853;
 const LIMB: f32 = 0.55;
-const RINGLETS: f32 = 5.0;
-const RING_DEPTH: f32 = 0.6;
-const RING_EDGE: f32 = 0.04;
 const ROUGHNESS: f32 = 0.95;
 const REFLECTANCE: f32 = 0.05;
 const SHELL: f32 = 1.5;
 const QUARTER: f32 = 0.78539816;
 const SCATTER: f32 = 0.0795775;
-
-fn ring_cover(u: f32, inner: f32, density: f32) -> f32 {
-    if (u < inner || u > 1.0) {
-        return 0.0;
-    }
-    let t = (u - inner) / max(1.0 - inner, 0.0001);
-    let edge = smoothstep(inner, inner + RING_EDGE, u) * (1.0 - smoothstep(1.0 - RING_EDGE, 1.0, u));
-    let wave = TAU * RINGLETS * t + 1.7 * sin(TAU * 1.3 * t);
-    return density * edge * (1.0 - RING_DEPTH * (0.5 + 0.5 * cos(wave)));
-}
 
 fn ring_shade(n: vec3<f32>, l: vec3<f32>) -> f32 {
     let outer = body.rings.y;

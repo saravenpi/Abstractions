@@ -1,6 +1,7 @@
 import bevy_pbr::render::forward_io::{UncompressedVertex, Vertex, decompress_vertex};
 import bevy_pbr::render::mesh_functions;
 import bevy_pbr::render::view_transformations::position_world_to_clip;
+import package::render::common::{glow_halo, hash};
 
 struct Stars {
     params: vec4<f32>,
@@ -59,12 +60,9 @@ const SKY_DAY: f32 = 0.3;
 const SKY_SPAN: f32 = 3.0;
 const SKY_LEAST: f32 = 0.0001;
 const LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
-const GLOW_PEAK: f32 = 40.0;
-const GLOW_CORE: f32 = 0.01;
 
 fn halo(dir: vec3<f32>) -> f32 {
-    let spread = max(2.0 * (1.0 - dot(dir, stars.sun.xyz)), 0.0) / (GLOW_CORE * GLOW_CORE);
-    return GLOW_PEAK * max(stars.sun.w, 0.0) / pow(1.0 + spread, 1.5);
+    return glow_halo(dir, stars.sun.xyz, stars.sun.w);
 }
 
 fn outshone(light: f32, glow: f32) -> f32 {
@@ -87,14 +85,6 @@ fn tint(factor: f32) -> vec3<f32> {
     let shift = clamp(log2(max(factor, 0.000001)) / SHIFT_SPAN, -1.0, 1.0);
     let toward = mix(RED, BLUE, step(0.0, shift));
     return mix(vec3<f32>(1.0), toward, abs(shift));
-}
-
-fn hash(key: u32) -> f32 {
-    var h = key * 0x27d4eb2du;
-    h = (h ^ (h >> 15u)) * 0x2c1b3c6du;
-    h = (h ^ (h >> 12u)) * 0x297a2d39u;
-    h = h ^ (h >> 15u);
-    return f32(h >> 8u) / 16777216.0;
 }
 
 fn aside(axis: vec3<f32>) -> vec3<f32> {

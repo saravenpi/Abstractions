@@ -14,6 +14,9 @@ use crate::render::vantage::Vantage;
 
 const SHADER: &str = include_str!("../daylight.wesl");
 
+/// The shared module that holds the formula of the height.
+const COMMON: &str = include_str!("../common.wesl");
+
 /// Radius in metres of the planet the tests stand on.
 const RADIUS: f64 = 6.4e6;
 
@@ -94,13 +97,18 @@ fn the_block_measures_from_the_camera() {
     assert!((place.altitude_at(above) - 52.25).abs() < 2.0e-3);
 }
 
-/// The shader holds the same formula, and the place of a point reads its height through it.
+/// The shader measures through the formula of the shared module, and the place of a point reads its
+/// height through it.
 #[test]
 fn the_shader_measures_as_the_block_does() {
     for line in [
-        "let p = world - place.eye.xyz;",
-        "let rise = dot(p, p) + 2.0 * (radius + place.eye.w) * dot(p, place.upward.xyz) + place.upward.w;",
+        "let rise = dot(p, p) + 2.0 * (radius + height) * dot(p, up.xyz) + up.w;",
         "return rise / max(sqrt(max(radius * radius + rise, 0.0)) + radius, 0.001);",
+    ] {
+        assert!(COMMON.contains(line), "{line}");
+    }
+    for line in [
+        "return height_over(world - place.eye.xyz, place.upward, place.centre.w, place.eye.w);",
         "return vec2<f32>(dot(out / far, place.star.xyz), altitude_at(place, world));",
     ] {
         assert!(SHADER.contains(line), "{line}");

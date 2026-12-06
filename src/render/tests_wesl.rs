@@ -175,3 +175,49 @@ fn every_shader_links() {
         failed.join("\n\n")
     );
 }
+
+/// Adds to `found` the path under `src` of every `.wesl` file under `dir` that imports `module`.
+fn importers(dir: &Path, module: &str, found: &mut Vec<String>) {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for path in std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+    {
+        if path.is_dir() {
+            importers(&path, module, found);
+        } else if path.extension().is_some_and(|ext| ext == "wesl")
+            && std::fs::read_to_string(&path).is_ok_and(|source| source.contains(module))
+            && let Some(name) = path.strip_prefix(&src).ok().and_then(Path::to_str)
+        {
+            found.push(name.to_string());
+        }
+    }
+}
+
+/// The shared module of small helpers reaches every shader that used to hold its own copy, so
+/// [`every_shader_links`] links each of them, and every entry point among them, through it.
+#[test]
+fn the_common_module_reaches_its_importers() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    assert!(src.join("render/common.wesl").is_file());
+    let mut found = Vec::new();
+    importers(&src, "package::render::common::", &mut found);
+    for wanted in [
+        "render/daylight.wesl",
+        "render/cloud_field.wesl",
+        "render/season.wesl",
+        "render/sky.wesl",
+        "render/starfield.wesl",
+        "render/rings.wesl",
+        "render/bodies.wesl",
+        "render/murk/murk.wesl",
+        "world/sea/water.wesl",
+    ] {
+        assert!(
+            found.iter().any(|name| name == wanted),
+            "{wanted} in {found:?}"
+        );
+    }
+}

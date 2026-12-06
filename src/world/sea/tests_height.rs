@@ -58,13 +58,17 @@ fn the_sea_height_errs_under_a_millimetre_at_earth_size() {
     }
 }
 
-/// The shader holds the same formula and reads both the height of the camera and the sag of the sea
-/// under a far point through it, never from the distance to the planet centre.
+/// The shader measures through the formula of the shared module, the one the ground shaders use, and
+/// reads both the height of the camera and the sag of the sea under a far point through it, never from
+/// the distance to the planet centre.
 #[test]
 fn the_shader_measures_as_the_uniform_does() {
+    let common = include_str!("../../render/common.wesl");
+    assert!(
+        common.contains("let rise = dot(p, p) + 2.0 * (radius + height) * dot(p, up.xyz) + up.w;")
+    );
     for line in [
-        "let p = world - water.eye.xyz;",
-        "let rise = dot(p, p) + 2.0 * (radius + water.eye.w) * dot(p, water.upward.xyz) + water.upward.w;",
+        "return height_over(world - water.eye.xyz, water.upward, water.globe.w, water.eye.w);",
         "let eye_height = sea_height(view.world_position);",
         "let sag = max(-sea_height(world), 0.0);",
     ] {

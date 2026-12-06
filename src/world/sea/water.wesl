@@ -4,6 +4,7 @@ import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::view_transformations::{position_world_to_clip, depth_ndc_to_view_z};
 @if(DEPTH_PREPASS)
 import bevy_pbr::prepass::utils::prepass_depth;
+import package::render::common::{hash21, height_over};
 import package::render::daylight::{Place, height_at, sky_gain, aerial, air_between};
 import package::world::sea::offing::{Offing, open_sea};
 import package::world::sea::wake::field::{SeaWakes, wake_bit};
@@ -98,15 +99,6 @@ const WATER_F0: f32 = 0.02;
 const MIRROR_MAX: f32 = 64.0;
 const DAY_EDGE: vec2<f32> = vec2<f32>(-0.1, 0.3);
 const SUN_UP_EDGE: vec2<f32> = vec2<f32>(-0.05, 0.12);
-
-fn hash21(p: vec2<f32>) -> f32 {
-    let q = bitcast<vec2<u32>>(vec2<i32>(p));
-    var h = q.x * 0x27d4eb2du + q.y * 0x165667b1u;
-    h = (h ^ (h >> 15u)) * 0x2c1b3c6du;
-    h = (h ^ (h >> 12u)) * 0x297a2d39u;
-    h = h ^ (h >> 15u);
-    return f32(h >> 8u) / 16777216.0;
-}
 
 fn lattice(i: vec2<f32>, period: f32) -> f32 {
     return hash21(i - floor(i / period) * period);
@@ -328,10 +320,7 @@ fn daytime(world: vec3<f32>) -> vec3<f32> {
 }
 
 fn sea_height(world: vec3<f32>) -> f32 {
-    let p = world - water.eye.xyz;
-    let radius = water.globe.w;
-    let rise = dot(p, p) + 2.0 * (radius + water.eye.w) * dot(p, water.upward.xyz) + water.upward.w;
-    return rise / max(sqrt(max(radius * radius + rise, 0.0)) + radius, 0.001);
+    return height_over(world - water.eye.xyz, water.upward, water.globe.w, water.eye.w);
 }
 
 fn afar(to_eye: vec3<f32>) -> f32 {

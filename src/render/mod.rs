@@ -118,7 +118,7 @@ pub use clock::{DayClock, START_PHASE, catch_up};
 pub use clouds::{CloudCover, CloudCrossing, CloudMaterial, CloudShell};
 pub use cloudshade::CloudShade;
 pub use compiling::Compiling;
-pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light};
+pub use daylight::{PlaceLight, PlaceLit, PlaceUniform, place_light, shader_libraries};
 pub use dome::SkyDome;
 pub use entry::FlightFx;
 pub use exposure::scene_lux;

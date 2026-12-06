@@ -1,5 +1,6 @@
 import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput;
 import bevy_render::view::View;
+import package::render::common::height_over;
 
 struct Murk {
     up: vec3<f32>,
@@ -26,9 +27,8 @@ fn world_at(uv: vec2<f32>, z: f32) -> vec3<f32> {
 }
 
 fn height_of(d: vec3<f32>) -> f32 {
-    let a = murk.radius + murk.height;
-    let s = 2.0 * a * dot(murk.up, d) + dot(d, d);
-    return murk.height + s / (sqrt(max(a * a + s, 0.0)) + a);
+    let fold = murk.height * (2.0 * murk.radius + murk.height);
+    return height_over(d, vec4<f32>(murk.up, fold), murk.radius, murk.height);
 }
 
 fn to_surface(h: f32, rise: f32) -> f32 {

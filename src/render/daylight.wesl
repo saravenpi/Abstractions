@@ -9,6 +9,7 @@ import bevy_pbr::render::pbr_lighting::{
     perceptualRoughnessToRoughness,
 };
 import package::render::cloud_field::overhead;
+import package::render::common::{height_over, sunset_band, to_linear};
 
 struct Place {
     centre: vec4<f32>,
@@ -65,10 +66,6 @@ const FLAT: f32 = 0.001;
 const GLOW_EDGE: vec2<f32> = vec2<f32>(-0.15, 0.05);
 const GLOW_NEAR: vec2<f32> = vec2<f32>(45.0, 0.55);
 const GLOW_WIDE: vec2<f32> = vec2<f32>(6.0, 0.18);
-const SUNSET_SPREAD: f32 = 3.0;
-const SUNSET_RISE: f32 = 10.0;
-const SUNSET_GAIN: f32 = 0.45;
-const SUNSET_HIGH: f32 = 0.35;
 
 struct Shadow {
     share: f32,
@@ -107,12 +104,6 @@ fn peak(light: vec3<f32>) -> vec3<f32> {
 
 fn luminance(light: vec3<f32>) -> f32 {
     return dot(light, LUMA);
-}
-
-fn to_linear(c: vec3<f32>) -> vec3<f32> {
-    let low = c / 12.92;
-    let high = pow((max(c, vec3<f32>(0.0)) + vec3<f32>(0.055)) / 1.055, vec3<f32>(2.4));
-    return select(high, low, c <= vec3<f32>(0.04045));
 }
 
 fn daylight(height: f32, star: vec3<f32>, depth: f32) -> Daylight {
@@ -169,10 +160,7 @@ fn light_at(place: Place, height: f32, altitude: f32) -> Light {
 }
 
 fn altitude_at(place: Place, world: vec3<f32>) -> f32 {
-    let p = world - place.eye.xyz;
-    let radius = place.centre.w;
-    let rise = dot(p, p) + 2.0 * (radius + place.eye.w) * dot(p, place.upward.xyz) + place.upward.w;
-    return rise / max(sqrt(max(radius * radius + rise, 0.0)) + radius, 0.001);
+    return height_over(world - place.eye.xyz, place.upward, place.centre.w, place.eye.w);
 }
 
 fn height_at(place: Place, world: vec3<f32>) -> vec2<f32> {
@@ -369,19 +357,6 @@ fn air_between(place: Place, world: vec3<f32>) -> vec3<f32> {
     let gas = DEPTH * (knobs.x * layer(here, there, knobs.z));
     let low = AEROSOL * (knobs.y * layer(here, there, knobs.z * AEROSOL_SCALE));
     return gas + low + vec3<f32>(fog.directional_light_exponent);
-}
-
-fn sunset_band(v: vec3<f32>, sun: vec3<f32>, up: vec3<f32>, over: f32) -> f32 {
-    let rise = dot(sun, up);
-    let flat_v = v - up * dot(v, up);
-    let flat_sun = sun - up * rise;
-    let lengths = vec2<f32>(length(flat_v), length(flat_sun));
-    if (min(lengths.x, lengths.y) < 0.0001) {
-        return 0.0;
-    }
-    let across = 1.0 - dot(flat_v / lengths.x, flat_sun / lengths.y);
-    let low = 1.0 - smoothstep(0.0, SUNSET_HIGH, rise);
-    return SUNSET_GAIN * low * exp(-across * SUNSET_SPREAD) * exp(-max(over, 0.0) * SUNSET_RISE);
 }
 
 fn star_glow(place: Place, toward: vec3<f32>) -> vec3<f32> {

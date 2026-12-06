@@ -1,3 +1,5 @@
+import package::render::common::hash31;
+
 const EDGE: f32 = 0.12;
 const THRESHOLD: vec2<f32> = vec2<f32>(0.72, 0.25);
 const OCTAVE_SCALE: f32 = 2.03;
@@ -31,15 +33,6 @@ struct Spot {
 fn dither(texel: vec2<f32>) -> f32 {
     let p = texel + IGN_SHIFT;
     return fract(IGN.z * fract(p.x * IGN.x + p.y * IGN.y));
-}
-
-fn hash31(p: vec3<f32>) -> f32 {
-    let q = bitcast<vec3<u32>>(vec3<i32>(p));
-    var h = q.x * 0x27d4eb2du + q.y * 0x165667b1u + q.z * 0x9e3779b1u;
-    h = (h ^ (h >> 15u)) * 0x2c1b3c6du;
-    h = (h ^ (h >> 12u)) * 0x297a2d39u;
-    h = h ^ (h >> 15u);
-    return f32(h >> 8u) / 16777216.0;
 }
 
 fn space_noise(p: vec3<f32>) -> f32 {

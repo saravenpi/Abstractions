@@ -14,6 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Cave walls look like the rock outside. The floor, walls and roof of a cave take the same photographed rock and cliff as the ground under the sky, laid in three directions, with scree on the floors, and the walls are smooth where they bend and keep the edges of the rocks on them. They are lit only by the cave and what little sky comes down the mouth.
 - Cave light comes from something you can see. Each light shines from a glowing fungus, crystal or vine, where it hung in the air in the middle of the tunnel, so pools of light gather around the glowing life on the floor and the walls. Glowing fungi, crystals and vines now glow through the camera exposure, so they keep their shading instead of showing one flat colour.
 - Giant cave fungi look like fungi. A cap is lathed from a curved profile: a rounded crown, a rim that curls under and ridged gills in the shade beneath, which give most of the glow. The stem tapers from a bulb and bows a little. Each fungus leans its own way, varies in tint and often grows with up to three small ones at its foot.
+### Changed
+
+- Water looks like water. Its colour now follows its real depth: light fades through it colour by colour, red first, so shallow water shows the sand or rock under it with a green-blue tint and turns smoothly to dark blue by about 12 m. Before, the sea was drawn in six flat bands of colour and jumped from a thin bright shelf to dark blue at 1.4 m. The surface reflects the sky more at a low angle and less straight down, and its ripples are smooth instead of square blocks of 40 cm.
+- Coasts look the same from the beach, from the air and from orbit. The edge of the sea fades in softly over its first centimetres, and the sand just above it is darker and wet. From afar the ground paints the sea over itself with the same colours as the near water, with the coast following the shape of the ground instead of the triangles of the terrain, so the jagged pale-blue fringe along coasts seen from high up is gone. The planet seen from orbit has the same dark sea and lighter shallows.
 
 ### Fixed
 

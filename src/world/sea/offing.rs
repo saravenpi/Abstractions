@@ -1,10 +1,9 @@
-//! The open sea: the one look of deep water that the near sea and the flat sea of every terrain mesh share.
+//! The sea from afar: the numbers the terrain paints its sea with, by the colour model of the near sea.
 //!
-//! The near sea used to turn into a plainly lit copy of the flat sea before it faded out, and that copy was
-//! lighter than the water under the camera: a dark disc with a light sea around it. Now `offing.wesl` holds
-//! one function for deep water seen from any distance. The water shader ends in it, and the ground shader
-//! draws the flat sea of the terrain with it, from the numbers this module writes after the light of the
-//! place and the cloud shadow in the light texture of the ground material.
+//! `offing.wesl` holds one model of water over its bed, for every distance. The water shader draws the near
+//! sea with it, and the ground shader paints the sea over the terrain with it past where the near sea fades
+//! out, from the numbers this module writes after the light of the place and the cloud shadow in the light
+//! texture of the ground material.
 
 use bevy::prelude::*;
 
@@ -15,14 +14,15 @@ use crate::render::{CloudShade, PlaceUniform};
 use crate::world::props::PropAssets;
 
 /// Texels the open sea adds to the light texture of the ground material.
-pub const TEXELS: usize = 5;
+pub const TEXELS: usize = 6;
 
 /// Texel of the light texture the open sea starts at, `OFFING_AT` in `offing.wesl`.
 pub const AT: usize = PlaceUniform::FIELDS + CloudShade::TEXELS;
 
 /// Returns the texels `offing_from` of `offing.wesl` reads, from the values of the water shader: the sky
 /// straight up, the sky at the horizon with the share the liquid mirrors, the deep liquid with its own
-/// light, the star with the day at the camera, and the texel of the flat sea with whether a sea is `shown`.
+/// light, the star with the day at the camera, the texel of the flat sea with whether a sea is `shown` and
+/// the least opacity of the liquid, and the colour a thin layer of it scatters back.
 pub fn texels(water: &WaterUniform, shown: bool) -> [Vec4; TEXELS] {
     let key = water.far.truncate().truncate();
     [
@@ -30,7 +30,8 @@ pub fn texels(water: &WaterUniform, shown: bool) -> [Vec4; TEXELS] {
         water.horizon.truncate().extend(water.deep.w),
         water.deep.truncate().extend(water.shallow.w),
         water.sun_color,
-        key.extend(f32::from(u8::from(shown))).extend(0.0),
+        key.extend(f32::from(u8::from(shown))).extend(water.foam.w),
+        water.shallow.truncate().extend(0.0),
     ]
 }
 

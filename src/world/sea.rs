@@ -1,6 +1,7 @@
 //! The sea: one wavy, foamy water mesh wrapped on the planet around the focus, laid out in a
 //! chart fixed to the planet, and handed over to the coarse planet mesh from high up.
 
+mod absorb;
 mod bed;
 mod blend;
 mod depth;
@@ -16,6 +17,7 @@ mod offing;
 mod order;
 mod seat;
 mod swell;
+mod tune;
 mod uniform;
 pub mod wake;
 mod waves;
@@ -38,6 +40,7 @@ mod tests_sort;
 #[cfg(test)]
 mod tests_swell;
 
+pub use self::absorb::under as under_water;
 pub use self::ember::ember as sea_glow;
 pub use self::follow::follow_focus;
 pub use self::liquid::Liquid;

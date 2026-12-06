@@ -75,10 +75,12 @@ pub enum Param {
     Health,
     /// Whether the repair station mends the robot of this machine.
     Mending,
+    /// How far the listener is in a cave.
+    Cave,
 }
 
 /// Number of [`Param`] values.
-pub const PARAMS: usize = 31;
+pub const PARAMS: usize = 32;
 
 impl Param {
     /// Every parameter, in index order.
@@ -114,6 +116,7 @@ impl Param {
         Param::Leak,
         Param::Health,
         Param::Mending,
+        Param::Cave,
     ];
 }
 

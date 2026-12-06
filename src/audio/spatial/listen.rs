@@ -11,13 +11,13 @@ use bevy::prelude::*;
 
 use super::air::Air;
 use super::spot::{Between, Origin};
-use super::tune::{DEEP, EARS, SIGHT};
+use super::tune::{CAVE, DEEP, EARS, SIGHT};
 use crate::audio::scene::AudioScene;
 use crate::audio::sense::Here;
 use crate::avatar::{Avatar, Own};
 use crate::home::Walls;
 use crate::player::above_sea;
-use crate::render::GameCamera;
+use crate::render::{GameCamera, smoothstep};
 use crate::space::{Anchor, Frame, Location, Travel, altitude, up};
 use crate::view::{ViewMode, ViewPrefs};
 use crate::world::Terrain;
@@ -41,6 +41,8 @@ pub struct Listener {
     pub cabin: bool,
     /// The habitat of the base, when it stands on the planet the ears are on.
     pub walls: Option<Walls>,
+    /// How far they are in a cave, from 0 in the open to 1 a few metres under the ground.
+    pub cave: f32,
 }
 
 impl Default for Listener {
@@ -55,6 +57,7 @@ impl Default for Listener {
             wet: false,
             cabin: false,
             walls: None,
+            cave: 0.0,
         }
     }
 }
@@ -79,9 +82,10 @@ pub struct Ears<'w, 's> {
 }
 
 impl Ears<'_, '_> {
-    /// Returns whether the player is seated in the ship, and whether the ears are in its closed
-    /// cabin: seated with the view from the seat. A chase view puts them outside.
-    fn seat(&self) -> (bool, bool) {
+    /// Returns whether the ears are in the closed cabin of the ship, seated with the view from the
+    /// seat, and where the body of the player stands while it is not seated. A chase view puts the
+    /// ears outside.
+    fn seat(&self) -> (bool, Option<Vec3>) {
         let seated = self
             .location
             .as_ref()
@@ -90,15 +94,21 @@ impl Ears<'_, '_> {
             .prefs
             .as_ref()
             .is_none_or(|p| p.ship == ViewMode::First);
-        (seated, seated && first)
+        let own = self
+            .own
+            .body()
+            .and_then(|(_, body)| self.bodies.get(body).ok());
+        let body = own.map(GlobalTransform::translation).filter(|_| !seated);
+        (seated && first, body)
     }
 
-    /// Returns the air at `at` on the planet `here` says, and whether it is under water: no air
-    /// in space, the air of home without a world.
-    fn medium(&self, here: &Here, at: Vec3) -> (Air, bool) {
+    /// Returns the air at `at` on the planet `here` says, whether it is under water, and how far it
+    /// is in a cave, from how deep under the ground it is: no air in space, the air of home without
+    /// a world.
+    fn medium(&self, here: &Here, at: Vec3) -> (Air, bool, f32) {
         let (Some(anchor), Some(terrain)) = (self.anchor.as_deref(), self.terrain.as_deref())
         else {
-            return (Air::home(), false);
+            return (Air::home(), false, 0.0);
         };
         let surface = matches!(anchor.frame, Frame::Surface(_));
         let air = match (surface, here.0.as_ref()) {
@@ -108,7 +118,10 @@ impl Ears<'_, '_> {
             _ => Air::VACUUM,
         };
         let wet = surface && above_sea(anchor, terrain.globe(), at) < -DEEP;
-        (air, wet)
+        let chart = terrain.locate(anchor.to_frame(at));
+        let under = terrain.height(chart.x, chart.z) - chart.y;
+        let cave = smoothstep(CAVE.0, CAVE.1, under) * f32::from(u8::from(surface));
+        (air, wet, cave)
     }
 }
 
@@ -124,19 +137,14 @@ pub(in crate::audio) fn listen(
     let Ok(camera) = ears.camera.single() else {
         return;
     };
-    let (seated, cabin) = ears.seat();
-    let own = ears
-        .own
-        .body()
-        .and_then(|(_, body)| ears.bodies.get(body).ok());
-    let body = own.map(GlobalTransform::translation).filter(|_| !seated);
+    let (cabin, body) = ears.seat();
     let near = body.unwrap_or(camera.translation());
     let up = ears
         .anchor
         .as_deref()
         .map_or(Vec3::Y, |anchor| up(anchor, near));
     let at = body.map_or(near, |body| body + up * EARS);
-    let (air, wet) = ears.medium(&here, at);
+    let (air, wet, cave) = ears.medium(&here, at);
     listener.set_if_neq(Listener {
         at,
         turn: camera.rotation(),
@@ -145,6 +153,7 @@ pub(in crate::audio) fn listen(
         air,
         wet,
         cabin,
+        cave,
         ..*listener
     });
     let inside = f32::from(u8::from(cabin));

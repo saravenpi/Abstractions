@@ -2,6 +2,8 @@
 //! reach is the distance at which a source is heard at the level its recipe is written for: past
 //! it, its pressure falls as `1 / r`.
 
+use bevy::math::Vec3;
+
 use super::shape::Shape;
 
 /// Radius of the head of the robot: the far ear hears a sound fully to one side 0.66 ms later in
@@ -194,3 +196,47 @@ pub const CLEAR_HZ: f32 = 16_000.0;
 /// the middle of its doorway out to the face of its shut leaf, past the outer face of the front wall:
 /// half the 0.25 m wall and the 0.08 m leaf, a little over.
 pub const DOOR: (f32, f32) = (1.5, 0.21);
+
+/// The open air: the ground a body high under the ears sends the first reflections back within 2.5
+/// to 3.5 ms, the slopes, rocks and trees round about send a few faint ones within 17 to 39 ms, and
+/// nothing rings after them: the tail dies in 0.3 seconds. It has no modes. Outdoors the direct
+/// sound carries most of what is heard, so the reflections are 0.25 of it.
+pub const OPEN: Shape = Shape {
+    taps: [
+        (2.5, 0.3, 0),
+        (3.5, 0.25, 1),
+        (17.0, 0.12, 0),
+        (23.0, 0.1, 1),
+        (31.0, 0.07, 0),
+        (39.0, 0.06, 1),
+    ],
+    loops: [27.0, 35.4],
+    decay: 0.3,
+    damp: 2500.0,
+    modes: (200.0, 0.7, 0.0),
+    wet: 0.25,
+};
+
+/// Most a sound sent to the open air or a cave rings against what arrives straight, as a factor of
+/// the share it sends at its reach: the direct sound falls 6 dB per doubling of the distance while
+/// the field of reflections holds, so a far sound is mostly echo, up to 12 dB more of it.
+pub const OPEN_RISE: f32 = 4.0;
+
+/// Metres under the ground at which the ears begin to hear a cave, and at which they hear only the
+/// cave: a hole a body deep is still the open air.
+pub const CAVE: (f32, f32) = (1.0, 4.0);
+
+/// Size in metres of the chamber a cave sounds like, across, high and deep: 585 cubic metres, its
+/// farthest wall 38 ms away and back.
+pub const CAVE_SIZE: Vec3 = Vec3::new(9.0, 5.0, 13.0);
+
+/// Mean absorption coefficient of the bare rock of a cave, with its rubble and its dust. Sabine's
+/// law gives the chamber a tail of about 1.4 seconds with it, three times the hall of the habitat.
+pub const CAVE_ABSORB: f32 = 0.15;
+
+/// Corner in hertz of the damping of the rock on each pass of the tail of a cave: the highs die
+/// first and the rumble rings on.
+pub const CAVE_DAMP: f32 = 2200.0;
+
+/// Share of the reflections of a cave in what the ears hear.
+pub const CAVE_WET: f32 = 0.5;

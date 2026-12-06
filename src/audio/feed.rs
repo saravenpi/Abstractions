@@ -47,7 +47,8 @@ fn unity(mut sinks: Query<&mut AudioSink, (With<Speaker>, Added<AudioSink>)>) {
     }
 }
 
-/// Publishes the scene, the turn of the head of the listener and the volume settings, the sounds of
+/// Publishes the scene, the turn of the head of the listener, how far it is in a cave and the
+/// volume settings, the sounds of
 /// the world held to how far they have come up after a load.
 fn publish(
     (scene, listener): (Res<AudioScene>, Res<Listener>),
@@ -57,6 +58,7 @@ fn publish(
 ) {
     bridge.0.publish(&scene, &settings.audio);
     bridge.0.head.store(listener.turn);
+    bridge.0.set(Param::Cave, unit(listener.cave));
     let world = bridge.0.get(Param::World) * unit(waking.0);
     bridge.0.set(Param::World, world);
 }

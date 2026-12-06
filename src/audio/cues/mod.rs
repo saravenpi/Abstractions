@@ -127,7 +127,7 @@ impl Pool {
         let (struck, from_strikes) = self.strikes.frame();
         let throats = self.throats.frame();
         let mut sum = [throats[0] + struck[0], throats[1] + struck[1]];
-        let (mut sent, mut ui) = (from_strikes, [0.0; 2]);
+        let (mut sent, mut ui) = (from_strikes + self.throats.sent, [0.0; 2]);
         for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
             let sample = voice.frame();
             let [left, right] = voice.ear.frame(sample, sample);

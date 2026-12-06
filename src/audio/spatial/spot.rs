@@ -10,12 +10,11 @@
 
 use bevy::prelude::*;
 
-use super::air::{Absorb, Air};
+use super::air::Air;
 use super::house::through;
 use super::listen::Listener;
-use super::tune::{
-    CORNERS, CROSS, DENSE_CAP, FLOOR, HIDDEN, HULL, SEA_DEPTH, WATER_SOUND, WET_EAR,
-};
+use super::tune::{CORNERS, FLOOR, HIDDEN, HULL, OPEN_RISE};
+use super::way::Way;
 use crate::audio::cue::AudioCue;
 
 /// Where a one-shot sound starts.
@@ -136,66 +135,6 @@ impl Spot {
     }
 }
 
-/// The medium a sound crosses on its way to the ears.
-struct Way {
-    /// Speed of travel in metres per second.
-    sound: f32,
-    /// Speed of sound at the ears, which sets how late the far ear is.
-    ear: f32,
-    /// Pressure factor of the medium, and of a crossing of the water surface.
-    gain: f32,
-    /// Corner in hertz the crossing and a wet ear leave.
-    corner: f32,
-    /// Share of the bearing the ears keep.
-    width: f32,
-    /// Whether the sound spreads as in a sea.
-    sea: bool,
-    /// The absorption of the air on the way.
-    absorb: Absorb,
-}
-
-impl Way {
-    /// Returns the way through `air` for an ear and a source each wet or dry.
-    fn of(air: &Air, (ear_wet, source_wet): (bool, bool)) -> Self {
-        let (ear, width, heard) = match ear_wet {
-            true => (WATER_SOUND, WET_EAR.1, WET_EAR.0),
-            false => (air.sound, 1.0, f32::INFINITY),
-        };
-        let pushed = air.density.min(DENSE_CAP);
-        let (sound, gain, corner, absorb) = match (ear_wet, source_wet) {
-            (true, true) => (WATER_SOUND, 1.0, heard, Absorb::NONE),
-            (false, false) => (air.sound, pushed, heard, air.absorb),
-            _ => (air.sound, pushed * CROSS.0, heard.min(CROSS.1), air.absorb),
-        };
-        let sea = ear_wet && source_wet;
-        Self {
-            sound,
-            ear,
-            gain,
-            corner,
-            width,
-            sea,
-            absorb,
-        }
-    }
-
-    /// Returns the gain at `metres` of a source of `reach`: `1 / r` past the reach, and in a sea
-    /// `1 / sqrt(r)` past its depth.
-    fn level(&self, metres: f32, reach: f32) -> f32 {
-        let near = reach.max(1.0e-3);
-        let edge = SEA_DEPTH.max(near);
-        match self.sea && metres > edge {
-            true => self.gain * near / edge * (edge / metres).sqrt(),
-            false => self.gain * near / metres.max(near),
-        }
-    }
-
-    /// Returns the corner of the low-pass of `metres` of this way.
-    fn corner(&self, metres: f32) -> f32 {
-        self.absorb.corner(metres).min(self.corner)
-    }
-}
-
 /// Returns the share of the pressure and the corner what lies between leaves of a source
 /// `metres` from ears `in_cabin` or not: a hill, and the closed hull of the ship around ears in
 /// its seat for anything outside the cabin.
@@ -208,6 +147,17 @@ fn walls(between: Between, in_cabin: bool, metres: f32) -> (f32, f32) {
         true => (hill * HULL.1, dull.min(HULL.2)),
         false => (hill, dull),
     }
+}
+
+/// Returns the share of a sound the room round the ears sends back: all of it in the cabin and in
+/// the hall, `hall` being 1 for ears in it, and outside the share the air carries of what arrives,
+/// `air` against `body`, the more the farther it comes from: `far` is its distance over its reach.
+/// A vacuum carries no reflection, and in thin air the body carries most of what is heard.
+fn send(cabin: bool, hall: f32, (air, body): (f32, f32), far: f32) -> f32 {
+    if cabin || hall > 0.0 {
+        return 1.0;
+    }
+    far.clamp(1.0, OPEN_RISE) * air / (air + body).max(f32::MIN_POSITIVE)
 }
 
 /// Returns how a sound from `from` reaches the listener `ear`, past what lies `between`.
@@ -229,16 +179,17 @@ pub fn spot(ear: &Listener, from: Origin, between: Between) -> Spot {
     let dir = to.normalize_or_zero() * way.width;
     let toward = ear.turn.inverse() * dir;
     let (lose, dull) = walls(between, ear.cabin, metres);
-    let (pass, shut, room) = through(ear.walls.as_ref(), ear.at, at);
+    let (pass, shut, hall) = through(ear.walls.as_ref(), ear.at, at);
+    let level = way.level(metres, reach) * lose * pass;
     Spot {
-        air: way.level(metres, reach) * lose * pass,
+        air: level,
         body,
         side: toward.x,
         front: -toward.z / way.width,
         delay: if late { metres / way.sound } else { 0.0 },
         corner: way.corner(metres).min(dull).min(shut),
         sound: way.ear,
-        room: f32::from(u8::from(ear.cabin)).max(room),
+        room: send(ear.cabin, hall, (level, body), metres / reach.max(1.0e-3)),
         dir: if body > 0.0 { Vec3::ZERO } else { dir },
     }
 }

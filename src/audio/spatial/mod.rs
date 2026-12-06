@@ -21,6 +21,7 @@ mod rooms;
 mod shape;
 pub(super) mod spot;
 pub mod tune;
+mod way;
 
 #[cfg(test)]
 mod tests_air;

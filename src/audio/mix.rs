@@ -92,7 +92,7 @@ impl Mixer {
             master: Master::new(rate),
             count: 0,
             k: Param::ALL.map(|param| match param {
-                Param::Cabin | Param::Indoors | Param::Leak => glide(VIEW_FADE, rate),
+                Param::Cabin | Param::Indoors | Param::Leak | Param::Cave => glide(VIEW_FADE, rate),
                 Param::World => glide(PAUSE_FADE, rate),
                 _ => glide(SMOOTH_SECONDS, rate),
             }),
@@ -121,6 +121,7 @@ impl Mixer {
             cabin: self.at(Param::Cabin),
             indoors: self.at(Param::Indoors),
             leak: self.at(Param::Leak),
+            cave: self.at(Param::Cave),
         };
         let beds = (air, self.fleet.frame());
         let heard = self.rooms.frame(beds, sent + self.treads.sent(), place);

@@ -46,7 +46,7 @@ const SINK: f32 = 0.05;
 /// the uphill side of a slope.
 const RISE: f32 = 0.6;
 
-/// Places read on the edge of a stone, and as many halfway in, for the ground under it.
+/// Places read on the edge of a stone, and as many halfway in, to know ground lies all under it.
 const READS: usize = 16;
 
 /// A stone around a mouth, in the frame of the cave.
@@ -86,23 +86,15 @@ fn add_boulder(buf: &mut ShellBuf, stone: &Stone, col: [f32; 4]) {
 }
 
 /// Returns `stone` stood over the flat point `at` on the ground every level of the chunk draws, read
-/// on the apron of `rim`, see [`Rim::apron`]: its widest ring [`SINK`] under the lowest ground
+/// on the apron of `rim`, see [`Rim::extent`]: its widest ring [`SINK`] under the lowest ground
 /// anywhere under it, so no part of it hangs over the ground at any level, and taller by [`RISE`] of
 /// the rise of the ground under it. Nothing when part of it lies off the apron.
 fn seat(rim: &Rim, at: Vec2, stone: Stone) -> Option<Stone> {
     let reach = stone.reach();
     let ways = (0..READS).map(|k| Vec2::from_angle(TAU * k as f32 / READS as f32));
-    let reads = once(Vec2::ZERO).chain(ways.flat_map(|way| [way * reach, way * reach * 0.5]));
-    let read: Option<Vec<f32>> = reads.map(|off| rim.under(at + off)).collect();
-    let corners = rim
-        .apron
-        .iter()
-        .flatten()
-        .filter(|v| v.xz().distance(at) <= reach);
-    let heights: Vec<f32> = read?.into_iter().chain(corners.map(|v| v.y)).collect();
-    let low = heights.iter().copied().fold(f32::INFINITY, f32::min);
-    let high = heights.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    Some(Stone {
+    let mut reads = once(Vec2::ZERO).chain(ways.flat_map(|way| [way * reach, way * reach * 0.5]));
+    let (low, high) = rim.extent(at, reach)?;
+    reads.all(|off| rim.covers(at + off)).then(|| Stone {
         centre: Vec3::new(at.x, low - SINK, at.y),
         radii: stone.radii + Vec3::Y * ((high - low) * RISE),
         ..stone

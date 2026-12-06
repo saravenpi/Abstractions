@@ -33,8 +33,8 @@ fn wall(mesh: &mut SmoothMesh, top: [u32; 2], bottom: [u32; 2], out: Vec3) {
 }
 
 /// Adds the four skirts of `patch`, whose vertex `(i, j)` is vertex `base + i * (cells + 1) + j` of
-/// `mesh`, hanging `depth` metres down along the local up.
-pub fn add(mesh: &mut SmoothMesh, patch: &Patch, base: u32, depth: f32) {
+/// `mesh`, hanging `depth(i, j)` metres down along the local up under each edge vertex.
+pub fn add(mesh: &mut SmoothMesh, patch: &Patch, base: u32, depth: &dyn Fn(usize, usize) -> f32) {
     let n = patch.cells();
     let sides = [
         ((0, 0), (0, 1), -Vec3::X),
@@ -51,7 +51,7 @@ pub fn add(mesh: &mut SmoothMesh, patch: &Patch, base: u32, depth: f32) {
         let bottom: Vec<u32> = line
             .iter()
             .zip(&top)
-            .map(|((i, j), t)| hang(mesh, *t, -patch.up(*i, *j) * depth))
+            .map(|((i, j), t)| hang(mesh, *t, -patch.up(*i, *j) * depth(*i, *j)))
             .collect();
         for k in 0..n {
             wall(mesh, [top[k], top[k + 1]], [bottom[k], bottom[k + 1]], out);

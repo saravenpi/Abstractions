@@ -11,6 +11,7 @@ use super::smooth::SmoothMesh;
 use super::style::Style;
 use super::{GRID_POINTS, Lod, Patch, Span, cover, patch_above, wrap};
 use crate::world::caves::plan::portal_in_chunk;
+use crate::world::caves::skirt_room;
 use crate::world::lands::Verdure;
 use crate::world::vox::cuts_cell;
 use crate::world::{CHUNK_SIZE, Terrain};
@@ -32,6 +33,17 @@ fn holes(
     }
 }
 
+/// Returns how many metres the skirt of `patch`, the grid of `span` in `terrain`, may hang under edge
+/// vertex `(i, j)` and stay out of every cave under it, see [`skirt_room`].
+fn hung<'a>(
+    terrain: &Terrain,
+    span: &'a Span,
+    patch: &'a Patch,
+) -> impl Fn(usize, usize) -> f32 + 'a {
+    let room = skirt_room(terrain, span.center());
+    move |i, j| room(span.chart(i, j, 0.0), patch.height(i, j))
+}
+
 /// Returns the vertices of chunk `coord` at `heights`, the grid of `span` drawn in `style`, and their
 /// smooth normals, which read the ground one step past the edges less what `dug` took out there.
 fn shaped(
@@ -47,8 +59,9 @@ fn shaped(
 }
 
 /// Builds the smooth mesh of chunk `coord` from `heights` sampled at the stride of `lod`, leaving out at
-/// the finest level the cells of a cave mouth and of footprint `foot`. Its normals read the ground one
-/// step past its edges less what `dug` took out there, so they match the dug neighbour on that side.
+/// the finest level the cells of a cave mouth and of footprint `foot`, its skirts kept out of every
+/// cave under it. Its normals read the ground one step past its edges less what `dug` took out there,
+/// so they match the dug neighbour on that side.
 fn drawn(
     terrain: &Terrain,
     coord: IVec2,
@@ -76,13 +89,14 @@ fn drawn(
     let read = |w: Vec2| cover::at((&carpet, &spread), w);
     let thick = (carpet.is_some() || spread.is_some()).then_some(&read as &dyn Fn(Vec2) -> f32);
     let holed = holes(terrain, coord, lod, (span.step(), foot));
+    let room = hung(terrain, &span, &patch);
     let site_at = |i: usize, j: usize| site(terrain, &span, (i, j), thick);
     let mut mesh = SmoothMesh::default();
     fill_to(
         &mut mesh,
         (&patch, &lit, None),
         (style, turf),
-        (&site_at, &holed),
+        (&site_at, &holed, &room),
     );
     mesh
 }

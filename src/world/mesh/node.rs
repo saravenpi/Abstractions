@@ -6,7 +6,7 @@ use std::f64::consts::FRAC_PI_2;
 use bevy::prelude::*;
 
 use super::bands;
-use super::fill::fill_to;
+use super::fill::{fill_to, unbounded};
 use super::frame::Frame;
 use super::morph::{Morph, Relief};
 use super::normals::normals;
@@ -87,7 +87,7 @@ pub(super) fn fill_morphing(
         mesh,
         shape,
         (style, None),
-        (&site_at, &|_: usize, _: usize| false),
+        (&site_at, &|_: usize, _: usize| false, &unbounded),
     );
     Some(Relief::of(frame, &patch, lit, colours))
 }

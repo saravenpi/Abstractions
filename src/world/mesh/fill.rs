@@ -18,12 +18,18 @@ pub type Turf<'a> = &'a dyn Fn(usize, usize) -> [f32; 3];
 /// the shape its node takes on its parent when it morphs to one.
 pub type Shape<'a> = (&'a Patch, &'a [Vec3], Option<&'a Morph>);
 
-/// What a mesh reads per vertex and per cell: the ground at each vertex, and whether each cell is
-/// left out.
+/// What a mesh reads per vertex and per cell: the ground at each vertex, whether each cell is left
+/// out, and the most metres a skirt may hang under each edge vertex.
 pub type Sites<'a> = (
     &'a dyn Fn(usize, usize) -> Site,
     &'a dyn Fn(usize, usize) -> bool,
+    &'a dyn Fn(usize, usize) -> f32,
 );
+
+/// Returns no bound on how deep a skirt hangs under any edge vertex: for a mesh with no cave under it.
+pub fn unbounded(_: usize, _: usize) -> f32 {
+    f32::INFINITY
+}
 
 /// Returns vertex `(i, j)` of `shape` painted from the ground `site` in `style`, with its turf and
 /// the shape its parent draws it with. Only grass carries turf to the ground shader.
@@ -50,7 +56,8 @@ fn vertex(
 }
 
 /// Adds the vertices, triangles and skirts of a patch to `mesh`, asking `site_at(i, j)` for the ground
-/// of each vertex, `holed(i, j)` whether cell `(i, j)` is left out, and `turf(i, j)`, when given, for
+/// of each vertex, `holed(i, j)` whether cell `(i, j)` is left out, `room(i, j)` how deep the skirt
+/// may hang under edge vertex `(i, j)`, at most as deep as the style hangs it, and `turf(i, j)`, when given, for
 /// the wrapped chart position of each vertex and how thick the turf grows there. Gives every vertex
 /// the shape the morph of the shape, when it has one, draws it with on the parent of its node: the
 /// skirts move, turn and change colour with the edge they hang from. Returns the colour of every
@@ -59,7 +66,7 @@ pub fn fill_to(
     mesh: &mut SmoothMesh,
     shape: Shape,
     (style, turf): (Style, Option<Turf>),
-    (site_at, holed): Sites,
+    (site_at, holed, room): Sites,
 ) -> Vec<[f32; 4]> {
     let patch = shape.0;
     let n = patch.cells();
@@ -74,7 +81,7 @@ pub fn fill_to(
         mesh.tri(corners.map(|k| base + k));
     }
     if style.skirt > 0.0 {
-        skirt::add(mesh, patch, base, style.skirt);
+        skirt::add(mesh, patch, base, &|i, j| style.skirt.min(room(i, j)));
     }
     colours
 }

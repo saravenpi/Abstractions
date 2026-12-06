@@ -9,8 +9,8 @@ use super::tune::{HALF, LAMP_LUX, LIGHT_POWER, SEAT, SEAT_SCALE};
 use crate::render::reach;
 use crate::ship::cockpit::{BAYS, RAKE};
 
-/// Illuminance of a clear night and of a full day in the game, in lux.
-const PLACES: (f32, f32) = (310.0, 13_000.0);
+/// Illuminance of a full moon night and of a full day in the game, in lux.
+const PLACES: (f32, f32) = (50.0, 13_000.0);
 
 /// Half width of the tub of the cockpit at the consoles, in meters: their outer face is the wall.
 const WALL: f32 = 0.39;
@@ -20,14 +20,14 @@ fn girth() -> f32 {
     (HALF[0] + 0.095) * SEAT_SCALE
 }
 
-/// In the dark the lamp gives the power of the lamp of the robot, 850 lm, and reaches as far:
-/// 3.5 m. Its reach follows the inverse square law, so four times the power reaches twice as
-/// far, and a companion a third of its size lights a third as far.
+/// In the dark the lamp gives the glow of the screen of the robot, about 17 lm, and reaches as far,
+/// under a metre: a glow, not a lamp. Its reach follows the inverse square law, so four times the
+/// power reaches twice as far, and a companion a third of its size lights a third as far.
 #[test]
 fn the_lamp_has_a_set_power_and_the_reach_of_the_inverse_square_law() {
     assert_eq!(lumens(0.0, 1.0), LIGHT_POWER);
     assert_eq!(LIGHT_POWER, crate::avatar::tune::LIGHT_POWER);
-    assert!((reach(lumens(0.0, 1.0)) - 3.5).abs() < 0.05);
+    assert!(reach(lumens(0.0, 1.0)) < 1.0);
     assert!((reach(4.0 * LIGHT_POWER) - 2.0 * reach(LIGHT_POWER)).abs() < 1e-3);
     let small = reach(lumens(0.0, SEAT_SCALE));
     assert!((small - SEAT_SCALE * reach(LIGHT_POWER)).abs() < 1e-3);

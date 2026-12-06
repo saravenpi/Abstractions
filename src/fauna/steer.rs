@@ -9,7 +9,7 @@ use super::motion::{Detail, Drive, Motion};
 use super::react::{Act, Mood};
 use super::shore::shore;
 use super::shove::aside;
-use super::tune::{CAVE_PACE, FLEE_SPEED, GUARD, LOOK, PULL, SETTLE};
+use super::tune::{CAVE_PACE, FLEE_SPEED, FLEE_TOP, GUARD, LOOK, PULL, SETTLE};
 use crate::life::body::{Body, Locomotion};
 
 /// Where an animal should be and how fast its herd goes, in the animal's frame.
@@ -91,8 +91,15 @@ fn motive(
         Act::Alert => (towards * 0.2, look),
         Act::Threaten if gap.length() > pace.strike + GUARD && !mood.stand.chase => (pacing, look),
         Act::Threaten | Act::Approach => (keep(gap, pace, &mood.stand), look),
-        Act::Flee => (-gap.normalize_or(Vec3::NEG_X) * pace.top * FLEE_SPEED, look),
+        Act::Flee => (flight(gap, pace.top), look),
     }
+}
+
+/// Returns the velocity of an animal of top speed `top` metres a second fleeing a threat `gap` away:
+/// straight away at [`FLEE_SPEED`] of its top speed, never faster than [`FLEE_TOP`], so a running
+/// robot can catch it.
+pub fn flight(gap: Vec3, top: f32) -> Vec3 {
+    -gap.normalize_or(Vec3::NEG_X) * (top * FLEE_SPEED).min(FLEE_TOP)
 }
 
 /// Returns the velocity `motion` of `body` wishes towards `aim` in `mood` over `ground`, before its

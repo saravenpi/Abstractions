@@ -9,6 +9,7 @@ use super::boss_mind::BossMind;
 use super::fight::Grit;
 use super::fracture::{breaks, detaches};
 use super::gesture::Flinch;
+use super::knock::knock;
 use super::poised::{Stops, grit_of, reel, steered, strain};
 use super::slay::slay;
 use super::timing::Attacking;
@@ -111,18 +112,15 @@ fn way(hit: &Hit, anchor: &Anchor, beast: &Beast) -> Vec3 {
         .normalize_or_zero()
 }
 
-/// Pushes the body of `beast` that `hit` struck along the blow, by more the harder it hit.
+/// Pushes the body of `beast` that `hit` struck along the blow, by more the harder it hit and the
+/// lighter the body ([`knock`]).
 fn flinch(
     commands: &mut Commands,
     (hit, anchor): (&Hit, &Anchor),
     (beast, species): (&Beast, &Species),
 ) {
-    let along = way(hit, anchor, beast);
-    let share = (hit.blow.energy / beast.wits.health.max.max(1e-3))
-        .sqrt()
-        .min(1.0)
-        * hit.outcome.harm();
-    let push = along * FLINCH_PUSH * species.body.length * share;
+    let joules = hit.blow.energy * hit.outcome.harm();
+    let push = way(hit, anchor, beast) * knock(joules, species.history.mass, species.body.length);
     commands
         .entity(hit.victim)
         .insert(Flinch { push, age: 0.0 });

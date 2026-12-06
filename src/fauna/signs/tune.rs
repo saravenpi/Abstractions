@@ -41,9 +41,5 @@ pub const QUIET: f32 = 0.07;
 /// the hits of one sweep make one cry, the next swing another.
 pub const SORE: f32 = 0.3;
 
-/// Seconds after a bark of attack in which the same animal barks no other: longer than a combo of
-/// three chained blows, so the combo barks once and the next attack again.
-pub const HOARSE: f32 = 1.5;
-
 /// Seconds over which the members of a herd join a herd cry, each at its own seeded delay.
 pub const CHORUS: f64 = 0.4;

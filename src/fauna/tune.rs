@@ -97,6 +97,10 @@ pub const CAVE_PACE: f32 = 0.6;
 /// Share of its top speed an animal flees at.
 pub const FLEE_SPEED: f32 = 0.8;
 
+/// Fastest an animal flees, in metres per second: under the 8.5 m/s sprint of the robot, so a
+/// sprinting player gains 1.5 m every second on any animal it chases.
+pub const FLEE_TOP: f32 = 7.0;
+
 /// Metres an animal of no size scavengers circle a carcass at; one body length more for each.
 pub const RING: f32 = 1.5;
 

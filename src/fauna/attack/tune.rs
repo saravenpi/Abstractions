@@ -73,6 +73,13 @@ pub const FLINCH: f32 = 0.4;
 /// Longest push in body lengths of a body that was hit: every part moves by it, so none leaves its socket.
 pub const FLINCH_PUSH: f32 = 0.25;
 
+/// Share of the energy of a blow that moves the body it struck, unitless: the rest bends and breaks
+/// tissue.
+pub const KNOCK_SHARE: f32 = 0.3;
+
+/// Seconds a blow pushes the body it struck before the flinch springs it back.
+pub const KNOCK_TIME: f32 = 0.12;
+
 /// Share of the pace left when every leg is broken.
 pub const LAME: f32 = 0.3;
 

@@ -8,11 +8,11 @@ use bevy::prelude::*;
 
 use super::act::{Act, Strike};
 use super::held::Held;
-use super::hit::{Bounds, Hit, Tip, radius, sweet, touch};
+use super::hit::{Bounds, Hit, Tip, radius, stroke, sweet, touch};
 use super::moves::timed;
 use super::outcome::{Contact, Outcome, after, classify, rebound};
 use super::tune::{KICK, REACH_PAD};
-use crate::combat::Contact as Met;
+use crate::combat::{Contact as Met, Stroke};
 use crate::craft::build::{Blow, Mode, blow, reference, strike as through};
 use crate::fauna::Beast;
 use crate::fauna::bleed::{refused, stiffness};
@@ -32,13 +32,13 @@ pub type Parts<'w, 's> = Query<
     With<Part>,
 >;
 
-/// Returns the part of a creature among `parts` that the path `was` → `now` of a blade as thick as
-/// twice `pad` metres meets first, with its animal and the contact; of two met at once, the one
+/// Returns the part of a creature among `parts` that the blade of `stroke`, as thick as twice `pad`
+/// metres, meets first, with its animal and the contact; of two met at once, the one
 /// nearer the grip.
 pub fn first_contact(
     parts: &Parts,
     creatures: &Query<(), Live>,
-    (was, now): ([Vec3; 2], [Vec3; 2]),
+    stroke: &Stroke,
     pad: f32,
 ) -> Option<(Entity, Entity, Met)> {
     parts
@@ -49,10 +49,10 @@ pub fn first_contact(
                 centre: aabb.center.into(),
                 half: aabb.half_extents.into(),
             };
-            touch(was, now, placed, &bounds, pad).map(|c| (part, of.parent(), c))
+            touch(stroke, placed, &bounds, pad).map(|c| (part, of.parent(), c))
         })
         .min_by(|a, b| {
-            let near = |c: &Met| (c.share, c.at.distance_squared(was[0]));
+            let near = |c: &Met| (c.share, c.at.distance_squared(stroke.was[0]));
             near(&a.2)
                 .partial_cmp(&near(&b.2))
                 .unwrap_or(Ordering::Equal)
@@ -64,10 +64,11 @@ pub fn first_contact(
 pub fn first(
     parts: &Parts,
     creatures: &Query<(), Live>,
-    stroke: ([Vec3; 2], [Vec3; 2]),
+    (was, now): ([Vec3; 2], [Vec3; 2]),
     pad: f32,
 ) -> Option<(Entity, Entity, Vec3)> {
-    first_contact(parts, creatures, stroke, pad).map(|(part, victim, c)| (part, victim, c.at))
+    first_contact(parts, creatures, &Stroke::line(was, now), pad)
+        .map(|(part, victim, c)| (part, victim, c.at))
 }
 
 /// Returns the blow `held` lands at `at` with the blade `now`, its energy taken at the contact
@@ -155,10 +156,10 @@ pub fn sense(
         if strike.landed {
             continue;
         }
-        let world = |pair: [Vec3; 2]| pair.map(|p| placed.transform_point(p));
-        let (now, was) = (world(strike.blade[0]), world(strike.blade[1]));
+        let swept = stroke(&strike, placed);
+        let (now, was) = (swept.now, swept.was);
         let pad = (held.build.head.size() / 2.0).max(REACH_PAD);
-        let Some((part, victim, met)) = first_contact(&parts, &creatures, (was, now), pad) else {
+        let Some((part, victim, met)) = first_contact(&parts, &creatures, &swept, pad) else {
             continue;
         };
         let (mut blow, stun) = landed(held, now, met.at);

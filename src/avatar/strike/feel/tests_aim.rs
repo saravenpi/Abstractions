@@ -16,6 +16,7 @@ use super::super::tune::{HAND_GRIP, REACH_PAD};
 use super::bend::{Bend, reach, shoulder};
 use super::sight::exit;
 use super::tune::STEP;
+use crate::combat::Stroke;
 use crate::craft::build::Hands;
 
 /// Where a small animal stands in the frame of the body: at the feet, a little ahead.
@@ -54,7 +55,7 @@ fn meets(bend: &Bend, reach: f32, at: Vec3) -> Option<usize> {
         .collect();
     frames
         .windows(2)
-        .position(|pair| touch(pair[0], pair[1], &part, &small, REACH_PAD).is_some())
+        .position(|pair| touch(&Stroke::line(pair[0], pair[1]), &part, &small, REACH_PAD).is_some())
 }
 
 /// Looking down from behind at an animal at the feet aims the swing low and bends the body; looking

@@ -10,6 +10,7 @@ use bevy::prelude::*;
 
 use super::act::{Act, Strike, Timing};
 use super::held::Held;
+use super::hit::stroke;
 use super::javelin::Soil;
 use super::javelin::tune::ROCK;
 use super::moves::timed;
@@ -18,18 +19,19 @@ use super::sense::landed;
 use super::solid::{Land, Meets, Solids, Touch};
 use super::tune::{BOUNCE, GLANCE, GROUND, REBOUND, SAMPLES, STAGGER};
 use crate::audio::{Body, Impact, Outer};
-use crate::combat::sweep::{blade_at, steps};
+use crate::combat::Stroke;
+use crate::combat::sweep::steps;
 
-/// Returns where the blade that moved from `was` to `now`, grip and tip in render space, first
-/// meets `solids`, and how far through the move it does, 0 at `was` to 1 at `now`. The move is cut
-/// into steps along the arc the blade turned through, by [`blade_at`], and in each step the path
+/// Returns where the blade of `stroke`, grip and tip in render space, first meets `solids`, and how
+/// far through the move it does, 0 at its pose last frame to 1 at its pose now. The move is cut
+/// into steps along the arc the blade swung through, by [`Stroke::at`], and in each step the path
 /// of each point of [`SAMPLES`] along the blade is swept; the earliest contact wins.
-pub fn swept(solids: &impl Meets, (was, now): ([Vec3; 2], [Vec3; 2])) -> Option<Touch> {
+pub fn swept(solids: &impl Meets, stroke: &Stroke) -> Option<Touch> {
     let point = |blade: [Vec3; 2], s: f32| blade[0].lerp(blade[1], s);
-    let n = steps(was, now);
+    let n = steps(stroke.was, stroke.now);
     (0..n).find_map(|k| {
         let (s0, s1) = (k as f32 / n as f32, (k + 1) as f32 / n as f32);
-        let (a, b) = (blade_at(was, now, s0), blade_at(was, now, s1));
+        let (a, b) = (stroke.at(s0), stroke.at(s1));
         SAMPLES
             .iter()
             .filter_map(|s| solids.meet(point(a, *s), point(b, *s)))
@@ -86,10 +88,10 @@ pub fn block(
         if strike.landed {
             continue;
         }
-        let in_world = |pair: [Vec3; 2]| pair.map(|p| placed.transform_point(p));
-        let (now, was) = (in_world(strike.blade[0]), in_world(strike.blade[1]));
+        let moved = stroke(&strike, placed);
+        let (now, was) = (moved.now, moved.was);
         let solids = Solids::new(&world, &land, of.parent());
-        let Some(touch) = swept(&solids, (was, now)) else {
+        let Some(touch) = swept(&solids, &moved) else {
             continue;
         };
         let timing = timed(&strike, held);

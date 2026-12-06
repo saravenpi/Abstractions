@@ -2,9 +2,10 @@
 
 use bevy::prelude::*;
 
+use super::act::Strike;
 use super::outcome::Outcome;
 use super::tune::SWEET_FLOOR;
-use crate::combat::{Capsule, Contact, sweep};
+use crate::combat::{Capsule, Contact, Stroke, swing};
 use crate::craft::build::{Blow, Intent};
 use crate::craft::gun::Load;
 
@@ -96,21 +97,32 @@ pub fn radius(grip: Vec3, tip: Vec3, point: Vec3) -> f32 {
     (point - grip).dot(blade / length).clamp(0.0, length)
 }
 
-/// Returns where the blade swept from `was` to `now` (each a grip and a tip, in render space) first
-/// comes within `pad` of the hurtbox of a part of `bounds` placed by `part`: the capsule that fills
-/// its box, followed along the arc the blade turned through, so a fast swing at a low frame rate
-/// meets what it passed through and a blade that passes a centimetre clear of the skin misses.
+/// Returns where the blade of `stroke`, in render space, first comes within `pad` of the hurtbox of
+/// a part of `bounds` placed by `part`: the capsule that fills its box, followed along the arc the
+/// blade swung through, so a fast swing at a low frame rate meets what it passed through and a
+/// blade that passes a centimetre clear of the skin misses.
 pub fn touch(
-    was: [Vec3; 2],
-    now: [Vec3; 2],
+    stroke: &Stroke,
     part: &GlobalTransform,
     bounds: &Bounds,
     pad: f32,
 ) -> Option<Contact> {
-    sweep(
-        was,
-        now,
+    swing(
+        stroke,
         &Capsule::boxed(part, bounds.centre, bounds.half),
         pad,
     )
+}
+
+/// Returns the stroke of the blade of `strike` over the last frame, in render space, for a body
+/// placed at `placed`: its grip and tip then and now, swung about the shoulder.
+pub fn stroke(strike: &Strike, placed: &GlobalTransform) -> Stroke {
+    let world = |pair: [Vec3; 2]| pair.map(|p| placed.transform_point(p));
+    let [now, was] = strike.blade;
+    let [then, here] = world([strike.shoulder[1], strike.shoulder[0]]);
+    Stroke {
+        was: world(was),
+        now: world(now),
+        about: [then, here],
+    }
 }

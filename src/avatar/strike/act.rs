@@ -48,6 +48,9 @@ pub struct Strike {
     pub landed: bool,
     /// The grip and the tip of the tool this frame and the one before, in the frame of the body.
     pub blade: [[Vec3; 2]; 2],
+    /// The right shoulder this frame and the one before, in the frame of the body: the grip swings
+    /// about it.
+    pub shoulder: [Vec3; 2],
     /// What the body leaves of the strike: the arms and the torso, hurt or whole.
     pub hurt: Hurt,
     /// True once the swing under way has sounded its whoosh.

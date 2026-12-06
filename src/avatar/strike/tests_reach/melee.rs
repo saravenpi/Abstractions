@@ -7,8 +7,8 @@ use bevy::prelude::*;
 
 use super::super::super::AvatarPose;
 use super::super::super::pose::Pose;
-use super::super::super::rig::globals;
-use super::super::super::tune::SOLE_Y;
+use super::super::super::rig::{Seg, globals};
+use super::super::super::tune::{SHOULDER, SOLE_Y};
 use super::super::act::{Act, Ask, Strike, next};
 use super::super::feel::bend::{reach, shoulder};
 use super::super::feel::sight::{exit, on_ray, toward};
@@ -20,6 +20,7 @@ use super::super::moves::timed;
 use super::super::show::grip;
 use super::super::tune::REACH_PAD;
 use super::stage::Animal;
+use crate::combat::Stroke;
 
 /// Seconds of one frame: sixty a second.
 const DT: f32 = 1.0 / 60.0;
@@ -41,11 +42,13 @@ pub fn aim(held: &Held, (eye, dir): (Vec3, Vec3), animal: &Animal) -> (Vec3, boo
     (point.with_y(point.y.max(SOLE_Y + GROUND_CLEAR)), near)
 }
 
-/// Returns the grip and the tip of the tool `held` posed by `layer`, in the frame of the robot.
-fn blade(held: &Held, layer: &Layer) -> [Vec3; 2] {
+/// Returns the grip and the tip of the tool `held` posed by `layer`, and the right shoulder it
+/// swings about, in the frame of the robot.
+fn blade(held: &Held, layer: &Layer) -> ([Vec3; 2], Vec3) {
     let bones = globals(&layer.apply(Pose::default()));
     let (at, axis) = grip(&bones, layer, true);
-    [at, at + axis * held.build.reach()]
+    let shoulder = bones[Seg::Torso as usize].transform_point(Vec3::from_array(SHOULDER));
+    ([at, at + axis * held.build.reach()], shoulder)
 }
 
 /// Returns the place and the box of every part of `animal`, as the sense reads them.
@@ -74,7 +77,12 @@ pub fn swung(held: &Held, aim: Vec3, animal: &Animal) -> bool {
         strike.act = next(strike.act, &ask, &timed(&strike, held), false, DT).0;
         layer = posed(&strike, held, &pose, (&layer, DT));
         let now = blade(held, &layer);
-        let met = |(p, b): &(GlobalTransform, Bounds)| touch(was, now, p, b, pad).is_some();
+        let stroke = Stroke {
+            was: was.0,
+            now: now.0,
+            about: [was.1, now.1],
+        };
+        let met = |(p, b): &(GlobalTransform, Bounds)| touch(&stroke, p, b, pad).is_some();
         match strike.act {
             Act::Swing(_) if boxes.iter().any(met) => return true,
             Act::Recover(_) => return false,

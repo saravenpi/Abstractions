@@ -6,7 +6,7 @@ import bevy_pbr::render::pbr_functions::visibility_range_dither;
 import package::render::daylight::{altitude_at, place_from, relit_here, through_air};
 import package::render::season::{look_at, season_from, tinted};
 import package::world::turf::{Turf, SHEEN, carpet, cover, gust, spot};
-import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea};
+import package::world::sea::offing::{offing_from, offing_key, is_offing, open_sea, coast};
 import package::world::ground::io::{GroundOut, standard};
 @if(GROUND_STRATA)
 import package::world::ground::layers::{layered, probe_at};
@@ -15,8 +15,9 @@ import package::world::ground::layers::{layered, probe_at};
 @group(constants::MATERIAL_BIND_GROUP) @binding(101) var<uniform> turf: Turf;
 @group(constants::MATERIAL_BIND_GROUP) @binding(102) var season_map: texture_2d<f32>;
 
-// The flat sea of a terrain mesh is drawn as the open sea, the look the near sea ends in, see
-// `offing.wesl`: a fragment whose three vertices all lie on the flat sea.
+// A terrain mesh draws its wet shore, and past where the near sea fades out the sea over its ground, by
+// the colour model of the near sea, see `coast` in `offing.wesl`. Any other mesh whose uv reads the flat
+// sea of the colour lookup, as a pond does, is drawn as the open sea.
 
 // How far the normal of a fully turfed triangle leans to the local up: a carpet of blades catches
 // the light as level ground does, whatever the facet under it.
@@ -34,8 +35,6 @@ const TERRAIN: f32 = 2.0;
 struct Ground {
     // Linear colour of the ground.
     colour: vec3<f32>,
-    // Share of the flat sea, 1 where all three vertices lie on it.
-    sea: f32,
     // How thick the turf grows, 0 to 1.
     thick: f32,
     // Wrapped chart position of the turf.
@@ -44,7 +43,7 @@ struct Ground {
     terrain: bool,
 }
 
-// Returns what the vertex stage hands over of the ground: on a terrain mesh its colour, sea and turf,
+// Returns what the vertex stage hands over of the ground: on a terrain mesh its colour and turf,
 // and on any other mesh the turf of the second uv set as `turf.wesl` reads it.
 fn ground_of(in: VertexOutput) -> Ground {
     var ground: Ground;
@@ -58,7 +57,6 @@ fn ground_of(in: VertexOutput) -> Ground {
         if (in.color.a > TERRAIN - 0.5) {
             ground.terrain = true;
             ground.colour = in.color.rgb;
-            ground.sea = in.color.a - TERRAIN;
             ground.thick = 0.0;
             @if(VERTEX_UVS_A && VERTEX_UVS_B) {
                 ground.thick = clamp(in.uv.x, 0.0, 1.0) * turf.low.a;
@@ -114,6 +112,8 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
     @if(GROUND_SHELTER) {
         open = ground.shelter;
     }
+    let height = altitude_at(place, in.world_position.xyz);
+    let altitude = vec2<f32>(height, fwidth(height));
     var out: FragmentOutput;
     out.color = relit_here(place_map, pbr_input, apply_pbr_lighting(pbr_input), open);
     var offing_uv = vec2<f32>(-1.0);
@@ -122,9 +122,9 @@ fn fragment(ground: GroundOut, @builtin(front_facing) is_front: bool) -> Fragmen
     }
     let key = offing_key(place_map);
     if (soil.terrain) {
-        offing_uv = select(vec2<f32>(-1.0), key.xy, soil.sea > 0.99);
-    }
-    if (is_offing(key, place, offing_uv, in.world_position.xyz)) {
+        let shore = coast(offing_from(place_map), place, in.world_position.xyz, pbr_input.V, out.color.rgb, altitude);
+        out.color = vec4<f32>(shore, out.color.a);
+    } else if (is_offing(key, place, offing_uv, in.world_position.xyz)) {
         let sea_up = normalize(in.world_position.xyz - place.centre.xyz);
         let sea = open_sea(offing_from(place_map), place, in.world_position.xyz, sea_up, pbr_input.V);
         out.color = vec4<f32>(sea, out.color.a);

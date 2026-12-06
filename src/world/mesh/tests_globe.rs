@@ -86,8 +86,9 @@ fn coarse_nodes_draw_a_flat_sea() {
         .iter()
         .map(|p| (frame.origin + frame.rot * Vec3::from(*p).as_dvec3()).length() - globe.radius())
         .fold(f64::INFINITY, f64::min);
+    let floor = -f64::from(super::style::SEA_DROP);
     assert!(
-        (-1.6..-1.4).contains(&lowest),
+        (floor - 0.1..floor + 0.1).contains(&lowest),
         "lowest vertex at {lowest} m"
     );
 }

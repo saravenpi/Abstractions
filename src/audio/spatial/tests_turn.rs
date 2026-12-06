@@ -1,5 +1,6 @@
 //! Tests of a turn of the head: a listener turned round hears left and right swapped, a playing sound
-//! keeps its place in the world while the head turns, and its gains glide there with no step.
+//! keeps its place in the world while the head turns, and its gains glide there with no step, while a
+//! held or flat sound does not move at all.
 
 use std::f32::consts::PI;
 
@@ -85,19 +86,22 @@ fn a_turn_of_the_head_never_steps_the_level() {
     assert!(most < 0.01, "a step of {most}");
 }
 
-/// A sound the body holds and a flat sound stay where they are when the head turns.
+/// A sound the body holds and a flat sound stay where they are when the head turns: an ear turned
+/// half round renders exactly what an ear left alone renders, sample for sample.
 #[test]
 fn held_and_flat_sounds_do_not_turn() {
     let ears = Listener::default();
     let held = spot(&ears, Origin::Held(Vec3::X, 1.0, 0.5), Between::default());
     for placed in [held, Spot::FLAT] {
-        let mut ear = Ear::new(1.0);
-        ear.place(&placed, RATE);
-        energy(&mut ear, 480);
-        let before = energy(&mut ear, 4800);
-        ear.turn(Quat::from_rotation_y(PI), RATE);
-        let after = energy(&mut ear, 4800);
-        assert!((before[0] - after[0]).abs() <= 1.0e-3 * before[0].max(1.0e-9));
-        assert!((before[1] - after[1]).abs() <= 1.0e-3 * before[1].max(1.0e-9));
+        let (mut turned, mut still) = (Ear::new(1.0), Ear::new(1.0));
+        turned.place(&placed, RATE);
+        still.place(&placed, RATE);
+        for i in 0..4800 {
+            if i == 480 {
+                turned.turn(Quat::from_rotation_y(PI), RATE);
+            }
+            let x = (i as f32 * 0.05).sin();
+            assert_eq!(turned.frame(x, x), still.frame(x, x), "sample {i}");
+        }
     }
 }

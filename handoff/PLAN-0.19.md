@@ -112,3 +112,4 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O9 | Tree leaves look transparent and invert the colour behind them | `fix-leaf-blend` |
 | O10 | Swimming in first person shows the body with no head; no swimming sounds | `fix-swim` |
 | O11 | Chunks popped on a fast low turn (regression of 05e4f046) | `review-019` (7066b4db) |
+| O12 | Craft a flashlight from real resources; darkness is truly dark where no light reaches (night, dark planets, caves) | `feat-flashlight` |

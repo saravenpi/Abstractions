@@ -32,30 +32,40 @@ fn a_whole_body_shows_nothing() {
         ..DRAINED
     };
     assert!(!View::read(&whole, full, None).shown());
-    assert!(bare(&whole).worst_line().is_empty());
+    assert!(bare(&whole).cost_line(0).is_empty());
+    assert_eq!(bare(&whole).health_line(), "Health 100%");
     assert!(bare(&whole).armor_line().is_empty());
 }
 
-/// A part that is hurt but over half shows the figure and names nothing: the fill says it. The
-/// line names the worst part in words with its health once it is under half, and carries the
-/// danger icon under a quarter.
+/// A hurt robot writes its health as one number, the lowest of its mean health and of its head
+/// and torso, and "Critical" under a quarter, with the head or the torso that holds it down named
+/// there and not again. Each other part under three quarters gets a line with what it costs, worst
+/// first.
 #[test]
-fn the_worst_part_is_named_in_words() {
+fn the_health_is_one_number_and_each_hurt_part_its_cost() {
     let mut body = Condition::default();
     body.hurt(Part::Torso, 240.0, true);
     let light = bare(&body);
-    assert!(light.shown() && !light.named() && !light.alarm());
-    assert!(light.worst_line().is_empty());
+    assert_eq!(light.health_line(), "Health 90%");
+    assert!(light.shown() && !light.critical() && light.state_line().is_empty());
+    assert_eq!(light.costly(0), None);
     body.hurt(Part::LegR, 480.0, true);
-    let view = bare(&body);
-    assert_eq!(view.worst_line(), "Right leg 40%");
-    assert!(view.named() && !view.alarm());
+    assert_eq!(bare(&body).cost_line(0), "Right leg 40%: slower");
     body.hurt(Part::ArmL, 540.0, true);
     let view = bare(&body);
-    assert_eq!(view.worst_line(), "Left arm 10%");
-    assert!(view.alarm());
-    body.hurt(Part::Head, 900.0, true);
-    assert_eq!(bare(&body).worst_line(), "Head 0%");
+    assert_eq!(view.cost_line(0), "Left arm 10%: holds nothing");
+    assert_eq!(view.cost_line(1), "Right leg 40%: slower");
+    assert!(view.cost_line(2).is_empty());
+    body.hurt(Part::Head, 720.0, true);
+    let near = bare(&body);
+    assert_eq!(near.health_line(), "Health 20%");
+    assert!(near.critical());
+    assert_eq!(near.state_line(), "Critical: head");
+    assert_eq!(near.fatal(), Some(Part::Head));
+    assert_eq!(near.cost_line(0), "Left arm 10%: holds nothing");
+    assert_eq!(near.cost_line(1), "Right leg 40%: slower");
+    body.hurt(Part::WingL, 300.0, true);
+    assert_eq!(bare(&body).cost_line(0), "Left wing 0%: less lift");
 }
 
 /// A fill has the colour of its own health: plain over half, the warning colour under half and
@@ -156,8 +166,21 @@ fn the_corner_has_no_border_and_no_box() {
     assert_eq!(root.map(|(_, fill)| fill.0), Some(Color::NONE));
 }
 
-/// Every text and icon of the corner is 16 pixels, every text is in `TEXT`, and the four lines that change are there:
-/// the worst part, the shield, the stamina and the armor, in words.
+/// Every line of the corner that changes with the state of the robot.
+const EVERY: [Words; 8] = [
+    Words::Health,
+    Words::State,
+    Words::Cost(0),
+    Words::Cost(1),
+    Words::Cost(2),
+    Words::Shield,
+    Words::Stamina,
+    Words::Armor,
+];
+
+/// Every text and icon of the corner is 16 pixels, every text starts in `TEXT`, and the lines
+/// that change are there: the health and its state, three hurt parts, the shield, the stamina
+/// and the armor, in words.
 #[test]
 fn the_corner_writes_16_pixel_text_in_words() {
     let mut world = World::new();
@@ -174,10 +197,10 @@ fn the_corner_writes_16_pixel_text_in_words() {
             seen += 1;
         }
     }
-    assert_eq!(seen, 6);
+    assert_eq!(seen, 10);
     let mut words = world.query::<&Words>();
     let kinds: Vec<Words> = words.iter(&world).copied().collect();
-    for kind in [Words::Worst, Words::Shield, Words::Stamina, Words::Armor] {
+    for kind in EVERY {
         assert!(kinds.contains(&kind), "{kind:?}");
     }
     let mut names = world.query::<&Text>();

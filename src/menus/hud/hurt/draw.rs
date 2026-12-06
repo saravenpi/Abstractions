@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::aim::{across, edge};
 use super::felt::Felt;
 use super::hear::{Saved, manner};
-use super::manner::{Manner, peril};
+use super::manner::Manner;
 use super::nodes::{ARC_STOPS, Crack, Layer, VEIL_STOPS, Veil, Wedge};
 use super::tune::{LOW, RADIUS, STRETCH};
 use crate::condition::Condition;
@@ -119,7 +119,7 @@ pub fn draw(
     mut nodes: Nodes,
 ) {
     let manner = manner(&saved);
-    felt.step(time.delta_secs(), peril(&condition), manner);
+    felt.step(time.delta_secs(), condition.health(), manner);
     let size = nodes
         .layers
         .iter()
@@ -133,6 +133,6 @@ pub fn draw(
 /// Run condition: something shows or is still to clear, or the robot is low enough for its edge
 /// to come, with the indicators on.
 pub fn busy(felt: Res<Felt>, condition: Res<Condition>, saved: Saved) -> bool {
-    let low = peril(&condition) < LOW && manner(&saved).strength > 0.0;
+    let low = condition.health() < LOW && manner(&saved).strength > 0.0;
     felt.busy() || low
 }

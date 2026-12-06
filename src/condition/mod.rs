@@ -5,6 +5,7 @@
 //! the companion read it without importing the body. Whatever hurts the robot lowers a part with
 //! [`Condition::hurt`]; the body draws the harm and the HUD lists it.
 
+mod cost;
 mod effects;
 mod gear;
 mod luck;
@@ -21,6 +22,8 @@ pub use stamina::Stamina;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_health;
 
 use bevy::prelude::*;
 
@@ -70,9 +73,15 @@ impl Condition {
     }
 }
 
+/// The player asks to get up after the robot fell: the fall takes its gear into a cache, makes it
+/// whole and stands it at the base.
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Respawn;
+
 /// Registers the condition, the energy shield and the stamina of the robot.
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<Condition>()
+    app.add_message::<Respawn>()
+        .init_resource::<Condition>()
         .init_resource::<Shield>()
         .init_resource::<Stamina>()
         .add_systems(

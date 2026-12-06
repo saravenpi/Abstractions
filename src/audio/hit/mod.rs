@@ -7,7 +7,8 @@
 //! follows the stiffness and the mass of what was struck and of the tool, a short wet noise only when
 //! the blow cut, a high tick when it glanced off. A swing whooshes louder and lower the heavier the
 //! tool is. At most three blips sound for a blow, and blows leave [`super::cues`] voices free for
-//! the rest.
+//! the rest. A blow of mining of this robot is left to [`super::impact`], which plays it once, in
+//! the voice of what it struck.
 
 mod impact;
 mod pack;
@@ -23,6 +24,7 @@ pub use impact::{Body, Impact, Outer, Whoosh};
 pub use sound::{HitSound, Kind, loudness, of_impact, of_whoosh};
 
 use super::cue::AudioCue;
+use super::impact::{Mined, blows};
 use super::spatial::tune::{HIT, TOUCH};
 use super::spatial::{Listener, Origin, Sound};
 use crate::craft::gun::GunKind;
@@ -46,13 +48,16 @@ pub fn origin(listener: &Listener, at: Vec3) -> Origin {
     }
 }
 
-/// Plays every blow that landed, from where it landed.
+/// Plays every blow that landed, from where it landed, but for the blows of mining of this robot:
+/// [`Mined`] notes where they landed, and the sounds of mining play them.
 fn strike(
     mut impacts: MessageReader<Impact>,
-    listener: Res<Listener>,
+    (listener, mined, time): (Res<Listener>, Option<Res<Mined>>, Res<Time>),
     mut sounds: MessageWriter<Sound>,
 ) {
-    for impact in impacts.read() {
+    let now = time.elapsed_secs();
+    let mining = |at: Vec3| mined.as_ref().is_some_and(|m| m.near(at, now).is_some());
+    for impact in impacts.read().filter(|impact| !mining(impact.at)) {
         sounds.write(Sound {
             cue: AudioCue::Hit(of_impact(impact)),
             from: origin(&listener, impact.at),
@@ -79,7 +84,7 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(
             Update,
             (
-                strike.run_if(on_message::<Impact>),
+                strike.run_if(on_message::<Impact>).after(blows),
                 swing.run_if(on_message::<Whoosh>),
             ),
         );

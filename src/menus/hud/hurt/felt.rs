@@ -25,7 +25,7 @@ pub struct Felt {
     pub crack: f32,
     /// How far the low-health edge has come, from 0 to 1.
     pub low: f32,
-    /// How near the robot is to ruin, from [`super::manner::peril`].
+    /// How near the robot is to ruin, from [`crate::condition::Condition::health`].
     pub peril: f32,
     /// Seconds of the low-health pulse, kept under one period.
     pub clock: f32,

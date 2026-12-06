@@ -139,7 +139,8 @@ pub(super) fn plugin(app: &mut App) {
                     .run_if(not(crate::fauna::guide::shown))
                     .run_if(not(crate::journey::shown))
                     .run_if(not(crate::craft::ui::shown))
-                    .run_if(not(crate::craft::chest::shown)),
+                    .run_if(not(crate::craft::chest::shown))
+                    .run_if(not(crate::menus::death::shown)),
                 in_control
                     .pipe(crosshair_visibility)
                     .run_if(in_state(Screen::Gameplay)),

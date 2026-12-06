@@ -1,6 +1,5 @@
-//! How the settings ask the hurt layer to show, and how near the robot is to ruin.
+//! How the settings ask the hurt layer to show.
 
-use crate::condition::{Condition, Part};
 use crate::settings::{Flashes, HitIndicators, Settings};
 
 /// How the settings ask the layer to show.
@@ -29,11 +28,4 @@ impl Manner {
             pulse: flash && !still,
         }
     }
-}
-
-/// Returns how near the robot is to ruin, from 1 (whole) to 0: the lowest of its integrity and
-/// of the health of its head and its torso, the two parts it cannot lose.
-pub fn peril(condition: &Condition) -> f32 {
-    let vital = condition.of(Part::Head).min(condition.of(Part::Torso));
-    condition.integrity().min(vital)
 }

@@ -44,8 +44,8 @@ pub const VEIL_LIFE: f32 = 0.6;
 /// second of the guidelines.
 pub const VEIL_GAP: f32 = 0.5;
 
-/// Share of integrity under which the low-health edge shows, from 0 to 1.
-pub const LOW: f32 = 0.25;
+/// Health under which the low-health edge shows, from 0 to 1: the robot is critical.
+pub const LOW: f32 = crate::condition::tune::CRITICAL;
 
 /// Opacity of the low-health edge just under [`LOW`].
 pub const LOW_ALPHA: f32 = 0.1;

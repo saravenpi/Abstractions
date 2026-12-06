@@ -112,7 +112,8 @@
 //! down in first person, each with the water reflections on and off, with a `PROBE reflect` line per shot. Run it
 //! with `SMOKE_SEED=57`. It is left out of a run of all groups.
 //!
-//! `PROBE_STAGES=models` opens the model studio (see the `models` module): the robot and the companion alone.
+//! `PROBE_STAGES=models` opens the model studio (see the `models` module): the robot and the companion alone,
+//! and the sealed helmet up close, bare and in head armour (`MODELS_ONLY=helmet`).
 //!
 //! `PROBE_STAGES=zoo` does not tour the game. It shows every animal of the seed's home planet walking in a
 //! line on flat ground (see the `zoo` module); with `SMOKE_DIR` set it saves a shot of each gait and exits,

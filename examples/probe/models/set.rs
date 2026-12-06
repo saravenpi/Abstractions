@@ -1,7 +1,7 @@
 //! The studio scene and the poses: ground, white light, the robot, the companion and the camera.
 
 use abstractions::avatar::strike::Layer;
-use abstractions::avatar::{AvatarPose, Looks, Mode, puppet};
+use abstractions::avatar::{AvatarPose, Looks, Mode, Outfit, puppet};
 use abstractions::companion::{Face, Float, Pose as Hover};
 use bevy::light::GlobalAmbientLight;
 use bevy::prelude::*;
@@ -11,6 +11,9 @@ use super::*;
 
 /// Height of the robot's body centre over the ground, meters.
 const STAND: f32 = 0.9;
+
+/// Height of the middle of the helmet over the robot's body centre, meters.
+const HELMET: f32 = 0.67;
 
 /// Height of a hovering companion over the ground, meters.
 const HOVER: f32 = 1.25;
@@ -180,14 +183,14 @@ type OnlyEye = (With<Camera3d>, Without<Robot>, Without<Buddy>);
 pub fn advance(
     mut commands: Commands,
     plan: Res<Plan>,
-    mut robot: Query<(Entity, &mut AvatarPose, &mut Transform), With<Robot>>,
+    mut robot: Query<(Entity, &mut AvatarPose, &mut Outfit, &mut Transform), With<Robot>>,
     mut buddy: Query<(&mut Float, &mut Face, &mut Transform), OnlyBuddy>,
     mut eye: Query<&mut Transform, OnlyEye>,
 ) {
     let Some(shot) = plan.todo.last() else {
         return;
     };
-    let (Ok((body, mut pose, mut at)), Ok((mut float, mut face, mut bat))) =
+    let (Ok((body, mut pose, mut outfit, mut at)), Ok((mut float, mut face, mut bat))) =
         (robot.single_mut(), buddy.single_mut())
     else {
         return;
@@ -197,6 +200,12 @@ pub fn advance(
     let lift = if aloft { 4.0 } else { 0.0 };
     at.translation = Vec3::new(if alone { 20.0 } else { 0.0 }, STAND + lift, 0.0);
     *pose = robot_pose(shot.stance, plan.waited as f32);
+    let armour = Outfit::from_bytes([1, 0, 0, 0, 0]);
+    outfit.set_if_neq(if shot.who == Who::Head(true) {
+        armour
+    } else {
+        Outfit::default()
+    });
     match grip(shot.stance) {
         Some(layer) => commands.entity(body).insert(layer),
         None => commands.entity(body).remove::<Layer>(),
@@ -210,10 +219,12 @@ pub fn advance(
     let beside = Vec3::new(0.75, HOVER, -0.5);
     bat.translation = match shot.who {
         Who::Buddy => Vec3::new(0.0, HOVER, 0.0),
+        Who::Head(_) => Vec3::new(20.0, HOVER, 0.0),
         _ => at.translation + beside - Vec3::Y * (STAND - 0.1),
     };
     let aim = match shot.who {
         Who::Robot => at.translation,
+        Who::Head(_) => at.translation + Vec3::Y * HELMET,
         Who::Buddy => bat.translation,
         Who::Both => at.translation + Vec3::new(0.35, 0.1, -0.2),
     };

@@ -11,6 +11,8 @@ pub enum Who {
     Buddy,
     /// Both, the companion at the robot's shoulder, for scale.
     Both,
+    /// The helmet up close, wearing head armour when true.
+    Head(bool),
 }
 
 /// Where the camera stands around the subject: the turn about the vertical in degrees from the
@@ -128,6 +130,22 @@ pub fn shots() -> Vec<Shot> {
                 let name = format!("{label}-{name}-{tag}");
                 all.push(shot(name, who, (view, dist), rest));
             }
+        }
+    }
+    for (tag, armoured) in [("bare", false), ("armour", true)] {
+        for (name, yaw) in [
+            ("front", 0.0),
+            ("front34", 45.0),
+            ("side", 90.0),
+            ("back34", 135.0),
+        ] {
+            let view = (View::Around(yaw), 0.9);
+            all.push(shot(
+                format!("helmet-{tag}-{name}"),
+                Who::Head(armoured),
+                view,
+                rest,
+            ));
         }
     }
     for (tag, dist) in [("swap-before", 23.0), ("swap-after", 25.0)] {

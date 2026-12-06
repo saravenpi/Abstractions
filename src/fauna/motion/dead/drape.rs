@@ -101,6 +101,7 @@ impl Drape<'_> {
     /// Returns whether part `i` hanging from `at` turned by `rot` keeps off the ground, and leaves each
     /// limp part that hangs from it a way to keep off the ground and out of the parts of `near` too: a
     /// thigh laid so that every way of its shin went into the leg under it left the shin in that leg.
+    /// Only a leg bone may turn up to make room: a neck link that tilted up held the head off the ground.
     fn clear(&self, i: usize, (at, rot): (Vec3, Quat), near: Near) -> bool {
         if lowest(&self.shape.group[i], (at, rot)) < CLEAR {
             return false;
@@ -111,8 +112,13 @@ impl Drape<'_> {
         kids.all(|c| {
             let (base, carried, _) = hang((at, rot, Vec3::ONE), shape.held[c]);
             let most = self.most(c);
+            let least = if matches!(shape.roles[c], Role::Bone(..)) {
+                -RISE
+            } else {
+                0.0
+            };
             (0..TRIES).any(|n| {
-                let down = -RISE + (most + RISE) * n as f32 / (TRIES - 1) as f32;
+                let down = least + (most - least) * n as f32 / (TRIES - 1) as f32;
                 let rot = self.aim(c, (base, carried), (down, 0.0));
                 let free = near.is_none_or(|n| worst(shape, c, (base, rot), n).is_none());
                 free && lowest(&shape.group[c], (base, rot)) >= CLEAR

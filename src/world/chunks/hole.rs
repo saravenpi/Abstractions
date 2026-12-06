@@ -1,6 +1,7 @@
 //! Chunks with dug regions: the finest mesh cut where a region draws the ground, and the chunks cut
 //! again when a footprint grows.
 
+use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::Chunks;
@@ -22,7 +23,10 @@ pub(super) fn drawn_mesh(
     mods: &ChunkMods,
 ) -> Mesh {
     let foot = mods.cuts.of(terrain, coord);
-    let mut mesh = chunk_mesh_cut(terrain, coord, &subsample(heights, lod.stride()), lod, foot);
+    let radius = terrain.globe().radius();
+    let taken = |dir: DVec3| mods.digs.depth_at(mods.planet, dir, radius);
+    let cut = (foot, Some(&taken as &dyn Fn(DVec3) -> f32));
+    let mut mesh = chunk_mesh_cut(terrain, coord, &subsample(heights, lod.stride()), lod, cut);
     if dug {
         let frame = Embedding::of(terrain, coord).frame();
         mods.digs

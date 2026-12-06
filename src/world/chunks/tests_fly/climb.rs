@@ -14,7 +14,6 @@ use bevy::camera::visibility::VisibilityRange;
 use bevy::prelude::*;
 
 use super::super::Chunks;
-use super::super::cut::visible;
 use super::super::dither::Way;
 use super::{Route, frame, rest, stage};
 use crate::world::globe::ChunkId;
@@ -73,7 +72,7 @@ fn drawer(chunks: &Chunks, id: ChunkId) -> Entity {
 /// cut, nor one under a shown chunk, may be drawn.
 fn assert_covered(app: &App, settled: bool, when: &str) {
     let (world, chunks) = (app.world(), app.world().resource::<Chunks>());
-    let cut = visible(&chunks.tree, &|id| chunks.nodes.has(id));
+    let cut = chunks.cut();
     let area: f64 = cut.iter().map(|id| 0.25f64.powi(i32::from(id.level))).sum();
     assert_eq!(area, 6.0, "{when}: the cut covers the globe");
     for id in &cut {

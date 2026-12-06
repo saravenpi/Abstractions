@@ -9,13 +9,13 @@ use bevy::prelude::*;
 use super::frame::Frame;
 use super::patch::Patch;
 use super::skirt;
+use super::smooth::{SmoothMesh, TERRAIN, Vertex};
 use super::span::Span;
 use crate::world::Globe;
 use crate::world::islands::gradient;
-use crate::world::shapes::FlatMesh;
 
 /// Cells along one side of every deck node: 230 m cells on the deepest nodes of a 150 km giant, which
-/// leaves the flat cells a few centimetres under the sphere.
+/// leaves the cells a few centimetres under the sphere.
 pub const CELLS: usize = 16;
 
 /// Bands from pole to pole, light and dark together counting as two.
@@ -42,27 +42,30 @@ pub fn band(globe: &Globe, dir: DVec3) -> [f32; 4] {
     [rgb.x, rgb.y, rgb.z, 1.0]
 }
 
-/// Adds the deck over `span` to `mesh` in `frame`: two flat triangles per cell at height 0, both in the
-/// band colour of the middle of the cell, and skirts `skirt` metres deep when that is above 0.
-pub fn fill(mesh: &mut FlatMesh, span: &Span, frame: &Frame, skirt: f32) {
+/// Adds the deck over `span` to `mesh` in `frame`: one vertex per grid point at height 0, lit as the
+/// sphere is and in the band colour of its direction, two triangles per cell, and skirts `skirt` metres
+/// deep when that is above 0.
+pub fn fill(mesh: &mut SmoothMesh, span: &Span, frame: &Frame, skirt: f32) {
     let n = span.n;
     let flat = vec![vec![0.0; n + 1]; n + 1];
     let patch = Patch::new(span, frame, &flat, f32::NEG_INFINITY);
     let globe = span.terrain.globe();
-    let middle = |i: usize, j: usize| (span.dir(i, j) + span.dir(i + 1, j + 1)).normalize();
-    let colors: Vec<[f32; 4]> = (0..n * n)
-        .map(|k| band(globe, middle(k / n, k % n)))
-        .collect();
-    for (k, color) in colors.iter().enumerate() {
-        let (i, j) = (k / n, k % n);
-        let at = |a: usize, b: usize| patch.at(a, b);
-        mesh.tri(at(i, j), at(i, j + 1), at(i + 1, j), *color);
-        mesh.tri(at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), *color);
+    let base = mesh.count();
+    for (i, j) in (0..=n).flat_map(|i| (0..=n).map(move |j| (i, j))) {
+        let [r, g, b, _] = band(globe, span.dir(i, j));
+        mesh.push(Vertex {
+            at: patch.at(i, j),
+            normal: patch.up(i, j),
+            colour: [r, g, b, TERRAIN],
+            strata: [0.0; 4],
+            turf: None,
+            toward: None,
+        });
+    }
+    for corners in patch.triangles_kept(|_, _, _| true) {
+        mesh.tri(corners.map(|k| base + k));
     }
     if skirt > 0.0 {
-        let drop = |i: usize, j: usize| -patch.up(i, j) * skirt;
-        let color = |i: usize, j: usize, _: usize| colors[i * n + j];
-        let at = |i: usize, j: usize| patch.at(i, j);
-        skirt::add(mesh, n, (&at, &drop), &color, None);
+        skirt::add(mesh, &patch, base, skirt);
     }
 }

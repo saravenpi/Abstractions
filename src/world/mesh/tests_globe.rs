@@ -5,6 +5,7 @@ use std::sync::Arc;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::tests_morph::morphing;
 use super::*;
 use crate::world::Globe;
 use crate::world::globe::{ChunkId, Face};
@@ -20,7 +21,8 @@ pub fn view(globe: &Arc<Globe>, face: Face) -> Terrain {
 }
 
 /// The vertices of a chunk patch lie at radius plus height from the planet centre within 1 mm,
-/// and the mesh keeps two triangles per cell plus eight skirt triangles per cell of edge.
+/// and the mesh shares one vertex per grid point, with two triangles per cell plus eight skirt
+/// triangles per cell of edge.
 #[test]
 fn chunk_vertices_sit_at_radius_plus_height() {
     let globe = globe();
@@ -40,7 +42,9 @@ fn chunk_vertices_sit_at_radius_plus_height() {
             assert!((patch.at(i, j).length()) < 80.0);
         }
         let mesh = chunk_mesh(&terrain, coord, &heights, Lod::Near);
-        assert_eq!(mesh.count_vertices(), (n * n * 2 + n * 8) * 3);
+        assert_eq!(mesh.count_vertices(), (n + 1) * (n + 1) + 4 * (n + 1));
+        let indices = mesh.indices().expect("the mesh is indexed");
+        assert_eq!(indices.len(), (n * n * 2 + n * 8) * 3);
     }
 }
 
@@ -58,7 +62,8 @@ fn chunk_frame_is_tangent_to_the_sphere() {
     }
 }
 
-/// A coarse node mesh has the patch and its skirts, and never dips far below the flat sea.
+/// A coarse node mesh has the vertices of its patch, then those of its skirts, and never dips far below
+/// the flat sea.
 #[test]
 fn coarse_nodes_draw_a_flat_sea() {
     let globe = globe();
@@ -71,12 +76,12 @@ fn coarse_nodes_draw_a_flat_sea() {
     };
     let n = super::node::cells_of(&terrain, id);
     let mesh = node_mesh(&terrain, id);
-    assert_eq!(mesh.count_vertices(), (n * n * 2 + n * 8) * 3);
+    assert_eq!(mesh.count_vertices(), (n + 1) * (n + 1) + 4 * (n + 1));
     let frame = node_frame(&terrain, id);
     let positions = mesh
         .attribute(Mesh::ATTRIBUTE_POSITION)
         .and_then(|a| a.as_float3());
-    let surface = &positions.expect("the mesh has positions")[..n * n * 6];
+    let surface = &positions.expect("the mesh has positions")[..(n + 1) * (n + 1)];
     let lowest = surface
         .iter()
         .map(|p| (frame.origin + frame.rot * Vec3::from(*p).as_dvec3()).length() - globe.radius())
@@ -87,15 +92,15 @@ fn coarse_nodes_draw_a_flat_sea() {
     );
 }
 
-/// A triangle dithered into the biome across a border takes its tint only when that biome
-/// covers it with the same surface: a grass triangle never lands alone in desert sand, a sand
+/// A vertex dithered into the biome across a border takes its tint only when that biome
+/// covers it with the same surface: a grass vertex never lands alone in desert sand, a sand
 /// one never in tropical grass, while two grass biomes still blend.
 #[test]
 fn dithered_biomes_never_change_the_surface() {
     use crate::world::Biome;
     use crate::world::biome::ground_rgb;
     use crate::world::surface::classify;
-    let ground = super::tris::ground;
+    let ground = super::paint::ground;
     let sand = ground_rgb(classify(3.0, 0.1, Biome::Desert), Biome::Desert);
     assert_eq!(ground(3.0, 0.1, Biome::Desert, Biome::Tropical), sand);
     let grass = ground_rgb(classify(3.0, 0.1, Biome::Tropical), Biome::Tropical);
@@ -103,4 +108,29 @@ fn dithered_biomes_never_change_the_surface() {
     let blended = ground_rgb(classify(3.0, 0.1, Biome::Meadow), Biome::Forest);
     assert_eq!(ground(3.0, 0.1, Biome::Meadow, Biome::Forest), blended);
     assert_ne!(blended, ground(3.0, 0.1, Biome::Meadow, Biome::Meadow));
+}
+
+/// Every skirt vertex moves, turns and changes colour at factor 1 with the edge vertex it hangs from,
+/// and keeps its normal and its colour.
+///
+/// Rewritten on purpose: the parent shape is no longer a morph target of moves but the positions,
+/// normals and colours the parent draws, so a skirt vertex has the move of its edge vertex, not the
+/// same value.
+#[test]
+fn a_skirt_morphs_with_its_edge() {
+    let (own, _, (n, _, _)) = morphing();
+    let parents = own.parents.as_ref().expect("the node has a parent shape");
+    let tops = [(0, 0, 0, 1), (n, 0, 0, 1), (0, 0, 1, 0), (0, n, 1, 0)];
+    for (side, (i0, j0, di, dj)) in tops.into_iter().enumerate() {
+        for k in 0..=n {
+            let top = (i0 + di * k) * (n + 1) + j0 + dj * k;
+            let skirt = (n + 1) * (n + 1) + side * (n + 1) + k;
+            let moved = |v: usize| parents.at[v] - own.at[v];
+            assert!(moved(skirt).distance(moved(top)) < 1e-3, "skirt {side} {k}");
+            assert_eq!(parents.normal[skirt], parents.normal[top]);
+            assert_eq!(parents.colour[skirt], parents.colour[top]);
+            assert_eq!(own.normal[skirt], own.normal[top]);
+            assert_eq!(own.colour[skirt], own.colour[top]);
+        }
+    }
 }

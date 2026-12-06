@@ -92,17 +92,18 @@ fn portal_hole_removes_surface_triangles() {
     let full = chunk_heights(&terrain, coord, 1);
     let near = chunk_mesh(&terrain, coord, &full, Lod::Near);
     let n = GRID_POINTS - 1;
-    let full_verts = (n * n * 2 + n * 8) * 3;
+    let full = (n * n * 2 + n * 8) * 3;
+    let corners = |mesh: &Mesh| mesh.indices().map_or(0, |indices| indices.len());
     assert!(
-        near.count_vertices() < full_verts,
+        corners(&near) < full,
         "expected portal hole to remove triangles: {} vs {}",
-        near.count_vertices(),
-        full_verts
+        corners(&near),
+        full
     );
     let mid_h = chunk_heights(&terrain, coord, Lod::Mid.stride());
     let mid = chunk_mesh(&terrain, coord, &mid_h, Lod::Mid);
     let nm = n / Lod::Mid.stride();
-    assert_eq!(mid.count_vertices(), (nm * nm * 2 + nm * 8) * 3);
+    assert_eq!(corners(&mid), (nm * nm * 2 + nm * 8) * 3);
 }
 
 /// Returns the centre of the ring of the main tube of `plan` nearest `p`.

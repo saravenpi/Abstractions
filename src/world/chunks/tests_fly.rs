@@ -5,7 +5,7 @@ mod climb;
 mod fast;
 mod gaps;
 mod probe;
-mod rig;
+pub(super) mod rig;
 mod route;
 mod row;
 mod still;
@@ -30,7 +30,7 @@ use crate::space::Anchor;
 use crate::world::{SpawnPoint, Terrain};
 
 /// Seconds of one simulated frame.
-const STEP: f64 = 1.0 / 60.0;
+pub(super) const STEP: f64 = 1.0 / 60.0;
 
 /// Puts the focus of `app` where `route` is.
 fn hold(app: &mut App, route: &Route) {
@@ -40,8 +40,9 @@ fn hold(app: &mut App, route: &Route) {
     app.world_mut().insert_resource(spawn);
 }
 
-/// Returns true when no loaded chunk rebuilds its terrain or its ground cover and nothing fades.
-fn quiet(chunks: &Chunks) -> bool {
+/// Returns true when no loaded chunk rebuilds its terrain or its ground cover, or is on its way
+/// between two levels, and nothing fades.
+pub(super) fn quiet(chunks: &Chunks) -> bool {
     chunks.loaded.values().all(|l| !l.detail.busy()) && chunks.fades.idle()
 }
 

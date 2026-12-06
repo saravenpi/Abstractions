@@ -23,7 +23,7 @@ fn positions(mesh: &Mesh) -> Vec<Vec3> {
 }
 
 /// The far sphere of a giant has every vertex on its deck, and a deck node every vertex but those of
-/// its skirts.
+/// its skirts, which come after the shared vertices of its grid.
 #[test]
 fn a_giant_is_a_smooth_sphere() {
     let deck = Arc::new(giant());
@@ -38,7 +38,7 @@ fn a_giant_is_a_smooth_sphere() {
     };
     let terrain = Terrain::on(deck.clone(), deck.face_chart(id.face));
     let node = positions(&node_mesh(&terrain, id));
-    let top = 16 * 16 * 2 * 3;
+    let top = 17 * 17;
     let centre = super::node_frame(&terrain, id).local(DVec3::ZERO);
     assert!(
         node[..top]

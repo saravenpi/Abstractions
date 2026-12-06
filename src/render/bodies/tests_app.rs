@@ -7,9 +7,10 @@ use bevy::asset::AssetPlugin;
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
+use super::Body;
 use super::bake::cloudy;
 use super::material::BodyMaterial;
-use super::{Body, SUNK};
+use crate::render::PlaceLight;
 use crate::render::air::Air;
 use crate::render::observer::Observer;
 use crate::render::vantage::{LocalSystem, Nearby, Vantage};
@@ -112,11 +113,12 @@ fn moons_and_rings_follow_their_planet() {
     let ringed = near.bodies().filter(|body| body.rings.is_some()).count();
     let bodies = near.system.planets.len() + near.moons.len();
     let clouded = near.bodies().filter(|body| cloudy(body)).count();
-    assert_eq!(all.len(), 1 + 2 * bodies + ringed + clouded);
+    assert_eq!(all.len(), 1 + 3 * bodies + ringed + clouded);
 }
 
 /// Every planet and moon is lit through its own air by its own star, from where that star
-/// stands for it: its shader gets the block of its own place, and nothing of the camera's.
+/// stands for it: its shader gets the block of its own place, and nothing of the camera's, past the
+/// reach of the veil of the planet under the camera.
 #[test]
 fn every_body_is_lit_as_its_own_place() {
     let (near, giant, _) = system();
@@ -146,10 +148,11 @@ fn every_body_is_lit_as_its_own_place() {
     assert!(planets >= 2, "{planets}");
 }
 
-/// Below `sky_from`, the planet sphere stays visible (sunk under incoming terrain) while chunks
-/// are missing or still belong to another body, and hides only once chunks cover the globe.
+/// Near the planet under the camera its ball is drawn as its veil, whole and at its true size while
+/// the world does not cover the globe, nor streams that planet at all, and the opaque ball is not
+/// drawn there.
 #[test]
-fn planet_stays_visible_until_chunks_cover_the_globe() {
+fn the_veil_stands_in_until_chunks_cover_the_globe() {
     let (near, giant, moon) = system();
     let mut app = sky(&near, &giant);
     let center = giant.position(0.0);
@@ -162,10 +165,12 @@ fn planet_stays_visible_until_chunks_cover_the_globe() {
     app.update();
     app.update();
     let mut q = app.world_mut().query::<(&Body, &Visibility)>();
-    let hidden = q
+    let ball = q
         .iter(app.world())
         .find(|(b, _)| **b == Body::Planet(giant.id));
-    assert_eq!(hidden.map(|(_, v)| *v), Some(Visibility::Hidden));
+    assert_eq!(ball.map(|(_, v)| *v), Some(Visibility::Hidden));
+    let whole = (giant.radius as f32 - shown(&mut app, Body::Veil(giant.id)).scale.x).abs();
+    assert!(whole <= giant.radius as f32 * 1.0e-5, "{whole}");
     let body_res = |spec: &PlanetSpec| Planet {
         body: spec.id,
         globe: Arc::new(Globe::of(spec)),
@@ -174,9 +179,38 @@ fn planet_stays_visible_until_chunks_cover_the_globe() {
     app.insert_resource(body_res(&giant))
         .insert_resource(Chunks::default());
     app.update();
-    let sunk = (giant.radius * SUNK) as f32;
-    assert!((shown(&mut app, Body::Planet(giant.id)).scale.x - sunk).abs() <= sunk * 1.0e-5);
+    let _ = shown(&mut app, Body::Veil(giant.id));
     app.insert_resource(body_res(&moon));
     app.update();
-    let _ = shown(&mut app, Body::Planet(giant.id));
+    let _ = shown(&mut app, Body::Veil(giant.id));
+}
+
+/// Within the reach of its veil the planet under the camera is lit by the light block of the ground,
+/// the one the ground under it is drawn with this very frame, so the veil and the ground agree.
+#[test]
+fn the_planet_under_the_camera_takes_the_light_of_the_ground_near_it() {
+    let (near, giant, _) = system();
+    let mut app = sky(&near, &giant);
+    let center = giant.position(0.0);
+    let observer = Observer {
+        eye: center + DVec3::Y * (giant.radius * 1.3),
+        center,
+        ..Observer::default()
+    };
+    app.insert_resource(Vantage::of(&observer, &near, &giant, Vec3::ZERO));
+    app.update();
+    app.update();
+    let ground = app.world().resource::<PlaceLight>().0;
+    assert!(ground.air.z > 0.0, "{ground:?}");
+    let mut lit = app
+        .world_mut()
+        .query::<(&Body, &MeshMaterial3d<BodyMaterial>)>();
+    let materials = app.world().resource::<Assets<BodyMaterial>>();
+    let found = lit
+        .iter(app.world())
+        .find(|(body, _)| **body == Body::Planet(giant.id));
+    let (_, handle) = found.expect("the planet is spawned");
+    let material = materials.get(&handle.0).expect("a body has its material");
+    assert_eq!(material.place, ground);
+    assert_eq!(material.body.veil.z, 1.0);
 }

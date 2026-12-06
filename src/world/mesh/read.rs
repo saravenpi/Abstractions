@@ -1,32 +1,16 @@
-//! What the colour of a triangle reads of the ground under it, and how much turf it holds.
+//! What the colour of a vertex reads of the ground under it.
 
-use super::patch::Patch;
 use super::tune::{COARSE, FINE};
 use crate::world::SEA_LEVEL;
 use crate::world::lands::Reading;
 
-/// Quarters of turf a triangle can hold, and the lift in metres of the second uv `y` per quarter: the
-/// `LEVELS` and `BAND` of `turf.wesl`.
-pub const TURF_LEVELS: f32 = 4.0;
-
-/// Lift of the second uv `y` per quarter of turf.
-pub const TURF_BAND: f32 = 512.0;
-
 /// Metres above the sea level the bare land of a place is read at least, where the mesh draws it above the sea.
 const ABOVE: f32 = 0.01;
 
-/// Returns the slope, rise over run, of the facet over vertices `c` against the local up.
-pub fn facet(patch: &Patch, c: [[usize; 2]; 3]) -> f32 {
-    let p = c.map(|[i, j]| patch.at(i, j));
-    let normal = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
-    let cos = normal.dot(patch.up(c[0][0], c[0][1]));
-    (1.0 - cos * cos).max(0.0).sqrt() / cos.max(0.01)
-}
-
-/// Returns what the colour reads of a triangle drawn at the mean height `drawn`: the `reading` of its cell
-/// at the fixed scale, with the drawn height where the triangle lies under the sea, so a coast follows the
-/// mesh. Without a reading, on the legacy plane, which has no globe to read, the drawn height and the
-/// slope `facet` gives.
+/// Returns what the colour reads of a vertex drawn at the height `drawn`: the `reading` at the fixed scale
+/// of a coarse mesh, with the drawn height where the vertex lies under the sea, so a coast follows the
+/// mesh. Without a reading, on finer meshes and the legacy plane, the drawn height and the slope `facet`
+/// gives, the slope of the smooth normal of the vertex.
 pub fn read(drawn: f32, reading: Option<Reading>, facet: impl FnOnce() -> f32) -> Reading {
     match reading {
         Some(r) if drawn > SEA_LEVEL => Reading {
@@ -39,12 +23,6 @@ pub fn read(drawn: f32, reading: Option<Reading>, facet: impl FnOnce() -> f32) -
             slope: facet(),
         },
     }
-}
-
-/// Returns the quarters of turf, 0 to 4, a triangle holds: the mean thickness of its three corners, rounded.
-pub fn level(v: &[[f32; 3]; 3]) -> f32 {
-    let thick = (v[0][2] + v[1][2] + v[2][2]) / 3.0;
-    (thick.clamp(0.0, 1.0) * TURF_LEVELS).round()
 }
 
 /// Returns the scale in metres a cell `cell` metres wide is classed at: its own width, from [`FINE`] to

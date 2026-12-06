@@ -21,6 +21,7 @@ use super::store::Vox;
 use super::tune::{CORE, CRYSTAL_SPACING, CRYSTALS};
 use crate::universe::{BodyId, PlanetClass, PlanetRecord};
 use crate::world::Globe;
+use crate::world::colormap;
 use crate::world::digs::Digs;
 use crate::world::rocks::{Mineral, Taken, Vein};
 
@@ -57,17 +58,22 @@ fn pit(globe: &Arc<Globe>, key: RegionKey, column: (i32, i32)) -> Live {
     Live::warm(globe, body, (region, feet), site_of(globe, key))
 }
 
-/// Returns the colour lookup of each corner of each triangle of `shape`.
-fn lookups(shape: &Shape) -> Vec<[f32; 2]> {
-    match shape.mesh.attribute(Mesh::ATTRIBUTE_UV_0) {
-        Some(VertexAttributeValues::Float32x2(uvs)) => uvs.clone(),
+/// Returns the linear colour of each vertex of `shape`.
+fn colours(shape: &Shape) -> Vec<[f32; 3]> {
+    match shape.mesh.attribute(Mesh::ATTRIBUTE_COLOR) {
+        Some(VertexAttributeValues::Float32x4(colours)) => {
+            colours.iter().map(|[r, g, b, _]| [*r, *g, *b]).collect()
+        }
         _ => Vec::new(),
     }
 }
 
-/// Returns how many corners of brick `brick` of `live` take another colour than on the planet with no
-/// vein of `barren`, and how many keep the colour of stone. A corner that changes is dug soil or stone,
+/// Returns how many vertices of brick `brick` of `live` take another colour than on the planet with no
+/// vein of `barren`, and how many keep the colour of stone. A vertex that changes is dug soil or stone,
 /// never the undug top, and the brick grows no crystal without a vein and no more than its share with one.
+///
+/// Rewritten on purpose: dug ground carries a linear colour in each shared vertex, as the terrain does,
+/// where it carried a colour lookup in each corner of each triangle.
 fn tally(live: &Live, barren: &Site, brick: IVec3) -> (usize, usize) {
     let view = live.view(brick);
     let both = (
@@ -79,10 +85,10 @@ fn tally(live: &Live, barren: &Site, brick: IVec3) -> (usize, usize) {
     };
     assert!(bare.crystals.is_empty(), "a crystal with no vein");
     assert!(veined.crystals.len() <= CRYSTALS);
-    let plain =
-        [matter::SOIL, matter::STONE].map(|stuff| live.base.colour(stuff, (0.0, 0.0), None));
+    let plain = [matter::SOIL, matter::STONE]
+        .map(|stuff| colormap::colour(live.base.colour(stuff, (0.0, 0.0), None)));
     let (mut tinted, mut stone) = (0, 0);
-    for (with, without) in lookups(&veined).into_iter().zip(lookups(&bare)) {
+    for (with, without) in colours(&veined).into_iter().zip(colours(&bare)) {
         let changed = with != without;
         assert!(!changed || plain.contains(&without), "the top took a tint");
         tinted += usize::from(changed);
@@ -92,7 +98,7 @@ fn tally(live: &Live, barren: &Site, brick: IVec3) -> (usize, usize) {
 }
 
 /// A pit dug through the middle of a vein shows it: against the same pit on a planet with no vein, some
-/// triangles change colour, every one that does is dug soil or stone and never the undug top, and stone
+/// vertices change colour, every one that does is dug soil or stone and never the undug top, and stone
 /// out of the vein keeps the colour of stone.
 #[test]
 fn a_dug_triangle_in_a_vein_takes_its_tint() {

@@ -3,10 +3,13 @@
 //!
 //! Every texel is one cell of the coarse nodes of the world, built through the same ground rules
 //! and the same colour lookup, so a planet keeps its colours across the hand-over, coast for coast,
-//! and the mean lean of the facets of that cell, so its mountains catch the light as the flat
-//! shaded ground of the world does.
-//! The finest map has the cells of the nodes of level 4, which the world draws just under the
+//! and the normal of the height function at the middle of that cell, see [`super::relief`], so its
+//! mountains catch the light as the ground of the world does.
+//! The finest map gives a texel to every game pixel where the ball is nearest, at the bottom of the
 //! hand-over. A face reads only its arguments and is safe on any thread.
+//!
+//! The bake reads its two sources in one place each, so either can change: the colour of a cell in
+//! [`paint`], and the relief in [`super::relief::relief`].
 
 use std::sync::Arc;
 
@@ -14,16 +17,17 @@ use bevy::math::DVec3;
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
+use super::relief::{Relief, relief};
 use crate::world::Terrain;
 use crate::world::colormap;
 use crate::world::globe::{ChunkId, Face, Globe};
 use crate::world::mesh::{Frame, fill_node};
-use crate::world::sea::sea_glow;
 use crate::world::shapes::{FlatMesh, srgb};
 
-/// Texels along one side of a face map at each level a body is baked at: a dot, a disc, and a
-/// disc filling the screen at the hand-over.
-pub const SIDES: [usize; 3] = [64, 256, 1024];
+/// Texels along one side of a face map at each level a body is baked at: a dot, a disc, a disc
+/// filling the screen, and the planet under the camera at the hand-over, where one texel covers
+/// about one game pixel of 720 rows.
+pub const SIDES: [usize; 4] = [64, 256, 1024, 2048];
 
 /// Cells along one side of a node read into a map: those of the coarse nodes of the world.
 pub const NODE_CELLS: usize = 64;
@@ -35,25 +39,16 @@ pub struct Map {
     /// The texels row by row from `v = -1`, each from `u = -1`: the linear colour of the cell and
     /// in w the share of it the flat sea covers.
     pub texels: Vec<Vec4>,
-    /// The tilt of each texel in the same order: the mean normal of its facets less the mean
-    /// direction up from the centre of the planet, both counted by area, in the planet frame,
-    /// and 0 in w. Level ground and the flat sea have none.
+    /// The tilt of each texel in the same order: the normal of the ground at its middle less the
+    /// direction up there, in the planet frame, and in w the share of the open sky it sees. Level
+    /// ground and the flat sea have no tilt and see all the sky.
     pub tilts: Vec<Vec4>,
     /// Sum over the face of the colour and the sea of every cell times its area in square metres.
     pub total: Vec4,
     /// Area of the face in square metres.
     pub area: f32,
-}
-
-/// What a planet shows as a dot.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Ball {
-    /// Linear colour of the whole surface, each cell counted by its area.
-    pub mean: Vec3,
-    /// Share of the surface the flat sea covers.
-    pub sea: f32,
-    /// Linear light the flat sea gives off by itself, none for water.
-    pub glow: Vec3,
+    /// Highest ground of the face in metres above sea level.
+    pub peak: f32,
 }
 
 /// Returns the linear colour the colour lookup `image` holds at the texture coordinates `uv`.
@@ -70,15 +65,21 @@ pub(super) fn texel(image: &Image, uv: [f32; 2]) -> Vec3 {
     Vec3::new(c.red, c.green, c.blue)
 }
 
+/// Returns the linear colour of a cell of ground the world draws with the texture coordinates
+/// `uv` of the colour lookup `image`: the one place the bake reads the colour of the ground. The
+/// macro colours of the ground materials take its place when they land.
+fn paint(image: &Image, uv: [f32; 2]) -> Vec3 {
+    texel(image, uv)
+}
+
 /// The cells of a face being read: the colour lookup, the texture coordinates of the flat sea,
-/// and for every texel the sum of colour and sea times area, of tilt times area, and the area.
+/// and for every texel the sum of colour and sea times area, and the area.
 struct Sums {
     face: Face,
     side: usize,
     image: Image,
     sea: [f32; 2],
     paint: Vec<Vec4>,
-    tilt: Vec<Vec4>,
     area: Vec<f32>,
 }
 
@@ -92,7 +93,6 @@ impl Sums {
             image: colormap::image(),
             sea: colormap::uv(srgb(r, g, b)),
             paint: vec![Vec4::ZERO; side * side],
-            tilt: vec![Vec4::ZERO; side * side],
             area: vec![0.0; side * side],
         }
     }
@@ -105,7 +105,7 @@ impl Sums {
     }
 
     /// Adds every triangle of the node mesh `mesh`, in the planet frame, to the texel its middle
-    /// falls in, by its area: its colour, its sea and how far its normal leans from up.
+    /// falls in, by its area: its colour and its sea.
     fn add(&mut self, mesh: &Mesh) {
         let (
             Some(VertexAttributeValues::Float32x3(points)),
@@ -119,28 +119,34 @@ impl Sums {
         };
         for (corners, uv) in points.as_chunks::<3>().0.iter().zip(uvs.iter().step_by(3)) {
             let [a, b, c] = corners.map(Vec3::from);
-            let normal = (b - a).cross(c - a);
-            let area = normal.length();
+            let area = (b - a).cross(c - a).length();
             let at = self.index((a + b + c).as_dvec3());
             let wet = f32::from(u8::from(*uv == self.sea));
-            self.paint[at] += (texel(&self.image, *uv) * area).extend(wet * area);
-            self.tilt[at] += (normal - (a + b + c).normalize_or_zero() * area).extend(0.0);
+            self.paint[at] += (paint(&self.image, *uv) * area).extend(wet * area);
             self.area[at] += area;
         }
     }
 
-    /// Returns the map: each texel its mean colour and tilt.
-    fn finish(self) -> Map {
+    /// Returns the map: each texel its mean colour, with the `relief` of the face. Only the land of a
+    /// texel sits in a hollow: the sea is a level face open to the sky, so the share of the sky a texel
+    /// sees is that of its hollow on its land share and whole on its sea share.
+    fn finish(self, relief: Relief) -> Map {
         let (total, area) = (
             self.paint.iter().sum::<Vec4>(),
             self.area.iter().sum::<f32>(),
         );
+        let texels = mend(&self.paint, &self.area, self.side);
+        let dry = |(tilt, texel): (&Vec4, &Vec4)| {
+            let land = 1.0 - texel.w.clamp(0.0, 1.0);
+            tilt.with_w(1.0 - (1.0 - tilt.w) * land)
+        };
         Map {
             side: self.side,
-            texels: mend(&self.paint, &self.area, self.side),
-            tilts: mend(&self.tilt, &self.area, self.side),
+            tilts: relief.tilts.iter().zip(&texels).map(dry).collect(),
+            texels,
             total,
             area,
+            peak: relief.peak,
         }
     }
 }
@@ -170,7 +176,8 @@ fn mend(sums: &[Vec4], area: &[f32], side: usize) -> Vec<Vec4> {
 }
 
 /// Bakes `face` of `globe` into a map of `side` texels a side: the nodes that tile the face with
-/// [`NODE_CELLS`] cells each, or one node of `side` cells for a smaller map, one texel a cell.
+/// [`NODE_CELLS`] cells each, or one node of `side` cells for a smaller map, one texel a cell, and
+/// the relief of the ground at the corners of the cells.
 pub fn face(globe: &Arc<Globe>, face: Face, side: usize) -> Map {
     let cells = side.min(NODE_CELLS);
     let nodes = (side / cells).max(1) as u32;
@@ -183,18 +190,5 @@ pub fn face(globe: &Arc<Globe>, face: Face, side: usize) -> Map {
         fill_node(&mut mesh, &terrain, (id, cells), &Frame::PLANET, false);
         sums.add(&mesh.into_mesh());
     }
-    sums.finish()
-}
-
-/// Returns what `globe` shows as a dot from the `maps` of its six faces.
-pub fn ball(globe: &Globe, maps: &[Map]) -> Ball {
-    let total = maps.iter().map(|map| map.total).sum::<Vec4>();
-    let area = maps.iter().map(|map| map.area).sum::<f32>();
-    let mean = total / area.max(f32::MIN_POSITIVE);
-    let glow = sea_glow(Some(globe));
-    Ball {
-        mean: mean.truncate(),
-        sea: mean.w,
-        glow: Vec3::new(glow.red, glow.green, glow.blue),
-    }
+    sums.finish(relief(globe, face, side))
 }

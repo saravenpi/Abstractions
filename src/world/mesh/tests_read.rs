@@ -1,9 +1,11 @@
-//! Tests of what the colour of a triangle reads: the fixed scale of the cell and not the facet of the mesh,
-//! the tone of the finest cells only, and the quarters of turf a triangle holds.
+//! Tests of what the colour of a vertex reads: the fixed scale of the cell and not the facet of the mesh,
+//! the tone of the finest cells only, and the turf a vertex hands the ground shader.
 
-use bevy::math::Vec3;
+use bevy::mesh::{MeshVertexAttribute, VertexAttributeValues};
+use bevy::prelude::*;
 
-use super::read::{level, read, scale};
+use super::read::{read, scale};
+use super::smooth::{SmoothMesh, TERRAIN, Vertex};
 use super::style::{Style, tone};
 use super::tune::{COARSE, FINE};
 use crate::universe::PlanetRecord;
@@ -39,15 +41,34 @@ fn the_coast_follows_the_drawn_height() {
     assert_eq!((plane.height, plane.slope), (7.0, 0.9));
 }
 
-/// A triangle holds the quarters of turf of the mean thickness of its corners, rounded.
+/// A turfed vertex hands the ground shader how thick its turf grows as it is, not in quarters, in the
+/// first uv, and the wrapped chart position of its turf in the second, so the turf blends smoothly
+/// across a triangle whose corners grow it unevenly.
 #[test]
-fn a_triangle_holds_quarters_of_turf() {
-    let thick = |t: f32| level(&[[0.0, 0.0, t]; 3]);
+fn a_vertex_hands_its_turf_as_it_is() {
+    let mut mesh = SmoothMesh::default();
+    for thick in [0.0, 0.37, 1.0] {
+        mesh.push(Vertex {
+            at: Vec3::ZERO,
+            normal: Vec3::Y,
+            colour: [0.2, 0.3, 0.1, TERRAIN],
+            strata: [0.0; 4],
+            turf: Some([3.0, 4.0, thick]),
+            toward: None,
+        });
+    }
+    mesh.tri([0, 1, 2]);
+    let mesh = mesh.into_mesh();
+    let uv = |attribute: MeshVertexAttribute| match mesh.attribute(attribute) {
+        Some(VertexAttributeValues::Float32x2(uvs)) => uvs.clone(),
+        _ => panic!("the mesh has both uv sets"),
+    };
     assert_eq!(
-        (thick(0.0), thick(0.1), thick(0.5), thick(0.9)),
-        (0.0, 0.0, 2.0, 4.0)
+        uv(Mesh::ATTRIBUTE_UV_0),
+        [[0.0, 0.0], [0.37, 0.0], [1.0, 0.0]]
     );
-    assert_eq!((thick(-1.0), thick(7.0)), (0.0, 4.0));
+    assert_eq!(uv(Mesh::ATTRIBUTE_UV_1), [[3.0, 4.0]; 3]);
+    assert!(mesh.morph_targets().is_none());
 }
 
 /// The tone of a triangle stays between 0.97 and 1.03 and averages 1, so toning the finest cells and not

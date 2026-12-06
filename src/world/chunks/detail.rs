@@ -1,14 +1,13 @@
 //! Per-chunk level of detail: terrain mesh swaps and ground cover on demand.
 
-use bevy::camera::primitives::Aabb;
-use bevy::camera::visibility::NoAutoAabb;
 use bevy::prelude::*;
 use bevy::tasks::{AsyncComputeTaskPool, Task, block_on, futures_lite::future::poll_once};
 
 use super::Chunks;
+use super::blend::{Blend, Shaped, draw, opening, shaped};
 use super::budget::Spend;
-use super::build::ground_cover;
-use super::dig::{ChunkMods, terrain_mesh_mods};
+use super::build::{dug_heights, ground_cover};
+use super::dig::ChunkMods;
 use super::dither::Way;
 use super::plan::Loaded;
 use super::scene::Scene;
@@ -21,25 +20,26 @@ use crate::world::mesh::Lod;
 /// Most terrain meshes and ground covers rebuilt at the same time.
 const MAX_REMESH: usize = 4;
 
-/// Terrain mesh paired with its precomputed local bounding box.
-type BakedMesh = (Mesh, Option<Aabb>);
-
 /// Detail state of one loaded chunk.
 pub struct Detail {
     /// The level of its terrain mesh.
     pub(super) lod: Lod,
     /// The grass and flowers of the chunk.
     pub turf: Turf,
-    remesh: Option<(Lod, Task<BakedMesh>)>,
+    remesh: Option<(Lod, Task<Shaped>)>,
+    /// The way between two levels the terrain mesh is on, see [`super::blend`].
+    pub(super) blend: Option<Blend>,
 }
 
 impl Detail {
-    /// Starts at level `lod` with its ground cover.
-    pub fn new(lod: Lod, turf: Turf) -> Self {
+    /// Starts at level `lod` with its ground cover, on the way `blend` from the shape of its leaf
+    /// node when it has one.
+    pub fn new(lod: Lod, turf: Turf, blend: Option<Blend>) -> Self {
         Self {
             lod,
             turf,
             remesh: None,
+            blend,
         }
     }
 
@@ -52,8 +52,11 @@ impl Detail {
     ) {
         match work {
             Work::Terrain(lod) => {
-                let task =
-                    pool.spawn(async move { terrain_mesh_mods(&terrain, coord, lod, &mods) });
+                let from = self.lod;
+                let task = pool.spawn(async move {
+                    let (full, dug) = dug_heights(&terrain, coord, &mods);
+                    shaped(&terrain, coord, (&full, dug), (lod, from), &mods)
+                });
                 self.remesh = Some((lod, task));
             }
             Work::Cover => self
@@ -62,13 +65,16 @@ impl Detail {
         }
     }
 
-    /// Returns true while a task rebuilds the terrain or the ground cover of the chunk.
+    /// Returns true while a task rebuilds the terrain or the ground cover of the chunk, or its
+    /// terrain is on its way between two levels.
     pub(super) fn busy(&self) -> bool {
-        self.remesh.is_some() || self.turf.building()
+        self.remesh.is_some() || self.turf.building() || self.blend.is_some()
     }
 }
 
-/// Swaps in a finished terrain mesh, the budget allowing. Returns true when it did.
+/// Swaps in a finished terrain mesh, the budget allowing, on its way from the level drawn now:
+/// at the shape of that level when it is finer, at its own shape when it is coarser, see
+/// [`super::blend`]. Returns true when it did.
 fn swap_finished(
     commands: &mut Commands,
     l: &mut Loaded,
@@ -82,17 +88,15 @@ fn swap_finished(
         return false;
     }
     let lod = *lod;
-    let Some((mesh, aabb)) = block_on(poll_once(task)) else {
+    let Some(built) = block_on(poll_once(task)) else {
         return false;
     };
     l.detail.remesh = None;
+    let finer = lod.stride() < l.detail.lod.stride();
     l.detail.lod = lod;
-    let handle = spawner.meshes.add(mesh);
-    let mut chunk = commands.entity(l.entity);
-    chunk.try_insert(Mesh3d(handle));
-    if let Some(aabb) = aabb {
-        chunk.try_insert((aabb, NoAutoAabb));
-    }
+    let (mesh, aabb, blend) = opening(&mut spawner.meshes, built, finer);
+    draw(commands, l.entity, (mesh, aabb), blend.as_ref());
+    l.detail.blend = blend;
     crate::debug::bump(commands, |counters| counters.swaps += 1);
     true
 }
@@ -107,7 +111,8 @@ pub(super) enum Work {
 
 /// Runs the per-frame detail work for every loaded chunk: ground cover follows the rings and
 /// terrain meshes swap atomically within the frame budget, while newly appearing ground cover fades
-/// in where visible.
+/// in where visible. A swap wakes the morph, see [`super::morph`]: the blend it opens moves
+/// only while the morph runs, and a morph at rest would leave it part way for good.
 pub fn refine(
     mut commands: Commands,
     mut chunks: ResMut<Chunks>,
@@ -120,17 +125,25 @@ pub fn refine(
     let cover = spawner.reach().cover();
     let mut spend = Spend::of(chunks.stretch.millis(spawner.shares().swaps));
     let (eye, now) = (scene.eye(), scene.now());
-    let Chunks { loaded, fades, .. } = &mut *chunks;
+    let Chunks {
+        loaded,
+        fades,
+        nodes,
+        ..
+    } = &mut *chunks;
     let mut busy = 0;
     for (id, l) in loaded.iter_mut() {
         let rings = (around.rank(*id), cover);
         let turf = &mut l.detail.turf;
         let grass = turf.tend(&mut commands, l.entity, rings, (&mut spawner, &mut spend));
-        let _ = swap_finished(&mut commands, l, &mut spawner, &mut spend);
+        if swap_finished(&mut commands, l, &mut spawner, &mut spend) {
+            nodes.rested = None;
+        }
         if let Some(grass) = grass.filter(|_| l.shown && eye.is_some_and(|eye| eye.sees(*id))) {
             fades.begin(&mut commands, grass, vec![grass], (Way::In, now));
         }
         busy += usize::from(l.detail.busy());
     }
-    start_work(loaded, &around, &spawner, MAX_REMESH.saturating_sub(busy));
+    let room = MAX_REMESH.saturating_sub(busy);
+    start_work(loaded, &around, &spawner, room, &nodes.held);
 }

@@ -5,12 +5,12 @@
 //! Each material is drawn twice: once whole and once halfway through a dithered fade, because
 //! a fading mesh (see `world::chunks::dither`) selects another pipeline variant.
 //!
-//! A camera high above the ground carries no ambient occlusion and no prepass (see
-//! [`super::shade`]), and that too selects another variant of every pipeline. So the copies and
-//! the world stay on screen twice as long, and the camera draws the second half with the passes
-//! it does not have where it stands: see [`Warmed::other`]. On macOS a pipeline compiles on the
-//! frame that first draws it, so one left out here freezes the game the first time the player
-//! climbs.
+//! A camera high above the ground carries no ambient occlusion and no prepass, and one near water or
+//! inside the sheath of an entry the prepasses alone (see [`super::shade`]): each set selects another
+//! variant of every pipeline. So the copies and the world stay on screen three times as long, and
+//! the camera draws each later third with one of the sets it does not have where it stands: see
+//! [`Warmed::passes`]. On macOS a pipeline compiles on the frame that first draws it, so one left
+//! out here freezes the game the first time the player climbs or dives.
 //!
 //! Materials of type `StandardMaterial` are covered here. A module with its own material type
 //! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`].
@@ -24,6 +24,7 @@ use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexAttributeId;
 use bevy::prelude::*;
 
+use self::sets::SETS;
 use super::GameCamera;
 use crate::screens::WarmUp;
 
@@ -64,7 +65,8 @@ impl Warm {
     }
 
     /// Draws `mesh` with `material` and the components `with` during every warm-up: what else
-    /// selects its pipeline, such as the weights of a mesh with a morph target.
+    /// selects its pipeline or what its shader reads, such as the range of a dithered fade or the tag
+    /// of a terrain mesh that morphs.
     pub fn add_with<M: Material, B: Bundle + Clone>(
         &mut self,
         mesh: Handle<Mesh>,
@@ -85,10 +87,11 @@ pub struct Warmed {
     pub copies: usize,
     /// Frames the copies have been on screen.
     pub frames: u32,
-    /// True while the camera draws with the other set of passes: without ambient occlusion and
-    /// its prepasses where it would carry them, with them where it would not. It lasts the
-    /// second [`WARM_FRAMES`] frames.
+    /// True while the camera draws with another set of passes than its own, see [`Self::passes`].
+    /// It lasts from the second [`WARM_FRAMES`] frames to the end.
     pub other: bool,
+    /// Which [`WARM_FRAMES`] frames the warm-up is in, from 0 to one less than the [`SETS`].
+    pub phase: u32,
     /// True once the copies stayed [`WARM_FRAMES`] frames with each set of passes.
     pub done: bool,
 }
@@ -168,14 +171,18 @@ fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm:
     });
 }
 
-/// Counts the frames the copies have been drawn, turns the camera to its other set of passes
-/// for the second half, and takes the copies away once every pipeline has had its frames with
-/// both, before the boot screen fades out over the world.
+/// Counts the frames the copies have been drawn, turns the camera to another set of passes for
+/// each later phase, and takes the copies away once every pipeline has had its frames with every
+/// set, before the boot screen fades out over the world.
 fn count(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
+    let phases = SETS.len() as u32;
     warmed.frames += 1;
-    warmed.other = !warmed.done && warmed.frames >= WARM_FRAMES;
-    if warmed.other && warmed.frames >= 2 * WARM_FRAMES {
+    let phase = warmed.frames / WARM_FRAMES;
+    warmed.phase = phase.min(phases - 1);
+    warmed.other = !warmed.done && phase >= 1;
+    if warmed.other && phase >= phases {
         warmed.other = false;
+        warmed.phase = 0;
         warmed.done = true;
         info!("warm-up drew {} materials and mesh layouts", warmed.copies);
         specks
@@ -188,6 +195,7 @@ fn count(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entit
 /// the camera goes back to the passes of where it stands.
 fn clear(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
     warmed.other = false;
+    warmed.phase = 0;
     warmed.done = true;
     for speck in &specks {
         commands.entity(speck).despawn();
@@ -204,6 +212,9 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(WarmUp::Hidden), clear);
     warm_material::<StandardMaterial>(app);
 }
+
+#[path = "warm_sets.rs"]
+mod sets;
 
 #[cfg(test)]
 #[path = "warm_tests.rs"]

@@ -107,6 +107,8 @@ mod tests_skylight;
 mod tests_sunset;
 #[cfg(test)]
 mod tests_weather;
+#[cfg(test)]
+mod tests_wesl;
 
 pub use aerial::{Haze, sight};
 pub use air::Air;

@@ -1,17 +1,18 @@
 //! Surface texture tests: the six faces of a ball become six layers with every mipmap, a body of
 //! a few pixels reads the mean colour of its surface from the last of them and no relief, and the
-//! texture memory of each level is what the report states.
+//! texture memory of each level is what the report states: about 128 MiB for each of the two
+//! textures of the finest level.
 
 use std::sync::Arc;
 
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureViewDimension};
 
-use super::surface::{Kind, bytes, halve, image, layers, mips};
+use super::surface::{Kind, bytes, halve, image, layer, mips};
 use crate::universe::Universe;
 use crate::world::Globe;
 use crate::world::globe::Face;
-use crate::world::globe::far::{Map, SIDES, ball, face};
+use crate::world::globe::far::{Map, SIDES, Tally, ball, face};
 
 /// Returns the linear colour and sea share the bytes of one texel stand for.
 fn decode(texel: &[u8]) -> Vec4 {
@@ -22,6 +23,12 @@ fn decode(texel: &[u8]) -> Vec4 {
         colour(texel[2]),
         f32::from(texel[3]) / 255.0,
     )
+}
+
+/// Returns the bytes of the texture `kind` of the six `maps`, layer after layer, each followed by its
+/// mipmaps, as the bake lays them out.
+fn layers(maps: &[Map], kind: Kind) -> Vec<u8> {
+    maps.iter().flat_map(|map| layer(map, kind)).collect()
 }
 
 /// Returns the six faces of the home planet of seed 7 at the coarsest level.
@@ -36,12 +43,14 @@ fn home() -> (Arc<Globe>, Vec<Map>) {
 }
 
 /// A texture of faces of 64 texels holds seven levels per layer, down to one texel, and takes a
-/// third more than its first level; the finest level takes about 32 MiB.
+/// third more than its first level; a level of 1024 texels takes about 32 MiB, and the finest, of
+/// 2048, about 128 MiB.
 #[test]
 fn the_texture_holds_every_mipmap() {
     assert_eq!((mips(64), mips(1024), mips(1)), (7, 11, 1));
     assert_eq!(bytes(64), 6 * 4 * (4096 + 1024 + 256 + 64 + 16 + 4 + 1));
     assert!(bytes(SIDES[2]) < 33 << 20 && bytes(SIDES[2]) > 31 << 20);
+    assert!(bytes(SIDES[3]) < 129 << 20 && bytes(SIDES[3]) > 127 << 20);
     let flat = vec![Vec4::splat(0.5); 16];
     assert_eq!(halve(&flat, 4), vec![Vec4::splat(0.5); 4]);
     let ramp: Vec<Vec4> = (0..4).map(|k| Vec4::splat(k as f32)).collect();
@@ -53,7 +62,7 @@ fn the_texture_holds_every_mipmap() {
 #[test]
 fn a_ball_becomes_a_layered_texture() {
     let (_, maps) = home();
-    let texture = image(&maps, Kind::Colour);
+    let texture = image(layers(&maps, Kind::Colour), 64, Kind::Colour);
     let size = texture.texture_descriptor.size;
     assert_eq!(
         (size.width, size.height, size.depth_or_array_layers),
@@ -73,7 +82,8 @@ fn a_ball_becomes_a_layered_texture() {
 #[test]
 fn a_dot_keeps_the_mean_colour() {
     let (globe, maps) = home();
-    let dot = ball(&globe, &maps);
+    let tallies: Vec<Tally> = maps.iter().map(Tally::from).collect();
+    let dot = ball(&globe, &tallies);
     let data = layers(&maps, Kind::Colour);
     let layer = data.len() / 6;
     let last = (0..6).map(|k| decode(&data[(k + 1) * layer - 4..(k + 1) * layer]));
@@ -90,11 +100,12 @@ fn a_dot_keeps_the_mean_colour() {
 }
 
 /// The relief of a ball is a texture of six layers of plain numbers, as large as the colour, and
-/// a dot reads almost no lean from its last mipmap: the slopes of a whole face cancel out.
+/// a dot reads almost no lean from its last mipmap, the slopes of a whole face cancelling out, and
+/// most of the open sky.
 #[test]
 fn a_dot_shows_no_relief() {
     let (_, maps) = home();
-    let relief = image(&maps, Kind::Relief);
+    let relief = image(layers(&maps, Kind::Relief), 64, Kind::Relief);
     assert_eq!(relief.texture_descriptor.format, TextureFormat::Rgba8Unorm);
     assert_eq!(relief.data.as_ref().map(Vec::len), Some(bytes(64)));
     let data = layers(&maps, Kind::Relief);
@@ -105,6 +116,6 @@ fn a_dot_shows_no_relief() {
             .iter()
             .map(|b| (f32::from(*b) / 255.0 * 2.0 - 1.0).abs());
         assert!(lean.fold(0.0, f32::max) < 0.05, "face {k}: {last:?}");
-        assert_eq!(last[3], 255);
+        assert!(last[3] > 178, "face {k}: {last:?}");
     }
 }

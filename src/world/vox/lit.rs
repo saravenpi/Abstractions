@@ -108,7 +108,7 @@ pub struct Lit {
 
 /// Returns the surface of brick `brick` read through `view`, placed at `site`.
 pub fn meshed(view: &View, site: &Site, brick: IVec3) -> Option<Shape> {
-    shape(&contour(view, brick), site, &view.base)
+    shape(&contour(view, brick), site, view)
 }
 
 /// Brings region `key` of `body` on `globe` to life at `site` against footprints `feet` of it and the

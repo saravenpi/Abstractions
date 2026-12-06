@@ -1,33 +1,21 @@
 //! The material of a body seen from afar: a glowing star, or a planet lit by its star as the ground
 //! is, drawn from the baked texture of its real surface once that is ready.
 
-use bevy::pbr::Material;
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey};
 use bevy::prelude::*;
-use bevy::render::render_resource::{AsBindGroup, ShaderType};
+use bevy::render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
 use bevy::shader::ShaderRef;
 
 use super::bake::{Textures, shell_radius};
-use super::giant::Giant;
+use super::veil::top;
 use crate::render::SeasonUniform;
 use crate::render::clouds::CELL;
 use crate::render::daylight::PlaceUniform;
-use crate::universe::{PlanetRecord, PlanetSpec, StarSpec};
+use crate::universe::PlanetSpec;
 use crate::world::globe::far::Ball;
-
-/// Brightness of a star against plain white, enough for bloom to catch it.
-const STAR_GAIN: f32 = 9.0;
-
-/// How far the seed of a planet moves its share of sea seen from afar, up or down.
-const SEA_SWING: f32 = 0.06;
-
-/// How far the seed of a planet moves its brightness seen from afar, up or down.
-const SHADE_SWING: f32 = 0.1;
-
-/// Light a glowing sea sends out by itself, against the glow of its class.
-const EMBER: f32 = 0.3;
-
-/// Least share of a glowing world that shines from afar: the cracks glow where no pool shows.
-const EMBER_FLOOR: f32 = 0.15;
 
 /// Uniform block read by `bodies.wesl`. Every field is a `vec4` so the layout never needs padding.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
@@ -75,10 +63,17 @@ pub struct BodyUniform {
     /// ground is drawn at. The shader finds the ball of that size pixel by pixel; at 0 it shades
     /// the facets of the mesh, as it does for the star.
     pub orb: Vec4,
+    /// The hand-over: in x the share of the ball drawn over the world under it, 1 for a body drawn
+    /// whole; in y, for the veil alone, the radius, in radii of the ball, of the sphere its depth
+    /// stands on, over the highest ground and under the cloud shell, and 0 for any other body, drawn
+    /// at the depth of its ball; in z 1 while the body is the one under the camera, lit through the light block of
+    /// the ground so the two draws give the same light, and 0 for any other; in w the share of its
+    /// cloud shell drawn, which fades in over the band of the hand-over.
+    pub veil: Vec4,
 }
 
-/// Material of a star or a far planet.
-#[derive(Asset, TypePath, AsBindGroup, Debug, Clone, Default)]
+/// Material of a star or a far planet, or of the veil of the planet under the camera.
+#[derive(Asset, TypePath, AsBindGroup, Debug, Clone, Default, PartialEq)]
 pub struct BodyMaterial {
     /// Values for the shader.
     #[uniform(0)]
@@ -106,93 +101,23 @@ pub struct BodyMaterial {
     /// the world. All zero, the colours stay as they were baked.
     #[uniform(11)]
     pub season: SeasonUniform,
-}
-
-/// A planet seen from afar, in linear colours.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Far {
-    /// Colour of the surface under full light.
-    pub color: Vec3,
-    /// Light the surface gives off by itself, which the night side keeps.
-    pub ember: Vec3,
-}
-
-/// Returns two shares from 0 to 1 drawn from the seed of a planet.
-pub(super) fn shares(seed: u64) -> (f32, f32) {
-    let mixed = (seed ^ (seed >> 29)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    let unit = |bits: u64| (bits & 0xFFF) as f32 / 4096.0;
-    (unit(mixed >> 52), unit(mixed >> 40))
-}
-
-/// Returns how a planet shows from afar: the land and the sea of its class mixed by the share of
-/// its surface under liquid, and the glow of a molten sea. The seed moves the mix and the
-/// brightness a little, so two planets of one class are not twins.
-pub fn far(record: &PlanetRecord, seed: u64) -> Far {
-    let look = record.class.look();
-    let (wet, shade) = shares(seed);
-    let sea = (record.ocean as f32 + SEA_SWING * (2.0 * wet - 1.0)).clamp(0.0, 1.0);
-    let bright = 1.0 + SHADE_SWING * (2.0 * shade - 1.0);
-    Far {
-        color: look.land.lerp(look.sea, sea) * bright,
-        ember: look.sea * (look.glow * EMBER * sea.max(EMBER_FLOOR)),
-    }
-}
-
-impl BodyMaterial {
-    /// Builds the material of a star, glowing in its own colour.
-    pub fn star(star: &StarSpec) -> Self {
-        Self {
-            body: BodyUniform {
-                color: star.color.extend(STAR_GAIN),
-                ..default()
-            },
-            cover: None,
-            surface: None,
-            relief: None,
-            place: default(),
-            season: default(),
-        }
-    }
-
-    /// Builds the material of a planet or moon, which shows only its own glow until it is lit.
-    ///
-    /// A gas giant shows its bands and its storm instead of land and sea; ringed planets carry
-    /// the size of their rings, whose shadow falls on them.
-    pub fn planet(planet: &PlanetSpec) -> Self {
-        let far = far(&planet.record, planet.seed);
-        let giant = Giant::of(&planet.record, planet.seed);
-        let rings = planet.rings.map_or(Vec4::ZERO, |rings| {
-            let (inner, outer) = (rings.inner / planet.radius, rings.outer / planet.radius);
-            Vec4::new(inner as f32, outer as f32, rings.density, 0.0)
-        });
-        Self {
-            body: BodyUniform {
-                color: giant.map_or(far.color, |giant| giant.first).extend(0.0),
-                light: Vec4::ZERO,
-                ember: far.ember.extend(0.0),
-                axis: Vec4::new(0.0, 1.0, 0.0, giant.map_or(0.0, |giant| giant.bands)),
-                tone: giant.map_or(Vec4::ZERO, |giant| giant.second.extend(giant.phase)),
-                storm: giant.map_or(Vec4::ZERO, |giant| giant.spot.as_vec3().extend(giant.size)),
-                spot: giant.map_or(Vec4::ZERO, |giant| giant.storm.extend(0.0)),
-                rings,
-                ..default()
-            },
-            cover: None,
-            surface: None,
-            relief: None,
-            place: default(),
-            season: default(),
-        }
-    }
+    /// True for the veil: the ball of the planet under the camera blended over the ground of the
+    /// world by the share in `body.veil.x`, drawn after it and before the air around it.
+    pub veil: bool,
+    /// The radius, in radii of the ball, of the sphere the depth of its veil stands on, see
+    /// [`top`]: the veil carries it in `body.veil.y`.
+    pub top: f32,
 }
 
 impl BodyMaterial {
     /// Turns this material into the one of the baked surface `ball` of `body` drawn from
     /// `textures`: the mean colour and the mean glow of the real surface for the dot, the light
-    /// of its sea for the disc, and the cloud noise along the radius of its cloud shell.
+    /// of its sea for the disc, the cloud noise along the radius of its cloud shell, and the height
+    /// its veil stands at.
     pub(super) fn baked(&mut self, body: &PlanetSpec, ball: &Ball, textures: Textures) {
         let cells = shell_radius(body).map_or(0.0, |shell| shell as f32 / CELL);
         let uniform = &mut self.body;
+        self.top = top(body.radius, ball.peak, shell_radius(body));
         uniform.color = ball.mean.extend(0.0);
         uniform.ember = (ball.glow * ball.sea).extend(0.0);
         uniform.map = Vec4::new(uniform.map.x, 0.0, 0.0, cells);
@@ -216,5 +141,37 @@ impl Material for BodyMaterial {
     /// Bodies stay out of the depth prepass, like the sky behind them.
     fn enable_prepass() -> bool {
         false
+    }
+
+    /// Bodies are opaque; the veil is blended over the ground of the world.
+    fn alpha_mode(&self) -> AlphaMode {
+        match self.veil {
+            true => AlphaMode::Blend,
+            false => AlphaMode::Opaque,
+        }
+    }
+
+    /// Every body writes its depth, the veil too, so what is drawn after it is tested against the
+    /// sphere over the ground it stands on: the stars and the near sea behind it are hidden, the
+    /// air around the planet and whatever stands nearer still show.
+    fn specialize(
+        _pipeline: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        if let Some(depth) = descriptor.depth_stencil.as_mut() {
+            depth.depth_write_enabled = Some(true);
+        }
+        Ok(())
+    }
+
+    /// Sorts the veil one radius of its planet farther than the centre of the planet, so it is
+    /// drawn before the halo and the cloud shell around the same centre, and over the ground.
+    fn depth_bias(&self) -> f32 {
+        match self.veil {
+            true => -self.body.orb.w,
+            false => 0.0,
+        }
     }
 }

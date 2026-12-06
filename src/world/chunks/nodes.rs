@@ -63,6 +63,9 @@ pub struct Nodes {
     /// What the morph of every node was last found at rest for, see [`super::morph`]: nothing
     /// moves again until it changes.
     pub(super) rested: Option<(IVec3, u64)>,
+    /// The merges held back, with the second each was first asked and the last second a detail
+    /// chunk of one of its children still coarsened, see [`super::hold`].
+    pub(super) held: HashMap<ChunkId, (f64, f64)>,
 }
 
 impl Nodes {

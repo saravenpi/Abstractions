@@ -28,6 +28,9 @@ const CELLS: usize = 32;
 pub struct Paint {
     /// The colours of the two triangles of each 2 m cell, cell `(i, j)` at `i * 32 + j`.
     tops: Vec<[[f32; 2]; 2]>,
+    /// The shares of ground material of the land over each 2 m cell, as the terrain lays them, see
+    /// `Lands::shares`.
+    strata: Vec<[f32; 4]>,
     /// The colour of soil.
     soil: [f32; 2],
     /// The colour of the stone of the planet as a dig lays it bare: the warm grey of [`bedrock`].
@@ -63,15 +66,15 @@ fn peak(crater: &dyn Fn(usize, usize) -> f32, (i, j, half): (usize, usize, usize
         .fold(0.0, f32::max)
 }
 
-/// Returns the colour of the land over 2 m cell `(i, j)` of region `key` of `globe`, whose heights `land`
-/// gives at metres from the low corner of the region: the colour of the ground at the reading of the
-/// cell, in its own biome and with no dither.
+/// Returns the colour and the shares of ground material of the land over 2 m cell `(i, j)` of region
+/// `key` of `globe`, whose heights `land` gives at metres from the low corner of the region: those of the
+/// ground at the reading of the cell, in its own biome and with no dither.
 fn top(
     globe: &Globe,
     key: RegionKey,
     land: &dyn Fn(f32, f32) -> f32,
     (i, j): (usize, usize),
-) -> [f32; 2] {
+) -> ([f32; 2], [f32; 4]) {
     let (x, z) = (i as f32 * 2.0 + 1.0, j as f32 * 2.0 + 1.0);
     let way = dir(
         key,
@@ -92,7 +95,10 @@ fn top(
     let (rgb, _) = globe
         .lands()
         .colour(reading, [biome; 2], Some(&locale), bed);
-    lookup(rgb)
+    let shares = globe
+        .lands()
+        .shares(reading, [biome; 2], (Some(&locale), bed));
+    (lookup(rgb), shares)
 }
 
 /// Returns the planet position of the middle of triangle `half` of 2 m cell `(i, j)` of region `key` of
@@ -124,13 +130,14 @@ pub fn paint(globe: &Arc<Globe>, key: RegionKey, (land, dug): Ground) -> Paint {
     let cells = (0..CELLS).flat_map(|i| (0..CELLS).map(move |j| (i, j)));
     let vein = Vein::new(globe.record(), globe.seed());
     let tinted_pair = |(i, j): (usize, usize)| {
-        let colour = top(globe, key, land, (i, j));
-        [0, 1].map(|half| {
+        let (colour, shares) = top(globe, key, land, (i, j));
+        let pair = [0, 1].map(|half| {
             let middle = || bared(globe, key, land, (i, j, half));
             crater(colour, peak(dug, (i, j, half)), &vein, middle)
-        })
+        });
+        (pair, shares)
     };
-    let tops = cells.map(tinted_pair).collect();
+    let (tops, strata) = cells.map(tinted_pair).unzip();
     let way = dir(key, globe.leaf_level(), 64.0, 64.0);
     let rock = bedrock(
         globe
@@ -139,6 +146,7 @@ pub fn paint(globe: &Arc<Globe>, key: RegionKey, (land, dug): Ground) -> Paint {
     );
     Paint {
         tops,
+        strata,
         soil: lookup(SOIL_RGB),
         stone: lookup(rock),
         bare: [SOIL_RGB, rock].map(|(r, g, b)| srgb(r, g, b)),
@@ -146,18 +154,21 @@ pub fn paint(globe: &Arc<Globe>, key: RegionKey, (land, dug): Ground) -> Paint {
 }
 
 impl Paint {
-    /// Returns the colour lookup of material `stuff` at `(x, z)` in 2 m cells from the low corner: for
-    /// the top, the colour of the 2 m triangle under that point.
-    pub fn of(&self, stuff: u8, x: f32, z: f32) -> [f32; 2] {
+    /// Returns the colour lookup and the shares of ground material of material `stuff` at `(x, z)` in 2 m
+    /// cells from the low corner: for the top, the colour of the 2 m triangle under that point and the
+    /// shares of the land over its cell; for soil its colour and open ground; for stone its colour and all
+    /// rock.
+    pub fn of(&self, stuff: u8, x: f32, z: f32) -> ([f32; 2], [f32; 4]) {
         match stuff {
             matter::TOP => {
                 let last = (CELLS - 1) as f32;
                 let (i, j) = (x.floor().clamp(0.0, last), z.floor().clamp(0.0, last));
                 let half = usize::from((x - i) + (z - j) > 1.0);
-                self.tops[i as usize * CELLS + j as usize][half]
+                let cell = i as usize * CELLS + j as usize;
+                (self.tops[cell][half], self.strata[cell])
             }
-            matter::SOIL => self.soil,
-            _ => self.stone,
+            matter::SOIL => (self.soil, [0.0; 4]),
+            _ => (self.stone, [1.0, 0.0, 0.0, 0.0]),
         }
     }
 

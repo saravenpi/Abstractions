@@ -1,5 +1,5 @@
-//! Tests of the vein a crater lays bare: a dug triangle over a vein takes the tint of its mineral once
-//! the crater reaches the rock, and every other triangle keeps the colour it had.
+//! Tests of the vein a crater lays bare: a dug vertex over a vein takes the tint of its mineral once
+//! the crater reaches the rock, and every other vertex keeps the colour it had.
 
 use std::sync::Arc;
 
@@ -88,33 +88,33 @@ fn a_crater_off_a_vein_or_in_the_soil_keeps_the_ground_colour() {
     }
 }
 
-/// Returns the position and the colour lookup of every corner of `mesh`.
-fn corners(mesh: &Mesh) -> (Vec<[f32; 3]>, Vec<[f32; 2]>) {
+/// Returns the position and the vertex colour of every vertex of `mesh`.
+fn corners(mesh: &Mesh) -> (Vec<[f32; 3]>, Vec<[f32; 4]>) {
     let at = mesh.attribute(Mesh::ATTRIBUTE_POSITION);
-    let uvs = mesh.attribute(Mesh::ATTRIBUTE_UV_0);
-    match (at, uvs) {
+    let colours = mesh.attribute(Mesh::ATTRIBUTE_COLOR);
+    match (at, colours) {
         (
             Some(VertexAttributeValues::Float32x3(at)),
-            Some(VertexAttributeValues::Float32x2(uvs)),
-        ) => (at.clone(), uvs.clone()),
+            Some(VertexAttributeValues::Float32x4(colours)),
+        ) => (at.clone(), colours.clone()),
         _ => (Vec::new(), Vec::new()),
     }
 }
 
-/// Returns how many triangles of `shown`, the tinted copy of the dug mesh `plain`, show a vein and how
-/// many no crater touched, given the depth `dug` at a corner. Checks that an untouched triangle keeps
+/// Returns how many vertices of `shown`, the tinted copy of the dug mesh `plain`, show a vein and how
+/// many no crater touched, given the depth `dug` at a vertex. Checks that an untouched vertex keeps
 /// its colour and that a vein shows only where the crater went through the soil.
 fn tally(plain: &Mesh, shown: &Mesh, dug: &dyn Fn(&[f32; 3]) -> f32) -> (usize, usize) {
     let (_, barren) = fields();
     let ((places, before), (_, after)) = (corners(plain), corners(shown));
     let (mut veins, mut kept) = (0, 0);
-    for (k, at) in places.chunks(3).enumerate() {
-        let (was, is) = (&before[k * 3..k * 3 + 3], &after[k * 3..k * 3 + 3]);
-        let peak = at.iter().map(dug).fold(0.0, f32::max);
+    for ((at, was), is) in places.iter().zip(&before).zip(&after) {
+        let peak = dug(at);
+        let soil = colormap::colour(crater(colormap::uv(*was), peak, &barren, || DVec3::ZERO));
         if peak <= 0.04 {
-            assert_eq!(is, was, "an undug triangle changed colour");
+            assert_eq!(is, was, "an undug vertex changed colour");
             kept += 1;
-        } else if is[0] != crater(was[0], peak, &barren, || DVec3::ZERO) {
+        } else if is[..3] != soil {
             assert!(peak >= SOIL_DEPTH, "a vein shows in the soil");
             veins += 1;
         }

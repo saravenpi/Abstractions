@@ -1,19 +1,24 @@
-//! Flat-shaded terrain meshes: detail chunks and coarse quadtree nodes, stored in their own frame on the globe.
+//! Smooth terrain meshes: detail chunks and coarse quadtree nodes, stored in their own frame on the globe.
 
 mod bands;
 mod coarser;
 mod cover;
+mod fill;
 mod frame;
 mod hole;
 mod lattice;
 mod lod;
 mod morph;
 mod node;
+mod normals;
+mod paint;
+mod parent;
 mod patch;
 mod read;
 mod rings;
 mod sample;
 mod skirt;
+mod smooth;
 mod span;
 mod style;
 #[cfg(test)]
@@ -27,12 +32,16 @@ mod tests_globe;
 #[cfg(test)]
 mod tests_morph;
 #[cfg(test)]
+mod tests_normals;
+#[cfg(test)]
+mod tests_parent;
+#[cfg(test)]
 mod tests_read;
 #[cfg(test)]
 mod tests_seams;
 #[cfg(test)]
 mod tests_sparse;
-mod tris;
+mod toward;
 mod tune;
 
 use bevy::prelude::*;
@@ -45,15 +54,12 @@ pub use self::hole::chunk_mesh_cut;
 pub use self::lod::{Lod, ring_distance, subsample};
 pub use self::morph::Relief;
 pub use self::node::{cells_of, fill_node, node_cells, node_frame};
+pub use self::parent::parent_reach;
 pub use self::patch::Patch;
-use self::read::scale;
 pub use self::rings::Rings;
+pub use self::smooth::{SmoothMesh, TERRAIN, Vertex, warm_samples};
 pub use self::span::{Span, leaf_coord, leaf_node};
-use self::style::tone;
-use self::tris::Cell;
-use self::tune::COARSE;
-use super::globe::Chart;
-use super::lands::Reading;
+pub use self::toward::morph_toward;
 use super::{CHUNK_SIZE, Terrain};
 
 /// Distance between two terrain vertices.
@@ -65,49 +71,9 @@ pub const GRID_POINTS: usize = (CHUNK_SIZE / GRID_STEP) as usize + 1;
 /// Period in metres of the turf noise of `turf.wesl`: a whole number of chunks.
 pub const TURF_PERIOD: f32 = 256.0;
 
-/// Least half width of a river bed a coarse mesh paints, in cell widths: a cell whose middle lies this
-/// close to a river is painted as its bed, so the river reads as an unbroken line of cells from the air.
-const BED_REACH: f32 = 0.6;
-
-/// Half width of the biome border dither band in world units.
-const DITHER_REACH: f32 = 12.0;
-
 /// Samples ground heights at every `stride`-th grid vertex; the first index runs along `x`, the second along `z`.
 pub fn chunk_heights(terrain: &Terrain, coord: IVec2, stride: usize) -> Vec<Vec<f32>> {
     Span::leaf(terrain, coord, (GRID_POINTS - 1) / stride).heights()
-}
-
-/// Returns the biome of cell `(i, j)` of `span`, then the biomes of its two triangles, dithered
-/// across biome borders, and the channel bed at its middle on a globe.
-pub(super) fn dithered(
-    terrain: &Terrain,
-    span: &Span,
-    (i, j): (usize, usize),
-    cover: Option<&dyn Fn(Vec2) -> f32>,
-) -> Cell {
-    let centre = span.chart(i, j, 0.5);
-    let near = |half: usize| {
-        let jitter = |salt: usize| (tone(i + salt, j, half) - 1.0) / 0.08 * DITHER_REACH;
-        centre + Vec2::new(jitter(7919), jitter(104_729))
-    };
-    let near = [centre, near(0), near(1)];
-    let coarse = terrain.chart() != Chart::Flat && scale(span.step()) >= COARSE;
-    let glanced = coarse.then(|| terrain.globe().glance(terrain.up(centre.x, centre.y)));
-    let locale = match glanced {
-        Some(seen) => terrain.locale_glanced(centre, seen),
-        None => terrain.locale(centre.x, centre.y),
-    };
-    Cell {
-        biomes: match &glanced {
-            Some((_, spot)) => terrain.biomes_glanced(near, *spot),
-            None => terrain.biomes(near),
-        },
-        bed: terrain.bed(centre.x, centre.y, span.step() * BED_REACH),
-        reading: glanced.map(|(height, spot)| Reading::glanced(height, &spot)),
-        cover: cover.map(|cover| cover(centre)),
-        hole: [false, false],
-        locale,
-    }
 }
 
 /// Returns the vertices of chunk `coord` at `heights`, in the frame of the chunk, none lower than `floor`.
@@ -122,11 +88,11 @@ pub fn chunk_patch(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>]) -> Pat
     patch_above(terrain, coord, heights, f32::NEG_INFINITY)
 }
 
-/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with a per-triangle biome dither.
+/// Builds the mesh of chunk `coord` from `heights` sampled at the stride of `lod`, with no hole and no dig.
 /// Every level but the finest draws a flat sea over the sea bed, like a coarse node.
 #[cfg(test)]
 pub fn chunk_mesh(terrain: &Terrain, coord: IVec2, heights: &[Vec<f32>], lod: Lod) -> Mesh {
-    chunk_mesh_cut(terrain, coord, heights, lod, 0)
+    chunk_mesh_cut(terrain, coord, heights, lod, (0, None))
 }
 
 /// Returns chart position `w` of chunk `coord` wrapped for the turf noise: the chunk corner taken to its
@@ -162,7 +128,8 @@ mod tests {
         }
     }
 
-    /// Each level holds two triangles per cell plus eight skirt triangles per cell of edge length.
+    /// Each level shares one vertex per grid point plus a skirt vertex under each point of every edge,
+    /// and holds two triangles per cell plus eight skirt triangles per cell of edge length.
     #[test]
     fn mesh_vertices_per_level() {
         let t = Terrain::new(9);
@@ -172,7 +139,9 @@ mod tests {
             assert_eq!(heights, subsample(&full, lod.stride()));
             let n = (GRID_POINTS - 1) / lod.stride();
             let mesh = chunk_mesh(&t, IVec2::ZERO, &heights, lod);
-            assert_eq!(mesh.count_vertices(), (n * n * 2 + n * 8) * 3);
+            assert_eq!(mesh.count_vertices(), (n + 1) * (n + 1) + 4 * (n + 1));
+            let indices = mesh.indices().expect("the mesh is indexed");
+            assert_eq!(indices.len(), (n * n * 2 + n * 8) * 3);
         }
     }
 }

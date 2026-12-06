@@ -207,7 +207,7 @@ fn detail_chunks_spawn_shadowless_and_remesh_without_ghosts() {
         assert!(app.world().entity(target).contains::<NotShadowCaster>());
         assert!(app.world().entity(target).contains::<NotShadowReceiver>());
     }
-    let mut detail = Detail::new(Lod::Mid, Turf::new(None, false));
+    let mut detail = Detail::new(Lod::Mid, Turf::new(None, false), None);
     detail.begin(
         Work::Terrain(Lod::Near),
         (terrain, IVec2::ZERO, super::dig::ChunkMods::default()),

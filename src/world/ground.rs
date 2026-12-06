@@ -6,19 +6,35 @@
 //! ground is lit exactly as the standard material lights it.
 
 use bevy::asset::{AssetEventSystems, RenderAssetUsages, embedded_asset};
-use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
+use bevy::pbr::{ExtendedMaterial, MaterialPlugin};
 use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat};
-use bevy::shader::ShaderRef;
 
+mod files;
+mod frame;
+mod layers;
+mod load;
+mod look;
+mod mips;
 mod season;
+pub mod shelter;
 mod solid;
+#[cfg(test)]
+mod tests_layers;
+#[cfg(test)]
+mod tests_shelter;
+mod tune;
 
 use super::blades::TurfUniform;
 use super::props::PropAssets;
 use super::sea::OFFING_TEXELS;
 use crate::render::{CloudShade, PlaceLight, PlaceLit, PlaceUniform, SeasonLight, SeasonLit};
 
+pub use layers::KindsUniform;
+pub use look::{
+    ATTRIBUTE_PARENT_COLOUR, ATTRIBUTE_PARENT_NORMAL, ATTRIBUTE_PARENT_POSITION, ATTRIBUTE_SHELTER,
+    ATTRIBUTE_STRATA,
+};
 pub use season::season_map;
 pub use solid::{Solid, SolidGround};
 
@@ -46,14 +62,20 @@ pub struct Daylit {
     /// a texture for the same reason as the light of the place.
     #[texture(102, filterable = false)]
     pub season: Handle<Image>,
-}
-
-impl MaterialExtension for Daylit {
-    /// Points at the fragment shader embedded in the binary. The depth and shadow passes keep
-    /// the shaders of the standard material.
-    fn fragment_shader() -> ShaderRef {
-        "embedded://abstractions/world/ground.wesl".into()
-    }
+    /// The albedo of the ground materials, one layer each, which only a terrain mesh reads. Nothing
+    /// until the arrays are built, after the start: see `ground/load.rs`.
+    #[texture(110, dimension = "2d_array")]
+    #[sampler(111)]
+    pub albedo: Option<Handle<Image>>,
+    /// The normal, roughness and height of the ground materials, one layer each.
+    #[texture(112, dimension = "2d_array")]
+    pub pack: Option<Handle<Image>>,
+    /// The planet frame the ground materials are laid in, four texels: see `ground/frame.rs`.
+    #[texture(113, filterable = false)]
+    pub frame: Option<Handle<Image>>,
+    /// The mean colour and the repeat of each ground material, and whether the arrays are bound.
+    #[uniform(114)]
+    pub kinds: KindsUniform,
 }
 
 /// Returns the bytes of the texels that hold `place`, in the order `place_from` of
@@ -123,10 +145,13 @@ pub fn light(
     }
 }
 
-/// Embeds the shader, registers the material and its warm-up, and lights it once the camera is
-/// tracked, before the frame's asset changes are sent to the renderer.
+/// Embeds the shaders, registers the material and its warm-up, and lights it once the camera is
+/// tracked, before the frame's asset changes are sent to the renderer. Every shader of the material is
+/// embedded before the material plugin, which may ask for its vertex stages at once: asked first, a
+/// stage is not found, and the ground draws with none.
 pub(super) fn plugin(app: &mut App) {
     embedded_asset!(app, "ground.wesl");
+    app.add_plugins((look::plugin, load::plugin));
     if app
         .world()
         .contains_resource::<Assets<bevy::shader::Shader>>()

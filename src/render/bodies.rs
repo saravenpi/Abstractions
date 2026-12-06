@@ -1,8 +1,10 @@
 //! The star, the planets and the moons of the current system, drawn as spheres in their true
 //! directions with the detail their size on the screen needs, with the clouds and the rings of
-//! the planets that have them.
+//! the planets that have them. The planet under the camera is handed over to the ground of the
+//! world through its veil, see [`veil`].
 
 mod bake;
+mod class;
 mod dot;
 mod giant;
 mod light;
@@ -30,6 +32,10 @@ mod tests_sphere;
 mod tests_star;
 #[cfg(test)]
 mod tests_surface;
+#[cfg(test)]
+mod tests_veil;
+mod tune;
+mod veil;
 
 use bevy::asset::embedded_asset;
 use bevy::math::{DQuat, DVec3};
@@ -39,24 +45,20 @@ use bevy::prelude::*;
 pub use material::BodyMaterial;
 pub use rings::RingMaterial;
 
+use self::tune::VEIL_REACH;
+use self::veil::Veil;
+
 use super::air::Air;
 use super::atmosphere::halo_scale;
 use super::vantage::{LocalSystem, Scene, Vantage};
 use super::warp::Lens;
 use crate::universe::{BodyId, PlanetSpec, system_reach};
-use crate::world::globe::far::{handover, sky_from};
-use crate::world::{Chunks, Link, Planet};
+use crate::world::Link;
+use crate::world::globe::far::sky_from;
 
 /// Angular radius in radians under which the disc of the star is not drawn: a ball under two pixels
 /// across is not steady, and the point the star field draws for it is far wider and brighter.
 pub const STAR_POINT: f32 = 0.0009;
-
-/// Share of its radius the ground of the body under the camera is drawn at while the world may
-/// still draw its quadtree: just under the sea and the lowest ground, so the quadtree covers it.
-pub const SUNK: f64 = 0.988;
-
-/// Times its hand-over within which the ground of the body under the camera stays sunk.
-pub const SINK: f64 = 1.1;
 
 /// Radii of a star that its warp bubble reaches. A star has no Hill sphere and does not move, so
 /// this stands for it: its bubble is carried between the shares of it that planets use.
@@ -73,6 +75,9 @@ pub enum Body {
     Halo(BodyId),
     /// The cloud shell around a solid planet or moon with clouds.
     Clouds(BodyId),
+    /// The veil of a planet or moon: its ball blended over the ground of the world while it
+    /// is the one under the camera, see [`veil`].
+    Veil(BodyId),
     /// The rings of a planet.
     Rings(BodyId),
 }
@@ -110,32 +115,27 @@ fn star(scene: &Scene) -> Option<Orb> {
 
 impl Body {
     /// Returns where this body is in the star system, its size and whether the sky draws it now.
-    fn orb(self, scene: &Scene, streamed: Option<(BodyId, bool)>) -> Option<Orb> {
+    fn orb(self, scene: &Scene) -> Option<Orb> {
         let id = match self {
             Body::Star => return star(scene),
-            Body::Planet(id) | Body::Halo(id) | Body::Clouds(id) | Body::Rings(id) => id,
+            Body::Planet(id) | Body::Halo(id) | Body::Clouds(id) | Body::Veil(id) => id,
+            Body::Rings(id) => id,
         };
         let (planet, pos) = scene.body(id)?;
         let size = angle(planet.radius, pos.distance(scene.vantage.observer.eye));
         let (radius, grow) = self.reach(planet, size)?;
-        let radius = radius * self.sunk(planet, pos, &scene.vantage);
         let reach = system_reach(&scene.local.0.as_ref()?.system.star);
         let turn = match self {
-            Body::Planet(_) => Link::orbiting(planet, scene.clock.seconds).turn,
+            Body::Planet(_) | Body::Veil(_) => Link::orbiting(planet, scene.clock.seconds).turn,
             _ => DQuat::IDENTITY,
         };
-        let uncovered = match (self, streamed) {
-            (Body::Planet(id), Some((body, covered))) => body != id || !covered,
-            _ => false,
-        };
-        let hold = uncovered && scene.vantage.observer.eye.length() <= reach;
         Some(Orb {
             pos,
             turn,
             radius,
             carried: planet.hill_radius(),
             least_angle: dot::least(grow, pos, scene.vantage.observer.eye),
-            shown: hold || self.shown(planet, pos, &scene.vantage, reach),
+            shown: self.shown(planet, pos, &scene.vantage, reach),
         })
     }
 
@@ -155,68 +155,62 @@ impl Body {
         }
     }
 
-    /// Returns the radius share used for `planet` at `pos`: [`SUNK`] within [`SINK`] hand-overs
-    /// under the camera so the quadtree draws over it cleanly, else 1.
-    fn sunk(self, planet: &PlanetSpec, pos: DVec3, vantage: &Vantage) -> f64 {
-        let within = pos.distance(vantage.observer.eye) < SINK * handover(planet.radius);
-        match self {
-            Body::Planet(_) if within && vantage.is(planet.id) => SUNK,
-            _ => 1.0,
-        }
-    }
-
     /// Returns whether the sky draws this body of `planet` at `pos` for `vantage` inside `reach`.
+    /// The planet under the camera is drawn as its veil up to [`VEIL_REACH`] radii and opaque past
+    /// it, where its veil is whole, and its cloud shell from the foot of the hand-over on.
     fn shown(self, planet: &PlanetSpec, pos: DVec3, vantage: &Vantage, reach: f64) -> bool {
         let below = vantage.is(planet.id);
         if vantage.observer.eye.length() > reach {
             return false;
         }
+        let away = pos.distance(vantage.observer.eye);
         match self {
             Body::Halo(_) => {
                 let airy = planet.atmosphere_height > 0.0 && Air::of(&planet.record).share() > 0.0;
                 airy && (!below || vantage.air <= 0.0)
             }
             Body::Rings(_) => true,
-            Body::Clouds(_) => {
-                !below || pos.distance(vantage.observer.eye) > handover(planet.radius)
-            }
-            _ => !below || pos.distance(vantage.observer.eye) > sky_from(planet.radius),
+            Body::Clouds(_) => !below || away > sky_from(planet.radius),
+            Body::Veil(_) => below && away <= VEIL_REACH * planet.radius,
+            _ => !below || away > VEIL_REACH * planet.radius,
         }
     }
 }
 
-/// Places every body where the camera sees it (or through the warp lens) and shows or hides it.
-fn follow(
-    scene: Scene,
-    lens: Res<Lens>,
-    world: (Option<Res<Planet>>, Option<Res<Chunks>>),
-    mut bodies: Query<(&Body, &mut Transform, &mut GlobalTransform, &mut Visibility)>,
-) {
+/// The parts of a body [`follow`] places and shows: where it is drawn, whether it is, and the share
+/// of a veil.
+type Placed<'a> = (
+    &'a Body,
+    &'a mut Transform,
+    &'a mut GlobalTransform,
+    &'a mut Visibility,
+    Option<&'a Veil>,
+);
+
+/// Places every body where the camera sees it (or through the warp lens) and shows or hides it: a
+/// veil only while some of it is drawn.
+fn follow(scene: Scene, lens: Res<Lens>, mut bodies: Query<Placed>) {
     let vantage = &scene.vantage;
     let observer = &vantage.observer;
-    let streamed = world
-        .0
-        .as_deref()
-        .zip(world.1.as_deref())
-        .map(|(planet, chunks)| (planet.body, chunks.covers_globe()));
-    for (body, mut transform, mut global, mut visibility) in &mut bodies {
-        let Some(orb) = body.orb(&scene, streamed) else {
+    for (body, mut transform, mut global, mut visibility, veil) in &mut bodies {
+        let Some(orb) = body.orb(&scene) else {
             continue;
         };
         let seen = lens.body(observer.to_render * (orb.pos - observer.eye), orb.carried);
         let at = seen.offset.as_vec3();
         let size = (orb.radius as f32 * seen.scale).max(orb.least_angle * at.length());
         let turn = match body {
-            Body::Rings(_) | Body::Planet(_) => (observer.to_render * orb.turn).as_quat(),
-            _ => Quat::IDENTITY,
+            Body::Rings(_) | Body::Planet(_) | Body::Veil(_) => observer.to_render * orb.turn,
+            _ => DQuat::IDENTITY,
         };
-        let pose = Transform::from_translation(vantage.camera + at).with_rotation(turn);
+        let pose = Transform::from_translation(vantage.camera + at).with_rotation(turn.as_quat());
         super::pin(
             pose.with_scale(Vec3::splat(size)),
             &mut transform,
             &mut global,
         );
-        visibility.set_if_neq(match orb.shown {
+        let drawn = orb.shown && veil.is_none_or(|veil| veil.share > 0.0);
+        visibility.set_if_neq(match drawn {
             true => Visibility::Visible,
             false => Visibility::Hidden,
         });
@@ -237,9 +231,11 @@ pub(super) fn plugin(app: &mut App) {
         (
             spawn::populate.run_if(resource_changed::<LocalSystem>),
             (bake::finish.before(light::planets), sphere::finish),
+            veil::fade.before(follow),
             follow.after(super::warp::run),
             (lod::shape, lod::sharpen).after(follow),
-            light::planets.after(follow),
+            light::planets.after(follow).after(super::PlaceLit),
+            veil::dress.after(light::planets),
             light::rings,
         )
             .after(super::sun::track),

@@ -8,8 +8,11 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::Body;
+use super::class::far;
 use super::giant::Giant;
-use super::material::{BodyMaterial, far};
+use super::material::BodyMaterial;
+use super::tune::VEIL_REACH;
+use super::veil::target;
 use crate::render::air::Air;
 use crate::render::observer::Observer;
 use crate::render::palette::Palette;
@@ -107,8 +110,9 @@ fn giant_sky_from_the_deck() {
 }
 
 /// Returns whether the world and the sky leave `planet` to the sky, seen from `away` metres
-/// off its centre: the world past its hand-over, the sky when it draws the planet below.
-fn handed_over(planet: &PlanetSpec, away: f64) -> (bool, bool) {
+/// off its centre: the world past its hand-over, then whether the sky draws its opaque ball and
+/// whether it draws its veil.
+fn handed_over(planet: &PlanetSpec, away: f64) -> (bool, bool, bool) {
     let dir = DVec3::new(0.6, 0.0, 0.8);
     let world = seen(&Globe::of(planet), dir * away, true) == Range::Beyond;
     let pos = planet.position(0.0);
@@ -121,15 +125,19 @@ fn handed_over(planet: &PlanetSpec, away: f64) -> (bool, bool) {
         moon: planet.id.moon,
         ..Vantage::default()
     };
+    let drawn = |body: Body| body.shown(planet, pos, &vantage, 1.0e15);
     (
         world,
-        Body::Planet(planet.id).shown(planet, pos, &vantage, 1.0e15),
+        drawn(Body::Planet(planet.id)),
+        drawn(Body::Veil(planet.id)),
     )
 }
 
 /// For planets of 6 km to 12,000 km, the world stops drawing the planet at 1.5 radii from its
-/// centre, and the sky draws its ground from 1.4 radii, under the quadtree the world may still
-/// draw there, so no distance is left without the planet.
+/// centre. The sky draws the planet under the camera as its veil up to 1.65 radii, whole from the
+/// hand-over on and nothing under 1.4 radii once the world covers the globe, and as its opaque
+/// ball past that, where the veil is whole: no distance is left without the planet, and no frame
+/// swaps one draw for another that differs.
 #[test]
 fn the_world_and_the_sky_agree_on_the_handover() {
     let universe = Universe::new(7);
@@ -144,11 +152,19 @@ fn the_world_and_the_sky_agree_on_the_handover() {
         assert_eq!(at, LIMIT * radius);
         assert_eq!(sky_from(radius), LEAVE * radius);
         assert!(sky_from(radius) < at, "{radius}");
-        assert_eq!(handed_over(&planet, at * 0.999), (false, true));
-        assert_eq!(handed_over(&planet, at * 1.001), (true, true));
+        assert_eq!(handed_over(&planet, at * 0.999), (false, false, true));
+        assert_eq!(handed_over(&planet, at * 1.001), (true, false, true));
         assert_eq!(
             handed_over(&planet, sky_from(radius) * 0.999),
-            (false, false)
+            (false, false, true)
+        );
+        assert_eq!(
+            handed_over(&planet, VEIL_REACH * radius * 1.001),
+            (true, true, false)
         );
     }
+    assert_eq!(target(LEAVE * 0.999, true), 0.0);
+    assert!(target(LIMIT * 0.999, true) > 0.99);
+    assert_eq!(target(LIMIT * 1.001, true), 1.0);
+    assert_eq!(target(VEIL_REACH, true), 1.0);
 }

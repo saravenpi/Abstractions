@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use super::controller::Motion;
 use super::ground::Ground;
-use crate::combat::dash::covered;
+use crate::combat::dash::over;
 use crate::combat::tune::DODGE_TIME;
 use crate::space::footing;
 
@@ -51,6 +51,6 @@ pub(super) fn flat(motion: &mut Motion, ground: Option<Ground>, dt: f32) -> Opti
         age: dash.age + dt,
         ..dash
     });
-    let along = (covered(dash.age + dt) - covered(dash.age)) / dt.max(1e-4);
+    let along = over(dash.age, dt) / dt.max(1e-4);
     Some(dash.way * along * footing::pace(dash.way, ground.normal))
 }

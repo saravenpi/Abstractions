@@ -23,6 +23,15 @@ pub fn speed(age: f32) -> f32 {
     }
 }
 
+/// Returns the metres a dash `age` seconds in covers on flat ground over the next `dt` seconds:
+/// along the curve, and at [`DODGE_EXIT`] for any part past its end. A step that reaches past the
+/// end, as the sum of frame times can by a rounding, hands over at the exit speed and never at a
+/// standstill.
+pub fn over(age: f32, dt: f32) -> f32 {
+    let past = (age + dt - DODGE_TIME.max(age)).max(0.0);
+    covered(age + dt) - covered(age) + DODGE_EXIT * past
+}
+
 /// Returns the metres a dash has covered on flat ground `age` seconds in: [`DODGE_REACH`] from its
 /// end on.
 pub fn covered(age: f32) -> f32 {

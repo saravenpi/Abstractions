@@ -36,6 +36,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A cave mouth on a hillside no longer drops a step at its back. The rounded lip started under the lowest ground a third of the way round the hole, up to 2 m under the rim behind it, so a steep wall ran down from the grass to a nearly flat lip, with a sharp crease between them. The lip now starts just under the rim right over it.
 - The brow of a cave mouth no longer hangs into the way in. The rounded lip turned down a full quarter turn over the entrance too, so the rock over the way in came down 1.7 m under the ground and about 1.5 m into the hole, low enough to meet your head walking in. The lip over the entrance now turns only a little, and the rock slopes from it down to the roof of the tunnel.
 - Sounds stay where they are while you turn your head. A call, a door, a blow or a far thunder clap was placed once when it started, so it turned with the camera for as long as it played. It now keeps its place in the world, and its level glides to the new side within about 10 ms, so a quick turn never clicks.
 - Sounds in a cave are no longer muffled. Every sound more than 3 m away in a cave was taken as hidden behind a hill, 6 dB down and dull. Sounds in the cave with you are now heard openly, and sounds on the ground above come through the rock muffled.

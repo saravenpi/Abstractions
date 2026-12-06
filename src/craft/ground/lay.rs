@@ -20,6 +20,10 @@ use crate::space::{Anchor, Clock, Frame, up};
 use crate::universe::BodyId;
 use crate::world::Terrain;
 
+/// Metres over the middle of the robot, inside its head, from which the way ahead and the ground
+/// under a thing put down are looked for.
+const HEAD: f32 = BODY_LENGTH * 0.5 + BODY_RADIUS * 0.5;
+
 /// The line when there is no ground to put a thing down on.
 const NOWHERE: &str = "Nothing to put it down on here";
 
@@ -48,8 +52,9 @@ pub struct Spot<'w, 's> {
 impl Spot<'_, '_> {
     /// Returns the body and the place in its turning frame where a thing `half` metres across from
     /// its middle lies, ahead of the robot turned by `turn` radians about its up and short of any
-    /// wall there: on the ground under the spot, or at the height of the feet when the ray finds no
-    /// ground. Nothing off the surface of a body.
+    /// wall there, looked for at the height of its head so ground climbing ahead is no wall: on the
+    /// ground under the spot, or at the height of the feet when the ray finds no ground. Nothing
+    /// off the surface of a body.
     fn ahead(&self, half: f32, turn: f32) -> Option<(BodyId, DVec3)> {
         let anchor = self.anchor.as_deref()?;
         let Frame::Surface(body) = anchor.frame else {
@@ -66,14 +71,14 @@ impl Spot<'_, '_> {
             .normalize_or(up.any_orthonormal_vector());
         let ahead = Dir3::new(Quat::from_axis_angle(up, turn) * ahead).ok()?;
         let open = |entity: Entity| entity != me && !self.lies.contains(entity);
-        let way = (at.translation, ahead);
-        let over = at.translation + ahead * room(&self.space, way, (AHEAD + half, half), &open);
+        let head = at.translation + up * HEAD;
+        let over = head + ahead * room(&self.space, (head, ahead), (AHEAD + half, half), &open);
         let down = Dir3::new(-up).ok()?;
         let filter = SpatialQueryFilter::default();
         let hit = self
             .space
-            .cast_ray_predicate(over, down, FALL, true, &filter, &open);
-        let drop = hit.map_or(BODY_RADIUS + BODY_LENGTH * 0.5, |hit| hit.distance);
+            .cast_ray_predicate(over, down, FALL + HEAD, true, &filter, &open);
+        let drop = hit.map_or(HEAD + BODY_RADIUS + BODY_LENGTH * 0.5, |hit| hit.distance);
         Some((body, anchor.to_frame(over - up * drop)))
     }
 

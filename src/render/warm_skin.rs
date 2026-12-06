@@ -2,6 +2,14 @@
 //! first one most players meet, so the warm-up draws a tiny skinned triangle in each material
 //! registered with [`warm_skinned`]. The triangle carries the vertex layout of an animal hide:
 //! positions, normals, colours, two coordinate sets, joints and their weights.
+//!
+//! Bevy 0.20 picks the skinned pipeline from the joints in the vertex layout, and the bind group
+//! from a skin in `SkinUniforms` (bevy_pbr `render/mesh.rs`, `is_skinned` and `SetMeshBindGroup`).
+//! `extract_skins` (`render/skin.rs`) allocates that skin on the frame the entity's `ViewVisibility`
+//! turns on, the frame its mesh is first queued, and frees it while the entity is hidden: a hidden
+//! speck uploads nothing, so hiding it first would not help. What keeps the two together is that
+//! each speck carries its `SkinnedMesh`, its own joint, from the command that spawns it, and that no
+//! copy draws a jointed mesh without one (see `copy`).
 
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::NoFrustumCulling;
@@ -83,5 +91,24 @@ pub(super) fn spawn(
             spawner(&mut entity);
         }
     }
+    info!(
+        "warm-up spawned {} skinned specks with their joints",
+        2 * spawners.len()
+    );
     2 * spawners.len()
+}
+
+#[cfg(test)]
+impl Warm {
+    /// Spawns every extra and every skinned spawner on an entity of its own in `world`, without
+    /// joints, so a test can read what the warm-up draws.
+    pub(crate) fn spawn_each(&self, world: &mut World) {
+        {
+            let mut commands = world.commands();
+            for spawner in self.extra.iter().chain(&self.skinned) {
+                spawner(&mut commands.spawn_empty());
+            }
+        }
+        world.flush();
+    }
 }

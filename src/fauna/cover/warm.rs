@@ -10,7 +10,7 @@ use bevy::prelude::*;
 use super::material;
 use super::pelt::{hide, tufts};
 use crate::life::body::fine::Cover;
-use crate::render::{Warm, warm_skinned};
+use crate::render::{HALFWAY, Warm, warm_skinned};
 
 /// Returns a triangle with the vertex layout of a rigid part and of the trim of a head: positions,
 /// normals, hide coordinates, tangents and colours.
@@ -28,7 +28,8 @@ pub(super) fn part_triangle() -> Mesh {
     .with_inserted_indices(Indices::U32(vec![0, 1, 2]))
 }
 
-/// Has the warm-up draw the plain material of every covering on a rigid part.
+/// Has the warm-up draw the plain material of every covering on a rigid part, whole and halfway
+/// through the fade an animal comes and goes with.
 fn parts(
     mut warm: ResMut<Warm>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -37,7 +38,9 @@ fn parts(
 ) {
     let mesh = meshes.add(part_triangle());
     for cover in Cover::ALL {
-        warm.add(mesh.clone(), materials.add(material(cover, &mut images)));
+        let paint = materials.add(material(cover, &mut images));
+        warm.add(mesh.clone(), paint.clone());
+        warm.add_with(mesh.clone(), paint, HALFWAY);
     }
 }
 

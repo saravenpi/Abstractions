@@ -43,8 +43,8 @@ const SPECK: f32 = 0.01;
 const AHEAD: f32 = 1.5;
 
 /// A visibility range whose fade spans the place of the copies, so the dithered variant of each
-/// pipeline is drawn.
-const HALFWAY: VisibilityRange = VisibilityRange {
+/// pipeline is drawn. A mesh that fades in play is added with it too.
+pub const HALFWAY: VisibilityRange = VisibilityRange {
     start_margin: 0.0..AHEAD * 2.0,
     end_margin: f32::MAX..f32::MAX,
     use_aabb: false,
@@ -130,9 +130,9 @@ type Drawn<M> = (
 /// An entity drawn without frustum culling has no bounds of its own, so they come from the
 /// vertices of its mesh: a sea sheet kilometres wide must shrink as much as any other copy.
 ///
-/// A skinned mesh is left out, the skinned specks of [`warm_skinned`] among them: a copy without
-/// its joints would draw the skinned pipeline with the bind group of an unskinned mesh, which wgpu
-/// refuses. The specks warm those pipelines.
+/// A skinned mesh or any mesh with joint indices is left out: Bevy picks the skinned pipeline from
+/// the vertex layout but the bind group from a live skin, so a copy without joints draws it with
+/// the bind group of a plain mesh, which wgpu refuses. The specks of [`warm_skinned`] warm them.
 fn copy<M: Material>(
     mut commands: Commands,
     root: Single<Entity, With<Speck>>,
@@ -144,9 +144,12 @@ fn copy<M: Material>(
         let attributes = meshes.get(mesh).and_then(|m| m.try_attributes().ok());
         attributes.map(|all| all.map(|(a, _)| a.id).collect())
     };
+    let joints = Mesh::ATTRIBUTE_JOINT_INDEX.id;
     let mut seen: HashSet<Key> = HashSet::new();
     for (mesh, material, aabb) in &drawn {
-        if seen.insert((material.0.id().untyped(), layout(&mesh.0))) {
+        let key = (material.0.id().untyped(), layout(&mesh.0));
+        let jointed = key.1.as_ref().is_some_and(|ids| ids.contains(&joints));
+        if !jointed && seen.insert(key) {
             let own = || meshes.get(&mesh.0).and_then(MeshAabb::get_aabb);
             let size = aabb
                 .copied()

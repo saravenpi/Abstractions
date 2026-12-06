@@ -10,7 +10,9 @@
 //!
 //! The factor a node wants follows the distance, see [`crate::world::globe::quadtree::View::morph`].
 //! The factor it is drawn with moves towards it at a bounded speed, so a node that arrives late or a
-//! focus that jumps still shows no step.
+//! focus that flies fast still shows no step. A focus that leaps, a respawn or a teleport, shows
+//! nothing smooth to hide: there every morph lands at once until the ground at the spot is at rest,
+//! so no ground is drawn in the shape of a coarser level, above or below where it rests.
 
 use bevy::mesh::MeshTag;
 use bevy::prelude::*;
@@ -113,7 +115,8 @@ fn advance(node: &mut Node, wanted: f32, delta: f32, drawn: &mut Morphed) -> boo
 /// first. A node on the screen that comes to rest in its own shape asks the draw cut to look again:
 /// its children, or its detail chunk, may now take its place. Behind the loading or the boot screen,
 /// with the [`COVERED`] budget, nothing shows, so every morph lands at once and the ground settles
-/// without waiting a morph for each level.
+/// without waiting a morph for each level. After a leap of the focus they land at once too, until
+/// the ground at the spot it reached is at rest: see [`Chunks::land`].
 pub fn morph(
     mut commands: Commands,
     mut chunks: ResMut<Chunks>,
@@ -126,11 +129,12 @@ pub fn morph(
     };
     let key = ((at / STILL).floor().as_ivec3(), chunks.stamp);
     if chunks.nodes.rested == Some(key) {
+        chunks.land(at);
         return;
     }
     let reach = reach.as_deref().copied().unwrap_or(Reach::of(None));
     let path = path_of(&chunks, &terrain, at, &reach);
-    let covered = budget.is_none_or(|budget| budget.0 == COVERED);
+    let covered = budget.is_none_or(|budget| budget.0 == COVERED) || chunks.motion.leapt;
     let delta = [scene.delta() as f32, f32::INFINITY][usize::from(covered)];
     let chunks = &mut *chunks;
     let (tree, mut rested, mut landed) = (&chunks.tree, true, false);
@@ -142,6 +146,7 @@ pub fn morph(
     }
     rested &= blend::advance(&mut commands, &mut chunks.loaded, delta, &mut drawn);
     chunks.nodes.rested = rested.then_some(key);
+    chunks.land(at);
     if landed && chunks.drawn.is_some() {
         chunks.redraw();
     }

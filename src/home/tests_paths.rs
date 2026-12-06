@@ -20,8 +20,9 @@ const STATURE: (f32, f32) = (0.05, 1.85);
 /// Side in metres of a cell of the grid the path is looked for on.
 const CELL: f32 = 0.1;
 
-/// Most triangles the furniture of the rooms, the panes and the door leaf may have together.
-const ROOMS_BUDGET: usize = 2800;
+/// Most triangles the furniture of the rooms, the panes and the door leaf may have together: every box
+/// chamfered, 44 triangles to a box where it had 12.
+pub(super) const ROOMS_BUDGET: usize = 14_000;
 
 /// Returns the low and the high corner of the box around `block`, in the frame it is given in.
 fn bounds(block: &Block) -> (Vec3, Vec3) {
@@ -118,7 +119,7 @@ fn the_rooms_keep_to_their_triangle_budget() {
     let rooms = count(&plan.inside) + count(&plan.glass) + count(&plan.leaf);
     eprintln!("{rooms} triangles in the rooms");
     assert!(
-        (1500..ROOMS_BUDGET).contains(&rooms),
+        (4_000..ROOMS_BUDGET).contains(&rooms),
         "{rooms} triangles in the rooms"
     );
 }

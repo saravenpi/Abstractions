@@ -69,6 +69,14 @@ pub fn with_ground(mut place: PlaceUniform, ground: Vec3) -> PlaceUniform {
     place
 }
 
+/// Returns the change `relit_under` of `daylight.wesl` makes to the ambient light the scene gives a
+/// surface that faces the light `around` of its place under `place`, before its response: the light of
+/// the place in place of the light at the camera, dimmed by the shelter of the camera as the scene is.
+#[cfg(test)]
+pub fn shift(place: &PlaceUniform, around: Vec3) -> Vec3 {
+    (around - place.eye_sky.truncate()) * place.shelter.x
+}
+
 /// Returns the linear colour of the ground a place block carries.
 #[cfg(test)]
 pub fn ground(place: &PlaceUniform) -> Vec3 {

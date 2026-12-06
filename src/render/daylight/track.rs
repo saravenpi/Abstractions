@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::ambient::with_ground;
 use super::{PlaceUniform, Sky};
+use crate::render::Shelter;
 use crate::render::moonlight::{Moonlight, STARLIGHT};
 use crate::render::sun::SunDir;
 use crate::render::vantage::{LocalSystem, Vantage};
@@ -59,14 +60,28 @@ pub fn glinting(place: PlaceUniform, on: bool) -> PlaceUniform {
     PlaceUniform { eye_sun, ..place }
 }
 
+/// Returns `place` telling the shaders that `share` of the ambient light of the open sky reaches the
+/// camera, as [`Shelter`] dims the ambient light of the scene: the x of its `shelter`.
+pub fn sheltered(place: PlaceUniform, share: f32) -> PlaceUniform {
+    PlaceUniform {
+        shelter: Vec4::new(share, 0.0, 0.0, 0.0),
+        ..place
+    }
+}
+
 /// Works out the light of the planet under the camera for this frame, once the camera, the star
-/// and the moon are tracked, with the sea glint the settings ask for (on without settings). The
+/// and the moon are tracked, with the sea glint the settings ask for (on without settings) and the
+/// shelter of the camera under the ground (the open sky without one). The
 /// cloud over the camera takes nothing from it: the lights of the scene carry the clear light at
 /// the camera, and every shader that reads the place shades its own pixels under the clouds, so a
 /// cloud over the camera darkens what stands under it and nothing else.
 pub fn place_light(
     place: (Res<Vantage>, Res<LocalSystem>, Res<SunDir>),
-    (moon, settings): (Res<Moonlight>, Option<Res<Persistent<Settings>>>),
+    (moon, settings, shelter): (
+        Res<Moonlight>,
+        Option<Res<Persistent<Settings>>>,
+        Option<Res<Shelter>>,
+    ),
     mut light: ResMut<PlaceLight>,
 ) {
     let (vantage, local, sun) = place;
@@ -74,8 +89,9 @@ pub fn place_light(
     let ground = local
         .below(&vantage)
         .map_or(Vec3::splat(GROUND), |body| body.record.class.look().land);
+    let share = shelter.map_or(1.0, |shelter| shelter.0);
     let block = sky.map_or(PlaceUniform::default(), |sky| {
-        with_ground(block(&sky, &vantage, &sun), ground)
+        sheltered(with_ground(block(&sky, &vantage, &sun), ground), share)
     });
     let on = settings.is_none_or(|settings| settings.graphics.lighting.water_glint);
     light.set_if_neq(PlaceLight(glinting(block, on)));

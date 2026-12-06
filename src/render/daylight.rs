@@ -26,6 +26,8 @@ mod tests_ambient;
 mod tests_cloud;
 #[cfg(test)]
 mod tests_place;
+#[cfg(test)]
+mod tests_shelter;
 
 pub use place::{PlaceUniform, Sky};
 pub use track::{PlaceLight, PlaceLit, place_light, starlight};

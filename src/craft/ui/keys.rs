@@ -1,8 +1,8 @@
-//! The keys of the open screen: Tab to the next tab, the arrows through the pack, the categories
-//! and the recipes, the number keys for the hotbar, and the actions of
+//! The keys of the open screen: Tab to the next tab, the arrows through the groups and the rows
+//! of the pack, the categories and the recipes, the number keys for the hotbar, and the actions of
 //! each tab. The guide has no action of its own but Track. Each action is a
-//! [`Bind`]: the button that shows it on screen carries the same label and key. `legend` names
-//! the moves that have no button.
+//! [`Bind`]: the button that does it on screen carries the same label, and its key works with no
+//! cap shown. `legend` names the moves that have no button.
 
 use bevy::prelude::*;
 
@@ -11,12 +11,11 @@ use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::click::Press;
 use super::deeds::Deed;
-use super::grid::stepped;
 use super::link::{GOTO_KEY, TRACK_KEY};
+use super::stock::{Group, slots};
 use crate::craft::build::catalog::Category;
-use crate::craft::pack::BAR_SLOTS;
 use crate::craft::wield::pressed;
-use crate::ui::Icon;
+use crate::ui::{Icon, pick_step};
 
 /// Key that drops the chosen item of the pack, one of a stack, and the whole stack with Ctrl, as
 /// the drop key does on foot by default.
@@ -31,7 +30,7 @@ pub struct Bind {
     pub icon: Option<Icon>,
     /// The word of its button.
     pub label: &'static str,
-    /// Its key. The button names it as the keyboard layout of the player prints it.
+    /// Its key, which does what the button does.
     pub code: KeyCode,
 }
 
@@ -87,7 +86,7 @@ pub const RECIPE_BINDS: [Bind; 3] = [
     },
 ];
 
-/// Key that takes the next ore a recipe is made of, as its button shows it.
+/// Key that takes the next ore a recipe is made of, as its button does.
 pub const ORE_KEY: KeyCode = KeyCode::KeyO;
 
 /// Returns the actions of `pane`: those of the pack, or on Craft those of a recipe. The guide
@@ -123,20 +122,36 @@ pub(super) fn step(keys: Res<ButtonInput<KeyCode>>, mut deed: Deed) {
         return;
     }
     match deed.bench.pane {
-        Pane::Pack => {
-            if let Some(cur) = deed.bench.selected_slot.filter(|s| *s >= BAR_SLOTS) {
-                let next = stepped(cur, (down, side), deed.pack.capacity());
-                deed.bench.selected_slot = Some(next);
-            } else if down != 0 {
-                let last = deed.lines().len().saturating_sub(1);
-                deed.bench.cursor = deed.bench.cursor.saturating_add_signed(down).min(last);
-            }
-        }
+        Pane::Pack => deed.walk(down, side),
         Pane::Craft | Pane::Recipes => deed.browse(down, side),
     }
 }
 
+/// The group tabs of the list of the pack, in the order the side arrows move through them.
+const GROUP_TABS: [Option<Group>; 5] = [
+    None,
+    Some(Group::Tools),
+    Some(Group::Arms),
+    Some(Group::Armour),
+    Some(Group::Materials),
+];
+
 impl Deed<'_> {
+    /// Moves through the group tabs of the pack with the side arrows, `side`, wrapping around,
+    /// and through the rows of its list with the up and down arrows, `down`, held at its ends.
+    fn walk(&mut self, down: isize, side: isize) {
+        if side != 0 {
+            let at = GROUP_TABS.iter().position(|g| *g == self.bench.group);
+            let next = (at.unwrap_or(0) as isize + side).rem_euclid(GROUP_TABS.len() as isize);
+            self.press(Press::Group(GROUP_TABS[next as usize]));
+        }
+        let slots = slots(&self.entries());
+        if let Some(next) = pick_step(&slots, self.bench.selected_slot, down).filter(|_| down != 0)
+        {
+            self.bench.selected_slot = Some(next);
+        }
+    }
+
     /// Moves through the categories of the open tab with the side arrows, `side`, and through
     /// its recipes with the up and down arrows, `down`, wrapping around.
     fn browse(&mut self, down: isize, side: isize) {

@@ -7,7 +7,7 @@ use abstractions_net::chest::PlaceableKind as NetKind;
 use bevy::asset::AssetPlugin;
 use bevy::prelude::*;
 
-use super::ui::ChestHolder;
+use super::ui::{ChestHolder, ChestPress};
 use super::{ChestCursor, ChestWorld, OpenChest, codec, ui, ui_keep, ui_ops};
 use crate::craft::build::Place;
 use crate::craft::matter::{Stuff, WoodKind};
@@ -41,7 +41,11 @@ fn app() -> App {
             Update,
             (ui::paint, ui_keep::restyle, paint_previews).chain(),
         );
-    for holder in [ChestHolder::ChestGrid, ChestHolder::PackGrid] {
+    for holder in [
+        ChestHolder::ChestGrid,
+        ChestHolder::PackGrid,
+        ChestHolder::Hotbar,
+    ] {
         app.world_mut().spawn((holder, Node::default()));
     }
     app.update();
@@ -117,4 +121,27 @@ fn hotbar_slots_show_their_keys_on_the_chest_screen() {
     assert_eq!((face(2).number, face(2).mark), (Some(2), true));
     let stored = face(BAR_SLOTS);
     assert_eq!((stored.number, stored.mark), (None, false));
+}
+
+/// The details of the first stack of the pack, chosen, offer To chest and Split; with nothing chosen they
+/// offer neither and say how to choose.
+#[test]
+fn the_details_offer_send_and_split_for_a_chosen_stack() {
+    let mut app = app();
+    app.world_mut()
+        .spawn((ChestHolder::Detail, Node::default()));
+    let presses = |app: &mut App| {
+        let world = app.world_mut();
+        let mut found = world.query::<&ChestPress>();
+        found.iter(world).copied().collect::<Vec<_>>()
+    };
+    app.update();
+    assert!(presses(&mut app).is_empty());
+    let grid = &app.world().resource::<Pack>().grid;
+    let at = grid.iter().position(Option::is_some).expect("the planks");
+    app.world_mut().resource_mut::<OpenChest>().selected = Some(ChestCursor::Pack(at));
+    app.update();
+    let shown = presses(&mut app);
+    assert!(shown.contains(&ChestPress::Send), "{shown:?}");
+    assert!(shown.contains(&ChestPress::Split), "{shown:?}");
 }

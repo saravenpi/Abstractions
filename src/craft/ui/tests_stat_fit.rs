@@ -3,11 +3,12 @@
 //! those of a tool included, in the wide one. `UiScale` scales the text and the columns alike, so
 //! a label that fits at the 720 pixel reference fits at every interface size.
 
-use super::detail::BAR_LABEL;
+use super::grid_detail::BAR_LABEL;
 use super::sheet::{Sheet, gauges};
 use super::tests_fit::wide;
+use super::view::DETAIL_LEAST;
 use crate::craft::build::Intent;
-use crate::ui::{Role, STAT_LABEL};
+use crate::ui::{Role, STAT_LABEL, STAT_METER, theme};
 
 /// The labels of the rows of the robot figure.
 const FIGURE: [&str; 4] = ["Health", "Shield", "Armour", "Slots"];
@@ -52,4 +53,12 @@ fn every_stat_label_fits_its_column() {
         assert!(fits(label, BAR_LABEL), "{label} in {BAR_LABEL} px");
     }
     assert!(!fits("Toughness", STAT_LABEL));
+}
+
+/// A bar of the details of an item holds its label, its meter and its value on the narrowest
+/// detail panel.
+#[test]
+fn a_detail_bar_fits_the_narrowest_panel() {
+    let row = BAR_LABEL + STAT_METER + 2.0 * theme::S2 + wide(9, Role::Small.size());
+    assert!(row <= DETAIL_LEAST - 2.0 * theme::S4);
 }

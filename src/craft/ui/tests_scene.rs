@@ -1,22 +1,12 @@
 //! Tests of what the open screen shows as plain data: the bars of a tool, the load in words and
-//! the row the cursor of the pack lights.
+//! the count over the grid.
 
-use super::bench::{Bench, Pane};
-use super::scene::{Ground, Scene, scene, status};
+use super::load::carried;
+use super::scene::count;
 use super::sheet::{Sheet, gauges};
 use crate::craft::build::Intent;
-use crate::craft::pack::{Burden, Pack};
-use crate::craft::stage::{earth, pack};
-
-/// Returns what the screen shows of `carried` on Earth for `bench`.
-fn shown(bench: &Bench, carried: &Pack) -> Scene {
-    let ground = Ground {
-        place: earth(),
-        life: None,
-        burden: Burden::of(carried.mass(), 9.81),
-    };
-    scene(bench, carried, &ground)
-}
+use crate::craft::matter::{Stuff, WoodKind};
+use crate::craft::pack::{BAR_SLOTS, Burden, Pack, SlotEntry};
 
 /// The bars of a tool read its reach, mass, depth and swing against their full scale, with the
 /// word for what its head does.
@@ -44,25 +34,25 @@ fn the_bars_read_the_numbers() {
 /// The load of an empty pack reads zero, never a negative zero.
 #[test]
 fn an_empty_pack_weighs_zero_without_a_sign() {
-    let words = status(&Burden::of(Pack::default().mass(), 9.81));
-    assert!(words.starts_with("0.0 of "), "{words}");
+    let (words, _) = carried(&Burden::of(Pack::default().mass(), 9.81));
+    assert!(words.starts_with("Carried 0.0 of "), "{words}");
     assert!(!words.contains('-'), "{words}");
 }
 
-/// In the pack pane the cursor row alone is lit; on Craft and on the guide no row is.
+/// The count over the grid says the slots in use against the room, and says in words why the
+/// grid is empty: nothing carried, or all of it on the hotbar.
 #[test]
-fn the_pack_pane_lights_its_cursor() {
-    let carried = pack();
-    let lit = |pane: Pane| {
-        let bench = Bench {
-            pane,
-            cursor: 2,
-            ..Bench::default()
-        };
-        let rows = shown(&bench, &carried).rows;
-        let lit = (0..rows.len()).filter(|at| rows[*at].lit);
-        lit.collect::<Vec<usize>>()
+fn the_count_says_why_the_grid_is_empty() {
+    let mut carried = Pack::default();
+    assert_eq!(count(&carried), "Empty");
+    let planks = SlotEntry::Stack {
+        stuff: Stuff::Wood(WoodKind::Plank),
+        material: WoodKind::Plank.material(),
+        count: 4,
     };
-    assert_eq!(lit(Pane::Pack), [2]);
-    assert!(lit(Pane::Craft).is_empty() && lit(Pane::Recipes).is_empty());
+    carried.grid[0] = Some(planks);
+    assert_eq!(count(&carried), "All on the hotbar");
+    carried.grid[BAR_SLOTS] = Some(planks);
+    let room = carried.capacity() - BAR_SLOTS;
+    assert_eq!(count(&carried), format!("1 / {room}"));
 }

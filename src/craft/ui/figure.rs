@@ -1,19 +1,19 @@
-//! The figure of the pack screen: the picture of the robot with what it wears around it, and its
-//! numbers under it.
+//! The robot on the Pack tab: the row of what it wears over the grid, and its details while no
+//! slot is chosen, as the map shows the world while nothing on it is selected.
 //!
 //! ```text
-//! [Head ]  +--------+
-//! [Chest]  |  robot |  [Back]
-//! [Legs ]  |        |
-//! [Boots]  +--------+
-//!            Turn [Drag]
+//! [Head] [Chest] [Legs] [Boots] [Back]      the worn row, in the centre
+//!
+//!          +--------+                       the details, on the right
+//!          |  robot |
+//!          +--------+
+//! Robot
 //! Health   [######]  100%
 //! Shield   [###---]  460 / 920 J
 //! Armour   [####--]  52%
 //! Slots    [##----]  7 / 24
 //! ```
 //!
-//! Each armor slot stands beside the part of the body it covers, the backpack slot by the back.
 //! The numbers are written again only when one changes, so a recharging shield never redraws the
 //! cells the mouse is dragging over.
 
@@ -23,22 +23,15 @@ use super::bag::back_face;
 use super::bench::Held;
 use super::doll::DollView;
 use super::drag::Spot;
-use super::grid::{CELL, Face, cell};
+use super::grid::{Face, cell};
 use super::models::ItemPreview;
-use super::view::Holder;
 use crate::condition::{Condition, PARTS, Part, Shield};
 use crate::craft::armor::ArmorSlot;
 use crate::craft::pack::{BAR_SLOTS, Pack};
-use crate::ui::{stat, theme};
-
-/// Width in pixels of the figure: an armor slot, the picture and the backpack slot, on the grid.
-pub const FIGURE: f32 = theme::span(4);
+use crate::ui::{sheet_title, stat, theme};
 
 /// Width and height in pixels of the picture of the robot.
 pub const DOLL: (f32, f32) = (144.0, 256.0);
-
-/// Top of each armor slot beside the picture, in pixels: head, chest, legs, boots.
-const TOPS: [f32; 4] = [4.0, 68.0, 132.0, 196.0];
 
 /// The numbers under the figure, with what they showed last.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
@@ -99,57 +92,41 @@ impl Reading {
     }
 }
 
-/// Returns a node placed `left` and `top` pixels inside the box of the figure.
-fn placed(left: f32, top: f32) -> Node {
-    Node {
-        position_type: PositionType::Absolute,
-        left: px(left),
-        top: px(top),
-        ..default()
-    }
-}
+/// What the details say of the robot while no slot is chosen.
+pub const ROBOT: (&str, &str) = ("Robot", "Choose an item in the list or grid.");
 
-/// Returns the node that covers the box of the figure, for the slots placed around the picture.
-fn around() -> Node {
-    Node {
+/// Returns the details of the robot, shown while no slot is chosen: its picture, turning, its
+/// name and the holder of its numbers.
+pub fn robot() -> impl Bundle {
+    let stage = Node {
         width: percent(100),
-        height: percent(100),
-        ..placed(0.0, 0.0)
-    }
-}
-
-/// Returns the figure, empty: the picture of the robot, the holder of the slots around it, the
-/// hint that a drag turns the robot and the holder of the numbers under it.
-pub fn figure() -> impl Bundle {
-    let column = Node {
-        width: px(FIGURE),
         flex_shrink: 0.0,
-        flex_direction: FlexDirection::Column,
-        ..default()
-    };
-    let frame = Node {
-        width: percent(100),
-        height: px(DOLL.1),
-        flex_shrink: 0.0,
+        justify_content: JustifyContent::Center,
         ..default()
     };
     let picture = Node {
         width: px(DOLL.0),
         height: px(DOLL.1),
-        ..placed(CELL + theme::S3, 0.0)
-    };
-    let numbers = Node {
-        flex_direction: FlexDirection::Column,
-        margin: UiRect::top(px(theme::S3)),
         ..default()
     };
-    let robot = (
-        frame,
-        children![(DollView, picture), (Holder::Worn, around())],
-    );
+    let numbers = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        ..default()
+    };
+    let column = Node {
+        width: percent(100),
+        flex_direction: FlexDirection::Column,
+        row_gap: px(theme::S3),
+        ..default()
+    };
     (
         column,
-        children![robot, super::spin::hint(), (Stats::default(), numbers)],
+        children![
+            sheet_title(ROBOT.0, ROBOT.1),
+            (stage, children![(DollView, picture)]),
+            (Stats::default(), numbers)
+        ],
     )
 }
 
@@ -181,26 +158,23 @@ pub(super) fn worn_face(pack: &Pack, slot: ArmorSlot, lifted: bool) -> Face {
     }
 }
 
-/// Spawns the slots around the picture under `parent`: the four armor slots down its left side,
-/// each beside its body part, and the backpack slot on its right at the height of the back. A
-/// backpack put on that slot is worn, and Shift and a click take it off. A slot the pointer
-/// `held` from shows empty.
+/// Spawns the worn slots under `parent`, in one row: the four armour slots from the head down,
+/// then the backpack slot. A piece dropped on its slot is worn, and Shift and a click take it
+/// off. A slot the pointer `held` from shows empty.
 pub fn worn(parent: &mut ChildSpawnerCommands, pack: &Pack, held: Option<Held>) {
     let lifted = |spot: Spot| held.is_some_and(|held| held.from == spot);
-    for (slot, top) in ArmorSlot::ALL.into_iter().zip(TOPS) {
+    for slot in ArmorSlot::ALL {
         let face = worn_face(pack, slot, lifted(Spot::Armor(slot)));
-        let shown = cell(Spot::Armor(slot), face, false);
-        parent.spawn((placed(0.0, top), children![shown]));
+        parent.spawn(cell(Spot::Armor(slot), face, false));
     }
     let face = match lifted(Spot::Back) {
         true => back_face(&Pack::default()),
         false => back_face(pack),
     };
-    let back = cell(Spot::Back, face, false);
-    parent.spawn((placed(FIGURE - CELL, TOPS[1]), children![back]));
+    parent.spawn(cell(Spot::Back, face, false));
 }
 
-/// Writes the numbers under the figure again when one of them changed.
+/// Writes the numbers of the robot again when one of them changed.
 pub(super) fn stats(
     (pack, condition): (Res<Pack>, Res<Condition>),
     shield: Option<Res<Shield>>,

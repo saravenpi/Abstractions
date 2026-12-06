@@ -1,5 +1,5 @@
-//! Tests of the drop of the pack: Q never deletes a tool, it puts it down on the ground with its
-//! wear; Q puts one of a stack down, and Ctrl Q the whole stack.
+//! Tests of the drop of the pack: Drop, or Q, never deletes a tool, it puts it down on the ground
+//! with its wear; it puts one of a stack down, and Drop all, or Ctrl Q, the whole stack.
 
 use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
@@ -9,10 +9,9 @@ use super::Workshop;
 use super::bench::Bench;
 use super::click::Press;
 use super::deeds::Deed;
-use super::lines::What;
 use crate::craft::ground::{Shed, Thing};
 use crate::craft::matter::Stuff;
-use crate::craft::pack::{Pack, Stack};
+use crate::craft::pack::{Pack, SlotEntry, Stack};
 use crate::craft::stage::{knife, pack};
 
 /// Returns an app with the screen state, `carried` as the pack and Ctrl held when `ctrl`.
@@ -31,14 +30,23 @@ fn app(carried: Pack, ctrl: bool) -> App {
     app
 }
 
-/// Puts the cursor of the pack on the row of `what` and drops it, as Q does.
-fn drop_row(app: &mut App, what: What) {
+/// Chooses the slot of the pack that `holds` names and presses Drop on it, as its button or Q does.
+fn drop_slot(app: &mut App, holds: impl Fn(&SlotEntry) -> bool + Send + Sync + 'static) {
     let ran = app.world_mut().run_system_once(move |mut deed: Deed| {
-        let at = deed.lines().iter().position(|line| line.what == what);
-        deed.bench.cursor = at.expect("listed");
+        let at = deed
+            .pack
+            .grid
+            .iter()
+            .position(|e| e.as_ref().is_some_and(&holds));
+        deed.bench.selected_slot = Some(at.expect("in a slot"));
         deed.press(Press::Drop);
     });
     ran.expect("the deed ran");
+}
+
+/// Returns a test of a slot that holds a stack of `stuff`.
+fn of(stuff: Stuff) -> impl Fn(&SlotEntry) -> bool + Send + Sync + 'static {
+    move |entry| matches!(entry, SlotEntry::Stack { stuff: s, .. } if *s == stuff)
 }
 
 /// Q on a tool never deletes it: it leaves the pack and its slot and waits to be put down on the
@@ -49,7 +57,7 @@ fn a_dropped_tool_goes_to_the_ground() {
     let id = knife(&mut carried);
     let tool = carried.item(id).cloned().expect("kept");
     let mut app = app(carried, false);
-    drop_row(&mut app, What::Item(id));
+    drop_slot(&mut app, move |entry| *entry == SlotEntry::Tool(id));
     let left = app.world().resource::<Pack>();
     assert!(left.item(id).is_none() && !left.bar.slots.contains(&Some(id)));
     let shed = &app.world().resource::<Shed>().0;
@@ -79,7 +87,7 @@ fn the_drop_key_puts_one_down() {
     assert!(carried.count_of(&stuff) >= 2);
     let unit = stuff.unit_mass();
     let mut app = app(carried, false);
-    drop_row(&mut app, What::Stack(0));
+    drop_slot(&mut app, of(stuff));
     let (kept, down) = after(&app, stuff);
     assert!((kept - (mass - unit)).abs() < 1e-4, "{kept}");
     assert!((down.mass - unit).abs() < 1e-5);
@@ -91,7 +99,7 @@ fn ctrl_drops_the_whole_stack() {
     let carried = pack();
     let (stuff, mass) = (carried.stacks[0].stuff, carried.stacks[0].mass);
     let mut app = app(carried, true);
-    drop_row(&mut app, What::Stack(0));
+    drop_slot(&mut app, of(stuff));
     let (kept, down) = after(&app, stuff);
     assert!(kept.abs() < 1e-5, "{kept}");
     assert!((down.mass - mass).abs() < 1e-4);

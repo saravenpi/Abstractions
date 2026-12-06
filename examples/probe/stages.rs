@@ -14,6 +14,7 @@ pub const STAGES: [(&str, &str, Stage); 198] = [
     ("map-pin", "ui", map_pin),
     ("books", "ui", books),
     ("chest", "chest", chest_screen),
+    ("pack", "pack", pack_screen),
     ("mp-meet", "mp", mp_meet),
     ("mp-act", "mp", mp_act),
     ("mp-share", "mp", mp_share),

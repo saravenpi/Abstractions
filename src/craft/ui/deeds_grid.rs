@@ -32,7 +32,8 @@ impl Deed<'_> {
         self.bench.note = "Sorted pack slots.".to_string();
     }
 
-    /// Drops the currently selected grid slot (or falls back to row cursor).
+    /// Puts one of the chosen slot down on the ground, or the whole of it when `whole`, and returns
+    /// whether there was something to put down.
     pub(super) fn drop_grid_or_row(&mut self, whole: bool) -> bool {
         let Some(idx) = self.bench.selected_slot else {
             return false;

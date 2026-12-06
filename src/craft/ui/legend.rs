@@ -1,37 +1,24 @@
-//! The legends of the pack screen and of the chest screen: rows of hints, each saying what a key
-//! or a gesture of the mouse does, then naming it. The footer of a screen lists every move its
-//! keys make and every gesture of the mouse on its cells. An action with a button shows its key
-//! on the button, so the legend does not say it again. A key is named as the keyboard layout of
-//! the player prints it, and the row wraps to a second line on a narrow window.
+//! The quiet line of keys at the bottom of the pack screen and of the chest screen. It names at
+//! most [`MOST`] gestures, only those no click shows: what a drag does on the cells and the keys
+//! that move through a list. Every other action is a button.
 
 use bevy::prelude::*;
 
 use super::bench::Pane;
-use super::keys::DROP_KEY;
 use crate::ui::{HINT_GAP, KeyLine, Legend, key_hint, theme};
 
 /// One hint of a legend: what a key or a gesture of the mouse does, then the line that names it.
 pub type Hint = (&'static str, KeyLine);
 
-/// What the mouse does on the six slots of the hotbar, on both tabs: the deed, then the gesture.
-/// A click takes an item onto the pointer and the next one puts it down; the right button takes
-/// half a stack or puts one down.
-pub const BAR_MOUSE: [(&str, &str); 4] = [
-    ("Take", "Click"),
-    ("Move", "Drag"),
-    ("Half", "Right drag"),
-    ("Split", "Right click"),
-];
+/// Most hints a line of keys names.
+pub const MOST: usize = 3;
 
-/// What the mouse does on the cells of the Pack tab: the grid, the hotbar and the worn slots. A
-/// click takes an item onto the pointer and the next one puts it down, and a click with Shift
-/// sends it across: between the hotbar and the pack, onto the doll or the back where it fits.
-pub const PACK_MOUSE: [(&str, &str); 5] = [
-    ("Take", "Click"),
+/// What the mouse does on the cells of the Pack tab that no button shows: a drag moves an item,
+/// a drag with the right button half a stack, and a click with Shift sends it across.
+pub const PACK_MOUSE: [(&str, &str); MOST] = [
     ("Move", "Drag"),
     ("Half", "Right drag"),
-    ("Split", "Right click"),
-    ("To hotbar", "Shift click"),
+    ("Quick move", "Shift click"),
 ];
 
 /// A row of hints that wraps: each of `hints` says what a key or a gesture of the mouse does, then
@@ -60,55 +47,22 @@ pub fn room() -> Node {
     }
 }
 
-/// The hint under an empty state that says to go and gather: the left mouse button held breaks
-/// stone off a rock, chops a tree and digs the ground, in line with the words of the empty state.
-pub fn gather() -> impl Bundle {
-    let node = Node {
-        padding: UiRect::left(px(theme::INSET + theme::ICON + theme::ICON_GAP)),
-        ..default()
-    };
-    let hints: Vec<Hint> = vec![("Break, chop or dig", KeyLine::from("Hold left mouse"))];
-    (node, children![row(hints)])
-}
-
 /// Returns the hints of the gestures of `mouse`, each a deed and the gesture that does it.
 pub fn gestures(mouse: &[(&'static str, &'static str)]) -> Vec<Hint> {
     let hint = |(words, gesture): &(&'static str, &'static str)| (*words, KeyLine::from(*gesture));
     mouse.iter().map(hint).collect()
 }
 
-/// Returns the moves the keys make in `pane`, as its legend shows them: Tab to the next tab, the
-/// arrows, the number keys of the hotbar, and in the pack Ctrl with the drop key. On Craft and on
-/// the guide the arrows choose a category and a recipe.
-fn moves(pane: Pane) -> Vec<Hint> {
-    let pair = |one: KeyCode, other: KeyCode| KeyLine::new("{} {}", [one.into(), other.into()]);
-    let tab = |to: &'static str| (to, KeyLine::from(KeyCode::Tab));
-    let digits = [KeyCode::Digit1.into(), KeyCode::Digit6.into()];
-    let slot = ("Slot", KeyLine::new("{}-{}", digits));
-    let sides = pair(KeyCode::ArrowLeft, KeyCode::ArrowRight);
-    let rows = pair(KeyCode::ArrowUp, KeyCode::ArrowDown);
-    let whole = KeyLine::new("Ctrl + {}", [DROP_KEY.into()]);
-    match pane {
-        Pane::Pack => {
-            let arrows = ("Pick", KeyLine::from("Arrows"));
-            vec![tab("Craft"), arrows, slot, ("Drop stack", whole)]
-        }
-        Pane::Craft => {
-            vec![tab("Recipes"), ("Category", sides), ("Recipe", rows), slot]
-        }
-        Pane::Recipes => {
-            vec![tab("Pack"), ("Category", sides), ("Recipe", rows), slot]
-        }
-    }
-}
-
-/// Returns the legend of `pane`: the moves of its keys, then what the mouse does on its cells.
-/// Craft and the guide have the cells of the hotbar only.
+/// Returns the line of keys of `pane`: on the Pack tab the gestures of the mouse on its cells,
+/// on Craft and on the guide the arrows that move through the categories and the recipes. The tabs
+/// and the actions are buttons, so the line names nothing else.
 pub fn of(pane: Pane) -> Vec<Hint> {
-    let mouse = match pane {
-        Pane::Pack => &PACK_MOUSE[..],
-        Pane::Craft | Pane::Recipes => &BAR_MOUSE[..],
-    };
-    let keys = moves(pane).into_iter();
-    keys.chain(gestures(mouse)).collect()
+    let pair = |one: KeyCode, other: KeyCode| KeyLine::new("{} {}", [one.into(), other.into()]);
+    match pane {
+        Pane::Pack => gestures(&PACK_MOUSE),
+        Pane::Craft | Pane::Recipes => vec![
+            ("Recipe", pair(KeyCode::ArrowUp, KeyCode::ArrowDown)),
+            ("Category", pair(KeyCode::ArrowLeft, KeyCode::ArrowRight)),
+        ],
+    }
 }

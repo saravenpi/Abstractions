@@ -1,20 +1,18 @@
-//! The recipe panel of the Craft tab and of the Recipes guide, beside the shelf: the picture and
-//! the name of the chosen recipe at the top, what it is, gives and needs in the middle, each
-//! ingredient with how many the pack has of how many it takes, and on Craft the buttons that make
-//! one, five or all of it at the bottom, each with its key. The guide has its own bottom, `guide`.
+//! The chosen recipe of the Craft tab and of the Recipes guide: in the centre its name, its model
+//! large, the ore it takes and each ingredient with how many the pack has of how many it takes;
+//! in the detail panel the buttons that make it, with no key shown. The guide has `guide`.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
-use super::catalog_result::{result, takes_ore};
-use super::catalog_ui::{filtered_recipes, output_preview};
+use super::catalog_result::takes_ore;
+use super::catalog_ui::{filtered_recipes, output_preview, standing};
 use super::click::Press;
-use super::keys::{Bind, ORE_KEY, RECIPE_BINDS};
+use super::keys::{Bind, RECIPE_BINDS};
 use super::link::{hint_row, track_button};
 use super::models::ItemPreview;
 use super::render3d::preview_badge;
 use super::turn::Turning;
-use crate::craft::build::Place;
 use crate::craft::build::catalog::{Blueprint, IngredientNeed};
 use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max_craftable};
 use crate::craft::build::catalog_ore::made_of;
@@ -23,7 +21,8 @@ use crate::craft::build::station::Station;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::{
-    Icon, Role, Tip, Tone, action, empty_state, frame, key_cap, label, notice_row, text, theme,
+    Icon, Line, Role, Tip, Tone, action_no_key, caps, column, empty_state, frame, label,
+    notice_row, text, theme,
 };
 use crate::universe::PlanetRecord;
 
@@ -71,7 +70,7 @@ fn need_words(
     (column, children![line, under])
 }
 
-/// Spawns one ingredient row of the requirements: the picture of the ingredient beside its
+/// Spawns one ingredient row of what the recipe needs: the picture of the ingredient beside its
 /// words.
 fn ingredient_row(
     parent: &mut ChildSpawnerCommands,
@@ -99,7 +98,10 @@ fn ingredient_row(
     ));
 }
 
-/// Returns the pill that takes the next ore carried for a recipe made of `made`, with its key.
+/// The size in pixels of the turning model of the chosen recipe in the centre.
+const MODEL: f32 = 128.0;
+
+/// Returns the pill that takes the next ore carried for a recipe made of `made`.
 fn ore_button(made: Mineral) -> impl Bundle {
     let node = Node {
         height: px(theme::ROW_HEIGHT),
@@ -120,52 +122,49 @@ fn ore_button(made: Mineral) -> impl Bundle {
         children![
             preview_badge(ItemPreview::Mineral(made), 24.0, false),
             label(format!("Ore: {ore}"), Role::Small, Tone::Plain),
-            key_cap(ORE_KEY),
         ],
     )
 }
 
-/// Spawns the top of the recipe panel: the picture and the name of the chosen recipe, or why
-/// there is none.
+/// Spawns the top of the centre: the name of the chosen recipe, what it is, and its model large
+/// and turning, or why there is none.
 pub fn recipe_head(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
     (bench, station): (&Bench, Option<Station>),
 ) {
     let Some(bp) = chosen(pack, bench, station) else {
-        let why = "This category lists no recipe yet. Pick another with the arrows.";
+        let why = "Choose a recipe in the list, or another category over it.";
         parent.spawn(empty_state(Icon::Workshop, "No recipe chosen", why));
         return;
     };
     let made = made_of(bp, pack, bench.bullet_mineral);
-    let row = Node {
+    let stage = Node {
         width: percent(100),
-        align_items: AlignItems::Center,
-        column_gap: px(theme::S3),
+        justify_content: JustifyContent::Center,
         ..default()
     };
-    let name = (
-        text(bp.name, Role::Body, Tone::Plain),
-        Node {
-            flex_grow: 1.0,
-            min_width: px(0),
-            ..default()
-        },
-    );
-    let picture = (
+    let model = (
         Turning,
-        preview_badge(output_preview(bp, made), 56.0, false),
+        preview_badge(output_preview(bp, made), MODEL, false),
     );
-    parent.spawn((row, children![picture, name]));
+    let picture = (stage, children![model]);
+    parent.spawn((
+        column(percent(100), theme::S2),
+        children![
+            text(super::shelf::row_name(bp), Role::Body, Tone::Plain),
+            text(bp.summary, Role::Small, theme::TEXT_2),
+            picture,
+        ],
+    ));
 }
 
-/// Spawns the middle of the recipe panel, which scrolls when it is long: what the chosen recipe
-/// is, the ore it is made of when it takes one, what it gives made of that ore at `place`, and
-/// every ingredient it needs.
+/// Spawns the part of the centre that scrolls: where the chosen recipe stands, its ore, and each
+/// ingredient, with where to find it on the world of `record` when the pack is short.
 pub fn recipe_needs(
     parent: &mut ChildSpawnerCommands,
     (pack, bench, station): (&Pack, &Bench, Option<Station>),
-    (record, place): (Option<&PlanetRecord>, &Place),
+    record: Option<&PlanetRecord>,
 ) {
     let Some(bp) = chosen(pack, bench, station) else {
         return;
@@ -180,21 +179,21 @@ pub fn recipe_needs(
         ..default()
     };
     parent.spawn(column).with_children(|col| {
-        col.spawn(text(bp.summary, Role::Small, theme::TEXT_2));
+        let (icon, tone, words) = standing(bp, (pack, mineral));
+        col.spawn(notice_row(icon, text(words, Role::Small, tone)));
         if takes_ore(bp) {
             col.spawn(ore_button(made));
         }
-        result(col, bp, made, place);
-        col.spawn(label("Requirements", Role::Small, Tone::Muted));
+        col.spawn((Node::default(), Line(Role::Small), children![caps("Needs")]));
         for ing in bp.inputs {
             ingredient_row(col, ing.need, ing.count, (pack, mineral, record));
         }
     });
 }
 
-/// Spawns the bottom of the recipe panel, which never scrolls: what the last action did, then
-/// Make, Make 5 and Make all with how many the pack covers, each with its key. One the pack does
-/// not cover is dimmed.
+/// Spawns the bottom of the detail panel, which never scrolls: what the last action did, then
+/// Make, Make 5 and Make all with how many the pack covers, and Track under them. One the pack
+/// does not cover is dimmed.
 pub fn catalog_deeds(
     parent: &mut ChildSpawnerCommands,
     pack: &Pack,
@@ -212,17 +211,17 @@ pub fn catalog_deeds(
         width: percent(100),
         align_items: AlignItems::Center,
         flex_wrap: FlexWrap::Wrap,
-        column_gap: px(theme::S3),
+        column_gap: px(theme::S2),
         row_gap: px(theme::S1),
         ..default()
     };
     parent.spawn(row).with_children(|row| {
         for bind in &RECIPE_BINDS {
             let (words, tone) = batch_words(bind, most);
-            row.spawn((bind.press, action(bind.icon, &words, bind.code, tone)));
+            row.spawn((bind.press, action_no_key(bind.icon, &words, tone)));
         }
-        row.spawn(track_button(bp, pack));
     });
+    parent.spawn((Node::default(), children![track_button(bp, pack)]));
 }
 
 /// Returns the words and the tone of the button of `bind` for a recipe the pack covers `most`

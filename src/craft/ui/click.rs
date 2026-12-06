@@ -7,6 +7,7 @@ use bevy::ui_widgets::Activate;
 
 use super::bench::Pane;
 use super::deeds::Deed;
+use super::stock::Group;
 use crate::craft::build::catalog::Category;
 
 /// What a button of the screen does when it is activated.
@@ -14,6 +15,15 @@ use crate::craft::build::catalog::Category;
 pub enum Press {
     /// Opens the tab of this pane.
     Pane(Pane),
+    /// Shows this group alone in the list of the pack, or every group.
+    Group(Option<Group>),
+    /// Chooses this slot of the pack, as a click on its row does.
+    Pick(usize),
+    /// Sends the chosen slot across, as a click with Shift does: onto the doll or the back where
+    /// it is worn, else between the hotbar and the pack.
+    Send,
+    /// Puts the whole stack of the chosen slot down on the ground.
+    DropAll,
     /// Sorts and compacts the stacks of the pack grid.
     SortPack,
     /// Selects a crafting category tab in the Workshop.

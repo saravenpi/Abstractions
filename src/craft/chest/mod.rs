@@ -28,6 +28,7 @@ mod tests_stack;
 #[cfg(test)]
 mod tests_station;
 mod ui;
+mod ui_detail;
 mod ui_drag;
 mod ui_keep;
 mod ui_keys;
@@ -221,7 +222,7 @@ pub fn plugin(app: &mut App) {
                 place::place.run_if(in_control.and_then(on_foot)),
                 breaking::break_prop.run_if(prop_near.clone()),
                 open::aim_and_open.run_if(prop_near),
-                open::close.run_if(open.clone()),
+                (open::close, crate::craft::ui::chest_page::fit).run_if(open.clone()),
                 (ui::paint, ui_keep::restyle)
                     .chain()
                     .run_if(open.and_then(ui_keep::dirty))

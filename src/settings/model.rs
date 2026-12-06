@@ -8,9 +8,9 @@ use super::audio::Audio;
 use super::gameplay::Gameplay;
 use super::servers::{SavedServer, default_servers};
 use super::ship_keys::ShipKeys;
+use super::voice::Peers;
 use crate::update::UpdatePrefs;
 use crate::view::ViewPrefs;
-use crate::world::RENDER_STEPS;
 
 /// Every user setting, saved to `settings.toml` in the config directory.
 #[derive(Resource, Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -36,6 +36,8 @@ pub struct Settings {
     pub servers: Vec<SavedServer>,
     /// Most players a world opened to LAN takes, the host included.
     pub host_max_players: u16,
+    /// How loud each other player's voice is, by name.
+    pub voices: Peers,
 }
 
 impl Default for Settings {
@@ -51,6 +53,7 @@ impl Default for Settings {
             player_name: String::new(),
             servers: default_servers(),
             host_max_players: MAX_PLAYERS_DEFAULT,
+            voices: Peers::default(),
         }
     }
 }
@@ -60,8 +63,8 @@ impl Default for Settings {
 #[serde(default)]
 pub struct Graphics {
     /// Chunk radius streamed around the player: the rings of one of the named steps of
-    /// [`RENDER_STEPS`]. Any other number in a file moves to the nearest step when read.
-    #[serde(deserialize_with = "nearest_step")]
+    /// [`crate::world::RENDER_STEPS`]. Any other number in a file moves to the nearest step when read.
+    #[serde(deserialize_with = "super::steps::nearest_step")]
     pub render_distance: u32,
     /// Whether the sun casts shadows.
     pub shadows: bool,
@@ -83,22 +86,6 @@ pub struct Graphics {
     pub grass: super::grass::GrassDensity,
     /// Shadow, exposure and reflection options of the light, see `lighting.rs`.
     pub lighting: super::lighting::Lighting,
-}
-
-/// Returns the index in [`RENDER_STEPS`] of the step nearest to a detail radius of `rings` chunks; a
-/// radius halfway between two steps takes the lower one.
-pub fn render_step(rings: u32) -> usize {
-    let gap = |(_, step): &(&str, u32)| step.abs_diff(rings);
-    (0..RENDER_STEPS.len())
-        .min_by_key(|&i| gap(&RENDER_STEPS[i]))
-        .unwrap_or(0)
-}
-
-/// Reads a render distance and moves it to the nearest named step, so that files written before
-/// the steps existed still load.
-fn nearest_step<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<u32, D::Error> {
-    let rings = u32::deserialize(reader)?;
-    Ok(RENDER_STEPS[render_step(rings)].1)
 }
 
 impl Default for Graphics {
@@ -197,6 +184,10 @@ pub struct Keymap {
     pub dig_mode: KeyCode,
     /// Open the chat, on foot and in the ship.
     pub chat: KeyCode,
+    /// Speak through the air while held, unless the open microphone is on.
+    pub talk: KeyCode,
+    /// Speak on the suit radio while held.
+    pub radio: KeyCode,
     /// Ship controls, used while seated in the ship and to board it.
     pub ship: ShipKeys,
 }
@@ -227,6 +218,8 @@ impl Default for Keymap {
             dodge: KeyCode::KeyC,
             dig_mode: KeyCode::KeyF,
             chat: KeyCode::KeyT,
+            talk: KeyCode::KeyI,
+            radio: KeyCode::KeyO,
             ship: ShipKeys::default(),
         }
     }

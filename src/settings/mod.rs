@@ -24,6 +24,7 @@ mod servers;
 mod shadows;
 mod shake;
 mod ship_keys;
+mod steps;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -58,7 +59,10 @@ mod tests_servers;
 mod tests_ship_keys;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod tests_voice;
 mod toasts;
+mod voice;
 
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
@@ -74,14 +78,16 @@ pub(crate) use layout::plugin as key_labels;
 pub use layout::{KeyLabels, LABEL_CHARS, Labels, Layout};
 pub use lighting::{Lighting, Quality};
 pub use markers::WorldMarkers;
-pub use model::{Controls, Graphics, Keymap, Settings, WorldPrefs, render_step};
+pub use model::{Controls, Graphics, Keymap, Settings, WorldPrefs};
 pub use outline::Outline;
 pub use reflect::Reflections;
 pub use servers::{SavedServer, default_servers};
 pub use shadows::{ShadowDetail, ShadowReach};
 pub use shake::Shake;
 pub use ship_keys::ShipKeys;
+pub use steps::render_step;
 pub use toasts::Toasts;
+pub use voice::{PEER_MAX, Peer, Peers};
 
 use bevy::prelude::*;
 use bevy_persistent::StorageFormat;

@@ -111,8 +111,8 @@ fn the_shield_reads_as_a_share_and_a_word() {
     assert_eq!(bare(&whole).shield, None);
 }
 
-/// The corner and the instrument block are children of one column in the bottom-left corner,
-/// laid out one under the other, with all ten body parts present.
+/// The chat, the instrument block and the corner are children of one column in the bottom-left
+/// corner, laid out one under the other, with all ten body parts present.
 #[test]
 fn the_corner_sits_under_the_instruments() {
     use super::panel::Instruments;
@@ -136,7 +136,7 @@ fn the_corner_sits_under_the_instruments() {
         .count();
     assert_eq!(parts, PARTS);
     let column = world.get::<Node>(stack).expect("the stack node");
-    assert_eq!(world.get::<Children>(stack).map(|kids| kids.len()), Some(2));
+    assert_eq!(world.get::<Children>(stack).map(|kids| kids.len()), Some(3));
     assert_eq!(column.flex_direction, FlexDirection::Column);
     assert_eq!(column.left, px(theme::EDGE));
     assert_eq!(column.bottom, px(theme::EDGE));

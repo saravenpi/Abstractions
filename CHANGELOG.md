@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- In multiplayer, a friend's robot is solid. You stop against it and can walk round it, as against a wall, where you walked through it; your ship and your companion meet it too. Your swings and shots still hit it as before. A friend sitting in a ship lets you through: the ship is the solid there.
+- Joining a friend's server keeps the loading screen up, on "Joining the session", until the ground dug on that server and the other players have arrived, for 10 seconds at most. You no longer start in a world where dug holes and friends pop in a moment later. Hosting or playing alone waits for nothing new.
 - A knife reaches the smallest animals of every body plan. With the crosshair on an animal it calls in reach, every hand weapon now lands on animals of every body plan and build from 0.4 to 600 kg, where a knife missed 16 small, low ones: short-legged rats, worm-like animals and crystal creatures. The robot crouches lower to a target at its feet. A swing at the feet comes down from overhead whichever way the mouse moved, since a blow across passes over a small animal. A blow is aimed so the tool itself crosses the point under the crosshair, where it was aimed straight ahead of the shoulder and the tool passed 4 to 18 cm off. A fast swing is followed along its arc between two frames, where it cut the corner over a low animal. The crosshair calls an animal in reach only within 95 % of the reach, since the body sinks through a blow and its last few centimetres are not sure.
 
 ## [0.18.2] - 2026-12-06

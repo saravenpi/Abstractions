@@ -44,6 +44,45 @@ struct Giant {
     start: DVec3,
 }
 
+/// Where the giant walks this frame: its root, its pose in the anchor frame, its torso and the place
+/// of its torso on it.
+#[derive(Resource, Clone, Copy)]
+struct Stride {
+    /// Its root.
+    root: Entity,
+    /// The pose of its root in the anchor frame.
+    placed: Placed,
+    /// Its torso.
+    torso: Entity,
+    /// Where the torso sits on the root.
+    place: Transform,
+}
+
+/// Poses the giant where [`Stride`] puts it, in `Update` before the animals are carried, where the
+/// walk of the game poses every animal: a root moved before the physics step would be met by the
+/// collider of its torso seated the frame before, which the physics writes back onto the torso.
+fn stride(
+    stride: Option<Res<Stride>>,
+    anchor: Res<Anchor>,
+    mut roots: Query<&mut Placed>,
+    mut transforms: Query<&mut Transform>,
+) {
+    let Some(stride) = stride else {
+        return;
+    };
+    let drawn = Transform::from_translation(anchor.to_render(stride.placed.pos))
+        .with_rotation(anchor.rotation_to_render(stride.placed.rot));
+    if let Ok(mut placed) = roots.get_mut(stride.root) {
+        *placed = stride.placed;
+    }
+    if let Ok(mut transform) = transforms.get_mut(stride.root) {
+        *transform = drawn;
+    }
+    if let Ok(mut transform) = transforms.get_mut(stride.torso) {
+        *transform = stride.place;
+    }
+}
+
 /// Spawns the giant with its root at render position `ground` and its torso of `shape` at `place`
 /// on it, carried as the game carries it, and returns its root and its torso.
 fn raise(app: &mut App, (shape, place): (Collider, Transform), ground: Vec3) -> (Entity, Entity) {
@@ -65,7 +104,7 @@ fn raise(app: &mut App, (shape, place): (Collider, Transform), ground: Vec3) -> 
         body: BodyId::default(),
         travel: Travel::OnFoot,
     })
-    .add_systems(Update, carry.before(gather));
+    .add_systems(Update, (stride, carry).chain().before(gather));
     (root, torso)
 }
 
@@ -92,9 +131,9 @@ fn mounted() -> (App, Giant) {
 }
 
 /// Walks the giant ahead and turns it for `frames` frames from frame `from`, after it stood still
-/// for [`SETTLE`] frames, posing its torso on its root each frame as the walk of the game poses
-/// every part, and returns where the robot is against the back after each: its place in the axes
-/// of the torso, in metres from it.
+/// for [`SETTLE`] frames, posing it in `Update` each frame as the walk of the game poses every
+/// animal, see [`stride`], and returns where the robot is against the back after each: its place
+/// in the axes of the torso, in metres from it.
 fn ride(app: &mut App, giant: &Giant, (from, frames): (usize, usize)) -> Vec<Vec3> {
     let anchor = *app.world().resource::<Anchor>();
     let mut seen = Vec::with_capacity(frames);
@@ -104,12 +143,12 @@ fn ride(app: &mut App, giant: &Giant, (from, frames): (usize, usize)) -> Vec<Vec
             pos: giant.start + DVec3::NEG_Z * PACE * time,
             rot: DQuat::from_rotation_y(TURN * time),
         };
-        let drawn = Transform::from_translation(anchor.to_render(placed.pos))
-            .with_rotation(anchor.rotation_to_render(placed.rot));
-        let world = app.world_mut();
-        *world.get_mut::<Placed>(giant.root).expect("the root") = placed;
-        *world.get_mut::<Transform>(giant.root).expect("the root") = drawn;
-        *world.get_mut::<Transform>(giant.torso).expect("the torso") = giant.place;
+        app.insert_resource(Stride {
+            root: giant.root,
+            placed,
+            torso: giant.torso,
+            place: giant.place,
+        });
         walk(app, 0.0, 1);
         let (transform, ..) = body(app, PlayerId::LOCAL);
         let torso = pose(&placed, &giant.place);

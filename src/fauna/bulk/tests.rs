@@ -1,19 +1,19 @@
 //! The bodies of a giant against its drawn body: each part's collider holds the drawn body it
-//! carries, its surface lies on that body and not on a box around it, and its back is flat enough to
-//! stand on.
+//! carries, its surface stands nowhere out of that body as a box around it would, and its back is
+//! flat enough to stand on.
 
 use bevy::prelude::*;
 
 use super::hull::hull;
-use super::rig::{drawn, giant, torso};
+use super::rig::{drawn, giant, skin, torso};
 use crate::life::body::frames;
 use crate::space::footing::WALKABLE;
 
 /// Metres by which a drawn point may lie outside the collider of its part.
 const OUT: f32 = 0.01;
 
-/// Share of the size of a part by which the surface of its collider may stand off its drawn body. A
-/// box around a round body stands off it at its corners by more than a third of its size.
+/// Share of the size of a part by which the surface of its collider may stand out of its drawn body.
+/// A box around a round body stands out of it at its corners by more than a third of its size.
 const OFF: f32 = 0.1;
 
 /// Metres the collider of the back may stand over the highest drawn point under it.
@@ -39,6 +39,20 @@ fn extent(points: &[Vec3]) -> (Vec3, f32) {
     ((low + high) * 0.5, (high - low).max_element())
 }
 
+/// Returns how far `surface` stands out of the drawn body whose skin has the points and outward
+/// normals `skin`: its distance to the nearest point of the skin when it lies on the outer side of
+/// it, else nothing. A face of a collider that closes the open end of a part, where the hide runs on
+/// over the joint into the next part, lies inside the body: it is no air to stand on.
+fn outward(skin: &[(Vec3, Vec3)], surface: Vec3) -> f32 {
+    let nearest = skin.iter().min_by(|a, b| {
+        let (a, b) = (a.0.distance_squared(surface), b.0.distance_squared(surface));
+        a.total_cmp(&b)
+    });
+    nearest
+        .filter(|(point, normal)| (surface - *point).dot(*normal) > 0.0)
+        .map_or(0.0, |(point, _)| point.distance(surface))
+}
+
 /// Every drawn point of the giant lies inside the collider of the part it moves with, so no part of
 /// the drawn body can be walked into.
 #[test]
@@ -58,14 +72,14 @@ fn every_drawn_point_lies_in_the_collider_of_its_part() {
     assert!(met > 100, "only {met} drawn points");
 }
 
-/// The surface of the collider of every part the hide draws, met from 26 directions, lies within a
-/// tenth of the size of the part from its drawn body: the robot never snags on air.
+/// The surface of the collider of every part the hide draws, met from 26 directions, stands out of
+/// its drawn body by at most a tenth of the size of the part: the robot never stands on air.
 #[test]
 fn the_colliders_lie_on_the_drawn_body() {
     let species = giant();
-    let (all, hide) = drawn(&species);
-    let parts = all.iter().enumerate().filter(|(i, _)| hide >> i & 1 == 1);
-    for (index, points) in parts {
+    let ((all, hide), skins) = (drawn(&species), skin(&species));
+    let parts = all.iter().zip(&skins).enumerate();
+    for (index, (points, skin)) in parts.filter(|(i, _)| hide >> i & 1 == 1) {
         let Some(shape) = hull(points) else {
             continue;
         };
@@ -76,14 +90,10 @@ fn the_colliders_lie_on_the_drawn_body() {
             let Some((distance, _)) = hit else {
                 continue;
             };
-            let surface = from - way * distance;
-            let near = points
-                .iter()
-                .map(|p| p.distance(surface))
-                .fold(f32::MAX, f32::min);
+            let out = outward(skin, from - way * distance);
             assert!(
-                near <= OFF * size,
-                "part {index}: {near} m off a body {size} m long"
+                out <= OFF * size,
+                "part {index}: {out} m out of a body {size} m long"
             );
         }
     }

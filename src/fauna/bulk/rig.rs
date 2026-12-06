@@ -2,6 +2,7 @@
 //! body, part by part, gathered as the game gathers them for its colliders.
 
 use avian3d::prelude::*;
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::hull::{hull, rigid, skinned};
@@ -38,6 +39,37 @@ pub fn drawn(species: &Species) -> (Vec<Vec<Vec3>>, u64) {
         }
     }
     (points, cut.parts)
+}
+
+/// Returns the skin of each part the hide of `species` draws, in the frame of that part: each point
+/// of the near hide with its outward normal, kept with the part it follows most, as [`drawn`] keeps
+/// its points.
+pub fn skin(species: &Species) -> Vec<Vec<(Vec3, Vec3)>> {
+    let mut skins = vec![Vec::new(); species.body.parts.len()];
+    let binds = hide_binds(species);
+    for (mesh, _) in &hide_meshes(species).unwrap_or_default().pieces {
+        let (
+            Some(VertexAttributeValues::Float32x3(at)),
+            Some(VertexAttributeValues::Float32x3(normals)),
+            Some(VertexAttributeValues::Uint16x4(joints)),
+        ) = (
+            mesh.attribute(Mesh::ATTRIBUTE_POSITION),
+            mesh.attribute(Mesh::ATTRIBUTE_NORMAL),
+            mesh.attribute(Mesh::ATTRIBUTE_JOINT_INDEX),
+        )
+        else {
+            continue;
+        };
+        for ((point, normal), joint) in at.iter().zip(normals).zip(joints) {
+            let part = usize::from(joint[0]);
+            if let (Some(bind), Some(kept)) = (binds.get(part), skins.get_mut(part)) {
+                let point = bind.transform_point3(Vec3::from_array(*point));
+                let normal = bind.transform_vector3(Vec3::from_array(*normal));
+                kept.push((point, normal.normalize_or_zero()));
+            }
+        }
+    }
+    skins
 }
 
 /// Returns the index of the torso of `species`.

@@ -7,11 +7,9 @@ use bevy::prelude::*;
 use super::bake::shell_radius;
 use super::giant::Giant;
 use super::material::{BodyMaterial, BodyUniform};
+use super::photosphere::still;
 use super::veil::top;
 use crate::universe::{PlanetRecord, PlanetSpec, StarSpec};
-
-/// Brightness of a star against plain white, enough for bloom to catch it.
-const STAR_GAIN: f32 = 9.0;
 
 /// How far the seed of a planet moves its share of sea seen from afar, up or down.
 const SEA_SWING: f32 = 0.06;
@@ -56,13 +54,10 @@ pub fn far(record: &PlanetRecord, seed: u64) -> Far {
 }
 
 impl BodyMaterial {
-    /// Builds the material of a star, glowing in its own colour.
+    /// Builds the material of a star, glowing with the light of its surface, see [`still`].
     pub fn star(star: &StarSpec) -> Self {
         Self {
-            body: BodyUniform {
-                color: star.color.extend(STAR_GAIN),
-                ..default()
-            },
+            body: still(star),
             cover: None,
             surface: None,
             relief: None,

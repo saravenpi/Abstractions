@@ -10,6 +10,7 @@ mod giant;
 mod light;
 mod lod;
 mod material;
+mod photosphere;
 mod rings;
 mod spawn;
 mod sphere;
@@ -26,6 +27,8 @@ mod tests_dot;
 mod tests_giant;
 #[cfg(test)]
 mod tests_lod;
+#[cfg(test)]
+mod tests_photosphere;
 #[cfg(test)]
 mod tests_sphere;
 #[cfg(test)]
@@ -221,6 +224,7 @@ fn follow(scene: Scene, lens: Res<Lens>, mut bodies: Query<Placed>) {
 pub(super) fn plugin(app: &mut App) {
     embedded_asset!(app, "bodies.wesl");
     embedded_asset!(app, "rings.wesl");
+    photosphere::plugin(app);
     app.add_plugins((
         MaterialPlugin::<BodyMaterial>::default(),
         MaterialPlugin::<RingMaterial>::default(),
@@ -233,6 +237,9 @@ pub(super) fn plugin(app: &mut App) {
             (bake::finish.before(light::planets), sphere::finish),
             veil::fade.before(follow),
             follow.after(super::warp::run),
+            photosphere::shine
+                .after(follow)
+                .run_if(any_with_component::<Body>),
             (lod::shape, lod::sharpen).after(follow),
             light::planets.after(follow).after(super::PlaceLit),
             veil::dress.after(light::planets),

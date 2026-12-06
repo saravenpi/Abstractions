@@ -58,6 +58,13 @@ const SUN_SPOTS: f64 = 0.002;
 /// Largest share of a star its spots cover, the most active young stars. Unit: a share of 1.
 const MOST_SPOTS: f64 = 0.1;
 
+/// Brightening of the facular network of the Sun seen at its limb, where faculae show best
+/// (https://en.wikipedia.org/wiki/Facula): a rounded estimate. Unit: a share of the mean light.
+const SUN_FACULAE: f64 = 0.05;
+
+/// Most times the facular network of an active star outshines the Sun's. Unit: times.
+const MOST_FACULAE: f64 = 4.0;
+
 /// RMS contrast of the granulation by temperature, kelvin against a share of the mean light.
 const CONTRAST: [(f64, f64); 6] = [
     (3_000.0, 0.03),
@@ -83,6 +90,9 @@ pub struct Convection {
     pub turn: f64,
     /// Share of the surface its spots cover.
     pub spots: f64,
+    /// Brightening of its facular network at the limb, a share of the mean light: the Sun's
+    /// grown with the spots, and nothing on a star without convection.
+    pub faculae: f64,
 }
 
 impl Convection {
@@ -93,13 +103,20 @@ impl Convection {
         let turn = turn(star);
         let cool = star.temperature < KRAFT;
         let spots = (SUN_SPOTS * (SUN_TURN / turn).powi(2)).min(MOST_SPOTS);
+        let contrast = contrast(star.temperature);
+        let network = (0.5 + 0.5 * spots / SUN_SPOTS).min(MOST_FACULAE);
         Self {
             granule: SUN_GRANULE * height,
             granule_life: GRANULE_LIFE * height,
             supergranule_life: SUPERGRANULE_LIFE * height,
-            contrast: contrast(star.temperature),
+            contrast,
             turn,
             spots: if cool { spots } else { 0.0 },
+            faculae: if contrast > 0.0 {
+                SUN_FACULAE * network
+            } else {
+                0.0
+            },
         }
     }
 }

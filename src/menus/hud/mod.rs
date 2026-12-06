@@ -37,6 +37,7 @@ mod reticle;
 mod robot_hud;
 mod shown;
 mod snow;
+mod talk;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -234,6 +235,7 @@ pub(super) fn plugin(app: &mut App) {
     recipe::plugin(app);
     hurt(app);
     chat::plugin(app);
+    talk::plugin(app);
     app.init_resource::<banner::Banner>()
         .init_resource::<context::Where>()
         .init_resource::<offer::Offer>()

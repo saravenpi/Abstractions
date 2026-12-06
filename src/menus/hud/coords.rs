@@ -18,8 +18,9 @@ use crate::ui::{Role, text, theme};
 #[derive(Component)]
 pub(super) struct Coords;
 
-/// The top-left corner of the screen: the coordinates line over the climate line, as far from
-/// the edges as the minimap is in the top-right corner. Its text starts at the edge margin.
+/// The top-left corner of the screen: the coordinates line over the climate line over who is
+/// talking, as far from the edges as the minimap is in the top-right corner. Its text starts at
+/// the edge margin.
 pub(super) fn corner() -> impl Bundle {
     (
         Node {
@@ -31,7 +32,7 @@ pub(super) fn corner() -> impl Bundle {
             ..default()
         },
         Pickable::IGNORE,
-        children![line(), super::climate::line()],
+        children![line(), super::climate::line(), super::talk::list()],
     )
 }
 

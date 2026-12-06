@@ -18,7 +18,7 @@ fn exactly(context: Context, want: &[Element]) {
 fn the_body_shows_the_ground_elements() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker, Talk,
     ];
     exactly(
         Context::OnFoot,
@@ -44,7 +44,7 @@ fn the_body_shows_the_ground_elements() {
 fn the_ship_near_the_ground_shows_its_rows() {
     use Element::*;
     let ground = [
-        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker,
+        Compass, Cardinals, Minimap, Place, Climate, Integrity, Prompt, Markers, Tracker, Talk,
     ];
     let helm = [Throttle, Assist, Gear, Headlight];
     exactly(Context::ShipLanded, &[&ground[..], &helm[..]].concat());
@@ -60,7 +60,7 @@ fn the_ship_near_the_ground_shows_its_rows() {
 #[test]
 fn the_ship_in_space_shows_its_engine_and_course() {
     use Element::*;
-    let warp = [Compass, Integrity, Prompt, Markers];
+    let warp = [Compass, Integrity, Prompt, Markers, Talk];
     let base = [&warp[..], &[Tracker]].concat();
     exactly(
         Context::ShipOrbit,

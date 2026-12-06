@@ -1,5 +1,6 @@
 //! Taking worn armor off, sorting the pack, putting a chosen slot down on the ground, and the
-//! deeds of the recipe catalog, kept apart so `deeds.rs` stays compact.
+//! deeds of the recipe catalog, kept apart so `deeds.rs` stays compact. A fitting of the ship is
+//! built at the workshop of the base straight into the hold of the ship landed there.
 
 use bevy::prelude::*;
 
@@ -8,10 +9,17 @@ use super::catalog_ui::filtered_recipes;
 use super::deeds::Deed;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::book::make;
-use crate::craft::build::catalog::Category;
+use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category};
 use crate::craft::build::catalog_craft::max_craftable;
+use crate::craft::build::station::Station;
+use crate::craft::chest::fit_in::{self, AWAY, WORKSHOP};
+use crate::craft::fit::Fitting;
 use crate::craft::ground::{shed_one, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
+
+/// Where the fittings a recipe makes go: the hold, the fitting and its slots, or nothing for a
+/// recipe that makes none.
+type Fit = Option<(u64, Fitting, Vec<usize>)>;
 
 impl Deed<'_> {
     /// Takes the armor worn in `slot` off into the first free slot of the pack, or says why it
@@ -61,14 +69,47 @@ impl Deed<'_> {
         } else {
             times
         };
-        self.bench.note = match make(bp, &mut self.pack, self.bench.bullet_mineral, n) {
-            Ok(msg) => msg,
+        self.bench.note = match self.fit_slots(bp, n) {
+            Ok(fit) => self.make_into(bp, n, fit),
             Err(err) => err.to_string(),
         };
         let mineral = self.bench.bullet_mineral;
         let recipes = filtered_recipes(listing, self.bench.category, &self.pack, mineral);
         let kept = recipes.iter().position(|other| other.id == bp.id);
         self.bench.recipe_idx = kept.unwrap_or(self.bench.recipe_idx);
+    }
+
+    /// Returns where the `n` fittings `bp` makes go: the hold standing at the base and its free
+    /// slots, or why they cannot be built here. Nothing for a recipe that makes no fitting.
+    fn fit_slots(&self, bp: &Blueprint, n: u16) -> Result<Fit, &'static str> {
+        let BlueprintOutput::Stack {
+            stuff: Stuff::Fitting(fitting),
+            count,
+        } = bp.output
+        else {
+            return Ok(None);
+        };
+        if self.here.station() != Some(Station::Workshop) {
+            return Err(WORKSHOP);
+        }
+        let docked = self.holds.as_deref().and_then(|holds| holds.docked);
+        let (Some(id), Some(world)) = (docked, self.chests.as_deref()) else {
+            return Err(AWAY);
+        };
+        let slots = fit_in::room_for(world, id, fitting, count.saturating_mul(n))?;
+        Ok(Some((id, fitting, slots)))
+    }
+
+    /// Makes `n` batches of `bp` from the pack and builds a fitting it makes into the slots `fit`
+    /// of its hold, and returns what the screen says.
+    fn make_into(&mut self, bp: &Blueprint, n: u16, fit: Fit) -> String {
+        let made = make(bp, &mut self.pack, self.bench.bullet_mineral, n);
+        if let (Ok(_), Some((id, fitting, slots)), Some(world)) =
+            (&made, fit, self.chests.as_deref_mut())
+        {
+            fit_in::fit(world, id, fitting, &slots);
+        }
+        made.unwrap_or_else(str::to_string)
     }
 
     /// Cycles [`Bench::bullet_mineral`] through carried minerals first, falling back to [`Mineral::ALL`].

@@ -3,6 +3,7 @@
 
 mod breaking;
 pub mod codec;
+pub mod fit_in;
 mod gather;
 pub mod hold;
 mod open;

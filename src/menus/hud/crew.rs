@@ -1,7 +1,7 @@
 //! The two seats of a ship on the prompt line: the sentences that say why the right mouse button
-//! boards or leaves nothing, that the loaded ship is too heavy to lift off, and whether the
-//! player rides as a passenger, who flies no course. The hint of the key a passenger takes the
-//! empty pilot seat with is in `prompt`, beside the hint of leaving.
+//! boards or leaves nothing, that the loaded ship is too heavy to lift off, whether the player
+//! rides as a passenger, who flies no course, and whether the pack key opens a hold. The hint of
+//! the key a passenger takes the empty pilot seat with is in `prompt`, beside the hint of leaving.
 
 #[cfg(test)]
 mod tests;
@@ -9,6 +9,7 @@ mod tests;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use crate::craft::chest::hold::Holds;
 use crate::ship::{Fleet, Hatch, ShipTelemetry};
 use crate::ui::units::mass;
 
@@ -29,6 +30,8 @@ pub(super) struct Crew<'w> {
     fleet: Option<Res<'w, Fleet>>,
     /// How much the landed ship carries over what its engines lift.
     telemetry: Option<Res<'w, ShipTelemetry>>,
+    /// Which hold is whose ship.
+    holds: Option<Res<'w, Holds>>,
 }
 
 /// Returns the sentence that the landed ship carries `over` kilograms more than its engines lift
@@ -42,6 +45,16 @@ impl Crew<'_> {
     pub(super) fn riding(&self) -> bool {
         let fleet = self.fleet.as_deref();
         fleet.is_some_and(|fleet| fleet.riding.is_some())
+    }
+
+    /// Returns true when the player is `seated` in a ship whose hold is known, which the pack key
+    /// opens: the player's own, or the friend's whose ship the player flies or rides.
+    pub(super) fn hold(&self, seated: bool) -> bool {
+        let fleet = self.fleet.as_deref();
+        let owner = fleet.and_then(|fleet| fleet.active.or(fleet.riding));
+        let you = fleet.and_then(|fleet| fleet.joined);
+        let held = self.holds.as_deref().and_then(|holds| holds.of(owner, you));
+        seated && held.is_some()
     }
 
     /// Returns the sentence of the seats for a player `seated` in the ship or not: seated, that

@@ -1,9 +1,10 @@
 //! Tests of the hold of a ship: the cargo its bays open, the fittings each mount bears, what it
-//! weighs, and the guard that undoes a move of the chest screen that would put it out of order.
+//! weighs, the guard that undoes a move of the chest screen that would put it out of order, and
+//! the fittings the workshop builds into it.
 
 use abstractions_net::chest::{ChestItem, HOLD_CARGO, PlaceableKind, PlacedProp};
 
-use super::{ChestWorld, codec, hold, ui_guard};
+use super::{ChestWorld, codec, fit_in, hold, ui_guard};
 use crate::craft::fit::Fitting;
 use crate::craft::fit::tune::{BASE_CARGO, BAY_CARGO, BAY_MASS};
 use crate::craft::matter::{Mineral, Stuff};
@@ -110,4 +111,27 @@ fn the_guard_undoes_a_move_that_breaks_the_hold() {
     });
     assert_eq!(kept, Some(true));
     assert!(world.chests.find(id).expect("the hold").slots[0].is_some());
+}
+
+/// The workshop builds a fitting into the hold: a bay on each free fixed mount, then in the cargo,
+/// and a radiator on the first free mount, a turret when the fixed ones are taken. A gesture that
+/// would put a fitting in the pack is undone.
+#[test]
+fn fittings_are_built_into_the_hold_never_the_pack() {
+    let (mut world, id) = hold_world();
+    let bays = fit_in::room_for(&world, id, Fitting::CargoBay, 5).expect("room");
+    assert_eq!(bays, [NOSE, NOSE + 1, NOSE + 2, NOSE + 3, 0]);
+    fit_in::fit(&mut world, id, Fitting::CargoBay, &bays[..4]);
+    let hold = world.chests.find(id).expect("the hold");
+    assert_eq!(hold::room(hold), BASE_CARGO + 4 * BAY_CARGO);
+    assert_eq!(fit_in::berth(hold, Fitting::Radiator), Some(DORSAL));
+    let mut pack = Pack::default();
+    pack.ensure_grid();
+    let fin = stack(Stuff::Fitting(Fitting::Radiator), 1);
+    let entry = codec::decode_to_pack(&fin, &mut pack).expect("decodes");
+    let took = ui_guard::kept(&mut world, &mut pack, Some(id), |_, pack| {
+        pack.grid[0] = Some(entry);
+    });
+    assert_eq!(took, None);
+    assert!(!fit_in::carries_fitting(&pack));
 }

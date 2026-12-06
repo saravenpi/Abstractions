@@ -3,7 +3,8 @@
 //! right mouse button uses what is aimed at, and steps out of a landed ship, and the left one held
 //! breaks, as in Minecraft.
 //! One thing gives two hints side by side, each with its own cue: a passenger of a landed ship
-//! leaves it or takes its empty pilot seat. A chest that opens names no second click to break
+//! leaves it or takes its empty pilot seat. In the cockpit the pack key opens the hold, named
+//! when the line has room for it. A chest that opens names no second click to break
 //! it: the left button breaks everything, and a click is not a key to learn.
 
 use bevy::prelude::*;
@@ -124,6 +125,23 @@ pub fn ground(down: Option<u32>) -> String {
     match down.filter(|cm| *cm >= NAMED_DEPTH) {
         Some(cm) => format!("Dig ground, {} m down", fixed(f64::from(cm) / 100.0, 1)),
         None => "Dig ground".to_string(),
+    }
+}
+
+/// What the line says the pack key does in the cockpit.
+pub const OPEN_HOLD: &str = "Open the hold";
+
+/// Adds the hint of opening the hold on `key` to `state` for a player seated in a ship with a
+/// hold: the action of the line when it has none, else beside it when that has no other action.
+pub fn with_hold(state: &mut State, key: Option<KeyCode>) {
+    let Some(key) = key else {
+        return;
+    };
+    let hint = Some((Cue::Key(key), OPEN_HOLD.to_string()));
+    match (state.act.is_none(), state.also.is_none()) {
+        (true, _) => state.act = hint,
+        (false, true) => state.also = hint,
+        (false, false) => {}
     }
 }
 

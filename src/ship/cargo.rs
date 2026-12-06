@@ -1,6 +1,7 @@
 //! The hold of the ship from the ship's side: which hold the ship in this machine has, what it
-//! weighs on the flight, a new empty hold for a ship that has none in a world played alone, and
-//! the pack key that opens it from the cockpit.
+//! weighs on the flight, whether it stands at the home base for the workshop to build fittings
+//! into, a new empty hold for a ship that has none in a world played alone, and the pack key that
+//! opens it from the cockpit.
 
 use std::time::Duration;
 
@@ -12,14 +13,16 @@ use super::ShipSet;
 use super::board::Fleet;
 use super::body::Ship;
 use super::save::saved;
-use super::tune::SHIP_MASS;
+use super::tune::{DOCK_REACH, SHIP_MASS};
 use super::view::seated;
 use crate::audio::AudioCue;
 use crate::craft::chest::hold::{self, Holds};
 use crate::craft::chest::{ChestScreen, ChestWorld, OpenChest};
+use crate::home::Base;
 use crate::saves::ActiveWorld;
 use crate::screens::{in_control, playing};
 use crate::settings::{Persistent, Settings};
+use crate::space::Frame;
 use crate::universe::BodyId;
 
 /// Seconds between two weighings of the ship when nothing said its hold changed.
@@ -32,12 +35,24 @@ pub fn current(holds: &Holds, fleet: Option<&Fleet>) -> Option<u64> {
     holds.of(owner, fleet.and_then(|fleet| fleet.joined))
 }
 
-/// Puts on the ship the mass of the hull with its crew, its fittings and its cargo.
+/// Returns true when `ship` stands landed at `base`.
+fn at_base(ship: &Ship, base: Option<&Base>) -> bool {
+    let on =
+        |base: &Base| ship.frame == Frame::Surface(base.body) && base.covers(ship.pos, DOCK_REACH);
+    ship.landed && base.is_some_and(on)
+}
+
+/// Puts on the ship the mass of the hull with its crew, its fittings and its cargo, and notes its
+/// hold as the one at the base while it stands landed there.
 fn weigh(
-    (world, holds, fleet): (Res<ChestWorld>, Res<Holds>, Option<Res<Fleet>>),
-    mut ship: Single<&mut Ship>,
+    (world, mut holds, fleet): (Res<ChestWorld>, ResMut<Holds>, Option<Res<Fleet>>),
+    (mut ship, base): (Single<&mut Ship>, Option<Res<Base>>),
 ) {
     let id = current(&holds, fleet.as_deref());
+    let docked = id.filter(|_| at_base(&ship, base.as_deref()));
+    if holds.docked != docked {
+        holds.docked = docked;
+    }
     let aboard = id
         .and_then(|id| world.chests.find(id))
         .map_or(0.0, hold::mass);

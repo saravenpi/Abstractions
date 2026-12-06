@@ -1,18 +1,21 @@
 //! Taking worn armor off, sorting the pack, putting a chosen slot down on the ground, and the
 //! deeds of the recipe catalog, kept apart so `deeds.rs` stays compact. A fitting of the ship is
-//! built at the workshop of the base straight into the hold of the ship landed there.
+//! built at the workshop of the base straight into the hold of the ship landed there, from the ore
+//! that hold carries.
 
 use bevy::prelude::*;
 
 use super::catalog_panel::chosen;
 use super::catalog_ui::filtered_recipes;
 use super::deeds::Deed;
+use super::paint::cargo_of;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::build::book::make;
 use crate::craft::build::catalog::{Blueprint, BlueprintOutput, Category};
 use crate::craft::build::catalog_craft::max_craftable;
 use crate::craft::build::station::Station;
 use crate::craft::chest::fit_in::{self, AWAY, WORKSHOP};
+use crate::craft::chest::stock;
 use crate::craft::fit::Fitting;
 use crate::craft::ground::{shed_one, shed_slot};
 use crate::craft::matter::{Mineral, Stuff};
@@ -64,8 +67,10 @@ impl Deed<'_> {
             self.bench.note = "No recipe selected.".to_string();
             return;
         };
+        let cargo = cargo_of(self.holds.as_deref(), self.chests.as_deref(), &self.pack);
+        let stock = [&*self.pack, &cargo][usize::from(stock::fitting(bp))];
         let n = if times == 0 {
-            max_craftable(bp, &self.pack, self.bench.bullet_mineral).max(1)
+            max_craftable(bp, stock, self.bench.bullet_mineral).max(1)
         } else {
             times
         };
@@ -100,16 +105,23 @@ impl Deed<'_> {
         Ok(Some((id, fitting, slots)))
     }
 
-    /// Makes `n` batches of `bp` from the pack and builds a fitting it makes into the slots `fit`
-    /// of its hold, and returns what the screen says.
+    /// Makes `n` batches of `bp` from the pack, or a fitting from the ore of its hold into the
+    /// slots `fit` of that hold, and returns what the screen says: what the hold lacks, if it does.
     fn make_into(&mut self, bp: &Blueprint, n: u16, fit: Fit) -> String {
-        let made = make(bp, &mut self.pack, self.bench.bullet_mineral, n);
-        if let (Ok(_), Some((id, fitting, slots)), Some(world)) =
-            (&made, fit, self.chests.as_deref_mut())
-        {
-            fit_in::fit(world, id, fitting, &slots);
+        let (Some((id, fitting, slots)), Some(world)) = (fit, self.chests.as_deref_mut()) else {
+            let made = make(bp, &mut self.pack, self.bench.bullet_mineral, n);
+            return made.unwrap_or_else(str::to_string);
+        };
+        let cargo = stock::cargo(world, id).unwrap_or_default();
+        if let Some(words) = stock::lacking(&cargo, bp, n) {
+            return words;
         }
-        made.unwrap_or_else(str::to_string)
+        stock::draw(world, id, bp, n);
+        fit_in::fit(world, id, fitting, &slots);
+        match self.pack.book.made_now(bp.id) {
+            true => format!("First {}. {}", bp.name, bp.summary),
+            false => format!("Built {n} {}.", bp.name),
+        }
     }
 
     /// Cycles [`Bench::bullet_mineral`] through carried minerals first, falling back to [`Mineral::ALL`].

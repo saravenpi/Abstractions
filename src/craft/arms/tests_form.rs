@@ -3,8 +3,8 @@
 
 use super::{FORMS, HEADS, Tier};
 use crate::craft::build::{Figure, Intent, Place, blow, lives, mass, swing};
-use crate::craft::gun::KINDS;
 use crate::craft::gun::tune::FLIGHT;
+use crate::craft::gun::{Gun, KINDS};
 use crate::craft::matter::Mineral;
 
 /// Least blows the head socket, the counterweight socket and the shaft of a catalogue weapon last.
@@ -75,7 +75,8 @@ fn gun_stats_are_in_range() {
         let gun = kind.stats();
         assert!(gun.damage > 0.0, "{kind:?}");
         assert!(gun.speed * FLIGHT >= 50.0, "{kind:?}");
-        assert!((0.5..6.0).contains(&gun.base_mass), "{kind:?}");
+        let mass = Gun::new(0, kind, Mineral::Ironstone).mass();
+        assert!((0.5..6.0).contains(&mass), "{kind:?} {mass}");
         assert!(gun.capacity >= 1 && gun.reload > 0.0 && gun.cadence > 0.0);
         assert!(gun.pellets >= 1 && gun.burst >= 1, "{kind:?}");
     }

@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::Material;
+use super::tune::LOG_VOLUME;
+use super::{Material, Stuff};
+use crate::craft::build::made_mass;
 use crate::world::rocks::Mineral;
 
 /// Wood and carbonized derivatives harvested from breaking trees and crafted at the bench.
@@ -29,13 +31,13 @@ impl WoodKind {
         }
     }
 
-    /// Physical mass in kilograms per discrete unit item.
+    /// Physical mass in kilograms per discrete unit item: a log as chopped, [`LOG_VOLUME`] of wood,
+    /// and what is sawn or charred from logs as its recipe makes it, see
+    /// [`crate::craft::build::made_mass`].
     pub fn unit_mass(self) -> f32 {
         match self {
-            WoodKind::Log => 0.40,
-            WoodKind::Plank => 0.15,
-            WoodKind::Stick => 0.06,
-            WoodKind::Charcoal => 0.12,
+            WoodKind::Log => LOG_VOLUME * self.material().density,
+            made => made_mass(&Stuff::Wood(made)),
         }
     }
 
@@ -83,9 +85,9 @@ impl ChargeKind {
         }
     }
 
-    /// Physical mass in kilograms per powder charge.
+    /// Physical mass in kilograms per powder charge: its charcoal and ore less the milling dust.
     pub fn unit_mass(self) -> f32 {
-        0.08
+        made_mass(&Stuff::Charge(self))
     }
 
     /// Physical properties placeholder for stack display.
@@ -122,13 +124,9 @@ impl PlaceableKind {
         }
     }
 
-    /// Physical mass in kilograms per item.
+    /// Physical mass in kilograms per item: its boards, sticks and metal less the offcuts.
     pub fn unit_mass(self) -> f32 {
-        match self {
-            PlaceableKind::Chest => 2.0,
-            PlaceableKind::Torch => 0.25,
-            PlaceableKind::Workbench => 3.0,
-        }
+        made_mass(&Stuff::Placeable(self))
     }
 
     /// Structural material properties for ground drop physics and collision bounds.
@@ -137,7 +135,8 @@ impl PlaceableKind {
     }
 }
 
-/// Mass in kilograms of one crafted bullet cast from `mineral`.
+/// Mass in kilograms of one crafted bullet cast from `mineral`: its share of the ore and powder of
+/// a batch, less the sprue.
 pub fn bullet_mass(mineral: Mineral) -> f32 {
-    (0.02 + mineral.material().density / 1000.0 * 0.004).clamp(0.02, 0.06)
+    made_mass(&Stuff::Bullet(mineral))
 }

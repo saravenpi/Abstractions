@@ -18,6 +18,7 @@ use crate::craft::build::catalog_craft::{ingredient_have, ingredient_sample, max
 use crate::craft::build::catalog_ore::made_of;
 use crate::craft::build::hint::hint;
 use crate::craft::build::station::Station;
+use crate::craft::chest::stock;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::{Pack, called};
 use crate::ui::{
@@ -164,11 +165,12 @@ pub fn recipe_head(
 pub fn recipe_needs(
     parent: &mut ChildSpawnerCommands,
     (pack, bench, station): (&Pack, &Bench, Option<Station>),
-    record: Option<&PlanetRecord>,
+    (cargo, record): (&Pack, Option<&PlanetRecord>),
 ) {
     let Some(bp) = chosen(pack, bench, station) else {
         return;
     };
+    let pack = [pack, cargo][usize::from(stock::fitting(bp))];
     let mineral = bench.bullet_mineral;
     let made = made_of(bp, pack, mineral);
     let column = Node {
@@ -180,6 +182,7 @@ pub fn recipe_needs(
     };
     parent.spawn(column).with_children(|col| {
         let (icon, tone, words) = standing(bp, (pack, mineral));
+        let words = stock::from_hold(bp, pack).unwrap_or(words);
         col.spawn(notice_row(icon, text(words, Role::Small, tone)));
         if takes_ore(bp) {
             col.spawn(ore_button(made));
@@ -196,7 +199,7 @@ pub fn recipe_needs(
 /// does not cover is dimmed.
 pub fn catalog_deeds(
     parent: &mut ChildSpawnerCommands,
-    pack: &Pack,
+    (pack, cargo): (&Pack, &Pack),
     (bench, station): (&Bench, Option<Station>),
 ) {
     if !bench.note.is_empty() {
@@ -206,7 +209,8 @@ pub fn catalog_deeds(
     let Some(bp) = chosen(pack, bench, station) else {
         return;
     };
-    let most = max_craftable(bp, pack, bench.bullet_mineral);
+    let stock = [pack, cargo][usize::from(stock::fitting(bp))];
+    let most = max_craftable(bp, stock, bench.bullet_mineral);
     let row = Node {
         width: percent(100),
         align_items: AlignItems::Center,

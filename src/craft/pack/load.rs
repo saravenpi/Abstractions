@@ -12,7 +12,7 @@ impl Pack {
     pub fn mass(&self) -> f32 {
         let tools: f32 = self.items.iter().map(Item::mass).sum();
         let guns: f32 = self.guns.iter().map(Gun::mass).sum();
-        let armors: f32 = self.armors.iter().map(|a| a.slot.mass_kg()).sum();
+        let armors: f32 = self.armors.iter().map(|a| a.mass()).sum();
         let worn = armors + self.backpack.map_or(0.0, Bag::unit_mass);
         tools + guns + worn + self.stacks.iter().map(|s| s.mass).sum::<f32>()
     }

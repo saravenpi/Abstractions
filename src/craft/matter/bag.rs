@@ -2,7 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Class, Material};
+use super::{Class, Material, Stuff};
+use crate::craft::build::made_mass;
 
 /// A backpack, by size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -36,13 +37,10 @@ impl Bag {
         }
     }
 
-    /// Returns the mass of the empty backpack, in kilograms.
+    /// Returns the mass of the empty backpack, in kilograms: the hide and the frame it is made
+    /// of, less what the cutting trims, see [`crate::craft::build::made_mass`].
     pub fn unit_mass(self) -> f32 {
-        match self {
-            Bag::Satchel => 0.6,
-            Bag::Rucksack => 1.0,
-            Bag::Expedition => 1.5,
-        }
+        made_mass(&Stuff::Backpack(self))
     }
 
     /// Returns the numbers of the hide it is sewn from.

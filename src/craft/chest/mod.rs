@@ -14,6 +14,7 @@ mod save;
 mod show;
 mod stack;
 mod station;
+pub mod stock;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

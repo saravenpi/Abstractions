@@ -38,3 +38,7 @@ pub const GLOWCAP: super::Material = super::Material {
     hardness: 0.5,
     conductivity: 0.3,
 };
+
+/// Volume of one chopped log in cubic metres: two thirds of a litre, a split billet that weighs
+/// 0.4 kg at the 600 kg per cubic metre of green softwood.
+pub const LOG_VOLUME: f32 = 6.7e-4;

@@ -52,7 +52,8 @@ fn a_broken_chest_goes_into_the_pack_with_its_content() {
     let holds = |at: usize, what: Stuff| matches!(pack.grid[at], Some(SlotEntry::Stack { stuff, .. }) if stuff == what);
     assert!(holds(0, charcoal) && holds(1, chest));
     assert!(shed.0.is_empty() && world.broken.is_empty());
-    assert!((pack.mass() - (2.0 + 5.0 * charcoal.unit_mass())).abs() < 1e-4);
+    let whole = chest.unit_mass() + 5.0 * charcoal.unit_mass();
+    assert!((pack.mass() - whole).abs() < 1e-4);
     assert!(spill(&mut world, &mut pack, &mut shed, CARRY).is_none());
     assert_eq!(pack.count_of(&chest), 1);
 }

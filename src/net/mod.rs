@@ -37,6 +37,7 @@ mod state;
 #[cfg(test)]
 mod tests;
 mod trees;
+mod voice;
 
 pub use clock::{NetStats, SessionClock};
 pub use hunt::{Echoes, hooks};
@@ -54,6 +55,7 @@ pub use messages::{
 pub use paths::NetDir;
 pub use state::Remote;
 pub(crate) use state::Remotes;
+pub use voice::Talking;
 
 use bevy::prelude::*;
 

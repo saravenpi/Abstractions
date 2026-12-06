@@ -131,4 +131,5 @@ pub fn plugin(app: &mut App) {
     super::door::plugin(app);
     super::friends::plugin(app);
     super::crew::plugin(app);
+    super::voice::plugin(app);
 }

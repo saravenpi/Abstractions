@@ -12,6 +12,7 @@
 
 mod air;
 pub(super) mod ear;
+mod head;
 pub(super) mod house;
 pub(super) mod iso;
 pub(super) mod listen;
@@ -35,9 +36,12 @@ mod tests_house;
 mod tests_room;
 #[cfg(test)]
 mod tests_spot;
+#[cfg(test)]
+mod tests_turn;
 
 pub use air::{Absorb, Air};
-pub use ear::{Ear, around};
+pub use ear::Ear;
+pub use head::Head;
 pub use listen::{Ground, Listener, hidden};
 pub use room::Room;
 pub use rooms::{Place, Rooms};

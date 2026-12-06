@@ -37,6 +37,8 @@ pub(super) use plan::{Plan, plan};
 #[cfg(test)]
 pub(super) use shape::Source;
 
+use bevy::math::Quat;
+
 use super::call::Call;
 use super::dsp::rand::Rand;
 use super::spatial::Spot;
@@ -123,6 +125,13 @@ impl Throats {
         self.voices[i].take(plan, spot, seed);
         self.who[i] = (call.voice.print, urgent(call.cry));
         self.loud[i] = loud;
+    }
+
+    /// Turns every call with the head, whose turn is `head` now, for a sample `rate`.
+    pub fn turn(&mut self, head: Quat, rate: f32) {
+        for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
+            voice.ear.turn(head, rate);
+        }
     }
 
     /// Returns true while any animal calls.

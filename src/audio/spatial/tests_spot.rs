@@ -86,7 +86,7 @@ fn a_vacuum_carries_only_what_the_body_touches() {
     let own = spot(&ear, Origin::Held(feet, STEP.0, STEP.1), Between::default());
     assert!(far.air == 0.0 && far.body == 0.0 && !far.heard());
     assert!(own.air == 0.0 && own.body == STEP.1 && own.heard());
-    assert_eq!((own.delay, own.gap), (0.0, 0.0));
+    assert_eq!((own.delay, own.sound), (0.0, f32::INFINITY));
 }
 
 /// Under water sound is faster and far quieter from above, and a flat sound is flat everywhere.

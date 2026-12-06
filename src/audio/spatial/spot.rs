@@ -11,7 +11,6 @@
 use bevy::prelude::*;
 
 use super::air::{Absorb, Air};
-use super::ear::around;
 use super::house::through;
 use super::listen::Listener;
 use super::tune::{
@@ -68,15 +67,20 @@ pub struct Spot {
     pub delay: f32,
     /// Corner in hertz of the low-pass of the way.
     pub corner: f32,
-    /// Seconds the far ear hears it after the near one.
-    pub gap: f32,
+    /// Speed of sound at the ears in metres per second, which sets how much later the far ear hears
+    /// it: infinite where no gap is heard.
+    pub sound: f32,
     /// Share of it the room around the ears sends back as reflections: the cabin around ears in the
-    /// seat, the hall around ears in the habitat.
+    /// seat, the hall around ears in the habitat, the open air or the cave around ears outside.
     pub room: f32,
+    /// Direction of the source from the ears in render space, as long as the share of the bearing
+    /// the ears keep: the ears turn it with the head while it plays. Zero for a sound of no place
+    /// and for one the body holds.
+    pub dir: Vec3,
 }
 
-/// Number of fields of a [`Spot`].
-pub const SPOT: usize = 8;
+/// Number of fields of a [`Spot`] as it crosses to the audio thread.
+pub const SPOT: usize = 11;
 
 impl Spot {
     /// A sound from nowhere in the world: both ears alike, at its level, at once.
@@ -87,8 +91,9 @@ impl Spot {
         front: 1.0,
         delay: 0.0,
         corner: f32::INFINITY,
-        gap: 0.0,
+        sound: f32::INFINITY,
         room: 0.0,
+        dir: Vec3::ZERO,
     };
 
     /// Returns true when the sound arrives over the floor of hearing.
@@ -105,13 +110,18 @@ impl Spot {
             self.front,
             self.delay,
             self.corner,
-            self.gap,
+            self.sound,
             self.room,
+            self.dir.x,
+            self.dir.y,
+            self.dir.z,
         ]
     }
 
     /// Returns the spot whose fields [`Spot::to_array`] gave.
-    pub fn from_array([air, body, side, front, delay, corner, gap, room]: [f32; SPOT]) -> Self {
+    pub fn from_array(
+        [air, body, side, front, delay, corner, sound, room, x, y, z]: [f32; SPOT],
+    ) -> Self {
         Self {
             air,
             body,
@@ -119,8 +129,9 @@ impl Spot {
             front,
             delay,
             corner,
-            gap,
+            sound,
             room,
+            dir: Vec3::new(x, y, z),
         }
     }
 }
@@ -215,18 +226,19 @@ pub fn spot(ear: &Listener, from: Origin, between: Between) -> Spot {
         ear.air
     };
     let way = Way::of(&air, (ear.wet, between.wet));
-    let toward = ear.turn.inverse() * to.normalize_or_zero();
-    let side = toward.x * way.width;
+    let dir = to.normalize_or_zero() * way.width;
+    let toward = ear.turn.inverse() * dir;
     let (lose, dull) = walls(between, ear.cabin, metres);
     let (pass, shut, room) = through(ear.walls.as_ref(), ear.at, at);
     Spot {
         air: way.level(metres, reach) * lose * pass,
         body,
-        side,
-        front: -toward.z,
+        side: toward.x,
+        front: -toward.z / way.width,
         delay: if late { metres / way.sound } else { 0.0 },
         corner: way.corner(metres).min(dull).min(shut),
-        gap: around(side, way.ear),
+        sound: way.ear,
         room: f32::from(u8::from(ear.cabin)).max(room),
+        dir: if body > 0.0 { Vec3::ZERO } else { dir },
     }
 }

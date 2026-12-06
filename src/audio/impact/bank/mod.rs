@@ -12,6 +12,8 @@ mod wait;
 #[cfg(test)]
 mod tests;
 
+use bevy::math::Quat;
+
 use super::kind::Kind;
 use super::layers::layers;
 use super::strike::Strike;
@@ -97,6 +99,14 @@ impl Bank {
                 wait.wait -= since;
                 self.waiting[i] = self.settle(wait, &mut spare);
             }
+        }
+    }
+
+    /// Turns every blow that plays with the head, whose turn is `head` now.
+    pub fn turn(&mut self, head: Quat) {
+        let rate = self.rate;
+        for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
+            voice.ear.turn(head, rate);
         }
     }
 

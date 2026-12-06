@@ -15,36 +15,18 @@ mod sweep;
 pub(super) mod tune;
 mod voice;
 
-use tune::{
-    FEET, FORCE_REF, GROWTH, LOAD_REF, MASS_REF, PUSH_MAX, ROLL_STRAY, SCRAPE, STRAY, TICK, WADE,
-};
+use bevy::math::Quat;
+use material::effort;
+use tune::{FEET, LOAD_REF, MASS_REF, ROLL_STRAY, STRAY, TICK};
 use voice::{Shape, Tread};
 
-use super::cue::{AudioCue, StepSurface};
+use super::cue::AudioCue;
 use super::dsp::rand::Rand;
 use super::spatial::Spot;
 use super::step::{Contact, Step};
 
 /// Footfalls that can sound at once. One more takes the voice nearest its end.
 const VOICES: usize = 8;
-
-/// Returns the strike push and grain peak of `step` at random `level`.
-fn effort(step: &Step, level: f32) -> (f32, f32) {
-    if step.contact == Contact::Skid {
-        let skid = (step.force / SCRAPE.3).clamp(0.0, 1.0).sqrt() * level;
-        let body = material::ground(step).thud.2 / 0.137;
-        return (SCRAPE.2 * body * skid, SCRAPE.1 * skid);
-    }
-    let force = (step.force.max(0.0) / FORCE_REF).powf(GROWTH);
-    let wade = match step.surface {
-        StepSurface::Water => (step.depth / WADE.0).clamp(WADE.1, WADE.2),
-        _ => 1.0,
-    };
-    (
-        (force * level * wade).min(PUSH_MAX),
-        force.sqrt() * level * wade,
-    )
-}
 
 /// The pool of footfall voices.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -125,6 +107,15 @@ impl Treads {
     pub fn hear(&mut self, cue: AudioCue, spot: &Spot) {
         if let AudioCue::Footstep(step) = cue {
             self.play(&step, spot);
+        }
+    }
+
+    /// Turns every footfall of someone else with the head, whose turn is `head` now: the
+    /// listener's own feet move with the body and stay put.
+    pub fn turn(&mut self, head: Quat) {
+        let rate = self.rate;
+        for voice in self.voices.iter_mut().filter(|voice| voice.left() > 0) {
+            voice.ear.turn(head, rate);
         }
     }
 

@@ -20,6 +20,10 @@ pub const SHADOW_HZ: f32 = 1800.0;
 /// behind loses: 4.4 dB, the cue that tells ahead from behind.
 pub const REAR: (f32, f32) = (3000.0, 0.4);
 
+/// Seconds the gains and the gap of a playing sound take to cover 63 percent of a turn of the
+/// head: the mixer turns them once a block, and this glide keeps a quick turn from stepping them.
+pub const TURN: f32 = 0.01;
+
 /// Samples the line to the far ear holds: more than the widest gap in the slowest gas.
 pub const GAP: usize = 64;
 

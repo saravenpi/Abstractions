@@ -43,13 +43,13 @@ pub const NORMAL_TEXELS: f32 = 1.8;
 /// Share of a cascade that overlaps the next, so the cascades blend. A share of 1.
 pub const OVERLAP: f32 = 0.2;
 
-/// Illuminance in lux of the moon below which it casts no shadow: a sixth of a full moon, about
-/// what the night ambient light already gives, so a shadow would not read.
-pub const MOON_SHADOW_LUX: f32 = 60.0;
+/// Illuminance in lux of the moon below which it casts no shadow: a sixth of a full moon, four times
+/// what the stars and the airglow of a moonless night give, under which a shadow would not read.
+pub const MOON_SHADOW_LUX: f32 = crate::render::Palette::MOON_LUX / 6.0;
 
-/// Illuminance in lux below which the light of a lamp is lost in the ambient light of the night,
-/// about a sixtieth of it (a moonless night is about 130 lux), and where its range ends: an 850 lm lamp
-/// reaches 3.5 m by it under the inverse square law. Unit: lux.
+/// Illuminance in lux where the range of a lamp ends: an 850 lm lamp reaches 3.5 m by it under the
+/// inverse square law. A moonless night gives 2 lux, so the pool of a lamp ends a little brighter
+/// than the night around it. Unit: lux.
 pub const LOCAL_FLOOR_LUX: f32 = 5.5;
 
 /// Steps per octave the size of a shadow cascade is rounded up to, so a field of view that

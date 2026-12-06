@@ -129,16 +129,17 @@ fn moonlight_follows_real_moons() {
     assert_eq!(moonlit(palette, &Moonlight(None)).moon_lux, 0.0);
 }
 
-/// A night without a moon is lit by the stars alone: no moon light, and the stars add to the bare
-/// night under a hundredth of what a full moon gives, as on the Earth. A full moon leaves no room
+/// A night without a moon is lit by the stars alone: no moon light, and the stars with the airglow
+/// give a twenty-fifth of what a full moon gives, as on the Earth under a dim full moon. A full moon leaves no room
 /// for the stars, a thin one lets them fill in, and the day is left bit for bit.
 #[test]
 fn a_moonless_night_is_lit_by_the_stars() {
     let (night, noon) = (Palette::at(0.75), Palette::at(0.25));
     let dark = moonlit(night, &Moonlight(None));
     let starlit = Palette::NIGHT_AMBIENT + STARLIGHT;
-    assert!((dark.ambient_brightness - starlit).abs() < 0.5 && dark.moon_lux == 0.0);
-    assert!(STARLIGHT > 0.0 && STARLIGHT * std::f32::consts::PI < Palette::MOON_LUX / 100.0);
+    assert!((dark.ambient_brightness - starlit).abs() < 0.05 && dark.moon_lux == 0.0);
+    let moonless = starlit * std::f32::consts::PI;
+    assert!(STARLIGHT > 0.0 && (moonless - Palette::MOON_LUX / 25.0).abs() < 1.0e-3);
     assert_eq!((dark.zenith, dark.ambient), (night.zenith, night.ambient));
     assert_eq!(moonlit(noon, &Moonlight(None)), noon);
     let glow = |share: f32| Glow {

@@ -2,12 +2,13 @@
 //!
 //! The sun and the moon are in lux and the ambient light in cd/m2, so the camera has an EV100.
 //! A fixed EV100 cannot hold a day and a night. This one is metered from the very light the
-//! ground shader works with, the place block, and moves slowly toward it, the way an eye adapts,
-//! within limits so the night stays dark but readable. Bevy's own `AutoExposure` meters the
-//! rendered image with a histogram instead, and the sky, the fog and the clouds are unlit
-//! colours it would not scale: here their colours are lifted by the same gain, so every part of
-//! the picture moves together. Under rock the camera opens further for the dark, see [`rock`];
-//! the unlit sky colours keep the gain of the open sky, since no sky is seen there.
+//! ground shader works with, the place block, and moves slowly toward it, the way an eye adapts:
+//! a third of each stop through dusk, then every stop of the night down to the limit of the eye.
+//! Bevy's own `AutoExposure` meters the rendered image with a histogram instead, and the sky, the
+//! fog and the clouds are unlit colours it would not scale: here their colours are lifted by the
+//! same gain up to the dusk, past which they keep it, so the painted night sky stays a night sky.
+//! Under rock the camera opens further for the dark, see [`rock`]; the unlit sky colours keep the
+//! gain of the open sky, since no sky is seen there.
 
 pub mod balance;
 mod field;
@@ -34,7 +35,9 @@ use bevy::prelude::*;
 
 use self::balance::Balanced;
 use self::rock::sheltered;
-use self::tune::{BRIGHTEN_LIMIT, DARKEN_LIMIT, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK};
+use self::tune::{
+    DARKEN_LIMIT, DARKEST_EV, DUSK_OPEN, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK,
+};
 use super::GameCamera;
 use super::daylight::{PlaceLight, PlaceUniform};
 use super::palette::Palette;
@@ -58,10 +61,11 @@ impl Default for Metered {
 }
 
 impl Metered {
-    /// Returns how many times brighter than the reference exposure the picture is: 1 at the
-    /// reference, 2 one stop brighter.
+    /// Returns how many times brighter than the reference exposure the unlit colours are drawn: 1 at
+    /// the reference, 2 one stop brighter, and no more than [`DUSK_OPEN`] stops, the gain the painted
+    /// sky, fog and clouds were tuned at.
     pub fn gain(&self) -> f32 {
-        (Exposure::EV100_BLENDER - self.ev).exp2()
+        (Exposure::EV100_BLENDER - self.ev).min(DUSK_OPEN).exp2()
     }
 }
 
@@ -75,14 +79,14 @@ pub fn scene_lux(place: &PlaceUniform, moon_lux: f32) -> f32 {
 }
 
 /// Returns the EV100 that meters `lux`: the reference at [`REFERENCE_LUX`], [`FOLLOW`] stops
-/// of exposure per stop of light, within [`BRIGHTEN_LIMIT`] and [`DARKEN_LIMIT`] of the reference.
+/// of exposure per stop of light down to [`DUSK_OPEN`] stops brighter, then one stop per stop, as
+/// an eye opens for the night, from [`DARKEST_EV`] to [`DARKEN_LIMIT`] over the reference.
 pub fn target_ev(lux: f32) -> f32 {
     let stops = (lux.max(1.0) / REFERENCE_LUX).log2();
-    let ev = Exposure::EV100_BLENDER + FOLLOW * stops;
-    ev.clamp(
-        Exposure::EV100_BLENDER - BRIGHTEN_LIMIT,
-        Exposure::EV100_BLENDER + DARKEN_LIMIT,
-    )
+    let dusk = (FOLLOW * stops).max(-DUSK_OPEN);
+    let night = (stops + DUSK_OPEN / FOLLOW).min(0.0);
+    let ev = Exposure::EV100_BLENDER + dusk + night;
+    ev.clamp(DARKEST_EV, Exposure::EV100_BLENDER + DARKEN_LIMIT)
 }
 
 /// Returns `ev` moved toward `target` over `dt` seconds: quickly toward a darker exposure,

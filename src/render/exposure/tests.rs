@@ -1,12 +1,17 @@
 //! Tests of the metered exposure: it rises as the light falls, stays within its limits, eases
 //! at the speeds of an eye, and lifts the unlit colours by the gain the lit things get.
 
+use std::f32::consts::{PI, TAU};
+
 use bevy::camera::Exposure;
 use bevy::prelude::*;
 
-use super::tune::{BRIGHTEN_LIMIT, DARKEN_LIMIT, REFERENCE_LUX};
+use super::field::shown;
+use super::tune::{DARKEN_LIMIT, DARKEST_EV, DUSK_OPEN, FOLLOW, REFERENCE_LUX};
 use super::{Metered, eased, lifted, scene_lux, target_ev};
 use crate::render::PlaceUniform;
+use crate::render::moonlight::STARLIGHT;
+use crate::render::palette::Palette;
 
 /// A full day meters the reference, and every fall of the light opens the camera further, down to
 /// its limit, which a moonless night reaches no further than.
@@ -18,7 +23,7 @@ fn the_exposure_rises_as_the_light_falls_within_limits() {
     let evs = lux.map(target_ev);
     assert!(evs.windows(2).all(|pair| pair[1] <= pair[0]));
     assert!(evs[1] < evs[0] && evs[2] < evs[1] && evs[3] < evs[2]);
-    assert!((evs[6] - (reference - BRIGHTEN_LIMIT)).abs() < 1.0e-5);
+    assert_eq!(evs[6], DARKEST_EV);
     assert!((target_ev(1.0e9) - (reference + DARKEN_LIMIT)).abs() < 1.0e-5);
 }
 
@@ -63,4 +68,31 @@ fn the_gain_lifts_unlit_colours_with_the_lit_ones() {
     let linear = |v: Vec3| Color::srgb(v.x, v.y, v.z).to_linear().red;
     assert!((linear(up) / linear(dark) - 2.0).abs() < 0.02);
     assert_eq!(lifted(Vec3::new(0.9, 0.9, 0.9), 50.0), Vec3::ONE);
+}
+
+/// Through dusk the eye follows a third of each stop, as tuned; past it every stop of the night, down
+/// to its limit, which the moonlit night already reaches. The painted sky keeps the gain of the dusk.
+#[test]
+fn the_night_opens_the_eye_stop_for_stop_to_its_limit() {
+    let reference = Exposure::EV100_BLENDER;
+    let dusk = target_ev(4_000.0) - reference;
+    assert!((dusk - FOLLOW * (4_000.0 / REFERENCE_LUX).log2()).abs() < 1.0e-5);
+    assert!((target_ev(1_000.0) - target_ev(500.0) - 1.0).abs() < 1.0e-4);
+    let moonlit = Palette::MOON_LUX + PI * Palette::NIGHT_AMBIENT;
+    assert_eq!(target_ev(moonlit), DARKEST_EV);
+    let open = Metered { ev: DARKEST_EV };
+    assert!((open.gain() - DUSK_OPEN.exp2()).abs() < 1.0e-5);
+}
+
+/// A moonless night reads dark but not black, a twenty-fifth of a moonlit one, and a 300 lumen beam
+/// of 30 degrees outshines a full moon on the ground 5 m away.
+#[test]
+fn a_moonless_night_is_dark_and_a_flashlight_reads() {
+    let moonless = PI * (Palette::NIGHT_AMBIENT + STARLIGHT);
+    let seen = shown(moonless, target_ev(moonless));
+    assert!(seen > 1.0e-3 && seen < 1.0e-2, "{seen}");
+    let moonlit = Palette::MOON_LUX + PI * Palette::NIGHT_AMBIENT;
+    assert!((moonlit / moonless - 25.0).abs() < 1.0);
+    let candela = 300.0 / (TAU * (1.0 - 15f32.to_radians().cos()));
+    assert!(candela / 25.0 > moonlit, "{candela}");
 }

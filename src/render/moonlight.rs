@@ -7,16 +7,16 @@ use super::moons::{Glow, moonlight};
 use super::palette::Palette;
 use super::vantage::Scene;
 
-/// Illuminance in lux of a clear moonless night on the Earth, starlight with airglow, and of a
-/// full moon high on a clear night (https://en.wikipedia.org/wiki/Lux).
-const NIGHT_LUX: (f32, f32) = (0.002, 0.25);
+/// Illuminance in lux of a clear moonless night on the Earth, starlight with airglow, and of a dim
+/// full moon on a clear night, the low end of its 0.05 to 0.3 lux (https://en.wikipedia.org/wiki/Lux).
+const NIGHT_LUX: (f32, f32) = (0.002, 0.05);
 
-/// Ambient brightness the stars add on a night no moon lights, on top of
-/// [`Palette::NIGHT_AMBIENT`]: the stars give the ground the share of a full moon they give on the
-/// Earth, a hundred and twenty-fifth, of the game's full moon [`Palette::MOON_LUX`], as an ambient
-/// brightness, which level ground takes pi times. About 0.9: a moonless night is darker than a
-/// moonlit one, where the 60 it was made it brighter in the shade than under a full moon.
-pub const STARLIGHT: f32 = Palette::MOON_LUX * NIGHT_LUX.0 / NIGHT_LUX.1 / std::f32::consts::PI;
+/// Ambient brightness the stars add on a night no moon lights, on top of the airglow of
+/// [`Palette::NIGHT_AMBIENT`]: together they give the ground the share of a full moon a moonless night
+/// gives on the Earth, a twenty-fifth of the game's full moon [`Palette::MOON_LUX`], 2 lux, as an
+/// ambient brightness, which level ground takes pi times. About 0.32.
+pub const STARLIGHT: f32 =
+    Palette::MOON_LUX * NIGHT_LUX.0 / NIGHT_LUX.1 / std::f32::consts::PI - Palette::NIGHT_AMBIENT;
 
 /// The real body that lights the night of the camera, or nothing on a planet without moons.
 #[derive(Resource, Debug, Default, Clone, Copy, PartialEq)]

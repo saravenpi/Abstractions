@@ -17,7 +17,8 @@ use super::work::start_work;
 use crate::world::Terrain;
 use crate::world::mesh::Lod;
 
-/// Most terrain meshes and ground covers rebuilt at the same time.
+/// Most terrain meshes and ground covers rebuilt at the same time. A blend takes no room, so the
+/// chunks easing to a new grid after a hard turn do not hold back the rebuilds a merge waits on.
 const MAX_REMESH: usize = 4;
 
 /// Detail state of one loaded chunk.
@@ -68,7 +69,12 @@ impl Detail {
     /// Returns true while a task rebuilds the terrain or the ground cover of the chunk, or its
     /// terrain is on its way between two levels.
     pub(super) fn busy(&self) -> bool {
-        self.remesh.is_some() || self.turf.building() || self.blend.is_some()
+        self.building() || self.blend.is_some()
+    }
+
+    /// Returns whether a rebuild of its terrain mesh or of its ground cover is running.
+    fn building(&self) -> bool {
+        self.remesh.is_some() || self.turf.building()
     }
 }
 
@@ -142,7 +148,7 @@ pub fn refine(
         if let Some(grass) = grass.filter(|_| l.shown && eye.is_some_and(|eye| eye.sees(*id))) {
             fades.begin(&mut commands, grass, vec![grass], (Way::In, now));
         }
-        busy += usize::from(l.detail.busy());
+        busy += usize::from(l.detail.building());
     }
     let room = MAX_REMESH.saturating_sub(busy);
     start_work(loaded, &around, &spawner, room, &nodes.held);

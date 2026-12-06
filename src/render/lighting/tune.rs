@@ -14,6 +14,7 @@ pub const SHADOW_KEEP: f32 = 0.8;
 /// Sine of height over [`SHADOW_HEIGHT`] through which the shadow of the sun grows from nothing to
 /// whole, in the shaders that light by the place (`SHADOW_DAWN` in `daylight.wesl`), so the shadow
 /// maps coming on or going off show no step. Unit: sine.
+#[cfg(test)]
 pub const SHADOW_RISE: f32 = 0.06;
 
 /// Distance from the camera in metres at which the first shadow cascade ends, whatever the reach.

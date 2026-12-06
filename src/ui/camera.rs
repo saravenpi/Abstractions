@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::BlendState;
 use bevy::window::PrimaryWindow;
 
-use crate::render::{GameCamera, LowRes};
+use crate::render::{Fit, GameCamera, LowRes};
 use crate::settings::{InterfaceSize, Persistent, Settings, hud_factor};
 
 /// Marks the UI overlay camera.
@@ -99,8 +99,9 @@ pub fn hud_scale(window: Vec2, size: InterfaceSize, hud: f32) -> f32 {
     (ui_scale(window, size) * hud * 4.0).round().max(2.0) / 4.0
 }
 
-/// Shows the full game image uncropped across the window and keeps the interface scale current:
-/// that of the menus, or that of the HUD while the HUD shows.
+/// Shows the game image across the window at the whole scale of its [`Fit`], its overflow cut off
+/// evenly on both sides, and keeps the interface scale current: that of the menus, or that of the
+/// HUD while the HUD shows.
 pub(super) fn frame_view(
     window: Single<&Window, With<PrimaryWindow>>,
     mut view: Single<&mut ImageNode, With<WorldView>>,
@@ -110,6 +111,7 @@ pub(super) fn frame_view(
 ) {
     let play = settings.map(|settings| (settings.gameplay.interface, settings.gameplay.hud_size));
     let (size, percent) = play.unwrap_or((InterfaceSize::Normal, 100));
+    let shown = Some(Fit::of(window.physical_size()).shown());
     let window = Vec2::new(window.width(), window.height());
     let wanted = match hud.is_some_and(|hud| hud.0) {
         true => hud_scale(window, size, hud_factor(percent)),
@@ -118,7 +120,7 @@ pub(super) fn frame_view(
     if scale.0 != wanted {
         scale.0 = wanted;
     }
-    if view.rect.is_some() {
-        view.rect = None;
+    if view.rect != shown {
+        view.rect = shown;
     }
 }

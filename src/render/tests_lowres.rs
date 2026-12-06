@@ -1,53 +1,89 @@
-//! The fit of the game image to the window: capped at 540 rows on larger windows, monotonic on
-//! smaller ones, and matching the window aspect ratio without cropping.
+//! The fit of the game image to the window: at most 540 rows, each game pixel a square of a whole
+//! number of window pixels, and the image covering the window, centred, with less than one game
+//! pixel cut off.
 
 use bevy::prelude::*;
 
 use super::lowres::Fit;
 use super::tune::REFERENCE_ROWS;
 
-/// Common windows, in physical pixels, cap height at 540 rows and keep their exact aspect ratio.
-#[test]
-fn common_windows_keep_consistent_rows_and_aspect() {
-    let cases = [
-        ((960, 540), (960, 540)),
-        ((1280, 720), (960, 540)),
-        ((1920, 1080), (960, 540)),
-        ((2560, 1600), (864, 540)),
-        ((2880, 1800), (864, 540)),
-        ((3440, 1440), (1290, 540)),
-        ((3840, 2160), (960, 540)),
+/// Returns why the fit of a window of `physical` pixels fails to cover it exactly at its scale,
+/// or nothing when it does.
+fn uncovered(physical: UVec2) -> Option<String> {
+    let fit = Fit::of(physical);
+    let drawn = fit.size * fit.scale;
+    let cover = fit.cover();
+    let shown = fit.shown();
+    let checks = [
+        (drawn.cmpge(physical).all(), "the image falls short"),
+        (
+            drawn
+                .saturating_sub(physical)
+                .cmplt(UVec2::splat(fit.scale))
+                .all(),
+            "a whole pixel is cut",
+        ),
+        (cover.min.cmple(Vec2::ZERO).all(), "the image starts inside"),
+        (
+            cover.max.cmpge(physical.as_vec2()).all(),
+            "the image ends inside",
+        ),
+        (
+            (shown.size() * fit.scale as f32 - physical.as_vec2())
+                .abs()
+                .max_element()
+                < 1e-3,
+            "stretched",
+        ),
+        (fit.size.y <= REFERENCE_ROWS, "too many rows"),
     ];
-    for ((w, h), (x, y)) in cases {
+    let failed = checks.iter().find(|(held, _)| !held)?;
+    Some(format!("{physical}: {} ({fit:?})", failed.1))
+}
+
+/// Common windows, in physical pixels, get the smallest whole scale that keeps at most 540 rows.
+#[test]
+fn common_windows_get_a_whole_scale() {
+    let cases = [
+        ((960, 540), 1, (960, 540)),
+        ((1280, 720), 2, (640, 360)),
+        ((1920, 1080), 2, (960, 540)),
+        ((2560, 1440), 3, (854, 480)),
+        ((2560, 1664), 4, (640, 416)),
+        ((2560, 1600), 3, (854, 534)),
+        ((3440, 1440), 3, (1147, 480)),
+        ((3840, 2160), 4, (960, 540)),
+    ];
+    for ((w, h), scale, (x, y)) in cases {
         let fit = Fit::of(UVec2::new(w, h));
-        assert_eq!(fit.size, UVec2::new(x, y), "{w}x{h}");
+        assert_eq!((fit.scale, fit.size), (scale, UVec2::new(x, y)), "{w}x{h}");
     }
 }
 
-/// Detail never drops when enlarging a window and always matches the window aspect ratio within a
-/// single game pixel.
+/// The heights the owner plays at, and every other one, are drawn at a whole scale with the game
+/// image covering the window and less than one game pixel cut off on either axis.
 #[test]
-fn detail_is_monotonic_and_aspect_matches_window() {
-    let mut prev_rows = 0;
-    for h in (270..=2400).step_by(11) {
-        let rows = Fit::of(UVec2::new(1920, h)).size.y;
-        assert!(rows >= prev_rows, "{h}: {rows} < {prev_rows}");
-        if h >= REFERENCE_ROWS {
-            assert_eq!(rows, REFERENCE_ROWS, "{h}: {rows}");
-        }
-        prev_rows = rows;
+fn the_picture_covers_every_window_at_a_whole_scale() {
+    for h in [720, 1080, 1440, 1664, 2160] {
+        assert_eq!(uncovered(UVec2::new(h * 16 / 9, h)), None);
     }
     for w in (480..4000).step_by(71) {
         for h in (270..2400).step_by(43) {
-            let physical = UVec2::new(w, h);
-            let fit = Fit::of(physical);
-            let want = w as f32 / h as f32;
-            let got = fit.size.x as f32 / fit.size.y as f32;
-            assert!(
-                (got - want).abs() <= 1.0 / fit.size.y as f32,
-                "{w}x{h}: {fit:?}"
-            );
+            assert_eq!(uncovered(UVec2::new(w, h)), None);
         }
+    }
+}
+
+/// From 540 window rows up the image keeps more than half of [`REFERENCE_ROWS`], so no window is
+/// much blockier than another.
+#[test]
+fn rows_stay_between_half_and_whole_reference() {
+    for h in (REFERENCE_ROWS..=2400).step_by(7) {
+        let rows = Fit::of(UVec2::new(1920, h)).size.y;
+        assert!(
+            rows > REFERENCE_ROWS / 2 && rows <= REFERENCE_ROWS,
+            "{h}: {rows}"
+        );
     }
 }
 

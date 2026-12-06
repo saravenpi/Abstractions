@@ -37,12 +37,11 @@ pub fn line(ms: f32, counters: &Counters, (altitude, speed): (f32, f32), held: u
         meshes,
         chunks,
         swaps,
-        passes,
         settings,
     } = *counters;
     format!(
         "hitch {ms:.1} ms: {meshes} new meshes, {chunks} chunks, {swaps} level swaps, \
-         {passes} pass switches, {settings} settings applied, altitude {altitude:.0} m, \
+         {settings} settings applied, altitude {altitude:.0} m, \
          speed {speed:.0} m/s, {held} hitches since the last line"
     )
 }

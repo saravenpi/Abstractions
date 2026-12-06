@@ -5,12 +5,9 @@
 //! Each material is drawn twice: once whole and once halfway through a dithered fade, because
 //! a fading mesh (see `world::chunks::dither`) selects another pipeline variant.
 //!
-//! A camera high above the ground carries no ambient occlusion and no prepass, and one near water or
-//! inside the sheath of an entry the prepasses alone (see [`super::shade`]): each set selects another
-//! variant of every pipeline. So the copies and the world stay on screen three times as long, and
-//! the camera draws each later third with one of the sets it does not have where it stands: see
-//! [`Warmed::passes`]. On macOS a pipeline compiles on the frame that first draws it, so one left
-//! out here freezes the game the first time the player climbs or dives.
+//! The camera carries the same passes for its whole life (see `camera::give_passes`), so the copies
+//! drawn with them cover every pipeline variant it will need. On macOS a pipeline compiles on the
+//! frame that first draws it, so one left out here freezes the game the first time it shows.
 //!
 //! Materials of type `StandardMaterial` are covered here. A module with its own material type
 //! calls [`warm_material`] once; meshes that only appear later go into [`Warm::add`].
@@ -24,7 +21,6 @@ use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexAttributeId;
 use bevy::prelude::*;
 
-use self::sets::SETS;
 use super::GameCamera;
 use crate::screens::WarmUp;
 
@@ -42,8 +38,7 @@ const HALFWAY: VisibilityRange = VisibilityRange {
     use_aabb: false,
 };
 
-/// Frames the copies stay on screen with each set of camera passes: pipelines compile on other
-/// threads over several frames.
+/// Frames the copies stay on screen: pipelines compile on other threads over several frames.
 pub const WARM_FRAMES: u32 = 30;
 
 /// Spawns a tiny instance of one material and mesh on the entity it is given.
@@ -87,12 +82,7 @@ pub struct Warmed {
     pub copies: usize,
     /// Frames the copies have been on screen.
     pub frames: u32,
-    /// True while the camera draws with another set of passes than its own, see [`Self::passes`].
-    /// It lasts from the second [`WARM_FRAMES`] frames to the end.
-    pub other: bool,
-    /// Which [`WARM_FRAMES`] frames the warm-up is in, from 0 to one less than the [`SETS`].
-    pub phase: u32,
-    /// True once the copies stayed [`WARM_FRAMES`] frames with each set of passes.
+    /// True once the copies stayed [`WARM_FRAMES`] frames.
     pub done: bool,
 }
 
@@ -171,31 +161,22 @@ fn begin(mut commands: Commands, camera: Single<Entity, With<GameCamera>>, warm:
     });
 }
 
-/// Counts the frames the copies have been drawn, turns the camera to another set of passes for
-/// each later phase, and takes the copies away once every pipeline has had its frames with every
-/// set, before the boot screen fades out over the world.
+/// Counts the frames the copies have been drawn, and takes the copies away once every pipeline
+/// has had its frames, before the boot screen fades out over the world.
 fn count(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
-    let phases = SETS.len() as u32;
     warmed.frames += 1;
-    let phase = warmed.frames / WARM_FRAMES;
-    warmed.phase = phase.min(phases - 1);
-    warmed.other = !warmed.done && phase >= 1;
-    if warmed.other && phase >= phases {
-        warmed.other = false;
-        warmed.phase = 0;
-        warmed.done = true;
-        info!("warm-up drew {} materials and mesh layouts", warmed.copies);
-        specks
-            .iter()
-            .for_each(|speck| commands.entity(speck).despawn());
+    if warmed.done || warmed.frames < WARM_FRAMES {
+        return;
     }
+    warmed.done = true;
+    info!("warm-up drew {} materials and mesh layouts", warmed.copies);
+    specks
+        .iter()
+        .for_each(|speck| commands.entity(speck).despawn());
 }
 
-/// Takes the copies away once the boot screen lifts, and ends a warm-up that was cut short, so
-/// the camera goes back to the passes of where it stands.
+/// Takes the copies away once the boot screen lifts, and ends a warm-up that was cut short.
 fn clear(mut commands: Commands, mut warmed: ResMut<Warmed>, specks: Query<Entity, With<Speck>>) {
-    warmed.other = false;
-    warmed.phase = 0;
     warmed.done = true;
     for speck in &specks {
         commands.entity(speck).despawn();
@@ -212,9 +193,6 @@ pub(super) fn plugin(app: &mut App) {
         .add_systems(OnExit(WarmUp::Hidden), clear);
     warm_material::<StandardMaterial>(app);
 }
-
-#[path = "warm_sets.rs"]
-mod sets;
 
 #[cfg(test)]
 #[path = "warm_tests.rs"]

@@ -1,5 +1,5 @@
 //! The bloom setting takes the glow on and off and leaves the camera HDR, so no material changes
-//! its pipeline; the occlusion setting is left to `shade`.
+//! its pipeline; the occlusion setting is left to the birth of the camera.
 
 use bevy::camera::Hdr;
 use bevy::pbr::ScreenSpaceAmbientOcclusion;
@@ -38,5 +38,5 @@ fn bloom_off_keeps_the_camera_hdr() {
     let occluded = world
         .entity(camera)
         .contains::<ScreenSpaceAmbientOcclusion>();
-    assert!(!occluded, "occlusion is left to shade");
+    assert!(!occluded, "occlusion is set only at birth");
 }

@@ -33,22 +33,15 @@ pub struct Counters {
     pub chunks: u32,
     /// Terrain chunks that changed their level of detail.
     pub swaps: u32,
-    /// Switches of the passes of the game camera (ambient occlusion, prepasses), each one a new
-    /// pipeline for every material.
-    pub passes: u32,
     /// Changes of the settings applied.
     pub settings: u32,
 }
 
 /// The diagnostics kept of the [`Counters`], with Bevy's frame time and entity count.
-const PATHS: [(DiagnosticPath, &str); 5] = [
+const PATHS: [(DiagnosticPath, &str); 4] = [
     (DiagnosticPath::const_new("abstractions/meshes"), " meshes"),
     (DiagnosticPath::const_new("abstractions/chunks"), " chunks"),
     (DiagnosticPath::const_new("abstractions/swaps"), " swaps"),
-    (
-        DiagnosticPath::const_new("abstractions/passes"),
-        " switches",
-    ),
     (
         DiagnosticPath::const_new("abstractions/settings"),
         " changes",
@@ -62,10 +55,9 @@ fn record(counters: Res<Counters>, mut diagnostics: Diagnostics) {
         meshes,
         chunks,
         swaps,
-        passes,
         settings,
     } = *counters;
-    let values = [meshes, chunks, swaps, passes, settings];
+    let values = [meshes, chunks, swaps, settings];
     for ((path, _), value) in PATHS.iter().zip(values) {
         diagnostics.add_measurement(path, || f64::from(value));
     }

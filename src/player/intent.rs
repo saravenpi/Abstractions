@@ -7,7 +7,7 @@ use crate::space::footing::COYOTE;
 
 /// Upward speed of a jump in metres per second: it rises 1.11 m under standard gravity, as far as
 /// the 7 m/s jump did under the 22 m/s squared the robot was first tuned for.
-pub(super) const JUMP_SPEED: f32 = 4.6735;
+pub(crate) const JUMP_SPEED: f32 = 4.6735;
 
 /// Fastest allowed fall speed.
 const TERMINAL_SPEED: f32 = 50.0;

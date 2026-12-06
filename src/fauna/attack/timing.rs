@@ -45,6 +45,10 @@ pub struct Attacking {
     pub feint: bool,
     /// The striking parts as they were drawn last frame, so a fast blow is swept along its way.
     pub trail: Trail,
+    /// Where the robot was in the frame of the animal last frame, if it was seen.
+    pub was: Option<Vec3>,
+    /// The way the robot moves over the ground in the frame of the animal, metres per second, eased.
+    pub drift: Vec3,
 }
 
 /// Returns the seconds of wind-up of a body `length` metres long under `gravity` metres per second
@@ -90,6 +94,8 @@ impl Attacking {
             hold: 0.0,
             feint: false,
             trail: Trail::default(),
+            was: None,
+            drift: Vec3::ZERO,
         }
     }
 

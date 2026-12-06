@@ -116,7 +116,8 @@ impl Sums {
     }
 
     /// Adds every triangle of the node mesh `mesh`, in the planet frame, to the texel its middle
-    /// falls in, by its area: its colour and its sea.
+    /// falls in, by its area: its colour and its sea, which covers every triangle whose middle lies
+    /// under sea level, as the terrain paints it, and not only the flat sea of the coarse nodes.
     fn add(&mut self, mesh: &Mesh) {
         let (
             Some(VertexAttributeValues::Float32x3(points)),
@@ -132,10 +133,11 @@ impl Sums {
             let [a, b, c] = corners.map(Vec3::from);
             let area = (b - a).cross(c - a).length();
             let at = self.index((a + b + c).as_dvec3());
-            let wet = f32::from(u8::from(*uv == self.sea));
-            let sunk =
-                |(liquid, radius): (Liquid, f32)| (liquid, radius - ((a + b + c) / 3.0).length());
-            let colour = paint(&self.image, *uv, self.water.map(sunk));
+            let middle = ((a + b + c) / 3.0).length();
+            let sunk = self.water.map(|(liquid, radius)| (liquid, radius - middle));
+            let drowned = sunk.is_some_and(|(_, depth)| depth > 0.0);
+            let wet = f32::from(u8::from(*uv == self.sea || drowned));
+            let colour = paint(&self.image, *uv, sunk);
             self.paint[at] += (colour * area).extend(wet * area);
             self.area[at] += area;
         }

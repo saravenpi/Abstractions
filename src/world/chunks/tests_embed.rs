@@ -91,7 +91,8 @@ fn embedded_colliders_follow_the_ground() {
 
 /// The quadtree streams out to the hand-over of 1.5 radii, is dropped past it, and comes back
 /// under 1.4 on the way down, the band between left to the sky. The baked planet the world keeps
-/// for while the quadtree is not covering the globe holds sixteen nodes per face.
+/// for while the quadtree is not covering the globe holds sixteen nodes per face, every vertex between
+/// the flat sea of the coarse nodes, 12 m under sea level, and the highest ground.
 #[test]
 fn far_planet_has_hysteresis_and_ninety_six_nodes() {
     assert_eq!(range(1.45, false), Range::Near);
@@ -108,6 +109,6 @@ fn far_planet_has_hysteresis_and_ninety_six_nodes() {
     assert!(
         radii
             .iter()
-            .all(|p| p.length() > 2998.0 && p.length() < 3400.0)
+            .all(|p| p.length() > 2987.5 && p.length() < 3400.0)
     );
 }

@@ -12,6 +12,7 @@ mod repair;
 mod roof;
 mod services;
 mod shell;
+mod skin;
 mod wall;
 mod workshop;
 
@@ -104,6 +105,7 @@ pub fn fittings() -> [Fitting; 2] {
 pub fn build(draft: &mut Draft) {
     draft.stand(HABITAT, &FEET, CLEAR);
     shell::build(draft);
+    skin::build(draft);
     porch::build(draft);
     roof::build(draft);
     workshop::build(draft);

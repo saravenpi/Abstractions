@@ -17,7 +17,7 @@ fn sun_and_moon_visibility_follow_the_day() {
 fn the_uniform_carries_the_liquid() {
     let fog = FogLook::from_fog(None, Vec3::ONE);
     let water = WaterUniform::new(&Palette::at(0.25), &Wind::default(), 0.0, &fog);
-    assert_eq!(water.shallow, Vec4::new(0.03, 0.55, 0.48, 0.0));
+    assert_eq!(water.shallow, Vec4::new(0.01, 0.1, 0.11, 0.0));
     assert_eq!(water.deep, Vec4::new(0.002, 0.04, 0.16, 1.0));
     assert_eq!(water.foam, Vec4::new(0.95, 0.98, 1.0, 0.0));
     let lava = Liquid {

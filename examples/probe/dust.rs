@@ -1,5 +1,6 @@
 //! The dust and the spray the jets of the ship raise, seen from outside: the ship hovers 5, 15
-//! and 40 m over sand, over grass and over the sea near the base, then takes off from grass.
+//! and 40 m over sand, over grass and over the sea near the base, passes over the sea at 300 m/s
+//! 80 m up and at 60 m/s 3 m up in the chase view, then takes off from grass.
 //! Selected with `PROBE_STAGES=dust`; run it on `SMOKE_SEED=57`.
 
 use std::f64::consts::TAU;
@@ -121,12 +122,77 @@ pub fn dust_grass(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     hover_over(world, notes, (frame, at, "dust-grass"))
 }
 
-/// The ship hovers over the sea: white spray that falls back into it, no dust.
+/// Returns the planet position and the nose of a ship flown `metres` along the great circle from
+/// the planet position `from` toward the horizontal direction `heading`.
+fn along(world: &World, (from, heading): (DVec3, DVec3), metres: f64) -> (DVec3, DVec3) {
+    let radius = world.resource::<Planet>().globe.radius();
+    let up = from.normalize();
+    let level = heading
+        .reject_from(up)
+        .normalize_or(up.any_orthonormal_vector());
+    let turn = DQuat::from_axis_angle(up.cross(level).normalize(), metres / radius);
+    (turn * up, turn * level)
+}
+
+/// Flies the ship level `height` metres over the sea at `speed` metres per second, seaward from
+/// `at`, `t` frames into its run, watched by the chase camera.
+fn fly_over(world: &mut World, at: DVec3, t: u32, (height, speed): (f64, f64)) {
+    if t == 1 {
+        world.resource_mut::<Eye>().0 = None;
+        view(world, ViewMode::First, ViewMode::Third);
+    }
+    let pad = world
+        .get_resource::<Base>()
+        .map_or(DVec3::ZERO, |base| base.pad);
+    let metres = f64::from(t) * speed * FLIGHT;
+    let (dir, nose) = along(world, (at, at - pad), metres);
+    hover(world, dir, height, (nose, 0.0));
+    with_ship(world, |ship| ship.vel = ship.forward() * speed);
+}
+
+/// Frame of the last hover shot over the sea, after which the passes start.
+const HOVERED: u32 = FIRST + (HEIGHTS.len() as u32 - 1) * DWELL;
+
+/// Frames of the fast pass, and the frames of it a shot is taken on.
+const PASS: (u32, [u32; 3]) = (60, [30, 45, 60]);
+
+/// Frames of the low skim, the last of which is shot.
+const SKIM: u32 = 40;
+
+/// The passes over the sea after the hovers: 80 m over it at 300 m/s, where the sea stays still
+/// and nothing white streams past, then 3 m over it at 60 m/s, where the spray tears off.
+fn passes(world: &mut World, notes: &mut Notes, (t, at): (u32, DVec3)) -> Act {
+    match t {
+        t if t <= PASS.0 => {
+            fly_over(world, at, t, (80.0, 300.0));
+            if let Some(k) = PASS.1.iter().position(|&due| due == t) {
+                shot(world, &format!("dust-sea-pass-80m-{}", k + 1));
+            }
+        }
+        t if t <= PASS.0 + SKIM => {
+            fly_over(world, at, t - PASS.0, (3.0, 60.0));
+            if t == PASS.0 + SKIM {
+                shot(world, "dust-sea-skim-3m");
+            }
+        }
+        _ => {
+            with_ship(world, |ship| ship.vel = DVec3::ZERO);
+            return inside(world, notes);
+        }
+    }
+    Act::Wait
+}
+
+/// The ship hovers over the sea: white spray that falls back into it, no dust. Then it passes
+/// over it fast and high, and fast and low, seen by the chase camera.
 pub fn dust_sea(world: &mut World, notes: &mut Notes, frame: u32) -> Act {
     let Some(at) = spot(world, notes, frame, find_sea) else {
         return Act::Fail("no sea within 2 km of the pad".into());
     };
-    hover_over(world, notes, (frame, at, "dust-sea"))
+    match frame <= HOVERED {
+        true => hover_over(world, notes, (frame, at, "dust-sea")),
+        false => passes(world, notes, (frame - HOVERED, at)),
+    }
 }
 
 /// The ship hovers just over grass, then climbs on its lift nozzles: a shot a second into the

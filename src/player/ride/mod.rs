@@ -43,8 +43,10 @@ struct Hold {
 pub struct Ride {
     /// Where the body stands on its hull.
     hold: Option<Hold>,
-    /// Velocity of the hull a body left on this step, in its upright frame: the hull already
-    /// moved it that far on this step, so it is not moved by it again.
+    /// What the hull moves the body by on this step besides its own velocity, taken off that
+    /// velocity, in its upright frame: the velocity of a hull it left on this step, which already
+    /// carried it at the start of the step, less the velocity of a hull it boarded on this step,
+    /// which did not.
     shed: Vec3,
 }
 
@@ -56,11 +58,12 @@ impl Ride {
 
     /// Takes the body off its hull with the velocity `carried` the hull had under it.
     fn off(&mut self, carried: Vec3) {
-        (self.hold, self.shed) = (None, carried);
+        (self.hold, self.shed) = (None, self.shed + carried);
     }
 
-    /// Returns the part of the velocity of the body that its hull already moved it by on this
-    /// step, and forgets it: zero unless it left a hull on this step.
+    /// Returns the part of the velocity of the body that a hull already moved it by on this
+    /// step, less the velocity of a hull it boarded on this step, and forgets it: zero unless it
+    /// left or boarded a hull on this step.
     pub(super) fn shed(&mut self) -> Vec3 {
         std::mem::take(&mut self.shed)
     }

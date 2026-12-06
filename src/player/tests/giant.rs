@@ -92,8 +92,9 @@ fn mounted() -> (App, Giant) {
 }
 
 /// Walks the giant ahead and turns it for `frames` frames from frame `from`, after it stood still
-/// for [`SETTLE`] frames, and returns where the robot is against the back after each: its place in
-/// the axes of the torso, in metres from it.
+/// for [`SETTLE`] frames, posing its torso on its root each frame as the walk of the game poses
+/// every part, and returns where the robot is against the back after each: its place in the axes
+/// of the torso, in metres from it.
 fn ride(app: &mut App, giant: &Giant, (from, frames): (usize, usize)) -> Vec<Vec3> {
     let anchor = *app.world().resource::<Anchor>();
     let mut seen = Vec::with_capacity(frames);
@@ -108,6 +109,7 @@ fn ride(app: &mut App, giant: &Giant, (from, frames): (usize, usize)) -> Vec<Vec
         let world = app.world_mut();
         *world.get_mut::<Placed>(giant.root).expect("the root") = placed;
         *world.get_mut::<Transform>(giant.root).expect("the root") = drawn;
+        *world.get_mut::<Transform>(giant.torso).expect("the torso") = giant.place;
         walk(app, 0.0, 1);
         let (transform, ..) = body(app, PlayerId::LOCAL);
         let torso = pose(&placed, &giant.place);

@@ -6,6 +6,7 @@
 mod aerial;
 mod air;
 mod atmosphere;
+mod belt;
 mod bodies;
 mod camera;
 mod celestial;
@@ -209,6 +210,7 @@ pub(super) fn sky(app: &mut App) {
         clouds::plugin,
         starfield::plugin,
         bodies::plugin,
+        belt::plugin,
         moonlight::plugin,
         entry::plugin,
         warm::plugin,

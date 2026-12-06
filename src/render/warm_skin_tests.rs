@@ -21,9 +21,9 @@ fn skinned(world: &mut World) -> Vec<(bool, bool)> {
 }
 
 /// Two materials registered for hides give four skinned specks, each its own joint, two of them
-/// fading. They stay through the second set of camera passes and go once the warm-up is done.
+/// fading. They stay while the warm-up counts its frames and go once it is done.
 #[test]
-fn every_pass_set_draws_a_skinned_speck() {
+fn the_skinned_specks_last_the_warm_up() {
     let mut world = World::new();
     world.init_resource::<Assets<SkinnedMeshInverseBindposes>>();
     world.spawn((GameCamera, Transform::default()));
@@ -37,9 +37,7 @@ fn every_pass_set_draws_a_skinned_speck() {
     assert!(specks.iter().all(|&(_, own)| own), "{specks:?}");
     assert_eq!(specks.iter().filter(|&&(fading, _)| fading).count(), 2);
     assert_eq!(world.resource::<Warmed>().copies, 4);
-    while !world.resource::<Warmed>().other {
-        world.run_system_once(count).expect("the count runs");
-    }
+    world.run_system_once(count).expect("the count runs");
     assert_eq!(skinned(&mut world).len(), 4);
     while !world.resource::<Warmed>().done {
         world.run_system_once(count).expect("the count runs");

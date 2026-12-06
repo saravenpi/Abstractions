@@ -138,7 +138,10 @@ fn copy<M: Material>(
     let mut seen: HashSet<Key> = HashSet::new();
     for (mesh, material, aabb) in &drawn {
         let key = (material.0.id().untyped(), layout(&mesh.0));
-        let jointed = key.1.as_ref().is_some_and(|ids| ids.contains(&joints));
+        let jointed = key
+            .1
+            .as_ref()
+            .is_some_and(|ids: &Vec<_>| ids.contains(&joints));
         if !jointed && seen.insert(key) {
             let own = || meshes.get(&mesh.0).and_then(MeshAabb::get_aabb);
             let size = aabb

@@ -112,10 +112,10 @@ pub(super) fn note(time: Res<Time<Real>>, readiness: Readiness, mut load: ResMut
     let since = time.elapsed_secs() - load.start;
     let parts = readiness.parts(load.settled);
     let held = parts.iter().take_while(|&&part| part).count();
-    for index in 0..held {
-        if !load.logged[index] {
-            load.logged[index] = true;
-            info!("load: {} ready after {since:.2} s", PARTS[index].0);
+    for (logged, part) in load.logged.iter_mut().zip(PARTS).take(held) {
+        if !*logged {
+            *logged = true;
+            info!("load: {} ready after {since:.2} s", part.0);
         }
     }
 }

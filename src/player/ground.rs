@@ -137,7 +137,9 @@ pub(super) fn guard_slide(hit: &mut MoveAndSlideHitData, up: Vec3, grounded: boo
 }
 
 /// Returns `at` pulled down to [`SKIN`] above ground that holds a body when a downward cast finds
-/// it within `reach` metres, or `None` when the body is already on it or over a drop.
+/// it within `reach` metres, or `None` when the body is already on it, over a drop, or held up by a
+/// steep side it touches. The body goes down only as far as its own shape is free to: a centre
+/// ray that finds the ground past the steep side of a rock never pulls it through the rock.
 pub(super) fn snap(
     query: &SpatialQuery,
     (collider, at, rot): (&Collider, Vec3, Quat),
@@ -148,8 +150,11 @@ pub(super) fn snap(
     let pose = Transform::from_translation(at).with_rotation(rot);
     let ground = probe(query, (collider, &pose), tilt, filter, reach)
         .filter(|g| g.normal.y >= footing::least(true) && g.gap > SKIN && g.gap <= reach)?;
-    let down = (tilt * Vec3::NEG_Y).normalize_or(Vec3::NEG_Y);
-    Some(at + down * (ground.gap - SKIN))
+    let down = Dir3::new(tilt * Vec3::NEG_Y).unwrap_or(Dir3::NEG_Y);
+    let config = ShapeCastConfig::from_max_distance(ground.gap);
+    let free = query.cast_shape(collider, at, rot, down, &config, filter);
+    let room = free.map_or(ground.gap, |hit| hit.distance);
+    (room > SKIN).then(|| at + down * (room - SKIN))
 }
 
 #[cfg(test)]

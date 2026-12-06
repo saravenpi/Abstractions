@@ -216,6 +216,7 @@ pub(super) fn plugin(app: &mut App) {
         ground::plugin,
         blades::plugin,
         caves::plugin,
+        caves::flora::plugin,
         underground::plugin,
         vox::plugin,
     ));

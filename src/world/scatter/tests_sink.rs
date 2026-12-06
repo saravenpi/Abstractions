@@ -7,11 +7,11 @@ use super::tune::SINK;
 use super::zones::tiles;
 use super::*;
 use crate::world::mesh::{GRID_STEP, Lod};
-use crate::world::propmesh::BIG;
+use crate::world::propmesh::{BIG, foot};
 
 /// On a 3,000 m and a 40,000 m globe every big prop that stands on dry land lies at or under the meshes of
 /// its chunk drawn on every second and every fourth vertex, unless that would sink it past [`SINK`] times its
-/// scale, and never deeper than the lowest of them.
+/// scale, and never deeper than the lowest of them or the lowest ground under its feet.
 #[test]
 fn standing_props_never_float_over_coarse_meshes() {
     let mut seen = 0;
@@ -32,7 +32,10 @@ fn standing_props_never_float_over_coarse_meshes() {
                 .fold(fine, f32::min);
             let deepest = fine - SINK * p.scale.min(1.0);
             assert!(p.pos.y <= low.max(deepest) + 1e-3, "{:?} floats", p.plant);
-            assert!(p.pos.y >= low.max(deepest) - 1e-3, "{:?} sinks", p.plant);
+            let feet = foot(p.plant as usize, p.variant) * p.scale;
+            let under = relief.under(w, feet.x) - feet.y;
+            let least = low.max(deepest).min(under).max(deepest);
+            assert!(p.pos.y >= least - 1e-3, "{:?} sinks", p.plant);
             seen += 1;
         }
     }

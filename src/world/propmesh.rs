@@ -3,6 +3,7 @@
 
 mod collider;
 pub(in crate::world) mod cover;
+mod feet;
 pub(in crate::world) mod fine;
 pub(in crate::world) mod grown;
 mod land;
@@ -14,6 +15,8 @@ mod small;
 mod stones;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_catalogue;
 #[cfg(test)]
 mod tests_rigid;
 #[cfg(test)]
@@ -30,11 +33,16 @@ use super::solids::{cone, fan, frustum, icosa};
 
 #[cfg(test)]
 pub use collider::boulder;
+#[cfg(test)]
+pub use collider::is_laid;
 pub use collider::{is_stone, stone_reach, stone_trimesh_on};
+pub(in crate::world) use feet::foot;
 #[cfg(test)]
 pub use merge::merge_props;
 pub use plant::Plant;
 pub use rigid::merge_parts_on;
+#[cfg(test)]
+pub(in crate::world) use tests_catalogue::feet;
 
 /// Number of mesh variants built for every solid plant.
 pub const VARIANTS: usize = 3;

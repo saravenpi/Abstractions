@@ -93,6 +93,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The condition corner at the bottom left reads at a glance. One line says "Health 64%" over a bar, white, then orange under half and red under a quarter, where it adds "Critical" and names the head or the torso when that is what holds the health down. The health is the lowest of the mean of the parts and of the head and the torso, so it reaches 0 exactly when the robot falls. Up to three hurt parts say what they cost: "Right leg 20%: slower", "Left arm 10%: holds nothing", "Head 60%: fatal at 0%". The figure of the ten parts is a small picture beside them, and the shield and stamina meters line up under the bar.
 - Under a quarter of health a soft, low pump beats, faster and louder as the robot nears 0, with the red edges that already breathed there.
 - Getting hit sounds like the robot: a short clank of its plate and a servo that stutters, louder the more the blow took, muffled and heavy for a hard blow. A burst of blows sounds once. It replaces the thin ping of a blow on a robot.
+### Fixed
+
+- Crystals, fungi, vines, mineral nodes, stalactites and stalagmites in caves rest on the rock. They were placed by the size of the tunnel rather than on its real wall, so some hung in the air, and a mineral node could grow in the opening where a side passage leaves. Each now stands on the rock the robot walks on, along its own up, on floors, walls and roofs.
+- Cave crystal spires and giant cave fungi are solid. The robot, animals, the ship and shots stopped going through them. Vines stay soft.
+- Stalk-and-cap plants and crystal clusters on the surface are solid all through, not only at a thin trunk in their middle, up to the height a robot stands. Smooth stones of the shallows, fallen logs and driftwood are solid too.
+- The ship no longer sinks into boulders, rocks and mineral outcrops, or lands through an animal: its hull meets them as it meets trees and buildings.
+- The robot no longer drops into a rock, a crystal or a node as it walks down its far side: it stepped down onto the ground found under its middle, through the side of the rock in the way.
+- The robot stops at the tips of the spires of a cave mineral node, not inside them, and the pick still strikes the node.
+- A thing dropped while facing a wall, a rock or a tree lies in front of it, not inside it.
+- Bushes, berry bushes, cacti, fallen logs and wide plants on a slope stand on the ground with all their edge, not only at their middle: before, the downhill edge of a bush could hang up to 40 cm over the slope. At the brink of a steep drop a plant sinks at most as deep as before.
 
 ## [0.18.1] - 2026-12-05
 

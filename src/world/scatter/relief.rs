@@ -6,6 +6,9 @@ use super::tune::SINK;
 use crate::world::CHUNK_SIZE;
 use crate::world::mesh::Lod;
 
+/// Points on the rim of a foot read for the lowest ground under it.
+const RING: usize = 16;
+
 /// The terrain mesh of one chunk as a height field over its chart square.
 pub struct Relief<'a> {
     /// Heights of the grid vertices, the first index along x and the second along z.
@@ -43,6 +46,15 @@ impl<'a> Relief<'a> {
     pub fn near(&self, w: Vec2) -> f32 {
         let edge = self.corner + Vec2::splat(CHUNK_SIZE * 0.999);
         self.at(w.clamp(self.corner, edge)).0
+    }
+
+    /// Returns the lowest height of the mesh under a foot of `reach` metres around chart position `w`:
+    /// its middle and [`RING`] points on its rim, each read at the nearest point of the chunk.
+    pub fn under(&self, w: Vec2, reach: f32) -> f32 {
+        let rim =
+            (0..RING).map(|k| Vec2::from_angle(k as f32 / RING as f32 * std::f32::consts::TAU));
+        rim.map(|way| self.near(w + way * reach))
+            .fold(self.near(w), f32::min)
     }
 
     /// Returns the height of the mesh at chart position `w` of the chunk, and the gradient of the triangle

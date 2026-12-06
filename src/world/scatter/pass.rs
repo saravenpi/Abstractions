@@ -8,11 +8,12 @@ pub use super::ctx::Ctx;
 use super::density::choose;
 use super::sow::cost;
 use super::spacing::{crowded, ground, rock, room_in, sunk};
+use super::tune::SINK;
 use super::woods::limits;
 use super::{Placement, deep};
 use crate::world::lands::thrive::{frozen, vigor};
 use crate::world::propmesh::grown::tris as prop_tris;
-use crate::world::propmesh::{BIG, Plant, VARIANTS};
+use crate::world::propmesh::{BIG, Plant, VARIANTS, foot};
 use crate::world::{Biome, CHUNK_SIZE, SEA_LEVEL, Surface};
 
 /// Highest ground a willow may stand on.
@@ -96,21 +97,23 @@ impl Ctx<'_> {
             .map(|plant| (plant, at))
     }
 
-    /// Returns the height a prop of scale `scale` stands at: the visible terrain mesh, with rocks sunk into
-    /// slopes, and a big prop that stands on dry land sunk under the coarser meshes of the chunk, so it floats
-    /// over none of them.
-    pub(super) fn rest(&self, w: Vec2, p: (Plant, f32), at: &Ground) -> f32 {
+    /// Returns the height prop `p`, a plant, its scale and its look, stands at: the visible terrain mesh,
+    /// with rocks sunk into slopes, and a big prop that stands on dry land sunk under the coarser meshes of
+    /// the chunk and down to the lowest ground under its feet, so it floats over none of them and no edge
+    /// of it hangs on a slope, down to [`SINK`] times its scale up to 1 at the most.
+    pub(super) fn rest(&self, w: Vec2, p: (Plant, f32, u16), at: &Ground) -> f32 {
         let Some(relief) = &self.relief else {
-            return ground(self.terrain, w, p, at.height);
+            return ground(self.terrain, w, (p.0, p.1), at.height);
         };
         let dry = at.height >= self.terrain.globe().sea_level();
-        let standing = dry && (p.0 as usize) < BIG && !rock(p.0);
-        let settle = if standing {
-            relief.sink(w, at.height, p.1)
-        } else {
-            0.0
-        };
-        at.height - f32::from(dry && rock(p.0)) * sunk(at.slope, p.1) - settle
+        if dry && (p.0 as usize) < BIG && !rock(p.0) {
+            let feet = foot(p.0 as usize, p.2) * p.1;
+            let low = relief.under(w, feet.x) - feet.y;
+            let deepest = at.height - SINK * p.1.min(1.0);
+            let settled = (at.height - relief.sink(w, at.height, p.1)).min(low);
+            return settled.max(deepest);
+        }
+        at.height - f32::from(dry && rock(p.0)) * sunk(at.slope, p.1)
     }
 
     /// Returns the prop the roll plants at chunk position `local`, if any, with its look drawn from `rng`: from
@@ -132,7 +135,7 @@ impl Ctx<'_> {
         }
         let variant = rng.random_range(0..VARIANTS) as u16;
         Some(Placement {
-            pos: Vec3::new(local.x, self.rest(w, (plant, scale), &at), local.y),
+            pos: Vec3::new(local.x, self.rest(w, (plant, scale, variant), &at), local.y),
             yaw,
             scale,
             plant,

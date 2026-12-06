@@ -12,6 +12,7 @@ use super::spawn::Spawner;
 use crate::universe::BodyId;
 use crate::world::Terrain;
 use crate::world::canopy::canopy_on;
+use crate::world::caves::plan::portal_in_chunk;
 use crate::world::digs::{Digs, TerrainDug};
 use crate::world::mesh::{Lod, leaf_coord};
 use crate::world::propmesh::merge_props_on;
@@ -91,7 +92,7 @@ pub fn generate_mods(
             &mods.taken,
             &mods.felled,
         ),
-        lod,
+        lod: (lod, portal_in_chunk(terrain, coord).is_some()),
         frame,
         turfed,
     }

@@ -10,7 +10,8 @@ use super::kind::Ground;
 use super::layout::{FLOOR, best_yaw, first_node};
 use super::plan::{CAVE_CELL, CavePlan, CavePortal, SpineNode, build_plan, portal_in_cell};
 use super::room::roomy;
-use super::tune::{DRY, RUN, TRIES};
+use super::tune::{APPROACH, DRY, RUN, TRIES};
+use crate::space::footing::WALKABLE;
 use crate::universe::hash::Rng;
 use crate::world::{CHUNK_SIZE, SEA_LEVEL, Terrain};
 
@@ -58,10 +59,12 @@ fn open(view: &Terrain, at: Vec2, height: f32) -> bool {
         && !globe.reserve().is_some_and(|r| r.covers(pos, 32.0))
 }
 
-/// Returns the steepest open place of [`TRIES`] drawn by `rng` in cell `cell` of `view`, each well
-/// inside one of its 64 m chunks so the hole of the mouth never crosses a chunk edge. With `guard` the
+/// Returns the steepest open place of [`TRIES`] drawn by `rng` in cell `cell` of `view` that the robot
+/// can still walk up to, see [`APPROACH`], each well inside one of its 64 m chunks so the hole of the
+/// mouth never crosses a chunk edge. With `guard` the
 /// first chunk of the cell is left alone: the spawn of the legacy plane lies there.
 pub(super) fn steepest(view: &Terrain, cell: IVec2, guard: bool, rng: &mut Rng) -> Option<Site> {
+    let steep = APPROACH * (1.0 - WALKABLE * WALKABLE).sqrt() / WALKABLE;
     let mut best: Option<Site> = None;
     for _ in 0..TRIES {
         let (cx, cz) = (rng.below(5), rng.below(5));
@@ -72,7 +75,7 @@ pub(super) fn steepest(view: &Terrain, cell: IVec2, guard: bool, rng: &mut Rng) 
             continue;
         }
         let (slope, uphill) = gradient(view, local);
-        if best.is_none_or(|b| slope > b.slope) {
+        if slope <= steep && best.is_none_or(|b| slope > b.slope) {
             best = Some(Site {
                 local,
                 height,

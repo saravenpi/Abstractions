@@ -12,6 +12,7 @@ use super::plan::batch;
 use super::scene::Scene;
 use super::sight::Eye;
 use super::spawn::{Spawner, spawn_chunk};
+use super::work::built_level;
 use super::{Chunks, Settled};
 use crate::world::globe::{Chart, ChunkId};
 use crate::world::mesh::{Lod, leaf_coord};
@@ -71,7 +72,7 @@ impl Chunks {
     /// Starts generation tasks for the leaves of `wanted`, in order, while there is room; the
     /// leaves that must be solid under the focus start whatever the room. A chunk is built at
     /// the level and with the ground cover its place beside the line of flight will ask for,
-    /// as far as the pace of the focus allows.
+    /// as far as the pace of the focus allows, and on the finest grid when a cave mouth opens in it.
     fn start(&mut self, wanted: Vec<ChunkId>, around: &Around, spawner: &Spawner) {
         let pool = AsyncComputeTaskPool::get();
         let (reach, rings) = (spawner.reach(), spawner.rings());
@@ -85,7 +86,10 @@ impl Chunks {
             let lod = rings.lod(rank).max(around.pace.finest());
             let turfed = around.pace.covers() && rank <= reach.cover() + 1;
             let mods = mods.clone();
-            let build = async move { generate_mods(&terrain, coord, (lod, turfed), &mods) };
+            let build = async move {
+                let lod = built_level(&terrain, coord, (lod, rank));
+                generate_mods(&terrain, coord, (lod, turfed), &mods)
+            };
             self.pending.insert(id, pool.spawn(build));
         }
     }

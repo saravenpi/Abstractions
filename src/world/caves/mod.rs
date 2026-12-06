@@ -60,6 +60,8 @@ mod tests_shape;
 mod tests_shelter;
 #[cfg(test)]
 mod tests_smooth;
+#[cfg(test)]
+mod tests_stones;
 mod tube;
 mod tune;
 

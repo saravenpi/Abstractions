@@ -48,7 +48,7 @@ pub struct ChunkData {
     pub(super) props: Option<Mesh>,
     pub(super) bodies: Option<Collider>,
     pub(super) stone_bodies: Option<Collider>,
-    pub(super) lod: Lod,
+    pub(super) lod: (Lod, bool),
     pub(super) frame: Frame,
     pub(super) turfed: bool,
     pub(super) canopy: Canopy,
@@ -231,7 +231,7 @@ pub fn generate(
         heights: ground(terrain, coord, &heights, 0),
         canopy: canopy_on(terrain, coord, (&scatter.props, &scatter.grass), &rig),
         stand: Stand::of(key(terrain, coord), &scatter.props, &rig, taken),
-        lod,
+        lod: (lod, portal_in_chunk(terrain, coord).is_some()),
         frame,
         turfed,
     }

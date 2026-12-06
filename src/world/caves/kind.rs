@@ -44,7 +44,7 @@ impl CaveKind {
 /// How a cave opens to the surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Mouth {
-    /// In the side of a steep slope, under an overhanging brow: the way in runs into the hill.
+    /// In the side of a steep slope, ringed by boulders: the way in runs into the hill.
     Cliff,
     /// A collapse in fairly flat ground with a rim of rubble: a doline, a lava skylight or a moulin.
     Sinkhole,

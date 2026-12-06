@@ -15,7 +15,7 @@ pub const SHORE_TOP: f32 = 60.0;
 /// Wetness, 1 being the coasts of home, over which wet ground dissolves into karst.
 pub const WET: f32 = 0.45;
 
-/// Rise over run from which a slope holds a cliff mouth under an overhang (about 29 degrees).
+/// Rise over run from which a slope holds a cliff mouth (about 29 degrees).
 pub const CLIFF: f32 = 0.55;
 
 /// Rise over run from which a slope holds an arch or a crevice in bare rock (about 14 degrees).
@@ -32,6 +32,11 @@ pub const SPAWN_CHANCE: f64 = 0.5;
 
 /// Places tried in one cell for the mouth of its cave: the steepest that suits wins.
 pub const TRIES: usize = 6;
+
+/// Share of the steepest rise the robot walks up, [`crate::space::footing::WALKABLE`], that the
+/// ground of a mouth may rise at, read over [`RUN`] metres either side: the way up to the mouth stays
+/// walkable, with room for the bumps of the ground between two reads. Unit: none.
+pub const APPROACH: f32 = 0.75;
 
 /// Metres either side of a place over which its slope is read.
 pub const RUN: f32 = 5.0;

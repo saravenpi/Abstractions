@@ -1,4 +1,4 @@
-//! Tests of the dug ground on the wire: protocol 11, the new messages after the old ones, every one
+//! Tests of the dug ground on the wire: since protocol 11, the new messages after the old ones, every one
 //! back as it was sent, and the cuts a server takes.
 
 use super::body_tests::planet;
@@ -30,10 +30,11 @@ fn carve(op: Option<Cut>, foot: u64) -> CarveOp {
     }
 }
 
-/// The protocol is 11, and the carve messages sit after the old ones, whose numbers stay.
+/// The protocol is 12 since the ship hold, and the carve messages of 11 still sit after the old
+/// ones, whose numbers stay.
 #[test]
-fn protocol_11_puts_the_carve_messages_last() {
-    assert_eq!(PROTOCOL, 11);
+fn carve_messages_sit_after_the_old_ones() {
+    assert_eq!(PROTOCOL, 12);
     let op = carve(Some(sphere(12)), 1 << 27);
     assert_eq!(encode(&ClientMsg::Carve(op)).unwrap()[4], 15);
     assert_eq!(encode(&ClientMsg::Door(true)).unwrap()[4..], [14, 1]);

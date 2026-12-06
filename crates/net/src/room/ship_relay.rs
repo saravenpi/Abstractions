@@ -13,12 +13,18 @@ use crate::wire::{Record, ServerMsg, ShipEvent, ShipPilot};
 const PARKED_EVERY: f64 = 2.0;
 
 impl Room {
-    /// Sends every taken seat of every ship to `conn` upon joining, when any seat is taken.
+    /// Sends every taken seat of every ship to `conn` upon joining, when any seat is taken, then
+    /// the hold of every ship that claimed one.
     pub(super) fn tell_ships(&self, conn: ConnId, out: &mut Outbox) {
         let holds = self.fleet.holds.iter().flatten();
-        let seats: Vec<ShipPilot> = holds.flat_map(|hold| hold.seated()).collect();
+        let seats: Vec<ShipPilot> = holds.clone().flat_map(|hold| hold.seated()).collect();
         if !seats.is_empty() {
             out.send(conn, ServerMsg::Ship(ShipEvent::World(seats)));
+        }
+        for hold in holds {
+            if let Some(id) = hold.cargo {
+                out.send(conn, ServerMsg::Ship(ShipEvent::Hold { ship: hold.id, id }));
+            }
         }
     }
 

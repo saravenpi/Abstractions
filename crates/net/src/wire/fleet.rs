@@ -49,6 +49,10 @@ pub enum ShipAct {
     /// Sets the course of `PlayerId`'s ship, or clears it with nothing. Only a player seated in
     /// that ship is heard.
     Course(PlayerId, Option<Course>),
+    /// Says the hold of the sender's own ship is the prop with this id. When no hold has that
+    /// id, as 0 for a ship that has none yet, the server places a new hold and gives its id.
+    /// Added last, as are the variants after it.
+    Hold(u64),
 }
 
 /// What the server tells players about ship seats and authority.
@@ -87,5 +91,13 @@ pub enum ShipEvent {
         by: PlayerId,
         /// The course, or nothing when cleared.
         course: Option<Course>,
+    },
+    /// The hold of a ship is the prop `id`: told to everyone when its owner claims it, and to a
+    /// player who joins for every ship that has one.
+    Hold {
+        /// Ship owner id.
+        ship: PlayerId,
+        /// World id of the hold prop.
+        id: u64,
     },
 }

@@ -1,5 +1,12 @@
-//! Placed props of a world: chests, torches, workbenches, and the slot rules that bound them.
+//! Placed props of a world: chests, torches, workbenches, ship holds, and the slot rules that
+//! bound them.
+//!
+//! A ship hold is a prop no one sees on the ground: [`HOLD_CARGO`] slots of cargo followed by
+//! [`HOLD_MOUNTS`] slots, one per mount point of the hull, that hold the fittings. The server
+//! keeps and syncs its slots as it does those of a chest and never reads what they mean.
 
+#[cfg(test)]
+mod hold_tests;
 pub mod rule;
 mod slots;
 #[cfg(test)]
@@ -8,7 +15,7 @@ mod sort;
 #[cfg(test)]
 mod tests;
 
-pub use rule::{valid_dir, valid_item, valid_prop};
+pub use rule::{slots_of, valid_dir, valid_item, valid_prop};
 pub use sort::sorted;
 
 use serde::{Deserialize, Serialize};
@@ -17,6 +24,16 @@ use crate::ids::BodyId;
 
 /// Number of storage slots in a placed chest (6x4 grid).
 pub const CHEST_SLOTS: usize = 24;
+
+/// Number of cargo slots of a ship hold: the most its cargo bays can open. The game says how
+/// many of them a hold opens from the bays it carries.
+pub const HOLD_CARGO: usize = 144;
+
+/// Number of mount points of a ship hull: the slots after the cargo of a hold, one fitting each.
+pub const HOLD_MOUNTS: usize = 6;
+
+/// Number of slots of a ship hold: its cargo, then its mounts.
+pub const HOLD_SLOTS: usize = HOLD_CARGO + HOLD_MOUNTS;
 
 /// Maximum discrete units held in a single stacked item slot.
 pub const STACK_MAX: u16 = 64;
@@ -66,12 +83,13 @@ pub struct ChestItem {
 mod serde_slots {
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-    use super::{CHEST_SLOTS, ChestItem};
+    use super::{CHEST_SLOTS, ChestItem, HOLD_SLOTS};
 
     /// Compact representation storing total slot count and occupied `(slot, item)` pairs.
     #[derive(Serialize, Deserialize)]
     struct SparseSlots {
-        /// Total slot vector length (`0` for torch and workbench, [`CHEST_SLOTS`] for chest).
+        /// Total slot vector length (`0` for torch and workbench, [`CHEST_SLOTS`] for chest,
+        /// [`HOLD_SLOTS`] for a hold).
         len: u8,
         /// Occupied slot indices and their stored items.
         items: Vec<(u8, ChestItem)>,
@@ -93,7 +111,7 @@ mod serde_slots {
         from: D,
     ) -> Result<Vec<Option<ChestItem>>, D::Error> {
         let sparse = SparseSlots::deserialize(from)?;
-        let len = usize::from(sparse.len).min(CHEST_SLOTS);
+        let len = usize::from(sparse.len).min(HOLD_SLOTS);
         let mut out = vec![None; len];
         for (idx, item) in sparse.items {
             if let Some(cell) = out.get_mut(usize::from(idx)) {
@@ -104,7 +122,8 @@ mod serde_slots {
     }
 }
 
-/// A placed chest or torch anchored on a body in the world.
+/// A placed chest or torch anchored on a body in the world, or the hold of a ship, whose body and
+/// direction mean nothing.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlacedProp {
     /// World-unique prop identifier assigned by the server starting at 1.
@@ -117,7 +136,8 @@ pub struct PlacedProp {
     pub yaw: f32,
     /// Whether the prop is a chest, a torch or a workbench.
     pub kind: PlaceableKind,
-    /// Storage slots ([`CHEST_SLOTS`] entries for a chest, empty for a torch or a workbench).
+    /// Storage slots ([`CHEST_SLOTS`] entries for a chest, [`HOLD_SLOTS`] for a hold, empty for a
+    /// torch or a workbench).
     #[serde(with = "serde_slots")]
     pub slots: Vec<Option<ChestItem>>,
 }

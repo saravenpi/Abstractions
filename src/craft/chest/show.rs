@@ -49,7 +49,7 @@ fn prop_pose(prop: &PlacedProp, anchor: &Anchor, terrain: &Terrain) -> (DVec3, D
     };
     let up = if anchor.flat { DVec3::Y } else { dir };
     let half_h = match prop.kind {
-        PlaceableKind::Chest => 0.24,
+        PlaceableKind::Chest | PlaceableKind::Hold => 0.24,
         PlaceableKind::Torch | PlaceableKind::Workbench => 0.425,
     };
     let rot = DQuat::from_rotation_arc(DVec3::Y, up) * DQuat::from_rotation_y(f64::from(prop.yaw));
@@ -59,7 +59,7 @@ fn prop_pose(prop: &PlacedProp, anchor: &Anchor, terrain: &Terrain) -> (DVec3, D
 /// Returns the mesh, the collider and the name of a placed prop of `kind`.
 fn look(kind: PlaceableKind, assets: &PropAssets) -> (Handle<Mesh>, Collider, &'static str) {
     match kind {
-        PlaceableKind::Chest => (
+        PlaceableKind::Chest | PlaceableKind::Hold => (
             assets.chest.clone(),
             Collider::cuboid(0.72, 0.48, 0.50),
             "Placed chest",
@@ -196,7 +196,7 @@ pub(super) fn sync(
         .chests
         .props
         .iter()
-        .filter(|p| p.body == body && !seen.contains(&p.id));
+        .filter(|p| p.body == body && p.kind != PlaceableKind::Hold && !seen.contains(&p.id));
     for prop in fresh {
         if prop_pose(prop, &anchor, terrain).0.distance(me) <= DRAW_RANGE {
             let kit = assets.get_or_insert_with(|| make_assets(&mut meshes, &mut materials));

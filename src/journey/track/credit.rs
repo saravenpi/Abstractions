@@ -34,13 +34,14 @@ fn travelled(atlas: &Atlas, progress: &mut Progress) {
     }
 }
 
-/// Credits the props that stand in the world of `save`.
+/// Credits the props that stand in the world of `save`. The hold of a ship is not built.
 fn built(save: &WorldSave, progress: &mut Progress) {
     for prop in &save.chests.props {
         let deed = match prop.kind {
             PlaceableKind::Chest => Deed::Chest,
             PlaceableKind::Torch => Deed::Torch,
             PlaceableKind::Workbench => Deed::Bench,
+            PlaceableKind::Hold => continue,
         };
         progress.raise(deed, 1);
     }

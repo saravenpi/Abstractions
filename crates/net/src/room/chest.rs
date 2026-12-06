@@ -83,7 +83,8 @@ impl Room {
         }
     }
 
-    /// Places a new chest or torch and broadcasts [`ChestEvent::Placed`] to everyone.
+    /// Places a new chest or torch and broadcasts [`ChestEvent::Placed`] to everyone. A hold is
+    /// never placed this way: a ship claims it, see `cargo`.
     fn place_prop(
         &mut self,
         body: BodyId,
@@ -91,6 +92,9 @@ impl Room {
         kind: PlaceableKind,
         out: &mut Outbox,
     ) {
+        if kind == PlaceableKind::Hold {
+            return;
+        }
         let Some(prop) = self.props.chests.place(body, dir, yaw, kind) else {
             return;
         };
@@ -98,9 +102,11 @@ impl Room {
         self.broadcast(&ServerMsg::Chest(ChestEvent::Placed(prop)), out);
     }
 
-    /// Removes placed prop `id` and broadcasts [`ChestEvent::Broken`] to everyone.
+    /// Removes placed prop `id` and broadcasts [`ChestEvent::Broken`] to everyone. The hold of a
+    /// ship is not on the ground and does not break.
     fn break_prop(&mut self, by: PlayerId, id: u64, out: &mut Outbox) {
-        if self.props.chests.remove(id).is_none() {
+        let hold = self.props.chests.find(id).map(|prop| prop.kind) == Some(PlaceableKind::Hold);
+        if hold || self.props.chests.remove(id).is_none() {
             return;
         }
         self.dirty = true;

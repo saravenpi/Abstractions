@@ -84,7 +84,7 @@ pub fn grown(mass: f32) -> Body {
         speed: 3.0,
         range: 200.0,
     };
-    build(SEED, (Plan::Skeletal, 0), &role, &history, &world())
+    build((1, SEED), (Plan::Skeletal, 0), &role, &history, &world())
 }
 
 /// Returns the grazer of `mass` kilograms standing broadside on the ground of the robot, its near

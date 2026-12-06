@@ -37,14 +37,16 @@ use crate::life::Guild;
 /// frame of the head, whose muzzle points to -Z. A root is a share along the skull and a turn around
 /// it from the right side, a quarter turn being the top: the nasal horn grows on the bridge of the
 /// snout, that share of the way from the nose to the eye, and every other horn on the cranium, that
-/// share of the way from the brow ridge to the back of the skull, and points up, out or back. Swept
-/// horns, a rising crest, a nasal horn, back-swept horns, bull horns and a crown spire.
+/// share of the way from the brow ridge to the back of the skull, and points up, out or back. Only
+/// the nasal horn leans within 65 degrees of the front, yet most horns rise steeply and lean a little
+/// forward, so they stand clear of the neck and the shoulders seen from the side. Swept horns, a
+/// rising crest, a nasal horn, lyre horns, bull horns and a crown spire.
 const STYLES: [(f32, f32, [f32; 2], [f32; 3]); 6] = [
-    (0.22, 1.0, [0.2, 1.0], [0.8, 0.75, 0.1]),
+    (0.22, 1.0, [0.2, 1.0], [0.75, 0.8, -0.3]),
     (0.22, 1.0, [0.3, 1.15], [0.35, 0.85, 0.75]),
     (0.26, 1.15, [0.45, FRAC_PI_2], [0.0, 0.95, -0.55]),
-    (0.22, 1.0, [0.35, 0.9], [0.7, 0.2, 0.7]),
-    (0.24, 1.2, [0.2, 0.85], [0.9, 0.45, -0.25]),
+    (0.22, 1.0, [0.25, 1.0], [0.4, 0.9, -0.1]),
+    (0.24, 1.2, [0.2, 0.85], [0.85, 0.55, -0.45]),
     (0.20, 1.35, [0.3, FRAC_PI_2], [0.0, 0.90, 0.45]),
 ];
 
@@ -150,7 +152,7 @@ fn root(face: &Face, style: usize, along: f32) -> f32 {
     }
 }
 
-/// Adds horns, swept crests, bull horns, back-swept horns, a crown spire or, on a rhino, a nasal horn
+/// Adds horns, swept crests, bull horns, lyre horns, a crown spire or, on a rhino, a nasal horn
 /// on `head`, sized for a head of extent `size` and rooted on its skull.
 pub fn horns(m: &mut Make, head: u8, size: Vec3, scale: f32) {
     let drawn = m.rng.below(6) as usize;

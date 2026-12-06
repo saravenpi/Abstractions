@@ -37,15 +37,16 @@ fn from_base(
     Some((at - base.centre).length())
 }
 
-/// Starts the sequence once the robot is destroyed: why, where, whether it carried gear, and the
-/// dark veil that comes over the world.
+/// Starts the sequence once the robot is destroyed: why, where, whether it left gear behind (only
+/// on a planet, where the fall makes a cache), and the dark veil that comes over the world.
 pub fn begin(
     mut commands: Commands,
     (last, pack): (Res<LastBlow>, Option<Res<Pack>>),
     (anchor, base, player): Where,
 ) {
     let metres = from_base(anchor.as_deref(), base.as_deref(), player.single().ok());
-    let carried = pack.is_some_and(|pack| !pack.bare());
+    let grounded = anchor.is_some_and(|anchor| matches!(anchor.frame, Frame::Surface(_)));
+    let carried = grounded && player.single().is_ok() && pack.is_some_and(|pack| !pack.bare());
     commands.insert_resource(Fallen::new(last.0.clone(), metres, carried));
     commands.spawn(cover(Layer::Veil, Color::NONE));
 }

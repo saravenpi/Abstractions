@@ -8,6 +8,7 @@
 use std::fs;
 use std::path::Path;
 
+use bevy::asset::uuid::Uuid;
 use bevy::prelude::*;
 
 use super::fresh::Fresh;
@@ -111,4 +112,25 @@ fn a_mesh_swapped_in_place_is_fresh_again() {
     app.world_mut().flush();
     let left = app.world().get::<Fresh>(mesh).map(|fresh| fresh.0);
     assert_eq!(left, Some(FRESH_FRAMES));
+}
+
+/// A still mesh whose asset is edited in place is marked changed in that frame, so Bevy reads the new
+/// place of its vertices instead of drawing stray triangles from the old one, and a mesh holding
+/// another asset is left alone.
+#[test]
+fn an_edited_mesh_asset_marks_its_mesh_changed() {
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, super::fresh::plugin));
+    let handle = Handle::<Mesh>::default();
+    let id = handle.id();
+    let edited = app.world_mut().spawn(Mesh3d(handle)).id();
+    let other = Handle::<Mesh>::from(Uuid::from_u128(1));
+    let other = app.world_mut().spawn(Mesh3d(other)).id();
+    let before = touched(&mut app, edited, FRESH_FRAMES + 1)[usize::from(FRESH_FRAMES)];
+    let still = touched(&mut app, other, 1)[0];
+    app.world_mut()
+        .write_message(AssetEvent::<Mesh>::Modified { id });
+    let after = touched(&mut app, edited, 1)[0];
+    assert!(after > before, "{before} then {after}");
+    assert_eq!(touched(&mut app, other, 1)[0], still);
 }

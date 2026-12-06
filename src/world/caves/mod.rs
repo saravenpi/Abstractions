@@ -76,6 +76,8 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::tasks::Task;
 
+#[cfg(test)]
+pub(crate) use build::build as build_cave;
 use build::{Built, speck};
 pub use fungi::CaveFungus;
 pub use keep::{keeps, plugs};
@@ -83,7 +85,7 @@ pub use minerals::CaveMineralNode;
 #[cfg(test)]
 pub(crate) use ore::Ores;
 pub use plan::{CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, caves_near};
-pub use shelter::{inside, keep_rim};
+pub use shelter::{inside, keep_rim, skirt_room};
 
 use crate::render::Warm;
 use crate::screens::Screen;

@@ -6,6 +6,7 @@
 //! rides in plain vertex attributes, mixed by the tag of the mesh.
 
 mod flight;
+mod shape;
 mod watch;
 
 use std::time::{Duration, Instant};

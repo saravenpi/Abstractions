@@ -12,6 +12,7 @@ use super::super::Chunks;
 use super::super::morph::{MORPH_SECONDS, STEPS, step};
 use super::super::plan::Loaded;
 use super::super::tests_fly::rig::Laps;
+use super::shape::at;
 use crate::world::globe::ChunkId;
 use crate::world::globe::quadtree::{children, parent};
 
@@ -52,19 +53,13 @@ pub struct Watch {
     meshes: HashSet<AssetId<Mesh>>,
     /// The nodes that had a mesh last frame.
     live: HashSet<ChunkId>,
-    /// The nodes that have a mesh and no other shape than their parent's own: the deepest levels,
-    /// which share one grid.
+    /// The nodes that have a mesh and no other shape than their parent's own, the deepest levels,
+    /// which share one grid: those of the last frame, and while a frame is looked at, of it too.
     flat: HashSet<ChunkId>,
     /// Every swap or jump the player could see, in words.
     pub pops: Vec<String>,
     /// The cost of every frame.
     pub costs: Vec<Cost>,
-}
-
-/// Returns true when `factor` is within `most` of `end`, one frame of morph past the swap, or there
-/// is no factor: a mesh with no other shape.
-fn at(factor: Option<f32>, end: f32, most: f32) -> bool {
-    factor.is_none_or(|f| (f - end).abs() <= most)
 }
 
 impl Watch {
@@ -81,7 +76,8 @@ impl Watch {
             .collect();
         let most = delta / MORPH_SECONDS + 1.0 / STEPS as f32;
         let flat = chunks.nodes.live.iter().filter(|(_, n)| n.morph.is_none());
-        self.flat = flat.map(|(id, _)| *id).collect();
+        let flat: HashSet<ChunkId> = flat.map(|(id, _)| *id).collect();
+        self.flat.extend(flat.iter().copied());
         let first = self.live.is_empty();
         self.tags(world);
         if !first {
@@ -97,6 +93,7 @@ impl Watch {
         if !first {
             self.costs.push(cost);
         }
+        self.flat = flat;
         (self.nodes, self.chunks, self.live) = (nodes, drawn, live);
     }
 
@@ -124,7 +121,8 @@ impl Watch {
 
     /// Notes every node that joined the screen in a shape other than the one it replaced: children
     /// in place of a parent drawn part way, a parent in place of children or of a detail chunk not
-    /// in its shape.
+    /// in its shape. A chunk on the grid of its leaf with no blend has the shape of that leaf, and a
+    /// flat leaf has the shape of its parent, so a parent may replace such chunks of flat children.
     fn nodes_joined(&mut self, nodes: &Shown, drawn: &Drawn, most: f32) {
         let left = |id: &ChunkId| {
             self.nodes
@@ -147,14 +145,25 @@ impl Watch {
                 }
                 (None, true, None) => true,
             };
-            let chunked = |kid: &ChunkId| self.chunks.contains_key(kid) && !drawn.contains_key(kid);
-            if !fine || children(*id).iter().any(chunked) {
+            if !fine || self.unlike(*id, drawn, *now) {
                 pops.push(format!(
                     "node {id:?} joined at {now:?} over {up:?} {kids:?} {unchunked:?}"
                 ));
             }
         }
         self.pops.extend(pops);
+    }
+
+    /// Returns true when a chunk of a child of `id` left the screen as `id`, drawn at `now`, joined in
+    /// another shape: a chunk off the grid of its leaf, mid-blend, or over a leaf with a shape of its own.
+    fn unlike(&self, id: ChunkId, drawn: &Drawn, now: Option<f32>) -> bool {
+        children(id).iter().any(|kid| {
+            let left = self.chunks.get(kid).filter(|_| !drawn.contains_key(kid));
+            let alike = left.is_some_and(|chunk| *chunk == (LEAF_STRIDE, None))
+                && self.flat.contains(kid)
+                && at(now, 0.0, 0.0);
+            left.is_some() && !alike
+        })
     }
 
     /// Returns the factor of the node a chunk replaced: its leaf, or the nearest node above it that

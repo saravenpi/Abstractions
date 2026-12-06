@@ -5,14 +5,14 @@
 use bevy::prelude::*;
 
 use super::kind::{CaveKind, Mouth};
-use super::lip::rockiness;
+use super::lip::{lip as fillet, rockiness};
 use super::look::smooth_normals;
 use super::mesh::body;
 use super::mouth::rim;
 use super::ore::Ores;
 use super::plan::{CavePlan, CavePortal, build_plan};
 use super::rig::{Tri, caves, forced, ground, portals, shell};
-use super::tune::{CUT_REACH, LIP_BLEND, LIP_FILLET};
+use super::tune::{CUT_REACH, LIP_BLEND, LIP_RINGS};
 use crate::world::Terrain;
 use crate::world::mesh::{Frame, Lod};
 
@@ -103,28 +103,23 @@ fn outward(portal: &CavePortal) -> Vec<f32> {
 }
 
 /// The lip of every mouth turns down smoothly: the smooth normals the cave look gives the corners of
-/// each facet of its rounded lip, inside the hole and no deeper than the fillet under the lowest rim,
-/// differ by less than [`BEND`] degrees. The wall from the rim is left out, as above.
+/// each facet of its rounded lip, every corner on one of its [`LIP_RINGS`], differ by less than
+/// [`BEND`] degrees. The wall from the rim is left out, and so is the band below the lip, which takes
+/// on the corners of the profile of the tunnel ring it runs into.
 #[test]
 fn the_lip_turns_down_smoothly() {
     for seed in SEEDS {
         let terrain = Terrain::new(seed);
         for plan in plans(&terrain) {
             let (lip, tris, _) = shell(&terrain, &plan);
-            let ends: Vec<Vec3> = lip.edges.iter().flatten().copied().collect();
-            let floor = ends.iter().map(|p| p.y).fold(f32::INFINITY, f32::min) - LIP_FILLET - 0.3;
+            let rings: Vec<Vec3> = (1..=LIP_RINGS)
+                .flat_map(|k| fillet(&lip, plan.forward(), plan.hole(), k))
+                .collect();
             let corners: Vec<Vec3> = tris.iter().flatten().copied().collect();
             let normals = smooth_normals(&corners);
-            let on_rim = |p: &Vec3| ends.iter().any(|e| e.distance(*p) < SAME);
-            let lipped = |t: &Tri| {
-                t.iter()
-                    .all(|p| p.xz().length() < plan.hole() && p.y > floor)
-            };
-            for (k, t) in tris
-                .iter()
-                .enumerate()
-                .filter(|(_, t)| lipped(t) && !t.iter().any(&on_rim))
-            {
+            let on_lip = |p: &Vec3| rings.iter().any(|q| q.distance(*p) < SAME);
+            let lipped = |t: &Tri| t.iter().all(on_lip);
+            for (k, t) in tris.iter().enumerate().filter(|(_, t)| lipped(t)) {
                 let most = bend(&normals, k);
                 assert!(
                     most.to_degrees() < BEND,

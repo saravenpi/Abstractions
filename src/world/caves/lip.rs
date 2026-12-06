@@ -1,7 +1,7 @@
 //! The lip of a cave mouth: the ground turning down into the hole in a rounded fillet, ring by ring
 //! from just inside the rim to the throat, and the bare rock the grass gives way to around the rim.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{FRAC_PI_2, TAU};
 
 use bevy::prelude::*;
 
@@ -17,9 +17,6 @@ const INSET: f32 = 0.3;
 /// Metres the first ring of the lip lies under the lowest rim around its bearing, so the wall never
 /// folds over the ground.
 const DROP: f32 = 0.2;
-
-/// Half width in radians of the stretch of rim a ring vertex is laid under.
-const WINDOW: f32 = 0.6;
 
 /// Metres the reach and the height of the lip may change from one side of a ring to the next: the
 /// rim is a staircase of 2 m cells, and the lip rounds it off.
@@ -69,23 +66,27 @@ fn eased(values: [f32; RING_SIDES]) -> [f32; RING_SIDES] {
 }
 
 /// Returns, for each side of a ring round the mouth with the way in `forward`, the reach of the
-/// nearest rim of `rim` around its bearing, no further than `reach`, and the height of the lowest,
-/// both eased round the ring, see [`eased`].
+/// nearest end of `rim` the wall joins to it, no further than `reach`, and the height of the lowest,
+/// both eased round the ring, see [`eased`]. The ends a side is joined to are the ends of every rim
+/// edge whose bearings, rounded to the sides as the wall rounds them, span it: so the wall never
+/// rises from the rim, and on a slope the lip starts just under the rim over it. The lowest rim 0.6
+/// rad round sat the lip 2 m under the back of a mouth on a hillside: a step down from the ground and
+/// a crease where the lip met the wall.
 fn rims(rim: &Rim, forward: Vec2, reach: f32) -> ([f32; RING_SIDES], [f32; RING_SIDES]) {
-    let read: [(f32, f32); RING_SIDES] = std::array::from_fn(|s| {
-        let theta = TAU * s as f32 / RING_SIDES as f32;
-        let beside = |p: &Vec3| ((bearing(*p, forward) - theta + PI).rem_euclid(TAU) - PI).abs();
-        let lowest = |window: f32| {
-            let ends = rim.edges.iter().flatten().filter(|p| beside(p) <= window);
-            ends.fold((reach, f32::INFINITY), |(near, low), p| {
-                (near.min(Vec2::new(p.x, p.z).length()), low.min(p.y))
-            })
-        };
-        match lowest(WINDOW) {
-            (_, low) if low.is_infinite() => lowest(PI),
-            found => found,
+    let sides = RING_SIDES as i32;
+    let side = |p: Vec3| (bearing(p, forward) / TAU * RING_SIDES as f32).round() as i32;
+    let mut read = [(reach, f32::INFINITY); RING_SIDES];
+    for &[a, b] in &rim.edges {
+        let from = side(a);
+        let turn = (side(b) - from + sides / 2).rem_euclid(sides) - sides / 2;
+        let (near, low) = (a.xz().length().min(b.xz().length()), a.y.min(b.y));
+        for k in 0..=turn.abs() {
+            let r = &mut read[(from + k * turn.signum()).rem_euclid(sides) as usize];
+            *r = (r.0.min(near), r.1.min(low));
         }
-    });
+    }
+    let lowest = read.iter().map(|r| r.1).fold(f32::INFINITY, f32::min);
+    let read = read.map(|(near, low)| (near, if low.is_finite() { low } else { lowest }));
     (eased(read.map(|r| r.0)), eased(read.map(|r| r.1)))
 }
 

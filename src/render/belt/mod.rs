@@ -2,9 +2,10 @@
 //! size, and the comets of the system with their coma and both tails.
 //!
 //! Nothing here is decoration. Every rock drawn is a rock of [`crate::universe::Belt`] found by
-//! a query around the camera, from 10 m up, the nearest first, and every tail is the curve its comet's grains and ions follow.
-//! A rock too small to cover a pixel is drawn as a dot only when it is as bright as a star the
-//! eye could see.
+//! a query around the camera, from 10 m up, the nearest first, and every tail is the curve its
+//! comet's grains and ions follow. A rock too small to cover a pixel is drawn as a dot only when
+//! it is as bright as a star the eye could see. The belt as a whole is not drawn: its light is
+//! far too faint for the eye.
 
 mod comets;
 mod rocks;

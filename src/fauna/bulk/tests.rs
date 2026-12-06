@@ -7,13 +7,16 @@ use bevy::prelude::*;
 use super::hull::hull;
 use super::rig::{drawn, giant, skin, torso};
 use crate::life::body::frames;
+use crate::player::BODY_RADIUS;
 use crate::space::footing::WALKABLE;
 
 /// Metres by which a drawn point may lie outside the collider of its part.
 const OUT: f32 = 0.01;
 
-/// Share of the size of a part by which the surface of its collider may stand out of its drawn body.
-/// A box around a round body stands out of it at its corners by more than a third of its size.
+/// Share of the size of a part by which the surface of its collider may stand out of its drawn body,
+/// and never less than the radius of the robot, whose round body cannot reach into a dip of hide as
+/// small as itself, such as between the toes of a small foot. A box around a round body stands out
+/// of it at its corners by more than a third of its size.
 const OFF: f32 = 0.1;
 
 /// Metres the collider of the back may stand over the highest drawn point under it.
@@ -92,7 +95,7 @@ fn the_colliders_lie_on_the_drawn_body() {
             };
             let out = outward(skin, from - way * distance);
             assert!(
-                out <= OFF * size,
+                out <= (OFF * size).max(BODY_RADIUS),
                 "part {index}: {out} m out of a body {size} m long"
             );
         }

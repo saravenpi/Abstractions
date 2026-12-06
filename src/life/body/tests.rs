@@ -20,6 +20,7 @@ mod feet;
 mod fine;
 mod heads;
 mod heavy;
+mod horns;
 mod joined;
 mod joints;
 mod legs;

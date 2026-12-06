@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Shadows touch what casts them on Low shadow detail. Low with the 55 m reach drew one coarse cascade over the whole reach, so the robot cast a blob that floated off its feet; Low now keeps two cascades, and the shadow biases follow the size of a shadow texel.
 - Shadows fade in after sunrise and out before sunset instead of popping on and off, and a sun that hovers on the horizon no longer switches them on and off.
 - Reflections in calm water follow the brightness of the picture: at night and in full sun they were drawn at a fixed exposure.
+- Horns grow from the top of an animal's skull, above and behind its eyes, and point up, out or back. Some horns rooted at the mouth and stuck straight forward through the jaw, and a horn could sprout from the middle of the snout. Only rhino-like chargers still carry a nose horn, on top of the snout.
 
 ## [0.18.2] - 2026-12-06
 

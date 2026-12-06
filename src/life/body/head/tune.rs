@@ -194,11 +194,3 @@ pub const NUB: f32 = 0.4;
 
 /// Squareness of the sections of a skull from which its plain shape is a block.
 pub const BOXY: f32 = 2.9;
-
-/// Share of the length of a head, from its middle, in front of which a horn sits on the muzzle or
-/// at the mouth and stays there.
-pub const NASAL: f32 = -0.3;
-
-/// Share of the length of the head, in front of the eye, a horn of the crown is counted from: a
-/// horn drawn for the middle of a head is moved back behind the eye.
-pub const CROWN: f32 = 0.25;

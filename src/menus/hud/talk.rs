@@ -1,13 +1,15 @@
 //! Who is talking: a short list in the top left corner, under the climate line, of the other
 //! players heard now, each by name after the way their voice comes: a speaker for a voice through
-//! the air, waves for the radio. It shows only while someone talks.
+//! the air, waves for the radio. A call from far away is a voice message: its row says when it
+//! arrives while it is on its way, and how long ago it was sent while it plays. It shows only
+//! while someone talks or a message is coming.
 
 use bevy::prelude::*;
 
 use super::context::Element;
 use super::fade::{Quiet, gate};
 use crate::audio::talk::tune::LINES;
-use crate::net::{Players, Talking};
+use crate::net::{MESSAGE_LATE, Players, Talker, Talking};
 use crate::screens::Screen;
 use crate::ui::{Icon, Role, Tone, icon_sized, text, theme};
 
@@ -91,20 +93,45 @@ fn update(
     for (row, mut node, children) in &mut rows {
         let talker = talking.0.get(row.0);
         node.display = [Display::None, Display::Flex][usize::from(talker.is_some())];
-        let Some((player, radio)) = talker else {
+        let Some(talker) = talker else {
             continue;
         };
         for child in children {
             if let Ok((way, mut node)) = ways.get_mut(*child) {
-                node.display = [Display::None, Display::Flex][usize::from(way.0 == *radio)];
+                node.display = [Display::None, Display::Flex][usize::from(way.0 == talker.radio)];
             }
             if let Ok(mut name) = names.get_mut(*child) {
-                let known = players.0.iter().find(|(id, _)| *id == player.0);
-                name.0 =
-                    known.map_or_else(|| format!("Player {}", player.0), |(_, name)| name.clone());
+                let known = players.0.iter().find(|(id, _)| *id == talker.player.0);
+                let who =
+                    known.map_or_else(|| format!("Player {}", talker.player.0), |(_, n)| n.clone());
+                name.0 = label(&who, talker);
             }
         }
     }
+}
+
+/// Returns `seconds` in words, to the second under a minute and to the minute past an hour:
+/// "45 s", "4 min 12 s", "2 h 5 min".
+pub(super) fn span(seconds: f64) -> String {
+    let whole = seconds.max(0.0).round() as u64;
+    let (hours, minutes, rest) = (whole / 3_600, whole / 60 % 60, whole % 60);
+    match (hours, minutes) {
+        (0, 0) => format!("{rest} s"),
+        (0, _) => format!("{minutes} min {rest} s"),
+        _ => format!("{hours} h {minutes} min"),
+    }
+}
+
+/// Returns the row of `talker` called `who`: the name, then when a message arrives, or how long
+/// ago the one playing was sent, and whether part of it was lost.
+pub(super) fn label(who: &str, talker: &Talker) -> String {
+    let when = match (talker.wait > 0.0, talker.late >= MESSAGE_LATE) {
+        (true, _) => format!(", message in {}", span(talker.wait)),
+        (false, true) => format!(", sent {} ago", span(talker.late)),
+        (false, false) => String::new(),
+    };
+    let lost = if talker.lost { ", part lost" } else { "" };
+    format!("{who}{when}{lost}")
 }
 
 /// Registers the list of who is talking, written when it changes.

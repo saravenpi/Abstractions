@@ -1,0 +1,63 @@
+name: Windows probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      stages:
+        description: PROBE_STAGES, the stage groups after the title, loading, boot and wake stages
+        default: tour
+      only:
+        description: SMOKE_ONLY, the stage names to keep; the title, loading, boot and wake stages always run
+        default: wake,fog-300
+      backend:
+        description: WGPU_BACKEND; the runner has no GPU, so dx12 reaches the WARP software adapter
+        default: dx12
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the Rust version from mise.toml
+        id: rust
+        shell: bash
+        run: echo "version=$(sed -n 's/^rust = "\(.*\)"/\1/p' mise.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust.outputs.version }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows-probe
+      - name: Build the probe
+        run: cargo build --features dev --example probe
+      - name: Run the probe
+        timeout-minutes: 60
+        shell: bash
+        env:
+          SMOKE_SEED: "1"
+          SMOKE_DIR: shots
+          PROBE_STAGES: ${{ inputs.stages }}
+          SMOKE_ONLY: ${{ inputs.only }}
+          WGPU_BACKEND: ${{ inputs.backend }}
+        run: |
+          mkdir -p shots
+          cargo run --features dev --example probe 2>&1 | tee probe.log
+      - name: Copy the game log
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p logs
+          cp -r "$APPDATA/abstractions/logs/." logs/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-probe
+          path: |
+            shots/
+            probe.log
+            logs/
+          if-no-files-found: warn

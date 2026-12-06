@@ -116,3 +116,7 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O13 | Realistic water: shore borders from altitude and orbit, shallow-to-deep colour, no pixel-art water look, smooth performance; researched online | `feat-real-water` |
 | O14 | Fur shells and soft sprites read the background prepass normals like the leaves did | `fix-fur-prepass` |
 | O15 | Walls inside cave tunnels that draw but have no collision | `fix-cave-mouths` (continued) |
+| O16 | Base door opening and closing sounds | `feat-door-sound` |
+| O17 | Stand on and climb a giant; carried by its motion | `fix-ride-giants` |
+| O18 | Bosses use only spit and stomp, are trivially dodged by jumping, cannot reach a target under their legs | `feat-boss-moves` (moves), `feat-boss-brain` (choice, positioning) |
+| O19 | Small creatures just as easy: same fixes as O18 | `feat-boss-moves`, `feat-boss-brain` |

@@ -3,7 +3,7 @@
 //! once it stands.
 
 use abstractions_net::io::ClientEvent;
-use abstractions_net::wire::{Frame, Head, Kind, Record, RobotBody, push};
+use abstractions_net::wire::{Body, Frame, Head, Kind, Record, RobotBody, push};
 use avian3d::prelude::*;
 use bevy::prelude::*;
 

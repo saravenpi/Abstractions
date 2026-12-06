@@ -6,11 +6,13 @@
 //! within limits so the night stays dark but readable. Bevy's own `AutoExposure` meters the
 //! rendered image with a histogram instead, and the sky, the fog and the clouds are unlit
 //! colours it would not scale: here their colours are lifted by the same gain, so every part of
-//! the picture moves together.
+//! the picture moves together. Under rock the camera opens further for the dark, see [`rock`];
+//! the unlit sky colours keep the gain of the open sky, since no sky is seen there.
 
 pub mod balance;
 mod field;
 mod gate;
+pub mod rock;
 mod tune;
 
 pub use field::Field;
@@ -22,6 +24,8 @@ mod tests;
 mod tests_balance;
 #[cfg(test)]
 mod tests_field;
+#[cfg(test)]
+mod tests_rock;
 
 use std::f32::consts::PI;
 
@@ -29,11 +33,13 @@ use bevy::camera::Exposure;
 use bevy::prelude::*;
 
 use self::balance::Balanced;
+use self::rock::sheltered;
 use self::tune::{BRIGHTEN_LIMIT, DARKEN_LIMIT, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK};
 use super::GameCamera;
 use super::daylight::{PlaceLight, PlaceUniform};
 use super::palette::Palette;
 use super::scatter::luminance;
+use super::shelter::Shelter;
 use crate::settings::{Persistent, Settings};
 
 /// The exposure the camera has now, as an EV100 and as the gain it puts on the picture.
@@ -98,10 +104,15 @@ pub fn lifted(srgb: Vec3, gain: f32) -> Vec3 {
     Vec3::new(back.red, back.green, back.blue).min(Vec3::ONE)
 }
 
-/// Meters the light of the place and eases the camera exposure toward it. With auto exposure
-/// off the camera keeps the reference at once.
+/// Meters the light of the place and eases the camera exposure toward it, then opens the camera
+/// for the dark under rock. With auto exposure off the camera keeps the reference at once.
 fn meter(
-    (time, place, palette): (Res<Time>, Res<PlaceLight>, Res<Palette>),
+    (time, place, palette, shelter): (
+        Res<Time>,
+        Res<PlaceLight>,
+        Res<Palette>,
+        Option<Res<Shelter>>,
+    ),
     settings: Res<Persistent<Settings>>,
     mut metered: ResMut<Metered>,
     cameras: Query<(Entity, Option<&Exposure>), With<GameCamera>>,
@@ -117,16 +128,17 @@ fn meter(
         false => target,
     };
     metered.set_if_neq(Metered { ev });
+    let open = shelter.filter(|_| live).map_or(1.0, |shelter| shelter.0);
+    let ev100 = sheltered(ev, open);
     for (camera, exposure) in &cameras {
-        if exposure.is_none_or(|own| (own.ev100 - metered.ev).abs() > STEP / 2.0) {
-            commands
-                .entity(camera)
-                .insert(Exposure { ev100: metered.ev });
+        if exposure.is_none_or(|own| (own.ev100 - ev100).abs() > STEP / 2.0) {
+            commands.entity(camera).insert(Exposure { ev100 });
         }
     }
 }
 
-/// Registers the metered exposure, which runs when the light or settings change or while easing.
+/// Registers the metered exposure, which runs when the light, the shelter or the settings change
+/// or while easing.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Metered>()
         .init_resource::<Balanced>()
@@ -136,6 +148,7 @@ pub(super) fn plugin(app: &mut App) {
                 meter.run_if(
                     resource_changed::<PlaceLight>
                         .or_else(resource_changed::<Persistent<Settings>>)
+                        .or_else(resource_exists_and_changed::<Shelter>)
                         .or_else(gate::exposure),
                 ),
                 balance::run.run_if(

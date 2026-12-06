@@ -1,6 +1,6 @@
 # Abstractions
 
-A space exploration game in a gigantic universe where every world is its own. You are a human in a control container on your home planet, driving a small robot over a quantum link. A second robot floats along with you. Walk around whole planets at their real size, glide over them in a wingsuit, then take the ship through the clouds to other planets, stars and galaxies. Planets that live have plants, herds and hunters you can meet, track and hunt. Everything comes from one seed.
+A space exploration game in a gigantic universe where every world is its own. You are a human in a control container on your home planet, driving a small robot over a quantum link. A second robot floats along with you. Walk around whole planets at their real size, glide over them in a wingsuit, then take the ship through the clouds to other planets, stars and galaxies. Planets that live have plants, herds and hunters you can meet, track and hunt. Deep caves are black and moonless nights dark: light is something you build, from torches to a flashlight. Everything comes from one seed.
 
 Where the game is going: [ROADMAP.md](ROADMAP.md).
 

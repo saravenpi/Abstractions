@@ -18,6 +18,12 @@ pub const BRIGHTEN_LIMIT: f32 = 1.0;
 /// reference day. Unit: stops of EV100.
 pub const DARKEN_LIMIT: f32 = 0.5;
 
+/// The brightest the camera opens, as an EV100: a handheld camera at ISO 800, f/2.8 and 1/30 s,
+/// about EV100 5. Under rock, where no sky light comes, the eye opens this far and no further, so
+/// a flashlight lights the ground some 15 m out while starlight, 0.001 lux, stays black. Unit:
+/// EV100.
+pub const DARKEST_EV: f32 = 5.0;
+
 /// Time constant in seconds of the camera going toward a darker exposure, when the scene gets
 /// brighter: the eye closes quickly. Unit: seconds.
 pub const TO_BRIGHT: f32 = 1.5;

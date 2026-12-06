@@ -48,8 +48,8 @@ pub const OVERLAP: f32 = 0.2;
 pub const MOON_SHADOW_LUX: f32 = 60.0;
 
 /// Illuminance in lux below which the light of a lamp is lost in the ambient light of the night,
-/// about a sixtieth of it (the night is about 310 lux), and where its range ends. It is what the
-/// 3.5 m range of the lamp of the robot, 850 lm, gives under the inverse square law. Unit: lux.
+/// about a sixtieth of it (a moonless night is about 130 lux), and where its range ends: an 850 lm lamp
+/// reaches 3.5 m by it under the inverse square law. Unit: lux.
 pub const LOCAL_FLOOR_LUX: f32 = 5.5;
 
 /// Steps per octave the size of a shadow cascade is rounded up to, so a field of view that

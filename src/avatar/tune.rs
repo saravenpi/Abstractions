@@ -175,8 +175,10 @@ pub const PLUME_HDR: [f32; 3] = [2.2, 5.5, 9.0];
 /// Brightness of the lit screen pixels, as a multiple of white.
 pub const SCREEN_HDR: f32 = 2.6;
 
-/// Luminous power of the screen light in lumens at full glow: a third of the companion's.
-pub const LIGHT_POWER: f32 = 850.0;
+/// Luminous power of the screen light in lumens at full glow: a flat panel of luminance L and area A
+/// sends pi L A, here a bright screen of 800 cd/m2 with a quarter of its pixels lit by the face,
+/// about 17 lm. A faint glow on what touches the robot, not a lamp: light is built, see the flashlight.
+pub const LIGHT_POWER: f32 = std::f32::consts::PI * 800.0 * 0.25 * (4.0 * SCREEN[0] * SCREEN[1]);
 
 /// Reach of the screen light in meters.
 pub const LIGHT_RANGE: f32 = 3.5;

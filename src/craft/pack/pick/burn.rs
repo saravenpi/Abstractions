@@ -4,7 +4,8 @@
 //! and the stone of the spot falls free as a heap beside it.
 //!
 //! The beam knows no tier: heat cracks any stone. It keeps to every rule of where the ground may be
-//! dug: the base, the caves and their mouths, and ground dug out.
+//! dug: the base, the caves and their mouths, and ground dug out. Ice it melts or sublimates frees
+//! no heap and throws no clods: it leaves as water or vapour.
 //!
 //! Anything else that cuts the ground from afar, such as the rock of an asteroid once it has a
 //! ground of its own, plugs in here: [`stone_at`] says what the next bite frees and [`bite`] takes
@@ -63,7 +64,8 @@ fn stamp(body: BodyId, pos: DVec3, digs: &mut Digs, dug: &mut MessageWriter<Terr
 }
 
 /// Takes one bite of the ground at planet position `pos` of `body`, seen at `at` in render space
-/// with the local up `up`: carves or stamps it, spills its stone beside it and throws clods.
+/// with the local up `up`: carves or stamps it, spills its stone beside it and throws clods, unless
+/// the stone is ice, which the beam turned to water or vapour.
 /// Returns the stone freed, or the words why the ground there stays whole.
 pub fn bite(
     (body, pos): (BodyId, DVec3),
@@ -87,10 +89,10 @@ pub fn bite(
         Ok(false) => stamp(body, pos, digs, dug),
         Ok(true) => {}
     }
-    spills.write(Spill {
-        at,
-        stack: super::ore(hit.mineral, BITE.1),
-    });
-    flings.write_batch(dig_clods(hit.mineral, at, up));
+    if hit.mineral != Mineral::Ice {
+        let stack = super::ore(hit.mineral, BITE.1);
+        spills.write(Spill { at, stack });
+        flings.write_batch(dig_clods(hit.mineral, at, up));
+    }
     Ok(hit.mineral)
 }

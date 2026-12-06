@@ -1,7 +1,8 @@
-//! Firing the mining laser: the pilot holds [`FIRE`], the reactor must give the power and the
-//! coolant loop must be cool enough; the beam then spalls the rock it meets, a bite at a time
+//! Firing the mining laser: the pilot holds the fire key of the ship settings, the reactor must
+//! give the power and the coolant loop must be cool enough; the beam then spalls the rock it meets, a bite at a time
 //! through the dig path of `craft::pack::burn`, and the loop warms by what runs over what the
-//! radiators shed.
+//! radiators shed. A beam on the sea boils its water off and takes no ground; one on ice melts it,
+//! or sublimates it in thin air, by its latent heat.
 
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -9,20 +10,21 @@ use bevy::prelude::*;
 use super::aim::{Beam, Sight};
 use super::heat::{tripped, warmed};
 use super::rig::Rig;
-use super::tune::{FIRE, SPAN};
+use super::tune::SPAN;
 use super::{Laser, Lens};
 use crate::craft::fit::tune::SPALL;
-use crate::craft::fit::{light, spalled};
+use crate::craft::fit::{boiled, light, spalled, thawed};
 use crate::craft::ground::Spill;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::burn::{bite, need, stone_at};
 use crate::effects::Fling;
 use crate::home::Base;
+use crate::settings::{Persistent, Settings};
 use crate::ship::board::{Fleet, piloting};
 use crate::space::{Location, Travel};
-use crate::world::Terrain;
 use crate::world::digs::{Digs, TerrainDug};
 use crate::world::vox::Vox;
+use crate::world::{Liquid, Terrain};
 
 /// Run condition: a laser is fitted, or the coolant loop is still warm from one.
 pub fn armed(rig: Option<Res<Rig>>, laser: Option<Res<Laser>>) -> bool {
@@ -35,21 +37,18 @@ pub fn firing(laser: Option<Res<Laser>>) -> bool {
     laser.is_some_and(|laser| laser.firing)
 }
 
-/// Fires the laser while the pilot holds its button in `control` of the game, the reactor gives
+/// Fires the laser while the pilot holds its key in `control` of the game, the reactor gives
 /// its power and the coolant loop is cool enough, and warms or cools the loop by what runs.
 pub fn trigger(
     In(control): In<bool>,
-    (buttons, location, fleet): (
-        Res<ButtonInput<MouseButton>>,
-        Res<Location>,
-        Option<Res<Fleet>>,
-    ),
+    (keys, settings): (Res<ButtonInput<KeyCode>>, Res<Persistent<Settings>>),
+    (location, fleet): (Res<Location>, Option<Res<Fleet>>),
     (rig, time): (Res<Rig>, Res<Time>),
     mut laser: ResMut<Laser>,
 ) {
     let pilot = location.travel == Travel::InShip && piloting(fleet);
     let ready = rig.lasers > 0 && rig.short <= 0.0 && !laser.cut;
-    let pressed = control && pilot && ready && buttons.pressed(FIRE);
+    let pressed = control && pilot && ready && keys.pressed(settings.controls.keys.ship.fire);
     let watts = [rig.idle, rig.firing][usize::from(pressed)];
     let mut next = *laser;
     next.warm = warmed(laser.warm, watts, time.delta_secs());
@@ -75,14 +74,36 @@ pub(super) fn spall(laser: &mut Laser, pos: DVec3, volume: f32, need: f32) -> bo
     ready
 }
 
-/// Returns what the beam `beam` of `lasers` lasers does to the `stone` it meets: the rock it
-/// spalls at its range, and the light that works it.
-fn lens(beam: Beam, lasers: u8, stone: Mineral) -> Lens {
-    let volume = spalled(light() * f32::from(lasers), beam.from.distance(beam.to));
+/// Returns what the beam `beam` of `lasers` lasers does to the `stone` it meets under air of
+/// `pressure` Earth atmospheres: the ice it thaws, or the rock it spalls at its range and the light
+/// that works it.
+fn lens(beam: Beam, lasers: u8, (stone, pressure): (Mineral, f64)) -> Lens {
+    let watts = light() * f32::from(lasers);
+    if stone == Mineral::Ice {
+        let rate = thawed(watts, pressure);
+        return Lens {
+            beam: Some(beam),
+            rate,
+            working: 0.0,
+        };
+    }
+    let volume = spalled(watts, beam.from.distance(beam.to));
     Lens {
         beam: Some(beam),
         rate: volume * stone.material().density,
         working: volume * SPALL,
+    }
+}
+
+/// Returns what the beam `beam` of `lasers` lasers does where it meets no ground: it boils the
+/// sea off where it stopped on water, and works nothing else.
+fn boil(beam: Option<Beam>, lasers: u8) -> Lens {
+    let water = beam.and_then(|beam| beam.sea) == Some(Liquid::WATER);
+    let watts = light() * f32::from(lasers) * f32::from(u8::from(water));
+    Lens {
+        beam,
+        rate: boiled(watts),
+        working: 0.0,
     }
 }
 
@@ -106,12 +127,13 @@ pub fn burn(
     let beam = sight.beam(rig.turret, &digs);
     let target = beam.and_then(|beam| beam.ground.map(|ground| (beam, ground)));
     let (Some((beam, ground)), Some(terrain)) = (target, terrain) else {
-        laser.lens = Lens { beam, ..default() };
+        laser.lens = boil(beam, rig.lasers);
         return;
     };
     let stone = stone_at(&terrain, &digs, ground);
-    laser.lens = lens(beam, rig.lasers, stone);
-    let volume = laser.lens.working / SPALL * time.delta_secs();
+    let pressure = terrain.globe().record().pressure;
+    laser.lens = lens(beam, rig.lasers, (stone, pressure));
+    let volume = laser.lens.rate / stone.material().density * time.delta_secs();
     if !spall(&mut laser, ground.1, volume, need(stone)) {
         return;
     }

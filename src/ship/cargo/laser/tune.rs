@@ -1,10 +1,5 @@
-//! Tuning constants of the mining laser on the ship: its trigger, its coolant loop, the search for
-//! the ground along its beam and the light it gives.
-
-use bevy::prelude::MouseButton;
-
-/// The mouse button the pilot holds to fire the mining laser. The left one steers the ship.
-pub const FIRE: MouseButton = MouseButton::Right;
+//! Tuning constants of the mining laser on the ship: its coolant loop, the search for the ground
+//! along its beam and the light it gives.
 
 /// Heat capacity of the coolant loop of the ship in joules per kelvin: 30 kg of water and glycol
 /// at about 3,600 J per kilogram per kelvin.

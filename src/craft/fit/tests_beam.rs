@@ -1,8 +1,9 @@
 //! Tests of the beam of the mining laser: the spot follows the diffraction limit, the laser mines
-//! fast close and less with range, and the laser and the collector spend what their specs say.
+//! fast close and less with range, it boils water and melts or sublimates ice by their latent
+//! heat, and the laser and the collector spend what their specs say.
 
 use super::tune::{LASER_DRAW, LASER_EFFICIENCY, MIRROR, WAVELENGTH};
-use super::{Budget, Fitting, Mount, light, reach, spalled, spot};
+use super::{Budget, Fitting, Mount, boiled, light, reach, spalled, spot, thawed};
 
 /// A 1 µm beam from a 1 m mirror makes a spot about 24 cm across at 100 km, ten times wider at ten
 /// times the range.
@@ -45,4 +46,15 @@ fn the_laser_and_the_collector_spend_their_budgets() {
     assert!(fitted.heat_left() < 0.0);
     let cooled = Budget::of([Fitting::MiningLaser, Fitting::Radiator]);
     assert!(cooled.heat_left() > 0.0);
+}
+
+/// One laser, 15 kW of light, boils about 5.7 g of sea water a second, melts about 39 g of ice
+/// under air and sublimates about 5.2 g in a vacuum.
+#[test]
+fn the_laser_boils_water_and_thaws_ice_by_latent_heat() {
+    let watts = light();
+    let near = |got: f32, want: f32| (got / want - 1.0).abs() < 0.02;
+    assert!(near(boiled(watts), 5.74e-3), "{}", boiled(watts));
+    assert!(near(thawed(watts, 1.0), 3.92e-2), "{}", thawed(watts, 1.0));
+    assert!(near(thawed(watts, 0.0), 5.21e-3), "{}", thawed(watts, 0.0));
 }

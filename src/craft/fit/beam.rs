@@ -8,10 +8,17 @@
 //! away: the intensity [`ONSET`] times the area of the spot is lost, the rest spalls rock at
 //! [`SPALL`] joules per cubic metre. Close in, the spot is tiny and nearly all the light spalls;
 //! the spot grows with the range until the loss takes all of it, at [`reach`].
+//!
+//! Water and ice take the light within centimetres and need no threshold: all of it heats them.
+//! A sea boils off at [`WATER_BOIL`] joules per kilogram, and ice melts, or sublimates in air
+//! thinner than the [`TRIPLE`] point, by its latent heat.
 
 use std::f32::consts::PI;
 
-use super::tune::{LASER_DRAW, LASER_EFFICIENCY, MIRROR, ONSET, SPALL, WAVELENGTH};
+use super::tune::{
+    ICE_FUSION, ICE_SUBLIMATION, ICE_WARM, LASER_DRAW, LASER_EFFICIENCY, MIRROR, ONSET, SPALL,
+    TRIPLE, WATER_BOIL, WAVELENGTH,
+};
 
 /// Returns the power of the light of one mining laser in watts.
 pub fn light() -> f32 {
@@ -37,4 +44,16 @@ pub fn spalled(watts: f32, range: f32) -> f32 {
 pub fn reach() -> f32 {
     let wide = (4.0 * light() / (ONSET * PI)).sqrt();
     wide * MIRROR / (2.44 * WAVELENGTH)
+}
+
+/// Returns the kilograms of water per second `watts` of light boil off a sea.
+pub fn boiled(watts: f32) -> f32 {
+    watts / WATER_BOIL
+}
+
+/// Returns the kilograms of ice per second `watts` of light take, under air of `pressure` Earth
+/// atmospheres: melted, or sublimated under the triple point of water.
+pub fn thawed(watts: f32, pressure: f64) -> f32 {
+    let latent = [ICE_FUSION, ICE_SUBLIMATION][usize::from(pressure < TRIPLE)];
+    watts / (ICE_WARM + latent)
 }

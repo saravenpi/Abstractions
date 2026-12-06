@@ -70,7 +70,9 @@ pub const LASER_EFFICIENCY: f32 = 0.5;
 pub const LASER_MASS: f32 = 600.0;
 
 /// Intensity in watts per square metre under which rock conducts the heat of a beam away faster
-/// than it spalls: about 1 kW per square centimetre for a continuous laser.
+/// than it spalls: 1 kW per square centimetre, the low end of the 1 to 5 kW/cm² that a continuous
+/// laser needs to spall sandstone and shale without melting them, dwell time held short (US patent
+/// 7,487,834 B2, Batarseh and others).
 pub const ONSET: f32 = 1.0e7;
 
 /// Energy in joules a laser spends to spall one cubic metre of rock: about 1 kJ per cubic
@@ -86,3 +88,21 @@ pub const COLLECTOR_DRAW: f32 = 1_500.0;
 
 /// Farthest in metres from the middle of the ship the collector reaches for a loose heap.
 pub const COLLECTOR_REACH: f32 = 30.0;
+
+/// Joules that boil one kilogram of sea water off from 288 K: 85 K at 4,186 J/(kg K), then 2.257 MJ
+/// to vaporise it. Water absorbs 1 µm light within centimetres, 0.36 per centimetre (Hale and
+/// Querry 1973), so the beam stops at the surface of the sea.
+pub const WATER_BOIL: f32 = 4_186.0 * 85.0 + 2.257e6;
+
+/// Joules that warm one kilogram of ice from 250 K to its melting point: 23 K at 2,100 J/(kg K).
+pub const ICE_WARM: f32 = 2_100.0 * 23.0;
+
+/// Latent heat of fusion of ice in joules per kilogram.
+pub const ICE_FUSION: f32 = 334_000.0;
+
+/// Latent heat of sublimation of ice in joules per kilogram, near 250 K.
+pub const ICE_SUBLIMATION: f32 = 2.834e6;
+
+/// Air pressure, in Earth atmospheres at sea level, of the triple point of water: 611.657 Pa over
+/// 101,325 Pa. Under it ice turns to vapour without melting.
+pub const TRIPLE: f64 = 611.657 / 101_325.0;

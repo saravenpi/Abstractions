@@ -41,6 +41,8 @@ mod snow;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_beam;
+#[cfg(test)]
 mod tests_climate;
 #[cfg(test)]
 mod tests_context;

@@ -42,7 +42,7 @@ mod tests;
 #[cfg(test)]
 mod tests_beam;
 
-pub use beam::{light, reach, spalled, spot};
+pub use beam::{boiled, light, reach, spalled, spot, thawed};
 pub use budget::{Budget, radiated};
 pub use point::{Mount, POINTS, Point};
 pub use spec::{Fitting, Spec};

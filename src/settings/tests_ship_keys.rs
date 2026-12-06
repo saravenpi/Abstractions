@@ -17,8 +17,8 @@ fn every_default_ship_key_is_distinct() {
         .filter_map(|line| line.split('=').nth(1))
         .collect();
     let distinct: HashSet<&str> = bound.iter().copied().collect();
-    assert_eq!((bound.len(), distinct.len()), (14, 14), "{text}");
-    assert_eq!(keys.headlight, KeyCode::KeyL);
+    assert_eq!((bound.len(), distinct.len()), (15, 15), "{text}");
+    assert_eq!((keys.headlight, keys.fire), (KeyCode::KeyL, KeyCode::KeyF));
 }
 
 /// A settings file without the headlight key loads with the default one, and keeps its own keys.

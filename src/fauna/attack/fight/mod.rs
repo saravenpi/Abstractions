@@ -20,6 +20,8 @@ mod tests_brain;
 #[cfg(test)]
 mod tests_combo;
 #[cfg(test)]
+mod tests_pack;
+#[cfg(test)]
 mod tests_score;
 #[cfg(test)]
 mod tests_tokens;

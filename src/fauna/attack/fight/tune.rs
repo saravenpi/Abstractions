@@ -25,6 +25,17 @@ pub const TRACK: f32 = 0.7;
 /// Seconds an animal backs off after its attack before it may ask for a turn again.
 pub const BACK_OFF: f32 = 0.9;
 
+/// Least share of [`BACK_OFF`] an animal backs off for, and the most it adds: each back-off draws its
+/// own, so a pack has no fixed beat.
+pub const BACK_SPREAD: (f32, f32) = (0.6, 0.8);
+
+/// Share of its top speed an animal that holds a turn and is watched by the robot curves in at, to
+/// come at it from the flank.
+pub const FLANK: f32 = 0.5;
+
+/// Cosine of the angle off the way the robot faces within which it watches an animal.
+pub const WATCHED: f32 = 0.6;
+
 /// Seconds an animal holds a turn without attacking before it gives it up.
 pub const PATIENCE: f32 = 3.5;
 
@@ -74,8 +85,8 @@ pub struct Dial {
 
 /// The minds of the animals at each level of the "Combat" setting. Relaxed fights as animals always
 /// did: one attacker, no delays, every move committed at [`TRACK`]. Normal tracks late with the light
-/// blows, early with the big ones, delays one attack in five and lets a ranged attack join the one in
-/// melee. Hard delays more, feints, sends two animals in at once and lets them grow enraged.
+/// blows, early with the big ones, delays one attack in five, sends a second animal in once the first
+/// swings, and lets a ranged attack join them. Hard delays more, feints and lets them grow enraged.
 pub const DIALS: [Dial; 3] = [
     Dial {
         delay: 0.0,
@@ -89,7 +100,7 @@ pub const DIALS: [Dial; 3] = [
     Dial {
         delay: 0.2,
         feint: 0.0,
-        melee: 1,
+        melee: 2,
         ranged: 1,
         commit: [0.85, 0.6, 0.5],
         bend: 0.26,

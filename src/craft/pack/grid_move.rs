@@ -22,7 +22,7 @@ fn sort_key(pack: &Pack, entry: &SlotEntry) -> (u8, String) {
                 Stuff::Charge(_) => 5,
                 Stuff::Wood(_) => 6,
                 Stuff::Mineral(_) => 7,
-                Stuff::Tissue { .. } => 8,
+                Stuff::Tissue { .. } | Stuff::Glowcap => 8,
             };
             (group, super::called(&stuff).to_string())
         }

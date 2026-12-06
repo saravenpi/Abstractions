@@ -1,5 +1,5 @@
-//! Mending in the field: a plate is patched with something hard, a joint is bound with sinew or
-//! resin. The robot spends what it carries, no patch lifts a part past [`PATCH_CAP`], and a patch
+//! Mending in the field: a plate is patched with something hard, a joint is bound with sinew, resin
+//! or a glowcap. The robot spends what it carries, no patch lifts a part past [`PATCH_CAP`], and a patch
 //! sets for [`SETTING`] seconds before the next one goes on.
 
 use bevy::prelude::*;
@@ -12,14 +12,14 @@ use crate::player::{Interact, Verb};
 use crate::settings::{Persistent, Settings};
 use crate::ui::{Icon, Toast};
 
-/// Returns true when `stack` binds a joint: sinew or resin.
+/// Returns true when `stack` binds a joint: sinew, resin or the mycelium of a glowcap.
 fn binds(stack: &Stack) -> bool {
     matches!(
         stack.stuff,
         Stuff::Tissue {
             class: Class::Hide | Class::Resin,
             ..
-        }
+        } | Stuff::Glowcap
     )
 }
 

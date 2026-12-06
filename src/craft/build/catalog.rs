@@ -9,7 +9,7 @@ use super::catalog_picks::PICKS;
 use crate::craft::armor::ArmorSlot;
 use crate::craft::gun::GunKind;
 use crate::craft::matter::{
-    Bag, ChargeKind, Class, Material, Mineral, PlaceableKind, Stuff, WoodKind,
+    Bag, ChargeKind, Class, GLOWCAP, Material, Mineral, PlaceableKind, Stuff, WoodKind,
 };
 
 /// Filter tabs shown at the top of the Crafting Workshop.
@@ -147,6 +147,7 @@ pub(super) fn output_material(stuff: &Stuff) -> Material {
         Stuff::Placeable(p) => p.material(),
         Stuff::Backpack(bag) => bag.material(),
         Stuff::Tissue { .. } => WoodKind::Log.material(),
+        Stuff::Glowcap => GLOWCAP,
     }
 }
 
@@ -167,6 +168,7 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         IngredientNeed::Exact(Stuff::Backpack(_)) => "Make it in the Armour tab".to_string(),
         IngredientNeed::AnyHide => "Skin a dead animal with a cutting tool".to_string(),
         IngredientNeed::Exact(Stuff::Tissue { .. }) => "Hunt creatures for parts".to_string(),
+        IngredientNeed::Exact(Stuff::Glowcap) => "Pick it from giant fungi in caves".to_string(),
         IngredientNeed::AnyMineral { hint, .. } | IngredientNeed::AnyPart { hint, .. } => {
             hint.to_string()
         }

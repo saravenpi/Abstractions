@@ -49,6 +49,7 @@ pub fn called(stuff: &Stuff) -> &'static str {
         Stuff::Charge(charge) => charge.name(),
         Stuff::Placeable(placeable) => placeable.name(),
         Stuff::Backpack(bag) => bag.name(),
+        Stuff::Glowcap => "glowcap",
         Stuff::Bullet(m) => bullet_label(*m),
         Stuff::Round(ammo, load) => round_name(*ammo, *load),
     }

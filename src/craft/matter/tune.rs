@@ -22,3 +22,14 @@ pub const FREEZE_TOUGHNESS: f32 = 0.7;
 /// Torches one slot of the pack holds, a count: a bundle of sticks with their heads, bulkier than
 /// loose wood.
 pub const TORCH_STACK: u16 = 16;
+
+/// The numbers of a glowcap, the flesh of a giant cave fungus: as dense as fresh mushroom, its mycelium a
+/// soft, fibrous mat of a few megapascals, like the mycelium composites grown as leather and packing.
+pub const GLOWCAP: super::Material = super::Material {
+    density: 550.0,
+    stiffness: 0.03,
+    strength: 2.0,
+    toughness: 0.3,
+    hardness: 0.5,
+    conductivity: 0.3,
+};

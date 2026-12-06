@@ -8,8 +8,9 @@ use super::super::dir::Dir;
 use super::super::feel::bend::low;
 use super::super::held::Held;
 use super::super::outcome::Outcome;
+use super::super::path::Path;
 use super::timing::{charged, timed};
-use super::tune::{BUFFER, COMMIT};
+use super::tune::{BUFFER, CHOP, COMMIT};
 use super::{Family, Kind};
 
 /// Where a body is in its string of blows, on its strike.
@@ -80,13 +81,16 @@ impl Chain {
 
 /// Starts a blow of `kind` with `held` in `strike`, from the side its way takes after the mouse
 /// asked `asked`: nothing landed yet, nothing buffered. A rising blow at a target below the hips
-/// comes overhead instead, down onto it, since looking down at it asks from below.
+/// comes overhead instead, down onto it, since looking down at it asks from below, and so does
+/// any swept blow at a target at the feet, which a blow across would pass over. A thrust stays.
 fn begin(strike: &mut Strike, held: &Held, kind: Kind, asked: Dir) {
     let way = kind.of(Family::of_shape(held)).way;
     let side = way.side(asked, strike.dir);
-    let under = strike.aim.is_some_and(|aim| low(aim.y) > 0.0);
-    strike.dir = match (side, under) {
-        (Dir::Down, true) => Dir::Up,
+    let under = strike.aim.map_or(0.0, |aim| low(aim.y));
+    let swept = matches!(way.path(held.style, side), Path::Sweep { .. });
+    strike.dir = match side {
+        Dir::Down if under > 0.0 => Dir::Up,
+        _ if swept && under >= CHOP => Dir::Up,
         _ => side,
     };
     strike.chain = Chain {

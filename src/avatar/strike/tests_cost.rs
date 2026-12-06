@@ -11,6 +11,7 @@ use super::held::Held;
 use super::hit::{Bounds, touch};
 use super::layer::{Layer, posed};
 use super::stage::club;
+use crate::combat::Stroke;
 use crate::world::cpu::busy;
 
 /// Poses frame `frame` of a swing of `held` toward a low aim and returns how many of `parts`, each
@@ -34,7 +35,7 @@ fn frame_of(held: &Held, frame: u32, (parts, bounds): (&[GlobalTransform], &Boun
     let was = [now[0], now[1] - Vec3::X * 0.1];
     parts
         .iter()
-        .filter(|p| touch(was, now, p, bounds, 0.05).is_some())
+        .filter(|p| touch(&Stroke::line(was, now), p, bounds, 0.05).is_some())
         .count()
 }
 

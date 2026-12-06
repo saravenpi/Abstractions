@@ -5,6 +5,7 @@
 //! gap, and every weapon lands on the two small animals at its nearest gap.
 
 mod melee;
+mod plans;
 mod ranged;
 mod stage;
 

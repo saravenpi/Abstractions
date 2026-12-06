@@ -18,6 +18,7 @@ use super::path::Path;
 use super::solid::Meets;
 use super::stage::{Plane, club, spear};
 use super::tune::{HAND_GRIP, SAMPLES};
+use crate::combat::Stroke;
 
 /// Frames a blow is cut into.
 const FRAMES: usize = 30;
@@ -63,7 +64,7 @@ fn blow(held: &Held, (dir, bend): (Dir, &Bend), solid: &Plane) -> Option<(Act, f
             "frame {n} starts inside: {}",
             inside(solid, was)
         );
-        if let Some(touch) = swept(solid, (was, now)) {
+        if let Some(touch) = swept(solid, &Stroke::line(was, now)) {
             let act = stopped((s1 * timing.swing, dt), &timing, touch.share, (50.0, 50.0));
             return Some((act, s0 + (s1 - s0) * touch.share));
         }

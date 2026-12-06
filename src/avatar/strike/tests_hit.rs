@@ -9,7 +9,7 @@ use super::sense::landed;
 use super::stage::{blade, club};
 use super::stop::Hitstop;
 use super::tune::{KICK, STOP_WAIT, SWEET_FLOOR};
-use crate::combat::HitStop;
+use crate::combat::{HitStop, Stroke};
 
 /// A unit box at the origin.
 const BOX: Bounds = Bounds {
@@ -26,7 +26,7 @@ fn the_sweep_meets_the_skin_and_misses_beside_it() {
     let across = |y: f32| {
         let was = [Vec3::new(-2.0, y, 0.0), Vec3::new(-2.0, y, 1.0)];
         let now = [Vec3::new(2.0, y, 0.0), Vec3::new(2.0, y, 1.0)];
-        touch(was, now, &part, &BOX, pad)
+        touch(&Stroke::line(was, now), &part, &BOX, pad)
     };
     let met = across(0.0).expect("goes through");
     assert!((met.at.length() - 0.5).abs() < 1e-3, "{:?}", met.at);
@@ -45,9 +45,9 @@ fn the_sweep_meets_a_placed_part() {
     let grip = Vec3::new(5.0, 1.0, 3.0);
     let was = [grip, Vec3::new(4.0, 1.0, 2.0)];
     let now = [grip, Vec3::new(6.0, 1.0, 2.0)];
-    assert!(touch(was, now, &part, &BOX, 0.0).is_none());
+    assert!(touch(&Stroke::line(was, now), &part, &BOX, 0.0).is_none());
     let deep = [grip, Vec3::new(5.0, 1.0, 0.0)];
-    let met = touch(was, deep, &part, &BOX, 0.0).expect("the head reaches into it");
+    let met = touch(&Stroke::line(was, deep), &part, &BOX, 0.0).expect("the head reaches into it");
     assert!(met.at.distance(Vec3::new(5.0, 1.0, 0.0)) < 1.5);
 }
 

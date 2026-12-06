@@ -131,6 +131,11 @@ pub const BUFFER: f32 = 0.2;
 /// tool waits at the cocked key from the end of the light wind-up until then.
 pub const HOLD: f32 = 0.2;
 
+/// How far the body stoops to a target, as `feel::bend::low` gives it, past which a
+/// swept blow comes overhead down onto it, whatever side the mouse asked: a target under about the
+/// knee, which a blow across passes over. Unitless, 0 upright to 1 at the soles.
+pub const CHOP: f32 = 0.75;
+
 /// Least free height under the body for a click to plunge rather than swing, in metres.
 pub const PLUNGE_HEIGHT: f32 = 0.6;
 

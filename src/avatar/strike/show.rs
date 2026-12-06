@@ -7,6 +7,7 @@ use super::super::animate::Anim;
 use super::super::own::Own;
 use super::super::rig::{Seg, globals};
 use super::super::show::Shown;
+use super::super::tune::SHOULDER;
 use super::act::{Act, Strike};
 use super::drawn::model;
 use super::feel::tune::{SLING, SLING_AXIS};
@@ -140,6 +141,8 @@ pub fn place(
         let bones = globals(&anim.pose);
         let (grip, axis) = grip(&bones, layer, held.out);
         strike.blade = [[grip, grip + axis * held.build.reach()], strike.blade[0]];
+        let shoulder = bones[Seg::Torso as usize].transform_point(Vec3::from_array(SHOULDER));
+        strike.shoulder = [shoulder, strike.shoulder[0]];
         let Ok((mut transform, mut drawn)) = tools.get_mut(wielded.0) else {
             continue;
         };

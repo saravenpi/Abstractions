@@ -4,11 +4,11 @@ use bevy::prelude::*;
 
 use super::Poise;
 use super::shape::{Capsule, apart};
-use super::sweep::{blade_at, steps, sweep};
+use super::sweep::{steps, sweep};
 use super::tune::{POISE, POISE_REST, SWEEP_STEPS};
 
 /// A ball of 10 cm radius one metre ahead of a grip at the origin, on the -Z axis.
-fn target() -> Capsule {
+pub(super) fn target() -> Capsule {
     Capsule {
         from: Vec3::new(0.0, 0.0, -1.0),
         to: Vec3::new(0.0, 0.0, -1.0),
@@ -17,7 +17,7 @@ fn target() -> Capsule {
 }
 
 /// Returns a blade from the origin `length` metres long, turned `angle` radians about +Y from -Z.
-fn turned(angle: f32, length: f32) -> [Vec3; 2] {
+pub(super) fn turned(angle: f32, length: f32) -> [Vec3; 2] {
     [
         Vec3::ZERO,
         Quat::from_rotation_y(angle) * Vec3::NEG_Z * length,
@@ -57,13 +57,6 @@ fn a_fast_swing_at_ten_fps_hits_what_it_swept() {
     let met = sweep(was, now, &target(), pad).expect("the arc passes through it");
     assert!((met.share - 0.5).abs() < 0.1, "{}", met.share);
     assert!(steps(was, now) <= SWEEP_STEPS);
-}
-
-/// The blade halfway through a turn lies on the arc, as long as it was.
-#[test]
-fn the_blade_turns_about_its_grip() {
-    let middle = blade_at(turned(1.0, 1.0), turned(-1.0, 1.0), 0.5);
-    assert!(middle[1].distance(Vec3::NEG_Z) < 1e-4, "{:?}", middle[1]);
 }
 
 /// A box lies as a capsule along its longest side, as thick as the mean of the two others.

@@ -22,6 +22,8 @@ mod tests;
 mod tests_ail;
 #[cfg(test)]
 mod tests_stop;
+#[cfg(test)]
+mod tests_stroke;
 
 use bevy::prelude::*;
 
@@ -29,7 +31,7 @@ pub use ail::Ailing;
 pub use poise::Poise;
 pub use shape::{Capsule, nearest};
 pub use stop::{lengthen, pause_of};
-pub use sweep::{Contact, sweep};
+pub use sweep::{Contact, Stroke, sweep, swing};
 
 /// How hard a blow lands, for reactions, hit-stop and effects.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

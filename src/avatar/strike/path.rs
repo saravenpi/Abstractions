@@ -135,6 +135,15 @@ impl Path {
         }
     }
 
+    /// Returns the key at which the path points where it aims, the chest ahead of the arm: a swing
+    /// as its tool points straight out of the circle ahead, a thrust at full stretch.
+    pub fn meet(&self) -> Key {
+        match *self {
+            Path::Sweep { turn, .. } => self.led((FRAC_PI_2 - turn[0]) / (turn[1] - turn[0])),
+            Path::Line { .. } => self.led(1.0),
+        }
+    }
+
     /// Returns the key at the share `s` of the path with the chest ahead of the arm: the turn and
     /// bend of the chest are those [`LEAD`] further along, never past the follow-through.
     pub fn led(&self, s: f32) -> Key {

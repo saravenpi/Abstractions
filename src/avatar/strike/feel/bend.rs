@@ -68,21 +68,42 @@ pub fn pivot(aim: Vec3, still: f32) -> Vec3 {
 
 impl Bend {
     /// Returns the bend toward `aim`, a point in the frame of the body, for legs that carry `still`
-    /// of a stoop, or none without an aim. The tilt and the yaw are those of the aim seen from the
-    /// right shoulder of the torso as it stoops at the moment of the blow.
+    /// of a stoop, or none without an aim: the path turned so straight ahead of the right shoulder
+    /// of the torso, as it stoops at the moment of the blow, points at the aim.
     pub fn of(aim: Option<Vec3>, still: f32) -> Self {
-        let Some(aim) = aim else {
-            return Self::default();
+        let ahead = Key {
+            grip: Vec3::from_array(SHOULDER),
+            axis: Vec3::NEG_Z,
+            twist: 0.0,
+            spine: 0.0,
         };
+        aim.map_or_else(Self::default, |at| {
+            Self::seen(at, still, &stoop(low(at.y), still), &ahead)
+        })
+    }
+
+    /// Returns the bend toward `aim`, a point in the frame of the body, for legs that carry `still`
+    /// of a stoop, that turns the tool of the key `meet` onto the aim about the right shoulder: the
+    /// body posed by `hips`, its chest bent by the stoop and turned and bent as `meet` turns it.
+    pub fn seen(aim: Vec3, still: f32, hips: &Pose, meet: &Key) -> Self {
         let low = low(aim.y);
-        let torso = globals(&stoop(low, still))[Seg::Torso as usize];
-        let d = torso.rotation.inverse() * (aim - pivot(aim, still));
-        let flat = Vec2::new(d.x, d.z).length().max(1e-3);
+        let chest = hips
+            .with(Core::Spine, STOOP[2] * low + meet.spine)
+            .with(Core::Twist, meet.twist);
+        let torso = globals(&chest)[Seg::Torso as usize];
+        let pivot = Vec3::from_array(SHOULDER);
+        let d = torso.rotation.inverse() * (aim - torso.transform_point(pivot));
+        let p = meet.along(pivot, d.length()) - pivot;
+        let angles = |v: Vec3| {
+            let flat = Vec2::new(v.x, v.z).length().max(1e-3);
+            (v.y.atan2(flat), (-v.x).atan2((-v.z).max(0.05)))
+        };
+        let ((up, left), (up_meet, left_meet)) = (angles(d), angles(p));
         Self {
             low,
             still,
-            tilt: d.y.atan2(flat).clamp(TILT.0, TILT.1),
-            yaw: (-d.x).atan2((-d.z).max(0.05)).clamp(-YAW, YAW),
+            tilt: (up - up_meet).clamp(TILT.0, TILT.1),
+            yaw: (left - left_meet).clamp(-YAW, YAW),
         }
     }
 

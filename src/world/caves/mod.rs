@@ -69,6 +69,8 @@ mod tests_shape;
 #[cfg(test)]
 mod tests_shelter;
 #[cfg(test)]
+mod tests_slab;
+#[cfg(test)]
 mod tests_smooth;
 #[cfg(test)]
 mod tests_stones;

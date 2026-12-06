@@ -1,23 +1,16 @@
-//! What changes besides the joints: the fabric of the wingsuit, the boot plumes and the face.
+//! What changes besides the joints: the fabric of the wingsuit, the boot plumes and the helmet lamp.
 
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
-use super::Mode;
 use super::animate::Anim;
-use super::face::machine::Visor;
-use super::face::paint::{paint, rgba};
-use super::face::{Frame, ambient, gaze, landing};
 use super::hurt::eye;
 use super::own::Own;
 use super::rig::globals;
 use super::spawn::{Kit, Lamp, Plume};
-use super::tune::{LANDING_FACE, LIGHT_POWER, NOZZLE, PLUME, PLUME_HDR, SCREEN_HDR};
+use super::tune::{LAMP_HDR, LAMP_TINT, LIGHT_POWER, NOZZLE, PLUME, PLUME_HDR};
 use super::wing::{Panel, RIM, fan, flutter, rim, stretch};
 use crate::condition::Condition;
-
-/// How fast the screen colour follows the face, per second.
-const TINT_RATE: f32 = 6.0;
 
 /// Share of the full glow a nozzle keeps with no thrust.
 const PILOT: f32 = 0.04;
@@ -36,6 +29,16 @@ pub fn plume_color(thrust: f32) -> Color {
         PLUME_HDR[0] * gain,
         PLUME_HDR[1] * gain,
         PLUME_HDR[2] * gain,
+    )
+}
+
+/// Returns the linear colour of the helmet lamp times `gain`: its light at 1, and its lens at
+/// [`LAMP_HDR`], above one, so bloom makes it glow.
+pub fn lamp_color(gain: f32) -> Color {
+    Color::linear_rgb(
+        LAMP_TINT[0] * gain,
+        LAMP_TINT[1] * gain,
+        LAMP_TINT[2] * gain,
     )
 }
 
@@ -131,53 +134,28 @@ pub fn boots(
     }
 }
 
-/// Repaints the screen when the frame to show is not the one painted last.
-fn repaint(images: &mut Assets<Image>, kit: &mut Kit, frame: Frame) {
-    if kit.shown == Some(frame) {
-        return;
-    }
-    if let Some(mut image) = images.get_mut(&kit.image) {
-        image.data = Some(rgba(&paint(&frame)));
-        kit.shown = Some(frame);
-    }
-}
-
-/// Runs the face of every body: notices landings, repaints the screen when the frame changes
-/// and eases its colour, which also colours the faint light in front of it.
-pub fn face(
+/// Dims the helmet lamp of every body with the health of its head: its light and its lens. A
+/// hurt head of the body at this machine dims the lamp and makes it flicker and drop out; every
+/// other lamp shines whole.
+pub fn lamp(
     (time, own, hurt): (Res<Time>, Own, Option<Res<Condition>>),
-    mut bodies: Query<(&Anim, &mut Visor, &mut Kit)>,
-    mut stores: (ResMut<Assets<Image>>, ResMut<Assets<StandardMaterial>>),
+    mut bodies: Query<&mut Kit>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
     mut lamps: Query<(&Lamp, &mut PointLight)>,
 ) {
-    let dt = time.delta_secs();
     let mine = own.body().map(|(_, body)| body);
     for (lamp, mut light) in &mut lamps {
-        let Ok((anim, mut visor, mut kit)) = bodies.get_mut(lamp.0) else {
+        let Ok(mut kit) = bodies.get_mut(lamp.0) else {
             continue;
         };
-        let input = &anim.input;
-        let touched = |mode: Mode| matches!(mode, Mode::Land | Mode::Roll);
-        if touched(input.mode) && !touched(visor.was) {
-            visor.react(landing(input.landed_hard), LANDING_FACE);
-        }
-        visor.was = input.mode;
-        visor.advance(ambient(input, anim.clock.still), dt);
-        repaint(&mut stores.0, &mut kit, visor.frame(gaze(anim.neck.look)));
-        let tint = kit
-            .tint
-            .lerp(visor.shown().tint(), 1.0 - (-TINT_RATE * dt).exp());
-        let dim = eye::screen(hurt.as_deref(), mine == Some(lamp.0), time.elapsed_secs());
-        if tint.distance(kit.tint) < 1e-4 && (dim - kit.dim).abs() < 1e-3 {
+        let dim = eye::lamp(hurt.as_deref(), mine == Some(lamp.0), time.elapsed_secs());
+        if (dim - kit.dim).abs() < 1e-3 {
             continue;
         }
-        kit.tint = tint;
         kit.dim = dim;
-        light.color = Color::linear_rgb(tint.x, tint.y, tint.z);
         light.intensity = LIGHT_POWER * dim;
-        if let Some(mut material) = stores.1.get_mut(&kit.visor) {
-            let lit = tint * SCREEN_HDR * dim;
-            material.base_color = Color::linear_rgb(lit.x, lit.y, lit.z);
+        if let Some(mut material) = materials.get_mut(&kit.lens) {
+            material.base_color = lamp_color(LAMP_HDR * dim);
         }
     }
 }

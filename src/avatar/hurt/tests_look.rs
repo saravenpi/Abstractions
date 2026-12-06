@@ -1,4 +1,4 @@
-//! Tests of how damage shows: the marks, the screen of the head and the pose of a hurt body.
+//! Tests of how damage shows: the marks, the helmet lamp and the pose of a hurt body.
 
 use bevy::prelude::*;
 
@@ -33,7 +33,7 @@ fn marks_lie_on_their_plate() {
     }
 }
 
-/// A whole head keeps the screen at full light; a hurt one is dimmer, and the worst drops out
+/// A whole head keeps the helmet lamp at full light; a hurt one is dimmer, and the worst drops out
 /// now and then.
 #[test]
 fn a_hurt_head_dims_and_drops_out() {

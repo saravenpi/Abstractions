@@ -1,4 +1,4 @@
-//! Every number of the robot body the owner may want to tune, in one place.
+//! Every number of the suited body the owner may want to tune, in one place.
 //!
 //! Lengths are meters in the frame of the player body: origin at the capsule centre, +Y up, -Z ahead.
 
@@ -47,9 +47,6 @@ pub const HIPS: [f32; 3] = [0.135, 0.075, 0.1];
 /// Centre of a boot relative to its ankle, and its half extents: a big block at the end of the leg.
 pub const BOOT: ([f32; 3], [f32; 3]) = ([0.0, -0.045, -0.035], [0.085, 0.065, 0.13]);
 
-/// Half width and half height of the lit screen on the head. The picture is twice as wide as tall.
-pub const SCREEN: [f32; 2] = [0.116, 0.058];
-
 /// Radius of the booster nozzle in each sole, and where its axis crosses the sole behind the ankle.
 pub const NOZZLE: (f32, f32) = (0.045, 0.015);
 
@@ -60,7 +57,7 @@ pub const SHELL: [f32; 3] = [0.93, 0.91, 0.85];
 /// bone at eight meters.
 pub const SHADE: [f32; 3] = [0.47, 0.56, 0.64];
 
-/// sRGB colour of the frame: the limbs, the joints, the visor box and the soles.
+/// sRGB colour of the frame: the limbs, the joints, the vents and the soles.
 pub const DARK: [f32; 3] = [0.09, 0.1, 0.13];
 
 /// sRGB accent colour: the orange of the ship trim.
@@ -172,29 +169,21 @@ pub const PLUME: (f32, f32) = (0.05, 0.55);
 /// Linear colour of the plume and nozzle glow at full thrust, above 1 so bloom makes it glow.
 pub const PLUME_HDR: [f32; 3] = [2.2, 5.5, 9.0];
 
-/// Brightness of the lit screen pixels, as a multiple of white.
-pub const SCREEN_HDR: f32 = 2.6;
+/// Linear colour of the helmet lamp, its lens and its light: a warm white of about 4000 K.
+pub const LAMP_TINT: [f32; 3] = [1.0, 0.86, 0.68];
 
-/// Luminous power of the screen light in lumens at full glow: a third of the companion's.
+/// Brightness of the lamp lens as a multiple of [`LAMP_TINT`], above 1 so bloom makes it glow.
+pub const LAMP_HDR: f32 = 4.0;
+
+/// Luminous power of the helmet lamp in lumens: a third of the companion's.
 pub const LIGHT_POWER: f32 = 850.0;
 
-/// Reach of the screen light in meters.
+/// Reach of the helmet lamp in meters.
 pub const LIGHT_RANGE: f32 = 3.5;
 
-/// Seconds of standing still before the face turns sleepy.
-pub const SLEEPY_AFTER: f32 = 45.0;
-
-/// Fall speed in meters per second beyond which the face is wide-eyed.
-pub const FREE_FALL: f32 = 9.0;
-
-/// Airspeed in meters per second beyond which the face is focused.
-pub const FAST_FLIGHT: f32 = 25.0;
-
-/// Seconds the happy or wincing face stays after a landing.
-pub const LANDING_FACE: f32 = 1.3;
-
-/// Landing hardness above which the face winces instead of smiling.
-pub const WINCE_ABOVE: f32 = 0.5;
+/// Distance in meters from the lamp light, in the middle of the head, within which nothing casts a
+/// shadow of it: the helmet round it, so the lamp is not shut in by its own shell.
+pub const LAMP_CLEAR: f32 = 0.21;
 
 /// How far the head turns toward the view: 70 degrees to each side, 40 up and down.
 pub const NECK_REACH: (f32, f32) = (1.221_73, 0.698_13);

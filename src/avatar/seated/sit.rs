@@ -15,7 +15,7 @@ use crate::sim::PlayerId;
 use crate::space::{Location, Travel};
 use crate::view::{BodyFade, Heading};
 
-/// Share of the body fade above which the whole body is drawn, head and screen included.
+/// Share of the body fade above which the whole body is drawn, helmet and visor included.
 const SHOW_HEAD: f32 = 0.5;
 
 /// Returns where the head of the pilot looks and how much of the body is drawn, for the look

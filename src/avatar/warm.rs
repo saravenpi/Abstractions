@@ -3,8 +3,8 @@
 
 use bevy::prelude::*;
 
-use super::looks::{paint, sheet};
-use super::mesh::{fabric, glow, screen, segment};
+use super::looks::{glass, paint, sheet};
+use super::mesh::{fabric, glow, lens, segment, visor};
 use super::puffs;
 use super::rig::Seg;
 use super::spawn::{Stock, kit};
@@ -17,7 +17,9 @@ pub fn warm(mut warm: ResMut<Warm>, mut stock: Stock) {
     let shell = stock.materials.add(paint(Color::WHITE, true, None));
     let cloth = stock.materials.add(sheet(Color::WHITE));
     warm.add(stock.meshes.add(segment(Seg::Torso).into_mesh()), shell);
-    warm.add(stock.meshes.add(screen()), kit.visor);
+    let shine = stock.materials.add(glass());
+    warm.add(stock.meshes.add(visor()), shine);
+    warm.add(stock.meshes.add(lens().into_mesh()), kit.lens);
     warm.add(stock.meshes.add(glow(1.0)), kit.glow);
     warm.add(stock.meshes.add(fabric()), cloth);
     let dust = stock.materials.add(puffs::material([1.0; 4]));

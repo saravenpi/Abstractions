@@ -1,7 +1,7 @@
 //! Worn armor: plates laid over the segments of the body, in the colour of their mineral.
 //!
 //! Each piece is a few chamfered plates in the frame of one segment, a little proud of the shell
-//! under it, so it moves with the limb and never opens a gap. A helmet sits on the head, a
+//! under it, so it moves with the limb and never opens a gap. Head armour sits on the helmet, a
 //! chestplate on the torso and both upper arms, greaves on the hips, thighs and shins, and boots
 //! on both feet. Limb plates are written for the right side and mirrored for the left.
 
@@ -10,15 +10,16 @@ use crate::avatar::rig::Seg;
 use crate::craft::armor::ArmorSlot;
 use crate::skin::Soup;
 
-/// Returns the helmet in the frame of the head: a crown, a brow over the screen, a nape plate,
-/// two cheeks under the ears and a crest. The screen stays bare.
+/// Returns the head armour in the frame of the head, plates laid over the sealed helmet: a crown,
+/// a brow over the visor, a nape plate, a cheek guard on each side behind the visor and a crest.
+/// The visor, the speaker grille, the vents and the lamp stay bare.
 fn helmet(t: &Tones) -> Vec<(Seg, Soup)> {
     let shell = [
         t.plate([0.0, 0.345, 0.01], [0.13, 0.022, 0.125]),
         t.strip([0.0, 0.296, -0.137], [0.15, 0.018, 0.03]),
         t.plate([0.0, 0.2, 0.157], [0.12, 0.11, 0.014]),
-        t.plate([0.172, 0.1, -0.03], [0.014, 0.05, 0.09]),
-        t.plate([-0.172, 0.1, -0.03], [0.014, 0.05, 0.09]),
+        t.plate([0.17, 0.075, 0.0], [0.014, 0.045, 0.07]),
+        t.plate([-0.17, 0.075, 0.0], [0.014, 0.045, 0.07]),
         t.strip([0.0, 0.372, 0.02], [0.012, 0.016, 0.1]),
     ];
     vec![(Seg::Head, soup(&shell))]

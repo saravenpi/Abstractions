@@ -1,13 +1,15 @@
-//! Tests of what the game reads from the body: its triangle budgets, the eye on the face, the
-//! screen in its visor, the grip in the hand and the soles on the ground.
+//! Tests of what the game reads from the body: its triangle budgets, the eye behind the visor,
+//! the grip in the hand and the soles on the ground.
 
 use bevy::prelude::*;
 
-use super::{EXTRA_TRIANGLES, SCREEN_FRONT, build, fabric, glow, screen};
+use bevy::mesh::VertexAttributeValues;
+
+use super::{EXTRA_TRIANGLES, build, fabric, glow, lens, visor};
 use crate::avatar::rig::Seg;
-use crate::avatar::tune::{ANKLE_RISE, BOOT, HEAD, SCREEN};
+use crate::avatar::tune::{ANKLE_RISE, BOOT};
 use crate::skin::Detail;
-use crate::skin::rig::{inside, pieces};
+use crate::skin::rig::{Tri, inside, pieces};
 use crate::view::FACE;
 
 /// Most triangles the fifteen segments have up close, and from afar: the 808 of the body before
@@ -29,42 +31,62 @@ fn triangle_budgets_hold() {
     let (near, far) = (count(Detail::Near), count(Detail::Far));
     assert!(near <= BUDGET.0 && near > 2000, "{near} triangles up close");
     assert!(far <= BUDGET.1 && far > 400, "{far} triangles from afar");
-    let extras = [screen(), glow(0.0), glow(0.0), glow(1.0), glow(1.0)];
+    let shine = [visor(), lens().into_mesh()];
+    let extras = shine
+        .into_iter()
+        .chain([glow(0.0), glow(0.0), glow(1.0), glow(1.0)]);
     let cloth = [fabric(), fabric(), fabric()];
-    let counted = extras
-        .iter()
-        .chain(&cloth)
-        .map(|mesh| mesh.count_vertices() / 3);
+    let counted = extras.chain(cloth).map(|mesh| mesh.count_vertices() / 3);
     assert_eq!(counted.sum::<usize>(), EXTRA_TRIANGLES);
     for seg in Seg::ALL {
         assert!(build(seg, Detail::Near).points().all(|p| p.is_finite()));
     }
 }
 
-/// The eye of the first person view is on the screen: inside its rectangle and within a
-/// centimetre of its plane. The screen lies on the front of the visor box, a hair proud of it.
+/// Returns the triangles of `mesh`, a list of loose triangles.
+fn triangles(mesh: &Mesh) -> Vec<Tri> {
+    let Some(VertexAttributeValues::Float32x3(points)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+    else {
+        return Vec::new();
+    };
+    let corners: Vec<Vec3> = points.iter().map(|p| Vec3::from_array(*p)).collect();
+    corners.chunks(3).map(|c| [c[0], c[1], c[2]]).collect()
+}
+
+/// Returns how far a ray from `from` along `ray` goes before it crosses `tri`, if it does.
+fn crossing(from: Vec3, ray: Vec3, [a, b, c]: Tri) -> Option<f32> {
+    let (e1, e2) = (b - a, c - a);
+    let h = ray.cross(e2);
+    let det = e1.dot(h);
+    let s = from - a;
+    let (u, q) = (s.dot(h) / det, s.cross(e1));
+    let (v, t) = (ray.dot(q) / det, e2.dot(q) / det);
+    (det.abs() > 1e-12 && u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > 0.0).then_some(t)
+}
+
+/// The eye of the first person view is inside the sealed helmet: in front of the shell and
+/// behind the visor, which it looks out through straight ahead and 30 degrees to each side,
+/// within a centimetre and a half. Nothing but glass is in front of it.
 #[test]
-fn the_eye_is_on_the_face() {
-    assert!(FACE.x.abs() < SCREEN[0] && (FACE.y - HEAD.0).abs() < SCREEN[1]);
-    assert!(
-        (FACE.z + SCREEN_FRONT).abs() < 0.01,
-        "the eye is {} deep",
-        FACE.z
-    );
+fn the_eye_is_behind_the_visor() {
     let head = pieces(&build(Seg::Head, Detail::Near));
-    for (x, y) in [
-        (-1.0, -1.0),
-        (1.0, -1.0),
-        (1.0, 1.0),
-        (-1.0, 1.0),
-        (0.0, 0.0),
-    ] {
-        let on = Vec3::new(x * SCREEN[0], HEAD.0 + y * SCREEN[1], -SCREEN_FRONT);
-        let behind = on + Vec3::Z * 0.004;
-        let held = |p: Vec3| head.iter().any(|shape| inside(shape, p));
+    assert!(
+        !head.iter().any(|shape| inside(shape, FACE)),
+        "the eye is buried"
+    );
+    let glass = triangles(&visor());
+    let shell: Vec<Tri> = head.into_iter().flatten().collect();
+    let first = |tris: &[Tri], ray: Vec3| {
+        let hits = tris.iter().filter_map(|tri| crossing(FACE, ray, *tri));
+        hits.fold(f32::MAX, f32::min)
+    };
+    for turn in [-0.52, 0.0, 0.52_f32] {
+        let ray = Quat::from_rotation_y(turn) * Vec3::NEG_Z;
+        let near = first(&glass, ray);
+        assert!(near < 0.015, "the visor is {near} from the eye at {turn}");
         assert!(
-            held(behind) && !held(on),
-            "the screen floats or is buried at {on}"
+            first(&shell, ray) > near,
+            "the shell blocks the view at {turn}"
         );
     }
 }

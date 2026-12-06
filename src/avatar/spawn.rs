@@ -1,4 +1,4 @@
-//! Spawning the body under the player: its segments, materials, screen, fabric, plumes and light.
+//! Spawning the body under the player: its segments, materials, visor, lamp, fabric and plumes.
 
 use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
 use bevy::ecs::system::SystemParam;
@@ -6,18 +6,15 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use super::animate::{Anim, Bone, Skeleton, animate};
-use super::face::Frame;
-use super::face::machine::Visor;
-use super::face::paint::picture;
-use super::fx::{boots, face, plume_color, wings};
+use super::fx::{boots, lamp, lamp_color, plume_color, wings};
 use super::kick::Kick;
 use super::looks::{Looks, paint};
 use super::mesh::fabric;
-use super::outfit::Outfit;
+use super::outfit::{Outfit, fit};
 use super::pose::Pose;
 use super::rig::{SEGS, Seg, locals};
 use super::tread::Footfall;
-use super::tune::{ANKLE_RISE, HEAD, LIGHT_RANGE, NECK, NOZZLE};
+use super::tune::{ANKLE_RISE, HEAD, LAMP_CLEAR, LAMP_HDR, LIGHT_POWER, LIGHT_RANGE, NECK, NOZZLE};
 use super::wing::Panel;
 use super::{Avatar, AvatarPose};
 use crate::player::Player;
@@ -26,28 +23,23 @@ use crate::player::Player;
 /// light ones: there it is under thirty game pixels tall and the two look the same.
 const SWAP: f32 = 24.0;
 
-/// The picture and the materials that change while the body lives, and what they currently show.
+/// The materials that change while the body lives, and what they currently show.
 #[derive(Component, Debug, Clone)]
 pub struct Kit {
-    /// The picture on the screen.
-    pub image: Handle<Image>,
-    /// Unlit material of the screen, tinted by the face colour.
-    pub visor: Handle<StandardMaterial>,
+    /// Unlit material of the lens of the helmet lamp, dimmed with the lamp.
+    pub lens: Handle<StandardMaterial>,
     /// Unlit material of the nozzle glows and the plumes, brightened by the thrust.
     pub glow: Handle<StandardMaterial>,
-    /// The frame painted last.
-    pub shown: Option<Frame>,
-    /// Linear face colour as last applied to the screen and the light.
-    pub tint: Vec3,
     /// Thrust as last applied to the glow.
     pub thrust: f32,
-    /// Share of its light the screen shows, as last applied: less while the head is hurt.
+    /// Share of its light the helmet lamp gives, as last applied: less while the head is hurt.
     pub dim: f32,
 }
 
-/// Marks the faint light of the screen of the body whose root it names. It sits in the middle of the
-/// head, never nearer a wall than the body is wide: in front of the face it burnt a white spot on
-/// any wall the robot stood against, and passed through thin ones.
+/// Marks the light of the helmet lamp of the body whose root it names. It sits in the middle of the
+/// head, never nearer a wall than the body is wide: in front of the helmet it burnt a white spot on
+/// any wall the body stood against, and passed through thin ones. The helmet round it casts no
+/// shadow of it.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Lamp(pub Entity);
 
@@ -62,21 +54,15 @@ pub struct Stock<'w> {
     pub(super) meshes: ResMut<'w, Assets<Mesh>>,
     /// Material assets.
     pub(super) materials: ResMut<'w, Assets<StandardMaterial>>,
-    /// Image assets.
-    images: ResMut<'w, Assets<Image>>,
 }
 
-/// Creates the picture and the materials that follow the face and the thrust.
+/// Creates the materials that follow the helmet lamp and the thrust.
 pub(super) fn kit(stock: &mut Stock) -> Kit {
-    let image = stock.images.add(picture(&Frame::default()));
     Kit {
-        visor: stock
+        lens: stock
             .materials
-            .add(paint(Color::BLACK, false, Some(image.clone()))),
+            .add(paint(lamp_color(LAMP_HDR), false, None)),
         glow: stock.materials.add(paint(plume_color(0.0), false, None)),
-        image,
-        shown: None,
-        tint: Vec3::ZERO,
         thrust: 0.0,
         dim: 1.0,
     }
@@ -110,25 +96,29 @@ fn bones(commands: &mut Commands, looks: &Looks, root: Entity) -> [Entity; SEGS]
     all
 }
 
-/// Spawns the glowing parts of the body `root`: the screen on the head, the light in front of
-/// it, and the boot burners.
+/// Spawns the parts of the body `root` that shine: the visor and the lamp lens on the helmet, the
+/// lamp light in the middle of the head, and the boot burners.
 fn glows(
     commands: &mut Commands,
     looks: &Looks,
     kit: &Kit,
     (root, bones): (Entity, &[Entity; SEGS]),
 ) {
-    let face = (
-        Mesh3d(looks.screen.clone()),
-        MeshMaterial3d(kit.visor.clone()),
-        Visibility::default(),
+    let head = bones[Seg::Head as usize];
+    let visor = (
+        Mesh3d(looks.visor.clone()),
+        MeshMaterial3d(looks.glass.clone()),
     );
-    commands.spawn((face, NotShadowCaster, ChildOf(bones[Seg::Head as usize])));
+    commands.spawn((visor, Visibility::default(), ChildOf(head)));
+    let lens = (Mesh3d(looks.lens.clone()), MeshMaterial3d(kit.lens.clone()));
+    commands.spawn((lens, Visibility::default(), NotShadowCaster, ChildOf(head)));
     let light = PointLight {
-        intensity: 0.0,
+        color: lamp_color(1.0),
+        intensity: LIGHT_POWER,
         range: LIGHT_RANGE,
         radius: 0.05,
         shadow_maps_enabled: false,
+        shadow_map_near_z: LAMP_CLEAR,
         ..default()
     };
     let ahead = Transform::from_xyz(NECK[0], NECK[1] + HEAD.0, 0.0);
@@ -159,8 +149,8 @@ fn cloth(commands: &mut Commands, stock: &mut Stock, looks: &Looks, root: Entity
     }
 }
 
-/// Spawns the look of a robot, with no player and no controller, and returns its root: the
-/// segments from the shared `looks`, the screen, the fabric, the plumes and the light, posed
+/// Spawns the look of a suited body, with no player and no controller, and returns its root: the
+/// segments from the shared `looks`, the visor, the lamp, the fabric and the plumes, posed
 /// every frame from the [`AvatarPose`] on the root. Whatever writes that pose drives the body:
 /// the controller of the player at this machine, or a pose received from somewhere else.
 ///
@@ -177,7 +167,6 @@ pub fn puppet(
         AvatarPose::default(),
         Anim::default(),
         Kick::default(),
-        Visor::default(),
         Footfall::default(),
         Outfit::default(),
         Transform::default(),
@@ -217,8 +206,9 @@ pub fn spawn(
     commands.insert_resource(looks);
 }
 
-/// Registers only what poses and paints the bodies, for a studio with no game around it: the probe
-/// uses it to look at the robot alone.
+/// Registers only what dresses, poses and paints the bodies, for a studio with no game around it:
+/// the probe uses it to look at the body alone, in armour or bare.
 pub fn studio(app: &mut App) {
-    app.add_systems(Update, (animate, wings, boots, face).chain());
+    let dress = fit.run_if(resource_exists::<Looks>);
+    app.add_systems(Update, (dress, animate, wings, boots, lamp).chain());
 }

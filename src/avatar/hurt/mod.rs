@@ -3,7 +3,7 @@
 //!
 //! - Dents and scorch lie on the plates of a hurt part, more of them the worse it is ([`scar`]).
 //! - A badly hurt part hangs a loose panel that swings ([`panel`]) and throws sparks ([`spark`]).
-//! - A hurt head dims and flickers its screen ([`eye`]).
+//! - A hurt head dims and flickers its helmet lamp ([`eye`]).
 //! - A hurt leg limps, two lost legs crawl and a broken arm hangs ([`limp`]).
 //!
 //! What a hurt part can no longer do is read by the systems that drive it, from the same

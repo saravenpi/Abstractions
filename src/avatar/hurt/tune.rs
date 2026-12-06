@@ -62,16 +62,16 @@ pub const LIMP_SPEED: f32 = 3.0;
 /// Shoulder swing, lift and elbow bend of a broken arm hanging, in radians.
 pub const HANG: [f32; 3] = [0.08, 0.12, 0.15];
 
-/// Flickers of a hurt screen per second.
+/// Flickers of the lamp of a hurt helmet per second.
 pub const FLICKER: f32 = 9.0;
 
 /// Share of the flickers a head at zero health drops out in, unitless.
 pub const DROPOUT: f32 = 0.6;
 
-/// Share of its light the screen loses at zero health of the head, unitless.
+/// Share of its light the helmet lamp loses at zero health of the head, unitless.
 pub const DIM: f32 = 0.6;
 
-/// Share of its light a screen keeps in a dropout, unitless.
+/// Share of its light the helmet lamp keeps in a dropout, unitless.
 pub const LOST: f32 = 0.05;
 
 /// Least impulse that staggers the robot, in metres per second: under it a blow only hurts.

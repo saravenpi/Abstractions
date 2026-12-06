@@ -15,7 +15,7 @@ pub enum Seg {
     Pelvis,
     /// The chest.
     Torso,
-    /// The head with its screen.
+    /// The helmet with its visor.
     Head,
     /// Left upper arm.
     UpperArmL,

@@ -24,7 +24,7 @@ use crate::world::Terrain;
 /// Height of the body centre above the liquid surface under which a swimming body dives, in metres.
 const DIVE_BELOW: f32 = -1.2;
 
-/// Share of the body fade above which the whole body is drawn, head and screen included.
+/// Share of the body fade above which the whole body is drawn, helmet and visor included.
 const SHOW_HEAD: f32 = 0.5;
 
 /// How hard a landing roll looks at least, from 0 to 1.

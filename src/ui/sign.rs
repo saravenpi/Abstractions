@@ -14,7 +14,7 @@ pub const INVERT: Icon = Icon::Sort;
 pub const HITSTOP: Icon = Icon::Pause;
 /// The size of the interface. Wants `format_size`.
 pub const INTERFACE_SIZE: Icon = Icon::Zoom;
-/// The lamp of the robot.
+/// The helmet lamp.
 pub const LAMP: Icon = Icon::HeadlightOn;
 /// The robot on foot, as opposed to the ship.
 pub const ON_FOOT: Icon = Icon::User;
@@ -42,7 +42,7 @@ pub const BORROWED: [(&str, Icon, &str); 14] = [
     ("invert the mouse", INVERT, ""),
     ("hitstop", HITSTOP, "front_hand"),
     ("interface size", INTERFACE_SIZE, "format_size"),
-    ("robot lamp", LAMP, ""),
+    ("helmet lamp", LAMP, ""),
     ("on foot", ON_FOOT, ""),
     ("frame rate", FRAME_RATE, ""),
     ("updates", UPDATES, ""),

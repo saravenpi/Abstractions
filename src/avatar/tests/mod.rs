@@ -10,7 +10,6 @@ mod diving;
 mod dodging;
 mod dressing;
 mod dust;
-mod face;
 mod falls;
 mod filling;
 mod flown;
@@ -90,7 +89,6 @@ pub fn clocks() -> Vec<Clock> {
                 phase: (t * 0.0213 + t / 48.0).fract(),
                 stroke: t * 0.27,
                 crouch: CROUCH.1 * (t * 0.61).sin().max(0.0),
-                still: t * 2.0,
                 ..Clock::default()
             }
         })

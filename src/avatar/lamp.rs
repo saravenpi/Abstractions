@@ -1,4 +1,4 @@
-//! The shadows of the lamp of the robot the player plays: only that lamp casts them, so a crowd of
+//! The shadows of the helmet lamp of the player at this machine: only that lamp casts them, so a crowd of
 //! players does not cost a cube of shadow maps each. In the open it casts them when the lighting
 //! setting allows it; under rock, where it is all the light there is, whenever the sun casts shadows.
 //! Going under rock and coming out have a margin between them, so the lamp switches its shadows once

@@ -32,7 +32,7 @@ pub const ARMS_PITCH: f32 = 0.45;
 pub struct Drawn {
     /// The root of the body.
     pub body: Visibility,
-    /// The head and what hangs from it, the screen.
+    /// The head and what hangs from it: the visor, the lamp lens and the head armour.
     pub head: Visibility,
     /// Both arms: upper arms, forearms and hands.
     pub arms: Visibility,
@@ -41,7 +41,7 @@ pub struct Drawn {
 /// Returns the visibility of the parts of the body for a setting, with the view `pitch` radians
 /// above the horizon.
 ///
-/// The first person view hides the head and what hangs from it, the screen, and the arms when
+/// The first person view hides the head and what hangs from it, the visor, and the arms when
 /// it looks up; legs, boots and wings stay in view, and so does everything looking down. A
 /// hidden part casts no shadow.
 pub fn drawn(shown: Shown, pitch: f32) -> Drawn {

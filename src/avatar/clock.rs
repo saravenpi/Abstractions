@@ -34,8 +34,6 @@ pub struct Clock {
     pub crouch: f32,
     /// Speed of the crouch in meters per second.
     pub crouch_vel: f32,
-    /// Seconds spent standing still without a break.
-    pub still: f32,
     /// How far the wingsuit is unfolded, from 0 to 1.
     pub unfold: f32,
     /// Pitch of the body along its way through the water, positive head up.
@@ -183,10 +181,6 @@ impl Clock {
         let target = dip_target(input);
         let (offset, rate) = spring(self.dip - target, self.dip_rate, DIP_RATE, dt);
         (self.dip, self.dip_rate) = (offset + target, rate);
-        self.still = match input.mode {
-            Mode::Idle => self.still + dt,
-            _ => 0.0,
-        };
         self.unfold = unfold_step(self.unfold, input.wings, dt);
         let flat = match input.mode {
             Mode::Fall | Mode::Glide | Mode::Fly => belly(input, self),

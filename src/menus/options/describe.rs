@@ -29,7 +29,7 @@ pub fn describe(field: Field) -> &'static str {
         Field::WhiteBalance => {
             "The view adapts its white to the colour of the light. Costs nothing."
         }
-        Field::LocalShadows => "The robot lamp casts shadows. Costs a lot. Ultra only.",
+        Field::LocalShadows => "The helmet lamp casts shadows. Costs a lot. Ultra only.",
         Field::WaterGlint => "Sun and moon glint on the sea, not only the sky. Costs little.",
         Field::WaterReflections => {
             "Robot, ship and animals mirrored in calm water. One small pass near water."

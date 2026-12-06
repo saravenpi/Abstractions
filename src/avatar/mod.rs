@@ -1,4 +1,5 @@
-//! The robot body the player controls: a humanoid with a screen face.
+//! The body the player controls: a human in a pressure suit and a sealed helmet, whose dark visor
+//! shows no face.
 //!
 //! The body is a child of the entity that carries [`crate::player::Player`], so it turns with the
 //! stored heading, stays upright along the local up and follows every rebase for free. Its only
@@ -15,7 +16,6 @@ mod clock;
 mod crouch;
 mod dress;
 mod dust;
-mod face;
 mod fill;
 mod flight;
 mod fx;
@@ -191,7 +191,7 @@ fn systems(app: &mut App) {
                 (kick::kick, kick::fly).chain().run_if(puffs::ready),
                 fx::wings,
                 fx::boots,
-                fx::face,
+                fx::lamp,
                 show::show,
                 outfit::stow.run_if(any_with_component::<outfit::Piece>),
             )

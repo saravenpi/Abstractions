@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Ground dug while its stretch of terrain was being redrawn at another detail level no longer goes back to the undug look over a dug hole. The robot fell into a crater or a mined hole it saw as flat ground, until that ground was redrawn again; this could happen just after landing or when another player dug near you. On every other ground the robot already stands exactly on the surface drawn, dug or not.
 - In multiplayer, a friend's robot is solid. You stop against it and can walk round it, as against a wall, where you walked through it; your ship and your companion meet it too. Your swings and shots still hit it as before. A friend sitting in a ship lets you through: the ship is the solid there.
 - Joining a friend's server keeps the loading screen up, on "Joining the session", until the ground dug on that server and the other players have arrived, for 10 seconds at most. You no longer start in a world where dug holes and friends pop in a moment later. Hosting or playing alone waits for nothing new.
 - Lines and shapes no longer flash on screen and meshes no longer flicker, as they did on Apple Silicon Macs. Bevy kept stale draw batches for a view that lost a render phase; the game now carries the upstream fix. The camera also keeps the same render passes all the time instead of switching them with the height, near water and in an entry. A change of the Ambient occlusion setting now applies at the next load.

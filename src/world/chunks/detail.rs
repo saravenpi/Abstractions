@@ -27,7 +27,8 @@ pub struct Detail {
     pub(super) lod: Lod,
     /// The grass and flowers of the chunk.
     pub turf: Turf,
-    remesh: Option<(Lod, Task<Shaped>)>,
+    /// The rebuild of its terrain at another level, with the level, while it runs.
+    pub(super) remesh: Option<(Lod, Task<Shaped>)>,
     /// The way between two levels the terrain mesh is on, see [`super::blend`].
     pub(super) blend: Option<Blend>,
 }

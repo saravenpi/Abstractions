@@ -94,3 +94,21 @@ Each workstream is one agent in its own worktree and branch, off `lead-0.19`. Ag
 ## Not in 0.19 without the owner's go
 
 fangafunk-58's four creature items (`roadmap-proposals/fangafunk-58.md`) and the 18 proposed polish bullets in `ROADMAP.md`.
+
+## Owner feedback on the 0.19 test build (2026-12-06)
+
+The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth textured terrain. Release held until these are fixed and a new test build is played.
+
+| # | Report | Branch |
+|---|---|---|
+| O1 | Rocks bigger than mountains near home, popping in at close range | `fix-giant-minerals` (6b6c29a8: rock size capped at 3x above the rock line) |
+| O2 | The feet must rest on the smooth drawn ground, on terrain and in mined holes | `fix-walk-collide` |
+| O3 | Cave mouths: floating rock rings, odd rocks, steep slopes, terrain drawn over the opening with no collision; floating stones and blob walls inside | `fix-cave-mouths` |
+| O4 | Cave walls untextured, cave lights look bad, mushrooms unrealistic and not harvestable | `fix-cave-look` |
+| O5 | Green cast on the shaded side of creatures | `fix-green-shade` |
+| O6 | Horns through the mouth, a spike pointing forward | `fix-horn-mount` |
+| O7 | Dead bodies: head held up, a lone leg's hip not turned (red since 0.16) | `dead-lie` |
+| O8 | On respawn the ground or water rose through the base above the torso, then settled | `fix-respawn-rise` |
+| O9 | Tree leaves look transparent and invert the colour behind them | `fix-leaf-blend` |
+| O10 | Swimming in first person shows the body with no head; no swimming sounds | `fix-swim` |
+| O11 | Chunks popped on a fast low turn (regression of 05e4f046) | `review-019` (7066b4db) |

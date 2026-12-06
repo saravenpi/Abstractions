@@ -35,9 +35,7 @@ use bevy::prelude::*;
 
 use self::balance::Balanced;
 use self::rock::sheltered;
-use self::tune::{
-    DARKEN_LIMIT, DARKEST_EV, DUSK_OPEN, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK,
-};
+use self::tune::{DARKEN_LIMIT, DUSK_OPEN, FOLLOW, REFERENCE_LUX, STEP, TO_BRIGHT, TO_DARK};
 use super::GameCamera;
 use super::daylight::{PlaceLight, PlaceUniform};
 use super::palette::Palette;

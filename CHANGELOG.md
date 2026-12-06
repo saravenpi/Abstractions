@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-06
+
 ### Added
 
 - A chat, as in Minecraft. T opens a one-line field at the bottom left, and / opens it with a / typed. Enter sends the line and Esc closes the field. While it is open every key types into it and no key of the game acts. The last 8 lines show above the field for 8 seconds after they are said, then fade; all of them show while the chat is open. A line shows in your own game only for now: chat with other players comes with 0.19. The chat key can be rebound under Controls.

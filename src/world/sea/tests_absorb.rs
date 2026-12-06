@@ -168,5 +168,5 @@ fn the_shaders_hold_the_numbers_of_the_tune() {
     let bed = format!("const BED: vec3<f32> = {};", vec(BED));
     assert!(WATER.contains(&bed), "{bed}");
     assert!(WATER.contains(&format!("const HAND_SOFT: f32 = {TURN_END:?};")));
-    assert!(PAINT_START < TURN_END);
+    const { assert!(PAINT_START < TURN_END) };
 }

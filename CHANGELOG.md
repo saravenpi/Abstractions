@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-06
+
 ### Added
 
 - The largest animal of a world has three new attacks. A crush: it rises tall on its legs, then sits down hard, and its belly crushes you under it, jump or not; run out from under it. A kick: it shifts its weight forward and bucks its hind legs out to its sides and behind, hip high, so a jump does not clear it; step in close under its belly, or keep to its head. A rift: it rears and drives its forefeet into the ground, and a line of rock bursts out toward where you are running, higher than you jump; step aside of it.

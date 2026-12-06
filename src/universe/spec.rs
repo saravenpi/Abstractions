@@ -85,7 +85,8 @@ pub struct StarSpec {
     pub temperature: f64,
     /// Age in seconds, shared by every planet and moon of the star.
     pub age: f64,
-    /// Linear RGB colour of the light, each channel from 0 to 1.
+    /// Colour of the light in sRGB, each channel from 0 to 1 and the brightest 1: a black body at
+    /// [`Self::temperature`], see [`super::tint`]. The lights of the game turn it into linear light.
     pub color: Vec3,
     /// Position in metres from the galaxy centre, rounded to the step of a 64-bit float at that
     /// distance: 1e5 metres at the rim. Use [`StarSpec::local`] for an exact place.

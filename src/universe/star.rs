@@ -3,12 +3,13 @@
 
 use std::f64::consts::SQRT_2;
 
-use bevy::math::{DVec3, Vec3};
+use bevy::math::DVec3;
 
 use super::density::Region;
 use super::hash::{self, Rng};
 use super::ids::StarId;
 use super::spec::{StarClass, StarSpec};
+use super::spectrum::tint;
 use super::units::{SUN_MASS, SUN_RADIUS, SUN_TEMPERATURE, YEAR};
 use super::{SECTOR_M, names};
 
@@ -30,41 +31,24 @@ struct Kind {
     odds: [u32; 3],
     /// Lightest and heaviest mass, in masses of the Sun.
     mass: (f64, f64),
-    /// Linear RGB colour of the light.
-    color: Vec3,
 }
 
 /// Builds one row of the class table.
-const fn kind(class: StarClass, odds: [u32; 3], mass: (f64, f64), color: [f32; 3]) -> Kind {
-    Kind {
-        class,
-        odds,
-        mass,
-        color: Vec3::new(color[0], color[1], color[2]),
-    }
+const fn kind(class: StarClass, odds: [u32; 3], mass: (f64, f64)) -> Kind {
+    Kind { class, odds, mass }
 }
 
 /// Every class from hottest to coolest, with the masses of main sequence stars. Hot young stars
 /// (O and B) exist only in arms, and the core and the halo hold no star hotter than F. Masses
 /// run from 0.08 Suns, the lightest star that burns hydrogen, to 30.
 const KINDS: [Kind; 7] = [
-    kind(StarClass::O, [0, 4, 0], (16.0, 30.0), [0.6, 0.7, 1.0]),
-    kind(StarClass::B, [0, 16, 0], (2.1, 16.0), [0.7, 0.8, 1.0]),
-    kind(StarClass::A, [8, 30, 0], (1.4, 2.1), [0.85, 0.9, 1.0]),
-    kind(StarClass::F, [32, 50, 20], (1.04, 1.4), [1.0, 1.0, 0.95]),
-    kind(StarClass::G, [80, 80, 120], (0.8, 1.04), [1.0, 0.96, 0.88]),
-    kind(
-        StarClass::K,
-        [130, 120, 260],
-        (0.45, 0.8),
-        [1.0, 0.78, 0.58],
-    ),
-    kind(
-        StarClass::M,
-        [750, 700, 600],
-        (0.08, 0.45),
-        [1.0, 0.55, 0.35],
-    ),
+    kind(StarClass::O, [0, 4, 0], (16.0, 30.0)),
+    kind(StarClass::B, [0, 16, 0], (2.1, 16.0)),
+    kind(StarClass::A, [8, 30, 0], (1.4, 2.1)),
+    kind(StarClass::F, [32, 50, 20], (1.04, 1.4)),
+    kind(StarClass::G, [80, 80, 120], (0.8, 1.04)),
+    kind(StarClass::K, [130, 120, 260], (0.45, 0.8)),
+    kind(StarClass::M, [750, 700, 600], (0.08, 0.45)),
 ];
 
 /// Draws a class from the odds of a region.
@@ -129,13 +113,15 @@ fn age(mass: f64, region: Region, roll: f64) -> f64 {
 ///
 /// One draw places the mass inside the range of its class. Light and size follow the mass, and
 /// the temperature follows both: `5,780 K * (L / R^2)^0.25`, from 2,570 K for the coolest red
-/// dwarf to 46,900 K for the hottest blue star.
+/// dwarf to 46,900 K for the hottest blue star. The colour of the light is that of a black body at
+/// that temperature, see [`tint`].
 pub(super) fn build(id: StarId, seed: u64, region: Region) -> StarSpec {
     let mut rng = Rng::new(seed);
     let kind = pick(&mut rng, region);
     let mass = kind.mass.0 + (kind.mass.1 - kind.mass.0) * rng.unit();
     let within = DVec3::new(rng.unit(), rng.unit(), rng.unit());
     let (luminosity, radius) = (light(mass), size(mass));
+    let temperature = SUN_TEMPERATURE * (luminosity / (radius * radius)).powf(0.25);
     StarSpec {
         id,
         seed,
@@ -144,9 +130,9 @@ pub(super) fn build(id: StarId, seed: u64, region: Region) -> StarSpec {
         mass: mass * SUN_MASS,
         luminosity,
         radius: radius * SUN_RADIUS,
-        temperature: SUN_TEMPERATURE * (luminosity / (radius * radius)).powf(0.25),
+        temperature,
         age: age(mass, region, rng.unit()) * YEAR,
-        color: kind.color,
+        color: tint(temperature),
         pos: (id.sector.as_dvec3() + within) * SECTOR_M,
         local: within * SECTOR_M,
     }

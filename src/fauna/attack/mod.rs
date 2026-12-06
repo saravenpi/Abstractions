@@ -118,6 +118,8 @@ mod tests_kit_boss;
 #[cfg(test)]
 mod tests_kit_ring;
 #[cfg(test)]
+mod tests_kit_small;
+#[cfg(test)]
 mod tests_knock;
 #[cfg(test)]
 mod tests_limbs;

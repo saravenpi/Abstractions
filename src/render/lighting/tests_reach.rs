@@ -2,9 +2,9 @@
 
 use bevy::light::CascadeShadowConfig;
 
-use super::quality::cascades;
+use super::quality::{biases, cascades, first_texel as texel_of};
 use super::reach::reach;
-use super::tune::{FIRST_BOUND, LOCAL_FLOOR_LUX, MOON_SHADOW_LUX};
+use super::tune::{DEPTH_TEXELS, FIRST_BOUND, LOCAL_FLOOR_LUX, MOON_SHADOW_LUX, NORMAL_TEXELS};
 use crate::settings::{ShadowDetail, ShadowReach};
 
 /// The reach follows the inverse square law: four times the power doubles it, and at the reach the
@@ -22,11 +22,12 @@ fn the_reach_follows_the_inverse_square_law() {
 }
 
 /// Every reach ends its last cascade where it says, starts with the 12 m cascade of the robot on
-/// High with bounds rising by at most 4.6, and drops one cascade on Low detail.
+/// High and on Low with bounds rising by at most 4.6, and drops one cascade on Low detail but keeps
+/// two at least, so the first one always ends at 12 m.
 #[test]
 fn the_cascades_end_at_the_reach() {
     let counts = [
-        (ShadowReach::Near, 2, 1),
+        (ShadowReach::Near, 2, 2),
         (ShadowReach::Normal, 3, 2),
         (ShadowReach::Far, 4, 3),
     ];
@@ -46,6 +47,7 @@ fn the_cascades_end_at_the_reach() {
             (low, low)
         );
         assert!((low_bounds[low_bounds.len() - 1] - reach.metres()).abs() < 1.0e-3);
+        assert!((low_bounds[0] - FIRST_BOUND).abs() < 1.0e-3);
     }
     let normal = cascades(ShadowReach::Normal, ShadowDetail::High).bounds;
     assert!((normal[1] - 36.3).abs() < 0.1, "{normal:?}");
@@ -70,4 +72,27 @@ fn the_first_cascade_draws_limbs() {
     );
     assert!(high < 0.02 && low < 0.04, "{high} {low}");
     assert!(5.0 * high < 0.1);
+}
+
+/// The depth bias is half a texel of the first cascade on either map, so the Low map keeps the same
+/// margin against acne with twice the metres, and the normal bias stays in texels, which Bevy scales
+/// by the texel of each cascade.
+#[test]
+fn the_biases_follow_the_texel() {
+    for detail in [ShadowDetail::High, ShadowDetail::Low] {
+        let side = detail.map_size() as f32;
+        assert!(
+            (texel_of(detail) / first_texel(side) - 1.0).abs() < 1.0e-3,
+            "{detail:?}"
+        );
+        let (depth, normal) = biases(detail);
+        assert!(
+            (depth - DEPTH_TEXELS * first_texel(side)).abs() < 1.0e-4,
+            "{detail:?}"
+        );
+        assert_eq!(normal, NORMAL_TEXELS);
+    }
+    let (high, low) = (biases(ShadowDetail::High).0, biases(ShadowDetail::Low).0);
+    assert!((low / high - 2.0).abs() < 1.0e-4);
+    assert!(high < 0.02 && low < 0.04, "{high} {low}");
 }

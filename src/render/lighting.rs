@@ -27,7 +27,7 @@ use bevy::camera::visibility::Visibility;
 use bevy::light::{DirectionalLight, DirectionalLightShadowMap, SimulationLightSystems};
 use bevy::prelude::*;
 
-use self::quality::cascades;
+use self::quality::{bias, cascades};
 use self::tune::{MOON_SHADOW_LUX, SHADOW_HEIGHT};
 use super::daylight::{PlaceLight, PlaceLit, PlaceUniform};
 use super::moonlight::Moonlight;
@@ -88,10 +88,11 @@ impl Aim {
 fn spawn_lights(mut commands: Commands, settings: Res<Persistent<Settings>>) {
     let own = &settings.graphics.lighting;
     let config = cascades(own.shadow_reach, own.shadow_detail);
-    let light = DirectionalLight {
+    let mut light = DirectionalLight {
         shadow_maps_enabled: false,
         ..default()
     };
+    bias(&mut light, own.shadow_detail);
     commands.spawn((
         Sun,
         light,

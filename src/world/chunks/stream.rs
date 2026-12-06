@@ -10,6 +10,7 @@ use super::dig::{generate_mods, spawner_mods};
 use super::near::Around;
 use super::plan::batch;
 use super::scene::Scene;
+use super::sight::Eye;
 use super::spawn::{Spawner, spawn_chunk};
 use super::{Chunks, Settled};
 use crate::world::globe::{Chart, ChunkId};
@@ -25,9 +26,15 @@ impl Chunks {
 
     /// Despawns chunks and cancels tasks that no longer stay: no longer `leaves` of the deepest
     /// level, or out of range of `around`. A chunk that leaves the lane while it draws a finer grid
-    /// than its node stays until it has coarsened, see [`Chunks::leaving`]. Returns true when one
-    /// stayed that way.
-    fn drop_far(&mut self, commands: &mut Commands, around: &Around, leaves: &[ChunkId]) -> bool {
+    /// than its node stays until it has coarsened, see [`Chunks::leaving`], if the `eye` sees it: one
+    /// in the fog goes at once, as nothing seen moves, and neither its rebuild nor a merge held for it
+    /// takes the room of the ground ahead of a fast focus. Returns true when one stayed that way.
+    fn drop_far(
+        &mut self,
+        commands: &mut Commands,
+        (around, eye): (&Around, Option<Eye>),
+        leaves: &[ChunkId],
+    ) -> bool {
         let deepest: HashSet<ChunkId> = leaves.iter().copied().collect();
         let kept: HashSet<ChunkId> = leaves
             .iter()
@@ -39,7 +46,9 @@ impl Chunks {
             .keys()
             .copied()
             .filter(|id| !kept.contains(id))
-            .partition(|id| deepest.contains(id) && self.leaving(*id));
+            .partition(|id| {
+                deepest.contains(id) && self.leaving(*id) && eye.is_some_and(|eye| eye.sees(*id))
+            });
         self.stamp += stale.len() as u64;
         for id in stale {
             if let Some(l) = self.loaded.remove(&id) {
@@ -123,7 +132,7 @@ pub fn stream(mut commands: Commands, mut chunks: ResMut<Chunks>, scene: Scene, 
         return;
     }
     let leaves = chunks.leaves(spawner.terrain.globe().leaf_level());
-    let leaving = chunks.drop_far(&mut commands, &around, &leaves);
+    let leaving = chunks.drop_far(&mut commands, (&around, scene.eye()), &leaves);
     for (id, loaded) in chunks.loaded.iter_mut() {
         loaded.set_solid(&mut commands, around.solid(*id));
     }

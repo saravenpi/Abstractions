@@ -4,6 +4,7 @@ mod app;
 mod basin;
 mod calls;
 mod cues;
+mod door;
 mod dsp;
 mod dusk;
 mod giant;

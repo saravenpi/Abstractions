@@ -185,3 +185,8 @@ pub const DOOR_NEAR: f32 = 2.0;
 
 /// Corner in hertz of a way with nothing in it, which the corner through an open door tends to.
 pub const CLEAR_HZ: f32 = 16_000.0;
+
+/// Reach in metres of the door of the habitat, a leaf of about 2.9 square metres, and metres from
+/// the middle of its doorway out to the face of its shut leaf, past the outer face of the front wall:
+/// half the 0.25 m wall and the 0.08 m leaf, a little over.
+pub const DOOR: (f32, f32) = (1.5, 0.21);

@@ -108,6 +108,14 @@ pub enum AudioCue {
     /// An impact: a blow by its kind, a parry, a gun, a pick, an axe, or the ground under a big
     /// animal, placed for the listener.
     Strike(Strike),
+    /// The door of the habitat starts to slide, placed for the listener: opening or closing, with
+    /// the seconds its motor runs before it stops.
+    Door {
+        /// Whether it opens.
+        open: bool,
+        /// Seconds until the leaf stops.
+        run: f32,
+    },
 }
 
 /// Every chirp, in code order.
@@ -124,6 +132,9 @@ const CHIRPS: [ChirpKind; 8] = [
 
 /// Steps a landing strength or a thunder level is stored in.
 const STRENGTH_STEPS: f32 = 1000.0;
+
+/// Steps per second the run of the door is stored in.
+const RUN_STEPS: f32 = 1000.0;
 
 impl AudioCue {
     /// Returns every cue the player sets off once, landing at full strength. Thunder comes from
@@ -172,6 +183,10 @@ impl AudioCue {
             AudioCue::Switch => (14, 0),
             AudioCue::Boom(level) => (15, strength(level)),
             AudioCue::Strike(strike) => (16, strike.pack()),
+            AudioCue::Door { open, run } => (
+                17,
+                u64::from(open) | (((run.max(0.0) * RUN_STEPS) as u64) << 1),
+            ),
         };
         kind | (arg << 8)
     }
@@ -197,6 +212,10 @@ impl AudioCue {
             14 => Some(AudioCue::Switch),
             15 => Some(AudioCue::Boom(arg as f32 / STRENGTH_STEPS)),
             16 => Strike::unpack(bits).map(AudioCue::Strike),
+            17 => Some(AudioCue::Door {
+                open: bits & 1 == 1,
+                run: (bits >> 1) as f32 / RUN_STEPS,
+            }),
             _ => None,
         }
     }

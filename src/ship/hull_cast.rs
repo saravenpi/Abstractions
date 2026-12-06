@@ -117,7 +117,8 @@ impl Solids<'_, '_> {
 
     /// Returns the height in metres above a sea level `radius` metres from the planet centre of
     /// the top of a built solid under `pos` in the surface frame `frame`, from [`LIFT`] above it
-    /// to [`DEPTH`] under it. Without one it is minus infinity.
+    /// to [`DEPTH`] under it. Without one it is minus infinity. An animal is no floor: the hull
+    /// stops against it but never stands on its back.
     pub fn top(&self, frame: Frame, pos: DVec3, radius: f64) -> f64 {
         let (Some(anchor), Some(up)) = (self.view(frame), pos.try_normalize()) else {
             return f64::NEG_INFINITY;
@@ -127,7 +128,13 @@ impl Solids<'_, '_> {
         };
         let (start, reach) = (anchor.to_render(pos + up * LIFT), (LIFT + DEPTH) as f32);
         let filter = SpatialQueryFilter::default();
-        let keeps = |entity| self.keeps(entity);
+        let animal = |l: &CollisionLayers| l.memberships.has_all(ANIMALS);
+        let floor = |e| {
+            self.colliders
+                .get(e)
+                .is_ok_and(|(_, _, l)| !l.is_some_and(animal))
+        };
+        let keeps = |entity| self.keeps(entity) && floor(entity);
         let hit = self
             .query
             .cast_ray_predicate(start, down, reach, true, &filter, &keeps);

@@ -1,6 +1,6 @@
 //! Verifies what the hull of the ship meets: a boulder laid as an exact mesh and the body of an
 //! animal stop it, and a mesh of the ground layer does not, as the hull reads the ground height
-//! by itself.
+//! by itself, and an animal is never a floor the ship stands on.
 
 use avian3d::prelude::*;
 use bevy::ecs::system::RunSystemOnce;
@@ -69,6 +69,19 @@ fn the_hull_meets_an_animal() {
     let (mut app, planet) = stage((body, Transform::from_xyz(0.0, 2.0, -20.0)));
     let met = sweep(&mut app, &planet).expect("the animal stops the hull");
     assert!(met > 10.0 && met < 20.0, "met at {met}");
+}
+
+/// An animal under a landed ship is no floor: the deck ray under the ship passes it.
+#[test]
+fn an_animal_is_no_floor() {
+    let layers = CollisionLayers::new(ANIMALS, LayerMask::ALL);
+    let body = (RigidBody::Kinematic, Collider::capsule(0.5, 1.0), layers);
+    let (mut app, planet) = stage((body, Transform::from_xyz(0.0, 0.0, 0.0)));
+    let (id, radius) = (planet.id, planet.radius);
+    let top =
+        move |solids: Solids| solids.top(Frame::Surface(id), DVec3::Y * (radius + 2.0), radius);
+    let top = app.world_mut().run_system_once(top).expect("the ray ran");
+    assert_eq!(top, f64::NEG_INFINITY);
 }
 
 /// A triangle mesh of the ground layer is left to the height of the ground the hull reads.

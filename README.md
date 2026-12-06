@@ -43,7 +43,7 @@ On foot:
 | F1 | Hide the interface, and show it again: a clean view for a screenshot. It works in the ship too |
 | T, / | Open the chat, on foot or in the ship. Type a line and press Enter to show it; Esc closes the chat. / opens it with a / typed: in a development build, /help lists the commands for testing |
 | I (hold) | In multiplayer, talk through the air: players near you hear you from where you stand. The open microphone in Options, Audio, talks without the key |
-| O (hold) | In multiplayer, talk on the suit radio: every player around the same star hears you, unless a planet lies between you |
+| O (hold) | In multiplayer, talk on the radio: the suit's, or the ship's when you sit in it. It reaches as far as its power and antennas carry it, along a line no planet cuts |
 | Esc | Pause menu, or back |
 
 In the ship:
@@ -94,7 +94,7 @@ Players share one universe: the same seed, the same clock and the same discoveri
 
 The first time you join a server, the game remembers its key, as SSH does, and shows it in a banner. If the key changes later, the game refuses to join and says so. Known keys live next to the settings file, in `known_servers.toml`.
 
-Players talk by voice. Hold I to talk through the air: your voice comes from your robot, fades with distance, carries farther in thick air and less in thin air, sounds muffled behind a hill, and does not cross a vacuum, unless the two of you touch or sit in the same ship. Hold O to talk on the suit radio: it sounds like a radio, in both ears, with a click and a hiss as it opens and closes, static that grows with distance, and a delay of the time light takes. A planet between you cuts it, and it reaches 60 light-seconds at most. Options, Audio sets the volume of the voices, the microphone and the open microphone; the Players page of the pause menu sets the volume of each player and mutes them. The game asks for the microphone the first time on macOS. Without a microphone you still hear the others.
+Players talk by voice. Hold I to talk through the air: your voice comes from your robot, fades with distance, carries farther in thick air and less in thin air, sounds muffled behind a hill, and does not cross a vacuum, unless the two of you touch or sit in the same ship. Hold O to talk on the radio: it sounds like a radio, in both ears, with a click and a hiss as it opens and closes and static that thickens as the link weakens. A suit radio reaches across a valley and up to orbit, a few thousand kilometres, until the curve of the planet hides the other player. A ship's dish reaches across the star system, and the base's antennas farther still. When the direct line fails, a ship or the base that sees both of you relays the call. Radio travels at the speed of light, so a call from another planet arrives minutes later as a voice message: the top left corner says who sent it and when it will arrive, and it plays when it does. Options, Audio sets the volume of the voices, the microphone and the open microphone; the Players page of the pause menu sets the volume of each player and mutes them. The game asks for the microphone the first time on macOS. Without a microphone you still hear the others.
 
 A world on a server is saved by the server. The game writes nothing to your local worlds while you play there.
 

@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Shadows touch what casts them on Low shadow detail. Low with the 55 m reach drew one coarse cascade over the whole reach, so the robot cast a blob that floated off its feet; Low now keeps two cascades, and the shadow biases follow the size of a shadow texel.
 - Shadows fade in after sunrise and out before sunset instead of popping on and off, and a sun that hovers on the horizon no longer switches them on and off.
 - Reflections in calm water follow the brightness of the picture: at night and in full sun they were drawn at a fixed exposure.
+- Tree and bush leaves are solid again. Up close they showed the ground and the sky behind them in odd, inverted-looking colours, because each leaf was lit by the surface behind it instead of its own. Leaves are now lit by their own faces and keep their cut-out shape, against the sky and against the ground.
 
 ## [0.18.2] - 2026-12-06
 

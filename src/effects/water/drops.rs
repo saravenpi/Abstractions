@@ -159,3 +159,13 @@ pub fn step(
     }
     drops.awake = awake;
 }
+
+/// Parks every drop and puts the pool to sleep: once the anchor leaves the surface frame nothing
+/// moves the drops, and a drop left drawn would hang frozen in the view.
+pub fn park(mut drops: ResMut<Drops>, mut query: Query<(&mut Drop, &mut Transform)>) {
+    for (mut drop, mut transform) in &mut query {
+        drop.life = 0.0;
+        transform.scale = Vec3::ZERO;
+    }
+    drops.awake = false;
+}

@@ -31,6 +31,8 @@ fn meadow(height: f32) -> Ambient {
         leaves: 0.0,
         petals: 0.0,
         pollen: 0.0,
+        temperature: 288.0,
+        indoors: false,
     }
 }
 
@@ -56,6 +58,22 @@ fn weather_falls_only_in_the_open() {
         assert!(rolls().all(|roll| fall(&sky, &meadow(height), roll).is_none()));
     }
     assert!(!Sky::default().falling() && rain.falling());
+}
+
+/// No rain or snow falls in the cabin of a ship, however hard it comes down outside.
+#[test]
+fn nothing_falls_in_the_cabin() {
+    let storm = Sky {
+        rain: 0.5,
+        snow: 0.5,
+        ..default()
+    };
+    let cabin = Ambient {
+        indoors: true,
+        ..meadow(100.0)
+    };
+    assert!((0..100).all(|step| fall(&storm, &cabin, step as f32 / 100.0).is_none()));
+    assert!(fall(&storm, &meadow(100.0), 0.1).is_some());
 }
 
 /// Returns an app that moves the particle pool around a camera two metres over the ground of

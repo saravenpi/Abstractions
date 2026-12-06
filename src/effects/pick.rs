@@ -4,8 +4,12 @@ use super::kind::{Ambient, CEILING, Kind};
 use super::tune::RESPAWNS;
 use crate::world::{Biome, SEA_LEVEL, Surface};
 
-/// Camera height above sea level from which the air counts as snowy.
+/// Camera height above sea level from which cold air counts as snowy.
 const SNOW_HEIGHT: f32 = 55.0;
+
+/// Air temperature in kelvin under which falling water is snow: the middle of the band over which
+/// the weather turns rain into snow.
+const FREEZING: f32 = 275.0;
 
 /// Daylight below which the air counts as night.
 const NIGHT_DAYLIGHT: f32 = 0.25;
@@ -67,19 +71,22 @@ fn over_sea(ambient: &Ambient) -> bool {
     )
 }
 
-/// Returns true when the air is cold enough for snow.
+/// Returns true when the air at the camera is cold enough for snow, over snow, in the taiga or high
+/// up. Warm air never snows, however high.
 fn snowy(ambient: &Ambient) -> bool {
-    ambient.surface == Surface::Snow
+    let place = ambient.surface == Surface::Snow
         || ambient.biome == Biome::Taiga
-        || ambient.height > SNOW_HEIGHT
+        || ambient.height > SNOW_HEIGHT;
+    place && ambient.temperature < FREEZING
 }
 
-/// Picks the kind of a respawning particle from the surroundings and a roll in `[0, 1)`.
+/// Picks the kind of a respawning particle from the surroundings and a roll in `[0, 1)`. Nothing
+/// drifts in the cabin of a ship.
 pub fn pick(ambient: &Ambient, roll: f32) -> Kind {
-    if ambient.height < SEA_LEVEL {
-        choose(roll, &[(Kind::Bubble, 0.4), (Kind::Plankton, 0.6)])
-    } else if ambient.height > CEILING {
+    if ambient.indoors || ambient.height > CEILING {
         Kind::Hidden
+    } else if ambient.height < SEA_LEVEL {
+        choose(roll, &[(Kind::Bubble, 0.4), (Kind::Plankton, 0.6)])
     } else if over_sea(ambient) {
         let spray = if ambient.wind >= STRONG_WIND {
             0.15

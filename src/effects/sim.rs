@@ -14,6 +14,7 @@ use super::sense::Sensed;
 use super::sink::fall;
 use crate::home::Base;
 use crate::render::{DayClock, daylight, smoothstep};
+use crate::space::follow::Kind as Follow;
 use crate::space::{Anchor, Target};
 use crate::wind::{Thickness, Wind};
 use crate::world::{SEA_LEVEL, SolidGround, Terrain};
@@ -118,8 +119,11 @@ fn advance(particle: &mut Particle, transform: &mut Transform, env: &Env) {
     }
 }
 
-/// Returns the surroundings of the camera.
+/// Returns the surroundings of the camera, indoors when the eye sits inside the hull of the ship
+/// the camera follows: the cockpit view.
 fn ambient_of(env: &Env, height: f32) -> Ambient {
+    let inside = |target: &Target| target.position.distance(env.eye.at) < target.radius;
+    let ship = |target: &&Target| target.kind == Follow::Ship;
     Ambient {
         biome: env.sensed.biome,
         surface: env.sensed.surface,
@@ -129,6 +133,8 @@ fn ambient_of(env: &Env, height: f32) -> Ambient {
         leaves: env.sensed.shed.leaves(),
         petals: env.sensed.shed.petals(),
         pollen: env.sensed.shed.pollen(),
+        temperature: env.sensed.temperature,
+        indoors: env.target.as_deref().filter(ship).is_some_and(inside),
     }
 }
 

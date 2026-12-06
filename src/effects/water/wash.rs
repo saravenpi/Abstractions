@@ -4,7 +4,8 @@
 //! down each second. As an actuator disc of its own size it throws the air down at the far wash
 //! speed; the flow spreads as a jet does, its speed falling as one over the distance once past
 //! the size of the source. The sea feels the dynamic pressure of that flow plus a share of the
-//! flight of the source itself, so both a low hover and a fast low pass tear spray off it.
+//! flight of the source itself while it flies within its own size of the water, so both a low hover
+//! and a fast low pass tear spray off it, and a fast pass higher up does not.
 
 use std::f32::consts::{PI, TAU};
 
@@ -29,10 +30,16 @@ pub fn far_wash(push: f32, size: f32, density: f32, speed: f32) -> f32 {
 }
 
 /// Returns the dynamic pressure in pascals the flow of a source puts on the sea `height` metres
-/// under it, from its far wash `wash` and its `speed`, in air of `density`.
+/// under it, from its far wash `wash` and its `speed`, in air of `density`. The air a moving body
+/// shoves aside reaches the sea only within its own size of it, as a skim does: a fast pass higher
+/// up leaves the water to its wash alone.
 pub fn surface_pressure(wash: f32, speed: f32, size: f32, density: f32, height: f32) -> f32 {
     let reach = size / (size + height.max(0.0)).max(1e-3);
-    let flow = wash * wash + BOW_SHARE * speed * speed;
+    let bow = match height <= size {
+        true => BOW_SHARE * speed * speed,
+        false => 0.0,
+    };
+    let flow = wash * wash + bow;
     0.5 * density.max(0.0) * flow * reach * reach
 }
 

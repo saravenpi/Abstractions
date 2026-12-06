@@ -41,9 +41,10 @@ impl Sky {
 
 /// Returns the weather particle a roll in `[0, 1)` gives under `sky` in the surroundings
 /// `ambient`, or nothing when the roll leaves the particle to the surroundings. Nothing falls
-/// under the sea or above every summit.
+/// under the sea, above every summit or in the cabin of a ship.
 pub fn fall(sky: &Sky, ambient: &Ambient, roll: f32) -> Option<Kind> {
-    let open = sky.falling() && ambient.height >= SEA_LEVEL && ambient.height <= CEILING;
+    let high = ambient.height >= SEA_LEVEL && ambient.height <= CEILING;
+    let open = sky.falling() && high && !ambient.indoors;
     let shares = [
         (Kind::Rain, sky.rain * FALL_SHARE),
         (Kind::Snow, sky.snow * FALL_SHARE),

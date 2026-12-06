@@ -27,6 +27,8 @@ mod tests_air;
 #[cfg(test)]
 mod tests_cabin;
 #[cfg(test)]
+mod tests_cave;
+#[cfg(test)]
 mod tests_ear;
 #[cfg(test)]
 mod tests_hall;

@@ -212,7 +212,12 @@ fn placed(from: Origin) -> Option<Vec3> {
 
 /// Returns whether the ground hides `to` from `from`: whether a point read along the line between
 /// them, away from both ends, lies under the ground. `over` gives the height of a point over it.
+/// Ears under the ground stand in a cave, which the height of the ground cannot draw: a source in
+/// the cave with them is open, and one over the ground is behind the rock.
 pub fn hidden(over: impl Fn(Vec3) -> f32, from: Vec3, to: Vec3) -> bool {
+    if over(from) < 0.0 {
+        return over(to) >= 0.0;
+    }
     let length = from.distance(to);
     let (points, margin) = SIGHT;
     (1..points).any(|k| {

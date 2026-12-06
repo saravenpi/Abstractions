@@ -93,7 +93,10 @@ impl Palette {
     /// 11 times darker than the sunlit ground and read black.
     pub const DAY_AMBIENT: f32 = 650.0;
 
-    /// Illuminance in lux of the star in open space, and straight overhead through the air.
+    /// Illuminance in lux, in the game scale, of the Sun in open space one astronomical unit away,
+    /// and straight overhead through the air. The game scale is a tenth of the real light, whose
+    /// Sun gives about 125,000 lux there: every star at every distance is drawn on this scale, see
+    /// `render::sun::insolation`.
     pub const SPACE_LUX: f32 = 12_000.0;
 
     /// Share of the ambient light left in space and under no air. By day it stands for the light the
@@ -164,14 +167,16 @@ impl Palette {
     /// Returns this palette as seen from the camera: the sun stands where the star really is,
     /// and with `air` going from 1 under a whole home sky to 0 in space or on a planet without
     /// air, the sky turns black, the stars come out and the star shines in its own colour
-    /// `star`, undimmed unless the planet hides it.
+    /// `star`, undimmed unless the planet hides it. The direct light is as strong as the star is
+    /// at the camera, [`SunDir::lux`], against the Sun from one astronomical unit.
     pub fn seen(mut self, sun: &SunDir, air: f32, star: Vec3) -> Self {
         self.sun_dir = sun.dir;
         self.zenith *= air;
         self.horizon *= air;
         self.ambient_brightness *= Self::SPACE_AMBIENT + (1.0 - Self::SPACE_AMBIENT) * air;
         self.sun_color = peak(star).lerp(self.sun_color, air);
-        self.sun_lux = Self::SPACE_LUX * sun.lit * (1.0 - air) + self.sun_lux * air;
+        let open = sun.lux / Self::SPACE_LUX;
+        self.sun_lux = (Self::SPACE_LUX * sun.lit * (1.0 - air) + self.sun_lux * air) * open;
         self.moon_lux *= air;
         self.stars = self.stars.max(1.0 - air);
         self

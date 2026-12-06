@@ -73,6 +73,7 @@ fn sun(height: f32) -> SunDir {
         dir: Vec3::Y,
         height,
         lit: 1.0,
+        lux: Palette::SPACE_LUX,
         covered: 0.0,
     }
 }

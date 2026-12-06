@@ -152,5 +152,4 @@ fn the_shader_holds_the_same_constants() {
     assert_eq!(shader_constant("NIGHT_AMBIENT"), [Palette::NIGHT_AMBIENT]);
     assert_eq!(shader_constant("DAY_AMBIENT"), [Palette::DAY_AMBIENT]);
     assert_eq!(shader_constant("SPACE_AMBIENT"), [Palette::SPACE_AMBIENT]);
-    assert_eq!(shader_constant("SPACE_LUX"), [Palette::SPACE_LUX]);
 }

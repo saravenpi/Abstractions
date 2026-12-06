@@ -10,12 +10,18 @@ use super::celestial::sun_direction;
 use super::clock::{START_PHASE, Settled, catch_up};
 use super::eclipse::dimmed;
 use super::observer::Observer;
-use super::starfield::sunlight;
+use super::palette::Palette;
 use super::vantage::{LocalSystem, Nearby, Vantage};
 use super::{DayClock, GameCamera};
 use crate::screens::Screen;
 use crate::space::{Anchor, Clock, Frame, Location};
 use crate::universe::{BodyId, Universe, system_reach};
+
+mod insolation;
+#[cfg(test)]
+mod tests_insolation;
+
+pub use insolation::{disc_luminance, open_lux};
 
 /// Where the star of the current system stands, the one source for the lights, the sky and the bodies.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -26,6 +32,10 @@ pub struct SunDir {
     pub height: f32,
     /// Share of the starlight that reaches the camera past the planet: 0 in its shadow.
     pub lit: f32,
+    /// Illuminance the open star gives a surface facing it at the camera, before the shadow of
+    /// the planet and the eclipses: it falls with the square of the distance to the star. Unit:
+    /// lux, in the game scale, see [`insolation`].
+    pub lux: f32,
     /// Share of the disc of the star the other planets and moons hide from the camera, from 0
     /// to 1 in a total eclipse. It is already taken from `lit`.
     pub covered: f32,
@@ -39,19 +49,22 @@ impl Default for SunDir {
             dir,
             height: dir.y,
             lit: 1.0,
+            lux: Palette::SPACE_LUX,
             covered: 0.0,
         }
     }
 }
 
 impl SunDir {
-    /// Reads the star from an observer near a planet of `radius` metres.
+    /// Reads the star from an observer near a planet of `radius` metres, as bright as the Sun from
+    /// one astronomical unit until [`track`] gives it its own light.
     pub fn of(observer: &Observer, radius: f64) -> Self {
         let sun = observer.sun();
         Self {
             dir: (observer.to_render * sun).as_vec3(),
             height: sun.dot(observer.up()) as f32,
             lit: shadow(observer.eye - observer.center, sun, radius),
+            lux: Palette::SPACE_LUX,
             covered: 0.0,
         }
     }
@@ -156,7 +169,7 @@ pub(super) fn track(
     let open = local.eclipse(observer.eye, planet.id, space.clock.seconds);
     *out.sun = dimmed(SunDir::of(&observer, planet.radius), open);
     let reach = system_reach(star);
-    out.sun.lit *= sunlight(observer.center.length(), observer.eye.length(), reach);
+    out.sun.lux = insolation::at_camera(star, observer.eye.length(), reach);
     out.day.phase = observer.phase();
     memory.phase = Some(out.day.phase);
 }

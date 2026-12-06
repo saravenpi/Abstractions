@@ -5,12 +5,14 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::{Screen, WarmUp};
+use crate::net::GuestReady;
 use crate::render::{Compiling, FRESH_FRAMES, Warmed};
 use crate::world::{Calm, WorldReady};
 
 /// The parts of the test, in the order a load meets them: the name the log gives each, and the
 /// words the loading cover shows while it is waited for.
-pub const PARTS: [(&str, &str); 4] = [
+pub const PARTS: [(&str, &str); 5] = [
+    ("session", "Joining the session"),
     ("world", "Building the world"),
     ("ground", "Settling the ground"),
     ("meshes", "Sending the ground to the screen"),
@@ -32,9 +34,23 @@ pub struct Readiness<'w> {
     warmed: Option<Res<'w, Warmed>>,
     /// Pipelines the renderer still builds.
     compiling: Option<Res<'w, Compiling>>,
+    /// What a guest of a server still waits for. Only a game that joined one holds it.
+    guest: Option<Res<'w, GuestReady>>,
+    /// Real time, which the wait of a guest runs out by.
+    clock: Option<Res<'w, Time<Real>>>,
 }
 
 impl Readiness<'_> {
+    /// Returns true once a guest has the dug ground and the other players, or waited long
+    /// enough for them. A host or a game alone has nothing to wait for.
+    fn session(&self) -> bool {
+        let now = self
+            .clock
+            .as_ref()
+            .map_or(f32::INFINITY, |c| c.elapsed_secs());
+        self.guest.as_ref().is_none_or(|guest| guest.ready(now))
+    }
+
     /// Returns true once the world is generated and the streaming around it has caught up.
     fn ground(&self) -> bool {
         self.world.as_ref().is_none_or(|world| world.0) && self.calm.as_ref().is_none_or(|c| c.0)
@@ -46,6 +62,7 @@ impl Readiness<'_> {
         let light = self.warmed.as_ref().is_none_or(|warmed| warmed.done)
             && self.compiling.as_ref().is_none_or(|c| c.count() == 0);
         [
+            self.session(),
             self.world.as_ref().is_none_or(|world| world.0),
             self.ground(),
             settled >= u32::from(FRESH_FRAMES),

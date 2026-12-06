@@ -17,6 +17,8 @@ mod hide_tests;
 mod loading;
 mod ready;
 #[cfg(test)]
+mod ready_guest_tests;
+#[cfg(test)]
 mod ready_tests;
 mod slides;
 #[cfg(test)]

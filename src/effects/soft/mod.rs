@@ -29,6 +29,8 @@ mod sim;
 mod streak;
 mod strip;
 #[cfg(test)]
+mod tests_leave;
+#[cfg(test)]
 mod tests_look;
 #[cfg(test)]
 mod tests_soft;
@@ -165,5 +167,29 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(grounded)
                 .before(TransformSystems::Propagate),
         );
+    leave(app);
     warm_material::<material::SoftMaterial>(app);
+}
+
+/// Clears the sheet when the anchor leaves the surface frame, where its systems stop running.
+fn leave(app: &mut App) {
+    app.add_systems(
+        PostUpdate,
+        clear
+            .run_if(not(grounded))
+            .before(TransformSystems::Propagate),
+    );
+}
+
+/// Ends every sprite and hides the sheet, unless nothing is left to clear: once the anchor leaves
+/// the surface frame nothing moves or draws the sprites, and a sheet left shown would hang frozen
+/// in the view.
+fn clear(mut soft: ResMut<pool::Soft>, mut sheet: Query<&mut Visibility, With<material::Sheet>>) {
+    if !soft.shown && soft.live() == 0 {
+        return;
+    }
+    *soft = pool::Soft::default();
+    for mut shown in &mut sheet {
+        shown.set_if_neq(Visibility::Hidden);
+    }
 }

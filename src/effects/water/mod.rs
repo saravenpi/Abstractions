@@ -11,6 +11,8 @@ mod material;
 #[cfg(test)]
 mod tests_cost;
 #[cfg(test)]
+mod tests_leave;
+#[cfg(test)]
 mod tests_mist;
 #[cfg(test)]
 mod tests_spray;
@@ -66,5 +68,18 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(has_sea)
                 .before(TransformSystems::Propagate),
         );
+    leave(app);
     warm_material::<material::FoamMaterial>(app);
+}
+
+/// Parks the drops still flying when the anchor leaves the surface frame, where the churn and the
+/// drops stop running.
+fn leave(app: &mut App) {
+    app.add_systems(
+        PostUpdate,
+        drops::park
+            .run_if(awake)
+            .run_if(not(grounded))
+            .before(TransformSystems::Propagate),
+    );
 }

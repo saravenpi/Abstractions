@@ -55,7 +55,7 @@ pub use messages::{
 pub use paths::NetDir;
 pub use state::Remote;
 pub(crate) use state::Remotes;
-pub use voice::Talking;
+pub use voice::{MESSAGE_LATE, Talker, Talking};
 
 use bevy::prelude::*;
 

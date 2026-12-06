@@ -1,39 +1,17 @@
-//! Tests of the physics of a voice: light delay, static, a planet in the way, the colour of the air
-//! and what touch carries.
+//! Tests of the physics of a voice: light delay, the colour of the air and what touch carries.
 
-use bevy::math::DVec3;
-
-use super::law::{blocked, contact, light_delay, static_level, timbre};
-use crate::audio::talk::tune::{STATIC, TIMBRE_KEEP};
+use super::law::{contact, light_delay, timbre};
+use crate::audio::talk::tune::TIMBRE_KEEP;
 use crate::universe::{AU, SPEED_OF_LIGHT};
 
-/// Light takes one second over its own speed, and about 499 seconds over one AU.
+/// Light takes one second over its own speed, about 499 seconds over one AU, and is not capped:
+/// 30 AU is over four hours.
 #[test]
 fn the_radio_waits_for_light() {
     assert!((light_delay(SPEED_OF_LIGHT) - 1.0).abs() < 1e-12);
     assert!((light_delay(AU) - 499.0).abs() < 0.1);
+    assert!(light_delay(30.0 * AU) > 4.0 * 3_600.0);
     assert_eq!(light_delay(-5.0), 0.0);
-}
-
-/// Static is nothing near, grows with distance, and is whole at the reach of the radio.
-#[test]
-fn static_grows_with_distance() {
-    assert_eq!(static_level(10.0), 0.0);
-    let (near, mid, far) = (static_level(1e4), static_level(1e7), static_level(STATIC.1));
-    assert!(near > 0.0 && near < mid && mid < far);
-    assert!((far - STATIC.2).abs() < 1e-6);
-    assert_eq!(static_level(1e20), STATIC.2);
-}
-
-/// A planet between the two cuts the radio; one beside the line or behind a player does not.
-#[test]
-fn a_planet_in_between_cuts_the_radio() {
-    let (a, b) = (DVec3::new(-10.0, 0.0, 0.0), DVec3::new(10.0, 0.0, 0.0));
-    assert!(blocked(a, b, [(DVec3::ZERO, 2.0)]));
-    assert!(!blocked(a, b, [(DVec3::new(0.0, 3.0, 0.0), 2.0)]));
-    assert!(!blocked(a, b, [(DVec3::new(-20.0, 0.0, 0.0), 2.0)]));
-    assert!(!blocked(a, b, []));
-    assert!(blocked(a, a, [(a, 1.0)]));
 }
 
 /// The air of home leaves a voice alone; slow air dulls it and fast air brightens it, within

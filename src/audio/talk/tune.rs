@@ -37,10 +37,9 @@ pub const HISS_OPEN: (f32, f32) = (0.12, 0.12);
 /// Seconds of the hiss as the squelch closes, and its level.
 pub const HISS_CLOSE: (f32, f32) = (0.3, 0.2);
 
-/// Static on the radio: the distance in metres where it starts, the one where it is whole, and
-/// its whole level in full scale. Between them it grows with the logarithm of the distance. It is
-/// whole at the reach of the radio of a suit, sixty light-seconds.
-pub const STATIC: (f64, f64, f32) = (1.0e3, 1.8e10, 0.3);
+/// Level in full scale of the static on the radio at the edge of a link, where the voice is about
+/// to be lost. A clean link has none.
+pub const STATIC: f32 = 0.3;
 
 /// Corner in hertz of a voice carried by touching helmets or a shared hull: dull and bony.
 pub const CONTACT_HZ: f32 = 450.0;

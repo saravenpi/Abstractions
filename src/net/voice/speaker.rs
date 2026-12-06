@@ -1,5 +1,6 @@
-//! One other player who speaks: their packets waiting for the time sound or light takes to come,
-//! the decoder of their speech, and the line of the mixer it plays on.
+//! One other player who speaks: their packets waiting until their voice has come, at the time they
+//! were sent plus the time sound or light takes on the shared universe clock, the decoder of their
+//! speech, and the line of the mixer it plays on while it does.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -7,21 +8,22 @@ use std::sync::Mutex;
 use abstractions_net::wire::voice::{OPUS_MAX, VOICE_FRAME};
 use opus::{Channels, Decoder};
 
-use super::tune::{CONCEAL, WAIT_MAX};
+use super::route::Ways;
+use super::tune::{CONCEAL, MESSAGE_KEPT, SHOWN};
 use crate::audio::talk::Line;
 use crate::audio::talk::tune::SPEECH_RATE;
 
 /// Most samples one packet decodes to: 120 milliseconds, the longest frame of Opus.
 const PCM_MAX: usize = 5_760;
 
-/// Most packets that wait for one speaker: the longest wait.
-const WAITING_MAX: usize = (WAIT_MAX / VOICE_FRAME) as usize + 16;
+/// Most packets kept for one speaker.
+const WAITING_MAX: usize = (MESSAGE_KEPT / VOICE_FRAME) as usize;
 
 /// One packet on its way.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Packet {
-    /// Local time in seconds it is heard at, in thousandths.
-    pub due: u64,
+    /// Universe time it was sent at, in seconds.
+    pub sent: f64,
     /// Its number.
     pub seq: u16,
     /// Whether it came on the radio.
@@ -35,14 +37,18 @@ pub struct Packet {
 /// One other player who speaks.
 #[derive(Debug)]
 pub struct Speaker {
-    /// The line of the mixer they play on.
-    pub line: usize,
-    /// Seconds their voice takes to come now, worked out each frame.
-    pub delay: f64,
+    /// The line of the mixer they play on, while they do.
+    pub line: Option<usize>,
+    /// How their voice reaches this player, worked out each frame.
+    pub ways: Ways,
     /// Whether their last packet heard came on the radio.
     pub radio: bool,
-    /// Local time in seconds their last packet was heard, or came when none was heard yet.
+    /// Universe time their last packet was heard, or just out of [`SHOWN`] when none was yet.
     pub last: f64,
+    /// Seconds their last packet heard took to come.
+    pub late: f64,
+    /// Whether packets of theirs were dropped for lack of room since their queue was last empty.
+    pub lost: bool,
     /// The packets on their way, oldest first.
     waiting: VecDeque<Packet>,
     /// The number of the packet expected next.
@@ -52,26 +58,28 @@ pub struct Speaker {
 }
 
 impl Speaker {
-    /// Returns a speaker on `line` heard first at local time `now`, or nothing when the decoder
-    /// does not open.
-    pub fn new(line: usize, now: f64) -> Option<Self> {
+    /// Returns a speaker first heard of at universe time `now`, or nothing when the decoder does
+    /// not open.
+    pub fn new(now: f64) -> Option<Self> {
         let decoder = Decoder::new(SPEECH_RATE, Channels::Mono).ok()?;
         Some(Self {
-            line,
-            delay: 0.0,
+            line: None,
+            ways: Ways::default(),
             radio: false,
-            last: now,
+            last: now - SHOWN,
+            late: 0.0,
+            lost: false,
             waiting: VecDeque::new(),
             next: None,
             decoder: Mutex::new(decoder),
         })
     }
 
-    /// Keeps the packet `opus` number `seq`, which came at local time `now`, until its voice has
-    /// come. The oldest is dropped when too many wait.
-    pub fn keep(&mut self, (seq, opus): (u16, &[u8]), radio: bool, now: f64) {
+    /// Keeps the packet `opus` number `seq`, sent at universe time `sent`, no later than `now`,
+    /// until its voice has come. The oldest is dropped when too many wait.
+    pub fn keep(&mut self, (seq, opus): (u16, &[u8]), (radio, sent): (bool, f64), now: f64) {
         let mut packet = Packet {
-            due: ((now + self.delay.clamp(0.0, WAIT_MAX)) * 1e3) as u64,
+            sent: sent.min(now),
             seq,
             radio,
             bytes: [0; OPUS_MAX],
@@ -80,8 +88,24 @@ impl Speaker {
         packet.bytes[..packet.len].copy_from_slice(&opus[..packet.len]);
         if self.waiting.len() >= WAITING_MAX {
             self.waiting.pop_front();
+            self.lost = true;
         }
         self.waiting.push_back(packet);
+    }
+
+    /// Returns the universe time the oldest waiting packet is heard at, or nothing when none
+    /// waits or its way is cut.
+    pub fn due(&self) -> Option<f64> {
+        let packet = self.waiting.front()?;
+        let (_, delay) = self.ways.of(packet.radio)?;
+        Some(packet.sent + delay)
+    }
+
+    /// Drops the oldest packets of a radio whose way is cut: they never come.
+    pub fn prune(&mut self) {
+        while self.due().is_none() && self.waits() {
+            self.waiting.pop_front();
+        }
     }
 
     /// Returns whether packets still wait.
@@ -89,32 +113,45 @@ impl Speaker {
         !self.waiting.is_empty()
     }
 
-    /// Decodes into `line` every packet whose voice has come by local time `now`, filling in a few
-    /// lost ones, and skipping one that comes after a newer one.
+    /// Decodes into `line` every packet whose voice has come by universe time `now`, filling in a
+    /// few lost ones and skipping one that comes after a newer one. A packet on a radio whose way
+    /// is cut never comes.
     pub fn hear(&mut self, now: f64, line: &Line) {
         let mut pcm = [0.0_f32; PCM_MAX];
-        let due = (now * 1e3) as u64;
-        while let Some(packet) = self.waiting.front().copied().filter(|p| p.due <= due) {
+        while let Some(packet) = self.waiting.front().copied() {
+            let Some((_, delay)) = self.ways.of(packet.radio) else {
+                self.waiting.pop_front();
+                continue;
+            };
+            if packet.sent + delay > now {
+                break;
+            }
             self.waiting.pop_front();
             let lost = self.next.map_or(0, |next| packet.seq.wrapping_sub(next));
-            if lost >= u16::MAX / 2 {
-                continue;
-            }
             let Ok(decoder) = self.decoder.get_mut() else {
                 return;
             };
-            let opus = &packet.bytes[..packet.len];
-            if (1..=CONCEAL).contains(&lost) {
-                for _ in 1..lost {
-                    play(decoder, &[], false, (&mut pcm, line));
-                }
-                play(decoder, opus, true, (&mut pcm, line));
+            if lost < u16::MAX / 2 {
+                decode(decoder, &packet, lost, (&mut pcm, line));
+                self.next = Some(packet.seq.wrapping_add(1));
+                (self.radio, self.last, self.late) = (packet.radio, now, delay);
             }
-            play(decoder, opus, false, (&mut pcm, line));
-            self.next = Some(packet.seq.wrapping_add(1));
-            (self.radio, self.last) = (packet.radio, now);
         }
+        self.lost &= self.waits();
     }
+}
+
+/// Decodes `packet` with `decoder` into `line` through `pcm`, after guessing the `lost` packets
+/// before it, the last from the error correction it carries, when few were lost.
+fn decode(decoder: &mut Decoder, packet: &Packet, lost: u16, (pcm, line): (&mut [f32], &Line)) {
+    let opus = &packet.bytes[..packet.len];
+    if (1..=CONCEAL).contains(&lost) {
+        for _ in 1..lost {
+            play(decoder, &[], false, (&mut *pcm, line));
+        }
+        play(decoder, opus, true, (&mut *pcm, line));
+    }
+    play(decoder, opus, false, (pcm, line));
 }
 
 /// Decodes `opus` with `decoder` into `pcm`, from the error correction it carries for the packet

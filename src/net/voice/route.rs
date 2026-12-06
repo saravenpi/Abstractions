@@ -2,56 +2,57 @@
 //! air it starts at the mouth of the robot of the speaker and takes the one spatial path of every
 //! sound: it falls with distance, grows with the density of the air, comes late at the speed of
 //! sound and dull behind a hill. A vacuum carries nothing but what touch or a shared hull carries.
-//! On the radio it comes flat in both ears, late by the time light takes, with static that grows
-//! with distance, and not at all when a planet lies between the two.
+//! On the radio it comes flat in both ears, late by the time light takes, under static as thick as
+//! its link is weak, and not at all when no way keeps it (see [`super::link`], [`super::path`]).
 
-use abstractions_net::wire::Frame;
 use bevy::ecs::system::SystemParam;
-use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::hear::Speakers;
-use super::law::{blocked, contact, light_delay, static_level, timbre};
-use super::tune::{HULL_SHARE, MOUTH, REACH, TOUCH, TOUCH_SHARE, WAIT_MAX};
-use crate::audio::Talk;
+use super::law::{contact, light_delay, timbre};
+use super::link::hiss;
+use super::sky::Sky;
+use super::tune::{HULL_SHARE, MOUTH, REACH, TOUCH, TOUCH_SHARE};
 use crate::audio::spatial::{Ground, Listener, Origin, Spot, spot};
 use crate::audio::talk::{Heard, Way};
-use crate::net::state::{Bodies, Place, Pose};
 use crate::net::{Players, Remotes};
 use crate::settings::{Persistent, Settings};
 use crate::ship::Fleet;
 use crate::sim::PlayerId;
-use crate::space::{Anchor, Clock, Location, Travel};
-use crate::universe::{BodyId, Universe};
+use crate::space::{Location, Travel};
+
+/// How the voice of a speaker reaches this player now, through the air and on the radio, each
+/// with its delay in seconds. The radio is nothing while no way keeps it.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Ways {
+    /// Through the air and the bodies.
+    pub air: (Heard, f64),
+    /// On the radio.
+    pub radio: Option<(Heard, f64)>,
+}
+
+impl Ways {
+    /// Returns how a packet on the radio or not is heard and its delay, if it is at all.
+    pub fn of(&self, radio: bool) -> Option<(Heard, f64)> {
+        if radio { self.radio } else { Some(self.air) }
+    }
+}
 
 /// Where this player and the others are.
 #[derive(SystemParam)]
 pub struct Scene<'w, 's> {
     /// The ears of this player.
-    listener: Res<'w, Listener>,
+    pub listener: Res<'w, Listener>,
     /// The ground between a voice and the ears.
     ground: Ground<'w>,
     /// The other players.
-    remotes: Res<'w, Remotes>,
+    pub remotes: Res<'w, Remotes>,
     /// Where each robot is drawn.
     puppets: Query<'w, 's, &'static GlobalTransform>,
     /// The ship this player sits in.
     fleet: Option<Res<'w, Fleet>>,
     /// The body this player is at.
-    location: Option<Res<'w, Location>>,
-}
-
-/// The bodies of the star system and the time, for the radio.
-#[derive(SystemParam)]
-pub struct Sky<'w> {
-    /// The planets and moons of each star.
-    bodies: ResMut<'w, Bodies>,
-    /// The frame of the render anchor.
-    anchor: Option<Res<'w, Anchor>>,
-    /// Universe time.
-    clock: Res<'w, Clock>,
-    /// The universe the bodies come from.
-    universe: Option<Res<'w, Universe>>,
+    pub location: Option<Res<'w, Location>>,
 }
 
 impl Scene<'_, '_> {
@@ -97,78 +98,36 @@ impl Scene<'_, '_> {
     }
 }
 
-impl Sky<'_> {
-    /// Returns the metres between this player, whose ears are seen by `scene`, and `player`
-    /// over the radio, or nothing when a planet lies between them or they are around another star.
-    fn radio(&mut self, scene: &Scene, player: PlayerId) -> Option<f64> {
-        let (anchor, location) = (self.anchor.as_deref()?, scene.location.as_deref()?);
-        self.bodies.sync(self.universe.as_deref()?);
-        let (time, star) = (self.clock.seconds, location.body.star);
-        let (frame, there) = scene.remotes.whereabouts().find(|(id, _)| *id == player)?.1;
-        let still = |pos: DVec3| Pose {
-            pos,
-            vel: DVec3::ZERO,
-            rot: Default::default(),
-        };
-        let to = Place::System(star);
-        let here = still(anchor.to_frame(scene.listener.at));
-        let mine = self
-            .bodies
-            .convert(here, Place::from(anchor.frame), to, time)?
-            .pos;
-        let theirs = self
-            .bodies
-            .convert(still(there), Place::from(frame), to, time)?
-            .pos;
-        let skip = [Some(location.body), on(frame)];
-        let planets = self
-            .bodies
-            .system(star)
-            .iter()
-            .filter(|p| !skip.contains(&Some(p.id)));
-        let spheres = planets.map(|planet| (planet.position(time), planet.radius));
-        (frame.star() == star && !blocked(mine, theirs, spheres)).then(|| mine.distance(theirs))
-    }
-}
-
-/// Returns the body a wire frame is on or around.
-fn on(frame: Frame) -> Option<BodyId> {
-    match frame {
-        Frame::Surface(body) | Frame::Around(body) => Some(body),
-        Frame::System(_) => None,
-    }
-}
-
-/// Works out how each speaker is heard and where their next packets are due, and gives it to
-/// their line.
+/// Works out how each speaker is heard through the air and on the radio, and how late.
 pub fn route(
     mut speakers: ResMut<Speakers>,
     (scene, mut sky): (Scene, Sky),
-    (talk, settings, players): (Res<Talk>, Res<Persistent<Settings>>, Res<Players>),
+    (settings, players): (Res<Persistent<Settings>>, Res<Players>),
 ) {
+    let chart = sky.chart(&scene);
     for (player, speaker) in &mut speakers.0 {
         let name = players.0.iter().find(|(id, _)| *id == player.0);
         let gain = name.map_or(1.0, |(_, name)| settings.voices.of(name).gain());
-        let (heard, delay) = match speaker.radio {
-            true => radio(sky.radio(&scene, *player), gain),
-            false => air(scene.air(*player), scene.listener.air.sound, gain),
+        let link = chart
+            .as_ref()
+            .and_then(|chart| sky.radio(chart, &scene, *player));
+        speaker.ways = Ways {
+            air: air(scene.air(*player), scene.listener.air.sound, gain),
+            radio: link.and_then(|(snr, metres)| radio(snr, metres, gain)),
         };
-        speaker.delay = delay;
-        talk.bus().lines[speaker.line].publish(&heard);
     }
 }
 
-/// Returns how a voice on the radio over `metres` is heard at `gain`, and its delay: silent when
-/// it does not reach.
-fn radio(metres: Option<f64>, gain: f32) -> (Heard, f64) {
-    let reach = metres.filter(|m| light_delay(*m) <= WAIT_MAX);
+/// Returns how a voice on a radio link of signal to noise ratio `snr` over `metres` is heard at
+/// `gain`, and its delay, or nothing when the link loses it.
+fn radio(snr: f64, metres: f64, gain: f32) -> Option<(Heard, f64)> {
     let heard = Heard {
         way: Way::Radio,
-        hiss: reach.map_or(0.0, static_level),
-        gain: if reach.is_some() { gain } else { 0.0 },
+        hiss: hiss(snr)?,
+        gain,
         ..Heard::default()
     };
-    (heard, reach.map_or(0.0, light_delay))
+    Some((heard, light_delay(metres)))
 }
 
 /// Returns how a voice through the air at `spot`, in air whose speed of sound is `sound`, is heard

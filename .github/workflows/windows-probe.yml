@@ -1,6 +1,8 @@
 name: Windows probe
 
 on:
+  push:
+    branches: [probe-win-019]
   workflow_dispatch:
     inputs:
       stages:
@@ -40,9 +42,9 @@ jobs:
         env:
           SMOKE_SEED: "1"
           SMOKE_DIR: shots
-          PROBE_STAGES: ${{ inputs.stages }}
-          SMOKE_ONLY: ${{ inputs.only }}
-          WGPU_BACKEND: ${{ inputs.backend }}
+          PROBE_STAGES: ${{ inputs.stages || 'tour' }}
+          SMOKE_ONLY: ${{ inputs.only || 'wake,fog-300' }}
+          WGPU_BACKEND: ${{ inputs.backend || 'dx12' }}
         run: |
           mkdir -p shots
           cargo run --features dev --example probe 2>&1 | tee probe.log

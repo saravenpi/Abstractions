@@ -27,8 +27,8 @@ fn apply_audio(settings: Res<Persistent<Settings>>, mut volume: ResMut<GlobalVol
     volume.volume = Volume::Linear(settings.audio.master.clamp(0.0, 1.0));
 }
 
-/// Applies the field of view and bloom to the game camera. Ambient occlusion follows the
-/// settings through `render::shade`.
+/// Applies the field of view and bloom to the game camera. Ambient occlusion is set once when the
+/// camera is born, so its setting applies at the next world load.
 ///
 /// Shadows and fog distance follow the settings through the lighting and fog systems.
 fn apply_graphics(

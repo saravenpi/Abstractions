@@ -41,6 +41,7 @@ pub mod ranges;
 mod scatter;
 mod season;
 mod seasons;
+#[cfg(test)]
 mod shade;
 mod shelter;
 mod sky;
@@ -91,6 +92,8 @@ mod tests_moons;
 mod tests_murk;
 #[cfg(test)]
 mod tests_palette;
+#[cfg(test)]
+mod tests_passes;
 #[cfg(test)]
 mod tests_rings;
 #[cfg(test)]
@@ -206,7 +209,6 @@ pub(super) fn sky(app: &mut App) {
         entry::plugin,
         warm::plugin,
         seasons::plugin,
-        shade::plugin,
     ));
     warm_material::<clouds::CloudMaterial>(app);
     warm_material::<sky::SkyMaterial>(app);

@@ -1,7 +1,9 @@
 //! The game camera look: render target, graphics options and projection.
 
 use bevy::camera::{Hdr, RenderTarget, ShadowLodOrigin};
+use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
+use bevy::pbr::ScreenSpaceAmbientOcclusion;
 use bevy::post_process::bloom::{Bloom, BloomPrefilter};
 use bevy::prelude::*;
 use bevy::render::view::{Msaa, Tonemapping};
@@ -34,8 +36,8 @@ pub fn set_fov(projection: &mut Projection, fov: u32) {
 
 /// Adds or removes the camera effects that the graphics settings ask for. The camera stays HDR
 /// with bloom on or off: taking `Hdr` away changes the pipeline of every material, which
-/// macOS then compiles in play, one hitch per new mesh. Ambient occlusion and its prepasses
-/// belong to `shade`, which follows the setting and the height over the ground.
+/// macOS then compiles in play, one hitch per new mesh. The prepasses and ambient occlusion are
+/// left alone: [`give_passes`] sets them once, when the camera is born.
 pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
     let mut entity = commands.entity(camera);
     entity.insert((
@@ -57,6 +59,20 @@ pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Grap
     };
 }
 
+/// Gives a new game camera its passes for its whole life: the depth and normal prepasses always,
+/// and ambient occlusion when the setting asks for it now. A change of the setting applies to the
+/// next camera, at the next world load. Adding or removing a pass on a live camera re-specialises
+/// every material, and on Metal a view that loses a binned phase drew stale batches: lines and
+/// shapes flashed and meshes flickered. The murk under water and the entry sheath read the depth
+/// prepass.
+pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
+    let mut entity = commands.entity(camera);
+    entity.insert((DepthPrepass, NormalPrepass));
+    if graphics.ambient_occlusion {
+        entity.insert(ScreenSpaceAmbientOcclusion::default());
+    }
+}
+
 /// What a new game camera is configured from.
 #[derive(SystemParam)]
 struct Look<'w> {
@@ -65,7 +81,7 @@ struct Look<'w> {
     target: Option<Res<'w, LowRes>>,
 }
 
-/// Gives the first-person camera its post-process, fog, field of view and effects. Without the
+/// Gives the first-person camera its post-process, passes, fog, field of view and effects. Without the
 /// low-resolution game view, as in a run without a window, the camera keeps its own target.
 ///
 /// The camera is the [`ShadowLodOrigin`]: Bevy picks the level of detail a mesh casts its shadow
@@ -81,6 +97,7 @@ fn setup_camera(
 ) {
     let graphics = &look.settings.graphics;
     configure_camera(&mut commands, add.entity, graphics);
+    give_passes(&mut commands, add.entity, graphics);
     if let Some(target) = look.target {
         commands
             .entity(add.entity)

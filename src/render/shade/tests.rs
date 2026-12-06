@@ -1,10 +1,9 @@
 //! Tests of the shadow fade and of the light correction of `relit` in `daylight.wesl`, redone
-//! here on the CPU, and of the rule that takes the occlusion pass off a high camera.
+//! here on the CPU.
 
 use bevy::prelude::*;
 
-use super::occluding;
-use super::tune::{OCCLUSION_CEILING, OCCLUSION_MARGIN, OCCLUSION_RANGE, SHADOW_FADE};
+use super::tune::{OCCLUSION_RANGE, SHADOW_FADE};
 use crate::render::smoothstep;
 
 /// The shader that holds the correction for the GPU.
@@ -85,16 +84,4 @@ fn the_shadows_end_in_a_fade() {
     assert_eq!(fade(110.0 * (1.0 - SHADOW_FADE), 110.0), 0.0);
     assert!(depths.windows(2).all(|pair| pair[1] >= pair[0]));
     assert!(depths.windows(2).all(|pair| pair[1] - pair[0] < 0.2));
-}
-
-/// The occlusion pass stays on near the ground, goes off above the ceiling and comes back under
-/// it, with a margin so that it does not flicker, and never runs when the setting is off.
-#[test]
-fn the_occlusion_pass_leaves_a_high_camera() {
-    assert!(occluding(true, 1.7, false) && occluding(true, 1.7, true));
-    assert!(!occluding(false, 1.7, true));
-    let between = OCCLUSION_CEILING + OCCLUSION_MARGIN * 0.5;
-    assert!(occluding(true, between, true) && !occluding(true, between, false));
-    assert!(!occluding(true, OCCLUSION_CEILING + OCCLUSION_MARGIN, true));
-    assert!(OCCLUSION_CEILING >= OCCLUSION_RANGE.1);
 }

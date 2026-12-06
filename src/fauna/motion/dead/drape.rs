@@ -76,10 +76,13 @@ impl Drape<'_> {
     /// Returns part `i` hanging from `at`, turned by `carried` as its parent carries it, swung so that
     /// its axis points `down` radians under its heading, a negative angle pointing over it, its heading
     /// turned `twist` radians about the vertical past its bend. A knee only twists further the way it
-    /// folds: a twist the other way undid the fold, and the leg lay straight.
+    /// folds: a twist the other way undid the fold, and the leg lay straight. The way out from the middle
+    /// of the torso counts by the square of how level it is: a hip of the lower side of a body on its
+    /// side lies almost under that middle, and a full way out pulled its leg back under the body.
     fn aim(&self, i: usize, (at, carried): (Vec3, Quat), (down, twist): (f32, f32)) -> Quat {
         let dir = carried * self.shape.axes[i];
-        let out = (at - self.middle).with_y(0.0).normalize_or_zero();
+        let level = (at - self.middle).normalize_or_zero().with_y(0.0);
+        let out = level * level.length();
         let ahead = (dir.with_y(0.0) + out * OUT).normalize_or(Vec3::NEG_Z);
         let (angle, toward) = self.bends[i];
         let side = ahead.cross(toward).y.signum() * f32::from(u8::from(toward != Vec3::ZERO));

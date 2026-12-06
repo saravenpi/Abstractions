@@ -6,12 +6,12 @@ use bevy::prelude::*;
 use super::fill::fill_to;
 use super::frame::Frame;
 use super::normals::{Dug, normals};
-use super::paint::site;
+use super::paint::{Site, site};
 use super::smooth::SmoothMesh;
 use super::style::Style;
 use super::{GRID_POINTS, Lod, Patch, Span, cover, patch_above, wrap};
 use crate::world::caves::plan::portal_in_chunk;
-use crate::world::caves::skirt_room;
+use crate::world::caves::{rockiness, skirt_room};
 use crate::world::lands::Verdure;
 use crate::world::vox::cuts_cell;
 use crate::world::{CHUNK_SIZE, Terrain};
@@ -70,6 +70,24 @@ fn hung<'a>(
     }
 }
 
+/// Returns the ground at each vertex of `span`, the grid of chunk `coord` of `terrain`, see [`site`],
+/// with how thick the turf grows from `thick` and the share of bare rock it takes at the lip of a
+/// cave mouth in the chunk, see [`rockiness`].
+fn sited<'a>(
+    terrain: &'a Terrain,
+    coord: IVec2,
+    span: &'a Span,
+    thick: Option<&'a dyn Fn(Vec2) -> f32>,
+) -> impl Fn(usize, usize) -> Site + 'a {
+    let portal = portal_in_chunk(terrain, coord);
+    move |i, j| Site {
+        rock: portal
+            .as_ref()
+            .map_or(0.0, |p| rockiness(p, span.chart(i, j, 0.0))),
+        ..site(terrain, span, (i, j), thick)
+    }
+}
+
 /// Returns the vertices of chunk `coord` at `heights`, the grid of `span` drawn in `style`, and their
 /// smooth normals, which read the ground one step past the edges less what `dug` took out there.
 fn shaped(
@@ -116,7 +134,7 @@ fn drawn(
     let thick = (carpet.is_some() || spread.is_some()).then_some(&read as &dyn Fn(Vec2) -> f32);
     let holed = holes(terrain, coord, lod, (span.step(), foot));
     let room = hung(terrain, &span, &patch);
-    let site_at = |i: usize, j: usize| site(terrain, &span, (i, j), thick);
+    let site_at = sited(terrain, coord, &span, thick);
     let mut mesh = SmoothMesh::default();
     fill_to(
         &mut mesh,

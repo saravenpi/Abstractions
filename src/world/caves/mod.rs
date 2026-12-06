@@ -18,6 +18,7 @@ mod keep;
 pub mod kind;
 mod layout;
 mod lights;
+mod lip;
 mod look;
 mod mesh;
 mod minerals;
@@ -84,6 +85,7 @@ pub(crate) use build::build as build_cave;
 use build::{Built, speck};
 pub use fungi::CaveFungus;
 pub use keep::{keeps, plugs};
+pub use lip::{keeps_grass, rockiness};
 pub use minerals::CaveMineralNode;
 #[cfg(test)]
 pub(crate) use ore::Ores;

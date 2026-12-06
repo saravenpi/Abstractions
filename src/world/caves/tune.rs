@@ -105,6 +105,16 @@ pub const CARVE_SPAN: f32 = 5.0;
 /// Metres past the hole of a mouth that the cells it cuts reach: half the diagonal of a 2 m cell.
 pub const CUT_REACH: f32 = 1.5;
 
+/// Radius in metres of the fillet the ground of a mouth turns down into its hole on.
+pub const LIP_FILLET: f32 = 1.5;
+
+/// Rings of the lip of a mouth from just inside its rim to its throat. A count of rings.
+pub const LIP_RINGS: usize = 4;
+
+/// Metres past the cells a hole cuts over which the ground around a mouth turns from bare rock to
+/// the ground of the place.
+pub const LIP_BLEND: f32 = 1.5;
+
 /// Metres from a carve within which a mouth it could plug opens: the footprint of the carve, three
 /// brick columns either way, and the widest hole.
 pub const PLUG_SCAN: f32 = 40.0;

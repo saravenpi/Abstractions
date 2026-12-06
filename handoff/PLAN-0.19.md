@@ -23,7 +23,10 @@ Plan written 2026-12-06. Integration branch `lead-0.19` (worktree `~/Code/Sara/A
 | F | 1.8 s freeze at the first animal | Skinned pipelines compile in play; the first warm-up try crashed Metal (speck drawn before its joint buffer) | branch `planet-skin-warm` 1f0b8d58, never compiled |
 | G | No HUD on Windows | No Windows-only code path. Leading cause: the 1280x720 window at 125-150% scaling is taller than the screen, so the bottom HUD sits under the taskbar. Also F1 hides the HUD | `src/lib.rs:44-55`, `src/screens/gameplay.rs:86`. Ask for `%APPDATA%\abstractions\logs\` |
 | H | Terrain wrong on Windows | DX12 applies morph targets to the wrong vertices; the new terrain LOD uses morph targets | https://github.com/bevyengine/bevy/issues/26798 |
-| I | Green screen, light | Pending the render audit (NaN through bloom, light units, shadow bias) | added below when the audit lands |
+| I | Green screen | Underwater fog turns on below the sea-level sphere with no water there (pits, basins, shore) | `src/render/murk/gauge.rs`, `murk.wesl:54` |
+| J | Crawling lines | The 540-row game image is stretched by a fractional factor (2.67x at 1440 px) with nearest filtering | `src/render/lowres.rs:52-61`, `src/ui/camera.rs:121` |
+| K | Stray triangles | Meshes edited in place are reallocated, but still entities keep stale slab offsets | `bevy_render` allocator.rs:643, `bevy_pbr` mesh.rs:1957; writers in foam, combat, soft, signs, cockpit drops, clouds |
+| L | Lights and shadows | Cloud shade dims the global sun, one cascade on Low, default normal bias, shelter added after the clamp, sun shadows pop at sunrise, mirror exposure fixed | `render/daylight/track.rs`, `lighting/quality.rs`, `ground.wesl:120`, `lighting.rs:80`, `sea/mirror` |
 | P | Probe shows only the loading screen on the Mac | The probe's boot stage moves on before the new loading cover (173dc812) lifts; macOS also throttles a window behind the terminal | `examples/probe/boot.rs:78-106` |
 
 ## Workstreams
@@ -36,9 +39,14 @@ Each workstream is one agent in its own worktree and branch, off `lead-0.19`. Ag
 - Stop flipping `shadow_maps_enabled` on point and spot lights every time a setting or a distance changes. A light is born with or without shadows. The cave twins keep their cross-fade.
 - Owns: `vendor/**`, `Cargo.toml` patch section, `src/render/shade.rs`, `src/render/camera.rs`, `src/world/caves/shade.rs`, `src/avatar/lamp.rs`, `src/ship/exhaust/lights.rs`.
 
-### W2 light-clean (cause I, lighting and shadows)
-- Act on the render audit: NaN guards and a finite clamp at the end of every custom fragment shader, one shared WESL module for the sun, sky, fog and aerial terms where shaders repeat them, shadow cascades and biases set from the research rules.
-- Owns: `src/render/lighting/**`, `src/render/*.wesl`, `src/world/ground*.wesl`, `src/world/sea/*.wesl`, `src/world/blades/*.wesl`, `src/fauna/cover/hide.wesl`.
+### W2a glitch-fix (causes I, J, K)
+- Murk only where real water is at the camera; integer upscale of the game image; one system marks a `Mesh3d` changed when its mesh asset is modified; NaN guards in sheath, clouds and starfield shaders.
+- Owns: `src/render/fresh.rs`, `lowres.rs`, `tune.rs`, `murk/**`, `fog.rs`, `src/ui/camera.rs` scaling, the four guarded shader lines.
+
+### W2b light-clean (cause L and the architecture)
+- Animals lit like the ground, so clouds shade per pixel and the global sun stops dimming. At least 2 cascades, bias scaled with texel size, a faded sun-shadow switch, mirror exposure from the metered value, shelter inside `relit_under`.
+- One shared lighting function, one height-above-sea, `render/common.wesl` for the repeated helpers.
+- Owns: `src/render/lighting/**`, `src/render/daylight*`, most `.wesl` files, `src/fauna/cover/**`, `src/settings/shadows.rs`, `src/world/sea/mirror/`.
 
 ### W3 skin-warm (cause F)
 - Finish `planet-skin-warm` on top of `lead-0.19`: upload the skin at least one frame before the speck shows, cover every Cover (fur, scales, bare, shell, horn, wet), the tufts and the head trims.

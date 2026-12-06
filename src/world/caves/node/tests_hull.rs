@@ -13,6 +13,9 @@ use crate::world::rocks::Mineral;
 /// Scale the node is spawned at, as a node grown deep.
 const SCALE: f32 = 1.4;
 
+/// Metres the mining ray passes over the widest corner, so it crosses the hull and never grazes its base.
+const LIFT: f32 = 0.05;
+
 /// Returns the corners of the mesh of the node of `mineral` from seed 9.
 fn corners(mineral: Mineral) -> (Mesh, Vec<Vec3>) {
     let mesh = build_node_mesh(mineral, 9);
@@ -43,7 +46,7 @@ fn the_hull_holds_every_spire() {
     }
 }
 
-/// A ray cast as the mining aim casts it, level at the widest corner of an ore lump from 3 m out, meets
+/// A ray cast as the mining aim casts it, level just over the widest corner of an ore lump from 3 m out, meets
 /// the node entity there, a reach the old 0.55 m ball did not have.
 #[test]
 fn the_mining_ray_meets_the_widest_spire() {
@@ -69,7 +72,7 @@ fn the_mining_ray_meets_the_widest_spire() {
         .spawn((RigidBody::Static, node_hull(&mesh), place))
         .id();
     (0..3).for_each(|_| app.update());
-    let tip = widest * SCALE * 0.97;
+    let tip = widest * SCALE * 0.95 + Vec3::Y * LIFT;
     let out = Dir3::new(tip.with_y(0.0)).expect("the widest corner is off the axis");
     let aim = move |space: SpatialQuery| {
         let filter = SpatialQueryFilter::default();

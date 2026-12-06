@@ -79,7 +79,7 @@ pub(crate) fn gather(
     match mark {
         Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
         Mark::Harvest(HarvestTarget::Ground) => {
-            let (thing, down) = named(at, &below, dig_power(breaker(&held)).0);
+            let (thing, down) = named(at, &below, dig_power(breaker(&held)));
             interact.dug(Verb::Stone, thing, down)
         }
         Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),

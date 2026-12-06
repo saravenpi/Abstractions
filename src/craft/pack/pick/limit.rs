@@ -27,7 +27,7 @@ pub const SEAM_WORDS: &str =
     "Freeform only here. Block and level digs stop near a seam of the planet.";
 
 /// Returns what a level dig is told when its fill takes `units` of basalt and the pack holds `held`.
-pub fn fill_refusal(units: u16, held: u32) -> String {
+pub fn fill_refusal(units: u32, held: u32) -> String {
     match held {
         0 => format!("No basalt to fill with. This fill takes {units}."),
         _ => format!("Not enough basalt. This fill takes {units}, the pack holds {held}."),
@@ -35,7 +35,7 @@ pub fn fill_refusal(units: u16, held: u32) -> String {
 }
 
 /// Returns what a level dig says once its fill took `units` of basalt from the pack.
-pub fn fill_words(units: u16) -> String {
+pub fn fill_words(units: u32) -> String {
     format!("Filled with {units} basalt")
 }
 

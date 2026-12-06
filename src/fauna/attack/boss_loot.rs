@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use crate::craft::ground::{Note, Shed, Thing};
 use crate::craft::matter::{
-    ChargeKind, Class, Grade, Mineral, Stuff, Treatments, UNIT_MASS, bullet_mass, material,
+    ChargeKind, Class, Grade, Mineral, Stuff, Treatments, bullet_mass, material,
 };
 use crate::craft::pack::Stack;
 use crate::fauna::guide::Seen;
@@ -54,7 +54,7 @@ fn trophy_tissue(species: &Species, planet: u64) -> Option<Thing> {
     Some(Thing::Heap(Stack {
         stuff,
         material: mat,
-        mass: 3.0 * UNIT_MASS,
+        mass: 3.0 * stuff.unit_mass(),
     }))
 }
 
@@ -74,7 +74,7 @@ pub(super) fn append_cache(shed: &mut Vec<Thing>, species: u16) {
         shed.push(Thing::Heap(Stack {
             stuff: Stuff::Mineral(mineral),
             material: mineral.material(),
-            mass: TROPHY_UNITS * UNIT_MASS,
+            mass: TROPHY_UNITS * mineral.unit_mass(),
         }));
     }
     let ammo = [Mineral::Wolframite, Mineral::Osmium][usize::from(species & 1)];

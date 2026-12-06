@@ -19,6 +19,11 @@ pub const FREEZE_STIFFNESS: f32 = 1.5;
 /// Toughness factor of freeze-setting, unitless: frozen tissue cracks more easily.
 pub const FREEZE_TOUGHNESS: f32 = 0.7;
 
+/// Volume of one unit of loose matter in cubic metres: a tenth of a litre, a piece the size of a
+/// fist. A unit of stone, ore, tissue or fungus weighs this volume of its material, so a unit of
+/// ice weighs 92 g, of basalt 300 g and of ironstone 526 g.
+pub const UNIT_VOLUME: f32 = 1.0e-4;
+
 /// Torches one slot of the pack holds, a count: a bundle of sticks with their heads, bulkier than
 /// loose wood.
 pub const TORCH_STACK: u16 = 16;

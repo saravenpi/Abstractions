@@ -3,16 +3,13 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::tune::{GLOWCAP, GRADE, TORCH_STACK};
+use super::tune::{GLOWCAP, GRADE, TORCH_STACK, UNIT_VOLUME};
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Material, Mineral, Treatments, material};
 use crate::craft::fit::Fitting;
 use crate::craft::gun::{Ammo, Load};
 use crate::craft::pack::STACK_MAX;
 use crate::life::Tissue;
-
-/// Mass in kilograms of one discrete mineral chunk or harvested tissue unit in the slot grid.
-pub const UNIT_MASS: f32 = 0.25;
 
 /// Writes a 64-bit seed as decimal text in human-readable formats and as a plain integer in binary ones.
 mod seed {
@@ -128,7 +125,8 @@ impl Stuff {
         }
     }
 
-    /// Returns the physical mass in kilograms of one discrete item in a stack of `self`.
+    /// Returns the physical mass in kilograms of one discrete item in a stack of `self`. A unit of
+    /// loose matter, stone, tissue or fungus, is [`UNIT_VOLUME`] of its material.
     pub fn unit_mass(&self) -> f32 {
         match *self {
             Stuff::Wood(wood) => wood.unit_mass(),
@@ -139,9 +137,11 @@ impl Stuff {
             Stuff::Fitting(fitting) => fitting.unit_mass(),
             Stuff::Round(Ammo::Arrow, _) => WoodKind::Stick.unit_mass(),
             Stuff::Round(Ammo::Shell, _) => ChargeKind::BrimstonePowder.unit_mass(),
-            Stuff::Round(Ammo::Cell, _) => UNIT_MASS,
+            Stuff::Round(Ammo::Cell, load) => load.core().unwrap_or(Mineral::Basalt).unit_mass(),
             Stuff::Round(Ammo::Bullet, load) => bullet_mass(load.core().unwrap_or(Mineral::Basalt)),
-            Stuff::Mineral(_) | Stuff::Tissue { .. } | Stuff::Glowcap => UNIT_MASS,
+            Stuff::Mineral(mineral) => mineral.unit_mass(),
+            Stuff::Tissue { class, .. } => class.anchor().density * UNIT_VOLUME,
+            Stuff::Glowcap => GLOWCAP.density * UNIT_VOLUME,
         }
     }
 

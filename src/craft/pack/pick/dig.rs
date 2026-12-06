@@ -24,17 +24,23 @@ use crate::universe::PlanetRecord;
 use crate::world::Terrain;
 use crate::world::digs::{DIG_DEPTH, DIG_RADIUS, DigStamp, Digs, TerrainDug};
 use crate::world::rocks::vein_mineral;
-use crate::world::vox::tune::START_DEPTH;
+use crate::world::vox::tune::{FREE_REACH, START_DEPTH};
 use crate::world::vox::{Vox, worn_words};
 
-/// Returns `(dig_depth, ore_chunks)` for what the robot breaks rock with: a pickaxe or a hammer digs
-/// deeper and yields more.
-pub fn dig_power(breaker: Breaker) -> (f32, u16) {
+/// Returns how deep in metres a blow of what the robot breaks rock with digs: a pickaxe or a hammer
+/// digs deepest. What it yields is the ground it takes out.
+pub fn dig_power(breaker: Breaker) -> f32 {
     match breaker {
-        Breaker::Pick | Breaker::Hammer => (0.85, 2),
-        Breaker::Other => (0.60, 1),
-        Breaker::Hands => (DIG_DEPTH, 1),
+        Breaker::Pick | Breaker::Hammer => 0.85,
+        Breaker::Other => 0.60,
+        Breaker::Hands => DIG_DEPTH,
     }
+}
+
+/// Returns the volume in cubic metres a carve of `depth` metres takes out of a face: the half of
+/// its sphere behind the face struck.
+fn carved(depth: f32) -> f32 {
+    2.0 / 3.0 * std::f32::consts::PI * (depth * FREE_REACH).powi(3)
 }
 
 /// Samples the underground mineral vein struck at `(pos_m, total_depth)`, falling back to surface rock.
@@ -94,7 +100,7 @@ pub(super) fn reject_dig(
 /// dug to its cap refuses the dig and says why, and so does a deep dig beside a cave mouth. The depth
 /// gate is lifted for bare hands that dig up from soles `soles` metres from the centre of the
 /// planet, see [`gated`]. Spills the stone the blow struck, as [`struck`] reads it, on the ground as
-/// a heap.
+/// a heap of the ground it took out: its volume times the density of the stone.
 pub(super) fn dig_ground(
     (at, soles): (Vec3, Option<f64>),
     (terrain, location, held, anchor): (&Terrain, &Location, &Held, &Anchor),
@@ -106,7 +112,7 @@ pub(super) fn dig_ground(
         &mut Notice,
     ),
 ) {
-    let (depth, want_chunks) = dig_power(breaker(held));
+    let depth = dig_power(breaker(held));
     let pos_m = anchor.to_frame(at);
     let globe = terrain.globe();
     let place = Place::on(globe.gravity(), globe.record());
@@ -120,26 +126,26 @@ pub(super) fn dig_ground(
         return;
     }
     let dig = (location.body, pos_m, depth);
-    let carved = vox.map_or(Ok(false), |vox| tunnel(globe, dig, deep, vox, digs));
-    if let Err(why) = carved {
+    let tunnelled = vox.map_or(Ok(false), |vox| tunnel(globe, dig, deep, vox, digs));
+    if let Err(why) = tunnelled {
         let line = worn_words(why).to_string();
         reject_dig(at, (mineral, line), striker(held, &place), sounds, notice);
         return;
     }
-    if carved != Ok(true) {
+    let mut volume = carved(depth);
+    if tunnelled != Ok(true) {
         let stamp = DigStamp {
             planet: location.body,
             dir: pos_m.normalize_or(DVec3::Y).as_vec3().as_dvec3().to_array(),
             radius: DIG_RADIUS,
             depth,
         };
+        volume = stamp.volume();
         digs.push(stamp);
         dug_tx.write(TerrainDug(stamp));
     }
-    spills.write(Spill {
-        at,
-        stack: super::ore(mineral, want_chunks),
-    });
+    let stack = super::ore(mineral, volume);
+    spills.write(Spill { at, stack });
     sounds.write(thud(at, mineral, striker(held, &place)));
     for clod in dig_clods(mineral, at, up(anchor, at)) {
         flings.write(clod);

@@ -1,139 +1,114 @@
-//! The mesh of a cluster of giant fungi: each cap lathed from a curved profile, a crown that rounds down to
-//! a rim curling under, and ridged gills in the shade beneath it; each stem a bowed tube tapering from its
-//! bulb. Flat faces, as the game draws its life. The gills give the glow of the cave and the cap only a
-//! little of it, by the grey ramp each face reads.
+//! The cap of a fungus: its profile turned round the axis of the fungus, every ring pushed off a true
+//! circle by its wobble, from the stem out under the cap, round the rolled rim and in over the crown;
+//! and the gill plates under it, long ones from the stem and short ones from halfway out.
 
-use std::f32::consts::TAU;
+use std::f32::consts::PI;
 
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::PrimitiveTopology;
 use bevy::prelude::*;
 
+use super::lathe::{Axis, Part};
+use super::profile::{Profile, Wobble};
 use super::shroom::Shroom;
-use super::tune::{
-    BONE, CAP_GLOW, DOME, DROOP, GILL_DEPTH, GILL_INNER, RINGS, SIDES, STEM, STEM_PALE, UNDER,
-};
-use crate::world::caves::node::ramp_u;
+use super::skin::{Knot, Paint, Row, Skin};
+use super::tune::{GILL_DEPTH, GILL_ROWS, GILLS, SIDES};
 
-/// The faces of a cluster, laid around its origin.
-#[derive(Default)]
-struct Faces {
-    /// Where the cluster stands, taken off every corner.
-    origin: Vec3,
-    /// Corners.
-    positions: Vec<[f32; 3]>,
-    /// The normal of the face of each corner.
-    normals: Vec<[f32; 3]>,
-    /// Linear RGBA colour of each corner.
-    colors: Vec<[f32; 4]>,
-    /// Place on the grey ramp of each corner, its share of the glow.
-    uvs: Vec<[f32; 2]>,
+/// One cap being laid: the frame at the top of its stem, its radius, its profile and its wobble.
+struct Laying {
+    /// The frame at the top of the stem.
+    axis: Axis,
+    /// The radius of the cap, in metres.
+    radius: f32,
+    /// Its profile by its age.
+    profile: Profile,
+    /// How its rim strays from a circle.
+    wobble: Wobble,
 }
 
-impl Faces {
-    /// Adds the face `[a, b, c]` of colour `col` giving `glow` of the glow of the flora.
-    fn push(&mut self, [a, b, c]: [Vec3; 3], col: [f32; 3], glow: f32) {
-        let n = (b - a).cross(c - a).normalize_or(Vec3::Y);
-        let corners = [a, b, c].map(|p| (p - self.origin).to_array());
-        self.positions.extend(corners);
-        self.normals.extend([n.to_array(); 3]);
-        self.colors.extend([[col[0], col[1], col[2], 1.0]; 3]);
-        self.uvs.extend([[ramp_u(glow), 0.5]; 3]);
+impl Laying {
+    /// Returns the point at the turn `share` of the profile point `p`, in shares of the radius.
+    fn at(&self, share: f32, p: Vec2) -> Vec3 {
+        let out = p.x * self.wobble.out(share);
+        let up = p.y + self.wobble.lift(share, p.x);
+        self.axis.at(share, out * self.radius, up * self.radius)
     }
 
-    /// Adds the band between the rings `low` and `high` of the same number of corners, facing the way the
-    /// first ring turns to the second across the turn of the rings.
-    fn band(&mut self, low: &[Vec3], high: &[Vec3], col: [f32; 3], glow: f32) {
-        let n = low.len();
-        for s in 0..n {
-            let t = (s + 1) % n;
-            self.push([low[s], low[t], high[t]], col, glow);
-            self.push([low[s], high[t], high[s]], col, glow);
+    /// Returns the ring of the profile point `p`, `along` metres down the profile, painted `paint`.
+    fn ring(&self, p: Vec2, along: f32, paint: Paint) -> Row {
+        let knots = (0..=SIDES.0).map(|s| {
+            let share = s as f32 / SIDES.0 as f32;
+            let uv = Vec2::new(share, along);
+            Knot {
+                at: self.at(share, p),
+                uv,
+                swing: 0.0,
+            }
+        });
+        Row {
+            knots: knots.collect(),
+            paint,
         }
     }
 }
 
-/// Returns the ring of [`SIDES`] corners of the cap of `shroom` at `radius` metres out and `rise` metres
-/// along its axis from the top of its stem, every other corner lowered by `ridge` metres.
-fn ring(shroom: &Shroom, (radius, rise): (f32, f32), ridge: f32) -> Vec<Vec3> {
-    let turn = Quat::from_rotation_arc(Vec3::Y, shroom.axis);
-    (0..SIDES)
-        .map(|s| {
-            let a = Vec2::from_angle(TAU * s as f32 / SIDES as f32) * radius;
-            let drop = if s % 2 == 0 { ridge } else { 0.0 };
-            shroom.top + turn * Vec3::new(a.x, rise - drop, a.y)
-        })
-        .collect()
-}
-
-/// Adds the cap of `shroom` in colour `col`: the crown down to the curled rim, and the gills under it.
-fn cap(faces: &mut Faces, shroom: &Shroom, col: [f32; 3]) {
-    let r = shroom.cap;
-    let profile = (1..=RINGS).map(|k| {
-        let s = k as f32 / RINGS as f32;
-        (r * s, r * (DOME * (1.0 - s.powf(2.2)) - DROOP * s.powi(4)))
-    });
-    let mut last = vec![shroom.top + shroom.axis * (r * DOME); SIDES];
-    for at in profile.chain([(r * 0.95, -r * (DROOP + 0.05))]) {
-        let next = ring(shroom, at, 0.0);
-        faces.band(&last, &next, col, CAP_GLOW);
-        last = next;
-    }
-    let under = col.map(|c| c * UNDER);
-    let gills = ring(shroom, (r * 0.6, -r * (DROOP * 0.6)), r * GILL_DEPTH);
-    let inner = ring(shroom, (r * GILL_INNER, -r * 0.04), 0.0);
-    faces.band(&last, &gills, under, 1.0);
-    faces.band(&gills, &inner, under, 1.0);
-    let hub = vec![shroom.top - shroom.axis * (r * 0.02); SIDES];
-    faces.band(&inner, &hub, under, 1.0);
-}
-
-/// Adds the stem of `shroom` in colour `col`: six-sided rings along its bow, from its bulb to its top.
-fn stem(faces: &mut Faces, shroom: &Shroom, col: [f32; 3]) {
-    let r = shroom.cap;
-    let ring_at = |t: f32| {
-        let width = r * (STEM.0 + (STEM.1 - STEM.0) * t.sqrt());
-        let up = (shroom.stem_at((t + 0.05).min(1.0)) - shroom.stem_at((t - 0.05).max(0.0)))
-            .normalize_or(Vec3::Y);
-        let turn = Quat::from_rotation_arc(Vec3::Y, up);
-        let middle = shroom.stem_at(t);
-        (0..6)
-            .map(|k| {
-                middle
-                    + turn
-                        * (Vec2::from_angle(TAU * k as f32 / 6.0) * width)
-                            .extend(0.0)
-                            .xzy()
+/// Adds the gill plates of the cap `laying` to `skin` in colour `tone`.
+fn gills(skin: &mut Skin, laying: &Laying, tone: [f32; 3]) {
+    let paint = Paint {
+        tone,
+        part: Part::Gill,
+        phase: 0.0,
+    };
+    for g in 0..GILLS {
+        let share = (g as f32 + 0.5) / GILLS as f32;
+        let from = if g % 2 == 0 { 0.08 } else { 0.45 };
+        let rows: Vec<Row> = (0..=GILL_ROWS)
+            .map(|j| {
+                let t = from + (0.97 - from) * j as f32 / GILL_ROWS as f32;
+                let top = laying.profile.under(t);
+                let depth = GILL_DEPTH * (0.15 + 0.85 * (PI * (0.2 + 0.8 * t)).sin().max(0.0));
+                let at = |p: Vec2| Knot {
+                    at: laying.at(share, p),
+                    uv: Vec2::new(share, t * laying.radius),
+                    swing: 0.0,
+                };
+                let knots = vec![at(top), at(top - Vec2::Y * depth)];
+                Row { knots, paint }
             })
-            .collect::<Vec<_>>()
-    };
-    let mut low = ring_at(0.0);
-    for k in 1..=4 {
-        let high = ring_at(k as f32 / 4.0);
-        faces.band(&high, &low, col, CAP_GLOW);
-        low = high;
+            .collect();
+        skin.sheet(&rows, false);
     }
 }
 
-/// Returns the mesh of the cluster `shrooms`, laid around the foot of the first, in the linear colour `tone`
-/// of its kind: the caps in it, shifted by the tint of each, the gills darker and the stems paler.
-pub fn cluster_mesh(shrooms: &[Shroom], tone: [f32; 4]) -> Mesh {
-    let mut faces = Faces {
-        origin: shrooms.first().map_or(Vec3::ZERO, |s| s.base),
-        ..default()
+/// Adds the cap of `shroom` to `skin` in colour `col`: its rolled skin over the crown, the underside in
+/// the shade, `under` its colour, and the gills there.
+pub fn cap(skin: &mut Skin, shroom: &Shroom, (col, under): ([f32; 3], [f32; 3])) {
+    let laying = Laying {
+        axis: Axis::along(shroom.top, shroom.axis, Vec3::X),
+        radius: shroom.cap,
+        profile: Profile::of(shroom.age),
+        wobble: Wobble::of(shroom.seed),
     };
-    for shroom in shrooms {
-        let col = [tone[0], tone[1], tone[2]].map(|c| c * shroom.tint);
-        let pale = [0, 1, 2].map(|i| col[i] + (BONE[i] - col[i]) * STEM_PALE);
-        stem(&mut faces, shroom, pale);
-        cap(&mut faces, shroom, col);
+    let paint = |part: Part| Paint {
+        tone: if part == Part::Cap { col } else { under },
+        part,
+        phase: 0.0,
+    };
+    let line = laying.profile.line();
+    let mut along = 0.0;
+    let mut rows = Vec::with_capacity(line.len());
+    for (k, (p, part)) in line.iter().enumerate() {
+        along += k.checked_sub(1).map_or(0.0, |j| line[j].0.distance(*p)) * shroom.cap;
+        rows.push(laying.ring(*p, along, paint(*part)));
     }
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, faces.positions)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, faces.normals)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, faces.colors)
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, faces.uvs)
+    skin.sheet(&rows, true);
+    let crown = Vec2::new(0.0, laying.profile.dome);
+    let hub = Knot {
+        at: laying.at(0.0, crown),
+        uv: Vec2::new(
+            0.5,
+            along + line.last().map_or(0.0, |(p, _)| p.distance(crown)) * shroom.cap,
+        ),
+        swing: 0.0,
+    };
+    skin.fan(SIDES.0 + 1, hub, paint(Part::Cap));
+    gills(skin, &laying, under.map(|c| c * 0.85));
 }

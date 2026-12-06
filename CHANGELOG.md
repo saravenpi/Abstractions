@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- No more stray triangles and streaks on screen. Foam, sparks, smoke, clouds, animal signs and the cockpit drops change shape every frame, and a still one kept drawing from where its old shape lay in video memory, through the shape of something else.
+- No more crawling lines across the picture. Each game pixel is now drawn the same whole number of screen pixels wide and tall, where a 1440 pixel high screen stretched it 2.67 times and doubled every third row and column. A window is drawn at most 540 game pixels high, cut by less than one game pixel at its edges: a 720p window now shows 360 rows of chunkier pixels, 1440 shows 480 and 4K shows 540.
+- No more teal-green screen below sea level on dry land. A camera in a hole dug below sea level, inside the shore or in a deep pit was taken for under water, and the sea's colour filled the view and the sky. Only where the sea is drawn does the view go under water now.
+- The heat glow of a fast entry, the clouds and the star streaks no longer divide by zero on their first frame or edge-on, which could leave black or coloured blocks on Metal.
 - A knife reaches the smallest animals of every body plan. With the crosshair on an animal it calls in reach, every hand weapon now lands on animals of every body plan and build from 0.4 to 600 kg, where a knife missed 16 small, low ones: short-legged rats, worm-like animals and crystal creatures. The robot crouches lower to a target at its feet. A swing at the feet comes down from overhead whichever way the mouse moved, since a blow across passes over a small animal. A blow is aimed so the tool itself crosses the point under the crosshair, where it was aimed straight ahead of the shoulder and the tool passed 4 to 18 cm off. A fast swing is followed along its arc between two frames, where it cut the corner over a low animal. The crosshair calls an animal in reach only within 95 % of the reach, since the body sinks through a blow and its last few centimetres are not sure.
 
 ## [0.18.2] - 2026-12-06

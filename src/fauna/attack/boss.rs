@@ -11,10 +11,11 @@ use super::boss_acts::{fire_spit, step_stomp};
 use super::boss_charge::{slow, step_charge};
 use super::boss_foe::{Foes, growl};
 pub use super::boss_mind::{BossMind, BossSpecial};
-use super::boss_plan::{next, said, stand};
+use super::boss_plan::{next, said};
 use super::boss_pounce::step_pounce;
 use super::boss_quake::step_quake;
 use super::boss_roar::step_roar;
+use super::boss_stand::stand;
 use super::brace::dip;
 use super::fight::Rhythm;
 use super::fight::moves::fits::blocked;
@@ -223,11 +224,7 @@ fn step_special(
     let thrown = t >= beat.wind + beat.strike && !mind.sent;
     let flags = (special, running, thrown);
     act(ctx, (beast, mind), (species, scene), flags);
-    let rest = if mind.plan.combo.is_some() {
-        CUT_REST
-    } else {
-        1.0
-    };
+    let rest = if mind.plan.going() { CUT_REST } else { 1.0 };
     if t >= beat.wind + beat.strike + rest * beat.rest {
         mind.finish(ctx.rhythm.grit());
     }

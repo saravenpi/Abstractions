@@ -120,11 +120,13 @@ pub const BOSS_REST: (f32, f32) = (0.8, 1.4);
 /// times the gravity times its hip height, as a gallop does, when that is faster than its kind runs.
 pub const BOSS_FROUDE: f32 = 2.5;
 
-/// Seconds between two combos of the largest animal, whole and once wounded.
-pub const COMBO_REST: (f32, f32) = (2.0, 1.2);
+/// Seconds between two combos of the largest animal, whole, once wounded below half its health and
+/// once near death below a quarter.
+pub const COMBO_REST: (f32, f32, f32) = (2.0, 1.2, 0.8);
 
-/// Cosine of the angle off the way the largest animal faces past which the robot is behind it.
-pub const BEHIND: f32 = -0.3;
+/// Least and most steps of a combo of the largest animal, and the seconds each later step waits:
+/// whole, wounded or enraged, and near death.
+pub const COMBO: [(u8, u8, f32); 3] = [(1, 2, 0.45), (2, 3, 0.3), (3, 4, 0.2)];
 
 /// Share of the rest of an attack of the largest animal kept when another follows in its combo.
 pub const CUT_REST: f32 = 0.3;
@@ -135,6 +137,14 @@ pub const STEP_WAIT: f32 = 1.2;
 /// Body lengths past its strike the largest animal keeps between two combos, and the share of its
 /// top speed it circles at meanwhile.
 pub const STALK: (f32, f32) = (0.3, 0.25);
+
+/// Body lengths past its strike the largest animal backs off to when the robot is under its belly or
+/// on its back and nothing it has strikes there, and the share of its top speed it steps aside at.
+pub const UNDER_BACK: (f32, f32) = (0.6, 0.4);
+
+/// Share of its top speed the largest animal steps round at to bring a robot on its flank or behind
+/// it in front of it, when nothing it has strikes there.
+pub const PIVOT: f32 = 0.35;
 
 /// Seconds ahead the largest animal aims the later steps of a combo along the way the robot moves:
 /// a player who dodges the same way twice runs into the second blow.

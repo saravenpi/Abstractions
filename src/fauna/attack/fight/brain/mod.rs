@@ -3,15 +3,19 @@
 //! and early with a big one, holds a blow at its peak or feints ([`vary`]), grows enraged then tired
 //! ([`rage`]), reads the dodges, the heavy blows and the stamina of the player ([`read`]), and keeps
 //! to ground it can stand on ([`ground`]). It starts the moves of the animals that take turns
-//! ([`open`]); the largest animal strings them through its combos.
+//! ([`open`]); the largest animal strings them into combos. Every move is scored by what it covers
+//! ([`shape`], [`score`]) against where the robot is around the body ([`zone`]).
 
 pub mod ground;
 pub mod open;
 pub mod pick;
 pub mod rage;
 pub mod read;
+pub mod score;
+pub mod shape;
 pub mod tune;
 pub mod vary;
+pub mod zone;
 
 use bevy::prelude::*;
 

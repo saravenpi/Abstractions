@@ -9,7 +9,6 @@
 pub mod beat;
 pub mod brain;
 pub mod combo;
-pub mod combos;
 pub mod level;
 pub mod moves;
 pub mod plan;
@@ -21,11 +20,15 @@ mod tests_brain;
 #[cfg(test)]
 mod tests_combo;
 #[cfg(test)]
+mod tests_score;
+#[cfg(test)]
 mod tests_tokens;
 #[cfg(test)]
 mod tests_track;
 #[cfg(test)]
 mod tests_turns;
+#[cfg(test)]
+mod tests_zone;
 pub mod tokens;
 pub mod tune;
 pub mod turns;

@@ -37,6 +37,7 @@ mod boss_pounce;
 mod boss_quake;
 mod boss_roar;
 mod boss_special;
+mod boss_stand;
 mod boss_told;
 mod brace;
 mod brace_moves;

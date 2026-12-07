@@ -15,6 +15,7 @@ use super::shared::{PARAMS, Param, Shared};
 use super::ship::Fleet;
 use super::spatial::{self, Place, Rooms};
 use super::suit::Suit;
+use super::talk::Voices;
 use super::tread::Treads;
 use super::tune::{BED_MUSIC, CUES_GAIN, PAUSE_FADE, VIEW_FADE};
 use super::vitals::{Vitals, VitalsCtl};
@@ -58,6 +59,8 @@ pub struct Mixer {
     cues: Pool,
     /// Footfall voices.
     treads: Treads,
+    /// The voices of the other players.
+    talk: Voices,
     /// How the music gives way to the effects.
     duck: Duck,
     /// The master bus.
@@ -88,6 +91,7 @@ impl Mixer {
             vitals: Vitals::new(rate),
             cues: Pool::new(rate),
             treads: Treads::new(rate),
+            talk: Voices::new(rate),
             duck: Duck::new(rate),
             master: Master::new(rate),
             count: 0,
@@ -182,6 +186,7 @@ impl Mixer {
     pub fn frame(&mut self) -> [f32; 2] {
         if self.count == 0 {
             self.control();
+            self.talk.tune(&self.shared.talk);
         }
         self.count = (self.count + 1) % BLOCK;
         for ((now, target), k) in self.now.iter_mut().zip(self.targets).zip(self.k) {
@@ -189,6 +194,7 @@ impl Mixer {
         }
         let music = self.music.frame();
         let effects = self.effects();
+        let talk = self.talk.frame(&self.shared.talk);
         let wide = self.at(Param::Music) * MUSIC_GAIN;
         let under = self.duck.gain(effects) * wide;
         let output = Output {
@@ -196,7 +202,9 @@ impl Mixer {
             reduced: self.at(Param::Reduced),
             mono: self.at(Param::Mono),
         };
-        self.master
-            .run([0, 1].map(|i| music[i] * under + effects[i]), &output)
+        self.master.run(
+            [0, 1].map(|i| music[i] * under + effects[i] + talk[i]),
+            &output,
+        )
     }
 }

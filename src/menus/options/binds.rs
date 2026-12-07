@@ -2,11 +2,11 @@
 
 use bevy::prelude::KeyCode;
 
-use super::fixed::clashes;
+use super::fixed::{apart, clashes};
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 37] = [
+const LABELS: [&str; 39] = [
     "Forward",
     "Back",
     "Left",
@@ -44,6 +44,8 @@ const LABELS: [&str; 37] = [
     "Drop held item",
     "Dig mode",
     "Chat",
+    "Talk (hold)",
+    "Radio (hold)",
 ];
 
 /// One rebindable action.
@@ -86,13 +88,16 @@ pub enum Bind {
     Drop,
     DigMode,
     Chat,
+    Talk,
+    Radio,
 }
 
 impl Bind {
     /// The actions used on foot, in display order. The view key works in the ship too,
     /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack, the
-    /// drop and the field repair work on foot only. The chat opens seated too, on the same key.
-    pub const FOOT: [Bind; 22] = [
+    /// drop and the field repair work on foot only. The chat opens seated too, on the same key,
+    /// and the voice keys speak in both.
+    pub const FOOT: [Bind; 24] = [
         Bind::Forward,
         Bind::Back,
         Bind::Left,
@@ -115,10 +120,12 @@ impl Bind {
         Bind::Dodge,
         Bind::Journey,
         Bind::Chat,
+        Bind::Talk,
+        Bind::Radio,
     ];
 
     /// The actions used while seated in the ship, in display order.
-    pub const SHIP: [Bind; 22] = [
+    pub const SHIP: [Bind; 24] = [
         Bind::Thrust,
         Bind::Brake,
         Bind::PitchDown,
@@ -141,6 +148,8 @@ impl Bind {
         Bind::Map,
         Bind::Waypoint,
         Bind::Journey,
+        Bind::Talk,
+        Bind::Radio,
     ];
 
     /// Returns the name of the action.
@@ -172,6 +181,8 @@ impl Bind {
             Bind::Dodge => &mut keys.dodge,
             Bind::DigMode => &mut keys.dig_mode,
             Bind::Chat => &mut keys.chat,
+            Bind::Talk => &mut keys.talk,
+            Bind::Radio => &mut keys.radio,
             Bind::Computer => &mut keys.computer,
             Bind::Engage => &mut keys.engage,
             ship => ship.ship_slot(&mut keys.ship).expect("a ship key"),
@@ -204,14 +215,6 @@ impl Bind {
         let mut copy = *keys;
         *self.slot(&mut copy)
     }
-}
-
-/// Returns true when `first` and `second` are never used at the same moment: a turn key of the
-/// wingsuit acts only in the air with the wings spread, the pack and the drop only out of it.
-fn apart(first: Bind, second: Bind) -> bool {
-    let turn = |bind| matches!(bind, Bind::YawLeft | Bind::YawRight);
-    let ground = |bind| matches!(bind, Bind::Pack | Bind::Drop);
-    (turn(first) && ground(second)) || (ground(first) && turn(second))
 }
 
 /// Returns every pair of actions that share a key while both are in use: two actions on foot,

@@ -40,8 +40,11 @@ mod tests_reset;
 #[cfg(test)]
 mod tests_size;
 #[cfg(test)]
+mod tests_voice;
+#[cfg(test)]
 mod tests_width;
 mod view;
+mod voice;
 
 use bevy::prelude::*;
 
@@ -108,5 +111,6 @@ pub(super) fn plugin(app: &mut App) {
         actions::plugin,
         rebind::plugin,
         hint::plugin,
+        voice::plugin,
     ));
 }

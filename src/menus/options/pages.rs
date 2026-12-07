@@ -135,6 +135,9 @@ pub fn audio(active: Tab) -> impl Bundle {
     ];
     let voices = children![
         stepper("Companion voice", Field::CompanionVoice),
+        stepper("Players", Field::VoiceVolume),
+        toggle("Open microphone", Field::OpenMic),
+        stepper("Microphone", Field::Microphone),
         reset(Tab::Audio),
     ];
     let content = children![

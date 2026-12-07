@@ -5,9 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Voice chat in multiplayer. Hold I to talk through the air and O to talk on the suit radio; the keys change in Options, Controls. Through the air a voice comes from the speaker's robot and obeys the air around you: it falls with distance, is louder and carries farther in thick air and fainter in thin air, sounds a little duller in slow air and brighter in fast air, and is muffled behind a hill. In a vacuum you hear nothing, except a dull voice through the bodies when two robots touch or sit in the same ship. On the radio a voice is narrow like a telephone, evened out, opened and closed with a click and a hiss, and covered by static that thickens as the signal weakens, until it is lost. How far a radio reaches follows from its power, its antennas and the noise of its receiver: a suit reaches across a valley and up to orbit, a ship's dish across the star system, the base's dish farther. Every planet, moon and the star blocks the line, the ground under you included, so two players past each other's horizon are cut off unless a ship or the base that sees both relays the call. Radio is as late as light: a call from another planet arrives minutes later as a voice message. The top left corner of the HUD lists who is talking, with a speaker for the air or waves for the radio, who sent a message and when it arrives. Options, Audio, Voices sets the volume of the players, an open microphone that talks through the air without a key, and the microphone to use. The Players page of the pause menu sets the volume of each player, up to twice as loud, and mutes them, kept by name between sessions. Without a microphone the game still plays the others. On macOS the game asks for the microphone the first time.
+
 ### Changed
 
 - You wear a sealed pressure helmet instead of a screen face. A dark glass visor covers the whole front, so no face shows, and it mirrors the sky, the star and the lights around you. A neck ring locks the helmet onto the suit. Under the visor sit the speaker grille your voice will come from and a breathing vent on each cheek. A small lamp on the right temple holds the light you carry into caves: it shines warm white, and it dims and flickers when your head is hurt, as the screen did. Head armour now lays its plates over the helmet and leaves the visor, the vents and the lamp bare. The faces the screen showed are gone: your head and body already tell where you look and how you land.
+- Multiplayer protocol 12: a 0.20 game cannot play with a 0.19 game or server, because the server now relays voice. Each player may send 6 kB of voice a second and receive 24 kB, four voices at once; the server drops what goes over and keeps none of it. Worlds load unchanged.
 
 ## [0.19.0] - 2026-12-06
 

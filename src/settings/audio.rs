@@ -1,5 +1,6 @@
-//! The audio settings: the three volumes, how wide the dynamic range is, mono output and how often
-//! the companion speaks.
+//! The audio settings: the volumes, how wide the dynamic range is, mono output, how often the
+//! companion speaks, and the voices of the other players: their volume, the open microphone and
+//! which microphone.
 
 use serde::{Deserialize, Serialize};
 
@@ -79,6 +80,12 @@ pub struct Audio {
     pub mono: bool,
     /// How often the companion speaks.
     pub companion: Chatter,
+    /// Volume of the voices of the other players.
+    pub voice: f32,
+    /// Whether the microphone sends whenever the player speaks, with no key held.
+    pub open_mic: bool,
+    /// Name of the microphone, or empty for the one the system picks.
+    pub microphone: String,
 }
 
 impl Default for Audio {
@@ -90,6 +97,9 @@ impl Default for Audio {
             range: Range::Full,
             mono: false,
             companion: Chatter::Rare,
+            voice: 1.0,
+            open_mic: false,
+            microphone: String::new(),
         }
     }
 }

@@ -59,12 +59,15 @@ pub enum Element {
     /// The tracked recipe, under the quest tracker: on foot and swimming, where the player
     /// gathers for it.
     Recipe,
+    /// Who of the other players is talking: wherever the player controls the game. It hides by
+    /// itself while nobody talks.
+    Talk,
 }
 
 impl Element {
     /// Every element.
     #[cfg(test)]
-    pub const ALL: [Element; 23] = [
+    pub const ALL: [Element; 24] = [
         Element::Compass,
         Element::Cardinals,
         Element::Minimap,
@@ -88,6 +91,7 @@ impl Element {
         Element::Hurt,
         Element::Tracker,
         Element::Recipe,
+        Element::Talk,
     ];
 }
 
@@ -133,6 +137,7 @@ const GROUND: Set = Set::of(&[
     Element::Markers,
     Element::Integrity,
     Element::Tracker,
+    Element::Talk,
 ]);
 
 /// Elements a body in the air adds to the ground: its height and speed, the herds, the reticle
@@ -165,10 +170,20 @@ const HELM: Set = Set::of(&[
     Element::Assist,
     Element::Integrity,
     Element::Tracker,
+    Element::Talk,
 ]);
 
-/// Returns the elements that mean something in `context`. The integrity row is in every
-/// context but a menu: it hides by itself while nothing is damaged. The coordinates show only
+/// Elements of the warp: the compass with the course, and what always shows.
+const WARP: Set = Set::of(&[
+    Element::Compass,
+    Element::Prompt,
+    Element::Markers,
+    Element::Integrity,
+    Element::Talk,
+]);
+
+/// Returns the elements that mean something in `context`. The integrity row and who is talking
+/// are in every context but a menu: each hides by itself while it has nothing to say. The coordinates show only
 /// in the ship in the air: on foot they are on the map, and the corner stays empty.
 pub const fn shown(context: Context) -> Set {
     let (base, extra): (Set, &[Element]) = match context {
@@ -190,15 +205,7 @@ pub const fn shown(context: Context) -> Set {
         ),
         Context::ShipOrbit => (HELM, &[Element::Altitude, Element::Speed, Element::Apsides]),
         Context::ShipSpace | Context::ShipBetween => (HELM, &[Element::Speed]),
-        Context::Warp => (
-            Set::of(&[
-                Element::Compass,
-                Element::Prompt,
-                Element::Markers,
-                Element::Integrity,
-            ]),
-            &[Element::Speed, Element::Spool],
-        ),
+        Context::Warp => (WARP, &[Element::Speed, Element::Spool]),
     };
     Set(base.0 | Set::of(extra).0)
 }

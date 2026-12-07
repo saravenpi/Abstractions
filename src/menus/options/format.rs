@@ -3,7 +3,7 @@
 use super::field::Field;
 use super::names::short;
 use super::{fight, lights};
-use crate::settings::{Gameplay, Graphics, KeyLabels, Settings, render_step};
+use crate::settings::{Graphics, KeyLabels, Settings, render_step};
 use crate::ui::units::fixed;
 use crate::view::{ViewMode, ViewPrefs};
 use crate::world::RENDER_STEPS;
@@ -68,12 +68,13 @@ fn display_view(view: &ViewPrefs, field: Field) -> Option<String> {
     }
 }
 
-/// Formats a size of the interface, or `None` when the field is not one.
-fn display_size(play: &Gameplay, field: Field) -> Option<String> {
+/// Formats a size of the interface or a voice setting, or `None` when the field is neither.
+fn display_size(settings: &Settings, field: Field) -> Option<String> {
+    let play = &settings.gameplay;
     match field {
         Field::Interface => Some(play.interface.label().to_string()),
         Field::HudSize => Some(format!("{}%", play.hud_size)),
-        _ => None,
+        _ => super::voice::display(&settings.audio, field),
     }
 }
 
@@ -82,7 +83,7 @@ pub fn display(settings: &Settings, labels: &KeyLabels, field: Field) -> String 
     let (c, a) = (&settings.controls, &settings.audio);
     let known =
         display_graphics(&settings.graphics, field).or_else(|| display_view(&settings.view, field));
-    if let Some(shown) = known.or_else(|| display_size(&settings.gameplay, field)) {
+    if let Some(shown) = known.or_else(|| display_size(settings, field)) {
         return shown;
     }
     if let Some(named) = fight::display(&settings.gameplay, field) {

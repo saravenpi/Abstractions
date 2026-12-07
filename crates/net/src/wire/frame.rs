@@ -42,6 +42,9 @@ pub enum Kind {
     Vitals,
     /// Authoritative snapshots of drawn creatures on a planet surface: a [`super::FaunaBatch`].
     Fauna,
+    /// One packet of the speech of a player: see [`super::voice`]. The server copies it at once
+    /// and never keeps it.
+    Voice,
 }
 
 impl Kind {

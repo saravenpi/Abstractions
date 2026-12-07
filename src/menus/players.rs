@@ -1,19 +1,27 @@
-//! Players page: who shares the session, opened from the pause page while joined or hosting.
+//! Players page: who shares the session, opened from the pause page while joined or hosting, with
+//! how loud each voice is and whether it is muted, kept by name in the settings.
 
 use bevy::input_focus::AutoFocus;
 use bevy::prelude::*;
 
 use super::{Menu, Nav};
 use crate::net::Players;
+use crate::settings::{PEER_MAX, Peers, Persistent, Settings};
 use crate::ui::{
-    Blurred, Cancels, Icon, Role, Skin, Tone, back, button, empty_state, entry, hints, legend,
+    Blurred, Cancels, Edited, Icon, Skin, Stepper, Value, back, button, empty_state, hints, legend,
     page_body, page_foot, page_frame, page_head, page_status, page_title, rows, scroll_area,
-    section, sections, theme,
+    section, sections, stepper, theme, toggle,
 };
 
-/// Grid columns of the names: room for a name of the most characters a name may have, with its
-/// icon.
-const COLUMNS: u32 = 6;
+/// Grid columns of the rows: as wide as the rows of the options.
+const COLUMNS: u32 = 8;
+
+/// Steps of the volume of a voice, in percent.
+const VOLUME_STEP: i32 = 10;
+
+/// Marks a row that sets the voice of the player of that name.
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+struct VoiceOf(String);
 
 /// The keys of the page, shown in its footer after Back.
 const HINTS: [(&str, &str); 2] = [("Back", "Esc"), ("Scroll", "Wheel")];
@@ -32,32 +40,41 @@ pub(super) fn count(players: &Players) -> String {
     }
 }
 
-/// One line: the icon of a player and the name.
-fn line(name: String) -> impl Bundle {
+/// The two rows of one player: the volume of the voice, by name, then its mute.
+fn line((name, peers): (String, &Peers)) -> impl Bundle + use<> {
+    let peer = peers.of(&name);
+    let level = (peer.volume * 100.0).round() as i32;
+    let most = (PEER_MAX * 100.0) as i32;
+    let volume = Stepper::range(level, 0, most).by(VOLUME_STEP, "%");
+    let mute = format!("Mute {name}");
     let node = Node {
         width: percent(100),
-        min_height: px(theme::ROW_HEIGHT),
+        flex_direction: FlexDirection::Column,
         flex_shrink: 0.0,
-        align_items: AlignItems::Center,
-        padding: UiRect::horizontal(px(theme::INSET)),
         ..default()
     };
-    let named = entry(Icon::User, &name, Role::Body, Tone::Plain);
-    (node, children![named])
+    (
+        node,
+        children![
+            (stepper(0, Icon::User, &name, volume), VoiceOf(name.clone())),
+            (toggle(0, Icon::Volume, &mute, peer.muted), VoiceOf(name)),
+        ],
+    )
 }
 
-/// The names in one section that scrolls in the height the window leaves.
-fn names(players: &Players) -> impl Bundle {
+/// The players in one section that scrolls in the height the window leaves.
+fn names(players: &Players, peers: &Peers) -> impl Bundle + use<> {
     let node = Node {
         width: px(theme::span(COLUMNS)),
         min_width: px(0),
         flex_direction: FlexDirection::Column,
         ..default()
     };
-    let listed = (
-        rows(),
-        Children::spawn(SpawnIter(lines(players).into_iter().map(line))),
-    );
+    let voices: Vec<_> = lines(players)
+        .into_iter()
+        .map(|name| line((name, peers)))
+        .collect();
+    let listed = (rows(), Children::spawn(SpawnIter(voices.into_iter())));
     let here = section(Icon::Users, "In this session", listed);
     (
         node,
@@ -76,8 +93,12 @@ fn leave() -> impl Bundle {
     (node, children![(back, Nav::Back, Cancels, AutoFocus)])
 }
 
-/// Spawns the page: the names, or why there is none, then Back.
-fn spawn(mut commands: Commands, players: Res<Players>) {
+/// Spawns the page: the players and their voices, or why there is none, then Back.
+fn spawn(
+    mut commands: Commands,
+    players: Res<Players>,
+    settings: Option<Res<Persistent<Settings>>>,
+) {
     let head = page_head(children![
         page_title("Players"),
         page_status(count(&players))
@@ -94,7 +115,10 @@ fn spawn(mut commands: Commands, players: Res<Players>) {
             commands.spawn((alone, ChildOf(body)));
         }
         false => {
-            commands.spawn((names(&players), ChildOf(body)));
+            let peers = settings
+                .map(|settings| settings.voices.clone())
+                .unwrap_or_default();
+            commands.spawn((names(&players, &peers), ChildOf(body)));
         }
     }
     commands.spawn((leave(), ChildOf(body)));
@@ -105,7 +129,27 @@ fn spawn(mut commands: Commands, players: Res<Players>) {
     commands.spawn((foot, ChildOf(root)));
 }
 
+/// Saves the volume or the mute of a voice the player changed.
+fn edited(
+    event: On<Edited>,
+    rows: Query<&VoiceOf>,
+    settings: Option<ResMut<Persistent<Settings>>>,
+) {
+    let (Ok(VoiceOf(name)), Some(mut settings)) = (rows.get(event.source), settings) else {
+        return;
+    };
+    let saved = settings.update(|s| match event.value {
+        Value::Whole(percent) => s.voices.set(name, percent),
+        Value::Flag(muted) => s.voices.mute(name, muted),
+        _ => {}
+    });
+    if let Err(error) = saved {
+        warn!("could not save settings: {error}");
+    }
+}
+
 /// Registers the players page.
 pub(super) fn plugin(app: &mut App) {
-    app.add_systems(OnEnter(Menu::Players), spawn);
+    app.add_systems(OnEnter(Menu::Players), spawn)
+        .add_observer(edited);
 }

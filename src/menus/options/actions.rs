@@ -5,9 +5,10 @@ use bevy::input_focus::InputFocus;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
-use super::field::{Bind, Field, step};
+use super::field::{Bind, Field};
 use super::rebind::{Rebinding, capturing};
 use super::reset::reset;
+use super::voice::{Microphones, adjust};
 use super::{SettingsTab, Tab};
 use crate::menus::Menu;
 use crate::settings::{Persistent, Settings};
@@ -28,6 +29,7 @@ struct ActionCtx<'w> {
     rebinding: ResMut<'w, Rebinding>,
     tab: ResMut<'w, SettingsTab>,
     focus: ResMut<'w, InputFocus>,
+    mics: Res<'w, Microphones>,
 }
 
 /// Applies a settings button press and saves the result.
@@ -37,7 +39,8 @@ fn on_activate(event: On<Activate>, actions: Query<&SettingsAction>, mut ctx: Ac
     };
     match *action {
         SettingsAction::Adjust(field, dir) => {
-            if let Err(error) = ctx.settings.update(|s| step(s, field, dir)) {
+            let mics = &ctx.mics.0;
+            if let Err(error) = ctx.settings.update(|s| adjust(s, field, dir, mics)) {
                 warn!("could not save settings: {error}");
             }
         }
@@ -59,7 +62,7 @@ fn adjust_with_keys(
     keys: Res<ButtonInput<KeyCode>>,
     focus: Res<InputFocus>,
     actions: Query<&SettingsAction>,
-    mut settings: ResMut<Persistent<Settings>>,
+    (mut settings, mics): (ResMut<Persistent<Settings>>, Res<Microphones>),
 ) {
     let dir = i32::from(keys.any_just_pressed([KeyCode::ArrowRight, KeyCode::KeyD]))
         - i32::from(keys.any_just_pressed([KeyCode::ArrowLeft, KeyCode::KeyA]));
@@ -69,7 +72,7 @@ fn adjust_with_keys(
     };
     if dir != 0 {
         let field = *field;
-        if let Err(error) = settings.update(|s| step(s, field, dir)) {
+        if let Err(error) = settings.update(|s| adjust(s, field, dir, &mics.0)) {
             warn!("could not save settings: {error}");
         }
     }

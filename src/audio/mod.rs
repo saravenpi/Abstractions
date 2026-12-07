@@ -30,6 +30,7 @@ mod source;
 pub mod spatial;
 mod step;
 mod suit;
+pub mod talk;
 #[cfg(test)]
 mod tests_speed;
 mod throat;
@@ -52,6 +53,7 @@ pub use ship::feed::{Ch, HULLS, HullSound};
 pub use ship::tune::EARSHOT;
 pub use spatial::{Listener, Origin, Sound};
 pub use step::{Contact, Step};
+pub use talk::{Talk, microphones};
 
 use bevy::audio::AddAudioSource;
 use bevy::prelude::*;
@@ -78,4 +80,5 @@ pub(super) fn plugin(app: &mut App) {
             wire::plugin,
             vitals::plugin,
         ));
+    talk::plugin(app);
 }

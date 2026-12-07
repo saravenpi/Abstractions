@@ -37,7 +37,7 @@ fn the_tracker_says_where_the_missing_ore_lies() {
     );
     let (words, met) = &lines[1];
     assert!(
-        !met && words.ends_with("0 / 3, in veins from 0.6 m down"),
+        !met && words.ends_with("0 / 5, in veins from 0.6 m down"),
         "{words}"
     );
 }

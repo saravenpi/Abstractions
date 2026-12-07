@@ -156,12 +156,11 @@ pub(super) fn rings(
         if *seen == Visibility::Hidden && old.ring.light != Vec4::ZERO {
             continue;
         }
-        let mut next = old.clone();
-        next.light(pos);
-        if next.ring.light != old.ring.light
+        let light = RingMaterial::light_from(pos);
+        if light != old.ring.light
             && let Some(mut material) = materials.get_mut(&handle.0)
         {
-            material.ring.light = next.ring.light;
+            material.ring.light = light;
         }
     }
 }

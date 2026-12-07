@@ -98,6 +98,9 @@ impl Fades {
     /// Moves every fade on to `now` seconds: a new level is written to its entities, and a fade
     /// that reached the last level ends.
     pub fn run(&mut self, commands: &mut Commands, now: f64) {
+        if self.live.is_empty() {
+            return;
+        }
         let mut done = Vec::new();
         for (root, fade) in self.live.iter_mut() {
             let next = level((now - fade.start) as f32);

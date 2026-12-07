@@ -128,12 +128,8 @@ pub fn ingest(
     let active_ship = fleet.as_deref().and_then(|f| f.active);
     for batch in &inbox.0 {
         for record in records(batch) {
-            let skip = if record.head.kind == Kind::Ship {
-                Some(record.head.player) == active_ship
-            } else {
-                Some(record.head.player) == link.you
-            };
-            if !skip {
+            let self_id = [link.you, active_ship][usize::from(record.head.kind == Kind::Ship)];
+            if Some(record.head.player) != self_id {
                 remotes.take(&record, &mut now);
             }
         }

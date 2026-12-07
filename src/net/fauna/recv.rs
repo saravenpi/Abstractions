@@ -48,6 +48,25 @@ fn held(
         .filter(|pose| pose.stance != FAUNA_RELEASE)
 }
 
+/// Returns true when an incoming sample for `key` loses ownership arbitration or is older.
+fn should_skip(
+    net: &FaunaNet,
+    key: (u64, u8),
+    (sender, you): (PlayerId, PlayerId),
+    (sample_time, now): (f64, f64),
+) -> bool {
+    if net.owned.contains(&key) && sender.0 > you.0 {
+        return true;
+    }
+    let Some(existing) = net.owners.get(&key) else {
+        return false;
+    };
+    let stolen =
+        existing.owner != sender && sender.0 > existing.owner.0 && now - existing.heard <= LEASE;
+    let stale = existing.owner == sender && sample_time < existing.target.time;
+    stolen || stale
+}
+
 /// Applies all poses from `batch` using lowest-player-id arbitration and timestamp ordering. A pose its
 /// owner sent as a release frees the creature at once: this client steers it from where it stands on
 /// its next frame, and the tie-break settles it if several clients take it.
@@ -62,19 +81,8 @@ fn apply_batch(
     };
     for pose in held(net, sender, decoded.poses) {
         let key = (pose.herd, pose.slot);
-        if net.owned.contains(&key) && sender.0 > you.0 {
+        if should_skip(net, key, (sender, you), (sample_time, now)) {
             continue;
-        }
-        if let Some(existing) = net.owners.get(&key) {
-            if existing.owner != sender
-                && sender.0 > existing.owner.0
-                && now - existing.heard <= LEASE
-            {
-                continue;
-            }
-            if existing.owner == sender && sample_time < existing.target.time {
-                continue;
-            }
         }
         net.owned.remove(&key);
         let target = SyncTarget {

@@ -213,16 +213,26 @@ fn update_palette(
     let day = smoothstep(SUN_EDGE.0, SUN_EDGE.1, sun.height) * vantage.air;
     let sky = skylight(sun.covered, day);
     let gain = metered.gain() * sky;
-    *palette = Palette {
+    let next = Palette {
         zenith: lifted(seen.zenith, gain),
         horizon: lifted(seen.horizon, gain),
         cloud: lifted(seen.cloud, gain),
         ambient_brightness: seen.ambient_brightness * sky,
         ..seen
     };
-    ambient.color = srgb(palette.ambient);
-    ambient.brightness = palette.ambient_brightness * shelter.0;
-    clear.0 = srgb(palette.horizon);
+    palette.set_if_neq(next);
+    let ambient_color = srgb(next.ambient);
+    if ambient.color != ambient_color {
+        ambient.color = ambient_color;
+    }
+    let brightness = next.ambient_brightness * shelter.0;
+    if ambient.brightness != brightness {
+        ambient.brightness = brightness;
+    }
+    let horizon = srgb(next.horizon);
+    if clear.0 != horizon {
+        clear.0 = horizon;
+    }
 }
 
 /// Registers the palette resource and its update, and the weather report the sky draws: the

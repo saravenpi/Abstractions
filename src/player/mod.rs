@@ -42,6 +42,8 @@ mod walk;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_ground;
 
 pub use asks::{Intents, SLING};
 pub use camera::Lock;

@@ -121,6 +121,9 @@ impl Nodes {
         spawner: &mut Spawner,
         (path, stretch): (&Path, Stretch),
     ) -> usize {
+        if self.building.is_empty() {
+            return 0;
+        }
         let done = self.building.iter().filter(|(_, task)| task.is_finished());
         let mut done: Vec<(f64, ChunkId)> = done.map(|(id, _)| (path.cost(*id), *id)).collect();
         done.sort_by(|a, b| a.0.total_cmp(&b.0));

@@ -54,7 +54,7 @@ fn a_pickup_says_how_far_the_tracked_recipe_got() {
     assert_eq!(detailed(gained.clone(), &pack), gained);
     pack.book.track("pickaxe_copper");
     let told = detailed(gained.clone(), &pack);
-    assert_eq!(told.detail.as_deref(), Some("2 of 3 for Copper pickaxe"));
+    assert_eq!(told.detail.as_deref(), Some("2 of 5 for Copper pickaxe"));
     let log = Toast::note(Icon::Pack, "Log +1.2 kg");
     assert_eq!(detailed(log.clone(), &pack), log);
 }

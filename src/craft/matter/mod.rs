@@ -8,6 +8,7 @@ mod bag;
 mod class;
 mod device;
 mod mineral;
+mod placeable;
 mod stuff;
 mod tissue;
 mod treat;

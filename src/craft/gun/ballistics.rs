@@ -8,7 +8,7 @@ use avian3d::prelude::*;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::boom::{Boom, boom, mark, struck};
+use super::boom::{Boom, boom, mark, spray, struck};
 use super::impact::{Struck, ending, flesh, show, solid};
 use super::load::Load;
 use super::load::tissue::bite;
@@ -174,9 +174,10 @@ fn burst_at(
     }
     let by = world.own.body().map_or(entity, |(_, body)| body);
     match tracer.local {
-        true => boom(world, hits, (end, by), tracer),
-        false => mark(world, &mut hits.boom, end, tracer),
+        true => boom(world, hits, (end, by), (tracer.blast, tracer.load)),
+        false => mark(world, &mut hits.boom, end, tracer.blast),
     }
+    spray(&mut hits.boom, end, tracer);
 }
 
 /// Steps the round of `tracer` of `entity` one frame of `dt` seconds: it flies, shows the impact of

@@ -1,4 +1,4 @@
-//! The devices: a hand flashlight and a lead cell.
+//! The devices: a hand flashlight, a lead cell, an electric breaker and a blasting charge.
 
 use super::super::{Ink, Part, Skin, Tri, Turn};
 use super::drawn;
@@ -42,15 +42,40 @@ pub(super) const CELL: &[Part] = &[
     Part::Lathe(up([0.06, 0.12, 0.0]), &[[0.0, 0.026], [0.03, 0.022], [0.034, 0.0]], Turn::round(10), LEAD),
 ];
 
+/// Painted steel of a breaker body.
+const STEEL: Ink = Ink::Fixed(Skin::metal([0.5, 0.52, 0.55]));
+
+/// Paper of a charge.
+const PAPER: Ink = Ink::Fixed(Skin::matte([0.62, 0.5, 0.32]));
+
+/// An electric breaker standing on its point: a steel point under a body, a copper motor and a
+/// rubber grip across its top.
+#[rustfmt::skip]
+pub(super) const BREAKER: &[Part] = &[
+    Part::Lathe(up([0.0, -0.5, 0.0]), &[[0.0, 0.0], [0.04, 0.012], [0.3, 0.014]], Turn::soft(10), STEEL),
+    Part::Block([-0.07, -0.2, -0.07], [0.07, 0.28, 0.07], 0.012, STEEL),
+    Part::Lathe(up([0.0, 0.05, 0.08]), &[[0.0, 0.05], [0.16, 0.05], [0.17, 0.0]], Turn::soft(14), COPPER),
+    Part::Block([-0.22, 0.28, -0.025], [0.22, 0.33, 0.025], 0.01, RUBBER),
+];
+
+/// A blasting charge: a paper cartridge with a fuse out of its top.
+#[rustfmt::skip]
+pub(super) const BLAST: &[Part] = &[
+    Part::Lathe(up([0.0, -0.1, 0.0]), &[[0.0, 0.0], [0.004, 0.022], [0.2, 0.022], [0.204, 0.0]], Turn::soft(12), PAPER),
+    Part::Lathe(up([0.0, 0.1, 0.0]), &[[0.0, 0.003], [0.08, 0.003], [0.082, 0.0]], Turn::soft(6), RUBBER),
+];
+
 /// Returns the triangles of the device `kind`.
 pub fn device(kind: Device) -> Vec<Tri> {
     let parts = match kind {
         Device::Flashlight => FLASHLIGHT,
         Device::Cell => CELL,
+        Device::Breaker => BREAKER,
+        Device::Blast => BLAST,
     };
     drawn(parts, &[])
 }
 
 /// The tables of this file.
 #[cfg(test)]
-pub(super) const TABLES: [&[Part]; 2] = [FLASHLIGHT, CELL];
+pub(super) const TABLES: [&[Part]; 4] = [FLASHLIGHT, CELL, BREAKER, BLAST];

@@ -24,11 +24,16 @@ pub use self::save::{load, store};
 pub use self::tint::{bedrock, crater, veined};
 use crate::universe::BodyId;
 
-/// Default crater radius carved per dig stroke, in metres.
+/// Radius of the crater a dig stamps where it may not carve a region, in metres: the ground grid is
+/// 2 m, so a narrower crater could fall between its points and show nothing.
 pub const DIG_RADIUS: f32 = 1.85;
 
-/// Default bare-hand crater depth carved per dig stroke, in metres.
-pub const DIG_DEPTH: f32 = 0.48;
+/// Returns the depth at the centre of a crater of [`DIG_RADIUS`] that removes `volume` cubic metres,
+/// in metres. The cosine bowl of radius R and depth d holds (pi / 2 - 2 / pi) R^2 d.
+pub fn dented(volume: f32) -> f32 {
+    let shape = std::f32::consts::FRAC_PI_2 - std::f32::consts::FRAC_2_PI;
+    volume.max(0.0) / (shape * DIG_RADIUS * DIG_RADIUS)
+}
 
 /// Spherical terrain crater stamp anchored to a planet body.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq)]

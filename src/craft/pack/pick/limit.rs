@@ -6,8 +6,9 @@
 use bevy::math::DVec3;
 
 use super::tier::{dig_depth_limit, tier_name};
+use crate::craft::matter::Mineral;
 use crate::home::Base;
-use crate::ui::units::fixed;
+use crate::ui::units::{fixed, mass, plain};
 use crate::universe::BodyId;
 use crate::world::{Terrain, caves};
 
@@ -26,17 +27,27 @@ pub const SHARED_WORDS: &str =
 pub const SEAM_WORDS: &str =
     "Freeform only here. Block and level digs stop near a seam of the planet.";
 
-/// Returns what a level dig is told when its fill takes `units` of basalt and the pack holds `held`.
-pub fn fill_refusal(units: u32, held: u32) -> String {
-    match held {
-        0 => format!("No basalt to fill with. This fill takes {units}."),
-        _ => format!("Not enough basalt. This fill takes {units}, the pack holds {held}."),
+/// What a level dig is told to do when the pack holds too little basalt for its fill.
+pub const FILL_FROM: &str = "Carry more from the heaps your digs leave.";
+
+/// Returns what a level dig is told when its fill takes `need` kilograms of basalt and the pack
+/// holds `held`: the mass, the volume it fills and where more basalt comes from.
+pub fn fill_refusal(need: f32, held: f32) -> String {
+    let volume = f64::from(need / Mineral::Basalt.material().density);
+    let (need, volume) = (mass(f64::from(need)), plain(volume));
+    let want = format!("This fill takes {need} of basalt for {volume} cubic metres");
+    match held < 1.0e-3 {
+        true => format!("No basalt to fill with. {want}. {FILL_FROM}"),
+        false => format!(
+            "Not enough basalt. {want}, the pack holds {}. {FILL_FROM}",
+            mass(f64::from(held))
+        ),
     }
 }
 
-/// Returns what a level dig says once its fill took `units` of basalt from the pack.
-pub fn fill_words(units: u32) -> String {
-    format!("Filled with {units} basalt")
+/// Returns what a level dig says once its fill took `kilograms` of basalt from the pack.
+pub fn fill_words(kilograms: f32) -> String {
+    format!("Filled with {} of basalt", mass(f64::from(kilograms)))
 }
 
 /// Returns true when `pos`, in metres from the centre of planet `body`, lies on the ground `base` keeps

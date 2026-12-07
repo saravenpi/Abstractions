@@ -11,23 +11,23 @@
 //! ground of its own, plugs in here: [`stone_at`] says what the next bite frees and [`bite`] takes
 //! it.
 
+use abstractions_net::wire::CarveRefusal;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::dig::{carved, dig_clods};
+use super::dig::dig_clods;
 use super::limit::{kept, sealed};
 use super::strike::struck;
 use super::tune::BITE;
-use super::tunnel::tunnel;
 use crate::craft::ground::Spill;
 use crate::craft::matter::Mineral;
 use crate::effects::Fling;
 use crate::home::Base;
 use crate::universe::BodyId;
-use crate::world::Terrain;
 use crate::world::digs::{DigStamp, Digs, TerrainDug};
-use crate::world::vox::tune::START_DEPTH;
-use crate::world::vox::{Vox, worn_words};
+use crate::world::vox::tune::{CELL, FREE_REACH, START_DEPTH};
+use crate::world::vox::{Op, Vox, locate, worn_words};
+use crate::world::{Globe, Terrain};
 
 /// What a bite writes: the craters, the dug ground, the craters told to the network, the heap that
 /// falls free and the clods thrown.
@@ -38,6 +38,34 @@ pub type Writes<'a, 'w> = (
     &'a mut MessageWriter<'w, Spill>,
     &'a mut MessageWriter<'w, Fling>,
 );
+
+/// Returns the volume in cubic metres a carve of `depth` metres takes out of a face.
+fn carved(depth: f32) -> f32 {
+    2.0 / 3.0 * std::f32::consts::PI * (depth * FREE_REACH).powi(3)
+}
+
+/// Carves a sphere for one beam bite when digging deep, or returns false to stamp a shallow crater.
+fn tunnel(
+    globe: &Globe,
+    (body, pos, depth): (BodyId, DVec3, f32),
+    deep: f32,
+    vox: &mut Vox,
+    digs: &Digs,
+) -> Result<bool, CarveRefusal> {
+    let (key, local) = locate(pos, (globe.leaf_level(), globe.radius()));
+    let struck = vox.covers(body, key, local.round().as_ivec3());
+    if !struck && deep + depth <= START_DEPTH {
+        return Ok(false);
+    }
+    if let Some(why) = vox.worn(body, key) {
+        return Err(why);
+    }
+    let op = Op::Sphere {
+        centre_q4: (local * 4.0).round().as_ivec3().to_array(),
+        r_q4: (depth * FREE_REACH / CELL * 4.0).round() as u16,
+    };
+    Ok(vox.carve(globe, (body, key), op, digs).is_some())
+}
 
 /// Returns the stone a bite at planet position `pos` of `body` frees on the ground `terrain` shows.
 pub fn stone_at(terrain: &Terrain, digs: &Digs, (body, pos): (BodyId, DVec3)) -> Mineral {

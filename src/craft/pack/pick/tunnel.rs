@@ -1,16 +1,18 @@
-//! Digging past the craters: a dig that goes deeper than a crater may, or that strikes dug ground,
-//! carves a sphere out of a voxel region instead of stamping a crater. In a session the network sends
-//! what the carve wrote to the other players.
+//! Opening the ground: a pit whose work is done is carved out of a voxel region, the half metre
+//! around its lattice point, at any depth. In a session the network sends what the carve wrote to
+//! the other players.
 
 use abstractions_net::wire::CarveRefusal;
 use bevy::math::DVec3;
 
+use super::hollow::Pit;
+use super::mode::pit;
+use super::tune::PIT_Q4;
 use crate::universe::BodyId;
 use crate::world::Globe;
-use crate::world::digs::Digs;
+use crate::world::digs::{DIG_RADIUS, DigStamp, Digs, dented};
 use crate::world::globe::Grain;
-use crate::world::vox::tune::{CELL, FREE_REACH, START_DEPTH};
-use crate::world::vox::{Op, RegionKey, Vox, locate};
+use crate::world::vox::{Lit, Op, RegionKey, Vox};
 
 /// Returns how deep planet position `pos` lies under the ground of `globe` before anyone dug it, in
 /// metres: none above it.
@@ -20,30 +22,50 @@ pub fn sunk(globe: &Globe, pos: DVec3) -> f32 {
     (ground - pos.length()).max(0.0) as f32
 }
 
-/// Carves a dig of `depth` metres at planet position `pos` of `body` into the regions of `vox` when it
-/// strikes a region, or when `deep`, the depth already dug there, and the dig together pass the depth a
-/// region starts at, and returns true. Returns false when the dig must stamp a crater instead: it stays
-/// shallow, or it comes near a cube face edge. Returns why when the ground there takes no more cuts.
-pub fn tunnel(
-    globe: &Globe,
-    (body, pos, depth): (BodyId, DVec3, f32),
-    deep: f32,
-    vox: &mut Vox,
-    digs: &Digs,
-) -> Result<bool, CarveRefusal> {
-    let (key, local) = locate(pos, (globe.leaf_level(), globe.radius()));
-    let struck = vox.covers(body, key, local.round().as_ivec3());
-    if !struck && deep + depth <= START_DEPTH {
-        return Ok(false);
-    }
-    if let Some(why) = vox.worn(body, key) {
+/// Carves `pit` out of the regions of `vox`: a sphere half a cell wide around its lattice point,
+/// which turns that point alone to air. Returns false, with nothing written, where it would reach
+/// near a cube face edge, and why when the ground there takes no more cuts.
+pub fn tunnel(globe: &Globe, pit: &Pit, vox: &mut Vox, digs: &Digs) -> Result<bool, CarveRefusal> {
+    if let Some(why) = vox.worn(pit.body, pit.key) {
         return Err(why);
     }
     let op = Op::Sphere {
-        centre_q4: (local * 4.0).round().as_ivec3().to_array(),
-        r_q4: (depth * FREE_REACH / CELL * 4.0).round() as u16,
+        centre_q4: (pit.at * 4).to_array(),
+        r_q4: PIT_Q4,
     };
-    Ok(vox.carve(globe, (body, key), op, digs).is_some())
+    Ok(vox.carve(globe, (pit.body, pit.key), op, digs).is_some())
+}
+
+/// Opens the pit a freeform blow at planet position `pos` of `body` on `globe` broke into, read
+/// through the crater stamps `digs` and the living regions `lit`: carves it out of the regions of
+/// `vox` when `carves`, and returns nothing. Where it may not carve, beside a cave mouth, with no
+/// regions or near a cube face edge, returns the crater of the same volume to stamp, rounded to the
+/// `f32` direction the network carries so every player holds the same stamp. Returns why when the
+/// ground there takes no more cuts.
+pub fn open(
+    globe: &Globe,
+    (body, pos): (BodyId, DVec3),
+    (lit, digs, vox): (Option<&Lit>, &Digs, Option<&mut Vox>),
+    carves: bool,
+) -> Result<Option<DigStamp>, CarveRefusal> {
+    let empty = Vox::default();
+    let dent = pit(
+        globe,
+        digs,
+        (vox.as_deref().unwrap_or(&empty), lit),
+        (body, pos),
+    );
+    let carved = match vox.filter(|_| carves) {
+        Some(vox) => tunnel(globe, &dent.pit, vox, digs)?,
+        None => false,
+    };
+    let stamp = DigStamp {
+        planet: body,
+        dir: pos.normalize_or(DVec3::Y).as_vec3().as_dvec3().to_array(),
+        radius: DIG_RADIUS,
+        depth: dented(dent.volume),
+    };
+    Ok((!carved).then_some(stamp))
 }
 
 /// Writes the op of a block or level dig, given in the lattice of region `key` of `body` on `globe`,

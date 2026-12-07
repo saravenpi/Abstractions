@@ -1,7 +1,8 @@
-//! Cracks: the rock, the ore node or the face of the ground the robot keeps striking cracks in three
-//! stages before it breaks. Softer stone and a pick above what the stone needs take fewer blows, and
-//! three seconds without a blow and the crack is forgotten. [`face`] judges the blows on the ground,
-//! [`look`] draws the crack where the blows land.
+//! Cracks: the rock or the ore node the robot keeps striking cracks in three stages before it
+//! breaks. Softer stone and a pick above what the stone needs take fewer blows, and three seconds
+//! without a blow and the crack is forgotten. On the face of the ground the crack shows the share of
+//! the work of the pit done, see [`Crack::mark`], and the work itself is kept. [`face`] judges the
+//! blows on the ground, [`look`] draws the crack where the blows land.
 
 mod face;
 mod look;

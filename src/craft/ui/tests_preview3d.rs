@@ -50,7 +50,15 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
     items.push(ItemPreview::Placeable(PlaceableKind::Chest));
     items.push(ItemPreview::Placeable(PlaceableKind::Torch));
     items.push(ItemPreview::Placeable(PlaceableKind::Workbench));
-    items.extend([Device::Flashlight, Device::Cell].map(ItemPreview::Device));
+    items.extend(
+        [
+            Device::Flashlight,
+            Device::Cell,
+            Device::Breaker,
+            Device::Blast,
+        ]
+        .map(ItemPreview::Device),
+    );
     for cl in Class::ALL {
         items.push(ItemPreview::Tissue(cl));
     }

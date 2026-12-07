@@ -160,7 +160,7 @@ fn a_dig_refusal_has_a_title_of_one_line() {
     lines
         .extend([CarveRefusal::Region, CarveRefusal::World].map(|why| worn_words(why).to_string()));
     lines.extend((0..5).map(depth_refusal));
-    lines.extend([fill_refusal(16, 0), fill_refusal(20, 19)]);
+    lines.extend([fill_refusal(375.0, 0.0), fill_refusal(3000.0, 19.5)]);
     lines.push("Too hard! Needs a tier 5 pickaxe (moissanite or lonsdaleite)".to_string());
     for line in lines {
         let toast = pickup(&line);

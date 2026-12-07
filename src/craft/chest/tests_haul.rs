@@ -5,7 +5,7 @@ use abstractions_net::chest::{ChestItem, ITEM_STACK, PlaceableKind};
 
 use super::{ChestWorld, haul, hold};
 use crate::craft::fit::tune::BASE_CARGO;
-use crate::craft::matter::{Mineral, Stuff, UNIT_MASS};
+use crate::craft::matter::{Mineral, Stuff};
 use crate::craft::pack::Stack;
 use crate::universe::BodyId;
 
@@ -60,16 +60,17 @@ fn a_heap_goes_into_the_open_cargo_only() {
     assert_eq!(haul::takes(&world, id, &small), small.mass);
     assert_eq!(haul::stow(&mut world, id, &small), 0.0);
     let prop = world.chests.find(id).expect("the hold");
-    assert!((hold::mass(prop) - 12.0 * UNIT_MASS).abs() < 1e-4);
+    let unit = Stuff::Mineral(Mineral::Basalt).unit_mass();
+    assert!((hold::mass(prop) - 12.0 * unit).abs() < 1e-4);
     let cap = u32::from(Stuff::Mineral(Mineral::Basalt).stack());
     let room = BASE_CARGO as u32 * cap - 12;
     let huge = Stack {
-        mass: (room + 7) as f32 * UNIT_MASS,
+        mass: (room + 7) as f32 * unit,
         ..small
     };
-    assert!((haul::takes(&world, id, &huge) - room as f32 * UNIT_MASS).abs() < 1e-2);
+    assert!((haul::takes(&world, id, &huge) - room as f32 * unit).abs() < 1e-2);
     let left = haul::stow(&mut world, id, &huge);
-    assert!((left - 7.0 * UNIT_MASS).abs() < 1e-3, "{left}");
+    assert!((left - 7.0 * unit).abs() < 1e-3, "{left}");
     let prop = world.chests.find(id).expect("the hold");
     assert!(prop.slots[BASE_CARGO..].iter().all(Option::is_none));
 }

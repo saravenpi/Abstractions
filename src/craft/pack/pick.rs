@@ -6,15 +6,18 @@
 //! up.
 
 mod aim;
+pub mod bite;
 pub mod burn;
 pub(crate) mod chop;
 pub(crate) mod crack;
 pub(crate) mod debris;
 pub(crate) mod dig;
 pub(crate) mod hold;
+pub mod hollow;
 pub(crate) mod jolt;
 pub mod limit;
 pub mod mode;
+pub mod power;
 pub(crate) mod split;
 pub(crate) mod stance;
 pub mod strike;
@@ -23,7 +26,11 @@ pub mod tune;
 mod tunnel;
 
 #[cfg(test)]
+mod tests_bite;
+#[cfg(test)]
 mod tests_feel;
+#[cfg(test)]
+mod tests_power;
 #[cfg(test)]
 mod tests_strike;
 
@@ -105,9 +112,11 @@ pub struct Hewn {
     pub broke: bool,
 }
 
-/// Registers the cracks of what is struck and the modes of a dig.
+/// Registers the cracks of what is struck, the work on the pits and the modes of a dig.
 pub(crate) fn picking(app: &mut App) {
     crack::plugin(app);
+    hollow::plugin(app);
+    power::plugin(app);
     mode::plugin(app);
 }
 

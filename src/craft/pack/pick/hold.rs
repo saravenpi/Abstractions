@@ -3,12 +3,14 @@
 //! cracks stone and ground, and the one that breaks it takes a piece off or digs; a tree is chopped.
 //! The wind-up of each blow is its progress. With bare hands, a tool slung on the back, a pickaxe or
 //! a hammer it breaks; an axe chops a tree. A drawn weapon or a held gun is offered nothing to
-//! break, so the button swings or fires as before.
+//! break, so the button swings or fires as before. A breaker or a blasting charge in the hand
+//! takes the ground the button holds instead of a swing, see [`super::power`].
 
 use bevy::prelude::*;
 
 use super::aim::Aim;
-use super::dig::dig_power;
+use super::dig::reach;
+use super::power::{Pointed, tooled};
 use super::strike::{Below, named};
 use super::tier::breaker;
 use super::{Forage, HarvestTarget, Knock};
@@ -60,15 +62,31 @@ fn marked(aim: &Aim) -> Option<(Mark, Vec3)> {
 /// The hands: the tool of the hotbar, whether it is drawn, and the pack, which may hold a gun.
 type Hands<'w> = (Res<'w, Held>, Option<Res<'w, Squared>>, Res<'w, Pack>);
 
+/// Offers to break `mark` at `at`: the rock, the tree, or the ground, with what it is and how deep
+/// it is dug, as `below` reads it for a dig of `held`.
+fn offer(interact: &mut Interact, below: &Below, held: &Held, (mark, at): (Mark, Vec3)) {
+    match mark {
+        Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
+        Mark::Harvest(HarvestTarget::Ground) => {
+            let (thing, down) = named(at, below, reach(breaker(held)));
+            interact.dug(Verb::Stone, thing, down)
+        }
+        Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),
+    }
+}
+
 /// Offers to break the rock, the tree or the ground under the crosshair when the hands break it,
 /// and, while the left mouse button is held on it, asks for a blow every frame: the swing paces
-/// them, one at a time.
+/// them, one at a time. Ground held with a breaker or a blasting charge in the hand is pointed out
+/// to them instead.
 pub(crate) fn gather(
     (buttons, aim): (Res<ButtonInput<MouseButton>>, Aim),
     (mut interact, below): (ResMut<Interact>, Below),
     (held, squared, pack): Hands,
     (mut knocks, mut forages): (MessageWriter<Knock>, MessageWriter<Forage>),
+    mut pointed: ResMut<Pointed>,
 ) {
+    pointed.0 = None;
     let drawn = squared.is_some_and(|squared| squared.drawn);
     let gun = pack.held_gun().is_some();
     let tree = |mark: &Mark| matches!(mark, Mark::Harvest(HarvestTarget::Tree(_)));
@@ -76,20 +94,17 @@ pub(crate) fn gather(
     else {
         return;
     };
-    match mark {
-        Mark::Rock(_) => interact.offer(Verb::Stone, "rock"),
-        Mark::Harvest(HarvestTarget::Ground) => {
-            let (thing, down) = named(at, &below, dig_power(breaker(&held)));
-            interact.dug(Verb::Stone, thing, down)
-        }
-        Mark::Harvest(_) => interact.offer(Verb::Stone, "tree"),
-    }
+    offer(&mut interact, &below, &held, (mark, at));
     if !(interact.digs() && buttons.pressed(PRIMARY)) {
         return;
     }
     let target = match mark {
         Mark::Rock(rock) => {
             knocks.write(Knock { rock, at });
+            return;
+        }
+        Mark::Harvest(HarvestTarget::Ground) if tooled(&pack) => {
+            pointed.0 = Some(at);
             return;
         }
         Mark::Harvest(HarvestTarget::Ground) => HarvestTarget::Face,

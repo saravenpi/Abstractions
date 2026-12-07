@@ -23,7 +23,9 @@ mod tests_treat;
 
 pub use bag::Bag;
 pub use class::Class;
-pub use device::{CELL_JOULES, Device};
+pub use device::{
+    BLAST_POWDER, BREAKER_COPPER, BREAKER_STEEL, CELL_JOULES, Device, FUSE_POWDER, blast_mass,
+};
 pub use mineral::Mineral;
 pub use stuff::{Grade, Stuff};
 pub use tissue::material;

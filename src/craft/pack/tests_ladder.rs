@@ -4,7 +4,7 @@
 //! from a save.
 
 use super::Pack;
-use super::pick::dig::dig_power;
+use super::pick::dig::reach;
 use super::pick::tier::Breaker;
 use super::pick::tier::{dig_depth_limit, head_tier, mineral_tier, tool_tier};
 use crate::craft::arms::{HEADS, form_of};
@@ -90,7 +90,7 @@ fn a_hammer_mines_a_tier_below_a_pickaxe() {
         tool_tier(&holding(Figure::Hammer, Mineral::Copper))
             < tool_tier(&holding(Figure::Pickaxe, Mineral::Copper))
     );
-    assert_eq!(dig_power(Breaker::Hammer), dig_power(Breaker::Pick));
+    assert_eq!(reach(Breaker::Hammer), reach(Breaker::Pick));
 }
 
 /// A head that is no stone of the ground, a part of an animal however hard, makes at most a stone

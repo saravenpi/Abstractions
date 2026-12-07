@@ -1,7 +1,7 @@
 //! What a special round does where it lands beside its blow: the tissue of the part it struck, the
 //! flecks of its colour it throws, and the burst of an explosive round or a shell, which strikes
 //! every animal near, raises the dust of the ground and is friendly to nothing: it hurts the robot
-//! that fired it and the robots of the others too.
+//! that fired it and the robots of the others too. A blasting charge bursts the same way.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
@@ -10,6 +10,7 @@ use super::ballistics::{TraceHits, TraceWorld};
 use super::blast::{blast_blow, burst};
 use super::fireball::fireball;
 use super::flash::glare;
+use super::load::Load;
 use super::{BulletTracer, RobotStruck};
 use crate::avatar::blow::Blow;
 use crate::combat;
@@ -106,13 +107,14 @@ pub fn spray(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
     }
 }
 
-/// Hurts the robot of this machine when it stands within the burst of `tracer` at `at`.
-fn singe(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
+/// Hurts the robot of this machine when it stands within a burst of `radius` metres of `load` at
+/// `at`.
+fn singe(boom: &mut Boom, at: Vec3, (radius, load): (f32, Load)) {
     let Ok(robot) = boom.robot.single() else {
         return;
     };
     let away = robot.translation() - at;
-    let joules = blast_blow(away.length(), tracer.blast, tracer.load).energy;
+    let joules = blast_blow(away.length(), radius, load).energy;
     if joules <= 0.0 {
         return;
     }
@@ -128,9 +130,9 @@ fn singe(boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
     });
 }
 
-/// Hurts the robots of the others that stand within the burst of `tracer` at `at`, through the
-/// network: each judges the blow on its own machine.
-fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
+/// Hurts the robots of the others that stand within a burst of `radius` metres of `load` at `at`,
+/// through the network: each judges the blow on its own machine.
+fn scorch(hits: &mut TraceHits, at: Vec3, (radius, load): (f32, Load)) {
     let Some(remotes) = hits.remotes.as_deref() else {
         return;
     };
@@ -139,7 +141,7 @@ fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
             continue;
         };
         let away = body.translation() - at;
-        let joules = blast_blow(away.length(), tracer.blast, tracer.load).energy;
+        let joules = blast_blow(away.length(), radius, load).energy;
         if joules > 0.0 {
             hits.robots.write(RobotStruck {
                 victim: *victim,
@@ -155,9 +157,10 @@ fn scorch(hits: &mut TraceHits, at: Vec3, tracer: &BulletTracer) {
     }
 }
 
-/// Marks the burst of the round of `tracer` at `at`: the dust and the ring on the ground, its boom
-/// and the flecks of its load. Every machine draws it, the one that fired and the others.
-pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, tracer: &BulletTracer) {
+/// Marks a burst of `size` metres at `at`: the dust and the ring on the ground, its fireball, its
+/// flash and the shake of the camera. Every machine draws the burst of a round, the one that fired
+/// and the others; the flecks of its load are thrown apart, see [`spray`].
+pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, size: f32) {
     let ground = world
         .land
         .0
@@ -166,34 +169,29 @@ pub fn mark(world: &TraceWorld, boom: &mut Boom, at: Vec3, tracer: &BulletTracer
     boom.quakes.write(Quake {
         at,
         up: ground,
-        size: tracer.blast,
+        size,
         colour: DUST,
         shock: Shock::Blast,
         ground: None,
     });
     let seed = at.x.to_bits() ^ at.y.to_bits() ^ at.z.to_bits();
-    fireball(&mut boom.puffs, (at, ground), tracer.blast, seed);
-    glare(
-        &mut boom.commands,
-        at + ground * 0.5,
-        BLAST_GLARE * tracer.blast,
-    );
-    let kick = shake(boom, at, tracer.blast);
+    fireball(&mut boom.puffs, (at, ground), size, seed);
+    glare(&mut boom.commands, at + ground * 0.5, BLAST_GLARE * size);
+    let kick = shake(boom, at, size);
     boom.kicks.write(kick);
-    spray(boom, at, tracer);
 }
 
-/// Bursts the round of `tracer` at `at`, fired by `by`: every animal near takes a blow of its load,
-/// the burst is marked, and every robot near is hurt.
+/// Bursts a blast of `radius` metres of `load` at `at`, set off by `by`: every animal near takes a
+/// blow of it, the burst is marked, and every robot near is hurt.
 pub fn boom(
     world: &TraceWorld,
     hits: &mut TraceHits,
     (at, by): (Vec3, Entity),
-    tracer: &BulletTracer,
+    (radius, load): (f32, Load),
 ) {
     let among = (&world.parts, &world.creatures);
-    burst(among, at, (tracer.blast, by, tracer.load), &mut hits.hits);
-    mark(world, &mut hits.boom, at, tracer);
-    singe(&mut hits.boom, at, tracer);
-    scorch(hits, at, tracer);
+    burst(among, at, (radius, by, load), &mut hits.hits);
+    mark(world, &mut hits.boom, at, radius);
+    singe(&mut hits.boom, at, (radius, load));
+    scorch(hits, at, (radius, load));
 }

@@ -3,9 +3,11 @@
 use bevy::camera::{Hdr, RenderTarget, ShadowLodOrigin};
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
-use bevy::pbr::ScreenSpaceAmbientOcclusion;
+use bevy::light::ShadowFilteringMethod;
+use bevy::pbr::{ContactShadows, ScreenSpaceAmbientOcclusion};
 use bevy::post_process::bloom::{Bloom, BloomPrefilter};
 use bevy::prelude::*;
+use bevy::render::occlusion_culling::OcclusionCulling;
 use bevy::render::view::{Msaa, Tonemapping};
 
 use super::GameCamera;
@@ -14,7 +16,7 @@ use super::lowres::LowRes;
 use super::murk::Murk;
 use super::palette::Palette;
 use super::pixelate::Pixelate;
-use crate::settings::{Graphics, Persistent, Settings};
+use crate::settings::{Graphics, Persistent, Settings, ShadowDetail};
 
 /// Strength of the bloom glow.
 const BLOOM_INTENSITY: f32 = 0.12;
@@ -26,6 +28,15 @@ const BLOOM_THRESHOLD: f32 = 2.5;
 
 /// Share of [`BLOOM_THRESHOLD`] over which the glow fades in around it, so no edge shows.
 const BLOOM_SOFTNESS: f32 = 0.5;
+
+/// Ray-march samples taken per pixel for screen-space contact shadows. Unit: steps.
+const CONTACT_STEPS: u32 = 12;
+
+/// Assumed depth thickness of screen-space surfaces when marching contact shadows. Unit: metres.
+const CONTACT_THICKNESS: f32 = 0.12;
+
+/// World-space length of each screen-space contact shadow ray. Unit: metres.
+const CONTACT_LENGTH: f32 = 0.35;
 
 /// Sets the vertical field of view in degrees on a perspective projection.
 pub fn set_fov(projection: &mut Projection, fov: u32) {
@@ -59,17 +70,28 @@ pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Grap
     };
 }
 
-/// Gives a new game camera its passes for its whole life: the depth and normal prepasses always,
-/// and ambient occlusion when the setting asks for it now. A change of the setting applies to the
-/// next camera, at the next world load. Adding or removing a pass on a live camera re-specialises
-/// every material, and on Metal a view that loses a binned phase drew stale batches: lines and
-/// shapes flashed and meshes flickered. The murk under water and the entry sheath read the depth
-/// prepass.
+/// Gives a new game camera its passes for its whole life: the depth and normal prepasses,
+/// GPU occlusion culling and shadow filtering always, and ambient occlusion and contact shadows
+/// when the settings ask for them now. A change of the settings applies to the next camera, at
+/// the next world load. Adding or removing a pass on a live camera re-specialises every material,
+/// and on Metal a view that loses a binned phase drew stale batches: lines and shapes flashed and
+/// meshes flickered. The murk under water and the entry sheath read the depth prepass.
 pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
+    let filter = match graphics.lighting.shadow_detail {
+        ShadowDetail::Low => ShadowFilteringMethod::Hardware2x2,
+        ShadowDetail::High => ShadowFilteringMethod::Gaussian,
+    };
     let mut entity = commands.entity(camera);
-    entity.insert((DepthPrepass, NormalPrepass));
+    entity.insert((DepthPrepass, NormalPrepass, OcclusionCulling, filter));
     if graphics.ambient_occlusion {
         entity.insert(ScreenSpaceAmbientOcclusion::default());
+    }
+    if graphics.shadows && graphics.lighting.shadow_detail == ShadowDetail::High {
+        entity.insert(ContactShadows {
+            linear_steps: CONTACT_STEPS,
+            thickness: CONTACT_THICKNESS,
+            length: CONTACT_LENGTH,
+        });
     }
 }
 

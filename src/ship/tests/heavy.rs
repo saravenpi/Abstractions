@@ -76,7 +76,8 @@ fn a_ship_too_heavy_for_the_gravity_sinks() {
     let height = |ship: &crate::ship::body::Ship| ship.pos.length() - planet.radius;
     let mut light = assisted(&planet, 1500.0);
     let mut heavy = assisted(&planet, 1500.0);
-    heavy.mass = 2.0 * LIFT_THRUST / STANDARD_GRAVITY;
+    let pull = planet.mu() / (planet.radius + 1500.0).powi(2);
+    heavy.mass = 2.0 * LIFT_THRUST / pull;
     coast(&mut light, &Controls::default(), land, 5.0);
     coast(&mut heavy, &Controls::default(), land, 5.0);
     assert!((height(&light) - 1500.0).abs() < 0.5, "{}", height(&light));

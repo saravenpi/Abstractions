@@ -30,7 +30,7 @@ mod tests_tolerance;
 mod tune;
 
 use bevy::asset::embedded_asset;
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
 use bevy::light::NotShadowCaster;
 use bevy::pbr::MaterialPlugin;
@@ -81,6 +81,7 @@ fn spawn_shell(
             Visibility::Hidden,
             NotShadowCaster,
             NoFrustumCulling,
+            NoAutoAabb,
             DespawnOnEnter(Screen::Title),
         ));
     }

@@ -2,7 +2,7 @@
 //! cloud shell, and the rings of the planets that have them. Every solid body starts baking the
 //! texture of its real surface, which replaces the flat colour of its class when it is done.
 
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
@@ -36,6 +36,7 @@ fn common(mesh: &Handle<Mesh>) -> impl Bundle {
         Visibility::Hidden,
         NotShadowCaster,
         NoFrustumCulling,
+        NoAutoAabb,
         DespawnOnEnter(Screen::Title),
     )
 }

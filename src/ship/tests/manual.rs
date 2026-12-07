@@ -89,7 +89,10 @@ fn on_the_ground() -> Ship {
 /// quarter of what it was, so the ship in the air slows less and the drop meets the slope a
 /// little faster. The space number does not move: there is no air there. The ground number
 /// changes again when static downhill friction becomes proportional to each foot's normal load,
-/// leaving air and space bit-identical.
+/// leaving air and space bit-identical. With commit `5b99ab7b`, main and lift engine thrusts are
+/// derived from propellant flow and exhaust speed (`MAIN_THRUST` and `LIFT_THRUST`), updating the
+/// powered air and space digests (`frozen[0]` and `frozen[1]`) while leaving the idle-engine
+/// ground digest (`frozen[2]`) unchanged.
 #[test]
 fn the_manual_ship_is_bit_identical() {
     let seen = [in_the_air(), in_space(), on_the_ground()].map(|ship| digest(&ship));

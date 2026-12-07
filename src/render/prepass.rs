@@ -9,9 +9,14 @@
 use bevy::render::render_resource::RenderPipelineDescriptor;
 use bevy::shader::ShaderDefVal;
 
-/// The shader defs with which Bevy has a forward fragment stage read the prepasses at its pixel: its normal,
-/// and the ambient occlusion computed from the depth and normals there.
-const PREPASS_READS: [&str; 2] = ["LOAD_PREPASS_NORMALS", "SCREEN_SPACE_AMBIENT_OCCLUSION"];
+/// The shader defs with which Bevy has a forward fragment stage read the prepasses at its pixel:
+/// its normal, the ambient occlusion computed from the depth and normals there, and screen-space
+/// contact shadows ray-marched against the depth prepass.
+const PREPASS_READS: [&str; 3] = [
+    "LOAD_PREPASS_NORMALS",
+    "SCREEN_SPACE_AMBIENT_OCCLUSION",
+    "CONTACT_SHADOWS",
+];
 
 /// Takes the [`PREPASS_READS`] off the fragment stage of `descriptor`, so a mesh absent from the prepasses
 /// takes its normal from its own vertices and normal map, and no occlusion from what lies behind it.

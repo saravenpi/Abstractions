@@ -1,7 +1,7 @@
 //! The comets of the system: a dark nucleus at its true size, and once it wakes, a coma around it
 //! and its two tails, glowing as bright as the light it scatters.
 
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
@@ -105,8 +105,7 @@ pub(super) fn spawn(
                 MeshMaterial3d(material),
                 Transform::default(),
                 Visibility::Hidden,
-                NotShadowCaster,
-                NoFrustumCulling,
+                (NotShadowCaster, NoFrustumCulling, NoAutoAabb),
                 DespawnOnEnter(Screen::Title),
             ));
         }

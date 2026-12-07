@@ -11,7 +11,7 @@
 //! glows. The hot nose and leading edges are lines along the hull, never spots.
 
 use bevy::asset::{AssetEventSystems, embedded_asset};
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexBufferLayoutRef;
 use bevy::pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin};
@@ -105,6 +105,7 @@ fn spawn(
         Visibility::Hidden,
         NotShadowCaster,
         NoFrustumCulling,
+        NoAutoAabb,
         DespawnOnEnter(Screen::Title),
     ));
 }

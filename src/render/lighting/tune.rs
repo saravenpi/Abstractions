@@ -34,11 +34,16 @@ pub const VIEW_SPREAD: f32 = 1.565;
 /// shadow of a foot on the ground it stands on. Unit: texels.
 pub const DEPTH_TEXELS: f32 = 0.5;
 
-/// Normal bias of the shadow maps in texels, which Bevy scales by the texel of each cascade: the 13-tap
-/// filter of its shadows reads about two texels round a point, so a face at a slant to the sun needs a
-/// lift of up to that much, times the sine of the slant, to show no acne. Bevy's own default, now set by
-/// name. Unit: texels.
+/// Normal bias of the shadow maps in texels on High detail (`Gaussian`), which Bevy scales by the
+/// texel of each cascade: the 13-tap filter reads about two texels round a point, so a face at a
+/// slant to the sun needs a lift of up to that much, times the sine of the slant, to show no acne.
+/// Bevy's own default, now set by name. Unit: texels.
 pub const NORMAL_TEXELS: f32 = 1.8;
+
+/// Normal bias of the shadow maps in texels on Low detail (`Hardware2x2`): the 2 by 2 filter spans
+/// less than `Gaussian`, so a smaller bias keeps close shadows from detaching on coarser maps.
+/// Unit: texels.
+pub const NORMAL_TEXELS_LOW: f32 = 1.1;
 
 /// Share of a cascade that overlaps the next, so the cascades blend. A share of 1.
 pub const OVERLAP: f32 = 0.2;

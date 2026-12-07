@@ -89,6 +89,9 @@ impl Aim {
         if light.shadow_maps_enabled != shadows {
             light.shadow_maps_enabled = shadows;
         }
+        if light.contact_shadows_enabled != shadows {
+            light.contact_shadows_enabled = shadows;
+        }
     }
 }
 
@@ -98,6 +101,7 @@ fn spawn_lights(mut commands: Commands, settings: Res<Persistent<Settings>>) {
     let config = cascades(own.shadow_reach, own.shadow_detail);
     let mut light = DirectionalLight {
         shadow_maps_enabled: false,
+        contact_shadows_enabled: true,
         ..default()
     };
     bias(&mut light, own.shadow_detail);

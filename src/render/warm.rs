@@ -18,7 +18,7 @@ use std::collections::HashSet;
 
 use bevy::asset::UntypedAssetId;
 use bevy::camera::primitives::{Aabb, MeshAabb};
-use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling, VisibilityRange};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::MeshVertexAttributeId;
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
@@ -149,7 +149,8 @@ fn copy<M: Material>(
                 .or_else(own)
                 .map_or(1.0, |b| b.half_extents.max_element() * 2.0);
             let scale = Transform::from_scale(Vec3::splat(SPECK / size.max(1.0e-4)));
-            let copy = (mesh.clone(), material.clone(), scale, NoFrustumCulling);
+            let cull = (NoFrustumCulling, NoAutoAabb);
+            let copy = (mesh.clone(), material.clone(), scale, cull);
             commands.spawn((copy.clone(), ChildOf(*root)));
             commands.spawn((copy, HALFWAY, ChildOf(*root)));
         }
@@ -177,7 +178,7 @@ fn begin(
         .id();
     for extra in &warm.extra {
         let speck = Transform::from_scale(Vec3::splat(SPECK));
-        extra(&mut commands.spawn((speck, NoFrustumCulling, ChildOf(root))));
+        extra(&mut commands.spawn((speck, NoFrustumCulling, NoAutoAabb, ChildOf(root))));
     }
     let skinned = skin::spawn(&mut commands, root, &warm.skinned, binds.as_deref_mut());
     let light = PointLight {

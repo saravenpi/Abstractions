@@ -1,6 +1,6 @@
 //! The sky dome entity: a huge sphere that follows the camera and feeds the sky shader.
 
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::prelude::*;
@@ -50,6 +50,7 @@ fn spawn_dome(
         NotShadowCaster,
         NotShadowReceiver,
         NoFrustumCulling,
+        NoAutoAabb,
         DespawnOnEnter(Screen::Title),
     ));
 }

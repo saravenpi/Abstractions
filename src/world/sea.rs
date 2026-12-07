@@ -50,7 +50,7 @@ pub use self::mirror::Reflected;
 pub use self::offing::TEXELS as OFFING_TEXELS;
 
 use bevy::asset::AssetEventSystems;
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::math::{DQuat, DVec3};
@@ -144,7 +144,12 @@ pub fn spawn_sea(
         (floor, wide, seat.sited(), placed, seat),
         Transform::from_xyz(0.0, SEA_LEVEL, 0.0),
         Visibility::Hidden,
-        (NotShadowCaster, NotShadowReceiver, NoFrustumCulling),
+        (
+            NotShadowCaster,
+            NotShadowReceiver,
+            NoFrustumCulling,
+            NoAutoAabb,
+        ),
         DespawnOnEnter(Screen::Title),
     ));
 }

@@ -29,7 +29,7 @@ pub fn cluster(mineral: Mineral, variant: usize, whole: bool) -> FlatMesh {
     let lump = Blob {
         centre: Vec3::ZERO,
         radii: Vec3::from_array(HOST_LUMP),
-        level: 0,
+        level: 1,
         wobble: 0.12,
         seed,
         cuts: cuts(seed, 2, [0.62, 0.75], 0.3),

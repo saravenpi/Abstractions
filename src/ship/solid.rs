@@ -1,10 +1,8 @@
-//! A flat-shaded triangle soup: the building blocks of the ship meshes.
+//! Crease-smoothed triangle soup: the building blocks of the ship meshes.
 
-use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::tones::{LAST, paint};
+use super::tones::LAST;
 
 /// Triangles with one flat normal each, wound counter-clockwise seen from outside. Each one
 /// has a tone, the plain one unless the solid was told another with [`Solid::set_tone`].
@@ -79,27 +77,9 @@ impl Solid {
         all
     }
 
-    /// Converts the triangles into a mesh: positions, flat normals, one UV, tangents, `u32` indices,
-    /// and vertex colours when any triangle is not of the plain tone.
+    /// Converts the triangles into a mesh: positions, crease-smoothed normals, box-projected UVs,
+    /// tangents, `u32` indices, and vertex colours when any triangle is not of the plain tone.
     pub fn into_mesh(self) -> Mesh {
-        let count = self.tris.len() * 3;
-        let normal =
-            |[a, b, c]: &[Vec3; 3]| (*b - *a).cross(*c - *a).normalize_or_zero().to_array();
-        let normals: Vec<[f32; 3]> = self.tris.iter().flat_map(|tri| [normal(tri); 3]).collect();
-        let positions: Vec<[f32; 3]> = self.tris.iter().flatten().map(|p| p.to_array()).collect();
-        let mut mesh = Mesh::new(
-            PrimitiveTopology::TriangleList,
-            RenderAssetUsages::default(),
-        )
-        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
-        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.5, 0.5]; count])
-        .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, vec![[1.0, 0.0, 0.0, 1.0]; count])
-        .with_inserted_indices(Indices::U32((0..count as u32).collect()));
-        if self.tones.iter().any(|tone| *tone != 0) {
-            let colors: Vec<[f32; 4]> = self.tones.iter().flat_map(|t| [paint(*t); 3]).collect();
-            mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
-        }
-        mesh
+        super::mesh::build_mesh(&self.tris, &self.tones)
     }
 }

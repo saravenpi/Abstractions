@@ -9,21 +9,29 @@ use bevy::prelude::*;
 use crate::ship::solid::Solid;
 
 /// Corners of a section of the fuselage.
-pub(super) const SIDES: u32 = 8;
+pub(super) const SIDES: u32 = 16;
 
-/// The section of the fuselage: where each of its eight corners is, as shares of the half width
-/// and of the half height of a station, from the right chine round the back, the left chine and
-/// the belly. The chines are the widest corners, a quarter of the way down; above them the sides
-/// lean in to a narrow back, and the belly is nearly flat.
-const PROFILE: [(f32, f32); 8] = [
+/// The section of the fuselage: where each of its sixteen corners is, as shares of the half
+/// width and of the half height of a station, from the right chine round the back, the left chine
+/// and the belly. The even indices match the eight primary chines and spine; the odd indices
+/// bevel the flanks and roof into a sleek contoured profile.
+const PROFILE: [(f32, f32); 16] = [
     (1.0, -0.25),
+    (0.84, 0.25),
     (0.6, 0.7),
+    (0.32, 0.90),
     (0.0, 1.0),
+    (-0.32, 0.90),
     (-0.6, 0.7),
+    (-0.84, 0.25),
     (-1.0, -0.25),
+    (-0.85, -0.64),
     (-0.62, -0.92),
+    (-0.32, -0.98),
     (0.0, -1.0),
+    (0.32, -0.98),
     (0.62, -0.92),
+    (0.85, -0.64),
 ];
 
 /// Stations of the fuselage from nose to tail: z, half width at the chine, half height and
@@ -61,17 +69,20 @@ pub(super) const SPINE: [Vec3; 3] = [
 /// skin of the hull. The first [`GLAZED`] are the glass, which lifts; the rest is the spine.
 /// The glass runs over both seats and rises toward the hoop, over the raised seat of the
 /// passenger.
-pub(super) const CANOPY: [[f32; 4]; 6] = [
-    [-2.3, 0.36, 0.18, 0.86],
-    [-1.45, 0.5, 0.3, 1.28],
-    [0.2, 0.5, 0.28, 1.42],
+pub(super) const CANOPY: [[f32; 4]; 9] = [
+    [-2.55, 0.34, 0.15, 0.68],
+    [-2.20, 0.39, 0.21, 0.93],
+    [-1.70, 0.46, 0.28, 1.18],
+    [-1.15, 0.50, 0.30, 1.33],
+    [-0.50, 0.50, 0.30, 1.40],
+    [0.20, 0.50, 0.28, 1.42],
     [0.45, 0.48, 0.26, 1.36],
-    [1.0, 0.32, 0.14, 1.16],
-    [1.5, 0.17, 0.06, 1.0],
+    [1.00, 0.32, 0.14, 1.16],
+    [1.50, 0.17, 0.06, 1.00],
 ];
 
 /// How many stations of [`CANOPY`] carry glass: the last of them is the hoop the canopy hinges on.
-pub(super) const GLAZED: usize = 3;
+pub(super) const GLAZED: usize = 6;
 
 /// Where the canopy and the spine end in the hull: the foot of the windscreen, and the end of the
 /// spine in the root of the fin.

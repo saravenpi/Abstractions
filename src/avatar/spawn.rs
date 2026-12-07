@@ -74,10 +74,15 @@ pub(super) fn kit(stock: &mut Stock) -> Kit {
 /// Every part states its visibility itself, so the body does not depend on the renderer adding it.
 fn bones(commands: &mut Commands, looks: &Looks, root: Entity) -> [Entity; SEGS] {
     let rest = locals(&Pose::default());
-    let shell = MeshMaterial3d(looks.shell.clone());
     let mut all = [root; SEGS];
     for seg in Seg::ALL {
         let parent = seg.parent().map_or(root, |parent| all[parent as usize]);
+        let material = if seg == Seg::Head {
+            &looks.helmet
+        } else {
+            &looks.shell
+        };
+        let shell = MeshMaterial3d(material.clone());
         let near = (
             Mesh3d(looks.segments[seg as usize].clone()),
             shell.clone(),
@@ -87,7 +92,7 @@ fn bones(commands: &mut Commands, looks: &Looks, root: Entity) -> [Entity; SEGS]
         let bone = commands.spawn((bone, ChildOf(parent))).id();
         let far = (
             Mesh3d(looks.far[seg as usize].clone()),
-            shell.clone(),
+            shell,
             VisibilityRange::abrupt(SWAP, f32::INFINITY),
         );
         commands.spawn((far, Visibility::default(), ChildOf(bone)));

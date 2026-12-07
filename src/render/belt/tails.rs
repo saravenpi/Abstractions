@@ -33,7 +33,7 @@ pub fn dust(comet: &Comet, time: f64) -> Vec<Knot> {
         let age = DUST_AGE * share * share;
         Knot {
             at: comet.dust(time, age, DUST_BETA).as_vec3(),
-            radius: (ION_WIDTH + SPREAD * age) as f32,
+            radius: (0.35 * ION_WIDTH + SPREAD * age) as f32,
             light: (1.0 - share) as f32,
         }
     };
@@ -47,7 +47,7 @@ pub fn ions(comet: &Comet, time: f64) -> Vec<Knot> {
     let length = comet.ion_length() as f32;
     let knot = |share: f32| Knot {
         at: toward * length * share,
-        radius: ION_WIDTH as f32 * (1.0 + share),
+        radius: ION_WIDTH as f32 * (0.35 + 1.4 * share),
         light: 1.0 - share,
     };
     [0.0, 0.25, 0.5, 0.75, 1.0].map(knot).to_vec()

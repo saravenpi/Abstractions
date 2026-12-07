@@ -8,6 +8,7 @@ mod detail;
 mod loft;
 mod plate;
 mod round;
+mod smooth;
 mod soup;
 
 #[cfg(test)]
@@ -20,6 +21,7 @@ pub use detail::{Detail, LARGE, SMALL};
 pub use loft::{Ring, Section, loft};
 pub use plate::{Plate, plates};
 pub use round::{Disc, discs, orb};
+pub use smooth::smooth;
 pub use soup::Soup;
 
 /// An sRGB colour.

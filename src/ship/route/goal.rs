@@ -3,12 +3,30 @@
 use bevy::math::DVec3;
 
 use super::shell;
-use crate::computer::Target;
+use crate::computer::{Target, target_position};
 use crate::ship::moons;
 use crate::ship::pilot::Goal;
 use crate::ship::wells::STAR_LOCK;
-use crate::space::Frame;
+use crate::space::{Frame, UniPos};
 use crate::universe::{BodyId, GalaxyId, LY, StarSpec, Universe};
+
+impl Goal {
+    /// Returns the metres from a ship at `here` to where the route ends at `time` seconds, the
+    /// centre of the destination or the point beside a moon, and whether the ship has arrived.
+    pub(in crate::ship) fn reached(
+        &self,
+        universe: &Universe,
+        here: UniPos,
+        time: f64,
+    ) -> Option<(DVec3, bool)> {
+        let Some(beyond) = &self.beyond else {
+            let to = target_position(universe, self.target, time)? - here;
+            return Some((to, to.length() <= self.arrival));
+        };
+        let pos = here - universe.star_position(beyond.moon.id.star)?;
+        Some((beyond.point(time) - pos, beyond.reached(pos, time)))
+    }
+}
 
 /// Lock radii from a planet at which the autopilot drops out, a safe distance for an orbit.
 pub(in crate::ship) const ARRIVAL: f64 = 1.3;

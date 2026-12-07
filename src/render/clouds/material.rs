@@ -64,12 +64,17 @@ impl Material for CloudMaterial {
         "embedded://abstractions/render/clouds.wesl".into()
     }
 
-    /// The shell stays out of the depth prepass: the shader cuts holes the prepass would fill.
+    /// Blends clouds smoothly over the sky and surface behind them.
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
+    }
+
+    /// The shell stays out of the depth prepass: translucent clouds blend without prepass masking.
     fn enable_prepass() -> bool {
         false
     }
 
-    /// Draws both faces so the layer shows from below and from above.
+    /// Draws both faces without depth writes so layered cloud shells blend cleanly.
     fn specialize(
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
@@ -77,6 +82,9 @@ impl Material for CloudMaterial {
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
         descriptor.primitive.cull_mode = None;
+        if let Some(depth) = descriptor.depth_stencil.as_mut() {
+            depth.depth_write_enabled = Some(false);
+        }
         Ok(())
     }
 }

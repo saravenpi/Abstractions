@@ -119,12 +119,7 @@ fn bare(world: &mut World, hidden: bool) {
 /// Throws switch `which` off (`off`) or back on, and says what it is.
 fn flip(world: &mut World, which: usize, off: bool) {
     match which {
-        0 => {
-            let levels =
-                [abstractions::render::Pixelate::default().levels, 4096.0][usize::from(off)];
-            let mut q = world.query::<&mut abstractions::render::Pixelate>();
-            q.iter_mut(world).for_each(|mut p| p.levels = levels);
-        }
+        0 => {}
         1 => {
             let mut settings = world.resource_mut::<Persistent<Settings>>();
             settings.graphics.lighting.white_balance = !off;

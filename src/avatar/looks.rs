@@ -21,6 +21,8 @@ pub struct Looks {
     pub far: [Handle<Mesh>; SEGS],
     /// The matte shell, coloured by the vertex colours.
     pub shell: Handle<StandardMaterial>,
+    /// The satin ceramic-titanium helmet shell, coloured by its vertex colours.
+    pub helmet: Handle<StandardMaterial>,
     /// The visor over the front of the helmet.
     pub visor: Handle<Mesh>,
     /// The dark glass of the visor, smooth enough to mirror the sky and the star.
@@ -49,14 +51,31 @@ pub fn paint(base: Color, lit: bool, picture: Option<Handle<Image>>) -> Standard
     }
 }
 
-/// Returns the material of the visor: nearly black glass, smooth and as reflective as a
-/// dielectric gets, so only the sky, the star and the lights around show on it, brightest at a
-/// grazing angle.
+/// Returns the material of the helmet: satin ceramic-titanium with clearcoat highlights.
+pub fn helmet() -> StandardMaterial {
+    StandardMaterial {
+        base_color: Color::WHITE,
+        metallic: 0.18,
+        perceptual_roughness: 0.30,
+        reflectance: 0.5,
+        clearcoat: 0.55,
+        clearcoat_perceptual_roughness: 0.14,
+        alpha_mode: AlphaMode::Opaque,
+        opaque_render_method: OpaqueRendererMethod::Forward,
+        ..default()
+    }
+}
+
+/// Returns the material of the visor: deep obsidian glass with a crisp clearcoat reflection,
+/// like an Elite Dangerous or Destiny helmet visor.
 pub fn glass() -> StandardMaterial {
     StandardMaterial {
-        base_color: Color::srgb(0.02, 0.024, 0.03),
-        perceptual_roughness: 0.08,
-        reflectance: 1.0,
+        base_color: Color::srgb(0.004, 0.006, 0.011),
+        metallic: 0.32,
+        perceptual_roughness: 0.04,
+        reflectance: 0.5,
+        clearcoat: 1.0,
+        clearcoat_perceptual_roughness: 0.03,
         opaque_render_method: OpaqueRendererMethod::Forward,
         ..default()
     }
@@ -81,6 +100,7 @@ impl Looks {
             segments,
             far,
             shell: materials.add(paint(Color::WHITE, true, None)),
+            helmet: materials.add(helmet()),
             visor: meshes.add(visor()),
             glass: materials.add(glass()),
             lens: meshes.add(lens().into_mesh()),

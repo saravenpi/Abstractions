@@ -3,13 +3,16 @@
 
 use bevy::math::{DQuat, DVec3};
 
+mod tangent;
+
+use super::body::Ship;
+use super::warp::SPOOL_TIME;
 use super::wells::Well;
+pub(in crate::ship) use tangent::DETECT_BERTH;
+use tangent::{MAX_REFINES, corner, nearest_blocker};
 
 /// Stick deflection per radian between the nose and the course.
 const AIM_GAIN: f64 = 2.0;
-
-/// Lock radii a course keeps from the centre of a body that is not the destination.
-const BERTH: f64 = 1.5;
 
 /// Returns the stick of pitch, yaw and roll that turns the nose of a ship with orientation `rot`
 /// toward the unit direction `course`. With the flight assist the stick is a turn rate, so the
@@ -22,20 +25,42 @@ pub fn aim(rot: DQuat, course: DVec3) -> DVec3 {
     turn * (angle * AIM_GAIN).min(1.0)
 }
 
-/// Returns the point to fly to from `pos` to reach a point `reach` metres away along the unit
-/// direction `course`, when the course would cross the lock sphere of a body that is in the way:
-/// a point beside that body. Without such a body the course is clear and there is no point.
-pub fn waypoint(wells: &[Well], pos: DVec3, course: DVec3, reach: f64) -> Option<DVec3> {
-    let blocks = |well: &&Well| {
-        let to = well.pos - pos;
-        let along = to.dot(course);
-        along > 0.0 && along < reach && (to - course * along).length() < well.lock * BERTH
-    };
-    let well = wells.iter().find(blocks)?;
-    let to = well.pos - pos;
-    let miss = course * to.dot(course) - to;
-    let side = miss
-        .try_normalize()
-        .unwrap_or_else(|| course.any_orthonormal_vector());
-    Some(pos + to + side * (well.lock * BERTH * 1.2))
+/// Returns a tangent-corner waypoint from `from` to `to` clearing every well in `wells` except
+/// `skip`, or nothing when the straight segment from `from` to `to` is clear.
+pub fn waypoint(wells: &[Well], from: DVec3, to: DVec3, skip: Option<usize>) -> Option<DVec3> {
+    let mut goal = to;
+    for step in 0..MAX_REFINES {
+        let Some(idx) = nearest_blocker(wells, from, goal, skip) else {
+            return (step > 0).then_some(goal);
+        };
+        let pos = corner(&wells[idx], from, goal, 1.0)?;
+        if nearest_blocker(wells, from, pos, skip).is_none() {
+            return Some(pos);
+        }
+        let neg = corner(&wells[idx], from, goal, -1.0)?;
+        if nearest_blocker(wells, from, neg, skip).is_none() {
+            return Some(neg);
+        }
+        goal = pos;
+    }
+    Some(goal)
+}
+
+/// Plans the next detour waypoint and unit steering direction from `ship` along `to`, projecting
+/// both the ship and `wells` forward by [`SPOOL_TIME`] while the drive is off.
+pub fn plot(wells: &[Well], ship: &Ship, to: DVec3, skip: Option<usize>) -> (Option<DVec3>, DVec3) {
+    let direct = to.try_normalize().unwrap_or_else(|| ship.forward());
+    let from = ship.pos + ship.vel * SPOOL_TIME;
+    let drifted: Vec<Well> = wells
+        .iter()
+        .map(|well| Well {
+            pos: well.pos + well.vel * SPOOL_TIME,
+            ..*well
+        })
+        .collect();
+    let way = waypoint(&drifted, from, from + to, skip);
+    match way.and_then(|at| (at - from).try_normalize().map(|dir| (at, dir))) {
+        Some((at, dir)) => (Some(at), dir),
+        None => (None, direct),
+    }
 }

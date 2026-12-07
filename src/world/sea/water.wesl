@@ -308,11 +308,10 @@ fn daytime(world: vec3<f32>) -> vec3<f32> {
         return vec3<f32>(water.sun_color.w, water.sun.w, 1.0);
     }
     let here = height_at(place, world).x;
-    let eye = height_at(place, view.world_position).x;
-    let day = smoothstep(DAY_EDGE.x, DAY_EDGE.y, here) - smoothstep(DAY_EDGE.x, DAY_EDGE.y, eye);
-    let up = smoothstep(SUN_UP_EDGE.x, SUN_UP_EDGE.y, here) - smoothstep(SUN_UP_EDGE.x, SUN_UP_EDGE.y, eye);
+    let day = smoothstep(DAY_EDGE.x, DAY_EDGE.y, here);
+    let sun_up = smoothstep(SUN_UP_EDGE.x, SUN_UP_EDGE.y, here);
     let gain = sky_gain(place, world, view.world_position);
-    return vec3<f32>(saturate(water.sun_color.w + day), saturate(water.sun.w + up), gain);
+    return vec3<f32>(day, sun_up, gain);
 }
 
 fn sea_height(world: vec3<f32>) -> f32 {

@@ -82,7 +82,7 @@ fn frame(ship: &mut Ship, helm: &mut Helm, wells: &[Well]) {
 /// drive spooled up on the way.
 pub(super) fn voyage(system: &SystemSpec, goal: &Goal, ship: &mut Ship) -> (f64, u32) {
     let beyond = goal.beyond.as_ref().unwrap();
-    let (mut helm, mut time, mut spools) = (Helm::default(), 0.0, 0);
+    let (mut helm, mut way, mut time, mut spools) = (Helm::default(), None, 0.0, 0);
     while time < 1200.0 {
         let mut wells = system_wells(system, time);
         if let Some(moon) = wells.last_mut() {
@@ -96,7 +96,8 @@ pub(super) fn voyage(system: &SystemSpec, goal: &Goal, ship: &mut Ship) -> (f64,
         let here = ship.pos + ship.vel * spool(ship.warp);
         let point = |ahead: f64| Some(beyond.point(time + ahead) - here);
         let to = led(ship.warp, (goal.lock, CRUISE_CAP), point).unwrap();
-        hold(ship, &mut helm, &wells, (to, goal.lock));
+        let skip = Some(wells.len() - 1);
+        hold(ship, (&mut helm, &mut way), &wells, (to, goal.lock, skip));
         frame(ship, &mut helm, &wells);
         spools += u32::from(idle && matches!(ship.warp, Warp::Spooling { .. }));
         if beyond.reached(ship.pos, time) {

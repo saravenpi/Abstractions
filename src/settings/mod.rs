@@ -3,6 +3,7 @@
 //! Read settings with `Res<Persistent<Settings>>`. Change them with
 //! `ResMut<Persistent<Settings>>` and call `persist()` to save.
 
+mod aa;
 mod apply;
 mod audio;
 mod combat;
@@ -20,6 +21,7 @@ mod moved;
 mod outline;
 mod prefs;
 mod reflect;
+mod scale;
 mod servers;
 mod shadows;
 mod shake;
@@ -64,6 +66,7 @@ mod tests_voice;
 mod toasts;
 mod voice;
 
+pub use aa::AntiAliasing;
 pub use audio::{Audio, Chatter, Range};
 pub use bevy_persistent::Persistent;
 pub use combat::Combat;
@@ -81,6 +84,7 @@ pub use markers::WorldMarkers;
 pub use model::{Controls, Graphics, Keymap, Settings, WorldPrefs};
 pub use outline::Outline;
 pub use reflect::Reflections;
+pub use scale::RenderScale;
 pub use servers::{SavedServer, default_servers};
 pub use shadows::{ShadowDetail, ShadowReach};
 pub use shake::Shake;

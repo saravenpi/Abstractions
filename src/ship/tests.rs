@@ -31,6 +31,8 @@ mod moon_route;
 mod moons;
 mod other_hull;
 mod passenger;
+mod pathfinder;
+mod pathfinder_flight;
 mod reach;
 mod reroute;
 mod restore;

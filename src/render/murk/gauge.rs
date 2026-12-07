@@ -8,7 +8,8 @@ use bevy::render::render_resource::ShaderType;
 
 use super::super::GameCamera;
 use super::super::fog::UNDERWATER_VISIBILITY;
-use super::murk;
+use super::super::palette::Palette;
+use super::{ABYSS, deep_share, light_scale, murk};
 use crate::space::{Anchor, Frame};
 use crate::world::{Planet, SEA_LEVEL};
 
@@ -125,11 +126,27 @@ pub(super) fn read(anchor: &Anchor, planet: &Planet, camera: Vec3, swell: Swell)
     )
 }
 
+/// Scales non-glowing underwater murk colour by local light and depth below the surface.
+fn shaded(mut murk: Murk, palette: Option<&Palette>, glowing: bool) -> Murk {
+    if murk.density <= 0.0 || glowing {
+        return murk;
+    }
+    if let Some(palette) = palette {
+        let abyss = Color::srgb(ABYSS.x, ABYSS.y, ABYSS.z).to_linear();
+        let low = Vec3::new(abyss.red, abyss.green, abyss.blue);
+        let lit = low.lerp(murk.colour, light_scale(palette));
+        let depth = 1.0 - 0.25 * deep_share(murk.height);
+        murk.colour = lit * depth;
+    }
+    murk
+}
+
 /// Measures the water surface against the game camera after the transforms are propagated, for
 /// the underwater pass of this frame and the camera rig of the next. Away from the surface of
 /// the streamed planet nothing is under water.
 fn gauge(
     swell: Res<Swell>,
+    palette: Option<Res<Palette>>,
     world: (Option<Res<Anchor>>, Option<Res<Planet>>),
     mut cameras: Query<(&GlobalTransform, &mut Murk), With<GameCamera>>,
     mut line: ResMut<Waterline>,
@@ -137,11 +154,13 @@ fn gauge(
     let found = world.0.as_deref().zip(world.1.as_deref());
     let here =
         found.filter(|(anchor, planet)| anchor.flat || anchor.frame == Frame::Surface(planet.body));
+    let glowing = here.is_some_and(|(_, planet)| planet.record().class.look().glow > 0.0);
     for (at, mut murk) in &mut cameras {
         let camera = at.translation();
-        let next = here.map_or_else(Murk::default, |(anchor, planet)| {
+        let raw = here.map_or_else(Murk::default, |(anchor, planet)| {
             read(anchor, planet, camera, *swell)
         });
+        let next = shaded(raw, palette.as_deref(), glowing);
         murk.set_if_neq(next);
         line.set_if_neq(Waterline {
             at: camera,

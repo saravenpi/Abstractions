@@ -32,10 +32,9 @@ const SWIRL: f64 = 2.5;
 pub fn band(globe: &Globe, dir: DVec3) -> [f32; 4] {
     let look = globe.record().class.look();
     let latitude = dir.y.clamp(-1.0, 1.0).asin();
-    let swirl = gradient(
-        (globe.seed() ^ globe.seed() >> 32) as u32,
-        (dir * SWIRL).to_array(),
-    );
+    let seed = (globe.seed() ^ globe.seed() >> 32) as u32;
+    let swirl = gradient(seed, (dir * SWIRL).to_array())
+        + 0.45 * gradient(seed.wrapping_add(17), (dir * (2.6 * SWIRL)).to_array());
     let wave = (latitude * BANDS + swirl * WOBBLE).sin();
     let t = (0.5 + 0.5 * wave) as f32;
     let rgb = look.sea.lerp(look.land, t * t * (3.0 - 2.0 * t));

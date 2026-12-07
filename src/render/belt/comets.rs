@@ -9,7 +9,9 @@ use bevy::prelude::*;
 use super::Field;
 use super::glow::{CometMaterial, CometUniform};
 use super::tails::{Knot, dust, ions, tube};
-use super::tune::{COMA, COMA_CAP, NUCLEUS_ALBEDO, TAIL_CAP, TAIL_EVERY, TAIL_GLOW, TAIL_SIDES};
+use super::tune::{
+    COMA, COMA_CAP, COMA_MIN_ANGLE, NUCLEUS_ALBEDO, TAIL_CAP, TAIL_EVERY, TAIL_GLOW, TAIL_SIDES,
+};
 use crate::render::vantage::Scene;
 use crate::screens::Screen;
 use crate::universe::{AU, Comet};
@@ -106,11 +108,12 @@ pub(super) fn spawn(
         nuclei,
         glows,
     } = &mut stores;
-    let core_ball = meshes.add(Sphere::new(1.0).mesh().uv(16, 8));
+    let core_ball = meshes.add(super::rocks::shape::nucleus());
     let coma_ball = meshes.add(Sphere::new(1.0).mesh().uv(24, 12));
     let nucleus = nuclei.add(StandardMaterial {
         base_color: Color::linear_rgb(NUCLEUS_ALBEDO, NUCLEUS_ALBEDO, NUCLEUS_ALBEDO),
-        perceptual_roughness: 1.0,
+        perceptual_roughness: 0.9,
+        reflectance: 0.35,
         ..default()
     });
     for index in 0..field.comets.len() {
@@ -135,9 +138,13 @@ pub(super) fn spawn(
 /// Returns how bright the light a comet scatters is at `time`, on the scale of [`TAIL_GLOW`]:
 /// its activity times the starlight at its distance, both 1 at 1 AU of light.
 fn brightness(comet: &Comet, time: f64) -> f32 {
+    let activity = comet.activity(time);
+    if activity <= 0.0 {
+        return 0.0;
+    }
     let r = comet.orbit.position(time).length();
     let light = (AU * comet.luminosity.sqrt() / r).powi(2);
-    TAIL_GLOW * (comet.activity(time) * light).min(4.0) as f32
+    TAIL_GLOW * ((activity * light) as f32).powf(0.35).min(2.5)
 }
 
 /// Rebuilds the tail curves and the glow of every coma and tail once every [`TAIL_EVERY`]
@@ -198,10 +205,11 @@ fn pose(part: Part, comet: &Comet, scene: &Scene) -> (Transform, bool) {
     let awake = active > 0.0;
     match part {
         Part::Nucleus => (pose.with_scale(Vec3::splat(comet.radius as f32)), true),
-        Part::Coma => (
-            pose.with_scale(Vec3::splat(coma_reach(active) as f32)),
-            awake,
-        ),
+        Part::Coma => {
+            let floor = COMA_MIN_ANGLE * active.clamp(0.0, 1.0).sqrt() as f32 * offset.length();
+            let reach = (coma_reach(active) as f32).max(floor);
+            (pose.with_scale(Vec3::splat(reach)), awake)
+        }
         Part::Ions | Part::Dust => (pose.with_rotation(observer.to_render.as_quat()), awake),
     }
 }

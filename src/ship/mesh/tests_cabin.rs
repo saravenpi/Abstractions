@@ -107,7 +107,7 @@ fn the_glass_closes_on_the_hull_around_the_mouth() {
         assert!(held(&shut, pane), "the glass is loose at {pane}");
     }
     let panes = corners(glass());
-    assert_eq!(panes.len() / 3, 15);
+    assert_eq!(panes.len() / 3, 33);
 }
 
 /// The tub, the frame of the furniture, its plates and its accents are inside the hull or

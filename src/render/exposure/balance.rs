@@ -32,6 +32,12 @@ use crate::settings::{Persistent, Settings};
 /// The CIE 1931 chromaticity of the D65 white point, the one Bevy's colour grading maps to white.
 pub const D65: Vec2 = Vec2::new(0.31272, 0.32903);
 
+/// Filmic midtone contrast applied on top of white balance. Unit: none (1.0 is neutral).
+const MIDTONES_CONTRAST: f32 = 1.04;
+
+/// Filmic post-tonemapping saturation applied on top of white balance. Unit: none (1.0 is neutral).
+const POST_SATURATION: f32 = 1.04;
+
 /// The white the camera has adapted to, as a CIE 1931 xy chromaticity, and whether it was set
 /// from the light yet.
 #[derive(Resource, Debug, Clone, Copy, PartialEq)]
@@ -92,8 +98,8 @@ pub fn eased(white: Vec2, target: Vec2, dt: f32) -> Vec2 {
     white.lerp(target, 1.0 - (-dt.max(0.0) / ADAPT_SECONDS).exp())
 }
 
-/// Writes the white balance `white` to the colour grading of the camera, and adds the grading
-/// when the camera has none. A change under [`WHITE_STEP`] is not written.
+/// Writes the white balance `white` and subtle filmic polish to the colour grading of the camera,
+/// and adds the grading when the camera has none. A change under [`WHITE_STEP`] is not written.
 fn apply(
     white: Vec2,
     cameras: &mut Query<(Entity, Option<&mut ColorGrading>), With<GameCamera>>,
@@ -101,21 +107,24 @@ fn apply(
 ) {
     let (temperature, tint) = grading(white);
     for (camera, grade) in cameras {
+        let mut target = ColorGrading::default();
+        target.global.temperature = temperature;
+        target.global.tint = tint;
+        target.global.post_saturation = POST_SATURATION;
+        target.midtones.contrast = MIDTONES_CONTRAST;
         match grade {
-            Some(mut grade)
-                if (grade.global.temperature - temperature)
+            Some(mut own)
+                if (own.global.temperature - temperature)
                     .abs()
-                    .max((grade.global.tint - tint).abs())
+                    .max((own.global.tint - tint).abs())
+                    .max((own.global.post_saturation - POST_SATURATION).abs())
+                    .max((own.midtones.contrast - MIDTONES_CONTRAST).abs())
                     > WHITE_STEP =>
             {
-                grade.global.temperature = temperature;
-                grade.global.tint = tint;
+                *own = target;
             }
             None => {
-                let mut grade = ColorGrading::default();
-                grade.global.temperature = temperature;
-                grade.global.tint = tint;
-                commands.entity(camera).insert(grade);
+                commands.entity(camera).insert(target);
             }
             _ => {}
         }

@@ -10,7 +10,6 @@ use bevy::prelude::*;
 use super::cover::CoverMaterial;
 use super::rim::RimMaterial;
 use super::{Dressed, Hull, Layer, MOST_HULLS, Outlined, Paint, Silhouette, grown, width};
-use crate::render::tune::REFERENCE_ROWS;
 use crate::render::{GameCamera, LowRes, Warm};
 use crate::settings::{Persistent, Settings};
 
@@ -50,7 +49,7 @@ impl Rows<'_> {
     /// Returns the rows of the target, or the reference rows before it exists.
     fn get(&self) -> f32 {
         let image = self.low.as_deref().and_then(|low| self.images.get(&low.0));
-        image.map_or(REFERENCE_ROWS as f32, |image| image.height() as f32)
+        image.map_or(1080.0, |image| image.height() as f32)
     }
 }
 

@@ -96,7 +96,7 @@ fn bands(at: Vec2) -> Solid {
             (z + length, -0.05),
         ];
         let sections: Vec<Section> = stations
-            .map(|(z, grow)| round(at.extend(z), ring_radius(z) + grow, 10))
+            .map(|(z, grow)| round(at.extend(z), ring_radius(z) + grow, super::tail::SIDES))
             .into();
         solid(&mut bands, &sections, |_, _| [1, 0, 1][k]);
     }

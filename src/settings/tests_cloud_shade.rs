@@ -1,29 +1,23 @@
-//! Tests that the cloud shadows are opt-in: off by default, outside the presets, and off once
-//! for a file of an older version that saved them on.
+//! Tests of cloud shadows across quality presets and migration from the old `cloud_shadows` key.
 
 use super::{Graphics, Quality, Settings};
 
-/// The cloud shadows are off by default and outside the presets: no preset turns them on, one
-/// turned on by hand stays on through every preset, and the preset still reads as itself.
+/// Cloud shadows are off on Low, Medium and High, enabled on Ultra, and toggling them on High
+/// reads as Custom.
 #[test]
-fn cloud_shadows_are_opt_in() {
-    assert!(!Graphics::default().lighting.cloud_shade);
-    let mut own = Graphics::default();
-    for quality in Quality::PRESETS {
+fn cloud_shadows_follow_the_presets() {
+    let own = Graphics::default();
+    assert!(!own.lighting.cloud_shade);
+    for quality in [Quality::Low, Quality::Medium, Quality::High] {
         assert!(
             !own.with_quality(quality).lighting.cloud_shade,
             "{quality:?}"
         );
     }
-    own.lighting.cloud_shade = true;
-    assert_eq!(own.quality(), Quality::High);
-    for quality in Quality::PRESETS {
-        let set = own.with_quality(quality);
-        assert!(
-            set.lighting.cloud_shade && set.quality() == quality,
-            "{quality:?}"
-        );
-    }
+    assert!(own.with_quality(Quality::Ultra).lighting.cloud_shade);
+    let mut custom = own;
+    custom.lighting.cloud_shade = true;
+    assert_eq!(custom.quality(), Quality::Custom);
 }
 
 /// A file that saved the old `cloud_shadows` on, the old default, loads with the cloud shadows off

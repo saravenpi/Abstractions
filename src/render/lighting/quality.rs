@@ -37,12 +37,12 @@ pub fn first_texel(detail: ShadowDetail) -> f32 {
 
 /// Returns the depth bias in metres and the normal bias in texels of the shadow maps of `detail`:
 /// [`DEPTH_TEXELS`] texels of the first cascade, so a coarser map keeps the same margin against
-/// acne, and [`NORMAL_TEXELS`] on High (`Gaussian`) or [`NORMAL_TEXELS_LOW`] on Low
+/// acne, and [`NORMAL_TEXELS`] on High and Ultra (`Gaussian`) or [`NORMAL_TEXELS_LOW`] on Low
 /// (`Hardware2x2`), which Bevy scales by the texel of each cascade.
 pub fn biases(detail: ShadowDetail) -> (f32, f32) {
     let normal = match detail {
         ShadowDetail::Low => NORMAL_TEXELS_LOW,
-        ShadowDetail::High => NORMAL_TEXELS,
+        ShadowDetail::High | ShadowDetail::Ultra => NORMAL_TEXELS,
     };
     (DEPTH_TEXELS * first_texel(detail), normal)
 }

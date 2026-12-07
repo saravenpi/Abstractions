@@ -17,6 +17,7 @@ mod parts;
 mod plating;
 mod ports;
 mod shell;
+mod smooth;
 mod struts;
 mod tail;
 mod tub;
@@ -31,6 +32,7 @@ pub use looks::{Looks, dress};
 pub use outline::hulls;
 pub use outside::{HEAD_LAMP, TIP_LAMPS};
 pub use ports::{LIFT, LIFT_AT, Port, ports};
+pub(in crate::ship) use smooth::build_mesh;
 pub use tail::{ENGINES, EXIT, NOZZLE_Z};
 
 use super::cockpit::HINGE;
@@ -129,27 +131,28 @@ pub fn hinges() -> [Vec3; 3] {
     GEAR.map(|foot| (foot + bevy::math::DVec3::Y * STRUT).as_vec3())
 }
 
-/// Returns the material of a skin. The glow is unlit and takes its color from the throttle. The glass is
-/// clear: black with no cover, added over the view by premultiplied blending, so it adds its faint
-/// reflection of the sun and the sky and leaves what lies behind it as it is.
+/// Returns the material of a skin. The glow is unlit and takes its color from the throttle. The
+/// hull and trim use satin ceramic-titanium clearcoat, the dark alloy is bare brushed metal, and
+/// the canopy glass is deep smoked obsidian clearcoat from outside with backfaces culled so the
+/// pilot sees out cleanly.
 pub fn material(skin: Skin) -> StandardMaterial {
-    let paint = |r: f32, g: f32, b: f32, roughness: f32| StandardMaterial {
-        base_color: Color::srgb(r, g, b),
-        perceptual_roughness: roughness,
+    let paint = |color: Color, metallic: f32, rough: f32, clearcoat: f32| StandardMaterial {
+        base_color: color,
+        metallic,
+        perceptual_roughness: rough,
+        clearcoat,
+        clearcoat_perceptual_roughness: 0.16,
         ..default()
     };
     match skin {
-        Skin::Hull => paint(0.86, 0.86, 0.82, 0.55),
-        Skin::Trim => paint(0.95, 0.48, 0.16, 0.6),
-        Skin::Dark => paint(0.09, 0.1, 0.13, 0.8),
+        Skin::Hull => paint(Color::srgb(0.86, 0.86, 0.82), 0.22, 0.30, 0.5),
+        Skin::Trim => paint(Color::srgb(0.95, 0.48, 0.16), 0.22, 0.30, 0.5),
+        Skin::Dark => paint(Color::srgb(0.09, 0.10, 0.13), 0.72, 0.34, 0.0),
         Skin::Glass => StandardMaterial {
-            base_color: Color::srgba(0.0, 0.0, 0.0, 0.0),
-            alpha_mode: AlphaMode::Premultiplied,
-            perceptual_roughness: 0.15,
-            reflectance: 0.15,
-            double_sided: true,
-            cull_mode: None,
-            ..default()
+            base_color: Color::srgba(0.006, 0.010, 0.018, 0.94),
+            alpha_mode: AlphaMode::Blend,
+            clearcoat_perceptual_roughness: 0.03,
+            ..paint(Color::BLACK, 0.35, 0.04, 1.0)
         },
         Skin::Glow => StandardMaterial {
             base_color: super::glow::color(0.0),

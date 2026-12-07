@@ -11,20 +11,20 @@ pub const COSTS: &str = "Costs most: render distance, shadows, ambient occlusion
 pub fn describe(field: Field) -> &'static str {
     match field {
         Field::RenderDistance => "How far the ground is drawn. The biggest cost on a weak GPU.",
+        Field::RenderScale => "Renders the 3D view at a share of window size. Lower runs faster.",
+        Field::AntiAliasing => "Smooths jagged edges. SMAA is sharpest, FXAA is faster.",
         Field::LightingQuality => {
-            "Sets every lighting option at once. Change one and it reads Custom."
+            "Sets every visual quality option at once. Change one and it reads Custom."
         }
         Field::Shadows => "Sun and moon shadows. Costs a lot. Every light stays on without them.",
-        Field::ShadowDetail => "How sharp shadows are. Low uses a quarter of the memory.",
+        Field::ShadowDetail => "How sharp shadows are. Ultra uses 4K maps and costs more.",
         Field::ShadowDistance => "How far shadows reach. Each step out adds a shadow pass.",
         Field::AmbientOcclusion => {
             "Darkens creases and corners near you. Costs a lot. Applies at the next load."
         }
         Field::Bloom => "A soft glow round very bright lights. Costs little.",
         Field::Clouds => "Clouds in the sky.",
-        Field::CloudShadows => {
-            "Clouds shade the ground as they pass. Opt-in: no preset turns it on."
-        }
+        Field::CloudShadows => "Clouds shade the ground as they pass. Enabled on Ultra.",
         Field::AutoExposure => "The view adapts to bright and dark as an eye does. Costs nothing.",
         Field::WhiteBalance => {
             "The view adapts its white to the colour of the light. Costs nothing."

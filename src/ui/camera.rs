@@ -109,9 +109,12 @@ pub(super) fn frame_view(
     settings: Option<Res<Persistent<Settings>>>,
     hud: Option<Res<HudShown>>,
 ) {
+    let render_scale = settings
+        .as_deref()
+        .map_or(1.0, |settings| settings.graphics.render_scale.factor());
     let play = settings.map(|settings| (settings.gameplay.interface, settings.gameplay.hud_size));
     let (size, percent) = play.unwrap_or((InterfaceSize::Normal, 100));
-    let shown = Some(Fit::of(window.physical_size()).shown());
+    let shown = Some(Fit::of(window.physical_size(), render_scale).shown());
     let window = Vec2::new(window.width(), window.height());
     let wanted = match hud.is_some_and(|hud| hud.0) {
         true => hud_scale(window, size, hud_factor(percent)),

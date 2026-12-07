@@ -11,6 +11,7 @@ use bevy::prelude::*;
 
 use super::aerial::{CONTRAST, Haze, cull_distance};
 use super::air::Air;
+use super::celestial::smoothstep;
 use super::clouds::CloudCrossing;
 use super::exposure::{Metered, lifted};
 use super::murk::clearance;
@@ -152,8 +153,11 @@ fn update_fog(
     let (air, look) = (depths.local.air_below(&vantage), depths.weather.look());
     let haze = Haze::of(&air, vantage.atmosphere, &look);
     let cloud = depths.crossing.depth;
-    let lit = lifted(palette.cloud, depths.metered.gain());
-    let color = depths.colour(&air, &look).lerp(lit, cloud);
+    let color = depths.colour(&air, &look).lerp(palette.cloud, cloud);
+    let top = (vantage.altitude.max(0.0) + 2.0 * vantage.radius).min(SIGHT as f32 * vantage.radius);
+    let thin = (vantage.atmosphere > 0.0)
+        .then_some(vantage.altitude / vantage.atmosphere)
+        .map_or(1.0, |a| smoothstep(0.6, 1.0, a));
     for (at, mut fog, mut projection) in &mut cameras {
         let clearance = depths.clearance(at.translation(), vantage.altitude);
         depths.aloft.set_if_neq(Clearance(clearance));
@@ -163,9 +167,7 @@ fn update_fog(
             layers: haze.layers().extend(white(cloud)),
         };
         let base = cull_distance(key.extinction, vantage.radius);
-        let orbit =
-            (vantage.altitude.max(0.0) + 2.0 * vantage.radius).min(SIGHT as f32 * vantage.radius);
-        let far = [base, base.max(orbit)][usize::from(vantage.air <= 0.0)];
+        let far = base.lerp(base.max(top), thin);
         if *last != Some(key) {
             *last = Some(key);
             *fog = fog_for(key);

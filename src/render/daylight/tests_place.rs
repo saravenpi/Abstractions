@@ -11,7 +11,7 @@ use crate::render::atmosphere::{air, horizon_dip, shadow};
 use crate::render::celestial::smoothstep;
 use crate::render::moonlight::{Moonlight, STARLIGHT, moonlit};
 use crate::render::moons::Glow;
-use crate::render::palette::{NIGHT_AMBIENT_COLOR, Palette};
+use crate::render::palette::{NIGHT_AMBIENT_COLOR, Palette, SPACE_AMBIENT_COLOR};
 use crate::render::scatter::luminance;
 use crate::render::sky::linear;
 use crate::render::sun::SunDir;
@@ -71,7 +71,9 @@ fn check(sky: &Sky, air_here: &Air, moon: &Moonlight, altitude: f32) {
         assert!(close(here.sun, direct), "{altitude} {height}");
         let seen = height + horizon_dip(altitude, GLOBE.0);
         let share = smoothstep(SKY_EDGE.0, SKY_EDGE.1, seen);
-        let ruled = linear(NIGHT_AMBIENT_COLOR.lerp(sky.day, share)).truncate() * level;
+        let left = air(altitude, GLOBE.1) * air_here.share();
+        let ground = NIGHT_AMBIENT_COLOR.lerp(sky.day, share);
+        let ruled = linear(SPACE_AMBIENT_COLOR.lerp(ground, left)).truncate() * level;
         assert!(close(here.sky, ruled), "{altitude} {height}");
         if share == 0.0 {
             assert!(

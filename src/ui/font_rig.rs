@@ -11,12 +11,17 @@ pub fn be32(data: &[u8], at: usize) -> usize {
     u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]]) as usize
 }
 
-/// Returns the offset of the table named `tag` in a font file.
-pub fn table(data: &[u8], tag: &[u8; 4]) -> usize {
+/// Returns the offset of the table named `tag` in a font file, or nothing when absent.
+pub fn find_table(data: &[u8], tag: &[u8; 4]) -> Option<usize> {
     let found = (0..be16(data, 4))
         .map(|i| 12 + 16 * i)
         .find(|at| &data[*at..*at + 4] == tag);
-    be32(data, found.expect("the font has the table") + 8)
+    found.map(|at| be32(data, at + 8))
+}
+
+/// Returns the offset of the table named `tag` in a font file.
+pub fn table(data: &[u8], tag: &[u8; 4]) -> usize {
+    find_table(data, tag).expect("the font has the table")
 }
 
 /// Returns the offset of the first character map subtable of `format`, if the font has one.

@@ -47,7 +47,10 @@ impl Looks {
     pub fn new(meshes: &mut Assets<Mesh>, materials: &mut Assets<StandardMaterial>) -> Self {
         let skins = Skin::ALL.map(|skin| materials.add(material(skin)));
         let paint = StandardMaterial {
-            perceptual_roughness: 0.6,
+            metallic: 0.22,
+            perceptual_roughness: 0.34,
+            clearcoat: 0.4,
+            clearcoat_perceptual_roughness: 0.18,
             ..default()
         };
         let colours = [[6.0, 0.3, 0.3], [0.3, 5.0, 0.6], [8.0, 8.0, 7.5]];

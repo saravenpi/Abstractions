@@ -11,6 +11,7 @@ use crate::ship::flight::Controls;
 use crate::ship::helm::Helm;
 use crate::ship::pilot::{Autopilot, Goal, Phase, Settle};
 use crate::ship::sky::Skies;
+use crate::ship::steer::DETECT_BERTH;
 use crate::ship::tune::ORBIT_TOLERANCE;
 use crate::ship::warp::{Tier, Warp};
 use crate::ship::wells::Well;
@@ -29,6 +30,7 @@ pub(super) fn mark(skies: &mut Skies, goal: &Goal, (tier, pos, to): (Tier, DVec3
     skies.beacon = tier.blind().then(|| beacon(pos, to, goal.lock));
     if let Target::Body(body) = goal.target {
         skies.arrive = Some((body, goal.lock));
+        skies.shrink_target();
     }
 }
 
@@ -50,8 +52,17 @@ pub(super) fn steer(
 ) {
     let off = ship.warp == Warp::Off;
     let settle = autopilot.settle(!off, time);
+    let skip = autopilot
+        .goal
+        .as_ref()
+        .and_then(|goal| skies.target_well(ship.frame, goal, DETECT_BERTH));
     autopilot.phase = match settle {
-        Settle::Clear => hold(ship, helm, &skies.wells, (to, lock)),
+        Settle::Clear => hold(
+            ship,
+            (helm, &mut autopilot.way),
+            &skies.wells,
+            (to, lock, skip),
+        ),
         _ => drop_first(helm, settle),
     };
     if off && autopilot.phase == Phase::Spooling && autopilot.stalled(to.length()) {

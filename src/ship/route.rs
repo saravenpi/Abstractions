@@ -57,11 +57,11 @@ use super::helm::Helm;
 use super::pilot::{Autopilot, Phase};
 use super::sim::Cosmos;
 use super::sky::Skies;
-use super::steer::{aim, waypoint};
+use super::steer::{aim, plot};
 use super::warp::Warp;
 use super::wells::Well;
 use crate::computer::{Block, Destination, Engage, RouteStatus, Target, ship_position};
-use crate::space::{Location, Travel};
+use crate::space::{Frame, Location, Travel};
 
 /// Returns what the autopilot does next, and whether it asks to switch the warp drive.
 fn next(ship: &Ship, blocked: bool, aligned: bool) -> (Phase, bool) {
@@ -103,22 +103,22 @@ fn beacon(pos: DVec3, to: DVec3, lock: f64) -> Well {
 /// keeps the controls.
 pub(super) fn hold(
     ship: &mut Ship,
-    helm: &mut Helm,
+    (helm, way): (&mut Helm, &mut Option<(Frame, DVec3)>),
     wells: &[Well],
-    (to, lock): (DVec3, f64),
+    (to, lock, skip): (DVec3, f64, Option<usize>),
 ) -> Phase {
     let blocked = blocker(ship, wells).is_some();
     if ship.warp != Warp::Off {
+        let active = way.and_then(|(frame, at)| (frame == ship.frame).then_some(at));
         helm.controls = Controls::default();
         ship.spin = DVec3::ZERO;
-        helm.warp |= align::missed(ship, helm.way, (to, lock));
+        let drop = align::missed(ship, active, (to, lock));
+        *way = way.filter(|(frame, _)| *frame == ship.frame && !drop);
+        helm.warp |= drop;
         return next(ship, blocked, false).0;
     }
-    let distance = to.length();
-    helm.way = waypoint(wells, ship.pos, to / distance, distance - lock);
-    let course = helm
-        .way
-        .map_or(to / distance, |at| (at - ship.pos).normalize());
+    let (next_way, course) = plot(wells, ship, to, skip);
+    *way = next_way.map(|at| (ship.frame, at));
     let ready = align::settled(ship, course);
     if ready {
         align::snap(ship, course);
@@ -151,6 +151,7 @@ pub fn fly(
         return recover(&mut autopilot, (&ship, &helm), dt);
     };
     if climbing(&mut autopilot, &ship, &skies, target) {
+        autopilot.way = None;
         return climb(&mut autopilot, &mut ship, &mut helm, &skies, target);
     }
     let goal = autopilot

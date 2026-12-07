@@ -117,7 +117,7 @@ use Habit::*;
 
 /// The look of every mineral, in the order of [`Mineral::ALL`].
 #[rustfmt::skip]
-const LOOKS: [Look; 24] = [
+const LOOKS: [Look; 27] = [
     look(Basalt, Massive, Flecks, [0.0, 0.85, 1.60], [0.55, 0.42, 0.28, 0.35]),
     look(Obsidian, Massive, Clear, [0.0, 0.08, 1.49], [0.42, 0.42, 0.44, 0.15]),
     look(Flint, Massive, Plain, [0.0, 0.35, 1.544], [0.86, 0.83, 0.76, 0.55]),
@@ -142,6 +142,9 @@ const LOOKS: [Look; 24] = [
     look(Osmium, Massive, Plain, [1.0, 0.25, 0.0], [0.55, 0.60, 0.70, 0.1]),
     look(Moissanite, Prism, Clear, [0.0, 0.04, 2.65], [0.80, 0.80, 0.80, 0.0]),
     look(Lonsdaleite, Octahedron, Clear, [0.0, 0.04, 2.4], [0.80, 0.80, 0.80, 0.0]),
+    look(Clay, Massive, Plain, [0.0, 0.90, 1.56], [0.28, 0.30, 0.24, 0.45]),
+    look(Kerogen, Massive, Flecks, [0.0, 0.92, 1.60], [0.14, 0.13, 0.13, 0.2]),
+    look(Troilite, Massive, Veins, [0.85, 0.35, 0.0], [0.54, 0.44, 0.30, 0.35]),
 ];
 
 impl Mineral {

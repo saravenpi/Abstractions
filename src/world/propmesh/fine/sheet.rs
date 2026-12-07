@@ -21,6 +21,10 @@ pub struct Sheet {
     /// How a corner sways in the wind: the metres it swings under a full push, and its phase from 0 to 1.
     /// Wood stands still and keeps zero.
     pub sways: Vec<[f32; 2]>,
+    /// The stone mark of every corner, all zero on a prop that is no stone.
+    pub stone: Vec<[u8; 4]>,
+    /// Where the stone pattern of every corner is read, in metres.
+    pub stone_at: Vec<[f32; 3]>,
     /// Corner numbers, three per triangle, wound counter-clockwise seen from the front.
     pub corners: Vec<u32>,
 }
@@ -45,6 +49,8 @@ impl Sheet {
         self.uvs.push(uv);
         self.colours.push([colour[0], colour[1], colour[2], 1.0]);
         self.sways.push([0.0; 2]);
+        self.stone.push([0; 4]);
+        self.stone_at.push([0.0; 3]);
         (self.points.len() - 1) as u32
     }
 
@@ -52,6 +58,16 @@ impl Sheet {
     pub fn swing(&mut self, mark: [f32; 2]) {
         if let Some(last) = self.sways.last_mut() {
             *last = mark;
+        }
+    }
+
+    /// Gives the last corner added the stone mark `stone` and pattern coordinate `at`.
+    pub fn mark(&mut self, stone: [u8; 4], at: [f32; 3]) {
+        if let Some(last) = self.stone.last_mut() {
+            *last = stone;
+        }
+        if let Some(last) = self.stone_at.last_mut() {
+            *last = at;
         }
     }
 
@@ -92,11 +108,13 @@ impl Sheet {
         self.colours.extend(other.colours.iter().map(toned));
         let swung = |m: &[f32; 2]| [m[0] * scale, m[1]];
         self.sways.extend(other.sways.iter().map(swung));
+        self.stone.extend_from_slice(&other.stone);
+        self.stone_at.extend_from_slice(&other.stone_at);
         self.corners.extend(other.corners.iter().map(|c| c + first));
     }
 
     /// Converts the sheet into a mesh with normals, tangents, atlas coordinates and vertex colours, and
-    /// with its sways as a second uv set when any corner sways.
+    /// with its sways as a second uv set when any corner sways, and stone marks when it holds stones.
     pub fn into_mesh(self) -> Mesh {
         let swaying = self.sways.iter().any(|mark| mark[0] != 0.0);
         let mesh = Mesh::new(
@@ -109,9 +127,10 @@ impl Sheet {
         .with_inserted_attribute(Mesh::ATTRIBUTE_TANGENT, self.tangents)
         .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, self.colours)
         .with_inserted_indices(Indices::U32(self.corners));
-        match swaying {
+        let mesh = match swaying {
             true => mesh.with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, self.sways),
             false => mesh,
-        }
+        };
+        crate::world::ground::stoned(mesh, self.stone, self.stone_at)
     }
 }

@@ -121,7 +121,7 @@ fn light_halos(
             continue;
         }
         let glow = Air::of(&planet.record).halo(star);
-        let leaving = smoothstep(1.0, 1.5, vantage.altitude / vantage.atmosphere.max(1.0));
+        let leaving = smoothstep(1.0, 1.8, vantage.altitude / vantage.atmosphere.max(1.0));
         let strength = if vantage.is(id) { leaving } else { 1.0 };
         let size = angle(planet.radius, pos.distance(vantage.observer.eye));
         let halo = HaloUniform {

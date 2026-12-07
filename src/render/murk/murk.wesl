@@ -51,9 +51,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let ray = normalize(lens);
     let start = length(lens);
     let hit = select(FAR, length(world_at(in.uv, z) - view.world_position), z > 0.0);
+    let deep = smoothstep(0.0, -1.5, h);
+    let tint = mix(murk.colour * 1.12, murk.colour * 0.85, deep);
     let through = select(0.0, max(min(hit - start, to_surface(h, dot(ray, murk.up))), 0.0), h < 0.0);
-    let fogged = mix(color.rgb, murk.colour, 1.0 - exp(-murk.density * through));
+    let fogged = mix(color.rgb, tint, 1.0 - exp(-murk.density * through));
     let edge = max(fwidth(h) * LINE_PIXELS, 1.0e-5);
     let line = 1.0 - smoothstep(0.0, edge, abs(h));
-    return vec4<f32>(mix(fogged, murk.colour * LINE_SHADE, line), color.a);
+    return vec4<f32>(mix(fogged, tint * LINE_SHADE, line), color.a);
 }

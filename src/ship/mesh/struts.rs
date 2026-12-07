@@ -9,7 +9,7 @@ use crate::ship::gear::STRUT;
 use crate::ship::solid::Solid;
 
 /// Sides of the round parts of a leg.
-const SIDES: u32 = 8;
+const SIDES: u32 = 12;
 
 /// Stations of a pod from its front: z, half width, height of the top and of the bottom. The
 /// bottom is the dark bay, two doors with a seam between them.

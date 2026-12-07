@@ -108,7 +108,7 @@ pub(super) fn lump(m: &mut FlatMesh, g: &Grown) {
     let side = Blob {
         centre: Vec3::new(turn.cos() * 0.3, 0.06, turn.sin() * 0.3) * size,
         radii: Vec3::new(0.18, 0.14, 0.16) * size,
-        level: 0,
+        level: 1,
         wobble: 0.12,
         seed: small,
         cuts: cuts(small, 2, [0.6, 0.75], 0.6),

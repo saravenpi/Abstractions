@@ -17,17 +17,16 @@ const SHADERS: [&str; 3] = [
 ];
 
 /// Lines of the shader of the open sea that hold the numbers replayed here and read its texels.
-const OFFING_LINES: [&str; 6] = [
+const OFFING_LINES: [&str; 5] = [
     "const OFFING_F0: f32 = 0.02;",
-    "const OFFING_NIGHT: vec3<f32> = vec3<f32>(0.07, 0.10, 0.22);",
+    "const OFFING_NIGHT: vec3<f32> = vec3<f32>(0.005, 0.008, 0.018);",
     "const OFFING_SUN_TINT: f32 = 0.4;",
     "offing.shallow = textureLoad(map, vec2<i32>(OFFING_AT + 5, 0), 0);",
     "return mix(body, sky, offing_fresnel(offing, ndv));",
-    "return mix(body, offing_sky(offing, ndv) * time.y, offing_fresnel(offing, ndv));",
 ];
 
 /// Light of the night on the water, `OFFING_NIGHT` in `offing.wesl`.
-const NIGHT: Vec3 = Vec3::new(0.07, 0.10, 0.22);
+const NIGHT: Vec3 = Vec3::new(0.005, 0.008, 0.018);
 
 /// Reflectance of water seen straight down, `OFFING_F0` in `offing.wesl` and `WATER_F0` in `water.wesl`.
 const F0: f32 = 0.02;

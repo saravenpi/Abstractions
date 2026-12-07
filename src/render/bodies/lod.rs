@@ -15,11 +15,10 @@ use crate::render::vantage::Vantage;
 use crate::world::globe::far::{LEAVE, SIDES};
 
 /// Reference vertical game pixels used to budget far spheres.
-const BODY_ROWS: f32 = 360.0;
+const BODY_ROWS: f32 = 1080.0;
 
-/// Vertical game pixels the baked surface is budgeted for: one texel to a pixel of a 720 row view
-/// where the ball is nearest, at the foot of the hand-over.
-pub const SURFACE_ROWS: f32 = 720.0;
+/// Vertical game pixels the baked surface is budgeted for: one texel per pixel at hand-over.
+pub const SURFACE_ROWS: f32 = 780.0;
 
 /// Vertical field of view in radians the detail is chosen for without a game camera: the default
 /// of the settings, 75 degrees.
@@ -121,6 +120,9 @@ pub(super) fn sharpen(
             transform.scale.x,
             (transform.translation - vantage.camera).length(),
         );
+        if surface.held[0].is_none() {
+            surface.ask(0);
+        }
         if distance < BAKE_FROM * radius {
             continue;
         }

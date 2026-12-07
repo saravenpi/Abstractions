@@ -47,9 +47,10 @@ const SKY_EDGE: vec2<f32> = vec2<f32>(-0.12, 0.25);
 const NIGHT_EDGE: vec2<f32> = vec2<f32>(-0.02, 0.3);
 const SHADOW_EDGE: vec2<f32> = vec2<f32>(0.97, 1.03);
 const NIGHT_AMBIENT_COLOR: vec3<f32> = vec3<f32>(0.35, 0.45, 0.9);
+const SPACE_AMBIENT_COLOR: vec3<f32> = vec3<f32>(0.65, 0.72, 0.85);
 const NIGHT_AMBIENT: f32 = 0.32;
 const DAY_AMBIENT: f32 = 650.0;
-const SPACE_AMBIENT: f32 = 0.2;
+const SPACE_AMBIENT: f32 = 4.0;
 const TOP_SCALES: f32 = 12.0;
 const SHADOW_FADE: f32 = 0.2;
 const SHADOW_DAWN: vec2<f32> = vec2<f32>(0.02, 0.08);
@@ -154,11 +155,11 @@ fn light_at(place: Place, height: f32, altitude: f32) -> Light {
     let open = place.shelter.y * shadow_at(height, altitude, radius) * (1.0 - left);
     let lux = open + place.shelter.y * day.through * day.risen * left;
     let night = smoothstep(NIGHT_EDGE.x, NIGHT_EDGE.y, -seen) * left;
-    let thin = SPACE_AMBIENT + (1.0 - SPACE_AMBIENT) * left;
-    let level = (NIGHT_AMBIENT + (DAY_AMBIENT - NIGHT_AMBIENT) * day.sky) * thin + place.air.y * night;
+    let sky_level = NIGHT_AMBIENT + (DAY_AMBIENT - NIGHT_AMBIENT) * day.sky;
+    let level = SPACE_AMBIENT + (sky_level - SPACE_AMBIENT) * left + place.air.y * night;
     var out: Light;
     out.sun = to_linear(mix(peak(place.colour.rgb), day.tint, left)) * lux;
-    out.sky = to_linear(mix(NIGHT_AMBIENT_COLOR, place.day.rgb, day.sky)) * level;
+    out.sky = to_linear(mix(SPACE_AMBIENT_COLOR, mix(NIGHT_AMBIENT_COLOR, place.day.rgb, day.sky), left)) * level;
     out.glow = to_linear(day.tint) * (twilight(seen) * TWILIGHT_SHARE * level * left);
     return out;
 }
@@ -439,7 +440,12 @@ fn aerial(color: vec4<f32>, world: vec3<f32>, place: Place) -> vec4<f32> {
         let ray = world - view.world_position;
         let far = max(length(ray), 0.001);
         let through = exp(-air_between(place, world) * far);
-        let sky = fog.base_color.rgb + star_glow(place, ray / far);
+        let eye_air = air(place.eye.w, place.air.x) * place.colour.w;
+        let here_at = height_at(place, world);
+        let here_lit = light_at(place, here_at.x, max(here_at.y, 0.0));
+        let space_sky = here_lit.sky * view.exposure;
+        let local_sky = fog.base_color.rgb + star_glow(place, ray / far);
+        let sky = mix(space_sky, local_sky, eye_air);
         return vec4<f32>(color.rgb * through + sky * (vec3<f32>(1.0) - through), color.a);
     } @else {
         return color;

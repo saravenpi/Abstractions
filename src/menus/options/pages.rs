@@ -38,7 +38,6 @@ pub fn page(tab: Tab, active: Tab, content: impl Bundle) -> impl Bundle {
 /// The lighting rows of the graphics tab.
 fn light() -> impl Bundle {
     children![
-        stepper("Lighting quality", Field::LightingQuality),
         toggle("Shadows", Field::Shadows),
         stepper("Shadow detail", Field::ShadowDetail),
         stepper("Shadow distance", Field::ShadowDistance),
@@ -50,9 +49,12 @@ fn light() -> impl Bundle {
     ]
 }
 
-/// Graphics tab: how far, how wide and how dense the view is, the light, the sky and the window.
+/// Graphics tab: global preset, view resolution and density, light, sky and window.
 pub fn graphics(active: Tab) -> impl Bundle {
+    let quality = children![stepper("Quality preset", Field::LightingQuality)];
     let view = children![
+        stepper("Render scale", Field::RenderScale),
+        stepper("Anti-aliasing", Field::AntiAliasing),
         stepper("Render distance", Field::RenderDistance),
         stepper("Field of view", Field::Fov),
         stepper("Grass density", Field::GrassDensity),
@@ -70,6 +72,7 @@ pub fn graphics(active: Tab) -> impl Bundle {
         reset(Tab::Graphics),
     ];
     let content = children![
+        section(Icon::Settings, "Quality", (rows(), quality)),
         section(Icon::Distance, "View", (rows(), view)),
         section(Icon::Light, "Light", (rows(), light())),
         section(Icon::Cloudy, "Sky and sea", (rows(), sky)),

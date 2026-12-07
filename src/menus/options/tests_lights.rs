@@ -22,14 +22,14 @@ fn the_preset_row_walks_and_reads_custom() {
     assert_eq!(display(&s, Field::LightingQuality), "Custom");
 }
 
-/// The cloud shadows start off and step on without moving the preset: they are opt-in.
+/// Cloud shadows start off on High, toggle on as Custom, and turn on with Ultra.
 #[test]
-fn the_cloud_shadow_row_is_outside_the_preset() {
+fn the_cloud_shadow_row_follows_the_preset() {
     let mut s = Settings::default();
     assert_eq!(display(&s, Field::CloudShadows), "Off");
     step(&mut s, Field::CloudShadows, 1);
     assert_eq!(display(&s, Field::CloudShadows), "On");
-    assert_eq!(display(&s, Field::LightingQuality), "High");
+    assert_eq!(display(&s, Field::LightingQuality), "Custom");
 }
 
 /// Every lighting row shows its two or three values and steps between them, and each one has a
@@ -43,6 +43,10 @@ fn the_lighting_rows_show_their_values() {
     step(&mut s, Field::ShadowDistance, 1);
     assert_eq!(display(&s, Field::ShadowDistance), "220 m");
     step(&mut s, Field::ShadowDetail, 1);
+    assert_eq!(display(&s, Field::ShadowDetail), "Ultra");
+    step(&mut s, Field::ShadowDetail, -1);
+    assert_eq!(display(&s, Field::ShadowDetail), "High");
+    step(&mut s, Field::ShadowDetail, -1);
     assert_eq!(display(&s, Field::ShadowDetail), "Low");
     assert_eq!(display(&s, Field::WaterGlint), "Sky and sun");
     step(&mut s, Field::WaterGlint, 1);
@@ -72,4 +76,21 @@ fn the_water_reflections_row_cycles_and_follows_the_preset() {
     assert_eq!(display(&s, Field::WaterReflections), "Actors");
     assert!(!describe(Field::WaterReflections).is_empty());
     assert!(describe(Field::WaterReflections).len() <= 80);
+}
+
+/// Render scale and anti-aliasing step cleanly across their three options.
+#[test]
+fn render_scale_and_anti_aliasing_step() {
+    let mut s = Settings::default();
+    assert_eq!(display(&s, Field::RenderScale), "75%");
+    assert_eq!(display(&s, Field::AntiAliasing), "SMAA");
+    step(&mut s, Field::RenderScale, -1);
+    step(&mut s, Field::AntiAliasing, -1);
+    assert_eq!(display(&s, Field::RenderScale), "50%");
+    assert_eq!(display(&s, Field::AntiAliasing), "FXAA");
+    step(&mut s, Field::RenderScale, 1);
+    step(&mut s, Field::RenderScale, 1);
+    step(&mut s, Field::AntiAliasing, -1);
+    assert_eq!(display(&s, Field::RenderScale), "100%");
+    assert_eq!(display(&s, Field::AntiAliasing), "Off");
 }

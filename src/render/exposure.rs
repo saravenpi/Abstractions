@@ -43,6 +43,7 @@ use super::daylight::{PlaceLight, PlaceUniform};
 use super::palette::Palette;
 use super::scatter::luminance;
 use super::shelter::Shelter;
+use super::vantage::Vantage;
 use crate::settings::{Persistent, Settings};
 
 /// The exposure the camera has now, as an EV100 and as the gain it puts on the picture.
@@ -108,28 +109,32 @@ pub fn lifted(srgb: Vec3, gain: f32) -> Vec3 {
     Vec3::new(back.red, back.green, back.blue).min(Vec3::ONE)
 }
 
-/// The time, place light, sky palette and filters read to set camera exposure.
+/// The time, place light, sky palette, vantage and filters read to set camera exposure.
 type MeterScene<'w> = (
     Res<'w, Time>,
     Res<'w, PlaceLight>,
     Res<'w, Palette>,
-    Option<Res<'w, Shelter>>,
-    Option<Res<'w, Filter>>,
+    Option<Res<'w, Vantage>>,
+    (Option<Res<'w, Shelter>>, Option<Res<'w, Filter>>),
 );
 
 /// Meters the light of the place and eases the camera exposure toward it, then opens the camera
 /// for the dark under rock and closes it by the stops of the [`Filter`] in front of it. With auto
 /// exposure off the camera keeps the reference at once.
 fn meter(
-    (time, place, palette, shelter, filter): MeterScene<'_>,
+    (time, place, palette, vantage, (shelter, filter)): MeterScene<'_>,
     settings: Res<Persistent<Settings>>,
     mut metered: ResMut<Metered>,
     cameras: Query<(Entity, Option<&Exposure>), With<GameCamera>>,
     mut commands: Commands,
 ) {
     let live = place.0.air.z > 0.0 && settings.graphics.lighting.auto_exposure;
+    let air = vantage.as_deref().map_or(1.0, |v| v.air.clamp(0.0, 1.0));
+    let space_lux = place.0.shelter.y.max(1.0);
+    let local_lux = scene_lux(&place.0, palette.moon_lux);
+    let lux = space_lux + (local_lux - space_lux) * air;
     let target = match live {
-        true => target_ev(scene_lux(&place.0, palette.moon_lux)),
+        true => target_ev(lux),
         false => Exposure::EV100_BLENDER,
     };
     let ev = match live {
@@ -159,6 +164,7 @@ pub(super) fn plugin(app: &mut App) {
                     resource_changed::<PlaceLight>
                         .or_else(resource_changed::<Persistent<Settings>>)
                         .or_else(resource_exists_and_changed::<Shelter>)
+                        .or_else(resource_exists_and_changed::<Vantage>)
                         .or_else(resource_changed::<Filter>)
                         .or_else(gate::exposure),
                 ),

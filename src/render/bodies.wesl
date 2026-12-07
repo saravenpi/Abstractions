@@ -1,7 +1,7 @@
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::pbr_types::{PbrInput, pbr_input_new};
-import package::render::cloud_field::{OCTAVES, broad_cover, day_side, lone, puff, shade};
+import package::render::cloud_field::{OCTAVES, broad_cover, day_side, lone, puff, shade, space_noise};
 import package::render::daylight::{
     Place, aerial, height_at, light_at, sky_around, sky_response, sun_response, transmit,
 };
@@ -71,20 +71,42 @@ fn ring_shade(n: vec3<f32>, l: vec3<f32>) -> f32 {
     return 1.0 - ring_cover(length(hit) / outer, body.rings.x / outer, body.rings.z);
 }
 
-fn band(lat: f32) -> f32 {
-    let k = body.axis.w;
-    let wave = sin(lat * k + body.tone.w + 0.8 * sin(lat * k * 0.43 + 1.3));
-    return smoothstep(-0.35, 0.35, wave);
+fn fbm_planet(p: vec3<f32>) -> f32 {
+    var sum = 0.0;
+    var amp = 0.5;
+    var freq = 1.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        sum = sum + amp * (space_noise(p * freq) - 0.5);
+        freq = freq * 2.07;
+        amp = amp * 0.5;
+    }
+    return sum;
 }
 
 fn surface(n: vec3<f32>) -> vec3<f32> {
+    let to_fixed = mat3x3<f32>(body.fixed_x.xyz, body.fixed_y.xyz, body.fixed_z.xyz);
+    let p = normalize(to_fixed * n);
     if (body.axis.w <= 0.0) {
-        return body.color.rgb;
+        let grain = 0.84 + 0.34 * (space_noise(p * 4.5) - 0.5 + 0.5 * fbm_planet(p * 9.0));
+        return body.color.rgb * clamp(grain, 0.72, 1.24);
     }
-    let lat = asin(clamp(dot(n, body.axis.xyz), -1.0, 1.0));
-    let banded = mix(body.color.rgb, body.tone.rgb, band(lat));
+    let warp = vec3<f32>(
+        fbm_planet(p * 2.4 + vec3<f32>(3.1, 1.7, 5.9)),
+        fbm_planet(p * 2.4 + vec3<f32>(7.4, 2.3, 1.2)),
+        fbm_planet(p * 2.4 + vec3<f32>(2.8, 8.6, 4.5)),
+    );
+    let q = p + warp * 0.28;
+    let eddy = fbm_planet(q * vec3<f32>(1.8, 6.2, 1.8));
+    let wave = sin(q.y * body.axis.w + body.tone.w + eddy * 4.2);
+    let t = smoothstep(-0.65, 0.65, wave);
+    let festoon = smoothstep(0.15, 0.55, abs(eddy));
+    let mid = mix(body.tone.rgb, body.spot.rgb, 0.35);
+    let zoned = mix(mix(body.color.rgb, body.tone.rgb, t), mid, festoon * 0.55);
+    let polar = smoothstep(0.75, 1.0, abs(p.y));
+    let banded = mix(zoned, body.tone.rgb * 0.72, polar * 0.65);
     let size = body.storm.w;
-    let spot = smoothstep(size, mix(size, 1.0, 0.5), dot(n, body.storm.xyz));
+    let rim = dot(n, body.storm.xyz) + warp.y * 0.012;
+    let spot = smoothstep(size, mix(size, 1.0, 0.45), rim);
     return mix(banded, body.spot.rgb, spot);
 }
 

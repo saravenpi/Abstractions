@@ -8,7 +8,7 @@ use super::{NIGHT_EDGE, daylight};
 use crate::render::air::Air;
 use crate::render::atmosphere::{SHADOW_EDGE, air, horizon_dip};
 use crate::render::celestial::smoothstep;
-use crate::render::palette::{NIGHT_AMBIENT_COLOR, Palette};
+use crate::render::palette::{NIGHT_AMBIENT_COLOR, Palette, SPACE_AMBIENT_COLOR};
 use crate::render::scatter::peak;
 use crate::render::sky::linear;
 
@@ -189,9 +189,10 @@ impl Sky {
         let lux = open + self.lux * day.through * day.risen * air;
         let night = smoothstep(NIGHT_EDGE.0, NIGHT_EDGE.1, -seen) * air;
         let swing = Palette::DAY_AMBIENT - Palette::NIGHT_AMBIENT;
-        let thin = Palette::SPACE_AMBIENT + (1.0 - Palette::SPACE_AMBIENT) * air;
-        let level = (Palette::NIGHT_AMBIENT + swing * day.sky) * thin + self.starlight * night;
-        let colour = NIGHT_AMBIENT_COLOR.lerp(self.day, day.sky);
+        let sky = Palette::NIGHT_AMBIENT + swing * day.sky;
+        let level =
+            Palette::SPACE_AMBIENT + (sky - Palette::SPACE_AMBIENT) * air + self.starlight * night;
+        let colour = SPACE_AMBIENT_COLOR.lerp(NIGHT_AMBIENT_COLOR.lerp(self.day, day.sky), air);
         Light {
             sun: linear(peak(self.star).lerp(day.tint, air)).truncate() * lux,
             sky: linear(colour).truncate() * level,

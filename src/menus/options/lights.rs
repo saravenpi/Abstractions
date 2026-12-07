@@ -4,12 +4,11 @@ use super::field::Field;
 use super::format::on_off;
 use crate::settings::{Graphics, ShadowDetail, ShadowReach};
 
-/// Returns the next shadow detail: the two steps swap.
-fn other_detail(detail: ShadowDetail) -> ShadowDetail {
-    match detail {
-        ShadowDetail::Low => ShadowDetail::High,
-        ShadowDetail::High => ShadowDetail::Low,
-    }
+/// Moves the shadow detail `dir` steps along low, high and ultra, staying on the ends.
+fn moved_detail(detail: ShadowDetail, dir: i32) -> ShadowDetail {
+    let all = [ShadowDetail::Low, ShadowDetail::High, ShadowDetail::Ultra];
+    let at = all.iter().position(|&d| d == detail).unwrap_or(1) as i32;
+    all[(at + dir).clamp(0, 2) as usize]
 }
 
 /// Moves the shadow reach `dir` steps along near, normal and far, staying on the ends.
@@ -25,7 +24,7 @@ pub fn step(g: &mut Graphics, field: Field, dir: i32) {
     let own = &mut g.lighting;
     match field {
         Field::LightingQuality => g.step_quality(dir),
-        Field::ShadowDetail => own.shadow_detail = other_detail(own.shadow_detail),
+        Field::ShadowDetail => own.shadow_detail = moved_detail(own.shadow_detail, dir),
         Field::ShadowDistance => own.shadow_reach = moved_reach(own.shadow_reach, dir),
         Field::CloudShadows => own.cloud_shade = !own.cloud_shade,
         Field::AutoExposure => own.auto_exposure = !own.auto_exposure,

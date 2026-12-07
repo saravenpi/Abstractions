@@ -42,6 +42,8 @@ fn display_graphics(g: &Graphics, field: Field) -> Option<String> {
     }
     match field {
         Field::RenderDistance => Some(RENDER_STEPS[render_step(g.render_distance)].0.to_string()),
+        Field::RenderScale => Some(g.render_scale.name().to_string()),
+        Field::AntiAliasing => Some(g.anti_aliasing.name().to_string()),
         Field::Fov => Some(format!("{} deg", g.fov)),
         Field::GrassDensity => Some(g.grass.label().to_string()),
         _ => lights::display(g, field),

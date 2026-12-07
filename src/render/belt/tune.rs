@@ -28,14 +28,18 @@ pub const MAGNITUDE_SIZE: f64 = 1.329e6;
 pub const DOT_ANGLE: f64 = 0.0035;
 
 /// Radius of a coma in metres at unit activity.
-pub const COMA: f64 = 1.2e7;
+pub const COMA: f64 = 2.5e7;
+
+/// Minimum angular coma radius in radians for an awake comet so active comets remain visible
+/// from across a star system.
+pub const COMA_MIN_ANGLE: f32 = 0.0045;
 
 /// Speed in metres per second at which dust leaves the nucleus sideways, which sets how wide the
 /// dust tail spreads with age.
-pub const SPREAD: f64 = 45.0;
+pub const SPREAD: f64 = 120.0;
 
 /// Radius in metres of the ion tail at the nucleus: the width of the coma it grows from.
-pub const ION_WIDTH: f64 = 8.0e6;
+pub const ION_WIDTH: f64 = 1.6e7;
 
 /// Points along the dust tail.
 pub const TAIL_POINTS: usize = 16;
@@ -46,15 +50,14 @@ pub const TAIL_SIDES: u32 = 16;
 /// Seconds of universe time between two rebuilds of the tail curves: they change over days.
 pub const TAIL_EVERY: f64 = 30.0;
 
-/// Glow of a tail and of a coma at activity 1, on the scale of the picture before tone mapping,
-/// where 1 is white: light falls with the square of the distance to the star and grows with activity.
-pub const TAIL_GLOW: f32 = 0.12;
+/// Glow scale of a comet coma and tails at unit activity and 1 AU of light.
+pub const TAIL_GLOW: f32 = 0.45;
 
-/// Maximum linear glow scalar for a comet coma so bright comets never blow out to solid white.
-pub const COMA_CAP: f32 = 0.30;
+/// Maximum linear glow scalar for a comet coma so perihelion comets stay luminous without flat clipping.
+pub const COMA_CAP: f32 = 1.1;
 
 /// Maximum linear glow scalar for a comet tail.
-pub const TAIL_CAP: f32 = 0.18;
+pub const TAIL_CAP: f32 = 0.55;
 
 /// Albedo of a comet nucleus: as dark as charcoal, about 0.04 (Halley, Giotto 1986).
 pub const NUCLEUS_ALBEDO: f32 = 0.04;

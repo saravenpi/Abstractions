@@ -6,7 +6,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::parts::{Paint, parts};
+use super::parts::{Paint, far_parts};
 use super::{Skin, material};
 use crate::ship::tones::paint;
 
@@ -27,7 +27,7 @@ fn base(paint: Paint) -> LinearRgba {
 /// Builds the far mesh of the ship: the parts that are kept far, flat shaded and coloured.
 pub fn far_mesh() -> Mesh {
     let (mut positions, mut normals, mut colours) = (Vec::new(), Vec::new(), Vec::new());
-    for part in parts().iter().filter(|part| part.far) {
+    for part in far_parts().iter().filter(|part| part.far) {
         let base = base(part.paint);
         for (tri, tone) in part.solid.tris.iter().zip(&part.solid.tones) {
             let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();

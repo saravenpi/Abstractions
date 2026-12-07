@@ -22,7 +22,7 @@ pub const NOZZLE_Z: f32 = 3.7;
 pub const EXIT: f32 = 0.3;
 
 /// Sides of a pod and of a bell.
-const SIDES: u32 = 10;
+pub(super) const SIDES: u32 = 18;
 
 /// Stations of a pod from its front, inside the tail cone, to its end: z and radius.
 const POD: [(f32, f32); 5] = [
@@ -49,18 +49,18 @@ pub struct Motor {
     pub face: Solid,
 }
 
-/// Returns the ring of a station of an engine at `at`: z and radius.
-fn station(at: Vec2, (z, radius): (f32, f32)) -> Section {
-    round(at.extend(z), radius, SIDES)
+/// Returns the ring of a station of an engine at `at`: z and radius with `sides` corners.
+fn station(at: Vec2, (z, radius): (f32, f32), sides: u32) -> Section {
+    round(at.extend(z), radius, sides)
 }
 
-/// Returns the motor on the axis `at`.
-pub fn motor(at: Vec2) -> Motor {
-    let sections: Vec<Section> = POD.iter().map(|&s| station(at, s)).collect();
-    let inner: Vec<Section> = BELL.iter().map(|&s| station(at, s)).collect();
+/// Returns the motor on the axis `at` with `sides` corners around each ring.
+pub(super) fn motor_at(at: Vec2, sides: u32) -> Motor {
+    let sections: Vec<Section> = POD.iter().map(|&s| station(at, s, sides)).collect();
+    let inner: Vec<Section> = BELL.iter().map(|&s| station(at, s, sides)).collect();
     let outer: Vec<Section> = BELL[1..]
         .iter()
-        .map(|&(z, r)| station(at, (z, r + WALL)))
+        .map(|&(z, r)| station(at, (z, r + WALL), sides))
         .collect();
     let (mut pod, mut bell, mut face) = (Solid::default(), Solid::default(), Solid::default());
     skin(&mut pod, &sections, false, |_, _| 0);
@@ -78,6 +78,11 @@ pub fn motor(at: Vec2) -> Motor {
     Motor { pod, bell, face }
 }
 
+/// Returns the motor on the axis `at`.
+pub fn motor(at: Vec2) -> Motor {
+    motor_at(at, SIDES)
+}
+
 /// Returns the radius of the pod `z` metres along the ship, between its stations.
 pub fn ring_radius(z: f32) -> f32 {
     let i = POD
@@ -91,10 +96,10 @@ pub fn ring_radius(z: f32) -> f32 {
 
 /// Returns the corner points of the pod on the axis `at`, for its collider.
 pub fn corners(at: Vec2) -> Vec<Vec3> {
-    POD.iter().flat_map(|&s| station(at, s)).collect()
+    POD.iter().flat_map(|&s| station(at, s, SIDES)).collect()
 }
 
 /// Returns the ring of the outside of the lip of the nozzle on the axis `at`.
 pub fn exit(at: Vec2) -> Section {
-    station(at, (NOZZLE_Z, EXIT + WALL))
+    station(at, (NOZZLE_Z, EXIT + WALL), SIDES)
 }

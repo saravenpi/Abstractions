@@ -26,7 +26,7 @@ use lamps::{Lamp, glow};
 
 use super::CloudCover;
 use crate::render::GameCamera;
-use crate::render::exposure::{Metered, lifted};
+use crate::render::exposure::Metered;
 use crate::render::palette::Palette;
 use crate::render::sky::linear;
 use crate::render::vantage::Vantage;
@@ -185,7 +185,7 @@ fn draw(
     let eye = observer.spin.inverse() * (observer.eye - observer.center);
     lattice(eye, &layer, &mut puffs);
     let gain = metered.gain();
-    let cloud = linear(lifted(palette.cloud, gain)).truncate();
+    let cloud = linear(palette.cloud).truncate();
     gather(&lights, vantage.camera, &mut lamps);
     let shade = |puff: &Puff, offset: Vec3| {
         tint(cloud, puff.height) + glow(&lamps, vantage.camera + offset, gain)

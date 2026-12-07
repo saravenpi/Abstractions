@@ -8,9 +8,9 @@ use bevy::prelude::*;
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Soup {
     /// Corner positions, three per triangle.
-    positions: Vec<[f32; 3]>,
+    pub(super) positions: Vec<[f32; 3]>,
     /// Corner normals, the same for the three corners of a triangle.
-    normals: Vec<[f32; 3]>,
+    pub(super) normals: Vec<[f32; 3]>,
     /// Linear corner colours.
     colors: Vec<[f32; 4]>,
 }
@@ -69,6 +69,8 @@ impl Soup {
         self.normals.iter_mut().for_each(flip);
         let (triangles, _) = self.positions.as_chunks_mut::<3>();
         triangles.iter_mut().for_each(|tri| tri.swap(1, 2));
+        let (normals, _) = self.normals.as_chunks_mut::<3>();
+        normals.iter_mut().for_each(|tri| tri.swap(1, 2));
         self
     }
 

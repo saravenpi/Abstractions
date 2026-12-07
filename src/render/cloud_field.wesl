@@ -6,7 +6,7 @@ const OCTAVE_SCALE: f32 = 2.03;
 const OCTAVE_SHIFT: vec3<f32> = vec3<f32>(17.1, 9.2, 4.7);
 const OCTAVES: i32 = 4;
 const LONE: vec2<f32> = vec2<f32>(0.3, 0.8);
-const NIGHT_SIDE: f32 = 0.04;
+const NIGHT_SIDE: f32 = 0.008;
 const SHARP: vec2<f32> = vec2<f32>(0.25, 0.5);
 const MEAN: f32 = 0.46875;
 const SPREAD: f32 = 0.1065;
@@ -60,6 +60,16 @@ fn spot_at(p: vec3<f32>, drift: vec4<f32>) -> Spot {
     return Spot(SKEW * turned(p, drift.x, drift.y), SKEW * turned(p, drift.z, drift.w));
 }
 
+fn macro_fbm(base: vec3<f32>) -> f32 {
+    let warp = vec3<f32>(
+        space_noise(base * 0.35 + vec3<f32>(5.2, 1.3, 8.7)),
+        space_noise(base * 0.35 + vec3<f32>(1.7, 9.2, 2.8)),
+        space_noise(base * 0.35 + vec3<f32>(8.3, 2.8, 4.1)),
+    ) - vec3<f32>(0.5);
+    let q = base * 0.55 + warp * 1.4;
+    return 0.65 * space_noise(q) + 0.35 * space_noise(q * 2.13 + OCTAVE_SHIFT);
+}
+
 fn fbm_part(spot: Spot, octaves: i32, read: i32, footprint: f32) -> f32 {
     var total = 0.5 * (space_noise(spot.base) - 0.5);
     var full = 0.25;
@@ -78,7 +88,9 @@ fn fbm_part(spot: Spot, octaves: i32, read: i32, footprint: f32) -> f32 {
         amplitude = amplitude * 0.5;
         scale = scale * OCTAVE_SCALE;
     }
-    return 0.5 - pow(0.5, f32(octaves + 1)) + total * sqrt(full / kept);
+    let detail = 0.5 - pow(0.5, f32(octaves + 1)) + total * sqrt(full / kept);
+    let broad = smoothstep(SHARP.x, SHARP.y * 1.4, footprint);
+    return mix(detail, macro_fbm(spot.base), broad);
 }
 
 fn fbm_seen(spot: Spot, octaves: i32, footprint: f32) -> f32 {
@@ -126,7 +138,9 @@ fn broad_cover(map: texture_cube<f32>, map_sampler: sampler, dir: vec3<f32>, tow
 
 fn puff(p: vec3<f32>, drift: vec4<f32>, sunward: vec3<f32>, facing: f32, cover: f32, footprint: f32, read: i32) -> Puff {
     let here = fbm_part(spot_at(p, drift), OCTAVES, read, footprint);
-    let dense = density(here + graze(cover, facing), cover);
+    let start = threshold(cover);
+    let soft = EDGE + smoothstep(0.15, 0.75, footprint) * 0.22;
+    let dense = smoothstep(start, start + soft, here + graze(cover, facing));
     var relief = RELIEF_TOP;
     if (read >= OCTAVES) {
         let toward_light = fbm_seen(spot_at(p + sunward * 0.3, drift), 2, footprint);

@@ -40,7 +40,7 @@ fn window((width, height, factor): (u32, u32, f32)) -> Window {
 fn projected(projection: &PerspectiveProjection, window: &Window, ui: f32, point: Vec3) -> Vec2 {
     let clip = projection.get_clip_from_view() * point.extend(1.0);
     let ndc = clip.truncate().truncate() / clip.w;
-    let cover = Fit::of(window.physical_size()).cover();
+    let cover = Fit::of(window.physical_size(), 1.0).cover();
     let physical = cover.min + Vec2::new(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * cover.size();
     physical / (window.scale_factor() * ui)
 }
@@ -64,7 +64,7 @@ impl Rig {
             Vec2::new(window.width(), window.height()),
             InterfaceSize::Normal,
         );
-        let fit = Fit::of(window.physical_size());
+        let fit = Fit::of(window.physical_size(), 1.0);
         let aspect_ratio = fit.size.x as f32 / fit.size.y as f32;
         let projection = PerspectiveProjection {
             fov,

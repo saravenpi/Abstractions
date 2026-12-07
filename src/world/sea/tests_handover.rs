@@ -11,7 +11,7 @@ use crate::world::sea::tune::BED;
 use crate::world::sea::uniform::WaterUniform;
 
 /// Light of the night on the water, `OFFING_NIGHT` in `offing.wesl`.
-const NIGHT: Vec3 = Vec3::new(0.07, 0.10, 0.22);
+const NIGHT: Vec3 = Vec3::new(0.005, 0.008, 0.018);
 
 /// Reflectance of water seen straight down, `OFFING_F0` in `offing.wesl` and `WATER_F0` in `water.wesl`.
 const F0: f32 = 0.02;

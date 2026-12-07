@@ -1,61 +1,80 @@
-//! Tests of the lighting presets: each one maps to its documented options, the lights stay, and
-//! a file written before the options existed still loads.
+//! Tests of the global quality presets: each one maps to its documented options, the lights
+//! stay, display preferences are preserved, and a file written before the options existed still loads.
 
-use super::{Graphics, Lighting, Quality, Settings, ShadowDetail, ShadowReach};
+use super::{
+    AntiAliasing, Graphics, GrassDensity, Lighting, Quality, RenderScale, Settings, ShadowDetail,
+    ShadowReach,
+};
 
 /// Returns the graphics options of preset `quality` on top of the defaults.
 fn preset(quality: Quality) -> Graphics {
     Graphics::default().with_quality(quality)
 }
 
-/// Low drops the shadows, the occlusion, the bloom, the cloud shadows, the exposure and the glint.
+/// Low drops the shadows, the occlusion, the bloom, the clouds, the exposure, the AA and scales
+/// down to 50%.
 #[test]
 fn low_drops_every_costly_effect() {
     let low = preset(Quality::Low);
-    assert!(!low.shadows && !low.ambient_occlusion && !low.bloom);
+    assert_eq!(low.render_scale, RenderScale::Half);
+    assert_eq!(low.anti_aliasing, AntiAliasing::Off);
+    assert_eq!((low.render_distance, low.grass), (3, GrassDensity::Low));
+    assert!(!low.shadows && !low.ambient_occlusion && !low.bloom && !low.clouds);
     assert!(!low.lighting.cloud_shade && !low.lighting.auto_exposure);
-    assert!(!low.lighting.local_shadows && !low.lighting.water_glint);
+    assert!(
+        !low.lighting.white_balance && !low.lighting.local_shadows && !low.lighting.water_glint
+    );
     assert_eq!(low.lighting.shadow_detail, ShadowDetail::Low);
     assert_eq!(low.lighting.shadow_reach, ShadowReach::Near);
 }
 
-/// Medium has shadows, bloom and exposure, and no occlusion, no cloud shadows, no lamp shadows.
+/// Medium uses FXAA, 75% scale, medium grass, and cheap effects; no occlusion or lamp shadows.
 #[test]
 fn medium_keeps_the_cheap_effects() {
     let medium = preset(Quality::Medium);
-    assert!(medium.shadows && medium.bloom && medium.lighting.auto_exposure);
+    assert_eq!(medium.render_scale, RenderScale::ThreeQuarter);
+    assert_eq!(medium.anti_aliasing, AntiAliasing::Fxaa);
+    assert_eq!(
+        (medium.render_distance, medium.grass),
+        (4, GrassDensity::Medium)
+    );
+    assert!(medium.shadows && medium.bloom && medium.clouds && medium.lighting.auto_exposure);
     assert!(!medium.ambient_occlusion && !medium.lighting.cloud_shade);
     assert!(!medium.lighting.local_shadows);
     assert_eq!(medium.lighting.shadow_detail, ShadowDetail::Low);
 }
 
-/// High is the default, and Ultra adds the far shadows and the lamp shadows.
+/// High is the default, and Ultra adds 4K shadows, far reach, cloud shade, lamp shadows and view.
 #[test]
 fn high_is_the_default_and_ultra_adds_reach() {
     assert_eq!(Graphics::default().quality(), Quality::High);
     assert_eq!(Lighting::default(), preset(Quality::High).lighting);
     let ultra = preset(Quality::Ultra);
+    assert_eq!(ultra.render_distance, 16);
+    assert_eq!(ultra.lighting.shadow_detail, ShadowDetail::Ultra);
     assert_eq!(ultra.lighting.shadow_reach, ShadowReach::Far);
-    assert!(ultra.lighting.local_shadows && ultra.ambient_occlusion);
+    assert!(ultra.lighting.local_shadows && ultra.ambient_occlusion && ultra.lighting.cloud_shade);
     assert_eq!(ultra.lighting.shadow_reach.cascades(), 4);
     assert_eq!(preset(Quality::High).lighting.shadow_reach.cascades(), 3);
     assert_eq!(ShadowDetail::Low.map_size(), 1024);
     assert_eq!(ShadowDetail::High.map_size(), 2048);
+    assert_eq!(ShadowDetail::Ultra.map_size(), 4096);
     let reach = [ShadowReach::Near, ShadowReach::Normal, ShadowReach::Far];
     assert_eq!(reach.map(ShadowReach::metres), [55.0, 110.0, 220.0]);
 }
 
-/// A preset keeps what is not lighting, and each one reads back as itself.
+/// A preset keeps display preferences (`vsync`, `fullscreen`, `fov`, `show_fps`) and reads back
+/// as itself.
 #[test]
 fn presets_keep_the_rest_and_read_back() {
     let mut own = Graphics::default();
-    (own.render_distance, own.fov, own.vsync, own.clouds) = (16, 100, false, false);
+    (own.fov, own.vsync, own.fullscreen, own.show_fps) = (100, false, true, true);
     for quality in Quality::PRESETS {
         let set = own.with_quality(quality);
         assert_eq!(set.quality(), quality);
         assert_eq!(
-            (set.render_distance, set.fov, set.vsync, set.clouds),
-            (16, 100, false, false)
+            (set.fov, set.vsync, set.fullscreen, set.show_fps),
+            (100, false, true, true)
         );
     }
 }

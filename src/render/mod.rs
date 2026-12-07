@@ -37,7 +37,6 @@ mod nearby;
 mod observer;
 mod outline;
 mod palette;
-mod pixelate;
 mod prepass;
 pub mod ranges;
 mod scatter;
@@ -66,8 +65,6 @@ mod tests_air;
 mod tests_bloom;
 #[cfg(test)]
 mod tests_climb;
-#[cfg(test)]
-mod tests_dither;
 #[cfg(test)]
 mod tests_eclipse;
 #[cfg(test)]
@@ -141,7 +138,6 @@ pub use murk::{Murk, Swell, Waterline, murk};
 pub use observer::Observer;
 pub use outline::{Outlined, Silhouette};
 pub use palette::Palette;
-pub use pixelate::Pixelate;
 pub use prepass::own_shading;
 pub use seasons::{SeasonLight, SeasonLit, SeasonUniform};
 pub use shelter::Shelter;
@@ -231,7 +227,6 @@ pub(super) fn plugin(app: &mut App) {
         .add_plugins((
             fresh::plugin,
             compiling::plugin,
-            pixelate::plugin,
             outline::plugin,
             murk::pass,
             lowres::plugin,

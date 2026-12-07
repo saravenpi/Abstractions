@@ -64,12 +64,20 @@ pub fn shield() -> Solid {
 /// of the flank there.
 fn flank(z: f32, across: f32) -> (Vec3, Vec3) {
     let at = station(z);
-    let (edge, chine) = (rim(at, if across > 0.0 { 3 } else { 5 }), rim(at, 4));
-    let normal = (edge - chine).cross(Vec3::Z).normalize();
-    (
-        chine.lerp(edge, across.abs()),
-        normal * normal.x.signum() * -1.0,
-    )
+    let (mid, edge) = if across > 0.0 {
+        (rim(at, 7), rim(at, 6))
+    } else {
+        (rim(at, 9), rim(at, 10))
+    };
+    let chine = rim(at, 8);
+    let t = across.abs();
+    let (a, b, s) = if t <= 0.5 {
+        (chine, mid, t * 2.0)
+    } else {
+        (mid, edge, t * 2.0 - 1.0)
+    };
+    let normal = (b - a).cross(Vec3::Z).normalize();
+    (a.lerp(b, s), normal * normal.x.signum() * -1.0)
 }
 
 /// Adds one layer over the part of the flank `from..to` across and `front..back` along z: a box

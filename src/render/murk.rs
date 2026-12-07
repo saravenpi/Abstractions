@@ -16,7 +16,9 @@ pub(super) use pass::plugin as pass;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+use super::celestial::smoothstep;
 use super::fog::UNDERWATER;
+use super::palette::Palette;
 use super::vantage::{LocalSystem, Vantage};
 use crate::universe::PlanetRecord;
 use crate::world::Globe;
@@ -24,6 +26,12 @@ use crate::world::Globe;
 /// Depth in metres below sea level past which the whole lens is under the water, below the
 /// lowest trough of the waves: from there down the sky is the colour of the liquid.
 const DEEP: f32 = 0.5;
+
+/// Depth in metres below sea level over which shallow water transitions into deep murk.
+const DEEP_BAND: f32 = 1.5;
+
+/// Dark abyss sRGB tint of unlit water at midnight.
+pub const ABYSS: Vec3 = Vec3::new(0.01, 0.035, 0.06);
 
 /// Brightness of the fog inside a glowing liquid against the glow of its class: the eye is in
 /// the light, not looking at its surface, so it blooms without blanking the view.
@@ -57,6 +65,28 @@ pub fn under(local: &LocalSystem, vantage: &Vantage) -> Option<Vec3> {
     let rank = u8::try_from(vantage.body).ok();
     let planet = rank.and_then(|rank| local.0.as_ref()?.body(rank, vantage.moon));
     murk(planet.map_or(&PlanetRecord::TEMPERATE, |planet| &planet.record))
+}
+
+/// Returns the smooth transition factor from 0 at the water surface to 1 at [`DEEP_BAND`] metres below it.
+pub fn deep_share(altitude: f32) -> f32 {
+    smoothstep(0.0, DEEP_BAND, -altitude)
+}
+
+/// Returns the underwater light scale in 0..1 from the sun, moon and ambient brightness of `palette`.
+pub fn light_scale(palette: &Palette) -> f32 {
+    let ref_lux = Palette::SPACE_LUX + std::f32::consts::PI * Palette::DAY_AMBIENT;
+    let lux = palette.sun_lux
+        + std::f32::consts::PI * palette.ambient_brightness
+        + 2.0 * palette.moon_lux;
+    (lux / ref_lux).clamp(0.0, 1.0).powf(0.45)
+}
+
+/// Returns the sRGB liquid colour `base` lit by `palette`, keeping glowing liquids unchanged.
+pub fn lit(base: Vec3, palette: &Palette, glowing: bool) -> Vec3 {
+    if glowing {
+        return base;
+    }
+    ABYSS.lerp(base, light_scale(palette))
 }
 
 /// Returns the height of a point `altitude` metres above the sea level of `globe`, along the

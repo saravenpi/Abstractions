@@ -12,7 +12,7 @@ use super::tail::{ENGINES, ring_radius};
 use crate::ship::solid::Solid;
 
 /// Sides of a lift nozzle.
-const SIDES: u32 = 10;
+const SIDES: u32 = 18;
 
 /// Radius in metres of the lift nozzles: the boss, and the exit of the nozzle inside it. Four of
 /// them give the 264 kN of `LIFT_THRUST`, 66 kN each. At a chamber pressure of 7 MPa and a
@@ -49,8 +49,8 @@ pub struct Port {
 /// A jet pushes the other way from its exhaust, so the nose is pitched up by the port under it.
 pub fn ports() -> [Port; 14] {
     let nose = station(-3.1);
-    let [right, top] = [rim(nose, 0), rim(nose, 2)];
-    let [left, bottom] = [rim(nose, 4), rim(nose, 6)];
+    let [right, top] = [rim(nose, 0), rim(nose, 4)];
+    let [left, bottom] = [rim(nose, 8), rim(nose, 12)];
     let port = |at: Vec3, out: Vec3, axis: usize, sign: f32| Port {
         at,
         out,

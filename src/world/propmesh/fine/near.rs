@@ -26,18 +26,25 @@ pub struct Near {
 }
 
 /// Appends the plain facets of prop `p` to `wood`, scaled by it, its base at `origin` and its axes turned
-/// by `rot`: every corner keeps its flat normal and takes the colour its lookup coordinate names.
+/// by `rot`: every corner keeps its flat normal, takes the colour its lookup coordinate names, and keeps
+/// its stone mark and pattern coordinate when `p` is a stone.
 fn plain(wood: &mut Sheet, p: &Placement, (origin, rot): (Vec3, Quat)) {
     let held = grown::soup(p.variant);
     let soup: &Soup = held
         .as_deref()
         .unwrap_or_else(|| base(p.plant as usize, usize::from(p.variant)));
     let first = wood.points.len() as u32;
-    let corners = soup.positions.iter().zip(&soup.normals).zip(&soup.uvs);
-    for ((at, normal), uv) in corners {
-        let at = origin + rot * (Vec3::from(*at) * p.scale);
-        let frame = [rot * Vec3::from(*normal), Vec3::X, Vec3::Z];
-        wood.corner(at, frame, centre(Leaf::Plain), colormap::colour(*uv));
+    for i in 0..soup.positions.len() {
+        let at = origin + rot * (Vec3::from(soup.positions[i]) * p.scale);
+        let frame = [rot * Vec3::from(soup.normals[i]), Vec3::X, Vec3::Z];
+        wood.corner(
+            at,
+            frame,
+            centre(Leaf::Plain),
+            colormap::colour(soup.uvs[i]),
+        );
+        let stone_at = (Vec3::from(soup.at[i]) * p.scale + p.pos).to_array();
+        wood.mark(soup.stone[i], stone_at);
     }
     wood.corners.extend(first..wood.points.len() as u32);
 }

@@ -62,6 +62,9 @@ pub const NIGHT_AMBIENT_COLOR: Vec3 = Vec3::new(0.35, 0.45, 0.9);
 /// Cloud color at night, in sRGB.
 const NIGHT_CLOUD: Vec3 = Vec3::new(0.12, 0.14, 0.24);
 
+/// Ambient light color in deep space, in sRGB.
+pub const SPACE_AMBIENT_COLOR: Vec3 = Vec3::new(0.65, 0.72, 0.85);
+
 /// Share of white in the sky toward the horizon, where the long path through the air has
 /// scattered every colour.
 const HAZE: f32 = 0.6;
@@ -99,12 +102,8 @@ impl Palette {
     /// `render::sun::insolation`.
     pub const SPACE_LUX: f32 = 12_000.0;
 
-    /// Share of the ambient light left in space and under no air. By day it stands for the light the
-    /// sunlit ground sends back into the shadows: dark rock of albedo 0.12, as on the Moon, gives a face
-    /// turned to it 0.12 times 12,000 over 2 lux, 0.35 of the fill of the day sky, so 0.2 is no brighter
-    /// than the ground makes it. At night it leaves a fifth of the airglow and no stars, under the
-    /// starlight a world without air keeps: an airless night is black but for its lamps.
-    pub const SPACE_AMBIENT: f32 = 0.2;
+    /// Deep-space ambient fill in vacuum and under no air. Unit: cd/m2.
+    pub const SPACE_AMBIENT: f32 = 4.0;
 
     /// Returns the palette at the ground of the home planet under a star of linear colour `star`
     /// whose height above the horizon has the sine `height`.
@@ -164,16 +163,15 @@ impl Palette {
         }
     }
 
-    /// Returns this palette as seen from the camera: the sun stands where the star really is,
-    /// and with `air` going from 1 under a whole home sky to 0 in space or on a planet without
-    /// air, the sky turns black, the stars come out and the star shines in its own colour
-    /// `star`, undimmed unless the planet hides it. The direct light is as strong as the star is
-    /// at the camera, [`SunDir::lux`], against the Sun from one astronomical unit.
+    /// Returns this palette as seen from the camera in air `air` under star `star`.
     pub fn seen(mut self, sun: &SunDir, air: f32, star: Vec3) -> Self {
+        let air = air.clamp(0.0, 1.0);
         self.sun_dir = sun.dir;
         self.zenith *= air;
         self.horizon *= air;
-        self.ambient_brightness *= Self::SPACE_AMBIENT + (1.0 - Self::SPACE_AMBIENT) * air;
+        self.ambient = SPACE_AMBIENT_COLOR.lerp(self.ambient, air);
+        self.ambient_brightness =
+            Self::SPACE_AMBIENT + (self.ambient_brightness - Self::SPACE_AMBIENT) * air;
         self.sun_color = peak(star).lerp(self.sun_color, air);
         let open = sun.lux / Self::SPACE_LUX;
         self.sun_lux = (Self::SPACE_LUX * sun.lit * (1.0 - air) + self.sun_lux * air) * open;

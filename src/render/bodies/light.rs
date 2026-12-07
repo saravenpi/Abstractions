@@ -27,7 +27,7 @@ use crate::universe::{BodyId, PlanetSpec};
 /// Angular radii in radians between which a baked body goes from a dot in the mean colour of
 /// its surface to a disc that shows the surface and its clouds: from about one pixel of the
 /// game view to three, under which single triangles would flicker.
-pub const DETAIL: (f32, f32) = (0.004, 0.012);
+pub const DETAIL: (f32, f32) = (0.0015, 0.005);
 
 /// Returns how much of its baked surface a body shows when its radius covers `angle` radians.
 pub fn detail(angle: f32) -> f32 {

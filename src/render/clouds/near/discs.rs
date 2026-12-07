@@ -6,11 +6,14 @@ use bevy::prelude::*;
 
 use super::fill::{PUFFS, Puff, SPACING, opacity};
 
-/// Corners of the rim of a disc.
-const SIDES: usize = 6;
+/// Corners of each ring of a disc.
+const SIDES: usize = 16;
 
-/// Vertices of one disc: its middle, then its rim.
-const STRIDE: usize = SIDES + 1;
+/// Radial rings around the centre of a disc: inner feathering ring and outer edge.
+const RINGS: [(f32, f32); 2] = [(0.52, 0.55), (1.0, 0.0)];
+
+/// Vertices of one disc: its middle, then its two rings.
+const STRIDE: usize = 1 + RINGS.len() * SIDES;
 
 /// Radius of a disc in lattice steps, for a puff that is nearly empty and for a full one.
 const SIZE: (f32, f32) = (0.55, 0.95);
@@ -18,21 +21,33 @@ const SIZE: (f32, f32) = (0.55, 0.95);
 /// Strongest alpha of the middle of a disc.
 const OPACITY: f32 = 0.7;
 
+/// Returns the triangle indices for one disc starting at vertex `first`.
+fn disc_faces(first: u32) -> impl Iterator<Item = u32> {
+    let s = SIDES as u32;
+    let inner = 1;
+    let outer = 1 + s;
+    (0..s).flat_map(move |i| {
+        let j = (i + 1) % s;
+        [
+            first,
+            first + inner + i,
+            first + inner + j,
+            first + inner + i,
+            first + outer + i,
+            first + outer + j,
+            first + inner + i,
+            first + outer + j,
+            first + inner + j,
+        ]
+    })
+}
+
 /// Returns the empty mesh of the discs: every vertex at the origin, clear.
 pub fn mesh() -> Mesh {
     use bevy::asset::RenderAssetUsages;
     use bevy::mesh::{Indices, PrimitiveTopology};
     let count = PUFFS * STRIDE;
-    let faces = (0..PUFFS as u32).flat_map(|puff| {
-        let first = puff * STRIDE as u32;
-        (0..SIDES as u32).flat_map(move |side| {
-            [
-                first,
-                first + 1 + side,
-                first + 1 + (side + 1) % SIDES as u32,
-            ]
-        })
-    });
+    let faces = (0..PUFFS as u32).flat_map(|puff| disc_faces(puff * STRIDE as u32));
     Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
@@ -56,11 +71,14 @@ fn disc(
     let first = index * STRIDE;
     positions[first] = offset.to_array();
     colours[first] = colour.extend(alpha).to_array();
-    for side in 0..SIDES {
-        let angle = side as f32 / SIDES as f32 * std::f32::consts::TAU;
-        let rim = offset + (right * angle.cos() + up * angle.sin()) * size;
-        positions[first + 1 + side] = rim.to_array();
-        colours[first + 1 + side] = colour.extend(0.0).to_array();
+    for (ring, &(radius, weight)) in RINGS.iter().enumerate() {
+        let base = first + 1 + ring * SIDES;
+        for side in 0..SIDES {
+            let angle = side as f32 / SIDES as f32 * std::f32::consts::TAU;
+            let rim = offset + (right * angle.cos() + up * angle.sin()) * (size * radius);
+            positions[base + side] = rim.to_array();
+            colours[base + side] = colour.extend(alpha * weight).to_array();
+        }
     }
 }
 

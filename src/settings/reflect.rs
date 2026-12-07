@@ -34,7 +34,7 @@ impl Reflections {
     pub fn of(detail: ShadowDetail) -> Self {
         match detail {
             ShadowDetail::Low => Reflections::Off,
-            ShadowDetail::High => Reflections::Actors,
+            ShadowDetail::High | ShadowDetail::Ultra => Reflections::Actors,
         }
     }
 

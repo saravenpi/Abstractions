@@ -110,7 +110,10 @@ impl FogLook {
             FogFalloff::Linear { start, end } => (start, end),
             FogFalloff::Exponential { density } => (0.0, 3.0 / density.max(1e-4)),
             FogFalloff::ExponentialSquared { density } => (0.0, 1.8 / density.max(1e-4)),
-            _ => (120.0, 420.0),
+            FogFalloff::Atmospheric { extinction, .. } => {
+                let density = (extinction.x + extinction.y + extinction.z) / 3.0;
+                (0.0, 3.0 / density.max(1e-6))
+            }
         };
         Self {
             color: fog.color.to_linear().to_vec4(),

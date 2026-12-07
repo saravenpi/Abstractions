@@ -70,6 +70,21 @@ struct SkyInputs<'w> {
 }
 
 impl SkyInputs<'_> {
+    /// Returns the lit underwater colour when submerged in liquid, smoothed from 0 to -1.5 m.
+    fn murk(&self) -> Option<Vec3> {
+        let vantage = &*self.vantage;
+        let base = super::murk::under(&self.local, vantage).filter(|_| self.wet())?;
+        let glowing = base != super::fog::UNDERWATER;
+        let tinted = super::murk::lit(base, &self.palette, glowing);
+        Some(if glowing {
+            tinted
+        } else {
+            self.palette
+                .horizon
+                .lerp(tinted, super::murk::deep_share(vantage.altitude))
+        })
+    }
+
     /// Returns what the camera's place adds to the palette.
     ///
     /// The rim along the horizon shows once the sky above has thinned by height, as bright as
@@ -77,7 +92,7 @@ impl SkyInputs<'_> {
     fn look(&self) -> SkyLook {
         let vantage = &*self.vantage;
         let to_render = vantage.observer.to_render;
-        let leaving = smoothstep(1.0, 2.0, vantage.altitude / vantage.atmosphere.max(1.0));
+        let leaving = smoothstep(1.0, 1.8, vantage.altitude / vantage.atmosphere.max(1.0));
         let share = self.local.air_below(vantage).share();
         let rim = Palette::under(&self.sun, vantage, &self.local).0.horizon * RIM_GAIN;
         SkyLook {
@@ -90,7 +105,7 @@ impl SkyInputs<'_> {
             rim: rim * (share - vantage.air) * (1.0 - leaving),
             to_galaxy: Mat3::from_quat(to_render.inverse().as_quat()),
             mapped: self.light.map().is_some(),
-            murk: super::murk::under(&self.local, vantage).filter(|_| self.wet()),
+            murk: self.murk(),
             heading: self.lens.heading,
             beta: self.lens.beta,
         }

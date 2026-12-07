@@ -1,6 +1,6 @@
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::{view, fog};
-import package::render::cloud_field::{Puff, broad_cover, day_side, density, dither, fbm_seen, lone, puff, spot_at};
+import package::render::cloud_field::{Puff, broad_cover, day_side, density, fbm_seen, lone, puff, spot_at};
 
 struct Clouds {
     light: vec4<f32>,
@@ -66,11 +66,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let facing = dot(n, to_eye / max(dist, 0.001));
     let footprint = max(length(dpdx(spot)), length(dpdy(spot)));
     let cloud = puff(spot, clouds.drift, to_fixed * light, facing, cover, footprint, i32(clouds.slice.y));
-    let through = exp(-clouds.fade.xyz * dist);
-    let body = cloud.density * lone(cloud, cover) - 0.5 * clouds.slice.x;
-    let edge = clamp(0.5 + (body - 0.5) / max(fwidth(body) * EDGE_PIXELS, 0.0001), 0.0, 1.0);
-    let alpha = max(edge, whiteout);
-    if (alpha <= dither(in.position.xy)) {
+    let through = exp(-clouds.fade.xyz * dist * air);
+    let body = saturate(cloud.density * lone(cloud, cover) - 0.5 * clouds.slice.x);
+    let alpha = saturate(max(body, whiteout));
+    if (alpha <= 0.004) {
         discard;
     }
 
@@ -85,5 +84,5 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let veil = whiteout * mix(0.55, 1.0, near);
         col = mix(col, clouds.color.rgb * mix(0.8, 1.04, near), veil);
     }
-    return vec4<f32>(col, 1.0);
+    return vec4<f32>(col, alpha);
 }

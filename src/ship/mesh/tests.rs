@@ -88,24 +88,22 @@ fn skins_have_their_materials() {
     for skin in Skin::ALL {
         let made = material(skin);
         assert_eq!(made.unlit, skin == Skin::Glow);
-        assert_eq!(
-            made.alpha_mode == AlphaMode::Premultiplied,
-            skin == Skin::Glass
-        );
+        assert_eq!(made.alpha_mode == AlphaMode::Blend, skin == Skin::Glass);
     }
 }
 
-/// The glass adds only a faint reflection over the view: no colour of its own lit over what lies behind it,
-/// no cover that dims it, no light of its own, and a smooth face whose sun glint stays a small spot.
+/// The glass is deep smoked obsidian clearcoat from outside while culling backfaces so the pilot
+/// inside sees out cleanly without tint or glare.
 #[test]
 fn the_glass_leaves_the_view_as_it_is() {
     let glass = material(Skin::Glass);
-    assert_eq!(glass.alpha_mode, AlphaMode::Premultiplied);
-    assert_eq!(glass.base_color.to_linear(), LinearRgba::NONE);
+    assert_eq!(glass.alpha_mode, AlphaMode::Blend);
+    assert_eq!(glass.base_color, Color::srgba(0.006, 0.010, 0.018, 0.94));
     assert_eq!(glass.emissive, LinearRgba::BLACK);
     assert!(glass.base_color_texture.is_none() && !glass.unlit);
-    assert!(glass.reflectance <= 0.2 && glass.perceptual_roughness <= 0.2);
-    assert_eq!(glass.specular_transmission, 0.0);
+    assert!(glass.metallic >= 0.3 && glass.perceptual_roughness <= 0.1);
+    assert_eq!(glass.clearcoat, 1.0);
+    assert!(!glass.double_sided);
 }
 
 /// The hull skin is painted in tones and the far mesh in colours, through vertex colours.

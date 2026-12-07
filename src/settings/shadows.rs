@@ -6,9 +6,13 @@ use serde::{Deserialize, Serialize};
 /// How fine the shadow maps are.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ShadowDetail {
+    /// Coarse 1024-texel shadow maps and 2x2 hardware filtering.
     Low,
+    /// Standard 2048-texel shadow maps and Gaussian filtering.
     #[default]
     High,
+    /// Sharp 4096-texel shadow maps and Gaussian filtering.
+    Ultra,
 }
 
 impl ShadowDetail {
@@ -17,6 +21,7 @@ impl ShadowDetail {
         match self {
             ShadowDetail::Low => 1024,
             ShadowDetail::High => 2048,
+            ShadowDetail::Ultra => 4096,
         }
     }
 
@@ -25,6 +30,7 @@ impl ShadowDetail {
         match self {
             ShadowDetail::Low => "Low",
             ShadowDetail::High => "High",
+            ShadowDetail::Ultra => "Ultra",
         }
     }
 }
@@ -63,11 +69,11 @@ impl ShadowReach {
     /// Returns the number of shadow cascades for this reach at shadow `detail`. Low detail drops
     /// one cascade to cut shadow pass cost, but never under two (2 on Near, 2 on Normal, 3 on Far):
     /// one cascade would stretch one coarse map over the whole reach, and the robot would cast a
-    /// blob that floats off its feet. High keeps [`Self::cascades`].
+    /// blob that floats off its feet. High and Ultra keep [`Self::cascades`].
     pub fn cascades_for(self, detail: ShadowDetail) -> usize {
         match detail {
             ShadowDetail::Low => (self.cascades() - 1).max(2),
-            ShadowDetail::High => self.cascades(),
+            ShadowDetail::High | ShadowDetail::Ultra => self.cascades(),
         }
     }
 

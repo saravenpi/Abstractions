@@ -7,10 +7,10 @@ mod progress;
 
 use super::moons::Standoff;
 use super::warp::Tier;
-use crate::computer::{Target, target_position};
+use crate::computer::Target;
 use crate::render::Sequence;
-use crate::space::UniPos;
-use crate::universe::{BodyId, StarId, Universe};
+use crate::space::Frame;
+use crate::universe::{BodyId, StarId};
 pub(super) use progress::Progress;
 #[cfg(test)]
 pub(super) use progress::SPOOLS;
@@ -54,24 +54,6 @@ pub(super) struct Goal {
     pub(super) beyond: Option<Standoff>,
 }
 
-impl Goal {
-    /// Returns the metres from a ship at `here` to where the route ends at `time` seconds, the
-    /// centre of the destination or the point beside a moon, and whether the ship has arrived.
-    pub(super) fn reached(
-        &self,
-        universe: &Universe,
-        here: UniPos,
-        time: f64,
-    ) -> Option<(DVec3, bool)> {
-        let Some(beyond) = &self.beyond else {
-            let to = target_position(universe, self.target, time)? - here;
-            return Some((to, to.length() <= self.arrival));
-        };
-        let pos = here - universe.star_position(beyond.moon.id.star)?;
-        Some((beyond.point(time) - pos, beyond.reached(pos, time)))
-    }
-}
-
 /// Seconds a ship holds its heading after its drive was stopped for a new course: the time the
 /// drop-out takes on screen.
 pub(super) const SETTLE: f64 = Sequence::DROP as f64;
@@ -113,6 +95,8 @@ pub struct Autopilot {
     pub(super) lost: bool,
     /// Seconds the route has read as lost.
     pub(super) lost_for: f32,
+    /// Detour waypoint and the frame it was computed in, kept while the detour leg runs.
+    pub way: Option<(Frame, DVec3)>,
 }
 
 impl Autopilot {
@@ -132,6 +116,7 @@ impl Autopilot {
         },
         lost: false,
         lost_for: 0.0,
+        way: None,
     };
 
     /// Starts a route to `target`: a planet, a moon, a star or a galaxy. The route already
@@ -195,5 +180,10 @@ impl Autopilot {
     /// Returns true while the route is a long jump, in a faster tier and blind to the stars.
     pub fn jump(&self) -> bool {
         self.tier.blind()
+    }
+
+    /// Returns the detour waypoint when it belongs to `frame`.
+    pub fn way_in(&self, frame: Frame) -> Option<DVec3> {
+        self.way.and_then(|(at, pos)| (at == frame).then_some(pos))
     }
 }

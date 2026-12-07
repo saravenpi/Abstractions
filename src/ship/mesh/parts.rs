@@ -9,9 +9,9 @@ use super::dome;
 use super::lames::lames;
 use super::outside::{AERIAL, lamps, left_side, rung, shield, studs};
 use super::ports::{nozzles, sockets};
-use super::shell;
+use super::shell::{hull, hull_with};
 use super::struts::{MAIN, NOSE, pod};
-use super::tail::{ENGINES, Motor, motor};
+use super::tail::{ENGINES, Motor, motor, motor_at};
 use super::wing::wing;
 use crate::ship::solid::Solid;
 
@@ -65,8 +65,8 @@ fn part(_group: &'static str, paint: Paint, far: bool, solid: Solid) -> Part {
 /// Returns the hull and what is fixed to its skin: the glass, the spine, the heat shield, the
 /// fin with its stripe, the aerial, the fittings of the left flank, the studs and the sockets of
 /// the jets under the belly and in the skin.
-fn hull() -> Vec<Part> {
-    let [body, nose] = shell::hull();
+fn hull_parts(far: bool) -> Vec<Part> {
+    let [body, nose] = if far { hull_with(2) } else { hull() };
     vec![
         part("body", Paint::Hull, true, body),
         part("nose", Paint::Hull, true, nose),
@@ -104,10 +104,10 @@ fn wings() -> Vec<Part> {
 
 /// Returns the two engines, each with its pod, its bell and the glowing face of its chamber, and
 /// the lights.
-fn engines() -> Vec<Part> {
+fn engines(far: bool) -> Vec<Part> {
     let mut all = Vec::new();
     for at in ENGINES {
-        let Motor { pod, bell, face } = motor(at);
+        let Motor { pod, bell, face } = if far { motor_at(at, 10) } else { motor(at) };
         all.push(part("engine", Paint::Hull, true, pod));
         all.push(part("engine", Paint::Dark, true, bell));
         all.push(part("engine", Paint::Glow, false, face));
@@ -135,7 +135,12 @@ fn plates() -> Vec<Part> {
     ]
 }
 
+/// Returns every fixed part of the ship at the far LOD density.
+pub(super) fn far_parts() -> Vec<Part> {
+    [hull_parts(true), wings(), engines(true)].concat()
+}
+
 /// Returns every fixed part of the ship.
 pub fn parts() -> Vec<Part> {
-    [hull(), wings(), engines(), plates()].concat()
+    [hull_parts(false), wings(), engines(false), plates()].concat()
 }

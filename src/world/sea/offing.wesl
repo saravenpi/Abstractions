@@ -5,7 +5,7 @@
 // is wet and darker. `absorb.rs` and `offing.rs` hold the same formulas on the CPU and write the numbers.
 
 import bevy_pbr::render::mesh_view_bindings::view;
-import package::render::daylight::{Place, altitude_at, height_at, sky_gain};
+import package::render::daylight::{Place, air, altitude_at, height_at, light_at, sky_gain};
 
 struct Offing {
     // Linear sky colour straight up.
@@ -26,7 +26,7 @@ struct Offing {
 const OFFING_AT: i32 = 15;
 const OFFING_F0: f32 = 0.02;
 const OFFING_DAY_EDGE: vec2<f32> = vec2<f32>(-0.1, 0.3);
-const OFFING_NIGHT: vec3<f32> = vec3<f32>(0.07, 0.10, 0.22);
+const OFFING_NIGHT: vec3<f32> = vec3<f32>(0.005, 0.008, 0.018);
 const OFFING_SUN_TINT: f32 = 0.4;
 const OFFING_KEY_REACH: vec2<f32> = vec2<f32>(0.00024414062, 0.0078125);
 const OFFING_SUNK: f32 = -0.5;
@@ -88,10 +88,10 @@ fn offing_day(offing: Offing, place: Place, world: vec3<f32>) -> vec2<f32> {
         return vec2<f32>(offing.sun.w, 1.0);
     }
     let here = height_at(place, world).x;
-    let eye = height_at(place, view.world_position).x;
-    let moved = smoothstep(OFFING_DAY_EDGE.x, OFFING_DAY_EDGE.y, here)
-        - smoothstep(OFFING_DAY_EDGE.x, OFFING_DAY_EDGE.y, eye);
-    return vec2<f32>(saturate(offing.sun.w + moved), sky_gain(place, world, view.world_position));
+    return vec2<f32>(
+        smoothstep(OFFING_DAY_EDGE.x, OFFING_DAY_EDGE.y, here),
+        sky_gain(place, world, view.world_position),
+    );
 }
 
 // Metres the light crosses in water `depth` metres deep seen at the cosine `ndv` from the vertical: down
@@ -118,21 +118,25 @@ fn offing_edge(depth: f32, width: f32) -> f32 {
     return smoothstep(0.0, max(OFFING_EDGE, width), depth);
 }
 
-// Water `depth` metres deep over a lit bed of colour `bed`, seen along `v` at a place whose up is `up`.
 fn sea_over(offing: Offing, place: Place, world: vec3<f32>, up: vec3<f32>, v: vec3<f32>, bed: vec3<f32>, depth: f32) -> vec3<f32> {
     let time = offing_day(offing, place, world);
     let ndv = saturate(dot(up, v));
     let path = offing_path(depth, ndv);
     let through = offing_through(offing, path);
     let body = bed * through + offing_scatter(offing, path) * offing_light(offing, time.x) * (1.0 - through);
-    return mix(body, offing_sky(offing, ndv) * time.y, offing_fresnel(offing, ndv));
+    let eye_air = select(1.0, air(place.eye.w, place.air.x) * place.colour.w, place.air.z > 0.0);
+    let space_sky = light_at(place, height_at(place, world).x, 0.0).sky * view.exposure;
+    let sky = mix(space_sky, offing_sky(offing, ndv) * time.y, eye_air);
+    return mix(body, sky, offing_fresnel(offing, ndv));
 }
 
 fn open_sea(offing: Offing, place: Place, world: vec3<f32>, up: vec3<f32>, v: vec3<f32>) -> vec3<f32> {
     let time = offing_day(offing, place, world);
     let ndv = saturate(dot(up, v));
     let body = offing.deep.rgb * offing_light(offing, time.x);
-    let sky = offing_sky(offing, ndv) * time.y;
+    let eye_air = select(1.0, air(place.eye.w, place.air.x) * place.colour.w, place.air.z > 0.0);
+    let space_sky = light_at(place, height_at(place, world).x, 0.0).sky * view.exposure;
+    let sky = mix(space_sky, offing_sky(offing, ndv) * time.y, eye_air);
     return mix(body, sky, offing_fresnel(offing, ndv));
 }
 

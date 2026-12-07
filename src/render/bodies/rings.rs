@@ -84,6 +84,7 @@ pub fn annulus(inner: f32) -> Mesh {
     );
     mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
     mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 1.0, 0.0]; count]);
+    mesh.insert_attribute(Mesh::ATTRIBUTE_TANGENT, vec![[1.0, 0.0, 0.0, -1.0]; count]);
     mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
     mesh.insert_indices(Indices::U32(indices));
     mesh
@@ -95,12 +96,17 @@ impl Material for RingMaterial {
         "embedded://abstractions/render/rings.wesl".into()
     }
 
+    /// The rings blend smoothly with what lies behind them.
+    fn alpha_mode(&self) -> AlphaMode {
+        AlphaMode::Blend
+    }
+
     /// The rings stay out of the depth prepass, like the bodies.
     fn enable_prepass() -> bool {
         false
     }
 
-    /// Draws both faces: the rings are seen from above and from below their plane.
+    /// Draws both faces without depth writes: the rings are seen from above and below their plane.
     fn specialize(
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
@@ -108,6 +114,9 @@ impl Material for RingMaterial {
         _key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
         descriptor.primitive.cull_mode = None;
+        if let Some(depth) = descriptor.depth_stencil.as_mut() {
+            depth.depth_write_enabled = Some(false);
+        }
         Ok(())
     }
 }

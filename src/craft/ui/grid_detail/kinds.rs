@@ -10,7 +10,7 @@ use super::super::tune::{FULL_HARDNESS, FULL_STIFFNESS, FULL_STRENGTH, FULL_TOUG
 use super::{BAR_LABEL, header};
 use crate::craft::build::{Place, WEAR_BITES};
 use crate::craft::gun::load::round_hint;
-use crate::craft::matter::{Material, Stuff};
+use crate::craft::matter::{Device, Material, Stuff};
 use crate::craft::pack::{Pack, SlotEntry, called};
 use crate::ui::units::fixed;
 use crate::ui::{Role, Tone, label, stat_in};
@@ -29,6 +29,8 @@ fn stack_hint(stuff: &Stuff) -> String {
         Stuff::Glowcap => {
             "Picked from giant cave fungi. Binds a joint when the robot mends".to_string()
         }
+        Stuff::Device(Device::Flashlight) => "Held, it lights where the robot looks".to_string(),
+        Stuff::Device(Device::Cell) => "Powers the flashlight".to_string(),
         Stuff::Tissue { .. } => "Organic binding and structural tool material".to_string(),
     }
 }

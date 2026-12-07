@@ -54,10 +54,17 @@ pub const DRY: f32 = 1.0;
 /// spread a change of size over about 2 m of wall on each side of a ring. A count of passes.
 pub const EASE: usize = 3;
 
+/// Share of the light the cave lights and the glowing life were tuned at that they give now. They were
+/// tuned through the exposure of the day, EV100 9.7; under rock the eye opens to its limit,
+/// [`crate::render::DARKEST_EV`], 4.7 stops further, so light 2 to the minus 4.7 as strong shows as
+/// bright as before. A cave keeps the look it was tuned at, pools of light at its growths and nothing
+/// blown out, and its life glows nearer the faint light of real bioluminescence. Unit: none.
+pub const ADAPTED: f32 = 0.0385;
+
 /// Lumens a light of a cave gives for each square metre of the half-width of the cave around it, squared:
-/// about 500 lux on its walls, a thirtieth of the day outside, which the camera, metered on the sky, still
-/// shows as a dim place and not as a black one. Unit: lumens per square metre.
-pub const LIGHT: f32 = 6000.0;
+/// about 20 lux on its walls, which the eye opened for the dark under rock shows as the dim place 500 lux
+/// made through the exposure of the day. Unit: lumens per square metre.
+pub const LIGHT: f32 = 6000.0 * ADAPTED;
 
 /// Rings of the main tunnel from one light to the next: about 15 m, three times the width of a tunnel.
 /// A count of rings.
@@ -98,6 +105,16 @@ pub const CARVE_SPAN: f32 = 5.0;
 /// Metres past the hole of a mouth that the cells it cuts reach: half the diagonal of a 2 m cell.
 pub const CUT_REACH: f32 = 1.5;
 
+/// Radius in metres of the fillet the ground of a mouth turns down into its hole on.
+pub const LIP_FILLET: f32 = 1.5;
+
+/// Rings of the lip of a mouth from just inside its rim to its throat. A count of rings.
+pub const LIP_RINGS: usize = 4;
+
+/// Metres past the cells a hole cuts over which the ground around a mouth turns from bare rock to
+/// the ground of the place.
+pub const LIP_BLEND: f32 = 1.5;
+
 /// Metres from a carve within which a mouth it could plug opens: the footprint of the carve, three
 /// brick columns either way, and the widest hole.
 pub const PLUG_SCAN: f32 = 40.0;
@@ -126,5 +143,14 @@ pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
 
 /// Luminance of the brightest face of glowing cave flora at full glow, scaled by the camera exposure like
 /// every lit thing, so a glowing cap is a bright patch that keeps its shading and never one flat colour.
-/// About 30 times what the cave light gives the rock around it. Unit: candela per square metre.
-pub const GLOW_NITS: f32 = 160.0;
+/// About 30 times what the cave light gives the rock around it, 6 cd/m2 seen by the eye opened for the
+/// dark as 160 were through the exposure of the day. Unit: candela per square metre.
+pub const GLOW_NITS: f32 = 160.0 * ADAPTED;
+
+/// The grain of the patterns of the living flora, see `caves/flesh.wesl`: speckles per metre on a cap,
+/// lamellae per turn under a cap, fibres per turn round a stem or a root, and the metres the tip of a
+/// strand of full swing moves in the draught. Units: per metre, per turn, per turn, metres per metre.
+pub const GRAIN: [f32; 4] = [9.0, 160.0, 40.0, 1.0];
+/// Share of its mass a mineral node keeps under which it is drawn broken, its crystals snapped to stumps.
+/// Unit: none.
+pub const BROKEN_LEFT: f32 = 0.5;

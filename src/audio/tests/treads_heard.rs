@@ -1,6 +1,7 @@
 //! Where the footsteps come from and what carries them: a step packs into one word, the steps
 //! of others come from where they are, late and quieter, in a vacuum only the listener's own
-//! step is heard, through the body, and the armour of the robot ticks on a hard landing.
+//! step is heard, through the body, the armour of the robot ticks on a hard landing, and the
+//! listener's own landing is heard in the middle.
 
 use super::RATE;
 use super::rig::{band, rms};
@@ -89,4 +90,24 @@ fn only_a_hard_landing_ticks() {
         band(&sound, 3900.0) / rms(&sound)
     };
     assert!(land(1.0) > 1.4 * land(0.3), "{} {}", land(1.0), land(0.3));
+}
+
+/// The listener's own landing and slide come down on both feet, so they are heard in the middle,
+/// while a stride of the right foot leans a little to the right.
+#[test]
+fn own_landings_are_centred() {
+    let energy =
+        |sound: &[[f32; 2]], side: usize| sound.iter().map(|f| f[side] * f[side]).sum::<f32>();
+    for contact in [Contact::Landing, Contact::Skid] {
+        let step = Step {
+            contact,
+            force: 0.8,
+            ..Step::on(StepSurface::Soil)
+        };
+        let sound = trod(step, 1);
+        let (l, r) = (energy(&sound, 0), energy(&sound, 1));
+        assert!((l - r).abs() <= 0.01 * l.max(r), "{contact:?}: {l} {r}");
+    }
+    let right = trod(Step::on(StepSurface::Soil), 1);
+    assert!(energy(&right, 1) > 1.01 * energy(&right, 0));
 }

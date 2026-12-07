@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::draft::Draft;
-use super::paint::DARK;
+use super::paint::CABLE;
 use super::tune::CENTRE;
 
 /// Half thickness of a cable in metres.
@@ -32,7 +32,7 @@ fn cable(draft: &mut Draft, from: Vec3, to: Vec3, shift: f32) {
     line.push(to + side * 0.5);
     draft.draw(|soup| {
         for pair in line.windows(2) {
-            soup.beam(pair[0], pair[1], HALF, DARK);
+            soup.beam(pair[0], pair[1], HALF, CABLE);
         }
     });
 }

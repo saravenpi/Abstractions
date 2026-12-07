@@ -44,6 +44,7 @@ pub(super) fn stack_signature(stuff: &Stuff) -> String {
             Stuff::Backpack(_) => "backpack".to_string(),
             Stuff::Fitting(_) => "ship fitting".to_string(),
             Stuff::Glowcap => "fungus".to_string(),
+            Stuff::Device(_) => "device".to_string(),
             Stuff::Mineral(_) => "stone".to_string(),
             Stuff::Tissue { .. } => unreachable!(),
         };

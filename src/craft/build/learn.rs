@@ -49,7 +49,8 @@ fn rank(need: &IngredientNeed) -> u8 {
             | Stuff::Bullet(_)
             | Stuff::Round(..)
             | Stuff::Backpack(_)
-            | Stuff::Fitting(_),
+            | Stuff::Fitting(_)
+            | Stuff::Device(_),
         ) => 1,
         IngredientNeed::ChosenMineral | IngredientNeed::AnyMineral { .. } => 2,
         IngredientNeed::Exact(Stuff::Mineral(_)) => 3,

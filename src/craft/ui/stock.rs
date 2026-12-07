@@ -43,6 +43,7 @@ impl Group {
         match stuff {
             Stuff::Bullet(_) | Stuff::Round(..) | Stuff::Charge(_) => Group::Arms,
             Stuff::Backpack(_) => Group::Armour,
+            Stuff::Device(_) => Group::Tools,
             _ => Group::Materials,
         }
     }

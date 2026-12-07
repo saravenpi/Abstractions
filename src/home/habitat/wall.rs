@@ -5,8 +5,12 @@ use bevy::prelude::*;
 
 use super::SIZE;
 use crate::home::draft::Draft;
+use crate::home::paint::{Paint, TRIM};
 use crate::home::parts::PANE;
-use crate::home::soup::Rgb;
+
+/// Width of the bars of the frame of a window and how far they stand out of the outer face of the wall,
+/// and how far its sill stands out and how thick it is, in metres.
+const FRAME: (f32, f32, f32, f32) = (0.06, 0.04, 0.08, 0.05);
 
 /// A straight wall from the floor to the ceiling.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,7 +50,7 @@ impl Run {
     }
 
     /// Draws the piece of the wall over `span` and `rise` in `rgb`, when it has a size.
-    fn solid(&self, draft: &mut Draft, span: (f32, f32), rise: (f32, f32), rgb: Rgb) {
+    fn solid(&self, draft: &mut Draft, span: (f32, f32), rise: (f32, f32), rgb: Paint) {
         if span.1 - span.0 > 1e-3 && rise.1 - rise.0 > 1e-3 {
             let (lo, hi) = self.piece(span, rise);
             draft.draw(|soup| soup.slab(lo, hi, rgb));
@@ -65,8 +69,39 @@ impl Run {
         draft.glaze(lo, hi);
     }
 
+    /// Draws the frame of the window `gap` on the outer face of the wall, the one away from the middle of
+    /// the habitat: four bars around the opening and a sill under it.
+    fn frame(&self, draft: &mut Draft, gap: &Gap) {
+        let unit = self.across() / self.thick;
+        let outward = (self.start + self.across() * 0.5).dot(unit) > 0.0;
+        let face = |proud: f32| Run {
+            start: match outward {
+                true => self.start + self.across(),
+                false => self.start - unit * proud,
+            },
+            thick: proud,
+            ..*self
+        };
+        let (w, (s, r)) = (FRAME.0, (gap.span, gap.rise));
+        let bars = [
+            ((s.0 - w, s.0), (r.0 - w, r.1 + w)),
+            ((s.1, s.1 + w), (r.0 - w, r.1 + w)),
+            ((s.0, s.1), (r.0 - w, r.0)),
+            ((s.0, s.1), (r.1, r.1 + w)),
+        ];
+        let (skin, sill) = (face(FRAME.1), face(FRAME.2));
+        draft.draw(|soup| {
+            for (span, rise) in bars {
+                let (lo, hi) = skin.piece(span, rise);
+                soup.slab(lo, hi, TRIM);
+            }
+            let (lo, hi) = sill.piece((s.0 - w, s.1 + w), (r.0 - w - FRAME.3, r.0 - w));
+            soup.slab(lo, hi, TRIM);
+        });
+    }
+
     /// Draws the wall in `rgb` around its `gaps`, which are given in order along it and do not overlap.
-    pub fn build(&self, draft: &mut Draft, gaps: &[Gap], rgb: Rgb) {
+    pub fn build(&self, draft: &mut Draft, gaps: &[Gap], rgb: Paint) {
         let (mut from, top) = (0.0, SIZE.y);
         for gap in gaps {
             self.solid(draft, (from, gap.span.0), (0.0, top), rgb);
@@ -74,6 +109,7 @@ impl Run {
             self.solid(draft, gap.span, (gap.rise.1, top), rgb);
             if gap.glass {
                 self.pane(draft, gap);
+                self.frame(draft, gap);
             }
             from = gap.span.1;
         }

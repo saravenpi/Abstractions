@@ -12,6 +12,8 @@
 
 mod air;
 pub(super) mod ear;
+mod ground;
+mod head;
 pub(super) mod house;
 pub(super) mod iso;
 pub(super) mod listen;
@@ -20,11 +22,14 @@ mod rooms;
 mod shape;
 pub(super) mod spot;
 pub mod tune;
+mod way;
 
 #[cfg(test)]
 mod tests_air;
 #[cfg(test)]
 mod tests_cabin;
+#[cfg(test)]
+mod tests_cave;
 #[cfg(test)]
 mod tests_ear;
 #[cfg(test)]
@@ -35,10 +40,14 @@ mod tests_house;
 mod tests_room;
 #[cfg(test)]
 mod tests_spot;
+#[cfg(test)]
+mod tests_turn;
 
 pub use air::{Absorb, Air};
-pub use ear::{Ear, around};
-pub use listen::{Ground, Listener, hidden};
+pub use ear::Ear;
+pub use ground::{Ground, hidden};
+pub use head::Head;
+pub use listen::Listener;
 pub use room::Room;
 pub use rooms::{Place, Rooms};
 pub use spot::{Between, Origin, SPOT, Sound, Spot, spot};

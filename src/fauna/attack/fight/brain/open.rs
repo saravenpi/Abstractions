@@ -16,7 +16,7 @@ use super::Brain;
 use super::pick::{Situation, pick};
 use super::read::Read;
 use super::tune::{ROAR_FORCE, TIRED_SLOW};
-use super::vary::{odds, vary};
+use super::vary::{breath, odds, vary};
 use crate::audio::spatial::tune::CALL;
 use crate::audio::{AudioCue, Call, Origin, Sound};
 use crate::fauna::beast::Beast;
@@ -70,8 +70,9 @@ fn choose(
 }
 
 /// Returns `mv` begun by `beast` of `species` with `brain` at the robot at `foe` in its frame: held at
-/// its peak or a feint as drawn for it, slower when it is tired, and a run long enough to cover the
-/// distance at its top speed, [`RUN_SLACK`] times over, so one opened from far off reaches the robot.
+/// its peak or a feint as drawn for it, else a short breath at its peak, slower when it is tired,
+/// and a run long enough to cover the distance at its top speed, [`RUN_SLACK`] times over, so one
+/// opened from far off reaches the robot.
 fn begin(
     mv: Move,
     (beast, brain): (&Beast, &mut Brain),
@@ -83,12 +84,13 @@ fn begin(
     let world = (start.gravity, start.grit * slow);
     let wind = Attacking::of(mv, maker, world).wind;
     let chance = odds(&start.dial, (brain.early, brain.rage.angry()), brain.held);
-    let (hold, feint) = vary(
-        beast.lead.key(),
-        start.now,
-        (chance, start.dial.feint),
-        wind,
-    );
+    let key = beast.lead.key();
+    let (delay, feint) = vary(key, start.now, (chance, start.dial.feint), wind);
+    let hold = if delay > 0.0 {
+        delay
+    } else {
+        breath(key, start.now, wind)
+    };
     let mut begun = Attacking::varied(mv, maker, world, (hold, feint));
     begun.recover *= slow;
     if mv.dashes() && !feint {
@@ -96,7 +98,7 @@ fn begin(
         let run = RUN_SLACK * gap / species.history.speed.max(0.1);
         begun.active = begun.active.max(run);
     }
-    brain.used(mv, hold > 0.0);
+    brain.used(mv, delay > 0.0);
     begun
 }
 

@@ -78,8 +78,9 @@ pub(in crate::fauna) fn depenetrate_offset(
 }
 
 /// Returns true when a robot whose middle is `up` metres over the root of `body`, a capsule of
-/// `radius`, is level with it: the two overlap in height, and the robot does not fit cleanly beneath
-/// a tall torso underside.
+/// `radius`, is level with it: the two overlap in height, the robot does not fit cleanly beneath a
+/// tall torso underside, and its soles are not over the axis of the torso of a walker, where it
+/// stands on its back and rides it instead of pushing it away.
 fn level(body: &Body, radius: f32, up: f32) -> bool {
     let on_ground = grounded(body.locomotion);
     let (low, high) = if on_ground {
@@ -88,7 +89,8 @@ fn level(body: &Body, radius: f32, up: f32) -> bool {
         (-radius, radius)
     };
     let under = on_ground && body.length >= 4.5 && up + ROBOT_HALF < 0.55 * body.height;
-    up - ROBOT_HALF < high && low < up + ROBOT_HALF && !under
+    let atop = on_ground && up - ROBOT_HALF > body.height;
+    up - ROBOT_HALF < high && low < up + ROBOT_HALF && !under && !atop
 }
 
 /// Returns the local XZ push away from a standing robot at planet position `robot_planet` by

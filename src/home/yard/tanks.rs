@@ -5,13 +5,12 @@ use bevy::prelude::*;
 
 use super::plinth;
 use crate::home::draft::Draft;
-use crate::home::paint::{DARK, DECK, HAZARD, PANEL, TANK, TRIM};
-use crate::home::soup::Rgb;
+use crate::home::paint::{DARK, DECK, HAZARD, PANEL, Paint, TANK, TRIM};
 use crate::home::tune::Spot;
 
 /// Where each tank stands, east and south of the base centre, and the colour of its band: blue for
 /// water, yellow for fuel.
-const TANKS: [(Vec2, Rgb); 2] = [
+const TANKS: [(Vec2, Paint); 2] = [
     (Vec2::new(3.5, -19.5), PANEL),
     (Vec2::new(3.5, -22.5), HAZARD),
 ];
@@ -34,7 +33,7 @@ fn ladder(draft: &mut Draft) {
 }
 
 /// Adds one tank at `at` with a band of the colour `band`.
-fn tank(draft: &mut Draft, at: Vec2, band: Rgb) {
+fn tank(draft: &mut Draft, at: Vec2, band: Paint) {
     plinth(draft, Spot { at, yaw: 0.0 }, Vec2::splat(1.2), DECK);
     let (radius, height) = SIZE;
     draft.draw(|soup| {

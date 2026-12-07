@@ -4,11 +4,14 @@
 //! plan as a [`Cavern`], which the fauna read to people it.
 
 mod alcove;
+mod apron;
+mod band;
 mod branch;
 mod buf;
 mod build;
 mod details;
 mod entrance;
+mod flesh;
 mod floor;
 pub mod flora;
 mod fungi;
@@ -16,6 +19,7 @@ mod keep;
 pub mod kind;
 mod layout;
 mod lights;
+mod lip;
 mod look;
 mod mesh;
 mod minerals;
@@ -49,6 +53,8 @@ mod tests_kind;
 #[cfg(test)]
 mod tests_lights;
 #[cfg(test)]
+mod tests_lip;
+#[cfg(test)]
 mod tests_look;
 #[cfg(test)]
 mod tests_mouth;
@@ -63,6 +69,8 @@ mod tests_shape;
 #[cfg(test)]
 mod tests_shelter;
 #[cfg(test)]
+mod tests_slab;
+#[cfg(test)]
 mod tests_smooth;
 #[cfg(test)]
 mod tests_stones;
@@ -75,18 +83,23 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 use bevy::tasks::Task;
 
+#[cfg(test)]
+pub(crate) use build::build as build_cave;
 use build::{Built, speck};
 pub use fungi::CaveFungus;
 pub use keep::{keeps, plugs};
+pub use lip::{keeps_grass, rockiness};
 pub use minerals::CaveMineralNode;
 #[cfg(test)]
 pub(crate) use ore::Ores;
 pub use plan::{CAVE_CELL, CaveBiome, CaveId, CavePlan, CavePortal, SpineNode, caves_near};
-pub use shelter::{inside, keep_rim};
+pub use shelter::{inside, keep_rim, skirt_room};
 
 use crate::render::Warm;
 use crate::screens::Screen;
 use crate::universe::BodyId;
+use crate::world::ground::NodeMaterial;
+use crate::world::propmesh::{Plant, big_mesh};
 use crate::world::props::PropAssets;
 use crate::world::rocks::{Mineral, RockTaken};
 
@@ -124,7 +137,9 @@ pub struct ActiveCaves {
     /// Planet position of the player at the last scan, or nothing when a scan is due.
     scanned: Option<DVec3>,
     /// Material of the nodes of each mineral, made once.
-    nodes: HashMap<Mineral, Handle<StandardMaterial>>,
+    nodes: HashMap<Mineral, Handle<NodeMaterial>>,
+    /// Mesh of each shape of a node, by mineral, variant and whole, made once.
+    shapes: HashMap<(Mineral, usize, bool), Handle<Mesh>>,
 }
 
 /// Clears active cave tracking when returning to the title screen: the caves still building are
@@ -142,18 +157,24 @@ fn keep_ramp(mut images: ResMut<Assets<Image>>) {
 }
 
 /// Hands the cave materials, the ground material of the rock, mineral and flora, and the vertex layouts
-/// of the cave meshes to the pipeline warm-up, so the first cave the player looks into compiles nothing.
+/// of the cave meshes to the pipeline warm-up, so the first cave the player looks into compiles nothing;
+/// and the layout of a marked rock of the land, so the first chunk with one compiles nothing either.
 fn warm(
     mut warm: ResMut<Warm>,
     (mut active, assets): (ResMut<ActiveCaves>, Option<Res<PropAssets>>),
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    (mut materials, mut stones): (
+        ResMut<Assets<StandardMaterial>>,
+        ResMut<Assets<NodeMaterial>>,
+    ),
 ) {
-    let lit = props::node_material(&mut active, &mut materials, Mineral::Quartz);
+    let lit = props::node_material(&mut active, &mut stones, Mineral::Quartz);
     let glow = materials.add(props::glow_material(LinearRgba::WHITE));
-    let node = meshes.add(node::build_node_mesh(Mineral::Quartz, 0));
+    let node = props::node_shape(&mut active, &mut meshes, (Mineral::Quartz, 0, true));
     if let Some(assets) = assets {
         warm.add(meshes.add(speck()), assets.material.clone());
+        let rock = meshes.add(big_mesh(Plant::Quartz as usize, 0));
+        warm.add(rock, assets.material.clone());
     }
     warm.add(node.clone(), glow);
     warm.add(node, lit);
@@ -165,7 +186,8 @@ fn startup(app: &mut App) {
         .after(crate::world::chunks::setup_assets)
         .run_if(resource_exists::<Warm>)
         .run_if(resource_exists::<Assets<Mesh>>)
-        .run_if(resource_exists::<Assets<StandardMaterial>>);
+        .run_if(resource_exists::<Assets<StandardMaterial>>)
+        .run_if(resource_exists::<Assets<NodeMaterial>>);
     let ramp = keep_ramp.run_if(resource_exists::<Assets<Image>>);
     app.add_systems(Startup, (warmed, ramp));
 }
@@ -176,7 +198,7 @@ fn startup(app: &mut App) {
 pub fn plugin(app: &mut App) {
     startup(app);
     app.init_resource::<ActiveCaves>()
-        .add_plugins(shade::plugin)
+        .add_plugins((shade::plugin, flesh::plugin))
         .add_systems(OnEnter(Screen::Title), clear_caves)
         .add_systems(
             Update,
@@ -189,10 +211,13 @@ pub fn plugin(app: &mut App) {
                     .in_set(CaveStream)
                     .run_if(resource_exists::<Assets<Mesh>>)
                     .run_if(resource_exists::<Assets<StandardMaterial>>)
+                    .run_if(resource_exists::<Assets<NodeMaterial>>)
                     .run_if(in_state(Screen::Gameplay).or_else(in_state(Screen::Loading))),
                 (
                     lights::pulse_cave_lights,
-                    minerals::sync_taken_nodes.run_if(on_message::<RockTaken>),
+                    minerals::sync_taken_nodes
+                        .run_if(on_message::<RockTaken>)
+                        .run_if(resource_exists::<Assets<Mesh>>),
                     fungi::sync_picked_fungi.run_if(on_message::<RockTaken>),
                 )
                     .run_if(in_state(Screen::Gameplay)),

@@ -7,9 +7,9 @@
 //! Levels are peaks for a walk at home, against a full scale of 1, frequencies are in hertz and
 //! times in seconds.
 
-use super::tune::{HISS_Q, KNEE, WET_Q};
+use super::tune::{FORCE_REF, GROWTH, HISS_Q, KNEE, PUSH_MAX, SCRAPE, WADE, WET_Q};
 use crate::audio::cue::StepSurface;
-use crate::audio::step::Step;
+use crate::audio::step::{Contact, Step};
 
 /// The answer of one kind of ground.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -163,4 +163,22 @@ fn wading(stuff: Material, depth: f32) -> Material {
         ),
         ..stuff
     }
+}
+
+/// Returns the strike push and grain peak of `step` at random `level`.
+pub fn effort(step: &Step, level: f32) -> (f32, f32) {
+    if step.contact == Contact::Skid {
+        let skid = (step.force / SCRAPE.3).clamp(0.0, 1.0).sqrt() * level;
+        let body = ground(step).thud.2 / 0.137;
+        return (SCRAPE.2 * body * skid, SCRAPE.1 * skid);
+    }
+    let force = (step.force.max(0.0) / FORCE_REF).powf(GROWTH);
+    let wade = match step.surface {
+        StepSurface::Water => (step.depth / WADE.0).clamp(WADE.1, WADE.2),
+        _ => 1.0,
+    };
+    (
+        (force * level * wade).min(PUSH_MAX),
+        force.sqrt() * level * wade,
+    )
 }

@@ -129,7 +129,9 @@ pub fn hinges() -> [Vec3; 3] {
     GEAR.map(|foot| (foot + bevy::math::DVec3::Y * STRUT).as_vec3())
 }
 
-/// Returns the material of a skin. The glow is unlit and takes its color from the throttle.
+/// Returns the material of a skin. The glow is unlit and takes its color from the throttle. The glass is
+/// clear: black with no cover, added over the view by premultiplied blending, so it adds its faint
+/// reflection of the sun and the sky and leaves what lies behind it as it is.
 pub fn material(skin: Skin) -> StandardMaterial {
     let paint = |r: f32, g: f32, b: f32, roughness: f32| StandardMaterial {
         base_color: Color::srgb(r, g, b),
@@ -141,10 +143,10 @@ pub fn material(skin: Skin) -> StandardMaterial {
         Skin::Trim => paint(0.95, 0.48, 0.16, 0.6),
         Skin::Dark => paint(0.09, 0.1, 0.13, 0.8),
         Skin::Glass => StandardMaterial {
-            base_color: Color::srgba(0.42, 0.6, 0.72, 0.16),
-            alpha_mode: AlphaMode::Blend,
-            perceptual_roughness: 0.3,
-            reflectance: 0.3,
+            base_color: Color::srgba(0.0, 0.0, 0.0, 0.0),
+            alpha_mode: AlphaMode::Premultiplied,
+            perceptual_roughness: 0.15,
+            reflectance: 0.15,
             double_sided: true,
             cull_mode: None,
             ..default()

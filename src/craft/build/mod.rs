@@ -12,6 +12,7 @@ mod catalog_ammo;
 mod catalog_arms;
 pub mod catalog_craft;
 mod catalog_fit;
+mod catalog_light;
 pub mod catalog_ore;
 mod catalog_picks;
 mod conserve;
@@ -51,6 +52,8 @@ mod tests_inertia;
 mod tests_inputs;
 #[cfg(test)]
 mod tests_learn;
+#[cfg(test)]
+mod tests_light;
 #[cfg(test)]
 mod tests_mass;
 #[cfg(test)]

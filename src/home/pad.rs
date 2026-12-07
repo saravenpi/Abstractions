@@ -6,8 +6,7 @@ use bevy::prelude::*;
 
 use super::draft::Draft;
 use super::glow::Glow;
-use super::paint::{DARK, DECK, EDGE, MARK};
-use super::soup::Rgb;
+use super::paint::{DARK, DECK, EDGE, MARK, Paint};
 use super::tune::{PAD, PAD_HALF, PAD_LIFT, SINK};
 
 /// Cells along each side of the pad: a narrow marked strip at both ends and wide cells between.
@@ -31,7 +30,7 @@ fn line(i: usize) -> f32 {
 
 /// Returns the colour of cell `(i, j)`: dashed markings along the edge, a square ring where the ship
 /// stands, a paler centre and an arrow from it toward the nose of the ship.
-fn tone(i: usize, j: usize) -> Rgb {
+fn tone(i: usize, j: usize) -> Paint {
     let rim = |k: usize| k == 0 || k == CELLS - 1;
     let middle = |k: usize| k == CELLS / 2 || k + 1 == CELLS / 2;
     let ring = |k: usize| k == 2 || k == CELLS - 3;

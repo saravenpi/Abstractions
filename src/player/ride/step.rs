@@ -66,7 +66,8 @@ impl Decks<'_, '_> {
 
     /// Returns what the hull `deck` does to `rider` on this step.
     fn footing(&self, deck: Entity, rider: &Rider) -> Option<Footing> {
-        let (placed, motion) = self.hulls.get(deck).ok()?;
+        let motion = self.hulls.get(deck).ok()?;
+        let placed = motion.pose()?;
         let arm = self.anchor.to_frame(rider.pose.1.translation) - placed.pos;
         let upright =
             |frame: DVec3| rider.tilt.inverse() * (self.anchor.rotation * frame).as_vec3();
@@ -85,7 +86,9 @@ impl Decks<'_, '_> {
     }
 
     /// Puts a body that rides no hull on the one of `footing` when it stands on it with its
-    /// gear off: from then on its velocity is counted against the deck.
+    /// gear off: from then on its velocity is counted against the deck. The hull did not carry it
+    /// at the start of this step, so this step moves it by the velocity of the hull on top of its
+    /// own, see [`Ride::shed`]: a body that boards a moving hull is never left a step behind it.
     fn board(&self, ride: &mut Ride, motion: &mut Motion, (footing, rider): (&Footing, &Rider)) {
         let against = motion.velocity - footing.carried;
         let lands = walkable(rider.floor, against.y > RISING_SPEED, motion.grounded).is_some();
@@ -93,6 +96,7 @@ impl Decks<'_, '_> {
         let hold = self.hold(footing.deck, rider.pose.1.translation, footing.carried);
         if let Some(hold) = hold.filter(|_| held) {
             ride.hold = Some(hold);
+            ride.shed -= footing.carried;
             motion.velocity = against;
         }
     }

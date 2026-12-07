@@ -129,6 +129,8 @@ pub struct Pack {
     pub out: Vec<Out>,
     /// True once the pack was given the starter kit.
     pub kitted: bool,
+    /// Charge left in the lead cell inside the flashlight, in percent: 0 when it holds none.
+    pub cell: u8,
     /// The recipes learnt, made and tracked.
     #[serde(default, skip_serializing_if = "Book::is_empty")]
     pub book: Book,
@@ -148,6 +150,7 @@ impl Default for Pack {
             next: 0,
             out: Vec::new(),
             kitted: false,
+            cell: 0,
             book: Book::default(),
         }
     }

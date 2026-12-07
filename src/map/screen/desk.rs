@@ -55,6 +55,9 @@ impl Desk {
 pub struct Scope {
     /// How the diagram is looked at.
     pub lens: Lens,
+    /// The lens the diagram glides to after a click focused a body, until it is there or a
+    /// hand moves the diagram.
+    pub goal: Option<Lens>,
     /// Where each row is drawn on the diagram, from -1 to 1 on both axes with north up.
     pub spots: Vec<Vec2>,
     /// How wide the disc of each row is drawn, in pixels.
@@ -89,6 +92,7 @@ impl Scope {
     /// Shows the diagram whole again with nothing held, as the level changes.
     pub fn reset(&mut self) {
         self.lens = Lens::default();
+        self.goal = None;
         self.spots.clear();
         self.widths.clear();
         self.paints.clear();

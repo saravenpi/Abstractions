@@ -42,3 +42,6 @@ pub const GLOWCAP: super::Material = super::Material {
 /// Volume of one chopped log in cubic metres: two thirds of a litre, a split billet that weighs
 /// 0.4 kg at the 600 kg per cubic metre of green softwood.
 pub const LOG_VOLUME: f32 = 6.7e-4;
+
+/// Lead cells one slot of the pack holds, a count: boxed cells, heavy and bulky.
+pub const CELL_STACK: u16 = 16;

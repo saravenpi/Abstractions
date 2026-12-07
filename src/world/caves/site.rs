@@ -9,9 +9,8 @@ use bevy::prelude::*;
 use super::kind::Ground;
 use super::layout::{FLOOR, best_yaw, first_node};
 use super::plan::{CAVE_CELL, CavePlan, CavePortal, SpineNode, build_plan, portal_in_cell};
-use super::room::roomy;
-use super::tune::{APPROACH, DRY, RUN, TRIES};
-use crate::space::footing::WALKABLE;
+use super::room::{roomy, steep, way_up};
+use super::tune::{DRY, RUN, TRIES};
 use crate::universe::hash::Rng;
 use crate::world::{CHUNK_SIZE, SEA_LEVEL, Terrain};
 
@@ -60,11 +59,11 @@ fn open(view: &Terrain, at: Vec2, height: f32) -> bool {
 }
 
 /// Returns the steepest open place of [`TRIES`] drawn by `rng` in cell `cell` of `view` that the robot
-/// can still walk up to, see [`APPROACH`], each well inside one of its 64 m chunks so the hole of the
+/// can still walk up to, see [`steep`], each well inside one of its 64 m chunks so the hole of the
 /// mouth never crosses a chunk edge. With `guard` the
 /// first chunk of the cell is left alone: the spawn of the legacy plane lies there.
 pub(super) fn steepest(view: &Terrain, cell: IVec2, guard: bool, rng: &mut Rng) -> Option<Site> {
-    let steep = APPROACH * (1.0 - WALKABLE * WALKABLE).sqrt() / WALKABLE;
+    let cap = steep();
     let mut best: Option<Site> = None;
     for _ in 0..TRIES {
         let (cx, cz) = (rng.below(5), rng.below(5));
@@ -75,7 +74,7 @@ pub(super) fn steepest(view: &Terrain, cell: IVec2, guard: bool, rng: &mut Rng) 
             continue;
         }
         let (slope, uphill) = gradient(view, local);
-        if slope <= steep && best.is_none_or(|b| slope > b.slope) {
+        if slope <= cap && best.is_none_or(|b| slope > b.slope) {
             best = Some(Site {
                 local,
                 height,
@@ -120,8 +119,9 @@ pub(super) fn ground(view: &Terrain, site: &Site) -> Ground {
 /// Returns true when the mouth of `portal` in `view`, its tunnel heading `yaw` to `first`, can be
 /// walked: the ground all around its hole stands [`DRY`] metres over the sea, so no part of the hole
 /// opens under the water, and the floor from the back of the hole to the first ring rises or falls no
-/// faster than [`RAMP`]. A mouth in a steep coastal bluff could cut the back of its hole into ground
-/// under the sea, many metres under the entrance.
+/// faster than [`RAMP`], and the way up to the back of the hole can be walked, see [`way_up`]. A
+/// mouth in a steep coastal bluff could cut the back of its hole into ground under the sea, many
+/// metres under the entrance.
 fn walkable(view: &Terrain, portal: &CavePortal, yaw: f32, first: SpineNode) -> bool {
     let (hole, at) = (portal.hole(), portal.entry_xz);
     let rim = |a: f32| view.height(at.x + a.cos() * hole, at.y + a.sin() * hole);
@@ -129,7 +129,7 @@ fn walkable(view: &Terrain, portal: &CavePortal, yaw: f32, first: SpineNode) -> 
     let dry = turns.map(rim).all(|h| h >= SEA_LEVEL + DRY);
     let run = Vec2::new(first.pos.x, first.pos.z).length() + hole - 1.0;
     let floor = first.pos.y - FLOOR * first.ry;
-    dry && (rim(yaw + PI) - floor).abs() <= RAMP * run
+    dry && (rim(yaw + PI) - floor).abs() <= RAMP * run && way_up(view, portal, yaw)
 }
 
 /// Returns `portal`, found at its chart position in `view`, moved by `offset` into the chart that

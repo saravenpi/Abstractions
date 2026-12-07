@@ -8,6 +8,7 @@
 
 mod id;
 mod lode;
+mod look;
 mod save;
 #[cfg(test)]
 pub mod stage;
@@ -16,6 +17,8 @@ mod stone;
 mod taken;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_veins;
 mod tone;
@@ -28,6 +31,7 @@ use bevy::prelude::*;
 
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::lode::Lode;
+pub use self::look::{Habit, Look};
 pub use self::save::{load, store};
 pub use self::stand::Stand;
 pub use self::stone::{Mineral, mineral_of};

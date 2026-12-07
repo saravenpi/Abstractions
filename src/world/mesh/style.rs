@@ -6,8 +6,10 @@ use super::tune::TONE_REACH;
 use crate::world::SEA_LEVEL;
 use crate::world::lands::{Lands, Verdure};
 
-/// How far below sea level a coarse mesh draws its flat sea, so that the real sea covers it.
-pub(super) const SEA_DROP: f32 = 1.5;
+/// How far below sea level a coarse mesh draws its flat sea, in metres: deep enough that the water over it
+/// is its own deep colour (`DEEP` in `water.wesl`), so the coarse mesh keeps the true bed of every shallow
+/// the sea is drawn over, near and far.
+pub(super) const SEA_DROP: f32 = 12.0;
 
 /// How a patch is drawn.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1,15 +1,16 @@
 //! Shelter: how much of the open sky reaches the camera. The ambient light of the sky fades as the camera
-//! goes down a cave or a hole, so the lights and the glowing life there read. The world measures how deep
-//! under the ground the camera stands and writes it here; the palette scales the ambient light by it.
+//! goes down a cave or a hole, and is gone deep under rock, so a cave with no lamp is black and the lights
+//! and the glowing life there read. The world measures how deep under the ground the camera stands and
+//! writes it here; the palette scales the ambient light by it, and the camera opens up for the dark.
 
 use bevy::prelude::*;
 
 /// Metres under the ground at which the light of the sky starts to fade, and by which it is gone.
 const DEPTH: (f32, f32) = (1.5, 10.0);
 
-/// Share of the ambient light of the open sky left deep under the ground: a little light the rock passes
-/// on from the mouth.
-const DARK: f32 = 0.04;
+/// Share of the ambient light of the open sky left deep under the ground: none. Ten metres of rock and
+/// the turns of a cave pass on no daylight, so only lamps, fire and glowing life light it.
+const DARK: f32 = 0.0;
 
 /// Seconds the eye takes to settle to a new light, as a time constant: about 1.5 s to adapt.
 const SETTLE: f32 = 0.5;

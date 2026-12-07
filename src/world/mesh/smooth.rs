@@ -5,7 +5,7 @@
 //! - the normal of the ground under it, from the slope of the height it is drawn from;
 //! - its linear colour in [`Mesh::ATTRIBUTE_COLOR`], with in alpha [`TERRAIN`] plus the share of the
 //!   flat sea at the vertex, 1 on the sea and 0 on land: the alpha tells terrain from the props that
-//!   share the material, and a fragment whose three vertices all lie on the sea draws the open sea;
+//!   share the material. The shader paints the sea over the ground from its height, not from this share;
 //! - the shares of the strata over it in [`ATTRIBUTE_STRATA`];
 //! - on a detail chunk with turf, how thick the turf grows in the first uv `x` and the wrapped chart
 //!   position of the turf in the second uv set;

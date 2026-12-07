@@ -103,8 +103,28 @@ fn ortho(diameter: f32, depth: f32) -> Mat4 {
     )
 }
 
+/// Fills `out` with the cascades of a view seen through `projection` under `config`,
+/// `light_from_camera` taking the view into light space.
+fn fill_slices(
+    out: &mut Vec<Cascade>,
+    (projection, config): (&Projection, &CascadeShadowConfig),
+    (world_from_light, light_from_camera): (Mat4, Mat4),
+    texels: f32,
+) {
+    out.clear();
+    let overlap = 1.0 - config.overlap_proportion;
+    let near = [config.minimum_distance]
+        .into_iter()
+        .chain(config.bounds.iter().map(|bound| overlap * bound));
+    out.extend(near.zip(config.bounds.iter()).map(|(near, far)| {
+        let corners = projection.get_frustum_corners(-near, -far);
+        cascade(corners, texels, world_from_light, light_from_camera)
+    }));
+}
+
 /// Returns the cascades of a view seen through `projection` under `config`, `light_from_camera`
 /// taking the view into light space.
+#[cfg_attr(not(test), expect(dead_code))]
 pub(super) fn slices(
     projection: &Projection,
     config: &CascadeShadowConfig,
@@ -112,16 +132,14 @@ pub(super) fn slices(
     light_from_camera: Mat4,
     texels: f32,
 ) -> Vec<Cascade> {
-    let overlap = 1.0 - config.overlap_proportion;
-    let near = [config.minimum_distance]
-        .into_iter()
-        .chain(config.bounds.iter().map(|bound| overlap * bound));
-    near.zip(config.bounds.iter())
-        .map(|(near, far)| {
-            let corners = projection.get_frustum_corners(-near, -far);
-            cascade(corners, texels, world_from_light, light_from_camera)
-        })
-        .collect()
+    let mut out = Vec::with_capacity(config.bounds.len());
+    fill_slices(
+        &mut out,
+        (projection, config),
+        (world_from_light, light_from_camera),
+        texels,
+    );
+    out
 }
 
 /// Builds the cascades of every shadow-casting directional light again for the active game
@@ -136,14 +154,13 @@ pub(super) fn steady(map: Res<DirectionalLightShadowMap>, views: Views, mut ligh
         let light_from_world = world_from_light.transpose();
         for (view, at, projection, _) in views.iter().filter(|view| view.3.is_active) {
             let light_from_camera = light_from_world * at.to_matrix();
-            let built = slices(
-                projection,
-                config,
-                world_from_light,
-                light_from_camera,
+            let list = cascades.cascades.entry(view).or_default();
+            fill_slices(
+                list,
+                (projection, config),
+                (world_from_light, light_from_camera),
                 texels,
             );
-            cascades.cascades.insert(view, built);
         }
     }
 }

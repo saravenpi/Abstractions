@@ -132,32 +132,36 @@ pub fn mend(mut lit: ResMut<Lit>, vox: Res<Vox>, mut kit: Kit, mut recut: Messag
     }
 }
 
+/// Applies one finished warming or meshing job to `lit` and `kit`.
+fn apply_landed(lit: &mut Lit, kit: &mut Kit, recut: &mut MessageWriter<Recut>, landed: Landed) {
+    let (key, applied, shapes, warm) = match landed {
+        Landed::Warm(key, live, shapes) => (key, live.applied, shapes, Some(live)),
+        Landed::Mesh(key, applied, shapes) => (key, applied, shapes, None),
+    };
+    if warm.is_some() {
+        lit.shown.entry(key).or_default();
+    }
+    let Some(shown) = lit.shown.get_mut(&key) else {
+        return;
+    };
+    for shaped in shapes {
+        if shown.newer(shaped.0, applied) {
+            kit.install(shown, shaped);
+        }
+    }
+    if let Some(live) = warm {
+        recut.write(Recut(key.id(live.site.level)));
+        lit.regions.insert(key, *live);
+    }
+}
+
 /// Puts the finished work in place, in the fixed step before the physics reads the colliders: a region
 /// brought to life is drawn and its chunk cut, bricks meshed again are swapped in.
 pub fn land(mut lit: ResMut<Lit>, mut kit: Kit, mut recut: MessageWriter<Recut>) {
     for job in std::mem::take(&mut lit.jobs) {
         match job.poll() {
             Err(job) => lit.jobs.push(job),
-            Ok(Landed::Warm(key, live, shapes)) => {
-                let shown = lit.shown.entry(key).or_default();
-                for shaped in shapes {
-                    if shown.newer(shaped.0, live.applied) {
-                        kit.install(shown, shaped);
-                    }
-                }
-                recut.write(Recut(key.id(live.site.level)));
-                lit.regions.insert(key, *live);
-            }
-            Ok(Landed::Mesh(key, applied, shapes)) => {
-                let Some(shown) = lit.shown.get_mut(&key) else {
-                    continue;
-                };
-                for shaped in shapes {
-                    if shown.newer(shaped.0, applied) {
-                        kit.install(shown, shaped);
-                    }
-                }
-            }
+            Ok(landed) => apply_landed(&mut lit, &mut kit, &mut recut, landed),
         }
     }
 }

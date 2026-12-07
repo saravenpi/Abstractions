@@ -158,6 +158,28 @@ type Knapping<'w, 's> = Query<
     ),
 >;
 
+/// Emits the forage or knock message once when a knap swing reaches its target.
+fn land_blow(
+    knap: &mut Knap,
+    knocked: &mut MessageWriter<Knocked>,
+    foraged: Option<&mut Messages<Foraged>>,
+) {
+    if knap.landed || knap.t < KNAP[0] + KNAP[1] {
+        return;
+    }
+    knap.landed = true;
+    if let Some(forage) = knap.forage {
+        if let Some(tx) = foraged {
+            tx.write(Foraged {
+                target: forage.target,
+                at: forage.at,
+            });
+        }
+    } else if let Some(rock) = knap.rock {
+        knocked.write(Knocked { rock, at: knap.at });
+    }
+}
+
 /// Runs every knap a frame over the strike layer: the body winds up, strikes the target and comes
 /// back; the blow reaching the target says so once, and the knap ends. A hit-stop under way holds it.
 pub fn knap(
@@ -173,19 +195,7 @@ pub fn knap(
         let local = placed.affine().inverse().transform_point3(knap.at);
         let tool = held.filter(|held| held.out).map(|held| held.build.hands);
         *layer = struck((local, knap.t), tool, pose.map_or(1.0, still));
-        if !knap.landed && knap.t >= KNAP[0] + KNAP[1] {
-            knap.landed = true;
-            if let Some(forage) = knap.forage {
-                if let Some(ref mut tx) = foraged {
-                    tx.write(Foraged {
-                        target: forage.target,
-                        at: forage.at,
-                    });
-                }
-            } else if let Some(rock) = knap.rock {
-                knocked.write(Knocked { rock, at: knap.at });
-            }
-        }
+        land_blow(&mut knap, &mut knocked, foraged.as_deref_mut());
         if knap.t >= KNAP.iter().sum::<f32>() {
             commands.entity(body).remove::<Knap>();
             *layer = Layer::default();

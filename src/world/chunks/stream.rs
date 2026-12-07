@@ -155,6 +155,9 @@ pub fn collect(
     mut spawner: Spawner,
     scene: Scene,
 ) {
+    if chunks.pending.is_empty() {
+        return;
+    }
     let Some(around) = scene.at().and_then(|at| chunks.around(&spawner, at)) else {
         return;
     };

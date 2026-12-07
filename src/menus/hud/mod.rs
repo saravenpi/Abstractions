@@ -153,13 +153,6 @@ fn spawn(mut commands: Commands) {
     ));
 }
 
-/// Registers the robot condition corner, the static of a hurt head and the hurt layer.
-fn hurt(app: &mut App) {
-    snow::plugin(app);
-    hurt::plugin(app);
-    robot_hud::plugin(app);
-}
-
 /// The steps of the HUD in a frame, in order.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Step {
@@ -238,7 +231,9 @@ pub(super) fn plugin(app: &mut App) {
     foe::plugin(app);
     toasts::plugin(app);
     recipe::plugin(app);
-    hurt(app);
+    snow::plugin(app);
+    hurt::plugin(app);
+    robot_hud::plugin(app);
     chat::plugin(app);
     talk::plugin(app);
     app.init_resource::<banner::Banner>()

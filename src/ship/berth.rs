@@ -104,28 +104,25 @@ fn pick_bay(
         .try_normalize()
         .unwrap_or_else(|| tangents(up).0);
     let side = up.cross(fwd).normalize();
-    for r_idx in 0..TRIES.0 {
+    for i in 0..TRIES.0 * TRIES.1 {
+        let (r_idx, a_idx) = (i / TRIES.1, i % TRIES.1);
         let reach = 24.0 + 16.0 * f64::from(r_idx);
-        for a_idx in 0..TRIES.1 {
-            let angle = TAU * (f64::from(a_idx) + 0.5 * f64::from(r_idx)) / f64::from(TRIES.1);
-            let cand =
-                (centre + (side * angle.cos() + fwd * angle.sin()) * reach).normalize() * radius;
-            let clear =
-                !base.covers(cand, 6.0) && chosen.iter().all(|o| o.distance(cand) >= BAY_GAP);
-            let ok = if strict {
-                dry_and_flat(height, cand, sea)
-            } else {
-                height(cand) > sea + DRY
-            };
-            if !clear || !ok {
-                continue;
-            }
-            if *found == target {
-                return Some(cand);
-            }
-            *found += 1;
-            chosen.push(cand);
+        let angle = TAU * (f64::from(a_idx) + 0.5 * f64::from(r_idx)) / f64::from(TRIES.1);
+        let cand = (centre + (side * angle.cos() + fwd * angle.sin()) * reach).normalize() * radius;
+        let clear = !base.covers(cand, 6.0) && chosen.iter().all(|o| o.distance(cand) >= BAY_GAP);
+        let ok = if strict {
+            dry_and_flat(height, cand, sea)
+        } else {
+            height(cand) > sea + DRY
+        };
+        if !clear || !ok {
+            continue;
         }
+        if *found == target {
+            return Some(cand);
+        }
+        *found += 1;
+        chosen.push(cand);
     }
     None
 }
@@ -149,30 +146,15 @@ pub fn berth_bay(
     let mut chosen: Vec<DVec3> = std::iter::once(pad_up * radius)
         .chain(occupied.iter().map(|o| o.normalize() * radius))
         .collect();
-    let mut found = 0u32;
-    let cand = pick_bay(
-        base,
-        height,
-        (radius, sea, true),
-        (target, &mut found),
-        &mut chosen,
-    )
-    .or_else(|| {
-        pick_bay(
-            base,
-            height,
-            (radius, sea, false),
-            (target, &mut found),
-            &mut chosen,
-        )
-    })
-    .unwrap_or_else(|| {
+    let (mut found, (u, v)) = (0u32, tangents(pad_up));
+    let mut find = |strict| {
+        let args = ((radius, sea, strict), (target, &mut found));
+        pick_bay(base, height, args.0, args.1, &mut chosen)
+    };
+    let cand = find(true).or_else(|| find(false)).unwrap_or_else(|| {
         let angle = TAU * f64::from(slot % TRIES.1) / f64::from(TRIES.1);
         let reach = 40.0 + BAY_GAP * f64::from(slot / TRIES.1);
-        (pad_up * radius
-            + (tangents(pad_up).0 * angle.cos() + tangents(pad_up).1 * angle.sin()) * reach)
-            .normalize()
-            * radius
+        (pad_up * radius + (u * angle.cos() + v * angle.sin()) * reach).normalize() * radius
     });
     let up = cand.normalize();
     (

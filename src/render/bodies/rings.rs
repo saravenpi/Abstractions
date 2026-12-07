@@ -54,9 +54,9 @@ impl RingMaterial {
         }
     }
 
-    /// Lights the rings of a planet `pos` metres from the star.
-    pub fn light(&mut self, pos: DVec3) {
-        self.ring.light = (-pos).normalize_or(DVec3::X).as_vec3().extend(0.0);
+    /// Returns the star direction uniform for a planet `pos` metres from its star.
+    pub fn light_from(pos: DVec3) -> Vec4 {
+        (-pos).normalize_or(DVec3::X).as_vec3().extend(0.0)
     }
 }
 

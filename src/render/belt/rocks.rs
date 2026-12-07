@@ -95,21 +95,38 @@ fn dot(rock: &Asteroid, at: DVec3, eye: DVec3) -> f64 {
     }
 }
 
+/// Static deterministic spin and triaxial shape cached per visible asteroid.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct RockSpin {
+    /// Unit spin axis in world space.
+    axis: DVec3,
+    /// Rotation period in seconds.
+    period: f64,
+    /// Triaxial scale proportions.
+    shape: Vec3,
+}
+
+/// Computes the deterministic spin axis, period and triaxial proportions of `rock`.
+pub(super) fn spin_of(rock: &Asteroid) -> RockSpin {
+    let mut rng = Rng::new(rock.id.key ^ 0x5EED);
+    RockSpin {
+        axis: DVec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), 0.5).normalize(),
+        period: rng.range(SPIN.0, SPIN.1),
+        shape: Vec3::new(1.0, rng.range(0.6, 0.9) as f32, rng.range(0.5, 0.8) as f32),
+    }
+}
+
 /// Returns the pose of `rock` for the camera of `scene`: at its true place, turned on its own
 /// axis, at its true size, stretched into the elongated shape rocks have, or grown to a dot.
-fn pose(rock: &Asteroid, scene: &Scene) -> Transform {
+fn pose(rock: &Asteroid, spin: &RockSpin, scene: &Scene) -> Transform {
     let observer = &scene.vantage.observer;
     let at = rock.orbit.position(scene.clock.seconds);
-    let mut rng = Rng::new(rock.id.key ^ 0x5EED);
-    let axis = DVec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), 0.5).normalize();
-    let period = rng.range(SPIN.0, SPIN.1);
-    let shape = Vec3::new(1.0, rng.range(0.6, 0.9) as f32, rng.range(0.5, 0.8) as f32);
-    let turn = DQuat::from_axis_angle(axis, (scene.clock.seconds / period).fract() * TAU);
+    let turn = DQuat::from_axis_angle(spin.axis, (scene.clock.seconds / spin.period).fract() * TAU);
     let size = (0.5 * rock.diameter).max(dot(rock, at, observer.eye) * at.distance(observer.eye));
     let offset = (observer.to_render * (at - observer.eye)).as_vec3();
     Transform::from_translation(scene.vantage.camera + offset)
         .with_rotation((observer.to_render * turn).as_quat())
-        .with_scale(shape * size as f32)
+        .with_scale(spin.shape * size as f32)
 }
 
 /// The parts of a pool entity [`place`] writes.
@@ -132,11 +149,12 @@ pub(super) fn place(
         return;
     };
     for (slot, mut transform, mut global, mut visibility, mut material) in &mut slots {
-        let Some(rock) = field.sweep.found.get(slot.0) else {
+        let (Some(rock), Some(spin)) = (field.sweep.found.get(slot.0), field.spins.get(slot.0))
+        else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        super::super::pin(pose(rock, &scene), &mut transform, &mut global);
+        super::super::pin(pose(rock, spin, &scene), &mut transform, &mut global);
         let wanted = &look.0[rock.kind as usize];
         if material.0 != *wanted {
             material.0 = wanted.clone();

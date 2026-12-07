@@ -19,7 +19,7 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::vantage::{LocalSystem, Scene};
-use crate::universe::{Asteroid, Belt, Comet, Probe, Sweep, comets as comet_orbits};
+use crate::universe::{Belt, Comet, Probe, Sweep, comets as comet_orbits};
 use tune::{ASK_EVERY, ASK_MOVE, ROCK_REACH};
 
 /// The small bodies of the current system and the rocks last found near the camera.
@@ -31,6 +31,8 @@ pub struct Field {
     comets: Vec<Comet>,
     /// The work space of the rock query and the rocks it found.
     sweep: Sweep,
+    /// Cached spin axes, periods and shapes for the nearest [`tune::MOST_ROCKS`] rocks.
+    spins: Vec<rocks::RockSpin>,
     /// Where the camera was, in metres from the star, and the universe time, at the last query.
     asked: Option<(DVec3, f64)>,
 }
@@ -56,13 +58,22 @@ fn ask(scene: Scene, mut field: ResMut<Field>) {
     if !due {
         return;
     }
-    let Field { belt, sweep, .. } = &mut *field;
+    let Field {
+        belt, sweep, spins, ..
+    } = &mut *field;
     if let Some(belt) = belt.as_ref() {
         belt.near(&Probe::new(eye, ROCK_REACH, now), 0.0, sweep);
-        let far = |rock: &Asteroid| rock.orbit.position(now).distance_squared(eye);
         sweep
             .found
-            .sort_unstable_by(|a, b| far(a).total_cmp(&far(b)));
+            .sort_by_cached_key(|rock| rock.orbit.position(now).distance_squared(eye).to_bits());
+        spins.clear();
+        spins.extend(
+            sweep
+                .found
+                .iter()
+                .take(tune::MOST_ROCKS)
+                .map(rocks::spin_of),
+        );
     }
     field.asked = Some((eye, now));
 }

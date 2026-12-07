@@ -64,6 +64,8 @@ pub struct HaloUniform {
     pub color: Vec4,
     /// Unit vector toward the star in xyz, and in w the facing of the shell where the planet limb shows.
     pub light: Vec4,
+    /// Render position of the halo centre in xyz and its radius in w.
+    pub orb: Vec4,
 }
 
 /// Material of the glowing shell around a planet with air.
@@ -97,13 +99,18 @@ impl Material for HaloMaterial {
 /// the light it was last given.
 fn light_halos(
     scene: Scene,
-    halos: Query<(&Body, &MeshMaterial3d<HaloMaterial>, &Visibility)>,
+    halos: Query<(
+        &Body,
+        &Transform,
+        &MeshMaterial3d<HaloMaterial>,
+        &Visibility,
+    )>,
     mut materials: ResMut<Assets<HaloMaterial>>,
 ) {
     let vantage = &scene.vantage;
     let local = scene.local.0.as_ref();
     let star = local.map_or(Vec3::ONE, |near| near.system.star.color);
-    for (body, handle, seen) in &halos {
+    for (body, transform, handle, seen) in &halos {
         let Body::Halo(id) = *body else {
             continue;
         };
@@ -120,6 +127,7 @@ fn light_halos(
         let halo = HaloUniform {
             color: glow.truncate().extend(glow.w * strength),
             light: vantage.sunward(pos).extend(limb(halo_scale(planet, size))),
+            orb: transform.translation.extend(transform.scale.x),
         };
         if halo != old.halo
             && let Some(mut material) = materials.get_mut(&handle.0)
@@ -137,5 +145,10 @@ pub(super) fn plugin(app: &mut App) {
         super::daylight::plugin,
         MaterialPlugin::<HaloMaterial>::default(),
     ))
-    .add_systems(PostUpdate, light_halos.after(super::sun::track));
+    .add_systems(
+        PostUpdate,
+        light_halos
+            .after(super::sun::track)
+            .after(super::bodies::follow),
+    );
 }

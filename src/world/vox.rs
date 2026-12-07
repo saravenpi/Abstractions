@@ -15,7 +15,7 @@ mod embed;
 mod floor;
 mod grid;
 mod key;
-mod lit;
+pub(in crate::world) mod lit;
 mod live;
 mod mend;
 mod op;

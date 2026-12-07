@@ -19,8 +19,24 @@ use crate::world::globe::far::{Ball, SIDES, Tally, ball, face};
 /// Texture coordinates that mark the cloud shell; the ground has none.
 pub const SHELL_UV: [f32; 2] = [2.0, 2.0];
 
+/// Frames to wait between adding baked images to `Assets<Image>` and binding them to the
+/// material, so the upload budget finishes moving both textures before the old ones drop.
+pub(super) const UPLOAD_WAIT: u8 = 3;
+
 /// A bake of one level of [`SIDES`] being done: the level and its task.
 type Pending = (usize, Task<Baked>);
+
+/// Finished textures waiting for GPU upload before binding onto `BodyMaterial`.
+pub(super) struct Staged {
+    /// Baked level in [`SIDES`].
+    level: usize,
+    /// Mean colour, sea and glow for the far dot.
+    ball: Ball,
+    /// Uploaded handles waiting to bind.
+    textures: Textures,
+    /// Remaining wait frames before binding.
+    wait: u8,
+}
 
 /// The two textures of a baked level: the colour and sea of the surface, and the tilt of its relief.
 #[derive(Debug, Clone, PartialEq)]
@@ -41,6 +57,8 @@ pub(super) struct Surface {
     globe: Option<Arc<Globe>>,
     /// The textures of each level of [`SIDES`], once baked.
     pub(super) held: [Option<Textures>; SIDES.len()],
+    /// Finished textures waiting for GPU upload before binding onto the material.
+    pub(super) staged: Option<Staged>,
     /// The bake under way.
     task: Option<Pending>,
 }
@@ -115,18 +133,19 @@ impl Surface {
             spec: body.clone(),
             globe: None,
             held: default(),
+            staged: None,
             task: None,
         };
         surface.ask(0);
         Some(surface)
     }
 
-    /// Starts baking `level` when neither it nor a finer one is held, nothing else bakes and, past
-    /// the first level, the globe is built.
+    /// Starts baking `level` when neither it nor a finer one is held, nothing else bakes or waits
+    /// for upload and, past the first level, the globe is built.
     pub(super) fn ask(&mut self, level: usize) {
         let ready = level == 0 || self.globe.is_some();
         let held = self.held[level..].iter().any(Option::is_some);
-        if held || self.task.is_some() || !ready {
+        if held || self.task.is_some() || self.staged.is_some() || !ready {
             return;
         }
         let task = bake(self.spec.clone(), self.globe.clone(), level);
@@ -140,38 +159,48 @@ impl Surface {
 
     /// Lets go of every level over `level`.
     pub(super) fn keep(&mut self, level: usize) {
+        if self.staged.as_ref().is_some_and(|s| s.level > level) {
+            self.staged = None;
+        }
         for held in self.held.iter_mut().skip(level + 1) {
             *held = None;
         }
     }
 }
 
-/// Gives every body whose bake is done its textures and its material values, a frame after the
-/// task is done. Nothing else happens on the main thread.
+/// Stages finished textures in `Assets<Image>` for `UPLOAD_WAIT` frames before binding them to
+/// `BodyMaterial`, so the per-frame GPU upload budget never drops textures mid-swap.
 pub(super) fn finish(
     mut baking: Query<(&mut Surface, &MeshMaterial3d<BodyMaterial>)>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<BodyMaterial>>,
 ) {
     for (mut surface, handle) in &mut baking {
-        let Some((level, task)) = surface.task.as_mut() else {
-            continue;
-        };
-        let level = *level;
-        let Some(baked) = block_on(poll_once(task)) else {
-            continue;
-        };
-        let textures = Textures {
-            colour: images.add(baked.image),
-            relief: images.add(baked.relief),
-        };
-        surface.held[level] = Some(textures.clone());
-        surface.globe = Some(baked.globe);
-        surface.task = None;
-        if surface.finest().as_ref() == Some(&textures)
-            && let Some(mut material) = materials.get_mut(&handle.0)
+        if let Some(s) = surface.staged.as_mut().filter(|s| s.wait > 0) {
+            s.wait -= 1;
+        } else if let Some(staged) = surface.staged.take() {
+            surface.held[staged.level] = Some(staged.textures.clone());
+            if surface.finest().as_ref() == Some(&staged.textures)
+                && let Some(mut mat) = materials.get_mut(&handle.0)
+            {
+                mat.baked(&surface.spec, &staged.ball, staged.textures);
+            }
+        } else if let Some(baked) = surface
+            .task
+            .as_mut()
+            .and_then(|(_, t)| block_on(poll_once(t)))
         {
-            material.baked(&surface.spec, &baked.ball, textures);
+            let level = surface.task.take().map_or(0, |(l, _)| l);
+            let colour = images.add(baked.image);
+            let relief = images.add(baked.relief);
+            surface.globe = Some(baked.globe);
+            let textures = Textures { colour, relief };
+            surface.staged = Some(Staged {
+                level,
+                ball: baked.ball,
+                textures,
+                wait: UPLOAD_WAIT,
+            });
         }
     }
 }

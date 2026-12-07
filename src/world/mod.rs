@@ -65,7 +65,7 @@ use bevy::prelude::*;
 use enter::{arrive, follow_body};
 
 use crate::home::Base;
-use crate::saves::{ActiveWorld, WorldSave, unplayed};
+use crate::saves::{ActiveWorld, WorldSave};
 use crate::screens::Screen;
 use crate::ship::ShipSet;
 use crate::space::{Anchor, FrameSet, Location, Travel};
@@ -243,7 +243,7 @@ pub(super) fn plugin(app: &mut App) {
 /// the player wakes there: the ground that must be solid is the ground of the base, and the floor
 /// of its habitat the robot wakes on.
 fn stream_systems(app: &mut App) {
-    let ready = chunks::mark_ready.run_if(not(unplayed).or_else(crate::home::built));
+    let ready = chunks::mark_ready.run_if(crate::home::ready);
     let planet = (
         (meter::start, chunks::set_budget, chunks::follow_setting),
         follow_body,

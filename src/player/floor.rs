@@ -60,18 +60,32 @@ impl Floor<'_, '_> {
             .is_some()
     }
 
+    /// Returns the render position of the top of the fixed ground under render position `at`,
+    /// along the local up `up`, looking at most one metre above `at` before falling back to
+    /// [`Self::under`], so a ground rescue never snaps a player up onto an overhead roof.
+    pub fn beneath(&self, at: Vec3, up: Vec3) -> Option<Vec3> {
+        let down = Dir3::new(-up).ok()?;
+        let start = at + up;
+        let fixed = |entity| self.fixed(entity);
+        let filter = SpatialQueryFilter::default();
+        self.query
+            .cast_ray_predicate(start, down, 1.0 + DEPTH, true, &filter, &fixed)
+            .map(|hit| start + down * hit.distance)
+            .or_else(|| self.under(at, up))
+    }
+
     /// Returns true when a fixed collider lies anywhere `shape`, turned by `turn`, would meet if
-    /// swept down the local up `up` from [`RISE`] above render position `at` to [`DEPTH`] under
-    /// it: the ground beside a body as well as under its centre.
-    pub fn around(&self, (shape, turn): (&Collider, Quat), at: Vec3, up: Vec3) -> bool {
+    /// swept down along the local up `up` from render position `at` to [`DEPTH`] under it, without
+    /// looking above `at` where an overhead roof would mask missing ground below.
+    pub fn under_body(&self, (shape, turn): (&Collider, Quat), at: Vec3, up: Vec3) -> bool {
         let Ok(down) = Dir3::new(-up) else {
             return false;
         };
         let fixed = |entity| self.fixed(entity);
-        let reach = ShapeCastConfig::from_max_distance(RISE + DEPTH);
+        let reach = ShapeCastConfig::from_max_distance(DEPTH);
         let filter = SpatialQueryFilter::default();
         self.query
-            .cast_shape_predicate(shape, at + up * RISE, turn, down, &reach, &filter, &fixed)
+            .cast_shape_predicate(shape, at, turn, down, &reach, &filter, &fixed)
             .is_some()
     }
 }

@@ -16,10 +16,12 @@ use super::embed::{Shape, Site, shape};
 use super::key::{RegionKey, locate};
 use super::live::Live;
 use super::region::{Region, holds};
+use super::store::Vox;
 use super::tune::BRICK;
 use super::view::View;
 use crate::universe::BodyId;
 use crate::world::Globe;
+use crate::world::chunks::Chunks;
 
 /// The surfaces of bricks built off the main thread: none for a brick without one.
 pub type Shapes = Vec<(IVec3, Option<Shape>)>;
@@ -101,9 +103,9 @@ pub struct Lit {
     /// Its living regions.
     pub(super) regions: HashMap<RegionKey, Live>,
     /// What is drawn of them.
-    pub(super) shown: HashMap<RegionKey, Shown>,
+    pub(in crate::world) shown: HashMap<RegionKey, Shown>,
     /// The work running.
-    pub(super) jobs: Vec<Job>,
+    pub(in crate::world) jobs: Vec<Job>,
 }
 
 /// Returns the surface of brick `brick` read through `view`, placed at `site`.
@@ -167,6 +169,19 @@ impl Lit {
     /// Returns true while work runs off the main thread.
     pub(super) fn busy(&self) -> bool {
         !self.jobs.is_empty()
+    }
+
+    /// Returns true while no vox job runs and every dug region whose chunk is loaded has a host.
+    pub fn ready_for(&self, vox: &Vox, body: BodyId, chunks: &Chunks, leaf: u8) -> bool {
+        !self.busy()
+            && vox
+                .regions(body)
+                .filter(|(key, _)| chunks.leaf(key.id(leaf)).is_some())
+                .all(|(key, _)| {
+                    self.shown
+                        .get(key)
+                        .is_some_and(|shown| shown.host.is_some())
+                })
     }
 }
 

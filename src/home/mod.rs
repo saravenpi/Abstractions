@@ -114,6 +114,19 @@ pub fn built(base: Option<Res<Base>>, works: Option<Res<works::Works>>) -> bool 
     base.is_some() && works.is_some_and(|works| works.kit.is_some())
 }
 
+/// Run condition: not on the home planet, or the home base is found and built.
+pub fn ready(
+    planet: Option<Res<crate::world::Planet>>,
+    universe: Option<Res<Universe>>,
+    base: Option<Res<Base>>,
+    works: Option<Res<works::Works>>,
+) -> bool {
+    let on_home = planet
+        .zip(universe)
+        .is_some_and(|(p, u)| p.body == u.home());
+    !on_home || built(base, works)
+}
+
 /// Run condition: the base is known and spawned.
 fn raised(base: Option<Res<Base>>, homes: Query<(), With<spawn::Home>>) -> bool {
     base.is_some() && !homes.is_empty()

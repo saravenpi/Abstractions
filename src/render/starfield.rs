@@ -76,20 +76,6 @@ impl Starfield {
     }
 }
 
-/// Returns the share of the light of its star that reaches a camera `distance` metres from it,
-/// against the light at the planet it is at, whose centre is `orbit` metres from the star, in a
-/// system that reaches `reach` metres out.
-///
-/// The light falls off with the square of the distance: ten times as far out it is one
-/// hundredth. Closer in than the planet it stays what the planet gets. Over the outer half of
-/// the reach of the system it fades to nothing, so between the stars no star lights the ship
-/// as a sun: they are all just stars.
-pub fn sunlight(orbit: f64, distance: f64, reach: f64) -> f32 {
-    let square = (orbit / distance.max(1.0e-9)).powi(2).min(1.0);
-    let out = ((distance / reach - 0.5) / 0.5).clamp(0.0, 1.0);
-    (square * (1.0 - out * out * (3.0 - 2.0 * out))) as f32
-}
-
 /// Returns the part of the values of the star shader that says what hides the stars: the
 /// luminance of the sky over `up` and at the horizon as `palette` colours it, or the `veil` of the
 /// lit scene where it is brighter, and the star `sun` with the strength `glow` of its glare,
@@ -148,7 +134,7 @@ fn follow(
     mut materials: ResMut<Assets<StarMaterial>>,
 ) {
     let veil = skylight::veil(field.luminance(), vantage.air);
-    let glow = glare::strength(sun.lit, vantage.air, field.gain());
+    let glow = glare::strength(sun.share(), vantage.air, field.gain());
     let pose = Transform {
         translation: vantage.camera,
         rotation: vantage.observer.to_render.as_quat(),

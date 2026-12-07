@@ -29,6 +29,9 @@ pub struct Sky {
     pub starlight: f32,
     /// Ambient colour of the full day, in sRGB.
     pub day: Vec3,
+    /// Illuminance the open star gives a surface facing it at this planet. Unit: lux, in the game
+    /// scale.
+    pub lux: f32,
 }
 
 /// The light one point of a planet receives, in the units the lights of the scene carry.
@@ -69,7 +72,8 @@ pub struct PlaceUniform {
     pub upward: Vec4,
     /// Share of the ambient light of the open sky that reaches the camera in x, the
     /// [`Shelter`](crate::render::Shelter) the ambient light of the scene is dimmed by: 1 in the open, a few
-    /// hundredths deep in a cave. The shaders dim the ambient light they give a place by it too.
+    /// hundredths deep in a cave. The shaders dim the ambient light they give a place by it too. In y
+    /// the illuminance in lux, in the game scale, the open star gives at the planet, [`Sky::lux`].
     pub shelter: Vec4,
 }
 
@@ -110,6 +114,7 @@ impl PlaceUniform {
             atmosphere: self.air.x,
             starlight: self.air.y,
             day: self.day.truncate(),
+            lux: self.shelter.y,
         };
         let light = sky.light(1.0, 0.0);
         light.sun + std::f32::consts::PI * light.sky
@@ -155,7 +160,8 @@ pub fn shadow_at(height: f32, altitude: f32, radius: f32) -> f32 {
 
 impl Sky {
     /// Returns the sky of a planet of `radius` metres whose air `air` ends `atmosphere` metres
-    /// up, under a star of linear colour `star`, on a night the stars light by `starlight`.
+    /// up, under a star of colour `star` as bright as the Sun from one astronomical unit, on a
+    /// night the stars light by `starlight`. Set [`Sky::lux`] for the light of its own star.
     pub fn of(star: Vec3, air: &Air, (radius, atmosphere): (f32, f32), starlight: f32) -> Self {
         Self {
             star,
@@ -165,6 +171,7 @@ impl Sky {
             atmosphere,
             starlight,
             day: Palette::through(1.0, star, air).ambient,
+            lux: Palette::SPACE_LUX,
         }
     }
 
@@ -178,8 +185,8 @@ impl Sky {
         let seen = height + horizon_dip(altitude, self.radius);
         let day = daylight(seen, self.star, self.depth);
         let air = air(altitude, self.atmosphere) * self.share;
-        let open = Palette::SPACE_LUX * shadow_at(height, altitude, self.radius) * (1.0 - air);
-        let lux = open + Palette::SPACE_LUX * day.through * day.risen * air;
+        let open = self.lux * shadow_at(height, altitude, self.radius) * (1.0 - air);
+        let lux = open + self.lux * day.through * day.risen * air;
         let night = smoothstep(NIGHT_EDGE.0, NIGHT_EDGE.1, -seen) * air;
         let swing = Palette::DAY_AMBIENT - Palette::NIGHT_AMBIENT;
         let thin = Palette::SPACE_AMBIENT + (1.0 - Palette::SPACE_AMBIENT) * air;
@@ -209,7 +216,7 @@ impl Sky {
             day: self.day.extend(0.0),
             eye_sun: eye.sun.extend(0.0),
             eye_sky: eye.sky.extend(0.0),
-            shelter: Vec4::X,
+            shelter: Vec4::new(1.0, self.lux, 0.0, 0.0),
             ..default()
         }
     }

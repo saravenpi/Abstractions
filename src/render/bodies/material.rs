@@ -20,7 +20,8 @@ use crate::world::globe::far::Ball;
 /// Uniform block read by `bodies.wesl`. Every field is a `vec4` so the layout never needs padding.
 #[derive(Clone, Copy, Debug, Default, PartialEq, ShaderType)]
 pub struct BodyUniform {
-    /// Linear colour in xyz and the glow gain in w: above 0 the body shines by itself.
+    /// Linear colour in xyz. For a star, the linear colour of its light at a luminance of 1 and in
+    /// w the luminance of the centre of its disc in cd/m2, in the game scale; 0 for any other body.
     pub color: Vec4,
     /// Unit vector from the body toward its star, in render axes, and in w the share of the
     /// starlight the other bodies of its planet let through to it.
@@ -29,11 +30,16 @@ pub struct BodyUniform {
     pub ember: Vec4,
     /// Spin axis in render axes, and in w the number of bands of a gas giant, 0 for any other body.
     pub axis: Vec4,
-    /// Linear colour of the dark belts of a gas giant, and in w the phase of its bands.
+    /// Linear colour of the dark belts of a gas giant, and in w the phase of its bands. For a star,
+    /// its limb darkening `a` and `b` in x and y, and the diameter of a granule and of a supergranule
+    /// in z and w, in radii of the star.
     pub tone: Vec4,
     /// Unit vector toward the storm of a gas giant in render axes, and in w the cosine of its radius.
+    /// For a star, the time in lives of a granule, a supergranule and a spot in x, y and z, each
+    /// wrapped, and in w the share of its surface its spots cover.
     pub storm: Vec4,
-    /// Linear colour of the storm of a gas giant.
+    /// Linear colour of the storm of a gas giant. For a star, the RMS contrast of its granulation in
+    /// x, the brightening of its facular network at the limb in y, and its seed from 0 to 1 in z.
     pub spot: Vec4,
     /// Inner and outer radius of the rings in planet radii and their density, 0 without rings.
     pub rings: Vec4,
@@ -51,7 +57,8 @@ pub struct BodyUniform {
     /// Linear colour of the sunlit clouds, and in w how far the cover is read from the first
     /// channel of the cover map toward the second, from 0 to 1.
     pub cloud: Vec4,
-    /// First column of the rotation from render axes to the axes fixed to the body.
+    /// First column of the rotation from render axes to the axes fixed to the body, which for a star
+    /// turns with it.
     pub fixed_x: Vec4,
     /// Second column of that rotation.
     pub fixed_y: Vec4,
@@ -61,7 +68,7 @@ pub struct BodyUniform {
     pub drift: Vec4,
     /// Render position of the centre of the body this frame, and in w the radius in metres its
     /// ground is drawn at. The shader finds the ball of that size pixel by pixel; at 0 it shades
-    /// the facets of the mesh, as it does for the star.
+    /// the facets of the mesh, as it does for a star too small on screen to show its surface.
     pub orb: Vec4,
     /// The hand-over: in x the share of the ball drawn over the world under it, 1 for a body drawn
     /// whole; in y, for the veil alone, the radius, in radii of the ball, of the sphere its depth

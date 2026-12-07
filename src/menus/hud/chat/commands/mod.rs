@@ -24,7 +24,7 @@ pub struct Command {
 }
 
 /// Every command, by name.
-pub static ALL: [Command; 9] = [
+pub static ALL: [Command; 10] = [
     Command {
         name: "arsenal",
         help: "/arsenal: empty the pack and fill it with every gun, rounds for each and every hand weapon",
@@ -34,6 +34,11 @@ pub static ALL: [Command; 9] = [
         name: "debug",
         help: "/debug: show or hide the debug overlay",
         run: show::debug,
+    },
+    Command {
+        name: "filter",
+        help: "/filter <density>: look through a neutral density filter, 5 for the surface of a star, 0 for none",
+        run: show::filter,
     },
     Command {
         name: "gallery",

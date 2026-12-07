@@ -45,6 +45,7 @@ fn camera_light(
         dir: Vec3::Y,
         height,
         lit: shadow(up, toward, f64::from(GLOBE.0)),
+        lux: Palette::SPACE_LUX,
         covered: 0.0,
     };
     let left = air(altitude, GLOBE.1) * air_here.share();

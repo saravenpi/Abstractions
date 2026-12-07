@@ -67,3 +67,12 @@ fn the_white_is_the_light_of_noon() {
     let gold = chromaticity(low.eye_sun.truncate());
     assert!(gold.x > chromaticity(low.noon()).x + 0.03, "{gold}");
 }
+
+/// The neutral light of the game is the light of a black body at the temperature of the Sun, the
+/// colour the stars of the universe are given.
+#[test]
+fn the_neutral_light_is_the_sun_of_the_universe() {
+    let sun = crate::universe::chroma(crate::universe::SUN_TEMPERATURE);
+    let unit = sun / sun.max_element();
+    assert!((unit - SUN_LIGHT).abs().max_element() < 5.0e-3, "{unit}");
+}

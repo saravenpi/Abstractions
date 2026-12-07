@@ -21,6 +21,7 @@
 //!   achievements grouped by branch and scrolled far down, then back on the current step (see the
 //!   `journey` module).
 //!   `far-bodies` (planets and moons seen from afar, see the `farbody` module) runs only when named.
+//!   `sun` (the star up close, naked eye and through a solar filter, see the `sunclose` module) too.
 //!   `stars` shoots the star field in space and in orbit (see the `stars` module). `feel` shoots swings at
 //!   a small and a large animal in third and first person, a rock struck with H and the wingsuit opened
 //!   with a tool drawn (see the `playfeel` module; run it on `SMOKE_SEED=57`). `throw` draws a javelin
@@ -222,6 +223,7 @@ mod stages;
 mod stars;
 mod stones;
 mod stops;
+mod sunclose;
 mod tour;
 mod trees;
 mod util;
@@ -307,6 +309,7 @@ use stages::STAGES;
 use stars::*;
 use stones::*;
 use stops::*;
+use sunclose::*;
 use tour::*;
 use trees::*;
 use util::*;

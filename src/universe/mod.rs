@@ -7,6 +7,7 @@ pub mod belts;
 mod class;
 mod climate;
 pub mod comets;
+mod convection;
 mod daystar;
 mod density;
 mod dust;
@@ -24,6 +25,7 @@ mod moon;
 mod names;
 mod nudge;
 mod orbit;
+mod photosphere;
 mod place;
 mod planet;
 mod record;
@@ -32,6 +34,7 @@ mod search;
 mod sector;
 mod shells;
 mod spec;
+mod spectrum;
 mod spin;
 mod star;
 mod system;
@@ -72,6 +75,8 @@ mod scale_planet_tests;
 #[cfg(test)]
 mod scale_tests;
 #[cfg(test)]
+mod spectrum_tests;
+#[cfg(test)]
 mod spin_tests;
 #[cfg(test)]
 mod tests;
@@ -82,6 +87,7 @@ pub use air::{GAS_CONSTANT, Gas, Mix, NO_AIR, Part, TOP_SCALES, dense, heights, 
 pub use belts::{Asteroid, AsteroidId, AsteroidKind, Belt, Probe, Structure, Sweep};
 pub use class::{MOLTEN, VOLCANIC};
 pub use comets::Comet;
+pub use convection::{Convection, SPOT_LIFE, SUPERGRANULE};
 pub use daystar::{Daystar, solar_day, sun, turn};
 pub use density::Parts;
 pub use earthlike::{BREATH, HOME_RULE, PRESSURE, PULL, REACH, TEMPERATE};
@@ -93,6 +99,7 @@ pub use home::{COMFORT, LIT, MILD, SHORES, landable};
 pub use ids::{BodyId, GalaxyId, StarId};
 pub use kepler::Kepler;
 pub use look::Look;
+pub use photosphere::{centre, darkening, illuminance, limb, luminance, sun_illuminance};
 pub use planet::{PLANET_RADIUS, ROCK, gravity, orbit_seconds};
 pub use record::{PlanetClass, PlanetRecord, Water, Zone};
 pub use rings::{RING_OUTER, ROCHE};
@@ -100,6 +107,7 @@ pub use sector::{SECTOR_STARS, sector_of};
 pub use spec::{
     CARRY, GalaxyKind, GalaxySpec, Orbit, PlanetSpec, Rings, StarClass, StarSpec, SystemSpec,
 };
+pub use spectrum::{chroma, efficacy, tint};
 pub use spin::breakup;
 pub use system::{ORBIT, PLANETS, reach as system_reach};
 pub use units::{

@@ -53,7 +53,8 @@ pub const SURROUND: f32 = 1.0;
 /// Change in the chromaticity of the white below which the camera is not written again.
 pub const WHITE_STEP: f32 = 1.0e-4;
 
-/// The linear colour of the light of a G star, the Sun. The game draws the daylight of a G star as
-/// its neutral light, so the balance is the identity under it and a redder or bluer star is
-/// measured against it. Unit: linear RGB.
-pub const SUN_LIGHT: bevy::math::Vec3 = bevy::math::Vec3::new(1.0, 0.9117, 0.7454);
+/// The linear colour of the light of the Sun, a black body at 5,780 K (`universe::chroma`), its
+/// brightest channel 1. The game draws the daylight of the Sun as its neutral light, so the
+/// balance is the identity under it and a redder or bluer star is measured against it. A test
+/// holds it to the computed colour. Unit: linear RGB.
+pub const SUN_LIGHT: bevy::math::Vec3 = bevy::math::Vec3::new(1.0, 0.8797, 0.8227);

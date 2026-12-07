@@ -1,12 +1,10 @@
 //! Tests of the star as one real object: a disc of its true angular size up close, gone when it
-//! is too small to draw, with a light that falls off with the square of the distance and is
-//! nothing between the stars.
+//! is too small to draw. Its light is tested in `render/sun/tests_insolation.rs`.
 
 use bevy::math::DVec3;
 
 use super::{Body, STAR_POINT, angle};
 use crate::render::observer::Observer;
-use crate::render::starfield::sunlight;
 use crate::render::vantage::Vantage;
 use crate::render::warp::{Drive, Sequence};
 use crate::universe::{LY, Universe, system_reach};
@@ -46,38 +44,6 @@ fn the_disc_is_gone_far_outside_the_system() {
         angles.windows(2).all(|pair| pair[1] < pair[0]),
         "{angles:?}"
     );
-}
-
-/// The light of the star is whole at the planet, one hundredth ten times as far out, never
-/// more closer in, falls without a step over every octave of distance, and is nothing at the
-/// edge of the system and beyond.
-#[test]
-fn the_light_of_the_star_falls_with_the_square_of_the_distance() {
-    let reach = 1.0e13;
-    let orbit = 4.0e7;
-    assert_eq!(
-        (
-            sunlight(orbit, orbit, reach),
-            sunlight(orbit, 0.5 * orbit, reach)
-        ),
-        (1.0, 1.0)
-    );
-    assert!((sunlight(orbit, 10.0 * orbit, reach) - 0.01).abs() < 1e-6);
-    assert!((sunlight(orbit, 2.0 * orbit, reach) - 0.25).abs() < 1e-6);
-    assert_eq!(sunlight(orbit, reach, reach), 0.0);
-    assert_eq!(sunlight(orbit, 40.0 * reach, reach), 0.0);
-    let lights: Vec<f32> = (0..=2000)
-        .map(|i| {
-            sunlight(
-                orbit,
-                orbit * (reach / orbit).powf(f64::from(i) / 2000.0),
-                reach,
-            )
-        })
-        .collect();
-    for pair in lights.windows(2) {
-        assert!(pair[1] <= pair[0] && pair[0] - pair[1] < 0.05, "{pair:?}");
-    }
 }
 
 /// Past the reach of its system, whichever way the camera went, the disc of the star left

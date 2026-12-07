@@ -61,10 +61,11 @@ pub fn glinting(place: PlaceUniform, on: bool) -> PlaceUniform {
 }
 
 /// Returns `place` telling the shaders that `share` of the ambient light of the open sky reaches the
-/// camera, as [`Shelter`] dims the ambient light of the scene: the x of its `shelter`.
+/// camera, as [`Shelter`] dims the ambient light of the scene: the x of its `shelter`, whose y, the
+/// light of the star, it keeps.
 pub fn sheltered(place: PlaceUniform, share: f32) -> PlaceUniform {
     PlaceUniform {
-        shelter: Vec4::new(share, 0.0, 0.0, 0.0),
+        shelter: Vec4::new(share, place.shelter.y, 0.0, 0.0),
         ..place
     }
 }
@@ -77,8 +78,9 @@ type Lit<'w> = (
 );
 
 /// Works out the light of the planet under the camera for this frame, once the camera, the star
-/// and the moon are tracked, with the sea glint the settings ask for (on without settings) and the
-/// shelter of the camera under the ground (the open sky without one). The
+/// and the moon are tracked, under the light of the star at the camera, with the sea glint the
+/// settings ask for (on without settings) and the shelter of the camera under the ground (the open
+/// sky without one). The
 /// cloud over the camera takes nothing from it: the lights of the scene carry the clear light at
 /// the camera, and every shader that reads the place shades its own pixels under the clouds, so a
 /// cloud over the camera darkens what stands under it and nothing else.
@@ -88,7 +90,10 @@ pub fn place_light(
     mut light: ResMut<PlaceLight>,
 ) {
     let (vantage, local, sun) = place;
-    let sky = sky_below(&vantage, &local, &moon);
+    let sky = sky_below(&vantage, &local, &moon).map(|sky| Sky {
+        lux: sun.lux,
+        ..sky
+    });
     let ground = local
         .below(&vantage)
         .map_or(Vec3::splat(GROUND), |body| body.record.class.look().land);

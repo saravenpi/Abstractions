@@ -17,3 +17,8 @@ pub const PEAK_SHARE: f32 = 1.1;
 /// Metres the veil stands above that again, for the trees and the rocks on the highest ground.
 /// Metres.
 pub const PEAK_SPARE: f32 = 100.0;
+
+/// Angular radius from which the disc of the star is drawn as its true ball, darkened toward its rim,
+/// grained by its cells, marked by its spots and turning: about 8 pixels of the game view. Under it the
+/// disc is a few pixels of saturated light and keeps one material that does not change. Radians.
+pub const STAR_DETAIL: f32 = 0.02;

@@ -10,6 +10,7 @@ use super::{PlaceUniform, Sky};
 use crate::render::Shelter;
 use crate::render::air::Air;
 use crate::render::moonlight::STARLIGHT;
+use crate::render::palette::Palette;
 use crate::render::scatter::luminance;
 
 /// Linear colour of a grassy ground.
@@ -63,17 +64,18 @@ fn the_open_sky_moves_the_ambient_light_as_before() {
     let sky = Sky::of(Vec3::ONE, &Air::HOME, (6000.0, 4000.0), STARLIGHT);
     assert_eq!(
         sky.uniform(Vec3::ZERO, Vec3::Y, (0.8, 0.0)).shelter,
-        Vec4::X
+        Vec4::new(1.0, Palette::SPACE_LUX, 0.0, 0.0)
     );
     assert_eq!(PlaceUniform::default().shelter, Vec4::ZERO);
 }
 
-/// The block carries the shelter in the x of its last field and leaves every other field alone.
+/// The block carries the shelter in the x of its last field, keeps the light of the star in its y,
+/// and leaves every other field alone.
 #[test]
 fn the_block_carries_the_shelter() {
     let place = noon(1.0);
     let deep = sheltered(place, 0.04);
-    assert_eq!(deep.shelter, Vec4::new(0.04, 0.0, 0.0, 0.0));
+    assert_eq!(deep.shelter, Vec4::new(0.04, Palette::SPACE_LUX, 0.0, 0.0));
     assert_eq!(deep.fields()[..9], place.fields()[..9]);
     assert_eq!(deep.fields()[9], deep.shelter);
 }
@@ -86,4 +88,23 @@ fn the_shaders_dim_the_place_ambient_by_the_shelter() {
     assert!(daylight.contains("* (sky_response(in) * place.shelter.x);"));
     let blades = include_str!("../../world/blades/blades.wesl");
     assert!(blades.contains("sky += (here.sky - place.eye_sky.rgb) * place.shelter.x;"));
+}
+
+/// The shader lights a place with the light of its own star, which the block carries in the y of its
+/// shelter, and a star twice as far gives the camera a quarter of the direct light.
+#[test]
+fn a_place_is_lit_by_its_own_star() {
+    let daylight = include_str!("../daylight.wesl");
+    assert!(daylight.contains("let open = place.shelter.y * shadow_at(height, altitude, radius)"));
+    assert!(!daylight.contains("SPACE_LUX"));
+    let sky = Sky::of(Vec3::ONE, &Air::HOME, (6000.0, 4000.0), STARLIGHT);
+    let near = sky.uniform(Vec3::ZERO, Vec3::Y, (0.8, 9000.0));
+    let dim = Sky {
+        lux: Palette::SPACE_LUX / 4.0,
+        ..sky
+    };
+    let far = dim.uniform(Vec3::ZERO, Vec3::Y, (0.8, 9000.0));
+    assert_eq!(far.shelter.y, Palette::SPACE_LUX / 4.0);
+    let ratio = luminance(far.eye_sun.truncate()) / luminance(near.eye_sun.truncate());
+    assert!((ratio - 0.25).abs() < 1.0e-4, "{ratio}");
 }

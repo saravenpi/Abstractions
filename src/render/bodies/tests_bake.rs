@@ -97,14 +97,16 @@ fn the_baked_material_carries_the_real_surface() {
     assert!(ember.x > 0.2 && ember.x < molten.body.glow.x, "{ember}");
 }
 
-/// A body is lit with the light the ground gets in open space: the lux of the star in its
-/// colour, the strongest channel at full strength.
+/// A body is lit with the light the ground gets in open space: the lux of the star at the body
+/// in its colour, the strongest channel at full strength.
 #[test]
 fn a_body_gets_the_light_of_the_ground() {
-    assert_eq!(star_light(Vec3::ONE), Vec3::splat(Palette::SPACE_LUX));
-    let red = star_light(Vec3::new(0.8, 0.4, 0.2));
-    assert_eq!(red.x, Palette::SPACE_LUX);
+    let lux = Palette::SPACE_LUX;
+    assert_eq!(star_light(Vec3::ONE, lux), Vec3::splat(lux));
+    let red = star_light(Vec3::new(0.8, 0.4, 0.2), lux);
+    assert_eq!(red.x, lux);
     assert!(red.y < 0.3 * red.x && red.z < red.y, "{red}");
+    assert_eq!(star_light(Vec3::ONE, 0.25 * lux), Vec3::splat(0.25 * lux));
 }
 
 /// Returns default settings stored in a scratch file of their own.

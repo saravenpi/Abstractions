@@ -19,11 +19,13 @@ pub const GLOW_PEAK: f32 = 40.0;
 #[cfg(test)]
 pub const GLOW_CORE: f32 = 0.01;
 
-/// Returns the strength of the glow for a star of which the share `lit` of the light reaches the
-/// camera, under the share `air` of a home atmosphere over it, at the exposure gain `gain`: the
-/// star in full light and in space at the reference exposure gives 1, the air takes it away.
-pub fn strength(lit: f32, air: f32, gain: f32) -> f32 {
-    lit.clamp(0.0, 1.0) * (1.0 - air.clamp(0.0, 1.0)) * gain.max(0.0)
+/// Returns the strength of the glow for a star whose light at the camera is `light` times the
+/// light of the Sun from one astronomical unit (see [`crate::render::SunDir::share`]), under the
+/// share `air` of a home atmosphere over it, at the exposure gain `gain`: the Sun from the Earth
+/// in space at the reference exposure gives 1, the air takes it away. The scatter of an eye goes
+/// as the illuminance of the source, so the glow of a star grows as the ship closes in on it.
+pub fn strength(light: f32, air: f32, gain: f32) -> f32 {
+    light.max(0.0) * (1.0 - air.clamp(0.0, 1.0)) * gain.max(0.0)
 }
 
 /// Returns the luminance in linear light of the glow of strength `strength` at the cosine `cos`

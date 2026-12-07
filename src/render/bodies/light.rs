@@ -16,7 +16,6 @@ use crate::render::celestial::smoothstep;
 use crate::render::clouds::CloudMaps;
 use crate::render::daylight::{PlaceLight, PlaceUniform, starlight};
 use crate::render::moonlight::{Moonlight, STARLIGHT};
-use crate::render::palette::Palette;
 use crate::render::scatter::peak;
 use crate::render::sky::linear;
 use crate::render::vantage::{Nearby, Scene};
@@ -33,10 +32,10 @@ pub fn detail(angle: f32) -> f32 {
     smoothstep(DETAIL.0, DETAIL.1, angle)
 }
 
-/// Returns the linear colour of the light of a star of linear colour `star` times its
-/// illuminance in lux: what the sun light of the ground carries in open space.
-pub fn star_light(star: Vec3) -> Vec3 {
-    linear(peak(star)).truncate() * Palette::SPACE_LUX
+/// Returns the linear colour of the light of a star of colour `star` times its illuminance `lux`
+/// in open space: what the sun light of the ground carries there.
+pub fn star_light(star: Vec3, lux: f32) -> Vec3 {
+    linear(peak(star)).truncate() * lux
 }
 
 /// What the clouds of the bodies are drawn from.

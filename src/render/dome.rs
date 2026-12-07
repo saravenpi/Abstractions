@@ -83,7 +83,7 @@ impl SkyInputs<'_> {
             up: vantage.up,
             dip: horizon_dip(vantage.altitude, vantage.radius),
             sun_height: self.sun.height,
-            halo: glare::strength(self.sun.lit, vantage.air, self.field.gain()),
+            halo: glare::strength(self.sun.share(), vantage.air, self.field.gain()),
             air: vantage.air,
             whiteout: self.crossing.depth,
             rim: rim * (share - vantage.air) * (1.0 - leaving),

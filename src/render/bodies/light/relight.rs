@@ -12,23 +12,28 @@ use super::{detail, star_light};
 use crate::render::air::Air;
 use crate::render::clouds::toward_second;
 use crate::render::daylight::{PlaceUniform, Sky};
+use crate::render::sun::open_lux;
 use crate::render::vantage::{Nearby, Scene};
 use crate::universe::PlanetSpec;
 use crate::weather::drift;
 use crate::world::{Link, spin};
 
 /// Returns the block the shader lights the ball of `planet` with: its own air under a star of
-/// linear colour `star` in the direction `toward`, on nights the stars light by `stars`. The
-/// ball is lit point by point by the rule that lights its ground, whatever the camera stands in.
-fn lit_by(planet: &PlanetSpec, star: Vec3, toward: Vec3, stars: f32) -> PlaceUniform {
+/// colour `star` that gives it `lux` in open space, in the direction `toward`, on nights the stars
+/// light by `stars`. The ball is lit point by point by the rule that lights its ground, whatever
+/// the camera stands in.
+fn lit_by(planet: &PlanetSpec, (star, lux): (Vec3, f32), toward: Vec3, stars: f32) -> PlaceUniform {
     let size = (planet.radius as f32, planet.atmosphere_height as f32);
-    let sky = Sky::of(star, &Air::of(&planet.record), size, stars);
+    let sky = Sky {
+        lux,
+        ..Sky::of(star, &Air::of(&planet.record), size, stars)
+    };
     sky.uniform(Vec3::ZERO, toward, (1.0, 0.0))
 }
 
 /// Writes into `uniform` what the baked ball of `planet` is drawn from this frame: the rotation
-/// `to_fixed` from render axes to its own, the light `star` of its star, the radians `angle`
-/// its radius covers, which say how much of the surface shows, and for its clouds whether
+/// `to_fixed` from render axes to its own, the linear light `star` of its star times its lux, the
+/// radians `angle` its radius covers, which say how much of the surface shows, and for its clouds whether
 /// their cover map is ready and the `seconds` of universe time that drift and morph them.
 fn dress(
     uniform: &mut BodyUniform,
@@ -41,7 +46,7 @@ fn dress(
     uniform.fixed_x = fixed.x_axis.extend(0.0);
     uniform.fixed_y = fixed.y_axis.extend(0.0);
     uniform.fixed_z = fixed.z_axis.extend(0.0);
-    uniform.sun = star_light(star).extend(f32::from(u8::from(cloudy)));
+    uniform.sun = star.extend(f32::from(u8::from(cloudy)));
     let clouds = Air::of(&planet.record).clouds_from_space();
     uniform.cloud = clouds.extend(toward_second(seconds));
     uniform.drift = drift(seconds, uniform.map.w);
@@ -75,11 +80,12 @@ pub(super) fn relit(
     let to_render = vantage.observer.to_render;
     let toward = vantage.sunward(pos);
     let mut next = old.clone();
-    next.place = lit_by(planet, near.system.star.color, toward, stars);
+    let (star, lux) = (&near.system.star, open_lux(&near.system.star, pos.length()));
+    next.place = lit_by(planet, (star.color, lux), toward, stars);
     next.body.light = toward.extend(near.eclipse(pos, planet.id, time));
     orient(&mut next.body, planet, to_render, time);
     let to_fixed = (to_render * Link::orbiting(planet, time).turn).inverse();
-    let clouds = (near.system.star.color, angle, map.is_some(), time);
+    let clouds = (star_light(star.color, lux), angle, map.is_some(), time);
     dress(&mut next.body, planet, to_fixed, clouds);
     next.cover = map;
     next

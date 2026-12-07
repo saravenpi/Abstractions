@@ -6,6 +6,7 @@ import package::render::daylight::{
     Place, aerial, height_at, light_at, sky_around, sky_response, sun_response, transmit,
 };
 import package::render::common::ring_cover;
+import package::render::bodies::photosphere::{Photosphere, saturated, surface_light};
 import package::render::season::{Season, look_at, tinted};
 
 struct Body {
@@ -228,6 +229,16 @@ fn below(in: PbrInput, n: vec3<f32>, open: f32, ember: vec3<f32>) -> vec3<f32> {
     return aerial(vec4<f32>(near, 1.0), in.world_position.xyz, place).rgb;
 }
 
+// The light of the disc of a star where its surface `n` faces the eye at the cosine `facing`, `span`
+// the change of `n` from one pixel to the next: the light of its surface at its true luminance, through
+// the exposure, as the eye records it.
+fn star_disc(n: vec3<f32>, facing: f32, span: f32) -> vec3<f32> {
+    let to_fixed = mat3x3<f32>(body.fixed_x.xyz, body.fixed_y.xyz, body.fixed_z.xyz);
+    let star = Photosphere(body.tone.xy, body.tone.zw, body.storm, body.spot);
+    let light = surface_light(to_fixed * n, facing, star, span);
+    return saturated(body.color.rgb * (body.color.w * light * view.exposure));
+}
+
 fn shown(color: vec3<f32>, alpha: f32, depth: f32) -> Out {
     var lit: Out;
     lit.color = vec4<f32>(color, alpha);
@@ -246,7 +257,7 @@ fn fragment(in: VertexOutput) -> Out {
         discard;
     }
     if (body.color.w > 0.0) {
-        return shown(body.color.rgb * body.color.w * (0.65 + 0.35 * facing), 1.0, in.position.z);
+        return shown(star_disc(n, facing, span), 1.0, in.position.z);
     }
     if (in.uv.x > SHELL) {
         return shown(clouds(n, v, body.light.xyz, in.position.xy, span), 1.0, in.position.z);

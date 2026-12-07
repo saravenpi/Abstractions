@@ -3,7 +3,7 @@
 
 use std::f64::consts::TAU;
 
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::math::{DQuat, DVec3};
 use bevy::prelude::*;
 
@@ -74,6 +74,7 @@ pub(super) fn spawn(
             Transform::default(),
             Visibility::Hidden,
             NoFrustumCulling,
+            NoAutoAabb,
             DespawnOnEnter(Screen::Title),
         ));
     }

@@ -15,7 +15,7 @@ mod lamps;
 #[cfg(test)]
 mod tests;
 
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::light::NotShadowCaster;
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -61,6 +61,7 @@ fn spawn(
         Visibility::Hidden,
         NotShadowCaster,
         NoFrustumCulling,
+        NoAutoAabb,
         DespawnOnEnter(Screen::Title),
     ));
 }

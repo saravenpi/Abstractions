@@ -7,7 +7,9 @@ use bevy::light::{
 };
 use bevy::prelude::*;
 
-use super::tune::{DEPTH_TEXELS, FIRST_BOUND, NORMAL_TEXELS, OVERLAP, VIEW_SPREAD};
+use super::tune::{
+    DEPTH_TEXELS, FIRST_BOUND, NORMAL_TEXELS, NORMAL_TEXELS_LOW, OVERLAP, VIEW_SPREAD,
+};
 use super::{Moon, Sun};
 use crate::settings::{Persistent, Settings, ShadowDetail, ShadowReach};
 
@@ -35,9 +37,14 @@ pub fn first_texel(detail: ShadowDetail) -> f32 {
 
 /// Returns the depth bias in metres and the normal bias in texels of the shadow maps of `detail`:
 /// [`DEPTH_TEXELS`] texels of the first cascade, so a coarser map keeps the same margin against
-/// acne, and [`NORMAL_TEXELS`], which Bevy scales by the texel of each cascade.
+/// acne, and [`NORMAL_TEXELS`] on High (`Gaussian`) or [`NORMAL_TEXELS_LOW`] on Low
+/// (`Hardware2x2`), which Bevy scales by the texel of each cascade.
 pub fn biases(detail: ShadowDetail) -> (f32, f32) {
-    (DEPTH_TEXELS * first_texel(detail), NORMAL_TEXELS)
+    let normal = match detail {
+        ShadowDetail::Low => NORMAL_TEXELS_LOW,
+        ShadowDetail::High => NORMAL_TEXELS,
+    };
+    (DEPTH_TEXELS * first_texel(detail), normal)
 }
 
 /// Gives `light` the biases of the shadow maps of `detail`, written only where they differ.

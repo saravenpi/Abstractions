@@ -4,7 +4,9 @@ use bevy::light::CascadeShadowConfig;
 
 use super::quality::{biases, cascades, first_texel as texel_of};
 use super::reach::reach;
-use super::tune::{DEPTH_TEXELS, FIRST_BOUND, LOCAL_FLOOR_LUX, MOON_SHADOW_LUX, NORMAL_TEXELS};
+use super::tune::{
+    DEPTH_TEXELS, FIRST_BOUND, LOCAL_FLOOR_LUX, MOON_SHADOW_LUX, NORMAL_TEXELS, NORMAL_TEXELS_LOW,
+};
 use crate::settings::{ShadowDetail, ShadowReach};
 
 /// The reach follows the inverse square law: four times the power doubles it, and at the reach the
@@ -75,11 +77,14 @@ fn the_first_cascade_draws_limbs() {
 }
 
 /// The depth bias is half a texel of the first cascade on either map, so the Low map keeps the same
-/// margin against acne with twice the metres, and the normal bias stays in texels, which Bevy scales
-/// by the texel of each cascade.
+/// margin against acne with twice the metres, and the normal bias follows the filter width of each
+/// detail in texels, which Bevy scales by the texel of each cascade.
 #[test]
 fn the_biases_follow_the_texel() {
-    for detail in [ShadowDetail::High, ShadowDetail::Low] {
+    for (detail, expected) in [
+        (ShadowDetail::High, NORMAL_TEXELS),
+        (ShadowDetail::Low, NORMAL_TEXELS_LOW),
+    ] {
         let side = detail.map_size() as f32;
         assert!(
             (texel_of(detail) / first_texel(side) - 1.0).abs() < 1.0e-3,
@@ -90,7 +95,7 @@ fn the_biases_follow_the_texel() {
             (depth - DEPTH_TEXELS * first_texel(side)).abs() < 1.0e-4,
             "{detail:?}"
         );
-        assert_eq!(normal, NORMAL_TEXELS);
+        assert_eq!(normal, expected);
     }
     let (high, low) = (biases(ShadowDetail::High).0, biases(ShadowDetail::Low).0);
     assert!((low / high - 2.0).abs() < 1.0e-4);

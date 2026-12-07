@@ -26,27 +26,28 @@ fn weight(planet: &PlanetSpec, pos: DVec3) -> DVec3 {
     outward - pos * (planet.mu() / pos.length().powi(3))
 }
 
-/// Returns the acceleration of the engines in frame axes over a step of `h` seconds, where
-/// the weight pulls with `hold.0` and the drag with `hold.1`, the assist keeps the share `hold.2`
-/// of its push across the nose, the circular orbit at the ship runs at `hold.3` metres per second
-/// and the air is `hold.4` kilograms per cubic metre.
+/// Returns the acceleration of the engines in frame axes over a step `(h, landable)` of `h`
+/// seconds, where the weight pulls with `hold.0` and the drag with `hold.1`, the assist keeps
+/// the share `hold.2` of its push across the nose, the circular orbit at the ship runs at
+/// `hold.3` metres per second and the air is `hold.4` kilograms per cubic metre.
 ///
 /// Without assist the lever and the stick are thrusts. With it they ask for speeds against
 /// the ground, reached as fast as the mass of the ship lets the engines, and the weight and the
 /// drag are cancelled in full, so a ship that is let go hangs still and a ship under way flies
-/// the speed asked for in any air. A ship whose weight is more than its lift nozzles
-/// bear gets no more than they give, and sinks. The lift of the deep
-/// air of a giant is not in `hold.0`: the assist leaves it to float the ship back up. A ship
-/// that touches the ground or the sea with idle engines is left to settle on it, unless the
-/// stick asks to rise. A ship whose gear is on the ground with no rise asked is set down whatever
-/// the lever was: the lever is put back to idle, since a lever left up would hold the engines on
-/// and keep the ship from ever resting.
+/// the speed asked for in any air. Over a `landable` body, a ship whose weight is more than its
+/// lift nozzles bear gets no more than they give, and sinks; over a non-landable gas giant the
+/// nozzles stay unclamped so `deck::buoyed` and the speed hold smoothly hold `deck::FLOOR`
+/// without bouncing. The lift of the deep air of a giant is not in `hold.0`: the assist leaves
+/// it to float the ship back up. A ship that touches the ground or the sea with idle engines is
+/// left to settle on it, unless the stick asks to rise. A ship whose gear is on the ground with
+/// no rise asked is set down whatever the lever was: the lever is put back to idle, since a
+/// lever left up would hold the engines on and keep the ship from ever resting.
 fn engines(
     ship: &Ship,
     controls: &Controls,
     touch: &Contact,
     hold: (DVec3, DVec3, f64, f64, f64),
-    h: f64,
+    (h, landable): (f64, bool),
 ) -> DVec3 {
     if !ship.assist {
         return thrusters(ship, controls);
@@ -73,7 +74,8 @@ fn engines(
         orbital: hold.3,
         air: hold.4,
     };
-    ship.bound(cruise.push(h) * ship.share() - hold.0 - hold.1, hold.0)
+    let push = cruise.push(h) * ship.share() - hold.0 - hold.1;
+    landable.then(|| ship.bound(push, hold.0)).unwrap_or(push)
 }
 
 /// Height in metres of the gear above the ground and speed in metres per second under which
@@ -177,7 +179,7 @@ pub fn step(ship: &mut Ship, controls: &Controls, land: Land, h: f64) -> Report 
     let circular = (planet.mu() / ship.pos.length()).sqrt();
     let lost = (slow(ship.rot, ship.vel, air, h) - ship.vel) / h;
     let hold = (pull, lost, grip, circular, air);
-    let held = engines(ship, controls, &touch, hold, h);
+    let held = engines(ship, controls, &touch, hold, (h, grounded(Some(planet))));
     let pushed = deck::buoyed(planet, ship, held, [pull, lost, down - pull]) + touch.accel;
     let coriolis = DQuat::from_rotation_y(-2.0 * spin_rate(planet) * h);
     let free = coriolis * (ship.vel + (down + pushed) * h);

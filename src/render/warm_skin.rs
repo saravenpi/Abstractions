@@ -12,7 +12,7 @@
 //! copy draws a jointed mesh without one (see `copy`).
 
 use bevy::asset::RenderAssetUsages;
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::mesh::{Indices, PrimitiveTopology, VertexAttributeValues};
 use bevy::prelude::*;
@@ -78,7 +78,7 @@ pub(super) fn spawn(
     for spawner in spawners {
         for fade in [None, Some(HALFWAY)] {
             let speck = Transform::from_scale(Vec3::splat(SPECK));
-            let mut entity = commands.spawn((speck, NoFrustumCulling, ChildOf(root)));
+            let mut entity = commands.spawn((speck, NoFrustumCulling, NoAutoAabb, ChildOf(root)));
             let joints = vec![entity.id()];
             let inverse_bindposes = poses.clone();
             entity.insert(SkinnedMesh {

@@ -38,6 +38,7 @@ fn own_shading_reads_nothing_of_the_prepasses() {
         "NORMAL_PREPASS",
         "LOAD_PREPASS_NORMALS",
         "SCREEN_SPACE_AMBIENT_OCCLUSION",
+        "CONTACT_SHADOWS",
         "VERTEX_UVS_A",
     ];
     let mut descriptor = pipeline(&view);
@@ -52,13 +53,14 @@ fn own_shading_reads_nothing_of_the_prepasses() {
     assert_eq!(descriptor.vertex.shader_defs, defs(&view));
 }
 
-/// Bevy still names the two reads of the prepasses as [`own_shading`] strips them: a renamed def would come
-/// back on unnoticed.
+/// Bevy still names the three reads of the prepasses as [`own_shading`] strips them: a renamed
+/// def would come back on unnoticed.
 #[test]
 fn the_reads_own_shading_strips_are_bevy_s() {
     for name in [
         "\"LOAD_PREPASS_NORMALS\"",
         "\"SCREEN_SPACE_AMBIENT_OCCLUSION\"",
+        "\"CONTACT_SHADOWS\"",
     ] {
         assert!(MESH_PIPELINE.contains(name), "bevy no longer writes {name}");
     }

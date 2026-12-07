@@ -10,7 +10,7 @@ mod tanks;
 use bevy::prelude::*;
 
 use super::draft::Draft;
-use super::soup::Rgb;
+use super::paint::Paint;
 use super::tune::Spot;
 
 /// Height in metres of a plinth above the highest ground under it, and its depth below the lowest.
@@ -18,7 +18,7 @@ const SET: (f32, f32) = (0.04, 0.15);
 
 /// Stands a level plinth of half size `half` at `spot`, its top just clear of the highest ground under
 /// its corners and its foot in the lowest, and moves the drawing frame onto the middle of its top.
-pub fn plinth(draft: &mut Draft, spot: Spot, half: Vec2, rgb: Rgb) {
+pub fn plinth(draft: &mut Draft, spot: Spot, half: Vec2, rgb: Paint) {
     let corners =
         [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(x, z)| Vec2::new(x, z) * half);
     draft.stand(spot, &corners, SET.0);

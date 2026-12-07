@@ -22,9 +22,9 @@ const MOLTEN_DENSITY: f32 = 2700.0;
 /// What the water shader needs to know about the liquid it draws.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Liquid {
-    /// Linear colour over a shallow floor.
+    /// Linear colour a thin layer scatters back, over a few metres: the shallows show their bed through it.
     pub shallow: Vec3,
-    /// Linear colour over a deep floor.
+    /// Linear colour a thick layer scatters back: the colour of deep water, where no bed shows.
     pub deep: Vec3,
     /// Linear colour of what floats along the shore and on the crests.
     pub foam: Vec3,
@@ -32,7 +32,8 @@ pub struct Liquid {
     pub glow: f32,
     /// Share of the sky reflection and of the glints the surface keeps, 1 for water.
     pub mirror: f32,
-    /// Least opacity of the surface, 0 for clear water and 1 for a liquid nothing shows through.
+    /// Least opacity of the surface, 0 for clear water and 1 for a liquid nothing shows through: the share
+    /// of the light of the bed it stops whatever its depth.
     pub cover: f32,
     /// Density in kilograms per cubic metre, which sets how high its waves rise under a push.
     pub density: f32,
@@ -43,7 +44,7 @@ pub struct Liquid {
 impl Liquid {
     /// The water of the home planet, everywhere.
     pub const WATER: Liquid = Liquid {
-        shallow: Vec3::new(0.03, 0.55, 0.48),
+        shallow: Vec3::new(0.01, 0.1, 0.11),
         deep: Vec3::new(0.002, 0.04, 0.16),
         foam: Vec3::new(0.95, 0.98, 1.0),
         glow: 0.0,

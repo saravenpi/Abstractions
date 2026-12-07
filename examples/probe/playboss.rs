@@ -90,7 +90,8 @@ fn move_robot(world: &mut World, a: &Animal, (part, held): (u32, u32)) {
     }
 }
 
-/// Logs what the animal `entity` is doing: its special and its timer, its combo, its rage, and the
+/// Logs what the animal `entity` is doing: its special and its timer, the steps of its combo still to
+/// come, where the robot is around it, its rage, and the
 /// move it makes with its hold and whether it is a feint.
 fn tell(world: &World, entity: Entity, a: &Animal, name: &str) -> String {
     let mind = world.get::<BossMind>(entity);
@@ -98,14 +99,14 @@ fn tell(world: &World, entity: Entity, a: &Animal, name: &str) -> String {
         (
             m.active,
             m.timer,
-            m.plan.combo,
-            m.plan.step,
+            m.plan.chain,
+            m.plan.zone,
             m.plan.rage.mood,
         )
     });
     let attack = a.attack.map(|k| (k.mv, k.t, k.wind, k.hold, k.feint));
     format!(
-        "{name}: (special, timer, combo, step, rage) {combo:?}; (move, t, wind, hold, feint) {attack:?}; \
+        "{name}: (special, timer, chain, zone, rage) {combo:?}; (move, t, wind, hold, feint) {attack:?}; \
          health {:.0} %",
         a.health * 100.0
     )

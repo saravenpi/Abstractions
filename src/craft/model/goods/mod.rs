@@ -1,10 +1,13 @@
 //! The goods: wood, the tissues of animals and the supplies a robot makes, each a table of parts
 //! about half a metre across.
 
+mod device;
 mod plane;
 mod supply;
 mod tissue;
 mod wood;
+
+pub use device::device;
 
 use super::{Fit, Part, Skin, Tri, lay};
 use crate::craft::matter::{Class, WoodKind};
@@ -66,5 +69,11 @@ pub fn torch() -> Vec<Tri> {
 /// Returns every table of the goods.
 #[cfg(test)]
 pub(super) fn tables() -> Vec<&'static [Part]> {
-    [&wood::TABLES[..], &tissue::TABLES[..], &supply::TABLES[..]].concat()
+    [
+        &wood::TABLES[..],
+        &tissue::TABLES[..],
+        &supply::TABLES[..],
+        &device::TABLES[..],
+    ]
+    .concat()
 }

@@ -1,6 +1,6 @@
 //! The roar of the largest animal of a planet. It throws its head up and draws a breath, then thrusts
 //! its head forward with its jaw wide and roars: the blast staggers a robot within [`ROAR_REACH`] body
-//! lengths in a cone ahead of its mouth for about half a second, and harms nothing. A rock, a trunk
+//! lengths of its mouth, on every side, for about half a second, and harms nothing. A rock, a trunk
 //! or the wall of a cave between the two stops it, and a dodge through it avoids it, as any blow.
 
 use bevy::math::Vec3Swizzles;
@@ -29,7 +29,7 @@ pub fn spans((base, open): (f32, f32)) -> (f32, f32, f32) {
 
 /// Returns true when the roar of a body `length` metres long, from its mouth `apex` along the flat
 /// unit `way`, its root at `from`, staggers a robot whose middle is at `robot`, on `ground`: within
-/// its cone and seen past every rock, trunk and wall.
+/// its reach and seen past every rock, trunk and wall.
 pub fn stuns(
     ground: &Ground,
     (apex, way): (Vec3, Vec2),
@@ -56,7 +56,7 @@ fn blast(ctx: &BossCtx, beast: &Beast, mind: &BossMind, scene: &Scene) -> Blow {
 }
 
 /// Runs one frame of a [`super::boss_mind::BossSpecial::Roar`]: once the wind-up is over the animal
-/// roars, once, and the blast staggers the robot of this machine when it stands in its cone.
+/// roars, once, and the blast staggers the robot of this machine when it stands within its reach.
 pub(super) fn step_roar(
     ctx: &mut BossCtx,
     (beast, mind): (&Beast, &mut BossMind),

@@ -6,6 +6,7 @@ use bevy::prelude::*;
 use super::block::{Block, FLUSH};
 use super::glow::{GLOWS, Glow};
 use super::lot::Lot;
+use super::rise::Floor;
 use super::soup::Soup;
 use super::tune::Spot;
 
@@ -44,6 +45,8 @@ pub struct Draft<'a> {
     pub decks: Vec<[Vec3; 3]>,
     /// Where each light that is cast sits.
     pub lamps: Vec<(Glow, Vec3)>,
+    /// The ground under the base as read so far, for how high each drawn point stands above it.
+    floor: Floor,
 }
 
 impl<'a> Draft<'a> {
@@ -60,6 +63,7 @@ impl<'a> Draft<'a> {
             feet: Vec::new(),
             decks: Vec::new(),
             lamps: Vec::new(),
+            floor: Floor::default(),
         }
     }
 
@@ -101,12 +105,14 @@ impl<'a> Draft<'a> {
     pub fn paint(&mut self, layer: Layer, paint: impl FnOnce(&mut Soup)) {
         let mut soup = Soup::default();
         paint(&mut soup);
+        let pose = self.pose;
+        soup.rest(pose, |p| self.floor.rise(self.lot, p));
         let into = match layer {
             Layer::Shell => &mut self.lit,
             Layer::Inside => &mut self.inside,
             Layer::Glass => &mut self.glass,
         };
-        into.merge(&soup, self.pose);
+        into.merge(&soup, pose);
         let solid = soup.boxes().iter().filter(|b| b.bulky() && self.proud(b));
         let moved: Vec<Block> = solid
             .map(|block| block.thickened().moved(self.pose))

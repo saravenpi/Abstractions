@@ -9,6 +9,7 @@ use super::glow::{Glow, Mood, flash};
 use super::lights::{noticed, swell};
 use super::plan::{draw, plan};
 use super::tests::base;
+use super::tests_paths::ROOMS_BUDGET;
 use super::tune::{BEACON_GROWTH, FOOTPRINT, PAD_RELIEF};
 
 /// Largest distance in metres between a foot and the drawn ground under it.
@@ -59,7 +60,9 @@ fn platforms_are_level() {
 
 /// The base stays within its triangle budget and its footprint, with a bounded number of solids and
 /// eleven lights: three in the rooms and one at the repair station, hidden with the rooms from afar,
-/// four on the path, one over the door, one at the dock and the beacon.
+/// four on the path, one over the door, one at the dock and the beacon. A chamfered box has 44 triangles
+/// where a plain one had 12, and the frame, the jacks and the roof hardware add solids, so the budgets
+/// are those of the bevelled base.
 #[test]
 fn base_fits_its_budgets() {
     for seed in [1, 2, 42] {
@@ -71,9 +74,9 @@ fn base_fits_its_budgets() {
         let rooms = count(&plan.inside) + count(&plan.glass) + count(&plan.leaf);
         let boxes = plan.blocks.len();
         eprintln!("seed {seed}: {boxes} boxes, {outside} triangles outside, {rooms} in the rooms");
-        assert!((3000..9000).contains(&outside) && (1500..2800).contains(&rooms));
+        assert!((8_000..36_000).contains(&outside) && (4_000..ROOMS_BUDGET).contains(&rooms));
         assert!(plan.glows.iter().all(|mesh| count(mesh) >= 12));
-        assert!(boxes <= 450 && plan.lamps.len() == 11);
+        assert!(boxes <= 500 && plan.lamps.len() == 11);
         assert_eq!(plan.lamps.iter().filter(|lamp| lamp.0.indoor()).count(), 4);
         let reach = |p: &Vec3| f64::from(p.xz().length());
         assert!(draft.feet.iter().all(|foot| reach(foot) <= FOOTPRINT));

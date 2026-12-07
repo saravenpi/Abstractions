@@ -5,7 +5,8 @@
 //! Terrain, props, grass and buildings share the material. Only a terrain mesh carries
 //! [`ATTRIBUTE_STRATA`], and its pipeline alone gets the shader def `GROUND_STRATA`, which turns the ground
 //! materials on; a mesh that carries [`ATTRIBUTE_SHELTER`] gets `GROUND_SHELTER`, which gives a pit the light
-//! of its own walls. Every other mesh draws as before.
+//! of its own walls; a stone mesh that carries [`super::ATTRIBUTE_STONE`] gets `GROUND_STONE`, which lays the
+//! surface of its mineral. Every other mesh draws as before.
 //!
 //! A terrain mesh that morphs to the shape of its parent carries that shape in plain vertex attributes,
 //! [`ATTRIBUTE_PARENT_POSITION`], [`ATTRIBUTE_PARENT_NORMAL`] and [`ATTRIBUTE_PARENT_COLOUR`], and gets
@@ -25,6 +26,7 @@ use bevy::render::render_resource::{RenderPipelineDescriptor, SpecializedMeshPip
 use bevy::shader::{Shader, ShaderRef, load_shader_library};
 
 use super::Daylit;
+use super::stone::carry_stone;
 
 /// Shares of ground material at a vertex of a terrain mesh, from [`crate::world::lands::Lands::shares`]: bare
 /// rock, scree, lasting snow less the share the sea soaks, and sand. What they leave is open ground.
@@ -112,13 +114,14 @@ impl MaterialExtension for Daylit {
             ATTRIBUTE_PARENT_NORMAL.at_shader_location(PARENT_AT + 1),
             ATTRIBUTE_PARENT_COLOUR.at_shader_location(PARENT_AT + 2),
         ];
-        carry(descriptor, layout, &parent, "GROUND_PARENT")
+        carry(descriptor, layout, &parent, "GROUND_PARENT")?;
+        carry_stone(descriptor, layout)
     }
 }
 
 /// Adds `attributes` to the vertex buffer of `descriptor` and the shader def `def` to both stages when the
 /// mesh of `layout` carries them all, and leaves the pipeline as it is when not.
-fn carry(
+pub(super) fn carry(
     descriptor: &mut RenderPipelineDescriptor,
     layout: &MeshVertexBufferLayoutRef,
     attributes: &[VertexAttributeDescriptor],
@@ -143,9 +146,11 @@ fn carry(
 pub(super) fn plugin(app: &mut App) {
     embedded_asset!(app, "vertex.wesl");
     embedded_asset!(app, "prepass.wesl");
+    embedded_asset!(app, "node.wesl");
     if app.world().contains_resource::<Assets<Shader>>() {
         load_shader_library!(app, "io.wesl");
         load_shader_library!(app, "parent.wesl");
         load_shader_library!(app, "layers.wesl");
+        load_shader_library!(app, "stone.wesl");
     }
 }

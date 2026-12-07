@@ -15,6 +15,8 @@ pub struct Foe {
     pub render: Vec3,
     /// Its local up in render space.
     pub up: Vec3,
+    /// The unit way it faces in render space.
+    pub look: Vec3,
     /// The unit way from the animal to it along the ground, in render space: the way its blows push.
     pub away: Vec3,
 }
@@ -40,6 +42,7 @@ pub fn foe_of(anchor: &Anchor, beast: &Beast, (robot, here): (&Transform, DVec3)
         local,
         render: robot.translation,
         up: robot.up().as_vec3(),
+        look: robot.forward().as_vec3(),
         away: anchor.rotation_to_render(beast.spot.rot) * flat,
     }
 }

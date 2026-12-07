@@ -33,3 +33,6 @@ pub const GLOWCAP: super::Material = super::Material {
     hardness: 0.5,
     conductivity: 0.3,
 };
+
+/// Lead cells one slot of the pack holds, a count: boxed cells, heavy and bulky.
+pub const CELL_STACK: u16 = 16;

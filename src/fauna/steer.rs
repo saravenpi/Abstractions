@@ -4,7 +4,7 @@
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
 use super::hold::hold;
-use super::mind::stand::keep;
+use super::mind::stand::{Stand, keep};
 use super::motion::{Detail, Drive, Motion};
 use super::react::{Act, Mood};
 use super::shore::shore;
@@ -73,7 +73,9 @@ fn graze(motion: &Motion, body: &Body, ground: &dyn Fn(Vec2) -> f32) -> Vec3 {
 /// threat that comes within [`GUARD`] metres of its strike; one in a fight keeps where its stand says
 /// (see [`keep`]), and looks at the place its attack is committed to once it is. Outside, an alert
 /// animal creeps and one that stands its ground stands; one `caved` paces its chamber at
-/// [`CAVE_PACE`] of its pull, watching the threat, as a robot in a chamber is always near.
+/// [`CAVE_PACE`] of its pull, watching the threat, as a robot in a chamber is always near, and one
+/// `caved` that closed on the robot with no turn to attack and no way round circles it at
+/// [`CAVE_PACE`] of its top speed instead of standing.
 fn motive(
     (motion, body): (&Motion, &Body),
     (towards, mood, caved): (Vec3, &Mood, bool),
@@ -84,13 +86,19 @@ fn motive(
     let gap = (mood.threat - at).with_y(0.0);
     let look = Some(mood.stand.aim.unwrap_or(mood.threat));
     let pacing = towards * [0.0, CAVE_PACE][usize::from(caved)];
+    let idle = caved && !mood.stand.turn && mood.stand.side == 0.0;
+    let circling = Stand {
+        side: CAVE_PACE,
+        ..mood.stand
+    };
+    let stand = [mood.stand, circling][usize::from(idle)];
     match mood.act() {
         Act::Graze if towards.length() < 0.3 => (towards, Some(graze(motion, body, ground))),
         Act::Graze => (towards, None),
         Act::Alert if caved => (pacing, look),
         Act::Alert => (towards * 0.2, look),
         Act::Threaten if gap.length() > pace.strike + GUARD && !mood.stand.chase => (pacing, look),
-        Act::Threaten | Act::Approach => (keep(gap, pace, &mood.stand), look),
+        Act::Threaten | Act::Approach => (keep(gap, pace, &stand), look),
         Act::Flee => (flight(gap, pace.top), look),
     }
 }

@@ -35,8 +35,8 @@ fn dish(soup: &mut Soup, centre: Vec3, axis: Vec3, foot: Vec3) {
     for i in 0..6 {
         let edge = [rim(i), rim(i + 1)];
         let out = (edge[0] + edge[1]) * 0.5 - centre - axis * radius;
-        soup.tri([centre - axis * 0.16, edge[0], edge[1]], out, TRIM);
-        soup.tri([centre - axis * 0.07, edge[0], edge[1]], axis, HATCH);
+        soup.facet([centre - axis * 0.16, edge[0], edge[1]], out, TRIM, false);
+        soup.facet([centre - axis * 0.07, edge[0], edge[1]], axis, HATCH, false);
     }
     soup.beam(foot, centre - axis * 0.14, 0.03, DARK);
     soup.beam(centre - axis * 0.07, centre + axis * 0.22, 0.012, DARK);

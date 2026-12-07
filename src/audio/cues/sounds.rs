@@ -152,8 +152,10 @@ pub fn recipe(cue: AudioCue, rand: &mut Rand) -> (&'static [Blip], f32, f32) {
         ),
         AudioCue::Switch => (&SWITCH, rand.range(0.96, 1.04), 1.0),
         AudioCue::Boom(level) => (&BOOM, rand.range(0.9, 1.1), level.clamp(0.0, 1.0)),
-        AudioCue::Call(_) | AudioCue::Hit(_) | AudioCue::Footstep(_) | AudioCue::Strike(_) => {
-            (&[], 1.0, 0.0)
-        }
+        AudioCue::Call(_)
+        | AudioCue::Hit(_)
+        | AudioCue::Footstep(_)
+        | AudioCue::Strike(_)
+        | AudioCue::Door { .. } => (&[], 1.0, 0.0),
     }
 }

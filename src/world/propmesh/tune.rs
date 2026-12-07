@@ -121,3 +121,11 @@ pub const NEAR_PER_HEIGHT: f64 = 1.6;
 /// Most metres from the focus to the nearest edge of a chunk within which its plants wear their near look,
 /// however tall: past one chunk of 64 m the near looks of a forest would cost more than they show.
 pub const NEAR_MOST: f64 = 64.0;
+
+/// Share of its height a crystal of a mineral node keeps once the node is broken: the tips snap off and leave
+/// flat stumps, unitless.
+pub const BROKEN: f32 = 0.45;
+
+/// Half sizes of the lump of host rock a mineral node grows from, at unit scale, in metres: its middle sits on
+/// the plane the node grows from, so half of it lies in the rock.
+pub const HOST_LUMP: [f32; 3] = [0.46, 0.2, 0.42];

@@ -10,9 +10,9 @@ pub const HOLLOW_DEPTH: f32 = 1.0;
 pub const HOLLOW_GAIN: f32 = 0.3;
 
 /// How far under sea level the ground of the ball stops, as the coarse nodes of the world draw their
-/// flat sea so that the real sea covers it: `SEA_DROP` of `world/mesh/style.rs`, which a test reads.
-/// The slopes of the coasts lean the same on the ball as on the ground. Metres.
-pub const SEA_DROP: f32 = 1.5;
+/// flat sea under the sea they paint: `SEA_DROP` of `world/mesh/style.rs`, which a test reads. The
+/// slopes of the coasts lean the same on the ball as on the ground. Metres.
+pub const SEA_DROP: f32 = 12.0;
 
 /// Levels over the leaves from which a coarse node of the world reads the ground at the spacing of
 /// [`READ_CELLS`] cells per side, not of its own cells: `READ_LEVEL` of `world/mesh/tune.rs`, which a

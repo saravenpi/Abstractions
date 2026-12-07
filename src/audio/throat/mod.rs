@@ -37,6 +37,8 @@ pub(super) use plan::{Plan, plan};
 #[cfg(test)]
 pub(super) use shape::Source;
 
+use bevy::math::Quat;
+
 use super::call::Call;
 use super::dsp::rand::Rand;
 use super::spatial::Spot;
@@ -58,6 +60,8 @@ pub struct Throats {
     loud: [f32; THROATS],
     /// Source of the variations.
     rand: Rand,
+    /// What the last frame sent the room round the ears, for its reflections.
+    pub(in crate::audio) sent: f32,
 }
 
 impl Throats {
@@ -74,6 +78,7 @@ impl Throats {
             who: [(0, false); THROATS],
             loud: [0.0; THROATS],
             rand: Rand::new(SEED, 0),
+            sent: 0.0,
         }
     }
 
@@ -125,6 +130,13 @@ impl Throats {
         self.loud[i] = loud;
     }
 
+    /// Turns every call with the head, whose turn is `head` now, for a sample `rate`.
+    pub fn turn(&mut self, head: Quat, rate: f32) {
+        for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
+            voice.ear.turn(head, rate);
+        }
+    }
+
     /// Returns true while any animal calls.
     pub fn busy(&self) -> bool {
         self.voices.iter().any(|voice| !voice.idle())
@@ -136,12 +148,16 @@ impl Throats {
         self.voices.iter().filter(|voice| !voice.idle()).count()
     }
 
-    /// Renders one stereo frame.
+    /// Renders one stereo frame, and keeps what of it the room round the ears sends back.
     pub fn frame(&mut self) -> [f32; 2] {
-        self.voices.iter_mut().fold([0.0; 2], |sum, voice| {
+        let mut sent = 0.0;
+        let sum = self.voices.iter_mut().fold([0.0; 2], |sum, voice| {
             let sample = voice.frame();
             let [left, right] = voice.ear.frame(sample, sample);
+            sent += 0.5 * (left + right) * voice.ear.room();
             [sum[0] + left, sum[1] + right]
-        })
+        });
+        self.sent = sent;
+        sum
     }
 }

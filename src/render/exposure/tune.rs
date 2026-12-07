@@ -5,18 +5,28 @@
 /// the whole game was tuned at. Unit: lux.
 pub const REFERENCE_LUX: f32 = 14_000.0;
 
-/// Stops of exposure the camera moves per stop of light that changes. A real eye would follow
-/// every stop; the game already compresses its night to about a fortieth of its day, and the
-/// owner tuned it dark but readable, so the camera follows a third of the way. Unit: stops per stop.
+/// Stops of exposure the camera moves per stop of light that changes while the day dims, down to
+/// [`DUSK_OPEN`]: a third of the way, as the owner tuned dusk and cloud, so a dull day still reads
+/// dull. Past it the camera follows every stop of the night. Unit: stops per stop.
 pub const FOLLOW: f32 = 0.35;
 
-/// Most stops the exposure brightens the picture over the reference, so a moonless night stays
-/// dark. Unit: stops of EV100.
-pub const BRIGHTEN_LIMIT: f32 = 1.0;
+/// Stops the exposure brightens the picture over the reference while it follows a third of each
+/// stop, reached under about 1,900 lux, a deep dusk. The sky, the fog and the clouds are painted
+/// colours tuned at this gain and keep it past it: the night sky is not painted brighter for the
+/// eye opening further. Unit: stops of EV100.
+pub const DUSK_OPEN: f32 = 1.0;
 
 /// Most stops the exposure darkens the picture under the reference, for light brighter than the
 /// reference day. Unit: stops of EV100.
 pub const DARKEN_LIMIT: f32 = 0.5;
+
+/// The brightest the camera opens, as an EV100: a handheld camera at ISO 800, f/2.8 and 1/30 s,
+/// about EV100 5, reached under about 150 lux. Under rock, where no sky light comes, and in the open
+/// night alike, the eye opens this far and no further: a full moon and a moonless night both lie
+/// past it, so a moonless night shows a twenty-fifth of a moonlit one, dark but not black, a
+/// flashlight lights the ground some 15 m out, and the starlight of the Earth, 0.001 lux, stays
+/// black. Unit: EV100.
+pub const DARKEST_EV: f32 = 5.0;
 
 /// Time constant in seconds of the camera going toward a darker exposure, when the scene gets
 /// brighter: the eye closes quickly. Unit: seconds.

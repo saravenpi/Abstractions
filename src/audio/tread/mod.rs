@@ -15,36 +15,18 @@ mod sweep;
 pub(super) mod tune;
 mod voice;
 
-use tune::{
-    FEET, FORCE_REF, GROWTH, LOAD_REF, MASS_REF, PUSH_MAX, ROLL_STRAY, SCRAPE, STRAY, TICK, WADE,
-};
+use bevy::math::Quat;
+use material::effort;
+use tune::{FEET, LOAD_REF, MASS_REF, ROLL_STRAY, STRAY, TICK};
 use voice::{Shape, Tread};
 
-use super::cue::{AudioCue, StepSurface};
+use super::cue::AudioCue;
 use super::dsp::rand::Rand;
 use super::spatial::Spot;
 use super::step::{Contact, Step};
 
 /// Footfalls that can sound at once. One more takes the voice nearest its end.
 const VOICES: usize = 8;
-
-/// Returns the strike push and grain peak of `step` at random `level`.
-fn effort(step: &Step, level: f32) -> (f32, f32) {
-    if step.contact == Contact::Skid {
-        let skid = (step.force / SCRAPE.3).clamp(0.0, 1.0).sqrt() * level;
-        let body = material::ground(step).thud.2 / 0.137;
-        return (SCRAPE.2 * body * skid, SCRAPE.1 * skid);
-    }
-    let force = (step.force.max(0.0) / FORCE_REF).powf(GROWTH);
-    let wade = match step.surface {
-        StepSurface::Water => (step.depth / WADE.0).clamp(WADE.1, WADE.2),
-        _ => 1.0,
-    };
-    (
-        (force * level * wade).min(PUSH_MAX),
-        force.sqrt() * level * wade,
-    )
-}
 
 /// The pool of footfall voices.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,9 +69,14 @@ impl Treads {
 
     /// Works out how `step` sounds this time: its turn, its levels from the physics of the
     /// strike, and its way to the listener from `spot`. The listener's own feet, which the body
-    /// carries, are heard a little to the side of each foot.
+    /// carries, are heard a little to the side of each foot; a landing and a slide, on both feet,
+    /// in the middle.
     fn shape(&mut self, step: &Step, spot: &Spot) -> Shape {
-        let foot = if step.left { -1.0 } else { 1.0 };
+        let foot = match (step.contact, step.left) {
+            (Contact::Stride, true) => -1.0,
+            (Contact::Stride, false) => 1.0,
+            _ => 0.0,
+        };
         let pitch = self.rand.range(1.0 - STRAY.0, 1.0 + STRAY.0) * (1.0 + FEET.0 * foot);
         let level = self.rand.range(STRAY.1, 1.0) * (1.0 + FEET.2 * foot);
         let hard = ((step.force - TICK.0) / (1.0 - TICK.0)).clamp(0.0, 1.0);
@@ -125,6 +112,15 @@ impl Treads {
     pub fn hear(&mut self, cue: AudioCue, spot: &Spot) {
         if let AudioCue::Footstep(step) = cue {
             self.play(&step, spot);
+        }
+    }
+
+    /// Turns every footfall of someone else with the head, whose turn is `head` now: the
+    /// listener's own feet move with the body and stay put.
+    pub fn turn(&mut self, head: Quat) {
+        let rate = self.rate;
+        for voice in self.voices.iter_mut().filter(|voice| voice.left() > 0) {
+            voice.ear.turn(head, rate);
         }
     }
 

@@ -1,7 +1,8 @@
-//! Step-up: a body on foot that walks into a low step is lifted onto it.
+//! Step-up: a body on foot that walks into a low step is lifted onto it, and one that jumps into
+//! the hide of an animal pulls itself up onto a ledge of it, see [`MANTLE`].
 //!
-//! Move and slide stops the capsule at the riser of a step. When that happens on the ground,
-//! the capsule is cast up, forward by the motion it lost, then down onto the top of the step.
+//! Move and slide stops the capsule at the riser of a step. When that happens, the capsule is
+//! cast up, forward by the motion it lost, then down onto the top of the step.
 //! The eyes keep the jump and let it go over [`EASE`] seconds, so the view never snaps.
 
 use avian3d::prelude::*;
@@ -13,6 +14,10 @@ use crate::space::footing;
 
 /// Highest step the body climbs, in metres above the ground it stands on, see [`footing::STEP`].
 pub(super) const STEP_UP: f32 = footing::STEP;
+
+/// Highest ledge of the hide of an animal the body pulls itself up onto from the air, in metres
+/// above its soles, see [`footing::MANTLE`].
+pub(super) const MANTLE: f32 = footing::MANTLE;
 
 /// Shortest forward move of a step-up, so the soles end over the step and not on its edge.
 const REACH: f32 = 0.2;
@@ -81,19 +86,25 @@ impl<'a, 'w, 's> Reach<'a, 'w, 's> {
 
     /// Returns where the body stands after climbing from `at`, where move and slide left it,
     /// when it was wished to move by `wished` from `from` and lost motion on the way: on the
-    /// top of a step at most [`STEP_UP`] above the ground under it, its soles standing `gap`
+    /// top of a step at most `height` metres above the ground under it, its soles standing `gap`
     /// metres over that ground, that is flat enough to stand on. On a slope the soles of the
     /// capsule stand off the ground, and the step is measured from the ground, not from them.
+    /// In the air the gap is zero and the step is measured from the soles.
     ///
     /// All vectors are in render space.
-    pub(super) fn climb(&self, (from, at): (Vec3, Vec3), wished: Vec3, gap: f32) -> Option<Vec3> {
+    pub(super) fn climb(
+        &self,
+        (from, at): (Vec3, Vec3),
+        wished: Vec3,
+        (gap, height): (f32, f32),
+    ) -> Option<Vec3> {
         let up = self.tilt * Vec3::Y;
         let went = at - from;
         let lost = (wished - went).reject_from_normalized(up);
         if lost.length() < MIN_LOST {
             return None;
         }
-        let rise = self.free(at, up, STEP_UP);
+        let rise = self.free(at, up, height);
         let raised = at + up * rise;
         let ahead = lost.normalize() * self.free(raised, lost, lost.length().max(REACH));
         let hit = self
@@ -102,7 +113,7 @@ impl<'a, 'w, 's> Reach<'a, 'w, 's> {
         let top = up.dot(hit.point1 - at) + SOLES + gap.max(0.0);
         let flat = (self.tilt.inverse() * hit.normal1).y >= MIN_GROUND_NORMAL;
         let drop = (hit.distance - SKIN).max(0.0);
-        (flat && top > 0.0 && top <= STEP_UP).then_some(raised + ahead - up * drop)
+        (flat && top > 0.0 && top <= height).then_some(raised + ahead - up * drop)
     }
 }
 

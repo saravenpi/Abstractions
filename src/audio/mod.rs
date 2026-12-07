@@ -10,6 +10,7 @@ mod ambience;
 mod call;
 mod cue;
 mod cues;
+mod door;
 mod dsp;
 mod feed;
 mod flight;
@@ -69,6 +70,7 @@ pub(super) fn plugin(app: &mut App) {
         .init_resource::<AudioScene>()
         .add_audio_source::<source::Synth>()
         .add_plugins((
+            door::plugin,
             feed::plugin,
             hit::plugin,
             impact::plugin,

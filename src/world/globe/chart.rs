@@ -67,12 +67,20 @@ impl Chart {
 
     /// Returns the unit direction, tangent to the globe, in which chart x grows at `(x, z)`.
     pub fn east(&self, x: f32, z: f32) -> DVec3 {
-        if matches!(self, Chart::Flat) {
-            return DVec3::X;
+        match self {
+            Chart::Flat => DVec3::X,
+            Chart::Face { face, .. } => {
+                let here = self.dir(x, z);
+                let [_, axis, _] = face.axes();
+                (axis - here * axis.dot(here)).normalize()
+            }
+            Chart::Tangent(tangent) => {
+                let at = Vec2::new(x, z).as_dvec2();
+                let here = tangent.dir(at);
+                let step = tangent.dir(at + DVec2::X) - here;
+                (step - here * step.dot(here)).normalize()
+            }
         }
-        let here = self.dir(x, z);
-        let step = self.dir(x + 1.0, z) - here;
-        (step - here * step.dot(here)).normalize()
     }
 
     /// Returns where chart position `(0, 0)` lies in chart units from the middle of the chart: the origin of

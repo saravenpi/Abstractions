@@ -87,7 +87,7 @@ fn stand(floor: &Floor, anchor: &Anchor, back: Vec3) -> Option<Vec3> {
     let vertical = up(anchor, back);
     let soles = BODY_LENGTH * 0.5 + BODY_RADIUS + LIFT;
     floor
-        .under(back, vertical)
+        .beneath(back, vertical)
         .map(|feet| feet + vertical * soles)
 }
 

@@ -192,7 +192,7 @@ type Placed<'a> = (
 
 /// Places every body where the camera sees it (or through the warp lens) and shows or hides it: a
 /// veil only while some of it is drawn.
-fn follow(scene: Scene, lens: Res<Lens>, mut bodies: Query<Placed>) {
+pub(super) fn follow(scene: Scene, lens: Res<Lens>, mut bodies: Query<Placed>) {
     let vantage = &scene.vantage;
     let observer = &vantage.observer;
     for (body, mut transform, mut global, mut visibility, veil) in &mut bodies {

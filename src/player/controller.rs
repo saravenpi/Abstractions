@@ -14,6 +14,7 @@ use super::flight::settle;
 use super::intent::Intent;
 use super::keys::send;
 use super::lead::lead;
+use super::lost::Stranded;
 pub use super::motion::Motion;
 use super::ride::{Ride, Rider, steer};
 use super::spread::{Spread, tell};
@@ -58,7 +59,7 @@ type Moving<'a> = (
 /// allocates once warm.
 pub(super) fn drive(
     env: Env,
-    mut players: Query<Body, With<Player>>,
+    mut players: Query<Body, (With<Player>, Without<Stranded>)>,
     mut spread: Option<ResMut<Messages<Spread>>>,
     mut config: Local<MoveAndSlideConfig>,
 ) {

@@ -12,8 +12,10 @@ pub use super::job::{Job, Landed, mesh_all, meshed, warmed};
 use super::key::{RegionKey, locate};
 use super::live::Live;
 use super::region::holds;
+use super::store::Vox;
 use super::tune::BRICK;
 use crate::universe::BodyId;
+use crate::world::chunks::Chunks;
 
 /// The bricks of a region drawn in the world.
 #[derive(Default)]
@@ -55,9 +57,9 @@ pub struct Lit {
     /// Its living regions.
     pub(super) regions: HashMap<RegionKey, Live>,
     /// What is drawn of them.
-    pub(super) shown: HashMap<RegionKey, Shown>,
+    pub(in crate::world) shown: HashMap<RegionKey, Shown>,
     /// The work running.
-    pub(super) jobs: Vec<Job>,
+    pub(in crate::world) jobs: Vec<Job>,
 }
 
 impl Lit {
@@ -98,5 +100,18 @@ impl Lit {
     /// Returns true while work runs off the main thread.
     pub(super) fn busy(&self) -> bool {
         !self.jobs.is_empty()
+    }
+
+    /// Returns true while no vox job runs and every dug region whose chunk is loaded has a host.
+    pub fn ready_for(&self, vox: &Vox, body: BodyId, chunks: &Chunks, leaf: u8) -> bool {
+        !self.busy()
+            && vox
+                .regions(body)
+                .filter(|(key, _)| chunks.leaf(key.id(leaf)).is_some())
+                .all(|(key, _)| {
+                    self.shown
+                        .get(key)
+                        .is_some_and(|shown| shown.host.is_some())
+                })
     }
 }

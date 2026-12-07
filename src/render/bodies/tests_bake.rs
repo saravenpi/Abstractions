@@ -10,7 +10,7 @@ use bevy::tasks::{AsyncComputeTaskPool, TaskPool, block_on};
 use bevy_persistent::StorageFormat;
 
 use super::Body;
-use super::bake::{Surface, Textures, bake, cloudy, shell_radius};
+use super::bake::{Surface, Textures, UPLOAD_WAIT, bake, cloudy, finish, shell_radius};
 use super::light::star_light;
 use super::material::BodyMaterial;
 use crate::render::clouds::CELL;
@@ -171,4 +171,41 @@ fn every_solid_body_gets_its_surface() {
         solid += usize::from(!giant);
     }
     assert!(solid >= 1 && solid <= near.bodies().count());
+}
+
+/// Newly baked textures wait `UPLOAD_WAIT` frames in `Surface::staged` before binding onto the
+/// material, so the upload budget finishes transferring them first.
+#[test]
+fn finished_textures_wait_upload_frames_before_binding() {
+    AsyncComputeTaskPool::get_or_init(TaskPool::new);
+    let (home, _) = worlds();
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+        .init_asset::<Image>()
+        .init_asset::<BodyMaterial>()
+        .add_systems(Update, finish);
+    let mut mats = app.world_mut().resource_mut::<Assets<BodyMaterial>>();
+    let handle = mats.add(BodyMaterial::planet(&home));
+    let baked = (
+        Surface::start(&home).unwrap(),
+        MeshMaterial3d(handle.clone()),
+    );
+    let entity = app.world_mut().spawn(baked).id();
+    while app.world().get::<Surface>(entity).unwrap().staged.is_none() {
+        app.update();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let has_surf = |a: &App| {
+        a.world()
+            .resource::<Assets<BodyMaterial>>()
+            .get(&handle)
+            .unwrap()
+            .surface
+            .is_some()
+    };
+    for _ in 0..=UPLOAD_WAIT {
+        assert!(!has_surf(&app));
+        app.update();
+    }
+    assert!(has_surf(&app) && app.world().get::<Surface>(entity).unwrap().held[0].is_some());
 }

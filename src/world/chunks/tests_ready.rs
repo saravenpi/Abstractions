@@ -1,14 +1,19 @@
 //! Tests of the readiness of the world: a focus in the air gets ready on coarse ground alone,
 //! and a focus on the ground still waits for the solid chunks under it.
 
+use bevy::ecs::system::RunSystemOnce;
 use bevy::math::DVec3;
 use bevy::prelude::*;
+use bevy::tasks::AsyncComputeTaskPool;
 
-use super::Chunks;
 use super::near::Around;
-use super::tests_stream::{go, world};
+use super::tests_stream::{go, idle, world};
+use super::{Calm, Chunks, watch_calm};
 use crate::space::Anchor;
-use crate::world::{SpawnPoint, Terrain, WorldReady};
+use crate::world::digs::Digs;
+use crate::world::vox::lit::{Job, Shown};
+use crate::world::vox::{Lit, Op, RegionKey, Vox};
+use crate::world::{Planet, SpawnPoint, Terrain, WorldReady};
 
 /// Returns the planet position of the spawn point of `app`.
 fn spawn(app: &App) -> DVec3 {
@@ -83,4 +88,53 @@ fn a_focus_in_orbit_and_beyond_gets_ready() {
         go(&mut app, Some(high), "a place in space", ready);
         assert!(app.world().resource::<Chunks>().loaded.is_empty(), "{lift}");
     }
+}
+
+/// `Calm` stays false while `Lit` has pending jobs or a loaded `Vox` region has no host entity,
+/// and flips to true once `Lit` is idle and hosted.
+#[test]
+fn a_world_waits_for_voxel_work_and_hosts_before_calm() {
+    let mut app = world();
+    app.init_resource::<Calm>();
+    go(&mut app, None, "the settled spawn chunks", idle);
+    let leaf = *app
+        .world()
+        .resource::<Chunks>()
+        .loaded
+        .keys()
+        .next()
+        .unwrap();
+    let body = app.world().resource::<Planet>().body;
+    let globe = app.world().resource::<Terrain>().globe().clone();
+    let key = RegionKey::of(leaf);
+    let mut vox = Vox::default();
+    let op = Op::Sphere {
+        centre_q4: [256, 0, 256],
+        r_q4: 16,
+    };
+    vox.carve(&globe, (body, key), op, &Digs::default())
+        .unwrap();
+    let check = |a: &mut App| {
+        a.world_mut().run_system_once(watch_calm).unwrap();
+        a.world().resource::<Calm>().0
+    };
+    app.insert_resource(vox).insert_resource(Lit::default());
+    assert!(!check(&mut app));
+    let mut lit = Lit::default();
+    lit.shown.insert(
+        key,
+        Shown {
+            host: Some(Entity::PLACEHOLDER),
+            ..default()
+        },
+    );
+    lit.jobs.push(Job::Mesh(
+        key,
+        0,
+        AsyncComputeTaskPool::get().spawn(std::future::pending()),
+    ));
+    app.insert_resource(lit);
+    assert!(!check(&mut app));
+    app.world_mut().resource_mut::<Lit>().jobs.clear();
+    assert!(check(&mut app));
 }

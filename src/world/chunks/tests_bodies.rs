@@ -3,6 +3,7 @@
 
 use avian3d::prelude::Collider;
 use bevy::math::DVec3;
+use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::reach::STEPS;
@@ -10,10 +11,13 @@ use super::tests_reach::{resize, settle_on};
 use super::tests_stream::{assert_drawn_once, go, idle, settle_at_spawn, world};
 use super::{Chunks, rehome};
 use crate::space::{Anchor, Location, Travel};
-use crate::universe::{BodyId, Orbit, PlanetClass, PlanetRecord, PlanetSpec, Universe};
+use crate::universe::{
+    BodyId, GIANT_RADIUS, Orbit, PlanetClass, PlanetRecord, PlanetSpec, Universe,
+};
 use crate::world::enter::planet_of;
 use crate::world::focus::Link;
-use crate::world::{SpawnPoint, WorldReady};
+use crate::world::globe::{ChunkId, Face};
+use crate::world::{SpawnPoint, Terrain, WorldReady};
 
 /// Returns a hand-built body of `radius` metres and `class`, from the home planet of seed 4: the first
 /// moon of the fifth planet when `moon` is set, the planet itself else.
@@ -155,5 +159,32 @@ fn deck_table() {
         }
         assert!(deck.nodes <= planet.nodes && deck.triangles <= planet.triangles);
         assert_eq!((deck.chunks, deck.colliders), (0, 0));
+    }
+}
+
+/// Every coarse node at levels 0 and 1 of a 70,000 km gas giant has a finite tangent frame and
+/// finite mesh vertices across all six cube faces.
+#[test]
+fn a_huge_gas_giant_has_finite_root_nodes() {
+    let spec = body(GIANT_RADIUS.1, PlanetClass::GasGiant, false);
+    let (_, north) = planet_of(spec.id, &spec, None);
+    let globe = north.globe();
+    let nodes = Face::ALL.into_iter().flat_map(|face| {
+        [0u8, 1].into_iter().flat_map(move |level| {
+            let side = 1u32 << level;
+            (0..side).flat_map(move |x| (0..side).map(move |y| ChunkId { face, level, x, y }))
+        })
+    });
+    for id in nodes {
+        let view = Terrain::on(globe.clone(), globe.face_chart(id.face));
+        let data = super::build::coarse(&view, None, id);
+        assert!(data.frame.origin.is_finite() && data.frame.rot.is_finite());
+        let Some(VertexAttributeValues::Float32x3(verts)) =
+            data.mesh.attribute(Mesh::ATTRIBUTE_POSITION)
+        else {
+            panic!("missing mesh positions for {id:?}");
+        };
+        assert!(!verts.is_empty());
+        assert!(verts.iter().all(|v| v.iter().all(|c| c.is_finite())));
     }
 }

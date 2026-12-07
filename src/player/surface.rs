@@ -48,7 +48,7 @@ impl Bare<'_, '_, '_> {
     /// one is, which the body stands on instead, or on a world with no ground.
     pub(super) fn gap(&self, at: Vec3) -> Option<f32> {
         let chunks = self.chunks.filter(|_| self.terrain.globe().has_ground())?;
-        if self.floor.around(self.shape, at, up(self.anchor, at)) {
+        if self.floor.under_body(self.shape, at, up(self.anchor, at)) {
             return None;
         }
         let chart = self.terrain.locate(self.anchor.to_frame(at));

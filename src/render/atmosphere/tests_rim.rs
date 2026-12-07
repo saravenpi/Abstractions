@@ -46,3 +46,12 @@ fn the_limb_is_where_the_planet_grazes() {
     }
     assert_eq!(limb(1.0), 0.0);
 }
+
+/// The halo shader traces the analytical sphere from `halo.orb` and fades smoothly across the limb
+/// instead of cutting off polygon facets with `step`.
+#[test]
+fn the_halo_shader_uses_the_analytical_sphere() {
+    let wesl = include_str!("../atmosphere.wesl");
+    assert!(wesl.contains("halo.orb"));
+    assert!(!wesl.contains("step(facing, limb)"));
+}

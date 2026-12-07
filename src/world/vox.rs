@@ -16,7 +16,7 @@ mod floor;
 mod grid;
 mod job;
 mod key;
-mod lit;
+pub(in crate::world) mod lit;
 mod live;
 mod mend;
 mod op;

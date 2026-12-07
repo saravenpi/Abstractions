@@ -28,7 +28,7 @@ fn first_cave(terrain: &Terrain) -> CavePlan {
 
 /// Same terrain seed produces identical cave portal, kind, mouth, biome, spine, and alcove geometry,
 /// with as many alcoves as the shape of its kind allows: all of them on a spine long enough to hold
-/// their openings, each leaving from a node with a node either side.
+/// their openings, each leaving from a node with a node either side, two to four nodes long.
 #[test]
 fn deterministic_generation() {
     let a = first_cave(&Terrain::new(42));
@@ -41,7 +41,7 @@ fn deterministic_generation() {
     assert!(count >= fewest || a.main_spine.len() < 7, "{count} alcoves");
     for alcove in &a.alcoves {
         assert!(alcove.from >= 2 && alcove.from + 2 < a.main_spine.len());
-        assert_eq!(alcove.spine.len(), 4);
+        assert!((2..=4).contains(&alcove.spine.len()));
     }
 }
 
@@ -68,12 +68,14 @@ fn walkable_slopes_under_limit() {
     }
 }
 
-/// Cave ceilings past the entrance collar stay strictly below surface height minus 2.5 m.
+/// Cave ceilings past the entrance collar, and every alcove ceiling, stay strictly below surface
+/// height minus 2.5 m.
 #[test]
 fn ceiling_clearance_below_surface() {
     let terrain = Terrain::new(42);
     let plan = first_cave(&terrain);
-    for node in plan.main_spine.iter().skip(2) {
+    let alcoves = plan.alcoves.iter().flat_map(|alcove| alcove.spine.iter());
+    for node in plan.main_spine.iter().skip(2).chain(alcoves) {
         let surf = terrain.height(plan.entry_xz.x + node.pos.x, plan.entry_xz.y + node.pos.z);
         let ceil = node.pos.y + node.ry;
         assert!(

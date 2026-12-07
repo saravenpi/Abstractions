@@ -11,6 +11,9 @@ pub const PANEL_FADE: f32 = 0.16;
 pub const PANEL_SLIDE: f32 = 8.0;
 /// Cross-fade of the map picture when the level changes.
 pub const LEVEL_FADE: f32 = 0.20;
+/// Seconds the map takes to glide 95 percent of the way onto what a click focuses, on every
+/// level: the lens eases out onto its goal and never overshoots it.
+pub const FOCUS_GLIDE: f32 = 0.25;
 /// Time the pointer rests on an icon before its tooltip shows.
 pub const TOOLTIP_DELAY: f32 = 0.4;
 /// Seconds from one picture of the title slideshow to the next, the cross-fade included.
@@ -47,4 +50,11 @@ pub fn approach(alpha: f32, shown: bool, dt: f32) -> f32 {
         true => (alpha + step).min(1.0),
         false => (alpha - step).max(0.0),
     }
+}
+
+/// Returns the share of the way left that a glide of [`FOCUS_GLIDE`] covers in `dt` seconds.
+/// Taken every frame it eases out: 95 percent of the way in [`FOCUS_GLIDE`] seconds, whatever
+/// the frame rate.
+pub fn glide(dt: f32) -> f32 {
+    1.0 - (-dt * 20.0_f32.ln() / FOCUS_GLIDE).exp()
 }

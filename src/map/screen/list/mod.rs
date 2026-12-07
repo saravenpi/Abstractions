@@ -1,23 +1,25 @@
 //! The list on the left of the map: every body of the level, then where the player, home and
 //! the ship are, the pins and the players. Each entry is a row as high as a control. The
 //! selected one carries the selection fill, and the body under the pointer on the map is
-//! tinted here too, as a row under the pointer tints its body on the map.
+//! tinted here too, as a row under the pointer tints its body on the map. The rows are built
+//! once and written in place, see [`keep`].
+
+mod keep;
+
+pub(super) use keep::write;
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
+use self::keep::{Said, words};
 use super::desk::Desk;
 use super::entries::{Entry, chosen};
-use super::faces::{Face, faces};
-use super::frame::ListBody;
-use super::measure::{ROW, clipped, name_room};
+use super::faces::Face;
+use super::measure::ROW;
 use super::source::Source;
 use crate::ui::{
     KeyWords, Line, Reveal, Role, Selected, caps, frame, label, picture, spacer, theme,
 };
-
-/// Seconds between two refreshes of what changes on its own: the distances and the players.
-const REFRESH: f32 = 0.5;
 
 /// Marks the row of an entry, a button that selects it.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,9 +91,11 @@ fn sign(row: &mut ChildSpawnerCommands, face: &Face) {
     row.spawn((slot, children![(disc, BackgroundColor(color))]));
 }
 
-/// Spawns the row of the entry `face` shows under `list`: its disc or its icon, its name,
-/// which ends in an ellipsis when the row is too narrow for it, and its fact at the right end.
-fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
+/// Spawns the row of the entry `face` shows under `list`, at `index` in the list: its disc or
+/// its icon, its name, which ends in an ellipsis when the row is too narrow for it, and its
+/// fact at the right end. The name and the fact carry their [`Said`], so they are written in
+/// place.
+fn entry(list: &mut ChildSpawnerCommands, (index, face): (usize, &Face)) {
     let name = Node {
         flex_shrink: 1.0,
         min_width: px(0),
@@ -99,7 +103,7 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
         ..default()
     };
     let inset = [0.0, theme::S3][usize::from(face.inset)];
-    let title = clipped(&face.title, name_room(face.fact.chars().count(), inset));
+    let (title, fact) = (Said::Title(index), Said::Fact(index));
     let node = row_node(inset);
     let row = (
         EntryButton(face.entry),
@@ -111,15 +115,16 @@ fn entry(list: &mut ChildSpawnerCommands, face: &Face) {
     list.spawn(row).with_children(|row| {
         row.spawn(wash(face.entry));
         sign(row, face);
-        row.spawn((name, children![label(title, Role::Small, theme::TEXT)]));
+        let named = label(words(face, title), Role::Small, theme::TEXT);
+        row.spawn((name, children![(title, named)]));
         row.spawn(spacer());
-        row.spawn(label(face.fact.clone(), Role::Small, theme::TEXT));
+        row.spawn((fact, label(words(face, fact), Role::Small, theme::TEXT)));
     });
 }
 
-/// Spawns what `face` shows under `list`: a heading, the sentence of an empty group, or the
-/// row of an entry.
-fn spawn(list: &mut ChildSpawnerCommands, face: &Face) {
+/// Spawns what `face`, at `index` in the list, shows under `list`: a heading, the sentence of
+/// an empty group, or the row of an entry.
+fn spawn(list: &mut ChildSpawnerCommands, (index, face): (usize, &Face)) {
     match face.entry {
         Entry::Head(_) => {
             let node = Node {
@@ -136,41 +141,8 @@ fn spawn(list: &mut ChildSpawnerCommands, face: &Face) {
             };
             list.spawn((node, KeyWords::words(face.title.clone(), theme::TEXT)));
         }
-        _ => entry(list, face),
+        _ => entry(list, (index, face)),
     }
-}
-
-/// Writes the list when its entries changed: when the rows, the pins, the level or what is
-/// typed changed, twice a second for the distances, and when the screen was just spawned.
-pub(super) fn write(
-    source: Source,
-    time: Res<Time>,
-    (bodies, fresh): (Query<Entity, With<ListBody>>, Query<(), Added<ListBody>>),
-    mut commands: Commands,
-    (mut last, mut since): (Local<Vec<Face>>, Local<f32>),
-) {
-    *since += time.delta_secs();
-    let moved = source.board.is_changed() || source.places.is_changed();
-    let turned = source.level.is_changed() || source.typing.is_changed();
-    if !(moved || turned || *since >= REFRESH || !fresh.is_empty()) {
-        return;
-    }
-    *since = 0.0;
-    let now = faces(&source);
-    let Some(body) = bodies
-        .iter()
-        .next()
-        .filter(|_| *last != now || !fresh.is_empty())
-    else {
-        return;
-    };
-    commands.entity(body).despawn_children();
-    commands.entity(body).with_children(|list| {
-        for face in &now {
-            spawn(list, face);
-        }
-    });
-    *last = now;
 }
 
 /// The rows and their tints.

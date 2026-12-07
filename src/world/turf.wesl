@@ -24,7 +24,7 @@ const PERIOD: f32 = 256.0;
 const BAND: f32 = 512.0;
 const LEVELS: f32 = 4.0;
 const DRIFT: f32 = 32.0;
-const GUST_AT: i32 = 20;
+const GUST_AT: i32 = 21;
 const GUST_CELL: f32 = 16.0;
 const SHEEN: f32 = 0.18;
 

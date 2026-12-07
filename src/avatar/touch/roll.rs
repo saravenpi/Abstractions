@@ -1,12 +1,31 @@
-//! The landing roll and the tumble: a tucked or flailing body whose trunk turns whole turns about
-//! the ground, as far as the distance it really travels says, and always ends upright.
+//! The landing roll, the dodge roll and the tumble: a tucked or flailing body whose trunk turns
+//! whole turns about the ground, as far as the distance it really travels says, and always ends
+//! upright.
+//!
+//! The dodge roll keeps to these rules of character animation:
+//!
+//! - Short anticipation for a move of the player: the dash starts on the press and the body dips
+//!   into its tuck in [`DODGE_TURN`] while it already moves, where an enemy would wind up long
+//!   (https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games).
+//! - Squash and stretch on a rigid robot come from the pose, not from scale: the body balls up
+//!   deepest through the middle of the roll and opens again to rise (same source).
+//! - The body is a wheel: the trunk turns by the distance it rolls over, one turn per
+//!   [`ROLL_RADIUS`] times a full turn, as a stride wheel drives a gait by distance and not by
+//!   time (https://discussions.unity.com/threads/surveyor-wheel-technique.251435/), so the body
+//!   never spins on the spot or skates along the ground.
+//! - Slow in and slow out: the turn eases in over [`TURN_EASE`] of its way and out again, and the
+//!   pelvis follows the low arc of the tucked body over the ground, laid on it by
+//!   `touch::grounded`.
+//! - Follow-through after control: the dash hands the body back to the walk while it is still
+//!   rising, and the pose blends back to the feet over `ROLL_SECONDS`.
 
 use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
 use super::tune::{
-    DODGE_TURN, FLAIL, SETTLE_RATE, SPIN_HELD, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS, TURN_EASE,
+    DODGE_TURN, FLAIL, ROLL_RADIUS, SETTLE_RATE, SPIN_HELD, SPIN_MAX, TUMBLE_LOST, TUMBLE_RADIUS,
+    TURN_EASE,
 };
 use super::{Touch, touch};
 use crate::avatar::air::mix;
@@ -26,10 +45,14 @@ fn reach(speed: f32) -> f32 {
 /// (`x`, positive forward over the head) and about the way ahead (`y`, positive over the right).
 ///
 /// A roll goes once over the head the way the body came in, or once over the side it mostly
-/// travels to. A tumble turns about the way it came in as often as its radius rolls over the
-/// distance `reach` the gear carries it, rounded on each axis, so it also ends upright.
+/// travels to. A dodge goes once over the head or the side its dash mostly goes to, whatever its
+/// speed. A tumble turns about the way it came in as often as its radius rolls over the distance
+/// `reach` the gear carries it, rounded on each axis, so it also ends upright.
 pub fn turns(input: &AvatarPose, reach: f32) -> Vec2 {
     let way = Vec2::new(-input.struck.z, input.struck.x);
+    if input.dodge > 0.0 && way.y.abs() > way.x.abs() {
+        return Vec2::Y * way.y.signum();
+    }
     match touch(Flight::Roll, input.struck, input.lost, 0.0) {
         Touch::Tumble => {
             let whole = (reach / (TAU * TUMBLE_RADIUS)).round().max(1.0);
@@ -67,13 +90,15 @@ fn settle(clock: &mut Clock, dt: f32) {
 
 /// Returns how far through its turns the trunk of a roll is: as far as the body is through the
 /// distance the roll carries it, or through the time of the roll if something holds it back.
-/// The roll of a dodge of `dodge` seconds turns by the clock instead, after the dip of
-/// [`DODGE_TURN`] and before the body opens, so it never spins before it is tucked, at an even
-/// rate eased over [`TURN_EASE`] at each end, so no frame of the middle turns much more than another.
+/// The roll of a dodge of `dodge` seconds turns by the distance it rolls once tucked, one turn
+/// per [`ROLL_RADIUS`] of wheel, eased over [`TURN_EASE`] at each end; a dash a wall stops still
+/// turns by the clock, after the dip of [`DODGE_TURN`] and before the body opens, so the body is
+/// upright when the dodge ends.
 fn along(clock: &Clock, dodge: f32) -> f32 {
     if dodge > 0.0 {
         let (lead, tail) = DODGE_TURN;
-        return even(lead, dodge - tail, TURN_EASE, clock.rolling);
+        let timed = even(lead, dodge - tail, TURN_EASE, clock.rolling);
+        return timed.max(even(0.0, TAU * ROLL_RADIUS, TURN_EASE, clock.rolled));
     }
     let travelled = clock.rolled / clock.reach.max(0.05);
     travelled.max(clock.rolling / ROLL_TIME).min(1.0)
@@ -83,19 +108,23 @@ fn along(clock: &Clock, dodge: f32) -> f32 {
 ///
 /// While it rolls, the trunk is as far through its turns as [`along`] says, never turning faster
 /// than [`SPIN_MAX`]. The turns follow the way the body goes, see [`turns`], and are held once it
-/// moves slower than [`SPIN_HELD`]. Any other time a trunk left part way finishes its turn.
+/// moves slower than [`SPIN_HELD`]; a dodge keeps the turns it picked as it began. The distance
+/// of a dodge counts once the body is tucked. Any other time a trunk left part way finishes its
+/// turn.
 pub fn spin(clock: &mut Clock, input: &AvatarPose, dt: f32) {
     if input.mode != Mode::Roll {
         (clock.rolled, clock.rolling) = (0.0, 0.0);
         return settle(clock, dt);
     }
-    if clock.rolling == 0.0 {
-        (clock.reach, clock.dodged) = (reach(input.speed), input.dodge > 0.0);
+    let (fresh, dodging) = (clock.rolling == 0.0, input.dodge > 0.0);
+    if fresh {
+        (clock.reach, clock.quick) = (reach(input.speed), dodging);
     }
-    if clock.rolling == 0.0 || input.struck.length() > SPIN_HELD {
+    if fresh || (!dodging && input.struck.length() > SPIN_HELD) {
         clock.spins = turns(input, clock.reach);
     }
-    clock.rolled += input.speed * dt;
+    let tucked = !dodging || clock.rolling >= DODGE_TURN.0;
+    clock.rolled += input.speed * dt * f32::from(u8::from(tucked));
     clock.rolling += dt;
     let along = along(clock, input.dodge);
     let goal = clock.spins * TAU * along;

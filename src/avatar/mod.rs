@@ -17,6 +17,7 @@ mod dress;
 mod dust;
 mod face;
 mod fill;
+mod flashlight;
 mod flight;
 mod fx;
 mod gait;
@@ -130,12 +131,12 @@ impl Mode {
         self.winged() || self.wet() || self.floored() || self == Mode::Seated
     }
 
-    /// Returns whether the mode stands on the feet or rolls over the ground from them: a dodge
-    /// goes from one to the other and back.
+    /// Returns whether the mode stands on the feet, or rolls or skids over the ground from them: a
+    /// dodge and a crouch slide go from one to the other and back.
     pub fn rolls_afoot(self) -> bool {
         matches!(
             self,
-            Mode::Idle | Mode::Walk | Mode::Run | Mode::Land | Mode::Roll
+            Mode::Idle | Mode::Walk | Mode::Run | Mode::Land | Mode::Roll | Mode::Skid
         )
     }
 
@@ -211,6 +212,7 @@ fn systems(app: &mut App) {
 pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Avatar, crate::world::Reflected>();
     systems(app);
+    flashlight::plugin(app);
     tread::plugin(app);
     let feet = soles::soles.after(fill::fill).in_set(AvatarSet::Fill);
     app.add_systems(Update, feet.run_if(resource_exists::<ColliderTrees>));

@@ -11,14 +11,17 @@ use crate::fauna::beast::Beast;
 use crate::life::Species;
 
 impl BossSpecial {
-    /// The attacks in the order of their numbers on the network: 0 to 5, sent as 16 to 21.
-    pub const ORDER: [Self; 6] = [
+    /// The attacks in the order of their numbers on the network: 0 to 8, sent as 16 to 24.
+    pub const ORDER: [Self; 9] = [
         Self::Stomp,
         Self::Charge,
         Self::Spit,
         Self::Roar,
         Self::Quake,
         Self::Pounce,
+        Self::Crush,
+        Self::Kick,
+        Self::Rift,
     ];
 
     /// Returns the number of the attack on the network.

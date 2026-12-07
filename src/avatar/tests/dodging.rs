@@ -1,6 +1,7 @@
-//! The dodge roll: the body tucks before its trunk turns, is fully tucked through the middle of
-//! the dodge, turns once over its head along the dash as the body turns into it, keeps that way
-//! when the dash stops, and stands upright soon after.
+//! The dodge roll at the speeds of the real dash: the body tucks before its trunk turns, is fully
+//! tucked through the middle of the dodge, turns once over its head along the dash, keeps the way
+//! it picked when the dash stops or turns, never reaches under the ground, and stands upright
+//! soon after.
 
 use std::f32::consts::TAU;
 
@@ -13,21 +14,26 @@ use crate::avatar::pose::Limb;
 use crate::avatar::touch::floor::lowest;
 use crate::avatar::tune::SOLE_Y;
 use crate::avatar::{AvatarPose, Mode};
+use crate::combat::dash::speed;
 use crate::combat::tune::DODGE_TIME;
 
-/// Speed of the dash of a dodge forward in this test, in metres per second.
-const DASH: f32 = 7.0;
+/// Returns the input of a body rolling in a dodge along the flat unit `way` of its own frame,
+/// `age` seconds in, at the speed of the dash then.
+fn dodging(way: Vec3, age: f32) -> AvatarPose {
+    AvatarPose {
+        mode: Mode::Roll,
+        speed: speed(age),
+        struck: way * speed(age),
+        dodge: DODGE_TIME,
+        ..default()
+    }
+}
 
-/// Returns the input of a body standing still, or of one rolling in a dodge forward.
-fn input(rolling: bool) -> AvatarPose {
+/// Returns the input of a body standing still, or of one rolling in a dodge forward `age`
+/// seconds in.
+fn input(rolling: bool, age: f32) -> AvatarPose {
     match rolling {
-        true => AvatarPose {
-            mode: Mode::Roll,
-            speed: DASH,
-            struck: Vec3::NEG_Z * DASH,
-            dodge: DODGE_TIME,
-            ..default()
-        },
+        true => dodging(Vec3::NEG_Z, age),
         false => AvatarPose::default(),
     }
 }
@@ -45,8 +51,9 @@ fn a_dodge_tucks_turns_once_and_stands() {
     let frames = (DODGE_TIME / FRAME).round() as usize;
     let (mut most, mut early, mut weakest) = (0.0_f32, 0.0_f32, 1.0_f32);
     for frame in 0..frames {
-        anim.step(&input(true), FRAME);
-        let (at, turn) = (frame as f32 * FRAME, anim.clock.turn.x);
+        let at = frame as f32 * FRAME;
+        anim.step(&input(true, at), FRAME);
+        let turn = anim.clock.turn.x;
         most = most.max(turn);
         if at < 0.1 {
             early = early.max(turn.abs());
@@ -56,7 +63,7 @@ fn a_dodge_tucks_turns_once_and_stands() {
         }
     }
     for _ in 0..30 {
-        anim.step(&input(false), FRAME);
+        anim.step(&input(false, 0.0), FRAME);
     }
     assert!(early < 0.2, "the trunk turned {early} rad before the tuck");
     assert!(weakest > 0.95, "the roll weighed only {weakest} mid-dodge");
@@ -66,8 +73,9 @@ fn a_dodge_tucks_turns_once_and_stands() {
     assert!((lowest(&pose) - SOLE_Y).abs() < 0.03, "not on its feet");
 }
 
-/// A dodge back with no key held, whose dash stops a third of the way through: the trunk turns
-/// once backward over its head all the way, never back the other way, and stands upright after.
+/// A dodge back, the back key held in first person, whose dash a wall stops a third of the way
+/// through: the trunk turns once backward over its head all the way by the clock, never back the
+/// other way, and stands upright after.
 #[test]
 fn a_dodge_back_that_stops_keeps_turning_back() {
     let mut anim = Anim {
@@ -77,17 +85,19 @@ fn a_dodge_back_that_stops_keeps_turning_back() {
     let frames = (DODGE_TIME / FRAME).round() as usize;
     let (mut least, mut most) = (0.0_f32, 0.0_f32);
     for frame in 0..frames {
-        let dash = if frame < frames / 3 { DASH } else { 0.0 };
-        let back = AvatarPose {
-            speed: dash,
-            struck: Vec3::Z * dash,
-            ..input(true)
-        };
-        anim.step(&back, FRAME);
+        let dash = if frame < frames / 3 { 1.0 } else { 0.0 };
+        let back = dodging(Vec3::Z * dash, frame as f32 * FRAME);
+        anim.step(
+            &AvatarPose {
+                speed: back.speed * dash,
+                ..back
+            },
+            FRAME,
+        );
         (least, most) = (least.min(anim.clock.turn.x), most.max(anim.clock.turn.x));
     }
     for _ in 0..30 {
-        anim.step(&input(false), FRAME);
+        anim.step(&input(false, 0.0), FRAME);
     }
     assert!(most < 0.05, "the trunk turned {most} rad forward");
     assert!(
@@ -97,10 +107,11 @@ fn a_dodge_back_that_stops_keeps_turning_back() {
     assert_eq!(anim.clock.turn, Vec2::ZERO, "still turned");
 }
 
-/// A dodge to the right whose body turns into the dash a third of the way through, as the robot
-/// does in third person: the roll follows it and ends one whole turn forward, none to the side.
+/// A dodge to the right, as first person shows it, whose dash turns ahead a third of the way
+/// through: the roll keeps the side it picked as it began and ends one whole turn over the right
+/// shoulder, none over the head.
 #[test]
-fn a_side_dodge_follows_the_body_into_the_dash() {
+fn a_side_dodge_keeps_its_side() {
     let mut anim = Anim {
         weights: Weights::only(Mode::Idle),
         ..default()
@@ -112,22 +123,19 @@ fn a_side_dodge_follows_the_body_into_the_dash() {
         } else {
             Vec3::NEG_Z
         };
-        let side = AvatarPose {
-            struck: way * DASH,
-            ..input(true)
-        };
-        anim.step(&side, FRAME);
+        anim.step(&dodging(way, frame as f32 * FRAME), FRAME);
     }
     let turn = anim.clock.turn;
     assert!(
-        (turn.x - TAU).abs() < 0.05,
-        "turned {turn} rad, not once forward"
+        (turn.y - TAU).abs() < 0.05,
+        "turned {turn} rad, not once over the side"
     );
-    assert!(turn.y.abs() < 0.05, "turned {turn} rad, still to the side");
+    assert!(turn.x.abs() < 0.05, "turned {turn} rad over the head");
 }
 
 /// Most radians the trunk of a dodge turns in one frame at 60 Hz: an even turn, where the Hermite
-/// ease of 0.18.0 reached 0.44 rad, about 50 degrees a frame at 30 Hz.
+/// ease of 0.18.0 reached 0.44 rad, about 50 degrees a frame at 30 Hz. Paced by the distance of
+/// the real dash, the fastest frame turns about 0.35 rad.
 const TURN_STEP: f32 = 0.36;
 
 /// Through the middle of a dodge the body is balled up: knees past 1.55 rad and hips past 1.45 rad,
@@ -141,7 +149,7 @@ fn a_dodge_balls_up_and_turns_evenly() {
     let frames = (DODGE_TIME / FRAME).round() as usize;
     let (mut fastest, mut last) = (0.0_f32, 0.0_f32);
     for frame in 0..frames {
-        anim.step(&input(true), FRAME);
+        anim.step(&input(true, frame as f32 * FRAME), FRAME);
         fastest = fastest.max((anim.clock.turn.x - last).abs());
         last = anim.clock.turn.x;
         if frame == frames / 2 {
@@ -157,4 +165,29 @@ fn a_dodge_balls_up_and_turns_evenly() {
         fastest < TURN_STEP,
         "the trunk turned {fastest} rad in a frame"
     );
+}
+
+/// Metres a part of the body may reach under the ground in a frame of the roll: the radius of the
+/// smallest contact shell.
+const SUNK: f32 = 0.02;
+
+/// From standing, through a dodge forward and the half second it rises in, no part of the body
+/// reaches under the ground: no frame of the blend into or out of the roll sinks a knee, a hand
+/// or a shoulder.
+#[test]
+fn a_dodge_never_sinks_into_the_ground() {
+    let mut anim = Anim {
+        weights: Weights::only(Mode::Idle),
+        ..default()
+    };
+    let frames = (DODGE_TIME / FRAME).round() as usize;
+    for frame in 0..frames + 30 {
+        let rolling = frame < frames;
+        anim.step(&input(rolling, frame as f32 * FRAME), FRAME);
+        let low = lowest(&anim.pose);
+        assert!(
+            low > SOLE_Y - SUNK,
+            "frame {frame}: {low} m, under {SOLE_Y} m"
+        );
+    }
 }

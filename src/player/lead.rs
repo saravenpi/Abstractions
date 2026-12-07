@@ -44,8 +44,8 @@ impl View {
 ///
 /// In the air under the gear it is the nose of the flight. Sliding and rolling it is the way
 /// the body goes. On foot and in water it is the view in first person; in third person it is
-/// the way the keys push, and nothing while they are let go, so the camera orbits a body that
-/// stands.
+/// the way of a dodge while one dashes, else the way the keys push, and nothing while they are
+/// let go, so the camera orbits a body that stands.
 pub(super) fn lead(motion: &Motion, gear: &Gear, intent: &Intent, view: &View) -> Lead {
     let state = &gear.state;
     if state.mode.airborne() {
@@ -57,5 +57,6 @@ pub(super) fn lead(motion: &Motion, gear: &Gear, intent: &Intent, view: &View) -
     if !view.third {
         return Lead::View(view.yaw);
     }
-    heading_of(intent.wish).map_or(Lead::Hold, Lead::Travel)
+    let way = motion.feet.dash.map_or(intent.wish, |dash| dash.way);
+    heading_of(way).map_or(Lead::Hold, Lead::Travel)
 }

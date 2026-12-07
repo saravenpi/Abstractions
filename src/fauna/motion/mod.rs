@@ -63,6 +63,8 @@ mod tests_carcass;
 #[cfg(test)]
 mod tests_chain;
 #[cfg(test)]
+mod tests_circle;
+#[cfg(test)]
 mod tests_cost;
 #[cfg(test)]
 mod tests_cross;

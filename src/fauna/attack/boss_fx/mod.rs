@@ -12,6 +12,7 @@
 mod flight;
 mod floor;
 mod meet;
+mod puddle;
 mod splash;
 #[cfg(test)]
 mod tests_meet;
@@ -23,10 +24,12 @@ use bevy::prelude::*;
 pub use flight::{tick_projectiles, walls};
 pub use floor::chamber;
 pub(super) use floor::plane;
+#[cfg(test)]
+pub(super) use puddle::{Puddle, wets};
 pub(super) use tune::CAVE_DUST;
 
 use self::tune::TRAIL_WIDE;
-use super::tune::{GLOB_FAN, GLOB_GLOW};
+use super::tune::GLOB_GLOW;
 use crate::effects::Trail;
 use crate::fauna::place::Spot;
 use crate::life::{Species, TissueKind};
@@ -66,6 +69,16 @@ pub struct BossProjectile {
     pub shed: f32,
 }
 
+/// Registers the puddles of spit, which burn a robot standing in them while the game plays.
+pub(super) fn plugin(app: &mut App) {
+    app.add_systems(
+        Update,
+        puddle::soak
+            .run_if(any_with_component::<puddle::Puddle>)
+            .run_if(crate::screens::playing),
+    );
+}
+
 /// Returns the linear RGB colour of the spit of `species` and how much it glows, 0 to 1: those of its
 /// gland when it has one, so a spit glows only when the tissue that makes it does.
 pub fn spit_of(species: &Species) -> ([f32; 3], f32) {
@@ -73,23 +86,21 @@ pub fn spit_of(species: &Species) -> ([f32; 3], f32) {
     gland.map_or((SALIVA, 0.0), |t| (t.colour, t.glow))
 }
 
-/// Spawns `count` globs of `radius` metres in the frame `spot`, thrown from `from` with the velocity
-/// `vel` and fanned about it, under `gravity`, in the colour and the glow `tint`. They share the one
-/// glob mesh, made the first time, and one material.
+/// Spawns one glob of `radius` metres in the frame `spot` for each velocity of `throws`, all thrown
+/// from `from`, under `gravity`, in the colour and the glow `tint`. They share the one glob mesh, made
+/// the first time, and one material.
 pub(super) fn spawn_spit(
     commands: &mut Commands,
     (meshes, materials): (&mut Assets<Mesh>, &mut Assets<StandardMaterial>),
-    (spot, from, vel): (Spot, Vec3, Vec3),
-    (count, radius, gravity, (colour, glow)): (usize, f32, f32, ([f32; 3], f32)),
+    (spot, from, throws): (Spot, Vec3, &[Vec3]),
+    (radius, gravity, (colour, glow)): (f32, f32, ([f32; 3], f32)),
 ) {
     if !meshes.contains(&GLOB_MESH) {
         let _ = meshes.insert(&GLOB_MESH, Sphere::new(1.0).mesh().uv(16, 12));
     }
     let ball = look(materials, (colour, glow));
-    let mid = (count as f32 - 1.0) * 0.5;
-    for i in 0..count {
-        let turned = Quat::from_rotation_y((i as f32 - mid) * GLOB_FAN) * vel;
-        let glob = thrown((spot, from, turned), (radius, gravity, colour));
+    for vel in throws {
+        let glob = thrown((spot, from, *vel), (radius, gravity, colour));
         let drawn = (Mesh3d(GLOB_MESH), MeshMaterial3d(ball.clone()));
         commands.spawn((glob, drawn, DespawnOnEnter(Screen::Title)));
     }

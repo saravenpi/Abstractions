@@ -10,9 +10,7 @@ use super::planet::Tile;
 use super::screen::Scope;
 use super::sight::Sight;
 use crate::computer::{Hand, SIZE};
-
-/// How fast the lens closes the gap to its goal, per second, as on the charts.
-const EASE: f32 = 12.0;
+use crate::ui::motion;
 
 /// How the flat map of the planet is looked at and what the pointer does on it.
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
@@ -83,12 +81,13 @@ pub(super) fn widen(scope: Res<Scope>, mut surface: ResMut<Surface>) {
     (surface.lens.wide, surface.goal.wide) = (wide, wide);
 }
 
-/// Moves the lens part of the way to its goal, so a zoom or a jump glides instead of cutting.
+/// Moves the lens part of the way to its goal, so a zoom or a jump glides instead of cutting,
+/// as fast as a focus on a chart, see [`motion::glide`].
 pub(super) fn ease(time: Res<Time>, mut surface: ResMut<Surface>) {
     if surface.lens == surface.goal {
         return;
     }
-    let share = 1.0 - (-EASE * time.delta_secs()).exp();
+    let share = motion::glide(time.delta_secs());
     surface.lens = surface.lens.toward(surface.goal, share);
 }
 

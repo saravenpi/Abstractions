@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::house::{flat, through};
 use super::listen::Listener;
 use super::spot::{Between, Origin, Spot, spot};
-use super::tune::{CLEAR_HZ, WALL};
+use super::tune::{CLEAR_HZ, OPEN_RISE, WALL};
 use crate::audio::cue::AudioCue;
 use crate::home::Walls;
 
@@ -60,7 +60,7 @@ fn the_walls_muffle_what_is_outside() {
     );
     assert!(shut.corner <= WALL.1 && open.corner > 4.0 * WALL.1 && open.corner <= CLEAR_HZ);
     assert!(open.air > 3.0 * shut.air && open.air < free.air);
-    assert!(shut.room == 1.0 && free.room == 0.0);
+    assert!(shut.room == 1.0 && free.room == OPEN_RISE);
 }
 
 /// Through the open door a call as far off behind the house comes in quieter than one in front of
@@ -92,7 +92,7 @@ fn the_open_door_lets_in_most_from_its_side() {
 }
 
 /// A sound inside the hall reaches ears in it untouched and rings in the hall; heard from the porch
-/// through the shut door it is muffled and does not ring there.
+/// through the shut door it is muffled and rings in the open air round the porch, not in the hall.
 #[test]
 fn what_sounds_inside_rings_in_the_hall() {
     let bench = Origin::At(Vec3::new(-1.0, 1.0, -2.0), 1.0);
@@ -107,7 +107,7 @@ fn what_sounds_inside_rings_in_the_hall() {
     let inside = spot(&ears(1.5, 0.0, 0.0), bench, Between::default());
     assert!(inside.air == alone.air && inside.corner == alone.corner && inside.room == 1.0);
     let porch = spot(&ears(1.5, 6.0, 0.0), bench, Between::default());
-    assert!(porch.room == 0.0 && porch.corner <= WALL.1);
+    assert!(porch.room == OPEN_RISE && porch.corner <= WALL.1);
     assert_eq!(
         through(None, Vec3::ZERO, Vec3::X),
         (1.0, f32::INFINITY, 0.0)

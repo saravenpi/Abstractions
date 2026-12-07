@@ -25,6 +25,17 @@ pub const TRACK: f32 = 0.7;
 /// Seconds an animal backs off after its attack before it may ask for a turn again.
 pub const BACK_OFF: f32 = 0.9;
 
+/// Least share of [`BACK_OFF`] an animal backs off for, and the most it adds: each back-off draws its
+/// own, so a pack has no fixed beat.
+pub const BACK_SPREAD: (f32, f32) = (0.6, 0.8);
+
+/// Share of its top speed an animal that holds a turn and is watched by the robot curves in at, to
+/// come at it from the flank.
+pub const FLANK: f32 = 0.5;
+
+/// Cosine of the angle off the way the robot faces within which it watches an animal.
+pub const WATCHED: f32 = 0.6;
+
 /// Seconds an animal holds a turn without attacking before it gives it up.
 pub const PATIENCE: f32 = 3.5;
 
@@ -74,8 +85,8 @@ pub struct Dial {
 
 /// The minds of the animals at each level of the "Combat" setting. Relaxed fights as animals always
 /// did: one attacker, no delays, every move committed at [`TRACK`]. Normal tracks late with the light
-/// blows, early with the big ones, delays one attack in five and lets a ranged attack join the one in
-/// melee. Hard delays more, feints, sends two animals in at once and lets them grow enraged.
+/// blows, early with the big ones, delays one attack in five, sends a second animal in once the first
+/// swings, and lets a ranged attack join them. Hard delays more, feints and lets them grow enraged.
 pub const DIALS: [Dial; 3] = [
     Dial {
         delay: 0.0,
@@ -89,7 +100,7 @@ pub const DIALS: [Dial; 3] = [
     Dial {
         delay: 0.2,
         feint: 0.0,
-        melee: 1,
+        melee: 2,
         ranged: 1,
         commit: [0.85, 0.6, 0.5],
         bend: 0.26,
@@ -120,11 +131,13 @@ pub const BOSS_REST: (f32, f32) = (0.8, 1.4);
 /// times the gravity times its hip height, as a gallop does, when that is faster than its kind runs.
 pub const BOSS_FROUDE: f32 = 2.5;
 
-/// Seconds between two combos of the largest animal, whole and once wounded.
-pub const COMBO_REST: (f32, f32) = (2.0, 1.2);
+/// Seconds between two combos of the largest animal, whole, once wounded below half its health and
+/// once near death below a quarter.
+pub const COMBO_REST: (f32, f32, f32) = (2.0, 1.2, 0.8);
 
-/// Cosine of the angle off the way the largest animal faces past which the robot is behind it.
-pub const BEHIND: f32 = -0.3;
+/// Least and most steps of a combo of the largest animal, and the seconds each later step waits:
+/// whole, wounded or enraged, and near death.
+pub const COMBO: [(u8, u8, f32); 3] = [(1, 2, 0.45), (2, 3, 0.3), (3, 4, 0.2)];
 
 /// Share of the rest of an attack of the largest animal kept when another follows in its combo.
 pub const CUT_REST: f32 = 0.3;
@@ -135,6 +148,14 @@ pub const STEP_WAIT: f32 = 1.2;
 /// Body lengths past its strike the largest animal keeps between two combos, and the share of its
 /// top speed it circles at meanwhile.
 pub const STALK: (f32, f32) = (0.3, 0.25);
+
+/// Body lengths past its strike the largest animal backs off to when the robot is under its belly or
+/// on its back and nothing it has strikes there, and the share of its top speed it steps aside at.
+pub const UNDER_BACK: (f32, f32) = (0.6, 0.4);
+
+/// Share of its top speed the largest animal steps round at to bring a robot on its flank or behind
+/// it in front of it, when nothing it has strikes there.
+pub const PIVOT: f32 = 0.35;
 
 /// Seconds ahead the largest animal aims the later steps of a combo along the way the robot moves:
 /// a player who dodges the same way twice runs into the second blow.

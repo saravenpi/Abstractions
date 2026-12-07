@@ -1,6 +1,7 @@
 //! The pointer and the view keys on the diagram: pointing at a body lights it, one click
-//! selects it in the list and opens it as Enter does, a drag pans, the wheel zooms around the
-//! pointer and a right click goes back. The diagram never turns.
+//! selects it in the list and glides the diagram onto it (see [`crate::map::screen::focus`]),
+//! a drag past [`SLOP`] pixels pans, the wheel zooms around the pointer and a right click goes
+//! back. A hand that moves the diagram stops a glide. The diagram never turns.
 
 use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
@@ -45,15 +46,15 @@ pub fn aim(
     *was_over = over;
 }
 
-/// Applies one click on the body under the pointer: it is selected in the list and opened at
-/// once, as Enter opens it. A body that is the level shown, such as the star of its system,
-/// is only selected. A click on bare map changes nothing.
+/// Applies one click on the body under the pointer: it is selected in the list, the detail
+/// panel shows it and the diagram glides onto it. The level stays: Enter and the Open button
+/// go in. A click on bare map changes nothing, so the focus stays where it was.
 fn click(doer: &mut Doer) {
     let Some(row) = doer.nav.desk.hover else {
         return;
     };
     doer.select(Entry::Row(row));
-    doer.run(Act::Open);
+    doer.focus();
 }
 
 /// Drags the diagram while the left button is held from it, and clicks on a release that
@@ -77,7 +78,7 @@ fn drag(buttons: &ButtonInput<MouseButton>, doer: &mut Doer) {
         let scope = &mut doer.nav.scope;
         let moved = to_map(at - from, scope.side);
         scope.lens = scope.lens.panned(moved);
-        (scope.held, scope.dragged) = (Some(at), true);
+        (scope.held, scope.dragged, scope.goal) = (Some(at), true, None);
     }
 }
 
@@ -142,12 +143,12 @@ pub fn moved(lens: Lens, moves: Moves) -> Lens {
     next
 }
 
-/// Moves the view of `scope` by one frame of `moves`, and leaves it unchanged when they move
-/// nothing.
+/// Moves the view of `scope` by one frame of `moves`, which stops a glide, and leaves it
+/// unchanged when they move nothing.
 fn apply(scope: &mut Scope, moves: Moves) {
     let lens = moved(scope.lens, moves);
     if scope.lens != lens {
-        scope.lens = lens;
+        (scope.lens, scope.goal) = (lens, None);
     }
 }
 

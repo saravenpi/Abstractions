@@ -6,6 +6,7 @@
 
 mod bag;
 mod class;
+mod device;
 mod mineral;
 mod stuff;
 mod tissue;
@@ -22,6 +23,7 @@ mod tests_treat;
 
 pub use bag::Bag;
 pub use class::Class;
+pub use device::{CELL_JOULES, Device};
 pub use mineral::Mineral;
 pub use stuff::{Grade, Stuff, UNIT_MASS};
 pub use tissue::material;

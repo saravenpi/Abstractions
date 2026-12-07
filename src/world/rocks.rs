@@ -9,6 +9,7 @@
 mod asteroid;
 mod id;
 mod lode;
+mod look;
 mod save;
 #[cfg(test)]
 pub mod stage;
@@ -19,6 +20,8 @@ mod taken;
 mod tests;
 #[cfg(test)]
 mod tests_asteroid;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_veins;
 mod tone;
@@ -32,6 +35,7 @@ use bevy::prelude::*;
 pub use self::asteroid::{asteroid_yield, asteroid_yields, mined_as};
 pub use self::id::{id_of, is_rock, key, spare};
 pub use self::lode::Lode;
+pub use self::look::{Habit, Look};
 pub use self::save::{load, store};
 pub use self::stand::Stand;
 pub use self::stone::{Mineral, mineral_of};

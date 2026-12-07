@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use abstractions::craft::Held;
 use abstractions::craft::matter::Mineral;
 use abstractions::ui::Toast;
-use abstractions::world::Terrain;
 use abstractions::world::caves::props::crystal;
 use abstractions::world::caves::{CaveMineralNode, CavePlan, CaveRock, Cavern, caves_near};
+use abstractions::world::{NodeMaterial, Terrain};
 use avian3d::prelude::{SpatialQuery, SpatialQueryFilter};
 
 use super::*;
@@ -345,14 +345,14 @@ fn bracket(world: &mut World) {
         STAGE,
         &format!("cave lights (lumens, range) times {light}: {seen:?}"),
     );
-    let mut nodes = world.query::<(&CaveMineralNode, &MeshMaterial3d<StandardMaterial>)>();
-    let mut looks: Vec<(Mineral, Handle<StandardMaterial>)> = Vec::new();
+    let mut nodes = world.query::<(&CaveMineralNode, &MeshMaterial3d<NodeMaterial>)>();
+    let mut looks: Vec<(Mineral, Handle<NodeMaterial>)> = Vec::new();
     for (node, look) in nodes.iter(world) {
         if let Some(mineral) = node.rock.stone.filter(|m| looks.iter().all(|l| l.0 != *m)) {
             looks.push((mineral, look.0.clone()));
         }
     }
-    let mut materials = world.resource_mut::<Assets<StandardMaterial>>();
+    let mut materials = world.resource_mut::<Assets<NodeMaterial>>();
     for (mineral, look) in looks {
         let by = gain(if crystal(mineral) {
             "PROBE_CAVE_GLOW"
@@ -360,7 +360,7 @@ fn bracket(world: &mut World) {
             "PROBE_CAVE_LIFT"
         });
         if let Some(mut material) = materials.get_mut(&look) {
-            material.emissive *= by;
+            material.base.emissive *= by;
         }
     }
 }

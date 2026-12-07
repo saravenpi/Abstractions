@@ -53,9 +53,9 @@ fn digest(seed: u64) -> u64 {
 #[test]
 fn flat_output_is_frozen() {
     let frozen = [
-        (1, 0xA15D_3D38_8069_CC98_u64),
-        (5, 0x330A_F190_840F_6523),
-        (42, 0x87CF_759B_CC79_966F),
+        (1, 0xF9BD_C6B1_8D6E_6E62_u64),
+        (5, 0xA545_9CD8_EB00_66AA),
+        (42, 0x4884_4403_C935_099F),
     ];
     let got: Vec<(u64, u64)> = frozen
         .iter()

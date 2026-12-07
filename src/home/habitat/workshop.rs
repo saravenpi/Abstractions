@@ -9,8 +9,7 @@ use super::{Piece, furnish};
 use crate::home::draft::Draft;
 use crate::home::fixture::{Fitting, Fixture};
 use crate::home::glow::Glow;
-use crate::home::paint::{BEVEL, CRATE, DARK, EDGE, HATCH, HAZARD, PANEL, SEAT, TRIM, WOOD};
-use crate::home::soup::Rgb;
+use crate::home::paint::{BEVEL, CRATE, DARK, EDGE, HATCH, HAZARD, PANEL, Paint, SEAT, TRIM, WOOD};
 
 /// The workbench along the west wall: its top, its two ends, its shelf, the vise, a mallet and a toolbox.
 const BENCH: [Piece; 7] = [
@@ -70,7 +69,7 @@ const LAMP: Vec3 = Vec3::new(-6.15, 1.48, 0.15);
 
 /// The bars of the workshop, each from one end to the other with its half width: the wrench and the
 /// chisel on the pegboard, the two arms of the task lamp, and the part held in the vise.
-const BARS: [([f32; 3], [f32; 3], f32, Rgb); 5] = [
+const BARS: [([f32; 3], [f32; 3], f32, Paint); 5] = [
     ([-6.7, 1.75, 1.3], [-6.7, 1.3, 1.4], 0.02, DARK),
     ([-6.7, 1.85, 2.55], [-6.7, 1.4, 2.55], 0.015, CRATE),
     ([-6.52, 0.95, -0.22], [-6.42, 1.45, -0.12], 0.015, DARK),
@@ -80,7 +79,7 @@ const BARS: [([f32; 3], [f32; 3], f32, Rgb); 5] = [
 
 /// The round things of the workshop, each from the middle of its foot with its radius and height: two
 /// gears on the bench, and the stool at the bench with its seat.
-const ROUND: [([f32; 3], f32, f32, Rgb); 4] = [
+const ROUND: [([f32; 3], f32, f32, Paint); 4] = [
     ([-6.25, 0.92, 0.35], 0.09, 0.03, TRIM),
     ([-6.45, 0.92, 0.5], 0.06, 0.03, HAZARD),
     ([-5.45, 0.0, 1.0], 0.2, 0.5, DARK),

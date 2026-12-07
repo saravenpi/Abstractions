@@ -2,9 +2,11 @@
 //! opaque whatever terrain mesh is drawn under it, or none.
 
 use super::*;
+use crate::world::sea::absorb::{path, through};
 use crate::world::sea::blend::smooth;
 use crate::world::sea::depth::{self, BLANK, encode};
 use crate::world::sea::follow::HANDOVER;
+use crate::world::sea::liquid::Liquid;
 use crate::world::sea::mesh::lines;
 
 /// The water shader.
@@ -23,20 +25,14 @@ impl Bed for Slope {
     }
 }
 
-/// Replays the opacity of the near sea seen straight down, without foam: `sounded` is the depth of the
-/// height model in metres and `measured` the depth the depth buffer gives, [`DEEP`] where nothing is drawn
-/// under the water.
+/// Replays the opacity of the near sea seen straight down, without foam and without the sky: `sounded` is
+/// the depth of the height model in metres and `measured` the depth the depth buffer gives, [`DEEP`] where
+/// nothing is drawn under the water.
 fn cover(sounded: f32, measured: f32) -> f32 {
-    let shoal = 1.0 - smooth(3.0, 5.0, sounded);
+    let shoal = 1.0 - smooth(10.0, 12.0, sounded);
     let column = DEEP + (measured.min(DEEP) - DEEP) * shoal;
-    let depth = column + (DEEP - column) * smooth(1.1, 1.4, column);
-    let shade = ((1.0 - (-depth * 0.5).exp()) * 6.0 + 0.5).floor() / 6.0;
-    let clear = if shade >= 1.0 {
-        1.0
-    } else {
-        0.2 + 0.75 * shade
-    };
-    clear * smooth(0.0, 0.05, column)
+    let clear = through(&Liquid::WATER, path(column, 1.0)).min_element();
+    (1.0 - clear) * smooth(0.0, 0.08, column)
 }
 
 /// The wide map holds the bed every [`STRIDE`] fine texels around the focus, fills within the budget of
@@ -80,13 +76,13 @@ fn the_wide_map_reads_the_bed_out_to_the_rim_of_the_sea() {
 /// not asked. A map that is not filled yet reads deep water too.
 #[test]
 fn deep_water_is_opaque_whatever_is_drawn_below() {
-    for sounded in [5.0, 8.0, 16.0] {
+    for sounded in [12.0, 14.0, 16.0] {
         for measured in [DEEP, 1.5, 1.2, 0.4, 0.02, 0.0] {
-            assert_eq!(cover(sounded, measured), 1.0, "{sounded} {measured}");
+            assert!(cover(sounded, measured) > 0.999, "{sounded} {measured}");
         }
     }
     let blank = f32::from(u16::from_be_bytes([BLANK[0], BLANK[1]])) / 65535.0 * 20.0 - 4.0;
-    assert!(blank >= 5.0 && cover(blank, 0.3) == 1.0);
+    assert!(blank >= 12.0 && cover(blank, 0.3) > 0.999);
     let mut images = Assets::<Image>::default();
     let fresh = WideFloor::new(&mut images);
     let image = images.get(&fresh.image()).expect("the wide map");
@@ -94,22 +90,23 @@ fn deep_water_is_opaque_whatever_is_drawn_below() {
     assert!(!data.is_empty() && data.as_chunks::<4>().0.iter().all(|texel| *texel == BLANK));
 }
 
-/// Where the height model says shallow, the mesh drawn below still sets how clear the water is: clear
-/// over a bed half a metre down, gone at the waterline, and opaque where no mesh is loaded yet.
+/// Where the height model says the water is shallower than the cap, the mesh drawn below sets how clear
+/// the water is: clear over a bed half a metre down, gone at the waterline, more opaque as the bed sinks,
+/// and opaque where no mesh is loaded yet.
 #[test]
 fn shallow_water_is_clear_only_over_a_bed_that_is_drawn() {
     assert!(cover(1.0, 0.5) < 0.6 && cover(1.0, 0.5) > 0.2);
     assert_eq!(cover(0.5, 0.0), 0.0);
-    assert_eq!(cover(1.0, DEEP), 1.0);
-    assert!(cover(2.5, 0.5) < 0.6 && cover(4.5, 0.5) == 1.0);
+    assert!(cover(1.0, DEEP) > 0.999);
+    assert!(cover(6.0, 0.5) < 0.6 && cover(6.0, 4.0) > cover(6.0, 2.0));
     for line in [
-        "const SOUND_START: f32 = 3.0;",
-        "const SOUND_END: f32 = 5.0;",
+        "const SOUND_START: f32 = 10.0;",
+        "const SOUND_END: f32 = 12.0;",
         "let shoal = 1.0 - smoothstep(SOUND_START, SOUND_END, sounding(p, bed));",
         "let column = mix(DEEP, measured, shoal);",
         "return mix(mix(MAP_RANGE - MAP_LAND, depth, known), bed.y, bed.w);",
-        "col = vec4<f32>(color, max(opacity, foam) * smoothstep(0.0, EDGE_DEPTH, column));",
-        "let clear = select(mix(0.2, 0.95, shade), 1.0, shade >= 1.0);",
+        "let edge = offing_edge(column, min(fwidth(column), EDGE_PIXEL_CAP));",
+        "col = vec4<f32>(color, max(cover, foam) * edge);",
     ] {
         assert!(SHADER.contains(line), "{line}");
     }

@@ -16,8 +16,8 @@ fn reset(mut holds: ResMut<Holds>) {
 }
 
 /// Run condition: the server welcomed this machine and its ship has not claimed its hold yet.
-fn unclaimed(link: Option<Res<Link>>, holds: Res<Holds>) -> bool {
-    link.is_some_and(|link| link.you.is_some()) && !holds.claimed
+fn unclaimed(link: Option<Res<Link>>, holds: Option<Res<Holds>>) -> bool {
+    link.is_some_and(|link| link.you.is_some()) && holds.is_some_and(|holds| !holds.claimed)
 }
 
 /// Claims the hold of the ship from the server: the one it had, or a new one when it had none.

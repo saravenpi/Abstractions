@@ -33,8 +33,11 @@ pub use tune::MESSAGE_LATE;
 use bevy::prelude::*;
 
 use super::link::{Link, Receive};
+use crate::audio::Talk;
 use crate::screens::in_control;
+use crate::settings::{Persistent, Settings};
 use crate::sim::PlayerId;
+use crate::space::Clock;
 use crate::ui::typing;
 
 /// One other player heard talking, or whose voice message is on its way.
@@ -61,6 +64,16 @@ fn heard(speakers: Res<hear::Speakers>) -> bool {
     !speakers.0.is_empty()
 }
 
+/// Run condition: the audio mixer, settings, input and clock exist so voice chat can run.
+fn ready(
+    settings: Option<Res<Persistent<Settings>>>,
+    talk: Option<Res<Talk>>,
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    clock: Option<Res<Clock>>,
+) -> bool {
+    settings.is_some() && talk.is_some() && keys.is_some() && clock.is_some()
+}
+
 /// Registers voice chat. Every system waits for [`Link`], so single player runs none, and the
 /// microphone is opened only once the server welcomed this machine.
 pub(super) fn plugin(app: &mut App) {
@@ -72,15 +85,19 @@ pub(super) fn plugin(app: &mut App) {
             Update,
             (
                 mouth::open.run_if(mouth::welcomed),
-                mouth::steer.run_if(in_control).run_if(not(typing)),
-                mouth::hush.run_if(typing),
-                mouth::hush.run_if(not(in_control)),
+                mouth::steer
+                    .run_if(linked)
+                    .run_if(in_control)
+                    .run_if(not(typing)),
+                mouth::hush.run_if(linked).run_if(typing),
+                mouth::hush.run_if(linked).run_if(not(in_control)),
                 mouth::send.run_if(linked),
                 hear::take.after(Receive).run_if(linked),
                 route::route.run_if(heard),
                 hear::hear.run_if(heard),
             )
-                .chain(),
+                .chain()
+                .run_if(ready),
         )
         .add_systems(
             Update,

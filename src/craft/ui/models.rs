@@ -7,7 +7,7 @@ use crate::craft::armor::ArmorSlot;
 use crate::craft::build::{Figure, Look};
 use crate::craft::gun::GunKind;
 use crate::craft::gun::mesh::gun_tris;
-use crate::craft::matter::{ChargeKind, Class, Mineral, PlaceableKind, Stuff, WoodKind};
+use crate::craft::matter::{ChargeKind, Class, Device, Mineral, PlaceableKind, Stuff, WoodKind};
 use crate::craft::model::{Fit, Skin, Tri, goods, set, stones, tools};
 use crate::craft::pack::{Item, Pack, SlotEntry};
 
@@ -33,6 +33,8 @@ pub enum ItemPreview {
     Placeable(PlaceableKind),
     /// Organic hide, bone, antler, shell, or horn.
     Tissue(Class),
+    /// A flashlight or a lead cell.
+    Device(Device),
     /// Crafted mineral plate or shielded Aegis armor piece.
     Armor {
         /// Body slot this armor covers.
@@ -56,6 +58,7 @@ impl ItemPreview {
             Stuff::Placeable(p) => ItemPreview::Placeable(p),
             Stuff::Backpack(_) => ItemPreview::Tissue(Class::Hide),
             Stuff::Glowcap => ItemPreview::Tissue(Class::Gland),
+            Stuff::Device(d) => ItemPreview::Device(d),
             Stuff::Tissue { class, .. } => ItemPreview::Tissue(class),
         }
     }
@@ -108,6 +111,7 @@ impl ItemPreview {
             ItemPreview::Bullet(m) => (6 << 36) | (m as u64),
             ItemPreview::Placeable(p) => (7 << 36) | (p as u64),
             ItemPreview::Tissue(c) => (8 << 36) | (c as u64),
+            ItemPreview::Device(d) => (10 << 36) | (d as u64),
             ItemPreview::Armor {
                 slot,
                 mineral,
@@ -128,6 +132,7 @@ impl ItemPreview {
             ItemPreview::Charge(charge) => goods::charge(Skin::matte(dust(charge))),
             ItemPreview::Bullet(tip) => goods::bullet(Skin::metal(stones::skin(tip).rgb)),
             ItemPreview::Placeable(kind) => placeable(kind),
+            ItemPreview::Device(kind) => goods::device(kind),
             ItemPreview::Armor {
                 slot,
                 mineral,

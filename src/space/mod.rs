@@ -26,6 +26,7 @@ mod tests_placed;
 
 pub use anchor::{Anchor, Frame};
 pub use clock::{Clock, ClockStep};
+pub(crate) use deck::seat;
 #[cfg(test)]
 pub(crate) use deck::track;
 pub use deck::{Deck, DeckSet};

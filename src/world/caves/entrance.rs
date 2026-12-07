@@ -43,10 +43,18 @@ const JITTER: (f32, f32) = (0.82, 1.16);
 const SINK: f32 = 0.05;
 
 /// Share of the rise of the ground under a stone that it grows taller by, so it still shows over
-/// the uphill side of a slope.
+/// the uphill side of a slope, by no more than its own height: a stone on steep ground stays a
+/// boulder half buried uphill, not a spike.
 const RISE: f32 = 0.6;
 
-/// Places read on the edge of a stone, and as many halfway in, for the ground under it.
+/// Shares of its height and of its width at which the rings of a boulder lie, from its widest ring
+/// up: a rounded crown.
+const CROWN: [(f32, f32); 3] = [(0.0, 1.0), (0.55, 0.82), (0.9, 0.45)];
+
+/// Corners round each ring of a boulder.
+const CORNERS: usize = 8;
+
+/// Places read on the edge of a stone, and as many halfway in, to know ground lies all under it.
 const READS: usize = 16;
 
 /// A stone around a mouth, in the frame of the cave.
@@ -67,44 +75,45 @@ impl Stone {
     }
 }
 
-/// Adds `stone` as a faceted low-poly boulder of colour `col`: a ring of six corners, a peak over it
-/// and a foot under it.
+/// Adds `stone` as a rounded low-poly boulder of colour `col`: rings of [`CORNERS`] corners at the
+/// shares of [`CROWN`], a peak over them and a foot under them, so no facet is wider than a metre or so.
 fn add_boulder(buf: &mut ShellBuf, stone: &Stone, col: [f32; 4]) {
-    let (center, radii) = (stone.centre, stone.radii);
+    let (centre, radii) = (stone.centre, stone.radii);
     let mut rng = Rng::new(stone.seed);
-    let ring: [Vec3; 6] = std::array::from_fn(|k| {
-        let a = TAU * k as f32 / 6.0;
-        let j = JITTER.0 + rng.unit() as f32 * (JITTER.1 - JITTER.0);
-        center + Vec3::new(a.cos() * radii.x * j, 0.0, a.sin() * radii.z * j)
-    });
-    let (top, bot) = (center + Vec3::Y * radii.y, center - Vec3::Y * radii.y * 0.7);
-    for k in 0..6 {
-        let (a, b) = (ring[k], ring[(k + 1) % 6]);
-        buf.push_tri((a, b, top), (a + b + top) / 3.0 - center, col);
-        buf.push_tri((b, a, bot), (a + b + bot) / 3.0 - center, col);
+    let mut ring = |(up, wide): (f32, f32)| -> [Vec3; CORNERS] {
+        std::array::from_fn(|k| {
+            let a = TAU * (k as f32 + up) / CORNERS as f32;
+            let j = wide * (JITTER.0 + rng.unit() as f32 * (JITTER.1 - JITTER.0));
+            centre + Vec3::new(a.cos() * radii.x * j, radii.y * up, a.sin() * radii.z * j)
+        })
+    };
+    let rings = CROWN.map(&mut ring);
+    let (top, bot) = (centre + Vec3::Y * radii.y, centre - Vec3::Y * radii.y * 0.7);
+    let mut face =
+        |(a, b, c): (Vec3, Vec3, Vec3)| buf.push_tri((a, b, c), (a + b + c) / 3.0 - centre, col);
+    for k in 0..CORNERS {
+        let n = (k + 1) % CORNERS;
+        face((rings[0][n], rings[0][k], bot));
+        for [low, high] in [[rings[0], rings[1]], [rings[1], rings[2]]] {
+            face((low[k], low[n], high[k]));
+            face((high[k], low[n], high[n]));
+        }
+        face((rings[2][k], rings[2][n], top));
     }
 }
 
 /// Returns `stone` stood over the flat point `at` on the ground every level of the chunk draws, read
-/// on the apron of `rim`, see [`Rim::apron`]: its widest ring [`SINK`] under the lowest ground
+/// on the apron of `rim`, see [`Rim::extent`]: its widest ring [`SINK`] under the lowest ground
 /// anywhere under it, so no part of it hangs over the ground at any level, and taller by [`RISE`] of
 /// the rise of the ground under it. Nothing when part of it lies off the apron.
 fn seat(rim: &Rim, at: Vec2, stone: Stone) -> Option<Stone> {
     let reach = stone.reach();
     let ways = (0..READS).map(|k| Vec2::from_angle(TAU * k as f32 / READS as f32));
-    let reads = once(Vec2::ZERO).chain(ways.flat_map(|way| [way * reach, way * reach * 0.5]));
-    let read: Option<Vec<f32>> = reads.map(|off| rim.under(at + off)).collect();
-    let corners = rim
-        .apron
-        .iter()
-        .flatten()
-        .filter(|v| v.xz().distance(at) <= reach);
-    let heights: Vec<f32> = read?.into_iter().chain(corners.map(|v| v.y)).collect();
-    let low = heights.iter().copied().fold(f32::INFINITY, f32::min);
-    let high = heights.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-    Some(Stone {
+    let mut reads = once(Vec2::ZERO).chain(ways.flat_map(|way| [way * reach, way * reach * 0.5]));
+    let (low, high) = rim.extent(at, reach)?;
+    reads.all(|off| rim.covers(at + off)).then(|| Stone {
         centre: Vec3::new(at.x, low - SINK, at.y),
-        radii: stone.radii + Vec3::Y * ((high - low) * RISE),
+        radii: stone.radii + Vec3::Y * ((high - low) * RISE).min(stone.radii.y),
         ..stone
     })
 }

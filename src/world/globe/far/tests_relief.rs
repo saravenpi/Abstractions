@@ -17,6 +17,7 @@ use crate::world::Terrain;
 use crate::world::globe::Grain;
 use crate::world::globe::{ChunkId, Face, Globe};
 use crate::world::mesh::{Frame, fill_node};
+use crate::world::sea::Liquid;
 use crate::world::shapes::FlatMesh;
 
 /// Returns a 6 km globe of `class` whose sea covers the `ocean` share of it.
@@ -30,7 +31,8 @@ fn globe(class: PlanetClass, ocean: f64) -> Arc<Globe> {
 }
 
 /// Returns the mean lean of the facets of the coarse node `id` the world draws, each counted by
-/// its footprint, its area seen from straight above: its normal less the direction up at its middle.
+/// its footprint, its area seen from straight above: its normal less the direction up at its middle,
+/// none for a facet whose middle lies under sea level, which the world draws under the level sea.
 /// A texel of the map is an even footprint of the ground, so a steep facet counts for no more ground
 /// than it covers.
 fn node_tilt(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
@@ -42,12 +44,16 @@ fn node_tilt(globe: &Arc<Globe>, id: ChunkId) -> Vec3 {
     else {
         return Vec3::ZERO;
     };
+    let sea = Liquid::of(globe).shown;
+    let radius = globe.radius() as f32;
     let (mut sum, mut total) = (Vec3::ZERO, 0.0);
     for corners in points.as_chunks::<3>().0 {
         let [a, b, c] = corners.map(Vec3::from);
         let (normal, up) = ((b - a).cross(c - a), (a + b + c).normalize());
         let footprint = normal.dot(up).max(0.0);
-        sum += (normal.normalize_or_zero() - up) * footprint;
+        let drowned = sea && ((a + b + c) / 3.0).length() < radius;
+        let lean = [normal.normalize_or_zero() - up, Vec3::ZERO][usize::from(drowned)];
+        sum += lean * footprint;
         total += footprint;
     }
     sum / total
@@ -139,7 +145,8 @@ fn ground(globe: &Globe, at: Face, (u, v): (f64, f64), grain: Grain) -> DVec3 {
 }
 
 /// The tilt of a texel is the normal of the height function at its middle less the way up there: the
-/// cross product of the two diagonals of the ground at its corners, worked out here on its own.
+/// cross product of the two diagonals of the ground at its corners, worked out here on its own, times
+/// the land share of the texel, since the sea over its sea share lies level.
 #[test]
 fn a_texel_leans_as_the_height_function_at_its_middle() {
     let globe = globe(PlanetClass::Island, 0.3);
@@ -152,8 +159,9 @@ fn a_texel_leans_as_the_height_function_at_its_middle() {
         let across = (corner(0, 1) - corner(1, 0)).cross(corner(1, 1) - corner(0, 0));
         let middle = |k: usize| (2.0 * k as f64 + 1.0) / side as f64 - 1.0;
         let up = Face::NegX.dir(middle(i), middle(j));
-        let baked = map.tilts[j * side + i].truncate().as_dvec3() + up;
-        let off = (baked - across.normalize()).length();
+        let land = 1.0 - f64::from(map.texels[j * side + i].w.clamp(0.0, 1.0));
+        let baked = map.tilts[j * side + i].truncate().as_dvec3();
+        let off = (baked - (across.normalize() - up) * land).length();
         assert!(off < 1.0e-5, "texel {i} {j}: off by {off}");
     }
 }

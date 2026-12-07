@@ -7,12 +7,13 @@ use bevy::camera::Exposure;
 use super::field::shown;
 use super::target_ev;
 use super::tune::REFERENCE_LUX;
+use crate::render::moonlight::STARLIGHT;
 use crate::render::palette::Palette;
 use crate::render::skylight::{DAY, FIELD_DAY, band, hide_flux, veil};
 use crate::render::starfield::DAY_FLUX;
 
-/// Lux of a night lit by the stars alone: the night ambient and the starlight, 100 cd/m2, times pi.
-const NIGHT_LUX: f32 = 314.0;
+/// Lux of a night lit by the stars alone: the night ambient and the starlight, in cd/m2, times pi.
+const NIGHT_LUX: f32 = (Palette::NIGHT_AMBIENT + STARLIGHT) * std::f32::consts::PI;
 
 /// At the reference day the mean ground shows at the luminance the veil is tuned for, within a
 /// twentieth, and no lux shows nothing.

@@ -55,13 +55,16 @@ pub fn lowest(pose: &Pose) -> f32 {
         .fold(f32::MAX, f32::min)
 }
 
-/// Returns `pose` with the pelvis moved `share` of the way to where the lowest point of the body
-/// rests on the ground, inside the limits of the lift.
+/// Returns `pose` with the pelvis moved `share` of the way down to where the lowest point of the
+/// body rests on the ground, inside the limits of the lift. A body that reaches under the ground
+/// is lifted all the way out of it, whatever the share, so no blend into a roll or a skid ever
+/// sinks a knee or a shoulder through the ground.
 pub fn grounded(pose: Pose, share: f32) -> Pose {
     if share <= 0.0 {
         return pose;
     }
     let (low, high) = CORE_LIMITS[Core::Lift as usize];
-    let lift = pose.core(Core::Lift) + share * (SOLE_Y - lowest(&pose));
+    let gap = SOLE_Y - lowest(&pose);
+    let lift = pose.core(Core::Lift) + gap * if gap > 0.0 { 1.0 } else { share };
     pose.with(Core::Lift, lift.clamp(low, high))
 }

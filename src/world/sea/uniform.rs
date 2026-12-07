@@ -47,9 +47,9 @@ pub struct WaterUniform {
     /// Render direction of sea coordinate x at the seat in xyz, and in w the distance from the
     /// camera at which the near sea has faded out.
     pub frame: Vec4,
-    /// Linear colour of the liquid over a shallow floor in xyz, and in w the light it gives off by itself.
+    /// Linear colour a thin layer of the liquid scatters back in xyz, and in w the light it gives off by itself.
     pub shallow: Vec4,
-    /// Linear colour of the liquid over a deep floor in xyz, and in w the share of the sky it mirrors.
+    /// Linear colour a thick layer of the liquid scatters back in xyz, and in w the share of the sky it mirrors.
     pub deep: Vec4,
     /// Linear colour of the foam in xyz, and in w the least opacity of the surface.
     pub foam: Vec4,

@@ -6,7 +6,9 @@ import bevy_pbr::render::view_transformations::{position_world_to_clip, depth_nd
 import bevy_pbr::prepass::utils::prepass_depth;
 import package::render::common::{hash21, height_over};
 import package::render::daylight::{Place, height_at, sky_gain, aerial, air_between};
-import package::world::sea::offing::{Offing, open_sea};
+import package::world::sea::offing::{
+    Offing, offing_edge, offing_light, offing_lit, offing_path, offing_scatter, offing_through,
+};
 import package::world::sea::wake::field::{SeaWakes, wake_bit};
 
 struct Water {
@@ -66,12 +68,11 @@ const WIDE_SPAN: f32 = 4096.0;
 const WIDE_TEXEL: f32 = 32.0;
 const WIDE_FADE_START: f32 = 1792.0;
 const WIDE_FADE_END: f32 = 1984.0;
-const SOUND_START: f32 = 3.0;
-const SOUND_END: f32 = 5.0;
+const SOUND_START: f32 = 10.0;
+const SOUND_END: f32 = 12.0;
 const MIN_BED_SLOPE: f32 = 0.03;
 const SHOAL_DEPTH: f32 = 2.5;
 const NOISE_PERIOD: f32 = 512.0;
-const EDGE_DEPTH: f32 = 0.05;
 const DRY_LAND: f32 = 1.0;
 const POND_CALM: f32 = 0.75;
 const SWASH_REACH: f32 = 0.9;
@@ -91,11 +92,9 @@ const KEEP_START: f32 = 0.15;
 const KEEP_END: f32 = 0.5;
 const SPARK_START: f32 = 0.4;
 const SPARK_END: f32 = 1.2;
-const SHELF_START: f32 = 1.1;
-const SHELF_END: f32 = 1.4;
-const MAP_LOW: f32 = 30.0;
-const MAP_HIGH: f32 = 120.0;
 const WATER_F0: f32 = 0.02;
+const BED: vec3<f32> = vec3<f32>(0.45, 0.38, 0.26);
+const EDGE_PIXEL_CAP: f32 = 0.5;
 const MIRROR_MAX: f32 = 64.0;
 const DAY_EDGE: vec2<f32> = vec2<f32>(-0.1, 0.3);
 const SUN_UP_EDGE: vec2<f32> = vec2<f32>(-0.05, 0.12);
@@ -229,10 +228,10 @@ fn mirrored(world: vec3<f32>, n: vec3<f32>, up: vec3<f32>, dist: f32) -> vec4<f3
     return vec4<f32>(bright, saturate(seen.a) * fade * saturate(water.mirror.x));
 }
 
-fn glitter(r: vec3<f32>, light: vec3<f32>, cell: vec2<f32>, t: f32) -> f32 {
+fn glitter(r: vec3<f32>, light: vec3<f32>, p: vec2<f32>, t: f32) -> f32 {
     let s = dot(r, light);
-    let twinkle = 0.6 + 0.4 * hash21(cell + vec2<f32>(floor(t * 2.0), 3.0));
-    let sparks = step(0.55, smoothstep(0.9935, 0.9985, s) * twinkle);
+    let twinkle = 0.6 + 0.4 * value_noise(p + vec2<f32>(floor(t * 2.0) * 17.0, 3.0), DETAIL_CELLS);
+    let sparks = smoothstep(0.45, 0.65, smoothstep(0.9935, 0.9985, s) * twinkle);
     let path = smoothstep(0.97, 1.0, s) * 0.25;
     return sparks * 3.0 + path;
 }
@@ -247,10 +246,6 @@ fn column_depth(frag: vec4<f32>, eye_above: f32) -> f32 {
         }
     }
     return depth;
-}
-
-fn shelved(depth: f32) -> f32 {
-    return mix(depth, DEEP, smoothstep(SHELF_START, SHELF_END, depth));
 }
 
 fn swash(p: vec2<f32>, d: f32, pixel: f32, t: f32) -> f32 {
@@ -284,7 +279,7 @@ fn crest_flecks(p: vec2<f32>, t: f32, wind: f32) -> f32 {
     let total = water.wave_a.w + water.wave_b.w + water.wave_c.w + water.wave_d.w;
     let crest = waves(p, t).x / max(total, 0.001);
     let grain = value_noise(p + vec2<f32>(t * 0.114, 0.0), 3.5);
-    return step(0.6, crest) * step(0.68, grain) * smoothstep(0.5, 0.9, wind);
+    return smoothstep(0.55, 0.65, crest) * smoothstep(0.62, 0.74, grain) * smoothstep(0.5, 0.9, wind);
 }
 
 fn under_surface(v: vec3<f32>, n: vec3<f32>, p: vec2<f32>, t: f32) -> vec4<f32> {
@@ -303,7 +298,8 @@ fn offing_of() -> Offing {
     offing.horizon = vec4<f32>(water.horizon.rgb, water.deep.w);
     offing.deep = vec4<f32>(water.deep.rgb, water.shallow.w);
     offing.sun = water.sun_color;
-    offing.key = vec4<f32>(water.far.xy, 1.0, 0.0);
+    offing.key = vec4<f32>(water.far.xy, 1.0, water.foam.w);
+    offing.shallow = vec4<f32>(water.shallow.rgb, 0.0);
     return offing;
 }
 
@@ -363,20 +359,23 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
     let v = to_eye / max(dist, 0.001);
     let eye_height = sea_height(view.world_position);
     let detail = 1.0 - smoothstep(60.0, 260.0, dist);
-    let cell = floor(p * DETAIL_CELLS);
     let bed = shore(p);
     let pixel = fwidth(bed.x);
     let foot = max(length(dpdx(p)), length(dpdy(p)));
     let fine = detail * (1.0 - smoothstep(SPARK_START, SPARK_END, foot));
     let still = 1.0 - POND_CALM * bed.z;
-    let spot = (cell + vec2<f32>(0.5, 0.5)) / DETAIL_CELLS;
     let turned = afar(to_eye);
     let rise = dot(v, up);
     let below = rise < 0.0;
+    let sag = max(-sea_height(world), 0.0);
+    let shoal = 1.0 - smoothstep(SOUND_START, SOUND_END, sounding(p, bed));
+    let measured = min(column_depth(in.position, max(rise, 0.0) * dist) + sag, DEEP);
+    let column = mix(DEEP, measured, shoal);
+    let edge = offing_edge(column, min(fwidth(column), EDGE_PIXEL_CAP));
     var slope = vec2<f32>(0.0);
     if (detail > 0.0 && (below || turned < 1.0)) {
-        let stir = wake_sample(spot, t, foot).yz * SLOPE_GAIN;
-        slope = (surface_slope(spot, t, wind, foot) + stir) * detail * still;
+        let stir = wake_sample(p, t, foot).yz * SLOPE_GAIN;
+        slope = (surface_slope(p, t, wind, foot) + stir) * detail * still;
     }
     var n = normalize(up - east * slope.x - south * slope.y);
     if (below) {
@@ -387,52 +386,42 @@ fn fragment(in: SeaVertex) -> @location(0) vec4<f32> {
     if (below) {
         col = under_surface(v, n, p, t);
     } else {
-        let sag = max(-sea_height(world), 0.0);
-        let shoal = 1.0 - smoothstep(SOUND_START, SOUND_END, sounding(p, bed));
-        let measured = min(column_depth(in.position, rise * dist) + sag, DEEP);
-        let column = mix(DEEP, measured, shoal);
-        let shelf = smoothstep(SHELF_START, SHELF_END, column);
-        let plain = vec4<f32>(open_sea(offing_of(), place, world, up, v), shelf);
-        if (turned >= 1.0) {
-            col = plain;
-        } else {
-            let time = daytime(world);
-            let day = time.x;
-            let light = mix(vec3<f32>(0.07, 0.10, 0.22), mix(vec3<f32>(1.0), water.sun_color.rgb, 0.4), day);
-            let mapped = bed.w * (1.0 - smoothstep(MAP_LOW, MAP_HIGH, eye_height));
-            let depth = mix(shelved(column), shelved(max(bed.y, 0.0)), mapped);
-            let shade = floor((1.0 - exp(-depth * 0.5)) * 6.0 + 0.5) / 6.0;
-            let body = mix(water.shallow.rgb, water.deep.rgb, shade) * (light + vec3<f32>(water.shallow.w));
+        let offing = offing_of();
+        let time = daytime(world);
+        let day = time.x;
+        let ndv = saturate(dot(n, v));
+        let path = offing_path(column, ndv);
+        let through = offing_through(offing, path);
+        let clear = min(through.r, min(through.g, through.b));
+        let scattered = offing_scatter(offing, path) * offing_light(offing, day) * (1.0 - through);
+        let body = scattered + BED * offing_lit(offing, day) * (through - vec3<f32>(clear));
 
-            let ndv = saturate(dot(n, v));
-            let fresnel = (WATER_F0 + (1.0 - WATER_F0) * pow(1.0 - ndv, 5.0)) * water.deep.w;
-            let r = reflect(-v, n);
-            var sky = sky_color(dot(r, up)) * time.z;
-            if (water.mirror.x > 0.0) {
-                let seen = mirrored(world, n, up, dist);
-                sky = mix(sky, seen.rgb, seen.a);
-            }
-            var color = mix(body, sky, fresnel);
-            let sun_glint = glitter(r, water.sun.xyz, cell, t) * time.y * place.eye_sun.w;
-            let moon_glint = glitter(r, water.moon.xyz, cell, t) * water.moon.w * 0.5 * place.eye_sun.w;
-            color = color + (water.sun_color.rgb * sun_glint + MOON_COLOR * moon_glint) * fine * water.deep.w;
-
-            let open = mix(1.0, smoothstep(FLECK_DEPTH, FLECK_DEPTH + 1.0, bed.y), bed.w) * (1.0 - bed.z);
-            var foam = 0.0;
-            if (bed.w > 0.0 && bed.x < SHORE_REACH && bed.z < 0.6) {
-                foam = shore_foam(p, bed, pixel, t);
-            }
-            if (fine > 0.0 && wind > 0.5 && open > 0.0) {
-                foam = max(foam, crest_flecks(p, t, wind) * fine * open);
-            }
-            let foam_light = water.foam.rgb * mix(0.07, 1.0, day) * mix(vec3<f32>(1.0), water.sun_color.rgb, 0.35);
-            color = mix(color, foam_light, foam);
-
-            let clear = select(mix(0.2, 0.95, shade), 1.0, shade >= 1.0);
-            let opacity = max(mix(clear, 1.0, pow(1.0 - ndv, 3.0)), water.foam.w);
-            col = vec4<f32>(color, max(opacity, foam) * smoothstep(0.0, EDGE_DEPTH, column));
-            col = mix(col, plain, turned);
+        let fresnel = (WATER_F0 + (1.0 - WATER_F0) * pow(1.0 - ndv, 5.0)) * water.deep.w;
+        let r = reflect(-v, n);
+        var sky = sky_color(dot(r, up)) * time.z;
+        if (water.mirror.x > 0.0) {
+            let seen = mirrored(world, n, up, dist);
+            sky = mix(sky, seen.rgb, seen.a);
         }
+        var cover = fresnel + (1.0 - fresnel) * (1.0 - clear);
+        var color = (sky * fresnel + body * (1.0 - fresnel)) / max(cover, 0.001);
+        let sun_glint = glitter(r, water.sun.xyz, p, t) * time.y * place.eye_sun.w;
+        let moon_glint = glitter(r, water.moon.xyz, p, t) * water.moon.w * 0.5 * place.eye_sun.w;
+        let glint = (water.sun_color.rgb * sun_glint + MOON_COLOR * moon_glint) * fine * water.deep.w;
+        color = color + glint;
+        cover = max(cover, saturate(max(glint.r, max(glint.g, glint.b))));
+
+        let open = mix(1.0, smoothstep(FLECK_DEPTH, FLECK_DEPTH + 1.0, bed.y), bed.w) * (1.0 - bed.z);
+        var foam = 0.0;
+        if (bed.w > 0.0 && bed.x < SHORE_REACH && bed.z < 0.6) {
+            foam = shore_foam(p, bed, pixel, t);
+        }
+        if (fine > 0.0 && wind > 0.5 && open > 0.0) {
+            foam = max(foam, crest_flecks(p, t, wind) * fine * open);
+        }
+        let foam_light = water.foam.rgb * mix(0.07, 1.0, day) * mix(vec3<f32>(1.0), water.sun_color.rgb, 0.35);
+        color = mix(color, foam_light, foam);
+        col = vec4<f32>(color, max(cover, foam) * edge);
     }
 
     let through = exp(-air_between(place, world) * dist);

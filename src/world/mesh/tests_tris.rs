@@ -6,7 +6,7 @@ use crate::universe::{PlanetClass, PlanetRecord};
 use crate::world::SEA_LEVEL;
 use crate::world::lands::Lands;
 
-/// A coarse mesh draws its flat sea 1.5 m under the sea level, and none at all on a dry planet of
+/// A coarse mesh draws its flat sea `SEA_DROP` under the sea level, and none at all on a dry planet of
 /// any class, whose low ground it draws as it is.
 #[test]
 fn a_coarse_mesh_has_a_sea_only_where_the_planet_has_one() {

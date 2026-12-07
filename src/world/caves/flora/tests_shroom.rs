@@ -4,8 +4,8 @@
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
-use super::cap::cluster_mesh;
 use super::shroom::{Fungus, Shroom, cluster, giant};
+use super::stem::cluster_mesh;
 use super::tune::STEM;
 
 /// The linear colour of the test fungi.
@@ -33,6 +33,8 @@ fn a_fungus_has_a_lathed_cap_over_a_slim_stem() {
         axis: Vec3::Y,
         cap: 0.9,
         tint: 1.0,
+        age: 0.6,
+        seed: 11,
     };
     let mesh = cluster_mesh(&[upright], TONE);
     let points = corners(&mesh);

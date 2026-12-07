@@ -11,8 +11,11 @@ use super::lathe::Lathe;
 use super::{Facet, span};
 use crate::world::shapes::{FlatMesh, shade};
 
+/// Triangles of the crust a quartz or brimstone rock grows from: a lump of 20 faces, laid first.
+pub(super) const CRUST_TRIS: usize = 20;
+
 /// Triangles of a quartz rock: a base lump of 20 faces and three hexagonal prisms of 24 faces.
-pub(super) const QUARTZ_TRIS: usize = 20 + 3 * 24;
+pub(super) const QUARTZ_TRIS: usize = CRUST_TRIS + 3 * 24;
 
 /// Triangles of a jade boulder: one faceted 80-face nephrite stone.
 pub(super) const JADE_TRIS: usize = 80;
@@ -24,7 +27,7 @@ pub(super) const IRONSTONE_TRIS: usize = 6 * (5 + 4 + 4);
 pub(super) const MALACHITE_TRIS: usize = 3 * 20;
 
 /// Triangles of a brimstone rock: a base lump of 20 faces and three four-sided shards of 16.
-pub(super) const BRIMSTONE_TRIS: usize = 20 + 3 * 16;
+pub(super) const BRIMSTONE_TRIS: usize = CRUST_TRIS + 3 * 16;
 
 /// Triangles of a siderite meteorite: an eight-sided core of 32 faces and two 20-face lobes.
 pub(super) const SIDERITE_TRIS: usize = 32 + 2 * 20;

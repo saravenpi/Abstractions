@@ -99,3 +99,22 @@ pub const DROP: (f32, f32) = (1.5, 1.0);
 
 /// How hard the roar of an animal that grows enraged is pushed: the most a cry takes.
 pub const ROAR_FORCE: u8 = 3;
+
+/// Jumps or rolls of the player in [`READ_WINDOW`] past which a move it clears loses the most.
+pub const KNOWN: usize = 3;
+
+/// Most share of its weight a move a jump clears loses against a player who keeps jumping.
+pub const JUMPED: f32 = 0.85;
+
+/// Most share of its weight a move a roll clears loses against a player who keeps rolling.
+pub const ROLLED: f32 = 0.5;
+
+/// Weight a move gains for striking where the dodges of the move before it lead.
+pub const COVERS: f32 = 1.0;
+
+/// Upward speed in metres per second of a robot off the ground taken to be jumping.
+pub const JUMP_RISE: f32 = 1.0;
+
+/// Most share of its wind-up an attack that is not delayed still waits at its peak: no two blows of
+/// one animal come on the same beat.
+pub const BREATH: f32 = 0.25;

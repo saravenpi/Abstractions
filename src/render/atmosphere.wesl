@@ -14,7 +14,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let v = normalize(view.world_position - in.world_position.xyz);
     let facing = max(dot(n, v), 0.0);
     let limb = halo.light.w;
-    let outside = smoothstep(0.0, limb, facing);
+    let outside = smoothstep(0.0, max(limb, 1.0e-4), facing);
     let glow = outside * outside * step(facing, limb);
     let day = smoothstep(-0.3, 0.3, dot(n, halo.light.xyz));
     return vec4<f32>(halo.color.rgb * (halo.color.w * glow * day), 0.0);

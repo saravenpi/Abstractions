@@ -22,6 +22,8 @@ mod jet;
 pub(super) mod law;
 mod motor;
 pub(super) mod path;
+#[cfg(test)]
+mod path_tests;
 pub(super) mod pump;
 pub(super) mod ring;
 pub(super) mod tune;

@@ -88,8 +88,24 @@ fn skins_have_their_materials() {
     for skin in Skin::ALL {
         let made = material(skin);
         assert_eq!(made.unlit, skin == Skin::Glow);
-        assert_eq!(made.alpha_mode == AlphaMode::Blend, skin == Skin::Glass);
+        assert_eq!(
+            made.alpha_mode == AlphaMode::Premultiplied,
+            skin == Skin::Glass
+        );
     }
+}
+
+/// The glass adds only a faint reflection over the view: no colour of its own lit over what lies behind it,
+/// no cover that dims it, no light of its own, and a smooth face whose sun glint stays a small spot.
+#[test]
+fn the_glass_leaves_the_view_as_it_is() {
+    let glass = material(Skin::Glass);
+    assert_eq!(glass.alpha_mode, AlphaMode::Premultiplied);
+    assert_eq!(glass.base_color.to_linear(), LinearRgba::NONE);
+    assert_eq!(glass.emissive, LinearRgba::BLACK);
+    assert!(glass.base_color_texture.is_none() && !glass.unlit);
+    assert!(glass.reflectance <= 0.2 && glass.perceptual_roughness <= 0.2);
+    assert_eq!(glass.specular_transmission, 0.0);
 }
 
 /// The hull skin is painted in tones and the far mesh in colours, through vertex colours.

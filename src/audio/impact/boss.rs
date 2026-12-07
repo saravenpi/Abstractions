@@ -33,8 +33,10 @@ pub struct Seen {
 /// [`QUAKE_REACH`] times as far as a footfall, a run twice, a spit as far.
 pub fn of_special(special: BossSpecial, kg: f32) -> (Strike, f32) {
     let (kind, farther) = match special {
-        BossSpecial::Stomp | BossSpecial::Quake => (Kind::Quake, QUAKE_REACH),
-        BossSpecial::Charge | BossSpecial::Pounce => (Kind::Stampede, 2.0),
+        BossSpecial::Stomp | BossSpecial::Quake | BossSpecial::Crush | BossSpecial::Rift => {
+            (Kind::Quake, QUAKE_REACH)
+        }
+        BossSpecial::Charge | BossSpecial::Pounce | BossSpecial::Kick => (Kind::Stampede, 2.0),
         BossSpecial::Spit | BossSpecial::Roar => (Kind::Spew, 1.0),
     };
     let strike = Strike {

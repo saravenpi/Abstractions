@@ -4,11 +4,12 @@ use bevy::prelude::*;
 
 use super::draft::{Draft, Layer};
 use super::glow::Glow;
-use super::soup::{Rgb, Soup};
+use super::paint::{Finish, Paint};
+use super::soup::Soup;
 use super::tune::SINK;
 
 /// Colour of a glowing part before its material tints it.
-pub const WHITE: Rgb = [1.0, 1.0, 1.0];
+pub const WHITE: Paint = Paint::new([1.0, 1.0, 1.0], Finish::Paint);
 
 /// Thickness in metres of a pane of glass.
 pub const PANE: f32 = 0.06;
@@ -33,7 +34,7 @@ impl Draft<'_> {
 
     /// Adds a leg of half width `half` under the point `at` of the piece, from the height `top`
     /// down to the ground and a little below it, and records where it meets the ground.
-    pub fn leg(&mut self, at: Vec2, top: f32, half: f32, rgb: Rgb) {
+    pub fn leg(&mut self, at: Vec2, top: f32, half: f32, rgb: Paint) {
         let ground = self.ground(at);
         let (foot, head) = (Vec3::new(at.x, ground, at.y), Vec3::new(at.x, top, at.y));
         self.feet.push(self.at(foot));
@@ -41,7 +42,7 @@ impl Draft<'_> {
     }
 
     /// Adds a level platform between two corners and records its top.
-    pub fn deck(&mut self, lo: Vec3, hi: Vec3, rgb: Rgb) {
+    pub fn deck(&mut self, lo: Vec3, hi: Vec3, rgb: Paint) {
         let top = [Vec3::new(lo.x, hi.y, lo.z), Vec3::new(hi.x, hi.y, lo.z), hi];
         self.decks.push(top.map(|p| self.at(p)));
         self.draw(|soup| soup.slab(lo, hi, rgb));

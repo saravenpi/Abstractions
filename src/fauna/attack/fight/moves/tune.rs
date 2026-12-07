@@ -109,8 +109,10 @@ pub const TRAIL: usize = 16;
 /// wind-ups of the body.
 pub const ROAR: (f32, f32, f32) = (1.0, 0.6, 0.8);
 
-/// Body lengths ahead a roar staggers the robot within, and the half angle in radians of its cone.
-pub const ROAR_REACH: (f32, f32) = (1.5, 0.7);
+/// Body lengths from its mouth a roar staggers the robot within, and the half angle in radians of the
+/// blast: a full turn, so the roar denies the ground all round the body, and a robot behind it is not
+/// safe. Its answer is to run out of its reach or to put a rock between.
+pub const ROAR_REACH: (f32, f32) = (1.5, std::f32::consts::PI);
 
 /// Speed in metres per second the blast of a roar gives the robot: a stagger of about half a second
 /// against an unbraced stance, no harm.

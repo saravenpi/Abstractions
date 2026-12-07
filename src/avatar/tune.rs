@@ -175,8 +175,9 @@ pub const LAMP_TINT: [f32; 3] = [1.0, 0.86, 0.68];
 /// Brightness of the lamp lens as a multiple of [`LAMP_TINT`], above 1 so bloom makes it glow.
 pub const LAMP_HDR: f32 = 4.0;
 
-/// Luminous power of the helmet lamp in lumens: a third of the companion's.
-pub const LIGHT_POWER: f32 = 850.0;
+/// Luminous power of the helmet lamp in lumens at full glow: about 17 lm, a faint glow on what
+/// touches the robot, not a lamp. Light is built, see the flashlight.
+pub const LIGHT_POWER: f32 = 17.0;
 
 /// Reach of the helmet lamp in meters.
 pub const LIGHT_RANGE: f32 = 3.5;
@@ -230,3 +231,7 @@ pub const OUT_OF_ROCK: f32 = 0.8;
 /// How far a body swimming level at the surface lifts its pelvis, in meters: lying along its way,
 /// it keeps its head and the eyes of a first person view out of the water.
 pub const SWIM_LIFT: f32 = 0.25;
+
+/// Where the hand holds the flashlight in first person, in camera space (right, low and ahead of the
+/// eye, as a gun hangs at the hip), and how far ahead of the wrist along the aim its lens is. Unit: m.
+pub const TORCH: ([f32; 3], f32) = ([0.2, -0.16, -0.3], 0.14);

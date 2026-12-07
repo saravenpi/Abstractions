@@ -12,7 +12,7 @@ use super::law::spread;
 use super::tune::{BOUNCE, DELAY_GLIDE, MAX_PACE, NEAR, RIDE_FOLLOW, TRAVEL};
 use crate::audio::dsp::filter::{Lag, glide, pole};
 use crate::audio::mix::BLOCK;
-use crate::audio::spatial::{Absorb, Ear, Spot, around};
+use crate::audio::spatial::{Absorb, Ear, Spot};
 
 /// Seconds the closing speed of a ship is averaged over. Long, because the delay of a far ship
 /// is large and any ripple of its speed would shake it.
@@ -110,7 +110,7 @@ impl Path {
                 air: spread(far),
                 side,
                 front: hull.at(Ch::Front),
-                gap: around(side, sound),
+                sound,
                 ..Spot::FLAT
             },
         };

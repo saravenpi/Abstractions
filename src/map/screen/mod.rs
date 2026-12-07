@@ -6,9 +6,9 @@
 //! - Every level is flat and seen from above with north up. A chart is a [`diagram`] that
 //!   only pans and zooms; a surface is the flat map of the planet.
 //! - One thing is selected at a time ([`Desk`]): a row of the list ([`entries`], [`list`]) or
-//!   a body of the map, which light each other. The detail panel ([`sheet`], [`detail`])
-//!   shows its facts and its actions ([`offers`]) as buttons. Its facts turn
-//!   by pages of whole rows ([`paging`]).
+//!   a body of the map, which light each other. Selecting one by a click focuses the map on
+//!   it ([`focus`]). The detail panel ([`sheet`], [`detail`]) shows its facts and its
+//!   actions ([`offers`]) as buttons. Its facts turn by pages of whole rows ([`paging`]).
 //! - The pointer and the keys do the same things through one [`actions::Doer`]. Only three keys
 //!   show, on the quiet line under the map ([`legend`]): the rest are in Options, Controls.
 
@@ -20,6 +20,7 @@ mod detail;
 pub mod diagram;
 pub mod entries;
 mod faces;
+mod focus;
 pub mod frame;
 mod keys;
 mod legend;
@@ -61,8 +62,9 @@ type Role = (
     Has<SearchBox>,
 );
 
-/// Runs a button of the screen: an action of the detail panel, a row of the list, a tab or
-/// the search box.
+/// Runs a button of the screen: an action of the detail panel, a row of the list, which
+/// selects its entry and focuses the map on it as a click on its body does, a tab or the
+/// search box.
 fn on_activate(event: On<Activate>, roles: Query<Role>, mut doer: Doer) {
     let Ok((act, entry, tab, search)) = roles.get(event.entity) else {
         return;
@@ -72,6 +74,7 @@ fn on_activate(event: On<Activate>, roles: Query<Role>, mut doer: Doer) {
     }
     if let Some(EntryButton(entry)) = entry {
         doer.select(*entry);
+        doer.focus();
     }
     if let Some(place) = tab.and_then(|TabButton(index)| doer.nav.tabs()[*index]) {
         doer.nav.show(place);
@@ -105,6 +108,7 @@ fn input() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
         diagram::pointer::press,
         diagram::pointer::view,
         diagram::pointer::view_keys.run_if(not_typing),
+        focus::glide,
     );
     (
         search::type_filter,

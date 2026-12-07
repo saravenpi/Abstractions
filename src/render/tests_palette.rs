@@ -21,7 +21,7 @@ fn noon_and_midnight_differ() {
     let noon = Palette::at(0.25);
     let night = Palette::at(0.75);
     assert!(noon.sun_lux > 10_000.0 && noon.moon_lux < 1.0);
-    assert!(night.sun_lux < 1.0 && (250.0..=450.0).contains(&night.moon_lux));
+    assert!(night.sun_lux < 1.0 && (night.moon_lux - Palette::MOON_LUX).abs() < 1.0);
     assert!(
         night.ambient_brightness <= 45.0
             && (noon.ambient_brightness - Palette::DAY_AMBIENT).abs() < 1.0
@@ -38,7 +38,8 @@ fn noon_and_midnight_differ() {
 }
 
 /// The palette as it was computed before planets had a record, kept here word for word but for
-/// the warmth of the horizon, lowered from a power of 0.7 to 0.45 when the dome got its sunset band.
+/// the warmth of the horizon, lowered from a power of 0.7 to 0.45 when the dome got its sunset band,
+/// and the night ambient and the moon, lowered to the airglow and a moon lamps outshine.
 fn frozen(height: f32, star: Vec3) -> Palette {
     let through = star * transmit(height, 1.0);
     let tint = peak(through);
@@ -54,10 +55,11 @@ fn frozen(height: f32, star: Vec3) -> Palette {
         zenith,
         horizon,
         ambient: Vec3::new(0.35, 0.45, 0.9).lerp(sky, day),
-        ambient_brightness: 40.0 + (Palette::DAY_AMBIENT - 40.0) * day,
+        ambient_brightness: Palette::NIGHT_AMBIENT
+            + (Palette::DAY_AMBIENT - Palette::NIGHT_AMBIENT) * day,
         sun_color: tint,
         sun_lux: 12_000.0 * (luminance(through) / full).min(1.0) * smoothstep(-0.06, 0.03, height),
-        moon_lux: 350.0 * smoothstep(-0.02, 0.3, -height),
+        moon_lux: Palette::MOON_LUX * smoothstep(-0.02, 0.3, -height),
         cloud: Vec3::new(0.12, 0.14, 0.24).lerp(tint.lerp(Vec3::ONE, 0.35), day),
         stars: 1.0 - smoothstep(-0.2, 0.0, height),
         sun_dir: Vec3::Y,

@@ -2,6 +2,8 @@
 //! its family, with the light the ground gets, its clouds drifting over the ball of its real
 //! surface, the storm of a gas giant turning with it, and the rings from their star.
 
+use std::collections::HashMap;
+
 use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
@@ -20,7 +22,7 @@ use crate::render::scatter::peak;
 use crate::render::sky::linear;
 use crate::render::vantage::{Nearby, Scene};
 use crate::settings::{Persistent, Settings};
-use crate::universe::PlanetSpec;
+use crate::universe::{BodyId, PlanetSpec};
 
 /// Angular radii in radians between which a baked body goes from a dot in the mean colour of
 /// its surface to a disc that shows the surface and its clouds: from about one pixel of the
@@ -90,6 +92,34 @@ fn lit(
     next
 }
 
+/// Query item read per celestial body in [`planets`].
+type PlanetRow<'a> = (
+    &'a Body,
+    &'a MeshMaterial3d<BodyMaterial>,
+    &'a Visibility,
+    &'a Transform,
+);
+
+/// Refills `clouds` with the world-space scale of each cloud shell in `planets`.
+fn fill_clouds(clouds: &mut HashMap<BodyId, f32>, planets: &Query<PlanetRow>) {
+    clouds.clear();
+    clouds.extend(
+        planets
+            .iter()
+            .filter_map(|(body, _, _, ground)| match *body {
+                Body::Clouds(id) => Some((id, ground.scale.x)),
+                _ => None,
+            }),
+    );
+}
+
+/// Ambient lighting resources and scratch cloud scale map used per frame by [`planets`].
+type PlanetLights<'w, 's> = (
+    Option<Res<'w, Moonlight>>,
+    Option<Res<'w, PlaceLight>>,
+    Local<'s, HashMap<BodyId, f32>>,
+);
+
 /// Lights every planet and moon from the direction of its star, dimmed where another body of
 /// its planet hides the star, and turns its spin axis, its surface, its clouds and the storm of
 /// a giant into render axes. Each is lit through its own air, and the one under the camera
@@ -101,18 +131,14 @@ fn lit(
 pub(super) fn planets(
     scene: Scene,
     mut skies: Skies,
-    (moon, place): (Option<Res<Moonlight>>, Option<Res<PlaceLight>>),
-    planets: Query<(
-        &Body,
-        &MeshMaterial3d<BodyMaterial>,
-        &Visibility,
-        &Transform,
-    )>,
+    (moon, place, mut clouds): PlanetLights,
+    planets: Query<PlanetRow>,
     mut materials: ResMut<Assets<BodyMaterial>>,
 ) {
     let Some(near) = scene.local.0.as_ref() else {
         return;
     };
+    fill_clouds(&mut clouds, &planets);
     let vantage = &*scene.vantage;
     for (body, handle, seen, ground) in &planets {
         let Body::Planet(id) = *body else {
@@ -126,11 +152,10 @@ pub(super) fn planets(
         }
         let below = (moon.as_deref(), place.as_deref().map(|light| &light.0));
         let mut next = lit(old, (&scene, near), (planet, pos), &mut skies, below);
-        let shell = planets.iter().find(|found| *found.0 == Body::Clouds(id));
         drawn(
             &mut next.body,
             ground,
-            shell.map_or(0.0, |found| found.3.scale.x),
+            clouds.get(&id).copied().unwrap_or(0.0),
         );
         let changed = next != *old;
         if changed && let Some(mut material) = materials.get_mut(&handle.0) {

@@ -54,6 +54,25 @@ pub(super) fn spawn(mut commands: Commands) {
 /// The sun and the moon, which are not twins.
 type Sources = (Or<(With<Sun>, With<Moon>)>, Without<Twin>);
 
+/// Copies pose and light parameters into a matching twin when either changed.
+fn sync_twin(
+    (global, light): (&GlobalTransform, &DirectionalLight),
+    (mut transform, mut pose, mut copy): (
+        Mut<'_, Transform>,
+        Mut<'_, GlobalTransform>,
+        Mut<'_, DirectionalLight>,
+    ),
+) {
+    if *pose != *global {
+        *pose = *global;
+        *transform = global.compute_transform();
+    }
+    if copy.color != light.color || copy.illuminance != light.illuminance {
+        copy.color = light.color;
+        copy.illuminance = light.illuminance;
+    }
+}
+
 /// Gives each twin the pose, the colour and the strength its source has this frame. The twin
 /// never casts a shadow.
 pub(super) fn follow(
@@ -61,12 +80,9 @@ pub(super) fn follow(
     mut twins: Query<Copied, (Without<Sun>, Without<Moon>)>,
 ) {
     for (global, light, moon) in &sources {
-        for (twin, mut transform, mut pose, mut copy) in &mut twins {
+        for (twin, transform, pose, copy) in &mut twins {
             if twin.moon == moon {
-                *pose = *global;
-                *transform = global.compute_transform();
-                copy.color = light.color;
-                copy.illuminance = light.illuminance;
+                sync_twin((global, light), (transform, pose, copy));
             }
         }
     }

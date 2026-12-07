@@ -27,13 +27,15 @@ fn weight(planet: &PlanetSpec, pos: DVec3) -> DVec3 {
 }
 
 /// Returns the acceleration of the engines in frame axes over a step of `h` seconds, where
-/// the weight and the drag pull with `hold.0`, the assist keeps the share `hold.1` of its
-/// push across the nose, the circular orbit at the ship runs at `hold.2` metres per second and
-/// the air is `hold.3` kilograms per cubic metre.
+/// the weight pulls with `hold.0` and the drag with `hold.1`, the assist keeps the share `hold.2`
+/// of its push across the nose, the circular orbit at the ship runs at `hold.3` metres per second
+/// and the air is `hold.4` kilograms per cubic metre.
 ///
 /// Without assist the lever and the stick are thrusts. With it they ask for speeds against
-/// the ground, and the weight and the drag are cancelled in full, so a ship that is let go
-/// hangs still and a ship under way flies the speed asked for in any air. The lift of the deep
+/// the ground, reached as fast as the mass of the ship lets the engines, and the weight and the
+/// drag are cancelled in full, so a ship that is let go hangs still and a ship under way flies
+/// the speed asked for in any air. A ship whose weight is more than its lift nozzles
+/// bear gets no more than they give, and sinks. The lift of the deep
 /// air of a giant is not in `hold.0`: the assist leaves it to float the ship back up. A ship
 /// that touches the ground or the sea with idle engines is left to settle on it, unless the
 /// stick asks to rise. A ship whose gear is on the ground with no rise asked is set down whatever
@@ -43,13 +45,14 @@ fn engines(
     ship: &Ship,
     controls: &Controls,
     touch: &Contact,
-    hold: (DVec3, f64, f64, f64),
+    hold: (DVec3, DVec3, f64, f64, f64),
     h: f64,
 ) -> DVec3 {
     if !ship.assist {
         return thrusters(ship, controls);
     }
-    let bounce = ship.since < bounce_time(hold.0.length()) && touch.radar < REBOUND_HEIGHT;
+    let bounce =
+        ship.since < bounce_time((hold.0 + hold.1).length()) && touch.radar < REBOUND_HEIGHT;
     let set_down = (touch.ground || touch.wet || bounce) && controls.lift <= 0.0;
     if set_down && ship.throttle < NEUTRAL {
         return DVec3::ZERO;
@@ -66,11 +69,11 @@ fn engines(
         brake: controls.brake,
         clearance: touch.radar,
         ground: touch.normal != DVec3::ZERO,
-        grip: hold.1,
-        orbital: hold.2,
-        air: hold.3,
+        grip: hold.2,
+        orbital: hold.3,
+        air: hold.4,
     };
-    cruise.push(h) - hold.0
+    ship.bound(cruise.push(h) * ship.share() - hold.0 - hold.1, hold.0)
 }
 
 /// Height in metres of the gear above the ground and speed in metres per second under which
@@ -158,21 +161,22 @@ fn report(
 /// Semi-implicit Euler: forces from the old position give the new velocity, which moves the ship.
 /// The Coriolis force is applied as an exact turn of the velocity, so it cannot add energy.
 /// The hits of the step change the velocity and the spin at once, before anything else, and
-/// set a ship that is already in the ground back on it.
+/// set a ship that is already in the ground back on it. A landed ship heavier than its lift nozzles
+/// hold up stays parked.
 pub fn step(ship: &mut Ship, controls: &Controls, land: Land, h: f64) -> Report {
     let (planet, ground) = land;
-    if ship.landed && !wakes(ship, controls) && grounded(Some(planet)) {
+    let pull = weight(planet, ship.pos);
+    if ship.landed && (ship.pinned(pull) || !wakes(ship, controls)) && grounded(Some(planet)) {
         return parked(ship, controls, planet, h);
     }
     ship.landed = false;
     let touch = deck::meet(ship, planet, ground, h);
     let air = density(planet, ship.pos.length() - planet.radius);
-    let pull = weight(planet, ship.pos);
     let down = deck::weigh(planet, pull, ship.pos, air);
     let grip = AIR_GRIP + (1.0 - AIR_GRIP) * airless(thickness(&planet.record));
     let circular = (planet.mu() / ship.pos.length()).sqrt();
     let lost = (slow(ship.rot, ship.vel, air, h) - ship.vel) / h;
-    let hold = (pull + lost, grip, circular, air);
+    let hold = (pull, lost, grip, circular, air);
     let held = engines(ship, controls, &touch, hold, h);
     let pushed = deck::buoyed(planet, ship, held, [pull, lost, down - pull]) + touch.accel;
     let coriolis = DQuat::from_rotation_y(-2.0 * spin_rate(planet) * h);

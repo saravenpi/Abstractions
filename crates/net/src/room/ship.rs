@@ -24,6 +24,8 @@ pub(super) struct ShipHold {
     pub(super) course: Option<(PlayerId, Course)>,
     /// Circular buffer of recent ship state records.
     pub(super) recent: Recent,
+    /// World id of the hold prop of the ship, once its owner claimed one this session.
+    pub(super) cargo: Option<u64>,
 }
 
 /// Pre-allocated table of ship holds and per-recipient send watermarks (zero allocations in `tick`).
@@ -66,6 +68,7 @@ impl Fleet {
             owner_gone: false,
             course: None,
             recent: Recent::default(),
+            cargo: None,
         });
         for row in &mut self.sent {
             row[idx] = Sent::NONE;
@@ -102,7 +105,7 @@ impl Room {
         }
     }
 
-    /// Handles a player request to board or leave a ship.
+    /// Handles a player request to board or leave a ship, set its course or claim its hold.
     pub(super) fn ship_act(&mut self, conn: ConnId, act: ShipAct, out: &mut Outbox) {
         let Some(player) = self
             .seat_of(conn)
@@ -115,6 +118,7 @@ impl Room {
             ShipAct::Board(ship_id) => self.board_ship(conn, player, ship_id, out),
             ShipAct::Leave(ship_id) => self.leave_ship(player, ship_id, out),
             ShipAct::Course(ship_id, course) => self.set_course(player, ship_id, course, out),
+            ShipAct::Hold(id) => self.claim_hold(player, id, out),
         }
     }
 }

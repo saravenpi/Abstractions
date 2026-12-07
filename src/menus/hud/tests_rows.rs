@@ -1,10 +1,12 @@
-//! Tests of the instrument rows: the warp and glide speeds, and the rows of an orbit.
+//! Tests of the instrument rows: the warp and glide speeds, the rows of an orbit, and the
+//! lift-off margin a ship reads before it lands.
 
 use super::context::{Context, shown};
+use super::crew::{HOLDS_SHIP, too_heavy};
 use super::flight::{Flight, Gauge, reading};
 use crate::ship::{ShipTelemetry, WarpState};
 use crate::space::Frame;
-use crate::universe::StarId;
+use crate::universe::{BodyId, StarId};
 
 /// Returns the instruments of a ship flying in the space of a star.
 fn flying() -> Flight {
@@ -42,9 +44,9 @@ fn warp_and_glide_speeds_replace_the_ship_speed() {
 }
 
 /// The rows the context shows for a ship in orbit are exactly altitude, speed, throttle,
-/// stabiliser, highest and lowest point, in that order. Of the nine rows, the gear, the
-/// headlight and the course are left out: in orbit there is no ground to land on or to light, and no
-/// course is set.
+/// stabiliser, highest and lowest point, in that order. Of the ten rows, the gear, the lift-off
+/// margin, the headlight and the course are left out: in orbit there is no ground to land on or
+/// to light, and no course is set.
 #[test]
 fn the_orbit_rows_are_the_spec_rows() {
     let flight = flying();
@@ -65,6 +67,36 @@ fn the_orbit_rows_are_the_spec_rows() {
             "Lowest point"
         ]
     );
-    assert_eq!(Gauge::ALL.len(), 9);
+    assert_eq!(Gauge::ALL.len(), 10);
     assert!(!shown(Context::ShipOrbit).contains(Gauge::Headlight.element()));
+}
+
+/// In the air of a world the lift-off row reads how many times its weight the lift nozzles lift
+/// there, or that the world would hold the ship, and the line warns before it lands. Landed, the
+/// row is gone and the line says how much it is over.
+#[test]
+fn the_lift_off_margin_shows_before_landing() {
+    let air = |margin: f64, landed: bool| Flight {
+        telemetry: ShipTelemetry {
+            frame: Frame::Surface(BodyId::default()),
+            landed,
+            margin: Some(margin),
+            ..ShipTelemetry::default()
+        },
+        ..Flight::default()
+    };
+    assert!(shown(Context::ShipAir).contains(Gauge::Lift.element()));
+    assert_eq!(
+        reading(Gauge::Lift, &air(1.384, false)).as_deref(),
+        Some("1.38 x weight")
+    );
+    assert_eq!(
+        reading(Gauge::Lift, &air(0.7, false)).as_deref(),
+        Some("too heavy")
+    );
+    assert_eq!(reading(Gauge::Lift, &air(1.384, true)), None);
+    assert_eq!(reading(Gauge::Lift, &flying()), None);
+    assert_eq!(too_heavy(1200.0, false).as_deref(), Some(HOLDS_SHIP));
+    assert!(too_heavy(1200.0, true).is_some_and(|words| words.ends_with("over")));
+    assert_eq!(too_heavy(0.0, false), None);
 }

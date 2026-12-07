@@ -167,6 +167,7 @@ impl Reach<'_, '_> {
         let (block, running, ready) = merge(cruise, told.unwrap_or_default(), keys.engage);
         let block = yielded(block, seated, state.act.is_some());
         state.block = state.block.or(block).or_else(|| self.crew.block(seated));
+        said::with_hold(&mut state, self.crew.hold(seated).then_some(keys.pack));
         (state.running, state.ready) = (running, ready);
         state
     }

@@ -16,6 +16,7 @@ mod giant;
 mod ground;
 mod handling;
 mod headlight;
+mod heavy;
 mod helm;
 mod hover;
 mod hull;

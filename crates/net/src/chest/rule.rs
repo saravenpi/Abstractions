@@ -1,8 +1,8 @@
-//! Validation and placement operations for placed chests, torches, and chest slots.
+//! Validation and placement operations for placed chests, torches, ship holds, and their slots.
 
 use super::{
-    CHEST_ITEM_BYTES, CHEST_MAX_PROPS, CHEST_SLOTS, ChestItem, Chests, ITEM_ARMOR, ITEM_GUN,
-    ITEM_STACK, ITEM_TOOL, PlaceableKind, PlacedProp, STACK_MAX,
+    CHEST_ITEM_BYTES, CHEST_MAX_PROPS, CHEST_SLOTS, ChestItem, Chests, HOLD_SLOTS, ITEM_ARMOR,
+    ITEM_GUN, ITEM_STACK, ITEM_TOOL, PlaceableKind, PlacedProp, STACK_MAX,
 };
 use crate::ids::BodyId;
 
@@ -24,17 +24,21 @@ pub fn valid_item(item: &ChestItem) -> bool {
     }
 }
 
+/// Returns how many slots a prop of `kind` has.
+pub fn slots_of(kind: PlaceableKind) -> usize {
+    match kind {
+        PlaceableKind::Chest => CHEST_SLOTS,
+        PlaceableKind::Hold => HOLD_SLOTS,
+        PlaceableKind::Torch | PlaceableKind::Workbench => 0,
+    }
+}
+
 /// Returns true when `prop` has a valid direction, finite yaw, and matching slot layout.
 pub fn valid_prop(prop: &PlacedProp) -> bool {
     if !valid_dir(prop.dir) || !prop.yaw.is_finite() {
         return false;
     }
-    match prop.kind {
-        PlaceableKind::Chest => {
-            prop.slots.len() == CHEST_SLOTS && prop.slots.iter().flatten().all(valid_item)
-        }
-        PlaceableKind::Torch | PlaceableKind::Workbench => prop.slots.is_empty(),
-    }
+    prop.slots.len() == slots_of(prop.kind) && prop.slots.iter().flatten().all(valid_item)
 }
 
 /// Returns `dir` normalized to unit length when not already unit.
@@ -47,7 +51,8 @@ fn unit_dir(dir: [f32; 3]) -> [f32; 3] {
 }
 
 impl Chests {
-    /// Places a new chest, torch or workbench on `body` when capacity and geometry are valid.
+    /// Places a new chest, torch, workbench or ship hold on `body` when capacity and geometry are
+    /// valid.
     pub fn place(
         &mut self,
         body: BodyId,
@@ -60,10 +65,7 @@ impl Chests {
         }
         let id = self.next_id.max(1);
         self.next_id = id + 1;
-        let slots = match kind {
-            PlaceableKind::Chest => vec![None; CHEST_SLOTS],
-            PlaceableKind::Torch | PlaceableKind::Workbench => Vec::new(),
-        };
+        let slots = vec![None; slots_of(kind)];
         let prop = PlacedProp {
             id,
             body,

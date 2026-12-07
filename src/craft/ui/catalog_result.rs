@@ -2,12 +2,14 @@
 //! makes, as the pack draws them for a made one, and the defense of an armour piece, read for the
 //! ore chosen. Taking the next ore changes them, so the choice has an outcome the player sees. Under
 //! the bars of an edged weapon stands the life of its edge in blows: a hard stone cuts everything
-//! and dulls soon, a tough metal lasts and glances off what is harder than it.
+//! and dulls soon, a tough metal lasts and glances off what is harder than it. A fitting of the
+//! ship shows its mass, the power it draws and the heat it makes or sheds.
 
 use bevy::prelude::*;
 
 use super::bench::Bench;
 use super::catalog_panel::chosen;
+use super::fit_sheet::fit_gauges;
 use super::grid_detail::BAR_LABEL;
 use super::sheet::{Gauge, armor_gauges, blows, gauges, sheet};
 use crate::craft::armor::Armor;
@@ -42,7 +44,8 @@ fn weapon(figure: Figure, head: Mineral, place: &Place) -> Vec<Gauge> {
 }
 
 /// Returns the bars of what `bp` makes of the mineral `made` at `place`: those of a hand weapon or
-/// a pickaxe, the defense and the shield of an armour piece, and none for anything else.
+/// a pickaxe, the defense and the shield of an armour piece, the budgets of a fitting, and none
+/// for anything else.
 pub fn result_gauges(bp: &Blueprint, made: Mineral, place: &Place) -> Vec<Gauge> {
     match bp.output {
         BlueprintOutput::Melee(figure) => weapon(figure, made, place),
@@ -53,6 +56,10 @@ pub fn result_gauges(bp: &Blueprint, made: Mineral, place: &Place) -> Vec<Gauge>
             shielded,
             wear: 0.0,
         }),
+        BlueprintOutput::Stack {
+            stuff: Stuff::Fitting(fitting),
+            ..
+        } => fit_gauges(fitting),
         _ => Vec::new(),
     }
 }

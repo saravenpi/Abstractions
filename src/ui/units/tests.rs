@@ -1,6 +1,6 @@
 //! Tests of the units: each boundary of distance, and the shared unit of a list.
 
-use super::{distance, distance_short, distances, duration, gravity, mass, pressure, speed};
+use super::{distance, distance_short, distances, duration, gravity, mass, power, pressure, speed};
 use crate::universe::{AU, LY, SPEED_OF_LIGHT};
 
 /// Every boundary of distance writes the unit and the number a person would say.
@@ -65,4 +65,8 @@ fn quantities_carry_their_unit() {
     );
     assert_eq!(gravity(11.8), "1.2 x home, 11.8 m/s2");
     assert_eq!(pressure(0.6), "0.6 x home, 0.6 bar");
+    assert_eq!(
+        (power(400.0), power(-25_500.0), power(1.2e6)),
+        ("400 W".into(), "25.5 kW".into(), "1.2 MW".into())
+    );
 }

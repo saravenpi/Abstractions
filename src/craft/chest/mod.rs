@@ -1,9 +1,11 @@
-//! Placeable shared chests, flickering torches, workbenches, and the dual-grid chest storage
-//! overlay.
+//! Placeable shared chests, flickering torches, workbenches, the hold of the ship, and the
+//! dual-grid chest storage overlay.
 
 mod breaking;
 pub mod codec;
+pub mod fit_in;
 mod gather;
+pub mod hold;
 mod open;
 mod place;
 mod prop_mesh;
@@ -18,6 +20,8 @@ mod tests_break;
 #[cfg(test)]
 mod tests_drag;
 #[cfg(test)]
+mod tests_hold;
+#[cfg(test)]
 mod tests_keep;
 #[cfg(test)]
 mod tests_keys;
@@ -30,10 +34,13 @@ mod tests_station;
 mod ui;
 mod ui_detail;
 mod ui_drag;
+mod ui_guard;
+mod ui_hold;
 mod ui_keep;
 mod ui_keys;
 mod ui_move;
 mod ui_ops;
+mod ui_point;
 
 use std::time::Duration;
 
@@ -146,23 +153,26 @@ pub struct OpenChest {
 
 /// Registers the stations: the sweep that finds the one aimed at, whenever the aim changes and
 /// now and then besides, and the right mouse button that opens the workshop screen there. Also puts
-/// the props this player broke in the pack, whoever settled the break.
+/// the props this player broke in the pack, whoever settled the break, and keeps which hold is
+/// whose ship.
 fn stations(app: &mut App) {
     let sweep = on_timer(Duration::from_secs_f32(SYNC_STEP));
     let standing = in_control.and_then(on_foot).and_then(station::at_station);
     let aimed = resource_exists_and_changed::<crate::player::Aimed>;
     app.add_observer(station::aimable);
-    app.init_resource::<Near>().add_systems(
-        Update,
-        (
-            station::sense
-                .run_if(sweep.or_else(aimed))
-                .run_if(resource_exists::<crate::player::Aimed>),
-            station::offer.run_if(standing),
-        )
-            .chain()
-            .before(open::aim_and_open),
-    );
+    app.init_resource::<Near>()
+        .init_resource::<hold::Holds>()
+        .add_systems(
+            Update,
+            (
+                station::sense
+                    .run_if(sweep.or_else(aimed))
+                    .run_if(resource_exists::<crate::player::Aimed>),
+                station::offer.run_if(standing),
+            )
+                .chain()
+                .before(open::aim_and_open),
+        );
     let landed = on_message::<crate::craft::pack::Foraged>;
     app.add_message::<crate::craft::pack::Forage>()
         .add_message::<crate::craft::pack::Foraged>()
@@ -175,7 +185,7 @@ fn stations(app: &mut App) {
 /// before the screen is drawn again.
 fn mouse(app: &mut App) {
     let acted = in_state(ChestScreen::Open).and_then(on_message::<Pointed>);
-    let pointed = ui::pointed.after(drag::track).before(ui::paint);
+    let pointed = ui_point::pointed.after(drag::track).before(ui::paint);
     let keyed = in_state(ChestScreen::Open).and_then(ui_keys::asked);
     let keys = ui_keys::keys.after(open::close).before(ui::paint);
     app.add_systems(Update, (pointed.run_if(acted), keys.run_if(keyed)));

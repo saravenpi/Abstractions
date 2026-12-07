@@ -2,10 +2,10 @@
 //! nozzle with a real bell: a collar where it leaves the pod, an outer wall, a lip, an inner
 //! wall that flares to the exit, and the glowing face of the combustion chamber at the bottom.
 //!
-//! One main engine gives 220 kN at full throttle, half the 441 kN of three standard gravities
-//! on 15 tonnes. At a chamber pressure of 7 MPa and a thrust coefficient of 1.6 that is a throat
-//! of 0.0196 square metres, a radius of 8 cm. The exit is 30 cm in radius, an area of 0.283
-//! square metres and an expansion ratio of 14.
+//! One main engine gives 146 kN at full throttle, half the 291 kN of `MAIN_THRUST`. At a chamber
+//! pressure of 7 MPa and a thrust coefficient of 1.6 that is a throat of 0.0130 square metres, a
+//! radius of 6.4 cm. The exit is 30 cm in radius, an area of 0.283 square metres and an
+//! expansion ratio of 22.
 
 use bevy::prelude::*;
 

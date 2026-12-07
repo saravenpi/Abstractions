@@ -13,10 +13,11 @@ pub fn to_net_kind(kind: PlaceableKind) -> NetKind {
     }
 }
 
-/// Converts a network wire [`NetKind`] back into a game [`PlaceableKind`].
+/// Converts a network wire [`NetKind`] back into a game [`PlaceableKind`]. A ship hold is no item
+/// and never goes into a pack: it reads as the chest it is built like.
 pub fn from_net_kind(kind: NetKind) -> PlaceableKind {
     match kind {
-        NetKind::Chest => PlaceableKind::Chest,
+        NetKind::Chest | NetKind::Hold => PlaceableKind::Chest,
         NetKind::Torch => PlaceableKind::Torch,
         NetKind::Workbench => PlaceableKind::Workbench,
     }

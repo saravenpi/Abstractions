@@ -43,6 +43,15 @@ pub struct DigStamp {
     pub depth: f32,
 }
 
+impl DigStamp {
+    /// Returns the volume of ground the crater takes out, in cubic metres: its depth falls from
+    /// the middle to the rim as a raised cosine, so the volume is π·depth·radius²·(1/2 − 2/π²).
+    pub fn volume(&self) -> f32 {
+        let pi = std::f32::consts::PI;
+        pi * self.depth.max(0.0) * self.radius * self.radius * (0.5 - 2.0 / (pi * pi))
+    }
+}
+
 /// Message emitted when a dig stroke carves a crater on a planet.
 #[derive(Message, Debug, Clone, Copy, PartialEq)]
 pub struct TerrainDug(pub DigStamp);

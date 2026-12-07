@@ -163,7 +163,9 @@ pub fn max_craftable(bp: &Blueprint, pack: &Pack, chosen: Mineral) -> u16 {
     from_inputs.min(99) as u16
 }
 
-/// Crafts `times` batches of `bp` inside `pack`, returning status notice or reason on failure.
+/// Crafts `times` batches of `bp` inside `pack`, returning status notice or reason on failure. A
+/// fitting of the ship takes its ingredients and goes nowhere in the pack: the caller builds it
+/// into the hold, see [`crate::craft::chest::fit_in`].
 pub fn craft_blueprint(
     bp: &Blueprint,
     pack: &mut Pack,
@@ -185,6 +187,13 @@ pub fn craft_blueprint(
         }
     }
     match bp.output {
+        BlueprintOutput::Stack {
+            stuff: Stuff::Fitting(_),
+            count,
+        } => {
+            *pack = staged;
+            Ok(format!("Built {} {}.", count.saturating_mul(n), bp.name))
+        }
         BlueprintOutput::Stack { stuff, count } => {
             let total = count.saturating_mul(n);
             if staged.room_for(&stuff) < u32::from(total) {

@@ -7,7 +7,7 @@
 use abstractions_net::chest::{CHEST_ITEM_BYTES, ChestItem, ITEM_STACK, STACK_MAX, sorted};
 use abstractions_net::wire::{ChestAct, decode};
 
-use super::ChestWorld;
+use super::{ChestWorld, hold};
 use crate::craft::matter::{Material, Stuff};
 
 /// Returns how many units the stack `item` may hold in one slot: [`Stuff::stack`] of its stuff,
@@ -23,11 +23,12 @@ pub fn cap(item: &ChestItem) -> u16 {
 }
 
 /// Merges and sorts chest `id`, each stack up to its [`cap`], and sets every slot that changed.
-/// Returns false when there is no such chest.
+/// A hold sorts its cargo and leaves its mounts. Returns false when there is no such chest.
 pub fn sort(world: &mut ChestWorld, id: u64) -> bool {
-    let Some(slots) = world.chests.find(id).map(|prop| prop.slots.clone()) else {
+    let Some(mut slots) = world.chests.find(id).map(|prop| prop.slots.clone()) else {
         return false;
     };
+    slots.truncate(world.chests.find(id).map_or(0, hold::room));
     let next = sorted(&slots, cap);
     for (slot, (was, item)) in slots.iter().zip(next).enumerate() {
         if *was != item {

@@ -1,11 +1,13 @@
 //! Wire codec between local [`SlotEntry`] items and [`ChestItem`] payloads. What a payload reads
-//! as on the ground and in the interface is in `look`.
+//! as on the ground and in the interface is in `look`, what it weighs and fits in `weigh`.
 
 mod kind;
 mod look;
+mod weigh;
 
 pub use kind::{from_net_kind, to_net_kind};
 pub use look::{decode_to_thing, preview};
+pub use weigh::{fitting, mass};
 
 use abstractions_net::chest::{
     CHEST_ITEM_BYTES, ChestItem, ITEM_ARMOR, ITEM_GUN, ITEM_STACK, ITEM_TOOL, valid_item,

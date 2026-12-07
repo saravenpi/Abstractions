@@ -1,4 +1,4 @@
-//! Speeds and times as plain words.
+//! Speeds, times and powers as plain words.
 
 use super::number::plain;
 use crate::universe::SPEED_OF_LIGHT;
@@ -25,5 +25,14 @@ pub fn duration(seconds: f64) -> String {
         (1, _, _) => "1 day".to_string(),
         (d, _, _) if d < 730 => format!("{d} days"),
         (d, _, _) => format!("{} years", d / 365),
+    }
+}
+
+/// Returns a power, its sign dropped: "400 W", "25.5 kW" or "1.2 MW".
+pub fn power(watts: f64) -> String {
+    match watts.abs() {
+        w if w < 999.5 => format!("{} W", plain(w)),
+        w if w < 999_500.0 => format!("{} kW", plain(w / 1e3)),
+        w => format!("{} MW", plain(w / 1e6)),
     }
 }

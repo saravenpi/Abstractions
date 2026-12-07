@@ -122,6 +122,7 @@ impl Tint {
     pub fn of(stuff: &Stuff) -> Tint {
         match stuff {
             Stuff::Wood(_) | Stuff::Charge(_) | Stuff::Placeable(_) => Tint::Wood,
+            Stuff::Fitting(_) => Tint::Stone,
             Stuff::Backpack(_) => Tint::Horn,
             Stuff::Glowcap => Tint::Wood,
             Stuff::Mineral(_) | Stuff::Bullet(_) | Stuff::Round(..) | Stuff::Device(_) => {

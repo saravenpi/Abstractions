@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use super::Figure;
 use super::catalog_ammo::ROUNDS;
 use super::catalog_arms::ARMS;
+use super::catalog_fit::FITS;
 use super::catalog_light::LIGHTS;
 use super::catalog_picks::PICKS;
 use crate::craft::armor::ArmorSlot;
@@ -27,7 +28,8 @@ pub enum Category {
     Weapons,
     /// Wearable mineral plate and shielded Aegis armor sets, and hide backpacks.
     Armor,
-    /// Placeable storage chests, torches and workbenches, and the flashlight with its cells.
+    /// Placeable storage chests, torches and workbenches, the flashlight with its cells, and the
+    /// fittings of the ship.
     Base,
 }
 
@@ -148,6 +150,7 @@ pub(super) fn output_material(stuff: &Stuff) -> Material {
         Stuff::Placeable(p) => p.material(),
         Stuff::Backpack(bag) => bag.material(),
         Stuff::Device(device) => device.material(),
+        Stuff::Fitting(fitting) => fitting.material(),
         Stuff::Tissue { .. } => WoodKind::Log.material(),
         Stuff::Glowcap => GLOWCAP,
     }
@@ -163,7 +166,7 @@ pub fn missing_hint(need: &IngredientNeed, chosen: Mineral) -> String {
         IngredientNeed::Exact(Stuff::Charge(_)) | IngredientNeed::AnyCharge => {
             "Make Spark or Brimstone Powder in the Basics tab".to_string()
         }
-        IngredientNeed::Exact(Stuff::Placeable(_) | Stuff::Device(_)) => {
+        IngredientNeed::Exact(Stuff::Placeable(_) | Stuff::Device(_) | Stuff::Fitting(_)) => {
             "Make it in the Base tab".to_string()
         }
         IngredientNeed::Exact(Stuff::Bullet(_) | Stuff::Round(..)) => {
@@ -680,9 +683,9 @@ const CATALOG: &[Blueprint] = &[
 ];
 
 /// Every blueprint: the main catalogue, the flashlight and its cells, the pickaxes, the weapons of
-/// the catalogue of arms, then the special rounds.
+/// the catalogue of arms, the special rounds, then the ship fittings.
 static ALL: LazyLock<Vec<Blueprint>> =
-    LazyLock::new(|| [CATALOG, LIGHTS, PICKS, ARMS, ROUNDS].concat());
+    LazyLock::new(|| [CATALOG, LIGHTS, PICKS, ARMS, ROUNDS, FITS].concat());
 
 /// Returns all explicit blueprints in the Crafting Workshop catalog.
 pub fn catalog() -> &'static [Blueprint] {

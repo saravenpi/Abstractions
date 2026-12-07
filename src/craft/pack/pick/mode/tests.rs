@@ -9,7 +9,7 @@ use bevy::prelude::*;
 
 use super::super::limit::depth_refusal;
 use super::fill::{lacking, pay, units};
-use super::survey::{Sample, chunks, survey};
+use super::survey::{Sample, heaps, survey};
 use super::{DigMode, Digging, Target, block_target, level_height, level_target};
 use crate::craft::Pack;
 use crate::craft::matter::{Mineral, Stuff};
@@ -130,7 +130,7 @@ fn fill_needs_material() {
     };
     let found = survey(column.level_cells(), flat(Mineral::Basalt), 1);
     assert_eq!((found.removed, found.filled), (0, 64));
-    assert_eq!((units(0), units(1), units(found.filled)), (0, 1, 16));
+    assert_eq!((units(0), units(1), units(64)), (0, 1_250, 80_000));
     let mut pack = Pack::default();
     assert_eq!(lacking(&pack, 0), None);
     let none = "No basalt to fill with. This fill takes 16.";
@@ -156,12 +156,16 @@ fn fill_needs_material() {
     assert_eq!(kept.map(|m| pack.count_of(&stone(m))), [3, 30, 30, 30]);
 }
 
-/// A shaped dig spills ore by the volume it removes against a freeform dig: one chunk for a block,
-/// more for a wide cut, none for a fill.
+/// A shaped dig spills the volume it removes, as heavy as that rock: a block of one cubic metre
+/// of basalt is three tonnes, of ice under one, and a fill spills none.
 #[test]
 fn ore_follows_the_volume_removed() {
-    assert_eq!(chunks(2, 0, 0.85), 0);
-    assert_eq!(chunks(2, 8, 0.85), 1);
-    assert_eq!(chunks(2, 80, 0.85), 4);
-    assert_eq!(chunks(1, 80, 0.6), 6);
+    assert!(heaps(&[(Mineral::Basalt, 0)]).is_empty());
+    let cut = heaps(&[(Mineral::Basalt, 8)]);
+    let block = cut[0].1;
+    assert_eq!(cut.len(), 1);
+    let basalt = crate::craft::pack::ore(Mineral::Basalt, block);
+    let ice = crate::craft::pack::ore(Mineral::Ice, block);
+    assert!((block - 1.0).abs() < 1e-6);
+    assert!((basalt.mass - 3_000.0).abs() < 1e-2 && (ice.mass - 917.0).abs() < 1e-2);
 }

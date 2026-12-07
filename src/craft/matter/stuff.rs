@@ -1,17 +1,15 @@
 //! Stuff: a compact reference to one carried material, bullet, special round, powder, wood,
-//! placeable, backpack or glowcap.
+//! placeable, backpack, glowcap or ship fitting.
 
 use serde::{Deserialize, Serialize};
 
-use super::tune::{CELL_STACK, GLOWCAP, GRADE, TORCH_STACK};
+use super::tune::{CELL_STACK, GLOWCAP, GRADE, TORCH_STACK, UNIT_VOLUME};
 use super::wood::{ChargeKind, PlaceableKind, WoodKind, bullet_mass};
 use super::{Bag, Class, Device, Material, Mineral, Treatments, material};
+use crate::craft::fit::Fitting;
 use crate::craft::gun::{Ammo, Load};
 use crate::craft::pack::STACK_MAX;
 use crate::life::Tissue;
-
-/// Mass in kilograms of one discrete mineral chunk or harvested tissue unit in the slot grid.
-pub const UNIT_MASS: f32 = 0.25;
 
 /// Writes a 64-bit seed as decimal text in human-readable formats and as a plain integer in binary ones.
 mod seed {
@@ -102,6 +100,9 @@ pub enum Stuff {
     Glowcap,
     /// A made electric device: the hand flashlight or a cell that powers it.
     Device(Device),
+    /// A fitting for a mount point of the ship, carried until it is fitted in the hold. Added
+    /// last: the tags of the older stuff stay the same.
+    Fitting(Fitting),
 }
 
 impl Stuff {
@@ -115,6 +116,7 @@ impl Stuff {
             Stuff::Placeable(placeable) => Some(placeable.material()),
             Stuff::Backpack(bag) => Some(bag.material()),
             Stuff::Device(device) => Some(device.material()),
+            Stuff::Fitting(fitting) => Some(fitting.material()),
             Stuff::Round(_, load) => load.core().map(Mineral::material),
             Stuff::Glowcap => Some(GLOWCAP),
             Stuff::Tissue {
@@ -126,7 +128,8 @@ impl Stuff {
         }
     }
 
-    /// Returns the physical mass in kilograms of one discrete item in a stack of `self`.
+    /// Returns the physical mass in kilograms of one discrete item in a stack of `self`. A unit of
+    /// loose matter, stone, tissue or fungus, is [`UNIT_VOLUME`] of its material.
     pub fn unit_mass(&self) -> f32 {
         match *self {
             Stuff::Wood(wood) => wood.unit_mass(),
@@ -135,11 +138,14 @@ impl Stuff {
             Stuff::Placeable(placeable) => placeable.unit_mass(),
             Stuff::Backpack(bag) => bag.unit_mass(),
             Stuff::Device(device) => device.unit_mass(),
+            Stuff::Fitting(fitting) => fitting.unit_mass(),
             Stuff::Round(Ammo::Arrow, _) => WoodKind::Stick.unit_mass(),
             Stuff::Round(Ammo::Shell, _) => ChargeKind::BrimstonePowder.unit_mass(),
-            Stuff::Round(Ammo::Cell, _) => UNIT_MASS,
+            Stuff::Round(Ammo::Cell, load) => load.core().unwrap_or(Mineral::Basalt).unit_mass(),
             Stuff::Round(Ammo::Bullet, load) => bullet_mass(load.core().unwrap_or(Mineral::Basalt)),
-            Stuff::Mineral(_) | Stuff::Tissue { .. } | Stuff::Glowcap => UNIT_MASS,
+            Stuff::Mineral(mineral) => mineral.unit_mass(),
+            Stuff::Tissue { class, .. } => class.anchor().density * UNIT_VOLUME,
+            Stuff::Glowcap => GLOWCAP.density * UNIT_VOLUME,
         }
     }
 
@@ -147,14 +153,14 @@ impl Stuff {
     /// [`STACK_MAX`]: stones, wood, plain bullets and powder, which is also the launcher's shell, a
     /// scoop of loose brimstone the tube packs as it loads. A finished special round stacks fewer,
     /// by its load, the cased and primed explosive fewest. A torch stacks to [`TORCH_STACK`], and
-    /// what is worn or placed as one piece, a backpack, a chest or a workbench, one to a slot. A
-    /// flashlight is held alone, and cells stack to [`CELL_STACK`].
+    /// what is worn, placed or fitted as one piece, a backpack, a chest, a workbench or a ship
+    /// fitting, one to a slot. A flashlight is held alone, and cells stack to [`CELL_STACK`].
     pub fn stack(&self) -> u16 {
         match *self {
             Stuff::Round(_, load) => load.stack().min(STACK_MAX),
             Stuff::Placeable(PlaceableKind::Torch) => TORCH_STACK,
             Stuff::Device(Device::Cell) => CELL_STACK,
-            Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Device(_) => 1,
+            Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Device(_) | Stuff::Fitting(_) => 1,
             _ => STACK_MAX,
         }
     }

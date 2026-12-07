@@ -7,6 +7,7 @@
 //! of them around the same star, the newest once a second elsewhere.
 
 mod berth;
+mod cargo;
 mod carve;
 mod chest;
 mod conn;
@@ -27,6 +28,8 @@ mod ship_relay;
 mod terrain;
 mod voice;
 
+#[cfg(test)]
+mod cargo_tests;
 #[cfg(test)]
 mod carve_tests;
 #[cfg(test)]

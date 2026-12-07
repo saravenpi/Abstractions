@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
 use super::ui::ChestPress;
-use super::{ChestScreen, ChestWorld, OpenChest, stack, ui_ops};
+use super::{ChestScreen, ChestWorld, OpenChest, stack, ui_guard, ui_ops};
 use crate::audio::AudioCue;
 use crate::craft::pack::Pack;
 
@@ -55,17 +55,25 @@ pub(super) fn run(
     press == ChestPress::Close
 }
 
+/// Runs `press` on the open chest through the guard that keeps a hold in order. Returns whether it
+/// asked to close the screen.
+fn guarded(press: ChestPress, (world, pack, open): &mut Stores<'_>) -> bool {
+    let id = open.id;
+    let open = &mut **open;
+    ui_guard::kept(world, pack, id, |world, pack| run(press, world, pack, open)).unwrap_or(false)
+}
+
 /// Runs the action buttons of the chest screen.
 pub(super) fn on_activate(
     event: On<Activate>,
     presses: Query<&ChestPress>,
-    (mut world, mut pack, mut open): Stores,
+    mut stores: Stores,
     mut next: ResMut<NextState<ChestScreen>>,
 ) {
     let Ok(&press) = presses.get(event.entity) else {
         return;
     };
-    if run(press, &mut world, &mut pack, &mut open) {
+    if guarded(press, &mut stores) {
         next.set(ChestScreen::Closed);
     }
 }
@@ -79,7 +87,7 @@ pub(super) fn asked(keys: Res<ButtonInput<KeyCode>>) -> bool {
 /// action.
 pub(super) fn keys(
     keys: Res<ButtonInput<KeyCode>>,
-    (mut world, mut pack, mut open): Stores,
+    mut stores: Stores,
     mut cues: MessageWriter<AudioCue>,
 ) {
     let binds = [
@@ -87,7 +95,7 @@ pub(super) fn keys(
         (SORT_KEY, ChestPress::Sort),
     ];
     for (_, press) in binds.into_iter().filter(|(key, _)| keys.just_pressed(*key)) {
-        run(press, &mut world, &mut pack, &mut open);
+        guarded(press, &mut stores);
         cues.write(AudioCue::UiConfirm);
     }
 }

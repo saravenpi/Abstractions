@@ -1,10 +1,10 @@
 //! Moves between the chest and the pack in one action: Shift-transfer of a whole slot across, and
 //! the split of a stack in half within its own container.
 
-use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK};
+use abstractions_net::chest::{ChestItem, ITEM_STACK};
 
 use super::ui_ops::{put_chest_item, remove_pack_entry, set};
-use super::{ChestCursor, ChestWorld, OpenChest, codec};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, hold};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 
 /// Returns the first empty slot of the pack other than `skip`, behind the hotbar first.
@@ -97,9 +97,13 @@ pub fn shift_transfer(world: &mut ChestWorld, pack: &mut Pack, id: u64, from: Ch
     }
 }
 
-/// Splits the stack in slot `idx` of chest `id` in half into its first other empty slot.
+/// Splits the stack in slot `idx` of chest `id` in half into its first other empty cargo slot.
 fn split_chest(world: &mut ChestWorld, id: u64, idx: usize) -> bool {
-    let Some(slots) = world.chests.find(id).map(|p| p.slots.clone()) else {
+    let Some((slots, room)) = world
+        .chests
+        .find(id)
+        .map(|p| (p.slots.clone(), hold::room(p)))
+    else {
         return false;
     };
     let Some(item) = slots
@@ -109,7 +113,7 @@ fn split_chest(world: &mut ChestWorld, id: u64, idx: usize) -> bool {
     else {
         return false;
     };
-    let Some(free) = (0..CHEST_SLOTS).find(|&i| i != idx && slots.get(i) == Some(&None)) else {
+    let Some(free) = (0..room).find(|&i| i != idx && slots.get(i) == Some(&None)) else {
         return false;
     };
     let half = item.count.div_ceil(2);

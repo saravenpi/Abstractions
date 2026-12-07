@@ -10,6 +10,7 @@ use super::frames::planet_velocity;
 use super::sky::Skies;
 use super::warp::drop_out;
 use super::wells::Well;
+use crate::craft::chest::hold::Holds;
 use crate::saves::ActiveWorld;
 use crate::space::{Clock, Frame, Location, Travel};
 use crate::universe::{PlanetSpec, SystemSpec};
@@ -63,12 +64,14 @@ pub struct Logbook<'w, 's> {
     location: Option<Res<'w, Location>>,
     /// Universe time, which says where the bodies are.
     clock: Option<Res<'w, Clock>>,
+    /// Which hold is the ship's.
+    holds: Option<Res<'w, Holds>>,
 }
 
 impl Logbook<'_, '_> {
     /// Returns the record of the ship for a save file, or nothing without a ship. A ship beside
     /// a planet or a moon is recorded against it too, so it comes back beside it wherever the
-    /// body has gone since.
+    /// body has gone since. The record keeps which hold is the ship's.
     pub fn record(&self) -> Option<toml::Value> {
         let ship = self.ship.single().ok()?;
         let wells = self.skies.as_deref().map_or(&[][..], |skies| &skies.wells);
@@ -80,6 +83,12 @@ impl Logbook<'_, '_> {
         let system = self.skies.as_deref().and_then(Skies::spec);
         let now = system.zip(self.clock.as_deref());
         let beside = now.and_then(|(system, clock)| beside(&state, system, clock.seconds));
-        toml::Value::try_from(ShipState { beside, ..state }).ok()
+        let hold = self.holds.as_deref().and_then(|holds| holds.own);
+        toml::Value::try_from(ShipState {
+            beside,
+            hold,
+            ..state
+        })
+        .ok()
     }
 }

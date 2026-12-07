@@ -71,11 +71,12 @@ impl Default for Report {
 }
 
 /// Returns the acceleration of the engines of a ship flown without assist, in frame axes: the
-/// lever is the thrust of the main engine and the vertical stick the thrust along the roof.
+/// lever is the thrust of the main engine and the vertical stick the thrust along the roof, both
+/// spread over the mass of the ship.
 pub fn thrusters(ship: &Ship, controls: &Controls) -> DVec3 {
     let boost = if controls.boost { BOOST } else { 1.0 };
     let main = DVec3::NEG_Z * (ship.throttle * MAIN_ACCEL * boost);
-    ship.rot * (main + DVec3::Y * (controls.lift * LIFT_ACCEL))
+    ship.rot * (main + DVec3::Y * (controls.lift * LIFT_ACCEL)) * ship.share()
 }
 
 /// Returns what the speed hold of the assist sees in space: the ship as it moves past the
@@ -117,13 +118,14 @@ pub fn rotate(ship: &mut Ship, stick: DVec3, torque: DVec3, h: f64) {
 /// Advances a ship in a star frame by `h` seconds with semi-implicit Euler: velocity first, then position.
 ///
 /// Without assist the engines push and every body pulls, so the ship coasts and orbits. With
-/// it the engines fly the ship to the speed the lever asks for beside the nearest body, and
-/// cancel the pull of every body in full: the ship hangs where it is left.
+/// it the engines fly the ship to the speed the lever asks for beside the nearest body, as fast
+/// as its mass lets them, and cancel the pull of every body in full: the ship hangs where it is
+/// left.
 fn orbit(ship: &mut Ship, controls: &Controls, scene: &Scene, h: f64) -> Report {
     let pull = gravity(scene.wells, ship.pos, scene.elapsed);
     stow(ship, f64::INFINITY, h);
     let (engines, held) = if ship.assist {
-        (hold(ship, controls, scene).push(h), -pull)
+        (hold(ship, controls, scene).push(h) * ship.share(), -pull)
     } else {
         (thrusters(ship, controls), DVec3::ZERO)
     };

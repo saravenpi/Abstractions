@@ -6,7 +6,7 @@ use abstractions_net::wire::ChestAct;
 
 use super::ui_move::shift_transfer;
 pub(super) use super::ui_move::split_slot;
-use super::{ChestCursor, ChestWorld, OpenChest, codec, stack, ui_drag};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, hold, stack, ui_drag};
 use crate::craft::pack::{BAR_SLOTS, Pack, SlotEntry};
 
 /// Clears `pack.grid[idx]`, pruning any unreferenced tool or firearm record from `pack`.
@@ -44,9 +44,14 @@ pub(super) fn set(world: &mut ChestWorld, id: u64, slot: usize, item: Option<Che
     });
 }
 
-/// Deposits `item` into chest `id`, filling partial matching stacks first then an empty slot.
+/// Deposits `item` into chest `id`, filling partial matching stacks first then an empty slot, in
+/// the cargo slots of a hold only.
 pub fn put_chest_item(world: &mut ChestWorld, id: u64, mut item: ChestItem) -> Option<ChestItem> {
-    let slots = world.chests.find(id)?.slots.clone();
+    let Some(prop) = world.chests.find(id) else {
+        return Some(item);
+    };
+    let mut slots = prop.slots.clone();
+    slots.truncate(hold::room(prop));
     let most = stack::cap(&item);
     for (i, cell) in slots.iter().enumerate() {
         let Some(dst) = cell.as_ref().filter(|d| {

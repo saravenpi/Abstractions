@@ -57,6 +57,7 @@ impl ItemPreview {
             Stuff::Round(_, load) => ItemPreview::Bullet(load.core().unwrap_or(Mineral::Basalt)),
             Stuff::Placeable(p) => ItemPreview::Placeable(p),
             Stuff::Backpack(_) => ItemPreview::Tissue(Class::Hide),
+            Stuff::Fitting(_) => ItemPreview::Placeable(PlaceableKind::Chest),
             Stuff::Glowcap => ItemPreview::Tissue(Class::Gland),
             Stuff::Device(d) => ItemPreview::Device(d),
             Stuff::Tissue { class, .. } => ItemPreview::Tissue(class),

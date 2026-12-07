@@ -1,4 +1,4 @@
-//! Tuning of the block and level digs: the block, the column, what a fill costs and the preview.
+//! Tuning of the block and level digs: the block, the column and the preview.
 
 /// Metres behind the face struck at which the block of a block dig is taken.
 pub const BEHIND: f64 = 0.25;
@@ -8,9 +8,6 @@ pub const BLOCK: i32 = 2;
 
 /// Radius of the column a level blow levels, in lattice cells: 1.5 m.
 pub const LEVEL_RADIUS: i32 = 3;
-
-/// Units of stone the pack gives for each cubic metre a level blow fills.
-pub const FILL_PER_M3: f32 = 2.0;
 
 /// Opacity of the preview of a shaped dig, from 0 to 1: how much it darkens the ground under it.
 pub const GHOST_ALPHA: f32 = 0.4;

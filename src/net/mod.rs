@@ -25,6 +25,7 @@ mod friends;
 #[cfg(test)]
 mod friends_tests;
 mod ground;
+mod hold;
 mod host;
 mod hunt;
 mod join;

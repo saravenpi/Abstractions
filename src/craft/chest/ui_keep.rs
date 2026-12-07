@@ -2,11 +2,13 @@
 //! pack, and a move only draws again, in place, the cells whose face changed. A cell keeps its
 //! entity, its hover and its tint, so no slot flashes when an item moves.
 
-use abstractions_net::chest::{CHEST_SLOTS, ChestItem, ITEM_STACK, PlacedProp};
+use abstractions_net::chest::{
+    ChestItem, HOLD_CARGO, HOLD_SLOTS, ITEM_STACK, PlaceableKind, PlacedProp,
+};
 use bevy::prelude::*;
 
 use super::ui::ChestHolder;
-use super::{ChestCursor, ChestWorld, OpenChest, codec};
+use super::{ChestCursor, ChestWorld, OpenChest, codec, hold, ui_hold};
 use crate::craft::build::Place;
 use crate::craft::pack::{BAR_SLOTS, Pack};
 use crate::craft::ui::drag::Spot;
@@ -15,10 +17,10 @@ use crate::craft::ui::here::Here;
 use crate::craft::ui::seen::tip;
 use crate::ui::theme;
 
-/// The slots of the pack the grids of the chest screen were built for. They are built again only
-/// when this changes.
+/// The slots of the pack and the cargo cells of the open chest or hold the grids of the chest
+/// screen were built for. They are built again only when these change, as when a bay is fitted.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Built(pub usize);
+pub(super) struct Built(pub usize, pub usize);
 
 /// What the chest screen draws its cells from: the open chest, the pack, the place its tools are
 /// worn at and the chosen slot.
@@ -59,7 +61,7 @@ fn chest_face(prop: Option<&PlacedProp>, idx: usize, place: &Place) -> Face {
     Face {
         preview: item.and_then(codec::preview),
         badge,
-        tip: item.map(|i| chest_tip(i, place)).unwrap_or_default(),
+        tip: ui_hold::slot_tip(idx, item.map(|i| chest_tip(i, place))),
         ..default()
     }
 }
@@ -87,11 +89,19 @@ pub(super) fn fill(
     }
 }
 
-/// Returns the rows of cells `holder` shows, for a pack of `capacity` slots: the slots of the
-/// chest, the storage of the pack, or its hotbar. The details show no cell.
-pub(super) fn rows(holder: ChestHolder, capacity: usize) -> Vec<Vec<Spot>> {
+/// Returns the rows of cells `holder` shows, for a pack of `capacity` slots and the open `prop`:
+/// the slots of the chest or the open cargo of a hold, the mounts of a hold, the storage of the
+/// pack, or its hotbar. The details show no cell.
+pub(super) fn rows(
+    holder: ChestHolder,
+    capacity: usize,
+    prop: Option<&PlacedProp>,
+) -> Vec<Vec<Spot>> {
+    let hold = prop.is_some_and(|prop| prop.kind == PlaceableKind::Hold);
     match holder {
-        ChestHolder::ChestGrid => vec![(0..CHEST_SLOTS).map(Spot::Chest).collect()],
+        ChestHolder::ChestGrid => vec![(0..prop.map_or(0, hold::room)).map(Spot::Chest).collect()],
+        ChestHolder::Mounts if hold => vec![(HOLD_CARGO..HOLD_SLOTS).map(Spot::Chest).collect()],
+        ChestHolder::Mounts => Vec::new(),
         ChestHolder::PackGrid => vec![(BAR_SLOTS..capacity).map(Spot::Pack).collect()],
         ChestHolder::Hotbar => vec![(0..BAR_SLOTS).map(Spot::Pack).collect()],
         ChestHolder::Detail => Vec::new(),

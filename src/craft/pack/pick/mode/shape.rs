@@ -7,9 +7,9 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::super::dig::{dig_clods, dig_power, dug_mineral, reject_dig};
+use super::super::dig::{dig_clods, dug_mineral, reject_dig};
 use super::super::limit::{SEAM_WORDS, SHARED_WORDS, fill_words};
-use super::super::tier::{breaker, tool_tier};
+use super::super::tier::tool_tier;
 use super::super::tunnel::{shape, sunk};
 use super::super::{ore, striker};
 use super::survey::{Probe, Survey, heaps};
@@ -53,17 +53,16 @@ enum Outcome {
     Refused(String),
     /// It writes this op into this region, removes the cells of this survey and costs so many
     /// units of stone.
-    Dig((BodyId, RegionKey), Op, Survey, u16),
+    Dig((BodyId, RegionKey), Op, Survey, u32),
 }
 
-/// Returns the heaps a shaped dig with `held` that removed the cells `found` spills at `at`: each
-/// stone it cut by the cells of it, and none when it removes no ground.
-fn spilled(held: &Held, found: &Survey, at: Vec3) -> impl Iterator<Item = Spill> + use<> {
-    let (depth, want) = dig_power(breaker(held));
-    let stacks = heaps(want, depth, &found.stones).into_iter();
-    stacks.map(move |(mineral, count)| Spill {
+/// Returns the heaps a shaped dig that removed the cells `found` spills at `at`: each stone it cut
+/// as heavy as the volume of it removed, and none when it removes no ground.
+fn spilled(found: &Survey, at: Vec3) -> impl Iterator<Item = Spill> + use<> {
+    let stacks = heaps(&found.stones).into_iter();
+    stacks.map(move |(mineral, volume)| Spill {
         at,
-        stack: ore(mineral, count),
+        stack: ore(mineral, volume),
     })
 }
 
@@ -125,7 +124,7 @@ impl Shaping<'_> {
 
     /// Takes the `cost` units of basalt of a fill from the pack and says what it took, so the
     /// player sees the stone go.
-    fn pay(&mut self, cost: u16) {
+    fn pay(&mut self, cost: u32) {
         let paid = cost > 0 && fill::pay(&mut self.pack, cost);
         if let Some(toasts) = self.toasts.as_mut().filter(|_| paid) {
             toasts.write(Toast::note(Icon::Pack, fill_words(cost)));
@@ -170,7 +169,7 @@ impl Shaping<'_> {
             return reject_dig(at, (mineral, SEAM_WORDS.to_string()), blow, sounds, notice);
         }
         self.pay(cost);
-        spills.write_batch(spilled(held, &found, at));
+        spills.write_batch(spilled(&found, at));
         sounds.write(thud(at, mineral, blow));
         flings.write_batch(dig_clods(mineral, at, up(anchor, at)));
     }

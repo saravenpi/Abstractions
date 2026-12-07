@@ -4,7 +4,9 @@ use bevy::math::DVec3;
 use bevy::prelude::*;
 
 use super::body::Ship;
+use super::deck::giant;
 use super::frames::spin_rate;
+use super::lift::{margin, over};
 use super::orbit::apsides;
 use super::sim::Pace;
 use super::sky::Skies;
@@ -61,6 +63,13 @@ pub struct ShipTelemetry {
     pub damage: f64,
     /// Whether the flight assist is on.
     pub assist: bool,
+    /// Kilograms the ship carries over what its lift nozzles hold up on the ground under it,
+    /// zero when it can lift off there or flies over no ground.
+    pub over: f64,
+    /// Lift-off margin on the ground under the ship: the push of its lift nozzles over its
+    /// weight there with the mass it has now. Nothing away from the surface frame of a world
+    /// with ground.
+    pub margin: Option<f64>,
 }
 
 impl Default for ShipTelemetry {
@@ -80,6 +89,8 @@ impl Default for ShipTelemetry {
             frame: Frame::Surface(BodyId::default()),
             damage: 0.0,
             assist: true,
+            over: 0.0,
+            margin: None,
         }
     }
 }
@@ -131,6 +142,13 @@ fn fix(ship: &Ship, skies: &Skies, lag: f64) -> Option<Fix> {
     }
 }
 
+/// Returns the gravity in metres per second squared on the ground of the world whose surface
+/// frame the ship flies in, or nothing over a gas giant or away from a surface frame.
+fn ground(ship: &Ship, skies: &Skies) -> Option<f64> {
+    let planet = skies.planet().filter(|planet| !giant(planet))?;
+    matches!(ship.frame, Frame::Surface(_)).then_some(planet.gravity)
+}
+
 /// Returns the warp state for display.
 fn warp_state(warp: Warp) -> WarpState {
     match warp {
@@ -158,6 +176,8 @@ pub fn update(
         assist: ship.assist,
         apoapsis: None,
         periapsis: None,
+        over: ground(&ship, &skies).map_or(0.0, |gravity| over(ship.mass, gravity)),
+        margin: ground(&ship, &skies).map(|gravity| margin(ship.mass, gravity)),
         ..*telemetry
     };
     if let Some(fix) = fix(&ship, &skies, pace.lag) {

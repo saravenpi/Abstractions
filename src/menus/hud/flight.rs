@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 use super::context::Element;
-use super::units::{height, percent, speed};
+use super::units::{height, lift, percent, speed};
 use crate::ship::{ShipTelemetry, WarpState};
 use crate::space::Frame;
 use crate::ui::Icon;
@@ -25,6 +25,8 @@ pub(super) enum Gauge {
     Periapsis,
     /// Landing gear.
     Gear,
+    /// Lift-off margin on the ground under the ship with the mass it carries.
+    Lift,
     /// The headlight in the nose.
     Headlight,
     /// What the ship does on the course that is set: charging, in warp, arriving.
@@ -33,7 +35,7 @@ pub(super) enum Gauge {
 
 impl Gauge {
     /// Every instrument, in display order, with its label.
-    pub(super) const ALL: [(Gauge, &'static str); 9] = [
+    pub(super) const ALL: [(Gauge, &'static str); 10] = [
         (Gauge::Altitude, "Altitude"),
         (Gauge::Speed, "Speed"),
         (Gauge::Throttle, "Throttle"),
@@ -41,6 +43,7 @@ impl Gauge {
         (Gauge::Apoapsis, "Highest point"),
         (Gauge::Periapsis, "Lowest point"),
         (Gauge::Gear, "Gear"),
+        (Gauge::Lift, "Lift-off"),
         (Gauge::Headlight, "Headlight"),
         (Gauge::Course, "Course"),
     ];
@@ -48,7 +51,7 @@ impl Gauge {
     /// Returns the HUD element this instrument belongs to.
     pub(super) const fn element(self) -> Element {
         match self {
-            Gauge::Altitude => Element::Altitude,
+            Gauge::Altitude | Gauge::Lift => Element::Altitude,
             Gauge::Speed => Element::Speed,
             Gauge::Throttle => Element::Throttle,
             Gauge::Assist => Element::Assist,
@@ -131,6 +134,7 @@ pub(super) fn symbol(gauge: Gauge, flight: &Flight) -> Icon {
             _ => Icon::HeadlightOff,
         },
         Gauge::Course => Icon::Speed,
+        Gauge::Lift => Icon::Gravity,
     }
 }
 
@@ -155,6 +159,7 @@ pub fn reading(gauge: Gauge, flight: &Flight) -> Option<String> {
         Gauge::Gear => gear_text(flight).map(str::to_string),
         Gauge::Headlight => headlight_text(flight),
         Gauge::Course => flight.course.clone(),
+        Gauge::Lift => t.margin.filter(|_| !t.landed).map(lift),
     }
 }
 

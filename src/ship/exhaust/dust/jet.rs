@@ -6,19 +6,17 @@ use bevy::prelude::*;
 use super::super::Exhaust;
 use super::tune::{GRAZE, REACH};
 use crate::ship::mesh::{ENGINES, LIFT_AT, NOZZLE_Z};
-use crate::ship::tune::{LIFT_ACCEL, MAIN_ACCEL, SHIP_MASS};
+use crate::ship::tune::{LIFT_THRUST, MAIN_THRUST};
 use crate::space::Placed;
 
 /// Jets that can raise dust: the four lift nozzles, then the two main engines.
 pub const JETS: usize = 6;
 
-/// Thrust in newtons of one lift nozzle at its full push: a quarter of two and a half standard
-/// gravities on the mass of the ship.
-pub const NOZZLE: f32 = SHIP_MASS * LIFT_ACCEL as f32 / 4.0;
+/// Thrust in newtons of one lift nozzle at its full push: a quarter of [`LIFT_THRUST`], 66 kN.
+pub const NOZZLE: f32 = (LIFT_THRUST / 4.0) as f32;
 
-/// Thrust in newtons of one main engine at full throttle: half of three standard gravities on
-/// the mass of the ship.
-pub const ENGINE: f32 = SHIP_MASS * MAIN_ACCEL as f32 / 2.0;
+/// Thrust in newtons of one main engine at full throttle: half of [`MAIN_THRUST`], 146 kN.
+pub const ENGINE: f32 = (MAIN_THRUST / 2.0) as f32;
 
 /// One jet: where its exhaust leaves the nozzle, which way it flows and how hard it pushes.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -68,8 +68,10 @@ pub struct Scope {
     pub over: bool,
     /// Where the pointer is on the map, in pixels from its top left corner.
     pub at: Vec2,
-    /// The side of the square map of a chart in pixels, or zero before it is laid out.
+    /// The side of the square chart scale in pixels, or zero before it is laid out.
     pub side: f32,
+    /// The full inner rectangular size of a chart container in pixels, or zero before layout.
+    pub chart: Vec2,
     /// The size in pixels of the flat map of a planet, which covers the whole panel of the map,
     /// or zero before it is laid out.
     pub view: Vec2,
@@ -80,6 +82,14 @@ pub struct Scope {
 }
 
 impl Scope {
+    /// Returns the inner chart container size in pixels, falling back to a square of `side`.
+    pub fn chart(&self) -> Vec2 {
+        match self.chart.cmpgt(Vec2::ZERO).all() {
+            true => self.chart,
+            false => Vec2::splat(self.side),
+        }
+    }
+
     /// Returns how many times wider than high the flat map of a planet is, or 1 before it is
     /// laid out.
     pub fn wide(&self) -> f32 {

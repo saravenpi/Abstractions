@@ -39,12 +39,13 @@ pub fn pixel(lens: Lens, side: f32, at: Vec2) -> Vec2 {
     lens.to_map(at) / SIZE * side
 }
 
-/// Returns where the sheet the chart is drawn on lies in the map through `lens`: its left and
-/// its top, then its side, all in percent of the side of the map. A chart point keeps its
-/// share of the sheet, so moving and sizing the sheet moves every point as [`pixel`] says.
-pub fn sheet(lens: Lens) -> (Vec2, f32) {
+/// Returns where the square sheet the chart is drawn on lies in a `chart` container through
+/// `lens` at scale `side`: its left and top offset, then its pixel side, keeping the sheet square
+/// so orbits stay circular while using the full container width and height.
+pub fn sheet(lens: Lens, side: f32, chart: Vec2) -> (Vec2, f32) {
+    let size = lens.zoom * side;
     let corner = Vec2::new(1.0 + lens.centre.x, 1.0 - lens.centre.y);
-    ((Vec2::ONE - lens.zoom * corner) * 50.0, lens.zoom * 100.0)
+    (0.5 * (chart - size * corner), size)
 }
 
 /// Returns the row a click at `pointer` selects on a map `side` pixels wide: the one whose

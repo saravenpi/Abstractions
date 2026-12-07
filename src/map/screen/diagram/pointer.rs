@@ -33,7 +33,7 @@ pub fn aim(
 ) {
     let share = fields.iter().next().and_then(|field| field.normalized);
     let over = areas.iter().next().is_some_and(|area| area.cursor_over);
-    let at = share.map_or(scope.at, |share| (share + 0.5) * scope.side);
+    let at = share.map_or(scope.at, |share| share * scope.chart() + 0.5 * scope.side);
     if (scope.at, scope.over) != (at, over) {
         (scope.at, scope.over) = (at, over);
     }

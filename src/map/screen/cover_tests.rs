@@ -79,17 +79,23 @@ fn a_place_drawn_is_found_again_by_a_click() {
 }
 
 /// On a planet the map is laid over the whole panel from its corner and its words over its
-/// bottom edge; on a chart the map is the square in the flow of the panel.
+/// bottom edge; on a chart the map fills the full rectangular inner panel above its words.
 #[test]
-fn a_planet_covers_the_panel_and_a_chart_keeps_its_square() {
-    let view = views()[1];
-    let planet = field_node(true, 416.0, view);
+fn a_planet_covers_the_panel_and_a_chart_fills_the_width() {
+    let wide = measure(Vec2::new(1680.0, 720.0));
+    let view = wide.view();
+    let chart_size = wide.chart();
+    assert!(chart_size.x > chart_size.y);
+    let planet = field_node(true, chart_size, view);
     assert_eq!(planet.position_type, PositionType::Absolute);
     assert_eq!((planet.left, planet.top), (px(0), px(0)));
     assert_eq!((planet.width, planet.height), (px(view.x), px(view.y)));
-    let chart = field_node(false, 416.0, view);
+    let chart = field_node(false, chart_size, view);
     assert_eq!(chart.position_type, PositionType::Relative);
-    assert_eq!((chart.width, chart.height), (px(416.0), px(416.0)));
+    assert_eq!(
+        (chart.width, chart.height),
+        (px(chart_size.x), px(chart_size.y))
+    );
     let words = info_node(true);
     assert_eq!(words.position_type, PositionType::Absolute);
     assert!(words.bottom != Val::Auto && words.top == Val::Auto);

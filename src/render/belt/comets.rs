@@ -7,14 +7,18 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use super::Field;
+use super::glow::{CometMaterial, CometUniform};
 use super::tails::{Knot, dust, ions, tube};
-use super::tune::{COMA, NUCLEUS_ALBEDO, TAIL_EVERY, TAIL_GLOW, TAIL_SIDES};
+use super::tune::{COMA, COMA_CAP, NUCLEUS_ALBEDO, TAIL_CAP, TAIL_EVERY, TAIL_GLOW, TAIL_SIDES};
 use crate::render::vantage::Scene;
 use crate::screens::Screen;
 use crate::universe::{AU, Comet};
 
 /// Linear colour of the ion tail: the blue glow of CO+ ions near 427 nm.
 const ION_BLUE: Vec3 = Vec3::new(0.25, 0.45, 1.0);
+
+/// Warm tint applied to sunlight scattered by comet dust grains.
+const DUST_TINT: Vec3 = Vec3::new(1.0, 0.94, 0.82);
 
 /// What part of a comet an entity draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,8 +47,10 @@ pub struct CometPart {
 pub(super) struct Stores<'w> {
     /// The meshes: the balls and the tails.
     meshes: ResMut<'w, Assets<Mesh>>,
-    /// The materials: the nuclei and the glows.
-    materials: ResMut<'w, Assets<StandardMaterial>>,
+    /// The opaque materials of comet nuclei.
+    nuclei: ResMut<'w, Assets<StandardMaterial>>,
+    /// The additive glow materials of comas and tails.
+    glows: ResMut<'w, Assets<CometMaterial>>,
 }
 
 /// A tail with no light, which a comet keeps until its first curve is built.
@@ -61,16 +67,27 @@ const BLANK: [Knot; 2] = [
     },
 ];
 
-/// Returns a glow that adds its light to what lies behind, faded by the vertex alpha.
-fn glow() -> StandardMaterial {
-    StandardMaterial {
-        base_color: Color::BLACK,
-        unlit: true,
-        alpha_mode: AlphaMode::Add,
-        double_sided: true,
-        cull_mode: None,
-        ..default()
-    }
+/// Spawns one comet entity with the given mesh and material.
+fn spawn_part<M: Material>(
+    commands: &mut Commands,
+    owner: CometPart,
+    mesh: Handle<Mesh>,
+    material: Handle<M>,
+) {
+    commands.spawn((
+        owner,
+        Mesh3d(mesh),
+        MeshMaterial3d(material),
+        Transform::default(),
+        Visibility::Hidden,
+        (NotShadowCaster, NoFrustumCulling, NoAutoAabb),
+        DespawnOnEnter(Screen::Title),
+    ));
+}
+
+/// Returns the radius in metres of a comet's coma at `activity`.
+pub(super) fn coma_reach(activity: f64) -> f64 {
+    COMA * activity.clamp(0.0, 4.0).sqrt()
 }
 
 /// Replaces the comets when the camera enters another system: for each, a nucleus, a coma and
@@ -84,30 +101,33 @@ pub(super) fn spawn(
     for entity in &old {
         commands.entity(entity).despawn();
     }
-    let Stores { meshes, materials } = &mut stores;
-    let ball = meshes.add(Sphere::new(1.0).mesh().uv(16, 8));
-    let nucleus = materials.add(StandardMaterial {
+    let Stores {
+        meshes,
+        nuclei,
+        glows,
+    } = &mut stores;
+    let core_ball = meshes.add(Sphere::new(1.0).mesh().uv(16, 8));
+    let coma_ball = meshes.add(Sphere::new(1.0).mesh().uv(24, 12));
+    let nucleus = nuclei.add(StandardMaterial {
         base_color: Color::linear_rgb(NUCLEUS_ALBEDO, NUCLEUS_ALBEDO, NUCLEUS_ALBEDO),
         perceptual_roughness: 1.0,
         ..default()
     });
     for index in 0..field.comets.len() {
-        let parts = [Part::Nucleus, Part::Coma, Part::Ions, Part::Dust];
-        for part in parts {
-            let (mesh, material) = match part {
-                Part::Nucleus => (ball.clone(), nucleus.clone()),
-                Part::Coma => (ball.clone(), materials.add(glow())),
-                _ => (meshes.add(tube(&BLANK, TAIL_SIDES)), materials.add(glow())),
+        let owner = |part| CometPart { index, part };
+        spawn_part(
+            &mut commands,
+            owner(Part::Nucleus),
+            core_ball.clone(),
+            nucleus.clone(),
+        );
+        for part in [Part::Coma, Part::Ions, Part::Dust] {
+            let mesh = match part {
+                Part::Coma => coma_ball.clone(),
+                _ => meshes.add(tube(&BLANK, TAIL_SIDES)),
             };
-            commands.spawn((
-                CometPart { index, part },
-                Mesh3d(mesh),
-                MeshMaterial3d(material),
-                Transform::default(),
-                Visibility::Hidden,
-                (NotShadowCaster, NoFrustumCulling, NoAutoAabb),
-                DespawnOnEnter(Screen::Title),
-            ));
+            let mat = glows.add(CometMaterial::default());
+            spawn_part(&mut commands, owner(part), mesh, mat);
         }
     }
 }
@@ -117,7 +137,7 @@ pub(super) fn spawn(
 fn brightness(comet: &Comet, time: f64) -> f32 {
     let r = comet.orbit.position(time).length();
     let light = (AU * comet.luminosity.sqrt() / r).powi(2);
-    TAIL_GLOW * (comet.activity(time) * light) as f32
+    TAIL_GLOW * (comet.activity(time) * light).min(4.0) as f32
 }
 
 /// Rebuilds the tail curves and the glow of every coma and tail once every [`TAIL_EVERY`]
@@ -125,7 +145,7 @@ fn brightness(comet: &Comet, time: f64) -> f32 {
 pub(super) fn shape(
     scene: Scene,
     field: Res<Field>,
-    parts: Query<(Ref<CometPart>, &Mesh3d, &MeshMaterial3d<StandardMaterial>)>,
+    parts: Query<(Ref<CometPart>, &Mesh3d, &MeshMaterial3d<CometMaterial>)>,
     mut stores: Stores,
     mut last: Local<Option<f64>>,
 ) {
@@ -144,18 +164,24 @@ pub(super) fn shape(
         let Some(comet) = field.comets.get(owner.index) else {
             continue;
         };
-        let (knots, tint) = match owner.part {
+        let level = brightness(comet, now);
+        let (knots, uniform) = match owner.part {
             Part::Nucleus => continue,
-            Part::Coma => (None, star),
-            Part::Ions => (Some(ions(comet, now)), ION_BLUE),
-            Part::Dust => (Some(dust(comet, now)), star),
+            Part::Coma => (None, CometUniform::coma(star, level.min(COMA_CAP))),
+            Part::Ions => (
+                Some(ions(comet, now)),
+                CometUniform::tail(ION_BLUE, level.min(TAIL_CAP)),
+            ),
+            Part::Dust => (
+                Some(dust(comet, now)),
+                CometUniform::tail(star * DUST_TINT, 0.65 * level.min(TAIL_CAP)),
+            ),
         };
         if let (Some(knots), Some(mut drawn)) = (knots, stores.meshes.get_mut(&mesh.0)) {
             *drawn = tube(&knots, TAIL_SIDES);
         }
-        if let Some(mut glow) = stores.materials.get_mut(&material.0) {
-            let lit = tint * brightness(comet, now);
-            glow.base_color = Color::linear_rgb(lit.x, lit.y, lit.z);
+        if let Some(mut glow) = stores.glows.get_mut(&material.0) {
+            glow.glow = uniform;
         }
     }
 }
@@ -168,13 +194,14 @@ fn pose(part: Part, comet: &Comet, scene: &Scene) -> (Transform, bool) {
     let at = comet.orbit.position(now);
     let offset = (observer.to_render * (at - observer.eye)).as_vec3();
     let pose = Transform::from_translation(scene.vantage.camera + offset);
-    let awake = comet.activity(now) > 0.0;
+    let active = comet.activity(now);
+    let awake = active > 0.0;
     match part {
         Part::Nucleus => (pose.with_scale(Vec3::splat(comet.radius as f32)), true),
-        Part::Coma => {
-            let reach = COMA * (at.length() / (AU * comet.luminosity.sqrt())).powi(2);
-            (pose.with_scale(Vec3::splat(reach as f32)), awake)
-        }
+        Part::Coma => (
+            pose.with_scale(Vec3::splat(coma_reach(active) as f32)),
+            awake,
+        ),
         Part::Ions | Part::Dust => (pose.with_rotation(observer.to_render.as_quat()), awake),
     }
 }

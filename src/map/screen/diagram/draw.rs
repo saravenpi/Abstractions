@@ -15,7 +15,9 @@ use crate::computer::{
 use crate::map::screen::desk::{Desk, Pick, Scope};
 use crate::map::spots::row_of;
 use crate::menus::{Marker, MarkerKind, Markers};
+use crate::space::Clock;
 use crate::ui::theme;
+use crate::universe::Universe;
 
 /// Pixels a halo reaches past the edge of its disc.
 const HALO: f32 = 10.0;
@@ -183,11 +185,19 @@ type Drawn<'w, 's> = (
     Query<'w, 's, (), Added<Sheet>>,
 );
 
+/// Resources describing the player's course, markers, and star system state.
+type Context<'w> = (
+    Res<'w, Destination>,
+    Res<'w, Markers>,
+    Option<Res<'w, Universe>>,
+    Option<Res<'w, Clock>>,
+);
+
 /// Draws the diagram when the chart, the places of its rows, the zoom, the selection, the
 /// body under the pointer or the course changed, or the sheet was just spawned.
 pub fn draw(
     (board, scope, desk): (Res<Board>, Res<Scope>, Res<Desk>),
-    (course, markers): (Res<Destination>, Res<Markers>),
+    (course, markers, universe, clock): Context,
     (sheets, fresh): Drawn,
     mut commands: Commands,
     mut last: Local<(Option<Key>, Vec<Vec2>)>,
@@ -212,6 +222,7 @@ pub fn draw(
     commands.entity(sheet).despawn_children();
     commands.entity(sheet).with_children(|sheet| {
         orbits(sheet, &board, &scope.spots, chosen);
+        super::small::draw(sheet, &board, universe.as_deref(), clock.as_deref());
         course_line(sheet, &board, &scope.spots, &key);
         bodies(sheet, (&board, &scope), &key);
         labels(sheet, (&board, &scope), &key, &names);

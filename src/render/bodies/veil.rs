@@ -109,8 +109,39 @@ pub(super) fn dress(
             continue;
         };
         next.veil = true;
+        next.clouds = false;
         next.body.veil.x = veil.share;
         next.body.veil.y = next.top;
+        let changed = materials.get(&handle.0) != Some(&next);
+        if changed && let Some(mut material) = materials.get_mut(&handle.0) {
+            *material = next;
+        }
+    }
+}
+
+/// Gives every visible cloud shell the alpha-blended material matching its planet's lighting
+/// and cover map this frame.
+pub(super) fn dress_clouds(
+    clouds: Query<(&Body, &Visibility, &MeshMaterial3d<BodyMaterial>)>,
+    planets: Query<(&Body, &MeshMaterial3d<BodyMaterial>), Without<Veil>>,
+    mut materials: ResMut<Assets<BodyMaterial>>,
+) {
+    for (body, seen, handle) in &clouds {
+        let Body::Clouds(id) = *body else {
+            continue;
+        };
+        let synced = materials.get(&handle.0).is_some_and(|old| old.clouds);
+        if *seen == Visibility::Hidden && synced {
+            continue;
+        }
+        let source = planets
+            .iter()
+            .find(|(found, _)| **found == Body::Planet(id));
+        let Some(mut next) = source.and_then(|(_, lit)| materials.get(&lit.0)).cloned() else {
+            continue;
+        };
+        next.veil = false;
+        next.clouds = true;
         let changed = materials.get(&handle.0) != Some(&next);
         if changed && let Some(mut material) = materials.get_mut(&handle.0) {
             *material = next;

@@ -16,25 +16,25 @@ use crate::ui::{Role, Unshaded, spacer, theme};
 #[derive(Component)]
 pub struct Info;
 
-/// Returns the node of the map: the square of a chart `side` pixels wide in the flow of its
-/// panel, or on a planet the whole panel, `view` pixels, from its top left corner.
-pub fn field_node(planet: bool, side: f32, view: Vec2) -> Node {
-    let square = Node {
-        width: px(side),
-        height: px(side),
+/// Returns the node of the map: the full inner area `chart` pixels wide and tall in the flow of
+/// its panel, or on a planet the whole panel, `view` pixels, from its top left corner.
+pub fn field_node(planet: bool, chart: Vec2, view: Vec2) -> Node {
+    let inner = Node {
+        width: px(chart.x),
+        height: px(chart.y),
         flex_shrink: 0.0,
         overflow: Overflow::clip(),
         ..default()
     };
     match planet {
-        false => square,
+        false => inner,
         true => Node {
             position_type: PositionType::Absolute,
             left: px(0),
             top: px(0),
             width: px(view.x),
             height: px(view.y),
-            ..square
+            ..inner
         },
     }
 }
@@ -97,15 +97,16 @@ pub(super) fn lay(
     (level, scope): (Res<Level>, Res<Scope>),
     fresh: Query<(), Added<Info>>,
     (mut fields, mut infos): Laid,
-    mut last: Local<Option<(bool, f32, Vec2)>>,
+    mut last: Local<Option<(bool, Vec2, Vec2)>>,
 ) {
     let planet = matches!(*level, Level::Planet(_));
-    let now = (planet, scope.side, scope.view);
+    let chart = scope.chart();
+    let now = (planet, chart, scope.view);
     if *last == Some(now) && fresh.is_empty() {
         return;
     }
     *last = Some(now);
-    let field = field_node(planet, scope.side, scope.view);
+    let field = field_node(planet, chart, scope.view);
     for mut node in &mut fields {
         *node = field.clone();
     }

@@ -55,19 +55,20 @@ fn planet(
     balls: &[Handle<Mesh>; 2],
 ) {
     let [ball, shell] = balls;
-    let lit = stores.bodies.add(BodyMaterial::planet(body));
+    let base = BodyMaterial::planet(body);
+    let lit = stores.bodies.add(base.clone());
     let halo = stores.halos.add(HaloMaterial::default());
-    let mut planet = commands.spawn((
-        Body::Planet(body.id),
-        MeshMaterial3d(lit.clone()),
-        common(ball),
-    ));
+    let mut planet = commands.spawn((Body::Planet(body.id), MeshMaterial3d(lit), common(ball)));
     if let Some(surface) = Surface::start(body) {
         planet.insert(surface);
     }
     veil(commands, stores, body, ball);
     if cloudy(body) {
-        commands.spawn((Body::Clouds(body.id), MeshMaterial3d(lit), common(shell)));
+        let clouds = stores.bodies.add(BodyMaterial {
+            clouds: true,
+            ..base
+        });
+        commands.spawn((Body::Clouds(body.id), MeshMaterial3d(clouds), common(shell)));
     }
     commands.spawn((Body::Halo(body.id), MeshMaterial3d(halo), common(ball)));
     if let Some(rings) = &body.rings {

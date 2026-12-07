@@ -242,7 +242,7 @@ pub(super) fn plugin(app: &mut App) {
                 .run_if(any_with_component::<Body>),
             (lod::shape, lod::sharpen).after(follow),
             light::planets.after(follow).after(super::PlaceLit),
-            veil::dress.after(light::planets),
+            (veil::dress, veil::dress_clouds).after(light::planets),
             light::rings,
         )
             .after(super::sun::track),

@@ -8,6 +8,7 @@
 //! far too faint for the eye.
 
 mod comets;
+mod glow;
 mod rocks;
 mod tails;
 mod tune;
@@ -15,11 +16,14 @@ mod tune;
 #[cfg(test)]
 mod tests_tails;
 
+use bevy::asset::embedded_asset;
 use bevy::math::DVec3;
+use bevy::pbr::MaterialPlugin;
 use bevy::prelude::*;
 
 use super::vantage::{LocalSystem, Scene};
 use crate::universe::{Belt, Comet, Probe, Sweep, comets as comet_orbits};
+use glow::CometMaterial;
 use tune::{ASK_EVERY, ASK_MOVE, ROCK_REACH};
 
 /// The small bodies of the current system and the rocks last found near the camera.
@@ -86,17 +90,20 @@ fn in_system(local: Res<LocalSystem>) -> bool {
 /// Registers the field, the rocks and the comets. They follow the bodies: placed after the sun
 /// tracked the camera.
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<Field>().add_systems(
-        PostUpdate,
-        (
-            (read, rocks::spawn, comets::spawn)
+    embedded_asset!(app, "comet.wesl");
+    app.init_resource::<Field>()
+        .add_plugins(MaterialPlugin::<CometMaterial>::default())
+        .add_systems(
+            PostUpdate,
+            (
+                (read, rocks::spawn, comets::spawn)
+                    .chain()
+                    .run_if(resource_changed::<LocalSystem>),
+                (ask, rocks::place, comets::shape, comets::place)
+                    .chain()
+                    .run_if(in_system),
+            )
                 .chain()
-                .run_if(resource_changed::<LocalSystem>),
-            (ask, rocks::place, comets::shape, comets::place)
-                .chain()
-                .run_if(in_system),
-        )
-            .chain()
-            .after(super::sun::track),
-    );
+                .after(super::sun::track),
+        );
 }

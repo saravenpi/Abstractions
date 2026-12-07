@@ -1,8 +1,5 @@
-//! Tests of old settings files under the controls that follow Minecraft: a file written before the
-//! drop key moves the pack from its old default I to E and keeps a pack key the player chose; the
-//! drop key takes Q, or X when the file binds Q on the ground; the old throw key is ignored. A file
-//! that has the drop key keeps every key as it is. A dig mode saved on T, where the chat now opens,
-//! moves to F.
+//! Tests of old settings files: a `v0.20` default pack key on E that collides with steering
+//! right migrates onto I and moves push-to-talk from I to H, while custom bindings stay untouched.
 
 use bevy::prelude::KeyCode;
 
@@ -17,40 +14,47 @@ fn read(lines: &str) -> Keymap {
         .keys
 }
 
-/// The defaults are E for the pack and Q for the drop.
+/// The defaults are I for the pack/hold, H for talk, and Q for the drop.
 #[test]
-fn the_pack_is_on_e_and_the_drop_on_q() {
+fn the_pack_is_on_i_and_the_drop_on_q() {
     let keys = Keymap::default();
-    assert_eq!((keys.pack, keys.drop), (KeyCode::KeyE, KeyCode::KeyQ));
+    assert_eq!(
+        (keys.pack, keys.talk, keys.drop),
+        (KeyCode::KeyI, KeyCode::KeyH, KeyCode::KeyQ)
+    );
 }
 
-/// An old file with the old default pack key and the old throw key moves the pack to E, takes Q
-/// for the drop, and loads.
+/// A v0.20 settings file whose default pack sits on E (same as turning right) moves the pack to
+/// I and moves push-to-talk off I to H.
 #[test]
-fn an_old_default_pack_moves_to_e() {
-    let keys = read("pack = \"KeyI\"\nthrow = \"KeyT\"\n");
-    assert_eq!((keys.pack, keys.drop), (KeyCode::KeyE, KeyCode::KeyQ));
+fn overlapping_e_pack_moves_to_i() {
+    let keys = read("pack = \"KeyE\"\ndrop = \"KeyQ\"\ntalk = \"KeyI\"\n");
+    assert_eq!(
+        (keys.pack, keys.talk, keys.drop),
+        (KeyCode::KeyI, KeyCode::KeyH, KeyCode::KeyQ)
+    );
 }
 
-/// An old file with a pack key the player chose keeps it, and so does one whose E is taken on the
-/// ground.
+/// Custom pack and talk bindings chosen by the player are preserved, and an older file with pack
+/// on I keeps it on I.
 #[test]
 fn a_chosen_pack_key_stays() {
     assert_eq!(read("pack = \"KeyB\"\n").pack, KeyCode::KeyB);
+    let custom = read("pack = \"KeyB\"\ntalk = \"KeyI\"\n");
+    assert_eq!((custom.pack, custom.talk), (KeyCode::KeyB, KeyCode::KeyI));
     let taken = read("pack = \"KeyI\"\nguide = \"KeyE\"\n");
     assert_eq!((taken.pack, taken.guide), (KeyCode::KeyI, KeyCode::KeyE));
 }
 
-/// An old file that strafes left on Q, as on an AZERTY keyboard, gets the drop on X.
+/// An old file that strafes left on Q, as on an AZERTY keyboard, gets the drop on X and keeps I.
 #[test]
 fn a_strafe_on_q_puts_the_drop_on_x() {
     let keys = read("forward = \"KeyZ\"\nleft = \"KeyQ\"\npack = \"KeyI\"\n");
     assert_eq!(keys.left, KeyCode::KeyQ);
-    assert_eq!((keys.pack, keys.drop), (KeyCode::KeyE, KeyCode::KeyX));
+    assert_eq!((keys.pack, keys.drop), (KeyCode::KeyI, KeyCode::KeyX));
 }
 
-/// A file written with the drop key keeps every key, the pack on I included, and the defaults
-/// survive a save.
+/// A file written with non-overlapping bindings keeps them, and the defaults survive a save.
 #[test]
 fn a_new_file_keeps_its_keys() {
     let keys = read("pack = \"KeyI\"\ndrop = \"KeyQ\"\nleft = \"KeyQ\"\n");

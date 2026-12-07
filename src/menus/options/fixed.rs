@@ -89,9 +89,9 @@ pub const FOOT_HELD: [Held; 4] = [
 ];
 
 /// Returns true when `first` and `second` are never used at the same moment: a turn key of the
-/// wingsuit acts only in the air with the wings spread, the pack and the drop only out of it.
+/// wingsuit acts only in the air with the wings spread, and dropping only on foot.
 pub(super) fn apart(first: Bind, second: Bind) -> bool {
     let turn = |bind| matches!(bind, Bind::YawLeft | Bind::YawRight);
-    let ground = |bind| matches!(bind, Bind::Pack | Bind::Drop);
+    let ground = |bind| bind == Bind::Drop;
     (turn(first) && ground(second)) || (ground(first) && turn(second))
 }

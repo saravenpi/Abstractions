@@ -64,6 +64,7 @@ impl BodyMaterial {
             place: default(),
             season: default(),
             veil: false,
+            clouds: false,
             top: 0.0,
         }
     }
@@ -98,6 +99,7 @@ impl BodyMaterial {
             place: default(),
             season: default(),
             veil: false,
+            clouds: false,
             top: top(planet.radius, 0.0, shell_radius(planet)),
         }
     }

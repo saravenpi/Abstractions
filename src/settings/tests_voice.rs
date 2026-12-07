@@ -11,7 +11,7 @@ fn push_to_talk_is_the_default() {
     let settings = Settings::default();
     assert!(!settings.audio.open_mic);
     let keys = settings.controls.keys;
-    assert_eq!((keys.talk, keys.radio), (KeyCode::KeyI, KeyCode::KeyO));
+    assert_eq!((keys.talk, keys.radio), (KeyCode::KeyH, KeyCode::KeyO));
     assert!(settings.audio.microphone.is_empty());
 }
 

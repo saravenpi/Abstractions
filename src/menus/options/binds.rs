@@ -36,7 +36,7 @@ const LABELS: [&str; 40] = [
     "Open the map",
     "Drop a pin",
     "Field guide",
-    "Pack, workshop",
+    "Pack, workshop, hold",
     "Mend a part",
     "Headlight",
     "Journey",
@@ -95,10 +95,7 @@ pub enum Bind {
 }
 
 impl Bind {
-    /// The actions used on foot, in display order. The view key works in the ship too,
-    /// and the turn keys turn the wingsuit as they turn the ship. The field guide, the pack, the
-    /// drop and the field repair work on foot only. The chat opens seated too, on the same key,
-    /// and the voice keys speak in both.
+    /// The actions used on foot, in display order. View, pack, chat and voice also apply seated.
     pub const FOOT: [Bind; 24] = [
         Bind::Forward,
         Bind::Back,
@@ -127,7 +124,7 @@ impl Bind {
     ];
 
     /// The actions used while seated in the ship, in display order.
-    pub const SHIP: [Bind; 25] = [
+    pub const SHIP: [Bind; 26] = [
         Bind::Thrust,
         Bind::Brake,
         Bind::PitchDown,
@@ -150,6 +147,7 @@ impl Bind {
         Bind::Minimap,
         Bind::Map,
         Bind::Waypoint,
+        Bind::Pack,
         Bind::Journey,
         Bind::Talk,
         Bind::Radio,

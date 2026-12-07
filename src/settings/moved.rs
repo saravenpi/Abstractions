@@ -20,8 +20,8 @@ struct Read {
 
 /// Reads the key bindings and moves the keys that older files bound where a newer key now sits:
 /// the minimap to N in files written before the map had M, the wings from R, which the held gun
-/// reloads with, to G, the dig mode from T, which opens the chat, to F when F is free, else the chat to Enter, and in a
-/// file from before the drop key, the pack and the drop as [`older`] says.
+/// reloads with, to G, the dig mode from T, which opens the chat, to F when F is free, else the chat to Enter,
+/// older pre-drop files as [`older`] says, and `pack` off E onto I when it collides with steering right.
 pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<Keymap, D::Error> {
     let Read { mut keys, drop } = Read::deserialize(reader)?;
     if keys.minimap == KeyCode::KeyM && keys.map == KeyCode::KeyM {
@@ -40,16 +40,26 @@ pub(super) fn moved_keys<'de, D: serde::Deserializer<'de>>(reader: D) -> Result<
         Some(key) => keys.drop = key,
         None => older(&mut keys),
     }
+    separate_pack(&mut keys);
     Ok(keys)
 }
 
-/// Moves the keys of a file written before the controls followed Minecraft: the pack from its old
-/// default I to E, unless another action on the ground holds E, and the new drop key off Q to X
-/// when another action on the ground holds Q, as a custom strafe key may.
-fn older(keys: &mut Keymap) {
-    if keys.pack == KeyCode::KeyI && taken(keys, KeyCode::KeyE) == 0 {
-        keys.pack = KeyCode::KeyE;
+/// Moves a default pack key on E onto I when it overlaps steering the ship right on E.
+fn separate_pack(keys: &mut Keymap) {
+    if keys.pack != KeyCode::KeyE || keys.pack != keys.ship.turn_right {
+        return;
     }
+    if keys.talk == KeyCode::KeyI && taken(keys, KeyCode::KeyH) == 0 {
+        keys.talk = KeyCode::KeyH;
+    }
+    if taken(keys, KeyCode::KeyI) == 0 {
+        keys.pack = KeyCode::KeyI;
+    }
+}
+
+/// Moves the drop key of a file written before the drop key off Q to X when another action on
+/// the ground holds Q, as a custom strafe key may.
+fn older(keys: &mut Keymap) {
     if taken(keys, keys.drop) > 1 && taken(keys, KeyCode::KeyX) == 0 {
         keys.drop = KeyCode::KeyX;
     }
@@ -79,6 +89,8 @@ fn taken(keys: &Keymap, key: KeyCode) -> usize {
         keys.dodge,
         keys.dig_mode,
         keys.chat,
+        keys.talk,
+        keys.radio,
     ];
     ground.iter().filter(|bound| **bound == key).count()
 }

@@ -81,18 +81,25 @@ fn far_things_stand_around_the_ship() {
 }
 
 /// The sheet moved and sized by the lens puts each chart point on the pixel the lens gives
-/// it: its share of the sheet, from the corner of the sheet.
+/// it inside both square and widescreen containers, keeping a square pixel aspect.
 #[test]
 fn the_sheet_follows_the_lens() {
     let lens = Lens {
         zoom: 3.0,
         centre: Vec2::new(0.2, -0.1),
     };
-    let (corner, size) = sheet(lens);
-    for at in [Vec2::ZERO, Vec2::new(0.4, 0.7), Vec2::new(-1.0, 1.0)] {
-        let share = Vec2::new(at.x, -at.y) * 0.5 + 0.5;
-        let on_sheet = (corner + share * size) / 100.0 * 400.0;
-        assert!(on_sheet.distance(pixel(lens, 400.0, at)) < 1e-3);
+    for chart in [Vec2::splat(400.0), Vec2::new(856.0, 468.0)] {
+        let side = 400.0;
+        let (corner, size) = sheet(lens, side, chart);
+        let shift = 0.5 * (chart - Vec2::splat(side));
+        for at in [Vec2::ZERO, Vec2::new(0.4, 0.7), Vec2::new(-1.0, 1.0)] {
+            let share = Vec2::new(at.x, -at.y) * 0.5 + 0.5;
+            let on_sheet = corner + share * size;
+            assert!(on_sheet.distance(pixel(lens, side, at) + shift) < 1e-3);
+        }
     }
-    assert_eq!(sheet(VIEW.0), (Vec2::ZERO, 100.0));
+    assert_eq!(
+        sheet(VIEW.0, 400.0, Vec2::splat(400.0)),
+        (Vec2::ZERO, 400.0)
+    );
 }

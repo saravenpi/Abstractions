@@ -1,7 +1,7 @@
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::view;
 import bevy_pbr::render::pbr_types::{PbrInput, pbr_input_new};
-import package::render::cloud_field::{OCTAVES, broad_cover, day_side, dither, lone, puff, shade};
+import package::render::cloud_field::{OCTAVES, broad_cover, day_side, lone, puff, shade};
 import package::render::daylight::{
     Place, aerial, height_at, light_at, sky_around, sky_response, sun_response, transmit,
 };
@@ -88,16 +88,17 @@ fn surface(n: vec3<f32>) -> vec3<f32> {
     return mix(banded, body.spot.rgb, spot);
 }
 
-fn clouds(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, texel: vec2<f32>, span: f32) -> vec3<f32> {
+fn clouds(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, span: f32) -> vec4<f32> {
     let to_fixed = mat3x3<f32>(body.fixed_x.xyz, body.fixed_y.xyz, body.fixed_z.xyz);
     let dir = to_fixed * n;
     let cover = broad_cover(cover_map, cover_sampler, dir, body.cloud.w);
     let spot = dir * body.map.w;
     let cloud = puff(spot, body.drift, to_fixed * l, dot(n, v), cover, span * body.map.w, OCTAVES);
-    if (cloud.density * lone(cloud, cover) * body.sun.w * body.map.z * body.veil.w <= dither(texel)) {
+    let alpha = saturate(cloud.density * lone(cloud, cover) * body.sun.w * body.map.z * body.veil.w);
+    if (alpha <= 0.004) {
         discard;
     }
-    return shade(day_side(body.cloud.rgb, n, l), cloud, true);
+    return vec4<f32>(shade(day_side(body.cloud.rgb, n, l), cloud, true), alpha);
 }
 
 fn face_of(d: vec3<f32>) -> vec3<f32> {
@@ -260,7 +261,8 @@ fn fragment(in: VertexOutput) -> Out {
         return shown(star_disc(n, facing, span), 1.0, in.position.z);
     }
     if (in.uv.x > SHELL) {
-        return shown(clouds(n, v, body.light.xyz, in.position.xy, span), 1.0, in.position.z);
+        let sky = clouds(n, v, body.light.xyz, span);
+        return shown(sky.rgb, sky.a, in.position.z);
     }
     var mapped = vec4<f32>(body.color.rgb, 0.0);
     var tilt = vec4<f32>(0.0, 0.0, 0.0, 1.0);
@@ -283,8 +285,12 @@ fn fragment(in: VertexOutput) -> Out {
     ground.N = bent;
     ground.V = v;
     var lit = vec3<f32>(0.0);
-    if (body.veil.z > 0.0) {
+    if (body.veil.z >= 1.0) {
         lit = below(ground, n, mix(1.0, tilt.w, body.map.z), ember);
+    } else if (body.veil.z > 0.0) {
+        let far = afar(ground, n, facing, limb, ember);
+        let near = below(ground, n, mix(1.0, tilt.w, body.map.z), ember);
+        lit = mix(far, near, body.veil.z);
     } else {
         lit = afar(ground, n, facing, limb, ember);
     }

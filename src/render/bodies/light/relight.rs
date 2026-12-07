@@ -10,12 +10,14 @@ use super::super::tune::VEIL_REACH;
 use super::super::veil::target;
 use super::{detail, star_light};
 use crate::render::air::Air;
+use crate::render::celestial::smoothstep;
 use crate::render::clouds::toward_second;
 use crate::render::daylight::{PlaceUniform, Sky};
 use crate::render::sun::open_lux;
 use crate::render::vantage::{Nearby, Scene};
 use crate::universe::PlanetSpec;
 use crate::weather::drift;
+use crate::world::globe::far::LIMIT;
 use crate::world::{Link, spin};
 
 /// Returns the block the shader lights the ball of `planet` with: its own air under a star of
@@ -103,9 +105,11 @@ pub(super) fn placed(
     below: Option<Option<&PlaceUniform>>,
     radii: f64,
 ) {
-    let near = radii <= VEIL_REACH;
-    let lit = below.flatten().filter(|place| near && place.air.z > 0.0);
-    material.body.veil.z = f32::from(u8::from(lit.is_some()));
+    let share = 1.0 - smoothstep(LIMIT as f32, VEIL_REACH as f32, radii as f32);
+    let lit = below
+        .flatten()
+        .filter(|place| share > 0.0 && place.air.z > 0.0);
+    material.body.veil.z = lit.map_or(0.0, |_| share);
     material.body.veil.w = below.map_or(1.0, |_| target(radii, true));
     if let Some(place) = lit {
         material.place = *place;

@@ -79,8 +79,24 @@ pub struct BodyUniform {
     pub veil: Vec4,
 }
 
-/// Material of a star or a far planet, or of the veil of the planet under the camera.
+/// Pipeline key selecting whether depth writes are enabled (disabled for translucent clouds).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BodyKey {
+    /// True for the alpha-blended cloud shell around a planet.
+    pub clouds: bool,
+}
+
+impl From<&BodyMaterial> for BodyKey {
+    fn from(material: &BodyMaterial) -> Self {
+        Self {
+            clouds: material.clouds,
+        }
+    }
+}
+
+/// Material of a star or a far planet, or of the veil or cloud shell of a planet.
 #[derive(Asset, TypePath, AsBindGroup, Debug, Clone, Default, PartialEq)]
+#[bind_group_data(BodyKey)]
 pub struct BodyMaterial {
     /// Values for the shader.
     #[uniform(0)]
@@ -111,6 +127,8 @@ pub struct BodyMaterial {
     /// True for the veil: the ball of the planet under the camera blended over the ground of the
     /// world by the share in `body.veil.x`, drawn after it and before the air around it.
     pub veil: bool,
+    /// True for the cloud shell: alpha-blended over the planet surface without writing depth.
+    pub clouds: bool,
     /// The radius, in radii of the ball, of the sphere the depth of its veil stands on, see
     /// [`top`]: the veil carries it in `body.veil.y`.
     pub top: f32,
@@ -150,35 +168,36 @@ impl Material for BodyMaterial {
         false
     }
 
-    /// Bodies are opaque; the veil is blended over the ground of the world.
+    /// Bodies are opaque; the veil and cloud shells are alpha-blended.
     fn alpha_mode(&self) -> AlphaMode {
-        match self.veil {
+        match self.veil || self.clouds {
             true => AlphaMode::Blend,
             false => AlphaMode::Opaque,
         }
     }
 
-    /// Every body writes its depth, the veil too, so what is drawn after it is tested against the
-    /// sphere over the ground it stands on: the stars and the near sea behind it are hidden, the
-    /// air around the planet and whatever stands nearer still show.
+    /// Solid planets and veils write depth so stars and rings behind the globe stay hidden;
+    /// translucent cloud shells read depth without masking layers behind them.
     fn specialize(
         _pipeline: &MaterialPipeline,
         descriptor: &mut RenderPipelineDescriptor,
         _layout: &MeshVertexBufferLayoutRef,
-        _key: MaterialPipelineKey<Self>,
+        key: MaterialPipelineKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
         if let Some(depth) = descriptor.depth_stencil.as_mut() {
-            depth.depth_write_enabled = Some(true);
+            depth.depth_write_enabled = Some(!key.bind_group_data.clouds);
         }
         Ok(())
     }
 
-    /// Sorts the veil one radius of its planet farther than the centre of the planet, so it is
-    /// drawn before the halo and the cloud shell around the same centre, and over the ground.
+    /// Sorts the veil furthest, then the cloud shell, then the halo around the same centre.
     fn depth_bias(&self) -> f32 {
-        match self.veil {
-            true => -self.body.orb.w,
-            false => 0.0,
+        if self.veil {
+            -self.body.orb.w
+        } else if self.clouds {
+            -0.5 * self.body.orb.w
+        } else {
+            0.0
         }
     }
 }

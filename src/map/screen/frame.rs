@@ -97,7 +97,7 @@ fn list() -> impl Bundle {
 /// and [`super::cover::lay`] lays it for the level.
 fn field() -> impl Bundle {
     let fit = measure(REFERENCE);
-    let node = field_node(false, fit.map, fit.view());
+    let node = field_node(false, fit.chart(), fit.view());
     let layers = children![planet_layer(), diagram_layer(), pin_layer(), veil()];
     (Field, RelativeCursorPosition::default(), node, layers)
 }
@@ -213,5 +213,5 @@ pub(super) fn fit(
     for mut node in &mut areas {
         node.width = px(fit.area);
     }
-    (scope.side, scope.view) = (fit.map, fit.view());
+    (scope.side, scope.chart, scope.view) = (fit.map, fit.chart(), fit.view());
 }

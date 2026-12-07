@@ -7,7 +7,7 @@ pub const VEIL_SECONDS: f32 = 0.5;
 /// Distance from the centre of the planet under the camera, in its radii, up to which its ball is
 /// drawn as the veil over the world, and past which as an opaque body: well past the hand-over,
 /// where the veil is whole and the two draws are the same picture. Planet radii.
-pub const VEIL_REACH: f64 = 1.65;
+pub const VEIL_REACH: f64 = 2.0;
 
 /// How much higher than the highest ground the bake read the veil stands, as a share of that
 /// height: the ground the world draws between the corners of the bake rises a little higher. A

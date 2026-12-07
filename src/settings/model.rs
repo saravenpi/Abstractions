@@ -168,8 +168,7 @@ pub struct Keymap {
     pub waypoint: KeyCode,
     /// Open and close the field guide of the planet underfoot.
     pub guide: KeyCode,
-    /// Open and close the pack and the workshop, on foot. In the air with the wings spread the
-    /// key turns the wingsuit instead, as the turn keys of the ship.
+    /// Open and close the pack and the workshop on foot, chests, and the ship hold while seated.
     pub pack: KeyCode,
     /// Put the held item down ahead of the robot: one of a stack, or the whole stack with Ctrl.
     /// In the air with the wings spread the key turns the wingsuit instead.
@@ -212,14 +211,14 @@ impl Default for Keymap {
             map: KeyCode::KeyM,
             waypoint: KeyCode::KeyB,
             guide: KeyCode::KeyK,
-            pack: KeyCode::KeyE,
+            pack: KeyCode::KeyI,
             drop: KeyCode::KeyQ,
             mend: KeyCode::KeyU,
             journey: KeyCode::KeyP,
             dodge: KeyCode::KeyC,
             dig_mode: KeyCode::KeyF,
             chat: KeyCode::KeyT,
-            talk: KeyCode::KeyI,
+            talk: KeyCode::KeyH,
             radio: KeyCode::KeyO,
             ship: ShipKeys::default(),
         }

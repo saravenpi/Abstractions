@@ -61,6 +61,13 @@ pub const STATUS: f32 = Role::Small.line() + theme::S2;
 pub const OVERLAY: f32 = STATUS + theme::S2 + theme::S4;
 
 impl Measures {
+    /// Returns the size of the inner map container used for charts, filling the full panel width
+    /// above the status line.
+    pub fn chart(&self) -> Vec2 {
+        (Vec2::new(self.area, self.height - STATUS) - 2.0 * theme::S4)
+            .max(Vec2::splat(SMALLEST_MAP))
+    }
+
     /// Returns the size of the flat map of a planet, which covers the whole panel of the map.
     pub fn view(&self) -> Vec2 {
         Vec2::new(self.area, self.height)

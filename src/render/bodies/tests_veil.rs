@@ -149,4 +149,5 @@ fn the_shader_lights_the_ball_as_the_ground() {
         assert!(BODIES.contains(line), "bodies: {line}");
     }
     assert!(!BODIES.contains("fn sky_around("));
+    assert!(!BODIES.contains("dither("));
 }

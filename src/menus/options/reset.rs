@@ -23,7 +23,7 @@ pub fn reset(settings: &mut Settings, tab: Tab) {
 /// Returns the binds the ship tab shows: every key of the ship but the view key and the two voice
 /// keys, which are on the controls tab.
 pub fn ship_only() -> impl Iterator<Item = Bind> {
-    let shared = |bind: &Bind| matches!(bind, Bind::View | Bind::Talk | Bind::Radio);
+    let shared = |bind: &Bind| matches!(bind, Bind::View | Bind::Pack | Bind::Talk | Bind::Radio);
     Bind::SHIP.into_iter().filter(move |bind| !shared(bind))
 }
 

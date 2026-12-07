@@ -88,7 +88,7 @@ pub fn tube(knots: &[Knot], sides: u32) -> Mesh {
         (0..sides).flat_map(move |s| {
             let (a, b) = (ring(k, s), ring(k, s + 1));
             let (c, d) = (ring(k + 1, s), ring(k + 1, s + 1));
-            [a, c, b, b, c, d]
+            [a, b, c, b, d, c]
         })
     });
     Mesh::new(

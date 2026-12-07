@@ -27,32 +27,34 @@ pub const MAGNITUDE_SIZE: f64 = 1.329e6;
 /// Angular radius in radians of a dot: about a pixel, as the bodies draw far planets.
 pub const DOT_ANGLE: f64 = 0.0035;
 
-/// Radius of a coma in metres at 1 AU of light: the gas leaves at about 1 km/s and water lives
-/// about 80,000 s in sunlight before light breaks it. The life grows as the square of the
-/// distance.
-pub const COMA: f64 = 8.0e7;
+/// Radius of a coma in metres at unit activity.
+pub const COMA: f64 = 1.2e7;
 
 /// Speed in metres per second at which dust leaves the nucleus sideways, which sets how wide the
 /// dust tail spreads with age.
-pub const SPREAD: f64 = 300.0;
+pub const SPREAD: f64 = 45.0;
 
 /// Radius in metres of the ion tail at the nucleus: the width of the coma it grows from.
-pub const ION_WIDTH: f64 = 5.0e7;
+pub const ION_WIDTH: f64 = 8.0e6;
 
 /// Points along the dust tail.
 pub const TAIL_POINTS: usize = 16;
 
 /// Sides of the tube a tail is drawn as.
-pub const TAIL_SIDES: u32 = 6;
+pub const TAIL_SIDES: u32 = 16;
 
 /// Seconds of universe time between two rebuilds of the tail curves: they change over days.
 pub const TAIL_EVERY: f64 = 30.0;
 
 /// Glow of a tail and of a coma at activity 1, on the scale of the picture before tone mapping,
-/// where 1 is white: a great comet near its star outshines the Milky Way. Light falls with the
-/// square of the distance to the star and grows with activity; this is the one figure that
-/// sets the scale.
-pub const TAIL_GLOW: f32 = 0.4;
+/// where 1 is white: light falls with the square of the distance to the star and grows with activity.
+pub const TAIL_GLOW: f32 = 0.12;
+
+/// Maximum linear glow scalar for a comet coma so bright comets never blow out to solid white.
+pub const COMA_CAP: f32 = 0.30;
+
+/// Maximum linear glow scalar for a comet tail.
+pub const TAIL_CAP: f32 = 0.18;
 
 /// Albedo of a comet nucleus: as dark as charcoal, about 0.04 (Halley, Giotto 1986).
 pub const NUCLEUS_ALBEDO: f32 = 0.04;

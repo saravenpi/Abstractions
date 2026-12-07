@@ -186,31 +186,61 @@ fn the_veil_stands_in_until_chunks_cover_the_globe() {
 }
 
 /// Within the reach of its veil the planet under the camera is lit by the light block of the ground,
-/// the one the ground under it is drawn with this very frame, so the veil and the ground agree.
+/// blending smoothly across the handover-to-space band, while cloud shells are alpha-blended.
 #[test]
 fn the_planet_under_the_camera_takes_the_light_of_the_ground_near_it() {
     let (near, giant, _) = system();
     let mut app = sky(&near, &giant);
     let center = giant.position(0.0);
-    let observer = Observer {
-        eye: center + DVec3::Y * (giant.radius * 1.3),
-        center,
-        ..Observer::default()
+    let see = |app: &mut App, radii: f64| {
+        let observer = Observer {
+            eye: center + DVec3::Y * (giant.radius * radii),
+            center,
+            ..Observer::default()
+        };
+        app.insert_resource(Vantage::of(&observer, &near, &giant, Vec3::ZERO));
+        app.update();
+        app.update();
+        let mut lit = app
+            .world_mut()
+            .query::<(&Body, &MeshMaterial3d<BodyMaterial>)>();
+        let materials = app.world().resource::<Assets<BodyMaterial>>();
+        let handle = lit
+            .iter(app.world())
+            .find(|(body, _)| **body == Body::Planet(giant.id))
+            .expect("the planet is spawned")
+            .1;
+        materials
+            .get(&handle.0)
+            .expect("a body has its material")
+            .clone()
     };
-    app.insert_resource(Vantage::of(&observer, &near, &giant, Vec3::ZERO));
-    app.update();
-    app.update();
+    let close = see(&mut app, 1.3);
     let ground = app.world().resource::<PlaceLight>().0;
     assert!(ground.air.z > 0.0, "{ground:?}");
-    let mut lit = app
+    assert_eq!(close.place, ground);
+    assert_eq!(close.body.veil.z, 1.0);
+    let mid = see(&mut app, 1.75);
+    assert!(
+        mid.body.veil.z > 0.0 && mid.body.veil.z < 1.0,
+        "{:?}",
+        mid.body.veil
+    );
+    let far = see(&mut app, 2.1);
+    assert_eq!(far.body.veil.z, 0.0);
+    let mut clouds = app
         .world_mut()
         .query::<(&Body, &MeshMaterial3d<BodyMaterial>)>();
     let materials = app.world().resource::<Assets<BodyMaterial>>();
-    let found = lit
+    let count = clouds
         .iter(app.world())
-        .find(|(body, _)| **body == Body::Planet(giant.id));
-    let (_, handle) = found.expect("the planet is spawned");
-    let material = materials.get(&handle.0).expect("a body has its material");
-    assert_eq!(material.place, ground);
-    assert_eq!(material.body.veil.z, 1.0);
+        .filter(|(body, _)| matches!(**body, Body::Clouds(_)))
+        .map(|(_, handle)| {
+            let mat = materials.get(&handle.0).unwrap();
+            assert!(mat.clouds);
+            assert_eq!(mat.alpha_mode(), AlphaMode::Blend);
+        })
+        .count();
+    let expected = near.bodies().filter(|body| cloudy(body)).count();
+    assert_eq!(count, expected);
 }

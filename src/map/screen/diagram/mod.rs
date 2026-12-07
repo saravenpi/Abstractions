@@ -7,6 +7,7 @@ pub mod draw;
 pub mod paint;
 pub mod pointer;
 pub mod ring;
+pub mod small;
 pub mod spots;
 pub mod system;
 pub mod tags;
@@ -64,8 +65,8 @@ pub(super) fn frame(
     if !(scope.is_changed() || !fresh.is_empty()) {
         return;
     }
-    let (corner, size) = spots::sheet(scope.lens);
-    let wanted = (percent(corner.x), percent(corner.y), percent(size));
+    let (corner, size) = spots::sheet(scope.lens, scope.side, scope.chart());
+    let wanted = (px(corner.x), px(corner.y), px(size));
     for mut node in &mut sheets {
         if (node.left, node.top, node.width) != wanted {
             (node.left, node.top) = (wanted.0, wanted.1);

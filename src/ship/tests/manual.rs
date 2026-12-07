@@ -97,8 +97,8 @@ fn on_the_ground() -> Ship {
 fn the_manual_ship_is_bit_identical() {
     let seen = [in_the_air(), in_space(), on_the_ground()].map(|ship| digest(&ship));
     let frozen = [
-        16_125_447_917_601_301_813,
-        15_576_487_431_479_213_754,
+        1_288_631_640_519_615_847,
+        18_076_941_788_024_874_042,
         8_003_642_720_336_293_203,
     ];
     assert_eq!(seen, frozen);

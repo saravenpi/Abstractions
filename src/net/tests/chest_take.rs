@@ -80,7 +80,11 @@ fn a_chest_too_heavy_online_is_never_sent() {
     let mut world = app.world_mut().resource_mut::<ChestWorld>();
     assert!(world.remote);
     let why = break_placed(7, &mut world, &pack, CARRY).expect_err("too heavy");
-    assert!(why.starts_with("Too heavy: 26.6 of 25.0 kg"), "{why}");
+    let total = pack.mass()
+        + Stuff::Placeable(Kind::Chest).unit_mass()
+        + 5.0 * Stuff::Wood(WoodKind::Charcoal).unit_mass();
+    let want = format!("Too heavy: {total:.1} of {CARRY:.1} kg");
+    assert!(why.starts_with(&want), "{why}");
     run(&mut app, 2);
     let asked = ClientMsg::Chest(ChestAct::Break { id: 7 });
     assert!(!sent(&script).contains(&asked));

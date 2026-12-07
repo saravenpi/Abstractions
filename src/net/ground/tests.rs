@@ -67,16 +67,18 @@ impl Side {
 /// leaves it, a grant fills the pack, and a refusal gives the line of the banner.
 #[test]
 fn the_server_moves_the_ground_and_the_pack() {
+    let unit = Mineral::Basalt.unit_mass();
+    let (four, eight, twelve) = (4.0 * unit, 8.0 * unit, 12.0 * unit);
     let mut side = Side::new();
     side.ground.asked = Some(1);
-    side.tell(Event::Ground(vec![basalt(1, 2.0), basalt(2, 1.0)]));
-    side.tell(Event::Lies(basalt(3, 4.0)));
+    side.tell(Event::Ground(vec![basalt(1, eight), basalt(2, four)]));
+    side.tell(Event::Lies(basalt(3, twelve)));
     assert_eq!(side.ground.pile.lying.len(), 3);
-    side.tell(Event::Granted(basalt(1, 2.0)));
+    side.tell(Event::Granted(basalt(1, eight)));
     let by = PlayerId(3);
     side.tell(Event::Gone { id: 1, by });
     assert_eq!((side.ground.asked, side.ground.pile.lying.len()), (None, 2));
-    assert!((side.pack.mass() - 2.0).abs() < 1e-5);
+    assert!((side.pack.mass() - eight).abs() < 1e-5);
     assert_eq!(side.tell(Event::Denied(2)).as_deref(), Some(TAKEN));
     assert_eq!(side.tell(Event::Kept(9)).as_deref(), Some(NO_ROOM));
     assert_eq!(side.ground.pile.lying.len(), 1);
@@ -108,12 +110,14 @@ fn the_answer_to_a_drop_ends_its_wait() {
 /// feet again and says why, with the room, instead of dropping it in silence.
 #[test]
 fn a_grant_over_the_room_says_why() {
+    let unit = Mineral::Basalt.unit_mass();
+    let (room, eight) = (4.0 * unit, 8.0 * unit);
     let mut side = Side::new();
-    side.tell(Event::Ground(vec![basalt(1, 2.0)]));
-    let into = (&mut side.ground, &mut side.pack, &mut side.shed, 1.0);
-    let line = hear(Event::Granted(basalt(1, 2.0)), Some(PlayerId(3)), into).expect("a line");
+    side.tell(Event::Ground(vec![basalt(1, eight)]));
+    let into = (&mut side.ground, &mut side.pack, &mut side.shed, room);
+    let line = hear(Event::Granted(basalt(1, eight)), Some(PlayerId(3)), into).expect("a line");
     assert!(line.starts_with("Too heavy: room for "), "{line}");
     assert!(line.ends_with("The rest lies at your feet"), "{line}");
-    assert!((side.pack.mass() - 1.0).abs() < 1e-5);
+    assert!((side.pack.mass() - room).abs() < 1e-5);
     assert_eq!(side.shed.0.len(), 1);
 }

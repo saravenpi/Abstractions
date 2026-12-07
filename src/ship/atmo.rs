@@ -75,7 +75,11 @@ fn engines(
         air: hold.4,
     };
     let push = cruise.push(h) * ship.share() - hold.0 - hold.1;
-    landable.then(|| ship.bound(push, hold.0)).unwrap_or(push)
+    if landable {
+        ship.bound(push, hold.0)
+    } else {
+        push
+    }
 }
 
 /// Height in metres of the gear above the ground and speed in metres per second under which

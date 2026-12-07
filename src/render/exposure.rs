@@ -108,17 +108,20 @@ pub fn lifted(srgb: Vec3, gain: f32) -> Vec3 {
     Vec3::new(back.red, back.green, back.blue).min(Vec3::ONE)
 }
 
+/// The time, place light, sky palette and filters read to set camera exposure.
+type MeterScene<'w> = (
+    Res<'w, Time>,
+    Res<'w, PlaceLight>,
+    Res<'w, Palette>,
+    Option<Res<'w, Shelter>>,
+    Option<Res<'w, Filter>>,
+);
+
 /// Meters the light of the place and eases the camera exposure toward it, then opens the camera
 /// for the dark under rock and closes it by the stops of the [`Filter`] in front of it. With auto
 /// exposure off the camera keeps the reference at once.
 fn meter(
-    (time, place, palette, shelter, filter): (
-        Res<Time>,
-        Res<PlaceLight>,
-        Res<Palette>,
-        Option<Res<Shelter>>,
-        Option<Res<Filter>>,
-    ),
+    (time, place, palette, shelter, filter): MeterScene<'_>,
     settings: Res<Persistent<Settings>>,
     mut metered: ResMut<Metered>,
     cameras: Query<(Entity, Option<&Exposure>), With<GameCamera>>,

@@ -139,15 +139,15 @@ fn one_recipe_is_tracked_until_made() {
         .iter()
         .map(|l| (l.have, l.count))
         .collect();
-    assert_eq!(have, [(3, 3), (1, 3)]);
+    assert_eq!(have, [(3, 3), (1, 5)]);
     assert!(!ready(bp, &pack, Mineral::Basalt));
     pack.add_stack(
         Stuff::Mineral(Mineral::Copper),
         Mineral::Copper.material(),
-        2,
+        4,
     );
     let said = gain(&pack, "Copper", Mineral::Basalt);
-    assert_eq!(said.as_deref(), Some("3 of 3 for Copper pickaxe"));
+    assert_eq!(said.as_deref(), Some("5 of 5 for Copper pickaxe"));
     assert!(ready(bp, &pack, Mineral::Basalt));
     assert_eq!(ready_words(bp).1, "Make it at a workbench");
     make(bp, &mut pack, Mineral::Basalt, 1).expect("pickaxe");

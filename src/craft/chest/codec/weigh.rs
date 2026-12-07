@@ -33,7 +33,7 @@ pub fn mass(item: &ChestItem) -> f32 {
             })
         }
         ITEM_GUN => legacy::read(&item.data, CHEST_ITEM_BYTES).map_or(0.0, |gun| gun.mass()),
-        ITEM_ARMOR => read::<Armor>(&item.data).map_or(0.0, |armor| armor.slot.mass_kg()),
+        ITEM_ARMOR => read::<Armor>(&item.data).map_or(0.0, |armor| armor.mass()),
         _ => 0.0,
     }
 }

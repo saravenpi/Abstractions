@@ -108,7 +108,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Sword",
         summary: "One-handed blade with a guard: the all-round middle.",
         category: Category::Weapons,
-        inputs: &[sticks(4), heads(3)],
+        inputs: &[sticks(4), heads(4)],
         output: BlueprintOutput::Melee(Figure::Blade),
     },
     Blueprint {
@@ -116,7 +116,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Greatsword",
         summary: "Two-handed blade: wide slow arcs that break poise.",
         category: Category::Weapons,
-        inputs: &[sticks(8), heads(5)],
+        inputs: &[sticks(8), heads(7)],
         output: BlueprintOutput::Melee(Figure::Greatsword),
     },
     Blueprint {
@@ -124,7 +124,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Glaive",
         summary: "A blade on a long haft: sweeps that keep animals at bay.",
         category: Category::Weapons,
-        inputs: &[sticks(11), heads(4)],
+        inputs: &[sticks(11), heads(7)],
         output: BlueprintOutput::Melee(Figure::Glaive),
     },
     Blueprint {
@@ -132,7 +132,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Axe",
         summary: "Heavy head on a short haft: hard chops, slow recovery.",
         category: Category::Weapons,
-        inputs: &[sticks(6), heads(5)],
+        inputs: &[sticks(6), heads(6)],
         output: BlueprintOutput::Melee(Figure::Axe),
     },
     Blueprint {
@@ -140,7 +140,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Spear",
         summary: "Long two-handed thrusts: the longest reach in hand.",
         category: Category::Weapons,
-        inputs: &[sticks(8), heads(2)],
+        inputs: &[sticks(8), heads(3)],
         output: BlueprintOutput::Melee(Figure::Spear),
     },
     Blueprint {
@@ -156,7 +156,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Hammer",
         summary: "Short haft and a dense head: blows through shell. Breaks rock a tier below a pickaxe.",
         category: Category::Weapons,
-        inputs: &[sticks(5), heads(5)],
+        inputs: &[sticks(5), heads(6)],
         output: BlueprintOutput::Melee(Figure::Hammer),
     },
     Blueprint {
@@ -164,7 +164,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Maul",
         summary: "Two-handed hammer: the slowest swing and the hardest blow.",
         category: Category::Weapons,
-        inputs: &[sticks(11), heads(8)],
+        inputs: &[sticks(11), heads(11)],
         output: BlueprintOutput::Melee(Figure::Maul),
     },
     Blueprint {
@@ -172,7 +172,7 @@ pub(super) const ARMS: &[Blueprint] = &[
         name: "Club",
         summary: "Thick haft with a stone knob: light blunt blows.",
         category: Category::Weapons,
-        inputs: &[sticks(12), heads(3)],
+        inputs: &[sticks(12), heads(5)],
         output: BlueprintOutput::Melee(Figure::Club),
     },
     Blueprint {

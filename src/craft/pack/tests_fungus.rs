@@ -42,7 +42,7 @@ fn a_full_pack_leaves_the_cluster() {
 #[test]
 fn a_glowcap_binds_a_joint() {
     let mut pack = Pack::default();
-    pack.add_stack(Stuff::Glowcap, GLOWCAP, 2);
+    pack.add_stack(Stuff::Glowcap, GLOWCAP, 5);
     let (bind, _) = supply(&pack, true).expect("a glowcap binds");
     assert_eq!(bind, Stuff::Glowcap);
     assert!(supply(&pack, false).is_none());

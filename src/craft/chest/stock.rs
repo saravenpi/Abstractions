@@ -22,12 +22,14 @@ fn stack(item: &ChestItem) -> Option<SlotEntry> {
 pub fn cargo(world: &ChestWorld, id: u64) -> Option<Pack> {
     let hold = world.chests.find(id)?;
     let room = hold::room(hold).min(hold.slots.len());
-    let mut pack = Pack::default();
-    pack.grid = hold.slots[..room]
+    let grid = hold.slots[..room]
         .iter()
         .map(|slot| slot.as_ref().and_then(stack))
         .collect();
-    Some(pack)
+    Some(Pack {
+        grid,
+        ..Default::default()
+    })
 }
 
 /// Returns true when `bp` builds a fitting, from the cargo of the hold and not from the pack.

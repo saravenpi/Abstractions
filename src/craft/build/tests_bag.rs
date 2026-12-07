@@ -2,7 +2,7 @@
 
 use super::catalog::{Blueprint, IngredientNeed, catalog, missing_hint};
 use super::catalog_craft::{craft_blueprint, ingredient_have, ingredient_sample, max_craftable};
-use crate::craft::matter::{Bag, Class, Mineral, Stuff, WoodKind};
+use crate::craft::matter::{Bag, Class, Mineral, Stuff, UNIT_VOLUME, WoodKind};
 use crate::craft::pack::{COLUMNS, Pack, TOTAL_SLOTS};
 use crate::craft::stage::tissue;
 
@@ -14,8 +14,9 @@ fn recipe(id: &str) -> &'static Blueprint {
 /// Returns a pack with ten hides of one animal, eight of another, bone and four sticks.
 fn hunter() -> Pack {
     let mut pack = Pack::default();
-    pack.stow(tissue(Class::Hide, 2, 2.5), f32::INFINITY);
-    pack.stow(tissue(Class::Hide, 4, 2.0), f32::INFINITY);
+    let hide_unit = Class::Hide.anchor().density * UNIT_VOLUME;
+    pack.stow(tissue(Class::Hide, 2, 10.0 * hide_unit), f32::INFINITY);
+    pack.stow(tissue(Class::Hide, 4, 8.0 * hide_unit), f32::INFINITY);
     pack.stow(tissue(Class::Bone, 0, 1.0), f32::INFINITY);
     pack.add_stack(Stuff::Wood(WoodKind::Stick), WoodKind::Stick.material(), 4);
     pack

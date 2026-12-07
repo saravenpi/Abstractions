@@ -53,9 +53,9 @@ pub fn close(mut mouth: ResMut<Mouth>) {
 /// Returns what the keys held and the settings say to send: the radio key first, then the talk
 /// key, then the open microphone.
 pub fn speak(keys: &ButtonInput<KeyCode>, settings: &Settings) -> Speak {
-    if keys.pressed(settings.keys.radio) {
+    if keys.pressed(settings.controls.keys.radio) {
         Speak::Radio
-    } else if keys.pressed(settings.keys.talk) {
+    } else if keys.pressed(settings.controls.keys.talk) {
         Speak::Air
     } else if settings.audio.open_mic {
         Speak::Open

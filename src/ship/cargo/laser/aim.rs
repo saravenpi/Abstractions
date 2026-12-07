@@ -49,6 +49,12 @@ enum Met {
     Sea,
 }
 
+/// Query matching chunk and cave rock meshes hit by the mining laser.
+type DugMask<'w, 's> = Query<'w, 's, (), Or<(With<Dug>, With<CaveRock>)>>;
+
+/// Query matching actors and heaps ignored along the mining laser ray.
+type SkipMask<'w, 's> = Query<'w, 's, (), Or<(With<Player>, With<Lies>)>>;
+
 /// What the beam is found from: the ship, the camera, the physics world and the ground.
 #[derive(SystemParam)]
 pub struct Sight<'w, 's> {
@@ -59,8 +65,8 @@ pub struct Sight<'w, 's> {
     location: Res<'w, Location>,
     terrain: Option<Res<'w, Terrain>>,
     chunks: Res<'w, Chunks>,
-    dug: Query<'w, 's, (), Or<(With<Dug>, With<CaveRock>)>>,
-    through: Query<'w, 's, (), Or<(With<Player>, With<Lies>)>>,
+    dug: DugMask<'w, 's>,
+    through: SkipMask<'w, 's>,
 }
 
 impl Sight<'_, '_> {

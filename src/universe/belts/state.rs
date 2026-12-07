@@ -36,7 +36,7 @@ pub fn orbit(mu: f64, at: DVec3, velocity: DVec3, time: f64) -> Kepler {
         axis,
         eccentricity: e,
         inclination: (spin.z / spin.length()).clamp(-1.0, 1.0).acos(),
-        node: line.y.atan2(line.x).rem_euclid(TAU),
+        node: node.y.atan2(node.x).rem_euclid(TAU),
         periapsis: angle(node, peri).rem_euclid(TAU),
         anomaly: (big - e * big.sin() - motion * time).rem_euclid(TAU),
         motion,

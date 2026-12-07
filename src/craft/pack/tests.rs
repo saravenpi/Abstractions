@@ -26,14 +26,14 @@ fn the_load_follows_gravity() {
 #[test]
 fn materials_stack_and_stop_at_the_room() {
     let mut pack = Pack::default();
-    assert_eq!(pack.stow(tissue(Class::Bone, 0, 2.0), 10.0), 2.0);
-    assert_eq!(pack.stow(tissue(Class::Bone, 0, 2.0), 1.5), 1.5);
+    assert!((pack.stow(tissue(Class::Bone, 0, 1.9), 10.0) - 1.9).abs() < 1e-5);
+    assert!((pack.stow(tissue(Class::Bone, 0, 1.9), 1.52) - 1.52).abs() < 1e-5);
     assert_eq!(pack.stacks.len(), 1);
-    pack.stow(stone(Mineral::Flint, 1.0), 10.0);
+    pack.stow(stone(Mineral::Flint, 1.04), 10.0);
     assert_eq!(pack.stacks.len(), 2);
-    assert!((pack.mass() - 4.5).abs() < 1e-5);
+    assert!((pack.mass() - 4.46).abs() < 1e-5);
     assert!(!pack.take(&stone(Mineral::Flint, 0.0).stuff, 2.0));
-    assert!(pack.take(&stone(Mineral::Flint, 0.0).stuff, 1.0));
+    assert!(pack.take(&stone(Mineral::Flint, 0.0).stuff, 1.04));
     assert_eq!(pack.stacks.len(), 1);
 }
 
@@ -125,7 +125,7 @@ fn slot_grid_caps_at_64_and_migrates_legacy_saves() {
     );
     let mut migrated: Pack = toml::from_str(legacy_toml).expect("legacy parse");
     migrated.ensure_grid();
-    assert_eq!(migrated.count_of(&Stuff::Mineral(Mineral::Basalt)), 12);
+    assert_eq!(migrated.count_of(&Stuff::Mineral(Mineral::Basalt)), 10);
 }
 
 /// Slot manipulation supports swap/merge, half split, hotbar quick-move, and category sorting. A

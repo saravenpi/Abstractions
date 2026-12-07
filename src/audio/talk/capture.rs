@@ -98,7 +98,7 @@ fn run(name: &str, control: &Control, out: &SyncSender<Packet>) {
         raw.extend(std::iter::from_fn(|| ring.pop()));
         resample.run(&raw, &mut speech);
         let whole = speech.len() / FRAME * FRAME;
-        for frame in speech[..whole].chunks_exact(FRAME) {
+        for frame in speech[..whole].as_chunks::<FRAME>().0 {
             let packet = sends(speak_of(control), &mut gate, frame)
                 .and_then(|radio| encode(&mut coder, frame, radio));
             if let Some(packet) = packet {

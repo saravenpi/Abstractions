@@ -17,7 +17,9 @@ fn sort_key(pack: &Pack, entry: &SlotEntry) -> (u8, String) {
         SlotEntry::Armor(id) => (2, pack.armor(id).map_or_else(String::new, Armor::name)),
         SlotEntry::Stack { stuff, .. } => {
             let group = match stuff {
-                Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Device(_) | Stuff::Fitting(_) => 3,
+                Stuff::Placeable(_) | Stuff::Backpack(_) | Stuff::Device(_) | Stuff::Fitting(_) => {
+                    3
+                }
                 Stuff::Bullet(_) | Stuff::Round(..) => 4,
                 Stuff::Charge(_) => 5,
                 Stuff::Wood(_) => 6,

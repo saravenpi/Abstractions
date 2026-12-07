@@ -66,6 +66,9 @@ pub enum PlaceableKind {
     /// A crafting station with no storage slots. Added last: the postcard tag of the older kinds
     /// stays the same, so a world saved before workbenches still loads.
     Workbench,
+    /// The cargo hold and mount points of a ship, never placed on the ground. Added last so the
+    /// postcard tag of the older kinds stays the same.
+    Hold,
 }
 
 /// One opaque item entry inside a chest slot, kept game-type-agnostic on the wire.

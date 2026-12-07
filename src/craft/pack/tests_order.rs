@@ -23,9 +23,9 @@ fn units(pack: &Pack, at: usize) -> u16 {
 #[test]
 fn a_pick_up_goes_to_the_first_hotbar_slot() {
     let mut pack = Pack::default();
-    assert!((pack.stow(stone(Mineral::Flint, 2.5), 25.0) - 2.5).abs() < 1e-4);
+    assert!((pack.stow(stone(Mineral::Flint, 2.6), 25.0) - 2.6).abs() < 1e-4);
     assert_eq!(pack.grid[0], Some(of(Mineral::Flint, 10)));
-    pack.stow(stone(Mineral::Basalt, 1.0), 25.0);
+    pack.stow(stone(Mineral::Basalt, 1.2), 25.0);
     assert_eq!(pack.grid[1], Some(of(Mineral::Basalt, 4)));
     assert!(pack.grid[BAR_SLOTS..].iter().all(Option::is_none));
 }

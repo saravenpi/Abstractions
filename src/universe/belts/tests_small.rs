@@ -65,8 +65,10 @@ fn state_vectors_give_back_their_orbit() {
 #[test]
 fn small_rocks_come_back_from_their_id() {
     let belt = Belt::of(&shaped());
-    let rocks = small(&belt, NEAR_REACH, 0.7);
-    println!("{} small rocks within {NEAR_REACH} m", rocks.len());
+    let rocks: Vec<_> = (0..12)
+        .flat_map(|k| small(&belt, NEAR_REACH, f64::from(k) * TAU / 12.0))
+        .collect();
+    println!("{} small rocks across 12 places", rocks.len());
     assert!(rocks.len() > 5);
     for rock in &rocks {
         assert!((SMALLEST..=1.0e3).contains(&rock.diameter), "{rock:?}");
@@ -100,9 +102,8 @@ fn a_small_query_misses_nothing() {
 #[test]
 fn small_rocks_follow_the_size_law_and_their_gravity() {
     let belt = Belt::of(&shaped());
-    let rocks: Vec<_> = [0.0, 1.5, 3.0, 4.5]
-        .into_iter()
-        .flat_map(|turn| small(&belt, NEAR_REACH, turn))
+    let rocks: Vec<_> = (0..24)
+        .flat_map(|k| small(&belt, NEAR_REACH, f64::from(k) * TAU / 24.0))
         .collect();
     assert!(rocks.len() > 30, "{}", rocks.len());
     let wide = rocks.iter().filter(|r| r.diameter > 13.2).count() as f64;

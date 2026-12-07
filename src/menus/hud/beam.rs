@@ -73,6 +73,5 @@ pub fn tone(laser: &Laser, rig: &Rig) -> Color {
 /// Returns the hint of the mining laser for the pilot of a ship with `lasers` of them fitted: hold
 /// the fire key of `keys`. Nothing with no laser, or for anyone who does not fly the ship.
 pub fn laser_line(lasers: u8, flying: bool, keys: &Keymap) -> Option<(Cue, String)> {
-    let words = "Fire laser (hold)".to_string();
-    (lasers > 0 && flying).then(|| (Cue::Key(keys.ship.fire), words))
+    (lasers > 0 && flying).then(|| (Cue::Key(keys.ship.fire), "Fire laser (hold)".to_string()))
 }

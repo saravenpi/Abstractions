@@ -61,7 +61,7 @@ fn speech_survives_opus() {
     let mut decoder = opus::Decoder::new(SPEECH_RATE, opus::Channels::Mono).expect("a decoder");
     let speech = tone(440.0, 0.3, FRAME * 25);
     let mut heard = Vec::new();
-    for frame in speech.chunks_exact(FRAME) {
+    for frame in speech.as_chunks::<FRAME>().0 {
         let packet = encode(&mut coder, frame, true).expect("a packet");
         assert!(packet.radio && packet.len <= OPUS_MAX);
         let mut out = [0.0; FRAME];

@@ -9,7 +9,7 @@ use super::look::Figure;
 use crate::craft::matter::Mineral;
 
 /// Returns the recipe `id` called `name`, saying `summary`, of a pickaxe made of `inputs`: three
-/// sticks and three units of its head stone.
+/// sticks and five units of its head stone.
 const fn pick(
     (id, name): (&'static str, &'static str),
     summary: &'static str,
@@ -30,36 +30,36 @@ pub(super) const PICKS: &[Blueprint] = &[
     pick(
         ("pickaxe_basalt", "Basalt pickaxe"),
         "Tier 1, knapped by hand. Breaks copper and digs to 2.5 m.",
-        &[sticks(3), ore(Mineral::Basalt, 3)],
+        &[sticks(3), ore(Mineral::Basalt, 5)],
     ),
     pick(
         ("pickaxe_flint", "Flint pickaxe"),
         "Tier 1, knapped by hand. Breaks copper and digs to 2.5 m.",
-        &[sticks(3), ore(Mineral::Flint, 3)],
+        &[sticks(3), ore(Mineral::Flint, 5)],
     ),
     pick(
         ("pickaxe_copper", "Copper pickaxe"),
         "Tier 2. Breaks siderite, the meteoric iron in veins from 2 m down, and digs to 4.5 m.",
-        &[sticks(3), ore(Mineral::Copper, 3)],
+        &[sticks(3), ore(Mineral::Copper, 5)],
     ),
     pick(
         ("pickaxe_siderite", "Siderite pickaxe"),
         "Tier 3, meteoric iron. Breaks corundum and digs to 6.5 m.",
-        &[sticks(3), ore(Mineral::Siderite, 3)],
+        &[sticks(3), ore(Mineral::Siderite, 5)],
     ),
     pick(
         ("pickaxe_corundum", "Corundum pickaxe"),
         "Tier 4. Breaks moissanite, not lonsdaleite, and digs to 8.5 m.",
-        &[sticks(3), ore(Mineral::Corundum, 3)],
+        &[sticks(3), ore(Mineral::Corundum, 5)],
     ),
     pick(
         ("pickaxe_moissanite", "Moissanite pickaxe"),
         "Tier 5, the top: breaks lonsdaleite and digs as deep as you go, to its veins from 9 m.",
-        &[sticks(3), ore(Mineral::Moissanite, 3)],
+        &[sticks(3), ore(Mineral::Moissanite, 5)],
     ),
     pick(
         ("pickaxe_lonsdaleite", "Lonsdaleite pickaxe"),
         "Tier 5, the top: breaks lonsdaleite and digs as deep as you go, to its veins from 9 m.",
-        &[sticks(3), ore(Mineral::Lonsdaleite, 3)],
+        &[sticks(3), ore(Mineral::Lonsdaleite, 5)],
     ),
 ];

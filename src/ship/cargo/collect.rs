@@ -189,7 +189,7 @@ pub(super) fn plugin(app: &mut App) {
         (
             reel.run_if(
                 in_control
-                    .and_then(fitted)
+                    .and_then(collecting)
                     .and_then(any_with_component::<Lies>),
             ),
             stow_granted.run_if(|ground: Res<Ground>| !ground.hauled.is_empty()),

@@ -30,7 +30,7 @@ How the order was set: from a study of what other exploration games did well and
 | | 0.17 | Things as they are | released |
 | | 0.18 | Tunnels | released |
 | | 0.19 | Smooth ground and real night | released |
-| Into space | 0.20 | Voices | planned |
+| Into space | 0.20 | Voices | released |
 | | 0.21 | The belt | planned |
 | | 0.22 | The sky as it is | planned |
 | | 0.23 | Instruments and data | planned |
@@ -340,9 +340,9 @@ Known issues in 0.18.2 fixed in 0.19:
 
 ## 0.20: voices
 
-**Status:** planned
+**Status:** released
 
-Arc: into space. Friends play together, and today they cannot hear each other in the game. Voice comes first: it is small, it needs nothing from space, and every version after it is better with it. This version also makes the player what the story now says: a human in a sealed suit.
+Released on 2026-12-07. Arc: into space. Friends play together, and today they cannot hear each other in the game. Voice comes first: it is small, it needs nothing from space, and every version after it is better with it. This version also makes the player what the story now says: a human in a sealed suit.
 
 **The lesson.** Sound needs a medium. In vacuum astronauts talk by radio, and two helmets pressed together carry a voice through the visors. A radio has a narrow band, a squelch and static, and it stops when a planet stands between the two ends. These rules make voice part of the world instead of a lobby feature.
 

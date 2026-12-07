@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-07
+
+### Changed
+
+- Inventory, workshop, chests, and the ship hold now open on `I` everywhere instead of `E`, eliminating the overlap with turning right (`E`) in the ship. Push-to-talk moved from `I` to `H`, and existing `v0.20` default settings migrate automatically on load.
+- System map charts now fill the full inner width and height of the center panel instead of cropping to a centered square, while keeping orbital rings circular.
+- System maps now display asteroid belt bands (main, cold, Trojans, Hildas) and comets with anti-solar tail ticks.
+
+### Fixed
+
+- Comets now render with a soft additive Fresnel glow shader, smooth 16-sided outward-wound tails, activity-scaled comas, and capped brightness instead of opaque geometric shapes and solid beams.
+- Planet clouds seen from space now use true alpha blending instead of opaque pixel dithering ("confetti").
+- Planet lighting and aerial perspective now crossfade smoothly across 1.5 to 2.0 radii instead of popping in a blue atmosphere wash at 1.65 radii.
+
 ## [0.20.0] - 2026-12-07
 
 ### Added

@@ -29,7 +29,7 @@ How the order was set: from a study of what other exploration games did well and
 | | 0.16 | One course for the crew | released |
 | | 0.17 | Things as they are | released |
 | | 0.18 | Tunnels | released |
-| | 0.19 | Smooth ground and real night | in progress |
+| | 0.19 | Smooth ground and real night | released |
 | Into space | 0.20 | Voices | planned |
 | | 0.21 | The belt | planned |
 | | 0.22 | The sky as it is | planned |
@@ -274,9 +274,9 @@ Released on 2026-12-05.
 
 ## 0.19: smooth ground and real night
 
-**Status:** in progress
+**Status:** released
 
-The next release, in testing. It fixes and finishes what 0.18 started, from the owner's test builds.
+Released on 2026-12-06. It fixes and finishes what 0.18 started, from the owner's test builds.
 
 **The planets first.** Smooth, textured ground, and one seamless level of detail from orbit down to your feet.
 
@@ -288,7 +288,7 @@ The next release, in testing. It fixes and finishes what 0.18 started, from the 
 - Swimming in first person, with its own sounds.
 - Cave mouths and tunnel walls without holes, and caves lit by glowing fungi you can pick.
 
-Known issues in 0.18.2, each fixed next:
+Known issues in 0.18.2 fixed in 0.19:
 
 - The game can crash during a dive near 1750 m.
 - The game freezes for 1.8 s the first time an animal appears.
@@ -296,7 +296,7 @@ Known issues in 0.18.2, each fixed next:
 
 ### Fights and the robot
 
-- While a gun reloads, the prompt says "Reloading" and the slot fills as each round goes in. Today it keeps asking you to reload.
+- While a gun reloads, the prompt says "Reloading" and the slot fills as each round goes in. In 0.18 it kept asking you to reload.
 - In first person, the gun moves through the reload and a hand reaches in as the load seats.
 - The robot walks with a longer, livelier stride.
 

@@ -57,7 +57,7 @@ pub struct Tread {
     /// The wet sweep.
     wet: Sweep,
     /// The ears.
-    ear: Ear,
+    pub(super) ear: Ear,
     /// Noise source.
     noise: Noise,
     /// Sample rate in hertz.

@@ -13,14 +13,18 @@ use crate::effects::FLECK_SLOTS;
 use crate::fauna::motion::brace::Brace;
 use crate::fauna::rig::planet;
 
-/// The six attacks.
-const ALL: [BossSpecial; 6] = BossSpecial::ORDER;
+/// Every attack.
+const ALL: [BossSpecial; 9] = BossSpecial::ORDER;
+
+/// The big attacks, which may wind up for as long as [`BIG_WIND`].
+const BIG: [BossSpecial; 3] = [BossSpecial::Stomp, BossSpecial::Quake, BossSpecial::Crush];
 
 /// A beat of one second of wind-up, 0.3 s of strike and 0.8 s of rest.
 const BEAT: Beat = Beat {
     wind: 1.0,
     strike: 0.3,
     rest: 0.8,
+    echo: 0.0,
 };
 
 /// The largest animal is a real fight on every world: its charge, its spit, its roar and its pounce
@@ -41,7 +45,7 @@ fn the_largest_animal_winds_up_within_its_windows() {
     for gravity in [3.0, globe.gravity() as f32, 25.0] {
         for special in ALL {
             let (heavy, light) = (special.beat(large, gravity), special.beat(&small, gravity));
-            let most = if matches!(special, BossSpecial::Stomp | BossSpecial::Quake) {
+            let most = if BIG.contains(&special) {
                 BIG_WIND
             } else {
                 0.7

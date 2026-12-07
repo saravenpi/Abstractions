@@ -1,5 +1,5 @@
 //! Tests of the area hit shapes: the disc of ground a slam or a pounce shakes, read against the real
-//! ground under the robot, and the cone of a roar, stopped by a pillar or the wall of a cave.
+//! ground under the robot, and the blast of a roar all round, stopped by a pillar or the wall of a cave.
 
 use bevy::math::{Vec2, Vec3};
 
@@ -69,11 +69,11 @@ fn a_slam_on_a_slope_reads_the_ground_under_the_robot() {
     );
 }
 
-/// A roar of a 6 m body ahead along -z staggers a robot 5 m past its mouth and none behind it;
-/// in a cave of 5 m radius a robot 8 m ahead stands past the wall and is not reached, though in the
-/// open it would be.
+/// A roar of a 6 m body along -z staggers a robot 5 m past its mouth and one 6.5 m behind it, all
+/// round, but none past its 9 m reach; in a cave of 5 m radius a robot 8 m ahead stands past the wall
+/// and is not reached, though in the open it would be.
 #[test]
-fn a_roar_reaches_the_open_cone_and_not_through_a_cave_wall() {
+fn a_roar_reaches_all_round_and_not_through_a_cave_wall() {
     let cave = CaveBound {
         radius: 5.0,
         ..chamber(4.0)
@@ -84,7 +84,8 @@ fn a_roar_reaches_the_open_cone_and_not_through_a_cave_wall() {
     let middle = |z: f32| Vec3::new(0.0, 0.5 * BODY_LENGTH + BODY_RADIUS, z);
     let body = (Vec2::ZERO, 6.0);
     assert!(stuns(&outside, mouth, body, middle(-7.5)), "in the open");
-    assert!(!stuns(&outside, mouth, body, middle(4.0)), "behind it");
+    assert!(stuns(&outside, mouth, body, middle(4.0)), "behind it");
+    assert!(!stuns(&outside, mouth, body, middle(8.0)), "past its reach");
     assert!(
         stuns(&inside, mouth, body, middle(-6.0)),
         "within the chamber"

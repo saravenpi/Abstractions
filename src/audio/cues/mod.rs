@@ -5,9 +5,12 @@ mod blip;
 mod chirps;
 pub(super) mod door;
 mod hits;
+#[cfg(test)]
+mod probe;
 pub(super) mod sounds;
 pub(super) mod voice;
 
+use bevy::math::Quat;
 use voice::{Blip, Voice};
 
 use super::cue::AudioCue;
@@ -103,23 +106,14 @@ impl Pool {
         }
     }
 
-    /// Returns how many blip voices are free.
-    #[cfg(test)]
-    pub fn free(&self) -> usize {
-        self.voices.iter().filter(|voice| voice.idle()).count()
-    }
-
-    /// Returns true while any blip or animal is sounding or waiting to.
-    #[cfg(test)]
-    pub fn busy(&self) -> bool {
-        let blips = self.voices.iter().any(|voice| !voice.idle());
-        blips || self.throats.busy() || self.strikes.busy()
-    }
-
-    /// Returns the voices of the animals.
-    #[cfg(test)]
-    pub fn throats(&self) -> &Throats {
-        &self.throats
+    /// Turns every blip, animal and blow that plays with the head, whose turn is `head` now.
+    pub fn turn(&mut self, head: Quat) {
+        let rate = self.rate;
+        for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
+            voice.ear.turn(head, rate);
+        }
+        self.throats.turn(head, rate);
+        self.strikes.turn(head);
     }
 
     /// Returns what the last frame sent the cabin, for its reflections, and what of it was the
@@ -133,7 +127,7 @@ impl Pool {
         let (struck, from_strikes) = self.strikes.frame();
         let throats = self.throats.frame();
         let mut sum = [throats[0] + struck[0], throats[1] + struck[1]];
-        let (mut sent, mut ui) = (from_strikes, [0.0; 2]);
+        let (mut sent, mut ui) = (from_strikes + self.throats.sent, [0.0; 2]);
         for voice in self.voices.iter_mut().filter(|voice| !voice.idle()) {
             let sample = voice.frame();
             let [left, right] = voice.ear.frame(sample, sample);

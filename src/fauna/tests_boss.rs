@@ -162,7 +162,9 @@ fn boss_mind_phase_two_enrage_and_specials() {
     let labels = BossSpecial::ORDER.map(|s| s.label());
     assert_eq!(
         labels,
-        ["Stomp", "Charge", "Spit", "Roar", "Quake", "Pounce"]
+        [
+            "Stomp", "Charge", "Spit", "Roar", "Quake", "Pounce", "Crush", "Kick", "Rift"
+        ]
     );
 }
 

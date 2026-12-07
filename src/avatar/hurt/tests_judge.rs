@@ -115,10 +115,13 @@ fn stamina_is_spent_and_comes_back() {
     assert!(stamina.full() && !stamina.winded && stamina.pace() == 1.0);
 }
 
-/// A dodge goes the way the keys point against the heading, or straight back with no key.
+/// A dodge goes the way the keys point against the heading, or ahead along the facing with no
+/// key, never back and never in place.
 #[test]
 fn a_dodge_goes_the_way_of_the_keys() {
     assert!(way((1.0, 0.0), 0.0, 1.0).distance(Vec3::NEG_Z) < 1e-5);
     assert!(way((0.0, 1.0), 0.0, 1.0).distance(Vec3::X) < 1e-5);
-    assert!(way((0.0, 0.0), 0.0, 0.0).distance(Vec3::Z) < 1e-5);
+    assert!(way((0.0, 0.0), 0.0, 0.0).distance(Vec3::NEG_Z) < 1e-5);
+    let turned = way((0.0, 0.0), 0.0, std::f32::consts::FRAC_PI_2);
+    assert!(turned.distance(Vec3::NEG_X) < 1e-5, "{turned}");
 }

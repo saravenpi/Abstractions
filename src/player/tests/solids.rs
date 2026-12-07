@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use super::climbing::{FLOOR, stage, walk};
 use crate::player::{BODY_LENGTH, BODY_RADIUS, Motion};
 use crate::world::boulder;
-use crate::world::caves::node::{build_node_mesh, node_hull};
+use crate::world::caves::node::node_hull;
 use crate::world::rocks::Mineral;
 
 /// Metres ahead of the body at which the middle of each solid stands.
@@ -27,7 +27,7 @@ const POP: f32 = 0.5;
 /// Returns each solid of the test, its name and the pose it stands at on the ground ahead.
 fn solids() -> Vec<(&'static str, Collider, Transform)> {
     let at = Vec3::new(0.0, FLOOR, -AHEAD);
-    let node = node_hull(&build_node_mesh(Mineral::Basalt, 9));
+    let node = node_hull(Mineral::Basalt, 0, true);
     let bench = Collider::cuboid(1.10, 0.85, 0.60);
     vec![
         ("stone", boulder(3.0), Transform::from_translation(at)),

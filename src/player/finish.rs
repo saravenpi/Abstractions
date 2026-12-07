@@ -4,7 +4,7 @@
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use super::climb::Reach;
+use super::climb::{MANTLE, Reach, STEP_UP};
 use super::controller::Motion;
 use super::env::{Env, Moved};
 use super::ground::snap;
@@ -16,14 +16,17 @@ use super::walk::Step;
 /// feet (`on_foot` false, swimming or in the air), `reach` metres when it stood on the ground on
 /// the last step (`was`), and only one frame of its fall on the `step` when it lands, see
 /// [`touch`], so a landing is never pulled down from higher than the fall itself would have
-/// taken it.
+/// taken it. Also returns whether it pulls itself up onto a ledge of hide it runs into: on foot,
+/// in the air and not swimming, see [`MANTLE`].
 pub(super) fn snapping(
     motion: &Motion,
     (was, on_foot): (bool, bool),
     (reach, step): (f32, &Step),
-) -> Option<f32> {
+) -> (Option<f32>, bool) {
     let footed = motion.grounded && !motion.swimming && on_foot;
-    footed.then(|| if was { reach } else { touch(motion, step) })
+    let clambers = on_foot && !motion.grounded && !motion.swimming;
+    let snap = footed.then(|| if was { reach } else { touch(motion, step) });
+    (snap, clambers)
 }
 
 /// Sets the planes the move of `motion` starts with in `config`: the ground it stands on, turned
@@ -43,27 +46,31 @@ pub(super) fn plane(
 /// Returns where the body of `rider` stands after the move `moved`, which was wished `wished`
 /// metres in render space: on top of a step it climbed, snapped down onto the ground within
 /// `reach` metres, or where the move left it. A body off its feet (`reach` is none) stays where
-/// the move left it. Also returns whether it climbed a step, and how far its eyes jumped in its
-/// upright frame, which they let go of slowly: all of a step, only the height of a snap.
+/// the move left it, but one that `clambers` pulls itself up onto a ledge of the hide of an animal
+/// it ran into, see [`snapping`]. Also returns whether it climbed, and how far
+/// its eyes jumped in its upright frame, which they let go of slowly: all of a climb, only the
+/// height of a snap.
 pub(super) fn placed(
     env: &Env,
     rider: &Rider,
     moved: &Moved,
-    (wished, reach): (Vec3, Option<f32>),
+    (wished, (reach, clambers)): (Vec3, (Option<f32>, bool)),
 ) -> (Vec3, bool, Vec3) {
     let (collider, transform) = rider.pose;
     let out = moved.out.position;
-    let Some(reach) = reach else {
-        return (out, false, Vec3::ZERO);
+    let lift = match reach {
+        Some(_) => (rider.floor.map_or(0.0, |g| g.gap), STEP_UP),
+        None => (0.0, MANTLE),
     };
-    let gap = rider.floor.map_or(0.0, |g| g.gap);
+    let climbs = moved.steep && (reach.is_some() || clambers && moved.hide);
     let reached = Reach::of(&env.query, rider.pose, rider.filter, rider.tilt);
-    let stepped = moved
-        .steep
-        .then(|| reached.climb((transform.translation, out), wished, gap));
+    let stepped = climbs.then(|| reached.climb((transform.translation, out), wished, lift));
     if let Some(to) = stepped.flatten() {
         return (to, true, rider.tilt.inverse() * (to - out));
     }
+    let Some(reach) = reach else {
+        return (out, false, Vec3::ZERO);
+    };
     let pose = (collider, out, transform.rotation);
     let up = rider.tilt * Vec3::Y;
     let at = snap(&env.query, pose, rider.tilt, rider.filter, reach)

@@ -12,7 +12,7 @@ use super::super::touch::Rod;
 use super::brain::ground::{Room, room, under};
 use super::brain::tune::{AHEAD, RING_LOOK};
 use super::brain::{Brain, bend, committed};
-use super::tune::{BACK, CIRCLE, Dial};
+use super::tune::{BACK, CIRCLE, Dial, WATCHED};
 use super::turns::{Seat, Swung};
 use crate::avatar::hurt::plates::PLATES;
 use crate::fauna::beast::Beast;
@@ -84,9 +84,18 @@ fn special(mind: Option<&BossMind>) -> Option<Swung> {
     let special = mind?.active?;
     Some(Swung {
         dash: special == BossSpecial::Charge,
-        ranged: matches!(special, BossSpecial::Spit | BossSpecial::Roar),
+        ranged: matches!(
+            special,
+            BossSpecial::Spit | BossSpecial::Roar | BossSpecial::Rift
+        ),
         ..Swung::default()
     })
+}
+
+/// Returns true when the robot `foe` faces `beast`, within [`WATCHED`], as `f` places them.
+fn watched(f: &Fight, beast: &Beast, foe: &Foe) -> bool {
+    let here = f.anchor.to_render(beast.spot.planet(beast.motion.root.at));
+    foe.look.dot((here - foe.render).normalize_or_zero()) > WATCHED
 }
 
 /// Returns the room the ground leaves `beast` of `species` around the robot at `robot` in its frame.
@@ -121,6 +130,7 @@ pub fn seat(f: &Fight, me: Sitting, species: &Species, (robot, dial): (Robot, &D
         at: foe.local,
         from: beast.motion.root.at,
         ahead: facing.dot(gap.normalize_or_zero()) > AHEAD,
+        watched: engaged && watched(f, beast, &foe),
         room: match engaged {
             true => ground(f, beast, species, foe.local),
             false => Room::default(),

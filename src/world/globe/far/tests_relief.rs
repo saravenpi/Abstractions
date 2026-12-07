@@ -145,7 +145,8 @@ fn ground(globe: &Globe, at: Face, (u, v): (f64, f64), grain: Grain) -> DVec3 {
 }
 
 /// The tilt of a texel is the normal of the height function at its middle less the way up there: the
-/// cross product of the two diagonals of the ground at its corners, worked out here on its own.
+/// cross product of the two diagonals of the ground at its corners, worked out here on its own, times
+/// the land share of the texel, since the sea over its sea share lies level.
 #[test]
 fn a_texel_leans_as_the_height_function_at_its_middle() {
     let globe = globe(PlanetClass::Island, 0.3);
@@ -158,8 +159,9 @@ fn a_texel_leans_as_the_height_function_at_its_middle() {
         let across = (corner(0, 1) - corner(1, 0)).cross(corner(1, 1) - corner(0, 0));
         let middle = |k: usize| (2.0 * k as f64 + 1.0) / side as f64 - 1.0;
         let up = Face::NegX.dir(middle(i), middle(j));
-        let baked = map.tilts[j * side + i].truncate().as_dvec3() + up;
-        let off = (baked - across.normalize()).length();
+        let land = 1.0 - f64::from(map.texels[j * side + i].w.clamp(0.0, 1.0));
+        let baked = map.tilts[j * side + i].truncate().as_dvec3();
+        let off = (baked - (across.normalize() - up) * land).length();
         assert!(off < 1.0e-5, "texel {i} {j}: off by {off}");
     }
 }

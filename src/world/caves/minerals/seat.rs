@@ -1,6 +1,6 @@
 //! The seat of a mineral node on the rock of its cave: the node grows along the way into the cave from
-//! its site, and is moved along that way until every corner of the feet of its spires lies in the rock
-//! of the built shell, so no spire hangs over a swell of the wall, a roof or the edge of a window.
+//! its site, and is moved along that way until every corner of its foot lies in the rock
+//! of the built shell, so no part of it hangs over a swell of the wall, a roof or the edge of a window.
 
 use bevy::prelude::*;
 
@@ -34,7 +34,7 @@ pub fn seated(rock: &Rock, plan: &CavePlan, site: Site) -> Option<Site> {
     let id = id_of(plan, site.idx);
     let turn = Quat::from_rotation_arc(Vec3::Y, site.inward);
     let scale = scale_of(id, site.depth);
-    let feet: Vec<Vec3> = node_foot(site.mineral, id.0)
+    let feet: Vec<Vec3> = node_foot()
         .into_iter()
         .map(|p| turn * (p * scale))
         .collect();

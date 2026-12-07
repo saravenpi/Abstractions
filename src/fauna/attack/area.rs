@@ -1,8 +1,9 @@
 //! Hit shapes that cover an area instead of following one part: the disc of ground a slam, a rear or a
-//! pounce shakes, and the cone a roar blasts. Each tests the hurtboxes of the robot in the frame of the
-//! animal against the real ground under the robot, not a plane at the feet of the animal: a robot on a
-//! ledge over the disc, or whose soles are off the ground, is passed under; a robot downslope on the
-//! same ground is struck. Nothing passes through a rock, a trunk or the wall of a cave.
+//! pounce shakes, the cone a roar blasts, and the skirt round a body a crush sits on or a kick sweeps.
+//! Each tests the hurtboxes of the robot in the frame of the animal against the real ground under the
+//! robot, not a plane at the feet of the animal: a robot on a ledge over the disc, or whose soles are
+//! off the ground, is passed under; a robot downslope on the same ground is struck. Nothing passes
+//! through a rock, a trunk or the wall of a cave.
 
 use bevy::math::{Vec2, Vec3, Vec3Swizzles};
 
@@ -35,6 +36,20 @@ pub struct Disc {
     pub centre: Vec3,
     /// Its radius in metres.
     pub radius: f32,
+}
+
+/// A band of ground round the flat line under a body, in the frame of the animal: the belly a crush
+/// sits on reaches from the line out to its girth, a kick from its girth out to its hooves.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Skirt {
+    /// One end of the line under the body, on the ground: the chest.
+    pub from: Vec3,
+    /// The other end: the rump.
+    pub to: Vec3,
+    /// Least and most metres from the line at which the middle of the robot is struck.
+    pub reach: (f32, f32),
+    /// Metres over the ground under them the soles of the robot may be and still be struck.
+    pub high: f32,
 }
 
 /// Returns true when `at` lies outside the chamber `cave`: past its walls, under its floor or over
@@ -90,6 +105,20 @@ impl Ground<'_> {
         near && grounded && self.joined(disc.centre.xz(), soles.xz()) && self.sees(from, middle)
     }
 
+    /// Returns true when `skirt`, struck by an animal whose root is at `from`, strikes a robot of
+    /// hurtboxes `hurt`: its middle is within the reach of the skirt from the line under the body, its
+    /// soles are within the height of the skirt over the ground under them, and nothing stands between.
+    pub fn sweeps(&self, skirt: &Skirt, from: Vec2, hurt: &[Rod]) -> bool {
+        let (middle, soles) = body(hurt);
+        let (a, b, at) = (skirt.from.xz(), skirt.to.xz(), middle.xz());
+        let line = b - a;
+        let share = ((at - a).dot(line) / line.length_squared().max(1e-6)).clamp(0.0, 1.0);
+        let off = at.distance(a + line * share);
+        let within = off >= skirt.reach.0 && off <= skirt.reach.1;
+        let low = soles.y - (self.height)(soles.xz()) <= skirt.high;
+        within && low && self.sees(from, middle)
+    }
+
     /// Returns true when a cone from `apex` along the flat unit `way`, `reach` metres long and `half`
     /// radians wide on each side, blasted by an animal whose root is at `from`, takes in a robot of
     /// hurtboxes `hurt` that it sees.
@@ -103,7 +132,8 @@ impl Ground<'_> {
         let (middle, _) = body(hurt);
         let gap = middle - apex;
         let within = gap.length() <= reach + BODY_RADIUS;
-        let ahead = way.dot(gap.xz().normalize_or_zero()) >= half.cos();
+        let ahead =
+            half >= std::f32::consts::PI || way.dot(gap.xz().normalize_or_zero()) >= half.cos();
         within && ahead && self.sees(from, middle)
     }
 }

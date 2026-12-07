@@ -1,7 +1,8 @@
-//! Merged emissive bioluminescent cave flora: hanging leaf vines, ceiling moss, crystal spires and the
-//! glowing tide pool of a sea cave; the giant fungi are built on their own, see [`shroom`]. Its lights
-//! are in [`super::lights`], its material is [`super::props::glow_material`]. Each face shows its own
-//! share of the glow, see [`shade`].
+//! The flora of a cave. The living flora, the roots hanging from its roof and its giant fungi, is drawn
+//! smooth in the flesh material, see `caves/flesh.rs`: the roots in one mesh, see [`clump`], each cluster
+//! of fungi on its own, see [`shroom`]. The crystal spires and the glowing tide pool of a sea cave are one
+//! merged faceted mesh in [`super::props::glow_material`], each face showing its own share of the glow,
+//! see [`shade`]. Its lights are in [`super::lights`].
 
 use std::f32::consts::TAU;
 
@@ -12,19 +13,27 @@ use bevy::prelude::*;
 use super::kind::CaveKind;
 use super::node::{ramp_u, shade};
 use super::plan::{CaveBiome, CavePlan};
-use crate::universe::hash::Rng;
+use clump::hanging_mesh;
 use feet::crystal_foot;
 use grow::{Growth, growths};
 use shroom::Fungus;
 
 mod cap;
+mod clump;
 mod feet;
 pub(super) mod grow;
+mod lathe;
+mod profile;
 pub(super) mod rest;
 pub mod shroom;
+mod skin;
 pub mod solid;
+mod stem;
+mod strand;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_living;
 #[cfg(test)]
 mod tests_shroom;
 mod tune;
@@ -54,26 +63,6 @@ fn push_tri(buf: &mut FloraBuf, a: Vec3, b: Vec3, c: Vec3, col: [f32; 4]) {
     buf.uvs.extend([[ramp_u(shade(n)), 0.5]; 3]);
 }
 
-/// Adds a hanging bioluminescent leaf vine draped downward from `top` for `len` metres.
-fn add_vine(buf: &mut FloraBuf, top: Vec3, len: f32, col: [f32; 4], seed: u64) {
-    let mut rng = Rng::new(seed);
-    let leaves = ((len * 2.2) as usize).clamp(3, 8);
-    let step = len / leaves as f32;
-    for k in 0..leaves {
-        let sway = Vec3::new(
-            (k as f32 * 1.1 + seed as f32).sin() * 0.14,
-            -(k as f32 * step),
-            (k as f32 * 0.9).cos() * 0.14,
-        );
-        let p = top + sway;
-        let ang = rng.unit() as f32 * TAU;
-        let side = Vec3::new(ang.cos(), 0.0, ang.sin()) * (0.22 + rng.unit() as f32 * 0.16);
-        let tip = p - Vec3::Y * (step * 1.15);
-        push_tri(buf, p, p + side, tip, col);
-        push_tri(buf, p, tip, p - side, col);
-    }
-}
-
 /// Adds a pointed 5-sided glowing crystal spire growing from `base` along the unit `axis`.
 fn add_crystal(
     buf: &mut FloraBuf,
@@ -88,23 +77,17 @@ fn add_crystal(
     }
 }
 
-/// Draws `growth` into `buf` in the colours `c1` and `c2`.
+/// Draws `growth` into `buf` in the colours `c1` and `c2`: a crystal; the living flora is drawn apart.
 fn draw(buf: &mut FloraBuf, growth: &Growth, (c1, c2): ([f32; 4], [f32; 4])) {
     let pick = |second: bool| if second { c2 } else { c1 };
     match *growth {
-        Growth::Vine {
-            top,
-            len,
-            seed,
-            second,
-        } => add_vine(buf, top, len, pick(second), seed),
         Growth::Crystal {
             base,
             axis,
             size,
             second,
         } => add_crystal(buf, (base, axis), size, pick(second)),
-        Growth::Fungus { .. } => {}
+        Growth::Fungus { .. } | Growth::Vine { .. } => {}
     }
 }
 
@@ -165,10 +148,22 @@ fn fungi(grown: &[Growth], tone: [f32; 4]) -> Vec<Fungus> {
         .collect()
 }
 
-/// Builds ONE merged emissive bioluminescent foliage and crystal mesh for `plan`, its glow, and its giant
-/// fungi, each cluster on its own so the robot can pick it.
-pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba, Vec<Fungus>) {
-    let (c1, c2, emissive) = palette(plan, accent);
+/// The flora of one cave, built.
+pub struct Flora {
+    /// The roots hanging from its roof, drawn in the flesh material.
+    pub hanging: Mesh,
+    /// Its crystal spires and tide pool, merged.
+    pub crystals: Mesh,
+    /// The glow of its flora.
+    pub glow: LinearRgba,
+    /// Its clusters of giant fungi, each on its own so the robot can pick it.
+    pub fungi: Vec<Fungus>,
+}
+
+/// Builds the flora of `plan`, its crystals in `accent`: the hanging roots with glow-worms in the
+/// bioluminescent grotto, the merged crystals and pool, their glow, and the giant fungi.
+pub fn build_flora(plan: &CavePlan, accent: [f32; 3]) -> Flora {
+    let (c1, c2, glow) = palette(plan, accent);
     let mut buf = FloraBuf::default();
     let grown = growths(plan);
     for growth in &grown {
@@ -176,7 +171,7 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba,
     }
     add_pool(&mut buf, plan, c1);
     let count = buf.positions.len() as u32;
-    let mesh = Mesh::new(
+    let crystals = Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
     )
@@ -185,5 +180,12 @@ pub fn build_flora_mesh(plan: &CavePlan, accent: [f32; 3]) -> (Mesh, LinearRgba,
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, buf.colors)
     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, buf.uvs)
     .with_inserted_indices(Indices::U32((0..count).collect()));
-    (mesh, emissive, fungi(&grown, c1))
+    let tones = [[c1[0], c1[1], c1[2]], [c2[0], c2[1], c2[2]]];
+    let glowing = plan.biome == CaveBiome::BioluminescentGrotto;
+    Flora {
+        hanging: hanging_mesh(&grown, tones, glowing),
+        crystals,
+        glow,
+        fungi: fungi(&grown, c1),
+    }
 }

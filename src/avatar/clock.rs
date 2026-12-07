@@ -67,9 +67,9 @@ pub struct Clock {
     /// Whole turns the roll under way makes on each axis, see `touch::roll::turns`, read from the
     /// way the body goes: a dash that comes to rest keeps the way it was turning.
     pub spins: Vec2,
-    /// Whether the last roll was a dodge, read as it began: a dodge tucks and gets up quicker
-    /// than a roll of the landing gear.
-    pub dodged: bool,
+    /// Whether the last roll or skid was a move of the player from its feet, a dodge or a crouch
+    /// slide, read as it began: it goes down and gets up quicker than a touchdown of the gear.
+    pub quick: bool,
     /// How far the body lies along the ground, from 0 (on its feet) to 1 (on its belly): what it
     /// came in with, held from the touchdown on.
     pub lain: f32,
@@ -195,6 +195,9 @@ impl Clock {
         let turn = dt / ARCH_SECONDS;
         self.belly += (flat - self.belly).clamp(-turn, turn);
         lie(self, input, dt);
+        if input.mode == Mode::Skid {
+            self.quick = input.slide;
+        }
         spin(self, input, dt);
         self.ground = settle(self.ground, input.ground, dt);
     }

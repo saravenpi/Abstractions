@@ -11,7 +11,7 @@ use super::lamp::{casts, changed};
 use super::own::Own;
 use super::rig::{Seg, globals};
 use super::show::Shown;
-use super::tune::{TORCH_HAND, TORCH_LENS};
+use super::tune::TORCH;
 use crate::craft::flashlight::Flashlight;
 use crate::render::{GameCamera, Shelter};
 use crate::settings::{Persistent, Settings};
@@ -71,9 +71,9 @@ impl Hold<'_, '_> {
         let at = match (first, wrist) {
             (false, Some((anim, body, of))) => {
                 let hand = globals(&anim.pose)[Seg::HandR as usize].translation;
-                self.world(body, of).transform_point(hand) + look * TORCH_LENS
+                self.world(body, of).transform_point(hand) + look * TORCH.1
             }
-            _ => eye.transform_point(Vec3::from_array(TORCH_HAND)),
+            _ => eye.transform_point(Vec3::from_array(TORCH.0)),
         };
         Some(Transform::from_translation(at).looking_to(look, up))
     }

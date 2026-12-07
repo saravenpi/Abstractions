@@ -1,7 +1,8 @@
 //! Turns to attack. The animals that fight one robot share its tokens ([`super::tokens`]): those that
-//! hold one close to their strike and attack, the others wait on a ring around the robot, circling
-//! on ground they can stand on and feinting, and an animal that attacked gives its turn up and backs
-//! off before it asks again. A feint keeps the turn: the real attack follows it. A turn held for
+//! hold one close in to their strike and attack, curving in from the flank when the robot watches
+//! them, the others wait on a ring around the robot, circling on ground they can stand on and
+//! feinting, and an animal that attacked gives its turn up and backs off, each time for its own
+//! while, before it asks again. A feint keeps the turn: the real attack follows it. A turn held for
 //! [`PATIENCE`] seconds without an attack is given up, so a blocked animal never holds the others
 //! back.
 //!
@@ -15,7 +16,9 @@ use bevy::prelude::*;
 
 use super::brain::ground::Room;
 use super::tokens::grant;
-use super::tune::{BACK, BACK_OFF, CIRCLE, Dial, FEINT, FEINT_HOLD, PATIENCE, RING, SWAP};
+use super::tune::{
+    BACK, BACK_OFF, BACK_SPREAD, CIRCLE, Dial, FEINT, FEINT_HOLD, FLANK, PATIENCE, RING, ROLL, SWAP,
+};
 use crate::fauna::mind::stand::Stand;
 
 /// The attack an animal makes, as the turns see it.
@@ -57,6 +60,8 @@ pub struct Seat {
     pub from: Vec3,
     /// True when it faces the robot.
     pub ahead: bool,
+    /// True when the robot faces it: it then curves in to strike from the flank.
+    pub watched: bool,
     /// The ways around the robot it may keep to.
     pub room: Room,
     /// Share of the wait after its attack it backs off for: less while enraged, more while tired.
@@ -80,6 +85,12 @@ fn circling(wait: f32, seed: f32) -> f32 {
     if laps % 2 == 0 { CIRCLE } else { -CIRCLE }
 }
 
+/// Returns the share of [`BACK_OFF`] an animal with `seed` backs off for after a turn it held `wait`
+/// seconds: from [`BACK_SPREAD`], a new one each turn.
+fn spread(wait: f32, seed: f32) -> f32 {
+    BACK_SPREAD.0 + BACK_SPREAD.1 * (wait * ROLL + seed).fract()
+}
+
 /// Moves the stand of `seat` on `dt` seconds: an animal that attacks holds its turn, and one that held
 /// a turn and attacked, or held it too long, gives it up and backs off. A feint is no attack: the turn
 /// stays for the blow that follows. One that does not fight stands at rest.
@@ -96,7 +107,7 @@ fn settle(seat: &mut Seat, dt: f32) {
         stand.swung |= !swung.feint;
     } else if stand.turn && (stand.swung || stand.wait > PATIENCE) {
         *stand = Stand {
-            rest: BACK_OFF * seat.pace,
+            rest: BACK_OFF * seat.pace * spread(stand.wait, seat.seed),
             ..Stand::default()
         };
     }
@@ -113,7 +124,17 @@ fn bend(from: Vec3, first: Vec3, now: Vec3, most: f32) -> Vec3 {
     from + Quat::from_rotation_y(-by) * (first - from)
 }
 
-/// Sets where the animal of `seat` keeps itself: at its strike with a turn, on its ring circling the
+/// Returns the share of its top speed the animal of `seat`, which holds a turn, circles at as it
+/// closes in: [`FLANK`] its own way round, on ground it can stand on, while the robot watches it and
+/// it does not attack yet, else none.
+fn closing(seat: &Seat) -> f32 {
+    let curve = seat.engaged && seat.watched && seat.attack.is_none();
+    let way = if seat.seed > 0.5 { FLANK } else { -FLANK };
+    seat.room.side(way) * f32::from(u8::from(curve))
+}
+
+/// Sets where the animal of `seat` keeps itself: at its strike with a turn, curving in at [`FLANK`]
+/// when the robot watches it, on its ring circling the
 /// way its ground allows and now and then feinting without, further out while it backs off when it
 /// may; planted while it winds up or strikes in place, and committed to where the robot stood once
 /// late in its wind-up, a bite still bending a little toward the robot.
@@ -126,7 +147,8 @@ fn shape(seat: &mut Seat) {
         .zip(stand.first)
         .map(|(s, first)| bend(seat.from, first, seat.at, s.bend));
     if stand.turn || !seat.engaged {
-        (stand.hold, stand.side) = (0.0, 0.0);
+        let side = closing(seat);
+        (seat.stand.hold, seat.stand.side) = (0.0, side);
         return;
     }
     let back = if stand.rest > 0.0 && seat.room.out {

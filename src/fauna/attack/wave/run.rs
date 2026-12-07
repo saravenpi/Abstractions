@@ -5,7 +5,7 @@ use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
 use super::super::boss_fx::chamber;
-use super::super::tune::{SLAM, WAVE_HIGH, WAVE_LEFT, WAVE_SPEED, WAVE_WIDTH};
+use super::super::tune::{SLAM, WAVE_LEFT, WAVE_WIDTH};
 use super::{Shock, Wave, lay};
 use crate::avatar::blow::Blow;
 use crate::fauna::cave::floor_or;
@@ -22,7 +22,7 @@ pub fn passes(wave: &Wave, was: f32, robot: Vec3, floor: f32) -> bool {
     let out = robot.xz().distance(wave.centre);
     let band = WAVE_WIDTH + BODY_RADIUS;
     let soles = robot.y - 0.5 * BODY_LENGTH - BODY_RADIUS;
-    out >= was - band && out <= wave.radius + band && soles - floor <= WAVE_HIGH
+    out >= was - band && out <= wave.radius + band && soles - floor <= wave.high
 }
 
 /// Returns the share of the shake of a stomp left where the crest of `wave` is now: all of it at the
@@ -61,7 +61,7 @@ fn strike(
     });
 }
 
-/// Runs every wave out at [`WAVE_SPEED`], lays its ring on its ground again (the drawn terrain, or the
+/// Runs every wave out at its speed, lays its ring on its ground again (the drawn terrain, or the
 /// floor of the cave chamber of the animal that stomped), strikes the robot its crest passes, and
 /// takes away a wave that reached its end.
 pub fn spread(
@@ -82,7 +82,7 @@ pub fn spread(
             s.commands.entity(entity).despawn();
             continue;
         }
-        wave.radius = was + WAVE_SPEED * dt;
+        wave.radius = was + wave.speed * dt;
         let (spot, cave) = (wave.spot, chamber(s.beasts.iter(), &wave.spot));
         let slant = spot.slant(solid.terrain(), wave.centre);
         let drawn = |x: f32, z: f32| heights.drawn(&solid, chunks, x, z);

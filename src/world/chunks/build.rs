@@ -16,8 +16,8 @@ use crate::world::blades::tune::PAD_MARGIN;
 use crate::world::canopy::Canopy;
 #[cfg(test)]
 use crate::world::canopy::canopy_on;
-use crate::world::caves::keep_rim;
 use crate::world::caves::plan::portal_in_chunk;
+use crate::world::caves::{keep_rim, keeps_grass};
 use crate::world::globe::ChunkId;
 use crate::world::mesh::{
     Frame, Lod, Relief, cells_of, chunk_heights, chunk_patch, morphing_mesh, node_frame,
@@ -37,7 +37,8 @@ use crate::world::vox::cuts_cell;
 /// Radius in metres around the reserved ground of a planet kept free of plants.
 const RESERVE_CLEARING: f64 = 3.0;
 
-/// Metres past the hole of a cave mouth kept free of plants and rocks: where its boulders stand.
+/// Metres past the hole of a cave mouth kept free of rocks and plants other than grass: where its
+/// boulders stand.
 const CAVE_CLEARING: f32 = 3.0;
 
 /// Everything a worker thread produces for one chunk.
@@ -159,7 +160,8 @@ fn clear(scatter: &mut Scatter, terrain: &Terrain, warp: &Embedding) {
 }
 
 /// Returns the scatter of chunk `coord` over its `heights`, cleared on the reserved ground and left
-/// without the rocks of `taken`, and the embedding that places it.
+/// without the rocks of `taken`, and the embedding that places it. The grass around a cave mouth
+/// thins out toward its lip, see [`keeps_grass`].
 pub(in crate::world) fn planted(
     terrain: &Terrain,
     coord: IVec2,
@@ -172,11 +174,11 @@ pub(in crate::world) fn planted(
     if let Some(portal) = portal_in_chunk(terrain, coord) {
         let centre = crate::world::scatter::chunk_center(coord);
         let clear_r = portal.hole() + CAVE_CLEARING;
-        let out = |p: &Placement| {
-            (centre + Vec2::new(p.pos.x, p.pos.z)).distance(portal.entry_xz) >= clear_r
-        };
-        scatter.props.retain(out);
-        scatter.grass.retain(out);
+        let at = |p: &Placement| centre + Vec2::new(p.pos.x, p.pos.z);
+        scatter
+            .props
+            .retain(|p| at(p).distance(portal.entry_xz) >= clear_r);
+        scatter.grass.retain(|p| keeps_grass(&portal, at(p)));
     }
     spare(&mut scatter.props, key(terrain, coord), taken);
     (scatter, warp)

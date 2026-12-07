@@ -53,8 +53,13 @@ pub const RISE_SECONDS: f32 = 0.9;
 pub const ROLL_SECONDS: f32 = 0.26;
 
 /// Seconds at the start of a dodge before the trunk turns, while the body dips into its tuck,
-/// and at its end after the turn, while it opens to get up.
+/// and at its end after the turn, while it opens to get up: the anticipation of the roll, kept
+/// short since the player asked for it.
 pub const DODGE_TURN: (f32, f32) = (0.09, 0.02);
+
+/// Radius in metres of the tucked body of a dodge rolling over the ground like a wheel: the trunk
+/// turns once per this times a full turn, 3.5 m, of the dash.
+pub const ROLL_RADIUS: f32 = 0.55;
 
 /// Share of the turn of a dodge, at each end, over which the trunk speeds up and slows down; in
 /// between it turns at an even rate of 1.25 times the mean, where a Hermite ease peaked at 1.5

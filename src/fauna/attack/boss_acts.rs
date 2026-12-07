@@ -1,29 +1,27 @@
-//! What a stomp and a spit do. A stomp strikes what its forefeet come down on, then the ground where
-//! they land throws up dust and sends a ring of it out. A spit throws its globs from the mouth, as it
-//! is drawn, at where the robot stands. Each harms only through what the player sees: the feet, the
-//! ring, the globs.
+//! What a stomp does, and where the mouth a spit leaves is. A stomp strikes what its forefeet come
+//! down on, then the ground where they land throws up dust and sends a ring of it out, and the right
+//! forefoot slams again for a second ring. Each harms only through what the player sees: the feet and
+//! the rings. The spit itself is thrown in `super::boss_volley`.
 
 use bevy::math::Vec3Swizzles;
 use bevy::prelude::*;
 
 use super::boss::{BossCtx, Scene};
-use super::boss_arc::{aimed, muzzle_speed};
 use super::boss_dust::{Burst, count, ground_colour, throw, thud};
-use super::boss_fx::{spawn_spit, spit_of};
 use super::boss_mind::BossMind;
 use super::force::{contact, joules, meets};
 use super::kinds::Kind;
+use super::kit::tune::ECHO_PACE;
 use super::limbs::Broken;
 use super::ring::heard;
 use super::touch::{carries, gap, rod};
-use super::tune::{CLOD, FLECKS, GLOB, TREAD, WAVE_REACH};
+use super::tune::{CLOD, FLECKS, TREAD, WAVE_HIGH, WAVE_REACH, WAVE_SPEED};
 use super::wave::{self, Wave};
 use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
 use crate::fauna::motion::Motion;
 use crate::fauna::motion::brace::pawed;
 use crate::life::Species;
-use crate::life::blood::drag;
 use crate::life::body::{Body, PartKind};
 
 /// Returns true when a front leg of `body`, drawn as `motion` poses it now and not `broken`, is
@@ -116,31 +114,32 @@ pub(super) fn thump(
     colour
 }
 
-/// Lands the forefeet of `beast` of `species`: the ground thumps (see [`thump`]) and a ring of its
-/// dust runs out from there, starting `start` of its reach out. A robot the feet already `struck` is
-/// not struck again by the ring.
+/// Lands the forefeet of `beast` of `species` under `gravity`: the ground thumps (see [`thump`]) and a
+/// ring of its dust runs out from there, starting `start` of its reach out, running at `speed` metres
+/// per second, its crest `high` metres over the ground. A robot the feet already `struck` is not struck
+/// again by the ring.
 pub(super) fn land(
     ctx: &mut BossCtx,
-    beast: &Beast,
-    species: &Species,
-    (gravity, struck, start): (f32, bool, f32),
+    (beast, species): (&Beast, &Species),
+    (gravity, struck): (f32, bool),
+    (start, speed, high): (f32, f32, f32),
 ) {
     let feet = forefeet(&beast.motion, &species.body);
     let colour = thump(ctx, (beast, species), (feet, gravity));
     let reach = WAVE_REACH * species.body.length;
     let ring = Wave {
-        spot: beast.spot,
-        centre: feet.xz(),
-        radius: start * reach,
-        reach,
-        struck,
+        speed,
+        high,
+        ..Wave::low(beast.spot, feet.xz(), (start * reach, reach), struck)
     };
     let assets = (&mut *ctx.meshes, &mut *ctx.materials);
     wave::spawn(&mut ctx.commands, assets, ring, colour);
 }
 
 /// Runs one frame of a [`super::boss_mind::BossSpecial::Stomp`]: while the forefeet come down they
-/// strike the robot they touch, once, and when they land the ground answers, once.
+/// strike the robot they touch, once; when they land the ground answers with a ring; and
+/// [`super::boss_special::Beat::echo`] seconds later the right forefoot slams again, its ring slower,
+/// so a robot that jumped the first lands into the second.
 pub(super) fn step_stomp(
     ctx: &mut BossCtx,
     (beast, mind): (&Beast, &mut BossMind),
@@ -148,39 +147,30 @@ pub(super) fn step_stomp(
     scene: &Scene,
 ) {
     let (t, beat) = (mind.timer, mind.beat);
+    let down = beat.wind + beat.strike - beat.echo;
     let under = || {
         let broken = beast.wits.broken;
         treads(&beast.motion, &species.body, broken, scene.robot_local)
     };
-    if beat.striking(t) && !mind.landed && under() {
+    if t >= beat.wind && t < down && !mind.landed && under() {
         mind.landed = true;
         let blow = tread(ctx, beast, species, scene);
         ctx.sounds.write(heard(Kind::Trample, species, &blow));
         ctx.blows.write(blow);
     }
-    if t >= beat.wind + beat.strike && !mind.sent {
+    let made = (beast, species);
+    if t >= down && !mind.sent {
         mind.sent = true;
-        land(ctx, beast, species, (scene.gravity, mind.landed, 0.0));
+        land(
+            ctx,
+            made,
+            (scene.gravity, mind.landed),
+            (0.0, WAVE_SPEED, WAVE_HIGH),
+        );
     }
-}
-
-/// Throws the globs of a [`super::boss_mind::BossSpecial::Spit`] from the mouth of `beast` at the
-/// robot of `scene`, at the speed its size gives a spit and aimed through the air of the planet, in
-/// the colour of its own spit.
-pub(super) fn fire_spit(
-    ctx: &mut BossCtx,
-    (beast, mind): (&Beast, &mut BossMind),
-    species: &Species,
-    scene: &Scene,
-) {
-    mind.sent = true;
-    let length = species.body.length;
-    let radius = (GLOB.0 * length).clamp(GLOB.1, GLOB.2);
-    let thick = ctx.air.as_deref().map_or(1.0, |air| air.0);
-    let air = (scene.gravity, drag(radius, thick));
-    let from = muzzle(&beast.motion, &species.body);
-    let vel = aimed(from, scene.foe.1, air, muzzle_speed(length, scene.gravity));
-    let load = (mind.globs(), radius, scene.gravity, spit_of(species));
-    let assets = (&mut *ctx.meshes, &mut *ctx.materials);
-    spawn_spit(&mut ctx.commands, assets, (beast.spot, from, vel), load);
+    let second = beat.wind + beat.strike;
+    if beat.echo > 0.0 && t >= second && t - scene.dt < second {
+        let slower = ECHO_PACE * WAVE_SPEED;
+        land(ctx, made, (scene.gravity, false), (0.0, slower, WAVE_HIGH));
+    }
 }

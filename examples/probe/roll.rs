@@ -1,5 +1,6 @@
 //! The dodge roll on the dodge key, shot frame by frame from beside the robot: forward, to the
-//! side and back with no key held, so its tuck, its turn and its rise can be judged.
+//! side and from a stand with no key held, which dashes ahead, so its tuck, its turn, the distance
+//! it covers and its rise can be judged.
 
 use abstractions::avatar::{Anim, AvatarPose, Mode};
 
@@ -14,15 +15,15 @@ const TURN: u32 = 90;
 /// Frame of a turn at which the dodge key goes down.
 const PRESS: u32 = 45;
 
-/// Frames shot from the press on, one shot a frame.
-const SHOTS: u32 = 30;
+/// Frames shot from the press on, one shot a frame: the dash and the start of the rise.
+const SHOTS: u32 = 40;
 
 /// The dodges: the name, the key that turns the robot side on to the camera before the press, and
 /// the key held through the press, which says where the dash goes.
 const DODGES: [(&str, Pick, Option<Pick>); 3] = [
     ("forward", right, Some(right)),
     ("side", forward, Some(right)),
-    ("back", right, None),
+    ("still", right, None),
 ];
 
 /// Picks a key from the settings.
@@ -71,11 +72,11 @@ fn tell(world: &mut World, name: &str) {
     for (pose, anim) in bodies.iter(world) {
         let roll = anim.weights.eased()[Mode::Roll as usize];
         let facts = format!(
-            "{name} mode {:?} roll {roll:.2} turn {:.2} rolling {:.2} dodged {} on {:?} v {:.1?} yaw {:.2}",
+            "{name} mode {:?} roll {roll:.2} turn {:.2} rolling {:.2} quick {} on {:?} v {:.1?} yaw {:.2}",
             pose.mode,
             anim.clock.turn,
             anim.clock.rolling,
-            anim.clock.dodged,
+            anim.clock.quick,
             (motion.grounded, motion.feet.sliding),
             motion.velocity,
             motion.yaw,
@@ -87,8 +88,9 @@ fn tell(world: &mut World, name: &str) {
 /// Three dodges at the wake point of the base in third person, the camera fixed while the robot
 /// turns side on: shots `roll-<way>-<frame>`, one a frame from the press of the dodge key. Look
 /// for a dip before the roll, the arms and legs folded in, the body turning low about its own
-/// middle with the head never through the ground, the turn along the dash, and the robot coming up
-/// into its stance with no pop at the start or the end.
+/// middle with no part through the ground, one turn over the 4.5 m of the dash with the feet not
+/// skating, the "still" dodge going ahead and not back, and the robot coming up into its stance
+/// with no pop at the start or the end.
 pub fn roll(world: &mut World, _: &mut Notes, frame: u32) -> Act {
     let Some(base) = world.get_resource::<Base>().copied() else {
         return Act::Fail("no home base".into());

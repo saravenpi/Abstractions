@@ -9,11 +9,10 @@ use super::{React, Reaction, reaction};
 use crate::combat::Weight;
 
 /// Every reaction.
-const ALL: [Reaction; 5] = [
+const ALL: [Reaction; 4] = [
     Reaction::Flinch,
     Reaction::Stagger,
     Reaction::Knockdown,
-    Reaction::Dash,
     Reaction::Parry,
 ];
 
@@ -65,12 +64,12 @@ fn a_blow_bends_away_from_it() {
     assert!(side.apply(Pose::default(), false).core(Core::Twist) > 0.0);
 }
 
-/// A dash is not broken by a flinch but by a stagger; anything takes the place of a reaction that
+/// A parry is not broken by a flinch but by a stagger; anything takes the place of a reaction that
 /// is letting go.
 #[test]
 fn a_stronger_reaction_takes_over() {
-    let dash = at(Reaction::Dash, 0.05);
-    assert!(!dash.yields(Reaction::Flinch) && dash.yields(Reaction::Stagger));
+    let parry = at(Reaction::Parry, 0.02);
+    assert!(!parry.yields(Reaction::Flinch) && parry.yields(Reaction::Stagger));
     assert!(at(Reaction::Knockdown, 1.0).yields(Reaction::Parry));
     assert!(!at(Reaction::Knockdown, 0.2).yields(Reaction::Stagger));
 }
@@ -111,7 +110,7 @@ fn a_second_blow_blends_on() {
     for (first, next) in [
         (Reaction::Flinch, Reaction::Flinch),
         (Reaction::Flinch, Reaction::Stagger),
-        (Reaction::Dash, Reaction::Knockdown),
+        (Reaction::Parry, Reaction::Knockdown),
     ] {
         let mut last = at(first, 0.06).apply(pose, false);
         let mut react = at(first, 0.06).then(next, Vec2::new(0.6, -0.8), false);

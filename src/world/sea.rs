@@ -39,6 +39,8 @@ mod tests_shelf;
 mod tests_sort;
 #[cfg(test)]
 mod tests_swell;
+#[cfg(test)]
+mod tests_wet;
 
 pub use self::absorb::under as under_water;
 pub use self::ember::ember as sea_glow;

@@ -1,22 +1,28 @@
-//! Where the largest animal is in its combos, the way it has seen the robot move, which it aims the
-//! later steps of a combo along, and its mind: its rage, whether its last blow held, and what the
-//! level of the "Combat" setting asks of it.
+//! Where the largest animal is in its combos, the steps it made last, where the robot is around its
+//! body, the way it has seen the robot move, which it aims the later steps of a combo along, and its
+//! mind: its rage, whether its last blow held, and what the level of the "Combat" setting asks of it.
 
 use bevy::math::Vec3;
 
 use super::brain::rage::Rage;
-use super::combo::{COMBOS, Step};
+use super::brain::tune::RECENT;
+use super::brain::zone::Zone;
+use super::combo::Step;
 use super::tune::{DIALS, DRIFT, Dial, RUN_MOST};
 
 /// Where the largest animal is in its combos, and the way it has seen the robot move.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Plan {
-    /// The combo it is in, while a step of it is still to come.
-    pub combo: Option<u8>,
-    /// The step of that combo that comes next.
-    pub step: u8,
-    /// The last combo it made, which it does not make again next when another fits.
-    pub last: Option<u8>,
+    /// Steps of the combo under way still to come; none between two combos.
+    pub chain: u8,
+    /// Seconds each later step of the combo waits after the one before.
+    pub gap: f32,
+    /// Its last steps, the latest first: it never makes one a third time running.
+    pub recent: [Option<Step>; RECENT],
+    /// Where the robot is around its body.
+    pub zone: Zone,
+    /// True while no step it has reaches the robot: it moves its body to bring one to bear.
+    pub stuck: bool,
     /// Seconds the next step has waited for the robot to come within its reach.
     pub wait: f32,
     /// Where the robot stood at the last frame, in the frame of the animal.
@@ -34,9 +40,11 @@ pub struct Plan {
 impl Default for Plan {
     fn default() -> Self {
         Self {
-            combo: None,
-            step: 0,
-            last: None,
+            chain: 0,
+            gap: 0.0,
+            recent: [None; RECENT],
+            zone: Zone::Front,
+            stuck: false,
             wait: 0.0,
             seen: None,
             drift: Vec3::ZERO,
@@ -48,29 +56,36 @@ impl Default for Plan {
 }
 
 impl Plan {
-    /// Returns the step that comes next, and the seconds it waits after the one before.
-    pub fn next(&self) -> Option<(Step, f32)> {
-        let combo = COMBOS.get(usize::from(self.combo?))?;
-        combo.steps.get(usize::from(self.step)).copied().flatten()
+    /// Returns the seconds the next step of the combo waits after the one before, while one is to
+    /// come.
+    pub fn next(&self) -> Option<f32> {
+        (self.chain > 0).then_some(self.gap)
     }
 
-    /// Starts the combo of number `combo` at its first step.
-    pub fn start(&mut self, combo: u8) {
-        (self.combo, self.step, self.wait) = (Some(combo), 0, 0.0);
+    /// Returns true while a combo is under way.
+    pub fn going(&self) -> bool {
+        self.chain > 0
     }
 
-    /// Goes on to the step after the one that just started, and ends the combo after its last.
+    /// Starts a combo of `steps` steps, each after the first `gap` seconds after the one before.
+    pub fn start(&mut self, steps: u8, gap: f32) {
+        (self.chain, self.gap, self.wait) = (steps, gap, 0.0);
+    }
+
+    /// Goes on past the step that just started, or was dropped, and ends the combo after its last.
     pub fn advance(&mut self) {
-        (self.step, self.wait) = (self.step + 1, 0.0);
-        if self.next().is_none() {
-            self.end();
-        }
+        (self.chain, self.wait) = (self.chain.saturating_sub(1), 0.0);
     }
 
     /// Ends the combo it is in.
     pub fn end(&mut self) {
-        self.last = self.combo.or(self.last);
-        (self.combo, self.step, self.wait) = (None, 0, 0.0);
+        (self.chain, self.wait) = (0, 0.0);
+    }
+
+    /// Remembers that it made `step`.
+    pub fn used(&mut self, step: Step) {
+        self.recent.rotate_right(1);
+        self.recent[0] = Some(step);
     }
 
     /// Keeps the way the robot at `at` in the frame of the animal moves, over a frame of `dt` seconds,

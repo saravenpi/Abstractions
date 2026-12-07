@@ -7,14 +7,12 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::Dead;
-use super::boss_acts::{fire_spit, step_stomp};
-use super::boss_charge::{slow, step_charge};
+use super::boss_charge::slow;
 use super::boss_foe::{Foes, growl};
 pub use super::boss_mind::{BossMind, BossSpecial};
-use super::boss_plan::{next, said, stand};
-use super::boss_pounce::step_pounce;
-use super::boss_quake::step_quake;
-use super::boss_roar::step_roar;
+use super::boss_moves::act;
+use super::boss_plan::{next, said};
+use super::boss_stand::stand;
 use super::brace::dip;
 use super::fight::Rhythm;
 use super::fight::moves::fits::blocked;
@@ -177,26 +175,6 @@ fn drive(
     stand((beast, species.body.length), mind, attacking, scene);
 }
 
-/// Runs the part of `special` of `beast` of `species` that this frame of `scene` holds: the feet of a
-/// stomp and a quake, the run of a charge while it is `running`, the globs of a spit once `thrown`,
-/// the blast of a roar and the leap of a pounce.
-fn act(
-    ctx: &mut BossCtx,
-    (beast, mind): (&mut Beast, &mut BossMind),
-    (species, scene): (&Species, &Scene),
-    (special, running, thrown): (BossSpecial, bool, bool),
-) {
-    match special {
-        BossSpecial::Stomp => step_stomp(ctx, (&*beast, mind), species, scene),
-        BossSpecial::Charge if running => step_charge(ctx, (beast, mind), species, scene),
-        BossSpecial::Spit if thrown => fire_spit(ctx, (&*beast, mind), species, scene),
-        BossSpecial::Roar => step_roar(ctx, (&*beast, mind), species, scene),
-        BossSpecial::Quake => step_quake(ctx, (&*beast, mind), species, scene),
-        BossSpecial::Pounce => step_pounce(ctx, (beast, mind), species, scene),
-        _ => {}
-    }
-}
-
 /// Moves the attack of the animal `entity` on a frame and tells each of its phases. Outside the run
 /// of a charge or the leap of a pounce, and once a run meets a cliff or a solid thing (see
 /// [`blocked`]), its feet bring it to a stop and keep it there. The attack ends when its rest is
@@ -223,11 +201,7 @@ fn step_special(
     let thrown = t >= beat.wind + beat.strike && !mind.sent;
     let flags = (special, running, thrown);
     act(ctx, (beast, mind), (species, scene), flags);
-    let rest = if mind.plan.combo.is_some() {
-        CUT_REST
-    } else {
-        1.0
-    };
+    let rest = if mind.plan.going() { CUT_REST } else { 1.0 };
     if t >= beat.wind + beat.strike + rest * beat.rest {
         mind.finish(ctx.rhythm.grit());
     }

@@ -1,5 +1,6 @@
 //! The plant vocabulary and the meshes of the solid props: trees, cacti, rocks, corals and sea life. Each kind
-//! of stone has its own builder, so a rock shows the stone it is made of.
+//! of stone has its own builder, so a rock shows the stone it is made of, and every mineral node of a cave
+//! grows the crystals of the habit of its mineral, see [`cluster`].
 
 mod collider;
 pub(in crate::world) mod cover;
@@ -17,6 +18,8 @@ mod stones;
 mod tests;
 #[cfg(test)]
 mod tests_catalogue;
+#[cfg(test)]
+mod tests_cluster;
 #[cfg(test)]
 mod tests_rigid;
 #[cfg(test)]
@@ -41,6 +44,7 @@ pub(in crate::world) use feet::foot;
 pub use merge::merge_props;
 pub use plant::Plant;
 pub use rigid::merge_parts_on;
+pub(in crate::world) use stones::cluster::cluster;
 #[cfg(test)]
 pub(in crate::world) use tests_catalogue::feet;
 

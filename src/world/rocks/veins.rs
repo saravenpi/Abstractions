@@ -52,8 +52,8 @@ impl Mineral {
             .map_or(0.0, |&(_, weight)| weight)
     }
 
-    /// Returns where a surface stone crops out, in the words of [`Mineral::lies_on`], or nothing for
-    /// an ore found only underground.
+    /// Returns where a surface stone crops out, in the words of [`Mineral::lies_on`], or which
+    /// asteroids hold a mineral of space, or nothing for an ore found only underground.
     fn outcrop(self) -> Option<&'static str> {
         match self {
             Mineral::Basalt => Some("Break it on any solid world."),
@@ -68,6 +68,8 @@ impl Mineral {
             Mineral::Malachite => Some("Break it on desert worlds and dry island worlds."),
             Mineral::Brimstone => Some("Break it on lava worlds and hot worlds."),
             Mineral::Siderite => Some("Break it on barren, ice or thin-air worlds."),
+            Mineral::Clay | Mineral::Kerogen => Some("Mine it from carbon-rich asteroids."),
+            Mineral::Troilite => Some("Mine it from stony and metal asteroids."),
             _ => None,
         }
     }

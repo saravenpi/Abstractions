@@ -61,6 +61,15 @@ pub enum Mineral {
     Moissanite,
     /// Pale gold hexagonal impact diamond, Mohs 10: the rarest stone, dug deepest.
     Lonsdaleite,
+    /// Hydrated clay, serpentine and saponite with water locked in its layers: most of a
+    /// carbon-rich asteroid, soft and dark green-black.
+    Clay,
+    /// Kerogen, the black insoluble organic matter of carbon-rich asteroids: light, soft, a few
+    /// percent of their mass.
+    Kerogen,
+    /// Troilite, the iron sulfide FeS of stony and metal asteroids, bronze and heavy, softer than
+    /// pyrite.
+    Troilite,
 }
 
 impl Mineral {
@@ -78,8 +87,12 @@ impl Mineral {
         Mineral::Siderite,
     ];
 
-    /// Every mineral, surface rocks first then underground and apex ores, in a stable order.
-    pub const ALL: [Mineral; 24] = [
+    /// The minerals found only in asteroids, on no world's ground.
+    pub const SPACE: [Mineral; 3] = [Mineral::Clay, Mineral::Kerogen, Mineral::Troilite];
+
+    /// Every mineral, surface rocks first, then underground and apex ores, then those of asteroids,
+    /// in a stable order: the order of the enum, which the net and saves write as a number.
+    pub const ALL: [Mineral; 27] = [
         Mineral::Basalt,
         Mineral::Obsidian,
         Mineral::Flint,
@@ -104,7 +117,15 @@ impl Mineral {
         Mineral::Osmium,
         Mineral::Moissanite,
         Mineral::Lonsdaleite,
+        Mineral::Clay,
+        Mineral::Kerogen,
+        Mineral::Troilite,
     ];
+
+    /// Returns true for a mineral found only in asteroids, see [`Mineral::SPACE`].
+    pub fn from_space(self) -> bool {
+        Mineral::SPACE.contains(&self)
+    }
 
     /// Returns true when the planet of `record` has this stone exposed on its surface.
     pub fn lies_on(self, record: &PlanetRecord) -> bool {

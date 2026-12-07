@@ -95,7 +95,7 @@ fn held_gun_tag_codec_round_trips() {
     let p_bytes = pack_gun(&pistol);
     let r_bytes = pack_gun(&rifle);
     assert_eq!(p_bytes, vec![GUN_TAG, 0, 0]);
-    assert_eq!(r_bytes, vec![GUN_TAG, 1, (Mineral::ALL.len() - 1) as u8]);
+    assert_eq!(r_bytes, vec![GUN_TAG, 1, Mineral::Lonsdaleite as u8]);
     assert_eq!(
         unpack_gun(&p_bytes),
         Some(RemoteGun {

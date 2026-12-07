@@ -3,8 +3,10 @@
 //! Everything here is 64-bit and free of game systems. Distances are metres, times are seconds.
 
 mod air;
+pub mod belts;
 mod class;
 mod climate;
+pub mod comets;
 mod daystar;
 mod density;
 mod dust;
@@ -16,6 +18,7 @@ pub mod hash;
 mod hill;
 mod home;
 mod ids;
+mod kepler;
 mod look;
 mod moon;
 mod names;
@@ -53,6 +56,8 @@ mod giant_tests;
 #[cfg(test)]
 mod home_tests;
 #[cfg(test)]
+mod kepler_tests;
+#[cfg(test)]
 mod moon_tests;
 #[cfg(test)]
 mod range_moon_tests;
@@ -74,7 +79,9 @@ mod tests;
 mod volatiles_tests;
 
 pub use air::{GAS_CONSTANT, Gas, Mix, NO_AIR, Part, TOP_SCALES, dense, heights, humidity};
+pub use belts::{Asteroid, AsteroidId, AsteroidKind, Belt, Probe, Structure, Sweep};
 pub use class::{MOLTEN, VOLCANIC};
+pub use comets::Comet;
 pub use daystar::{Daystar, solar_day, sun, turn};
 pub use density::Parts;
 pub use earthlike::{BREATH, HOME_RULE, PRESSURE, PULL, REACH, TEMPERATE};
@@ -84,6 +91,7 @@ pub use glow::Glow;
 pub use hill::{CAPTURED_RADIUS, IMPACT_RADIUS, REGULAR_RADIUS};
 pub use home::{COMFORT, LIT, MILD, SHORES, landable};
 pub use ids::{BodyId, GalaxyId, StarId};
+pub use kepler::Kepler;
 pub use look::Look;
 pub use planet::{PLANET_RADIUS, ROCK, gravity, orbit_seconds};
 pub use record::{PlanetClass, PlanetRecord, Water, Zone};

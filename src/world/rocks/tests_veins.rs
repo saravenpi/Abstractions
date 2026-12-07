@@ -124,8 +124,8 @@ fn check_seam(mineral: Mineral, hint: &str, (start, on): (f32, &[PlanetClass])) 
 }
 
 /// The hint of a seam names its depth and its worlds; a stone found only where it crops out is told
-/// to be broken there, and crops out on some world; no hint speaks of a temperate world, which no
-/// rule knows.
+/// to be broken there, and crops out on some world; a mineral of space is told to be mined from
+/// asteroids and lies on no world; no hint speaks of a temperate world, which no rule knows.
 #[test]
 fn every_hint_matches_the_rules_that_place_the_mineral() {
     for mineral in Mineral::ALL {
@@ -134,6 +134,14 @@ fn every_hint_matches_the_rules_that_place_the_mineral() {
             !hint.is_empty() && !hint.contains("temperate"),
             "{mineral:?}: {hint}"
         );
+        if mineral.from_space() {
+            assert!(
+                hint.starts_with("Mine it from ") && hint.ends_with(" asteroids."),
+                "{hint}"
+            );
+            assert!(mineral.seam().is_none() && !worlds().iter().any(|w| mineral.lies_on(w)));
+            continue;
+        }
         match mineral.seam() {
             Some(seam) => check_seam(mineral, &hint, seam),
             None => {
@@ -150,12 +158,13 @@ fn every_hint_matches_the_rules_that_place_the_mineral() {
     }
 }
 
-/// Every mineral can turn up in a vein, the deep crystals rarer than common rock. Copper, the first
-/// rung of the pickaxe ladder, is as common as basalt and no more.
+/// Every mineral of the ground can turn up in a vein, the deep crystals rarer than common rock, and
+/// no mineral of space does. Copper, the first rung of the pickaxe ladder, is as common as basalt
+/// and no more.
 #[test]
 fn every_vein_can_turn_up_and_the_deepest_are_rarest() {
     for mineral in Mineral::ALL {
-        assert!(mineral.rarity() > 0.0, "{mineral:?}");
+        assert_eq!(mineral.rarity() > 0.0, !mineral.from_space(), "{mineral:?}");
     }
     assert!(Mineral::Lonsdaleite.rarity() < Mineral::Corundum.rarity());
     assert!(Mineral::Corundum.rarity() < Mineral::Copper.rarity());

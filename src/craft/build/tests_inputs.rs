@@ -78,7 +78,8 @@ fn every_choice_of_mineral_shapes_the_item() {
 }
 
 /// Every mineral of the ground goes into a recipe, a weapon head, a cell or the core of a special
-/// round. Ice goes into nothing but the slug of a mineral bullet, which takes any stone.
+/// round. Ice goes into nothing but the slug of a mineral bullet, which takes any stone. The
+/// minerals of asteroids wait for the recipes of the ship's hold and are left out.
 #[test]
 fn every_mineral_has_a_use() {
     let recipes = catalog()
@@ -90,7 +91,7 @@ fn every_mineral_has_a_use() {
         .chain([Mineral::Ice])
         .chain(LOADS.into_iter().filter_map(|load| load.core()))
         .collect();
-    for mineral in Mineral::ALL {
+    for mineral in Mineral::ALL.into_iter().filter(|m| !m.from_space()) {
         assert!(used.contains(&mineral), "{mineral:?} has no use");
     }
 }

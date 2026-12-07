@@ -7,9 +7,10 @@ use std::f32::consts::TAU;
 use avian3d::prelude::*;
 use bevy::prelude::*;
 
-use super::cap::cluster_mesh;
 use super::feet::hexagon;
-use super::tune::{BEND, DOME, DROOP, KIN, STEM, TILT, TINT};
+use super::profile::Profile;
+use super::stem::cluster_mesh;
+use super::tune::{BEND, DROOP, KIN, RIPE, STEM, TILT, TINT};
 use crate::universe::hash::{Rng, child};
 
 /// One fungus, in the frame of its cave.
@@ -27,6 +28,10 @@ pub struct Shroom {
     pub cap: f32,
     /// The factor on the colour of its kind, near 1.
     pub tint: f32,
+    /// How far it has grown, from 0 a closed button to 1 an old flat cap.
+    pub age: f32,
+    /// The seed of the wobble of its rim and the tear of its ring.
+    pub seed: u64,
 }
 
 /// Returns the seed of a fungus whose foot is at `base`.
@@ -36,9 +41,9 @@ fn seed_of(base: Vec3) -> u64 {
 }
 
 impl Shroom {
-    /// Returns the fungus at `base` with a stem `height` metres tall under a cap `cap` metres wide, its
-    /// lean, bow and tint drawn from `seed`.
-    pub fn of(base: Vec3, (height, cap): (f32, f32), seed: u64) -> Self {
+    /// Returns the fungus at `base` with a stem `height` metres tall under a cap `cap` metres wide, of
+    /// `age`, its lean, bow, tint and wobble drawn from `seed`.
+    pub fn of(base: Vec3, (height, cap): (f32, f32), (age, seed): (f32, u64)) -> Self {
         let mut rng = Rng::new(seed);
         let lean = Vec2::from_angle(rng.unit() as f32 * TAU);
         let side = Vec3::new(lean.x, 0.0, lean.y);
@@ -53,6 +58,8 @@ impl Shroom {
             axis,
             cap,
             tint: 1.0 + TINT * (2.0 * rng.unit() as f32 - 1.0),
+            age,
+            seed,
         }
     }
 
@@ -78,7 +85,7 @@ impl Shroom {
         let turn = Quat::from_rotation_arc(Vec3::Y, self.axis);
         let rim = hexagon(Vec3::ZERO, self.cap)
             .map(|p| self.top + turn * (p - Vec3::Y * (self.cap * DROOP)));
-        let crown = self.top + self.axis * (self.cap * DOME);
+        let crown = self.top + self.axis * (self.cap * Profile::of(self.age).dome);
         let cap = rim.into_iter().chain([crown, self.gills()]).collect();
         [stem, cap]
     }
@@ -87,11 +94,14 @@ impl Shroom {
 /// Returns the giant fungus at `base` of `size`, a stem height and a cap radius in metres, its shape drawn
 /// from the place of its foot.
 pub fn giant(base: Vec3, size: (f32, f32)) -> Shroom {
-    Shroom::of(base, size, seed_of(base))
+    let seed = seed_of(base);
+    let age = RIPE.0 + (RIPE.1 - RIPE.0) * Rng::new(child(seed, 0)).unit() as f32;
+    Shroom::of(base, size, (age, seed))
 }
 
 /// Returns the giant fungus at `base` of `size` and the small fungi at its foot, the giant first: a
-/// cluster drawn from the place of its foot.
+/// cluster drawn from the place of its foot, its small ones of every age from a closed button on, a
+/// young one shorter for its cap.
 pub fn cluster(base: Vec3, size: (f32, f32)) -> Vec<Shroom> {
     let seed = seed_of(base);
     let first = giant(base, size);
@@ -100,11 +110,12 @@ pub fn cluster(base: Vec3, size: (f32, f32)) -> Vec<Shroom> {
     let kin = rng.below(most + 1);
     let small = (0..kin).map(|k| {
         let share = least + (largest - least) * rng.unit() as f32;
-        let (height, cap) = (size.0 * share, size.1 * share);
+        let age = rng.unit() as f32;
+        let (height, cap) = (size.0 * share * (0.55 + 0.45 * age), size.1 * share);
         let way = Vec2::from_angle(TAU * (k as f32 + rng.unit() as f32) / kin as f32);
         let out = size.1 * STEM.0 + cap * STEM.0 + size.1 * (0.4 + 0.5 * rng.unit() as f32);
         let foot = base + Vec3::new(way.x * out, -height * 0.08, way.y * out);
-        Shroom::of(foot, (height, cap), child(seed, 2 + u64::from(k)))
+        Shroom::of(foot, (height, cap), (age, child(seed, 2 + u64::from(k))))
     });
     std::iter::once(first).chain(small).collect()
 }

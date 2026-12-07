@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::Base;
 use super::glow::Glow;
+use super::hull::HullMaterial;
 use super::spawn::{Home, Inside, Lamp};
 use super::tests::{homeworld, planet};
 use crate::space::{Anchor, Frame};
@@ -41,6 +42,7 @@ pub(super) fn world() -> App {
     app.add_plugins(MinimalPlugins)
         .init_resource::<Assets<Mesh>>()
         .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<Assets<HullMaterial>>()
         .insert_resource(planet(&universe, universe.home()))
         .insert_resource(universe);
     super::systems(&mut app);

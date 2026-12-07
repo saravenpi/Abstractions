@@ -10,7 +10,10 @@ use crate::home::paint::{BEVEL, DARK, FLOOR, HULL, TRIM};
 use crate::home::tune::SINK;
 
 /// Distance in metres the roof reaches past the walls.
-const EAVES: f32 = 0.2;
+pub const EAVES: f32 = 0.2;
+
+/// Distance in metres the foundation stands back under the edge of the floor.
+const SET_BACK: f32 = 0.12;
 
 /// Sill and head of a window above the floor, in metres.
 const WINDOW: (f32, f32) = (1.0, 2.0);
@@ -40,9 +43,10 @@ fn slabs(draft: &mut Draft) {
     );
 }
 
-/// Adds the foundation: four walls from under the floor down into the lowest ground under the habitat.
+/// Adds the foundation: four walls from under the floor down into the lowest ground under the habitat, set
+/// back by [`SET_BACK`] under the edge of the floor so the module reads as raised on its jacks.
 fn foundation(draft: &mut Draft) {
-    let (x, z, t) = (SIZE.x * 0.5, SIZE.z * 0.5, THICK.0);
+    let (x, z, t) = (SIZE.x * 0.5 - SET_BACK, SIZE.z * 0.5 - SET_BACK, THICK.0);
     let (low, top) = (draft.lowest(&FEET) - SINK, -THICK.2);
     let sides = [
         (Vec3::new(-x, low, z - t), Vec3::new(x, top, z)),

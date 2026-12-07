@@ -75,15 +75,29 @@ pub const WINDED_PACE: f32 = 0.6;
 /// meets it, unitless: the front 150 degrees.
 pub const GUARD_FRONT: f32 = 0.26;
 
-/// Seconds a dodge lasts, from the push to the feet set again.
-pub const DODGE_TIME: f32 = 0.5;
+/// Seconds the dash of a dodge drives the body, from the push to the hand-over to the walk. The
+/// pose rises after it, so the player moves again before the body is fully up, as a game returns
+/// control before the follow-through ends
+/// (https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games).
+pub const DODGE_TIME: f32 = 0.6;
 
-/// Seconds into a dodge during which no blow touches the robot, start and end: 9 frames at 30
-/// frames per second, against 13 for a roll of Elden Ring.
-pub const DODGE_IFRAMES: [f32; 2] = [0.0, 0.3];
+/// Metres the dash of a dodge covers on flat ground: two and a half times the height of the robot,
+/// far enough to leave the reach of a swing.
+pub const DODGE_REACH: f32 = 4.5;
 
-/// Speed a dodge pushes the robot at, in metres per second.
-pub const DODGE_SPEED: f32 = 7.0;
+/// Speed the dash of a dodge hands over at, in metres per second: under the walk of 5 m/s, so a
+/// held key runs on from it and none brakes to a stop in a fifth of a metre.
+pub const DODGE_EXIT: f32 = 3.0;
+
+/// Seconds into a dodge during which no blow touches the robot, start and end: 12 frames at 30
+/// frames per second, against 13 to 14 for a roll of Elden Ring at light and medium load
+/// (https://eldenring.wiki.gg/wiki/Invincibility_Frames).
+pub const DODGE_IFRAMES: [f32; 2] = [0.0, 0.4];
+
+/// Seconds after the dash before another dodge may start: 8 frames at 30 frames per second, the
+/// recovery of a light roll of Elden Ring (https://eldenring.wiki.gg/wiki/Equip_Load). With the
+/// stamina each dodge costs, it keeps a dodge from being spammed.
+pub const DODGE_RECOVERY: f32 = 0.27;
 
 /// Share of its full health a poisoned animal loses each second, unitless: 14 seconds of poison
 /// take 21 percent. Monster Hunter World poison takes 80 to 130 points over 18 to 25 seconds from

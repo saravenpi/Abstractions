@@ -6,7 +6,7 @@ use avian3d::prelude::*;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::{Anchor, Frame, Location, Placed, Travel};
+use super::{Anchor, Frame, Location, Placed, on_foot};
 
 /// Seconds over which the motion of a hull is smoothed before its acceleration is read. The
 /// poses of a remote hull come from records sent thirty times a second, so the speed between
@@ -18,7 +18,8 @@ pub const SMOOTH: f64 = 0.2;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DeckSet;
 
-/// How a hull with a [`Placed`] pose moves, in the axes of the anchor frame. A body that stands
+/// How a hull moves, in the axes of the anchor frame, read from the poses it is given: a ship
+/// from its [`Placed`] pose, the body of a giant from the pose of its part. A body that stands
 /// on it is carried by this motion.
 #[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
 pub struct Deck {
@@ -52,9 +53,15 @@ impl Deck {
         self.accel + self.spin.cross(self.spin.cross(arm))
     }
 
+    /// Returns the pose the hull was last given, in the anchor frame: where a body that stands
+    /// on it is carried to. None before the first pose.
+    pub fn pose(&self) -> Option<Placed> {
+        self.last.map(|(_, pose, _)| pose)
+    }
+
     /// Takes the pose `pose` the hull has in `frame`, `dt` seconds after the last one. A hull
     /// seen for the first time, or in another frame than before, is at rest: a change of frame
-    /// is not a motion.
+    /// is not a motion. A pose given no time after the last one moves the hull and reads no motion.
     pub fn advance(&mut self, frame: Frame, pose: Placed, dt: f64) {
         let Some((_, was, moved)) = self.last.filter(|(seen, ..)| *seen == frame) else {
             *self = Self {
@@ -64,6 +71,7 @@ impl Deck {
             return;
         };
         if dt <= 0.0 {
+            self.last = Some((frame, pose, moved));
             return;
         }
         let turn = pose.rot * was.rot.inverse();
@@ -105,17 +113,29 @@ pub(crate) fn track(
     )>,
 ) {
     let dt = time.delta_secs_f64();
-    let afoot = location.is_some_and(|location| location.travel == Travel::OnFoot);
+    let afoot = on_foot(location);
     for (placed, mut deck, position, rotation) in &mut decks {
         deck.advance(anchor.frame, *placed, dt);
-        let at = anchor.to_render(placed.pos);
-        let turn = anchor.rotation_to_render(placed.rot);
-        if let Some(mut position) = position.filter(|position| afoot && position.0 != at) {
-            position.0 = at;
+        if afoot {
+            seat(&anchor, *placed, (position, rotation));
         }
-        if let Some(mut rotation) = rotation.filter(|rotation| afoot && rotation.0 != turn) {
-            rotation.0 = turn;
-        }
+    }
+}
+
+/// Moves the collider of a hull to its pose `placed` in the anchor frame of `anchor` at once,
+/// where the physics would only move it at its next step.
+pub(crate) fn seat(
+    anchor: &Anchor,
+    placed: Placed,
+    (position, rotation): (Option<Mut<Position>>, Option<Mut<Rotation>>),
+) {
+    let at = anchor.to_render(placed.pos);
+    let turn = anchor.rotation_to_render(placed.rot);
+    if let Some(mut position) = position.filter(|position| position.0 != at) {
+        position.0 = at;
+    }
+    if let Some(mut rotation) = rotation.filter(|rotation| rotation.0 != turn) {
+        rotation.0 = turn;
     }
 }
 

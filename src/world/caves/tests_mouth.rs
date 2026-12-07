@@ -65,8 +65,8 @@ fn the_rim_is_the_cut_of_the_ground() {
         let low = ends().map(|p| p.y).fold(f32::INFINITY, f32::min);
         for vertex in throat(&lip, plan.forward(), plan.hole()) {
             let out = flat(&vertex);
-            assert!(out < plan.hole() - 0.79 && out > inner - 0.81, "{vertex}");
-            assert!(vertex.y < top && vertex.y > low - 1.0, "{vertex}");
+            assert!(out < plan.hole() - 0.29 && out > inner - 0.89, "{vertex}");
+            assert!(vertex.y < top && vertex.y > low - 0.33, "{vertex}");
         }
     }
 }

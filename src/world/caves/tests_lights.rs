@@ -10,7 +10,8 @@ use super::flora::rest::Rock;
 use super::lights::{cover, glow_at, lamps, lumens};
 use super::plan::{CaveBiome, CavePlan};
 use super::rig::caves;
-use super::tune::{COVER_SKIN, LIGHT_LEAST, LIGHT_REACH};
+use super::tune::{ADAPTED, COVER_SKIN, LIGHT_LEAST, LIGHT_REACH};
+use crate::render::DARKEST_EV;
 use crate::world::Terrain;
 
 /// Metres between two reads of the ground in the brute search for the ground nearest a light.
@@ -72,9 +73,9 @@ fn cover_is_the_depth_of_the_rock_over_a_spot() {
 }
 
 /// Least and most illuminance in lux a cave light gives the far wall across the cave, one and a half
-/// half-widths from the growth beside the near wall: dim against the day, about 14,000 lux, and never
-/// black. Unit: lux.
-const WALL_LUX: (f32, f32) = (100.0, 2000.0);
+/// half-widths from the growth beside the near wall: what 100 to 2,000 lux showed through the exposure
+/// of the day, dim against the day and never black, for the eye opened for the dark. Unit: lux.
+const WALL_LUX: (f32, f32) = (100.0 * ADAPTED, 2000.0 * ADAPTED);
 
 /// Every light of the first caves of a world, in each biome, shines from a glowing growth, never from
 /// the air, and lights the far wall of the cave within [`WALL_LUX`].
@@ -110,4 +111,12 @@ fn a_cave_light_shines_from_a_growth() {
         }
     }
     assert!(hung > 0, "no growth kept a light");
+}
+
+/// The cave lights and the glowing life give the share of their tuned light that the eye, opened from
+/// the exposure of the day to its limit under rock, shows as bright as before.
+#[test]
+fn the_cave_light_is_scaled_for_the_eye_under_rock() {
+    let opened = (DARKEST_EV - bevy::camera::Exposure::EV100_BLENDER).exp2();
+    assert!((ADAPTED / opened - 1.0).abs() < 1.0e-2, "{opened}");
 }

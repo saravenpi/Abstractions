@@ -65,4 +65,6 @@ pub struct AvatarPose {
     /// Seconds the dodge the body rolls in lasts, or 0 when no dodge is under way: a roll of the
     /// landing gear is paced by the distance it carries the body.
     pub dodge: f32,
+    /// True while the body is in a crouch slide, which it shows as a skid on its feet.
+    pub slide: bool,
 }

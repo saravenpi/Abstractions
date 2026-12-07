@@ -208,9 +208,6 @@ pub const GLOB: (f32, f32, f32) = (0.02, 0.1, 0.3);
 /// Seconds a glob of spit flies at most.
 pub const GLOB_LIFE: f32 = 8.0;
 
-/// Radians between two globs of one spit.
-pub const GLOB_FAN: f32 = 0.12;
-
 /// Share of the energy of a glob of spit that harms what it hits: the rest goes into the splash.
 pub const SPLASH: f32 = 0.1;
 

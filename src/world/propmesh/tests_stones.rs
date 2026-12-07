@@ -70,7 +70,7 @@ fn key(p: Vec3) -> [i32; 3] {
 }
 
 /// Returns how many edges of `tris` no other triangle runs back along: none for a closed solid.
-fn open(tris: &[[Vec3; 3]]) -> usize {
+pub(super) fn open(tris: &[[Vec3; 3]]) -> usize {
     let edges: HashSet<_> = tris
         .iter()
         .flat_map(|t| (0..3).map(|k| (key(t[k]), key(t[(k + 1) % 3]))))

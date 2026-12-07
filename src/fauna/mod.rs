@@ -120,6 +120,10 @@ pub use want::{Lead, carcass_key};
 #[cfg(test)]
 pub(crate) use {
     attack::drop_trophy,
+    bulk::{
+        PartBulk, carry, pose,
+        rig::{back, giant},
+    },
     fade::Fade,
     place::Spot,
     react::{Mood, Temper},

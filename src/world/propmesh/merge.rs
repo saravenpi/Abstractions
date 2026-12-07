@@ -6,6 +6,7 @@ use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 
 use super::{BIG, PARTS, VARIANTS, big_mesh, grown};
+use crate::world::ground::{ATTRIBUTE_STONE, stoned};
 use crate::world::scatter::Placement;
 use crate::world::shapes::textured_mesh;
 
@@ -18,6 +19,10 @@ pub(super) struct Soup {
     pub(super) normals: Vec<[f32; 3]>,
     /// Color lookup coordinates of every vertex.
     pub(super) uvs: Vec<[f32; 2]>,
+    /// The stone mark of every vertex, all zero on a prop that is no stone.
+    pub(super) stone: Vec<[u8; 4]>,
+    /// Where the stone pattern of every vertex is read, in metres.
+    pub(super) at: Vec<[f32; 3]>,
 }
 
 impl Soup {
@@ -35,10 +40,16 @@ impl Soup {
         else {
             unreachable!("prop meshes always carry position, normal and uv")
         };
+        let stone = match mesh.attribute(ATTRIBUTE_STONE) {
+            Some(VertexAttributeValues::Unorm8x4(marks)) => marks.clone(),
+            _ => vec![[0; 4]; positions.len()],
+        };
         Self {
             positions: positions.clone(),
             normals: normals.clone(),
             uvs: uvs.clone(),
+            stone,
+            at: positions.clone(),
         }
     }
 
@@ -51,7 +62,9 @@ impl Soup {
         }
     }
 
-    /// Appends the geometry `b` of prop `p`, scaled by it, its base at `origin` and its axes turned by `rot`.
+    /// Appends the geometry `b` of prop `p`, scaled by it, its base at `origin` and its axes turned by `rot`. The
+    /// pattern of a stone is read at its own corners at its size, moved by where it stands, so no two stones
+    /// show the same.
     fn lay(&mut self, b: &Soup, p: &Placement, origin: Vec3, rot: Quat) {
         self.positions.extend(
             b.positions
@@ -61,11 +74,17 @@ impl Soup {
         self.normals
             .extend(b.normals.iter().map(|n| (rot * Vec3::from(*n)).to_array()));
         self.uvs.extend_from_slice(&b.uvs);
+        self.stone.extend_from_slice(&b.stone);
+        self.at.extend(
+            b.at.iter()
+                .map(|v| (Vec3::from(*v) * p.scale + p.pos).to_array()),
+        );
     }
 
-    /// Converts the soup into a mesh.
+    /// Converts the soup into a mesh, with the stone marks and pattern places when it holds a stone.
     pub(super) fn into_mesh(self) -> Mesh {
-        textured_mesh(self.positions, self.normals, self.uvs)
+        let mesh = textured_mesh(self.positions, self.normals, self.uvs);
+        stoned(mesh, self.stone, self.at)
     }
 }
 

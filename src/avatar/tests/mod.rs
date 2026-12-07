@@ -77,6 +77,7 @@ pub fn scene(mode: Mode, k: f32) -> AvatarPose {
         load: 1.0,
         attitude: None,
         dodge: 0.0,
+        slide: false,
     }
 }
 

@@ -1,9 +1,13 @@
 //! The stones: each kind of rock prop has a builder of its own, with its own silhouette and colours, so
 //! the stone a rock is made of reads from 8 m. A builder makes the same number of triangles for each of
-//! its variants; the variant only moves the corners, the sizes and the cuts.
+//! its variants; the variant only moves the corners, the sizes and the cuts. Every face of a stone carries
+//! the mark of its mineral, the crystals as the mineral itself and a crust as its host rock, so the ground
+//! shader lays the grain, veins and crust of that mineral on it.
 
 mod blob;
+pub(super) mod cluster;
 mod columns;
+mod habit;
 mod lathe;
 mod minerals;
 mod nodules;
@@ -11,6 +15,7 @@ mod nodules;
 use bevy::prelude::*;
 
 use super::Plant;
+use crate::world::rocks::mineral_of;
 use crate::world::shapes::FlatMesh;
 
 /// The rock props that have a builder of their own.
@@ -105,7 +110,20 @@ pub(super) fn mesh(kind: usize, variant: usize) -> Option<FlatMesh> {
         Plant::Siderite => minerals::siderite(&mut m, seed),
         _ => nodules::sandstone(&mut m, seed),
     }
+    if let Some(mineral) = mineral_of(plant) {
+        m.mark(0, mineral, false);
+        m.mark(host(plant), mineral, true);
+    }
     Some(m)
+}
+
+/// Returns how many corners of stone `plant` are host rock, laid first: the crust under the crystals of
+/// quartz and brimstone, none for a stone that is its mineral all through.
+fn host(plant: Plant) -> usize {
+    match plant {
+        Plant::Quartz | Plant::Brimstone => 3 * minerals::CRUST_TRIS,
+        _ => 0,
+    }
 }
 
 /// Returns how many triangles stone `kind` has, the same for every variant, or nothing when the kind is no

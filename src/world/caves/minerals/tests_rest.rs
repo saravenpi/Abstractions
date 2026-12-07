@@ -1,4 +1,4 @@
-//! Tests that the mineral nodes of a cave rest on its rock: every corner of the feet of every spire
+//! Tests that the mineral nodes of a cave rest on its rock: every corner of the foot
 //! of every node lies in the built shell, measured along the node's own up, on floors, walls and
 //! roofs, and none grows by the window of an alcove.
 
@@ -38,7 +38,7 @@ fn built() -> Vec<(Collider, Vec<NodeBuilt>)> {
 /// node's up, negative when every corner lies in it, or nothing when no corner finds rock.
 fn hang(rock: &Collider, node: &NodeBuilt) -> Option<f32> {
     let up = node.turn * Vec3::Y;
-    let corners = node_foot(node.mineral, node.id.0).into_iter();
+    let corners = node_foot().into_iter();
     let corners = corners.map(|p| node.local + node.turn * (p * node.base_scale));
     let gap = |at: Vec3| {
         let hit = rock.cast_ray(Vec3::ZERO, Quat::IDENTITY, at + up * BACK, -up, 40.0, false);

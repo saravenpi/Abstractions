@@ -125,7 +125,9 @@ impl Tint {
             Stuff::Fitting(_) => Tint::Stone,
             Stuff::Backpack(_) => Tint::Horn,
             Stuff::Glowcap => Tint::Wood,
-            Stuff::Mineral(_) | Stuff::Bullet(_) | Stuff::Round(..) => Tint::Stone,
+            Stuff::Mineral(_) | Stuff::Bullet(_) | Stuff::Round(..) | Stuff::Device(_) => {
+                Tint::Stone
+            }
             Stuff::Tissue { class, .. } => match class {
                 Class::Glass => Tint::Stone,
                 Class::Bone | Class::Antler => Tint::Bone,

@@ -11,11 +11,11 @@ use super::tune::{DIALS, RING};
 use super::turns::{Swung, share};
 use crate::fauna::cave::CaveBound;
 
-/// Relaxed and Normal send one animal at a time at a robot, Hard two, and every animal still gets its
-/// turns.
+/// Relaxed sends one animal at a time at a robot, Normal and Hard two, and every animal still gets
+/// its turns. Before 0.19 Normal sent one.
 #[test]
 fn as_many_attack_at_once_as_the_level_allows() {
-    for (dial, most) in DIALS.iter().zip([1, 1, 2]) {
+    for (dial, most) in DIALS.iter().zip([1, 2, 2]) {
         let mut seats = [seat(0, 3.0), seat(1, 4.0), seat(2, 5.0)];
         let (at_once, made) = fight(&mut seats, dial, (30.0, 1.5));
         assert_eq!(at_once, most, "{dial:?}: {at_once} at once");
@@ -62,7 +62,7 @@ fn ledge(p: Vec2) -> f32 {
 }
 
 /// On the ledge fixture the ring point that goes over the drop is closed and the other open; a
-/// waiting animal with that room never circles toward the drop.
+/// waiting animal with that room, kept waiting at Relaxed, never circles toward the drop.
 #[test]
 fn a_waiting_animal_keeps_off_a_ledge() {
     let floor = Floor {
@@ -81,7 +81,7 @@ fn a_waiting_animal_keeps_off_a_ledge() {
     (seats[0].engaged, seats[0].elsewhere, seats[0].attack) = (false, true, swing(false));
     seats[1].room = kept;
     for _ in 0..(12.0 / DT) as u32 {
-        share(&mut seats, &DIALS[1], DT);
+        share(&mut seats, &DIALS[0], DT);
         assert!(
             !seats[1].stand.turn && seats[1].stand.side <= 0.0,
             "{:?}",

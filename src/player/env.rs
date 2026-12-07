@@ -19,7 +19,7 @@ use crate::condition::{Condition, Stamina};
 use crate::gear::liquid_density;
 use crate::space::{Anchor, altitude, local_gravity};
 use crate::wind::{Thickness, Wind};
-use crate::world::{Chunks, Terrain};
+use crate::world::{ANIMALS, Chunks, Terrain};
 
 /// Longest simulated frame, to survive hitches.
 const MAX_DT: f32 = 0.05;
@@ -39,6 +39,8 @@ pub(super) struct Moved {
     pub(super) steep: bool,
     /// The normal, in render space, of the walkable crease between two steep faces it met.
     pub(super) crease: Option<Vec3>,
+    /// Whether a steep face it met was the hide of an animal, which the hands can grip.
+    pub(super) hide: bool,
 }
 
 /// Records `normal`, of height `rise` along the up, among the steep `faces` a move met, keeping
@@ -83,6 +85,8 @@ pub(super) struct Env<'w, 's> {
     chunks: Option<Res<'w, Chunks>>,
     /// The hulls a body can ride.
     pub(super) decks: Decks<'w, 's>,
+    /// The layers of the colliders, which tell the body of an animal.
+    layers: Query<'w, 's, &'static CollisionLayers>,
 }
 
 impl<'w, 's> Env<'w, 's> {
@@ -154,6 +158,12 @@ impl<'w, 's> Env<'w, 's> {
         }
     }
 
+    /// Returns whether the collider `entity` is the body of an animal.
+    fn animal(&self, entity: Entity) -> bool {
+        let layers = self.layers.get(entity);
+        layers.is_ok_and(|layers| layers.memberships.has_all(ANIMALS))
+    }
+
     /// Moves a body at `from` by `velocity`, given in render axes, for `dt` seconds, sliding
     /// along what it meets as `config` says, and over bare ground never under it. Also tells
     /// whether it met a riser too steep to stand on, and the crease of two steep faces it met.
@@ -165,7 +175,7 @@ impl<'w, 's> Env<'w, 's> {
         (filter, config): (&SpatialQueryFilter, &MoveAndSlideConfig),
     ) -> Moved {
         let up = from.rotation * Vec3::Y;
-        let (mut steep, mut faces, mut met) = (false, [Vec3::ZERO; 2], 0);
+        let (mut steep, mut faces, mut met, mut hide) = (false, [Vec3::ZERO; 2], 0, false);
         let mut out = self.slide.move_and_slide(
             collider,
             from.translation,
@@ -176,7 +186,8 @@ impl<'w, 's> Env<'w, 's> {
             filter,
             |mut hit| {
                 let (normal, rise) = (**hit.normal, hit.normal.dot(up));
-                steep |= (0.0..MIN_GROUND_NORMAL).contains(&rise);
+                let riser = (0.0..MIN_GROUND_NORMAL).contains(&rise);
+                (steep, hide) = (steep || riser, hide || riser && self.animal(hit.entity));
                 met = faced(&mut faces, met, (normal, rise));
                 if let Some(grounded) = on_foot {
                     guard_slide(&mut hit, up, grounded);
@@ -187,6 +198,11 @@ impl<'w, 's> Env<'w, 's> {
         self.bare((collider, from.rotation))
             .keep(from.translation, &mut out);
         let crease = crease(faces, met, up);
-        Moved { out, steep, crease }
+        Moved {
+            out,
+            steep,
+            crease,
+            hide,
+        }
     }
 }

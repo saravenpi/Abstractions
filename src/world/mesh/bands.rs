@@ -66,6 +66,6 @@ pub fn fill(mesh: &mut SmoothMesh, span: &Span, frame: &Frame, skirt: f32) {
         mesh.tri(corners.map(|k| base + k));
     }
     if skirt > 0.0 {
-        skirt::add(mesh, &patch, base, skirt);
+        skirt::add(mesh, &patch, base, &|_, _| skirt);
     }
 }

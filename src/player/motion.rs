@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use super::dash::Dash;
 use super::steer::{Steer, Turn};
 
 /// Movement state owned by the controller.
@@ -61,4 +62,9 @@ pub struct Feet {
     pub crease: Option<Vec3>,
     /// Whether a roof keeps the crouched body down: it has no room to stand up.
     pub stooped: bool,
+    /// The dash of a dodge under way: the walk drives the body along it, see [`Dash`].
+    pub dash: Option<Dash>,
+    /// Whether the body is in a crouch slide along walkable ground, see `slide`: not the slide
+    /// down ground too steep to stand on, which is [`Self::sliding`].
+    pub slide: bool,
 }

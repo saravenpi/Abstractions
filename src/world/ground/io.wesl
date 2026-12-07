@@ -1,7 +1,8 @@
 // What the vertex stage of the ground hands its fragment stage: the `VertexOutput` of the standard
 // material, the same members at the same locations, and on a terrain mesh the shares of its ground
-// materials and how much of the sky it sees. A mesh without them, a leaf or a prop, matches the standard
-// output exactly, so the leaves keep their own vertex stage and share this fragment stage.
+// materials and how much of the sky it sees, and on a stone where its pattern is read and its mark. A mesh
+// without them, a leaf or a plant, matches the standard output exactly, so the leaves keep their own vertex
+// stage and share this fragment stage.
 
 import bevy_pbr::render::forward_io::VertexOutput;
 
@@ -25,6 +26,10 @@ struct GroundOut {
     @location(8) strata: vec4<f32>,
     @if(GROUND_SHELTER)
     @location(9) shelter: f32,
+    @if(GROUND_STONE)
+    @location(10) stone_at: vec3<f32>,
+    @if(GROUND_STONE)
+    @location(11) @interpolate(flat) stone: vec4<f32>,
 }
 
 // Returns the members of `ground` the standard material reads.

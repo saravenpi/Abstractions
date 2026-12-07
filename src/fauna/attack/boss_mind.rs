@@ -11,7 +11,8 @@ use crate::combat::Phase;
 /// The fight of one of the largest animals of a planet, on each of them as it is drawn.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct BossMind {
-    /// 1 above half its health, 2 once it is wounded below it and attacks more often.
+    /// 1 above half its health, 2 once it is wounded below it and attacks more often, 3 once it is
+    /// near death below a quarter and strings its longest, fastest combos.
     pub phase: u8,
     /// Seconds before it may start its next attack.
     pub special_cd: f32,
@@ -64,14 +65,15 @@ impl BossMind {
         }
     }
 
-    /// Marks the animal wounded when `hp_share` is under a half, and enraged when its rage wakes
-    /// (see [`super::fight::brain::rage::Rage::wake`]): either brings its next combo closer. Returns
-    /// true on the frame either happens, once, so it growls.
+    /// Marks the animal wounded when `hp_share` is under a half and near death under a quarter, and
+    /// enraged when its rage wakes (see [`super::fight::brain::rage::Rage::wake`]): each brings its
+    /// next combo closer. Returns true on the frame one happens, once, so it growls.
     pub fn check_enrage(&mut self, hp_share: f32) -> bool {
         let raged = self.plan.rage.wake(hp_share);
-        let wounded = self.phase == 1 && hp_share < 0.5;
+        let phase = 1 + u8::from(hp_share < 0.5) + u8::from(hp_share < 0.25);
+        let wounded = phase > self.phase;
         if wounded {
-            self.phase = 2;
+            self.phase = phase;
         }
         if wounded || raged {
             self.special_cd = self.special_cd.min(self.cooldown());
@@ -80,12 +82,13 @@ impl BossMind {
     }
 
     /// Returns the seconds between two combos at the Normal level of the "Combat" setting: fewer
-    /// once it is wounded, fewer still while enraged, and more while tired after its rage.
+    /// once it is wounded, fewer near death, fewer while enraged, and more while tired after its
+    /// rage.
     pub fn cooldown(&self) -> f32 {
-        let rest = if self.phase >= 2 {
-            COMBO_REST.1
-        } else {
-            COMBO_REST.0
+        let rest = match self.phase {
+            0 | 1 => COMBO_REST.0,
+            2 => COMBO_REST.1,
+            _ => COMBO_REST.2,
         };
         rest * self.plan.rage.pace()
     }
@@ -120,7 +123,7 @@ impl BossMind {
     pub fn finish(&mut self, grit: f32) {
         self.active = None;
         self.timer = 0.0;
-        self.special_cd = grit * self.plan.next().map_or(self.cooldown(), |(_, wait)| wait);
+        self.special_cd = grit * self.plan.next().unwrap_or(self.cooldown());
     }
 }
 

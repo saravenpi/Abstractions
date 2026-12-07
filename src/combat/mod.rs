@@ -6,10 +6,11 @@
 //!
 //! Beside the vocabulary it holds the rules every side shares: the capsules of hurtboxes and the
 //! sweep of a blade against them ([`shape`], [`sweep`]), poise ([`poise`]), the ailments a special
-//! round leaves in an animal ([`ail`]), and the weight of a blow with the hit-stop it brings
-//! ([`stop`]).
+//! round leaves in an animal ([`ail`]), the weight of a blow with the hit-stop it brings
+//! ([`stop`]), and the speed of the dash of a dodge ([`dash`]).
 
 pub mod ail;
+pub mod dash;
 pub mod poise;
 pub mod shape;
 pub mod stop;
@@ -20,6 +21,8 @@ pub mod tune;
 mod tests;
 #[cfg(test)]
 mod tests_ail;
+#[cfg(test)]
+mod tests_dash;
 #[cfg(test)]
 mod tests_stop;
 #[cfg(test)]

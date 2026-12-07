@@ -116,3 +116,15 @@ The owner played the dry-run build (lead-0.19 at 3ec4a0cb) and liked the smooth 
 | O13 | Realistic water: shore borders from altitude and orbit, shallow-to-deep colour, no pixel-art water look, smooth performance; researched online | `feat-real-water` |
 | O14 | Fur shells and soft sprites read the background prepass normals like the leaves did | `fix-fur-prepass` |
 | O15 | Walls inside cave tunnels that draw but have no collision | `fix-cave-mouths` (continued) |
+| O16 | Base door opening and closing sounds | `feat-door-sound` |
+| O17 | Stand on and climb a giant; carried by its motion | `fix-ride-giants` |
+| O18 | Bosses use only spit and stomp, are trivially dodged by jumping, cannot reach a target under their legs | `feat-boss-moves` (moves), `feat-boss-brain` (choice, positioning) |
+| O19 | Small creatures just as easy: same fixes as O18 | `feat-boss-moves`, `feat-boss-brain` |
+| O20 | C roll looks bad, has no dash, rolls in place when standing; no discoverable slide | `feat-roll-dash` |
+| O21 | Map: clicking a body does not focus it; left sidebar flickers | `fix-map-focus` |
+| O22 | Through the ship windows (first person) planet surfaces look smooth and wet | `fix-wet-look` |
+| O23 | Cave entrances: big flat angular slabs around the mouth | `fix-mouth-shape-2` |
+| O24 | Minerals untextured and plain: redesign all minerals with textures | `feat-mineral-look` |
+| O25 | Shrooms still low poly; hanging cave plants are bare triangles | `feat-cave-flora` |
+| O26 | Base looks like a toy house: needs real outpost design and textures | `feat-base-look` |
+| O27 | Spatial audio weird; make audio more realistic | `fix-audio-real` |

@@ -150,7 +150,11 @@ fn scene_far(frag: vec4<f32>, travelled: f32) -> f32 {
 
 fn local_ray(in: VertexOutput) -> Ray {
     let radius = max(sheath.centre.w, 1.0e-3);
-    let axis = normalize(sheath.axis.xyz);
+    let axis = normalize(select(
+        vec3<f32>(0.0, 0.0, 1.0),
+        sheath.axis.xyz,
+        dot(sheath.axis.xyz, sheath.axis.xyz) > 1.0e-6,
+    ));
     let pick = mix(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), step(0.9, abs(axis.y)));
     let lifted = sheath.roof.xyz - axis * dot(sheath.roof.xyz, axis);
     let fallback = pick - axis * dot(pick, axis);

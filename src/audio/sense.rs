@@ -13,6 +13,7 @@ use crate::screens::Screen;
 use crate::ship::ShipSet;
 use crate::space::{Anchor, Frame, Location, altitude};
 use crate::universe::{PlanetSpec, Universe};
+use crate::view::ViewSet;
 use crate::wind::Wind;
 use crate::world::Terrain;
 
@@ -165,7 +166,7 @@ fn rest(mut scene: ResMut<AudioScene>) {
 }
 
 /// Registers the sensing systems, which run while a world is on screen, once the ship has put
-/// the anchor where it is this frame.
+/// the anchor where it is this frame and the rig has placed the camera.
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Here>()
         .add_systems(OnExit(Screen::Gameplay), rest)
@@ -182,6 +183,7 @@ pub(super) fn plugin(app: &mut App) {
                 .chain()
                 .in_set(super::Sensing)
                 .after(ShipSet::Place)
+                .after(ViewSet::Rig)
                 .after(GearSet::Publish)
                 .run_if(in_state(Screen::Gameplay)),
         );

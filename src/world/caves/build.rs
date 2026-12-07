@@ -16,7 +16,7 @@ use bevy::tasks::{
     AsyncComputeTaskPool, Task, TaskPool, block_on, futures_lite::future::poll_once,
 };
 
-use super::flora::build_flora_mesh;
+use super::flora::build_flora;
 use super::flora::shroom::Fungus;
 use super::lights::{Lamp, lamps};
 use super::look::{bury, dress};
@@ -41,8 +41,10 @@ pub struct Built {
     pub shell: Mesh,
     /// The trimesh collider of the shell.
     pub collider: Collider,
-    /// The merged flora mesh.
+    /// The roots hanging from its roof, drawn in the flesh material.
     pub flora: Mesh,
+    /// The merged crystal spires and tide pool.
+    pub crystals: Mesh,
     /// The glow of the flora.
     pub glow: LinearRgba,
     /// The clusters of giant fungi, each on its own.
@@ -62,7 +64,7 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
     let ores = Ores::new(terrain, &frame);
     let shell = build_cave_shell(&plan, &rim(terrain, &plan, &frame), &ores);
     let accent = cave_accent(terrain.globe(), &frame, &plan);
-    let (flora, glow, fungi) = build_flora_mesh(&plan, accent);
+    let flora = build_flora(&plan, accent);
     let nodes = build_nodes(&plan, shell.sites);
     let lamps = lamps(terrain, &plan);
     Built {
@@ -71,9 +73,10 @@ pub fn build(terrain: &Terrain, portal: CavePortal) -> Built {
         entry_planet,
         shell: dress(shell.mesh),
         collider: shell.collider,
-        flora,
-        glow,
-        fungi,
+        flora: flora.hanging,
+        crystals: flora.crystals,
+        glow: flora.glow,
+        fungi: flora.fungi,
         nodes,
         lamps,
     }

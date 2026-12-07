@@ -1,11 +1,14 @@
 //! The pick of a move. Each move the body has and the place fits is weighed: by where the robot
 //! stands (in front, on a flank, behind) against where the move strikes, by how long the robot has
-//! stood behind, by what the player does (rolling a lot, winding up a heavy blow, out of stamina),
+//! stood behind, by what the player does (rolling or jumping a lot, winding up a heavy blow, out of
+//! stamina, with the dodges each move is cleared by read off its shape, `super::shape`),
 //! and by how often the animal made it lately. Then a roll picks one by its weight, so the animal
 //! stays hard to read. A robot behind a body that has nothing to strike there gets no move: the
 //! animal turns to face it.
 
 use super::read::Read;
+use super::score::dodge;
+use super::shape::of;
 use super::tune::{
     BEHIND, COVER, DODGY, FLANK_TAIL, FRONT, PRESS, PUNISH, PUNISH_AFTER, QUICK, RECENT, VARIETY,
     WIDE,
@@ -65,7 +68,9 @@ pub fn weight(mv: Move, situation: &Situation, last: &[Option<Move>; RECENT]) ->
     let (class, cover) = (class(mv), cover(mv));
     let place = placed(cover, (situation.cos, situation.behind));
     let used = last.iter().filter(|m| **m == Some(mv)).count();
-    place * answer(class, cover, &situation.read) * VARIETY.powi(used as i32)
+    let read = &situation.read;
+    let cleared = dodge(&of(mv), (read.jumped(), read.dodged()));
+    place * answer(class, cover, read) * cleared * VARIETY.powi(used as i32)
 }
 
 /// Returns the move among `moves` that `roll`, from 0 to 1, falls on when each takes its weight in

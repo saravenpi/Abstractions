@@ -48,7 +48,7 @@
 //!   full, a slot chosen (see the `chest` module).
 //! - `basenight` moves the clock to deep night and shoots the base from 30 m, from the pad and from the porch
 //!   (see the `basenight` module). Run it with `SMOKE_SEED=57`.
-//! - `roll` dodges forward, to the side and back with no key at the wake point, a shot a frame from the press of
+//! - `roll` dodges forward, to the side and ahead with no key at the wake point, a shot a frame from the press of
 //!   the dodge key (see the `roll` module).
 //! - `gait` walks, sprints and walks crouched across the view from the robot's left, then stops, a shot
 //!   every other frame through one stride of each (see the `gait` module).

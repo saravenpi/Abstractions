@@ -44,13 +44,15 @@ pub struct Memory {
 }
 
 /// Returns the mode of a body moving as `motion` says, `seated` in the ship or not. A body that
-/// slides down a slope too steep to stand on skids on its feet: it does not fall.
+/// slides down a slope too steep to stand on skids on its feet: it does not fall. A body in a
+/// crouch slide skids on its feet too.
 pub fn classify(motion: &Motion, seated: bool) -> Mode {
     let speed = motion.velocity.with_y(0.0).length();
     match (seated, motion.swimming, motion.grounded) {
         (true, _, _) => Mode::Seated,
         (_, true, _) => Mode::Swim,
         (_, _, false) if motion.feet.sliding => Mode::Skid,
+        _ if motion.feet.slide => Mode::Skid,
         (_, _, false) if motion.velocity.y > 0.5 => Mode::Jump,
         (_, _, false) => Mode::Fall,
         _ if speed > RUN_ABOVE => Mode::Run,
@@ -104,7 +106,7 @@ pub fn observe(
     memory.airborne = matches!(mode, Mode::Jump | Mode::Fall);
     memory.moving = motion.velocity;
     pose.mode = if landing { Mode::Land } else { mode };
-    (pose.speed, pose.dodge) = (speed, 0.0);
+    (pose.speed, pose.dodge, pose.slide) = (speed, 0.0, motion.feet.slide);
     pose.crouch = motion.crouch;
     pose.vertical_speed = motion.velocity.y;
     pose.airspeed = motion.velocity.length();

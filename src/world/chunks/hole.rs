@@ -63,6 +63,8 @@ pub fn mend_cuts(
         let coord = leaf_coord(&view, id);
         if let Some(loaded) = chunks.loaded.get_mut(&id) {
             remesh_dug_chunk(&mut commands, &mut spawner, loaded, (&view, coord, &mods));
+        } else if chunks.pending.remove(&id).is_some() {
+            chunks.settled = None;
         }
     }
 }

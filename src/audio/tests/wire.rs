@@ -6,6 +6,7 @@ use bevy::ecs::message::Messages;
 use bevy::prelude::*;
 
 use super::app::{app, enter_world};
+use crate::audio::spatial::tune::OPEN_RISE;
 use crate::audio::spatial::{Between, spot};
 use crate::audio::wire::cabin;
 use crate::audio::wire::{HARD_LANDING, ship_cue, warping};
@@ -96,8 +97,8 @@ fn ship_events_and_chirps_become_cues() {
 }
 
 /// The sounds of the cabin come from the panel while the ears are in it, at their level and
-/// ringing in the cabin, from the cockpit through the hull while they are outside, faint, and
-/// flat when no cockpit is known.
+/// ringing in the cabin, from the cockpit through the hull while they are outside, faint and
+/// ringing in the open air round them, and flat when no cockpit is known.
 #[test]
 fn cabin_sounds_follow_the_ears() {
     let at = Vec3::new(0.0, 2.0, -12.0);
@@ -113,6 +114,6 @@ fn cabin_sounds_follow_the_ears() {
     );
     assert!(matches!(cabin(&outside, Some(at)), Origin::At(from, _) if from == at));
     let far = spot(&outside, cabin(&outside, Some(at)), Between::default());
-    assert!(far.air < 0.05 && far.room == 0.0, "{far:?}");
+    assert!(far.air < 0.05 && far.room == OPEN_RISE, "{far:?}");
     assert_eq!(cabin(&outside, None), Origin::Flat);
 }

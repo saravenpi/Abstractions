@@ -4,24 +4,16 @@
 //! [`CavePortal::cuts`](super::plan::CavePortal::cuts), so they meet edge for edge.
 
 use std::collections::BTreeMap;
-use std::f32::consts::{PI, TAU};
+use std::f32::consts::TAU;
 
 use bevy::prelude::*;
 
 use super::apron::apron;
+use super::lip::lip;
 use super::plan::{CavePlan, portal_in_chunk};
 use super::ring::{RING_SIDES, Ring};
 use crate::world::mesh::{Frame, GRID_POINTS, Span};
 use crate::world::{CHUNK_SIZE, Terrain};
-
-/// Metres the throat stays inside the rim, so the wall never folds under the ground.
-const INSET: f32 = 0.8;
-
-/// Metres the throat lies under the lowest ground of the rim beside it.
-const DROP: f32 = 0.4;
-
-/// Half width in radians of the stretch of rim a throat vertex is laid under.
-const WINDOW: f32 = 0.6;
 
 /// A grid vertex of a chunk.
 type Corner = (usize, usize);
@@ -75,33 +67,15 @@ pub fn rim(terrain: &Terrain, plan: &CavePlan, frame: &Frame) -> Rim {
 
 /// Returns the turn in radians of frame position `p` around the entrance, from the right of the
 /// way in `forward` toward `forward`: the angle the vertices of a ring are counted by.
-fn bearing(p: Vec3, forward: Vec2) -> f32 {
+pub(super) fn bearing(p: Vec3, forward: Vec2) -> f32 {
     let flat = Vec2::new(p.x, p.z);
     flat.dot(forward).atan2(flat.dot(forward.perp()))
 }
 
-/// Returns the throat of a mouth: the ring the wall under `rim` ends on and the tunnel starts from.
-/// Each vertex lies [`INSET`] metres inside the nearest rim around its bearing, no further than
-/// `reach` from the entrance, and [`DROP`] metres under the lowest rim there. It turns as the rings
-/// of the tunnel do: from the right of the way in `forward`, over the brow ahead, to the left and
-/// the back, where the ramp starts.
+/// Returns the throat of a mouth: the first ring of its lip, see [`lip`], which the wall under
+/// `rim` ends on, the way in `forward`, no further than `reach` from the entrance.
 pub fn throat(rim: &Rim, forward: Vec2, reach: f32) -> Ring {
-    std::array::from_fn(|s| {
-        let theta = TAU * s as f32 / RING_SIDES as f32;
-        let beside = |p: &Vec3| ((bearing(*p, forward) - theta + PI).rem_euclid(TAU) - PI).abs();
-        let lowest = |window: f32| {
-            let ends = rim.edges.iter().flatten().filter(|p| beside(p) <= window);
-            ends.fold((reach, f32::INFINITY), |(near, low), p| {
-                (near.min(Vec2::new(p.x, p.z).length()), low.min(p.y))
-            })
-        };
-        let (near, low) = match lowest(WINDOW) {
-            (_, low) if low.is_infinite() => lowest(PI),
-            found => found,
-        };
-        let flat = (forward.perp() * theta.cos() + forward * theta.sin()) * (near - INSET).max(1.0);
-        Vec3::new(flat.x, low - DROP, flat.y)
-    })
+    lip(rim, forward, reach, 1)
 }
 
 /// Returns the triangles that join a loop of `edges` to `ring`, a ring of vertices around it: for

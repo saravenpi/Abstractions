@@ -1,25 +1,25 @@
 //! The listener: where the ears of the player are, which way they face, and what surrounds them.
 //!
-//! The ears turn with the camera, so a sound comes from where it is on screen. They sit in the
-//! head of the robot whenever it stands in the world, in first person and in third alike: its own
-//! steps and its tool keep their distance, and a call is as far as it is from the body, not from
-//! a camera that floats behind it. Seated in the ship, or with no body, the ears are the camera:
+//! The ears turn with the camera, as the rig placed it this frame, so a sound comes from where it is
+//! on screen. They sit in the head of the robot whenever it stands in the world, in first person and
+//! in third alike, read from the body where the sounds of the bodies are read from too: its own
+//! steps and its tool keep their distance, and a call is as far as it is from the body, not from a
+//! camera that floats behind it. Seated in the ship, or with no body, the ears are the camera:
 //! in the cabin with the view from the seat, outside with the chase view.
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::air::Air;
-use super::spot::{Between, Origin};
-use super::tune::{DEEP, EARS, SIGHT};
+use super::tune::{CAVE, DEEP, EARS};
 use crate::audio::scene::AudioScene;
 use crate::audio::sense::Here;
 use crate::avatar::{Avatar, Own};
 use crate::home::Walls;
 use crate::player::above_sea;
-use crate::render::GameCamera;
+use crate::render::{GameCamera, smoothstep};
 use crate::space::{Anchor, Frame, Location, Travel, altitude, up};
-use crate::view::{ViewMode, ViewPrefs};
+use crate::view::{CameraPose, Enabled, ViewMode, ViewPrefs};
 use crate::world::Terrain;
 
 /// The ears of the player.
@@ -41,6 +41,8 @@ pub struct Listener {
     pub cabin: bool,
     /// The habitat of the base, when it stands on the planet the ears are on.
     pub walls: Option<Walls>,
+    /// How far they are in a cave, from 0 in the open to 1 a few metres under the ground.
+    pub cave: f32,
 }
 
 impl Default for Listener {
@@ -55,6 +57,7 @@ impl Default for Listener {
             wet: false,
             cabin: false,
             walls: None,
+            cave: 0.0,
         }
     }
 }
@@ -70,6 +73,8 @@ pub struct Ears<'w, 's> {
     location: Option<Res<'w, Location>>,
     /// The game camera.
     camera: Query<'w, 's, &'static GlobalTransform, With<GameCamera>>,
+    /// The camera the rig placed this frame, and whether the rig drives the camera.
+    rig: (Option<Res<'w, CameraPose>>, Option<Res<'w, Enabled>>),
     /// The body of the player at this machine.
     own: Own<'w, 's>,
     /// Where every body is.
@@ -79,9 +84,10 @@ pub struct Ears<'w, 's> {
 }
 
 impl Ears<'_, '_> {
-    /// Returns whether the player is seated in the ship, and whether the ears are in its closed
-    /// cabin: seated with the view from the seat. A chase view puts them outside.
-    fn seat(&self) -> (bool, bool) {
+    /// Returns whether the ears are in the closed cabin of the ship, seated with the view from the
+    /// seat, and where the body of the player stands while it is not seated. A chase view puts the
+    /// ears outside.
+    fn seat(&self) -> (bool, Option<Vec3>) {
         let seated = self
             .location
             .as_ref()
@@ -90,15 +96,34 @@ impl Ears<'_, '_> {
             .prefs
             .as_ref()
             .is_none_or(|p| p.ship == ViewMode::First);
-        (seated, seated && first)
+        let own = self
+            .own
+            .body()
+            .and_then(|(_, body)| self.bodies.get(body).ok());
+        let body = own.map(GlobalTransform::translation).filter(|_| !seated);
+        (seated && first, body)
     }
 
-    /// Returns the air at `at` on the planet `here` says, and whether it is under water: no air
-    /// in space, the air of home without a world.
-    fn medium(&self, here: &Here, at: Vec3) -> (Air, bool) {
+    /// Returns where the camera is and how it turns this frame: the pose the rig made, which the
+    /// transforms show only from the next frame, or else the camera itself.
+    fn camera(&self) -> Option<Transform> {
+        let driven = self.rig.1.as_deref().is_some_and(|on| on.0);
+        if let Some(pose) = self.rig.0.as_deref().filter(|_| driven) {
+            return Some(Transform::from_translation(pose.position).with_rotation(pose.rotation));
+        }
+        self.camera
+            .single()
+            .ok()
+            .map(GlobalTransform::compute_transform)
+    }
+
+    /// Returns the air at `at` on the planet `here` says, whether it is under water, and how far it
+    /// is in a cave, from how deep under the ground it is: no air in space, the air of home without
+    /// a world.
+    fn medium(&self, here: &Here, at: Vec3) -> (Air, bool, f32) {
         let (Some(anchor), Some(terrain)) = (self.anchor.as_deref(), self.terrain.as_deref())
         else {
-            return (Air::home(), false);
+            return (Air::home(), false, 0.0);
         };
         let surface = matches!(anchor.frame, Frame::Surface(_));
         let air = match (surface, here.0.as_ref()) {
@@ -108,7 +133,10 @@ impl Ears<'_, '_> {
             _ => Air::VACUUM,
         };
         let wet = surface && above_sea(anchor, terrain.globe(), at) < -DEEP;
-        (air, wet)
+        let chart = terrain.locate(anchor.to_frame(at));
+        let under = terrain.height(chart.x, chart.z) - chart.y;
+        let cave = smoothstep(CAVE.0, CAVE.1, under) * f32::from(u8::from(surface));
+        (air, wet, cave)
     }
 }
 
@@ -121,103 +149,30 @@ pub(in crate::audio) fn listen(
     mut listener: ResMut<Listener>,
     mut scene: ResMut<AudioScene>,
 ) {
-    let Ok(camera) = ears.camera.single() else {
+    let Some(camera) = ears.camera() else {
         return;
     };
-    let (seated, cabin) = ears.seat();
-    let own = ears
-        .own
-        .body()
-        .and_then(|(_, body)| ears.bodies.get(body).ok());
-    let body = own.map(GlobalTransform::translation).filter(|_| !seated);
-    let near = body.unwrap_or(camera.translation());
+    let (cabin, body) = ears.seat();
+    let near = body.unwrap_or(camera.translation);
     let up = ears
         .anchor
         .as_deref()
         .map_or(Vec3::Y, |anchor| up(anchor, near));
     let at = body.map_or(near, |body| body + up * EARS);
-    let (air, wet) = ears.medium(&here, at);
+    let (air, wet, cave) = ears.medium(&here, at);
     listener.set_if_neq(Listener {
         at,
-        turn: camera.rotation(),
+        turn: camera.rotation,
         up,
         body,
         air,
         wet,
         cabin,
+        cave,
         ..*listener
     });
     let inside = f32::from(u8::from(cabin));
     if (scene.absorb, scene.cabin) != (air.absorb, inside) {
         (scene.absorb, scene.cabin) = (air.absorb, inside);
     }
-}
-
-/// The ground between a source and the listener.
-#[derive(SystemParam)]
-pub struct Ground<'w> {
-    /// The frame of the render anchor.
-    anchor: Option<Res<'w, Anchor>>,
-    /// The ground and the sea.
-    terrain: Option<Res<'w, Terrain>>,
-}
-
-impl Ground<'_> {
-    /// Returns what lies between `from` and the `listener` when nothing hides it: whether the
-    /// source is under water. A sound the body holds is in the listener's own medium.
-    pub fn open(&self, from: Origin) -> Between {
-        let (Some(at), Some(anchor), Some(terrain)) = (
-            placed(from),
-            self.anchor.as_deref(),
-            self.terrain.as_deref(),
-        ) else {
-            return Between::default();
-        };
-        let surface = matches!(anchor.frame, Frame::Surface(_));
-        Between {
-            wet: surface && above_sea(anchor, terrain.globe(), at) < -DEEP,
-            hidden: false,
-        }
-    }
-
-    /// Returns `open` with whether the ground hides `from` from the `listener`: a line of terrain
-    /// samples, so ask it only of a sound that is heard at all.
-    pub fn hide(&self, listener: &Listener, from: Origin, open: Between) -> Between {
-        let (Some(at), Some(anchor), Some(terrain)) = (
-            placed(from),
-            self.anchor.as_deref(),
-            self.terrain.as_deref(),
-        ) else {
-            return open;
-        };
-        let surface = matches!(anchor.frame, Frame::Surface(_));
-        let over = |p: Vec3| {
-            let chart = terrain.locate(anchor.to_frame(p));
-            chart.y - terrain.height(chart.x, chart.z)
-        };
-        Between {
-            hidden: surface && hidden(over, listener.at, at),
-            ..open
-        }
-    }
-}
-
-/// Returns where a source of the world is, or nothing for one with no place or one the body holds.
-fn placed(from: Origin) -> Option<Vec3> {
-    match from {
-        Origin::At(at, _) | Origin::Arrived(at, _) => Some(at),
-        Origin::Flat | Origin::Held(..) => None,
-    }
-}
-
-/// Returns whether the ground hides `to` from `from`: whether a point read along the line between
-/// them, away from both ends, lies under the ground. `over` gives the height of a point over it.
-pub fn hidden(over: impl Fn(Vec3) -> f32, from: Vec3, to: Vec3) -> bool {
-    let length = from.distance(to);
-    let (points, margin) = SIGHT;
-    (1..points).any(|k| {
-        let along = k as f32 / points as f32;
-        let metres = along * length;
-        metres > margin && length - metres > margin && over(from.lerp(to, along)) < 0.0
-    })
 }

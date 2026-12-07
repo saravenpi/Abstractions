@@ -12,13 +12,14 @@ use super::ActiveCaves;
 use super::buf::ShellBuf;
 use super::flora::rest::Rock as Faces;
 use super::kind::CaveKind;
-use super::node::{build_node_mesh, node_hull};
+use super::node::{node_hull, variant, whole};
 use super::ore::Ores;
 use super::plan::CavePlan;
-use super::props::node_material;
+use super::props::{node_material, node_shape};
 use super::ring::RING_SIDES;
 use super::tube::Tube;
 use crate::world::NOT_ANIMALS;
+use crate::world::ground::NodeMaterial;
 use crate::world::rocks::{Mineral, Rock, RockId, RockTaken, Taken};
 
 mod seat;
@@ -46,7 +47,7 @@ pub struct Site {
     pub mineral: Mineral,
     /// Metres of rock over it, as the veins count it.
     pub depth: f32,
-    /// Where the foot of its node stands, seated on the rock so no spire hangs in the air.
+    /// Where the foot of its node stands, seated on the rock so no part of it hangs in the air.
     pub foot: Vec3,
     /// Its number in the cave, which names its node in the quarry ledger.
     pub idx: usize,
@@ -74,10 +75,6 @@ pub struct NodeBuilt {
     mineral: Mineral,
     /// Full scale before quarrying.
     base_scale: f32,
-    /// Its crystal cluster or ore lump.
-    mesh: Mesh,
-    /// Its collider, the hull of its mesh at unit scale.
-    hull: Collider,
 }
 
 /// Builds the mineral nodes of `plan` at `sites`, seated on its rock: bigger the deeper they grow.
@@ -87,15 +84,12 @@ pub fn build_nodes(plan: &CavePlan, sites: Vec<Site>) -> Vec<NodeBuilt> {
         .into_iter()
         .map(|site| {
             let id = seat::id_of(plan, site.idx);
-            let mesh = build_node_mesh(site.mineral, id.0);
             NodeBuilt {
                 id,
                 local: site.foot,
                 turn: Quat::from_rotation_arc(Vec3::Y, site.inward),
                 mineral: site.mineral,
                 base_scale: seat::scale_of(id, site.depth),
-                hull: node_hull(&mesh),
-                mesh,
             }
         })
         .collect()
@@ -115,14 +109,15 @@ fn rock_of(node: &NodeBuilt, left: f32, scale: f32) -> Rock {
 }
 
 /// Spawns the mineral `nodes` of a cave as children of `root`, each shrunk to what `taken` says is
-/// left of it, and none that was quarried away. Each takes the lit material of its mineral.
+/// left of it, broken once it lost half, and none that was quarried away. Each takes the lit material of
+/// its mineral and the shared shape it shows.
 pub fn spawn_cave_minerals(
     commands: &mut Commands,
     nodes: Vec<NodeBuilt>,
     (meshes, active, materials): (
         &mut Assets<Mesh>,
         &mut ActiveCaves,
-        &mut Assets<StandardMaterial>,
+        &mut Assets<NodeMaterial>,
     ),
     (taken, root): (&Taken, Entity),
 ) {
@@ -134,11 +129,12 @@ pub fn spawn_cave_minerals(
         let scale = node.base_scale * left.cbrt();
         let rock = rock_of(&node, left, scale);
         let place = Transform::from_translation(node.local).with_rotation(node.turn);
+        let form = (node.mineral, variant(node.id.0), whole(left));
         commands.spawn((
             MeshMaterial3d(node_material(active, materials, node.mineral)),
-            Mesh3d(meshes.add(node.mesh)),
+            Mesh3d(node_shape(active, meshes, form)),
             RigidBody::Static,
-            node.hull,
+            node_hull(form.0, form.1, form.2),
             CollisionLayers::new(NOT_ANIMALS, LayerMask::ALL),
             CaveMineralNode {
                 rock,
@@ -150,29 +146,44 @@ pub fn spawn_cave_minerals(
     }
 }
 
-/// Shrinks or despawns cave mineral nodes whenever a matching [`RockTaken`] blow is recorded.
+/// Returns the shape a node shows once it keeps `left` of its mass, when that differs from the shape it
+/// showed: the broken one once it lost half. Nothing while it keeps its shape.
+fn reshaped(node: &CaveMineralNode, left: f32) -> Option<(Mineral, usize, bool)> {
+    let mineral = node.rock.stone?;
+    let now = whole(left);
+    (whole(node.rock.left) != now).then(|| (mineral, variant(node.rock.id.0), now))
+}
+
+/// Shrinks or despawns cave mineral nodes whenever a matching [`RockTaken`] blow is recorded, and swaps
+/// the shape and collider of a node for its broken ones once it lost half its mass.
 pub fn sync_taken_nodes(
     mut commands: Commands,
-    taken: Res<Taken>,
+    (taken, mut active, mut meshes): (Res<Taken>, ResMut<ActiveCaves>, ResMut<Assets<Mesh>>),
     mut told: MessageReader<RockTaken>,
-    mut nodes: Query<(Entity, &mut CaveMineralNode, &mut Transform)>,
+    mut nodes: Query<(Entity, &mut CaveMineralNode, &mut Transform, &mut Mesh3d)>,
 ) {
     let ids: Vec<RockId> = told.read().map(|m| m.id).collect();
     if ids.is_empty() {
         return;
     }
-    for (entity, mut node, mut tf) in &mut nodes {
+    for (entity, mut node, mut tf, mut drawn) in &mut nodes {
         if !ids.contains(&node.rock.id) {
             continue;
         }
         let left = taken.left(node.rock.id);
         if left <= 0.0 {
             commands.entity(entity).try_despawn();
-        } else {
-            node.rock.left = left;
-            node.rock.scale = node.base_scale * left.cbrt();
-            tf.scale = Vec3::splat(node.rock.scale);
+            continue;
         }
+        if let Some(form) = reshaped(&node, left) {
+            drawn.0 = node_shape(&mut active, &mut meshes, form);
+            commands
+                .entity(entity)
+                .insert(node_hull(form.0, form.1, form.2));
+        }
+        node.rock.left = left;
+        node.rock.scale = node.base_scale * left.cbrt();
+        tf.scale = Vec3::splat(node.rock.scale);
     }
 }
 

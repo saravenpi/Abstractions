@@ -13,7 +13,7 @@ use crate::universe::BodyId;
 use crate::world::Terrain;
 use crate::world::canopy::canopy_on;
 use crate::world::caves::plan::portal_in_chunk;
-use crate::world::digs::{Digs, TerrainDug};
+use crate::world::digs::{DigStamp, Digs, TerrainDug};
 use crate::world::mesh::{Lod, leaf_coord};
 use crate::world::propmesh::merge_props_on;
 use crate::world::props::{build_grass_on, stone_collider_on, trunk_collider_on};
@@ -146,7 +146,15 @@ pub fn note_trees(mut chunks: ResMut<Chunks>, mut told: MessageReader<TreeChoppe
     *owed |= loaded.values().any(|l| l.stand.dirty());
 }
 
-/// Rebuilds loaded chunk terrain meshes and height colliders overlapped by fresh [`TerrainDug`] stamps.
+/// Returns true if any crater in `stamps` overlaps chunk `id`.
+fn hits(view: &Terrain, coord: IVec2, mods: &ChunkMods, stamps: &[DigStamp]) -> bool {
+    stamps
+        .iter()
+        .any(|s| mods.planet == s.planet && mods.digs.overlaps_chunk(view, coord, s))
+}
+
+/// Rebuilds loaded chunk terrain meshes and height colliders overlapped by fresh [`TerrainDug`] stamps,
+/// and drops any matching in-flight chunk tasks so they rebuild with the craters.
 pub fn mend_digs(
     mut commands: Commands,
     mut chunks: ResMut<Chunks>,
@@ -158,14 +166,25 @@ pub fn mend_digs(
         return;
     }
     let mods = spawner_mods(&spawner);
-    for (id, l) in chunks.loaded.iter_mut() {
+    let Chunks {
+        loaded,
+        pending,
+        settled,
+        ..
+    } = &mut *chunks;
+    for (id, l) in loaded.iter_mut() {
         let view = spawner.view(*id);
         let coord = leaf_coord(&view, *id);
-        if stamps
-            .iter()
-            .any(|s| mods.planet == s.planet && mods.digs.overlaps_chunk(&view, coord, s))
-        {
+        if hits(&view, coord, &mods, &stamps) {
             remesh_dug_chunk(&mut commands, &mut spawner, l, (&view, coord, &mods));
         }
+    }
+    let had = pending.len();
+    pending.retain(|id, _| {
+        let view = spawner.view(*id);
+        !hits(&view, leaf_coord(&view, *id), &mods, &stamps)
+    });
+    if pending.len() != had {
+        *settled = None;
     }
 }

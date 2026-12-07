@@ -2,6 +2,8 @@
 //! stomp and drops both forefeet: they strike what is under them as they come down, a ring of dust
 //! runs out from where they land, and [`QUAKE_RINGS`] seconds later a second ring runs out from the
 //! same place, already a share of its reach out, so it passes over the robot sooner than the first.
+//! The second ring is a wall of dust [`QUAKE_WALL`] times as high as the robot jumps: no jump clears
+//! it. A robot gets inside the ring where it starts, close under the body, or out of its reach.
 
 use super::boss::{BossCtx, Scene};
 use super::boss_acts::{land, tread, treads};
@@ -11,8 +13,10 @@ use super::fight::moves::beat::fall;
 use super::fight::moves::tune::{QUAKE, QUAKE_RINGS};
 use super::fight::tune::BIG_WIND;
 use super::kinds::Kind;
+use super::kit::apex;
+use super::kit::tune::QUAKE_WALL;
 use super::ring::heard;
-use super::tune::FALL;
+use super::tune::{FALL, WAVE_HIGH, WAVE_SPEED};
 use crate::fauna::beast::Beast;
 use crate::life::Species;
 
@@ -56,17 +60,15 @@ pub(super) fn step_quake(
         ctx.sounds.write(heard(Kind::Trample, species, &blow));
         ctx.blows.write(blow);
     }
+    let (made, low) = ((beast, species), (0.0, WAVE_SPEED, WAVE_HIGH));
     if t >= down && !mind.sent {
         mind.sent = true;
-        land(ctx, beast, species, (scene.gravity, mind.landed, 0.0));
+        land(ctx, made, (scene.gravity, mind.landed), low);
     }
     let second = beat.wind + beat.strike;
     if t >= second && t - scene.dt < second {
-        land(
-            ctx,
-            beast,
-            species,
-            (scene.gravity, mind.landed, QUAKE_RINGS.1),
-        );
+        let wall = QUAKE_WALL * apex(scene.gravity);
+        let ring = (QUAKE_RINGS.1, WAVE_SPEED, wall);
+        land(ctx, made, (scene.gravity, mind.landed), ring);
     }
 }

@@ -7,7 +7,9 @@ use bevy::prelude::*;
 
 use super::block::{BULK, Block, pruned};
 use super::cover::{NEAR, SIZE, THIN, bare, triangles};
+use super::paint::DARK;
 use super::plan::plan;
+use super::shapes::chamfer;
 use super::soup::Soup;
 use super::spawn::solid;
 use super::tests::base;
@@ -50,7 +52,9 @@ fn solid_sizes_match_the_cover_test() {
     assert!(!Block::between(Vec3::ZERO, Vec3::new(0.2, 0.2, 0.2)).bulky());
 }
 
-/// The box of a drawn bar is the bar: every vertex of the bar lies on a corner of its box, moved or not.
+/// The box of a drawn bar is the bar: every vertex of the bar, its edges chamfered, lies on the surface of
+/// its box and within a chamfer of one of its corners, moved or not. Before the chamfers every vertex lay
+/// on a corner; the chamfer moves it no farther than the chamfer is wide along each of two axes.
 #[test]
 fn bars_get_the_box_they_are_drawn_as() {
     let pose =
@@ -61,19 +65,24 @@ fn bars_get_the_box_they_are_drawn_as() {
     ];
     for (a, b) in ends {
         let mut soup = Soup::default();
-        soup.beam(a, b, 0.09, [1.0; 3]);
+        soup.beam(a, b, 0.09, DARK);
         let block = soup.boxes()[0].moved(pose);
-        let corners = block.corners();
+        let cut = chamfer(block.size) * 2.0_f32.sqrt() + 1e-4;
         let mut moved = Soup::default();
         moved.merge(&soup, pose);
-        for tri in triangles(&moved.into_mesh()) {
-            let near = |p: Vec3| {
-                corners
-                    .iter()
-                    .map(|c| c.distance(p))
-                    .fold(f32::MAX, f32::min)
-            };
-            assert!(tri.into_iter().all(|p| near(p) < 1e-4), "{a} to {b}");
+        for p in triangles(&moved.into_mesh()).into_iter().flatten() {
+            let local = (block.rot.inverse() * (p - block.at)).abs() - block.size * 0.5;
+            assert!(local.max_element() < 1e-4, "{a} to {b}: {p} leaves the box");
+            assert!(
+                local.max_element() > -1e-4,
+                "{a} to {b}: {p} is inside the box"
+            );
+            let corner = block
+                .corners()
+                .map(|c| c.distance(p))
+                .into_iter()
+                .fold(f32::MAX, f32::min);
+            assert!(corner < cut, "{a} to {b}: {p} is {corner} from a corner");
         }
     }
 }

@@ -15,12 +15,15 @@ use super::fight::moves::fits::{leap, run};
 use super::fight::moves::tune::{POUNCE, POUNCE_DISC};
 use super::fight::tune::{BOSS_WIND, LEAD};
 use super::kinds::Kind;
+use super::kit::tune::FELL;
 use super::ring::heard;
 use super::slam::floor;
 use super::span::Drawn;
 use super::touch::standing;
+use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
 use crate::fauna::mind::ring::slot;
+use crate::fauna::senses::tune::ROBOT_KG;
 use crate::life::Species;
 
 /// Returns the wind-up, the flight and the rest in seconds of a pounce by a body `length` metres long
@@ -67,7 +70,7 @@ fn launch(ctx: &BossCtx, (beast, mind): (&Beast, &mut BossMind), species: &Speci
 }
 
 /// Lands the pounce of `beast` of `species`: the ground thumps under its forefeet, and the disc of
-/// ground under it strikes the robot of `scene` when it stands on it.
+/// ground under it strikes the robot of `scene` when it stands on it and bowls it over (see [`FELL`]).
 fn touch_down(
     ctx: &mut BossCtx,
     (beast, mind): (&Beast, &mut BossMind),
@@ -91,7 +94,11 @@ fn touch_down(
         return;
     }
     mind.landed = true;
-    let blow = tread(ctx, beast, species, scene);
+    let trod = tread(ctx, beast, species, scene);
+    let blow = Blow {
+        momentum: trod.momentum.max(FELL * ROBOT_KG),
+        ..trod
+    };
     ctx.sounds.write(heard(Kind::Trample, species, &blow));
     ctx.blows.write(blow);
 }

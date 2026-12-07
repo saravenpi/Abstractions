@@ -1,10 +1,13 @@
 //! A flat-shaded triangle soup builder for props, rocks and the far bake, colored through the lookup texture.
+//! A stone marks its faces with its mineral, so the ground shader lays the surface of that mineral on them.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::colormap;
+use super::ground::stoned;
+use super::rocks::Mineral;
 
 /// Converts an sRGB color to the linear RGBA array passed to the color lookup.
 pub fn srgb(r: f32, g: f32, b: f32) -> [f32; 4] {
@@ -26,6 +29,7 @@ pub struct FlatMesh {
     positions: Vec<[f32; 3]>,
     normals: Vec<[f32; 3]>,
     uvs: Vec<[f32; 2]>,
+    stone: Vec<[u8; 4]>,
 }
 
 impl FlatMesh {
@@ -36,12 +40,57 @@ impl FlatMesh {
             .extend([a.to_array(), b.to_array(), c.to_array()]);
         self.normals.extend([normal.to_array(); 3]);
         self.uvs.extend([colormap::uv(color); 3]);
+        self.stone.extend([[0; 4]; 3]);
         normal
     }
 
-    /// Converts the triangles into a Bevy mesh.
+    /// Returns how many corners the mesh holds, three per triangle.
+    pub fn corners(&self) -> usize {
+        self.positions.len()
+    }
+
+    /// Marks every corner from corner `from` on as stone `mineral`: the mineral itself when `body`, its host
+    /// rock when not. Each face also keeps how far it turns up, toward the sky, which the crust follows.
+    pub fn mark(&mut self, from: usize, mineral: Mineral, body: bool) {
+        let id = mineral as u8 + 1;
+        let tail = self.stone[from..].iter_mut().zip(&self.normals[from..]);
+        for (mark, normal) in tail {
+            let up = (normal[1].clamp(0.0, 1.0) * 255.0).round() as u8;
+            *mark = [id, if body { 255 } else { 0 }, up, 0];
+        }
+    }
+
+    /// Appends the triangles of `other`, every corner moved by `map`, which keeps the winding: each face takes
+    /// the normal of its moved corners and keeps its colour and mark.
+    pub fn append_mapped(&mut self, other: &FlatMesh, map: &dyn Fn(Vec3) -> Vec3) {
+        let tris = other.positions.as_chunks::<3>().0.iter();
+        let looks = other
+            .uvs
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(other.stone.as_chunks::<3>().0);
+        for (corners, (uvs, marks)) in tris.zip(looks) {
+            let [a, b, c] = corners.map(|p| map(Vec3::from(p)));
+            let normal = (b - a).cross(c - a).normalize_or_zero();
+            self.positions.extend([a, b, c].map(|p| p.to_array()));
+            self.normals.extend([normal.to_array(); 3]);
+            self.uvs.extend_from_slice(uvs);
+            self.stone.extend_from_slice(marks);
+        }
+    }
+
+    /// Converts the triangles into a Bevy mesh, with the marks of a stone and the place its pattern is read at,
+    /// its own corners, when any face is marked.
     pub fn into_mesh(self) -> Mesh {
-        textured_mesh(self.positions, self.normals, self.uvs)
+        let marked = self.stone.iter().any(|mark| mark[0] > 0);
+        let at = if marked {
+            self.positions.clone()
+        } else {
+            Vec::new()
+        };
+        let mesh = textured_mesh(self.positions, self.normals, self.uvs);
+        stoned(mesh, self.stone, at)
     }
 }
 

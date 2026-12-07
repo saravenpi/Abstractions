@@ -10,7 +10,7 @@ use super::poised::reel;
 /// Returns a boss in the middle of a combo, charging.
 fn charging() -> BossMind {
     let mut mind = BossMind::new();
-    mind.plan.start(0);
+    mind.plan.start(3, 0.3);
     mind.plan.advance();
     mind.begin(BossSpecial::Charge, Vec3::NEG_Z, Beat::default());
     mind.special_cd = 0.0;
@@ -43,7 +43,7 @@ fn a_boss_poise_break_ends_the_combo() {
     let (mind, thrown) = staggered(1.0);
     assert!(thrown);
     assert_eq!(mind.active, None);
-    assert_eq!(mind.plan.combo, None);
+    assert!(!mind.plan.going());
     assert!(mind.plan.next().is_none());
     assert_eq!(mind.special_cd, mind.cooldown());
     let (relaxed, _) = staggered(1.3);

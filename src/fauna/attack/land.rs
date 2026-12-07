@@ -12,6 +12,8 @@ use super::fight::moves::tune::TOSS_LIFT;
 use super::foe::{Foe, shape};
 use super::force::{contact, joules, meets};
 use super::kinds::Kind;
+use super::kit::Then;
+use super::kit::tune::{FELL, RETREAT};
 use super::ring::heard;
 use super::span::Drawn;
 use super::timing::Attacking;
@@ -21,6 +23,7 @@ use super::tune::{CONTACT, SPREAD, STRIKE};
 use crate::audio::Impact;
 use crate::avatar::blow::Blow;
 use crate::fauna::beast::Beast;
+use crate::fauna::senses::tune::ROBOT_KG;
 use crate::fauna::shelter::Struck;
 use crate::life::Species;
 
@@ -53,11 +56,14 @@ fn speed(attack: &Attacking, species: &Species, gravity: f32) -> f32 {
 }
 
 /// Returns the blow of `attack` by an animal of `species` on `foe` under `gravity` (see [`speed`]).
-/// The energy and the momentum are those the robot takes as a free body: see [`joules`].
+/// The energy and the momentum are those the robot takes as a free body: see [`joules`]. A move that
+/// fells (see [`Then::Fell`]) pushes at least hard enough to lay the robot down.
 pub fn landing(by: Entity, attack: &Attacking, species: &Species, foe: &Foe, gravity: f32) -> Blow {
     let (kind, body) = (attack.kind, &species.body);
     let speed = speed(attack, species, gravity);
     let lift = (height(kind, body.height) - 1.0).clamp(-SPREAD, SPREAD);
+    let fells = attack.mv.gauge().then == Then::Fell;
+    let least = if fells { FELL * ROBOT_KG } else { 0.0 };
     let dir = match attack.mv {
         Move::Grab => -foe.away,
         Move::Toss => (foe.away + foe.up * TOSS_LIFT).normalize_or(foe.away),
@@ -68,7 +74,7 @@ pub fn landing(by: Entity, attack: &Attacking, species: &Species, foe: &Foe, gra
         joules: joules(kind, species.history.mass, speed),
         cut: kind.cuts(),
         dir,
-        momentum: meets(kind, species.history.mass) * speed,
+        momentum: (meets(kind, species.history.mass) * speed).max(least),
         by: Some(by),
         kind: blow_of(kind),
         parryable: true,
@@ -121,9 +127,33 @@ fn drive(beast: &mut Beast, (attack, species): (&Attacking, &Species), foe: &Foe
     beast.motion.root.vel.vel = Vec3::ZERO;
 }
 
+/// Sets the place a leap of `beast` is committed to, on the frame it commits, ahead of where the robot
+/// `foe` is by the way it moves times the seconds until the leap lands: it leaps at where the robot
+/// will be, so a robot that runs on is caught and one that stops or turns back is missed.
+fn lead(beast: &mut Beast, attack: &Attacking, foe: &Foe) {
+    let stand = &mut beast.mood.stand;
+    let winding = attack.t < attack.thrown();
+    if attack.mv != Move::Leap || !winding || stand.first != Some(foe.local) {
+        return;
+    }
+    let ahead = attack.led(foe.local);
+    (stand.first, stand.aim) = (Some(ahead), Some(ahead));
+}
+
+/// Backs `beast`, `length` metres long, off out of reach through the recovery of `attack` once its last
+/// blow landed, for a move that hits and runs (see [`Then::Retreat`]): it does not stand in front of
+/// the robot it bit.
+fn retreat(beast: &mut Beast, attack: &Attacking, length: f32) {
+    if attack.backs() {
+        let stand = &mut beast.mood.stand;
+        (stand.still, stand.hold) = (false, RETREAT * length);
+    }
+}
+
 /// Moves the attack of the animal `entity` on `dt` seconds under `gravity`: the second blow of a move
 /// of two starts once the first is done, each new phase is told, a move that travels drives the body
-/// (see [`drive`]), and a blow lands once, when the part that carries it touches the robot: the
+/// (see [`drive`]), a leap leads the robot (see [`lead`]), a light blow that landed backs off (see
+/// [`retreat`]), and a blow lands once, when the part that carries it touches the robot: the
 /// hurtboxes `hurt` of the local robot in the frame of the animal, or the capsule of another. A blow
 /// on another robot is heard here; one on the local robot is heard once it is judged, from its
 /// [`crate::combat::Hit`], so a dodged blow makes no sound.
@@ -135,7 +165,10 @@ pub fn advance(
 ) {
     attack.t += dt;
     attack.chain();
+    attack.watch(foe.local, dt);
     rhythm.tell(attack.told(entity));
+    lead(beast, attack, foe);
+    retreat(beast, attack, species.body.length);
     drive(beast, (attack, species), foe, gravity);
     if attack.t < attack.wind || attack.struck {
         attack.trail = Trail::default();

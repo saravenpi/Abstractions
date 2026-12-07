@@ -32,7 +32,8 @@ pub fn unbounded(_: usize, _: usize) -> f32 {
 }
 
 /// Returns vertex `(i, j)` of `shape` painted from the ground `site` in `style`, with its turf and
-/// the shape its parent draws it with. Only grass carries turf to the ground shader.
+/// the shape its parent draws it with. Only grass carries turf to the ground shader. At the lip of a
+/// cave mouth its turf thins and its strata turn to bare rock by the share of rock of `site`.
 fn vertex(
     (patch, normals, morph): Shape,
     (i, j): (usize, usize),
@@ -41,9 +42,13 @@ fn vertex(
 ) -> Vertex {
     let normal = normals[i * (patch.cells() + 1) + j];
     let at = patch.at(i, j);
-    let turf = turf.map(|turf| turf(i, j));
+    let thin = 1.0 - site.rock;
+    let turf = turf
+        .map(|turf| turf(i, j))
+        .map(|[x, z, thick]| [x, z, thick * thin]);
     let shade = (patch.height(i, j), slope(normal, patch.up(i, j)));
     let (colour, strata, surface) = paint(site, shade, style, turf.map(|t| t[2]));
+    let strata = std::array::from_fn(|k| strata[k] * thin + [site.rock, 0.0, 0.0, 0.0][k]);
     let grass = surface == Surface::Grass;
     Vertex {
         at,

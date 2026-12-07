@@ -105,6 +105,16 @@ pub const CARVE_SPAN: f32 = 5.0;
 /// Metres past the hole of a mouth that the cells it cuts reach: half the diagonal of a 2 m cell.
 pub const CUT_REACH: f32 = 1.5;
 
+/// Radius in metres of the fillet the ground of a mouth turns down into its hole on.
+pub const LIP_FILLET: f32 = 1.5;
+
+/// Rings of the lip of a mouth from just inside its rim to its throat. A count of rings.
+pub const LIP_RINGS: usize = 4;
+
+/// Metres past the cells a hole cuts over which the ground around a mouth turns from bare rock to
+/// the ground of the place.
+pub const LIP_BLEND: f32 = 1.5;
+
 /// Metres from a carve within which a mouth it could plug opens: the footprint of the carve, three
 /// brick columns either way, and the widest hole.
 pub const PLUG_SCAN: f32 = 40.0;
@@ -136,3 +146,11 @@ pub const SCREE_FLOOR: (f32, f32) = (0.5, 0.9);
 /// About 30 times what the cave light gives the rock around it, 6 cd/m2 seen by the eye opened for the
 /// dark as 160 were through the exposure of the day. Unit: candela per square metre.
 pub const GLOW_NITS: f32 = 160.0 * ADAPTED;
+
+/// The grain of the patterns of the living flora, see `caves/flesh.wesl`: speckles per metre on a cap,
+/// lamellae per turn under a cap, fibres per turn round a stem or a root, and the metres the tip of a
+/// strand of full swing moves in the draught. Units: per metre, per turn, per turn, metres per metre.
+pub const GRAIN: [f32; 4] = [9.0, 160.0, 40.0, 1.0];
+/// Share of its mass a mineral node keeps under which it is drawn broken, its crystals snapped to stumps.
+/// Unit: none.
+pub const BROKEN_LEFT: f32 = 0.5;

@@ -22,7 +22,7 @@ use bevy::mesh::VertexAttributeValues::{Float32x3, Float32x4};
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::tune::{WAVE_HIGH, WAVE_LIFT, WAVE_SIDES, WAVE_WIDTH};
+use super::tune::{WAVE_HIGH, WAVE_LIFT, WAVE_SIDES, WAVE_SPEED, WAVE_WIDTH};
 use crate::fauna::beast::Beast;
 use crate::fauna::place::Spot;
 use crate::fauna::shelter::Struck;
@@ -44,6 +44,27 @@ pub struct Wave {
     pub reach: f32,
     /// True once it struck the robot.
     pub struck: bool,
+    /// Metres per second its crest runs out at.
+    pub speed: f32,
+    /// Metres its crest stands over the ground: a robot whose soles are higher is passed under.
+    pub high: f32,
+}
+
+impl Wave {
+    /// Returns a low ring of a stomp in the frame `spot` from `centre`, its crest `radius` metres out,
+    /// dying `reach` metres out, already spent on the robot when `struck`: its crest [`WAVE_HIGH`] high,
+    /// running at [`WAVE_SPEED`].
+    pub fn low(spot: Spot, centre: Vec2, (radius, reach): (f32, f32), struck: bool) -> Self {
+        Self {
+            spot,
+            centre,
+            radius,
+            reach,
+            struck,
+            speed: WAVE_SPEED,
+            high: WAVE_HIGH,
+        }
+    }
 }
 
 /// What the waves read and write.
@@ -63,12 +84,12 @@ pub struct Shock<'w, 's> {
 
 /// Returns vertex `side` of ring `ring` of `wave` in its frame: the rings run from its inner foot over
 /// its crest to its outer foot, as [`PROFILE`] lays them. Each lies on `ground`, the height of the
-/// ground over `(x, z)`, the crest [`WAVE_HIGH`] over it.
+/// ground over `(x, z)`, the crest as high as the wave stands over it.
 pub fn vertex(wave: &Wave, (ring, side): (usize, usize), ground: &dyn Fn(Vec2) -> f32) -> Vec3 {
     let (out, rise, _) = PROFILE[ring.min(RINGS - 1)];
     let angle = side as f32 / WAVE_SIDES as f32 * TAU;
     let at = wave.centre + Vec2::from_angle(angle) * (wave.radius + out * WAVE_WIDTH).max(0.0);
-    Vec3::new(at.x, ground(at) + WAVE_LIFT + rise * WAVE_HIGH, at.y)
+    Vec3::new(at.x, ground(at) + WAVE_LIFT + rise * wave.high, at.y)
 }
 
 /// Writes `wave` into `mesh` on `ground`: its rings, the crest opaque, the shoulders less and the feet

@@ -3,15 +3,19 @@
 //! and early with a big one, holds a blow at its peak or feints ([`vary`]), grows enraged then tired
 //! ([`rage`]), reads the dodges, the heavy blows and the stamina of the player ([`read`]), and keeps
 //! to ground it can stand on ([`ground`]). It starts the moves of the animals that take turns
-//! ([`open`]); the largest animal strings them through its combos.
+//! ([`open`]); the largest animal strings them into combos. Every move is scored by what it covers
+//! ([`shape`], [`score`]) against where the robot is around the body ([`zone`]).
 
 pub mod ground;
 pub mod open;
 pub mod pick;
 pub mod rage;
 pub mod read;
+pub mod score;
+pub mod shape;
 pub mod tune;
 pub mod vary;
+pub mod zone;
 
 use bevy::prelude::*;
 
@@ -101,13 +105,14 @@ pub fn cover(mv: Move) -> Cover {
     }
 }
 
-/// Returns how a special of the largest animal goes: a spit and a roar are thrown like a light blow,
-/// a charge runs, and a stomp, a quake and a pounce throw the whole body.
+/// Returns how a special of the largest animal goes: a spit, a roar and a kick are thrown like a
+/// light blow, a charge runs, and a stomp, a quake, a pounce, a crush and a rift throw the whole body.
 pub fn special(special: BossSpecial) -> Class {
     match special {
-        BossSpecial::Spit | BossSpecial::Roar => Class::Light,
+        BossSpecial::Spit | BossSpecial::Roar | BossSpecial::Kick => Class::Light,
         BossSpecial::Charge => Class::Run,
         BossSpecial::Stomp | BossSpecial::Quake | BossSpecial::Pounce => Class::Big,
+        BossSpecial::Crush | BossSpecial::Rift => Class::Big,
     }
 }
 

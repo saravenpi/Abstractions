@@ -7,8 +7,8 @@ use super::brain::Brain;
 use super::brain::pick::{Situation, pick, weight};
 use super::brain::rage::Rage;
 use super::brain::read::{Read, Seen};
-use super::brain::tune::{HOLD, RECENT};
-use super::brain::vary::{odds, vary};
+use super::brain::tune::{BREATH, HOLD, RECENT};
+use super::brain::vary::{breath, odds, vary};
 use super::moves::Move;
 use super::tune::DIALS;
 
@@ -162,4 +162,42 @@ fn rage_wakes_burns_out_and_calms() {
     rage.tick(2.0);
     rage.broke();
     assert!(rage.wake(0.6) && rage.angry());
+}
+
+/// A jump is read once as the robot leaves the ground; a player who keeps jumping sees fewer of the
+/// moves a jump clears, such as a spin, and as many of those it does not, such as a slam. A blow
+/// that is not delayed still breathes at its peak, never past [`BREATH`] of its wind-up, and not by
+/// the same share each second.
+#[test]
+fn a_jump_is_read_and_answered() {
+    let mut read = Read::default();
+    for frame in 0..30 {
+        let aloft = frame % 10 < 4;
+        read.note(
+            Seen {
+                aloft,
+                ..Seen::default()
+            },
+            0.05,
+        );
+    }
+    assert_eq!(read.jumped(), 3);
+    let (front, jumper) = (
+        at(1.0, 0.0),
+        Situation {
+            read,
+            ..at(1.0, 0.0)
+        },
+    );
+    assert!(weight(Move::Spin, &jumper, &FRESH) < weight(Move::Spin, &front, &FRESH));
+    let slam = weight(Move::Slam, &jumper, &FRESH) - weight(Move::Slam, &front, &FRESH);
+    assert!(slam.abs() < 1e-6);
+    let breaths: Vec<f32> = (0..20)
+        .map(|k| breath((7, 1), 100.0 + k as f64, 2.0))
+        .collect();
+    assert!(breaths.iter().all(|b| (0.0..=BREATH * 2.0).contains(b)));
+    let spread = breaths
+        .iter()
+        .fold(0.0_f32, |m, b| m.max((b - breaths[0]).abs()));
+    assert!(spread > 0.05, "{breaths:?}");
 }

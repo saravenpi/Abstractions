@@ -6,6 +6,7 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::meet::{Met, on_ground, on_solid};
+use super::puddle::pool;
 use super::splash::{Ends, drop, end};
 use super::tune::{BLUR, LOOK_AHEAD, SHED};
 use super::{BossProjectile, chamber, floor};
@@ -48,7 +49,8 @@ type Globs<'w, 's> = Query<
 
 /// Flies every [`BossProjectile`] through the air of the planet in steps of [`STEP`] seconds, draws it
 /// stretched where its velocity takes it between two steps, pushes its trail and sheds its drops,
-/// ends it on the robot it touches or the surface it meets, and takes it away then or once old.
+/// ends it on the robot it touches or the surface it meets, leaving a puddle on the ground, and takes
+/// it away then or once old.
 pub fn tick_projectiles(
     mut commands: Commands,
     world: Flight,
@@ -74,6 +76,7 @@ pub fn tick_projectiles(
         let met = meets(&world.terrain, &glob, (was, cave.as_ref()));
         if let Some(met) = met.or(hit.then(|| struck(&glob))) {
             end(&mut out, (&world.anchor, cave.as_ref()), &glob, (hit, met));
+            pool(&mut commands, &glob, (met, hit));
         }
         if hit || met.is_some() || glob.age >= GLOB_LIFE {
             commands.entity(entity).despawn();

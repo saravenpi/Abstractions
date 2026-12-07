@@ -1,9 +1,10 @@
 //! Tests of the hints of the prompt line: a chest names one action, not its break click, and no
 //! key is typed in the words. Also the held gun: empty or low it offers to reload on
-//! its key, and empty with no round it says so.
+//! its key, and empty with no round it says so. The pilot of a ship with a laser sees its key.
 
 use bevy::prelude::MouseButton;
 
+use super::super::beam::laser_line;
 use super::{Cue, gun_line, offered, other};
 use crate::craft::Pack;
 use crate::craft::gun::GunKind;
@@ -104,4 +105,25 @@ fn the_ground_prompt_names_a_bare_vein() {
     let vein = offered(aimed("copper", Some(120)), &keys).1;
     assert_eq!(vein, "Dig ground, 1.2 m down: copper vein");
     assert_eq!(offered(aimed("rock", None), &keys).1, "Break off stone");
+}
+
+/// The pilot of a ship with a mining laser sees its fire key, on F by default and on the key they
+/// moved it to; a passenger and a ship with no laser see nothing.
+#[test]
+fn the_pilot_sees_the_fire_key_of_the_laser() {
+    let mut keys = Keymap::default();
+    let hint = |cue| Some((Cue::Key(cue), "Fire laser (hold)".to_string()));
+    assert_eq!(
+        laser_line(1, true, &keys),
+        hint(bevy::prelude::KeyCode::KeyF)
+    );
+    keys.ship.fire = bevy::prelude::KeyCode::KeyH;
+    assert_eq!(
+        laser_line(2, true, &keys),
+        hint(bevy::prelude::KeyCode::KeyH)
+    );
+    assert_eq!(
+        (laser_line(1, false, &keys), laser_line(0, true, &keys)),
+        (None, None)
+    );
 }

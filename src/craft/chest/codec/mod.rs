@@ -27,6 +27,12 @@ fn write<T: Serialize>(value: &T) -> Option<Vec<u8>> {
     encode(value).ok().filter(|b| b.len() <= CHEST_ITEM_BYTES)
 }
 
+/// Returns the bytes a chest slot holds a stack of `stuff` made of `material` by: two stacks with
+/// the same bytes merge.
+pub fn stack_data(stuff: Stuff, material: Material) -> Option<Vec<u8>> {
+    write(&(stuff, material))
+}
+
 /// Deserializes `bytes` from a chest item payload.
 pub(super) fn read<T: DeserializeOwned>(bytes: &[u8]) -> Option<T> {
     decode(bytes, CHEST_ITEM_BYTES)

@@ -1,6 +1,7 @@
 //! Tests of what the recipe panel says a recipe gives: the bars of a hand weapon and the defense
 //! of an armour piece follow the ore chosen, a recipe of a plain stack shows none, and an edged
-//! weapon says how many blows its edge lasts. A fitting shows its mass, power and heat.
+//! weapon says how many blows its edge lasts. A fitting shows its mass, power and heat, and a
+//! mining laser or a collector how far it reaches.
 
 use super::catalog_result::{edge_line, makes_heading, result_gauges, takes_ore};
 use crate::craft::build::Figure;
@@ -108,4 +109,25 @@ fn a_fitting_shows_its_budgets() {
         (bay[0].value.as_str(), bay[3].value.as_str()),
         ("1.2 t", "16 slots")
     );
+}
+
+/// The mining laser shows the power it draws, the heat it makes and how far it reaches; the
+/// collector its reach too.
+#[test]
+fn a_laser_and_a_collector_show_their_reach() {
+    let place = earth();
+    let made = |fitting: Fitting| {
+        let bp = recipe(
+            |out| matches!(out, BlueprintOutput::Stack { stuff: Stuff::Fitting(f), .. } if *f == fitting),
+        );
+        result_gauges(bp, Mineral::Flint, &place)
+    };
+    let laser = made(Fitting::MiningLaser);
+    let labels: Vec<&str> = laser.iter().map(|bar| bar.label).collect();
+    assert_eq!(labels, ["Mass", "Power", "Heat", "Reach"]);
+    assert_eq!(laser[1].value, "30 kW drawn");
+    assert!(laser[2].value.ends_with(" made"), "{}", laser[2].value);
+    assert_eq!(laser[3].share, 1.0);
+    let collector = made(Fitting::Collector);
+    assert_eq!(collector[3].value, "30 m");
 }

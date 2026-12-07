@@ -131,7 +131,7 @@ pub use exposure::{DARKEST_EV, Metered, scene_lux};
 pub use fog::Clearance;
 pub use heat::{
     Craft, Gas, Glow, Heat, HeatSet, MIN_SPEED, SheathMaterial, SheathUniform, cool_speed, entry,
-    glowing, kelvin_of, temperature,
+    glowing, incandescence, kelvin_of, temperature,
 };
 pub use layers::{REFLECTED, mirror_only, reflected, seen_only};
 pub use lighting::{Moon, Sun, reach};

@@ -3,11 +3,13 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
+use super::beam::tone;
 use super::context::{Context, Element, Where};
 use super::flight::{Flight, Gauge, reading, symbol};
 use crate::computer::{Destination, RouteStatus, status_line};
 use crate::gear::Gear;
 use crate::player::Player;
+use crate::ship::cargo::laser::{Laser, Rig};
 use crate::ship::{Ship, ShipTelemetry, WarpState};
 use crate::space::{Anchor, Frame, altitude};
 use crate::ui::{Icon, Role, Tone, cell, icon_sized, text, theme};
@@ -115,6 +117,8 @@ pub(super) struct Source<'w, 's> {
     glider: Glider<'w, 's>,
     destination: Option<Res<'w, Destination>>,
     route: Option<Res<'w, RouteStatus>>,
+    laser: Option<Res<'w, Laser>>,
+    rig: Option<Res<'w, Rig>>,
 }
 
 /// What the instruments read while the player glides on foot.
@@ -164,6 +168,11 @@ impl Source<'_, '_> {
             glide: self.glider.reading(),
             gear: self.ships.iter().next().map(|ship| ship.gear),
             headlight: self.ships.iter().next().map(|ship| ship.headlight),
+            laser: self
+                .laser
+                .as_deref()
+                .copied()
+                .zip(self.rig.as_deref().copied()),
         }
     }
 }
@@ -173,7 +182,7 @@ impl Source<'_, '_> {
 pub(super) fn refresh(
     (source, now): (Source, Res<Where>),
     mut rows: Query<(&Gauge, &mut Node), Without<Instruments>>,
-    mut texts: Query<(&Reading, &mut Text), Without<Symbol>>,
+    mut texts: Query<(&Reading, &mut Text, &mut TextColor), Without<Symbol>>,
     mut symbols: Query<(&Symbol, &mut Text), Without<Reading>>,
     mut blocks: Query<&mut Node, (With<Instruments>, Without<Gauge>)>,
 ) {
@@ -197,10 +206,13 @@ pub(super) fn refresh(
     for (Symbol(gauge), mut text) in &mut symbols {
         text.set_if_neq(Text(symbol(*gauge, &flight).glyph()));
     }
-    for (Reading(gauge), mut text) in &mut texts {
+    for (Reading(gauge), mut text, mut color) in &mut texts {
         if let Some(shown) = reading(*gauge, &flight) {
             text.set_if_neq(Text(shown));
         }
+        let warned = flight.laser.filter(|_| *gauge == Gauge::Laser);
+        let next = warned.map_or(theme::TEXT, |(laser, rig)| tone(&laser, &rig));
+        color.set_if_neq(TextColor(next));
     }
 }
 

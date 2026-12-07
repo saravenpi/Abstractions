@@ -2,8 +2,9 @@
 //! highest wins: a warning or block sentence, a running course or orbital cruise, one ready to
 //! go, the action a key does now to what the robot looks at or stands by
 //! ([`crate::player::Interact`]: pull, cut, take, door, repair, board, leave, break stone, mend, take the
-//! pilot seat), or nothing. A passenger flies no course, so the line shows none. A thing with two
-//! actions shows two hints side by side, each with its key. `said` holds what the line says.
+//! pilot seat), the key that fires the mining laser for the pilot of a ship that has one, or
+//! nothing. A passenger flies no course, so the line shows none. A thing with two actions shows
+//! two hints side by side, each with its key. `said` holds what the line says.
 
 mod cue;
 mod said;
@@ -20,6 +21,7 @@ use bevy::prelude::*;
 pub use cue::Cue;
 pub use said::{State, beside, choose, gun_line, offered, other};
 
+use super::beam::laser_line;
 use super::context::{Context, Element, Where};
 use super::course::{Course, words, yielded};
 use super::crew::Crew;
@@ -32,6 +34,7 @@ use crate::craft::Pack;
 use crate::player::Interact;
 use crate::settings::{Labels, Persistent, Settings};
 use crate::ship::Orbital;
+use crate::ship::cargo::laser::Rig;
 use crate::space::{Location, Travel};
 use crate::ui::{HINT_GAP, KEY_GAP, KeyWords, key_face, theme};
 use crate::universe::Universe;
@@ -110,6 +113,7 @@ pub(super) struct Reach<'w, 's> {
     orbital: Option<Res<'w, Orbital>>,
     offer: Option<Res<'w, Offer>>,
     pack: Option<Res<'w, Pack>>,
+    rig: Option<Res<'w, Rig>>,
 }
 
 impl Reach<'_, '_> {
@@ -167,6 +171,10 @@ impl Reach<'_, '_> {
         let (block, running, ready) = merge(cruise, told.unwrap_or_default(), keys.engage);
         let block = yielded(block, seated, state.act.is_some());
         state.block = state.block.or(block).or_else(|| self.crew.block(seated));
+        let lasers = self.rig.as_deref().map_or(0, |rig| rig.lasers);
+        state.act = state
+            .act
+            .or_else(|| laser_line(lasers, seated && flying, keys));
         said::with_hold(&mut state, self.crew.hold(seated).then_some(keys.pack));
         (state.running, state.ready) = (running, ready);
         state

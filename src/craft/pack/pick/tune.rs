@@ -48,3 +48,7 @@ pub const DIRT: [f32; 3] = [0.28, 0.22, 0.16];
 /// Half the side of the crack drawn on what is struck, in metres, and how far it stands off the
 /// surface toward the eye.
 pub const CRACK_SIZE: (f32, f32) = (0.3, 0.02);
+
+/// Depth and radius in metres of the crater one bite of a mining laser leaves: about 1.3 litres,
+/// some 4 kg of basalt, which one laser spalls in about a minute and a half up close.
+pub const BITE: (f32, f32) = (0.06, 0.15);

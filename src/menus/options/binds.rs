@@ -6,7 +6,7 @@ use super::fixed::{apart, clashes};
 use crate::settings::{Keymap, ShipKeys};
 
 /// The name of each action, in the order of [`Bind`].
-const LABELS: [&str; 39] = [
+const LABELS: [&str; 40] = [
     "Forward",
     "Back",
     "Left",
@@ -46,6 +46,7 @@ const LABELS: [&str; 39] = [
     "Chat",
     "Talk (hold)",
     "Radio (hold)",
+    "Fire the laser",
 ];
 
 /// One rebindable action.
@@ -90,6 +91,7 @@ pub enum Bind {
     Chat,
     Talk,
     Radio,
+    Fire,
 }
 
 impl Bind {
@@ -125,7 +127,7 @@ impl Bind {
     ];
 
     /// The actions used while seated in the ship, in display order.
-    pub const SHIP: [Bind; 24] = [
+    pub const SHIP: [Bind; 25] = [
         Bind::Thrust,
         Bind::Brake,
         Bind::PitchDown,
@@ -140,6 +142,7 @@ impl Bind {
         Bind::Cut,
         Bind::Warp,
         Bind::Headlight,
+        Bind::Fire,
         Bind::View,
         Bind::Recentre,
         Bind::Computer,
@@ -206,6 +209,7 @@ impl Bind {
             Bind::Cut => &mut ship.cut,
             Bind::Warp => &mut ship.warp,
             Bind::Headlight => &mut ship.headlight,
+            Bind::Fire => &mut ship.fire,
             _ => return None,
         })
     }

@@ -26,7 +26,12 @@
 //! 3. Add its recipe to `craft::build::catalog_fit`. The workshop then shows its budgets.
 //! 4. Its own system reads the fitted ones with `craft::chest::hold::fittings`, and checks
 //!    [`Budget::power_left`] and [`Budget::heat_left`] before it runs.
+//!
+//! The mining laser and the collector are the first that run: `ship::cargo::laser` fires the one and
+//! warms the coolant loop of the ship by the budget of what runs, `ship::cargo::collect` runs the other.
+//! The beam itself, its spot and the rock it spalls, is in `beam`.
 
+mod beam;
 mod budget;
 mod point;
 mod spec;
@@ -34,7 +39,10 @@ pub mod tune;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_beam;
 
+pub use beam::{boiled, light, reach, spalled, spot, thawed};
 pub use budget::{Budget, radiated};
 pub use point::{Mount, POINTS, Point};
 pub use spec::{Fitting, Spec};

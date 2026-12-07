@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::kinds::{Ammo, GunKind};
 use super::load::Load;
+use crate::craft::build::gun_mass;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::mineral_name;
 
@@ -22,8 +23,6 @@ pub struct GunStats {
     pub cadence: f32,
     /// Seconds to reload from the pack.
     pub reload: f32,
-    /// Empty mass in kilograms before barrel density scaling.
-    pub base_mass: f32,
     /// Projectiles one round throws: more than one is a spread of pellets.
     pub pellets: u8,
     /// Rounds one trigger pull fires, [`super::tune::BURST_GAP`] apart.
@@ -80,10 +79,10 @@ impl Gun {
         }
     }
 
-    /// Returns total mass in kilograms scaled mildly by barrel density.
+    /// Returns the mass in kilograms of the gun: what its recipe takes with its barrel ore, less
+    /// the slag, see [`crate::craft::build::gun_mass`].
     pub fn mass(&self) -> f32 {
-        let ratio = (self.barrel.material().density / 3000.0).clamp(0.7, 1.45);
-        self.kind.stats().base_mass * (0.7 + 0.3 * ratio)
+        gun_mass(self.kind, self.barrel).unwrap_or_default()
     }
 
     /// Returns a human-readable item name: the barrel mineral and the chassis, or the bow alone.

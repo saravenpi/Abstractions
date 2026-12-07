@@ -2,8 +2,10 @@
 
 use bevy::prelude::*;
 
+use super::beam::words;
 use super::context::Element;
 use super::units::{height, lift, percent, speed};
+use crate::ship::cargo::laser::{Laser, Rig};
 use crate::ship::{ShipTelemetry, WarpState};
 use crate::space::Frame;
 use crate::ui::Icon;
@@ -31,11 +33,13 @@ pub(super) enum Gauge {
     Headlight,
     /// What the ship does on the course that is set: charging, in warp, arriving.
     Course,
+    /// The mining laser: what it mines, how warm its coolant loop is, why it does not fire.
+    Laser,
 }
 
 impl Gauge {
     /// Every instrument, in display order, with its label.
-    pub(super) const ALL: [(Gauge, &'static str); 10] = [
+    pub(super) const ALL: [(Gauge, &'static str); 11] = [
         (Gauge::Altitude, "Altitude"),
         (Gauge::Speed, "Speed"),
         (Gauge::Throttle, "Throttle"),
@@ -46,6 +50,7 @@ impl Gauge {
         (Gauge::Lift, "Lift-off"),
         (Gauge::Headlight, "Headlight"),
         (Gauge::Course, "Course"),
+        (Gauge::Laser, "Laser"),
     ];
 
     /// Returns the HUD element this instrument belongs to.
@@ -59,6 +64,7 @@ impl Gauge {
             Gauge::Gear => Element::Gear,
             Gauge::Headlight => Element::Headlight,
             Gauge::Course => Element::Speed,
+            Gauge::Laser => Element::Throttle,
         }
     }
 }
@@ -79,6 +85,8 @@ pub struct Flight {
     pub headlight: Option<bool>,
     /// What the ship does on the course that is set, while a course is flown.
     pub course: Option<String>,
+    /// The mining laser and the fittings it reads, with a ship.
+    pub laser: Option<(Laser, Rig)>,
 }
 
 /// Returns the text of the speed instrument: the warp speed in warp, the speed over the surface
@@ -135,6 +143,12 @@ pub(super) fn symbol(gauge: Gauge, flight: &Flight) -> Icon {
         },
         Gauge::Course => Icon::Speed,
         Gauge::Lift => Icon::Gravity,
+        Gauge::Laser => match flight.laser {
+            Some((laser, _)) if laser.cut || (!laser.firing && laser.warm > 0.0) => {
+                Icon::Temperature
+            }
+            _ => Icon::Crystal,
+        },
     }
 }
 
@@ -160,6 +174,7 @@ pub fn reading(gauge: Gauge, flight: &Flight) -> Option<String> {
         Gauge::Headlight => headlight_text(flight),
         Gauge::Course => flight.course.clone(),
         Gauge::Lift => t.margin.filter(|_| !t.landed).map(lift),
+        Gauge::Laser => flight.laser.and_then(|(laser, rig)| words(&laser, &rig)),
     }
 }
 

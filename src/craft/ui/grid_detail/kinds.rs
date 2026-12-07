@@ -123,7 +123,7 @@ pub(super) fn inspect_armor(
     let sub = format!(
         "Worn on the {}, {}, {}",
         armor.slot.label().to_lowercase(),
-        crate::ui::units::mass(f64::from(armor.slot.mass_kg())),
+        crate::ui::units::mass(f64::from(armor.mass())),
         found
     );
     header(parent, preview, &armor.name(), &sub);

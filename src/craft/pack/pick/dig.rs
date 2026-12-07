@@ -39,7 +39,7 @@ pub fn dig_power(breaker: Breaker) -> f32 {
 
 /// Returns the volume in cubic metres a carve of `depth` metres takes out of a face: the half of
 /// its sphere behind the face struck.
-fn carved(depth: f32) -> f32 {
+pub(super) fn carved(depth: f32) -> f32 {
     2.0 / 3.0 * std::f32::consts::PI * (depth * FREE_REACH).powi(3)
 }
 

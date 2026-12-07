@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::condition::Part;
+use crate::craft::build::armor_mass;
 use crate::craft::matter::Mineral;
 use crate::craft::pack::mineral_name;
 
@@ -70,16 +71,6 @@ impl ArmorSlot {
             ArmorSlot::Boots => 0.16,
         }
     }
-
-    /// Base carry mass of an armor piece in kilograms.
-    pub fn mass_kg(self) -> f32 {
-        match self {
-            ArmorSlot::Head => 1.8,
-            ArmorSlot::Chest => 4.2,
-            ArmorSlot::Legs => 3.0,
-            ArmorSlot::Boots => 2.0,
-        }
-    }
 }
 
 /// Crafted mineral plate or shielded Aegis armor piece stored in [`crate::craft::pack::Pack`].
@@ -98,6 +89,12 @@ pub struct Armor {
 }
 
 impl Armor {
+    /// Returns the mass in kilograms of the piece: what its recipe takes with its plate ore, less
+    /// the slag, see [`crate::craft::build::armor_mass`].
+    pub fn mass(&self) -> f32 {
+        armor_mass(self.slot, self.shielded, self.mineral).unwrap_or_default()
+    }
+
     /// Display name combining mineral, optional Aegis tag, and piece noun.
     pub fn name(&self) -> String {
         let raw = mineral_name(self.mineral);

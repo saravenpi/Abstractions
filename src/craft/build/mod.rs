@@ -15,11 +15,13 @@ mod catalog_fit;
 mod catalog_light;
 pub mod catalog_ore;
 mod catalog_picks;
+mod conserve;
 pub mod hint;
 mod hit;
 mod inertia;
 pub mod learn;
 mod look;
+mod made;
 mod part;
 pub mod rank;
 mod recipe;
@@ -53,6 +55,8 @@ mod tests_learn;
 #[cfg(test)]
 mod tests_light;
 #[cfg(test)]
+mod tests_mass;
+#[cfg(test)]
 mod tests_recipe;
 #[cfg(test)]
 mod tests_station;
@@ -61,9 +65,11 @@ mod tests_wear;
 
 pub use blow::blow;
 pub use book::{Book, Learnt};
+pub use conserve::{taken_mass, waste};
 pub use hit::{Blow, Layer, Mode, Strike, reference, strike};
 pub use inertia::{Piece, balance, inertia, mass, moment};
 pub use look::{Figure, Look, Tint};
+pub use made::{armor_mass, gun_mass, made_mass};
 pub use part::{Build, Form, Head, Shaft, Weight};
 pub use recipe::{Design, Recipe, Sizes};
 pub use swing::{Swing, swing, tip_speed};

@@ -89,3 +89,30 @@ pub const SLENDER: f32 = 1.0 / 30.0;
 
 /// Thinnest and thickest shaft, in metres.
 pub const BORE: [f32; 2] = [0.012, 0.04];
+
+/// Share of the mass of the logs that sawing planks and sticks loses to kerf, slabs and trim: a
+/// sawmill recovers about half of a log as lumber.
+pub const SAW: f32 = 0.5;
+
+/// Share of the mass of the wood that charring loses as water, tar and gas: a kiln leaves about a
+/// quarter of the dry wood as charcoal.
+pub const CHAR: f32 = 0.75;
+
+/// Share of the mass that milling and mixing powder loses as dust.
+pub const MILL: f32 = 0.05;
+
+/// Share of the mass of the boards and the metal that joinery loses as offcuts and shavings.
+pub const JOIN: f32 = 0.1;
+
+/// Share of the hide that cutting and sewing a bag trims away.
+pub const SEW: f32 = 0.15;
+
+/// Share of the metal that casting loses to the sprue, the runners and the flash.
+pub const CAST: f32 = 0.1;
+
+/// Share of the ore that smelting and forging lose as slag, scale and filings: a weapon, a tool or
+/// a plate of armour.
+pub const FORGE: f32 = 0.2;
+
+/// Share of the ore that smelting and machining a fitting of the ship lose as slag and swarf.
+pub const MACHINE: f32 = 0.1;

@@ -15,6 +15,8 @@ use super::{
 };
 use crate::craft::build::Place;
 use crate::craft::build::station::{AWAY, Station};
+use crate::craft::chest::hold::Holds;
+use crate::craft::chest::{ChestWorld, stock};
 use crate::craft::pack::{Burden, Pack};
 use crate::ui::{Icon, Line, Role, caps, notice_row, text, theme};
 use crate::universe::PlanetRecord;
@@ -26,7 +28,7 @@ type Seen<'a> = (
     &'a Pack,
     &'a Bench,
     &'a Place,
-    (Option<Station>, Option<&'a PlanetRecord>),
+    (Option<Station>, Option<&'a PlanetRecord>, &'a Pack),
 );
 
 /// Spawns the category pills of the open tab under `parent` in a row that wraps, on Craft under
@@ -55,16 +57,18 @@ fn pills(parent: &mut ChildSpawnerCommands, bench: &Bench, station: Option<Stati
 /// Spawns what a holder of the Craft tab or the guide shows under `parent`: the recipe catalog.
 /// The guide ends its panel with where to make the recipe, not with Make.
 fn workshop(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
-    let (_, pack, bench, place, (station, record)) = seen;
+    let (_, pack, bench, place, (station, record, cargo)) = seen;
     let on_guide = bench.pane == Pane::Recipes;
     match holder {
         Holder::Categories => pills(parent, bench, station),
         Holder::Recipes => shelf::recipe_list(parent, pack, (bench, station)),
         Holder::Recipe => catalog_panel::recipe_head(parent, pack, (bench, station)),
-        Holder::Needs => catalog_panel::recipe_needs(parent, (pack, bench, station), record),
+        Holder::Needs => {
+            catalog_panel::recipe_needs(parent, (pack, bench, station), (cargo, record));
+        }
         Holder::Makes => catalog_result::recipe_makes(parent, (pack, bench, station), place),
         Holder::Craft if on_guide => guide::deeds(parent, pack, (bench, station)),
-        Holder::Craft => catalog_panel::catalog_deeds(parent, pack, (bench, station)),
+        Holder::Craft => catalog_panel::catalog_deeds(parent, (pack, cargo), (bench, station)),
         _ => {}
     }
 }
@@ -91,11 +95,23 @@ fn fill(parent: &mut ChildSpawnerCommands, holder: Holder, seen: Seen<'_>) {
     }
 }
 
+/// Returns the cargo of the hold standing at the base under `holds` among `chests`, counted as a
+/// pack that knows the recipes of `pack`: what fittings are built from. Empty with no hold there.
+pub(super) fn cargo_of(holds: Option<&Holds>, chests: Option<&ChestWorld>, pack: &Pack) -> Pack {
+    let docked = holds.and_then(|holds| holds.docked);
+    let cargo = docked
+        .zip(chests)
+        .and_then(|(id, world)| stock::cargo(world, id));
+    let mut cargo = cargo.unwrap_or_default();
+    cargo.book.clone_from(&pack.book);
+    cargo
+}
+
 /// Redraws the screen when the bench or the pack changes. A holder of cells is built again only
 /// when the shape of the pack changed: [`keep::restyle`] draws its cells again in place.
 pub(super) fn draw(
     (bench, pack, burden): (Res<Bench>, Res<Pack>, Res<Burden>),
-    here: Here,
+    (here, holds, chests): (Here, Option<Res<Holds>>, Option<Res<ChestWorld>>),
     holders: Query<(Entity, &Holder, Option<&keep::Built>)>,
     mut words: Query<&mut Text, With<Count>>,
     mut commands: Commands,
@@ -108,9 +124,9 @@ pub(super) fn draw(
         burden: *burden,
     };
     let shown = scene(&bench, &pack, &ground);
-    for mut said in &mut words {
-        said.0.clone_from(&shown.count);
-    }
+    let cargo = cargo_of(holds.as_deref(), chests.as_deref(), &pack);
+    let count = |mut said: Mut<Text>| said.0.clone_from(&shown.count);
+    words.iter_mut().for_each(count);
     for (entity, holder, built) in &holders {
         let shape = keep::shape(*holder, &pack);
         if shape.is_some() && built.copied() == shape {
@@ -126,7 +142,7 @@ pub(super) fn draw(
             &*pack,
             &*bench,
             &place,
-            (here.station(), record.as_ref()),
+            (here.station(), record.as_ref(), &cargo),
         );
         held.with_children(|parent| fill(parent, *holder, seen));
     }

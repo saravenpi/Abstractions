@@ -36,6 +36,8 @@ pub struct ShipKeys {
     pub warp: KeyCode,
     /// Switch the headlight in the nose on or off.
     pub headlight: KeyCode,
+    /// Hold to fire the mining laser, when the ship has one fitted.
+    pub fire: KeyCode,
 }
 
 impl Default for ShipKeys {
@@ -55,6 +57,7 @@ impl Default for ShipKeys {
             cut: KeyCode::KeyX,
             warp: KeyCode::KeyJ,
             headlight: KeyCode::KeyL,
+            fire: KeyCode::KeyF,
         }
     }
 }

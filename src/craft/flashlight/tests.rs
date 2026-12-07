@@ -5,10 +5,12 @@ use bevy::prelude::*;
 
 use super::power::{Beam, PERCENT_JOULES, charged, spend, switched};
 use super::tune::FULL;
-use super::{Flashlight, show, spot, toggle};
+use super::{Flashlight, douse, show, spot, toggle};
 use crate::craft::matter::{CELL_JOULES, Device, Stuff};
 use crate::craft::pack::{Pack, SlotEntry};
 use crate::player::Secondary;
+use crate::space::{Location, Travel};
+use crate::universe::BodyId;
 
 /// Returns a pack holding a flashlight in its held slot and `cells` lead cells.
 fn holding(cells: u16) -> Pack {
@@ -102,4 +104,20 @@ fn it_burns_its_cells_to_the_last() {
     spent = CELL_JOULES;
     assert!(!spend(&mut spent, &mut pack));
     assert_eq!(pack.cell, 0);
+}
+
+/// Boarding a ship puts the flashlight out and despawns its light.
+#[test]
+fn boarding_a_ship_puts_the_flashlight_out() {
+    let mut app = App::new();
+    app.insert_resource(Beam { on: true })
+        .insert_resource(Location {
+            body: BodyId::default(),
+            travel: Travel::InShip,
+        })
+        .add_systems(Update, (douse, show).chain());
+    app.update();
+    assert!(!app.world().resource::<Beam>().on);
+    let mut lights = app.world_mut().query_filtered::<Entity, With<Flashlight>>();
+    assert_eq!(lights.iter(app.world()).count(), 0);
 }

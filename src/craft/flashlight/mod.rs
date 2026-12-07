@@ -20,8 +20,8 @@ use tune::{FLOOR_LUX, HALF_ANGLE, HOT_SPOT, LENS_RADIUS, LUMENS};
 
 use crate::craft::Pack;
 use crate::player::{SECONDARY, Secondary, hand};
-use crate::screens::in_control;
-use crate::space::on_foot;
+use crate::screens::{Screen, in_control};
+use crate::space::{Location, Travel, on_foot};
 
 /// Marks the light of the flashlight.
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -92,6 +92,19 @@ fn lit(beam: Res<Beam>) -> bool {
     beam.on
 }
 
+/// Puts the flashlight out when the player boards a ship or leaves gameplay.
+fn douse(
+    mut beam: ResMut<Beam>,
+    screen: Option<Res<State<Screen>>>,
+    location: Option<Res<Location>>,
+) {
+    let off_world = screen.is_some_and(|s| *s.get() != Screen::Gameplay);
+    let in_ship = location.is_some_and(|l| l.travel != Travel::OnFoot);
+    if off_world || in_ship {
+        beam.set_if_neq(Beam { on: false });
+    }
+}
+
 /// Registers the switch, the drain and the light of the flashlight.
 pub(super) fn plugin(app: &mut App) {
     let pressed = input_just_pressed(SECONDARY)
@@ -100,6 +113,7 @@ pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Beam>().add_systems(
         Update,
         (
+            douse.run_if(lit),
             toggle.run_if(pressed),
             burn.run_if(lit),
             show.run_if(resource_changed::<Beam>),

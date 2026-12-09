@@ -1,5 +1,6 @@
 //! The rocks of the belt near the camera: a small pool of entities that takes the rocks the last
-//! query found, each at its true place, size and spin, with the look of its kind.
+//! query found, each at its true place, size and spin, with the look of its kind, its form and
+//! the mesh its distance calls for.
 
 use std::f64::consts::TAU;
 
@@ -11,7 +12,11 @@ use bevy::prelude::*;
 pub(super) mod shape;
 
 use super::Field;
-use super::tune::{DOT_ANGLE, FAINTEST, MAGNITUDE_SIZE, MOST_ROCKS};
+use super::form::{FORMS, Form};
+use super::material::{RockMaterial, look};
+use super::tune::{
+    COARSE_LEVEL, DOT_ANGLE, FAINTEST, LOD_ANGLE, MAGNITUDE_SIZE, MOST_ROCKS, ROCK_LEVEL,
+};
 use crate::render::celestial::smoothstep;
 use crate::render::moons::phase;
 use crate::render::vantage::Scene;
@@ -24,11 +29,8 @@ use crate::universe::{AU, Asteroid, AsteroidKind};
 /// in 2.5 to 12 hours.
 const SPIN: (f64, f64) = (9.0e3, 4.3e4);
 
-/// Linear tint of carbon-rich, stony and metal rock, times its albedo for the colour.
-const TINT: [[f32; 3]; 3] = [[1.0, 0.95, 0.9], [1.0, 0.85, 0.65], [0.9, 0.9, 0.95]];
-
 /// Number of distinct procedural asteroid meshes in the shared pool.
-const MESHES: usize = 6;
+pub(super) const MESHES: usize = 6;
 
 /// One entity of the rock pool, which draws the rock of that rank among those found.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,48 +40,48 @@ pub struct RockSlot(pub usize);
 #[derive(Resource, Debug, Clone)]
 pub struct RockLook {
     /// Material of carbonaceous, stony and metallic rock.
-    materials: [Handle<StandardMaterial>; 3],
-    /// Pool of seeded procedural craggy asteroid meshes.
+    materials: [Handle<RockMaterial>; 3],
+    /// Pool of seeded procedural craggy asteroid meshes, of the forms of [`FORMS`] in turn.
     meshes: [Handle<Mesh>; MESHES],
+    /// The coarse mesh drawn for a rock too small on screen to show its shape.
+    coarse: Handle<Mesh>,
 }
 
-/// Returns the look of rock of `kind`: its albedo as a grey times its tint, with crisp PBR
-/// roughness and metallic response per composition.
-fn look(kind: AsteroidKind) -> StandardMaterial {
-    let tint = Vec3::from_array(TINT[kind as usize]) * kind.albedo() as f32;
-    let (metallic, perceptual_roughness, reflectance) = match kind {
-        AsteroidKind::Metal => (0.78, 0.36, 0.6),
-        AsteroidKind::Stony => (0.05, 0.78, 0.45),
-        AsteroidKind::Carbon => (0.0, 0.94, 0.25),
-    };
-    StandardMaterial {
-        base_color: Color::linear_rgb(tint.x, tint.y, tint.z),
-        perceptual_roughness,
-        metallic,
-        reflectance,
-        ..default()
-    }
+/// Returns the seed and form of pool mesh `i`: the forms are dealt out in turn, and the seeds
+/// differ, so no two meshes of the pool are alike.
+pub(super) fn pool_seed(i: usize) -> (u32, Form) {
+    (0xA57E_0001 + i as u32 * 97, FORMS[i % FORMS.len()])
+}
+
+/// Builds the pool of [`MESHES`] seeded asteroid meshes and the coarse mesh of the pool's first
+/// seed.
+fn pool_meshes(meshes: &mut Assets<Mesh>) -> ([Handle<Mesh>; MESHES], Handle<Mesh>) {
+    let pool = std::array::from_fn(|i| {
+        let (seed, form) = pool_seed(i);
+        meshes.add(shape::rock(seed, form, ROCK_LEVEL))
+    });
+    let coarse = meshes.add(shape::rock(pool_seed(0).0, Form::Rounded, COARSE_LEVEL));
+    (pool, coarse)
 }
 
 /// Replaces the rock pool when the camera enters another system: [`MOST_ROCKS`] hidden entities
-/// backed by a pool of seeded procedural craggy asteroid meshes.
+/// backed by a pool of seeded procedural craggy asteroid meshes and their coarse mesh.
 pub(super) fn spawn(
     mut commands: Commands,
     old: Query<Entity, With<RockSlot>>,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
+    mut materials: ResMut<Assets<RockMaterial>>,
 ) {
     for entity in &old {
         commands.entity(entity).despawn();
     }
-    let pool: [Handle<Mesh>; MESHES] =
-        std::array::from_fn(|i| meshes.add(shape::rock(0xA57E_0001 + i as u32 * 97)));
-    let kinds = [
+    let (pool, coarse) = pool_meshes(&mut meshes);
+    let looks = [
         AsteroidKind::Carbon,
         AsteroidKind::Stony,
         AsteroidKind::Metal,
-    ];
-    let looks = kinds.map(|kind| materials.add(look(kind)));
+    ]
+    .map(|kind| materials.add(look(kind)));
     for rank in 0..MOST_ROCKS {
         commands.spawn((
             RockSlot(rank),
@@ -95,7 +97,14 @@ pub(super) fn spawn(
     commands.insert_resource(RockLook {
         materials: looks,
         meshes: pool,
+        coarse,
     });
+}
+
+/// Returns whether a rock `diameter` metres across, seen from `distance` metres away, subtends
+/// less than [`LOD_ANGLE`] radians of its radius, so its coarse mesh serves.
+pub(super) fn is_far(diameter: f64, distance: f64) -> bool {
+    0.5 * diameter < LOD_ANGLE * distance
 }
 
 /// Returns the angular radius in radians a rock at `at` is drawn with at least, seen from `eye`:
@@ -113,24 +122,36 @@ fn dot(rock: &Asteroid, at: DVec3, eye: DVec3) -> f64 {
     }
 }
 
-/// Static deterministic spin and triaxial shape cached per visible asteroid.
+/// Static deterministic spin, orientation and triaxial shape cached per visible asteroid.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct RockSpin {
     /// Unit spin axis in world space.
     axis: DVec3,
     /// Rotation period in seconds.
     period: f64,
+    /// Turn of the body off its mesh axes, so each rock of one form lies differently.
+    orient: DQuat,
     /// Triaxial scale proportions.
     shape: Vec3,
 }
 
-/// Computes the deterministic spin axis, period and triaxial proportions of `rock`.
+/// Computes the deterministic spin axis, period, orientation and triaxial proportions of `rock`.
 pub(super) fn spin_of(rock: &Asteroid) -> RockSpin {
     let mut rng = Rng::new(rock.id.key ^ 0x5EED);
+    let axis = DVec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), 0.5).normalize();
+    let period = rng.range(SPIN.0, SPIN.1);
+    let turned = DVec3::new(
+        rng.range(-1.0, 1.0),
+        rng.range(-1.0, 1.0),
+        rng.range(-1.0, 1.0),
+    );
+    let orient = DQuat::from_axis_angle(turned.normalize_or(DVec3::X), rng.range(0.0, TAU));
+    let shape = Vec3::new(1.0, rng.range(0.6, 0.9) as f32, rng.range(0.5, 0.8) as f32);
     RockSpin {
-        axis: DVec3::new(rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), 0.5).normalize(),
-        period: rng.range(SPIN.0, SPIN.1),
-        shape: Vec3::new(1.0, rng.range(0.6, 0.9) as f32, rng.range(0.5, 0.8) as f32),
+        axis,
+        period,
+        orient,
+        shape,
     }
 }
 
@@ -143,7 +164,7 @@ fn pose(rock: &Asteroid, spin: &RockSpin, scene: &Scene) -> Transform {
     let size = (0.5 * rock.diameter).max(dot(rock, at, observer.eye) * at.distance(observer.eye));
     let offset = (observer.to_render * (at - observer.eye)).as_vec3();
     Transform::from_translation(scene.vantage.camera + offset)
-        .with_rotation((observer.to_render * turn).as_quat())
+        .with_rotation((observer.to_render * turn * spin.orient).as_quat())
         .with_scale(spin.shape * size as f32)
 }
 
@@ -154,10 +175,11 @@ type Slot<'a> = (
     &'a mut GlobalTransform,
     &'a mut Visibility,
     &'a mut Mesh3d,
-    &'a mut MeshMaterial3d<StandardMaterial>,
+    &'a mut MeshMaterial3d<RockMaterial>,
 );
 
-/// Gives each pool entity its rock among those found, placed for this frame, and hides the rest.
+/// Gives each pool entity its rock among those found, placed for this frame, with the mesh its
+/// distance calls for, and hides the rest.
 pub(super) fn place(
     scene: Scene,
     field: Res<Field>,
@@ -174,7 +196,14 @@ pub(super) fn place(
             continue;
         };
         super::super::pin(pose(rock, spin, &scene), &mut transform, &mut global);
-        let shape = &look.meshes[(rock.id.key as usize) % MESHES];
+        let away = rock
+            .orbit
+            .position(scene.clock.seconds)
+            .distance(scene.vantage.observer.eye);
+        let shape = match is_far(rock.diameter, away) {
+            true => &look.coarse,
+            false => &look.meshes[(rock.id.key as usize) % MESHES],
+        };
         if mesh.0 != *shape {
             mesh.0 = shape.clone();
         }

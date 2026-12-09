@@ -86,3 +86,37 @@ pub const JET_START: f64 = 1.2;
 
 /// Glow scale of a jet, relative to the brightness of a tail.
 pub const JET_GLOW: f32 = 0.5;
+
+/// Subdivision level of an asteroid mesh drawn near the camera: 20 faces times 4 to the power of
+/// the level, so 1280 faces, enough for the craters to show their rims.
+pub const ROCK_LEVEL: u32 = 3;
+
+/// Subdivision level of the coarse mesh of a rock too small to show its shape: 20 faces.
+pub const COARSE_LEVEL: u32 = 0;
+
+/// Stretch along the x, y and z axes of an elongated rock, as a share of its radius: the long
+/// axis is twice the short one, as most small rocks are (Pravec and Harris 2000).
+pub const STRETCH: [f32; 3] = [1.0, 0.7, 0.5];
+
+/// Relief of each form, in the order of `Form`: the share of the radius the ridges push the
+/// surface by, the share the crater bowls dig and rim it by, and the lowest light a cavity keeps
+/// from 0 to 1.
+pub const RELIEF: [[f32; 3]; 3] = [[0.12, 0.10, 0.55], [0.22, 0.14, 0.48], [0.18, 0.14, 0.50]];
+
+/// Distance from the centre of a contact binary to the centre of each of its lobes, in radii of
+/// the binary's unit size.
+pub const CONTACT_OFFSET: f32 = 0.36;
+
+/// Radius of each lobe of a contact binary, in radii of its unit size.
+pub const CONTACT_LOBE: f32 = 0.55;
+
+/// Width of the blend where the two lobes of a contact binary fuse at the neck, in radii.
+pub const CONTACT_BLEND: f32 = 0.12;
+
+/// Half the angle a rock may subtend before its coarse mesh serves, in radians: about 4 pixels of
+/// a 1000 pixel screen at a 60 degree field of view.
+pub const LOD_ANGLE: f64 = 0.004;
+
+/// Bump amplitude of the fine pits of an asteroid in its radii, and the share of its albedo that
+/// the mottle of its surface moves, from 0 to 1.
+pub const GRAIN: [f32; 2] = [0.04, 0.25];

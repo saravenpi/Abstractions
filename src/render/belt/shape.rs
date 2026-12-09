@@ -1,6 +1,7 @@
-//! Procedural craggy meshes for belt asteroids and comet nuclei: subdivided icospheres with
-//! deterministic 3D ridge and crater-bowl displacement, crease-smoothed normals and vertex
-//! regolith ambient occlusion.
+//! Procedural craggy meshes for belt asteroids and comet nuclei: subdivided icospheres shaped by
+//! their form, with deterministic 3D ridge and crater-bowl displacement, crease-smoothed normals,
+//! vertex regolith ambient occlusion, and the object-space place of each vertex in the uv sets,
+//! which `rock.wesl` reads to shade the pits of the surface.
 
 use std::collections::HashMap;
 use std::f32::consts::GOLDEN_RATIO;
@@ -9,7 +10,9 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-/// Subdivision level of asteroid and comet meshes: 80 -> 320 faces.
+use super::form::{Form, Relief, radius};
+
+/// Subdivision level of comet nucleus meshes: 80 -> 320 faces.
 const LEVEL: u32 = 2;
 
 /// Number of crater bowls carved into each rock.
@@ -154,21 +157,28 @@ fn smooth_normals(verts: &[Vec3], tris: &[[u32; 3]]) -> Vec<[f32; 3]> {
         .collect()
 }
 
-/// Builds a craggy displaced rock mesh with ridge detail, craters, smooth normals and vertex AO.
-fn build_mesh(seed: u32, ridge_amp: f32, crater_amp: f32, ao_floor: f32) -> Mesh {
-    let (dirs, faces) = icosphere(LEVEL);
-    let mut verts = Vec::with_capacity(dirs.len());
+/// Builds a craggy mesh of `form` at `level` subdivisions, with ridge and crater `relief`, smooth
+/// normals, vertex AO, and the vertex place in both uv sets: `x` and `y` in the first, `z` in the
+/// second.
+fn build_mesh(seed: u32, form: Form, relief: Relief, level: u32) -> Mesh {
+    let (dirs, faces) = icosphere(level);
     let mut colors = Vec::with_capacity(dirs.len());
-    for dir in dirs {
-        let r = ridge(dir, seed);
-        let c = crater(dir, seed);
-        let disp = 1.0 + ridge_amp * r + crater_amp * c;
-        verts.push(dir * disp.max(0.45));
-        let ao = (ao_floor + (1.0 - ao_floor) * (0.55 + 0.3 * r + 0.35 * c)).clamp(ao_floor, 1.0);
-        colors.push([ao, ao, ao, 1.0]);
-    }
+    let verts: Vec<Vec3> = dirs
+        .into_iter()
+        .map(|dir| {
+            let r = ridge(dir, seed);
+            let c = crater(dir, seed);
+            let disp = 1.0 + relief.ridge * r + relief.crater * c;
+            let ao =
+                (relief.ao + (1.0 - relief.ao) * (0.55 + 0.3 * r + 0.35 * c)).clamp(relief.ao, 1.0);
+            colors.push([ao, ao, ao, 1.0]);
+            dir * (radius(form, dir) * disp.max(0.45)) * form.stretch()
+        })
+        .collect();
     let normals = smooth_normals(&verts, &faces);
-    let positions: Vec<[f32; 3]> = verts.into_iter().map(|v| v.to_array()).collect();
+    let uv_a: Vec<[f32; 2]> = verts.iter().map(|v| [v.x, v.y]).collect();
+    let uv_b: Vec<[f32; 2]> = verts.iter().map(|v| [v.z, 0.0]).collect();
+    let positions: Vec<[f32; 3]> = verts.into_iter().map(Vec3::to_array).collect();
     let indices: Vec<u32> = faces.into_iter().flatten().collect();
     Mesh::new(
         PrimitiveTopology::TriangleList,
@@ -176,16 +186,27 @@ fn build_mesh(seed: u32, ridge_amp: f32, crater_amp: f32, ao_floor: f32) -> Mesh
     )
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv_a)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_1, uv_b)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
     .with_inserted_indices(Indices::U32(indices))
 }
 
-/// Builds a craggy displaced asteroid mesh for `seed`.
-pub(super) fn rock(seed: u32) -> Mesh {
-    build_mesh(seed, 0.20, 0.14, 0.48)
+/// Builds a craggy asteroid mesh of `form` for `seed`, subdivided `level` times.
+pub(super) fn rock(seed: u32, form: Form, level: u32) -> Mesh {
+    build_mesh(seed, form, form.relief(), level)
 }
 
 /// Builds a craggy displaced icy-rock comet nucleus mesh.
 pub(in super::super) fn nucleus() -> Mesh {
-    build_mesh(0xC03E_7001, 0.24, 0.16, 0.42)
+    build_mesh(
+        0xC03E_7001,
+        Form::Rounded,
+        Relief {
+            ridge: 0.24,
+            crater: 0.16,
+            ao: 0.42,
+        },
+        LEVEL,
+    )
 }

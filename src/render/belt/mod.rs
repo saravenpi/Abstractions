@@ -8,9 +8,11 @@
 //! far too faint for the eye.
 
 mod comets;
+mod form;
 mod glow;
 mod jets;
 mod look;
+mod material;
 mod nucleus;
 mod rocks;
 mod tails;
@@ -18,6 +20,10 @@ mod tune;
 
 #[cfg(test)]
 mod tests_comets;
+#[cfg(test)]
+mod tests_rocks;
+#[cfg(test)]
+mod tests_shape;
 #[cfg(test)]
 mod tests_tails;
 
@@ -29,6 +35,7 @@ use bevy::prelude::*;
 use super::vantage::{LocalSystem, Scene};
 use crate::universe::{Belt, Comet, Probe, Sweep, comets as comet_orbits};
 use glow::CometMaterial;
+use material::RockMaterial;
 use tune::{ASK_EVERY, ASK_MOVE, ROCK_REACH};
 
 /// The small bodies of the current system and the rocks last found near the camera.
@@ -96,8 +103,12 @@ fn in_system(local: Res<LocalSystem>) -> bool {
 /// tracked the camera.
 pub(super) fn plugin(app: &mut App) {
     embedded_asset!(app, "comet.wesl");
+    embedded_asset!(app, "rock.wesl");
     app.init_resource::<Field>()
-        .add_plugins(MaterialPlugin::<CometMaterial>::default())
+        .add_plugins((
+            MaterialPlugin::<CometMaterial>::default(),
+            MaterialPlugin::<RockMaterial>::default(),
+        ))
         .add_systems(
             PostUpdate,
             (

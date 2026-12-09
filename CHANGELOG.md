@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Stars drawn at a distance throw four diffraction spikes over their core.
 - The middle of a star disc that the exposure clips goes white, and its rim keeps the colour of the star.
 - Comets look like real ones: a dark, mottled nucleus with jets from its sunlit side, a coma that grows as it nears the star, an ion tail that points exactly away from the star and grows with activity, and a curved dust tail.
+- Asteroids near the camera have three forms, rounded, elongated and contact binary, each with fine pits on its surface. Carbon-rich rock is near black, stony rock grey, and metal reddish. Far rocks draw a coarse mesh.
 
 ### Fixed
 

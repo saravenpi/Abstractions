@@ -26,6 +26,10 @@ const LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
 const EDGE_PIXELS: f32 = 1.5;
 const SHADE_SKY: f32 = 0.45;
 const SHADE_LEVEL: f32 = 0.62;
+const BASE_TINT: vec3<f32> = vec3<f32>(0.74, 0.8, 0.92);
+const SUN_SHARP: f32 = 6.0;
+const LINING: f32 = 0.9;
+const SCATTER: f32 = 0.22;
 
 fn strongest(v: vec3<f32>) -> vec3<f32> {
     return v / max(max(v.x, max(v.y, v.z)), 0.001);
@@ -75,6 +79,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 
     let base = mix(day_side(clouds.space.rgb, n, light), clouds.color.rgb, air);
     var col = shaded(base, cloud, facing > 0.0, clouds.ambient.rgb);
+    let toward_sun = pow(saturate(dot(-to_eye / max(dist, 0.001), light)), SUN_SHARP);
+    let rim = 4.0 * cloud.density * (1.0 - cloud.density);
+    col = col * mix(BASE_TINT, vec3<f32>(1.0), clouds.slice.x);
+    col = col + clouds.color.rgb * toward_sun * (LINING * rim + SCATTER * (1.0 - cloud.density));
     col = col * through + fog.base_color.rgb * (vec3<f32>(1.0) - through);
     if (whiteout > 0.0) {
         var near = 0.5;

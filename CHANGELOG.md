@@ -20,11 +20,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The middle of a star disc that the exposure clips goes white, and its rim keeps the colour of the star.
 - Comets look like real ones: a dark, mottled nucleus with jets from its sunlit side, a coma that grows as it nears the star, an ion tail that points exactly away from the star and grows with activity, and a curved dust tail.
 - Asteroids near the camera have three forms, rounded, elongated and contact binary, each with fine pits on its surface. Carbon-rich rock is near black, stony rock grey, and metal reddish. Far rocks draw a coarse mesh.
+- Clouds look softer and more real: the bases of the clouds are darker and bluer, the sunlit edges of the clouds shine with a silver lining when you look toward the sun, and light glows through their thin parts. Their colour follows the sun at dawn and dusk.
 
 ### Fixed
 
 
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
+- Distant clouds no longer blink as small pixels. Far away, and near the horizon, a cloud now holds a steady soft cover instead of the noise each pixel happened to sample, and it fades to that cover as you come closer, without a pop.
+- Flying into a cloud whitens the view more fully. The whiteout reads the cloud around you, not the one point you stand on, and it fades out over about a second when you leave the cloud.
 
 ## [0.20.1] - 2026-12-07
 

@@ -18,6 +18,10 @@ pub const PEAK_SHARE: f32 = 1.1;
 /// Metres.
 pub const PEAK_SPARE: f32 = 100.0;
 
+/// Most bodies whose shadows one body takes at a time: the nearest ones that stand between it and
+/// its star. A body with more in the way takes the nearest of them and no more. A count.
+pub const OCCLUDERS: usize = 4;
+
 /// Angular radius from which the disc of the star is drawn as its true ball, darkened toward its rim,
 /// grained by its cells, marked by its spots and turning: about 8 pixels of the game view. Under it the
 /// disc is a few pixels of saturated light and keeps one material that does not change. Radians.

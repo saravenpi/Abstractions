@@ -2,6 +2,7 @@
 
 use bevy::anti_alias::fxaa::Fxaa;
 use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
+use bevy::anti_alias::taa::TemporalAntiAliasing;
 use bevy::camera::{Hdr, RenderTarget, ShadowLodOrigin};
 use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
 use bevy::ecs::system::SystemParam;
@@ -106,12 +107,19 @@ pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Grap
     configure_aa(&mut entity, graphics);
 }
 
+/// Whether the contact shadows run: shadows on and a detail above Low.
+fn contact_shadows_on(graphics: &Graphics) -> bool {
+    graphics.shadows && graphics.lighting.shadow_detail != ShadowDetail::Low
+}
+
 /// Gives a new game camera its passes for its whole life: the depth and normal prepasses,
 /// GPU occlusion culling and shadow filtering always, and ambient occlusion and contact shadows
-/// when the settings ask for them now. A change of the settings applies to the next camera, at
-/// the next world load. Adding or removing a pass on a live camera re-specialises every material,
-/// and on Metal a view that loses a binned phase drew stale batches: lines and shapes flashed and
-/// meshes flickered. The murk under water and the entry sheath read the depth prepass.
+/// when the settings ask for them now. Where the contact shadows run, the camera also gets
+/// temporal anti-aliasing, which averages their per-frame noise and that of ambient occlusion.
+/// A change of the settings applies to the next camera, at the next world load. Adding or
+/// removing a pass on a live camera re-specialises every material, and on Metal a view that loses
+/// a binned phase drew stale batches: lines and shapes flashed and meshes flickered. The murk
+/// under water and the entry sheath read the depth prepass.
 pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
     let filter = match graphics.lighting.shadow_detail {
         ShadowDetail::Low => ShadowFilteringMethod::Hardware2x2,
@@ -126,12 +134,15 @@ pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Gr
         ShadowDetail::Ultra => CONTACT_STEPS_ULTRA,
         _ => CONTACT_STEPS,
     };
-    if graphics.shadows && graphics.lighting.shadow_detail != ShadowDetail::Low {
-        entity.insert(ContactShadows {
-            linear_steps: steps,
-            thickness: CONTACT_THICKNESS,
-            length: CONTACT_LENGTH,
-        });
+    if contact_shadows_on(graphics) {
+        entity.insert((
+            ContactShadows {
+                linear_steps: steps,
+                thickness: CONTACT_THICKNESS,
+                length: CONTACT_LENGTH,
+            },
+            TemporalAntiAliasing::default(),
+        ));
     }
 }
 

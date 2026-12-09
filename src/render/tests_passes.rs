@@ -6,7 +6,8 @@
 //! entry sheath, and every switch re-specialised every material and, on Metal, flashed stale
 //! batches on screen.
 
-use bevy::core_pipeline::prepass::{DepthPrepass, NormalPrepass};
+use bevy::anti_alias::taa::TemporalAntiAliasing;
+use bevy::core_pipeline::prepass::{DepthPrepass, MotionVectorPrepass, NormalPrepass};
 use bevy::light::ShadowFilteringMethod;
 use bevy::pbr::{ContactShadows, ScreenSpaceAmbientOcclusion};
 use bevy::prelude::*;
@@ -29,6 +30,10 @@ struct Passes {
     occlusion: bool,
     /// Whether screen-space contact shadows are enabled.
     contact: bool,
+    /// Whether temporal anti-aliasing is enabled.
+    taa: bool,
+    /// Whether the motion vector prepass that temporal anti-aliasing needs is enabled.
+    motion: bool,
     /// Shadow map filtering method, if present.
     filter: Option<ShadowFilteringMethod>,
 }
@@ -42,6 +47,8 @@ fn passes(world: &World, camera: Entity) -> Passes {
         normal: at.contains::<NormalPrepass>(),
         occlusion: at.contains::<OcclusionCulling>(),
         contact: at.contains::<ContactShadows>(),
+        taa: at.contains::<TemporalAntiAliasing>(),
+        motion: at.contains::<MotionVectorPrepass>(),
         filter: at.get::<ShadowFilteringMethod>().copied(),
     }
 }
@@ -76,6 +83,8 @@ fn check_born(
         normal: true,
         occlusion: true,
         contact,
+        taa: contact,
+        motion: contact,
         filter: Some(filter),
     };
     assert_eq!(passes(world, camera), want);
@@ -83,7 +92,7 @@ fn check_born(
 
 /// A camera born with any setting carries both prepasses, occlusion culling and the detail's
 /// shadow filter, ambient occlusion only when on, and contact shadows only when shadows and High
-/// detail are on.
+/// detail are on. Temporal anti-aliasing and its motion vectors come with the contact shadows.
 #[test]
 fn a_camera_is_born_with_its_passes() {
     let mut world = World::new();

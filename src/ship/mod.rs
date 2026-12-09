@@ -190,7 +190,7 @@ fn display(app: &mut App) {
     let report = (
         gauges.chain(),
         legs::fold,
-        (route::report, route::finish).chain(),
+        (route::report, route::finish, route::prefetch::write).chain(),
         (glow::throttle, glow::glow).chain(),
     );
     let placed = (

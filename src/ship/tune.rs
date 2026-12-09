@@ -75,6 +75,11 @@ pub const HEAT: f64 = 1.4;
 /// Share of the Hill radius of a planet or a moon inside which it is the body the world streams.
 pub const BODY_SWITCH: f64 = 0.1;
 
+/// Seconds from arrival inside which a route names its destination to the world, so that the world
+/// builds the drainage of its planet before the ship gets there. Untuned: a longer lead holds one planet's
+/// drainage a little earlier, a shorter one leaves less time for the build.
+pub const PREFETCH_SECONDS: f64 = 60.0;
+
 /// Share of the Hill radius of a planet inside which it carries a ship across a gap in time.
 pub const ESCORT: f64 = 0.5;
 

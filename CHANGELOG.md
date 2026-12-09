@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- While a route flies to a planet or a moon, the game builds the drainage of that planet before the ship arrives, so the first ground after the drop-out waits less.
 - Stars in the sky flicker through the air, most near the horizon, and stay steady in space.
 - Stars drawn at a distance throw four diffraction spikes over their core.
 - Stars in space glow: a far star has a soft halo that grows with its light, and a star seen up close has a corona of its own light past its disc.

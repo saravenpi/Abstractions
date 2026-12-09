@@ -20,6 +20,7 @@ mod lands;
 mod layers;
 mod mesh;
 mod meter;
+pub mod prefetch;
 mod propmesh;
 mod props;
 mod reserve;
@@ -187,6 +188,11 @@ pub(super) fn plugin(app: &mut App) {
         .init_resource::<chunks::Calm>()
         .insert_resource(chunks::Reach::of(None))
         .init_resource::<Meter>()
+        .init_resource::<prefetch::Prefetch>()
+        .add_systems(
+            Update,
+            prefetch::warm.run_if(resource_changed::<prefetch::Prefetch>),
+        )
         .init_resource::<rocks::Taken>()
         .add_message::<rocks::RockTaken>()
         .init_resource::<trees::Felled>()

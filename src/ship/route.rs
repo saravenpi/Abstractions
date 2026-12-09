@@ -26,6 +26,9 @@ mod handoff;
 mod loop_tests;
 #[cfg(test)]
 mod lost_tests;
+pub(super) mod prefetch;
+#[cfg(test)]
+mod prefetch_tests;
 pub(super) mod shell;
 #[cfg(test)]
 mod shell_tests;

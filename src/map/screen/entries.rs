@@ -93,6 +93,7 @@ pub fn chosen(pick: Pick, cursor: usize, pin: Option<usize>) -> Option<Entry> {
         Pick::Pin => pin.map(Entry::Pin),
         Pick::Mark(here) => Some(Entry::Mark(here)),
         Pick::Friend(index) => Some(Entry::Friend(index)),
+        Pick::Lane(_) => None,
     }
 }
 

@@ -1,15 +1,17 @@
 //! Focusing the map on the thing selected. One click on a body of a chart, or on its row in
 //! the list, selects it and glides the diagram onto it, centred and framed for its size: the
 //! star of a system frames every orbit, a planet frames itself and its moons, a moon its row,
-//! a star of a galaxy or a galaxy its neighbours. On a surface, a click on a pin, a mark or a
-//! player in the list looks at it on the flat map, as a click on its marker does. The level
-//! never changes on a click: Enter and the Open button go in.
+//! a star of a galaxy or a galaxy its neighbours, a belt its band and a comet itself. On a
+//! surface, a click on a pin, a mark or a player in the list looks at it on the flat map, as a
+//! click on its marker does. The level never changes on a click: Enter and the Open button go
+//! in.
 
 use bevy::prelude::*;
 
 use super::actions::Doer;
 use super::desk::{Pick, Scope};
-use super::diagram::tune::{FAR_SPAN, MOON_ROOM, MOON_SPAN, PLANET_SPAN};
+use super::diagram::lanes::Lane;
+use super::diagram::tune::{BAND_ROOM, FAR_SPAN, MOON_ROOM, MOON_SPAN, PLANET_SPAN};
 use crate::computer::{Lens, Line, MAX_ZOOM, Tab, Target, host, is_moon};
 use crate::map::level::Level;
 use crate::ui::motion;
@@ -43,27 +45,62 @@ pub fn framing(tab: Tab, (lines, spots): (&[Line], &[Vec2]), index: usize) -> Op
     Some(Lens { zoom, centre: at }.clamped())
 }
 
+/// Returns the lens that frames `lane`: a belt as its band around the star, and a comet as a
+/// planet is framed, centred on it.
+pub fn lane_framing(lane: &Lane) -> Lens {
+    match lane.swarm {
+        Some(_) => Lens {
+            zoom: (1.0 / (lane.radii.1 + BAND_ROOM)).min(MAX_ZOOM),
+            centre: Vec2::ZERO,
+        }
+        .clamped(),
+        None => Lens {
+            zoom: 1.0 / PLANET_SPAN,
+            centre: lane.at,
+        }
+        .clamped(),
+    }
+}
+
 impl Doer<'_, '_> {
-    /// Focuses the map on the thing selected: the diagram glides onto the selected row of a
-    /// chart, and the flat map of a planet onto the selected pin, mark or player. A thing
-    /// already in focus stays as it is.
+    /// Focuses the map on the thing selected: the diagram glides onto the selected row or
+    /// belt or comet of a chart, and the flat map of a planet onto the selected pin, mark or
+    /// player. A thing already in focus stays as it is.
     pub fn focus(&mut self) {
         match (*self.nav.level, self.nav.desk.pick) {
             (Level::Chart, Pick::Row) => self.frame(),
+            (Level::Chart, Pick::Lane(index)) => {
+                if let Some(goal) = self.nav.scope.lanes.get(index).map(lane_framing) {
+                    self.glide_to(goal);
+                }
+            }
             (Level::Planet(_), Pick::Pin | Pick::Mark(_) | Pick::Friend(_)) => self.open(),
             _ => {}
         }
     }
 
-    /// Sets the goal of the diagram to the lens that frames the row under the cursor, or no
-    /// goal when the diagram already shows it so.
+    /// Selects the belt or the comet `index` of the chart. It has no row of the list, so no row
+    /// stays selected with it, and a pin lets go.
+    pub fn pick_lane(&mut self, index: usize) {
+        if self.places.selected.is_some() {
+            self.places.selected = None;
+        }
+        self.nav.desk.pick = Pick::Lane(index);
+    }
+
+    /// Glides the diagram onto the row under the cursor, see [`Doer::glide_to`].
     fn frame(&mut self) {
         let board = &self.nav.board;
-        let scope = &mut self.nav.scope;
-        let drawn = (&board.lines[..], &scope.spots[..]);
+        let drawn = (&board.lines[..], &self.nav.scope.spots[..]);
         let Some(goal) = framing(board.tab, drawn, board.cursor) else {
             return;
         };
+        self.glide_to(goal);
+    }
+
+    /// Sets the goal of the diagram to `goal`, or no goal when the diagram already shows it.
+    fn glide_to(&mut self, goal: Lens) {
+        let scope = &mut self.nav.scope;
         let wanted = (scope.lens != goal).then_some(goal);
         if scope.goal != wanted {
             scope.goal = wanted;

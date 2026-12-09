@@ -62,6 +62,7 @@ pub fn card(source: &Source, odds: &mut Odds) -> Card {
         }
         (Kind::Friend, Pick::Friend(index)) => friend_said(index, source, universe)
             .map(|(name, said)| sheet::named(&name, said, FRIEND_NOTE)),
+        (Kind::Lane, Pick::Lane(index)) => source.scope.lanes.get(index).map(sheet::lane),
         (Kind::Nothing, _) => None,
         _ => source.line().map(|(line, world)| {
             let life = world.map(|body| odds.row(universe, body, line.visited));

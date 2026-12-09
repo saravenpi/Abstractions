@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- On the system map, a click on an asteroid belt or a comet selects it. The detail panel shows its name, its kind and its orbit, the diagram glides onto it, and the belt or comet lights up under the pointer.
+
+### Fixed
+
+- On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
+
 ## [0.20.1] - 2026-12-07
 
 ### Changed

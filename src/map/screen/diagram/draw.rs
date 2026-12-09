@@ -15,9 +15,7 @@ use crate::computer::{
 use crate::map::screen::desk::{Desk, Pick, Scope};
 use crate::map::spots::row_of;
 use crate::menus::{Marker, MarkerKind, Markers};
-use crate::space::Clock;
 use crate::ui::theme;
-use crate::universe::Universe;
 
 /// Pixels a halo reaches past the edge of its disc.
 const HALO: f32 = 10.0;
@@ -37,6 +35,8 @@ pub struct Key {
     scale: (f32, f32),
     /// The selected row and the row under the pointer.
     marked: [Option<usize>; 2],
+    /// The selected belt or comet and the one under the pointer.
+    lanes: [Option<usize>; 2],
     /// The course.
     course: Option<Target>,
 }
@@ -185,19 +185,14 @@ type Drawn<'w, 's> = (
     Query<'w, 's, (), Added<Sheet>>,
 );
 
-/// Resources describing the player's course, markers, and star system state.
-type Context<'w> = (
-    Res<'w, Destination>,
-    Res<'w, Markers>,
-    Option<Res<'w, Universe>>,
-    Option<Res<'w, Clock>>,
-);
+/// Resources describing the player's course and markers.
+type Context<'w> = (Res<'w, Destination>, Res<'w, Markers>);
 
 /// Draws the diagram when the chart, the places of its rows, the zoom, the selection, the
 /// body under the pointer or the course changed, or the sheet was just spawned.
 pub fn draw(
     (board, scope, desk): (Res<Board>, Res<Scope>, Res<Desk>),
-    (course, markers, universe, clock): Context,
+    (course, markers): Context,
     (sheets, fresh): Drawn,
     mut commands: Commands,
     mut last: Local<(Option<Key>, Vec<Vec2>)>,
@@ -207,6 +202,7 @@ pub fn draw(
         tab: board.tab,
         scale: (scope.lens.zoom, scope.side),
         marked: [chosen, desk.hover],
+        lanes: [desk.pick.lane(), desk.lane],
         course: course.0,
     };
     let same = last.0.as_ref() == Some(&key) && last.1 == scope.spots;
@@ -222,7 +218,7 @@ pub fn draw(
     commands.entity(sheet).despawn_children();
     commands.entity(sheet).with_children(|sheet| {
         orbits(sheet, &board, &scope.spots, chosen);
-        super::small::draw(sheet, &board, universe.as_deref(), clock.as_deref());
+        super::small::draw(sheet, &scope.lanes, key.lanes);
         course_line(sheet, &board, &scope.spots, &key);
         bodies(sheet, (&board, &scope), &key);
         labels(sheet, (&board, &scope), &key, &names);

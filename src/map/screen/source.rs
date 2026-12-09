@@ -4,7 +4,7 @@
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
-use super::desk::Desk;
+use super::desk::{Desk, Scope};
 use super::entries::Counts;
 use super::offers::{Kind, kind};
 use crate::computer::{Board, Destination, Line, RouteStatus, Target, Typing};
@@ -25,6 +25,8 @@ pub struct Source<'w, 's> {
     pub board: Res<'w, Board>,
     /// The selection.
     pub desk: Res<'w, Desk>,
+    /// The belts and comets of the chart.
+    pub scope: Res<'w, Scope>,
     /// The level shown.
     pub level: Res<'w, Level>,
     /// The pins.
@@ -102,7 +104,7 @@ impl Source<'_, '_> {
             Kind::Pin => self.pin().map(|(_, pin)| Target::Body(pin.body)),
             Kind::World => self.body().map(Target::Body),
             Kind::Body | Kind::Star | Kind::Galaxy => self.line().map(|(line, _)| line.target),
-            Kind::Mark | Kind::Friend | Kind::Nothing => None,
+            Kind::Mark | Kind::Friend | Kind::Lane | Kind::Nothing => None,
         }
     }
 }

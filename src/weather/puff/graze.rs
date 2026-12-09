@@ -4,6 +4,7 @@
 
 use super::seen::{cut, fbm_seen};
 use super::{OCTAVES, Spot, threshold};
+use crate::render::smoothstep;
 
 /// Mean of the noise of [`OCTAVES`] octaves: half of the sum of their weights.
 pub const MEAN: f32 = 0.468_75;
@@ -56,6 +57,25 @@ pub fn graze(cover: f32, facing: f32) -> f32 {
     let clear = -crossed * (1.0 + (-y).exp()).ln();
     let seen = (clear - (1.0 - clear.exp()).max(1.0e-6).ln()).clamp(-CLAMP, CLAMP);
     (unlean(y) - unlean(seen)) * SPREAD
+}
+
+/// Cells per pixel over which a puff stops reading its noise and takes its expected cover: from
+/// 0.3, where the finest octaves start to alias, to 0.6, where the noise is gone from the pixel.
+/// Twin of `FAR` in the shader. Unit: cells per pixel.
+pub const FAR: (f32, f32) = (0.3, 0.6);
+
+/// Returns the share of a far puff that is its expected cover, from 0 to 1, for a pixel of
+/// `footprint` cells. Twin of `far` in the shader.
+pub fn far_share(footprint: f32) -> f32 {
+    smoothstep(FAR.0, FAR.1, footprint)
+}
+
+/// Returns the expected cover of a pixel under `cover` for a view `facing` the shell: the share
+/// of the noise above the threshold once the grazing lift is added, the noise taken as its mean
+/// and spread. A far puff draws this, with no point of the noise read. Twin of `coverage`.
+pub fn coverage(cover: f32, facing: f32) -> f32 {
+    let start = threshold(cover);
+    smoothstep(start - SPREAD, start + SPREAD, MEAN + graze(cover, facing))
 }
 
 /// Returns how much cloud the shell draws at `spot` under `cover` for a view `facing` the shell,

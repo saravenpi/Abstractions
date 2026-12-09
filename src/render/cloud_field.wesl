@@ -16,6 +16,7 @@ const TALL: f32 = 1.0;
 const GRAZE: f32 = 0.02;
 const CLAMP: f32 = 9.0;
 const RELIEF_TOP: f32 = 0.85;
+const FAR: vec2<f32> = vec2<f32>(0.3, 0.6);
 const SKEW: mat3x3<f32> = mat3x3<f32>(0.648638, 0.682114, -0.337622, -0.574003, 0.729721, 0.37152, 0.499789, -0.047186, 0.864861);
 const IGN: vec3<f32> = vec3<f32>(0.06711056, 0.00583715, 52.9829189);
 const IGN_SHIFT: vec2<f32> = vec2<f32>(17.0, 31.0);
@@ -23,6 +24,7 @@ const IGN_SHIFT: vec2<f32> = vec2<f32>(17.0, 31.0);
 struct Puff {
     density: f32,
     relief: f32,
+    far: f32,
 }
 
 struct Spot {
@@ -136,26 +138,33 @@ fn broad_cover(map: texture_cube<f32>, map_sampler: sampler, dir: vec3<f32>, tow
     return mix(held.r, held.g, toward_second);
 }
 
+fn coverage(cover: f32, facing: f32) -> f32 {
+    let start = threshold(cover);
+    return smoothstep(start - SPREAD, start + SPREAD, MEAN + graze(cover, facing));
+}
+
 fn puff(p: vec3<f32>, drift: vec4<f32>, sunward: vec3<f32>, facing: f32, cover: f32, footprint: f32, read: i32) -> Puff {
     let here = fbm_part(spot_at(p, drift), OCTAVES, read, footprint);
     let start = threshold(cover);
     let soft = EDGE + smoothstep(0.15, 0.75, footprint) * 0.22;
-    let dense = smoothstep(start, start + soft, here + graze(cover, facing));
+    let fine = smoothstep(start, start + soft, here + graze(cover, facing));
+    let far = smoothstep(FAR.x, FAR.y, footprint);
     var relief = RELIEF_TOP;
     if (read >= OCTAVES) {
         let toward_light = fbm_seen(spot_at(p + sunward * 0.3, drift), 2, footprint);
         relief = clamp(0.6 + (here - toward_light * 1.25) * 8.0, 0.0, 1.0);
     }
-    return Puff(dense, relief);
+    return Puff(mix(fine, coverage(cover, facing), far), mix(relief, RELIEF_TOP, far), far);
 }
 
 fn lone(cloud: Puff, cover: f32) -> f32 {
-    return mix(smoothstep(LONE.x, LONE.y, cloud.density), 1.0, clamp(cover, 0.0, 1.0));
+    let tips = mix(smoothstep(LONE.x, LONE.y, cloud.density), 1.0, clamp(cover, 0.0, 1.0));
+    return mix(tips, 1.0, cloud.far);
 }
 
 fn overhead(p: vec3<f32>, drift: vec4<f32>, cover: f32, footprint: f32) -> f32 {
     let dense = density(fbm_seen(spot_at(p, drift), OCTAVES, footprint), cover);
-    return dense * lone(Puff(dense, 0.0), cover);
+    return dense * lone(Puff(dense, 0.0, 0.0), cover);
 }
 
 fn day_side(color: vec3<f32>, n: vec3<f32>, light: vec3<f32>) -> vec3<f32> {

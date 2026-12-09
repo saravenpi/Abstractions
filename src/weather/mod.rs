@@ -18,6 +18,8 @@ mod tests;
 #[cfg(test)]
 mod tests_drift;
 #[cfg(test)]
+mod tests_far;
+#[cfg(test)]
 mod tests_field;
 #[cfg(test)]
 mod tests_grid;

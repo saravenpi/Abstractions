@@ -5,13 +5,12 @@
 use bevy::prelude::*;
 
 use super::align::lead;
-use crate::computer::{Destination, RouteStatus, Target};
+use crate::computer::{Destination, RouteStatus, Target, ship_position};
 use crate::ship::body::Ship;
 use crate::ship::pilot::Autopilot;
-use crate::ship::sky::Skies;
+use crate::ship::sim::Cosmos;
 use crate::ship::tune::PREFETCH_SECONDS;
-use crate::space::Frame;
-use crate::universe::BodyId;
+use crate::universe::{BodyId, Universe};
 use crate::world::prefetch::Prefetch;
 
 /// Returns true while a route is flown: the drive spools, runs, or the ship turns or leaves a planet
@@ -39,27 +38,24 @@ pub(super) fn hint(
     (held == Some(body) || eta <= PREFETCH_SECONDS).then_some(body)
 }
 
-/// Returns the seconds the ship needs to arrive at `body` in the system it is in, or infinity when it
-/// is not in that system's space: a ship on a surface has its bodies in another frame.
-fn arrival_in(skies: &Skies, ship: &Ship, autopilot: &Autopilot, body: BodyId) -> f64 {
-    let index = skies
-        .spec()
-        .and_then(|system| system.planets.iter().position(|planet| planet.id == body));
-    let well = index.and_then(|index| skies.wells.get(index + 1));
-    match (well, &ship.frame) {
-        (Some(well), Frame::System(_)) => {
-            let distance = well.pos.distance(ship.pos);
-            lead(ship.warp, distance, well.lock, autopilot.tier.cap())
-        }
-        _ => f64::INFINITY,
-    }
+/// Returns the seconds the ship needs to reach the goal of its route at the warp it is at, the same
+/// distance the route steers by, or infinity when the route has no goal or the ship has no place.
+fn arrival(universe: &Universe, ship: &Ship, autopilot: &Autopilot, time: f64) -> f64 {
+    let here = ship_position(universe, ship.frame, ship.pos, time);
+    let Some(goal) = autopilot.goal.as_ref() else {
+        return f64::INFINITY;
+    };
+    let reach = here.and_then(|here| goal.reached(universe, here, time));
+    reach.map_or(f64::INFINITY, |(to, _)| {
+        lead(ship.warp, to.length(), goal.lock, autopilot.tier.cap())
+    })
 }
 
 /// Writes the body the route flies to into [`Prefetch`]. Runs after the route status is reported, so the
 /// status it reads is the one of this frame.
 pub fn write(
     (destination, status, autopilot): (Res<Destination>, Res<RouteStatus>, Res<Autopilot>),
-    skies: Res<Skies>,
+    cosmos: Cosmos,
     mut prefetch: ResMut<Prefetch>,
     ship: Single<&Ship>,
 ) {
@@ -67,9 +63,7 @@ pub fn write(
         Some(Target::Body(body)) => Some(body),
         _ => None,
     };
-    let eta = goal.map_or(f64::INFINITY, |body| {
-        arrival_in(&skies, &ship, &autopilot, body)
-    });
+    let eta = arrival(&cosmos.universe, &ship, &autopilot, cosmos.clock.seconds);
     let next = hint(prefetch.0, engaged(*status), goal, eta);
     prefetch.set_if_neq(Prefetch(next));
 }

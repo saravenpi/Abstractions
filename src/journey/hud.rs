@@ -2,15 +2,16 @@
 //! what to do with the key as it is bound. It follows the rules of the HUD: no panel, the HUD
 //! shadow, text in `TEXT`. It stands on the left edge under the coordinates, clear of the
 //! compass, the crosshair, the minimap and the hotbar, shows only while the player controls
-//! the game, and a setting hides it. Its [`Body`] holds the two lines: the HUD fades it with the
-//! context, so it shows on the ground and in the ship and not in warp.
+//! the game, and the guide hints setting hides it. Its [`Body`] holds the two lines: the HUD fades
+//! it with the context, so it shows on the ground and in the ship and not in warp, and the guide
+//! notice fades it in and out as the hints setting asks.
 
 use bevy::prelude::*;
 
 use super::progress::Progress;
 use super::quest;
 use crate::screens::{Screen, in_control};
-use crate::settings::{Persistent, Settings};
+use crate::settings::{GuideHints, Persistent, Settings};
 use crate::ui::{Icon, KeyLine, OverWorld, Role, Tone, icon, key_words, text, theme};
 
 /// Pixels from the top of the screen to the tracker: under the coordinates and the climate.
@@ -36,10 +37,10 @@ pub struct StepName;
 #[derive(Component)]
 pub struct StepWords;
 
-/// Returns true when the tracker shows: the player has `control`, the setting `wanted` it, and
-/// a `step` is current.
-pub fn visible(control: bool, wanted: bool, step: bool) -> bool {
-    control && wanted && step
+/// Returns true when the tracker shows: the player has `control`, the guide hints are not
+/// `Never`, and a `step` is current. The notice itself fades in and out on top of this.
+pub fn visible(control: bool, hints: GuideHints, step: bool) -> bool {
+    control && hints != GuideHints::Never && step
 }
 
 /// The line that names the step: the icon of the quests and the place and name of the step.
@@ -107,9 +108,11 @@ pub(super) fn show(
     progress: Res<Progress>,
     mut roots: Query<&mut Visibility, With<Tracker>>,
 ) {
-    let wanted = settings.is_none_or(|settings| settings.gameplay.quest_tracker);
+    let hints = settings.map_or(GuideHints::default(), |settings| {
+        settings.gameplay.guide_hints
+    });
     let step = quest::current(&progress).is_some();
-    let look = match visible(control, wanted, step) {
+    let look = match visible(control, hints, step) {
         true => Visibility::Inherited,
         false => Visibility::Hidden,
     };

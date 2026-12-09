@@ -11,6 +11,7 @@ mod crosshair;
 mod flashes;
 mod gameplay;
 mod grass;
+mod hints;
 mod hud_size;
 mod indicators;
 mod layout;
@@ -34,6 +35,8 @@ mod tests_cloud_shade;
 mod tests_combat;
 #[cfg(test)]
 mod tests_crosshair;
+#[cfg(test)]
+mod tests_hints;
 #[cfg(test)]
 mod tests_indicators;
 #[cfg(test)]
@@ -73,6 +76,7 @@ pub use crosshair::{Crosshair, CrosshairColour};
 pub use flashes::Flashes;
 pub use gameplay::{Gameplay, InterfaceSize, SmallLife};
 pub use grass::GrassDensity;
+pub use hints::GuideHints;
 pub use hud_size::{HUD_SIZES, HUD_USUAL, hud_factor, hud_moved};
 pub use indicators::HitIndicators;
 #[cfg(test)]

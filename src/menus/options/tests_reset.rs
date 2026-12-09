@@ -8,7 +8,7 @@ use super::field::{Bind, Field, set_key, step};
 use super::reset::reset;
 use super::rig::display;
 use super::tests_width::FIELDS;
-use crate::settings::Settings;
+use crate::settings::{GuideHints, Settings};
 
 /// Returns settings with every setting moved off its default and two keys rebound: one the
 /// controls tab shows and one only the ship tab shows.
@@ -39,7 +39,7 @@ fn each_tab_resets_only_its_own_rows() {
     let mut access = moved();
     reset(&mut access, Tab::Access);
     assert_eq!(access.gameplay.shake, base.gameplay.shake);
-    assert_eq!(access.gameplay.quest_tracker, base.gameplay.quest_tracker);
+    assert_eq!(access.gameplay.guide_hints, base.gameplay.guide_hints);
     assert_ne!(access.audio, base.audio);
     assert_ne!(access.graphics, base.graphics);
     let mut all = moved();
@@ -51,13 +51,13 @@ fn each_tab_resets_only_its_own_rows() {
     assert_eq!(all.controls.keys, base.controls.keys);
 }
 
-/// The quest tracker has its row, which turns it off and on.
+/// The guide hints have their row, which steps through Always, Briefly and Never.
 #[test]
-fn the_quest_tracker_has_a_row() {
+fn the_guide_hints_has_a_row() {
     let mut settings = Settings::default();
-    assert!(settings.gameplay.quest_tracker);
-    step(&mut settings, Field::QuestTracker, 1);
-    assert!(!settings.gameplay.quest_tracker);
-    step(&mut settings, Field::QuestTracker, 1);
-    assert!(settings.gameplay.quest_tracker);
+    assert_eq!(settings.gameplay.guide_hints, GuideHints::Briefly);
+    step(&mut settings, Field::GuideHints, -1);
+    assert_eq!(settings.gameplay.guide_hints, GuideHints::Always);
+    step(&mut settings, Field::GuideHints, 2);
+    assert_eq!(settings.gameplay.guide_hints, GuideHints::Never);
 }

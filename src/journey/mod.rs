@@ -19,6 +19,7 @@ pub mod hud;
 pub mod judge;
 pub mod keep;
 pub mod node;
+pub mod notice;
 pub mod progress;
 pub mod quest;
 pub mod save;
@@ -30,6 +31,8 @@ pub mod tree;
 mod tests_hud;
 #[cfg(test)]
 mod tests_judge;
+#[cfg(test)]
+mod tests_notice;
 #[cfg(test)]
 mod tests_onward;
 #[cfg(test)]

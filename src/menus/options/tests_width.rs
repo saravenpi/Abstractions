@@ -65,7 +65,7 @@ pub(super) const FIELDS: [Field; 54] = [
     Field::CrosshairSize,
     Field::CrosshairColour,
     Field::Toasts,
-    Field::QuestTracker,
+    Field::GuideHints,
     Field::GrassDensity,
     Field::SmallLife,
     Field::Combat,

@@ -28,10 +28,12 @@ pub(super) struct Gate {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Quiet(pub bool);
 
-/// Gives the body of the quest tracker the gate of its element as it is spawned: the journey
-/// hides the tracker by its setting, the HUD by the context.
+/// Gives the body of the quest tracker the gate of its element as it is spawned, open until the
+/// guide notice closes it: the journey hides the tracker by its setting, the HUD by the context.
 pub(super) fn track(add: On<Add<Body>>, mut commands: Commands) {
-    commands.entity(add.entity).insert(gate(Element::Tracker));
+    commands
+        .entity(add.entity)
+        .insert((gate(Element::Tracker), Quiet(false)));
 }
 
 /// Returns a gate for `element`, closed until its context shows it.

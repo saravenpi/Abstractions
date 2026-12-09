@@ -7,7 +7,7 @@ use super::page::{Holder, Tally};
 use super::{View, detail, foot, goal, shelf};
 use crate::journey::progress::Progress;
 use crate::journey::tree;
-use crate::settings::{Persistent, Settings};
+use crate::settings::{GuideHints, Persistent, Settings};
 
 /// What the holders are filled from: the journey, the view, and whether the tracker shows.
 type Seen<'a> = (&'a Progress, &'a View, bool);
@@ -44,7 +44,8 @@ pub(super) fn redraw(
     mut tally: Single<&mut Text, With<Tally>>,
     mut commands: Commands,
 ) {
-    let tracker = settings.is_none_or(|settings| settings.gameplay.quest_tracker);
+    let tracker =
+        settings.is_none_or(|settings| settings.gameplay.guide_hints != GuideHints::Never);
     for (entity, holder) in &holders {
         let seen = (&*progress, &*view, tracker);
         let mut held = commands.entity(entity);

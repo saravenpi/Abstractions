@@ -25,6 +25,7 @@ mod flight;
 mod foe;
 mod frame;
 mod glide;
+mod guide;
 mod hurt;
 mod markers;
 mod minimap;
@@ -236,6 +237,7 @@ pub(super) fn plugin(app: &mut App) {
     robot_hud::plugin(app);
     chat::plugin(app);
     talk::plugin(app);
+    guide::plugin(app);
     app.init_resource::<banner::Banner>()
         .init_resource::<context::Where>()
         .init_resource::<offer::Offer>()

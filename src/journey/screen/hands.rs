@@ -13,7 +13,7 @@ use super::shelf::{Entry, Tab};
 use super::{Journey, List, View};
 use crate::journey::progress::Progress;
 use crate::journey::quest;
-use crate::settings::{Persistent, Settings};
+use crate::settings::{GuideHints, Persistent, Settings};
 
 /// The key that skips the current quest step.
 pub const SKIP: KeyCode = KeyCode::KeyX;
@@ -66,9 +66,13 @@ pub fn run(press: Press, view: &mut View, progress: &mut Progress) {
     *view = after(press, *view, (before, current_place(progress)));
 }
 
-/// Hides the quest tracker of the HUD when it shows, and shows it when it is hidden.
+/// Hides the quest tracker of the HUD when it shows, and brings it back briefly when it is hidden.
 fn flip(settings: &mut Persistent<Settings>) {
-    if let Err(error) = settings.update(|s| s.gameplay.quest_tracker = !s.gameplay.quest_tracker) {
+    let next = |hints: GuideHints| match hints {
+        GuideHints::Never => GuideHints::Briefly,
+        _ => GuideHints::Never,
+    };
+    if let Err(error) = settings.update(|s| s.gameplay.guide_hints = next(s.gameplay.guide_hints)) {
         warn!("could not save the settings: {error}");
     }
 }

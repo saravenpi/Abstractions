@@ -18,7 +18,7 @@ fn seeing() -> impl Bundle {
         stepper("HUD size", Field::HudSize),
         stepper("Markers over the world", Field::WorldMarkers),
         stepper("Notifications", Field::Toasts),
-        toggle("Quest tracker", Field::QuestTracker),
+        stepper("Guide hints", Field::GuideHints),
         stepper("Highlight what you aim at", Field::Outline),
         stepper("Hit indicators", Field::HitIndicators),
     ]

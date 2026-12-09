@@ -35,6 +35,8 @@ pub const TOAST_GOOD: f32 = 3.5;
 pub const TOAST_WARN: f32 = 5.0;
 /// Seconds a toast for something rare holds.
 pub const TOAST_GREAT: f32 = 6.0;
+/// Seconds the quest step stays over the game after it appears, under the guide hints Briefly.
+pub const GUIDE: f32 = 5.0;
 
 /// Returns `t` eased out: fast at the start, slow at the end. `t` is clamped to 0 to 1.
 pub fn ease_out(t: f32) -> f32 {

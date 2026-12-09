@@ -118,8 +118,10 @@ pub struct Gameplay {
     pub crosshair: Crosshair,
     /// Which toasts show, the short messages that say something happened.
     pub toasts: super::Toasts,
-    /// True to show the current quest step over the game.
-    pub quest_tracker: bool,
+    /// When the current quest step shows over the game. A file that sets the old quest tracker
+    /// switch still loads.
+    #[serde(alias = "quest_tracker", deserialize_with = "super::hints::read")]
+    pub guide_hints: super::GuideHints,
     /// How much small life is drawn around the player.
     pub small_life: SmallLife,
     /// How hard fights are.
@@ -160,7 +162,7 @@ impl Default for Gameplay {
             reduce_motion: false,
             crosshair: Crosshair::default(),
             toasts: super::Toasts::All,
-            quest_tracker: true,
+            guide_hints: super::GuideHints::Briefly,
             small_life: SmallLife::Full,
             combat: super::Combat::Normal,
             shake: Shake::Low,

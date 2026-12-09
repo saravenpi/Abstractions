@@ -57,7 +57,7 @@ pub enum Field {
     CrosshairSize,
     CrosshairColour,
     Toasts,
-    QuestTracker,
+    GuideHints,
     GrassDensity,
     SmallLife,
     Combat,

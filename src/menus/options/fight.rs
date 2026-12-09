@@ -1,6 +1,6 @@
 //! Editing and display of the settings of a fight and of what the view shows: the difficulty, the
-//! screen shake, the flashes, the outline of the aimed thing, the hit indicators and the quest
-//! tracker.
+//! screen shake, the flashes, the outline of the aimed thing, the hit indicators and the guide
+//! hints.
 
 use super::field::Field;
 use crate::settings::Gameplay;
@@ -13,7 +13,7 @@ pub fn step(play: &mut Gameplay, field: Field, dir: i32) {
         Field::Flashes => play.flashes = play.flashes.moved(dir),
         Field::Outline => play.outline = play.outline.moved(dir),
         Field::HitIndicators => play.hit_indicators = play.hit_indicators.moved(dir),
-        Field::QuestTracker => play.quest_tracker = !play.quest_tracker,
+        Field::GuideHints => play.guide_hints = play.guide_hints.moved(dir),
         Field::DebugLog => play.debug_log = !play.debug_log,
         _ => {}
     }
@@ -27,7 +27,7 @@ pub fn display(play: &Gameplay, field: Field) -> Option<&'static str> {
         Field::Flashes => Some(play.flashes.label()),
         Field::Outline => Some(play.outline.label()),
         Field::HitIndicators => Some(play.hit_indicators.label()),
-        Field::QuestTracker => Some(["Off", "On"][usize::from(play.quest_tracker)]),
+        Field::GuideHints => Some(play.guide_hints.label()),
         Field::DebugLog => Some(["Off", "On"][usize::from(play.debug_log)]),
         _ => None,
     }

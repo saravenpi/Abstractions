@@ -9,7 +9,7 @@ use bevy_persistent::StorageFormat;
 use super::hud::{StepName, TOP, Tracker, WIDTH, fill, show, spawn, visible};
 use super::progress::Progress;
 use super::quest::CHAIN;
-use crate::settings::{Persistent, Settings};
+use crate::settings::{GuideHints, Persistent, Settings};
 use crate::ui::{KeyName, OverWorld, Role, spell, theme};
 
 /// Width in pixels of the compass at the top centre of the HUD.
@@ -54,18 +54,21 @@ fn shown(app: &mut App) -> bool {
     *visibility == Visibility::Inherited
 }
 
-/// The setting is on by default, and turning it off hides the tracker; on again shows it.
+/// The notice is briefly by default, and setting it to Never hides the tracker; Always shows it.
 #[test]
 fn the_tracker_hides_with_the_setting() {
-    assert!(Settings::default().gameplay.quest_tracker);
+    assert_eq!(
+        Settings::default().gameplay.guide_hints,
+        GuideHints::Briefly
+    );
     let mut app = app("setting", true);
     assert!(shown(&mut app));
     let mut settings = app.world_mut().resource_mut::<Persistent<Settings>>();
-    settings.gameplay.quest_tracker = false;
+    settings.gameplay.guide_hints = GuideHints::Never;
     app.update();
     assert!(!shown(&mut app));
     let mut settings = app.world_mut().resource_mut::<Persistent<Settings>>();
-    settings.gameplay.quest_tracker = true;
+    settings.gameplay.guide_hints = GuideHints::Always;
     app.update();
     assert!(shown(&mut app));
 }
@@ -74,9 +77,9 @@ fn the_tracker_hides_with_the_setting() {
 /// is met it has nothing to say and hides.
 #[test]
 fn the_tracker_hides_without_control_and_when_over() {
-    assert!(visible(true, true, true));
-    assert!(!visible(false, true, true) && !visible(true, false, true));
-    assert!(!visible(true, true, false));
+    assert!(visible(true, GuideHints::Briefly, true));
+    assert!(!visible(false, GuideHints::Briefly, true) && !visible(true, GuideHints::Never, true));
+    assert!(!visible(true, GuideHints::Briefly, false));
     let mut covered = app("covered", false);
     assert!(!shown(&mut covered));
     let mut app = app("over", true);

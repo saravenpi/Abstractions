@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the system map, a click on an asteroid belt or a comet selects it. The detail panel shows its name, its kind and its orbit, the diagram glides onto it, and the belt or comet lights up under the pointer.
 - The map has a Reset view button in its info line, beside the scale. It shows the whole chart or the whole planet again, zoom and pan both. It is dimmed while the view is already whole.
 - Each tab of the map's bar shows a picture beside its name: the planet, the system, the stars and the galaxies.
+- Options, Graphics, Quality has four presets: Low, Medium, High and Ultra. Each sets the lighting, the shadows, the grass and the anti-aliasing together, and keeps your display settings. Options shows Custom when your settings match none of them.
 
 ### Changed
 
@@ -25,6 +26,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Comets look like real ones: a dark, mottled nucleus with jets from its sunlit side, a coma that grows as it nears the star, an ion tail that points exactly away from the star and grows with activity, and a curved dust tail.
 - Asteroids near the camera have three forms, rounded, elongated and contact binary, each with fine pits on its surface. Carbon-rich rock is near black, stony rock grey, and metal reddish. Far rocks draw a coarse mesh.
 - Clouds look softer and more real: the bases of the clouds are darker and bluer, the sunlit edges of the clouds shine with a silver lining when you look toward the sun, and light glows through their thin parts. Their colour follows the sun at dawn and dusk.
+- Anti-aliasing is off by default, so the pixels stay crisp.
+- The autopilot plots its course around the planets and moons in its way, through the tangent corners of each one, in three dimensions.
+- The hull of the ship is smooth: its panels meet at soft crease angles, and the seams and the edge wear show as shaded metal.
 
 ### Fixed
 

@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The ship's canopy glass is clear again: seen from outside, the cabin behind it keeps its colours, and the glass shows only its reflections. It had turned into a near-black pane that greyed and dimmed the view.
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
 
 ## [0.20.1] - 2026-12-07

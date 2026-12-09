@@ -88,17 +88,22 @@ fn skins_have_their_materials() {
     for skin in Skin::ALL {
         let made = material(skin);
         assert_eq!(made.unlit, skin == Skin::Glow);
-        assert_eq!(made.alpha_mode == AlphaMode::Blend, skin == Skin::Glass);
+        assert_eq!(
+            made.alpha_mode == AlphaMode::Premultiplied,
+            skin == Skin::Glass
+        );
     }
 }
 
-/// The glass is deep smoked obsidian clearcoat from outside while culling backfaces so the pilot
-/// inside sees out cleanly without tint or glare.
+/// The glass is a clear pane: no colour of its own, so the view behind it keeps its colours, and a
+/// 5 percent darkening at most. It adds only its reflections, which premultiplied blending keeps.
 #[test]
 fn the_glass_leaves_the_view_as_it_is() {
     let glass = material(Skin::Glass);
-    assert_eq!(glass.alpha_mode, AlphaMode::Blend);
-    assert_eq!(glass.base_color, Color::srgba(0.006, 0.010, 0.018, 0.94));
+    assert_eq!(glass.alpha_mode, AlphaMode::Premultiplied);
+    let tint = glass.base_color.to_linear();
+    assert_eq!((tint.red, tint.green, tint.blue), (0.0, 0.0, 0.0));
+    assert!(tint.alpha <= 0.05);
     assert_eq!(glass.emissive, LinearRgba::BLACK);
     assert!(glass.base_color_texture.is_none() && !glass.unlit);
     assert!(glass.metallic >= 0.3 && glass.perceptual_roughness <= 0.1);

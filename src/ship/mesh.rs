@@ -132,9 +132,9 @@ pub fn hinges() -> [Vec3; 3] {
 }
 
 /// Returns the material of a skin. The glow is unlit and takes its color from the throttle. The
-/// hull and trim use satin ceramic-titanium clearcoat, the dark alloy is bare brushed metal, and
-/// the canopy glass is deep smoked obsidian clearcoat from outside with backfaces culled so the
-/// pilot sees out cleanly.
+/// hull and trim use satin ceramic-titanium clearcoat, and the dark alloy is bare brushed metal.
+/// The canopy glass is a clear pane: premultiplied blending keeps its lit colour as it is, so it
+/// adds its reflections and darkens the view behind it by 5 percent, with no colour of its own.
 pub fn material(skin: Skin) -> StandardMaterial {
     let paint = |color: Color, metallic: f32, rough: f32, clearcoat: f32| StandardMaterial {
         base_color: color,
@@ -149,8 +149,8 @@ pub fn material(skin: Skin) -> StandardMaterial {
         Skin::Trim => paint(Color::srgb(0.95, 0.48, 0.16), 0.22, 0.30, 0.5),
         Skin::Dark => paint(Color::srgb(0.09, 0.10, 0.13), 0.72, 0.34, 0.0),
         Skin::Glass => StandardMaterial {
-            base_color: Color::srgba(0.006, 0.010, 0.018, 0.94),
-            alpha_mode: AlphaMode::Blend,
+            base_color: Color::srgba(0.0, 0.0, 0.0, 0.05),
+            alpha_mode: AlphaMode::Premultiplied,
             clearcoat_perceptual_roughness: 0.03,
             ..paint(Color::BLACK, 0.35, 0.04, 1.0)
         },

@@ -1,5 +1,6 @@
 struct Pixelate {
     levels: f32,
+    fade: f32,
 }
 
 struct VertexOutput {
@@ -36,6 +37,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let base = floor(scaled);
     let share = clamp((scaled - base - 0.5) / (2.0 * DITHER_BAND * strength) + 0.5, vec3<f32>(0.0), vec3<f32>(1.0));
     let banded = (base + step(vec3<f32>(dither(texel)), share)) / settings.levels;
-    let shown = mix(banded, perceptual, WHITE_SOFT * bright);
+    let shown = mix(perceptual, mix(banded, perceptual, WHITE_SOFT * bright), settings.fade);
     return vec4<f32>(pow(shown, vec3<f32>(2.2)), color.a);
 }

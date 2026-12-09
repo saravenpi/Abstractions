@@ -97,6 +97,8 @@ mod tests_palette;
 #[cfg(test)]
 mod tests_passes;
 #[cfg(test)]
+mod tests_pixelate;
+#[cfg(test)]
 mod tests_prepass;
 #[cfg(test)]
 mod tests_rings;

@@ -118,6 +118,21 @@ fn dials(state: &ShipBody, clearance: f64) -> Readings {
     })
 }
 
+/// Sets the levers, dials, lamps and hatch of `cockpit` from `state`, with the gear at `gear`.
+fn fill_cockpit(cockpit: &mut Cockpit, state: &ShipBody, gear: f32, read: Readings) {
+    let [pitch, roll] = state.stick;
+    cockpit.asked = Levers {
+        stick: Vec3::new(pitch, 0.0, roll),
+        throttle: state.throttle.max(0.0),
+        gear,
+        warp: switch(state),
+    };
+    cockpit.read = read;
+    cockpit.read.lamps[Lamp::Landed as usize] = state.landed;
+    cockpit.read.lamps[Lamp::Light as usize] = state.headlight;
+    cockpit.open = state.canopy;
+}
+
 /// Draws one ship of `track`.
 fn draw(
     (spawner, hulls, legs): (&mut Spawner, &mut Hulls, &mut Legs),
@@ -140,17 +155,8 @@ fn draw(
     let state = view.newer;
     let gear = view.older.gear + (state.gear - view.older.gear) * view.blend;
     fold(legs, entity, gear);
-    let [pitch, roll] = state.stick;
-    cockpit.asked = Levers {
-        stick: Vec3::new(pitch, 0.0, roll),
-        throttle: state.throttle.max(0.0),
-        gear,
-        warp: switch(&state),
-    };
-    cockpit.read = dials(&state, sight.clearance(track.frame, view.position));
-    cockpit.read.lamps[Lamp::Landed as usize] = state.landed;
-    cockpit.read.lamps[Lamp::Light as usize] = state.headlight;
-    cockpit.open = state.canopy;
+    let read = dials(&state, sight.clearance(track.frame, view.position));
+    fill_cockpit(&mut cockpit, &state, gear, read);
     engine.level = level_of(state.throttle, state.boost, drive(&state));
     engine.warp = drive(&state);
     let (_, far) = seen(eye, &placed);

@@ -19,8 +19,13 @@ pub fn halo_scale(planet: &PlanetSpec, angle: f32) -> f32 {
     1.0 + air.max(least).min(HALO_SCALE - 1.0)
 }
 
-/// Returns the facing of a halo shell of `scale` planet radii where the limb of its planet shows:
-/// the sine of the angle the shell leans away from the line of sight there.
-pub fn limb(scale: f32) -> f32 {
-    (1.0 - 1.0 / (scale * scale)).max(0.0).sqrt()
+/// Brightness of the rim of the home air at the limb, in scene light. Denser air brightens it by at
+/// most a factor of `sqrt(2.5)`, so the brightest rim stays under 0.99, where the bloom of the
+/// camera starts: a rim never blooms into a halo.
+pub const RIM_PEAK: f32 = 0.6;
+
+/// Returns the scale height of the air of `planet` in its radii: the air thins by a factor e over
+/// this share of the radius, and the rim falls off over it.
+pub fn scale_share(planet: &PlanetSpec) -> f32 {
+    (planet.scale_height() / planet.radius.max(1.0)) as f32
 }

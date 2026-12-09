@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
 - Distant clouds no longer blink as small pixels. Far away, and near the horizon, a cloud now holds a steady soft cover instead of the noise each pixel happened to sample, and it fades to that cover as you come closer, without a pop.
 - Flying into a cloud whitens the view more fully. The whiteout reads the cloud around you, not the one point you stand on, and it fades out over about a second when you leave the cloud.
+- A planet's air seen from space is a thin blue rim, not a glowing halo. It is brightest on the sunlit side, fades to nothing on the night side, and reddens toward the terminator, as the sky does.
 
 ## [0.20.1] - 2026-12-07
 

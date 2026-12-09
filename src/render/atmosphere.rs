@@ -12,7 +12,7 @@ mod rim;
 mod tests_rim;
 
 pub use self::rim::halo_scale;
-use self::rim::limb;
+use self::rim::{RIM_PEAK, scale_share};
 
 use super::air::Air;
 use super::bodies::{Body, angle};
@@ -62,10 +62,12 @@ pub fn shadow(from: DVec3, sun: DVec3, radius: f64) -> f32 {
 pub struct HaloUniform {
     /// Linear glow colour in xyz and its strength in w.
     pub color: Vec4,
-    /// Unit vector toward the star in xyz, and in w the facing of the shell where the planet limb shows.
+    /// Unit vector toward the star in xyz, and in w the radius of the shell in planet radii.
     pub light: Vec4,
     /// Render position of the halo centre in xyz and its radius in w.
     pub orb: Vec4,
+    /// Scale height of the air in planet radii in x: the rim falls off by a factor e over it.
+    pub height: Vec4,
 }
 
 /// Material of the glowing shell around a planet with air.
@@ -94,9 +96,9 @@ impl Material for HaloMaterial {
 }
 
 /// Lights every halo from its star, in the colour and strength of the air of its planet, with the
-/// limb where [`halo_scale`] puts it this frame; the halo of the planet below fades in above its
-/// air. A material is written only when what it holds changes, and a halo that is hidden keeps
-/// the light it was last given.
+/// shell where [`halo_scale`] puts it this frame and the scale height of its air; the halo of the
+/// planet below fades in above its air. A material is written only when what it holds changes, and
+/// a halo that is hidden keeps the light it was last given.
 fn light_halos(
     scene: Scene,
     halos: Query<(
@@ -125,9 +127,10 @@ fn light_halos(
         let strength = if vantage.is(id) { leaving } else { 1.0 };
         let size = angle(planet.radius, pos.distance(vantage.observer.eye));
         let halo = HaloUniform {
-            color: glow.truncate().extend(glow.w * strength),
-            light: vantage.sunward(pos).extend(limb(halo_scale(planet, size))),
+            color: glow.truncate().extend(glow.w * strength * RIM_PEAK),
+            light: vantage.sunward(pos).extend(halo_scale(planet, size)),
             orb: transform.translation.extend(transform.scale.x),
+            height: Vec4::new(scale_share(planet), 0.0, 0.0, 0.0),
         };
         if halo != old.halo
             && let Some(mut material) = materials.get_mut(&handle.0)

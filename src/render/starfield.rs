@@ -6,11 +6,14 @@ mod depth;
 mod dust;
 mod material;
 mod specks;
+mod tune;
 
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_depth;
+#[cfg(test)]
+mod tests_look;
 #[cfg(test)]
 mod tests_sight;
 #[cfg(test)]
@@ -37,6 +40,7 @@ use super::warp::Lens;
 use crate::screens::Screen;
 use crate::universe::{GalaxyId, LY};
 use dust::Dust;
+use tune::TWINKLE_DEPTH;
 
 /// Radius of the star shell in metres. The shader writes the far depth for every speck, so the
 /// stars lie behind every body at any radius.
@@ -91,6 +95,13 @@ pub fn hiding(palette: &Palette, (veil, glow): (f32, f32), sun: &SunDir, up: Vec
     }
 }
 
+/// Returns the share of its light a star loses or gains through the air, at the zenith, for a
+/// camera with the share `air` of a home atmosphere over it (see `Vantage::air`): nothing in
+/// space, all of [`TWINKLE_DEPTH`] on the ground. Thinner air twinkles less.
+pub fn scintillation(air: f32) -> f32 {
+    TWINKLE_DEPTH * air.clamp(0.0, 1.0)
+}
+
 /// Spawns the starfield without a mesh when the world starts loading, and the dust with its
 /// fixed mesh and the same material, hidden until a warp.
 fn spawn(
@@ -121,10 +132,10 @@ type DustPose<'a> = (
 /// Keeps the shell around the camera, turned with the galaxy, fades the stars with the sky and
 /// the glare of the star and hands the shader the warp lens: the same stars crowd ahead, streak
 /// by their own apparent motion and come back to rest, and the dust shows only while a warp
-/// inside a galaxy has some in.
+/// inside a galaxy has some in, and the air over the camera makes the stars flicker.
 fn follow(
     vantage: Res<Vantage>,
-    (palette, lens, sun, field): (Res<Palette>, Res<Lens>, Res<SunDir>, Field),
+    (palette, lens, sun, field, time): (Res<Palette>, Res<Lens>, Res<SunDir>, Field, Res<Time>),
     mut fields: Query<(
         &Starfield,
         &mut Transform,
@@ -149,6 +160,7 @@ fn follow(
                 heading: lens.heading.extend(lens.beta),
                 drift: field.drift(&vantage).extend(0.0),
                 flow: Vec4::new(lens.phase, lens.flow, lens.medium(vantage.band), 0.0),
+                twinkle: Vec4::new(time.elapsed_secs(), scintillation(vantage.air), 0.0, 0.0),
                 ..hiding(&palette, (veil, glow), &sun, vantage.up)
             };
         }

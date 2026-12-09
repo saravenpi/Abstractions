@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Stars in the sky flicker through the air, most near the horizon, and stay steady in space.
+- Stars drawn at a distance throw four diffraction spikes over their core.
+- The middle of a star disc that the exposure clips goes white, and its rim keeps the colour of the star.
+
 ## [0.20.1] - 2026-12-07
 
 ### Changed

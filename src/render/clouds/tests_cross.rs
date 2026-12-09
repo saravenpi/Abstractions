@@ -23,16 +23,16 @@ const SECOND: f64 = 5000.0;
 
 /// The camera is in cloud only where the field holds a cloud: in clear air the depth stays
 /// zero in the very middle of the band, the edge of a puff comes in over about a third of a
-/// second without a flash at any frame rate, and out of the band nothing lingers.
+/// second without a flash at any frame rate, and leaving a cloud fades it out within a second.
 #[test]
 fn the_whiteout_needs_a_real_cloud() {
     let band = depth_at(1200.0, (900.0, 1500.0), 1.0);
     assert_eq!(band, 1.0);
-    assert_eq!(band * eased(0.0, 0.0, band, 0.016), 0.0);
+    assert_eq!(band * eased(0.0, 0.0, 0.016), 0.0);
     for rate in [30.0_f32, 60.0, 144.0] {
         let (mut around, mut worst) = (0.0_f32, 0.0_f32);
         for _ in 0..(EASE * rate) as u32 {
-            let next = eased(around, 1.0, band, 1.0 / rate);
+            let next = eased(around, 1.0, 1.0 / rate);
             (worst, around) = (worst.max(next - around), next);
         }
         assert!(
@@ -40,8 +40,13 @@ fn the_whiteout_needs_a_real_cloud() {
             "{rate}: {worst} {around}"
         );
     }
-    assert_eq!(eased(1.0, 0.0, 0.0, 0.016), 0.0);
-    assert_eq!(eased(0.4, 0.4, 1.0, 0.016), 0.4);
+    let (mut out, mut worst) = (1.0_f32, 0.0_f32);
+    for _ in 0..60 {
+        let next = eased(out, 0.0, 1.0 / 60.0);
+        (worst, out) = (worst.max(out - next), next);
+    }
+    assert!(worst < 0.12 && out < 0.05, "{worst} {out}");
+    assert_eq!(eased(0.4, 0.4, 0.016), 0.4);
 }
 
 /// Returns default settings stored in a scratch file of their own.

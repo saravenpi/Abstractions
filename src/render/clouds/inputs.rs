@@ -1,11 +1,13 @@
 //! What the cloud layer reads from its inputs each frame: the planet it draws, the cloud over the
 //! camera, and the shader values of a slice.
 
+use std::f32::consts::FRAC_PI_2;
+
 use bevy::prelude::*;
 
 use super::map::toward_second;
 use super::material::CloudUniform;
-use super::tune::{BASE_OCTAVES, UPPER_OCTAVES};
+use super::tune::{BASE_OCTAVES, UPPER_OCTAVES, WHITEOUT_REACH};
 use super::{CELL, CloudInputs};
 use crate::render::aerial::Haze;
 use crate::render::cloudshade::fixed;
@@ -32,15 +34,35 @@ impl CloudInputs<'_> {
         limit.is_none_or(|limit| vantage.observer.altitude(0.0) < limit)
     }
 
-    /// Returns how much cloud the field holds where the camera is, on a shell of `radius`
-    /// metres: the puff the shader draws there, under the broad cover the weather reads.
-    pub(super) fn density(&self, radius: f32) -> f32 {
+    /// Returns how much cloud the field holds in the direction `up` of the camera, on a shell of
+    /// `radius` metres: the puff the shader draws there, under the broad cover the weather reads.
+    pub(super) fn density_toward(&self, radius: f32, up: Vec3) -> f32 {
         let cover = self
             .forced
             .0
             .unwrap_or_else(|| self.weather.as_deref().map_or(0.0, |weather| weather.cloud));
-        let dir = (fixed(&self.vantage) * self.vantage.up).as_dvec3();
+        let dir = (fixed(&self.vantage) * up).as_dvec3();
         density_at(dir, radius / CELL, self.clock.seconds, cover)
+    }
+
+    /// Returns the mean of `column` over the cloud at the camera and at four points
+    /// [`WHITEOUT_REACH`] metres from it, on a shell of `radius` metres. The whiteout reads the
+    /// cloud around the camera, not the one point it stands on, so a gap between puffs does not
+    /// clear the view of a cloud the camera is in.
+    pub(super) fn around_mean(&self, radius: f32, column: impl Fn(f32) -> f32) -> f32 {
+        let up = self.vantage.up;
+        let side = up.any_orthonormal_vector();
+        let turn = up.cross(side);
+        let tilt = WHITEOUT_REACH / self.vantage.radius;
+        let rim = (0..4).map(|quarter| {
+            let angle = quarter as f32 * FRAC_PI_2;
+            (up + (side * angle.cos() + turn * angle.sin()) * tilt).normalize()
+        });
+        let sum: f32 = std::iter::once(up)
+            .chain(rim)
+            .map(|dir| column(self.density_toward(radius, dir)))
+            .sum();
+        sum / 5.0
     }
 
     /// Returns the shader values for slice `k` of radius `radius` metres, whose field is laid on

@@ -32,13 +32,10 @@ pub fn depth_at(altitude: f32, (base, top): (f32, f32), body: f32) -> f32 {
     band_share(altitude, base, top).map_or(0.0, |share| volume(share, body))
 }
 
-/// Returns the cloud around the camera `seconds` after it was `around`, with `density` of
-/// cloud at its place now: it eases toward `density` over about [`EASE`] seconds while the
-/// camera is in the cloud `band`, and out of the band it follows at once, unseen.
-pub fn eased(around: f32, density: f32, band: f32, seconds: f32) -> f32 {
-    let kept = match band > 0.0 {
-        true => (-seconds.max(0.0) / EASE).exp(),
-        false => 0.0,
-    };
+/// Returns the depth in cloud `seconds` after it was `around`, with `density` of cloud at the
+/// camera now: it eases toward `density` over about [`EASE`] seconds, in the band and out of it,
+/// so the whiteout comes in and goes out as a fade.
+pub fn eased(around: f32, density: f32, seconds: f32) -> f32 {
+    let kept = (-seconds.max(0.0) / EASE).exp();
     density + (around - density) * kept
 }

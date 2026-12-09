@@ -35,6 +35,11 @@ pub const COARSEN: f32 = 4.0;
 /// Octaves of the noise the base slice of the cloud band reads: all of those of the field.
 pub const BASE_OCTAVES: f32 = 4.0;
 
+/// Distance from the camera to each of the four points, besides the one at the camera, that the
+/// whiteout reads the cloud at, so it follows the cloud around the camera and not one gap in it.
+/// The points sit at the height of the camera. Unit: metres.
+pub const WHITEOUT_REACH: f32 = 250.0;
+
 /// Octaves of the noise the upper slices read: their finest octave, 215 m cells, is left to the
 /// base slice, which is the one seen from under the band, so the layer costs two shells and not
 /// three. Unit: octaves.

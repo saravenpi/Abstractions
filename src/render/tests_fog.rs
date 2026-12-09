@@ -63,6 +63,17 @@ fn a_cloud_whites_the_view_out() {
     assert_eq!(taken, Haze::HOME.toward(0.0, 0.0));
 }
 
+/// The whiteout takes more of the view the deeper the camera is in cloud and the farther it looks
+/// through the cloud, and none of it in clear air.
+#[test]
+fn the_whiteout_grows_with_the_way_through_the_cloud() {
+    let veil = |cloud: f32, metres: f32| 1.0 - (-white(cloud) * metres).exp();
+    assert_eq!(veil(0.0, 500.0), 0.0);
+    assert!(veil(1.0, 10.0) < veil(1.0, 40.0) && veil(1.0, 40.0) < veil(1.0, 70.0));
+    assert!(veil(0.5, 40.0) < veil(1.0, 40.0));
+    assert!(veil(1.0, 70.0) > 0.95);
+}
+
 /// Without air nothing is hidden and the view culls at 100 planet radii, where nothing of the
 /// world is drawn any more; with air it culls far closer.
 #[test]

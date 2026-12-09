@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-09
+
 ### Added
 
 - While a route flies to a planet or a moon, the game builds the drainage of that planet before the ship arrives, so the first ground after the drop-out waits less.

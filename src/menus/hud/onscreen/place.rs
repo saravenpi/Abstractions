@@ -45,7 +45,7 @@ impl Frustum {
     /// window of `physical` pixels as its [`Fit`] lays it, `per` physical pixels to an interface pixel.
     pub fn fitted(fov: f32, physical: UVec2, per: f32) -> Self {
         let per = per.max(1e-3);
-        let cover = Fit::of(physical, 1.0).cover();
+        let cover = Fit::of(physical).cover();
         let image = Rect::from_corners(cover.min / per, cover.max / per);
         Self { fov, image }
     }

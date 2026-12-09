@@ -11,7 +11,6 @@ use super::aa::AntiAliasing;
 use super::grass::GrassDensity;
 use super::model::Graphics;
 use super::reflect::{Reflections, Stored};
-use super::scale::RenderScale;
 use super::shadows::{ShadowDetail, ShadowReach};
 
 /// A lighting preset. `Custom` is what the options read when they match none of the four.
@@ -94,19 +93,14 @@ fn shadow_of(quality: Quality) -> (bool, ShadowDetail, ShadowReach, bool) {
 impl Graphics {
     /// Builds a preset copy of `self`, replacing all visual quality fields and keeping display
     /// preferences (`vsync`, `fullscreen`, `fov`, `show_fps`).
-    fn preset(
-        &self,
-        view: (RenderScale, AntiAliasing, u32, GrassDensity),
-        quality: Quality,
-    ) -> Graphics {
+    fn preset(&self, view: (AntiAliasing, u32, GrassDensity), quality: Quality) -> Graphics {
         let (shadows, detail, reach, local_shadows) = shadow_of(quality);
         let high = matches!(quality, Quality::High | Quality::Ultra);
         let not_low = quality != Quality::Low;
         Graphics {
-            render_scale: view.0,
-            anti_aliasing: view.1,
-            render_distance: view.2,
-            grass: view.3,
+            anti_aliasing: view.0,
+            render_distance: view.1,
+            grass: view.2,
             shadows,
             ambient_occlusion: high,
             bloom: not_low,
@@ -129,25 +123,10 @@ impl Graphics {
     /// display and interface preferences (`vsync`, `fullscreen`, `fov`, `show_fps`) are preserved.
     pub fn with_quality(&self, quality: Quality) -> Graphics {
         let view = match quality {
-            Quality::Low => (RenderScale::Half, AntiAliasing::Off, 3, GrassDensity::Low),
-            Quality::Medium => (
-                RenderScale::ThreeQuarter,
-                AntiAliasing::Fxaa,
-                4,
-                GrassDensity::Medium,
-            ),
-            Quality::High => (
-                RenderScale::ThreeQuarter,
-                AntiAliasing::Smaa,
-                8,
-                GrassDensity::High,
-            ),
-            Quality::Ultra => (
-                RenderScale::Native,
-                AntiAliasing::Smaa,
-                16,
-                GrassDensity::High,
-            ),
+            Quality::Low => (AntiAliasing::Off, 3, GrassDensity::Low),
+            Quality::Medium => (AntiAliasing::Fxaa, 4, GrassDensity::Medium),
+            Quality::High => (AntiAliasing::Smaa, 8, GrassDensity::High),
+            Quality::Ultra => (AntiAliasing::Smaa, 16, GrassDensity::High),
             Quality::Custom => return self.clone(),
         };
         self.preset(view, quality)

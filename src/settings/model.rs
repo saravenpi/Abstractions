@@ -66,8 +66,6 @@ pub struct Graphics {
     /// [`crate::world::RENDER_STEPS`]. Any other number in a file moves to the nearest step when read.
     #[serde(deserialize_with = "super::steps::nearest_step")]
     pub render_distance: u32,
-    /// Internal 3D render resolution scale relative to the window.
-    pub render_scale: super::scale::RenderScale,
     /// Screen-space anti-aliasing method.
     pub anti_aliasing: super::aa::AntiAliasing,
     /// Whether the sun casts shadows.
@@ -96,7 +94,6 @@ impl Default for Graphics {
     fn default() -> Self {
         Self {
             render_distance: 8,
-            render_scale: Default::default(),
             anti_aliasing: Default::default(),
             shadows: true,
             vsync: true,

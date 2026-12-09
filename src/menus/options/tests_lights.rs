@@ -78,19 +78,13 @@ fn the_water_reflections_row_cycles_and_follows_the_preset() {
     assert!(describe(Field::WaterReflections).len() <= 80);
 }
 
-/// Render scale and anti-aliasing step cleanly across their three options.
+/// Anti-aliasing steps cleanly across its three options.
 #[test]
-fn render_scale_and_anti_aliasing_step() {
+fn anti_aliasing_steps() {
     let mut s = Settings::default();
-    assert_eq!(display(&s, Field::RenderScale), "75%");
     assert_eq!(display(&s, Field::AntiAliasing), "SMAA");
-    step(&mut s, Field::RenderScale, -1);
     step(&mut s, Field::AntiAliasing, -1);
-    assert_eq!(display(&s, Field::RenderScale), "50%");
     assert_eq!(display(&s, Field::AntiAliasing), "FXAA");
-    step(&mut s, Field::RenderScale, 1);
-    step(&mut s, Field::RenderScale, 1);
     step(&mut s, Field::AntiAliasing, -1);
-    assert_eq!(display(&s, Field::RenderScale), "100%");
     assert_eq!(display(&s, Field::AntiAliasing), "Off");
 }

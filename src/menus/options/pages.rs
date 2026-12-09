@@ -49,11 +49,10 @@ fn light() -> impl Bundle {
     ]
 }
 
-/// Graphics tab: global preset, view resolution and density, light, sky and window.
+/// Graphics tab: global preset, view distance and density, light, sky and window.
 pub fn graphics(active: Tab) -> impl Bundle {
     let quality = children![stepper("Quality preset", Field::LightingQuality)];
     let view = children![
-        stepper("Render scale", Field::RenderScale),
         stepper("Anti-aliasing", Field::AntiAliasing),
         stepper("Render distance", Field::RenderDistance),
         stepper("Field of view", Field::Fov),

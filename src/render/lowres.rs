@@ -1,5 +1,7 @@
-//! The game camera render target, sized to the window at the configured render scale and
-//! upscaled with bilinear filtering.
+//! The low-resolution image the game camera renders into. Every screen shows about
+//! [`REFERENCE_ROWS`] rows of game pixels, each a square of a whole number of window pixels, so
+//! every game pixel is drawn the same size and no row or column of pixels doubles: a fractional
+//! stretch drew crawling lines across the picture as the view moved.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::ImageSampler;
@@ -7,14 +9,15 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use bevy::window::PrimaryWindow;
 
-use crate::settings::{Persistent, Settings};
+use super::tune::REFERENCE_ROWS;
 
-/// The render target image of the game camera, sized natively to the window.
+/// The render target image of the game camera, shown over the window by the UI camera with nearest
+/// filtering, at the whole scale and crop of its [`Fit`].
 #[derive(Resource, Debug, Clone)]
 pub struct LowRes(pub Handle<Image>);
 
 impl FromWorld for LowRes {
-    /// Creates a target image with a linear sampler; the resize system fits it to the window.
+    /// Creates a small target image with a nearest sampler; the resize system fits it to the window.
     fn from_world(world: &mut World) -> Self {
         let mut image = Image::new_fill(
             Extent3d {
@@ -30,7 +33,7 @@ impl FromWorld for LowRes {
         image.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING
             | TextureUsages::COPY_DST
             | TextureUsages::RENDER_ATTACHMENT;
-        image.sampler = ImageSampler::linear();
+        image.sampler = ImageSampler::nearest();
         Self(world.resource_mut::<Assets<Image>>().add(image))
     }
 }
@@ -53,32 +56,34 @@ pub struct Fit {
 }
 
 impl Fit {
-    /// Returns the fit for a window of `physical` pixels scaled by `scale` (`0.25..=1.0`), with
-    /// each side at least [`MIN_SIDE`].
-    pub fn of(physical: UVec2, scale: f32) -> Self {
+    /// Returns the fit for a window of `physical` pixels: the whole scale that keeps the rows
+    /// nearest [`REFERENCE_ROWS`], and the image just big enough to cover the window at that
+    /// scale, at least [`MIN_SIDE`] a side.
+    pub fn of(physical: UVec2) -> Self {
         let window = physical.max(UVec2::ONE);
-        let factor = scale.clamp(0.25, 1.0);
-        let size = (window.as_vec2() * factor)
-            .round()
-            .as_uvec2()
-            .max(UVec2::splat(MIN_SIDE));
+        let scale = ((window.y + REFERENCE_ROWS / 2) / REFERENCE_ROWS).max(1);
+        let size = UVec2::new(window.x.div_ceil(scale), window.y.div_ceil(scale));
+        let size = size.max(UVec2::splat(MIN_SIDE));
+        let margin = (size * scale).saturating_sub(window) / 2;
         Self {
             size,
-            scale: 1,
-            margin: UVec2::ZERO,
+            scale,
+            margin,
             window,
         }
     }
 
-    /// Returns the part of the game image the window shows, in image texels.
+    /// Returns the part of the game image the window shows, in game pixels.
     pub fn shown(self) -> Rect {
-        Rect::from_corners(Vec2::ZERO, self.size.as_vec2())
+        let min = self.margin.as_vec2() / self.scale as f32;
+        Rect::from_corners(min, min + self.window.as_vec2() / self.scale as f32)
     }
 
-    /// Returns where the game image lies on the window, in physical pixels from its top left
-    /// corner.
+    /// Returns where the whole game image lies on the window, in physical pixels from its top left
+    /// corner: it starts a little before the corner and ends a little past the far one.
     pub fn cover(self) -> Rect {
-        Rect::from_corners(Vec2::ZERO, self.window.as_vec2())
+        let min = -self.margin.as_vec2();
+        Rect::from_corners(min, min + (self.size * self.scale).as_vec2())
     }
 }
 
@@ -88,20 +93,13 @@ pub fn window_changed(windows: Query<(), (With<PrimaryWindow>, Changed<Window>)>
     !windows.is_empty()
 }
 
-/// Whether the settings resource exists and changed this frame.
-fn scale_changed(settings: Option<Res<Persistent<Settings>>>) -> bool {
-    settings.is_some_and(|settings| settings.is_changed())
-}
-
-/// Resizes the target image when the window or render scale asks for another size.
+/// Resizes the target image when the window asks for another size.
 fn resize_target(
     low: Res<LowRes>,
     window: Single<&Window, With<PrimaryWindow>>,
-    settings: Option<Res<Persistent<Settings>>>,
     mut images: ResMut<Assets<Image>>,
 ) {
-    let scale = settings.map_or(1.0, |s| s.graphics.render_scale.factor());
-    let want = Fit::of(window.physical_size(), scale).size;
+    let want = Fit::of(window.physical_size()).size;
     if images.get(&low.0).is_none_or(|image| image.size() == want) {
         return;
     }
@@ -116,8 +114,6 @@ fn resize_target(
 
 /// Creates the target image and keeps it sized.
 pub(super) fn plugin(app: &mut App) {
-    app.init_resource::<LowRes>().add_systems(
-        Update,
-        resize_target.run_if(window_changed.or_else(scale_changed)),
-    );
+    app.init_resource::<LowRes>()
+        .add_systems(Update, resize_target.run_if(window_changed));
 }

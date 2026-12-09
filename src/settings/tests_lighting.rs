@@ -2,8 +2,7 @@
 //! stay, display preferences are preserved, and a file written before the options existed still loads.
 
 use super::{
-    AntiAliasing, Graphics, GrassDensity, Lighting, Quality, RenderScale, Settings, ShadowDetail,
-    ShadowReach,
+    AntiAliasing, Graphics, GrassDensity, Lighting, Quality, Settings, ShadowDetail, ShadowReach,
 };
 
 /// Returns the graphics options of preset `quality` on top of the defaults.
@@ -11,12 +10,10 @@ fn preset(quality: Quality) -> Graphics {
     Graphics::default().with_quality(quality)
 }
 
-/// Low drops the shadows, the occlusion, the bloom, the clouds, the exposure, the AA and scales
-/// down to 50%.
+/// Low drops the shadows, the occlusion, the bloom, the clouds, the exposure and the AA.
 #[test]
 fn low_drops_every_costly_effect() {
     let low = preset(Quality::Low);
-    assert_eq!(low.render_scale, RenderScale::Half);
     assert_eq!(low.anti_aliasing, AntiAliasing::Off);
     assert_eq!((low.render_distance, low.grass), (3, GrassDensity::Low));
     assert!(!low.shadows && !low.ambient_occlusion && !low.bloom && !low.clouds);
@@ -28,11 +25,10 @@ fn low_drops_every_costly_effect() {
     assert_eq!(low.lighting.shadow_reach, ShadowReach::Near);
 }
 
-/// Medium uses FXAA, 75% scale, medium grass, and cheap effects; no occlusion or lamp shadows.
+/// Medium uses FXAA, medium grass, and cheap effects; no occlusion or lamp shadows.
 #[test]
 fn medium_keeps_the_cheap_effects() {
     let medium = preset(Quality::Medium);
-    assert_eq!(medium.render_scale, RenderScale::ThreeQuarter);
     assert_eq!(medium.anti_aliasing, AntiAliasing::Fxaa);
     assert_eq!(
         (medium.render_distance, medium.grass),

@@ -10,13 +10,14 @@ use bevy::pbr::{ContactShadows, ScreenSpaceAmbientOcclusion};
 use bevy::post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter};
 use bevy::prelude::*;
 use bevy::render::occlusion_culling::OcclusionCulling;
-use bevy::render::view::{DebandDither, Msaa, Tonemapping};
+use bevy::render::view::{Msaa, Tonemapping};
 
 use super::GameCamera;
 use super::fog::{FogKey, fog_for};
 use super::lowres::LowRes;
 use super::murk::Murk;
 use super::palette::Palette;
+use super::pixelate::Pixelate;
 use crate::settings::{AntiAliasing, Graphics, Persistent, Settings, ShadowDetail};
 
 /// Strength of the bloom glow.
@@ -82,8 +83,8 @@ fn configure_aa(entity: &mut EntityCommands, graphics: &Graphics) {
 pub fn configure_camera(commands: &mut Commands, camera: Entity, graphics: &Graphics) {
     let mut entity = commands.entity(camera);
     entity.insert((
+        Pixelate::default(),
         Tonemapping::TonyMcMapface,
-        DebandDither::Enabled,
         Msaa::Off,
         Hdr,
     ));

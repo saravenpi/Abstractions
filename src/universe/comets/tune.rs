@@ -30,12 +30,15 @@ pub const NUCLEUS: (f64, f64) = (500.0, 8000.0);
 pub const WAKE: f64 = 3.0;
 
 /// Speed of the stellar wind in metres per second: about 400 km/s for the Sun. It sweeps the ions
-/// straight out and sets the small lean of the ion tail.
+/// straight out, and with [`ION_LIFE`] it sets how far the ion tail reaches.
 pub const WIND: f64 = 4.0e5;
 
-/// Seconds an ion stays bright before the wind carries it out of sight: about a day, so an ion
-/// tail reaches tens of millions of kilometres.
+/// Seconds an ion stays bright before the wind carries it out of sight: about a day. At unit
+/// activity an ion tail reaches about 40 million kilometres.
 pub const ION_LIFE: f64 = 1.0e5;
+
+/// Activity above which the ion tail stops growing, dimensionless: the cap the coma uses too.
+pub const ION_ACTIVITY_CAP: f64 = 4.0;
 
 /// Share of the star's pull that its light cancels on the dust grains that make the visible dust
 /// tail: grains about a micrometre wide.

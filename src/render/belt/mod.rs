@@ -1,5 +1,5 @@
 //! Rocks and comets in the sky: the rocks of the belt near the camera at their true place and
-//! size, and the comets of the system with their coma and both tails.
+//! size, and the comets of the system with their coma, jets and both tails.
 //!
 //! Nothing here is decoration. Every rock drawn is a rock of [`crate::universe::Belt`] found by
 //! a query around the camera, from 10 m up, the nearest first, and every tail is the curve its
@@ -9,10 +9,15 @@
 
 mod comets;
 mod glow;
+mod jets;
+mod look;
+mod nucleus;
 mod rocks;
 mod tails;
 mod tune;
 
+#[cfg(test)]
+mod tests_comets;
 #[cfg(test)]
 mod tests_tails;
 

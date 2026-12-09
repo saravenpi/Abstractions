@@ -44,7 +44,7 @@ pub fn dust(comet: &Comet, time: f64) -> Vec<Knot> {
 /// the ion tail, widening a little.
 pub fn ions(comet: &Comet, time: f64) -> Vec<Knot> {
     let toward = comet.ion_tail(time).as_vec3();
-    let length = comet.ion_length() as f32;
+    let length = comet.ion_length(time) as f32;
     let knot = |share: f32| Knot {
         at: toward * length * share,
         radius: ION_WIDTH as f32 * (0.35 + 1.4 * share),
@@ -79,18 +79,34 @@ fn rings(knots: &[Knot], sides: u32) -> Rings {
     (positions, normals, colors)
 }
 
-/// Returns a tube through `knots` with `sides` vertices around each, lit from inside: its
-/// vertex colour carries the light left as alpha.
-pub fn tube(knots: &[Knot], sides: u32) -> Mesh {
-    let (positions, normals, colors) = rings(knots, sides);
+/// Returns the triangles that join the rings of a tube of `rings` rings and `sides` sides, as
+/// indices into its vertices.
+fn quads(rings: usize, sides: u32) -> Vec<u32> {
     let ring = |k: u32, s: u32| k * sides + s % sides;
-    let quads = (0..knots.len().saturating_sub(1) as u32).flat_map(|k| {
-        (0..sides).flat_map(move |s| {
-            let (a, b) = (ring(k, s), ring(k, s + 1));
-            let (c, d) = (ring(k + 1, s), ring(k + 1, s + 1));
-            [a, b, c, b, d, c]
+    (0..rings.saturating_sub(1) as u32)
+        .flat_map(|k| {
+            (0..sides).flat_map(move |s| {
+                let (a, b) = (ring(k, s), ring(k, s + 1));
+                let (c, d) = (ring(k + 1, s), ring(k + 1, s + 1));
+                [a, b, c, b, d, c]
+            })
         })
-    });
+        .collect()
+}
+
+/// Returns one mesh holding a tube through each track, with `sides` vertices around each knot,
+/// lit from inside: its vertex colour carries the light left as alpha.
+pub fn tube(tracks: &[Vec<Knot>], sides: u32) -> Mesh {
+    let (mut positions, mut normals, mut colors) = (Vec::new(), Vec::new(), Vec::new());
+    let mut indices = Vec::new();
+    for knots in tracks {
+        let first = positions.len() as u32;
+        let (p, n, c) = rings(knots, sides);
+        positions.extend(p);
+        normals.extend(n);
+        colors.extend(c);
+        indices.extend(quads(knots.len(), sides).into_iter().map(|i| first + i));
+    }
     Mesh::new(
         PrimitiveTopology::TriangleList,
         RenderAssetUsages::default(),
@@ -98,5 +114,5 @@ pub fn tube(knots: &[Knot], sides: u32) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
     .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, normals)
     .with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, colors)
-    .with_inserted_indices(Indices::U32(quads.collect()))
+    .with_inserted_indices(Indices::U32(indices))
 }

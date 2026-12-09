@@ -11,8 +11,9 @@ use bevy::pbr::MaterialPlugin;
 use bevy::prelude::*;
 
 use super::corona_material::CoronaMaterial;
-use crate::render::bodies::tune::CORONA_REACH;
+use super::corona_shape::{reach, strength};
 use crate::render::bodies::{STAR_POINT, STAR_REACH, angle, follow};
+use crate::render::sun::disc_luminance;
 use crate::render::vantage::{LocalSystem, Scene};
 use crate::render::warp::Lens;
 use crate::screens::Screen;
@@ -72,29 +73,57 @@ fn populate(
 }
 
 /// Places the corona where its star is drawn, with the pose of the disc, at the radius of the disc
-/// times the reach of the glow. It shows while the disc is drawn.
+/// times the reach of the glow. It shows while the disc is drawn, and its strength follows the
+/// apparent size of the disc.
 fn place(
     scene: Scene,
     lens: Res<Lens>,
-    mut coronas: Query<(&mut Transform, &mut GlobalTransform, &mut Visibility), With<Corona>>,
+    mut materials: ResMut<Assets<CoronaMaterial>>,
+    mut coronas: Query<
+        (
+            &mut Transform,
+            &mut GlobalTransform,
+            &mut Visibility,
+            &MeshMaterial3d<CoronaMaterial>,
+        ),
+        With<Corona>,
+    >,
 ) {
     let Some(local) = scene.local.0.as_ref() else {
         return;
     };
     let star = &local.system.star;
-    let vantage = &scene.vantage;
-    let observer = &vantage.observer;
+    let observer = &scene.vantage.observer;
     let seen = lens.body(observer.to_render * -observer.eye, star.radius * STAR_REACH);
-    let size = CORONA_REACH * star.radius as f32 * seen.scale;
-    let pose = Transform::from_translation(vantage.camera + seen.offset.as_vec3())
+    let radii = reach(disc_luminance(star));
+    let size = radii * star.radius as f32 * seen.scale;
+    let pose = Transform::from_translation(scene.vantage.camera + seen.offset.as_vec3())
         .with_scale(Vec3::splat(size));
-    let shown = angle(star.radius, observer.eye.length()) >= STAR_POINT;
-    for (mut transform, mut global, mut visibility) in &mut coronas {
+    let disc = angle(star.radius, observer.eye.length());
+    let glow = strength(disc, radii);
+    let shown = match disc >= STAR_POINT {
+        true => Visibility::Visible,
+        false => Visibility::Hidden,
+    };
+    for (mut transform, mut global, mut visibility, handle) in &mut coronas {
         crate::render::pin(pose, &mut transform, &mut global);
-        visibility.set_if_neq(match shown {
-            true => Visibility::Visible,
-            false => Visibility::Hidden,
-        });
+        visibility.set_if_neq(shown);
+        set_strength(&mut materials, &handle.0, glow);
+    }
+}
+
+/// Sets the strength of the corona of `handle`, and writes the material only when it changes.
+fn set_strength(
+    materials: &mut Assets<CoronaMaterial>,
+    handle: &Handle<CoronaMaterial>,
+    glow: f32,
+) {
+    if materials
+        .get(handle)
+        .is_some_and(|material| material.corona.shape.z != glow)
+        && let Some(mut material) = materials.get_mut(handle)
+    {
+        material.corona.shape.z = glow;
     }
 }
 

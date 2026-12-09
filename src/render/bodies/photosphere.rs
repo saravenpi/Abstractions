@@ -22,6 +22,7 @@ use crate::universe::{Convection, SPOT_LIFE, SUPERGRANULE, StarSpec, centre, chr
 
 mod corona;
 mod corona_material;
+mod corona_shape;
 #[cfg(test)]
 mod tests_corona;
 

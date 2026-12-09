@@ -10,8 +10,9 @@ use bevy::render::render_resource::{
 };
 use bevy::shader::ShaderRef;
 
+use super::corona_shape::reach;
 use super::still;
-use crate::render::bodies::tune::{CORONA_REACH, CORONA_SHARE};
+use crate::render::bodies::tune::CORONA_SHARE;
 use crate::universe::StarSpec;
 
 /// Path of the shader the corona is drawn with, embedded in the binary.
@@ -23,8 +24,9 @@ pub struct CoronaUniform {
     /// Linear colour of the light of the star in xyz and the luminance of the centre of its disc in
     /// w, as the disc has them.
     pub disc: Vec4,
-    /// Radius of the glow in radii of the disc in x, and the share of the luminance of the disc
-    /// centre that the glow gives at its rim in y.
+    /// Radius of the glow in radii of the disc in x, the share of the luminance of the disc centre
+    /// that the glow gives at its rim in y, and the strength of the corona from 0 to 1 in z, which
+    /// `place` sets each frame from the apparent size of the disc.
     pub shape: Vec4,
 }
 
@@ -39,10 +41,11 @@ pub struct CoronaMaterial {
 impl CoronaMaterial {
     /// Returns the corona of `star`, lit with the colour and the luminance its disc is drawn with.
     pub fn of(star: &StarSpec) -> Self {
+        let disc = still(star).color;
         Self {
             corona: CoronaUniform {
-                disc: still(star).color,
-                shape: Vec4::new(CORONA_REACH, CORONA_SHARE, 0.0, 0.0),
+                disc,
+                shape: Vec4::new(reach(disc.w), CORONA_SHARE, 0.0, 0.0),
             },
         }
     }

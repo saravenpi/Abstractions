@@ -36,5 +36,6 @@ fn fragment(in: CoronaVertex) -> @location(0) vec4<f32> {
         discard;
     }
     let fall = (1.0 - smoothstep(FADE * corona.shape.x, corona.shape.x, rho)) / (rho * rho);
-    return vec4<f32>(corona.disc.rgb * (corona.shape.y * corona.disc.w * fall * view.exposure), 0.0);
+    let light = corona.shape.y * corona.shape.z * corona.disc.w * fall * view.exposure;
+    return vec4<f32>(corona.disc.rgb * light, 0.0);
 }

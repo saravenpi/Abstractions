@@ -6,6 +6,7 @@ use bevy::math::DVec3;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
+use super::tune::{CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_UNIT};
 use crate::render::smoothstep;
 use crate::universe::{LY, StarSpec, system_reach};
 
@@ -19,7 +20,7 @@ pub const DAY_FLUX: f32 = 1.0;
 pub struct Speck {
     /// Unit vector toward it, in galaxy axes.
     pub dir: Vec3,
-    /// Angular radius in radians.
+    /// Angular radius in radians of the halo, which is the core and its scatter.
     pub size: f32,
     /// Linear colour times brightness.
     pub color: Vec3,
@@ -51,12 +52,18 @@ pub fn own_light(star: &StarSpec, from: DVec3) -> (f64, f32) {
     (range, flux + (DAY_FLUX + 1.0 - flux).max(0.0) * (1.0 - out))
 }
 
-/// Returns the angular radius in radians and the strength of the colour a star is drawn with
-/// when the light `flux` arrives from it, on a log scale, like magnitudes. `starfield.wesl`
+/// Returns the angular radius in radians of the halo of a star and the gain it is drawn with when
+/// the light `flux` arrives from it, the base 10 logarithm of its light. The gain follows the
+/// true law, ten to the flux, between [`GAIN_FLOOR`] and [`GAIN_CEIL`]. The halo grows as the
+/// root of the light, the reach of a scatter that falls as the inverse square. `starfield.wesl`
 /// repeats this rule, so a star keeps the right size while the camera closes on it.
 pub fn shine(flux: f32) -> (f32, f32) {
-    let bright = ((flux + 4.6) / 5.0).clamp(0.08, 1.0);
-    (0.0035 + 0.0055 * bright, 0.45 + 2.6 * bright * bright)
+    let light = 10f32.powf(flux);
+    let spread = (1.0 + HALO_GAIN * light.sqrt()).min(HALO_MOST);
+    (
+        CORE_RADIUS * spread,
+        (STAR_UNIT * light).clamp(GAIN_FLOOR, GAIN_CEIL),
+    )
 }
 
 /// Returns the speck of a star seen from `from`, both in metres from the galaxy centre.

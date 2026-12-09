@@ -19,6 +19,7 @@ struct StarVertex {
     @location(0) spot: vec2<f32>,
     @location(1) color: vec4<f32>,
     @location(2) half: f32,
+    @location(3) knee: f32,
 }
 
 struct Seen {
@@ -70,6 +71,13 @@ const TWINKLE_MOST: f32 = 0.9;
 const SPIKE_REACH: f32 = 6.0;
 const SPIKE_SHARP: f32 = 40.0;
 const SPIKE_GAIN: f32 = 0.35;
+const CORE_RADIUS: f32 = 0.0035;
+const HALO_GAIN: f32 = 4.0;
+const HALO_MOST: f32 = 8.0;
+const STAR_UNIT: f32 = 2.0;
+const GAIN_FLOOR: f32 = 0.5;
+const GAIN_CEIL: f32 = 3.5;
+const WING: f32 = 0.12;
 
 fn halo(dir: vec3<f32>) -> f32 {
     return glow_halo(dir, stars.sun.xyz, stars.sun.w);
@@ -87,8 +95,9 @@ fn lit_by_night(flux: f32, dir: vec3<f32>) -> f32 {
 }
 
 fn shine(flux: f32) -> vec2<f32> {
-    let bright = clamp((flux + 4.6) / 5.0, 0.08, 1.0);
-    return vec2<f32>(0.0035 + 0.0055 * bright, 0.45 + 2.6 * bright * bright);
+    let lin = pow(10.0, flux);
+    let spread = clamp(1.0 + HALO_GAIN * sqrt(lin), 1.0, HALO_MOST);
+    return vec2<f32>(CORE_RADIUS * spread, clamp(STAR_UNIT * lin, GAIN_FLOOR, GAIN_CEIL));
 }
 
 fn tint(factor: f32) -> vec3<f32> {
@@ -154,6 +163,7 @@ fn emit(seen: Seen, corner: vec2<f32>, size: f32, reach: f32, light: vec4<f32>) 
     out.spot = vec2<f32>(corner.x, corner.y * (1.0 + half));
     out.color = light;
     out.half = half;
+    out.knee = 1.0;
     return out;
 }
 
@@ -183,9 +193,11 @@ fn star(vertex: UncompressedVertex, world_from_local: mat4x4<f32>, corner: vec2<
     let share = stars.params.z * near;
     let day = smoothstep(DAY_FLUX, DAY_FLUX + 1.0, flux);
     let sky = max(day, lit_by_night(flux, seen.dir));
-    let light = vertex.color.rgb * (sized.y * sky * share * flick) * beamed(seen.factor, reach / max(size, 1.0e-6));
+    let light = vertex.color.rgb * (sized.y * sky * share * flick) * beamed(seen.factor, reach / CORE_RADIUS);
     let kept = outshone(dot(light, LUMA), halo(seen.dir));
-    return emit(seen, corner, size, reach, vec4<f32>(light * kept, vertex.color.a));
+    var out = emit(seen, corner, size, reach, vec4<f32>(light * kept, vertex.color.a));
+    out.knee = CORE_RADIUS / size;
+    return out;
 }
 
 fn dust(vertex: UncompressedVertex, corner: vec2<f32>) -> StarVertex {
@@ -230,11 +242,12 @@ fn vertex(vertex_in: Vertex) -> StarVertex {
 
 @fragment
 fn fragment(in: StarVertex) -> @location(0) vec4<f32> {
-    let q = vec2<f32>(in.spot.x, max(abs(in.spot.y) - in.half, 0.0));
+    let q = vec2<f32>(in.spot.x, max(abs(in.spot.y) - in.half, 0.0)) / in.knee;
     let core = clamp(1.0 - dot(q, q), 0.0, 1.0);
     let wide = pow(core, in.color.a);
     let heart = pow(core, in.color.a * HEART);
     let tone = mix(in.color.rgb, vec3<f32>(dot(in.color.rgb, LUMA)), WHITEN * heart);
-    let glint = SPIKE_GAIN * spike(in.spot);
-    return vec4<f32>(tone * (mix(heart, wide, HALO) + glint), 0.0);
+    let glint = SPIKE_GAIN * spike(in.spot / in.knee);
+    let wing = WING * pow(1.0 + dot(q, q), -1.5);
+    return vec4<f32>(tone * (mix(heart, wide, HALO) + glint + wing), 0.0);
 }

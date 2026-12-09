@@ -1,6 +1,8 @@
 //! Tests of how the stars look: the air makes them flicker on the ground and not in space, the
 //! flicker follows the air mass the star is seen through, and a star throws diffraction spikes.
 
+use super::shine;
+use super::tune::CORE_RADIUS;
 use super::{TWINKLE_DEPTH, scintillation};
 
 /// Space has no air over the camera, so the stars do not flicker there.
@@ -42,4 +44,34 @@ fn a_star_throws_diffraction_spikes() {
         shader
             .contains("let column = exp(-abs(spot.y) * SPIKE_REACH - abs(spot.x) * SPIKE_SHARP);")
     );
+}
+
+/// Between the floor and the ceiling the gain of a star follows the true law: a star with half a
+/// decade more light has ten to the half times the gain.
+#[test]
+fn the_gain_follows_the_true_law_between_floor_and_ceiling() {
+    let (_, low) = shine(-0.5);
+    let (_, high) = shine(0.0);
+    assert!((high / low - 10f32.sqrt()).abs() < 1e-3, "{low} and {high}");
+}
+
+/// A star with no light draws only its core, and the halo of a brighter star reaches as the root
+/// of its light: the reach past the core grows by the square root of ten for each decade of light.
+#[test]
+fn the_halo_reaches_as_the_root_of_the_light() {
+    assert_eq!(shine(-100.0).0, CORE_RADIUS);
+    let reach = |flux: f32| shine(flux).0 / CORE_RADIUS - 1.0;
+    let ratio = reach(-1.0) / reach(-2.0);
+    assert!((ratio - 10f32.sqrt()).abs() < 1e-3, "{ratio}");
+    assert!((reach(-2.0) - 0.4).abs() < 1e-6);
+}
+
+/// The shader draws the same core, halo and gain as the sky is built with: `starfield.wesl`
+/// repeats the rule of [`shine`].
+#[test]
+fn the_shader_repeats_the_halo_and_the_gain() {
+    let shader = include_str!("../starfield.wesl");
+    assert!(shader.contains("let lin = pow(10.0, flux);"));
+    assert!(shader.contains("let spread = clamp(1.0 + HALO_GAIN * sqrt(lin), 1.0, HALO_MOST);"));
+    assert!(shader.contains("clamp(STAR_UNIT * lin, GAIN_FLOOR, GAIN_CEIL)"));
 }

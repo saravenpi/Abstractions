@@ -30,11 +30,11 @@ pub(super) struct Timers {
 /// the fight again.
 pub(super) fn tick(
     time: Res<Time>,
-    progress: Res<Progress>,
+    progress: Option<Res<Progress>>,
     mut hits: MessageReader<Hit>,
     mut timers: ResMut<Timers>,
 ) {
-    let step = quest::current(&progress).map(|step| step.node);
+    let step = progress.and_then(|progress| quest::current(&progress).map(|step| step.node));
     if timers.step != step {
         timers.step = step;
         timers.since = 0.0;

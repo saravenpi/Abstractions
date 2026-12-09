@@ -63,8 +63,10 @@ for slot in $slots; do
 	size=$($im "$png" -format '%wx%h' info:)
 	[ "$size" = "1280x720" ] || echo "warn   $slot is $size, scaled and cropped to 1280x720"
 	out="$site/shots/$slot"
-	$im "$png" -resize 1280x720^ -gravity center -extent 1280x720 -strip -interlace Plane -quality "$quality" "$out.jpg"
-	$im "$png" -resize 1280x720^ -gravity center -extent 1280x720 -strip -quality "$quality" -define webp:method=6 "$out.webp"
+	$im "$png" -resize 1280x720^ -gravity center -extent 1280x720 -strip \
+		-interlace Plane -quality "$quality" "$out.jpg"
+	$im "$png" -resize 1280x720^ -gravity center -extent 1280x720 -strip \
+		-quality "$quality" -define webp:method=6 "$out.webp"
 	v=$(sum "$out.webp")
 	edit "s#(shots/$slot\.(webp|jpg))\?v=[^\" ]*#\1?v=$v#g" "$site/index.html"
 	if [ -f "$src/$slot.txt" ]; then
@@ -77,8 +79,7 @@ done
 
 for png in "$src"/hero-[0-9][0-9].png; do
 	[ -f "$png" ] || continue
-	n=$(basename "$png" .png)
-	n=${n#hero-}
+	n=$(basename "$png" .png | sed 's/^hero-//')
 	width=$($im "$png" -format '%w' info:)
 	out="$site/hero/$n"
 	encode "$png" 960 "$out-960" 88
@@ -120,19 +121,24 @@ tmp=$(mktemp -d)
 for n in $ids; do
 	v=$(sum "$site/hero/$n-1920.webp")
 	alt=$(alt_of "$n")
-	printf '    { base: "hero/%s", v: "%s", alt: "%s" },\n' "$n" "$v" "$(printf '%s' "$alt" | sed 's/\\/\\\\/g; s/"/\\"/g')" >> "$tmp/js"
+	js_alt=$(printf '%s' "$alt" | sed 's/\\/\\\\/g; s/"/\\"/g')
+	printf '    { base: "hero/%s", v: "%s", alt: "%s" },\n' "$n" "$v" "$js_alt" >> "$tmp/js"
 	if [ "$n" = "$first" ]; then
 		size=$($im "$site/hero/$n-960.jpg" -format '%w %h' info:)
-		w=${size% *}
-		h=${size#* }
+		w=$(echo "$size" | cut -d' ' -f1)
+		h=$(echo "$size" | cut -d' ' -f2)
 		hal=$(printf '%s' "$alt" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/"/\&quot;/g')
 		sw="hero/$n-960.webp?v=$v 960w, hero/$n-1920.webp?v=$v 1920w"
 		sj="hero/$n-960.jpg?v=$v 960w, hero/$n-1920.jpg?v=$v 1920w"
 		go=""
 		[ "$total" -ge 2 ] && go=" go"
 		edit "s#hero/[0-9]{2}-960\.webp\?v=[0-9]*#hero/$n-960.webp?v=$v#" "$site/style.css"
-		printf '<link rel="preload" as="image" type="image/webp" imagesrcset="%s" imagesizes="100vw" fetchpriority="high">\n' "$sw" > "$tmp/head"
-		printf '      <figure class="layer on%s">\n        <picture><source type="image/webp" srcset="%s" sizes="100vw"><img src="hero/%s-960.jpg?v=%s" srcset="%s" sizes="100vw" width="%s" height="%s" alt="%s" fetchpriority="high" decoding="async"></picture>\n      </figure>\n' "$go" "$sw" "$n" "$v" "$sj" "$w" "$h" "$hal" > "$tmp/body"
+		printf '<link rel="preload" as="image" type="image/webp" imagesrcset="%s"'\
+' imagesizes="100vw" fetchpriority="high">\n' "$sw" > "$tmp/head"
+		printf '      <figure class="layer on%s">\n        <picture><source type="image/webp" srcset="%s"'\
+' sizes="100vw"><img src="hero/%s-960.jpg?v=%s" srcset="%s" sizes="100vw" width="%s"'\
+' height="%s" alt="%s" fetchpriority="high" decoding="async"></picture>\n      </figure>\n'\
+			"$go" "$sw" "$n" "$v" "$sj" "$w" "$h" "$hal" > "$tmp/body"
 	fi
 done
 inject "$site/index.html" "<!-- hero-head:start -->" "<!-- hero-head:end -->" "$tmp/head"

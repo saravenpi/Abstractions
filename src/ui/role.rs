@@ -3,22 +3,22 @@
 //! a font size or a line height: `ui::text` makes every text from a role.
 //!
 //! The layout engine knows no baseline of a text, so the place of a baseline is worked out
-//! here, the way the text engine does it. The font, Magnetik Medium, rises [`ASCENT`] sizes
+//! here, the way the text engine does it. The font, Undefined Medium, rises [`ASCENT`] sizes
 //! and falls [`DESCENT`]. The text engine rounds each to a whole pixel, shares what the line
 //! height leaves between above and below, the larger half below, and puts the baseline that
 //! far under the top of the box:
 //!
 //! | Role | Size | Line | Baseline under the top | Line middle over the baseline |
 //! | --- | --- | --- | --- | --- |
-//! | `Small` | 16 | 24 | 17 | 5 |
-//! | `Body` | 20 | 28 | 21 | 7 |
-//! | `Heading` | 32 | 40 | 31 | 11 |
-//! | `Title` | 72 | 80 | 64 | 24 |
+//! | `Small` | 16 | 24 | 18 | 6 |
+//! | `Body` | 20 | 28 | 22 | 8 |
+//! | `Heading` | 32 | 40 | 32 | 12 |
+//! | `Title` | 72 | 80 | 68 | 28 |
 //!
 //! A text put in a `ui::Line` of another role takes the box of that role and stands on its
-//! baseline: see [`stand`]. The middle of a line is within a pixel of the middle of a capital
-//! on `Small`, `Body` and `Heading`, so an icon or a box centred on a line is centred on its
-//! capitals.
+//! baseline: see [`stand`]. The middle of a line is 0.375 to 0.4 of the size over the
+//! baseline, within a pixel of the middle of a capital, so an icon or a box centred on a line
+//! is centred on its capitals.
 
 use bevy::prelude::*;
 use bevy::text::LineHeight;
@@ -26,15 +26,15 @@ use bevy::text::LineHeight;
 use super::line::seat;
 use super::theme;
 
-/// Rise of Magnetik Medium over its baseline, as a share of the font size.
-pub const ASCENT: f32 = 2004.0 / 2048.0;
+/// Rise of Undefined Medium over its baseline, as a share of the font size.
+pub const ASCENT: f32 = 1.1;
 
-/// Fall of Magnetik Medium under its baseline, as a share of the font size.
-pub const DESCENT: f32 = 587.0 / 2048.0;
+/// Fall of Undefined Medium under its baseline, as a share of the font size.
+pub const DESCENT: f32 = 0.3;
 
-/// Height of the capitals of Magnetik Medium, as a share of the font size.
+/// Height of the capitals of Undefined Medium, as a share of the font size.
 #[cfg(test)]
-pub const CAPITAL: f32 = 1434.0 / 2048.0;
+pub const CAPITAL: f32 = 0.7;
 
 /// What a text is on its screen. It sets the size and the line height. A text in a `ui::Line`
 /// is seated on the baseline of the line when it is spawned.
@@ -75,7 +75,7 @@ impl Role {
         }
     }
 
-    /// Returns the character width budget of the role, from [`theme::GLYPH_ASPECT`].
+    /// Returns the width of one character of the role: the font is monospaced.
     pub const fn glyph(self) -> f32 {
         theme::GLYPH_ASPECT * self.size()
     }

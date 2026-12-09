@@ -2,8 +2,8 @@
 //! glyph advances by its horizontal metric plus what the single adjustments of the `kern`
 //! feature add to it, as the text shaper does.
 
-use super::font::INTERFACE_OTF;
-use super::font_rig::{be16, find_table, glyph_index, table};
+use super::font::UNDEFINED_OTF;
+use super::font_rig::{be16, glyph_index, table};
 
 /// Returns the advance of `glyph` in font units, from the horizontal metrics.
 fn advance(data: &[u8], glyph: usize) -> usize {
@@ -34,22 +34,15 @@ fn single(data: &[u8], sub: usize, glyph: usize) -> i32 {
     let record = 2 * format.count_ones() as usize;
     let at = match be16(data, sub) {
         1 => sub + 6 + before,
-        2 => sub + 8 + place * record + before,
-        _ => return 0,
+        _ => sub + 8 + place * record + before,
     };
     i32::from(be16(data, at) as u16 as i16)
 }
 
 /// Returns the advance every single adjustment of the font adds to `glyph`, in font units.
 fn adjustment(data: &[u8], glyph: usize) -> i32 {
-    let Some(gpos) = find_table(data, b"GPOS") else {
-        return 0;
-    };
-    let list_offset = be16(data, gpos + 8);
-    if list_offset == 0 {
-        return 0;
-    }
-    let list = gpos + list_offset;
+    let gpos = table(data, b"GPOS");
+    let list = gpos + be16(data, gpos + 8);
     (0..be16(data, list))
         .map(|i| list + be16(data, list + 2 + 2 * i))
         .filter(|lookup| be16(data, *lookup) == 1)
@@ -64,7 +57,7 @@ fn adjustment(data: &[u8], glyph: usize) -> i32 {
 /// `spacing` pixels after every glyph. A character the font has no glyph for fails the test:
 /// the game would draw it in another font.
 pub fn text_width(line: &str, size: f32, spacing: f32) -> f32 {
-    let data = INTERFACE_OTF;
+    let data = UNDEFINED_OTF;
     let units = be16(data, table(data, b"head") + 18) as f32;
     let glyph = |c: char| {
         let found = glyph_index(data, c);

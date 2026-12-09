@@ -63,7 +63,7 @@ fn a_line_seats_the_texts_spawned_in_it() {
     );
     assert_eq!(
         (node(kids[2]).margin.top, node(kids[2]).margin.bottom),
-        (px(-33), px(-7))
+        (px(-36), px(-4))
     );
     let loose = world.spawn(label("Kolva", Role::Small, Tone::Muted)).id();
     assert_eq!(world.get::<Node>(loose).unwrap().padding, UiRect::default());

@@ -120,14 +120,17 @@ fn shown(field: Field) -> Vec<String> {
     seen
 }
 
-/// The rig reads Magnetik Medium as the game draws it: variable-width letters and symbols plus
-/// optional tracking after each glyph.
+/// The rig reads the font as the game draws it: a letter of body text advances 12 pixels, a
+/// fraction twice that, and spacing adds after each glyph.
 #[test]
 fn the_rig_measures_the_interface_font() {
-    assert!((body("Left Shift") - 78.33008).abs() < 1e-3);
-    assert!((body("\u{bd}") - 16.464844).abs() < 1e-3);
+    assert_eq!(body("Left Shift"), 120.0);
+    assert_eq!(body("\u{bd}"), 24.0);
     let spaced = text_width("AB", Role::Small.size(), theme::CAPS_SPACING);
-    assert!((spaced - 25.90625).abs() < 1e-3, "{spaced}");
+    assert!(
+        (spaced - 2.0 * (9.6 + theme::CAPS_SPACING)).abs() < 1e-3,
+        "{spaced}"
+    );
 }
 
 /// Every value of every setting over its whole range, and every planned step name, fits the

@@ -2,8 +2,8 @@
 //! tokens live in `theme/tone.rs` and are read through this module: `theme::TEXT`.
 //!
 //! The owner's direction of 2026-12-02: a black and white interface of frosted glass, close to
-//! muse, the owner's own design system. Buttons are pills, containers are rounded, Magnetik
-//! Medium only and never bold. No border around a card, a panel, a button or a field: surfaces
+//! muse, the owner's own design system. Buttons are pills, containers are rounded, the Undefined
+//! font only and never bold. No border around a card, a panel, a button or a field: surfaces
 //! are told apart by fill, tone, blur and space.
 //!
 //! Sizes are logical pixels at the 1280 by 720 reference. `UiScale` (see `ui::camera`) scales
@@ -35,8 +35,7 @@ pub const ICON: f32 = 24.0;
 pub const ICON_SMALL: f32 = 16.0;
 /// Letter spacing of uppercase section labels, in pixels.
 pub const CAPS_SPACING: f32 = 3.0;
-/// Character advance budget of the UI font, Magnetik Medium (proportional geometric sans),
-/// as a fraction of the font size.
+/// Advance of one glyph of the UI font, Undefined Medium, as a fraction of the font size.
 pub const GLYPH_ASPECT: f32 = 0.6;
 /// Most characters the value of a settings row may show. Every value is checked against it.
 pub const VALUE_CHARS: usize = 14;

@@ -2,26 +2,25 @@
 
 use std::collections::HashMap;
 
-use bevy::math::{DVec3, Vec2, Vec3, Vec3Swizzles};
+use bevy::math::{DVec3, Vec3, Vec3Swizzles};
 use bevy::prelude::*;
 
 use super::beast::{Beast, Part};
-use super::chase::{STILL_VEL, chase};
 use super::mind::Mind;
-use super::motion::Drive;
-use super::motion::root::{anew, wrap, yaw_of};
-use super::motion::spring::Follow;
 use super::place::Spot;
 use super::senses::{Focus, Stance};
-use super::steer::Pace;
-use super::tune::{DRIFT, REACH};
+use super::tune::REACH;
 use super::want::{self, From, Lead, Want};
+use crate::life::Life;
 use crate::life::body::{Body, Locomotion};
 use crate::life::herd::Ledger;
 use crate::life::hunt::Carcass;
-use crate::life::{Life, Species};
 use crate::space::Placed;
-use crate::world::{Chunks, Solid, Terrain};
+use crate::world::Terrain;
+
+mod follow;
+
+pub(super) use follow::follow;
 
 /// Maximum forward extrapolation window (seconds) beyond a snapshot timestamp.
 const LEAD_MAX: f64 = 0.35;
@@ -140,22 +139,32 @@ pub(super) fn fold_wants(
             existing.dir = dir;
             existing.metres = existing.metres.min(metres);
         } else {
-            let lead = carcasses
-                .iter()
-                .find(|c| want::carcass_key(c) == herd)
-                .map_or(Lead::Herd { id: herd, slot }, |c| Lead::Visit {
-                    key: herd,
-                    slot,
-                    at: c.at,
-                });
             wants.push(Want {
-                lead,
+                lead: lead_of(carcasses, herd, slot),
                 species: target.species,
                 dir,
                 metres,
             });
         }
     }
+    sort_by_metres(wants);
+}
+
+/// Returns the lead of the remote creature `(herd, slot)`: a visit to its herd's carcass when
+/// there is one, else the herd itself.
+fn lead_of(carcasses: &[Carcass], herd: u64, slot: u8) -> Lead {
+    carcasses
+        .iter()
+        .find(|c| want::carcass_key(c) == herd)
+        .map_or(Lead::Herd { id: herd, slot }, |c| Lead::Visit {
+            key: herd,
+            slot,
+            at: c.at,
+        })
+}
+
+/// Sorts `wants` nearest first, and by lead key where two are equally near.
+fn sort_by_metres(wants: &mut [Want]) {
     wants.sort_unstable_by(|a, b| {
         a.metres
             .total_cmp(&b.metres)
@@ -181,125 +190,4 @@ pub(super) fn birth_pose(
         .with_y(0.0)
         .normalize_or(Vec3::NEG_Z);
     (spot, at, facing)
-}
-
-/// Resets `beast`'s motion rig cleanly at `goal_planet` when a follower is too far off target.
-fn snap_follower(
-    terrain: &Terrain,
-    (beast, placed): (&mut Beast, &mut Placed),
-    body: &Body,
-    (goal_planet, vel_planet, fwd_planet): (DVec3, DVec3, DVec3),
-    respot: bool,
-) {
-    if respot {
-        let spot = Spot::at(goal_planet.normalize(), terrain.globe().radius());
-        beast.spot = spot;
-        placed.pos = spot.origin;
-        placed.rot = spot.rot;
-    }
-    let spot = beast.spot;
-    let local = spot.local(goal_planet);
-    let at = if grounded(body.locomotion) {
-        Vec3::new(local.x, spot.ground(terrain, local.xz()), local.z)
-    } else {
-        local
-    };
-    let facing = (spot.rot.inverse() * fwd_planet)
-        .as_vec3()
-        .with_y(0.0)
-        .normalize_or(Vec3::NEG_Z);
-    let vel = (spot.rot.inverse() * vel_planet).as_vec3();
-    let seed = beast.lead.key().0 ^ u64::from(beast.lead.key().1);
-    beast.motion = anew(&beast.motion, body, (at, facing), seed);
-    beast.motion.root.vel.at = if grounded(body.locomotion) {
-        vel.with_y(0.0)
-    } else {
-        vel
-    };
-}
-
-/// Drives a follower creature's procedural rig toward `target` and poses its child parts. A follower
-/// that walked far from its frame has it laid again under it, as an owned animal does. While the
-/// owner stands, the follower keeps the owner's heading and only shuffles onto its place, so a small
-/// error never turns the whole body around.
-pub(super) fn follow(
-    (solid, chunks, heights): (&Solid, Option<&Chunks>, &super::ground::Heights),
-    (beast, placed): (&mut Beast, &mut Placed),
-    (species, parts): (&Species, &mut Parts),
-    (target, time, dt): (&SyncTarget, f64, f32),
-    pace: Pace,
-) {
-    let lead = (time - target.time).clamp(0.0, LEAD_MAX);
-    let (goal_planet, vel_planet, fwd_planet) = (
-        target.pos + target.vel.as_dvec3() * lead,
-        target.vel.as_dvec3(),
-        target.heading.as_dvec3(),
-    );
-    beast.wits.stance = target.stance;
-    beast.mood.alarm = target.excite;
-    let close = beast
-        .spot
-        .planet(beast.motion.root.at)
-        .distance(goal_planet)
-        <= f64::from(SNAP_DIST);
-    if close && beast.motion.root.at.xz().length() > DRIFT {
-        refit(solid.terrain(), (beast, placed));
-    }
-    let is_ground = grounded(species.body.locomotion);
-    let goal_local = beast.spot.local(goal_planet);
-    let err = goal_local - beast.motion.root.at;
-    let gap = if is_ground {
-        err.xz().length()
-    } else {
-        err.length()
-    };
-    let out_of_spot = goal_local.xz().length() > DRIFT;
-    if out_of_spot || gap > SNAP_DIST {
-        let respot = out_of_spot || gap > RESITE_DIST;
-        snap_follower(
-            solid.terrain(),
-            (beast, placed),
-            &species.body,
-            (goal_planet, vel_planet, fwd_planet),
-            respot,
-        );
-    } else {
-        let spot = beast.spot;
-        let vel_local = (spot.rot.inverse() * vel_planet).as_vec3();
-        let fwd_local = (spot.rot.inverse() * fwd_planet)
-            .as_vec3()
-            .with_y(0.0)
-            .normalize_or(Vec3::NEG_Z);
-        let vel_mag = if is_ground {
-            vel_local.xz().length()
-        } else {
-            vel_local.length()
-        };
-        let desired = chase(vel_local, err, (gap, vel_mag), (pace.top, is_ground));
-        let drive = Drive {
-            velocity: desired,
-            look: Some(beast.motion.root.at + fwd_local * 4.0),
-            gravity: pace.gravity,
-            excite: target.excite,
-            detail: pace.detail,
-        };
-        let slant = spot.slant(solid.terrain(), beast.motion.root.at.xz());
-        let drawn = |x: f32, z: f32| heights.drawn(solid, chunks, x, z);
-        let ground = |p: Vec2| spot.ground_near(solid.terrain(), (&slant, p), drawn);
-        let was = beast.motion.root.yaw.at;
-        beast.motion.step(&species.body, &drive, &ground, dt);
-        if vel_mag <= STILL_VEL {
-            let next = was + wrap(yaw_of(fwd_local) - was) * (1.0 - (-6.0 * dt).exp());
-            beast.motion.root.yaw = Follow::new(next, 0.0);
-        }
-    }
-    for (part, (at, turn, scale)) in beast.parts.iter().zip(beast.motion.pose(&species.body)) {
-        if let Some(mut t) = part.and_then(|p| parts.get_mut(p).ok()) {
-            t.set_if_neq(
-                Transform::from_translation(at)
-                    .with_rotation(turn)
-                    .with_scale(scale),
-            );
-        }
-    }
 }

@@ -9,7 +9,7 @@ Abstractions is a universe you explore as a human in a sealed suit, with a small
 - A released version says when it shipped and what it added. Where it describes a robot, it describes the game as it was then.
 - A planned version says, in this order, what it is for, what already exists, the lesson it rests on, what it adds, and the test it must pass in play ("Played, not assumed"). The sources of each lesson are at the end.
 
-How the order was set: from a study of what other exploration games did well and badly (2026-11-20). Space came forward on 2026-12-05. On 2026-12-06 the polish after 0.18 became 0.19, voices came next, real space split into two versions after the belt, and the player became a human: no robot and no quantum link.
+How the order was set: from a study of what other exploration games did well and badly (2026-11-20). Space came forward on 2026-12-05. On 2026-12-06 the polish after 0.18 became 0.19, voices came next, real space split into two versions after the belt, and the player became a human: no robot and no quantum link. Voices shipped on 2026-12-07, and most of the belt came with them in 0.20.0.
 
 ## At a glance
 
@@ -342,7 +342,7 @@ Known issues in 0.18.2 fixed in 0.19:
 
 **Status:** released
 
-Released on 2026-12-07. Arc: into space. Friends play together, and today they cannot hear each other in the game. Voice comes first: it is small, it needs nothing from space, and every version after it is better with it. This version also makes the player what the story now says: a human in a sealed suit.
+Released on 2026-12-07, with 0.20.1 the same day. Arc: into space. Friends played together, and could not hear each other in the game. Voice came first: it is small, it needs nothing from space, and every version after it is better with it. This version also made the player what the story says: a human in a sealed suit. It shipped most of the belt of 0.21 as well.
 
 **The lesson.** Sound needs a medium. In vacuum astronauts talk by radio, and two helmets pressed together carry a voice through the visors. A radio has a narrow band, a squelch and static, and it stops when a planet stands between the two ends. These rules make voice part of the world instead of a lobby feature.
 
@@ -356,28 +356,27 @@ Released on 2026-12-07. Arc: into space. Friends play together, and today they c
 
 **Played, not assumed.** Friends talk in the game instead of in another app, and use the radio on purpose when they split up.
 
+Also in 0.20.0, the belt of 0.21:
+
+- A ship hold of 48 cargo slots and six mount points on the hull: four fixed and two turrets. The crew shares it.
+- Fittings built at the home base's workshop: cargo bays, radiators, a collector and a mining laser that cuts basalt, ice and water within its reach.
+- An electric breaker and blasting charges, for the digging that hands cannot do.
+- Mass that counts: a loaded ship accelerates and brakes less, and a ship too heavy to lift says so.
+- Asteroid belts and outgassing comets placed by orbital resonance around each system's giants.
+
+Also in 0.20.1: the inventory opens on `I`, push-to-talk moved to `H`, and the system map shows the belts and comets.
+
 ## 0.21: the belt
 
 **Status:** planned
 
-Arc: into space. Asteroid belts and comets, with what the ship needs to work them: a hold, a mining gun and mounts. Heat, mass and the hold are the base of everything that follows in space.
+Arc: into space. Most of this version shipped in 0.20.0, see 0.20. What is left is the small rock that behaves as rubble.
 
 **The lesson.** EVE Online makes fitting a ship a real choice with slots and budgets, and its own makers call its learning curve "a necessary evil". Starfield's ship builder is loved, but you cannot look inside a ship before you pay. A gun with nothing to shoot is a backdrop, so the first gun of the ship is a tool.
 
-- **Belts where physics puts them.** A giant planet's resonances clear gaps in a belt, and a belt with no giant beside it has another shape. Trojans sit 60 degrees ahead of and behind a giant.
-- **Three kinds of rock, each useful.** Dark carbon-rich rock holds water and organics, stony rock holds the minerals of 0.13, metal rock is the core of a broken world: iron and nickel in mass.
 - **Small asteroids are rubble piles.** Bennu, about 500 m across, is boulders and gravel held by almost no gravity. A shot scatters a rubble pile and barely marks a metal one. A hard jump leaves for good.
-- **Comets** whose two tails point the way physics says, and that outgas near their star: ice made easy, and a sight.
-- **A ship hold.** Large from the start, shared by the crew, built on the chests that already exist. It is a base on another planet: land by a vein, mine, empty the pack into the ship, mine again.
-- **The hold has mass.** Flight is Newtonian, so a full hold accelerates less, brakes earlier and lands heavier. A hold too full to lift off says so before you try: "Too heavy to lift off here: 2.1 t over".
-- **Mounts with physical budgets.** A fixed mount is sturdy and aims where the ship points; a turret turns and takes less. Every mount spends mass, power and heat.
-- **Heat is the limit.** In vacuum heat leaves only as light: a radiator at 500 K sheds about 3.5 kW per square metre per face, at 1,000 K about 57 kW. A laser held on too long heats the ship, and more radiators weigh more.
-- **Cargo bays you craft.** Each bay takes a mount and adds its own mass, so space for cargo is space taken from guns. Insulated and pressurised holds follow.
-- **A mining laser,** the first gun of the ship. Diffraction sets its reach: a 1 µm beam from a 1 m mirror makes a spot of about 12 cm at 100 km, ten times wider at ten times the distance. It mines close.
-- **A collector** brings the drifting chunks into the hold, as the magnet of the pack draws heaps on the ground.
-- **See before you build.** The workshop shows the mass, heat and power of a fitting before it is made.
 
-**Played, not assumed.** A player flies to a belt for a metal the home world lacks, and comes back with a hold that changed how the ship lands.
+**Played, not assumed.** A player shoots a rubble pile and a metal rock, and can say why they behave differently.
 
 ## 0.22: the sky as it is
 
@@ -518,6 +517,7 @@ Already there: shared ships with a passenger seat, one course for the crew (0.16
 
 - Stand on a ship a friend is flying, ride on it, and push each other.
 - A shared chest says who left each item, and when.
+
 ## 0.29: places worth the trip
 
 **Status:** planned
@@ -545,6 +545,7 @@ Arc: worlds worth crossing. A real-size planet has thousands of times more groun
 ### Proposed
 
 - A base lit at night shows from orbit as a small warm light, so home and a friend's base can be found on the dark side.
+
 ## 0.30: ground you can shape
 
 **Status:** planned
@@ -589,6 +590,7 @@ These numbers were computed from the data layout, not measured. The first task o
 ### Proposed
 
 - Digging moves what stands on the ground: a tree tips over, a boulder rolls into the pit, an undercut crystal falls and can be picked up.
+
 ## 0.31: the thread
 
 **Status:** planned
@@ -654,6 +656,7 @@ Follows later: ranged weapons from energy-store tissues, drill rigs, decay of un
 - Hands show in first person, for the reload, the aim, the strike and placing things.
 - Hand weapons sit under Arms, where a newcomer looks for them.
 - The recipe list says "Workbench" when a recipe needs a place you are not at.
+
 ## 0.33: life odds
 
 **Status:** planned
@@ -670,6 +673,7 @@ Arc: worlds worth crossing. The core rule, which planets live and how far life g
 ### Proposed
 
 - A reef is solid: corals, sponges and clams are things you move around, and small animals hide in them.
+
 ## 0.34: sapient species
 
 **Status:** planned

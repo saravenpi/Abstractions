@@ -157,10 +157,10 @@ pub(super) fn shape(
             continue;
         };
         let (tracks, uniform) = look(owner.part, comet, now, star);
-        if let (Some(tracks), Some(drawn)) = (tracks, stores.meshes.get_mut(&mesh.0)) {
+        if let (Some(tracks), Some(mut drawn)) = (tracks, stores.meshes.get_mut(&mesh.0)) {
             *drawn = tube(&tracks, TAIL_SIDES);
         }
-        if let Some(glow) = stores.glows.get_mut(&material.0) {
+        if let Some(mut glow) = stores.glows.get_mut(&material.0) {
             glow.glow = uniform;
         }
     }

@@ -10,7 +10,7 @@ use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::form::{Form, Relief, radius};
+use crate::render::belt::form::{Form, Relief, radius};
 
 /// Subdivision level of comet nucleus meshes: 80 -> 320 faces.
 const LEVEL: u32 = 2;
@@ -168,7 +168,7 @@ fn build_mesh(seed: u32, form: Form, relief: Relief, level: u32) -> Mesh {
         .map(|dir| {
             let r = ridge(dir, seed);
             let c = crater(dir, seed);
-            let disp = 1.0 + relief.ridge * r + relief.crater * c;
+            let disp: f32 = 1.0 + relief.ridge * r + relief.crater * c;
             let ao =
                 (relief.ao + (1.0 - relief.ao) * (0.55 + 0.3 * r + 0.35 * c)).clamp(relief.ao, 1.0);
             colors.push([ao, ao, ao, 1.0]);
@@ -178,7 +178,7 @@ fn build_mesh(seed: u32, form: Form, relief: Relief, level: u32) -> Mesh {
     let normals = smooth_normals(&verts, &faces);
     let uv_a: Vec<[f32; 2]> = verts.iter().map(|v| [v.x, v.y]).collect();
     let uv_b: Vec<[f32; 2]> = verts.iter().map(|v| [v.z, 0.0]).collect();
-    let positions: Vec<[f32; 3]> = verts.into_iter().map(Vec3::to_array).collect();
+    let positions: Vec<[f32; 3]> = verts.iter().map(Vec3::to_array).collect();
     let indices: Vec<u32> = faces.into_iter().flatten().collect();
     Mesh::new(
         PrimitiveTopology::TriangleList,

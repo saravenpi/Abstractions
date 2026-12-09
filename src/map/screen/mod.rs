@@ -29,6 +29,7 @@ mod list;
 pub mod measure;
 pub mod offers;
 mod paging;
+mod reset;
 mod search;
 pub mod sheet;
 mod source;
@@ -127,6 +128,7 @@ fn output() -> impl IntoScheduleConfigs<bevy::ecs::system::ScheduleSystem, ()> {
     (
         frame::fit,
         cover::lay,
+        reset::gate,
         tabs::write,
         search::show_search,
         list::write,
@@ -159,6 +161,7 @@ pub(super) fn plugin(app: &mut App) {
     app.init_resource::<Desk>()
         .init_resource::<Scope>()
         .add_observer(on_activate)
+        .add_observer(reset::reset)
         .add_systems(
             OnEnter(Computer::Open),
             (frame::spawn, fresh.after(crate::map::level::open)),

@@ -33,6 +33,8 @@ pub struct Notes {
     pub shot_at: Option<u32>,
     /// The universe time a night stage left, which it goes back to when it ends.
     pub day: Option<f64>,
+    /// The universe time a belt or comet stage holds still at, so that its rocks and comet stand still.
+    pub frozen: Option<f64>,
     /// What the play stage under way keeps between frames.
     pub play: Play,
     /// The frame of a postcard before the one at which the robot was on foot or seated as it wants.
@@ -75,7 +77,7 @@ impl Tour {
 
 /// Returns whether the stage `name` of `group` runs: `core` stages always do, the others when `PROBE_STAGES`
 /// names their group (all groups but `zoo`, `postcards`, `long`, `perf`, `dust`, `reflect`, `stones`,
-/// `far-bodies`, `sun`, `dig`, `cave`, `climb` and `death` when it is empty or `all`), unless `SMOKE_ONLY` leaves the stage out or `SMOKE_SKIP` lists it.
+/// `far-bodies`, `sun`, `belts`, `comets`, `dig`, `cave`, `climb` and `death` when it is empty or `all`), unless `SMOKE_ONLY` leaves the stage out or `SMOKE_SKIP` lists it.
 fn wanted(group: &str, name: &str) -> bool {
     let list = std::env::var("PROBE_STAGES").unwrap_or_default();
     let groups = |g: &str| list.split(',').any(|x| x == g);
@@ -91,6 +93,8 @@ fn wanted(group: &str, name: &str) -> bool {
                 | "stones"
                 | "far-bodies"
                 | "sun"
+                | "belts"
+                | "comets"
                 | "dig"
                 | "cave"
                 | "climb"

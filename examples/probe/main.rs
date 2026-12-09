@@ -22,6 +22,9 @@
 //!   `journey` module).
 //!   `far-bodies` (planets and moons seen from afar, see the `farbody` module) runs only when named.
 //!   `sun` (the star up close, naked eye and through a solar filter, see the `sunclose` module) too.
+//!   `belts` (the main belt: the nearest rock, the belt along it, the star from it, see the `belts`
+//!   module) and `comets` (the first comet near and far, sunward and away from the star, see the
+//!   `comets` module) run only when named.
 //!   `stars` shoots the star field in space and in orbit (see the `stars` module). `feel` shoots swings at
 //!   a small and a large animal in third and first person, a rock struck with H and the wingsuit opened
 //!   with a tool drawn (see the `playfeel` module; run it on `SMOKE_SEED=57`). `throw` draws a javelin
@@ -148,6 +151,8 @@ mod air;
 mod armed;
 mod base;
 mod basenight;
+mod beltfind;
+mod belts;
 mod boot;
 mod burn;
 mod cabin;
@@ -160,6 +165,7 @@ mod chest;
 mod climb;
 mod cloud;
 mod coarse;
+mod comets;
 mod cruise;
 mod dust;
 mod entry;

@@ -32,6 +32,9 @@ pub struct StarUniform {
     /// Unit vector toward the star of the system in render axes in xyz, and in w the strength of
     /// its glare, which outshines the stars around its disc: see `glare`.
     pub sun: Vec4,
+    /// The clock in seconds in x, which the stars flicker on, and in y the share of their light
+    /// the air takes at the zenith: nothing in space, see `scintillation`.
+    pub twinkle: Vec4,
 }
 
 /// Material of the starfield.

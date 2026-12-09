@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The map has a Reset view button in its info line, beside the scale. It shows the whole chart or the whole planet again, zoom and pan both. It is dimmed while the view is already whole.
 - Each tab of the map's bar shows a picture beside its name: the planet, the system, the stars and the galaxies.
 
+### Changed
+
+- Stars in the sky flicker through the air, most near the horizon, and stay steady in space.
+- Stars drawn at a distance throw four diffraction spikes over their core.
+- The middle of a star disc that the exposure clips goes white, and its rim keeps the colour of the star.
+
 ### Fixed
 
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.

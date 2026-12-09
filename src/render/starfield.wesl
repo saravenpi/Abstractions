@@ -1,7 +1,7 @@
 import bevy_pbr::render::forward_io::{UncompressedVertex, Vertex, decompress_vertex};
 import bevy_pbr::render::mesh_functions;
 import bevy_pbr::render::view_transformations::position_world_to_clip;
-import package::render::common::{glow_halo, hash};
+import package::render::common::{glow_halo, hash, hash31};
 
 struct Stars {
     params: vec4<f32>,
@@ -11,6 +11,7 @@ struct Stars {
     dome: vec4<f32>,
     base: vec4<f32>,
     sun: vec4<f32>,
+    twinkle: vec4<f32>,
 }
 
 struct StarVertex {
@@ -60,6 +61,15 @@ const SKY_DAY: f32 = 0.3;
 const SKY_SPAN: f32 = 3.0;
 const SKY_LEAST: f32 = 0.0001;
 const LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
+const HEART: f32 = 5.0;
+const HALO: f32 = 0.3;
+const WHITEN: f32 = 0.85;
+const TWINKLE_RATE: vec2<f32> = vec2<f32>(1.3, 2.9);
+const TWINKLE_LOW: f32 = 0.2;
+const TWINKLE_MOST: f32 = 0.9;
+const SPIKE_REACH: f32 = 6.0;
+const SPIKE_SHARP: f32 = 40.0;
+const SPIKE_GAIN: f32 = 0.35;
 
 fn halo(dir: vec3<f32>) -> f32 {
     return glow_halo(dir, stars.sun.xyz, stars.sun.w);
@@ -110,6 +120,20 @@ fn see(dir: vec3<f32>) -> Seen {
     return seen;
 }
 
+fn twinkle(dir: vec3<f32>, seed: f32) -> f32 {
+    let mass = 1.0 / max(dot(dir, stars.dome.xyz), TWINKLE_LOW);
+    let amp = min(stars.twinkle.y * mass, TWINKLE_MOST);
+    let wave = sin(TAU * (TWINKLE_RATE.x * stars.twinkle.x + seed))
+        + sin(TAU * (TWINKLE_RATE.y * stars.twinkle.x + 0.61 * seed));
+    return 1.0 + 0.5 * amp * wave;
+}
+
+fn spike(spot: vec2<f32>) -> f32 {
+    let row = exp(-abs(spot.x) * SPIKE_REACH - abs(spot.y) * SPIKE_SHARP);
+    let column = exp(-abs(spot.y) * SPIKE_REACH - abs(spot.x) * SPIKE_SHARP);
+    return row + column;
+}
+
 fn window(t: f32) -> f32 {
     let rise = smoothstep(0.0, 1.0, t / FADE_IN);
     let fall = smoothstep(0.0, 1.0, (1.0 - t) / (1.0 - FADE_OUT));
@@ -152,13 +176,14 @@ fn star(vertex: UncompressedVertex, world_from_local: mat4x4<f32>, corner: vec2<
     let sized = vec2<f32>(lit.x, lit.y / was.y);
 
     let seen = see(normalize((world_from_local * vec4<f32>(far / now, 0.0)).xyz));
+    let flick = twinkle(seen.dir, hash31(floor(built * 4096.0)));
     let size = sized.x;
     let reach = min(0.5 * stars.params.y * seen.turn / (now * seen.factor), STREAK_MOST);
     let near = 1.0 - smoothstep(SIGHT - SIGHT_FADE, SIGHT, now);
     let share = stars.params.z * near;
     let day = smoothstep(DAY_FLUX, DAY_FLUX + 1.0, flux);
     let sky = max(day, lit_by_night(flux, seen.dir));
-    let light = vertex.color.rgb * (sized.y * sky * share) * beamed(seen.factor, reach / max(size, 1.0e-6));
+    let light = vertex.color.rgb * (sized.y * sky * share * flick) * beamed(seen.factor, reach / max(size, 1.0e-6));
     let kept = outshone(dot(light, LUMA), halo(seen.dir));
     return emit(seen, corner, size, reach, vec4<f32>(light * kept, vertex.color.a));
 }
@@ -207,6 +232,9 @@ fn vertex(vertex_in: Vertex) -> StarVertex {
 fn fragment(in: StarVertex) -> @location(0) vec4<f32> {
     let q = vec2<f32>(in.spot.x, max(abs(in.spot.y) - in.half, 0.0));
     let core = clamp(1.0 - dot(q, q), 0.0, 1.0);
-    let shape = pow(core, in.color.a);
-    return vec4<f32>(in.color.rgb * shape, 0.0);
+    let wide = pow(core, in.color.a);
+    let heart = pow(core, in.color.a * HEART);
+    let tone = mix(in.color.rgb, vec3<f32>(dot(in.color.rgb, LUMA)), WHITEN * heart);
+    let glint = SPIKE_GAIN * spike(in.spot);
+    return vec4<f32>(tone * (mix(heart, wide, HALO) + glint), 0.0);
 }

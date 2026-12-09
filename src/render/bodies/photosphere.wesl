@@ -29,6 +29,9 @@ const SPOT_BELT: vec2<f32> = vec2<f32>(0.087, 0.57);
 const UMBRA: f32 = 0.25;
 const PENUMBRA: f32 = 0.8;
 const UMBRA_SHARE: f32 = 0.4;
+const WHITE_CORE: f32 = 0.8;
+const RELIEF: f32 = 0.7;
+const CLIPPED: f32 = 4.0;
 
 // Returns the cells of the unit-sized cellular field at `p`, `age` lives on, each cell born and
 // fading over one life at its own phase, `salt` telling one field from another: the distance to the
@@ -120,4 +123,18 @@ fn surface_light(m: vec3<f32>, mu: f32, star: Photosphere, span: f32) -> f32 {
 fn saturated(light: vec3<f32>) -> vec3<f32> {
     let top = max(max(light.r, light.g), light.b);
     return light * min(1.0, SATURATED / max(top, 1.0e-9));
+}
+
+// Returns the disc `kept` by [`saturated`] as a lens records a light far past its range, `seen` being the
+// light before it was held, `light` the share of the centre the surface gives at this point and `mu` the
+// cosine at which the eye faces it. Every channel of a clipped pixel is full, so the middle of the disc
+// goes white while its rim keeps the colour of the star, and the limb darkening, the cells and the spots
+// stay readable as the share of the centre they leave. Light inside the range, as through a filter, is
+// returned as `kept`.
+fn bleached(kept: vec3<f32>, seen: vec3<f32>, light: f32, mu: f32) -> vec3<f32> {
+    let over = smoothstep(1.0, CLIPPED, max(max(seen.r, seen.g), seen.b) / SATURATED);
+    let hue = kept / max(max(max(kept.r, kept.g), kept.b), 1.0e-9);
+    let tone = mix(hue, vec3<f32>(1.0), WHITE_CORE * smoothstep(0.0, 1.0, mu));
+    let relief = pow(clamp(light, 0.0, 1.0), RELIEF);
+    return mix(kept, tone * (SATURATED * relief), over);
 }

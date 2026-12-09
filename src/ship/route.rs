@@ -18,6 +18,8 @@ mod departure_tests;
 mod done;
 #[cfg(test)]
 mod done_tests;
+#[cfg(test)]
+mod drift_tests;
 mod goal;
 #[cfg(test)]
 mod goal_tests;
@@ -117,7 +119,7 @@ pub(super) fn hold(
         let active = way.and_then(|(frame, at)| (frame == ship.frame).then_some(at));
         helm.controls = Controls::default();
         ship.spin = DVec3::ZERO;
-        let drop = align::missed(ship, active, (to, lock));
+        let drop = align::missed(ship, active, (to, lock), align::drift(wells, ship.pos));
         *way = way.filter(|(frame, _)| *frame == ship.frame && !drop);
         helm.warp |= drop;
         return next(ship, blocked, false).0;

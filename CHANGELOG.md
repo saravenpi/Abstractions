@@ -27,6 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A route to a small moon no longer drops the warp drive and spools it again and again on the way in: the drive allows for the sideways pull of the moon's motion around its planet.
 - In a small window the picture no longer shows the colour banding as fine noise: the banding fades out when one game pixel is one window pixel.
 - The ship's canopy glass is clear again: seen from outside, the cabin behind it keeps its colours, and the glass shows only its reflections. It had turned into a near-black pane that greyed and dimmed the view.
 - The shadows and soft corner shading on High no longer shimmer as grain on the ship's glossy paint and on the ground. The camera smooths them over time.

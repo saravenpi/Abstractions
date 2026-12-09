@@ -36,10 +36,10 @@ fn a_far_flight_takes_the_distance_over_the_cap() {
 fn a_miss_only_counts_in_warp() {
     let mut ship = facing(1.0e-4);
     let far = (DVec3::NEG_Z * 1.0e11, 1.0e7);
-    assert!(!missed(&ship, None, far));
+    assert!(!missed(&ship, None, far, 0.0));
     ship.warp = Warp::Active { speed: 1.0 };
-    assert!(missed(&ship, None, far));
-    assert!(!missed(&ship, None, (DVec3::NEG_Z * 1.0e5, 1.0e7)));
+    assert!(missed(&ship, None, far, 0.0));
+    assert!(!missed(&ship, None, (DVec3::NEG_Z * 1.0e5, 1.0e7), 0.0));
 }
 
 #[test]
@@ -62,10 +62,10 @@ fn a_leg_ends_once_its_point_is_behind_the_ship() {
     let mut ship = facing(0.0);
     ship.warp = Warp::Active { speed: 1.0 };
     let near = (DVec3::NEG_Z, 1.0e7);
-    assert!(!missed(&ship, Some(DVec3::NEG_Z * 10.0), near));
-    assert!(missed(&ship, Some(DVec3::Z * 10.0), near));
-    assert!(missed(&ship, None, (DVec3::Z * 1.0e8, 1.0e7)));
-    assert!(!missed(&ship, None, (DVec3::Z * 1.0e7, 1.0e7)));
+    assert!(!missed(&ship, Some(DVec3::NEG_Z * 10.0), near, 0.0));
+    assert!(missed(&ship, Some(DVec3::Z * 10.0), near, 0.0));
+    assert!(missed(&ship, None, (DVec3::Z * 1.0e8, 1.0e7), 0.0));
+    assert!(!missed(&ship, None, (DVec3::Z * 1.0e7, 1.0e7), 0.0));
 }
 
 /// A destination that moves at 30 km/s is led to the point it reaches when the ship does, at a

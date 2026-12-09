@@ -39,7 +39,7 @@ fn a_heading_on_the_course_is_not_missed_across_a_galaxy() {
     ] {
         let dir = dir.normalize();
         let ship = flying(dir);
-        assert!(!missed(&ship, None, (dir * ACROSS, LOCK)), "{dir}");
+        assert!(!missed(&ship, None, (dir * ACROSS, LOCK), 0.0), "{dir}");
     }
 }
 
@@ -48,7 +48,7 @@ fn a_heading_on_the_course_is_not_missed_across_a_galaxy() {
 fn a_heading_that_would_miss_the_star_is_missed() {
     let dir = DVec3::new(1.0, 0.2, -0.3).normalize();
     let ship = flying(DQuat::from_rotation_y(1.0e-9) * dir);
-    assert!(missed(&ship, None, (dir * ACROSS, LOCK)));
+    assert!(missed(&ship, None, (dir * ACROSS, LOCK), 0.0));
 }
 
 /// Spools that come no nearer are counted, and the route is dropped after [`SPOOLS`] of them; a spool that

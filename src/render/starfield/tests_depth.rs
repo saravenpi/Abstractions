@@ -100,7 +100,7 @@ fn near_stars_pass_and_far_stars_stand() {
     let (near, far, remote) = (beside(2.0, 0.0), beside(30.0, 0.0), beside(3.0e5, -9.0));
     assert!(swing(&near) > 1.5 && swing(&far) < 0.2 && swing(&remote) < 2e-5);
     assert!(near.speck.dir.z < 0.0 && near.drifted(ahead * 5.0).dir.z > 0.0);
-    let closing = sighted(ahead, 10.0, -3.0);
+    let closing = sighted(ahead, 10.0, 0.0);
     let closer = closing.drifted(ahead * 8.0);
     assert!(closer.size > shine(closing.flux).0 && closer.color.x > closing.speck.color.x);
 }

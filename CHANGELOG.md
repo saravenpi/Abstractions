@@ -7,12 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- While a route flies to a planet or a moon, the game builds the drainage of that planet before the ship arrives, so the first ground after the drop-out waits less.
+- The quest step at the left of the view shows for a few seconds when a new step appears, and again while the board computer key is held on foot. Options has Guide hints: Always, Briefly or Never.
 - On the system map, a click on an asteroid belt or a comet selects it. The detail panel shows its name, its kind and its orbit, the diagram glides onto it, and the belt or comet lights up under the pointer.
 - The map has a Reset view button in its info line, beside the scale. It shows the whole chart or the whole planet again, zoom and pan both. It is dimmed while the view is already whole.
 - Each tab of the map's bar shows a picture beside its name: the planet, the system, the stars and the galaxies.
 
 ### Changed
-
 
 - Stars in the sky flicker through the air, most near the horizon, and stay steady in space.
 - Stars drawn at a distance throw four diffraction spikes over their core.
@@ -24,7 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-
+- In a small window the picture no longer shows the colour banding as fine noise: the banding fades out when one game pixel is one window pixel.
+- The ship's canopy glass is clear again: seen from outside, the cabin behind it keeps its colours, and the glass shows only its reflections. It had turned into a near-black pane that greyed and dimmed the view.
+- The shadows and soft corner shading on High no longer shimmer as grain on the ship's glossy paint and on the ground. The camera smooths them over time.
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
 - Distant clouds no longer blink as small pixels. Far away, and near the horizon, a cloud now holds a steady soft cover instead of the noise each pixel happened to sample, and it fades to that cover as you come closer, without a pop.
 - Flying into a cloud whitens the view more fully. The whiteout reads the cloud around you, not the one point you stand on, and it fades out over about a second when you leave the cloud.

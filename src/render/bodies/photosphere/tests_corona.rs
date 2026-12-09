@@ -3,7 +3,25 @@
 
 use super::corona_material::CoronaMaterial;
 use super::still;
+use crate::render::bodies::tune::CORONA_REACH;
+use crate::render::smoothstep;
 use crate::universe::Universe;
+
+/// The glow falls as `corona.wesl` writes it, with the same fade out to the reach: it never rises
+/// as the distance from the centre grows, it is whole at the rim and it is nothing at the reach.
+#[test]
+fn the_glow_falls_monotonically_to_nothing_at_its_reach() {
+    let fall = |rho: f32| (1.0 - smoothstep(0.6 * CORONA_REACH, CORONA_REACH, rho)) / (rho * rho);
+    let values: Vec<f32> = (0..=200)
+        .map(|step| fall(1.0 + step as f32 * (CORONA_REACH - 1.0) / 200.0))
+        .collect();
+    assert!(
+        values.windows(2).all(|pair| pair[1] <= pair[0]),
+        "{values:?}"
+    );
+    assert_eq!(fall(1.0), 1.0);
+    assert_eq!(fall(CORONA_REACH), 0.0);
+}
 
 /// The corona takes the colour and the luminance of the disc of its star, so each star glows in its
 /// own light, and its glow reaches past the rim of the disc.

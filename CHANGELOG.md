@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Asteroids near the camera have three forms, rounded, elongated and contact binary, each with fine pits on its surface. Carbon-rich rock is near black, stony rock grey, and metal reddish. Far rocks draw a coarse mesh.
+
 ## [0.20.1] - 2026-12-07
 
 ### Changed

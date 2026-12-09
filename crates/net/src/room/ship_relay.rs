@@ -2,7 +2,7 @@
 
 use super::Room;
 use super::relay::{due, offer, offer_record, owed};
-use super::seat::Sent;
+use super::seat::{Latest, Sent};
 use super::ship::ShipHold;
 use crate::host::{ConnId, Outbox};
 use crate::ids::StarId;
@@ -76,19 +76,7 @@ impl Room {
             };
             let sent = &mut self.fleet.sent[to][idx];
             if hold.authority.is_none() {
-                if newest.seq > sent.seq || now - sent.at >= PARKED_EVERY {
-                    let mut head = newest.head;
-                    head.time = clock;
-                    let rec = Record {
-                        head,
-                        body: &newest.body,
-                    };
-                    offer_record(&mut self.batch, rec, conn, out);
-                    *sent = Sent {
-                        seq: newest.seq,
-                        at: now,
-                    };
-                }
+                parked(&mut self.batch, out, newest, sent, (conn, now, clock));
                 continue;
             }
             if !due(newest, sent, star, now) {
@@ -104,5 +92,29 @@ impl Room {
                 at: now,
             };
         }
+    }
+}
+
+/// Sends the newest record of an unattended ship to `conn` when it changed, or when the last
+/// heartbeat is at least [`PARKED_EVERY`] seconds old. The record is stamped with `clock`.
+fn parked(
+    batch: &mut Vec<u8>,
+    out: &mut Outbox,
+    newest: &Latest,
+    sent: &mut Sent,
+    (conn, now, clock): (ConnId, f64, f64),
+) {
+    if newest.seq > sent.seq || now - sent.at >= PARKED_EVERY {
+        let mut head = newest.head;
+        head.time = clock;
+        let rec = Record {
+            head,
+            body: &newest.body,
+        };
+        offer_record(batch, rec, conn, out);
+        *sent = Sent {
+            seq: newest.seq,
+            at: now,
+        };
     }
 }

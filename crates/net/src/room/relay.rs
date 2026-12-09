@@ -81,15 +81,11 @@ impl Room {
                 continue;
             };
             for (recent, sent) in other.recent.iter().zip(&mut self.sent[to][from]) {
-                let Some(newest) = recent
-                    .newest()
-                    .filter(|newest| due(newest, sent, star, now))
-                else {
+                let Some(newest) = recent.newest().filter(|n| due(n, sent, star, now)) else {
                     continue;
                 };
-                let near = star == Some(newest.star);
                 let since = sent.seq.max(self.relayed);
-                for latest in owed(recent, newest, since, near) {
+                for latest in owed(recent, newest, since, star == Some(newest.star)) {
                     offer(&mut self.batch, latest, conn, out);
                 }
                 *sent = Sent {

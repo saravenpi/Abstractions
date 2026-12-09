@@ -8,6 +8,7 @@ use super::super::giant::Giant;
 use super::super::material::{BodyMaterial, BodyUniform};
 use super::super::tune::VEIL_REACH;
 use super::super::veil::target;
+use super::occluders;
 use super::{detail, star_light};
 use crate::render::air::Air;
 use crate::render::celestial::smoothstep;
@@ -65,9 +66,14 @@ fn orient(uniform: &mut BodyUniform, planet: &PlanetSpec, to_render: DQuat, time
     }
 }
 
-/// Returns `old` lit for this frame: from the direction of its star, dimmed where another body of
-/// its planet hides the star, its spin axis, its surface, its clouds and the storm of a giant
-/// turned into render axes, through its own air under the night of `stars`. `found` is the
+/// Returns the angular radius in radians of a star of `radius` metres seen from `distance` metres.
+fn star_angle(radius: f64, distance: f64) -> f32 {
+    (radius / distance.max(1.0e-9)).min(1.0).asin() as f32
+}
+
+/// Returns `old` lit for this frame: from the direction of its star, shadowed point by point by the
+/// bodies that stand between it and that star, its spin axis, its surface, its clouds and the storm
+/// of a giant turned into render axes, through its own air under the night of `stars`. `found` is the
 /// planet and its position in metres from the star, and `sky` the nights the stars light by, the
 /// radians its radius covers and its cover map.
 pub(super) fn relit(
@@ -84,7 +90,14 @@ pub(super) fn relit(
     let mut next = old.clone();
     let (star, lux) = (&near.system.star, open_lux(&near.system.star, pos.length()));
     next.place = lit_by(planet, (star.color, lux), toward, stars);
-    next.body.light = toward.extend(near.eclipse(pos, planet.id, time));
+    next.body.light = toward.extend(star_angle(star.radius, pos.length()));
+    next.body.occluders = occluders::of(
+        (pos, planet.radius),
+        near.bodies()
+            .filter(|body| body.id != planet.id)
+            .map(|body| (body.position(time), body.radius)),
+        to_render,
+    );
     orient(&mut next.body, planet, to_render, time);
     let to_fixed = (to_render * Link::orbiting(planet, time).turn).inverse();
     let clouds = (star_light(star.color, lux), angle, map.is_some(), time);

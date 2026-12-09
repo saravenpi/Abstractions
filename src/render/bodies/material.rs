@@ -10,6 +10,7 @@ use bevy::render::render_resource::{
 use bevy::shader::ShaderRef;
 
 use super::bake::{Textures, shell_radius};
+use super::tune::OCCLUDERS;
 use super::veil::top;
 use crate::render::SeasonUniform;
 use crate::render::clouds::CELL;
@@ -23,8 +24,8 @@ pub struct BodyUniform {
     /// Linear colour in xyz. For a star, the linear colour of its light at a luminance of 1 and in
     /// w the luminance of the centre of its disc in cd/m2, in the game scale; 0 for any other body.
     pub color: Vec4,
-    /// Unit vector from the body toward its star, in render axes, and in w the share of the
-    /// starlight the other bodies of its planet let through to it.
+    /// Unit vector from the body toward its star, in render axes, and in w the angular radius of
+    /// that star seen from the body, in radians: the disc the shadows of [`Self::occluders`] cover.
     pub light: Vec4,
     /// Linear colour the body gives off on top of the light it receives, night side included.
     pub ember: Vec4,
@@ -77,6 +78,10 @@ pub struct BodyUniform {
     /// the ground so the two draws give the same light, and 0 for any other; in w the share of its
     /// cloud shell drawn, which fades in over the band of the hand-over.
     pub veil: Vec4,
+    /// The nearest bodies between this one and its star that cast a shadow on it, nearest first:
+    /// each as its centre in render axes from the body, in radii of the body, and in w its radius
+    /// in the same radii. A slot with no shadow holds zero.
+    pub occluders: [Vec4; OCCLUDERS],
 }
 
 /// Pipeline key selecting whether depth writes are enabled (disabled for translucent clouds).

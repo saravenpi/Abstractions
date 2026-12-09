@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The shadows and soft corner shading on High no longer shimmer as grain on the ship's glossy paint and on the ground. The camera smooths them over time.
 - On the map, a click on a planet, moon, star or galaxy in the centre pane now selects it and glides onto it, as a click in the list does. The pointer lost the body on release, so centre clicks did nothing.
 - Distant clouds no longer blink as small pixels. Far away, and near the horizon, a cloud now holds a steady soft cover instead of the noise each pixel happened to sample, and it fades to that cover as you come closer, without a pop.
+- A moon that crosses the star in front of a planet now casts its shadow only on the part of the planet under it, with a soft edge. The rest of the planet stays lit, where it used to dim as a whole.
 - Flying into a cloud whitens the view more fully. The whiteout reads the cloud around you, not the one point you stand on, and it fades out over about a second when you leave the cloud.
 
 ## [0.20.1] - 2026-12-07

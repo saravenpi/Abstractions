@@ -8,7 +8,11 @@ use bevy::ecs::system::SystemParam;
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
+mod occluders;
 mod relight;
+
+#[cfg(test)]
+mod tests_occluders;
 
 use self::relight::{placed, relit};
 use super::Body;

@@ -28,6 +28,7 @@ struct Body {
     drift: vec4<f32>,
     orb: vec4<f32>,
     veil: vec4<f32>,
+    occluders: array<vec4<f32>, 4>,
 }
 
 struct Out {
@@ -69,6 +70,41 @@ fn ring_shade(n: vec3<f32>, l: vec3<f32>) -> f32 {
     }
     let hit = n - l * (height / rise);
     return 1.0 - ring_cover(length(hit) / outer, body.rings.x / outer, body.rings.z);
+}
+
+fn disc_share(star: f32, other: f32, apart: f32) -> f32 {
+    if (star <= 0.0 || other <= 0.0 || apart >= star + other) {
+        return 0.0;
+    }
+    if (apart <= abs(other - star)) {
+        let ratio = min(other / star, 1.0);
+        return ratio * ratio;
+    }
+    let near = acos(clamp((apart * apart + star * star - other * other) / (2.0 * apart * star), -1.0, 1.0));
+    let far = acos(clamp((apart * apart + other * other - star * star) / (2.0 * apart * other), -1.0, 1.0));
+    let kite = sqrt(max((star + other - apart) * (apart + star - other) * (apart - star + other) * (apart + star + other), 0.0));
+    return clamp((star * star * near + other * other * far - 0.5 * kite) / (3.14159265 * star * star), 0.0, 1.0);
+}
+
+fn share_under(q: vec3<f32>, toward: vec3<f32>, star: f32, occ: vec4<f32>) -> f32 {
+    let w = occ.xyz - q;
+    let along = dot(w, toward);
+    if (occ.w <= 0.0 || along <= 0.0) {
+        return 0.0;
+    }
+    let apart = atan2(length(w - toward * along), along);
+    return disc_share(star, asin(min(occ.w / max(length(w), 0.000001), 1.0)), apart);
+}
+
+// The share of the light of the star, `toward` from the body, that reaches the point `q` of the body, in
+// radii of the body from its centre, past the nearest bodies in the way, each of which hides its own share
+// of the disc of the star, `star` radians across.
+fn eclipsed(q: vec3<f32>, toward: vec3<f32>, star: f32) -> f32 {
+    var lit = 1.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        lit = lit * (1.0 - share_under(q, toward, star, body.occluders[i]));
+    }
+    return lit;
 }
 
 fn fbm_planet(p: vec3<f32>) -> f32 {
@@ -230,7 +266,8 @@ fn veil_depth(hit: Seen, rest: f32) -> f32 {
 fn placed(in: PbrInput, site: Place, up: vec3<f32>, open: f32) -> vec3<f32> {
     let at = height_at(site, in.world_position.xyz);
     let here = light_at(site, at.x, at.y);
-    let sun = here.sun * (sun_response(in, site.star.xyz) * ring_shade(up, site.star.xyz) * body.light.w);
+    let q = (in.world_position.xyz - site.centre.xyz) / max(site.centre.w, 0.000001);
+    let sun = here.sun * (sun_response(in, site.star.xyz) * ring_shade(up, site.star.xyz) * eclipsed(q, site.star.xyz, body.light.w));
     let around = sky_around(in, site, here, at, up);
     return sun + around * open * sky_response(in);
 }
@@ -240,7 +277,7 @@ fn placed(in: PbrInput, site: Place, up: vec3<f32>, open: f32) -> vec3<f32> {
 fn afar(in: PbrInput, n: vec3<f32>, facing: f32, limb: f32, ember: vec3<f32>) -> vec3<f32> {
     let l = body.light.xyz;
     let here = light_at(place, dot(n, l), 0.0);
-    let direct = here.sun * (sun_response(in, l) * (ring_shade(n, l) * body.light.w * place.air.z));
+    let direct = here.sun * (sun_response(in, l) * (ring_shade(n, l) * eclipsed(n, l, body.light.w) * place.air.z));
     let around = sky_response(in) * here.sky * place.air.z;
     return veiled((direct + around) * limb * view.exposure + ember, here.sun, facing);
 }

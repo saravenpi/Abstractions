@@ -31,7 +31,7 @@ How the order was set: from a study of what other exploration games did well and
 | | 0.18 | Tunnels | released |
 | | 0.19 | Smooth ground and real night | released |
 | Into space | 0.20 | Voices | released |
-| | 0.21 | The belt | planned |
+| | 0.21 | The belt | released |
 | | 0.22 | The sky as it is | planned |
 | | 0.23 | Instruments and data | planned |
 | | 0.24 | Derelicts | planned |
@@ -368,15 +368,15 @@ Also in 0.20.1: the inventory opens on `I`, push-to-talk moved to `H`, and the s
 
 ## 0.21: the belt
 
-**Status:** planned
+**Status:** released
 
-Arc: into space. Most of this version shipped in 0.20.0, see 0.20. What is left is the small rock that behaves as rubble.
+Released on 2026-12-09. Arc: into space. Most of this version shipped in 0.20.0, see 0.20. 0.21.0 adds the look of the belt and the comets: asteroids in three forms with pits and their own colour, comets with jets and tails, and a system map that selects belts and comets. The shot that scatters a rubble pile is not in this version. It moves to a later one.
 
 **The lesson.** EVE Online makes fitting a ship a real choice with slots and budgets, and its own makers call its learning curve "a necessary evil". Starfield's ship builder is loved, but you cannot look inside a ship before you pay. A gun with nothing to shoot is a backdrop, so the first gun of the ship is a tool.
 
-- **Small asteroids are rubble piles.** Bennu, about 500 m across, is boulders and gravel held by almost no gravity. A shot scatters a rubble pile and barely marks a metal one. A hard jump leaves for good.
+- **Small asteroids are rubble piles.** Bennu, about 500 m across, is boulders and gravel held by almost no gravity. A shot scatters a rubble pile and barely marks a metal one. A hard jump leaves for good. Not in 0.21.0: the shot that scatters a rubble pile moves to a later version.
 
-**Played, not assumed.** A player shoots a rubble pile and a metal rock, and can say why they behave differently.
+**Played, not assumed.** Not yet. This test needs the rubble shot, which moves to a later version.
 
 ## 0.22: the sky as it is
 

@@ -2,8 +2,11 @@
 
 use bevy::prelude::*;
 
+use super::lanes::Lane;
+use super::small::COMET_SIZE;
 use super::system;
-use crate::computer::{Dot, FILL, Lens, Line, SIZE, Tab, chart};
+use crate::computer::{Dot, FILL, Lens, Line, SIZE, Tab, chart, to_map};
+use crate::map::screen::desk::Scope;
 use crate::space::UniPos;
 
 /// Pixels around the edge of a disc within which the pointer is still on it.
@@ -64,6 +67,43 @@ pub fn hit(
     let near = spots.iter().enumerate().filter_map(gap);
     near.min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(index, _)| index)
+}
+
+/// Returns the lane a click at `pointer` picks on a map `side` pixels wide: the first comet
+/// whose disc the pointer is on or within [`REACH`] of, else the first belt whose band the
+/// pointer is on. A comet wins over a belt it lies in, as it is the smaller target.
+pub fn lane_hit(lanes: &[Lane], (lens, side): (Lens, f32), pointer: Vec2) -> Option<usize> {
+    let chart = lens.to_chart(to_map(pointer, side));
+    let on_comet = |lane: &Lane| {
+        let gap = pixel(lens, side, lane.at).distance(pointer);
+        gap <= 0.5 * COMET_SIZE + REACH
+    };
+    let on_belt = |lane: &Lane| (lane.radii.0..=lane.radii.1).contains(&chart.length());
+    let comet = lanes
+        .iter()
+        .position(|lane| lane.swarm.is_none() && on_comet(lane));
+    comet.or_else(|| {
+        lanes
+            .iter()
+            .position(|lane| lane.swarm.is_some() && on_belt(lane))
+    })
+}
+
+/// Returns the row and the belt or comet under the pointer on the map, each by its index.
+/// Nothing is under the pointer off the map or while the map is dragged, so a press that is
+/// let go without a drag still finds the body it was pressed on. A row wins over a lane.
+pub fn under(scope: &Scope) -> (Option<usize>, Option<usize>) {
+    if !scope.over || scope.dragged {
+        return (None, None);
+    }
+    let view = (scope.lens, scope.side);
+    let on = (&scope.spots[..], &scope.widths[..]);
+    let row = hit(on, view, scope.at);
+    let lane = match row {
+        Some(_) => None,
+        None => lane_hit(&scope.lanes, view, scope.at),
+    };
+    (row, lane)
 }
 
 #[cfg(test)]

@@ -4,11 +4,12 @@
 use bevy::math::DVec3;
 use bevy::prelude::*;
 
-use super::{REACH, hit, pixel, rings, sheet, spots};
+use super::{REACH, hit, lane_hit, pixel, rings, sheet, spots};
 use crate::computer::{FILL, Lens, Tab, Target};
+use crate::map::screen::diagram::lanes::system_lanes;
 use crate::map::screen::diagram::system::tests::{row, system};
 use crate::space::UniPos;
-use crate::universe::StarId;
+use crate::universe::{StarId, Universe};
 
 /// A map 400 pixels wide seen whole.
 const VIEW: (Lens, f32) = (
@@ -102,4 +103,26 @@ fn the_sheet_follows_the_lens() {
         sheet(VIEW.0, 400.0, Vec2::splat(400.0)),
         (Vec2::ZERO, 400.0)
     );
+}
+
+/// A click on a comet picks the comet, a click inside a belt's band picks a belt, and a click
+/// in the corner of the map picks nothing.
+#[test]
+fn a_click_picks_a_comet_or_a_belt_band() {
+    let universe = Universe::new(42);
+    let lanes = system_lanes(&universe.system(universe.home().star), 0.0);
+    let comet = lanes.iter().position(|lane| lane.swarm.is_none());
+    let comet = comet.expect("the home system has a comet");
+    let belt = lanes.iter().position(|lane| lane.swarm.is_some());
+    let belt = belt.expect("the home system has a belt");
+    let (lens, side) = VIEW;
+    let pixel_of = |at: Vec2| pixel(lens, side, at);
+    assert_eq!(
+        lane_hit(&lanes, VIEW, pixel_of(lanes[comet].at)),
+        Some(comet)
+    );
+    let mid = 0.5 * (lanes[belt].radii.0 + lanes[belt].radii.1);
+    let band = lane_hit(&lanes, VIEW, pixel_of(Vec2::new(mid, 0.0)));
+    assert!(band.is_some_and(|hit| lanes[hit].swarm.is_some()));
+    assert_eq!(lane_hit(&lanes, VIEW, Vec2::ZERO), None);
 }

@@ -4,6 +4,7 @@
 //! turn, so a body is always where it was.
 
 pub mod draw;
+pub mod lanes;
 pub mod paint;
 pub mod pointer;
 pub mod ring;
@@ -17,6 +18,7 @@ use bevy::prelude::*;
 
 use super::desk::Scope;
 use crate::computer::{Board, Line, Tab};
+use crate::space::Clock;
 use crate::universe::Universe;
 
 /// Marks the layer of the diagram, shown on every level but a surface.
@@ -41,7 +43,12 @@ pub fn diagram_layer() -> impl Bundle {
 
 /// Works out where each row is drawn, how wide its disc is and in what colour, when the rows
 /// changed. A star has the colour of its light on every chart.
-pub(super) fn place(board: Res<Board>, universe: Option<Res<Universe>>, mut scope: ResMut<Scope>) {
+pub(super) fn place(
+    board: Res<Board>,
+    universe: Option<Res<Universe>>,
+    clock: Option<Res<Clock>>,
+    mut scope: ResMut<Scope>,
+) {
     if !(board.is_changed() || scope.spots.len() != board.lines.len()) {
         return;
     }
@@ -53,6 +60,8 @@ pub(super) fn place(board: Res<Board>, universe: Option<Res<Universe>>, mut scop
     scope.widths = board.lines.iter().enumerate().map(width).collect();
     scope.paints = board.lines.iter().enumerate().map(tint).collect();
     scope.spots = spots::spots(board.tab, &board.lines, board.ship);
+    let now = clock.map_or(0.0, |clock| clock.seconds);
+    scope.lanes = lanes::chart_lanes(&board, star, now);
 }
 
 /// Moves and sizes the sheet as the lens looks at it, when the lens changed or the sheet was

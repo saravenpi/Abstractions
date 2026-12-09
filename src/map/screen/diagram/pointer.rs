@@ -7,7 +7,7 @@ use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 
-use super::spots::hit;
+use super::spots::under;
 use crate::computer::{
     Hand, KEY_SPEED, Lens, RESET_KEY, SIZE, SLOP, ZOOM_STEP, keyed, swipe, to_map, turn, zoom_keys,
 };
@@ -23,9 +23,9 @@ type Under<'w, 's> = (
     Query<'w, 's, &'static RelativeCursorPosition, With<Area>>,
 );
 
-/// Follows the pointer on the diagram: where it is, and the body it is on, which the list
-/// lights too. Off the map it lets go of the body it lit and leaves alone one lit from the
-/// list.
+/// Follows the pointer on the diagram: where it is, and the row or the belt or comet it is on,
+/// which the list lights too. Off the map it lets go of what it lit and leaves alone one lit
+/// from the list.
 pub fn aim(
     (fields, areas): Under,
     (mut scope, mut desk): (ResMut<Scope>, ResMut<Desk>),
@@ -37,23 +37,22 @@ pub fn aim(
     if (scope.at, scope.over) != (at, over) {
         (scope.at, scope.over) = (at, over);
     }
-    let free = over && scope.held.is_none();
-    let on = (&scope.spots[..], &scope.widths[..]);
-    let hover = hit(on, (scope.lens, scope.side), at).filter(|_| free);
-    if (over || *was_over) && desk.hover != hover {
-        desk.hover = hover;
+    let picked = under(&scope);
+    if (over || *was_over) && (desk.hover, desk.lane) != picked {
+        (desk.hover, desk.lane) = picked;
     }
     *was_over = over;
 }
 
-/// Applies one click on the body under the pointer: it is selected in the list, the detail
-/// panel shows it and the diagram glides onto it. The level stays: Enter and the Open button
-/// go in. A click on bare map changes nothing, so the focus stays where it was.
+/// Applies one click on the body under the pointer, or on the belt or comet: it is selected,
+/// the detail panel shows it and the diagram glides onto it. The level stays: Enter and the
+/// Open button go in. A click on bare map changes nothing, so the focus stays where it was.
 fn click(doer: &mut Doer) {
-    let Some(row) = doer.nav.desk.hover else {
-        return;
-    };
-    doer.select(Entry::Row(row));
+    match (doer.nav.desk.hover, doer.nav.desk.lane) {
+        (Some(row), _) => doer.select(Entry::Row(row)),
+        (None, Some(lane)) => doer.pick_lane(lane),
+        (None, None) => return,
+    }
     doer.focus();
 }
 

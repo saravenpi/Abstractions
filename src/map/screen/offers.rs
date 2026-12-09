@@ -44,6 +44,8 @@ pub enum Kind {
     Mark,
     /// Another player.
     Friend,
+    /// A belt or a comet of the system chart, which has no button.
+    Lane,
     /// Nothing, on a chart.
     Nothing,
 }
@@ -56,6 +58,7 @@ pub fn kind(pick: Pick, pinned: bool, surface: bool, row: Option<Target>) -> Kin
         (Pick::Mark(_), ..) => Kind::Mark,
         (Pick::Friend(_), ..) => Kind::Friend,
         (_, true, _) => Kind::World,
+        (Pick::Lane(_), ..) => Kind::Lane,
         (Pick::Row, false, Some(Target::Body(_))) => Kind::Body,
         (Pick::Row, false, Some(Target::Star(_))) => Kind::Star,
         (Pick::Row, false, Some(Target::Galaxy(_))) => Kind::Galaxy,
@@ -89,7 +92,7 @@ fn open(kind: Kind) -> Option<(Icon, &'static str)> {
         Kind::Star => Some((Icon::Orbit, "Open system")),
         Kind::Galaxy => Some((Icon::Star, "Open stars")),
         Kind::Pin | Kind::Mark | Kind::Friend => Some((Icon::Eye, "Show")),
-        Kind::World | Kind::Nothing => None,
+        Kind::World | Kind::Lane | Kind::Nothing => None,
     }
 }
 

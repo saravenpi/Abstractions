@@ -2,6 +2,7 @@
 
 use super::radial;
 use crate::computer::flat;
+use crate::map::screen::diagram::lanes::system_lanes;
 use crate::map::screen::diagram::system::{RIM, ring};
 use crate::universe::{AU, Belt, Universe, comets};
 
@@ -38,5 +39,25 @@ fn system_belts_and_comets_fit_inside_chart() {
         let dir = flat(comet.orbit.position(0.0));
         let r = radial(f64::from(dir.length()), &orbits);
         assert!(r > 0.0 && r < 1.0);
+    }
+}
+
+/// Every belt and every comet of the home system is one lane, the belts first. A belt keeps its
+/// own orbit and a band that holds it, and a comet sits inside the chart with an orbit that
+/// runs from its nearest to its farthest distance.
+#[test]
+fn every_belt_and_comet_is_one_lane() {
+    let universe = Universe::new(42);
+    let system = universe.system(universe.home().star);
+    let lanes = system_lanes(&system, 0.0);
+    let belts = Belt::of(&system).swarms;
+    assert_eq!(lanes.len(), belts.len() + comets::of(&system).len());
+    for (lane, swarm) in lanes.iter().zip(&belts) {
+        assert_eq!(lane.metres, (swarm.inner, swarm.outer));
+        assert!(lane.swarm.is_some() && lane.radii.0 < lane.radii.1);
+    }
+    for lane in &lanes[belts.len()..] {
+        assert!(lane.swarm.is_none() && lane.at.length() > 0.0 && lane.at.length() < 1.0);
+        assert!(lane.metres.0 <= lane.metres.1);
     }
 }

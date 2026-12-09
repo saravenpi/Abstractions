@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::diagram::lanes::Lane;
 use super::levels;
 use crate::computer::Lens;
 use crate::map::here::Here;
@@ -22,6 +23,18 @@ pub enum Pick {
     Mark(Here),
     /// The player at this rank among the friends.
     Friend(usize),
+    /// A belt or a comet of the system chart, by its index among the lanes.
+    Lane(usize),
+}
+
+impl Pick {
+    /// Returns the index of the belt or comet picked, when the pick is one.
+    pub fn lane(self) -> Option<usize> {
+        match self {
+            Pick::Lane(index) => Some(index),
+            _ => None,
+        }
+    }
 }
 
 /// The selection of the map screen and the levels to go back to.
@@ -31,6 +44,8 @@ pub struct Desk {
     pub pick: Pick,
     /// The row under the pointer, on the diagram or in the list.
     pub hover: Option<usize>,
+    /// The belt or the comet under the pointer on the chart, when no row is under it.
+    pub lane: Option<usize>,
     /// The levels left on the way in, the last one first to go back to.
     pub trail: Vec<Place>,
     /// The deepest place looked at, which the tabs under the level shown lead back to.
@@ -47,6 +62,7 @@ impl Desk {
     pub fn turned(&mut self, place: Place) {
         self.deep = levels::deepest(self.deep, place);
         self.hover = None;
+        self.lane = None;
     }
 }
 
@@ -60,6 +76,8 @@ pub struct Scope {
     pub goal: Option<Lens>,
     /// Where each row is drawn on the diagram, from -1 to 1 on both axes with north up.
     pub spots: Vec<Vec2>,
+    /// The belts and comets of the system chart, which the pointer picks.
+    pub lanes: Vec<Lane>,
     /// How wide the disc of each row is drawn, in pixels.
     pub widths: Vec<f32>,
     /// The colour of the disc of each row, or nothing for one whose record is not known.
@@ -104,6 +122,7 @@ impl Scope {
         self.lens = Lens::default();
         self.goal = None;
         self.spots.clear();
+        self.lanes.clear();
         self.widths.clear();
         self.paints.clear();
         (self.held, self.dragged) = (None, false);

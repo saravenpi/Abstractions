@@ -29,6 +29,10 @@ pub const MOON_ROOM: f32 = 0.06;
 /// neighbours in the row under their planet.
 pub const MOON_SPAN: f32 = 0.1;
 
+/// Room left around the outer edge of a belt that a click frames, in chart units: the band and
+/// a little of the space past it.
+pub const BAND_ROOM: f32 = 0.05;
+
 /// Half the width of the chart a click on a star of a galaxy or on a galaxy frames, in chart
 /// units: the place and its nearest neighbours.
 pub const FAR_SPAN: f32 = 0.25;

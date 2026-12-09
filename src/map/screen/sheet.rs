@@ -5,8 +5,11 @@
 //! system was not visited shows the same rows, so the player sees what there is to learn, with
 //! [`UNKNOWN`] in place of each value the computer does not have.
 
+use super::diagram::lanes::Lane;
 use crate::computer::{Card, Line, Row, Target, card, record};
 use crate::map::here::Here;
+use crate::ui::Icon;
+use crate::ui::units::distance;
 use crate::universe::{PlanetSpec, Universe};
 
 /// What a fact reads while the computer does not know it. The sentence that ends the card
@@ -89,6 +92,38 @@ pub fn named(name: &str, said: String, note: &'static str) -> Card {
         title: name.to_string(),
         subtitle: said,
         rows: vec![Row::Note(note)],
+    }
+}
+
+/// Returns what the panel says about a belt or a comet: its name, what it is and its orbit,
+/// from its nearest to its farthest distance from the star.
+pub fn lane(lane: &Lane) -> Card {
+    let (kind, icon) = match lane.swarm {
+        Some(_) => ("Asteroid belt", Icon::Rings),
+        None => ("Comet", Icon::Star),
+    };
+    let (near, far) = lane.metres;
+    let orbit = match far - near < 1.0 {
+        true => distance(near),
+        false => format!("{} to {}", distance(near), distance(far)),
+    };
+    Card {
+        title: lane.title.clone(),
+        subtitle: "In this star system".to_string(),
+        rows: vec![
+            Row::Stat {
+                icon,
+                label: "Kind",
+                value: kind.to_string(),
+                note: String::new(),
+            },
+            Row::Stat {
+                icon: Icon::Orbit,
+                label: "Orbit",
+                value: orbit,
+                note: String::new(),
+            },
+        ],
     }
 }
 

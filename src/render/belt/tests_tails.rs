@@ -42,7 +42,7 @@ fn tubes_are_whole() {
     let u = Universe::new(2);
     let comet = u.comets(u.home().star)[0];
     let knots = dust(&comet, 3.0e7);
-    let mesh = tube(&[knots.clone()], TAIL_SIDES);
+    let mesh = tube(std::slice::from_ref(&knots), TAIL_SIDES);
     let count = knots.len() * TAIL_SIDES as usize;
     assert_eq!(mesh.count_vertices(), count);
     let indices: Vec<usize> = mesh.indices().expect("a tube has indices").iter().collect();

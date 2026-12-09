@@ -193,7 +193,7 @@ fn build_mesh(seed: u32, form: Form, relief: Relief, level: u32) -> Mesh {
 }
 
 /// Builds a craggy asteroid mesh of `form` for `seed`, subdivided `level` times.
-pub(super) fn rock(seed: u32, form: Form, level: u32) -> Mesh {
+pub(in crate::render::belt) fn rock(seed: u32, form: Form, level: u32) -> Mesh {
     build_mesh(seed, form, form.relief(), level)
 }
 

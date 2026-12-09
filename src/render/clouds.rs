@@ -129,7 +129,7 @@ fn crossing(inputs: &CloudInputs, around: &mut f32, mid: f32, cloudy: bool) -> f
     let band = (vantage.cloud_base, vantage.cloud_top);
     let column = |body: f32| depth_at(vantage.altitude, band, body);
     let here = match cloudy {
-        true => inputs.around_mean(mid, &column),
+        true => inputs.around_mean(mid, column),
         false => 0.0,
     };
     *around = cross::eased(*around, here, inputs.time.delta_secs());

@@ -3,7 +3,7 @@
 
 use bevy::math::{DVec2, Vec2};
 
-use super::reset::{is_whole, whole_goal};
+use super::{is_whole, whole_goal};
 use crate::computer::Lens;
 use crate::map::level::{Level, WHOLE};
 use crate::map::sight::Sight;

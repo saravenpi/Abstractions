@@ -6,11 +6,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AntiAliasing {
     /// No post-process edge smoothing.
+    #[default]
     Off,
     /// Fast approximate anti-aliasing.
     Fxaa,
     /// Subpixel morphological anti-aliasing.
-    #[default]
     Smaa,
 }
 

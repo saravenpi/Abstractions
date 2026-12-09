@@ -11,7 +11,7 @@ pub const COSTS: &str = "Costs most: render distance, shadows, ambient occlusion
 pub fn describe(field: Field) -> &'static str {
     match field {
         Field::RenderDistance => "How far the ground is drawn. The biggest cost on a weak GPU.",
-        Field::AntiAliasing => "Smooths jagged edges. SMAA is sharpest, FXAA is faster.",
+        Field::AntiAliasing => "Smooths jagged edges but softens the pixels. Off keeps them crisp.",
         Field::LightingQuality => {
             "Sets every visual quality option at once. Change one and it reads Custom."
         }

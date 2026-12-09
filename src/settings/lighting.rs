@@ -124,9 +124,9 @@ impl Graphics {
     pub fn with_quality(&self, quality: Quality) -> Graphics {
         let view = match quality {
             Quality::Low => (AntiAliasing::Off, 3, GrassDensity::Low),
-            Quality::Medium => (AntiAliasing::Fxaa, 4, GrassDensity::Medium),
-            Quality::High => (AntiAliasing::Smaa, 8, GrassDensity::High),
-            Quality::Ultra => (AntiAliasing::Smaa, 16, GrassDensity::High),
+            Quality::Medium => (AntiAliasing::Off, 4, GrassDensity::Medium),
+            Quality::High => (AntiAliasing::Off, 8, GrassDensity::High),
+            Quality::Ultra => (AntiAliasing::Off, 16, GrassDensity::High),
             Quality::Custom => return self.clone(),
         };
         self.preset(view, quality)

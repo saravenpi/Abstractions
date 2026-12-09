@@ -78,13 +78,13 @@ fn the_water_reflections_row_cycles_and_follows_the_preset() {
     assert!(describe(Field::WaterReflections).len() <= 80);
 }
 
-/// Anti-aliasing steps cleanly across its three options.
+/// Anti-aliasing starts Off to keep the pixels crisp, and steps across its three options.
 #[test]
 fn anti_aliasing_steps() {
     let mut s = Settings::default();
-    assert_eq!(display(&s, Field::AntiAliasing), "SMAA");
-    step(&mut s, Field::AntiAliasing, -1);
-    assert_eq!(display(&s, Field::AntiAliasing), "FXAA");
-    step(&mut s, Field::AntiAliasing, -1);
     assert_eq!(display(&s, Field::AntiAliasing), "Off");
+    step(&mut s, Field::AntiAliasing, 1);
+    assert_eq!(display(&s, Field::AntiAliasing), "FXAA");
+    step(&mut s, Field::AntiAliasing, 1);
+    assert_eq!(display(&s, Field::AntiAliasing), "SMAA");
 }

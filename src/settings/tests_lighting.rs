@@ -25,11 +25,11 @@ fn low_drops_every_costly_effect() {
     assert_eq!(low.lighting.shadow_reach, ShadowReach::Near);
 }
 
-/// Medium uses FXAA, medium grass, and cheap effects; no occlusion or lamp shadows.
+/// Medium keeps the pixels crisp, uses medium grass, and cheap effects; no occlusion or lamp shadows.
 #[test]
 fn medium_keeps_the_cheap_effects() {
     let medium = preset(Quality::Medium);
-    assert_eq!(medium.anti_aliasing, AntiAliasing::Fxaa);
+    assert_eq!(medium.anti_aliasing, AntiAliasing::Off);
     assert_eq!(
         (medium.render_distance, medium.grass),
         (4, GrassDensity::Medium)

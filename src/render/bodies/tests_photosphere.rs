@@ -91,12 +91,16 @@ fn the_surface_turns_and_ages() {
 }
 
 /// The shader records light up to the level the old star was drawn at, which the bloom was tuned
-/// on, and keeps the hue past it.
+/// on, keeps the hue past it, then bleaches the middle of a clipped disc to white and leaves its
+/// rim the colour of the star.
 #[test]
 fn the_shader_saturates_at_the_old_star_level() {
     let shader = include_str!("photosphere.wesl");
     assert!(shader.contains("const SATURATED: f32 = 9.0;"));
     assert!(shader.contains("return light * min(1.0, SATURATED / max(top, 1.0e-9));"));
     let bodies = include_str!("../bodies.wesl");
-    assert!(bodies.contains("saturated(body.color.rgb * (body.color.w * light * view.exposure))"));
+    assert!(bodies.contains("let seen = body.color.rgb * (body.color.w * light * view.exposure);"));
+    assert!(bodies.contains("return bleached(saturated(seen), seen, light, facing);"));
+    assert!(shader.contains("const WHITE_CORE: f32 = 0.8;"));
+    assert!(shader.contains("return mix(kept, tone * (SATURATED * relief), over);"));
 }

@@ -60,6 +60,9 @@ const SKY_DAY: f32 = 0.3;
 const SKY_SPAN: f32 = 3.0;
 const SKY_LEAST: f32 = 0.0001;
 const LUMA: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
+const HEART: f32 = 5.0;
+const HALO: f32 = 0.3;
+const WHITEN: f32 = 0.85;
 
 fn halo(dir: vec3<f32>) -> f32 {
     return glow_halo(dir, stars.sun.xyz, stars.sun.w);
@@ -207,6 +210,8 @@ fn vertex(vertex_in: Vertex) -> StarVertex {
 fn fragment(in: StarVertex) -> @location(0) vec4<f32> {
     let q = vec2<f32>(in.spot.x, max(abs(in.spot.y) - in.half, 0.0));
     let core = clamp(1.0 - dot(q, q), 0.0, 1.0);
-    let shape = pow(core, in.color.a);
-    return vec4<f32>(in.color.rgb * shape, 0.0);
+    let wide = pow(core, in.color.a);
+    let heart = pow(core, in.color.a * HEART);
+    let tone = mix(in.color.rgb, vec3<f32>(dot(in.color.rgb, LUMA)), WHITEN * heart);
+    return vec4<f32>(tone * mix(heart, wide, HALO), 0.0);
 }

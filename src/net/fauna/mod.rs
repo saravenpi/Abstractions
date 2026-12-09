@@ -11,6 +11,10 @@ mod tests;
 mod tests_boss;
 #[cfg(test)]
 mod tests_handoff;
+#[cfg(test)]
+mod tests_ownership;
+#[cfg(test)]
+mod tests_send;
 
 use std::collections::{HashMap, HashSet};
 

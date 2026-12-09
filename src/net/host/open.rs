@@ -8,17 +8,16 @@ use std::time::Instant;
 
 use abstractions_net::ids::BodyId;
 use abstractions_net::io::{ServeConfig, ServerHandle, serve};
-use abstractions_net::lan::{Announcer, Beacon, lan_ip};
+use abstractions_net::lan::{Announcer, lan_ip};
 use abstractions_net::room::{Room, RoomConfig};
 use abstractions_net::store::World;
 use abstractions_net::trust::short_key;
-use abstractions_net::wire::{
-    GAME_PORT, MAX_PLAYERS_DEFAULT, MAX_PLAYERS_LIMIT, PROTOCOL, TreeFell,
-};
+use abstractions_net::wire::{GAME_PORT, MAX_PLAYERS_DEFAULT, MAX_PLAYERS_LIMIT, TreeFell};
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::Hosted;
+use super::beacon::beacon_of;
 use crate::computer::Atlas;
 use crate::craft::chest::ChestWorld;
 use crate::map::explored::Explored;
@@ -62,20 +61,6 @@ fn bind(config: &RoomConfig, world: &World, dir: &Path) -> io::Result<ServerHand
 fn host_cap(settings: Option<&Settings>) -> u16 {
     let asked = settings.map_or(MAX_PLAYERS_DEFAULT, |settings| settings.host_max_players);
     asked.clamp(1, MAX_PLAYERS_LIMIT)
-}
-
-/// Returns the beacon of a world served on `port` with the certificate `key`, with the host
-/// as its one player.
-fn beacon_of(config: RoomConfig, port: u16, key: [u8; 32]) -> Beacon {
-    Beacon {
-        protocol: PROTOCOL,
-        version: config.version,
-        name: config.name,
-        players: 1,
-        cap: config.cap,
-        port,
-        key,
-    }
 }
 
 /// What opening to LAN reads and changes.
@@ -138,16 +123,20 @@ impl Opening<'_, '_> {
         }
     }
 
+    /// Returns the atlas as TOML, or an empty text when there is no atlas or it does not encode.
+    fn atlas_text(&self) -> String {
+        self.atlas
+            .as_deref()
+            .and_then(|a| toml::to_string(a).ok())
+            .unwrap_or_default()
+    }
+
     /// Returns the server's world of the world being played: its name, seed, universe time,
     /// log, atlas, explored ground, placed chests, felled trees, terrain digs, dug regions and the
     /// things on the ground, with no player records. Nothing without a world.
     fn world(&self) -> Option<World> {
         let save = &self.active.as_deref()?.0.save;
-        let atlas = self
-            .atlas
-            .as_deref()
-            .and_then(|a| toml::to_string(a).ok())
-            .unwrap_or_default();
+        let atlas = self.atlas_text();
         let explored = self
             .explored
             .as_deref()

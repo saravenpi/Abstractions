@@ -2,6 +2,7 @@
 
 use abstractions_net::host::DATAGRAM_BUDGET;
 use abstractions_net::ids::BodyId;
+use abstractions_net::log::PlayerId;
 use abstractions_net::wire::{
     FAUNA_RELEASE, FaunaPose, Frame as WireFrame, Head, Kind, Record, encode_fauna,
     max_fauna_poses, push_within,
@@ -122,6 +123,62 @@ fn gather(
     net.peers = peers;
 }
 
+/// Keeps the sync state on `body` while another player shares it. Returns false, and clears the
+/// owned creatures, when the player is off `body` or nobody else is on it.
+fn sharing_body(net: &mut FaunaNet, remotes: &Remotes, anchor: &Anchor, body: BodyId) -> bool {
+    if anchor.frame != Frame::Surface(body) {
+        net.owned.clear();
+        return false;
+    }
+    if net.body != Some(body) {
+        net.owners.clear();
+        net.owned.clear();
+        net.next_send = 0.0;
+        net.body = Some(body);
+    }
+    if !peer_on_body(remotes, body) {
+        net.owned.clear();
+        return false;
+    }
+    true
+}
+
+/// Sorts the poses nearest `origin` first, then sends them in chunks that fit `max` bytes.
+fn send_chunks(
+    net: &mut FaunaNet,
+    link: &mut Link,
+    origin: DVec3,
+    max: usize,
+    (player, body, time): (PlayerId, BodyId, f64),
+) {
+    net.poses.sort_unstable_by(|a, b| {
+        let da = (a.pos - origin).length_squared();
+        let db = (b.pos - origin).length_squared();
+        da.total_cmp(&db)
+            .then((a.herd, a.slot).cmp(&(b.herd, b.slot)))
+    });
+    let head = Head {
+        player,
+        kind: Kind::Fauna,
+        frame: WireFrame::Surface(body),
+        time,
+        flags: 0,
+    };
+    let per_chunk = max_fauna_poses(max).max(1);
+    for chunk in net.poses.chunks(per_chunk) {
+        net.buf.clear();
+        encode_fauna(origin, chunk, &mut net.buf);
+        net.batch.clear();
+        let record = Record {
+            head,
+            body: &net.buf,
+        };
+        if push_within(&mut net.batch, &record, max) {
+            link.send_records(&net.batch);
+        }
+    }
+}
+
 /// Sends up to date authoritative creature batches at 10 Hz while another player shares this planet.
 pub(super) fn send(mut q: SendQuery) {
     let (Some(you), Some(loc), Some(anchor)) =
@@ -129,18 +186,7 @@ pub(super) fn send(mut q: SendQuery) {
     else {
         return;
     };
-    if anchor.frame != Frame::Surface(loc.body) {
-        q.net.owned.clear();
-        return;
-    }
-    if q.net.body != Some(loc.body) {
-        q.net.owners.clear();
-        q.net.owned.clear();
-        q.net.next_send = 0.0;
-        q.net.body = Some(loc.body);
-    }
-    if !peer_on_body(&q.remotes, loc.body) {
-        q.net.owned.clear();
+    if !sharing_body(&mut q.net, &q.remotes, anchor, loc.body) {
         return;
     }
     let max = q.link.max_datagram().min(DATAGRAM_BUDGET);
@@ -157,31 +203,11 @@ pub(super) fn send(mut q: SendQuery) {
         .player
         .single()
         .map_or_else(|_| q.net.poses[0].pos, |t| anchor.to_frame(t.translation));
-    q.net.poses.sort_unstable_by(|a, b| {
-        let da = (a.pos - origin).length_squared();
-        let db = (b.pos - origin).length_squared();
-        da.total_cmp(&db)
-            .then((a.herd, a.slot).cmp(&(b.herd, b.slot)))
-    });
-    let per_chunk = max_fauna_poses(max).max(1);
-    let head = Head {
-        player: you,
-        kind: Kind::Fauna,
-        frame: WireFrame::Surface(loc.body),
-        time: q.clock.seconds,
-        flags: 0,
-    };
-    let net = &mut *q.net;
-    for chunk in net.poses.chunks(per_chunk) {
-        net.buf.clear();
-        encode_fauna(origin, chunk, &mut net.buf);
-        net.batch.clear();
-        let record = Record {
-            head,
-            body: &net.buf,
-        };
-        if push_within(&mut net.batch, &record, max) {
-            q.link.send_records(&net.batch);
-        }
-    }
+    send_chunks(
+        &mut q.net,
+        &mut q.link,
+        origin,
+        max,
+        (you, loc.body, q.clock.seconds),
+    );
 }

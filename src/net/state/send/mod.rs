@@ -12,9 +12,8 @@ use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::Remote;
-use super::bodies::{Bodies, star_of};
+use super::bodies::Bodies;
 use super::frame::Place;
-use super::rate::REST_SPEED;
 use crate::avatar::strike::Strike;
 use crate::avatar::{Avatar, AvatarPose};
 use crate::companion::{Companion, Display, Float};
@@ -25,7 +24,7 @@ use crate::player::{Motion, Player};
 use crate::render::Heat;
 use crate::ship::{Fleet, Hatch, Helm, Ship, ShipTelemetry, WarpState};
 use crate::sim::PlayerId;
-use crate::space::{Anchor, Clock, Location, Placed, Travel};
+use crate::space::{Anchor, Clock, Location, Placed};
 use crate::universe::{StarId, Universe};
 
 /// The batch being written, kept from frame to frame so that sending allocates nothing once
@@ -57,6 +56,18 @@ struct Stamp {
 }
 
 impl Outbox {
+    /// Offers `sent` as the record of ship `owner`, when there is an owner.
+    fn offer_owned<B: Body>(
+        &mut self,
+        stamp: &Stamp,
+        owner: Option<PlayerId>,
+        sent: Option<Sent<B>>,
+    ) {
+        if let Some(player) = owner {
+            self.offer(&Stamp { player, ..*stamp }, sent);
+        }
+    }
+
     /// Adds the record of `sent` to the batch when it holds one and its rate says it is due.
     fn offer<B: Body>(&mut self, stamp: &Stamp, sent: Option<Sent<B>>) {
         let Some(sent) = sent else {
@@ -146,25 +157,16 @@ pub struct Locals<'w, 's> {
 /// Filter of the companion of this machine: not a puppet of another player's.
 type OwnBot = (With<Companion>, Without<Remote>);
 
-/// Returns where this machine stands, or nothing before its world exists.
-fn here(scene: &Scene, ship: Option<&Ship>, last: Option<StarId>) -> Option<Here> {
-    let (anchor, location) = (*scene.anchor.as_deref()?, scene.location.as_deref()?);
-    let seated = location.travel == Travel::InShip;
-    let resting = ship.is_none_or(|ship| ship.landed || ship.vel.length() < REST_SPEED);
-    Some(Here {
-        anchor,
-        place: Place::from(anchor.frame),
-        time: scene.clock.seconds,
-        seated,
-        landed: ship.is_some_and(|ship| ship.landed),
-        still: !seated || resting,
-        last: star_of(Place::from(anchor.frame))
-            .or(last)
-            .or(Some(location.body.star)),
-    })
-}
-
 impl Scene<'_> {
+    /// Returns the player whose ship this machine sends: the active ship while the fleet is
+    /// online, else this player's own.
+    fn ship_owner(&self, player: PlayerId) -> Option<PlayerId> {
+        match self.fleet.as_deref().is_some_and(|f| f.online) {
+            true => self.fleet.as_deref().and_then(|f| f.active),
+            false => Some(player),
+        }
+    }
+
     /// Returns what the pilot of the ship of this machine holds: the stick, pitch up then roll
     /// left, and the boost.
     fn pilot(&self) -> Pilot {
@@ -216,7 +218,7 @@ pub fn send(
     locals: Locals,
 ) {
     let ship = locals.ship.single().ok();
-    let found = here(&scene, ship.map(|(ship, _)| ship), out.star);
+    let found = kinds::here(&scene, ship.map(|(ship, _)| ship), out.star);
     let (Some(player), Some(here), Some(universe)) = (link.you, found, scene.universe.as_deref())
     else {
         return;
@@ -237,20 +239,8 @@ pub fn send(
     out.offer(&stamp, walker);
     out.offer(&stamp, scene.vitals(&here, walker));
     let flown = scene.flown(&here);
-    let online = scene.fleet.as_deref().is_some_and(|f| f.online);
-    let ship_id = match online {
-        true => scene.fleet.as_deref().and_then(|f| f.active),
-        false => Some(player),
-    };
-    if let Some((ship_id, hull)) = ship_id
-        .zip(ship.and_then(|(ship, placed)| kinds::ship(&here, ship, placed, flown, &mut bodies)))
-    {
-        let ship_stamp = Stamp {
-            player: ship_id,
-            ..stamp
-        };
-        out.offer(&ship_stamp, Some(hull));
-    }
+    let hull = ship.and_then(|(ship, placed)| kinds::ship(&here, ship, placed, flown, &mut bodies));
+    out.offer_owned(&stamp, scene.ship_owner(player), hull);
     let bot = locals.bot(&here, out.trail, &mut bodies);
     out.trail = bot.map(|sent| (sent.frame, sent.body.position, here.time));
     out.offer(&stamp, bot);

@@ -75,6 +75,8 @@ mod scale_planet_tests;
 #[cfg(test)]
 mod scale_tests;
 #[cfg(test)]
+mod spectrum_order_tests;
+#[cfg(test)]
 mod spectrum_tests;
 #[cfg(test)]
 mod spin_tests;

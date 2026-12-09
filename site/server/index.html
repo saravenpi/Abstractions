@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host a server, Abstractions</title>
+<meta name="description" content="Host your own Abstractions server on Linux, a Raspberry Pi or Docker with one command, and let your friends join your universe.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://abstractions.facile.studio/server/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Abstractions">
+<meta property="og:title" content="Host an Abstractions server">
+<meta property="og:description" content="One command on Linux or a Raspberry Pi, or one Docker line. Your friends join your universe.">
+<meta property="og:url" content="https://abstractions.facile.studio/server/">
+<meta property="og:image" content="https://abstractions.facile.studio/og.png?v=7">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://abstractions.facile.studio/og.png?v=7">
+<meta name="twitter:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'%3E%3Crect width='100' height='100'/%3E%3Crect x='29' y='29' width='42' height='42' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="alternate icon" type="image/png" sizes="96x96" href="/favicon.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
+<link rel="preload" href="/fonts/undefined-medium.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css?v=11">
+<script src="/copy.js?v=2" defer></script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<a class="skip" href="#one-command">Skip to the install command</a>
+<header class="top wrap">
+  <a class="brand" href="/"><span class="mark"></span>Abstractions</a>
+  <a href="https://github.com/saravenpi/Abstractions"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M320-240 80-480l240-240 57 57-184 184 183 183-56 56Zm320 0-57-57 184-184-183-183 56-56 240 240-240 240Z"/></svg> Source</a>
+</header>
+<main class="guide">
+  <section class="guide-hero wrap" aria-labelledby="title">
+    <p class="label">Guide, multiplayer</p>
+    <h1 id="title">Host a server</h1>
+    <div class="intro">
+      <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM120-480v-360h720v360H120Zm80-280v200h560v-200H200ZM120-80v-360h720v360H120Zm80-280v200h560v-200H200Zm0-400v200-200Zm0 400v200-200Z"/></svg>
+      <div class="lead">
+        <p>A server lets your friends join your universe. It keeps the world for everyone: the seed, the clock, what you all found, and where each player left their ship.</p>
+        <p>It is small. Each player uses about 10 KB/s, and a Raspberry Pi is enough.</p>
+        <p><a class="inline" href="/#download">Or just play on space.facile.studio, already in the game's server list.</a> It takes up to 64 players.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part wrap" id="lan" aria-labelledby="lan-title">
+    <h2 class="label" id="lan-title"><span>01</span> Play on your network</h2>
+    <div class="body">
+      <p>No server needed. In the game, pause and choose Open to LAN.</p>
+      <p>Friends on the same Wi-Fi see your world under Multiplayer, On your network. There is nothing to set up.</p>
+      <p>If they do not see it, allow UDP ports 24650 and 24651 in your computer's firewall.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="one-command" aria-labelledby="one-title">
+    <h2 class="label" id="one-title"><span>02</span> One command</h2>
+    <div class="body">
+      <p>For Linux on x86_64 or arm64, Raspberry Pi included (with a 64-bit system). There is no macOS or Windows build of the server: use <a class="inline" href="#docker">Docker</a> there.</p>
+      <p>Install it:</p>
+      <div class="cmd"><pre><code>curl -fsSL https://abstractions.facile.studio/server.sh | sh</code></pre></div>
+      <p>Start it:</p>
+      <div class="cmd"><pre><code>abstractions-server</code></pre></div>
+      <p>The first start creates a <code>data</code> folder where you run it, with a new world and a random seed. Then it prints something like this:</p>
+      <pre class="sample" aria-label="Sample output"><code>Abstractions server v0.10.1
+World     My universe (seed 482190773615204871)   ./data/world.toml
+Listening UDP 24650 on all addresses (0.0.0.0)
+Join at   192.168.1.20:24650
+Key       7F3A-91C2-0B5E   players see this the first time they join
+Internet  forward UDP port 24650 to this machine, or point a domain at it</code></pre>
+      <p>Stop it with Ctrl-C. It saves the world first.</p>
+      <p>The script puts the server in <code>~/.local/bin</code>, or in <code>/usr/local/bin</code> when run as root. It checks the download against its SHA-256 checksum. <a class="inline" href="/server.sh">Read the script</a>.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="docker" aria-labelledby="docker-title">
+    <h2 class="label" id="docker-title"><span>03</span> With Docker</h2>
+    <div class="body">
+      <p>The image runs on x86_64 and arm64. The world lives in the <code>abstractions</code> volume.</p>
+      <div class="cmd"><pre><code>docker run -d --name abstractions -p 24650:24650/udp -v abstractions:/data --restart unless-stopped ghcr.io/saravenpi/abstractions-server</code></pre></div>
+      <p>See the banner and the key:</p>
+      <div class="cmd"><pre><code>docker logs abstractions</code></pre></div>
+      <p>Or with Docker Compose, in a file named <code>docker-compose.yml</code>:</p>
+      <div class="cmd"><pre><code>services:
+  abstractions:
+    image: ghcr.io/saravenpi/abstractions-server
+    ports:
+      - "24650:24650/udp"
+    volumes:
+      - abstractions:/data
+    restart: unless-stopped
+    environment:
+      ABSTRACTIONS_NAME: "My universe"
+      ABSTRACTIONS_PASSWORD: "change-me"
+
+volumes:
+  abstractions:</code></pre></div>
+      <p>Remove the two <code>environment</code> lines you do not need, then start it:</p>
+      <div class="cmd"><pre><code>docker compose up -d</code></pre></div>
+    </div>
+  </section>
+
+  <section class="part wrap" id="service" aria-labelledby="service-title">
+    <h2 class="label" id="service-title"><span>04</span> Keep it running</h2>
+    <div class="body">
+      <p>On a machine with systemd, the script can install the server as a service. It starts with the machine and restarts if it crashes.</p>
+      <div class="cmd"><pre><code>curl -fsSL https://abstractions.facile.studio/server.sh | sudo sh -s -- --service</code></pre></div>
+      <p>This puts the server in <code>/usr/local/bin</code>, creates a system user named <code>abstractions</code>, and keeps the world in <code>/var/lib/abstractions</code>. The service can write to that folder only.</p>
+      <p>Check it:</p>
+      <div class="cmd"><pre><code>systemctl status abstractions-server</code></pre></div>
+      <p>Follow the logs:</p>
+      <div class="cmd"><pre><code>journalctl -u abstractions-server -f</code></pre></div>
+      <p>Stop it, or start it again:</p>
+      <div class="cmd"><pre><code>sudo systemctl stop abstractions-server
+sudo systemctl start abstractions-server</code></pre></div>
+      <p>To change a <a class="inline" href="#settings">setting</a>, open the override file, add the lines below, save, then restart:</p>
+      <div class="cmd"><pre><code>sudo systemctl edit abstractions-server</code></pre></div>
+      <div class="cmd"><pre><code>[Service]
+Environment="ABSTRACTIONS_NAME=My universe"
+Environment="ABSTRACTIONS_PASSWORD=change-me"</code></pre></div>
+      <div class="cmd"><pre><code>sudo systemctl restart abstractions-server</code></pre></div>
+      <p>To remove the server and the service, add <code>--uninstall</code> instead. The world folder stays.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="internet" aria-labelledby="internet-title">
+    <h2 class="label" id="internet-title"><span>05</span> Let friends in from the internet</h2>
+    <div class="body">
+      <p>First, on your router, forward UDP port 24650 to the machine that runs the server. Router pages call this port forwarding or virtual server. Pick UDP, not TCP.</p>
+      <p>Then open the firewall on that machine. On Ubuntu, Debian and Raspberry Pi OS:</p>
+      <div class="cmd"><pre><code>sudo ufw allow 24650/udp</code></pre></div>
+      <p>On Fedora:</p>
+      <div class="cmd"><pre><code>sudo firewall-cmd --add-port=24650/udp --permanent &amp;&amp; sudo firewall-cmd --reload</code></pre></div>
+      <p>Last, give friends your public IP address. Or point a domain at it: add an A record with your public IP.</p>
+      <div class="warn" role="note">
+        <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="m40-120 440-760 440 760H40Zm138-80h604L480-720 178-200Zm302-40q17 0 28.5-11.5T520-280q0-17-11.5-28.5T480-320q-17 0-28.5 11.5T440-280q0 17 11.5 28.5T480-240Zm-40-120h80v-200h-80v200Zm40-100Z"/></svg>
+        <p><span class="warn-title">Using Cloudflare?</span> Set the record to DNS only (grey cloud). Cloudflare's proxy only carries web traffic, so friends cannot reach the server through it.</p>
+      </div>
+      <p>The game talks over UDP. Some school or office networks block it, and nobody on those networks can reach any server.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="settings" aria-labelledby="settings-title">
+    <h2 class="label" id="settings-title"><span>06</span> Settings</h2>
+    <div class="body">
+      <p>Use a flag or an environment variable. You never need any of them.</p>
+      <table class="settings">
+        <thead>
+          <tr><th scope="col">Flag</th><th scope="col">Environment variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td data-label="Flag"><code>--name</code></td><td data-label="Variable"><code>ABSTRACTIONS_NAME</code></td><td data-label="Default">Set on first start</td><td data-label="Does">The name in the server list.</td></tr>
+          <tr><td data-label="Flag"><code>--password</code></td><td data-label="Variable"><code>ABSTRACTIONS_PASSWORD</code></td><td data-label="Default">None</td><td data-label="Does">Players type it to join. The server never prints it.</td></tr>
+          <tr><td data-label="Flag"><code>--port</code></td><td data-label="Variable"><code>ABSTRACTIONS_PORT</code></td><td data-label="Default"><code>24650</code></td><td data-label="Does">The UDP port it listens on.</td></tr>
+          <tr><td data-label="Flag"><code>--max-players</code></td><td data-label="Variable"><code>ABSTRACTIONS_MAX_PLAYERS</code></td><td data-label="Default"><code>16</code></td><td data-label="Does">How many players can be in at once, up to 1000.</td></tr>
+          <tr><td data-label="Flag"><code>--data</code></td><td data-label="Variable"><code>ABSTRACTIONS_DATA</code></td><td data-label="Default"><code>./data</code>, <code>/data</code> in Docker</td><td data-label="Does">The folder for the world and the key.</td></tr>
+          <tr><td data-label="Flag"><code>--import &lt;file&gt;</code></td><td data-label="Variable">None</td><td data-label="Default">None</td><td data-label="Does">Starts from a single-player world.</td></tr>
+        </tbody>
+      </table>
+      <p>For example:</p>
+      <div class="cmd"><pre><code>abstractions-server --name "Kodya friends" --max-players 8</code></pre></div>
+    </div>
+  </section>
+
+  <section class="part wrap" id="import" aria-labelledby="import-title">
+    <h2 class="label" id="import-title"><span>07</span> Bring your single-player world</h2>
+    <div class="body">
+      <p>Each world is one <code>.toml</code> file. Copy it to the server machine, then:</p>
+      <div class="cmd"><pre><code>abstractions-server --import &lt;path to the world file&gt;</code></pre></div>
+      <p>The game keeps its world files here:</p>
+      <ul class="paths">
+        <li><span>Linux</span><code>~/.local/share/abstractions/worlds/</code></li>
+        <li><span>Windows</span><code>%APPDATA%\abstractions\worlds\</code></li>
+        <li><span>macOS</span><code>~/Library/Application Support/abstractions/worlds/</code></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part wrap" id="key" aria-labelledby="key-title">
+    <h2 class="label" id="key-title"><span>08</span> The server key</h2>
+    <div class="body">
+      <p>The first time you join a server, the game remembers its key, like SSH does. The banner shows a short form, like <code>7F3A-91C2-0B5E</code>.</p>
+      <p>If the key changes later, the game refuses to connect and tells you why. This stops anyone from posing as your server.</p>
+      <p>The key is in <code>data/cert.der</code> and <code>data/key.der</code>. Back up the data folder: a lost key looks like a new server to every player. Never share <code>key.der</code>.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="updates" aria-labelledby="updates-title">
+    <h2 class="label" id="updates-title"><span>09</span> Backups and updates</h2>
+    <div class="body">
+      <p>The world is <code>data/world.toml</code>. The server saves it every 30 seconds and when it stops. It keeps the last 3 copies beside it, <code>world.toml.1</code> to <code>world.toml.3</code>.</p>
+      <p>To back up, copy the whole data folder. It holds the world and the key.</p>
+      <p>A server and its players must run the same version. Version 0.11 changes the multiplayer protocol, so a 0.10 game cannot join a 0.11 server. When 0.11 is out, update the game and the server together.</p>
+      <p>To update, run the install command again, then restart the server. With <code>--service</code>, the script restarts it for you.</p>
+      <p>With Docker:</p>
+      <div class="cmd"><pre><code>docker pull ghcr.io/saravenpi/abstractions-server
+docker rm -f abstractions</code></pre></div>
+      <p>Then run the same <code>docker run</code> line as before. With Compose:</p>
+      <div class="cmd"><pre><code>docker compose pull &amp;&amp; docker compose up -d</code></pre></div>
+      <p>Players need the same game version as the server. An outdated server shows as "Needs vX" in their list.</p>
+    </div>
+  </section>
+
+  <section class="part wrap" id="check" aria-labelledby="check-title">
+    <h2 class="label" id="check-title"><span>10</span> Check it</h2>
+    <div class="body">
+      <p>From another machine, outside your network if you can:</p>
+      <div class="cmd"><pre><code>abstractions-server ping your.domain</code></pre></div>
+      <p>It exits with 0 when the server answers. Use your public IP if you have no domain.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/"><span class="mark"></span>Abstractions, a game by saravenpi</a>
+  <a href="https://github.com/saravenpi/Abstractions"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M320-240 80-480l240-240 57 57-184 184 183 183-56 56Zm320 0-57-57 184-184-183-183 56-56 240 240-240 240Z"/></svg> Source <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M120-120v-720h360v80H200v560h560v-280h80v360H120Zm268-212-56-56 372-372H560v-80h280v280h-80v-144L388-332Z"/></svg></a>
+  <a href="/server.sh">Install script</a>
+  <a href="/licenses/">Licences</a>
+</footer>
+</body>
+</html>

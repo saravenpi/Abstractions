@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap, Abstractions</title>
+<meta name="description" content="What each version of Abstractions adds and in what order: released, in progress and planned.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://abstractions.facile.studio/roadmap/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Abstractions">
+<meta property="og:title" content="The Abstractions roadmap">
+<meta property="og:description" content="What each version adds and in what order. Released, in progress and planned.">
+<meta property="og:url" content="https://abstractions.facile.studio/roadmap/">
+<meta property="og:image" content="https://abstractions.facile.studio/og.png?v=7">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://abstractions.facile.studio/og.png?v=7">
+<meta name="twitter:image:alt" content="The title Abstractions over a robot seen from behind on a dune, facing a low sun, with its companion floating beside it.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' shape-rendering='crispEdges'%3E%3Crect width='100' height='100'/%3E%3Crect x='29' y='29' width='42' height='42' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="alternate icon" type="image/png" sizes="96x96" href="/favicon.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=1">
+<link rel="preload" href="/fonts/undefined-medium.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/roadmap/ROADMAP.md" as="fetch" crossorigin>
+<link rel="stylesheet" href="/style.css?v=11">
+<link rel="stylesheet" href="/roadmap.css?v=3">
+<script src="/roadmap.js?v=3" defer></script>
+<script src="/reveal.js?v=1" defer></script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<a class="skip" href="#versions">Skip to the versions</a>
+<header class="top wrap">
+  <a class="brand" href="/"><span class="mark"></span>Abstractions</a>
+  <a href="/roadmap/" aria-current="page"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M200-120v-487q-35-13-57.5-43.5T120-720q0-50 35-85t85-35q50 0 85 35t35 85q0 39-22.5 69.5T280-607v407h160v-640h320v487q35 13 57.5 43.5T840-240q0 50-35 85t-85 35q-50 0-85-35t-35-85q0-39 22.5-70t57.5-43v-407H520v640H200Zm40-560q17 0 28.5-11.5T280-720q0-17-11.5-28.5T240-760q-17 0-28.5 11.5T200-720q0 17 11.5 28.5T240-680Zm480 480q17 0 28.5-11.5T760-240q0-17-11.5-28.5T720-280q-17 0-28.5 11.5T680-240q0 17 11.5 28.5T720-200ZM240-720Zm480 480Z"/></svg> Roadmap</a>
+  <a href="/server/"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M300-720q-25 0-42.5 17.5T240-660q0 25 17.5 42.5T300-600q25 0 42.5-17.5T360-660q0-25-17.5-42.5T300-720Zm0 400q-25 0-42.5 17.5T240-260q0 25 17.5 42.5T300-200q25 0 42.5-17.5T360-260q0-25-17.5-42.5T300-320ZM120-480v-360h720v360H120Zm80-280v200h560v-200H200ZM120-80v-360h720v360H120Zm80-280v200h560v-200H200Zm0-400v200-200Zm0 400v200-200Z"/></svg> Host a server</a>
+  <a href="https://github.com/saravenpi/Abstractions"><svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M320-240 80-480l240-240 57 57-184 184 183 183-56 56Zm320 0-57-57 184-184-183-183 56-56 240 240-240 240Z"/></svg> Source</a>
+</header>
+<main>
+  <section class="guide-hero wrap" aria-labelledby="title">
+    <p class="label">Released, in progress and planned</p>
+    <h1 id="title">Roadmap</h1>
+    <div class="intro">
+      <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 -960 960 960" aria-hidden="true" focusable="false"><path d="M200-120v-487q-35-13-57.5-43.5T120-720q0-50 35-85t85-35q50 0 85 35t35 85q0 39-22.5 69.5T280-607v407h160v-640h320v487q35 13 57.5 43.5T840-240q0 50-35 85t-85 35q-50 0-85-35t-35-85q0-39 22.5-70t57.5-43v-407H520v640H200Zm40-560q17 0 28.5-11.5T280-720q0-17-11.5-28.5T240-760q-17 0-28.5 11.5T200-720q0 17 11.5 28.5T240-680Zm480 480q17 0 28.5-11.5T760-240q0-17-11.5-28.5T720-280q-17 0-28.5 11.5T680-240q0 17 11.5 28.5T720-200ZM240-720Zm480 480Z"/></svg>
+      <div class="lead">
+        <p>What each version of Abstractions adds, and in what order. Planned versions can still change in order and scope.</p>
+        <p id="arrives">Version 0.11 is in progress and arrives today.</p>
+        <div id="setting"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part wrap reveal" id="rules" aria-labelledby="rules-title" hidden>
+    <h2 class="label" id="rules-title">Rules in every version</h2>
+    <div class="body md" id="rules-body"></div>
+  </section>
+
+  <section class="road wrap" id="versions" aria-labelledby="versions-title">
+    <div class="road-head">
+      <h2 class="label" id="versions-title">Versions</h2>
+      <p class="label" id="summary" aria-live="polite"></p>
+    </div>
+    <div class="filter" role="group" aria-label="Show versions by status" hidden>
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" data-filter="released" aria-pressed="false">Released</button>
+      <button type="button" data-filter="progress" aria-pressed="false">In progress</button>
+      <button type="button" data-filter="planned" aria-pressed="false">Planned</button>
+    </div>
+    <noscript><p class="road-note">The roadmap needs JavaScript on this page. <a class="inline" href="https://github.com/saravenpi/Abstractions/blob/main/ROADMAP.md">Read ROADMAP.md on GitHub</a>.</p></noscript>
+    <p class="road-note" id="road-note"></p>
+    <ol class="timeline" id="timeline"></ol>
+    <p class="label road-source" id="road-source"></p>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="/"><span class="mark"></span>Abstractions, a game by saravenpi</a>
+  <a href="https://github.com/saravenpi/Abstractions/blob/main/ROADMAP.md">ROADMAP.md</a>
+  <a href="/server/">Host a server</a>
+  <a href="/licenses/">Licences</a>
+</footer>
+</body>
+</html>

@@ -22,3 +22,14 @@ pub const PEAK_SPARE: f32 = 100.0;
 /// grained by its cells, marked by its spots and turning: about 8 pixels of the game view. Under it the
 /// disc is a few pixels of saturated light and keeps one material that does not change. Radians.
 pub const STAR_DETAIL: f32 = 0.02;
+
+/// Radius of the glow of a star's light past the rim of its disc, in radii of the disc. The glow is
+/// drawn out to this distance and no further, where it has fallen to a few millionths of the disc.
+/// Unit: star radii.
+pub const CORONA_REACH: f32 = 12.0;
+
+/// Share of the luminance of the disc centre that the glow gives at the rim of the disc. The glow
+/// falls as the inverse square of the distance from the centre, so the light the star puts out per
+/// area sets its brightness, and the disc sets the luminance. A tuning value, not a measurement.
+/// Unit: a share, from 0 to 1.
+pub const CORONA_SHARE: f32 = 1.0e-4;

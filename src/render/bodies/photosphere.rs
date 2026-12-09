@@ -20,6 +20,11 @@ use crate::render::sun::disc_luminance;
 use crate::render::vantage::Scene;
 use crate::universe::{Convection, SPOT_LIFE, SUPERGRANULE, StarSpec, centre, chroma, hash, limb};
 
+mod corona;
+mod corona_material;
+#[cfg(test)]
+mod tests_corona;
+
 /// Lives of a cell after which the time the shader reads wraps around: the pattern of the granules
 /// of the Sun jumps once in about three weeks. Unit: lives.
 const WRAP: f64 = 4096.0;
@@ -109,4 +114,5 @@ pub(super) fn plugin(app: &mut App) {
     if app.world().contains_resource::<Assets<Shader>>() {
         bevy::shader::load_shader_library!(app, "photosphere.wesl");
     }
+    corona::plugin(app);
 }

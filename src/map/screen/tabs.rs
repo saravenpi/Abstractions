@@ -11,12 +11,18 @@ use super::frame::TabsBar;
 use super::levels::{self, LEVELS, TITLES};
 use super::offers::Act;
 use crate::map::nav::{Nav, Place};
-use crate::ui::{CONTROL, Icon, Role, Selected, Skin, Tone, button, frame, label, spacer, theme};
+use crate::ui::{
+    CONTROL, Icon, Role, Selected, Skin, Tone, button, frame, icon, label, spacer, theme,
+};
 use crate::universe::Universe;
 
 /// Marks the tab of the level at this index, from the surface out.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TabButton(pub usize);
+
+/// The picture of each tab, from the surface out: the planet, the system as the offers name
+/// it, the stars and the galaxies as the rows of the board computer draw them.
+pub const ICONS: [Icon; LEVELS] = [Icon::Planet, Icon::Orbit, Icon::Star, Icon::Galaxy];
 
 /// What a tab says while its level has no place: no world was opened under the level shown.
 pub const NO_WORLD: &str = "open a world first";
@@ -38,6 +44,7 @@ fn tab(index: usize, words: String, open: bool) -> impl Bundle {
         height: px(CONTROL),
         flex_shrink: 0.0,
         align_items: AlignItems::Center,
+        column_gap: px(theme::S2),
         padding: UiRect::horizontal(px(theme::S3)),
         border_radius: BorderRadius::all(px(theme::RADIUS_PILL)),
         ..default()
@@ -48,17 +55,20 @@ fn tab(index: usize, words: String, open: bool) -> impl Bundle {
         frame(),
         Selected(open),
         node,
-        children![name],
+        children![icon(ICONS[index], Tone::Plain), name],
     )
 }
 
-/// The words of a level that has no place, dimmed: it is not a button.
-fn missing(words: String) -> impl Bundle {
+/// The words of a level that has no place, dimmed with its picture: it is not a button.
+fn missing(index: usize, words: String) -> impl Bundle {
     let node = Node {
+        align_items: AlignItems::Center,
+        column_gap: px(theme::S2),
         padding: UiRect::horizontal(px(theme::S3)),
         ..default()
     };
-    (node, children![label(words, Role::Small, theme::TEXT_OFF)])
+    let name = label(words, Role::Small, theme::TEXT_OFF);
+    (node, children![icon(ICONS[index], theme::TEXT_OFF), name])
 }
 
 /// What the bar showed last: the place of each tab and the level that is open.
@@ -87,7 +97,7 @@ pub(super) fn write(
             let said = words(index, place, &universe);
             match place {
                 Some(_) => bar.spawn(tab(index, said, index == now.1)),
-                None => bar.spawn(missing(said)),
+                None => bar.spawn(missing(index, said)),
             };
         }
         bar.spawn(spacer());
@@ -95,3 +105,7 @@ pub(super) fn write(
         bar.spawn((Act::Back, back)).remove::<TabIndex>();
     });
 }
+
+#[cfg(test)]
+#[path = "tabs_tests.rs"]
+mod tests;

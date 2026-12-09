@@ -109,3 +109,19 @@ fn zooming_and_panning_the_flat_map_keep_the_place_under_the_pointer() {
     let north = slid(lens, Vec2::new(0.0, SIZE * 40.0));
     assert!((north.centre.y - (0.5 - 1.0 / f64::from(lens.zoom))).abs() < 1e-6);
 }
+
+/// The wheel zooms out no farther than the whole planet and in no closer than the ground: at
+/// the whole planet a notch out changes nothing but the pan, and the level is not an input.
+#[test]
+fn the_wheel_stops_at_the_whole_planet() {
+    let lens = Sight {
+        zoom: WHOLE,
+        centre: DVec2::new(0.2, 0.0),
+        ..Sight::default()
+    };
+    let out = scaled(lens, Vec2::splat(10.0), 1.0 / 1.5);
+    assert_eq!(out.zoom, WHOLE);
+    assert_eq!(out.centre.y, 0.0);
+    let close = scaled(lens, Vec2::splat(10.0), 1.0e9);
+    assert_eq!(close.zoom, crate::map::level::CLOSEST);
+}

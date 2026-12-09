@@ -54,7 +54,7 @@ pub const REFERENCE: Vec2 = Vec2::new(1280.0, 720.0);
 
 /// Height under the map of its line, with the space over it: the line that says what is under
 /// the pointer and the scale.
-pub const STATUS: f32 = Role::Small.line() + theme::S2;
+pub const STATUS: f32 = theme::ROW_HEIGHT + theme::S2;
 
 /// Height the box of the words over the flat map of a planet takes at its bottom edge, with
 /// the space under it: its two lines, the space between them and its padding.

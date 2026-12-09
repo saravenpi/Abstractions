@@ -7,10 +7,11 @@ use bevy::prelude::*;
 
 use super::desk::Scope;
 use super::frame::Field;
+use super::reset::reset_button;
 use crate::map::level::Level;
 use crate::map::ruler::scale;
 use crate::map::{caption, coords};
-use crate::ui::{Role, Unshaded, spacer, theme};
+use crate::ui::{Unshaded, spacer, theme};
 
 /// Marks the box of the words of the map: what is under the pointer, the scale and the keys.
 #[derive(Component)]
@@ -69,12 +70,15 @@ pub fn info_node(planet: bool) -> Node {
 pub fn info() -> impl Bundle {
     let line = Node {
         width: percent(100),
-        height: px(Role::Small.line()),
+        height: px(theme::ROW_HEIGHT),
         column_gap: px(theme::S3),
         overflow: Overflow::clip(),
         ..default()
     };
-    let status = (line, children![caption(), coords(), spacer(), scale()]);
+    let status = (
+        line,
+        children![caption(), coords(), spacer(), reset_button(), scale()],
+    );
     (
         Info,
         Unshaded,

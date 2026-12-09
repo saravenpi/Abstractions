@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - On the system map, a click on an asteroid belt or a comet selects it. The detail panel shows its name, its kind and its orbit, the diagram glides onto it, and the belt or comet lights up under the pointer.
+- The map has a Reset view button in its info line, beside the scale. It shows the whole chart or the whole planet again, zoom and pan both. It is dimmed while the view is already whole.
+- Each tab of the map's bar shows a picture beside its name: the planet, the system, the stars and the galaxies.
 
 ### Fixed
 

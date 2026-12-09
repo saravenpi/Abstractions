@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Comets look like real ones: a dark, mottled nucleus with jets from its sunlit side, a coma that grows as it nears the star, an ion tail that points exactly away from the star and grows with activity, and a curved dust tail.
+
 ## [0.20.1] - 2026-12-07
 
 ### Changed

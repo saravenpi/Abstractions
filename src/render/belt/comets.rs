@@ -1,5 +1,5 @@
-//! The comets of the system: a dark nucleus at its true size, and once it wakes, a coma around it
-//! and its two tails, glowing as bright as the light it scatters.
+//! The comets of the system: a dark nucleus at its true size, and once it wakes, a coma around it,
+//! jets from its sunlit side and its two tails, glowing as bright as the light it scatters.
 
 use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};
 use bevy::ecs::system::SystemParam;
@@ -7,20 +7,14 @@ use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 
 use super::Field;
-use super::glow::{CometMaterial, CometUniform};
-use super::tails::{Knot, dust, ions, tube};
-use super::tune::{
-    COMA, COMA_CAP, COMA_MIN_ANGLE, NUCLEUS_ALBEDO, TAIL_CAP, TAIL_EVERY, TAIL_GLOW, TAIL_SIDES,
-};
+use super::glow::CometMaterial;
+use super::look::look;
+use super::nucleus;
+use super::tails::{Knot, tube};
+use super::tune::{COMA, COMA_MIN_ANGLE, NUCLEUS_ALBEDO, TAIL_EVERY, TAIL_SIDES};
 use crate::render::vantage::Scene;
 use crate::screens::Screen;
-use crate::universe::{AU, Comet};
-
-/// Linear colour of the ion tail: the blue glow of CO+ ions near 427 nm.
-const ION_BLUE: Vec3 = Vec3::new(0.25, 0.45, 1.0);
-
-/// Warm tint applied to sunlight scattered by comet dust grains.
-const DUST_TINT: Vec3 = Vec3::new(1.0, 0.94, 0.82);
+use crate::universe::Comet;
 
 /// What part of a comet an entity draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,6 +27,8 @@ pub enum Part {
     Ions,
     /// The curved dust tail.
     Dust,
+    /// The jets, narrow streams of gas and dust from the sunlit side of the nucleus.
+    Jets,
 }
 
 /// One part of comet number `index` of the field.
@@ -47,11 +43,11 @@ pub struct CometPart {
 /// The asset stores the comets are built in.
 #[derive(SystemParam)]
 pub(super) struct Stores<'w> {
-    /// The meshes: the balls and the tails.
+    /// The meshes: the balls, the tails and the jets.
     meshes: ResMut<'w, Assets<Mesh>>,
     /// The opaque materials of comet nuclei.
     nuclei: ResMut<'w, Assets<StandardMaterial>>,
-    /// The additive glow materials of comas and tails.
+    /// The additive glow materials of comas, tails and jets.
     glows: ResMut<'w, Assets<CometMaterial>>,
 }
 
@@ -92,8 +88,21 @@ pub(super) fn coma_reach(activity: f64) -> f64 {
     COMA * activity.clamp(0.0, 4.0).sqrt()
 }
 
-/// Replaces the comets when the camera enters another system: for each, a nucleus, a coma and
-/// two tails, each glow with its own material and each tail with its own mesh.
+/// Returns the handles every comet shares: the nucleus mesh and material, and the coma ball.
+fn shared(stores: &mut Stores) -> (Handle<Mesh>, Handle<Mesh>, Handle<StandardMaterial>) {
+    let core = stores.meshes.add(nucleus::mesh());
+    let coma = stores.meshes.add(Sphere::new(1.0).mesh().uv(24, 12));
+    let body = stores.nuclei.add(StandardMaterial {
+        base_color: Color::linear_rgb(NUCLEUS_ALBEDO, NUCLEUS_ALBEDO, NUCLEUS_ALBEDO),
+        perceptual_roughness: 0.9,
+        reflectance: 0.35,
+        ..default()
+    });
+    (core, coma, body)
+}
+
+/// Replaces the comets when the camera enters another system: for each, a nucleus, a coma, the
+/// jets and two tails, each glow with its own material and each tube with its own mesh.
 pub(super) fn spawn(
     mut commands: Commands,
     field: Res<Field>,
@@ -103,52 +112,28 @@ pub(super) fn spawn(
     for entity in &old {
         commands.entity(entity).despawn();
     }
-    let Stores {
-        meshes,
-        nuclei,
-        glows,
-    } = &mut stores;
-    let core_ball = meshes.add(super::rocks::shape::nucleus());
-    let coma_ball = meshes.add(Sphere::new(1.0).mesh().uv(24, 12));
-    let nucleus = nuclei.add(StandardMaterial {
-        base_color: Color::linear_rgb(NUCLEUS_ALBEDO, NUCLEUS_ALBEDO, NUCLEUS_ALBEDO),
-        perceptual_roughness: 0.9,
-        reflectance: 0.35,
-        ..default()
-    });
+    let (core, coma, body) = shared(&mut stores);
     for index in 0..field.comets.len() {
         let owner = |part| CometPart { index, part };
         spawn_part(
             &mut commands,
             owner(Part::Nucleus),
-            core_ball.clone(),
-            nucleus.clone(),
+            core.clone(),
+            body.clone(),
         );
-        for part in [Part::Coma, Part::Ions, Part::Dust] {
+        for part in [Part::Coma, Part::Ions, Part::Dust, Part::Jets] {
             let mesh = match part {
-                Part::Coma => coma_ball.clone(),
-                _ => meshes.add(tube(&BLANK, TAIL_SIDES)),
+                Part::Coma => coma.clone(),
+                _ => stores.meshes.add(tube(&[BLANK.to_vec()], TAIL_SIDES)),
             };
-            let mat = glows.add(CometMaterial::default());
+            let mat = stores.glows.add(CometMaterial::default());
             spawn_part(&mut commands, owner(part), mesh, mat);
         }
     }
 }
 
-/// Returns how bright the light a comet scatters is at `time`, on the scale of [`TAIL_GLOW`]:
-/// its activity times the starlight at its distance, both 1 at 1 AU of light.
-fn brightness(comet: &Comet, time: f64) -> f32 {
-    let activity = comet.activity(time);
-    if activity <= 0.0 {
-        return 0.0;
-    }
-    let r = comet.orbit.position(time).length();
-    let light = (AU * comet.luminosity.sqrt() / r).powi(2);
-    TAIL_GLOW * ((activity * light) as f32).powf(0.35).min(2.5)
-}
-
-/// Rebuilds the tail curves and the glow of every coma and tail once every [`TAIL_EVERY`]
-/// seconds of universe time, and at once for comets just spawned.
+/// Rebuilds the tubes and the glow of every coma, tail and jet once every [`TAIL_EVERY`] seconds
+/// of universe time, and at once for comets just spawned.
 pub(super) fn shape(
     scene: Scene,
     field: Res<Field>,
@@ -171,31 +156,19 @@ pub(super) fn shape(
         let Some(comet) = field.comets.get(owner.index) else {
             continue;
         };
-        let level = brightness(comet, now);
-        let (knots, uniform) = match owner.part {
-            Part::Nucleus => continue,
-            Part::Coma => (None, CometUniform::coma(star, level.min(COMA_CAP))),
-            Part::Ions => (
-                Some(ions(comet, now)),
-                CometUniform::tail(ION_BLUE, level.min(TAIL_CAP)),
-            ),
-            Part::Dust => (
-                Some(dust(comet, now)),
-                CometUniform::tail(star * DUST_TINT, 0.65 * level.min(TAIL_CAP)),
-            ),
-        };
-        if let (Some(knots), Some(mut drawn)) = (knots, stores.meshes.get_mut(&mesh.0)) {
-            *drawn = tube(&knots, TAIL_SIDES);
+        let (tracks, uniform) = look(owner.part, comet, now, star);
+        if let (Some(tracks), Some(drawn)) = (tracks, stores.meshes.get_mut(&mesh.0)) {
+            *drawn = tube(&tracks, TAIL_SIDES);
         }
-        if let Some(mut glow) = stores.glows.get_mut(&material.0) {
+        if let Some(glow) = stores.glows.get_mut(&material.0) {
             glow.glow = uniform;
         }
     }
 }
 
 /// Returns the pose of the part `part` of `comet` for the camera of `scene`, and whether it
-/// shows: the nucleus at its true size, the coma at the size its gas reaches, the tails from the
-/// nucleus in system axes; the coma and the tails only while the comet is awake.
+/// shows: the nucleus at its true size, the coma at the size its gas reaches, the tails and jets
+/// from the nucleus in system axes; the coma, the tails and the jets only while the comet is awake.
 fn pose(part: Part, comet: &Comet, scene: &Scene) -> (Transform, bool) {
     let (observer, now) = (&scene.vantage.observer, scene.clock.seconds);
     let at = comet.orbit.position(now);
@@ -210,7 +183,9 @@ fn pose(part: Part, comet: &Comet, scene: &Scene) -> (Transform, bool) {
             let reach = (coma_reach(active) as f32).max(floor);
             (pose.with_scale(Vec3::splat(reach)), awake)
         }
-        Part::Ions | Part::Dust => (pose.with_rotation(observer.to_render.as_quat()), awake),
+        Part::Ions | Part::Dust | Part::Jets => {
+            (pose.with_rotation(observer.to_render.as_quat()), awake)
+        }
     }
 }
 

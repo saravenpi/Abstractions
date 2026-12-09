@@ -61,3 +61,28 @@ pub const TAIL_CAP: f32 = 0.55;
 
 /// Albedo of a comet nucleus: as dark as charcoal, about 0.04 (Halley, Giotto 1986).
 pub const NUCLEUS_ALBEDO: f32 = 0.04;
+
+/// Share of the nucleus albedo each patch may differ by, either way: 0.45 makes the darkest
+/// patches 0.55 and the brightest 1.45 times the mean, as bare ice shows against dust.
+pub const NUCLEUS_PATCH: f32 = 0.45;
+
+/// Seed of the albedo patches of a nucleus, the same mottling for every comet.
+pub const NUCLEUS_SEED: u64 = 0x5EED_C03E;
+
+/// Jets per comet: the streams of gas and dust that the sunlit side of the nucleus throws out.
+pub const JETS: u32 = 3;
+
+/// Angle in radians between a jet and the direction of the star: about 50 degrees.
+pub const JET_TILT: f64 = 0.9;
+
+/// Length of a jet as a share of the coma radius at its activity: a fifth of the coma.
+pub const JET_REACH: f64 = 0.2;
+
+/// Width of a jet at its tip, as a share of its length.
+pub const JET_WIDTH: f64 = 0.08;
+
+/// Distance from the nucleus centre where a jet starts, in nucleus radii: just above the surface.
+pub const JET_START: f64 = 1.2;
+
+/// Glow scale of a jet, relative to the brightness of a tail.
+pub const JET_GLOW: f32 = 0.5;

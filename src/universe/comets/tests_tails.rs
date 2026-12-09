@@ -56,9 +56,8 @@ fn comets_wake_near_their_star() {
     }
 }
 
-/// The ion tail points within 25 degrees of straight out from the star, leaning back from the
-/// motion. The dust tail starts outward and falls behind the nucleus around the star, on the
-/// plane of the orbit.
+/// The ion tail points exactly away from the star. The dust tail starts outward and falls behind
+/// the nucleus around the star, on the plane of the orbit.
 #[test]
 fn tails_point_where_physics_says() {
     for comet in comets() {
@@ -66,9 +65,7 @@ fn tails_point_where_physics_says() {
         let (at, speed) = comet.orbit.state(time);
         let out = at.normalize();
         let ion = comet.ion_tail(time);
-        assert!(ion.dot(out) > 25f64.to_radians().cos(), "{comet:?}");
-        let across = (speed - speed.dot(out) * out).normalize();
-        assert!(ion.dot(across) < 0.0, "{comet:?}");
+        assert!((ion - out).length() < 1e-12, "{comet:?}");
         let young = comet.dust(time, 0.05 * DUST_AGE, DUST_BETA);
         assert!(young.dot(out) > 0.0, "{comet:?}");
         let old = comet.dust(time, DUST_AGE, DUST_BETA);
@@ -79,5 +76,22 @@ fn tails_point_where_physics_says() {
             "in plane: {comet:?}"
         );
         assert_eq!(comet.dust(time, 0.0, DUST_BETA), DVec3::ZERO);
+    }
+}
+
+/// An ion tail grows as its comet nears the star, and has no length while the comet sleeps.
+#[test]
+fn ion_tail_grows_near_the_star_and_sleeps() {
+    for comet in comets() {
+        let peak = perihelion(&comet);
+        let far = peak + 0.5 * comet.orbit.period();
+        assert!(
+            comet.ion_length(peak) >= comet.ion_length(peak + 3.0e6),
+            "{comet:?}"
+        );
+        assert!(comet.ion_length(peak) > 0.0, "{comet:?}");
+        if comet.activity(far) == 0.0 {
+            assert_eq!(comet.ion_length(far), 0.0, "{comet:?}");
+        }
     }
 }

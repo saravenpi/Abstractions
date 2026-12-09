@@ -96,27 +96,16 @@ fn chest_relay_applies_events() {
     push(&script, ClientEvent::Message(ServerMsg::Chests(vec![prop])));
     push(&script, ClientEvent::Message(ServerMsg::Chest(slot_ev)));
     run(&mut app, 2);
-    let found = &app
-        .world()
-        .resource::<ChestWorld>()
-        .chests
-        .find(7)
-        .unwrap()
-        .slots;
-    assert_eq!(found[2], Some(item));
+    let world = app.world().resource::<ChestWorld>();
+    assert_eq!(world.chests.find(7).unwrap().slots[2], Some(item));
     let broken = ChestEvent::Broken {
         id: 7,
         by: PlayerId(1),
     };
     push(&script, ClientEvent::Message(ServerMsg::Chest(broken)));
     run(&mut app, 2);
-    assert!(
-        app.world()
-            .resource::<ChestWorld>()
-            .chests
-            .find(7)
-            .is_none()
-    );
+    let world = app.world().resource::<ChestWorld>();
+    assert!(world.chests.find(7).is_none());
 }
 
 /// A break the server credits to this player keeps the prop aside to be spilled here; a break by

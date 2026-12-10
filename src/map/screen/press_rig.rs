@@ -8,11 +8,29 @@ use bevy::ui::RelativeCursorPosition;
 
 use super::desk::Scope;
 use super::diagram::pointer::{aim, press};
-use super::diagram::spots::pixel;
+use super::diagram::spots::{pixel, under};
 use super::frame::{Area, Field};
 
-/// The pixel of bare map, away from every body: the top left corner of the map.
-const BARE: Vec2 = Vec2::splat(1.0);
+/// Pixels of the grid the rig searches for bare map, on each side of the map.
+const GRID: u32 = 16;
+
+/// Returns a pixel of the map that no body, belt or comet lies under, found on a grid by the
+/// same hit test the pointer uses, so a click there selects nothing.
+fn bare(scope: &Scope) -> Vec2 {
+    let mut probe = Scope {
+        over: true,
+        dragged: false,
+        ..scope.clone()
+    };
+    let cells = (0..GRID).flat_map(|x| (0..GRID).map(move |y| Vec2::new(x as f32, y as f32)));
+    let mut pixels = cells.map(|cell| (cell + 0.5) * scope.side / GRID as f32);
+    pixels
+        .find(|&at| {
+            probe.at = at;
+            under(&probe) == (None, None)
+        })
+        .expect("the map has a bare pixel")
+}
 
 /// Moves the pointer to `at` on the map, as the panel and the map read it: over both, at the
 /// share of the map that `at` is, which the pointer system turns back into `at`.
@@ -38,7 +56,10 @@ fn point(world: &mut World, at: Vec2) {
 pub(crate) fn click_at(app: &mut App, row: Option<usize>, by: f32) {
     let from = {
         let scope = app.world().resource::<Scope>();
-        row.map_or(BARE, |row| pixel(scope.lens, scope.side, scope.spots[row]))
+        row.map_or_else(
+            || bare(scope),
+            |row| pixel(scope.lens, scope.side, scope.spots[row]),
+        )
     };
     let world = app.world_mut();
     let steps: [fn(&mut ButtonInput<MouseButton>); 3] = [

@@ -79,7 +79,7 @@ fn tube_holds_every_track() {
 fn tubes_wind_outward_and_coma_scales_with_activity() {
     let u = Universe::new(2);
     let comet = u.comets(u.home().star)[0];
-    let mesh = tube(&[dust(&comet, 3.0e7)], TAIL_SIDES);
+    let mesh = tube(&[dust(&comet, perihelion(&comet))], TAIL_SIDES);
     let VertexAttributeValues::Float32x3(pos) = mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap()
     else {
         panic!("positions missing");

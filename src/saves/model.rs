@@ -1,7 +1,5 @@
 //! The on-disk record of one world.
 
-use std::sync::Arc;
-
 use abstractions_net::chest::Chests;
 use abstractions_net::ground::Pile;
 use abstractions_net::leaves::Run;

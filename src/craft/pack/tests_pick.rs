@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::pick::{piece, quarry, stone_of};
+use super::pick::{quarry, stone_of};
 use super::tune::HANDFUL;
 use crate::craft::matter::{Mineral, Stuff};
 use crate::world::rocks::{Plant, Rock, RockId, Taken};

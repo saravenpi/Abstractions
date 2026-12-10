@@ -3,7 +3,6 @@
 //! keeps the focus, and a drag past the slop pans and focuses nothing. They replace the test
 //! in which one click on a planet opened its surface map.
 
-use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::*;
 use bevy::ui_widgets::Activate;
 
@@ -12,9 +11,9 @@ use crate::computer::tests_rig::{game, run, tap};
 use crate::computer::{Board, Lens, SIZE, SLOP, Target, host, is_moon};
 use crate::map::level::Level;
 use crate::map::screen::desk::{Desk, Pick, Scope};
-use crate::map::screen::diagram::pointer::press;
 use crate::map::screen::entries::Entry;
 use crate::map::screen::list::EntryButton;
+use crate::map::screen::press_rig::click_at;
 use crate::universe::Universe;
 
 /// Frames that cover a whole glide, with room to spare.
@@ -36,29 +35,6 @@ fn row_of(app: &App, target: Target) -> usize {
     let lines = &app.world().resource::<Board>().lines;
     let row = lines.iter().position(|line| line.target == target);
     row.expect("the chart lists the target")
-}
-
-/// Puts the pointer still on the map over the row `row`, or over bare map, presses the left
-/// button, moves the pointer `by` pixels with it held and lets it go, running the pointer of
-/// the diagram at each step.
-fn click_at(app: &mut App, row: Option<usize>, by: f32) {
-    let from = Vec2::splat(100.0);
-    let world = app.world_mut();
-    world.resource_mut::<Scope>().over = true;
-    world.resource_mut::<Desk>().hover = row;
-    let steps: [fn(&mut ButtonInput<MouseButton>); 3] = [
-        |buttons: &mut ButtonInput<MouseButton>| buttons.press(MouseButton::Left),
-        |buttons: &mut ButtonInput<MouseButton>| buttons.clear(),
-        |buttons: &mut ButtonInput<MouseButton>| buttons.release(MouseButton::Left),
-    ];
-    for (step, act) in steps.into_iter().enumerate() {
-        act(&mut world.resource_mut::<ButtonInput<MouseButton>>());
-        let at = from + Vec2::X * by * step.min(1) as f32;
-        world.resource_mut::<Scope>().at = at;
-        world.run_system_once(press).expect("the pointer runs");
-    }
-    world.resource_mut::<ButtonInput<MouseButton>>().clear();
-    world.resource_mut::<Desk>().hover = None;
 }
 
 /// Returns the target of the selected row and the goal of the diagram.

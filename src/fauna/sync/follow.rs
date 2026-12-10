@@ -105,7 +105,7 @@ fn snap_follower(
 /// that walked far from its frame has it laid again under it, as an owned animal does. While the
 /// owner stands, the follower keeps the owner's heading and only shuffles onto its place, so a small
 /// error never turns the whole body around.
-pub(super) fn follow(
+pub(in crate::fauna) fn follow(
     (solid, chunks, heights): (&Solid, Option<&Chunks>, &crate::fauna::ground::Heights),
     (beast, placed): (&mut Beast, &mut Placed),
     (species, parts): (&Species, &mut Parts),

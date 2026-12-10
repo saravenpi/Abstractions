@@ -60,6 +60,20 @@ fn markable(species: &Species) -> bool {
 /// robot at `robot`: one per herd of a markable species, at the middle of its animals, the nearest
 /// [`MARKS`] at least [`MARK_APART`] apart.
 pub fn marks(life: &Life, animals: &[Animal], (robot, radius): (DVec3, f64)) -> Vec<Sighting> {
+    let mut herds = sightings(life, animals, (robot, radius));
+    herds.sort_by(|a, b| {
+        let boss = |s: &Sighting| {
+            life.species
+                .get(usize::from(s.species.index))
+                .is_some_and(|sp| sp.boss)
+        };
+        boss(b).cmp(&boss(a)).then(a.metres.total_cmp(&b.metres))
+    });
+    spread(herds)
+}
+
+/// Returns one sighting per herd of a markable species in `animals`, at the middle of its drawn animals.
+fn sightings(life: &Life, animals: &[Animal], (robot, radius): (DVec3, f64)) -> Vec<Sighting> {
     let mut herds: Vec<Sighting> = Vec::new();
     for &(id, index, _) in animals {
         let Some(species) = life.species.get(usize::from(index)).filter(|s| markable(s)) else {
@@ -80,14 +94,11 @@ pub fn marks(life: &Life, animals: &[Animal], (robot, radius): (DVec3, f64)) -> 
             metres,
         });
     }
-    herds.sort_by(|a, b| {
-        let boss = |s: &Sighting| {
-            life.species
-                .get(usize::from(s.species.index))
-                .is_some_and(|sp| sp.boss)
-        };
-        boss(b).cmp(&boss(a)).then(a.metres.total_cmp(&b.metres))
-    });
+    herds
+}
+
+/// Keeps the first [`MARKS`] herds of `herds`, each at least [`MARK_APART`] from the ones kept before.
+fn spread(herds: Vec<Sighting>) -> Vec<Sighting> {
     let mut kept: Vec<Sighting> = Vec::with_capacity(MARKS);
     for s in herds {
         if kept.len() < MARKS && kept.iter().all(|k| k.at.distance(s.at) > MARK_APART) {

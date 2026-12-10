@@ -213,7 +213,7 @@ pub(super) fn flicker(time: Res<Time>, mut flames: Query<(&TorchFlame, &mut Poin
     let t = time.elapsed_secs();
     for (flame, mut light) in &mut flames {
         let p = t * 5.2 + flame.phase;
-        let wave = 0.09 * p.sin() + 0.05 * (p * 2.31).sin() + 0.03 * (p * 4.7).cos();
+        let wave = 0.09 * p.sin() + 0.05 * (p * 2.31).sin();
         light.intensity = TORCH_LUMENS * (1.0 + wave);
     }
 }

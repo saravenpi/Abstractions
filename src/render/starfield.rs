@@ -11,6 +11,8 @@ mod tune;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_calm;
+#[cfg(test)]
 mod tests_depth;
 #[cfg(test)]
 mod tests_gain;

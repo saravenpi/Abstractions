@@ -40,11 +40,7 @@ fn slide(
     (radius, lift): (f32, f32),
     player_entity: Option<Entity>,
 ) -> Vec2 {
-    let shape = Collider::sphere(radius);
-    let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
-    let keeps = |e: Entity| is_solid(surround, e, player_entity);
     let to_render = surround.anchor.rotation_to_render(beast.spot.rot);
-    let to_local = to_render.inverse();
     for _ in 0..2 {
         let delta = goal - cur;
         let Some(flat_dir) = delta.try_normalize() else {
@@ -54,22 +50,15 @@ fn slide(
         let Ok(way) = Dir3::new(to_render * Vec3::new(flat_dir.x, 0.0, flat_dir.y)) else {
             break;
         };
-        let cfg = ShapeCastConfig {
-            ignore_origin_penetration: true,
-            ..ShapeCastConfig::from_max_distance(delta.length())
-        };
-        let Some(hit) = surround.query.cast_shape_predicate(
-            &shape,
-            origin,
-            Quat::IDENTITY,
-            way,
-            &cfg,
-            &filter,
-            &keeps,
+        let Some(hit) = first_sweep(
+            surround,
+            radius,
+            (origin, way, delta.length()),
+            player_entity,
         ) else {
             return goal;
         };
-        let n_xz = (to_local * hit.normal1).xz();
+        let n_xz = (to_render.inverse() * hit.normal1).xz();
         if n_xz.length() < 0.25 {
             return goal;
         }
@@ -81,6 +70,26 @@ fn slide(
         strip_inward(&mut beast.motion.root.vel.at, n);
     }
     cur
+}
+
+/// Returns the first solid, not the ground and not the local player, that a sphere of `radius` meets
+/// sweeping from `origin` along `way` for `reach` metres.
+fn first_sweep(
+    surround: &Surround,
+    radius: f32,
+    (origin, way, reach): (Vec3, Dir3, f32),
+    player_entity: Option<Entity>,
+) -> Option<ShapeHitData> {
+    let shape = Collider::sphere(radius);
+    let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
+    let keeps = |e: Entity| is_solid(surround, e, player_entity);
+    let cfg = ShapeCastConfig {
+        ignore_origin_penetration: true,
+        ..ShapeCastConfig::from_max_distance(reach)
+    };
+    surround
+        .query
+        .cast_shape_predicate(&shape, origin, Quat::IDENTITY, way, &cfg, &filter, &keeps)
 }
 
 /// Pushes a creature horizontally out of any overlapping solid collider that is not the ground.

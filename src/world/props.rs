@@ -5,14 +5,14 @@ use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::prelude::*;
 
 use super::chunks::dither::Shadowless;
-use super::colormap;
-use super::ground::{Daylit, GroundMaterial, place_map, season_map};
+use super::ground::GroundMaterial;
 use super::propmesh::grown::{slender, spread};
 pub use super::propmesh::stone_trimesh_on as stone_collider_on;
 use super::propmesh::{BIG, Plant, is_stone, merge_parts_on};
 use super::scatter::{Placement, Rig, Scatter};
 use super::shapes::FlatMesh;
 
+mod assets;
 mod cover;
 mod flower;
 mod kelp;
@@ -55,33 +55,6 @@ pub struct PropAssets {
     pub place: Handle<Image>,
     /// Texture the material reads the season of the planet under the camera from.
     pub season: Handle<Image>,
-}
-
-impl PropAssets {
-    /// Builds the material around the color lookup texture and the texture of its light.
-    pub fn new(materials: &mut Assets<GroundMaterial>, images: &mut Assets<Image>) -> Self {
-        let base = StandardMaterial {
-            base_color: Color::WHITE,
-            base_color_texture: Some(images.add(colormap::image())),
-            perceptual_roughness: 0.95,
-            reflectance: 0.05,
-            ..default()
-        };
-        let place = images.add(place_map());
-        let season = images.add(season_map());
-        let extension = Daylit {
-            place: place.clone(),
-            turf: default(),
-            season: season.clone(),
-            ..default()
-        };
-        let material = materials.add(GroundMaterial { base, extension });
-        Self {
-            material,
-            place,
-            season,
-        }
-    }
 }
 
 /// The merged meshes a chunk shows on top of its terrain.

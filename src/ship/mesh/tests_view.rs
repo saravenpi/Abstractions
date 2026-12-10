@@ -47,12 +47,13 @@ fn the_dashboard_leaves_the_horizon_free() {
 /// The interior is the same on both sides, but for the throttle on the left console.
 #[test]
 fn the_cabin_is_the_same_on_both_sides() {
-    for part in [tub(), furniture(), plates(), accents(), frame()] {
+    let parts = [tub(), furniture(), plates(), accents(), frame()];
+    for (n, part) in parts.into_iter().enumerate() {
         let points = corners(part);
         for point in &points {
             let mirror = Vec3::new(-point.x, point.y, point.z);
             let twin = points.iter().any(|other| other.distance(mirror) < 1.0e-4);
-            assert!(twin, "{point} has no mirror image");
+            assert!(twin, "part {n}: {point} has no mirror image");
         }
     }
 }

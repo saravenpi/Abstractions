@@ -14,14 +14,20 @@ fn foot(station: [f32; 4], half: f32) -> Vec3 {
 }
 
 /// Adds the wall that closes the tub across the hull at `station`, from the roof line down to
-/// the floor, facing `out`.
+/// the floor, facing `out`. A lip beyond the shoulder of the roof gets one more triangle up to the
+/// shoulder, so no sliver is left between the wall and the skin of the hull.
 fn wall(solid: &mut Solid, station: [f32; 4], half: f32, out: Vec3) {
-    let ridge = rim(station, 2);
+    let ridge = rim(station, 4);
     let (left, right) = (lip(station, -half), lip(station, half));
     let (low_left, low_right) = (foot(station, -half), foot(station, half));
     solid.tri([ridge, right, low_right], out);
     solid.tri([ridge, low_right, low_left], out);
     solid.tri([ridge, low_left, left], out);
+    for (shoulder, lip) in [(rim(station, 3), right), (rim(station, 5), left)] {
+        if lip.x.abs() > shoulder.x.abs() {
+            solid.tri([ridge, shoulder, lip], out);
+        }
+    }
 }
 
 /// Returns the tub. Its rim is the lip of the mouth, so no gap shows between the two.

@@ -37,7 +37,7 @@ impl Mineral {
             toughness,
             hardness,
             conductivity,
-        ] = self.numbers();
+        ] = self.numbers().unwrap_or_else(|| self.more_numbers());
         Material {
             density,
             stiffness,
@@ -48,25 +48,25 @@ impl Mineral {
         }
     }
 
-    /// Returns the measured numbers of the mineral, in the order of [`Mineral::material`]. This
-    /// lists the first fourteen minerals, and [`Mineral::more_numbers`] the rest.
-    fn numbers(self) -> [f32; 6] {
+    /// Returns the measured numbers of the mineral, in the order of [`Mineral::material`], for the
+    /// first fourteen minerals, and nothing for the rest, which [`Mineral::more_numbers`] lists.
+    fn numbers(self) -> Option<[f32; 6]> {
         match self {
-            Mineral::Basalt => [3000.0, 60.0, 25.0, 2.0, 6.0, 1.7],
-            Mineral::Obsidian => [2400.0, 70.0, 60.0, 0.75, 5.5, 1.2],
-            Mineral::Flint => [2600.0, 80.0, 100.0, 1.5, 7.0, 3.0],
-            Mineral::Ice => [917.0, 9.0, 1.5, 0.1, 1.5, 2.2],
-            Mineral::Quartz => [2650.0, 95.0, 130.0, 1.8, 7.0, 3.2],
-            Mineral::Jade => [2950.0, 110.0, 185.0, 4.2, 6.5, 2.8],
-            Mineral::Ironstone => [5260.0, 160.0, 160.0, 2.5, 6.0, 12.0],
-            Mineral::Malachite => [3900.0, 85.0, 70.0, 1.5, 4.0, 8.0],
-            Mineral::Brimstone => [2070.0, 28.0, 45.0, 0.8, 2.5, 0.4],
-            Mineral::Siderite => [7850.0, 200.0, 380.0, 6.5, 4.5, 45.0],
-            Mineral::Copper => [8960.0, 120.0, 210.0, 4.0, 3.0, 380.0],
-            Mineral::Pyrite => [5010.0, 145.0, 140.0, 1.9, 6.5, 19.0],
-            Mineral::Galena => [7500.0, 75.0, 60.0, 1.0, 2.5, 18.0],
-            Mineral::Cobaltite => [6330.0, 150.0, 130.0, 1.6, 5.5, 22.0],
-            _ => self.more_numbers(),
+            Mineral::Basalt => Some([3000.0, 60.0, 25.0, 2.0, 6.0, 1.7]),
+            Mineral::Obsidian => Some([2400.0, 70.0, 60.0, 0.75, 5.5, 1.2]),
+            Mineral::Flint => Some([2600.0, 80.0, 100.0, 1.5, 7.0, 3.0]),
+            Mineral::Ice => Some([917.0, 9.0, 1.5, 0.1, 1.5, 2.2]),
+            Mineral::Quartz => Some([2650.0, 95.0, 130.0, 1.8, 7.0, 3.2]),
+            Mineral::Jade => Some([2950.0, 110.0, 185.0, 4.2, 6.5, 2.8]),
+            Mineral::Ironstone => Some([5260.0, 160.0, 160.0, 2.5, 6.0, 12.0]),
+            Mineral::Malachite => Some([3900.0, 85.0, 70.0, 1.5, 4.0, 8.0]),
+            Mineral::Brimstone => Some([2070.0, 28.0, 45.0, 0.8, 2.5, 0.4]),
+            Mineral::Siderite => Some([7850.0, 200.0, 380.0, 6.5, 4.5, 45.0]),
+            Mineral::Copper => Some([8960.0, 120.0, 210.0, 4.0, 3.0, 380.0]),
+            Mineral::Pyrite => Some([5010.0, 145.0, 140.0, 1.9, 6.5, 19.0]),
+            Mineral::Galena => Some([7500.0, 75.0, 60.0, 1.0, 2.5, 18.0]),
+            Mineral::Cobaltite => Some([6330.0, 150.0, 130.0, 1.6, 5.5, 22.0]),
+            _ => None,
         }
     }
 
@@ -86,6 +86,7 @@ impl Mineral {
             Mineral::Clay => [2600.0, 40.0, 50.0, 0.8, 3.0, 2.5],
             Mineral::Kerogen => [1300.0, 8.0, 20.0, 0.5, 1.5, 0.3],
             Mineral::Troilite => [4610.0, 90.0, 100.0, 1.2, 3.75, 4.6],
+            _ => unreachable!("numbers lists the first fourteen minerals"),
         }
     }
 }

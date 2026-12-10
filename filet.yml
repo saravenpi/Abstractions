@@ -19,9 +19,4 @@ style:
   banGlobalMutable: true
   banTrailingSpace: true
 
-treesitter:
-  enabled: true
-
 disabled: []
-
-failOn: error

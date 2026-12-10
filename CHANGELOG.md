@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Comet dust tails grow with activity, as the ion tails do. A comet far from its star shows a shorter dust tail, and a sleeping comet shows none.
+- Each asteroid has one of four shades of its kind's colour, so the rocks of the belt differ in brightness as well as in shape.
 
 ## [0.21.0] - 2026-12-09
 

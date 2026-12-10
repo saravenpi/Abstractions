@@ -13,7 +13,7 @@ pub(super) mod shape;
 
 use super::Field;
 use super::form::{FORMS, Form};
-use super::material::{RockMaterial, look};
+use super::material::{RockMaterial, SHADES, look, shade};
 use super::tune::{
     COARSE_LEVEL, DOT_ANGLE, FAINTEST, LOD_ANGLE, MAGNITUDE_SIZE, MOST_ROCKS, ROCK_LEVEL,
 };
@@ -39,8 +39,8 @@ pub struct RockSlot(pub usize);
 /// The looks and shapes of the asteroids.
 #[derive(Resource, Debug, Clone)]
 pub struct RockLook {
-    /// Material of carbonaceous, stony and metallic rock.
-    materials: [Handle<RockMaterial>; 3],
+    /// Materials of carbonaceous, stony and metallic rock, each in every shade of [`SHADES`].
+    materials: [[Handle<RockMaterial>; SHADES.len()]; 3],
     /// Pool of seeded procedural craggy asteroid meshes, of the forms of [`FORMS`] in turn.
     meshes: [Handle<Mesh>; MESHES],
     /// The coarse mesh drawn for a rock too small on screen to show its shape.
@@ -81,12 +81,12 @@ pub(super) fn spawn(
         AsteroidKind::Stony,
         AsteroidKind::Metal,
     ]
-    .map(|kind| materials.add(look(kind)));
+    .map(|kind| SHADES.map(|brightness| materials.add(look(kind, brightness))));
     for rank in 0..MOST_ROCKS {
         commands.spawn((
             RockSlot(rank),
             Mesh3d(pool[rank % MESHES].clone()),
-            MeshMaterial3d(looks[0].clone()),
+            MeshMaterial3d(looks[0][0].clone()),
             Transform::default(),
             Visibility::Hidden,
             NoFrustumCulling,
@@ -207,7 +207,7 @@ pub(super) fn place(
         if mesh.0 != *shape {
             mesh.0 = shape.clone();
         }
-        let wanted = &look.materials[rock.kind as usize];
+        let wanted = &look.materials[rock.kind as usize][shade(rock.id.key)];
         if material.0 != *wanted {
             material.0 = wanted.clone();
         }

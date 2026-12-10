@@ -1,10 +1,18 @@
 //! Asteroid draw tests: the coarse mesh takes over at a distance that grows with the size of the
-//! rock, and the colour of each kind stays within its albedo.
+//! rock, the colour of each kind stays within its albedo, and each rock has one of the shades.
 
-use super::material::tint;
+use super::material::{SHADES, shade, tint};
 use super::rocks::is_far;
 use super::tune::LOD_ANGLE;
 use crate::universe::AsteroidKind;
+
+#[test]
+fn shades_are_in_range_and_vary() {
+    let picks: Vec<usize> = (0..256u64).map(|k| shade(k * 0x9E37_79B9)).collect();
+    assert!(picks.iter().all(|&s| s < SHADES.len()));
+    assert_eq!(shade(42), shade(42));
+    assert!((0..SHADES.len()).all(|s| picks.contains(&s)));
+}
 
 #[test]
 fn the_coarse_mesh_switch_grows_with_size() {

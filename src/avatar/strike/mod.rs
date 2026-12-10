@@ -116,6 +116,7 @@ use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 
 use super::AvatarSet;
+use crate::craft::wield::choose;
 use crate::screens::{in_control, playing};
 use crate::view::ViewSet;
 use show::Wielded;
@@ -137,7 +138,6 @@ fn unrigged(bodies: Query<(), (With<Held>, Without<ribbon::Trailing>)>) -> bool 
 /// tool placed after, the spears thrown and flown, then the hitstop.
 fn update(app: &mut App) {
     let (hands, spears) = (hands(), spears());
-    let choose = crate::craft::wield::choose;
     app.add_systems(
         Update,
         (

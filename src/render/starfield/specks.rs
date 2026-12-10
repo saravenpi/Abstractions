@@ -6,7 +6,9 @@ use bevy::math::DVec3;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-use super::tune::{CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_UNIT};
+use super::tune::{
+    CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_UNIT, SUN_SLOPE, SUN_TOP,
+};
 use crate::render::sky::linear;
 use crate::render::smoothstep;
 use crate::universe::{LY, StarSpec, system_reach};
@@ -33,7 +35,7 @@ pub struct Speck {
 /// galaxy centre, and the light that arrives from it: the base 10 logarithm of its light output
 /// over the squared distance.
 pub fn star_light(star: &StarSpec, from: DVec3) -> (f64, f32) {
-    let distance = ((star.pos - from).length() / LY).max(1e-3);
+    let distance = ((star.pos - from).length() / LY).max(1e-4);
     let flux = (star.luminosity / (distance * distance)).max(1e-9).log10() as f32;
     (distance, flux)
 }
@@ -67,6 +69,13 @@ pub fn shine(flux: f32) -> (f32, f32) {
     )
 }
 
+/// Returns how much more than the gain of [`shine`] a star of light `flux` gets: one up to
+/// [`SUN_TOP`], and past it the gain grows as the [`SUN_SLOPE`] power of the light, so the sun of
+/// the sky keeps its brightness out to the edge of its system. `starfield.wesl` has the same rule.
+pub fn excess(flux: f32) -> f32 {
+    10f32.powf(SUN_SLOPE * (flux - SUN_TOP).max(0.0))
+}
+
 /// Returns the speck of a star seen from `from`, both in metres from the galaxy centre.
 ///
 /// The light that arrives sets both the size and the strength, and the class gives the colour.
@@ -87,7 +96,7 @@ fn speck(star: &StarSpec, from: DVec3, flux: f32) -> Speck {
     Speck {
         dir: (star.pos - from).normalize_or(DVec3::Y).as_vec3(),
         size,
-        color: linear(star.color).truncate() * gain,
+        color: linear(star.color).truncate() * gain * excess(flux),
         soft: 0.6,
     }
 }

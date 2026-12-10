@@ -7,7 +7,7 @@ use bevy::prelude::*;
 
 use super::Starfield;
 use super::depth::{Sighted, lit};
-use super::specks::{Speck, shine, star_speck};
+use super::specks::{Speck, excess, shine, star_speck};
 use crate::render::vantage::Vantage;
 use crate::universe::{GalaxyId, LY, StarSpec, Universe};
 
@@ -19,8 +19,9 @@ impl Sighted {
     pub fn drifted(&self, drift: Vec3) -> Speck {
         let far = self.speck.dir * self.range - drift;
         let now = far.length().max(1.0e-4);
-        let (size, shown) = shine(self.flux - 2.0 * (now / self.range).log10());
-        let gain = shown / shine(self.flux).1;
+        let flux = self.flux - 2.0 * (now / self.range).log10();
+        let (size, shown) = shine(flux);
+        let gain = shown * excess(flux) / (shine(self.flux).1 * excess(self.flux));
         Speck {
             dir: far / now,
             size,

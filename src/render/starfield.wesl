@@ -77,6 +77,8 @@ const HALO_MOST: f32 = 8.0;
 const STAR_UNIT: f32 = 2.0;
 const GAIN_FLOOR: f32 = 0.5;
 const GAIN_CEIL: f32 = 3.5;
+const SUN_TOP: f32 = 2.0;
+const SUN_SLOPE: f32 = 0.06;
 const WING: f32 = 0.12;
 
 fn halo(dir: vec3<f32>) -> f32 {
@@ -98,6 +100,10 @@ fn shine(flux: f32) -> vec2<f32> {
     let lin = pow(10.0, flux);
     let spread = clamp(1.0 + HALO_GAIN * sqrt(lin), 1.0, HALO_MOST);
     return vec2<f32>(CORE_RADIUS * spread, clamp(STAR_UNIT * lin, GAIN_FLOOR, GAIN_CEIL));
+}
+
+fn excess(flux: f32) -> f32 {
+    return pow(10.0, SUN_SLOPE * max(flux - SUN_TOP, 0.0));
 }
 
 fn tint(factor: f32) -> vec3<f32> {
@@ -183,7 +189,7 @@ fn star(vertex: UncompressedVertex, world_from_local: mat4x4<f32>, corner: vec2<
     let was = shine(vertex.uv_b.y);
     let flux = vertex.uv_b.y - 2.0 * log(now / range) / LOG10;
     let lit = shine(flux);
-    let sized = vec2<f32>(lit.x, lit.y / was.y);
+    let sized = vec2<f32>(lit.x, lit.y / was.y * excess(flux) / excess(vertex.uv_b.y));
 
     let seen = see(normalize((world_from_local * vec4<f32>(far / now, 0.0)).xyz));
     let flick = twinkle(seen.dir, hash31(floor(built * 4096.0)));

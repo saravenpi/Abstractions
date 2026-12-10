@@ -17,9 +17,8 @@ fn opaque_count(buf: &[u8]) -> usize {
         .count()
 }
 
-/// Every item class produces a non-empty shaded 3D isometric image and unique cache handle.
-#[test]
-fn every_item_kind_renders_distinct_3d_thumbnail() {
+/// The minerals, the tools made of them, and the guns.
+fn tools() -> Vec<ItemPreview> {
     let mut items = Vec::new();
     for m in Mineral::ALL {
         items.push(ItemPreview::Mineral(m));
@@ -35,6 +34,12 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
         items.push(ItemPreview::Tool(look, Some(Mineral::Flint)));
     }
     items.extend(KINDS.map(|kind| ItemPreview::Gun(kind, Mineral::Cobaltite)));
+    items
+}
+
+/// The wood, the charges, the bullets, the placeable things and the devices.
+fn goods() -> Vec<ItemPreview> {
+    let mut items = Vec::new();
     for w in [
         WoodKind::Log,
         WoodKind::Plank,
@@ -59,6 +64,12 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
         ]
         .map(ItemPreview::Device),
     );
+    items
+}
+
+/// The tissue classes and the armour, plain and shielded.
+fn people() -> Vec<ItemPreview> {
+    let mut items = Vec::new();
     for cl in Class::ALL {
         items.push(ItemPreview::Tissue(cl));
     }
@@ -74,6 +85,15 @@ fn every_item_kind_renders_distinct_3d_thumbnail() {
             shielded: true,
         });
     }
+    items
+}
+
+/// Every item class produces a non-empty shaded 3D isometric image and unique cache handle.
+#[test]
+fn every_item_kind_renders_distinct_3d_thumbnail() {
+    let mut items = tools();
+    items.extend(goods());
+    items.extend(people());
 
     let rendered: Vec<Vec<u8>> = items.iter().map(|i| render_preview(i, 32, 0, 0)).collect();
     for (item, buf) in items.iter().zip(&rendered) {

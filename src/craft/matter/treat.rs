@@ -42,7 +42,7 @@ impl Treatment {
     /// Sun-drying: stiffness ×2.5 and toughness ×0.8 (the plan's slice), strength ×1.7, as antler goes
     /// from 108 to 188 MPa when dry (https://en.wikipedia.org/wiki/Antler). Fire-hardening: slightly
     /// harder, strength −30 %, work of fracture −36 % so K_IC = √(E·G) ×0.8
-    /// (https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:27194289%20AND%20SRC:MED&resultType=core&format=json).
+    /// (https://europepmc.org/article/MED/27194289).
     pub fn apply(self, m: Material) -> Material {
         match self {
             Treatment::SunDry => Material {

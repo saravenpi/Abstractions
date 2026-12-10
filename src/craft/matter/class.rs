@@ -100,8 +100,8 @@ impl Class {
     /// Bone is bovine femur (E 17.7 GPa, 99 MPa, K_IC 6.35), antler wet (7.5 GPa, 108 MPa, K_IC up
     /// to 10.3), keratin wet horn (0.85 GPa, 40 MPa, K_IC 2.56), cuticle insect cuticle (3.05 GPa,
     /// K_IC 4.12) and glass soda-lime glass (K_IC 0.7 to 0.8): https://en.wikipedia.org/wiki/Antler,
-    /// https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:20086133%20AND%20SRC:MED&resultType=core&format=json,
-    /// https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:22496286%20AND%20SRC:MED&resultType=core&format=json,
+    /// https://europepmc.org/article/MED/20086133,
+    /// https://europepmc.org/article/MED/22496286,
     /// https://en.wikipedia.org/wiki/Fracture_toughness. Hide (K_IC = √(E·J) with a tearing energy J
     /// near 20 kJ/m²), wood, resin, cuticle strength and every density and conductivity are our
     /// estimates. Hardness is the home hardness of the kind in [`crate::life::tissue::HOME`], except

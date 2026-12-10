@@ -90,6 +90,8 @@ mod tests_survey;
 #[cfg(test)]
 mod tests_sync;
 #[cfg(test)]
+mod tests_sync_fold;
+#[cfg(test)]
 mod tests_tails;
 #[cfg(test)]
 mod tests_temper;

@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-10
+
+### Changed
+
+- Comet ion tails grow with the square root of activity: near the star they are shorter than before, far away they are longer.
+- The torch of a chest flickers more gently.
+
+### Fixed
+
+- Stars no longer flicker or flash when the camera moves. They are placed without the small shift that the smoothing of High and Ultra adds to every frame, and the twinkle of the air is slower and weaker, most of all near the horizon.
+- Belt rocks fade out as they grow too faint to see, where they vanished at once, and a rock too small to see is no longer drawn at its true size.
+
 ## [0.21.1] - 2026-12-10
 
 ### Changed

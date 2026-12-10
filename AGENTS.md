@@ -84,7 +84,7 @@ cargo test --workspace --features dev
 filet check .
 ```
 
-- `filet check .` must show nothing beyond the four `gen.config.inert` warnings on `filet.yml`.
+- `filet check .` must show nothing: every finding is an error.
 - On macOS, `world::scatter::tests_frozen::flat_output_is_frozen` fails because of float rounding. CI runs on Linux, where it passes. Skip it locally with `-- --skip flat_output_is_frozen`. Skip no other test.
 - Run `cargo fmt` before `filet`: formatting can push a function past its line limit.
 
@@ -146,4 +146,4 @@ Direction of 2026-11-20, changed on 2026-12-02: black and white frosted glass, p
 
 ## Releases
 
-A release goes from `staging`, the integration branch of the release: the lead merges the branches into it, runs the full gate, a dry run of `.github/workflows/release.yml` on a throwaway branch, then merges it to `main` and pushes the tag `vX.Y.Z`. The tag builds every platform and the server image.
+A release goes from `main`: the lead merges the branches into a release branch, runs the full gate, a dry run of `.github/workflows/release.yml` on a throwaway branch, then merges it to `main` and pushes the tag `vX.Y.Z`. The tag builds every platform and the server image.

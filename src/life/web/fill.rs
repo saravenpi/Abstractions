@@ -1,6 +1,6 @@
 //! Filling the species of a drawn web: roles, plans, masses, tissues, life histories and bodies.
 
-use super::super::body::{self, Body, Locomotion};
+use super::super::body::{Body, Locomotion};
 use super::super::chem::Setting;
 use super::super::{
     Activity, Guild, Habitat, History, Plan, Role, Rung, Solvent, Species, SpeciesId, Tolerance,
@@ -9,6 +9,10 @@ use super::super::{guild, history, tissue};
 use super::mass::mass;
 use super::niche::Web;
 use crate::universe::hash::{Rng, child};
+
+mod build;
+
+use build::built;
 
 /// Growth architecture index of kelp, the one producer that lives in the liquid.
 const KELP: u8 = 6;
@@ -76,10 +80,7 @@ fn reform(ids: (u64, u64), form: (Plan, u8), role: Role, mass: f32, setting: &Se
     if let (Some(glow), Some(last)) = (glow, tissues.last_mut()) {
         last.glow = glow.strength;
     }
-    let body = match role.guild {
-        Guild::Producer => empty(),
-        _ => body::build(ids, form, &role, &history, &setting.world),
-    };
+    let body = built(ids, form, &role, &history, setting);
     history.speed = legged(&history, &body, setting.world.gravity);
     Species {
         id: SpeciesId {
@@ -109,26 +110,6 @@ fn legged(history: &History, body: &Body, gravity: f32) -> f32 {
     match body.locomotion {
         Locomotion::Walk => history.speed.min(history::gait(body.height, gravity)),
         _ => history.speed,
-    }
-}
-
-/// Returns the empty body every producer has.
-fn empty() -> Body {
-    Body {
-        parts: Vec::new(),
-        legs: Vec::new(),
-        spine: None,
-        neck: None,
-        tail: None,
-        tentacles: Vec::new(),
-        wings: None,
-        locomotion: Locomotion::Walk,
-        length: 0.0,
-        height: 0.0,
-        features: Vec::new(),
-        masses: Vec::new(),
-        focal: None,
-        trunk: None,
     }
 }
 

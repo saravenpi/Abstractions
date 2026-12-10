@@ -12,11 +12,9 @@ use crate::ship::hull_cast::{Built, Solids};
 use crate::space::{Anchor, Frame};
 use crate::universe::{PlanetSpec, Universe};
 
-/// Verifies `Solids::cast` hits a kinematic ship marked with `OtherHull` and ignores unmarked ones.
-#[test]
-fn hull_cast_hits_other_hull_and_skips_unmarked_kinematic() {
-    let universe = Universe::new(7);
-    let planet: PlanetSpec = universe.planet(universe.home());
+/// Returns an app with the physics running over `planet`, where an unmarked kinematic hull and an
+/// `OtherHull` one are spawned ahead of the cast, after three updates.
+fn remote_hulls(planet: &PlanetSpec) -> App {
     let anchor = Anchor {
         frame: Frame::Surface(planet.id),
         origin: DVec3::Y * planet.radius,
@@ -41,6 +39,15 @@ fn hull_cast_hits_other_hull_and_skips_unmarked_kinematic() {
         Transform::from_xyz(0.0, 2.0, -30.0),
     ));
     (0..3).for_each(|_| app.update());
+    app
+}
+
+/// Verifies `Solids::cast` hits a kinematic ship marked with `OtherHull` and ignores unmarked ones.
+#[test]
+fn hull_cast_hits_other_hull_and_skips_unmarked_kinematic() {
+    let universe = Universe::new(7);
+    let planet: PlanetSpec = universe.planet(universe.home());
+    let mut app = remote_hulls(&planet);
     let cast = move |solids: Solids| {
         let start = DVec3::Y * (planet.radius + 2.0);
         solids.cast(

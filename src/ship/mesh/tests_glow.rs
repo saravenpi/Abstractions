@@ -93,16 +93,8 @@ fn point(name: &str) -> Vec3 {
     Vec3::new(numbers[0], numbers[1], numbers[2])
 }
 
-/// The heat of the edges is one glowing line along each leading edge, not a row of spots: no
-/// spot is drawn anywhere, and seen square on from above, the glow along the span has no gap
-/// and changes by under five percent between neighbours a hundredth of the span apart.
-#[test]
-fn the_edge_glow_runs_along_the_span() {
-    assert!(!SHADER.contains("blob("), "the sheath draws spots");
-    assert!(!SHADER.contains("WING_ROOT + lead"));
-    assert!(SHADER.contains("tube(ray, WING_ROOT, WING_CRANK"));
-    assert!(SHADER.contains("tube(ray, WING_CRANK, WING_TIP"));
-    let (root, crank, tip) = (point("WING_ROOT"), point("WING_CRANK"), point("WING_TIP"));
+/// Checks that the root, the crank and the tip of the leading edge sit on the hull they are cut from.
+fn stations_sit_on_the_hull(root: Vec3, crank: Vec3, tip: Vec3) {
     for (name, got, s) in [
         ("WING_ROOT", root, STATIONS[0]),
         ("WING_CRANK", crank, STATIONS[1]),
@@ -116,6 +108,19 @@ fn the_edge_glow_runs_along_the_span() {
             hull
         );
     }
+}
+
+/// The heat of the edges is one glowing line along each leading edge, not a row of spots: no
+/// spot is drawn anywhere, and seen square on from above, the glow along the span has no gap
+/// and changes by under five percent between neighbours a hundredth of the span apart.
+#[test]
+fn the_edge_glow_runs_along_the_span() {
+    assert!(!SHADER.contains("blob("), "the sheath draws spots");
+    assert!(!SHADER.contains("WING_ROOT + lead"));
+    assert!(SHADER.contains("tube(ray, WING_ROOT, WING_CRANK"));
+    assert!(SHADER.contains("tube(ray, WING_CRANK, WING_TIP"));
+    let (root, crank, tip) = (point("WING_ROOT"), point("WING_CRANK"), point("WING_TIP"));
+    stations_sit_on_the_hull(root, crank, tip);
     let seen = |share: f32| {
         let at = if share <= 0.35 {
             root.lerp(crank, share / 0.35)

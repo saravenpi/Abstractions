@@ -25,12 +25,13 @@ pub struct Knot {
 }
 
 /// Returns the knots of the dust tail of `comet` at `time` seconds: grains released over the
-/// last [`DUST_AGE`] seconds, spread sideways at [`SPREAD`].
+/// last [`DUST_AGE`] seconds scaled by how far the tail reaches, spread sideways at [`SPREAD`].
 pub fn dust(comet: &Comet, time: f64) -> Vec<Knot> {
     let last = (TAIL_POINTS - 1) as f64;
+    let span = DUST_AGE * comet.reach(time);
     let knot = |k: usize| {
         let share = k as f64 / last;
-        let age = DUST_AGE * share * share;
+        let age = span * share * share;
         Knot {
             at: comet.dust(time, age, DUST_BETA).as_vec3(),
             radius: (0.35 * ION_WIDTH + SPREAD * age) as f32,

@@ -12,8 +12,9 @@ use bevy::prelude::*;
 pub(super) mod shape;
 
 use super::Field;
+use super::cull::shown;
 use super::form::{FORMS, Form};
-use super::material::{RockMaterial, look};
+use super::material::{RockMaterial, SHADES, look, shade};
 use super::tune::{
     COARSE_LEVEL, DOT_ANGLE, FAINTEST, LOD_ANGLE, MAGNITUDE_SIZE, MOST_ROCKS, ROCK_LEVEL,
 };
@@ -39,8 +40,8 @@ pub struct RockSlot(pub usize);
 /// The looks and shapes of the asteroids.
 #[derive(Resource, Debug, Clone)]
 pub struct RockLook {
-    /// Material of carbonaceous, stony and metallic rock.
-    materials: [Handle<RockMaterial>; 3],
+    /// Materials of carbonaceous, stony and metallic rock, each in every shade of [`SHADES`].
+    materials: [[Handle<RockMaterial>; SHADES.len()]; 3],
     /// Pool of seeded procedural craggy asteroid meshes, of the forms of [`FORMS`] in turn.
     meshes: [Handle<Mesh>; MESHES],
     /// The coarse mesh drawn for a rock too small on screen to show its shape.
@@ -81,12 +82,12 @@ pub(super) fn spawn(
         AsteroidKind::Stony,
         AsteroidKind::Metal,
     ]
-    .map(|kind| materials.add(look(kind)));
+    .map(|kind| SHADES.map(|brightness| materials.add(look(kind, brightness))));
     for rank in 0..MOST_ROCKS {
         commands.spawn((
             RockSlot(rank),
             Mesh3d(pool[rank % MESHES].clone()),
-            MeshMaterial3d(looks[0].clone()),
+            MeshMaterial3d(looks[0][0].clone()),
             Transform::default(),
             Visibility::Hidden,
             NoFrustumCulling,
@@ -157,15 +158,23 @@ pub(super) fn spin_of(rock: &Asteroid) -> RockSpin {
 
 /// Returns the pose of `rock` for the camera of `scene`: at its true place, turned on its own
 /// axis, at its true size, stretched into the elongated shape rocks have, or grown to a dot.
-fn pose(rock: &Asteroid, spin: &RockSpin, scene: &Scene) -> Transform {
+/// Nothing when the rock is not [`shown`].
+fn pose(rock: &Asteroid, spin: &RockSpin, scene: &Scene) -> Option<Transform> {
     let observer = &scene.vantage.observer;
     let at = rock.orbit.position(scene.clock.seconds);
+    let away = at.distance(observer.eye);
+    let seen = dot(rock, at, observer.eye);
+    if !shown(0.5 * rock.diameter / away, seen > 0.0) {
+        return None;
+    }
     let turn = DQuat::from_axis_angle(spin.axis, (scene.clock.seconds / spin.period).fract() * TAU);
-    let size = (0.5 * rock.diameter).max(dot(rock, at, observer.eye) * at.distance(observer.eye));
+    let size = (0.5 * rock.diameter).max(seen * away);
     let offset = (observer.to_render * (at - observer.eye)).as_vec3();
-    Transform::from_translation(scene.vantage.camera + offset)
-        .with_rotation((observer.to_render * turn * spin.orient).as_quat())
-        .with_scale(spin.shape * size as f32)
+    Some(
+        Transform::from_translation(scene.vantage.camera + offset)
+            .with_rotation((observer.to_render * turn * spin.orient).as_quat())
+            .with_scale(spin.shape * size as f32),
+    )
 }
 
 /// The parts of a pool entity [`place`] writes.
@@ -190,12 +199,13 @@ pub(super) fn place(
         return;
     };
     for (slot, mut transform, mut global, mut visibility, mut mesh, mut material) in &mut slots {
-        let (Some(rock), Some(spin)) = (field.sweep.found.get(slot.0), field.spins.get(slot.0))
-        else {
+        let found = field.sweep.found.get(slot.0).zip(field.spins.get(slot.0));
+        let drawn = found.and_then(|(rock, spin)| Some((rock, pose(rock, spin, &scene)?)));
+        let Some((rock, pose)) = drawn else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        super::super::pin(pose(rock, spin, &scene), &mut transform, &mut global);
+        super::super::pin(pose, &mut transform, &mut global);
         let away = rock
             .orbit
             .position(scene.clock.seconds)
@@ -207,7 +217,7 @@ pub(super) fn place(
         if mesh.0 != *shape {
             mesh.0 = shape.clone();
         }
-        let wanted = &look.materials[rock.kind as usize];
+        let wanted = &look.materials[rock.kind as usize][shade(rock.id.key)];
         if material.0 != *wanted {
             material.0 = wanted.clone();
         }

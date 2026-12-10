@@ -37,15 +37,17 @@ pub const WIND: f64 = 4.0e5;
 /// activity an ion tail reaches about 40 million kilometres.
 pub const ION_LIFE: f64 = 1.0e5;
 
-/// Activity above which the ion tail stops growing, dimensionless: the cap the coma uses too.
-pub const ION_ACTIVITY_CAP: f64 = 4.0;
-
 /// Share of the star's pull that its light cancels on the dust grains that make the visible dust
 /// tail: grains about a micrometre wide.
 pub const DUST_BETA: f64 = 0.5;
 
-/// Seconds of dust a dust tail shows: grains older than about three weeks have spread too thin.
+/// Seconds of dust a dust tail shows at full length: grains older than about three weeks have
+/// spread too thin.
 pub const DUST_AGE: f64 = 2.0e6;
+
+/// Activity above which a comet's tails stop growing, in units of the activity at 1 AU of light.
+/// At four times that light a tail is twice its full length, and a longer one would not show.
+pub const REACH_CAP: f64 = 4.0;
 
 /// Runge-Kutta steps along the flight of one dust grain.
 pub const DUST_STEPS: u32 = 32;

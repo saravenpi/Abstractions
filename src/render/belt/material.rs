@@ -1,7 +1,7 @@
 //! The material of a belt asteroid: the standard lit material with a fragment stage (`rock.wesl`)
 //! that adds the fine pits and the mottle of its surface, read from the object-space place each
-//! vertex carries in its uv sets (see `shape.rs`). One material serves every rock of its kind, so
-//! the belt draws with three materials, whatever the number of rocks.
+//! vertex carries in its uv sets (see `shape.rs`). One material serves every rock of its kind and
+//! shade, so the belt draws with twelve materials, whatever the number of rocks.
 
 use bevy::pbr::{ExtendedMaterial, MaterialExtension};
 use bevy::prelude::*;
@@ -10,6 +10,7 @@ use bevy::shader::ShaderRef;
 
 use super::tune::GRAIN;
 use crate::universe::AsteroidKind;
+use crate::universe::hash::Rng;
 
 /// Where the rock shader is embedded.
 const SHADER: &str = "embedded://abstractions/render/belt/rock.wesl";
@@ -41,10 +42,20 @@ pub(super) fn tint(kind: AsteroidKind) -> Vec3 {
     Vec3::from_array(TINT[kind as usize]) * kind.albedo() as f32
 }
 
-/// Returns the look of rock of `kind`: its colour with the roughness and metal response of its
-/// composition.
-pub(super) fn look(kind: AsteroidKind) -> RockMaterial {
-    let tint = tint(kind);
+/// Brightness of each shade of a kind of rock, times its albedo: rock of one kind comes in four
+/// greys, from dark to pale, so the belt is not one colour.
+pub(super) const SHADES: [f32; 4] = [0.8, 0.95, 1.1, 1.25];
+
+/// Returns the shade of the rock of `key`, an index into [`SHADES`]: the same rock always has the
+/// same shade.
+pub(super) fn shade(key: u64) -> usize {
+    Rng::new(key ^ 0x1A7E_5EED).below(SHADES.len() as u32) as usize
+}
+
+/// Returns the look of rock of `kind` at `brightness`, a share of its tint: its colour with the
+/// roughness and metal response of its composition.
+pub(super) fn look(kind: AsteroidKind, brightness: f32) -> RockMaterial {
+    let tint = tint(kind) * brightness;
     let (metallic, perceptual_roughness, reflectance) = match kind {
         AsteroidKind::Metal => (0.78, 0.36, 0.6),
         AsteroidKind::Stony => (0.05, 0.78, 0.45),

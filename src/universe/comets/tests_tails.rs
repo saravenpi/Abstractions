@@ -56,6 +56,24 @@ fn comets_wake_near_their_star() {
     }
 }
 
+/// The tails grow with activity: never shorter near the star than 3 million seconds later, and
+/// none at all while the comet sleeps.
+#[test]
+fn tails_grow_with_activity() {
+    for comet in comets() {
+        let peak = perihelion(&comet);
+        assert!(comet.reach(peak) >= comet.reach(peak + 3.0e6), "{comet:?}");
+        assert!(
+            comet.ion_length(peak) >= comet.ion_length(peak + 3.0e6),
+            "{comet:?}"
+        );
+        let far = peak + 0.5 * comet.orbit.period();
+        if comet.activity(far) == 0.0 {
+            assert_eq!(comet.ion_length(far), 0.0, "{comet:?}");
+        }
+    }
+}
+
 /// The ion tail points exactly away from the star. The dust tail starts outward and falls behind
 /// the nucleus around the star, on the plane of the orbit.
 #[test]

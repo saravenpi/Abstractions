@@ -78,6 +78,20 @@ pub fn look(m: &mut Motion, cast: Cast, (radius, dt): (f32, f32)) -> Vec3 {
     lift
 }
 
+/// Returns true when `beast` is a remote creature, steered by the player who owns it.
+fn remote_owned(remote: Option<&RemoteFauna>, beast: &Beast) -> bool {
+    remote.is_some_and(|r| r.contains(beast.lead.key()))
+}
+
+/// Moves every part of `beast` by `shift`, when there is a shift.
+fn shift_parts(parts: &mut Parts, beast: &Beast, shift: Vec3) {
+    for part in beast.parts.iter().flatten().filter(|_| shift != Vec3::ZERO) {
+        if let Ok(mut place) = parts.get_mut(*part) {
+            place.translation += shift;
+        }
+    }
+}
+
 /// Steers every living drawn flyer, swarm member and floater clear of the colliders of the world after
 /// the walk moved it, and moves its parts with it when a step was taken back.
 pub fn clear(
@@ -97,10 +111,7 @@ pub fn clear(
     let dt = time.delta_secs().min(MAX_STEP);
     let filter = SpatialQueryFilter::from_mask(NOT_ANIMALS);
     for mut beast in &mut beasts {
-        if remote
-            .as_deref()
-            .is_some_and(|r| r.contains(beast.lead.key()))
-        {
+        if remote_owned(remote.as_deref(), &beast) {
             continue;
         }
         let Some(body) = life.species.get(usize::from(beast.index)).map(|s| &s.body) else {
@@ -121,11 +132,7 @@ pub fn clear(
         let (radius, _) = capsule(body.length, body.height);
         let back = clamp(&mut beast.motion, &cast, (radius, dt));
         let shift = back + look(&mut beast.motion, &cast, (radius, dt));
-        for part in beast.parts.iter().flatten().filter(|_| shift != Vec3::ZERO) {
-            if let Ok(mut place) = parts.get_mut(*part) {
-                place.translation += shift;
-            }
-        }
+        shift_parts(&mut parts, &beast, shift);
     }
 }
 

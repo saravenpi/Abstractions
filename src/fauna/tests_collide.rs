@@ -128,25 +128,13 @@ fn walkers_slide_along_solids_and_escape_overlap() {
     let base_y = spot.ground(&terrain, Vec2::ZERO);
     let body = &life.species[idx].body;
     let edge = 2.0 - capsule(body.length, body.height).0.max(0.2);
-    let slide_at = (
+    let mut spawn = |at: (Vec3, Vec3)| spawn_walker(&mut app, spot, &life, idx, at);
+    let slider = spawn((
         Vec3::new(edge + 0.05, base_y, -3.0),
         Vec3::new(6.0, 0.0, 3.0),
-    );
-    let slider = spawn_walker(&mut app, spot, &life, idx, slide_at);
-    let embedded = spawn_walker(
-        &mut app,
-        spot,
-        &life,
-        idx,
-        (Vec3::new(2.3, base_y, 3.0), Vec3::ZERO),
-    );
-    let near_tri = spawn_walker(
-        &mut app,
-        spot,
-        &life,
-        idx,
-        (Vec3::new(-7.5, base_y, 0.5), Vec3::ZERO),
-    );
+    ));
+    let embedded = spawn((Vec3::new(2.3, base_y, 3.0), Vec3::ZERO));
+    let near_tri = spawn((Vec3::new(-7.5, base_y, 0.5), Vec3::ZERO));
     app.update();
     let bs = app.world().get::<Beast>(slider).unwrap();
     assert!(

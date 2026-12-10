@@ -17,6 +17,7 @@ mod clear;
 pub mod cockpit;
 mod cruise;
 mod deck;
+mod display;
 mod drag;
 mod drive;
 mod events;
@@ -87,14 +88,11 @@ pub use view::{HULL_RADIUS, SEAT, seated};
 pub use warp::{CRUISE_CAP, GALAXY_CAP, JUMP_CAP, JUMP_DISTANCE, RAMP, SPOOL_TIME, Warp};
 
 use bevy::prelude::*;
-use bevy::transform::TransformSystems;
 
 use crate::home::Base;
-use crate::render::{HeatSet, Warm};
+use crate::render::Warm;
 use crate::saves::unplayed;
 use crate::screens::{Screen, in_control, playing};
-use crate::space::FrameSet;
-use crate::view::ViewSet;
 use crate::world::SpawnPoint;
 
 /// The stages of the ship systems, in this order in `Update`, while playing with a ship.
@@ -173,48 +171,6 @@ fn flight(app: &mut App) {
     cargo::plugin(app);
 }
 
-/// Registers the systems that place the ship and report on it.
-fn display(app: &mut App) {
-    let place = (
-        place::track,
-        place::moor.run_if(place::aloft),
-        place::pose,
-        view::carry.run_if(seated),
-    );
-    let gauges = (
-        telemetry::update,
-        fx::feed,
-        churn::feed,
-        heat::offer.run_if(heat::hot),
-    );
-    let report = (
-        gauges.chain(),
-        legs::fold,
-        (route::report, route::finish, route::prefetch::write).chain(),
-        (glow::throttle, glow::glow).chain(),
-    );
-    let placed = (
-        place.chain().in_set(ShipSet::Place),
-        report.in_set(ShipSet::Report),
-    );
-    let late = (place::moor, place::pose, view::carry.run_if(seated)).chain();
-    let playing_ship = playing.and_then(any_with_component::<Ship>);
-    app.add_systems(Update, placed)
-        .configure_sets(Update, ViewSet::Rig.after(ShipSet::Place))
-        .add_systems(
-            PostUpdate,
-            (
-                late.in_set(ShipSet::Moor)
-                    .before(FrameSet::Sync)
-                    .run_if(playing_ship.clone()),
-                heat::align
-                    .after(TransformSystems::Propagate)
-                    .before(HeatSet)
-                    .run_if(playing_ship),
-            ),
-        );
-}
-
 /// Registers the ship resources, messages and systems. Calm water mirrors the ship.
 pub(super) fn plugin(app: &mut App) {
     app.register_required_components::<Ship, crate::world::Reflected>();
@@ -240,7 +196,7 @@ pub(super) fn plugin(app: &mut App) {
         .and_then(in_state(Screen::Loading));
     app.add_systems(Update, spawn::berth_at_base.run_if(founding));
     flight(app);
-    display(app);
+    display::display(app);
     hull_cast::plugin(app);
     cockpit::plugin(app);
     exhaust::plugin(app);

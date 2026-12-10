@@ -13,6 +13,8 @@ use crate::world::mesh::{Frame, GRID_POINTS, Span};
 use crate::world::rocks::Vein;
 use crate::world::{CHUNK_SIZE, Globe, Terrain};
 
+pub(super) use super::sample::{sample_stamps, stamp_near_chunk};
+
 /// Maximum cumulative dig depth below original ground height, in metres.
 pub const MAX_DIG_DEPTH: f32 = 12.0;
 
@@ -25,31 +27,6 @@ pub(super) const CHUNK_CULL_MARGIN: f64 = CHUNK_SIZE as f64 * 0.85;
 /// All craters carved by players across every planet of the world.
 #[derive(Resource, Debug, Clone, Default, PartialEq)]
 pub struct Digs(Arc<Vec<DigStamp>>);
-
-/// Evaluates cumulative crater depression in metres at unit direction `dir` across `stamps`.
-pub(super) fn sample_stamps<'a>(
-    stamps: impl IntoIterator<Item = &'a DigStamp>,
-    dir: DVec3,
-    globe_radius: f64,
-) -> f32 {
-    let mut total = 0.0_f32;
-    for stamp in stamps {
-        let sd = DVec3::from_array(stamp.dir).normalize_or(DVec3::Y);
-        let dist = dir.distance(sd) * globe_radius;
-        if dist < f64::from(stamp.radius) && stamp.radius > 0.01 {
-            let t = (dist / f64::from(stamp.radius)) as f32;
-            let w = 0.5 * (1.0 + (std::f32::consts::PI * t).cos());
-            total += w * stamp.depth.max(0.0);
-        }
-    }
-    total.min(MAX_DIG_DEPTH)
-}
-
-/// Returns whether a dig stamp is near enough to touch a chunk centred at `center`.
-pub(super) fn stamp_near_chunk(center: DVec3, stamp: &DigStamp, globe_radius: f64) -> bool {
-    let sd = DVec3::from_array(stamp.dir).normalize_or(DVec3::Y);
-    center.distance(sd) * globe_radius <= CHUNK_CULL_MARGIN + f64::from(stamp.radius.max(0.0))
-}
 
 impl Digs {
     /// Appends a new crater stamp to the world list (capped at [`MAX_DIG_STAMPS`]).

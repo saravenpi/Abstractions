@@ -2,6 +2,7 @@
 
 mod map;
 mod near;
+mod sample;
 mod save;
 mod shelter;
 #[cfg(test)]

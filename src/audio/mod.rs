@@ -19,6 +19,7 @@ mod impact;
 mod master;
 mod mix;
 mod music;
+mod param;
 mod planet;
 mod scene;
 mod sense;

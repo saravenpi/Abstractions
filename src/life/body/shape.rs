@@ -3,6 +3,8 @@
 //!
 //! Tapers, spikes and fans hang along -Y from the socket at the origin. Blocks and balls are centred on it.
 
+mod block;
+
 use std::f32::consts::TAU;
 
 use bevy::math::{Vec2, Vec3};
@@ -11,6 +13,7 @@ use super::ridge;
 use super::sail;
 use super::soup::Soup;
 use super::{Part, PartKind, ShapeKind};
+use block::block;
 
 /// Returns the number of sides around the axis of `part`: higher on torsos, heads and limbs for clean silhouettes,
 /// six on a crystal prism or point, as on quartz.
@@ -50,61 +53,22 @@ fn ring(n: usize, y: f32, half: Vec2) -> Vec<Vec3> {
         .collect()
 }
 
-/// Returns a chamfered carapace block of half extents `half` centred on the origin: 64 triangles.
-fn block(half: Vec3) -> Soup {
-    let mut soup = Soup::default();
-    let bevel = |y: f32, scale: f32| -> Vec<Vec3> {
-        let c = 0.74_f32;
-        [
-            [c, 1.0],
-            [-c, 1.0],
-            [-1.0, c],
-            [-1.0, -c],
-            [-c, -1.0],
-            [c, -1.0],
-            [1.0, -c],
-            [1.0, c],
-        ]
-        .into_iter()
-        .map(|[x, z]| Vec3::new(x * half.x * scale, y, z * half.z * scale))
-        .collect()
-    };
-    let rings = [
-        bevel(half.y, 0.78),
-        bevel(0.68 * half.y, 1.0),
-        bevel(-0.68 * half.y, 1.0),
-        bevel(-half.y, 0.78),
-    ];
-    let poles = [Vec3::Y * half.y, Vec3::NEG_Y * half.y];
-    for i in 0..8 {
-        let j = (i + 1) % 8;
-        soup.tri([poles[0], rings[0][i], rings[0][j]], poles[0]);
-        for band in 0..3 {
-            let quad = [
-                rings[band][i],
-                rings[band][j],
-                rings[band + 1][j],
-                rings[band + 1][i],
-            ];
-            soup.quad(quad, quad[0] + quad[2]);
-        }
-        soup.tri([poles[1], rings[3][i], rings[3][j]], poles[1]);
-    }
-    soup
-}
-
-/// Returns a smooth ellipsoid ball of `n` sides: four latitude rings when `fine`, else two for small eyes.
-fn ball(half: Vec3, n: usize, fine: bool) -> Soup {
-    let mut soup = Soup::default();
+/// Returns the latitude rings of a ball of `half` extents and `n` sides: four when `fine`, else two.
+fn ball_rings(half: Vec3, n: usize, fine: bool) -> Vec<Vec<Vec3>> {
     let lats: &[f32] = if fine {
         &[1.01, 0.35, -0.35, -1.01]
     } else {
         &[std::f32::consts::FRAC_PI_6, -std::f32::consts::FRAC_PI_6]
     };
-    let rings: Vec<Vec<Vec3>> = lats
-        .iter()
+    lats.iter()
         .map(|&a| ring(n, half.y * a.sin(), Vec2::new(half.x, half.z) * a.cos()))
-        .collect();
+        .collect()
+}
+
+/// Returns a smooth ellipsoid ball of `n` sides: four latitude rings when `fine`, else two for small eyes.
+fn ball(half: Vec3, n: usize, fine: bool) -> Soup {
+    let mut soup = Soup::default();
+    let rings = ball_rings(half, n, fine);
     let poles = [Vec3::Y * half.y, Vec3::NEG_Y * half.y];
     let last = rings.len() - 1;
     for i in 0..n {

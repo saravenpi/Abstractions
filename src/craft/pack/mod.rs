@@ -52,6 +52,8 @@ mod tests_order;
 #[cfg(test)]
 mod tests_pick;
 #[cfg(test)]
+mod tests_pick_mining;
+#[cfg(test)]
 mod tests_timber;
 #[cfg(test)]
 mod tests_veins;

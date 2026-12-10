@@ -26,6 +26,7 @@ mod props;
 mod reserve;
 pub mod rocks;
 mod scatter;
+mod schedule;
 mod sea;
 mod shapes;
 mod solids;
@@ -63,13 +64,12 @@ use std::sync::Arc;
 
 use bevy::prelude::*;
 
-use enter::{arrive, follow_body};
+use enter::arrive;
 
 use crate::home::Base;
 use crate::saves::{ActiveWorld, WorldSave};
 use crate::screens::Screen;
-use crate::ship::ShipSet;
-use crate::space::{Anchor, FrameSet, Location, Travel};
+use crate::space::{Anchor, Location, Travel};
 use crate::universe::{BodyId, HOME_RULE, Universe};
 
 /// Height of the sea surface in world units.
@@ -182,42 +182,9 @@ fn streaming(
 
 /// Registers the world systems.
 pub(super) fn plugin(app: &mut App) {
-    app.add_plugins((sea::plugin, calendar::plugin))
-        .init_resource::<chunks::Chunks>()
-        .init_resource::<chunks::Budget>()
-        .init_resource::<chunks::Calm>()
-        .insert_resource(chunks::Reach::of(None))
-        .init_resource::<Meter>()
-        .init_resource::<prefetch::Prefetch>()
-        .add_systems(
-            Update,
-            prefetch::warm.run_if(resource_changed::<prefetch::Prefetch>),
-        )
-        .init_resource::<rocks::Taken>()
-        .add_message::<rocks::RockTaken>()
-        .init_resource::<trees::Felled>()
-        .add_message::<trees::TreeChopped>()
-        .init_resource::<digs::Digs>()
-        .add_message::<digs::TerrainDug>()
-        .add_systems(Startup, chunks::setup_assets)
-        .add_systems(
-            OnEnter(Screen::Loading),
-            (
-                (rocks::load, trees::load, digs::load),
-                begin_world,
-                sea::spawn_sea,
-            )
-                .chain(),
-        )
-        .add_systems(
-            Update,
-            (
-                rocks::store.run_if(resource_changed::<rocks::Taken>),
-                trees::store.run_if(resource_changed::<trees::Felled>),
-                digs::store.run_if(resource_changed::<digs::Digs>),
-            ),
-        )
-        .add_systems(OnEnter(Screen::Title), end_world);
+    schedule::resources(app);
+    schedule::loading(app);
+    schedule::stores(app);
     app.add_plugins((
         ground::plugin,
         blades::plugin,
@@ -226,62 +193,7 @@ pub(super) fn plugin(app: &mut App) {
         underground::plugin,
         vox::plugin,
     ));
-    stream_systems(app);
+    schedule::stream_systems(app);
     chunks::near_looks(app);
-    app.add_systems(
-        Update,
-        (
-            chunks::note.run_if(on_message::<rocks::RockTaken>),
-            chunks::note_trees.run_if(on_message::<trees::TreeChopped>),
-            chunks::mend_digs.run_if(on_message::<digs::TerrainDug>),
-            chunks::mend.run_if(chunks::mending),
-        )
-            .chain()
-            .after(chunks::refine)
-            .run_if(streaming),
-    );
-}
-
-/// Registers the streaming chain: the planet and face under the focus, the quadtree, the detail
-/// chunks, what is drawn, and the poses, in that order.
-///
-/// A new game is not ready before the home base is found and built and the frame after, in which
-/// the player wakes there: the ground that must be solid is the ground of the base, and the floor
-/// of its habitat the robot wakes on.
-fn stream_systems(app: &mut App) {
-    let ready = chunks::mark_ready.run_if(crate::home::ready);
-    let planet = (
-        (meter::start, chunks::set_budget, chunks::follow_setting),
-        follow_body,
-        reserve::keep_base,
-        chunks::change_planet.run_if(resource_exists_and_changed::<Planet>),
-        meter::lap::<0>,
-    );
-    app.add_systems(
-        Update,
-        (
-            planet.chain(),
-            (chunks::follow_face, meter::lap::<1>).chain(),
-            (chunks::watch_far, meter::lap::<2>).chain(),
-            (chunks::grow.run_if(reserve::settled), meter::lap::<3>).chain(),
-            (chunks::stream.run_if(reserve::settled), meter::lap::<4>).chain(),
-            (chunks::collect, meter::lap::<5>).chain(),
-            (chunks::refine, meter::lap::<6>).chain(),
-            (chunks::show, chunks::morph).chain(),
-            (chunks::horizon, chunks::watch_calm).chain(),
-            meter::lap::<7>,
-            (ready, chunks::place.run_if(chunks::due), meter::lap::<8>).chain(),
-            (sea::follow_focus, meter::lap::<9>).chain(),
-        )
-            .chain()
-            .after(ShipSet::Place)
-            .run_if(streaming),
-    )
-    .add_systems(
-        PostUpdate,
-        chunks::place
-            .after(ShipSet::Moor)
-            .before(FrameSet::Sync)
-            .run_if(streaming.and_then(chunks::due)),
-    );
+    schedule::edits(app);
 }

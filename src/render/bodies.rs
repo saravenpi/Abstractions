@@ -26,6 +26,8 @@ mod tests_dot;
 #[cfg(test)]
 mod tests_giant;
 #[cfg(test)]
+mod tests_light;
+#[cfg(test)]
 mod tests_lod;
 #[cfg(test)]
 mod tests_photosphere;
@@ -51,13 +53,10 @@ pub use rings::RingMaterial;
 use self::tune::VEIL_REACH;
 use self::veil::Veil;
 
-use super::air::Air;
-use super::atmosphere::halo_scale;
 use super::vantage::{LocalSystem, Scene, Vantage};
-use super::warp::Lens;
+use super::{air::Air, atmosphere::halo_scale, warp::Lens};
 use crate::universe::{BodyId, PlanetSpec, system_reach};
-use crate::world::Link;
-use crate::world::globe::far::sky_from;
+use crate::world::{Link, globe::far::sky_from};
 
 /// Angular radius in radians under which the disc of the star is not drawn: a ball under two pixels
 /// across is not steady, and the point the star field draws for it is far wider and brighter.

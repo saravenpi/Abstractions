@@ -11,8 +11,36 @@ use super::aim::Around;
 use crate::menus::hud::eye::{Eye, HudPose};
 use crate::menus::{Marker, MarkerKind, MarkerPlace};
 use crate::space::{Anchor, Clock, Frame};
-use crate::universe::Universe;
+use crate::universe::{PlanetSpec, Universe};
 use crate::world::{Globe, Planet, spin};
+
+/// Returns the eye two radii over the place a pin has turned to, looking down at the planet.
+fn eye_over(spec: &PlanetSpec, centre: DVec3, turned: DVec3) -> Eye {
+    let forward = -turned.normalize();
+    Eye {
+        anchor: Anchor {
+            frame: Frame::System(spec.id.star),
+            origin: DVec3::ZERO,
+            rotation: DQuat::IDENTITY,
+            flat: false,
+        },
+        at: centre + turned * 3.0,
+        forward,
+        up: forward.any_orthonormal_vector(),
+        body: None,
+    }
+}
+
+/// Returns the waypoint marker that stands on the point `pin` of the planet `spec`.
+fn pin_marker(spec: &PlanetSpec, pin: DVec3) -> Marker {
+    Marker {
+        kind: MarkerKind::Waypoint,
+        place: MarkerPlace::Body(spec.id, pin),
+        color: Color::WHITE,
+        label: String::new(),
+        owner: 0,
+    }
+}
 
 /// Returns an app a quarter of a day into the spin of the home planet, the eye two radii over
 /// the place a pin on its equator has turned to and looking down at it, and that pin.
@@ -25,26 +53,8 @@ fn above_a_pin() -> (App, Marker, f64) {
     let pin = DVec3::X * spec.radius;
     let turned = spin(spec.day_seconds, clock.seconds) * pin;
     let centre = universe.planet_position(spec.id, clock.seconds);
-    let forward = -turned.normalize();
-    let eye = Eye {
-        anchor: Anchor {
-            frame: Frame::System(spec.id.star),
-            origin: DVec3::ZERO,
-            rotation: DQuat::IDENTITY,
-            flat: false,
-        },
-        at: centre + turned * 3.0,
-        forward,
-        up: forward.any_orthonormal_vector(),
-        body: None,
-    };
-    let marker = Marker {
-        kind: MarkerKind::Waypoint,
-        place: MarkerPlace::Body(spec.id, pin),
-        color: Color::WHITE,
-        label: String::new(),
-        owner: 0,
-    };
+    let eye = eye_over(&spec, centre, turned);
+    let marker = pin_marker(&spec, pin);
     let mut app = App::new();
     app.insert_resource(Planet {
         body: spec.id,

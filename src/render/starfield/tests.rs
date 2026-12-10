@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::Starfield;
 use super::build::{Building, adopt, gather, launch};
-use super::specks::{Speck, mesh, star_speck};
+use super::specks::{Speck, mesh, shine, star_light, star_speck};
 use crate::render::vantage::{LocalSystem, Nearby, Vantage};
 use crate::space::Clock;
 use crate::universe::{GalaxyId, LY, StarId, Universe};
@@ -58,6 +58,32 @@ fn stars_come_from_the_universe() {
     assert!(
         seen.iter()
             .all(|speck| speck.dir.is_normalized() && speck.size > 0.0)
+    );
+}
+
+/// Returns the linear light of one sRGB channel, by the standard decoding curve.
+fn decoded(c: f32) -> f32 {
+    match c <= 0.04045 {
+        true => c / 12.92,
+        false => ((c + 0.055) / 1.055).powf(2.4),
+    }
+}
+
+/// A star's colour is sRGB, and the speck it draws is linear light: each channel is decoded
+/// before the gain scales it, so a red star keeps its hue in the sky.
+#[test]
+fn a_star_shines_in_linear_light() {
+    let universe = Universe::new(11);
+    let star = universe.system(universe.home().star).star;
+    let from = star.pos + DVec3::X * 4.0 * LY;
+    let gain = shine(star_light(&star, from).1).1;
+    let c = star.color;
+    let want = Vec3::new(decoded(c.x), decoded(c.y), decoded(c.z)) * gain;
+    let speck = star_speck(&star, from);
+    assert!(
+        (speck.color - want).length() < 1e-5,
+        "{:?} {want:?}",
+        speck.color
     );
 }
 

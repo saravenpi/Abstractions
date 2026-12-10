@@ -23,11 +23,11 @@ fn perihelion(comet: &Comet) -> f64 {
 fn tails_start_at_the_nucleus_and_fade() {
     let u = Universe::new(1);
     let comet = u.comets(u.home().star)[0];
-    let grains = dust(&comet, 1.0e7);
+    let time = perihelion(&comet);
+    let grains = dust(&comet, time);
     assert_eq!(grains.len(), TAIL_POINTS);
     assert!(grains[0].at.length() < 1.0);
     assert_eq!((grains[0].light, grains[TAIL_POINTS - 1].light), (1.0, 0.0));
-    let time = perihelion(&comet);
     let line = ions(&comet, time);
     let toward = comet.ion_tail(time).as_vec3();
     let end = line[line.len() - 1].at;

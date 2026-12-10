@@ -4,7 +4,7 @@ use bevy::math::DVec3;
 
 use super::super::units::AU;
 use super::Comet;
-use super::tune::{DUST_STEPS, ION_ACTIVITY_CAP, ION_LIFE, WAKE, WIND};
+use super::tune::{DUST_STEPS, ION_LIFE, REACH_CAP, WAKE, WIND};
 
 /// Returns the pull in metres per second squared at `at` metres from a star of gravitational
 /// parameter `mu`, with a share `beta` of it cancelled by light.
@@ -51,12 +51,17 @@ impl Comet {
         self.orbit.position(time).normalize()
     }
 
-    /// Returns the length in metres of its ion tail at `time` seconds: how far the wind carries
-    /// an ion in [`ION_LIFE`], times its activity capped at [`ION_ACTIVITY_CAP`]. The gas that
-    /// feeds the ions grows as the comet nears its star, so the tail does too, and it is 0 while
-    /// the comet sleeps.
+    /// Returns how far its tails reach at `time` seconds, as a share of their full length: the
+    /// square root of its activity up to [`REACH_CAP`], so a tail grows fast at first, is full at
+    /// 1 AU of light, and is 0 while the comet sleeps.
+    pub fn reach(&self, time: f64) -> f64 {
+        self.activity(time).clamp(0.0, REACH_CAP).sqrt()
+    }
+
+    /// Returns the length of its ion tail in metres at `time` seconds: how far the wind carries
+    /// an ion in [`ION_LIFE`], times [`Comet::reach`].
     pub fn ion_length(&self, time: f64) -> f64 {
-        WIND * ION_LIFE * self.activity(time).min(ION_ACTIVITY_CAP)
+        WIND * ION_LIFE * self.reach(time)
     }
 
     /// Returns where a dust grain left the nucleus `age` seconds before `time` is at `time`, in

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Comet dust tails grow with activity, as the ion tails do. A comet far from its star shows a shorter dust tail, and a sleeping comet shows none.
+
 ## [0.21.0] - 2026-12-09
 
 ### Added

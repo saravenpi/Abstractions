@@ -6,6 +6,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use bevy::prelude::*;
 
+use self::settle::settle;
 use super::Body;
 use super::bake::Surface;
 use super::material::BodyMaterial;
@@ -13,6 +14,8 @@ use super::sphere::{Spheres, level as sphere_level};
 use crate::render::GameCamera;
 use crate::render::vantage::Vantage;
 use crate::world::globe::far::{LEAVE, SIDES};
+
+mod settle;
 
 /// Reference vertical game pixels used to budget far spheres.
 const BODY_ROWS: f32 = 360.0;
@@ -128,24 +131,5 @@ pub(super) fn sharpen(
         }
         let need = need(ppr, radius, distance.max(LEAVE as f32 * radius));
         settle(&mut surface, &mut materials, &handle.0, need);
-    }
-}
-
-/// Asks for the level a body needs soon, and lets go of a finer level it has outgrown when a
-/// coarser one is held. The material then draws from the finest level left.
-fn settle(
-    surface: &mut Surface,
-    materials: &mut Assets<BodyMaterial>,
-    handle: &Handle<BodyMaterial>,
-    need: f32,
-) {
-    surface.ask(level(need, AHEAD));
-    let keep = level(need, KEEP);
-    let coarser = surface.held.iter().take(keep + 1).any(Option::is_some);
-    if coarser && surface.held.iter().skip(keep + 1).any(Option::is_some) {
-        surface.keep(keep);
-        if let Some(mut material) = materials.get_mut(handle) {
-            material.show(surface.finest());
-        }
     }
 }

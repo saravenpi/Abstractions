@@ -19,7 +19,7 @@
 //!   https://www.unrealengine.com/tech-blog/six-ingredients-for-a-dynamic-third-person-camera
 //! - Narrow places get their own handling: an upward cast finds the ceiling and the rig
 //!   shortens and lowers indoors, and whiskers shorten the boom before a wall cuts it. From
-//!   https://www.gamedeveloper.com/design/third-person-camera-view-in-games-a-record-of-the-most-common-problems-in-modern-games-solutions-taken-from-new-and-retro-games
+//!   Game Developer's design article on the most common third-person camera problems in games.
 //!
 //! All smoothing is exponential in the frame time, so the view is the same at every frame
 //! rate. All state is relative to the target, so a rebase of the render anchor is invisible.

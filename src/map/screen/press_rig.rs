@@ -1,5 +1,6 @@
-//! The pointer of the map screen driven as a frame drives it: a press, a hold and a release,
-//! each step read by the aim system and then the press system. The pointer sits over the map
+//! The pointer of the map screen driven step by step: a press, a hold and a release, each step
+//! running the aim system and then the press system once. Each run starts the aim system fresh,
+//! so what it keeps between frames is not carried across steps. The pointer sits over the map
 //! and its panel at the pixel asked for, so the hover, the drag and the click run the real code.
 
 use bevy::ecs::system::RunSystemOnce;

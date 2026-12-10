@@ -130,8 +130,9 @@ fn albedo(pressure: f64, wet: f64, was: &Climate) -> f64 {
 /// cold planet thickens in heat-trapping gas until the ground reaches 280 K, up to [`thaw`]: this
 /// is what holds seas liquid out to the far edge of the habitable zone and not beyond it, where
 /// no air warms more than that maximum greenhouse, not even a steady one. That thermostat is
-/// the cycle of carbon between air, water and rock, so it needs water and works in proportion to the carbon supply `carbon`, in full from 0.3: a dry or carbon-poor
-/// planet keeps its steady greenhouse. `flux` is the starlight and the flux at the outer edge of
+/// the cycle of carbon between air, water and rock, so it needs water and works in proportion to
+/// the carbon supply `carbon`, in full from 0.3: a dry or carbon-poor planet keeps its steady
+/// greenhouse. `flux` is the starlight and the flux at the outer edge of
 /// the zone of the star. A planet whose sea has boiled gets the runaway greenhouse,
 /// see [`air::runaway`].
 fn step(flux: (f64, f64), pressure: f64, (wet, carbon): (f64, f64), was: &Climate) -> Climate {

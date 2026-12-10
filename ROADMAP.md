@@ -362,6 +362,7 @@ Also in 0.20.0, the belt of 0.21:
 - Fittings built at the home base's workshop: cargo bays, radiators, a collector and a mining laser that cuts basalt, ice and water within its reach.
 - An electric breaker and blasting charges, for the digging that hands cannot do.
 - Mass that counts: a loaded ship accelerates and brakes less, and a ship too heavy to lift says so.
+- Heat is the limit. In vacuum heat leaves only as light. A radiator of 4 m² at 500 K sheds about 26 kW, a tungsten one of 2 m² at 1,000 K about 205 kW, and a laser held on too long heats the ship.
 - Asteroid belts and outgassing comets placed by orbital resonance around each system's giants.
 
 Also in 0.20.1: the inventory opens on `I`, push-to-talk moved to `H`, and the system map shows the belts and comets.
@@ -375,6 +376,7 @@ Released on 2026-12-09. Arc: into space. Most of this version shipped in 0.20.0,
 **The lesson.** EVE Online makes fitting a ship a real choice with slots and budgets, and its own makers call its learning curve "a necessary evil". Starfield's ship builder is loved, but you cannot look inside a ship before you pay. A gun with nothing to shoot is a backdrop, so the first gun of the ship is a tool.
 
 - **Small asteroids are rubble piles.** Bennu, about 500 m across, is boulders and gravel held by almost no gravity. A shot scatters a rubble pile and barely marks a metal one. A hard jump leaves for good. Not in 0.21.0: the shot that scatters a rubble pile moves to a later version.
+- **Three kinds of rock.** Carbon-rich rock is near black, stony rock grey and metal rock reddish.
 
 **Played, not assumed.** Not yet. This test needs the rubble shot, which moves to a later version.
 

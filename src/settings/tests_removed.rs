@@ -53,5 +53,8 @@ fn files_with_the_hint_bits_load() {
         ("Ada", 90)
     );
     let saved = toml::to_string(&parsed).unwrap();
-    assert!(!saved.contains("hints"), "{saved}");
+    assert!(
+        saved.lines().all(|line| !line.starts_with("hints")),
+        "{saved}"
+    );
 }

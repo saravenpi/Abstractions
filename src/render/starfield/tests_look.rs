@@ -36,7 +36,7 @@ fn the_shader_twinkles_by_air_mass() {
 #[test]
 fn a_star_throws_diffraction_spikes() {
     let shader = include_str!("../starfield.wesl");
-    assert!(shader.contains("let glint = SPIKE_GAIN * spike(in.spot);"));
+    assert!(shader.contains("let glint = SPIKE_GAIN * spike(in.spot / in.knee);"));
     assert!(
         shader.contains("let row = exp(-abs(spot.x) * SPIKE_REACH - abs(spot.y) * SPIKE_SHARP);")
     );

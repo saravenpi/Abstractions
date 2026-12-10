@@ -95,19 +95,14 @@ fn the_shader_draws_the_grains_by_these_rules() {
     const { assert!(MOTES <= 200, "a few grains, not a star field") };
 }
 
-/// Nothing in the sky of a warp runs on a cycle: the shader reads no clock, and the sway of
-/// the stars along their streaks is gone.
+/// Nothing in the sky of a warp runs on a cycle: the shader reads no global clock, the sway of
+/// the stars along their streaks is gone, and the flicker of the air has no air to flicker in,
+/// since a warp flies in space.
 #[test]
 fn the_sky_of_a_warp_has_no_cycle() {
     let shader = include_str!("../starfield.wesl");
-    for gone in [
-        "crawl",
-        "CRAWL",
-        "TWINKLE",
-        "sway",
-        "globals",
-        "stars.flow.w",
-    ] {
+    for gone in ["crawl", "CRAWL", "sway", "globals", "stars.flow.w"] {
         assert!(!shader.contains(gone), "starfield.wesl still has `{gone}`");
     }
+    assert_eq!(crate::render::starfield::scintillation(0.0), 0.0);
 }

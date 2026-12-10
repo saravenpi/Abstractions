@@ -42,7 +42,7 @@ fn starfield_faces_the_camera() {
     }
 }
 
-/// Nearer stars are brighter, and the stars gathered around the home star hold that star too:
+/// Nearer stars are larger and no dimmer, a faint star sitting on the gain floor, and the stars gathered around the home star hold that star too:
 /// it is a point of the sky like the others, with its disc drawn on it up close.
 #[test]
 fn stars_come_from_the_universe() {
@@ -51,7 +51,7 @@ fn stars_come_from_the_universe() {
     let near = star_speck(&star, star.pos + DVec3::X * 2.0 * LY);
     let far = star_speck(&star, star.pos + DVec3::X * 30.0 * LY);
     assert!((near.dir - Vec3::NEG_X).length() < 1e-5);
-    assert!(near.size > far.size && near.color.length() > far.color.length());
+    assert!(near.size > far.size && near.color.length() >= far.color.length());
     let seen = gather(&universe, star.id.galaxy, star.pos, None);
     let others = universe.stars_near(star.id.galaxy, star.pos, 40.0).len();
     assert!(seen.len() >= others.min(4000));

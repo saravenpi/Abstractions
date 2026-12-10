@@ -99,7 +99,8 @@ impl Game {
 
 /// On foot from a new game: a jump, then the boots, the wingsuit, powered flight, a fold and the
 /// boots again high above the ground, a shallow landing into a run on the open ground in front of
-/// the habitat the player woke in, a glide into the sea, and a diagonal walk in third person. The view is switched and boarding is tried along the way.
+/// the habitat the player woke in, a glide into the sea, and a diagonal walk in third person. The
+/// view is switched and boarding is tried along the way.
 #[test]
 fn the_gear_flies_and_hands_back_to_walking_and_swimming() {
     let mut game = Game::full("aloft");

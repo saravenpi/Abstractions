@@ -5,10 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-10
+
 ### Changed
 
 - Stars differ in brightness by their light: the brightest stars glow clearly brighter than the faint ones, and the diffraction spikes are gone, so every star shows a soft halo.
-
 - Comet dust tails grow with activity, as the ion tails do. A comet far from its star shows a shorter dust tail, and a sleeping comet shows none.
 - Each asteroid has one of four shades of its kind's colour, so the rocks of the belt differ in brightness as well as in shape.
 - Belt rocks too small and too faint to see are no longer drawn, so they do not shimmer at the edge of sight.

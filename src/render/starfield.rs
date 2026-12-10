@@ -20,6 +20,8 @@ mod tests_look;
 mod tests_sight;
 #[cfg(test)]
 mod tests_space;
+#[cfg(test)]
+mod tests_sun;
 
 use bevy::asset::embedded_asset;
 use bevy::camera::visibility::{NoAutoAabb, NoFrustumCulling};

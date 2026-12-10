@@ -172,5 +172,7 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 #[cfg(test)]
+mod press_rig;
+#[cfg(test)]
 #[path = "screen_tests.rs"]
 mod tests;

@@ -68,6 +68,15 @@ pub fn rim_pixels(ppr: f32, share: f32) -> f32 {
     ppr * sine / (1.0 - sine * sine).sqrt()
 }
 
+/// Returns the vertical field of view of the game view now.
+fn fov(cameras: &Query<&Projection, With<GameCamera>>) -> f32 {
+    let fov = cameras.iter().find_map(|projection| match projection {
+        Projection::Perspective(perspective) => Some(perspective.fov),
+        _ => None,
+    });
+    fov.unwrap_or(FOV)
+}
+
 /// Gives every shown star, planet, moon, halo and cloud shell the sphere its size on the screen
 /// needs, once it is built.
 pub(super) fn shape(
@@ -105,11 +114,7 @@ pub(super) fn sharpen(
     mut bodies: Query<(&Transform, &mut Surface, &MeshMaterial3d<BodyMaterial>)>,
     mut materials: ResMut<Assets<BodyMaterial>>,
 ) {
-    let view_fov = cameras.iter().find_map(|projection| match projection {
-        Projection::Perspective(perspective) => Some(perspective.fov),
-        _ => None,
-    });
-    let ppr = rows_per_radian(SURFACE_ROWS, view_fov.unwrap_or(FOV));
+    let ppr = rows_per_radian(SURFACE_ROWS, fov(&cameras));
     for (transform, mut surface, handle) in &mut bodies {
         let (radius, distance) = (
             transform.scale.x,

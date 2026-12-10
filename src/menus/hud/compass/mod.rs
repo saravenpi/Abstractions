@@ -30,6 +30,8 @@ mod tests_orbit;
 #[cfg(test)]
 mod tests_space;
 #[cfg(test)]
+mod tests_steady;
+#[cfg(test)]
 mod tests_tools;
 mod tools;
 

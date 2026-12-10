@@ -1,6 +1,6 @@
 //! Filling the species of a drawn web: roles, plans, masses, tissues, life histories and bodies.
 
-use super::super::body::{Body, Locomotion};
+use super::super::body::{self, Body, Locomotion};
 use super::super::chem::Setting;
 use super::super::{
     Activity, Guild, Habitat, History, Plan, Role, Rung, Solvent, Species, SpeciesId, Tolerance,

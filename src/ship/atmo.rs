@@ -1,15 +1,19 @@
 //! Flight in the surface frame of a planet or a moon: gravity, the turning frame, air, hover and
 //! ground contact, or over a gas giant the floor and the deep air of `deck`.
 
+mod engines;
+
 use bevy::math::{DQuat, DVec3};
+
+use engines::engines;
 
 use super::assist::{NEUTRAL, TURN_RATE, airless, level, steer_yaw};
 use super::body::Ship;
 use super::clear::guard;
-use super::cruise::{AIR_GRIP, Cruise};
+use super::cruise::AIR_GRIP;
 use super::deck::{self, grounded};
 use super::drag::{density, pressure, slow, stability};
-use super::flight::{Controls, Report, rotate, thrusters};
+use super::flight::{Controls, Report, rotate};
 use super::frames::spin_rate;
 use super::landing::Contact;
 use super::rest::{REBOUND_HEIGHT, bounce_time, settle, wakes};
@@ -24,62 +28,6 @@ fn weight(planet: &PlanetSpec, pos: DVec3) -> DVec3 {
     let omega = spin_rate(planet);
     let outward = DVec3::new(pos.x, 0.0, pos.z) * (omega * omega);
     outward - pos * (planet.mu() / pos.length().powi(3))
-}
-
-/// Returns the acceleration of the engines in frame axes over a step `(h, landable)` of `h`
-/// seconds, where the weight pulls with `hold.0` and the drag with `hold.1`, the assist keeps
-/// the share `hold.2` of its push across the nose, the circular orbit at the ship runs at
-/// `hold.3` metres per second and the air is `hold.4` kilograms per cubic metre.
-///
-/// Without assist the lever and the stick are thrusts. With it they ask for speeds against
-/// the ground, reached as fast as the mass of the ship lets the engines, and the weight and the
-/// drag are cancelled in full, so a ship that is let go hangs still and a ship under way flies
-/// the speed asked for in any air. Over a `landable` body, a ship whose weight is more than its
-/// lift nozzles bear gets no more than they give, and sinks; over a non-landable gas giant the
-/// nozzles stay unclamped so `deck::buoyed` and the speed hold smoothly hold `deck::FLOOR`
-/// without bouncing. The lift of the deep air of a giant is not in `hold.0`: the assist leaves
-/// it to float the ship back up. A ship that touches the ground or the sea with idle engines is
-/// left to settle on it, unless the stick asks to rise. A ship whose gear is on the ground with
-/// no rise asked is set down whatever the lever was: the lever is put back to idle, since a
-/// lever left up would hold the engines on and keep the ship from ever resting.
-fn engines(
-    ship: &Ship,
-    controls: &Controls,
-    touch: &Contact,
-    hold: (DVec3, DVec3, f64, f64, f64),
-    (h, landable): (f64, bool),
-) -> DVec3 {
-    if !ship.assist {
-        return thrusters(ship, controls);
-    }
-    let bounce =
-        ship.since < bounce_time((hold.0 + hold.1).length()) && touch.radar < REBOUND_HEIGHT;
-    let set_down = (touch.ground || touch.wet || bounce) && controls.lift <= 0.0;
-    if set_down && ship.throttle < NEUTRAL {
-        return DVec3::ZERO;
-    }
-    let up = ship.pos.normalize();
-    let cruise = Cruise {
-        vel: ship.vel,
-        nose: ship.forward(),
-        rise: up,
-        up,
-        throttle: ship.throttle,
-        lift: controls.lift,
-        boost: controls.boost,
-        brake: controls.brake,
-        clearance: touch.radar,
-        ground: touch.normal != DVec3::ZERO,
-        grip: hold.2,
-        orbital: hold.3,
-        air: hold.4,
-    };
-    let push = cruise.push(h) * ship.share() - hold.0 - hold.1;
-    if landable {
-        ship.bound(push, hold.0)
-    } else {
-        push
-    }
 }
 
 /// Height in metres of the gear above the ground and speed in metres per second under which
@@ -162,6 +110,27 @@ fn report(
     }
 }
 
+/// Turns the ship under the stick and the torque of the step, and levels an assisted ship with
+/// its local vertical. A ship that settles on the ground, or bounces on it, turns on the spot.
+fn steer(
+    ship: &mut Ship,
+    controls: &Controls,
+    touch: &Contact,
+    (pull, torque): (DVec3, DVec3),
+    h: f64,
+) {
+    let bounce = ship.since < bounce_time(pull.length()) && touch.radar < REBOUND_HEIGHT;
+    let settling = touch.ground || (bounce && controls.lift <= 0.0 && ship.throttle < NEUTRAL);
+    let turn = stick(ship, controls, touch, settling);
+    if ship.assist && settling {
+        ship.spin = steer_yaw(ship.spin, turn.y, h) + torque * h;
+        ship.rot = (ship.rot * DQuat::from_scaled_axis(ship.spin * h)).normalize();
+    } else {
+        rotate(ship, turn, torque, h);
+    }
+    follow(ship, settling, h);
+}
+
 /// Advances a ship in the surface frame of a planet by `h` seconds.
 ///
 /// Semi-implicit Euler: forces from the old position give the new velocity, which moves the ship.
@@ -192,16 +161,7 @@ pub fn step(ship: &mut Ship, controls: &Controls, land: Land, h: f64) -> Report 
     ship.vel = slow(ship.rot, free, air, h);
     deck::floor(ship, planet, h);
     ship.pos += ship.vel * h;
-    let bounce = ship.since < bounce_time(pull.length()) && touch.radar < REBOUND_HEIGHT;
-    let settling = touch.ground || (bounce && controls.lift <= 0.0 && ship.throttle < NEUTRAL);
-    let turn = stick(ship, controls, &touch, settling);
-    if ship.assist && settling {
-        ship.spin = steer_yaw(ship.spin, turn.y, h) + torque * h;
-        ship.rot = (ship.rot * DQuat::from_scaled_axis(ship.spin * h)).normalize();
-    } else {
-        rotate(ship, turn, torque, h);
-    }
-    follow(ship, settling, h);
+    steer(ship, controls, &touch, (pull, torque), h);
     let felt = pushed + (down - pull) + (ship.vel - free) / h;
     report(ship, &touch, controls, (felt, air), h)
 }

@@ -88,7 +88,8 @@ fn shrink(crown: &mut Crown, ratio: f32) {
 }
 
 /// Builds the props mesh and the collider of chunk `coord` of the chart of `view` again from the
-/// props its stand keeps, and takes the crowns of the rocks that left out of its canopy and shrinks those of the rocks that shrank.
+/// props its stand keeps, and takes the crowns of the rocks that left out of its canopy and shrinks
+/// those of the rocks that shrank.
 fn repair(
     (commands, spawner): (&mut Commands, &mut Spawner),
     l: &mut Loaded,

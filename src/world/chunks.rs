@@ -16,6 +16,7 @@ mod fade;
 mod far;
 mod fine;
 mod finery;
+mod floor;
 mod grow;
 mod hold;
 mod hole;
@@ -62,6 +63,8 @@ mod tests_grow;
 #[cfg(test)]
 mod tests_handover;
 #[cfg(test)]
+mod tests_hide;
+#[cfg(test)]
 mod tests_horizon;
 #[cfg(test)]
 mod tests_lane;
@@ -77,6 +80,8 @@ mod tests_ranges;
 mod tests_reach;
 #[cfg(test)]
 mod tests_ready;
+#[cfg(test)]
+mod tests_remesh;
 #[cfg(test)]
 mod tests_rocks;
 #[cfg(test)]

@@ -90,13 +90,8 @@ fn a_focus_in_orbit_and_beyond_gets_ready() {
     }
 }
 
-/// `Calm` stays false while `Lit` has pending jobs or a loaded `Vox` region has no host entity,
-/// and flips to true once `Lit` is idle and hosted.
-#[test]
-fn a_world_waits_for_voxel_work_and_hosts_before_calm() {
-    let mut app = world();
-    app.init_resource::<Calm>();
-    go(&mut app, None, "the settled spawn chunks", idle);
+/// Returns the key of the region of the first loaded chunk, and a voxel sphere carved into it.
+fn carved_region(app: &App) -> (RegionKey, Vox) {
     let leaf = *app
         .world()
         .resource::<Chunks>()
@@ -114,6 +109,17 @@ fn a_world_waits_for_voxel_work_and_hosts_before_calm() {
     };
     vox.carve(&globe, (body, key), op, &Digs::default())
         .unwrap();
+    (key, vox)
+}
+
+/// `Calm` stays false while `Lit` has pending jobs or a loaded `Vox` region has no host entity,
+/// and flips to true once `Lit` is idle and hosted.
+#[test]
+fn a_world_waits_for_voxel_work_and_hosts_before_calm() {
+    let mut app = world();
+    app.init_resource::<Calm>();
+    go(&mut app, None, "the settled spawn chunks", idle);
+    let (key, vox) = carved_region(&app);
     let check = |a: &mut App| {
         a.world_mut().run_system_once(watch_calm).unwrap();
         a.world().resource::<Calm>().0

@@ -13,6 +13,7 @@ use bevy::prelude::*;
 
 use super::Chunks;
 use super::dither::{Way, shadow};
+use super::floor::floor;
 use super::nodes::Node;
 use super::scene::Scene;
 use crate::render::GameCamera;
@@ -124,20 +125,6 @@ pub struct Eye {
     pub floor: f64,
 }
 
-/// Returns the radius under every ground and every sea that `chunks` draws: the lowest point of
-/// every node on the draw cut, and the sea level on a planet with a sea, whose flat sea every
-/// node draws. The hidden parents do not count: they draw nothing.
-fn floor(chunks: &Chunks, terrain: &Terrain) -> f64 {
-    let globe = terrain.globe();
-    let drawn = chunks.nodes.live.values().filter(|node| node.visible);
-    let lowest = drawn.map(|node| node.bounds.radii.0);
-    let low = lowest.fold(f64::INFINITY, f64::min);
-    match globe.has_sea() {
-        true => low.max(globe.radius() + f64::from(globe.sea_level())),
-        false => low.min(globe.radius()),
-    }
-}
-
 /// Hides `node` when it is `beyond` the horizon and shows it again when it comes back over it,
 /// leaving a node that fades out visible until its fade ends.
 pub(super) fn hide(commands: &mut Commands, node: &mut Node, beyond: bool, fading: Option<Way>) {
@@ -227,6 +214,12 @@ pub fn horizon(
         hide(&mut commands, node, beyond, fading);
         shade(&mut commands, node, far, fading);
     }
+    shade_loaded(&mut commands, chunks, at);
+}
+
+/// Takes the shadows off the loaded chunks and their props that lie past [`CAST_REACH`] from `at`,
+/// and gives them back to the ones that come near.
+fn shade_loaded(commands: &mut Commands, chunks: &mut Chunks, at: DVec3) {
     let pad = 0.71 * f64::from(crate::world::CHUNK_SIZE);
     for loaded in chunks.loaded.values_mut() {
         let reach = CAST_REACH * [1.0 + HOLD, 1.0][usize::from(loaded.shadowless)];
@@ -236,9 +229,9 @@ pub fn horizon(
         }
         loaded.shadowless = far;
         let fading = chunks.fades.way(loaded.entity);
-        shadow(&mut commands, loaded.entity, far, fading);
+        shadow(commands, loaded.entity, far, fading);
         if let Some(props) = loaded.props {
-            shadow(&mut commands, props, far, fading);
+            shadow(commands, props, far, fading);
         }
     }
 }

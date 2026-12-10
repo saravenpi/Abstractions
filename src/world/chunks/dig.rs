@@ -69,18 +69,17 @@ pub fn generate_mods(
     let (mut scatter, warp) = planted(terrain, coord, &heights, &mods.taken);
     spare_trees(&mut scatter.props, key(terrain, coord), &mods.felled);
     let shaped = shaped(terrain, coord, (&heights, dug), (lod, Lod::Far), mods);
-    let frame = warp.frame();
     let (embed, turn) = (|p| warp.point(p), |p| warp.turn(p));
     let rig = Rig {
         embed: &embed,
         turn: &turn,
     };
-    let grass = || render_only(build_grass_on(&scatter, &rig));
-    let props = || render_only(merge_props_on(&scatter.props, &rig));
     ChunkData {
         shaped,
-        grass: (turfed && !scatter.grass.is_empty()).then(grass),
-        props: (!scatter.props.is_empty()).then(props),
+        grass: (turfed && !scatter.grass.is_empty())
+            .then(|| render_only(build_grass_on(&scatter, &rig))),
+        props: (!scatter.props.is_empty())
+            .then(|| render_only(merge_props_on(&scatter.props, &rig))),
         bodies: trunk_collider_on(&scatter.props, &rig),
         stone_bodies: stone_collider_on(&scatter.props, &rig),
         heights: ground(terrain, coord, &heights, mods.cuts.of(terrain, coord)),
@@ -93,7 +92,7 @@ pub fn generate_mods(
             &mods.felled,
         ),
         lod: (lod, portal_in_chunk(terrain, coord).is_some()),
-        frame,
+        frame: warp.frame(),
         turfed,
     }
 }

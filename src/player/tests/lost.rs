@@ -17,7 +17,7 @@ use crate::space::{Anchor, Location, Travel};
 use crate::universe::{BodyId, PlanetClass, PlanetRecord, STANDARD_GRAVITY, Water};
 use crate::view::Cut;
 use crate::world::globe::Face;
-use crate::world::{Chunks, Globe, Terrain};
+use crate::world::{Globe, Terrain};
 
 /// A dry world, so the ground under the body is never under a sea it would swim in.
 const DESERT: PlanetRecord = PlanetRecord {
@@ -65,7 +65,7 @@ pub(super) fn stage() -> (App, f32) {
 }
 
 /// Sinks the body 10 m under `height`, at rest.
-fn sink(app: &mut App, height: f32) {
+pub(super) fn sink(app: &mut App, height: f32) {
     let world = app.world_mut();
     let mut bodies = world.query_filtered::<&mut Transform, With<Player>>();
     for mut transform in bodies.iter_mut(world) {
@@ -79,7 +79,7 @@ pub(super) fn standing(height: f32) -> f32 {
 }
 
 /// Returns true while the body waits for a collider.
-fn stranded(app: &mut App) -> bool {
+pub(super) fn stranded(app: &mut App) -> bool {
     let world = app.world_mut();
     let mut held = world.query_filtered::<(), (With<Player>, With<Stranded>)>();
     held.iter(world).next().is_some()
@@ -196,41 +196,4 @@ fn a_stranded_body_ignores_drive_intents() {
         assert_eq!(motion.velocity, Vec3::ZERO);
     }
     assert!(stranded(&mut app));
-}
-
-/// An overhead static roof neither suppresses bare-ground walking nor steals a ground rescue.
-#[test]
-fn an_overhead_roof_does_not_hide_missing_ground_or_steal_rescue() {
-    let (mut app, height) = stage();
-    app.insert_resource(Chunks::default());
-    let w = app.world_mut();
-    let ground: Vec<Entity> = w
-        .query_filtered::<Entity, (With<RigidBody>, Without<Player>)>()
-        .iter(w)
-        .collect();
-    for &e in &ground {
-        app.world_mut().entity_mut(e).insert(ColliderDisabled);
-    }
-    let roof = (RigidBody::Static, Collider::cuboid(20.0, 0.5, 20.0));
-    app.world_mut()
-        .spawn((roof, Transform::from_translation(Vec3::Y * (height + 3.0))));
-    let intent = Intent::Move {
-        forward: 1.0,
-        strafe: 0.0,
-    };
-    for _ in 0..15 {
-        app.world_mut().write_message(IntentOf {
-            player: PlayerId::LOCAL,
-            intent,
-        });
-        app.update();
-        assert!(body(&mut app, PlayerId::LOCAL).0.translation.y >= height);
-    }
-    assert!(!stranded(&mut app));
-    for &e in &ground {
-        app.world_mut().entity_mut(e).remove::<ColliderDisabled>();
-    }
-    sink(&mut app, height);
-    (0..5).for_each(|_| app.update());
-    assert!((body(&mut app, PlayerId::LOCAL).0.translation.y - standing(height)).abs() < 0.1);
 }

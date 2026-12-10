@@ -29,6 +29,7 @@ mod opener;
 mod respread;
 mod riding;
 mod robots;
+mod roof;
 mod sends;
 mod sliding;
 mod slopes;

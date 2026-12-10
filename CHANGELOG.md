@@ -32,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The walls at the front and the back of the cockpit meet the roof of the hull without a hairline gap, so a line of sight from the seat no longer slips out through the hull.
 - A route to a small moon no longer drops the warp drive and spools it again and again on the way in: the drive allows for the sideways pull of the moon's motion around its planet.
 - In a small window the picture no longer shows the colour banding as fine noise: the banding fades out when one game pixel is one window pixel.
 - The ship's canopy glass is clear again: seen from outside, the cabin behind it keeps its colours, and the glass shows only its reflections. It had turned into a near-black pane that greyed and dimmed the view.

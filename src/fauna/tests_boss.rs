@@ -168,6 +168,18 @@ fn boss_mind_phase_two_enrage_and_specials() {
     );
 }
 
+/// Spawns a part of `root` a metre box wide, its centre `z` metres along the front axis.
+fn spawn_part(world: &mut World, root: Entity, z: f32) -> Entity {
+    world
+        .spawn((
+            Part,
+            ChildOf(root),
+            GlobalTransform::from_translation(Vec3::new(0.0, 0.0, z)),
+            Aabb::from_min_max(Vec3::splat(-0.4), Vec3::splat(0.4)),
+        ))
+        .id()
+}
+
 /// Melee `sense::first` selects the closest part contact along the swing segment, not whichever
 /// entity happened to iterate first.
 #[test]
@@ -183,22 +195,8 @@ fn strike_sense_first_picks_closest_part() {
             slot: 0,
         })
         .id();
-    let far = world
-        .spawn((
-            Part,
-            ChildOf(root),
-            GlobalTransform::from_translation(Vec3::new(0.0, 0.0, -3.0)),
-            Aabb::from_min_max(Vec3::splat(-0.4), Vec3::splat(0.4)),
-        ))
-        .id();
-    let near = world
-        .spawn((
-            Part,
-            ChildOf(root),
-            GlobalTransform::from_translation(Vec3::new(0.0, 0.0, -1.2)),
-            Aabb::from_min_max(Vec3::splat(-0.4), Vec3::splat(0.4)),
-        ))
-        .id();
+    let far = spawn_part(&mut world, root, -3.0);
+    let near = spawn_part(&mut world, root, -1.2);
     let mut state: SystemState<(Parts, Query<(), Live>)> = SystemState::new(&mut world);
     let (parts_q, live_q) = state.get(&world).expect("query state");
     let was = [Vec3::ZERO, Vec3::new(0.0, 0.0, -0.5)];

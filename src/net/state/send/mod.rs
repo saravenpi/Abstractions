@@ -13,7 +13,6 @@ use bevy::prelude::*;
 
 use super::Remote;
 use super::bodies::Bodies;
-use super::frame::Place;
 use crate::avatar::strike::Strike;
 use crate::avatar::{Avatar, AvatarPose};
 use crate::companion::{Companion, Display, Float};

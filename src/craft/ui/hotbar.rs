@@ -5,6 +5,8 @@
 //! Right of the slots, without moving them, a held gun that can change its rounds shows that action
 //! with its key: "Load fire bullets Y".
 
+mod place;
+
 use bevy::prelude::*;
 
 use super::bar_view::{HudSlot, Shown};
@@ -17,6 +19,8 @@ use crate::player::Squared;
 use crate::screens::{Screen, in_control};
 use crate::space::on_foot;
 use crate::ui::{OverWorld, Role, text, theme};
+
+use place::{accent, corner, count};
 
 /// Side in pixels of one slot, which is also the height of the hotbar the prompt line stands above.
 pub const SIDE: f32 = 56.0;
@@ -59,43 +63,6 @@ fn spawn(mut commands: Commands) {
     ));
 }
 
-/// Returns the place of the number of a slot: in its top left corner, out of the way of the icon
-/// centred under it.
-fn corner() -> Node {
-    Node {
-        position_type: PositionType::Absolute,
-        left: px(NUMBER),
-        top: px(NUMBER),
-        ..default()
-    }
-}
-
-/// Returns the place of the count of a slot, the rounds of a gun or the size of a stack: in its
-/// bottom right corner, on the grid.
-fn count() -> Node {
-    Node {
-        position_type: PositionType::Absolute,
-        right: px(NUMBER),
-        bottom: px(NUMBER),
-        ..default()
-    }
-}
-
-/// Returns the bar along the foot of a slot: the accent while `held`, else clear.
-fn accent(held: bool) -> impl Bundle {
-    (
-        Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            bottom: px(0),
-            width: percent(100),
-            height: px(MARK),
-            ..default()
-        },
-        BackgroundColor([Color::NONE, theme::ACCENT][usize::from(held)]),
-    )
-}
-
 /// Returns one slot: number, 3D thumbnail, and wear/ammo/count indicator, marked while `held`.
 fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl Bundle {
     let node = Node {
@@ -114,27 +81,32 @@ fn slot(at: usize, item: Option<HudSlot>, (held, drawn): (bool, bool)) -> impl B
     let ink = [theme::TEXT_2, theme::TEXT][usize::from(held && drawn)];
     let spawn = SpawnWith(move |parent: &mut ChildSpawner| {
         parent.spawn((text(format!("{}", at + 1), Role::Small, ink), corner()));
-        match item {
-            Some(HudSlot::Tool(p, worn)) => {
-                parent.spawn(preview_badge(p, HUD, true));
-                parent.spawn(wear_bar(BAR, worn));
-            }
-            Some(HudSlot::Gun(p, loaded, cap)) => {
-                parent.spawn(preview_badge(p, HUD, true));
-                parent.spawn((
-                    count(),
-                    text(format!("{loaded}/{cap}"), Role::Small, theme::TEXT),
-                ));
-            }
-            Some(HudSlot::Stack(p, many)) => {
-                parent.spawn(preview_badge(p, HUD, true));
-                parent.spawn((count(), text(format!("{many}"), Role::Small, theme::TEXT)));
-            }
-            None => {}
-        }
+        spawn_item(parent, item);
         parent.spawn(accent(held));
     });
     (node, BackgroundColor(back), Children::spawn(spawn))
+}
+
+/// Spawns the picture of an item in a slot, with its wear, loaded rounds or count.
+fn spawn_item(parent: &mut ChildSpawner, item: Option<HudSlot>) {
+    match item {
+        Some(HudSlot::Tool(p, worn)) => {
+            parent.spawn(preview_badge(p, HUD, true));
+            parent.spawn(wear_bar(BAR, worn));
+        }
+        Some(HudSlot::Gun(p, loaded, cap)) => {
+            parent.spawn(preview_badge(p, HUD, true));
+            parent.spawn((
+                count(),
+                text(format!("{loaded}/{cap}"), Role::Small, theme::TEXT),
+            ));
+        }
+        Some(HudSlot::Stack(p, many)) => {
+            parent.spawn(preview_badge(p, HUD, true));
+            parent.spawn((count(), text(format!("{many}"), Role::Small, theme::TEXT)));
+        }
+        None => {}
+    }
 }
 
 /// Draws the slots again when what they show changed: a picture, a count, the wear of a tool,

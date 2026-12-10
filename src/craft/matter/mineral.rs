@@ -37,7 +37,21 @@ impl Mineral {
             toughness,
             hardness,
             conductivity,
-        ] = match self {
+        ] = self.numbers();
+        Material {
+            density,
+            stiffness,
+            strength,
+            toughness,
+            hardness,
+            conductivity,
+        }
+    }
+
+    /// Returns the measured numbers of the mineral, in the order of [`Mineral::material`]. This
+    /// lists the first fourteen minerals, and [`Mineral::more_numbers`] the rest.
+    fn numbers(self) -> [f32; 6] {
+        match self {
             Mineral::Basalt => [3000.0, 60.0, 25.0, 2.0, 6.0, 1.7],
             Mineral::Obsidian => [2400.0, 70.0, 60.0, 0.75, 5.5, 1.2],
             Mineral::Flint => [2600.0, 80.0, 100.0, 1.5, 7.0, 3.0],
@@ -52,6 +66,13 @@ impl Mineral {
             Mineral::Pyrite => [5010.0, 145.0, 140.0, 1.9, 6.5, 19.0],
             Mineral::Galena => [7500.0, 75.0, 60.0, 1.0, 2.5, 18.0],
             Mineral::Cobaltite => [6330.0, 150.0, 130.0, 1.6, 5.5, 22.0],
+            _ => self.more_numbers(),
+        }
+    }
+
+    /// Returns the measured numbers of the minerals that [`Mineral::numbers`] does not list.
+    fn more_numbers(self) -> [f32; 6] {
+        match self {
             Mineral::Cinnabar => [8100.0, 45.0, 70.0, 1.2, 2.5, 3.0],
             Mineral::Amethyst => [2650.0, 105.0, 155.0, 2.1, 7.0, 3.5],
             Mineral::Ilmenite => [4720.0, 170.0, 140.0, 1.8, 5.5, 26.0],
@@ -65,14 +86,6 @@ impl Mineral {
             Mineral::Clay => [2600.0, 40.0, 50.0, 0.8, 3.0, 2.5],
             Mineral::Kerogen => [1300.0, 8.0, 20.0, 0.5, 1.5, 0.3],
             Mineral::Troilite => [4610.0, 90.0, 100.0, 1.2, 3.75, 4.6],
-        };
-        Material {
-            density,
-            stiffness,
-            strength,
-            toughness,
-            hardness,
-            conductivity,
         }
     }
 }

@@ -17,7 +17,7 @@ pub fn load(
     }
     let mut loaded = Digs::default();
     if let Some(active) = active {
-        loaded.set(active.0.save.digs.clone());
+        loaded.set(active.0.save.carved.digs.clone());
     }
     digs.set_if_neq(loaded);
 }
@@ -27,7 +27,7 @@ pub fn store(digs: Res<Digs>, active: Option<ResMut<ActiveWorld>>) {
     let Some(mut active) = active.filter(|_| digs.is_changed()) else {
         return;
     };
-    if active.0.save.digs.as_slice() != digs.all() {
-        active.0.save.digs = digs.all().to_vec();
+    if active.0.save.carved.digs.as_slice() != digs.all() {
+        active.0.save.carved.digs = digs.all().to_vec();
     }
 }

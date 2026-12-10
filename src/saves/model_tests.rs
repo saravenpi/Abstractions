@@ -1,6 +1,6 @@
 //! Tests of the world file: it survives toml, and an old file takes defaults.
 
-use super::WorldSave;
+use super::{Carved, WorldSave};
 use crate::render::DayClock;
 
 /// A save survives a trip through toml unchanged.
@@ -29,4 +29,23 @@ fn partial_file_takes_defaults() {
     assert_eq!(save.seed, 7);
     assert_eq!(save.position, None);
     assert_eq!(save.day_phase, DayClock::default().phase);
+}
+
+/// The felled trees sit flat in the file under their old key, and a file written before the group
+/// existed loads into it.
+#[test]
+fn the_carved_group_sits_flat_in_the_file() {
+    let save = WorldSave {
+        carved: Carved {
+            felled: vec!["7:1".to_string()],
+            ..Carved::default()
+        },
+        ..WorldSave::default()
+    };
+    let text = toml::to_string(&save).unwrap();
+    assert!(text.contains("felled = "), "{text}");
+    assert!(!text.contains("carved"), "{text}");
+    assert_eq!(toml::from_str::<WorldSave>(&text).unwrap(), save);
+    let old: WorldSave = toml::from_str("name = \"Old\"\nfelled = [\"7:1\"]\n").unwrap();
+    assert_eq!(old.carved.felled, ["7:1"]);
 }

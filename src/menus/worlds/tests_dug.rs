@@ -19,11 +19,11 @@ fn rename_and_duplicate_keep_dug_ground() {
         radius: 1.5,
         depth: 0.4,
     };
-    isle.save.digs = vec![stamp];
+    isle.save.carved.digs = vec![stamp];
     write(&dir, &isle.id, &isle.save).unwrap();
     assert_eq!(rename(&dir, &mut isle, "Atoll", &[]), Ok(()));
     let renamed = list(&dir).into_iter().find(|w| w.id == isle.id).unwrap();
-    assert_eq!(renamed.save.digs, [stamp]);
+    assert_eq!(renamed.save.carved.digs, [stamp]);
     fs::write(ground_path(&dir, &isle.id), b"dug").unwrap();
     let copy = duplicate(&dir, &isle, &["Atoll"]).unwrap();
     assert_eq!(fs::read(ground_path(&dir, &copy.id)).unwrap(), b"dug");

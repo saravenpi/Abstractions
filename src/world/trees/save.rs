@@ -7,7 +7,9 @@ use crate::saves::ActiveWorld;
 
 /// Loads felled trees when starting a saved world.
 pub fn load(active: Option<Res<ActiveWorld>>, mut felled: ResMut<Felled>) {
-    let loaded = active.map_or_else(Felled::default, |a| Felled::from_text(&a.0.save.felled));
+    let loaded = active.map_or_else(Felled::default, |a| {
+        Felled::from_text(&a.0.save.carved.felled)
+    });
     felled.set_if_neq(loaded);
 }
 
@@ -17,7 +19,7 @@ pub fn store(felled: Res<Felled>, active: Option<ResMut<ActiveWorld>>) {
         return;
     };
     let text = felled.to_text();
-    if active.0.save.felled != text {
-        active.0.save.felled = text;
+    if active.0.save.carved.felled != text {
+        active.0.save.carved.felled = text;
     }
 }

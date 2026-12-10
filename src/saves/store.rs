@@ -68,7 +68,7 @@ pub fn ground_path(dir: &Path, id: &str) -> PathBuf {
 /// Writes a world atomically, and its dug ground file beside it when it has dug ground.
 pub fn write(dir: &Path, id: &str, save: &WorldSave) -> io::Result<()> {
     fs::create_dir_all(dir)?;
-    if let Some(ground) = &save.ground4 {
+    if let Some(ground) = &save.carved.ground4 {
         let temporary = dir.join(format!("{id}.ground4.bin.tmp"));
         fs::write(&temporary, ground.as_slice())?;
         fs::rename(&temporary, ground_path(dir, id))?;

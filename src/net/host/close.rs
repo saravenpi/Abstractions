@@ -97,8 +97,8 @@ impl Closing<'_, '_> {
         }
         if let Some(active) = self.active.as_deref_mut() {
             active.0.save.chests = world.chests.clone();
-            active.0.save.felled = felled.to_text();
-            active.0.save.digs = stamps;
+            active.0.save.carved.felled = felled.to_text();
+            active.0.save.carved.digs = stamps;
         }
     }
 

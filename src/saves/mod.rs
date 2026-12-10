@@ -2,6 +2,7 @@
 
 mod autosave;
 mod capture;
+mod carved;
 mod cli;
 #[cfg(test)]
 mod cli_tests;
@@ -35,6 +36,7 @@ mod tests_far;
 mod writer;
 
 pub use autosave::{SaveSet, SavedFlash};
+pub use carved::Carved;
 pub use format::{ago, play_time};
 pub use key::server_key;
 pub use model::Explored as SavedGround;

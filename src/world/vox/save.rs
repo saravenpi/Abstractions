@@ -112,7 +112,7 @@ impl Kept<'_> {
             bodies: vox.all(),
         };
         match to_bytes(&ground) {
-            Some(bytes) => save.ground4 = Some(Arc::new(bytes)),
+            Some(bytes) => save.carved.ground4 = Some(Arc::new(bytes)),
             None => warn!("the dug ground is too large to save: the last saved ground is kept"),
         }
         encoded.0 = now;

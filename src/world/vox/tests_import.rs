@@ -10,7 +10,7 @@ use abstractions_net::wire::RegionLog;
 use super::op::{Mode, Op};
 use super::rig::{dug, globe, middle};
 use super::save::{Bodies, Ground4, to_bytes};
-use crate::saves::{WorldSave, write};
+use crate::saves::{Carved, WorldSave, write};
 use crate::universe::BodyId;
 use crate::world::digs::{DigStamp, Digs};
 
@@ -74,7 +74,10 @@ fn a_server_imports_the_dug_ground_file() {
     let dir = std::env::temp_dir().join(format!("abstractions-import4-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     let save = WorldSave {
-        ground4: Some(Arc::new(to_bytes(&ground).expect("a pit is small"))),
+        carved: Carved {
+            ground4: Some(Arc::new(to_bytes(&ground).expect("a pit is small"))),
+            ..Carved::default()
+        },
         ..WorldSave::default()
     };
     write(&dir, "pit", &save).unwrap();

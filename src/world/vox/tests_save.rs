@@ -10,9 +10,22 @@ use bevy::prelude::*;
 use super::rig::{dug, globe, middle};
 use super::save::{Encoded, Ground4, Kept, from_bytes, to_bytes};
 use super::store::Vox;
-use crate::saves::{WorldSave, ground_path, write};
+use crate::saves::{Carved, WorldSave, ground_path, write};
 use crate::universe::BodyId;
 use crate::world::digs::{DigStamp, Digs};
+
+/// Returns a world that carries `stamp` and the dug ground `bytes`.
+fn carved_save(stamp: DigStamp, bytes: Vec<u8>) -> WorldSave {
+    let carved = Carved {
+        digs: vec![stamp],
+        ground4: Some(std::sync::Arc::new(bytes)),
+        ..Carved::default()
+    };
+    WorldSave {
+        carved,
+        ..WorldSave::default()
+    }
+}
 
 /// The dug ground goes through its bytes and through a world written to disk unchanged, its stamps
 /// stay in the world file too, so a rename from the menu keeps them, and the regions put back give
@@ -38,12 +51,7 @@ fn ground4_roundtrip() {
     assert_eq!(back, vox);
     let dir = std::env::temp_dir().join(format!("abstractions-ground4-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
-    let save = WorldSave {
-        digs: vec![stamp],
-        ground4: Some(std::sync::Arc::new(bytes)),
-        ..WorldSave::default()
-    };
-    write(&dir, "pit", &save).unwrap();
+    write(&dir, "pit", &carved_save(stamp, bytes)).unwrap();
     let read = fs::read(ground_path(&dir, "pit")).unwrap();
     assert_eq!(from_bytes(&read), Some(ground));
     let text = fs::read_to_string(dir.join("pit.toml")).unwrap();
@@ -72,7 +80,7 @@ fn captured(world: &mut World) -> Option<std::sync::Arc<Vec<u8>>> {
     let record = |mut kept: Kept| {
         let mut save = WorldSave::default();
         kept.record(&mut save);
-        save.ground4
+        save.carved.ground4
     };
     world.run_system_once(record).expect("the capture runs")
 }

@@ -77,6 +77,19 @@ fn wood_chips(at: Vec3, up_dir: Vec3) -> [Fling; 3] {
     })
 }
 
+/// Sets the notice to the logs that went into the pack, or to a full pack when none fit.
+fn chop_notice(notice: &mut Notice, added: u16) {
+    if added > 0 {
+        *notice = Notice::of(
+            &Stuff::Wood(WoodKind::Log),
+            f32::from(added) * WoodKind::Log.unit_mass(),
+        );
+    } else {
+        notice.line = "Pack full!".to_string();
+        notice.left = crate::craft::pack::tune::NOTICE;
+    }
+}
+
 /// Applies tree chops when [`Foraged`] targets a tree.
 pub(super) fn chop_tree(
     tree: Tree,
@@ -99,15 +112,7 @@ pub(super) fn chop_tree(
         id: tree.id,
         power,
     });
-    if added > 0 {
-        *notice = Notice::of(
-            &Stuff::Wood(WoodKind::Log),
-            f32::from(added) * WoodKind::Log.unit_mass(),
-        );
-    } else {
-        notice.line = "Pack full!".to_string();
-        notice.left = crate::craft::pack::tune::NOTICE;
-    }
+    chop_notice(notice, added);
     let place = Place::on(terrain.globe().gravity(), terrain.globe().record());
     let (tool, joules) = striker(held, &place);
     let mat = WoodKind::Log.material();

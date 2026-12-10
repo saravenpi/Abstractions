@@ -10,7 +10,8 @@ use super::asks::{Intents, ask, gather};
 use super::climb::ease;
 use super::env::{Env, Moved};
 use super::finish::{placed, plane, snapping};
-use super::flight::settle;
+use super::flight::{Air, settle};
+use super::ground::Ground;
 use super::intent::Intent;
 use super::keys::send;
 use super::lead::lead;
@@ -121,6 +122,81 @@ fn keep(
     motion.velocity = kept(motion, gear, (going, wanted));
 }
 
+/// What a body senses on one step before it moves.
+struct Sensed {
+    /// The step of the frame, with its timing and its view.
+    step: Step,
+    /// The rotation from the upright frame of the body to render space.
+    tilt: Quat,
+    /// The filter that leaves the body itself out of its own probes.
+    filter: SpatialQueryFilter,
+    /// How far the ground probes reach.
+    reach: f32,
+    /// Whether the body stood on the ground before this step.
+    was: bool,
+    /// The ground the probe found under the body.
+    floor: Option<Ground>,
+    /// The air around the body.
+    air: Air,
+    /// The intent the body acts on this step.
+    intent: Intent,
+}
+
+/// Senses what a body needs to move on this step: the frame, the ground and the air around it.
+fn sense(
+    env: &Env,
+    (entity, collider, asks): (Entity, &Collider, &Intents),
+    (transform, motion): (&Transform, &mut Motion),
+) -> Sensed {
+    let step = env.step(transform.translation, asks);
+    let to_render = tilt(up(&env.anchor, transform.translation));
+    let filter = SpatialQueryFilter::from_excluded_entities([entity]);
+    let (was, speed) = (motion.grounded, motion.velocity.with_y(0.0).length());
+    let reach = footing::reach(speed, step.dt);
+    let floor = env.ground((collider, transform), to_render, &filter, reach);
+    let down = (transform.translation, to_render * Vec3::NEG_Y);
+    let air = env.air(down, motion.grounded, &filter, &step);
+    let intent = ask(motion, asks, (&step, air.clearance));
+    Sensed {
+        step,
+        tilt: to_render,
+        filter,
+        reach,
+        was,
+        floor,
+        air,
+        intent,
+    }
+}
+
+/// Moves a body, keeps what the move left of it, and returns the place it stands at.
+fn advance(
+    env: &Env,
+    config: &mut MoveAndSlideConfig,
+    rider: &Rider,
+    (collider, transform, motion, gear): (&Collider, &Transform, &mut Motion, &mut Gear),
+    (sensed, wanted, shed): (&Sensed, Vec3, Vec3),
+) -> Vec3 {
+    let wished = sensed.tilt * (wanted - shed);
+    let on_foot = (!gear.state.mode.drives()).then_some(motion.grounded);
+    plane(config, motion, (sensed.tilt, on_foot.is_some()));
+    let moved = env.moved(
+        (collider, transform),
+        (wished, sensed.step.dt),
+        on_foot,
+        (&sensed.filter, config),
+    );
+    let snapped = snapping(
+        motion,
+        (sensed.was, on_foot.is_some()),
+        (sensed.reach, &sensed.step),
+    );
+    let (at, stepped, jump) = placed(env, rider, &moved, (wished * sensed.step.dt, snapped));
+    motion.lag = ease(motion.lag, sensed.step.dt) + jump;
+    keep(motion, gear, (&moved, sensed.tilt), (wanted, shed, stepped));
+    at
+}
+
 /// Runs one step of intents, ground detection, flight gear and collision-aware movement,
 /// climbing low steps when steep contact blocks footed motion. A body that rides a hull is
 /// first moved with it, and its velocity is then the one against the deck, see [`super::ride`].
@@ -130,46 +206,27 @@ fn step_body(
     (entity, mut transform, mut motion, collider, mut gear, asks, mut ride): Moving<'_>,
 ) -> bool {
     env.decks.carry(&mut ride, (&mut *transform, &mut *motion));
-    let step = env.step(transform.translation, asks);
-    let to_render = tilt(up(&env.anchor, transform.translation));
-    let filter = SpatialQueryFilter::from_excluded_entities([entity]);
-    let (was, speed) = (motion.grounded, motion.velocity.with_y(0.0).length());
-    let reach = footing::reach(speed, step.dt);
-    let floor = env.ground((collider, &transform), to_render, &filter, reach);
-    let down = (transform.translation, to_render * Vec3::NEG_Y);
-    let air = env.air(down, motion.grounded, &filter, &step);
-    let intent = ask(&mut motion, asks, (&step, air.clearance));
+    let sensed = sense(env, (entity, collider, asks), (&*transform, &mut *motion));
     let rider = Rider {
         pose: (collider, &*transform),
-        tilt: to_render,
-        floor,
-        air: &air,
-        thickness: step.air,
-        filter: &filter,
+        tilt: sensed.tilt,
+        floor: sensed.floor,
+        air: &sensed.air,
+        thickness: sensed.step.air,
+        filter: &sensed.filter,
     };
     let body = (&mut *motion, &mut *gear, &mut *ride);
-    let (wanted, shed) = ridden(env, body, &rider, (&intent, &step));
-    let wished = to_render * (wanted - shed);
-    let on_foot = (!gear.state.mode.drives()).then_some(motion.grounded);
-    plane(config, &motion, (to_render, on_foot.is_some()));
-    let moved = env.moved(
-        (collider, &transform),
-        (wished, step.dt),
-        on_foot,
-        (&filter, config),
+    let (wanted, shed) = ridden(env, body, &rider, (&sensed.intent, &sensed.step));
+    let at = advance(
+        env,
+        config,
+        &rider,
+        (collider, &*transform, &mut *motion, &mut *gear),
+        (&sensed, wanted, shed),
     );
-    let snapped = snapping(&motion, (was, on_foot.is_some()), (reach, &step));
-    let (at, stepped, jump) = placed(env, &rider, &moved, (wished * step.dt, snapped));
-    motion.lag = ease(motion.lag, step.dt) + jump;
-    keep(
-        &mut motion,
-        &mut gear,
-        (&moved, to_render),
-        (wanted, shed, stepped),
-    );
-    let toward = lead(&motion, &gear, &intent, &step.view);
+    let toward = lead(&motion, &gear, &sensed.intent, &sensed.step.view);
     let body = &mut *motion;
-    body.yaw = body.turn.step(body.yaw, toward, step.dt);
+    body.yaw = body.turn.step(body.yaw, toward, sensed.step.dt);
     env.decks.keep(&mut ride, at);
     transform.translation = at;
     transform.rotation = facing(up(&env.anchor, at), motion.yaw);

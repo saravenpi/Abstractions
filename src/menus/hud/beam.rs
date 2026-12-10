@@ -1,7 +1,8 @@
-//! The words of the mining laser on the instruments and its hint on the prompt line: what it mines and how far, how long the
-//! coolant loop bears it, and why it does not fire. The row is in `WARN` only for a real limit: the
-//! laser cut out for heat, or the reactor does not give its power. Every reading fits the 23
-//! characters of the widest row of the readout, "66.7 x light speed warp".
+//! The words of the mining laser on the instruments and its hint on the prompt line: what it
+//! mines and how far, how long the coolant loop bears it, and why it does not fire. The row is in
+//! `WARN` only for a real limit: the laser cut out for heat, or the reactor does not give its
+//! power. Every reading fits the 23 characters of the widest row of the readout, "66.7 x light
+//! speed warp".
 
 use bevy::prelude::*;
 

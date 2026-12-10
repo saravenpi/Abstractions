@@ -4,11 +4,17 @@
 //! textures of the finest level.
 
 use std::sync::Arc;
+use std::time::Duration;
 
+use bevy::asset::AssetPlugin;
 use bevy::prelude::*;
 use bevy::render::render_resource::{TextureFormat, TextureViewDimension};
+use bevy::tasks::{AsyncComputeTaskPool, TaskPool};
 
+use super::bake::{Surface, UPLOAD_WAIT, finish};
+use super::material::BodyMaterial;
 use super::surface::{Kind, bytes, halve, image, layer, mips};
+use super::tests_bake::worlds;
 use crate::universe::Universe;
 use crate::world::Globe;
 use crate::world::globe::Face;
@@ -118,4 +124,39 @@ fn a_dot_shows_no_relief() {
         assert!(lean.fold(0.0, f32::max) < 0.05, "face {k}: {last:?}");
         assert!(last[3] > 178, "face {k}: {last:?}");
     }
+}
+
+/// Newly baked textures wait `UPLOAD_WAIT` frames in `Surface::staged` before binding onto the
+/// material, so the upload budget finishes transferring them first.
+#[test]
+fn finished_textures_wait_upload_frames_before_binding() {
+    AsyncComputeTaskPool::get_or_init(TaskPool::new);
+    let (home, _) = worlds();
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+        .init_asset::<Image>()
+        .init_asset::<BodyMaterial>()
+        .add_systems(Update, finish);
+    let mut mats = app.world_mut().resource_mut::<Assets<BodyMaterial>>();
+    let handle = mats.add(BodyMaterial::planet(&home));
+    let baking = Surface::start(&home).unwrap();
+    let baked = (baking, MeshMaterial3d(handle.clone()));
+    let entity = app.world_mut().spawn(baked).id();
+    while app.world().get::<Surface>(entity).unwrap().staged.is_none() {
+        app.update();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let has_surf = |a: &App| {
+        a.world()
+            .resource::<Assets<BodyMaterial>>()
+            .get(&handle)
+            .unwrap()
+            .surface
+            .is_some()
+    };
+    for _ in 0..=UPLOAD_WAIT {
+        assert!(!has_surf(&app));
+        app.update();
+    }
+    assert!(has_surf(&app) && app.world().get::<Surface>(entity).unwrap().held[0].is_some());
 }

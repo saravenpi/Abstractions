@@ -1,9 +1,11 @@
 //! Asteroid draw tests: the coarse mesh takes over at a distance that grows with the size of the
-//! rock, the colour of each kind stays within its albedo, and each rock has one of the shades.
+//! rock, the colour of each kind stays within its albedo, each rock has one of the shades, and a
+//! faint speck too small to see is not drawn.
 
+use super::cull::shown;
 use super::material::{SHADES, shade, tint};
 use super::rocks::is_far;
-use super::tune::LOD_ANGLE;
+use super::tune::{DOT_ANGLE, LOD_ANGLE};
 use crate::universe::AsteroidKind;
 
 #[test]
@@ -12,6 +14,13 @@ fn shades_are_in_range_and_vary() {
     assert!(picks.iter().all(|&s| s < SHADES.len()));
     assert_eq!(shade(42), shade(42));
     assert!((0..SHADES.len()).all(|s| picks.contains(&s)));
+}
+
+#[test]
+fn faint_specks_are_not_drawn() {
+    assert!(shown(DOT_ANGLE, false));
+    assert!(shown(1.0e-6, true));
+    assert!(!shown(1.0e-6, false));
 }
 
 #[test]

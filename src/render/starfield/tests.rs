@@ -42,8 +42,9 @@ fn starfield_faces_the_camera() {
     }
 }
 
-/// Nearer stars are larger and no dimmer, a faint star sitting on the gain floor, and the stars gathered around the home star hold that star too:
-/// it is a point of the sky like the others, with its disc drawn on it up close.
+/// Nearer stars are larger and no dimmer, a faint star sitting on the gain floor, and the stars
+/// gathered around the home star hold that star too: it is a point of the sky like the others,
+/// with its disc drawn on it up close.
 #[test]
 fn stars_come_from_the_universe() {
     let universe = Universe::new(11);

@@ -1,5 +1,6 @@
 //! The game camera look: render target, graphics options and projection.
 
+use bevy::anti_alias::contrast_adaptive_sharpening::ContrastAdaptiveSharpening;
 use bevy::anti_alias::fxaa::Fxaa;
 use bevy::anti_alias::smaa::{Smaa, SmaaPreset};
 use bevy::anti_alias::taa::TemporalAntiAliasing;
@@ -50,6 +51,10 @@ const CONTACT_THICKNESS: f32 = 0.12;
 
 /// World-space length of each screen-space contact shadow ray. Unit: metres.
 const CONTACT_LENGTH: f32 = 0.35;
+
+/// Strength of the sharpening that wins back the detail temporal anti-aliasing blurs, from 0 to 1.
+/// A share of 1.
+const SHARPEN_STRENGTH: f32 = 0.8;
 
 /// Sets the vertical field of view in degrees on a perspective projection.
 pub fn set_fov(projection: &mut Projection, fov: u32) {
@@ -115,7 +120,8 @@ fn contact_shadows_on(graphics: &Graphics) -> bool {
 /// Gives a new game camera its passes for its whole life: the depth and normal prepasses,
 /// GPU occlusion culling and shadow filtering always, and ambient occlusion and contact shadows
 /// when the settings ask for them now. Where the contact shadows run, the camera also gets
-/// temporal anti-aliasing, which averages their per-frame noise and that of ambient occlusion.
+/// temporal anti-aliasing, which averages their per-frame noise and that of ambient occlusion,
+/// and sharpening, which keeps the pixels crisp where that averaging blurs them.
 /// A change of the settings applies to the next camera, at the next world load. Adding or
 /// removing a pass on a live camera re-specialises every material, and on Metal a view that loses
 /// a binned phase drew stale batches: lines and shapes flashed and meshes flickered. The murk
@@ -142,6 +148,10 @@ pub(super) fn give_passes(commands: &mut Commands, camera: Entity, graphics: &Gr
                 length: CONTACT_LENGTH,
             },
             TemporalAntiAliasing::default(),
+            ContrastAdaptiveSharpening {
+                sharpening_strength: SHARPEN_STRENGTH,
+                ..default()
+            },
         ));
     }
 }

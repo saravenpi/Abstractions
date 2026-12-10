@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Distant stars show their true colour: the red stars are more orange and the blue stars more blue, where they were washed out to pale tints.
 - The sun stays the brightest point of the sky out to the edge of its system, where it was no brighter than the nearest stars.
 
+### Fixed
+
+- The picture is crisp again on High and Ultra. The temporal smoothing that hides the shimmer of contact shadows had softened the pixels, so the camera now sharpens its picture where that smoothing runs.
+
 ## [0.21.0] - 2026-12-09
 
 ### Added

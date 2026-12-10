@@ -73,6 +73,7 @@ mod rest;
 #[cfg(test)]
 mod rig;
 mod ring;
+mod schedule;
 mod slam;
 mod slay;
 mod slump;
@@ -165,62 +166,19 @@ pub use timing::Attacking;
 pub(in crate::fauna) use touch::nearest;
 pub use tune::RETELL;
 
-use crate::screens::{in_control, playing};
+use crate::screens::playing;
 
 /// Registers the harm of blows: before the scan, so a kill leaves the scan's wants at once. The attacks
 /// run after the senses set the stances and before the walk, the flinches before the walk poses the
 /// parts, the collapse and the carving beside them, and the carcasses laid on the ground after the collapse.
 pub(super) fn plugin(app: &mut App) {
-    let (scan, walk) = (super::scan::scan, super::walk::walk);
     crate::player::interacting(app);
     phases(app);
     tread::plugin(app);
-    app.init_resource::<Grit>().add_systems(
-        Update,
-        fight::follow
-            .run_if(resource_changed::<crate::settings::Persistent<crate::settings::Settings>>),
-    );
+    schedule::grit(app);
     app.add_observer(raise::aimable);
-    app.add_message::<BossSlain>().add_systems(
-        Update,
-        (
-            harm::harm
-                .run_if(on_message::<crate::avatar::strike::Hit>)
-                .before(scan),
-            boss_loot::drop_trophy
-                .run_if(on_message::<BossSlain>)
-                .after(harm::harm),
-            raise::raise.after(scan),
-            pounce::attack
-                .after(super::senses::sense)
-                .before(walk)
-                .run_if(super::gate::living)
-                .run_if(any_with_component::<super::beast::Beast>),
-            boss::think
-                .after(super::senses::sense)
-                .after(pounce::attack)
-                .before(walk)
-                .run_if(super::gate::living)
-                .run_if(any_with_component::<BossMind>),
-            slam::slam
-                .after(pounce::attack)
-                .before(walk)
-                .run_if(any_with_component::<Attacking>),
-            wave::spread.run_if(any_with_component::<wave::Wave>),
-            boss_fx::tick_projectiles.run_if(any_with_component::<boss_fx::BossProjectile>),
-            gesture::gesture
-                .before(walk)
-                .run_if(any_with_component::<gesture::Flinch>),
-            slump::slump
-                .after(walk)
-                .run_if(any_with_component::<slump::Slump>),
-            carve::carve
-                .run_if(in_control.and_then(crate::space::on_foot))
-                .run_if(any_with_component::<harm::Dead>),
-            startle::startle.run_if(on_message::<crate::avatar::strike::Missed>),
-        )
-            .run_if(playing),
-    );
+    schedule::blows(app);
+    schedule::pursuits(app);
 }
 
 /// Registers the rest of animals and their poise: a blow told by the hunt drains it and a parry

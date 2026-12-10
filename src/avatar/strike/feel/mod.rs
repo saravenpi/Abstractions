@@ -43,35 +43,40 @@ use crate::screens::{in_control, playing};
 pub(super) fn plugin(app: &mut App) {
     app.init_resource::<sight::Sight>()
         .init_resource::<mark::Mark>()
-        .init_resource::<Squared>()
-        .add_message::<Impact>()
+        .init_resource::<Squared>();
+    messages(app);
+    app.add_systems(
+        Update,
+        (
+            stow::stow
+                .run_if(in_control.and_then(any_with_component::<Held>))
+                .before(ask),
+            stow::square.before(PlayerSet::Move).run_if(stow::squaring),
+            (
+                knap::start.run_if(on_message::<Knock>),
+                knap::start_forage.run_if(on_message::<Forage>),
+                knap::knap.run_if(any_with_component::<knap::Knap>),
+            )
+                .chain()
+                .after(lay)
+                .after(AvatarSet::Fill)
+                .before(AvatarSet::Animate),
+            mark::note.run_if(on_message::<Hit>),
+            mark::age.run_if(mark::marking),
+            spark::scatter.run_if(on_message::<Impact>),
+            spark::glint.run_if(on_message::<Hewn>),
+        )
+            .run_if(playing),
+    );
+}
+
+/// Registers the messages of blows, flecks and forage that the feel reads.
+fn messages(app: &mut App) {
+    app.add_message::<Impact>()
         .add_message::<Fling>()
         .add_message::<Knock>()
         .add_message::<Knocked>()
         .add_message::<Forage>()
         .add_message::<Foraged>()
-        .add_message::<Hewn>()
-        .add_systems(
-            Update,
-            (
-                stow::stow
-                    .run_if(in_control.and_then(any_with_component::<Held>))
-                    .before(ask),
-                stow::square.before(PlayerSet::Move).run_if(stow::squaring),
-                (
-                    knap::start.run_if(on_message::<Knock>),
-                    knap::start_forage.run_if(on_message::<Forage>),
-                    knap::knap.run_if(any_with_component::<knap::Knap>),
-                )
-                    .chain()
-                    .after(lay)
-                    .after(AvatarSet::Fill)
-                    .before(AvatarSet::Animate),
-                mark::note.run_if(on_message::<Hit>),
-                mark::age.run_if(mark::marking),
-                spark::scatter.run_if(on_message::<Impact>),
-                spark::glint.run_if(on_message::<Hewn>),
-            )
-                .run_if(playing),
-        );
+        .add_message::<Hewn>();
 }

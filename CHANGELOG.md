@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Comet dust tails grow with activity, as the ion tails do. A comet far from its star shows a shorter dust tail, and a sleeping comet shows none.
 - Each asteroid has one of four shades of its kind's colour, so the rocks of the belt differ in brightness as well as in shape.
 - Belt rocks too small and too faint to see are no longer drawn, so they do not shimmer at the edge of sight.
+- Distant stars show their true colour: the red stars are more orange and the blue stars more blue, where they were washed out to pale tints.
 
 ## [0.21.0] - 2026-12-09
 

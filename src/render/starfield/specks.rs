@@ -7,6 +7,7 @@ use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
 use super::tune::{CORE_RADIUS, GAIN_CEIL, GAIN_FLOOR, HALO_GAIN, HALO_MOST, STAR_UNIT};
+use crate::render::sky::linear;
 use crate::render::smoothstep;
 use crate::universe::{LY, StarSpec, system_reach};
 
@@ -79,13 +80,14 @@ pub fn own_speck(star: &StarSpec, from: DVec3) -> Speck {
     speck(star, from, own_light(star, from).1)
 }
 
-/// Returns the speck of a star seen from `from` when the light `flux` arrives from it.
+/// Returns the speck of a star seen from `from` when the light `flux` arrives from it. The colour
+/// of a star is sRGB, so it is decoded to linear light before the gain scales it.
 fn speck(star: &StarSpec, from: DVec3, flux: f32) -> Speck {
     let (size, gain) = shine(flux);
     Speck {
         dir: (star.pos - from).normalize_or(DVec3::Y).as_vec3(),
         size,
-        color: star.color * gain,
+        color: linear(star.color).truncate() * gain,
         soft: 0.6,
     }
 }

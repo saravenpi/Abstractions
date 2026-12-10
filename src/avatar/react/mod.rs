@@ -22,6 +22,8 @@ pub mod tune;
 mod tests;
 #[cfg(test)]
 mod tests_beast;
+#[cfg(test)]
+mod tests_blend;
 
 pub use shape::{React, Reaction};
 

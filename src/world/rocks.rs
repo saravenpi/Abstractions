@@ -23,6 +23,8 @@ mod tests_asteroid;
 #[cfg(test)]
 mod tests_look;
 #[cfg(test)]
+mod tests_minerals;
+#[cfg(test)]
 mod tests_veins;
 mod tone;
 pub mod tune;
@@ -100,7 +102,8 @@ impl Rock {
     }
 
     /// Returns the mass in kilograms of the rock at the size it is drawn, when its stone weighs
-    /// `density` kilograms per cubic metre. The rock fills the ellipsoid inscribed in its collider, which is a cylinder.
+    /// `density` kilograms per cubic metre. The rock fills the ellipsoid inscribed in its collider,
+    /// which is a cylinder.
     pub fn mass(&self, density: f32) -> f32 {
         let [radius, height] = extent(self.plant, self.scale);
         2.0 / 3.0 * PI * radius * radius * height * density
